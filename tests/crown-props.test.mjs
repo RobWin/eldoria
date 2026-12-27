@@ -6,18 +6,20 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// two groups with different status: the first seven are uploaded and placed, the other five are built only
+// two groups placed in different draft versions: the first seven in v137, the other five in v141 (all uploaded, none published)
 const placedNames = ['bed', 'table', 'chair', 'fireplace', 'barrel', 'market-stall', 'well'];
-const builtNames = ['handcart', 'street-lantern', 'crate-stack', 'goods-crate', 'grain-sack'];
-const names = [...placedNames, ...builtNames];
-const isPlaced = id => placedNames.some(n => id === `env-crown-prop-${n}`);
+const laterNames = ['handcart', 'street-lantern', 'crate-stack', 'goods-crate', 'grain-sack'];
+const names = [...placedNames, ...laterNames];
+const isFirst = id => placedNames.some(n => id === `env-crown-prop-${n}`);
 const ids = names.map(n => `env-crown-prop-${n}`);
 // target sizes in studs (w x d x h): the original brief, adjusted to the design sheet on 2026-12-27 (table, chair, barrel, fireplace 8.4 x 4 x 7.2, market stall height 7.8, well); the built bounding box must stay within 8 percent of each side
 const target = {bed: [4.6, 8, 3], table: [6, 4, 2.8], chair: [2.4, 2.4, 4.1], fireplace: [8.4, 4, 7.2], barrel: [2.8, 2.8, 3.1], 'market-stall': [10, 6, 7.8], well: [8, 8, 8.7],
   handcart: [8, 4, 3.9], 'street-lantern': [2.1, 2.1, 10], 'crate-stack': [5.2, 4.2, 5], 'goods-crate': [3, 3, 2.8], 'grain-sack': [2.6, 2.2, 2.2]};
-// expected front statement of the built-only group (each prop names its own front)
+// expected front statement of the later group (each prop names its own front)
 const FRONT = {handcart: /long side with a wheel; the drawbar .* -X/, 'street-lantern': /all four sides are identical/, 'crate-stack': /small crate standing in front at the right/, 'goods-crate': /no functional front/, 'grain-sack': /no functional front/};
-const MODEL_IDS = {'env-crown-prop-bed': '92474509391989', 'env-crown-prop-table': '137188061709943', 'env-crown-prop-chair': '70954399715413', 'env-crown-prop-fireplace': '117113786569609', 'env-crown-prop-barrel': '97523117695885', 'env-crown-prop-market-stall': '73308315382660', 'env-crown-prop-well': '120875780891149'};
+const MODEL_IDS = {'env-crown-prop-bed': '92474509391989', 'env-crown-prop-table': '137188061709943', 'env-crown-prop-chair': '70954399715413', 'env-crown-prop-fireplace': '117113786569609', 'env-crown-prop-barrel': '97523117695885', 'env-crown-prop-market-stall': '73308315382660', 'env-crown-prop-well': '120875780891149',
+  'env-crown-prop-handcart': '91278565464695', 'env-crown-prop-street-lantern': '114990229756773', 'env-crown-prop-crate-stack': '101009175764765', 'env-crown-prop-goods-crate': '115955219263191', 'env-crown-prop-grain-sack': '70392320597886'};
+const DRAFT = id => isFirst(id) ? 'v137' : 'v141';
 const PLACEMENT_KEYS = ['ground', 'maxSlopeDeg', 'clearanceStuds', 'goesWith', 'avoidWith', 'density'];
 const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
 
@@ -51,24 +53,17 @@ for (const [i, id] of ids.entries()) {
     assert.deepEqual(s.targetSizeStuds, t, `${id}: targetSizeStuds`);
   });
 
-  if (isPlaced(id)) test(`${id}: spec status is uploaded and placed`, () => {
+  test(`${id}: spec status is uploaded and placed in its draft version`, () => {
     const s = read(`assets/specs/${id}.json`);
-    assert.match(s.reviewStatus, /uploaded 2026-12-27, placed in the Vier Reiche draft v137 \(not published\)/);
+    assert.match(s.reviewStatus, new RegExp(`uploaded 2026-12-27, placed in the Vier Reiche draft ${DRAFT(id)} \\(not published\\)`));
     assert.match(s.reviewStatus, /no walk test in Vier Reiche/);
-    assert.doesNotMatch(s.reviewStatus, /walk-tested/);
-    assert.doesNotMatch(s.reviewStatus, /not placed/);
+    assert.doesNotMatch(s.reviewStatus, /walk-tested|not placed|not uploaded/);
     assert.match(s.approval, /no approval of the design is recorded/);
-    assert.doesNotMatch(s.approval, /not imported|not uploaded/);
-  });
-  else test(`${id}: spec status is built only and names its own front`, () => {
-    const s = read(`assets/specs/${id}.json`);
-    assert.match(s.front, FRONT[names[i]]);
-    for (const x of [s.approval, s.reviewStatus, s.colour.studioStatus]) {
-      assert.match(x, /built, not uploaded, not placed/);
-      assert.doesNotMatch(x, /uploaded 2026|placed in|walk-tested/);
-    }
-    assert.match(s.approval, /no approval of the design is recorded/);
-    assert.deepEqual(s.colour.glowMeshes, names[i] === 'street-lantern' ? ['lantern-glow'] : []);
+    assert.doesNotMatch(s.approval, /not imported|not uploaded|not placed/);
+    assert.match(s.colour.studioStatus, new RegExp(`Model ${MODEL_IDS[id]}\\); placed in the Vier Reiche draft ${DRAFT(id)}`));
+    assert.match(s.front, /-Y/);
+    if (!isFirst(id)) assert.match(s.front, FRONT[names[i]]);
+    if (!isFirst(id)) assert.deepEqual(s.colour.glowMeshes, names[i] === 'street-lantern' ? ['lantern-glow'] : []);
   });
 
   test(`${id}: sidecar uses only the allowed keys and states the review status`, () => {
@@ -85,27 +80,42 @@ for (const [i, id] of ids.entries()) {
     for (const g of [...(s.placement.goesWith ?? []), ...(s.placement.avoidWith ?? [])]) assert.ok(ids.includes(g), `${id}: unknown placement partner ${g}`);
   });
 
-  if (isPlaced(id)) test(`${id}: sidecar records the upload and the draft placement`, () => {
+  test(`${id}: sidecar records the upload and the draft placement`, () => {
     const s = read(`assets/catalog/models/${id}.json`);
     assert.deepEqual(s.ids, [{type: 'Model', id: MODEL_IDS[id], state: 'current'}]);
     assert.match(s.notes, /Uploaded 2026-12-27/);
     assert.match(s.notes, /no walk test in Vier Reiche/);
-    assert.match(s.notes, /Effect on b32 loot untested/);
-    assert.doesNotMatch(s.notes, /Not placed|not placed|walk-tested|loot unaffected/);
-    assert.equal(s.placed.date, '2026-12-27');
-    assert.match(s.placed.place, /Vier Reiche 76842038277632 \(draft v137, not published\)/);
-    assert.match(s.placed.evidence, /no walk test in Vier Reiche/);
-    assert.match(s.placed.evidence, /effect on b32 loot untested/);
-  });
-  else test(`${id}: sidecar is built only, without ids or placement record`, () => {
-    const s = read(`assets/catalog/models/${id}.json`);
-    assert.deepEqual(s.ids, []);
-    assert.ok(!('placed' in s), `${id}: must not have a placed record`);
-    assert.match(s.notes, /Built only: not uploaded, not placed/);
     assert.match(s.notes, /No approval of the design is recorded/);
-    assert.doesNotMatch(s.notes, /Uploaded 2026|walk-tested/);
+    assert.doesNotMatch(s.notes, /Not placed|not placed|Built only|walk-tested|loot unaffected/);
+    assert.equal(s.placed.date, '2026-12-27');
+    assert.ok(s.placed.place.includes(`Vier Reiche 76842038277632 (draft ${DRAFT(id)}, not published)`), `${id}: placed.place ${s.placed.place}`);
+    assert.match(s.placed.evidence, /no walk test in Vier Reiche/);
+    if (isFirst(id)) {
+      assert.match(s.notes, /Effect on b32 loot untested/);
+      assert.match(s.placed.evidence, /effect on b32 loot untested/);
+    } else {
+      assert.match(s.notes, /Collision folder/);
+      assert.doesNotMatch(s.notes + s.placed.evidence, /loot untested/);
+      assert.match(s.placed.evidence, /house-local \(x, z\) = \(-?\d+, \d+\), yaw 0/);
+    }
   });
 }
+
+test('fireplace sidecar records the v141 change (fire kit instead of the static PointLight)', () => {
+  const s = read('assets/catalog/models/env-crown-prop-fireplace.json');
+  for (const x of [s.notes, s.placed.evidence]) {
+    assert.match(x, /v141/);
+    assert.match(x, /EldoriaFx|fire kit/);
+  }
+  assert.match(s.notes, /HearthLight/);
+  assert.doesNotMatch(s.placed.evidence, /with a PointLight/);
+});
+
+test('street lantern sidecar records the place-only light and that the asset has none', () => {
+  const s = read('assets/catalog/models/env-crown-prop-street-lantern.json');
+  assert.match(s.notes, /asset itself still carries no light source/);
+  assert.match(s.placed.evidence, /range 18, brightness 1\.3/);
+});
 
 // exports are git-ignored (CI has no Blender): the GLB test skips when they are absent, the spec and sidecar tests above never skip
 test('every non-_Neon primitive of the env-crown-prop-* GLBs has COLOR_0', t => {
