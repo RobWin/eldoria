@@ -13,6 +13,12 @@
     "wall",
     "wood"
   ],
-  "ids": [],
-  "notes": "Pivot: middle of the 8 stud wall line (wall centred on the grid line), ground z = 0; outside at -Y (glTF +Z). Grid, collision data and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau. Not uploaded, not placed, not tested in Studio. Reviewed by Claude worker 2026-12-27 on renders; see docs/CROWN-HOUSE-KIT.md."
+  "ids": [
+    {
+      "type": "Model",
+      "id": "110413479514199",
+      "state": "current"
+    }
+  ],
+  "notes": "Pivot: middle of the 8 stud wall line (wall centred on the grid line), ground z = 0; outside at -Y (glTF +Z). Grid, collision data and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau. Uploaded 2026-12-28 (moderation Approved). Used in the Vier Reiche draft (hut, smithy, barn; not published, not walk-tested). Reviewed by Claude worker 2026-12-27 on renders; see docs/CROWN-HOUSE-KIT.md."
 }

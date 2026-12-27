@@ -156,7 +156,7 @@ Remaining differences to the sheet: the example "Burgtor" has round towers witho
 ## Fences and walls (env-crownfence-*)
 
 Low and high stone wall, wall corner, low post-and-rail fence, high plank fence, simple arched gate and large arched double gate on an **8 stud segment** (half the 16 stud castle cell). Modelled on the row "Zäune & Mauern" of the private design sheet (nothing copied). Chunky pale grey blocks, warm orange-brown wood, flat toy colours as vertex colour. Generator `tools/gen/crown_fence.py`, single source of dimensions, collision, rules and data `crown_fence_layout.py` (bpy-free).
-**State: built, checked offline and uploaded 2026-12-27 (ids: assets/catalog/roblox-model-ids-crown.md). fence-high-half and fence-corner (added 2026-12-27) are not uploaded yet. The first seven models were only viewed in a blank Studio place for the catalog pictures (colours and size correct); not placed and not walk-tested.**
+**State: built, checked offline and uploaded 2026-12-27 (ids: assets/catalog/roblox-model-ids-crown.md). fence-high-half and fence-corner (added 2026-12-27) were uploaded 2026-12-28. The first seven models were only viewed in a blank Studio place for the catalog pictures (colours and size correct); not placed and not walk-tested.**
 
 ```
 mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_fence.py -- --replace

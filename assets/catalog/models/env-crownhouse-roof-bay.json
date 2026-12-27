@@ -13,6 +13,12 @@
     "roof",
     "shingles"
   ],
-  "ids": [],
-  "notes": "Pivot: middle of the 8 x 16 bay; z = 0 is the wall top (place at 14); eaves hang below it. Grid, collision data and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau. Not uploaded, not placed, not tested in Studio. Reviewed by Claude worker 2026-12-27 on renders; see docs/CROWN-HOUSE-KIT.md."
+  "ids": [
+    {
+      "type": "Model",
+      "id": "100030088347436",
+      "state": "current"
+    }
+  ],
+  "notes": "Pivot: middle of the 8 x 16 bay; z = 0 is the wall top (place at 14); eaves hang below it. Grid, collision data and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau. Uploaded 2026-12-28 (moderation Approved). Used in the Vier Reiche draft (hut, smithy, barn; not published, not walk-tested). Reviewed by Claude worker 2026-12-27 on renders; see docs/CROWN-HOUSE-KIT.md."
 }

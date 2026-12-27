@@ -3,7 +3,7 @@
 Modular half-timbered houses with a blue shingle roof for the Crown (human) realm, in the flat-colour toy style of the Crown townhouse (docs/CROWN-KIT.md): no texture,
 colour = vertex attribute `Col` (COLOR_0). Eleven modules on an 8 stud grid, wall height 14, house depth always 16, length any multiple of 8.
 
-Status: built and rendered in Blender only. **Not uploaded, not placed, never opened in Studio, not walk-tested.** No approval of the design is recorded.
+Status: uploaded 2026-12-28 (ids: assets/catalog/roblox-model-ids-crown.md) and placed as hut, smithy and barn in the Vier Reiche draft (not published). **Not walk-tested; door, collision and loot containers not checked in play.** No approval of the design is recorded.
 
 ```
 py -I tools/gen/crown_house_layout.py --check | --selftest | --write | --check-data

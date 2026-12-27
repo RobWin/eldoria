@@ -115,7 +115,7 @@
   "provenance": "procedural (generated from code; no third-party meshes or textures; the design sheet was used as private style reference only, nothing copied, traced or embedded)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
-  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "approval": "candidate - not imported, Uploaded 2026-12-28, not checked in Roblox Studio",
   "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Grid, collision and composition rules: docs/CROWN-KIT.md (Fences and walls), tools/studio/crown_fence_data.luau.",
   "colour": {
     "method": "flat palette colour per face cell name in tools/gen/crown_kit_geo.py (PAL); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0",
@@ -126,7 +126,7 @@
       "oak light",
       "plank"
     ],
-    "studioStatus": "not uploaded; vertex colours were confirmed in Studio for the sibling townhouse kit only (MeshPart.Color must be white)"
+    "studioStatus": "Uploaded 2026-12-28; vertex colours were confirmed in Studio for the sibling townhouse kit only (MeshPart.Color must be white)"
   },
   "exportVertexColor": true,
   "group": "castle",
