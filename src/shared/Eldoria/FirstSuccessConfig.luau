@@ -20,6 +20,7 @@ local FirstSuccessConfig = {
 	-- Fixed reward: no roll. One per player and server session.
 	REWARD_ITEM = "LeatherCap",
 	REWARD_COUNT = 1,
+	REWARD_SLOT = "head", -- where the reward is put on (an empty slot only)
 	-- Longest wait for the bandit figures to be built before the guard is made anyway.
 	FIGURE_WAIT_SECONDS = 6,
 	-- Studio-only: a realm opened directly has no race, so no starter kit.

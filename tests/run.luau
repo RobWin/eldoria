@@ -4306,6 +4306,7 @@ local firstSuccessSubject = {
 	config = loadPure("src/shared/Eldoria/FirstSuccessConfig.luau", "FirstSuccessConfig"),
 	items = catalog,
 	loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
+	layout = loadPure("src/shared/Eldoria/UiLayout.luau", "UiLayout"),
 	read = fs.readFile,
 	loadPlacement = function(): any
 		local chestPlacementModule = loadPure("src/shared/Eldoria/ChestPlacement.luau", "ChestPlacement")

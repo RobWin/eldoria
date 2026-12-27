@@ -226,6 +226,8 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = "Besiege den Banditen am Wagen",
 	},
 	["mission.first.chest"] = { en = "Open the chest", de = "Öffne die Truhe" },
+	["mission.first.chest_action"] = { en = "Open", de = "Öffnen" },
+	["mission.first.chest_object"] = { en = "Treasure chest", de = "Schatztruhe" },
 	["mission.first.success"] = { en = "Success!", de = "Erfolg!" },
 	["mission.first.success_detail"] = {
 		en = "You defeated the bandit and found your first treasure.",
