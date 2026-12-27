@@ -44,6 +44,7 @@
 --                                          bandages of the run (RealmRation)
 --   order(basket) -> ids                   realm: delivery order of the loadout
 --   importWeapons, exportWeapons, clearWeapons   realm: the weapon records of that stash
+--   firstSuccess?  { onRunStarted, onRunEnded, onLeave }   the starter mission (FirstSuccessWorld); every call is pcall wrapped
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -72,6 +73,18 @@ local EXTRACT_PART_NAME = "ExpeditionExtract"
 local EXIT_REMOTE_NAME = "RealmExitRequest" -- client -> server: "start" or "cancel" (EldoriaRealmExit)
 
 local ExpeditionWorld = {}
+
+-- The starter mission hooks must never break a run: a throw is only warned.
+local function mission(deps: any, hook: string, player: any)
+	local target = deps.firstSuccess
+	if target == nil then
+		return
+	end
+	local ok, err = pcall(target[hook], player)
+	if not ok then
+		warn("[FirstSuccess] " .. hook .. ": " .. tostring(err))
+	end
+end
 
 export type Handle = {
 	markDead: (player: any) -> (),
@@ -427,6 +440,9 @@ function ExpeditionWorld.start(deps: any): Handle
 				if returns and result.ok then
 					supply(player) -- now that the run exists; a later kit or arrival is covered above
 				end
+				if result.ok then
+					mission(deps, "onRunStarted", player)
+				end
 				return result
 			end,
 			delay = cancellableDelay,
@@ -632,6 +648,9 @@ function ExpeditionWorld.start(deps: any): Handle
 					warn("[Expedition] timeout kill failed for " .. player.Name .. "; retrying")
 				end
 				publish(player)
+				if kind == "extracted" or kind == "dead" or kind == "aborted" then
+					mission(deps, "onRunEnded", player)
+				end
 				if returns and (kind == "extracted" or kind == "dead" or kind == "aborted") then
 					returns.runEnded(player, if kind == "dead" then data.runId else nil)
 				end
@@ -711,6 +730,7 @@ function ExpeditionWorld.start(deps: any): Handle
 			end
 			unwatch(player)
 			controller:onLeave(player)
+			mission(deps, "onLeave", player)
 		end,
 		shutdown = function()
 			for _, connection in ipairs(connections) do
@@ -722,8 +742,10 @@ function ExpeditionWorld.start(deps: any): Handle
 			for _, player in ipairs(Players:GetPlayers()) do
 				unwatch(player)
 				controller:onLeave(player)
+				mission(deps, "onLeave", player)
 				publish(player)
 			end
+			mission(deps, "shutdown", nil)
 		end,
 	}
 	return handle

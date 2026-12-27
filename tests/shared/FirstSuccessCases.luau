@@ -1,0 +1,518 @@
+--!strict
+-- Tests for the starter mission "Erster Erfolg" (#443): FirstSuccessRules (pure state), FirstSuccessConfig,
+-- FirstSuccessPlacement (pure, fake probes) and source pins for the wiring. No Studio execution: the instances, the
+-- guard AI and the chest in a running place are not covered here.
+-- Subject: { rules, watch, config, loadPlacement, loc, read }.
+type Case = { name: string, run: (any) -> () }
+
+local function check(condition: any, message: string)
+	if not condition then
+		error(message, 2)
+	end
+end
+
+local function has(text: string, needle: string): boolean
+	return string.find(text, needle, 1, true) ~= nil
+end
+
+-- Flat open ground at height 5 unless `world` says otherwise.
+local function probesOf(world: any): any
+	return {
+		terrainAt = function(x: number, z: number): number?
+			if world.terrain then
+				return world.terrain(x, z)
+			end
+			return 5
+		end,
+		firstSolidIsTerrain = function(x: number, z: number): boolean
+			return not (world.covered and world.covered(x, z))
+		end,
+		clearBox = function(centre: any, size: any): boolean
+			world.boxes = (world.boxes or 0) + 1
+			return not (world.blocked and world.blocked(centre, size))
+		end,
+	}
+end
+
+local ORIGIN = { x = 100, y = 5, z = -40 }
+
+-- Fake scheduler: one pending call at a time, fired by hand.
+local function scheduler(): any
+	local sched: any = { cancelled = 0, lastDelay = nil }
+	local pendingFn: (() -> ())? = nil
+	local lastFn: (() -> ())? = nil
+	function sched.schedule(seconds: number, fn: () -> ()): () -> ()
+		sched.lastDelay = seconds
+		pendingFn = fn
+		lastFn = fn
+		return function()
+			if pendingFn == fn then
+				pendingFn = nil
+				sched.cancelled += 1
+			end
+		end
+	end
+	function sched.pending(): number
+		return if pendingFn then 1 else 0
+	end
+	function sched.fire()
+		local fn = pendingFn
+		pendingFn = nil
+		if fn then
+			fn()
+		end
+	end
+	function sched.fireCancelled()
+		if lastFn then
+			lastFn()
+		end
+	end
+	return sched
+end
+
+-- Fake enemy model with the few Instance members the watch uses.
+local function fakeGuard(options: any): any
+	local guard: any = { Parent = {}, health = 100, attributes = {}, destroyed = false, root = options.root }
+	function guard:FindFirstChild(name: string): any
+		if name == "HumanoidRootPart" and self.root then
+			return {}
+		end
+		return nil
+	end
+	function guard:FindFirstChildOfClass(_class: string): any
+		return { Health = self.health }
+	end
+	function guard:GetAttribute(name: string): any
+		return self.attributes[name]
+	end
+	function guard:Destroy()
+		self.destroyed = true
+		self.Parent = nil
+	end
+	return guard
+end
+
+-- The same test as EldoriaServer.isAliveEnemy.
+local function aliveCheck(model: any): boolean
+	if not model or not model.Parent or model:GetAttribute("Dead") then
+		return false
+	end
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	return model:FindFirstChild("HumanoidRootPart") ~= nil and humanoid ~= nil and humanoid.Health > 0
+end
+
+local cases: { Case } = {
+	{
+		name = "first success rules: guard, chest, loot in order with the seconds of each step",
+		run = function(s)
+			local t = s.rules.new()
+			local p = {}
+			check(t.state(p) == "idle", "idle")
+			local ok, code, id = t.start(p, 10)
+			check(ok and code == "ok" and id == 1 and t.state(p) == "guard", "started")
+			local locked, lockedCode = t.looted(p, id, 12)
+			check(not locked and lockedCode == "locked", "no loot before the guard is gone")
+			check(t.guardGone(p, id, 18.5) == true and t.state(p) == "chest", "guard gone")
+			check(t.looted(p, id, 40) == true and t.state(p) == "done", "looted")
+			local snap = t.snapshot(p)
+			check(snap.startedAt == 10 and snap.killedAt == 18.5 and snap.lootedAt == 40, "times")
+			local again, againCode = t.start(p, 50)
+			check(not again and againCode == "done", "once per session")
+		end,
+	},
+	{
+		name = "first success rules: duplicate, stale and bad events are rejected without changing the state",
+		run = function(s)
+			local t = s.rules.new()
+			local p = {}
+			local _, _, id = t.start(p, 1)
+			local dup, dupCode = t.start(p, 2)
+			check(not dup and dupCode == "active", "second start while active")
+			check(select(2, t.guardGone(p, id + 1, 3)) == "stale", "wrong id")
+			check(select(2, t.guardGone(p, nil, 3)) == "stale", "no id")
+			check(select(2, t.guardGone(p, id, 0 / 0)) == "bad_time", "NaN time")
+			check(t.guardGone(p, id, 3) == true, "first death counts")
+			check(select(2, t.guardGone(p, id, 4)) == "duplicate", "second death event")
+			check(t.snapshot(p).killedAt == 3, "kept the first time")
+			check(t.looted(p, id, 5) == true, "looted")
+			check(select(2, t.looted(p, id, 6)) == "duplicate", "second loot")
+			check(t.snapshot(p).lootedAt == 5, "kept the first time")
+			check(select(2, t.abandon(p)) == "nothing" and t.state(p) == "done", "done is final")
+		end,
+	},
+	{
+		name = "first success rules: death or run end before the loot re-arms and old events go stale",
+		run = function(s)
+			local t = s.rules.new()
+			local p = {}
+			local _, _, first = t.start(p, 1)
+			check(t.abandon(p, first) == true and t.state(p) == "idle", "re-armed in guard state")
+			check(select(2, t.guardGone(p, first, 2)) == "stale", "late guard death of the old encounter")
+			local _, _, second = t.start(p, 10)
+			check(second ~= first, "new encounter id")
+			t.guardGone(p, second, 11)
+			check(t.abandon(p, second) == true and t.state(p) == "idle", "re-armed in chest state")
+			check(select(2, t.looted(p, second, 12)) == "stale", "no loot from a removed chest")
+			local _, _, third = t.start(p, 20)
+			check(
+				select(2, t.abandon(p, first)) == "stale" and t.state(p) == "guard",
+				"stale abandon ignored"
+			)
+			check(t.guardGone(p, third, 21) and t.looted(p, third, 22) and t.state(p) == "done", "finished")
+		end,
+	},
+	{
+		name = "first success rules: players are independent and forget removes the session",
+		run = function(s)
+			local t = s.rules.new()
+			local a, b = {}, {}
+			local _, _, ida = t.start(a, 1)
+			local _, _, idb = t.start(b, 1)
+			check(ida ~= idb, "own ids")
+			t.guardGone(a, ida, 2)
+			t.looted(a, ida, 3)
+			check(t.state(a) == "done" and t.state(b) == "guard", "independent")
+			check(select(2, t.looted(b, ida, 4)) == "stale", "an id of another player does not match")
+			t.forget(a)
+			check(t.state(a) == "idle" and t.start(a, 5) == true, "no UserId: tolerated, a new session")
+			check(s.rules.objectiveKey("guard") == "mission.first.guard", "objective key")
+			check(s.rules.objectiveKey("chest") == "mission.first.chest", "objective key")
+			check(s.rules.objectiveKey("done") == nil and s.rules.objectiveKey(nil) == nil, "no line")
+		end,
+	},
+	{
+		name = "first success rules: a finished mission is remembered by UserId across player objects",
+		run = function(s)
+			local t = s.rules.new()
+			local old = { UserId = 7 }
+			local _, _, id = t.start(old, 1)
+			t.guardGone(old, id, 2)
+			t.looted(old, id, 3)
+			t.forget(old)
+			local rejoined = { UserId = 7 }
+			local again, code = t.start(rejoined, 10)
+			check(not again and code == "done", "a rejoin stays done")
+			check(t.start({ UserId = 8 }, 10) == true, "another user is not affected")
+		end,
+	},
+	{
+		name = "first success rules: a late forget of the old object does not wipe a rejoined encounter",
+		run = function(s)
+			local t = s.rules.new()
+			local old, new = { UserId = 9 }, { UserId = 9 }
+			local _, _, idOld = t.start(old, 1)
+			local ok, _, idNew = t.start(new, 2)
+			check(ok and idNew ~= idOld, "the rejoined object has its own encounter")
+			t.forget(old)
+			check(t.state(new) == "guard" and t.snapshot(new).id == idNew, "encounter kept")
+			check(t.guardGone(new, idNew, 3) == true, "still usable")
+			check(t.state(old) == "idle", "the unfinished old one is forgotten")
+		end,
+	},
+	{
+		name = "first success guard watch: a parented husk without HumanoidRootPart unlocks once and is destroyed",
+		run = function(s)
+			local sched = scheduler()
+			local rules = s.rules.new()
+			local player = { UserId = 1 }
+			local _, _, id = rules.start(player, 0)
+			local guard = fakeGuard({ root = false })
+			local gone = 0
+			s.watch.start({
+				guard = guard,
+				isAlive = aliveCheck,
+				schedule = sched.schedule,
+				onGone = function()
+					gone += 1
+					rules.guardGone(player, id, 5)
+				end,
+			})
+			check(sched.pending() == 1 and sched.lastDelay == 1, "one check every second")
+			sched.fire()
+			check(gone == 1 and rules.state(player) == "chest", "chest unlocked")
+			check(guard.destroyed and guard.Parent == nil, "the husk is destroyed")
+			check(sched.pending() == 0, "no check after that")
+			sched.fire()
+			check(gone == 1, "exactly once")
+		end,
+	},
+	{
+		name = "first success guard watch: a healthy guard is watched, a dying one is not destroyed, a Dead one unlocks",
+		run = function(s)
+			local sched = scheduler()
+			local guard = fakeGuard({ root = true })
+			local gone = 0
+			s.watch.start({
+				guard = guard,
+				isAlive = aliveCheck,
+				schedule = sched.schedule,
+				onGone = function()
+					gone += 1
+				end,
+			})
+			sched.fire()
+			sched.fire()
+			check(gone == 0 and sched.pending() == 1, "alive: keeps watching")
+			guard.health = 0 -- Died handler still granting the loot; Dead not set
+			sched.fire()
+			check(gone == 0 and not guard.destroyed and guard.Parent ~= nil, "dying: not destroyed, not gone")
+			check(sched.pending() == 1, "still watching")
+			guard.attributes.Dead = true
+			sched.fire()
+			check(gone == 1 and not guard.destroyed, "Dead: gone, model left to its own handler")
+		end,
+	},
+	{
+		name = "first success guard watch: an unparented guard unlocks; cleanup stops the check",
+		run = function(s)
+			local sched = scheduler()
+			local gone = 0
+			local unparented = fakeGuard({ root = true })
+			s.watch.start({
+				guard = unparented,
+				isAlive = aliveCheck,
+				schedule = sched.schedule,
+				onGone = function()
+					gone += 1
+				end,
+			})
+			unparented.Parent = nil
+			sched.fire()
+			check(gone == 1 and sched.pending() == 0, "gone")
+
+			local sched2 = scheduler()
+			local husk = fakeGuard({ root = false })
+			local stop = s.watch.start({
+				guard = husk,
+				isAlive = aliveCheck,
+				schedule = sched2.schedule,
+				onGone = function()
+					gone += 1
+				end,
+			})
+			stop()
+			check(sched2.pending() == 0 and sched2.cancelled == 1, "the pending check is cancelled")
+			sched2.fireCancelled()
+			check(gone == 1 and not husk.destroyed, "a check that was already due does nothing after stop")
+		end,
+	},
+	{
+		name = "first success config: on in Studio, off live by default, never outside a realm",
+		run = function(s)
+			local c = s.config
+			check(c.STUDIO_ENABLED == true and c.LIVE_ENABLED == false, "shipped flags")
+			check(c.enabled("realm", true) == true, "realm in Studio")
+			check(c.enabled("realm", false) == false, "published realm: off")
+			check(c.enabled("hub", true) == false and c.enabled("sandbox", true) == false, "only a realm")
+			check(c.MIN_DISTANCE == 30 and c.MAX_DISTANCE == 36, "distance")
+			check(c.REWARD_ITEM == "LeatherCap" and c.REWARD_COUNT == 1, "fixed reward")
+			check(
+				s.items.Items[c.REWARD_ITEM] ~= nil or s.items.Get(c.REWARD_ITEM) ~= nil,
+				"the reward exists"
+			)
+		end,
+	},
+	{
+		name = "first success placement: open ground gives chest, guard and cart 30 to 36 studs away and level",
+		run = function(s)
+			local placement = s.loadPlacement()
+			local plan = placement.plan(ORIGIN, 0.3, probesOf({}), {})
+			check(plan ~= nil, "a plan")
+			local function away(v: any): number
+				return math.sqrt((v.x - ORIGIN.x) ^ 2 + (v.z - ORIGIN.z) ^ 2)
+			end
+			check(
+				away(plan.chest) >= 30 - 1e-6 and away(plan.chest) <= 36 + 1e-6,
+				"chest distance " .. away(plan.chest)
+			)
+			check(plan.chest.y == 5 and plan.guard.y == 5 and plan.cart.y == 5, "on the ground")
+			local function gap(a: any, b: any): number
+				return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
+			end
+			check(
+				gap(plan.guard, plan.chest) >= 4 and gap(plan.cart, plan.chest) >= 5,
+				"nothing on the chest"
+			)
+			check(gap(plan.guard, plan.cart) <= 8, "the guard stands beside the cart")
+			check(
+				math.abs(plan.chestFacing.x ^ 2 + plan.chestFacing.z ^ 2 - 1) < 1e-9
+					and plan.chestFacing.x * (ORIGIN.x - plan.chest.x)
+							+ plan.chestFacing.z * (ORIGIN.z - plan.chest.z)
+						> 0,
+				"the chest faces the start"
+			)
+			-- The way from the start to the chest does not meet the cart.
+			check(
+				not placement.segmentHitsRect(
+					ORIGIN.x,
+					ORIGIN.z,
+					plan.chest.x,
+					plan.chest.z,
+					plan.cart.x,
+					plan.cart.z,
+					plan.chestFacing.x,
+					plan.chestFacing.z,
+					3,
+					1.8,
+					1.5
+				),
+				"cart off the line of sight"
+			)
+		end,
+	},
+	{
+		name = "first success placement: a cart on the way is detected, one beside it is not",
+		run = function(s)
+			local placement = s.loadPlacement()
+			check(placement.segmentHitsRect(0, 0, 30, 0, 15, 0, 1, 0, 3, 1.8, 0) == true, "on the line")
+			check(placement.segmentHitsRect(0, 0, 30, 0, 15, 4, 1, 0, 3, 1.8, 0) == false, "beside the line")
+			check(
+				placement.segmentHitsRect(0, 0, 30, 0, 15, 3.0, 1, 0, 3, 1.8, 1.5) == true,
+				"a head's width counts"
+			)
+			check(
+				placement.segmentHitsRect(0, 0, 10, 0, 15, 0, 1, 0, 3, 1.8, 0) == false,
+				"ends before the cart"
+			)
+			check(
+				placement.segmentHitsRect(0, 0, 30, 0, 15, 0, 0, 1, 3, 1.8, 0) == true,
+				"turned cart on the line"
+			)
+		end,
+	},
+	{
+		name = "first success placement: blocked, covered, sloped or marked spots move on; nothing free gives nil",
+		run = function(s)
+			local placement = s.loadPlacement()
+			-- Everything within 8 studs of the first angle's chest spot is blocked: another angle is used.
+			local first = placement.plan(ORIGIN, 1, probesOf({}), {})
+			assert(first, "plan")
+			local blocked = placement.plan(
+				ORIGIN,
+				1,
+				probesOf({
+					blocked = function(centre: any): boolean
+						return math.abs(centre.x - first.chest.x) < 12
+							and math.abs(centre.z - first.chest.z) < 12
+					end,
+				}),
+				{}
+			)
+			check(
+				blocked ~= nil and (blocked.chest.x ~= first.chest.x or blocked.chest.z ~= first.chest.z),
+				"moved"
+			)
+			-- A marker on the first spot is avoided with its margin.
+			local marked = placement.plan(ORIGIN, 1, probesOf({}), {
+				{ x = first.chest.x, z = first.chest.z, radius = 10 },
+			})
+			assert(marked, "plan")
+			local dx, dz = marked.chest.x - first.chest.x, marked.chest.z - first.chest.z
+			check(math.sqrt(dx * dx + dz * dz) >= 10 + placement.AVOID_MARGIN, "clear of the marker")
+			for _, spot in { marked.chest, marked.guard, marked.cart } do
+				local ex, ez = spot.x - first.chest.x, spot.z - first.chest.z
+				check(
+					math.sqrt(ex * ex + ez * ez) >= 10 + placement.AVOID_MARGIN,
+					"every part clear of the marker"
+				)
+			end
+			-- Nothing free: every box blocked, canopy everywhere, water everywhere, a steep hill everywhere.
+			check(placement.plan(
+				ORIGIN,
+				0,
+				probesOf({
+					blocked = function()
+						return true
+					end,
+				}),
+				{}
+			) == nil, "blocked")
+			check(placement.plan(
+				ORIGIN,
+				0,
+				probesOf({
+					covered = function()
+						return true
+					end,
+				}),
+				{}
+			) == nil, "canopy")
+			check(placement.plan(
+				ORIGIN,
+				0,
+				probesOf({
+					terrain = function()
+						return nil
+					end,
+				}),
+				{}
+			) == nil, "water")
+			check(placement.plan(
+				ORIGIN,
+				0,
+				probesOf({
+					terrain = function(x: number): number
+						return x * 3
+					end,
+				}),
+				{}
+			) == nil, "slope")
+			check(placement.plan({ x = 0 / 0, y = 0, z = 0 }, 0, probesOf({}), {}) == nil, "bad origin")
+			-- The work is bounded.
+			local world: any = {
+				blocked = function()
+					return true
+				end,
+			}
+			placement.plan(ORIGIN, 0, probesOf(world), {})
+			check(world.boxes <= placement.ANGLE_STEPS * #placement.DISTANCES, "bounded probes")
+		end,
+	},
+	{
+		name = "first success wiring: hooks are pcall wrapped, no new top-level local, the lock and the reward are fixed",
+		run = function(s)
+			local expedition = s.read("src/server/ExpeditionWorld.luau")
+			check(has(expedition, "pcall(target[hook], player)"), "pcall wrapper")
+			for _, hook in { "onRunStarted", "onRunEnded", "onLeave" } do
+				check(has(expedition, `mission(deps, "{hook}", player)`), hook)
+			end
+			check(
+				has(expedition, 'if result.ok then\n\t\t\t\t\tmission(deps, "onRunStarted", player)'),
+				"only an accepted start"
+			)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			check(
+				has(server, "firstSuccess = require(script.Parent.FirstSuccessWorld).start({"),
+				"inline composition"
+			)
+			check(not has(server, "\nlocal FirstSuccess"), "no column-0 local for the mission")
+			local world = s.read("src/server/FirstSuccessWorld.luau")
+			check(has(world, "CampGuards.hold(encounter.guardId"), "lock through CampGuards")
+			check(
+				has(world, "ChestPlacement") == false and has(world, "ChestPlacement.select") == false,
+				"no select"
+			)
+			check(
+				has(world, "allowed = function(who: any)") and has(world, "noRefill = true"),
+				"owner bound, no refill"
+			)
+			check(has(world, 'config.Rank = "Normal"') and has(world, "index = 1"), "normal sentry guard")
+			check(has(world, "deps.isStudio ~= true"), "the race fallback is Studio only")
+			check(
+				has(world, "LoadReadiness.ARRIVAL_PENDING_ATTRIBUTE") and has(world, "LoadReadiness.READY"),
+				"fallback conditions"
+			)
+			local placement = s.read("src/server/FirstSuccessPlacement.luau")
+			check(
+				has(placement, "ChestPlacement.evaluate(") and not has(placement, "ChestPlacement.select("),
+				"evaluate"
+			)
+			for _, key in { "mission.first.guard", "mission.first.chest", "mission.first.success" } do
+				local entry = s.loc.CATALOG[key]
+				check(entry and entry.en and entry.de, "German and English: " .. key)
+			end
+		end,
+	},
+}
+
+return cases
