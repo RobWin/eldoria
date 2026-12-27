@@ -49,20 +49,17 @@ FRONTS = {
 MODEL_IDS = {
     "bed": "92474509391989", "table": "137188061709943", "chair": "70954399715413", "fireplace": "117113786569609",
     "barrel": "97523117695885", "market-stall": "73308315382660", "well": "120875780891149",
+    "handcart": "91278565464695", "street-lantern": "114990229756773", "crate-stack": "101009175764765",
+    "goods-crate": "115955219263191", "grain-sack": "70392320597886",
 }
+
+# Vier Reiche draft version in which each prop was placed (the first seven in v137, the other five in v141)
+DRAFT = {n: "v137" for n in ("bed", "table", "chair", "fireplace", "barrel", "market-stall", "well")}
+DRAFT.update({n: "v141" for n in ("handcart", "street-lantern", "crate-stack", "goods-crate", "grain-sack")})
 
 # Status strings written into the specs by crown_props.py build() and compared with the committed specs by --check.
 # "placed" = in the unpublished Vier Reiche draft; no owner approval of the design is implied anywhere.
-APPROVAL = ("candidate - uploaded 2026-12-27 and placed in the Vier Reiche draft (v137, not published); "
-            "no approval of the design is recorded")
-REVIEW_STATUS = ("uploaded 2026-12-27, placed in the Vier Reiche draft v137 (not published), checked on screenshots of a Studio playtest, "
-                 "no walk test in Vier Reiche; renders reviewed by the building agent (docs/CROWN-PROPS.md)")
-
-
-# the props without a Roblox id (everything in ITEMS that is not in MODEL_IDS): built only
-APPROVAL_BUILT = "candidate - built, not uploaded, not placed; no approval of the design is recorded"
-REVIEW_STATUS_BUILT = "built, not uploaded, not placed; renders reviewed by the building agent 2026-12-27 (docs/CROWN-PROPS.md)"
-STUDIO_STATUS_BUILT = "built, not uploaded, not placed; never opened in Studio (import colour, Neon glass and collision proxies untested)"
+# Test scope: all twelve were checked on screenshots only (a Studio playtest; the crate stack from the Studio edit view), no walk test.
 
 
 def uploaded(name):
@@ -70,11 +67,13 @@ def uploaded(name):
 
 
 def approval(name):
-    return APPROVAL if uploaded(name) else APPROVAL_BUILT
+    return f"candidate - uploaded 2026-12-27 and placed in the Vier Reiche draft ({DRAFT[name]}, not published); no approval of the design is recorded"
 
 
 def review_status(name):
-    return REVIEW_STATUS if uploaded(name) else REVIEW_STATUS_BUILT
+    shots = "checked on screenshots of a Studio playtest" if name != "crate-stack" else "checked on screenshots from the Studio edit view (moved after the playtest)"
+    return (f"uploaded 2026-12-27, placed in the Vier Reiche draft {DRAFT[name]} (not published), {shots}, "
+            "no walk test in Vier Reiche; renders reviewed by the building agent (docs/CROWN-PROPS.md)")
 
 
 def front(name):
@@ -82,9 +81,7 @@ def front(name):
 
 
 def studio_status(name):
-    if not uploaded(name):
-        return STUDIO_STATUS_BUILT
-    return (f"uploaded 2026-12-27 (Model {MODEL_IDS[name]}); placed in the Vier Reiche draft v137 (not published); in Studio the vertex colour imports grey: "
+    return (f"uploaded 2026-12-27 (Model {MODEL_IDS[name]}); placed in the Vier Reiche draft {DRAFT[name]} (not published); in Studio the vertex colour imports grey: "
             "set MeshPart.Color to white; no collision in the uploaded asset (placed with hand-set invisible stand-in collision Parts, not the spec collision proxies)")
 
 

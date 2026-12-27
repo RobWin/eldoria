@@ -7,8 +7,8 @@ colour = vertex attribute `Col` (COLOR_0), material "Crown | flat colour". Style
 These are intended replacements for the older `env-furniture-human-*`, `env-surprise-hum-*` (cottage bed, table, hearth, old well) and town kit (`env-townkit-*`) items once the owner approves.
 Nothing is removed or changed in those; the new ids sit beside them. There are two groups with different status:
 
-- **Built only** (added 2026-12-27): handcart, street-lantern, crate-stack, goods-crate, grain-sack. Not uploaded, not placed, never opened in Studio. See "The five built-only props" below.
-- **Uploaded and placed**: bed, table, chair, fireplace, barrel, market-stall, well. The rest of this paragraph is about these seven.
+- **Added later** (2026-12-27): handcart, street-lantern, crate-stack, goods-crate, grain-sack. Uploaded 2026-12-27 (moderation Approved) and placed in the Vier Reiche draft v141, not published; checked on screenshots only, no walk test. See "The five later props" below.
+- **First seven**: bed, table, chair, fireplace, barrel, market-stall, well, placed in draft v137 (fireplace changed in v141, see Placement). The rest of this paragraph is about these seven.
 
 Status of the seven: uploaded 2026-12-27 by the owner account 12232298137 (all moderation Approved; Model ids in assets/catalog/roblox-model-ids-crown.md and the sidecars), then placed the same day in the Vier Reiche draft (see Placement), not published. In Studio the sizes match the specs, the meshes import grey and unanchored (set MeshPart.Color white, anchor; fire-glow Neon) and the front faces -Z. The uploaded assets contain no collision (the collision GLBs were not uploaded); an earlier walk test with hand-built stand-in parts (not stored in the repo), in a blank local test place only, stopped the character at fireplace, barrel and well and let it climb onto bed, table and chair. In the draft the collision is hand-set invisible stand-in Parts; the spec collision proxies themselves are untested. No walk test in Vier Reiche. No approval of the design is recorded. A rebuild with changed geometry needs a new upload.
 
@@ -41,7 +41,7 @@ The targets and the 8 percent tolerance are asserted by the test. The targets ar
 
 Fireplace in the townhouse: footprint x -0.7..7.7, y 12..16 against the back wall (where the old hearth stands), top z 7.7 below the ceiling beams (14.2); checked by `crown_props_defs.py --check` (which also compares the status and front strings of all twelve specs with `crown_props_defs.py`, the single source for `MODEL_IDS`, `approval()`, `review_status()`, `front()` and `studio_status()`; a prop is in the uploaded group exactly when it has an entry in `MODEL_IDS`).
 
-## The five built-only props
+## The five later props
 
 Added 2026-12-27 from single drawings of the same sheet. This is a selection, not the complete sheet: other drawings of its rows have no prop here.
 
@@ -53,7 +53,7 @@ Added 2026-12-27 from single drawings of the same sheet. This is a selection, no
 | `env-crown-prop-goods-crate` | Warenkiste (offen) | one crate side, no functional front | 3 x 3 x 2.8 | 2.96 x 2.96 x 2.78 | 2596 (crate 748, fruit 1848) | Box crate, Hull fruit heap |
 | `env-crown-prop-grain-sack` | Sack (Getreide) | broad side, pinched corners at -X and +X | 2.6 x 2.2 x 2.2 | 2.52 x 2.12 x 2.19 | 2342 | Hull |
 
-`lantern-glow` is the glass as a separate Neon mesh (material `Crown | glow lantern_Neon`, #FFAE2B, warm orange-yellow); it carries no light source. The crates, the goods crate and the sack are decoration: no loot container, no openable part.
+`lantern-glow` is the glass as a separate Neon mesh (material `Crown | glow lantern_Neon`, #FFAE2B, warm orange-yellow); the asset itself carries no light source (in the draft the lantern is dressed with a light, see Placement). The crates, the goods crate and the sack are decoration: no loot container, no openable part.
 
 Overlap with older assets. Nothing is removed or replaced; the older ones stay valid until the owner decides:
 
@@ -67,8 +67,7 @@ Overlap with older assets. Nothing is removed or replaced; the older ones stay v
 
 ## Placement (Vier Reiche draft)
 
-Only the seven uploaded props; none of the five built-only props is placed.
-
+All twelve props are placed, none is published. The first seven in draft v137, the five later ones in draft v141 (below).
 
 Placed 2026-12-27 in the place "Vier Reiche" 76842038277632, draft version 137, not published: village Muehlfurt, models p067..p073 in `village_muehlfurt.Props`. Positions are Studio coordinates relative to the pivot of the town house `b32_env-crown-townhouse` (door side +Z). This frame differs from the Blender plan frame above (+y = north): z = -plan_y.
 
@@ -82,9 +81,25 @@ Placed 2026-12-27 in the place "Vier Reiche" 76842038277632, draft version 137, 
 | market stall (outdoors) | (-22, 30) | 180 |
 | well (outdoors) | (14, 30) | 0 |
 
-No visible furniture stood in the house before; nothing was removed. In the place: MeshPart.Color white, fire-glow Neon orange (255,140,40), a PointLight on the fireplace (colour 255,170,90, range 26, brightness 1.6). Collision is hand-set invisible stand-in Parts, not the spec collision proxies. Checked on screenshots of a Studio playtest; there is no walk test in Vier Reiche.
+No visible furniture stood in the house before; nothing was removed. In the place: MeshPart.Color white, fire-glow Neon orange (255,140,40) (v137; changed in v141, see below). Collision is hand-set invisible stand-in Parts, not the spec collision proxies. Checked on screenshots of a Studio playtest; there is no walk test in Vier Reiche.
 
-Loot: `HouseContainers` skips spots under CanCollide parts and its seed is random per start. All non-door, non-window `EldoriaOpenable` instances game-wide were counted: 187 in one start without the props and 187 in one start with them; b32 had none of them in both starts. That is inconclusive (one start each): effect on b32 loot untested.
+Fireplace, changed in draft v141: the static PointLight `HearthLight` (colour 255,170,90, range 26, brightness 1.6; these old values are stale) was removed and the fire-glow mesh is now dark SmoothPlastic rgb(90,35,15). The invisible part `village_muehlfurt.Fx.FireAnchor_S_village_muehlfurt_b32`, tagged `EldoriaFx`, uses the existing fire kit (docs/FX-KIT.md); a playtest showed flames, embers and a flickering light.
+
+### The five later props (draft v141)
+
+Placed 2026-12-27 in the same place, draft version 141, not published: models p074..p078 in `village_muehlfurt.Props`, outdoors near the town house `b32_env-crown-townhouse`, same Studio frame as above, yaw 0 for all. Uploaded 2026-12-27, moderation Approved. Collision is hand-set invisible stand-in Parts in a `Collision` folder, not the spec collision proxies. Checked on screenshots: a Studio playtest for handcart, lantern, goods crate and sack; the crate stack from the Studio edit view (moved after the playtest). No walk test in Vier Reiche. No loot or container count was taken for these five.
+
+| Prop | Model id | Placed as | Position (x, z) |
+| --- | --- | --- | --- |
+| handcart | 91278565464695 | p074 | (-10, 40) |
+| street lantern | 114990229756773 | p075 | (6, 38) |
+| crate stack | 101009175764765 | p076 | (-33, 23) |
+| goods crate | 115955219263191 | p077 | (-15, 30) |
+| grain sack | 70392320597886 | p078 | (-14, 19) |
+
+Lantern p075 is place-only dressing (the asset still has no light source): glow mesh Neon rgb(255,160,50) with transparency 0.45, a small ball part Neon rgb(255,235,170) and a PointLight on it (colour 255,175,90, range 18, brightness 1.3).
+
+Loot (first seven): `HouseContainers` skips spots under CanCollide parts and its seed is random per start. All non-door, non-window `EldoriaOpenable` instances game-wide were counted: 187 in one start without the props and 187 in one start with them; b32 had none of them in both starts. That is inconclusive (one start each): effect on b32 loot untested.
 
 ## Review
 
@@ -94,7 +109,7 @@ Review record 2026-12-27 (building agent Claude, final pass). All seven props we
 
 Remaining differences to the sheet (current state): flat shading with chamfers instead of painted soft shapes and no wood grain on any prop; fireplace flames are faceted red tongues instead of a soft fire, its blocks are larger than the sheet's and have no per-block colour noise; the bed has no blanket folds and a flat-faced head board; the chair legs are 0.175 of the chair width (sheet about 0.14); table legs and aprons are chunkier than the sheet's; barrel staves are facets with tint seams, its hoops are narrower than the sheet's, and the lid is only visible from above; the stall had a black patch at the left end of the valance (coplanar end caps), fixed by insetting the valance 0.05 studs at both ends; it still has boxy posts and a straight flat canopy; the well bucket is small and reads a duller gold in the roof shade, roof tiles are plain slabs; the uploaded assets were checked in a blank Studio place (size, import colour, front, stand-in collision walk test) and on screenshots of a playtest in the Vier Reiche draft (no walk test there); spec collision proxies untested.
 
-Review record of the five built-only props, 2026-12-27 (building agent, second round): handcart, street lantern, crate stack and grain sack were rebuilt after a comparison with the sheet, prepared (`assets prepare`) and re-rendered; I opened the front, side, rear and three-quarter render of each of these four and the overview with the sheet crop beside a render at the sheet angle (`overview-new-five.png`, same private folder). The goods crate is unchanged since the first round. Changes in the second round: handcart with a longer, narrower bed (5.5 long, side walls 1.93 high at the post tops, 3 wide), a shorter and thicker drawbar, front posts leaning towards the drawbar and the bed underside above the wheel centre; sack squat and widest in the lower half (height 2.2 instead of 2.8) with longer foot corners; lantern head and foot wider; front crate of the stack larger and further forward. Fixed in the first round: light showing through the plank gaps of the handcart, a hovering top crate, yellowish wood, fruit covering the whole crate rim. The preview shows the lantern glass at emission strength 1 so that its own colour is visible. No second human review of the second round, no Studio check.
+Review record of the five later props, 2026-12-27 (building agent, second round): handcart, street lantern, crate stack and grain sack were rebuilt after a comparison with the sheet, prepared (`assets prepare`) and re-rendered; I opened the front, side, rear and three-quarter render of each of these four and the overview with the sheet crop beside a render at the sheet angle (`overview-new-five.png`, same private folder). The goods crate is unchanged since the first round. Changes in the second round: handcart with a longer, narrower bed (5.5 long, side walls 1.93 high at the post tops, 3 wide), a shorter and thicker drawbar, front posts leaning towards the drawbar and the bed underside above the wheel centre; sack squat and widest in the lower half (height 2.2 instead of 2.8) with longer foot corners; lantern head and foot wider; front crate of the stack larger and further forward. Fixed in the first round: light showing through the plank gaps of the handcart, a hovering top crate, yellowish wood, fruit covering the whole crate rim. The preview shows the lantern glass at emission strength 1 so that its own colour is visible. No second human review of the second round. They were uploaded and placed afterwards (see Placement) and checked on screenshots only.
 
 Remaining differences of the five to the sheet: flat colours with chamfers, no wood grain, no painted edge highlights; the handcart boards show a hard dark seam instead of grain, its front posts are a little heavier than drawn and there are no bolts (the wheel is about 1.75 times the side wall height, chosen so that it looks as large as in the drawing); the sack has softer and fewer folds under the neck and a thicker, smoother rim; the lantern glass is one flat colour without the bright core and halo and its post is plainer; in the crate stack all four crates have braces on every visible side and the piece behind, unclear in the drawing, is read as a narrow crate; the fruits are plain spheres without leaves or stalks.
 
