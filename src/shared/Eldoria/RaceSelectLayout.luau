@@ -173,7 +173,10 @@ function RaceSelectLayout.compute(viewW: any, viewH: any, closable: any): Layout
 		local continueButton = rect(w - m - buttonW, h - m - buttonH, buttonW, buttonH)
 		-- The figure runs the full height, beside Continue (left of it) instead of above it.
 		local figureX = m + colW + m
-		local figure = rect(figureX, m, continueButton.x - g - figureX, h - 2 * m)
+		-- It is shrunk from the top (headroom above the head): about 75-80 % of the screen height.
+		local fullH = h - 2 * m
+		local figureH = math.floor(fullH * 0.84)
+		local figure = rect(figureX, m + fullH - figureH, continueButton.x - g - figureX, figureH)
 		return {
 			mode = "landscape",
 			viewW = w,
@@ -540,7 +543,7 @@ function RaceSelectLayout.hallSlots(layout: Layout): { HallSlot }
 				table.insert(slots, {
 					id = item.id,
 					item = item.item,
-					x = best.x + best.w / 2,
+					x = math.clamp(best.x + best.w / 2, best.w / 2, vw - best.w / 2), -- exact edges: no float overshoot
 					y = best.y + best.h / 2,
 					w = best.w,
 					h = best.h,

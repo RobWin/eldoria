@@ -6,7 +6,7 @@
 	arched window with a castle silhouette, a banner and a heater shield with a lion emblem, a weapon rack with
 	swords, an armour stand, a barrel, lanterns. No uploaded or loaded assets, no lights (a ViewportFrame renders
 	none) and no SurfaceGuis (they do not render there): glow is faked with Neon and transparent parts.
-	The lion is a simplified face of discs, diamonds and bars (about 16 parts each, three on screen at most).
+	The lion is a heraldic head of pointed mane locks, ears, brow and muzzle (about 50 parts each, three on screen at most).
 	arrange(hall, slots, ...) puts each movable piece where RaceSelectLayout.hallSlots says it is visible (clear
 	of the cards, the title and Continue) for the current screen size; pieces without a slot are taken out.
 	aim(camera, ...) places the camera so that a figure standing at the origin (feet on the floor, facing -Z)
@@ -120,51 +120,95 @@ local function glow(parent: Instance, diameter: number, cframe: CFrame, transpar
 	return halo
 end
 
--- A simplified lion face from flat parts, looking out of local -Z of `frame` (so a flat disc on a wall faces the
--- camera and, turned by CFrame.Angles(90 deg, 0, 0), lies on the floor): mane disc with eight spikes, a lighter
--- face, two ears, eyes, nose and mouth. About 16 parts.
+-- A heraldic lion head from flat parts, looking out of local -Z of `frame` (so it faces the camera on a wall and,
+-- turned by CFrame.Angles(90 deg, 0, 0), lies on the floor): pointed mane locks that sweep sideways and down (the
+-- top stays low), two ears, a tall brow and a broad muzzle with nose, mouth and angry eyes. No round face disc.
 local function lion(parent: Instance, frame: CFrame, size: number, mane: Color3, face: Color3, dark: Color3)
-	cylinder(parent, size, 0.05, frame, mane, "z", Enum.Material.SmoothPlastic)
-	for i = 0, 7 do
-		local angle = math.rad(i * 45 + 22.5)
-		local spike = diamond(
+	local function bar(w: number, h: number, x: number, y: number, z: number, angle: number, color: Color3)
+		return part(
 			parent,
-			size * 0.24,
-			frame * CFrame.new(math.cos(angle) * size * 0.5, math.sin(angle) * size * 0.5, -0.01),
-			mane
+			Vector3.new(w, h, 0.05),
+			frame * CFrame.new(x * size, y * size, z) * CFrame.Angles(0, 0, angle),
+			color
 		)
-		spike.CFrame = frame
-			* CFrame.new(math.cos(angle) * size * 0.5, math.sin(angle) * size * 0.5, -0.01)
-			* CFrame.Angles(0, 0, angle + math.rad(45))
 	end
+	-- Shadowed mane core so the gaps between the locks are not empty.
+	cylinder(parent, size * 0.52, 0.05, frame * CFrame.new(0, -size * 0.04, 0.02), mane:Lerp(dark, 0.45), "z")
+	-- Locks: { angle in degrees (0 = right, 90 = up), length factor }. Wide at the root, a narrow tip beyond.
+	local locks = {
+		{ 8, 0.9 },
+		{ -18, 1.0 },
+		{ -42, 1.05 },
+		{ -66, 1.15 },
+		{ -90, 1.2 },
+		{ -114, 1.15 },
+		{ -138, 1.05 },
+		{ -162, 1.0 },
+		{ 188, 0.9 },
+		{ 38, 0.7 },
+		{ 142, 0.7 },
+		{ 62, 0.5 },
+		{ 118, 0.5 },
+	}
+	for _, lock in ipairs(locks) do
+		local angle = math.rad(lock[1])
+		local len = lock[2]
+		local dx, dy = math.cos(angle), math.sin(angle)
+		local rootR = 0.3 * size
+		local rootLen, tipLen = 0.26 * size * len, 0.2 * size * len
+		for step = 1, 2 do
+			local r = if step == 1 then rootR + rootLen / 2 else rootR + rootLen + tipLen / 2 - 0.02 * size
+			local w = if step == 1 then 0.17 * size else 0.08 * size
+			local l = if step == 1 then rootLen else tipLen
+			part(
+				parent,
+				Vector3.new(l, w, 0.05),
+				frame * CFrame.new(dx * r, dy * r, -0.01 * step) * CFrame.Angles(0, 0, angle),
+				mane
+			)
+		end
+	end
+	-- Ears.
+	for _, side in ipairs({ -1, 1 }) do
+		cylinder(
+			parent,
+			size * 0.17,
+			0.05,
+			frame * CFrame.new(side * size * 0.2, size * 0.27, -0.03),
+			mane,
+			"z"
+		)
+		cylinder(
+			parent,
+			size * 0.08,
+			0.05,
+			frame * CFrame.new(side * size * 0.2, size * 0.27, -0.05),
+			dark,
+			"z"
+		)
+	end
+	-- Brow and bridge: a tall light block, then the broad muzzle (two cheeks) below it.
+	bar(0.3 * size, 0.42 * size, 0, 0.07, -0.04, 0, face)
 	for _, side in ipairs({ -1, 1 }) do
 		cylinder(
 			parent,
 			size * 0.2,
 			0.05,
-			frame * CFrame.new(side * size * 0.3, size * 0.3, -0.02),
-			mane,
+			frame * CFrame.new(side * size * 0.09, -size * 0.17, -0.05),
+			face,
 			"z"
 		)
+		-- Angry eyes: slanted dark slits under a heavy brow.
+		bar(0.11 * size, 0.035 * size, side * 0.09, 0.1, -0.07, side * math.rad(-20), dark)
+		bar(0.13 * size, 0.03 * size, side * 0.1, 0.16, -0.07, side * math.rad(-12), dark)
 	end
-	cylinder(parent, size * 0.64, 0.05, frame * CFrame.new(0, -size * 0.02, -0.03), face, "z")
+	-- Nose (a dark diamond pointing down), a mouth stem and a small chin.
+	diamond(parent, size * 0.12, frame * CFrame.new(0, -size * 0.09, -0.07), dark)
+	bar(0.03 * size, 0.07 * size, 0, -0.17, -0.07, 0, dark)
 	for _, side in ipairs({ -1, 1 }) do
-		part(
-			parent,
-			Vector3.new(size * 0.12, size * 0.05, 0.04),
-			frame
-				* CFrame.new(side * size * 0.15, size * 0.08, -0.06)
-				* CFrame.Angles(0, 0, side * math.rad(-14)),
-			dark
-		)
+		bar(0.1 * size, 0.03 * size, side * 0.05, -0.215, -0.07, side * math.rad(-18), dark)
 	end
-	diamond(parent, size * 0.12, frame * CFrame.new(0, -size * 0.06, -0.06), dark)
-	part(
-		parent,
-		Vector3.new(size * 0.22, size * 0.035, 0.04),
-		frame * CFrame.new(0, -size * 0.19, -0.06),
-		dark
-	)
+	bar(0.14 * size, 0.05 * size, 0, -0.29, -0.04, 0, face)
 end
 
 local function buildWall(parent: Instance)

@@ -588,8 +588,8 @@ local continueButton = Instance.new("TextButton")
 continueButton.Name = "ContinueButton"
 continueButton.Text = t("race.continue")
 continueButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-continueButton.TextStrokeColor3 = Color3.fromRGB(96, 56, 10)
-continueButton.TextStrokeTransparency = 0.3
+continueButton.TextStrokeColor3 = Color3.fromRGB(48, 24, 2)
+continueButton.TextStrokeTransparency = 0
 continueButton.Font = Enum.Font.GothamBold
 continueButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 continueButton.AutoButtonColor = true
@@ -769,7 +769,6 @@ local function paintCards()
 		local selected = raceId == pick
 		card.glow.Visible = selected
 		card.badge.Visible = selected
-		card.button.ZIndex = if selected then 3 else 1 -- the glow and the badge draw over the neighbours
 		card.stroke.Color = if selected then GOLD_BRIGHT else GOLD_FRAME
 		card.stroke.Thickness = if selected then 3 else 1.5
 		for _, ornament in card.ornaments do

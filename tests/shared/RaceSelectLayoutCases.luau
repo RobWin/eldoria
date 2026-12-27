@@ -426,8 +426,9 @@ local cases: { Case } = {
 					viewport.name .. ": fills the region"
 				)
 				if layout.mode == "landscape" then
-					-- The figure region runs the full height beside Continue: the figure is large.
-					check(pixelsTall >= layout.viewH * 0.75, viewport.name .. ": large figure in landscape")
+					-- Beside Continue the figure is large but leaves headroom above the head.
+					check(pixelsTall >= layout.viewH * 0.6, viewport.name .. ": large figure in landscape")
+					check(pixelsTall <= layout.viewH * 0.85, viewport.name .. ": headroom above the figure")
 				end
 			end
 			local bad = L.figureCamera(0 / 0, nil, { x = 0, y = 0, w = 0, h = 0 }, -1, "x")
