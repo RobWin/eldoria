@@ -1,0 +1,149 @@
+{
+  "id": "env-crown-prop-market-stall",
+  "category": "environment",
+  "description": "Crown market stall: warm-wood posts with a crossbeam, rafters and corner braces under a low shallow pitched blue and white striped canopy (long shallow front slope, short back slope, straight flat stripes, short scalloped valance), over a framed counter with a thick front rail.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
+  "dimensions": [
+    10.0,
+    6.012,
+    7.77
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the footprint on the floor (x = y = 0, z = 0 is the lowest point); front = -Y in Blender (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF): bed foot, chair seat front, fireplace opening, market stall counter, well gable side faces +/-X; static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "stall",
+      "role": "prop",
+      "triangles": 748,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        9.5,
+        6.0,
+        7.36
+      ]
+    },
+    {
+      "name": "awning",
+      "role": "prop",
+      "triangles": 804,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        10.0,
+        5.92,
+        2.63
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-prop-market-stall-collision.glb",
+    "proxies": [
+      {
+        "name": "COL post 0",
+        "module": "stall",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL post 1",
+        "module": "stall",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL post 2",
+        "module": "stall",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL post 3",
+        "module": "stall",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL counter",
+        "module": "stall",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL awning",
+        "module": "stall",
+        "fidelity": "Hull",
+        "triangles": 16
+      }
+    ],
+    "note": "Box per body part: four posts (0.9 wide) and the counter (9.5 x 5.5 x 0.8), one Hull for the two-slope striped canopy with valance; rails, rafters, crossbeams and braces do not collide"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-prop-market-stall.blend",
+  "generator": "tools/gen/crown_props.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.",
+  "subcategory": "prop",
+  "realm": "human",
+  "targetSizeStuds": [
+    10.0,
+    6.0,
+    7.8
+  ],
+  "colour": {
+    "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "cp awning blue",
+      "cp awning white",
+      "cp wood",
+      "cp wood dark",
+      "cp wood light"
+    ],
+    "studioStatus": "not uploaded; whether Studio applies COLOR_0 on a plain material is unverified"
+  },
+  "exportVertexColor": true,
+  "group": "props",
+  "reviewStatus": "not uploaded, not placed, not walk-tested; renders reviewed by the building agent (docs/CROWN-PROPS.md)"
+}

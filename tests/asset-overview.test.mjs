@@ -114,3 +114,9 @@ test('page data: in-game note (quelle - hinweis) is carried for the tooltip', ()
   assert.equal(d.e[0].gq, 'welt');
   assert.equal(d.e[0].gn, 'Q - H');
 });
+
+test('page data: design picture index, caption and reason are carried', () => {
+  const d = renderedData([{id: 'a'}, {id: 'b'}], [['a', {di: 0, d: {caption: 'Stadthaus', reason: null}}], ['b', {di: -1, d: {caption: '', reason: 'kein Designbild (Datei fehlt)'}}]]);
+  assert.equal(d.e[0].dp, 0); assert.equal(d.e[0].dc, 'Stadthaus'); assert.equal(d.e[0].dr, null);
+  assert.equal(d.e[1].dp, -1); assert.match(d.e[1].dr, /Datei fehlt/);
+});

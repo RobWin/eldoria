@@ -1,0 +1,32 @@
+{
+  "id": "env-crown-prop-bed",
+  "summary": "Crown bed: round-edged warm orange-wood single bed with square flat-capped posts, an arched head board panel with a rail, a plank foot board, lower side rails, a high white mattress, a blue blanket hanging over both sides clear of the rails, a white sheet fold and a plump pillow.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "bed",
+    "bedroom",
+    "crown",
+    "furniture",
+    "interior",
+    "prop",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-crown-prop-chair",
+      "env-crown-prop-table"
+    ],
+    "avoidWith": [
+      "env-crown-prop-fireplace"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-bed.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: mattress and blanket sit higher (mattress z 1.15..2.05, blanket bottom 1.25 above the rail tops 1.05, so it hangs over the sides without touching the rails), pillow and sheet fold raised, frame collision box 4.6 x 7.4 x 2.4. Built 4.68 x 8.08 x 3.0 studs, 932 triangles. Differs from the sheet: flat shading, no blanket folds, flat-faced head board, the white sheet strip at the foot is thinner than on the sheet. Built only: not uploaded, not placed, not walk-tested."
+}

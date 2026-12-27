@@ -106,3 +106,49 @@ y=-9        flagstones, torches (+-7.6, -12.8); palisade x = +-15 (y -12.5..15),
 | `env-crown-watchtower-door` | arched plank leaf with iron straps | hinge |
 
 Review record: Claude worker, 2026-12-26, two passes; the front render of that run was black (camera inside a preview tree), re-rendered and reviewed by Claude on 2026-12-27. Renders opened and looked at (front, side, rear, three-quarter, crop at the sheet angle with the tower filling the frame, door close-up, lookout without roof, flat top cutaway, side-by-side with a crop of the sheet panel; kept outside git). Pass 2 moved the design closer to the sheet: front palisade wings with pale pointed stakes and two rails, large boulder at the front left, tufts, stronger taper, larger stones, plank-panel railing, flared roof eaves, arrow slit on the front, lit window on the +X face, larger banner, prominent left torch. Remaining differences to the sheet: tower is slimmer (18 x 34 as specified) and its taper is milder, flat toy shading instead of painted texture, the sheet's boulder is bigger, the palisade keeps a 13 wide path to the door, our banner hangs on the front face while the sheet's hangs on the side face. Limits: collision wall outer face stays at 9 while the visible top is 7.7; roof slabs are inscribed rectangles; furniture-free room.
+
+## Castle walls (env-crownwall-*)
+
+Modular castle pieces on a 16 stud grid, meant as the common grid for later kits of the other races: crenellated wall, corner, double-cell gate, stair and a stackable square tower. Modelled on the sections "Zäune & Mauern", "Türme & Burgmodule" and the example "Burgtor" of the private design sheet (nothing copied). Generator `tools/gen/crown_wall.py`, single source of grid, collision and composition rules `crown_wall_layout.py` (bpy-free), composed renders `crown_wall_preview.py`.
+**State: built, checked offline and uploaded 2026-12-27 (ids: assets/catalog/roblox-model-ids-crown.md). Six modules (wall, gate, tower-base, tower-mid, tower-crown, tower-roof) placed 2026-12-27 as the gate line in the Vier Reiche draft v121 (VierReiche/village_muehlfurt/Buildings/b34_env-crownwall-gateline, not published) and partly walk-tested; corner and stair were only viewed in a blank Studio place, not placed or walk-tested.**
+Walk test (Claude buildings session, 2026-12-27, default-size character): tower A door (reused `env-crown-watchtower-door`) opens, the character walks in, the ladder climbs. **Open defect:** stepping off the ladder needs a jump; walking away climbs down. By jumping the walkway is reached; the walkway across the gate into tower B works; the front parapet holds; walking under the gate works. In tower B the ladder was climbed but the crown deck was **not** reached by a player in the real module (only a synthetic test rig reached such a deck by jumping). Not tested: tower B door, containers, Orc body size, ring composition.
+
+```
+mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_wall.py -- --replace
+mise exec -- node tools/assets.mjs prepare env-crownwall-<wall|corner|gate|stair|tower-base|tower-mid|tower-crown|tower-roof>
+py -I tools/gen/crown_wall_layout.py --check | --selftest | --write | --check-data
+mise exec -- blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_wall_preview.py -- --views front,threequarter,rear,ring,inside,gate,walk,parts --out DIR
+mise exec -- blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_wall_preview.py -- --modules   # after prepare: coloured views per module (the prepare renders ignore the vertex colour)
+```
+
+Grid: cell 16 x 16, storey 16, walkway top at 16 (Roblox y). Outside of the castle = -Y in Blender (+Z in Roblox). The pivot of a module is the centre of the bounding rectangle of its occupied cells, so `position = pivot(cells, yaw)` stays on the grid for every multiple of 90 degrees; other angles are rejected.
+
+| Id | Cells | Content | Walkway edges (yaw 0) |
+| --- | --- | --- | --- |
+| `env-crownwall-wall` | 1 | strip 12 deep (y +-6), walkway 9 wide, front parapet 3 with merlons to 5.5, rear parapet 2 | -X, +X |
+| `env-crownwall-corner` | 1 | turns the walkway, outer sides -Y and +X | -X, +Y |
+| `env-crownwall-gate` | 2 along x | arched passage 12 wide, 14 clear in the collision data; deck slab y 14..16; portcullis lattice is visual only (no collider), tips at 9, so jumping in the passage clips it | -X, +X |
+| `env-crownwall-stair` | 2 along y | wall cell in front, stair cell behind it (courtyard); ramp collider 9 wide, 16 up over 18 (41.6 degrees), foot on the cell border | -X, +X |
+| `env-crownwall-tower-base` | 1 | 0..16, room 13 x 13, doorway 9 x 12.2 in front for `env-crown-watchtower-door` (opens outward) | none (closed) |
+| `env-crownwall-tower-mid` | 1 | 16 high, own slab with hatch, lion banners; doorways 6 wide x 12 on both sides | -X, +X (first mid only) |
+| `env-crownwall-tower-crown` | 1 | 16 high, lookout on corbels (19 x 19), parapet 3, merlons 5.6, timber lantern storey, clear height 11.6 | none |
+| `env-crownwall-tower-roof` | 1 | pyramid roof, finial, pennant, two banners | none |
+
+Rules (all enforced by `check_composition`, every rule has a negative selftest):
+
+- Towers are inline only: the walkway passes through the side doorways of the first mid. A walkway edge that meets a tower's front or back is an error; use the corner wall for turns.
+- A tower is base (0..16) + first mid (16..32) + any number of further mids + crown + roof, one yaw for the whole stack. Base + roof or a missing crown is rejected.
+- `tower-mid` is one asset with two uses: for the first mid (`first = true` in the placement list) delete the mesh parts `doorway-plugs` and `doorway-plug-windows`; further mids keep them and add `plugBoxes`.
+- Each segment above the ground owns its floor slab (1 thick, inside the walls of the segment below, hatch 6 x 4.5 at the back wall). The walk lane beside the hatch is solid over the full doorway width.
+- Climb column: one 2 x 2 TrussPart per segment at the same place, half sunk into the back wall, ending 0.5 above the deck it serves. At the walkway storey the next truss continues, so a climber must step or jump off sideways. Studio walk test 2026-12-27: stepping off needs a jump and walking away climbs down (open defect).
+- The cell in front of the tower door, both sides of the gate passage and the cell at the stair foot must stay empty.
+- Open walkway ends are counted. The ring example has none; the gate line has two, and `endcaps` in the data gives the position and size of a plain stone Part (4 high) for each. There is no mesh for it.
+- Only `tower-base` is a House (one box `floor`, five boxes `wall*`, `nocontainer_ladder`, `chestSpot`, `footprint`). Boxes of all other modules never start with `wall` or `floor`, so `HouseLayout` cannot read them as a room.
+- These modules do **not** join the `env-greenvale-crownkeep-*` modules: those have a walk height of 7.0 m, this kit has 16 studs. Do not mix them in one wall.
+- Default Roblox jump height (7.2 studs) clears the merlons; the battlement is not a barrier against jumping off.
+
+`tools/studio/crown_wall_data.luau` (generated) holds per module the boxes, ladders and openables and two placement lists (`position`, `yaw`, `cell`, `level`): `gate_line` (tower, wall, gate, wall, tower) and `ring` (5 x 5 cells, gate in the east side, inline tower, stair). The `yaw` is only the module yaw; a GLB import can carry its own part yaw (townhouse: 180 degrees).
+Tests: `tests/crown-wall.test.mjs`, `tests/shared/CrownWallCases.luau`.
+
+Review record: Claude worker, 2026-12-27, two passes. Opened and looked at: front, side, rear and three-quarter of all eight modules; the gate line from the front, three-quarter, rear, gate close-up and side doorway; the ring from outside and inside (kept outside git). Pass 2 fixed hidden arrow slits, daylight through parapet joints, holes in the doorway plugs, open post tops, floating roof banners and gate banners behind the braziers.
+Remaining differences to the sheet: the example "Burgtor" has round towers without roofs, ours are square with the blue lantern roof; its corbels are larger; the portcullis lattice hangs in the arch like the sheet, tips at 9 studs, visual only (a jump in the passage, 14 clear, clips it; `PORTCULLIS_TIP_MIN` 8.5 in `crown_wall_layout.py` guards the lowest tip); braziers burn orange (own glow material); flat toy shading instead of painted texture. Open in Studio: stair ramp, hatch step-off (defect above), tower B door, containers, Orc body size, ring composition, import scale and part yaw, look of the glow parts. Walked 2026-12-27: tower A door swing, ladder, walkway via jump, gate walkway into tower B, front parapet, passage under the gate.

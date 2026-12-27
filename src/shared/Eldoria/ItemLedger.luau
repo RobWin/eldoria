@@ -1,8 +1,9 @@
 --!strict
 --[[
 	Eldoria item ledger, pure core (issue #12, ADR 0027). The one record of what a player owns: carried,
-	worn and stashed. NO AUTHORITY YET: only src/server/LedgerShadow.luau uses it, in Studio, to compare it
-	with the live inventory (slice 3a). Saves stay OFF.
+	worn and stashed. NO AUTHORITY YET: only src/server/LedgerShadow.luau uses it in the running game, in
+	Studio, to compare it with the live inventory (slice 3a). LedgerStore and LedgerGridOps (src/server,
+	slice 3b part A) are built on it, but nothing requires them yet. Saves stay OFF.
 
 	No Roblox services, no requires, no clock, no random source, no id source. Geometry, slot and stack
 	rules are injected; `makeRules` builds them from the existing modules, nothing is repeated here.
@@ -19,11 +20,13 @@
 	Counts are always derived from the entries of ALL locations and are never stored. `revision` and
 	`counts(record)` are the `Value.revision` and `Value.counts` of the transaction core.
 
-	apply(record, batch, rules) -> { ok = true, record, deltas } | { ok = false, code, reason?, opIndex? }
+	apply(record, batch, rules, maxOps?) -> { ok = true, record, deltas } | { ok = false, code, reason?, opIndex? }
 	  All or nothing, revision + 1 per accepted batch. deltas = { [itemId] = change }, without zeros.
 	  The caller compares the revision a client saw before it calls. There is no operation key here and
 	  no replay protection: the journal owns that.
-	  Operations (flat, 1 to 16, applied in order; unknown fields are refused):
+	  maxOps is the most operations this call accepts, 1 to LIVE_MAX_OPS (else bad-limit). Without it the
+	  limit is MAX_OPS, the limit of a journaled transaction. A longer batch is refused, never cut.
+	  Operations (flat, applied in order; unknown fields are refused):
 	    { op = "grant", instanceId, itemId, quantity, secured, location, slot?, x?, y?, rotated?, attributes? }
 	    { op = "consume", instanceId, quantity }              the full quantity removes the entry
 	    { op = "move", instanceId, location, x?, y?, rotated? }       a whole entry that is not worn
@@ -38,9 +41,10 @@
 	  catalog, an overfull stash) can still be emptied.
 	check(record, rules) -> { ok = true } | { ok = false, code, reason? }   the whole record, all rules
 	counts(record) -> { [itemId] = quantity } | nil, code
+	attributesValid(attributes) -> boolean      the shape and bounds of attributes, not the item rules
 
 	No function changes its input or throws on bad data; results share no table with the input.
-	Codes: malformed-record, unsupported-version, bad-rules, bad-batch, bad-op, bad-id, duplicate-id,
+	Codes: malformed-record, unsupported-version, bad-rules, bad-limit, bad-batch, bad-op, bad-id, duplicate-id,
 	unknown-instance, bad-item, bad-quantity, bad-secured, bad-location, bad-position, bad-slot,
 	bad-attributes, equipped, not-equipped, same-instance, item-mismatch, secured-mismatch, unique-instance,
 	slot-taken, too-many-entries, quantity-overflow, record-too-large, revision-overflow, internal-error,
@@ -61,6 +65,9 @@ ItemLedger.SCHEMA_VERSION = 1
 ItemLedger.MAX_ENTRIES = 1024
 -- One transaction may carry 16 delta lines per participant; 16 operations never touch more items.
 ItemLedger.MAX_OPS = 16
+-- The most a caller may ask for with `maxOps`: live changes that are not journaled, for example a rebuild
+-- of a full 10 x 6 grid (60 entries out, 60 in).
+ItemLedger.LIVE_MAX_OPS = 256
 ItemLedger.MAX_ID_LENGTH = 64
 ItemLedger.MAX_COUNT = 1000000000
 ItemLedger.MAX_REVISION = 2 ^ 52
@@ -220,6 +227,8 @@ local function attributesValid(attributes: any): boolean
 	end
 	return visit(attributes, false)
 end
+
+ItemLedger.attributesValid = attributesValid
 
 -- Reads where something goes from an operation or a stored entry. `rotated` defaults to false.
 local function readPlace(source: any): any
@@ -602,15 +611,18 @@ function ItemLedger.check(record: any, rules: any): any
 	end)
 end
 
-function ItemLedger.apply(record: any, batch: any, rules: any): any
+function ItemLedger.apply(record: any, batch: any, rules: any, maxOps: number?): any
 	local opIndex: number? = nil
 	local result = guarded(function(): any
 		checkRules(rules)
+		if maxOps ~= nil and not isInt(maxOps, 1, ItemLedger.LIVE_MAX_OPS) then
+			refuse("bad-limit")
+		end
 		local before, countsBefore = readRecord(record)
 		if before.revision >= ItemLedger.MAX_REVISION then
 			refuse("revision-overflow")
 		end
-		local n = listLength(batch, ItemLedger.MAX_OPS)
+		local n = listLength(batch, maxOps or ItemLedger.MAX_OPS)
 		if n == nil or n == 0 then
 			refuse("bad-batch")
 		end

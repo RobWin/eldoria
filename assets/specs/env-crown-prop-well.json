@@ -1,0 +1,167 @@
+{
+  "id": "env-crown-prop-well",
+  "category": "environment",
+  "description": "Crown well: low wide light grey stone ring (diameter about 0.9 of the total height) of three tight block courses with a rim course and dark water, two wooden posts with a gable truss, a blue tiled roof, windlass, rope and a crown-shaped bright golden bucket.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
+  "dimensions": [
+    8.077,
+    8.107,
+    8.7
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the footprint on the floor (x = y = 0, z = 0 is the lowest point); front = -Y in Blender (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF): bed foot, chair seat front, fireplace opening, market stall counter, well gable side faces +/-X; static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "well-stone",
+      "role": "prop",
+      "triangles": 2052,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        8.06,
+        8.11,
+        2.7
+      ]
+    },
+    {
+      "name": "well-wood",
+      "role": "prop",
+      "triangles": 992,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        8.0,
+        6.2,
+        6.1
+      ]
+    },
+    {
+      "name": "well-roof",
+      "role": "prop",
+      "triangles": 1232,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        8.04,
+        6.7,
+        2.21
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-prop-well-collision.glb",
+    "proxies": [
+      {
+        "name": "COL post -x",
+        "module": "well-stone",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL post +x",
+        "module": "well-stone",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ring",
+        "module": "well-stone",
+        "fidelity": "Hull",
+        "triangles": 60
+      },
+      {
+        "name": "COL roof",
+        "module": "well-stone",
+        "fidelity": "Hull",
+        "triangles": 8
+      }
+    ],
+    "note": "Hull for the round stone ring (16-gon, 0 to 2.7), a Box per post (0.9 x 0.9 x 3.6) and one Hull for the low gabled roof; bucket, rope, windlass and truss do not collide"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-prop-well.blend",
+  "generator": "tools/gen/crown_props.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.",
+  "subcategory": "prop",
+  "realm": "human",
+  "targetSizeStuds": [
+    8.0,
+    8.0,
+    8.7
+  ],
+  "colour": {
+    "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "cp gold bright",
+      "cp roof",
+      "cp roof dark",
+      "cp rope",
+      "cp stone",
+      "cp stone dark",
+      "cp stone light",
+      "cp water",
+      "cp wood",
+      "cp wood dark",
+      "cp wood deep"
+    ],
+    "studioStatus": "not uploaded; whether Studio applies COLOR_0 on a plain material is unverified"
+  },
+  "exportVertexColor": true,
+  "group": "props",
+  "reviewStatus": "not uploaded, not placed, not walk-tested; renders reviewed by the building agent (docs/CROWN-PROPS.md)"
+}

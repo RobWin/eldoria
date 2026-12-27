@@ -3045,6 +3045,34 @@ for _, case in ipairs(require("./shared/ItemLedgerCases")) do
 	table.insert(suites, { case = case, subject = itemLedgerSubject })
 end
 
+-- #12 (ADR 0027 slice 3b part A): pure, unwired store of the live records and the translator from grid
+-- changes to ledger batches, on the real grid owner, gate, grants, vendor Inventory and Crafting, and
+-- equipment owner.
+local ledgerStoreSubject = {
+	IL = itemLedgerSubject.IL,
+	LS = loadPure("src/server/LedgerStore.luau", "LedgerStore"),
+	GO = loadPure("src/server/LedgerGridOps.luau", "LedgerGridOps"),
+	GridInventory = itemLedgerSubject.GridInventory,
+	EquipmentCore = itemLedgerSubject.EquipmentCore,
+	ItemRules = itemRules,
+	EquipmentOwner = loadPure("src/server/EquipmentOwner.luau", "EquipmentOwner"),
+	owner = gridOwner,
+	gate = inventoryGate,
+	grants = inventoryGrants,
+	newVendor = newVendor,
+	getItem = catalog.Get,
+	items = catalog.Items,
+	clock = os.clock,
+	read = fs.readFile,
+	listAll = listAll,
+}
+for _, case in ipairs(require("./shared/LedgerStoreCases")) do
+	table.insert(suites, { case = case, subject = ledgerStoreSubject })
+end
+for _, case in ipairs(require("./shared/LedgerGridOpsCases")) do
+	table.insert(suites, { case = case, subject = ledgerStoreSubject })
+end
+
 -- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
 local telemetryAdapter = luau.load(fs.readFile("src/server/TelemetryAdapter.luau"), {
 	debugName = "TelemetryAdapter",
@@ -3889,6 +3917,15 @@ local crownTowerSubject = {
 }
 for _, case in ipairs(require("./shared/CrownTowerCases")) do
 	table.insert(suites, { case = case, subject = crownTowerSubject })
+end
+
+-- The Crown castle wall kit: generated modules and example compositions (tools/studio/crown_wall_data.luau). Own subject key.
+local crownWallSubject = {
+	layout = houseLayoutSubject.layout,
+	wallKit = loadPure("tools/studio/crown_wall_data.luau", "CrownWallData"),
+}
+for _, case in ipairs(require("./shared/CrownWallCases")) do
+	table.insert(suites, { case = case, subject = crownWallSubject })
 end
 
 -- UiConfig needs the SurvivorCore Config module, so its Keybinds table is read from the source text.

@@ -653,6 +653,33 @@ add("batch limits and ids that are used twice", function(s)
 	}, rules, "duplicate-id")
 end)
 
+add("the live limit: 16 stays the default, up to 256 only when asked for, never more", function(s)
+	local rules, IL = openRules(), s.IL
+	expect(IL.MAX_OPS == 16 and IL.LIVE_MAX_OPS == 256, "the two limits")
+	local function batch(n: number): any
+		local ops = {}
+		for i = 1, n do
+			ops[i] = grant("g" .. i, "Item" .. i, 1)
+		end
+		return ops
+	end
+	local record = IL.new()
+	local before = deepCopy(record)
+	local function code(n: number, limit: any): any
+		local result = IL.apply(record, batch(n), rules, limit)
+		expect(deepEqual(record, before), "input changed")
+		expect(result.ok or result.record == nil, "a refusal carries no state")
+		return if result.ok then #result.record.entries else result.code
+	end
+	expect(code(16, nil) == 16 and code(17, nil) == "bad-batch", "default limit")
+	expect(code(256, IL.LIVE_MAX_OPS) == 256, "256 with the live limit")
+	expect(code(257, IL.LIVE_MAX_OPS) == "bad-batch", "257 with the live limit")
+	expect(code(3, 3) == 3 and code(4, 3) == "bad-batch", "a smaller limit")
+	for _, limit in ipairs({ 257, 1000, math.huge, 0, -1, 1.5, 0 / 0, "16", {}, false } :: { any }) do
+		expect(code(1, limit) == "bad-limit", "limit " .. tostring(limit))
+	end
+end)
+
 add("limits: entries, sum per item, revision and size", function(s)
 	local rules = openRules()
 	local IL = s.IL
@@ -1009,7 +1036,7 @@ add("the deltas of a batch run through the real transaction core to the same val
 	expect(#section.applied == 2, "two op records")
 end)
 
-add("source guard: pure, and only the Studio shadow may use it", function(s)
+add("source guard: pure, used only by the Studio shadow and the unwired slice 3b modules", function(s)
 	local path = "src/shared/Eldoria/ItemLedger.luau"
 	local text = s.read(path)
 	for _, needle in ipairs({
@@ -1023,14 +1050,23 @@ add("source guard: pure, and only the Studio shadow may use it", function(s)
 	}) do
 		expect(not string.find(text, needle, 1, true), "must not contain " .. needle)
 	end
-	local scanned = 0
+	-- ADR 0027: LedgerShadow observes (3a); LedgerStore and LedgerGridOps are built but unwired (3b part A).
+	local allowed: { [string]: boolean } = {
+		[path] = true,
+		["src/server/LedgerShadow.luau"] = true,
+		["src/server/LedgerStore.luau"] = true,
+		["src/server/LedgerGridOps.luau"] = true,
+	}
+	local scanned, seen = 0, 0
 	for _, other in ipairs(s.listAll("src")) do
 		scanned += 1
-		-- ADR 0027 slice 3a: LedgerShadow observes; nothing else may use the ledger before slice 3b.
-		if other ~= path and other ~= "src/server/LedgerShadow.luau" then
+		if allowed[other] then
+			seen += 1
+		else
 			expect(not string.find(s.read(other), "ItemLedger", 1, true), other .. " names it")
 		end
 	end
+	expect(seen == 4, "all allowed files exist")
 	expect(scanned > 50, "scan covered src")
 end)
 
