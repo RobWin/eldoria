@@ -86,7 +86,8 @@ add("expectedCount accepts only integers from 15 to 60", function(ctx)
 		rules.expectedCount(15) == 15 and rules.expectedCount(16) == 16 and rules.expectedCount(60) == 60,
 		"ok"
 	)
-	for _, bad in { 14, 61, 15.5, 0 / 0, math.huge, "16", true } do
+	local badValues: { any } = { 14, 61, 15.5, 0 / 0, math.huge, "16", true }
+	for _, bad in badValues do
 		assert(rules.expectedCount(bad) == nil, "bad " .. tostring(bad))
 	end
 	assert(rules.expectedCount(nil) == nil, "missing")
