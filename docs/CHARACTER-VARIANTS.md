@@ -802,6 +802,7 @@ a man, beard: character sheet (K), then Look.
 
 - `FigureLibrary.RACE_KITS` maps race and body to a `KITS` entry (`Human_m`, `Human_f`; `Dwarf` has one body). The worn figure is named in the
   attribute `EldoriaFigure` (`kit_human_m`, `kit_human_f`).
+- `KITS.Human_m_robelior` (two assets: `KitManifestRobeliorHumanM` base and `KitManifestRobeliorHumanMKnight`, ids `FigureLibrary.ROBELIOR_BASE_ASSET_ID` / `ROBELIOR_KNIGHT_ASSET_ID`) is not in `RACE_KITS`: `kitId` returns it for a male human once both assets built, else `Human_m`, else the legacy body (id 0 skips the load). The knight pieces are folded into outfit `knight_lion` of a merged copy; `kitPlan` translates the whole look to Robelior ids, forces the knight outfit and sets headgear, legs, shins and footwear to `none`. UNVERIFIED in Studio.
 - `LookData` options with `body` exist for that body only. A stored choice of the other body stays stored and counts as unchosen, so
   `kitChoice` always returns ids of the worn body's manifest and changing the body back restores the look. A woman has no beard slot.
 - Clothes come only from worn items (`HumanKitClothes`): `LeatherCap` = cap, `IronHelm` = kettle hat, `LeatherJerkin` = outfit `trapper`,

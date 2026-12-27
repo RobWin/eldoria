@@ -53,14 +53,24 @@ end
 -- `kind`: "kit" (dwarf, the default), "bandit_kit", "human_m_kit" or "human_f_kit".
 local function fakeKit(s: any, mode: string?, kind: string?): any
 	local bandit = kind == "bandit_kit"
+	local robelior = kind == "robelior_base_kit" or kind == "robelior_knight_kit"
 	local human = kind and s.humans[string.gsub(kind, "_kit$", "")]
-	local kitManifest = if bandit then s.banditManifest elseif human then human.manifest else s.kitManifest
+	local kitManifest = if bandit
+		then s.banditManifest
+		elseif kind == "robelior_base_kit" then s.robeliorBase
+		elseif kind == "robelior_knight_kit" then s.robeliorKnight
+		elseif human then human.manifest
+		else s.kitManifest
 	local broken = if bandit
 		then "headgear__headscarf__Head__fixed"
+		elseif kind == "robelior_base_kit" then "face__human_m_laugh__Head__fixed"
+		elseif kind == "robelior_knight_kit" then "cape__lion_blue__UpperTorso__fixed"
 		elseif human then `headgear__{kitManifest.race}_hood__Head__fixed`
 		else "headgear__miner_cap__Head__fixed"
-	local body = `body__{if human then "base" else kitManifest.race}__`
-	local face = `face__{kitManifest.slots.face.default}__Head__skin`
+	local body = `body__{if human or robelior then "base" else kitManifest.race}__`
+	local face = if kind == "robelior_knight_kit"
+		then ""
+		else `face__{kitManifest.slots.face.default}__Head__skin`
 	local Instance, Vector3, CFrame = s.roblox.Instance, s.roblox.Vector3, s.roblox.CFrame
 	local where: { [string]: any } = {
 		[body .. "LeftUpperArm__skin"] = { -1, 3, 0 },
@@ -87,8 +97,15 @@ local function fakeKit(s: any, mode: string?, kind: string?): any
 	return asset
 end
 
+-- Libraries whose Robelior ids stay as they are; every other test runs as if that kit were not uploaded.
+local keepRobelior: { [any]: boolean } = {}
+
 -- Runs start() with synchronous threads. `load(assetId)` gives the asset, errors or yields.
 local function start(s: any, library: any, load: (number) -> any): (any, { string }, any)
+	if not keepRobelior[library] then
+		library.KITS.Human_m_robelior.assetId = 0
+		library.KITS.Human_m_robelior.knightAssetId = 0
+	end
 	local assets = s.roblox.Instance.new("Folder")
 	local warnings: { string } = {}
 	local asked: { [number]: number } = {}
@@ -119,6 +136,13 @@ local function raceOf(library: any, assetId: number): string
 	end
 	if assetId == library.KITS.Human_f.assetId then
 		return "human_f_kit"
+	end
+	local robelior = library.KITS.Human_m_robelior
+	if robelior.assetId ~= 0 and assetId == robelior.assetId then
+		return "robelior_base_kit"
+	end
+	if robelior.knightAssetId ~= 0 and assetId == robelior.knightAssetId then
+		return "robelior_knight_kit"
 	end
 	if assetId == library.ENEMY_KITS.Bandit.assetId then
 		return "bandit_kit"
@@ -378,6 +402,8 @@ local cases: { Case } = {
 			check(not library.settled("Bandit"), "the bandit kit is awaited too")
 			check(library.settled("Goblin") and library.settled(nil), "no figures, nothing to wait for")
 			local threads: { () -> () } = {}
+			library.KITS.Human_m_robelior.assetId = 0 -- eight assets here; the Robelior kit has its own tests
+			library.KITS.Human_m_robelior.knightAssetId = 0
 			local assets = s.roblox.Instance.new("Folder")
 			library.start({
 				assets = assets,
@@ -419,14 +445,14 @@ local cases: { Case } = {
 			finishAsset(4)
 			check(library.settled("ElfRogue"), "both elf assets")
 			check(not library.librarySettled(), "the player kits are still loading")
-			for index = 5, 7 do -- the order of the three player kits is not defined
+			for index = 5, 8 do -- the order of the player kits (three and the idle Robelior one) is not defined
 				finishAsset(index)
 			end
 			check(library.kitReady("Dwarf"), "kit built")
 			check(library.kitReady("Human", "m") and library.kitReady("Human", "f"), "human kits built")
 			check(not library.settled("Bandit") and not library.librarySettled(), "the bandit kit is loading")
 			check(library.enemyModel("Bandit", rolls(s, 1)) == nil, "no figure yet")
-			finishAsset(8)
+			finishAsset(9)
 			check(library.settled("Bandit") and library.enemyModel("Bandit", rolls(s, 1)), "bandits ready")
 			check(
 				library.awaitSettled(function()
@@ -739,6 +765,171 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "robelior kit: id 0 means not uploaded; nothing is loaded and the Human_m kit is worn",
+		run = function(s)
+			local library = s.load()
+			library.KITS.Human_m_robelior.assetId = 0
+			library.KITS.Human_m_robelior.knightAssetId = 0
+			check(library.kitId("Human", "m") == "Human_m", "before start")
+			local _, warnings, asked = start(s, library, function(id)
+				return fakeAsset(s, library, raceOf(library, id))
+			end)
+			check(#warnings == 0, table.concat(warnings, "\n"))
+			check(asked[0] == nil and library.librarySettled(), "no load of id 0, settled at once")
+			check(library.kitId("Human", "m") == "Human_m" and library.kitReady("Human", "m"), "fallback")
+			local plan = library.kitPlan("Human", s.lookData.kitChoice("Human", { kitBody = "m" }))
+			check(plan and #plan.layers > 0, "Human_m plan")
+		end,
+	},
+	{
+		name = "robelior kit: both assets build the merged kit; kitId, kitReady and kitPlan agree",
+		run = function(s)
+			local library = s.load()
+			keepRobelior[library] = true
+			local _, warnings, asked = start(s, library, function(id)
+				return fakeAsset(s, library, raceOf(library, id))
+			end)
+			check(#warnings == 0, table.concat(warnings, "\n"))
+			check(
+				asked[library.ROBELIOR_BASE_ASSET_ID] == 1
+					and asked[library.ROBELIOR_KNIGHT_ASSET_ID] == 1
+					and library.librarySettled(),
+				"both loaded once"
+			)
+			check(library.kitId("Human", "m") == "Human_m_robelior", "kitId")
+			check(library.kitId("Human", "f") == "Human_f", "woman unchanged")
+			check(library.kitReady("Human", "m") and library.kitReady("Human"), "ready")
+			local base, knight = s.robeliorBase, s.robeliorKnight
+			local knightCount = 0
+			for _ in knight.meshes do
+				knightCount += 1
+			end
+			-- The merged manifest is a copy; the required fragments are untouched.
+			check(
+				base.slots.outfit.options.knight_lion == nil and base.meshes[next(knight.meshes)] == nil,
+				"no mutation"
+			)
+			local plan, folder = library.kitPlan("Human", s.lookData.kitChoice("Human", { kitBody = "m" }))
+			check(plan and folder, "plan")
+			check(
+				#s.kitRules.problems(library.mergeRobelior(base, knight)) == 0,
+				"merged manifest has no problems"
+			)
+			check(plan.hipHeight == 2.4483, "hip height from the manifest")
+			local drawn: { [string]: boolean } = {}
+			for _, layer in plan.layers do
+				drawn[layer.key] = true
+				check(folder:FindFirstChild(layer.key), layer.key)
+			end
+			for key in knight.meshes do
+				check(drawn[key], `knight mesh {key} is not in the plan`)
+			end
+			check(#folder:GetChildren() == 16 + 0 + (function()
+				local n = 0
+				for _ in base.meshes do
+					n += 1
+				end
+				return n + knightCount
+			end)(), "library has every mesh")
+			for _, mesh in folder:GetChildren() do
+				check(mesh.Parent == folder, "kept")
+			end
+		end,
+	},
+	{
+		name = "robelior kit: one failing, hanging or broken asset leaves Human_m in kitId, kitPlan and kitReady",
+		run = function(s)
+			for _, mode in { "error-base", "error-knight", "missing-base", "missing-knight", "twice-base" } do
+				local library = s.load()
+				keepRobelior[library] = true
+				local _, warnings = start(s, library, function(id)
+					local race = raceOf(library, id)
+					if race == "robelior_base_kit" or race == "robelior_knight_kit" then
+						local which = if race == "robelior_base_kit" then "base" else "knight"
+						local kind, side = string.match(mode, "^(%a+)-(%a+)$")
+						if side == which then
+							if kind == "error" then
+								error("no access")
+							end
+							return s.fakeKit(s, kind, race)
+						end
+					end
+					return fakeAsset(s, library, race)
+				end)
+				check(#warnings >= 1 and library.librarySettled(), mode .. ": warned and settled")
+				check(library.kitId("Human", "m") == "Human_m", mode .. ": kitId")
+				check(library.kitReady("Human", "m"), mode .. ": Human_m still ready")
+				local plan, folder =
+					library.kitPlan("Human", s.lookData.kitChoice("Human", { kitBody = "m" }))
+				check(plan and folder and folder.Name == "KitHuman_m", mode .. ": Human_m plan")
+			end
+		end,
+	},
+	{
+		name = "robelior kit: every male look id and every worn-clothes id plans on the Robelior kit",
+		run = function(s)
+			local library = s.load()
+			keepRobelior[library] = true
+			start(s, library, function(id)
+				return fakeAsset(s, library, raceOf(library, id))
+			end)
+			check(library.kitId("Human", "m") == "Human_m_robelior", "built")
+			local data = s.lookData
+			local function planOf(choice: any, label: string): any
+				local plan, folder = library.kitPlan("Human", choice)
+				check(plan and folder, label .. ": figure dropped")
+				for _, layer in plan.layers do
+					check(folder:FindFirstChild(layer.key), `{label}: {layer.key}`)
+				end
+				return plan
+			end
+			local seen = 0
+			for _, slot in { "kitSkin", "kitFace", "kitHair", "kitBeard", "kitHeadgear", "kitOutfit" } do
+				for _, option in data.optionsFor("Human", slot, "m") do
+					local choice = data.kitChoice("Human", { kitBody = "m", [slot] = option.id })
+					planOf(choice, `{slot} {option.id}`)
+					seen += 1
+				end
+			end
+			check(seen > 10, "options were visited")
+			-- Clothes of worn items, as EldoriaRaceSystem writes them over the choice.
+			local worn: { [string]: { string } } = {}
+			for slot, items in s.clothes.BY_SLOT do
+				worn[slot] = {}
+				for itemId in items do
+					table.insert(worn[slot], itemId)
+				end
+				table.insert(worn[slot], "UnknownItem")
+			end
+			for _, head in worn.head do
+				for _, chest in worn.chest do
+					local choice = data.kitChoice("Human", { kitBody = "m" })
+					local clothes = s.clothes.choice("Human", "m", {
+						head = head,
+						chest = chest,
+						legs = worn.legs[1],
+						feet = worn.feet[1],
+					})
+					for slot, option in clothes or {} do
+						choice[slot] = option
+					end
+					local plan = planOf(choice, `{head} {chest}`)
+					local hair = false
+					for _, layer in plan.layers do
+						hair = hair or layer.slot == "hairstyle"
+					end
+					check(hair, "hair stays visible under any worn headgear")
+				end
+			end
+			-- Unknown ids drop nothing and the caller's choice is not changed.
+			local odd = data.kitChoice("Human", { kitBody = "m" })
+			odd.face, odd.hairstyle, odd.beard, odd.skinTone = "nope", "nope", "nope", "nope"
+			odd.hair, odd.hairSide = nil, nil
+			planOf(odd, "unknown ids")
+			check(odd.face == "nope" and odd.outfit == "none", "choice not mutated")
+		end,
+	},
+	{
 		name = "bandit mix: allowed options only, every option occurs, no conflict, same rolls give the same choice",
 		run = function(s)
 			local library, manifest = s.load(), s.banditManifest
@@ -950,7 +1141,7 @@ local cases: { Case } = {
 				end,
 				warn = function() end,
 			})
-			check(threads == 8, "one thread per asset")
+			check(threads == 9, "one thread per asset, the Robelior kit included")
 			check(assets:FindFirstChild("Creatures"), "created without any thread running")
 		end,
 	},
