@@ -206,19 +206,15 @@ local function isShown(panel)
 	return panel ~= nil and panel.Visible
 end
 
--- The card is the button that holds the label with the name of the race.
+-- The card of the race is the button "Card_<Race>" of the race selection; "ContinueButton" confirms the pick.
 local function raceCard()
 	local gui = descendant("EldoriaRaceSelect")
-	for _, object in if gui then gui:GetDescendants() else {} do
-		if
-			object:IsA("TextLabel")
-			and object.Text == RaceData.Get(RACE).Name
-			and object.Parent:IsA("TextButton")
-		then
-			return object.Parent
-		end
-	end
-	return nil
+	return gui and gui:FindFirstChild("Card_" .. RACE, true)
+end
+
+local function continueButton()
+	local gui = descendant("EldoriaRaceSelect")
+	return gui and gui:FindFirstChild("ContinueButton", true)
 end
 
 -- Double-clicks the stack of itemId in the grid, at the cell the server reports.
@@ -321,10 +317,19 @@ step("race selection is shown", function()
 	end)
 end)
 
-step("click on the race card chooses the race", function()
+step("race card picks, Continue chooses the race", function()
 	local card = raceCard()
 	expect(card, "no card for " .. RACE)
 	click(card, "race card " .. RACE)
+	waitFor(5, "race card " .. RACE .. " picked", function()
+		return card:GetAttribute("Selected") == true
+	end)
+	-- A card only picks: the server must not have a race yet, and the screen stays.
+	expect(server("state").race ~= RACE, "the card click alone chose the race")
+	expect(descendant("EldoriaRaceSelect") ~= nil, "the screen closed on the card click")
+	local confirm = continueButton()
+	expect(confirm, "no Continue button")
+	click(confirm, "Continue")
 	waitForServer(10, "race " .. RACE .. " on the server", function(state)
 		return state.race == RACE
 	end)
