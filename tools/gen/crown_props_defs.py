@@ -55,7 +55,7 @@ FRONTS = {
     "bench": "-Y in Blender (+Z in glTF): long seat side with the leg pairs at -X and +X; sits facing -Y",
     "oven": "-Y in Blender (+Z in glTF): arched oven opening with the voussoir ring above the low lower alcove; the chimney stands at the back",
     "workbench": "-Y in Blender (+Z in glTF): long side with the shelf rail and the toolbox on the floor; the anvil stands at the left (-X), the tongs at the back right",
-    "tool-set": "-Y in Blender (+Z in glTF): broad side of the two tools, D-grip spade at -X and Y-grip shovel at +X; both stand upright on their blades",
+    "tool-set": "-Y in Blender (+Z in glTF): broad side of the two tools, D-grip spade at -X and U-grip shovel at +X; both stand upright on their blades",
     "bucket": "-Y in Blender (+Z in glTF): round bucket, no functional front; the two raised ear staves stand at -X and +X",
     "bookcase": "-Y in Blender (+Z in glTF): open side with the books; the closed back faces +Y and stands against a wall",
 }
@@ -72,10 +72,13 @@ MODEL_IDS = {
 # the props without a Roblox id (everything in ITEMS that is not in MODEL_IDS): built only
 APPROVAL_BUILT = "candidate - built, not uploaded, not placed; no approval of the design is recorded"
 REVIEW_STATUS_BUILT = "built, not uploaded, not placed; renders reviewed by the building agent 2026-12-27 (docs/CROWN-PROPS.md)"
-# per-prop attribution where the building agent did not open every view (the orchestrating session opened the named ones, no defect found)
+# per-prop attribution: a later review date, or views that the building agent did not open itself (the orchestrating session opened the named ones, no defect found)
 REVIEW_STATUS_BUILT_BY = {
     "bench": "built, not uploaded, not placed; renders reviewed 2026-12-27: the building agent opened the three-quarter render and the compare image, the orchestrating session opened the front, side and rear renders, no defect found (docs/CROWN-PROPS.md)",
     "barrel-rack": "built, not uploaded, not placed; renders reviewed 2026-12-27: the building agent opened the front and three-quarter renders and the compare image, the orchestrating session opened the side and rear renders, no defect found (docs/CROWN-PROPS.md)",
+    "oven": "built, not uploaded, not placed; refined and renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found in the changed parts (docs/CROWN-PROPS.md)",
+    "workbench": "built, not uploaded, not placed; refined and renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found in the changed parts (docs/CROWN-PROPS.md)",
+    "tool-set": "built, not uploaded, not placed; refined and renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found in the changed parts (docs/CROWN-PROPS.md)",
 }
 STUDIO_STATUS_BUILT = "built, not uploaded, not placed; never opened in Studio (import colour and collision proxies untested)"
 

@@ -75,10 +75,12 @@ Added 2026-12-27 from single drawings of the row "Dekoration & Innenausstattung"
 | `env-crown-prop-bookcase` | Bücherregal | open side with the books, closed back at +Y | 3.8 x 1.6 x 4.6 | 3.84 x 1.64 x 4.6 | 1276 (bookcase 528, books 748) | Box (rows filled) |
 | `env-crown-prop-barrel-rack` | Lagerregal (Fässer) | open side with the barrel ends, posts and rails at the back | 5.4 x 2.8 x 5.2 | 5.4 x 2.8 x 5.2 | 3432 (rack 616, barrels-upper 1408, barrels-lower 1408) | 2 Box (one per tier, barrels filled) |
 | `env-crown-prop-bench` | Bank | long seat side, leg pairs at -X and +X | 6.4 x 1.9 x 2.1 | 6.4 x 1.9 x 2.1 | 352 | Box top + 4 Box legs |
-| `env-crown-prop-oven` | Ofen (Backofen) | arched opening with the voussoir ring above the low lower alcove, chimney at the back | 7 x 5 x 6.4 | 6.96 x 4.96 x 6.4 | 2431 (stone 616, stone-dome 1165, fire 630, fire-glow 20) | 3 Box (base, dome, chimney); fire and fire-glow are the separate fire meshes |
-| `env-crown-prop-workbench` | Werkbank (Schmied) | long side with the shelf rail and the toolbox on the floor, anvil at -X, tongs at the back right | 7 x 3.9 x 4.85 | 7 x 3.94 x 4.85 | 1120 | Box top, 4 Box legs, Box anvil |
-| `env-crown-prop-tool-set` | Werkzeug-Set (Variante) | broad side, D-grip spade at -X and Y-grip shovel at +X, upright on their blades | 3.2 x 0.4 x 5.8 | 3.25 x 0.4 x 5.8 | 420 | 2 thin Box (one per tool) |
+| `env-crown-prop-oven` | Ofen (Backofen) | arched opening with the voussoir ring above the low lower alcove, chimney at the back | 7 x 5 x 6.4 | 6.96 x 4.96 x 6.4 | 4397 (stone 616, stone-dome 1165, fire 2600, fire-glow 16) | 3 Box (base, dome, chimney); no collision for fire (upper flames, embers of the lower alcove) and fire-glow (plane behind the upper flames) |
+| `env-crown-prop-workbench` | Werkbank (Schmied) | long side with the shelf rail and the toolbox on the floor, anvil at -X, tongs at the back right | 7 x 3.9 x 4.85 | 7 x 3.94 x 4.85 | 1168 | Box top, 4 Box legs, Box anvil (foot, waist and face; horn and heel not boxed) |
+| `env-crown-prop-tool-set` | Werkzeug-Set (Variante) | broad side, D-grip spade at -X and U-grip shovel at +X, upright on their blades | 3.2 x 0.4 x 5.8 | 3.33 x 0.4 x 5.8 | 968 | 2 thin Box (one per tool) |
 | `env-crown-prop-bucket` | Eimer | round bucket, ear staves at -X and +X, no functional front | 2.4 x 2.4 x 2.45 | 2.43 x 2.43 x 2.44 | 664 | 12-gon Hull |
+
+Refined 2026-12-28 (building agent): oven (embers with depth in the lower alcove, in the vertex-coloured mesh `fire`, instead of a flat yellow plane in `fire-glow`), workbench (anvil with tapered horn, heel, waist and dark splayed foot) and tool set (rounded D-grip and U-grip, steel sockets, no black patches). I opened the front, side, rear and three-quarter render and the compare image of each after the last geometry change. No second human review; remaining differences to the sheet are in the sidecar notes.
 
 ## Placement (Vier Reiche draft)
 

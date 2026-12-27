@@ -1,7 +1,7 @@
 {
   "id": "env-crown-prop-oven",
   "category": "environment",
-  "description": "Crown oven: light grey stone baking oven on two block pillars with a lower alcove holding coal and logs, a thick slab, a barrel-vault dome with a rounded back and a ring of separate voussoirs around the arched opening, warm lining, flames over coal and logs (separate fire meshes) and a square chimney at the back.",
+  "description": "Crown oven: light grey stone baking oven on two block pillars with a lower alcove holding a heap of dark red to orange embers in front of a dark back, a thick slab, a barrel-vault dome with a rounded back and a ring of separate voussoirs around the arched opening, warm lining, flames over coal and logs (separate fire meshes) and a square chimney at the back.",
   "maxTriangles": 6000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
@@ -71,7 +71,7 @@
     {
       "name": "fire",
       "role": "prop",
-      "triangles": 630,
+      "triangles": 2600,
       "cell_origin_m": [
         0,
         0,
@@ -87,15 +87,15 @@
       ],
       "note": "",
       "extentStuds": [
-        1.96,
-        0.94,
-        1.28
+        3.0,
+        2.5,
+        4.27
       ]
     },
     {
       "name": "fire-glow",
       "role": "glow",
-      "triangles": 20,
+      "triangles": 16,
       "cell_origin_m": [
         0,
         0,
@@ -111,9 +111,9 @@
       ],
       "note": "",
       "extentStuds": [
-        2.6,
-        1.2,
-        4.27
+        2.3,
+        0.0,
+        1.72
       ]
     }
   ],
@@ -140,7 +140,7 @@
         "triangles": 12
       }
     ],
-    "note": "three Box proxies: base with slab (7 x 5 x 2.9, the lower alcove is filled in), dome (5 x 4.6 x 2.7, the opening is not carved out) and the chimney (1.3 x 1.2 x 1.5); flames only in the meshes fire and fire-glow"
+    "note": "three Box proxies: base with slab (7 x 5 x 2.9, the lower alcove is filled in), dome (5 x 4.6 x 2.7, the opening is not carved out) and the chimney (1.3 x 1.2 x 1.5); flames and the embers of the lower alcove only in the mesh fire, the glow plane behind the upper flames only in fire-glow; neither collides"
   },
   "materials": [
     "Crown | flat colour",
@@ -169,6 +169,11 @@
     ],
     "palette": [
       "cp coal",
+      "cp ember",
+      "cp ember back",
+      "cp ember deep",
+      "cp ember hot",
+      "cp ember red",
       "cp fire",
       "cp fire red",
       "cp fire yellow",
@@ -183,5 +188,5 @@
   },
   "exportVertexColor": true,
   "group": "props",
-  "reviewStatus": "built, not uploaded, not placed; renders reviewed by the building agent 2026-12-27 (docs/CROWN-PROPS.md)"
+  "reviewStatus": "built, not uploaded, not placed; refined and renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found in the changed parts (docs/CROWN-PROPS.md)"
 }

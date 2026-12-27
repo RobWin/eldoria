@@ -1,12 +1,12 @@
 {
   "id": "env-crown-prop-tool-set",
   "category": "environment",
-  "description": "Crown tool set: two upright garden tools side by side, a spade with a D-grip and a square shovel with a Y-grip, warm orange-wood handles and pink-grey blades.",
+  "description": "Crown tool set: two upright garden tools side by side, a spade with a rounded D-grip and a square shovel with a rounded U-grip, round warm orange-wood handles and pink-grey steel blades with tapering sockets.",
   "maxTriangles": 6000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
   "dimensions": [
-    3.25,
+    3.33,
     0.4,
     5.8
   ],
@@ -17,13 +17,13 @@
     "sceneUnitScale": 0.28
   },
   "pivot": "middle of the footprint on the floor (x = y = 0, z = 0 is the lowest point); front = -Y in Blender (glTF +Z)",
-  "front": "-Y in Blender (+Z in glTF): broad side of the two tools, D-grip spade at -X and Y-grip shovel at +X; both stand upright on their blades; static geometry, no animation, anchored",
+  "front": "-Y in Blender (+Z in glTF): broad side of the two tools, D-grip spade at -X and U-grip shovel at +X; both stand upright on their blades; static geometry, no animation, anchored",
   "streaming": "every module extent < 64 studs (checked at generation)",
   "modules": [
     {
       "name": "tool-set",
       "role": "prop",
-      "triangles": 420,
+      "triangles": 968,
       "cell_origin_m": [
         0,
         0,
@@ -39,7 +39,7 @@
       ],
       "note": "",
       "extentStuds": [
-        3.25,
+        3.33,
         0.4,
         5.8
       ]
@@ -62,7 +62,7 @@
         "triangles": 12
       }
     ],
-    "note": "two thin Box proxies, one per tool (1.2 x 0.3 x 5.8); the tools are fixed upright, not pickable; the grips are boxed with the handle"
+    "note": "two thin Box proxies, one per tool (1.2 x 0.3 x 5.8); the tools are fixed upright, not pickable; the grips are boxed with the handle (the D-grip is up to 0.16 wider per side)"
   },
   "materials": [
     "Crown | flat colour"
@@ -88,12 +88,11 @@
     "glowMeshes": [],
     "palette": [
       "cp crate light",
-      "cp lamp light",
-      "cp lamp warm"
+      "cp lamp light"
     ],
     "studioStatus": "built, not uploaded, not placed; never opened in Studio (import colour and collision proxies untested)"
   },
   "exportVertexColor": true,
   "group": "props",
-  "reviewStatus": "built, not uploaded, not placed; renders reviewed by the building agent 2026-12-27 (docs/CROWN-PROPS.md)"
+  "reviewStatus": "built, not uploaded, not placed; refined and renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found in the changed parts (docs/CROWN-PROPS.md)"
 }

@@ -1,7 +1,7 @@
 {
   "id": "env-crown-prop-workbench",
   "category": "environment",
-  "description": "Crown workbench: smith's workbench with a thick warm-wood top, four thick legs, side rails and a low shelf with a front rail, an iron anvil with horn and tail on the left of the top, a pair of tongs at the back right and a small wooden toolbox on the floor in front.",
+  "description": "Crown workbench: smith's workbench with a thick warm-wood top, four thick legs, side rails and a low shelf with a front rail, an iron anvil with a tapered round horn, a wedge heel, a waisted body and a dark splayed foot on the left of the top, a pair of tongs at the back right and a small wooden toolbox on the floor in front.",
   "maxTriangles": 6000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
@@ -23,7 +23,7 @@
     {
       "name": "workbench",
       "role": "prop",
-      "triangles": 1120,
+      "triangles": 1168,
       "cell_origin_m": [
         0,
         0,
@@ -86,7 +86,7 @@
         "triangles": 12
       }
     ],
-    "note": "Box per body part: the top (7 x 3.6 x 0.6), four leg boxes (0.8 x 0.8 x 2.7) and the anvil (2.2 x 1.4 x 1.55, the horn is not boxed); shelf, rails, tongs and the toolbox do not collide"
+    "note": "Box per body part: the top (7 x 3.6 x 0.6), four leg boxes (0.8 x 0.8 x 2.7) and the anvil (2.2 x 1.4 x 1.55: foot, waist and face; horn and heel are not boxed); shelf, rails, tongs and the toolbox do not collide"
   },
   "materials": [
     "Crown | flat colour"
@@ -126,5 +126,5 @@
   },
   "exportVertexColor": true,
   "group": "props",
-  "reviewStatus": "built, not uploaded, not placed; renders reviewed by the building agent 2026-12-27 (docs/CROWN-PROPS.md)"
+  "reviewStatus": "built, not uploaded, not placed; refined and renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found in the changed parts (docs/CROWN-PROPS.md)"
 }

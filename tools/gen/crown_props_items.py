@@ -9,7 +9,7 @@ import random
 
 from mathutils import Vector
 
-from crown_props_geo import CP, Rx, Ry, Rz, Tr, V, bb, blob, cloth, jit, rev  # noqa: F401
+from crown_props_geo import CP, Rx, Ry, Rz, Sc, Tr, V, bb, blob, cloth, jit, loft, rect_ring, rev, round_path, tube  # noqa: F401
 
 Y_ = V((0, 1, 0))
 
@@ -635,8 +635,9 @@ def make_bench():
 
 
 def make_oven():
-    """7 x 5 x 6.4 studs: baking oven. Meshes: stone (base pillars, slab), stone-dome (vault, front arch ring, cap, chimney, lining, coal, logs), fire (flames) and fire-glow
-    (flames and the embers in the lower alcove), so the fire can get the game fire kit later."""
+    """7 x 5 x 6.4 studs: baking oven. Meshes: stone (base pillars, slab), stone-dome (vault, front arch ring, cap, chimney, lining, coal, logs), fire (flames in
+    the opening, and in the lower alcove a dark back with a red shimmer and a heap of ember lumps in five shades from hot orange to charred) and fire-glow (only the glow plane behind the upper flames), so
+    the fire can get the game fire kit later."""
     rng = random.Random(51)
     st = CP("stone", seed=51)
     dm = CP("stone-dome", seed=52)
@@ -699,17 +700,29 @@ def make_oven():
     arc = [V((x, -0.1, z)) for x, z in [pe(hw * 0.92, rise * 0.92, t) for t in ts]]
     glow.poly(arc, "sky", -Y_)
     glow.poly(arc, "sky", Y_)
-    al = [V((-1.3, 1.1, 0.35)), V((1.3, 1.1, 0.35)), V((1.3, 1.1, 1.3)), V((-1.3, 1.1, 1.3))]                           # embers in the lower alcove
-    glow.poly(al, "sky", -Y_)
-    glow.poly(al, "sky", Y_)
+    # ---- lower alcove: embers with depth, only in the fire mesh (vertex colours, no glow plane)
+    er = random.Random(55)
+    bb(fire, -1.5, 1.5, 1.08, 1.19, 0.2, zs - 0.25, "cp ember back", 0.03)                                               # dark back
+    fire.extrude([(0.95 * math.cos(math.pi * k / 10), 0.45 + 0.95 * math.sin(math.pi * k / 10)) for k in range(11)], 1.03, 1.1, "cp ember deep")          # red shimmer on the back
+    cy, rx, ry, rz = 0.1, 1.28, 0.92, 0.46                                                                               # heap: a dark red mound covered with lumps, it covers the two logs almost completely
+    rev(fire, [(math.cos(math.pi * k / 10), math.sin(math.pi * k / 10)) for k in range(6)], 14, "cp ember deep", m=Tr(0, cy, 0.19) @ Sc(rx, ry, rz))
+    n = 40
+    for i in range(n):
+        d, a = math.sqrt((i + 0.5) / n), i * 2.39996                                                                     # sunflower spread over the mound
+        x, y, z = rx * d * math.cos(a), cy + ry * d * math.sin(a), 0.19 + rz * math.sqrt(1 - d * d)
+        r = er.uniform(0.13, 0.2)
+        heat = 1.05 - 0.85 * d + er.uniform(-0.28, 0.22)                                                                 # hot in the middle, dark at the rim
+        cell = "cp ember hot" if heat > 0.85 else "cp ember" if heat > 0.55 else "cp ember red" if heat > 0.3 else "cp ember deep" if heat > 0.12 else "cp ember back"
+        with fire.at(Tr(max(-1.38, min(1.38, x)), min(y, 0.86), z + 0.04) @ Rz(er.uniform(0, 90)) @ Ry(er.uniform(-25, 25))):
+            bb(fire, -r, r, -r * 0.85, r * 0.85, -r * 0.75, r * 0.75, cell, r * 0.4)
     return [st, dm, fire, glow], dict(col=[("base", (7.0, 5.0, 2.9), (0, 0, 1.45)), ("dome", (5.0, 4.6, 2.7), (0, 0.1, 4.25)), ("chimney", (1.3, 1.2, 1.5), (-0.85, 0.9, 5.65))],
                                       note="three Box proxies: base with slab (7 x 5 x 2.9, the lower alcove is filled in), dome (5 x 4.6 x 2.7, the opening is not carved out) and the chimney (1.3 x 1.2 x 1.5); "
-                                           "flames only in the meshes fire and fire-glow")
-
+                                           "flames and the embers of the lower alcove only in the mesh fire, the glow plane behind the upper flames only in fire-glow; neither collides")
 
 
 def make_workbench():
-    """7 x 3.9 x 4.85 studs: smith's workbench. Thick warm-wood top, four thick legs, side rails, a low shelf with a front rail, an iron anvil on top (left), a pair of tongs at the back
+    """7 x 3.9 x 4.85 studs: smith's workbench. Thick warm-wood top, four thick legs, side rails, a low shelf with a front rail, an iron anvil on top (left; tapered
+    round horn to -X, wedge heel to +X, waisted body, dark splayed foot with a gap in the middle), a pair of tongs at the back
     right and a small wooden toolbox on the floor in front."""
     rng = random.Random(61)
     p = CP("workbench", seed=61)
@@ -724,16 +737,19 @@ def make_workbench():
     bb(p, -2.7, 2.7, -1.22, -0.96, 1.2, 1.55, "cp wood", 0.05, jit(rng, 0.95, 1.0))                                      # front rail of the shelf
     bb(p, -1.9, -0.4, -0.5, 0.3, 1.3, 1.55, "cp wood deep", 0.05)                                                        # tools resting on the shelf
     bb(p, 0.6, 2.1, -0.4, 0.4, 1.3, 1.5, "cp iron", 0.05)
-    # ---- anvil (left of the middle): feet, waist, face, horn to -X, tail to +X
-    ax, ay = -0.6, 0.0
-    bb(p, ax - 1.0, ax + 1.0, ay - 0.7, ay + 0.7, 3.3, 3.6, "cp iron", 0.08)
-    bb(p, ax - 0.5, ax + 0.5, ay - 0.5, ay + 0.5, 3.55, 4.35, "cp stone dark", 0.09)
-    for s in (-1, 1):
-        bb(p, ax + s * 0.62 - 0.22, ax + s * 0.62 + 0.22, ay - 0.6, ay + 0.6, 3.55, 4.0, "cp stone dark", 0.07)                  # flared feet beside the waist
-    bb(p, ax - 1.1, ax + 1.1, ay - 0.7, ay + 0.7, 4.3, 4.85, "cp stone", 0.1, (1.04, 1.04, 1.06), top="cp stone light")  # face
-    bb(p, ax - 1.75, ax - 1.0, ay - 0.45, ay + 0.45, 4.38, 4.8, "cp stone", 0.1, (1.0, 1.0, 1.02))                        # horn (tapering)
-    bb(p, ax - 2.2, ax - 1.65, ay - 0.25, ay + 0.25, 4.45, 4.75, "cp stone light", 0.07)
-    bb(p, ax + 1.0, ax + 1.6, ay - 0.55, ay + 0.55, 4.38, 4.8, "cp stone", 0.09)                                            # tail
+    # ---- anvil (left of the middle): splayed foot, concave waist, face, round horn to -X, wedge heel to +X
+    ax = -0.6
+    for s in (-1, 1):                                                                                                    # two splayed toes with a gap between them
+        def toe(a, b, hy, z, c):
+            return rect_ring(ax + min(s * a, s * b), ax + max(s * a, s * b), hy, z, c)
+        loft(p, [toe(0.36, 1.1, 0.7, 3.29, 0.1), toe(0.36, 1.1, 0.7, 3.42, 0.1), toe(0.2, 0.86, 0.6, 3.62, 0.09)], "cp iron")
+    body = [(0.93, 0.63, 3.55), (0.7, 0.53, 3.74), (0.52, 0.45, 3.93), (0.46, 0.42, 4.08), (0.54, 0.44, 4.18), (0.78, 0.5, 4.28), (1.04, 0.58, 4.38)]
+    loft(p, [rect_ring(ax - hx, ax + hx, hy, z, 0.09) for hx, hy, z in body], ["cp iron", "cp iron", "cp stone dark", "cp stone dark", "cp stone", "cp stone"])
+    bb(p, ax - 1.1, ax + 1.1, -0.64, 0.64, 4.34, 4.85, "cp stone", 0.07, (1.04, 1.04, 1.06), top="cp stone light")       # face
+    horn = [(1.04, 0.54, 0.23, 4.59), (1.3, 0.5, 0.215, 4.6), (1.6, 0.41, 0.18, 4.63), (1.88, 0.28, 0.135, 4.67), (2.06, 0.17, 0.085, 4.7), (2.14, 0.08, 0.04, 4.71)]
+    loft(p, [[(ax - d, ry * math.cos(math.pi * k / 6), z + rz * math.sin(math.pi * k / 6)) for k in range(12)] for d, ry, rz, z in horn], "cp stone light")
+    heel = [(1.04, 0.56, 4.39, 4.82), (1.4, 0.49, 4.57, 4.82), (1.75, 0.4, 4.71, 4.82)]
+    loft(p, [[(ax + d, -hy, zl), (ax + d, hy, zl), (ax + d, hy, zu), (ax + d, -hy, zu)] for d, hy, zl, zu in heel], "cp stone", (1.02, 1.02, 1.04))
     # ---- tongs at the back right
     p.sweep([(2.2, 1.1, 3.3), (2.45, 1.1, 4.5)], 0.13, 0.13, "cp lamp light", chamfer=0.2)
     p.sweep([(2.45, 1.1, 3.3), (2.7, 1.1, 4.4)], 0.13, 0.13, "cp lamp", chamfer=0.2)
@@ -743,34 +759,27 @@ def make_workbench():
     bb(p, 1.0, 1.5, -2.14, -1.34, 0.8, 1.0, "cp wood dark", 0.06)                                                        # handle
     col = [("top", (7.0, 3.6, 0.6), (0, 0, 3.0)), ("anvil", (2.2, 1.4, 1.55), (-0.6, 0, 4.07))] + \
           [(f"leg {i}", (0.8, 0.8, 2.7), (sx * 3.0, sy * 1.15, 1.35)) for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)))]
-    return [p], dict(col=col, note="Box per body part: the top (7 x 3.6 x 0.6), four leg boxes (0.8 x 0.8 x 2.7) and the anvil (2.2 x 1.4 x 1.55, the horn is not boxed); shelf, rails, tongs and the toolbox do not collide")
+    return [p], dict(col=col, note="Box per body part: the top (7 x 3.6 x 0.6), four leg boxes (0.8 x 0.8 x 2.7) and the anvil (2.2 x 1.4 x 1.55: foot, waist and face; horn and heel are not boxed); shelf, rails, tongs and the toolbox do not collide")
 
 
 def make_tool_set():
-    """3.2 x 0.4 x 5.8 studs: two upright tools side by side, a spade with a D-grip (left) and a square shovel with a Y-grip (right), standing on their blades. Warm orange-wood handles, pink-grey blades."""
-    rng = random.Random(62)
-    p = CP("tool-set", seed=62)
-    zt = 5.0                                                                                                              # top of the handle shaft
-    for sx in (-1, 1):
-        x = sx * 0.95
-        bb(p, x - 0.16, x + 0.16, -0.16, 0.16, 1.7, zt, "cp crate light", 0.07, jit(rng, 0.97, 1.03))                      # handle shaft
-        bb(p, x - 0.2, x + 0.2, -0.2, 0.2, 1.4, 2.1, "cp lamp warm", 0.07)                                                 # socket collar
-    x = -0.95                                                                                                             # D-grip
-    for s_ in (-1, 1):                                                                                                    # diagonals of the D as extruded quads (no sweep: its end caps render black)
-        p.extrude([(x - 0.1, zt - 0.1), (x + 0.1, zt - 0.1), (x + s_ * 0.55 + 0.1, 5.55), (x + s_ * 0.55 - 0.1, 5.55)] if s_ > 0 else
-                  [(x - 0.1, zt - 0.1), (x + 0.1, zt - 0.1), (x - 0.55 + 0.1, 5.55), (x - 0.55 - 0.1, 5.55)], -0.1, 0.1, "cp crate light")
-    bb(p, x - 0.75, x + 0.75, -0.1, 0.1, 5.5, 5.8, "cp crate light", 0.06)
-    x = 0.95                                                                                                              # Y-grip
-    bb(p, x - 0.6, x + 0.6, -0.14, 0.14, zt - 0.05, zt + 0.28, "cp crate light", 0.07)
-    for s in (-1, 1):
-        bb(p, x + s * 0.5 - 0.1, x + s * 0.5 + 0.1, -0.12, 0.12, zt + 0.1, 5.8, "cp crate light", 0.06)
+    """3.2 x 0.4 x 5.8 studs: two upright tools side by side, a spade with a rounded D-grip (left) and a square shovel with a rounded U-grip (right), standing on their blades.
+    Round warm orange-wood handles and grips, pink-grey steel blades with a tapering socket."""
+    p = CP("tool-set", ao=False, seed=62)                                                                                 # no baked AO: ends buried in a joint would turn black
     xl, xr = -0.95, 0.95
-    spade = [(-0.52, 1.55), (0.52, 1.55), (0.58, 1.0), (0.42, 0.35), (0.0, 0.0), (-0.42, 0.35), (-0.58, 1.0)]
-    p.extrude([(xl + a, z) for a, z in spade], -0.09, 0.09, "cp lamp light", (1, 1, 1))
-    sq = [(-0.55, 1.5), (0.55, 1.5), (0.6, 0.2), (0.45, 0.0), (-0.45, 0.0), (-0.6, 0.2)]
-    p.extrude([(xr + a, z) for a, z in sq], -0.09, 0.09, "cp lamp light", (1.06, 1.04, 1.04))
+    for x, zt, k in ((xl, 4.96, 1.0), (xr, 5.08, 0.97)):
+        rev(p, [(0.165, 1.9), (0.165, 4.6), (0.125, zt)], 10, "cp crate light", (k, k, k), m=Tr(x, 0, 0))                  # handle shaft, both ends inside other parts
+        rev(p, [(0, 0.55), (0.09, 0.62), (0.2, 1.5), (0.2, 2.02), (0.15, 2.1)], 12, "cp lamp light", (0.86, 0.86, 0.88), m=Tr(x, 0, 0))    # steel socket running out on the blade
+    d_grip = [(0.0, 4.85), (0.92, 5.66), (-0.92, 5.66)]                                                                   # rounded triangle, outer half width 0.75
+    tube(p, [(xl + a, z) for a, z in round_path(d_grip, (0.18, 0.2, 0.2), closed=True)], 0.14, "cp crate light", closed=True)
+    u_grip = [(-0.56, 5.665), (-0.56, 5.06), (0.56, 5.06), (0.56, 5.665)]
+    tube(p, [(xr + a, z) for a, z in round_path(u_grip, (0, 0.32, 0.32, 0))], 0.14, "cp crate light", tint=(0.97, 0.97, 0.97))
+    spade = [(-0.54, 1.55), (0.54, 1.55), (0.58, 1.1), (0.52, 0.68), (0.38, 0.32), (0.2, 0.09), (0.0, 0.0), (-0.2, 0.09), (-0.38, 0.32), (-0.52, 0.68), (-0.58, 1.1)]
+    p.extrude([(xl + a, z) for a, z in spade], -0.08, 0.08, "cp lamp light", (1, 1, 1))
+    sq = [(-0.6, 1.5), (0.6, 1.5), (0.55, 0.25), (0.48, 0.07), (0.34, 0.0), (-0.34, 0.0), (-0.48, 0.07), (-0.55, 0.25)]
+    p.extrude([(xr + a, z) for a, z in sq], -0.08, 0.08, "cp lamp light", (1.06, 1.04, 1.04))
     return [p], dict(col=[("spade", (1.2, 0.3, 5.8), (-0.95, 0, 2.9)), ("shovel", (1.2, 0.3, 5.8), (0.95, 0, 2.9))],
-                     note="two thin Box proxies, one per tool (1.2 x 0.3 x 5.8); the tools are fixed upright, not pickable; the grips are boxed with the handle")
+                     note="two thin Box proxies, one per tool (1.2 x 0.3 x 5.8); the tools are fixed upright, not pickable; the grips are boxed with the handle (the D-grip is up to 0.16 wider per side)")
 
 
 def make_bucket():

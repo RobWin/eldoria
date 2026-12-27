@@ -29,6 +29,8 @@ PROPS_PAL = {
     "cp iron": "#565E7C", "cp gold": "#F2B72E", "cp gold bright": "#FFD23A", "cp rope": "#B68E52", "cp water": "#1F3860",
     # fire
     "cp fire": "#FF8A1F", "cp fire yellow": "#FFD540", "cp fire red": "#E5481B", "cp coal": "#2A1B15", "cp hearth in": "#A04D1E",
+    # embers in the lower alcove of the oven (dark back to hot core)
+    "cp ember back": "#2B110B", "cp ember deep": "#6E1D0C", "cp ember red": "#B8330F", "cp ember": "#EE6A1A", "cp ember hot": "#FF9A2C",
     # handcart wheels, lantern metal (warm grey-brown), crate panels, sack cloth and grain, fruit
     "cp wheel": "#A8622C", "cp tyre": "#6B5148", "cp lamp": "#84614F", "cp lamp light": "#A38C94", "cp lamp warm": "#8A5030",
     "cp crate": "#D07A38", "cp crate light": "#E48F4B", "cp crate in": "#A0592B", "cp sack": "#F6BC80", "cp grain": "#D9962F",

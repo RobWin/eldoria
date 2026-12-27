@@ -1,6 +1,6 @@
 {
   "id": "env-crown-prop-workbench",
-  "summary": "Crown workbench: smith's workbench with a thick warm-wood top, four thick legs, side rails and a low shelf with a front rail, an iron anvil with horn and tail on the left of the top, a pair of tongs at the back right and a small wooden toolbox on the floor in front.",
+  "summary": "Crown workbench: smith's workbench with a thick warm-wood top, four thick legs, side rails and a low shelf with a front rail, an iron anvil with a tapered round horn, a wedge heel, a waisted body and a dark splayed foot on the left of the top, a pair of tongs at the back right and a small wooden toolbox on the floor in front.",
   "category": "prop",
   "realms": [
     "human"
@@ -26,5 +26,5 @@
       "env-crown-prop-tool-set"
     ]
   },
-  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-workbench.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-27 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the anvil was made taller. Differs from the sheet: flat shading with chamfers instead of painted soft shapes and no wood grain, the anvil is a blocky bar on a stepped foot (no curved horn, concave waist or dark side), the tongs are two plain rods, the toolbox is a plain box with a handle and the lower shelf is two flat boards with two tool bars instead of the sheet's packed shelf."
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-workbench.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Refined and reviewed 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the last geometry change; no second human review. Changed: the anvil has a tapered round horn, a wedge heel, a waisted body and a dark splayed foot with a gap in the middle instead of stacked blocks. Differs from the sheet: flat shading with chamfers instead of painted soft shapes and no wood grain, the gap in the anvil foot is angular (the sheet shows an arch) and the foot is dark on all sides, the horn is slimmer, the tongs are two plain rods, the toolbox is a plain box with a handle and the lower shelf is two flat boards with two tool bars instead of the sheet's packed shelf."
 }
