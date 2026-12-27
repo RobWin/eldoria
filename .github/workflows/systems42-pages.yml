@@ -48,7 +48,7 @@ jobs:
       - name: Validate exported search metadata
         working-directory: eldoria
         run: python scripts/validate-systems42-search.py ../public/search.json ../dashboard/dashboard/tests/search_harness.js
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event.repository.private == false && vars.SYSTEMS42_PUBLISH == 'true'
         with:
           path: public
