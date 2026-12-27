@@ -1,0 +1,144 @@
+"""Crown props (env-crown-prop-*): seven toy-style village and interior props for the Vier Reiche human settlements, built from the owner's
+private design sheet (rows "Markt & Handel", "Dekoration & Innenausstattung", "Stadt-Dekoration & Kleinteile") as style reference only:
+bed, table, chair, fireplace, barrel, market stall, well. Notes, commands and the review record: docs/CROWN-PROPS.md.
+
+  blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_props.py -- [--only name,name] [--replace] [--list]
+  node tools/assets.mjs prepare env-crown-prop-<name>
+
+Flat-colour toy style like the Crown townhouse kit: no texture, the colour is the vertex attribute Col (sRGB, face cell colour x AO x tint),
+material "Crown | flat colour" (white). Authored in studs, z up, floor z = 0. Pivot = middle of the footprint on the floor, front = -Y.
+Geometry only from code; nothing is traced or textured from the sheet. crown_kit*.py is imported read-only.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import bpy  # noqa: F401
+from mathutils import Vector
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gv_lib as L  # noqa: E402
+from elf_kit_geo import occluder_of  # noqa: E402
+
+import crown_props_defs as DEF  # noqa: E402
+from crown_kit_geo import S  # noqa: E402
+
+GEN = "tools/gen/crown_props.py"
+NO_OCCLUDER = {"fire", "fire-glow"}
+from crown_props_items import BUILDERS  # noqa: E402
+
+# ================================================================ registry
+DESC = {
+    "bed": "Crown bed: round-edged warm orange-wood single bed with square flat-capped posts, an arched head board panel with a rail, a plank foot board, lower side rails, a high white mattress, a blue blanket hanging over both sides clear of the rails, a white sheet fold and a plump pillow",
+    "table": "Crown table: round-edged warm orange-wood table with a flat top (about half as thick as before, small chamfer), four short thick square legs and aprons reaching up to the top",
+    "chair": "Crown chair: chunky but slimmer warm orange-wood chair with a seat 0.5 thick, slim legs, two back posts, side stretchers and one broad top board with an open gap below",
+    "fireplace": "Crown fireplace: wide and low (8.4 x 4 x 7.2 studs) light grey stone fireplace of small blocks including the sides, one row of flat wide base slabs and one row of flat wide mantel slabs, a tall arched opening framed by a flush arch of separate voussoirs with joints, warm orange lining, large layered flames (separate fire meshes) over coal and logs, short two-tier chimney of small blocks",
+    "barrel": "Crown barrel: stubby bright warm-wood stave barrel with a fat bulge, dark stave seams, two narrow blue-grey hoops set towards the ends and a shallow lid in a contrasting lighter wood tone with plank seams inside a rim",
+    "market-stall": "Crown market stall: warm-wood posts with a crossbeam, rafters and corner braces under a low shallow pitched blue and white striped canopy (long shallow front slope, short back slope, straight flat stripes, short scalloped valance), over a framed counter with a thick front rail",
+    "well": "Crown well: low wide light grey stone ring (diameter about 0.9 of the total height) of three tight block courses with a rim course and dark water, two wooden posts with a gable truss, a blue tiled roof, windlass, rope and a crown-shaped bright golden bucket",
+}
+
+
+def build(name, replace):
+    parts, info = BUILDERS[name]()
+    asset_id = DEF.asset_id(name)
+    title, size, _sheet, tags, _gw = DEF.ITEMS[name]
+    parts = [q for q in parts if q.faces]
+    for q in parts:
+        if q.tris() > 3000:
+            raise SystemExit(f"{asset_id}: mesh {q.name} has {q.tris()} triangles (> 3000), split it")
+    total = sum(q.tris() for q in parts)
+    if total > 6000 or len(parts) > 4:
+        raise SystemExit(f"{asset_id}: {total} triangles in {len(parts)} meshes (limit 6000 in 4 meshes)")
+    b = L.Build(asset_id, "Crown Prop " + title, max_tris=3000 * len(parts), xy_tol=0.25,
+                props={"eldoria_world": "crown", "eldoria_solid": False, "eldoria_ground_embed": 0.01, "eldoria_kit": "crown props"})
+    occ = occluder_of([q for q in parts if q.name not in NO_OCCLUDER])                                                # flames never cast baked AO
+    for q in parts:
+        o = q.emit(b.a, occ)
+        b.module(q.name, [o], (0, 0, 0), (1, 1, 1), "glow" if q.glow else "prop")
+    first = parts[0].name
+    for nm, sz, loc in info.get("col", []):
+        b.col_box(nm, [v * S for v in sz], [v * S for v in loc], first)
+    for nm, pts in info.get("hull", []):
+        b.col_hull(nm, [Vector(v) * S for v in pts], first)
+    extra = dict(description=DESC[name] + ".", generator=GEN, pivot=DEF.PIVOT, max_triangles=3000,
+                 notes="Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.")
+    rep = L.finalize(b, extra, previews=False, replace=replace, trim=False)
+    sp = L.REPO / "assets/specs" / f"{asset_id}.json"
+    spec = json.loads(sp.read_text(encoding="utf-8"))
+    spec["maxTriangles"] = 6000                                                                                      # documented per-prop budget (gv_lib.finalize sets a hero budget)
+    spec["budgetBasis"] = "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)"
+    spec["textures"] = None
+    spec["subcategory"] = "prop"
+    spec["realm"] = "human"
+    spec["targetSizeStuds"] = list(size)
+    spec["collision"]["note"] = info.get("note", "")
+    spec["front"] = DEF.FRONT + "; static geometry, no animation, anchored"
+    spec["colour"] = {
+        "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = "
+                  "sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+        "material": "Crown | flat colour (white, no texture)", "glowMeshes": [q.name for q in parts if q.glow],
+        "palette": sorted({f[1] for q in parts for f in q.faces if f[1]}),
+        "studioStatus": "not uploaded; whether Studio applies COLOR_0 on a plain material is unverified",
+    }
+    spec["exportVertexColor"] = True
+    spec["provenance"] = ("procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, "
+                          "nothing copied, traced or embedded)")
+    spec["group"] = "props"
+    spec["reviewStatus"] = "not uploaded, not placed, not walk-tested; renders reviewed by the building agent (docs/CROWN-PROPS.md)"
+    sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return rep["dimensions_studs"], total, [(q.name, q.tris()) for q in parts]
+
+
+def sidecar(name):
+    """Create the catalog sidecar once; an existing one carries hand-written review notes and is never touched."""
+    asset_id = DEF.asset_id(name)
+    title, size, sheet, tags, goes = DEF.ITEMS[name]
+    path = L.REPO / "assets/catalog/models" / f"{asset_id}.json"
+    if path.exists():
+        return
+    data = {"id": asset_id, "summary": DESC[name] + ".", "category": "prop", "realms": ["human"],
+            "tags": sorted({"crown", "toy", "prop", "village", *tags}), "ids": [],
+            "placement": PLACEMENT[name],
+            "notes": (f"Pivot, front and collision: assets/specs/{asset_id}.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the "
+                      f"owner approves; nothing removed). Review: renders opened and compared with the design sheet crop by the building agent, 2026-12-26. "
+                      f"Built only: not uploaded, not placed.")}
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+PLACEMENT = {
+    "bed": {"ground": "flat floor indoors", "maxSlopeDeg": 3, "clearanceStuds": 2, "goesWith": ["env-crown-prop-chair", "env-crown-prop-table"], "avoidWith": ["env-crown-prop-fireplace"]},
+    "table": {"ground": "flat floor indoors", "maxSlopeDeg": 3, "clearanceStuds": 3, "goesWith": ["env-crown-prop-chair"]},
+    "chair": {"ground": "flat floor indoors", "maxSlopeDeg": 3, "clearanceStuds": 1, "goesWith": ["env-crown-prop-table"]},
+    "fireplace": {"ground": "flat floor against a back wall", "maxSlopeDeg": 3, "clearanceStuds": 4, "goesWith": ["env-crown-prop-table", "env-crown-prop-chair"], "avoidWith": ["env-crown-prop-bed"]},
+    "barrel": {"ground": "flat ground or floor", "maxSlopeDeg": 15, "clearanceStuds": 0.5, "goesWith": ["env-crown-prop-market-stall", "env-crown-prop-well"]},
+    "market-stall": {"ground": "flat paved ground in a village square", "maxSlopeDeg": 5, "clearanceStuds": 4, "goesWith": ["env-crown-prop-barrel"], "density": {"per100x100": 2}},
+    "well": {"ground": "flat ground in a village square", "maxSlopeDeg": 5, "clearanceStuds": 4, "goesWith": ["env-crown-prop-barrel", "env-crown-prop-market-stall"], "density": {"per100x100": 1}},
+}
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if "--list" in argv:
+        print("\n".join(DEF.asset_id(n) for n in BUILDERS))
+        return
+    names = argv[argv.index("--only") + 1].split(",") if "--only" in argv else list(BUILDERS)
+    failed = []
+    for n in names:
+        n = n.replace(DEF.PREFIX, "")
+        try:
+            dims, tris, per = build(n, "--replace" in argv)
+        except SystemExit as e:
+            failed.append(f"{n}: {e}")
+            continue
+        sidecar(n)
+        print("PROP", DEF.asset_id(n), tris, dims, per)
+    if failed:
+        raise SystemExit("\n".join(["FAILED"] + failed))
+
+
+if __name__ == "__main__":
+    main()

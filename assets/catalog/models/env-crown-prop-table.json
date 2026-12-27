@@ -1,0 +1,27 @@
+{
+  "id": "env-crown-prop-table",
+  "summary": "Crown table: round-edged warm orange-wood table with a flat top (about half as thick as before, small chamfer), four short thick square legs and aprons reaching up to the top.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "furniture",
+    "interior",
+    "prop",
+    "table",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-crown-prop-chair"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-table.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: top about half as thick (0.4, z 2.4..2.8), legs and aprons reach up to z 2.4, collision top box 6 x 4 x 0.4 and four leg boxes 0.8 x 0.8 x 2.4. Built 6.0 x 4.0 x 2.8 studs, 396 triangles. Differs from the sheet: flat shading, no wood grain, legs and aprons are a little chunkier than the sheet's. Built only: not uploaded, not placed, not walk-tested."
+}
