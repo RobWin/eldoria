@@ -1300,6 +1300,15 @@ for _, case in ipairs(require("./shared/CharacterSheetCases")) do
 	})
 end
 
+-- Race selection screen: pure layout (RaceSelectLayout) and source guards.
+local raceSelectLayout = luau.load(fs.readFile("src/shared/Eldoria/RaceSelectLayout.luau"), {
+	debugName = "RaceSelectLayout",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/RaceSelectLayoutCases")) do
+	table.insert(suites, { case = case, subject = { layout = raceSelectLayout, read = fs.readFile } })
+end
+
 -- Avatar portrait: pure placement (UiLayout.portraitRect) and source guards.
 -- The window size is DERIVED from the real equipment cells (EquipmentView + EquipmentCore), both cores.
 local portraitEquipmentCore = luau.load(fs.readFile("src/shared/Eldoria/EquipmentCore.luau"), {

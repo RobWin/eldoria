@@ -52,7 +52,11 @@ local cases = {
 				L.language("en-us") == "en" and L.language("fr-fr") == "en" and L.language(nil) == "en",
 				"else"
 			)
-			assert(L.format("race.keep", { name = "Elf" }, "en-us") == "Keep Elf", "value by name")
+			assert(
+				L.format("look.race_chosen", { name = "Elf" }, "en-us")
+					== "You are now: Elf! To change your look, press K, then Look.",
+				"value by name"
+			)
 			local message = { key = "run.abort_cancelled", args = { reason = { key = "cancel.damage" } } }
 			assert(L.resolve(message, "de-de") == "Abbruch gestoppt: Du wurdest getroffen", "nested")
 			assert(L.resolve("plain text", "de-de") == "plain text", "a string passes through")
