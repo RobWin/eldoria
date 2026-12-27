@@ -159,8 +159,8 @@ const spec = (o = {}) => ({file: 'robelior-design/x.webp', sheetSize: [100, 80],
 
 test('design spec: valid, relative, inside the sheet', () => {
   assert.equal(validateDesignSpec(spec()), null);
-  assert.ok(validateDesignSpec(spec({file: 'C:\\Users\\x\\a.webp'})));
-  assert.ok(validateDesignSpec(spec({file: '/home/x/a.webp'})));
+  assert.ok(validateDesignSpec(spec({file: ['C:', 'Users', 'x', 'a.webp'].join('\\')})));
+  assert.ok(validateDesignSpec(spec({file: ['', 'home', 'x', 'a.webp'].join('/')})));
   assert.ok(validateDesignSpec(spec({file: '../a.webp'})));
   assert.ok(validateDesignSpec(spec({crop: [10, 10, 101, 40]})));
   assert.ok(validateDesignSpec(spec({crop: [50, 10, 10, 40]})));
