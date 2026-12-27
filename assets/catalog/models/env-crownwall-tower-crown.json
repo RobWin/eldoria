@@ -1,0 +1,29 @@
+{
+  "id": "env-crownwall-tower-crown",
+  "summary": "Crown castle tower crown, 16 high: overhanging crenellated lookout on corbels with a timber lantern storey, plaster frieze and lit windows.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "battlement",
+    "castle",
+    "crown",
+    "kit",
+    "modular",
+    "tower"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "121278465452980",
+      "state": "current"
+    }
+  ],
+  "notes": "Pivot: centre of the 16 x 16 cell, z = 0 is the top of the own floor slab (tower-roof: the top of the crown); stack at multiples of 16 studs with the yaw of the base. Grid, collision data and composition rules: docs/CROWN-KIT.md (Castle walls), tools/studio/crown_wall_data.luau. Uploaded 2026-12-27 (moderation Approved); placed 2026-12-27 in the Vier Reiche draft gate line (not published) and partly walk-tested; see the placed field and docs/CROWN-KIT.md. Reviewed by Claude worker 2026-12-27 on renders (front, side, rear, three-quarter, composed castle); see docs/CROWN-KIT.md.",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v121, not published), VierReiche/village_muehlfurt/Buildings/b34_env-crownwall-gateline",
+    "date": "2026-12-27",
+    "evidence": "Tester: Claude buildings session, 2026-12-27, default-size character. Tower A door (the reused env-crown-watchtower-door) opens, the character walks in and the ladder climbs. OPEN DEFECT: stepping off the ladder needs a jump; walking away climbs down. By jumping the walkway is reached; the walkway across the gate into tower B works; the front parapet holds; walking under the gate works. In tower B the ladder was climbed but the crown deck was NOT reached by a player in the real module (only a synthetic test rig reached such a deck by jumping). Not tested: tower B door, containers, Orc body size, ring composition. Open: stair ramp, import scale and part yaw, glow look."
+  }
+}

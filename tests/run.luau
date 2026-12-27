@@ -3863,6 +3863,15 @@ for _, case in ipairs(require("./shared/CrownTowerCases")) do
 	table.insert(suites, { case = case, subject = crownTowerSubject })
 end
 
+-- The Crown castle wall kit: generated modules and example compositions (tools/studio/crown_wall_data.luau). Own subject key.
+local crownWallSubject = {
+	layout = houseLayoutSubject.layout,
+	wallKit = loadPure("tools/studio/crown_wall_data.luau", "CrownWallData"),
+}
+for _, case in ipairs(require("./shared/CrownWallCases")) do
+	table.insert(suites, { case = case, subject = crownWallSubject })
+end
+
 -- UiConfig needs the SurvivorCore Config module, so its Keybinds table is read from the source text.
 local uiKeybinds = {}
 do
