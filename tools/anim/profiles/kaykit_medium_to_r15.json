@@ -107,6 +107,30 @@
       ]
     }
   },
+  "grips": {
+    "sword": {
+      "note": "Measured in the rest pose of Rig_Medium_CombatMelee.glb: the weapon bone lies along the hand, its blade leaves the hand at 90 degrees (Blender -Y) and the leading edge points along the fingers (-X). Our Handle = RightHand * Rx(-90) * Grip^-1 tilts the blade gripPitchDeg + 90 = 20 degrees towards the fingers, so the hand is turned by Rx(+20) in its own frame. The weapon bone is animated against the hand bone (up to 26 degrees in the strikes), so it drives the hand of a gripped clip.",
+      "part": "RightHand",
+      "bone": "handslot.r",
+      "restBladeDirBlender": [
+        0,
+        -1,
+        0
+      ],
+      "restEdgeDirBlender": [
+        -1,
+        0,
+        0
+      ],
+      "gripPitchDeg": -70,
+      "correctionDeg": [
+        20,
+        0,
+        0
+      ],
+      "bladeReachStuds": 4.4
+    }
+  },
   "pelvis": {
     "part": "LowerTorso",
     "bone": "hips",
