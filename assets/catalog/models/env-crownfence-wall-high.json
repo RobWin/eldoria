@@ -1,0 +1,19 @@
+{
+  "id": "env-crownfence-wall-high",
+  "summary": "Crown high stone wall, two 8 stud segments (16 wide): five courses of big pale grey blocks, 15 high, two raised end blocks.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "fence",
+    "high",
+    "kit",
+    "modular",
+    "stone",
+    "wall"
+  ],
+  "ids": [],
+  "notes": "Pivot: centre of the occupied 8 stud segments, ground z = 0; outside at -Y (glTF +Z). Grid, collision data and composition rules: docs/CROWN-KIT.md (Fences and walls), tools/studio/crown_fence_data.luau. Not uploaded, not placed, not tested in Studio."
+}

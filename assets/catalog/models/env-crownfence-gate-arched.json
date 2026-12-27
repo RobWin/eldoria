@@ -1,0 +1,19 @@
+{
+  "id": "env-crownfence-gate-arched",
+  "summary": "Crown large arched double gate, two 8 stud segments (16 wide): two plank leaves with iron bands under one common arch between two pointed posts, 12 stud opening, closed 15 high.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "fence",
+    "gate",
+    "kit",
+    "modular",
+    "openable",
+    "wood"
+  ],
+  "ids": [],
+  "notes": "Pivot: centre of the occupied 8 stud segments, ground z = 0; outside at -Y (glTF +Z); the leaf meshes Leaf1 and Leaf2 are modules with their own pivot at the hinge foot. Grid, collision data and composition rules: docs/CROWN-KIT.md (Fences and walls), tools/studio/crown_fence_data.luau. Not uploaded, not placed, not tested in Studio."
+}

@@ -1,0 +1,19 @@
+{
+  "id": "env-crownfence-wall-corner",
+  "summary": "Crown stone wall corner, an L of three 8 stud segments in a 2 x 2 footprint (fourth segment empty): the high wall turns from -X to +Y, raised blocks at both arm ends and the outer corner.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "corner",
+    "crown",
+    "fence",
+    "kit",
+    "modular",
+    "stone",
+    "wall"
+  ],
+  "ids": [],
+  "notes": "Pivot: centre of the occupied 8 stud segments, ground z = 0; outside at -Y (glTF +Z). Grid, collision data and composition rules: docs/CROWN-KIT.md (Fences and walls), tools/studio/crown_fence_data.luau. Not uploaded, not placed, not tested in Studio."
+}
