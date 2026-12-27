@@ -7,6 +7,7 @@ The generator (crown_props.py), the tests (tests/crown-props.test.mjs) and this 
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -29,6 +30,25 @@ ITEMS = {
 }
 
 
+# Roblox Model ids (assets/catalog/roblox-model-ids-crown.md), uploaded 2026-12-27
+MODEL_IDS = {
+    "bed": "92474509391989", "table": "137188061709943", "chair": "70954399715413", "fireplace": "117113786569609",
+    "barrel": "97523117695885", "market-stall": "73308315382660", "well": "120875780891149",
+}
+
+# Status strings written into the specs by crown_props.py build() and compared with the committed specs by --check.
+# "placed" = in the unpublished Vier Reiche draft; no owner approval of the design is implied anywhere.
+APPROVAL = ("candidate - uploaded 2026-12-27 and placed in the Vier Reiche draft (v137, not published); "
+            "no approval of the design is recorded")
+REVIEW_STATUS = ("uploaded 2026-12-27, placed in the Vier Reiche draft v137 (not published), checked on screenshots of a Studio playtest, "
+                 "no walk test in Vier Reiche; renders reviewed by the building agent (docs/CROWN-PROPS.md)")
+
+
+def studio_status(name):
+    return (f"uploaded 2026-12-27 (Model {MODEL_IDS[name]}); placed in the Vier Reiche draft v137 (not published); in Studio the vertex colour imports grey: "
+            "set MeshPart.Color to white; no collision in the uploaded asset (placed with hand-set invisible stand-in collision Parts, not the spec collision proxies)")
+
+
 def asset_id(name):
     return PREFIX + name
 
@@ -41,8 +61,21 @@ def fireplace_rect():
     return (cx - w / 2, cy - d / 2, cx + w / 2, cy + d / 2, LY.FLOOR, LY.FLOOR + h)
 
 
-def check():
+def check_specs():
     errs = []
+    root = Path(__file__).resolve().parents[2]
+    for n in ITEMS:
+        f = root / "assets/specs" / f"{asset_id(n)}.json"
+        sp = json.loads(f.read_text(encoding="utf-8"))
+        for label, got, want in (("approval", sp.get("approval"), APPROVAL), ("reviewStatus", sp.get("reviewStatus"), REVIEW_STATUS),
+                                 ("colour.studioStatus", sp.get("colour", {}).get("studioStatus"), studio_status(n))):
+            if got != want:
+                errs.append(f"{f.name}: {label} differs from tools/gen/crown_props_defs.py")
+    return errs
+
+
+def check():
+    errs = check_specs()
     x0, y0, x1, y1, z0, z1 = fireplace_rect()
     mi = LY.MAIN_IN
     if not (mi[0] <= x0 and x1 <= mi[2] and mi[1] <= y0 and y1 <= mi[3]):

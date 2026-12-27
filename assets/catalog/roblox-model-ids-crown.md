@@ -33,11 +33,10 @@ Import notes: MeshPart.Color must be white for the vertex colours; module positi
 | env-crownwall-tower-crown | 121278465452980 |
 | env-crownwall-tower-roof | 85272304693235 |
 
-## Props (uploaded 2026-12-27, moderation Approved; owner account 12232298137, at the owner's request; tested in a blank local Studio place only, not placed in any game place)
+## Props (uploaded 2026-12-27, moderation Approved; owner account 12232298137, at the owner's request; placed in the Vier Reiche draft v137 (village_muehlfurt, not published), no walk test in Vier Reiche)
 
 Import notes: the meshes import grey and unanchored (set MeshPart.Color to white, anchor; the fire-glow part is Neon); sizes match the specs (1 unit = 1 stud); the front faces -Z in Studio after import.
-The uploaded assets contain NO collision (assets/export/*-collision.glb was not uploaded). Test scope: a walk test with hand-built stand-in parts (boxes, cylinders for barrel and well ring; not stored in the repo):
-the character was stopped by fireplace, barrel and well and climbed onto bed, table and chair. The spec collision proxies themselves are untested. Not walk-tested as uploaded assets.
+The uploaded assets contain NO collision (assets/export/*-collision.glb was not uploaded). Placed 2026-12-27 in the Vier Reiche draft (place 76842038277632, v137, not published) as models p067..p073 in village_muehlfurt.Props: MeshPart.Color white, fire-glow Neon, a PointLight on the fireplace, collision as hand-set invisible stand-in Parts (not the spec collision proxies). Checked on screenshots of a Studio playtest; no walk test in Vier Reiche (an earlier walk test with hand-built stand-in parts, not stored in the repo, was done in a blank local test place only). Positions and loot note: docs/CROWN-PROPS.md.
 
 | Prop | Asset id |
 | --- | --- |

@@ -41,8 +41,12 @@ for (const [i, id] of ids.entries()) {
     assert.deepEqual(s.materials.filter(m => !/_Neon$/.test(m)), ['Crown | flat colour'], `${id}: materials ${s.materials}`);
     assert.equal(s.exportVertexColor, true);
     assert.equal(s.textures, null);
-    assert.match(s.reviewStatus, /uploaded 2026-12-27, tested in a blank test place only, not placed/);
+    assert.match(s.reviewStatus, /uploaded 2026-12-27, placed in the Vier Reiche draft v137 \(not published\)/);
+    assert.match(s.reviewStatus, /no walk test in Vier Reiche/);
     assert.doesNotMatch(s.reviewStatus, /walk-tested/);
+    assert.doesNotMatch(s.reviewStatus, /not placed/);
+    assert.match(s.approval, /no approval of the design is recorded/);
+    assert.doesNotMatch(s.approval, /not imported|not uploaded/);
   });
 
   test(`${id}: sidecar uses only the allowed keys and states the review status`, () => {
@@ -55,13 +59,16 @@ for (const [i, id] of ids.entries()) {
     assert.deepEqual(s.ids, [{type: 'Model', id: MODEL_IDS[id], state: 'current'}]);
     assert.ok(s.placement && Object.keys(s.placement).length > 0);
     for (const k of Object.keys(s.placement)) assert.ok(PLACEMENT_KEYS.includes(k), `${id}: placement key ${k}`);
-    for (const k of ['collision', 'usage', 'placed']) assert.ok(!(k in s), `${id}: sidecar must not have ${k}`);
+    for (const k of ['collision', 'usage']) assert.ok(!(k in s), `${id}: sidecar must not have ${k}`);
     assert.match(s.notes, new RegExp(`assets/specs/${id}\\.json`));
     assert.match(s.notes, /Uploaded 2026-12-27/);
-    assert.match(s.notes, /blank local Studio place only/);
-    assert.match(s.notes, /Not placed\./);
-    assert.doesNotMatch(s.notes, /walk-tested/);
-    assert.ok(!('placed' in s));
+    assert.match(s.notes, /no walk test in Vier Reiche/);
+    assert.match(s.notes, /Effect on b32 loot untested/);
+    assert.doesNotMatch(s.notes, /Not placed|not placed|walk-tested|loot unaffected/);
+    assert.equal(s.placed.date, '2026-12-27');
+    assert.match(s.placed.place, /Vier Reiche 76842038277632 \(draft v137, not published\)/);
+    assert.match(s.placed.evidence, /no walk test in Vier Reiche/);
+    assert.match(s.placed.evidence, /effect on b32 loot untested/);
     for (const g of [...(s.placement.goesWith ?? []), ...(s.placement.avoidWith ?? [])]) assert.ok(ids.includes(g), `${id}: unknown placement partner ${g}`);
   });
 }
