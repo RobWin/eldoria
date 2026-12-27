@@ -421,3 +421,12 @@ Same pipeline and approval, new shapes for seven species. These replace their te
 | Pig | `creatures-pig-v1-fur2.glb` | 89776767392487 | Approved | `444423c6ee60941d86e71d1e70e972a117402fcd1f88d06e93c02b7c3e79381f` |
 | Cow | `creatures-cow-v1-fur2.glb` | 136164507191009 | Approved | `d672c4e18e1ceb957e8d9d0747e39c3e7221f170e26f85e587f7855e255075c9` |
 | Horse | `creatures-horse-v1-fur2.glb` | 95734697232570 | Approved | `74c36b670b5d67671c4fd85ad5f02333140487e97874db3b3065f5d93b9c113a` |
+
+## Toy-style wolf (2026-12-27)
+
+Uploaded as a Model asset through Open Cloud under user 12232298137 with the owner's approval. Own work, exported by
+`tools/gen/creatures/export_wildlife.py`. Replaces the wolf id above in `WildlifeManifest.luau`.
+
+| Species | File | Asset ID | Moderation | SHA-256 |
+|---|---|---|---|---|
+| Wolf | `creatures-wolf-v1-toy1.glb` | 114032406348678 | Approved | `6abeb234bb92298cdcc55abae679acec56451cde6c73696d942483daec3a3832` |

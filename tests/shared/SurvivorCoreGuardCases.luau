@@ -2145,6 +2145,7 @@ local cases: { Case } = {
 				["118744979473358"] = true, -- wildlife creatures-rabbit-v1 fur2, assets/catalog/roblox-asset-ids.md
 				["112105981467244"] = true, -- wildlife creatures-wolf-v1 fur, assets/catalog/roblox-asset-ids.md
 				["133244102577103"] = true, -- wildlife creatures-wolf-v1 fur2, assets/catalog/roblox-asset-ids.md
+				["114032406348678"] = true, -- wildlife creatures-wolf-v1 toy1, assets/catalog/roblox-asset-ids.md
 				["130821780693431"] = true, -- wildlife creatures-pig-v1 fur, assets/catalog/roblox-asset-ids.md
 				["89776767392487"] = true, -- wildlife creatures-pig-v1 fur2, assets/catalog/roblox-asset-ids.md
 				["128274815488680"] = true, -- wildlife creatures-sheep-v1 fur, assets/catalog/roblox-asset-ids.md

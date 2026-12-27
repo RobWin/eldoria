@@ -2429,7 +2429,7 @@ return {
 		},
 	},
 	Wolf = {
-		assetId = 133244102577103,
+		assetId = 114032406348678,
 		meshPrefix = "creatures-wolf-v1",
 		rigKind = "Quad",
 		hipHeight = 2.3,

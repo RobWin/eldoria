@@ -98,9 +98,8 @@ Twelve species with fur or feather textures: deer, roe deer, rabbit, wolf, pig, 
 parts; the wolf has a 13th, the movable lower `Jaw`) and hen, rooster, goose (rig `Bird`, 10 parts). All live in `workspace.Wildlife`, are server-owned, cannot be
 damaged and give no loot. What a place gets depends on its role (`WildlifeRules.MODES`):
 
-The wolf has a new toy-style mesh with flat colour textures that is NOT yet uploaded: the game still loads the previous
-mesh 133244102577103, and the wolf block of `WildlifeManifest` (measured from the new mesh) does not fit it until the
-new mesh is uploaded. The new wolf has 13 parts: `Jaw` (motor `Jaw`, parent `Head`, hinge at the mouth corner, negative X
+The wolf has a new toy-style mesh with flat colour textures, uploaded 2026-12-27 as 114032406348678 (no published place uses
+it yet). The new wolf has 13 parts: `Jaw` (motor `Jaw`, parent `Head`, hinge at the mouth corner, negative X
 opens) with tongue, mouth interior and teeth. The pounce gapes it (about 30 degrees) in the spring and snaps
 it shut at the contact time, the death pose holds it about 10 degrees open and the run pants a few degrees; all other
 clips leave it closed; the old mesh has no `Jaw` part.
@@ -144,8 +143,7 @@ warning.
 
 `export_wildlife.py` writes the upload GLBs from the `*-fur.blend` files with the colour, normal and roughness map
 embedded. The manifest holds the ids of the fur-textured uploads of 2026-12-26 (assets/catalog/roblox-asset-ids.md).
-Exception: the wolf's new toy-style mesh with flat colour textures is NOT yet uploaded; its manifest block does not fit
-the uploaded mesh 133244102577103 until the upload.
+The wolf's toy-style mesh with flat colour textures (114032406348678, 2026-12-27) replaces 133244102577103.
 
 Interim deviations from the plan above:
 
