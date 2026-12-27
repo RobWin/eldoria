@@ -1,6 +1,6 @@
 {
   "id": "env-crown-prop-chair",
-  "summary": "Crown chair: round-edged warm-wood chair with a thin seat, slim legs, two back posts and one broad top board with an open gap below.",
+  "summary": "Crown chair: chunky but slimmer warm orange-wood chair with a seat 0.5 thick, slim legs, two back posts, side stretchers and one broad top board with an open gap below.",
   "category": "prop",
   "realms": [
     "human"
@@ -23,5 +23,5 @@
       "env-crown-prop-table"
     ]
   },
-  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-chair.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review: visual fix round 2026-12-26 (rounder toy shapes, sheet-matched silhouette and camera), renders re-opened and compared with the design sheet crop by the building agent. Built only: not uploaded, not placed."
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-chair.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: legs and back posts 0.42 wide (was 0.6), seat 0.5 thick, thinner stretchers, collision seat and legs 2.4 x 2.4 x 2.05. Built 2.4 x 2.4 x 4.1 studs, 352 triangles. Differs from the sheet: flat shading, no wood grain, leg width is 0.42 (0.175 of the chair width) against the sheet's about 0.14, back board is flat-faced. Built only: not uploaded, not placed, not walk-tested."
 }

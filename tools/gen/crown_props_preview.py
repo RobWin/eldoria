@@ -62,22 +62,42 @@ def bbox(objs):
             V((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts))))
 
 
-def navy_world(sc):
-    w = bpy.data.worlds.new("navy")
+# neutral light rig (same for the standard views and the compare render): Standard view transform, no look, exposure 0. KEY is calibrated so that
+# an unoccluded face looking straight into the key light with tint 1 renders its palette value (sRGB); see docs/CROWN-PROPS.md.
+KEY_ENERGY, FILL_ENERGY, AMBIENT = 1.7, 0.4, 0.35
+KEY_ROT, FILL_ROT = (52, 0, -35), (65, 0, 145)
+
+
+def neutral_rig(sc, background):
+    """White uniform ambient + warm-free key and fill suns; the camera sees `background` (linear RGB) instead of the ambient."""
+    w = bpy.data.worlds.new("neutral")
     sc.world = w
     w.use_nodes = True
-    bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND")
-    bg.inputs[0].default_value, bg.inputs[1].default_value = (0.016, 0.026, 0.06, 1), 1.0
-    lights(sc, 1.2, warm=1.7)
-
-
-def lights(sc, fill=1.0, warm=1.0):
-    for rot, e, col, ang in (((58, 0, -40), 4.2 * warm, (1.0, 0.82, 0.62), 4), ((68, 0, 150), 1.1 * fill, (0.7, 0.78, 1.0), 25), ((20, 0, 60), 0.5 * fill, (1, 0.95, 0.9), 30)):
+    nt = w.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    amb = nt.nodes.new("ShaderNodeBackground")
+    amb.inputs[0].default_value, amb.inputs[1].default_value = (1, 1, 1, 1), AMBIENT
+    bgn = nt.nodes.new("ShaderNodeBackground")
+    bgn.inputs[0].default_value, bgn.inputs[1].default_value = (*background, 1), 1.0
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    out = nt.nodes.new("ShaderNodeOutputWorld")
+    nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs[0])
+    nt.links.new(amb.outputs[0], mix.inputs[1])
+    nt.links.new(bgn.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs[0])
+    for rot, e, ang in ((KEY_ROT, KEY_ENERGY, 4), (FILL_ROT, FILL_ENERGY, 25)):
         d = bpy.data.lights.new("sun", "SUN")
-        d.energy, d.color, d.angle = e, col, math.radians(ang)
+        d.energy, d.color, d.angle = e, (1, 1, 1), math.radians(ang)
         o = bpy.data.objects.new("sun", d)
         o.rotation_euler = [math.radians(r) for r in rot]
         sc.collection.objects.link(o)
+    sc.view_settings.view_transform = "Standard"
+    sc.view_settings.look = "None"
+    sc.view_settings.exposure = 0.0
+    sc.view_settings.gamma = 1.0
+    sc.cycles.use_denoising = True
 
 
 def frame_camera(sc, name, lo, hi, az, el, lens, res, fill=0.8):
@@ -193,7 +213,7 @@ def main():
         # standard views on a cobbled ground with the blue sky of the house previews
         if views != [""] and views:
             P.plane(160, -0.02, CK.cobble_material())
-            CK.sky_world(sc)
+            neutral_rig(sc, (0.16, 0.22, 0.34))
             for v in views:
                 az, el, lens = STD_VIEWS[v]
                 bpy.data.objects.remove(next(o for o in sc.objects if o.type == "CAMERA"), do_unlink=True) if any(o.type == "CAMERA" for o in sc.objects) else None
@@ -208,7 +228,7 @@ def main():
         # compare: same view as the sheet drawing, dark navy background like the sheet
         for o in [o for o in sc.objects if o.type in ("LIGHT",) or o.name.startswith("Plane")]:
             bpy.data.objects.remove(o, do_unlink=True)
-        navy_world(sc)
+        neutral_rig(sc, (0.012, 0.02, 0.045))
         cim = bpy.data.images.load(str(crop))
         ar = cim.size[0] / cim.size[1]
         res = (int(round(720 * ar)), 720)

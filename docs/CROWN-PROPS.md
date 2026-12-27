@@ -24,30 +24,24 @@ Pivot: middle of the footprint on the floor (lowest point z = 0), front = -Y (gl
 
 | Id | Target w x d x h (studs) | Built w x d x h | Triangles | Collision |
 | --- | --- | --- | --- | --- |
-| `env-crown-prop-bed` | 4.6 x 8 x 3 | 4.6 x 8.0 x 3.0 | 976 | Box frame + Box head board + Box foot board |
-| `env-crown-prop-table` | 6 x 4 x 3.2 | 6.0 x 4.0 x 3.2 | 396 | Box top + 4 Box legs (0.6 x 0.6) |
-| `env-crown-prop-chair` | 2.2 x 2.2 x 4.4 | 2.2 x 2.2 x 4.4 | 352 | Box seat/legs + Box back (gap filled) |
-| `env-crown-prop-fireplace` | 7 x 2.6 x 8 | 6.96 x 2.6 x 8.0 | 1968 | Box body + Box chimney |
-| `env-crown-prop-barrel` | 2.6 x 2.6 x 3.4 | 2.8 x 2.8 x 3.14 | 2528 | Hull |
-| `env-crown-prop-market-stall` | 10 x 6 x 9 | 10.0 x 5.92 x 9.02 | 1520 | 4 Box posts, Box low shelf, Hull draped awning |
-| `env-crown-prop-well` | 6 x 6 x 9 | 6.08 x 6.29 x 8.95 | 3852 | Hull ring, 2 Box posts, Hull low gable roof |
+| `env-crown-prop-bed` | 4.6 x 8 x 3 | 4.68 x 8.08 x 3.0 | 932 | Box frame (4.6 x 7.4 x 2.4) + Box head board (arch boxed) + Box foot board |
+| `env-crown-prop-table` | 6 x 4 x 2.8 | 6.0 x 4.0 x 2.8 | 396 | Box top (0.4 thick) + 4 Box legs (0.8 x 0.8 x 2.4) |
+| `env-crown-prop-chair` | 2.4 x 2.4 x 4.1 | 2.4 x 2.4 x 4.1 | 352 | Box seat/legs (2.05 high) + Box back (gap filled) |
+| `env-crown-prop-fireplace` | 8.4 x 4 x 7.2 | 8.36 x 3.98 x 7.18 | 3981 (stone 1540, stone-chimney 1253, fire 1170, fire-glow 18) | Box body (5.1 high) + Box chimney |
+| `env-crown-prop-barrel` | 2.8 x 2.8 x 3.1 | 2.8 x 2.8 x 3.1 | 2616 | Hull |
+| `env-crown-prop-market-stall` | 10 x 6 x 7.8 | 10.0 x 6.01 x 7.77 | 1552 (stall 748, awning 804) | 4 Box posts, Box counter, Hull shallow two-slope canopy |
+| `env-crown-prop-well` | 8 x 8 x 8.7 | 8.08 x 8.11 x 8.7 | 4276 (well-stone 2052, well-wood 992, well-roof 1232) | Hull ring, 2 Box posts, Hull low gable roof |
 
-The targets and the 8 percent tolerance are frozen (asserted by the test). The barrel (2.6 x 3.4 target) sits at the tolerance limits (max width 2.808, min height 3.128), so it cannot get much stubbier.
+The targets and the 8 percent tolerance are asserted by the test. The targets are the original brief adjusted to the design sheet on 2026-12-27 (fireplace 8.4 x 4 x 7.2, wide and low, market stall height 7.8 for the lower canopy, well ring diameter about 0.9 of its height, table 6 x 4 x 2.8, chair 2.4 x 2.4 x 4.1, barrel 2.8 x 2.8 x 3.1); the barrel's bulge reaches radius 1.40, so the hoops stay inside it.
 
-Fireplace in the townhouse: footprint x 0..7, y 13.4..16 against the back wall (where the old hearth stands), top z 8.5 below the ceiling beams (14.2); checked by `crown_props_defs.py --check`.
+Fireplace in the townhouse: footprint x -0.7..7.7, y 12..16 against the back wall (where the old hearth stands), top z 7.7 below the ceiling beams (14.2); checked by `crown_props_defs.py --check`.
 
 ## Review
 
 Renders (front, side, rear, three-quarter, a compare image per item with the sheet crop on the left, and `overview.png`) are written outside the repo, to
-`Documents/EldoriaBackup/crown-props-review/`. Compare images use a camera elevation, azimuth and 85 mm lens matched to each sheet drawing, a brighter warm light and a dark navy background; the four standard views keep their lighting.
-Reviewed by the building agent (Claude) on 2026-12-26 (visual fix round: larger chamfers, barrel stubbier with a fat bulge, fireplace with few big blocks and a large arch, draped sagging awning with valance and a low shelf,
-low wide well roof and stone ring, slim chair/table legs, plank bed ends with capped posts); second pass 2026-12-27 (stone palette darkened to a bluer grey, dark slits above the fireplace arch removed).
-Acceptance fix round 2026-12-27 (building agent, all seven re-rendered, compare images for barrel, bed and fireplace opened): barrel hoops thinned to 0.18 (a third of the old height) with dark stave seams and 2.8 x 2.8 x 3.14;
-bed with flush square post caps, deep side boards plus a closed underside and a narrower blanket (white mattress edge visible); fireplace with one continuous solid stone arch ring 0.2 proud of the fill panel. No second human review yet.
-Remaining differences to the sheet: flat shading with chamfers instead of painted soft shapes, no wood grain; barrel is less stubby than the sheet (limited by the frozen size tolerance), its staves are flat facets with tint seams (no real grooves) and the top is a plain recessed ring;
-bed has chamfered pyramid-like post caps, straight boards without the sheet's curved head board and no blanket folds; fireplace has simpler flames, an arch ring without individual voussoir joints, fewer and larger blocks and a plain front over the arch;
-stone (fireplace, well) is still slightly lighter and less blue than the sheet; no sheet-style post braces on the stall; all wood is lighter and more orange than the sheet's brown;
-the well ring is clearly taller and narrower than the sheet's low wide ring, with deep gaps between the courses, and its barge boards are orange; the stall awning is a single-slope drape instead of the sheet's pitched awning, above a thin unframed shelf;
-the table legs are taller and slimmer; the fireplace body is far shallower than the sheet's and the arch ends stand proud of the pillars; everything is unverified in Studio (not uploaded, not placed, not walk-tested).
+`Documents/EldoriaBackup/crown-props-review/`. All renders (four standard views and compare images) use one neutral light rig (white ambient, key and fill sun, Standard view transform, no look, exposure 0), calibrated so that an unoccluded face looking into the key light with tint 1 renders about its palette value; compare images use a camera elevation, azimuth and 85 mm lens matched to each sheet drawing and a dark navy background.
+Review record 2026-12-27 (building agent Claude, final pass). All seven props were rebuilt, prepared (`assets prepare`) and re-rendered with the preview script, and I opened the front, side, rear and three-quarter render and the compare image (sheet crop left, render right) of every prop. Earlier records in this file and in the sidecars that claimed views or compare images were opened (2026-12-26 and the earlier 2026-12-27 rounds, some listed only a subset of views) are superseded and corrected by this one; their change lists (rounder shapes, palette, arched bed head, striped canopy, voussoir arch, flames in separate meshes) still describe the geometry. Changes in this pass: fireplace 8.4 x 4 x 7.2 wide and low with one row of flat slabs each for base and mantel, a lower chimney, a taller arch opening and larger flames (only in `fire`/`fire-glow`); stall canopy lower and shallower (height target 7.8); table top half as thick with legs and aprons up to z 2.4; chair slimmer (legs 0.42 wide, seat 0.5); barrel with narrow hoops and a shallow lid in a lighter wood tone with plank seams; bed with higher mattress and blanket hanging clear of the rails; well with a crown-shaped bright golden bucket. No second human review yet; nothing uploaded, placed or walk-tested.
+
+Remaining differences to the sheet (current state): flat shading with chamfers instead of painted soft shapes and no wood grain on any prop; fireplace flames are faceted red tongues instead of a soft fire, its blocks are larger than the sheet's and have no per-block colour noise; the bed has no blanket folds and a flat-faced head board; the chair legs are 0.175 of the chair width (sheet about 0.14); table legs and aprons are chunkier than the sheet's; barrel staves are facets with tint seams, its hoops are narrower than the sheet's, and the lid is only visible from above; the stall has a small black patch at the left end of the valance in front-left views (cloth edge artifact, not fixed), boxy posts and a straight flat canopy; the well bucket is small and reads a duller gold in the roof shade, roof tiles are plain slabs; everything is unverified in Studio (not uploaded, not placed, not walk-tested).
 
 Budget: at most 3000 triangles per mesh, at most 6000 per prop and at most 4 meshes per prop; the spec `maxTriangles` is set to 6000 after `gv_lib.finalize` (both asserted by `tests/crown-props.test.mjs`).

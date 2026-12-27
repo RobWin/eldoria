@@ -1,6 +1,6 @@
 {
   "id": "env-crown-prop-market-stall",
-  "summary": "Crown market stall: simple warm-wood posts, a low flat shelf and a draped, sagging blue and white striped cloth awning with a short scalloped valance in front.",
+  "summary": "Crown market stall: warm-wood posts with a crossbeam, rafters and corner braces under a low shallow pitched blue and white striped canopy (long shallow front slope, short back slope, straight flat stripes, short scalloped valance), over a framed counter with a thick front rail.",
   "category": "prop",
   "realms": [
     "human"
@@ -27,5 +27,5 @@
       "per100x100": 2
     }
   },
-  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-market-stall.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review: visual fix round 2026-12-26 (rounder toy shapes, sheet-matched silhouette and camera), renders re-opened and compared with the design sheet crop by the building agent. Built only: not uploaded, not placed."
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-market-stall.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: lower and shallower canopy (ridge z 7.6, front slope 0.42 per stud, back 0.5), rafters and hull follow it; height target 9 -> 7.8 (built 7.77). Built 10.0 x 6.01 x 7.77 studs, 1552 triangles. Differs from the sheet: a small black patch at the left end of the valance is visible in the front-left views (unresolved cloth edge artifact), flat shading, boxy posts and counter, striped canopy is a straight flat pitch. Built only: not uploaded, not placed, not walk-tested."
 }

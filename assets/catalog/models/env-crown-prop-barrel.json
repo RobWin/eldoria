@@ -1,6 +1,6 @@
 {
   "id": "env-crown-prop-barrel",
-  "summary": "Crown barrel: stubby warm-wood stave barrel with a fat bulge, dark stave seams, two thin blue-grey hoops and a recessed open top.",
+  "summary": "Crown barrel: stubby bright warm-wood stave barrel with a fat bulge, dark stave seams, two narrow blue-grey hoops set towards the ends and a shallow lid in a contrasting lighter wood tone with plank seams inside a rim.",
   "category": "prop",
   "realms": [
     "human"
@@ -25,5 +25,5 @@
       "env-crown-prop-well"
     ]
   },
-  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-barrel.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review: visual fix round 2026-12-26 (rounder toy shapes, sheet-matched silhouette and camera), 2026-12-27 (acceptance fix: thin hoops, dark stave seams, 2.8 x 2.8 x 3.14 built), renders re-opened and compared with the design sheet crop by the building agent. Built only: not uploaded, not placed."
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-barrel.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: narrower hoops (0.24 high), shallow lid (0.12 recess) in a lighter wood tone with a dark rim wall and two plank seams; target and radius limit 1.40 unchanged, 2616 triangles. Built 2.8 x 2.8 x 3.1 studs, 2616 triangles. Differs from the sheet: staves are flat facets with tint seams, the hoops are narrower than the sheet's (as requested) and the lid is only visible from above (three-quarter view), not in the low sheet angle. Built only: not uploaded, not placed, not walk-tested."
 }

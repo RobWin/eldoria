@@ -1,14 +1,14 @@
 {
   "id": "env-crown-prop-table",
   "category": "environment",
-  "description": "Crown table: round-edged warm-wood table with a thin slab top, four slim square legs and aprons.",
+  "description": "Crown table: round-edged warm orange-wood table with a flat top (about half as thick as before, small chamfer), four short thick square legs and aprons reaching up to the top.",
   "maxTriangles": 6000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
   "dimensions": [
     6.0,
     4.0,
-    3.2
+    2.8
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
   "scale": {
@@ -41,7 +41,7 @@
       "extentStuds": [
         6.0,
         4.0,
-        3.2
+        2.8
       ]
     }
   ],
@@ -80,7 +80,7 @@
         "triangles": 12
       }
     ],
-    "note": "Box per body part: the top (6 x 4 x 0.6) and four leg boxes (0.6 x 0.6 x 2.65); the aprons do not collide"
+    "note": "Box per body part: the top (6 x 4 x 0.4) and four leg boxes (0.8 x 0.8 x 2.4); the aprons do not collide"
   },
   "materials": [
     "Crown | flat colour"
@@ -98,7 +98,7 @@
   "targetSizeStuds": [
     6.0,
     4.0,
-    3.2
+    2.8
   ],
   "colour": {
     "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",

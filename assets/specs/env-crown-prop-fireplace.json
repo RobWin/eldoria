@@ -1,14 +1,14 @@
 {
   "id": "env-crown-prop-fireplace",
   "category": "environment",
-  "description": "Crown fireplace: large light grey stone fireplace with few big blocks, flush walls, wide plinth and mantel slab, a large arched opening framed by one continuous solid stone arch ring proud of the front, with a bright fire and warm orange inner walls, two-row chimney block.",
+  "description": "Crown fireplace: wide and low (8.4 x 4 x 7.2 studs) light grey stone fireplace of small blocks including the sides, one row of flat wide base slabs and one row of flat wide mantel slabs, a tall arched opening framed by a flush arch of separate voussoirs with joints, warm orange lining, large layered flames (separate fire meshes) over coal and logs, short two-tier chimney of small blocks.",
   "maxTriangles": 6000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
   "dimensions": [
-    6.96,
-    2.6,
-    8.0
+    8.36,
+    3.98,
+    7.185
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
   "scale": {
@@ -23,7 +23,7 @@
     {
       "name": "stone",
       "role": "prop",
-      "triangles": 840,
+      "triangles": 1540,
       "cell_origin_m": [
         0,
         0,
@@ -39,15 +39,15 @@
       ],
       "note": "",
       "extentStuds": [
-        6.96,
-        2.6,
-        5.3
+        8.36,
+        3.98,
+        5.09
       ]
     },
     {
       "name": "stone-chimney",
       "role": "prop",
-      "triangles": 176,
+      "triangles": 1253,
       "cell_origin_m": [
         0,
         0,
@@ -63,15 +63,15 @@
       ],
       "note": "",
       "extentStuds": [
-        4.2,
-        1.9,
-        2.7
+        5.1,
+        3.58,
+        6.59
       ]
     },
     {
       "name": "fire",
       "role": "prop",
-      "triangles": 934,
+      "triangles": 1170,
       "cell_origin_m": [
         0,
         0,
@@ -87,9 +87,9 @@
       ],
       "note": "",
       "extentStuds": [
-        2.97,
-        1.8,
-        2.6
+        4.01,
+        1.27,
+        2.25
       ]
     },
     {
@@ -111,9 +111,9 @@
       ],
       "note": "",
       "extentStuds": [
-        3.4,
+        3.84,
         0.0,
-        2.56
+        2.54
       ]
     }
   ],
@@ -134,7 +134,7 @@
         "triangles": 12
       }
     ],
-    "note": "two Box proxies: base, body and mantel (7 x 2.6 x 5.3) and the chimney stack (4.2 x 1.9 x 2.7); the opening is not carved out; fits the townhouse main room (tools/gen/crown_props_defs.py --check)"
+    "note": "two Box proxies: base, body and mantel (8.4 x 4 x 5.1) and the chimney stack (5.2 x 3.2 x 2.1); the opening is not carved out; fits the townhouse main room (tools/gen/crown_props_defs.py --check); flames only in the meshes fire and fire-glow"
   },
   "materials": [
     "Crown | flat colour",
@@ -151,9 +151,9 @@
   "subcategory": "prop",
   "realm": "human",
   "targetSizeStuds": [
-    7.0,
-    2.6,
-    8.0
+    8.4,
+    4.0,
+    7.2
   ],
   "colour": {
     "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",

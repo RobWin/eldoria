@@ -16,9 +16,9 @@ import elf_kit_geo as EG  # noqa: E402
 
 PROPS_PAL = {
     # warm toy wood
-    "cp wood": "#C9803A", "cp wood light": "#E19C52", "cp wood dark": "#9A5A2C", "cp wood deep": "#6E3F1F",
+    "cp wood": "#C4762E", "cp wood light": "#DE9443", "cp wood dark": "#95541F", "cp wood deep": "#66391B",
     # light chunky grey stone with a faint blue-violet cast
-    "cp stone": "#9EA5C0", "cp stone light": "#BBC1D8", "cp stone dark": "#747C9C",
+    "cp stone": "#A0A0B8", "cp stone light": "#BDB9CC", "cp stone dark": "#6C7392",
     # bedding
     "cp blue": "#2E62DA", "cp blue dark": "#2349AD", "cp linen": "#F0EDF2", "cp linen dark": "#D2CFDA",
     # market awning
@@ -26,7 +26,7 @@ PROPS_PAL = {
     # well roof
     "cp roof": "#3254C8", "cp roof dark": "#1D3290",
     # iron hoops (blue-grey as on the sheet), gold, rope, water
-    "cp iron": "#565E7C", "cp gold": "#F2B72E", "cp rope": "#B68E52", "cp water": "#1F3860",
+    "cp iron": "#565E7C", "cp gold": "#F2B72E", "cp gold bright": "#FFD23A", "cp rope": "#B68E52", "cp water": "#1F3860",
     # fire
     "cp fire": "#FF8A1F", "cp fire yellow": "#FFD540", "cp fire red": "#E5481B", "cp coal": "#2A1B15", "cp hearth in": "#A04D1E",
 }

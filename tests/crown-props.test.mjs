@@ -8,8 +8,8 @@ import {fileURLToPath} from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const names = ['bed', 'table', 'chair', 'fireplace', 'barrel', 'market-stall', 'well'];
 const ids = names.map(n => `env-crown-prop-${n}`);
-// target sizes in studs (w x d x h), the owner's brief; the built bounding box must stay within 8 percent of each side
-const target = {bed: [4.6, 8, 3], table: [6, 4, 3.2], chair: [2.2, 2.2, 4.4], fireplace: [7, 2.6, 8], barrel: [2.6, 2.6, 3.4], 'market-stall': [10, 6, 9], well: [6, 6, 9]};
+// target sizes in studs (w x d x h): the original brief, adjusted to the design sheet on 2026-12-27 (table, chair, barrel, fireplace 8.4 x 4 x 7.2, market stall height 7.8, well); the built bounding box must stay within 8 percent of each side
+const target = {bed: [4.6, 8, 3], table: [6, 4, 2.8], chair: [2.4, 2.4, 4.1], fireplace: [8.4, 4, 7.2], barrel: [2.8, 2.8, 3.1], 'market-stall': [10, 6, 7.8], well: [8, 8, 8.7]};
 const PLACEMENT_KEYS = ['ground', 'maxSlopeDeg', 'clearanceStuds', 'goesWith', 'avoidWith', 'density'];
 const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
 

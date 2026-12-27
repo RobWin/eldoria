@@ -27,17 +27,18 @@ import crown_props_defs as DEF  # noqa: E402
 from crown_kit_geo import S  # noqa: E402
 
 GEN = "tools/gen/crown_props.py"
+NO_OCCLUDER = {"fire", "fire-glow"}
 from crown_props_items import BUILDERS  # noqa: E402
 
 # ================================================================ registry
 DESC = {
-    "bed": "Crown bed: round-edged warm-wood single bed with square flush-capped posts, plank head and foot boards, deep side boards closing the underside, a white mattress with a narrower blue blanket and a white sheet fold, and a flat pillow",
-    "table": "Crown table: round-edged warm-wood table with a thin slab top, four slim square legs and aprons",
-    "chair": "Crown chair: round-edged warm-wood chair with a thin seat, slim legs, two back posts and one broad top board with an open gap below",
-    "fireplace": "Crown fireplace: large light grey stone fireplace with few big blocks, flush walls, wide plinth and mantel slab, a large arched opening framed by one continuous solid stone arch ring proud of the front, with a bright fire and warm orange inner walls, two-row chimney block",
-    "barrel": "Crown barrel: stubby warm-wood stave barrel with a fat bulge, dark stave seams, two thin blue-grey hoops and a recessed open top",
-    "market-stall": "Crown market stall: simple warm-wood posts, a low flat shelf and a draped, sagging blue and white striped cloth awning with a short scalloped valance in front",
-    "well": "Crown well: low wide light grey stone ring of big blocks with a flat rim ledge and dark water, two wooden posts with a gable truss, a wide low blue tiled roof, windlass, rope and a golden bucket",
+    "bed": "Crown bed: round-edged warm orange-wood single bed with square flat-capped posts, an arched head board panel with a rail, a plank foot board, lower side rails, a high white mattress, a blue blanket hanging over both sides clear of the rails, a white sheet fold and a plump pillow",
+    "table": "Crown table: round-edged warm orange-wood table with a flat top (about half as thick as before, small chamfer), four short thick square legs and aprons reaching up to the top",
+    "chair": "Crown chair: chunky but slimmer warm orange-wood chair with a seat 0.5 thick, slim legs, two back posts, side stretchers and one broad top board with an open gap below",
+    "fireplace": "Crown fireplace: wide and low (8.4 x 4 x 7.2 studs) light grey stone fireplace of small blocks including the sides, one row of flat wide base slabs and one row of flat wide mantel slabs, a tall arched opening framed by a flush arch of separate voussoirs with joints, warm orange lining, large layered flames (separate fire meshes) over coal and logs, short two-tier chimney of small blocks",
+    "barrel": "Crown barrel: stubby bright warm-wood stave barrel with a fat bulge, dark stave seams, two narrow blue-grey hoops set towards the ends and a shallow lid in a contrasting lighter wood tone with plank seams inside a rim",
+    "market-stall": "Crown market stall: warm-wood posts with a crossbeam, rafters and corner braces under a low shallow pitched blue and white striped canopy (long shallow front slope, short back slope, straight flat stripes, short scalloped valance), over a framed counter with a thick front rail",
+    "well": "Crown well: low wide light grey stone ring (diameter about 0.9 of the total height) of three tight block courses with a rim course and dark water, two wooden posts with a gable truss, a blue tiled roof, windlass, rope and a crown-shaped bright golden bucket",
 }
 
 
@@ -54,7 +55,7 @@ def build(name, replace):
         raise SystemExit(f"{asset_id}: {total} triangles in {len(parts)} meshes (limit 6000 in 4 meshes)")
     b = L.Build(asset_id, "Crown Prop " + title, max_tris=3000 * len(parts), xy_tol=0.25,
                 props={"eldoria_world": "crown", "eldoria_solid": False, "eldoria_ground_embed": 0.01, "eldoria_kit": "crown props"})
-    occ = occluder_of(parts)
+    occ = occluder_of([q for q in parts if q.name not in NO_OCCLUDER])                                                # flames never cast baked AO
     for q in parts:
         o = q.emit(b.a, occ)
         b.module(q.name, [o], (0, 0, 0), (1, 1, 1), "glow" if q.glow else "prop")

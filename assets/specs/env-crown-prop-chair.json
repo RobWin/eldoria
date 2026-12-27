@@ -1,14 +1,14 @@
 {
   "id": "env-crown-prop-chair",
   "category": "environment",
-  "description": "Crown chair: round-edged warm-wood chair with a thin seat, slim legs, two back posts and one broad top board with an open gap below.",
+  "description": "Crown chair: chunky but slimmer warm orange-wood chair with a seat 0.5 thick, slim legs, two back posts, side stretchers and one broad top board with an open gap below.",
   "maxTriangles": 6000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
   "dimensions": [
-    2.2,
-    2.2,
-    4.4
+    2.4,
+    2.4,
+    4.1
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
   "scale": {
@@ -39,9 +39,9 @@
       ],
       "note": "",
       "extentStuds": [
-        2.2,
-        2.2,
-        4.4
+        2.4,
+        2.4,
+        4.1
       ]
     }
   ],
@@ -62,7 +62,7 @@
         "triangles": 12
       }
     ],
-    "note": "two Box proxies: seat with legs (2.2 x 2.2 x 2.3) and the back rest (2.2 x 0.45 x 2.1, the gap below the top board is filled)"
+    "note": "two Box proxies: seat with legs (2.4 x 2.4 x 2.05) and the back rest (2.4 x 0.6 x 2.0, the gap below the top board is filled)"
   },
   "materials": [
     "Crown | flat colour"
@@ -78,9 +78,9 @@
   "subcategory": "prop",
   "realm": "human",
   "targetSizeStuds": [
-    2.2,
-    2.2,
-    4.4
+    2.4,
+    2.4,
+    4.1
   ],
   "colour": {
     "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",

@@ -1,6 +1,6 @@
 {
   "id": "env-crown-prop-well",
-  "summary": "Crown well: low wide light grey stone ring of big blocks with a flat rim ledge and dark water, two wooden posts with a gable truss, a wide low blue tiled roof, windlass, rope and a golden bucket.",
+  "summary": "Crown well: low wide light grey stone ring (diameter about 0.9 of the total height) of three tight block courses with a rim course and dark water, two wooden posts with a gable truss, a blue tiled roof, windlass, rope and a crown-shaped bright golden bucket.",
   "category": "prop",
   "realms": [
     "human"
@@ -27,5 +27,5 @@
       "per100x100": 1
     }
   },
-  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-well.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review: visual fix round 2026-12-26 (rounder toy shapes, sheet-matched silhouette and camera), 2026-12-27 (stone darkened towards the sheet blue-grey), renders re-opened and compared with the design sheet crop by the building agent. Built only: not uploaded, not placed."
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-well.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: the bucket is a crown-shaped bright golden bucket (palette cp gold bright) with six points, a band and bright gold handle arms. Built 8.08 x 8.11 x 8.7 studs, 4276 triangles. Differs from the sheet: flat shading, the crown bucket is small with six plain points and reads a duller gold in the roof shade, roof tiles are plain chamfered slabs. Built only: not uploaded, not placed, not walk-tested."
 }

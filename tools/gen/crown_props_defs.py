@@ -20,12 +20,12 @@ FRONT = "-Y in Blender (+Z in glTF): bed foot, chair seat front, fireplace openi
 # name: (title, target size w x d x h in studs, sheet label, tags, goesWith)
 ITEMS = {
     "bed": ("Bed", (4.6, 8.0, 3.0), "Bett (einfach)", ("furniture", "bed", "interior", "bedroom"), ("env-crown-prop-chair", "env-crown-prop-table")),
-    "table": ("Table", (6.0, 4.0, 3.2), "Tisch", ("furniture", "table", "interior"), ("env-crown-prop-chair",)),
-    "chair": ("Chair", (2.2, 2.2, 4.4), "Stuhl", ("furniture", "chair", "interior"), ("env-crown-prop-table",)),
-    "fireplace": ("Fireplace", (7.0, 2.6, 8.0), "Kamin", ("furniture", "fireplace", "hearth", "interior", "stone"), ("env-crown-prop-table", "env-crown-prop-bed")),
-    "barrel": ("Barrel", (2.6, 2.6, 3.4), "Fass", ("barrel", "storage", "market", "outdoor"), ("env-crown-prop-market-stall",)),
-    "market-stall": ("Market stall", (10.0, 6.0, 9.0), "Marktstand", ("market", "stall", "trade", "outdoor"), ("env-crown-prop-barrel",)),
-    "well": ("Well", (6.0, 6.0, 9.0), "Brunnen", ("well", "village", "water", "outdoor"), ("env-crown-prop-barrel", "env-crown-prop-market-stall")),
+    "table": ("Table", (6.0, 4.0, 2.8), "Tisch", ("furniture", "table", "interior"), ("env-crown-prop-chair",)),
+    "chair": ("Chair", (2.4, 2.4, 4.1), "Stuhl", ("furniture", "chair", "interior"), ("env-crown-prop-table",)),
+    "fireplace": ("Fireplace", (8.4, 4.0, 7.2), "Kamin", ("furniture", "fireplace", "hearth", "interior", "stone"), ("env-crown-prop-table", "env-crown-prop-bed")),
+    "barrel": ("Barrel", (2.8, 2.8, 3.1), "Fass", ("barrel", "storage", "market", "outdoor"), ("env-crown-prop-market-stall",)),
+    "market-stall": ("Market stall", (10.0, 6.0, 7.8), "Marktstand", ("market", "stall", "trade", "outdoor"), ("env-crown-prop-barrel",)),
+    "well": ("Well", (8.0, 8.0, 8.7), "Brunnen", ("well", "village", "water", "outdoor"), ("env-crown-prop-barrel", "env-crown-prop-market-stall")),
 }
 
 

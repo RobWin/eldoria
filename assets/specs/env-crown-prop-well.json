@@ -1,14 +1,14 @@
 {
   "id": "env-crown-prop-well",
   "category": "environment",
-  "description": "Crown well: low wide light grey stone ring of big blocks with a flat rim ledge and dark water, two wooden posts with a gable truss, a wide low blue tiled roof, windlass, rope and a golden bucket.",
+  "description": "Crown well: low wide light grey stone ring (diameter about 0.9 of the total height) of three tight block courses with a rim course and dark water, two wooden posts with a gable truss, a blue tiled roof, windlass, rope and a crown-shaped bright golden bucket.",
   "maxTriangles": 6000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
   "dimensions": [
-    6.08,
-    6.29,
-    8.95
+    8.077,
+    8.107,
+    8.7
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
   "scale": {
@@ -23,7 +23,7 @@
     {
       "name": "well-stone",
       "role": "prop",
-      "triangles": 1680,
+      "triangles": 2052,
       "cell_origin_m": [
         0,
         0,
@@ -39,15 +39,15 @@
       ],
       "note": "",
       "extentStuds": [
-        6.0,
-        6.0,
-        3.14
+        8.06,
+        8.11,
+        2.7
       ]
     },
     {
       "name": "well-wood",
       "role": "prop",
-      "triangles": 764,
+      "triangles": 992,
       "cell_origin_m": [
         0,
         0,
@@ -63,15 +63,15 @@
       ],
       "note": "",
       "extentStuds": [
-        6.0,
-        4.6,
-        5.85
+        8.0,
+        6.2,
+        6.1
       ]
     },
     {
       "name": "well-roof",
       "role": "prop",
-      "triangles": 1408,
+      "triangles": 1232,
       "cell_origin_m": [
         0,
         0,
@@ -87,9 +87,9 @@
       ],
       "note": "",
       "extentStuds": [
-        6.08,
-        6.29,
-        1.98
+        8.04,
+        6.7,
+        2.21
       ]
     }
   ],
@@ -113,7 +113,7 @@
         "name": "COL ring",
         "module": "well-stone",
         "fidelity": "Hull",
-        "triangles": 44
+        "triangles": 60
       },
       {
         "name": "COL roof",
@@ -122,7 +122,7 @@
         "triangles": 8
       }
     ],
-    "note": "Hull for the round stone ring (12-gon, 0 to 3.14), a Box per post (0.8 x 0.8 x 3.95) and one Hull for the low gabled roof; bucket, rope, windlass and truss do not collide"
+    "note": "Hull for the round stone ring (16-gon, 0 to 2.7), a Box per post (0.9 x 0.9 x 3.6) and one Hull for the low gabled roof; bucket, rope, windlass and truss do not collide"
   },
   "materials": [
     "Crown | flat colour"
@@ -138,16 +138,16 @@
   "subcategory": "prop",
   "realm": "human",
   "targetSizeStuds": [
-    6.0,
-    6.0,
-    9.0
+    8.0,
+    8.0,
+    8.7
   ],
   "colour": {
     "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
     "material": "Crown | flat colour (white, no texture)",
     "glowMeshes": [],
     "palette": [
-      "cp gold",
+      "cp gold bright",
       "cp roof",
       "cp roof dark",
       "cp rope",
