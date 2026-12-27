@@ -7,8 +7,8 @@
   "maxTrianglesPerMesh": 120,
   "budgetBasis": "per-asset cap set by the owner brief before measuring; chunky toy look, flat vertex colours, no texture",
   "dimensions": [
-    1.445,
-    1.455,
+    1.505,
+    1.547,
     1.26
   ],
   "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
@@ -23,7 +23,7 @@
     {
       "name": "mesh",
       "role": "scatter-piece",
-      "triangles": 120,
+      "triangles": 116,
       "cell_origin_m": [
         0,
         0,
@@ -39,8 +39,8 @@
       ],
       "note": "single mesh object, ground pivot",
       "extentStuds": [
-        1.445,
-        1.455,
+        1.505,
+        1.547,
         1.26
       ]
     }

@@ -19,16 +19,23 @@ import bpy
 from mathutils import Matrix, Vector
 
 REPO = Path(__file__).resolve().parents[2]
-IDS = ["env-toy-oak-a", "env-toy-spruce-a", "env-toy-bush-a", "env-toy-grass-tuft-a", "env-toy-flower-white-a", "env-toy-rock-chunk-a",
-       "env-toy-paving-flagstone", "env-toy-ground-dirt-path", "env-toy-ground-grass"]
+IDS = ["env-toy-oak-small-a", "env-toy-oak-a", "env-toy-oak-large-a", "env-toy-oak-b", "env-toy-autumn-oak-a",
+       "env-toy-spruce-small-a", "env-toy-spruce-a", "env-toy-spruce-b", "env-toy-hedge-straight", "env-toy-hedge-corner",
+       "env-toy-bush-a", "env-toy-bush-flowering-a", "env-toy-grass-tuft-a", "env-toy-flower-white-a", "env-toy-flower-pink-a", "env-toy-flower-blue-a",
+       "env-toy-rock-chunk-a", "env-toy-rock-group-a", "env-toy-pebbles-a",
+       "env-toy-ground-grass", "env-toy-ground-dirt-path", "env-toy-paving-flagstone", "env-toy-paving-cobble", "env-toy-paving-stone-slab", "env-toy-kerb-stone",
+       "env-toy-ground-edge-straight", "env-toy-ground-edge-outer-corner", "env-toy-ground-edge-inner-corner"]
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = Path(argv[argv.index("--out") + 1]) if "--out" in argv else Path(os.path.expanduser("~/Documents/EldoriaBackup/toy-nature-preview"))
 REF = argv[argv.index("--reference") + 1] if "--reference" in argv else os.path.expanduser("~/Documents/EldoriaBackup/robelior-design/ingame-wald-ruine.webp")
 SAMPLES = int(argv[argv.index("--samples") + 1]) if "--samples" in argv else 40
+ONLY = argv[argv.index("--only") + 1].split(",") if "--only" in argv else None
 OUT.mkdir(parents=True, exist_ok=True)
 
 
 _MAT = {}
+BACKDROP = (0.30, 0.36, 0.44)            # mid-tone blue-grey: white petals and light stone stay visible
+BACKDROP_FLOOR = (0.30, 0.33, 0.36)
 
 
 def reset():
@@ -154,9 +161,9 @@ def render(sc, path, w, h):
 
 
 def render_parts():
-    for aid in IDS:
+    for aid in (ONLY or IDS):
         sc = reset()
-        world(sc, (0.85, 0.87, 0.9), 1.0)
+        world(sc, BACKDROP, 1.0)
         sun(sc, 2.4)
         o = import_glb(aid)
         sc.collection.objects.link(o) if o.name not in sc.collection.objects else None
@@ -165,7 +172,7 @@ def render_parts():
         hi = Vector(tuple(max(p[i] for p in pts) for i in range(3)))
         ctr = (lo + hi) / 2
         size = (hi - lo).length
-        floor(sc, size * 6)
+        floor(sc, size * 6, BACKDROP_FLOOR)
         for name, vec in (("front", (0, -1, 0.12)), ("side", (1, 0, 0.12)), ("rear", (0, 1, 0.12)), ("three-quarter", (1, -1, 0.6)), ("top", (0, -0.25, 1))):
             for c in [x for x in sc.objects if x.type == "CAMERA"]:
                 bpy.data.objects.remove(c)
@@ -223,15 +230,31 @@ def render_scene():
     sun(sc, 3.4, (math.radians(58), 0, math.radians(-28)))
     sc.objects["sun"].data.color = (1.0, 0.94, 0.82)
     rng = random.Random(7)
-    # path: flagstone first, then wide dirt that curves right; every tile row overlaps the next, so no gaps
-    flag = {(i, j) for i in (-1, 0) for j in (-2, -1, 0, 1)}
-    dirt = {(i, j) for i in (-1, 0) for j in (2, 3)} | {(i, j) for i in (0, 1) for j in (4, 5)} | {(i, j) for i in (1, 2) for j in (6, 7)} \
-        | {(i, j) for i in (2, 3) for j in (8, 9)} | {(i, j) for i in (3, 4) for j in (10, 11)} | {(i, j) for i in (4, 5) for j in (12, 13)}
+    # straight path along +y: slabs and flagstone, cobble, then dirt; straight edge tiles flank the dirt part, kerbs the paved part
+    rows = range(-3, 24)
     for i in range(-14, 15):
-        for j in range(-2, 22):
-            k = (i, j)
-            aid = "env-toy-paving-flagstone" if k in flag else "env-toy-ground-dirt-path" if k in dirt else "env-toy-ground-grass"
-            instance(sc, aid, (i * 8, j * 8, 0), 0.0 if aid == "env-toy-paving-flagstone" else math.radians(90 * rng.randint(0, 3)))
+        for j in rows:
+            if i in (-1, 0):
+                aid = "env-toy-paving-stone-slab" if j < -1 else "env-toy-paving-flagstone" if j < 1 else "env-toy-paving-cobble" if j < 5 else "env-toy-ground-dirt-path"
+            elif i == -2 and j >= 5:
+                instance(sc, "env-toy-ground-edge-straight", (i * 8, j * 8, 0), math.radians(90))
+                continue
+            elif i == 1 and j >= 5:
+                instance(sc, "env-toy-ground-edge-straight", (i * 8, j * 8, 0), math.radians(-90))
+                continue
+            else:
+                aid = "env-toy-ground-grass"
+            instance(sc, aid, (i * 8, j * 8, 0), 0.0 if aid != "env-toy-ground-grass" and aid != "env-toy-ground-dirt-path" else math.radians(90 * rng.randint(0, 3)))
+    instance(sc, "env-toy-ground-edge-outer-corner", (-16, 4 * 8, 0), math.radians(90))
+    instance(sc, "env-toy-ground-edge-inner-corner", (16, 4 * 8, 0), math.radians(0))
+    for j in range(-3, 5):                                  # kerbs along the paved part
+        instance(sc, "env-toy-kerb-stone", (-12.7, j * 8, 0), math.radians(90))
+        instance(sc, "env-toy-kerb-stone", (4.7, j * 8, 0), math.radians(90))
+    for j in range(-2, 4):                                  # hedges behind the kerbs
+        instance(sc, "env-toy-hedge-straight", (-16.0, j * 8, 0), math.radians(90))
+        if j < 3:
+            instance(sc, "env-toy-hedge-straight", (8.0, j * 8, 0), math.radians(90))
+    instance(sc, "env-toy-hedge-corner", (-16.0, 4 * 8 + 0.0, 0), math.radians(0))
     # background floor so the horizon is never bare
     bpy.ops.mesh.primitive_plane_add(size=3000, location=(0, 800, -0.05))
     gm = bpy.data.materials.new("far")
@@ -241,28 +264,34 @@ def render_scene():
     r2 = random.Random(21)
 
     def pathx(y):
-        return -4 + max(0.0, (y - 24)) * 0.55
-    # trees everywhere off the path: dense, oaks and spruces
-    for y in range(8, 200, 12):
+        return -4.0
+    # trees everywhere off the path: dense mix of every tree type
+    TREES = [("env-toy-oak-a", 3), ("env-toy-oak-b", 2), ("env-toy-oak-large-a", 1), ("env-toy-autumn-oak-a", 1), ("env-toy-oak-small-a", 2),
+             ("env-toy-spruce-a", 3), ("env-toy-spruce-b", 3), ("env-toy-spruce-small-a", 2)]
+    pool = [t for t, w in TREES for _ in range(w)]
+    for y in range(12, 200, 12):
         for x in range(-130, 131, 14):
             xx, yy = x + r2.uniform(-4, 4) + (4.5 if (y // 9) % 2 else 0), y + r2.uniform(-3, 3)
-            if abs(xx - pathx(yy)) < (30 if yy < 90 else 20) or (yy < 18 and abs(xx + 4) < 36):
+            if abs(xx - pathx(yy)) < (30 if yy < 90 else 20) or (yy < 22 and abs(xx + 4) < 36):
                 continue
-            kind = "env-toy-oak-a" if r2.random() < 0.35 else "env-toy-spruce-a"
-            instance(sc, kind, (xx, yy, 0), r2.uniform(0, 6.28), r2.uniform(0.85, 1.3))
-    for x, y in ((-34, 6), (-40, -2), (26, 12), (32, 2)):            # close trees framing the view
-        instance(sc, "env-toy-oak-a" if x < 0 else "env-toy-spruce-a", (x, y, 0), r2.uniform(0, 6.28), 1.1)
-    for x, y in ((-14, 6), (-17, 18), (14, 14), (26, 30), (-20, 34), (6, 24)):
-        instance(sc, "env-toy-bush-a", (x, y, 0), r2.uniform(0, 6.28), r2.uniform(0.9, 1.2))
+            instance(sc, r2.choice(pool), (xx, yy, 0), r2.uniform(0, 6.28), r2.uniform(0.85, 1.3))
+    for x, y, k in ((-40, 6, "env-toy-oak-large-a"), (-30, 30, "env-toy-autumn-oak-a"), (26, 12, "env-toy-spruce-b"), (36, 4, "env-toy-spruce-a"), (22, 36, "env-toy-oak-b")):
+        instance(sc, k, (x, y, 0), r2.uniform(0, 6.28), 1.0)
+    for x, y in ((-24, 6), (-24, 22), (14, 14), (16, 30), (-26, 36)):
+        instance(sc, "env-toy-bush-flowering-a" if r2.random() < 0.5 else "env-toy-bush-a", (x, y, 0), r2.uniform(0, 6.28), r2.uniform(0.9, 1.2))
     for _ in range(70):
         x, y = r2.uniform(-40, 40), r2.uniform(-8, 70)
-        if abs(x - pathx(y)) < 9:
+        if abs(x - pathx(y)) < 9 or (-26 < x < -20 and y < 36):
             continue
         instance(sc, "env-toy-grass-tuft-a", (x, y, 0), r2.uniform(0, 6.28), r2.uniform(1.0, 1.6))
-    for x, y in ((-12, 2.5), (11, 3), (-13, 11), (15, 16), (-15, 22), (-10, -4), (13, -4), (19, 26)):
-        instance(sc, "env-toy-flower-white-a", (x, y, 0), r2.uniform(0, 6.28), 1.2)
-    for x, y, s in ((-20, 12, 1.5), (-13, 26, 1.0), (21, 18, 1.4), (24, 36, 1.2), (-26, 40, 1.4)):
-        instance(sc, "env-toy-rock-chunk-a", (x, y, 0), r2.uniform(0, 6.28), s)
+    for k, (x, y) in enumerate(((-12, 2.5), (11, 3), (-13, 11), (15, 16), (-15, 22), (-19, -4), (13, -4), (19, 26), (-20, 8), (12, 9), (-18, 16), (17, 8))):
+        instance(sc, ("env-toy-flower-white-a", "env-toy-flower-pink-a", "env-toy-flower-blue-a")[k % 3], (x, y, 0), r2.uniform(0, 6.28), 1.2)
+    for x, y, s_ in ((-20, 12, 1.5), (-13, 26, 1.0), (21, 18, 1.4), (24, 36, 1.2)):
+        instance(sc, "env-toy-rock-chunk-a", (x, y, 0), r2.uniform(0, 6.28), s_)
+    for x, y in ((-18, 18), (20, 24), (2, 36), (-9, 46), (4, 52)):
+        instance(sc, "env-toy-rock-group-a", (x, y, 0.5), r2.uniform(0, 6.28), 1.2)
+    for x, y in ((-1, 10), (-7, 17), (0.5, 26), (-8, 33), (-2, 14)):
+        instance(sc, "env-toy-pebbles-a", (x, y, 0.5), r2.uniform(0, 6.28), 1.3)
     dummy(sc, (-4, 0, 0.5))
     cm = bpy.data.materials.new("cloud")
     cm.use_nodes = True
@@ -341,14 +370,14 @@ def board(files_labels, cols, cell, out, bg=(0.12, 0.14, 0.2), title=None):
 
 
 def render_sheets():
-    for a in IDS:
+    for a in (ONLY or IDS):
         board([(OUT / f"{a}-{v}.png", v) for v in ("front", "side", "rear", "three-quarter")], 2, 512, OUT / f"{a}-sheet.png")
     print("sheets done")
 
 
 def render_overview():
     files = [(OUT / f"{a}-three-quarter.png", a.replace("env-toy-", "")) for a in IDS]
-    board(files, 3, 512, OUT / "uebersicht.png")
+    board(files, 6, 420, OUT / "uebersicht.png", bg=(0.30, 0.36, 0.44))
     print("overview done")
 
 

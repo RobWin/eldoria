@@ -1,0 +1,32 @@
+{
+  "id": "env-toy-spruce-b",
+  "summary": "Toy spruce B: medium blue-green conifer of four hexagonal tiers and a pyramid tip, about 21 studs tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "spruce",
+    "conifer",
+    "hexagonal",
+    "faceted",
+    "forest"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest floor",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 9,
+    "goesWith": [
+      "env-toy-spruce-a",
+      "env-toy-rock-group-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

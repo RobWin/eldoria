@@ -1,0 +1,32 @@
+{
+  "id": "env-toy-spruce-small-a",
+  "summary": "Toy spruce small A: young conifer of three octagonal tiers and a pyramid tip, about 14 studs tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "spruce",
+    "conifer",
+    "small",
+    "faceted",
+    "forest"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest floor",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 6,
+    "goesWith": [
+      "env-toy-spruce-a",
+      "env-toy-grass-tuft-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        8
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

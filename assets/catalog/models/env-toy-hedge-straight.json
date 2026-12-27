@@ -1,0 +1,24 @@
+{
+  "id": "env-toy-hedge-straight",
+  "summary": "Toy hedge straight: 8 stud long clipped hedge of stacked chunky green blocks, about 2.7 wide and 3.5 tall, joins end to end on the 8-stud grid.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "hedge",
+    "fence",
+    "blocky",
+    "garden"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat grass, path edges",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 8,
+    "goesWith": [
+      "env-toy-hedge-corner",
+      "env-toy-paving-cobble"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

@@ -64,7 +64,7 @@
         ]
       }
     ],
-    "note": "trunk-only hull proxy sized to the main trunk (3.4x3.4x6.5 studs); the root flare, branch stubs and crown are visible but NOT collidable (CanCollide false)"
+    "note": "trunk-only hull proxy sized to the main trunk (3.4x3.4x6.5 studs); the pyramid tiers are visible but NOT collidable (CanCollide false)"
   },
   "materials": [
     "Toy | flat colour"

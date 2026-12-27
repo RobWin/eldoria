@@ -1,0 +1,30 @@
+{
+  "id": "env-toy-pebbles-a",
+  "summary": "Toy pebbles A: six small flat-faceted grey pebbles scattered over about 3 x 2.5 studs, no taller than half a stud.",
+  "category": "rock",
+  "realms": [],
+  "tags": [
+    "toy",
+    "rock",
+    "pebbles",
+    "scatter",
+    "ground-decoration"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, dirt, path edges",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-ground-dirt-path",
+      "env-toy-grass-tuft-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        10
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

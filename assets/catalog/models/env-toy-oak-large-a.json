@@ -1,0 +1,33 @@
+{
+  "id": "env-toy-oak-large-a",
+  "summary": "Toy oak large A: old broadleaf giant, three stepped crown layers of big cuboids on a massive trunk, about 36 studs tall and 38 wide.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "oak",
+    "broadleaf",
+    "large",
+    "blocky",
+    "forest"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest floor",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 24,
+    "goesWith": [
+      "env-toy-oak-a",
+      "env-toy-bush-a",
+      "env-toy-rock-group-a"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        1
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+}
