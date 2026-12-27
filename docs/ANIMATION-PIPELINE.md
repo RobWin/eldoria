@@ -39,8 +39,8 @@ frame red) from the module as PoseSample reads it; look at them (arms and wrists
 
 1. Make sure the source is in `fetch.SOURCES` and fetched (or add a row after reviewing licence and bytes).
 2. Add a job to `assets/animations/jobs.json`: `source`, `profile`, `file` (relative to the archive root), `clip`,
-   `frameRange` (source frames), `category` (`harvest`, `movement` or `combat`), `loop`, `markers` (harvest: `GatheringImpact` and `End`; movement:
-   `End` only; combat: `TrailOn`, `Hit`, `TrailOff`, `End` plus a `grip`, see Combat clips; source frames, `End` = range end). A loop job (`loop: true`) also needs `rmFile`, see Loop clips.
+   `frameRange` (source frames), `category` (`harvest`, `movement`, `combat` or `shield`), `loop`, `markers` (harvest: `GatheringImpact` and `End`; movement:
+   `End` only; combat: `TrailOn`, `Hit`, `TrailOff`, `End` plus a `grip`, see Combat clips; shield: `End` only, mandatory `weaponType`, no `grip`, no `rmFile`, see Shield clips; source frames, `End` = range end). A loop job (`loop: true`) also needs `rmFile`, see Loop clips.
 3. `--suggest` for the range/impact, convert, preview, then add the id to `AnimationRegistry` (clip module, markers) and
    `harvestIds` if it is a harvest kind, update the notices, and raise `EXPECTED_CACHE_FREE` in `tests/run.py` only if you
    added cache-free tests.
@@ -99,6 +99,17 @@ forward. `preview.py` draws the blade on both figures (red = forward edge) and a
 | combat.chop | Melee_1H_Attack_Chop | 0.5333 | 0.6 | 0.6333 | 1.0667 |
 | combat.sliceDiagonal | Melee_1H_Attack_Slice_Diagonal | 0.3333 | 0.4 | 0.4667 | 1 |
 | combat.sliceHorizontal | Melee_1H_Attack_Slice_Horizontal | 0.2 | 0.2667 | 0.3667 | 1.3667 |
+
+## Shield clips
+
+`shield.*` (source `quaternius-ual2`, `UAL2_Standard.glb`, profile `quaternius_ual_to_r15.json`, in place, no `rmFile`): `shield.idle`
+(`Idle_Shield_Loop`, loop, frames 0-60) and `shield.hit` (`Shield_OneShot`, one-shot, frames 0-20). Rules in `validate_job`: loop
+allowed (needs `loopTolerance`; the seam check is unchanged), no `grip`, markers exactly `End` at the range end, `weaponType`
+mandatory. Registry priority `SHIELD_PRIORITY = 90` is PROVISIONAL: the clips are full-body, so a layer over the melee/harvest
+poses would override legs and torso; a left-arm mask or a lower layer is decided when playback is wired in. Nothing plays these
+clips yet (pipeline data only). Measured left arm: idle holds a guard (upper arm ry -74, rz -64, lower arm ry 74, rz 71, nearly
+constant); the one-shot starts from the relaxed arm (ry 0, rz -18), raises the guard to ry -109 at 0.17 s, holds ~0.3 s and lowers
+by 0.83 s, so it reads as raise-and-hold block, not a forward bash, and does not start from the idle guard pose.
 
 ## Library sword cuts
 
