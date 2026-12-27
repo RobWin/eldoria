@@ -29,9 +29,9 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 | ammunition | 0 | 0 | 4 | 0 | 4 |
 | accessory | 0 | 9 | 3 | 0 | 12 |
 | character-kit | 0 | 2 | 11 | 0 | 13 |
-| character-body | 0 | 3 | 1 | 0 | 4 |
+| character-body | 0 | 3 | 2 | 0 | 5 |
 | creature | 0 | 1 | 12 | 0 | 13 |
-| **all** | 47 | 316 | 356 | 82 | 801 |
+| **all** | 47 | 316 | 357 | 82 | 802 |
 
 ## Gaps
 
@@ -858,6 +858,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 
 ## character-body
 
+- `characters-figure-human-m-v2` | ?x?x? | uploaded (no spec) | human | characters,figure,human,male | Comic-style male human figure (RobelioR design sheet look) as 15 R15-named Me...
 - `characters-human-base-v1` | ?x?x? | built | human | base,characters,human,r15-body | Adult human base bodies, male and female, in painted underwear (undershirt an...
 - `characters-human-body-v1` | ?x?x? | built | human | body,characters,human,r15-body | Modular human body: 15 R15-named meshes, head/injury variants, body-type scal...
 - `characters-human-people-v1` | ?x?x? | built | human | characters,human,people,r15-body | Modular human people: female and heavy bodies, heads, hair, beards and bandit...
