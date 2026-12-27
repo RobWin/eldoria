@@ -2,7 +2,7 @@
 --[[
 	Eldoria – client creature animation for enemies with a RigStyle attribute.
 	  "Parts": part-rigged creatures; Motor6Ds named as in the CreaturePose joint list of the model's
-	           RigKind attribute ("Biped" = Goblin 13 joints, default; "Quad" = 12 joints; unknown -> Biped),
+	           RigKind attribute ("Biped" = Goblin 13 joints, default; "Quad" = 13 joints, Jaw wolf only; unknown -> Biped),
 	           driven from walk speed (root position delta), the server-set AttackStamp attribute and
 	           Humanoid health. Missing joints are skipped.
 	  "Body":  CreatureFactory enemies; one Motor6D "Root" (HumanoidRootPart -> Body) driven by the

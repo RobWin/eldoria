@@ -95,12 +95,15 @@ a recolour plus small accessory (antlers, glow) of the common model. Uploads onl
 ## Current slice: ambient, showcase and farm animals (implemented; spawning and textures seen in a local Studio play test, hub and realm places not yet verified)
 
 Twelve species with fur or feather textures: deer, roe deer, rabbit, wolf, pig, sheep, goat, cow, horse (rig `Quad`, 12
-parts) and hen, rooster, goose (rig `Bird`, 10 parts). All live in `workspace.Wildlife`, are server-owned, cannot be
+parts; the wolf has a 13th, the movable lower `Jaw`) and hen, rooster, goose (rig `Bird`, 10 parts). All live in `workspace.Wildlife`, are server-owned, cannot be
 damaged and give no loot. What a place gets depends on its role (`WildlifeRules.MODES`):
 
 The wolf has a new toy-style mesh with flat colour textures that is NOT yet uploaded: the game still loads the previous
 mesh 133244102577103, and the wolf block of `WildlifeManifest` (measured from the new mesh) does not fit it until the
-new mesh is uploaded.
+new mesh is uploaded. The new wolf has 13 parts: `Jaw` (motor `Jaw`, parent `Head`, hinge at the mouth corner, negative X
+opens) with tongue, mouth interior and teeth. The pounce gapes it (about 30 degrees) in the spring and snaps
+it shut at the contact time, the death pose holds it about 10 degrees open and the run pants a few degrees; all other
+clips leave it closed; the old mesh has no `Jaw` part.
 
 | Role | Animals |
 |---|---|

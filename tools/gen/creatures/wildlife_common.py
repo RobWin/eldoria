@@ -30,6 +30,7 @@ PARTS = ["Torso", "Head", "Tail1", "Tail2", "UpperLeg_FL", "UpperLeg_FR", "Upper
 QUAD_JOINTS = ["Root", "Neck", "Tail1", "Tail2", "Shoulder_FL", "Shoulder_FR", "Hip_BL", "Hip_BR", "Knee_FL",
                "Knee_FR", "Knee_BL", "Knee_BR"]  # copy of CreaturePose.QuadJoints, checked in QA
 BALL_JOINTS = QUAD_JOINTS[1:]
+WOLF_PARTS = PARTS + ["Jaw"]  # only the wolf has a movable lower jaw (wolf.py)
 
 
 @dataclass
@@ -291,7 +292,8 @@ def sample_quad(walk_phase, move_blend, idle_time):
             "Shoulder_FL": (r(sh_fl), 0, 0), "Shoulder_FR": (r(sh_fr), 0, 0),
             "Hip_BL": (r(hip_bl), 0, 0), "Hip_BR": (r(hip_br), 0, 0),
             "Knee_FL": (r(knee(pa)), 0, 0), "Knee_FR": (r(knee(pb)), 0, 0),
-            "Knee_BL": (r(knee(pb)), 0, 0), "Knee_BR": (r(knee(pa)), 0, 0)}
+            "Knee_BL": (r(knee(pb)), 0, 0), "Knee_BR": (r(knee(pa)), 0, 0),
+            "Jaw": (0, 0, 0)}
 
 
 def quad_bob(walk_phase, move_blend, idle_time):

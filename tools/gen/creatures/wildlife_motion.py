@@ -23,7 +23,8 @@ import math
 from dataclasses import dataclass, field
 
 JOINTS = ["Neck", "Tail1", "Tail2", "Shoulder_FL", "Shoulder_FR", "Hip_BL", "Hip_BR", "Knee_FL", "Knee_FR",
-          "Knee_BL", "Knee_BR"]  # CreaturePose.QuadJoints without Root
+          "Knee_BL", "Knee_BR",
+          "Jaw"]  # CreaturePose.QuadJoints without Root; Jaw moves the wolf only and stays last
 GROUPS = {"Shoulder_F": ("Shoulder_FL", "Shoulder_FR"), "Hip_B": ("Hip_BL", "Hip_BR"),
           "Knee_F": ("Knee_FL", "Knee_FR"), "Knee_B": ("Knee_BL", "Knee_BR")}
 ROOT_KEYS = ("pitch", "yaw", "roll", "lift")
@@ -41,7 +42,7 @@ def _vec(v):
 
 
 def expand_pose(joints):
-    """{group_or_joint: scalar|tuple} -> {joint: (x, y, z)} for all 11 non-root joints."""
+    """{group_or_joint: scalar|tuple} -> {joint: (x, y, z)} for all non-root joints."""
     out = {j: (0.0, 0.0, 0.0) for j in JOINTS}
     for name in [n for n in joints if n in GROUPS] + [n for n in joints if n not in GROUPS]:
         for j in GROUPS.get(name, (name,)):
@@ -147,7 +148,7 @@ def keyed(duration, keys, layers=(), dist_keys=None, travel=0.0):
         u = (t / duration) % 1.0 if t < duration else 1.0
         v = cur.at(u)
         pose = {j: tuple(v[3 * i:3 * i + 3]) for i, j in enumerate(JOINTS)}
-        root = dict(zip(ROOT_KEYS, v[33:37]))
+        root = dict(zip(ROOT_KEYS, v[3 * len(JOINTS):]))
         for layer in layers:
             layer(u, pose, root)
         frac = dcur.at(t / duration)[0] if dcur else t / duration

@@ -33,7 +33,7 @@ def main():
         asset = f"creatures-{sp}-v1"
         spec = json.loads((ew.REPO / "assets/specs" / f"{asset}.json").read_text(encoding="utf-8"))
         bpy.ops.wm.open_mainfile(filepath=str(ew.REPO / "assets/source" / f"{asset}-fur.blend"))
-        parts = ew.RIGS[spec["rigKind"]][0]
+        parts = ew.wc.WOLF_PARTS if spec["creature"] == "Wolf" else ew.RIGS[spec["rigKind"]][0]
         prefix = spec["creature"] + "_"
 
         def short(n):

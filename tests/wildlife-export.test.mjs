@@ -87,7 +87,7 @@ test('wildlife export writes fur-textured, named GLBs and the committed manifest
       const partNames = [...block.matchAll(/name = "(\w+)"/g)].map((m) => m[1]);
       const centres = vectors(block, 'center');
       const pivots = vectors(block, 'pivot');
-      assert.equal(partNames.length, spec.rigKind === 'Bird' ? 10 : 12);
+      assert.equal(partNames.length, spec.rigKind === 'Bird' ? 10 : spec.creature === 'Wolf' ? 13 : 12);
       assert.match(block, new RegExp(`rigKind = "${spec.rigKind}"`));
       const lo = [Infinity, Infinity, Infinity];
       const hi = [-Infinity, -Infinity, -Infinity];

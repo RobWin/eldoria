@@ -23,6 +23,7 @@ local JOINTS = {
 	"Knee_FR",
 	"Knee_BL",
 	"Knee_BR",
+	"Jaw", -- wolf only, stays last
 }
 WildlifeClips.JOINTS = JOINTS
 WildlifeClips.BIRD_JOINTS =
@@ -173,7 +174,8 @@ local function keyed(duration: number, keys: { any }, layers: { any }?): Sampler
 		for i, joint in JOINTS do
 			pose[joint] = { v[3 * i - 2], v[3 * i - 1], v[3 * i] }
 		end
-		local root: Root = { pitch = v[34], yaw = v[35], roll = v[36], lift = v[37] }
+		local n = #JOINTS * 3
+		local root: Root = { pitch = v[n + 1], yaw = v[n + 2], roll = v[n + 3], lift = v[n + 4] }
 		for _, layer in layers or {} do
 			layer(u, pose, root)
 		end
@@ -847,6 +849,7 @@ local function sampleQuad(p: number, moving: boolean, t: number): (Pose, Root)
 		Knee_FR = { kneeB, 0, 0 },
 		Knee_BL = { kneeB, 0, 0 },
 		Knee_BR = { kneeA, 0, 0 },
+		Jaw = { 0, 0, 0 },
 	}
 	return pose, { pitch = 0, yaw = 0, roll = 0, lift = 0.05 * math.sin(2 * p) * mb + 0.02 * breathe * idle }
 end
@@ -1095,6 +1098,7 @@ local function wolfRun(): Clip
 		pose.Neck = { -4 - 0.85 * pitch, 0, 0 }
 		pose.Tail1 = { -24 + 7 * math.sin(TWO_PI * (u - 0.2)), 0, 0 }
 		pose.Tail2 = { -6 + 9 * math.sin(TWO_PI * (u - 0.38)), 0, 0 }
+		pose.Jaw = { -4 - 2.5 * math.sin(TWO_PI * u), 0, 0 } -- panting
 		local lift = 0.45 * math.max(0, math.cos(TWO_PI * (u - 0.93))) ^ 2
 			+ 0.2 * math.max(0, math.cos(TWO_PI * (u - 0.43))) ^ 2
 		return pose, { pitch = pitch, yaw = 0, roll = 0, lift = lift }
@@ -1110,6 +1114,7 @@ local function wolfPounce(): Clip
 		Knee_B = -66,
 		Neck = { -16, 0, 0 },
 		Tail1 = { 6, 0, 0 },
+		Jaw = -8,
 	}
 	local spring = {
 		Shoulder_F = 46,
@@ -1119,6 +1124,7 @@ local function wolfPounce(): Clip
 		Neck = { -14, 0, 0 },
 		Tail1 = { -28, 0, 0 },
 		Tail2 = { -8, 0, 0 },
+		Jaw = -30, -- mouth open, shut again in "hit" (the contact)
 	}
 	local hit = {
 		Shoulder_F = 68,
@@ -1170,6 +1176,7 @@ local function wolfDeath(): Clip
 		Neck = { -14, 4, 0 },
 		Tail1 = { -22, 0, 0 },
 		Tail2 = { -16, 0, 0 },
+		Jaw = -7,
 	}
 	local dead: any = {
 		Shoulder_FL = 68,
@@ -1183,6 +1190,7 @@ local function wolfDeath(): Clip
 		Neck = { -40, 10, 0 },
 		Tail1 = { -26, 6, 0 },
 		Tail2 = { -22, 6, 0 },
+		Jaw = -10,
 	}
 	local half: any = {}
 	for joint, value in dead do

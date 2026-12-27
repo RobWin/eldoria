@@ -1,4 +1,4 @@
-"""Wolf creature (Eldoria, Greenvale): 12 rigid mesh parts in the rest pose, RigKind "Quad", DRAFT.
+"""Wolf creature (Eldoria, Greenvale): 13 rigid mesh parts (12 quad parts + the lower jaw) in the rest pose, RigKind "Quad", DRAFT.
 
 Run with Blender's bundled Python (trusted script, writes files):
 
@@ -13,12 +13,13 @@ FBX for the Studio import (git-ignored): run tools/gen/export_vertex_colors.py w
 Note: the head and snout reach about 1.2 studs past the front of the rootBox (nose at z = -3.49 vs -2.3);
 that is intentional (the rootBox is only the collision box).
 
-Scene: one empty "ROOT | Wolf" at the origin; the 12 Wolf_* meshes are flat direct children, every mesh
+Scene: one empty "ROOT | Wolf" at the origin; the 13 Wolf_* meshes are flat direct children, every mesh
 has an identity transform and its vertices are baked in rest-pose space (standing, paws on the ground).
 Units and axes as goblin.py: geometry is authored in Roblox studs (X right, Y up, Z back, front = -Z)
 and creature_common converts to Blender metres (STUD_M = 0.28 m per stud, Z up, front = Blender -Y).
 `_FL`/`_BL` parts sit at Roblox X < 0 (left), `_FR`/`_BR` at X > 0; F parts at Z < 0, B parts at Z > 0.
-Joint names/order equal CreaturePose.QuadJoints (src/shared/Eldoria/CreaturePose.luau). All four knees
+Joint names/order equal CreaturePose.QuadJoints (src/shared/Eldoria/CreaturePose.luau); the last one, Jaw (parent Head,
+hinge at the mouth corner), is the wolf's only. Negative X opens the mouth. All four knees
 flex with negative X (lower leg folds back toward +Z): Knee_F* is the carpus, Knee_B* the stifle with the
 hock bend baked into Wolf_LowerLeg_B*. The tails sway about Y.
 Order: build -> QA in memory -> save -> reopen the .blend -> re-measure -> write the spec from the
@@ -78,13 +79,14 @@ BEIGE, PALE, EAR, SCAR, EYE, BLACK = ("Wolf_FurBeige", "Wolf_FurPale", "Wolf_Ear
                                       "Wolf_Black")
 
 PARTS = ["Torso", "Head", "Tail1", "Tail2", "UpperLeg_FL", "UpperLeg_FR", "UpperLeg_BL", "UpperLeg_BR",
-         "LowerLeg_FL", "LowerLeg_FR", "LowerLeg_BL", "LowerLeg_BR"]
+         "LowerLeg_FL", "LowerLeg_FR", "LowerLeg_BL", "LowerLeg_BR", "Jaw"]
 NAMES = [PREFIX + p for p in PARTS]
 
 # Rest-pose design points, Roblox world studs (front = -Z). x is given for the RIGHT side (Roblox +X);
 # the left side mirrors x. The joint positions in the spec come from here.
 ROOT_POS = (0.0, 2.3, 0.0)
 NECK = (0.0, 3.0, -1.55)  # neck base in the ruff; Wolf_Head carries neck + skull
+JAW = (0.0, 2.80, -2.56)  # hinge at the mouth corner
 TAIL1 = (0.0, 3.02, 2.08)
 TAIL2 = (0.0, 2.66, 2.84)
 TAIL_TIP = (0.0, 2.13, 3.80)  # end of the tail core (bone axis); the fur leaves hang lower
@@ -397,6 +399,62 @@ CHEEKS = [
 ]
 SCAR_SIDE = -1  # the scar crosses the wolf's left eye (Roblox X < 0), as on the design sheet
 
+# The muzzle is split along the mouth line: (z, lip height) in front of the mouth corner.
+LIPS = [(-3.34, 2.875), (-3.05, 2.885), (-2.86, 2.925), (-2.68, 2.970)]
+THROAT_Z, THROAT_END_Z = -2.68, -2.66  # the back wall of the mouth: palate -> full skull profile
+JAW_TUCK = [(-2.52, 0.90), (-2.40, 0.75)]  # (z, scale): rear of the lower jaw, hidden inside the skull
+
+
+def skull_profile(z):
+    for (z0, a), (z1, b) in zip(SKULL_RINGS, SKULL_RINGS[1:]):
+        if z0 <= z <= z1:
+            t = (z - z0) / (z1 - z0)
+            return [(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t) for p, q in zip(a, b)]
+    raise ValueError(z)
+
+
+def upper_rings():
+    """Skull rings: in front of the throat the underside is the flat palate on the mouth line."""
+    out = []
+    for z, lip in LIPS:
+        p = skull_profile(z)
+        k = 0.0 if z == LIPS[0][0] else 1.0  # the lips meet at the front: no slit when closed
+        out.append((z, p[:4] + [(p[4][0], lip), (p[4][0] * 0.6, lip + 0.02 * k), (0, lip + 0.03 * k)]))
+    out.append((THROAT_END_Z, skull_profile(THROAT_END_Z)))
+    return out + [r for r in SKULL_RINGS if r[0] > THROAT_END_Z]
+
+
+def jaw_rings():
+    """Lower jaw: the skull profile below the mouth line, with a slightly sunken mouth floor."""
+    out = []
+    for z, lip in LIPS[:-1] + [(THROAT_END_Z - 0.005, LIPS[-1][1])]:
+        p = skull_profile(z)
+        low = p[4] if p[4][1] < lip - 0.02 else ((p[4][0] + p[5][0]) / 2 * 1.08, (lip + p[5][1]) / 2)
+        k = 0.0 if z == LIPS[0][0] else 1.0
+        out.append((z, [(0, lip - 0.045 * k), (p[4][0] * 0.65, lip - 0.03 * k), (p[4][0], lip), low, p[5], p[6]]))
+    last = out[-1][1]
+    return out + [(z, [(x * k, JAW[1] + (y - JAW[1]) * k) for x, y in last]) for z, k in JAW_TUCK]
+
+
+def tooth(g, root, tip, r):
+    cr.tube(g, root, tip, [(0.0, r, r), (1.0, 0.004, 0.004)], LIGHT, segs=4, cap0=0.004, cap1=0.003)
+
+
+def build_jaw():
+    g = cr.Geo()
+    rings = [half_ring(*r) for r in jaw_rings()]
+    n = len(rings[0])
+    Skin(rings).solid(g, lambda i, k: BLACK if min(k, n - 1 - k) < 2 else LIGHT, cap0=0.03, cap1=0.05)
+    g.mats[-2 * n:] = [LIGHT] * (2 * n)  # both caps are outer fur
+    cr.ellipsoid(g, (0, 2.862, -2.96), (0.105, 0.022, 0.27), EAR, u=8, v=4)  # tongue
+
+    def side(q):
+        tooth(q, (0.085, 2.83, -3.27), (0.09, 2.935, -3.285), 0.028)  # lower canine
+        for z in (-3.10, -2.96):
+            tooth(q, (0.17, 2.85, z), (0.175, 2.915, z), 0.02)
+    both(g, side)
+    return g
+
 
 def surface(g):
     return BVHTree.FromPolygons(g.verts, g.faces)
@@ -430,16 +488,25 @@ def ring_of(rx, ry, n, cx=0.0, cy=0.0):
 
 def build_head():
     g = cr.Geo()
-    skull = Skin([half_ring(*r) for r in SKULL_RINGS])
+    skull = Skin([half_ring(*r) for r in upper_rings()])
+    whole = cr.Geo()  # the unsplit skull carries the mouth line
+    Skin([half_ring(*r) for r in SKULL_RINGS]).solid(whole, FUR, cap0=0.03, cap1=0.1)
+    lips = surface(whole)
 
     def face_colour(i, k):
         k = min(k, 11 - k)  # both sides alike: 0 bridge, 1 brow, 2 temple, 3 lip, 4 jaw, 5 chin
+        if k >= 4 and i <= 3:
+            return BLACK  # palate and throat wall (the lower jaw covers them when closed)
+        if i > 3:
+            i -= 1  # the throat wall is an extra ring span
         if i < 2:
             return GREY if k == 0 else LIGHT
         if k == 2 and i == 2:
             return GREY  # pale mask under the eye
         return FUR if k < 2 or (k == 2 and i > 2) else LIGHT
     skull.solid(g, face_colour, cap0=0.03, cap1=0.1)
+    first = len(g.mats) - 24  # front cap: outer fur, also below the mouth line's inner edge
+    g.mats[first:first + 12] = [GREY if min(k, 11 - k) == 0 else LIGHT for k in range(12)]
     tree = surface(g)
     Skin([half_ring(*r) for r in MANE]).solid(g, lambda i, k: LIGHT if k in (3, 4, 5, 6) else FUR)
 
@@ -480,7 +547,7 @@ def build_head():
         # Mouth line: lies on the lips, thins out at the corner.
         pts = []
         for z, y in ((-3.33, 2.875), (-3.18, 2.865), (-3.00, 2.89), (-2.86, 2.93), (-2.77, 2.975)):
-            hit = tree.ray_cast(Vector((2, y, z)), Vector((-1, 0, 0)))[0]
+            hit = lips.ray_cast(Vector((2, y, z)), Vector((-1, 0, 0)))[0]
             pts.append(hit)
         pts.insert(0, Vector((0.012, 2.90, -3.372)))
         rad = (0.018, 0.02, 0.02, 0.02, 0.018, 0.006)
@@ -488,6 +555,12 @@ def build_head():
             cr.tube(q, a, b, [(0.0, r0, r0), (1.0, r1, r1)], BLACK, segs=4, cap0=0.004, cap1=0.004)
         cr.ellipsoid(q, (0.088, 3.05, -3.488), (0.045, 0.032, 0.014), BLACK, u=6, v=4)  # nostril
     both(g, side)
+
+    def fangs(q):
+        tooth(q, (0.12, 2.93, -3.19), (0.125, 2.805, -3.20), 0.034)  # upper canine
+        for z, y in ((-3.04, 2.91), (-2.90, 2.94)):
+            tooth(q, (0.19, y, z), (0.195, y - 0.085, z), 0.022)
+    both(g, fangs)
     blade(g, (0, 3.76, -2.72), (0, 4.24, -2.12), 0.28, DEEP, n=(0, 0.8, -0.6), bulge=0.02, thick=0.08, sink=0.05)  # forehead
     # Nose: broad on top, narrow below.
     nose = Skin([[(0, 3.21, z), (w * 0.8, 3.19, z), (w, 3.09, z), (w * 0.62, 2.98, z), (0, 2.94, z), (-w * 0.62, 2.98, z),
@@ -660,7 +733,7 @@ def build_lower_leg_back():
 
 def build_all():
     """The left legs are exact mirror images of the right ones."""
-    out = {"Torso": build_torso(), "Head": build_head(), "Tail1": build_tail1(), "Tail2": build_tail2()}
+    out = {"Torso": build_torso(), "Head": build_head(), "Jaw": build_jaw(), "Tail1": build_tail1(), "Tail2": build_tail2()}
     for part, build in (("UpperLeg_F", build_upper_leg_front), ("UpperLeg_B", build_upper_leg_back),
                         ("LowerLeg_F", build_lower_leg_front), ("LowerLeg_B", build_lower_leg_back)):
         out[part + "R"] = build()
@@ -682,9 +755,10 @@ JOINTS = [
     ("Knee_FR", "UpperLeg_FR", "LowerLeg_FR", tuple(V(1, CARPUS))),
     ("Knee_BL", "UpperLeg_BL", "LowerLeg_BL", tuple(V(-1, STIFLE))),
     ("Knee_BR", "UpperLeg_BR", "LowerLeg_BR", tuple(V(1, STIFLE))),
+    ("Jaw", "Head", "Jaw", JAW),
 ]
 QUAD_JOINTS = ["Root", "Neck", "Tail1", "Tail2", "Shoulder_FL", "Shoulder_FR", "Hip_BL", "Hip_BR", "Knee_FL",
-               "Knee_FR", "Knee_BL", "Knee_BR"]  # copy of CreaturePose.QuadJoints, checked in QA
+               "Knee_FR", "Knee_BL", "Knee_BR", "Jaw"]  # copy of CreaturePose.QuadJoints, checked in QA
 BALL_JOINTS = QUAD_JOINTS[1:]
 
 # Preview poses: Motor6D.Transform XYZ degrees, Roblox axes, SampleQuad-style single-axis values.
@@ -695,6 +769,7 @@ POSES = {
     "attack-lunge": {"Shoulder_FL": (34, 0, 0), "Shoulder_FR": (34, 0, 0), "Hip_BL": (-12, 0, 0),
                      "Hip_BR": (-12, 0, 0), "Knee_FL": (-10, 0, 0), "Knee_FR": (-10, 0, 0), "Neck": (-22, 0, 0)},
     "idle": {},
+    "jaw-open": {"Jaw": (-30, 0, 0)},
 }
 
 
@@ -757,7 +832,7 @@ def side_of(name):
     for suffix, x, z in (("_FL", -1, -1), ("_FR", 1, -1), ("_BL", -1, 1), ("_BR", 1, 1)):
         if name.endswith(suffix):
             xs, zs = x, z
-    if name in ("Head", "Neck"):
+    if name in ("Head", "Neck", "Jaw"):
         zs = -1
     if name.startswith("Tail"):
         zs = 1
@@ -770,7 +845,7 @@ def qa(geos, root, objs):
     total = 0
     meas = measure(objs)
     if sorted(o.name for o in bpy.data.objects if o.type == "MESH") != sorted(NAMES):
-        err.append("mesh object names differ from the 12 expected part names")
+        err.append("mesh object names differ from the 13 expected part names")
     if [j[0] for j in JOINTS] != QUAD_JOINTS:
         err.append("joint order differs from CreaturePose.QuadJoints")
     for part in PARTS:
@@ -902,7 +977,7 @@ def spec_dict(report, meas):
         "withersStuds": report["withersStuds"],
         "torsoTopStuds": meas["Torso"]["hi"][1],
         "withersNote": "withers = top of the body loft; torsoTop includes the neck ruff and hackles",
-        "meshTransforms": "all 12 meshes are flat children of 'ROOT | Wolf' with identity transforms; "
+        "meshTransforms": "all 13 meshes are flat children of 'ROOT | Wolf' with identity transforms; "
                           "vertices baked in rest-pose space, mesh pivot = world origin; no root mesh",
         "rootBox": {**ROOT_BOX, "hipHeightStuds": HIP_HEIGHT},
         "budgets": {"minTrisPerPart": MIN_TRIS, "maxTrisPerPart": MAX_TRIS, "maxTrisTotal": MAX_TOTAL,

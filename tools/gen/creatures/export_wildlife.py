@@ -304,7 +304,7 @@ def ground_offsets(joints, verts, root_part, pivot, duration, fn, lift_scale, ta
     if tag:
         for i, (low, part, _lift) in enumerate(finer):
             if lying:
-                assert not part.startswith(("Head", "Tail")), f"{tag}: lying, but the {part} is the lowest point at {i}/{n}"
+                assert not part.startswith(("Head", "Tail", "Jaw")), f"{tag}: lying, but the {part} is the lowest point at {i}/{n}"
             else:
                 assert part.startswith("LowerLeg"), f"{tag}: standing, but the {part} is the lowest point at {i}/{n}"
             sunk = low + offset_at(out, i / n)
@@ -316,6 +316,8 @@ def export_species(asset_id, clip_set, lift_scale, out_dir, check_only=False):
     spec = json.loads((REPO / "assets/specs" / f"{asset_id}.json").read_text(encoding="utf-8"))
     bpy.ops.wm.open_mainfile(filepath=str(REPO / "assets/source" / f"{asset_id}-fur.blend"))
     parts, (front, rear), (left, right) = RIGS[spec["rigKind"]]
+    if spec["creature"] == "Wolf":
+        parts = wc.WOLF_PARTS
     root_part = parts[0]
     prefix = spec["creature"] + "_"
 

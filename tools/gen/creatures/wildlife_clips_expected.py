@@ -48,7 +48,7 @@ def main():
         "--!strict",
         "-- GENERATED from tools/gen/creatures/wildlife_motion.py by wildlife_clips_expected.py (parity constants, do not "
         "edit by hand).",
-        "-- { species, clip, t, duration, travel, { 11 joints xyz..., pitch, yaw, roll, lift }, mark seconds? }",
+        "-- { species, clip, t, duration, travel, { 12 joints (Jaw last) xyz..., pitch, yaw, roll, lift }, mark seconds? }",
         "-- stylua: ignore",
         "local rows: { { any } } = {", *rows, "}", "", "return rows", ""]), encoding="utf-8", newline="\n")
     print("EXPECTED", out, len(rows))

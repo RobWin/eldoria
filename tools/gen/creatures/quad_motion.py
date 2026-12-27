@@ -2,14 +2,15 @@
 
 Pure Python, no bpy, same data model and helpers as wildlife_motion.py (Motor6D.Transform XYZ degrees in Roblox axes,
 +X swings a hanging limb forward, a NEGATIVE Neck X lowers the head, negative Knee X flexes, a NEGATIVE Tail1 X lifts the
-tail, Tail Y swishes it sideways). Importing this module registers the clips in wildlife_motion.CLIPS (side effect), so
+tail, Tail Y swishes it sideways; a NEGATIVE Jaw X opens the wolf's mouth: run pants, pounce gapes and snaps shut at
+the contact, death stays slightly open). Importing this module registers the clips in wildlife_motion.CLIPS (side effect), so
 the preview, the export and the checks see them. They are ported to src/shared/Eldoria/WildlifeClips.luau; parity rows come
 from wildlife_clips_expected.py.
 
 Clip names: the SampleQuad idle and walk of the game stay (the walk is still the fallback); the new gait is called
 "stroll" because wildlife_video.py reserves the name "walk" for the SampleQuad motion. No alert, run or trot clip exists
-for these species (they never flee: tame, or the hostile wolf which has its own behaviour), and there is no muzzle,
-ear or eye joint: the head moves only with the Neck joint.
+for these species (they never flee: tame, or the hostile wolf which has its own behaviour), and there is no ear or eye
+joint: the head moves only with the Neck joint (only the wolf has a Jaw joint).
 
 What each motion is modelled on (general knowledge of the animals, NOT frame analysis of footage; no video was viewed):
   wolf   graze = nose-down scent tracking (head swings low from side to side, a pause and a quick lift), rest = lying
@@ -115,6 +116,7 @@ def _run():
         pose["Neck"] = (-4.0 - 0.85 * pitch, 0, 0)
         pose["Tail1"] = (-24.0 + 7.0 * math.sin(TWO_PI * (u - 0.2)), 0, 0)
         pose["Tail2"] = (-6.0 + 9.0 * math.sin(TWO_PI * (u - 0.38)), 0, 0)
+        pose["Jaw"] = (-4.0 - 2.5 * math.sin(TWO_PI * u), 0, 0)  # panting
         lift = 0.45 * max(0.0, math.cos(TWO_PI * (u - 0.93))) ** 2 + 0.2 * max(0.0, math.cos(TWO_PI * (u - 0.43))) ** 2
         pr, rr = wm._round(pose, {"pitch": pitch, "yaw": 0.0, "roll": 0.0, "lift": lift})
         return pr, rr, RUN_TRAVEL * u
@@ -123,9 +125,10 @@ def _run():
 
 def _pounce():
     """Crouch, spring with the forelegs reaching and the head forward, hit, land, recover. No forward travel."""
-    crouch = {"Shoulder_F": 26, "Knee_F": -62, "Hip_B": 30, "Knee_B": -66, "Neck": (-16, 0, 0), "Tail1": (6, 0, 0)}
+    crouch = {"Shoulder_F": 26, "Knee_F": -62, "Hip_B": 30, "Knee_B": -66, "Neck": (-16, 0, 0), "Tail1": (6, 0, 0),
+              "Jaw": -8}
     spring = {"Shoulder_F": 46, "Knee_F": -58, "Hip_B": -46, "Knee_B": -6, "Neck": (-14, 0, 0), "Tail1": (-28, 0, 0),
-              "Tail2": (-8, 0, 0)}
+              "Tail2": (-8, 0, 0), "Jaw": -30}  # mouth open, shut again in "hit" (the contact)
     hit = {"Shoulder_F": 68, "Knee_F": -8, "Hip_B": -34, "Knee_B": -30, "Neck": (-10, 0, 0), "Tail1": (-34, 0, 0),
            "Tail2": (-12, 0, 0)}
     land = {"Shoulder_F": 22, "Knee_F": -46, "Hip_B": 14, "Knee_B": -34, "Neck": (-18, 0, 0), "Tail1": (-14, 0, 0)}
@@ -141,9 +144,11 @@ def _death():
     to the start like every clip (the game clamps at DEATH_HOLD). No roll here: the server rolls the corpse onto its
     side (FigureLibrary.topple), so the legs end stretched loosely to the front and back, not folded under the body."""
     buckle = {"Shoulder_F": 20, "Knee_F": -84, "Hip_B": 8, "Knee_B": -18, "Neck": (8, 0, 0), "Tail1": (-4, 0, 0)}
-    sag = {"Shoulder_F": 50, "Knee_F": -60, "Hip_B": 34, "Knee_B": -80, "Neck": (-14, 4, 0), "Tail1": (-22, 0, 0), "Tail2": (-16, 0, 0)}
+    sag = {"Shoulder_F": 50, "Knee_F": -60, "Hip_B": 34, "Knee_B": -80, "Neck": (-14, 4, 0), "Tail1": (-22, 0, 0), "Tail2": (-16, 0, 0),
+           "Jaw": -7}
     dead = {"Shoulder_FL": 68, "Shoulder_FR": 50, "Knee_FL": -6, "Knee_FR": -30, "Hip_BL": -62, "Hip_BR": -44,
-            "Knee_BL": -8, "Knee_BR": -22, "Neck": (-40, 10, 0), "Tail1": (-26, 6, 0), "Tail2": (-22, 6, 0)}
+            "Knee_BL": -8, "Knee_BR": -22, "Neck": (-40, 10, 0), "Tail1": (-26, 6, 0), "Tail2": (-22, 6, 0),
+            "Jaw": -10}
     half = {k: (tuple(0.45 * x for x in v) if isinstance(v, tuple) else 0.45 * v) for k, v in dead.items()}
     return keyed(DEATH_DURATION, [
         (0.0, {}, {}), (0.18, buckle, {"pitch": -9}), (0.38, sag, {"pitch": 2}), (DEATH_HOLD, dead, {"pitch": 2}),

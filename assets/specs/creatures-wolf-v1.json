@@ -37,7 +37,7 @@
   "withersStuds": 3.42,
   "torsoTopStuds": 3.8326,
   "withersNote": "withers = top of the body loft; torsoTop includes the neck ruff and hackles",
-  "meshTransforms": "all 12 meshes are flat children of 'ROOT | Wolf' with identity transforms; vertices baked in rest-pose space, mesh pivot = world origin; no root mesh",
+  "meshTransforms": "all 13 meshes are flat children of 'ROOT | Wolf' with identity transforms; vertices baked in rest-pose space, mesh pivot = world origin; no root mesh",
   "rootBox": {
     "sizeStuds": [
       2.2,
@@ -58,7 +58,7 @@
     "maxMaterialsPerPart": 9,
     "note": "project targets, not verified Roblox limits"
   },
-  "totalTriangles": 6538,
+  "totalTriangles": 6922,
   "parts": [
     {
       "name": "Wolf_Torso",
@@ -84,13 +84,13 @@
     },
     {
       "name": "Wolf_Head",
-      "tris": 1586,
+      "tris": 1706,
       "materials": [
         "Wolf_FurGrey",
         "Wolf_FurLight",
+        "Wolf_Black",
         "Wolf_Fur",
         "Wolf_FurDeep",
-        "Wolf_Black",
         "Wolf_Eye",
         "Wolf_Ear",
         "Wolf_FurDark",
@@ -297,6 +297,25 @@
         2.0159,
         1.3331
       ]
+    },
+    {
+      "name": "Wolf_Jaw",
+      "tris": 264,
+      "materials": [
+        "Wolf_Black",
+        "Wolf_FurLight",
+        "Wolf_Ear"
+      ],
+      "bboxCentreStuds": [
+        0.0,
+        2.8203,
+        -2.86
+      ],
+      "bboxSizeStuds": [
+        0.816,
+        0.2995,
+        1.0198
+      ]
     }
   ],
   "joints": [
@@ -418,6 +437,16 @@
         0.47,
         1.74,
         0.98
+      ]
+    },
+    {
+      "name": "Jaw",
+      "parentPart": "Wolf_Head",
+      "childPart": "Wolf_Jaw",
+      "positionStuds": [
+        0.0,
+        2.8,
+        -2.56
       ]
     }
   ],
@@ -682,7 +711,14 @@
         0
       ]
     },
-    "idle": {}
+    "idle": {},
+    "jaw-open": {
+      "Jaw": [
+        -30,
+        0,
+        0
+      ]
+    }
   },
   "unverified": [
     "Studio import and scale feel",

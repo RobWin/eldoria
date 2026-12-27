@@ -1,6 +1,6 @@
 {
   "id": "creatures-wolf-v1",
-  "summary": "Toy-style timber wolf: faceted low-poly body with big fur leaves, huge neck ruff, scar over the left eye, blue eyes. New mesh built in Blender 2026-12-26, not uploaded; id 133244102577103 is the previous mesh still in the game.",
+  "summary": "Toy-style timber wolf: faceted low-poly body with big fur leaves, huge neck ruff, scar over the left eye, blue eyes, movable lower jaw (13 parts). New mesh built in Blender 2026-12-26, not uploaded; id 133244102577103 is the previous mesh still in the game.",
   "category": "creature",
   "realms": [],
   "tags": [
@@ -20,5 +20,5 @@
   "placement": {
     "ground": "outdoor grass and forest floor; spawned by the server as the enemy template Wolf (RealmEnemies), not placed by hand"
   },
-  "notes": "Own work (procedural, tools/gen/creatures/wolf.py; flat per-material colour maps from fur_species.py + fur_wolf.py, assets/source/creatures-wolf-v1-fur.blend). New toy-style mesh built in Blender on 2026-12-26: NOT uploaded, not imported, not verified in Studio. The id 133244102577103 is the previous mesh that the game still loads. Front is Roblox -Z, pivot is the world origin on the ground under the root; the collision box is the rootBox 2.2 x 2.0 x 4.6 studs (head and snout reach past its front). Front, side, rear and three-quarter renders reviewed by the agent on 2026-12-26; owner review of the fur textures and the lying pose pending. Upload-ready GLB: tools/gen/creatures/export_wildlife.py writes assets/export/creatures-wolf-v1.glb (git-ignored) and src/shared/Eldoria/WildlifeManifest.luau (measured from the new mesh). Earlier uploads: see assets/catalog/roblox-asset-ids.md."
+  "notes": "Own work (procedural, tools/gen/creatures/wolf.py; flat per-material colour maps from fur_species.py + fur_wolf.py, assets/source/creatures-wolf-v1-fur.blend). New toy-style mesh built in Blender on 2026-12-26: NOT uploaded, not imported, not verified in Studio. The id 133244102577103 is the previous mesh that the game still loads. Front is Roblox -Z, pivot is the world origin on the ground under the root; the collision box is the rootBox 2.2 x 2.0 x 4.6 studs (head and snout reach past its front). Front, side, rear and three-quarter renders reviewed by the agent on 2026-12-26; lower jaw added 2026-12-27, closed and open head renders reviewed by the agent the same day; owner review of the fur textures and the lying pose pending. Upload-ready GLB: tools/gen/creatures/export_wildlife.py writes assets/export/creatures-wolf-v1.glb (git-ignored) and src/shared/Eldoria/WildlifeManifest.luau (measured from the new mesh). Earlier uploads: see assets/catalog/roblox-asset-ids.md."
 }

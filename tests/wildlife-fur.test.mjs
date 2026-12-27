@@ -60,7 +60,7 @@ const sha = (p) => crypto.createHash('sha256').update(read(p)).digest('hex');
 const FUR_SPECIES = [
   ['creatures-roedeer-v1', 'roedeer'],
   ['creatures-rabbit-v1', 'rabbit'],
-  ['creatures-wolf-v1', 'wolf'],
+  ['creatures-wolf-v1', 'wolf', 13],
   ['creatures-pig-v1', 'pig'],
   ['creatures-sheep-v1', 'sheep'],
   ['creatures-goat-v1', 'goat'],

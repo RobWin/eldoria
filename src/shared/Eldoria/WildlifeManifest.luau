@@ -2519,6 +2519,13 @@ return {
 				pivot = Vector3.new(0.47, 1.74, 0.98),
 				center = Vector3.new(0.59, 1.0079, 1.4132),
 			},
+			{
+				name = "Jaw",
+				parent = "Head",
+				motor = "Jaw",
+				pivot = Vector3.new(0, 2.8, -2.56),
+				center = Vector3.new(0, 2.8203, -2.86),
+			},
 		},
 		ground = {
 			idle = {

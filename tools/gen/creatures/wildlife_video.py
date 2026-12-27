@@ -83,7 +83,7 @@ class Rig:
                        if j["parentPart"] != "HumanoidRootPart"]
         self.pivot = Vector(next(j["positionStuds"] for j in spec["joints"] if j["name"] == "Root"))
         self.torso = self.prefix + "Torso"
-        self.objs = {n: bpy.data.objects[self.prefix + n] for n in wc.PARTS}
+        self.objs = {n: bpy.data.objects[self.prefix + n] for n in (wc.WOLF_PARTS if spec["creature"] == "Wolf" else wc.PARTS)}
         self.rest_bounds = cr.world_bounds(bpy.data.collections[f"Eldoria | {spec['creature']}"])  # before any posing
         self.verts = {self.prefix + n: [cr.to_roblox(v.co) for v in o.data.vertices] for n, o in self.objs.items()}
 

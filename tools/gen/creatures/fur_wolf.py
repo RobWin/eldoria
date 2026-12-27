@@ -15,7 +15,9 @@ SRC = "assets/source/eldoria-creatures-wolf-v1.blend"
 SPEC = Path(__file__).resolve().parents[3] / "assets/specs/creatures-wolf-v1.json"
 PREFIX = "Wolf_"
 MATERIAL = "Wolf_Fur"
-PART_DENSITY = {"Head": 1.4, "Torso": 1.0, "Tail1": 0.8, "Tail2": 0.8}
+PARTS = ["Torso", "Head", "Tail1", "Tail2", "UpperLeg_FL", "UpperLeg_FR", "UpperLeg_BL", "UpperLeg_BR",
+         "LowerLeg_FL", "LowerLeg_FR", "LowerLeg_BL", "LowerLeg_BR", "Jaw"]
+PART_DENSITY = {"Head": 1.4, "Jaw": 1.4, "Torso": 1.0, "Tail1": 0.8, "Tail2": 0.8}
 LEG_DENSITY = 0.9
 NORMAL_STRENGTH = 3.0
 # Edge padding over the whole atlas (the islands cover only a few percent): black or unfilled texels darken the wolf in
