@@ -37,6 +37,9 @@ ITEMS = {
     "barrel-rack": ("Barrel rack", (5.4, 2.8, 5.2), "Lagerregal (Fässer)", ("furniture", "rack", "barrel", "storage", "interior"), ("env-crown-prop-barrel", "env-crown-prop-shelf")),
     "bench": ("Bench", (6.4, 1.9, 2.1), "Bank", ("furniture", "bench", "seat", "interior"), ("env-crown-prop-table",)),
     "oven": ("Oven", (7.0, 5.0, 6.4), "Ofen (Backofen)", ("furniture", "oven", "hearth", "fire", "interior", "stone"), ("env-crown-prop-fireplace", "env-crown-prop-table")),
+    "workbench": ("Workbench", (7.0, 3.9, 4.85), "Werkbank (Schmied)", ("furniture", "workbench", "smith", "anvil", "interior"), ("env-crown-prop-oven", "env-crown-prop-tool-set")),
+    "tool-set": ("Tool set", (3.2, 0.4, 5.8), "Werkzeug-Set (Variante)", ("tool", "spade", "shovel", "smith", "interior"), ("env-crown-prop-workbench", "env-crown-prop-bucket")),
+    "bucket": ("Bucket", (2.4, 2.4, 2.45), "Eimer", ("bucket", "container", "wood", "well", "interior"), ("env-crown-prop-well", "env-crown-prop-tool-set")),
     "bookcase": ("Bookcase", (3.8, 1.6, 4.6), "Bücherregal", ("furniture", "bookcase", "books", "storage", "interior"), ("env-crown-prop-table", "env-crown-prop-chair")),
 }
 
@@ -51,6 +54,9 @@ FRONTS = {
     "barrel-rack": "-Y in Blender (+Z in glTF): open side with the barrel ends; the rails and posts at the back face +Y and the rack stands against a wall",
     "bench": "-Y in Blender (+Z in glTF): long seat side with the leg pairs at -X and +X; sits facing -Y",
     "oven": "-Y in Blender (+Z in glTF): arched oven opening with the voussoir ring above the low lower alcove; the chimney stands at the back",
+    "workbench": "-Y in Blender (+Z in glTF): long side with the shelf rail and the toolbox on the floor; the anvil stands at the left (-X), the tongs at the back right",
+    "tool-set": "-Y in Blender (+Z in glTF): broad side of the two tools, D-grip spade at -X and Y-grip shovel at +X; both stand upright on their blades",
+    "bucket": "-Y in Blender (+Z in glTF): round bucket, no functional front; the two raised ear staves stand at -X and +X",
     "bookcase": "-Y in Blender (+Z in glTF): open side with the books; the closed back faces +Y and stands against a wall",
 }
 

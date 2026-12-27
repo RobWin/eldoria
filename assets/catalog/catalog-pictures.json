@@ -638,5 +638,53 @@
    ],
    "caption": "Crownguard-Menschen, Ofen (Backofen) (Beispiel)"
   }
+ },
+ "env-crown-prop-workbench": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1082,
+    858,
+    1190,
+    940
+   ],
+   "caption": "Crownguard-Menschen, Werkbank (Schmied) (Beispiel)"
+  }
+ },
+ "env-crown-prop-tool-set": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1180,
+    858,
+    1250,
+    940
+   ],
+   "caption": "Crownguard-Menschen, Werkzeug-Set (Variante) (Beispiel)"
+  }
+ },
+ "env-crown-prop-bucket": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1248,
+    878,
+    1300,
+    945
+   ],
+   "caption": "Crownguard-Menschen, Eimer (Beispiel)"
+  }
  }
 }

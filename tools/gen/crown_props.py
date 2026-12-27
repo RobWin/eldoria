@@ -1,6 +1,6 @@
-"""Crown props (env-crown-prop-*): seventeen toy-style village and interior props for the Vier Reiche human settlements, built from the owner's
+"""Crown props (env-crown-prop-*): twenty toy-style village and interior props for the Vier Reiche human settlements, built from the owner's
 private design sheet (rows "Markt & Handel", "Dekoration & Innenausstattung", "Stadt-Dekoration & Kleinteile") as style reference only:
-bed, table, chair, fireplace, barrel, market stall, well, handcart, street lantern, crate stack, goods crate, grain sack, plus the built-only shelf, bookcase, barrel rack, bench and oven. Notes, commands and the review record: docs/CROWN-PROPS.md.
+bed, table, chair, fireplace, barrel, market stall, well, handcart, street lantern, crate stack, goods crate, grain sack, plus the built-only shelf, bookcase, barrel rack, bench, oven, workbench, tool set and bucket. Notes, commands and the review record: docs/CROWN-PROPS.md.
 
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_props.py -- [--only name,name] [--replace] [--list]
   node tools/assets.mjs prepare env-crown-prop-<name>
@@ -48,6 +48,9 @@ DESC = {
     "bookcase": "Crown bookcase: tall open warm-wood bookcase with a thick top board, light front posts, darker side panels, a front base plank, three rows divided by shelf boards with short dividers, a dark back and rows of coloured books",
     "barrel-rack": "Crown barrel rack: two-tier warm-wood rack with four tall corner posts, side beams and front and back rails at two levels, holding two bigger barrels on the top tier and two smaller ones below, lying with their lighter lids to the front",
     "oven": "Crown oven: light grey stone baking oven on two block pillars with a lower alcove holding coal and logs, a thick slab, a barrel-vault dome with a rounded back and a ring of separate voussoirs around the arched opening, warm lining, flames over coal and logs (separate fire meshes) and a square chimney at the back",
+    "workbench": "Crown workbench: smith's workbench with a thick warm-wood top, four thick legs, side rails and a low shelf with a front rail, an iron anvil with horn and tail on the left of the top, a pair of tongs at the back right and a small wooden toolbox on the floor in front",
+    "tool-set": "Crown tool set: two upright garden tools side by side, a spade with a D-grip and a square shovel with a Y-grip, warm orange-wood handles and pink-grey blades",
+    "bucket": "Crown bucket: stubby warm-wood stave bucket slightly wider at the top, with dark stave seams, two blue-grey hoops, two raised ear staves at the sides and an open top showing the dark inside",
     "bench": "Crown bench: long warm-wood bench with a thick light top slab, four stubby square legs set in from the ends, a cross brace at each end and a dark stretcher between the ends",
 }
 
@@ -136,6 +139,9 @@ PLACEMENT = {
     "shelf": {"ground": "flat floor indoors against a wall", "maxSlopeDeg": 3, "clearanceStuds": 1.5, "goesWith": ["env-crown-prop-table", "env-crown-prop-bookcase"]},
     "barrel-rack": {"ground": "flat floor indoors against a wall (cellar, inn, store room)", "maxSlopeDeg": 3, "clearanceStuds": 2, "goesWith": ["env-crown-prop-barrel", "env-crown-prop-shelf"]},
     "oven": {"ground": "flat floor indoors (kitchen, inn, bakery), back to a wall", "maxSlopeDeg": 3, "clearanceStuds": 3, "goesWith": ["env-crown-prop-table", "env-crown-prop-fireplace"], "avoidWith": ["env-crown-prop-bed"]},
+    "workbench": {"ground": "flat floor indoors (smithy, workshop), long side to the room", "maxSlopeDeg": 3, "clearanceStuds": 2, "goesWith": ["env-crown-prop-oven", "env-crown-prop-tool-set"]},
+    "tool-set": {"ground": "flat floor or soft ground, leaning area near a wall", "maxSlopeDeg": 5, "clearanceStuds": 0.5, "goesWith": ["env-crown-prop-workbench", "env-crown-prop-bucket"]},
+    "bucket": {"ground": "flat ground or floor, also beside a well", "maxSlopeDeg": 10, "clearanceStuds": 0.5, "goesWith": ["env-crown-prop-well", "env-crown-prop-tool-set"]},
     "bench": {"ground": "flat floor or ground, indoors or under a roof", "maxSlopeDeg": 5, "clearanceStuds": 1.5, "goesWith": ["env-crown-prop-table"]},
     "bookcase": {"ground": "flat floor indoors against a wall", "maxSlopeDeg": 3, "clearanceStuds": 2, "goesWith": ["env-crown-prop-table", "env-crown-prop-chair"]},
 }

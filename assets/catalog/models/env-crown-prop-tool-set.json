@@ -1,0 +1,30 @@
+{
+  "id": "env-crown-prop-tool-set",
+  "summary": "Crown tool set: two upright garden tools side by side, a spade with a D-grip and a square shovel with a Y-grip, warm orange-wood handles and pink-grey blades.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "interior",
+    "prop",
+    "shovel",
+    "smith",
+    "spade",
+    "tool",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor or soft ground, leaning area near a wall",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 0.5,
+    "goesWith": [
+      "env-crown-prop-workbench",
+      "env-crown-prop-bucket"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-tool-set.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-27 (building agent): the compare image and the side, rear and three-quarter renders were opened before the grip was reworked (black corner patches from the first D-grip), the front render and the geometry of the grips were opened again after the rework; side, rear and three-quarter were not re-rendered. Differs from the sheet: flat shading with chamfers, straight square handles with no curved grips (the D is a trapezoid, the Y is a flat U), the blades have no ridge or shading, and the pair is very thin in depth (0.4) because the sheet shows two flat tools; they have no stand and are meant to be placed leaning or stuck in ground."
+}
