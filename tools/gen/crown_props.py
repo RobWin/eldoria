@@ -82,13 +82,15 @@ def build(name, replace):
                   "sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
         "material": "Crown | flat colour (white, no texture)", "glowMeshes": [q.name for q in parts if q.glow],
         "palette": sorted({f[1] for q in parts for f in q.faces if f[1]}),
-        "studioStatus": "not uploaded; whether Studio applies COLOR_0 on a plain material is unverified",
+        "studioStatus": DEF.studio_status(name),
     }
     spec["exportVertexColor"] = True
     spec["provenance"] = ("procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, "
                           "nothing copied, traced or embedded)")
     spec["group"] = "props"
-    spec["reviewStatus"] = "not uploaded, not placed, not walk-tested; renders reviewed by the building agent (docs/CROWN-PROPS.md)"
+    # NOTE: the seven props were uploaded 2026-12-27 and placed in the draft; a rebuild with changed geometry needs a new upload and new ids.
+    spec["reviewStatus"] = DEF.REVIEW_STATUS
+    spec["approval"] = DEF.APPROVAL                                                                                  # overrides the gv_lib default
     sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return rep["dimensions_studs"], total, [(q.name, q.tris()) for q in parts]
 
@@ -105,7 +107,7 @@ def sidecar(name):
             "placement": PLACEMENT[name],
             "notes": (f"Pivot, front and collision: assets/specs/{asset_id}.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the "
                       f"owner approves; nothing removed). Review: renders opened and compared with the design sheet crop by the building agent, 2026-12-26. "
-                      f"Built only: not uploaded, not placed.")}
+                      f"Built only: not uploaded, not placed. (New sidecars only; the seven existing ones carry the upload and placement record from 2026-12-27, a rebuild with changed geometry needs a new upload.)")}
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

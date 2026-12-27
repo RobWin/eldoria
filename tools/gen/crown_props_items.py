@@ -229,7 +229,7 @@ def make_market_stall():
     ys = [-2.9, -1.6, -0.3, 1.0, 2.0, 2.9]
     cloth(aw, _awning_z, xs, ys, 0.17, lambda i: "cp awning blue" if (i // 3) % 2 == 0 else "cp awning white")           # straight flat stripes
     for s in range(7):                                                                                                 # short scalloped valance hanging in front
-        xa, xb = xs[3 * s], xs[3 * s + 3]
+        xa, xb = xs[3 * s] + (0.05 if s == 0 else 0), xs[3 * s + 3] - (0.05 if s == 6 else 0)                         # inset the end caps so they are not coplanar with the cloth end faces
         cell = "cp awning blue" if s % 2 == 0 else "cp awning white"
         ze = _awning_z(0, -2.9)
         top = [(xa, ze + 0.17), (xb, ze + 0.17)]

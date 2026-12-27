@@ -146,7 +146,7 @@
   "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
-  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "approval": "candidate - uploaded 2026-12-27 and placed in the Vier Reiche draft (v137, not published); no approval of the design is recorded",
   "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.",
   "subcategory": "prop",
   "realm": "human",
@@ -173,9 +173,9 @@
       "cp wood deep",
       "sky"
     ],
-    "studioStatus": "not uploaded; whether Studio applies COLOR_0 on a plain material is unverified"
+    "studioStatus": "uploaded 2026-12-27 (Model 117113786569609); placed in the Vier Reiche draft v137 (not published); in Studio the vertex colour imports grey: set MeshPart.Color to white; no collision in the uploaded asset (placed with hand-set invisible stand-in collision Parts, not the spec collision proxies)"
   },
   "exportVertexColor": true,
   "group": "props",
-  "reviewStatus": "not uploaded, not placed, not walk-tested; renders reviewed by the building agent (docs/CROWN-PROPS.md)"
+  "reviewStatus": "uploaded 2026-12-27, placed in the Vier Reiche draft v137 (not published), checked on screenshots of a Studio playtest, no walk test in Vier Reiche; renders reviewed by the building agent (docs/CROWN-PROPS.md)"
 }
