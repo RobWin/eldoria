@@ -448,3 +448,14 @@ the owner's account (creator userId 12232298137). Published by `src/server/Previ
 | `robelior_figure_human_m v2` (15 R15-named MeshParts, vertex colours, imported at 0.28 scale) | Model | 138255623344970 | Approved |
 
 Studio: `LoadAsset` and part names checked on 2026-12-27. The look on the selection screen is UNVERIFIED.
+
+## Robelior human kit (male, modular)
+
+Uploaded 2026-12-27. Two assets, both loaded by `FigureLibrary` (`ROBELIOR_BASE_ASSET_ID`, `ROBELIOR_KNIGHT_ASSET_ID`); the male Human wears them, falling back to `kit_human_m`.
+
+| Upload | Type | Asset id | Moderation | sha256 |
+|---|---|---|---|---|
+| Robelior human m base (35 MeshParts) | Model | 121531509350423 | Approved | `49f78e3ca92dfd9fb843ba2cd16b29f84c5aaeb59891c37d452026a1f0915dfd` |
+| Robelior human m knight (29 MeshParts) | Model | 120238810024187 | Approved | `b5d9398fb70a6cafe811fefb0d938c4238fcc8a7e76ecfe75e0cb587e7d5f8a9` |
+
+Names and sizes checked against the manifests in a local Studio place. Not yet verified in game.
