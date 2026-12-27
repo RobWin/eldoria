@@ -845,6 +845,72 @@ local function framePortrait(card, rig: Model)
 		CFrame.lookAt(target + Vector3.new(distance * 0.16, distance * 0.03, -distance), target)
 end
 
+-- Toy face from small flat parts in front of the head (front is -Z). A MeshPart head maps a Decal
+-- wrongly, so no Decal is used. Skipped when the head already has an authored face.
+local function addToyFace(rig: Model)
+	local head = rig:FindFirstChild("Head")
+	if not (head and head:IsA("BasePart")) or head:FindFirstChildOfClass("Decal") then
+		return
+	end
+	local hasBrows, hasMouthBlocker = false, false
+	for _, child in rig:GetChildren() do
+		local name = child.Name
+		if name == "Brow" or name == "Brows" or name == "BrowRidge" then
+			hasBrows = true
+		elseif name == "Tusk" or name == "Tusks" or string.sub(name, 1, 5) == "Beard" then
+			hasMouthBlocker = true
+		end
+	end
+	local model = Instance.new("Model")
+	model.Name = "PreviewFace"
+	local size = head.Size
+	local function piece(
+		name: string,
+		x: number,
+		y: number,
+		w: number,
+		h: number,
+		roll: number,
+		round: boolean
+	)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Material = Enum.Material.SmoothPlastic
+		p.Color = Color3.new(0.04, 0.04, 0.04)
+		p.CastShadow = false
+		if round then
+			p.Shape = Enum.PartType.Cylinder
+			-- Cylinder axis is X: spin so the flat disc faces -Z.
+			p.Size = Vector3.new(0.03, h * size.Y, w * size.X)
+			p.CFrame = head.CFrame
+				* CFrame.new(x * size.X, y * size.Y, -size.Z * 0.5 - 0.015)
+				* CFrame.Angles(0, math.rad(90), 0)
+		else
+			p.Size = Vector3.new(w * size.X, h * size.Y, 0.03)
+			p.CFrame = head.CFrame
+				* CFrame.new(x * size.X, y * size.Y, -size.Z * 0.5 - 0.015)
+				* CFrame.Angles(0, 0, math.rad(roll))
+		end
+		p.Parent = model
+	end
+	piece("PreviewEyeL", -0.2, 0.05, 0.1, 0.2, 0, true)
+	piece("PreviewEyeR", 0.2, 0.05, 0.1, 0.2, 0, true)
+	if not hasBrows then
+		piece("PreviewBrowL", -0.2, 0.24, 0.2, 0.04, -12, false)
+		piece("PreviewBrowR", 0.2, 0.24, 0.2, 0.04, 12, false)
+	end
+	if not hasMouthBlocker then
+		piece("PreviewMouth", 0, -0.24, 0.22, 0.04, 0, false)
+		piece("PreviewMouthL", -0.12, -0.21, 0.07, 0.04, -35, false)
+		piece("PreviewMouthR", 0.12, -0.21, 0.07, 0.04, 35, false)
+	end
+	model.Parent = rig
+end
+
 for raceId, card in cards do
 	task.spawn(function()
 		local ok, rig = pcall(function()
@@ -857,15 +923,8 @@ for raceId, card in cards do
 				end
 			end
 			CreatureFactory.ApplyRaceAppearance(r, raceId)
-			local head = r:FindFirstChild("Head")
-			if head and head:IsA("BasePart") and not head:FindFirstChildOfClass("Decal") then
-				local face = Instance.new("Decal")
-				face.Name = "face"
-				face.Face = Enum.NormalId.Front
-				face.Texture = "rbxasset://textures/face.png"
-				face.Parent = head
-			end
 			pcall(dressPreview, r, raceId)
+			pcall(addToyFace, r)
 			-- Also covers early returns/errors in dressPreview: a bare rig shows no procedural clothing.
 			for _, child in r:GetChildren() do
 				if child:IsA("BasePart") and PREVIEW_CLOTHING[child.Name] then

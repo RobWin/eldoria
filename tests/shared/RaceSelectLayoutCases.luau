@@ -446,8 +446,15 @@ local cases: { Case } = {
 			check(has(ui, 'gui:GetPropertyChangedSignal("AbsoluteSize")'), "re-lays out on a size change")
 			check(has(ui, '"race.preview_unavailable"'), "the preview fallback stays")
 			check(has(ui, 'child:IsA("BodyColors")'), "preview rigs drop BodyColors so race colours show")
-			check(has(ui, "rbxasset://textures/face.png"), "preview heads get the built-in face")
+			check(not has(ui, "face.png"), "no built-in face decal on the MeshPart head")
+			check(has(ui, 'model.Name = "PreviewFace"'), "preview heads get a toy face model")
+			check(has(ui, '"PreviewEyeL"') and has(ui, '"PreviewBrowL"'), "toy face has eyes and brows")
 			check(has(ui, 'FindFirstChildOfClass("Decal")'), "the face is added only without a Decal")
+			check(has(ui, "pcall(addToyFace, r)"), "the face is built after dressing")
+			check(
+				has(ui, '"BrowRidge"') and has(ui, '"Beard"'),
+				"face skips brows and mouth on race features"
+			)
 		end,
 	},
 	{
