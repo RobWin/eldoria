@@ -364,3 +364,37 @@ def wall_lantern(p, g, x, y, z, yaw=0.0):
                 p.box(sx - 0.07, sx + 0.07, sy - 0.07, sy + 0.07, 0.3, 2.0, "iron")
     with g.at(m):
         g.box(-0.38, 0.38, -1.98, -1.12, 0.35, 1.95, "sky")
+
+
+def lion_banner(p, bw, bh, point, zb_top, zc_off=5.4, lion_k=1.5):
+    """Banner of the townhouse props (rod with gold caps, gold border, blue field, gold lion head) in the frame of `p`: local +y is outward,
+    the cloth hangs from zb_top down by bh. Defaults reproduce the townhouse banner exactly (crown_kit.make_props, crown_tower.py reuse it)."""
+    cbox(p, -bw / 2 - 0.9, bw / 2 + 0.9, -0.3, 0.55, zb_top, zb_top + 0.55, "oak dark", 0.15)
+    for sx in (-1, 1):
+        p.lathe([(0, 0), (0.45, 0), (0.45, 0.4), (0.3, 0.8), (0, 0.9)], 8, "gold", WHITE, Tr(sx * (bw / 2 + 1.05), 0.12, zb_top + 0.27) @ Matrix.Rotation(math.pi / 2, 4, "Y") @ Matrix.Identity(4))
+    for sx in (-1, 1):
+        cbox_y(p, sx * (bw / 2 - 0.5) - 0.2, sx * (bw / 2 - 0.5) + 0.2, 0.0, 0.5, zb_top - 0.3, zb_top + 0.1, "gold dark", 0.05)
+    out = [(-bw / 2, zb_top), (bw / 2, zb_top), (bw / 2, zb_top - bh + point), (0, zb_top - bh), (-bw / 2, zb_top - bh + point)]
+    inn_ = [(-bw / 2 + 0.55, zb_top - 0.4), (bw / 2 - 0.55, zb_top - 0.4), (bw / 2 - 0.55, zb_top - bh + point + 0.28), (0, zb_top - bh + 0.8), (-bw / 2 + 0.55, zb_top - bh + point + 0.28)]
+    p.extrude(out, 0.12, 0.4, "gold")
+    p.extrude(inn_, 0.38, 0.62, "banner blue", skip=("-y",))
+    zc = zb_top - zc_off
+    lion = p.at(Tr(0, 0, zc) @ Matrix.Scale(lion_k, 4) @ Tr(0, 0, -zc))
+    lion.__enter__()
+    # lion head in gold: mane, face, ears, cheeks, eyes and nose
+    mane = []
+    for i in range(16):
+        r = 2.25 if i % 2 == 0 else 1.75
+        a = 2 * math.pi * i / 16
+        mane.append((r * math.cos(a), zc + r * math.sin(a)))
+    p.extrude(mane, 0.6, 0.78, "gold dark", skip=("-y",))
+    face = [(1.25 * math.cos(2 * math.pi * i / 12), zc - 0.1 + 1.3 * math.sin(2 * math.pi * i / 12)) for i in range(12)]
+    p.extrude(face, 0.76, 0.95, "gold", skip=("-y",))
+    for sx in (-1, 1):
+        ear = [(sx * 0.9 + 0.55 * math.cos(2 * math.pi * i / 8), zc + 1.45 + 0.55 * math.sin(2 * math.pi * i / 8)) for i in range(8)]
+        p.extrude(ear, 0.74, 0.92, "gold", skip=("-y",))
+        p.extrude([(sx * 0.35, zc + 0.25), (sx * 0.85, zc + 0.35), (sx * 0.85, zc + 0.05), (sx * 0.4, zc + 0.0)], 0.94, 1.02, "banner blue", skip=("-y",))
+        p.extrude([(sx * 0.9, zc - 0.55), (sx * 1.35, zc - 0.35), (sx * 1.35, zc - 0.95), (sx * 0.9, zc - 0.95)], 0.93, 1.0, "gold dark", skip=("-y",))
+    p.extrude([(-0.4, zc - 0.25), (0.4, zc - 0.25), (0.0, zc - 0.75)], 0.94, 1.03, "banner blue", skip=("-y",))
+    p.extrude([(-0.5, zc - 1.05), (0.5, zc - 1.05), (0.4, zc - 1.25), (-0.4, zc - 1.25)], 0.94, 1.0, "banner blue", skip=("-y",))
+    lion.__exit__(None, None, None)
