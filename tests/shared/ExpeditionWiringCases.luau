@@ -381,7 +381,12 @@ local cases: { Case } = {
 			expect(dropAt ~= nil, "an enemy weapon drop is a new find")
 			local chest = s.read("src/server/EldoriaSettlement.server.luau")
 			for _, needle in ipairs({
-				"remove = Port.stashRemove,",
+				-- ADR 0027 slice 4a: every way in and out of the chest is one ledger batch behind the Port.
+				"entries = Port.stashEntries,",
+				"deposit = Port.stashDeposit,",
+				"import = Port.stashImport,",
+				"clear = Port.stashClear,",
+				"pay = Port.stashPay,",
 				"exportWeapons = Port.exportWeapons,",
 				"importWeapons = Port.importWeapons,",
 				"clearWeapons = Port.clearWeapons,",
@@ -390,7 +395,9 @@ local cases: { Case } = {
 			}) do
 				expect(has(chest, needle), needle)
 			end
-			expect(has(chest, 'pcall(grantBridge.Invoke, grantBridge, player, itemId, count, "stash")'))
+			expect(
+				has(chest, 'pcall(grantBridge.Invoke, grantBridge, player, itemId, count, "stash", change)')
+			)
 			local world = s.read("src/server/ExpeditionWorld.luau")
 			expect(has(world, 'player:GetAttribute("EldoriaStarterKit") == true'), "after the kit")
 			expect(has(world, "config.CARRY_GEAR = realm"), "the sandbox keeps the empty start")
@@ -425,17 +432,18 @@ local cases: { Case } = {
 				detachWorn = "detachWorn",
 				equipArrived = "equipArrived",
 			}) do
-				expect(has(chest, name .. " = Port." .. target .. ","), "chest " .. name)
+				-- The hub puts the pieces into the chest; a realm hands them to the extraction stash.
+				local hubTarget = if name == "detachWorn" then "stashWorn" else target
+				expect(has(chest, name .. " = Port." .. hubTarget .. ","), "chest " .. name)
 				expect(has(server, target .. " = SurvivorCorePort." .. target .. ","), "server " .. target)
 				expect(has(world, name .. " = deps." .. target .. ","), "world " .. name)
 			end
 			expect(has(world, "wornItems = deps.wornItems,"), "the controller sees the pieces")
 			expect(has(world, "return if stash then stash:equipped(player) else {}"), "the hint goes home")
-			local at = string.find(server, "SurvivorCorePort.setEquipmentMoved(function(p, limbo)", 1, true)
+			local at = string.find(server, "SurvivorCorePort.setEquipmentMoved(function(p)", 1, true)
 			expect(at ~= nil, "registered")
 			local body = string.sub(server, at, (string.find(server, "\nend)\n", at, true)))
 			expect(has(body, "syncInventory(p, true)"), "forced: the projection is unchanged")
-			expect(has(body, "queueOrSpill(p, limbo, nil, nil)"), "no unit is dropped")
 			-- Only the stash grantor and the hub departure take pieces off. A death reaches it through RealmReturn,
 			-- with the run id; an abort and "Return to hub" pass none.
 			expect(count(world, "deps.detachWorn") == 1, "one user in a realm")

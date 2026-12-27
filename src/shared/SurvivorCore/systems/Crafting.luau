@@ -84,20 +84,29 @@ end
 
 -- Consume ingredients → produce output, refunding on any mid-way failure. No hooks (callers fire).
 local function consumeProduce(player: Player, recipe: any): (boolean, string?)
+	local removing: { [string]: number } = {}
+	for _, ing in ingredientsOf(recipe) do
+		removing[ing.item] = (removing[ing.item] or 0) + ing.count
+	end
 	-- Eldoria G2b-2b-1: exact pre-flight BEFORE anything is consumed. With the grid capacity gate a
 	-- refund after the ingredients were removed may NOT fit back (the freed cells can be re-filled in a
 	-- different, fragmented layout), so "no room for the output" must be decided up front.
 	-- Inventory.canAccept is exact (it mirrors the removal and fill order and consults the gate).
 	local output0 = recipe.output
 	if output0 and typeof(output0.item) == "string" then
-		local removing: { [string]: number } = {}
-		for _, ing in ingredientsOf(recipe) do
-			removing[ing.item] = (removing[ing.item] or 0) + ing.count
-		end
 		local outCount = math.max(1, math.floor(tonumber(output0.count) or 1))
 		if not Inventory.canAccept(player, { [output0.item] = outCount }, { alsoRemoving = removing }) then
 			return false, "full"
 		end
+	end
+	-- Eldoria ADR 0027: with the gate the whole craft is one change of the item ledger, nothing to refund.
+	if Inventory.hasCapacityGate() then
+		local adding: { [string]: number } = {}
+		if output0 and typeof(output0.item) == "string" then
+			adding[output0.item] = math.max(1, math.floor(tonumber(output0.count) or 1))
+		end
+		local ok, code = Inventory.exchange(player, removing, adding)
+		return ok, if code == "insufficient" then "ingredients" else code
 	end
 	local consumed: { { item: string, count: number } } = {}
 	local function refund()
@@ -118,7 +127,6 @@ local function consumeProduce(player: Player, recipe: any): (boolean, string?)
 		local count = math.max(1, math.floor(tonumber(output.count) or 1))
 		if not Inventory.add(player, output.item, count) then
 			-- Only reachable after the exact pre-flight passed (an error or an inconsistent ledger).
-			-- Residual risk with the grid gate: a refund add can be refused in a fragmented grid.
 			refund() -- no room for the output: put the ingredients back
 			return false, "full"
 		end

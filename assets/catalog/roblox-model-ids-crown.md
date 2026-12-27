@@ -32,3 +32,35 @@ Import notes: MeshPart.Color must be white for the vertex colours; module positi
 | env-crownwall-tower-mid | 107484724777992 |
 | env-crownwall-tower-crown | 121278465452980 |
 | env-crownwall-tower-roof | 85272304693235 |
+
+## Props (uploaded 2026-12-27, moderation Approved; owner account 12232298137, at the owner's request; placed in the Vier Reiche draft (village_muehlfurt, not published; first seven v137, last five v141), no walk test in Vier Reiche)
+
+Import notes: the meshes import grey and unanchored (set MeshPart.Color to white, anchor; the fire-glow part is Neon); sizes match the specs (1 unit = 1 stud); the front faces -Z in Studio after import.
+The uploaded assets contain NO collision (assets/export/*-collision.glb was not uploaded). Placed 2026-12-27 in the Vier Reiche draft (place 76842038277632, v137, not published) as models p067..p073 in village_muehlfurt.Props: MeshPart.Color white, fire-glow Neon (v137), collision as hand-set invisible stand-in Parts (not the spec collision proxies). Checked on screenshots of a Studio playtest; no walk test in Vier Reiche (an earlier walk test with hand-built stand-in parts, not stored in the repo, was done in a blank local test place only). The five later props (handcart, street-lantern, crate-stack, goods-crate, grain-sack) were placed the same day in draft v141 as p074..p078 in the same folder, outdoors near b32, with hand-set invisible stand-in collision Parts; no walk test. The fireplace changed in v141 (PointLight removed, fire from the fire kit). Positions and loot note: docs/CROWN-PROPS.md.
+
+| Prop | Asset id |
+| --- | --- |
+| env-crown-prop-bed | 92474509391989 |
+| env-crown-prop-table | 137188061709943 |
+| env-crown-prop-chair | 70954399715413 |
+| env-crown-prop-fireplace | 117113786569609 |
+| env-crown-prop-barrel | 97523117695885 |
+| env-crown-prop-market-stall | 73308315382660 |
+| env-crown-prop-well | 120875780891149 |
+| env-crown-prop-handcart | 91278565464695 |
+| env-crown-prop-street-lantern | 114990229756773 |
+| env-crown-prop-crate-stack | 101009175764765 |
+| env-crown-prop-goods-crate | 115955219263191 |
+| env-crown-prop-grain-sack | 70392320597886 |
+
+## Fences, walls and fence gates (uploaded 2026-12-27, moderation Approved; only viewed in a blank Studio place, not placed or walk-tested)
+
+| Module | Asset id |
+| --- | --- |
+| env-crownfence-wall-low | 73813410032773 |
+| env-crownfence-wall-high | 117279037409363 |
+| env-crownfence-wall-corner | 133738334098059 |
+| env-crownfence-fence | 132056274952668 |
+| env-crownfence-fence-high | 135576968242739 |
+| env-crownfence-gate | 110935792106982 |
+| env-crownfence-gate-arched | 81060795506343 |

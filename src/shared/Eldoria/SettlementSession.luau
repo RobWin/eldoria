@@ -3,9 +3,14 @@
 	Eldoria - Settlement session (issue #2): makes Settlement.luau usable in a running server.
 	SESSION-ONLY and PROVISIONAL: nothing is saved (saves are OFF repo-wide, #12).
 
+	The session keeps the revision, the workbench level, the capacity, the hideout stage and the list of applied
+	request ids. It does NOT keep what lies in the chest: that are the "stash" entries of the item ledger (ADR 0027
+	slice 4a), read through port.stash.entries for every calculation.
+
 	Pure: no Roblox services. The server wiring (src/server/EldoriaSettlement.server.luau) injects:
 	  projection(player) -> { [itemId] = count }   live inventory counts
-	  remove(player, itemId, n), grant(player, itemId, n) -> (ok, code)
+	  stash = { ... }                               the chest content, see below
+	  pay(player, { [itemId] = n }) -> (ok, code)   a whole price leaves the inventory, or nothing
 	  isLoaded(player), alive(player), inRange(player), isStudio() -> boolean
 	  clock() -> seconds, warn(text)
 	  depositRule(itemId) -> boolean (optional)     which items may be stored in this place
@@ -14,8 +19,8 @@
 	  notify(player, text, color) (optional)
 	  order(basket) -> ids (optional)               delivery order of arrived loot; without it alphabetical
 	  importWeapons(player, weapons), exportWeapons(player), clearWeapons(player) (optional)
-	                                                the weapon records of the chest (the wiring's remove and
-	                                                grant move them with the units)
+	                                                the weapon records of the chest (the wiring's deposit and
+	                                                withdraw move them with the units)
 	  stackIds(player) -> { [itemId] = { stackId } } (optional)
 	                                                inventory cells of the items whose units each have an own rarity;
 	                                                display only, for the inventory list of the panel
@@ -23,21 +28,22 @@
 	                                                grid mode of the stash (Settlement header); deposits only
 	  worn(player) -> { [slot] = itemId } or nil when unknown, detachWorn(player), equipArrived(player, slot, itemId)
 	                                                (optional, all three or none) worn equipment, which the
-	                                                projection does not show
-	No port function may yield. Every port call runs under pcall.
+	                                                projection does not show; detachWorn puts it into the chest
+	  stash.entries(player) -> { { instanceId, itemId, quantity } } or nil while the player has no item record
+	  stash.deposit(player, itemId, n, change), stash.withdraw(player, itemId, n, change) -> (ok, code)
+	                                                n units between inventory and chest; change = Settlement.changeOf,
+	                                                what happens to the entries
+	  stash.import(player, change), stash.clear(player) -> (ok, code)    an arrival; everything goes
+	No port function may yield. Every port call runs under pcall. Every change is ONE commit of the ledger: it
+	happens as a whole or not at all, so there is nothing to give back after a refusal.
 
 	Commit protocol
-	  * What happened is decided ONLY by the projection before and after a call, never by return
-	    values: a remove or grant may apply and then report failure or raise.
-	  * deposit: remove from the inventory first, then store exactly what disappeared.
-	  * withdraw: the stash is debited first; the debit is undone only when the projection proves
-	    that nothing arrived. A partial arrival is planned again with the observed quantity.
-	  * upgrade and purchase: all materials are removed first. If one removal falls short, everything that was
-	    removed is granted back and verified; what cannot be returned is warned about and reported to
-	    the player. The level or stage never rises in that case.
-	  * If the projection cannot be read after a call, the outcome is unknown. Nothing is credited
-	    then (a loss with a warning is preferred to a duplicate).
-	  * After a partial result the client refreshes its state; it must not retry the request.
+	  * Plan first (Settlement, on the content of the moment), then one commit, then the section takes the plan.
+	  * What happened is decided ONLY by the state before and after a call (chest or inventory), never by return
+	    values: a call may commit and then report failure or raise.
+	  * upgrade and purchase: the next section is complete before the price is taken, so nothing can fail after it.
+	  * If the state cannot be read after a call, the outcome is unknown: the answer is "unverified", the level or
+	    stage does not rise and nothing is credited.
 
 	DEVIATION from "only secured loot may be deposited" (#1/#3): there is no extraction loop yet, so
 	STUDIO_TEST_SECURED_ITEMS counts as secured, and ONLY while isStudio() is true. Everywhere else
@@ -45,20 +51,28 @@
 
 	Arrived loot: import(player, stash, id, extras) stores the whole stash and remembers extras.loot (a part
 	of it). As soon as the inventory is loaded and lootReady says so, those counts are withdrawn through the
-	same verified path, at most one stack per call and without the range and alive checks (the server
+	same path, at most one stack per call and without the range and alive checks (the server
 	starts this, not the player). It is tried once per arrival; what cannot be moved stays in the chest.
 	deliverLoot(player) is the wiring's "something changed" call.
 
-	Travel (ADR 0024): freeze(player) first packs everything carried beyond keep(itemId) into the chest
-	(verified remove, then Settlement.import of exactly what disappeared), then hands out a copy of the
-	content with { loadout, weapons, equipped } and refuses every request until release(player, travelled).
-	travelled = true empties the chest, because the content now belongs to another server; false returns
-	the packed units to the backpack like arrived loot. If not everything can be removed, the departure is
-	refused and what was removed goes back the same way. import(player, stash, id) adds an arrived stash, at
-	most once per id (remembered for the whole section, not only in the ledger), also above the capacity;
-	during an operation or a freeze it waits for the end.
+	Waiting imports: an import waits (record.pending) during an operation or a freeze, while the player has no item
+	record yet, and after a refused commit; the next call of deliverLoot, handle or release tries again. It is never
+	given up; the end of the session ends it like the chest. Items this version does not know and malformed counts are
+	the exception: they are reported and left out at once, or the import could never succeed. testSnapshot is nil
+	while an import waits.
 
-	Worn equipment is packed too, after the last grid unit, so that nothing can fail once it is off. What
+	Travel (ADR 0024): freeze(player) first packs everything carried beyond keep(itemId) into the chest (one commit
+	per item), then hands out a copy of the content with { loadout, weapons, equipped } and refuses every request until
+	release(player, travelled). Imports that still wait travel along: their items, weapon records, stage and workbench
+	level are part of that copy, and release(player, true) drops exactly them.
+	travelled = true empties the chest, because the content now belongs to another server. When the ledger refuses
+	that, the chest stays frozen for good (a second release tries again): nobody can take out what already arrived
+	elsewhere. A player without an item record any more has nothing to empty. false returns the packed units to the
+	backpack like arrived loot. If not everything can be packed, the departure is refused and what was packed goes back
+	the same way. import(player, stash, id) adds an arrived stash, at most once per id (remembered for the whole
+	section, not only in the operation list), also above the capacity.
+
+	Worn equipment is packed too, after the last grid unit, all pieces in one commit. What
 	happened is again read from the port (worn before and after). `equipped` names the slots; it is a hint: on
 	delivery each named unit is taken out of the loot like any other, first, and then put into its slot if that
 	is empty. A unit that cannot be put on stays in the backpack.
@@ -72,23 +86,24 @@
 	see announce: also silent imports; a plot change is announced as a removal first). Intent { kind = "purchase", opId, expectedRevision =
 	the revision of the hideout state (view.hideout.revision), toStage } is handled like any request (busy, frozen,
 	rate, loaded, alive, range) and runs: plan (Hideout.plan) -> price check (Hideout.cost, from the inventory) ->
-	reserve the plot (first purchase only) -> remove the price -> commit (stage and stash.capacity = W*H in one step).
-	A refusal before the removal changes nothing; a failure after it gives the materials back and releases a plot that
-	this purchase reserved. A replay pays and reserves nothing.
+	reserve the plot (first purchase only) -> build the next section (stage and stash.capacity = W*H) -> pay -> take
+	it over. A refusal changes nothing and releases a plot that this purchase reserved. A replay pays and reserves
+	nothing.
 	The stage and the workbench level travel in the extras of freeze/import; on arrival they are applied BEFORE the
-	stash import (also when that import is refused) and the higher one wins. Without a stage the capacity stays 20.
+	stash import (also while that import waits) and the higher one wins. Without a stage the capacity stays 20.
 
 	testSnapshot(player, importedId) is a pure read for the Studio-only test save of the hub (ADR 0028); live servers
 	never call it.
 
-	Lifetime: a section exists from join(player) to leave(player). It must not outlive the player: the
-	inventory reloads from the stored record on rejoin, so a kept stash would duplicate items.
+	Lifetime: a section exists from join(player) to leave(player). It must not outlive the player. The content of
+	the chest ends with the item record of the player (Port.forget).
 ]]
 
 local SettlementSession = {}
 
 SettlementSession.MIN_INTERVAL = 0.25 -- seconds between accepted requests per player
 SettlementSession.MAX_QUANTITY = 99 -- limit of one world grant call
+SettlementSession.PACK_STACKS = 128 -- more than a full backpack and every worn piece
 SettlementSession.MAX_STACK_IDS = 64 -- per item, and characters per id: the limits of the WeaponCondition message
 
 SettlementSession.STUDIO_TEST_SECURED_ITEMS = {
@@ -106,7 +121,6 @@ local MESSAGES: { [string]: string } = {
 	upgraded = "Workbench upgraded!",
 	replayed = "Already done.",
 	refreshed = "",
-	partial = "Only part of the items could be moved.",
 	busy = "Please wait a moment.",
 	travelling = "The chest is locked while you are travelling.",
 	["rate-limited"] = "Please wait a moment.",
@@ -132,9 +146,8 @@ local MESSAGES: { [string]: string } = {
 	["inventory-full"] = "Inventory full. Nothing was taken.",
 	["remove-failed"] = "The items could not be removed. Nothing was changed.",
 	["grant-failed"] = "The items could not be handed over. Nothing was changed.",
-	["upgrade-failed"] = "Upgrade failed. Your materials were returned.",
-	["purchase-failed"] = "Building failed. Your materials were returned.",
-	["materials-lost"] = "Upgrade failed and some materials could not be returned:",
+	["upgrade-failed"] = "Upgrade failed. Nothing was taken.",
+	["purchase-failed"] = "Building failed. Nothing was taken.",
 	unverified = "The result could not be checked. Please look at your inventory.",
 }
 local DEFAULT_MESSAGE = "That is not possible right now."
@@ -217,20 +230,61 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return if ok and type(worn) == "table" then worn else nil
 	end
 
-	-- Runs one inventory call and returns (observed change >= 0 or nil when unknown, code).
-	-- sign is -1 for remove and 1 for grant. The return value of the call is only a message hint.
-	local function observe(name: string, sign: number, player: any, itemId: string, n: number): (number?, any)
-		local before = readInventory(player)
-		if before == nil then
-			return 0, nil -- not called, so nothing changed
+	-- The entries of the chest, or nil while the player has no item record or they cannot be read.
+	local function readChest(player: any): { any }?
+		local ok, entries = pcall(port.stash.entries, player)
+		if not ok or type(entries) ~= "table" then
+			return nil
 		end
-		local callOk, _, code = pcall(port[name], player, itemId, n)
-		local after = readInventory(player)
-		if after == nil then
-			return nil, nil
+		local record = records[player]
+		if record ~= nil then
+			record.hadChest = true
 		end
-		local delta = ((after[itemId] or 0) - (before[itemId] or 0)) * sign
-		return math.clamp(delta, 0, n), if callOk then code else nil
+		return entries
+	end
+
+	local function totalsOf(entries: { any }?): { [string]: number }
+		local totals: { [string]: number } = {}
+		for _, entry in ipairs(entries or {}) do
+			totals[entry.itemId] = (totals[entry.itemId] or 0) + entry.quantity
+		end
+		return totals
+	end
+
+	-- The section with the content of the moment, for one calculation of Settlement.
+	local function contentOf(player: any, record: any): any
+		return settlement.withContent(record.section, readChest(player) or {})
+	end
+
+	-- The section after a calculation. Its content is dropped: the ledger has it.
+	local function keepSection(record: any, section: any)
+		record.section = settlement.withoutContent(section)
+	end
+
+	-- Runs port.stash.deposit (sign 1) or withdraw (sign -1) and answers "done", "none" or "unknown" from the chest
+	-- before and after it, plus the code of the call, which is only a message hint.
+	local function move(
+		name: string,
+		sign: number,
+		player: any,
+		itemId: string,
+		n: number,
+		before: any,
+		after: any
+	): (string, any)
+		local held = readChest(player)
+		if held == nil then
+			return "none", nil -- not called, so nothing changed
+		end
+		local change = settlement.changeOf(before.stash.instances, after.stash.instances)
+		local callOk, _, code = pcall(port.stash[name], player, itemId, n, change)
+		local now = readChest(player)
+		if now == nil then
+			return "unknown", nil
+		end
+		local delta = ((totalsOf(now)[itemId] or 0) - (totalsOf(held)[itemId] or 0)) * sign
+		return if delta == n then "done" elseif delta == 0 then "none" else "unknown",
+			if callOk then code else nil
 	end
 
 	local function depositsEnabled(): boolean
@@ -273,20 +327,6 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return nil -- Settlement answers 'deposit-not-enabled'
 	end
 
-	local function stashTotals(section: any): { [string]: number }
-		local totals: { [string]: number } = {}
-		for _, instance in ipairs(section.stash.instances) do
-			totals[instance.itemId] = (totals[instance.itemId] or 0) + instance.quantity
-		end
-		return totals
-	end
-
-	local function withQuantity(request: any, quantity: number): any
-		local copy = table.clone(request)
-		copy.quantity = quantity
-		return copy
-	end
-
 	-- Tells the wiring the workbench level when it differs from the last announced one (port.workbenchChanged).
 	local function announceLevel(player: any, record: any)
 		local level = record.section.workbenchLevel
@@ -301,9 +341,9 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return validInteger(level, 2, settlement.MAX_LEVEL)
 	end
 
-	-- Every operation returns (ok, code, lost?).
-	local function deposit(player: any, record: any, request: any, inventory: any): (boolean, string, any?)
-		local base = record.section
+	-- Every operation returns (ok, code).
+	local function deposit(player: any, record: any, request: any, inventory: any): (boolean, string)
+		local base = contentOf(player, record)
 		local rules = policy(player, record, request.itemId)
 		local plan = settlement.deposit(inventory, base, request, getItem, rules)
 		if plan.ok and plan.replayed then
@@ -317,125 +357,73 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		elseif not plan.ok then
 			return false, plan.reason
 		end
-		local moved = observe("remove", -1, player, request.itemId, request.quantity)
-		if moved == nil then
-			warnText("deposit outcome unknown, not credited: " .. request.quantity .. "x " .. request.itemId)
-			return false, "unverified"
-		elseif moved == 0 then
+		local outcome = move("deposit", 1, player, request.itemId, request.quantity, base, plan.section)
+		if outcome == "none" then
 			return false, "remove-failed"
-		end
-		if moved == request.quantity then
-			record.section = plan.section
-			return true, "deposited"
-		end
-		-- Credit-back: what really left the inventory is stored without any capacity, cap or grid check.
-		local creditRules = table.clone(rules)
-		creditRules.credit = true
-		local partial =
-			settlement.deposit(inventory, base, withQuantity(request, moved), getItem, creditRules)
-		if not partial.ok then
-			warnText("partial deposit could not be stored: " .. moved .. "x " .. request.itemId)
+		elseif outcome == "unknown" then
+			warnText("deposit outcome unknown: " .. request.quantity .. "x " .. request.itemId)
 			return false, "unverified"
 		end
-		record.section = partial.section
-		return true, "partial"
+		keepSection(record, plan.section)
+		return true, "deposited"
 	end
 
-	local function withdraw(player: any, record: any, request: any, inventory: any): (boolean, string, any?)
-		local base = record.section
+	local function withdraw(player: any, record: any, request: any, inventory: any): (boolean, string)
+		local base = contentOf(player, record)
 		local plan = settlement.withdraw(inventory, base, request, getItem)
 		if not plan.ok then
 			return false, plan.reason
 		elseif plan.replayed then
 			return true, "replayed"
 		end
-		record.section = plan.section -- debit first
-		local moved, code = observe("grant", 1, player, request.itemId, request.quantity)
-		if moved == nil then
-			warnText(
-				"withdraw outcome unknown, stash stays debited: "
-					.. request.quantity
-					.. "x "
-					.. request.itemId
-			)
-			return false, "unverified"
-		elseif moved == request.quantity then
-			return true, "withdrawn"
-		elseif moved == 0 then
-			record.section = base
+		local outcome, code =
+			move("withdraw", -1, player, request.itemId, request.quantity, base, plan.section)
+		if outcome == "none" then
 			return false, if code == "full" then "inventory-full" else "grant-failed"
-		end
-		local partial = settlement.withdraw(inventory, base, withQuantity(request, moved), getItem)
-		if not partial.ok then
-			warnText("partial withdraw, stash stays debited in full: " .. request.itemId)
+		elseif outcome == "unknown" then
+			warnText("withdraw outcome unknown: " .. request.quantity .. "x " .. request.itemId)
 			return false, "unverified"
 		end
-		record.section = partial.section
-		return true, "partial"
+		keepSection(record, plan.section)
+		return true, "withdrawn"
 	end
 
-	-- Takes the whole cost out of the inventory. Returns (complete, removed, lost): what was seen leaving, and what
-	-- has an unknown outcome.
-	local function takeCost(player: any, cost: { [string]: number }): (boolean, { any }, { any })
-		local ids: { string } = {}
-		for itemId in pairs(cost) do
-			table.insert(ids, itemId)
+	-- Takes a whole price out of the inventory. true, or false plus the answer of the failed operation.
+	local function pay(player: any, cost: { [string]: number }, failed: string): (boolean, string)
+		local before = readInventory(player)
+		if before == nil then
+			return false, failed -- not called, so nothing changed
 		end
-		table.sort(ids)
-		local removed: { any } = {}
-		local lost: { any } = {}
-		for _, itemId in ipairs(ids) do
-			local moved = observe("remove", -1, player, itemId, cost[itemId])
-			if moved == nil then
-				-- Unknown: refunding could duplicate, so it is reported as lost instead.
-				table.insert(lost, { itemId = itemId, count = cost[itemId] })
-			elseif moved > 0 then
-				table.insert(removed, { itemId = itemId, count = moved })
-			end
-			if moved ~= cost[itemId] then
-				return false, removed, lost
-			end
+		pcall(port.pay, player, table.clone(cost))
+		local after = readInventory(player)
+		local paid, touched = after ~= nil, after == nil
+		for itemId, count in pairs(if after then cost else {}) do
+			local gone = (before[itemId] or 0) - ((after :: any)[itemId] or 0)
+			paid = paid and gone == count
+			touched = touched or gone ~= 0
 		end
-		return true, removed, lost
+		if paid then
+			return true, ""
+		elseif touched then
+			warnText("payment outcome unknown: " .. failed)
+			return false, "unverified"
+		end
+		return false, failed
 	end
 
-	-- Gives back what takeCost removed and returns the answer of the failed operation: `code`, or "materials-lost"
-	-- when something is not confirmed to be back.
-	local function refund(
-		player: any,
-		removed: { any },
-		lost: { any },
-		kind: string,
-		code: string
-	): (boolean, string, any?)
-		for _, entry in ipairs(removed) do
-			local returned = observe("grant", 1, player, entry.itemId, entry.count) or 0
-			if returned < entry.count then
-				table.insert(lost, { itemId = entry.itemId, count = entry.count - returned })
-			end
-		end
-		if #lost == 0 then
-			return false, code
-		end
-		for _, entry in ipairs(lost) do
-			warnText(kind .. " refund not confirmed: " .. entry.count .. "x " .. entry.itemId)
-		end
-		return false, "materials-lost", lost
-	end
-
-	local function upgrade(player: any, record: any, request: any, inventory: any): (boolean, string, any?)
-		local plan = settlement.upgrade(inventory, record.section, request)
+	local function upgrade(player: any, record: any, request: any, inventory: any): (boolean, string)
+		local plan = settlement.upgrade(inventory, contentOf(player, record), request)
 		if not plan.ok then
 			return false, plan.reason
 		elseif plan.replayed then
 			return true, "replayed"
 		end
-		local cost = settlement.UPGRADE_COSTS[record.section.workbenchLevel]
-		local complete, removed, lost = takeCost(player, cost)
-		if not complete then
-			return refund(player, removed, lost, "upgrade", "upgrade-failed")
+		local paid, refusal =
+			pay(player, settlement.UPGRADE_COSTS[record.section.workbenchLevel], "upgrade-failed")
+		if not paid then
+			return false, refusal
 		end
-		record.section = plan.section
+		keepSection(record, plan.section)
 		announceLevel(player, record)
 		return true, "upgraded"
 	end
@@ -489,20 +477,18 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		pcall(port.changed, player, stage, plot)
 	end
 
-	-- Stage and stash.capacity (W*H) change in one step; the section revision moves with it.
-	local function setStage(record: any, state: any)
+	-- The section with the capacity (W*H) of a stage; its revision moves with it. It changes nothing.
+	local function stagedSection(record: any, stage: string): any
 		local section = settlement.normalize(record.section)
-		local w, h = port.hideout.grid(state.stage)
+		local w, h = port.hideout.grid(stage)
 		if w ~= nil and h ~= nil then
 			section.stash.capacity = settlement.gridCapacity(w, h)
-			section.stash.overflow = if #section.stash.instances > section.stash.capacity then true else nil
 		end
 		section.revision += 1
-		record.section = section
-		record.hideout = state
+		return section
 	end
 
-	local function purchase(player: any, record: any, request: any, inventory: any): (boolean, string, any?)
+	local function purchase(player: any, record: any, request: any, inventory: any): (boolean, string)
 		if port.hideout == nil or record.hideout == nil or not is("canPurchase", player) then
 			return false, "purchases-unavailable"
 		end
@@ -535,21 +521,23 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			record.plot = id
 			reserved = true
 		end
-		local complete, removed, lost = takeCost(player, cost)
-		if complete then
-			local ok, err = pcall(setStage, record, plan.state)
-			if not ok then
-				warnText("purchase not applied: " .. tostring(err))
-				complete = false
-			end
+		-- Complete before anything is paid: nothing can fail after the payment.
+		local built, section = pcall(stagedSection, record, plan.state.stage)
+		local paid, refusal = false, "purchase-failed"
+		if built then
+			paid, refusal = pay(player, cost, "purchase-failed")
+		else
+			warnText("purchase not applied: " .. tostring(section))
 		end
-		if not complete then
+		if not paid then
 			if reserved then
 				pcall(port.plots.release, plotKey(player))
 				record.plot = nil
 			end
-			return refund(player, removed, lost, "purchase", "purchase-failed")
+			return false, refusal
 		end
+		keepSection(record, section)
+		record.hideout = plan.state
 		if records[player] ~= record then
 			return true, "purchased" -- left meanwhile: leave has already released the plot
 		end
@@ -561,11 +549,6 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 
 	local operations: { [string]: any } =
 		{ deposit = deposit, withdraw = withdraw, upgrade = upgrade, purchase = purchase }
-
-	local function itemName(itemId: string): string
-		local def = getItem(itemId)
-		return if type(def) == "table" and type(def.Name) == "string" then def.Name else itemId
-	end
 
 	-- A sorted copy of the stack ids per item (sorted, so an unchanged state stays equal in sameView). An item with
 	-- anything unexpected in its list is left out: its row then follows the rule per itemId.
@@ -590,7 +573,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 
 	-- The stash as a grid for the panel: { width, height, cells = { { itemId, quantity, x, y, w, h } }, unplaced = {
 	-- { itemId, quantity } } }, or nil without a stage or grid. Cached per section revision and stage.
-	local function gridView(player: any, record: any): any?
+	local function gridView(player: any, record: any, entries: { any }): any?
 		local stage = stageOf(record)
 		if stage == "none" or port.grid == nil then
 			return nil
@@ -602,10 +585,10 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		local ok, grid = pcall(port.grid, player, stage)
 		local view = nil
 		if ok and type(grid) == "table" then
-			local laidOk, placed, unplaced = pcall(settlement.layout, record.section.stash.instances, grid)
+			local laidOk, placed, unplaced = pcall(settlement.layout, entries, grid)
 			if laidOk then
 				local cells = {}
-				for _, inst in ipairs(record.section.stash.instances) do
+				for _, inst in ipairs(entries) do
 					local spot = placed[inst.instanceId]
 					local def = if spot then grid.defs(inst.itemId) else nil
 					if spot and def then
@@ -638,6 +621,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			return nil
 		end
 		local section = record.section
+		local entries = readChest(player) or {} -- empty while the player has no item record yet
 		local function sorted(counts: { [string]: number }): { any }
 			local list = {}
 			for itemId, count in pairs(counts) do
@@ -676,12 +660,12 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			workbenchLevel = section.workbenchLevel,
 			maxLevel = settlement.MAX_LEVEL,
 			cost = priced(settlement.UPGRADE_COSTS[section.workbenchLevel]),
-			stash = sorted(stashTotals(section)),
-			stacks = #section.stash.instances,
+			stash = sorted(totalsOf(entries)),
+			stacks = #entries,
 			capacity = section.stash.capacity,
 			depositable = depositList,
 			depositEnabled = depositsEnabled(),
-			stashGrid = gridView(player, record),
+			stashGrid = gridView(player, record, entries),
 			hideout = if record.hideout
 				then {
 					stage = record.hideout.stage,
@@ -695,22 +679,8 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		}
 	end
 
-	local function answer(
-		player: any,
-		request: any,
-		ok: boolean,
-		code: string,
-		lost: any?,
-		light: boolean?
-	): any
+	local function answer(player: any, request: any, ok: boolean, code: string, light: boolean?): any
 		local message = MESSAGES[code] or DEFAULT_MESSAGE
-		if lost then
-			local parts = {}
-			for _, entry in ipairs(lost) do
-				table.insert(parts, entry.count .. "x " .. itemName(entry.itemId))
-			end
-			message ..= " " .. table.concat(parts, ", ")
-		end
 		local opId = if type(request) == "table" then request.opId else nil
 		if type(opId) ~= "string" or #opId > settlement.MAX_OP_ID_LENGTH then
 			opId = nil
@@ -720,7 +690,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			local viewOk, view = pcall(session.view, player)
 			state = if viewOk then view else nil
 		end
-		return { ok = ok, code = code, message = message, opId = opId, lost = lost, state = state }
+		return { ok = ok, code = code, message = message, opId = opId, state = state }
 	end
 
 	-- Shape and bounds of an untrusted request; returns a clean copy or a refusal code.
@@ -764,7 +734,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return clean, nil
 	end
 
-	local function run(player: any, record: any, request: any): (boolean, string, any?)
+	local function run(player: any, record: any, request: any): (boolean, string)
 		if not is("isLoaded", player) then
 			return false, "not-loaded"
 		elseif not is("alive", player) then
@@ -791,7 +761,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 	-- Moves one item's arrived loot, stack by stack, until it is through or a call moves less. Returns the units of
 	-- the complete calls.
 	local function moveLoot(player: any, record: any, itemId: string, wanted: number): number
-		local total = math.min(wanted, stashTotals(record.section)[itemId] or 0)
+		local total = math.min(wanted, totalsOf(readChest(player))[itemId] or 0)
 		local left = total
 		while left > 0 and records[player] == record do
 			local inventory = readInventory(player)
@@ -857,7 +827,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			return
 		end
 		local before = readInventory(player)
-		if before == nil then
+		if before == nil or readChest(player) == nil then
 			return
 		end
 		local equipped = record.equipped or {}
@@ -925,6 +895,81 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		end
 	end
 
+	-- What this version can store of an arriving stash. The rest is reported: no later try could store it.
+	local function storable(stash: any): { [string]: number }
+		local out: { [string]: number } = {}
+		local dropped: { string } = {}
+		for itemId, count in pairs(stash) do
+			local known, def = pcall(getItem, itemId)
+			if known and type(def) == "table" and validInteger(count, 1, 1e9) then
+				out[itemId] = count
+			elseif count ~= 0 then
+				table.insert(dropped, tostring(count) .. "x " .. tostring(itemId))
+			end
+		end
+		if #dropped > 0 then
+			table.sort(dropped)
+			warnText("import without items this place cannot store, lost: " .. table.concat(dropped, ", "))
+		end
+		return out
+	end
+
+	-- Stores one arrived stash in one commit. false = it has to wait, nothing was changed.
+	local function storeImport(player: any, record: any, entry: any): boolean
+		local held = readChest(player)
+		if held == nil then
+			return false -- no item record yet
+		end
+		local base = settlement.withContent(record.section, held)
+		local plan = settlement.import(base, entry.stash, entry.id, getItem)
+		local reason = plan.reason
+		if plan.ok and not plan.replayed and next(entry.stash) ~= nil then
+			local change = settlement.changeOf(base.stash.instances, plan.section.stash.instances)
+			local called, _, code = pcall(port.stash.import, player, change)
+			local after = readChest(player)
+			local now = totalsOf(after)
+			local before = totalsOf(held)
+			local complete, touched = true, after == nil
+			for itemId, count in pairs(entry.stash) do
+				local delta = (now[itemId] or 0) - (before[itemId] or 0)
+				complete = complete and delta == count
+				touched = touched or delta > 0
+			end
+			if not complete and not touched then
+				plan = { ok = false }
+				reason = if called then code else "error"
+			elseif not complete then
+				-- Never by one commit. Trying again could double what is there.
+				warnText("import outcome unknown, not repeated: " .. entry.id)
+			end
+		end
+		if not plan.ok then
+			if not entry.warned then
+				entry.warned = true
+				warnText("import waits: " .. tostring(reason))
+			end
+			return false
+		end
+		keepSection(record, plan.section)
+		record.imported[entry.id] = true
+		local extras = entry.extras
+		if extras and not plan.replayed then
+			if extras.weapons and port.importWeapons then
+				local ok, err = pcall(port.importWeapons, player, extras.weapons)
+				if not ok then
+					warnText("weapon records not imported: " .. tostring(err))
+				end
+			end
+			for itemId, count in pairs(extras.loot or {}) do
+				if validInteger(count, 1, 1e9) and count <= (entry.stash[itemId] or 0) then
+					addLoot(record, itemId, count)
+				end
+			end
+			addEquipped(record, extras.equipped or {})
+		end
+		return true
+	end
+
 	-- Applies waiting imports once nothing else holds the section.
 	local function applyImports(player: any, record: any)
 		if record.busy or record.frozen then
@@ -933,49 +978,31 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		local pending = record.pending
 		record.pending = {}
 		for _, entry in ipairs(pending) do
-			-- The ledger forgets after 32 operations (loot delivery writes one per stack), so ids are kept here.
+			-- The operation list forgets after 32 operations (loot delivery writes one per stack), so ids are kept here.
 			if record.imported[entry.id] then
 				continue
 			end
-			-- The stage first: it stays even when the stash import below is refused. The higher stage wins.
+			-- The stage first: it counts even while the stash below has to wait. The higher stage wins.
 			local stage = if entry.extras then entry.extras.stage else nil
 			if validStage(stage) and record.hideout ~= nil and rankOf(stage) > rankOf(stageOf(record)) then
 				local state = table.clone(record.hideout)
 				state.stage = stage
 				state.revision += 1
-				setStage(record, state)
+				keepSection(record, stagedSection(record, stage))
+				record.hideout = state
 			end
 			local level = if entry.extras then entry.extras.workbench else nil
 			if validLevel(level) and level > record.section.workbenchLevel then
 				local section = settlement.normalize(record.section)
 				section.workbenchLevel = level
 				section.revision += 1
-				record.section = section
+				keepSection(record, section)
 			end
 			ensurePlot(player, record)
 			announce(player, record)
 			announceLevel(player, record)
-			local result = settlement.import(record.section, entry.stash, entry.id, getItem)
-			if result.ok then
-				record.section = result.section
-				record.imported[entry.id] = true
-				local extras = entry.extras
-				if extras and not result.replayed then
-					if extras.weapons and port.importWeapons then
-						local ok, err = pcall(port.importWeapons, player, extras.weapons)
-						if not ok then
-							warnText("weapon records not imported: " .. tostring(err))
-						end
-					end
-					for itemId, count in pairs(extras.loot or {}) do
-						if validInteger(count, 1, 1e9) and count <= (entry.stash[itemId] or 0) then
-							addLoot(record, itemId, count)
-						end
-					end
-					addEquipped(record, extras.equipped or {})
-				end
-			else
-				warnText("import refused, items lost: " .. tostring(result.reason))
+			if not storeImport(player, record, entry) then
+				table.insert(record.pending, entry)
 			end
 		end
 	end
@@ -992,22 +1019,22 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 	function session.handle(player: any, raw: any): any
 		local record = records[player]
 		if record == nil then
-			return answer(player, raw, false, "unavailable", nil, true)
+			return answer(player, raw, false, "unavailable", true)
 		end
 		if record.busy then
-			return answer(player, raw, false, "busy", nil, true)
+			return answer(player, raw, false, "busy", true)
 		end
 		if record.frozen then
 			return answer(player, raw, false, "travelling")
 		end
 		local clockOk, now = pcall(port.clock)
 		if not clockOk or type(now) ~= "number" or now < record.readyAt then
-			return answer(player, raw, false, "rate-limited", nil, true)
+			return answer(player, raw, false, "rate-limited", true)
 		end
 		record.readyAt = now + SettlementSession.MIN_INTERVAL
 
 		record.busy = true
-		local callOk, ok, code, lost = pcall(function(): (boolean, string, any?)
+		local callOk, ok, code = pcall(function(): (boolean, string)
 			local request, refusal = parse(raw)
 			if request == nil then
 				return false, refusal :: string
@@ -1034,7 +1061,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			warnText("request failed: " .. tostring(ok))
 			return answer(player, raw, false, "internal-error")
 		end
-		return answer(player, raw, ok, code, lost)
+		return answer(player, raw, ok, code)
 	end
 
 	-- A NEW section starts with the live-tuned capacity (optional port.stashCapacity() -> integer, epic #1).
@@ -1045,10 +1072,10 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		if port.stashCapacity ~= nil then
 			local ok, capacity = pcall(port.stashCapacity)
 			if ok and validInteger(capacity, 1, 1000) then
-				section.stash.capacity = capacity
+				section.stash.capacity = math.min(capacity, settlement.MAX_STACKS)
 			end
 		end
-		return section
+		return settlement.withoutContent(section)
 	end
 
 	function session.join(player: any)
@@ -1060,7 +1087,10 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 				pending = {},
 				readyAt = -math.huge,
 				imported = {}, -- [id] = true for every applied import
+				hadChest = false, -- the item record of the player was seen
 				departures = 0,
+				travelling = nil, -- the waiting imports that are part of the running departure
+				departed = nil, -- the content belongs to another server, but could not be taken out yet
 				packed = nil, -- units taken out of the backpack and the slots for the running departure
 				packedEquipped = nil, -- [slot] = item id: which of them were worn
 				loot = nil, -- arrived or returned units that still have to reach the inventory
@@ -1088,6 +1118,51 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return if record then record.section.workbenchLevel else nil
 	end
 
+	-- Everything a departure takes along besides the chest: what the waiting imports hold. Adds their items to `counts`
+	-- and answers their weapon records (before the ones of the chest, whose newest belong to the loadout), the higher
+	-- stage and the higher workbench level.
+	local function packImports(
+		record: any,
+		counts: { [string]: number },
+		weapons: any
+	): (any, string?, number?)
+		local stage, level = stageOf(record), record.section.workbenchLevel
+		local lists: { any } = {}
+		local seen: { [string]: boolean } = {}
+		for _, entry in ipairs(record.pending) do
+			if record.imported[entry.id] or seen[entry.id] then
+				continue
+			end
+			seen[entry.id] = true
+			for itemId, count in pairs(entry.stash) do
+				counts[itemId] = (counts[itemId] or 0) + count
+			end
+			local extras = entry.extras or {}
+			table.insert(lists, extras.weapons)
+			if
+				validStage(extras.stage)
+				and record.hideout ~= nil
+				and rankOf(extras.stage) > rankOf(stage)
+			then
+				stage = extras.stage
+			end
+			level = math.max(level, extras.workbench or 1)
+		end
+		if #lists > 0 then
+			table.insert(lists, weapons)
+			weapons = {}
+			for _, list in ipairs(lists) do
+				for itemId, items in pairs(if type(list) == "table" then list else {}) do
+					weapons[itemId] = weapons[itemId] or {}
+					for _, item in ipairs(if type(items) == "table" then items else {}) do
+						table.insert(weapons[itemId], item)
+					end
+				end
+			end
+		end
+		return weapons, if stage ~= "none" then stage else nil, if validLevel(level) then level else nil
+	end
+
 	-- Moves everything carried beyond the starter kit and everything worn into the chest. Returns (packed, nil,
 	-- slots of the worn units) or (nil, code); with a code, whatever had already moved is marked for the way back.
 	local function pack(player: any, record: any): ({ [string]: number }?, string?, { [string]: string }?)
@@ -1104,40 +1179,53 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 				table.insert(ids, itemId)
 			end
 		end
-		local all = table.clone(wanted)
-		for _, itemId in pairs(worn) do
-			all[itemId] = (all[itemId] or 0) + 1
-		end
-		if next(all) == nil then
+		if #ids == 0 and next(worn) == nil then
 			return {}, nil, {}
+		end
+		if readChest(player) == nil then
+			return nil, "not_ready"
+		end
+		-- Next to the limit of the ledger the chest first makes room, or the player could never leave.
+		local full = contentOf(player, record)
+		if #full.stash.instances > settlement.MAX_STACKS - SettlementSession.PACK_STACKS then
+			local after = settlement.makeRoom(full, SettlementSession.PACK_STACKS)
+			pcall(port.stash.import, player, settlement.changeOf(full.stash.instances, after.stash.instances))
+			record.section.revision += 1
 		end
 		table.sort(ids)
 		record.departures += 1
-		local id = "departure:" .. record.departures
-		-- Planned first: nothing is removed unless the chest can take all of it.
-		local plan = settlement.import(record.section, all, id, getItem)
-		if not plan.ok then
-			warnText("departure refused, the chest cannot take the backpack: " .. tostring(plan.reason))
-			return nil, "invalid"
-		end
 		local moved: { [string]: number } = {}
-		local short = false
-		for _, itemId in ipairs(ids) do
-			local n = observe("remove", -1, player, itemId, wanted[itemId])
-			if n == nil then
-				warnText("packing outcome unknown, not credited: " .. wanted[itemId] .. "x " .. itemId)
-			elseif n > 0 then
-				moved[itemId] = n
+		local short, code = false, "not_removed"
+		for index, itemId in ipairs(ids) do
+			local n = wanted[itemId]
+			local base = contentOf(player, record)
+			-- No capacity, cap or grid check: a departure always finds room.
+			local plan = settlement.deposit(inventory, base, {
+				opId = "departure:" .. record.departures .. ":" .. index,
+				expectedRevision = base.revision,
+				itemId = itemId,
+				quantity = n,
+			}, getItem, { securedItems = { [itemId] = true }, credit = true })
+			if not plan.ok then
+				warnText("departure refused, the chest cannot take the backpack: " .. tostring(plan.reason))
+				short, code = true, "invalid"
+				break
 			end
-			if n ~= wanted[itemId] then
+			local outcome = move("deposit", 1, player, itemId, n, base, plan.section)
+			if outcome ~= "done" then
+				if outcome == "unknown" then
+					warnText("packing outcome unknown, not credited: " .. n .. "x " .. itemId)
+				end
 				short = true
 				break
 			end
+			keepSection(record, plan.section)
+			moved[itemId] = n
 		end
 		local slots: { [string]: string } = {}
 		if not short and next(worn) then
-			-- Last, because nothing after it can refuse the departure.
 			pcall(port.detachWorn, player)
+			record.section.revision += 1
 			local left = readWorn(player)
 			if left == nil then
 				warnText("packing outcome of the worn equipment unknown, not credited")
@@ -1153,20 +1241,12 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 				end
 			end
 		end
-		if next(moved) then
-			local result = settlement.import(record.section, moved, id, getItem)
-			if not result.ok then
-				warnText("packed items could not be stored, lost: " .. tostring(result.reason))
-				return nil, "invalid"
-			end
-			record.section = result.section
-		end
 		if short then
 			for itemId, n in pairs(moved) do
 				addLoot(record, itemId, n)
 			end
 			addEquipped(record, slots)
-			return nil, "not_removed"
+			return nil, code
 		end
 		return moved, nil, slots
 	end
@@ -1192,25 +1272,41 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			settle(player, record)
 			return nil, if ok then code else "not_ready"
 		end
+		local entries = readChest(player)
+		if entries == nil and record.hadChest then
+			return nil, "not_ready" -- the item record is gone: the player is leaving
+		end
 		record.frozen = true
 		record.packed = packed
 		record.packedEquipped = slots
-		local weapons = nil
+		record.travelling = table.clone(record.pending)
+		local exported = nil
 		if port.exportWeapons then
-			local exported, value = pcall(port.exportWeapons, player)
-			weapons = if exported then value else nil
+			local called, value = pcall(port.exportWeapons, player)
+			exported = if called then value else nil
 		end
-		return stashTotals(record.section),
+		local items = totalsOf(entries)
+		local weapons, stage, workbench = packImports(record, items, exported)
+		return items,
 			nil,
 			{
 				loadout = if next(packed :: any) then table.clone(packed :: any) else nil,
 				weapons = weapons,
 				equipped = if next(slots :: any) then table.clone(slots :: any) else nil,
-				stage = if stageOf(record) ~= "none" then stageOf(record) else nil,
-				workbench = if validLevel(record.section.workbenchLevel)
-					then record.section.workbenchLevel
-					else nil,
+				stage = stage,
+				workbench = workbench,
 			}
+	end
+
+	-- true = the chest is empty, or there is no item record any more.
+	local function emptyChest(player: any): boolean
+		local held = readChest(player)
+		if held == nil or #held == 0 then
+			return true
+		end
+		pcall(port.stash.clear, player)
+		held = readChest(player)
+		return held == nil or #held == 0
 	end
 
 	function session.release(player: any, travelled: boolean)
@@ -1218,14 +1314,28 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		if record == nil or not record.frozen then
 			return
 		end
-		if travelled then
-			local section = settlement.normalize(record.section)
-			section.stash.instances = {}
-			section.stash.overflow = nil
-			section.revision += 1
-			record.section = section
-			record.loot = nil -- it left with the chest
+		if travelled or record.departed then
+			-- Gone with the copy, whatever happens to the chest.
+			for _, entry in ipairs(record.travelling or {}) do
+				record.imported[entry.id] = true
+			end
+			local waiting = {}
+			for _, entry in ipairs(record.pending) do
+				if not record.imported[entry.id] then
+					table.insert(waiting, entry)
+				end
+			end
+			record.pending = waiting
+			record.travelling = nil
+			record.loot = nil
 			record.equipped = nil
+			record.departed = true
+			if not emptyChest(player) then
+				warnText("the chest could not be emptied after a departure; it stays locked")
+				return
+			end
+			record.departed = nil
+			record.section.revision += 1
 			if port.clearWeapons then
 				pcall(port.clearWeapons, player)
 			end
@@ -1235,20 +1345,21 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			end
 			addEquipped(record, record.packedEquipped or {})
 		end
+		record.travelling = nil
 		record.packed = nil
 		record.packedEquipped = nil
 		record.frozen = false
 		settle(player, record)
 	end
 
-	-- true = stored now or queued for the end of the running operation or freeze.
+	-- true = stored now or queued (see the header, waiting imports).
 	function session.import(player: any, stash: { [string]: number }, id: string, extras: any): boolean
 		local record = records[player]
 		if record == nil then
 			return false
 		end
 		table.insert(record.pending, {
-			stash = table.clone(stash),
+			stash = storable(stash),
 			id = id,
 			extras = if extras
 				then {
@@ -1273,12 +1384,12 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		elseif importedId ~= nil and not record.imported[importedId] then
 			return nil
 		end
-		local carried, worn = readInventory(player), readWorn(player)
-		if carried == nil or worn == nil then
+		local carried, worn, entries = readInventory(player), readWorn(player), readChest(player)
+		if carried == nil or worn == nil or entries == nil then
 			return nil
 		end
 		worn = table.clone(worn)
-		local chest = stashTotals(record.section)
+		local chest = totalsOf(entries)
 		-- Pieces still waiting in the chest for the starter kit count as worn, or a save before it would undress them.
 		local waiting = table.clone(record.loot or {})
 		for slot, itemId in pairs(record.equipped or {}) do
@@ -1297,12 +1408,11 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		}
 	end
 
-	-- Call when the inventory was loaded or the starter kit applied.
+	-- Call when the inventory was loaded or the starter kit applied. Imports that waited for it are stored first.
 	function session.deliverLoot(player: any)
 		local record = records[player]
 		if record then
-			deliverLoot(player, record)
-			applyImports(player, record)
+			settle(player, record)
 		end
 	end
 

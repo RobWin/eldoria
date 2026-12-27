@@ -120,7 +120,7 @@ Paid flows never grant from the client: `MarketplaceService.ProcessReceipt` -> `
 
 ### Slice B1 status (session logic; wired session-only on the hub since the hideout slices B2/C)
 - `Settlement.layout` packs on a flat occupancy board (same first-fit rules as `GridInventory.autoPlace`; a full 10x36 house no longer stalls). `stash.capacity` is set to W*H together with the stage. `port.grid(player, stage)` is per player.
-- `SettlementSession.handle` takes the intent `{ kind = "purchase", opId, expectedRevision (hideout revision), toStage }`: plan (`Hideout.plan`) -> price check -> reserve a plot (`HideoutPlots`, first purchase only, one plot >= 96 per userId) -> remove the price -> commit. Grant permission is the injected `port.canPurchase`; without it nothing changes ("purchases not available").
+- `SettlementSession.handle` takes the intent `{ kind = "purchase", opId, expectedRevision (hideout revision), toStage }`: plan (`Hideout.plan`) -> price check -> reserve a plot (`HideoutPlots`, first purchase only, one plot >= 96 per userId) -> build the next section -> pay the price in one commit -> take it over. Grant permission is the injected `port.canPurchase`; without it nothing changes ("purchases not available").
 - The stage travels as an optional field through freeze/import, the transit record, `RealmReturn` and `ExpeditionWorld` (ADR 0024). Wired later: remotes, client, plots and buildings (`EldoriaSettlement.server.luau`, `HideoutBuilder`, decisions in `HideoutRules`). Not done: Studio run evidence, saves (#12).
 
 ## 10. Proposed issue structure

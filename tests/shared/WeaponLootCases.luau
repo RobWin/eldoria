@@ -316,7 +316,7 @@ local cases: { Case } = {
 				'elseif data.Type == "Tool" then\n\t\twearFromGrid(player, itemId)',
 				"equipToolEvent.Event:Connect(function(player)",
 				"reconcileHandTools(player)",
-				"SurvivorCorePort.setEquipmentMoved(function(p, limbo)",
+				"SurvivorCorePort.setEquipmentMoved(function(p)",
 				"syncInventory(p, true)",
 				"player.CharacterAdded:Connect(function(character)",
 				"reconcileHandTools(player)",

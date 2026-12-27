@@ -624,6 +624,226 @@ local cases: { Case } = {
 			end
 		end,
 	},
+	{
+		name = "first success sample: usable only with terrain under all three markers",
+		run = function(s)
+			local c = s.config
+			check(c.sampleUsable(5, 6, 7), "all heights")
+			check(c.sampleUsable(0, -3, 2.5), "zero and negative are heights")
+			check(not c.sampleUsable(nil, 6, 7), "no start terrain")
+			check(not c.sampleUsable(5, nil, 7), "no chest terrain")
+			check(not c.sampleUsable(5, 6, nil), "no bandit terrain")
+			check(not c.sampleUsable(5, 0 / 0, 7), "nan")
+			check(not c.sampleUsable(5, math.huge, 7), "inf")
+			check(c.SAMPLE_MODEL == "StartSample" and c.SAMPLE_CHEST_MODEL == "SampleChest", "names")
+		end,
+	},
+	{
+		name = "first success sample wiring: server-side move, static key, invisible chest, no cart, one claimant",
+		run = function(s)
+			local world = s.read("src/server/FirstSuccessWorld.luau")
+			for _, needle in
+				{
+					"RealmWorld.hold(character)",
+					"pcall(RealmWorld.stream, player, startPoint)",
+					"RealmWorld.place(character, startPoint)",
+					"encounter.accessKey = sample.chest",
+					"ContainerAccess.unregister(accessKey)",
+					"container = accessKey",
+					"descendant.Transparency = 1",
+					"descendant.CanCollide = false",
+					"descendant.CanQuery = false",
+					"if sampleClaim == encounter then",
+					"if encounter.holding then",
+					"FirstSuccessConfig.sampleUsable(",
+				}
+			do
+				check(has(world, needle), needle)
+			end
+			check(
+				not has(world, "sample.chest:Destroy") and not has(world, "sample.model:Destroy"),
+				"static parts stay"
+			)
+			local function at(needle: string): number
+				return (string.find(world, needle, 1, true) or 0)
+			end
+			check(
+				at("ContainerAccess.unregister(accessKey)") < at("sampleClaim = nil"),
+				"claim freed after unregister"
+			)
+			check(not has(world, "RealmEntry") and not has(world, "RealmPlan"), "no realm entry or plan")
+			local client = s.read("src/client/EldoriaFirstSuccess.client.luau")
+			check(has(client, "Enum.RenderPriority.Last.Value"), "last render priority")
+			check(not has(client, "area:GetPivot()"), "mood centre is the start part, not the model pivot")
+			check(
+				has(client, "FirstSuccessConfig.SAMPLE_START") and has(client, 'start:IsA("BasePart")'),
+				"mood centre from the SAMPLE_START part"
+			)
+			check(
+				has(client, 'player:GetAttribute("ExpeditionState")')
+					and has(client, 'player:GetAttribute("EldoriaAtmosphereReady") == true'),
+				"mood run gate needs the expedition state and the atmosphere ready attribute"
+			)
+			local atmosphere = s.read("src/client/EldoriaAtmosphere.client.luau")
+			local startAt = string.find(atmosphere, "RegionAtmosphere.start", 1, true)
+			local failureAt =
+				string.find(atmosphere, 'warn("[Eldoria] Region atmosphere not started"', 1, true)
+			local readyAt =
+				string.find(atmosphere, 'player:SetAttribute("EldoriaAtmosphereReady", true)', 1, true)
+			check(
+				startAt ~= nil
+					and failureAt ~= nil
+					and readyAt ~= nil
+					and startAt < failureAt
+					and failureAt < readyAt,
+				"ready attribute set after RegionAtmosphere.start and after the failure return"
+			)
+			check(
+				has(atmosphere, 'player:SetAttribute("EldoriaAtmosphereReady", nil)'),
+				"ready attribute cleared on destroy"
+			)
+			local applier = s.read("src/client/EldoriaWeatherApplier.client.luau")
+			check(has(applier, 'return "Morning"'), "sky while active")
+		end,
+	},
+	{
+		name = "sample mood: float32 read-back tracking, hysteresis, run gate, restore of the external value",
+		run = function(s)
+			local mood = s.mood
+			local function f32(x: number): number
+				return (string.unpack("f", string.pack("f", x)))
+			end
+			-- A property bag that rounds numbers and colour channels to float32 on write.
+			local function bag(initial: any): any
+				local data: any = table.clone(initial)
+				return setmetatable({}, {
+					__index = function(_t, k)
+						return data[k]
+					end,
+					__newindex = function(_t: any, k: any, v: any)
+						if type(v) == "number" then
+							data[k] = f32(v)
+						else
+							data[k] = { R = f32(v.R), G = f32(v.G), B = f32(v.B) }
+						end
+					end,
+				})
+			end
+			local lighting = bag({
+				ClockTime = 3.3,
+				GeographicLatitude = 41.7,
+				Brightness = 1.1,
+				ExposureCompensation = 0.2,
+				Ambient = { R = 0.1, G = 0.2, B = 0.3 },
+				OutdoorAmbient = { R = 0.1, G = 0.2, B = 0.3 },
+				ColorShift_Top = { R = 0, G = 0, B = 0 },
+			})
+			local atmosphere = bag({
+				Density = 0.3,
+				Haze = 0.1,
+				Color = { R = 1, G = 1, B = 1 },
+				Decay = { R = 1, G = 1, B = 1 },
+			})
+			local before =
+				{ clock = lighting.ClockTime, density = atmosphere.Density, ambient = lighting.Ambient }
+			local position: any = { X = 1000, Z = 0 }
+			local begun = false
+			local step: (() -> ())? = nil
+			local binds, unbinds, grades, destroyed = 0, 0, 0, 0
+			local published = {}
+			local clock = 0
+			local m = mood.new({
+				runBegun = function()
+					return begun
+				end,
+				position = function()
+					return position
+				end,
+				lookup = function()
+					return { X = 0, Z = 0 }
+				end,
+				now = function()
+					return clock
+				end,
+				find = function(class: string)
+					if class == "Lighting" then
+						return lighting
+					elseif class == "Atmosphere" then
+						return atmosphere
+					end
+					return nil -- no clouds in this place
+				end,
+				color = function(r: number, g: number, b: number)
+					return { R = r / 255, G = g / 255, B = b / 255 }
+				end,
+				createGrade = function()
+					grades += 1
+					return {
+						destroy = function()
+							destroyed += 1
+						end,
+					}
+				end,
+				bind = function(fn: () -> ())
+					binds += 1
+					step = fn
+					return function()
+						unbinds += 1
+						step = nil
+					end
+				end,
+				onActive = function(active: boolean)
+					table.insert(published, active)
+				end,
+			})
+			local function tick(dt: number?)
+				clock += dt or 2
+				m.poll()
+			end
+			-- Far away: nothing.
+			tick()
+			check(not m.isActive() and binds == 0, "far away")
+			-- Close, but the run has not begun: nothing, and nothing is captured.
+			position = { X = 10, Z = 0 }
+			tick()
+			check(not m.isActive() and lighting.ClockTime == before.clock, "no activation before the run")
+			begun = true
+			tick()
+			check(m.isActive() and binds == 1 and grades == 1 and published[1] == true, "active")
+			check(
+				math.abs(lighting.ClockTime - 11) < 1e-4 and math.abs(atmosphere.Density - 0.27) < 1e-4,
+				"written"
+			)
+			check(math.abs(lighting.Ambient.R - 135 / 255) < 1e-4, "colour written")
+			-- The float32 write never compares equal to the literal, yet nothing is written twice or flagged external.
+			local step1: any = step
+			step1()
+			step1()
+			-- Another owner moves the clock and the density while active: tracked as external.
+			lighting.ClockTime = 5.5
+			atmosphere.Density = 0.6
+			step1()
+			check(math.abs(lighting.ClockTime - 11) < 1e-4, "ours again")
+			-- Hysteresis: between the two radii it stays active.
+			position = { X = 140, Z = 0 }
+			tick()
+			check(m.isActive(), "inside the leave radius")
+			position = { X = 160, Z = 0 }
+			tick()
+			check(not m.isActive() and unbinds == 1 and destroyed == 1 and published[2] == false, "left")
+			check(math.abs(lighting.ClockTime - f32(5.5)) < 1e-6, "latest external clock restored")
+			check(math.abs(atmosphere.Density - f32(0.6)) < 1e-6, "latest external density restored")
+			check(math.abs(lighting.Ambient.R - before.ambient.R) < 1e-6, "untouched external value restored")
+			check(math.abs(lighting.Brightness - f32(1.1)) < 1e-6, "brightness restored")
+			-- Entering again after leaving works (and the run ending deactivates).
+			position = { X = 0, Z = 0 }
+			tick()
+			check(m.isActive(), "active again")
+			begun = false
+			m.poll()
+			check(not m.isActive() and unbinds == 2, "the run ended")
+		end,
+	},
 }
 
 return cases

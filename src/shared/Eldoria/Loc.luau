@@ -362,10 +362,6 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["settle.msg.withdrawn"] = { en = "Taken from the chest.", de = "Aus der Truhe genommen." },
 	["settle.msg.upgraded"] = { en = "Workbench upgraded!", de = "Werkbank ausgebaut!" },
 	["settle.msg.replayed"] = { en = "Already done.", de = "Schon erledigt." },
-	["settle.msg.partial"] = {
-		en = "Only part of the items could be moved.",
-		de = "Nur ein Teil der Gegenstände konnte bewegt werden.",
-	},
 	["settle.msg.busy"] = { en = "Please wait a moment.", de = "Bitte einen Moment warten." },
 	["settle.msg.rate-limited"] = { en = "Please wait a moment.", de = "Bitte einen Moment warten." },
 	["settle.msg.travelling"] = {
@@ -441,12 +437,12 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = "Die Gegenstände konnten nicht übergeben werden. Nichts wurde geändert.",
 	},
 	["settle.msg.upgrade-failed"] = {
-		en = "Upgrade failed. Your materials were returned.",
-		de = "Ausbau fehlgeschlagen. Deine Materialien wurden zurückgegeben.",
+		en = "Upgrade failed. Nothing was taken.",
+		de = "Ausbau fehlgeschlagen. Es wurde nichts abgezogen.",
 	},
 	["settle.msg.purchase-failed"] = {
-		en = "Building failed. Your materials were returned.",
-		de = "Bau fehlgeschlagen. Deine Materialien wurden zurückgegeben.",
+		en = "Building failed. Nothing was taken.",
+		de = "Bau fehlgeschlagen. Es wurde nichts abgezogen.",
 	},
 	["settle.msg.unverified"] = {
 		en = "The result could not be checked. Please look at your inventory.",
@@ -469,9 +465,11 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["quests.verb.gather"] = { en = "Gather {target}", de = "{target} sammeln" },
 	["quests.verb.use"] = { en = "Use {target}", de = "{target} benutzen" },
 	["quests.verb.build"] = { en = "Build {target}", de = "{target} bauen" },
+	["quests.verb.clear"] = { en = "Defeat {target}", de = "{target} besiegen" },
 	["quests.verb.other"] = { en = "Do {target}", de = "{target} erledigen" },
 	["quests.target.Goblin"] = { en = "Goblin", de = "Goblins" },
 	["quests.target.Campfire"] = { en = "Campfire", de = "Lagerfeuer" },
+	["quests.target.torfestung"] = { en = "Bandits at the gate fortress", de = "Banditen der Torfestung" },
 	["quests.goblin_trouble.name"] = { en = "Goblin Trouble", de = "Goblin-Ärger" },
 	["quests.goblin_trouble.desc"] = {
 		en = "Goblins raid the Greenvale paths. Defeat three of them.",
@@ -496,6 +494,11 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["quests.make_camp.desc"] = {
 		en = "Build a campfire on your hideout plot in the settlement. A tent or a house counts too.",
 		de = "Baue ein Lagerfeuer auf deinem Grundstück in der Siedlung. Ein Zelt oder ein Haus zählt auch.",
+	},
+	["quests.torfestung.name"] = { en = "Gate of Bandits", de = "Die Torfestung" },
+	["quests.torfestung.desc"] = {
+		en = "Bandits hold the gate fortress in Vier Reiche. Travel there and defeat four of them.",
+		de = "Banditen halten die Torfestung in Vier Reiche. Reise dorthin und besiege vier von ihnen.",
 	},
 
 	-- Item names (display only; the id stays the key everywhere else). Without an entry the ItemData name is shown.
