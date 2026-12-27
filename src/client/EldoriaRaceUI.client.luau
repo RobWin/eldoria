@@ -850,7 +850,21 @@ for raceId, card in cards do
 		local ok, rig = pcall(function()
 			local desc = Instance.new("HumanoidDescription")
 			local r = Players:CreateHumanoidModelFromDescriptionAsync(desc, Enum.HumanoidRigType.R15)
+			-- A BodyColors instance overrides the race colours inside a ViewportFrame (renders black).
+			for _, child in r:GetChildren() do
+				if child:IsA("BodyColors") then
+					child:Destroy()
+				end
+			end
 			CreatureFactory.ApplyRaceAppearance(r, raceId)
+			local head = r:FindFirstChild("Head")
+			if head and head:IsA("BasePart") and not head:FindFirstChildOfClass("Decal") then
+				local face = Instance.new("Decal")
+				face.Name = "face"
+				face.Face = Enum.NormalId.Front
+				face.Texture = "rbxasset://textures/face.png"
+				face.Parent = head
+			end
 			pcall(dressPreview, r, raceId)
 			-- Also covers early returns/errors in dressPreview: a bare rig shows no procedural clothing.
 			for _, child in r:GetChildren() do

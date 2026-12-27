@@ -445,6 +445,9 @@ local cases: { Case } = {
 			check(has(ui, "gui.AbsoluteSize"), "re-lays out from the real size")
 			check(has(ui, 'gui:GetPropertyChangedSignal("AbsoluteSize")'), "re-lays out on a size change")
 			check(has(ui, '"race.preview_unavailable"'), "the preview fallback stays")
+			check(has(ui, 'child:IsA("BodyColors")'), "preview rigs drop BodyColors so race colours show")
+			check(has(ui, "rbxasset://textures/face.png"), "preview heads get the built-in face")
+			check(has(ui, 'FindFirstChildOfClass("Decal")'), "the face is added only without a Decal")
 		end,
 	},
 	{
