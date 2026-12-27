@@ -1,6 +1,6 @@
-"""Crown props (env-crown-prop-*): twelve toy-style village and interior props for the Vier Reiche human settlements, built from the owner's
+"""Crown props (env-crown-prop-*): sixteen toy-style village and interior props for the Vier Reiche human settlements, built from the owner's
 private design sheet (rows "Markt & Handel", "Dekoration & Innenausstattung", "Stadt-Dekoration & Kleinteile") as style reference only:
-bed, table, chair, fireplace, barrel, market stall, well, handcart, street lantern, crate stack, goods crate, grain sack. Notes, commands and the review record: docs/CROWN-PROPS.md.
+bed, table, chair, fireplace, barrel, market stall, well, handcart, street lantern, crate stack, goods crate, grain sack, plus the built-only shelf, bookcase, barrel rack and bench. Notes, commands and the review record: docs/CROWN-PROPS.md.
 
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_props.py -- [--only name,name] [--replace] [--list]
   node tools/assets.mjs prepare env-crown-prop-<name>
@@ -47,6 +47,7 @@ DESC = {
     "shelf": "Crown shelf: low open warm-wood shelf with a thick top board, two shelf boards, dark back, full-height side panels between square posts, and three coloured bottles, a flask and a bowl as goods",
     "bookcase": "Crown bookcase: tall open warm-wood bookcase with a thick top board, light front posts, darker side panels, a front base plank, three rows divided by shelf boards with short dividers, a dark back and rows of coloured books",
     "barrel-rack": "Crown barrel rack: two-tier warm-wood rack with four tall corner posts, side beams and front and back rails at two levels, holding two bigger barrels on the top tier and two smaller ones below, lying with their lighter lids to the front",
+    "bench": "Crown bench: long warm-wood bench with a thick light top slab, four stubby square legs set in from the ends, a cross brace at each end and a dark stretcher between the ends",
 }
 
 
@@ -96,7 +97,7 @@ def build(name, replace):
     spec["provenance"] = ("procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, "
                           "nothing copied, traced or embedded)")
     spec["group"] = "props"
-    # NOTE: all twelve props (DEF.MODEL_IDS) were uploaded 2026-12-27 and placed in the draft (seven in v137, five in v141); a rebuild with changed geometry needs a new upload and new ids.
+    # NOTE: the twelve props in DEF.MODEL_IDS were uploaded 2026-12-27 and placed in the draft (seven in v137, five in v141); a rebuild with changed geometry needs a new upload and new ids.
     spec["reviewStatus"] = DEF.review_status(name)
     spec["approval"] = DEF.approval(name)                                                                                  # overrides the gv_lib default
     sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -133,6 +134,7 @@ PLACEMENT = {
     "grain-sack": {"ground": "flat ground or floor", "maxSlopeDeg": 10, "clearanceStuds": 0.5, "goesWith": ["env-crown-prop-market-stall", "env-crown-prop-handcart", "env-crown-prop-crate-stack"]},
     "shelf": {"ground": "flat floor indoors against a wall", "maxSlopeDeg": 3, "clearanceStuds": 1.5, "goesWith": ["env-crown-prop-table", "env-crown-prop-bookcase"]},
     "barrel-rack": {"ground": "flat floor indoors against a wall (cellar, inn, store room)", "maxSlopeDeg": 3, "clearanceStuds": 2, "goesWith": ["env-crown-prop-barrel", "env-crown-prop-shelf"]},
+    "bench": {"ground": "flat floor or ground, indoors or under a roof", "maxSlopeDeg": 5, "clearanceStuds": 1.5, "goesWith": ["env-crown-prop-table"]},
     "bookcase": {"ground": "flat floor indoors against a wall", "maxSlopeDeg": 3, "clearanceStuds": 2, "goesWith": ["env-crown-prop-table", "env-crown-prop-chair"]},
 }
 

@@ -606,5 +606,21 @@
    ],
    "caption": "Crownguard-Menschen, Lagerregal (Fässer) (Beispiel)"
   }
+ },
+ "env-crown-prop-bench": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1338,
+    758,
+    1428,
+    802
+   ],
+   "caption": "Crownguard-Menschen, Bank (Beispiel)"
+  }
  }
 }

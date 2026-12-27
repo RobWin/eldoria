@@ -619,7 +619,21 @@ def make_barrel_rack():
                         note="two Box proxies, one per tier (5.4 x 2.8 x 2.5 and 5.4 x 2.8 x 2.7): the barrels are filled in and fixed, not pickable or rollable; the posts above the top tier do not collide separately")
 
 
+def make_bench():
+    """6.4 x 1.9 x 2.1 studs: long bench with a thick light top slab, four stubby square legs set in from the ends, a cross brace at each end and a dark stretcher between the ends."""
+    rng = random.Random(47)
+    p = CP("bench", seed=47)
+    bb(p, -3.2, 3.2, -0.95, 0.95, 1.55, 2.1, "cp wood light", 0.1, jit(rng, 0.98, 1.03))                                # thick top slab
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            bb(p, sx * 2.7 - 0.3, sx * 2.7 + 0.3, sy * 0.55 - 0.3, sy * 0.55 + 0.3, 0.0, 1.6, "cp wood", 0.08, jit(rng, 0.92, 0.99))     # legs
+        bb(p, sx * 2.7 - 0.14, sx * 2.7 + 0.14, -0.55, 0.55, 0.7, 1.05, "cp wood dark", 0.05)                          # end brace
+    bb(p, -2.7, 2.7, -0.14, 0.14, 0.7, 1.05, "cp wood deep", 0.04)                                                       # stretcher between the ends
+    col = [("top", (6.4, 1.9, 0.55), (0, 0, 1.825))] + [(f"leg {i}", (0.6, 0.6, 1.6), (sx * 2.7, sy * 0.55, 0.8)) for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)))]
+    return [p], dict(col=col, note="Box per body part: the top (6.4 x 1.9 x 0.55) and four leg boxes (0.6 x 0.6 x 1.6); braces and stretcher do not collide")
+
+
 BUILDERS = {"bed": make_bed, "table": make_table, "chair": make_chair, "fireplace": make_fireplace, "barrel": make_barrel,
             "market-stall": make_market_stall, "well": make_well,
             "handcart": make_handcart, "street-lantern": make_street_lantern, "crate-stack": make_crate_stack, "goods-crate": make_goods_crate, "grain-sack": make_grain_sack,
-            "shelf": make_shelf, "bookcase": make_bookcase, "barrel-rack": make_barrel_rack}
+            "shelf": make_shelf, "bookcase": make_bookcase, "barrel-rack": make_barrel_rack, "bench": make_bench}
