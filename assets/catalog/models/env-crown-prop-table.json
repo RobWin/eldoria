@@ -14,7 +14,13 @@
     "toy",
     "village"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "137188061709943",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat floor indoors",
     "maxSlopeDeg": 3,
@@ -23,5 +29,5 @@
       "env-crown-prop-chair"
     ]
   },
-  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-table.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: top about half as thick (0.4, z 2.4..2.8), legs and aprons reach up to z 2.4, collision top box 6 x 4 x 0.4 and four leg boxes 0.8 x 0.8 x 2.4. Built 6.0 x 4.0 x 2.8 studs, 396 triangles. Differs from the sheet: flat shading, no wood grain, legs and aprons are a little chunkier than the sheet's. Built only: not uploaded, not placed, not walk-tested."
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-table.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: top about half as thick (0.4, z 2.4..2.8), legs and aprons reach up to z 2.4, collision top box 6 x 4 x 0.4 and four leg boxes 0.8 x 0.8 x 2.4. Built 6.0 x 4.0 x 2.8 studs, 396 triangles. Differs from the sheet: flat shading, no wood grain, legs and aprons are a little chunkier than the sheet's. Uploaded 2026-12-27 by the owner account 12232298137 (Model id 137188061709943, moderation Approved). Tested in a blank local Studio place only, not placed in any game place: size matches the spec, imports grey and unanchored (set MeshPart.Color white, anchor), front faces -Z in Studio. The uploaded asset has no collision (the collision GLB was not uploaded); the spec collision proxies themselves are untested. Walk test with hand-built stand-in parts (not stored in the repo) only. Not placed."
 }

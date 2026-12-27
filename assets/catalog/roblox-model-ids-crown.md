@@ -32,3 +32,19 @@ Import notes: MeshPart.Color must be white for the vertex colours; module positi
 | env-crownwall-tower-mid | 107484724777992 |
 | env-crownwall-tower-crown | 121278465452980 |
 | env-crownwall-tower-roof | 85272304693235 |
+
+## Props (uploaded 2026-12-27, moderation Approved; owner account 12232298137, at the owner's request; tested in a blank local Studio place only, not placed in any game place)
+
+Import notes: the meshes import grey and unanchored (set MeshPart.Color to white, anchor; the fire-glow part is Neon); sizes match the specs (1 unit = 1 stud); the front faces -Z in Studio after import.
+The uploaded assets contain NO collision (assets/export/*-collision.glb was not uploaded). Test scope: a walk test with hand-built stand-in parts (boxes, cylinders for barrel and well ring; not stored in the repo):
+the character was stopped by fireplace, barrel and well and climbed onto bed, table and chair. The spec collision proxies themselves are untested. Not walk-tested as uploaded assets.
+
+| Prop | Asset id |
+| --- | --- |
+| env-crown-prop-bed | 92474509391989 |
+| env-crown-prop-table | 137188061709943 |
+| env-crown-prop-chair | 70954399715413 |
+| env-crown-prop-fireplace | 117113786569609 |
+| env-crown-prop-barrel | 97523117695885 |
+| env-crown-prop-market-stall | 73308315382660 |
+| env-crown-prop-well | 120875780891149 |

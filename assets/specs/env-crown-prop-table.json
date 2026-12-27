@@ -109,9 +109,9 @@
       "cp wood dark",
       "cp wood light"
     ],
-    "studioStatus": "not uploaded; whether Studio applies COLOR_0 on a plain material is unverified"
+    "studioStatus": "uploaded 2026-12-27 (Model 137188061709943); in Studio the vertex colour imports grey: set MeshPart.Color to white; no collision in the uploaded asset"
   },
   "exportVertexColor": true,
   "group": "props",
-  "reviewStatus": "not uploaded, not placed, not walk-tested; renders reviewed by the building agent (docs/CROWN-PROPS.md)"
+  "reviewStatus": "uploaded 2026-12-27, tested in a blank test place only, not placed; renders reviewed by the building agent (docs/CROWN-PROPS.md)"
 }

@@ -15,7 +15,13 @@
     "toy",
     "village"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "97523117695885",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat ground or floor",
     "maxSlopeDeg": 15,
@@ -25,5 +31,5 @@
       "env-crown-prop-well"
     ]
   },
-  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-barrel.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: narrower hoops (0.24 high), shallow lid (0.12 recess) in a lighter wood tone with a dark rim wall and two plank seams; target and radius limit 1.40 unchanged, 2616 triangles. Built 2.8 x 2.8 x 3.1 studs, 2616 triangles. Differs from the sheet: staves are flat facets with tint seams, the hoops are narrower than the sheet's (as requested) and the lid is only visible from above (three-quarter view), not in the low sheet angle. Built only: not uploaded, not placed, not walk-tested."
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-barrel.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: narrower hoops (0.24 high), shallow lid (0.12 recess) in a lighter wood tone with a dark rim wall and two plank seams; target and radius limit 1.40 unchanged, 2616 triangles. Built 2.8 x 2.8 x 3.1 studs, 2616 triangles. Differs from the sheet: staves are flat facets with tint seams, the hoops are narrower than the sheet's (as requested) and the lid is only visible from above (three-quarter view), not in the low sheet angle. Uploaded 2026-12-27 by the owner account 12232298137 (Model id 97523117695885, moderation Approved). Tested in a blank local Studio place only, not placed in any game place: size matches the spec, imports grey and unanchored (set MeshPart.Color white, anchor), front faces -Z in Studio. The uploaded asset has no collision (the collision GLB was not uploaded); the spec collision proxies themselves are untested. Walk test with hand-built stand-in parts (not stored in the repo) only. Not placed."
 }

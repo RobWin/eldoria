@@ -15,7 +15,13 @@
     "trade",
     "village"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "73308315382660",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat paved ground in a village square",
     "maxSlopeDeg": 5,
@@ -27,5 +33,5 @@
       "per100x100": 2
     }
   },
-  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-market-stall.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: lower and shallower canopy (ridge z 7.6, front slope 0.42 per stud, back 0.5), rafters and hull follow it; height target 9 -> 7.8 (built 7.77). Built 10.0 x 6.01 x 7.77 studs, 1552 triangles. Differs from the sheet: a small black patch at the left end of the valance is visible in the front-left views (unresolved cloth edge artifact), flat shading, boxy posts and counter, striped canopy is a straight flat pitch. Built only: not uploaded, not placed, not walk-tested."
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-market-stall.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: lower and shallower canopy (ridge z 7.6, front slope 0.42 per stud, back 0.5), rafters and hull follow it; height target 9 -> 7.8 (built 7.77). Built 10.0 x 6.01 x 7.77 studs, 1552 triangles. Differs from the sheet: the former black patch at the left end of the valance (coplanar end caps of valance and cloth) is fixed by insetting the valance 0.05 studs at both ends and re-checked in the three-quarter, side and rear renders 2026-12-27, flat shading, boxy posts and counter, striped canopy is a straight flat pitch. Uploaded 2026-12-27 by the owner account 12232298137 (Model id 73308315382660, moderation Approved). Tested in a blank local Studio place only, not placed in any game place: size matches the spec, imports grey and unanchored (set MeshPart.Color white, anchor), front faces -Z in Studio. The uploaded asset has no collision (the collision GLB was not uploaded); the spec collision proxies themselves are untested. Walk test with hand-built stand-in parts (not stored in the repo) only. Not placed."
 }
