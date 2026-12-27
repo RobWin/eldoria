@@ -25,6 +25,10 @@ export type Spec = {
 	isOpen: (() -> boolean)?, -- a lid the player has to open first
 	onEmptied: (() -> ())?,
 	onRefilled: (() -> ())?,
+	-- Only this player may use the container (a one-time chest of one player). Asked before anything is said about
+	-- the content and again before every grant; nil = everybody.
+	allowed: ((player: any) -> boolean)?,
+	noRefill: boolean?, -- a one-time container: once emptied it is never refilled
 }
 
 local LootContainerService = {}
@@ -67,7 +71,9 @@ function LootContainerService.attach(spec: Spec)
 		Remotes.Notify:FireClient(player, message, color)
 	end
 	local function usable(player: any): boolean
-		return inReach(player, prompt) and (spec.isOpen == nil or spec.isOpen())
+		return inReach(player, prompt)
+			and (spec.isOpen == nil or spec.isOpen())
+			and (spec.allowed == nil or spec.allowed(player) == true)
 	end
 	prompt.Triggered:Connect(function(player: any)
 		if not usable(player) then
@@ -125,6 +131,9 @@ function LootContainerService.attach(spec: Spec)
 		end
 		if spec.onEmptied then
 			spec.onEmptied()
+		end
+		if spec.noRefill == true then
+			return
 		end
 		task.delay(LootContainerService.REFILL_SECONDS, function()
 			if prompt.Parent then

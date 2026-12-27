@@ -600,6 +600,38 @@ local cases: { Case } = {
 			end
 		end,
 	},
+	{
+		name = "enemystats: config.Rank fixes a non-boss rank, anything else is refused and the roll stays the default",
+		run = function(s)
+			local bandit = archetypes(s).Bandit
+			for seed = 1, 200 do
+				local fixed: any = table.clone(bandit)
+				fixed.Rank = "Normal"
+				local applied, ok = s.stats.applyTo(fixed, seed)
+				check(ok and applied.stats.rank == "Normal", "fixed Normal whatever the seed")
+				check(#applied.stats.traits == 0, "Normal has no traits")
+			end
+			local veteran: any = table.clone(bandit)
+			veteran.Rank = "Veteran"
+			local applied = s.stats.applyTo(veteran, 7)
+			check(applied.stats.rank == "Veteran", "Veteran")
+			for _, bad in { "Boss", "boss", "Legend", "", 1, true, {} } :: { any } do
+				local config: any = table.clone(bandit)
+				config.Rank = bad
+				local value, ok, code = s.stats.applyTo(config, 7)
+				check(value == nil and ok == false and code == "bad_rank", "refused: " .. tostring(bad))
+			end
+			-- Without it the roll is unchanged; config.Boss keeps priority over a Rank.
+			local ranks: { [string]: boolean } = {}
+			for seed = 1, 300 do
+				ranks[s.stats.applyTo(bandit, seed).stats.rank] = true
+			end
+			check(ranks.Normal and ranks.Veteran and ranks.Elite, "rolled ranks without config.Rank")
+			local boss: any = table.clone(bandit)
+			boss.Name, boss.Boss, boss.Rank = "Bandit Captain", true, "Normal"
+			check(s.stats.applyTo(boss, 3).stats.rank == "Boss", "config.Boss wins")
+		end,
+	},
 }
 
 return cases
