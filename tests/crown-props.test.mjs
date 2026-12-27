@@ -9,7 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // three groups: the first seven (placed in draft v137) and the next five (v141) are uploaded, none published; the last four are built only
 const placedNames = ['bed', 'table', 'chair', 'fireplace', 'barrel', 'market-stall', 'well'];
 const laterNames = ['handcart', 'street-lantern', 'crate-stack', 'goods-crate', 'grain-sack'];
-const builtNames = ['shelf'];   // built only: not uploaded, not placed
+const builtNames = ['shelf', 'bookcase'];   // built only: not uploaded, not placed
 const names = [...placedNames, ...laterNames, ...builtNames];
 const isBuilt = id => builtNames.some(n => id === `env-crown-prop-${n}`);
 const isFirst = id => placedNames.some(n => id === `env-crown-prop-${n}`);
@@ -17,10 +17,10 @@ const ids = names.map(n => `env-crown-prop-${n}`);
 // target sizes in studs (w x d x h): the original brief, adjusted to the design sheet on 2026-12-27 (table, chair, barrel, fireplace 8.4 x 4 x 7.2, market stall height 7.8, well); the built bounding box must stay within 8 percent of each side
 const target = {bed: [4.6, 8, 3], table: [6, 4, 2.8], chair: [2.4, 2.4, 4.1], fireplace: [8.4, 4, 7.2], barrel: [2.8, 2.8, 3.1], 'market-stall': [10, 6, 7.8], well: [8, 8, 8.7],
   handcart: [8, 4, 3.9], 'street-lantern': [2.1, 2.1, 10], 'crate-stack': [5.2, 4.2, 5], 'goods-crate': [3, 3, 2.8], 'grain-sack': [2.6, 2.2, 2.2],
-  shelf: [3.4, 1.5, 3.8]};
+  shelf: [3.4, 1.5, 3.8], bookcase: [3.8, 1.6, 4.6]};
 // expected front statement of the later group (each prop names its own front)
 const FRONT = {handcart: /long side with a wheel; the drawbar .* -X/, 'street-lantern': /all four sides are identical/, 'crate-stack': /small crate standing in front at the right/, 'goods-crate': /no functional front/, 'grain-sack': /no functional front/,
-  shelf: /open shelf side .* closed back faces \+Y/};
+  shelf: /open shelf side .* closed back faces \+Y/, bookcase: /open side with the books/};
 const MODEL_IDS = {'env-crown-prop-bed': '92474509391989', 'env-crown-prop-table': '137188061709943', 'env-crown-prop-chair': '70954399715413', 'env-crown-prop-fireplace': '117113786569609', 'env-crown-prop-barrel': '97523117695885', 'env-crown-prop-market-stall': '73308315382660', 'env-crown-prop-well': '120875780891149',
   'env-crown-prop-handcart': '91278565464695', 'env-crown-prop-street-lantern': '114990229756773', 'env-crown-prop-crate-stack': '101009175764765', 'env-crown-prop-goods-crate': '115955219263191', 'env-crown-prop-grain-sack': '70392320597886'};
 const DRAFT = id => isFirst(id) ? 'v137' : 'v141';

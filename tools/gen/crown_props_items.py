@@ -545,7 +545,38 @@ def make_shelf():
                         note="one Box proxy for the whole shelf (3.4 x 1.5 x 3.8): the compartments and the notch under the side panels are filled; bottles and bowl are decoration, not pickable items")
 
 
+def make_bookcase():
+    """3.8 x 1.6 x 4.6 studs: tall open bookcase with a thick top board, light front posts, darker side panels, a front base plank, three rows divided by two shelf boards, short
+    vertical dividers in the lower two rows, a dark back and 21 coloured books. Meshes: bookcase (wood) and books."""
+    rng = random.Random(43)
+    p = CP("bookcase", seed=43)
+    g = CP("books", seed=44)
+    bb(p, -1.9, 1.9, -0.8, 0.8, 4.15, 4.6, "cp wood light", 0.1, jit(rng, 0.98, 1.02))                                  # thick top board
+    for sx in (-1, 1):
+        xa, xb = (1.45, 1.9) if sx > 0 else (-1.9, -1.45)
+        bb(p, xa + 0.04, xb - 0.04, -0.5, 0.74, 0.0, 4.17, "cp wood", 0.06, jit(rng, 0.94, 1.0))                        # side panel
+        bb(p, xa, xb, -0.8, -0.46, 0.0, 4.17, "cp wood light", 0.08, jit(rng, 0.96, 1.02))                              # front post
+    bb(p, -1.92, 1.92, -0.84, -0.46, 0.0, 0.55, "cp wood light", 0.1, jit(rng, 0.97, 1.0))                              # front base plank, a little proud of the posts
+    bb(p, -1.5, 1.5, 0.58, 0.78, 0.4, 4.17, "cp wood deep", 0.03)                                                        # dark back
+    for z0, z1 in ((0.4, 0.65), (1.6, 1.85), (2.85, 3.1)):
+        bb(p, -1.5, 1.5, -0.7, 0.6, z0, z1, "cp wood light", 0.06, jit(rng, 0.97, 1.03))                                 # shelf boards
+    for x, z0, z1 in ((0.25, 1.85, 2.85), (0.05, 0.65, 1.6)):
+        bb(p, x - 0.07, x + 0.07, -0.66, 0.6, z0, z1, "cp wood", 0.03)                                                   # short dividers
+    rows = {
+        3.1: [(-1.15, 0.36, 0.95, "purple"), (-0.78, 0.3, 0.95, "green"), (-0.48, 0.3, 0.82, "teal"), (0.15, 0.5, 0.4, "orange"), (1.1, 0.36, 0.9, "blue")],
+        1.85: [(-1.2, 0.36, 0.78, "brown"), (-0.72, 0.46, 0.88, "teal"), (-0.33, 0.2, 0.95, "red"), (0.62, 0.36, 0.9, "navy"), (1.02, 0.36, 0.88, "blue")],
+        0.65: [(-1.15, 0.36, 0.88, "navy"), (-0.75, 0.42, 0.86, "green"), (-0.4, 0.3, 0.88, "teal"), (-0.12, 0.2, 0.95, "yellow"), (0.45, 0.3, 0.82, "brown"),
+               (0.8, 0.36, 0.84, "orange"), (1.15, 0.3, 0.76, "red")],
+    }
+    for z0, bks in rows.items():
+        for x, w, h, c in bks:
+            k = rng.uniform(0.97, 1.03)
+            bb(g, x - w / 2, x + w / 2, -0.45, 0.35, z0, z0 + h * k, "cp book " + c, 0.04, jit(rng, 0.97, 1.03))
+    return [p, g], dict(col=[("body", (3.8, 1.6, 4.6), (0, 0, 2.3))],
+                        note="one Box proxy for the whole bookcase (3.8 x 1.6 x 4.6): the rows are filled; the books are decoration, not pickable items")
+
+
 BUILDERS = {"bed": make_bed, "table": make_table, "chair": make_chair, "fireplace": make_fireplace, "barrel": make_barrel,
             "market-stall": make_market_stall, "well": make_well,
             "handcart": make_handcart, "street-lantern": make_street_lantern, "crate-stack": make_crate_stack, "goods-crate": make_goods_crate, "grain-sack": make_grain_sack,
-            "shelf": make_shelf}
+            "shelf": make_shelf, "bookcase": make_bookcase}

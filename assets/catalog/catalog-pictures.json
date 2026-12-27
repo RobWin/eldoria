@@ -574,5 +574,21 @@
    ],
    "caption": "Crownguard-Menschen, Regal (Beispiel)"
   }
+ },
+ "env-crown-prop-bookcase": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1000,
+    742,
+    1068,
+    815
+   ],
+   "caption": "Crownguard-Menschen, Bücherregal (Beispiel)"
+  }
  }
 }

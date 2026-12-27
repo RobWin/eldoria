@@ -33,7 +33,8 @@ ITEMS = {
     "crate-stack": ("Crate stack", (5.2, 4.2, 5.0), "Kistenstapel", ("crate", "storage", "market", "outdoor"), ("env-crown-prop-barrel", "env-crown-prop-market-stall")),
     "goods-crate": ("Goods crate", (3.0, 3.0, 2.8), "Warenkiste (offen)", ("crate", "fruit", "food", "market", "outdoor"), ("env-crown-prop-market-stall",)),
     "grain-sack": ("Grain sack", (2.6, 2.2, 2.2), "Sack (Getreide)", ("sack", "grain", "storage", "market"), ("env-crown-prop-market-stall", "env-crown-prop-handcart")),
-    "shelf": ("Shelf", (3.4, 1.5, 3.8), "Regal", ("furniture", "shelf", "storage", "interior"), ("env-crown-prop-table")),
+    "shelf": ("Shelf", (3.4, 1.5, 3.8), "Regal", ("furniture", "shelf", "storage", "interior"), ("env-crown-prop-table", "env-crown-prop-bookcase")),
+    "bookcase": ("Bookcase", (3.8, 1.6, 4.6), "Bücherregal", ("furniture", "bookcase", "books", "storage", "interior"), ("env-crown-prop-table", "env-crown-prop-chair")),
 }
 
 # front of the five props added after the first seven (FRONT above stays the string of the seven and is not changed)
@@ -44,6 +45,7 @@ FRONTS = {
     "goods-crate": "-Y in Blender (+Z in glTF): crate side with the brace rising to the right; the rear is identical, no functional front",
     "grain-sack": "-Y in Blender (+Z in glTF): broad side, pinched foot corners at -X and +X; no functional front",
     "shelf": "-Y in Blender (+Z in glTF): open shelf side with the boards and goods; the closed back faces +Y and stands against a wall",
+    "bookcase": "-Y in Blender (+Z in glTF): open side with the books; the closed back faces +Y and stands against a wall",
 }
 
 

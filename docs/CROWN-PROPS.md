@@ -72,6 +72,7 @@ Added 2026-12-27 from single drawings of the row "Dekoration & Innenausstattung"
 | Id | Sheet drawing | Front (-Y) | Target w x d x h (studs) | Built w x d x h | Triangles | Collision |
 | --- | --- | --- | --- | --- | --- | --- |
 | `env-crown-prop-shelf` | Regal | open shelf side, closed back at +Y | 3.4 x 1.5 x 3.8 | 3.4 x 1.5 x 3.8 | 1832 (shelf 440, goods 1392) | Box (compartments filled) |
+| `env-crown-prop-bookcase` | Bücherregal | open side with the books, closed back at +Y | 3.8 x 1.6 x 4.6 | 3.84 x 1.64 x 4.6 | 1276 (bookcase 528, books 748) | Box (rows filled) |
 
 ## Placement (Vier Reiche draft)
 
