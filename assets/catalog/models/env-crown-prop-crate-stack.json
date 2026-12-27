@@ -1,0 +1,33 @@
+{
+  "id": "env-crown-prop-crate-stack",
+  "summary": "Crown crate stack: four closed warm-wood crates with light frames, darker recessed panels and diagonal braces: a big one, a somewhat smaller one in front, a small one on top and a narrow one behind.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crate",
+    "crown",
+    "market",
+    "outdoor",
+    "prop",
+    "storage",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground or floor",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-crown-prop-barrel",
+      "env-crown-prop-market-stall",
+      "env-crown-prop-handcart"
+    ],
+    "density": {
+      "per100x100": 2
+    }
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-crate-stack.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-27 (building agent, second round): rebuilt closer to the design sheet drawing; the front, side, rear and three-quarter renders were opened and compared with it. Differs from the sheet: braces on every visible side of all crates, no wood grain, the unclear piece behind is read as a narrow crate; not a loot container."
+}

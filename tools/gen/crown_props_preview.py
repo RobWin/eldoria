@@ -2,12 +2,13 @@
 
   blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_props_preview.py -- \
       [--out DIR] [--only bed,well] [--views front,side,rear,threequarter] [--samples 48] [--sheet-crops DIR] [--no-compare]
+      [--overview FILE.png]                    (also write an overview of the --only items under that name in the output folder)
   blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_props_preview.py -- \
-      --crop-sheet PATH-TO-SHEET.webp --sheet-crops DIR              (crops the seven item drawings, 8x, from the PRIVATE design sheet)
+      --crop-sheet PATH-TO-SHEET.webp --sheet-crops DIR [--only bed,well]   (crops the item drawings, 8x, from the PRIVATE design sheet)
 
 Default output folder: <home>/Documents/EldoriaBackup/crown-props-review. The design sheet and its crops are private: they are never copied into
 the repository. Per item the script writes <name>-front/-side/-rear/-threequarter.png, <name>-compare.png (sheet crop left | render right, camera
-angle of the sheet drawing) and finally overview.png with all compare pairs. The crown materials are white and carry the colour in the vertex
+angle of the sheet drawing) and finally overview.png with all compare pairs (all items, or --overview). The crown materials are white and carry the colour in the vertex
 attribute Col; the Attribute -> Gamma wiring of tools/gen/crown_kit_preview.py (patch_colour_materials) is reused unchanged.
 """
 import math
@@ -28,20 +29,24 @@ REVIEW = Path.home() / "Documents" / "EldoriaBackup" / "crown-props-review"
 SHEET_WEBP = Path.home() / "Documents" / "EldoriaBackup" / "robelior-design" / "buildings-human.webp"
 # crop boxes (x0, y0, x1, y1) of the drawings in the 1448 x 1086 px sheet
 CROPS = {"market-stall": (20, 745, 115, 820), "bed": (1080, 740, 1190, 812), "fireplace": (640, 745, 730, 820), "table": (1190, 750, 1290, 810),
-         "chair": (1280, 740, 1340, 810), "barrel": (490, 745, 555, 810), "well": (775, 850, 875, 945)}
+         "chair": (1280, 740, 1340, 810), "barrel": (490, 745, 555, 810), "well": (775, 850, 875, 945),
+         "handcart": (876, 862, 988, 929), "street-lantern": (322, 854, 374, 928), "crate-stack": (355, 742, 427, 812), "goods-crate": (426, 757, 490, 810),
+         "grain-sack": (550, 755, 608, 808)}
 # camera of the sheet drawing: azimuth (0 = looking along +Y from the front, negative = from the front left), elevation, lens
 SHEET_VIEW = {"bed": (-38, 19, 85), "table": (-20, 17, 85), "chair": (25, 14, 85), "fireplace": (-22, 7, 85),
-              "barrel": (-8, 13, 85), "market-stall": (-38, 8, 85), "well": (-24, 9, 85)}
+              "barrel": (-8, 13, 85), "market-stall": (-38, 8, 85), "well": (-24, 9, 85),
+              "handcart": (-31, 26, 85), "street-lantern": (-36, 6, 85), "crate-stack": (-32, 15, 85), "goods-crate": (-32, 18, 85), "grain-sack": (0, 20, 85)}
 STD_VIEWS = {"front": (0, 12, 50), "side": (90, 12, 50), "rear": (180, 12, 50), "threequarter": (-38, 24, 50)}
 
 
-def crop_sheet(webp, outdir):
+def crop_sheet(webp, outdir, names):
     import numpy as np
     im = bpy.data.images.load(str(webp))
     w, h = im.size
     a = np.array(im.pixels[:], dtype=np.float32).reshape(h, w, 4)[::-1]
     Path(outdir).mkdir(parents=True, exist_ok=True)
-    for name, (x0, y0, x1, y1) in CROPS.items():
+    for name in names:
+        x0, y0, x1, y1 = CROPS[name]
         c = a[y0:y1, x0:x1][::-1].copy()
         hh, ww = c.shape[:2]
         t = bpy.data.images.new(name, ww, hh, alpha=False)
@@ -100,8 +105,8 @@ def neutral_rig(sc, background):
     sc.cycles.use_denoising = True
 
 
-def frame_camera(sc, name, lo, hi, az, el, lens, res, fill=0.8):
-    """Camera looking at the bbox centre from azimuth/elevation, distance iterated until the box fills `fill` of the frame."""
+def frame_camera(sc, name, lo, hi, az, el, lens, res, fill=0.8, pts=None):
+    """Camera looking at the bbox centre from azimuth/elevation, distance iterated until the box (or the given points) fills `fill` of the frame."""
     cd = bpy.data.cameras.new(name)
     cd.lens, cd.clip_end = lens, 4000
     cam = bpy.data.objects.new(name, cd)
@@ -109,7 +114,7 @@ def frame_camera(sc, name, lo, hi, az, el, lens, res, fill=0.8):
     sc.camera = cam
     sc.render.resolution_x, sc.render.resolution_y = res
     ctr = (lo + hi) / 2
-    corners = [V((x, y, z)) for x in (lo.x, hi.x) for y in (lo.y, hi.y) for z in (lo.z, hi.z)]
+    corners = pts or [V((x, y, z)) for x in (lo.x, hi.x) for y in (lo.y, hi.y) for z in (lo.z, hi.z)]
     a, e = math.radians(az), math.radians(el)
     dirv = V((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
     dist = (hi - lo).length * 2.0
@@ -195,7 +200,7 @@ def main():
         return argv[argv.index(name) + 1] if name in argv else default
     crops = Path(opt("--sheet-crops", str(REVIEW / "sheet-crops")))
     if "--crop-sheet" in argv:
-        crop_sheet(opt("--crop-sheet", str(SHEET_WEBP)), crops)
+        crop_sheet(opt("--crop-sheet", str(SHEET_WEBP)), crops, opt("--only", ",".join(CROPS)).split(","))
         return
     out = Path(opt("--out", str(REVIEW)))
     out.mkdir(parents=True, exist_ok=True)
@@ -208,6 +213,14 @@ def main():
         sc = P.setup()
         cols = P.load([asset])
         CK.patch_colour_materials(cols)
+        for m in bpy.data.materials:                                    # the shared glow strength clips the lantern glass to lemon yellow: show its own colour
+            if "glow lantern" in m.name and m.use_nodes:
+                for nd in m.node_tree.nodes:
+                    if "Emission Strength" in nd.inputs:
+                        nd.inputs["Emission Strength"].default_value = 1.0
+                        nd.inputs["Base Color"].default_value = (0, 0, 0, 1)
+                    elif nd.type == "EMISSION":
+                        nd.inputs["Strength"].default_value = 1.0
         inst = P.instance(cols, asset, Matrix.Identity(4))
         lo, hi = bbox(cols[asset].objects)
         # standard views on a cobbled ground with the blue sky of the house previews
@@ -235,14 +248,14 @@ def main():
         az, el, lens = SHEET_VIEW[name]
         for o in [o for o in sc.objects if o.type == "CAMERA"]:
             bpy.data.objects.remove(o, do_unlink=True)
-        frame_camera(sc, "cmp", lo, hi, az, el, lens, res, fill=0.88)
+        frame_camera(sc, "cmp", lo, hi, az, el, lens, res, fill=0.88, pts=[o.matrix_world @ v.co for o in cols[asset].objects if o.type == "MESH" for v in o.data.vertices])
         right = out / f"{name}-render-sheet-angle.png"
         render(sc, right, max(samples, 64))
         cmp_ = out / f"{name}-compare.png"
         side_by_side([crop, right], cmp_)
         compare_paths.append(cmp_)
-    if compare_paths and len(names) == len(DEF.ITEMS):
-        overview(compare_paths, out / "overview.png")
+    if compare_paths and ("--overview" in argv or len(names) == len(DEF.ITEMS)):
+        overview(compare_paths, out / opt("--overview", "overview.png"))
 
 
 if __name__ == "__main__":

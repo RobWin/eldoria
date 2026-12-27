@@ -1,0 +1,30 @@
+{
+  "id": "env-crown-prop-goods-crate",
+  "summary": "Crown goods crate: open warm-wood crate with a thick light rim, corner posts, dark recessed panels and one broad diagonal brace per side, heaped with eleven red, orange and yellow fruits.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crate",
+    "crown",
+    "food",
+    "fruit",
+    "market",
+    "outdoor",
+    "prop",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground or floor",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 0.5,
+    "goesWith": [
+      "env-crown-prop-market-stall",
+      "env-crown-prop-crate-stack"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-goods-crate.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-27 (building agent): the front, side, rear and three-quarter renders were opened and compared with the design sheet drawing. Differs from the sheet: plain spheres as fruit without leaves or stalks, no wood grain; not a loot container."
+}
