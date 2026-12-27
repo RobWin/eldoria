@@ -178,6 +178,15 @@ local function buildChest(bottom: Vector3, facing: Vector3, localeId: any): Ches
 	return { model = chest, body = body, lid = lid, prompt = prompt }
 end
 
+type Sample = {
+	model: Instance,
+	start: BasePart,
+	chest: Model,
+	bandit: BasePart,
+	startY: number,
+	banditY: number,
+}
+
 type Encounter = {
 	player: Player,
 	id: number,
@@ -186,6 +195,12 @@ type Encounter = {
 	chest: Model?,
 	guard: Model?,
 	release: (() -> ())?,
+	-- The static sample area (nil on the old path). character/holding: the anchor this mission set and still holds.
+	sample: Sample?,
+	character: Model?,
+	holding: boolean,
+	-- What ContainerAccess and the loot service know the chest by: the static SampleChest, else the built chest.
+	accessKey: Instance?,
 	stopWatch: (() -> ())?,
 	reserved: { FirstSuccessPlacement.Circle },
 	connections: { RBXScriptConnection },
@@ -200,6 +215,7 @@ function FirstSuccessWorld.start(deps: any): Handle
 	local encounters: { [any]: Encounter } = {}
 	local connections: { RBXScriptConnection } = {}
 	local avoidList: { FirstSuccessPlacement.Circle }? = nil
+	local sampleClaim: Encounter? = nil -- exactly one claimant of the static sample area at a time
 	local rootFolder = Instance.new("Folder")
 	rootFolder.Name = "FirstSuccess"
 	rootFolder.Parent = workspace
@@ -232,9 +248,17 @@ function FirstSuccessWorld.start(deps: any): Handle
 			encounter.release()
 			encounter.release = nil
 		end
-		local chest = encounter.chest
-		if chest then
-			ContainerAccess.unregister(chest)
+		-- The anchor goes only while this mission still holds it (place already unanchors).
+		if encounter.holding then
+			encounter.holding = false
+			if encounter.character then
+				RealmWorld.release(encounter.character)
+			end
+		end
+		local accessKey = encounter.accessKey
+		if accessKey then
+			ContainerAccess.unregister(accessKey)
+			encounter.accessKey = nil
 		end
 		local guard = encounter.guard
 		if guard and guard.Parent then
@@ -245,6 +269,10 @@ function FirstSuccessWorld.start(deps: any): Handle
 		end
 		if encounters[encounter.player] == encounter then
 			encounters[encounter.player] = nil
+		end
+		-- Last: the sample is free for the next claimant only once the access entry is unregistered.
+		if sampleClaim == encounter then
+			sampleClaim = nil
 		end
 	end
 
@@ -315,6 +343,42 @@ function FirstSuccessWorld.start(deps: any): Handle
 		return if root and root:IsA("BasePart") then root else nil
 	end
 
+	-- The static start area of the place (not in the repo): StartSample with its markers and the SampleChest, and
+	-- terrain under the Start, Chest and Bandit markers. All or nothing; nothing of it is ever changed.
+	local function findSample(): Sample?
+		local realm = workspace:FindFirstChild("VierReiche")
+		local model = realm and realm:FindFirstChild(FirstSuccessConfig.SAMPLE_MODEL)
+		if model == nil then
+			return nil
+		end
+		local function marker(name: string): BasePart?
+			local found = model:FindFirstChild(name)
+			return if found and found:IsA("BasePart") then found else nil
+		end
+		local start, chestMarker, bandit =
+			marker(FirstSuccessConfig.SAMPLE_START),
+			marker(FirstSuccessConfig.SAMPLE_CHEST),
+			marker(FirstSuccessConfig.SAMPLE_BANDIT)
+		local chest = model:FindFirstChild(FirstSuccessConfig.SAMPLE_CHEST_MODEL)
+		if start == nil or chestMarker == nil or bandit == nil or chest == nil or not chest:IsA("Model") then
+			return nil
+		end
+		local startY = GroundProbe.terrainAt(start.Position.X, start.Position.Z)
+		local chestY = GroundProbe.terrainAt(chestMarker.Position.X, chestMarker.Position.Z)
+		local banditY = GroundProbe.terrainAt(bandit.Position.X, bandit.Position.Z)
+		if not FirstSuccessConfig.sampleUsable(startY, chestY, banditY) then
+			return nil
+		end
+		return {
+			model = model,
+			start = start,
+			chest = chest,
+			bandit = bandit,
+			startY = startY :: number,
+			banditY = banditY :: number,
+		}
+	end
+
 	local function guardGone(encounter: Encounter)
 		if encounter.closed then
 			return
@@ -355,7 +419,10 @@ function FirstSuccessWorld.start(deps: any): Handle
 		setStep(player, "done")
 		-- Gone for good: no refill, no access entry. The lid opens for a moment first.
 		lid.CFrame = body.CFrame * CFrame.new(0, 2.4, -1.2) * CFrame.Angles(math.rad(-70), 0, 0)
-		ContainerAccess.unregister(model)
+		if encounter.accessKey then
+			ContainerAccess.unregister(encounter.accessKey)
+			encounter.accessKey = nil
+		end
 		local prompt = body:FindFirstChildOfClass("ProximityPrompt")
 		if prompt then
 			prompt.Enabled = false
@@ -389,44 +456,121 @@ function FirstSuccessWorld.start(deps: any): Handle
 			setStep(player, nil)
 			close(encounter)
 		end
-		local root = rootOf(player)
-		if root == nil then
-			return abandon("no character")
-		end
-		-- The start point is where the run began: taken before the figure wait.
-		local origin = { x = root.Position.X, y = root.Position.Y, z = root.Position.Z }
+		local guardPoint: FirstSuccessPlacement.Vec
+		local chestBottom: Vector3
+		local facing: Vector3
+		local distance: number
+		local cartFrame: CFrame? = nil
+		local sample = encounter.sample
+		if sample then
+			-- The hand-built start area: the character is moved there by the server, the chest and the guard stand
+			-- at its markers, the cart is the static model. Nothing of the sample is changed.
+			local character = player.Character
+			if character == nil then
+				return abandon("no character")
+			end
+			encounter.character = character
+			local function stale(): boolean
+				return encounter.closed
+					or player.Parent ~= Players
+					or player.Character ~= character
+					or rules.isFinished(player)
+					or sample.model.Parent == nil
+			end
+			encounter.holding = true
+			local held = RealmWorld.hold(character)
+			if encounter.closed then
+				RealmWorld.release(character) -- close() ran while hold anchored
+				return
+			end
+			if not held or stale() then
+				return abandon("the character is gone before the start area")
+			end
+			local startPoint = { x = sample.start.Position.X, y = sample.startY, z = sample.start.Position.Z }
+			pcall(RealmWorld.stream, player, startPoint)
+			if stale() then
+				if encounter.closed then
+					return
+				end
+				return abandon("the character is gone before the start area")
+			end
+			RealmWorld.place(character, startPoint)
+			encounter.holding = false -- place unanchored it
+			local look = sample.start.CFrame.LookVector
+			local flat = Vector3.new(look.X, 0, look.Z)
+			if flat.Magnitude > 0.1 and character.Parent then
+				local position = character:GetPivot().Position
+				character:PivotTo(CFrame.lookAt(position, position + flat))
+			end
+			local box, boxSize = sample.chest:GetBoundingBox()
+			chestBottom = Vector3.new(box.X, box.Y - boxSize.Y / 2, box.Z)
+			local front = sample.chest:GetPivot().ZVector -- the front (+Z) looks toward the start
+			facing = Vector3.new(front.X, 0, front.Z)
+			if facing.Magnitude < 0.1 then
+				local toStart = sample.start.Position - chestBottom
+				facing = Vector3.new(toStart.X, 0, toStart.Z)
+			end
+			if facing.Magnitude < 0.1 then
+				facing = Vector3.new(0, 0, 1)
+			end
+			facing = facing.Unit
+			guardPoint = { x = sample.bandit.Position.X, y = sample.banditY, z = sample.bandit.Position.Z }
+			distance = (Vector3.new(box.X, 0, box.Z) - Vector3.new(startPoint.x, 0, startPoint.z)).Magnitude
+		else
+			local root = rootOf(player)
+			if root == nil then
+				return abandon("no character")
+			end
+			-- The start point is where the run began: taken before the figure wait.
+			local origin = { x = root.Position.X, y = root.Position.Y, z = root.Position.Z }
 
-		-- One plan, then cart and chest at once (no yield before the figure wait); the circles are reserved right away.
-		local plan =
-			FirstSuccessPlacement.plan(origin, (player.UserId % 360) * math.pi / 180, probes(), avoid())
-		if plan == nil then
-			return abandon("no free place 30 to 36 studs from the start")
+			-- One plan, then cart and chest at once (no yield before the figure wait); the circles are reserved right away.
+			local plan =
+				FirstSuccessPlacement.plan(origin, (player.UserId % 360) * math.pi / 180, probes(), avoid())
+			if plan == nil then
+				return abandon("no free place 30 to 36 studs from the start")
+			end
+			encounter.reserved = {
+				{ x = plan.chest.x, z = plan.chest.z, radius = RESERVE_CHEST_RADIUS },
+				{ x = plan.cart.x, z = plan.cart.z, radius = RESERVE_CART_RADIUS },
+				{ x = plan.guard.x, z = plan.guard.z, radius = RESERVE_GUARD_RADIUS },
+			}
+			guardPoint = plan.guard
+			chestBottom = Vector3.new(plan.chest.x, plan.chest.y, plan.chest.z)
+			facing = Vector3.new(plan.chestFacing.x, 0, plan.chestFacing.z)
+			distance = plan.distance
+			-- The long side (Z) runs along the line from the start to the chest, as the placement assumed.
+			local cartPosition = Vector3.new(plan.cart.x, plan.cart.y, plan.cart.z)
+			cartFrame = CFrame.lookAt(cartPosition, cartPosition + facing)
 		end
-		encounter.reserved = {
-			{ x = plan.chest.x, z = plan.chest.z, radius = RESERVE_CHEST_RADIUS },
-			{ x = plan.cart.x, z = plan.cart.z, radius = RESERVE_CART_RADIUS },
-			{ x = plan.guard.x, z = plan.guard.z, radius = RESERVE_GUARD_RADIUS },
-		}
 
 		local folder = Instance.new("Folder")
 		folder.Name = "FirstSuccess_" .. player.UserId
 		folder.Parent = rootFolder
 		encounter.folder = folder
 
-		local facing = Vector3.new(plan.chestFacing.x, 0, plan.chestFacing.z)
-		local chestBuilt =
-			buildChest(Vector3.new(plan.chest.x, plan.chest.y, plan.chest.z), facing, player.LocaleId)
+		local chestBuilt = buildChest(chestBottom, facing, player.LocaleId)
 		chestBuilt.model.Parent = folder
 		encounter.chest = chestBuilt.model
-		-- The long side (Z) runs along the line from the start to the chest, as the placement assumed.
-		local cartPosition = Vector3.new(plan.cart.x, plan.cart.y, plan.cart.z)
-		local cartFrame = CFrame.lookAt(cartPosition, cartPosition + facing)
-		buildCart(cartFrame).Parent = folder
+		if sample then
+			-- Only the prompt and the hitbox of the static chest: invisible, never in the way of a ray or a step.
+			for _, descendant in ipairs(chestBuilt.model:GetDescendants()) do
+				if descendant:IsA("BasePart") then
+					descendant.Transparency = 1
+					descendant.CanCollide = false
+					descendant.CanQuery = false
+				end
+			end
+			encounter.accessKey = sample.chest
+		else
+			encounter.accessKey = chestBuilt.model
+		end
+		if cartFrame then
+			buildCart(cartFrame).Parent = folder
+		end
 
-		ContainerAccess.register(
-			chestBuilt.model,
-			{ frame = chestBuilt.body.CFrame, size = chestBuilt.body.Size }
-		)
+		local accessKey: Instance = encounter.accessKey or chestBuilt.model
+		ContainerAccess.register(accessKey, { frame = chestBuilt.body.CFrame, size = chestBuilt.body.Size })
 		-- The chest stays locked until the guard is gone for whatever reason; only its owner may open it.
 		encounter.release = CampGuards.hold(encounter.guardId, function(): boolean
 			local state = rules.state(player)
@@ -437,7 +581,7 @@ function FirstSuccessWorld.start(deps: any): Handle
 		end
 		LootContainerService.attach({
 			prompt = chestBuilt.prompt,
-			container = chestBuilt.model,
+			container = accessKey,
 			guard = encounter.guardId,
 			roll = function()
 				return { { itemId = FirstSuccessConfig.REWARD_ITEM, count = FirstSuccessConfig.REWARD_COUNT } }
@@ -482,15 +626,15 @@ function FirstSuccessWorld.start(deps: any): Handle
 		local post = {
 			group = encounter.guardId,
 			index = 1, -- the first duty of a bandit is sentry
-			x = plan.guard.x,
-			y = plan.guard.y,
-			z = plan.guard.z,
+			x = guardPoint.x,
+			y = guardPoint.y,
+			z = guardPoint.z,
 			radius = GUARD_POST_RADIUS,
 			round = {},
 			loop = true,
 		}
 		local model, adoptFailed =
-			deps.makeEnemy(config, Vector3.new(plan.guard.x, plan.guard.y, plan.guard.z), post)
+			deps.makeEnemy(config, Vector3.new(guardPoint.x, guardPoint.y, guardPoint.z), post)
 		if encounter.closed then
 			if model and model.Parent then
 				model:Destroy()
@@ -536,7 +680,7 @@ function FirstSuccessWorld.start(deps: any): Handle
 			})
 		end
 		setStep(player, rules.state(player))
-		log(string.format("%s: encounter ready at %.0f studs", player.Name, plan.distance))
+		log(string.format("%s: encounter ready at %.0f studs", player.Name, distance))
 	end
 
 	local function onRunStarted(player: any)
@@ -555,11 +699,22 @@ function FirstSuccessWorld.start(deps: any): Handle
 			chest = nil,
 			guard = nil,
 			release = nil,
+			sample = nil,
+			character = nil,
+			holding = false,
+			accessKey = nil,
 			stopWatch = nil,
 			reserved = {},
 			connections = {},
 			closed = false,
 		}
+		-- The hand-built start area, when it is all there and free; otherwise the old placement runs unchanged.
+		if sampleClaim == nil then
+			encounter.sample = findSample()
+			if encounter.sample then
+				sampleClaim = encounter
+			end
+		end
 		encounters[player] = encounter
 		task.spawn(function()
 			local built, err = pcall(build, encounter)

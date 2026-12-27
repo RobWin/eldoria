@@ -3795,6 +3795,34 @@ for _, case in ipairs(require("./shared/HideoutModelsCases")) do
 	})
 end
 
+-- Uploaded race-selection figure: pure rules and source pins, then the server publisher on Lune Instances.
+local previewFigureRules = loadPure("src/shared/Eldoria/PreviewFigures.luau", "PreviewFigures")
+for _, case in ipairs(require("./shared/PreviewFiguresCases")) do
+	table.insert(suites, { case = case, subject = { rules = previewFigureRules, read = fs.readFile } })
+end
+for _, case in ipairs(require("./shared/PreviewFigurePublisherCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			rules = previewFigureRules,
+			roblox = roblox,
+			loadPublisher = function(): any
+				return luau.load(fs.readFile("src/server/PreviewFigurePublisher.luau"), {
+					debugName = "PreviewFigurePublisher",
+					environment = {
+						Instance = roblox.Instance,
+						Vector3 = roblox.Vector3,
+						CFrame = roblox.CFrame,
+						Color3 = roblox.Color3,
+						Enum = roblox.Enum,
+					},
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
+end
+
 -- Hideout models as scenery on the normal maps: pure site rules, the authored sandbox spawns, wiring of the scripts.
 local worldCampRules = loadPure("src/shared/Eldoria/WorldCampRules.luau", "WorldCampRules")
 local sandboxSpawns = loadPure("src/server/SandboxSpawns.luau", "SandboxSpawns")
@@ -3898,6 +3926,14 @@ local crownWallSubject = {
 }
 for _, case in ipairs(require("./shared/CrownWallCases")) do
 	table.insert(suites, { case = case, subject = crownWallSubject })
+end
+
+-- The Crown fence kit: generated modules and example compositions (tools/studio/crown_fence_data.luau). Own subject key.
+local crownFenceSubject = {
+	fenceKit = loadPure("tools/studio/crown_fence_data.luau", "CrownFenceData"),
+}
+for _, case in ipairs(require("./shared/CrownFenceCases")) do
+	table.insert(suites, { case = case, subject = crownFenceSubject })
 end
 
 -- UiConfig needs the SurvivorCore Config module, so its Keybinds table is read from the source text.
@@ -4366,6 +4402,7 @@ local firstSuccessSubject = {
 	rules = loadPure("src/shared/Eldoria/FirstSuccessRules.luau", "FirstSuccessRules"),
 	watch = loadPure("src/server/FirstSuccessGuardWatch.luau", "FirstSuccessGuardWatch"),
 	config = loadPure("src/shared/Eldoria/FirstSuccessConfig.luau", "FirstSuccessConfig"),
+	mood = loadPure("src/client/SampleMood.luau", "SampleMood"),
 	items = catalog,
 	loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
 	layout = loadPure("src/shared/Eldoria/UiLayout.luau", "UiLayout"),

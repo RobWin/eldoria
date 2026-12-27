@@ -435,3 +435,16 @@ Same pipeline and approval, new shapes for seven species. These replace their te
 | Pig | `creatures-pig-v1-fur2.glb` | 89776767392487 | Approved | `444423c6ee60941d86e71d1e70e972a117402fcd1f88d06e93c02b7c3e79381f` |
 | Cow | `creatures-cow-v1-fur2.glb` | 136164507191009 | Approved | `d672c4e18e1ceb957e8d9d0747e39c3e7221f170e26f85e587f7855e255075c9` |
 | Horse | `creatures-horse-v1-fur2.glb` | 95734697232570 | Approved | `74c36b670b5d67671c4fd85ad5f02333140487e97874db3b3065f5d93b9c113a` |
+
+## Race selection preview figure (2026-12-27)
+
+Comic-style Human figure shown only as the Human preview and portrait on the race selection screen (the in-game
+character and the other races are unchanged). Source `robelior_figure_human_m-v2-20261227.glb`, uploaded 2026-12-27 by
+the owner's account (creator userId 12232298137). Published by `src/server/PreviewFigurePublisher.luau`, rules in
+`src/shared/Eldoria/PreviewFigures.luau`.
+
+| Upload | Type | Asset id | Moderation |
+|---|---|---|---|
+| `robelior_figure_human_m v2` (15 R15-named MeshParts, vertex colours, imported at 0.28 scale) | Model | 138255623344970 | Approved |
+
+Studio: `LoadAsset` and part names checked on 2026-12-27. The look on the selection screen is UNVERIFIED.

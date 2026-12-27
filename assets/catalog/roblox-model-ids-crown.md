@@ -47,3 +47,15 @@ The uploaded assets contain NO collision (assets/export/*-collision.glb was not 
 | env-crown-prop-barrel | 97523117695885 |
 | env-crown-prop-market-stall | 73308315382660 |
 | env-crown-prop-well | 120875780891149 |
+
+## Fences, walls and fence gates (uploaded 2026-12-27, moderation Approved; only viewed in a blank Studio place, not placed or walk-tested)
+
+| Module | Asset id |
+| --- | --- |
+| env-crownfence-wall-low | 73813410032773 |
+| env-crownfence-wall-high | 117279037409363 |
+| env-crownfence-wall-corner | 133738334098059 |
+| env-crownfence-fence | 132056274952668 |
+| env-crownfence-fence-high | 135576968242739 |
+| env-crownfence-gate | 110935792106982 |
+| env-crownfence-gate-arched | 81060795506343 |
