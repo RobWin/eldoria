@@ -220,6 +220,17 @@ local CATALOG: { [string]: { [string]: string } } = {
 	},
 
 	-- Loot containers and travelling between places.
+	-- Starter mission "Erster Erfolg" (#443).
+	["mission.first.guard"] = {
+		en = "Defeat the bandit by the cart",
+		de = "Besiege den Banditen am Wagen",
+	},
+	["mission.first.chest"] = { en = "Open the chest", de = "Öffne die Truhe" },
+	["mission.first.success"] = { en = "Success!", de = "Erfolg!" },
+	["mission.first.success_detail"] = {
+		en = "You defeated the bandit and found your first treasure.",
+		de = "Du hast den Banditen besiegt und deinen ersten Schatz gefunden.",
+	},
 	["loot.found"] = { en = "Found {items}!", de = "Gefunden: {items}!" },
 	["travel.confirm"] = {
 		en = "Your carried stash and worn gear travel with you. Trigger the gate again within {seconds} seconds to depart",

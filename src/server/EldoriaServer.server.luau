@@ -2995,6 +2995,17 @@ expeditionWorld = require(script.Parent.ExpeditionWorld).start({
 	end,
 	notify = notify,
 	transit = if placeBoot.role == "realm" then require(script.Parent.TransitWorld).get() else nil,
+	-- Starter mission "Erster Erfolg" (#443): inert unless FirstSuccessConfig switches it on for this place.
+	firstSuccess = require(script.Parent.FirstSuccessWorld).start({
+		role = placeBoot.role,
+		isStudio = game:GetService("RunService"):IsStudio(),
+		makeEnemy = makeEnemy,
+		isAlive = isAliveEnemy,
+		bandit = BANDIT,
+		figuresSettled = FigureLibrary.settled,
+		now = os.clock,
+		log = print,
+	}),
 })
 if placeBoot.role == "hub" then
 	require(script.Parent.HubGates).start({

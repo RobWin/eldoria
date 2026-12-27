@@ -4231,6 +4231,36 @@ for _, case in ipairs(require("./shared/TransactionModelCases")) do
 	table.insert(suites, { case = case, subject = { model = transactionModel, read = fs.readFile } })
 end
 
+-- Starter mission "Erster Erfolg" (#443): pure rules, config, placement with fake probes, source pins.
+local firstSuccessSubject = {
+	rules = loadPure("src/shared/Eldoria/FirstSuccessRules.luau", "FirstSuccessRules"),
+	watch = loadPure("src/server/FirstSuccessGuardWatch.luau", "FirstSuccessGuardWatch"),
+	config = loadPure("src/shared/Eldoria/FirstSuccessConfig.luau", "FirstSuccessConfig"),
+	items = catalog,
+	loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
+	read = fs.readFile,
+	loadPlacement = function(): any
+		local chestPlacementModule = loadPure("src/shared/Eldoria/ChestPlacement.luau", "ChestPlacement")
+		return luau.load(fs.readFile("src/server/FirstSuccessPlacement.luau"), {
+			debugName = "FirstSuccessPlacement",
+			environment = {
+				game = {
+					GetService = function(_self: any, _name: string): any
+						return { Eldoria = { ChestPlacement = chestPlacementModule } }
+					end,
+				},
+				require = function(module: any): any
+					return module
+				end,
+			},
+			injectGlobals = true,
+		})()
+	end,
+}
+for _, case in ipairs(require("./shared/FirstSuccessCases")) do
+	table.insert(suites, { case = case, subject = firstSuccessSubject })
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case
