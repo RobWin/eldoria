@@ -180,9 +180,13 @@ local cases: { Case } = {
 						`{species}/{name} t={t} #{i}: {got[i]} != {value}`
 					)
 				end
+				if row[7] then -- the pounce contact and the death hold time
+					local marks = if name == "pounce" then s.clips.POUNCE_CONTACT else s.clips.DEATH_HOLD
+					check(math.abs(marks[species] - row[7]) < 1e-9, `{species}/{name}: mark`)
+				end
 				seen += 1
 			end
-			check(seen == 376, "47 clips x 8 samples")
+			check(seen == 400, "50 clips x 8 samples")
 		end,
 	},
 	{

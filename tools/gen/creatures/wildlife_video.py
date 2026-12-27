@@ -51,6 +51,7 @@ CLIP_ORDER = {
 for _sp, _byname in qm.CLIPS.items():  # SampleQuad idle first, then the new clips, the old walk and the new stroll last
     CLIP_ORDER[_sp] = ["idle", *[c for c in _byname if c != "stroll"], "walk", "stroll"]
 WALK_DURATION = 3.6
+TOPPLE_S = 0.4  # FigureLibrary.TOPPLE_SECONDS
 IDLE_DURATION = 4.0  # SampleQuad idle preview of the quadrupeds that have no idle clip of their own
 
 
@@ -95,13 +96,22 @@ class Rig:
     def min_y(self, mats):
         return min((m @ v).y for p, m in mats.items() for v in self.verts[p])
 
-    def apply(self, pose, root, snap):
+    def apply(self, pose, root, snap, roll=0.0):
+        """`roll` (degrees): the corpse topple of FigureLibrary.toppleFrame, about the length axis at ground level with
+        its 0.5 studs lift; shifted back over the origin so the camera keeps it in frame."""
         rot = (root["pitch"], root["yaw"], root["roll"])
         if snap:
             offset = -self.min_y(self.matrices(pose, rot, 0.0)) + root["lift"]
         else:
             offset = root["lift"]
         mats = self.matrices(pose, rot, offset)
+        if roll:
+            k = roll / 90.0
+            turn = Matrix.Translation((0, 0.5 * k, 0)) @ Matrix.Rotation(math.radians(roll), 4, "Z")
+            mats = {p: turn @ m for p, m in mats.items()}
+            xs = [(m @ v).x for p, m in mats.items() for v in self.verts[p]]
+            back = Matrix.Translation((-k * (min(xs) + max(xs)) / 2, 0, 0))
+            mats = {p: back @ m for p, m in mats.items()}
         for n, o in self.objs.items():
             o.matrix_world = cr.blender_matrix(mats[self.prefix + n])
 
@@ -278,6 +288,7 @@ def main():
     ap.add_argument("--species", required=True, choices=sorted(wm.CLIPS))
     ap.add_argument("--out", default=None)
     ap.add_argument("--clips", default=None)
+    ap.add_argument("--topple", action="store_true", help="death clip only: roll the corpse onto its side as the server does")
     ap.add_argument("--stills", default=None, help="clip:seconds,clip:seconds - PNG instead of MP4")
     ap.add_argument("--sheet", default=None, help="clip:count - one PNG contact sheet of count frames over the loop")
     ap.add_argument("--reel", action="store_true", help="also render one reel of all clips with the clip name burned in")
@@ -316,7 +327,8 @@ def main():
     def pose_at(clip, t):
         pose, root, dist = clip_pose(sp, clip, t)
         k = SPECIES_SCALE.get(sp, 1.0)
-        rig.apply(pose, {**root, "lift": root["lift"] * k}, clip_info(sp, clip)[3])
+        roll = 90.0 * min(t / TOPPLE_S, 1.0) ** 2 if args.topple and clip == "death" else 0.0  # quad ease in
+        rig.apply(pose, {**root, "lift": root["lift"] * k}, clip_info(sp, clip)[3], roll)
         ground.location.y = ((dist * k) % (2 * STRIPE_STUDS)) * cc.STUD_M
 
     def shoot_still(clip, t, path):

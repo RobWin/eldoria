@@ -11,6 +11,8 @@
 	           a dead "Body" creature stays tracked and down until the model is removed.
 	           Armed humanoids also swing the weapon arm: Motor6Ds "WeaponArm" (shoulder) and "WeaponWrist"
 	           (item weapon in the fist), angles from CreatureCue.SampleArm, one write each per frame.
+	           The hostile wolf (EnemyType "Wolf") also plays the WildlifeClips run, pounce and death clips
+	           (choice: EnemyWolfClip); its corpse stays tracked and posed. Without those modules: gait only.
 	Motor6D.Transform does not replicate, so every client drives it locally from the replicated state.
 	One RunService.PreSimulation connection writes the Transforms (the Animator also writes them).
 	Presentation only; the server stays authoritative. Runtime behaviour is UNVERIFIED in Studio.
@@ -23,6 +25,40 @@ local CreaturePose = require(ReplicatedStorage.Eldoria.CreaturePose)
 local CreatureCue = require(ReplicatedStorage.Eldoria.CreatureCue)
 local CreatureMotion = require(ReplicatedStorage.Eldoria.CreatureMotion)
 
+-- Clips of the hostile wolf; nil (a module or clip is missing) keeps the CreaturePose gait.
+local function loadWolf(): any
+	local eldoria = ReplicatedStorage:FindFirstChild("Eldoria")
+	if not eldoria then
+		return nil
+	end
+	local clipsModule = eldoria:WaitForChild("WildlifeClips", 10)
+	local manifestModule = eldoria:WaitForChild("WildlifeManifest", 10)
+	local choiceModule = eldoria:WaitForChild("EnemyWolfClip", 10)
+	if not (clipsModule and manifestModule and choiceModule) then
+		return nil
+	end
+	local ok, wolf = pcall(function(): any
+		local WildlifeClips = require(clipsModule) :: any
+		local manifest = require(manifestModule) :: any
+		local found = {
+			choice = require(choiceModule) :: any,
+			offset = WildlifeClips.Offset,
+			clips = WildlifeClips.CLIPS.Wolf,
+			ground = manifest.Wolf.ground,
+			contact = WildlifeClips.POUNCE_CONTACT.Wolf,
+			hold = WildlifeClips.DEATH_HOLD.Wolf,
+		}
+		for _, name in { "run", "pounce", "death" } do
+			assert(found.clips[name] and found.ground[name], name)
+		end
+		assert(found.contact and found.hold, "pounce contact and death hold")
+		return found
+	end)
+	return if ok then wolf else nil
+end
+
+local wolf = loadWolf()
+
 local RIG_PARTS = "Parts"
 local RIG_BODY = "Body"
 -- Swing length per RigKind comes from CreaturePose.AttackDuration(kind, AttackWindup), so the swing
@@ -34,6 +70,7 @@ local SPEED_FULL_BLEND = 6
 local BLEND_RATE = 8
 local CULL_DISTANCE = 150
 local RESOLVE_RETRY = 1
+local WOLF_BLEND_SECONDS = 0.25
 local JOINT_BACKOFF_MAX = 8 -- seconds; joint-name lookups back off 1, 2, 4, 8 s and then hold at 8 s
 local BODY_JOINT = "Root"
 local ARM_JOINT = "WeaponArm"
@@ -66,6 +103,15 @@ type State = {
 	motion: CreatureMotion.State,
 	motionKind: string,
 	motionOut: CreatureMotion.Cue,
+	-- hostile wolf only
+	runSpeed: number,
+	running: boolean,
+	runTime: number,
+	seenAlive: boolean,
+	deadFor: number?,
+	clipKey: string?,
+	blend: number,
+	from: { [number]: CFrame },
 }
 
 local states: { State } = {}
@@ -73,6 +119,10 @@ local byModel: { [Model]: State } = {}
 
 local function isTrackedStyle(style: any): boolean
 	return style == RIG_PARTS or style == RIG_BODY
+end
+
+local function isWolf(state: State): boolean
+	return wolf ~= nil and state.style == RIG_PARTS and state.model:GetAttribute("EnemyType") == "Wolf"
 end
 
 local function resolveBodyMotor(state: State): boolean
@@ -266,6 +316,14 @@ local function track(child: Instance)
 			child:GetAttribute("AttackArchetype")
 		),
 		motionOut = { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0 },
+		runSpeed = 0,
+		running = false,
+		runTime = 0,
+		seenAlive = false,
+		deadFor = nil,
+		clipKey = nil,
+		blend = 1,
+		from = {},
 	}
 	byModel[child] = state
 	table.insert(states, state)
@@ -359,6 +417,119 @@ local function stepBody(state: State, root: BasePart, cameraPos: Vector3?, now: 
 end
 
 -- "Parts" rig (Goblin): walk, idle and the attack swing on the CreaturePose joints.
+
+-- A change of clip crossfades from the pose on the motors.
+local function switchClip(state: State, key: string)
+	if state.clipKey == key then
+		return
+	end
+	state.clipKey = key
+	state.blend = 0
+	for i = 1, #state.joints do
+		local motor = state.motors[i]
+		state.from[i] = if motor then motor.Transform else CFrame.identity
+	end
+end
+
+local function writeJoint(state: State, i: number, motor: Motor6D, target: CFrame)
+	local from = state.from[i]
+	motor.Transform = if from and state.blend < 1 then from:Lerp(target, state.blend) else target
+end
+
+-- Poses the wolf from a clip and returns true; false leaves the frame to the gait.
+local function stepWolf(state: State, culled: boolean, now: number, dt: number): boolean
+	local choice = wolf.choice
+	local humanoid = state.humanoid
+	local dead = humanoid ~= nil and humanoid.Health <= 0
+	if humanoid and not dead then
+		state.seenAlive = true
+		state.deadFor = nil
+	elseif dead then
+		-- A wolf first seen already dead lies at the hold pose, the topple long over.
+		local since = state.deadFor
+		state.deadFor = if since
+			then since + dt
+			else if state.seenAlive then 0 else math.max(wolf.hold, choice.TOPPLE_SECONDS)
+	end
+	local model = state.model
+	local stamp = model:GetAttribute("AttackStamp")
+	local name, pounceTime, running = choice.Choose(
+		dead,
+		if type(stamp) == "number" then now - stamp else nil,
+		model:GetAttribute("AttackWindup"),
+		state.runSpeed,
+		state.running,
+		wolf.contact,
+		wolf.clips.pounce.duration
+	)
+	state.running = running
+	if culled then
+		return true
+	end
+	state.blend = math.min(1, state.blend + dt / WOLF_BLEND_SECONDS)
+	if not name then
+		if state.clipKey and state.clipKey ~= "gait" then
+			switchClip(state, "gait")
+		end
+		return false
+	end
+	local clip = wolf.clips[name]
+	local key = if name == "pounce" then `pounce:{stamp}` else name
+	if name == "run" and state.clipKey ~= key then
+		state.runTime = 0
+	end
+	-- no crossfade for a corpse that was already down when first seen
+	if name == "death" and not state.seenAlive then
+		state.clipKey = key
+	end
+	switchClip(state, key)
+	local time: number
+	local weight = 1
+	if name == "death" then
+		local since = state.deadFor :: number
+		time = math.min(since, wolf.hold)
+		weight = choice.LiftWeight(since)
+	elseif name == "pounce" then
+		time = pounceTime :: number
+	else
+		state.runTime = choice.RunTime(state.runTime, state.runSpeed, dt, clip.duration, clip.travel)
+		time = state.runTime
+	end
+	local pose, root = clip.sample(time)
+	local ground = wolf.ground[name]
+	local lift = wolf.offset(ground.offsets, time / ground.duration) * weight
+	for i, joint in state.joints do
+		local motor = state.motors[i]
+		if not motor or motor.Parent == nil then
+			continue
+		end
+		if joint == "Root" then
+			writeJoint(
+				state,
+				i,
+				motor,
+				CFrame.new(0, lift, 0)
+					* CFrame.Angles(0, 0, math.rad(root.roll))
+					* CFrame.Angles(0, math.rad(root.yaw), 0)
+					* CFrame.Angles(math.rad(root.pitch), 0, 0)
+			)
+		else
+			local a = pose[joint]
+			if a then
+				writeJoint(
+					state,
+					i,
+					motor,
+					CFrame.Angles(0, 0, math.rad(a[3]))
+						* CFrame.Angles(0, math.rad(a[2]), 0)
+						* CFrame.Angles(math.rad(a[1]), 0, 0)
+				)
+			end
+		end
+	end
+	return true
+end
+
 local function stepParts(state: State, root: BasePart, cameraPos: Vector3?, now: number, dt: number)
 	local model = state.model
 
@@ -375,9 +546,14 @@ local function stepParts(state: State, root: BasePart, cameraPos: Vector3?, now:
 		elseif speed > SPEED_MAX then
 			speed = SPEED_MAX
 		end
+		-- smoothed: replicated positions arrive in steps (run clip of the wolf)
+		state.runSpeed += (speed - state.runSpeed) * math.min(1, 10 * dt)
 	end
 
-	if cameraPos and (position - cameraPos).Magnitude > CULL_DISTANCE then
+	local culled = cameraPos ~= nil and (position - cameraPos).Magnitude > CULL_DISTANCE
+	local wolfEnemy = isWolf(state)
+	-- the wolf keeps its death clock and run latch while culled
+	if culled and not wolfEnemy then
 		return
 	end
 
@@ -396,6 +572,10 @@ local function stepParts(state: State, root: BasePart, cameraPos: Vector3?, now:
 		end
 	end
 
+	if wolfEnemy and (stepWolf(state, culled, now, dt) or culled) then
+		return
+	end
+
 	local offsetY = CreaturePose.SampleKind(
 		state.kind,
 		state.walkPhase,
@@ -410,11 +590,7 @@ local function stepParts(state: State, root: BasePart, cameraPos: Vector3?, now:
 		local angles = state.pose[joints[i]]
 		if motor and motor.Parent and angles then
 			local rotation = CFrame.Angles(math.rad(angles.x), math.rad(angles.y), math.rad(angles.z))
-			if i == 1 then
-				motor.Transform = CFrame.new(0, offsetY, 0) * rotation
-			else
-				motor.Transform = rotation
-			end
+			writeJoint(state, i, motor, if i == 1 then CFrame.new(0, offsetY, 0) * rotation else rotation)
 		end
 	end
 end
@@ -433,7 +609,8 @@ local function step(dt: number)
 		local humanoid = state.humanoid
 		local dead = humanoid ~= nil and humanoid.Health <= 0
 		-- "Body" rigs keep the dead state tracked (death topple) until the model is removed.
-		if model.Parent == nil or (dead and state.style ~= RIG_BODY) then
+		-- The dead hostile wolf stays tracked too: its death clip is posed until the model is removed.
+		if model.Parent == nil or (dead and state.style ~= RIG_BODY and not isWolf(state)) then
 			byModel[model] = nil
 			table.remove(states, index)
 			resetTransforms(state)

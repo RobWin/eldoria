@@ -1174,6 +1174,20 @@ local creatureMotion = luau.load(fs.readFile("src/shared/Eldoria/CreatureMotion.
 for _, case in ipairs(require("./shared/CreatureMotionCases")) do
 	table.insert(suites, { case = case, subject = { motion = creatureMotion, io = guardIo } })
 end
+local enemyWolfClip = luau.load(fs.readFile("src/shared/Eldoria/EnemyWolfClip.luau"), {
+	debugName = "EnemyWolfClip",
+	injectGlobals = true,
+})()
+local enemyWolfClips = luau.load(fs.readFile("src/shared/Eldoria/WildlifeClips.luau"), {
+	debugName = "WildlifeClips",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/EnemyWolfClipCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { choice = enemyWolfClip, clips = enemyWolfClips, read = fs.readFile },
+	})
+end
 -- Enemy attack wind-up: per-type profiles, the pure land/whiff rule and source-text guards.
 local enemyAttackProfiles = luau.load(fs.readFile("src/shared/Eldoria/EnemyAttackProfiles.luau"), {
 	debugName = "EnemyAttackProfiles",

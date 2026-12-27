@@ -125,6 +125,9 @@ new mesh is uploaded.
   the lowest point, a lying clip lets head or tail be, or the interpolated offsets sink the body into the ground.
 - Tame animals keep a fixed home, wander 6 studs (showcase) or 9 studs (farm) and never flee. The showcase wolf is tame
   and cannot be hit; in realms the wolf stays the hostile enemy and only takes its model (`Creatures.Wolf_Default`).
+- The hostile wolf uses the wolf `run`, `pounce` and `death` clips of `WildlifeClips` through `EldoriaCreatureAnim`
+  (choice and timing in `EnemyWolfClip`, see docs/CREATURE-DESIGN.md). Unit and source-text tests only; not verified in
+  Studio.
 - Showcase animals stand on any solid floor (`FloorProbe`: roofs, walls, steps and water are respected).
 - Farm groups are read at run time from the `village_*` points of `NavRealmData` (today only the entry `four` has any),
   stand on natural open ground, appear while a player is within 300 studs, leave beyond 340 and have their own cap of 24.

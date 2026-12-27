@@ -1067,6 +1067,142 @@ local function quadDoze(dur: number): Clip
 	return clip(dur, keyed(dur, keys, { breathing(0.8, 0.012, 3), tailFlick(10, 8, 2) }))
 end
 
+-- Wolf one-shots, seconds. Pounce: the moment of the hit (the client pins it to the server's wind-up). Death: the dead
+-- pose is reached here and kept for a while (the client clamps the clip here; the rest of the clip only closes the loop).
+local POUNCE_DURATION, POUNCE_CONTACT = 0.9, 0.4
+local DEATH_DURATION, DEATH_HOLD, DEATH_RELEASE = 2.4, 0.6, 1.8
+WildlifeClips.POUNCE_CONTACT = { Wolf = POUNCE_CONTACT } :: { [string]: number }
+WildlifeClips.DEATH_HOLD = { Wolf = DEATH_HOLD } :: { [string]: number }
+
+-- Wolf gallop, one stride per loop: u = 0 gathered, u = 0.45 extended; the neck counters the body pitch.
+local function wolfRun(): Clip
+	local period, travel = 0.5, 8
+	local legs = {
+		{ "Shoulder_F", "Knee_F", 0.45, 6, 40, 85 },
+		{ "Hip_B", "Knee_B", 0.0, -8, 44, 62 },
+	}
+	return clip(period, function(t: number): (Pose, Root)
+		local u = (t / period) % 1
+		local pose = blank()
+		for side, lead in { L = 0.04, R = -0.04 } do
+			for _, leg: any in legs do
+				local a = TWO_PI * (u - leg[3] - lead)
+				pose[leg[1] .. side] = { leg[4] + leg[5] * math.cos(a), 0, 0 }
+				pose[leg[2] .. side] = { math.min(-6 - leg[6] * math.max(0, -math.sin(a)) ^ 1.3, 0), 0, 0 }
+			end
+		end
+		local pitch = 7 * math.sin(TWO_PI * u)
+		pose.Neck = { -4 - 0.85 * pitch, 0, 0 }
+		pose.Tail1 = { -24 + 7 * math.sin(TWO_PI * (u - 0.2)), 0, 0 }
+		pose.Tail2 = { -6 + 9 * math.sin(TWO_PI * (u - 0.38)), 0, 0 }
+		local lift = 0.45 * math.max(0, math.cos(TWO_PI * (u - 0.93))) ^ 2
+			+ 0.2 * math.max(0, math.cos(TWO_PI * (u - 0.43))) ^ 2
+		return pose, { pitch = pitch, yaw = 0, roll = 0, lift = lift }
+	end, travel)
+end
+
+-- Crouch, spring with the forelegs reaching, hit, land, recover. No forward travel.
+local function wolfPounce(): Clip
+	local crouch = {
+		Shoulder_F = 26,
+		Knee_F = -62,
+		Hip_B = 30,
+		Knee_B = -66,
+		Neck = { -16, 0, 0 },
+		Tail1 = { 6, 0, 0 },
+	}
+	local spring = {
+		Shoulder_F = 46,
+		Knee_F = -58,
+		Hip_B = -46,
+		Knee_B = -6,
+		Neck = { -14, 0, 0 },
+		Tail1 = { -28, 0, 0 },
+		Tail2 = { -8, 0, 0 },
+	}
+	local hit = {
+		Shoulder_F = 68,
+		Knee_F = -8,
+		Hip_B = -34,
+		Knee_B = -30,
+		Neck = { -10, 0, 0 },
+		Tail1 = { -34, 0, 0 },
+		Tail2 = { -12, 0, 0 },
+	}
+	local land = {
+		Shoulder_F = 22,
+		Knee_F = -46,
+		Hip_B = 14,
+		Knee_B = -34,
+		Neck = { -18, 0, 0 },
+		Tail1 = { -14, 0, 0 },
+	}
+	local back =
+		{ Shoulder_F = 6, Knee_F = -16, Hip_B = 6, Knee_B = -14, Neck = { -4, 0, 0 }, Tail1 = { -4, 0, 0 } }
+	return clip(
+		POUNCE_DURATION,
+		keyed(POUNCE_DURATION, {
+			{ 0.0, {}, {} },
+			{ 0.14, crouch, { pitch = -4 } },
+			{ 0.27, spring, { pitch = 15, lift = 0.55 } },
+			{ POUNCE_CONTACT, hit, { pitch = 3, lift = 0.6 } },
+			{ 0.54, land, { pitch = -10 } },
+			{ 0.72, back, { pitch = -2 } },
+		})
+	)
+end
+
+-- Collapse, hold the dead pose, return. No roll: the server rolls the corpse onto its side (FigureLibrary.topple).
+local function wolfDeath(): Clip
+	local buckle = {
+		Shoulder_F = 20,
+		Knee_F = -84,
+		Hip_B = 8,
+		Knee_B = -18,
+		Neck = { 8, 0, 0 },
+		Tail1 = { -4, 0, 0 },
+	}
+	local sag = {
+		Shoulder_F = 50,
+		Knee_F = -60,
+		Hip_B = 34,
+		Knee_B = -80,
+		Neck = { -14, 4, 0 },
+		Tail1 = { -22, 0, 0 },
+		Tail2 = { -16, 0, 0 },
+	}
+	local dead: any = {
+		Shoulder_FL = 68,
+		Shoulder_FR = 50,
+		Knee_FL = -6,
+		Knee_FR = -30,
+		Hip_BL = -62,
+		Hip_BR = -44,
+		Knee_BL = -8,
+		Knee_BR = -22,
+		Neck = { -40, 10, 0 },
+		Tail1 = { -26, 6, 0 },
+		Tail2 = { -22, 6, 0 },
+	}
+	local half: any = {}
+	for joint, value in dead do
+		half[joint] = if type(value) == "number"
+			then 0.45 * value
+			else { 0.45 * value[1], 0.45 * value[2], 0.45 * value[3] }
+	end
+	return clip(
+		DEATH_DURATION,
+		keyed(DEATH_DURATION, {
+			{ 0.0, {}, {} },
+			{ 0.18, buckle, { pitch = -9 } },
+			{ 0.38, sag, { pitch = 2 } },
+			{ DEATH_HOLD, dead, { pitch = 2 } },
+			{ DEATH_RELEASE, dead, { pitch = 2 } },
+			{ 2.1, half, {} },
+		})
+	)
+end
+
 local function quadClips(species: string): { [string]: Clip }
 	local out: { [string]: Clip } = {}
 	if species == "Wolf" then
@@ -1100,6 +1236,9 @@ local function quadClips(species: string): { [string]: Clip }
 		)
 		out.lookaround = quadLook(2.5, 40, 38)
 		out.shake = quadBodyShake(2, 10)
+		out.run = wolfRun()
+		out.pounce = wolfPounce()
+		out.death = wolfDeath()
 	elseif species == "Pig" then
 		out.graze = quadGraze(
 			6,
