@@ -79,7 +79,7 @@ local function newWorld(s: any): any
 			return itemId == "OldSword"
 		end,
 	})
-	w.gate, w.grants = gate, grants
+	w.gate, w.grants, w.inv = gate, grants, inv
 	w.player = newPlayer(64)
 	w.player.UserId = 7
 	local port = s.read(PORT)
@@ -97,11 +97,9 @@ return Port]],
 			started = true,
 			gate = gate,
 			grants = grants,
-			ledgers = setmetatable({}, {
-				__index = function(): any
-					return {}
-				end,
-			}),
+			hasInventory = function(): boolean
+				return true
+			end,
 			LoadReadiness = { refusalCode = "unavailable" },
 			remove = function(player: any, itemId: string, n: number): boolean
 				return inv.remove(player, itemId, n)
@@ -566,10 +564,13 @@ local cases: { Case } = {
 			w.give("Wood", 5)
 			w.give("LeatherCap", 1)
 			local cap = w.ids("LeatherCap")[1]
-			local worn = w.grants.takeEntry(w.player, cap)
-			check(worn, "armor is worn")
+			local function wear(request: any): boolean
+				local planned = w.gate.planEquipment(w.player, request)
+				return planned ~= nil and w.inv.commitPlanned(w.player, planned) == true
+			end
+			check(wear({ equip = { instanceId = cap, slot = "head" } }), "armor is worn")
 			same("equip")
-			check(w.grants.insertEntry(w.player, worn), "and taken off")
+			check(wear({ unequip = { cap } }), "and taken off")
 			same("unequip")
 			eq(w.changed, 0, "no binding changed, nothing marked")
 			w.give(DAGGER, 2)

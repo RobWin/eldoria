@@ -29,6 +29,7 @@ local ELDORIA = {
 	"GridInventory",
 	"GridOwner",
 	"InventoryGate",
+	"ItemLedger",
 	"InventoryGrants",
 	"InventoryProtocol",
 	"EnemyAttackProfiles",
@@ -145,7 +146,9 @@ local function harness(s: any): any
 	for key, module in pairs(vendor) do
 		map["SurvivorCore/" .. key] = module
 	end
-	map["ServerScriptService/EquipmentOwner"] = load("src/server/EquipmentOwner.luau")
+	for _, name in ipairs({ "EquipmentOwner", "LedgerStore", "LedgerGridOps", "ItemRules" }) do
+		map["ServerScriptService/" .. name] = load("src/server/" .. name .. ".luau")
+	end
 	map["ServerScriptService/EquipmentVisuals"] = {
 		start = function(): any
 			return { markDirty = noop }

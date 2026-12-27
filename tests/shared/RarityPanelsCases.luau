@@ -1246,7 +1246,7 @@ local cases: { Case } = {
 				"reward icons"
 			)
 			eq(list.Card_goblin_trouble.RewardAmount2.Text, "x5", "reward amount")
-			eq(panel.Title.Text, "Aufgaben (1/5)", "title with the count")
+			eq(panel.Title.Text, "Aufgaben (1/6)", "title with the count")
 			w.player:SetAttribute("QuestLog", "{ }")
 			w.player:GetAttributeChangedSignal("QuestLog").fire()
 			eq(cards(), #defs, "a redraw removes every old card")

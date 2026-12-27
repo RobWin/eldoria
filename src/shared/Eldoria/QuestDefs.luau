@@ -18,6 +18,8 @@
 	and pays its reward again. That includes the gold of goblin_trouble: it repeats per server. The "build" objective is state
 	based: the settlement server emits it whenever the player's hideout stage is campfire or higher
 	(on quest start and on every stage change or import); realms have no settlement and never emit it.
+	The "clear" objective counts the defeated enemies of one guarded camp (GuardSite); only the last damager gets
+	the credit. See docs/QUEST-TORFESTUNG.md.
 ]]
 
 local QuestDefs = {}
@@ -83,9 +85,22 @@ QuestDefs.Defs = {
 			{ item = "Bandage", count = 2 },
 		},
 	},
+	{
+		id = "torfestung",
+		name = "Gate of Bandits",
+		description = "Bandits hold the gate fortress in Vier Reiche. Travel there and defeat four of them.",
+		objectives = {
+			{ type = "clear", target = "torfestung", count = 4 },
+		},
+		rewards = {
+			{ item = "HealingSalve", count = 2 },
+			{ item = "IronOre", count = 3 },
+		},
+	},
 }
 
-local VERBS = { kill = "Defeat", craft = "Craft", gather = "Gather", use = "Use", build = "Build" }
+local VERBS =
+	{ kill = "Defeat", craft = "Craft", gather = "Gather", use = "Use", build = "Build", clear = "Clear" }
 
 export type ObjectiveRow = { label: string, progress: number, count: number }
 export type Row = {

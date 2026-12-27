@@ -6,16 +6,26 @@
 	inside its box, so nothing is cut off. On touch devices UiLayout.missionLayout keeps clear of the run chip at the
 	right edge. Texts come from the Loc catalog. No input is needed and nothing is sent. Without the attribute nothing
 	is shown and nothing runs.
+
+	Also here: the sample mood (SampleMood). While the character is near the hand-built start area
+	workspace.VierReiche.StartSample (only in the place; centre = its SampleSpot_Start part) and the run has begun and
+		the atmosphere controller is ready (attribute EldoriaAtmosphereReady), a sunny look is written at the last
+	render priority and the sky applier shows "Morning" (attribute EldoriaSampleMood on the local player); the
+	original values come back when the character leaves. Without that area nothing is done.
 ]]
 
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local FirstSuccessRules = require(Eldoria:WaitForChild("FirstSuccessRules"))
+local FirstSuccessConfig = require(Eldoria:WaitForChild("FirstSuccessConfig"))
 local Loc = require(Eldoria:WaitForChild("Loc"))
 local UiLayout = require(Eldoria:WaitForChild("UiLayout"))
+local SampleMood = require(script.Parent:WaitForChild("SampleMood"))
 
 local STEP_ATTRIBUTE = "EldoriaMissionStep"
 local BANNER_SECONDS = 6
@@ -76,7 +86,7 @@ local function text(key: string): string
 end
 
 -- The run chip (EldoriaExpedition, DeviceSafeInsets) sits at the right edge; this GUI uses the default insets, whose
--- right edge is never left of the device-safe one, so a zero offset only reserves more room than needed.
+-- right edge is never right of the device-safe one, so a zero offset only reserves more room than needed.
 local function layout()
 	local view = UiLayout.missionLayout(gui.AbsoluteSize.X, UserInputService.TouchEnabled, 0)
 	local function place(frame: Frame, rect: UiLayout.Rect)
@@ -122,3 +132,61 @@ end
 player:GetAttributeChangedSignal(STEP_ATTRIBUTE):Connect(render)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 render()
+
+-- Sample mood: lazy lookup of the start area (content streams), cached by SampleMood once found.
+local SAMPLE_ATTRIBUTE = "EldoriaSampleMood"
+local mood = SampleMood.new({
+	runBegun = function(): boolean
+		-- The run has begun and RegionAtmosphere captured its light base (so it never captures sample values).
+		return type(player:GetAttribute("ExpeditionState")) == "string"
+			and player:GetAttribute("EldoriaAtmosphereReady") == true
+	end,
+	position = function(): Vector3?
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		return if root and root:IsA("BasePart") then root.Position else nil
+	end,
+	lookup = function(): Vector3?
+		-- The centre is the Start marker part (the bounding-box centre of the model is far away from it).
+		local realm = workspace:FindFirstChild("VierReiche")
+		local area = realm and realm:FindFirstChild(FirstSuccessConfig.SAMPLE_MODEL)
+		local start = area and area:FindFirstChild(FirstSuccessConfig.SAMPLE_START)
+		return if start and start:IsA("BasePart") then start.Position else nil
+	end,
+	now = os.clock,
+	find = function(class: string): Instance?
+		if class == "Atmosphere" then
+			return Lighting:FindFirstChildOfClass("Atmosphere")
+		elseif class == "Clouds" then
+			return workspace.Terrain:FindFirstChildOfClass("Clouds")
+		end
+		return Lighting
+	end,
+	color = function(r: number, g: number, b: number): Color3
+		return Color3.fromRGB(r, g, b)
+	end,
+	createGrade = function()
+		local effect = Instance.new("ColorCorrectionEffect")
+		effect.Name = "EldoriaSampleGrade"
+		effect.Saturation = 0.05
+		effect.Contrast = 0.03
+		effect.TintColor = Color3.new(1, 1, 1)
+		effect.Parent = Lighting
+		return {
+			destroy = function()
+				effect:Destroy()
+			end,
+		}
+	end,
+	bind = function(step: () -> ()): () -> ()
+		RunService:BindToRenderStep("EldoriaSampleMood", Enum.RenderPriority.Last.Value, step)
+		return function()
+			RunService:UnbindFromRenderStep("EldoriaSampleMood")
+		end
+	end,
+	onActive = function(active: boolean)
+		player:SetAttribute(SAMPLE_ATTRIBUTE, if active then true else nil)
+	end,
+})
+RunService.Heartbeat:Connect(mood.poll)
+script.Destroying:Once(mood.stop)

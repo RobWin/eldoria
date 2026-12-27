@@ -1,6 +1,6 @@
 --!strict
--- Client weather/zone mood applier (BB-017, FR-002, ADR-0008, ADR-0011). The ONLY writer of Atmosphere
--- Density/Haze/Glare, Clouds Cover/Density and Lighting.Brightness. Reads the replicated weather state, composes
+-- Client weather/zone mood applier (BB-017, FR-002, ADR-0008, ADR-0011). The writer of Atmosphere
+-- Density/Haze/Glare, Clouds Cover/Density and Lighting.Brightness (apart from the temporary SampleMood near the start area, which restores them). Reads the replicated weather state, composes
 -- weather x zone with MoodBlend, and writes only properties whose value differs from the planned one (read back from the instance), at a fixed 10 Hz.
 -- Local writes stay on this client (spike S6); the server never writes these properties.
 --

@@ -4,7 +4,7 @@ type: "building-block"
 title: "Grid inventory and capacity gate"
 status: "draft"
 created: "2026-12-21"
-updated: "2026-12-21"
+updated: 2026-12-27
 sources: ["[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: ["[[BB-003-roblox-server-gameplay]]", "[[BB-061-eldoria-ground-bags]]"]
 tags: ["building-block","inventory","loot","current-architecture"]
@@ -21,7 +21,11 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Diablo-style 10x6 grid with item footprints as the capacity authority beside the vendor `Inventory` count ledger (ADR 0022, `docs/adr/0022-grid-inventory-with-footprints-and-capacity-gate.md`; number provisional). `GridInventory` and `GridOwner` hold the pure grid rules; `InventoryGate` is the injected all-or-nothing, plan-before-write capacity gate installed by `EldoriaSurvivorCorePort.luau` before `Inventory.start()`; `InventoryGrants` holds the Port's add/addBasket/fitCount/replace logic; `WorldGrantRules` covers world pickups and chests that refuse when full; `SpillRules` turns value that did not fit into spill ground bags ([[BB-061-eldoria-ground-bags]]). A full inventory refuses; there is no hidden overflow ledger.
+Diablo-style 10x6 grid with item footprints as the capacity authority over the carried items of the item ledger (ADR 0022, `docs/adr/0022-grid-inventory-with-footprints-and-capacity-gate.md`; number provisional). `GridInventory` and `GridOwner` hold the pure grid rules; `InventoryGate` is the injected all-or-nothing, plan-before-write capacity gate installed by `EldoriaSurvivorCorePort.luau` before `Inventory.start()`; `InventoryGrants` holds the Port's add/addBasket/fitCount/replace logic; `WorldGrantRules` covers world pickups and chests that refuse when full; `SpillRules` turns value that did not fit into spill ground bags ([[BB-061-eldoria-ground-bags]]). A full inventory refuses; there is no hidden overflow ledger.
+
+## Item ledger (ADR 0027 slice 3b; Lune only)
+
+The item ledger ([[BB-080-item-ledger]]) is the authority for carried and worn items. `InventoryGate` holds no state: it derives the grid from the player's record, plans each change as one ledger batch and commits it. `EquipmentOwner` holds no state either; a displaced piece moves in the same batch, and there is no limbo. The vendor `Inventory` is a count projection that is rebuilt from the ledger after a failure. The sections below describe earlier slices; where they name gate `reset`, `rebuild` or `restore`, or the vendor count ledger as canonical, this section applies.
 
 ## Evidence and location
 
@@ -45,7 +49,7 @@ Slice G3c-2 replaces the `not_allowed` stub for `lootTake`, `lootTakeAll` and `l
 
 ## S2b-2b equipment wiring addendum (Studio UNVERIFIED)
 
-The Port builds the server equipment owner (`src/server/EquipmentOwner.luau`) on its own gate and grants (`Port.startEquipment`), exposes `Port.equip`/`Port.unequip`, adds the worn pieces to `Port.gridSnapshot`, merges the hardcore equipment death drop into `drainForDeath` and spills worn pieces on `Port.replace`. `InventoryCommands` routes `equip`/`unequip` after the stale check. Covered by Lune tests and text guards only. Release blockers: equipped items are not persisted (#12) and the reverse two-handed guard (S2b-2c) is open.
+The Port builds the server equipment owner (`src/server/EquipmentOwner.luau`) on its own gate (`Port.startEquipment`), exposes `Port.equip`/`Port.unequip`, adds the worn pieces to `Port.gridSnapshot`, merges the hardcore equipment death drop into `drainForDeath` and spills worn pieces on `Port.replace`. `InventoryCommands` routes `equip`/`unequip` after the stale check. Covered by Lune tests and text guards only. Release blockers: equipped items are not persisted (#12) and the reverse two-handed guard (S2b-2c) is open.
 
 ## S4a/S4b equipment panel addendum (Studio UNVERIFIED)
 

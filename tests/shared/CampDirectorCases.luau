@@ -750,10 +750,44 @@ local cases: { Case } = {
 				expect(post.group == 1 and post.index == n and post.radius == 14, "post")
 				expect(post.x == 7 and post.y == 48 and post.z == 9 and #post.round == 0, "camp centre")
 				expect(post.wander == 5, "WanderRadius")
+				expect(post.site == "Tree", "the GuardSite, for site quests")
 			end
 			expect(enemies({ WanderRadius = 1 })[1].post.wander == 3, "never below what the brain needs")
 			expect(enemies({ LeashRange = 14 })[1].post.wander == nil, "else the default of the brain")
 			expect(enemies(nil)[1].post.wander == nil, "no attributes")
+		end,
+	},
+	{
+		name = "realm enemies: the torfestung camp has four bandits with its site; a camp without GuardSite has none",
+		run = function(s)
+			local spawns = {}
+			for n = 1, 5 do
+				table.insert(spawns, { x = n, y = 0, z = 0, instance = "p" .. n })
+			end
+			local function camp(guard: string?): any
+				return {
+					x = 0,
+					y = 0,
+					z = 0,
+					boss = true,
+					guardKind = "bandit",
+					guard = guard,
+					authored = true,
+					spawns = spawns,
+				}
+			end
+			local roster = s.enemies.roster({ camp("torfestung"), camp(nil) }, "four", function()
+				return "humans"
+			end)
+			local bandits = 0
+			for _, enemy in ipairs(roster[1].enemies) do
+				expect(enemy.post.site == "torfestung", "site")
+				bandits += if enemy.kind == "Bandit" then 1 else 0
+			end
+			expect(#roster[1].enemies == 5 and bandits == 4, "enough bandits for the quest, got " .. bandits)
+			for _, enemy in ipairs(roster[2].enemies) do
+				expect(enemy.post.site == nil, "no site")
+			end
 		end,
 	},
 	{

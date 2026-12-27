@@ -1092,11 +1092,13 @@ end
 	  uses_*    item:use emitted by the port after Eldoria removed a consumed Consumable
 	  builds_*  build:stage emitted by Port.buildStage while the hideout stage is campfire or higher (state
 	            based; the only target is "Campfire", see Adapter.buildTarget)
+	  clears_*  site:enemy emitted by Port.siteEnemyDefeated for each enemy of a listed guarded site that a
+	            player defeats (target = GuardSite, see Adapter.CLEAR_SITES); the kill also counts in kills_*
 	Since Layer 4B, vendor Quests fires quest:completed and vendor Progression (Progression.luau
 	quest:completed resolver) turns it into quests_total / quests_<questId>. Those counters are
 	real at runtime but deliberately NOT in counterVocabulary: no achievement is authored against
 	them, and the vocabulary is also the quest-objective vocabulary (vendor quest objectives only
-	know gather/craft/kill/use/build). An achievement on quests_* stays rejected until it is added here
+	know gather/craft/kill/use/build/clear). An achievement on quests_* stays rejected until it is added here
 	together with a test.
 ]]
 
@@ -1150,6 +1152,18 @@ function Adapter.buildTarget(stage: any): string?
 	return nil
 end
 
+-- Guarded sites (attribute GuardSite of the EnemyCamp marker, exact spelling) that a "clear" objective can name,
+-- with the enemy template that counts there. A bandit camp also holds a wolf, which does not count.
+Adapter.CLEAR_SITES = { torfestung = "Bandit" } :: { [string]: string }
+
+-- The site when it is listed and the defeated enemy is of its template, else nil. Pure; any values.
+function Adapter.clearTarget(site: any, template: any): string?
+	if type(site) == "string" and template ~= nil and Adapter.CLEAR_SITES[site] == template then
+		return site
+	end
+	return nil
+end
+
 -- Every counter id Eldoria produces, as a set. `items` is ItemData.Items, `recipes` is
 -- ItemData.Recipes, `templates` is Adapter.ENEMY_TEMPLATES. Pure.
 function Adapter.counterVocabulary(
@@ -1164,7 +1178,11 @@ function Adapter.counterVocabulary(
 		uses_total = true,
 		builds_total = true,
 		["builds_" .. Adapter.BUILD_TARGET] = true,
+		clears_total = true,
 	}
+	for site in pairs(Adapter.CLEAR_SITES) do
+		vocab["clears_" .. site] = true
+	end
 	for _, template in ipairs(templates) do
 		if Adapter.isValidId(template) then
 			vocab["kills_" .. template] = true
@@ -1310,7 +1328,8 @@ Adapter.DISABLED_QUEST_REMOTES = { "QuestAccept", "QuestTurnIn", "Notify" }
 
 Adapter.QUEST_ID_PATTERN = "^[%w_]+$"
 Adapter.QUEST_ID_MAX_LENGTH = 40
-Adapter.QUEST_OBJECTIVE_TYPES = { gather = true, craft = true, kill = true, use = true, build = true }
+Adapter.QUEST_OBJECTIVE_TYPES =
+	{ gather = true, craft = true, kill = true, use = true, build = true, clear = true }
 Adapter.QUEST_MAX_OBJECTIVES = 5
 Adapter.QUEST_OBJECTIVE_MAX_COUNT = 1000
 Adapter.QUEST_MAX_REWARDS = 3

@@ -92,7 +92,7 @@ end
 
 local cases: { Case } = {
 	{
-		name = "G3a revision: monotonic, bumped by add/remove/basket/layout/reset/restore, not by refusals",
+		name = "G3a revision: monotonic, bumped by add/remove/basket/layout/clear, not by refusals",
 		run = function(s)
 			local e = env(s, 3, 2)
 			local gate, inv, p = e.gate, e.inv, e.p
@@ -132,13 +132,13 @@ local cases: { Case } = {
 				"out of bounds move -> no_room, got " .. tostring(code)
 			)
 			unchanged("refused layout")
-			local snap = gate.snapshot(p)
-			gate.restore(p, snap)
-			bumped("restore")
+			-- A move onto its own cell was accepted: the client gets a new revision.
+			local own = view.stacks[1]
+			local rot = if own.rotated then 1 else 0
+			expect(gate.layout(p, { kind = "move", id = id, x = own.x, y = own.y, rot = rot }), "same cell")
+			bumped("move to the same cell")
 			inv.clearAll(p, { equipment = false })
-			bumped("clearAll -> reset")
-			gate.rebuild(p, { Bread = 2 })
-			bumped("rebuild")
+			bumped("clearAll")
 			expect(e.gate.revision({}) == 0, "another key is independent")
 		end,
 	},
@@ -233,10 +233,10 @@ local cases: { Case } = {
 			expect(ok and code == nil, "move to free cell: " .. tostring(code))
 			expect(placement(bread).x == 9 and placement(bread).y == 5, "bread at (9,5)")
 			-- occupied target
-			local snap, rev = gate.snapshot(p), gate.revision(p)
+			local snap, rev = gate.mark(p), gate.revision(p)
 			ok, code = gate.layout(p, { kind = "move", id = bread, x = woodAt.x, y = woodAt.y, rot = 0 })
 			expect(not ok and code == "no_room", "occupied -> no_room, got " .. tostring(code))
-			expect(gate.snapshot(p) == snap and gate.revision(p) == rev, "refused move changed nothing")
+			expect(gate.mark(p) == snap and gate.revision(p) == rev, "refused move changed nothing")
 			ok, code = gate.layout(p, { kind = "move", id = "zz", x = 0, y = 0, rot = 0 })
 			expect(not ok and code == "not_found", "unknown id -> not_found")
 			for _, bad in
@@ -275,10 +275,10 @@ local cases: { Case } = {
 			expect(newId ~= nil and breads[bread] == 4, "two bread stacks 4 + 2")
 			expect(placement(newId).x == 8 and placement(newId).y == 5, "split part at the chosen cell")
 			-- split onto an occupied cell: atomic, nothing changes
-			snap, rev = gate.snapshot(p), gate.revision(p)
+			snap, rev = gate.mark(p), gate.revision(p)
 			ok, code = gate.layout(p, { kind = "split", id = bread, n = 1, x = 8, y = 5, rot = 0 })
 			expect(not ok and code == "no_room", "split onto occupied -> no_room, got " .. tostring(code))
-			expect(gate.snapshot(p) == snap and gate.revision(p) == rev, "refused split changed nothing")
+			expect(gate.mark(p) == snap and gate.revision(p) == rev, "refused split changed nothing")
 			-- merge the part back onto the bread cell
 			ok, code = gate.layout(p, { kind = "merge", id = newId, x = 9, y = 5 })
 			expect(ok, "merge: " .. tostring(code))
@@ -317,12 +317,13 @@ local cases: { Case } = {
 			}, { __index = s.grid })
 			local gate = s.gate.new(ctxFor(s, cheat))
 			local key = {}
-			gate.rebuild(key, { Bread = 3 })
-			local snap, rev = gate.snapshot(key), gate.revision(key)
+			local planned = gate.plan(key, { kind = "add", itemId = "Bread", n = 3 })
+			expect(planned ~= nil and gate.commit(key, planned), "bread")
+			local snap, rev = gate.mark(key), gate.revision(key)
 			local id = gate.view(key).stacks[1].instanceId
 			local ok, code = gate.layout(key, { kind = "move", id = id, x = 5, y = 5, rot = 0 })
 			expect(not ok and code == "unavailable", "totals change -> unavailable, got " .. tostring(code))
-			expect(gate.snapshot(key) == snap and gate.revision(key) == rev, "nothing written")
+			expect(gate.mark(key) == snap and gate.revision(key) == rev, "nothing written")
 			expect(gate.totals(key).Bread == 3, "bread still 3")
 		end,
 	},
@@ -331,39 +332,26 @@ local cases: { Case } = {
 		run = function(s)
 			local gate = s.gate.new(ctxFor(s))
 			local key = {}
-			local gctx = {
-				defs = function(id: string)
-					return s.items[id]
-				end,
-			}
-			local grid = s.grid.new(10, 6)
-			local okPlace
-			grid, okPlace = s.grid.place(
-				grid,
+			gate.seed(key, {
 				{
 					instanceId = "w1",
-					itemId = "Wood",
-					quantity = 3,
+					itemId = "OldSword",
+					quantity = 1,
 					secured = false,
-					extra = "SECRET",
-					wear = 7,
-				} :: any,
-				2,
-				3,
-				true,
-				gctx
-			)
-			expect(okPlace, "place rotated wood with extras")
-			local state = s.owner.fromGrid(grid, ctxFor(s))
-			gate.restore(key, state)
+					x = 2,
+					y = 3,
+					rotated = true,
+					attributes = { extra = "SECRET", wear = 7 },
+				},
+			})
 			local view = gate.view(key)
 			local msg = s.protocol.encodeSnapshot(gate.revision(key), view.width, view.height, view.stacks)
 			local st = msg.stacks[1]
 			expect(#msg.stacks == 1 and st.instanceId == "w1", "one stack")
 			expect(st.x == 1 and st.y == 2, "0-based protocol cell")
-			local placed = state.grid.items.w1
-			expect(st.rotated == true and st.w == placed.w and st.h == placed.h, "w,h are the placement's")
-			expect(st.w == 2 and st.h == 1, "effective footprint of a rotated 1x2 is 2x1 (no second swap)")
+			local def = s.items.OldSword
+			expect(st.rotated == true and def.width ~= def.height, "rotated")
+			expect(st.w == def.height and st.h == def.width, "effective footprint (no second swap)")
 			local allowed = {
 				instanceId = true,
 				itemId = true,
@@ -553,260 +541,86 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "S2b-1 gate.plan entry: item-mismatch, n and quantity must be 1, add only, commit bumps and keeps id/extras",
+		name = "S2b-1 planEquipment: out of the grid and back, same id and extras, works by instance id, codes",
 		run = function(s)
-			local gate = s.gate.new(ctxFor(s))
-			local p = {}
-			local entry: any =
-				{ instanceId = "eq1", itemId = "LeatherCap", quantity = 1, secured = false, wear = 3 }
-			local _, c1 = gate.plan(p, { kind = "add", itemId = "Wood", n = 1, entry = entry })
-			expect(c1 == "item-mismatch", "item mismatch, got " .. tostring(c1))
-			local _, c2 = gate.plan(p, { kind = "add", itemId = "LeatherCap", n = 2, entry = entry })
-			expect(c2 == "bad-amount", "n must be 1")
-			entry.quantity = 2
-			local _, c3 = gate.plan(p, { kind = "add", itemId = "LeatherCap", n = 1, entry = entry })
-			expect(c3 == "bad-amount", "entry quantity must be 1")
-			entry.quantity = 1
-			local _, c4 = gate.plan(p, { kind = "remove", itemId = "LeatherCap", n = 1, entry = entry })
-			expect(c4 == "bad-op", "entry only on add")
-			local _, c5 = gate.plan(p, { kind = "add", itemId = "LeatherCap", n = 1, entry = 5 })
-			expect(c5 == "bad-op", "entry must be a table")
-			expect(gate.revision(p) == 0, "refusals do not bump")
-			local planned = gate.plan(p, { kind = "add", itemId = "LeatherCap", n = 1, entry = entry })
-			expect(planned ~= nil, "planned")
-			expect(gate.revision(p) == 0 and #gate.view(p).stacks == 0, "plan never mutates")
-			expect(gate.commit(p, planned), "commit")
-			expect(gate.revision(p) == 1, "commit bumps")
-			local st = gate.stackOf(p, "eq1")
-			expect(st ~= nil and st.extras.wear == 3 and st.secured == false, "id, extras and secured kept")
-			local _, c6 = gate.plan(p, { kind = "add", itemId = "LeatherCap", n = 1, entry = entry })
-			expect(c6 == "duplicate-id", "duplicate id")
-		end,
-	},
-	{
-		name = "S2b-1 take -> insert: instanceId and extras survive, count ledger equals the grid after every op",
-		run = function(s)
-			local e = env(s)
-			local gate, inv, p, grants = e.gate, e.inv, e.p, e.grants
-			expect(inv.add(p, "OldSword", 1), "add sword 1")
-			expect(inv.add(p, "OldSword", 1), "add sword 2")
-			expect(inv.add(p, "Wood", 3), "add wood")
-			local ids = {}
-			for id in stacksOf(gate, p, "OldSword") do
-				table.insert(ids, id)
-			end
-			table.sort(ids)
-			expect(#ids == 2, "two separate sword stacks")
-			-- Give the first sword extras (counts unchanged).
-			local state = gate.snapshot(p)
-			local g = state.grid
-			local old = g.items[ids[1]].entry
-			local g2 = s.grid.remove(g, ids[1])
-			local g3, okPlace = s.grid.place(
-				g2,
-				{
-					instanceId = old.instanceId,
+			local e = env(s, 4, 4)
+			local gate, inv, p = e.gate, e.inv, e.p
+			local function sword(id: string, x: number): any
+				return {
+					instanceId = id,
 					itemId = "OldSword",
 					quantity = 1,
 					secured = false,
-					wear = 4,
-					tag = "x",
-				} :: any,
-				1,
-				1,
-				false,
-				{
-					defs = function(id: string)
-						return s.items[id]
-					end,
+					x = x,
+					y = 1,
+					attributes = { wear = x, nested = { a = 1 } },
 				}
-			)
-			expect(okPlace, "seed extras")
-			gate.restore(p, s.owner.fromGrid(g3, ctxFor(s)))
-			expect(e.consistent(), "consistent before")
-			local rev = gate.revision(p)
-			local entry, code = grants.takeEntry(p, ids[1])
-			expect(entry ~= false and code == nil, "take ok: " .. tostring(code))
-			expect(
-				entry.instanceId == ids[1] and entry.itemId == "OldSword" and entry.quantity == 1,
-				"entry identity"
-			)
-			expect(entry.wear == 4 and entry.tag == "x" and entry.secured == false, "entry extras")
-			expect(
-				inv.getQty(p, "OldSword") == 1 and gate.stackOf(p, ids[1]) == nil,
-				"count and grid both dropped"
-			)
-			expect(e.consistent(), "consistent after take")
-			expect(gate.revision(p) > rev, "take bumps the revision")
-			rev = gate.revision(p)
-			local ok, code2 = grants.insertEntry(p, entry)
-			expect(ok == true and code2 == nil, "insert ok: " .. tostring(code2))
-			local back = gate.stackOf(p, ids[1])
-			expect(
-				back ~= nil and back.extras.wear == 4 and back.extras.tag == "x",
-				"same id and extras back"
-			)
-			expect(inv.getQty(p, "OldSword") == 2, "count back to 2")
-			expect(e.consistent(), "consistent after insert")
-			expect(gate.revision(p) > rev, "insert bumps the revision")
-			-- Replay: the id is held again.
-			local again, dupCode = grants.insertEntry(p, entry)
-			expect(again == false and dupCode == "duplicate", "duplicate refused, got " .. tostring(dupCode))
-			expect(inv.getQty(p, "OldSword") == 2 and e.consistent(), "replay changed nothing")
-			-- Stale/unknown/bad ids.
-			local r1, c1 = grants.takeEntry(p, "nope")
-			expect(r1 == false and c1 == "not_found", "unknown id")
-			local r2, c2 = grants.takeEntry(p, 5)
-			expect(r2 == false and c2 == "bad_request", "bad id")
-			local woodId = next(stacksOf(gate, p, "Wood"))
-			local r3, c3 = grants.takeEntry(p, woodId)
-			expect(r3 == false and c3 == "not_allowed", "wood stack of 3 is not takeable")
-			expect(e.consistent(), "still consistent")
-		end,
-	},
-	{
-		name = "S2b-1 insertEntry full: refused all or nothing, ledger unchanged; quantity > 1 cannot be taken",
-		run = function(s)
-			local e = env(s, 2, 4)
-			local gate, inv, p, grants = e.gate, e.inv, e.p, e.grants
-			expect(inv.add(p, "OldSword", 1), "sword fills the 2x4 grid")
-			local id = gate.view(p).stacks[1].instanceId
-			local entry = grants.takeEntry(p, id)
-			expect(entry ~= false, "take")
-			expect(inv.add(p, "Wood", 40), "fill the grid with wood")
-			expect(e.consistent(), "consistent")
-			local rev = gate.revision(p)
-			local ok, code = grants.insertEntry(p, entry)
-			expect(ok == false and code == "full", "full, got " .. tostring(code))
-			expect(
-				gate.revision(p) == rev and inv.getQty(p, "OldSword") == 0 and e.consistent(),
-				"nothing changed"
-			)
-			local r, c = grants.takeEntry(p, gate.view(p).stacks[1].instanceId)
-			expect(r == false and c == "not_allowed", "a stack of 10 is not takeable")
-			expect(e.consistent(), "still consistent")
-			local bad, badCode = grants.insertEntry(p, { itemId = "OldSword" })
-			expect(bad == false and badCode == "bad_request", "malformed entry")
-		end,
-	},
-	{
-		name = "S2b-1 canSwap: works by instance id with two copies of one item, pure, codes",
-		run = function(s)
-			local e = env(s, 4, 4)
-			local gate, inv, p, grants = e.gate, e.inv, e.p, e.grants
-			expect(inv.add(p, "OldSword", 1), "first sword")
-			expect(inv.add(p, "OldSword", 1), "second sword, 4x4 is full")
-			local ids = {}
-			for id in stacksOf(gate, p, "OldSword") do
-				table.insert(ids, id)
 			end
-			table.sort(ids)
-			local cap: any = { instanceId = "cap1", itemId = "LeatherCap", quantity = 1, secured = false }
-			local ok0, code0 = gate.canSwap(p, nil, cap)
-			expect(ok0 == false and code0 == "full", "no room without taking")
-			local before = s.owner.serialize(gate.snapshot(p))
-			for _, id in ids do
-				local ok, code = gate.canSwap(p, id, cap)
-				expect(ok == true and code == nil, "taking " .. id .. " frees room for the cap")
+			gate.seed(p, { sword("a", 1), sword("b", 3) })
+			expect(inv.reproject(p) and inv.getQty(p, "OldSword") == 2, "two swords, the 4x4 grid is full")
+			local function change(request: any): (boolean, string?)
+				local planned, code = gate.planEquipment(p, request)
+				if planned == nil then
+					return false, code
+				end
+				return inv.commitPlanned(p, planned)
 			end
-			local second: any = { instanceId = "sw3", itemId = "OldSword", quantity = 1, secured = false }
-			expect(gate.canSwap(p, ids[2], second), "a third sword fits into the freed cells of copy 2")
-			expect(gate.canSwap(p, ids[1], second), "and of copy 1")
-			local dupOk, dupCode = gate.canSwap(
-				p,
-				ids[1],
-				{ instanceId = ids[2], itemId = "OldSword", quantity = 1, secured = false }
-			)
-			expect(dupOk == false and dupCode == "duplicate-id", "id of the OTHER copy is a duplicate")
+			local rev = gate.revision(p)
+			expect(change({ equip = { instanceId = "a", slot = "weapon1" } }), "wear copy a")
+			expect(gate.revision(p) == rev + 1, "one batch")
+			expect(gate.stackOf(p, "a") == nil and gate.stackOf(p, "b") ~= nil, "exactly that copy")
+			expect(gate.worn(p).weapon1.instanceId == "a", "worn")
+			expect(gate.worn(p).weapon1.extras.nested.a == 1, "extras stay with it")
+			gate.worn(p).weapon1.extras.nested.a = 99
+			expect(gate.worn(p).weapon1.extras.nested.a == 1, "a copy")
+			expect(inv.getQty(p, "OldSword") == 1 and e.consistent(), "the slots follow the carried units")
+			-- The swap: b leaves, a takes the freed cells. No carried count changes.
+			local planned =
+				gate.planEquipment(p, { equip = { instanceId = "b", slot = "weapon1" }, unequip = { "a" } })
+			expect(planned ~= nil and #planned.changes == 0 and planned.token ~= nil, "no carried change")
+			expect(inv.commitPlanned(p, planned) and e.consistent(), "swapped")
 			expect(
-				gate.canSwap(
-					p,
-					ids[1],
-					{ instanceId = ids[1], itemId = "OldSword", quantity = 1, secured = false }
-				),
-				"own id after removal is free"
+				gate.stackOf(p, "a").extras.wear == 1 and gate.worn(p).weapon1.instanceId == "b",
+				"both kept"
 			)
-			local nOk, nCode = gate.canSwap(p, "nope", cap)
-			expect(nOk == false and nCode == "unknown-instance", "unknown instance")
-			local bOk = gate.canSwap(p, 5 :: any, cap)
-			expect(bOk == false, "bad id")
-			expect(gate.canSwap(p, ids[1], nil), "removal only")
-			local after = s.owner.serialize(gate.snapshot(p))
+			-- No room: the whole change is refused.
+			expect(inv.add(p, "LeatherCap", 1), "a cap in the free cells")
+			local mark = gate.mark(p)
+			local ok, code = change({ unequip = { "b" } })
+			expect(ok == false and code == "full" and gate.mark(p) == mark, "full: " .. tostring(code))
+			for want, request in
+				{
+					["unknown-instance"] = { equip = { instanceId = "nope", slot = "weapon1" } },
+					unavailable = { equip = { instanceId = "a", slot = "head" } },
+				} :: { [string]: any }
+			do
+				ok, code = change(request)
+				expect(ok == false and code == want and gate.mark(p) == mark, want .. ": " .. tostring(code))
+			end
+			expect(select(2, change({ unequip = { "a" } })) == "unknown-instance", "a is not worn")
+			expect(select(2, change({ remove = { "a" } })) == "unknown-instance", "only worn pieces")
+			expect(change({ remove = { "b" } }) and next(gate.worn(p)) == nil, "gone for good")
 			expect(
-				#gate.view(p).stacks == 2 and gate.revision(p) == 2,
-				"canSwap is pure (revision of the two adds only)"
+				s.items.OldSword ~= nil and gate.totals(p).OldSword == 1 and e.consistent(),
+				"the grid stays"
 			)
-			expect(
-				s.grid.totalQuantity(gate.snapshot(p).grid, "OldSword") == 2
-					and before ~= nil
-					and after ~= nil,
-				"grid intact"
-			)
-			-- The real swap: take copy 2 and put the cap into the freed cells.
-			local entry = grants.takeEntry(p, ids[2])
-			expect(entry ~= false, "take copy 2")
-			expect(grants.insertEntry(p, cap), "cap goes in")
-			expect(grants.insertEntry(p, entry) == false, "the sword no longer fits next to the cap")
-			expect(e.consistent(), "ledger equals the grid")
 		end,
 	},
 	{
-		name = "S2b-1 touch bumps only the revision; refused for a forgotten player",
+		name = "S2b-1 secured stacks never leave",
 		run = function(s)
 			local e = env(s)
 			local gate, inv, p = e.gate, e.inv, e.p
-			expect(inv.add(p, "Wood", 2), "add")
-			local rev = gate.revision(p)
-			local view = gate.view(p)
-			local snap = gate.snapshot(p)
-			expect(gate.touch(p) == true, "touch")
-			expect(gate.revision(p) == rev + 1, "bumped by exactly one")
-			expect(gate.snapshot(p) == snap and #gate.view(p).stacks == #view.stacks, "layout untouched")
-			local fresh = {}
-			expect(gate.touch(fresh) == true and gate.revision(fresh) == 1, "a fresh player may be touched")
-			gate.forget(p)
-			expect(gate.touch(p) == false and gate.revision(p) == 0, "forgotten player is not resurrected")
-		end,
-	},
-	{
-		name = "S2b-1 secured stacks never leave; vendor add with entry needs a gate and n == 1",
-		run = function(s)
-			local e = env(s)
-			local gate, inv, p, grants = e.gate, e.inv, e.p, e.grants
-			local gctx = {
-				defs = function(id: string)
-					return s.items[id]
-				end,
-			}
-			local grid = s.grid.new(10, 6)
-			local okPlace
-			grid, okPlace = s.grid.place(
-				grid,
-				{ instanceId = "sec1", itemId = "LeatherCap", quantity = 1, secured = true } :: any,
-				1,
-				1,
-				false,
-				gctx
-			)
-			expect(okPlace, "secured stack")
-			gate.restore(p, s.owner.fromGrid(grid, ctxFor(s)))
-			local st = gate.stackOf(p, "sec1")
-			expect(st ~= nil and st.secured == true, "stackOf reports secured")
-			local r, code = grants.takeEntry(p, "sec1")
-			expect(r == false and code == "secured", "secured refused, got " .. tostring(code))
-			expect(gate.stackOf(p, "sec1") ~= nil, "still in the grid")
-			-- Vendor seam without a gate, and with n ~= 1.
-			local inv2, newPlayer = s.newVendor()
-			local p2 = newPlayer(64)
-			local entry: any = { instanceId = "eq1", itemId = "LeatherCap", quantity = 1, secured = false }
-			expect(
-				inv2.add(p2, "LeatherCap", 1, entry) == false and inv2.getQty(p2, "LeatherCap") == 0,
-				"no gate: refused"
-			)
-			expect(inv.add(e.p, "LeatherCap", 2, entry) == false, "n ~= 1 refused")
-			expect(inv.add(e.p, "LeatherCap", 1, 5) == false, "non-table entry refused")
-			-- Without entry the old path is unchanged.
-			expect(inv2.add(p2, "Wood", 2) == true and inv2.getQty(p2, "Wood") == 2, "plain add unchanged")
+			gate.seed(p, {
+				{ instanceId = "sec1", itemId = "LeatherCap", quantity = 1, secured = true, x = 1, y = 1 },
+			})
+			expect(inv.reproject(p), "projection")
+			expect(gate.stackOf(p, "sec1").secured == true, "stackOf reports secured")
+			local mark = gate.mark(p)
+			local planned, code = gate.planEquipment(p, { equip = { instanceId = "sec1", slot = "head" } })
+			expect(planned == nil and code == "secured", "secured refused, got " .. tostring(code))
+			expect(inv.remove(p, "LeatherCap", 1, "sec1") == false, "no removal either")
+			expect(gate.mark(p) == mark and e.consistent(), "still in the grid")
 		end,
 	},
 }
