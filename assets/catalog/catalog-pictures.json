@@ -254,5 +254,117 @@
    ],
    "caption": "Crownguard-Menschen, Tuerme & Burgmodule: Turmdach (mit Banner)"
   }
+ },
+ "env-crownfence-wall-low": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    736,
+    344,
+    814,
+    452
+   ],
+   "caption": "Crownguard-Menschen, Zäune & Mauern: Mauer (niedrig)"
+  }
+ },
+ "env-crownfence-wall-high": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    817,
+    344,
+    891,
+    452
+   ],
+   "caption": "Crownguard-Menschen, Zäune & Mauern: Mauer (hoch)"
+  }
+ },
+ "env-crownfence-wall-corner": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    897,
+    344,
+    970,
+    452
+   ],
+   "caption": "Crownguard-Menschen, Zäune & Mauern: Mauer-Ecke"
+  }
+ },
+ "env-crownfence-fence": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1083,
+    344,
+    1163,
+    452
+   ],
+   "caption": "Crownguard-Menschen, Zäune & Mauern: Holzzaun"
+  }
+ },
+ "env-crownfence-fence-high": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1170,
+    344,
+    1248,
+    452
+   ],
+   "caption": "Crownguard-Menschen, Zäune & Mauern: Holzzaun (hoch)"
+  }
+ },
+ "env-crownfence-gate": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1257,
+    344,
+    1332,
+    452
+   ],
+   "caption": "Crownguard-Menschen, Zäune & Mauern: Zauntor (einfach)"
+  }
+ },
+ "env-crownfence-gate-arched": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1340,
+    344,
+    1440,
+    452
+   ],
+   "caption": "Crownguard-Menschen, Zäune & Mauern: Zauntor (gewölbt)"
+  }
  }
 }
