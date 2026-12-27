@@ -3,8 +3,10 @@
 	Eldoria - Settlement stash and first upgrade (pure, PROVISIONAL; issue #2).
 
 	No Roblox services, no require of other modules. Its only caller is SettlementSession (session-only),
-	nothing is saved, and no persisted format is committed to until #12 (persistence authority)
-	and #24/#30 are decided. Save writes are OFF repo-wide.
+	which keeps the section WITHOUT the content of the chest: that lives in the item ledger (ADR 0027 slice 4a).
+	withContent puts the stash entries of the ledger into a section for one calculation, withoutContent takes them
+	out again, changeOf names the difference between two contents. Nothing is saved, and no
+	persisted format is committed to until #12 (persistence authority) and #24/#30 are decided. Save writes are OFF repo-wide.
 
 	Contract
 	  * The player inventory passed in is a count table { [itemId] = count }. Every result holds
@@ -54,7 +56,7 @@
 	    most once while it is in the ledger. It is the only operation that may exceed the capacity: the
 	    section then carries stash.overflow = true until it fits again, and deposits are refused
 	    ('stash-full') while it is above the capacity. Above IMPORT_STACKS the rest of an item goes into
-	    one oversized stack, so a valid import never fails for lack of room.
+	    one oversized stack, so a valid import never fails for lack of room (see LIMIT OF THE LEDGER).
 	  * Upgrade: workbench level 1->2 costs Wood 10 + Stone 5 + 3 gold, 2->3 costs Stone 15 + Herb 5 +
 	    6 gold (gold is the item BanditCoin), paid from the player inventory (not the stash). Only the level changes.
 
@@ -72,8 +74,15 @@
 	    'stash-shield-cap') before anything leaves the inventory. validate, withdraw and import never drop,
 	    reject or repack: an over-full stash keeps everything, blocks new stacks only, and
 	    Settlement.unplaced lists what does not fit (the UI shows it as unplaced). policy.credit = true
-	    (credit-back after a partial removal) skips every capacity, cap and grid check; the section then
+	    (a departure packs the backpack into the chest) skips every capacity, cap and grid check; the section then
 	    carries stash.overflow = true when above the stack capacity. Without grid mode nothing changes.
+
+	  * LIMIT OF THE LEDGER: a stash holds at most MAX_STACKS entries there, whatever the capacity says. A deposit
+	    never plans more. An import stays below it: from IMPORT_STACKS on the rest of an item goes on top of a stack
+	    the chest already has, so at most one stack per item is added, and if that is still too much the stacks of
+	    the items with the most stacks are folded together. So an arrival is never refused for lack of room.
+	  * An item whose definition has no usable maxStack is stored with the fallback (99, tools 1). The grid takes no
+	    such item, so it stays in the chest until the catalog is repaired; it can still travel.
 
 	Not here: session lock / fencing / durable commit (belongs to #12, persistence store decision
 	pending), authority over who may call, and any transport.
@@ -105,6 +114,7 @@ Settlement.LEDGER_LIMIT = 32
 Settlement.MAX_LEVEL = 3
 Settlement.MAX_OP_ID_LENGTH = 64
 Settlement.IMPORT_STACKS = 500
+Settlement.MAX_STACKS = 896 -- the stash limit of the item ledger (mirrored; a test pins it)
 
 -- Grid-mode record caps for the stash (derived from the per-player record budgets of WeaponInstances; the values are
 -- mirrored here because this module requires nothing; a test pins them against the server source).
@@ -294,6 +304,64 @@ end
 function Settlement.unplaced(section: any, grid: any): { any }
 	local _, unplaced = Settlement.layout(section.stash.instances, grid)
 	return unplaced
+end
+
+-- `section` plus the stash entries of the item ledger ({ instanceId, itemId, quantity }), as a fresh section. What
+-- lies in the chest counts as secured here; the ledger keeps its own flag until slice 4 defines it.
+function Settlement.withContent(section: any, entries: { any }): any
+	local out = deepCopy(section)
+	local instances = table.create(#entries)
+	for i, entry in ipairs(entries) do
+		instances[i] = {
+			instanceId = entry.instanceId,
+			itemId = entry.itemId,
+			quantity = entry.quantity,
+			secured = true,
+		}
+	end
+	out.stash.instances = instances
+	out.stash.overflow = if #instances > out.stash.capacity then true else nil
+	return out
+end
+
+-- The section as it is kept: everything but the content.
+function Settlement.withoutContent(section: any): any
+	local out = table.clone(section)
+	out.stash = table.clone(section.stash)
+	out.stash.instances = nil
+	out.stash.overflow = nil
+	return out
+end
+
+-- What turns the content `before` into `after`: { grow = { { instanceId, quantity } }, new = { { itemId, quantity } },
+-- take = { { instanceId, quantity } } }. A new instance has no id here: the ledger names it.
+function Settlement.changeOf(before: { any }, after: { any }): any
+	local old: { [string]: any } = {}
+	local kept: { [string]: boolean } = {}
+	for _, inst in ipairs(before) do
+		old[inst.instanceId] = inst
+	end
+	local change = { grow = {}, new = {}, take = {} }
+	for _, inst in ipairs(after) do
+		local prev = old[inst.instanceId]
+		if prev == nil then
+			table.insert(change.new, { itemId = inst.itemId, quantity = inst.quantity })
+		else
+			kept[inst.instanceId] = true
+			local delta = inst.quantity - prev.quantity
+			if delta > 0 then
+				table.insert(change.grow, { instanceId = inst.instanceId, quantity = delta })
+			elseif delta < 0 then
+				table.insert(change.take, { instanceId = inst.instanceId, quantity = -delta })
+			end
+		end
+	end
+	for _, inst in ipairs(before) do
+		if not kept[inst.instanceId] then
+			table.insert(change.take, { instanceId = inst.instanceId, quantity = inst.quantity })
+		end
+	end
+	return change
 end
 
 local function countClass(instances: { any }, grid: any, class: string): number
@@ -628,6 +696,9 @@ function Settlement.deposit(inv: any, section: any, req: any, catalog: any, poli
 			if grid == nil and not credit and #instances >= section.stash.capacity then
 				return fail("stash-full")
 			end
+			if not credit and #instances >= Settlement.MAX_STACKS then
+				return fail("stash-full")
+			end
 			n += 1
 			newStacks += 1
 			local instanceId = "stash-" .. req.opId .. "-" .. n
@@ -728,6 +799,47 @@ function Settlement.withdraw(inv: any, section: any, req: any, catalog: any): an
 	end)
 end
 
+-- Folds stacks of the items with the most stacks into the first one of that item until at most `limit` are left.
+local function foldStacks(instances: { any }, limit: number)
+	while #instances > limit do
+		local stacks: { [string]: number } = {}
+		local most: string? = nil
+		for _, inst in ipairs(instances) do
+			local n = (stacks[inst.itemId] or 0) + 1
+			stacks[inst.itemId] = n
+			if most == nil or n > stacks[most :: string] then
+				most = inst.itemId
+			end
+		end
+		if stacks[most :: string] < 2 then
+			return -- as many different items as entries: nothing left to fold
+		end
+		local first: any = nil
+		for _, inst in ipairs(instances) do
+			if inst.itemId == most then
+				first = inst
+				break
+			end
+		end
+		for i = #instances, 1, -1 do
+			local inst = instances[i]
+			if #instances <= limit then
+				break
+			elseif inst.itemId == most and inst ~= first then
+				first.quantity += inst.quantity
+				table.remove(instances, i)
+			end
+		end
+	end
+end
+
+-- A copy of `section` (with content) that leaves room for `room` more stacks: a departure packs the whole backpack.
+function Settlement.makeRoom(section: any, room: number): any
+	local out = deepCopy(section)
+	foldStacks(out.stash.instances, Settlement.MAX_STACKS - room)
+	return out
+end
+
 -- Adds items = { [itemId] = count } that arrived from another place. Returns { ok, section, replayed } or
 -- { ok = false, reason }; may exceed the capacity (see the header).
 function Settlement.import(section: any, items: any, opId: any, catalog: any): any
@@ -773,6 +885,15 @@ function Settlement.import(section: any, items: any, opId: any, catalog: any): a
 					break
 				end
 			end
+			if remaining > 0 and #instances >= Settlement.IMPORT_STACKS then
+				for _, inst in ipairs(instances) do
+					if inst.itemId == itemId then
+						inst.quantity += remaining
+						remaining = 0
+						break
+					end
+				end
+			end
 			while remaining > 0 do
 				n += 1
 				local take = if #instances >= Settlement.IMPORT_STACKS
@@ -787,6 +908,7 @@ function Settlement.import(section: any, items: any, opId: any, catalog: any): a
 				remaining -= take
 			end
 		end
+		foldStacks(instances, Settlement.MAX_STACKS)
 		local request = { opId = opId, expectedRevision = section.revision }
 		local newSection = commit(section, request, "import", function(out)
 			out.stash.instances = instances

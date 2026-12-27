@@ -1,14 +1,16 @@
 --!strict
 --[[
-	Eldoria ledger store (issue #12, ADR 0027 slice 3b): holds one ItemLedger record per player in memory. This
-	is the ONLY writable place for carried and worn items; the vendor slots are a projection of it. It saves
-	nothing. EldoriaSurvivorCorePort builds the one instance, creates and forgets the records; every change goes
-	through InventoryGate. Pure: no services, no requires, no Instances, no yields.
+	Eldoria ledger store (issue #12, ADR 0027 slices 3b and 4a): holds one ItemLedger record per player in memory.
+	This is the ONLY writable place for carried, worn and stashed items; the vendor slots are a projection of it. It
+	saves nothing. EldoriaSurvivorCorePort builds the one instance, creates and forgets the records. Every change of a
+	carried or worn item goes through InventoryGate; a whole stash that arrives or leaves goes through the bulk half.
+	Pure: no services, no requires, no Instances, no yields.
 
-	LedgerStore.new(deps) -> Store. deps (all required, asserted):
-	  ledger   the ItemLedger module
-	  rules    the ledger rules (ItemLedger.makeRules)
-	  newId()  -> string, the id source. It must never repeat an id.
+	LedgerStore.new(deps) -> Store, Bulk?. deps (asserted):
+	  ledger      the ItemLedger module
+	  rules       the ledger rules (ItemLedger.makeRules)
+	  newId()     -> string, the id source. It must never repeat an id.
+	  bulkRules   optional: the rules of the bulk half (ItemLedger.makeStashRules). Without them there is no Bulk.
 
 	The player key is opaque and never read. Records are frozen: the store hands out the live table, and
 	nobody can change it from outside.
@@ -29,6 +31,13 @@
 	      used) and stale (another player, a forget or restore since the plan, or another record in place).
 	  newId(player) -> an id from the id source that the player's record does not hold, or nil
 
+	Bulk (system only: arrival import, departure clear, test restore). It is a second result and not a member of the
+	store, so whoever gets the store (InventoryGate) cannot reach it:
+	  apply(player, ops) -> true | false, code, reason?, opIndex?
+	      Plans and commits up to ItemLedger.MAX_BULK_OPS operations at once, or changes nothing. Only grant into the
+	      stash, consume of a stash entry and merge of two stash entries; anything else, also any id of a carried or
+	      worn entry, is refused with not-stash. Other codes: as plan and commit.
+
 	Every commit replaces the record table, so of two plans on the same record only the first commits.
 	forget and restore raise the generation, so a plan stays stale even if an old table came back.
 ]]
@@ -45,6 +54,7 @@ export type Store = {
 	commit: (player: any, token: any) -> (boolean, string?),
 	newId: (player: any) -> string?,
 }
+export type Bulk = { apply: (player: any, ops: any) -> (boolean, string?, string?, number?) }
 
 local ID_ATTEMPTS = 8
 
@@ -70,7 +80,39 @@ local function deepFreeze(value: any): any
 	return value
 end
 
-function LedgerStore.new(deps: any): Store
+-- nil when every operation stays inside the stash, else the index of the first that does not.
+local function leavesStash(record: any, ops: any): number?
+	local stashed: { [any]: boolean } = {}
+	for _, entry in ipairs(record.entries) do
+		if entry.location == "stash" then
+			stashed[entry.instanceId] = true
+		end
+	end
+	local function has(id: any): boolean
+		return type(id) == "string" and stashed[id] == true
+	end
+	for index, op in ipairs(ops) do
+		local fine = false
+		if type(op) ~= "table" then
+			fine = false
+		elseif op.op == "grant" then
+			fine = op.location == "stash" and type(op.instanceId) == "string"
+			if fine then
+				stashed[op.instanceId] = true -- an id that is taken is refused by the ledger
+			end
+		elseif op.op == "consume" then
+			fine = has(op.instanceId)
+		elseif op.op == "merge" then
+			fine = has(op.instanceId) and has(op.intoInstanceId)
+		end
+		if not fine then
+			return index
+		end
+	end
+	return nil
+end
+
+function LedgerStore.new(deps: any): (Store, Bulk?)
 	assert(type(deps) == "table", "deps required")
 	local ledger, rules, newId = deps.ledger, deps.rules, deps.newId
 	assert(type(ledger) == "table" and type(ledger.apply) == "function", "deps.ledger required")
@@ -78,6 +120,9 @@ function LedgerStore.new(deps: any): Store
 	assert(type(ledger.LIVE_MAX_OPS) == "number", "deps.ledger.LIVE_MAX_OPS required")
 	assert(type(rules) == "table", "deps.rules required")
 	assert(type(newId) == "function", "deps.newId required")
+	local bulkRules = deps.bulkRules
+	assert(bulkRules == nil or type(bulkRules) == "table", "deps.bulkRules must be rules or nil")
+	assert(bulkRules == nil or type(ledger.MAX_BULK_OPS) == "number", "deps.ledger.MAX_BULK_OPS required")
 
 	local records: { [any]: any } = {}
 	-- One counter for all players, so a generation is never used twice. Weak keys: a player who left is
@@ -122,14 +167,19 @@ function LedgerStore.new(deps: any): Store
 		return deepCopy(store.record(player))
 	end
 
-	function store.plan(player: any, ops: any): (Token?, string?, string?, number?)
+	local function planWith(
+		player: any,
+		ops: any,
+		itemRules: any,
+		limit: number
+	): (Token?, string?, string?, number?)
 		local base = store.record(player)
 		if base == nil then
 			return nil, "no-record", nil, nil
 		end
 		-- Read before the rules run: whatever they do to the store makes this plan stale.
 		local generation = generations[player]
-		local result = ledger.apply(base, ops, rules, ledger.LIVE_MAX_OPS)
+		local result = ledger.apply(base, ops, itemRules, limit)
 		if not result.ok then
 			return nil, result.code, result.reason, result.opIndex
 		end
@@ -142,6 +192,10 @@ function LedgerStore.new(deps: any): Store
 		})
 		issued[token] = true
 		return token, nil, nil, nil
+	end
+
+	function store.plan(player: any, ops: any): (Token?, string?, string?, number?)
+		return planWith(player, ops, rules, ledger.LIVE_MAX_OPS)
 	end
 
 	function store.commit(player: any, token: any): (boolean, string?)
@@ -178,7 +232,31 @@ function LedgerStore.new(deps: any): Store
 		return nil
 	end
 
-	return store
+	if bulkRules == nil then
+		return store, nil
+	end
+	local bulk = {} :: Bulk
+
+	function bulk.apply(player: any, ops: any): (boolean, string?, string?, number?)
+		local base = store.record(player)
+		if base == nil then
+			return false, "no-record", nil, nil
+		elseif type(ops) ~= "table" then
+			return false, "bad-batch", nil, nil
+		end
+		local outside = leavesStash(base, ops)
+		if outside ~= nil then
+			return false, "not-stash", nil, outside
+		end
+		local token, code, reason, opIndex = planWith(player, ops, bulkRules, ledger.MAX_BULK_OPS)
+		if token == nil then
+			return false, code, reason, opIndex
+		end
+		local done, commitCode = store.commit(player, token)
+		return done, commitCode, nil, nil
+	end
+
+	return store, bulk
 end
 
 return LedgerStore

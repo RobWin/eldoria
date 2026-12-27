@@ -873,6 +873,7 @@ for _, case in ipairs(require("./shared/PortBehaviourCases")) do
 		subject = {
 			fakes = robloxFakes,
 			Color3 = roblox.Color3,
+			read = fs.readFile,
 			load = function(path: string, environment: any?): any
 				return luau.load(fs.readFile(path), {
 					debugName = path,

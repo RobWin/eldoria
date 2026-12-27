@@ -459,6 +459,7 @@ local expected = {
 	"tests/shared/LedgerStoreCases.luau",
 	"tests/shared/LedgerGridOpsCases.luau",
 	"tests/shared/LedgerGateFixture.luau",
+	"tests/shared/StashPortFixture.luau",
 	"src/server/TelemetryAdapter.luau",
 	"src/server/TelemetryRoot.luau",
 	"src/server/EldoriaTelemetry.server.luau",

@@ -968,4 +968,323 @@ add("benchmark (Lune, no limit asserted): 30, 60, 300 and 1024 entries", functio
 	end
 end)
 
+-- The stash (slice 4a) ------------------------------------------------------------------------------------------
+-- A record of `list` (rows) and the translator on it.
+local function row(
+	id: string,
+	itemId: string,
+	quantity: number,
+	location: string,
+	x: number?,
+	extras: any?
+): any
+	return { id = id, itemId = itemId, quantity = quantity, location = location, x = x, extras = extras }
+end
+
+local function stashWorld(s: any, list: any): (any, any, any)
+	local rules = s.IL.makeRules({
+		gridInventory = s.GridInventory,
+		equipmentCore = s.EquipmentCore,
+		itemRules = s.ItemRules,
+		defs = s.getItem,
+		containers = { carried = { width = 10, height = 6, requirePlaced = true }, stash = {} },
+	})
+	local ids = 0
+	local translator = s.GO.new({
+		ledger = s.IL,
+		newId = function(): string
+			ids += 1
+			return "t" .. ids
+		end,
+	})
+	local ops = {}
+	for i, line in ipairs(list) do
+		ops[i] = {
+			op = "grant",
+			instanceId = line.id,
+			itemId = line.itemId,
+			quantity = line.quantity,
+			secured = false,
+			location = line.location,
+			x = line.x,
+			y = if line.x then 1 else nil,
+			attributes = line.extras,
+		}
+	end
+	local made = s.IL.apply(s.IL.new(), ops, rules, 256)
+	expect(made.ok, "setup: " .. tostring(made.code) .. " " .. tostring(made.reason))
+	return made.record, translator, rules
+end
+
+local function stashGrid(translator: any, record: any): any
+	local items = {}
+	for _, entry in ipairs(record.entries) do
+		if entry.location == "carried" then
+			items[entry.instanceId] =
+				{ entry = translator.toGrid(entry), x = entry.x, y = entry.y, rotated = entry.rotated }
+		end
+	end
+	return { grid = { width = 10, height = 6, items = items } }
+end
+
+local function stashText(record: any, location: string): string
+	local out = {}
+	for _, entry in ipairs(record.entries) do
+		if entry.location == location then
+			table.insert(out, entry.instanceId .. "=" .. entry.quantity)
+		end
+	end
+	return table.concat(out, " ")
+end
+
+add("stash: a whole stack keeps its id and attributes both ways; parts are split and merged", function(s)
+	local blade = condition(40)
+	local record, translator, rules = stashWorld(
+		s,
+		{
+			row("sword", "IronSword", 1, "carried", 1, blade),
+			row("w1", "Wood", 8, "carried", 4),
+			row("c1", "Wood", 5, "stash"),
+		} :: { any }
+	)
+	local function step(request: any, change: (any) -> ()): any
+		local state = stashGrid(translator, record)
+		change(state.grid.items)
+		local answer = translator.planStash(record, state, request)
+		expect(answer.ok, tostring(answer.code) .. " " .. tostring(answer.reason))
+		local result = s.IL.apply(record, answer.ops, rules, 256)
+		expect(result.ok, tostring(result.code) .. " " .. tostring(result.reason))
+		record = result.record
+		return answer.ops
+	end
+	local ops = step({
+		kind = "deposit",
+		itemId = "IronSword",
+		quantity = 1,
+		chest = { new = { { itemId = "IronSword", quantity = 1 } } },
+	}, function(items)
+		items.sword = nil
+	end)
+	expect(#ops == 1 and ops[1].op == "move", "one move")
+	expect(stashText(record, "stash") == "c1=5 sword=1", stashText(record, "stash"))
+	expect(deepEqual(record.entries[#record.entries].attributes, blade), "attributes stay")
+	step({
+		kind = "deposit",
+		itemId = "Wood",
+		quantity = 3,
+		chest = { grow = { { instanceId = "c1", quantity = 3 } } },
+	}, function(items)
+		items.w1 = deepCopy(items.w1)
+		items.w1.entry.quantity = 5
+	end)
+	expect(stashText(record, "stash") == "c1=8 sword=1" and stashText(record, "carried") == "w1=5", "a part")
+	step({
+		kind = "withdraw",
+		itemId = "Wood",
+		quantity = 5,
+		chest = { take = { { instanceId = "c1", quantity = 5 } } },
+	}, function(items)
+		items.w1 = deepCopy(items.w1)
+		items.w1.entry.quantity = 10
+	end)
+	expect(
+		stashText(record, "stash") == "c1=3 sword=1" and stashText(record, "carried") == "w1=10",
+		"a part back"
+	)
+	step({
+		kind = "withdraw",
+		itemId = "IronSword",
+		quantity = 1,
+		chest = { take = { { instanceId = "sword", quantity = 1 } } },
+	}, function(items)
+		-- As the grid makes it: a new stack without attributes. The entry that moves in keeps its own.
+		items.g9 = {
+			entry = { instanceId = "g9", itemId = "IronSword", quantity = 1, secured = false },
+			x = 1,
+			y = 1,
+			rotated = false,
+		}
+	end)
+	expect(
+		stashText(record, "stash") == "c1=3" and stashText(record, "carried") == "w1=10 sword=1",
+		"sword back"
+	)
+	for _, entry in ipairs(record.entries) do
+		if entry.instanceId == "sword" then
+			expect(deepEqual(entry.attributes, blade), "attributes come back too")
+		end
+	end
+end)
+
+add("stash: grid and chest must differ by exactly the quantity, and by nothing else", function(s)
+	local record, translator = stashWorld(
+		s,
+		{
+			row("w1", "Wood", 8, "carried", 1),
+			row("h1", "Herb", 3, "carried", 4),
+			row("c1", "Wood", 5, "stash"),
+			row("c2", "Herb", 5, "stash"),
+		} :: { any }
+	)
+	local function refused(label: string, request: any, change: (any) -> ())
+		local state = stashGrid(translator, record)
+		for id, placement in pairs(state.grid.items) do
+			state.grid.items[id] = deepCopy(placement)
+		end
+		change(state.grid.items)
+		local answer = translator.planStash(record, state, request)
+		expect(answer.ok == false and answer.ops == nil, label .. " must be refused")
+	end
+	local function lose(n: number): (any) -> ()
+		return function(items)
+			items.w1.entry.quantity -= n
+		end
+	end
+	local function put(quantity: number, chest: any): any
+		return { kind = "deposit", itemId = "Wood", quantity = quantity, chest = chest }
+	end
+	local grown = { grow = { { instanceId = "c1", quantity = 2 } } }
+	expect(
+		(function()
+			local state = stashGrid(translator, record)
+			state.grid.items.w1 = deepCopy(state.grid.items.w1)
+			state.grid.items.w1.entry.quantity -= 2
+			return translator.planStash(record, state, put(2, grown)).ok
+		end)(),
+		"control"
+	)
+	refused("less left the grid", put(2, grown), lose(1))
+	refused("nothing left the grid", put(2, grown), function() end)
+	refused("the chest gains more", put(2, { grow = { { instanceId = "c1", quantity = 3 } } }), lose(2))
+	refused("another count", put(3, grown), lose(2))
+	refused("another item grows", put(2, { grow = { { instanceId = "c2", quantity = 2 } } }), lose(2))
+	refused(
+		"a carried entry as chest entry",
+		put(2, { grow = { { instanceId = "w1", quantity = 2 } } }),
+		lose(2)
+	)
+	refused(
+		"an entry twice",
+		put(2, {
+			grow = { { instanceId = "c1", quantity = 1 }, { instanceId = "c1", quantity = 1 } },
+		}),
+		lose(2)
+	)
+	refused("a deposit that takes", put(2, { take = { { instanceId = "c1", quantity = 2 } } }), lose(2))
+	refused("another stack changes too", put(2, grown), function(items)
+		lose(2)(items)
+		items.h1.entry.quantity -= 1
+	end)
+	refused("another stack moves too", put(2, grown), function(items)
+		lose(2)(items)
+		items.h1.x += 1
+	end)
+	refused("no chest", { kind = "deposit", itemId = "Wood", quantity = 2 }, lose(2))
+	refused("another kind", { kind = "swap", itemId = "Wood", quantity = 2, chest = grown }, lose(2))
+	refused("more than the entry holds", {
+		kind = "withdraw",
+		itemId = "Wood",
+		quantity = 6,
+		chest = { take = { { instanceId = "c1", quantity = 6 } } },
+	}, lose(-6))
+end)
+
+add("stash import and clear: growth, folding, new stacks; only stash entries are named", function(s)
+	local record, translator, rules = stashWorld(
+		s,
+		{
+			row("w1", "Wood", 8, "carried", 1),
+			row("c1", "Wood", 5, "stash"),
+			row("c2", "Wood", 6, "stash"),
+			row("c3", "Herb", 1, "stash"),
+		} :: { any }
+	)
+	local bulk = s.IL.makeStashRules(rules, s.getItem)
+	local answer = translator.stashImport(record, {
+		grow = { { instanceId = "c1", quantity = 1006 } },
+		take = { { instanceId = "c2", quantity = 6 } },
+		new = { { itemId = "Stone", quantity = 7 } },
+	})
+	expect(answer.ok, tostring(answer.code))
+	local result = s.IL.apply(record, answer.ops, bulk, 2048)
+	expect(result.ok, tostring(result.code) .. " " .. tostring(result.reason))
+	expect(
+		string.match(stashText(result.record, "stash"), "^c1=1011 c3=1 t%d+=7$") ~= nil,
+		stashText(result.record, "stash")
+	)
+	expect(stashText(result.record, "carried") == "w1=8", "the grid is untouched")
+	for label, change in
+		pairs({
+			["a fold without a target"] = { take = { { instanceId = "c2", quantity = 6 } } },
+			["a part of an entry"] = {
+				grow = { { instanceId = "c1", quantity = 3 } },
+				take = { { instanceId = "c2", quantity = 3 } },
+			},
+			["a carried entry"] = { grow = { { instanceId = "w1", quantity = 3 } } },
+			["a bad count"] = { new = { { itemId = "Wood", quantity = 0.5 } } },
+		} :: { [string]: any })
+	do
+		expect(translator.stashImport(record, change).ok == false, label .. " must be refused")
+	end
+	local clear = s.IL.apply(result.record, translator.stashClear(result.record).ops, bulk, 2048)
+	expect(clear.ok and #clear.record.entries == 1 and clear.record.entries[1].instanceId == "w1", "cleared")
+end)
+
+add("stash: the gate takes 256 operations and refuses 257, and cannot reach the bulk half", function(s)
+	for _, count in ipairs({ 256, 257 }) do
+		local ids = 0
+		local gate = s.gate.new({
+			gridOwner = s.owner,
+			gridInventory = s.GridInventory,
+			defs = function(id: string): any
+				return if id == "Pebble"
+					then { Name = "Pebble", width = 1, height = 1, canRotate = false, maxStack = 999 }
+					else nil
+			end,
+			newId = function(): string
+				ids += 1
+				return "g" .. ids
+			end,
+		})
+		local p = {}
+		gate.join(p)
+		local take = {}
+		for from = 1, count, 200 do
+			local ops = {}
+			for i = from, math.min(count, from + 199) do
+				table.insert(take, { instanceId = "c" .. i, quantity = 1 })
+				table.insert(ops, {
+					op = "grant",
+					instanceId = "c" .. i,
+					itemId = "Pebble",
+					quantity = 1,
+					secured = false,
+					location = "stash",
+				})
+			end
+			local token, code, reason = gate.store.plan(p, ops)
+			expect(token ~= nil, "setup: " .. tostring(code) .. " " .. tostring(reason))
+			gate.store.commit(p, token)
+		end
+		local before = gate.store.record(p)
+		local planned, code = gate.planStash(
+			p,
+			{ kind = "withdraw", itemId = "Pebble", quantity = count, chest = { take = take } }
+		)
+		expect((planned ~= nil) == (count == 256), count .. ": " .. tostring(code))
+		expect(gate.store.record(p) == before, "a plan changes nothing")
+		expect(gate.store.apply == nil and gate.store.bulk == nil, "no bulk half in the store of the gate")
+	end
+	local source = s.read("src/shared/Eldoria/InventoryGate.luau")
+	expect(string.find(source, "MAX_BULK_OPS", 1, true) == nil, "the gate never asks for more")
+	expect(
+		string.find(s.read("src/server/EldoriaSurvivorCorePort.luau"), "store = newStore,", 1, true) ~= nil,
+		"wiring"
+	)
+	expect(
+		string.find(s.read("src/server/EldoriaSurvivorCorePort.luau"), "bulk = newBulk", 1, true) ~= nil,
+		"Port only"
+	)
+end)
+
 return cases
