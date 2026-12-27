@@ -2,7 +2,7 @@
 
   py -I tools/gen/crown_tower_layout.py --check        climb column, hatch, door swing, doorway, room, naming rules, dimensions (exit 1 on error)
   py -I tools/gen/crown_tower_layout.py --selftest     the same check with broken variants (rock in the door swing, closed hatch, inward leaf,
-                                                       a lintel named "wall ...") must FAIL (exit 1 if one passes)
+                                                       a lintel named "wall ...", a truss reaching the railing) must FAIL (exit 1 if one passes)
   py -I tools/gen/crown_tower_layout.py --write        write tools/studio/crown_tower_data.luau (Roblox frame, "Do not edit by hand")
   py -I tools/gen/crown_tower_layout.py --check-data   exit 1 when that file is stale (tests/crown-tower.test.mjs)
 
@@ -316,7 +316,7 @@ def check(variant=None):
     if EAVE_Z - DECK_TOP < 10.5:
         errs.append("clear height under the roof posts below 10.5")
     # --- truss: 2 x 2, half sunk into the back wall (centre on the inner face), floor to at most 0.6 above the deck (a taller volume lets a player climb over the railing)
-    t = TRUSS
+    t = v.get("truss", TRUSS)
     if abs(t["size"] - 2.0) > 1e-9 or abs(t["y"] - IN) > 1e-9:
         errs.append("truss must be 2 x 2 with its centre on the back wall inner face")
     if not (0.0 < t["z1"] - DECK_TOP <= 0.6 + 1e-9) or t["z1"] >= DECK_TOP + RAIL["h"] - 1.0 or t["z0"] > FLOOR + 1e-9:
@@ -367,7 +367,8 @@ def selftest_cases():
             ("deck cover closes the hatch", dict(close_hatch=True)),
             ("door leaf opens inward", dict(door=bad_door())),
             ("lintel named wall", dict(lintel="wall front top")),
-            ("collider in the climb column", dict(extra_boxes=[aabb_box("crate (test)", "shell", -1.0, 1.0, 3.5, 5.0, FLOOR, FLOOR + 3.0)]))]
+            ("collider in the climb column", dict(extra_boxes=[aabb_box("crate (test)", "shell", -1.0, 1.0, 3.5, 5.0, FLOOR, FLOOR + 3.0)])),
+            ("truss reaches the railing", dict(truss=dict(TRUSS, z1=DECK_TOP + RAIL["h"])))]
 
 
 # ------------------------------------------------------------------ Roblox data

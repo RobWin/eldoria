@@ -201,10 +201,10 @@ def make_shell():
             ops = [Op("window", -win["h"], win["h"], win["z0"], win["z1"], "stone")]
         with inn.at(inner_frame(side)):
             wall_faces(inn, 2 * IN, ops, FLOOR, TOP, zi, inner_cell=None, tw=0.25)
-    # ladder (visual, behind the climb column): two rails and rungs, from the floor to 0.4 above the truss top
+    # ladder (visual, behind the climb column): two rails and rungs, from the floor to 0.4 above the railing top (LADDER_TOP; the climb truss is shorter)
     lv = LY.LADDER_VIS
     ym = (lv["y0"] + lv["y1"]) / 2
-    ztop = LY.TRUSS["z1"] + 0.4
+    ztop = LY.LADDER_TOP + 0.4
     for sx in (-1, 1):
         cpost(lad, sx * 1.0, ym, FLOOR, ztop, 0.5, 0.5, "oak dark", 0.12)
     z = FLOOR + 1.2
@@ -490,8 +490,8 @@ def build(asset_id, replace):
                             "doc": "docs/OPENABLES.md", "mountAt": [DR["hinge_x"], DR["mount_y"], FLOOR]}
     if "shell" in asset_id:
         spec["doorway"] = {"widthStuds": DR["w"], "clearHeightStuds": round(LY.DOOR_ZTOP - FLOOR, 2), "r15Clearance": "8 x 11 studs required"}
-        spec["climb"] = {"trussPart": {"size": [2, 2, round(LY.TRUSS["z1"] - LY.TRUSS["z0"], 2)], "centre": [LY.TRUSS["x"], LY.TRUSS["y"]], "note": "half sunk into the back wall, floor to 3.5 above the deck"},
-                         "status": "untested in Studio; NPCs cannot reach the platform"}
+        spec["climb"] = {"trussPart": {"size": [2, 2, round(LY.TRUSS["z1"] - LY.TRUSS["z0"], 2)], "centre": [LY.TRUSS["x"], LY.TRUSS["y"]], "note": "half sunk into the back wall, floor to 0.5 above the deck (visual ladder is taller)"},
+                         "status": "walk-tested in Studio 2026-12-27 (Vier Reiche draft v114, not published); NPCs cannot reach the platform"}
     sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return rep["dimensions_studs"], total, [(p.name, p.tris()) for p in parts]
 
@@ -504,8 +504,8 @@ def sidecar(asset_id):
         return
     data = {"id": asset_id, "summary": desc + ".", "category": "structure" if "props" not in tags else "prop", "realms": ["human"],
             "tags": sorted({"crown", "kit", "modular", "watchtower", *tags}), "ids": [],
-            "notes": f"Pivot: {pivot}. Plan, collision data and placement rules: docs/CROWN-KIT.md (Watchtower), tools/studio/crown_tower_data.luau. Built only: not imported, uploaded or placed. "
-                     "Ladder climb untested in Studio; NPCs cannot reach the lookout platform."}
+            "notes": f"Pivot: {pivot}. Plan, collision data and placement rules: docs/CROWN-KIT.md (Watchtower), tools/studio/crown_tower_data.luau. Not yet uploaded or placed. "
+                     "NPCs cannot reach the lookout platform."}
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

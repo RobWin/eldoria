@@ -410,14 +410,14 @@
       "size": [
         2,
         2,
-        37.9
+        34.9
       ],
       "centre": [
         0.0,
         7.0
       ],
-      "note": "half sunk into the back wall, floor to 3.5 above the deck"
+      "note": "half sunk into the back wall, floor to 0.5 above the deck (visual ladder is taller)"
     },
-    "status": "untested in Studio; NPCs cannot reach the platform"
+    "status": "walk-tested in Studio 2026-12-27 (Vier Reiche draft v114, not published); NPCs cannot reach the platform"
   }
 }

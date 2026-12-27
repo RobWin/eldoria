@@ -59,7 +59,7 @@ test('crown tower plan check fails for the broken variants (negative test)', () 
   const r = runLayout('--selftest');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /positive check: 0 errors/);
-  for (const label of ['rock in the door swing', 'deck cover closes the hatch', 'door leaf opens inward', 'lintel named wall', 'collider in the climb column']) {
+  for (const label of ['rock in the door swing', 'deck cover closes the hatch', 'door leaf opens inward', 'lintel named wall', 'collider in the climb column', 'truss reaches the railing']) {
     assert.match(r.stdout, new RegExp(`negative check \\(${label}\\): [1-9]\\d* errors`));
   }
   assert.match(r.stdout, /selftest OK/);
