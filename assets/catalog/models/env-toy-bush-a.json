@@ -1,0 +1,29 @@
+{
+  "id": "env-toy-bush-a",
+  "summary": "Toy bush A: low stepped cluster of 23 small chunky green blocks, about 5 x 5 x 3.5 studs.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "bush",
+    "shrub",
+    "blocky"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest edge",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-oak-a",
+      "env-toy-flower-white-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+}
