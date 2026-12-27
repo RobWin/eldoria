@@ -1,0 +1,107 @@
+{
+  "id": "env-crown-prop-bed",
+  "category": "environment",
+  "description": "Crown bed: round-edged warm orange-wood single bed with square flat-capped posts, an arched head board panel with a rail, a plank foot board, lower side rails, a high white mattress, a blue blanket hanging over both sides clear of the rails, a white sheet fold and a plump pillow.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
+  "dimensions": [
+    4.68,
+    8.08,
+    3.0
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the footprint on the floor (x = y = 0, z = 0 is the lowest point); front = -Y in Blender (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF): bed foot, chair seat front, fireplace opening, market stall counter, well gable side faces +/-X; static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "bed",
+      "role": "prop",
+      "triangles": 932,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        4.68,
+        8.08,
+        3.0
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-prop-bed-collision.glb",
+    "proxies": [
+      {
+        "name": "COL frame",
+        "module": "bed",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL head",
+        "module": "bed",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL foot",
+        "module": "bed",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "three Box proxies: frame with mattress and blanket (4.6 x 7.4 x 2.4), head board with posts (4.6 x 0.8 x 3.0, the arch is boxed) and foot board with posts (4.6 x 0.8 x 2.2); pillow and blanket are not separate"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-prop-bed.blend",
+  "generator": "tools/gen/crown_props.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.",
+  "subcategory": "prop",
+  "realm": "human",
+  "targetSizeStuds": [
+    4.6,
+    8.0,
+    3.0
+  ],
+  "colour": {
+    "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "cp blue",
+      "cp linen",
+      "cp wood",
+      "cp wood dark",
+      "cp wood light"
+    ],
+    "studioStatus": "not uploaded; whether Studio applies COLOR_0 on a plain material is unverified"
+  },
+  "exportVertexColor": true,
+  "group": "props",
+  "reviewStatus": "not uploaded, not placed, not walk-tested; renders reviewed by the building agent (docs/CROWN-PROPS.md)"
+}

@@ -2,7 +2,7 @@
 	Eldoria - region atmosphere (client composition root, presentation only, combined place "four"). Builds the
 	instances for RegionAtmosphere: one invisible box part and emitter per layer of AtmosphereDefs, a pool of leaf
 	parts, and its own BloomEffect and SunRaysEffect (each only when Lighting has none once the game has loaded).
-	It is the only writer of workspace.GlobalWind and of the client Lighting ExposureCompensation, OutdoorAmbient
+	It is the only writer of workspace.GlobalWind and, apart from the temporary SampleMood, of the client Lighting ExposureCompensation, OutdoorAmbient
 	and Ambient (night lift) and restores them when it stops. The Atmosphere, Clouds, Brightness,
 	Sky and ClockTime belong to other owners and are not written here.
 	Look and frame rate are UNVERIFIED in Studio.
@@ -243,6 +243,8 @@ if not ok then
 	warn("[Eldoria] Region atmosphere not started", result)
 	return
 end
+-- The light base is captured by now: the sample mood may start (its run gate needs this attribute).
+player:SetAttribute("EldoriaAtmosphereReady", true)
 
 -- The script outlives the character; a respawn starts with an empty air volume at the new position.
 local respawn = player.CharacterAdded:Connect(function()
@@ -251,6 +253,7 @@ end)
 
 script.Destroying:Once(function()
 	respawn:Disconnect()
+	player:SetAttribute("EldoriaAtmosphereReady", nil)
 	result:stop()
 	folder:Destroy()
 end)
