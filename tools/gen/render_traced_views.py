@@ -2,6 +2,7 @@
 
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
       --python tools/gen/render_traced_views.py -- views <asset id> [<asset id> ...]
+  blender ... --python tools/gen/render_traced_views.py -- edge <asset id> [<asset id> ...]     (edge.png from build +Z)
   blender ... --python tools/gen/render_traced_views.py -- overview <out.png> <asset id> [<asset id> ...]
 
 `views` writes assets/previews/<id>/{front,side,rear,three-quarter}.png (Workbench, vertex colours, orthographic, front =
@@ -105,6 +106,22 @@ def views(ids):
         print("VIEWS", asset_id, out)
 
 
+def edge(ids):
+    """edge.png: the weapon seen from build +Z (the cutting-edge side of a cleaver, whose edge is on +Z; `side` shows its back)."""
+    for asset_id in ids:
+        reset()
+        obj = load(asset_id)
+        bpy.context.view_layer.update()
+        lo, hi = bounds(obj)
+        out = REPO / f"assets/previews/{asset_id}"
+        out.mkdir(parents=True, exist_ok=True)
+        centre = ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2)
+        setup((600, 900), (hi[1] - lo[1]) * 1.08, centre, (0, 0, 1))
+        bpy.context.scene.render.filepath = str(out / "edge.png")
+        bpy.ops.render.render(write_still=True)
+        print("EDGE", asset_id, out / "edge.png")
+
+
 def overview(out, ids):
     reset()
     objs, z, gap = [], 0.0, 0.05
@@ -135,10 +152,12 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:]
     if argv[0] == "views":
         views(argv[1:])
+    elif argv[0] == "edge":
+        edge(argv[1:])
     elif argv[0] == "overview":
         overview(Path(argv[1]), argv[2:])
     else:
-        raise SystemExit("usage: views <ids> | overview <out.png> <ids>")
+        raise SystemExit("usage: views <ids> | edge <ids> | overview <out.png> <ids>")
 
 
 main()

@@ -1,0 +1,18 @@
+{
+  "id": "eldoria-weapon-toy-human-battle-axe-v2",
+  "summary": "Human battle axe, two-handed knight axe: broad steel crescent head with concave gold-rimmed edge between two horns, steel langets, brass bands, finial and butt cap, two wrapped grip zones. Traced toy style (painted vertex colours, no textures), redrawn after the owner's weapon design kit. Built in Blender, not uploaded, not in Studio.",
+  "category": "weapon",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "axe",
+    "human",
+    "two-handed"
+  ],
+  "ids": [],
+  "arsenalId": "H10",
+  "notes": "Local candidate for arsenal row H10 (docs/WEAPON-ARSENAL.md: battle axe, broad crescent head, banded haft, 3.80 studs). Hands = 2 is PREDICTED (the arsenal table gives no hand count); haft only at the second-hand band y = 0.228 m (v3 gripBandHigh), asserted in the module. No WeaponDefs row yet; this sidecar replaces planned-weapon-h10. Module tools/gen/traced/human_battle_axe_v2.py built with tools/gen/build_traced_sword.py; the old mesh and its sidecar stay as they are. meshSizeStuds must change at wiring (see spec). Not uploaded, not imported, not placed, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-27; assets/previews/eldoria-weapon-toy-human-battle-axe-v2/four-view.png, local only; overview assets/previews/axes-overview.png) reviewed: size 48 x 1064 x 298 mm (X thickness, Y length, Z width), 1410 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+}

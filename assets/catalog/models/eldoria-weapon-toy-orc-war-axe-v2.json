@@ -1,0 +1,17 @@
+{
+  "id": "eldoria-weapon-toy-orc-war-axe-v2",
+  "summary": "Orc war axe, two-handed orc axe: heavy dark-iron head with a saw-tooth notched bit, long backward poll spike, hide lashing, bone finial, two wrapped grip zones. Traced toy style (painted vertex colours, no textures), redrawn after the owner's weapon design kit. Built in Blender, not uploaded, not in Studio.",
+  "category": "weapon",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "axe",
+    "orc",
+    "two-handed"
+  ],
+  "ids": [],
+  "notes": "Local candidate replacing Studio row AxeOrcWar (v3 spec eldoria-weapon-orc-war-axe-v3: Y extents -0.112 / 0.98 m, envelope u -155..218.5 mm, outline asserted within +/-10 percent). Two-handed (hands = 2, as the row): haft only at the second-hand band y = 0.228 m (v3 gripBandHigh), asserted in the module. No arsenalId (replacement). Module tools/gen/traced/orc_war_axe_v2.py built with tools/gen/build_traced_sword.py; the old mesh and its sidecar stay as they are. meshSizeStuds must change at wiring (see spec). Not uploaded, not imported, not placed, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-27; assets/previews/eldoria-weapon-toy-orc-war-axe-v2/four-view.png, local only; overview assets/previews/axes-overview.png) reviewed: size 53 x 1092 x 373 mm (X thickness, Y length, Z width), 1354 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+}

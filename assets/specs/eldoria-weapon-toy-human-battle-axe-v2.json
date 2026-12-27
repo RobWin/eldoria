@@ -1,0 +1,144 @@
+{
+  "id": "eldoria-weapon-toy-human-battle-axe-v2",
+  "kind": "WEAPON",
+  "name": "Human toy battle axe v2 (traced style)",
+  "category": "weapon",
+  "weaponType": "axe",
+  "race": "human",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "source": "assets/source/eldoria-weapon-toy-human-battle-axe-v2.blend",
+  "generator": "tools/gen/build_traced_sword.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "redrawn in the owner-accepted traced toy style after the owner's RobelioR weapon design kit (sheets weapons-race-kit and weapons-rarity-kit: chunky axe heads on a wooden haft, per-race materials); outlines and gradients traced by eye into numeric tables, no pixel of the private sheets is in the repo",
+  "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
+  "blenderVersion": "5.2.5 LTS",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin)",
+  "frame": "haft along Blender +Y (spike up), width along Z, thickness along X; length 3.80 studs of arsenal row H10 (butt end -0.112 m like the two-handed v3 axes); cutting edge (concave crescent bit) on build -Z, back fin on +Z; second hand on the plain haft band at y = 0.228 m",
+  "triangles": 1410,
+  "maxTriangles": 2999,
+  "meshSha256": "a2dec0a2a2dd1c213c4e9152d111c9ca5646bc378f03a8888ba2fa9a18904a22",
+  "materials": 1,
+  "materialNames": [
+    "Toy | painted"
+  ],
+  "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
+  "bbox": {
+    "min": [
+      -0.0238,
+      -0.112,
+      -0.238
+    ],
+    "max": [
+      0.0238,
+      0.952,
+      0.06
+    ],
+    "sizeM": [
+      0.0476,
+      1.064,
+      0.298
+    ]
+  },
+  "dimensionsStuds": [
+    0.17,
+    3.8,
+    1.064
+  ],
+  "widthCapM": 0.448,
+  "meshSizeStudsAtWiring": {
+    "x": 0.17,
+    "y": 1.064,
+    "z": 3.8
+  },
+  "wiringNote": "no WeaponDefs row yet; meshSizeStuds must be set from these values at wiring",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "orientation": {
+    "status": "same export recipe as the toy longsword v1, Studio-unverified",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-human-battle-axe-v2/eldoria-weapon-toy-human-battle-axe-v2.fbx",
+      "rawBboxMinCm": [
+        -2.38,
+        -23.8,
+        -11.2
+      ],
+      "rawBboxMaxCm": [
+        2.38,
+        6.0,
+        95.2
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 0.0,
+      "errors": []
+    }
+  },
+  "colourGate": {
+    "stopsCompared": 723,
+    "cornersCompared": 4230,
+    "worstSrgbDeviation": 0.00198,
+    "tolerance": 0.00588,
+    "errors": []
+  },
+  "dimensionGates": {
+    "axes": "blade Y, width Z, thickness X, metres",
+    "fistBoxHalfY": 0.077,
+    "handHalfZ": 0.087,
+    "gripHalfWidthLimit": 0.06,
+    "gripHalfWidth": 0.022,
+    "widthM": 0.298,
+    "zCentred": false,
+    "twoHanded": false,
+    "pommelIntrusion": {
+      "fist": {
+        "vertices": 20,
+        "highestY": -0.06,
+        "maxHalfWidth": 0.0266
+      }
+    },
+    "partVertices": {
+      "blade": 133,
+      "guard": 180,
+      "grip": 360,
+      "pommel": 50
+    },
+    "gripPosY": {
+      "studs": 0.318,
+      "predicted": true,
+      "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
+    },
+    "errors": []
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "owner approval of the look"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "Grip data",
+    "src/ changes",
+    "WeaponDefs.luau wiring",
+    "glow around the blade (runtime effect, not in the mesh)"
+  ],
+  "arsenalId": "H10",
+  "arsenalLengthStuds": 3.8,
+  "hands": 2,
+  "handsStatus": "predicted",
+  "secondHandBand": {
+    "centreYM": 0.228,
+    "halfYM": 0.077,
+    "source": "v3 spec buildPoints.gripBandHigh (m 0.228)",
+    "content": "haft only (no head, langet, collar or pommel inside, asserted in the module at build time)"
+  }
+}

@@ -65,6 +65,7 @@ class Config:
     two_handed: bool = False
     width_cap: float = 0.448
     max_tris: int = 2999
+    edge_build_axis: str = "-Z"  # build axis the cutting edge of a single-edged blade is on (only the gripPosY note names it)
     required_parts: tuple = PARTS  # parts that must hold vertices; clubs, maces and similar omit "guard"
     extra_spec: dict = field(default_factory=dict)  # merged into the spec last
 
@@ -361,7 +362,7 @@ def dimension_gates(cfg, rep, ymin, ytip):
               "gripPosY": {"studs": round(-zc / 0.28, 3) + 0.0, "predicted": True,
                            "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; "
                                    "predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a "
-                                   "single-edged blade is on build -Z"},
+                                   f"single-edged blade is on build {cfg.edge_build_axis}"},
               "errors": errs}
     if tuple(cfg.required_parts) != PARTS:
         record["requiredParts"] = list(cfg.required_parts)

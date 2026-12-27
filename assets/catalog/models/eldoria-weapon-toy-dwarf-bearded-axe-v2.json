@@ -1,0 +1,17 @@
+{
+  "id": "eldoria-weapon-toy-dwarf-bearded-axe-v2",
+  "summary": "Dwarf bearded axe, two-handed dwarf axe: flat-backed iron head with a hooked beard, concave sharp bit with brass inlay stripe, forged poll block, iron langets, brass collar and spiked finial, two leather-wrapped grip zones. Traced toy style (painted vertex colours, no textures), redrawn after the owner's weapon design kit. Built in Blender, not uploaded, not in Studio.",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "axe",
+    "dwarf",
+    "two-handed"
+  ],
+  "ids": [],
+  "notes": "Local candidate replacing Studio row AxeDwarfBearded (v3 spec eldoria-weapon-dwarf-bearded-axe-v3: Y extents -0.112 / 0.924 m, envelope u -40..218.5 mm, outline asserted within +/-10 percent in the module). Two-handed (hands = 2, as the row): haft only at the second-hand band y = 0.228 m (v3 gripBandHigh), asserted in the module. No arsenalId (replacement). Module tools/gen/traced/dwarf_bearded_axe_v2.py built with tools/gen/build_traced_sword.py; the old mesh and its sidecar stay as they are. meshSizeStuds must change at wiring (see spec). Not uploaded, not imported, not placed, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-27; assets/previews/eldoria-weapon-toy-dwarf-bearded-axe-v2/four-view.png, local only; overview assets/previews/axes-overview.png) reviewed: size 49 x 1036 x 280 mm (X thickness, Y length, Z width), 1338 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+}

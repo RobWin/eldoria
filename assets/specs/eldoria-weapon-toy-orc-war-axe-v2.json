@@ -1,0 +1,151 @@
+{
+  "id": "eldoria-weapon-toy-orc-war-axe-v2",
+  "kind": "WEAPON",
+  "name": "Orc toy war axe v2 (traced style)",
+  "category": "weapon",
+  "weaponType": "axe",
+  "race": "orc",
+  "replacesRow": "AxeOrcWar",
+  "assetKey": "eldoria-weapon-orc-war-axe-v3",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "source": "assets/source/eldoria-weapon-toy-orc-war-axe-v2.blend",
+  "generator": "tools/gen/build_traced_sword.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "redrawn in the owner-accepted traced toy style after the owner's RobelioR weapon design kit (sheets weapons-race-kit and weapons-rarity-kit: chunky axe heads on a wooden haft, per-race materials); outlines and gradients traced by eye into numeric tables, no pixel of the private sheets is in the repo",
+  "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
+  "blenderVersion": "5.2.5 LTS",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin)",
+  "frame": "haft along Blender +Y (spike up), width along Z, thickness along X; Y extents identical to the replaced v3 spec; cutting edge (notched bit) on build -Z (right in the front view), poll spike on +Z; two-handed: second hand on the plain haft band at y = 0.228 m",
+  "triangles": 1354,
+  "maxTriangles": 2999,
+  "meshSha256": "66d05507fa9f7069bf84ac9a3ca8668833ba95bb2591648346f57e969cf04e0b",
+  "materials": 1,
+  "materialNames": [
+    "Toy | painted"
+  ],
+  "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
+  "bbox": {
+    "min": [
+      -0.0264,
+      -0.112,
+      -0.218
+    ],
+    "max": [
+      0.0264,
+      0.98,
+      0.155
+    ],
+    "sizeM": [
+      0.0527,
+      1.092,
+      0.373
+    ]
+  },
+  "dimensionsStuds": [
+    0.188,
+    3.9,
+    1.332
+  ],
+  "widthCapM": 0.448,
+  "meshSizeStudsAtWiring": {
+    "x": 0.188,
+    "y": 1.332,
+    "z": 3.9
+  },
+  "wiringNote": "width and thickness differ from v3: meshSizeStuds in WeaponDefs.luau must change at wiring",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "orientation": {
+    "status": "same export recipe as the toy longsword v1, Studio-unverified",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-orc-war-axe-v2/eldoria-weapon-toy-orc-war-axe-v2.fbx",
+      "rawBboxMinCm": [
+        -2.635,
+        -21.8,
+        -11.2
+      ],
+      "rawBboxMaxCm": [
+        2.635,
+        15.5,
+        98.0
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 0.0,
+      "errors": []
+    }
+  },
+  "colourGate": {
+    "stopsCompared": 695,
+    "cornersCompared": 4062,
+    "worstSrgbDeviation": 0.00205,
+    "tolerance": 0.00588,
+    "errors": []
+  },
+  "dimensionGates": {
+    "axes": "blade Y, width Z, thickness X, metres",
+    "fistBoxHalfY": 0.077,
+    "handHalfZ": 0.087,
+    "gripHalfWidthLimit": 0.06,
+    "gripHalfWidth": 0.023,
+    "widthM": 0.373,
+    "zCentred": false,
+    "twoHanded": false,
+    "pommelIntrusion": {
+      "fist": {
+        "vertices": 16,
+        "highestY": -0.06,
+        "maxHalfWidth": 0.03
+      }
+    },
+    "partVertices": {
+      "blade": 155,
+      "guard": 140,
+      "grip": 360,
+      "pommel": 40
+    },
+    "gripPosY": {
+      "studs": 0.112,
+      "predicted": true,
+      "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
+    },
+    "errors": []
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "owner approval of the look"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "Grip data",
+    "src/ changes",
+    "WeaponDefs.luau wiring",
+    "glow around the blade (runtime effect, not in the mesh)"
+  ],
+  "hands": 2,
+  "handsStatus": "predicted",
+  "secondHandBand": {
+    "centreYM": 0.228,
+    "halfYM": 0.077,
+    "source": "v3 spec buildPoints.gripBandHigh (m 0.228)",
+    "content": "haft only (no head, langet, collar or pommel inside, asserted in the module at build time)"
+  },
+  "envelopeV3": {
+    "uMm": [
+      -155.0,
+      218.5
+    ],
+    "tolerance": 0.1
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "id": "eldoria-weapon-toy-orc-skull-axe-v2",
+  "kind": "WEAPON",
+  "name": "Orc toy skull axe v2 (traced style)",
+  "category": "weapon",
+  "weaponType": "axe",
+  "race": "orc",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "source": "assets/source/eldoria-weapon-toy-orc-skull-axe-v2.blend",
+  "generator": "tools/gen/build_traced_sword.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "redrawn in the owner-accepted traced toy style after the owner's RobelioR weapon design kit (sheets weapons-race-kit and weapons-rarity-kit: chunky axe heads on a wooden haft, per-race materials); outlines and gradients traced by eye into numeric tables, no pixel of the private sheets is in the repo",
+  "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
+  "blenderVersion": "5.2.5 LTS",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin)",
+  "frame": "haft along Blender +Y (spike up), width along Z, thickness along X; length 3.70 studs of arsenal row O10 (butt end -0.112 m); cutting edge on build -Z (right in the front view), poll spike on +Z; skull relief on both broad faces",
+  "triangles": 1122,
+  "maxTriangles": 2999,
+  "meshSha256": "b43190d6ebfc935c863bad0148cc77b25489e0bbb7329535dad27db9c5013dde",
+  "materials": 1,
+  "materialNames": [
+    "Toy | painted"
+  ],
+  "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
+  "bbox": {
+    "min": [
+      -0.028,
+      -0.112,
+      -0.232
+    ],
+    "max": [
+      0.028,
+      0.924,
+      0.13
+    ],
+    "sizeM": [
+      0.056,
+      1.036,
+      0.362
+    ]
+  },
+  "dimensionsStuds": [
+    0.2,
+    3.7,
+    1.293
+  ],
+  "widthCapM": 0.448,
+  "meshSizeStudsAtWiring": {
+    "x": 0.2,
+    "y": 1.293,
+    "z": 3.7
+  },
+  "wiringNote": "no WeaponDefs row yet; meshSizeStuds must be set from these values at wiring",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "orientation": {
+    "status": "same export recipe as the toy longsword v1, Studio-unverified",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-orc-skull-axe-v2/eldoria-weapon-toy-orc-skull-axe-v2.fbx",
+      "rawBboxMinCm": [
+        -2.8,
+        -23.2,
+        -11.2
+      ],
+      "rawBboxMaxCm": [
+        2.8,
+        13.0,
+        92.4
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 1e-05,
+      "errors": []
+    }
+  },
+  "colourGate": {
+    "stopsCompared": 595,
+    "cornersCompared": 3366,
+    "worstSrgbDeviation": 0.00205,
+    "tolerance": 0.00588,
+    "errors": []
+  },
+  "dimensionGates": {
+    "axes": "blade Y, width Z, thickness X, metres",
+    "fistBoxHalfY": 0.077,
+    "handHalfZ": 0.087,
+    "gripHalfWidthLimit": 0.06,
+    "gripHalfWidth": 0.023,
+    "widthM": 0.362,
+    "zCentred": false,
+    "twoHanded": false,
+    "pommelIntrusion": {
+      "fist": {
+        "vertices": 16,
+        "highestY": -0.06,
+        "maxHalfWidth": 0.03
+      }
+    },
+    "partVertices": {
+      "blade": 175,
+      "guard": 140,
+      "grip": 240,
+      "pommel": 40
+    },
+    "gripPosY": {
+      "studs": 0.182,
+      "predicted": true,
+      "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
+    },
+    "errors": []
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "owner approval of the look"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "Grip data",
+    "src/ changes",
+    "WeaponDefs.luau wiring",
+    "glow around the blade (runtime effect, not in the mesh)"
+  ],
+  "arsenalId": "O10",
+  "arsenalLengthStuds": 3.7,
+  "hands": 1,
+  "handsStatus": "predicted (docs/WEAPON-ARSENAL.md gives no hand count)"
+}
