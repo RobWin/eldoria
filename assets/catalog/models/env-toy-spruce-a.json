@@ -1,0 +1,31 @@
+{
+  "id": "env-toy-spruce-a",
+  "summary": "Toy spruce A: conifer of six stacked octagonal pyramids on a short square trunk, about 26 studs tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "spruce",
+    "conifer",
+    "faceted",
+    "forest"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest floor",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 10,
+    "goesWith": [
+      "env-toy-rock-chunk-a",
+      "env-toy-grass-tuft-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

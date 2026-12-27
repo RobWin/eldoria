@@ -1,0 +1,30 @@
+{
+  "id": "env-toy-grass-tuft-a",
+  "summary": "Toy grass tuft A: five broad chunky blades fanned in a V, about 2 studs wide and 1.6 tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "grass",
+    "tuft",
+    "blades",
+    "scatter"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, path edges",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-toy-flower-white-a",
+      "env-toy-ground-grass"
+    ],
+    "density": {
+      "per100x100": [
+        20,
+        60
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

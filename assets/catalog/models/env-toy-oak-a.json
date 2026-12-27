@@ -1,0 +1,32 @@
+{
+  "id": "env-toy-oak-a",
+  "summary": "Toy oak A: broadleaf tree with a crown of clustered cuboid blocks on a thick square-ish trunk with root flare and a branch stub, about 24 studs tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "oak",
+    "broadleaf",
+    "blocky",
+    "forest"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest floor",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 14,
+    "goesWith": [
+      "env-toy-bush-a",
+      "env-toy-grass-tuft-a",
+      "env-toy-rock-chunk-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        4
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+}
