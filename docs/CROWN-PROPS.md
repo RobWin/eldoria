@@ -73,6 +73,7 @@ Added 2026-12-27 from single drawings of the row "Dekoration & Innenausstattung"
 | --- | --- | --- | --- | --- | --- | --- |
 | `env-crown-prop-shelf` | Regal | open shelf side, closed back at +Y | 3.4 x 1.5 x 3.8 | 3.4 x 1.5 x 3.8 | 1832 (shelf 440, goods 1392) | Box (compartments filled) |
 | `env-crown-prop-bookcase` | Bücherregal | open side with the books, closed back at +Y | 3.8 x 1.6 x 4.6 | 3.84 x 1.64 x 4.6 | 1276 (bookcase 528, books 748) | Box (rows filled) |
+| `env-crown-prop-barrel-rack` | Lagerregal (Fässer) | open side with the barrel ends, posts and rails at the back | 5.4 x 2.8 x 5.2 | 5.4 x 2.8 x 5.2 | 3432 (rack 616, barrels-upper 1408, barrels-lower 1408) | 2 Box (one per tier, barrels filled) |
 
 ## Placement (Vier Reiche draft)
 

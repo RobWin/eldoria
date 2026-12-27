@@ -34,6 +34,7 @@ ITEMS = {
     "goods-crate": ("Goods crate", (3.0, 3.0, 2.8), "Warenkiste (offen)", ("crate", "fruit", "food", "market", "outdoor"), ("env-crown-prop-market-stall",)),
     "grain-sack": ("Grain sack", (2.6, 2.2, 2.2), "Sack (Getreide)", ("sack", "grain", "storage", "market"), ("env-crown-prop-market-stall", "env-crown-prop-handcart")),
     "shelf": ("Shelf", (3.4, 1.5, 3.8), "Regal", ("furniture", "shelf", "storage", "interior"), ("env-crown-prop-table", "env-crown-prop-bookcase")),
+    "barrel-rack": ("Barrel rack", (5.4, 2.8, 5.2), "Lagerregal (Fässer)", ("furniture", "rack", "barrel", "storage", "interior"), ("env-crown-prop-barrel", "env-crown-prop-shelf")),
     "bookcase": ("Bookcase", (3.8, 1.6, 4.6), "Bücherregal", ("furniture", "bookcase", "books", "storage", "interior"), ("env-crown-prop-table", "env-crown-prop-chair")),
 }
 
@@ -45,6 +46,7 @@ FRONTS = {
     "goods-crate": "-Y in Blender (+Z in glTF): crate side with the brace rising to the right; the rear is identical, no functional front",
     "grain-sack": "-Y in Blender (+Z in glTF): broad side, pinched foot corners at -X and +X; no functional front",
     "shelf": "-Y in Blender (+Z in glTF): open shelf side with the boards and goods; the closed back faces +Y and stands against a wall",
+    "barrel-rack": "-Y in Blender (+Z in glTF): open side with the barrel ends; the rails and posts at the back face +Y and the rack stands against a wall",
     "bookcase": "-Y in Blender (+Z in glTF): open side with the books; the closed back faces +Y and stands against a wall",
 }
 

@@ -576,7 +576,50 @@ def make_bookcase():
                         note="one Box proxy for the whole bookcase (3.8 x 1.6 x 4.6): the rows are filled; the books are decoration, not pickable items")
 
 
+def rack_barrel(p, rng, x, zc, R, L=2.4):
+    """Barrel lying along y (bulge radius R, length L, ends 0.82 R), its lighter lid with a rim at the front (-Y); no hoops, as on the sheet."""
+    def rad(z):
+        return R * (0.82 + 0.18 * math.cos(math.pi * z / L))
+    zs = [-L / 2 + L * i / 8 for i in range(9)]
+    tints = []
+    for _ in range(8):                                                                                                # 8 staves of 4 facets, the 4th one a dark seam
+        t = jit(rng, 1.0, 1.1)
+        tints += [t, t, t, (0.68, 0.64, 0.62)]
+    ld, re_ = 0.12, rad(L / 2)
+    with p.at(Tr(x, 0, zc) @ Rx(90)):
+        rev(p, [(0.0, -L / 2)] + [(rad(z), z) for z in zs], 32, "cp wood dark", tints=tints)
+        rev(p, [(re_, L / 2), (0.8 * re_, L / 2)], 32, "cp wood")                                                       # rim
+        rev(p, [(0.8 * re_, L / 2), (0.8 * re_, L / 2 - ld)], 32, "cp wood deep")                                       # inner wall of the rim
+        rev(p, [(0.8 * re_, L / 2 - ld), (0.0, L / 2 - ld)], 32, "cp wood light")                                       # lid
+
+
+def make_barrel_rack():
+    """5.4 x 2.8 x 5.2 studs: two-tier wooden rack with four corner posts, side beams and front/back rails at two levels, holding two bigger barrels on the top tier and two
+    smaller ones below, lying with their lids to the front. Meshes: rack (wood) and barrels."""
+    rng = random.Random(45)
+    p = CP("rack", seed=45)
+    g = CP("barrels-upper", seed=46)
+    h = CP("barrels-lower", seed=47)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            xa, xb = (2.2, 2.7) if sx > 0 else (-2.7, -2.2)
+            ya, yb = (0.9, 1.4) if sy > 0 else (-1.4, -0.9)
+            bb(p, xa, xb, ya, yb, 0.0, 5.2, "cp wood", 0.1, jit(rng, 0.94, 1.0))                                         # corner posts rise above the top barrels
+    for z0, z1 in ((0.4, 0.9), (2.45, 2.95)):
+        for sy in (-1, 1):
+            ya, yb = (0.93, 1.37) if sy > 0 else (-1.37, -0.93)
+            bb(p, -2.55, 2.55, ya, yb, z0, z1, "cp wood light", 0.1, jit(rng, 0.97, 1.03))                                # front and back rails
+        for sx in (-1, 1):
+            bb(p, sx * 2.45 - 0.2, sx * 2.45 + 0.2, -1.3, 1.3, z0, z1, "cp wood light", 0.1, jit(rng, 0.95, 1.0))   # side beams, a little proud
+    for sx in (-1, 1):
+        bb(p, sx * 2.45 - 0.2, sx * 2.45 + 0.2, -0.3, 0.3, 0.0, 0.42, "cp wood dark", 0.06)                               # short foot blocks under the lower side beam
+    for q, x, zc, R in ((g, -1.15, 3.83, 1.05), (g, 1.15, 3.83, 1.05), (h, -1.0, 1.57, 0.8), (h, 1.05, 1.57, 0.8)):
+        rack_barrel(q, rng, x, zc, R)
+    return [p, g, h], dict(col=[("lower tier", (5.4, 2.8, 2.5), (0, 0, 1.25)), ("upper tier", (5.4, 2.8, 2.7), (0, 0, 3.85))],
+                        note="two Box proxies, one per tier (5.4 x 2.8 x 2.5 and 5.4 x 2.8 x 2.7): the barrels are filled in and fixed, not pickable or rollable; the posts above the top tier do not collide separately")
+
+
 BUILDERS = {"bed": make_bed, "table": make_table, "chair": make_chair, "fireplace": make_fireplace, "barrel": make_barrel,
             "market-stall": make_market_stall, "well": make_well,
             "handcart": make_handcart, "street-lantern": make_street_lantern, "crate-stack": make_crate_stack, "goods-crate": make_goods_crate, "grain-sack": make_grain_sack,
-            "shelf": make_shelf, "bookcase": make_bookcase}
+            "shelf": make_shelf, "bookcase": make_bookcase, "barrel-rack": make_barrel_rack}

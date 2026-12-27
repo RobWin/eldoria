@@ -1,0 +1,30 @@
+{
+  "id": "env-crown-prop-barrel-rack",
+  "summary": "Crown barrel rack: two-tier warm-wood rack with four tall corner posts, side beams and front and back rails at two levels, holding two bigger barrels on the top tier and two smaller ones below, lying with their lighter lids to the front.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "barrel",
+    "crown",
+    "furniture",
+    "interior",
+    "prop",
+    "rack",
+    "storage",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors against a wall (cellar, inn, store room)",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-crown-prop-barrel",
+      "env-crown-prop-shelf"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-barrel-rack.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-27 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened. Differs from the sheet: flat shading with chamfers instead of painted soft shapes and no wood grain; the barrels are plain faceted staves with a recessed lid and no carved ends, the posts are slimmer-looking in the sheet and the rack is slightly narrower than drawn."
+}

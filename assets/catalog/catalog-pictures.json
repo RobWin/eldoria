@@ -590,5 +590,21 @@
    ],
    "caption": "Crownguard-Menschen, Bücherregal (Beispiel)"
   }
+ },
+ "env-crown-prop-barrel-rack": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    915,
+    742,
+    988,
+    815
+   ],
+   "caption": "Crownguard-Menschen, Lagerregal (Fässer) (Beispiel)"
+  }
  }
 }
