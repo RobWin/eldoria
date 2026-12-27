@@ -633,7 +633,82 @@ def make_bench():
     return [p], dict(col=col, note="Box per body part: the top (6.4 x 1.9 x 0.55) and four leg boxes (0.6 x 0.6 x 1.6); braces and stretcher do not collide")
 
 
+
+def make_oven():
+    """7 x 5 x 6.4 studs: baking oven. Meshes: stone (base pillars, slab), stone-dome (vault, front arch ring, cap, chimney, lining, coal, logs), fire (flames) and fire-glow
+    (flames and the embers in the lower alcove), so the fire can get the game fire kit later."""
+    rng = random.Random(51)
+    st = CP("stone", seed=51)
+    dm = CP("stone-dome", seed=52)
+    fire = CP("fire", ao=False, seed=53)
+    glow = CP("fire-glow", glow="amber", seed=54)
+    zb, zs = 2.9, 2.2                                                                                                   # slab top, pillar top
+    cells = ("cp stone", "cp stone light")
+
+    def blk(q, a, b, ya, yb, za, zb_, cell, c=0.12, top=None):
+        k = rng.uniform(0.95, 1.05)
+        bb(q, a + 0.02, b - 0.02, ya + 0.02, yb - 0.02, za + (0.015 if za > 0 else 0.0), zb_ - 0.015, cell, c, (k, k, k * 0.99), top=top)
+    for sx in (-1, 1):                                                                                                  # two pillars: two courses of two blocks
+        for za, zz, xs in ((0.0, 1.1, (1.6, 2.45, 3.3)), (1.1, zs, (1.6, 2.15, 3.3))):
+            for a, b in zip(xs, xs[1:]):
+                a_, b_ = (a, b) if sx > 0 else (-b, -a)
+                blk(st, a_, b_, -2.1, 2.1, za, zz, cells[rng.randrange(2)])
+    bb(st, -1.6, 1.6, 1.5, 2.1, 0.0, zs, "cp stone", 0.06, (1.02, 1.02, 1.02))                                                          # back of the alcove
+    for a, b in ((-3.5, -2.1), (-2.1, -0.5), (-0.5, 1.2), (1.2, 2.5), (2.5, 3.5)):                                     # slab: flat wide blocks, thicker than the pillars
+        blk(st, a, b, -2.5, 2.5, zs, zb, cells[rng.randrange(2)], 0.14, top="cp stone light")
+    # ---- vault: ellipse Rx x Hz, front arch ring of voussoirs, inner opening hw x rise
+    Rx, Hz, hw, rise, N = 2.5, 2.7, 1.25, 1.9, 9
+
+    def pe(rx, hz, t):
+        return (rx * math.cos(t), zb + hz * math.sin(t))
+    ts = [math.pi * (1 - k / N) for k in range(N + 1)]
+    for k in range(N):
+        a, b = ts[k], ts[k + 1]
+        sub = [a + (b - a) * i / 2 for i in range(3)]
+        cell = "cp stone dark" if k < 3 else cells[k % 2]
+        q = rng.uniform(0.95, 1.05)
+        ring = [pe(hw * 1.1, rise * 1.1, t) for t in sub] + [pe(Rx, Hz, t) for t in reversed(sub)]
+        dm.extrude(ring, -1.9, 0.3, cell, (q, q, q))                                                                     # vault shell around the opening
+        ring2 = [pe(hw, rise, t) for t in sub] + [pe(Rx, Hz, t) for t in reversed(sub)]
+        q = rng.uniform(0.97, 1.05)
+        dm.extrude(ring2, -2.2, -1.9, "cp stone light" if k % 2 == 0 else "cp stone", (q, q, q))                         # front voussoirs, flush face at y = -2.2
+        lin = [pe(hw, rise, t) for t in sub] + [pe(hw * 1.1, rise * 1.1, t) for t in reversed(sub)]
+        dm.extrude(lin, -1.9, 0.3, "cp hearth in", (0.9, 0.88, 0.86))                                                    # warm lining
+        wedge = [(0.0, zb), pe(Rx, Hz, a), pe(Rx, Hz, b)]
+        dm.extrude(wedge, 0.3, 1.6, cell, (q, q, q), skip=("-y",))                                                       # solid behind the opening
+    inner = [pe(hw, rise, t) for t in ts]
+    dm.extrude(inner, 0.3, 0.5, "cp hearth in", (0.92, 0.9, 0.88), skip=("+y",))                                         # back wall of the opening
+    rev(dm, [(Rx * 0.99 * math.cos(t), zb + Hz * 0.99 * math.sin(t)) for t in [i * math.pi / 2 / 6 for i in range(7)]], 18, "cp stone", m=Tr(0, 1.6, 0), sy=0.32,
+        tints=[(0.97, 0.97, 0.97), (1.04, 1.04, 1.03)])                                                                  # rounded back cap
+    bb(dm, -1.5, -0.2, 0.3, 1.5, 4.9, 6.4, "cp stone", 0.12, (1.0, 1.0, 1.02), top="cp stone light")                    # chimney
+    bb(dm, -1.0, 1.0, -1.9, 0.0, zb, zb + 0.18, "cp coal", 0.06)                                                         # coal bed in the opening
+    for y, ln in ((-0.9, 0.8), (-0.4, 0.75)):
+        dm.lathe([(0, -ln), (0.2, -ln), (0.2, ln), (0, ln)], 10, "cp wood deep", (1, 1, 1), Tr(0, y, zb + 0.35) @ Ry(90))
+    bb(dm, -1.5, 1.5, 1.2, 1.5, 0.0, zs - 0.3, "cp coal", 0.05)                                                          # lower alcove: coal bed and two logs
+    bb(dm, -1.5, 1.5, -1.8, 1.2, 0.0, 0.2, "cp coal", 0.05)
+    for y in (0.3, 0.8):
+        dm.lathe([(0, -1.1), (0.22, -1.1), (0.22, 1.1), (0, 1.1)], 10, "cp wood deep", (1, 1, 1), Tr(0, y, 0.45) @ Ry(90))
+
+    def tongue(x, y, h, w, cell, lean):
+        fire.lathe([(0, 0), (0.7 * w, 0.0), (w, 0.22 * h), (0.85 * w, 0.5 * h), (0.5 * w, 0.78 * h), (0.18 * w, 0.93 * h), (0, h)], 9, cell, (1, 1, 1), Tr(x, y, zb + 0.3) @ Ry(lean))
+    for x, h, w, lean in ((-0.7, 0.8, 0.3, -10), (-0.3, 1.25, 0.34, -4), (0.2, 1.0, 0.34, 4), (0.65, 0.7, 0.28, 10)):
+        tongue(x, -0.7, h, w, "cp fire red", lean)
+    for x, h, w, lean in ((-0.4, 0.85, 0.3, -4), (0.3, 0.9, 0.3, 4)):
+        tongue(x, -0.9, h, w, "cp fire", lean)
+    tongue(0.0, -1.05, 0.6, 0.26, "cp fire yellow", 0)
+    arc = [V((x, -0.1, z)) for x, z in [pe(hw * 0.92, rise * 0.92, t) for t in ts]]
+    glow.poly(arc, "sky", -Y_)
+    glow.poly(arc, "sky", Y_)
+    al = [V((-1.3, 1.1, 0.35)), V((1.3, 1.1, 0.35)), V((1.3, 1.1, 1.3)), V((-1.3, 1.1, 1.3))]                           # embers in the lower alcove
+    glow.poly(al, "sky", -Y_)
+    glow.poly(al, "sky", Y_)
+    return [st, dm, fire, glow], dict(col=[("base", (7.0, 5.0, 2.9), (0, 0, 1.45)), ("dome", (5.0, 4.6, 2.7), (0, 0.1, 4.25)), ("chimney", (1.3, 1.2, 1.5), (-0.85, 0.9, 5.65))],
+                                      note="three Box proxies: base with slab (7 x 5 x 2.9, the lower alcove is filled in), dome (5 x 4.6 x 2.7, the opening is not carved out) and the chimney (1.3 x 1.2 x 1.5); "
+                                           "flames only in the meshes fire and fire-glow")
+
+
 BUILDERS = {"bed": make_bed, "table": make_table, "chair": make_chair, "fireplace": make_fireplace, "barrel": make_barrel,
             "market-stall": make_market_stall, "well": make_well,
             "handcart": make_handcart, "street-lantern": make_street_lantern, "crate-stack": make_crate_stack, "goods-crate": make_goods_crate, "grain-sack": make_grain_sack,
-            "shelf": make_shelf, "bookcase": make_bookcase, "barrel-rack": make_barrel_rack, "bench": make_bench}
+            "shelf": make_shelf, "bookcase": make_bookcase, "barrel-rack": make_barrel_rack, "bench": make_bench,
+            "oven": make_oven}

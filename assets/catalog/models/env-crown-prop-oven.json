@@ -1,0 +1,34 @@
+{
+  "id": "env-crown-prop-oven",
+  "summary": "Crown oven: light grey stone baking oven on two block pillars with a lower alcove holding coal and logs, a thick slab, a barrel-vault dome with a rounded back and a ring of separate voussoirs around the arched opening, warm lining, flames over coal and logs (separate fire meshes) and a square chimney at the back.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "fire",
+    "furniture",
+    "hearth",
+    "interior",
+    "oven",
+    "prop",
+    "stone",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors (kitchen, inn, bakery), back to a wall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-crown-prop-table",
+      "env-crown-prop-fireplace"
+    ],
+    "avoidWith": [
+      "env-crown-prop-bed"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-oven.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-27 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened; the rear panel of the lower alcove was recoloured after the first rear render and the rear re-opened. Differs from the sheet: flat shading with chamfers instead of painted soft stone, the vault is a barrel vault with a rounded back cap (the sheet shows a rounder dome), the pillars are two courses of two blocks, the chimney is plainer and stands a little further back, the flames are separate pointed tongues and the lower alcove shows two logs on coal with a flat glow plane (fire-glow, flat yellow until it gets the game fire kit) instead of a soft ember glow."
+}

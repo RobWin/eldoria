@@ -622,5 +622,21 @@
    ],
    "caption": "Crownguard-Menschen, Bank (Beispiel)"
   }
+ },
+ "env-crown-prop-oven": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    735,
+    745,
+    835,
+    832
+   ],
+   "caption": "Crownguard-Menschen, Ofen (Backofen) (Beispiel)"
+  }
  }
 }
