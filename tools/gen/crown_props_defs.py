@@ -64,6 +64,11 @@ MODEL_IDS = {
 # the props without a Roblox id (everything in ITEMS that is not in MODEL_IDS): built only
 APPROVAL_BUILT = "candidate - built, not uploaded, not placed; no approval of the design is recorded"
 REVIEW_STATUS_BUILT = "built, not uploaded, not placed; renders reviewed by the building agent 2026-12-27 (docs/CROWN-PROPS.md)"
+# per-prop attribution where the building agent did not open every view (the orchestrating session opened the named ones, no defect found)
+REVIEW_STATUS_BUILT_BY = {
+    "bench": "built, not uploaded, not placed; renders reviewed 2026-12-27: the building agent opened the three-quarter render and the compare image, the orchestrating session opened the front, side and rear renders, no defect found (docs/CROWN-PROPS.md)",
+    "barrel-rack": "built, not uploaded, not placed; renders reviewed 2026-12-27: the building agent opened the front and three-quarter renders and the compare image, the orchestrating session opened the side and rear renders, no defect found (docs/CROWN-PROPS.md)",
+}
 STUDIO_STATUS_BUILT = "built, not uploaded, not placed; never opened in Studio (import colour and collision proxies untested)"
 
 # Vier Reiche draft version in which each prop was placed (the first seven in v137, the other five in v141)
@@ -87,7 +92,7 @@ def approval(name):
 
 def review_status(name):
     if not uploaded(name):
-        return REVIEW_STATUS_BUILT
+        return REVIEW_STATUS_BUILT_BY.get(name, REVIEW_STATUS_BUILT)
     shots = "checked on screenshots of a Studio playtest" if name != "crate-stack" else "checked on screenshots from the Studio edit view (moved after the playtest)"
     return (f"uploaded 2026-12-27, placed in the Vier Reiche draft {DRAFT[name]} (not published), {shots}, "
             "no walk test in Vier Reiche; renders reviewed by the building agent (docs/CROWN-PROPS.md)")

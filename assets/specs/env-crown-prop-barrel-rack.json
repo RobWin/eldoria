@@ -144,5 +144,5 @@
   },
   "exportVertexColor": true,
   "group": "props",
-  "reviewStatus": "built, not uploaded, not placed; renders reviewed by the building agent 2026-12-27 (docs/CROWN-PROPS.md)"
+  "reviewStatus": "built, not uploaded, not placed; renders reviewed 2026-12-27: the building agent opened the front and three-quarter renders and the compare image, the orchestrating session opened the side and rear renders, no defect found (docs/CROWN-PROPS.md)"
 }

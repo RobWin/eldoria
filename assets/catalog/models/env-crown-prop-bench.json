@@ -24,5 +24,5 @@
       "env-crown-prop-table"
     ]
   },
-  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-bench.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-27 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened. Differs from the sheet: flat shading with chamfers instead of painted soft shapes and no wood grain or plank seams on the top; the legs are chunkier than drawn and the stretcher is a plain dark beam."
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-bench.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-27: the building agent opened the three-quarter render and the compare image with the sheet drawing, the orchestrating session opened the front, side and rear renders (no defect found). Differs from the sheet: flat shading with chamfers instead of painted soft shapes and no wood grain or plank seams on the top; the legs are chunkier than drawn and the stretcher is a plain dark beam."
 }
