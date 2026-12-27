@@ -117,6 +117,21 @@ server's hit time does not change. Like every directional clip they need the Ser
   whole-body pose of that direction, for the own and every other character. Every other race, axes and sneaking keep the one
   block pose. The chest is given in root space, so strafing turns the hips but not chest, shield and sword; legs and pelvis
   show the pose only while standing. A change of direction takes 0.12 s; the last direction stays while the block fades.
+- **Human block without a shield** (`HumanSwordPoses.blocks`, the same layer). A Human with a one-handed sword, no worn shield
+  and a raised guard (`EldoriaGuardDir`, which the server sets only while the directional prototype runs) takes the owner-approved
+  whole-body pose of that guard direction (`solo_r` = right, `solo_l` = left, `solo_o` = overhead, `solo_t` = thrust; attack
+  `left` is stopped by guard `right`); sneaking and a worn shield keep today's blocks. The choice is the pure
+  `RaceSwordPoses.blockChoice`. The poses were authored at sword pitch -50 but a Human holds at -70 (no grip entry), so
+  their `RightHand` carries Rx(-20), baked and pinned by a blade test. Forearms are the twist-free plain values. Own bounds
+  (`HumanSwordPoses.BOUNDS`) are the Orc's plus five wider values. Not yet seen in Studio.
+  Template swords that keep their own `Grip` are untested with these blocks. The block shows by the sword arm of the guard
+  (guard weight, `side`, Tool hold) times an eligibility slide of 0.12 s, not by a weight of its own, so it can not outlast
+  or outrun the arm it was raised with (swap with a shield, another Tool in the hand).
+  Known in the Human poses (not edited, pinned in `SwordGuardCases` with limits just beyond the measured values, offline model,
+  all Human bodies): the held `overhead` cuts 0.05 studs into the head box (up to 0.07 blended with a swing); `thrust` cuts
+  0.12 studs (0.13 on the tall avatar) into the left arm; the guards are closer than the 2.5 studs and 35 degrees of the
+  arm guards: `overhead`/`left` 1.51 studs 21.5 deg, `thrust`/`left` 1.77 studs 19.0 deg, `overhead`/`thrust` 2.14 studs
+  13.6 deg; the `right` block differs 15.5 deg (0.97 studs) from the plain stance (down to 1.0 studs, 18.7 deg while moving).
 - Known in the block poses (offline model, worst of the four Orc bodies): the held `overhead` lets the sword cut 0.13 studs
   into the head box. The change between `left` and `overhead` cuts up to 0.51 studs into the head and, standing, 0.51 below
   the ground, between `left` and `right` up to 0.28 into the head; raising or lowering `left` goes up to 0.35 below the
@@ -196,4 +211,4 @@ swing that was already running when a character is first seen is not shown.
 
 ## Race sword pose table
 
-`src/shared/Eldoria/RaceSwordPoses.luau` maps a race id to its own sword clips, shield blocks and grip override. `MeleePoseDriver`, `WeaponGrips.raceOverride` and the block gate in `EldoriaMovementPose` read it. Only Orc has an entry today (data in `OrcSwordPoses`).
+`src/shared/Eldoria/RaceSwordPoses.luau` maps a race id to its own sword clips, shield blocks and grip override. `MeleePoseDriver`, `WeaponGrips.raceOverride` and the block gate in `EldoriaMovementPose` read it. The Orc (data in `OrcSwordPoses`) and the Human (blocks without a shield only, no grip entry, data in `HumanSwordPoses`) have an entry today.

@@ -3003,6 +3003,7 @@ expeditionWorld = require(script.Parent.ExpeditionWorld).start({
 		isAlive = isAliveEnemy,
 		bandit = BANDIT,
 		figuresSettled = FigureLibrary.settled,
+		equipArrived = SurvivorCorePort.equipArrived,
 		now = os.clock,
 		log = print,
 	}),

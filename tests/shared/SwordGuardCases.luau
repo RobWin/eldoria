@@ -37,6 +37,40 @@ local function expect(condition: any, message: string)
 	end
 end
 
+-- ===== the Human without a shield: a whole-body block per direction (HumanSwordPoses.blocks) =====
+
+-- The poses are owner-approved and not edited here. Three things in them are known and pinned with limits just beyond the
+-- measured values, so any worsening fails: the overhead block reaches 0.05 studs into the head (blends measured up to 0.07), the
+-- thrust block 0.12 into the left arm, and three pairs of blocks are closer than the 2.5 studs / 35 degrees of the arm
+-- guards, as is the block "right" to the plain stance (15.5 deg).
+local SOLO_LIMITS: { [string]: { [string]: number } } = {
+	overhead = { head = -0.06 },
+	thrust = { left = -0.14 },
+}
+local SOLO_BLEND_HEAD = -0.09 -- overhead block reached from or left for another pose, measured -0.07
+local SOLO_PAIRS: { [string]: { tips: number, angle: number } } = {
+	["left overhead"] = { tips = 1.45, angle = 21 }, -- measured 1.51 studs 21.5 deg (avatar), 1.67 on the blocks
+	["left thrust"] = { tips = 1.7, angle = 18.5 }, -- measured 1.77 studs 19.0 deg
+	["overhead thrust"] = { tips = 2.1, angle = 13 }, -- measured 2.14 studs 13.6 deg
+}
+local SOLO_STANCE_RIGHT = { tips = 0.9, angle = 15 } -- block "right" to the plain stance, measured 0.97 studs 15.5 deg
+local SOLO_JOINTS = { "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm" }
+
+local function soloPose(s: any, direction: string, key: string): any
+	return s.pose.limb(s.human.blocks[direction][key])
+end
+
+-- Why the joints of a character are not the Human block of a direction; nil = they are.
+local function soloOff(s: any, character: any, direction: string): string?
+	for _, key in ipairs(SOLO_JOINTS) do
+		local off = model.angleBetween(character.joints[key].Transform, soloPose(s, direction, key))
+		if not (off < 0.2) then
+			return string.format("%s off the Human block by %.1f", key, off)
+		end
+	end
+	return nil
+end
+
 -- ===== bodies =====
 
 type Body = { name: string, race: string, body: any, grip: any }
@@ -128,11 +162,13 @@ local function animatorOf(s: any, client: any, character: any): any
 			end,
 		},
 		CFrame = s.CFrame,
-		script = { Parent = {
-			WaitForChild = function(): any
-				return client.shieldWatch
-			end,
-		} },
+		script = {
+			Parent = {
+				WaitForChild = function(): any
+					return client.shieldWatch
+				end,
+			},
+		},
 		require = function(target: any): any
 			return target
 		end,
@@ -345,16 +381,22 @@ case(
 			local client, character = armed(s, entry.race, entry.body)
 			local function check(state: string)
 				local seen: { [string]: any } = {}
+				local solo = entry.race == "Human" and not string.find(state, "sneak", 1, true)
 				for _, direction in ipairs(s.rules.DIRECTIONS) do
 					character.set(GUARD, direction)
 					client.frames(45)
 					local sword = swordOf(s, entry, kit.transformsOf(character))
 					local label = entry.name .. " " .. state .. " " .. direction
 					local head = sword.frames.Head
-					local wrong = wrongSide(direction, sword, head.Y + entry.body.Head.height / 2)
+					local wrong = if solo
+						then soloOff(s, character, direction)
+						else wrongSide(direction, sword, head.Y + entry.body.Head.height / 2)
 					local limits = table.clone(HELD)
 					if string.find(state, "sneak", 1, true) then
 						limits.ground = 0.3
+					end
+					for key, limit in pairs(if solo then SOLO_LIMITS[direction] or {} else {}) do
+						limits[key] = limit
 					end
 					local problem = short(limits, clearance(s, entry, sword))
 					if wrong or problem then
@@ -362,10 +404,16 @@ case(
 					end
 					for other, former in pairs(seen) do
 						local top = head.Y + entry.body.Head.height / 2
-						expect(wrongSide(direction, former, top), label .. ": looks like " .. other)
+						expect(solo or wrongSide(direction, former, top), label .. ": looks like " .. other)
 						local tips = (former.tip - sword.tip).Magnitude
 						local angle = math.deg(math.acos(math.clamp(former.blade:Dot(sword.blade), -1, 1)))
-						if not (tips >= 2.5 and angle >= 35) then
+						local least = { tips = 2.5, angle = 35 }
+						if solo then
+							local names = { direction, other }
+							table.sort(names)
+							least = SOLO_PAIRS[table.concat(names, " ")] or least
+						end
+						if not (tips >= least.tips and angle >= least.angle) then
 							table.insert(
 								failures,
 								string.format("%s and %s: %.2f studs %.1f deg", label, other, tips, angle)
@@ -446,7 +494,10 @@ case(
 					character.set(GUARD, direction)
 					client.frames(45)
 					local tips, angle = apart(swordOf(s, entry, kit.transformsOf(character)))
-					if not (tips >= 2.5 and angle >= 35) then
+					local least = if entry.race == "Human" and direction == "right"
+						then SOLO_STANCE_RIGHT
+						else { tips = 2.5, angle = 35 }
+					if not (tips >= least.tips and angle >= least.angle) then
 						near("guard", tips, angle)
 					end
 					character.set(GUARD, nil)
@@ -544,24 +595,33 @@ case("the side of a guard is the side the stopped attack comes from, as the defe
 end)
 
 case("client: the arm keeps its direction in root space however chest and hips are turned", function(s)
-	local client, character = armed(s, "Human", nil)
-	local waist, root = s.CFrame.identity, s.CFrame.identity
-	client.writers.forCharacter(character):addLayer({
-		order = 140,
-		joints = { Waist = character.joints.UpperTorso, Root = character.joints.LowerTorso },
-		apply = function(key: string): any
-			return if key == "Waist" then waist else root
-		end,
-	})
-	character.set(GUARD, "left")
-	client.frames(60)
-	for _, angles in ipairs({ { 0, 34, 0, 0 }, { -34, -48, 8, 20 }, { 12, 0, -10, -30 } }) do
-		waist = s.CFrame.fromEulerAnglesYXZ(math.rad(angles[1]), math.rad(angles[2]), 0)
-		root = s.CFrame.fromEulerAnglesYXZ(math.rad(angles[3]), math.rad(angles[4]), 0)
-		client.frames(1)
-		local arm = kit.kinematics(s, character.body, kit.transformsOf(character)).RightUpperArm.Rotation
-		local wanted = s.pose.limb(s.directional.guards.left.RightUpperArm)
-		expect(model.angleBetween(arm, wanted) < 0.2, "in the very frame")
+	for _, race in ipairs({ "Human", "Orc" }) do
+		local client, character = armed(s, race, nil)
+		local waist, root = s.CFrame.identity, s.CFrame.identity
+		client.writers.forCharacter(character):addLayer({
+			order = 140,
+			joints = { Waist = character.joints.UpperTorso, Root = character.joints.LowerTorso },
+			apply = function(key: string): any
+				return if key == "Waist" then waist else root
+			end,
+		})
+		character.set(GUARD, "left")
+		client.frames(60)
+		-- The Human without a shield blocks with the whole body (HumanSwordPoses.blocks); the Orc keeps the arm guard.
+		if race == "Human" then
+			expect(not soloOff(s, character, "left"), "the Human block")
+		end
+		local held = kit.kinematics(s, character.body, kit.transformsOf(character)).RightUpperArm.Rotation
+		for _, angles in ipairs({ { 0, 34, 0, 0 }, { -34, -48, 8, 20 }, { 12, 0, -10, -30 } }) do
+			waist = s.CFrame.fromEulerAnglesYXZ(math.rad(angles[1]), math.rad(angles[2]), 0)
+			root = s.CFrame.fromEulerAnglesYXZ(math.rad(angles[3]), math.rad(angles[4]), 0)
+			client.frames(1)
+			local arm = kit.kinematics(s, character.body, kit.transformsOf(character)).RightUpperArm.Rotation
+			expect(
+				model.angleBetween(arm, held) < 0.2,
+				race .. " in the very frame, off " .. model.angleBetween(arm, held)
+			)
+		end
 	end
 end)
 
@@ -574,13 +634,25 @@ case(
 			for _, sneaking in ipairs({ false, true }) do
 				character.set(SNEAK, sneaking)
 				client.frames(60)
-				local limits = if sneaking then { ground = 0.3, body = 0.1, head = 0 } else MOVING
+				local base = if sneaking then { ground = 0.3, body = 0.1, head = 0 } else MOVING
+				local solo = entry.race == "Human" and not sneaking
+				-- The overhead block of the Human without a shield is known to reach the head (SOLO_LIMITS).
+				local function between(a: string, b: string): { [string]: number }
+					if solo and (a == "overhead" or b == "overhead") then
+						local limits = table.clone(base)
+						limits.head = SOLO_BLEND_HEAD
+						return limits
+					end
+					return base
+				end
 				for _, from in ipairs(s.rules.DIRECTIONS) do
 					local label = entry.name .. (if sneaking then " sneaking " else " ") .. from
+					local limits = between(from, from)
 					character.set(GUARD, from)
 					watch(s, client, character, entry, 40, limits, label .. " raised", failures)
 					for _, to in ipairs(s.rules.DIRECTIONS) do
 						if to ~= from then
+							limits = between(from, to)
 							character.set(GUARD, to)
 							watch(
 								s,
@@ -593,7 +665,9 @@ case(
 								failures
 							)
 							for _, key in ipairs({ "RightLowerArm", "RightHand" }) do
-								local wanted = s.pose.limb(s.directional.guards[to][key])
+								local wanted = if solo
+									then soloPose(s, to, key)
+									else s.pose.limb(s.directional.guards[to][key])
 								local off = model.angleBetween(character.joints[key].Transform, wanted)
 								expect(off < 0.2, string.format("%s to %s: %s off %.1f", label, to, key, off))
 							end
@@ -669,13 +743,18 @@ case("client: a guard raised into a swing and a swing out of a guard: no pop, sw
 		for _, attack in ipairs(s.rules.DIRECTIONS) do
 			for _, guard in ipairs(s.rules.DIRECTIONS) do
 				local label = string.format("%s %s swing, %s guard", entry.name, attack, guard)
+				local limits = MOVING
+				if entry.race == "Human" and guard == "overhead" then
+					limits = table.clone(MOVING) -- the block reaches the head (SOLO_LIMITS), blended with the swing -0.07
+					limits.head = SOLO_BLEND_HEAD
+				end
 				-- From the wind-up to the follow-through; the cancelled swing fades under the rising guard.
 				for _, at in ipairs({ 12, 28, 32, 35, 38 }) do
 					expect(animator:playDirectional(tool, attack, 0, s.rules.WINDUP, writer), "swing started")
 					client.frames(at)
 					character.set(GUARD, guard)
 					animator:cancel()
-					watch(s, client, character, entry, 14, MOVING, label .. " at frame " .. at, failures)
+					watch(s, client, character, entry, 14, limits, label .. " at frame " .. at, failures)
 					client.frames(20)
 					character.set(GUARD, nil)
 					client.frames(40)
@@ -685,7 +764,7 @@ case("client: a guard raised into a swing and a swing out of a guard: no pop, sw
 				character.set(GUARD, nil)
 				expect(animator:playDirectional(tool, attack, 0, s.rules.WINDUP, writer), "swing started")
 				-- The guard is gone after 22 frames; what the swing alone clears is up to DirectionalPoseCases.
-				watch(s, client, character, entry, 22, MOVING, label .. " before it", failures)
+				watch(s, client, character, entry, 22, limits, label .. " before it", failures)
 				watch(s, client, character, entry, 35, nil, label .. " before it, later", failures)
 				client.frames(20)
 			end
@@ -723,9 +802,19 @@ case(
 					character.set(BLOCK, false)
 					character.set(GUARD, direction)
 					watch(s, client, character, entry, SETTLE, nil, label .. " to the sword", failures)
-					free(LEFT_ARM, "left arm down")
+					local solo = entry.race == "Human" and shieldId == "none"
+					if solo then -- the whole-body block holds the left arm in its own pose
+						expect(
+							not soloOff(s, character, direction),
+							label .. " Human block: " .. tostring(soloOff(s, character, direction))
+						)
+					else
+						free(LEFT_ARM, "left arm down")
+					end
 					for _, key in ipairs({ "RightLowerArm", "RightHand" }) do
-						local wanted = s.pose.limb(s.directional.guards[direction][key])
+						local wanted = if solo
+							then soloPose(s, direction, key)
+							else s.pose.limb(s.directional.guards[direction][key])
 						expect(
 							model.angleBetween(character.joints[key].Transform, wanted) < 0.2,
 							label .. " " .. key
@@ -795,7 +884,7 @@ case(
 		client.frames(60)
 		character.hold("SwordHumanArming")
 		client.frames(40)
-		local wanted = s.pose.limb(s.directional.guards.right.RightHand)
+		local wanted = soloPose(s, "right", "RightHand") -- the Human without a shield: the whole-body block
 		expect(
 			model.angleBetween(character.joints.RightHand.Transform, wanted) < 0.2,
 			"raised with the new sword"

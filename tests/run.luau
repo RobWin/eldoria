@@ -159,12 +159,26 @@ local orcSwordPoses = luau.load(fs.readFile("src/shared/Eldoria/OrcSwordPoses.lu
 	},
 	injectGlobals = true,
 })()
+local humanSwordPoses = luau.load(fs.readFile("src/shared/Eldoria/HumanSwordPoses.luau"), {
+	debugName = "HumanSwordPoses",
+	environment = {
+		script = { Parent = { PoseSample = poseSample } },
+		require = function(module: any): any
+			assert(module == poseSample, "HumanSwordPoses may only require PoseSample")
+			return module
+		end,
+	},
+	injectGlobals = true,
+})()
 local raceSwordPoses = luau.load(fs.readFile("src/shared/Eldoria/RaceSwordPoses.luau"), {
 	debugName = "RaceSwordPoses",
 	environment = {
-		script = { Parent = { OrcSwordPoses = orcSwordPoses } },
+		script = { Parent = { OrcSwordPoses = orcSwordPoses, HumanSwordPoses = humanSwordPoses } },
 		require = function(module: any): any
-			assert(module == orcSwordPoses, "RaceSwordPoses may only require OrcSwordPoses")
+			assert(
+				module == orcSwordPoses or module == humanSwordPoses,
+				"RaceSwordPoses may only require OrcSwordPoses and HumanSwordPoses"
+			)
 			return module
 		end,
 	},
@@ -652,6 +666,7 @@ for _, case in ipairs(require("./shared/MovementPoseCases")) do
 			driver = meleePoseDriver,
 			directional = directionalPoseData,
 			orc = orcSwordPoses,
+			human = humanSwordPoses,
 			raceSword = raceSwordPoses,
 			rules = directionalMeleeRules,
 			items = catalog,
@@ -1025,6 +1040,7 @@ local fighterSubject: any = {
 	driver = meleePoseDriver,
 	directional = directionalPoseData,
 	orc = orcSwordPoses,
+	human = humanSwordPoses,
 	raceSword = raceSwordPoses,
 	rules = directionalMeleeRules,
 	items = catalog,
@@ -1298,6 +1314,15 @@ for _, case in ipairs(require("./shared/CharacterSheetCases")) do
 		case = case,
 		subject = { layout = uiLayout, read = fs.readFile },
 	})
+end
+
+-- Race selection screen: pure layout (RaceSelectLayout) and source guards.
+local raceSelectLayout = luau.load(fs.readFile("src/shared/Eldoria/RaceSelectLayout.luau"), {
+	debugName = "RaceSelectLayout",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/RaceSelectLayoutCases")) do
+	table.insert(suites, { case = case, subject = { layout = raceSelectLayout, read = fs.readFile } })
 end
 
 -- Avatar portrait: pure placement (UiLayout.portraitRect) and source guards.
@@ -4315,6 +4340,7 @@ local firstSuccessSubject = {
 	config = loadPure("src/shared/Eldoria/FirstSuccessConfig.luau", "FirstSuccessConfig"),
 	items = catalog,
 	loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
+	layout = loadPure("src/shared/Eldoria/UiLayout.luau", "UiLayout"),
 	read = fs.readFile,
 	loadPlacement = function(): any
 		local chestPlacementModule = loadPure("src/shared/Eldoria/ChestPlacement.luau", "ChestPlacement")

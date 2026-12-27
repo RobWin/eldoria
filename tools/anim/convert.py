@@ -83,7 +83,9 @@ COMBAT_MARKERS = ("TrailOn", "Hit", "TrailOff", "End")  # TrailMarkers.MARKERS
 def validate_job(job, tolerance):
     """Pure job rules. Harvest: one-shot with an impact marker. Movement: End marker at the range end; a loop needs
     the jobs.json loopTolerance and a rmFile (speed). Combat: one-shot with a grip and the four trail markers of
-    src/shared/Eldoria/TrailMarkers.luau, TrailOn < Hit < TrailOff <= End. Raises ValueError."""
+    src/shared/Eldoria/TrailMarkers.luau, TrailOn < Hit < TrailOff <= End. Shield: loop or one-shot, no grip, no rmFile,
+    markers exactly {End}, a weaponType (the shield kind) is mandatory, a loop needs the jobs.json loopTolerance.
+    Raises ValueError."""
     lo, hi = job["frameRange"]
     if not lo < hi:
         raise ValueError("%s: empty frame range" % job["id"])
@@ -114,6 +116,17 @@ def validate_job(job, tolerance):
             raise ValueError("%s: combat markers must be exactly %s" % (job["id"], ", ".join(COMBAT_MARKERS)))
         if not lo <= marks["TrailOn"] < marks["Hit"] < marks["TrailOff"] <= marks["End"]:
             raise ValueError("%s: markers must keep TrailOn < Hit < TrailOff <= End" % job["id"])
+    elif job["category"] == "shield":
+        if not job.get("weaponType"):
+            raise ValueError("%s: a shield clip needs a weaponType" % job["id"])
+        if job.get("grip"):
+            raise ValueError("%s: a shield clip carries no grip" % job["id"])
+        if job.get("rmFile"):
+            raise ValueError("%s: shield clips are in place, no speed" % job["id"])
+        if set(job["markers"]) != {"End"}:
+            raise ValueError("%s: shield markers must be exactly End" % job["id"])
+        if job["loop"] and (not tolerance or tolerance.get("degrees", 0) <= 0 or tolerance.get("studs", 0) <= 0):
+            raise ValueError("%s: loopTolerance missing in jobs.json" % job["id"])
     else:
         raise ValueError("%s: unknown category %r" % (job["id"], job["category"]))
 
