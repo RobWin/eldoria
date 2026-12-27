@@ -471,6 +471,7 @@ local expected = {
 	"src/server/FirstSuccessGuardWatch.luau",
 	"src/server/FirstSuccessWorld.luau",
 	"src/client/EldoriaFirstSuccess.client.luau",
+	"src/client/SampleMood.luau",
 	"tests/shared/FirstSuccessCases.luau",
 	"tests/shared/ChestPlacementCases.luau",
 	"src/server/RealmPlan.luau",

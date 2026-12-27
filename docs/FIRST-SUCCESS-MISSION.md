@@ -45,9 +45,47 @@ Objective line and "Erfolg!" banner sit in the free band `UiLayout.RUN_PANEL_TOP
 `DeviceSafeInsets` while this GUI uses the default insets; the client passes a zero right offset, which only reserves
 more room than needed.
 
+## Start sample area (Studio place only)
+
+The mission can run inside a hand-built area that exists only in the place, not in the repository:
+`workspace.VierReiche.StartSample` (a Model) with the marker parts `SampleSpot_Start`, `SampleSpot_Cart`,
+`SampleSpot_Chest`, `SampleSpot_Bandit` and the static models `SampleCart` and `SampleChest` (open lid, visible sword,
+no prompt). Names live in `FirstSuccessConfig` (`SAMPLE_*`).
+
+Server (`FirstSuccessWorld`): the area is used only when `StartSample` (found by name, no class check), the Start,
+Chest and Bandit markers and `SampleChest` all exist, `GroundProbe.terrainAt` finds terrain under the Start, Chest and
+Bandit markers (`FirstSuccessConfig.sampleUsable`, checked before the character is held), the mission applies as before and no
+other encounter holds the area (exactly one claimant; the claim is freed only after `close()` has unregistered the
+access entry). Otherwise the old placement runs unchanged.
+
+- The character is moved by the server: `RealmWorld.hold`, `stream` (in a `pcall`), `place` at the terrain height under
+  the Start marker, then turned to the marker's look direction. Closed, character and finished-user are rechecked after
+  every yield; `close()` releases the anchor only for the captured character and only while the mission still holds it.
+- No own cart. The mission chest (Body, Lid, ProximityPrompt as before) is built in the encounter folder at the
+  `SampleChest` position and facing, all parts `Transparency = 1`, `CanCollide = false`, `CanQuery = false`. The static
+  `SampleChest` model is the key for `ContainerAccess.register` and `LootContainerService.attach` (`encounter.accessKey`,
+  unregistered in `close()` and when looted), so its walls do not block the access ray. Static sample parts are never
+  destroyed or changed. The guard stands at the Bandit marker. No RunStart tags; RealmEntry, RealmPlan and RealmLayout
+  are untouched.
+
+Client (`SampleMood`, used by `EldoriaFirstSuccess.client.luau`): while the local character is within 120 studs of the
+`SampleSpot_Start` part of the area (leaves beyond 150; lazy lookup, cached once found, inactive while missing) and the
+run has begun (`ExpeditionState` is set) and `EldoriaAtmosphere.client.luau` has captured its light base (local player
+attribute `EldoriaAtmosphereReady`, set after `RegionAtmosphere.start`, cleared on destroy), a sunny late-morning look is written at the
+last render priority (`BindToRenderStep`): ClockTime 11, latitude 35, Brightness 2.6, exposure 0.15, Ambient,
+OutdoorAmbient, ColorShift_Top, Atmosphere Density/Haze/Color/Decay, moderate Clouds, plus an own
+`ColorCorrectionEffect`. The values other owners write are tracked by comparing the property with the value read back
+after the module's own last write (float32 safe); on leave the latest external value is restored, the step is unbound
+and the grade destroyed. While active the sky applier shows "Morning" (attribute `EldoriaSampleMood`). The module
+starts only after the run began and the atmosphere base exists, so RegionAtmosphere's night-lift base never captures
+sample values.
+
 ## Unverified
 
-Nothing here has run in Studio or a live server. The client layout (cut-off, phone chip clearance) and the real wearing
-of the cap in a place are unverified until a Studio run. Not checked: the real placement on terrain and trees, guard AI and
-loot on a real `makeEnemy` guard, the husk case after a real fall, chest and prompt behaviour, the client banner,
-rejoin with two real `Player` objects, several players starting at once, persistence (saves are off).
+Studio has not run the sample area, the server move or the sample mood: only the unit tests (`FirstSuccessCases`,
+fake probes, a float32 fake for the mood) and source pins ran. The client layout (cut-off, phone chip clearance), the
+real wearing of the cap, the look of the mood, the chest facing taken from the `SampleChest` pivot (+Z), and the real
+`hold`/`stream`/`place` sequence on a real character are unverified until a Studio run. Not checked: the real
+placement on terrain and trees (old path), guard AI and loot on a real `makeEnemy` guard, the husk case after a real
+fall, chest and prompt behaviour, the client banner, rejoin with two real `Player` objects, several players starting at
+once, persistence (saves are off).

@@ -25,7 +25,23 @@ local FirstSuccessConfig = {
 	FIGURE_WAIT_SECONDS = 6,
 	-- Studio-only: a realm opened directly has no race, so no starter kit.
 	STUDIO_FALLBACK_RACE = "Human",
+	-- The hand-built start area that exists only in the place: workspace.VierReiche.SAMPLE_MODEL.
+	SAMPLE_MODEL = "StartSample",
+	SAMPLE_START = "SampleSpot_Start",
+	SAMPLE_CHEST = "SampleSpot_Chest",
+	SAMPLE_BANDIT = "SampleSpot_Bandit",
+	SAMPLE_CHEST_MODEL = "SampleChest",
 }
+
+-- The start area is usable only with terrain (a finite height) under the Start, Chest and Bandit markers.
+function FirstSuccessConfig.sampleUsable(startY: any, chestY: any, banditY: any): boolean
+	for _, height in ipairs({ startY or false, chestY or false, banditY or false }) do
+		if type(height) ~= "number" or height ~= height or height == math.huge or height == -math.huge then
+			return false
+		end
+	end
+	return true
+end
 
 -- The effective switch: only in a realm place, and in Studio or on a live server by its own flag.
 function FirstSuccessConfig.enabled(role: any, isStudio: boolean): boolean
