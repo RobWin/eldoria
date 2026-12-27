@@ -1,0 +1,108 @@
+{
+  "id": "env-toydwarf-cliff-cap-snow",
+  "category": "environment",
+  "subcategory": "cliff",
+  "realm": "dwarf",
+  "description": "Toy snow cap for one 16 stud cliff cell: thick faceted snow with an overhanging lip, icicles and granite tips.",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    16.0,
+    15.871,
+    4.737
+  ],
+  "boundsStuds": {
+    "min": [
+      -8.0,
+      -7.871,
+      -1.95
+    ],
+    "max": [
+      8.0,
+      8.0,
+      2.787
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "x = 0, y = 0 at the contact plane z = 0; the front lip hangs below it",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "W": 16,
+    "depth": 16,
+    "contactZ": 0,
+    "sitsOnZ": 16,
+    "grid": "16-stud grid"
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-cliff-cap-snow",
+      "role": "visual",
+      "triangles": 479,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        16.0,
+        15.871,
+        4.737
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL snow",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          16.0,
+          14.4,
+          1.6
+        ],
+        "centerStuds": [
+          0,
+          0.8,
+          0.8
+        ]
+      }
+    ],
+    "note": "walkable box; the front lip and the icicles are not collidable; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [],
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toydwarf-cliff-cap-snow.blend",
+  "generator": "tools/gen/toy_dwarf_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_nature.py are imported; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Pilot for the owner's design review."
+}

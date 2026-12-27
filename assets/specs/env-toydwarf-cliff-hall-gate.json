@@ -1,0 +1,790 @@
+{
+  "id": "env-toydwarf-cliff-hall-gate",
+  "category": "environment",
+  "subcategory": "gate",
+  "realm": "dwarf",
+  "description": "Toy dwarf hall gate: 32 x 32 stud fortress front with a 14 x 18 stud portal arch, open double doors, pillars with navy hammer banners and braziers, a glowing rune lintel, a shield and a lit gallery.",
+  "maxTriangles": 9000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    32.0,
+    16.0,
+    32.0
+  ],
+  "boundsStuds": {
+    "min": [
+      -16.0,
+      -8.0,
+      0.0
+    ],
+    "max": [
+      16.0,
+      8.0,
+      32.0
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the footprint (x = 0, y = 0, z = 0)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "W": 32,
+    "H": 32,
+    "depth": 16,
+    "levels": 2,
+    "seamFaces": [
+      "x-",
+      "x+"
+    ],
+    "opening": {
+      "width": 14,
+      "height": 18,
+      "springingZ": 11,
+      "shape": "round arch, through passage from y -8 to +8",
+      "meshChecked": true
+    },
+    "grid": "16-stud grid",
+    "joiningFaceVertices": {
+      "x-": [
+        [
+          -16.0,
+          -6.4,
+          0.0
+        ],
+        [
+          -16.0,
+          8.0,
+          0.0
+        ],
+        [
+          -16.0,
+          -6.4,
+          2.2
+        ],
+        [
+          -16.0,
+          -5.9,
+          2.6
+        ],
+        [
+          -16.0,
+          -5.5,
+          6.5
+        ],
+        [
+          -16.0,
+          -5.7,
+          11.6
+        ],
+        [
+          -16.0,
+          -6.4,
+          12.1
+        ],
+        [
+          -16.0,
+          -6.4,
+          14.2
+        ],
+        [
+          -16.0,
+          -6.0,
+          14.6
+        ],
+        [
+          -16.0,
+          -6.4,
+          16.0
+        ],
+        [
+          -16.0,
+          -6.0,
+          16.0
+        ],
+        [
+          -16.0,
+          -6.4,
+          18.2
+        ],
+        [
+          -16.0,
+          -5.9,
+          18.6
+        ],
+        [
+          -16.0,
+          -5.5,
+          22.5
+        ],
+        [
+          -16.0,
+          -5.7,
+          27.6
+        ],
+        [
+          -16.0,
+          -6.4,
+          28.1
+        ],
+        [
+          -16.0,
+          -6.4,
+          30.2
+        ],
+        [
+          -16.0,
+          -6.0,
+          30.6
+        ],
+        [
+          -16.0,
+          -6.0,
+          32.0
+        ],
+        [
+          -16.0,
+          8.0,
+          32.0
+        ]
+      ],
+      "x+": [
+        [
+          16.0,
+          -6.4,
+          0.0
+        ],
+        [
+          16.0,
+          8.0,
+          0.0
+        ],
+        [
+          16.0,
+          -6.4,
+          2.2
+        ],
+        [
+          16.0,
+          -5.9,
+          2.6
+        ],
+        [
+          16.0,
+          -5.5,
+          6.5
+        ],
+        [
+          16.0,
+          -5.7,
+          11.6
+        ],
+        [
+          16.0,
+          -6.4,
+          12.1
+        ],
+        [
+          16.0,
+          -6.4,
+          14.2
+        ],
+        [
+          16.0,
+          -6.0,
+          14.6
+        ],
+        [
+          16.0,
+          -6.4,
+          16.0
+        ],
+        [
+          16.0,
+          -6.0,
+          16.0
+        ],
+        [
+          16.0,
+          -6.4,
+          18.2
+        ],
+        [
+          16.0,
+          -5.9,
+          18.6
+        ],
+        [
+          16.0,
+          -5.5,
+          22.5
+        ],
+        [
+          16.0,
+          -5.7,
+          27.6
+        ],
+        [
+          16.0,
+          -6.4,
+          28.1
+        ],
+        [
+          16.0,
+          -6.4,
+          30.2
+        ],
+        [
+          16.0,
+          -6.0,
+          30.6
+        ],
+        [
+          16.0,
+          -6.0,
+          32.0
+        ],
+        [
+          16.0,
+          8.0,
+          32.0
+        ]
+      ]
+    }
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-cliff-hall-gate",
+      "role": "visual",
+      "triangles": 2802,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        32.0,
+        16.0,
+        32.0
+      ]
+    },
+    {
+      "name": "env-toydwarf-cliff-hall-gate_Trim",
+      "role": "visual",
+      "triangles": 2056,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        32.0,
+        3.1,
+        22.6
+      ]
+    },
+    {
+      "name": "env-toydwarf-cliff-hall-gate_Neon",
+      "role": "neon",
+      "triangles": 452,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | neon colour"
+      ],
+      "note": "glowing parts; set the Neon material and add the lights below in Studio",
+      "extentStuds": [
+        26.108,
+        8.685,
+        23.654
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL left bay",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          9.0,
+          15.0,
+          18.0
+        ],
+        "centerStuds": [
+          -11.5,
+          0.5,
+          9.0
+        ]
+      },
+      {
+        "name": "COL right bay",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          9.0,
+          15.0,
+          18.0
+        ],
+        "centerStuds": [
+          11.5,
+          0.5,
+          9.0
+        ]
+      },
+      {
+        "name": "COL upper storey",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          32.0,
+          15.0,
+          14.0
+        ],
+        "centerStuds": [
+          0,
+          0.5,
+          25.0
+        ]
+      },
+      {
+        "name": "COL arch left 1",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          0.7,
+          3.6,
+          3.4
+        ],
+        "centerStuds": [
+          -6.65,
+          -5.2,
+          12.7
+        ],
+        "verticesStuds": [
+          [
+            -7.0,
+            -7.0,
+            11.0
+          ],
+          [
+            -7.0,
+            -7.0,
+            14.4
+          ],
+          [
+            -6.3,
+            -7.0,
+            14.4
+          ],
+          [
+            -7.0,
+            -3.4,
+            11.0
+          ],
+          [
+            -7.0,
+            -3.4,
+            14.4
+          ],
+          [
+            -6.3,
+            -3.4,
+            14.4
+          ]
+        ]
+      },
+      {
+        "name": "COL arch right 1",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          0.7,
+          3.6,
+          3.4
+        ],
+        "centerStuds": [
+          6.65,
+          -5.2,
+          12.7
+        ],
+        "verticesStuds": [
+          [
+            7.0,
+            -7.0,
+            11.0
+          ],
+          [
+            7.0,
+            -7.0,
+            14.4
+          ],
+          [
+            6.3,
+            -7.0,
+            14.4
+          ],
+          [
+            7.0,
+            -3.4,
+            11.0
+          ],
+          [
+            7.0,
+            -3.4,
+            14.4
+          ],
+          [
+            6.3,
+            -3.4,
+            14.4
+          ]
+        ]
+      },
+      {
+        "name": "COL arch left 2",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          2.6,
+          3.6,
+          2.4
+        ],
+        "centerStuds": [
+          -5.7,
+          -5.2,
+          15.6
+        ],
+        "verticesStuds": [
+          [
+            -6.3,
+            -7.0,
+            14.4
+          ],
+          [
+            -7.0,
+            -7.0,
+            14.4
+          ],
+          [
+            -7.0,
+            -7.0,
+            16.8
+          ],
+          [
+            -4.4,
+            -7.0,
+            16.8
+          ],
+          [
+            -6.3,
+            -3.4,
+            14.4
+          ],
+          [
+            -7.0,
+            -3.4,
+            14.4
+          ],
+          [
+            -7.0,
+            -3.4,
+            16.8
+          ],
+          [
+            -4.4,
+            -3.4,
+            16.8
+          ]
+        ]
+      },
+      {
+        "name": "COL arch right 2",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          2.6,
+          3.6,
+          2.4
+        ],
+        "centerStuds": [
+          5.7,
+          -5.2,
+          15.6
+        ],
+        "verticesStuds": [
+          [
+            6.3,
+            -7.0,
+            14.4
+          ],
+          [
+            7.0,
+            -7.0,
+            14.4
+          ],
+          [
+            7.0,
+            -7.0,
+            16.8
+          ],
+          [
+            4.4,
+            -7.0,
+            16.8
+          ],
+          [
+            6.3,
+            -3.4,
+            14.4
+          ],
+          [
+            7.0,
+            -3.4,
+            14.4
+          ],
+          [
+            7.0,
+            -3.4,
+            16.8
+          ],
+          [
+            4.4,
+            -3.4,
+            16.8
+          ]
+        ]
+      },
+      {
+        "name": "COL arch left 3",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          5.5,
+          3.6,
+          1.2
+        ],
+        "centerStuds": [
+          -4.25,
+          -5.2,
+          17.4
+        ],
+        "verticesStuds": [
+          [
+            -4.4,
+            -7.0,
+            16.8
+          ],
+          [
+            -7.0,
+            -7.0,
+            16.8
+          ],
+          [
+            -7.0,
+            -7.0,
+            18.0
+          ],
+          [
+            -1.5,
+            -7.0,
+            18.0
+          ],
+          [
+            -4.4,
+            -3.4,
+            16.8
+          ],
+          [
+            -7.0,
+            -3.4,
+            16.8
+          ],
+          [
+            -7.0,
+            -3.4,
+            18.0
+          ],
+          [
+            -1.5,
+            -3.4,
+            18.0
+          ]
+        ]
+      },
+      {
+        "name": "COL arch right 3",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          5.5,
+          3.6,
+          1.2
+        ],
+        "centerStuds": [
+          4.25,
+          -5.2,
+          17.4
+        ],
+        "verticesStuds": [
+          [
+            4.4,
+            -7.0,
+            16.8
+          ],
+          [
+            7.0,
+            -7.0,
+            16.8
+          ],
+          [
+            7.0,
+            -7.0,
+            18.0
+          ],
+          [
+            1.5,
+            -7.0,
+            18.0
+          ],
+          [
+            4.4,
+            -3.4,
+            16.8
+          ],
+          [
+            7.0,
+            -3.4,
+            16.8
+          ],
+          [
+            7.0,
+            -3.4,
+            18.0
+          ],
+          [
+            1.5,
+            -3.4,
+            18.0
+          ]
+        ]
+      }
+    ],
+    "note": "the passage between the bays stays free over the whole depth; arch wedges follow the vault; doors, banners, braziers and lanterns are not collidable; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [
+    {
+      "positionStuds": [
+        -12.1,
+        -7.8,
+        5.8
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 22.5
+    },
+    {
+      "positionStuds": [
+        -8.2,
+        0.45,
+        9.6
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 25.0
+    },
+    {
+      "positionStuds": [
+        12.1,
+        -7.8,
+        5.8
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 22.5
+    },
+    {
+      "positionStuds": [
+        8.2,
+        0.45,
+        9.6
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 25.0
+    },
+    {
+      "positionStuds": [
+        -6.0,
+        -7.2,
+        27.2
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 9.0
+    },
+    {
+      "positionStuds": [
+        0.0,
+        -7.2,
+        27.2
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 9.0
+    },
+    {
+      "positionStuds": [
+        6.0,
+        -7.2,
+        27.2
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 9.0
+    }
+  ],
+  "materials": [
+    "Toy | flat colour",
+    "Toy | neon colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toydwarf-cliff-hall-gate.blend",
+  "generator": "tools/gen/toy_dwarf_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_nature.py are imported; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Pilot for the owner's design review."
+}

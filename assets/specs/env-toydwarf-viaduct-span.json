@@ -1,0 +1,692 @@
+{
+  "id": "env-toydwarf-viaduct-span",
+  "category": "environment",
+  "subcategory": "bridge",
+  "realm": "dwarf",
+  "description": "Toy dwarf viaduct span: 32 stud stone arch with a 16 stud wide paved deck at z 16, stone parapets, gold string course and lantern posts.",
+  "maxTriangles": 9000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    32.0,
+    17.08,
+    21.438
+  ],
+  "boundsStuds": {
+    "min": [
+      -16.0,
+      -8.54,
+      0.0
+    ],
+    "max": [
+      16.0,
+      8.54,
+      21.438
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the footprint (x = 0, y = 0, z = 0)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "L": 32,
+    "deckWidth": 16,
+    "deckTopZ": 16,
+    "parapetHeight": 3,
+    "archClear": {
+      "width": 26,
+      "height": 12.6
+    },
+    "endFaces": [
+      "x-",
+      "x+"
+    ],
+    "grid": "16-stud grid",
+    "joiningFaceVertices": {
+      "x-": [
+        [
+          -16.0,
+          -7.2,
+          0.0
+        ],
+        [
+          -16.0,
+          7.2,
+          0.0
+        ],
+        [
+          -16.0,
+          -7.2,
+          13.6
+        ],
+        [
+          -16.0,
+          7.2,
+          13.6
+        ],
+        [
+          -16.0,
+          -8.0,
+          14.4
+        ],
+        [
+          -16.0,
+          8.0,
+          14.4
+        ],
+        [
+          -16.0,
+          -6.8,
+          15.86
+        ],
+        [
+          -16.0,
+          6.8,
+          15.86
+        ],
+        [
+          -16.0,
+          -8.0,
+          18.5
+        ],
+        [
+          -16.0,
+          -6.8,
+          18.5
+        ],
+        [
+          -16.0,
+          6.8,
+          18.5
+        ],
+        [
+          -16.0,
+          8.0,
+          18.5
+        ]
+      ],
+      "x+": [
+        [
+          16.0,
+          -7.2,
+          0.0
+        ],
+        [
+          16.0,
+          7.2,
+          0.0
+        ],
+        [
+          16.0,
+          -7.2,
+          13.6
+        ],
+        [
+          16.0,
+          7.2,
+          13.6
+        ],
+        [
+          16.0,
+          -8.0,
+          14.4
+        ],
+        [
+          16.0,
+          8.0,
+          14.4
+        ],
+        [
+          16.0,
+          -6.8,
+          15.86
+        ],
+        [
+          16.0,
+          6.8,
+          15.86
+        ],
+        [
+          16.0,
+          -8.0,
+          18.5
+        ],
+        [
+          16.0,
+          -6.8,
+          18.5
+        ],
+        [
+          16.0,
+          6.8,
+          18.5
+        ],
+        [
+          16.0,
+          8.0,
+          18.5
+        ]
+      ]
+    }
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-viaduct-span",
+      "role": "visual",
+      "triangles": 1850,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        32.0,
+        16.6,
+        21.438
+      ]
+    },
+    {
+      "name": "env-toydwarf-viaduct-span_Trim",
+      "role": "visual",
+      "triangles": 1192,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        31.9,
+        17.08,
+        14.858
+      ]
+    },
+    {
+      "name": "env-toydwarf-viaduct-span_Neon",
+      "role": "neon",
+      "triangles": 24,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | neon colour"
+      ],
+      "note": "glowing parts; set the Neon material and add the lights below in Studio",
+      "extentStuds": [
+        0.72,
+        15.52,
+        1.08
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL deck",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          32.0,
+          15.4,
+          3.3
+        ],
+        "centerStuds": [
+          0,
+          0,
+          14.35
+        ]
+      },
+      {
+        "name": "COL parapet front",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          32.0,
+          1.3,
+          3.0
+        ],
+        "centerStuds": [
+          0,
+          -7.4,
+          17.5
+        ]
+      },
+      {
+        "name": "COL parapet rear",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          32.0,
+          1.3,
+          3.0
+        ],
+        "centerStuds": [
+          0,
+          7.4,
+          17.5
+        ]
+      },
+      {
+        "name": "COL left foot",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          3.0,
+          15.0,
+          12.7
+        ],
+        "centerStuds": [
+          -14.5,
+          0,
+          6.35
+        ]
+      },
+      {
+        "name": "COL right foot",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          3.0,
+          15.0,
+          12.7
+        ],
+        "centerStuds": [
+          14.5,
+          0,
+          6.35
+        ]
+      },
+      {
+        "name": "COL arch left 1",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          1.0,
+          14.8,
+          4.4
+        ],
+        "centerStuds": [
+          -12.5,
+          0.0,
+          4.8
+        ],
+        "verticesStuds": [
+          [
+            -13.0,
+            -7.4,
+            2.6
+          ],
+          [
+            -13.0,
+            -7.4,
+            7.0
+          ],
+          [
+            -12.0,
+            -7.4,
+            7.0
+          ],
+          [
+            -13.0,
+            7.4,
+            2.6
+          ],
+          [
+            -13.0,
+            7.4,
+            7.0
+          ],
+          [
+            -12.0,
+            7.4,
+            7.0
+          ]
+        ]
+      },
+      {
+        "name": "COL arch right 1",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          1.0,
+          14.8,
+          4.4
+        ],
+        "centerStuds": [
+          12.5,
+          0.0,
+          4.8
+        ],
+        "verticesStuds": [
+          [
+            13.0,
+            -7.4,
+            2.6
+          ],
+          [
+            13.0,
+            -7.4,
+            7.0
+          ],
+          [
+            12.0,
+            -7.4,
+            7.0
+          ],
+          [
+            13.0,
+            7.4,
+            2.6
+          ],
+          [
+            13.0,
+            7.4,
+            7.0
+          ],
+          [
+            12.0,
+            7.4,
+            7.0
+          ]
+        ]
+      },
+      {
+        "name": "COL arch left 2",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          4.3,
+          14.8,
+          3.5
+        ],
+        "centerStuds": [
+          -10.85,
+          0.0,
+          8.75
+        ],
+        "verticesStuds": [
+          [
+            -12.0,
+            -7.4,
+            7.0
+          ],
+          [
+            -13.0,
+            -7.4,
+            7.0
+          ],
+          [
+            -13.0,
+            -7.4,
+            10.5
+          ],
+          [
+            -8.7,
+            -7.4,
+            10.5
+          ],
+          [
+            -12.0,
+            7.4,
+            7.0
+          ],
+          [
+            -13.0,
+            7.4,
+            7.0
+          ],
+          [
+            -13.0,
+            7.4,
+            10.5
+          ],
+          [
+            -8.7,
+            7.4,
+            10.5
+          ]
+        ]
+      },
+      {
+        "name": "COL arch right 2",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          4.3,
+          14.8,
+          3.5
+        ],
+        "centerStuds": [
+          10.85,
+          0.0,
+          8.75
+        ],
+        "verticesStuds": [
+          [
+            12.0,
+            -7.4,
+            7.0
+          ],
+          [
+            13.0,
+            -7.4,
+            7.0
+          ],
+          [
+            13.0,
+            -7.4,
+            10.5
+          ],
+          [
+            8.7,
+            -7.4,
+            10.5
+          ],
+          [
+            12.0,
+            7.4,
+            7.0
+          ],
+          [
+            13.0,
+            7.4,
+            7.0
+          ],
+          [
+            13.0,
+            7.4,
+            10.5
+          ],
+          [
+            8.7,
+            7.4,
+            10.5
+          ]
+        ]
+      },
+      {
+        "name": "COL arch left 3",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          10.4,
+          14.8,
+          2.2
+        ],
+        "centerStuds": [
+          -7.8,
+          0.0,
+          11.6
+        ],
+        "verticesStuds": [
+          [
+            -8.7,
+            -7.4,
+            10.5
+          ],
+          [
+            -13.0,
+            -7.4,
+            10.5
+          ],
+          [
+            -13.0,
+            -7.4,
+            12.7
+          ],
+          [
+            -2.6,
+            -7.4,
+            12.7
+          ],
+          [
+            -8.7,
+            7.4,
+            10.5
+          ],
+          [
+            -13.0,
+            7.4,
+            10.5
+          ],
+          [
+            -13.0,
+            7.4,
+            12.7
+          ],
+          [
+            -2.6,
+            7.4,
+            12.7
+          ]
+        ]
+      },
+      {
+        "name": "COL arch right 3",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          10.4,
+          14.8,
+          2.2
+        ],
+        "centerStuds": [
+          7.8,
+          0.0,
+          11.6
+        ],
+        "verticesStuds": [
+          [
+            8.7,
+            -7.4,
+            10.5
+          ],
+          [
+            13.0,
+            -7.4,
+            10.5
+          ],
+          [
+            13.0,
+            -7.4,
+            12.7
+          ],
+          [
+            2.6,
+            -7.4,
+            12.7
+          ],
+          [
+            8.7,
+            7.4,
+            10.5
+          ],
+          [
+            13.0,
+            7.4,
+            10.5
+          ],
+          [
+            13.0,
+            7.4,
+            12.7
+          ],
+          [
+            2.6,
+            7.4,
+            12.7
+          ]
+        ]
+      }
+    ],
+    "note": "deck, parapets and feet are boxes, arch wedges keep the way under the arch free; lanterns are not collidable; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [
+    {
+      "positionStuds": [
+        0.0,
+        -7.4,
+        20.1
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 13.8
+    },
+    {
+      "positionStuds": [
+        0.0,
+        7.4,
+        20.1
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 13.8
+    }
+  ],
+  "materials": [
+    "Toy | flat colour",
+    "Toy | neon colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toydwarf-viaduct-span.blend",
+  "generator": "tools/gen/toy_dwarf_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_nature.py are imported; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Pilot for the owner's design review."
+}

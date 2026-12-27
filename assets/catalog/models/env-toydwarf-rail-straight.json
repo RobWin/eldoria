@@ -1,0 +1,29 @@
+{
+  "id": "env-toydwarf-rail-straight",
+  "summary": "Toy dwarf mine track, straight: 16 studs long, gauge 4, iron rails on wooden sleepers and granite ballast.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "rail",
+    "track",
+    "mine",
+    "wood",
+    "iron",
+    "modular"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor or paving",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-ore-cart",
+      "env-toydwarf-tile-paving"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

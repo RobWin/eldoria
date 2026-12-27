@@ -558,5 +558,197 @@
    ],
    "caption": "Crownguard-Menschen, Sack (Getreide) (Beispiel)"
   }
+ },
+ "env-toydwarf-cliff-wall-a": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1240,
+    984,
+    1304,
+    1040
+   ],
+   "caption": "Zwerge / Ironpeak: Klippe (Felswand), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-cliff-corner-out": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    450,
+    345,
+    509,
+    420
+   ],
+   "caption": "Zwerge / Ironpeak: Eckwand (90 Grad), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-cliff-cap-snow": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1177,
+    992,
+    1241,
+    1040
+   ],
+   "caption": "Zwerge / Ironpeak: Schneeboden (leicht), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-cliff-hall-gate": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1088,
+    96,
+    1442,
+    284
+   ],
+   "caption": "Zwerge / Ironpeak: Bergtor / Festungstor (Beispiel), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-viaduct-span": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1180,
+    622,
+    1277,
+    683
+   ],
+   "caption": "Zwerge / Ironpeak: Bruecke (gebogen), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-viaduct-pier": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    401,
+    345,
+    449,
+    420
+   ],
+   "caption": "Zwerge / Ironpeak: Stuetzpfeiler (robust), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-stairs-carved": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    88,
+    621,
+    170,
+    684
+   ],
+   "caption": "Zwerge / Ironpeak: Treppe (breit), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-rail-straight": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    756,
+    96,
+    1077,
+    284
+   ],
+   "caption": "Zwerge / Ironpeak: Minenzugang / Schmiedeweg (Beispiel), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-ore-cart": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    868,
+    864,
+    952,
+    921
+   ],
+   "caption": "Zwerge / Ironpeak: Erz-Wagen (Deko), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-ore-crystal-blue": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    688,
+    993,
+    741,
+    1036
+   ],
+   "caption": "Zwerge / Ironpeak: Erz-Kristall (klein), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-tile-paving": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    844,
+    992,
+    922,
+    1040
+   ],
+   "caption": "Zwerge / Ironpeak: Pflaster (gerade), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-snow-mound": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    619,
+    1000,
+    683,
+    1041
+   ],
+   "caption": "Zwerge / Ironpeak: Schneehaufen (gross), naechstes Vorbild"
+  }
  }
 }
