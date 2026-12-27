@@ -1036,7 +1036,7 @@ add("the deltas of a batch run through the real transaction core to the same val
 	expect(#section.applied == 2, "two op records")
 end)
 
-add("source guard: pure, used only by the Studio shadow and the unwired slice 3b modules", function(s)
+add("source guard: pure, used only by the store, the translator, the gate and the Port", function(s)
 	local path = "src/shared/Eldoria/ItemLedger.luau"
 	local text = s.read(path)
 	for _, needle in ipairs({
@@ -1050,10 +1050,11 @@ add("source guard: pure, used only by the Studio shadow and the unwired slice 3b
 	}) do
 		expect(not string.find(text, needle, 1, true), "must not contain " .. needle)
 	end
-	-- ADR 0027: LedgerShadow observes (3a); LedgerStore and LedgerGridOps are built but unwired (3b part A).
+	-- ADR 0027 slice 3b: the Port wires it; the store, the translator and the gate describe or use its operations.
 	local allowed: { [string]: boolean } = {
 		[path] = true,
-		["src/server/LedgerShadow.luau"] = true,
+		["src/server/EldoriaSurvivorCorePort.luau"] = true,
+		["src/shared/Eldoria/InventoryGate.luau"] = true,
 		["src/server/LedgerStore.luau"] = true,
 		["src/server/LedgerGridOps.luau"] = true,
 	}
@@ -1066,7 +1067,7 @@ add("source guard: pure, used only by the Studio shadow and the unwired slice 3b
 			expect(not string.find(s.read(other), "ItemLedger", 1, true), other .. " names it")
 		end
 	end
-	expect(seen == 4, "all allowed files exist")
+	expect(seen == 5, "all allowed files exist")
 	expect(scanned > 50, "scan covered src")
 end)
 

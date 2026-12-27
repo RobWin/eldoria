@@ -273,8 +273,8 @@ local function newWorld(s: any, stock: { [string]: number }, overrides: any?): a
 		return true
 	end
 	local equip = s.equip.new({
-		grants = grants,
 		gate = gate,
+		commit = inv.commitPlanned,
 		defs = s.items.Items,
 		equipmentCore = s.equipCore.create(nil),
 		isLoaded = function(): boolean

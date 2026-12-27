@@ -9,7 +9,8 @@
 	survival stats. Clients request mutations through validated write RemoteEvents.
 
 	What it owns:
-	  • add / remove / move / swap / split across inventory slots (weight- and stack-checked).
+	  • add / remove / move / swap / split across inventory slots (weight- and stack-checked). With a
+	    capacity gate (Eldoria) the slots are only a projection of the item ledger behind it.
 	  • A 9-slot quick-use hotbar (pin / unpin / reorder / use; auto-pin on pickup).
 	  • Equipment slots (head/top/pants/shoes/back/quiver). `back` is the backpack slot and
 	    recomputes capacity; the rest are display + occupancy only (a future EquipEffects layer
@@ -176,21 +177,27 @@ end
 
 -- ── Capacity gate (Eldoria G2b seam; nil = the original behaviour) ──────────
 
--- A gate is a plain table of functions (so this vendor module requires no Eldoria module):
---   plan(player, { kind = "add" | "remove", itemId, n }) -> (planned?, code?)  -- never mutates
+-- A gate is a plain table of functions (so this vendor module requires no Eldoria module). With a gate the
+-- items live in the ledger behind it (Eldoria ADR 0027) and the attributes here are only a projection:
+--   plan(player, { kind = "add" | "remove", itemId, n, instanceId? }) -> (planned?, code?)   -- never mutates
+--   planExchange(player, removing, adding) -> (planned?, code?)     both { [itemId] = n }, one change
+--   planClear(player) -> (planned?, code?)
+--       planned.changes = { { itemId, delta } }: what the change does to the carried units
 --   commit(player, planned) -> (boolean, code?)
 --   fitCount(player, itemId, wanted) -> number
---   reset(player)
---   canAcceptBasket(player, basket, alsoRemoving?) -> boolean  -- optional; pure; used by canAccept
--- With a gate set, addQty/removeQty plan the WHOLE amount first (a refusal changes nothing), write the
--- slots under pcall and commit on success; any failure restores the slots. equip, unequip and
--- restoreEquip fail closed while a gate is set (equipment would leave the grid unaccounted).
+--   canAcceptBasket(player, basket, alsoRemoving?) -> boolean   -- pure
+--   totals(player) -> { [itemId] = n }
+-- Every change runs plan -> write the projection under pcall -> commit. When anything fails nothing is
+-- committed and the projection is rebuilt from `totals`. No yields in between. equip, unequip and
+-- restoreEquip fail closed while a gate is set (Eldoria has its own equipment slots).
 local capacityGate: { [string]: any }? = nil
 
 function Inventory.setCapacityGate(gate: { [string]: any }?)
 	if gate ~= nil then
 		assert(type(gate) == "table", "capacity gate must be a table of functions")
-		for _, name in { "plan", "commit", "fitCount", "reset" } do
+		for _, name in
+			{ "plan", "planExchange", "planClear", "commit", "fitCount", "canAcceptBasket", "totals" }
+		do
 			assert(type(gate[name]) == "function", "capacity gate lacks " .. name)
 		end
 	end
@@ -199,22 +206,6 @@ end
 
 function Inventory.hasCapacityGate(): boolean
 	return capacityGate ~= nil
-end
-
--- All slot attributes below maxSlots, so a failed multi-slot write can be undone exactly.
-local function snapshotSlots(player: Player): { { itemId: string, qty: number } }
-	local snap = {}
-	for n = 1, getMaxSlots(player) do
-		snap[n] = { itemId = getSlotItemId(player, n), qty = getSlotQty(player, n) }
-	end
-	return snap
-end
-
-local function restoreSlots(player: Player, snap: { { itemId: string, qty: number } })
-	for n, slot in snap do
-		setSlot(player, n, slot.itemId, slot.qty)
-	end
-	refreshWeight(player)
 end
 
 -- Raw slot writes of an add: partial stacks first, then empty slots. Returns true only if ALL were
@@ -254,8 +245,8 @@ local function writeAdd(player: Player, itemId: string, def: any, amount: number
 	return remaining == 0
 end
 
--- Raw slot writes of a remove (LIFO). The caller has checked the total.
-local function writeRemove(player: Player, itemId: string, amount: number)
+-- Raw slot writes of a remove (LIFO). Returns true only if ALL units were there.
+local function writeRemove(player: Player, itemId: string, amount: number): boolean
 	local remaining = amount
 	for n = getMaxSlots(player), 1, -1 do
 		if remaining <= 0 then
@@ -268,122 +259,7 @@ local function writeRemove(player: Player, itemId: string, amount: number)
 			remaining -= take
 		end
 	end
-end
-
--- ── Mutation observer (Eldoria ADR 0027 slice 3a; nil = none) ───────────────
-
--- observer(player, kind, deltas): kind "add" | "remove" | "clear", deltas = { [itemId] = change }.
--- Called after a change of the item counts is complete. transact and clearAll are the only two places
--- that change them (move and split keep the totals; the vendor equip slots are closed by the gate).
--- It observes only: its result is ignored and an error changes nothing. It must not yield.
-local mutationObserver: ((player: Player, kind: string, deltas: { [string]: number }) -> ())? = nil
-
-function Inventory.setMutationObserver(observer: ((Player, string, { [string]: number }) -> ())?)
-	assert(observer == nil or type(observer) == "function", "mutation observer must be a function or nil")
-	mutationObserver = observer
-end
-
-local function observeMutation(player: Player, kind: string, deltas: { [string]: number })
-	if mutationObserver ~= nil then
-		pcall(mutationObserver, player, kind, deltas)
-	end
-end
-
--- Runs `write` (slot writes, then the gate commit) under pcall on a slot snapshot. All or nothing:
--- a false result or an error restores every slot; the error is re-raised after the restore.
--- `delta` is the planned change of `itemId`, for the observer only.
-local function transact(
-	player: Player,
-	planned: any,
-	itemId: string,
-	delta: number,
-	write: () -> boolean
-): boolean
-	local gate = capacityGate
-	local snap = snapshotSlots(player)
-	local ok, result = pcall(function(): boolean
-		if not write() then
-			return false
-		end
-		if gate ~= nil and planned ~= nil then
-			local committed = gate.commit(player, planned)
-			if committed == false then
-				return false
-			end
-		end
-		return true
-	end)
-	if ok and result == true then
-		refreshWeight(player)
-		observeMutation(player, if delta > 0 then "add" else "remove", { [itemId] = delta })
-		return true
-	end
-	restoreSlots(player, snap)
-	if not ok then
-		error(result, 0)
-	end
-	return false
-end
-
--- Eldoria S2b-1: `entry` (optional) re-inserts ONE existing grid stack (same instanceId/extras,
--- from equipment); amount must be 1 and a gate must be set. Without it the plan op is unchanged.
-local function addQty(player: Player, itemId: string, amount: number, entry: any?): boolean
-	if entry ~= nil and (capacityGate == nil or amount ~= 1) then
-		return false
-	end
-	local def = readDef(itemId)
-	if not def then
-		return false
-	end
-	amount = math.floor(amount)
-	if amount <= 0 then
-		return false
-	end
-
-	local maxWeight = tonumber(player:GetAttribute(InventoryTypes.MAX_CARRY_WEIGHT_ATTR)) or BASE_POCKET_WEIGHT
-	if computeWeight(player) + weightOf(def) * amount > maxWeight + 0.001 then
-		return false
-	end
-
-	local planned = nil
-	local gate = capacityGate
-	if gate ~= nil then
-		planned = gate.plan(player, { kind = "add", itemId = itemId, n = amount, entry = entry })
-		if planned == nil then
-			return false -- the grid refuses: nothing was written
-		end
-	end
-	return transact(player, planned, itemId, amount, function()
-		return writeAdd(player, itemId, def, amount)
-	end)
-end
-
--- Eldoria G3a: `instanceId` (optional) pins the grid stack the gate removes from (drop by stack);
--- the slot writes stay LIFO. Without it the plan op is exactly { kind, itemId, n } as before.
-local function removeQty(player: Player, itemId: string, amount: number, instanceId: string?): boolean
-	amount = math.floor(amount)
-	if amount <= 0 then
-		return false
-	end
-	if getTotalQty(player, itemId) < amount then
-		return false
-	end
-
-	local planned = nil
-	local gate = capacityGate
-	if gate == nil and instanceId ~= nil then
-		return false -- a pinned removal needs the grid
-	end
-	if gate ~= nil then
-		planned = gate.plan(player, { kind = "remove", itemId = itemId, n = amount, instanceId = instanceId })
-		if planned == nil then
-			return false
-		end
-	end
-	return transact(player, planned, itemId, -amount, function()
-		writeRemove(player, itemId, amount)
-		return true
-	end)
+	return remaining == 0
 end
 
 -- ── Hotbar helpers ───────────────────────────────────────────────────────────
@@ -442,6 +318,204 @@ local function cleanOrphanedHotbarPins(player: Player, onlyItemId: string?)
 	end
 end
 
+-- ── The projection of the ledger behind the gate ────────────────────────────
+
+-- Players whose last rebuild failed: tried again before their next change.
+local outdated: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Makes the slots hold exactly the carried units of the ledger, with as few writes as possible, plus weight
+-- and hotbar. The ONLY repair of the projection. Returns false (and warns) when a write failed again.
+function Inventory.reproject(player: Player): boolean
+	local gate = capacityGate
+	if gate == nil then
+		return false
+	end
+	local ok, problem = pcall(function()
+		local want = gate.totals(player)
+		local held: { [string]: number } = {}
+		for n = 1, getMaxSlots(player) do
+			local itemId, qty = getSlotItemId(player, n), getSlotQty(player, n)
+			if itemId == "" or qty == 0 then
+				setSlot(player, n, "", 0) -- half a write
+			else
+				held[itemId] = (held[itemId] or 0) + qty
+			end
+		end
+		for itemId, qty in held do
+			local excess = qty - (want[itemId] or 0)
+			if excess > 0 then
+				writeRemove(player, itemId, excess)
+			end
+		end
+		local ids: { string } = {}
+		for itemId in want do
+			table.insert(ids, itemId)
+		end
+		table.sort(ids)
+		for _, itemId in ids do
+			local missing = want[itemId] - (held[itemId] or 0)
+			if missing > 0 and not writeAdd(player, itemId, readDef(itemId), missing) then
+				error("no free slot for " .. itemId, 0)
+			end
+		end
+		cleanOrphanedHotbarPins(player)
+		refreshWeight(player)
+	end)
+	outdated[player] = if ok then nil else true
+	if not ok then
+		warn("[SurvivorCore] inventory projection not rebuilt: " .. tostring(problem))
+	end
+	return ok
+end
+
+-- Asks the gate for a plan. An error of the gate is a refusal: nothing was written yet.
+local function askGate(name: string, player: Player, ...: any): (any, string?)
+	local gate = capacityGate :: { [string]: any }
+	local called, planned, code = pcall(gate[name], player, ...)
+	if not called then
+		warn("[SurvivorCore] inventory " .. name .. " raised: " .. tostring(planned))
+		return nil, "unavailable"
+	end
+	if planned == nil then
+		return nil, if type(code) == "string" then code else "unavailable"
+	end
+	return planned, nil
+end
+
+-- `write` (the projection) under pcall, then the commit. All or nothing; false plus "unavailable" when
+-- anything failed. No events: they belong to the caller, after this returned true.
+local function writeAndCommit(player: Player, planned: any, write: () -> boolean): (boolean, string?)
+	local gate = capacityGate :: { [string]: any }
+	if outdated[player] and not Inventory.reproject(player) then
+		return false, "unavailable"
+	end
+	local called, done, code = pcall(function(): (boolean, string?)
+		if not write() then
+			return false, "the projection does not match"
+		end
+		return gate.commit(player, planned)
+	end)
+	if called and done == true then
+		return true, nil
+	end
+	warn("[SurvivorCore] inventory change not made: " .. tostring(if called then code else done))
+	Inventory.reproject(player)
+	return false, "unavailable"
+end
+
+local function applyPlanned(player: Player, planned: any): (boolean, string?)
+	return writeAndCommit(player, planned, function(): boolean
+		for _, change in planned.changes do
+			local itemId, delta = change.itemId, change.delta
+			local def = readDef(itemId)
+			if def == nil then
+				return false
+			elseif delta > 0 then
+				if not writeAdd(player, itemId, def, delta) then
+					return false
+				end
+				tryAutoHotbar(player, itemId)
+			elseif not writeRemove(player, itemId, -delta) then
+				return false
+			else
+				cleanOrphanedHotbarPins(player, itemId)
+			end
+		end
+		refreshWeight(player)
+		return true
+	end)
+end
+
+-- Makes a change the gate has planned: projection, commit, then one event per item whose carried units
+-- changed. (true) or (false, code); after a refusal nothing changed.
+function Inventory.commitPlanned(player: Player, planned: any): (boolean, string?)
+	if capacityGate == nil or type(planned) ~= "table" or type(planned.changes) ~= "table" then
+		return false, "unavailable"
+	end
+	local ok, code = applyPlanned(player, planned)
+	if ok then
+		for _, change in planned.changes do
+			fireChanged(player, if change.delta > 0 then "add" else "remove", { itemId = change.itemId })
+		end
+	end
+	return ok, code
+end
+
+-- Without a gate the slots are the items: `write` on a slot snapshot, restored when it fails.
+local function writeOwnSlots(player: Player, write: () -> boolean): boolean
+	local snap = {}
+	for n = 1, getMaxSlots(player) do
+		snap[n] = { itemId = getSlotItemId(player, n), qty = getSlotQty(player, n) }
+	end
+	local ok, result = pcall(write)
+	if not ok or not result then
+		for n, slot in snap do
+			setSlot(player, n, slot.itemId, slot.qty)
+		end
+	end
+	refreshWeight(player)
+	if not ok then
+		error(result, 0)
+	end
+	return result
+end
+
+local function addQty(player: Player, itemId: string, amount: number): (boolean, string?)
+	local def = readDef(itemId)
+	if not def then
+		return false, "unknown-item"
+	end
+	amount = math.floor(amount)
+	if amount <= 0 then
+		return false, "bad-amount"
+	end
+
+	local maxWeight = tonumber(player:GetAttribute(InventoryTypes.MAX_CARRY_WEIGHT_ATTR)) or BASE_POCKET_WEIGHT
+	if computeWeight(player) + weightOf(def) * amount > maxWeight + 0.001 then
+		return false, "full"
+	end
+
+	if capacityGate ~= nil then
+		local planned, code = askGate("plan", player, { kind = "add", itemId = itemId, n = amount })
+		if planned == nil then
+			return false, code -- the grid refuses: nothing was written
+		end
+		return applyPlanned(player, planned)
+	end
+	local placed = writeOwnSlots(player, function()
+		return writeAdd(player, itemId, def, amount)
+	end)
+	return placed, if placed then nil else "full"
+end
+
+-- Eldoria G3a: `instanceId` (optional) pins the grid stack the gate removes from (drop by stack);
+-- the slot writes stay LIFO.
+local function removeQty(
+	player: Player,
+	itemId: string,
+	amount: number,
+	instanceId: string?
+): (boolean, string?)
+	amount = math.floor(amount)
+	if amount <= 0 then
+		return false, "bad-amount"
+	end
+	if capacityGate ~= nil then
+		local planned, code =
+			askGate("plan", player, { kind = "remove", itemId = itemId, n = amount, instanceId = instanceId })
+		if planned == nil then
+			return false, code
+		end
+		return applyPlanned(player, planned)
+	end
+	if instanceId ~= nil or getTotalQty(player, itemId) < amount then
+		return false, "insufficient" -- a pinned removal needs the grid
+	end
+	return writeOwnSlots(player, function()
+		return writeRemove(player, itemId, amount)
+	end), nil
+end
+
 -- ── Consume ───────────────────────────────────────────────────────────────────
 
 local function consume(player: Player, itemId: string, slot: number?): boolean
@@ -484,39 +558,69 @@ end
 
 -- Add `amount` of an item; weight-checked. Returns true only if ALL were placed. Auto-pins
 -- hotbar-eligible items. This is the pickup path (gather grants, demo pickups, etc.).
--- Eldoria S2b-1: optional `entry` = an existing stack to put back unchanged (see addQty).
-function Inventory.add(player: Player, itemId: string, amount: number?, entry: any?): boolean
+-- A refusal answers false plus a code: "full", or one of the gate's.
+function Inventory.add(player: Player, itemId: string, amount: number?): (boolean, string?)
 	local id = sanitizeItemId(itemId)
 	if id == "" then
-		return false
+		return false, "unknown-item"
 	end
-	if entry ~= nil and type(entry) ~= "table" then
-		return false
-	end
-	local ok = addQty(player, id, math.max(1, math.floor(tonumber(amount) or 1)), entry)
-	if getTotalQty(player, id) > 0 then
+	local ok, code = addQty(player, id, math.max(1, math.floor(tonumber(amount) or 1)))
+	if ok then
 		tryAutoHotbar(player, id)
+		fireChanged(player, "add", { itemId = id })
 	end
-	fireChanged(player, "add", { itemId = id })
-	return ok
+	return ok, code
 end
 
--- Remove `amount` of an item (LIFO across slots). Returns false if the player has fewer.
+-- Remove `amount` of an item (LIFO across slots). Returns false (plus a code) if the player has fewer.
 -- Eldoria G3a: optional `instanceId` = pinned grid stack (see removeQty).
-function Inventory.remove(player: Player, itemId: string, amount: number?, instanceId: string?): boolean
+function Inventory.remove(
+	player: Player,
+	itemId: string,
+	amount: number?,
+	instanceId: string?
+): (boolean, string?)
 	local id = sanitizeItemId(itemId)
 	if id == "" then
-		return false
+		return false, "unknown-item"
 	end
 	if instanceId ~= nil and type(instanceId) ~= "string" then
-		return false
+		return false, "bad-op"
 	end
-	local ok = removeQty(player, id, math.max(1, math.floor(tonumber(amount) or 1)), instanceId)
+	local ok, code = removeQty(player, id, math.max(1, math.floor(tonumber(amount) or 1)), instanceId)
 	if ok then
 		cleanOrphanedHotbarPins(player, id)
 		fireChanged(player, "remove", { itemId = id })
 	end
-	return ok
+	return ok, code
+end
+
+-- Take `removing` out and put `adding` in as ONE change (both { [itemId] = n }): all or nothing, so a craft or a
+-- basket needs no refund. Only with a gate. (true) or (false, code).
+function Inventory.exchange(
+	player: Player,
+	removing: { [string]: number },
+	adding: { [string]: number }
+): (boolean, string?)
+	if capacityGate == nil then
+		return false, "unavailable"
+	end
+	local weight = computeWeight(player)
+	for itemId, n in removing do
+		weight -= weightOf(readDef(itemId)) * n
+	end
+	for itemId, n in adding do
+		weight += weightOf(readDef(itemId)) * n
+	end
+	local maxWeight = tonumber(player:GetAttribute(InventoryTypes.MAX_CARRY_WEIGHT_ATTR)) or BASE_POCKET_WEIGHT
+	if weight > maxWeight + 0.001 and next(adding) ~= nil then
+		return false, "full"
+	end
+	local planned, code = askGate("planExchange", player, removing, adding)
+	if planned == nil then
+		return false, code
+	end
+	return Inventory.commitPlanned(player, planned)
 end
 
 function Inventory.getQty(player: Player, itemId: string): number
@@ -574,7 +678,7 @@ function Inventory.addUpTo(player: Player, itemId: string, amount: number): numb
 				want = math.min(want, math.max(0, math.floor((maxWeight + 0.001 - computeWeight(player)) / w)))
 			end
 			local fit = if want > 0 then math.min(want, gate.fitCount(player, id, want)) else 0
-			if fit > 0 and addQty(player, id, fit) then
+			if fit > 0 and addQty(player, id, fit) then -- the first result only
 				granted = fit
 			end
 		end
@@ -701,9 +805,9 @@ function Inventory.canAccept(player: Player, incoming: any, opts: { alsoRemoving
 	end
 
 	-- With a capacity gate the grid is the capacity authority: it must accept the same basket after
-	-- the same shedding. Without a gate (or a gate that has no canAcceptBasket) nothing changes.
+	-- the same shedding. Without a gate nothing changes.
 	local gate = capacityGate
-	if gate ~= nil and type(gate.canAcceptBasket) == "function" then
+	if gate ~= nil then
 		local incomingMap: { [string]: number } = {}
 		for _, it in normalizeBasket(incoming) do
 			incomingMap[it.itemId] = (incomingMap[it.itemId] or 0) + it.qty
@@ -751,7 +855,7 @@ function Inventory.restoreEquip(player: Player, slotName: string, itemId: string
 	return true
 end
 
--- Snapshot-and-clear EVERYTHING (death path). Returns the snapshot so the caller (loot bags) can
+-- Snapshot-and-clear EVERYTHING (death path). Raises, with nothing changed, when the gate refuses. Returns the snapshot so the caller (loot bags) can
 -- spill it into the world. Order is load-bearing: slots are captured and cleared while the
 -- backpack bonus is still live — clearing the Back slot first would shrink MaxInvSlots and orphan
 -- the bonus slots' items mid-flight.
@@ -788,33 +892,45 @@ function Inventory.clearAll(
 	-- 3. Snapshot equipment (before any clearing).
 	local equipment = if dropEquipment then Inventory.getEquipment(player) else {}
 
-	-- 4. Hotbar pins + the equipped-slot attr (ToolEquip drops the held tool off this signal).
-	for slot = 1, HOTBAR_SIZE do
-		player:SetAttribute(InventoryTypes.hotbarSlotAttr(slot), nil)
-	end
-	player:SetAttribute(InventoryTypes.HOTBAR_EQUIPPED_ATTR, nil)
-
-	-- 5. Clear the slots (including orphans), THEN 6. equipment.
-	for _, n in slotNumbers do
-		setSlot(player, n, "", 0)
-	end
-	if dropEquipment then
-		for _, slotName in InventoryTypes.EQUIP_SLOTS do
-			player:SetAttribute(InventoryTypes.equipSlotAttr(slotName), nil)
+	-- With a gate the ledger decides: a refused plan or commit raises, with every item still there.
+	local planned: any = nil
+	if capacityGate ~= nil then
+		local code
+		planned, code = askGate("planClear", player)
+		if planned == nil then
+			error("inventory not cleared: " .. tostring(code), 0)
 		end
 	end
+	local function write(): boolean
+		-- 4. Hotbar pins + the equipped-slot attr (ToolEquip drops the held tool off this signal).
+		for slot = 1, HOTBAR_SIZE do
+			player:SetAttribute(InventoryTypes.hotbarSlotAttr(slot), nil)
+		end
+		player:SetAttribute(InventoryTypes.HOTBAR_EQUIPPED_ATTR, nil)
 
-	-- 7. Recalc capacity/weight once, and let every UI seam re-render.
-	recalcBackpackCapacity(player)
-	refreshWeight(player)
-	if capacityGate ~= nil then
-		capacityGate.reset(player) -- every slot was cleared: the grid is empty too
+		-- 5. Clear the slots (including orphans), THEN 6. equipment.
+		for _, n in slotNumbers do
+			setSlot(player, n, "", 0)
+		end
+		if dropEquipment then
+			for _, slotName in InventoryTypes.EQUIP_SLOTS do
+				player:SetAttribute(InventoryTypes.equipSlotAttr(slotName), nil)
+			end
+		end
+
+		-- 7. Recalc capacity/weight once, and let every UI seam re-render.
+		recalcBackpackCapacity(player)
+		refreshWeight(player)
+		return true
 	end
-	local cleared: { [string]: number } = {}
-	for _, slot in slots do
-		cleared[slot.itemId] = (cleared[slot.itemId] or 0) - slot.qty
+	if planned == nil then
+		write()
+	else
+		local cleared, code = writeAndCommit(player, planned, write)
+		if not cleared then
+			error("inventory not cleared: " .. tostring(code), 0)
+		end
 	end
-	observeMutation(player, "clear", cleared)
 	fireChanged(player, "clear")
 
 	return { slots = slots, equipment = equipment }

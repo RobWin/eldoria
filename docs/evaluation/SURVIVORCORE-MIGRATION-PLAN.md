@@ -8,6 +8,8 @@ Upstream was copied byte-identically (since Adoption S2 it is Eldoria code in `s
 ## Layer 1: inventory port (implemented, permanent; playtested with the former flag ON, flag removal not yet run in Studio)
 Owner decision (2026-12-20): SurvivorCore inventory is the only inventory authority. There is no switch and no table-inventory fallback.
 
+Amended by [ADR 0027](../adr/0027-keep-every-owned-item-in-one-ledger.md) slice 3b (2026-12-27): the item ledger is the authority for carried and worn items. The SurvivorCore inventory is a count projection of it; crafting, harvesting, combat and quests still call the vendor API, which plans every change through the grid gate and the ledger.
+
 **Failure policy.** If `Port.start()` returns false, `EldoriaServer` calls `error()` and the server script stops (no fallback).
 
 **Boot.** There is no separate boot Script, so nothing races `EldoriaServer.server.luau`. `EldoriaServer` requires the ModuleScript `src/server/EldoriaSurvivorCorePort.luau` unconditionally and calls `Port.start()`. The root `SurvivorCore.start()` (`init.luau:113`) is never called and the root module is never required, because it would boot Movement (overwrites race WalkSpeed), LootBags (clears inventory on death, `systems/LootBags.luau:194`), Consequences and Combat. The port boots only the Inventory system through its own entry points:
