@@ -65,6 +65,7 @@ class Config:
     two_handed: bool = False
     width_cap: float = 0.448
     max_tris: int = 2999
+    required_parts: tuple = PARTS  # parts that must hold vertices; clubs, maces and similar omit "guard"
     extra_spec: dict = field(default_factory=dict)  # merged into the spec last
 
 
@@ -321,7 +322,7 @@ def dimension_gates(cfg, rep, ymin, ytip):
     lo, hi = rep["min"], rep["max"]
     eps = 1e-6
     by = {t: [c for c, tag in pts if tag == t] for t in PARTS}
-    for t in ("blade", "guard", "grip", "pommel"):
+    for t in cfg.required_parts:
         if not by[t]:
             errs.append(f"part {t} has no vertices")
     zones = [("fist", 0.0)] + ([("secondHand", SECOND_HAND_Y)] if cfg.two_handed else [])
@@ -362,6 +363,8 @@ def dimension_gates(cfg, rep, ymin, ytip):
                                    "predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a "
                                    "single-edged blade is on build -Z"},
               "errors": errs}
+    if tuple(cfg.required_parts) != PARTS:
+        record["requiredParts"] = list(cfg.required_parts)
     return record, errs
 
 

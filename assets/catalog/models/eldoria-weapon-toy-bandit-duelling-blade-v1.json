@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-toy-bandit-duelling-blade-v1",
+  "summary": "Bandit-style duelling blade: slim straight diamond-section blade with twin fullers, deep steel cup guard with brass rim and a short bar quillon, wire-wrapped grip, brass pear pommel. Traced toy style (painted vertex colours, no textures), original design. Built in Blender, not uploaded, not in Studio.",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "bandit",
+    "sword",
+    "sword"
+  ],
+  "ids": [],
+  "arsenalId": "B03",
+  "notes": "Local candidate (tools/gen/build_traced_sword.py), no WeaponDefs row yet; arsenal row B03 (docs/WEAPON-ARSENAL.md, target length 3.8 studs). Original design in the traced toy style (no design sheet consulted). Not uploaded, not imported, not placed, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-27; assets/previews/eldoria-weapon-toy-bandit-duelling-blade-v1/four-view.png, local only; overview assets/previews/bandit-weapons-overview.png) reviewed: size 208 x 1064 x 208 mm (X thickness, Y length, Z width), 994 triangles; front is +X, pivot is the grip at the origin, blade/shaft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+}

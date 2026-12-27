@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-toy-bandit-cutlass-v1",
+  "summary": "Bandit-style cutlass: BROAD gently curved single-edged blade (100 mm wide, sweep 46 mm over 780 mm, clipped back to a sharp tip, dark fuller), fluted brass shell guard, turned wooden grip, brass knob pommel. Traced toy style (painted vertex colours, no textures), original design. Built in Blender, not uploaded, not in Studio.",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "bandit",
+    "sword",
+    "sword"
+  ],
+  "ids": [],
+  "arsenalId": "B01",
+  "notes": "Local candidate (tools/gen/build_traced_sword.py), no WeaponDefs row yet; arsenal row B01 (docs/WEAPON-ARSENAL.md, target length 3.5 studs). Original design in the traced toy style (no design sheet consulted). Not uploaded, not imported, not placed, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-27; assets/previews/eldoria-weapon-toy-bandit-cutlass-v1/four-view.png, local only; overview assets/previews/bandit-weapons-overview.png) reviewed: size 215 x 980 x 215 mm (X thickness, Y length, Z width), 906 triangles; front is +X, pivot is the grip at the origin, blade/shaft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+}

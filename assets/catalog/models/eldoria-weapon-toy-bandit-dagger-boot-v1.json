@@ -1,0 +1,14 @@
+{
+  "id": "eldoria-weapon-toy-bandit-dagger-boot-v1",
+  "summary": "Bandit-style short broad double-edged leaf boot knife with a centre ridge, horn crossguard, dark leather-wrapped grip, brass ball pommel. Traced toy style (painted vertex colours, no textures), original design. Built in Blender, not uploaded, not in Studio.",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "bandit",
+    "dagger"
+  ],
+  "ids": [],
+  "notes": "Local candidate (tools/gen/build_traced_sword.py, module tools/gen/traced/bandit_dagger_boot_v1.py) replacing Studio row DaggerBanditBoot; the old mesh and its sidecar stay as they are. meshSizeStuds must change at wiring (see spec). Original design in the traced toy style (no design sheet consulted). Not uploaded, not imported, not placed, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-27; assets/previews/eldoria-weapon-toy-bandit-dagger-boot-v1/four-view.png, local only; overview assets/previews/bandit-weapons-overview.png) reviewed: size 42 x 420 x 88 mm (X thickness, Y length, Z width), 566 triangles; front is +X, pivot is the grip at the origin, blade/shaft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+}
