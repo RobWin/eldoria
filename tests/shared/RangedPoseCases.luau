@@ -799,7 +799,15 @@ local cases: { Case } = {
 		run = function(s)
 			local allowed = {
 				["src/shared/Eldoria/PoseSample.luau"] = {},
+				["src/shared/Eldoria/CombatClips.luau"] = {
+					"MeleePoseData",
+					"PoseSample",
+					"AnimationClips.CombatSliceDiagonal",
+					"AnimationClips.CombatSliceHorizontal",
+					"AnimationClips.CombatChop",
+				},
 				["src/shared/Eldoria/MeleePoseDriver.luau"] = {
+					"CombatClips",
 					"DirectionalPoseData",
 					"MeleePoseData",
 					"PoseSample",

@@ -22,6 +22,7 @@
 	   With a worn shield (ShieldWatch) a step may have a clip of its own: run.variant, latched when the swing starts.
 	   Requires R15 joints (AnimationConstraint or Motor6D) for every keyed arm/torso part and a writer; otherwise the procedural swing is not run (soft fail, see swing()).
 	3. Neither -> default "Slash" toolanim (playDefault).
+	With the switch EldoriaLibraryCombat on, the sword combo plays the converted library cuts the same way (variant LIBRARY).
 	With nothing usable for a weapon type, swing() returns false and EldoriaCombat keeps the original behaviour
 	(default "Slash" toolanim, immediate send).
 
@@ -273,8 +274,24 @@ end
 
 -- ===== procedural swing =====
 
--- The clip variant of a swing that starts now (MeleePoseDriver.variant).
+-- Whether the server switched the library sword cuts on (mirrored by EldoriaLibraryCombat.server).
+local function libraryOn()
+	return workspace ~= nil
+		and workspace.GetAttribute ~= nil
+		and workspace:GetAttribute(MeleePoseDriver.LIBRARY_SWITCH) == true
+end
+
+-- The clip variant of a swing that starts now: the one of a worn shield, else the library cut when it is switched on. The
+-- library cuts are made for an upright body, so a sneaking one keeps the normal clip.
 function MeleeAnimator:_variant(weaponType, stepIndex)
+	local variant = self:_shieldVariant(weaponType, stepIndex)
+	if variant == nil and libraryOn() and not self:_sneaking() then
+		return MeleePoseDriver.libraryVariant(weaponType, stepIndex)
+	end
+	return variant
+end
+
+function MeleeAnimator:_shieldVariant(weaponType, stepIndex)
 	local shielded = ShieldWatch ~= nil and ShieldWatch.wears(self.character)
 	if not shielded then
 		return nil
@@ -483,7 +500,10 @@ function MeleeAnimator:_proceduralFrame(run, writing)
 				continue
 			end
 			targets[sample.part] = from:Lerp(to, sample.alpha)
-			local open = run.ownsBody or (run.guarded and run.guarded[sample.part])
+			-- A library cut keys the legs too, whose neutral is a straight leg: all its parts start and end in the pose below.
+			local open = run.ownsBody
+				or run.variant == MeleePoseDriver.LIBRARY
+				or (run.guarded and run.guarded[sample.part])
 			if open and atEnd then
 				-- nil end = the guard below the swing, resolved in apply
 				blends[sample.part] = {

@@ -337,6 +337,54 @@
       "characterTypes": [
         "humanoid"
       ]
+    },
+    {
+      "id": "shield.idle",
+      "module": "ShieldIdle",
+      "displayName": "Shield: idle",
+      "weaponType": "shield",
+      "clip": "Idle_Shield_Loop",
+      "description": "standing idle with a shield (loop)",
+      "frameRange": [
+        0,
+        60
+      ],
+      "markers": {
+        "End": 60
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "shield",
+      "loop": true,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "shield.hit",
+      "module": "ShieldHit",
+      "displayName": "Shield: hit",
+      "weaponType": "shield",
+      "clip": "Shield_OneShot",
+      "description": "one shield one-shot (impact or bash, see docs)",
+      "frameRange": [
+        0,
+        20
+      ],
+      "markers": {
+        "End": 20
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "shield",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
     }
   ],
   "sources": {
