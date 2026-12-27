@@ -39,6 +39,7 @@ local VIEWPORTS = {
 	{ name = "phone landscape 667x375", w = 667, h = 375 },
 	{ name = "phone portrait 390x844", w = 390, h = 844 },
 	{ name = "phone portrait 360x640", w = 360, h = 640 },
+	{ name = "phone portrait 388x762", w = 388, h = 762 },
 	{ name = "tablet portrait 768x1024", w = 768, h = 1024 },
 }
 
@@ -354,6 +355,18 @@ local cases: { Case } = {
 					camera.distance > 1 and camera.distance == camera.distance,
 					viewport.name .. ": distance"
 				)
+				if viewport.h > viewport.w then
+					check(camera.pitch > 0 and camera.pitch <= 10, viewport.name .. ": portrait looks down")
+					check(
+						camera.eyeHeight >= 1,
+						viewport.name
+							.. ": camera stays above the floor ("
+							.. tostring(camera.eyeHeight)
+							.. ")"
+					)
+				else
+					check(camera.pitch == 0, viewport.name .. ": landscape does not pitch")
+				end
 				-- Project the figure back: centre and extent in pixels.
 				local scale = (layout.viewH / 2) / (half * camera.distance)
 				local centerX = layout.viewW / 2 + camera.right * scale

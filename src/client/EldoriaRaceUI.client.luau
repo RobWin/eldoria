@@ -235,7 +235,7 @@ local playerGui = player:WaitForChild("PlayerGui")
 local backdrop = Instance.new("ScreenGui")
 backdrop.Name = "EldoriaRaceSelectBackdrop"
 backdrop.ResetOnSpawn = false
-backdrop.DisplayOrder = 9
+backdrop.DisplayOrder = 109
 backdrop.ScreenInsets = Enum.ScreenInsets.None
 backdrop.Enabled = false
 backdrop.Parent = playerGui
@@ -289,7 +289,7 @@ local topShade = shade("ShadeTop", UDim2.fromScale(1, 0.2), UDim2.fromScale(0, 0
 local gui = Instance.new("ScreenGui")
 gui.Name = "EldoriaRaceSelect"
 gui.ResetOnSpawn = false
-gui.DisplayOrder = 10
+gui.DisplayOrder = 110
 gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 gui.Parent = playerGui
 
@@ -847,19 +847,23 @@ end
 
 for raceId, card in cards do
 	task.spawn(function()
-		local dressed = false
 		local ok, rig = pcall(function()
 			local desc = Instance.new("HumanoidDescription")
 			local r = Players:CreateHumanoidModelFromDescriptionAsync(desc, Enum.HumanoidRigType.R15)
 			CreatureFactory.ApplyRaceAppearance(r, raceId)
-			local dressOk, placed = pcall(dressPreview, r, raceId)
-			dressed = dressOk and placed == true
+			pcall(dressPreview, r, raceId)
+			-- Also covers early returns/errors in dressPreview: a bare rig shows no procedural clothing.
+			for _, child in r:GetChildren() do
+				if child:IsA("BasePart") and PREVIEW_CLOTHING[child.Name] then
+					child.Transparency = 1
+				end
+			end
 			return r
 		end)
 		if not gui.Parent then
 			return
 		end
-		if ok and rig and dressed then
+		if ok and rig then
 			templates[raceId] = rig
 			local clone = rig:Clone()
 			framePortrait(card, clone)

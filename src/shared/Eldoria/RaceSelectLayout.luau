@@ -32,7 +32,7 @@ export type Layout = {
 	textSizes: TextSizes,
 }
 export type Neighbours = { up: string?, down: string?, left: string?, right: string? }
-export type FigureCamera = { distance: number, right: number, up: number }
+export type FigureCamera = { distance: number, right: number, up: number, pitch: number, eyeHeight: number }
 
 -- Card order, reading left to right, top to bottom (as in the design: Mensch/Elf above Zwerg/Ork).
 RaceSelectLayout.ORDER = { "Human", "Elf", "Dwarf", "Orc" }
@@ -247,7 +247,10 @@ function RaceSelectLayout.navigation(mode: any, closable: any): { [string]: Neig
 	return nav
 end
 
--- Camera of the hall (a pinhole camera looking along the hall's depth axis without turning): the distance
+RaceSelectLayout.PORTRAIT_PITCH_DEGREES = 8
+
+-- Camera of the hall (a pinhole camera looking along the hall's depth axis, tilted down by `pitch` degrees
+-- on portrait views and never turned sideways; eyeHeight is the camera height in studs): the distance
 -- at which a figure of figureHeight studs (width about 0.75 of it) fills `region`, and the camera-space
 -- offsets (right, up, studs at that distance) of the figure centre so that it appears in the middle of
 -- `region` on a view of viewW x viewH pixels. fov is the vertical field of view in degrees.
@@ -276,10 +279,18 @@ function RaceSelectLayout.figureCamera(
 	local distance = math.max(byHeight, byWidth, 1)
 	local cx = region.x + region.w / 2
 	local cy = region.y + region.h / 2
+	local up = -(cy - vh / 2) / (vh / 2) * half * distance
+	-- Portrait views stand close to the floor: tilt the camera down so it does not end up below it.
+	local pitch = if vh > vw then RaceSelectLayout.PORTRAIT_PITCH_DEGREES else 0
+	local pitchRad = math.rad(pitch)
+	-- The figure centre keeps its camera-space offset; the camera looks along (0, -sin, cos).
+	local eyeHeight = height / 2 - up * math.cos(pitchRad) + distance * math.sin(pitchRad)
 	return {
 		distance = distance,
 		right = (cx - vw / 2) / (vh / 2) * half * distance,
-		up = -(cy - vh / 2) / (vh / 2) * half * distance,
+		up = up,
+		pitch = pitch,
+		eyeHeight = eyeHeight,
 	}
 end
 

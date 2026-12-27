@@ -458,7 +458,7 @@ function RaceSelectHall.build(parent: Instance): Model
 end
 
 -- Places `camera` so that a figure `figureHeight` studs tall, standing on the floor at the origin, fills
--- `region` (pixels of the full view, top-left origin) in a view of `view` pixels. The camera only moves.
+-- `region` (pixels of the full view, top-left origin) in a view of `view` pixels. The camera moves and, on portrait views, tilts down.
 function RaceSelectHall.aim(
 	camera: Camera,
 	view: Vector2,
@@ -468,10 +468,12 @@ function RaceSelectHall.aim(
 	camera.FieldOfView = RaceSelectHall.FIELD_OF_VIEW
 	local framing = RaceSelectLayout.figureCamera(view.X, view.Y, region, figureHeight, camera.FieldOfView)
 	local target = Vector3.new(0, figureHeight / 2, 0)
+	-- Facing +Z, pitched down by framing.pitch; never turned sideways.
 	local turned = CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, 1))
+		* CFrame.Angles(-math.rad(framing.pitch), 0, 0)
 	local position = target
 		- turned:VectorToWorldSpace(Vector3.new(framing.right, framing.up, -framing.distance))
-	camera.CFrame = CFrame.lookAt(position, position + Vector3.new(0, 0, 1))
+	camera.CFrame = CFrame.new(position) * turned.Rotation
 end
 
 return RaceSelectHall
