@@ -1,0 +1,18 @@
+{
+  "id": "env-crownwall-tower-crown",
+  "summary": "Crown castle tower crown, 16 high: overhanging crenellated lookout on corbels with a timber lantern storey, plaster frieze and lit windows.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "battlement",
+    "castle",
+    "crown",
+    "kit",
+    "modular",
+    "tower"
+  ],
+  "ids": [],
+  "notes": "Pivot: centre of the 16 x 16 cell, z = 0 is the top of the own floor slab (tower-roof: the top of the crown); stack at multiples of 16 studs with the yaw of the base. Grid, collision data and composition rules: docs/CROWN-KIT.md (Castle walls), tools/studio/crown_wall_data.luau. Not uploaded, not placed, not tested in Studio. Reviewed by Claude worker 2026-12-27 on renders (front, side, rear, three-quarter, composed castle); see docs/CROWN-KIT.md."
+}

@@ -1,0 +1,275 @@
+{
+  "id": "env-crownwall-tower-base",
+  "category": "environment",
+  "description": "Crown castle tower base, one cell, 16 high: enterable 13 x 13 room, arched 9 x 12.2 doorway for the watchtower door, ladder to the walkway storey.",
+  "maxTriangles": 18000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 6 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    17.51,
+    17.655,
+    16.555
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "centre of the 16 x 16 cell, ground z = 0; outside of the castle at -Y (glTF +Z); the door is on this side",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "core",
+      "role": "wall",
+      "triangles": 412,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        14.8,
+        15.32,
+        16.0
+      ]
+    },
+    {
+      "name": "stones-front-back",
+      "role": "wall",
+      "triangles": 1464,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        16.52,
+        16.78,
+        16.03
+      ]
+    },
+    {
+      "name": "stones-sides",
+      "role": "wall",
+      "triangles": 1148,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        16.7,
+        15.9,
+        16.03
+      ]
+    },
+    {
+      "name": "footing",
+      "role": "wall",
+      "triangles": 336,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        17.51,
+        17.65,
+        3.01
+      ]
+    },
+    {
+      "name": "floor",
+      "role": "wall",
+      "triangles": 90,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        12.94,
+        13.0,
+        0.6
+      ]
+    },
+    {
+      "name": "ladder",
+      "role": "wall",
+      "triangles": 176,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        2.55,
+        0.58,
+        15.9
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crownwall-tower-base-collision.glb",
+    "proxies": [
+      {
+        "name": "COL floor",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall left",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall right",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front left",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front right",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL lintel front",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL nocontainer_ladder",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "House boxes: one 'floor', the four sides named wall* (front in two pieces), lintel, 'nocontainer_ladder' marker without collision; the TrussPart is in the data file"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crownwall-tower-base.blend",
+  "generator": "tools/gen/crown_wall.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Grid, collision and composition rules: docs/CROWN-KIT.md (Castle walls), tools/studio/crown_wall_data.luau.",
+  "colour": {
+    "method": "flat palette colour per face cell name in tools/gen/crown_kit_geo.py (PAL); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "floor",
+      "iron",
+      "oak",
+      "oak dark",
+      "stone",
+      "stone dark",
+      "stone light"
+    ],
+    "studioStatus": "not uploaded; vertex colours were confirmed in Studio for the sibling townhouse kit only (MeshPart.Color must be white)"
+  },
+  "exportVertexColor": true,
+  "group": "castle",
+  "collisionData": "tools/studio/crown_wall_data.luau (generated by tools/gen/crown_wall_layout.py)",
+  "grid": {
+    "cellStuds": 16.0,
+    "storeyStuds": 16.0,
+    "walkwayStuds": 16.0,
+    "cells": [
+      [
+        0,
+        0
+      ]
+    ],
+    "yaw": "multiples of 90 degrees"
+  },
+  "doorway": {
+    "widthStuds": 9.0,
+    "clearHeightStuds": 12.2,
+    "doorAsset": "env-crown-watchtower-door",
+    "mountAt": [
+      -3.95,
+      -7.25,
+      0.6
+    ],
+    "swing": "OUTWARD (hingeSign -1)"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "env-crownwall-tower-base",
+  "summary": "Crown castle tower base, one cell, 16 high: enterable 13 x 13 room, arched 9 x 12.2 doorway for the watchtower door, ladder to the walkway storey.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "castle",
+    "crown",
+    "enterable",
+    "kit",
+    "modular",
+    "tower"
+  ],
+  "ids": [],
+  "notes": "Pivot: centre of the 16 x 16 cell, ground z = 0; outside of the castle at -Y (glTF +Z); the door is on this side. Grid, collision data and composition rules: docs/CROWN-KIT.md (Castle walls), tools/studio/crown_wall_data.luau. Not uploaded, not placed, not tested in Studio. Reviewed by Claude worker 2026-12-27 on renders (front, side, rear, three-quarter, composed castle); see docs/CROWN-KIT.md."
+}

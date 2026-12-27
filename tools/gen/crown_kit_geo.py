@@ -37,7 +37,7 @@ PAL = {
     "soil": "#4B3624", "barrel": "#80512A", "road": "#B3A58B", "moss": "#6F8F3A", "thatch": "#C9A45A",
     "water": "#3C6E85", "shutter blue": "#2C4F8C", "rock": "#8D8A82", "bark": "#5A4030", "sky": "#8FB8E8",
 }
-GLOW_HEX = {"amber": "#FFCC55"}
+GLOW_HEX = {"amber": "#FFCC55", "orange": "#FF5200"}      # orange: castle brazier flames (crown_wall.py)
 for _n in PAL:
     EG.CELL.setdefault(_n, len(EG.CELL))      # cell_uv only needs the key; UVs are ignored by CP.emit
 
