@@ -1,0 +1,30 @@
+{
+  "id": "characters-figure-human-m-v2",
+  "summary": "Comic-style male human figure (RobelioR design sheet look) as 15 R15-named MeshParts without joints or Humanoid, vertex colours. Used only as the Human preview and portrait on the race selection screen; the in-game character and the other races are unchanged.",
+  "category": "character-body",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "human",
+    "male",
+    "r15",
+    "preview",
+    "race-select"
+  ],
+  "specMissing": true,
+  "usage": {
+    "characters": [
+      "Human preview and portrait on the race selection screen (src/server/PreviewFigurePublisher.luau, src/shared/Eldoria/PreviewFigures.luau)"
+    ]
+  },
+  "notes": "Source file robelior_figure_human_m-v2-20261227.glb, uploaded 2026-12-27 by the owner's account (creator userId 12232298137), moderation Approved. LoadAsset returns Model > Model 'robelior_figure_human_m v2 test' > 15 Models '<R15Part>_Node', each with one MeshPart named exactly as the R15 part (Head, UpperTorso, LowerTorso, Left/Right UpperArm, LowerArm, Hand, UpperLeg, LowerLeg, Foot); no joints, no Humanoid. Imported at 0.28 scale: the publisher rescales to a whole-figure height of 6.3262 studs (scale about 3.5714). MeshPart.Color imports grey and is set white; front is -Z. Verified in Studio on 2026-12-27: asset load and part names only. NOT verified: look in the race selection ViewportFrame, replication, ContentProvider preload.",
+  "ids": [
+    {
+      "type": "Model",
+      "id": "138255623344970",
+      "state": "current",
+      "name": "robelior_figure_human_m v2 (15 R15-named MeshParts, race selection preview only)"
+    }
+  ]
+}
