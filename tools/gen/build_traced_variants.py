@@ -180,14 +180,11 @@ def compose_grid(cells, out):
     img.save()
 
 
-def main():
-    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    ap = argparse.ArgumentParser(prog="blender ... --python tools/gen/build_traced_variants.py --")
-    ap.add_argument("--only", required=True)
-    ap.add_argument("--variant")
-    ap.add_argument("--grid", action="store_true")
-    args = ap.parse_args(argv)
-    mod, prof = V.load_base(args.only)
+def prepare_sword(asset_id):
+    """Per-sword setup shared by main() and tools/gen/build_traced_modular.py. The base mesh hash is taken BEFORE the table
+    overrides and must equal the base spec's meshSha256. Returns (module, profile, variant cfg, ymin, ytip, base hash, base
+    triangles); the module's tables are overridden for the variants afterwards."""
+    mod, prof = V.load_base(asset_id)
     cfg = mod.CONFIG
     ymin, ytip = y_extent(cfg)
     spec = json.loads((T.REPO / f"assets/specs/{cfg.asset_id}.json").read_text(encoding="utf-8"))
@@ -197,6 +194,17 @@ def main():
     cfg = dataclasses.replace(cfg, max_tris=V.MAX_TRIS)  # variants only; the base hash above used the base cap
     for k, v in prof["tables"].items():  # finer tables for the variants only; the base hash above used the originals
         setattr(mod, k, v)
+    return mod, prof, cfg, ymin, ytip, bhash, btris
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    ap = argparse.ArgumentParser(prog="blender ... --python tools/gen/build_traced_variants.py --")
+    ap.add_argument("--only", required=True)
+    ap.add_argument("--variant")
+    ap.add_argument("--grid", action="store_true")
+    args = ap.parse_args(argv)
+    mod, prof, cfg, ymin, ytip, bhash, btris = prepare_sword(args.only)
     combos = [(r, w) for r in V.RARITIES for w in V.WEARS]
     if args.variant:
         r, w = args.variant.split("-")
@@ -258,4 +266,5 @@ def main():
     print("ALL OK")
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -44,11 +44,13 @@ rarity sheet; which variant an item instance shows is decided by the item system
   the channel columns (ridge and +-0.26) and flank columns (+-0.44) so the channel has vertices; the elf uses its fuller
   columns F1/F2 as channel and L1/RL as flanks. Base module output is unchanged (base hash gate).
 - Glow group: rune prisms and polished blade edges carry the vertex stop prefix `glow.`; the manifest records rune
-  triangles/vertices and edge vertices per Epic/Legendary variant, so they can later become a separate Neon part in game.
-  Wing tip vertices are `glow.wing`. Gems are separate (large, brightened). `varianten.png` shows the honest vertex colours
-  (Workbench, no emission). `varianten-neon.png` simulates the planned Neon part: faces whose vertices are all `glow.*` or gem
-  vertices are rendered as a mask, blurred in numpy (three radii) and added over a dark-background render; it is a stand-in
-  for the in-game bloom, not a Studio result.
+  triangles/vertices and edge vertices per Epic/Legendary variant. Wing tip vertices are `glow.wing`. Gems are separate
+  (large, brightened). The later Glow (Neon) part is NOT "everything glow-coloured": see "Modular parts" below, which
+  holds only the closed rune prisms; polished edges, wing roots and gems stay in their Blade/Guard/Pommel part.
+  `varianten.png` shows the honest vertex colours
+  (Workbench, no emission). `varianten-neon.png` is an older simulation that masks faces whose vertices are all `glow.*` or
+  gem vertices (blurred in numpy, added over a dark render); it is a stand-in for the in-game bloom, not a Studio result and
+  not the part split.
 - Colour gate (manifest `blade` per variant, test thresholds fixed before building; HSV of blade body vertices, good row,
   polished edge and channel vertices excluded): Epic/Legendary median saturation >= 0.35, median value >= 0.85, 10th
   percentile value >= 0.6, saturation >= Rare + 0.08, dark end not below Rare; rune tops value >= 0.95 and saturation <= 0.4,
@@ -71,6 +73,35 @@ rarity sheet; which variant an item instance shows is decided by the item system
 - State: proof for `eldoria-weapon-toy-longsword-v2` and `eldoria-weapon-toy-elf-leafblade-v2` only. Not uploaded, not in
   Studio, not owner-approved; the other swords are not yet covered. The blade is shaded by vertex colour only, so
   scratches are streaks along the vertex columns, not fine lines. Known fault: on the longsword, used and broken rows show blocky rectangular light and rust patches that read as texture errors rather than wear.
+
+### Modular parts (traced swords)
+
+`tools/gen/build_traced_modular.py` (helper `traced_modular.py`) splits every whole traced toy sword (all 11 `traced/*_v2.py`
+swords, plus the 15 rarity x wear variants of the longsword and the elf leaf blade) into Blade, Guard, Grip, Pommel and Glow.
+Run it in Blender headless (`--python tools/gen/build_traced_modular.py -- [--only <asset id>] [--no-images]`); it writes no
+tracked blend or spec.
+
+- Split: Blade/Guard/Grip/Pommel from the existing per-vertex part tags; a triangle with mixed tags fails the run (none occur).
+  Glow = triangles whose three vertices all use a `glow.` stop, per connected component over shared edges; a component moves
+  to Glow only if none of its edges touches a non-glow triangle. That keeps the closed rune prisms (Rare, Epic, Legendary)
+  and leaves edge glow, wing roots and all gems in their tag part. The Glow triangle count must equal `glow.runeTriangles`
+  of `assets/variants/<id>.json` for Rare/Epic/Legendary and be 0 elsewhere.
+- Rebuilt whole meshes must hash to the spec (base) or the variant manifest; the base hash is taken before the variant table
+  overrides (`build_traced_variants.prepare_sword`, which `main()` shares).
+- Tracked manifest `assets/modular/<id>.json`: whole bbox centre/size; per part triangles, open boundary edges, hash, size
+  (m and studs, m/0.28 unverified) and the offset of the part bbox centre from the whole bbox centre in the raw FBX export
+  frame (centimetres, (-x, z, y) of the .blend frame, checked against the re-imported FBX); Roblox axis signs are predicted,
+  not verified in Studio. Anchors are three points on the grip-origin axis (blade min Y, grip max Y, grip min Y), identical in
+  every build of a sword; a part from another sword is placed by moving its anchor onto the target's.
+- Reassembly gate: each part FBX is re-imported, recentred on its own bbox centre (as Roblox does), shifted by the manifest
+  offset and compared per triangle corner with the re-imported whole FBX (positions <= 0.001 cm, vertex colours <= 1/255);
+  the result is stored in the manifest and tested by `tests/modular-manifest.test.mjs`.
+- Unique parts over the 15 variants of longsword and elf leaf blade: colour+geometry Blade 15, Guard 15, Grip 15, Pommel 15,
+  Glow 9 = 69 part meshes per sword (more than its 15 whole meshes); geometry only Blade 9, Guard 3, Grip 2, Pommel 3, Glow 4 = 21.
+  Parts only pay off if colour can be applied separately at runtime; with baked vertex colours they do not reduce uploads.
+- Part FBX files are under gitignored `assets/export/modular/<id>/<build>/` (object name `Handle`); previews (exploded view per
+  sword, overview of all 11, swap demo of the elf leaf blade on the longsword hilt) under gitignored `assets/previews/modular/`.
+- State: not uploaded, not in Studio, not owner-approved; the numeric gate is Blender re-import, not Roblox.
 
 ## Rules for every weapon (see `docs/WEAPON-ASSETS.md`)
 
