@@ -253,6 +253,90 @@
       "characterTypes": [
         "humanoid"
       ]
+    },
+    {
+      "id": "combat.chop",
+      "module": "CombatChop",
+      "displayName": "Combat: Chop",
+      "weaponType": "sword",
+      "clip": "Melee_1H_Attack_Chop",
+      "description": "one-handed overhead chop",
+      "frameRange": [
+        0,
+        25.6
+      ],
+      "markers": {
+        "TrailOn": 12.8,
+        "Hit": 14.4,
+        "TrailOff": 15.2,
+        "End": 25.6
+      },
+      "source": "kaykit",
+      "profile": "kaykit_medium_to_r15.json",
+      "file": "Animations/gltf/Rig_Medium/Rig_Medium_CombatMelee.glb",
+      "category": "combat",
+      "grip": "sword",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "combat.sliceDiagonal",
+      "module": "CombatSliceDiagonal",
+      "displayName": "Combat: Diagonal slice",
+      "weaponType": "sword",
+      "clip": "Melee_1H_Attack_Slice_Diagonal",
+      "description": "one-handed slice from the upper left to the lower right",
+      "frameRange": [
+        0,
+        24
+      ],
+      "markers": {
+        "TrailOn": 8,
+        "Hit": 9.6,
+        "TrailOff": 11.2,
+        "End": 24
+      },
+      "source": "kaykit",
+      "profile": "kaykit_medium_to_r15.json",
+      "file": "Animations/gltf/Rig_Medium/Rig_Medium_CombatMelee.glb",
+      "category": "combat",
+      "grip": "sword",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "combat.sliceHorizontal",
+      "module": "CombatSliceHorizontal",
+      "displayName": "Combat: Horizontal slice",
+      "weaponType": "sword",
+      "clip": "Melee_1H_Attack_Slice_Horizontal",
+      "description": "one-handed horizontal slice from left to right",
+      "frameRange": [
+        0,
+        32.8
+      ],
+      "markers": {
+        "TrailOn": 4.8,
+        "Hit": 6.4,
+        "TrailOff": 8.8,
+        "End": 32.8
+      },
+      "source": "kaykit",
+      "profile": "kaykit_medium_to_r15.json",
+      "file": "Animations/gltf/Rig_Medium/Rig_Medium_CombatMelee.glb",
+      "category": "combat",
+      "grip": "sword",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
     }
   ],
   "sources": {

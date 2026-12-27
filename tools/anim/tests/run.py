@@ -7,7 +7,7 @@ import os
 import sys
 import unittest
 
-EXPECTED_CACHE_FREE = 49
+EXPECTED_CACHE_FREE = 54
 
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
