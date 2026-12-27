@@ -183,11 +183,41 @@ local function loadWeaponGrips(): any
 		injectGlobals = true,
 	})()
 end
+-- The library sword cuts: the real converted clips retimed to the markers of the real MeleePoseData.
+local combatSources: any = {}
+for _, name in ipairs({ "CombatChop", "CombatSliceDiagonal", "CombatSliceHorizontal" }) do
+	combatSources[name] = loadPure("src/shared/Eldoria/AnimationClips/" .. name .. ".luau", name)
+end
+local combatClips = luau.load(fs.readFile("src/shared/Eldoria/CombatClips.luau"), {
+	debugName = "CombatClips",
+	environment = {
+		script = {
+			Parent = {
+				AnimationClips = combatSources,
+				MeleePoseData = meleePoseSubject.poses,
+				PoseSample = poseSample,
+			},
+		},
+		require = function(module: any): any
+			assert(
+				module == meleePoseSubject.poses
+					or module == poseSample
+					or module == combatSources.CombatChop
+					or module == combatSources.CombatSliceDiagonal
+					or module == combatSources.CombatSliceHorizontal,
+				"CombatClips may only require MeleePoseData, PoseSample and the three combat clips"
+			)
+			return module
+		end,
+	},
+	injectGlobals = true,
+})()
 local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDriver.luau"), {
 	debugName = "MeleePoseDriver",
 	environment = {
 		script = {
 			Parent = {
+				CombatClips = combatClips,
 				DirectionalPoseData = directionalPoseData,
 				MeleePoseData = poseDataMarker,
 				RaceSwordPoses = raceSwordPoses,
@@ -197,12 +227,12 @@ local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDrive
 		require = function(target: any): any
 			if target == poseSampleMarker then
 				return poseSample
-			elseif target == directionalPoseData or target == raceSwordPoses then
+			elseif target == combatClips or target == directionalPoseData or target == raceSwordPoses then
 				return target
 			end
 			assert(
 				target == poseDataMarker,
-				"MeleePoseDriver may only require MeleePoseData, DirectionalPoseData, RaceSwordPoses and PoseSample"
+				"MeleePoseDriver may only require CombatClips, MeleePoseData, DirectionalPoseData, RaceSwordPoses and PoseSample"
 			)
 			return meleePoseSubject.poses
 		end,
@@ -1020,6 +1050,13 @@ end
 -- The overhead strike of a sword from behind a worn shield: both variant clips on the same bodies and scripts.
 for _, case in ipairs(require("./shared/ShieldStrikeCases")) do
 	table.insert(suites, { case = case, subject = fighterSubject })
+end
+-- The library sword cuts behind the switch EldoriaLibraryCombat: retiming, choice of the clip, the real scripts, the mirror.
+local combatSubject = table.clone(fighterSubject)
+combatSubject.combat = combatClips
+combatSubject.sample = poseSample
+for _, case in ipairs(require("./shared/CombatClipsCases")) do
+	table.insert(suites, { case = case, subject = combatSubject })
 end
 -- The Orc's own sword and shield clips, his sword grip, and what both leave alone for the other races.
 for _, case in ipairs(require("./shared/OrcSwordPoseCases")) do
@@ -3950,6 +3987,26 @@ for _, case in ipairs(require("./shared/LocCases")) do
 			loc = loc,
 			read = fs.readFile,
 			travel = loadPure("src/server/TravelRules.luau", "TravelRules"),
+		},
+	})
+end
+
+-- UI frame art (issue #2): ids, catalog rows, PNG sizes, slice rects and scales, Loc keys of the settlement and quest windows.
+local uiFrameImages = loadPure("src/shared/Eldoria/UiFrameImages.luau", "UiFrameImages")
+for _, case in ipairs(require("./shared/UiFramesCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			frames = uiFrameImages,
+			loc = loc,
+			items = catalog,
+			questDefs = questDefs,
+			hideoutCosts = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout").COSTS,
+			settlementCosts = settlement.UPGRADE_COSTS,
+			read = fs.readFile,
+			json = function(text: string): any
+				return serde.decode("json", text)
+			end,
 		},
 	})
 end

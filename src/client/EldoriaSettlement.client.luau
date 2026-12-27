@@ -1,10 +1,16 @@
 --[[
-	Eldoria - Settlement chest panel (client presentation, issue #2). Session-only test slice.
+	Eldoria - Settlement window (client presentation, issue #2). Session-only test slice.
 	Opened by the server when the SettlementChest prompt is used. Sends intents only; every number
 	shown comes from the server state, and every request is checked again on the server.
 	Rarity: a rolled weapon in the chest shows "?" (its record is not sent); the inventory list names a rarity only when
 	the records of all carried stacks agree (WeaponConditionView.resolveStacks; without stack ids resolve). No wear bars.
 	Buttons use Activated, so mouse, touch and gamepad selection all work.
+	Look: ornate fantasy window (nine-slice art through UiFrames), banner title and tabs Lager / Werkbank / Versteck.
+	Texts are German first through Loc. Buttons stay TextButtons; their frame image is a sibling behind them (UiFrames.behind).
+	Content.Stash, Content.Depositable and Content.StashGrid are direct children of Content and hold only rows (fill and
+	fillGrid destroy every GuiObject child), so their backdrops are siblings. Tabs only toggle Visible of those siblings.
+	Cost chips show have/need only where the server state supplies "have" (next workbench level, next hideout stage).
+	Rendering: seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -28,19 +34,26 @@ local SettlementSession = require(Eldoria:WaitForChild("SettlementSession"))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
 local ShieldDefs = require(Eldoria:WaitForChild("ShieldDefs"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
+local UiFrames = require(script.Parent:WaitForChild("UiFrames"))
 local remotes = Eldoria:WaitForChild("SettlementRemotes")
 local requestRemote = remotes:WaitForChild("SettlementRequest")
 local updateRemote = remotes:WaitForChild("SettlementUpdate")
 local gotoRemote = remotes:WaitForChild("HideoutGoto")
 
-local WIDTH, HEIGHT = 600, 580
+local WIDTH, HEIGHT = 920, 640 -- design size; the UIScale fits it to the screen
+local WINDOW_TOP = 110 -- the window art starts below banner and tabs
 local CELL = 26 -- pixels per grid cell of the hideout stash
 local ROW_HEIGHT = 48
 local MAX_PER_REQUEST = 99
 local REPLY_TIMEOUT = 5
 local WATCH_INTERVAL = 0.2 -- seconds; the watch loop runs only while the panel is open
 local AMOUNTS =
-	{ { label = "1", value = 1 }, { label = "10", value = 10 }, { label = "All", value = MAX_PER_REQUEST } }
+	{ { name = "1", value = 1 }, { name = "10", value = 10 }, { name = "All", value = MAX_PER_REQUEST } }
+local GOLD = { 230, 196, 106 }
+local BUTTON_TEXT = { 255, 243, 212 }
+local GOOD = { 185, 220, 140 }
+local BAD = { 235, 110, 100 }
+local TAB_ORDER = { "stash", "bench", "hideout" }
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -50,25 +63,56 @@ local color = UiKit.color
 local state = nil -- latest server state
 local amount = 1
 local pendingId = nil -- opId (or refresh token) of the request in flight
+local tab = "stash"
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "EldoriaSettlement"
-gui.ResetOnSpawn = false
-gui.DisplayOrder = 20
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = playerGui
+local function make(className, props, parent)
+	local inst = Instance.new(className)
+	for key, value in pairs(props) do
+		inst[key] = value
+	end
+	inst.Parent = parent
+	return inst
+end
 
-local panel, content = UiKit.panel({
-	parent = gui,
-	name = "SettlementPanel",
-	title = "Settlement Chest",
-	size = UDim2.fromOffset(WIDTH, HEIGHT),
-	position = UDim2.fromScale(0.5, 0.5),
-	anchorPoint = Vector2.new(0.5, 0.5),
-	visible = false,
-})
+local gui = make("ScreenGui", {
+	Name = "EldoriaSettlement",
+	ResetOnSpawn = false,
+	DisplayOrder = 20,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+}, playerGui)
+
+local panel = make("Frame", {
+	Name = "SettlementPanel",
+	Size = UDim2.fromOffset(WIDTH, HEIGHT),
+	Position = UDim2.fromScale(0.5, 0.5),
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Visible = false,
+	ZIndex = 1,
+}, gui)
 panel.Active = true -- clicks on the panel do not reach the world
 CollectionService:AddTag(panel, "EldoriaCursorPanel") -- panels that need a free cursor while visible
+
+local windowFrame = UiFrames.image({
+	parent = panel,
+	name = "WindowFrame",
+	kind = "window",
+	size = UDim2.fromOffset(WIDTH, HEIGHT - WINDOW_TOP),
+	position = UDim2.fromOffset(0, WINDOW_TOP),
+	zIndex = 1,
+})
+if windowFrame == nil then
+	panel.BackgroundTransparency = 0 -- no art: a plain dark window
+	panel.BackgroundColor3 = color(palette.background)
+end
+local content = make("Frame", {
+	Name = "Content",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ZIndex = 2,
+}, panel)
 
 local scale = Instance.new("UIScale")
 scale.Parent = panel
@@ -78,6 +122,15 @@ local function fit()
 	local topLeft, bottomRight = GuiService:GetGuiInset()
 	local height = view.Y - topLeft.Y - bottomRight.Y -- the ScreenGui starts below the top bar
 	scale.Scale = math.clamp(math.min(view.X * 0.96 / WIDTH, height * 0.9 / HEIGHT), 0.4, 1)
+end
+
+local function L(key, args)
+	return Loc.format(key, args, player.LocaleId) or key
+end
+
+local function itemLabel(itemId)
+	local def = ItemData.Get(itemId)
+	return Loc.itemName(itemId, def and def.Name, player.LocaleId)
 end
 
 local function text(parent, name, position, size, value, textSize, rgb)
@@ -97,7 +150,16 @@ local function text(parent, name, position, size, value, textSize, rgb)
 	return label
 end
 
-local function button(parent, name, position, size, value, onClick)
+local function heading(label, rgb)
+	label.Font = Enum.Font.Fondamento
+	label.TextColor3 = color(rgb or GOLD)
+	return label
+end
+
+local frames = setmetatable({}, { __mode = "k" }) -- button -> its frame image (dimmed while disabled)
+
+-- A TextButton. frameKind = "button" puts the ornate frame behind it (a sibling image; see UiFrames.behind).
+local function button(parent, name, position, size, value, onClick, frameKind)
 	local b = Instance.new("TextButton")
 	b.Name = name
 	b.Position = position
@@ -106,23 +168,36 @@ local function button(parent, name, position, size, value, onClick)
 	b.BorderSizePixel = 0
 	b.Font = Enum.Font.GothamBold
 	b.TextSize = 14
-	b.TextColor3 = color(palette.text)
+	b.TextColor3 = color(if frameKind then BUTTON_TEXT else palette.text)
 	b.Text = value
 	b.ZIndex = 5
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 6)
-	corner.Parent = b
 	b.Parent = parent
+	if frameKind then
+		frames[b] = UiFrames.behind(b, frameKind)
+	end
+	if frames[b] == nil then
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 6)
+		corner.Parent = b
+	end
 	b.Activated:Connect(onClick)
 	return b
 end
 
+local function setUsable(b, usable)
+	b.Active = usable
+	b.AutoButtonColor = usable
+	b.TextTransparency = if usable then 0 else 0.5
+	UiFrames.setDim(frames[b], not usable)
+end
+
+-- A scrolling list that holds only rows. Its backdrop is a separate sibling in Content (never a child).
 local function list(name, x)
 	local frame = Instance.new("ScrollingFrame")
 	frame.Name = name
-	frame.Position = UDim2.fromOffset(x, 104)
-	frame.Size = UDim2.fromOffset(284, 212)
-	frame.BackgroundColor3 = color(palette.backgroundDeep)
+	frame.Position = UDim2.fromOffset(x, 212)
+	frame.Size = UDim2.fromOffset(360, 292)
+	frame.BackgroundTransparency = 1
 	frame.BorderSizePixel = 0
 	frame.ScrollBarThickness = 8
 	frame.CanvasSize = UDim2.new()
@@ -137,37 +212,80 @@ local function list(name, x)
 	return frame
 end
 
+-- Dark framed backdrop (panel art) in Content; nil without art.
+local function backdrop(name, x, y, w, h)
+	return UiFrames.image({
+		parent = content,
+		name = name,
+		kind = "panel",
+		size = UDim2.fromOffset(w, h),
+		position = UDim2.fromOffset(x, y),
+		zIndex = 1,
+	})
+end
+
+-- Banner title and tabs (above the window art).
+UiFrames.image({
+	parent = content,
+	name = "TitleBanner",
+	kind = "banner",
+	size = UDim2.fromOffset(460, 76),
+	position = UDim2.fromOffset((WIDTH - 460) / 2, 0),
+	zIndex = 6,
+})
+local titleLabel =
+	heading(text(content, "Title", UDim2.fromOffset(300, 6), UDim2.fromOffset(320, 48), "", 28))
+titleLabel.TextXAlignment = Enum.TextXAlignment.Center
+titleLabel.TextWrapped = false
+titleLabel.TextStrokeTransparency = 0.5
+titleLabel.ZIndex = 7
+
 text(
 	content,
 	"TestNotice",
-	UDim2.fromOffset(12, 4),
-	UDim2.fromOffset(390, 28),
+	UDim2.fromOffset(60, 564),
+	UDim2.fromOffset(500, 20),
 	"Testmodus: wird nicht gespeichert (test mode: not saved)",
-	14,
+	13,
 	palette.accent
 )
-text(
+local amountTitle = text(
 	content,
 	"AmountTitle",
-	UDim2.fromOffset(12, 38),
-	UDim2.fromOffset(60, 36),
-	"Amount",
-	14,
+	UDim2.fromOffset(664, 166),
+	UDim2.fromOffset(44, 30),
+	"",
+	13,
 	palette.textDim
 )
-local stashTitle = text(content, "StashTitle", UDim2.fromOffset(12, 80), UDim2.fromOffset(280, 22), "", 14)
-local bagTitle = text(content, "BagTitle", UDim2.fromOffset(304, 80), UDim2.fromOffset(280, 22), "", 14)
-local stashList = list("Stash", 12)
-local bagList = list("Depositable", 304)
-local levelLabel = text(content, "Level", UDim2.fromOffset(12, 322), UDim2.fromOffset(400, 22), "", 15)
-local costLabel = text(content, "Cost", UDim2.fromOffset(12, 344), UDim2.fromOffset(400, 22), "", 13)
-local messageLabel = text(content, "Message", UDim2.fromOffset(12, 374), UDim2.fromOffset(576, 50), "", 14)
+local stashTitle =
+	heading(text(content, "StashTitle", UDim2.fromOffset(64, 166), UDim2.fromOffset(380, 26), "", 17))
+local bagTitle =
+	heading(text(content, "BagTitle", UDim2.fromOffset(468, 166), UDim2.fromOffset(190, 26), "", 17))
+local stashBackdrop = backdrop("StashBackdrop", 60, 194, 396, 328)
+local bagBackdrop = backdrop("DepositableBackdrop", 464, 194, 396, 328)
+local stashList = list("Stash", 78)
+local bagList = list("Depositable", 482)
+local levelLabel =
+	heading(text(content, "Level", UDim2.fromOffset(64, 166), UDim2.fromOffset(500, 26), "", 20))
+local costLabel = heading(text(content, "Cost", UDim2.fromOffset(84, 424), UDim2.fromOffset(580, 26), "", 18))
+local messageLabel = text(content, "Message", UDim2.fromOffset(60, 526), UDim2.fromOffset(800, 36), "", 14)
 
 local hideoutLabel =
-	text(content, "HideoutStage", UDim2.fromOffset(12, 430), UDim2.fromOffset(330, 40), "", 14)
+	heading(text(content, "HideoutStage", UDim2.fromOffset(64, 166), UDim2.fromOffset(780, 26), "", 18))
 local hideoutCostLabel =
-	text(content, "HideoutCost", UDim2.fromOffset(12, 472), UDim2.fromOffset(576, 36), "", 13)
-local stashGridFrame = list("StashGrid", 12)
+	text(content, "HideoutCost", UDim2.fromOffset(250, 0), UDim2.fromOffset(400, 20), "", 13, BAD)
+hideoutCostLabel.ZIndex = 4
+local hideoutHint = text(
+	content,
+	"HideoutHint",
+	UDim2.fromOffset(64, 508),
+	UDim2.fromOffset(790, 18),
+	"",
+	12,
+	palette.textDim
+)
+local stashGridFrame = list("StashGrid", 78)
 stashGridFrame.Visible = false
 stashGridFrame.AutomaticCanvasSize = Enum.AutomaticSize.None
 for _, child in ipairs(stashGridFrame:GetChildren()) do
@@ -177,6 +295,25 @@ for _, child in ipairs(stashGridFrame:GetChildren()) do
 end
 local hideoutButton = nil
 
+-- Card hosts: everything rebuilt by renderBench / renderHideout lives in these; they are cleared on every render.
+local function host(name)
+	return make("Frame", {
+		Name = name,
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Active = false,
+		ZIndex = 3,
+		Visible = false,
+	}, content)
+end
+local benchHost = host("BenchCards")
+local hideoutHost = host("HideoutCards")
+local benchBackdrop = backdrop("UpgradeBackdrop", 60, 414, 800, 104)
+if benchBackdrop then
+	benchBackdrop.Visible = false
+end
+
 local actionButtons = {} -- every button that sends a request; disabled while one is in flight
 local upgradeButton = nil
 local amountButtons = {}
@@ -184,35 +321,26 @@ local amountButtons = {}
 local function applyEnabled()
 	local free = pendingId == nil
 	for _, b in ipairs(actionButtons) do
-		b.Active = free
-		b.AutoButtonColor = free
-		b.TextTransparency = if free then 0 else 0.5
+		setUsable(b, free)
 	end
 	if hideoutButton then
-		local usable = free
-			and hideoutButton:GetAttribute("Next") ~= nil
-			and state ~= nil
-			and state.hideout ~= nil
-			and SettlementSession.canAfford(state.hideout.cost)
-		hideoutButton.Active = usable
-		hideoutButton.AutoButtonColor = usable
-		hideoutButton.TextTransparency = if usable then 0 else 0.5
+		setUsable(
+			hideoutButton,
+			free
+				and hideoutButton:GetAttribute("Next") ~= nil
+				and state ~= nil
+				and state.hideout ~= nil
+				and SettlementSession.canAfford(state.hideout.cost)
+		)
 	end
 	if upgradeButton then
-		local usable = free and state ~= nil and SettlementSession.canAfford(state.cost)
-		upgradeButton.Active = usable
-		upgradeButton.AutoButtonColor = usable
-		upgradeButton.TextTransparency = if usable then 0 else 0.5
+		setUsable(upgradeButton, free and state ~= nil and SettlementSession.canAfford(state.cost))
 	end
 end
 
 local function showMessage(message, good)
 	messageLabel.Text = message or ""
 	messageLabel.TextColor3 = color(if good then palette.success else palette.danger)
-end
-
-local function L(key, args)
-	return Loc.format(key, args, player.LocaleId) or key
 end
 
 local function send(kind, itemId, quantity, toStage)
@@ -243,7 +371,7 @@ local function send(kind, itemId, quantity, toStage)
 			-- Never repeat an operation whose result is unknown; the next open or action shows the state.
 			pendingId = nil
 			applyEnabled()
-			showMessage("No answer from the server. Please reopen the chest.", false)
+			showMessage(L("settle.no_answer"), false)
 		end
 	end)
 end
@@ -278,7 +406,8 @@ local function refreshHeld()
 	end
 end
 
-local function fill(frame, entries, actionLabel, kind, emptyText)
+-- actionName is the instance name of the row button ("Take" / "Store"); its text is localised.
+local function fill(frame, entries, actionName, kind, emptyText)
 	for _, child in ipairs(frame:GetChildren()) do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -309,25 +438,26 @@ local function fill(frame, entries, actionLabel, kind, emptyText)
 		else
 			slot.setItem(entry.itemId, UiKit.shownRarity(entry.itemId))
 		end
-		local def = ItemData.Get(entry.itemId)
 		text(
 			row,
 			"Name",
 			UDim2.fromOffset(54, 0),
-			UDim2.new(1, -134, 1, 0),
-			(def and def.Name or entry.itemId) .. "  x" .. entry.count,
+			UDim2.new(1, -144, 1, 0),
+			itemLabel(entry.itemId) .. "  x" .. entry.count,
 			14
 		)
 		local b = button(
 			row,
-			actionLabel,
-			UDim2.new(1, -76, 0, 4),
-			UDim2.fromOffset(74, 40),
-			actionLabel,
+			actionName,
+			UDim2.new(1, -86, 0, 4),
+			UDim2.fromOffset(84, 40),
+			L(if kind == "deposit" then "settle.store" else "settle.take"),
 			function()
 				send(kind, entry.itemId, math.min(amount, entry.count, MAX_PER_REQUEST))
-			end
+			end,
+			"button"
 		)
+		b.TextSize = 13
 		table.insert(actionButtons, b)
 	end
 end
@@ -360,8 +490,7 @@ local function fillGrid(grid)
 	end
 	-- A placed cell shows the item icon and the quantity; an unplaced row keeps the item name.
 	local function cellButton(entry, position, size, named)
-		local def = ItemData.Get(entry.itemId)
-		local label = if named then (def and def.Name or entry.itemId) .. "  x" .. entry.quantity else ""
+		local label = if named then itemLabel(entry.itemId) .. "  x" .. entry.quantity else ""
 		local b = button(stashGridFrame, entry.itemId, position, size, label, function()
 			send("withdraw", entry.itemId, math.min(entry.quantity, MAX_PER_REQUEST))
 		end)
@@ -371,6 +500,18 @@ local function fillGrid(grid)
 		if named then
 			return
 		end
+		-- The slot art is a child under the icon: the button has no text of its own here.
+		local plate = UiFrames.image({
+			parent = b,
+			name = "SlotFrame",
+			kind = "slot",
+			size = UDim2.fromScale(1, 1),
+			pixelSize = Vector2.new(size.X.Offset, size.Y.Offset),
+			zIndex = 4,
+		})
+		if plate then
+			b.BackgroundTransparency = 1
+		end
 		-- The icon goes into its own square child: drawIcon deletes the GuiObject children of its container.
 		local edge = math.max(math.min(size.X.Offset, size.Y.Offset) - 6, 8)
 		local iconBox = Instance.new("Frame")
@@ -378,7 +519,7 @@ local function fillGrid(grid)
 		iconBox.BackgroundTransparency = 1
 		iconBox.Size = UDim2.fromOffset(edge, edge)
 		iconBox.Position = UDim2.fromOffset(3, 3)
-		iconBox.ZIndex = 4
+		iconBox.ZIndex = 5
 		iconBox.Parent = b
 		if not pcall(UiKit.drawIcon, iconBox, entry.itemId) then
 			iconBox:Destroy()
@@ -418,31 +559,213 @@ local function fillGrid(grid)
 	stashGridFrame.CanvasSize = UDim2.fromOffset(0, y)
 end
 
--- "Kosten: Wood 3/6, Stone 3/3" (have/needed) and, when something is short, "Es fehlt: Wood 3".
-local function costText(cost)
-	local parts, missing = {}, {}
+-- "Es fehlt: Holz 3" for the entries of a priced list that are short, or "".
+local function missingText(cost)
+	local missing = {}
 	for _, entry in ipairs(cost) do
-		local def = ItemData.Get(entry.itemId)
-		local name = def and def.Name or entry.itemId
-		table.insert(parts, string.format("%s %d/%d", name, entry.have, entry.count))
 		if entry.have < entry.count then
-			table.insert(missing, string.format("%s %d", name, entry.count - entry.have))
+			table.insert(missing, string.format("%s %d", itemLabel(entry.itemId), entry.count - entry.have))
 		end
 	end
-	local line = L("hideout.cost", { items = table.concat(parts, ", ") })
-	if #missing > 0 then
-		line ..= "\n" .. L("hideout.missing", { items = table.concat(missing, ", ") })
+	if #missing == 0 then
+		return ""
 	end
-	return line
+	return L("settle.missing", { items = table.concat(missing, ", ") })
+end
+
+-- Items of { [itemId] = count } as a sorted list without "have" (later stages: costs are shown without counts).
+local function plainCost(cost)
+	local out = {}
+	for itemId, count in pairs(cost or {}) do
+		table.insert(out, { itemId = itemId, count = count })
+	end
+	table.sort(out, function(a, b)
+		return a.itemId < b.itemId
+	end)
+	return out
+end
+
+local function clearHost(frame)
+	for _, child in ipairs(frame:GetChildren()) do
+		child:Destroy()
+	end
+end
+
+-- One cost chip: slot art with the item icon, the name and the amount. have == nil shows "x3" only; otherwise
+-- a check or cross with have / need (green when enough, red when short).
+local function chip(parent, name, x, y, width, itemId, count, have)
+	UiFrames.image({
+		parent = parent,
+		name = name .. "Slot",
+		kind = "slot",
+		size = UDim2.fromOffset(40, 40),
+		position = UDim2.fromOffset(x, y),
+		zIndex = 3,
+	})
+	local icon = make("Frame", {
+		Name = name .. "Icon",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(28, 28),
+		Position = UDim2.fromOffset(x + 6, y + 6),
+		ZIndex = 4,
+	}, parent)
+	if not pcall(UiKit.drawIcon, icon, itemId) then
+		icon:Destroy()
+	end
+	local nameLabel = text(
+		parent,
+		name .. "Name",
+		UDim2.fromOffset(x + 46, y),
+		UDim2.fromOffset(width - 46, 20),
+		itemLabel(itemId),
+		13
+	)
+	nameLabel.ZIndex = 4
+	nameLabel.TextWrapped = false
+	local value, rgb = "x" .. count, palette.textDim
+	if have ~= nil then
+		local enough = have >= count
+		value = string.format("%s %d / %d", if enough then "✓" else "×", have, count)
+		rgb = if enough then GOOD else BAD
+	end
+	local countLabel = text(
+		parent,
+		name .. "Count",
+		UDim2.fromOffset(x + 46, y + 20),
+		UDim2.fromOffset(width - 46, 20),
+		value,
+		13,
+		rgb
+	)
+	countLabel.ZIndex = 4
+	countLabel.TextWrapped = false
+	countLabel.Font = Enum.Font.GothamBold
+end
+
+local function renderBench()
+	clearHost(benchHost)
+	if state == nil then
+		levelLabel.Text, costLabel.Text = "", ""
+		return
+	end
+	local maxLevel = math.clamp(state.maxLevel or 1, 1, 5)
+	levelLabel.Text = L("settle.level_line", { level = state.workbenchLevel, max = state.maxLevel })
+	local gap = 16
+	local cardWidth = math.floor((800 - (maxLevel - 1) * gap) / maxLevel)
+	for level = 1, maxLevel do
+		local x = 60 + (level - 1) * (cardWidth + gap)
+		local name = "Level" .. level
+		UiFrames.image({
+			parent = benchHost,
+			name = name .. "Card",
+			kind = "panel",
+			size = UDim2.fromOffset(cardWidth, 204),
+			position = UDim2.fromOffset(x, 198),
+			zIndex = 1,
+		})
+		local title = heading(
+			text(
+				benchHost,
+				name .. "Title",
+				UDim2.fromOffset(x + 22, 214),
+				UDim2.fromOffset(cardWidth - 44, 26),
+				L("settle.level_card", { level = level }),
+				20
+			)
+		)
+		title.ZIndex = 4
+		local statusKey, statusColor, statusMark = "settle.level_locked", palette.textDim, ""
+		if level <= state.workbenchLevel then
+			statusKey, statusColor, statusMark = "settle.level_done", GOOD, "✓ "
+		elseif level == state.workbenchLevel + 1 then
+			statusKey, statusColor = "settle.level_next", GOLD
+		end
+		local status = text(
+			benchHost,
+			name .. "Status",
+			UDim2.fromOffset(x + 22, 242),
+			UDim2.fromOffset(cardWidth - 44, 20),
+			statusMark .. L(statusKey),
+			13,
+			statusColor
+		)
+		status.ZIndex = 4
+		-- Recipe unlocks from the shared recipe data: level 1 = the recipes without a workbench level.
+		local names = {}
+		for product, recipe in pairs(ItemData.Recipes or {}) do
+			if (recipe.workbenchLevel or 1) == level and level > 1 then
+				table.insert(names, { id = product, label = itemLabel(product) })
+			end
+		end
+		table.sort(names, function(a, b)
+			return a.label < b.label
+		end)
+		if level == 1 then
+			local basic = text(
+				benchHost,
+				name .. "Basic",
+				UDim2.fromOffset(x + 22, 276),
+				UDim2.fromOffset(cardWidth - 44, 22),
+				L("settle.basic_recipes"),
+				14
+			)
+			basic.ZIndex = 4
+		end
+		for index, entry in ipairs(names) do
+			if index > 5 then
+				break
+			end
+			local y = 270 + (index - 1) * 28
+			local icon = make("Frame", {
+				Name = name .. "Icon" .. index,
+				BackgroundTransparency = 1,
+				Size = UDim2.fromOffset(24, 24),
+				Position = UDim2.fromOffset(x + 22, y),
+				ZIndex = 4,
+			}, benchHost)
+			if not pcall(UiKit.drawIcon, icon, entry.id) then
+				icon:Destroy()
+			end
+			local label = text(
+				benchHost,
+				name .. "Recipe" .. index,
+				UDim2.fromOffset(x + 52, y + 2),
+				UDim2.fromOffset(cardWidth - 74, 20),
+				entry.label,
+				14
+			)
+			label.ZIndex = 4
+			label.TextWrapped = false
+		end
+	end
+	if state.cost then
+		costLabel.Text = L("settle.upgrade_title", { level = state.workbenchLevel + 1 })
+		for index, entry in ipairs(state.cost) do
+			chip(
+				benchHost,
+				"Cost" .. index,
+				84 + (index - 1) * 200,
+				458,
+				190,
+				entry.itemId,
+				entry.count,
+				entry.have
+			)
+		end
+	else
+		costLabel.Text = L("settle.bench_max")
+	end
 end
 
 local function renderHideout()
 	local hideout = state and state.hideout
 	hideoutButton:SetAttribute("Next", nil)
 	hideoutCostLabel.Text = ""
+	clearHost(hideoutHost)
 	if hideout == nil then
 		hideoutLabel.Text = L("hideout.no_stage")
 		hideoutButton.Text = L("hideout.unavailable")
+		hideoutButton.Position = UDim2.fromOffset(672, 225)
 		return
 	end
 	local rank = table.find(Hideout.STAGES, hideout.stage) or 1
@@ -455,67 +778,148 @@ local function renderHideout()
 		})
 		else L("hideout.title") .. ": " .. L("hideout.no_stage")
 	local nextStage = Hideout.STAGES[rank + 1]
+	local buttonRow = if nextStage then rank else 3 -- row of the next stage (rows are campfire, tent, house)
+	for index = 1, 3 do
+		local stage = Hideout.STAGES[index + 1]
+		local rowY = 198 + (index - 1) * 104
+		local name = "Stage" .. index
+		UiFrames.image({
+			parent = hideoutHost,
+			name = name .. "Card",
+			kind = "panel",
+			size = UDim2.fromOffset(800, 98),
+			position = UDim2.fromOffset(60, rowY),
+			zIndex = 1,
+		})
+		local title = heading(
+			text(
+				hideoutHost,
+				name .. "Title",
+				UDim2.fromOffset(84, rowY + 20),
+				UDim2.fromOffset(160, 28),
+				L("hideout.stage." .. stage),
+				20
+			)
+		)
+		title.ZIndex = 4
+		local gw, gh = Hideout.grid(stage)
+		local cells = text(
+			hideoutHost,
+			name .. "Cells",
+			UDim2.fromOffset(84, rowY + 52),
+			UDim2.fromOffset(160, 20),
+			L("settle.cells", { count = (gw or 0) * (gh or 0) }),
+			13,
+			palette.textDim
+		)
+		cells.ZIndex = 4
+		if rank >= index + 1 then
+			local built = text(
+				hideoutHost,
+				name .. "Built",
+				UDim2.fromOffset(250, rowY + 36),
+				UDim2.fromOffset(400, 24),
+				"✓ " .. L("settle.stage_built"),
+				15,
+				GOOD
+			)
+			built.ZIndex = 4
+		else
+			local isNext = nextStage == stage
+			local entries = if isNext then hideout.cost else plainCost(Hideout.cost(stage))
+			for k, entry in ipairs(entries or {}) do
+				chip(
+					hideoutHost,
+					name .. "Chip" .. k,
+					250 + (k - 1) * 134,
+					rowY + 14,
+					128,
+					entry.itemId,
+					entry.count,
+					if isNext then entry.have else nil
+				)
+			end
+			if isNext and hideout.cost and hideout.canPurchase ~= false then
+				hideoutCostLabel.Text = missingText(hideout.cost)
+				hideoutCostLabel.Position = UDim2.fromOffset(250, rowY + 56)
+			end
+		end
+	end
+	hideoutButton.Position = UDim2.fromOffset(672, 198 + (buttonRow - 1) * 104 + 27)
 	if nextStage and hideout.canPurchase == false then
 		hideoutButton.Text = L("hideout.unavailable") -- the server said purchases are off here: no button to press
 	elseif nextStage then
 		hideoutButton.Text = L("hideout.buy", { stage = L("hideout.stage." .. nextStage) })
 		hideoutButton:SetAttribute("Next", nextStage)
-		if hideout.cost then
-			hideoutCostLabel.Text = costText(hideout.cost)
-			hideoutCostLabel.TextColor3 =
-				color(if SettlementSession.canAfford(hideout.cost) then palette.textDim else palette.danger)
-		end
 	else
 		hideoutButton.Text = L("hideout.maxed")
 	end
 end
 
+-- Shows the page of the selected tab: only Visible flags of Content's children change.
+local tabButtons = {}
+local function applyTab()
+	local stash, bench, hideout = tab == "stash", tab == "bench", tab == "hideout"
+	local grid = state ~= nil and state.stashGrid ~= nil
+	local function show(items, visible)
+		for i = 1, 8 do
+			if items[i] ~= nil then
+				items[i].Visible = visible
+			end
+		end
+	end
+	stashList.Visible = stash and not grid
+	stashGridFrame.Visible = stash and grid
+	bagList.Visible = stash
+	show({ stashTitle, bagTitle, amountTitle, stashBackdrop, bagBackdrop }, stash)
+	show(amountButtons, stash)
+	show({ levelLabel, costLabel, upgradeButton, benchHost, benchBackdrop }, bench)
+	show({ hideoutLabel, hideoutCostLabel, hideoutHint, hideoutButton, hideoutHost }, hideout)
+	for id, b in pairs(tabButtons) do
+		local selected = id == tab
+		b.TextColor3 = color(if selected then GOLD else palette.textDim)
+		local image = frames[b]
+		if image then
+			image.ImageColor3 = if selected
+				then Color3.fromRGB(255, 255, 255)
+				else Color3.fromRGB(150, 150, 150)
+		end
+	end
+end
+
 local function render()
 	table.clear(actionButtons)
+	titleLabel.Text = L("settle.title")
+	amountTitle.Text = L("settle.amount")
+	hideoutHint.Text = L("settle.hideout_hint")
 	if state == nil then
-		fill(stashList, {}, "Take", "withdraw", "Not available")
-		fill(bagList, {}, "Store", "deposit", "Not available")
-		levelLabel.Text, costLabel.Text = "", ""
-		stashGridFrame.Visible = false
-		stashList.Visible = true
+		fill(stashList, {}, "Take", "withdraw", L("settle.unavailable"))
+		fill(bagList, {}, "Store", "deposit", L("settle.unavailable"))
+		stashTitle.Text, bagTitle.Text = "", ""
+		renderBench()
 		renderHideout()
+		applyTab()
 		applyEnabled()
 		return
 	end
-	bagTitle.Text = "Inventory (can be stored)"
+	bagTitle.Text = L("settle.bag_title")
 	if state.stashGrid then
 		stashTitle.Text = L("hideout.grid_title", { stacks = state.stacks })
-		stashList.Visible = false
-		stashGridFrame.Visible = true
 		fillGrid(state.stashGrid)
 	else
-		stashTitle.Text = string.format("Chest (%d/%d stacks)", state.stacks, state.capacity)
-		stashGridFrame.Visible = false
-		stashList.Visible = true
-		fill(stashList, state.stash, "Take", "withdraw", "The chest is empty.")
+		stashTitle.Text = L("settle.chest_title", { stacks = state.stacks, capacity = state.capacity })
+		fill(stashList, state.stash, "Take", "withdraw", L("settle.chest_empty"))
 	end
-	renderHideout()
 	fill(
 		bagList,
 		state.depositable,
 		"Store",
 		"deposit",
-		if state.depositEnabled then "Nothing to store." else "Storing is disabled outside Studio."
+		L(if state.depositEnabled then "settle.bag_empty" else "settle.store_disabled")
 	)
-	levelLabel.Text = string.format("Workbench level %d/%d", state.workbenchLevel, state.maxLevel)
-	if state.cost then
-		local parts = {}
-		for _, entry in ipairs(state.cost) do
-			local def = ItemData.Get(entry.itemId)
-			table.insert(
-				parts,
-				string.format("%s %d/%d", def and def.Name or entry.itemId, entry.have, entry.count)
-			)
-		end
-		costLabel.Text = "Upgrade cost (from inventory): " .. table.concat(parts, ", ")
-	else
-		costLabel.Text = "Highest level reached."
-	end
+	renderBench()
+	renderHideout()
+	applyTab()
 	applyEnabled()
 end
 
@@ -563,49 +967,78 @@ local function watch()
 	end)
 end
 
-button(content, "Close", UDim2.new(1, -92, 0, 6), UDim2.fromOffset(80, 36), "Close", close)
+button(
+	content,
+	"Close",
+	UDim2.fromOffset(WIDTH - 60 - 112, 64),
+	UDim2.fromOffset(112, 40),
+	L("settle.close"),
+	close,
+	"button"
+)
 upgradeButton = button(
 	content,
 	"Upgrade",
-	UDim2.new(1, -152, 0, 324),
-	UDim2.fromOffset(140, 42),
-	"Upgrade",
+	UDim2.fromOffset(676, 454),
+	UDim2.fromOffset(170, 46),
+	L("settle.upgrade"),
 	function()
 		if state and SettlementSession.canAfford(state.cost) then
 			send("upgrade")
 		end
-	end
+	end,
+	"button"
 )
 hideoutButton = button(
 	content,
 	"HideoutBuy",
-	UDim2.new(1, -252, 0, 432),
-	UDim2.fromOffset(240, 36),
+	UDim2.fromOffset(672, 225),
+	UDim2.fromOffset(170, 44),
 	"",
 	function()
 		local nextStage = hideoutButton:GetAttribute("Next")
 		if state and nextStage then
 			send("purchase", nil, nil, nextStage)
 		end
-	end
+	end,
+	"button"
 )
-hideoutButton.TextSize = 12
+hideoutButton.TextSize = 13
 for index, option in ipairs(AMOUNTS) do
 	local b = button(
 		content,
-		"Amount" .. option.label,
-		UDim2.fromOffset(76 + (index - 1) * 62, 38),
-		UDim2.fromOffset(56, 36),
-		option.label,
+		"Amount" .. option.name,
+		UDim2.fromOffset(706 + (index - 1) * 48, 164),
+		UDim2.fromOffset(44, 30),
+		if option.value == MAX_PER_REQUEST then L("settle.amount_all") else option.name,
 		function()
 			amount = option.value
 			for i, other in ipairs(amountButtons) do
-				other.TextColor3 = color(if AMOUNTS[i].value == amount then palette.accent else palette.text)
+				other.TextColor3 = color(if AMOUNTS[i].value == amount then GOLD else BUTTON_TEXT)
 			end
-		end
+		end,
+		"button"
 	)
-	b.TextColor3 = color(if option.value == amount then palette.accent else palette.text)
+	b.TextColor3 = color(if option.value == amount then GOLD else BUTTON_TEXT)
 	amountButtons[index] = b
+end
+-- Tabs sit on top of the window art; the selected one is brighter.
+for index, id in ipairs(TAB_ORDER) do
+	local b = button(
+		content,
+		"Tab" .. id,
+		UDim2.fromOffset(64 + (index - 1) * 154, 62),
+		UDim2.fromOffset(150, 48),
+		L("settle.tab." .. id),
+		function()
+			tab = id
+			applyTab()
+		end,
+		"tab"
+	)
+	b.TextSize = 16
+	b.Font = Enum.Font.Fondamento
+	tabButtons[id] = b
 end
 
 updateRemote.OnClientEvent:Connect(function(update)
@@ -617,7 +1050,7 @@ updateRemote.OnClientEvent:Connect(function(update)
 		state = update.state
 		fit()
 		render()
-		showMessage(if state then "" else "Your inventory is not loaded yet.", false)
+		showMessage(if state then "" else L("settle.not_loaded"), false)
 		setOpen(true)
 		chestPosition, chestRange = update.position, update.range
 		watch()
@@ -647,6 +1080,11 @@ updateRemote.OnClientEvent:Connect(function(update)
 					"hideout.stash_shield_cap",
 					{ count = Settlement.STASH_SHIELD_CAP }
 				)
+				elseif type(update.code) == "string" and Loc.format(
+					"settle.msg." .. update.code,
+					nil,
+					player.LocaleId
+				) then L("settle.msg." .. update.code)
 				else update.message,
 			update.ok == true and update.code ~= "partial"
 		)
@@ -664,7 +1102,7 @@ local gotoButton = button(
 	gui,
 	"HideoutGo",
 	UDim2.new(0, 12, 0.62, 0),
-	UDim2.fromOffset(170, 34),
+	UDim2.fromOffset(190, 40),
 	L("hideout.go"),
 	function()
 		if os.clock() < gotoReadyAt then
@@ -672,12 +1110,12 @@ local gotoButton = button(
 		end
 		gotoReadyAt = os.clock() + GOTO_COOLDOWN
 		gotoRemote:FireServer()
-	end
+	end,
+	"button"
 )
 gotoButton.TextSize = 13
-gotoButton.BackgroundTransparency = 0.1
 local function showGoto()
-	gotoButton.Visible = player:GetAttribute(GOTO_ATTRIBUTE) ~= nil
+	gotoButton.Visible = player:GetAttribute(GOTO_ATTRIBUTE) ~= nil -- the frame image behind it follows Visible
 end
 player:GetAttributeChangedSignal(GOTO_ATTRIBUTE):Connect(showGoto)
 showGoto()
