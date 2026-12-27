@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
+import zlib from 'node:zlib';
 
 const root = path.resolve(import.meta.dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p));
@@ -116,3 +117,34 @@ for (const [id, name, parts = 12] of FUR_SPECIES) {
     assert.equal(res.glbPrimitives, parts);
   });
 }
+
+// The wolf's islands cover only a few percent of its atlas: every other texel must be padding, or downscaled maps darken.
+// Decodes the PNGs as fur_texture.write_png writes them (8 bit, one IDAT, filter 0).
+function pixels(p) {
+  const buf = read(p);
+  const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20), ch = buf[25] === 0 ? 1 : 3;
+  const idat = [];
+  for (let at = 8; at < buf.length; at += 12 + buf.readUInt32BE(at)) {
+    if (buf.toString('latin1', at + 4, at + 8) === 'IDAT') idat.push(buf.subarray(at + 8, at + 8 + buf.readUInt32BE(at)));
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idat));
+  assert.equal(raw.length, h * (w * ch + 1), p);
+  const texels = new Set();
+  for (let y = 0; y < h; y += 1) {
+    const row = y * (w * ch + 1);
+    assert.equal(raw[row], 0, `${p}: PNG filter of row ${y}`);
+    for (let x = 0; x < w; x += 1) texels.add(raw.subarray(row + 1 + x * ch, row + 1 + (x + 1) * ch).join(','));
+  }
+  return [...texels];
+}
+
+test('wolf maps: no empty texel, only spec material colours and roughness, flat normals', () => {
+  const { materials } = JSON.parse(read('assets/specs/creatures-wolf-v1.json').toString('utf8'));
+  const map = (role) => pixels(`assets/textures/creatures/creatures-wolf-v1/creatures-wolf-v1_${role}.png`);
+  const colours = new Set(materials.map((m) => m.srgb255.join(',')));
+  // half a step of slack: the generator rounds float32 half-to-even (0.3 is written as 76, not 77)
+  const rough = (v) => materials.some((m) => Math.abs(Number(v) - m.roughness * 255) <= 0.501);
+  assert.deepEqual(map('color').filter((v) => !colours.has(v)), []);
+  assert.deepEqual(map('roughness').filter((v) => !rough(v)), []);
+  assert.deepEqual(map('normal'), ['128,128,255']);
+});

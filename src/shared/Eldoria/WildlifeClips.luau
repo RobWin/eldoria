@@ -231,12 +231,13 @@ local LIE_UP = {
 local LIE_TAILED = { half = true, down = true, rise = true, m4 = true, m5 = true, m6 = true }
 local LIE_NECK = { k1 = { -6, 0, 0 }, k2 = { -4, 0, 0 }, front = { -2, 0, 0 }, rise = { 8, 0, 0 } }
 
-local function lieStages(foldF: { number }, foldB: { number }): { [string]: any }
+local function lieStages(foldF: { number }, foldB: { number }, kneel: { number }?): { [string]: any }
+	local k: { number } = kneel or { -60, -130 } -- Knee_F while the front end kneels (stages k1, k2)
 	local front = { Shoulder_F = foldF[1], Knee_F = foldF[2] }
 	local st: { [string]: any } = {
 		stand = {},
-		k1 = { Shoulder_F = 0.25 * foldF[1], Knee_F = -60 },
-		k2 = { Shoulder_F = 0.4 * foldF[1], Knee_F = -130 },
+		k1 = { Shoulder_F = 0.25 * foldF[1], Knee_F = k[1] },
+		k2 = { Shoulder_F = 0.4 * foldF[1], Knee_F = k[2] },
 		front = front,
 		half = with(front, { Hip_B = 0.5 * foldB[1], Knee_B = 0.5 * foldB[2] }),
 		down = with(front, { Hip_B = foldB[1], Knee_B = foldB[2] }),
@@ -264,9 +265,10 @@ local function lieClip(
 	necks: { any },
 	pitches: { [string]: number },
 	tail: { number },
-	tailPose: any
+	tailPose: any,
+	kneel: { number }?
 ): Clip
-	local st = lieStages(foldF, foldB)
+	local st = lieStages(foldF, foldB, kneel)
 	local function d(stage: string, neck: any?): any
 		local joints = with(st[stage], if neck then { Neck = neck } else {})
 		if LIE_TAILED[stage] then
@@ -509,18 +511,18 @@ local LIE_PITCH = {
 		m6 = -31.0,
 	},
 	Wolf = {
-		m0 = 1.0,
-		k1 = -1.2,
-		m1 = -9.5,
-		k2 = -22.5,
-		m2 = -12.8,
-		front = -23.8,
-		m3 = -18.2,
-		half = -10.3,
-		m4 = -2.0,
-		m5 = -2.4,
-		rise = -10.8,
-		m6 = -18.3,
+		m0 = 0.5,
+		k1 = 0.1,
+		m1 = -0.3,
+		k2 = -1.1,
+		m2 = -8.9,
+		front = -17.4,
+		m3 = -17.0,
+		half = -17.1,
+		m4 = -12.3,
+		m5 = -13.8,
+		rise = -17.4,
+		m6 = -17.1,
 	},
 	Pig = {
 		m0 = -0.7,
@@ -1088,12 +1090,13 @@ local function quadClips(species: string): { [string]: Clip }
 		)
 		out.rest = lieClip(
 			12,
-			{ 100, -60 },
-			{ 40, -150 },
+			{ 88, -88 },
+			{ 75, 0 },
 			{ { -10, 0, 0 }, { -4, 40, 4 }, { -8, 62, 6 } },
 			LIE_PITCH.Wolf,
 			{ 6, 5, 3 },
-			{ Tail1 = { 0, 40, 0 } }
+			{ Tail1 = { -30, 40, 0 } },
+			{ -30, -50 }
 		)
 		out.lookaround = quadLook(2.5, 40, 38)
 		out.shake = quadBodyShake(2, 10)

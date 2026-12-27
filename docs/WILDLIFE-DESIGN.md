@@ -98,6 +98,10 @@ Twelve species with fur or feather textures: deer, roe deer, rabbit, wolf, pig, 
 parts) and hen, rooster, goose (rig `Bird`, 10 parts). All live in `workspace.Wildlife`, are server-owned, cannot be
 damaged and give no loot. What a place gets depends on its role (`WildlifeRules.MODES`):
 
+The wolf has a new toy-style mesh with flat colour textures that is NOT yet uploaded: the game still loads the previous
+mesh 133244102577103, and the wolf block of `WildlifeManifest` (measured from the new mesh) does not fit it until the
+new mesh is uploaded.
+
 | Role | Animals |
 |---|---|
 | hub | Showcase only: one tame animal of each species on a ring (about 44-68 studs) around the first SpawnLocation |
@@ -133,7 +137,9 @@ generated `WildlifeManifest`. A species with `assetId = 0` (not uploaded yet) is
 warning.
 
 `export_wildlife.py` writes the upload GLBs from the `*-fur.blend` files with the colour, normal and roughness map
-embedded. The manifest holds the fur-textured uploads of 2026-12-26 (assets/catalog/roblox-asset-ids.md).
+embedded. The manifest holds the ids of the fur-textured uploads of 2026-12-26 (assets/catalog/roblox-asset-ids.md).
+Exception: the wolf's new toy-style mesh with flat colour textures is NOT yet uploaded; its manifest block does not fit
+the uploaded mesh 133244102577103 until the upload.
 
 Interim deviations from the plan above:
 

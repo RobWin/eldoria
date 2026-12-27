@@ -1,113 +1,158 @@
 {
  "assetId": "creatures-wolf-v1",
  "generator": "tools/gen/creatures/fur_species.py + tools/gen/creatures/fur_wolf.py",
- "provenance": "procedural fur maps, own work (hash noise, no randomness); owner reference photos were looked at for colour only, nothing sampled, copied or stored. Project licence applies; no third-party rights",
+ "provenance": "procedural colour maps, own work: flat material colours of the toy-style source mesh (chosen after the owner's design sheet, nothing sampled, copied or stored). Project licence applies; no third-party rights",
  "licence": "project licence; no third-party assets, textures or photographs",
  "sizePx": 1024,
  "uvLayer": "FurUV",
  "material": "Wolf_Fur",
  "sourceBlend": {
   "path": "assets/source/eldoria-creatures-wolf-v1.blend",
-  "sha256": "fc880d4329a3cf2ba674a0fb5e827f0c6a5cbb3733527b7dc822933f4a474016"
+  "sha256": "3b2238c227bdccb271f618b92eeb6f131dc0ed595db87737e2f99104bf5f1b7a"
  },
  "furBlend": {
   "path": "assets/source/creatures-wolf-v1-fur.blend",
-  "sha256": "a1d28cda4d8573be0a6a9dc9d6fe923526c183a03eae1eb9fd5d4c67f7a79032"
+  "sha256": "8c107b383955292559081067025aebf7b5bf58fee07cd53b289c30b92a5e5bea"
  },
  "maps": {
   "color": {
    "file": "creatures-wolf-v1_color.png",
-   "sha256": "1d3129583e1d46e35b0bedb3547df54a90a32a75cb0830727898ad60540826d6",
-   "bytes": 1393664
+   "sha256": "7f8c6b664d64b6efb23340445608053fb9c9e80e70cdb0e2e071bed9120aad71",
+   "bytes": 56492
   },
   "normal": {
    "file": "creatures-wolf-v1_normal.png",
-   "sha256": "b2245d0421b664ff9eccdf9d7e8930562d5c7a6ad8457dfd62d34bce4481ebd8",
-   "bytes": 1979915
+   "sha256": "2f783ab82c440d892706ae80d21f22b1f41113a2c82cecc5b686a8ed8527e2fc",
+   "bytes": 4553
   },
   "roughness": {
    "file": "creatures-wolf-v1_roughness.png",
-   "sha256": "e8683bf8aa78015ffc5d902c9574d063b6edc71ed7a8ecb000e327514b23d9eb",
-   "bytes": 495838
+   "sha256": "a9438a1ab2a38dc0c34847fa0f0196b6d1c64931211eae014f32876d069da3b0",
+   "bytes": 11954
   }
  },
  "measurements": {
   "uvOverlapTexels": 0,
-  "coverage": 0.6677,
-  "metresPerTexel": 0.00318,
-  "triangles": 7864,
+  "coverage": 0.0342,
+  "metresPerTexel": 0.02228,
+  "triangles": 6538,
   "meanSrgb": [
-   0.515,
-   0.484,
-   0.435
+   0.612,
+   0.576,
+   0.59
   ],
   "geometryChanged": false,
-  "unwrapRepairedComponents": 2,
+  "unwrapRepairedComponents": 0,
   "probes": {
-   "nose": {
-    "point": [
-     0.0082,
-     -0.9779,
-     1.0015
-    ],
-    "faces": 36,
+   "Wolf_Black": {
+    "texels": 220,
+    "faces": 119,
     "meanSrgb": [
-     0.086,
-     0.074,
-     0.07
-    ]
+     0.078,
+     0.067,
+     0.078
+    ],
+    "maxError": 0.0
    },
-   "saddle": {
-    "point": [
-     0.0,
-     -0.224,
-     0.9386
-    ],
-    "faces": 7,
+   "Wolf_Ear": {
+    "texels": 188,
+    "faces": 28,
     "meanSrgb": [
-     0.265,
-     0.246,
-     0.224
-    ]
+     0.627,
+     0.384,
+     0.322
+    ],
+    "maxError": 0.0
    },
-   "flank": {
-    "point": [
-     -0.2128,
-     0.42,
-     0.7616
-    ],
-    "faces": 14,
+   "Wolf_Eye": {
+    "texels": 47,
+    "faces": 27,
     "meanSrgb": [
-     0.497,
-     0.466,
-     0.418
-    ]
+     0.149,
+     0.588,
+     0.941
+    ],
+    "maxError": 0.0
    },
-   "chest": {
-    "point": [
-     0.0,
-     -0.6384,
-     0.8008
-    ],
-    "faces": 10,
+   "Wolf_Fur": {
+    "texels": 13129,
+    "faces": 1896,
     "meanSrgb": [
-     0.688,
-     0.661,
-     0.601
-    ]
+     0.443,
+     0.424,
+     0.478
+    ],
+    "maxError": 0.0
    },
-   "cheek": {
-    "point": [
-     -0.1774,
-     -0.5564,
-     0.9388
-    ],
-    "faces": 10,
+   "Wolf_FurBeige": {
+    "texels": 10797,
+    "faces": 1907,
     "meanSrgb": [
-     0.899,
-     0.864,
-     0.792
-    ]
+     0.792,
+     0.737,
+     0.702
+    ],
+    "maxError": 0.0
+   },
+   "Wolf_FurDark": {
+    "texels": 549,
+    "faces": 337,
+    "meanSrgb": [
+     0.188,
+     0.169,
+     0.196
+    ],
+    "maxError": 0.0
+   },
+   "Wolf_FurDeep": {
+    "texels": 3176,
+    "faces": 497,
+    "meanSrgb": [
+     0.373,
+     0.353,
+     0.412
+    ],
+    "maxError": 0.0
+   },
+   "Wolf_FurGrey": {
+    "texels": 1931,
+    "faces": 250,
+    "meanSrgb": [
+     0.643,
+     0.616,
+     0.647
+    ],
+    "maxError": 0.0
+   },
+   "Wolf_FurLight": {
+    "texels": 4766,
+    "faces": 626,
+    "meanSrgb": [
+     0.855,
+     0.812,
+     0.788
+    ],
+    "maxError": 0.0
+   },
+   "Wolf_FurPale": {
+    "texels": 995,
+    "faces": 127,
+    "meanSrgb": [
+     0.776,
+     0.737,
+     0.725
+    ],
+    "maxError": 0.0
+   },
+   "Wolf_Scar": {
+    "texels": 67,
+    "faces": 42,
+    "meanSrgb": [
+     0.651,
+     0.345,
+     0.243
+    ],
+    "maxError": 0.0
    }
   }
  },

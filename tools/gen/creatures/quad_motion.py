@@ -109,8 +109,8 @@ def _graze(dur, down, sweeps, lift_look=(8, 30), front=None, pitch=-6):
 # finished lie per species: duration, (Shoulder_F, Knee_F), (Hip_B, Knee_B), the three resting neck poses, tail layer
 # and a fixed tail pose; the folds come from a sweep against the meshes (no leg above the back, belly on the ground)
 LIES = {
-    "wolf": dict(dur=12.0, fold=((100, -60), (40, -150)), necks=((-10, 0, 0), (-4, 40, 4), (-8, 62, 6)),
-                 tail=(6, 5, 3), tail_pose={"Tail1": (0, 40, 0)}),
+    "wolf": dict(dur=12.0, fold=((88, -88), (75, 0)), kneel=(-30.0, -50.0), necks=((-10, 0, 0), (-4, 40, 4), (-8, 62, 6)),
+                 tail=(6, 5, 3), tail_pose={"Tail1": (-30, 40, 0)}),
     "pig": dict(dur=12.0, fold=((50, -150), (70, -10)), necks=((-10, 0, 0), (-14, 20, 2), (-8, 36, 3)), tail=(14, 10, 3)),
     "sheep": dict(dur=12.0, fold=((50, -135), (78, -20)), necks=((6, 0, 0), (4, 22, 2), (2, -26, -2)), tail=(4, 3, 2)),
     "goat": dict(dur=12.0, fold=((65, -155), (80, 0)), necks=((6, 0, 0), (4, 30, 3), (4, -34, -3)), tail=(6, 5, 3)),
@@ -119,7 +119,7 @@ LIES = {
 }
 # root pitch per lie stage (wm.LIE_STAGE_NAMES), solved against the meshes by solve_lie_pitch.py
 LIE_PITCH = {
-    "wolf": {"m0": 1.0, "k1": -1.2, "m1": -9.5, "k2": -22.5, "m2": -12.8, "front": -23.8, "m3": -18.2, "half": -10.3, "m4": -2.0, "m5": -2.4, "rise": -10.8, "m6": -18.3},
+    "wolf": {"m0": 0.5, "k1": 0.1, "m1": -0.3, "k2": -1.1, "m2": -8.9, "front": -17.4, "m3": -17.0, "half": -17.1, "m4": -12.3, "m5": -13.8, "rise": -17.4, "m6": -17.1},
     "pig": {"m0": -0.7, "k1": -3.5, "m1": -10.1, "k2": -10.3, "m2": -12.0, "front": -14.3, "m3": -15.9, "half": -15.8, "m4": -12.5, "m5": -13.5, "rise": -16.0, "m6": -15.7},
     "sheep": {"m0": -0.9, "k1": -4.2, "m1": -11.6, "k2": -11.9, "m2": -13.6, "front": -16.3, "m3": -18.1, "half": -17.4, "m4": -13.3, "m5": -14.6, "rise": -17.8, "m6": -17.8},
     "goat": {"m0": -1.3, "k1": -5.5, "m1": -14.6, "k2": -15.0, "m2": -18.1, "front": -22.4, "m3": -26.3, "half": -26.5, "m4": -19.5, "m5": -21.9, "rise": -27.0, "m6": -25.7},
@@ -129,7 +129,8 @@ LIE_PITCH = {
 
 def _lie(sp):
     d = LIES[sp]
-    return wm.lie_clip(d["dur"], *d["fold"], d["necks"], LIE_PITCH[sp], d["tail"], tail_pose=d.get("tail_pose"))
+    return wm.lie_clip(d["dur"], *d["fold"], d["necks"], LIE_PITCH[sp], d["tail"], tail_pose=d.get("tail_pose"),
+                       kneel=d.get("kneel", (-60.0, -130.0)))
 
 
 def _look(dur, a, b):

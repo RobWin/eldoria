@@ -56,7 +56,7 @@ class Tables:
 
     def __init__(self, objs, mod):
         self.part_names = list(objs)
-        pos, nrm, part, comp, tri, tri_uv, tri_part, raw = [], [], [], [], [], [], [], []
+        pos, nrm, part, comp, tri, tri_uv, tri_part, raw, tri_mat = [], [], [], [], [], [], [], [], []
         off = 0
         for pi, (pname, o) in enumerate(objs.items()):
             me = o.data
@@ -71,6 +71,7 @@ class Tables:
             mi = np.zeros(len(me.polygons), np.int64)
             me.polygons.foreach_get("material_index", mi)
             names = [m.name for m in me.materials]
+            tri_mat += [names[i] for i in mi]
             cid = FT.components(nv, polys)
             ext = {}
             for c in np.unique(cid):  # extents (sorted, descending) and centroid of each connected component
@@ -96,6 +97,7 @@ class Tables:
         self.pos, self.nrm, self.raw = np.concatenate(pos), np.concatenate(nrm), np.concatenate(raw)
         self.part, self.comp = np.array(part), np.concatenate(comp)
         self.tri, self.tri_uv, self.tri_part = np.concatenate(tri), np.concatenate(tri_uv), np.array(tri_part)
+        self.tri_mat = np.array(tri_mat)  # source material name per triangle (optional hook, see fur_wolf.py)
         self.axis = FT.comp_axes(self.pos, self.comp)
         # soft channels are smoothed over world position across parts and components, crisp ones barely
         self.w = np.zeros_like(self.raw)
@@ -149,7 +151,7 @@ def surface(tb, mod, tri_id, bary, valid):
     g = g * (1 - capw)[:, None] + DOWN * capw[:, None]
     g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-9
     return dict(P=P, N=N, W=W, g=g, pn=pn, comp=comp, other=other, t=t, L=tb.L, ch=mod.CHANNELS,
-                cen=cen, ext=None)
+                cen=cen, ext=None, mat=tb.tri_mat[t])
 
 
 # --------------------------------------------------------------------------- fur structure shared by the species
@@ -200,7 +202,11 @@ def build_maps(tb, mod, size):
     hmap = np.zeros((size, size), np.float32)
     rmap = np.zeros((size, size), np.float32)
     cmap[valid], hmap[valid], rmap[valid] = col, h, rough
-    pad = FT.PAD
+    pad = getattr(mod, "PAD", FT.PAD)  # a species with its own PAD asks for a completely filled atlas
+    if hasattr(mod, "PAD"):
+        empty = int((~FT.dilate(valid, valid, pad)).sum())
+        if empty:
+            raise SystemExit(f"PAD {pad} leaves {empty} texels unfilled")
     cmap, hmap, rmap = FT.dilate(cmap, valid, pad), FT.dilate(hmap, valid, pad + 1), FT.dilate(rmap, valid, pad)
     dhdu = (np.roll(hmap, -1, 1) - np.roll(hmap, 1, 1)) * 0.5
     dhdv = (np.roll(hmap, -1, 0) - np.roll(hmap, 1, 0)) * 0.5
@@ -369,6 +375,8 @@ def main():
         mean, n = probe(tb, m["color"], args.size, pt, rad)
         probes[name] = {"point": [round(float(x), 4) for x in pt], "faces": int(n),
                         "meanSrgb": None if mean is None else [round(float(x), 3) for x in mean]}
+    if hasattr(mod, "material_probes"):  # optional per-material colour check
+        probes.update(mod.material_probes(tb, m["color"], args.size))
     errors += mod.expect(probes)
     FT.ASSET_ID = mod.ASSET_ID
     paths = FT.save_maps(m, tex, None)
@@ -389,8 +397,9 @@ def main():
     cols = m["color"][m["valid"]]
     report = {
         "assetId": mod.ASSET_ID, "generator": "tools/gen/creatures/fur_species.py + " + f"tools/gen/creatures/fur_{args.species}.py",
-        "provenance": "procedural fur maps, own work (hash noise, no randomness); owner reference photos were looked at "
-                      "for colour only, nothing sampled, copied or stored. Project licence applies; no third-party rights",
+        "provenance": getattr(mod, "PROVENANCE", "procedural fur maps, own work (hash noise, no randomness); owner reference "
+                      "photos were looked at for colour only, nothing sampled, copied or stored. Project licence "
+                      "applies; no third-party rights"),
         "licence": "project licence; no third-party assets, textures or photographs",
         "sizePx": args.size, "uvLayer": UV_LAYER, "material": mod.MATERIAL,
         "sourceBlend": {"path": str(src.relative_to(REPO)).replace("\\", "/"), "sha256": sha(src)},

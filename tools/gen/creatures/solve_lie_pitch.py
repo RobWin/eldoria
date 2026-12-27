@@ -45,7 +45,8 @@ def main():
         pivot = Vector(by_child[parts[0]]["positionStuds"])
         fold = wm.DEER_FOLD if sp == "deer" else qm.LIES[sp]["fold"]
         out = {}
-        stages = wm.lie_stages(*fold)
+        kneel = {} if sp == "deer" or "kneel" not in qm.LIES[sp] else {"kneel": qm.LIES[sp]["kneel"]}
+        stages = wm.lie_stages(*fold, **kneel)
         for stage in wm.LIE_PITCHED:
             joints_deg = stages[stage]
             pose = {j: (0.0, 0.0, 0.0) for j in wm.JOINTS}
