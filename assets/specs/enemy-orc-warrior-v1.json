@@ -2,7 +2,7 @@
   "id": "enemy-orc-warrior-v1",
   "category": "character-body",
   "race": "Orc",
-  "description": "Enemy Orc warrior, base rarity, after the owner's design sheet 'Ork-Krieger (R15)' variant a: R15 body at 1.33 x human size (whole figure scaled uniformly), broader and heavier than the player orc, darker warm olive skin, own angry face (brow ridge, big eyes, wide nose and jaw, two big tusks), pointed ears, long black layered hair with a high topknot/ponytail and two plaited braids, asymmetric pauldrons (big layered spiked on the right, small smooth on the left), large shaggy fur mantle, leather X chest straps with a steel ring, chunky belt with a big skull plate, long torn red loincloth, studded stacked-strap bracers at the wrists, heavy boots, white war-paint slashes flat on the skin. Chest open between the X straps, bare upper arms. 15 rigid R15 body parts (torso and arm skin are own muscle meshes with deltoids, biceps, triceps, forearms, pectorals, abdominal blocks and trapezius; hands, legs, feet and head from the player-orc body) plus separate gear meshes per part; hands empty. Toy / low-poly style of the Robelior orc.",
+  "description": "Enemy Orc warrior, base rarity, after the owner's design sheet 'Ork-Krieger (R15)' variant a: R15 body at 1.33 x human size (whole figure scaled uniformly), broader and heavier than the player orc, darker warm olive skin, own angry face (brow ridge, big eyes, wide nose and jaw, two big tusks), pointed ears, long black layered hair with a high topknot/ponytail and two plaited braids, asymmetric pauldrons (flat-shaded faceted steel plates with a lighter rim and rivets: on the right a wide shallow cap with three big cream spikes and two lames stepping down the outer upper arm, on the left a smaller smooth cap with one lame; widths about 1.2 x the upper arm), large shaggy fur mantle, leather X chest straps with a steel ring, chunky belt with a big skull plate, long torn red loincloth, studded stacked-strap bracers at the wrists, heavy boots, white war-paint slashes flat on the skin. Chest open between the X straps, bare upper arms. 15 rigid R15 body parts (torso and arm skin are own muscle meshes with deltoid caps, biceps/triceps bellies, pinched elbows, tapering forearms, pectorals, abdominal blocks and trapezius, narrow waist; hands, legs, feet and head from the player-orc body; the pauldrons wrap over the deltoids) plus separate gear meshes per part; hands empty. Toy / low-poly style of the Robelior orc.",
   "status": "built in Blender, rendered and compared with the design sheet; not exported, not uploaded, not imported into Studio, not walk-tested, no animation test",
   "source": "assets/source/enemy-orc-warrior-v1.blend",
   "generator": "tools/gen/characters/enemy_orc_warrior.py (reuses the player-orc generator of commit aceea9a9)",
@@ -13,7 +13,7 @@
     "sourceCommit": "aceea9a9",
     "sourceBranch": "feat/robelior-characters",
     "reused": [
-      "body head, hands, legs and feet (robelior_human.body) with their part scale overrides; its torso and arm skin is replaced by own muscle meshes",
+      "body head, hands, legs, feet and LowerTorso skin (robelior_human.body) with their part scale overrides; its UpperTorso and arm skin is replaced by own muscle meshes",
       "ears (robelior_orc.orc_ears)",
       "fur strand, spike helpers (robelior_orc.fur_rows, spike)",
       "Skull, Frame, Kit, place (robelior_human)",
@@ -25,7 +25,7 @@
       "hair with layered strands, topknot/ponytail and two bead braids",
       "chest harness",
       "fur mantle and collar",
-      "asymmetric pauldrons",
+      "asymmetric domed pauldrons",
       "belt with skull plate",
       "loincloth",
       "trousers with thigh plates",
@@ -68,52 +68,52 @@
     "enemyScales": {
       "table": {
         "Head": [
-          0.93,
-          0.96,
-          0.95
+          1.08,
+          1.03,
+          1.04
         ],
         "UpperTorso": [
-          1.3,
+          1.07,
           1.0,
-          1.16
+          1.0
         ],
         "LowerTorso": [
-          1.2,
+          0.92,
           1.0,
-          1.1
+          1.0
         ],
         "UpperArm": [
-          1.55,
-          1.0,
-          1.2
+          1.1,
+          1.45,
+          1.02
         ],
         "LowerArm": [
-          1.5,
-          1.0,
-          1.22
+          1.1,
+          1.36,
+          1.0
         ],
         "Hand": [
-          1.4,
-          1.05,
-          1.28
+          0.96,
+          0.85,
+          1.04
         ],
         "UpperLeg": [
-          1.28,
-          1.0,
-          1.22
+          1.02,
+          1.22,
+          1.0
         ],
         "LowerLeg": [
-          1.26,
-          1.0,
-          1.22
+          0.96,
+          1.24,
+          0.92
         ],
         "Foot": [
-          1.22,
+          0.82,
           1.0,
-          1.14
+          1.0
         ]
       },
-      "note": "enemy-only multipliers (w, h, d) on top of the shared orc scales: wider torso and shoulders, much thicker arms, bigger fists, sturdier legs and boots, head about the same absolute size (owner decision 2026-12-27)"
+      "note": "enemy-only multipliers (w, h, d) on top of the shared orc scales, fitted to the design sheet ratios (sheetRatios), no blanket width factor: chest and shoulders broad, arms and legs clearly narrower than the first version and longer, fists big, head relatively larger; ARM_X / LEG_X place the limb chains (owner feedback 2026-12-27)"
     },
     "fitFile": "assets/characters/robelior-fit.json (orc multiplesOfHuman, PROVISIONAL there)",
     "blobHashes": {
@@ -159,6 +159,9 @@
         "trousers": "#251e18",
         "boot": "#4a2e1c",
         "sole": "#2a1b14",
+        "pauld": "#5f564c",
+        "pauld2": "#72685b",
+        "pauld_rim": "#a89f8e",
         "fur_root": "#241912",
         "fur_tip": "#6c5738",
         "bone": "#EDE3CC",
@@ -177,31 +180,31 @@
   "meshOrigin": "R15 part centre (rest pose) of the part the mesh belongs to; the objects sit under ROOT at the part centres",
   "colouring": "per-corner vertex colours (sRGB numbers, attribute EldoriaBake; 'Color' holds the linear render colour); skin meshes store ratios to the neutral tint and are rendered with the orc green [122, 134, 52], hair meshes ratios to #3a363c, fixed meshes keep their colour; soft occlusion baked in",
   "heightStuds": 7.085,
-  "figureHeightStuds": 7.925,
+  "figureHeightStuds": 7.913,
   "humanHeightStuds": 5.327,
   "heightRatio": {
     "headTop": 1.33,
-    "figure": 1.488,
+    "figure": 1.486,
     "required": [
       1.15,
       1.35
     ],
-    "scaleFactor": 1.2108016416642713,
-    "headTopBeforeScale": 5.851,
-    "figureTopBeforeScale": 6.545,
-    "headTopExact": 7.084909660999017,
-    "ratioHeadTopExact": 1.3299999363617452,
+    "scaleFactor": 1.1131377822568675,
+    "headTopBeforeScale": 6.365,
+    "figureTopBeforeScale": 7.109,
+    "headTopExact": 7.084910127220152,
+    "ratioHeadTopExact": 1.3300000238821386,
     "note": "owner: enemies are R15 bodies at another size, bigger than the players. The whole finished figure (body and gear) is scaled uniformly by scaleFactor, feet at z = 0, so that headTop = 1.33 x 5.327 (asserted within required); figure = highest vertex of any mesh incl. hair, ponytail and spikes at rest (informational)"
   },
   "restExtentStuds": [
-    8.283,
-    5.878,
-    2.928
+    5.424,
+    5.899,
+    2.332
   ],
   "figureExtentStuds": [
-    9.062,
-    7.925,
-    4.025
+    5.706,
+    7.913,
+    3.245
   ],
   "triangleBudget": {
     "maxPerMesh": 19000,
@@ -212,195 +215,234 @@
   },
   "maxTrianglesPerMesh": 19000,
   "maxTriangles": 45000,
-  "triangles": 43832,
-  "meshCount": 36,
+  "triangles": 42256,
+  "meshCount": 38,
   "partScales": {
     "Head": [
-      1.241465,
-      1.237784,
-      1.376863
+      1.325413,
+      1.220919,
+      1.385723
     ],
     "UpperTorso": [
-      1.973849,
-      1.307666,
-      1.93474
+      1.493586,
+      1.202189,
+      1.533347
     ],
     "LowerTorso": [
-      2.034147,
-      1.452962,
-      1.931229
+      1.433721,
+      1.335765,
+      1.61405
     ],
     "LeftUpperArm": [
-      2.293379,
-      1.362152,
-      1.864296
+      1.49628,
+      1.815806,
+      1.456832
     ],
     "LeftLowerArm": [
-      2.219399,
-      1.265288,
-      1.895367
+      1.49628,
+      1.581991,
+      1.428267
     ],
     "LeftHand": [
-      2.038385,
-      2.566521,
-      1.668233
+      1.285006,
+      1.910075,
+      1.246109
     ],
     "LeftUpperLeg": [
-      1.859791,
-      1.210802,
-      1.808066
+      1.362481,
+      1.358028,
+      1.362481
     ],
     "LeftLowerLeg": [
-      1.830732,
-      1.119992,
-      1.808066
+      1.282335,
+      1.276769,
+      1.253482
     ],
     "LeftFoot": [
-      1.861244,
-      2.270253,
-      2.401746
+      1.150094,
+      2.087133,
+      1.93686
     ],
     "RightUpperArm": [
-      2.293379,
-      1.362152,
-      1.864296
+      1.49628,
+      1.815806,
+      1.456832
     ],
     "RightLowerArm": [
-      2.219399,
-      1.265288,
-      1.895367
+      1.49628,
+      1.581991,
+      1.428267
     ],
     "RightHand": [
-      2.038385,
-      2.566521,
-      1.668233
+      1.285006,
+      1.910075,
+      1.246109
     ],
     "RightUpperLeg": [
-      1.859791,
-      1.210802,
-      1.808066
+      1.362481,
+      1.358028,
+      1.362481
     ],
     "RightLowerLeg": [
-      1.830732,
-      1.119992,
-      1.808066
+      1.282335,
+      1.276769,
+      1.253482
     ],
     "RightFoot": [
-      1.861244,
-      2.270253,
-      2.401746
+      1.150094,
+      2.087133,
+      1.93686
     ]
   },
   "partScalesNote": "enemy has its own proportions by owner decision 2026-12-27 (shared orc scales x enemyScales, x the uniform scaleFactor); the player orc is untouched",
   "widthVsPlayerOrc": {
     "shoulderWidth": {
       "part": "UpperTorso",
-      "enemyStuds": 1.9738,
+      "enemyStuds": 1.4936,
       "playerOrcStuds": 1.254,
-      "ratio": 1.574
+      "ratio": 1.1911
     },
     "chestDepth": {
       "part": "UpperTorso",
-      "enemyStuds": 1.9347,
+      "enemyStuds": 1.5333,
       "playerOrcStuds": 1.3775,
-      "ratio": 1.4045
+      "ratio": 1.1131
     },
     "upperArmThickness": {
       "part": "UpperArm",
-      "enemyStuds": 2.2934,
+      "enemyStuds": 1.4963,
       "playerOrcStuds": 1.222,
-      "ratio": 1.8767
+      "ratio": 1.2245
     },
     "upperArmDepth": {
       "part": "UpperArm",
-      "enemyStuds": 1.8643,
+      "enemyStuds": 1.4568,
       "playerOrcStuds": 1.2831,
-      "ratio": 1.453
+      "ratio": 1.1354
     },
     "forearmThickness": {
       "part": "LowerArm",
-      "enemyStuds": 2.2194,
+      "enemyStuds": 1.4963,
       "playerOrcStuds": 1.222,
-      "ratio": 1.8162
+      "ratio": 1.2245
     },
     "fistWidth": {
       "part": "Hand",
-      "enemyStuds": 2.0384,
+      "enemyStuds": 1.285,
       "playerOrcStuds": 1.2025,
-      "ratio": 1.6951
+      "ratio": 1.0686
     },
     "thighWidth": {
       "part": "UpperLeg",
-      "enemyStuds": 1.8598,
+      "enemyStuds": 1.3625,
       "playerOrcStuds": 1.2,
-      "ratio": 1.5498
+      "ratio": 1.1354
     },
     "shinWidth": {
       "part": "LowerLeg",
-      "enemyStuds": 1.8307,
+      "enemyStuds": 1.2823,
       "playerOrcStuds": 1.2,
-      "ratio": 1.5256
+      "ratio": 1.0686
     },
     "bootWidth": {
       "part": "Foot",
-      "enemyStuds": 1.8612,
+      "enemyStuds": 1.1501,
       "playerOrcStuds": 1.26,
-      "ratio": 1.4772
+      "ratio": 0.9128
     },
     "headWidth": {
       "part": "Head",
-      "enemyStuds": 1.2415,
+      "enemyStuds": 1.3254,
       "playerOrcStuds": 1.1025,
-      "ratio": 1.126
+      "ratio": 1.2022
     }
+  },
+  "sheetRatios": {
+    "unit": "ratio to H",
+    "HStuds": 5.431,
+    "estimateSource": "design sheet, hero + front turnaround crops, pixel measurement (estimates, about +-10 percent)",
+    "sheet": {
+      "upperArmWidth": 0.248,
+      "forearmBracerWidth": 0.265,
+      "fistWidth": 0.239,
+      "thighWidth": 0.204,
+      "bootWidth": 0.212,
+      "chestWidth": 0.54,
+      "waistWidth": 0.46,
+      "shoulderSpanBody": 1.03,
+      "armLength": 0.646,
+      "headWidth": 0.265
+    },
+    "model": {
+      "upperArmWidth": 0.25,
+      "forearmBracerWidth": 0.24,
+      "fistWidth": 0.238,
+      "thighWidth": 0.201,
+      "bootWidth": 0.218,
+      "chestWidth": 0.546,
+      "waistWidth": 0.468,
+      "shoulderSpanBody": 0.999,
+      "armLength": 0.644,
+      "headWidth": 0.286
+    }
+  },
+  "gearRatios": {
+    "forearmSkinWidth": 0.197,
+    "pauldronLeftWidth": 0.289,
+    "pauldronRightWidth": 0.31,
+    "pauldronLeftOverUpperArm": 1.156,
+    "pauldronRightOverUpperArm": 1.241,
+    "legsShareOfHeadTop": 0.435,
+    "legsShareOfFigure": 0.39,
+    "fistBottomOverHip": 0.627
   },
   "widthVsNewPlayerOrcDraft": {
     "source": "git show 46988e52:tools/gen/characters/robelior_orc.py (read only); ORC_SCALES copied here as a constant, HEAD_DROP 0.0",
     "rows": {
       "shoulderWidth": {
-        "enemyStuds": 1.9738,
+        "enemyStuds": 1.4936,
         "newPlayerOrcStuds": 1.3,
-        "ratio": 1.5183
+        "ratio": 1.1489
       },
       "chestDepth": {
-        "enemyStuds": 1.9347,
+        "enemyStuds": 1.5333,
         "newPlayerOrcStuds": 1.5,
-        "ratio": 1.2898
+        "ratio": 1.0222
       },
       "upperArmThickness": {
-        "enemyStuds": 2.2934,
+        "enemyStuds": 1.4963,
         "newPlayerOrcStuds": 1.39,
-        "ratio": 1.6499
+        "ratio": 1.0765
       },
       "upperArmDepth": {
-        "enemyStuds": 1.8643,
+        "enemyStuds": 1.4568,
         "newPlayerOrcStuds": 1.39,
-        "ratio": 1.3412
+        "ratio": 1.0481
       },
       "forearmThickness": {
-        "enemyStuds": 2.2194,
+        "enemyStuds": 1.4963,
         "newPlayerOrcStuds": 1.45,
-        "ratio": 1.5306
+        "ratio": 1.0319
       },
       "fistWidth": {
-        "enemyStuds": 2.0384,
+        "enemyStuds": 1.285,
         "newPlayerOrcStuds": 1.25,
-        "ratio": 1.6307
+        "ratio": 1.028
       },
       "thighWidth": {
-        "enemyStuds": 1.8598,
+        "enemyStuds": 1.3625,
         "newPlayerOrcStuds": 1.42,
-        "ratio": 1.3097
+        "ratio": 0.9595
       },
       "bootWidth": {
-        "enemyStuds": 1.8612,
+        "enemyStuds": 1.1501,
         "newPlayerOrcStuds": 1.5,
-        "ratio": 1.2408
+        "ratio": 0.7667
       },
       "headWidth": {
-        "enemyStuds": 1.2415,
+        "enemyStuds": 1.3254,
         "newPlayerOrcStuds": 1.21,
-        "ratio": 1.026
+        "ratio": 1.0954
       },
       "headTop": {
         "enemyStuds": 7.0849,
@@ -408,154 +450,154 @@
         "ratio": 1.0919
       }
     },
-    "note": "like for like: both rigs are R.Rig(absolute part scales) of the pinned code, values are part scales (studs of the unit part); the enemy is at least 1.03 x the new player-orc draft in every measure (shoulders 1.5183, upper arm 1.6499, head top 1.0919); head width is nearly equal (1.026) on purpose. Checked 2026-12-27, nothing changed because of it."
+    "note": "like for like: both rigs are R.Rig(absolute part scales) of the pinned code, values are part scales (studs of the unit part); the enemy is compared with the new player-orc draft: min ratio 0.77 (shoulders 1.1489, upper arm 1.0765, head top 1.0919); head width ratio 1.0954. Arms and legs are deliberately NOT broader than the draft: the design sheet wins (see sheetRatios), only the shoulder/chest and the head top must stay larger."
   },
   "jointPivotsStuds": {
     "UpperTorso": [
       -0.0,
-      3.42,
+      3.6188,
       0.0
     ],
     "Head": [
       -0.0,
-      5.6404,
+      5.6601,
       0.0
     ],
     "LeftUpperArm": [
-      -1.9186,
-      5.3122,
+      -1.2004,
+      5.3583,
       0.0
     ],
     "LeftLowerArm": [
-      -3.0676,
-      4.2579,
+      -1.95,
+      3.9529,
       0.0
     ],
     "LeftHand": [
-      -3.0676,
-      3.2368,
+      -1.95,
+      2.6762,
       0.0
     ],
     "LeftUpperLeg": [
-      -1.013,
-      2.8388,
+      -1.0,
+      3.0845,
       0.0
     ],
     "LeftLowerLeg": [
-      -1.013,
-      1.7249,
+      -1.0,
+      1.8351,
       0.0
     ],
     "LeftFoot": [
-      -1.013,
-      0.5948,
+      -1.0,
+      0.5468,
       0.0
     ],
     "RightUpperArm": [
-      1.9186,
-      5.3122,
+      1.2004,
+      5.3583,
       0.0
     ],
     "RightLowerArm": [
-      3.0676,
-      4.2579,
+      1.95,
+      3.9529,
       0.0
     ],
     "RightHand": [
-      3.0676,
-      3.2368,
+      1.95,
+      2.6762,
       0.0
     ],
     "RightUpperLeg": [
-      1.013,
-      2.8388,
+      1.0,
+      3.0845,
       0.0
     ],
     "RightLowerLeg": [
-      1.013,
-      1.7249,
+      1.0,
+      1.8351,
       0.0
     ],
     "RightFoot": [
-      1.013,
-      0.5948,
+      1.0,
+      0.5468,
       0.0
     ]
   },
   "partCentresStuds": {
     "LowerTorso": [
       -0.0,
-      3.1294,
+      3.3516,
       0.0
     ],
     "UpperTorso": [
       -0.0,
-      4.5302,
+      4.6394,
       0.0
     ],
     "Head": [
       -0.0,
-      6.3534,
+      6.3633,
       0.0
     ],
     "LeftUpperArm": [
-      -3.0676,
-      4.7415,
+      -1.95,
+      4.5975,
       0.0
     ],
     "LeftLowerArm": [
-      -3.0676,
-      3.9099,
+      -1.95,
+      3.5179,
       0.0
     ],
     "LeftHand": [
-      -3.0676,
-      2.898,
+      -1.95,
+      2.4241,
       0.0
     ],
     "LeftUpperLeg": [
-      -1.013,
-      2.2685,
+      -1.0,
+      2.4448,
       0.0
     ],
     "LeftLowerLeg": [
-      -1.013,
-      1.2623,
+      -1.0,
+      1.3078,
       0.0
     ],
     "LeftFoot": [
-      -1.013,
-      0.3542,
+      -1.0,
+      0.3256,
       0.0
     ],
     "RightUpperArm": [
-      3.0676,
-      4.7415,
+      1.95,
+      4.5975,
       0.0
     ],
     "RightLowerArm": [
-      3.0676,
-      3.9099,
+      1.95,
+      3.5179,
       0.0
     ],
     "RightHand": [
-      3.0676,
-      2.898,
+      1.95,
+      2.4241,
       0.0
     ],
     "RightUpperLeg": [
-      1.013,
-      2.2685,
+      1.0,
+      2.4448,
       0.0
     ],
     "RightLowerLeg": [
-      1.013,
-      1.2623,
+      1.0,
+      1.3078,
       0.0
     ],
     "RightFoot": [
-      1.013,
-      0.3542,
+      1.0,
+      0.3256,
       0.0
     ]
   },
@@ -589,9 +631,9 @@
       "kind": "fixed",
       "triangles": 1096,
       "sizeStuds": [
-        4.334,
-        1.0739,
-        3.1396
+        2.7621,
+        0.9873,
+        2.624
       ],
       "nonManifoldEdges": 0
     },
@@ -603,9 +645,9 @@
       "kind": "skin",
       "triangles": 2384,
       "sizeStuds": [
-        1.6379,
-        0.8975,
-        2.2345
+        1.0121,
+        0.8251,
+        1.802
       ],
       "nonManifoldEdges": 0
     },
@@ -617,9 +659,9 @@
       "kind": "skin",
       "triangles": 1316,
       "sizeStuds": [
-        2.0473,
-        1.1021,
-        1.5553
+        1.2906,
+        0.8202,
+        1.1617
       ],
       "nonManifoldEdges": 0
     },
@@ -629,11 +671,11 @@
       "slot": "body",
       "option": "base",
       "kind": "skin",
-      "triangles": 1224,
+      "triangles": 784,
       "sizeStuds": [
-        1.9652,
-        1.4473,
-        2.1538
+        1.0688,
+        1.8095,
+        1.2104
       ],
       "nonManifoldEdges": 0
     },
@@ -645,9 +687,9 @@
       "kind": "skin",
       "triangles": 896,
       "sizeStuds": [
-        1.2881,
-        1.5387,
-        1.2928
+        0.7971,
+        1.7541,
+        0.8236
       ],
       "nonManifoldEdges": 0
     },
@@ -657,11 +699,11 @@
       "slot": "body",
       "option": "base",
       "kind": "skin",
-      "triangles": 1224,
+      "triangles": 784,
       "sizeStuds": [
-        1.8644,
-        1.4357,
-        1.7274
+        1.3563,
+        1.9502,
+        1.4089
       ],
       "nonManifoldEdges": 0
     },
@@ -673,9 +715,9 @@
       "kind": "skin",
       "triangles": 960,
       "sizeStuds": [
-        1.5154,
-        1.7193,
-        1.5268
+        1.094,
+        1.9284,
+        1.1353
       ],
       "nonManifoldEdges": 0
     },
@@ -687,9 +729,9 @@
       "kind": "skin",
       "triangles": 576,
       "sizeStuds": [
-        3.402,
-        0.8718,
-        1.6713
+        2.3978,
+        0.8015,
+        1.3968
       ],
       "nonManifoldEdges": 0
     },
@@ -701,9 +743,9 @@
       "kind": "skin",
       "triangles": 2384,
       "sizeStuds": [
-        1.6379,
-        0.8975,
-        2.2345
+        1.0121,
+        0.8251,
+        1.802
       ],
       "nonManifoldEdges": 0
     },
@@ -715,9 +757,9 @@
       "kind": "skin",
       "triangles": 1316,
       "sizeStuds": [
-        2.0473,
-        1.1021,
-        1.5553
+        1.2906,
+        0.8202,
+        1.1617
       ],
       "nonManifoldEdges": 0
     },
@@ -727,11 +769,11 @@
       "slot": "body",
       "option": "base",
       "kind": "skin",
-      "triangles": 1224,
+      "triangles": 784,
       "sizeStuds": [
-        1.9652,
-        1.4473,
-        2.1538
+        1.0688,
+        1.8095,
+        1.2104
       ],
       "nonManifoldEdges": 0
     },
@@ -743,9 +785,9 @@
       "kind": "skin",
       "triangles": 896,
       "sizeStuds": [
-        1.2881,
-        1.5387,
-        1.2928
+        0.7971,
+        1.7541,
+        0.8236
       ],
       "nonManifoldEdges": 0
     },
@@ -755,11 +797,11 @@
       "slot": "body",
       "option": "base",
       "kind": "skin",
-      "triangles": 1224,
+      "triangles": 784,
       "sizeStuds": [
-        1.8644,
-        1.4357,
-        1.7274
+        1.3563,
+        1.9502,
+        1.4089
       ],
       "nonManifoldEdges": 0
     },
@@ -771,9 +813,9 @@
       "kind": "skin",
       "triangles": 960,
       "sizeStuds": [
-        1.5154,
-        1.7193,
-        1.5268
+        1.094,
+        1.9284,
+        1.1353
       ],
       "nonManifoldEdges": 0
     },
@@ -785,9 +827,9 @@
       "kind": "skin",
       "triangles": 2704,
       "sizeStuds": [
-        3.9489,
-        2.5893,
-        2.8804
+        2.9677,
+        2.4006,
+        2.2734
       ],
       "nonManifoldEdges": 0
     },
@@ -799,9 +841,9 @@
       "kind": "fixed",
       "triangles": 1040,
       "sizeStuds": [
-        2.5,
-        0.5594,
-        1.9983
+        1.4216,
+        0.6661,
+        1.2557
       ],
       "nonManifoldEdges": 0
     },
@@ -813,9 +855,9 @@
       "kind": "fixed",
       "triangles": 1040,
       "sizeStuds": [
-        2.5,
-        0.5594,
-        1.9983
+        1.4216,
+        0.6661,
+        1.2557
       ],
       "nonManifoldEdges": 0
     },
@@ -827,9 +869,9 @@
       "kind": "skin",
       "triangles": 320,
       "sizeStuds": [
-        2.0054,
-        0.5509,
-        0.1246
+        2.141,
+        0.5434,
+        0.1254
       ],
       "nonManifoldEdges": 0
     },
@@ -841,9 +883,9 @@
       "kind": "fixed",
       "triangles": 936,
       "sizeStuds": [
-        0.833,
-        0.6715,
-        0.5604
+        0.8894,
+        0.6623,
+        0.564
       ],
       "nonManifoldEdges": 0
     },
@@ -855,9 +897,9 @@
       "kind": "skin",
       "triangles": 3032,
       "sizeStuds": [
-        1.4552,
-        1.8567,
-        1.861
+        1.5536,
+        1.8314,
+        1.873
       ],
       "nonManifoldEdges": 0
     },
@@ -869,9 +911,9 @@
       "kind": "fixed",
       "triangles": 656,
       "sizeStuds": [
-        1.945,
-        0.6962,
-        2.5292
+        1.2018,
+        0.6401,
+        2.0396
       ],
       "nonManifoldEdges": 0
     },
@@ -883,9 +925,9 @@
       "kind": "fixed",
       "triangles": 568,
       "sizeStuds": [
-        2.361,
-        1.5892,
-        2.364
+        1.1845,
+        1.0352,
+        1.4285
       ],
       "nonManifoldEdges": 0
     },
@@ -897,9 +939,9 @@
       "kind": "fixed",
       "triangles": 656,
       "sizeStuds": [
-        1.945,
-        0.6962,
-        2.5292
+        1.2018,
+        0.6401,
+        2.0396
       ],
       "nonManifoldEdges": 0
     },
@@ -911,9 +953,9 @@
       "kind": "fixed",
       "triangles": 568,
       "sizeStuds": [
-        2.361,
-        1.5892,
-        2.364
+        1.1845,
+        1.0352,
+        1.4285
       ],
       "nonManifoldEdges": 0
     },
@@ -925,9 +967,9 @@
       "kind": "fixed",
       "triangles": 352,
       "sizeStuds": [
-        2.858,
-        3.5629,
-        3.0651
+        2.2739,
+        3.4145,
+        2.7985
       ],
       "nonManifoldEdges": 0
     },
@@ -939,9 +981,23 @@
       "kind": "hair",
       "triangles": 5340,
       "sizeStuds": [
-        3.1226,
-        3.9656,
-        3.3933
+        2.4335,
+        3.8128,
+        3.0735
+      ],
+      "nonManifoldEdges": 0
+    },
+    {
+      "name": "legs__enemy_orc_trousers__LeftLowerLeg__fixed",
+      "r15Part": "LeftLowerLeg",
+      "slot": "legs",
+      "option": "enemy_orc_trousers",
+      "kind": "fixed",
+      "triangles": 128,
+      "sizeStuds": [
+        1.0457,
+        1.0812,
+        1.0563
       ],
       "nonManifoldEdges": 0
     },
@@ -953,9 +1009,9 @@
       "kind": "fixed",
       "triangles": 800,
       "sizeStuds": [
-        2.0267,
-        1.7193,
-        2.7304
+        1.3895,
+        1.9284,
+        2.022
       ],
       "nonManifoldEdges": 0
     },
@@ -967,9 +1023,23 @@
       "kind": "fixed",
       "triangles": 128,
       "sizeStuds": [
-        3.6096,
-        0.8718,
-        1.857
+        2.5441,
+        0.8015,
+        1.552
+      ],
+      "nonManifoldEdges": 0
+    },
+    {
+      "name": "legs__enemy_orc_trousers__RightLowerLeg__fixed",
+      "r15Part": "RightLowerLeg",
+      "slot": "legs",
+      "option": "enemy_orc_trousers",
+      "kind": "fixed",
+      "triangles": 128,
+      "sizeStuds": [
+        1.0457,
+        1.0812,
+        1.0563
       ],
       "nonManifoldEdges": 0
     },
@@ -981,9 +1051,9 @@
       "kind": "fixed",
       "triangles": 800,
       "sizeStuds": [
-        2.0267,
-        1.7193,
-        2.7304
+        1.3895,
+        1.9284,
+        2.022
       ],
       "nonManifoldEdges": 0
     },
@@ -995,9 +1065,9 @@
       "kind": "fixed",
       "triangles": 2304,
       "sizeStuds": [
-        6.2123,
-        1.8932,
-        3.4292
+        4.7007,
+        1.7405,
+        2.7178
       ],
       "nonManifoldEdges": 0
     },
@@ -1009,9 +1079,9 @@
       "kind": "fixed",
       "triangles": 1020,
       "sizeStuds": [
-        2.6844,
-        1.4646,
-        0.8503
+        2.0313,
+        1.3465,
+        0.6962
       ],
       "nonManifoldEdges": 0
     },
@@ -1023,9 +1093,9 @@
       "kind": "fixed",
       "triangles": 732,
       "sizeStuds": [
-        2.6568,
-        1.7891,
-        3.3725
+        1.8726,
+        1.6448,
+        2.8186
       ],
       "nonManifoldEdges": 0
     },
@@ -1037,9 +1107,9 @@
       "kind": "fixed",
       "triangles": 834,
       "sizeStuds": [
-        1.1123,
-        1.1578,
-        0.5525
+        0.8124,
+        1.5434,
+        0.5341
       ],
       "nonManifoldEdges": 0
     },
@@ -1051,9 +1121,9 @@
       "kind": "fixed",
       "triangles": 834,
       "sizeStuds": [
-        1.1123,
-        1.1578,
-        0.5525
+        0.8124,
+        1.5434,
+        0.5341
       ],
       "nonManifoldEdges": 0
     },
@@ -1063,11 +1133,11 @@
       "slot": "shoulders",
       "option": "enemy_orc_shoulders",
       "kind": "fixed",
-      "triangles": 384,
+      "triangles": 468,
       "sizeStuds": [
-        2.3507,
-        0.5565,
-        1.8819
+        1.5681,
+        1.1562,
+        1.9222
       ],
       "nonManifoldEdges": 0
     },
@@ -1077,11 +1147,11 @@
       "slot": "shoulders",
       "option": "enemy_orc_shoulders",
       "kind": "fixed",
-      "triangles": 1104,
+      "triangles": 948,
       "sizeStuds": [
-        2.7168,
-        1.5892,
-        2.2167
+        1.6827,
+        2.6111,
+        2.0297
       ],
       "nonManifoldEdges": 0
     }

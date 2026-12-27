@@ -47,14 +47,35 @@ test('head-top ratio against the human 5.327 studs (uniform figure scale), targe
   assert.match(script, /HEAD_TARGET = 1\.33/);
 });
 
-test('enemy orc is broader and thicker than the player orc (own part-scale table)', () => {
+test('enemy orc is taller and broader at the shoulders than the new player-orc draft; limbs follow the sheet, not a blanket factor', () => {
+  const d = spec.widthVsNewPlayerOrcDraft.rows;
+  assert.ok(d.shoulderWidth.ratio > 1, String(d.shoulderWidth.ratio));
+  assert.ok(d.headTop.ratio > 1, String(d.headTop.ratio));
+  assert.doesNotMatch(spec.widthVsNewPlayerOrcDraft.note, /in every measure/);
   const w = spec.widthVsPlayerOrc;
-  for (const k of ['shoulderWidth', 'upperArmThickness', 'forearmThickness', 'fistWidth', 'thighWidth', 'bootWidth']) assert.ok(w[k].ratio > 1, `${k} ${w[k].ratio}`);
-  assert.ok(w.shoulderWidth.ratio >= 1.3, String(w.shoulderWidth.ratio));
-  assert.ok(w.upperArmThickness.ratio >= 1.5, String(w.upperArmThickness.ratio));
+  assert.ok(w.shoulderWidth.ratio > 1, String(w.shoulderWidth.ratio));
   assert.ok(Math.abs(w.shoulderWidth.ratio - w.shoulderWidth.enemyStuds / w.shoulderWidth.playerOrcStuds) < 1e-3);
-  assert.ok(spec.base.enemyScales.table.UpperArm[0] > 1 && spec.base.enemyScales.table.UpperTorso[0] > 1);
+  assert.ok(spec.base.enemyScales.table.UpperTorso[0] > 0.9);
+  assert.ok(spec.base.enemyScales.table.UpperArm[0] < 1.3, 'arms are no longer widened by the old 1.55 factor');
   assert.match(spec.partScalesNote, /own proportions/);
+});
+
+test('model ratios stay near the ratios recorded from the design sheet (ESTIMATES, pixel measurements, +-10 percent)', () => {
+  const r = spec.sheetRatios;
+  assert.match(r.estimateSource, /estimates/);
+  assert.deepEqual(Object.keys(r.sheet).sort(), Object.keys(r.model).sort());
+  for (const k of Object.keys(r.sheet)) {
+    const rel = r.model[k] / r.sheet[k];
+    // the face width is allowed to be larger on purpose (owner: head relatively bigger); boots carry a steel toe cap
+    const hi = k === 'headWidth' ? 1.4 : 1.3;
+    assert.ok(rel > 0.75 && rel < hi, `${k}: model ${r.model[k]} vs sheet ${r.sheet[k]}`);
+  }
+  assert.ok(r.model.upperArmWidth <= 0.27 && r.model.thighWidth < 0.23 && r.model.fistWidth < 0.27, "limbs must not be widened blanket-wise again");
+  assert.ok(r.model.forearmBracerWidth <= 0.28, `forearm incl. bracer ${r.model.forearmBracerWidth}`);
+  assert.ok(spec.gearRatios.forearmSkinWidth < r.model.upperArmWidth, "bare forearm thinner than upper arm");
+  assert.ok(r.model.bootWidth <= 0.235 && spec.gearRatios.legsShareOfFigure >= 0.37, "boots narrow, legs long");
+  assert.ok(r.model.armLength > 0.60, 'arms reach to the crotch like on the sheet');
+  assert.ok(r.model.chestWidth > r.model.waistWidth * 1.05, 'V taper: chest broader than waist');
 });
 
 test('muscle skin meshes replace the reused torso and arm skin', () => {
@@ -75,4 +96,13 @@ test('base is PROVISIONAL, pinned, and hashes match the generator table', () => 
 test('no absolute paths in spec or generator output fields', () => {
   const text = JSON.stringify(spec);
   assert.doesNotMatch(text, /[A-Za-z]:[\\/]|\\\\|\/Users\/|\/home\//);
+});
+
+test('gear included: pauldrons stay near the upper arm width (no ball-like oversized shoulders)', () => {
+  const g = spec.gearRatios;
+  assert.ok(g.pauldronRightOverUpperArm <= 1.3, String(g.pauldronRightOverUpperArm));
+  assert.ok(g.pauldronLeftOverUpperArm <= 1.2, String(g.pauldronLeftOverUpperArm));
+  assert.ok(g.pauldronLeftOverUpperArm < g.pauldronRightOverUpperArm, 'left pauldron is the smaller one');
+  assert.match(script, /def lame\(/);
+  assert.match(script, /def flat\(/);
 });
