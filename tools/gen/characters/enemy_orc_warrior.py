@@ -125,21 +125,31 @@ ARM_X, LEG_X = 1.95, 1.0
 PAULD = {"cap": (.41, .46, .24), "cut": .08, "l1": (.45, .50), "l2": (.44, .47), "small": (.38, .40, .19), "small_l": (.44, .47)}
 SKIN_OFF = R.SKIN_OFF
 SKIN_N, INK_N = O.SKIN, "#1a1210"     # neutral skin tint the skin meshes are modelled in
-HAIR_OPTION, HAIR_TINT = "enemy_orc_topknot_braids", "#3a363c"
-FACE_OPTION = "enemy_orc_angry"
-OPT = {k: f"enemy_orc_{k}" for k in ("harness", "fur", "belt", "loincloth", "trousers", "bracers", "boots", "shoulders", "paint")}
-# Tier palette: the base tier only. A rarity variant is a new row here (same builders, other colours), not new geometry.
+HAIR_TINT = "#3a363c"
+PARTS_REL, PRESETS_REL = "assets/characters/robelior-enemies.parts.json", "assets/characters/robelior-enemies.presets.json"
+DEFAULT_PRESET = "orc_warrior_common"
+# Tier palettes (names follow the item rarities of src/shared/Eldoria/UiTheme.luau). A tier is a row here (same builders, other colours), not new geometry.
+# The builders read the module-level dict P; use_tier() refills it IN PLACE before a build (one preset per process step).
 TIERS = {
-    "base": {
+    "Common": {
         "cloth": "#862222", "cloth_dark": "#52120f", "trim": "#8f8b84", "metal": "#5a4538", "metal_dark": "#37383c", "steel": "#6a6a72",
         "skin": "#7A8634", "sclera": "#ECE6CF", "tie": "#7a3a24", "metal2": "#6b5646",
         "leather": "#6E4A2C", "leather_dark": "#4a3220", "strap": "#3a2616", "trousers": "#251e18", "boot": "#4a2e1c", "sole": "#2a1b14",
         "pauld": "#5f564c", "pauld2": "#72685b", "pauld_rim": "#a89f8e", "fur_root": "#241912", "fur_tip": "#6c5738", "bone": "#EDE3CC", "paint": "#EAE4D2", "stud": "#c9ccd2",
     },
 }
-TIER = "base"
-P = TIERS[TIER]
-ORC_SKIN = tuple(int(P["skin"][i:i + 2], 16) for i in (1, 3, 5))   # darker, warmer olive than the player orc (139, 163, 62)
+TIERS["Rare"] = dict(TIERS["Common"], cloth="#2a4f9a", cloth_dark="#16305f", trim="#d3d8e0", metal="#8f959f", metal_dark="#4d5663", steel="#b3b9c4",
+                     pauld="#8d939e", pauld2="#a8aeb9", pauld_rim="#dde1e8", stud="#f0f2f5")
+P = {}
+
+
+def use_tier(name):
+    P.clear()
+    P.update(TIERS[name])
+
+
+use_tier("Common")
+ORC_SKIN = tuple(int(P["skin"][i:i + 2], 16) for i in (1, 3, 5))   # darker, warmer olive than the player orc (139, 163, 62); the same in every tier
 STAND_POSE = dict(O.STAND_POSE)
 VIEWS = {"front": (0, 5), "left": (90, 5), "right": (-90, 5), "back": (180, 5), "three-quarter": (-36, 8)}
 
@@ -270,7 +280,7 @@ def muscles(kit, f):
 
 
 # ---------------------------------------------------------------- head
-def face(kit, f):
+def face(kit, f, opt):
     """Own face on the shared head: heavy brow ridge of the same skin, big angry eyes under it, wide nose, wide protruding lower jaw, two big tusks."""
     sk = R.Skull(f, "B")
     z0, eye = sk.z0, sk.z0 + .70
@@ -293,8 +303,8 @@ def face(kit, f):
     for s in (-1, 1):                                                        # two big cream tusks rising out of the jaw
         pts = [(s * .27, -.16, eye - .47), (s * .31, -.33, eye - .40), (s * .30, -.44, eye - .20)]
         feat.append(sweep(pts, lambda k: .125 * (1 - k) ** .7 + .015, lambda k: .11 * (1 - k) ** .7 + .015, (0, 0, 1), P["bone"], 8, 9, 2.2))
-    kit.put("face", FACE_OPTION, "Head", "skin", [skull, neck] + R.on(skin_extra, sk.y))
-    kit.put("face", FACE_OPTION, "Head", "fixed", R.on(feat, sk.y))
+    kit.put("face", opt, "Head", "skin", [skull, neck] + R.on(skin_extra, sk.y))
+    kit.put("face", opt, "Head", "fixed", R.on(feat, sk.y))
 
 
 CTX = {}                              # base rig and enemy rig (set by build_meshes): hair and braids are modelled on the finished enemy rig and mapped back
@@ -368,7 +378,7 @@ def braid(f, s, col_a, col_b):
     return from_rig("Head", hairs), from_rig("Head", bands)
 
 
-def hair(kit, f):
+def hair(kit, f, opt):
     """Long black hair combed back as a broad mane to the upper back, a thick high ponytail falling close to the back of the head, two plaited braids on the chest."""
     z0 = f.z0
     rng = np.random.default_rng(31)
@@ -392,9 +402,9 @@ def hair(kit, f):
         ties += b
     ties.append(ball((0, .50, z0 + 1.88), (.26, .24, .11), P["tie"], 8, 5, 2.4))              # red-brown ties around the ponytail root and below it
     ties.append(ball((0, 1.00, z0 + 1.58), (.30, .28, .11), P["tie"], 8, 5, 2.4))
-    kit.put("hairstyle", HAIR_OPTION, "Head", "hair", out)
-    kit.put("hairstyle", HAIR_OPTION, "Head", "fixed", ties)
-    R.HAIRS[HAIR_OPTION] = ("#0d0c11", "#1d1c25", HAIR_TINT)                # tint_of reads it; in-process only
+    kit.put("hairstyle", opt, "Head", "hair", out)
+    kit.put("hairstyle", opt, "Head", "fixed", ties)
+    R.HAIRS[opt] = ("#0d0c11", "#1d1c25", HAIR_TINT)                # tint_of reads it; in-process only
 
 
 # ---------------------------------------------------------------- outfit
@@ -408,7 +418,7 @@ def stud(p, n, r, col):
     return ball(p, (r, r, r * .55), col, 6, 4, 2.0, T.frame(n, up))
 
 
-def harness(kit, f):
+def harness(kit, f, opt):
     """Leather X chest straps with a steel ring and plate at the crossing and a buckle."""
     w, b = f.w, f.torso
     out = []
@@ -430,10 +440,10 @@ def harness(kit, f):
     q = rot2([(bx - .13, bz - .10), (bx + .13, bz - .10), (bx + .13, bz + .10), (bx - .13, bz + .10)], bx, bz, ang + 90)
     q2 = rot2([(bx - .07, bz - .05), (bx + .07, bz - .05), (bx + .07, bz + .05), (bx - .07, bz + .05)], bx, bz, ang + 90)
     out += H.on([plate([q, q2], .045, .015, P["trim"], 1)], lambda x, z: b.y(x, z) - .105 - front_bump(f, x, z))
-    kit.put("outfit", OPT["harness"], "UpperTorso", "fixed", out)
+    kit.put("outfit", opt, "UpperTorso", "fixed", out)
 
 
-def fur(kit, f):
+def fur(kit, f, opt):
     """Large shaggy layered mantle: a collar framing the neck, rows rising over the shoulders and covering the upper back; darker weathered brown with light tips."""
     w = f.w
     rng = np.random.default_rng(1601)
@@ -442,7 +452,7 @@ def fur(kit, f):
     comps += O.fur_rows((0, .08, w + 1.86), .94, .62, 2, 16, .18, .40, .30, rng, out=.70, down=1.0, skip=collar, dec=.04)
     back = lambda a, r: math.sin(a) < -.10  # noqa: E731
     comps += O.fur_rows((0, .16, w + 1.78), 1.20, .66, 3, 18, .22, .50, .34, rng, out=.75, down=1.0, skip=back, dec=.05)
-    kit.put("outfit", OPT["fur"], "UpperTorso", "fixed", regradient(comps, "#a5865a", "#f1e7ca", P["fur_root"], P["fur_tip"]))
+    kit.put("outfit", opt, "UpperTorso", "fixed", regradient(comps, "#a5865a", "#f1e7ca", P["fur_root"], P["fur_tip"]))
 
 
 def dome(c, rad, col, flat=.09, n=14, m=8):
@@ -515,13 +525,19 @@ def small_pauldron(f):
     return tilt(out, xa, sh - .12, 8)
 
 
-def shoulders(kit, f):
+def shoulders(kit, f, opt):
     """Asymmetric: the big layered spiked pauldron on the orc's right (viewer's left in front view), a smaller smooth one on the left."""
-    kit.put("shoulders", OPT["shoulders"], "LeftUpperArm", "fixed", small_pauldron(f))
-    kit.put("shoulders", OPT["shoulders"], "RightUpperArm", "fixed", mirror(big_pauldron(f)))
+    kit.put("shoulders", opt, "LeftUpperArm", "fixed", small_pauldron(f))
+    kit.put("shoulders", opt, "RightUpperArm", "fixed", mirror(big_pauldron(f)))
 
 
-def belt(kit, f):
+def shoulders_small(kit, f, opt):
+    """Light raider: the one smaller smooth cap with its single lame on BOTH shoulders (no spikes, no big layered pauldron)."""
+    kit.put("shoulders", opt, "LeftUpperArm", "fixed", small_pauldron(f))
+    kit.put("shoulders", opt, "RightUpperArm", "fixed", mirror(small_pauldron(f)))
+
+
+def belt(kit, f, opt):
     """Chunky double leather belt with a big octagonal steel plate and a large bone skull."""
     w = f.w
     bz = w - .12
@@ -540,10 +556,10 @@ def belt(kit, f):
     for s in (-1, 1):
         sk.append(ball((s * .08, y - .21, bz + .06), (.05, .025, .055), "#1d1512", 6, 5))
     sk.append(ball((0, y - .22, bz - .02), (.032, .025, .05), "#3a2e24", 6, 4))
-    kit.put("belt", OPT["belt"], "LowerTorso", "fixed", out + plate_c + sk)
+    kit.put("belt", opt, "LowerTorso", "fixed", out + plate_c + sk)
 
 
-def loincloth(kit, f):
+def loincloth(kit, f, opt):
     """Long ragged torn loincloth, front and back, dark red with a darker stained patch."""
     w, kn = f.w, f.kn
     saw = lambda u, n: np.abs(((u * n) % 1.0) - .5) * 2  # noqa: E731
@@ -566,12 +582,12 @@ def loincloth(kit, f):
         z = zt2 - (L2 - .45 * np.abs(2 * u - 1) - .60 * saw(u, 7) * (.5 + .5 * np.sin(u * 17))) * v
         return np.stack([x, yb(z), z], -1)
     out.append(sheet(fb, .04, P["cloth"], (0, 1, 0), .03, 9, 3, -.06))
-    kit.put("outfit", OPT["loincloth"], "LowerTorso", "fixed", out)
+    kit.put("outfit", opt, "LowerTorso", "fixed", out)
 
 
-def trousers(kit, f):
+def trousers(kit, f, opt):
     """Dark leather trousers with two straps and a big steel thigh plate with a bone spike on each outer leg (the shin is covered by the boot shaft)."""
-    kit.put("legs", OPT["trousers"], "LowerTorso", "fixed", [f.pelvis.solid(P["trousers"], bevel=.10, top=.03, m=2, **THIN)])
+    kit.put("legs", opt, "LowerTorso", "fixed", [f.pelvis.solid(P["trousers"], bevel=.10, top=.03, m=2, **THIN)])
     up = [f.uleg.solid(P["trousers"], bevel=.22, top=.10, m=3, **MID),
           f.uleg.solid(P["strap"], f.kn + .30, f.kn + .46, off=.07, bevel=.03, top=.03, m=2, **THIN),
           f.uleg.solid(P["strap"], f.hp - .50, f.hp - .34, off=.07, bevel=.03, top=.03, m=2, **THIN)]
@@ -587,11 +603,11 @@ def trousers(kit, f):
         for dz in (-.19, .19):
             up.append(stud((x + .02 + dx, -.575, zc + dz), (0, -1, 0), .034, P["stud"]))
     up.append(O.spike((x + .02, -.60, zc), (.0, -1, .1), .26, .11, P["bone"]))
-    kit.lr("legs", OPT["trousers"], "UpperLeg", "fixed", up)
-    kit.lr("legs", OPT["trousers"], "LowerLeg", "fixed", [f.lleg.solid(P["trousers"], f.an + .40, f.kn + .28, off=.03, bevel=.04, top=.10, m=2, **THIN)])
+    kit.lr("legs", opt, "UpperLeg", "fixed", up)
+    kit.lr("legs", opt, "LowerLeg", "fixed", [f.lleg.solid(P["trousers"], f.an + .40, f.kn + .28, off=.03, bevel=.04, top=.10, m=2, **THIN)])
 
 
-def bracers(kit, f):
+def bracers(kit, f, opt):
     """Chunky bracers of stacked leather straps with metal studs on both forearms, two small bone spikes on the outer side."""
     x, el, wr = f.xa, f.el, f.wr
     v = Block([(wr + .06, x, 0, .26, .27, .11), (wr + .50, x, 0, .29, .30, .11)])
@@ -609,10 +625,10 @@ def bracers(kit, f):
     hx = v.at(z1 - .3)[2]
     for dz, ln in ((.0, .20),):
         out.append(O.spike((x + hx - .03, 0, z1 - .22 + dz), (1, 0, .35), ln, .06, P["bone"]))
-    kit.lr("bracers", OPT["bracers"], "LowerArm", "fixed", out)
+    kit.lr("bracers", opt, "LowerArm", "fixed", out)
 
 
-def boots(kit, f):
+def boots(kit, f, opt):
     """Heavy dark boots: wide shaft with straps, steel bands at the top and the base, big steel toe cap; no spikes."""
     x, an, fx = f.xl, f.an, f.fx
     b = Block([(an - .10, x, .01, .32, .35, .14), (an + .22, x, .01, .34, .37, .15), (an + .50, x, .01, .36, .39, .16)])
@@ -622,11 +638,11 @@ def boots(kit, f):
         lower.append(stud((x + dx, -.56, an + .30), (0, -1, 0), .035, P["stud"]))
     foot = [f.sole.solid(P["sole"], bevel=.03, m=2, **THIN), f.upper.solid(P["boot"], bevel=.02, top=.15, m=2, arc=4, flat=1, seg=2),
             Block([(.12, fx, -.66, .50, .26, .22), (.34, fx, -.63, .46, .22, .20)]).solid(P["steel"], bevel=.02, top=.17, m=2, arc=3, seg=2, flat=1)]
-    kit.lr("footwear", OPT["boots"], "LowerLeg", "fixed", lower)
-    kit.lr("footwear", OPT["boots"], "Foot", "fixed", foot)
+    kit.lr("footwear", opt, "LowerLeg", "fixed", lower)
+    kit.lr("footwear", opt, "Foot", "fixed", foot)
 
 
-def paint(kit, f):
+def paint(kit, f, opt):
     """White war-paint slashes: three slanted strokes on the outer front of each upper arm, lying .02 stud on the muscle surface (thin flat decals, no tubes), below the pauldron."""
     x, el, sh = f.xa, f.el, f.sh
     lobes = arm_lobes(f)
@@ -644,7 +660,7 @@ def paint(kit, f):
             d, _ = lobe_bump(p.reshape(-1, 3), lobes)
             return p + np.stack([c, s_, 0 * c], -1) * (np.maximum(d.reshape(np.shape(z)), 0) * 1.0 + .012)[..., None]
         out.append(sheet(fn, .014, P["paint"], (.5, -.85, 0), .02, 3, 7, -.012))
-    kit.lr("outfit", OPT["paint"], "UpperArm", "fixed", out)
+    kit.lr("outfit", opt, "UpperArm", "fixed", out)
 
 
 # ---------------------------------------------------------------- assembly
@@ -662,19 +678,86 @@ def shape_frame(f):
     return f
 
 
-def build_kit(f):
-    shape_frame(f)
-    kit = R.Kit()
+def body_base(kit, f, opt):
+    """Reused player-orc body (head skull comes with the face part) with own muscle meshes for torso and arms."""
     R.body(kit, f)
     kit.rows.pop(("body", "base", "LowerTorso", "fixed"))             # their dark shorts: hidden under the trousers, dropped for the triangle budget
     kit.rows.pop(("body", "base", "LeftUpperLeg", "fixed"))
     kit.rows.pop(("body", "base", "RightUpperLeg", "fixed"))
     muscles(kit, f)
-    face(kit, f)
-    reuse(kit, O.orc_ears, f, {"orc_pointed": "enemy_orc_pointed"})
-    hair(kit, f)
-    for fn in (harness, fur, shoulders, belt, loincloth, trousers, bracers, boots, paint):
-        fn(kit, f)
+
+
+def ears_orc(kit, f, opt):
+    reuse(kit, O.orc_ears, f, {"orc_pointed": opt})
+
+
+# Part id -> (builder, mesh option name). The ids are the ones of assets/characters/robelior-enemies.parts.json; the mesh option is the 2nd field of the mesh names.
+BUILDERS = {
+    "body.enemy_orc_base": (body_base, "base"),
+    "face.enemy_orc_angry": (face, "enemy_orc_angry"),
+    "ears.enemy_orc_pointed": (ears_orc, "enemy_orc_pointed"),
+    "hair.enemy_orc_topknot_braids": (hair, "enemy_orc_topknot_braids"),
+    "torso.enemy_orc_harness": (harness, "enemy_orc_harness"),
+    "cape.enemy_orc_fur": (fur, "enemy_orc_fur"),
+    "shoulders.enemy_orc_pauldrons_asym": (shoulders, "enemy_orc_shoulders"),
+    "shoulders.enemy_orc_caps_small": (shoulders_small, "enemy_orc_caps_small"),
+    "belt.enemy_orc_skull": (belt, "enemy_orc_belt"),
+    "accessory.enemy_orc_loincloth": (loincloth, "enemy_orc_loincloth"),
+    "legs.enemy_orc_trousers": (trousers, "enemy_orc_trousers"),
+    "bracers.enemy_orc_studded": (bracers, "enemy_orc_bracers"),
+    "boots.enemy_orc_heavy": (boots, "enemy_orc_boots"),
+    "skin.enemy_orc_warpaint": (paint, "enemy_orc_paint"),
+}
+SLOT_ORDER = ["body", "face", "ears", "hair", "torso", "cape", "shoulders", "belt", "accessory", "legs", "bracers", "boots", "skin"]   # build order = order of the original single build
+MESH_SLOT = {"hair": "hairstyle", "torso": "outfit", "cape": "outfit", "accessory": "outfit", "skin": "outfit", "boots": "footwear"}   # part slot -> slot in the mesh names (existing wear slots)
+HEAD_SLOTS = ("ears", "face", "hairstyle")
+
+
+def load_json(rel):
+    return json.loads((REPO / rel).read_text(encoding="utf-8"))
+
+
+def load_kit_data():
+    parts = {p["id"]: p for p in load_json(PARTS_REL)["parts"]}
+    presets = {p["id"]: p for p in load_json(PRESETS_REL)["presets"]}
+    return parts, presets
+
+
+def resolve_preset(preset, parts):
+    """Validate a preset against the parts file and return the ordered list of picked part ids. Fails (ValueError) on an unknown id, a slot mismatch, an excludes conflict,
+    a part that does not fit the race, a part without builder, or a body that does not fill the mandatory slots."""
+    picked = []
+    for slot, v in preset["picks"].items():
+        for pid in ([v] if isinstance(v, str) else v):
+            if pid not in parts:
+                raise ValueError(f"preset {preset['id']}: unknown part id {pid}")
+            if parts[pid]["slot"] != slot:
+                raise ValueError(f"preset {preset['id']}: {pid} is a {parts[pid]['slot']} part, not {slot}")
+            if preset["race"] not in parts[pid]["fits"]:
+                raise ValueError(f"preset {preset['id']}: {pid} does not fit {preset['race']}")
+            if pid not in BUILDERS:
+                raise ValueError(f"preset {preset['id']}: {pid} has no builder")
+            if pid in picked:
+                raise ValueError(f"preset {preset['id']}: {pid} picked twice")
+            picked.append(pid)
+    for pid in picked:
+        for ex in parts[pid].get("excludes", []):
+            if ex in picked:
+                raise ValueError(f"preset {preset['id']}: {pid} excludes {ex}")
+    for slot in ("body", "face", "ears", "hair"):
+        if not any(parts[p]["slot"] == slot for p in picked):
+            raise ValueError(f"preset {preset['id']}: no {slot} part")
+    if preset["tier"] not in TIERS:
+        raise ValueError(f"preset {preset['id']}: no palette for tier {preset['tier']}")
+    return sorted(picked, key=lambda p: SLOT_ORDER.index(parts[p]["slot"]))
+
+
+def build_kit(f, picked):
+    shape_frame(f)
+    kit = R.Kit()
+    for pid in picked:
+        fn, opt = BUILDERS[pid]
+        fn(kit, f, opt)
     return kit
 
 
@@ -703,15 +786,24 @@ def place_chains(rig):
                     d[side + part] = d[side + part] + type(d[side + part])((dx, 0, 0))
 
 
-def build_meshes():
+def build_meshes(preset_id=DEFAULT_PRESET):
+    """Build one preset: returns (rig, meshes, preset). Palette = the preset's tier; fails before building on an invalid preset."""
+    parts, presets = load_kit_data()
+    if preset_id not in presets:
+        raise SystemExit(f"unknown preset {preset_id}; known: {sorted(presets)}")
+    preset = presets[preset_id]
+    picked = resolve_preset(preset, parts)
+    use_tier(preset["tier"])
     base, rig = R.base_rig(), R.Rig(orc_scales())
     place_chains(rig)
     CTX.update(base=base, rig=rig)
-    kit = build_kit(R.Frame(base))
+    kit = build_kit(R.Frame(base), picked)
     meshes = X.bake_kit(kit, base, rig)
     rig.before = figure_extent(meshes)[1][2], rig.centre["Head"].z + rig.size("Head")[1] / 2
     rig.k = scale_figure(rig, meshes)
-    return rig, meshes
+    rig.picked = picked
+    check_part_meshes(preset, parts, picked, meshes)
+    return rig, meshes, preset
 
 
 def scale_figure(rig, meshes):
@@ -731,11 +823,19 @@ def figure_extent(meshes):
     return allv.min(0), allv.max(0)
 
 
-def check(rig, meshes):
+def check_part_meshes(preset, parts, picked, meshes):
+    """The meshes built must be exactly the meshes the picked parts declare in the parts file."""
+    want = {n for pid in picked for n in parts[pid]["meshes"]}
+    if want != set(meshes):
+        raise AssertionError(f"preset {preset['id']}: meshes differ from the parts file: missing {sorted(want - set(meshes))}, extra {sorted(set(meshes) - want)}")
+
+
+def check(rig, meshes, preset):
     tri = {n: len(m["f"]) for n, m in meshes.items()}
+    cap = min(preset.get("maxTriangles", MAX_TOTAL_TRIANGLES), MAX_TOTAL_TRIANGLES)
     over = {n: t for n, t in tri.items() if t > MAX_MESH_TRIANGLES}
     assert not over, f"meshes over {MAX_MESH_TRIANGLES} triangles: {over}"
-    assert sum(tri.values()) <= MAX_TOTAL_TRIANGLES, f"{sum(tri.values())} triangles over {MAX_TOTAL_TRIANGLES}"
+    assert sum(tri.values()) <= cap, f"preset {preset['id']}: {sum(tri.values())} triangles over {cap}"
     assert max(map(len, meshes)) <= 63, "mesh name too long"
     covered = {m["key"][2] for m in meshes.values()}
     assert covered == set(PARTS) and len(PARTS) == 15, f"R15 parts missing: {sorted(set(PARTS) - covered)}"
@@ -835,14 +935,10 @@ def height_info(rig, meshes):
 
 
 # ---------------------------------------------------------------- pictures
-def mk(meshes, *keys):
-    return sorted(n for n, m in meshes.items() if (m["key"][0], m["key"][1]) in keys)
-
-
 def figure_names(meshes):
+    head = sorted(n for n, m in meshes.items() if m["key"][0] in HEAD_SLOTS)
     body = sorted(n for n, m in meshes.items() if m["key"][0] == "body")
-    return body + sorted(n for n, m in meshes.items() if m["key"][0] not in ("body", "face", "hairstyle", "ears")) + \
-        mk(meshes, ("ears", "enemy_orc_pointed"), ("face", FACE_OPTION), ("hairstyle", HAIR_OPTION))
+    return body + sorted(n for n, m in meshes.items() if m["key"][0] not in ("body",) + HEAD_SLOTS) + head
 
 
 def shot_wide(F, cam, tt, path, az, el, res, rig):
@@ -868,7 +964,7 @@ def render(rig, meshes, out, views, res, samples):
     for label, az in (("face-front", 0), ("face-34", -32)):
         if "all" not in views and label not in views:
             continue
-        sel = sorted(n for n, m in meshes.items() if m["key"][0] == "body") + mk(meshes, ("ears", "enemy_orc_pointed"), ("face", FACE_OPTION), ("hairstyle", HAIR_OPTION))
+        sel = sorted(n for n, m in meshes.items() if m["key"][0] == "body" or m["key"][0] in HEAD_SLOTS)
         F = X.dress(rig, meshes, sel, ORC_SKIN, hair_rgb, mat)
         lb.pose_worn(F, STAND_POSE)
         X.shot_figure(F, cam, tt, out / f"{label}.png", az, 5, res, rig, True)
@@ -964,7 +1060,7 @@ def non_manifold_edges(m):
     return int((cnt != 2).sum())
 
 
-def write_spec(rig, meshes, path):
+def write_spec(rig, meshes, preset, summaries, path):
     rob = lambda p: [round(-p.x, 4), round(p.z, 4), round(p.y, 4)]  # noqa: E731
     skel = [m for m in meshes.values() if m["key"][0] == "body"]
     allv = np.vstack([m["v"] for m in skel])
@@ -996,7 +1092,9 @@ def write_spec(rig, meshes, path):
             "fitFile": "assets/characters/robelior-fit.json (orc multiplesOfHuman, PROVISIONAL there)",
             "blobHashes": dict(sorted(EXPECTED_BLOBS.items())),
         },
-        "tierPalette": {"tier": TIER, "tiers": {k: v for k, v in TIERS.items()}},
+        "tierPalette": {"tier": preset["tier"], "tiers": {k: v for k, v in TIERS.items()}},
+        "partsFile": PARTS_REL, "presetsFile": PRESETS_REL, "preset": preset["id"],
+        "presets": summaries,
         "referenceRig": "assets/specs/r15-reference-rig.json (joint pivots = its *RigAttachment positions multiplied by partScales)",
         "units": {"blender": "metre", "studM": X.STUD, "specs": "studs, Roblox axes (X wide, Y up, Z depth, front -Z)"},
         "forwardAxisBlender": "-Y",
@@ -1027,6 +1125,15 @@ def write_spec(rig, meshes, path):
     Path(path).write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
+def summarise(preset_id):
+    """Build one preset (no files written) and return its summary row for the spec."""
+    rig, meshes, preset = build_meshes(preset_id)
+    check(rig, meshes, preset)
+    check_height(rig, meshes)
+    tri = sum(len(m["f"]) for m in meshes.values())
+    return {"id": preset["id"], "role": preset["role"], "tier": preset["tier"], "triangles": tri, "meshCount": len(meshes), "maxTriangles": preset.get("maxTriangles", MAX_TOTAL_TRIANGLES), "parts": rig.picked}
+
+
 def main():
     ap = argparse.ArgumentParser(prog="enemy_orc_warrior.py")
     ap.add_argument("--deps")
@@ -1035,7 +1142,10 @@ def main():
     ap.add_argument("--res", type=int, default=800)
     ap.add_argument("--samples", type=int, default=40)
     ap.add_argument("--stats", action="store_true")
-    ap.add_argument("--save", action="store_true")
+    ap.add_argument("--save", action="store_true", help="write the .blend and the spec of the default preset (orc_warrior_common only)")
+    ap.add_argument("--save-spec", action="store_true", help="write only the spec of the default preset, incl. the triangle table of all presets (the .blend is not touched)")
+    ap.add_argument("--list", action="store_true", help="validate and build every preset, print triangles")
+    ap.add_argument("--preset", default=DEFAULT_PRESET)
     ap.add_argument("--compare")
     ap.add_argument("--hero", action="store_true")
     a = ap.parse_args(ARGV)
@@ -1043,21 +1153,29 @@ def main():
         compare(a.compare, Path(a.render).resolve(), a.hero)
         return
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    rig, meshes = build_meshes()
+    if a.list:
+        for pid in load_kit_data()[1]:
+            row = summarise(pid)
+            print(f"PRESET {row['id']}: {row['triangles']} triangles in {row['meshCount']} meshes (cap {row['maxTriangles']}), tier {row['tier']}")
+        return
+    summaries = [summarise(pid) for pid in load_kit_data()[1]] if (a.save or a.save_spec) else []
+    rig, meshes, preset = build_meshes(a.preset)
     tri = sum(len(m["f"]) for m in meshes.values())
     worst = max(meshes, key=lambda n: len(meshes[n]["f"]))
     hi = height_info(rig, meshes)
-    print(f"ENEMY ORC: {len(meshes)} meshes, {tri} triangles, max {len(meshes[worst]['f'])} ({worst}); height {hi}")
+    print(f"ENEMY ORC {preset['id']}: {len(meshes)} meshes, {tri} triangles, max {len(meshes[worst]['f'])} ({worst}); height {hi}")
     print("RATIOS", json.dumps(sheet_ratios(rig, meshes)["model"]), json.dumps(extra_ratios(rig, meshes)))
     if a.stats:
         for n in sorted(meshes):
             print(f"  {n}: {len(meshes[n]['f'])}")
-    check(rig, meshes)
+    check(rig, meshes, preset)
     check_height(rig, meshes)
-    if a.save:
-        save_blend(rig, meshes, REPO / BLEND_REL)
-        write_spec(rig, meshes, REPO / SPEC_REL)
-        print(f"SAVED {BLEND_REL} and {SPEC_REL}")
+    if a.save or a.save_spec:
+        assert preset["id"] == DEFAULT_PRESET, "the .blend and the spec describe the default preset only"
+        if a.save:
+            save_blend(rig, meshes, REPO / BLEND_REL)
+        write_spec(rig, meshes, preset, summaries, REPO / SPEC_REL)
+        print(f"SAVED {BLEND_REL if a.save else '(blend untouched)'} and {SPEC_REL}")
     if a.render:
         render(rig, meshes, Path(a.render).resolve(), a.views.split(","), a.res, a.samples)
 

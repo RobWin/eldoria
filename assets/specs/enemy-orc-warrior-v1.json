@@ -140,9 +140,9 @@
     }
   },
   "tierPalette": {
-    "tier": "base",
+    "tier": "Common",
     "tiers": {
-      "base": {
+      "Common": {
         "cloth": "#862222",
         "cloth_dark": "#52120f",
         "trim": "#8f8b84",
@@ -167,9 +167,108 @@
         "bone": "#EDE3CC",
         "paint": "#EAE4D2",
         "stud": "#c9ccd2"
+      },
+      "Rare": {
+        "cloth": "#2a4f9a",
+        "cloth_dark": "#16305f",
+        "trim": "#d3d8e0",
+        "metal": "#8f959f",
+        "metal_dark": "#4d5663",
+        "steel": "#b3b9c4",
+        "skin": "#7A8634",
+        "sclera": "#ECE6CF",
+        "tie": "#7a3a24",
+        "metal2": "#6b5646",
+        "leather": "#6E4A2C",
+        "leather_dark": "#4a3220",
+        "strap": "#3a2616",
+        "trousers": "#251e18",
+        "boot": "#4a2e1c",
+        "sole": "#2a1b14",
+        "pauld": "#8d939e",
+        "pauld2": "#a8aeb9",
+        "pauld_rim": "#dde1e8",
+        "fur_root": "#241912",
+        "fur_tip": "#6c5738",
+        "bone": "#EDE3CC",
+        "paint": "#EAE4D2",
+        "stud": "#f0f2f5"
       }
     }
   },
+  "partsFile": "assets/characters/robelior-enemies.parts.json",
+  "presetsFile": "assets/characters/robelior-enemies.presets.json",
+  "preset": "orc_warrior_common",
+  "presets": [
+    {
+      "id": "orc_warrior_common",
+      "role": "warrior",
+      "tier": "Common",
+      "triangles": 42256,
+      "meshCount": 38,
+      "maxTriangles": 45000,
+      "parts": [
+        "body.enemy_orc_base",
+        "face.enemy_orc_angry",
+        "ears.enemy_orc_pointed",
+        "hair.enemy_orc_topknot_braids",
+        "torso.enemy_orc_harness",
+        "cape.enemy_orc_fur",
+        "shoulders.enemy_orc_pauldrons_asym",
+        "belt.enemy_orc_skull",
+        "accessory.enemy_orc_loincloth",
+        "legs.enemy_orc_trousers",
+        "bracers.enemy_orc_studded",
+        "boots.enemy_orc_heavy",
+        "skin.enemy_orc_warpaint"
+      ]
+    },
+    {
+      "id": "orc_warrior_rare",
+      "role": "warrior",
+      "tier": "Rare",
+      "triangles": 42256,
+      "meshCount": 38,
+      "maxTriangles": 45000,
+      "parts": [
+        "body.enemy_orc_base",
+        "face.enemy_orc_angry",
+        "ears.enemy_orc_pointed",
+        "hair.enemy_orc_topknot_braids",
+        "torso.enemy_orc_harness",
+        "cape.enemy_orc_fur",
+        "shoulders.enemy_orc_pauldrons_asym",
+        "belt.enemy_orc_skull",
+        "accessory.enemy_orc_loincloth",
+        "legs.enemy_orc_trousers",
+        "bracers.enemy_orc_studded",
+        "boots.enemy_orc_heavy",
+        "skin.enemy_orc_warpaint"
+      ]
+    },
+    {
+      "id": "orc_raider_light",
+      "role": "raider",
+      "tier": "Common",
+      "triangles": 39472,
+      "meshCount": 37,
+      "maxTriangles": 40000,
+      "parts": [
+        "body.enemy_orc_base",
+        "face.enemy_orc_angry",
+        "ears.enemy_orc_pointed",
+        "hair.enemy_orc_topknot_braids",
+        "torso.enemy_orc_harness",
+        "shoulders.enemy_orc_caps_small",
+        "belt.enemy_orc_skull",
+        "accessory.enemy_orc_loincloth",
+        "legs.enemy_orc_trousers",
+        "bracers.enemy_orc_studded",
+        "boots.enemy_orc_heavy",
+        "skin.enemy_orc_warpaint"
+      ]
+    }
+  ],
   "referenceRig": "assets/specs/r15-reference-rig.json (joint pivots = its *RigAttachment positions multiplied by partScales)",
   "units": {
     "blender": "metre",

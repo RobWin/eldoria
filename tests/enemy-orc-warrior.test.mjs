@@ -106,3 +106,91 @@ test('gear included: pauldrons stay near the upper arm width (no ball-like overs
   assert.match(script, /def lame\(/);
   assert.match(script, /def flat\(/);
 });
+
+// ---- modular parts and presets (no Blender: reads the JSON data and the generator text)
+const partsFile = JSON.parse(fs.readFileSync(path.join(root, 'assets/characters/robelior-enemies.parts.json'), 'utf8'));
+const presetsFile = JSON.parse(fs.readFileSync(path.join(root, 'assets/characters/robelior-enemies.presets.json'), 'utf8'));
+const partById = new Map(partsFile.parts.map(p => [p.id, p]));
+const meshNames = new Set(spec.meshes.map(m => m.name));
+const picked = preset => Object.values(preset.picks).flatMap(v => (Array.isArray(v) ? v : [v]));
+const RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
+
+test('parts file: header, unique enemy-prefixed ids, slot, fits, states, real meshes', () => {
+  assert.equal(partsFile.kit, 'robelior-enemies');
+  assert.deepEqual(partsFile.owners, ['enemies']);
+  assert.equal(new Set(partsFile.parts.map(p => p.id)).size, partsFile.parts.length, 'duplicate part id');
+  const owned = new Map();
+  for (const p of partsFile.parts) {
+    assert.ok(p.id.startsWith(p.slot + '.enemy_'), p.id);
+    assert.deepEqual(p.fits, ['orc']);
+    assert.ok(p.fitting.orc && p.sheet === 'enemy-ork-krieger-a' && p.owner === 'enemies', p.id);
+    for (const k of ['blender', 'uploaded', 'usable']) assert.ok(partsFile.states[k].includes(p.states[k].state), `${p.id} ${k}`);
+    assert.equal(p.states.uploaded.state, 'none', p.id);
+    assert.equal(p.states.usable.state, 'none', p.id);
+    if (p.states.blender.state === 'done') assert.ok(p.states.blender.blend && p.states.blender.evidence, `${p.id} done needs blend and evidence`);
+    if (p.states.blender.state === 'done') assert.ok(fs.existsSync(path.join(root, p.states.blender.blend)), p.id);
+    for (const e of p.excludes ?? []) {
+      assert.ok(partById.has(e), `${p.id} excludes unknown ${e}`);
+      assert.ok(partById.get(e).excludes?.includes(p.id), `${p.id}/${e} excludes must be symmetric`);
+    }
+    for (const n of p.meshes) {
+      assert.ok(!owned.has(n), `${n} owned by two parts`);
+      owned.set(n, p.id);
+      if (!/caps_small/.test(n)) assert.ok(meshNames.has(n), `${p.id}: ${n} is not a mesh of the spec`);
+    }
+  }
+  for (const n of meshNames) assert.ok(owned.has(n), `mesh ${n} belongs to no part`);
+});
+
+test('presets: unknown ids, slot mismatch, excludes, rarities, triangle caps, all 15 R15 parts', () => {
+  assert.equal(presetsFile.kit, 'robelior-enemies');
+  assert.equal(new Set(presetsFile.presets.map(p => p.id)).size, presetsFile.presets.length);
+  assert.deepEqual(presetsFile.presets.map(p => p.id).slice(0, 3), ['orc_warrior_common', 'orc_warrior_rare', 'orc_raider_light']);
+  for (const pre of presetsFile.presets) {
+    assert.equal(pre.race, 'orc');
+    assert.ok(RARITIES.includes(pre.tier), `${pre.id} tier ${pre.tier}`);
+    assert.ok(pre.maxTriangles <= 45000);
+    const ids = picked(pre);
+    assert.equal(new Set(ids).size, ids.length, `${pre.id}: part picked twice`);
+    for (const [slot, v] of Object.entries(pre.picks)) for (const id of (Array.isArray(v) ? v : [v])) {
+      assert.ok(partById.has(id), `${pre.id}: unknown ${id}`);
+      assert.equal(partById.get(id).slot, slot, `${pre.id}: ${id} in slot ${slot}`);
+    }
+    for (const id of ids) for (const e of partById.get(id).excludes ?? []) assert.ok(!ids.includes(e), `${pre.id}: ${id} excludes ${e}`);
+    assert.ok(Object.keys(pre.picks).includes('body') && ['face', 'ears', 'hair'].every(s => pre.picks[s]), `${pre.id} lacks body/head parts`);
+    // the generator has a builder for every pick, and the tier has a palette
+    for (const id of ids) assert.match(script, new RegExp(`"${id.replace('.', '\\.')}": \\(`), `${id} has no builder`);
+    assert.match(script, new RegExp(`TIERS\\["${pre.tier}"\\]|"${pre.tier}": \\{`), `${pre.tier} palette`);
+    // R15 coverage from the part meshes (the .blend only holds the common preset, so only its meshes are in the spec)
+    const covered = new Set(ids.flatMap(id => partById.get(id).meshes).map(n => n.split('__')[2]));
+    for (const p of R15) assert.ok(covered.has(p), `${pre.id}: missing R15 part ${p}`);
+  }
+});
+
+test('spec preset table matches the presets file and the common preset is the model', () => {
+  assert.equal(spec.partsFile, 'assets/characters/robelior-enemies.parts.json');
+  assert.deepEqual(spec.presets.map(p => p.id), presetsFile.presets.map(p => p.id));
+  for (const row of spec.presets) {
+    const pre = presetsFile.presets.find(p => p.id === row.id);
+    assert.equal(row.tier, pre.tier);
+    assert.equal(row.maxTriangles, pre.maxTriangles);
+    assert.ok(row.triangles <= row.maxTriangles, `${row.id}: ${row.triangles}`);
+    assert.deepEqual([...row.parts].sort(), picked(pre).sort());
+    const meshes = picked(pre).flatMap(id => partById.get(id).meshes);
+    assert.equal(row.meshCount, meshes.length, row.id);
+  }
+  const common = spec.presets.find(p => p.id === 'orc_warrior_common');
+  assert.equal(common.triangles, spec.triangles);
+  assert.equal(common.meshCount, spec.meshCount);
+  assert.equal(spec.preset, 'orc_warrior_common');
+  const light = spec.presets.find(p => p.id === 'orc_raider_light');
+  assert.ok(light.triangles < common.triangles);
+  assert.ok(!light.parts.includes('cape.enemy_orc_fur'));
+});
+
+test('sidecar points at the parts file and notes the open head alignment', () => {
+  const side = JSON.parse(fs.readFileSync(path.join(root, 'assets/catalog/models/enemy-orc-warrior-v1.json'), 'utf8'));
+  assert.equal(side.parts, 'assets/characters/robelior-enemies.parts.json');
+  assert.match(side.notes, /bundles skull and eyes/);
+  assert.match(side.notes, /head alignment/);
+});

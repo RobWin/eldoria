@@ -1,0 +1,72 @@
+{
+  "generatedBy": "hand-maintained; presets of assets/characters/robelior-enemies.parts.json, built by tools/gen/characters/enemy_orc_warrior.py --preset ID",
+  "kit": "robelior-enemies",
+  "tiers": "names follow the item rarities (src/shared/Eldoria/UiTheme.luau); the palette per tier is data in the generator (TIERS)",
+  "presets": [
+    {
+      "id": "orc_warrior_common",
+      "race": "orc",
+      "role": "warrior",
+      "tier": "Common",
+      "maxTriangles": 45000,
+      "picks": {
+        "body": "body.enemy_orc_base",
+        "face": "face.enemy_orc_angry",
+        "ears": "ears.enemy_orc_pointed",
+        "hair": "hair.enemy_orc_topknot_braids",
+        "torso": "torso.enemy_orc_harness",
+        "cape": "cape.enemy_orc_fur",
+        "shoulders": "shoulders.enemy_orc_pauldrons_asym",
+        "belt": "belt.enemy_orc_skull",
+        "accessory": "accessory.enemy_orc_loincloth",
+        "legs": "legs.enemy_orc_trousers",
+        "bracers": "bracers.enemy_orc_studded",
+        "boots": "boots.enemy_orc_heavy",
+        "skin": "skin.enemy_orc_warpaint"
+      }
+    },
+    {
+      "id": "orc_warrior_rare",
+      "race": "orc",
+      "role": "warrior",
+      "tier": "Rare",
+      "maxTriangles": 45000,
+      "picks": {
+        "body": "body.enemy_orc_base",
+        "face": "face.enemy_orc_angry",
+        "ears": "ears.enemy_orc_pointed",
+        "hair": "hair.enemy_orc_topknot_braids",
+        "torso": "torso.enemy_orc_harness",
+        "cape": "cape.enemy_orc_fur",
+        "shoulders": "shoulders.enemy_orc_pauldrons_asym",
+        "belt": "belt.enemy_orc_skull",
+        "accessory": "accessory.enemy_orc_loincloth",
+        "legs": "legs.enemy_orc_trousers",
+        "bracers": "bracers.enemy_orc_studded",
+        "boots": "boots.enemy_orc_heavy",
+        "skin": "skin.enemy_orc_warpaint"
+      }
+    },
+    {
+      "id": "orc_raider_light",
+      "race": "orc",
+      "role": "raider",
+      "tier": "Common",
+      "maxTriangles": 40000,
+      "picks": {
+        "body": "body.enemy_orc_base",
+        "face": "face.enemy_orc_angry",
+        "ears": "ears.enemy_orc_pointed",
+        "hair": "hair.enemy_orc_topknot_braids",
+        "torso": "torso.enemy_orc_harness",
+        "shoulders": "shoulders.enemy_orc_caps_small",
+        "belt": "belt.enemy_orc_skull",
+        "accessory": "accessory.enemy_orc_loincloth",
+        "legs": "legs.enemy_orc_trousers",
+        "bracers": "bracers.enemy_orc_studded",
+        "boots": "boots.enemy_orc_heavy",
+        "skin": "skin.enemy_orc_warpaint"
+      }
+    }
+  ]
+}
