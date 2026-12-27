@@ -1778,6 +1778,14 @@ local function makeEnemy(config, position, post)
 			if not okSupply then
 				warn("[Eldoria] enemy supply loot failed: " .. tostring(supplyErr))
 			end
+			-- Site quests: only an enemy of a guarded site counts; the port ignores unlisted sites and kinds.
+			if post and post.site then
+				local okSite, siteErr =
+					pcall(SurvivorCorePort.siteEnemyDefeated, killer, post.site, config.Template)
+				if not okSite then
+					warn("[Eldoria] site quest progress failed: " .. tostring(siteErr))
+				end
+			end
 			TelemetryHub.enemyKilled(killer, config.Template or config.Name)
 		end
 		model:SetAttribute("Dead", true)

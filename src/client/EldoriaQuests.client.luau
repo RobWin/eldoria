@@ -34,7 +34,7 @@ local INK = Color3.fromRGB(58, 38, 20) -- text on parchment
 local GOOD = Color3.fromRGB(52, 120, 40)
 local BUTTON_TEXT = Color3.fromRGB(255, 243, 212)
 local CARD_INSET = 22 -- the parchment margins at card size
-local VERBS = { kill = true, craft = true, gather = true, use = true, build = true }
+local VERBS = { kill = true, craft = true, gather = true, use = true, build = true, clear = true }
 
 local function L(key, args)
 	return Loc.format(key, args, player.LocaleId)

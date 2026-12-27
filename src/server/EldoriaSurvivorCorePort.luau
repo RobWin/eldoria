@@ -931,6 +931,14 @@ function Port.startProgression(onUnlocked)
 			end
 			return "build", target, 1
 		end)
+		-- site:enemy (Port.siteEnemyDefeated) -> ("clear", "torfestung", 1) -> clears_total / clears_torfestung.
+		progression.map("site:enemy", function(_player, data)
+			local target = Adapter.clearTarget(data.site, data.template)
+			if target == nil then
+				return nil
+			end
+			return "clear", target, 1
+		end)
 		progression.start()
 		achievements.start()
 
@@ -971,6 +979,17 @@ function Port.buildStage(player, stage)
 	end
 	Hooks.run("build:stage", { player = player, stage = stage })
 	EventBridge.fire("build:stage", player, { stage = stage })
+end
+
+-- Emits site:enemy (Hooks + EventBridge, same shape as Port.buildStage) so Progression counts clears_total /
+-- clears_<site>. Call once per enemy death with the killer, the GuardSite of its camp and its template. A pair
+-- that Adapter.clearTarget does not list emits nothing. mob:died still counts the kill itself, exactly once.
+function Port.siteEnemyDefeated(player, site, template)
+	if not progressionStarted or Adapter.clearTarget(site, template) == nil then
+		return
+	end
+	Hooks.run("site:enemy", { player = player, site = site, template = template })
+	EventBridge.fire("site:enemy", player, { site = site, template = template })
 end
 
 -- Hideout stage source (EldoriaSettlement sets it; a place without a settlement never does, so nothing emits
