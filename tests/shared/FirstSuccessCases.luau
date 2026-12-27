@@ -2,7 +2,7 @@
 -- Tests for the starter mission "Erster Erfolg" (#443): FirstSuccessRules (pure state), FirstSuccessConfig,
 -- FirstSuccessPlacement (pure, fake probes) and source pins for the wiring. No Studio execution: the instances, the
 -- guard AI and the chest in a running place are not covered here.
--- Subject: { rules, watch, config, loadPlacement, loc, read }.
+-- Subject: { rules, watch, point, config, loadPlacement, loc, read }.
 type Case = { name: string, run: (any) -> () }
 
 local function check(condition: any, message: string)
@@ -537,10 +537,11 @@ local cases: { Case } = {
 		name = "first success wiring: hooks are pcall wrapped, no new top-level local, the lock and the reward are fixed",
 		run = function(s)
 			local expedition = s.read("src/server/ExpeditionWorld.luau")
-			check(has(expedition, "pcall(target[hook], player)"), "pcall wrapper")
-			for _, hook in { "onRunStarted", "onRunEnded", "onLeave" } do
+			check(has(expedition, "pcall(target[hook], player, ...)"), "pcall wrapper")
+			for _, hook in { "onRunStarted", "onLeave" } do
 				check(has(expedition, `mission(deps, "{hook}", player)`), hook)
 			end
+			check(has(expedition, 'mission(deps, "onRunEnded", player, kind, lots)'), "outcome and lots")
 			check(
 				has(expedition, 'if result.ok then\n\t\t\t\t\tmission(deps, "onRunStarted", player)'),
 				"only an accepted start"
@@ -842,6 +843,291 @@ local cases: { Case } = {
 			begun = false
 			m.poll()
 			check(not m.isActive() and unbinds == 2, "the run ended")
+		end,
+	},
+	{
+		name = "first success steps: objective, sub-line and device hint per step, all in German and English",
+		run = function(s)
+			local r = s.rules
+			check(
+				r.stepAfterLoot(true) == "exit" and r.stepAfterLoot(false) == "exit_far",
+				"step after the loot"
+			)
+			for _, step in { "guard", "chest", "exit", "exit_far" } do
+				local keys = { r.objectiveKey(step), r.subKey(step) }
+				for _, device in { "mouse", "touch", "gamepad" } do
+					table.insert(keys, r.hintKey(step, device))
+				end
+				check(#keys == 5, step .. " has every key")
+				for _, key in keys do
+					local entry = s.loc.CATALOG[key]
+					check(entry and entry.en and entry.de, "German and English: " .. key)
+				end
+			end
+			check(r.subKey("guard") == "mission.first.guard_sub", "he guards the chest")
+			check(r.hintKey("guard", nil) == r.hintKey("guard", "mouse"), "unknown device counts as mouse")
+			check(r.hintKey("done", "mouse") == nil and r.subKey(nil) == nil, "no step, no line")
+			for _, name in { "exit_name", "exit_action", "sign", "result", "result_pending", "result_next" } do
+				local entry = s.loc.CATALOG["mission.first." .. name]
+				check(entry and entry.en and entry.de, "German and English: " .. name)
+			end
+			check(
+				s.loc.format("mission.first.result", { item = "Leather Cap" }, "en-us")
+					== "Extracted: Leather Cap",
+				"result title"
+			)
+			check(
+				not has(string.lower(s.loc.CATALOG["mission.first.result_pending"].en), "secured"),
+				"nothing is called secured"
+			)
+		end,
+	},
+	{
+		name = "first success result: only an extraction after the loot whose lots contain the cap",
+		run = function(s)
+			local item = s.rules.extractedItem
+			local lots = { { lotId = "WolfPelt", qty = 2 }, { lotId = "LeatherCap", qty = 1 } }
+			check(item(true, "extracted", lots, "LeatherCap") == "LeatherCap", "extracted with the cap")
+			check(item(true, "dead", lots, "LeatherCap") == nil, "death claims nothing")
+			check(item(true, "aborted", lots, "LeatherCap") == nil, "abort claims nothing")
+			check(item(true, nil, nil, "LeatherCap") == nil, "leaving claims nothing")
+			check(item(false, "extracted", lots, "LeatherCap") == nil, "not looted in this run")
+			check(item(true, "extracted", { lots[1] }, "LeatherCap") == nil, "the cap was left behind")
+			check(item(true, "extracted", {}, "LeatherCap") == nil, "empty lots")
+			check(
+				item(true, "extracted", { 5, { lotId = "LeatherCap", qty = 0 } } :: { any }, "LeatherCap")
+					== nil,
+				"bad"
+			)
+			-- The worn cap is part of the lots: RunController adds every worn piece to the granted loot.
+			local controller = s.read("src/server/RunController.luau")
+			check(
+				has(
+					controller,
+					"for _, itemId in pairs(worn) do\n\t\t\tdrop[itemId] = (drop[itemId] or 0) + 1"
+				),
+				"worn gear is granted"
+			)
+		end,
+	},
+	{
+		name = "mission point: only for its player, horizontal range, a throwing or bad hook gives no point",
+		run = function(s)
+			local M = s.point
+			local owner, other = {}, {}
+			local target = {
+				extractPoint = function(player: any): any
+					return if player == owner then { x = 10, y = 50, z = -20 } else nil
+				end,
+			}
+			local function near(player: any, x: number, z: number): boolean
+				return M.inRange((M.read(target, player)), x, z, 12)
+			end
+			check(near(owner, 10, -8), "the owner on the edge")
+			check(not near(owner, 10, -7.9), "the owner beyond the edge")
+			check(not near(other, 10, -20), "another player on the same spot")
+			local point, err = M.read({
+				extractPoint = function(): any
+					error("boom")
+				end,
+			}, owner)
+			check(point == nil and has(err, "boom"), "a throw means no point")
+			check(M.read(nil, owner) == nil and M.read({}, owner) == nil, "no mission, no hook")
+			for _, bad in
+				{ 5, "x", {}, { x = 1, y = 2 }, { x = 0 / 0, y = 0, z = 0 }, { x = 0, y = 0, z = math.huge } } :: { any }
+			do
+				check(M.read({
+					extractPoint = function(): any
+						return bad
+					end,
+				}, owner) == nil, "bad position")
+			end
+			local base = { { 1, 2, 3 } }
+			local list = M.with(base, (M.read(target, owner)))
+			check(#base == 1 and #list == 2 and list[2][1] == 10 and list[2][3] == -20, "added to a copy")
+			check(#M.with(base, nil) == 1, "without a point only the global ones")
+		end,
+	},
+	{
+		name = "first success exit: 80 to 120 studs ahead, turns away from water, markers and boxes, else nil",
+		run = function(s)
+			local P = s.loadPlacement()
+			local ahead = { x = 0, z = -1 }
+			local found = P.exit(ORIGIN, ahead, probesOf({}), {})
+			check(found and found.distance == 100 and found.position.y == 5, "first choice")
+			check(
+				math.abs(found.position.x - ORIGIN.x) < 1e-6
+					and math.abs(found.position.z - (ORIGIN.z - 100)) < 1e-6,
+				"straight ahead"
+			)
+			local function check80(exit: any, label: string)
+				check(exit ~= nil, label)
+				local dx, dz = exit.position.x - ORIGIN.x, exit.position.z - ORIGIN.z
+				local length = math.sqrt(dx * dx + dz * dz)
+				check(length >= 80 - 1e-6 and length <= 120 + 1e-6, label .. ": distance")
+				check(-dz > 0, label .. ": never behind the start")
+			end
+			-- A pond right ahead: the bridge stands beside it with a dry way.
+			local function pond(x: number, z: number): number?
+				return if math.abs(x - ORIGIN.x) < 25 and z < ORIGIN.z - 60 then nil else 5
+			end
+			local beside = P.exit(ORIGIN, ahead, probesOf({ terrain = pond }), {})
+			check80(beside, "beside the pond")
+			for step = 0, 20 do
+				local t = step / 20
+				check(
+					pond(
+						ORIGIN.x + (beside.position.x - ORIGIN.x) * t,
+						ORIGIN.z + (beside.position.z - ORIGIN.z) * t
+					) ~= nil,
+					"dry way"
+				)
+			end
+			-- A stream across the whole valley: only a way through water is left, the bridge itself stands dry.
+			local stream = P.exit(
+				ORIGIN,
+				ahead,
+				probesOf({
+					terrain = function(_x: number, z: number): number?
+						return if z < ORIGIN.z - 20 and z > ORIGIN.z - 32 then nil else 5
+					end,
+				}),
+				{}
+			)
+			check80(stream, "behind the stream")
+			-- A cliff across the way.
+			check(P.exit(
+				ORIGIN,
+				ahead,
+				probesOf({
+					terrain = function(_x: number, z: number): number
+						return if z < ORIGIN.z - 36 then 40 else 5
+					end,
+				}),
+				{}
+			) == nil, "no bridge on top of a cliff")
+			-- Reserved circles and solid boxes move it.
+			local moved =
+				P.exit(ORIGIN, ahead, probesOf({}), { { x = ORIGIN.x, z = ORIGIN.z - 100, radius = 8 } })
+			check80(moved, "beside the reserved circle")
+			local mx, mz = moved.position.x - ORIGIN.x, moved.position.z - (ORIGIN.z - 100)
+			check(math.sqrt(mx * mx + mz * mz) >= 8 + P.AVOID_MARGIN, "clear of the circle")
+			local world: any = {
+				blocked = function()
+					return true
+				end,
+			}
+			check(P.exit(ORIGIN, ahead, probesOf(world), {}) == nil, "everything blocked")
+			check(world.boxes <= #P.EXIT_ANGLES * #P.EXIT_DISTANCES, "bounded")
+			check(P.exit(ORIGIN, { x = 0, z = 0 }, probesOf({}), {}) == nil, "no heading")
+			check(P.exit(ORIGIN, { x = 0 / 0, z = 1 }, probesOf({}), {}) == nil, "bad heading")
+		end,
+	},
+	{
+		name = "first success exit: lanterns lead from behind the chest to the bridge, the sign stands beside the start",
+		run = function(s)
+			local P = s.loadPlacement()
+			local ahead = { x = 0, z = -1 }
+			local exit = P.exit(ORIGIN, ahead, probesOf({}), {})
+			local spots = P.lanterns(ORIGIN, exit, probesOf({}))
+			check(#spots >= 3 and #spots <= 6, "a few lanterns, got " .. #spots)
+			local last = 36
+			for _, spot in spots do
+				local along = ORIGIN.z - spot.z
+				check(along > last and along < exit.distance - 5, "in order between chest and bridge")
+				check(math.abs(math.abs(spot.x - ORIGIN.x) - P.LANTERN_SIDE) < 1e-6, "beside the way")
+				last = along
+			end
+			check(#P.lanterns(
+				ORIGIN,
+				exit,
+				probesOf({
+					terrain = function()
+						return nil
+					end,
+				})
+			) == 0, "none in water")
+			local sign = P.sign(ORIGIN, ahead, probesOf({}))
+			check(sign and ORIGIN.z - sign.z > 0 and math.abs(sign.x - ORIGIN.x) >= 5, "ahead, off the way")
+			check(P.sign(
+				ORIGIN,
+				ahead,
+				probesOf({
+					blocked = function()
+						return true
+					end,
+				})
+			) == nil, "no room, no sign")
+		end,
+	},
+	{
+		name = "first success exit wiring: one extraction path, the owner's point only, removed with the encounter",
+		run = function(s)
+			local expedition = s.read("src/server/ExpeditionWorld.luau")
+			for _, needle in
+				{
+					"MissionPoint.read(deps.firstSuccess, player)",
+					"local extractPoints = publishedPoints(player)",
+					'mission(deps, "bind", { requestExtract = requestExtract, pointChanged = publish })',
+					'makePrompt(parent, "Extract", "Extraction point", requestExtract)',
+					'if kind == "extracted" and type(data) == "table" then data.lots else nil',
+				}
+			do
+				check(has(expedition, needle), needle)
+			end
+			check(
+				select(2, string.gsub(expedition, "controller:requestExtract%(", "")) == 1,
+				"one request path"
+			)
+			check(
+				string.find(
+					expedition,
+					"return anchors%.inRange%(position%)%s+or MissionPoint%.inRange%(%s*missionPoint%(player%)"
+				) ~= nil,
+				"global points or the player's own"
+			)
+			local world = s.read("src/server/FirstSuccessWorld.luau")
+			for _, needle in
+				{
+					"expedition.requestExtract(who)",
+					"FirstSuccessPlacement.exit(origin, heading, probes(), avoid())",
+					"radius = RESERVE_EXIT_RADIUS",
+					"model.Parent = folder",
+					"pcall(openExit, encounter)",
+					"encounter.exit = nil\n\t\t\tpointChanged(encounter.player)",
+					"player:SetAttribute(RESULT_ATTRIBUTE, item)",
+					"player:SetAttribute(RESULT_ATTRIBUTE, nil)",
+				}
+			do
+				check(has(world, needle), needle)
+			end
+			for _, banned in { "ExpeditionStash", "RunController", "grantor", "addUpTo" } do
+				check(not has(world, banned), "no grant of its own: " .. banned)
+			end
+			local client = s.read("src/client/EldoriaFirstSuccess.client.luau")
+			check(
+				has(client, '"EldoriaMissionResult"') and has(client, "UserInputService.PreferredInput"),
+				"client"
+			)
+			check(not has(client, "FireServer"), "the client sends nothing")
+			check(s.config.LIVE_ENABLED == false, "live stays off")
+		end,
+	},
+	{
+		name = "mission card: the rows fit the band; a narrow card drops the middle line",
+		run = function(s)
+			local L = s.layout
+			for _, width in { 340, 260, 259, 120, 0 / 0 } do
+				local card = L.missionCard(width)
+				local bottom = card.title.y + card.title.h
+				if card.sub then
+					check(card.sub.y >= bottom, "sub below the title")
+					bottom = card.sub.y + card.sub.h
+				end
+				check(card.last.y >= bottom, "last line below")
+				check(card.last.y + card.last.h <= L.RUN_PANEL_HEIGHT, "inside the band")
+			end
+			check(L.missionCard(340).sub ~= nil and L.missionCard(200).sub == nil, "narrow")
 		end,
 	},
 }
