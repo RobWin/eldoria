@@ -214,9 +214,10 @@ def overlap(a, b):
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
-def arch_half_width(z):
-    """Half width of the segmental arch opening at height z (straight sides below DOOR.side)."""
-    w2, side, rise = DOOR["w"] / 2, DOOR["side"], DOOR["rise"]
+def arch_half_width(z, door=None):
+    """Half width of the segmental arch opening at height z (straight sides below DOOR.side). door: other door dict (crown_tower_layout.py)."""
+    d = door or DOOR
+    w2, side, rise = d["w"] / 2, d["side"], d["rise"]
     if z <= side:
         return w2
     R = (w2 * w2 + rise * rise) / (2 * rise)

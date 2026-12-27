@@ -1,0 +1,335 @@
+{
+  "id": "env-crown-watchtower-top",
+  "category": "environment",
+  "description": "Crown watchtower top: overhanging wooden lookout platform 22 x 22 with hatch, posts, braces and railing under a steep blue shingled pyramid roof with a gold finial.",
+  "maxTriangles": 18000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 6 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    26.704,
+    26.704,
+    30.019
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "base centre of the tower footprint, ground z = 0, door at -Y (glTF +Z); shell, top and yard share this origin and are placed at the identity",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "deck",
+      "role": "tower",
+      "triangles": 1232,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        23.21,
+        23.24,
+        2.88
+      ]
+    },
+    {
+      "name": "frame",
+      "role": "tower",
+      "triangles": 896,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        22.59,
+        22.59,
+        16.97
+      ]
+    },
+    {
+      "name": "railing",
+      "role": "tower",
+      "triangles": 1184,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        22.49,
+        22.4,
+        3.62
+      ]
+    },
+    {
+      "name": "tiles",
+      "role": "tower",
+      "triangles": 1984,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        25.29,
+        25.29,
+        8.85
+      ]
+    },
+    {
+      "name": "roof-trim",
+      "role": "tower",
+      "triangles": 356,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        26.7,
+        26.7,
+        10.0
+      ]
+    },
+    {
+      "name": "finial",
+      "role": "tower",
+      "triangles": 200,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        3.5,
+        3.33,
+        4.25
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-watchtower-top-collision.glb",
+    "proxies": [
+      {
+        "name": "COL deck front",
+        "module": "deck",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck back left",
+        "module": "deck",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck back right",
+        "module": "deck",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck strip left",
+        "module": "deck",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck strip right",
+        "module": "deck",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck strip mid",
+        "module": "deck",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL railing front",
+        "module": "deck",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL railing back",
+        "module": "deck",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL railing left",
+        "module": "deck",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL railing right",
+        "module": "deck",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof front 1",
+        "module": "deck",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof front 2",
+        "module": "deck",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof front 3",
+        "module": "deck",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof back 1",
+        "module": "deck",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof back 2",
+        "module": "deck",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof back 3",
+        "module": "deck",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof left 1",
+        "module": "deck",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof left 2",
+        "module": "deck",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof left 3",
+        "module": "deck",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof right 1",
+        "module": "deck",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof right 2",
+        "module": "deck",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof right 3",
+        "module": "deck",
+        "fidelity": "Hull",
+        "triangles": 12
+      }
+    ],
+    "note": "platform deck in six boxes (hatch 6 x 5 open, 2 x 1 notch for the truss), four railing boxes 3.5 high, twelve tilted roof slabs (three per face) whose underside is above z 45; posts, braces, joists, trim and finial never collide"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-watchtower-top.blend",
+  "generator": "tools/gen/crown_tower.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Plan and collision data: docs/CROWN-KIT.md, tools/studio/crown_tower_data.luau.",
+  "colour": {
+    "method": "flat palette colour per face cell name in tools/gen/crown_kit_geo.py (PAL); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "gold",
+      "oak",
+      "oak dark",
+      "plank",
+      "roof blue",
+      "roof blue dark"
+    ],
+    "studioStatus": "not uploaded; vertex colours were confirmed in Studio for the sibling townhouse kit only (MeshPart.Color must be white)"
+  },
+  "exportVertexColor": true,
+  "group": "tower",
+  "collisionData": "tools/studio/crown_tower_data.luau (generated by tools/gen/crown_tower_layout.py): named boxes with flags, the 2 x 2 TrussPart ladder, door collider and leaf hinge"
+}

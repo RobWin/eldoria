@@ -3790,6 +3790,17 @@ for _, case in ipairs(require("./shared/HouseLayoutCases")) do
 	table.insert(suites, { case = case, subject = houseLayoutSubject })
 end
 
+-- The Crown watchtower: generated data (tools/studio/crown_tower_data.luau) against the same pure layout. Own subject key, not part of s.houses.
+local crownTowerData = loadPure("tools/studio/crown_tower_data.luau", "CrownTowerData")
+local crownTowerSubject = {
+	layout = houseLayoutSubject.layout,
+	tower = crownTowerData.houses.watchtower,
+	doorway = crownTowerData.doorway,
+}
+for _, case in ipairs(require("./shared/CrownTowerCases")) do
+	table.insert(suites, { case = case, subject = crownTowerSubject })
+end
+
 -- UiConfig needs the SurvivorCore Config module, so its Keybinds table is read from the source text.
 local uiKeybinds = {}
 do

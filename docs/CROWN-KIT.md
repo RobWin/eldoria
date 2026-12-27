@@ -68,3 +68,41 @@ their texture sheets are not found by the preview loader (preview only, not part
 - Catalog state: `placed` (draft only). Imported and walk-tested (main room, wing) in an unpublished test place with collision parts from `crown_kit_layout.colliders()`; placed in the Vier Reiche draft v110 as `village_muehlfurt/Buildings/b32_env-crown-townhouse` (door tagged EldoriaOpenable; HouseContainers adds containers at server start; no own furniture). Terrain under the house repainted Grass to Ground; a few blades may still show at the back wall. Two play starts only, no seed sweep; containers vary per start (server cap 150). An enemy can stand in the wing passage.
 
 Limits (2026-12-26): vertex colours and 1:1 import scale were confirmed in Studio; MeshPart.Color must be set to white.
+
+## Watchtower (env-crown-watchtower-*)
+
+Square grey stone-block tower on a rocky footing with an overhanging wooden lookout platform under a steep blue shingled pyramid roof, modelled on the panel "Wachturm (Beispiel)" of the private design sheet (nothing copied). Generator `tools/gen/crown_tower.py` (+ `crown_tower_layout.py`, bpy-free single source of plan, collision and data; `crown_tower_preview.py`). State: built only (not imported, uploaded, placed or walk-tested; ladder climb untested; NPCs cannot reach the platform).
+
+```
+mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_tower.py -- --replace
+mise exec -- node tools/assets.mjs prepare env-crown-watchtower-<shell|top|yard|door>
+py -I tools/gen/crown_tower_layout.py --check | --selftest | --write | --check-data
+```
+
+Floor plan (studs, +Y up, door at the bottom, origin = tower centre, Roblox data frame is (x, y, z) -> (x, z, -y)):
+
+```
+y=+11 +--- platform 22 x 22 at z 34..35, railing 3.5 ---+     y=+9  wall back (2 thick)
+      |   y=+7 inner face      TRUSS 2x2 (x -1..1, y 6..8, half in the wall)
+      |   +-----------------------------+  ladder foot marker "nocontainer_ladder" (x -2..2, y 2.4..7)
+      |   | CHEST SPOT (-4.4, 3.8)      |  hatch 6 x 5 (x -3..3, y 2..7), climb column x +-1.5, y 3..6
+      |   |      room 14 x 14           |
+y=-7  |   +----[ DOOR 9 wide ]----------+  walls x +-7..9; door opening x +-4.5, clear 12.2 (arch top 12.8)
+      |        hinge x -3.95, leaf opens OUTWARD (sweeps x -4.4..4.5, y -15.9..-7.1)
+y=-9        flagstones, torches (+-7.6, -12.8); palisade x = +-15 (y -12.5..15), y = 15, front wings y = -12.5 (|x| 6.5..20): 13 wide path to the door
+```
+
+- Tower: outer 18 x 18 (collider straight; visible faces taper from 9 at z 4 to 7.7 at z 34), interior 14 x 14, walls 2, floor top 0.6 (a 0.6 step, no ramp needed), stone top 34, nine courses of large facing stones with colour variation, footing ring 10 half width up to z 4. Front: arrow slit (visual only) and a large lion banner 7 x 14; the lit window is in the +X face.
+- Door: arched opening 9 wide, straight sides to 11.2, arch top 12.8 (clear 12.2, 9 wide at z 11). Leaf module pivot at the hinge, mount (-3.95, -7.5, 0.6); hingeSign -1 = outward, the open leaf lies outside the room.
+- Platform: 22 x 22, deck z 34..35, hatch 6 x 5 at the back with deck on both sides, 2 x 1 notch for the truss, railing 3.5 high with solid plank panels, 8 thick posts, chunky knee braces, roof eave half width 12.6 at z 45.6 (collider underside 45.15) with a flat flare skirt to half 10.9, main slope to a truncated top, large gold finial, top at z 58.7.
+- Climb: invisible 2 x 2 `TrussPart` (data field `ladders`, same shape as `vr_orchouse_data.luau`) half sunk into the back wall, z 0.6..38.5, plus a visual ladder mesh behind the climb column. Not a collision box.
+- Collision data (`tools/studio/crown_tower_data.luau`, generated, "Do not edit by hand"): exactly one box `floor`; the only boxes starting with `wall` are the four sides (front in two pieces); `lintel front`, `deck ...`, `railing ...`, `roof ...` (12 tilted slabs), `palisade ...` never start with `wall`; `nocontainer_ladder` has canCollide = false and canQuery = false; door collider, leaf hinge/hingeSign, chestSpot, footprint from the generated data (yard wings included). `--check` asserts that no solid collider or dressing volume stands in the climb column, hatch, doorway, inside door apron or the outward door swing, plus dimensions and naming; `--selftest` must fail for five broken variants. `tests/crown-tower.test.mjs` also fails when the data file is stale; `tests/shared/CrownTowerCases.luau` (own subject key, not `s.houses`) places containers over 24 seeds and checks the open leaf lies outside the room.
+
+| Id | Content | Pivot |
+| --- | --- | --- |
+| `env-crown-watchtower-shell` | stone body, footing, door frame, window (`_Neon` pane), banner, interior, ladder | base centre, z = 0 |
+| `env-crown-watchtower-top` | deck, joists, posts, braces, railing, roof tiles, trim, finial | same |
+| `env-crown-watchtower-yard` | palisade (pale-tipped stakes, two rails; sides, back, front wings), boulders incl. one large at the front left, grass tufts, two torches (`_Neon` flames; left one prominent), flagstones | same |
+| `env-crown-watchtower-door` | arched plank leaf with iron straps | hinge |
+
+Review record: Claude worker, 2026-12-26, two passes; the front render of that run was black (camera inside a preview tree), re-rendered and reviewed by Claude on 2026-12-27. Renders opened and looked at (front, side, rear, three-quarter, crop at the sheet angle with the tower filling the frame, door close-up, lookout without roof, flat top cutaway, side-by-side with a crop of the sheet panel; kept outside git). Pass 2 moved the design closer to the sheet: front palisade wings with pale pointed stakes and two rails, large boulder at the front left, tufts, stronger taper, larger stones, plank-panel railing, flared roof eaves, arrow slit on the front, lit window on the +X face, larger banner, prominent left torch. Remaining differences to the sheet: tower is slimmer (18 x 34 as specified) and its taper is milder, flat toy shading instead of painted texture, the sheet's boulder is bigger, the palisade keeps a 13 wide path to the door, our banner hangs on the front face while the sheet's hangs on the side face. Limits: collision wall outer face stays at 9 while the visible top is 7.7; roof slabs are inscribed rectangles; furniture-free room.

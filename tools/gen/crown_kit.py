@@ -31,7 +31,7 @@ from elf_kit_geo import occluder_of  # noqa: E402
 import crown_kit_layout as LY  # noqa: E402
 PILLAR = LY.PILLAR
 from crown_kit_geo import (CP, LIN, WHITE, Op, S, Tr, V, X, Y, Z, Rz, YO, YT, cbeam, cbox, cbox_y, cpost, lit_window,  # noqa: E402
-                           planks, planter, shade, tile_slab, wall_faces, wall_lantern)
+                           planks, planter, shade, tile_slab, wall_faces, wall_lantern, lion_banner)
 
 GEN = "tools/gen/crown_kit.py"
 W, D, TW, FLOOR, PLINTH, H1, UP1, JET = LY.W, LY.D, LY.TW, LY.FLOOR, LY.PLINTH, LY.H1, LY.UP1, LY.JET
@@ -455,35 +455,7 @@ def make_props():
     # banner on the right wall (faces +X), hung from an iron-capped rod under the jetty beam
     zb_top, bw, bh, point = 22.5, 9.6, 14.5, 3.6
     with pr.at(Tr(wallx + 1.9, -3.0, 0) @ Rz(-90)):
-        cbox(pr, -bw / 2 - 0.9, bw / 2 + 0.9, -0.3, 0.55, zb_top, zb_top + 0.55, "oak dark", 0.15)
-        for sx in (-1, 1):
-            pr.lathe([(0, 0), (0.45, 0), (0.45, 0.4), (0.3, 0.8), (0, 0.9)], 8, "gold", WHITE, Tr(sx * (bw / 2 + 1.05), 0.12, zb_top + 0.27) @ Matrix.Rotation(math.pi / 2, 4, "Y") @ Matrix.Identity(4))
-        for sx in (-1, 1):
-            cbox_y(pr, sx * (bw / 2 - 0.5) - 0.2, sx * (bw / 2 - 0.5) + 0.2, 0.0, 0.5, zb_top - 0.3, zb_top + 0.1, "gold dark", 0.05)
-        out = [(-bw / 2, zb_top), (bw / 2, zb_top), (bw / 2, zb_top - bh + point), (0, zb_top - bh), (-bw / 2, zb_top - bh + point)]
-        inn_ = [(-bw / 2 + 0.55, zb_top - 0.4), (bw / 2 - 0.55, zb_top - 0.4), (bw / 2 - 0.55, zb_top - bh + point + 0.28), (0, zb_top - bh + 0.8), (-bw / 2 + 0.55, zb_top - bh + point + 0.28)]
-        pr.extrude(out, 0.12, 0.4, "gold")
-        pr.extrude(inn_, 0.38, 0.62, "banner blue", skip=("-y",))
-        zc = zb_top - 5.4
-        lion = pr.at(Tr(0, 0, zc) @ Matrix.Scale(1.5, 4) @ Tr(0, 0, -zc))
-        lion.__enter__()
-        # lion head in gold: mane, face, ears, cheeks, eyes and nose
-        mane = []
-        for i in range(16):
-            r = 2.25 if i % 2 == 0 else 1.75
-            a = 2 * math.pi * i / 16
-            mane.append((r * math.cos(a), zc + r * math.sin(a)))
-        pr.extrude(mane, 0.6, 0.78, "gold dark", skip=("-y",))
-        face = [(1.25 * math.cos(2 * math.pi * i / 12), zc - 0.1 + 1.3 * math.sin(2 * math.pi * i / 12)) for i in range(12)]
-        pr.extrude(face, 0.76, 0.95, "gold", skip=("-y",))
-        for sx in (-1, 1):
-            ear = [(sx * 0.9 + 0.55 * math.cos(2 * math.pi * i / 8), zc + 1.45 + 0.55 * math.sin(2 * math.pi * i / 8)) for i in range(8)]
-            pr.extrude(ear, 0.74, 0.92, "gold", skip=("-y",))
-            pr.extrude([(sx * 0.35, zc + 0.25), (sx * 0.85, zc + 0.35), (sx * 0.85, zc + 0.05), (sx * 0.4, zc + 0.0)], 0.94, 1.02, "banner blue", skip=("-y",))
-            pr.extrude([(sx * 0.9, zc - 0.55), (sx * 1.35, zc - 0.35), (sx * 1.35, zc - 0.95), (sx * 0.9, zc - 0.95)], 0.93, 1.0, "gold dark", skip=("-y",))
-        pr.extrude([(-0.4, zc - 0.25), (0.4, zc - 0.25), (0.0, zc - 0.75)], 0.94, 1.03, "banner blue", skip=("-y",))
-        pr.extrude([(-0.5, zc - 1.05), (0.5, zc - 1.05), (0.4, zc - 1.25), (-0.4, zc - 1.25)], 0.94, 1.0, "banner blue", skip=("-y",))
-        lion.__exit__(None, None, None)
+        lion_banner(pr, bw, bh, point, zb_top)
     # lanterns beside the door (wall plane y = -D/2 + 0.25) and one on the porch post side
     wall_lantern(pr, gl, -DR["w"] / 2 - 2.9, -D / 2 + 0.15, 7.6, 0.0)
     wall_lantern(pr, gl, DR["w"] / 2 + 2.9, -D / 2 + 0.15, 7.6, 0.0)
