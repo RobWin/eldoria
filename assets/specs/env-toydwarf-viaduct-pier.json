@@ -9,18 +9,18 @@
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
   "dimensions": [
     16.0,
-    20.618,
+    20.551,
     22.42
   ],
   "boundsStuds": {
     "min": [
       -8.0,
-      -10.29,
+      -10.26,
       0.0
     ],
     "max": [
       8.0,
-      10.329,
+      10.291,
       22.42
     ]
   },
@@ -173,7 +173,7 @@
     {
       "name": "env-toydwarf-viaduct-pier",
       "role": "visual",
-      "triangles": 2198,
+      "triangles": 2342,
       "cell_origin_m": [
         0,
         0,
@@ -190,7 +190,7 @@
       "note": "same origin as the other meshes of the asset",
       "extentStuds": [
         16.0,
-        20.618,
+        20.551,
         22.42
       ]
     },
@@ -380,5 +380,5 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
   "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Pilot for the owner's design review."
+  "notes": "For the owner's design review."
 }

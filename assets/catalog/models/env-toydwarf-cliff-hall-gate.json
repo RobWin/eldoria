@@ -1,6 +1,6 @@
 {
   "id": "env-toydwarf-cliff-hall-gate",
-  "summary": "Toy dwarf hall gate: 32 x 32 stud fortress front with a 14 x 18 stud portal arch, open double doors, pillars with navy hammer banners and braziers, a glowing rune lintel, a shield and a lit gallery.",
+  "summary": "Toy dwarf hall gate: 32 x 32 stud fortress front with a 14 x 18 stud portal arch, large closed double doors, pillars with navy hammer banners and braziers, a glowing rune lintel, a shield and a lit gallery.",
   "category": "structure",
   "realms": [
     "dwarf"
@@ -28,5 +28,5 @@
       "env-toydwarf-stairs-carved"
     ]
   },
-  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
 }

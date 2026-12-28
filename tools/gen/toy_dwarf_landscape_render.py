@@ -2,11 +2,11 @@
 
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
       --python tools/gen/toy_dwarf_landscape_render.py -- [--parts] [--overview] [--scene] [--compare] [--only id,id]
-      [--samples N] [--scale PERCENT] [--reference "FILE|x0,y0,x1,y1"]... [--out DIR]
+      [--samples N] [--scale PERCENT] [--gpu] [--reference "FILE|x0,y0,x1,y1"]... [--out DIR]
 
 Reads assets/export/<id>.glb (run `node tools/assets.mjs prepare <id>` first) and the light hints of the specs. Nothing is
 written into the repository; default output %USERPROFILE%/Documents/EldoriaBackup/toy-dwarf-landscape-preview.
-Scene-only stand-ins, NOT part of the kit: water plane, the rock massif around the castle, distant peaks, clouds, player figure, and the point lights that a
+Scene-only stand-ins, NOT part of the kit: water plane, the dark tunnel behind the mine gate, the rock massif around the castle, distant peaks, clouds, player figure, and the point lights that a
 Studio place would need. Spruces, rocks, bushes and grass tiles are the env-toy-* builders of toy_nature.py and toy_nature_ground.py.
 """
 from __future__ import annotations
@@ -42,7 +42,7 @@ OUT = Path(option("--out", DOCS / "toy-dwarf-landscape-preview"))
 SAMPLES, SCALE = int(option("--samples", 48)), int(option("--scale", 100))
 IDS = option("--only", ",".join(kit.ASSETS)).split(",")
 REFS = [argv[i + 1] for i, a in enumerate(argv) if a == "--reference"] or [
-    f"{DOCS / 'robelior-design' / 'buildings-dwarf.webp'}|1088,96,1442,284", f"{DOCS / 'robelior-design' / 'buildings-dwarf.webp'}|756,96,1077,284"]
+    f"{DOCS / 'robelior-design' / 'buildings-dwarf.webp'}|{rect}" for rect in ("1088,96,1442,284", "756,96,1077,284", "188,96,505,284")]
 P = "env-toydwarf-"
 MESHES, MATS = {}, {}
 
@@ -55,6 +55,19 @@ def reset():
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
+    if "--gpu" in argv:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        for kind in ("OPTIX", "HIP", "METAL", "ONEAPI"):
+            try:
+                prefs.compute_device_type = kind
+            except TypeError:
+                continue
+            prefs.get_devices()
+            if any(d.type == kind for d in prefs.devices):
+                for d in prefs.devices:
+                    d.use = d.type == kind
+                sc.cycles.device = "GPU"
+                break
     sc.cycles.samples = SAMPLES
     sc.cycles.use_denoising = True
     sc.cycles.max_bounces = 5
@@ -126,19 +139,25 @@ def meshes(aid):
             me.materials.clear()
             me.materials.append(material("neon" if o.name.split(".")[0].endswith("_Neon") else "solid"))
             me.shade_flat()
+            me.name = o.name.split(".")[0]
             out.append(me)
         bpy.data.objects.remove(o)
     MESHES[aid] = out
     return out
 
 
-def put(aid, x=0.0, y=0.0, z=0.0, deg=0.0, scale=1.0, lights=0.0):
+def put(aid, x=0.0, y=0.0, z=0.0, deg=0.0, scale=1.0, lights=0.0, doors=0.0):
+    """Places one asset; doors = opening angle of the gate leaves (0 = closed, as delivered)."""
     aid = aid if aid.startswith("env-") else P + aid
     m = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(deg), 4, "Z") @ Matrix.Scale(scale, 4)
     for me in meshes(aid):
         o = bpy.data.objects.new(me.name, me)
         bpy.context.scene.collection.objects.link(o)
         o.matrix_world = m
+        side = {"door-l": -1, "door-r": 1}.get(me.name.split("_")[-1].split(".")[0])
+        if side and doors:
+            c = Matrix.Translation((side * kit.DOOR["pivot"], kit.PORTAL_BACK, 0))
+            o.matrix_world = m @ c @ Matrix.Rotation(math.radians(-side * doors), 4, "Z") @ c.inverted()
     if lights and aid.startswith(P):
         for q in json.loads((kit.REPO / "assets" / "specs" / f"{aid}.json").read_text(encoding="utf-8"))["lights"]:
             d = bpy.data.lights.new("l", "POINT")
@@ -273,7 +292,7 @@ def board(cells, cols, name, w, h, title_size=30):
 
 
 def render_overview():
-    board([(OUT / f"{a}-three-quarter.png", a.replace(P, "")) for a in kit.ASSETS], 4, "uebersicht.png", 560, 560)
+    board([(OUT / f"{a}-three-quarter.png", a.replace(P, "")) for a in kit.ASSETS], 7, "uebersicht.png", 480, 480, 26)
     for a in IDS:
         board([(OUT / f"{a}-{v}.png", v) for v in VIEWS], 4, f"{a}-sheet.png", 480, 480, 22)
 
@@ -307,20 +326,16 @@ def massif(items, seed):
     """Scene-only living rock around the castle: big boulders (x, y, z0, z1, rx, ry) with smaller ones at the foot and snow."""
     rng, p = random.Random(seed), kit.Mesh()
     lim = (-1e4, 1e4, -1e4, 1e4, 1e4)
-    def drift(x, y, z, r):                                   # two uneven lumps instead of one lid
-        for dx, dy, f in ((-0.16, -0.12, 0.50), (0.24, -0.05, 0.38)):
-            kit.snow(p, x + dx * r, y + dy * r, z - r * 0.03, r * f, r * f, r * rng.uniform(0.16, 0.26), rng, None, r * 0.10, 9, 0.45)
     for x, y, z0, z1, rx, ry in items:
-        kit.boulder(p, x, y, z0, z1, rx, ry, rng, lim)
-        drift(x, y, z1, rx)
+        kit.snow_over(p, kit.boulder(p, x, y, z0, z1, rx, ry, rng, lim), rx * 0.22, rng, lim, 0.5)
         for i in range(16):
             a = -0.2 - 2.75 * ((i * 0.618) % 1)
             f, h = rng.uniform(0.20, 0.40), rng.uniform(0.22, 0.92)
             k = 1.0 - 0.30 * h
             bx, by, zt = x + math.cos(a) * rx * k, y + math.sin(a) * ry * k, z0 + (z1 - z0) * h
-            kit.boulder(p, bx, by, max(z0, zt - rx * rng.uniform(1.2, 2.4)), zt, rx * f, ry * f, rng, lim)
+            rings = kit.boulder(p, bx, by, max(z0, zt - rx * rng.uniform(1.2, 2.4)), zt, rx * f, ry * f, rng, lim)
             if i % 3 != 2:
-                drift(bx, by, zt, rx * f)
+                kit.snow_over(p, rings, rx * f * 0.32, rng, lim, 0.35)
     o = bpy.data.objects.new("massif", part_mesh("massif", p))
     bpy.context.scene.collection.objects.link(o)
 
@@ -333,11 +348,7 @@ def hall(x, y, z):
     for lv in (0, 16):
         put("cliff-wall-a", x, y + 32, z + lv, lights=0.5)
     for dx, h, e in ((-5, 9, 9000), (5, 9, 9000), (0, 15, 7000)):
-        d = bpy.data.lights.new("l", "POINT")
-        d.energy, d.color, d.shadow_soft_size = e, (1.0, 0.45, 0.13), 1.5
-        o = bpy.data.objects.new("l", d)
-        bpy.context.scene.collection.objects.link(o)
-        o.location = (x + dx, y + 13, z + h)
+        lamp(x + dx, y + 13, z + h, e)
 
 
 def cloud(x, y, z, s, rng):
@@ -355,131 +366,169 @@ def caps(x0, x1, y, z, deg=0):
         put("cliff-cap-snow", x0 + 8 + i * 16, y, z, deg)
 
 
-def terrace(x0, x1, y, z, depth, lit, skip=(), snow=True):
-    """Terrace of one cliff level: corner, 32 stud walls, corner; side walls run back into the mountain. skip = x centres left out."""
-    put("cliff-corner-out", x0 + 8, y, z, -90, lights=lit)
-    put("cliff-corner-out", x1 - 8, y, z, lights=lit)
-    x = x0 + 32
-    while x < x1 - 16:
-        if x not in skip:
-            put("cliff-wall-a", x, y, z, lights=lit)
-        x += 32
-    for i in range(depth):
-        put("cliff-wall-a", x1 - 8, y + 24 + 32 * i, z, 90, lights=lit)
-        put("cliff-wall-a", x0 + 8, y + 24 + 32 * i, z, -90, lights=lit)
-    if snow:
-        caps(x0 + 16, x1 - 16, y, z + 16)
-        for cx, d in ((x0 + 8, -90), (x1 - 8, 90)):
-            put("cliff-cap-snow", cx, y, z + 16)
-            put("cliff-cap-snow", cx, y, z + 16.12, d)
+def row(names, x, y, z, lit):
+    """Cliff pieces side by side from the left edge x, all looking to -Y."""
+    for n in names:
+        w = kit.ASSETS[P + n]["fit"]["W"]
+        put(n, x + w / 2, y, z, lights=lit)
+        x += w
+
+
+def corner_caps(x, y, z, deg):
+    """Two crossed snow caps on a corner cell."""
+    put("cliff-cap-snow", x, y, z)
+    put("cliff-cap-snow", x, y, z + 0.12, deg)
+
+
+def lamp(x, y, z, energy):
+    d = bpy.data.lights.new("l", "POINT")
+    d.energy, d.color, d.shadow_soft_size = energy, (1.0, 0.45, 0.13), 1.5
+    o = bpy.data.objects.new("l", d)
+    bpy.context.scene.collection.objects.link(o)
+    o.location = (x, y, z)
 
 
 def render_scene():
+    """Castle in the mountain: every module of the kit is used at least once (asserted)."""
     sc = reset()
     rng = random.Random(77)
     sky(sc, (0.06, 0.22, 0.70), (0.50, 0.73, 1.0), 0.62)
-    sun(sc, 2.6, 38, -46, (1.0, 0.90, 0.74))
-    lit = 0.9
-    # --- the mountain castle: court on level 1, gate on levels 2 and 3, set-back terraces above
-    terrace(-96, 32, 0, 0, 2, lit, snow=False)
-    for i in range(16):                                      # court paving at z = 16 (tile tops flush with stairs and viaduct deck)
+    sun(sc, 2.6, 38, -40, (1.0, 0.90, 0.74))
+    lit, gx = 0.9, -48
+    # --- lower terrace: court on level 1; the mine gate breaks through its front and stands one level higher, closed by two ends
+    put("cliff-corner-out", -104, 0, 0, -90, lights=lit)
+    row(["cliff-wall-b", "cliff-wall-a", "cliff-wall-c", "cliff-mine-gate", "cliff-corner-out"], -96, 0, 0, lit)
+    row(["cliff-end-l"], -32, 0, 16, lit)
+    row(["cliff-end-r"], 16, 0, 16, lit)
+    caps(-32, 32, 0, 32)
+    for i in range(2):
+        put("cliff-wall-a", 24, 24 + 32 * i, 0, 90, lights=lit)
+        put("cliff-wall-b", -104, 24 + 32 * i, 0, -90, lights=lit)
+    for i in range(18):                                      # court paving at z = 16
         for j in range(5):
-            put("tile-paving", -92 + i * 8, 4 + j * 8, 15.55, 90 * rng.randint(0, 3))
-    gx = -32
-    put("cliff-hall-gate", gx, 48, 16, lights=lit)
+            x, y = -108 + i * 8, 4 + j * 8
+            if not (x > -34 and y < 8):
+                put("tile-paving", x, y, 15.55, 90 * rng.randint(0, 3))
+    # --- the castle front on levels 2 and 3, set-back terraces above
+    put("cliff-hall-gate", gx, 48, 16, lights=lit)           # doors closed, as delivered
+    row(["cliff-rune", "cliff-window"], gx - 48, 48, 16, lit)
+    row(["cliff-window", "cliff-wall-c"], gx + 16, 48, 16, lit)
+    row(["cliff-wall-b"], gx - 48, 48, 32, lit)
+    row(["cliff-wall-a"], gx + 16, 48, 32, lit)
     for s in (-1, 1):
         for lv in (16, 32):
-            put("cliff-wall-a", gx + s * 32, 48, lv, lights=lit)
             put("cliff-corner-out", gx + s * 56, 48, lv, 0 if s > 0 else -90, lights=lit)
-            put("cliff-wall-a", gx + s * 56, 72, lv, 90 * s, lights=lit)
+            put("cliff-wall-a" if lv == 16 else "cliff-wall-b", gx + s * 56, 72, lv, 90 * s, lights=lit)
+        corner_caps(gx + s * 56, 48, 48, 90 * s)
     caps(gx - 48, gx + 48, 48, 48)
-    for s in (-1, 1):
-        put("cliff-cap-snow", gx + s * 56, 48, 48)
-        put("cliff-cap-snow", gx + s * 56, 48, 48.12, 90 * s)
-    put("cliff-hall-gate", gx, 72, 48, lights=lit)           # upper hall
+    put("cliff-hall-gate", gx, 72, 48, lights=lit, doors=70)           # upper hall, doors open
+    hall(gx, 72, 48)
     for s in (-1, 1):
         for lv in (48, 64):
             put("cliff-corner-out", gx + s * 24, 72, lv, 0 if s > 0 else -90, lights=lit)
-        put("cliff-cap-snow", gx + s * 24, 72, 80)
-        put("cliff-cap-snow", gx + s * 24, 72, 80.12, 90 * s)
+        corner_caps(gx + s * 24, 72, 80, 90 * s)
         put("cliff-corner-out", gx + s * 56, 80, 48, 0 if s > 0 else -90, lights=lit)
-        put("cliff-wall-a", gx + s * 32, 80, 48, lights=lit)
         caps(gx + s * 40 - 24, gx + s * 40 + 24, 80, 64)
+    row(["cliff-wall-c", "cliff-window"], gx - 48, 80, 48, lit)
+    row(["cliff-rune", "cliff-wall-c"], gx + 16, 80, 48, lit)
     caps(gx - 16, gx + 16, 72, 80)
-    put("cliff-wall-a", gx, 92, 80, lights=lit)
-    caps(gx - 16, gx + 16, 92, 96)
-    hall(gx, 48, 16)
-    hall(gx, 72, 48)
+    row(["cliff-end-l", "cliff-window", "cliff-window", "cliff-end-r"], gx - 32, 92, 80, lit)
+    caps(gx - 32, gx + 32, 92, 96)
     # living rock: the terraces are carved out of it
-    massif([(-122, 34, 0, 62, 24, 26), (-112, 74, 10, 98, 27, 26), (-140, 0, 0, 34, 20, 20), (-150, 60, 0, 78, 30, 30), (-84, 112, 40, 128, 27, 24), (-44, 128, 60, 150, 30, 24), (0, 116, 50, 134, 26, 22),
-            (42, 104, 14, 104, 20, 20), (50, 70, 0, 60, 14, 17), (60, 116, 0, 84, 26, 24), (-96, 146, 40, 160, 34, 26), (24, 150, 40, 170, 38, 28)], 5)
-    # --- stairs to the court
-    put("stairs-carved", gx, -22.2, 0, lights=lit)
-    # --- viaduct over the gorge, into a second gate on the far side
+    massif([(-138, 34, 0, 62, 24, 26), (-128, 74, 10, 98, 27, 26), (-156, 0, 0, 34, 20, 20), (-166, 60, 0, 78, 30, 30), (-100, 112, 40, 128, 27, 24), (-60, 132, 60, 150, 30, 24), (-16, 118, 50, 134, 26, 22),
+            (28, 112, 14, 108, 22, 20), (38, 78, 0, 58, 14, 15), (60, 124, 0, 84, 26, 24), (-112, 146, 40, 160, 34, 26), (10, 150, 40, 170, 38, 28)], 5)
+    # --- way up: a flight along the wall, a landing, then the court
+    put("stairs-landing", gx, -14, 0, 180, lights=lit)
+    put("stairs-carved", gx - 24, -14, 0, -90, lights=lit)
+    # --- viaduct over the gorge: ends meet the terrace top on the left and the cliff under the far gate on the right
     vy = 20
+    put("viaduct-end", 31, vy, 0, 180, lights=lit)
     for x, aid in ((40, "viaduct-pier"), (64, "viaduct-span"), (88, "viaduct-pier"), (112, "viaduct-span"), (136, "viaduct-pier")):
         put(aid, x, vy, 0, lights=lit)
+    put("viaduct-end", 145, vy, 0, 0, lights=lit)
     put("cliff-hall-gate", 152, vy, 16, -90, lights=lit)
     put("cliff-wall-a", 152, vy, 0, -90, lights=lit)
-    for lv in (0, 16, 32):
+    for lv, front, side in ((0, "cliff-wall-b", "cliff-wall-b"), (16, "cliff-wall-a", "cliff-wall-a"), (32, "cliff-wall-b", "cliff-wall-b")):
         put("cliff-corner-out", 152, vy - 24, lv, -90, lights=lit)
-        put("cliff-wall-a", 176, vy - 24, lv, lights=lit)
-        put("cliff-wall-a", 208, vy - 24, lv, lights=lit)
-        put("cliff-wall-a", 152, vy + 32, lv, -90, lights=lit)
-    for y in (vy - 8, vy + 8):
+        row([front, "cliff-window" if lv else "cliff-wall-c", "cliff-rune" if lv == 16 else "cliff-wall-c", "cliff-wall-a"], 160, vy - 24, lv, lit)
+        put(side, 152, vy + 32, lv, -90, lights=lit)
+        put("cliff-window" if lv else "cliff-wall-c", 152, vy + 56, lv, -90, lights=lit)
+    for y in (vy - 8, vy + 8, vy + 24, vy + 40, vy + 56):
         put("cliff-cap-snow", 152, y, 48, -90)
-    put("cliff-cap-snow", 152, vy - 24, 48)
-    put("cliff-cap-snow", 152, vy - 24, 48.12, -90)
-    caps(160, 224, vy - 24, 48)
-    d = bpy.data.lights.new("l", "POINT")                    # glow of the hall behind the far gate
-    d.energy, d.color, d.shadow_soft_size = 12000, (1.0, 0.45, 0.13), 1.5
-    o = bpy.data.objects.new("l", d)
-    sc.collection.objects.link(o)
-    o.location = (168, vy, 28)
-    put("cliff-wall-a", 174, vy, 16, -90)
-    for x in (72, 104, 136):                                 # head of the gorge
-        for lv in (0, 16):
-            put("cliff-wall-a", x, 104, lv, lights=lit)
-    caps(56, 152, 104, 32)
-    massif([(84, 134, 10, 88, 26, 22), (122, 136, 10, 108, 30, 24), (160, 112, 10, 92, 24, 26), (196, 60, 30, 110, 30, 30), (232, 24, 0, 96, 28, 28), (176, 90, 30, 130, 26, 26), (250, -20, 0, 60, 24, 24)], 9)
-    # --- valley: water in the gorge, meadow banks with paving, track, crystals, snow
+    corner_caps(152, vy - 24, 48, -90)
+    caps(160, 256, vy - 24, 48)
+    # --- head of the gorge: a lower row that runs into the far bank with inner corners
+    gy = vy + 72
+    for lv, names in ((0, ("cliff-end-l", "cliff-wall-a", "cliff-wall-b", "cliff-wall-a")), (16, ("cliff-end-l", "cliff-wall-b", "cliff-window", "cliff-rune", "cliff-wall-b"))):
+        row(names, 32, gy, lv, lit)
+        put("cliff-corner-in", 152, gy, lv, lights=lit)
+    put("cliff-end-l", 152, gy, 32, -90, lights=lit)
+    caps(32, 144, gy, 32)
+    put("cliff-cap-snow", 152, gy, 48, -90)
+    massif([(84, 124, 10, 88, 26, 22), (122, 128, 10, 108, 30, 24), (166, 122, 10, 96, 24, 22), (200, 60, 30, 110, 30, 30), (232, 24, 0, 96, 28, 28), (184, 92, 30, 130, 24, 26), (270, -12, 0, 60, 24, 24)], 9)
+    # --- valley: water in the gorge, meadow banks, rocky mine yard, snow in the shade of the walls
     plane((2000, 2000), (0, 700, -1.2), material("flat", (0.30, 0.42, 0.55)))
     plane((150, 900), (92, 200, -0.45), material("water", (0.03, 0.30, 0.46)))
-    for i in range(-20, 8):
-        for j in range(-12, 0):
+    for i in range(-24, 8):
+        for j in range(-15, 0):
             x, y = i * 8 + 4, j * 8 + 4
-            shore = 40 + 6 * math.sin(y * 0.09) - max(0, -y - 40) * 0.35
+            shore = 44 + 6 * math.sin(y * 0.09) - max(0, -y - 40) * 0.35
             if x > shore:
                 continue
-            paved = abs(x - gx) < 12 or (-62 < y < -46 and x < shore - 6)
-            put("tile-paving" if paved else "env-toy-ground-grass", x, y, -0.5, 90 * rng.randint(0, 3))
-            if not paved and x > shore - 9:
-                put("env-toy-rock-chunk-a", x + rng.uniform(1, 5), y + rng.uniform(-3, 3), -0.6, rng.uniform(0, 360), rng.uniform(1.1, 2.0))
+            yard = -22 < x < 34 and -58 < y < 0
+            snowy = not yard and (x < -92 or y > -12 or (x + y * 0.6) % 72 < 9)
+            tile = "tile-rock" if yard else "tile-snow" if snowy else "tile-paving" if -72 < y < -56 and x < shore - 6 else "env-toy-ground-grass"
+            put(tile, x, y, -0.5, 90 * rng.randint(0, 3))
+            if x > shore - 9:
+                put("rock-snow-small" if rng.random() < 0.4 else "env-toy-rock-chunk-a", x + rng.uniform(1, 5), y + rng.uniform(-3, 3), -0.6, rng.uniform(0, 360), rng.uniform(1.1, 1.9))
+    # track out of the mine, one curve, then west; the tunnel behind the gate is a dark stand-in for a tunnel piece of the mountains kit
+    dark = material("flat", (0.035, 0.032, 0.045))
+    for c, size, rot in (((-8.05, 24, 8), (32, 16), (0, math.radians(90), math.radians(90))), ((8.05, 24, 8), (32, 16), (0, math.radians(90), math.radians(90))), ((0, 40, 8), (16.1, 16), (math.radians(90), 0, 0))):
+        bpy.ops.mesh.primitive_plane_add(size=1, location=c)
+        o = bpy.context.object
+        o.data.transform(Matrix.Diagonal((*size, 1, 1)))
+        o.matrix_world = Matrix.Translation(c) @ (Matrix.Rotation(math.radians(90), 4, "X") if c[0] == 0 else Matrix.Rotation(math.radians(90), 4, "Z") @ Matrix.Rotation(math.radians(90), 4, "X"))
+        o.data.materials.append(dark)
+    plane((16, 32), (0, 24, 0.02), dark)
+    lamp(0, 18, 11, 2500)
+    for y in (32, 16, 0, -16):
+        put("rail-straight", 0, y, 0)
+    put("rail-curve", 0, -32, 0, 180)
     for i in range(6):
-        put("rail-straight", -78 + i * 16, -52, 0, 90)
-    put("ore-cart", 2, -52, kit.RAIL_TOP, 90)
-    put("ore-cart", -10.5, -52, kit.RAIL_TOP, 90)
-    for x, y, d, s in ((18, -39, 10, 1.0), (25, -34, 130, 0.7), (-64, -14, 60, 1.0), (132, -4, 40, 1.4), (139, -16, 0, 1.0)):
-        put("ore-crystal-blue", x, y, 0 if x < 100 else -0.5, d, s, lights=0.4)
-    for x, y, d, s in ((-16, -14, 0, 1.0), (-50, -13, 160, 1.1), (8, -13, 20, 1.2), (30, -20, 80, 0.9), (-78, -36, 10, 1.3), (-14, -40, 200, 0.7), (32, -58, 50, 1.0), (-84, -14, 30, 1.2)):
-        put("snow-mound", x, y, 0, d, s)
-    for x, y, s in ((-76, -20, 0.95), (-88, -30, 1.15), (-60, -34, 0.7), (-10, -22, 0.6), (4, -24, 0.8), (18, -18, 0.95), (28, -10, 0.7), (-100, -14, 1.2), (-108, -40, 1.3), (-92, -56, 1.0), (12, -30, 0.5), (36, -44, 0.6)):
-        put("env-toy-spruce-a", x, y, 0, rng.uniform(0, 360), s)
-    for x, y, s in ((-22, -34, 1.1), (-46, -40, 1.2), (6, -40, 1.0), (-70, -44, 1.2), (24, -48, 1.1)):
+        put("rail-straight", -16 - i * 16, -32, 0, 90)
+    put("ore-cart", 0, -13, kit.RAIL_TOP)
+    put("ore-cart", -27, -32, kit.RAIL_TOP, 90)
+    put("ore-cart", -36, -32, kit.RAIL_TOP, 90)
+    put("crane", 21, -31, 0, -62)
+    for n, x, y, z, d, k in (("ore-iron", 18, -13, 0, 20, 0.8), ("ore-gold", 15, -47, 0, -20, 0.9), ("ore-crystal-amber", 30, -14, 0, 30, 0.85), ("ore-crystal-blue", -15, -14, 0, 10, 0.7), ("ore-iron", -14, -47, 0, 120, 0.7),
+                             ("ore-crystal-blue", 34, -44, 0, 130, 0.8), ("ore-crystal-amber", 137, -10, -0.5, 60, 1.2), ("ore-crystal-blue", 134, 2, -0.5, 40, 1.2)):
+        put(n, x, y, z, d, k, lights=0.35)
+    for n, x, y, z, d, k in (("rock-snow-large", -112, -16, 0, 20, 1.1), ("rock-snow-large", 128, 78, -0.6, 200, 1.0), ("rock-snow-large", 52, 78, -0.6, 90, 0.9), ("rock-snow-large", 141, -24, -0.6, 10, 1.1), ("rock-snow-large", 40, 2, -0.6, 70, 0.7),
+                             ("rock-snow-small", -88, -46, 0, 80, 1.3), ("rock-snow-small", -34, -14, 0, 140, 1.0), ("rock-snow-small", 100, 82, -0.6, 10, 1.6), ("rock-snow-small", -100, 12, 16, 30, 1.0), ("rock-snow-small", 12, 32, 16, 200, 1.0),
+                             ("snow-mound", -30, -9.5, 0, 0, 0.8), ("snow-mound", -96, -10, 0, 160, 1.1), ("snow-mound", -98, -28, 0, 20, 1.2), ("snow-mound", -66, -42, 0, 80, 0.8), ("snow-mound", -98, 34, 16, 200, 1.1), ("snow-mound", 0, 38, 16, 200, 1.1)):
+        put(n, x, y, z, d, k)
+    trees = ((-84, -44, 0.95), (-104, -38, 1.15), (-70, -50, 0.8), (-40, -48, 0.7), (-52, -52, 0.95), (-110, -56, 1.2), (-92, -76, 1.0), (-28, -58, 0.6), (-12, -74, 0.8), (-22, -88, 0.7), (-60, -84, 0.9), (-74, -72, 0.7))
+    for i, (x, y, s) in enumerate(trees):
+        put("env-toy-spruce-b" if i % 3 == 1 else "env-toy-spruce-a", x, y, 0, rng.uniform(0, 360), s)
+    for x, y, s in ((-42, -60, 1.1), (-64, -56, 1.2), (4, -62, 1.0), (-86, -60, 1.2), (-34, -66, 1.1), (-30, -78, 1.2)):
         put("env-toy-bush-a", x, y, 0, rng.uniform(0, 360), s)
     # trees on the terraces and on the far cliffs
-    for x, y, z, s in ((-84, 30, 16, 0.75), (-88, 14, 16, 0.6), (24, 36, 16, 0.7), (18, 30, 16, 0.5), (-78, 60, 49.3, 0.7), (-66, 62, 49.3, 0.5), (14, 62, 49.3, 0.65), (4, 64, 49.3, 0.45),
-                       (-82, 86, 65.3, 0.8), (-70, 88, 65.3, 0.6), (18, 88, 65.3, 0.8), (6, 90, 65.3, 0.55), (168, -2, 49, 0.9), (184, 0, 49, 1.1), (200, -4, 49, 0.8), (212, 0, 49, 1.2), (158, 48, 49, 0.9), (76, 106, 33.2, 0.7), (92, 108, 33.2, 0.9), (128, 106, 33.2, 0.8)):
+    for x, y, z, s in ((-100, 30, 16, 0.75), (-104, 14, 16, 0.6), (8, 36, 16, 0.7), (16, 28, 16, 0.5), (-94, 60, 49.3, 0.7), (-82, 62, 49.3, 0.5), (-2, 62, 49.3, 0.65), (-14, 64, 49.3, 0.45),
+                       (-98, 86, 65.3, 0.8), (-86, 88, 65.3, 0.6), (2, 88, 65.3, 0.8), (-10, 90, 65.3, 0.55), (168, -2, 49, 0.9), (184, 0, 49, 1.1), (200, -4, 49, 0.8), (212, 0, 49, 1.2), (158, 48, 49, 0.9), (76, 94, 33.2, 0.7), (92, 96, 33.2, 0.9), (128, 94, 33.2, 0.8)):
         put("env-toy-spruce-a", x, y, z, rng.uniform(0, 360), s)
-    figure(gx + 2, -44, 0, 20)
+    figure(10, -24, 0, 20)
     figure(gx - 3, 26, 16)
     figure(80, 16, 16, 70)
+    used = {o.data.name.split(".")[0].split("_")[0] for o in sc.objects if o.type == "MESH" and o.data}
+    missing = [a for a in kit.ASSETS if a not in used]
+    assert not missing, f"modules missing in the sample scene: {missing}"
     # --- backdrop stand-ins
     for x, y, r, h, sd in ((-60, 420, 230, 280, 3), (-300, 420, 230, 260, 5), (170, 560, 230, 300, 8), (330, 480, 210, 250, 13), (500, 620, 260, 330, 21), (40, 760, 320, 400, 34)):
         peak(x, y, r, h, sd)
     for x, y, z, s in ((150, 380, 170, 1.0), (60, 420, 215, 0.7), (330, 400, 240, 1.1), (-210, 340, 210, 1.0)):
         cloud(x, y, z, s, rng)
-    shots = {"szene.png": ((46, -156, 50), (28, 34, 31), 25), "szene-tor.png": ((-10, -64, 30), (-33, 40, 32), 26), "szene-viadukt.png": ((44, -58, 24), (92, 24, 14), 26), "szene-gleis.png": ((26, -78, 10), (-12, -30, 9), 28)}
+    shots = {"szene.png": ((0, -168, 58), (24, 34, 30), 23), "szene-tor.png": ((-42, -72, 42), (-49, 44, 33), 25), "szene-viadukt.png": ((58, -70, 30), (92, 40, 16), 24),
+             "szene-gleis.png": ((26, -82, 17), (-4, -10, 11), 27), "szene-innenecke.png": ((86, 6, 44), (128, 86, 18), 26)}
     for name, (loc, target, lens) in shots.items():
         if option("--shot", name) != name:
             continue
@@ -509,11 +558,11 @@ def render_compare():
     with tempfile.TemporaryDirectory() as tmp:
         reset()
         cells = []
-        for i, spec in enumerate(REFS[:2]):
+        for i, spec in enumerate(REFS[:3]):
             crop(spec, Path(tmp) / f"ref{i}.png")
             cells.append((Path(tmp) / f"ref{i}.png", "Vorlage (privat)"))
-        cells += [(OUT / "szene.png", "Baukasten env-toydwarf-* (Blender)"), (OUT / "szene-tor.png", "Baukasten env-toydwarf-* (Blender)")]
-        board(cells, 2, "vergleich.png", 1200, 675)
+        cells += [(OUT / f, "Baukasten env-toydwarf-* (Blender)") for f in ("szene.png", "szene-gleis.png", "szene-tor.png")[:len(REFS[:3])]]
+        board(cells, len(REFS[:3]), "vergleich.png", 1200, 675)
 
 
 def main():

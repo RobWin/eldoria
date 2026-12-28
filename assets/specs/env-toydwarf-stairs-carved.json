@@ -70,7 +70,7 @@
     {
       "name": "env-toydwarf-stairs-carved_Trim",
       "role": "visual",
-      "triangles": 2224,
+      "triangles": 2296,
       "cell_origin_m": [
         0,
         0,
@@ -88,7 +88,7 @@
       "extentStuds": [
         16.24,
         32.26,
-        14.0
+        14.085
       ]
     },
     {
@@ -339,5 +339,5 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
   "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Pilot for the owner's design review."
+  "notes": "For the owner's design review."
 }

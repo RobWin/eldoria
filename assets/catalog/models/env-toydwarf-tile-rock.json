@@ -1,0 +1,29 @@
+{
+  "id": "env-toydwarf-tile-rock",
+  "summary": "Toy rock ground tile: 8 x 8 studs, 0.5 thick, rough faceted lavender-grey rock with loose slabs; all edges at 0.5, continues in any rotation.",
+  "category": "terrain",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "ground",
+    "tile",
+    "rock",
+    "rough",
+    "modular"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat; tile on the 8-stud grid",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-tile-paving",
+      "env-toydwarf-tile-snow",
+      "env-toydwarf-rock-snow-small"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

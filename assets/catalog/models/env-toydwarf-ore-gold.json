@@ -1,0 +1,30 @@
+{
+  "id": "env-toydwarf-ore-gold",
+  "summary": "Toy gold ore: granite blocks with stepped gold cubes, about 9 x 6 x 6 studs.",
+  "category": "rock",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "ore",
+    "gold",
+    "rock",
+    "mine",
+    "resource",
+    "treasure"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "rock, cave floor, mine yard",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-ore-cart",
+      "env-toydwarf-ore-iron",
+      "env-toydwarf-tile-rock"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

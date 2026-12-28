@@ -1,0 +1,558 @@
+{
+  "id": "env-toydwarf-rail-curve",
+  "category": "environment",
+  "subcategory": "rail",
+  "realm": "dwarf",
+  "description": "Toy dwarf mine track, curve: 90 degree turn in one 16 stud cell, gauge 4, centre line radius 8, iron rails on wooden sleepers and granite ballast.",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    11.7,
+    11.7,
+    1.1
+  ],
+  "boundsStuds": {
+    "min": [
+      -3.7,
+      -8.0,
+      0.0
+    ],
+    "max": [
+      8.0,
+      3.7,
+      1.1
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the footprint (x = 0, y = 0, z = 0)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "L": 16,
+    "gauge": 4.0,
+    "railTopZ": 1.1,
+    "radius": 8.0,
+    "arcCentre": [
+      8,
+      -8
+    ],
+    "railFaces": [
+      "y-",
+      "x+"
+    ],
+    "grid": "16-stud grid",
+    "joiningFaceVertices": {
+      "y-": [
+        [
+          -3.7,
+          -8.0,
+          0.0
+        ],
+        [
+          3.7,
+          -8.0,
+          0.0
+        ],
+        [
+          -3.1,
+          -8.0,
+          0.32
+        ],
+        [
+          3.1,
+          -8.0,
+          0.32
+        ],
+        [
+          -2.34,
+          -8.0,
+          0.76
+        ],
+        [
+          -1.66,
+          -8.0,
+          0.76
+        ],
+        [
+          1.66,
+          -8.0,
+          0.76
+        ],
+        [
+          2.34,
+          -8.0,
+          0.76
+        ],
+        [
+          -2.34,
+          -8.0,
+          0.86
+        ],
+        [
+          -2.13,
+          -8.0,
+          0.86
+        ],
+        [
+          -1.87,
+          -8.0,
+          0.86
+        ],
+        [
+          -1.66,
+          -8.0,
+          0.86
+        ],
+        [
+          1.66,
+          -8.0,
+          0.86
+        ],
+        [
+          1.87,
+          -8.0,
+          0.86
+        ],
+        [
+          2.13,
+          -8.0,
+          0.86
+        ],
+        [
+          2.34,
+          -8.0,
+          0.86
+        ],
+        [
+          -2.24,
+          -8.0,
+          0.94
+        ],
+        [
+          -1.76,
+          -8.0,
+          0.94
+        ],
+        [
+          1.76,
+          -8.0,
+          0.94
+        ],
+        [
+          2.24,
+          -8.0,
+          0.94
+        ],
+        [
+          -2.13,
+          -8.0,
+          0.96
+        ],
+        [
+          -1.87,
+          -8.0,
+          0.96
+        ],
+        [
+          1.87,
+          -8.0,
+          0.96
+        ],
+        [
+          2.13,
+          -8.0,
+          0.96
+        ],
+        [
+          -2.24,
+          -8.0,
+          1.1
+        ],
+        [
+          -1.76,
+          -8.0,
+          1.1
+        ],
+        [
+          1.76,
+          -8.0,
+          1.1
+        ],
+        [
+          2.24,
+          -8.0,
+          1.1
+        ]
+      ],
+      "x+": [
+        [
+          8.0,
+          -3.7,
+          0.0
+        ],
+        [
+          8.0,
+          3.7,
+          0.0
+        ],
+        [
+          8.0,
+          -3.1,
+          0.32
+        ],
+        [
+          8.0,
+          3.1,
+          0.32
+        ],
+        [
+          8.0,
+          -2.34,
+          0.76
+        ],
+        [
+          8.0,
+          -1.66,
+          0.76
+        ],
+        [
+          8.0,
+          1.66,
+          0.76
+        ],
+        [
+          8.0,
+          2.34,
+          0.76
+        ],
+        [
+          8.0,
+          -2.34,
+          0.86
+        ],
+        [
+          8.0,
+          -2.13,
+          0.86
+        ],
+        [
+          8.0,
+          -1.87,
+          0.86
+        ],
+        [
+          8.0,
+          -1.66,
+          0.86
+        ],
+        [
+          8.0,
+          1.66,
+          0.86
+        ],
+        [
+          8.0,
+          1.87,
+          0.86
+        ],
+        [
+          8.0,
+          2.13,
+          0.86
+        ],
+        [
+          8.0,
+          2.34,
+          0.86
+        ],
+        [
+          8.0,
+          -2.24,
+          0.94
+        ],
+        [
+          8.0,
+          -1.76,
+          0.94
+        ],
+        [
+          8.0,
+          1.76,
+          0.94
+        ],
+        [
+          8.0,
+          2.24,
+          0.94
+        ],
+        [
+          8.0,
+          -2.13,
+          0.96
+        ],
+        [
+          8.0,
+          -1.87,
+          0.96
+        ],
+        [
+          8.0,
+          1.87,
+          0.96
+        ],
+        [
+          8.0,
+          2.13,
+          0.96
+        ],
+        [
+          8.0,
+          -2.24,
+          1.1
+        ],
+        [
+          8.0,
+          -1.76,
+          1.1
+        ],
+        [
+          8.0,
+          1.76,
+          1.1
+        ],
+        [
+          8.0,
+          2.24,
+          1.1
+        ]
+      ]
+    }
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-rail-curve",
+      "role": "visual",
+      "triangles": 1164,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        11.7,
+        11.7,
+        1.1
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL bed 1",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          8.1,
+          4.8,
+          0.4
+        ],
+        "centerStuds": [
+          0.45,
+          -5.6,
+          0.2
+        ],
+        "verticesStuds": [
+          [
+            -3.6,
+            -8,
+            0
+          ],
+          [
+            -3.6,
+            -8,
+            0.4
+          ],
+          [
+            3.6,
+            -8,
+            0
+          ],
+          [
+            3.6,
+            -8,
+            0.4
+          ],
+          [
+            4.5,
+            -5.4,
+            0
+          ],
+          [
+            4.5,
+            -5.4,
+            0.4
+          ],
+          [
+            -2.6,
+            -3.2,
+            0
+          ],
+          [
+            -2.6,
+            -3.2,
+            0.4
+          ]
+        ]
+      },
+      {
+        "name": "COL bed 2",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          8.0,
+          8.0,
+          0.4
+        ],
+        "centerStuds": [
+          1.4,
+          -1.4,
+          0.2
+        ],
+        "verticesStuds": [
+          [
+            4.5,
+            -5.4,
+            0
+          ],
+          [
+            4.5,
+            -5.4,
+            0.4
+          ],
+          [
+            -2.6,
+            -3.2,
+            0
+          ],
+          [
+            -2.6,
+            -3.2,
+            0.4
+          ],
+          [
+            3.2,
+            2.6,
+            0
+          ],
+          [
+            3.2,
+            2.6,
+            0.4
+          ],
+          [
+            5.4,
+            -4.5,
+            0
+          ],
+          [
+            5.4,
+            -4.5,
+            0.4
+          ]
+        ]
+      },
+      {
+        "name": "COL bed 3",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          4.8,
+          8.1,
+          0.4
+        ],
+        "centerStuds": [
+          5.6,
+          -0.45,
+          0.2
+        ],
+        "verticesStuds": [
+          [
+            8,
+            -3.6,
+            0
+          ],
+          [
+            8,
+            -3.6,
+            0.4
+          ],
+          [
+            8,
+            3.6,
+            0
+          ],
+          [
+            8,
+            3.6,
+            0.4
+          ],
+          [
+            3.2,
+            2.6,
+            0
+          ],
+          [
+            3.2,
+            2.6,
+            0.4
+          ],
+          [
+            5.4,
+            -4.5,
+            0
+          ],
+          [
+            5.4,
+            -4.5,
+            0.4
+          ]
+        ]
+      }
+    ],
+    "note": "low bed only in three flat hulls, so players do not trip over rails and sleepers; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [],
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toydwarf-rail-curve.blend",
+  "generator": "tools/gen/toy_dwarf_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "For the owner's design review."
+}

@@ -39,7 +39,7 @@
     {
       "name": "env-toydwarf-ore-crystal-blue",
       "role": "visual",
-      "triangles": 478,
+      "triangles": 502,
       "cell_origin_m": [
         0,
         0,
@@ -177,5 +177,5 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
   "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Pilot for the owner's design review."
+  "notes": "For the owner's design review."
 }

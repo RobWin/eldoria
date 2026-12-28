@@ -750,5 +750,309 @@
    ],
    "caption": "Zwerge / Ironpeak: Schneehaufen (gross), naechstes Vorbild"
   }
+ },
+ "env-toydwarf-cliff-wall-b": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1240,
+    984,
+    1304,
+    1040
+   ],
+   "caption": "Zwerge / Ironpeak: Klippe (Felswand), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-cliff-wall-c": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    890,
+    345,
+    958,
+    420
+   ],
+   "caption": "Zwerge / Ironpeak: Mauer (mit Pfeiler), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-cliff-corner-in": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    450,
+    345,
+    509,
+    420
+   ],
+   "caption": "Zwerge / Ironpeak: Eckwand (90 Grad), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-cliff-end-l": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1306,
+    984,
+    1372,
+    1040
+   ],
+   "caption": "Zwerge / Ironpeak: Felsblock (gross), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-cliff-end-r": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1306,
+    984,
+    1372,
+    1040
+   ],
+   "caption": "Zwerge / Ironpeak: Felsblock (gross), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-cliff-window": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    575,
+    345,
+    640,
+    420
+   ],
+   "caption": "Zwerge / Ironpeak: Wand (mit Fenster), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-cliff-rune": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    320,
+    345,
+    392,
+    420
+   ],
+   "caption": "Zwerge / Ironpeak: Fassadenrahmen (mit Rune), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-cliff-mine-gate": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    756,
+    96,
+    1077,
+    284
+   ],
+   "caption": "Zwerge / Ironpeak: Minenzugang / Schmiedeweg (Beispiel), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-viaduct-end": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1082,
+    622,
+    1179,
+    683
+   ],
+   "caption": "Zwerge / Ironpeak: Bruecke (gerade), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-stairs-landing": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    294,
+    625,
+    364,
+    684
+   ],
+   "caption": "Zwerge / Ironpeak: Podest (2x2), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-tile-rock": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1052,
+    992,
+    1115,
+    1040
+   ],
+   "caption": "Zwerge / Ironpeak: Felsboden (rau), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-tile-snow": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1177,
+    992,
+    1241,
+    1040
+   ],
+   "caption": "Zwerge / Ironpeak: Schneeboden (leicht), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-rail-curve": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    756,
+    96,
+    1077,
+    284
+   ],
+   "caption": "Zwerge / Ironpeak: Minenzugang / Schmiedeweg (Beispiel), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-crane": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1054,
+    858,
+    1128,
+    921
+   ],
+   "caption": "Zwerge / Ironpeak: Seillager (auf Gestell), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-ore-iron": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1346,
+    856,
+    1440,
+    921
+   ],
+   "caption": "Zwerge / Ironpeak: Erzbrocken (Deko), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-ore-gold": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1346,
+    856,
+    1440,
+    921
+   ],
+   "caption": "Zwerge / Ironpeak: Erzbrocken (Deko), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-ore-crystal-amber": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    745,
+    980,
+    815,
+    1036
+   ],
+   "caption": "Zwerge / Ironpeak: Erz-Kristall (gross), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-rock-snow-small": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1306,
+    984,
+    1372,
+    1040
+   ],
+   "caption": "Zwerge / Ironpeak: Felsblock (gross), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-rock-snow-large": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1372,
+    980,
+    1442,
+    1040
+   ],
+   "caption": "Zwerge / Ironpeak: Felsgruppe (Variante), naechstes Vorbild"
+  }
  }
 }

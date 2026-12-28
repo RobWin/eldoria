@@ -1,0 +1,283 @@
+{
+  "id": "env-toydwarf-cliff-corner-in",
+  "category": "environment",
+  "subcategory": "cliff",
+  "realm": "dwarf",
+  "description": "Toy dwarf inner cliff corner: 16 x 16 stud module for a concave 90 degree turn, an engaged corner tower of quoins with gold bands and a lantern; joins a wall on its left and a wall turned by -90 degrees in front of it.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    16.0,
+    16.0,
+    16.0
+  ],
+  "boundsStuds": {
+    "min": [
+      -8.0,
+      -8.0,
+      0.0
+    ],
+    "max": [
+      8.0,
+      8.0,
+      16.0
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the footprint (x = 0, y = 0, z = 0)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "W": 16,
+    "H": 16,
+    "depth": 16,
+    "levels": 1,
+    "seamFaces": [
+      "x-",
+      "y-"
+    ],
+    "exposedFaces": [
+      "-Y",
+      "-X"
+    ],
+    "snowCaps": "two crossed caps: one unturned, one turned by -90 degrees and 0.12 higher",
+    "grid": "16-stud grid",
+    "joiningFaceVertices": {
+      "x-": [
+        [
+          -8.0,
+          -6.4,
+          0.0
+        ],
+        [
+          -8.0,
+          8.0,
+          0.0
+        ],
+        [
+          -8.0,
+          -6.4,
+          2.2
+        ],
+        [
+          -8.0,
+          -5.9,
+          2.6
+        ],
+        [
+          -8.0,
+          -5.5,
+          6.5
+        ],
+        [
+          -8.0,
+          -5.7,
+          11.6
+        ],
+        [
+          -8.0,
+          -6.4,
+          12.1
+        ],
+        [
+          -8.0,
+          -6.4,
+          14.2
+        ],
+        [
+          -8.0,
+          -6.0,
+          14.6
+        ],
+        [
+          -8.0,
+          -6.0,
+          16.0
+        ],
+        [
+          -8.0,
+          8.0,
+          16.0
+        ]
+      ],
+      "y-": [
+        [
+          -6.4,
+          -8.0,
+          0.0
+        ],
+        [
+          8.0,
+          -8.0,
+          0.0
+        ],
+        [
+          -6.4,
+          -8.0,
+          2.2
+        ],
+        [
+          -5.9,
+          -8.0,
+          2.6
+        ],
+        [
+          -5.5,
+          -8.0,
+          6.5
+        ],
+        [
+          -5.7,
+          -8.0,
+          11.6
+        ],
+        [
+          -6.4,
+          -8.0,
+          12.1
+        ],
+        [
+          -6.4,
+          -8.0,
+          14.2
+        ],
+        [
+          -6.0,
+          -8.0,
+          14.6
+        ],
+        [
+          -6.0,
+          -8.0,
+          16.0
+        ],
+        [
+          8.0,
+          -8.0,
+          16.0
+        ]
+      ]
+    }
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-cliff-corner-in",
+      "role": "visual",
+      "triangles": 892,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        16.0,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "name": "env-toydwarf-cliff-corner-in_Neon",
+      "role": "neon",
+      "triangles": 12,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | neon colour"
+      ],
+      "note": "glowing parts; set the Neon material and add the lights below in Studio",
+      "extentStuds": [
+        0.95,
+        0.95,
+        1.425
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL rear",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          16.0,
+          14.6,
+          16.0
+        ],
+        "centerStuds": [
+          0,
+          0.7,
+          8.0
+        ]
+      },
+      {
+        "name": "COL side",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          14.6,
+          1.4,
+          16.0
+        ],
+        "centerStuds": [
+          0.7,
+          -7.3,
+          8.0
+        ]
+      }
+    ],
+    "note": "two boxes that leave the niche of 1.4 studs free; the corner tower is not collidable; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [
+    {
+      "positionStuds": [
+        -7.2,
+        -7.2,
+        10.2
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 13.8
+    }
+  ],
+  "materials": [
+    "Toy | flat colour",
+    "Toy | neon colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toydwarf-cliff-corner-in.blend",
+  "generator": "tools/gen/toy_dwarf_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "For the owner's design review."
+}

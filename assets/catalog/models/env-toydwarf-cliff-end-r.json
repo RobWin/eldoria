@@ -1,0 +1,31 @@
+{
+  "id": "env-toydwarf-cliff-end-r",
+  "summary": "Toy dwarf cliff end, right: 16 x 16 stud module that closes a row at its right end, masonry breaks up into high living rock with snow; joins only at its left side, one lantern.",
+  "category": "terrain",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "cliff",
+    "end",
+    "granite",
+    "rock",
+    "snow",
+    "modular",
+    "lantern"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground or on top of another cliff level; free end of a row",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-cliff-wall-a",
+      "env-toydwarf-cliff-wall-b",
+      "env-toydwarf-cliff-cap-snow"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

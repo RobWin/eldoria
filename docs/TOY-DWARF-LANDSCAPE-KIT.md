@@ -1,6 +1,6 @@
 # Toy dwarf landscape kit (`env-toydwarf-*`)
 
-Status 2026-12-28: pilot, built and validated in Blender. **Not uploaded, not imported, not in Studio.** Renders were reviewed only by the agent that built the kit; the owner review is open.
+Status 2026-12-28: 31 modules (12 pilot, 19 added), built and validated in Blender. **Not uploaded, not imported, not in Studio.** Renders were reviewed only by the agent that built the kit; the owner review is open.
 
 Modular mountain-fortress landscape for the dwarf realm in the blocky toy style of the `env-toy-*` nature kit: lavender-grey granite with chamfered stones, living rock between dressed masonry, gold rune bands, navy hammer banners, amber lanterns, snow. The private concept sheets were looked at only; nothing from them is in the repository.
 
@@ -20,33 +20,71 @@ One unit is one stud, z up, front = -Y, pivot at the bottom centre of the footpr
 | Id `env-toydwarf-...` | Fit | Use |
 |---|---|---|
 | `cliff-wall-a` | 32 wide, 16 high, 16 deep | straight cliff, masonry broken by living rock |
+| `cliff-wall-b` | 32 wide, 16 high, 16 deep | straight cliff, mostly living rock, small carved facade, thick snow |
+| `cliff-wall-c` | 16 wide, 16 high, 16 deep | straight cliff for 16 stud gaps, buttress with banner |
+| `cliff-window`, `cliff-rune` | 16 wide, 16 high, 16 deep | lit double window; glowing rune tablet |
+| `cliff-corner-in` | 16 x 16, 16 high | inner corner, open faces -Y and -X |
+| `cliff-end-l`, `cliff-end-r` | 16 wide, 16 high, 16 deep | left and right end of a row, one joining side each |
+| `cliff-mine-gate` | 32 wide, 32 high (two levels), 16 deep | mine portal, passage 12 x 11, 13.2 between the posts, gauge 4 |
 | `cliff-corner-out` | 16 x 16, 16 high | outer corner, open faces -Y and +X |
 | `cliff-cap-snow` | 16 x 16 cell, about 2 high | snow on the flat top of any cliff piece |
-| `cliff-hall-gate` | 32 wide, 32 high, 16 deep | fortress gate, arch opening 14 wide and 18 high, passage through |
+| `cliff-hall-gate` | 32 wide, 32 high, 16 deep | fortress gate, arch opening 14 wide and 18 high, closed double doors as separate meshes |
 | `viaduct-span` | 32 long, deck 16 wide at z 16 | arch, 26 clear, parapets 3 high |
 | `viaduct-pier` | 16 long, same deck | solid pier with banners, between spans or at a cliff edge |
+| `viaduct-end` | 2 long, same deck | abutment between the last viaduct piece and a cliff top edge |
+| `stairs-landing` | 16 x 16, top at z 16 | landing, open at -Y and +X, parapets on the other sides |
 | `stairs-carved` | 16 wide, rise 16, run 32 | 16 steps from one level to the next |
 | `rail-straight` | 16 long along y, gauge 4 | mine track, rail top at z 1.1 |
+| `rail-curve` | 16 x 16 cell, radius 8 | quarter turn from -Y to +X |
+| `crane` | free | mine crane, jib to -Y, crate on the hook |
 | `ore-cart` | gauge 4, along y | stands on the rail: place it at rail z + 1.1 |
 | `ore-crystal-blue` | free | crystal cluster, small ones glow |
+| `ore-crystal-amber` | free | large golden cluster, small ones glow |
+| `ore-iron`, `ore-gold` | free | granite with ore |
 | `tile-paving` | 8 x 8 x 0.5 | paving on the 8-stud grid |
+| `tile-rock`, `tile-snow` | 8 x 8 x 0.5 | rough rock and snow ground, edges at 0.5, any rotation |
 | `snow-mound` | free | snow heap |
+| `rock-snow-small`, `rock-snow-large` | free | granite with a snow blanket |
 
 ## Fit rules
 
 - Cliff level and grid are 16 studs. The back of a cliff piece is flat at y = +8, its top is flat, so levels stack.
-- **Shared seam:** every joining side face of a cliff piece has exactly the vertices of `SEAM` in the generator. Any two pieces chain without gap or step. The generator refuses a piece that differs, and the test repeats the check from the specs.
-- The gate is two levels high and carries the seam on both. Put two stacked walls beside it.
+- **Shared seam:** every joining side face of a cliff piece has exactly the vertices of `SEAM` in the generator; the field inside is recessed. Any two pieces chain without gap or step. The generator refuses a piece that differs, and the test repeats the check from the specs.
+- `cliff-hall-gate` and `cliff-mine-gate` are two levels high and carry the seam on both. Put two stacked pieces beside them.
 - A row to the right ends with `cliff-corner-out` unturned; the next wall is turned by +90 degrees and stands 24 studs behind the corner. A row to the left ends with the same corner turned by -90 degrees.
-- Two snow caps cover one wall. On a corner lay two caps, the second turned by 90 degrees and 0.12 higher, so both open faces get an overhang.
+- `cliff-corner-in`: the row to the left ends at it; the second wall comes forward, turned by -90 degrees, 24 studs in front of the corner (for a 32 stud wall).
+- `cliff-end-l` joins at its right side, `cliff-end-r` at its left side. A turned right end is not a left end, because rotation does not mirror the seam.
+- Two snow caps cover one wall. On an outer corner lay two caps, the second turned by 90 degrees (-90 on an inner corner) and 0.12 higher, so both open faces get an overhang.
 - `viaduct-span` and `viaduct-pier` share the end section `VIADUCT_END` and chain in any order along x. The deck is level with one cliff level: the gorge floor is z = 0, the court is z = 16.
+- `viaduct-end` closes the 2 studs between the viaduct cell (y = -8 in front of a cliff) and the cliff top edge (y = -6, z = 16). For a cliff piece at (x, y, z) put it at (x, y - 7, z), turned by +90 degrees. Leave out the snow cap on the cells behind the bridge head.
+- Track pieces share `RAIL_END` at their ends; eight pieces close a loop (tested).
+- `stairs-landing`: the flight arrives at y = -8, so the stairs centre stands 24 studs in front of the landing centre.
 - `stairs-carved` ends flush at y = +16, z = 16. Walk on the ramp proxy, not on the visual steps.
 - Lay paving tops flush with a cliff top by sinking the tile 0.45 to 0.5.
 - `*_Neon` meshes need the Neon material and the lights listed under `lights` in the spec; both are set in Studio.
 
+## Doors of the hall gate
+
+- Closed is the default. The leaves are the meshes `..._door-l` and `..._door-r`; pivots, axis and swing direction are in the spec under `fit.doors`. They open inwards by 90 degrees and then leave the full 14 studs.
+- `COL doors` blocks the closed gate. Remove it, or switch it off while the doors are open.
+- The generator turns the real leaves against the real gate mesh in steps of 2 degrees. The test repeats it with the stand-in bodies in the spec, and the generator refuses a gate whose stone near the doors is not covered by them.
+
+## Mine gate and the mountains kit
+
+The port numbers are copied from `tools/gen/robelior_volcano_kit.py` on the branch `feat/robelior-mountains`: tunnel port 16 x 16, floor at z = 2 in the tunnel piece, passage 12 x 11, 13.2 between the posts, gauge 4. Put a tunnel piece behind the gate at this level - 2. Its rail top is about 0.45 above the floor, ours 1.1; do not mix both tracks in one line, or ramp 0.65 studs. The two kits have not been put together yet.
+
 ## What not to build again
 
-Natural caves, rocks, the waterfall and the wooden bridge come from the mountains kit (`ENV-6xx`; do not use that number range here), trees, bushes, grass and dirt from `env-toy-*`. Towers, battlements and mountain peaks are made elsewhere. In the sample scene the rock massif, peaks, water and clouds are stand-ins, not kit pieces.
+Natural caves, rocks, the waterfall and the wooden bridge come from the mountains kit (`ENV-6xx`; do not use that number range here), trees, bushes, grass and dirt from `env-toy-*`. Towers, battlements and mountain peaks are made elsewhere.
+
+| Planned piece | Decision |
+|---|---|
+| `cliff-wall-low` | dropped: a lower wall cannot carry the 16 stud seam |
+| `tile-cobble`, `tile-slab`, `tile-dirt` | reuse `env-toy-paving-cobble`, `env-toy-paving-stone-slab`, `env-toy-ground-dirt-path` |
+| `tile-rock`, `tile-snow` | built: the nature kit has no equal tile |
+| `cliff-ledge`, `terrace-edge`, `trestle` | dropped: covered by the mountains kit (`ENV-6xx`) |
+
+ In the sample scene the rock massif, the dark tunnel behind the mine gate, peaks, water and clouds are stand-ins, not kit pieces.
 
 ## Commands
 
@@ -62,7 +100,9 @@ The generator uses fixed seeds and no clock. The renderer accepts `--parts`, `--
 
 ## Limits
 
-- One straight wall variant only, so long stacks repeat visibly. There is no inner corner and no 16 stud wall; a gap of 16 studs cannot be filled with a straight piece.
+- The large rows still repeat when only one variant is used; mix `cliff-wall-a`, `-b`, `-c`, `-window` and `-rune`.
+- `cliff-corner-in` shows only a narrow corner tower, because the joining walls stand 1.4 to 2.5 studs in front of the cell edge.
+- `cliff-cap-snow` ends with a straight cut; at a `cliff-end-*` this cut is visible.
 - Collision is a list of simple proxies in the spec. No collision GLB is exported and nothing was walked in Studio.
 - Light on stone next to lanterns is baked into the vertex colours and does not react to the time of day.
 - Import scale, vertex colours, Neon look and lights in Studio are unverified.

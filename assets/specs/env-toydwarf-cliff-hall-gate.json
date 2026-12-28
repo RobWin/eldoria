@@ -3,8 +3,8 @@
   "category": "environment",
   "subcategory": "gate",
   "realm": "dwarf",
-  "description": "Toy dwarf hall gate: 32 x 32 stud fortress front with a 14 x 18 stud portal arch, open double doors, pillars with navy hammer banners and braziers, a glowing rune lintel, a shield and a lit gallery.",
-  "maxTriangles": 9000,
+  "description": "Toy dwarf hall gate: 32 x 32 stud fortress front with a 14 x 18 stud portal arch, large closed double doors, pillars with navy hammer banners and braziers, a glowing rune lintel, a shield and a lit gallery.",
+  "maxTriangles": 15000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
   "dimensions": [
@@ -47,6 +47,1484 @@
       "springingZ": 11,
       "shape": "round arch, through passage from y -8 to +8",
       "meshChecked": true
+    },
+    "doors": {
+      "default": "closed",
+      "collisionProxy": "COL doors",
+      "leaves": [
+        {
+          "mesh": "env-toydwarf-cliff-hall-gate_door-l",
+          "pivotStuds": [
+            -7.75,
+            -3.4,
+            0
+          ],
+          "axis": "z",
+          "openDeg": 90,
+          "swing": "inwards (towards +y), counter-clockwise seen from above",
+          "outlineStuds": [
+            [
+              -7.078,
+              0.1
+            ],
+            [
+              -0.03,
+              0.1
+            ],
+            [
+              -0.03,
+              17.97
+            ],
+            [
+              -1.2291,
+              17.9705
+            ],
+            [
+              -3.539,
+              17.1297
+            ],
+            [
+              -5.4221,
+              15.5496
+            ],
+            [
+              -6.6511,
+              13.4208
+            ],
+            [
+              -7.078,
+              11.0
+            ]
+          ],
+          "yRangeStuds": [
+            -4.09,
+            -3.3
+          ]
+        },
+        {
+          "mesh": "env-toydwarf-cliff-hall-gate_door-r",
+          "pivotStuds": [
+            7.75,
+            -3.4,
+            0
+          ],
+          "axis": "z",
+          "openDeg": -90,
+          "swing": "inwards (towards +y), clockwise seen from above",
+          "outlineStuds": [
+            [
+              7.078,
+              0.1
+            ],
+            [
+              0.03,
+              0.1
+            ],
+            [
+              0.03,
+              17.97
+            ],
+            [
+              1.2291,
+              17.9705
+            ],
+            [
+              3.539,
+              17.1297
+            ],
+            [
+              5.4221,
+              15.5496
+            ],
+            [
+              6.6511,
+              13.4208
+            ],
+            [
+              7.078,
+              11.0
+            ]
+          ],
+          "yRangeStuds": [
+            -4.09,
+            -3.3
+          ]
+        }
+      ],
+      "gapToArchStuds": 0.03,
+      "gapToFloorStuds": 0.1,
+      "clearWidthOpenStuds": 14,
+      "meshSwingChecked": "0 to 90 degrees in steps of 2",
+      "obstacles": [
+        {
+          "name": "COL jamb left",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            2.892,
+            4.6,
+            11.0
+          ],
+          "centerStuds": [
+            -8.554,
+            -5.7,
+            5.5
+          ],
+          "verticesStuds": [
+            [
+              -7.108,
+              -8.0,
+              0
+            ],
+            [
+              -10,
+              -8.0,
+              0
+            ],
+            [
+              -10,
+              -8.0,
+              11.0
+            ],
+            [
+              -7.108,
+              -8.0,
+              11.0
+            ],
+            [
+              -7.108,
+              -3.4,
+              0
+            ],
+            [
+              -10,
+              -3.4,
+              0
+            ],
+            [
+              -10,
+              -3.4,
+              11.0
+            ],
+            [
+              -7.108,
+              -3.4,
+              11.0
+            ]
+          ]
+        },
+        {
+          "name": "COL passage wall left",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            1.0,
+            11.4,
+            19.4
+          ],
+          "centerStuds": [
+            -10.1,
+            2.3,
+            9.7
+          ],
+          "verticesStuds": [
+            [
+              -9.6,
+              -3.4,
+              0
+            ],
+            [
+              -10.6,
+              -3.4,
+              0
+            ],
+            [
+              -10.6,
+              -3.4,
+              19.4
+            ],
+            [
+              -9.6,
+              -3.4,
+              19.4
+            ],
+            [
+              -9.6,
+              8.0,
+              0
+            ],
+            [
+              -10.6,
+              8.0,
+              0
+            ],
+            [
+              -10.6,
+              8.0,
+              19.4
+            ],
+            [
+              -9.6,
+              8.0,
+              19.4
+            ]
+          ]
+        },
+        {
+          "name": "COL rib post left y 0.4",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            0.85,
+            1.4,
+            17.6
+          ],
+          "centerStuds": [
+            -9.175,
+            0.4,
+            8.8
+          ],
+          "verticesStuds": [
+            [
+              -8.75,
+              -0.29999999999999993,
+              0
+            ],
+            [
+              -9.6,
+              -0.29999999999999993,
+              0
+            ],
+            [
+              -9.6,
+              -0.29999999999999993,
+              17.6
+            ],
+            [
+              -8.75,
+              -0.29999999999999993,
+              17.6
+            ],
+            [
+              -8.75,
+              1.1,
+              0
+            ],
+            [
+              -9.6,
+              1.1,
+              0
+            ],
+            [
+              -9.6,
+              1.1,
+              17.6
+            ],
+            [
+              -8.75,
+              1.1,
+              17.6
+            ]
+          ]
+        },
+        {
+          "name": "COL rib strut left y 0.4",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            3.0,
+            1.4,
+            1.85
+          ],
+          "centerStuds": [
+            -8.1,
+            0.4,
+            18.475
+          ],
+          "verticesStuds": [
+            [
+              -8.75,
+              -0.29999999999999993,
+              17.55
+            ],
+            [
+              -9.6,
+              -0.29999999999999993,
+              17.55
+            ],
+            [
+              -9.6,
+              -0.29999999999999993,
+              19.4
+            ],
+            [
+              -6.6,
+              -0.29999999999999993,
+              19.4
+            ],
+            [
+              -8.75,
+              1.1,
+              17.55
+            ],
+            [
+              -9.6,
+              1.1,
+              17.55
+            ],
+            [
+              -9.6,
+              1.1,
+              19.4
+            ],
+            [
+              -6.6,
+              1.1,
+              19.4
+            ]
+          ]
+        },
+        {
+          "name": "COL rib post left y 6.4",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            0.85,
+            1.4,
+            17.6
+          ],
+          "centerStuds": [
+            -9.175,
+            6.4,
+            8.8
+          ],
+          "verticesStuds": [
+            [
+              -8.75,
+              5.7,
+              0
+            ],
+            [
+              -9.6,
+              5.7,
+              0
+            ],
+            [
+              -9.6,
+              5.7,
+              17.6
+            ],
+            [
+              -8.75,
+              5.7,
+              17.6
+            ],
+            [
+              -8.75,
+              7.1000000000000005,
+              0
+            ],
+            [
+              -9.6,
+              7.1000000000000005,
+              0
+            ],
+            [
+              -9.6,
+              7.1000000000000005,
+              17.6
+            ],
+            [
+              -8.75,
+              7.1000000000000005,
+              17.6
+            ]
+          ]
+        },
+        {
+          "name": "COL rib strut left y 6.4",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            3.0,
+            1.4,
+            1.85
+          ],
+          "centerStuds": [
+            -8.1,
+            6.4,
+            18.475
+          ],
+          "verticesStuds": [
+            [
+              -8.75,
+              5.7,
+              17.55
+            ],
+            [
+              -9.6,
+              5.7,
+              17.55
+            ],
+            [
+              -9.6,
+              5.7,
+              19.4
+            ],
+            [
+              -6.6,
+              5.7,
+              19.4
+            ],
+            [
+              -8.75,
+              7.1000000000000005,
+              17.55
+            ],
+            [
+              -9.6,
+              7.1000000000000005,
+              17.55
+            ],
+            [
+              -9.6,
+              7.1000000000000005,
+              19.4
+            ],
+            [
+              -6.6,
+              7.1000000000000005,
+              19.4
+            ]
+          ]
+        },
+        {
+          "name": "COL lantern left",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            1.3,
+            1.4,
+            2.8
+          ],
+          "centerStuds": [
+            -8.2,
+            6.4,
+            9.6
+          ],
+          "verticesStuds": [
+            [
+              -7.55,
+              5.7,
+              8.2
+            ],
+            [
+              -8.85,
+              5.7,
+              8.2
+            ],
+            [
+              -8.85,
+              5.7,
+              11.0
+            ],
+            [
+              -7.55,
+              5.7,
+              11.0
+            ],
+            [
+              -7.55,
+              7.1000000000000005,
+              8.2
+            ],
+            [
+              -8.85,
+              7.1000000000000005,
+              8.2
+            ],
+            [
+              -8.85,
+              7.1000000000000005,
+              11.0
+            ],
+            [
+              -7.55,
+              7.1000000000000005,
+              11.0
+            ]
+          ]
+        },
+        {
+          "name": "COL jamb right",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            2.892,
+            4.6,
+            11.0
+          ],
+          "centerStuds": [
+            8.554,
+            -5.7,
+            5.5
+          ],
+          "verticesStuds": [
+            [
+              7.108,
+              -8.0,
+              0
+            ],
+            [
+              10,
+              -8.0,
+              0
+            ],
+            [
+              10,
+              -8.0,
+              11.0
+            ],
+            [
+              7.108,
+              -8.0,
+              11.0
+            ],
+            [
+              7.108,
+              -3.4,
+              0
+            ],
+            [
+              10,
+              -3.4,
+              0
+            ],
+            [
+              10,
+              -3.4,
+              11.0
+            ],
+            [
+              7.108,
+              -3.4,
+              11.0
+            ]
+          ]
+        },
+        {
+          "name": "COL passage wall right",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            1.0,
+            11.4,
+            19.4
+          ],
+          "centerStuds": [
+            10.1,
+            2.3,
+            9.7
+          ],
+          "verticesStuds": [
+            [
+              9.6,
+              -3.4,
+              0
+            ],
+            [
+              10.6,
+              -3.4,
+              0
+            ],
+            [
+              10.6,
+              -3.4,
+              19.4
+            ],
+            [
+              9.6,
+              -3.4,
+              19.4
+            ],
+            [
+              9.6,
+              8.0,
+              0
+            ],
+            [
+              10.6,
+              8.0,
+              0
+            ],
+            [
+              10.6,
+              8.0,
+              19.4
+            ],
+            [
+              9.6,
+              8.0,
+              19.4
+            ]
+          ]
+        },
+        {
+          "name": "COL rib post right y 0.4",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            0.85,
+            1.4,
+            17.6
+          ],
+          "centerStuds": [
+            9.175,
+            0.4,
+            8.8
+          ],
+          "verticesStuds": [
+            [
+              8.75,
+              -0.29999999999999993,
+              0
+            ],
+            [
+              9.6,
+              -0.29999999999999993,
+              0
+            ],
+            [
+              9.6,
+              -0.29999999999999993,
+              17.6
+            ],
+            [
+              8.75,
+              -0.29999999999999993,
+              17.6
+            ],
+            [
+              8.75,
+              1.1,
+              0
+            ],
+            [
+              9.6,
+              1.1,
+              0
+            ],
+            [
+              9.6,
+              1.1,
+              17.6
+            ],
+            [
+              8.75,
+              1.1,
+              17.6
+            ]
+          ]
+        },
+        {
+          "name": "COL rib strut right y 0.4",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            3.0,
+            1.4,
+            1.85
+          ],
+          "centerStuds": [
+            8.1,
+            0.4,
+            18.475
+          ],
+          "verticesStuds": [
+            [
+              8.75,
+              -0.29999999999999993,
+              17.55
+            ],
+            [
+              9.6,
+              -0.29999999999999993,
+              17.55
+            ],
+            [
+              9.6,
+              -0.29999999999999993,
+              19.4
+            ],
+            [
+              6.6,
+              -0.29999999999999993,
+              19.4
+            ],
+            [
+              8.75,
+              1.1,
+              17.55
+            ],
+            [
+              9.6,
+              1.1,
+              17.55
+            ],
+            [
+              9.6,
+              1.1,
+              19.4
+            ],
+            [
+              6.6,
+              1.1,
+              19.4
+            ]
+          ]
+        },
+        {
+          "name": "COL rib post right y 6.4",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            0.85,
+            1.4,
+            17.6
+          ],
+          "centerStuds": [
+            9.175,
+            6.4,
+            8.8
+          ],
+          "verticesStuds": [
+            [
+              8.75,
+              5.7,
+              0
+            ],
+            [
+              9.6,
+              5.7,
+              0
+            ],
+            [
+              9.6,
+              5.7,
+              17.6
+            ],
+            [
+              8.75,
+              5.7,
+              17.6
+            ],
+            [
+              8.75,
+              7.1000000000000005,
+              0
+            ],
+            [
+              9.6,
+              7.1000000000000005,
+              0
+            ],
+            [
+              9.6,
+              7.1000000000000005,
+              17.6
+            ],
+            [
+              8.75,
+              7.1000000000000005,
+              17.6
+            ]
+          ]
+        },
+        {
+          "name": "COL rib strut right y 6.4",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            3.0,
+            1.4,
+            1.85
+          ],
+          "centerStuds": [
+            8.1,
+            6.4,
+            18.475
+          ],
+          "verticesStuds": [
+            [
+              8.75,
+              5.7,
+              17.55
+            ],
+            [
+              9.6,
+              5.7,
+              17.55
+            ],
+            [
+              9.6,
+              5.7,
+              19.4
+            ],
+            [
+              6.6,
+              5.7,
+              19.4
+            ],
+            [
+              8.75,
+              7.1000000000000005,
+              17.55
+            ],
+            [
+              9.6,
+              7.1000000000000005,
+              17.55
+            ],
+            [
+              9.6,
+              7.1000000000000005,
+              19.4
+            ],
+            [
+              6.6,
+              7.1000000000000005,
+              19.4
+            ]
+          ]
+        },
+        {
+          "name": "COL lantern right",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            1.3,
+            1.4,
+            2.8
+          ],
+          "centerStuds": [
+            8.2,
+            6.4,
+            9.6
+          ],
+          "verticesStuds": [
+            [
+              7.55,
+              5.7,
+              8.2
+            ],
+            [
+              8.85,
+              5.7,
+              8.2
+            ],
+            [
+              8.85,
+              5.7,
+              11.0
+            ],
+            [
+              7.55,
+              5.7,
+              11.0
+            ],
+            [
+              7.55,
+              7.1000000000000005,
+              8.2
+            ],
+            [
+              8.85,
+              7.1000000000000005,
+              8.2
+            ],
+            [
+              8.85,
+              7.1000000000000005,
+              11.0
+            ],
+            [
+              7.55,
+              7.1000000000000005,
+              11.0
+            ]
+          ]
+        },
+        {
+          "name": "COL arch 1",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            3.521,
+            4.6,
+            3.489
+          ],
+          "centerStuds": [
+            -8.44,
+            -5.7,
+            12.744
+          ],
+          "verticesStuds": [
+            [
+              -7.108,
+              -8.0,
+              11.0
+            ],
+            [
+              -6.6793,
+              -8.0,
+              13.4311
+            ],
+            [
+              -9.5849,
+              -8.0,
+              14.4886
+            ],
+            [
+              -10.2,
+              -8.0,
+              11.0
+            ],
+            [
+              -7.108,
+              -3.4,
+              11.0
+            ],
+            [
+              -6.6793,
+              -3.4,
+              13.4311
+            ],
+            [
+              -9.5849,
+              -3.4,
+              14.4886
+            ],
+            [
+              -10.2,
+              -3.4,
+              11.0
+            ]
+          ]
+        },
+        {
+          "name": "COL arch 2",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            4.14,
+            4.6,
+            4.125
+          ],
+          "centerStuds": [
+            -7.515,
+            -5.7,
+            15.494
+          ],
+          "verticesStuds": [
+            [
+              -6.6793,
+              -8.0,
+              13.4311
+            ],
+            [
+              -5.445,
+              -8.0,
+              15.5689
+            ],
+            [
+              -7.8137,
+              -8.0,
+              17.5564
+            ],
+            [
+              -9.5849,
+              -8.0,
+              14.4886
+            ],
+            [
+              -6.6793,
+              -3.4,
+              13.4311
+            ],
+            [
+              -5.445,
+              -3.4,
+              15.5689
+            ],
+            [
+              -7.8137,
+              -3.4,
+              17.5564
+            ],
+            [
+              -9.5849,
+              -3.4,
+              14.4886
+            ]
+          ]
+        },
+        {
+          "name": "COL arch 3",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            4.26,
+            4.6,
+            4.265
+          ],
+          "centerStuds": [
+            -5.684,
+            -5.7,
+            17.701
+          ],
+          "verticesStuds": [
+            [
+              -5.445,
+              -8.0,
+              15.5689
+            ],
+            [
+              -3.554,
+              -8.0,
+              17.1557
+            ],
+            [
+              -5.1,
+              -8.0,
+              19.8335
+            ],
+            [
+              -7.8137,
+              -8.0,
+              17.5564
+            ],
+            [
+              -5.445,
+              -3.4,
+              15.5689
+            ],
+            [
+              -3.554,
+              -3.4,
+              17.1557
+            ],
+            [
+              -5.1,
+              -3.4,
+              19.8335
+            ],
+            [
+              -7.8137,
+              -3.4,
+              17.5564
+            ]
+          ]
+        },
+        {
+          "name": "COL arch 4",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            3.866,
+            4.6,
+            3.889
+          ],
+          "centerStuds": [
+            -3.167,
+            -5.7,
+            19.1
+          ],
+          "verticesStuds": [
+            [
+              -3.554,
+              -8.0,
+              17.1557
+            ],
+            [
+              -1.2343,
+              -8.0,
+              18.0
+            ],
+            [
+              -1.7712,
+              -8.0,
+              21.045
+            ],
+            [
+              -5.1,
+              -8.0,
+              19.8335
+            ],
+            [
+              -3.554,
+              -3.4,
+              17.1557
+            ],
+            [
+              -1.2343,
+              -3.4,
+              18.0
+            ],
+            [
+              -1.7712,
+              -3.4,
+              21.045
+            ],
+            [
+              -5.1,
+              -3.4,
+              19.8335
+            ]
+          ]
+        },
+        {
+          "name": "COL arch 5",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            3.542,
+            4.6,
+            3.045
+          ],
+          "centerStuds": [
+            0.0,
+            -5.7,
+            19.523
+          ],
+          "verticesStuds": [
+            [
+              -1.2343,
+              -8.0,
+              18.0
+            ],
+            [
+              1.2343,
+              -8.0,
+              18.0
+            ],
+            [
+              1.7712,
+              -8.0,
+              21.045
+            ],
+            [
+              -1.7712,
+              -8.0,
+              21.045
+            ],
+            [
+              -1.2343,
+              -3.4,
+              18.0
+            ],
+            [
+              1.2343,
+              -3.4,
+              18.0
+            ],
+            [
+              1.7712,
+              -3.4,
+              21.045
+            ],
+            [
+              -1.7712,
+              -3.4,
+              21.045
+            ]
+          ]
+        },
+        {
+          "name": "COL arch 6",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            3.866,
+            4.6,
+            3.889
+          ],
+          "centerStuds": [
+            3.167,
+            -5.7,
+            19.1
+          ],
+          "verticesStuds": [
+            [
+              1.2343,
+              -8.0,
+              18.0
+            ],
+            [
+              3.554,
+              -8.0,
+              17.1557
+            ],
+            [
+              5.1,
+              -8.0,
+              19.8335
+            ],
+            [
+              1.7712,
+              -8.0,
+              21.045
+            ],
+            [
+              1.2343,
+              -3.4,
+              18.0
+            ],
+            [
+              3.554,
+              -3.4,
+              17.1557
+            ],
+            [
+              5.1,
+              -3.4,
+              19.8335
+            ],
+            [
+              1.7712,
+              -3.4,
+              21.045
+            ]
+          ]
+        },
+        {
+          "name": "COL arch 7",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            4.26,
+            4.6,
+            4.265
+          ],
+          "centerStuds": [
+            5.684,
+            -5.7,
+            17.701
+          ],
+          "verticesStuds": [
+            [
+              3.554,
+              -8.0,
+              17.1557
+            ],
+            [
+              5.445,
+              -8.0,
+              15.5689
+            ],
+            [
+              7.8137,
+              -8.0,
+              17.5564
+            ],
+            [
+              5.1,
+              -8.0,
+              19.8335
+            ],
+            [
+              3.554,
+              -3.4,
+              17.1557
+            ],
+            [
+              5.445,
+              -3.4,
+              15.5689
+            ],
+            [
+              7.8137,
+              -3.4,
+              17.5564
+            ],
+            [
+              5.1,
+              -3.4,
+              19.8335
+            ]
+          ]
+        },
+        {
+          "name": "COL arch 8",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            4.14,
+            4.6,
+            4.125
+          ],
+          "centerStuds": [
+            7.515,
+            -5.7,
+            15.494
+          ],
+          "verticesStuds": [
+            [
+              5.445,
+              -8.0,
+              15.5689
+            ],
+            [
+              6.6793,
+              -8.0,
+              13.4311
+            ],
+            [
+              9.5849,
+              -8.0,
+              14.4886
+            ],
+            [
+              7.8137,
+              -8.0,
+              17.5564
+            ],
+            [
+              5.445,
+              -3.4,
+              15.5689
+            ],
+            [
+              6.6793,
+              -3.4,
+              13.4311
+            ],
+            [
+              9.5849,
+              -3.4,
+              14.4886
+            ],
+            [
+              7.8137,
+              -3.4,
+              17.5564
+            ]
+          ]
+        },
+        {
+          "name": "COL arch 9",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            3.521,
+            4.6,
+            3.489
+          ],
+          "centerStuds": [
+            8.44,
+            -5.7,
+            12.744
+          ],
+          "verticesStuds": [
+            [
+              6.6793,
+              -8.0,
+              13.4311
+            ],
+            [
+              7.108,
+              -8.0,
+              11.0
+            ],
+            [
+              10.2,
+              -8.0,
+              11.0
+            ],
+            [
+              9.5849,
+              -8.0,
+              14.4886
+            ],
+            [
+              6.6793,
+              -3.4,
+              13.4311
+            ],
+            [
+              7.108,
+              -3.4,
+              11.0
+            ],
+            [
+              10.2,
+              -3.4,
+              11.0
+            ],
+            [
+              9.5849,
+              -3.4,
+              14.4886
+            ]
+          ]
+        },
+        {
+          "name": "COL ceiling",
+          "module": "mesh",
+          "fidelity": "Hull",
+          "sizeStuds": [
+            19.2,
+            11.4,
+            1.0
+          ],
+          "centerStuds": [
+            0.0,
+            2.3,
+            19.9
+          ],
+          "verticesStuds": [
+            [
+              -9.6,
+              -3.4,
+              19.4
+            ],
+            [
+              9.6,
+              -3.4,
+              19.4
+            ],
+            [
+              9.6,
+              -3.4,
+              20.4
+            ],
+            [
+              -9.6,
+              -3.4,
+              20.4
+            ],
+            [
+              -9.6,
+              8.0,
+              19.4
+            ],
+            [
+              9.6,
+              8.0,
+              19.4
+            ],
+            [
+              9.6,
+              8.0,
+              20.4
+            ],
+            [
+              -9.6,
+              8.0,
+              20.4
+            ]
+          ]
+        }
+      ]
     },
     "grid": "16-stud grid",
     "joiningFaceVertices": {
@@ -260,7 +1738,7 @@
     {
       "name": "env-toydwarf-cliff-hall-gate",
       "role": "visual",
-      "triangles": 2802,
+      "triangles": 2658,
       "cell_origin_m": [
         0,
         0,
@@ -284,7 +1762,7 @@
     {
       "name": "env-toydwarf-cliff-hall-gate_Trim",
       "role": "visual",
-      "triangles": 2056,
+      "triangles": 2352,
       "cell_origin_m": [
         0,
         0,
@@ -301,8 +1779,8 @@
       "note": "same origin as the other meshes of the asset",
       "extentStuds": [
         32.0,
-        3.1,
-        22.6
+        16.0,
+        32.0
       ]
     },
     {
@@ -325,14 +1803,78 @@
       "note": "glowing parts; set the Neon material and add the lights below in Studio",
       "extentStuds": [
         26.108,
-        8.685,
+        14.635,
         23.654
+      ]
+    },
+    {
+      "name": "env-toydwarf-cliff-hall-gate_door-l",
+      "role": "door leaf",
+      "triangles": 334,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "closed position, origin of the asset; set the Studio pivot to fit.doors pivotStuds",
+      "extentStuds": [
+        7.074,
+        0.79,
+        17.87
+      ]
+    },
+    {
+      "name": "env-toydwarf-cliff-hall-gate_door-r",
+      "role": "door leaf",
+      "triangles": 334,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "closed position, origin of the asset; set the Studio pivot to fit.doors pivotStuds",
+      "extentStuds": [
+        7.074,
+        0.79,
+        17.87
       ]
     }
   ],
   "collision": {
     "export": null,
     "proxies": [
+      {
+        "name": "COL doors",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          14.2,
+          0.5,
+          18.0
+        ],
+        "centerStuds": [
+          0,
+          -3.65,
+          9.0
+        ],
+        "removable": true
+      },
       {
         "name": "COL left bay",
         "module": "mesh",
@@ -701,7 +2243,7 @@
         ]
       }
     ],
-    "note": "the passage between the bays stays free over the whole depth; arch wedges follow the vault; doors, banners, braziers and lanterns are not collidable; proxies are to be built in Studio, no collision GLB is exported"
+    "note": "the passage between the bays stays free over the whole depth; arch wedges follow the vault; COL doors blocks the closed doors: remove it or switch it off while they are open; banners, braziers and lanterns are not collidable; proxies are to be built in Studio, no collision GLB is exported"
   },
   "lights": [
     {
@@ -716,7 +2258,7 @@
     {
       "positionStuds": [
         -8.2,
-        0.45,
+        6.4,
         9.6
       ],
       "colour": "#FFB347",
@@ -734,7 +2276,7 @@
     {
       "positionStuds": [
         8.2,
-        0.45,
+        6.4,
         9.6
       ],
       "colour": "#FFB347",
@@ -786,5 +2328,5 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
   "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Pilot for the owner's design review."
+  "notes": "For the owner's design review."
 }
