@@ -1,7 +1,7 @@
 --!strict
 -- Issue #338 slice 1: the look catalogue (pure), the per-player choice state on the real CooldownGate with a fake
 -- clock, and source pins for the client. The server wiring runs in RaceRespawnCases.
--- Subject: { data, looks, gate, loc, read }.
+-- Subject: { manifests, data, looks, gate, loc, read }.
 type Case = { name: string, run: (any) -> () }
 
 local RACES = { "Human", "Elf", "Dwarf", "Orc" }
@@ -190,23 +190,26 @@ local cases: { Case } = {
 	{
 		name = "look catalogue: figures are the manifest presets of the race, in order; none for humans",
 		run = function(s)
-			local groups: any = { Elf = { "elf_m", "elf_f" }, Orc = { "orc" } }
+			local groups: any = {
+				Elf = { "robelior_elf_m", "elf_f" },
+				Dwarf = { "robelior_dwarf" },
+				Orc = { "robelior_orc" },
+			}
 			assert(s.data.SLOTS[1] == "figure" and s.data.ATTRIBUTES.figure == "EldoriaLookFigure", "slot")
 			assert(s.data.RACES.Human.figure == nil, "no human figures")
-			assert(s.data.RACES.Dwarf.figure == nil, "dwarfs pick kit parts (KitRulesCases)")
 			for raceId, raceIds in groups do
 				local ids = {}
 				for _, wanted in raceIds do
-					for _, race in s.manifest.races do
-						if race.id == wanted then
-							for _, preset in race.presets do
+					for _, manifest in s.manifests do
+						for _, race in manifest.races do
+							for _, preset in if race.id == wanted then race.presets else {} do
 								table.insert(ids, preset.id)
 							end
 						end
 					end
 				end
 				local options = s.data.RACES[raceId].figure.options
-				assert(#options == #ids and #ids == (if raceId == "Elf" then 16 else 8), raceId .. " count")
+				assert(#options == #ids and #ids == (if raceId == "Elf" then 9 else 1), raceId .. " count")
 				for i, option in options do
 					assert(option.id == ids[i], raceId .. " order: " .. option.id)
 					assert(option.figure == true and #option.pieces == 0, option.id)
@@ -219,6 +222,36 @@ local cases: { Case } = {
 					end
 				end
 			end
+			for slot in s.data.RACES.Dwarf do
+				assert(not has(slot, "kit"), "no dwarf kit slot: " .. slot)
+			end
+		end,
+	},
+	{
+		name = "PlayerLooks.seed: ids of figures and dwarf kit parts that are gone fall back, the rest of the look stays",
+		run = function(s)
+			local looks = newLooks(s)
+			local player = {}
+			assert(not looks.seed(player, "Orc", { figure = "orc_scout_v1" }), "nothing to take over")
+			assert(looks.get(player, "Orc") == nil, "unchosen: the default figure")
+			local arrived = { figure = "elf_m_dawnblade_v1", skin = "deep" }
+			assert(looks.seed(player, "Elf", arrived), "taken over without an error")
+			local elf = looks.get(player, "Elf")
+			assert(elf.figure == nil and elf.skin == "deep", "only the old figure is dropped")
+			assert(arrived.figure == "elf_m_dawnblade_v1", "the record is not rewritten")
+			assert(looks.seed(player, "Elf", { figure = "elf_f_ivyguard_v1" }), "a woman is still an option")
+			assert(looks.get(player, "Elf").figure == "elf_f_ivyguard_v1", "kept")
+			assert(
+				looks.seed(player, "Dwarf", { kitSkin = "dwarf_tan", kitOutfit = "elder", hair = "red" }),
+				"dwarf kit look"
+			)
+			local dwarf = looks.get(player, "Dwarf")
+			assert(dwarf.kitSkin == nil and dwarf.kitOutfit == nil and dwarf.hair == "red", "kit parts gone")
+			assert(s.data.kitChoice("Dwarf", dwarf) == nil, "no kit")
+			assert(
+				s.data.current("Dwarf", "figure", { figure = "dwarf_elder_v1" }).id == "robelior_dwarf_v1",
+				"default figure"
+			)
 		end,
 	},
 	{

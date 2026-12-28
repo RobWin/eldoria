@@ -832,7 +832,10 @@ for _, case in ipairs(require("./shared/LookCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = {
-			manifest = loadPure("src/server/RosterManifest.luau", "RosterManifest"),
+			manifests = {
+				loadPure("src/server/RosterManifest.luau", "RosterManifest"),
+				loadPure("src/server/RobeliorRaceFigureManifest.luau", "RobeliorRaceFigureManifest"),
+			},
 			data = lookData,
 			looks = playerLooks,
 			gate = cooldownGate,
@@ -3850,6 +3853,7 @@ end
 
 -- Figure enemies: roster templates on Lune's Roblox Instances with a fake loader, and the data of the three types.
 local rosterManifest = loadPure("src/server/RosterManifest.luau", "RosterManifest")
+local raceFigures = loadPure("src/server/RobeliorRaceFigureManifest.luau", "RobeliorRaceFigureManifest")
 local banditFigures = loadPure("src/server/BanditFigureManifest.luau", "BanditFigureManifest")
 local figureSubject = {
 	load = function(): any
@@ -3864,8 +3868,8 @@ local figureSubject = {
 				script = {
 					Parent = {
 						RosterManifest = rosterManifest,
+						RobeliorRaceFigureManifest = raceFigures,
 						BanditFigureManifest = banditFigures,
-						KitManifest = kitManifest,
 						KitManifestHumanM = humanKits.human_m.manifest,
 						KitManifestHumanF = humanKits.human_f.manifest,
 						KitManifestRobeliorHumanM = robeliorBase,
@@ -3876,8 +3880,8 @@ local figureSubject = {
 				require = function(module: any): any
 					assert(
 						module == rosterManifest
+							or module == raceFigures
 							or module == banditFigures
-							or module == kitManifest
 							or module == humanKits.human_m.manifest
 							or module == humanKits.human_f.manifest
 							or module == robeliorBase
@@ -3892,8 +3896,8 @@ local figureSubject = {
 		})()
 	end,
 	manifest = rosterManifest,
+	raceFigures = raceFigures,
 	banditFigures = banditFigures,
-	kitManifest = kitManifest,
 	banditManifest = banditManifest,
 	robeliorBase = robeliorBase,
 	robeliorKnight = robeliorKnight,

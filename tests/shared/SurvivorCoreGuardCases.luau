@@ -2132,11 +2132,11 @@ local cases: { Case } = {
 				["251657030"] = true,
 				-- Figure roster models (own work), only in src/server/FigureLibrary.luau; recorded in
 				-- assets/catalog/roblox-asset-ids.md, "Race roster".
-				["79877553203088"] = true, -- roster_orc
-				["88036136419175"] = true, -- roster_dwarf
-				["118658669717351"] = true, -- roster_elf_m
 				["100093920669602"] = true, -- roster_elf_f
-				-- Bandit figures (own work), "Robelior ready-made figures" in the catalog.
+				-- Race and bandit figures (own work), "Robelior ready-made figures" in the catalog.
+				["93100436695017"] = true, -- robelior_figure_elf
+				["82233702386294"] = true, -- robelior_figure_dwarf
+				["88132176182433"] = true, -- robelior_figure_orc
 				["88602491481972"] = true, -- robelior_bandit_a
 				["127684222239556"] = true, -- robelior_bandit_b
 				["78838652016443"] = true, -- robelior_bandit_c
@@ -2166,7 +2166,6 @@ local cases: { Case } = {
 				["111552405147288"] = true, -- wildlife creatures-roedeer-v1, assets/catalog/roblox-asset-ids.md
 				["103674516194980"] = true, -- wildlife creatures-rabbit-v1, assets/catalog/roblox-asset-ids.md
 				["81354793632023"] = true, -- wildlife creatures-wolf-v1, assets/catalog/roblox-asset-ids.md
-				["74918127671778"] = true, -- kit_dwarf (own work), "Dwarf modular parts" in the catalog
 				["92413348831447"] = true, -- kit_human_m (own work), "Human modular parts" in the catalog
 				["71970169358468"] = true, -- kit_human_f (own work), "Human modular parts" in the catalog
 				["121604607545293"] = true, -- kit_bandit (own work), "Bandit modular parts" in the catalog

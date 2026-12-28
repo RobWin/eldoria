@@ -136,10 +136,14 @@ end
 local function figureFakes(s: any, world: any, config: any): (any, any)
 	local built: any, settled, waiting = {}, not config.figures, {}
 	local library: any = {
-		PLAYER_RACES = { Elf = { "elf_m", "elf_f" }, Orc = { "orc" } },
-		RACE_KITS = { Dwarf = { default = "Dwarf" }, Human = { m = "Human_m", f = "Human_f" } },
+		PLAYER_RACES = {
+			Elf = { "robelior_elf_m", "elf_f" },
+			Orc = { "robelior_orc" },
+			Dwarf = { "robelior_dwarf" },
+		},
+		RACE_KITS = { Human = { m = "Human_m", f = "Human_f" } },
 	}
-	-- A kit is "built" once world.settle names it: kit_dwarf, kit_human_m, kit_human_f.
+	-- A kit is "built" once world.settle names it: kit_human_m, kit_human_f.
 	world.kitChoices = {}
 	function library.kitId(raceId: string, body: string?): string?
 		local bodies = library.RACE_KITS[raceId]
@@ -1054,41 +1058,41 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "kit: the default is worn on spawn; a change is worn without healing and survives respawn",
+		name = "human kit: the default is worn on spawn; a change is worn without healing and survives respawn",
 		run = function(s)
 			local world = newWorld(s, { figures = true, outfit = true })
-			world.settle({ "kit_dwarf" })
+			world.settle({ "kit_human_m" })
 			local player = world.join()
 			local character = world.spawn(player)
-			world.setRace(player, "Dwarf")
+			world.setRace(player, "Human")
 			world.finish(player, character)
-			expect(character:GetAttribute("EldoriaFigure") == "kit_dwarf", "worn")
+			expect(character:GetAttribute("EldoriaFigure") == "kit_human_m", "worn")
 			expect(names(character) == "CharacterKitLayers,Head,Humanoid", names(character))
 			local first = world.kitChoices[1]
-			expect(first.outfit == "forgemaster" and first.beard == "moustache_braids", "default")
-			expect(first.headgear == "none" and first.skinTone == "dwarf_ruddy", "default head")
+			expect(first.outfit == "none" and first.beard == "human_m_beard_boxed", "default")
+			expect(first.headgear == "none" and first.skinTone == "human_fair", "default head")
 			character.humanoid.Health, character.humanoid.WalkSpeed = 40, 5
-			world.select(player, "Dwarf", "kitBeard", "beard_full")
+			world.select(player, "Human", "kitBeard", "human_m_beard_full")
 			world.advance(0)
-			world.select(player, "Dwarf", "kitHairColor", "red")
+			world.select(player, "Human", "kitHairColor", "red")
 			world.advance(0)
 			local latest = world.kitChoices[#world.kitChoices]
-			expect(#world.kitChoices == 3 and latest.beard == "beard_full", "chosen beard kept")
-			expect(latest.hair[1] == 146 and latest.hairSide[1] == 92, "hair colour")
-			expect(player:GetAttribute("EldoriaLookKitBeard") == "beard_full", "published")
+			expect(#world.kitChoices == 3 and latest.beard == "human_m_beard_full", "chosen beard kept")
+			expect(latest.hair[1] == 138 and latest.hairSide[1] == 138, "hair colour")
+			expect(player:GetAttribute("EldoriaLookKitBeard") == "human_m_beard_full", "published")
 			expect(character:GetAttribute("EldoriaAppearanceRev") == 3, "revisions")
 			expect(countNamed(character, "CharacterKitLayers") == 1, "one kit")
 			expect(character.humanoid.Health == 40 and character.humanoid.WalkSpeed == 5, "stats untouched")
 			local second = world.spawn(player)
 			world.finish(player, second)
-			expect(second:GetAttribute("EldoriaFigure") == "kit_dwarf", "respawn")
-			expect(world.kitChoices[#world.kitChoices].beard == "beard_full", "survives respawn")
+			expect(second:GetAttribute("EldoriaFigure") == "kit_human_m", "respawn")
+			expect(world.kitChoices[#world.kitChoices].beard == "human_m_beard_full", "survives respawn")
 			expect(#world.looks == 0, "no procedural look")
 			checkIdle(world, second)
 		end,
 	},
 	{
-		name = "kit: a late load swaps the legacy look once; a failed load keeps it and refuses kit slots",
+		name = "dwarf figure: a late load swaps the legacy look once; a failed load keeps it and its slots",
 		run = function(s)
 			for _, mode in ipairs({ "late", "failed" }) do
 				local world = newWorld(s, { figures = true })
@@ -1097,13 +1101,13 @@ local cases: { Case } = {
 				world.setRace(player, "Dwarf")
 				world.finish(player, character)
 				checkLook(character, "Dwarf")
-				world.select(player, "Dwarf", "kitBeard", "beard_full")
-				expect(player:GetAttribute("EldoriaLookKitBeard") == nil, "refused while not loaded")
+				world.select(player, "Dwarf", "figure", "robelior_dwarf_v1")
+				expect(player:GetAttribute("EldoriaLookFigure") == nil, "refused while not loaded")
 				character.humanoid.Health = 40
-				world.settle(if mode == "late" then { "kit_dwarf" } else {})
+				world.settle(if mode == "late" then { "robelior_dwarf_v1" } else {})
 				expect(character.humanoid.Health == 40, mode .. ": not healed")
 				if mode == "late" then
-					expect(character:GetAttribute("EldoriaFigure") == "kit_dwarf", "swapped")
+					expect(character:GetAttribute("EldoriaFigure") == "robelior_dwarf_v1", "swapped")
 					expect(#world.wears == 1 and #world.looks == 1, "once")
 				else
 					checkLook(character, "Dwarf")
@@ -1219,11 +1223,11 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "kit: worn items neither change nor dress again the dwarf kit",
+		name = "dwarf figure: worn items do not dress it again; old kit slots are refused",
 		run = function(s)
 			local world = newWorld(s, { figures = true })
 			world.bridge()
-			world.settle({ "kit_dwarf" })
+			world.settle({ "robelior_dwarf_v1" })
 			local player = world.join()
 			local character = world.spawn(player)
 			world.setRace(player, "Dwarf")
@@ -1232,8 +1236,9 @@ local cases: { Case } = {
 			expect(#world.wears == 1, "not again")
 			world.select(player, "Dwarf", "kitBeard", "beard_full")
 			world.advance(0)
-			local latest = world.kitChoices[#world.kitChoices]
-			expect(latest.outfit == "forgemaster" and latest.headgear == "none", "own outfit")
+			expect(player:GetAttribute("EldoriaLookKitBeard") == nil and #world.wears == 1, "no kit slot")
+			expect(#world.kitChoices == 0, "no kit")
+			expect(character:GetAttribute("EldoriaFigure") == "robelior_dwarf_v1", "still worn")
 			checkIdle(world, character)
 		end,
 	},
@@ -1256,43 +1261,47 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "kit: kept through Dwarf, Orc and Dwarf; unknown and foreign options are refused",
+		name = "dwarf figure: worn on spawn, after Orc and after a respawn; foreign and old options are refused",
 		run = function(s)
-			local world = newWorld(s, { figures = true })
-			world.settle({ "kit_dwarf", "orc_ironjaw_v1" })
+			local world = newWorld(s, { figures = true, outfit = true })
+			world.settle({ "robelior_dwarf_v1", "robelior_orc_v1" })
 			local player = world.join()
 			local character = world.spawn(player)
 			world.setRace(player, "Dwarf")
 			world.finish(player, character)
-			world.select(player, "Dwarf", "kitOutfit", "elder")
+			expect(character:GetAttribute("EldoriaFigure") == "robelior_dwarf_v1", "worn")
+			expect(names(character) == "CharacterKitLayers,Head,Humanoid", names(character))
+			expect(#world.looks == 0 and #world.kitChoices == 0, "no procedural look, no kit")
+			world.select(player, "Dwarf", "figure", "robelior_dwarf_v1")
 			world.advance(0)
+			expect(player:GetAttribute("EldoriaLookFigure") == "robelior_dwarf_v1", "published")
 			world.setRace(player, "Orc")
 			world.advance(0)
-			expect(character:GetAttribute("EldoriaFigure") == "orc_ironjaw_v1", "orc figure")
-			expect(player:GetAttribute("EldoriaLookKitOutfit") == nil, "not published for the orc")
-			local wears = #world.wears
-			world.select(player, "Orc", "kitOutfit", "elder")
-			world.select(player, "Dwarf", "kitOutfit", "ironwatch")
-			expect(#world.wears == wears, "foreign refused")
+			expect(character:GetAttribute("EldoriaFigure") == "robelior_orc_v1", "orc figure")
+			expect(player:GetAttribute("EldoriaLookFigure") == nil, "not published for the orc")
 			world.setRace(player, "Dwarf")
 			world.advance(0)
-			expect(character:GetAttribute("EldoriaFigure") == "kit_dwarf", "dwarf again")
-			expect(world.kitChoices[#world.kitChoices].outfit == "elder", "choice kept")
-			wears = #world.wears
-			world.select(player, "Dwarf", "kitOutfit", "nope")
-			world.select(player, "Dwarf", "figure", "orc_ironjaw_v1")
+			expect(character:GetAttribute("EldoriaFigure") == "robelior_dwarf_v1", "dwarf again")
+			expect(player:GetAttribute("EldoriaLookFigure") == "robelior_dwarf_v1", "choice kept")
+			local wears = #world.wears
+			world.select(player, "Dwarf", "figure", "robelior_orc_v1")
+			world.select(player, "Dwarf", "figure", "dwarf_elder_v1")
+			world.select(player, "Dwarf", "kitOutfit", "elder")
 			world.advance(0)
-			expect(#world.wears == wears, "unknown refused")
-			expect(player:GetAttribute("EldoriaLookKitOutfit") == "elder", "unchanged")
-			expect(countNamed(character, "CharacterKitLayers") == 1, "one kit")
+			expect(#world.wears == wears, "refused")
+			expect(countNamed(character, "CharacterKitLayers") == 1, "one figure")
 			checkIdle(world, character)
+			local second = world.spawn(player)
+			world.finish(player, second)
+			expect(second:GetAttribute("EldoriaFigure") == "robelior_dwarf_v1", "respawn")
+			checkIdle(world, second)
 		end,
 	},
 	{
 		name = "figure: the first built one is worn on first spawn and respawn instead of the race look",
 		run = function(s)
 			local world = newWorld(s, { figures = true, outfit = true })
-			world.settle({ "elf_m_dawnblade_v1", "elf_f_moonblade_v1" })
+			world.settle({ "robelior_elf_m_v1", "elf_f_moonblade_v1" })
 			local player = world.join()
 			for life = 1, 2 do
 				local character = world.spawn(player)
@@ -1300,7 +1309,7 @@ local cases: { Case } = {
 					world.setRace(player, "Elf")
 				end
 				world.finish(player, character)
-				expect(character:GetAttribute("EldoriaFigure") == "elf_m_dawnblade_v1", "default figure")
+				expect(character:GetAttribute("EldoriaFigure") == "robelior_elf_m_v1", "default figure")
 				expect(character:GetAttribute("EldoriaVisualStatus") == "Approved", "approved")
 				expect(character:GetAttribute("EldoriaCustomBody") == false, "no custom body")
 				expect(names(character) == "CharacterKitLayers,Head,Humanoid", names(character))
@@ -1317,22 +1326,22 @@ local cases: { Case } = {
 		name = "figure: a chosen one is worn at once without healing and survives respawn",
 		run = function(s)
 			local world = newWorld(s, { figures = true })
-			world.settle({ "orc_ironjaw_v1", "orc_scout_v1" })
+			world.settle({ "robelior_elf_m_v1", "elf_f_moonblade_v1" })
 			local player = world.join()
 			local character = world.spawn(player)
-			world.setRace(player, "Orc")
+			world.setRace(player, "Elf")
 			world.finish(player, character)
 			character.humanoid.Health, character.humanoid.WalkSpeed = 40, 5
-			world.select(player, "Orc", "figure", "orc_scout_v1")
+			world.select(player, "Elf", "figure", "elf_f_moonblade_v1")
 			world.advance(0)
-			expect(character:GetAttribute("EldoriaFigure") == "orc_scout_v1", "chosen")
-			expect(player:GetAttribute("EldoriaLookFigure") == "orc_scout_v1", "published")
+			expect(character:GetAttribute("EldoriaFigure") == "elf_f_moonblade_v1", "chosen")
+			expect(player:GetAttribute("EldoriaLookFigure") == "elf_f_moonblade_v1", "published")
 			expect(character:GetAttribute("EldoriaAppearanceRev") == 2, "revision")
 			expect(countNamed(character, "CharacterKitLayers") == 1, "one kit")
 			expect(character.humanoid.Health == 40 and character.humanoid.WalkSpeed == 5, "stats untouched")
 			local second = world.spawn(player)
 			world.finish(player, second)
-			expect(second:GetAttribute("EldoriaFigure") == "orc_scout_v1", "survives respawn")
+			expect(second:GetAttribute("EldoriaFigure") == "elf_f_moonblade_v1", "survives respawn")
 			checkIdle(world, second)
 		end,
 	},
@@ -1340,13 +1349,13 @@ local cases: { Case } = {
 		name = "figure: a choice during the wait for the avatar is worn after the running apply",
 		run = function(s)
 			local world = newWorld(s, { figures = true })
-			world.settle({ "orc_ironjaw_v1", "orc_scout_v1" })
+			world.settle({ "robelior_elf_m_v1", "elf_f_moonblade_v1" })
 			local player = world.join()
 			local character = world.spawn(player)
-			world.setRace(player, "Orc")
-			eldoriaSelect(world, player, "Orc", "figure", "orc_scout_v1")
+			world.setRace(player, "Elf")
+			eldoriaSelect(world, player, "Elf", "figure", "elf_f_moonblade_v1")
 			world.finish(player, character)
-			expect(character:GetAttribute("EldoriaFigure") == "orc_scout_v1", "chosen")
+			expect(character:GetAttribute("EldoriaFigure") == "elf_f_moonblade_v1", "chosen")
 			expect(countNamed(character, "CharacterKitLayers") == 1, "one kit")
 			checkIdle(world, character)
 		end,
@@ -1357,12 +1366,12 @@ local cases: { Case } = {
 			local world = newWorld(s, { figures = true })
 			local player = world.join()
 			local character = world.spawn(player)
-			world.setRace(player, "Orc")
+			world.setRace(player, "Elf")
 			world.finish(player, character)
-			checkLook(character, "Orc")
+			checkLook(character, "Elf")
 			character.humanoid.Health, character.humanoid.WalkSpeed = 40, 5
-			world.settle({ "orc_scout_v1" })
-			expect(character:GetAttribute("EldoriaFigure") == "orc_scout_v1", "swapped")
+			world.settle({ "elf_f_moonblade_v1" })
+			expect(character:GetAttribute("EldoriaFigure") == "elf_f_moonblade_v1", "swapped")
 			expect(#world.wears == 1 and #world.looks == 1, "once, no second race look")
 			expect(character:GetAttribute("EldoriaAppearanceRev") == 2, "revision")
 			expect(character.humanoid.Health == 40 and character.humanoid.WalkSpeed == 5, "stats untouched")
@@ -1380,7 +1389,7 @@ local cases: { Case } = {
 				world.setRace(player, "Elf")
 				world.finish(player, character)
 				checkLook(character, "Elf")
-				world.settle(if mode == "wear" then { "elf_m_dawnblade_v1" } else {})
+				world.settle(if mode == "wear" then { "robelior_elf_m_v1" } else {})
 				checkLook(character, "Elf")
 				expect(character:GetAttribute("EldoriaFigure") == nil, mode .. ": no figure")
 				expect(character:GetAttribute("EldoriaVisualStatus") == "Prototype", mode .. ": status")
@@ -1393,19 +1402,19 @@ local cases: { Case } = {
 		name = "figure: a chosen one that is still loading is waited for, not replaced by the default",
 		run = function(s)
 			local world = newWorld(s, { figures = true })
-			world.settle({ "orc_ironjaw_v1", "orc_scout_v1" })
+			world.settle({ "robelior_elf_m_v1", "elf_f_moonblade_v1" })
 			local player = world.join()
 			local character = world.spawn(player)
-			world.setRace(player, "Orc")
+			world.setRace(player, "Elf")
 			world.finish(player, character)
-			world.select(player, "Orc", "figure", "orc_scout_v1")
+			world.select(player, "Elf", "figure", "elf_f_moonblade_v1")
 			world.advance(0)
-			world.load({ "orc_ironjaw_v1" })
+			world.load({ "robelior_elf_m_v1" })
 			local second = world.spawn(player)
 			world.finish(player, second)
-			checkLook(second, "Orc")
-			world.settle({ "orc_scout_v1" })
-			expect(second:GetAttribute("EldoriaFigure") == "orc_scout_v1", "chosen")
+			checkLook(second, "Elf")
+			world.settle({ "elf_f_moonblade_v1" })
+			expect(second:GetAttribute("EldoriaFigure") == "elf_f_moonblade_v1", "chosen")
 			checkIdle(world, second)
 		end,
 	},
@@ -1413,7 +1422,7 @@ local cases: { Case } = {
 		name = "figure: stripping restores a failed rollback; the attribute stays only when a restore fails",
 		run = function(s)
 			local world = newWorld(s, { figures = true })
-			world.settle({ "elf_m_dawnblade_v1" })
+			world.settle({ "robelior_elf_m_v1" })
 			world.wearFails, world.rollbackFails = true, true
 			local player = world.join()
 			local character = world.spawn(player)
@@ -1432,7 +1441,7 @@ local cases: { Case } = {
 			world.restoreFails = true
 			world.setRace(player, "Human")
 			world.advance(0)
-			expect(character:GetAttribute("EldoriaFigure") == "elf_m_dawnblade_v1", "kept")
+			expect(character:GetAttribute("EldoriaFigure") == "robelior_elf_m_v1", "kept")
 			expect(#world.warnings == 2, "warned")
 		end,
 	},
@@ -1440,7 +1449,7 @@ local cases: { Case } = {
 		name = "figure: a change to Human takes it off and draws the human look",
 		run = function(s)
 			local world = newWorld(s, { figures = true })
-			world.settle({ "elf_m_dawnblade_v1" })
+			world.settle({ "robelior_elf_m_v1" })
 			local player = world.join()
 			local character = world.spawn(player)
 			world.setRace(player, "Elf")
@@ -1468,7 +1477,7 @@ local cases: { Case } = {
 				else
 					character.humanoid.Health = 0
 				end
-				world.settle({ "elf_m_dawnblade_v1" })
+				world.settle({ "robelior_elf_m_v1" })
 				expect(#world.wears == 0 and #world.looks == 1, mode .. ": nothing applied")
 				expect(character:GetAttribute("EldoriaAppearanceRev") == 1, mode .. ": revision")
 				checkIdle(world, character)
@@ -1479,14 +1488,14 @@ local cases: { Case } = {
 		name = "figure: another race's figure is refused; hair is only stored while a figure is worn",
 		run = function(s)
 			local world = newWorld(s, { figures = true })
-			world.settle({ "orc_ironjaw_v1", "elf_m_dawnblade_v1" })
+			world.settle({ "robelior_orc_v1", "robelior_elf_m_v1" })
 			local player = world.join()
 			local character = world.spawn(player)
 			world.setRace(player, "Elf")
 			world.finish(player, character)
 			local before = names(character)
-			world.select(player, "Elf", "figure", "orc_ironjaw_v1")
-			world.select(player, "Orc", "figure", "orc_ironjaw_v1")
+			world.select(player, "Elf", "figure", "robelior_orc_v1")
+			world.select(player, "Orc", "figure", "robelior_orc_v1")
 			world.select(player, "Elf", "figure", "elf_f_moonblade_v1") -- not built
 			expect(player:GetAttribute("EldoriaLookFigure") == nil and #world.wears == 1, "refused")
 			world.select(player, "Elf", "skin", "deep")
@@ -1501,7 +1510,7 @@ local cases: { Case } = {
 		name = "figure: a held tool's grip weld is reseated after putting it on and taking it off",
 		run = function(s)
 			local world = newWorld(s, { figures = true })
-			world.settle({ "orc_ironjaw_v1" })
+			world.settle({ "robelior_orc_v1" })
 			local player = world.join()
 			local character = world.spawn(player)
 			local hand = newInstance("MeshPart", "RightHand", character)
