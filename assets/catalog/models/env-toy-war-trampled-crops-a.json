@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-war-trampled-crops-a",
+  "summary": "Toy war trampled crops A: 4 soil rows with 48 flattened green-brown stalk bundles and 12 bent upright stalks, about 12.3 x 10.8 studs and 1.4 tall.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "crops",
+    "trampled",
+    "flattened",
+    "farm",
+    "war",
+    "rows",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "farmland, human land",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 6,
+    "goesWith": [
+      "env-toy-war-trampled-crops-b",
+      "env-toy-war-burnt-crops-a"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        1
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_orc.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

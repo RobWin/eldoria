@@ -135,7 +135,7 @@ case("poses, blocks and clips are valid; the validator sees mistakes; the clips 
 		count += 1
 	end
 	expect(count == 13, "13 attack keys")
-	for _, direction in ipairs(s.rules.DIRECTIONS) do
+	for _, direction in ipairs(s.rules.POSES) do
 		expect(s.orc.blocks[direction], "block " .. direction)
 	end
 	local broken = table.clone(s.orc.poses.guard)
@@ -291,76 +291,79 @@ case("a cancelled swing fades its shares; sneaking and other races play the old 
 	end
 end)
 
-case("the grip override: Orcs only, one turn on top of the base grip, back for another race", function(s)
-	for _, race in ipairs({ "Human", "Elf", "Dwarf", "none" }) do
-		expect(s.grips.raceOverride(race, "IronSword") == nil, race)
-	end
-	expect(s.grips.raceOverride(nil, "IronSword") == nil, "no race yet")
-	local plain = s.grips.raceOverride("Orc", "IronSword")
-	expect(plain.gripPitchDeg == -50 and plain.turnDeg == 20 and plain.gripPosZ == nil, "sword")
-	expect(s.grips.raceOverride("Orc", "SwordUndeadGrave").gripPosZ == 1.75, "grave sword")
-	expect(s.grips.getForItem("sword", "SwordUndeadGrave").gripPitchDeg == -70, "enemies unchanged")
-
-	local module = s.load("src/server/RaceToolGrip.luau", {
-		game = {
-			GetService = function(): any
-				return { Eldoria = { WeaponGrips = s.grips } }
-			end,
-		},
-		CFrame = s.CFrame,
-		require = function(target: any): any
-			return target
-		end,
-	})
-	local function newTool(itemId: string, grip: any): any
-		local tool: any = { Grip = grip, attributes = { _ItemId = itemId } }
-		function tool.GetAttribute(_: any, name: string): any
-			return tool.attributes[name]
+case(
+	"the grip override: Orcs only (the Human entry has no grip), one turn on top of the base grip, back for another race",
+	function(s)
+		for _, race in ipairs({ "Human", "Elf", "Dwarf", "none" }) do
+			expect(s.grips.raceOverride(race, "IronSword") == nil, race)
 		end
-		function tool.SetAttribute(_: any, name: string, value: any)
-			tool.attributes[name] = value
-		end
-		return tool
-	end
-	local base = s.CFrame.new(0, 0.1, 1.436) * s.CFrame.Angles(math.rad(-70), 0, 0)
-	local grave, template = newTool("SwordUndeadGrave", base), newTool("OldSword", base)
-	module.remember(grave, nil)
-	expect(grave.Grip == base and grave.attributes.EldoriaGripTurn == nil, "RaceId comes later")
-	local changed: any = nil
-	local character: any = { race = nil }
-	function character.GetAttribute(): any
-		return character.race
-	end
-	function character.GetAttributeChangedSignal(): any
-		return {
-			Connect = function(_: any, fn: any)
-				changed = fn
-			end,
-		}
-	end
-	module.watch(character, function(): any
-		return { grave, template }
-	end)
-	character.race = "Orc"
-	changed()
-	changed() -- never adds up
-	local wanted = s.CFrame.new(0, 0.1, 1.75) * s.CFrame.Angles(math.rad(-50), 0, 0)
-	expect(angle(grave.Grip, wanted) < 0.01, "pitch -50")
-	expect((grave.Grip.Position - wanted.Position).Magnitude < 1e-4, "over the position of the mesh")
-	expect(grave.attributes.EldoriaGripTurn == 20, "published")
-	expect(template.Grip == base and template.attributes.EldoriaGripTurn == nil, "not remembered")
-	character.race = "Human"
-	changed()
-	expect(grave.Grip == base and grave.attributes.EldoriaGripTurn == nil, "restored")
+		expect(s.grips.raceOverride(nil, "IronSword") == nil, "no race yet")
+		local plain = s.grips.raceOverride("Orc", "IronSword")
+		expect(plain.gripPitchDeg == -50 and plain.turnDeg == 20 and plain.gripPosZ == nil, "sword")
+		expect(s.grips.raceOverride("Orc", "SwordUndeadGrave").gripPosZ == 1.75, "grave sword")
+		expect(s.grips.getForItem("sword", "SwordUndeadGrave").gripPitchDeg == -70, "enemies unchanged")
 
-	local prototype = newTool("SwordUndeadGrave", base)
-	prototype.attributes.EldoriaVisualStatus = "Prototype"
-	module.remember(prototype, "Orc")
-	local kept = s.CFrame.new(0, 0.1, 1.436) * s.CFrame.Angles(math.rad(-50), 0, 0)
-	expect(angle(prototype.Grip, kept) < 0.01, "prototype pitch -50")
-	expect((prototype.Grip.Position - kept.Position).Magnitude < 1e-4, "prototype keeps its own position")
-	expect(prototype.attributes.EldoriaGripTurn == 20, "prototype published")
-end)
+		local module = s.load("src/server/RaceToolGrip.luau", {
+			game = {
+				GetService = function(): any
+					return { Eldoria = { WeaponGrips = s.grips } }
+				end,
+			},
+			CFrame = s.CFrame,
+			require = function(target: any): any
+				return target
+			end,
+		})
+		local function newTool(itemId: string, grip: any): any
+			local tool: any = { Grip = grip, attributes = { _ItemId = itemId } }
+			function tool.GetAttribute(_: any, name: string): any
+				return tool.attributes[name]
+			end
+			function tool.SetAttribute(_: any, name: string, value: any)
+				tool.attributes[name] = value
+			end
+			return tool
+		end
+		local base = s.CFrame.new(0, 0.1, 1.436) * s.CFrame.Angles(math.rad(-70), 0, 0)
+		local grave, template = newTool("SwordUndeadGrave", base), newTool("OldSword", base)
+		module.remember(grave, nil)
+		expect(grave.Grip == base and grave.attributes.EldoriaGripTurn == nil, "RaceId comes later")
+		local changed: any = nil
+		local character: any = { race = nil }
+		function character.GetAttribute(): any
+			return character.race
+		end
+		function character.GetAttributeChangedSignal(): any
+			return {
+				Connect = function(_: any, fn: any)
+					changed = fn
+				end,
+			}
+		end
+		module.watch(character, function(): any
+			return { grave, template }
+		end)
+		character.race = "Orc"
+		changed()
+		changed() -- never adds up
+		local wanted = s.CFrame.new(0, 0.1, 1.75) * s.CFrame.Angles(math.rad(-50), 0, 0)
+		expect(angle(grave.Grip, wanted) < 0.01, "pitch -50")
+		expect((grave.Grip.Position - wanted.Position).Magnitude < 1e-4, "over the position of the mesh")
+		expect(grave.attributes.EldoriaGripTurn == 20, "published")
+		expect(template.Grip == base and template.attributes.EldoriaGripTurn == nil, "not remembered")
+		character.race = "Human"
+		changed()
+		expect(grave.Grip == base and grave.attributes.EldoriaGripTurn == nil, "restored")
+
+		local prototype = newTool("SwordUndeadGrave", base)
+		prototype.attributes.EldoriaVisualStatus = "Prototype"
+		module.remember(prototype, "Orc")
+		local kept = s.CFrame.new(0, 0.1, 1.436) * s.CFrame.Angles(math.rad(-50), 0, 0)
+		expect(angle(prototype.Grip, kept) < 0.01, "prototype pitch -50")
+		expect((prototype.Grip.Position - kept.Position).Magnitude < 1e-4, "prototype keeps its own position")
+		expect(prototype.attributes.EldoriaGripTurn == 20, "prototype published")
+	end
+)
 
 case(
 	"the wrist takes the grip turn back in guard, sword block and the other clips, not in the Orc's",
@@ -379,7 +382,7 @@ case(
 			animator:destroy()
 			client.frames(60)
 		end
-		for _, direction in ipairs(s.rules.DIRECTIONS) do
+		for _, direction in ipairs(s.rules.POSES) do
 			character.set("EldoriaGuardDir", direction)
 			client.frames(60)
 			local pose = s.pose.limb(s.directional.guards[direction].RightHand)

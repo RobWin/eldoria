@@ -31,6 +31,7 @@
 	Studio rendering and input are UNVERIFIED.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -81,7 +82,8 @@ local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
 
--- opts: gui (ScreenGui), kit (UiKit), send(cmd) -> boolean, onToast(message, colorName).
+-- opts: gui (ScreenGui), kit (UiKit), send(cmd) -> boolean, onToast(message, colorName),
+-- skin (UiRaceSkin, optional: the race art; it draws every image, this panel creates none).
 function Panel.init(opts)
 	local gui = opts.gui
 	local kit = opts.kit
@@ -89,6 +91,12 @@ function Panel.init(opts)
 		return false
 	end
 	local onToast = opts.onToast or function() end
+	local skin = opts.skin
+
+	-- The kit colour of the race art, else the theme colour.
+	local function tone(kitName, fallback)
+		return if skin then skin.color(kitName) else rgb(fallback)
+	end
 
 	local core = EquipmentCore.create(nil)
 	-- The ONE layout used by build(), redraw(), place() and rect(): EquipmentView decides which slot sits in
@@ -112,6 +120,9 @@ function Panel.init(opts)
 	local heldItemId, heldInstanceId = nil, nil
 	local shown = false
 	local rootFrame, cellLayer, statsLabel, figureHostFrame
+	local scaleObj = nil -- UIScale child, only while the view is compact (small screens)
+	local curScale = 1
+	local baseZ = 1 -- ZIndex of the root frame outside compact mode
 	local currentCharacter = nil
 
 	local conditionClient = nil -- WeaponConditionClient; without it attack uses the plain definition
@@ -282,7 +293,7 @@ function Panel.init(opts)
 		if not delta or delta == 0 then
 			return ""
 		end
-		local color = rgb(if delta > 0 then palette.success else palette.danger):ToHex()
+		local color = (if delta > 0 then tone("good", palette.success) else tone("bad", palette.danger)):ToHex()
 		return string.format(
 			' <font color="#%s">%s%s</font>',
 			color,
@@ -314,6 +325,9 @@ function Panel.init(opts)
 		if not rootFrame then
 			return
 		end
+		-- The cells are built anew: a gamepad selection on one goes to the new cell of the same slot.
+		local object = GuiService.SelectedObject
+		local selectedName = if shown and object and object.Parent == cellLayer then object.Name else nil
 		clearChildren(cellLayer)
 		local equipment = equipmentList()
 		local views = EquipmentView.slotsView(equipment, core, ItemData.Items, heldItemId)
@@ -340,11 +354,23 @@ function Panel.init(opts)
 				-- Empty cells keep their slot label as text; an item is drawn like in the inventory grid (icon plus a
 				-- small name label), so the button text stays empty.
 				b.Text = if v.empty or v.itemId == nil then v.label else ""
+				b.ZIndex = 1
+				if skin then
+					skin.text(b, if v.empty then "textDim" else "text")
+				end
 				local corner = Instance.new("UICorner")
 				corner.CornerRadius = UDim.new(0, 5)
 				corner.Parent = b
 				-- Empty cells use 'normal' (white, plain); only the blocked offhand is 'locked' (faint, thin).
 				local cellState = if dim then "locked" else "normal"
+				local art = {
+					behind = true, -- the art sits behind the button, so the slot label stays readable
+					state = cellState,
+					empty = v.empty or v.itemId == nil,
+					dim = dim,
+					width = c.w,
+					height = c.h,
+				}
 				if v.empty or v.itemId == nil then
 					kit.styleCell(b, "Common", cellState, { corner = 5 })
 				else
@@ -354,6 +380,8 @@ function Panel.init(opts)
 					end
 					local view =
 						ConditionView.resolve({}, 1, ShieldDefs.isConditioned(v.itemId), perStack, own)
+					art.mixed = view.mixed
+					art.rarity = view.rarity or kit.rarityOf(v.itemId)
 					if view.mixed then
 						kit.styleMixedCell(b, cellState, { corner = 5 })
 					else
@@ -396,6 +424,9 @@ function Panel.init(opts)
 					nameLabel.TextTransparency = if dim then 0.6 else 0
 					nameLabel.Text = v.name or v.itemId
 					nameLabel.ZIndex = 5
+					if skin then
+						skin.text(nameLabel)
+					end
 					nameLabel.Parent = b
 				end
 				local slot = v.slot
@@ -404,7 +435,14 @@ function Panel.init(opts)
 					controller.clickSlot(slot)
 				end)
 				b.Parent = cellLayer
+				if skin then
+					skin.cell(b, art)
+				end
 			end
+		end
+		local again = selectedName and cellLayer:FindFirstChild(selectedName)
+		if again then
+			GuiService.SelectedObject = again
 		end
 		statsLabel.Text = statsText()
 	end
@@ -425,7 +463,8 @@ function Panel.init(opts)
 		corner.Parent = backdrop
 		local fill = Instance.new("UIGradient")
 		fill.Name = "Fill"
-		fill.Color = ColorSequence.new(rgb(palette.panelLight), rgb(palette.backgroundDeep))
+		fill.Color =
+			ColorSequence.new(tone("button", palette.panelLight), tone("window", palette.backgroundDeep))
 		fill.Rotation = 90 -- top to bottom
 		fill.Parent = backdrop
 		-- name, position, size, gradient rotation (0 = left to right, 90 = top to bottom; the edge is the dark end)
@@ -440,7 +479,7 @@ function Panel.init(opts)
 			edge.Name = e[1]
 			edge.Position = e[2]
 			edge.Size = e[3]
-			edge.BackgroundColor3 = rgb(palette.backgroundDeep)
+			edge.BackgroundColor3 = tone("window", palette.backgroundDeep)
 			edge.BorderSizePixel = 0
 			local fade = Instance.new("UIGradient")
 			fade.Transparency = NumberSequence.new(VIGNETTE_ALPHA, 1)
@@ -493,10 +532,17 @@ function Panel.init(opts)
 		statsLabel.TextXAlignment = Enum.TextXAlignment.Center
 		statsLabel.Text = ""
 		statsLabel.RichText = true
+		if skin then
+			skin.text(statsLabel, "textDim")
+		end
 		statsLabel.Parent = rootFrame
+		if skin then
+			skin.panel(rootFrame, layout.w, layout.h)
+		end
 	end
 
 	build()
+	baseZ = rootFrame.ZIndex
 	redraw()
 
 	-- ----- held item (same rule as the server: the Tool in the character, its ItemId attribute) -----
@@ -600,7 +646,9 @@ function Panel.init(opts)
 		end
 	end
 
-	-- Puts the panel right of the grid frame, top-aligned, clamped into the gui.
+	-- Puts the panel right of the grid frame, top-aligned, clamped into the gui. On a small screen
+	-- (UiLayout.compactView) it is fitted into the space beside the grid with a UIScale and raised
+	-- above the sibling buttons; on desktop nothing of that applies (scale 1, no UIScale).
 	function controller.place(gridRoot)
 		if not rootFrame or not gridRoot then
 			return
@@ -609,20 +657,43 @@ function Panel.init(opts)
 		local pos, size = gridRoot.Position, gridRoot.Size
 		local top = pos.Y.Scale * view.Y + pos.Y.Offset - gridRoot.AnchorPoint.Y * size.Y.Offset
 		local left = pos.X.Scale * view.X + pos.X.Offset - gridRoot.AnchorPoint.X * size.X.Offset
+		if UiLayout.compactView(view.X, view.Y) then
+			curScale = UiLayout.fitScale(
+				view.X - left - size.X.Offset - SIDE_GAP - 8,
+				view.Y - 16,
+				layout.w,
+				layout.h
+			)
+			if not scaleObj then
+				scaleObj = Instance.new("UIScale")
+				scaleObj.Parent = rootFrame
+			end
+			scaleObj.Scale = curScale
+			rootFrame.ZIndex = 10
+		else
+			curScale = 1
+			if scaleObj then
+				scaleObj:Destroy()
+				scaleObj = nil
+			end
+			rootFrame.ZIndex = baseZ
+		end
+		local w, h = layout.w * curScale, layout.h * curScale
 		local x = left + size.X.Offset + SIDE_GAP
-		x = math.max(0, math.min(x, view.X - layout.w))
-		local y = math.max(0, math.min(top, view.Y - layout.h))
+		x = math.max(0, math.min(x, view.X - w))
+		local y = math.max(0, math.min(top, view.Y - h))
 		rootFrame.Position = UDim2.fromOffset(x, y)
 	end
 
 	-- Read-only screen rect { x, y, w, h } while shown, else nil. Built from Position (set in pixels by
-	-- place()) and the fixed size, never from AbsolutePosition, which can be stale right after a change.
+	-- place()) and the fixed size times the compact scale, never from AbsolutePosition, which can be stale
+	-- right after a change.
 	function controller.rect()
 		if not rootFrame or not shown then
 			return nil
 		end
 		local pos = rootFrame.Position
-		return { x = pos.X.Offset, y = pos.Y.Offset, w = layout.w, h = layout.h }
+		return { x = pos.X.Offset, y = pos.Y.Offset, w = layout.w * curScale, h = layout.h * curScale }
 	end
 
 	-- Read-only: the preview host Frame inside the figure area and the figure size (layout pixels), or nil

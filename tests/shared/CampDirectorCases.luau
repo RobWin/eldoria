@@ -674,10 +674,10 @@ local cases: { Case } = {
 			local directorAt = string.find(server, "CampDirector.new(", 1, true)
 			expect(at and directorAt and at < directorAt, "realm only")
 			local block = string.sub(server, at :: number, string.find(server, "\nend\n", at, true) :: number)
-			expect(has(block, "RealmEnemies.roster(camps, realm, regionOf)"))
+			expect(has(block, "RealmEnemies.roster(camps, realm, regionOf, enemyRigs)"))
 			expect(has(block, "require(script.Parent.RealmLayout).get().camps"))
 			expect(has(block, "PlaceConfig).realmOf(game.PlaceId)"))
-			for _, kind in ipairs({ "OrcRaider", "DwarfOutlaw", "ElfRogue" }) do
+			for _, kind in ipairs({ "OrcRaider", "DwarfOutlaw", "ElfRogue", "CaveTroll", "Minotaur" }) do
 				expect(has(block, kind .. " = " .. string.upper(kind) .. ","), kind .. " archetype")
 			end
 			expect(
@@ -750,10 +750,44 @@ local cases: { Case } = {
 				expect(post.group == 1 and post.index == n and post.radius == 14, "post")
 				expect(post.x == 7 and post.y == 48 and post.z == 9 and #post.round == 0, "camp centre")
 				expect(post.wander == 5, "WanderRadius")
+				expect(post.site == "Tree", "the GuardSite, for site quests")
 			end
 			expect(enemies({ WanderRadius = 1 })[1].post.wander == 3, "never below what the brain needs")
 			expect(enemies({ LeashRange = 14 })[1].post.wander == nil, "else the default of the brain")
 			expect(enemies(nil)[1].post.wander == nil, "no attributes")
+		end,
+	},
+	{
+		name = "realm enemies: the torfestung camp has four bandits with its site; a camp without GuardSite has none",
+		run = function(s)
+			local spawns = {}
+			for n = 1, 5 do
+				table.insert(spawns, { x = n, y = 0, z = 0, instance = "p" .. n })
+			end
+			local function camp(guard: string?): any
+				return {
+					x = 0,
+					y = 0,
+					z = 0,
+					boss = true,
+					guardKind = "bandit",
+					guard = guard,
+					authored = true,
+					spawns = spawns,
+				}
+			end
+			local roster = s.enemies.roster({ camp("torfestung"), camp(nil) }, "four", function()
+				return "humans"
+			end)
+			local bandits = 0
+			for _, enemy in ipairs(roster[1].enemies) do
+				expect(enemy.post.site == "torfestung", "site")
+				bandits += if enemy.kind == "Bandit" then 1 else 0
+			end
+			expect(#roster[1].enemies == 5 and bandits == 4, "enough bandits for the quest, got " .. bandits)
+			for _, enemy in ipairs(roster[2].enemies) do
+				expect(enemy.post.site == nil, "no site")
+			end
 		end,
 	},
 	{
@@ -765,7 +799,7 @@ local cases: { Case } = {
 			end
 			local packs: { [string]: { string } } = {
 				orc = { "OrcRaider", "OrcRaider", "OrcRaider", "OrcRaider", "OrcRaider" },
-				troll = { "OrcRaider", "OrcRaider", "OrcRaider", "OrcRaider", "OrcRaider" },
+				troll = { "CaveTroll", "CaveTroll", "CaveTroll", "CaveTroll", "CaveTroll" },
 				goblin = { "Goblin", "Goblin", "Kobold", "Goblin", "Goblin" },
 				undead = { "Skeleton", "Skeleton", "GiantRat", "Skeleton", "Skeleton" },
 				beast = { "Wolf", "Wolf", "Wolf", "WildBoar", "Wolf" },
@@ -792,12 +826,13 @@ local cases: { Case } = {
 				for index = 1, 5 do
 					quiet[index] = camp(false, kind)
 				end
-				for _, group in ipairs(s.enemies.roster(quiet, "four")) do
+				for _, group in ipairs(s.enemies.roster(quiet, "four", nil, true)) do
 					for n, enemy in ipairs(group.enemies) do
 						expect(enemy.kind == pack[n] and enemy.boss == nil, kind .. " " .. n)
 					end
 				end
-				local led = s.enemies.roster({ camp(true, kind), camp(true, kind), camp(true) })
+				local led =
+					s.enemies.roster({ camp(true, kind), camp(true, kind), camp(true) }, nil, nil, true)
 				local first, second = led[1].enemies, led[2].enemies
 				expect(first[1].kind == first[1].boss.kind and first[2].kind == pack[2], "boss, then pack")
 				if bosses[kind] then
@@ -807,6 +842,105 @@ local cases: { Case } = {
 					expect(first[1].boss.Name == "Bandit Captain", "rotation 1")
 					expect(second[1].boss.Name == "Goblin Warlord", "rotation 2")
 				end
+			end
+		end,
+	},
+	{
+		name = "realm enemies: in four the override sites get their enemies, never a boss, same count",
+		run = function(s)
+			local spawns = {}
+			for n = 1, 3 do
+				table.insert(spawns, { x = n, y = 0, z = 0 })
+			end
+			local function camp(guard: string, boss: boolean?): any
+				return { x = 0, z = 0, boss = boss == true, guard = guard, spawns = spawns, authored = true }
+			end
+			local function kinds(group: any): string
+				local out = {}
+				for _, enemy in ipairs(group.enemies) do
+					table.insert(out, enemy.kind)
+				end
+				return table.concat(out, " ")
+			end
+			local camps = {
+				camp("Kriegsfestung_Vorfeld"),
+				camp("Kriegsfestung_Tor"),
+				camp("Nachtstollen_Vorplatz"),
+			}
+			local plain = s.enemies.roster(camps)
+			local four, missing = s.enemies.roster(camps, "four", nil, true)
+			expect(#missing == 0, "all sites matched")
+			for index, first in ipairs({ "Minotaur", "CaveTroll" }) do
+				local rest = string.match(kinds(plain[index]), " .*$") :: string
+				expect(kinds(four[index]) == first .. rest, first)
+				expect(four[index].enemies[1].post.site == camps[index].guard, "site quest stays")
+			end
+			expect(kinds(four[3]) == "Skeleton Skeleton Skeleton", "skeletons")
+			local other, none = s.enemies.roster(camps, "Humans", nil, true)
+			expect(#none == 0, "other realms do not report")
+			expect(kinds(other[1]) == kinds(plain[1]), "other realms keep their enemies")
+
+			local led = s.enemies.roster({
+				camp("Kriegsfestung_Vorfeld", true),
+				camp("Nachtstollen_Vorplatz", true),
+			}, "four", nil, true)
+			for _, group in ipairs(led) do
+				local first = group.enemies[1]
+				expect(first.boss ~= nil and first.kind == first.boss.kind, "boss stays")
+				expect(#group.enemies == 3, "same count")
+			end
+			expect(
+				led[2].enemies[2].kind == "Skeleton" and led[2].enemies[3].kind == "Skeleton",
+				"behind the boss"
+			)
+
+			local _, unmatched = s.enemies.roster({ camp("Kriegsfestung_Tor") }, "four", nil, true)
+			expect(table.concat(unmatched, " ") == "Kriegsfestung_Vorfeld Nachtstollen_Vorplatz", "reported")
+		end,
+	},
+	{
+		name = "realm enemies: without the rig switch four keeps the old roster and reports no site",
+		run = function(s)
+			local spawns = {}
+			for n = 1, 3 do
+				table.insert(spawns, { x = n, y = 0, z = 0 })
+			end
+			local function camp(guard: string?, guardKind: string?): any
+				return {
+					x = 0,
+					z = 0,
+					boss = false,
+					guard = guard,
+					guardKind = guardKind,
+					spawns = spawns,
+					authored = true,
+				}
+			end
+			local camps = {
+				camp("Kriegsfestung_Vorfeld", "troll"),
+				camp("Kriegsfestung_Tor", "orc"),
+				camp("Nachtstollen_Vorplatz", "goblin"),
+				camp(nil, "troll"),
+			}
+			local expected = {
+				"OrcRaider OrcRaider OrcRaider",
+				"OrcRaider OrcRaider OrcRaider",
+				"Goblin Goblin Kobold",
+				"OrcRaider OrcRaider OrcRaider",
+			}
+			-- No argument and false are the same.
+			for _, switch in { {}, { false } } do
+				local roster, unmatched = s.enemies.roster(camps, "four", nil, switch[1])
+				for index, group in ipairs(roster) do
+					local kinds = {}
+					for _, enemy in ipairs(group.enemies) do
+						table.insert(kinds, enemy.kind)
+					end
+					expect(table.concat(kinds, " ") == expected[index], "camp " .. index)
+				end
+				expect(#unmatched == 0)
+				local _, missing = s.enemies.roster({ camp(nil) }, "four", nil, switch[1])
+				expect(#missing == 0, "no unmatched-site warning")
 			end
 		end,
 	},

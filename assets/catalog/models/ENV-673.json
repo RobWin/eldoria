@@ -1,0 +1,37 @@
+{
+  "id": "ENV-673",
+  "summary": "Lava channel quarter turn, ports at the front and the right side",
+  "category": "terrain",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "volcano",
+    "basalt",
+    "lava",
+    "channel"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "112368680796133",
+      "state": "current",
+      "name": "visual"
+    },
+    {
+      "type": "Model",
+      "id": "111063265367759",
+      "state": "current",
+      "name": "collision"
+    }
+  ],
+  "placement": {
+    "ground": "lava ports: bed z = 0.6 above the pivot plane, half width 6.2, centre of the footprint side (fits ENV-610)",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-674",
+      "ENV-675"
+    ]
+  },
+  "notes": "Built 2026-12-27 by the robelior-mountains session (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-27 by agent only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: bed (Box), bank-outer x3 (Hull), lava-turn x3 (Hull), bank-inner (Box); lava-* are hazard volumes, in the .blend. Uploaded 2026-12-28 (visual and collision GLB as Model assets) and moderation-approved; LoadAsset import not checked in Studio (only ENV-664 and ENV-607 were import-checked), not placed in any live place, not walk-tested in Roblox."
+}

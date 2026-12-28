@@ -28,6 +28,42 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "camp guards: a held one-time guard answers for itself, releases cleanly and cannot be shared",
+		run = function(s)
+			local guards = s.load()
+			local open = false
+			local release = guards.hold("Mission-1", function(): boolean
+				return open
+			end)
+			expect(release ~= nil, "held")
+			expect(guards.hold("Mission-1", function(): boolean
+				return true
+			end) == nil, "one id, one lock")
+			expect(guards.hold("", function(): boolean
+				return true
+			end) == nil, "empty id refused")
+			expect(guards.locked("Mission-1"), "locked while not cleared, even without a director")
+			open = true
+			expect(not guards.locked("Mission-1"), "open")
+			guards.register(function(): boolean
+				return false
+			end)
+			expect(
+				not guards.locked("Mission-1") and guards.locked("Other"),
+				"the director only answers for its own"
+			)
+			guards.hold("Throws", function(): boolean
+				error("boom")
+			end)
+			expect(guards.locked("Throws"), "a throwing answer stays locked")
+			release()
+			expect(guards.locked("Mission-1"), "after release the director answers: not cleared")
+			expect(guards.hold("Mission-1", function(): boolean
+				return true
+			end) ~= nil, "the id is free again")
+		end,
+	},
+	{
 		name = "camp guards wiring: a chest asks the server before it rolls, with the site fixed at placement",
 		run = function(s)
 			local service = s.read("src/server/LootContainerService.luau")

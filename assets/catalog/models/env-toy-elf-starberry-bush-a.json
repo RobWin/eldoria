@@ -1,0 +1,42 @@
+{
+  "id": "env-toy-elf-starberry-bush-a",
+  "summary": "Toy elf starberry bush A: dense round bush of 15 dark teal leaf blocks with 14 glow-coloured cyan berry cubes (eight on the outer ring, four on the inner ring, two on the crown), about 9 studs wide and 6 tall.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "bush",
+    "shrub",
+    "berries",
+    "cyan",
+    "teal",
+    "dark",
+    "blocky",
+    "elf"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "126450030871312",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "forest floor, forest edge, elf settlements",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 5,
+    "goesWith": [
+      "env-toy-elf-starberry-bush-b",
+      "env-toy-elf-glow-fern-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        4
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_elf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 126450030871312, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): mesh CanCollide false; invisible collider Part about the mesh footprint and height from the spec dimensions."
+}

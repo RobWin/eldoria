@@ -318,6 +318,7 @@ function EnemyBrain.new(ports: any): any
 			end,
 		})
 		agent.random = ports.random
+		agent.directional = ports.directional == true -- blows carry a direction (EnemyTactics)
 
 		local function speed(pace: string): number
 			local factor = if pace == "circle" then EnemyBrain.CIRCLE_PACE else agent.personality.pace[pace]
@@ -378,8 +379,9 @@ function EnemyBrain.new(ports: any): any
 		function agent.reachOf(move: any): number
 			return if move then math.min(move.to, 5.5) else 5.5
 		end
-		function agent.strike(move: any): boolean
-			local begun = agent.targetId ~= nil and ports.strike(body, agent.targetId, move) == true
+		function agent.strike(move: any, direction: string?): boolean
+			local begun = agent.targetId ~= nil
+				and ports.strike(body, agent.targetId, move, direction) == true
 			if begun then
 				agent.group.perches[agent.targetId] = nil -- somebody reaches it after all
 			end
@@ -452,9 +454,9 @@ function EnemyBrain.new(ports: any): any
 		function agent.striking(): boolean
 			return ports.striking(body)
 		end
-		function agent.feint(move: any)
+		function agent.feint(move: any, direction: string?)
 			if agent.targetId ~= nil then
-				ports.feint(body, agent.targetId, move)
+				ports.feint(body, agent.targetId, move, direction)
 			end
 		end
 		function agent.endTurn()
@@ -656,6 +658,7 @@ function EnemyBrain.new(ports: any): any
 		-- Senses.
 		local eye = { x = agent.position.x, z = agent.position.z, lookX = 0, lookZ = 0 }
 		eye.lookX, eye.lookZ = ports.facing(body)
+		agent.facing = eye
 		local sightings, byId = {}, {}
 		for _, player in ipairs(ports.players()) do
 			local seen = table.clone(player)
@@ -813,6 +816,7 @@ function EnemyBrain.new(ports: any): any
 			return false
 		end
 		agent.shovedUntil = now + KnockbackRules.SHOVE_SECONDS
+		agent.interrupted = true -- ends a combo (EnemyTactics)
 		agent.shoveImmuneUntil = now + KnockbackRules.IMMUNE_SECONDS
 		agent.shove(point, -dx, -dz)
 		return true

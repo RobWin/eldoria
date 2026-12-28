@@ -13,6 +13,7 @@
 	           (item weapon in the fist), angles from CreatureCue.SampleArm, one write each per frame.
 	           The hostile wolf (EnemyType "Wolf") also plays the WildlifeClips run, pounce and death clips
 	           (choice: EnemyWolfClip); its corpse stays tracked and posed. Without those modules: gait only.
+	Both show the move of the enemy (AttackMove: CreatureMoves); wind-up and move are read once, when the stamp changes.
 	Motor6D.Transform does not replicate, so every client drives it locally from the replicated state.
 	One RunService.PreSimulation connection writes the Transforms (the Animator also writes them).
 	Presentation only; the server stays authoritative. Runtime behaviour is UNVERIFIED in Studio.
@@ -24,6 +25,7 @@ local RunService = game:GetService("RunService")
 local CreaturePose = require(ReplicatedStorage.Eldoria.CreaturePose)
 local CreatureCue = require(ReplicatedStorage.Eldoria.CreatureCue)
 local CreatureMotion = require(ReplicatedStorage.Eldoria.CreatureMotion)
+local CreatureMoves = require(ReplicatedStorage.Eldoria.CreatureMoves)
 
 -- Clips of the hostile wolf; nil (a module or clip is missing) keeps the CreaturePose gait.
 local function loadWolf(): any
@@ -112,6 +114,15 @@ type State = {
 	clipKey: string?,
 	blend: number,
 	from: { [number]: CFrame },
+	-- The blow it shows, as it was when AttackStamp changed, and what was shown just before (CreatureMoves.Mix).
+	stamp: number?,
+	stampSeen: number,
+	windup: any,
+	move: any,
+	arm: { [string]: number },
+	fromCue: { [string]: number },
+	fromArm: { [string]: number },
+	fromPose: CreaturePose.Pose,
 }
 
 local states: { State } = {}
@@ -324,6 +335,14 @@ local function track(child: Instance)
 		clipKey = nil,
 		blend = 1,
 		from = {},
+		stamp = nil,
+		stampSeen = -math.huge,
+		windup = nil,
+		move = nil,
+		arm = { shoulder = 0, wrist = 0, yaw = 0 },
+		fromCue = {},
+		fromArm = {},
+		fromPose = {},
 	}
 	byModel[child] = state
 	table.insert(states, state)
@@ -349,75 +368,6 @@ local function watch(child: Instance)
 	end
 end
 
--- "Body" rig: idle, walk, hit and death (CreatureMotion) composed with the attack cue (CreatureCue)
--- into exactly one Root.Transform write per frame. A dead creature stays tracked until it is removed.
-local function stepBody(state: State, root: BasePart, cameraPos: Vector3?, now: number, dt: number)
-	local motor = state.bodyMotor
-	if not motor or motor.Parent == nil then
-		state.posed = false
-		state.missing = true -- re-resolve lazily on the next retry
-		return
-	end
-	-- Speed from the root position delta (XZ only); tracked even while culled so there is no spike.
-	local position = root.Position
-	local last = state.lastPos
-	state.lastPos = position
-	local speed = 0
-	if last then
-		local dx, dz = position.X - last.X, position.Z - last.Z
-		speed = math.sqrt(dx * dx + dz * dz) / dt
-		if speed < SPEED_DEADBAND then
-			speed = 0
-		elseif speed > SPEED_MAX then
-			speed = SPEED_MAX
-		end
-	end
-	-- Culled creatures go back to the rest pose instead of freezing mid-motion.
-	if cameraPos and (position - cameraPos).Magnitude > CULL_DISTANCE then
-		if state.posed then
-			resetTransforms(state)
-		end
-		return
-	end
-	local model = state.model
-	local humanoid = state.humanoid
-	local health = if humanoid then humanoid.Health else nil
-	local armMotor, wristMotor = liveMotor(state.armMotor), liveMotor(state.wristMotor)
-	if (state.armMotor and not armMotor) or (state.wristMotor and not wristMotor) then
-		state.missing = true -- a joint was replaced: look it up again
-	end
-	local shoulder, wrist = 0, 0
-	local attackCue: CreatureCue.Cue? = nil
-	local stamp = model:GetAttribute("AttackStamp")
-	local windup = model:GetAttribute("AttackWindup")
-	if type(stamp) == "number" then
-		local elapsed = now - stamp
-		if elapsed >= 0 and elapsed < CreatureCue.Duration(windup) then
-			attackCue = CreatureCue.Sample(model:GetAttribute("AttackArchetype"), elapsed, windup, state.cue)
-			-- A dead creature lets the arm hang. An item weapon waits for its wrist joint.
-			local alive = health == nil or health > 0
-			local style = model:GetAttribute(SWING_ATTRIBUTE)
-			if alive and armMotor and (style == nil or wristMotor) then
-				shoulder, wrist =
-					CreatureCue.SampleArm(style or "builtin", elapsed, windup, state.restElevation)
-			end
-		end
-	end
-	local c =
-		CreatureMotion.Step(state.motion, state.motionKind, dt, speed, health, attackCue, state.motionOut)
-	motor.Transform = CFrame.new(c.x, c.y, c.z)
-		* CFrame.Angles(math.rad(c.rx), math.rad(c.ry), math.rad(c.rz))
-	if armMotor then
-		armMotor.Transform = CFrame.Angles(math.rad(shoulder), 0, 0)
-	end
-	if wristMotor then
-		wristMotor.Transform = CFrame.Angles(math.rad(wrist), 0, 0)
-	end
-	state.posed = true
-end
-
--- "Parts" rig (Goblin): walk, idle and the attack swing on the CreaturePose joints.
-
 -- A change of clip crossfades from the pose on the motors.
 local function switchClip(state: State, key: string)
 	if state.clipKey == key then
@@ -437,7 +387,8 @@ local function writeJoint(state: State, i: number, motor: Motor6D, target: CFram
 end
 
 -- Poses the wolf from a clip and returns true; false leaves the frame to the gait.
-local function stepWolf(state: State, culled: boolean, now: number, dt: number): boolean
+-- elapsed: seconds since the blow began (latchBlow has run before and keeps its stamp and wind-up).
+local function stepWolf(state: State, culled: boolean, elapsed: number?, dt: number): boolean
 	local choice = wolf.choice
 	local humanoid = state.humanoid
 	local dead = humanoid ~= nil and humanoid.Health <= 0
@@ -451,12 +402,10 @@ local function stepWolf(state: State, culled: boolean, now: number, dt: number):
 			then since + dt
 			else if state.seenAlive then 0 else math.max(wolf.hold, choice.TOPPLE_SECONDS)
 	end
-	local model = state.model
-	local stamp = model:GetAttribute("AttackStamp")
 	local name, pounceTime, running = choice.Choose(
 		dead,
-		if type(stamp) == "number" then now - stamp else nil,
-		model:GetAttribute("AttackWindup"),
+		elapsed,
+		state.windup,
 		state.runSpeed,
 		state.running,
 		wolf.contact,
@@ -474,7 +423,7 @@ local function stepWolf(state: State, culled: boolean, now: number, dt: number):
 		return false
 	end
 	local clip = wolf.clips[name]
-	local key = if name == "pounce" then `pounce:{stamp}` else name
+	local key = if name == "pounce" then `pounce:{state.stamp}` else name
 	if name == "run" and state.clipKey ~= key then
 		state.runTime = 0
 	end
@@ -530,9 +479,112 @@ local function stepWolf(state: State, culled: boolean, now: number, dt: number):
 	return true
 end
 
-local function stepParts(state: State, root: BasePart, cameraPos: Vector3?, now: number, dt: number)
+-- Notices a new blow and keeps what is shown now, so the new one takes over without a jump. Returns the seconds since
+-- the blow began (nil = never) and the share of the new blow.
+local function latchBlow(state: State, now: number): (number?, number)
 	local model = state.model
+	local stamp = model:GetAttribute("AttackStamp")
+	if type(stamp) ~= "number" then
+		return nil, 1
+	end
+	if stamp ~= state.stamp then
+		state.stamp = stamp
+		state.stampSeen = now
+		state.windup = model:GetAttribute("AttackWindup")
+		state.move = model:GetAttribute("AttackMove")
+		for key, value in pairs(state.cue :: any) do
+			state.fromCue[key] = value
+		end
+		for key, value in pairs(state.arm) do
+			state.fromArm[key] = value
+		end
+		CreatureMoves.CopyPose(state.pose, state.fromPose)
+	end
+	return now - stamp, CreatureMoves.RestartWeight(now - state.stampSeen)
+end
 
+-- "Body" rig: idle, walk, hit and death (CreatureMotion) composed with the attack cue (CreatureCue)
+-- into exactly one Root.Transform write per frame. A dead creature stays tracked until it is removed.
+local function stepBody(state: State, root: BasePart, cameraPos: Vector3?, now: number, dt: number)
+	local motor = state.bodyMotor
+	if not motor or motor.Parent == nil then
+		state.posed = false
+		state.missing = true -- re-resolve lazily on the next retry
+		return
+	end
+	-- Speed from the root position delta (XZ only); tracked even while culled so there is no spike.
+	local position = root.Position
+	local last = state.lastPos
+	state.lastPos = position
+	local speed = 0
+	if last then
+		local dx, dz = position.X - last.X, position.Z - last.Z
+		speed = math.sqrt(dx * dx + dz * dz) / dt
+		if speed < SPEED_DEADBAND then
+			speed = 0
+		elseif speed > SPEED_MAX then
+			speed = SPEED_MAX
+		end
+	end
+	-- Culled creatures go back to the rest pose instead of freezing mid-motion.
+	if cameraPos and (position - cameraPos).Magnitude > CULL_DISTANCE then
+		if state.posed then
+			resetTransforms(state)
+		end
+		CreatureMoves.Mix(state.cue :: any, {}, 0)
+		CreatureMoves.Mix(state.arm, {}, 0)
+		return
+	end
+	local model = state.model
+	local humanoid = state.humanoid
+	local health = if humanoid then humanoid.Health else nil
+	local armMotor, wristMotor = liveMotor(state.armMotor), liveMotor(state.wristMotor)
+	if (state.armMotor and not armMotor) or (state.wristMotor and not wristMotor) then
+		state.missing = true -- a joint was replaced: look it up again
+	end
+	local shoulder, wrist, yaw = 0, 0, 0
+	local attackCue: CreatureCue.Cue? = nil
+	local elapsed, share = latchBlow(state, now)
+	local windup, move = state.windup, state.move
+	if elapsed then
+		-- A clock that is a little behind the server shows the beginning, not a gap.
+		if elapsed < CreatureCue.Duration(windup) then
+			attackCue = CreatureCue.Sample(model:GetAttribute("AttackArchetype"), elapsed, windup, state.cue)
+			CreatureMoves.AdjustCue(move, elapsed, windup, state.cue)
+			CreatureMoves.Mix(state.cue :: any, state.fromCue, share)
+			-- A dead creature lets the arm hang. An item weapon waits for its wrist joint.
+			local alive = health == nil or health > 0
+			local style = model:GetAttribute(SWING_ATTRIBUTE)
+			if alive and armMotor and (style == nil or wristMotor) then
+				shoulder, wrist =
+					CreatureCue.SampleArm(style or "builtin", elapsed, windup, state.restElevation)
+				shoulder, wrist, yaw = CreatureMoves.AdjustArm(move, elapsed, windup, shoulder, wrist)
+			end
+		end
+	end
+	local arm = state.arm
+	arm.shoulder, arm.wrist, arm.yaw = shoulder, wrist, yaw
+	if attackCue then
+		CreatureMoves.Mix(arm, state.fromArm, share)
+	else
+		CreatureMoves.Mix(state.cue :: any, {}, 0)
+	end
+	local c =
+		CreatureMotion.Step(state.motion, state.motionKind, dt, speed, health, attackCue, state.motionOut)
+	motor.Transform = CFrame.new(c.x, c.y, c.z)
+		* CFrame.Angles(math.rad(c.rx), math.rad(c.ry), math.rad(c.rz))
+	if armMotor then
+		armMotor.Transform = CFrame.Angles(0, math.rad(arm.yaw), 0)
+			* CFrame.Angles(math.rad(arm.shoulder), 0, 0)
+	end
+	if wristMotor then
+		wristMotor.Transform = CFrame.Angles(math.rad(arm.wrist), 0, 0)
+	end
+	state.posed = true
+end
+
+-- "Parts" rig (Goblin): walk, idle and the attack swing on the CreaturePose joints.
+local function stepParts(state: State, root: BasePart, cameraPos: Vector3?, now: number, dt: number)
 	-- Speed from the root position delta (XZ only, deadband, clamp).
 	local position = root.Position
 	local last = state.lastPos
@@ -563,16 +615,18 @@ local function stepParts(state: State, root: BasePart, cameraPos: Vector3?, now:
 	state.moveBlend += (target - state.moveBlend) * math.min(1, BLEND_RATE * dt)
 
 	local attackPhase = 0
-	local stamp = model:GetAttribute("AttackStamp")
-	if type(stamp) == "number" then
-		local duration = CreaturePose.AttackDuration(state.kind, model:GetAttribute("AttackWindup"))
-		local phase = (now - stamp) / duration
+	local elapsed, share = latchBlow(state, now)
+	-- Bipeds have a pose of their own for each move; all others and unknown moves keep the one swing.
+	local posedMove = state.kind == "Biped" and CreatureMoves.Has(state.move)
+	if elapsed and not posedMove then
+		local duration = CreaturePose.AttackDuration(state.kind, state.windup)
+		local phase = elapsed / duration
 		if phase >= 0 and phase < 1 then
 			attackPhase = phase
 		end
 	end
 
-	if wolfEnemy and (stepWolf(state, culled, now, dt) or culled) then
+	if wolfEnemy and (stepWolf(state, culled, elapsed, dt) or culled) then
 		return
 	end
 
@@ -584,6 +638,12 @@ local function stepParts(state: State, root: BasePart, cameraPos: Vector3?, now:
 		state.idleTime,
 		state.pose
 	)
+	if posedMove then
+		CreatureMoves.ApplyPose(state.move, elapsed, state.windup, state.pose)
+	end
+	if share < 1 then
+		CreatureMoves.MixPose(state.pose, state.fromPose, share)
+	end
 	local joints = state.joints
 	for i = 1, #joints do
 		local motor = state.motors[i]

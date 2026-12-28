@@ -1,0 +1,40 @@
+{
+  "id": "env-toy-cattails-a",
+  "summary": "Toy cattails A: six straight stems with dark brown sausage heads and pointed tips among long blade leaves, about 7.6 studs high.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "cattail",
+    "water",
+    "plant",
+    "tall",
+    "scatter",
+    "human"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "109063612109653",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "pond edge, river bank, wet meadow",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-reeds-a",
+      "env-toy-lily-pads-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 109063612109653, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

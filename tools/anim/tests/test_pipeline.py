@@ -62,7 +62,7 @@ def parse_clip(text):
 def registry_entries():
     text = read("src", "shared", "Eldoria", "AnimationRegistry.luau")
     found = {}
-    for m in re.finditer(r'\["((?:harvest|movement)\.\w+)"\] = \{(.*?)\n\t\},', text, re.S):
+    for m in re.finditer(r'\["((?:harvest|movement|combat|shield|enemy)\.\w+)"\] = \{(.*?)\n\t\},', text, re.S):
         body = m.group(2)
         speed = re.search(r"speed = (-?[\d.]+),", body)
         found[m.group(1)] = {
@@ -154,8 +154,8 @@ class Jobs(unittest.TestCase):
                 self.assertIs(job["loop"], False, job["id"])
                 self.assertTrue(lo < job["markers"]["GatheringImpact"] < hi, job["id"])
             else:
-                self.assertEqual(job["category"], "movement")
-                self.assertTrue(job["id"].startswith("movement."))
+                self.assertIn(job["category"], ("movement", "combat", "shield", "enemy"))
+                self.assertTrue(job["id"].startswith(job["category"] + "."))
 
     def test_loop_tolerance_is_fixed_in_jobs_json_and_never_widened(self):
         # Reviewed values. A loop that does not close within them fails the conversion; raising the numbers to make a
@@ -199,6 +199,127 @@ class Jobs(unittest.TestCase):
             cv.validate_job(dict(harvest, loop=True), tol)
         with self.assertRaises(ValueError):
             cv.validate_job(dict(harvest, markers={"End": 10}), tol)
+
+    def test_validate_shield_rules(self):
+        base = {"id": "shield.x", "category": "shield", "loop": True, "weaponType": "shield", "frameRange": [0, 10],
+                "markers": {"End": 10}}
+        tol = {"degrees": 1.0, "studs": 0.02}
+        cv.validate_job(base, tol)
+        cv.validate_job(dict(base, loop=False), None)  # a one-shot needs no tolerance
+        for change in ({"grip": "sword"}, {"rmFile": "a_RM.glb"}, {"weaponType": None}, {"weaponType": ""},
+                       {"markers": {"End": 9}}, {"markers": {"End": 10, "Hit": 4}}, {"markers": {}},
+                       {"frameRange": [5, 5]}):
+            with self.assertRaises(ValueError, msg=str(change)):
+                cv.validate_job(dict(base, **change), tol)
+        no_type = {k: v for k, v in base.items() if k != "weaponType"}
+        with self.assertRaises(ValueError):
+            cv.validate_job(no_type, tol)
+        with self.assertRaises(ValueError):
+            cv.validate_job(base, None)  # a loop without a tolerance
+
+    def test_shield_jobs(self):
+        by_id = {j["id"]: j for j in JOBS["clips"] if j["category"] == "shield"}
+        self.assertEqual({k: (j["clip"], j["loop"]) for k, j in by_id.items()},
+                         {"shield.idle": ("Idle_Shield_Loop", True), "shield.hit": ("Shield_OneShot", False)})
+        for job in by_id.values():
+            self.assertEqual(job["source"], "quaternius-ual2")
+            self.assertEqual(job["file"], "Unreal-Godot/UAL2_Standard.glb")
+            self.assertEqual(job["profile"], "quaternius_ual_to_r15.json")
+            self.assertEqual(job["weaponType"], "shield")
+            self.assertNotIn("rmFile", job)
+            self.assertNotIn("grip", job)
+
+    def test_enemy_jobs(self):
+        by_id = {j["id"]: j for j in JOBS["clips"] if j["category"] == "enemy"}
+        want = {
+            "enemy.zombieIdle": ("EnemyZombieIdle", "quaternius-ual2", "Zombie_Idle_Loop", True),
+            "enemy.zombieWalk": ("EnemyZombieWalk", "quaternius-ual2", "Zombie_Walk_Fwd_Loop", True),
+            "enemy.zombieAttack": ("EnemyZombieAttack", "quaternius-ual2", "Zombie_Scratch", False),
+            "enemy.attack": ("EnemyAttack", "quaternius-ual2", "Sword_Regular_A", False),
+            "enemy.hit": ("EnemyHit", "quaternius-ual1", "Hit_Chest", False),
+        }
+        self.assertEqual({k: (j["module"], j["source"], j["clip"], j["loop"]) for k, j in by_id.items()}, want)
+        for id_, job in by_id.items():
+            self.assertNotIn("_RM", job["file"], "in place")
+            self.assertNotIn("grip", job)
+            self.assertEqual("Impact" in job["markers"], id_ in ("enemy.zombieAttack", "enemy.attack"), id_)
+        self.assertEqual(by_id["enemy.attack"]["recovery"]["clip"], "Sword_Regular_A_Rec")
+
+    def test_validate_enemy_rules(self):
+        tol = {"degrees": 1.0, "studs": 0.02}
+        loop = {"id": "enemy.x", "category": "enemy", "loop": True, "frameRange": [0, 10], "markers": {"End": 10},
+                "rmFile": "a_RM.glb"}
+        cv.validate_job(loop, tol)
+        for change in ({"rmFile": None}, {"grip": "sword"}, {"id": "enemy.xAttack"}, {"markers": {"End": 9}},
+                       {"markers": {"Impact": 4, "End": 10}}, {"recovery": {"clip": "r", "frameRange": [0, 5]}}):
+            with self.assertRaises(ValueError, msg=str(change)):
+                cv.validate_job(dict(loop, **change), tol)
+        with self.assertRaises(ValueError):
+            cv.validate_job(loop, None)  # a loop without a tolerance
+        attack = {"id": "enemy.xAttack", "category": "enemy", "loop": False, "frameRange": [0, 10],
+                  "markers": {"Impact": 4, "End": 10}}
+        cv.validate_job(attack, None)
+        cv.validate_job(dict(attack, recovery={"clip": "r", "frameRange": [0, 5]}), None)
+        cv.validate_job(dict(attack, id="enemy.hit", markers={"End": 10}), None)  # a reaction needs no impact
+        for change in ({"markers": {"End": 10}}, {"markers": {"Impact": 0, "End": 10}}, {"grip": "sword"},
+                       {"markers": {"Impact": 10, "End": 10}}, {"markers": {"Hit": 4, "Impact": 4, "End": 10}},
+                       {"rmFile": "a_RM.glb"}, {"recovery": {"clip": "", "frameRange": [0, 5]}},
+                       {"recovery": {"clip": "r", "frameRange": [5, 5]}}):
+            with self.assertRaises(ValueError, msg=str(change)):
+                cv.validate_job(dict(attack, **change), tol)
+        with self.assertRaises(ValueError):  # no other category gets a recovery
+            cv.validate_job({"id": "movement.x", "category": "movement", "loop": False, "frameRange": [0, 10],
+                             "markers": {"End": 10}, "recovery": {"clip": "r", "frameRange": [0, 5]}}, tol)
+
+    def test_recovery_is_joined_only_when_the_poses_meet(self):
+        tol = JOBS["loopTolerance"]
+        a = {"b": [(am.IDENTITY, (0.0, 0.0, 0.0)), (am.rot_x(10), (0.0, 0.0, 1.0))]}
+        b = {"b": [(am.rot_x(10.5), (0.0, 0.0, 1.0)), (am.rot_x(40), (0.0, 0.0, 2.0))]}
+        cv.check_join("t", a, b, tol, 2.0)
+        times, joined = cv.join_samples([0.0, 0.5], a, [0.0, 0.25], b)
+        self.assertEqual(times, [0.0, 0.5, 0.75])
+        self.assertEqual(joined["b"], a["b"] + b["b"][1:])
+        with self.assertRaises(SystemExit):
+            cv.check_join("t", a, {"b": [(am.rot_x(12), (0.0, 0.0, 1.0))]}, tol, 2.0)
+        with self.assertRaises(SystemExit):
+            cv.check_join("t", a, {"b": [(am.rot_x(10), (0.0, 0.0, 1.1))]}, tol, 2.0)
+
+    def test_combat_jobs(self):
+        by_id = {j["id"]: j for j in JOBS["clips"] if j["category"] == "combat"}
+        want = {
+            "combat.chop": "Melee_1H_Attack_Chop",
+            "combat.sliceDiagonal": "Melee_1H_Attack_Slice_Diagonal",
+            "combat.sliceHorizontal": "Melee_1H_Attack_Slice_Horizontal",
+        }
+        self.assertEqual({k: j["clip"] for k, j in by_id.items()}, want)
+        for job in by_id.values():
+            self.assertEqual(job["source"], "kaykit")
+            self.assertEqual(job["grip"], "sword")
+            self.assertEqual(job["weaponType"], "sword")
+            self.assertIs(job["loop"], False)
+            self.assertNotIn("rmFile", job)
+
+    def test_validate_combat_rules(self):
+        base = {"id": "combat.x", "category": "combat", "loop": False, "grip": "sword", "frameRange": [0, 10],
+                "markers": {"TrailOn": 2, "Hit": 4, "TrailOff": 6, "End": 10}}
+        cv.validate_job(base, None)
+        cv.validate_job(dict(base, markers=dict(base["markers"], TrailOff=10)), None)  # TrailOff may be End
+        for change in ({"loop": True}, {"rmFile": "a_RM.glb"}, {"grip": None}):
+            with self.assertRaises(ValueError, msg=str(change)):
+                cv.validate_job(dict(base, **change), JOBS["loopTolerance"])
+        for change in ({"Hit": 2}, {"Hit": 6}, {"TrailOn": 5}, {"TrailOn": -1}, {"TrailOff": 11}, {"End": 9},
+                       {"GatheringImpact": 4}):
+            with self.assertRaises(ValueError, msg=str(change)):
+                cv.validate_job(dict(base, markers=dict(base["markers"], **change)), None)
+        for name in base["markers"]:
+            marks = {k: v for k, v in base["markers"].items() if k != name}
+            with self.assertRaises(ValueError, msg="without " + name):
+                cv.validate_job(dict(base, markers=marks), None)
+
+    def test_combat_markers_are_the_ones_the_trail_listens_to(self):
+        text = read("src", "shared", "Eldoria", "TrailMarkers.luau")
+        names = re.findall(r'"(\w+)"', re.search(r"TrailMarkers\.MARKERS = \{(.*?)\}", text).group(1))
+        self.assertEqual(tuple(names), cv.COMBAT_MARKERS)
 
     def test_loop_seam_check_fails_instead_of_passing_a_bad_loop(self):
         zero = {"rx": 0.0, "ry": 0.0, "rz": 0.0, "x": 0.0, "y": 0.0, "z": 0.0}
@@ -279,6 +400,27 @@ class Profiles(unittest.TestCase):
                 self.assertAlmostEqual(am.norm(v), 1.0)
                 self.assertAlmostEqual(am.rotation_angle(m), 90.0, places=4)
 
+    def test_sword_grip_correction_matches_weapon_grips(self):
+        # The hand is turned so that OUR Handle rule puts blade and forward edge where the source weapon has them.
+        text = read("src", "shared", "Eldoria", "WeaponGrips.luau")
+        pitch = float(re.search(r"^\tsword = \{ gripPitchDeg = (-?[\d.]+)", text, re.M).group(1))
+        p = load("tools", "anim", "profiles", "kaykit_medium_to_r15.json")
+        grip = p["grips"]["sword"]
+        self.assertEqual(grip["gripPitchDeg"], pitch)
+        self.assertEqual(grip["correctionDeg"], [pitch + 90, 0, 0])
+        align = p["align"][p["parts"][grip["part"]]["align"]]
+        m = am.rest_alignment(align["sourceDirBlender"], align["r15DirRoblox"])
+
+        def error(correction):
+            handle = cv.handle_orientation(am.mmul(m, am.from_euler_yxz(*correction)), grip)
+            blade, edge = cv.source_blade(grip, am.IDENTITY, am.IDENTITY)
+            return (cv.angle_deg(am.mvec(handle, (0, 0, -1)), blade), cv.angle_deg(am.mvec(handle, (0, -1, 0)), edge))
+
+        for value in error(grip["correctionDeg"]):
+            self.assertAlmostEqual(value, 0.0, places=3)
+        for value in error((0, 0, 0)):  # what the plain hand mapping would give
+            self.assertAlmostEqual(value, 20.0, places=3)
+
     def test_rest_pose_of_every_profile_stands_on_the_ground(self):
         for name in self.PROFILES:
             p = load("tools", "anim", "profiles", name)
@@ -304,7 +446,12 @@ class CommittedClips(unittest.TestCase):
             self.assertIs(entry["loop"], job["loop"])
             self.assertIs(reg[entry["id"]]["loop"], job["loop"])
             self.assertEqual(reg[entry["id"]]["category"], job["category"])
-            if job["loop"]:
+            if job["loop"] and job["category"] == "shield":
+                self.assertIsNone(reg[entry["id"]]["speed"], entry["id"])
+                self.assertNotIn("speedStudsPerSecond", entry)
+                self.assertLessEqual(entry["validation"]["loopSeamDegrees"], JOBS["loopTolerance"]["degrees"])
+                self.assertLessEqual(entry["validation"]["loopSeamStuds"], JOBS["loopTolerance"]["studs"])
+            elif job["loop"]:
                 # the registry speed IS the manifest speed (generated, never hand-edited)
                 self.assertEqual(reg[entry["id"]]["speed"], entry["speedStudsPerSecond"], entry["id"])
                 self.assertEqual(entry["rmFile"], job["rmFile"])
@@ -321,12 +468,63 @@ class CommittedClips(unittest.TestCase):
             self.assertEqual(clip["markers"]["End"], clip["duration"])
             if harvest:
                 self.assertTrue(0 < clip["markers"]["GatheringImpact"] < clip["duration"])
+            elif job["category"] == "combat":
+                marks = clip["markers"]
+                self.assertEqual(sorted(marks), sorted(cv.COMBAT_MARKERS))
+                self.assertEqual(reg[entry["id"]]["markers"], list(cv.COMBAT_MARKERS))
+                self.assertTrue(0 <= marks["TrailOn"] < marks["Hit"] < marks["TrailOff"] <= marks["End"], entry["id"])
+            elif "Impact" in job["markers"]:
+                self.assertEqual(sorted(clip["markers"]), ["End", "Impact"])
+                self.assertEqual(reg[entry["id"]]["markers"], ["Impact", "End"])
+                self.assertTrue(0 < clip["markers"]["Impact"] < clip["duration"], entry["id"])
             else:
                 self.assertEqual(sorted(clip["markers"]), ["End"])
             self.assertEqual(clip["keyframes"][0]["time"], 0.0)
             self.assertEqual(clip["keyframes"][-1]["time"], clip["duration"])
             times = [k["time"] for k in clip["keyframes"]]
             self.assertEqual(times, sorted(set(times)), "keys strictly ascending")
+
+    def test_combat_markers_and_edge_come_from_the_committed_blade_motion(self):
+        seen = 0
+        for entry in MANIFEST["clips"]:
+            if entry["category"] != "combat":
+                self.assertNotIn("grip", entry)
+                continue
+            seen += 1
+            job = next(j for j in JOBS["clips"] if j["id"] == entry["id"])
+            profile = load("tools", "anim", "profiles", job["profile"])
+            grip = cv.job_grip(profile, job)
+            clip = parse_clip(read(entry["module"]))
+            times = am.sample_times(clip["duration"], 30)
+            track = cv.blade_track(profile, grip, clip["keyframes"], times)
+            for name, value in cv.blade_markers(times, track).items():
+                self.assertAlmostEqual(clip["markers"][name], value, delta=1e-3, msg=entry["id"] + name)
+            hit = min(range(len(times)), key=lambda i: abs(times[i] - clip["markers"]["Hit"]))
+            velocity = tuple(track[hit]["tip"][k] - track[hit - 1]["tip"][k] for k in range(3))
+            across = am.unit(tuple(velocity[k] - am.dot(velocity, track[hit]["blade"]) * track[hit]["blade"][k] for k in range(3)))
+            self.assertLess(cv.angle_deg(track[hit]["edge"], across), 25.0, entry["id"] + " forward edge leads the cut")
+            report = entry["validation"]["grip"]
+            self.assertEqual(entry["grip"], job["grip"])
+            self.assertEqual(report["correctionDeg"], grip["correctionDeg"])
+            self.assertLessEqual(report["bladeMaxErrorDeg"], 1.5, entry["id"])
+            self.assertLessEqual(report["edgeMaxErrorDeg"], 1.5, entry["id"])
+        self.assertEqual(seen, 3)
+
+    def test_enemy_impact_is_the_most_forward_right_hand(self):
+        seen = 0
+        for entry in MANIFEST["clips"]:
+            if entry["category"] != "enemy" or "Impact" not in entry["markers"]:
+                continue
+            seen += 1
+            job = next(j for j in JOBS["clips"] if j["id"] == entry["id"])
+            profile = load("tools", "anim", "profiles", job["profile"])
+            parents = {k: s["parent"] for k, s in profile["parts"].items()}
+            clip = parse_clip(read(entry["module"]))
+            times = am.sample_times(clip["duration"], 30)
+            hands = [am.r15_forward(profile["r15Rig"], parents, loc)["RightHand"][1][2]
+                     for loc in cv.reconstruct(clip["keyframes"], list(profile["parts"]), times)]
+            self.assertAlmostEqual(times[hands.index(min(hands))], clip["markers"]["Impact"], delta=1e-3, msg=entry["id"])
+        self.assertEqual(seen, 2)
 
     def test_manifest_matches_jobs_and_sources_table(self):
         by_id = {j["id"]: j for j in JOBS["clips"]}
@@ -339,6 +537,7 @@ class CommittedClips(unittest.TestCase):
             self.assertEqual(entry["sourceFile"], job["file"])
             self.assertEqual(entry["sourceFrameRange"], [float(v) for v in job["frameRange"]])
             self.assertEqual(entry["sourceFrames"], job["markers"])
+            self.assertEqual(entry.get("recovery"), job.get("recovery"))
             self.assertEqual(entry["license"], "CC0-1.0")
             self.assertIs(entry["redistributable"], True)
             self.assertIsNone(entry["robloxAssetId"])
@@ -371,16 +570,20 @@ class CommittedClips(unittest.TestCase):
         text = read("THIRD-PARTY-NOTICES.md")
         kay = text[text.index("## KayKit Character Animations"):]
         kay = kay.split("\n## ")[0]
-        self.assertIn("HarvestMine", kay)
+        modules = ("HarvestMine", "CombatChop", "CombatSliceDiagonal", "CombatSliceHorizontal")
+        self.assertEqual(sorted(set(re.findall(r"(?:Harvest|Combat|Movement)[A-Z]\w+", kay))), sorted(modules))
+        for name in ("Melee_1H_Attack_Chop", "Melee_1H_Attack_Slice_Diagonal", "Melee_1H_Attack_Slice_Horizontal"):
+            self.assertIn(name, kay)
         self.assertNotIn("HarvestChop", kay)
         self.assertNotIn("HarvestGather", kay)
         q = text[text.index("## Quaternius Universal Animation Library 2"):].split("\n## ")[0]
         spec = fetch.SOURCES["quaternius-ual2"]
         for needle in (spec["page"], spec["sha256"], "License.txt", "CC0", "quaternius.com/license.html", "HarvestChop",
-                       "HarvestGather"):
+                       "HarvestGather", "EnemyZombieIdle", "EnemyZombieWalk", "EnemyZombieAttack", "EnemyAttack"):
             self.assertIn(needle, q)
         self.assertNotIn("HarvestMine", q)
         self.assertNotIn("Movement", q)
+        self.assertNotIn("EnemyHit", q)
 
     def test_ual1_notice_names_exactly_the_seven_movement_modules(self):
         text = read("THIRD-PARTY-NOTICES.md")
@@ -394,6 +597,7 @@ class CommittedClips(unittest.TestCase):
         for name in modules:
             self.assertIn(name, q)
         self.assertEqual(sorted(set(re.findall(r"Movement[A-Z]\w+", q))), sorted(modules))
+        self.assertEqual(sorted(set(re.findall(r"Enemy[A-Z]\w+", q))), ["EnemyHit"])
         self.assertNotIn("Harvest", q)
         self.assertEqual(spec["noticeAnchor"], "THIRD-PARTY-NOTICES.md#quaternius-universal-animation-library-standard")
 

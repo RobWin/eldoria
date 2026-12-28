@@ -1,0 +1,102 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_skeleton_warrior.py --write-data; presets of assets/characters/robelior-skeleton.parts.json",
+ "kit": "robelior-enemies",
+ "tiers": "names follow the item rarities (src/shared/Eldoria/UiTheme.luau); the palette per tier is data in the generator (TIERS). Common = 'Verfallen' (no helmet, dark sockets, weathered), Uncommon = 'Verstaerkt' (default, the sheet's base view: helmet, glowing blue eyes), Rare = blue cloth, Legendary = gold/dark with crown",
+ "presets": [
+  {
+   "id": "skeleton_warrior_common",
+   "race": "skeleton",
+   "role": "warrior",
+   "tier": "Common",
+   "maxTriangles": 10000,
+   "picks": {
+    "body": "body.skel_bones",
+    "face": "face.skel_skull",
+    "jaw": "jaw.skel_jaw",
+    "cowl": "cowl.skel_red",
+    "cape": "cape.skel_torn",
+    "torso": "torso.skel_breastplate",
+    "shoulders": "shoulders.skel_layered",
+    "bracers": "bracers.skel_vambrace",
+    "gloves": "gloves.skel_gauntlet",
+    "belt": "belt.skel_buckle",
+    "accessory": "accessory.skel_loincloth",
+    "legs": "legs.skel_greaves",
+    "boots": "boots.skel_boots"
+   }
+  },
+  {
+   "id": "skeleton_warrior_uncommon",
+   "race": "skeleton",
+   "role": "warrior",
+   "tier": "Uncommon",
+   "maxTriangles": 10000,
+   "picks": {
+    "body": "body.skel_bones",
+    "face": "face.skel_skull",
+    "jaw": "jaw.skel_jaw",
+    "cowl": "cowl.skel_red",
+    "cape": "cape.skel_torn",
+    "torso": "torso.skel_breastplate",
+    "shoulders": "shoulders.skel_layered",
+    "bracers": "bracers.skel_vambrace",
+    "gloves": "gloves.skel_gauntlet",
+    "belt": "belt.skel_buckle",
+    "accessory": "accessory.skel_loincloth",
+    "legs": "legs.skel_greaves",
+    "boots": "boots.skel_boots",
+    "helmet": "helmet.skel_ridged",
+    "eyes": "eyes.skel_glow"
+   }
+  },
+  {
+   "id": "skeleton_warrior_rare",
+   "race": "skeleton",
+   "role": "warrior",
+   "tier": "Rare",
+   "maxTriangles": 10000,
+   "picks": {
+    "body": "body.skel_bones",
+    "face": "face.skel_skull",
+    "jaw": "jaw.skel_jaw",
+    "cowl": "cowl.skel_red",
+    "cape": "cape.skel_torn",
+    "torso": "torso.skel_breastplate",
+    "shoulders": "shoulders.skel_layered",
+    "bracers": "bracers.skel_vambrace",
+    "gloves": "gloves.skel_gauntlet",
+    "belt": "belt.skel_buckle",
+    "accessory": "accessory.skel_loincloth",
+    "legs": "legs.skel_greaves",
+    "boots": "boots.skel_boots",
+    "helmet": "helmet.skel_ridged",
+    "eyes": "eyes.skel_glow"
+   }
+  },
+  {
+   "id": "skeleton_warrior_legendary",
+   "race": "skeleton",
+   "role": "warrior",
+   "tier": "Legendary",
+   "maxTriangles": 10000,
+   "picks": {
+    "body": "body.skel_bones",
+    "face": "face.skel_skull",
+    "jaw": "jaw.skel_jaw",
+    "cowl": "cowl.skel_red",
+    "cape": "cape.skel_torn",
+    "torso": "torso.skel_breastplate",
+    "shoulders": "shoulders.skel_layered",
+    "bracers": "bracers.skel_vambrace",
+    "gloves": "gloves.skel_gauntlet",
+    "belt": "belt.skel_buckle",
+    "accessory": "accessory.skel_loincloth",
+    "legs": "legs.skel_greaves",
+    "boots": "boots.skel_boots",
+    "helmet": "helmet.skel_ridged",
+    "eyes": "eyes.skel_glow",
+    "helmet_trim": "helmet_trim.skel_crown"
+   }
+  }
+ ]
+}

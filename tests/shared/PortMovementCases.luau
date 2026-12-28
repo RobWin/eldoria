@@ -37,6 +37,7 @@ local ELDORIA = {
 	"GridInventory",
 	"GridOwner",
 	"InventoryGate",
+	"ItemLedger",
 	"InventoryGrants",
 	"InventoryProtocol",
 	"EnemyAttackProfiles",
@@ -47,6 +48,7 @@ local ELDORIA = {
 	"DirectionalMeleeConfig",
 	"DirectionalMeleeRules", -- after BlockRules, which it requires
 	"EquipmentCore",
+	"FirstSuccessConfig",
 }
 local HIT_SLOW = 0.7 -- MovementModifiers.DEFAULTS.hitSlowMult
 local RAW = 103 -- LeatherCap armor 3: 103 * (1 - 0.8 * 3 / 103) = 100.6 (EquipmentCore default formula)
@@ -271,7 +273,13 @@ local function harness(s: any, opts: any?): any
 	vendor["systems/Combat"].cancelDraw = function(player: any, reason: any)
 		table.insert(h.cancelledDraws, { player = player, reason = reason })
 	end
-	vendor["systems/Mobs"] = { start = noop, damage = noop }
+	h.mobDamage = {} -- what arrives behind the Port's Mobs.damage wrapper
+	vendor["systems/Mobs"] = {
+		start = noop,
+		damage = function(_model: any, amount: any)
+			table.insert(h.mobDamage, amount)
+		end,
+	}
 	vendor["systems/LoadGate"] = logged("LoadGate", loadVendor("systems/LoadGate"))
 	vendor["systems/SpeedModifier"] = logged("SpeedModifier", loadVendor("systems/SpeedModifier"))
 	vendor["systems/DodgeProvider"] = logged("DodgeProvider", loadVendor("systems/DodgeProvider"))
@@ -341,7 +349,9 @@ local function harness(s: any, opts: any?): any
 	for key, module in pairs(vendor) do
 		map["SurvivorCore/" .. key] = module
 	end
-	map["ServerScriptService/EquipmentOwner"] = load("src/server/EquipmentOwner.luau")
+	for _, name in ipairs({ "EquipmentOwner", "LedgerStore", "LedgerGridOps", "ItemRules" }) do
+		map["ServerScriptService/" .. name] = load("src/server/" .. name .. ".luau")
+	end
 	map["ServerScriptService/HandTools"] = load("src/server/HandTools.luau")
 	map["ServerScriptService/EquipmentVisuals"] = {
 		start = function(): any
@@ -1132,15 +1142,21 @@ local cases: { Case } = {
 			local function hub(h: any): any
 				local session = sessions.new(settlement, s.items.Get, {
 					projection = h.port.projection,
-					remove = h.port.stashRemove,
-					grant = function(who: any, itemId: string, n: number): any
-						return h.port.stashGrant(who, itemId, n, function(): any
-							return h.port.add(who, itemId, n)
-						end)
-					end,
+					pay = h.port.stashPay,
+					stash = {
+						entries = h.port.stashEntries,
+						deposit = h.port.stashDeposit,
+						withdraw = function(who: any, itemId: string, n: number, change: any): any
+							return h.port.stashGrant(who, itemId, n, function(): any
+								return h.port.stashWithdraw(who, itemId, n, change)
+							end)
+						end,
+						import = h.port.stashImport,
+						clear = h.port.stashClear,
+					},
 					order = h.port.addOrder,
 					worn = h.port.wornItems,
-					detachWorn = h.port.detachWorn,
+					detachWorn = h.port.stashWorn,
 					equipArrived = h.port.equipArrived,
 					exportWeapons = h.port.exportWeapons,
 					importWeapons = h.port.importWeapons,
@@ -1398,6 +1414,38 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Tutorial: halves the damage from a quest guard and doubles the damage to it, by the setting of the player hit or hitting",
+		run = function(s: any)
+			local h = started(s)
+			local learner, veteran = h.join("Learner"), h.join("Veteran")
+			learner:SetAttribute("EldoriaTutorial", true)
+			veteran:SetAttribute("EldoriaTutorial", false)
+			local guard = s.fakes.newCharacter(s.fakes.newHumanoid())
+			guard:SetAttribute("EldoriaQuestGuardOwner", 77)
+			local bandit = s.fakes.newCharacter(s.fakes.newHumanoid())
+			local function hurt(player: any, mob: any): number
+				return (h.damage.apply(player, 12, "mob", nil, nil, mob))
+			end
+			expect(hurt(learner, guard) == 6, "guard on a learner")
+			expect(hurt(veteran, guard) == 12, "guard on a player without the tutorial")
+			expect(hurt(learner, bandit) == 12, "any other mob")
+			expect(hurt(learner, nil) == 12, "no mob (PvP)")
+			learner:SetAttribute("EldoriaTutorial", "true")
+			expect(hurt(learner, guard) == 12, "only the boolean counts")
+			learner:SetAttribute("EldoriaTutorial", true)
+			local mobs = h.vendor["systems/Mobs"]
+			for _, hit in ipairs({
+				{ guard, learner },
+				{ guard, veteran },
+				{ bandit, learner },
+				{ guard, nil },
+			}) do
+				mobs.damage(hit[1], 10, hit[2])
+			end
+			expect(table.concat(h.mobDamage, ",") == "20,10,10,10", table.concat(h.mobDamage, ","))
+		end,
+	},
+	{
 		name = "Healing use: attack and accepted dodge end it through the Port, a refused one or a release does not",
 		run = function(s: any)
 			local h = harness(s)
@@ -1567,8 +1615,7 @@ local cases: { Case } = {
 			for _, pair in ipairs({
 				{ "left", "right" },
 				{ "right", "left" },
-				{ "overhead", "overhead" },
-				{ "thrust", "thrust" },
+				{ "middle", "middle" },
 			}) do
 				local guard, attack = pair[1], pair[2]
 				h.energy[player] = 100
@@ -1578,7 +1625,7 @@ local cases: { Case } = {
 				expect(h.strike(5, attack) == 5, guard .. ": not up yet")
 				h.clock:advance(0.02)
 				for _, other in
-					ipairs({ "left", "right", "overhead", "thrust", "LEFT", 1, {}, false } :: { any })
+					ipairs({ "left", "right", "middle", "thrust", "LEFT", 1, {}, false } :: { any })
 				do
 					if other ~= attack then
 						expect(h.strike(5, other) == 5, guard .. " lets through " .. tostring(other))
@@ -1586,7 +1633,7 @@ local cases: { Case } = {
 				end
 				expect(
 					h.strike(5, nil) == 5 and h.hit(s, player, 5, 0) == 5,
-					"no direction, like every mob hit"
+					"no direction, like a mob hit without the prototype"
 				)
 				expect(h.strike(5, attack, 61) == 5 and h.strike(5, attack, 180) == 5, "outside the front")
 				expect(h.damage.apply(player, 5, "melee", nil, attack) == 5, "unknown attacker position")
@@ -1597,13 +1644,120 @@ local cases: { Case } = {
 				expect(h.shown() == nil and h.strike(5, attack) == 5, "released")
 				h.clock:advance(1)
 			end
-			expect(character:GetAttribute("EldoriaBlockSeq") == 4, "one feedback count per block")
+			expect(character:GetAttribute("EldoriaBlockSeq") == 3, "one feedback count per block")
 			expect(character:GetAttribute("EldoriaBlocking") == false, "never the shield attribute")
 			-- Like the raised shield: no attack or healing, half speed, no regeneration.
 			h.guard(true, "left")
 			humanoid:setMoving(true)
 			h.tick()
 			expect(near(humanoid.WalkSpeed, 8) and h.port.canAct(player) == false, "slow, no other action")
+		end,
+	},
+	{
+		name = "Sword guard: a mob hit with a direction is stopped by the matching guard only; the shield stops all",
+		run = function(s: any)
+			local h, player = duelist(s)
+			local from = s.Vector3.new(0, 9, -5)
+			local stoppedBy = { left = "right", right = "left", middle = "middle" }
+			for _, guard in ipairs({ "left", "right", "middle" }) do
+				h.guard(true, guard)
+				h.clock:advance(0.06)
+				for _, attack in ipairs({ "left", "right", "middle" }) do
+					h.energy[player] = 100
+					local dealt, outcome = h.damage.apply(player, 5, "mob", from, attack)
+					local stops = guard == stoppedBy[attack]
+					expect(dealt == (if stops then 0 else 5), guard .. " against " .. attack)
+					expect(
+						outcome == (if stops then "blocked" else "hit"),
+						guard .. ": " .. tostring(outcome)
+					)
+				end
+				h.guard(false)
+				h.clock:advance(1)
+			end
+			local shield = h.port.stackIds(player).WoodenShield[1]
+			expect(h.port.equip(player, shield, "offhand") == true, "shield worn")
+			h.guard(true, "left")
+			h.clock:advance(1)
+			for _, attack in ipairs({ "left", "right", "middle" }) do
+				h.energy[player] = 100
+				expect(h.damage.apply(player, 5, "mob", from, attack) == 0, "shield against " .. attack)
+			end
+		end,
+	},
+	{
+		name = "Sword guard front: half of every melee and mob hit from the front, after armor; half the Energy; victim told",
+		run = function(s: any)
+			local h, player, _, character = duelist(s)
+			h.guard(true)
+			expect(h.shown() == "front", "a press without a direction")
+			h.clock:advance(0.04)
+			expect(h.hit(s, player, 8, 0) == 8, "not up yet")
+			h.clock:advance(0.02)
+			local from = s.Vector3.new(0, 9, -5)
+			for _, source in ipairs({ "mob", "melee" }) do
+				h.energy[player] = 100
+				local dealt, outcome = h.damage.apply(player, 8, source, from)
+				expect(dealt == 4 and outcome == "blocked", source .. ": half")
+				expect(h.energy[player] == 96, source .. ": Energy for the stopped half")
+			end
+			for _, direction in ipairs({ "left", "right", "middle" }) do
+				expect(h.strike(8, direction) == 4, "half of " .. direction)
+			end
+			expect(character:GetAttribute("EldoriaBlockSeq") == 5, "one feedback count per hit")
+			h.energy[player] = 100
+			for _, source in ipairs({ "bow", "throw", "other" }) do
+				local dealt, outcome = h.damage.apply(player, 8, source, from)
+				expect(dealt == 8 and outcome == "hit", source .. " passes")
+			end
+			expect(h.strike(8, nil, 61) == 8 and h.hit(s, player, 8, 180) == 8, "outside the front")
+			expect(h.energy[player] == 100, "for free")
+
+			-- A side guards only its direction, so a mob hit without one passes it; the next press starts in front again.
+			h.guard(true, "left")
+			h.clock:advance(0.1)
+			expect(h.hit(s, player, 8, 0) == 8, "a side does not stop a mob")
+			h.guard(false)
+			h.clock:advance(0.3)
+			h.guard(true)
+			expect(h.shown() == "front", "a new press resets the direction")
+			h.guard(false)
+			h.clock:advance(0.3)
+			h.guard(true, "nonsense")
+			expect(h.shown() == "front", "a bad one on the press too")
+
+			withRecords(s, h)
+			h.port.newFind(player, function()
+				return h.port.add(player, "LeatherCap", 1)
+			end)
+			expect(h.port.equip(player, h.port.stackIds(player).LeatherCap[1], nil) == true, "cap")
+			h.clock:advance(0.1)
+			local told = #h.told
+			local dealt = h.hit(s, player, RAW, 0)
+			expect(near(dealt, MITIGATED / 2), "armor, then half: " .. dealt)
+			local message = h.told[told + 1]
+			expect(#h.told == told + 1 and near(message.dealt, dealt), "the victim hears the dealt amount")
+			expect(message.raw == RAW and message.outcome == "blocked", "raw and outcome")
+		end,
+	},
+	{
+		name = "Sword guard front: the hit that breaks the guard still deals half; then hits land in full",
+		run = function(s: any)
+			local h, player, _, character = duelist(s)
+			h.guard(true)
+			h.clock:advance(0.1)
+			h.energy[player] = 20
+			local from = s.Vector3.new(0, 9, -5)
+			local dealt, outcome = h.damage.apply(player, 40, "mob", from)
+			expect(dealt == 20 and outcome == "guardBreak", "half of the breaking hit")
+			expect(h.energy[player] == 0 and h.shown() == nil, "spent and down")
+			expect(
+				character:GetAttribute("EldoriaGuardBreakSeq") == 1
+					and character:GetAttribute("EldoriaBlockSeq") == nil,
+				"break feedback only"
+			)
+			expect(h.port.canAct(player) == false, "locked")
+			expect(h.damage.apply(player, 40, "mob", from) == 40, "open")
 		end,
 	},
 	{
@@ -1638,28 +1792,28 @@ local cases: { Case } = {
 		run = function(s: any)
 			local h, player, _, character = duelist(s)
 			h.guard(true) -- no direction yet
-			expect(h.shown() == "left", "default")
+			expect(h.shown() == "front", "default")
 			expect(#h.cancelledSwings == 2, "press and raise: " .. #h.cancelledSwings)
 			h.clock:advance(0.06)
-			expect(h.strike(5, "right") == 0, "left guards")
-			h.guard(true, "overhead")
-			expect(h.shown() == "overhead" and h.strike(5, "overhead") == 5, "a change raises again")
+			expect(h.strike(5, "right") == 2.5, "front guards")
+			h.guard(true, "middle")
+			expect(h.shown() == "middle" and h.strike(5, "middle") == 5, "a change raises again")
 			h.clock:advance(0.06)
-			expect(h.strike(5, "overhead") == 0, "0.05 s later")
-			h.guard(true, "thrust") -- 0.06 s after the last change
-			expect(h.shown() == "overhead" and h.strike(5, "overhead") == 0, "throttled: the old one stays")
+			expect(h.strike(5, "middle") == 0, "0.05 s later")
+			h.guard(true, "right") -- 0.06 s after the last change
+			expect(h.shown() == "middle" and h.strike(5, "middle") == 0, "throttled: the old one stays")
 			h.tick()
-			expect(h.shown() == "thrust", "the tick publishes the latched one")
-			expect(h.strike(5, "thrust") == 0 and h.strike(5, "overhead") == 5, "and it guards")
-			for _, bad in ipairs({ "up", 1, {}, false, 0 / 0 } :: { any }) do
+			expect(h.shown() == "right", "the tick publishes the latched one")
+			expect(h.strike(5, "left") == 0 and h.strike(5, "middle") == 5, "and it guards")
+			for _, bad in ipairs({ "up", "overhead", 1, {}, false, 0 / 0 } :: { any }) do
 				h.guard(true, bad)
 			end
 			h.guard(true)
-			expect(h.shown() == "thrust" and h.strike(5, "thrust") == 0, "a bad direction keeps the last")
+			expect(h.shown() == "right" and h.strike(5, "left") == 0, "a bad direction keeps the last")
 			local writes = character.attributeWrites
 			for _ = 1, 50 do
 				h.guard(true, "left")
-				h.guard(true, "right")
+				h.guard(true, "middle")
 			end
 			expect(character.attributeWrites <= writes + 1, "spam changes the direction once")
 			expect(#h.cancelledSwings == 2, "no change of direction cancels a swing")
@@ -1700,13 +1854,13 @@ local cases: { Case } = {
 			h.clock:advance(0.12)
 			h.guard(true, "right") -- 0.21: applied, waits
 			h.clock:advance(0.03)
-			h.guard(true, "overhead") -- 0.24: latched until 0.31
+			h.guard(true, "middle") -- 0.24: latched until 0.31
 			expect(h.shown() == nil, "still waiting")
 			run:step(0.02) -- 0.26: the tick raises
 			expect(h.shown() == "right", "the old direction until the latch is due")
 			h.tick()
-			expect(h.shown() == "overhead", "the latch survived the raise")
-			expect(h.strike(5, "overhead") == 0, "and guards 0.05 s after it was due")
+			expect(h.shown() == "middle", "the latch survived the raise")
+			expect(h.strike(5, "middle") == 0, "and guards 0.05 s after it was due")
 		end,
 	},
 	{
@@ -1836,7 +1990,7 @@ local cases: { Case } = {
 			h.clock:advance(0.14)
 			expect(h.strike(5, "right") > 0, "its own raise time")
 			h.clock:advance(0.02)
-			for _, direction in ipairs({ "left", "right", "overhead", "thrust", "nonsense" }) do
+			for _, direction in ipairs({ "left", "right", "middle", "front", "nonsense" }) do
 				h.guard(true, direction)
 				expect(h.strike(5, direction) == 0, "stops " .. direction)
 			end
@@ -1874,16 +2028,16 @@ local cases: { Case } = {
 			h.guard(true, "right")
 			expect(shown() == "right" and character:GetAttribute("EldoriaBlocking") == true, "on the raise")
 			h.clock:advance(0.2)
-			h.guard(true, "overhead")
-			expect(shown() == "overhead", "on the repeated intent")
-			h.guard(true, "thrust") -- inside the 0.1 s
-			expect(shown() == "overhead", "throttled")
+			h.guard(true, "middle")
+			expect(shown() == "middle", "on the repeated intent")
+			h.guard(true, "left") -- inside the 0.1 s
+			expect(shown() == "middle", "throttled")
 			h.tick()
-			expect(shown() == "thrust", "the tick publishes the latched one")
+			expect(shown() == "left", "the tick publishes the latched one")
 			h.guard(true, "sideways")
 			h.guard(true)
-			expect(shown() == "thrust", "a bad direction keeps the last")
-			for _, direction in ipairs({ "left", "right", "overhead", "thrust" }) do
+			expect(shown() == "left", "a bad direction keeps the last")
+			for _, direction in ipairs({ "left", "right", "middle" }) do
 				expect(h.strike(5, direction) == 0, "still stops " .. direction)
 			end
 			h.guard(false)
@@ -1893,7 +2047,13 @@ local cases: { Case } = {
 
 			h, player, character, shown = shielded()
 			h.guard(true) -- no direction yet
-			expect(shown() == "left", "default of the sword guard")
+			expect(shown() == "front", "default of the sword guard")
+			expect(h.strike(5, "right") > 0, "not up yet")
+			h.clock:advance(0.2)
+			expect(
+				h.strike(5, "right") == 0 and h.hit(s, player, 5, 0) == 0,
+				"a shield in front stops everything"
+			)
 			h.dodge(player)
 			expect(shown() == nil, "a roll clears it")
 
@@ -1999,7 +2159,7 @@ local cases: { Case } = {
 					return outcome("throw")
 				end,
 			}
-			for _, direction in ipairs({ "left", "right", "overhead", "thrust" }) do
+			for _, direction in ipairs({ "left", "right", "middle", "front" }) do
 				h.guard(true, direction)
 				h.tick(5)
 				expect(h.shown() == direction, "the sword guards " .. direction)
@@ -2029,7 +2189,7 @@ local cases: { Case } = {
 			h.tick(5)
 			h.guard(true, "right")
 			h.tick(5)
-			for _, direction in ipairs({ "left", "right", "overhead", "thrust" }) do
+			for _, direction in ipairs({ "left", "right", "middle", "front" }) do
 				expect(h.strike(5, direction) == 5, direction)
 			end
 			expect(h.shown() == nil and character:GetAttribute("EldoriaBlocking") == false, "nothing raised")
@@ -2964,6 +3124,82 @@ local cases: { Case } = {
 			zero.startChain()
 			zero.port.buildStage(player, "campfire")
 			expect(#zero.payouts == 0, "no payout without quests events")
+		end,
+	},
+	{
+		name = "site quest: four bandits of the torfestung complete it once; other sites, enemies and players do not count",
+		run = function(s)
+			local h = harness(s, { realQuests = true })
+			local player = s.fakes.newPlayer("raider")
+			h.port.siteEnemyDefeated(player, "torfestung", "Bandit") -- before the start: ignored, no error
+			local seen: { [string]: number } = {}
+			h.startChain()
+			h.vendor["systems/Progression"].onProgress(
+				function(who: any, kind: string, target: string?, n: number)
+					local key = who.Name .. ":" .. kind .. ":" .. tostring(target)
+					seen[key] = (seen[key] or 0) + n
+				end
+			)
+			h.players:join(player)
+			local other = s.fakes.newPlayer("other")
+			h.players:join(other)
+			local quests = h.vendor["systems/Quests"]
+			local bridge = h.vendor["foundation/EventBridge"]
+			-- One death as in the game: the vendor counts the kill, EldoriaServer reports the site.
+			local function defeat(who: any, site: any, template: string)
+				bridge.fire("mob:died", who, { mobType = template })
+				h.port.siteEnemyDefeated(who, site, template)
+			end
+			local function paid(): number
+				local n = 0
+				for _, line in ipairs(h.payouts) do
+					n += if line == "torfestung:paid" or line == "torfestung:partial" then 1 else 0
+				end
+				return n
+			end
+			expect(quests.isActive(player, "torfestung"), "auto-started")
+			for _ = 1, 5 do
+				defeat(player, nil, "Bandit")
+				defeat(player, "Torfestung", "Bandit")
+				defeat(player, "elsewhere", "Bandit")
+				defeat(player, "torfestung", "Wolf")
+			end
+			expect(seen["raider:clear:torfestung"] == nil, "nothing of this counts")
+			for _ = 1, 3 do
+				defeat(player, "torfestung", "Bandit")
+			end
+			defeat(other, "torfestung", "Bandit")
+			expect(not quests.isCompleted(player, "torfestung") and paid() == 0, "three are not enough")
+			defeat(player, "torfestung", "Bandit")
+			expect(quests.isCompleted(player, "torfestung") and paid() == 1, "the fourth completes it")
+			expect(not quests.isCompleted(other, "torfestung"), "progress is per player")
+			for _ = 1, 5 do
+				defeat(player, "torfestung", "Bandit")
+			end
+			expect(paid() == 1, "paid once: " .. table.concat(h.payouts, ","))
+			expect(seen["raider:clear:torfestung"] == 9, "one per bandit of the site")
+			-- 15 bandits elsewhere and 9 here: every death is one kill, never two.
+			expect(seen["raider:kill:Bandit"] == 24, "kills, got " .. tostring(seen["raider:kill:Bandit"]))
+		end,
+	},
+	{
+		name = "site quest: the enemy death reports its site guarded, before the corpse is marked Dead",
+		run = function(s)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			local call = string.find(
+				server,
+				"if post and post%.site then%s+local okSite, siteErr =%s+pcall%(SurvivorCorePort%.siteEnemyDefeated, killer, post%.site, config%.Template%)"
+			)
+			local dead = string.find(server, 'model:SetAttribute("Dead", true)', 1, true)
+			local killer =
+				string.find(server, "local killer = killerId and Players:GetPlayerByUserId", 1, true)
+			expect(call ~= nil and dead ~= nil and killer ~= nil, "the call is there, in a pcall")
+			expect(
+				(killer :: number) < (call :: number) and (call :: number) < (dead :: number),
+				"inside the death handler"
+			)
+			local _, count = string.gsub(server, "siteEnemyDefeated", "")
+			expect(count == 1, "one call site")
 		end,
 	},
 }

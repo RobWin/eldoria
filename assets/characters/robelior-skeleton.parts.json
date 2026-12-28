@@ -1,0 +1,511 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_skeleton_warrior.py --write-data (tables PART_NOTES / BUILDERS there)",
+ "kit": "robelior-enemies",
+ "maxTriangles": 10000,
+ "owners": [
+  "enemies"
+ ],
+ "ownerSessions": {
+  "enemies": "enemy session (tools/gen/characters/enemy_skeleton_warrior.py, preset file assets/characters/robelior-skeleton.presets.json)"
+ },
+ "states": {
+  "blender": [
+   "none",
+   "in-progress",
+   "done"
+  ],
+  "uploaded": [
+   "none",
+   "done"
+  ],
+  "usable": [
+   "none",
+   "done"
+  ]
+ },
+ "parts": [
+  {
+   "id": "body.skel_bones",
+   "slot": "body",
+   "fits": [
+    "skeleton"
+   ],
+   "fitting": {
+    "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
+   },
+   "sheet": "enemy-skelettkrieger-a",
+   "note": "Bare skeleton bones, rigid per R15 part: pelvis, lumbar and thoracic spine, five rib pairs with sternum and collar bones (spine and lower ribs bare between belt and breastplate), thin bare upper arms, thigh bones, knees and shin bones, bony hands.",
+   "owner": "enemies",
+   "meshes": [
+    "body__skel_bones__LeftFoot__fixed",
+    "body__skel_bones__LeftHand__fixed",
+    "body__skel_bones__LeftLowerArm__fixed",
+    "body__skel_bones__LeftLowerLeg__fixed",
+    "body__skel_bones__LeftUpperArm__fixed",
+    "body__skel_bones__LeftUpperLeg__fixed",
+    "body__skel_bones__LowerTorso__fixed",
+    "body__skel_bones__RightFoot__fixed",
+    "body__skel_bones__RightHand__fixed",
+    "body__skel_bones__RightLowerArm__fixed",
+    "body__skel_bones__RightLowerLeg__fixed",
+    "body__skel_bones__RightUpperArm__fixed",
+    "body__skel_bones__RightUpperLeg__fixed",
+    "body__skel_bones__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-warrior-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset (Verstaerkt) whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "face.skel_skull",
+   "slot": "face",
+   "fits": [
+    "skeleton"
+   ],
+   "fitting": {
+    "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
+   },
+   "sheet": "enemy-skelettkrieger-a",
+   "note": "Skull: cranium, mid face, cheek bones, dark eye sockets, nose hole, upper teeth and three neck vertebrae (built at the old head size, scaled to the small head).",
+   "owner": "enemies",
+   "meshes": [
+    "face__skel_skull__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-warrior-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset (Verstaerkt) whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "jaw.skel_jaw",
+   "slot": "jaw",
+   "fits": [
+    "skeleton"
+   ],
+   "fitting": {
+    "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
+   },
+   "sheet": "enemy-skelettkrieger-a",
+   "note": "Mandible with lower teeth and chin, closed.",
+   "owner": "enemies",
+   "meshes": [
+    "jaw__skel_jaw__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-warrior-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset (Verstaerkt) whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "eyes.skel_glow",
+   "slot": "eyes",
+   "fits": [
+    "skeleton"
+   ],
+   "fitting": {
+    "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
+   },
+   "sheet": "enemy-skelettkrieger-a",
+   "note": "Bright blue eye glow (own part; the Common tier 'Verfallen' has dark sockets only). Neon material is a later import step.",
+   "owner": "enemies",
+   "meshes": [
+    "eyes__skel_glow__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-warrior-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset (Verstaerkt) whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "helmet.skel_ridged",
+   "slot": "helmet",
+   "fits": [
+    "skeleton"
+   ],
+   "fitting": {
+    "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
+   },
+   "sheet": "enemy-skelettkrieger-a",
+   "note": "Ridged helm: dome, brim ring, tall centre ridge and two flutes, long cheek guards, brow plate, neck guard, rivets.",
+   "owner": "enemies",
+   "meshes": [
+    "helmet__skel_ridged__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-warrior-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset (Verstaerkt) whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "helmet_trim.skel_crown",
+   "slot": "helmet_trim",
+   "fits": [
+    "skeleton"
+   ],
+   "fitting": {
+    "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
+   },
+   "sheet": "enemy-skelettkrieger-a",
+   "note": "Gold brow band and crown-like spikes on the helm (Legendary).",
+   "owner": "enemies",
+   "meshes": [
+    "helmet_trim__skel_crown__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "in-progress",
+     "evidence": "Built and rendered in the Legendary preset by the build agent on 2026-12-27; its meshes are not in the Uncommon .blend."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "cowl.skel_red",
+   "slot": "cowl",
+   "fits": [
+    "skeleton"
+   ],
+   "fitting": {
+    "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
+   },
+   "sheet": "enemy-skelettkrieger-a",
+   "note": "Red neck cowl ring and torn drape over the front of the breastplate.",
+   "owner": "enemies",
+   "meshes": [
+    "cowl__skel_red__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-warrior-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset (Verstaerkt) whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "cape.skel_torn",
+   "slot": "cape",
+   "fits": [
+    "skeleton"
+   ],
+   "fitting": {
+    "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
+   },
+   "sheet": "enemy-skelettkrieger-a",
+   "note": "Heavily torn cape from the shoulders down the back.",
+   "owner": "enemies",
+   "meshes": [
+    "cape__skel_torn__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-warrior-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset (Verstaerkt) whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "torso.skel_breastplate",
+   "slot": "torso",
+   "fits": [
+    "skeleton"
+   ],
+   "fitting": {
+    "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
+   },
+   "sheet": "enemy-skelettkrieger-a",
+   "note": "Two shaped chest plates with a centre ridge, gorget, rim lines, rivets and a lower lame; the lower ribs and spine show below it.",
+   "owner": "enemies",
+   "meshes": [
+    "torso__skel_breastplate__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-warrior-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset (Verstaerkt) whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "shoulders.skel_layered",
+   "slot": "shoulders",
+   "fits": [
+    "skeleton"
+   ],
+   "fitting": {
+    "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
+   },
+   "sheet": "enemy-skelettkrieger-a",
+   "note": "Layered pauldrons seated on the shoulders: domed cap with rim and rivets over two lames, both sides.",
+   "owner": "enemies",
+   "meshes": [
+    "shoulders__skel_layered__LeftUpperArm__fixed",
+    "shoulders__skel_layered__RightUpperArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-warrior-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset (Verstaerkt) whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "bracers.skel_vambrace",
+   "slot": "bracers",
+   "fits": [
+    "skeleton"
+   ],
+   "fitting": {
+    "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
+   },
+   "sheet": "enemy-skelettkrieger-a",
+   "note": "Leather vambraces with a steel band and an outer plate.",
+   "owner": "enemies",
+   "meshes": [
+    "bracers__skel_vambrace__LeftLowerArm__fixed",
+    "bracers__skel_vambrace__RightLowerArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-warrior-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset (Verstaerkt) whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "gloves.skel_gauntlet",
+   "slot": "gloves",
+   "fits": [
+    "skeleton"
+   ],
+   "fitting": {
+    "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
+   },
+   "sheet": "enemy-skelettkrieger-a",
+   "note": "Steel gauntlet cuffs and back-of-hand plates; the bony fingers stay free.",
+   "owner": "enemies",
+   "meshes": [
+    "gloves__skel_gauntlet__LeftHand__fixed",
+    "gloves__skel_gauntlet__RightHand__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-warrior-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset (Verstaerkt) whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "belt.skel_buckle",
+   "slot": "belt",
+   "fits": [
+    "skeleton"
+   ],
+   "fitting": {
+    "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
+   },
+   "sheet": "enemy-skelettkrieger-a",
+   "note": "Narrow leather belt with a rectangular buckle, a pouch.",
+   "owner": "enemies",
+   "meshes": [
+    "belt__skel_buckle__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-warrior-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset (Verstaerkt) whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "accessory.skel_loincloth",
+   "slot": "accessory",
+   "fits": [
+    "skeleton"
+   ],
+   "fitting": {
+    "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
+   },
+   "sheet": "enemy-skelettkrieger-a",
+   "note": "Long torn loincloth in front with a jagged hem.",
+   "owner": "enemies",
+   "meshes": [
+    "accessory__skel_loincloth__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-warrior-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset (Verstaerkt) whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "legs.skel_greaves",
+   "slot": "legs",
+   "fits": [
+    "skeleton"
+   ],
+   "fitting": {
+    "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
+   },
+   "sheet": "enemy-skelettkrieger-a",
+   "note": "Front shin plate above the boot; thighs and knees stay bare bone.",
+   "owner": "enemies",
+   "meshes": [
+    "legs__skel_greaves__LeftLowerLeg__fixed",
+    "legs__skel_greaves__RightLowerLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-warrior-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset (Verstaerkt) whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "boots.skel_boots",
+   "slot": "boots",
+   "fits": [
+    "skeleton"
+   ],
+   "fitting": {
+    "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
+   },
+   "sheet": "enemy-skelettkrieger-a",
+   "note": "Tall leather boots to the calf with a steel cuff and toe cap.",
+   "owner": "enemies",
+   "meshes": [
+    "boots__skel_boots__LeftFoot__fixed",
+    "boots__skel_boots__LeftLowerLeg__fixed",
+    "boots__skel_boots__RightFoot__fixed",
+    "boots__skel_boots__RightLowerLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-warrior-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset (Verstaerkt) whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  }
+ ]
+}

@@ -28,6 +28,12 @@ local testSaveActive = StudioTestSave.isActive(game:GetService("RunService"):IsS
 -- Figure enemies and people: creates the Creatures folder now, loads the assets in the background.
 local FigureLibrary = require(script.Parent.FigureLibrary)
 FigureLibrary.start()
+local EnemyRigBuilder = require(script.Parent.EnemyRigBuilder)
+-- Switch of the jointed enemy models and the camps that use them (default off), read once at boot.
+local enemyRigs = ServerStorage:GetAttribute("EldoriaEnemyRigs") == true
+if enemyRigs then
+	EnemyRigBuilder.start() -- loaded in the background; after FigureLibrary, whose loader it uses
+end
 require(script.Parent.WildlifeLibrary).start() -- registers the wolf model before the first spawn round
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 -- Telemetry hooks (issue #19, ADR 0023 amendment 3): called only AFTER the committed outcome; the hub never yields or throws.
@@ -383,14 +389,20 @@ end
 
 -- G2b-2b-2: all or nothing. Returns Port.add's (ok, code); a refused add ("full") changes nothing,
 -- so the caller keeps the item in the world. Syncs only on success.
-local function addItem(player, itemId, count)
+-- chest (optional): the units come out of the settlement chest; what happens to its entries (Port.stashWithdraw).
+local function addItem(player, itemId, count, chest)
 	if not inventories[player] then
 		return false, "unavailable"
 	end
 	if not ItemData.Get(itemId) then
 		return false, "invalid"
 	end
-	local ok, code = SurvivorCorePort.add(player, itemId, count)
+	local ok, code
+	if chest ~= nil then
+		ok, code = SurvivorCorePort.stashWithdraw(player, itemId, count, chest)
+	else
+		ok, code = SurvivorCorePort.add(player, itemId, count)
+	end
 	if not ok then
 		return false, code
 	end
@@ -1136,11 +1148,8 @@ local function wearFromGrid(player, itemId)
 		end
 		return
 	end
-	local ok, code, limbo = SurvivorCorePort.equip(player, stackId, nil)
-	if next(limbo) ~= nil then
-		queueOrSpill(player, limbo, nil, nil)
-	end
-	if ok or next(limbo) ~= nil then
+	local ok, code = SurvivorCorePort.equip(player, stackId, nil)
+	if ok then
 		inventories[player] = SurvivorCorePort.projection(player)
 		syncInventory(player, true)
 	elseif code == "full" then
@@ -1511,7 +1520,10 @@ local function makeEnemy(config, position, post)
 	end
 	config = applied.config
 	-- Figure enemies: the preset of this spawn, on the copy (never on the shared archetype).
-	local preset = FigureLibrary.variantFor(config.Template, EnemyStats.unit(seed, EnemyStats.PRESET_STREAM))
+	-- A jointed enemy model (EnemyRigBuilder) goes first.
+	local roll = EnemyStats.unit(seed, EnemyStats.PRESET_STREAM)
+	local preset = EnemyRigBuilder.variantFor(config.Template, roll)
+		or FigureLibrary.variantFor(config.Template, roll)
 	if preset then
 		config.Variant = preset
 	end
@@ -1562,7 +1574,8 @@ local function makeEnemy(config, position, post)
 		return nil
 	end
 
-	local figure = template ~= nil and template:GetAttribute("Source") == FigureLibrary.SOURCE
+	local source = template and template:GetAttribute("Source")
+	local figure = source ~= nil and (source == FigureLibrary.SOURCE or source == EnemyRigBuilder.SOURCE)
 	if figure then
 		attachFigureWeapon(model, config, position)
 	end
@@ -1778,6 +1791,14 @@ local function makeEnemy(config, position, post)
 			if not okSupply then
 				warn("[Eldoria] enemy supply loot failed: " .. tostring(supplyErr))
 			end
+			-- Site quests: only an enemy of a guarded site counts; the port ignores unlisted sites and kinds.
+			if post and post.site then
+				local okSite, siteErr =
+					pcall(SurvivorCorePort.siteEnemyDefeated, killer, post.site, config.Template)
+				if not okSite then
+					warn("[Eldoria] site quest progress failed: " .. tostring(siteErr))
+				end
+			end
 			TelemetryHub.enemyKilled(killer, config.Template or config.Name)
 		end
 		model:SetAttribute("Dead", true)
@@ -1841,6 +1862,36 @@ local FORESTGUARDIAN = {
 	Loot = "Elderwood",
 	LootMin = 2,
 	LootMax = 4,
+}
+-- Large figure enemies with rigs of their own (EnemyRigBuilder). PLACEHOLDER numbers, modelled on FORESTGUARDIAN.
+local CAVETROLL = {
+	Template = "CaveTroll",
+	Name = "Cave Troll",
+	Health = 160,
+	Damage = 17,
+	WalkSpeed = 9,
+	AggroRange = 40,
+	HipHeight = 3.6,
+	RootSize = Vector3.new(4.6, 3.6, 2.2),
+	HeadSize = Vector3.new(1.6, 1.4, 1.7),
+	Loot = "StoneShard",
+	LootMin = 2,
+	LootMax = 4,
+}
+local MINOTAUR = {
+	Template = "Minotaur",
+	Name = "Minotaur",
+	Health = 150,
+	Damage = 17,
+	WalkSpeed = 11,
+	AggroRange = 45,
+	HipHeight = 4.0,
+	RootSize = Vector3.new(4.6, 3.3, 2.0),
+	HeadSize = Vector3.new(1.7, 1.5, 2.0),
+	Loot = "BoarHide",
+	LootMin = 2,
+	LootMax = 4,
+	Rank = "Elite",
 }
 local WILDBOAR = {
 	Template = "WildBoar",
@@ -2093,7 +2144,9 @@ task.spawn(function()
 		for i, def in ipairs(spawnDefs) do
 			local existing = spawned[i]
 			-- A figure that is still loading waits for a later round.
-			local ready = FigureLibrary.settled(def[1].Template) and not disabledSpawns[i]
+			local ready = FigureLibrary.settled(def[1].Template)
+				and EnemyRigBuilder.settled(def[1].Template)
+				and not disabledSpawns[i]
 			if ready and not isAliveEnemy(existing) then
 				-- A parented, not-Dead enemy that failed the check is a husk (parts gone, e.g. fallen
 				-- below FallenPartsDestroyHeight). Destroy it so it neither accumulates nor stays in
@@ -2214,12 +2267,18 @@ if placeBoot.role == "realm" then
 		OrcRaider = ORCRAIDER,
 		DwarfOutlaw = DWARFOUTLAW,
 		ElfRogue = ELFROGUE,
+		CaveTroll = CAVETROLL,
+		Minotaur = MINOTAUR,
 	}
 	local realm = require(ReplicatedStorage.Eldoria.PlaceConfig).realmOf(game.PlaceId)
 	-- Only the combined place has regions; there a bandit camp holds the people of its region.
 	local regionOf = if realm == "four" then require(ReplicatedStorage.Eldoria.RealmRegions).dominant else nil
 	local camps = require(script.Parent.RealmLayout).get().camps
-	local director = CampDirector.new(RealmEnemies.roster(camps, realm, regionOf), {
+	local roster, unmatched = RealmEnemies.roster(camps, realm, regionOf, enemyRigs)
+	if #unmatched > 0 then
+		warn("[Eldoria] no camp for the enemy override of: " .. table.concat(unmatched, ", "))
+	end
+	local director = CampDirector.new(roster, {
 		playerPositions = function()
 			return RealmEnemies.livingPositions(Players:GetPlayers())
 		end,
@@ -2262,6 +2321,7 @@ if placeBoot.role == "realm" then
 	task.spawn(function()
 		-- No camp before the figures have loaded or failed, else its enemies keep the factory models.
 		FigureLibrary.awaitSettled()
+		EnemyRigBuilder.awaitSettled()
 		while running do
 			local ok, err = pcall(director.step)
 			if not ok then
@@ -2445,7 +2505,7 @@ end)
 -- before the bridge is parented, so an Invoke can never wait on a missing handler.
 local grantItemFunc = Instance.new("BindableFunction")
 grantItemFunc.Name = "EldoriaGrantItem"
-grantItemFunc.OnInvoke = function(player, itemId, count, source)
+grantItemFunc.OnInvoke = function(player, itemId, count, source, chest)
 	if typeof(player) ~= "Instance" or not player:IsA("Player") then
 		return false, "invalid"
 	end
@@ -2454,8 +2514,12 @@ grantItemFunc.OnInvoke = function(player, itemId, count, source)
 	end
 	local ok, code
 	if source == "stash" then
-		-- The settlement chest hands its own units back (EldoriaSettlement): no new weapon is rolled.
-		ok, code = addItem(player, itemId, count)
+		-- The settlement chest hands its own units back (EldoriaSettlement): no new weapon is rolled, and the units
+		-- leave the chest in the same ledger batch. Without the chest entries nothing would pay for them.
+		if type(chest) ~= "table" then
+			return false, "invalid"
+		end
+		ok, code = addItem(player, itemId, count, chest)
 	else
 		ok, code = SurvivorCorePort.newFind(player, function()
 			return addItem(player, itemId, count)
@@ -2516,6 +2580,9 @@ local loadedInventory = {}
 -- queued until CharacterAdded (hookDeath). Unknown ids in it are reported lost.
 local function replaceInventory(player, v1Inventory)
 	inventories[player] = SurvivorCorePort.replace(player, v1Inventory)
+	if inventories[player] == nil then
+		return -- the player is not (or no longer) in the game: there is no inventory to hand on
+	end
 	local okTake, loadOverflow = pcall(SurvivorCorePort.takeLoadOverflow, player)
 	-- G2b-2b-3b ordering: the overflow just taken is spilled/queued BEFORE topUpStarterKit and
 	-- syncInventory run (queueOrSpill never throws), so a throw there cannot lose it.
@@ -2995,6 +3062,18 @@ expeditionWorld = require(script.Parent.ExpeditionWorld).start({
 	end,
 	notify = notify,
 	transit = if placeBoot.role == "realm" then require(script.Parent.TransitWorld).get() else nil,
+	-- Starter mission "Erster Erfolg" (#443): inert unless FirstSuccessConfig switches it on for this place.
+	firstSuccess = require(script.Parent.FirstSuccessWorld).start({
+		role = placeBoot.role,
+		isStudio = game:GetService("RunService"):IsStudio(),
+		makeEnemy = makeEnemy,
+		isAlive = isAliveEnemy,
+		bandit = BANDIT,
+		figuresSettled = FigureLibrary.settled,
+		equipArrived = SurvivorCorePort.equipArrived,
+		now = os.clock,
+		log = print,
+	}),
 })
 if placeBoot.role == "hub" then
 	require(script.Parent.HubGates).start({
@@ -3057,11 +3136,8 @@ then
 	warn("[Eldoria] equipment unavailable: equip and unequip will answer 'unavailable'.")
 end
 -- Equipment that left for a journey or came back from one: the projection does not show it, so the snapshot is
--- forced. `limbo` is normally empty.
-SurvivorCorePort.setEquipmentMoved(function(p, limbo)
-	if next(limbo) ~= nil then
-		queueOrSpill(p, limbo, nil, nil)
-	end
+-- forced.
+SurvivorCorePort.setEquipmentMoved(function(p)
 	if inventories[p] then
 		inventories[p] = SurvivorCorePort.projection(p)
 		syncInventory(p, true)
@@ -3141,7 +3217,7 @@ local inventoryCommands = InventoryCommands.new({
 	lootClose = function(p, bagId)
 		groundBags:closeViewer(p, bagId)
 	end,
-	-- S2b-2b equipment ops (Port.equip / Port.unequip; limbo basket spilled by the handler).
+	-- S2b-2b equipment ops (Port.equip / Port.unequip).
 	equip = function(p, id, slot)
 		return SurvivorCorePort.equip(p, id, slot)
 	end,

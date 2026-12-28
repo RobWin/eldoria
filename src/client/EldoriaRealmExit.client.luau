@@ -4,14 +4,13 @@
 	names what is lost and what is kept; confirming sends the intent "start". While the server runs the
 	abort channel, a panel shows the time left and can send "cancel". The server decides everything; the
 	player attributes ExpeditionState and ExpeditionAbortEndsAt (server time) are only displayed.
-	H opens and closes the dialog and cancels a running channel; confirming always needs a click.
+	The action "realmExit" (H, see InputMap) opens and closes the dialog and cancels a running channel; confirming always needs a click.
 	Layout and runtime behaviour are UNVERIFIED in Studio.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
@@ -22,10 +21,10 @@ end
 local Config = require(Eldoria:WaitForChild("ExpeditionConfig"))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 local Loc = require(Eldoria:WaitForChild("Loc"))
 local exitRemote = Eldoria:WaitForChild("RealmExitRequest")
 
-local TOGGLE_KEY = Enum.KeyCode.H
 local REFRESH_SECONDS = 0.25
 local player = Players.LocalPlayer
 local function t(key: string, args: any?): string
@@ -157,7 +156,7 @@ confirmButton = button(
 		exitRemote:FireServer("start")
 	end
 )
-button(
+local stayButton = button(
 	content,
 	"Stay",
 	Vector2.new(1, 1),
@@ -167,8 +166,8 @@ button(
 	function()
 		dialog.Visible = false
 	end
-).Text =
-	t("exit.stay")
+)
+stayButton.Text = t("exit.stay")
 button(
 	progressContent,
 	"Cancel",
@@ -220,10 +219,14 @@ end
 for _, name in ipairs({ "ExpeditionState", "ExpeditionAbortEndsAt" }) do
 	player:GetAttributeChangedSignal(name):Connect(onChanged)
 end
-UserInputService.InputBegan:Connect(function(input, processed)
-	if processed or input.KeyCode ~= TOGGLE_KEY then
-		return
-	end
+EldoriaInput.registerPanel({
+	frame = dialog,
+	first = stayButton, -- the other button gives up the run
+	close = function()
+		dialog.Visible = false
+	end,
+})
+EldoriaInput.on("realmExit", function()
 	if abortSecondsLeft() ~= nil then
 		cancelChannel()
 	else

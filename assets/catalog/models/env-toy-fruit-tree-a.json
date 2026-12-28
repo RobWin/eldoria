@@ -1,0 +1,42 @@
+{
+  "id": "env-toy-fruit-tree-a",
+  "summary": "Toy fruit tree A: round-crowned orchard tree on a short trunk with sixteen red and orange fruit cubes on its crown, about 14 studs wide and 13 tall.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "tree",
+    "fruit",
+    "orchard",
+    "apple",
+    "red",
+    "blocky",
+    "human",
+    "farm"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "116583098691263",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "grass, orchards, village edges",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 9,
+    "goesWith": [
+      "env-toy-wildmix-a",
+      "env-toy-grass-tuft-a"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        2
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 116583098691263, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): mesh CanCollide false; invisible anchored collider Part sized to the trunk proxy of the spec, standing on the ground."
+}

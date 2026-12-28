@@ -1,0 +1,125 @@
+"""Composed renders of the Crown castle wall kit: the example compositions of crown_wall_layout.py (reads assets/source/env-crownwall-*.blend, writes only images).
+
+  blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_wall_preview.py -- \
+      [--views front,threequarter,rear,ring,inside,parts] [--out DIR] [--samples 32] [--res 1284x764]
+  blender ... --python tools/gen/crown_wall_preview.py -- --modules [--samples 24]
+      (coloured front, side, back and three-quarter of every module into assets/previews/<id>/; run it after `tools/assets.mjs prepare`, whose renders are white)
+  blender ... --python tools/gen/crown_wall_preview.py -- --compare SHEET x0,y0,x1,y1 RENDER OUT      (crop of the private sheet left, render right)
+"""
+import random
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import crown_kit_preview as KP  # noqa: E402
+import crown_wall_layout as LY  # noqa: E402
+import town_kit_preview as P  # noqa: E402
+
+FIRST = "tower-mid (first)"
+VIEWS = {   # composition, azimuth, elevation, distance, target, lens
+    "front": ("gate_line", 0, 4, 142, (48, 8, 31), 36), "threequarter": ("gate_line", -36, 14, 158, (48, 8, 27), 36), "rear": ("gate_line", 180, 10, 150, (48, 8, 29), 36),
+    "ring": ("ring", -32, 38, 190, (40, 40, 10), 36), "inside": ("ring", 158, 26, 150, (40, 40, 12), 36), "gate": ("gate_line", 14, 2, 52, (48, 2, 12), 34),
+    "walk": ("gate_line", -78, 14, 46, (12, 8, 20), 30), "parts": ("parts", -30, 16, 215, (0, 0, 10), 50),
+}
+
+
+def compare(sheet, box, render, out):
+    import numpy as np
+    arrs = []
+    for path, bx in ((sheet, [int(v) for v in box.split(",")]), (render, None)):
+        im = bpy.data.images.load(path)
+        w, h = im.size
+        a = np.array(im.pixels[:], dtype=np.float32).reshape(h, w, 4)[::-1]
+        if bx:
+            a = a[bx[1]:bx[3], bx[0]:bx[2]]
+        h, w = a.shape[:2]
+        hh, ww = 640, int(w * 640 / h)
+        arrs += [a[(np.arange(hh) * h / hh).astype(int)][:, (np.arange(ww) * w / ww).astype(int)], np.ones((hh, 12, 4), dtype=np.float32)]
+    img = np.concatenate(arrs[:-1], axis=1)[::-1]
+    o = bpy.data.images.new("cmp", img.shape[1], img.shape[0], alpha=False)
+    o.pixels = img.ravel()
+    o.filepath_raw, o.file_format = out, "PNG"
+    o.save()
+    print("COMPARE", out)
+
+
+def module_views(sc, cols, mods, samples):
+    P.plane(3000, -3.2, P.flat("grass", (0.2, 0.36, 0.08, 1), 1.0))        # below the corbels and hanging banners
+    KP.sky_world(sc)
+    for name in mods:
+        i = LY.PREFIX + name
+        lo, hi = P.bbox_of(cols, i)
+        o = P.instance(cols, i, P.Tr(0, 0, max(0.0, -lo.z - 3.2)))
+        c, r = (lo + hi) / 2 + o.matrix_world.translation, (hi - lo).length / 2
+        for v, az, el in (("front", 0, 6), ("side", 90, 6), ("back", 180, 6), ("three-quarter", -36, 22)):
+            a, b, lens = KP.view_cam(az, el, r * 3.4, c, 50)
+            P.shoot(sc, v, a, b, lens, (768, 768), P.REPO / "assets/previews" / i / f"{v}.png", samples)
+        bpy.data.objects.remove(o)
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:]
+    if "--compare" in argv:
+        i = argv.index("--compare")
+        compare(*argv[i + 1:i + 5])
+        return
+
+    def opt(name, default):
+        return argv[argv.index(name) + 1] if name in argv else default
+    out = Path(opt("--out", str(P.REPO / "assets/previews/crownwall-assembly")))
+    out.mkdir(parents=True, exist_ok=True)
+    res = tuple(int(v) for v in opt("--res", "1284x764").split("x"))
+    sc = P.setup()
+    mods = LY.modules()
+    cols = P.load([LY.PREFIX + n for n in mods] + [LY.DOOR_ASSET])
+    KP.patch_colour_materials(cols)
+    if "--modules" in argv:
+        module_views(sc, cols, mods, int(opt("--samples", "24")))
+        return
+    first = bpy.data.collections.new(FIRST)                            # the first mid without its doorway plugs
+    for o in cols[LY.PREFIX + "tower-mid"].objects:
+        if "doorway-plug" not in o.name:
+            first.objects.link(o)
+    cols[FIRST] = first
+    P.plane(170, -0.02, KP.cobble_material(), (48, 20))
+    P.plane(3000, -0.05, P.flat("grass", (0.2, 0.36, 0.08, 1), 1.0))
+    KP.sky_world(sc)
+    d = LY.DOOR
+    placed = {}
+    for name in ("gate_line", "ring"):
+        objs = []
+        for p in LY.EXAMPLES[name][0]():
+            m = P.Tr(*LY.pivot(p, mods)) @ P.Rz(p.yaw)
+            objs.append(P.instance(cols, FIRST if p.mod == "tower-mid" and p.level == 1 else LY.PREFIX + p.mod, m))
+            if p.mod == "tower-base":
+                objs.append(P.instance(cols, LY.DOOR_ASSET, m @ P.Tr(d["hinge_x"], d["mount_y"], LY.FLOOR) @ P.Rz(-d["angle"] if name == "ring" else 0)))
+        placed[name] = objs
+    placed["parts"] = [P.instance(cols, LY.PREFIX + n, P.Tr(x, y, 1.2 if n in LY.TOWER else 0.0)) for n, x, y in (
+        ("tower-base", -66, 0), ("tower-mid", -42, 0), ("tower-crown", -17, 0), ("tower-roof", 8, 0), ("wall", 30, 0), ("corner", 52, 0), ("gate", -30, -46), ("stair", 12, -46))]
+    rng = random.Random(4)
+    trees = [KP.tree(x, y, h, rng) for x, y, h in ((-30, 70, 48), (0, 86, 56), (32, 92, 50), (66, 90, 58), (100, 84, 50), (130, 66, 46), (-62, 50, 50), (160, 44, 52))]
+    fig = [(44, -14, 0), (24, 8, LY.WALK)]
+    before = set(sc.collection.objects)
+    for f in fig:
+        P.figure(f, 10, 1.0)
+    figs = set(sc.collection.objects) - before
+    for v in opt("--views", "front,threequarter,rear,ring,inside").split(","):
+        comp, az, el, dist, target, lens = VIEWS[v]
+        for n, objs in placed.items():
+            for o in objs:
+                o.hide_render = n != comp
+        for o in figs:
+            o.hide_render = comp != "gate_line"
+        a, b, lens = KP.view_cam(az, el, dist, target, lens)
+        front = comp == "gate_line" and a.y < 0                        # trees stand only behind the wall line and only in views from the front: never around a camera
+        for t in trees:
+            for o in t:
+                o.hide_render = not front or (Vector(o.location) - a).length < 60
+        P.shoot(sc, v, a, b, lens, res, out / f"castle-{v}.png", int(opt("--samples", "32")))
+
+
+if __name__ == "__main__":
+    main()

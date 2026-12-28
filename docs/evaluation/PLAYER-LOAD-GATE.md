@@ -47,7 +47,7 @@ Status: implemented on `feat/12-load-gate-consumers`; Lune tests (pure decisions
 Still open after 1b:
 
 - Studio evidence for all of the above (join with and without saved data, Failed in Studio, Ready before the deferred `EldoriaSetInventory` handler ran).
-- The client race UI (`EldoriaRaceUI.client.luau`) destroys itself after a click; a refused `SelectRace` leaves the player without a race and without the picker until rejoin. Expected only for Failed or a very slow load (the UI waits for `HasSavedRace`, which is set just before Ready). Client unchanged in 1b.
+- The client race UI (`EldoriaRaceUI.client.luau`) destroys itself after "Continue" (a card click only picks); a refused `SelectRace` leaves the player without a race and without the picker until rejoin. Expected only for Failed or a very slow load (the UI waits for `HasSavedRace`, which is set just before Ready). Client unchanged in 1b.
 - Deferred bridges: if the Ready signal handler runs before the deferred `EldoriaSetInventory` handler, the join default is applied first and then replaced by the loaded data (data wins; the default is discarded). Not observed in Studio.
 - A quest that completes before Ready is marked paid and its reward spilled, not retried.
 - One profile authority with session fencing, a durable write path, migration and restart tests (SC-01).

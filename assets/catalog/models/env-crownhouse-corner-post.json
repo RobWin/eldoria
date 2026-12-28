@@ -1,0 +1,25 @@
+{
+  "id": "env-crownhouse-corner-post",
+  "summary": "Crown house corner post, 1.6 stud square and 14 high: dark oak on a stone foot.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "corner",
+    "crown",
+    "house",
+    "kit",
+    "modular",
+    "post",
+    "wood"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "135556602600212",
+      "state": "current"
+    }
+  ],
+  "notes": "Pivot: middle of the post (a grid corner), ground z = 0. Grid, collision data and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau. Uploaded 2026-12-28 (moderation Approved). Placed in the unpublished Vier Reiche draft as part of hut, smithy or barn; not walk-tested. Reviewed by Claude worker 2026-12-27 on renders; see docs/CROWN-HOUSE-KIT.md."
+}

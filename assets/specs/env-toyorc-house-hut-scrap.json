@@ -1,0 +1,446 @@
+{
+  "id": "env-toyorc-house-hut-scrap",
+  "category": "environment",
+  "description": "Orc scrap hut: patched walls of planks and iron plates, slanted board roof with red hides and rusty plates, wide iron door, tusks at the front; inside bed, hearth and sacks.",
+  "maxTriangles": 30000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hard limit 3000 triangles per mesh x 10 meshes (docs/TOY-ORC-BUILDINGS.md)",
+  "dimensions": [
+    21.25,
+    17.04,
+    22.66
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the plot on the ground, z = 0; front (door) = -Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "walls-1",
+      "role": "body",
+      "triangles": 2264,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        18.8,
+        14.44,
+        17.85
+      ]
+    },
+    {
+      "name": "walls-2",
+      "role": "body",
+      "triangles": 2264,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        19.24,
+        14.76,
+        17.83
+      ]
+    },
+    {
+      "name": "walls-3",
+      "role": "body",
+      "triangles": 2146,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        18.96,
+        15.04,
+        13.76
+      ]
+    },
+    {
+      "name": "inner walls",
+      "role": "body",
+      "triangles": 288,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        17.9,
+        13.1,
+        17.4
+      ]
+    },
+    {
+      "name": "inside",
+      "role": "body",
+      "triangles": 1965,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        16.15,
+        10.25,
+        2.22
+      ]
+    },
+    {
+      "name": "floor",
+      "role": "body",
+      "triangles": 284,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        16.4,
+        11.6,
+        0.5
+      ]
+    },
+    {
+      "name": "fire",
+      "role": "glow",
+      "triangles": 344,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | glow_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        1.7,
+        1.62,
+        3.17
+      ]
+    },
+    {
+      "name": "roof",
+      "role": "body",
+      "triangles": 2668,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        20.6,
+        16.55,
+        10.92
+      ]
+    },
+    {
+      "name": "roof frame",
+      "role": "body",
+      "triangles": 1212,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        21.25,
+        16.9,
+        12.21
+      ]
+    },
+    {
+      "name": "bone",
+      "role": "body",
+      "triangles": 1988,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        20.74,
+        6.84,
+        22.66
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-toyorc-house-hut-scrap-collision.glb",
+    "proxies": [
+      {
+        "name": "COL wall front 1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front 2",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front 3",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back 1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall left 1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall left gable 1.1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall left gable 1.2",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall left gable 1.3",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall left gable 1.4",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall left gable 1.5",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall right 1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall right gable 1.1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall right gable 1.2",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall right gable 1.3",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall right gable 1.4",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall right gable 1.5",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof.001",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL tusk",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL tusk.001",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL trophy",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL bed",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL hearth",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL sacks",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "boxes only, single source tools/gen/toy_orc_buildings_layout.py, Roblox data tools/studio/toy_orc_buildings_data.luau"
+  },
+  "materials": [
+    "Toy orc | flat colour",
+    "Toy orc | glow_Neon"
+  ],
+  "textures": null,
+  "source": "assets/source/env-toyorc-house-hut-scrap.blend",
+  "generator": "tools/gen/toy_orc_buildings.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheets were used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not uploaded, not imported, not placed, not walk-tested; no owner approval recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Contracts, mapping and review record: docs/TOY-ORC-BUILDINGS.md.",
+  "subcategory": "structure",
+  "realm": "orc",
+  "group": "toy orc buildings",
+  "exportVertexColor": true,
+  "colour": {
+    "method": "flat palette colour per face x tint x ambient occlusion in the vertex colour attribute Col (sRGB), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Toy orc | flat colour (white, no texture)",
+    "glowMeshes": [
+      "fire"
+    ],
+    "glowNote": "Toy orc | glow_Neon: white material, amber tones in the vertex colour; set the MeshPart material to Neon in Studio",
+    "studioStatus": "not uploaded, not imported; vertex colour look in Studio not checked for this kit"
+  }
+}

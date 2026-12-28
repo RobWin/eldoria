@@ -4,15 +4,15 @@
 -- Only already uploaded kit pieces (assets/catalog/roblox-asset-ids.md), named by folder AND name: a folder says
 -- nothing about the kind (Dwarf_Helmet sits in Hair but is not hair).
 -- The first option of every slot is the look a race has without a choice. An unchosen slot is never touched.
--- A figure option (Elf, Dwarf, Orc) has no pieces: its id is the preset id of the server's roster manifest and
--- FigureLibrary draws it. While a figure is worn, hair, face and skin are stored but not drawn.
--- A kit option (Dwarf, slots kit*) has no pieces either: its id is a manifest id of the modular kit and `kit` names
--- the race whose kit draws it (kitChoice). The legacy Dwarf hair, face and skin stay while the kit is not loaded.
+-- A figure option (Elf, Dwarf, Orc) has no pieces: its id is a preset id of the server's figure manifests and
+-- FigureLibrary draws it. While a figure is worn, hair, face and skin are stored but not drawn; without one they are.
+-- A kit option (Human, slots kit*) has no pieces either: its id is a manifest id of the modular kit and `kit` names
+-- the race whose kit draws it (kitChoice).
 -- The Human kit exists once per body (kitBody m or f). An option that only one body has names it in `body`; optionsFor
 -- lists what a body offers, and a stored option of the other body counts as unchosen (current, kitChoice).
--- The cosmetic kitHeadgear options are only none and the topknot: helmets and caps appear only through worn items
--- (KitHeadgear, EquipmentVisuals). A stored old value that is no option any more (dwarf_helm, miner_cap) is ignored:
--- kitChoice then takes the first option.
+-- No race offers the slots kitHeadgear and kitOutfit now (the Dwarf kit did). A stored value that is no option any more
+-- (an old preset or Dwarf kit id) counts as unchosen: PlayerLooks.seed drops it, FigureLibrary.playerPreset and
+-- kitChoice take the first option.
 -- `owns` = the procedural CreatureFactory parts the slot replaces; choosing any option of the slot removes them.
 
 export type Piece = { folder: string, name: string }
@@ -207,30 +207,16 @@ local races: { [string]: { [string]: Slot } } = {
 	},
 }
 
--- The preset ids of the roster manifest (server only), in its order; a test keeps both equal.
-local function figures(prefix: string, names: { string }): { Option }
-	local options = {}
-	for _, name in names do
-		local id = prefix .. "_" .. name .. "_v1"
-		local entry = option(id, "figure_" .. prefix .. "_" .. name)
-		entry.figure = true
-		table.insert(options, entry)
-	end
-	return options
+-- The one option of a preset of the server's figure manifests; a test keeps the ids equal to the player races there.
+local function figure(name: string): Option
+	local result = option(name .. "_v1", "figure_" .. name)
+	result.figure = true
+	return result
 end
 
-local elves = figures("elf_m", {
-	"dawnblade",
-	"frostwarden",
-	"pathfinder",
-	"foxrunner",
-	"starseer",
-	"sunscribe",
-	"swanguard",
-	"duskguard",
-})
-for _, entry in
-	figures("elf_f", {
+local elves = { figure("robelior_elf_m") }
+for _, name in
+	{
 		"moonblade",
 		"rosethorn",
 		"wildwalker",
@@ -239,79 +225,24 @@ for _, entry in
 		"embersage",
 		"doveguard",
 		"ivyguard",
-	})
+	}
 do
-	table.insert(elves, entry)
+	table.insert(elves, figure("elf_f_" .. name))
 end
 races.Elf.figure = { owns = {}, options = elves }
+races.Orc.figure = { owns = {}, options = { figure("robelior_orc") } }
+races.Dwarf.figure = { owns = {}, options = { figure("robelior_dwarf") } }
 -- entries: { id, text key, body? }.
-local function kitSlot(entries: { { string } }, kit: string?): Slot
+local function kitSlot(entries: { { string } }, kit: string): Slot
 	local options = {}
 	for _, entry in entries do
 		local result = option(entry[1], entry[2])
-		result.kit = kit or "Dwarf"
+		result.kit = kit
 		result.body = entry[3]
 		table.insert(options, result)
 	end
 	return { owns = {}, options = options }
 end
--- The first option of every slot together is the forgemaster preset of KitManifest; a test keeps the ids equal.
-races.Dwarf.kitSkin = kitSlot({
-	{ "dwarf_ruddy", "skin_dwarf_ruddy" },
-	{ "dwarf_fair", "skin_dwarf_fair" },
-	{ "dwarf_tan", "skin_dwarf_tan" },
-	{ "dwarf_dark", "skin_dwarf_dark" },
-})
-races.Dwarf.kitFace = kitSlot({
-	{ "dwarf_broadnose", "face_dwarf_broadnose" },
-	{ "dwarf_face_young", "face_dwarf_young" },
-	{ "dwarf_face_browscar", "face_dwarf_browscar" },
-	{ "dwarf_face_clawed", "face_dwarf_clawed" },
-})
-races.Dwarf.kitHeadgear = kitSlot({
-	{ "none", "head_none" },
-	{ "dwarf_topknot", "head_dwarf_topknot" },
-})
-races.Dwarf.kitHairColor = kitSlot({
-	{ "black", "haircolor_black" },
-	{ "brown", "haircolor_brown" },
-	{ "red", "haircolor_red" },
-	{ "blond", "haircolor_blond" },
-	{ "grey", "haircolor_grey" },
-})
-for index, colours in
-	{
-		{ { 40, 34, 34 }, { 138, 128, 120 } },
-		{ { 92, 58, 36 }, { 40, 34, 34 } },
-		{ { 146, 70, 34 }, { 92, 58, 36 } },
-		{ { 164, 122, 64 }, { 164, 122, 64 } },
-		{ { 170, 166, 158 }, { 170, 166, 158 } },
-	}
-do
-	local entry = races.Dwarf.kitHairColor.options[index]
-	entry.hair, entry.hairSide = colours[1], colours[2]
-end
-races.Dwarf.kitBeard = kitSlot({
-	{ "moustache_braids", "beard_moustache_braids" },
-	{ "dwarf_beard", "beard_dwarf_beard" },
-	{ "beard_full", "beard_beard_full" },
-})
-local dwarfOutfits = {}
-for _, name in
-	{
-		"forgemaster",
-		"journeyman",
-		"prospector",
-		"snowranger",
-		"hearthguard",
-		"deepwarden",
-		"elder",
-		"ironwatch",
-	}
-do
-	table.insert(dwarfOutfits, { name, "figure_dwarf_" .. name })
-end
-races.Dwarf.kitOutfit = kitSlot(dwarfOutfits)
 -- Ids of KitManifestHumanM and KitManifestHumanF; the first option of a body is the default of its manifest slot.
 races.Human.kitBody = kitSlot({ { "m", "body_m" }, { "f", "body_f" } }, "Human")
 for _, entry in races.Human.kitBody.options do
@@ -374,19 +305,6 @@ races.Human.kitBeard = kitSlot({
 	{ "human_m_beard_goatee", "beard_human_goatee", "m" },
 	{ "none", "none", "m" },
 }, "Human")
-races.Orc.figure = {
-	owns = {},
-	options = figures("orc", {
-		"ironjaw",
-		"redcrest",
-		"topknot",
-		"pitfighter",
-		"scout",
-		"frostfang",
-		"bronzeguard",
-		"brawler",
-	}),
-}
 
 local function deepFreeze(value: any)
 	if type(value) == "table" and not table.isfrozen(value) then

@@ -1,0 +1,41 @@
+{
+  "id": "env-toy-dwarf-edelweiss-a",
+  "summary": "Toy dwarf edelweiss A: five stems with flat woolly white star flowers over grey bracts with yellow centres, grey-green leaves and a basal tuft, about 7 studs wide and 2.6 tall.",
+  "category": "vegetation",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "flower",
+    "edelweiss",
+    "alpine",
+    "white",
+    "star",
+    "scatter",
+    "dwarf"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "117646258982687",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "alpine meadow, rocky ledge, high slope",
+    "maxSlopeDeg": 40,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-dwarf-gentian-a",
+      "env-toy-dwarf-alpine-cushion-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        8
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_dwarf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 117646258982687, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

@@ -9,6 +9,8 @@ local PICKUPS = "src/server/EldoriaPickups.server.luau"
 local CHESTS = "src/server/EldoriaLootChests.server.luau"
 local SERVICE = "src/server/LootContainerService.luau"
 local HOUSES = "src/server/HouseContainers.luau"
+local PLACED = "src/server/PlacedContainers.luau"
+local CONTAINER_USE = "src/server/ContainerUse.luau"
 local PORT = "src/server/EldoriaSurvivorCorePort.luau"
 -- Retired remote name, split so this guard file does not itself match a repo-wide grep.
 local OLD_PICKUP_REMOTE = "EldoriaPickup" .. "Collected"
@@ -299,9 +301,10 @@ local cases: { Case } = {
 			-- the realm exit added its one intent remote in ExpeditionWorld (it grants nothing). WeaponCondition in
 			-- EldoriaServer only sends display data to the owner. The two of EldoriaSpellCast exist only in Studio
 			-- and only show effects (SpellCastCases). The ninth is the look choice in EldoriaRaceSystem (#338, grants nothing). The tenth is the Studio-only test shop RemoteFunction (EldoriaDevShop). The eleventh is the Studio-only weapon picker (EldoriaTestPicker, TestPickerCases).
+			-- The twelfth is the tutorial switch (TutorialSetting: one boolean, grants nothing, TutorialCases).
 			check(
-				remotes == 11,
-				"remote creation count is 11 (4 + settlement helper + realm exit + 2 spell preview + look + Studio test shop + picker), got "
+				remotes == 12,
+				"remote creation count is 12 (4 + settlement helper + realm exit + 2 spell preview + look + Studio test shop + picker + tutorial switch), got "
 					.. remotes
 			)
 			for _, path in ipairs({ PICKUPS, SERVICE }) do
@@ -323,13 +326,18 @@ local cases: { Case } = {
 					path .. " pcall"
 				)
 			end
-			-- Chests and house containers have no way to an item but the service.
-			for _, path in ipairs({ CHESTS, HOUSES }) do
+			-- Chests, house containers and hand-placed ones have no way to an item but the service; the latter two
+			-- reach it through ContainerUse.
+			for path, link in
+				{
+					[CHESTS] = "LootContainerService.attach({",
+					[CONTAINER_USE] = "LootContainerService.attach({",
+					[HOUSES] = "ContainerUse.makeUsable({",
+					[PLACED] = "ContainerUse.makeUsable({",
+				}
+			do
 				local text = s.read(path)
-				check(
-					string.find(text, "LootContainerService.attach({", 1, true),
-					path .. " uses the service"
-				)
+				check(string.find(text, link, 1, true), path .. " uses the service")
 				for _, banned in ipairs({
 					'Instance.new("BindableEvent")',
 					'Instance.new("RemoteEvent")',
@@ -420,7 +428,7 @@ local cases: { Case } = {
 				),
 				"GroundBagService fits wired to Port.fitCount"
 			)
-			local add = slice(server, "local function addItem(player, itemId, count)", "\nend\n")
+			local add = slice(server, "local function addItem(player, itemId, count, chest)", "\nend\n")
 			local portAdd = string.find(add, "SurvivorCorePort.add(player, itemId, count)", 1, true)
 			local sync = string.find(add, "syncInventory(player)", 1, true)
 			local refuse = string.find(add, "return false, code", 1, true)

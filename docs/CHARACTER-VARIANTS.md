@@ -28,6 +28,8 @@ Enemy mapping the owner described (design intent, not implemented):
 | Orc full body, 15 R15 parts (`orc_body.py`) | uploaded draft, not studio verified |
 | Weapons (`docs/WEAPON-ARSENAL.md`) | own tracker there |
 
+Robelior kit (all four races, from the design sheets): [CHARACTER-KIT-PLAN.md](CHARACTER-KIT-PLAN.md), issues #32 and #338.
+
 ## Humans (incl. bandits) — session "Zugriff auf Blender-MCP", branch `feat/humanoid-enemy-models`
 
 | Item | State |
@@ -251,6 +253,8 @@ points at it. Kit fields: `kit`, `race`, `maxTriangles` (per kit, from the manif
 | `recolour` | colours this part may be dyed |
 | `itemId` | optional link into `src/shared/Eldoria/ItemData.luau`; no stat values are copied into the kit |
 
+**Extension fields of the Robelior kit** (`assets/characters/robelior-kit.parts.json`, hand-maintained, plan in [CHARACTER-KIT-PLAN.md](CHARACTER-KIT-PLAN.md)): `fits` (races: human, elf, dwarf, orc) with a `fitting` note per race, `sheet` (source design sheet), `owner` (character, clothing or weapons), `meshes` (planned mesh names) and `states`: `blender` (none, in-progress, done; done needs `blend` and `evidence`), `uploaded` (done needs `assetId` listed in `assets/catalog/roblox-asset-ids.md`, `sha256` of the uploaded file, `moderation`, `date`) and `usable` (done needs uploaded and `Approved` plus `place`, `date`, `evidence` from Studio on R15). Issues #32 and #338.
+
 The orc variant spec reads into the same shape through `orcKit` / `orcPreset` in `tools/kit-parts.mjs` (read-only,
 mesh refs keep the `~signature`, recipes as presets with every pick explicit); the orc parts file is described in the Orcs section.
 
@@ -270,28 +274,34 @@ proposed visual mapping. Every slot draws from its own random substream (`recipe
 Game-side code so R15 characters can wear composed people and orcs. **The kit plans (`CharacterKit`, `dressNpc`) are
 still not called**: spawner and race preview are unchanged, and no kit mesh library exists.
 
-`CharacterKitWear.wear` is wired for two other plans: the player figures of Elf and Orc (below, "Player figures") and
-the modular Dwarf parts ("Dwarf modular parts export").
+`CharacterKitWear.wear` is wired for two other plans: the player figures of Elf, Dwarf and Orc (below, "Player figures")
+and the modular Human parts ("Human player look").
 
 #### Player figures (Studio UNVERIFIED)
 
 - The player keeps the own R15 character (Humanoid, joints, Animate, scripts, HumanoidRootPart). The 15 body parts turn
   invisible and take the figure's part sizes and full attachment CFrames (rotation included, also in the joints'
-  C0/C1); the root joint takes the figure's rotation at the avatar's position. The figure's 15 `Skin_*` meshes are
-  welded on.
+  C0/C1); the root joint takes the figure's rotation at the avatar's position. The figure's `Skin_*` meshes (at least one
+  per part) are welded on.
   `player.Character` is not replaced and `ReplaceBodyPartR15` is not used.
 - `FigureLibrary.wearPlan(id)` gives the plan (`hideBody = true`, `layer.frame` = the template's `SkinWeld.C0`) and the
   template, which is passed to `wear` as the library (`ReviewStatus = "Approved"`).
 - `EldoriaRaceSystem` wears the chosen preset when built. Else it waits until the race's figures are settled (Elf: both
-  assets) and wears the first built one (male elf presets, then female). If that fails
+  assets) and wears the first built one (the elf man, then the women). If that fails
   or nothing is built, the look is today's. If the figure assets are still loading, the look is applied once more when
   they are there, without touching health or speed. Accessories, Shirt, Pants, ShirtGraphic and CharacterMesh are
   destroyed; the character attribute `EldoriaFigure` holds the preset id.
 - On a figure, worn armour is invisible except the offhand shield, and hair, face and skin choices are stored but not
   drawn. The figure choice is a session choice; it crosses realm gates (ADR 0024).
-- Dwarf players do not wear a figure preset but the modular parts (below); the roster dwarfs remain the DwarfOutlaw
-  enemies.
-- `InsertService:LoadAsset` for the four roster assets was verified in Studio only, not in a published place.
+- The figures: Robelior elf man (`robelior_elf_m_v1`, the default), dwarf (`robelior_dwarf_v1`) and orc (`robelior_orc_v1`),
+  and the eight female presets of the elf roster. `src/server/RobeliorRaceFigureManifest.luau` holds the three Robelior ones;
+  `tools/gen/characters/export_race_figure_manifest.py <JSON folder>` writes it: the joints are the reference R15 rig times
+  the part scales of each figure (dwarf: neck joint 0.3 studs lower), checked against the part centres of the JSON.
+- The old orc, dwarf and male elf presets of `RosterManifest` are no longer loaded or offered. A look that arrives with
+  one of their ids, or with parts of the Dwarf kit, falls back to the default figure (`PlayerLooks.seed` drops them).
+- Enemies: `OrcRaider`, `DwarfOutlaw` and `ElfRogue` wear the same three figures. The elf women are loaded with
+  `playerOnly`, so no enemy wears them, also not while the man is missing (then the `CreatureFactory` model is used).
+- `InsertService:LoadAsset` was verified in Studio only, not in a published place.
 
 | File | Role |
 |---|---|
@@ -380,8 +390,12 @@ them). Rules are in `tools/gen/characters/kit_split.py`, tests in `test_kit_spli
   inward; garments are fitted on the default head.
 - The export fails unless every preset, rebuilt from the parts, has the triangles and colours of its baked roster meshes.
 
-In the game: the upload is asset 74918127671778 and `src/server/KitManifest.luau` is a copy of the exported manifest.
-`FigureLibrary` loads it into a private mesh library (all 138 meshes or none; names, proportions within 3 %), `KitRules`
+**No longer loaded by the game since 2026-12-28:** Dwarf players wear the Robelior dwarf ("Player figures"). The upload, the
+manifest, the generators and the rules stay; the text below describes the wiring as it was (`FigureLibrary.KITS`/`RACE_KITS`
+entry `Dwarf` and the `kit*` slots of Dwarf in `LookData`).
+
+The upload is asset 74918127671778 and `src/server/KitManifest.luau` is a copy of the exported manifest.
+`FigureLibrary` loaded it into a private mesh library (all 138 meshes or none; names, proportions within 3 %), `KitRules`
 picks meshes and colours, `CharacterKitWear` wears them on the player's R15 character (`EldoriaFigure = "kit_dwarf"`).
 Players choose skin, face, hair or topknot (headgear: none or `dwarf_topknot`), hair colour, beard and outfit separately;
 the default is the forgemaster. Helmets are not a cosmetic choice: a worn `IronHelm` shows the kit headgear `dwarf_helm`,
@@ -784,7 +798,7 @@ earlier lineup is Blender only, not verified in Studio.
 
 - `option.colourway`: canonical colourway of an option (mesh keys), used when it has no `byOutfit`; humans need no `byOutfit`.
 - `manifest.bodyVariants = { base, shirt, trousers, shirt_trousers }`: body mesh lists that replace `slots.body`. `choice.outfit` and `choice.legs` select the key (nil or `"none"` counts as no shirt or no trousers); an outfit's `replacesBody` filters the list too.
-- Optional slots `beard`, `legs`, `shins`, `footwear` and `hairstyle`: a missing slot, nil choice key or `"none"` wears nothing. Layer order: body, face, hairstyle, beard, headgear, outfit, legs, shins, footwear. Only layers of the optional slots, beard and headgear carry `slot`; body, face and outfit layers do not. With `bodyVariants` the `outfit` slot needs a `none` option. The human generator's `torso` and `hair` slots are named `outfit` and `hairstyle` in the manifest. An unknown id in an optional slot wears nothing.
+- Optional slots `beard`, `legs`, `shins`, `footwear` and `hairstyle`: a missing slot, nil choice key or `"none"` wears nothing. Layer order: body, face, hairstyle, beard, headgear, outfit, legs, shins, footwear. Layers of the optional slots, beard, headgear and outfit carry `slot`; body and face layers do not. With `bodyVariants` the `outfit` slot needs a `none` option. The human generator's `torso` and `hair` slots are named `outfit` and `hairstyle` in the manifest. An unknown id in an optional slot wears nothing.
 - `hairstyle` meshes are dropped while `choice.headgear` is not `"none"`. It is independent of `slots.hair` (the headgear extra) and `choice.hair` (the rgb colour).
 - A `footwear` option may carry `hipHeight`, which overrides the outfit's.
 - `KitRules.problems()` checks all new mesh keys, the four variant keys and the `hipHeight` range (0 to 20 exclusive).
@@ -800,8 +814,9 @@ Export: `blender --background --factory-startup --disable-autoexec --python-exit
 A Human player wears the kit (assets 92413348831447 man, 71970169358468 woman) and picks body, skin tone, face, hairstyle, hair colour and, as
 a man, beard: character sheet (K), then Look.
 
-- `FigureLibrary.RACE_KITS` maps race and body to a `KITS` entry (`Human_m`, `Human_f`; `Dwarf` has one body). The worn figure is named in the
+- `FigureLibrary.RACE_KITS` maps race and body to a `KITS` entry (`Human_m`, `Human_f`). The worn figure is named in the
   attribute `EldoriaFigure` (`kit_human_m`, `kit_human_f`).
+- `KITS.Human_m_robelior` (two assets: `KitManifestRobeliorHumanM` base and `KitManifestRobeliorHumanMKnight`, ids `FigureLibrary.ROBELIOR_BASE_ASSET_ID` / `ROBELIOR_KNIGHT_ASSET_ID`) is not in `RACE_KITS`: `kitId` returns it for a male human once both assets built, else `Human_m`, else the legacy body (id 0 skips the load). While it is still loading, `kitReady` and `kitPlan` give nothing for a male human even if `Human_m` is built, so an early joiner waits (`awaitFigures`) and then gets the final kit. The knight pieces are folded into outfit `knight_lion` of a merged copy; `kitPlan` translates the whole look to Robelior ids, forces the knight outfit and sets headgear, legs, shins and footwear to `none`. UNVERIFIED in Studio.
 - `LookData` options with `body` exist for that body only. A stored choice of the other body stays stored and counts as unchosen, so
   `kitChoice` always returns ids of the worn body's manifest and changing the body back restores the look. A woman has no beard slot.
 - Clothes come only from worn items (`HumanKitClothes`): `LeatherCap` = cap, `IronHelm` = kettle hat, `LeatherJerkin` = outfit `trapper`,
@@ -811,19 +826,35 @@ a man, beard: character sheet (K), then Look.
 - If the asset of the chosen body does not load, the previous human look and its hair, face and skin slots are used.
 - Session only (#12); the choice for the selected race crosses realm gates.
 
-### Bandit kit (enemies; spawn and attack seen in a local Studio play test)
+### Bandit figures (enemies; Studio UNVERIFIED)
 
-`tools/gen/characters/export_bandit_kit.py` writes `kit_bandit.glb` (ignored by git) and `src/server/KitManifestBandit.luau`: 110 meshes in this
-format, without `bodyVariants`, plus `hairColours`, a random `order` per slot and `conflicts` (pairs that must not be worn together; `KitRules`
-does not read them). The upload is asset 121604607545293.
+Bandits (the Bandit Captain and the bandit of the first quest are the same type) wear one of six ready-made Robelior bandits
+(`robelior_bandit_a` to `_f`, wired in code, not walk-tested).
 
-- `FigureLibrary.ENEMY_KITS` maps the enemy type to manifest and asset (`Bandit`; the Bandit Captain has the same type). It is apart from
-  `KITS`, which lists player races; both take one entry per figure id.
-- `FigureLibrary.mix` picks one option per slot from `order` (none that conflicts with an earlier slot), a skin tone and one hair colour. The
+- `FigureLibrary.RACES` lists the six assets. `src/server/BanditFigureManifest.luau` holds their mesh sizes and offsets in the
+  `RosterManifest` shape, on the body of `KitManifestRobeliorHumanM`; `tools/gen/characters/export_bandit_manifest.py <JSON folder>`
+  writes it. The meshes carry bare part names; a second mesh of a part is `<Part>__2`.
+- `FigureLibrary.variantFor` picks the figure from the spawn seed among the loaded ones, so a spawn point keeps its figure.
+- Players do not wait for the bandit assets (`librarySettled`, `awaitLibrarySettled`); enemy spawners do. The first quest waits 6 s at most.
+
+While none of the six is built, bandits wear the Robelior male human, the kit the male human player wears:
+
+- `FigureLibrary.ENEMY_KITS` maps the enemy type to that entry of `KITS` (`Human_m_robelior`), an outfit and an outfit tint.
+- Per spawn the face, beard, hairstyle and skin tone come from the manifest options and the hair colour from the manifest presets. Every
+  bandit wears outfit `knight_lion`, no headgear; `outfitTint` (dark brown) is multiplied into the layers with `slot = "outfit"` only. The
   rolls are `EnemyStats.unit(seed, KIT_STREAM + slot)` on the server, so a spawn point keeps its look over respawns and servers.
 - `FigureLibrary.enemyModel` builds a new rigid R15 model per spawn, like the roster figures (`Source`, `RigStyle = "Parts"`). Only the mesh
   library stays in memory.
-- Spawners wait for `settled("Bandit")`. If the asset does not load or a mesh is missing, double or out of proportion, bandits keep the
-  `CreatureFactory` look and the server warns once.
+- Spawners wait for `settled("Bandit")`, which is settled when the six figures and the Robelior kit are done, however their loads end. If the kit is
+  not built either (an asset does not load, a mesh is missing, double or out of proportion), bandits keep the `CreatureFactory` look and the server warns once.
+
+### Earlier bandit kit (uploaded, no longer loaded by the game)
+
+`tools/gen/characters/export_bandit_kit.py` writes `kit_bandit.glb` (ignored by git) and `src/server/KitManifestBandit.luau`: 110 meshes in this
+format, without `bodyVariants`, plus `hairColours`, a random `order` per slot and `conflicts` (pairs that must not be worn together; `KitRules`
+does not read them). The upload is asset 121604607545293. Bandits wore it until 2026-12-28; the manifest and its tests stay.
+
+- `FigureLibrary.mix` picks one option per slot from `order` (none that conflicts with an earlier slot), a skin tone and one hair colour. Only
+  its tests use it now.
 - 13 of the 110 meshes are thinner than 0.05 studs at the imported scale (brows, broken nose details, ponytail band, linen sleeve). If the
   engine clamps them, the proportion check refuses the whole kit; check this first in Studio.

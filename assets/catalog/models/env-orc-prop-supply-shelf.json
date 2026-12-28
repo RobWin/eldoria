@@ -1,0 +1,33 @@
+{
+  "id": "env-orc-prop-supply-shelf",
+  "summary": "Orc supply shelf: open shelf of heavy light-timber posts with iron feet, a cap board, three shelf boards, dark back boards with a diagonal brace, two small sacks and a crate on the bottom shelf, clay jars with red and cream cloth lids and rope bands on the two upper shelves, a small skull and a ragged red cloth at the top.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "container",
+    "interior",
+    "jars",
+    "loot",
+    "orc",
+    "prop",
+    "search-only",
+    "searchable",
+    "shelf",
+    "storage",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors against a wall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-orc-prop-barrel-rack",
+      "env-orc-prop-chest",
+      "env-toyorc-sacks"
+    ]
+  },
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-orc-prop-supply-shelf.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Loot container, search-only (no moving part). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+}

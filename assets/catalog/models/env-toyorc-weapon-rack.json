@@ -1,0 +1,28 @@
+{
+  "id": "env-toyorc-weapon-rack",
+  "summary": "Heavy timber rack with crude axes, a spear and a cleaver, tusked posts.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "landscape",
+    "orc",
+    "rack",
+    "toy",
+    "war",
+    "weapons"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "camp ground",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toyorc-tent-small",
+      "env-toyorc-campfire",
+      "env-toyorc-clan-banner"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-weapon-rack.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed."
+}

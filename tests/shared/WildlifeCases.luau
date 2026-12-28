@@ -71,7 +71,12 @@ local function fakeAsset(s: any, entry: any, broken: string?): any
 	return asset
 end
 
-local function startLibrary(s: any, ids: { [string]: number }, broken: string?): (any, any, any, { string })
+local function startLibrary(
+	s: any,
+	ids: { [string]: number },
+	broken: string?,
+	extra: { [string]: any }?
+): (any, any, any, { string })
 	local library, figures = s.loadLibrary(), s.loadFigures()
 	local manifest = {}
 	for species, entry in s.manifest do
@@ -82,6 +87,8 @@ local function startLibrary(s: any, ids: { [string]: number }, broken: string?):
 	local assets = s.roblox.Instance.new("Folder")
 	local warnings: { string } = {}
 	library.start({
+		physics = extra and extra.physics,
+		players = extra and extra.players,
 		manifest = manifest,
 		figures = figures,
 		assets = assets,
@@ -858,8 +865,22 @@ local cases: { Case } = {
 				local spawned = library.spawnModel(species)
 				check(spawned ~= model, "a clone")
 				local fur = 0
+				local large = not table.find({ "Rabbit", "Wolf", "Hen", "Rooster", "Goose" }, species)
+				local blocker = spawned:FindFirstChild("Blocker")
+				check((blocker ~= nil) == large, `{species}: blocker`)
+				check(model:FindFirstChild("Blocker") == nil, "never on the template")
+				if blocker then
+					check(blocker.CanCollide and not blocker.CanTouch and not blocker.CanQuery, "solid only")
+					check(blocker.Massless and not blocker.Anchored and blocker.Transparency == 1, "unseen")
+					check(blocker.CollisionGroup == "AmbientBlocker", "group")
+					local weld = blocker:FindFirstChildOfClass("WeldConstraint")
+					check(weld.Part0 == spawned.PrimaryPart and weld.Part1 == blocker, "welded to the root")
+					local y = blocker.CFrame.Position.Y
+					check(math.abs(y - blocker.Size.Y / 2) < 1e-3, "stands on the ground")
+					check(y + blocker.Size.Y / 2 >= 3.5 - 1e-3, `{species}: reaches the torso`)
+				end
 				for _, item in spawned:GetDescendants() do
-					if item:IsA("BasePart") then
+					if item:IsA("BasePart") and item ~= blocker then
 						check(not item.CanCollide and not item.CanQuery and not item.CanTouch, "peaceful")
 					elseif item:IsA("SurfaceAppearance") then
 						fur += 1
@@ -867,6 +888,102 @@ local cases: { Case } = {
 				end
 				check(fur == #entry.parts, "fur in the clone")
 			end
+		end,
+	},
+	{
+		name = "wildlife collision: groups registered once, blockers collide with players only",
+		run = function(s)
+			local registered, matrix, registrations = { "Default" }, {}, 0
+			local physics = {}
+			function physics.IsCollisionGroupRegistered(_self: any, name: string): boolean
+				return table.find(registered, name) ~= nil
+			end
+			function physics.RegisterCollisionGroup(_self: any, name: string)
+				registrations += 1
+				table.insert(registered, name)
+			end
+			function physics.GetRegisteredCollisionGroups(_self: any): { any }
+				local out = {}
+				for _, name in registered do
+					table.insert(out, { name = name })
+				end
+				return out
+			end
+			function physics.CollisionGroupSetCollidable(_self: any, a: string, b: string, on: boolean)
+				check(a == "AmbientBlocker", "only the blocker row changes")
+				matrix[b] = on
+			end
+			startLibrary(s, {}, nil, { physics = physics })
+			startLibrary(s, {}, nil, { physics = physics })
+			check(registrations == 2, "registered once")
+			check(matrix.Players == true, "players")
+			check(matrix.Default == false and matrix.AmbientBlocker == false, "nothing else")
+		end,
+	},
+	{
+		name = "wildlife collision: player parts join the player group, also later ones; connections end",
+		run = function(s)
+			local open = 0
+			local function signal(): any
+				local handlers = {}
+				return {
+					Connect = function(_self: any, fn: any): any
+						table.insert(handlers, fn)
+						open += 1
+						return {
+							Disconnect = function()
+								table.remove(handlers, table.find(handlers, fn))
+								open -= 1
+							end,
+						}
+					end,
+					fire = function(...)
+						for _, fn in table.clone(handlers) do
+							fn(...)
+						end
+					end,
+				}
+			end
+			local function part(base: boolean): any
+				return {
+					CollisionGroup = "Default",
+					IsA = function(_self: any, _class: string): boolean
+						return base
+					end,
+				}
+			end
+			local function character(items: { any }): any
+				return {
+					DescendantAdded = signal(),
+					GetDescendants = function(): { any }
+						return items
+					end,
+				}
+			end
+			local first, other = part(true), part(false)
+			local body = character({ first, other })
+			local player = { Character = body, CharacterAdded = signal(), CharacterRemoving = signal() }
+			local players = {
+				PlayerAdded = signal(),
+				PlayerRemoving = signal(),
+				GetPlayers = function(): { any }
+					return { player }
+				end,
+			}
+			startLibrary(s, {}, nil, { players = players })
+			check(first.CollisionGroup == "Players", "present part")
+			check(other.CollisionGroup == "Default", "not a part")
+			local late = part(true)
+			body.DescendantAdded.fire(late)
+			check(late.CollisionGroup == "Players", "added part")
+			local nextPart = part(true)
+			player.CharacterAdded.fire(character({ nextPart }))
+			check(nextPart.CollisionGroup == "Players", "respawn")
+			local stale = part(true)
+			body.DescendantAdded.fire(stale)
+			check(stale.CollisionGroup == "Default", "old character let go")
+			players.PlayerRemoving.fire(player)
+			check(open == 2, "only PlayerAdded and PlayerRemoving stay")
 		end,
 	},
 	{

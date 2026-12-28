@@ -51,18 +51,24 @@ Deer, roe deer, rabbit and wolf models (Roblox assets 102685037446303, 111552405
 
 ## KayKit Character Animations
 
-- Used for ONE committed clip only: `HarvestMine` (harvest.mine, clip `Pickaxing`, first swing).
+- Used for four committed clips: `HarvestMine` (harvest.mine, clip `Pickaxing`, first swing), `CombatChop` (combat.chop,
+  `Melee_1H_Attack_Chop`), `CombatSliceDiagonal` (combat.sliceDiagonal, `Melee_1H_Attack_Slice_Diagonal`) and
+  `CombatSliceHorizontal` (combat.sliceHorizontal, `Melee_1H_Attack_Slice_Horizontal`).
 - Source: https://kaylousberg.itch.io/kaykit-character-animations, version "Free 1.1" (archive `KayKit_Character_Animations_1.1.zip`,
   14858957 bytes, sha256 `65882f31f905ad2e953819648a59287cdeab8f623908d5ef701971d3758be20f`), author Kay Lousberg.
 - Licence: CC0 1.0 (Creative Commons Zero). Licence text found inside the archive (`License.txt`) states CC0; crediting
   "Kay Lousberg, www.kaylousberg.com" is not mandatory but given here.
 - Use: the pack is downloaded into the git-ignored `.cache/` by `tools/anim/fetch.py` and is not committed. The committed
-  derivative is the converted keyframe data `src/shared/Eldoria/AnimationClips/HarvestMine.luau` (see `assets/animations/manifest.json`).
+  derivative is the converted keyframe data of these modules in `src/shared/Eldoria/AnimationClips/` (see `assets/animations/manifest.json`).
 
 ## Quaternius Universal Animation Library 2 [Standard]
 
 - Used for the committed clips `HarvestChop` (harvest.chop, `TreeChopping_Loop`, first cycle, from `UAL2_Standard.glb`, not the
-  root-motion `_RM` file) and `HarvestGather` (harvest.gather, `Farm_Harvest`).
+  root-motion `_RM` file) `HarvestGather` (harvest.gather, `Farm_Harvest`), `ShieldIdle` (shield.idle, `Idle_Shield_Loop`),
+  `ShieldHit` (shield.hit, `Shield_OneShot`), `EnemyZombieIdle` (enemy.zombieIdle, `Zombie_Idle_Loop`), `EnemyZombieWalk`
+  (enemy.zombieWalk, `Zombie_Walk_Fwd_Loop`), `EnemyZombieAttack` (enemy.zombieAttack, `Zombie_Scratch`) and `EnemyAttack`
+  (enemy.attack, `Sword_Regular_A` followed by `Sword_Regular_A_Rec`), all from `UAL2_Standard.glb`. The root-motion twin
+  `UAL2_Standard_RM.glb` is read only to measure the travel of the two enemy loops.
 - Source: https://quaternius.itch.io/universal-animation-library-2 (free "Standard" pack), author Quaternius. Archive checked by
   `tools/anim/fetch.py`: 18735003 bytes, sha256 `4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68`.
 - Licence: `Universal Animation Library 2[Standard]/License.txt` inside the archive states "CC0 1.0 Universal (CC0 1.0) Public
@@ -78,6 +84,7 @@ Deer, roe deer, rabbit and wolf models (Roblox assets 102685037446303, 111552405
   (movement.sprint, `Sprint_Loop`), `MovementJumpStart` (movement.jumpStart, `Jump_Start`), `MovementFall` (movement.fall,
   `Jump_Loop`) and `MovementLand` (movement.land, `Jump_Land`). The root-motion twin `UAL1_Standard_RM.glb` is read only to measure
   the travel of the loop clips (the speed in `assets/animations/manifest.json`); no clip is derived from its poses.
+- Also used for the enemy hit reaction `EnemyHit` (enemy.hit, `Hit_Chest`, from `UAL1_Standard.glb`).
 - Source: https://quaternius.itch.io/universal-animation-library (free "Standard" pack), author Quaternius. Archive checked by
   `tools/anim/fetch.py`: 15904933 bytes, sha256 `cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724`.
 - Licence: `Universal Animation Library[Standard]/License.txt` inside the archive states "CC0 1.0 Universal (CC0 1.0) Public

@@ -49,6 +49,7 @@ end
 
 local UiLayout = loadShared("UiLayout")
 local UiTheme = loadShared("UiTheme")
+local Loc = loadShared("Loc")
 
 local palette = UiTheme.palette
 local GAP = 3
@@ -57,6 +58,8 @@ local TITLE_H = 28
 local LABEL_H = 20
 local BUTTON_H = 26
 local INFO_H = 20
+local TOUCH_MIN_PX = 48 -- phone: footer buttons at least this tall on screen
+local TOUCH_TEXT = 16
 local BOX_CELL = 44 -- container entry cell
 local BOX_COLS = 6
 local BOX_ROWS = 6
@@ -72,10 +75,12 @@ local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
 
--- opts: gui (ScreenGui), kit (UiKit), onToast(message, colorName), send(cmd) -> boolean.
+-- opts: gui (ScreenGui), kit (UiKit), onToast(message, colorName), send(cmd) -> boolean,
+-- skin (UiRaceSkin, optional: the race art).
 function Panel.init(opts)
 	local gui = opts.gui
 	local kit = opts.kit
+	local skin = opts.skin
 	local send = opts.send or function()
 		return false
 	end
@@ -89,10 +94,17 @@ function Panel.init(opts)
 	local own = { stacks = {}, cols = 10, rows = 6, hasSnapshot = false }
 	local connections = {}
 	local rootFrame, boxScroll, ownFrame, takeAllBtn, statusLabel
+	local entryButtons = {} -- [index in model.items] = button; rebuilt by redrawBox
+	local hintLabel
 	local ownCells = {} -- { frame, itemId } per stack of the own inventory; rebuilt by redrawOwn
 	local builtCols, builtRows = 0, 0
 	local panelW = 0
 	local panelH = 0
+	local baseH = 0 -- panelH without the footer button row (touch layout solves the row height)
+	local builtTouch = false
+	local builtButtonH = BUTTON_H
+	local takeOneMode = false -- touch: a tap on an entry takes one unit while on
+	local takeOneBtn = nil
 	local drag = nil -- { bagId, itemId, count, sx, sy, active, ghost, conn } while a press is pending/active
 	local dragReleasedAt = -math.huge -- os.clock() of the last active-drag release; suppresses only the click right after it
 	local CLICK_AFTER_DRAG = 0.2 -- seconds
@@ -137,6 +149,9 @@ function Panel.init(opts)
 		count.TextXAlignment = Enum.TextXAlignment.Right
 		count.Text = text
 		count.ZIndex = 3
+		if skin then
+			skin.text(count)
+		end
 		count.Parent = parent
 	end
 
@@ -147,6 +162,14 @@ function Panel.init(opts)
 			kit.styleMixedCell(f, "normal", { corner = 5 })
 		else
 			kit.styleCell(f, rarity or kit.rarityOf(itemId), "normal", { corner = 5 })
+		end
+		if skin and f.Name == "Entry" then -- the 28 px own grid keeps the plain cell styling
+			skin.cell(f, {
+				rarity = rarity or kit.rarityOf(itemId),
+				mixed = rarity == false,
+				width = f.Size.X.Offset,
+				height = f.Size.Y.Offset,
+			})
 		end
 	end
 
@@ -168,7 +191,7 @@ function Panel.init(opts)
 	end
 
 	local function styleBox(f, itemId, rarity)
-		f.BackgroundColor3 = rgb(palette.panel)
+		f.BackgroundColor3 = if skin then skin.color("cell") else rgb(palette.panel)
 		f.BorderSizePixel = 0
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0, 5)
@@ -178,12 +201,85 @@ function Panel.init(opts)
 
 	-- ----- positioning -----
 
+	local baseZ = 1 -- ZIndex of the root frame outside compact mode
+	local scaleObj = nil -- UIScale child, only while the view is compact (small screens)
+	local curScale = 1
+
+	-- Touch layout only for a touch-preferred device. Evaluated on open/resize (no listener of its own).
+	local function touchPreferred()
+		return UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	end
+
+	local function localeId()
+		local players = game:GetService("Players")
+		local p = players and players.LocalPlayer
+		return p and p.LocaleId or nil
+	end
+
+	local function padPreferred()
+		local preferred = UserInputService.PreferredInput
+		return preferred == Enum.PreferredInput.Gamepad or preferred == Enum.PreferredInput.MicroGamepad
+	end
+
+	-- The hint line follows the input; its place and size are the same for all.
+	local function refreshHint()
+		if not hintLabel then
+			return
+		end
+		local key = if builtTouch then "loot.touchHint" elseif padPreferred() then "loot.padHint" else nil
+		hintLabel.Text = key and Loc.format(key, nil, localeId()) or UiLayout.LOOT_TAKE_HINT
+	end
+
+	-- Footer button height in design pixels for the current view.
+	local function wantedButtonH(touch)
+		if not touch then
+			return BUTTON_H
+		end
+		local view = gui.AbsoluteSize
+		if not UiLayout.compactView(view.X, view.Y) then
+			return TOUCH_MIN_PX
+		end
+		return UiLayout.touchButtonHeight(view.X, view.Y, panelW, baseH, TOUCH_MIN_PX) or TOUCH_MIN_PX
+	end
+
+	local cancelDrag, rebuildForInput -- set below
+
+	-- Desktop: centred, clear of the grid. Compact view (small screens): the whole window is fitted into
+	-- the view with a UIScale and centred; the grid is moved away meanwhile, so gridRightEdge is ignored.
 	local function applyPosition()
 		if not rootFrame then
 			return
 		end
+		local touch = touchPreferred()
+		if touch ~= builtTouch or wantedButtonH(touch) ~= builtButtonH then
+			rebuildForInput() -- builds a fresh frame and calls applyPosition again with matching state
+			return
+		end
+		refreshHint()
+		local view = gui.AbsoluteSize
+		if UiLayout.compactView(view.X, view.Y) then
+			curScale = UiLayout.fitScale(view.X - 16, view.Y - 16, panelW, panelH)
+			if not scaleObj then
+				scaleObj = Instance.new("UIScale")
+				scaleObj.Parent = rootFrame
+			end
+			scaleObj.Scale = curScale
+			rootFrame.ZIndex = 10
+			rootFrame.AnchorPoint = Vector2.new(0, 0)
+			rootFrame.Position = UDim2.fromOffset(
+				math.max(0, (view.X - panelW * curScale) / 2),
+				math.max(0, (view.Y - panelH * curScale) / 2)
+			)
+			return
+		end
+		curScale = 1
+		if scaleObj then
+			scaleObj:Destroy()
+			scaleObj = nil
+		end
+		rootFrame.ZIndex = baseZ
 		local right = if gridRightEdge then gridRightEdge() else nil
-		local x = UiLayout.lootPanelX(gui.AbsoluteSize.X, panelW, right or 0, right ~= nil)
+		local x = UiLayout.lootPanelX(view.X, panelW, right or 0, right ~= nil)
 		rootFrame.AnchorPoint = Vector2.new(0, 0.5)
 		rootFrame.Position = UDim2.new(0, x, 0.5, 0)
 	end
@@ -196,7 +292,7 @@ function Panel.init(opts)
 		return m.X - inset.X, m.Y - inset.Y
 	end
 
-	local function cancelDrag()
+	function cancelDrag()
 		local d = drag
 		drag = nil
 		if not d then
@@ -287,7 +383,7 @@ function Panel.init(opts)
 			for cx = 0, own.cols - 1 do
 				local cell = Instance.new("Frame")
 				cell.Name = "Cell"
-				cell.BackgroundColor3 = rgb(palette.backgroundDeep)
+				cell.BackgroundColor3 = if skin then skin.color("button") else rgb(palette.backgroundDeep)
 				cell.BorderSizePixel = 0
 				local r = UiLayout.footprintRect(cx, cy, 1, 1, OWN_CELL, OWN_GAP)
 				cell.Position = UDim2.fromOffset(r.x, r.y)
@@ -310,11 +406,24 @@ function Panel.init(opts)
 		end
 	end
 
+	-- Index of the entry selected with a gamepad, nil when the selection is elsewhere.
+	local function selectedEntry()
+		local object = GuiService.SelectedObject
+		for index, button in pairs(entryButtons) do
+			if button == object then
+				return index
+			end
+		end
+		return nil
+	end
+
 	local function redrawBox()
 		if not boxScroll then
 			return
 		end
+		local selectedIndex = if model.open then selectedEntry() else nil
 		clearChildren(boxScroll)
+		entryButtons = {}
 		local placed, rows = UiLayout.lootPack(model.items, BOX_COLS)
 		local blocked = model.closing
 		for _, p in ipairs(placed) do
@@ -344,7 +453,9 @@ function Panel.init(opts)
 				end
 				local shift = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
 					or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
-				local cmd = UiLayout.lootClickCmd(model, index, shift)
+				local cmd = if takeOneMode
+					then UiLayout.lootTakeCmd(model, index, 1)
+					else UiLayout.lootClickCmd(model, index, shift)
 				if cmd then
 					send(cmd) -- the next loot push shows what really happened
 				end
@@ -356,12 +467,14 @@ function Panel.init(opts)
 				end
 			end)
 			b.Parent = boxScroll
-			if UiLayout.lootShowTakeOne(it) then
+			entryButtons[index] = b
+			if UiLayout.lootShowTakeOne(it) and not builtTouch then
 				-- A separate button ABOVE the entry (higher ZIndex, sibling, not a child): its click is
 				-- consumed by this button and never also fires the whole-entry take.
 				local one = Instance.new("TextButton")
 				one.Name = "TakeOne"
 				one.Text = "1"
+				one.Selectable = false -- a gamepad takes one with ButtonX
 				one.Font = Enum.Font.GothamBold
 				one.TextSize = 11
 				one.TextColor3 = rgb(palette.accent)
@@ -380,11 +493,21 @@ function Panel.init(opts)
 						send(cmd)
 					end
 				end)
+				if skin then
+					skin.text(one)
+					one.BackgroundColor3 = skin.color("button")
+				end
 				one.Parent = boxScroll
 			end
 		end
 		local canvasH = if rows > 0 then rows * BOX_CELL + (rows - 1) * GAP else 0
 		boxScroll.CanvasSize = UDim2.fromOffset(0, canvasH)
+		-- The entries are built anew: the selection stays at its place; a taken last entry gives it to the one before.
+		-- Without entries EldoriaInput selects the first button of the window.
+		local again = selectedIndex and entryButtons[math.min(selectedIndex, #model.items)]
+		if again then
+			GuiService.SelectedObject = again
+		end
 	end
 
 	local function refreshControls()
@@ -401,6 +524,11 @@ function Panel.init(opts)
 		if rootFrame then
 			rootFrame:Destroy()
 		end
+		scaleObj = nil -- went with the old frame
+		cancelDrag()
+		takeOneMode = false
+		takeOneBtn = nil
+		local touch = touchPreferred()
 		local boxW = BOX_COLS * BOX_CELL + (BOX_COLS - 1) * GAP
 		local boxH = BOX_ROWS * BOX_CELL + (BOX_ROWS - 1) * GAP
 		local ownW = own.cols * OWN_CELL + (own.cols - 1) * OWN_GAP
@@ -409,7 +537,14 @@ function Panel.init(opts)
 		local areaH = math.max(boxH, ownH)
 		local buttonsY = bodyY + areaH + PAD
 		panelW = PAD + boxW + MID_GAP + ownW + PAD
-		panelH = buttonsY + BUTTON_H + 2 * INFO_H + PAD
+		baseH = buttonsY + 2 * INFO_H + PAD
+		panelH = baseH + BUTTON_H
+		local buttonH = BUTTON_H
+		if touch then
+			buttonH = wantedButtonH(true)
+			panelH = baseH + buttonH
+		end
+		builtTouch, builtButtonH = touch, buttonH
 		rootFrame = kit.panel({
 			parent = gui,
 			name = "LootPanel",
@@ -420,6 +555,7 @@ function Panel.init(opts)
 			visible = model.open,
 		})
 		CollectionService:AddTag(rootFrame, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
+		baseZ = rootFrame.ZIndex
 
 		local function label(text, x, w)
 			local l = Instance.new("TextLabel")
@@ -432,6 +568,9 @@ function Panel.init(opts)
 			l.TextColor3 = rgb(palette.textDim)
 			l.TextXAlignment = Enum.TextXAlignment.Left
 			l.Text = text
+			if skin then
+				skin.text(l, "textDim")
+			end
 			l.Parent = rootFrame
 		end
 		label("Container", PAD, boxW)
@@ -439,6 +578,7 @@ function Panel.init(opts)
 
 		boxScroll = Instance.new("ScrollingFrame")
 		boxScroll.Name = "Container"
+		boxScroll.Selectable = false -- its entries are the targets of a gamepad, not the list itself
 		boxScroll.BackgroundTransparency = 1
 		boxScroll.BorderSizePixel = 0
 		boxScroll.Position = UDim2.fromOffset(PAD, bodyY)
@@ -458,17 +598,21 @@ function Panel.init(opts)
 			local b = Instance.new("TextButton")
 			b.Name = text .. "Button"
 			b.Position = UDim2.fromOffset(PAD + x, buttonsY)
-			b.Size = UDim2.fromOffset(110, BUTTON_H)
+			b.Size = UDim2.fromOffset(110, buttonH)
 			b.BackgroundColor3 = rgb(palette.panelLight)
 			b.BorderSizePixel = 0
 			b.Font = Enum.Font.GothamBold
-			b.TextSize = 13
+			b.TextSize = if touch then TOUCH_TEXT else 13
 			b.TextColor3 = rgb(palette.accent)
 			b.Text = text
 			b.Parent = rootFrame
 			local c = Instance.new("UICorner")
 			c.CornerRadius = UDim.new(0, 5)
 			c.Parent = b
+			if skin then
+				b.ZIndex = 3 -- above the window art (its frame image goes one below)
+				skin.button(b)
+			end
 			b.MouseButton1Click:Connect(onClick)
 			return b
 		end
@@ -478,11 +622,19 @@ function Panel.init(opts)
 		makeButton("Close [Esc]", 118, function()
 			controller.close()
 		end)
+		if touch then
+			takeOneBtn = makeButton("Take one", 236, function()
+				takeOneMode = not takeOneMode
+				takeOneBtn.TextTransparency = if takeOneMode then 0 else 0.45
+			end)
+			takeOneBtn.Text = Loc.format("loot.takeOne", nil, localeId()) or "Take one"
+			takeOneBtn.TextTransparency = 0.45
+		end
 
 		statusLabel = Instance.new("TextLabel")
 		statusLabel.Name = "Status"
 		statusLabel.BackgroundTransparency = 1
-		statusLabel.Position = UDim2.fromOffset(PAD, buttonsY + BUTTON_H)
+		statusLabel.Position = UDim2.fromOffset(PAD, buttonsY + buttonH)
 		statusLabel.Size = UDim2.fromOffset(boxW + MID_GAP + ownW, INFO_H)
 		statusLabel.Font = Enum.Font.Gotham
 		statusLabel.TextSize = 12
@@ -493,17 +645,33 @@ function Panel.init(opts)
 		local hint = Instance.new("TextLabel")
 		hint.Name = "Hint"
 		hint.BackgroundTransparency = 1
-		hint.Position = UDim2.fromOffset(PAD, buttonsY + BUTTON_H + INFO_H)
+		hint.Position = UDim2.fromOffset(PAD, buttonsY + buttonH + INFO_H)
 		hint.Size = UDim2.fromOffset(boxW + MID_GAP + ownW, INFO_H)
 		hint.Font = Enum.Font.Gotham
 		hint.TextSize = 12
 		hint.TextColor3 = rgb(palette.textDim)
 		hint.TextXAlignment = Enum.TextXAlignment.Left
-		hint.Text = UiLayout.LOOT_TAKE_HINT
 		hint.Parent = rootFrame
+		hintLabel = hint
+		refreshHint()
+		if skin then
+			skin.text(statusLabel, "textDim")
+			skin.text(hint, "textDim")
+			skin.panel(rootFrame, panelW, panelH)
+		end
 
 		builtCols, builtRows = own.cols, own.rows
 		applyPosition()
+	end
+
+	rebuildForInput = function()
+		buildFrame()
+		if rootFrame then
+			rootFrame.Visible = model.open
+			redrawBox()
+			redrawOwn()
+			refreshControls()
+		end
 	end
 
 	local function redraw()
@@ -530,8 +698,20 @@ function Panel.init(opts)
 		end
 	end
 
+	-- Gamepad: one unit of the selected entry.
+	function controller.takeOneSelected()
+		local cmd = UiLayout.lootTakeCmd(model, selectedEntry(), 1)
+		if cmd then
+			send(cmd)
+		end
+	end
+
 	function controller.close()
 		cancelDrag()
+		takeOneMode = false
+		if takeOneBtn then
+			takeOneBtn.TextTransparency = 0.45
+		end
 		local cmd = UiLayout.lootCloseCmd(model)
 		if cmd then
 			send(cmd)
@@ -542,7 +722,14 @@ function Panel.init(opts)
 	-- ----- fed by EldoriaInventoryGrid (messages are already validated there) -----
 
 	function controller.onLoot(msg)
+		local previousBag = model.bagId
 		if UiLayout.lootApply(model, msg) then
+			if model.bagId ~= previousBag then
+				takeOneMode = false
+				if takeOneBtn then
+					takeOneBtn.TextTransparency = 0.45
+				end
+			end
 			if drag and drag.bagId ~= model.bagId then
 				cancelDrag() -- another bag replaced the window
 			end
@@ -553,6 +740,10 @@ function Panel.init(opts)
 	function controller.onLootClosed(msg)
 		if UiLayout.lootApplyClosed(model, msg) then
 			cancelDrag()
+			takeOneMode = false
+			if takeOneBtn then
+				takeOneBtn.TextTransparency = 0.45
+			end
 			redraw()
 		end
 	end
@@ -592,11 +783,12 @@ function Panel.init(opts)
 		end
 		local pos, anchor = rootFrame.Position, rootFrame.AnchorPoint
 		local view = gui.AbsoluteSize
+		local w, h = panelW * curScale, panelH * curScale
 		return {
-			x = pos.X.Scale * view.X + pos.X.Offset - anchor.X * panelW,
-			y = pos.Y.Scale * view.Y + pos.Y.Offset - anchor.Y * panelH,
-			w = panelW,
-			h = panelH,
+			x = pos.X.Scale * view.X + pos.X.Offset - anchor.X * w,
+			y = pos.Y.Scale * view.Y + pos.Y.Offset - anchor.Y * h,
+			w = w,
+			h = h,
 		}
 	end
 

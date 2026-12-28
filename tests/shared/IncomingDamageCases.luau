@@ -42,7 +42,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "IncomingDamage: the hook receives player, raw, source, attacker position and direction (nil when unknown)",
+		name = "IncomingDamage: the hook receives player, raw, source, attacker position, direction and mob (nil when unknown)",
 		run = function(s)
 			local m = s.load()
 			local player, position = {}, {}
@@ -59,11 +59,15 @@ local cases: { Case } = {
 			expect(seen[5] == nil, "no direction")
 			m.apply(player, 10, "melee", position, "overhead")
 			expect(seen[4] == position and seen[5] == "overhead", "attack direction as the 5th argument")
+			expect(seen[6] == nil, "no mob")
+			local mob = {}
+			m.apply(player, 10, "mob", position, nil, mob)
+			expect(seen[5] == nil and seen[6] == mob, "the mob as the 6th argument")
 			-- Both callers pass the ATTACKER's position, never the victim's.
 			expect(
 				count(
 					s.read(MOBS),
-					'local root = mobRoot(s.model)\n\tlocal dealt = IncomingDamage.apply(target, attackDamage, "mob", root and root.Position)'
+					'local root = mobRoot(s.model)\n\tlocal dealt =\n\t\tIncomingDamage.apply(target, attackDamage, "mob", root and root.Position, direction, s.model)'
 				) == 1,
 				"Mobs"
 			)
@@ -224,7 +228,7 @@ local cases: { Case } = {
 			expect(
 				count(
 					movement,
-					"require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition, direction)"
+					"require(root.systems.IncomingDamage).set(function(player, raw, src, attackerPosition, direction, mob)"
 				) == 1,
 				"set inside startMovement"
 			)
@@ -239,21 +243,21 @@ local cases: { Case } = {
 			local startAt = string.find(movement, "movement.start()", 1, true)
 			local blockAt = string.find(
 				movement,
-				"local guard, broke = movement.tryBlock(player, raw, attackerPosition, direction)\n\t\t\tif guard then\n",
+				"local guard, broke, through = movement.tryBlock(player, raw, attackerPosition, direction, src)\n\t\t\tif guard then\n",
 				hookAt,
 				true
 			)
-			-- The shield wear in between is in a pcall and has no way out of its own: the block always ends in return 0.
+			-- The shield wear in between is in a pcall and has no way out of its own: the block always ends in this return.
 			local blockEnd = string.find(
 				movement,
-				"\n\t\t\t\treturn 0, outcome\n\t\t\tend\n\t\t\tlocal dealt = armorMitigation(player, raw)",
+				"\n\t\t\t\treturn passed, outcome\n\t\t\tend\n\t\t\tlocal dealt = armorMitigation(player, raw)",
 				blockAt,
 				true
 			)
 			-- The victim's message has its own pcall: a raise in the hook would deal the raw damage.
 			expect(count(movement, "pcall(Combat.tellVictim,") == 1, "guarded message")
 			expect(count(movement, "Combat.tellVictim") == 2, "named only there and in its comment")
-			expect(blockEnd ~= nil, "a blocked hit returns 0")
+			expect(blockEnd ~= nil, "a blocked hit returns what passed the guard")
 			expect(
 				count(string.sub(movement, blockAt :: number, blockEnd :: number), "return") == 0,
 				"no other return in the block branch"
@@ -264,7 +268,7 @@ local cases: { Case } = {
 					and armorAt ~= nil
 					and dodgeAt < blockAt
 					and blockAt < armorAt,
-				"dodging, then the shield block, return 0 before armor"
+				"dodging, then the shield block, return before armor"
 			)
 			expect(startAt ~= nil and hookAt < startAt, "hook installed before Movement.start")
 			-- startEquipment only fills the armor half (byte-identical mitigation) and resets it on failure.

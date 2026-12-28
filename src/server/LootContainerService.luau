@@ -1,7 +1,7 @@
 --!strict
 --[[
 	The one server authority over loot containers: treasure chests (EldoriaLootChests) and the containers in houses
-	(HouseContainers). ContainerAccess decides from where a player may take something. Per container it owns the state (WorldGrantRules), asks the guards of the site (CampGuards),
+	(HouseContainers) and placed by hand (PlacedContainers). ContainerAccess decides from where a player may take something. Per container it owns the state (WorldGrantRules), asks the guards of the site (CampGuards),
 	grants through the EldoriaGrantItem bridge and refills after REFILL_SECONDS. Clients only trigger a prompt.
 	Fail closed: without the bridge, with living guards or after a refused grant the loot stays in the container.
 	The state is local to the closure and never an attribute: attributes replicate.
@@ -25,6 +25,10 @@ export type Spec = {
 	isOpen: (() -> boolean)?, -- a lid the player has to open first
 	onEmptied: (() -> ())?,
 	onRefilled: (() -> ())?,
+	-- Only this player may use the container (a one-time chest of one player). Asked before anything is said about
+	-- the content and again before every grant; nil = everybody.
+	allowed: ((player: any) -> boolean)?,
+	noRefill: boolean?, -- a one-time container: once emptied it is never refilled
 }
 
 local LootContainerService = {}
@@ -60,16 +64,19 @@ local function inReach(player: any, prompt: any): boolean
 	return (root.Position - host.Position).Magnitude <= prompt.MaxActivationDistance + REACH_SLACK
 end
 
-function LootContainerService.attach(spec: Spec)
+-- Returns the detach: afterwards the container answers nobody any more.
+function LootContainerService.attach(spec: Spec): () -> ()
 	local prompt = spec.prompt
 	local state = WorldGrantRules.newContainer()
 	local function notify(player: any, message: any, color: string) -- a string or { key, args } of the Loc catalog
 		Remotes.Notify:FireClient(player, message, color)
 	end
 	local function usable(player: any): boolean
-		return inReach(player, prompt) and (spec.isOpen == nil or spec.isOpen())
+		return inReach(player, prompt)
+			and (spec.isOpen == nil or spec.isOpen())
+			and (spec.allowed == nil or spec.allowed(player) == true)
 	end
-	prompt.Triggered:Connect(function(player: any)
+	local triggered = prompt.Triggered:Connect(function(player: any)
 		if not usable(player) then
 			return
 		end
@@ -126,6 +133,9 @@ function LootContainerService.attach(spec: Spec)
 		if spec.onEmptied then
 			spec.onEmptied()
 		end
+		if spec.noRefill == true then
+			return
+		end
 		task.delay(LootContainerService.REFILL_SECONDS, function()
 			if prompt.Parent then
 				WorldGrantRules.refill(state)
@@ -135,6 +145,9 @@ function LootContainerService.attach(spec: Spec)
 			end
 		end)
 	end)
+	return function()
+		triggered:Disconnect()
+	end
 end
 
 return LootContainerService

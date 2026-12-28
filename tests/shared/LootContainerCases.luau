@@ -69,6 +69,8 @@ local function setup(s: any, options: any): any
 		guard = options.guard,
 		label = "crate",
 		isOpen = options.isOpen,
+		allowed = options.allowed,
+		noRefill = options.noRefill,
 		roll = function(): any
 			w.rolls += 1
 			return options.roll(w.rolls)
@@ -115,6 +117,51 @@ local cases: { Case } = {
 			check(w.refilled == 1, "refilled")
 			w.search()
 			check(w.rolls == 2 and #w.env.delays == 2, "the refill rolls once")
+		end,
+	},
+	{
+		name = "loot container: an owner-bound one-time chest refuses others silently, is checked per grant and never refills",
+		run = function(s)
+			local owner = newPlayer(3)
+			local stranger = newPlayer(2)
+			local asked = 0
+			local w = setup(s, {
+				allowed = function(who: any): boolean
+					asked += 1
+					return who == owner
+				end,
+				noRefill = true,
+				roll = function(): any
+					return { { itemId = "LeatherCap", count = 1 } }
+				end,
+			})
+			w.search(stranger)
+			check(
+				#w.asked == 0 and #w.env.notices == 0 and w.rolls == 0,
+				"a stranger learns and gets nothing"
+			)
+			w.search(owner)
+			check(
+				#w.asked == 1 and w.asked[1].player == owner and w.asked[1].itemId == "LeatherCap",
+				"owner granted"
+			)
+			check(asked >= 3, "asked before the content and again before the grant")
+			check(w.emptied == 1 and #w.env.delays == 0, "emptied once, no refill scheduled")
+			w.search(owner)
+			check(#w.asked == 1, "nothing a second time")
+			-- Allowed turns false between the first check and the grant: no grant, the loot stays.
+			local revoked = false
+			local v = setup(s, {
+				allowed = function(): boolean
+					return not revoked
+				end,
+				roll = function(): any
+					revoked = true
+					return { { itemId = "LeatherCap", count = 1 } }
+				end,
+			})
+			v.search()
+			check(#v.asked == 0, "no grant after the permission was lost")
 		end,
 	},
 	{
@@ -367,8 +414,8 @@ local cases: { Case } = {
 			)
 			check(has(chests, "HouseLootRules.rolls(math.random, rollRare)"), "house loot")
 			local houses = s.read("src/server/HouseContainers.luau")
-			check(has(houses, "HouseLayout.allowance(containers)"), "caps")
-			check(has(houses, "model:AddTag(TAG)") and has(houses, "isOpen = isOpen"), "opened first")
+			check(has(houses, "HouseLayout.allowance(ContainerUse.used())"), "caps")
+			check(has(houses, "model:AddTag(TAG)") and has(houses, "opens = true"), "opened first")
 			check(
 				has(houses, 'model:SetAttribute("Doorway", false)'),
 				"a player beside a lid does not hold it open"

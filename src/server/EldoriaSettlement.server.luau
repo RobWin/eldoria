@@ -1,8 +1,9 @@
 --[[
 	Eldoria - Settlement chest (server wiring, issue #2). SESSION-ONLY test slice: nothing is saved.
 	All rules live in ReplicatedStorage.Eldoria.SettlementSession; this script supplies the world
-	reads, the chest with its ProximityPrompt and the remotes. Items leave the inventory through the
-	SurvivorCore port and return through the one world grant bridge (ServerStorage.EldoriaGrantItem).
+	reads, the chest with its ProximityPrompt and the remotes. What lies in the chest are entries of the item
+	ledger (ADR 0027 slice 4a), reached through the SurvivorCore port; a withdrawal runs through the one world grant
+	bridge (ServerStorage.EldoriaGrantItem), which tells telemetry and the client.
 	See docs/evaluation/SETTLEMENT-PLAYTEST.md.
 ]]
 
@@ -182,18 +183,24 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 		return LiveConfig.getGlobal(Tuning.KEYS.STASH_CAPACITY)
 	end,
 	projection = Port.projection,
-	-- The weapon records move with the units (Port.stashRemove / Port.stashGrant).
-	remove = Port.stashRemove,
-	grant = function(player, itemId, count)
-		if not grantBridge then
-			return false, "unavailable"
-		end
-		return Port.stashGrant(player, itemId, count, function()
-			return WorldGrantRules.normalize(
-				pcall(grantBridge.Invoke, grantBridge, player, itemId, count, "stash")
-			)
-		end)
-	end,
+	pay = Port.stashPay,
+	stash = {
+		entries = Port.stashEntries,
+		-- The weapon records move with the units (inside Port.stashDeposit, and Port.stashGrant).
+		deposit = Port.stashDeposit,
+		withdraw = function(player, itemId, count, change)
+			if not grantBridge then
+				return false, "unavailable"
+			end
+			return Port.stashGrant(player, itemId, count, function()
+				return WorldGrantRules.normalize(
+					pcall(grantBridge.Invoke, grantBridge, player, itemId, count, "stash", change)
+				)
+			end)
+		end,
+		import = Port.stashImport,
+		clear = Port.stashClear,
+	},
 	-- Only items with a rolled record, so that moving other stacks does not redraw the panel.
 	stackIds = function(player)
 		local ids = Port.stackIds(player)
@@ -206,7 +213,7 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 	end,
 	order = Port.addOrder,
 	worn = Port.wornItems,
-	detachWorn = Port.detachWorn,
+	detachWorn = Port.stashWorn,
 	equipArrived = Port.equipArrived,
 	exportWeapons = Port.exportWeapons,
 	importWeapons = Port.importWeapons,

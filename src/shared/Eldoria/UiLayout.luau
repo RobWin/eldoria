@@ -1089,6 +1089,58 @@ function UiLayout.lootPanelX(viewW: any, panelW: any, gridRight: any, gridVisibl
 	return math.max(x, 0)
 end
 
+-- Small screens (phone landscape): true when the view is shorter than 560 or narrower than 900.
+-- Bad input (NaN, inf, non-number) is not compact, so desktop behaviour is the fallback.
+function UiLayout.compactView(viewW: any, viewH: any): boolean
+	if not (isNum(viewW) and isNum(viewH)) then
+		return false
+	end
+	return viewH < 560 or viewW < 900
+end
+
+-- UIScale that fits a panel of panelW x panelH into availW x availH, never enlarging: result in (0, 1].
+-- Bad input gives 1 (no change); an area that is not positive gives the smallest scale 0.1.
+function UiLayout.fitScale(availW: any, availH: any, panelW: any, panelH: any): number
+	if not (isNum(availW) and isNum(availH) and isNum(panelW) and isNum(panelH)) then
+		return 1
+	end
+	if panelW <= 0 or panelH <= 0 then
+		return 1
+	end
+	local s = math.min(1, availW / panelW, availH / panelH)
+	return math.max(0.1, s)
+end
+
+-- Touch: design height h of a button row so that the button is at least minPx tall ON SCREEN after the panel
+-- (panelW wide, baseH + h tall) is scaled by fitScale into the view minus a 16 px margin. h is the fixed point of
+-- h = max(minPx, minPx / fitScale(view - 16, panelW, baseH + h)). Returns nil without a solution: bad input, no
+-- room (available height <= minPx) or no convergence within the iteration limit.
+function UiLayout.touchButtonHeight(viewW: any, viewH: any, panelW: any, baseH: any, minPx: any): number?
+	if not (isNum(viewW) and isNum(viewH) and isNum(panelW) and isNum(baseH) and isNum(minPx)) then
+		return nil
+	end
+	if panelW <= 0 or baseH < 0 or minPx <= 0 then
+		return nil
+	end
+	local availW, availH = viewW - 16, viewH - 16
+	if availW <= 0 or availH <= minPx then
+		return nil
+	end
+	local h = minPx
+	for _ = 1, 60 do
+		local scale = UiLayout.fitScale(availW, availH, panelW, baseH + h)
+		local nextH = math.max(minPx, minPx / scale)
+		if math.abs(nextH - h) < 0.25 then
+			return math.ceil(nextH)
+		end
+		h = nextH
+		if h > 4 * availH then
+			return nil
+		end
+	end
+	return nil
+end
+
 -- Only a hint: the server decides. True when the own inventory holds nothing but starter tools
 -- and at most the bandage ration.
 function UiLayout.lootTakeAllHint(stacks: any): boolean
@@ -1476,6 +1528,220 @@ function UiLayout.notificationTop(runActive: boolean, aborting: boolean): number
 		return UiLayout.RUN_PANEL_TOP + UiLayout.RUN_PANEL_HEIGHT + UiLayout.TOP_GAP
 	end
 	return UiLayout.NOTIFY_TOP
+end
+
+---------------------------------------------------------------------------------------------------
+-- Starter mission lines (EldoriaFirstSuccess): objective line and success banner share the run panel's free
+-- band (RUN_PANEL_TOP, RUN_PANEL_HEIGHT; the gated run HUD is a chip at the right edge instead). The mission GUI
+-- uses default screen insets, the run chip (EldoriaExpedition) DeviceSafeInsets, so on touch devices the chip's
+-- left edge is converted into mission coordinates: viewW + rightExtra - chip width, where rightExtra is how far the
+-- device-safe right edge lies beyond the mission GUI's right edge (0 when unknown: that only reserves more).
+---------------------------------------------------------------------------------------------------
+UiLayout.MISSION_MAX_WIDTH = 340
+UiLayout.MISSION_MIN_WIDTH = 120
+UiLayout.MISSION_MARGIN = 8
+UiLayout.RUN_CHIP_RESERVE = 206 -- the chip is 190 wide at 16 px from the right edge
+UiLayout.RUN_CHIP_GAP = 8
+UiLayout.MISSION_OBJECTIVE_HEIGHT = 36
+UiLayout.MISSION_OBJECTIVE_TEXT = 18
+UiLayout.MISSION_TITLE_HEIGHT = 22
+UiLayout.MISSION_TITLE_TEXT = 20
+UiLayout.MISSION_DETAIL_TEXT = 13
+UiLayout.MISSION_CARD_NARROW = 260 -- below this width a card shows its title and one wrapped line
+UiLayout.MISSION_SWITCH_HEIGHT = 44 -- the tutorial switch on the objective card: a finger's size
+UiLayout.MISSION_SWITCH_WIDTH = 76
+UiLayout.MISSION_SWITCH_WIDTH_NARROW = 44
+
+export type MissionLayout = {
+	objective: Rect,
+	banner: Rect,
+	titleHeight: number, -- the banner's first line; the detail text takes the rest, wrapped and scaled down
+}
+
+function UiLayout.missionLayout(viewW: any, touch: any, rightExtra: any): MissionLayout
+	local w = if finite(viewW) then math.max(0, viewW :: number) else 0
+	local extra = if finite(rightExtra) then math.max(0, rightExtra :: number) else 0
+	local margin = UiLayout.MISSION_MARGIN
+	local rightLimit = w - margin
+	if touch == true then
+		rightLimit = math.min(rightLimit, w + extra - UiLayout.RUN_CHIP_RESERVE - UiLayout.RUN_CHIP_GAP)
+	end
+	local width = math.min(UiLayout.MISSION_MAX_WIDTH, math.max(0, rightLimit - margin))
+	width = math.max(width, math.min(UiLayout.MISSION_MIN_WIDTH, math.max(0, w - 2 * margin)))
+	local x = math.min((w - width) / 2, rightLimit - width)
+	x = math.max(margin, x)
+	if x + width > w then -- a tiny view: never leave it
+		x = math.max(0, w - width)
+	end
+	local top = UiLayout.RUN_PANEL_TOP
+	local height = UiLayout.RUN_PANEL_HEIGHT
+	local objectiveH = math.min(UiLayout.MISSION_OBJECTIVE_HEIGHT, height)
+	return {
+		objective = { x = x, y = top + (height - objectiveH) / 2, w = width, h = objectiveH },
+		banner = { x = x, y = top, w = width, h = height },
+		titleHeight = UiLayout.MISSION_TITLE_HEIGHT,
+	}
+end
+
+-- Rows of a mission card (objective and result) inside the full band: a title and two lines. A narrow card has no
+-- room for three rows, so `sub` is nil there and the last line may wrap. y and h are relative to the card.
+export type MissionCard = {
+	title: { y: number, h: number },
+	sub: { y: number, h: number }?,
+	last: { y: number, h: number },
+}
+
+function UiLayout.missionCard(width: any): MissionCard
+	if finite(width) and (width :: number) >= UiLayout.MISSION_CARD_NARROW then
+		return { title = { y = 1, h = 20 }, sub = { y = 21, h = 15 }, last = { y = 36, h = 15 } }
+	end
+	return { title = { y = 1, h = 25 }, sub = nil, last = { y = 26, h = 25 } }
+end
+
+---------------------------------------------------------------------------------------------------
+-- Touch HUD (docs/HUD-DESIGN.md section 7): rectangles in pixels from the top left corner of a DeviceSafeInsets GUI of
+-- this size, landscape. `thumbstick` and `jump` are the zones of the default Roblox controls, taken from the
+-- PlayerModule (dynamic thumbstick: left 40 %, lower two thirds; jump button: 70 px up to 500 px height, else 120) and
+-- not measured on a device. The action buttons stand around the jump button. Between the thumbstick and them is one low
+-- row at the bottom edge: heal button, vitals panel, weapon button. Below TOUCH_NARROW both buttons stand right of the
+-- panel, and the panel (display only, touches pass through it) reaches into the thumbstick zone.
+---------------------------------------------------------------------------------------------------
+UiLayout.TOUCH_MIN_BUTTON = 44
+UiLayout.TOUCH_NARROW = 620
+UiLayout.TOUCH_VITALS_WIDTH = 200
+UiLayout.TOUCH_VITALS_NARROW = 150
+UiLayout.TOUCH_VITALS_HEIGHT = 34
+UiLayout.TOUCH_ICON_COL = 15 -- marker column left of the two thin bars
+UiLayout.TOUCH_TOP = 70 -- below the Roblox top bar and the compass
+
+export type TouchHud = { [string]: Rect }
+
+function UiLayout.touchHud(viewW: any, viewH: any): TouchHud
+	local w = if finite(viewW) then math.max(0, viewW :: number) else 0
+	local h = if finite(viewH) then math.max(0, viewH :: number) else 0
+	local small = math.min(w, h) <= 500
+	local jumpSize = if small then 70 else 120
+	local jumpRight = if small then 25 else 50
+	local jumpBottom = if small then 20 else 90
+	local attack = if small then 76 else 112
+	local button = if small then 48 else 64
+	local gap = if small then 6 else 10
+	local least = UiLayout.TOUCH_MIN_BUTTON
+
+	-- From the right and bottom edges, as the default jump button is placed.
+	local function corner(right: number, bottom: number, size: number): Rect
+		return { x = w - right - size, y = h - bottom - size, w = size, h = size }
+	end
+	local inner = jumpRight + jumpSize + gap -- right edge of the attack column
+	local low = if small then 8 else jumpBottom
+	local attackBottom = low + button + gap
+	local blockRight = inner - gap - button
+	local blockBottom = jumpBottom + jumpSize + gap
+	local upper = attackBottom + attack + gap
+	local buttonsLeft = w - (inner + math.max(attack, 2 * button + gap))
+
+	local thumbW = 0.4 * w
+	local left, right = thumbW + 4, buttonsLeft - 4
+	local spacing = 4
+	local buttonY = h - 2 - least
+	local narrow = w < UiLayout.TOUCH_NARROW
+	local panelW = if narrow
+		then UiLayout.TOUCH_VITALS_NARROW
+		else math.min(UiLayout.TOUCH_VITALS_WIDTH, math.floor(right - left) - 2 * (least + spacing))
+	local rowW = panelW + 2 * (least + spacing)
+	local x = if narrow then right - rowW else math.clamp((w - rowW) / 2, left, right - rowW)
+	x = math.max(0, math.floor(x))
+	local healX = if narrow then x + panelW + spacing else x
+	local panelX = if narrow then x else x + least + spacing
+	local vitals =
+		{ x = panelX, y = h - UiLayout.TOUCH_VITALS_HEIGHT, w = panelW, h = UiLayout.TOUCH_VITALS_HEIGHT }
+	local function above(y: number, height: number): Rect
+		return { x = x, y = y, w = rowW, h = height }
+	end
+	local menuW = math.clamp((w - 520) / 2 - 10, least, 60) -- right of the compass, which is 520 wide
+	local special = corner(blockRight, blockBottom + button + gap, button)
+	local sneak = corner(inner, upper, button)
+	-- Run chip (EldoriaExpedition): right under the Studio shop buttons, clear of the sneak button. On a very low screen
+	-- the action buttons reach up to it; there it stands left of the shop buttons, above the thumbstick zone.
+	local runChip = { x = w - 16 - 190, y = 114, w = 190, h = 44 }
+	if runChip.y + runChip.h > math.min(special.y, sneak.y) then
+		runChip = { x = math.max(0, w - 8 - 2 * 84 - 2 * 6 - 190), y = 72, w = 190, h = 34 }
+	end
+	return {
+		thumbstick = { x = 0, y = h / 3, w = thumbW, h = h * 2 / 3 },
+		jump = corner(jumpRight, jumpBottom, jumpSize),
+		attack = corner(inner, attackBottom, attack),
+		dodge = corner(inner, low, button),
+		sprint = corner(inner + button + gap, low, button),
+		block = corner(blockRight, blockBottom, button),
+		special = special,
+		sneak = sneak,
+		nextSpell = corner(inner + button + gap, upper, button),
+		heal = { x = healX, y = buttonY, w = least, h = least },
+		weapon = { x = x + rowW - least, y = buttonY, w = least, h = least },
+		vitals = vitals,
+		health = { x = panelX + 5, y = vitals.y + 4, w = panelW - 10, h = 13 },
+		stamina = { x = panelX + 5, y = vitals.y + 20, w = panelW - 10, h = 10 },
+		healingUse = above(buttonY - 4 - 18, 18),
+		spellName = above(buttonY - 4 - 18 - 4 - 24, 24),
+		objective = { x = 8, y = UiLayout.TOUCH_TOP, w = math.max(120, math.min(170, thumbW - 16)), h = 36 },
+		menu = { x = w - 8 - menuW, y = 8, w = menuW, h = least },
+		-- Studio test shop buttons (DevShopView): a row under the compass, right of the Menu button's column.
+		devShop = { x = w - 8 - 2 * 84 - 6, y = 72, w = 84, h = 38 },
+		devTools = { x = w - 8 - 84, y = 72, w = 84, h = 38 },
+		runChip = runChip,
+	}
+end
+
+-- Two short lines for the weapon button: the last two words of an item name ("Dwarven Heavy Crossbow" -> Heavy, Crossbow).
+function UiLayout.shortItemName(name: any): string
+	local words = {}
+	for word in string.gmatch(if type(name) == "string" then name else "", "%S+") do
+		table.insert(words, word)
+	end
+	return table.concat(words, "\n", math.max(1, #words - 1))
+end
+
+-- The list behind the button "Menü": centred, two columns of buttons under a title. count = number of buttons.
+UiLayout.TOUCH_MENU_TITLE = 34
+
+function UiLayout.touchMenu(viewW: any, viewH: any, count: number): { panel: Rect, cells: { Rect } }
+	local w = if finite(viewW) then math.max(0, viewW :: number) else 0
+	local h = if finite(viewH) then math.max(0, viewH :: number) else 0
+	local pad, gap, cellW, cellH = 12, 8, 150, UiLayout.TOUCH_MIN_BUTTON
+	local rows = math.ceil(math.max(0, count) / 2)
+	local width = 2 * pad + 2 * cellW + gap
+	local height = UiLayout.TOUCH_MENU_TITLE + pad + rows * (cellH + gap) - gap + pad
+	local cells = {}
+	for index = 1, count do
+		table.insert(cells, {
+			x = pad + ((index - 1) % 2) * (cellW + gap),
+			y = UiLayout.TOUCH_MENU_TITLE + pad + math.floor((index - 1) / 2) * (cellH + gap),
+			w = cellW,
+			h = cellH,
+		})
+	end
+	return { panel = { x = (w - width) / 2, y = (h - height) / 2, w = width, h = height }, cells = cells }
+end
+
+-- The objective card with the tutorial switch at its right end: the switch and the width left for the text beside it.
+-- With `hints` the tutorial hint takes the room of the two smaller lines, so it can wrap. Relative to the card.
+export type MissionObjective = { rows: MissionCard, switch: Rect, textWidth: number }
+
+function UiLayout.missionObjective(width: any, hints: boolean): MissionObjective
+	local w = if finite(width) then math.max(0, width :: number) else 0
+	local wide = w >= UiLayout.MISSION_CARD_NARROW
+	local switchW = if wide then UiLayout.MISSION_SWITCH_WIDTH else UiLayout.MISSION_SWITCH_WIDTH_NARROW
+	switchW = math.min(switchW, w)
+	local switchH = UiLayout.MISSION_SWITCH_HEIGHT
+	local x = math.max(0, w - switchW - 4)
+	return {
+		rows = if wide and hints
+			then { title = { y = 1, h = 20 }, sub = nil, last = { y = 21, h = 30 } }
+			else UiLayout.missionCard(w),
+		switch = { x = x, y = (UiLayout.RUN_PANEL_HEIGHT - switchH) / 2, w = switchW, h = switchH },
+		textWidth = math.max(0, x - 6 - 4), -- 6 px left of the text, 4 px between the text and the switch
+	}
 end
 
 return UiLayout

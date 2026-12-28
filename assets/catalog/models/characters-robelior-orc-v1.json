@@ -1,0 +1,31 @@
+{
+  "id": "characters-robelior-orc-v1",
+  "summary": "Ready-made full-colour Orc man, spiked fur harness in the Robelior toy style as 17 R15-named MeshParts (one per R15 part, a part over the triangle budget continues as <Part>__2) without joints or Humanoid; account upload, worn by OrcRaider enemies and Orc players.",
+  "category": "character-body",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "robelior",
+    "r15",
+    "toy-style",
+    "male",
+    "figure",
+    "orc"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "88132176182433",
+      "state": "current",
+      "name": "robelior_figure_orc-v1-20261228"
+    }
+  ],
+  "usage": {
+    "characters": [
+      "OrcRaider enemies and Orc players (src/server/FigureLibrary.luau, src/server/RobeliorRaceFigureManifest.luau); wired in code, not walk-tested"
+    ]
+  },
+  "specMissing": true,
+  "notes": "Source GLB robelior_figure_orc-v1-20261228.glb (SHA-256 4aebd3dfdf7def34b6f138d4be05b24d57befc5328909acd4c5e3e2bafb32233, 4042428 bytes, 135392 triangles, 17 meshes, height 7.3597 studs in the figure JSON, exported 2026-12-28 by tools/gen/characters/export_robelior_race_figure.py (race module robelior_orc.py)). Contents: base body; face orc_m_angry, ears orc_pointed, hairstyle orc_m_topknot; worn: orc_buckle, orc_fur_boots, orc_harness, orc_leather, orc_spiked_fur, orc_studded. Account upload by creator user id 12232298137, type Model; moderation Approved as returned by the Open Cloud upload operation response (not re-checked in Studio). Review: the building agent (Claude) viewed the three-quarter Blender render and one Studio screenshot on 2026-12-28; front, side and rear were NOT reviewed for this export; owner acceptance is pending. Studio status: uploaded, inserted and viewed; wired in code for OrcRaider enemies and Orc players, not walk-tested, not placed. Collision and front/pivot: not specified for this export (GLB front +Z, becomes -Z in Roblox after import; nodes at identity, X=0 and Z=0 on the body axis, Y=0 on the floor; collision not set up). The Model Definition of Done is still open (no spec, no reviewed front, side and rear renders, no owner acceptance)."
+}

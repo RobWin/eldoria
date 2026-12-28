@@ -27,7 +27,7 @@ local cases: { Case } = {
 		name = "Registry: the three harvest ids carry stable fields and no asset id",
 		run = function(s: any)
 			local r = s.registry
-			eq(#r.ids(), 10, "id count (3 harvest + 7 movement)")
+			eq(#r.ids(), 20, "id count (3 harvest + 7 movement + 3 combat + 2 shield + 5 enemy)")
 			for id, clip in pairs({
 				["harvest.chop"] = "HarvestChop",
 				["harvest.mine"] = "HarvestMine",
@@ -112,6 +112,91 @@ local cases: { Case } = {
 			eq(r.get("harvest.chop").speed, nil, "harvest has no speed")
 			eq(r.get("harvest.chop").loop, false, "harvest stays a one-shot")
 			eq(r.get("movement.walk").weaponType, nil, "no weapon type")
+		end,
+	},
+	{
+		name = "Registry: combat ids are sword one-shots with the four trail markers in order, equal to module and manifest",
+		run = function(s: any)
+			local r = s.registry
+			local manifest: string = s.read("assets/animations/manifest.json")
+			local trail: string = s.read("src/shared/Eldoria/TrailMarkers.luau")
+			for name, clip in pairs({
+				chop = "CombatChop",
+				sliceDiagonal = "CombatSliceDiagonal",
+				sliceHorizontal = "CombatSliceHorizontal",
+			}) do
+				local id = "combat." .. name
+				local entry = r.get(id)
+				eq(entry ~= nil, true, id .. " registered")
+				eq(entry.id, id, id .. " id")
+				eq(entry.clip, clip, id .. " clip")
+				eq(entry.loop, false, id .. " loop")
+				eq(entry.speed, nil, id .. " speed")
+				eq(entry.category, "combat", id .. " category")
+				eq(entry.weaponType, "sword", id .. " weapon")
+				eq(entry.priority, r.COMBAT_PRIORITY, id .. " priority")
+				eq(entry.priority > r.HARVEST_PRIORITY, true, id .. " over harvest")
+				eq(entry.robloxAssetId, nil, id .. " asset id")
+				eq(table.concat(entry.markers, ","), "TrailOn,Hit,TrailOff,End", id .. " markers")
+				local module: string = s.read("src/shared/Eldoria/AnimationClips/" .. clip .. ".luau")
+				local at = string.find(manifest, '"id": "' .. id .. '"', 1, true)
+				eq(at ~= nil, true, id .. " in manifest")
+				local block = string.match(manifest, '"markers": (%b{})', at :: number) :: string
+				local previous = -1
+				for _, marker in ipairs(entry.markers) do
+					eq(contains(trail, '"' .. marker .. '"'), true, marker .. " is known to TrailMarkers")
+					local time = tonumber((string.match(module, "\t\t" .. marker .. " = ([%d%.]+),")))
+					eq(time ~= nil, true, id .. " module marker " .. marker)
+					eq(
+						tonumber((string.match(block, '"' .. marker .. '": ([%d%.]+)'))),
+						time,
+						id .. " manifest marker " .. marker
+					)
+					eq((time :: number) > previous, true, id .. " marker order at " .. marker)
+					previous = time :: number
+				end
+			end
+		end,
+	},
+	{
+		name = "Registry: enemy ids: loops on the movement layer with the manifest speed, one-shots over it, attacks with Impact",
+		run = function(s: any)
+			local r = s.registry
+			local manifest: string = s.read("assets/animations/manifest.json")
+			for name, want in pairs({
+				zombieIdle = { clip = "EnemyZombieIdle", loop = true, markers = "End" },
+				zombieWalk = { clip = "EnemyZombieWalk", loop = true, markers = "End" },
+				zombieAttack = { clip = "EnemyZombieAttack", loop = false, markers = "Impact,End" },
+				attack = { clip = "EnemyAttack", loop = false, markers = "Impact,End" },
+				hit = { clip = "EnemyHit", loop = false, markers = "End" },
+			}) do
+				local id = "enemy." .. name
+				local entry = r.get(id)
+				eq(entry ~= nil, true, id .. " registered")
+				eq(entry.id, id, id .. " id")
+				eq(entry.clip, want.clip, id .. " clip")
+				eq(entry.loop, want.loop, id .. " loop")
+				eq(entry.category, "enemy", id .. " category")
+				eq(entry.weaponType, nil, id .. " weapon")
+				eq(entry.robloxAssetId, nil, id .. " asset id")
+				eq(table.concat(entry.markers, ","), want.markers, id .. " markers")
+				eq(
+					entry.priority,
+					if want.loop then r.MOVEMENT_PRIORITY else r.ENEMY_ACTION_PRIORITY,
+					id .. " priority"
+				)
+				local at = string.find(manifest, '"id": "' .. id .. '"', 1, true)
+				eq(at ~= nil, true, id .. " in manifest")
+				local stop = string.find(manifest, "\n    }", at :: number, true) :: number
+				local speed = string.match(
+					string.sub(manifest, at :: number, stop),
+					'"speedStudsPerSecond": ([%d%.%-]+)'
+				)
+				eq(if speed then tonumber(speed) else nil, entry.speed, id .. " speed equals manifest")
+				eq(entry.speed ~= nil, want.loop, id .. " only loops have a speed")
+			end
+			eq(r.ENEMY_ACTION_PRIORITY > r.MOVEMENT_PRIORITY, true, "attack and hit lie over idle and walk")
+			eq(r.get("enemy.zombieWalk").speed > 0, true, "the walk travels")
 		end,
 	},
 	{
@@ -293,6 +378,30 @@ local cases: { Case } = {
 				true,
 				"header updated"
 			)
+		end,
+	},
+	{
+		name = "Registry: shield ids are in place clips with the provisional shield layer and no speed",
+		run = function(s: any)
+			local r = s.registry
+			eq(r.SHIELD_PRIORITY, 90, "provisional shield layer (full-body clips)")
+			for id, spec in pairs({
+				["shield.idle"] = { clip = "ShieldIdle", loop = true },
+				["shield.hit"] = { clip = "ShieldHit", loop = false },
+			}) do
+				local entry = r.get(id)
+				eq(entry ~= nil, true, id .. " registered")
+				eq(entry.clip, spec.clip, id .. " clip")
+				eq(entry.loop, spec.loop, id .. " loop")
+				eq(entry.speed, nil, id .. " speed")
+				eq(entry.category, "shield", id .. " category")
+				eq(entry.weaponType, "shield", id .. " weapon")
+				eq(entry.priority, r.SHIELD_PRIORITY, id .. " priority")
+				eq(entry.robloxAssetId, nil, id .. " asset id")
+				eq(table.concat(entry.markers, ","), "End", id .. " markers")
+				local module: string = s.read("src/shared/Eldoria/AnimationClips/" .. spec.clip .. ".luau")
+				eq(contains(module, 'id = "' .. id .. '"'), true, id .. " module id")
+			end
 		end,
 	},
 }

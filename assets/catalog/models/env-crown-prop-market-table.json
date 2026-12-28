@@ -1,0 +1,44 @@
+{
+  "id": "env-crown-prop-market-table",
+  "summary": "Crown market table: low warm-wood table with a thick light top on four square corner legs and dark rails, a cream cloth runner laid across it whose folded ends hang over the front and the back in a point.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "furniture",
+    "market",
+    "outdoor",
+    "prop",
+    "table",
+    "toy",
+    "trade",
+    "village"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "91302648990062",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat paved ground at a market or a flat floor",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-crown-prop-market-stall",
+      "env-crown-prop-goods-crate"
+    ],
+    "density": {
+      "per100x100": 2
+    }
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-market-table.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Uploaded 2026-12-28 by the owner account 12232298137 (Model id 91302648990062, moderation Approved). Placed 2026-12-28 in the Vier Reiche draft (place 76842038277632, v161, not published), village_muehlfurt.Props, as p091: at the town house b32_env-crown-townhouse, house-local (x, z) = (-43, 7), yaw 90 (Studio coordinates relative to the house pivot, door side +Z). No approval of the design is recorded. In the place: MeshPart.Color white; collision is hand-set invisible stand-in Parts (a box stand-in) in a Collision folder, not the spec collision proxies (the uploaded asset has no collision). Checked on screenshots from the Studio edit view; no walk test in Vier Reiche. Not published. Build record: Review 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the last geometry change. Differs from the sheet: flat colour without wood grain, duller orange in the neutral render light, slightly deeper table, faceted folds, a rail under each side; the rear cloth end is assumed (hidden in the drawing).",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v161, not published), village_muehlfurt.Props",
+    "date": "2026-12-28",
+    "evidence": "Placed as p091 in village_muehlfurt.Props, at the town house b32_env-crown-townhouse, house-local (x, z) = (-43, 7), yaw 90. Checked on screenshots from the Studio edit view; no walk test in Vier Reiche; collision is hand-set invisible stand-in Parts in a Collision folder."
+  }
+}

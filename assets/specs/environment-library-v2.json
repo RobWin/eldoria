@@ -15,7 +15,8 @@
     "ENV-200..": "Silverwood kit",
     "ENV-300..": "Ironpeak kit",
     "ENV-400..": "Ashlands kit",
-    "ENV-500..": "Shadowmarsh kit"
+    "ENV-500..": "Shadowmarsh kit",
+    "ENV-600..": "RobelioR rock kit"
   },
   "budgets": {
     "module": [

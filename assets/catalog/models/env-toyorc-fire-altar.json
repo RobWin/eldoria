@@ -1,0 +1,31 @@
+{
+  "id": "env-toyorc-fire-altar",
+  "summary": "Fire altar on a two-step octagonal basalt dais: great iron fire bowl on a carved pedestal, four pillars with tusked skulls and a dark red blood channel; the dais is walkable in steps of 0.8.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "altar",
+    "fire",
+    "landscape",
+    "orc",
+    "ritual",
+    "skull",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash or rock ground",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 6,
+    "goesWith": [
+      "env-toyorc-obsidian-ring",
+      "env-toyorc-totem"
+    ],
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-fire-altar.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-surprise-orc-fire-altar (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
+}

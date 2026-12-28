@@ -1,0 +1,87 @@
+{
+  "id": "env-toy-kerb-stone",
+  "category": "environment",
+  "subcategory": "ground",
+  "description": "Toy kerb stone: 8 stud long raised edging of three chunky light grey stones, 1.4 wide and 1.0 tall, runs along x on the 8-stud grid.",
+  "maxTriangles": 150,
+  "maxTrianglesPerMesh": 150,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring; chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    7.86,
+    1.4,
+    1.009
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "ground at the object centre (x = 0, y = 0, z = 0 at the ground)",
+  "front": "-Y in Blender (+Z in glTF); tile on the 8-stud grid, edges seamless, rotate in 90 degree steps",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "ground-tile",
+      "triangles": 36,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "single mesh object, ground pivot",
+      "extentStuds": [
+        7.86,
+        1.4,
+        1.009
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL kerb",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          8.0,
+          1.4,
+          1.0
+        ],
+        "centerStuds": [
+          0,
+          0,
+          0.5
+        ]
+      }
+    ],
+    "note": "simple Box/Hull proxy to build in Studio; no separate collision GLB is exported yet"
+  },
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: one white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x ground AO; the material wires it into Base Color",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_nature_ground.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "uploaded 2026-12-28 (Roblox asset 78265153962575, Approved; one mesh, expected size at scale 1); not placed in a game place. Needs MeshPart.Color = white and Anchored = true; collision: keep CanCollide true, Default fidelity"
+  },
+  "source": "assets/source/env-toy-kerb-stone.blend",
+  "generator": "tools/gen/toy_nature_ground.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own small generator on bmesh; follows the flat-vertex-colour technique of crown_kit_geo.py without importing the house-kit stack; no external asset or dependency",
+  "approval": "uploaded and Approved by moderation (2026-12-28, asset 78265153962575); owner review of the look pending; not placed in a game place",
+  "notes": "Preview set for the owner's design review."
+}

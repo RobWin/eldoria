@@ -1,0 +1,37 @@
+{
+  "id": "ENV-670",
+  "summary": "Dark basalt stairs between rock shoulders, 16 studs rise on 32 studs (26.6 degrees), 13.6 studs clear",
+  "category": "terrain",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "volcano",
+    "basalt",
+    "stairs",
+    "path"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "78877761519400",
+      "state": "current",
+      "name": "visual"
+    },
+    {
+      "type": "Model",
+      "id": "94842127490369",
+      "state": "current",
+      "name": "collision"
+    }
+  ],
+  "placement": {
+    "ground": "low end at the front; place at the lower level",
+    "maxSlopeDeg": 45,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-668",
+      "ENV-669"
+    ]
+  },
+  "notes": "Built 2026-12-27 by the robelior-mountains session (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-27 by agent only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: ramp (Hull), shoulder-l (Hull), shoulder-r (Hull); lava-* are hazard volumes, in the .blend. Uploaded 2026-12-28 (visual and collision GLB as Model assets) and moderation-approved; LoadAsset import not checked in Studio (only ENV-664 and ENV-607 were import-checked), not placed in any live place, not walk-tested in Roblox."
+}

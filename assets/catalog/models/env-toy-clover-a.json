@@ -1,0 +1,40 @@
+{
+  "id": "env-toy-clover-a",
+  "summary": "Toy clover A: low patch of ten three-leaflet clover leaves and three small white flower heads, about 7 x 6 studs and 1.2 tall.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "clover",
+    "ground-cover",
+    "white",
+    "scatter",
+    "human",
+    "meadow"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "110766635425825",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "grass, meadow",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-daisy-a",
+      "env-toy-buttercup-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        8
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 110766635425825, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

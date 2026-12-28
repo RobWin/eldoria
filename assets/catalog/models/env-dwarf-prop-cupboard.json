@@ -1,0 +1,34 @@
+{
+  "id": "env-dwarf-prop-cupboard",
+  "summary": "Dwarf cupboard: tall warm brown timber cupboard on a stone plinth with a stone cap, three compartments holding ore, gold ingots, pots with gold lids and books, and two separate plank doors with iron straps, gold rivets, a rune plate and gold handles that swing open to the front.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "container",
+    "cupboard",
+    "door",
+    "dwarf",
+    "gold",
+    "interior",
+    "iron",
+    "loot",
+    "openable",
+    "prop",
+    "searchable",
+    "storage",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors against a wall (both doors swing out about 100 degrees)",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 3.5,
+    "goesWith": [
+      "env-dwarf-prop-forged-shelf",
+      "env-dwarf-prop-chest"
+    ]
+  },
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-dwarf-prop-cupboard.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Loot container, openable (door). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+}

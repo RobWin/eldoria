@@ -1,0 +1,45 @@
+{
+  "id": "env-crown-prop-oven",
+  "summary": "Crown oven: light grey stone baking oven on two block pillars with a lower alcove holding a heap of dark red to orange embers in front of a dark back, a thick slab, a barrel-vault dome with a rounded back and a ring of separate voussoirs around the arched opening, warm lining, flames over coal and logs (separate fire meshes) and a square chimney at the back.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "fire",
+    "furniture",
+    "hearth",
+    "interior",
+    "oven",
+    "prop",
+    "stone",
+    "toy",
+    "village"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "120299067839936",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat floor indoors (kitchen, inn, bakery), back to a wall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-crown-prop-table",
+      "env-crown-prop-fireplace"
+    ],
+    "avoidWith": [
+      "env-crown-prop-bed"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-oven.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Uploaded 2026-12-28 by the owner account 12232298137 (Model id 120299067839936, moderation Approved). Placed 2026-12-28 in the Vier Reiche draft (place 76842038277632, v161, not published), village_muehlfurt.Props, as p083: at the town house b32_env-crown-townhouse (indoors against the end wall of the wing), house-local (x, z) = (-36.4, 12.5), yaw 270 (Studio coordinates relative to the house pivot, door side +Z). No approval of the design is recorded. In the place: MeshPart.Color white; collision is hand-set invisible stand-in Parts (a box stand-in) in a Collision folder, not the spec collision proxies (the uploaded asset has no collision). The fire-glow mesh is dark SmoothPlastic rgb(90,35,15); the invisible part Fx.FireAnchor_S_village_muehlfurt_oven, tagged EldoriaFx, uses the existing fire kit (docs/FX-KIT.md); not seen running in a playtest. Checked on screenshots from the Studio edit view; no walk test in Vier Reiche. Not published. Build record: Refined and reviewed 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the last geometry change; no second human review. Changed: the flat yellow glow plane of the lower alcove is gone; the alcove now has a dark back with a red shimmer and a heap of ember lumps in five shades, all in the mesh fire (vertex colour, not self-lit); fire-glow holds only the plane behind the upper flames. Differs from the sheet: flat shading with chamfers instead of painted soft stone, the vault is a barrel vault with a rounded back cap (the sheet shows a rounder dome), the pillars are two courses of two blocks, the chimney is plainer and stands a little further back, the upper flames are separate pointed tongues in front of a glow plane that renders flat yellow until it gets the game fire kit, and the embers are single faceted lumps instead of a soft glow. Seen from behind, small slits of light show in the joints of the slab.",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v161, not published), village_muehlfurt.Props",
+    "date": "2026-12-28",
+    "evidence": "Placed as p083 in village_muehlfurt.Props, at the town house b32_env-crown-townhouse (indoors against the end wall of the wing), house-local (x, z) = (-36.4, 12.5), yaw 270. Checked on screenshots from the Studio edit view; no walk test in Vier Reiche; collision is hand-set invisible stand-in Parts in a Collision folder."
+  }
+}

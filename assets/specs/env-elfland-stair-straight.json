@@ -1,0 +1,390 @@
+{
+  "id": "env-elfland-stair-straight",
+  "category": "environment",
+  "subcategory": "structure",
+  "realm": "elf",
+  "description": "Straight stair, 10 wide, 8 risers of 1 stud (rises 8 over 16 studs), ivory risers, wooden treads, gold nosing and railings.",
+  "maxTriangles": 1200,
+  "maxTrianglesPerMesh": 1200,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    12.4,
+    16.537,
+    13.768
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom landing edge centre at the lower walking surface (x = 0, y = 0, z = 0); climbs along +Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "every mesh object extent <= 64 studs per axis (checked at generation)",
+  "modules": [
+    {
+      "name": "body",
+      "object": "env-elfland-stair-straight",
+      "triangles": 504,
+      "materials": [
+        "Elf | flat colour"
+      ],
+      "extentStuds": [
+        12.4,
+        16.537,
+        13.768
+      ],
+      "boundsStuds": {
+        "min": [
+          -6.2,
+          -0.268,
+          -1.4
+        ],
+        "max": [
+          6.2,
+          16.268,
+          12.368
+        ]
+      }
+    }
+  ],
+  "sockets": [
+    {
+      "name": "bottom",
+      "type": "walk-end",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yawDeg": 270.0,
+      "axis": "h"
+    },
+    {
+      "name": "top",
+      "type": "walk-end",
+      "position": [
+        0.0,
+        16.0,
+        8.0
+      ],
+      "yawDeg": 90.0,
+      "axis": "h"
+    }
+  ],
+  "lights": [],
+  "walkPaths": [
+    {
+      "name": "stair",
+      "kind": "stair",
+      "points": [
+        [
+          0.0,
+          0.25
+        ],
+        [
+          0.0,
+          0.5
+        ],
+        [
+          0.0,
+          0.75
+        ],
+        [
+          0.0,
+          1.0
+        ],
+        [
+          0.0,
+          1.25
+        ],
+        [
+          0.0,
+          1.5
+        ],
+        [
+          0.0,
+          1.75
+        ],
+        [
+          0.0,
+          2.0
+        ],
+        [
+          0.0,
+          2.25
+        ],
+        [
+          0.0,
+          2.5
+        ],
+        [
+          0.0,
+          2.75
+        ],
+        [
+          0.0,
+          3.0
+        ],
+        [
+          0.0,
+          3.25
+        ],
+        [
+          0.0,
+          3.5
+        ],
+        [
+          0.0,
+          3.75
+        ],
+        [
+          0.0,
+          4.0
+        ],
+        [
+          0.0,
+          4.25
+        ],
+        [
+          0.0,
+          4.5
+        ],
+        [
+          0.0,
+          4.75
+        ],
+        [
+          0.0,
+          5.0
+        ],
+        [
+          0.0,
+          5.25
+        ],
+        [
+          0.0,
+          5.5
+        ],
+        [
+          0.0,
+          5.75
+        ],
+        [
+          0.0,
+          6.0
+        ],
+        [
+          0.0,
+          6.25
+        ],
+        [
+          0.0,
+          6.5
+        ],
+        [
+          0.0,
+          6.75
+        ],
+        [
+          0.0,
+          7.0
+        ],
+        [
+          0.0,
+          7.25
+        ],
+        [
+          0.0,
+          7.5
+        ],
+        [
+          0.0,
+          7.75
+        ],
+        [
+          0.0,
+          8.0
+        ],
+        [
+          0.0,
+          8.25
+        ],
+        [
+          0.0,
+          8.5
+        ],
+        [
+          0.0,
+          8.75
+        ],
+        [
+          0.0,
+          9.0
+        ],
+        [
+          0.0,
+          9.25
+        ],
+        [
+          0.0,
+          9.5
+        ],
+        [
+          0.0,
+          9.75
+        ],
+        [
+          0.0,
+          10.0
+        ],
+        [
+          0.0,
+          10.25
+        ],
+        [
+          0.0,
+          10.5
+        ],
+        [
+          0.0,
+          10.75
+        ],
+        [
+          0.0,
+          11.0
+        ],
+        [
+          0.0,
+          11.25
+        ],
+        [
+          0.0,
+          11.5
+        ],
+        [
+          0.0,
+          11.75
+        ],
+        [
+          0.0,
+          12.0
+        ],
+        [
+          0.0,
+          12.25
+        ],
+        [
+          0.0,
+          12.5
+        ],
+        [
+          0.0,
+          12.75
+        ],
+        [
+          0.0,
+          13.0
+        ],
+        [
+          0.0,
+          13.25
+        ],
+        [
+          0.0,
+          13.5
+        ],
+        [
+          0.0,
+          13.75
+        ],
+        [
+          0.0,
+          14.0
+        ],
+        [
+          0.0,
+          14.25
+        ],
+        [
+          0.0,
+          14.5
+        ],
+        [
+          0.0,
+          14.75
+        ],
+        [
+          0.0,
+          15.0
+        ],
+        [
+          0.0,
+          15.25
+        ],
+        [
+          0.0,
+          15.5
+        ],
+        [
+          0.0,
+          15.75
+        ]
+      ],
+      "widthStuds": 10.0,
+      "maxRise": 1.0,
+      "steps": 8,
+      "z0": 1.0
+    }
+  ],
+  "stair": {
+    "steps": 8,
+    "riseStuds": 1.0,
+    "treadDepthStuds": 2.0,
+    "widthStuds": 10.0,
+    "slopeDeg": 26.57,
+    "totalRiseStuds": 8.0
+  },
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL ramp",
+        "module": "proxy",
+        "fidelity": "Wedge",
+        "sizeStuds": [
+          10.0,
+          16.0,
+          8.0
+        ],
+        "centerStuds": [
+          0,
+          8.0,
+          4.0
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": true
+      }
+    ],
+    "note": "one Wedge proxy under the treads (slope 26.6 degrees); railings are NOT collidable"
+  },
+  "materials": [
+    "Elf | flat colour"
+  ],
+  "textures": {
+    "convention": "none: one white material per mesh, colour as the vertex attribute Col (sRGB, written as COLOR_0); _Neon material gets the same colour as emission, _Water is meant to be set to a transparent material in Studio",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x AO",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/elfland_kit.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "snapRules": "Sockets carry name, type, position (studs, module space) and yawDeg (direction of the neighbour for horizontal sockets, 0 = +X, CCW). Two modules join when their socket types are mates (trunk-top/trunk-bottom, trunk-deck/trunk-mount, ring-end/ring-start, walk-end/walk-end facing each other, rail-mount-8/-16 with the same type, support-tip/deck-support, crown-mount/crown-base) and the world positions coincide. Vertical stacking is on an 8 stud grid. A module is placed with translate(position) x Rz(yaw).",
+  "source": "assets/source/env-elfland-stair-straight.blend",
+  "generator": "tools/gen/elfland_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload."
+}

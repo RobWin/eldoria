@@ -22,6 +22,7 @@
 	   With a worn shield (ShieldWatch) a step may have a clip of its own: run.variant, latched when the swing starts.
 	   Requires R15 joints (AnimationConstraint or Motor6D) for every keyed arm/torso part and a writer; otherwise the procedural swing is not run (soft fail, see swing()).
 	3. Neither -> default "Slash" toolanim (playDefault).
+	With the switch EldoriaLibraryCombat on, the sword combo plays the converted library cuts the same way (variant LIBRARY).
 	With nothing usable for a weapon type, swing() returns false and EldoriaCombat keeps the original behaviour
 	(default "Slash" toolanim, immediate send).
 
@@ -273,8 +274,24 @@ end
 
 -- ===== procedural swing =====
 
--- The clip variant of a swing that starts now (MeleePoseDriver.variant).
+-- Whether the server switched the library sword cuts on (mirrored by EldoriaLibraryCombat.server).
+local function libraryOn()
+	return workspace ~= nil
+		and workspace.GetAttribute ~= nil
+		and workspace:GetAttribute(MeleePoseDriver.LIBRARY_SWITCH) == true
+end
+
+-- The clip variant of a swing that starts now: the one of a worn shield, else the library cut when it is switched on. The
+-- library cuts are made for an upright body, so a sneaking one keeps the normal clip.
 function MeleeAnimator:_variant(weaponType, stepIndex)
+	local variant = self:_shieldVariant(weaponType, stepIndex)
+	if variant == nil and libraryOn() and not self:_sneaking() then
+		return MeleePoseDriver.libraryVariant(weaponType, stepIndex)
+	end
+	return variant
+end
+
+function MeleeAnimator:_shieldVariant(weaponType, stepIndex)
 	local shielded = ShieldWatch ~= nil and ShieldWatch.wears(self.character)
 	if not shielded then
 		return nil
@@ -468,7 +485,9 @@ function MeleeAnimator:_proceduralFrame(run, writing)
 		self:_ownShares(run, elapsed, now)
 	end
 	local targets, blends = {}, {}
-	for _, sample in ipairs(MeleePoseDriver.evaluate(run.weaponType, run.stepIndex, elapsed, run.variant)) do
+	for _, sample in
+		ipairs(MeleePoseDriver.evaluate(run.weaponType, run.stepIndex, elapsed, run.variant, run.sweep))
+	do
 		if run.joints[sample.part] then
 			local from, to = poseCFrame(sample.from), poseCFrame(sample.to)
 			if sample.part == "RightHand" and run.gripTurn then
@@ -483,7 +502,10 @@ function MeleeAnimator:_proceduralFrame(run, writing)
 				continue
 			end
 			targets[sample.part] = from:Lerp(to, sample.alpha)
-			local open = run.ownsBody or (run.guarded and run.guarded[sample.part])
+			-- A library cut keys the legs too, whose neutral is a straight leg: all its parts start and end in the pose below.
+			local open = run.ownsBody
+				or run.variant == MeleePoseDriver.LIBRARY
+				or (run.guarded and run.guarded[sample.part])
 			if open and atEnd then
 				-- nil end = the guard below the swing, resolved in apply
 				blends[sample.part] = {
@@ -512,10 +534,13 @@ function MeleeAnimator:_startProcedural(tool, weaponType, stepIndex, directional
 	local ownsBody = MeleePoseDriver.ownsBody(weaponType, stepIndex, variant)
 	local gripTurn = if tool and tool.GetAttribute then tool:GetAttribute(GRIP_TURN_ATTRIBUTE) else nil
 	local moving = self:_moving(self.character:FindFirstChildOfClass("Humanoid"))
+	local race = if self.character.GetAttribute then self.character:GetAttribute(RACE_ATTRIBUTE) else nil
 	local run = {
 		weaponType = weaponType,
 		stepIndex = stepIndex,
 		variant = variant, -- latched: a shield put on or taken off meanwhile changes only the next swing
+		-- Latched like the variant: the race sweep of the weapon arm (1 = Human, no RaceId, or a clip of its own).
+		sweep = if ownsBody then 1 else MeleePoseDriver.sweep(race, weaponType, variant),
 		startedAt = now - (if directional then directional.elapsed else 0),
 		shownAt = now,
 		windup = if directional then directional.windup else nil, -- set = directional swing
@@ -695,7 +720,7 @@ end
 -- the clip cannot run on this body.
 function MeleeAnimator:playDirectional(tool, direction, elapsed, windup, jointWriter, onStrike)
 	self.reported = false
-	local stepIndex = DirectionalSwing.STEPS[direction]
+	local stepIndex = DirectionalSwing.stepFor(direction, "sword") -- only one-handed swords swing this way
 	if self.destroyed or not stepIndex then
 		return false
 	end

@@ -273,8 +273,8 @@ local function newWorld(s: any, stock: { [string]: number }, overrides: any?): a
 		return true
 	end
 	local equip = s.equip.new({
-		grants = grants,
 		gate = gate,
+		commit = inv.commitPlanned,
 		defs = s.items.Items,
 		equipmentCore = s.equipCore.create(nil),
 		isLoaded = function(): boolean
@@ -1632,11 +1632,14 @@ local cases: { Case } = {
 			eq(hard, 0, "never hard-enabled")
 			local bound = {}
 			for _, path in ipairs(s.listAll("src")) do
-				if string.find(path, "%.luau$") and string.find(s.read(path), "KeyCode%.X%f[^%w]") then
+				if
+					string.find(path, "%.luau$")
+					and string.find(s.read(path), 'EldoriaInput.on("throwSpear"', 1, true)
+				then
 					table.insert(bound, path)
 				end
 			end
-			eq(#bound, 1, "one script binds X: " .. table.concat(bound, ", "))
+			eq(#bound, 1, "one script throws on X (InputMap): " .. table.concat(bound, ", "))
 		end,
 	},
 }

@@ -65,6 +65,127 @@ their texture sheets are not found by the preview loader (preview only, not part
   none blocked by trees. Compared side by side with the owner's design sheet crop (private, not in the repo).
 - Remaining differences to the sheet: flat toy shading instead of painted texture; roof tiles are chunkier and more regular; the wing roof is smaller than on the sheet; the dormer
   is a plain gable (no wide eaves); smoke is two spheres; flower boxes are low-poly blobs; no rear/side view exists on the sheet, so those are free design.
-- Catalog state: `placed` (draft only). Imported and walk-tested (main room, wing) in an unpublished test place with collision parts from `crown_kit_layout.colliders()`; placed in the Vier Reiche draft v110 as `village_muehlfurt/Buildings/b32_env-crown-townhouse` (door tagged EldoriaOpenable; HouseContainers adds containers at server start; no own furniture). Terrain under the house repainted Grass to Ground; a few blades may still show at the back wall. Two play starts only, no seed sweep; containers vary per start (server cap 150). An enemy can stand in the wing passage.
+- Catalog state: `placed` (draft only). Imported and walk-tested (main room, wing) in an unpublished test place with collision parts from `crown_kit_layout.colliders()`; placed in the Vier Reiche draft v110 as `village_muehlfurt/Buildings/b32_env-crown-townhouse` (door tagged EldoriaOpenable; HouseContainers adds containers at server start; no furniture of its own in the house itself, the Crown props now stand in it, see docs/CROWN-PROPS.md). Terrain under the house repainted Grass to Ground; a few blades may still show at the back wall. Two play starts only, no seed sweep; containers vary per start (server cap 150). An enemy can stand in the wing passage.
 
 Limits (2026-12-26): vertex colours and 1:1 import scale were confirmed in Studio; MeshPart.Color must be set to white.
+
+## Watchtower (env-crown-watchtower-*)
+
+Square grey stone-block tower on a rocky footing with an overhanging wooden lookout platform under a steep blue shingled pyramid roof, modelled on the panel "Wachturm (Beispiel)" of the private design sheet (nothing copied). Generator `tools/gen/crown_tower.py` (+ `crown_tower_layout.py`, bpy-free single source of plan, collision and data; `crown_tower_preview.py`). State: uploaded, placed in the Vier Reiche draft (v114) and walk-tested, not published; NPCs cannot reach the platform. The ladder collision volume (TrussPart) ends at y 35.5, 0.5 above the deck, so a player cannot climb over the railing (top 38.5); walk-tested in Studio 2026-12-27 in the Vier Reiche draft (door opens, climb up and down, railings hold on three sides).
+
+```
+mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_tower.py -- --replace
+mise exec -- node tools/assets.mjs prepare env-crown-watchtower-<shell|top|yard|door>
+py -I tools/gen/crown_tower_layout.py --check | --selftest | --write | --check-data
+```
+
+Floor plan (studs, +Y up, door at the bottom, origin = tower centre, Roblox data frame is (x, y, z) -> (x, z, -y)):
+
+```
+y=+11 +--- platform 22 x 22 at z 34..35, railing 3.5 ---+     y=+9  wall back (2 thick)
+      |   y=+7 inner face      TRUSS 2x2 (x -1..1, y 6..8, half in the wall)
+      |   +-----------------------------+  ladder foot marker "nocontainer_ladder" (x -2..2, y 2.4..7)
+      |   | CHEST SPOT (-4.4, 3.8)      |  hatch 6 x 5 (x -3..3, y 2..7), climb column x +-1.5, y 3..6
+      |   |      room 14 x 14           |
+y=-7  |   +----[ DOOR 9 wide ]----------+  walls x +-7..9; door opening x +-4.5, clear 12.2 (arch top 12.8)
+      |        hinge x -3.95, leaf opens OUTWARD (sweeps x -4.4..4.5, y -15.9..-7.1)
+y=-9        flagstones, torches (+-7.6, -12.8); palisade x = +-15 (y -12.5..15), y = 15, front wings y = -12.5 (|x| 6.5..20): 13 wide path to the door
+```
+
+- Tower: outer 18 x 18 (collider straight; visible faces taper from 9 at z 4 to 7.7 at z 34), interior 14 x 14, walls 2, floor top 0.6 (a 0.6 step, no ramp needed), stone top 34, nine courses of large facing stones with colour variation, footing ring 10 half width up to z 4. Front: arrow slit (visual only) and a large lion banner 7 x 14; the lit window is in the +X face.
+- Door: arched opening 9 wide, straight sides to 11.2, arch top 12.8 (clear 12.2, 9 wide at z 11). Leaf module pivot at the hinge, mount (-3.95, -7.5, 0.6); hingeSign -1 = outward, the open leaf lies outside the room.
+- Platform: 22 x 22, deck z 34..35, hatch 6 x 5 at the back with deck on both sides, 2 x 1 notch for the truss, railing 3.5 high with solid plank panels, 8 thick posts, chunky knee braces, roof eave half width 12.6 at z 45.6 (collider underside 45.15) with a flat flare skirt to half 10.9, main slope to a truncated top, large gold finial, top at z 58.7.
+- Climb: invisible 2 x 2 `TrussPart` (data field `ladders`, same shape as `vr_orchouse_data.luau`) half sunk into the back wall, z 0.6..35.5 (0.5 above the deck, so a player cannot climb over the railing), while the visual ladder mesh behind the climb column reaches z 38.9 (LADDER_TOP + 0.4). Not a collision box.
+- Collision data (`tools/studio/crown_tower_data.luau`, generated, "Do not edit by hand"): exactly one box `floor`; the only boxes starting with `wall` are the four sides (front in two pieces); `lintel front`, `deck ...`, `railing ...`, `roof ...` (12 tilted slabs), `palisade ...` never start with `wall`; `nocontainer_ladder` has canCollide = false and canQuery = false; door collider, leaf hinge/hingeSign, chestSpot, footprint from the generated data (yard wings included). `--check` asserts that no solid collider or dressing volume stands in the climb column, hatch, doorway, inside door apron or the outward door swing, plus dimensions and naming; `--selftest` must fail for six broken variants (including a truss that reaches the railing). `tests/crown-tower.test.mjs` also fails when the data file is stale; `tests/shared/CrownTowerCases.luau` (own subject key, not `s.houses`) places containers over 24 seeds and checks the open leaf lies outside the room.
+
+| Id | Content | Pivot |
+| --- | --- | --- |
+| `env-crown-watchtower-shell` | stone body, footing, door frame, window (`_Neon` pane), banner, interior, ladder | base centre, z = 0 |
+| `env-crown-watchtower-top` | deck, joists, posts, braces, railing, roof tiles, trim, finial | same |
+| `env-crown-watchtower-yard` | palisade (pale-tipped stakes, two rails; sides, back, front wings), boulders incl. one large at the front left, grass tufts, two torches (`_Neon` flames; left one prominent), flagstones | same |
+| `env-crown-watchtower-door` | arched plank leaf with iron straps | hinge |
+
+Review record: Claude worker, 2026-12-26, two passes; the front render of that run was black (camera inside a preview tree), re-rendered and reviewed by Claude on 2026-12-27. Renders opened and looked at (front, side, rear, three-quarter, crop at the sheet angle with the tower filling the frame, door close-up, lookout without roof, flat top cutaway, side-by-side with a crop of the sheet panel; kept outside git). Pass 2 moved the design closer to the sheet: front palisade wings with pale pointed stakes and two rails, large boulder at the front left, tufts, stronger taper, larger stones, plank-panel railing, flared roof eaves, arrow slit on the front, lit window on the +X face, larger banner, prominent left torch. Remaining differences to the sheet: tower is slimmer (18 x 34 as specified) and its taper is milder, flat toy shading instead of painted texture, the sheet's boulder is bigger, the palisade keeps a 13 wide path to the door, our banner hangs on the front face while the sheet's hangs on the side face. Limits: collision wall outer face stays at 9 while the visible top is 7.7; roof slabs are inscribed rectangles; furniture-free room.
+
+## Castle walls (env-crownwall-*)
+
+Modular castle pieces on a 16 stud grid, meant as the common grid for later kits of the other races: crenellated wall, corner, double-cell gate, stair and a stackable square tower. Modelled on the sections "Zäune & Mauern", "Türme & Burgmodule" and the example "Burgtor" of the private design sheet (nothing copied). Generator `tools/gen/crown_wall.py`, single source of grid, collision and composition rules `crown_wall_layout.py` (bpy-free), composed renders `crown_wall_preview.py`.
+**State: built, checked offline and uploaded 2026-12-27 (ids: assets/catalog/roblox-model-ids-crown.md). Six modules (wall, gate, tower-base, tower-mid, tower-crown, tower-roof) placed 2026-12-27 as the gate line in the Vier Reiche draft v121 (VierReiche/village_muehlfurt/Buildings/b34_env-crownwall-gateline, not published) and partly walk-tested; corner and stair were only viewed in a blank Studio place, not placed or walk-tested.**
+Walk test (Claude buildings session, 2026-12-27, default-size character): tower A door (reused `env-crown-watchtower-door`) opens, the character walks in, the ladder climbs. **Open defect:** stepping off the ladder needs a jump; walking away climbs down. By jumping the walkway is reached; the walkway across the gate into tower B works; the front parapet holds; walking under the gate works. In tower B the ladder was climbed but the crown deck was **not** reached by a player in the real module (only a synthetic test rig reached such a deck by jumping). Not tested: tower B door, containers, Orc body size, ring composition.
+
+```
+mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_wall.py -- --replace
+mise exec -- node tools/assets.mjs prepare env-crownwall-<wall|corner|gate|stair|tower-base|tower-mid|tower-crown|tower-roof>
+py -I tools/gen/crown_wall_layout.py --check | --selftest | --write | --check-data
+mise exec -- blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_wall_preview.py -- --views front,threequarter,rear,ring,inside,gate,walk,parts --out DIR
+mise exec -- blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_wall_preview.py -- --modules   # after prepare: coloured views per module (the prepare renders ignore the vertex colour)
+```
+
+Grid: cell 16 x 16, storey 16, walkway top at 16 (Roblox y). Outside of the castle = -Y in Blender (+Z in Roblox). The pivot of a module is the centre of the bounding rectangle of its occupied cells, so `position = pivot(cells, yaw)` stays on the grid for every multiple of 90 degrees; other angles are rejected.
+
+| Id | Cells | Content | Walkway edges (yaw 0) |
+| --- | --- | --- | --- |
+| `env-crownwall-wall` | 1 | strip 12 deep (y +-6), walkway 9 wide, front parapet 3 with merlons to 5.5, rear parapet 2 | -X, +X |
+| `env-crownwall-corner` | 1 | turns the walkway, outer sides -Y and +X | -X, +Y |
+| `env-crownwall-gate` | 2 along x | arched passage 12 wide, 14 clear in the collision data; deck slab y 14..16; portcullis lattice is visual only (no collider), tips at 9, so jumping in the passage clips it | -X, +X |
+| `env-crownwall-stair` | 2 along y | wall cell in front, stair cell behind it (courtyard); ramp collider 9 wide, 16 up over 18 (41.6 degrees), foot on the cell border | -X, +X |
+| `env-crownwall-tower-base` | 1 | 0..16, room 13 x 13, doorway 9 x 12.2 in front for `env-crown-watchtower-door` (opens outward) | none (closed) |
+| `env-crownwall-tower-mid` | 1 | 16 high, own slab with hatch, lion banners; doorways 6 wide x 12 on both sides | -X, +X (first mid only) |
+| `env-crownwall-tower-crown` | 1 | 16 high, lookout on corbels (19 x 19), parapet 3, merlons 5.6, timber lantern storey, clear height 11.6 | none |
+| `env-crownwall-tower-roof` | 1 | pyramid roof, finial, pennant, two banners | none |
+
+Rules (all enforced by `check_composition`, every rule has a negative selftest):
+
+- Towers are inline only: the walkway passes through the side doorways of the first mid. A walkway edge that meets a tower's front or back is an error; use the corner wall for turns.
+- A tower is base (0..16) + first mid (16..32) + any number of further mids + crown + roof, one yaw for the whole stack. Base + roof or a missing crown is rejected.
+- `tower-mid` is one asset with two uses: for the first mid (`first = true` in the placement list) delete the mesh parts `doorway-plugs` and `doorway-plug-windows`; further mids keep them and add `plugBoxes`.
+- Each segment above the ground owns its floor slab (1 thick, inside the walls of the segment below, hatch 6 x 4.5 at the back wall). The walk lane beside the hatch is solid over the full doorway width.
+- Climb column: one 2 x 2 TrussPart per segment at the same place, half sunk into the back wall, ending 0.5 above the deck it serves. At the walkway storey the next truss continues, so a climber must step or jump off sideways. Studio walk test 2026-12-27: stepping off needs a jump and walking away climbs down (open defect).
+- The cell in front of the tower door, both sides of the gate passage and the cell at the stair foot must stay empty.
+- Open walkway ends are counted. The ring example has none; the gate line has two, and `endcaps` in the data gives the position and size of a plain stone Part (4 high) for each. There is no mesh for it.
+- Only `tower-base` is a House (one box `floor`, five boxes `wall*`, `nocontainer_ladder`, `chestSpot`, `footprint`). Boxes of all other modules never start with `wall` or `floor`, so `HouseLayout` cannot read them as a room.
+- These modules do **not** join the `env-greenvale-crownkeep-*` modules: those have a walk height of 7.0 m, this kit has 16 studs. Do not mix them in one wall.
+- Default Roblox jump height (7.2 studs) clears the merlons; the battlement is not a barrier against jumping off.
+
+`tools/studio/crown_wall_data.luau` (generated) holds per module the boxes, ladders and openables and two placement lists (`position`, `yaw`, `cell`, `level`): `gate_line` (tower, wall, gate, wall, tower) and `ring` (5 x 5 cells, gate in the east side, inline tower, stair). The `yaw` is only the module yaw; a GLB import can carry its own part yaw (townhouse: 180 degrees).
+Tests: `tests/crown-wall.test.mjs`, `tests/shared/CrownWallCases.luau`.
+
+Review record: Claude worker, 2026-12-27, two passes. Opened and looked at: front, side, rear and three-quarter of all eight modules; the gate line from the front, three-quarter, rear, gate close-up and side doorway; the ring from outside and inside (kept outside git). Pass 2 fixed hidden arrow slits, daylight through parapet joints, holes in the doorway plugs, open post tops, floating roof banners and gate banners behind the braziers.
+Remaining differences to the sheet: the example "Burgtor" has round towers without roofs, ours are square with the blue lantern roof; its corbels are larger; the portcullis lattice hangs in the arch like the sheet, tips at 9 studs, visual only (a jump in the passage, 14 clear, clips it; `PORTCULLIS_TIP_MIN` 8.5 in `crown_wall_layout.py` guards the lowest tip); braziers burn orange (own glow material); flat toy shading instead of painted texture. Open in Studio: stair ramp, hatch step-off (defect above), tower B door, containers, Orc body size, ring composition, import scale and part yaw, look of the glow parts. Walked 2026-12-27: tower A door swing, ladder, walkway via jump, gate walkway into tower B, front parapet, passage under the gate.
+
+## Fences and walls (env-crownfence-*)
+
+Low and high stone wall, wall corner, low post-and-rail fence, high plank fence, simple arched gate and large arched double gate on an **8 stud segment** (half the 16 stud castle cell). Modelled on the row "Zäune & Mauern" of the private design sheet (nothing copied). Chunky pale grey blocks, warm orange-brown wood, flat toy colours as vertex colour. Generator `tools/gen/crown_fence.py`, single source of dimensions, collision, rules and data `crown_fence_layout.py` (bpy-free).
+**State: built, checked offline and uploaded 2026-12-27 (ids: assets/catalog/roblox-model-ids-crown.md). fence-high-half and fence-corner (added 2026-12-27) were uploaded 2026-12-28. The first seven models were only viewed in a blank Studio place for the catalog pictures (colours and size correct); not placed and not walk-tested.**
+
+```
+mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_fence.py -- --replace
+mise exec -- node tools/assets.mjs prepare env-crownfence-<wall-low|wall-high|wall-corner|fence|fence-high|fence-high-half|fence-corner|gate|gate-arched>
+py -I tools/gen/crown_fence_layout.py --check | --selftest | --write | --check-data
+```
+
+| Id | Segments | Collision (Blender frame, studs) | Look |
+| --- | --- | --- | --- |
+| `env-crownfence-wall-low` | 1 | body 8 x 3 x 2.8 plus two end blocks to 3.6 | two block courses, raised end blocks |
+| `env-crownfence-wall-high` | 2 along x | one box 16 x 4 x 15 | five courses of big blocks (3 high), raised end blocks to 16.5 (visual) |
+| `env-crownfence-wall-corner` | 3 in a 2 x 2 footprint (L) | two boxes 4 thick, 15 high: arm centrelines y = -4 (to the -X edge) and x = +4 (to the +Y edge); cells (-4,-4), (+4,-4), (+4,+4), the fourth empty | raised blocks at both arm ends and the outer corner (+X, -Y) |
+| `env-crownfence-fence` | 1 | ONE box 8 x 1.2 x 3.6 | two posts, two rails |
+| `env-crownfence-fence-high` | 2 along x | ONE box 16 x 1.6 x 15 | vertical boards, two rails, pointed posts (tips to 16.6, visual) |
+| `env-crownfence-fence-high-half` | 1 | ONE box 8 x 1.6 x 15 | short high piece, so high wooden lines go in 8 stud steps |
+| `env-crownfence-fence-corner` | 2x2 L | two boxes, 15 high | wooden replacement for wall-corner; same cells, pivot and edges |
+| `env-crownfence-gate` | 2 along x | thick posts (2.6 wide, 2.4 deep) and narrow side panels 15 high, closed leaf 8 x 15 | arched plank leaf, rails, brace, iron straps, ring handle |
+| `env-crownfence-gate-arched` | 2 along x | posts 2 wide, 3.4 deep, 15 high, closed leaf 12 x 15 | two leaves under one arch, two iron bands, two ring handles |
+
+Rules (enforced by `crown_fence_layout.py`, each with a negative selftest):
+
+- **Grid and pivot.** Pivot = centre of the occupied segments at y = 0, yaw only in multiples of 90 degrees. The low wall and the low fence take one segment; the high wall, the high fence and both gates two along x (16 wide, roughly square next to 15 high); the corner is an L of three segments in a 2 x 2 footprint with the pivot at the footprint centre. Every collider must stay inside the bounding rectangle of its segments and must not reach into an empty segment (the corner's fourth). Every declared edge names its segment explicitly, and a solid collider must reach that footprint edge on the segment's centreline (`edge_errors`).
+- **Jump heights are derived, not typed.** `RaceData.luau` gives the slowest multiplier (Dwarf 0.85, height 7.2 x 0.85^2 = 5.2); the server caps multipliers at 1.2 (7.2 x 1.2^2 = 10.37). Low pieces (wall-low, fence): every collider top <= 3.8 (and <= 75 percent of the slowest jump), so every race can jump them. High pieces (wall-high, corner, fence-high, fence-high-half, fence-corner, both closed gates): every collider top >= 15 = ceil to 0.5 of (10.37 + 3.8 + 0.5), so they cannot be cleared even from an adjoining low piece (3.8 + 10.4 < 15). Raising the cap or adding a poorer jumper changes the derived limits and fails the check. The 7.2 base is Roblox's JumpHeight default; the server actually sets JumpPower 50 (`SurvivorCoreAdapter.luau`), about 6.4 studs at default gravity (Dwarf about 4.6). The high limit (15) still holds. The low limit does not meet the 75 percent rule with these real values (3.8 is 83 percent of 4.6): the Dwarf still clears 3.8 on paper, but with less margin than intended, and jump tests in Studio are still open.
+- **A fence is ONE solid box per segment**, never one per rail (rails would be climbable). No box of the kit is named `wall*` or `floor*`, so `HouseLayout` cannot read it as a room.
+- **Gates have exactly ONE openable record** (pattern `vr_orchouse_data.luau` and `EldoriaDoors.server.luau`): the collider is the closed leaf (15 high) and is removed while open. The leaves are meshes **inside the gate asset**: modules `Leaf1` (and `Leaf2` for the double gate) with their pivot at the hinge foot, outer face to -Y, as the crown watchtower door; `Leaf1` runs +X from its hinge (hingeSign -1), `Leaf2` runs -X from its hinge (hingeSign +1, mirrored like the orc double door); both open outward. In the data file the leaf record carries `asset` (= the gate id), `mesh` (= `Leaf1` / `Leaf2`), `position` (hinge), `runsX`, `leafLength`, `leafBack`. Clear width: 8 (simple gate) and 12 (double gate), no lintel and no collider above the opening; the leaves must close the opening.
+- **Compositions.** `check_composition` rejects overlapping segments, colliders outside their segments, overlapping colliders and open ends (counted). `yardWood` is the same kind of closed yard with wooden pieces only (fence-corner, fence-high, fence-high-half, one gate). Examples in the data: `yard` (closed 6 x 6 segment ring of 48 x 48 studs: four 2 x 2 corners, high wall twice, high fence, double gate; it must also close with 0 open ends turned by 90, 180 and 270 degrees) and `line` (low wall, low fence, high fence, simple gate, high wall; two open ends).
+- Not joined with the 16 stud castle wall kit: a piece of this kit is half a castle cell; combine them only on a common 8 stud grid.
+
+`tools/studio/crown_fence_data.luau` (generated) holds the jump limits, per module the boxes, edges and openables, and the two placement lists. Tests: `tests/crown-fence.test.mjs`, `tests/shared/CrownFenceCases.luau`.
+Review record (fence-high-half, fence-corner): Claude, 2026-12-27. Coloured renders front, side, rear and three-quarter of both pieces opened and looked at (kept outside git): boards, two rails and pointed posts match fence-high; thin slits between boards are visual only, the collision is solid. Studio view still open.
+
+Review record: Claude worker, 2026-12-27. Renders (front, side, rear, three-quarter per module plus two line-ups; kept outside git) opened and compared with the sheet. Rework 2026-12-27 (second pass, closer to the sheet): 16 wide high pieces, L corner, five big courses on the high stone, two on the low wall, thicker gate posts and narrow panels. Remaining differences to the sheet: the high pieces are 15 high because of the jump rule, so they stay taller than the sheet's squat ones (16 x 15 is roughly square); the sheet's crenellated wall (Zinnmauer) is not part of the kit; the sheet's high wall has a stepped top, ours two raised end blocks; the simple gate sits between wide plank panels so that it fills its two segments; flat toy shading instead of painted texture. Open in Studio: import, scale and part yaw, Leaf pivots at the hinge, swing direction, walk and jump test with every race, adjacency to low pieces.

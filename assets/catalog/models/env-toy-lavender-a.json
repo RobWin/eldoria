@@ -1,0 +1,41 @@
+{
+  "id": "env-toy-lavender-a",
+  "summary": "Toy lavender A: upright grey-green clump of eighteen thin stems tipped by long violet spikes, about 3 studs wide and tall.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "flower",
+    "lavender",
+    "purple",
+    "herb",
+    "scatter",
+    "human",
+    "garden"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "124265620634362",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "dry meadow, village gardens, path edges",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 1.5,
+    "goesWith": [
+      "env-toy-daisy-a",
+      "env-toy-rock-group-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        8
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 124265620634362, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

@@ -1,24 +1,32 @@
 --!strict
 --[[
-	DirectionalMeleeRules — pure rules of the Studio-only directional melee PROTOTYPE (4 directions, one-handed
+	DirectionalMeleeRules — pure rules of the Studio-only directional melee PROTOTYPE (3 directions, one-handed
 	sword, optional shield). No Instances, no services, no clock of its own: every time is injected (`now`, seconds).
 	Only require: BlockRules (inArc is reused, not copied). BlockRules.DEFAULTS is not changed.
 
-	DIRECTIONS "left" | "right" | "overhead" | "thrust"
+	DIRECTIONS "left" | "right" | "middle"   the attacks and the guards that match one; all that is ever sent, plus:
+	FRONT "front"   a GUARD only, never an attack: the block button without a direction. It matches no attack.
 	  An ATTACK direction is the side the weapon comes from AS THE ATTACKER SEES IT ("right" = the swing starts at
 	  the attacker's right). A GUARD direction is the side the defender guards by SCREEN side (the defender looks at
 	  the attacker, so the sides are mirrored): attack "right" is stopped by guard "left" and vice versa;
-	  "overhead" and "thrust" match themselves.
+	  "middle" matches itself.
 
 	CONSTANTS
 	  WINDUP 0.6, GUARD_RAISE 0.05, MIN_GUARD_CHANGE_INTERVAL 0.1, SWING_RECOVERY 0.35 (swing interval is at least
 	  WINDUP + SWING_RECOVERY), FRONT_ARC_DEGREES 120, SHIELD_COVERS_ALL_DIRECTIONS true (OWNER DECISION PENDING:
 	  true = a worn shield stops every direction, false = the shield also needs the matching guard direction).
 
+	  FRONT_THROUGH 0.5 (share of a melee hit that passes the guard "front")
+
+	isDirection(value) / isGuard(value) -> boolean   an attack direction / the same or "front"
+	clipFor(direction, weaponType) -> pose key?   the pose data keeps its keys "overhead" and "thrust": "middle" is the
+	                                         "thrust" of a spear and the "overhead" of everything else. A pose key is
+	                                         its own clip (tools and tests); "front" and junk = nil
+	guardClipFor(guard, weaponType) -> pose key?   the same for a guard; "front" shows the pose of "middle"
 	isOneHandedSword(item) -> boolean        the ItemData row swings and guards in this mode (server and client ask this)
 
 	GUARD STATE (pure, mutated in place)
-	  newState(direction?) -> state            lowered; direction defaults to "left"
+	  newState(direction?) -> state            lowered; direction defaults to "front"
 	  raise(state, now, direction)             raise the guard (no restart if already raised), wish `direction`.
 	                                           Invalid now/direction: nothing changes. An overdue latch is settled
 	                                           BEFORE raising (applied at its due time while lowered), so the
@@ -34,6 +42,9 @@
 	  settle(state, now)                       applies a latched change that is due (called by the queries)
 	  protectingDirection(state, now) -> string?   guard direction if raised for >= GUARD_RAISE, else nil
 	  blocks(attackDirection, guardDirection, hasShield, shieldCoversAll) -> boolean   direction decision only
+	  guardThrough(attackDirection, guardDirection, source) -> number   share of a hit that passes a raised sword guard:
+	                                           0 = the direction matches, FRONT_THROUGH = guard "front" against the
+	                                           sources "melee" and "mob" with or without a direction, 1 = not blocked
 	  nextSwingTime(now, weaponCooldown) -> number?   now + max(cooldown, WINDUP + SWING_RECOVERY)
 	  inFrontCone(lookX, lookZ, toX, toZ) -> boolean  120 degree cone, BlockRules.inArc (finite-checked)
 	  pack(sequence, direction, startTime, windup) -> string?   "seq|direction|start|windup" for a character attribute;
@@ -46,7 +57,10 @@ local BlockRules = require(script.Parent.BlockRules)
 
 local DirectionalMeleeRules = {}
 
-DirectionalMeleeRules.DIRECTIONS = { "left", "right", "overhead", "thrust" }
+DirectionalMeleeRules.DIRECTIONS = { "left", "right", "middle" }
+DirectionalMeleeRules.FRONT = "front" -- guard only
+DirectionalMeleeRules.FRONT_THROUGH = 0.5
+DirectionalMeleeRules.POSES = { "left", "right", "overhead", "thrust" } -- keys of the pose data, see clipFor
 DirectionalMeleeRules.WINDUP = 0.6
 DirectionalMeleeRules.GUARD_RAISE = 0.05
 DirectionalMeleeRules.MIN_GUARD_CHANGE_INTERVAL = 0.1
@@ -57,8 +71,9 @@ DirectionalMeleeRules.MAX_PACKED_LENGTH = 64
 DirectionalMeleeRules.MAX_SEQUENCE = 2 ^ 53 -- largest exactly representable integer; shared by pack and unpack
 DirectionalMeleeRules.MAX_WINDUP = 60 -- seconds; shared by pack and unpack
 
-local MIRROR: { [string]: string } =
-	{ left = "right", right = "left", overhead = "overhead", thrust = "thrust" }
+local MIRROR: { [string]: string } = { left = "right", right = "left", middle = "middle" }
+local IS_POSE = { left = true, right = true, overhead = true, thrust = true }
+local MELEE_SOURCES = { melee = true, mob = true } -- of IncomingDamage; bow and throw always pass a sword
 local FRONT_CFG = { arcDegrees = DirectionalMeleeRules.FRONT_ARC_DEGREES }
 
 export type State = {
@@ -77,6 +92,25 @@ end
 
 function DirectionalMeleeRules.isDirection(value: any): boolean
 	return type(value) == "string" and MIRROR[value] ~= nil
+end
+
+-- A direction the block button may carry.
+function DirectionalMeleeRules.isGuard(value: any): boolean
+	return value == DirectionalMeleeRules.FRONT or DirectionalMeleeRules.isDirection(value)
+end
+
+function DirectionalMeleeRules.clipFor(direction: any, weaponType: any): string?
+	if direction == "middle" then
+		return if weaponType == "spear" then "thrust" else "overhead"
+	end
+	return if type(direction) == "string" and IS_POSE[direction] then direction else nil
+end
+
+function DirectionalMeleeRules.guardClipFor(guard: any, weaponType: any): string?
+	return DirectionalMeleeRules.clipFor(
+		if guard == DirectionalMeleeRules.FRONT then "middle" else guard,
+		weaponType
+	)
 end
 
 -- item: a row of ItemData.Items, or nil.
@@ -108,6 +142,20 @@ function DirectionalMeleeRules.blocks(
 	return needed == guardDirection
 end
 
+function DirectionalMeleeRules.guardThrough(attackDirection: any, guardDirection: any, source: any): number
+	if DirectionalMeleeRules.blocks(attackDirection, guardDirection, false, false) then
+		return 0
+	end
+	if
+		guardDirection == DirectionalMeleeRules.FRONT
+		and type(source) == "string"
+		and MELEE_SOURCES[source]
+	then
+		return DirectionalMeleeRules.FRONT_THROUGH
+	end
+	return 1
+end
+
 function DirectionalMeleeRules.nextSwingTime(now: number, weaponCooldown: number): number?
 	if not isFinite(now) or not isFinite(weaponCooldown) then
 		return nil
@@ -122,8 +170,8 @@ end
 -- Guard state ---------------------------------------------------------------------------------------------------
 
 function DirectionalMeleeRules.newState(direction: string?): State
-	local initial = direction or "left"
-	assert(DirectionalMeleeRules.isDirection(initial), "invalid direction")
+	local initial = direction or DirectionalMeleeRules.FRONT
+	assert(DirectionalMeleeRules.isGuard(initial), "invalid direction")
 	return {
 		direction = initial,
 		raised = false,
@@ -152,7 +200,7 @@ function DirectionalMeleeRules.settle(state: State, now: number)
 end
 
 function DirectionalMeleeRules.wish(state: State, now: number, direction: any)
-	if not isFinite(now) or not DirectionalMeleeRules.isDirection(direction) then
+	if not isFinite(now) or not DirectionalMeleeRules.isGuard(direction) then
 		return
 	end
 	DirectionalMeleeRules.settle(state, now)
@@ -171,7 +219,7 @@ function DirectionalMeleeRules.wish(state: State, now: number, direction: any)
 end
 
 function DirectionalMeleeRules.raise(state: State, now: number, direction: any)
-	if not isFinite(now) or not DirectionalMeleeRules.isDirection(direction) then
+	if not isFinite(now) or not DirectionalMeleeRules.isGuard(direction) then
 		return
 	end
 	-- Settle an overdue latch first, while still lowered: it must not backdate protectsAt past the raise delay.

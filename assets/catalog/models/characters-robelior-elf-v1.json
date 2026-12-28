@@ -1,0 +1,31 @@
+{
+  "id": "characters-robelior-elf-v1",
+  "summary": "Ready-made full-colour Elf man, green ranger in the Robelior toy style as 16 R15-named MeshParts (one per R15 part, a part over the triangle budget continues as <Part>__2) without joints or Humanoid; account upload, worn by ElfRogue enemies and Elf players.",
+  "category": "character-body",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "robelior",
+    "r15",
+    "toy-style",
+    "male",
+    "figure",
+    "elf"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "93100436695017",
+      "state": "current",
+      "name": "robelior_figure_elf-v1-20261228"
+    }
+  ],
+  "usage": {
+    "characters": [
+      "ElfRogue enemies (always this man) and the default figure of Elf players (src/server/FigureLibrary.luau, src/server/RobeliorRaceFigureManifest.luau); wired in code, not walk-tested"
+    ]
+  },
+  "specMissing": true,
+  "notes": "Source GLB robelior_figure_elf-v1-20261228.glb (SHA-256 aad580e1f28741ddc4e48f893b3246be260cb6db5e71d7e9642285c50e064244, 3420596 bytes, 116996 triangles, 16 meshes, height 5.9824 studs in the figure JSON, exported 2026-12-28 by tools/gen/characters/export_robelior_race_figure.py (race module robelior_elf.py)). Contents: base body; face elf_m_calm, ears elf_long, hairstyle elf_m_cream_long, headgear laurel_circlet; worn: boots_ranger, greaves_leaf, leaf_green, leather_gold, ranger_green, ranger_quiver, trousers_brown. Account upload by creator user id 12232298137, type Model; moderation Approved as returned by the Open Cloud upload operation response (not re-checked in Studio). Review: the building agent (Claude) viewed the three-quarter Blender render and one Studio screenshot on 2026-12-28; front, side and rear were NOT reviewed for this export; owner acceptance is pending. Studio status: uploaded, inserted and viewed; wired in code for ElfRogue enemies and as the default figure of Elf players, not walk-tested, not placed. Collision and front/pivot: not specified for this export (GLB front +Z, becomes -Z in Roblox after import; nodes at identity, X=0 and Z=0 on the body axis, Y=0 on the floor; collision not set up). The Model Definition of Done is still open (no spec, no reviewed front, side and rear renders, no owner acceptance)."
+}

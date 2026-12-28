@@ -280,7 +280,8 @@ end
 	Mobs.damage wrapper (Layer 2). SurvivorCore has no damage hook, so the port replaces Mobs.damage
 	on the shared module table with wrapDamage(raw, probe). The wrapper:
 	  1. scales the amount by the attacker's race DamageMult (scaleDamage) for Player sources only, then
-	     reduces it by the target's defence (every source; probe.mitigate is EquipmentCore.mitigate);
+	     reduces it by the target's defence (every source; probe.mitigate is EquipmentCore.mitigate) and, for Player
+	     sources, multiplies the result by probe.factor (the tutorial against a quest guard; optional);
 	  2. stamps LastDamagerUserId BEFORE the raw damage call, only for a living target hit by a
 	     Player source (Eldoria's Died handler credits loot from that attribute);
 	  3. forwards model, scaled amount and source unchanged otherwise.
@@ -301,6 +302,8 @@ export type DamageProbe = {
 	defence: (model: any) -> any,
 	-- Damage left after that many armor points.
 	mitigate: (damage: number, defence: any) -> number,
+	-- Last multiplier of a Player source's hit on this very target (1 = none).
+	factor: ((model: any, source: any) -> number)?,
 }
 
 local wrappedDamage: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -317,7 +320,11 @@ function Adapter.resolveHit(model: any, amount: number, source: any, probe: Dama
 		stampId = if probe.isAlive(model) then userId else nil
 		amount = Adapter.scaleDamage(amount, probe.damageMult(source))
 	end
-	return probe.mitigate(amount, probe.defence(model)), stampId
+	amount = probe.mitigate(amount, probe.defence(model))
+	if userId ~= nil and probe.factor ~= nil then
+		amount *= probe.factor(model, source)
+	end
+	return amount, stampId
 end
 
 function Adapter.wrapDamage(rawDamage: any, probe: DamageProbe): any
@@ -1092,19 +1099,22 @@ end
 	  uses_*    item:use emitted by the port after Eldoria removed a consumed Consumable
 	  builds_*  build:stage emitted by Port.buildStage while the hideout stage is campfire or higher (state
 	            based; the only target is "Campfire", see Adapter.buildTarget)
+	  clears_*  site:enemy emitted by Port.siteEnemyDefeated for each enemy of a listed guarded site that a
+	            player defeats (target = GuardSite, see Adapter.CLEAR_SITES); the kill also counts in kills_*
 	Since Layer 4B, vendor Quests fires quest:completed and vendor Progression (Progression.luau
 	quest:completed resolver) turns it into quests_total / quests_<questId>. Those counters are
 	real at runtime but deliberately NOT in counterVocabulary: no achievement is authored against
 	them, and the vocabulary is also the quest-objective vocabulary (vendor quest objectives only
-	know gather/craft/kill/use/build). An achievement on quests_* stays rejected until it is added here
+	know gather/craft/kill/use/build/clear). An achievement on quests_* stays rejected until it is added here
 	together with a test.
 ]]
 
--- The 17 enemy archetype templates in EldoriaServer (config.Template; a static test keeps the
+-- The 19 enemy archetype templates in EldoriaServer (config.Template; a static test keeps the
 -- two lists equal).
 Adapter.ENEMY_TEMPLATES = {
 	"Bandit",
 	"CaveSpider",
+	"CaveTroll",
 	"DwarfOutlaw",
 	"ElfRogue",
 	"FireImp",
@@ -1112,6 +1122,7 @@ Adapter.ENEMY_TEMPLATES = {
 	"GiantRat",
 	"Goblin",
 	"Kobold",
+	"Minotaur",
 	"Mushroom",
 	"OrcRaider",
 	"Skeleton",
@@ -1150,6 +1161,18 @@ function Adapter.buildTarget(stage: any): string?
 	return nil
 end
 
+-- Guarded sites (attribute GuardSite of the EnemyCamp marker, exact spelling) that a "clear" objective can name,
+-- with the enemy template that counts there. A bandit camp also holds a wolf, which does not count.
+Adapter.CLEAR_SITES = { torfestung = "Bandit" } :: { [string]: string }
+
+-- The site when it is listed and the defeated enemy is of its template, else nil. Pure; any values.
+function Adapter.clearTarget(site: any, template: any): string?
+	if type(site) == "string" and template ~= nil and Adapter.CLEAR_SITES[site] == template then
+		return site
+	end
+	return nil
+end
+
 -- Every counter id Eldoria produces, as a set. `items` is ItemData.Items, `recipes` is
 -- ItemData.Recipes, `templates` is Adapter.ENEMY_TEMPLATES. Pure.
 function Adapter.counterVocabulary(
@@ -1164,7 +1187,11 @@ function Adapter.counterVocabulary(
 		uses_total = true,
 		builds_total = true,
 		["builds_" .. Adapter.BUILD_TARGET] = true,
+		clears_total = true,
 	}
+	for site in pairs(Adapter.CLEAR_SITES) do
+		vocab["clears_" .. site] = true
+	end
 	for _, template in ipairs(templates) do
 		if Adapter.isValidId(template) then
 			vocab["kills_" .. template] = true
@@ -1310,7 +1337,8 @@ Adapter.DISABLED_QUEST_REMOTES = { "QuestAccept", "QuestTurnIn", "Notify" }
 
 Adapter.QUEST_ID_PATTERN = "^[%w_]+$"
 Adapter.QUEST_ID_MAX_LENGTH = 40
-Adapter.QUEST_OBJECTIVE_TYPES = { gather = true, craft = true, kill = true, use = true, build = true }
+Adapter.QUEST_OBJECTIVE_TYPES =
+	{ gather = true, craft = true, kill = true, use = true, build = true, clear = true }
 Adapter.QUEST_MAX_OBJECTIVES = 5
 Adapter.QUEST_OBJECTIVE_MAX_COUNT = 1000
 Adapter.QUEST_MAX_REWARDS = 3

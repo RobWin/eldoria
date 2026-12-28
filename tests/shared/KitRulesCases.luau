@@ -1,5 +1,6 @@
 --!strict
--- src/server/KitRules.luau over the generated KitManifest, and the kit slots of LookData against it.
+-- src/server/KitRules.luau over the generated KitManifest (dwarf, no longer worn by players: its choices are made
+-- here) and the human ones, and the kit slots of LookData against the human ones.
 -- Subject: { rules, manifest, humans = { [race] = { manifest, spec } }, data, loc, headgear }.
 type Case = { name: string, run: (any) -> () }
 
@@ -10,9 +11,11 @@ local GOLDEN = require("./KitRulesGolden")
 local function planLines(plan: any): { string }
 	local out = { `hip {plan.hipHeight} hide {tostring(plan.hideBody)}` }
 	for _, l in plan.layers do
+		-- Outfit layers carried no slot when the golden lines were made; that they do now has its own case.
+		local slot = if l.slot == nil or l.slot == "outfit" then "-" else l.slot
 		table.insert(
 			out,
-			`{l.slot or "-"}|{l.key}|{table.concat(l.rgb, ",")}|{table.concat(l.offset, ",")}|{table.concat(
+			`{slot}|{l.key}|{table.concat(l.rgb, ",")}|{table.concat(l.offset, ",")}|{table.concat(
 				l.size,
 				","
 			)}`
@@ -117,6 +120,15 @@ end
 local function humanChoice(extra: any): any
 	local choice: any = { skinTone = "fair", face = "a", hair = { 90, 60, 30 }, hairSide = { 80, 50, 20 } }
 	for k, v in extra or {} do
+		choice[k] = v
+	end
+	return choice
+end
+
+-- The forgemaster of the dwarf manifest with other options: slot name, skinTone, hair or hairSide.
+local function dwarfChoice(manifest: any, extra: any?): any
+	local choice = table.clone(manifest.presets[1])
+	for k, v in (extra or {}) :: any do
 		choice[k] = v
 	end
 	return choice
@@ -492,35 +504,29 @@ local cases: { Case } = {
 	{
 		name = "kit rules: every combination covers all 15 parts without double meshes or missing colours",
 		run = function(s)
-			local manifest, data = s.manifest, s.data
-			local function ids(slot: string): { string }
-				local out = {}
-				for _, option in data.RACES.Dwarf[slot].options do
-					table.insert(out, option.id)
-				end
-				return out
-			end
-			-- Cosmetic headgear plus the helmets that appear through items.
-			local allHeadgear = ids("kitHeadgear")
-			for _, id in s.headgear.ids() do
-				table.insert(allHeadgear, id)
+			local manifest = s.manifest
+			local options = function(slot: string): { string }
+				return sortedKeys(manifest.slots[slot].options)
 			end
 			local total = 0
-			for _, skin in ids("kitSkin") do
-				for _, colour in ids("kitHairColor") do
-					for _, face in ids("kitFace") do
-						for _, headgear in allHeadgear do
-							for _, beard in ids("kitBeard") do
-								for _, outfit in ids("kitOutfit") do
-									local choice = data.kitChoice("Dwarf", {
-										kitSkin = skin,
-										kitHairColor = colour,
-										kitFace = face,
-										kitBeard = beard,
-										kitOutfit = outfit,
-									})
-									choice.headgear = headgear
-									local plan = s.rules.plan(manifest, choice)
+			for _, skin in sortedKeys(manifest.skinTones) do
+				for _, preset in manifest.presets do -- the hair colours
+					for _, face in options("face") do
+						for _, headgear in options("headgear") do
+							for _, beard in options("beard") do
+								for _, outfit in options("outfit") do
+									local plan = s.rules.plan(
+										manifest,
+										dwarfChoice(manifest, {
+											skinTone = skin,
+											hair = preset.hair,
+											hairSide = preset.hairSide,
+											face = face,
+											headgear = headgear,
+											beard = beard,
+											outfit = outfit,
+										})
+									)
 									local found = layersByKey(plan)
 									local covered, parts = {}, 0
 									for _, layer in found do
@@ -538,20 +544,15 @@ local cases: { Case } = {
 					end
 				end
 			end
-			assert(total == 4 * 5 * 4 * 4 * 3 * 8, "combinations " .. total)
+			assert(total == 4 * 8 * 4 * 4 * 3 * 8, "combinations " .. total)
 		end,
 	},
 	{
 		name = "kit rules: colourway of the outfit, else of the default one; the helm replaces the topknot",
 		run = function(s)
-			local data = s.data
 			local function keys(chosen: any): string
 				local out = {}
-				local choice = data.kitChoice("Dwarf", chosen)
-				if chosen and chosen.headgear then
-					choice.headgear = chosen.headgear -- as a worn item sets it
-				end
-				for _, layer in s.rules.plan(s.manifest, choice).layers do
+				for _, layer in s.rules.plan(s.manifest, dwarfChoice(s.manifest, chosen)).layers do
 					table.insert(out, layer.key)
 				end
 				return table.concat(out, " ")
@@ -559,20 +560,20 @@ local cases: { Case } = {
 			local function has(text: string, needle: string): boolean
 				return string.find(text, needle, 1, true) ~= nil
 			end
-			local helm = keys({ headgear = "dwarf_helm", kitOutfit = "forgemaster" })
+			local helm = keys({ headgear = "dwarf_helm", outfit = "forgemaster" })
 			assert(has(helm, "headgear__dwarf_helm.hearthguard__"), "default colourway")
 			assert(not has(helm, "topknot"), "no topknot under the helm")
-			local iron = keys({ headgear = "dwarf_helm", kitOutfit = "ironwatch" })
+			local iron = keys({ headgear = "dwarf_helm", outfit = "ironwatch" })
 			assert(has(iron, "dwarf_helm.ironwatch") and not has(iron, "dwarf_helm.hearthguard"), "own")
-			local cap = keys({ headgear = "miner_cap", kitOutfit = "elder" })
+			local cap = keys({ headgear = "miner_cap", outfit = "elder" })
 			assert(has(cap, "headgear__miner_cap__Head__fixed") and not has(cap, "topknot"), "cap")
 			assert(not has(keys(nil), "headgear__"), "bare head by default")
-			local beard = keys({ kitBeard = "dwarf_beard", kitOutfit = "forgemaster" })
+			local beard = keys({ beard = "dwarf_beard", outfit = "forgemaster" })
 			assert(has(beard, "dwarf_beard.hearthguard"), "beard default colourway")
 		end,
 	},
 	{
-		name = "kit headgear: items map to manifest ids, an old stored cosmetic helmet degrades to the default",
+		name = "kit headgear: items map to manifest ids; Dwarf players have no kit slot, stored kit ids count for nothing",
 		run = function(s)
 			local head, data = s.headgear, s.data
 			assert(
@@ -587,21 +588,17 @@ local cases: { Case } = {
 			for item, id in head.BY_ITEM do
 				assert(s.manifest.slots.headgear.options[id] ~= nil, item .. " -> unknown " .. id)
 			end
-			for _, old in { "dwarf_helm", "miner_cap", "bogus" } do
-				assert(data.option("Dwarf", "kitHeadgear", old) == nil, old .. " is no cosmetic option")
-				assert(data.kitChoice("Dwarf", { kitHeadgear = old }).headgear == "none", old .. " degrades")
+			for slot in data.RACES.Dwarf do
+				assert(not string.find(slot, "^kit"), slot)
 			end
-			assert(
-				data.kitChoice("Dwarf", { kitHeadgear = "dwarf_topknot" }).headgear == "dwarf_topknot",
-				"topknot"
-			)
+			assert(data.option("Dwarf", "kitHeadgear", "dwarf_topknot") == nil, "no option")
+			assert(data.kitChoice("Dwarf", { kitHeadgear = "dwarf_topknot" }) == nil, "no choice")
 		end,
 	},
 	{
 		name = "kit rules: layers carry their slot, so the headgear layers can be told apart",
 		run = function(s)
-			local choice = s.data.kitChoice("Dwarf", { kitOutfit = "ironwatch" })
-			choice.headgear = "dwarf_helm"
+			local choice = dwarfChoice(s.manifest, { outfit = "ironwatch", headgear = "dwarf_helm" })
 			local heads, other = 0, 0
 			for _, layer in s.rules.plan(s.manifest, choice).layers do
 				if layer.slot == "headgear" then
@@ -612,77 +609,18 @@ local cases: { Case } = {
 				end
 			end
 			assert(heads >= 1 and other == 0, `headgear layers {heads}, unmarked {other}`)
-		end,
-	},
-	{
-		name = "kit looks: the option ids are the manifest ids, the default is the forgemaster, colours are presets'",
-		run = function(s)
-			local manifest, data = s.manifest, s.data
-			local slots = data.RACES.Dwarf
-			assert(slots.figure == nil, "no dwarf figures")
-			local function check(slot: string, wanted: { [string]: any }, extra: string?)
-				local count = 0
-				for _ in wanted do
-					count += 1
-				end
-				if extra then
-					assert(wanted[extra] ~= nil, extra)
-				end
-				assert(#slots[slot].options == count, slot .. " count")
-				for _, option in slots[slot].options do
-					assert(wanted[option.id] ~= nil, slot .. " unknown " .. option.id)
-					assert(option.kit == "Dwarf" and #option.pieces == 0 and data.ON_FIGURE[slot], option.id)
-					local text = s.loc.CATALOG[option.locKey]
-					assert(text and text.en ~= "" and text.de ~= "", "missing text " .. option.locKey)
-					-- Estimate as in LookCases: at most 7 px per character in a 140 px button.
-					for _, name in { text.en, text.de } do
-						assert((utf8.len(name) :: number) * 7 <= 136, "too long: " .. name)
+			-- The outfit layers are exactly the meshes of the outfit option.
+			for _, id in sortedKeys(s.manifest.slots.outfit.options) do
+				local wanted = s.manifest.slots.outfit.options[id].meshes
+				choice.outfit = id
+				local outfit = {}
+				for _, layer in s.rules.plan(s.manifest, choice).layers do
+					if layer.slot == "outfit" then
+						table.insert(outfit, layer.key)
 					end
 				end
+				assert(table.concat(outfit, " ") == table.concat(wanted, " "), id .. ": outfit layers")
 			end
-			check("kitSkin", manifest.skinTones)
-			check("kitFace", manifest.slots.face.options)
-			check("kitBeard", manifest.slots.beard.options)
-			-- Cosmetic headgear is none and the topknot; helmets come only through items (KitHeadgear).
-			local cosmetic = {}
-			for id in manifest.slots.headgear.options do
-				if table.find(s.headgear.ids(), id) == nil then
-					cosmetic[id] = true
-				end
-			end
-			check("kitHeadgear", cosmetic, "none")
-			assert(cosmetic.dwarf_topknot and #slots.kitHeadgear.options == 2, "none and topknot only")
-			local together = 0
-			for _, id in s.headgear.ids() do
-				assert(manifest.slots.headgear.options[id] ~= nil and cosmetic[id] == nil, "equipment " .. id)
-				together += 1
-			end
-			for _ in cosmetic do
-				together += 1
-			end
-			local manifestCount = 0
-			for _ in manifest.slots.headgear.options do
-				manifestCount += 1
-			end
-			assert(together == manifestCount, "cosmetic plus equipment ids equal the manifest options")
-			check("kitOutfit", manifest.slots.outfit.options)
-			for i, name in manifest.slots.outfit.order do
-				assert(slots.kitOutfit.options[i].id == name, "outfit order " .. name)
-			end
-			for _, option in slots.kitHairColor.options do
-				local found = false
-				for _, preset in manifest.presets do
-					found = found
-						or (same(preset.hair, option.hair) and same(preset.hairSide, option.hairSide))
-				end
-				assert(found, "hair pair of " .. option.id)
-			end
-			local default, forge = data.kitChoice("Dwarf", nil), manifest.presets[1]
-			for _, key in { "outfit", "face", "beard", "headgear", "skinTone" } do
-				assert(default[key] == forge[key], key)
-			end
-			assert(same(default.hair, forge.hair) and same(default.hairSide, forge.hairSide), "hair")
-			assert(data.kitChoice("Orc", nil) == nil, "no orc kit")
 		end,
 	},
 	{
@@ -843,8 +781,8 @@ local cases: { Case } = {
 			local odd: any =
 				data.kitChoice("Human", { kitBody = "x", kitSkin = "dwarf_tan", kitHairColor = "nope" })
 			assert(odd.body == "m" and odd.skinTone == "human_fair" and odd.hair[1] == 78, "unknown")
-			assert(data.body("Dwarf", { kitBody = "f" }) == nil, "dwarfs have one body")
-			assert(data.kitChoice("Dwarf", { kitBody = "f" }).body == nil, "dwarf choice")
+			assert(data.body("Dwarf", { kitBody = "f" }) == nil, "a figure has no body slot")
+			assert(data.kitChoice("Dwarf", nil) == nil and data.kitChoice("Orc", nil) == nil, "no kit")
 		end,
 	},
 	{
