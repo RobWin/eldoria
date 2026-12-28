@@ -140,10 +140,16 @@ def main():
         views["side"].update(mannequin=(0, -1.8, 0), r15=(0, 1.8, 0), cam=(8, 0, 1.2))
         views["top"] = {"mannequin": (-1.8, 0, 0), "r15": (1.8, 0, 0), "cam": (0, 0, 8), "rot": (0, 0, 0)}
 
+    recovery = job.get("recovery")
+
     def pose(i, view):
         v = views[view]
         t = i / dump["frameRate"]
         frame = lo + t * src_fps
+        if recovery:  # the second action of the job starts where the main range ends
+            past = frame - job["frameRange"][1]
+            arm.animation_data.action = bpy.data.actions[recovery["clip"] if past > 0 else job["clip"]]
+            frame = recovery["frameRange"][0] + past if past > 0 else frame
         whole = int(frame // 1)
         scene.frame_set(whole, subframe=frame - whole)
         arm.location = v["mannequin"]
@@ -185,7 +191,7 @@ def main():
     def index_of(seconds):
         return min(range(count), key=lambda i: abs(i / dump["frameRate"] - seconds))
 
-    marker_i = index_of(marks.get("Hit", marks.get("GatheringImpact", marks["End"])))
+    marker_i = index_of(marks.get("Hit", marks.get("GatheringImpact", marks.get("Impact", marks["End"]))))
     picks = [round(k * (count - 1) / 7) for k in range(8)] + [marker_i]
     if grip:
         on, off = index_of(marks["TrailOn"]), index_of(marks["TrailOff"])

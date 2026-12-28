@@ -54,6 +54,8 @@ local Profiles: { [string]: Profile } = {
 	Mushroom = copy(ARCHETYPES.blob),
 	StoneCreature = copy(ARCHETYPES.giant),
 	ForestGuardian = copy(ARCHETYPES.giant),
+	CaveTroll = copy(ARCHETYPES.giant),
+	Minotaur = copy(ARCHETYPES.giant),
 }
 
 EnemyAttackProfiles.Profiles = Profiles

@@ -3960,6 +3960,42 @@ for _, case in ipairs(require("./shared/FigureLibraryCases")) do
 	table.insert(suites, { case = case, subject = figureSubject })
 end
 
+-- Jointed enemy models: EnemyRigBuilder on Lune Instances with a fake loader, over the real EnemyRigData and AssetLibrary.
+local enemyRigData = loadPure("src/server/EnemyRigData.luau", "EnemyRigData")
+for _, case in ipairs(require("./shared/EnemyRigBuilderCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			data = enemyRigData,
+			figures = figureSubject.load,
+			roster = rosterManifest,
+			roblox = roblox,
+			read = fs.readFile,
+			load = function(path: string, script: any): any
+				return luau.load(fs.readFile(path), {
+					debugName = path,
+					environment = {
+						Instance = roblox.Instance,
+						Vector3 = roblox.Vector3,
+						CFrame = roblox.CFrame,
+						Color3 = roblox.Color3,
+						Enum = roblox.Enum,
+						script = script,
+						require = function(module: any): any
+							assert(
+								module == enemyRigData,
+								"EnemyRigBuilder may only require its data at import"
+							)
+							return module
+						end,
+					},
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
+end
+
 -- Hideout models (uploaded Blender assets): generated data vs specs, rotation conversion, rules, server library on Lune.
 local hideoutModelRules = loadPure("src/shared/Eldoria/HideoutModelRules.luau", "HideoutModelRules")
 local hideoutModelData = loadPure("src/shared/Eldoria/HideoutModels.luau", "HideoutModels")
@@ -4660,6 +4696,12 @@ local firstSuccessSubject = {
 }
 for _, case in ipairs(require("./shared/FirstSuccessCases")) do
 	table.insert(suites, { case = case, subject = firstSuccessSubject })
+end
+
+-- Clip choice of the RigStyle "Clips" enemies.
+local enemyClipSelector = loadPure("src/shared/Eldoria/EnemyClipSelector.luau", "EnemyClipSelector")
+for _, case in ipairs(require("./shared/EnemyClipSelectorCases")) do
+	table.insert(suites, { case = case, subject = enemyClipSelector })
 end
 
 -- Mini tutorial of that mission (#443): pure rules, the server switch and the real client scripts on fake Instances.

@@ -288,6 +288,28 @@ EnemyPersonalities.byTemplate = {
 		knock = 0.4,
 		formation = "solo",
 	}),
+	-- Slow and heavy: walks up and flattens whatever stands there. Never runs.
+	CaveTroll = personality({
+		senses = { fov = 130, hearing = 30, memory = 10, reaction = 0.9 },
+		drives = { aggression = 0.8, patience = 0.3, caution = 0.05, courage = 1, teamwork = 0.2 },
+		keep = 10,
+		pace = { patrol = 0.45, chase = 1.15 },
+		moves = { heavy = 3, sweep = 2, strike = 2 },
+		knock = 0.4,
+		formation = "solo",
+		duties = { "sentry", "wander" },
+	}),
+	-- Champion: lowers the horns and charges, then keeps swinging. Never runs.
+	Minotaur = personality({
+		senses = { fov = 150, hearing = 32, memory = 14, reaction = 0.6 },
+		drives = { aggression = 0.9, patience = 0.2, caution = 0.1, courage = 1, teamwork = 0.3 },
+		keep = 14,
+		pace = { chase = 1.25 },
+		moves = { charge = 4, heavy = 2, strike = 2 },
+		knock = 0.4,
+		formation = "solo",
+		duties = { "sentry", "patrol" },
+	}),
 	ForestGuardian = personality({
 		senses = { fov = 180, near = 16, hearing = 40, memory = 10, reaction = 0.8 },
 		drives = { aggression = 0.6, patience = 0.5, caution = 0, courage = 1, teamwork = 0 },

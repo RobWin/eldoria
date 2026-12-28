@@ -1,0 +1,29 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_cave_troll.py --write-data; presets of assets/characters/robelior-cave-troll.parts.json",
+ "kit": "robelior-enemies",
+ "tiers": "names follow the item rarities (src/shared/Eldoria/UiTheme.luau); the palette per tier is data in the generator (TIERS). Only Common 'Gewoehnlich' (the sheet's hero view, grey-blue skin) is built; Uncommon, Rare, Epic and Legendary of the sheet are not.",
+ "presets": [
+  {
+   "id": "cave_troll_common",
+   "race": "troll",
+   "role": "brute",
+   "tier": "Common",
+   "maxTriangles": 13000,
+   "picks": {
+    "body": "body.troll_hunched",
+    "face": "face.troll_brute",
+    "tusks": "tusks.troll_ivory",
+    "eyes": "eyes.troll_glow",
+    "hair": "hair.troll_mane",
+    "beard": "beard.troll_goatee",
+    "spots": "spots.troll_blotches",
+    "necklace": "necklace.troll_fangs",
+    "torso": "torso.troll_bandolier",
+    "shoulders": "shoulders.troll_spiked",
+    "bracers": "bracers.troll_wrist",
+    "belt": "belt.troll_skull",
+    "accessory": "accessory.troll_loincloth"
+   }
+  }
+ ]
+}

@@ -565,7 +565,7 @@ function Port.startCombat()
 			"SurvivorCore MeleeIntent remote does not match the directional melee switch"
 		)
 
-		-- RigStyle "Parts" and "Body" creatures animate on the client; tell clients when an attack starts. Every enemy
+		-- RigStyle "Parts", "Body" and "Clips" creatures animate on the client; tell clients when an attack starts. Every enemy
 		-- has a wind-up (EnemyAttackProfiles), so the stamp is set at wind-up start ('mob:windup') and
 		-- the client swing is not restarted at impact. The module-level Hooks upvalue is still nil
 		-- here (assigned in startProgression), so require it locally.
@@ -576,6 +576,7 @@ function Port.startCombat()
 				if
 					instance:GetAttribute("RigStyle") == "Parts"
 					or instance:GetAttribute("RigStyle") == "Body"
+					or instance:GetAttribute("RigStyle") == "Clips"
 				then
 					instance:SetAttribute("AttackStamp", workspace:GetServerTimeNow())
 				end
