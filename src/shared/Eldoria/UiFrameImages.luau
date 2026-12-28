@@ -71,17 +71,21 @@ function UiFrameImages.imageFor(name: any, images: { [string]: string }?): strin
 	return nil
 end
 
-function UiFrameImages.slice(name: any): Slice?
+-- slices: another margin table of the same shape (the race kit, UiRaceFrameImages); default this module's own.
+function UiFrameImages.slice(name: any, slices: { [string]: Slice }?): Slice?
 	if type(name) ~= "string" then
 		return nil
 	end
-	return UiFrameImages.SLICES[name]
+	return (slices or UiFrameImages.SLICES)[name]
 end
 
 -- Centre of the nine-slice in source pixels: x0, y0, x1, y1 (Rect.new(x0, y0, x1, y1)). The centre keeps at least 2 px per axis,
 -- so an art whose margins fill a whole axis (banner) still has a stretchable band.
-function UiFrameImages.centerRect(name: any): (number?, number?, number?, number?)
-	local s = UiFrameImages.slice(name)
+function UiFrameImages.centerRect(
+	name: any,
+	slices: { [string]: Slice }?
+): (number?, number?, number?, number?)
+	local s = UiFrameImages.slice(name, slices)
 	if s == nil then
 		return nil, nil, nil, nil
 	end
@@ -100,8 +104,8 @@ end
 
 -- SliceScale for a control of width x height pixels: the margins shrink with the control and never take more than
 -- FILL of an axis, at most MAX_SCALE. horizontalOnly art (banner) follows the height (not capped by MAX_SCALE). Bad sizes give MIN_SCALE.
-function UiFrameImages.sliceScale(name: any, width: any, height: any): number
-	local s = UiFrameImages.slice(name)
+function UiFrameImages.sliceScale(name: any, width: any, height: any, slices: { [string]: Slice }?): number
+	local s = UiFrameImages.slice(name, slices)
 	if
 		s == nil
 		or type(width) ~= "number"
