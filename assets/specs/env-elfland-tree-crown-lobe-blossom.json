@@ -8,9 +8,9 @@
   "maxTrianglesPerMesh": 1000,
   "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
   "dimensions": [
-    39.415,
-    38.673,
-    21.765
+    39.447,
+    38.719,
+    22.265
   ],
   "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
   "scale": {
@@ -24,25 +24,25 @@
     {
       "name": "body",
       "object": "env-elfland-tree-crown-lobe-blossom",
-      "triangles": 816,
+      "triangles": 960,
       "materials": [
         "Elf | flat colour"
       ],
       "extentStuds": [
-        39.415,
-        38.673,
-        21.765
+        39.447,
+        38.719,
+        22.265
       ],
       "boundsStuds": {
         "min": [
-          -20.42,
+          -20.452,
           -19.227,
           -0.965
         ],
         "max": [
           18.995,
-          19.446,
-          20.8
+          19.491,
+          21.3
         ]
       }
     }
@@ -85,5 +85,18 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
   "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload."
+  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload.",
+  "envelope": {
+    "limits": {
+      "minZ": -0.965,
+      "maxZ": 21.6,
+      "maxExtentXY": 64.0
+    },
+    "measured": {
+      "minZ": -0.965,
+      "maxZ": 21.3,
+      "maxExtentXY": 39.447
+    },
+    "basis": "limits measured on the geometry before the detail pass (2026-12-28), vertex based (part.faces), checked at generation"
+  }
 }

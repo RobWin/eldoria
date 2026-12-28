@@ -8,9 +8,9 @@
   "maxTrianglesPerMesh": 1800,
   "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
   "dimensions": [
-    62.541,
-    63.415,
-    35.652
+    62.462,
+    63.245,
+    35.76
   ],
   "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
   "scale": {
@@ -24,25 +24,25 @@
     {
       "name": "body",
       "object": "env-elfland-tree-crown-blossom",
-      "triangles": 1140,
+      "triangles": 1740,
       "materials": [
         "Elf | flat colour"
       ],
       "extentStuds": [
-        62.541,
-        63.415,
-        35.652
+        62.462,
+        63.245,
+        35.76
       ],
       "boundsStuds": {
         "min": [
-          -31.515,
+          -31.492,
           -31.816,
           -1.558
         ],
         "max": [
-          31.026,
-          31.599,
-          34.095
+          30.971,
+          31.43,
+          34.202
         ]
       }
     }
@@ -85,5 +85,18 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
   "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload."
+  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload.",
+  "envelope": {
+    "limits": {
+      "minZ": -1.558,
+      "maxZ": 34.895,
+      "maxExtentXY": 64.0
+    },
+    "measured": {
+      "minZ": -1.558,
+      "maxZ": 34.202,
+      "maxExtentXY": 63.245
+    },
+    "basis": "limits measured on the geometry before the detail pass (2026-12-28), vertex based (part.faces), checked at generation"
+  }
 }

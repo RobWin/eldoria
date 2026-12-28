@@ -1,11 +1,11 @@
 --!strict
 --[[
-	DirectionIntent — pure clock-based sampler that turns mouse movement into one of four attack/guard directions.
+	DirectionIntent — pure clock-based sampler that turns mouse movement into one of three attack/guard directions.
 	No requires, no services; time is injected.
 
 	Input convention (Roblox mouse delta): dx > 0 = right, dy > 0 = DOWN (screen space, Y grows downwards).
 	  dominant axis of the delta summed over the last WINDOW seconds:
-	    horizontal: dx < 0 -> "left", dx > 0 -> "right";  vertical: dy < 0 (up) -> "overhead", dy > 0 (down) -> "thrust"
+	    horizontal: dx < 0 -> "left", dx > 0 -> "right";  vertical, up or down -> "middle"
 	  DEAD_ZONE: the winning axis needs at least this many pixels in the window, else the last direction is kept.
 	  HYSTERESIS: to leave the axis of the last direction, the other axis must beat it by this factor.
 	  Initial direction "right". NaN/inf input is ignored.
@@ -13,6 +13,7 @@
 	new() -> sampler
 	add(sampler, dx, dy, now) -> direction     records a delta and returns the current direction
 	current(sampler, now) -> direction         re-evaluates at `now` (old samples drop out; nothing recent keeps the last)
+	recent(sampler, now) -> direction?         the same, but nil when the window holds no movement beyond DEAD_ZONE
 	reset(sampler)                             forget samples, direction back to "right"
 ]]
 
@@ -71,9 +72,23 @@ function DirectionIntent.current(sampler: Sampler, now: number): string
 	if chosenHorizontal == true then
 		sampler.last = if sumX < 0 then "left" else "right"
 	elseif chosenHorizontal == false then
-		sampler.last = if sumY < 0 then "overhead" else "thrust"
+		sampler.last = "middle"
 	end
 	return sampler.last
+end
+
+function DirectionIntent.recent(sampler: Sampler, now: number): string?
+	if not isFinite(now) then
+		return nil
+	end
+	local direction = DirectionIntent.current(sampler, now) -- also drops the old samples
+	local sumX, sumY = 0, 0
+	for _, sample in ipairs(sampler.samples) do
+		sumX += sample.dx
+		sumY += sample.dy
+	end
+	local moved = math.max(math.abs(sumX), math.abs(sumY)) >= DirectionIntent.DEAD_ZONE
+	return if moved then direction else nil
 end
 
 function DirectionIntent.add(sampler: Sampler, dx: number, dy: number, now: number): string

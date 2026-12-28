@@ -10,8 +10,8 @@
 	be pressed again then. Runtime behaviour is UNVERIFIED in Studio.
 
 	Directional melee prototype (docs/DIRECTIONAL-MELEE.md): only when the server created the MeleeIntent remote, true also
-	carries the mouse direction and is repeated while held when the direction changed, at most every 0.1 s. The held frame
-	loop compares with the last sent direction, so the last change always goes out and a release leaves nothing pending.
+	carries the guard direction (DirectionInput.guardDirection: "front" until the mouse moves) and is
+	repeated while held when the direction changed, at most every 0.1 s. The held frame loop compares with the last sent direction, so the last change always goes out and a release leaves nothing pending.
 ]]
 
 local Players = game:GetService("Players")
@@ -59,7 +59,7 @@ end
 
 local function followDirection()
 	local input = directionInput()
-	local direction = input and input.direction()
+	local direction = input and input.guardDirection()
 	if direction and direction ~= sentDirection and os.clock() - sentAt >= DIRECTION_INTERVAL then
 		sendHeld(direction)
 	end
@@ -88,7 +88,7 @@ local function update()
 			input.setGuarding(wants)
 		end
 		if wants then
-			sendHeld(input and input.direction())
+			sendHeld(input and input.guardDirection())
 		else
 			blockRemote:FireServer(false)
 		end

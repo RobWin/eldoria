@@ -141,3 +141,74 @@ test('layout: nothing walkable floats (every walkable item reaches the ground th
   const hanging = layout.items.filter(i => /tree-(trunk|fork|limb|crown)/.test(i.id) && !seen.has(i.name)).map(i => i.name);
   assert.deepEqual(hanging, []);
 });
+
+// ---- giant tree detail pass: envelope limits were measured on the geometry before the detail pass (vertex based) and hard-fail in the generator
+test('giant tree modules: measured envelope inside the fixed limits, triangle budgets kept', () => {
+  const E = id => specs[`env-elfland-${id}`];
+  const budget = {'tree-root-base': 2200, 'tree-trunk-a': 900, 'tree-trunk-b': 900, 'tree-fork-top': 1200, 'tree-limb-a': 1000, 'tree-limb-b': 900,
+    'tree-crown-green': 1500, 'tree-crown-gold': 1500, 'tree-crown-blossom': 1800, 'tree-crown-lobe-green': 900, 'tree-crown-lobe-gold': 900, 'tree-crown-lobe-blossom': 1000};
+  const limits = {'tree-trunk-a': {maxVertexRadius: 15.7, maxZ: 32.0, minZ: 0}, 'tree-trunk-b': {maxVertexRadius: 15.7, maxZ: 32.0, minZ: 0},
+    'tree-fork-top': {maxVertexRadius: 17.6, maxZ: 24.7}, 'tree-limb-a': {maxZ: 6.9}, 'tree-limb-b': {maxZ: 21.7},
+    'tree-root-base': {stairQuadrantMaxRadius: 16.5, doorSectorMaxRadius: 26.1, roots90to180MaxZAboveR16: 8.2, maxZ: 24.0}};
+  const crownMinZ = {green: -1.557, gold: -1.531, blossom: -1.558, 'lobe-green': -0.985, 'lobe-gold': -0.98, 'lobe-blossom': -0.965};
+  for (const [id, b] of Object.entries(budget)) {
+    const s = E(id);
+    assert.ok(s.modules[0].triangles <= b, `${id} ${s.modules[0].triangles} > ${b}`);
+    assert.ok(s.maxTriangles >= s.modules[0].triangles, id);
+    assert.ok(s.envelope, `${id} has no envelope`);
+    assert.ok(s.modules[0].extentStuds.every(e => e <= 64), id);
+  }
+  for (const [id, lim] of Object.entries(limits)) {
+    const env = E(id).envelope;
+    for (const [k, v] of Object.entries(lim)) {
+      assert.equal(env.limits[k], v, `${id} limit ${k} must stay ${v}`);
+      if (k === 'minZ') assert.ok(env.measured[k] >= v - 1e-3, `${id} ${k}`);
+      else assert.ok(env.measured[k] <= v + 1e-3, `${id} ${k} ${env.measured[k]} > ${v}`);
+    }
+  }
+  for (const id of ['tree-trunk-a', 'tree-trunk-b', 'tree-fork-top']) assert.equal(E(id).envelope.measured.endRingsCanonical, true, id);
+  for (const id of ['tree-trunk-a', 'tree-trunk-b']) {
+    const b = E(id).modules[0].boundsStuds;
+    assert.equal(b.min[2], 0); assert.equal(b.max[2], 32);
+  }
+  for (const [n, z] of Object.entries(crownMinZ)) {
+    const env = E(`tree-crown-${n}`).envelope;
+    assert.equal(env.limits.minZ, z);
+    assert.ok(env.measured.minZ >= z - 1e-3, `crown ${n} underside ${env.measured.minZ} below ${z}`);
+    assert.ok(env.measured.maxExtentXY <= 64 && env.limits.maxExtentXY === 64, n);
+  }
+  // sockets unchanged: tops of trunks on the grid, crown seats and tips where they were
+  assert.deepEqual(E('tree-limb-a').sockets.find(k => k.name === 'tip').position.map(v => +v.toFixed(3)).slice(2), [6.5]);
+  assert.equal(E('tree-fork-top').sockets.find(k => k.name === 'crown').position[2], 24);
+});
+
+// ---- water rule: ponds and falls are real, enterable, animated water built in Studio; the modules carry rim and floor only
+test('water: no _Water module, volume and fall in the spec, collision is rim and floor only', () => {
+  for (const id of ids) {
+    assert.ok(!specs[id].modules.some(m => m.object.endsWith('_Water')), `${id} still has a _Water module`);
+    assert.ok(!(id.includes('moon-pool') || id.includes('spring-spout')) || specs[id].water, id);
+  }
+  for (const k of ['moon-pool', 'spring-spout']) {
+    const id = `env-elfland-${k}`, s = specs[id], side = read(`assets/catalog/models/${id}.json`);
+    const v = s.water.volume;
+    assert.ok(/real, enterable, animated/.test(s.water.rule), id);
+    assert.ok(v.centreStuds.length === 2 && v.circumradiusStuds > 0 && v.surfaceZ > v.floorZ && v.depthStuds > 0, id);
+    assert.ok(/UNVERIFIED in Studio/.test(s.water.studioFit), id);
+    assert.ok(!('water' in side) && /spec field water/.test(side.notes) && !JSON.stringify(side.placement).includes('surfaceZ'), id);
+    assert.ok(/NOT filled/.test(s.collision.note), id);
+    // collision never fills the basin: nothing reaches from the floor up to the rim over the basin centre
+    const [cx, cy] = v.centreStuds;
+    for (const p of s.collision.proxies) {
+      if (p.name.includes('rim') || p.name.includes('floor') || p.name === 'COL pedestal') {
+        const [sx, sy, sz] = p.sizeStuds, [px, py, pz] = p.centerStuds;
+        const covers = Math.hypot(px - cx, py - cy) < 1.0 && sz > (v.surfaceZ - v.floorZ) + 0.3 + 0.01;
+        assert.ok(!covers, `${id} ${p.name} fills the basin`);
+        if (p.name.includes('floor')) assert.ok(pz + sz / 2 <= v.floorZ + 1e-6, `${id} floor proxy too high`);
+      } else assert.fail(`${id} unexpected proxy ${p.name}`);
+    }
+    assert.equal(s.collision.proxies.filter(p => p.name.includes('rim')).length, 8, id);
+  }
+  const fall = specs['env-elfland-spring-spout'].water.fall;
+  assert.ok(fall.startStuds[2] > fall.endStuds[2] && fall.halfWidthStartStuds > 0 && fall.halfWidthEndStuds > 0);
+  assert.equal(specs['env-elfland-moon-pool'].water.fall, undefined);
+});

@@ -41,6 +41,44 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["picker.unknown_item"] = { en = "Unknown item", de = "Unbekannter Gegenstand" },
 	["picker.unused"] = { en = "(cannot be shot yet)", de = "(noch nicht verschießbar)" },
 
+	-- Quest panel of the touch HUD: name and objectives by quest id (QuestDefs).
+	["quest.goblin_trouble.name"] = { en = "Goblin Trouble", de = "Goblinplage" },
+	["quest.goblin_trouble.goal1"] = { en = "Defeat goblins", de = "Besiege Goblins" },
+	["quest.gathering_supplies.name"] = { en = "Gathering Supplies", de = "Vorräte sammeln" },
+	["quest.gathering_supplies.goal1"] = { en = "Gather wood", de = "Sammle Holz" },
+	["quest.gathering_supplies.goal2"] = { en = "Gather stone", de = "Sammle Stein" },
+	["quest.first_blade.name"] = { en = "First Blade", de = "Die erste Klinge" },
+	["quest.first_blade.goal1"] = { en = "Craft a wooden sword", de = "Baue ein Holzschwert" },
+	["quest.leather_cap.name"] = { en = "Leather Cap", de = "Die Lederkappe" },
+	["quest.leather_cap.goal1"] = { en = "Craft a leather cap", de = "Fertige eine Lederkappe" },
+	["quest.make_camp.name"] = { en = "Make Camp", de = "Ein Lager errichten" },
+	["quest.make_camp.goal1"] = { en = "Build a campfire", de = "Baue ein Lagerfeuer" },
+	["quest.torfestung.name"] = { en = "Gate of Bandits", de = "Das Tor der Banditen" },
+	["quest.torfestung.goal1"] = { en = "Defeat the bandits", de = "Besiege die Banditen" },
+
+	-- Touch HUD and its menu.
+	["touch.attack"] = { en = "Attack", de = "Angriff" },
+	["touch.draw"] = { en = "Draw", de = "Spannen" },
+	["touch.shoot"] = { en = "Shoot", de = "Schuss" },
+	["touch.block"] = { en = "Block", de = "Block" },
+	["touch.sprint"] = { en = "Sprint", de = "Sprint" },
+	["touch.dodge"] = { en = "Roll", de = "Rolle" },
+	["touch.sneak"] = { en = "Sneak", de = "Ducken" },
+	["touch.weapon"] = { en = "Weapon", de = "Waffe" },
+	["touch.heal"] = { en = "Heal", de = "Heilen" },
+	["touch.cast"] = { en = "Cast", de = "Zauber" },
+	["touch.throw"] = { en = "Throw", de = "Wurf" },
+	["touch.nextSpell"] = { en = "Next", de = "Weiter" },
+	["touch.menu"] = { en = "Menu", de = "Menü" },
+	["touch.close"] = { en = "Close", de = "Schließen" },
+	["touch.inventory"] = { en = "Inventory", de = "Inventar" },
+	["touch.crafting"] = { en = "Crafting", de = "Handwerk" },
+	["touch.map"] = { en = "Map", de = "Karte" },
+	["touch.quests"] = { en = "Quests", de = "Quests" },
+	["touch.character"] = { en = "Character", de = "Charakter" },
+	["touch.achievements"] = { en = "Achievements", de = "Erfolge" },
+	["touch.realmExit"] = { en = "Leave", de = "Verlassen" },
+
 	["race.title"] = { en = "Choose your character", de = "Wähle deine Figur" },
 	["race.continue"] = { en = "Continue", de = "Weiter" },
 	["race.Human.short"] = { en = "Human", de = "Mensch" },
@@ -72,6 +110,8 @@ local CATALOG: { [string]: { [string]: string } } = {
 
 	["combat.blocked"] = { en = "Blocked", de = "Geblockt" },
 	["combat.attack_blocked"] = { en = "Enemy blocked", de = "Gegner blockt" },
+	["combat.partly_blocked"] = { en = "Partly blocked", de = "Teils geblockt" },
+	["combat.attack_partly_blocked"] = { en = "Enemy partly blocked", de = "Gegner blockt teils" },
 	["combat.guard_broken_own"] = { en = "Your guard is broken!", de = "Deine Deckung ist gebrochen!" },
 	["combat.guard_broken_target"] = { en = "Guard broken!", de = "Deckung durchbrochen!" },
 	["combat.miss"] = { en = "Miss", de = "Daneben" },
@@ -248,20 +288,20 @@ local CATALOG: { [string]: { [string]: string } } = {
 	},
 	-- Mini tutorial (TutorialRules.locKey; the {names} are filled with the real keys of the device).
 	["mission.tutorial.move_mouse"] = {
-		en = "{keys}: walk, mouse: look around. Follow the orange line.",
-		de = "{keys}: laufen, Maus: umsehen. Folge der orangen Linie.",
+		en = "{keys}: walk, mouse: look around. Follow the small orange arrow.",
+		de = "{keys}: laufen, Maus: umsehen. Folge dem kleinen orangen Pfeil.",
 	},
 	["mission.tutorial.move_touch"] = {
-		en = "Left thumb: walk, right thumb: look around. Follow the orange line.",
-		de = "Linker Daumen: laufen, rechter Daumen: umsehen. Folge der orangen Linie.",
+		en = "Left thumb: walk, right thumb: look around. Follow the small orange arrow.",
+		de = "Linker Daumen: laufen, rechter Daumen: umsehen. Folge dem kleinen orangen Pfeil.",
 	},
 	["mission.tutorial.move_gamepad"] = {
-		en = "Left stick: walk, right stick: look around. Follow the orange line.",
-		de = "Linker Stick: laufen, rechter Stick: umsehen. Folge der orangen Linie.",
+		en = "Left stick: walk, right stick: look around. Follow the small orange arrow.",
+		de = "Linker Stick: laufen, rechter Stick: umsehen. Folge dem kleinen orangen Pfeil.",
 	},
 	["mission.tutorial.follow"] = {
-		en = "Follow the orange line.",
-		de = "Folge der orangen Linie.",
+		en = "Follow the small orange arrow.",
+		de = "Folge dem kleinen orangen Pfeil.",
 	},
 	["mission.tutorial.attack_mouse"] = {
 		en = "Press {weapon} for your weapon, left-click to attack.",
@@ -666,6 +706,11 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["item.WardAmulet"] = { en = "Ward Amulet", de = "Schutzamulett" },
 
 	-- Character look (EldoriaLookPanel, issue #338).
+	["loot.takeOne"] = { en = "Take one", de = "Eins nehmen" },
+	["loot.touchHint"] = {
+		en = "Tap an entry: take the stack. Turn on Take one to take a single unit.",
+		de = "Eintrag antippen: Stapel nehmen. Mit Eins nehmen holst du nur eine Einheit.",
+	},
 	["look.button"] = { en = "Look", de = "Aussehen" },
 	["look.title"] = { en = "Your look", de = "Dein Aussehen" },
 	["look.race_chosen"] = {

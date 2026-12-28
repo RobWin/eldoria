@@ -159,7 +159,7 @@ local cases: { Case } = {
 			t.rec.advance(5)
 			eq(#t.rec.damaged, 1, "never twice")
 			eq(t.tool.Unequipped.count(), 0, "listeners gone")
-			t.intent("thrust")
+			t.intent("middle")
 			eq(s.rules.unpack(t.attribute()).sequence, 2, "next sequence")
 		end,
 	},
@@ -167,7 +167,7 @@ local cases: { Case } = {
 		name = "Directional swing: every refusal comes before the gate and costs nothing",
 		run = function(s)
 			local t = setup(s)
-			for _, bad in ipairs({ "up", "", "LEFT", 1, true, {} } :: { any }) do
+			for _, bad in ipairs({ "front", "overhead", "thrust", "up", "", "LEFT", 1, true, {} } :: { any }) do
 				t.intent(bad)
 			end
 			t.intent(nil)
@@ -284,7 +284,7 @@ local cases: { Case } = {
 			for label, act in pairs(ways) do
 				local t = setup(s)
 				local character = t.player.Character
-				t.intent("overhead")
+				t.intent("middle")
 				t.rec.advance(0.3)
 				t.take()
 				act(t)
@@ -409,16 +409,16 @@ local cases: { Case } = {
 			t.rec.mobs = {}
 			t.rec.players = { t.player, other }
 			t.rec.playerOf[t.mob] = other
-			t.intent("thrust")
+			t.intent("middle")
 			t.rec.advance(0.61)
 			eq(#t.rec.incoming, 0, "no friendly fire")
 			t.rec.friendlyFire = true
 			t.rec.advance(1)
-			t.intent("thrust")
+			t.intent("middle")
 			t.rec.advance(0.61)
 			local hit = t.rec.incoming[1]
 			expect(hit.victim == other and hit.damage == 20 and hit.source == "melee", "hook")
-			expect(hit.direction == "thrust" and hit.from ~= nil, "direction")
+			expect(hit.direction == "middle" and hit.from ~= nil, "direction")
 			eq(t.mob.hum.Health, 80, "damage")
 			t.rec.advance(1)
 			t.archer.hold(AXE)
