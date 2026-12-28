@@ -384,6 +384,8 @@ local expected = {
 	"tests/shared/ComboCases.luau",
 	"src/shared/Eldoria/HitReaction.luau",
 	"tests/shared/HitReactionCases.luau",
+	"src/shared/Eldoria/HitImpulse.luau",
+	"tests/shared/HitImpulseCases.luau",
 	"src/shared/Eldoria/DirectionIntent.luau",
 	"src/shared/Eldoria/DirectionalSwing.luau",
 	"src/shared/Eldoria/DirectionalPoseData.luau",
