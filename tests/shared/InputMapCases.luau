@@ -58,6 +58,10 @@ local GAMEPAD = {
 	inventory = "DPadDown",
 	quickHeal = "DPadLeft",
 	back = "ButtonB",
+	itemsUse = "ButtonX",
+	itemsRotate = "ButtonY",
+	itemsPrevious = "ButtonL1",
+	itemsNext = "ButtonR1",
 }
 
 -- A client with the real module. client.log lists what the listeners got; watch(name) adds one.
@@ -167,7 +171,7 @@ local cases: { Case } = {
 				eq(s.map.get(action.name), action, "get")
 				seen += 1
 			end
-			eq(seen, 31, "actions")
+			eq(seen, 35, "actions")
 			eq(s.map.get("attack").touch, true, "attack is for the touch button only")
 			eq(s.map.get("nothing"), nil, "unknown")
 			eq(
@@ -223,7 +227,35 @@ local cases: { Case } = {
 					"a uses " .. button,
 					button
 				)
+				for _, context in ipairs({ map.GAMEPLAY, map.BACK, map.MAP }) do
+					eq(
+						problems({ name = "a", context = context, gamepad = button }),
+						"a uses " .. button,
+						button .. " in " .. context
+					)
+				end
 			end
+			eq(problems({ name = "a", context = map.ITEMS, gamepad = "ButtonX" }), "", "X in an items panel")
+			eq(problems({ name = "a", context = map.ITEMS, gamepad = "ButtonY" }), "", "Y in an items panel")
+			eq(
+				problems({ name = "a", context = map.ITEMS, gamepad = "ButtonA" }),
+				"a uses ButtonA",
+				"A selects"
+			)
+			eq(
+				problems(a, { name = "b", context = map.ITEMS, gamepad = "ButtonB" }),
+				"",
+				"an items panel turns gameplay off"
+			)
+			eq(
+				problems({ name = "a", context = map.BACK, gamepad = "ButtonL1" }, {
+					name = "b",
+					context = map.ITEMS,
+					gamepad = "ButtonL1",
+				}),
+				"a and b share ButtonL1",
+				"back and items are on together"
+			)
 		end,
 	},
 	{
@@ -235,6 +267,7 @@ local cases: { Case } = {
 				robloxMenu = false,
 				cursorPanel = false,
 				registeredPanel = false,
+				itemsPanel = false,
 				selection = false,
 			}
 			local function allowed(change: string?): string
@@ -245,13 +278,15 @@ local cases: { Case } = {
 				return (if R.allowed(map, map.GAMEPLAY, state) then "G" else "-")
 					.. (if R.allowed(map, map.MENUS, state) then "M" else "-")
 					.. (if R.allowed(map, map.BACK, state) then "B" else "-")
+					.. (if R.allowed(map, map.ITEMS, state) then "I" else "-")
 			end
-			eq(allowed(), "GM-", "playing")
-			eq(allowed("typing"), "---", "typing")
-			eq(allowed("robloxMenu"), "---", "Roblox menu")
-			eq(allowed("cursorPanel"), "-M-", "a panel that Back does not know")
-			eq(allowed("registeredPanel"), "-MB", "a registered panel")
-			eq(allowed("selection"), "-M-", "gamepad selection")
+			eq(allowed(), "GM--", "playing")
+			eq(allowed("typing"), "----", "typing")
+			eq(allowed("robloxMenu"), "----", "Roblox menu")
+			eq(allowed("cursorPanel"), "-M--", "a panel that Back does not know")
+			eq(allowed("registeredPanel"), "-MB-", "a registered panel")
+			eq(allowed("itemsPanel"), "GM-I", "an items panel (always registered as well)")
+			eq(allowed("selection"), "-M--", "gamepad selection")
 
 			assert(R.isDPad("DPadUp") and not R.isDPad("ButtonB") and not R.isDPad(nil), "D-pad")
 			local stack = {}
@@ -263,18 +298,24 @@ local cases: { Case } = {
 			R.close(stack, "a")
 			R.close(stack, "missing")
 			eq(R.top(stack), "b", "the one below")
+			eq(R.cycle(0, nil, 1), nil, "nothing to go through")
+			eq(R.cycle(3, nil, 1), 1, "from outside forward")
+			eq(R.cycle(3, nil, -1), 3, "from outside backward")
+			eq(R.cycle(3, 3, 1), 1, "around the end")
+			eq(R.cycle(3, 1, -1), 3, "around the start")
+			eq(R.cycle(1, 1, 1), 1, "alone")
 			eq(R.first({}), nil, "no button")
 			eq(R.first({ { x = 5, y = 20 }, { x = 90, y = 10 }, { x = 10, y = 10 } }), 3, "reading order")
 		end,
 	},
 	{
-		name = "input: requiring does nothing; the first use creates three contexts that sink nothing",
+		name = "input: requiring does nothing; the first use creates four contexts that sink nothing",
 		run = function(s)
 			local c = newClient(s)
 			eq(#c.controls.contexts, 0, "no import side effect")
 			c.watch("dodge")
 			c.watch("dodge")
-			eq(#c.controls.contexts, 3, "once")
+			eq(#c.controls.contexts, 4, "once")
 			local priority: any, keys = {}, 0
 			for _, context in ipairs(c.controls.contexts) do
 				eq(context.Sink, false, context.Name .. " sinks nothing")
@@ -287,6 +328,7 @@ local cases: { Case } = {
 				priority[s.map.GAMEPLAY] > priority[s.map.BACK],
 				"the B that closes a panel does not dodge"
 			)
+			assert(priority[s.map.ITEMS] < priority[s.map.GAMEPLAY], "L1 and R1: gameplay first, as for B")
 			local expected = 0
 			for _, action in ipairs(s.map.ACTIONS) do
 				if action.context ~= s.map.MAP then
@@ -492,6 +534,120 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "input: items panels: a selection in one stays when another opens; L1 and R1 go round, X and Y only there",
+		run = function(s)
+			local c = newClient(s)
+			local gui = c.controls.gui
+			c.controls.prefer("Gamepad")
+			for _, name in ipairs({ "itemsUse", "itemsRotate", "hotbarNext", "hotbarPrevious" }) do
+				c.watch(name)
+			end
+			local function panel(x: number, buttons: any, items: boolean): any
+				local frame = c.frame(false, buttons)
+				frame.AbsolutePosition = { X = x, Y = 0 }
+				c.module.registerPanel({ frame = frame, close = function() end, items = items })
+				return frame
+			end
+			local right = panel(500, { { 510, 0 }, { 510, 40 } }, true)
+			local left = panel(0, { { 10, 0 }, { 10, 40 } }, true)
+			local empty = panel(900, {}, true)
+			local other = panel(0, { { 0, 0 } }, false)
+			c.controls.tap("ButtonX")
+			c.controls.tap("ButtonY")
+			c.controls.tap("ButtonR1")
+			eq(c.take(), "hotbarNext+ hotbarNext-", "no items panel")
+
+			left.Visible = true
+			right.Visible = true -- opened together, as grid and equipment
+			c.controls.flush()
+			eq(gui.SelectedObject, left.children[1], "the first one gets the selection")
+			c.controls.tap("ButtonX")
+			c.controls.tap("ButtonY")
+			eq(c.take(), "itemsUse+ itemsUse- itemsRotate+ itemsRotate-", "items keys")
+			c.controls.tap("ButtonR1")
+			eq(gui.SelectedObject, right.children[1], "R1: to the right")
+			c.controls.tap("ButtonR1")
+			eq(gui.SelectedObject, left.children[1], "R1: around")
+			c.controls.tap("ButtonL1")
+			eq(gui.SelectedObject, right.children[1], "L1: around the other way")
+			eq(c.take(), "", "no hotbar with a panel")
+			empty.Visible = true
+			c.controls.flush()
+			eq(gui.SelectedObject, right.children[1], "opening another one does not take the selection")
+			c.controls.tap("ButtonR1")
+			eq(gui.SelectedObject, left.children[1], "a panel without a button is left out")
+
+			-- the player ends the selection in a panel that is not the top one: it stays ended
+			c.controls.select(nil)
+			c.controls.flush()
+			eq(gui.SelectedObject, nil, "ended")
+			c.controls.tap("ButtonL1")
+			eq(gui.SelectedObject, right.children[1], "L1 without a selection: the last one")
+			empty.Visible = false
+			-- a redraw destroys the selected button and restores the selection by itself
+			local fresh = right.children[2]
+			right.children[1].Parent = nil
+			table.remove(right.children, 1)
+			c.controls.select(nil)
+			c.controls.select(fresh)
+			c.controls.flush()
+			eq(gui.SelectedObject, fresh, "the restored selection wins")
+			fresh.Selectable = false
+			left.Visible = false
+			left.Visible = true
+			c.controls.flush()
+			eq(gui.SelectedObject, left.children[1], "a selection on a switched off button does not count")
+			other.Visible = true
+			c.controls.flush()
+			eq(gui.SelectedObject, other.children[1], "any other panel takes the selection as before")
+			other.Visible = false
+			c.controls.flush()
+			c.controls.select(left.children[2])
+			c.controls.prefer("KeyboardAndMouse")
+			eq(gui.SelectedObject, nil, "the mouse clears it in every panel, not only the top one")
+		end,
+	},
+	{
+		name = "input: prompts are off only with a gamepad and an open items panel, and get their old value back",
+		run = function(s)
+			local c = newClient(s)
+			local prompts = c.controls.prompts
+			local function panel(items: boolean): any
+				local frame = c.frame(false, { { 0, 0 } })
+				c.module.registerPanel({ frame = frame, close = function() end, items = items })
+				return frame
+			end
+			local items, second, other = panel(true), panel(true), panel(false)
+			items.Visible = true
+			eq(prompts.Enabled, true, "mouse")
+			c.controls.prefer("Gamepad")
+			eq(prompts.Enabled, false, "the gamepad is used while it is open")
+			c.controls.prefer("Touch")
+			eq(prompts.Enabled, true, "touch")
+			c.controls.prefer("Gamepad")
+			second.Visible = true
+			items.Visible = false
+			eq(prompts.Enabled, false, "one is still open")
+			second.Visible = false
+			eq(prompts.Enabled, true, "closed")
+			other.Visible = true
+			eq(prompts.Enabled, true, "not for another panel")
+			items.Visible = true
+			eq(prompts.Enabled, false, "open again")
+			items.Destroying:Fire()
+			eq(prompts.Enabled, true, "destroyed")
+			prompts.Enabled = false -- somebody else had them off before
+			second.Visible = true
+			second.Visible = false
+			eq(prompts.Enabled, false, "the previous value, not true")
+			for _, path in ipairs(s.list("src")) do
+				if path ~= "src/client/EldoriaInput.luau" then
+					assert(not has(s.read(path), "ProximityPromptService"), path .. ": EldoriaInput owns it")
+				end
+			end
+		end,
+	},
+	{
 		name = "input: D-pad shortcuts are off while a button is selected, their keyboard keys are not",
 		run = function(s)
 			local c = newClient(s)
@@ -548,6 +704,38 @@ local cases: { Case } = {
 			c.controls.finger(block, true)
 			eq(c.take(), "", "unbound")
 			assert(not pcall(M.bindButton, "map", block), "the map has no action here")
+		end,
+	},
+	{
+		name = "input: from touch to gamepad with items panels open: the finger ends, prompts go off, one change is told",
+		run = function(s)
+			local c = newClient(s)
+			c.controls.prefer("Touch")
+			local M, prompts = c.module, c.controls.prompts
+			c.watch("inventory")
+			local button = c.frame(true)
+			M.bindButton("inventory", button) -- its context stays on beside an open panel
+			local grid, loot = c.frame(false, { { 0, 0 } }), c.frame(false, { { 500, 0 } })
+			for _, frame in ipairs({ grid, loot }) do
+				M.registerPanel({ frame = frame, close = function() end, items = true })
+				frame.Visible = true
+			end
+			c.controls.flush()
+			local told = {}
+			M.onChanged(function()
+				table.insert(told, M.mode() .. " " .. tostring(prompts.Enabled))
+			end)
+			c.controls.finger(button, true)
+			c.controls.prefer("Gamepad")
+			eq(c.take(), "inventory+ inventory!", "the finger")
+			eq(table.concat(told, ", "), "gamepad false", "prompts are off when the change is told")
+			c.controls.flush()
+			assert(c.controls.gui.SelectedObject ~= nil, "a button is selected")
+			c.controls.select(grid.children[1]) -- not in the panel opened last
+			c.controls.prefer("Touch")
+			eq(c.controls.gui.SelectedObject, nil, "no selection with touch")
+			eq(prompts.Enabled, true, "prompts are back")
+			eq(told[#told], "touch true", "touch is told")
 		end,
 	},
 	{
@@ -702,7 +890,11 @@ local cases: { Case } = {
 						has(touchHud, 'EldoriaInput.on("' .. action.name .. '"'),
 						action.name .. " has no listener"
 					)
-				elseif not action.name:match("^hotbar%d$") and action.name ~= "back" then
+				-- back, itemsPrevious and itemsNext are handled in EldoriaInput itself.
+				elseif
+					not action.name:match("^hotbar%d$")
+					and not table.find({ "back", "itemsPrevious", "itemsNext" }, action.name)
+				then
 					assert(
 						has(all, 'EldoriaInput.on("' .. action.name .. '"'),
 						action.name .. " has no listener"
@@ -731,11 +923,11 @@ local cases: { Case } = {
 	{
 		name = "panels: everything a menu can open has a close that needs no keyboard: a button and Back",
 		run = function(s)
-			local grid =
-				'gui.ChildAdded:Connect(function(child)\n\tif child.Name == "InventoryGridPanel" then'
+			local grid = 'if child.Name == "InventoryGridPanel" or child.Name == "EquipmentPanel" then'
 			-- panel -> its file, the wiring of its close button, its registration for Back
 			local panels: { [string]: { string } } = {
 				inventory = { "EldoriaClient.client", "{ invPanel, invClose }", grid },
+				loot = { "EldoriaClient.client", "invGridCtl.closeLoot()", 'child.Name == "LootPanel" then' },
 				["crafting, fallback"] = {
 					"EldoriaClient.client",
 					"{ craftPanel, craftClose }",

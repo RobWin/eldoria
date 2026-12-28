@@ -711,6 +711,15 @@ local CATALOG: { [string]: { [string]: string } } = {
 		en = "Tap an entry: take the stack. Turn on Take one to take a single unit.",
 		de = "Eintrag antippen: Stapel nehmen. Mit Eins nehmen holst du nur eine Einheit.",
 	},
+	-- Gamepad hint lines (button symbols of a PlayStation pad).
+	["grid.padHint"] = {
+		en = "□ Use  △ Rotate  L1/R1 Switch  ○ Close",
+		de = "□ Benutzen  △ Drehen  L1/R1 Wechseln  ○ Schließen",
+	},
+	["loot.padHint"] = {
+		en = "✕ Take  □ Take one  △ Take all  L1/R1 Switch  ○ Close",
+		de = "✕ Nehmen  □ Eins nehmen  △ Alles nehmen  L1/R1 Wechseln  ○ Schließen",
+	},
 	["look.button"] = { en = "Look", de = "Aussehen" },
 	["look.title"] = { en = "Your look", de = "Dein Aussehen" },
 	["look.race_chosen"] = {

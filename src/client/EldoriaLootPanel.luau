@@ -94,6 +94,8 @@ function Panel.init(opts)
 	local own = { stacks = {}, cols = 10, rows = 6, hasSnapshot = false }
 	local connections = {}
 	local rootFrame, boxScroll, ownFrame, takeAllBtn, statusLabel
+	local entryButtons = {} -- [index in model.items] = button; rebuilt by redrawBox
+	local hintLabel
 	local ownCells = {} -- { frame, itemId } per stack of the own inventory; rebuilt by redrawOwn
 	local builtCols, builtRows = 0, 0
 	local panelW = 0
@@ -214,6 +216,20 @@ function Panel.init(opts)
 		return p and p.LocaleId or nil
 	end
 
+	local function padPreferred()
+		local preferred = UserInputService.PreferredInput
+		return preferred == Enum.PreferredInput.Gamepad or preferred == Enum.PreferredInput.MicroGamepad
+	end
+
+	-- The hint line follows the input; its place and size are the same for all.
+	local function refreshHint()
+		if not hintLabel then
+			return
+		end
+		local key = if builtTouch then "loot.touchHint" elseif padPreferred() then "loot.padHint" else nil
+		hintLabel.Text = key and Loc.format(key, nil, localeId()) or UiLayout.LOOT_TAKE_HINT
+	end
+
 	-- Footer button height in design pixels for the current view.
 	local function wantedButtonH(touch)
 		if not touch then
@@ -239,6 +255,7 @@ function Panel.init(opts)
 			rebuildForInput() -- builds a fresh frame and calls applyPosition again with matching state
 			return
 		end
+		refreshHint()
 		local view = gui.AbsoluteSize
 		if UiLayout.compactView(view.X, view.Y) then
 			curScale = UiLayout.fitScale(view.X - 16, view.Y - 16, panelW, panelH)
@@ -389,11 +406,24 @@ function Panel.init(opts)
 		end
 	end
 
+	-- Index of the entry selected with a gamepad, nil when the selection is elsewhere.
+	local function selectedEntry()
+		local object = GuiService.SelectedObject
+		for index, button in pairs(entryButtons) do
+			if button == object then
+				return index
+			end
+		end
+		return nil
+	end
+
 	local function redrawBox()
 		if not boxScroll then
 			return
 		end
+		local selectedIndex = if model.open then selectedEntry() else nil
 		clearChildren(boxScroll)
+		entryButtons = {}
 		local placed, rows = UiLayout.lootPack(model.items, BOX_COLS)
 		local blocked = model.closing
 		for _, p in ipairs(placed) do
@@ -437,12 +467,14 @@ function Panel.init(opts)
 				end
 			end)
 			b.Parent = boxScroll
+			entryButtons[index] = b
 			if UiLayout.lootShowTakeOne(it) and not builtTouch then
 				-- A separate button ABOVE the entry (higher ZIndex, sibling, not a child): its click is
 				-- consumed by this button and never also fires the whole-entry take.
 				local one = Instance.new("TextButton")
 				one.Name = "TakeOne"
 				one.Text = "1"
+				one.Selectable = false -- a gamepad takes one with ButtonX
 				one.Font = Enum.Font.GothamBold
 				one.TextSize = 11
 				one.TextColor3 = rgb(palette.accent)
@@ -470,6 +502,12 @@ function Panel.init(opts)
 		end
 		local canvasH = if rows > 0 then rows * BOX_CELL + (rows - 1) * GAP else 0
 		boxScroll.CanvasSize = UDim2.fromOffset(0, canvasH)
+		-- The entries are built anew: the selection stays at its place; a taken last entry gives it to the one before.
+		-- Without entries EldoriaInput selects the first button of the window.
+		local again = selectedIndex and entryButtons[math.min(selectedIndex, #model.items)]
+		if again then
+			GuiService.SelectedObject = again
+		end
 	end
 
 	local function refreshControls()
@@ -540,6 +578,7 @@ function Panel.init(opts)
 
 		boxScroll = Instance.new("ScrollingFrame")
 		boxScroll.Name = "Container"
+		boxScroll.Selectable = false -- its entries are the targets of a gamepad, not the list itself
 		boxScroll.BackgroundTransparency = 1
 		boxScroll.BorderSizePixel = 0
 		boxScroll.Position = UDim2.fromOffset(PAD, bodyY)
@@ -612,10 +651,9 @@ function Panel.init(opts)
 		hint.TextSize = 12
 		hint.TextColor3 = rgb(palette.textDim)
 		hint.TextXAlignment = Enum.TextXAlignment.Left
-		hint.Text = if touch
-			then (Loc.format("loot.touchHint", nil, localeId()) or UiLayout.LOOT_TAKE_HINT)
-			else UiLayout.LOOT_TAKE_HINT
 		hint.Parent = rootFrame
+		hintLabel = hint
+		refreshHint()
 		if skin then
 			skin.text(statusLabel, "textDim")
 			skin.text(hint, "textDim")
@@ -655,6 +693,14 @@ function Panel.init(opts)
 			return -- the button is only a hint, but a disabled one sends nothing
 		end
 		local cmd = UiLayout.lootTakeAllCmd(model)
+		if cmd then
+			send(cmd)
+		end
+	end
+
+	-- Gamepad: one unit of the selected entry.
+	function controller.takeOneSelected()
+		local cmd = UiLayout.lootTakeCmd(model, selectedEntry(), 1)
 		if cmd then
 			send(cmd)
 		end

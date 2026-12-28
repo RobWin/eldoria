@@ -11,17 +11,21 @@ local InputMap = {}
 InputMap.GAMEPLAY = "EldoriaGameplay"
 InputMap.MENUS = "EldoriaMenus"
 InputMap.BACK = "EldoriaBack"
+InputMap.ITEMS = "EldoriaItems" -- only while an inventory, equipment or loot window is open
 -- Owned by EldoriaNavigation (rebindable key, also Tab). Listed so that no other action takes the key and so that
 -- EldoriaInput.trigger("map") works; EldoriaInput creates no instance for it.
 InputMap.MAP = "EldoriaNavigationContext"
 
--- Pairs of contexts that are never enabled at the same time: a registered panel turns Back on and Gameplay off.
-InputMap.EXCLUSIVE = { { InputMap.GAMEPLAY, InputMap.BACK } }
+-- Pairs of contexts that are never enabled at the same time: a registered panel turns Back on and Gameplay off, and an
+-- items panel is a registered panel.
+InputMap.EXCLUSIVE = { { InputMap.GAMEPLAY, InputMap.BACK }, { InputMap.GAMEPLAY, InputMap.ITEMS } }
 
 -- ButtonA jumps, ButtonX and ButtonY belong to prompts, ButtonStart and ButtonSelect to Roblox.
 InputMap.NEVER_BOUND = { "ButtonA", "ButtonX", "ButtonY", "ButtonStart", "ButtonSelect" }
+-- The exception: EldoriaInput switches the prompts off while an items panel is open with a gamepad.
+InputMap.ITEMS_MAY_BIND = { "ButtonX", "ButtonY" }
 
-local G, M = InputMap.GAMEPLAY, InputMap.MENUS
+local G, M, I = InputMap.GAMEPLAY, InputMap.MENUS, InputMap.ITEMS
 InputMap.ACTIONS = {
 	-- Mouse and gamepad attack through Tool.Activated of the engine.
 	{ name = "attack", context = G, touch = true },
@@ -55,6 +59,10 @@ InputMap.ACTIONS = {
 	-- Mission tutorial switch (EldoriaFirstSuccess). No gamepad key is free: there the card button does it (Select).
 	{ name = "tutorial", context = M, keyboard = "Y" },
 	{ name = "back", context = InputMap.BACK, gamepad = "ButtonB" },
+	{ name = "itemsUse", context = I, gamepad = "ButtonX" }, -- use or equip; in the loot window take one
+	{ name = "itemsRotate", context = I, gamepad = "ButtonY" }, -- in the loot window take all
+	{ name = "itemsPrevious", context = I, gamepad = "ButtonL1" },
+	{ name = "itemsNext", context = I, gamepad = "ButtonR1" },
 	{ name = "map", context = InputMap.MAP, keyboard = "M" },
 } :: { Action }
 
@@ -87,7 +95,8 @@ function InputMap.problems(actions: { Action }): { string }
 			table.insert(problems, action.name .. " is touch-only and has a key")
 		end
 		for _, key in { action.keyboard or "", action.gamepad or "" } do
-			if table.find(InputMap.NEVER_BOUND, key) then
+			local excepted = action.context == InputMap.ITEMS and table.find(InputMap.ITEMS_MAY_BIND, key)
+			if table.find(InputMap.NEVER_BOUND, key) and not excepted then
 				table.insert(problems, action.name .. " uses " .. key)
 			end
 		end
