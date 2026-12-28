@@ -110,6 +110,8 @@ local CATALOG: { [string]: { [string]: string } } = {
 
 	["combat.blocked"] = { en = "Blocked", de = "Geblockt" },
 	["combat.attack_blocked"] = { en = "Enemy blocked", de = "Gegner blockt" },
+	["combat.partly_blocked"] = { en = "Partly blocked", de = "Teils geblockt" },
+	["combat.attack_partly_blocked"] = { en = "Enemy partly blocked", de = "Gegner blockt teils" },
 	["combat.guard_broken_own"] = { en = "Your guard is broken!", de = "Deine Deckung ist gebrochen!" },
 	["combat.guard_broken_target"] = { en = "Guard broken!", de = "Deckung durchbrochen!" },
 	["combat.miss"] = { en = "Miss", de = "Daneben" },

@@ -529,6 +529,50 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Combat feedback client: a partly blocked hit shows block, own text and the damage number on both sides",
+		run = function(s)
+			local world = feedback(s)
+			local function result(outcome: string, damage: number)
+				world.send("CombatResult", {
+					ok = true,
+					source = "melee",
+					hit = true,
+					victim = world.other,
+					outcome = outcome,
+					damage = damage,
+				})
+				local shown = " " .. world.shown() .. " "
+				return function(word: string): boolean
+					return string.find(shown, " " .. word .. " ", 1, true) ~= nil
+				end
+			end
+			local shows = result("blocked", 4)
+			assert(shows("4") and shows("shieldBlock") and shows("hitEnemy"), "number, block and hit")
+			eq(world.blockText("AttackBlocked"), "Gegner blockt teils", "attacker")
+			shows = result("guardBreak", 6)
+			assert(shows("6") and shows("shieldBreak"), "break with its number")
+			eq(world.blockText("AttackBlocked"), "Deckung durchbrochen!", "break text")
+			shows = result("blocked", 0)
+			assert(
+				shows("shieldBlock") and not shows("hitEnemy") and not shows("0"),
+				"a full block has no number"
+			)
+			eq(world.blockText("AttackBlocked"), "Gegner blockt", "full block")
+
+			local from = s.client.roblox.Vector3.new(9, 3, 0)
+			world.send("IncomingHit", { outcome = "blocked", damage = 4, from = from })
+			world.hurt(world.me, 4)
+			world.frame()
+			eq(world.blockText("Blocked"), "Teils geblockt", "victim")
+			assert(string.find(world.shown(), "4", 1, true), "the own number comes from the health drop")
+			world.player.LocaleId = "en-us"
+			world.send("IncomingHit", { outcome = "blocked", damage = 4, from = from })
+			eq(world.blockText("Blocked"), "Partly blocked", "English")
+			result("blocked", 4)
+			eq(world.blockText("AttackBlocked"), "Enemy partly blocked", "English attacker")
+		end,
+	},
+	{
 		name = "Combat feedback client: an own shot at a mob shows its damage at the arrival, other damage at once",
 		run = function(s)
 			local world = feedback(s)
@@ -1049,7 +1093,7 @@ local cases: { Case } = {
 	{
 		name = "Combat feedback client: a blocked sword swing bounces back and ends early; before its hit nothing happens",
 		run = function(s)
-			local function swing(blocked: boolean, frames: number): (any, any)
+			local function swing(blocked: boolean, frames: number, damage: number?): (any, any)
 				local world = kit.newWorld(s.client)
 				world.addRemotes({ "CombatSwing", "CombatResult" })
 				world.loadScript("ShieldWatch", "src/client/ShieldWatch.luau")
@@ -1067,7 +1111,13 @@ local cases: { Case } = {
 					world.storage
 						:FindFirstChild("SurvivorCoreRemotes")
 						:FindFirstChild("CombatResult").OnClientEvent
-						:Fire({ ok = true, source = "melee", hit = true, outcome = "blocked", damage = 0 })
+						:Fire({
+							ok = true,
+							source = "melee",
+							hit = true,
+							outcome = "blocked",
+							damage = damage or 0,
+						})
 				end
 				return world, character
 			end
@@ -1077,11 +1127,14 @@ local cases: { Case } = {
 			local world, character = swing(true, 14) -- 0.23 s: past the Hit marker
 			local plain, same = swing(false, 14)
 			eq(arm(character), arm(same), "the same swing until the answer")
+			local through, partly = swing(true, 14, 4)
 			for _ = 1, 4 do
 				world.frame()
 				plain.frame()
+				through.frame()
 			end
 			assert(arm(character) ~= arm(same), "thrown back")
+			eq(arm(partly), arm(same), "a partly blocked swing cuts through")
 			for _ = 1, 20 do
 				world.frame()
 			end
