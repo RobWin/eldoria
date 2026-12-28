@@ -25,7 +25,7 @@ Decides what every hostile enemy does: whom it notices, which goal it follows, w
 
 ## Interfaces
 
-`EnemyHost.new(mobs)` returns the brain that the port installs with `Mobs.setBrain`: `adopt(body, mind)`, `step(body)`, `struck(body, player)`, `push(body, from, studs)`, `forget(body, died)`. `push` is the knockback: it slides the body away from the point `from`, at most once a second, never a boss, not during a begun blow, only onto free and even ground in its area. The post of an enemy (group, area, round, way) comes from the run layout ([[BB-071-place-roles-and-realm-run-entry]]). Everything but `EnemyHost` is pure and gets its ports injected. The model attributes `Voice`, `Bark` and `BarkStamp` carry what an enemy says to the client, which shows it as a speech bubble.
+`EnemyHost.new(mobs)` returns the brain that the port installs with `Mobs.setBrain`: `adopt(body, mind)`, `step(body)`, `struck(body, player)`, `push(body, from, studs)`, `forget(body, died)`. `push` is the knockback: it slides the body away from the point `from`, at most once a second, never a boss, not during a begun blow, only onto free and even ground in its area. With the Studio-only switch `EldoriaDirectionalMelee` a combo hit can also call `interrupt` (ends the coming blow and holds a hostile enemy until the next hit) and force a push within the second; bosses stay immune. The post of an enemy (group, area, round, way) comes from the run layout ([[BB-071-place-roles-and-realm-run-entry]]). Everything but `EnemyHost` is pure and gets its ports injected. The model attributes `Voice`, `Bark` and `BarkStamp` carry what an enemy says to the client, which shows it as a speech bubble.
 
 ## Quality / Performance
 
