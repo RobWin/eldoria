@@ -1,0 +1,346 @@
+{
+  "id": "env-toypeak-hall-bay-a",
+  "category": "environment",
+  "subcategory": "interior",
+  "realm": "dwarf",
+  "description": "Toy peak hall bay A: 32 x 32 x 24 stud hall of the mountain stronghold, open to the front, with a flagged floor and navy runner, four columns, a masonry back wall with an alcove and two banners, doorways in both side walls, a beamed ceiling and two braziers.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    32.0,
+    32.0,
+    25.0
+  ],
+  "boundsStuds": {
+    "min": [
+      -16.0,
+      -16.0,
+      -1.0
+    ],
+    "max": [
+      16.0,
+      16.0,
+      24.0
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "x = 0, y = 0 at the walking level z = 0; the floor slab hangs below it",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent <= 64 studs (checked at generation); the gate slot is exactly 64 wide by design",
+  "fit": {
+    "W": 32,
+    "H": 24,
+    "depth": 32,
+    "contactZ": 0,
+    "floorSlab": 1.0,
+    "openFront": {
+      "y": -16,
+      "clearHeight": 22
+    },
+    "doorways": {
+      "width": 8,
+      "height": 12,
+      "walls": [
+        "x-",
+        "x+"
+      ]
+    },
+    "backWallY": 15,
+    "grid": "16-stud grid"
+  },
+  "modules": [
+    {
+      "name": "env-toypeak-hall-bay-a",
+      "role": "visual",
+      "triangles": 1350,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        32.0,
+        32.0,
+        25.0
+      ]
+    },
+    {
+      "name": "env-toypeak-hall-bay-a_Neon",
+      "role": "neon",
+      "triangles": 90,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | neon colour"
+      ],
+      "note": "glowing parts; set the Neon material and add the lights below in Studio",
+      "extentStuds": [
+        25.51,
+        1.769,
+        3.45
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL floor",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          32.0,
+          32.0,
+          1.0
+        ],
+        "centerStuds": [
+          0,
+          0,
+          -0.5
+        ]
+      },
+      {
+        "name": "COL back wall",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          32.0,
+          1.2,
+          24.0
+        ],
+        "centerStuds": [
+          0,
+          15.4,
+          12.0
+        ]
+      },
+      {
+        "name": "COL ceiling",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          32.0,
+          32.0,
+          2.0
+        ],
+        "centerStuds": [
+          0,
+          0,
+          23.0
+        ]
+      },
+      {
+        "name": "COL left wall front",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          1.2,
+          12.0,
+          22.0
+        ],
+        "centerStuds": [
+          -15.4,
+          -10.0,
+          11.0
+        ]
+      },
+      {
+        "name": "COL left wall back",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          1.2,
+          12.0,
+          22.0
+        ],
+        "centerStuds": [
+          -15.4,
+          10.0,
+          11.0
+        ]
+      },
+      {
+        "name": "COL left header",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          1.2,
+          8.0,
+          10.0
+        ],
+        "centerStuds": [
+          -15.4,
+          0,
+          17.0
+        ]
+      },
+      {
+        "name": "COL right wall front",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          1.2,
+          12.0,
+          22.0
+        ],
+        "centerStuds": [
+          15.4,
+          -10.0,
+          11.0
+        ]
+      },
+      {
+        "name": "COL right wall back",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          1.2,
+          12.0,
+          22.0
+        ],
+        "centerStuds": [
+          15.4,
+          10.0,
+          11.0
+        ]
+      },
+      {
+        "name": "COL right header",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          1.2,
+          8.0,
+          10.0
+        ],
+        "centerStuds": [
+          15.4,
+          0,
+          17.0
+        ]
+      },
+      {
+        "name": "COL column 1",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          2.8,
+          2.8,
+          22.0
+        ],
+        "centerStuds": [
+          -8,
+          -9,
+          11.0
+        ]
+      },
+      {
+        "name": "COL column 2",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          2.8,
+          2.8,
+          22.0
+        ],
+        "centerStuds": [
+          8,
+          -9,
+          11.0
+        ]
+      },
+      {
+        "name": "COL column 3",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          2.8,
+          2.8,
+          22.0
+        ],
+        "centerStuds": [
+          -8,
+          8,
+          11.0
+        ]
+      },
+      {
+        "name": "COL column 4",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          2.8,
+          2.8,
+          22.0
+        ],
+        "centerStuds": [
+          8,
+          8,
+          11.0
+        ]
+      }
+    ],
+    "note": "floor, back wall, ceiling, three boxes per side wall around the doorway and four column boxes; the doorway and the open front stay free; braziers, banners and beams are not collidable; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [
+    {
+      "positionStuds": [
+        -11.5,
+        12.0,
+        2.5
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 27.5
+    },
+    {
+      "positionStuds": [
+        11.5,
+        12.0,
+        2.5
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 27.5
+    }
+  ],
+  "materials": [
+    "Toy | flat colour",
+    "Toy | neon colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_peak_landscape.py from fixed seeds; the private concept pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toypeak-hall-bay-a.blend",
+  "generator": "tools/gen/toy_peak_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_nature.py are imported; masonry, banner, window and snow builders adapted from the toy dwarf landscape kit; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "First slice of the castle in the mountain, for the owner's design review; see docs/maps/DWARF-PEAK-CASTLE.md."
+}

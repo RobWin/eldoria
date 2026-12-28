@@ -1,0 +1,31 @@
+{
+  "id": "env-toypeak-castle-tower-a",
+  "summary": "Toy peak castle tower A: 16 x 16 x 48 stud square tower with a navy hammer banner, lit windows, a gold string course, crenellations with snow and an eight-sided slate roof.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "peak",
+    "castle",
+    "tower",
+    "masonry",
+    "banner",
+    "battlements",
+    "modular",
+    "snow"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat castle platform; ends or corners the castle row",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toypeak-castle-wall-a",
+      "env-toypeak-gate-slot-a"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_peak_landscape.py; look, fit and collision in the spec, rules in docs/maps/DWARF-PEAK-CASTLE.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

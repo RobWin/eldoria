@@ -1,0 +1,34 @@
+{
+  "id": "env-toypeak-gate-slot-a",
+  "summary": "Toy peak gate slot A: 64 x 16 x 48 stud fortress front with an empty 32 x 32 stud slot at the bottom centre for a gate module, masonry piers with navy banners and rock at the foot, a rune lintel with the hammer shield, a lit gallery and snow-capped crenellations.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "peak",
+    "gate",
+    "fortress",
+    "castle",
+    "slot",
+    "masonry",
+    "banner",
+    "landmark",
+    "modular",
+    "snow"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat castle platform; the slot floor is the platform surface",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toypeak-castle-wall-a",
+      "env-toypeak-castle-tower-a",
+      "env-toypeak-hall-bay-a"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_peak_landscape.py; look, fit and collision in the spec, rules in docs/maps/DWARF-PEAK-CASTLE.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}
