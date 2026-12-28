@@ -587,6 +587,11 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["item.WardAmulet"] = { en = "Ward Amulet", de = "Schutzamulett" },
 
 	-- Character look (EldoriaLookPanel, issue #338).
+	["loot.takeOne"] = { en = "Take one", de = "Eins nehmen" },
+	["loot.touchHint"] = {
+		en = "Tap an entry: take the stack. Turn on Take one to take a single unit.",
+		de = "Eintrag antippen: Stapel nehmen. Mit Eins nehmen holst du nur eine Einheit.",
+	},
 	["look.button"] = { en = "Look", de = "Aussehen" },
 	["look.title"] = { en = "Your look", de = "Dein Aussehen" },
 	["look.race_chosen"] = {
