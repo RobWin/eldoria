@@ -8,21 +8,21 @@
   "replacesRow": "AxeOrcCleaver",
   "assetKey": "eldoria-weapon-cleaver-v3",
   "supersedes": "eldoria-weapon-toy-orc-cleaver-v2",
-  "supersedesNote": "v3: 3.3 studs, head starts at 1.4 studs, spine inside the one-handed span, haft x1.4",
+  "supersedesNote": "v3: 3.3 studs, long thin flat blade from 150 mm with a hole, spine hook and chipped bevelled edge (redrawn 2026-12-28 after the black-drum head), edge on build -Z, haft x1.4",
   "status": "candidate - not uploaded, not in Studio",
   "approval": "candidate - not uploaded",
   "source": "assets/source/eldoria-weapon-toy-orc-cleaver-v3.blend",
   "generator": "tools/gen/build_traced_sword.py",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
-  "provenance": "original design in the owner-accepted traced toy style (chunky, painted vertex-colour gradients) for the arsenal row AxeOrcCleaver; no drawing of a cleaver on the owner's private design sheets was traced or followed: the slab outline, the spine teeth, the rivets and the colours are an original construction; the Y extents and the envelope follow the v3 spec eldoria-weapon-cleaver-v3",
+  "provenance": "original design in the owner-accepted traced toy style (chunky, painted vertex-colour gradients) for the arsenal row AxeOrcCleaver; no drawing of a cleaver on the owner's private design sheets was traced or followed: the blade outline, the spine hook, the hole, the rivets and the colours are an original construction; the Y extents are our own, not the arsenal row's",
   "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
   "blenderVersion": "5.2.5 LTS",
   "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
   "origin": "grip (hand grip at the Blender origin)",
-  "frame": "haft along Blender +Y (point up), width along Z, thickness along X; Y extents identical to the replaced v3 spec; CUTTING EDGE on build +Z (left in the front view, as in the v3 spec; WeaponGrips gripRollDeg 180 depends on it), thick spine with teeth on build -Z; one-handed",
-  "triangles": 1002,
+  "frame": "haft along Blender +Y (point up), width along Z, thickness along X; CUTTING EDGE on build -Z (right in the front view; no gripRollDeg 180 needed), thick spine band with the hook on build +Z; one-handed",
+  "triangles": 2640,
   "maxTriangles": 2999,
-  "meshSha256": "688e6002a5cf348ee2feb4c3ee184e0334b7ff06fa0b4c4a802b0846f5a2e3be",
+  "meshSha256": "bb6a36d33e46ff4aeeb4f30be05d0c587b951488ce9db245a7dcf2db766851b2",
   "materials": 1,
   "materialNames": [
     "Toy | painted"
@@ -30,30 +30,30 @@
   "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
   "bbox": {
     "min": [
-      -0.052,
+      -0.0376,
       -0.212,
-      -0.122
+      -0.256
     ],
     "max": [
-      0.052,
+      0.0376,
       0.712,
-      0.219
+      0.19
     ],
     "sizeM": [
-      0.104,
+      0.0751,
       0.924,
-      0.341
+      0.446
     ]
   },
   "dimensionsStuds": [
-    0.371,
+    0.268,
     3.3,
-    1.218
+    1.593
   ],
-  "widthCapM": 0.448,
+  "widthCapM": 0.9,
   "meshSizeStudsAtWiring": {
-    "x": 0.371,
-    "y": 1.218,
+    "x": 0.268,
+    "y": 1.593,
     "z": 3.3
   },
   "wiringNote": "width and thickness differ from v3: meshSizeStuds in WeaponDefs.luau must change at wiring",
@@ -69,27 +69,27 @@
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-toy-orc-cleaver-v3/eldoria-weapon-toy-orc-cleaver-v3.fbx",
       "rawBboxMinCm": [
-        -5.2,
-        -12.2,
+        -3.757,
+        -25.6,
         -21.2
       ],
       "rawBboxMaxCm": [
-        5.2,
-        21.9,
+        3.757,
+        19.0,
         71.2
       ],
       "models": [
         "Handle"
       ],
       "colourLayers": 1,
-      "bboxWorstDeviationCm": 1e-05,
+      "bboxWorstDeviationCm": 0.0,
       "errors": []
     }
   },
   "colourGate": {
-    "stopsCompared": 529,
-    "cornersCompared": 3006,
-    "worstSrgbDeviation": 0.00196,
+    "stopsCompared": 1350,
+    "cornersCompared": 7920,
+    "worstSrgbDeviation": 0.002,
     "tolerance": 0.00588,
     "errors": []
   },
@@ -99,7 +99,7 @@
     "handHalfZ": 0.087,
     "gripHalfWidthLimit": 0.06,
     "gripHalfWidth": 0.0322,
-    "widthM": 0.341,
+    "widthM": 0.446,
     "zCentred": false,
     "twoHanded": false,
     "pommelIntrusion": {
@@ -108,15 +108,15 @@
       }
     },
     "partVertices": {
-      "blade": 157,
+      "blade": 1026,
       "guard": 80,
-      "grip": 252,
+      "grip": 204,
       "pommel": 40
     },
     "gripPosY": {
-      "studs": -0.173,
+      "studs": 0.118,
       "predicted": true,
-      "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build +Z"
+      "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
     },
     "errors": []
   },
@@ -137,7 +137,35 @@
     "followed": false,
     "note": "no sheet drawing of a cleaver followed"
   },
-  "edgeBuildAxis": "+Z",
-  "edgeNote": "cutting edge on build +Z exactly like eldoria-weapon-cleaver-v3 (WeaponGrips AxeOrcCleaver gripRollDeg = 180 relies on it); the generic dimensionGates.gripPosY note names the same axis through Config.edge_build_axis",
-  "hands": 1
+  "edgeBuildAxis": "-Z",
+  "hands": 1,
+  "widthCapNote": "width_cap raised from 0.448 m to 0.9 m on the owner's chat wish \"da muss die Schneideklinge deutlich gr\u00f6\u00dfer werden\"; this blade is 446 mm wide, below the old cap, so the raise was not needed here",
+  "headFit": {
+    "headStartMm": 150.0,
+    "headLowestBladeMm": 150.0,
+    "headLengthMm": 562.0,
+    "headLengthPct": 60.8,
+    "headWidthMm": 446.0,
+    "headThicknessMm": 56.0,
+    "handleYSpanMm": [
+      -256.0,
+      190.0
+    ],
+    "handleYSpanStuds": [
+      -0.914,
+      0.679
+    ],
+    "oldSpansMm": {
+      "oneHanded": [
+        -126.0,
+        221.20000000000002
+      ],
+      "twoHanded": [
+        -221.20000000000002,
+        156.8
+      ]
+    },
+    "note": "reported values, no longer fitted to clearance spans; the wiring must widen the envelope tests"
+  },
+  "edgeNote": "cutting edge on build -Z (Handle -Y) for every axe including the cleaver; the cleaver no longer needs gripRollDeg 180"
 }

@@ -1,17 +1,20 @@
-"""Human battle axe, toy style (eldoria-weapon-toy-human-battle-axe-v3): third draft of arsenal row H10, 3.20 studs (v2: 3.80, head too small, haft too thin;
-v2 stays as it is). The head starts at 392 mm (1.4 studs) and is fitted to the clearance span u -156.8..221.2 mm of axe2h, haft x1.4.
+"""Human battle axe, toy style (eldoria-weapon-toy-human-battle-axe-v3): third draft of arsenal row H10. The arsenal gives 3.80 studs;
+built 3.20 studs (Y -0.112 / 0.784 m), shortened on the owner's wish "Die Äxte sehen noch zu lang aus". v2 (3.80, head too small, haft too thin) stays as it is. Big-head
+rework: the head is scaled up and starts at v 322 mm; no clearance span applies, the numbers are reported in the spec as headFit and
+the wiring must widen the name envelopes. The width cap is raised from 0.448 m to 1.0 m on the owner's chat wish "da muss die Schneideklinge deutlich größer werden"; this head is 560 mm wide and
+needed the raise. Haft x1.4.
 
 Drawing followed: the axe of the "Waffen" panel of the private sheet sheet-14 (human character kit, 8x crop, grid in 1/8
 source pixel): a DOUBLE-bit steel head, two broad crescents whose cutting edges curve inward under a swept horn at each outer
 corner, a wide bright silver rim along the outer edge and a dark dished grey face inside it, a gold strap with four cream studs
 running over the middle of the head, a gold ferrule under it and a brown haft with raised ridges (the ridges are not reproduced: plain brown haft). The drawing is slightly tilted;
 the head outline was traced by eye as two polygons (8x crop pixels, listed in the module) and rotated 10 degrees back so the
-haft axis is vertical, then converted at a fixed 6 mm per source pixel (head width about 400 mm). The private sheet is never read
-by the build and no pixel of it is in the repo. NOT drawn at that length and therefore taken from the arsenal row: the long
-haft, the hand bands (leather wrapping at the first hand -30..150 mm and the second hand 166..296 mm, like the v3 axes:
-gripBandHigh 228 mm) and the Y extents (butt end -0.112 m, tip 0.952 m). The butt is a gold ferrule with a dark steel knob as
-at the foot of the drawn axe (the drawing's short haft). Edge side: both bits cut; the build +Z bit is the left drawn bit.
-Millimetres about the grip.
+haft axis is vertical. The drawn scale is 6 mm per source pixel (head width about 400 mm); the build scales it up with A.fit_head
+to about 9.9 mm per pixel vertically and 0.82x / 0.83x of that sideways (left / right bit). The private sheet is never read by the
+build and no pixel of it is in the repo. NOT drawn at that length: the long haft, the hand bands (leather wrapping at the first
+hand -30..150 mm and the second hand 166..296 mm, like the v3 axes: gripBandHigh 228 mm); the Y extents are our own (butt end
+-0.112 m, tip 0.784 m). The butt is a gold ferrule with a dark steel knob as at the foot of the drawn axe (the drawing's short haft).
+Edge side: both bits cut; the build +Z bit is the left drawn bit. Millimetres about the grip.
 """
 
 import math
@@ -30,19 +33,22 @@ YMIN, YTIP = B.extent(3.2, 1.2)
 V_END, V_TIP = YMIN * 1000, YTIP * 1000
 CONFIG = T.Config(
     asset_id=ASSET_ID, name="Human toy battle axe v3 (traced style)", weapon_type="axe", race="human",
-    v_end=V_END, v_tip=V_TIP, y_extent=(YMIN, YTIP), centre_z=False, supersedes="eldoria-weapon-toy-human-battle-axe-v2",
-    supersedes_note="v3: 3.2 studs, head starts at 1.4 studs and fills the clearance span, haft x1.4",
+    v_end=V_END, v_tip=V_TIP, y_extent=(YMIN, YTIP), centre_z=False, width_cap=1.0, supersedes="eldoria-weapon-toy-human-battle-axe-v2",
+    supersedes_note="v3: 3.2 studs (arsenal row H10: 3.8, shortened on the owner's wish \"Die Äxte sehen noch zu lang aus\"), big-head rework: head from 322 mm, 560 mm wide, haft x1.4; no clearance span applies",
     provenance=("redrawn in the owner-accepted traced toy style after the axe of the 'Waffen' panel of the private sheet "
                 "sheet-14 (human character kit): the double-bit head outline (two crescents with swept horns), the gold "
                 "strap, the ferrule and the colour regions were traced by eye from a zoomed crop into polygon tables "
                 "(source pixels, rotated 10 degrees to straighten the drawing, converted at a fixed mm per pixel); the "
-                "private sheet is never read by the build and no pixel of it is in the repo; the long haft with its hand "
-                "bands, the butt cap and the Y extents follow the arsenal row H10, they are not drawn at that length"),
-    frame="haft along Blender +Y (top of the head up), width along Z, thickness along X; length 3.20 studs of arsenal row H10 (butt end -0.112 m like the two-handed v3 axes); double-bit head, the left drawn bit on build +Z, the right drawn bit on build -Z; second hand on the plain haft band at y = 0.228 m",
+                "private sheet is never read by the build and no pixel of it is in the repo; the head is scaled up from the drawing (see "
+                "supersedesNote and headFit); the long haft with its hand bands and the butt cap are not drawn at that length; the "
+                "Y extents are our own, the arsenal row H10's 3.80 studs were shortened on the owner's wish"),
+    frame="haft along Blender +Y (top of the head up), width along Z, thickness along X; length 3.20 studs (arsenal row H10 says 3.80; shortened on the owner's wish \"Die Äxte sehen noch zu lang aus\"; butt end -0.112 m); double-bit head, the left drawn bit on build +Z, the right drawn bit on build -Z; second hand on the plain haft band at y = 0.228 m",
     label="toy human-battle-axe v3", extra_spec={
         "arsenalLengthStuds": 3.2, **A.second_hand_spec(),
         "drawing": {"sheet": "sheet-14", "item": "axe of the Waffen panel", "followed": True},
-        "wiringNote": "no WeaponDefs row yet; meshSizeStuds must be set from these values at wiring"})
+        "wiringNote": "no WeaponDefs row yet; meshSizeStuds must be set from these values at wiring",
+        "arsenalNote": "arsenal row H10 gives 3.80 studs; built 3.20, shortened on the owner's wish \"Die Äxte sehen noch zu lang aus\"",
+        "widthCapNote": "width_cap raised from 0.448 m to 1.0 m on the owner's chat wish \"da muss die Schneideklinge deutlich größer werden\"; this head is 560 mm wide and needed the raise"})
 
 # ---- trace (8x crop pixels, origin source pixel (140, 690)), polygons clockwise from the top horn
 ZOOM, TILT, PIVOT = 8.0, 10.0, (400.0, 230.0)
@@ -84,7 +90,7 @@ AX = rot(((STRAP[0] + STRAP[2]) / 2, (STRAP[1] + STRAP[3]) / 2))[0]
 LEFT = poly_rows(LEFT_POLY, min(rot(q)[1] for q in LEFT_POLY), Y1 - 0.2, 18)
 RIGHT = poly_rows(RIGHT_POLY, Y0, max(rot(q)[1] for q in RIGHT_POLY) - 0.2, 18)
 
-K_MM, (SXL, SXR), HEAD_BOT = A.fit_head([LEFT, RIGHT], AX, Y0, Y1, V_TIP, A.FIT_2H)
+K_MM, (SXL, SXR), HEAD_BOT = A.fit_head([LEFT, RIGHT], AX, Y0, Y1, V_TIP, (-280.0, 280.0), v0=320.0, cap=4.0)
 
 
 def v_(y):
@@ -96,7 +102,7 @@ def u_(x):
 
 
 def build(p):
-    h = 30.0
+    h = 34.0
     v_lo, v_hi = v_(Y1), V_TIP
     left = A.mm_rows(LEFT, AX, Y0, V_TIP, K_MM, sx=SXL)
     right = A.mm_rows(RIGHT, AX, Y0, V_TIP, K_MM, sx=SXR)
@@ -118,4 +124,4 @@ def build(p):
     A.haft(p, prof, [(-30, 150), (166, 296)], seed=2, thick=1.4)
     A.butt(p, V_END, 22, A.DARK_IRON, [(22, -66, .4), (28, -78, .7), (28, -96, .75), (20, -106, .55)], thick=1.3)
     A.check_second_hand(p)
-    A.head_report(p, ASSET_ID, A.HARD_2H, V_END, V_TIP)
+    A.head_report(p, ASSET_ID, A.HARD_2H, V_END, V_TIP, CONFIG.extra_spec)

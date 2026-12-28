@@ -6,21 +6,21 @@
   "weaponType": "axe",
   "race": "dwarf",
   "supersedes": "eldoria-weapon-toy-dwarf-great-bearded-axe-v2",
-  "supersedesNote": "v3: 3.0 studs, head starts at 1.4 studs and fills the two-handed clearance span, haft x1.4",
+  "supersedesNote": "v3: 3.0 studs (arsenal row D10: 4.3, shortened on the owner's wish \"Die \u00c4xte sehen noch zu lang aus\"), big-head rework: head from 320 mm, 422 mm wide, haft x1.4; no clearance span applies",
   "status": "candidate - not uploaded, not in Studio",
   "approval": "candidate - not uploaded",
   "source": "assets/source/eldoria-weapon-toy-dwarf-great-bearded-axe-v3.blend",
   "generator": "tools/gen/build_traced_sword.py",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
-  "provenance": "redrawn in the owner-accepted traced toy style after the second axe of the Zwerge row of the 'Waffen pro Rasse - Detailansicht' panel of the owner's private sheet weapons-race-kit; the bit outline, the poll slab and the centre block were traced by eye from a zoomed, straightened crop into numeric tables (source pixels, converted at a fixed mm per pixel), the private sheet is never read by the build and no pixel of it is in the repo; the long haft with its hand bands, the pommel cap and the Y extents follow the arsenal row, they are not drawn on the sheet at that length",
+  "provenance": "redrawn in the owner-accepted traced toy style after the second axe of the Zwerge row of the 'Waffen pro Rasse - Detailansicht' panel of the owner's private sheet weapons-race-kit; the bit outline, the poll slab and the centre block were traced by eye from a zoomed, straightened crop into numeric tables (source pixels, converted at a fixed mm per pixel), the private sheet is never read by the build and no pixel of it is in the repo; the head is scaled up from the drawing (see supersedesNote and headFit); the long haft with its hand bands and the pommel cap are not drawn on the sheet at that length; the Y extents are our own, the arsenal row's 4.30 studs were shortened on the owner's wish",
   "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
   "blenderVersion": "5.2.5 LTS",
   "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
   "origin": "grip (hand grip at the Blender origin)",
-  "frame": "haft along Blender +Y (block up), width along Z, thickness along X; length 3.00 studs of arsenal row D10 (butt end -0.112 m like the two-handed v3 axes); single bit: cutting edge on build -Z (right in the front view), poll slab on +Z; second hand on the plain haft band at y = 0.228 m",
+  "frame": "haft along Blender +Y (block up), width along Z, thickness along X; length 3.00 studs (arsenal row D10 says 4.30; shortened on the owner's wish \"Die \u00c4xte sehen noch zu lang aus\"; butt end -0.112 m); single bit: cutting edge on build -Z (right in the front view), poll slab on +Z; second hand on the plain haft band at y = 0.228 m",
   "triangles": 1162,
   "maxTriangles": 2999,
-  "meshSha256": "8dfd6242756aa071af00598c91ae6117a96f52166693c804a506cd3d2235f236",
+  "meshSha256": "ef9e59e422af645d2750acc42bce7819548bac7e560ae196de203c818a7702d9",
   "materials": 1,
   "materialNames": [
     "Toy | painted"
@@ -30,28 +30,28 @@
     "min": [
       -0.043,
       -0.112,
-      -0.22
+      -0.252
     ],
     "max": [
       0.043,
       0.728,
-      0.1484
+      0.17
     ],
     "sizeM": [
       0.086,
       0.84,
-      0.3684
+      0.422
     ]
   },
   "dimensionsStuds": [
     0.307,
     3.0,
-    1.316
+    1.507
   ],
-  "widthCapM": 0.448,
+  "widthCapM": 1.0,
   "meshSizeStudsAtWiring": {
     "x": 0.307,
-    "y": 1.316,
+    "y": 1.507,
     "z": 3.0
   },
   "wiringNote": "no WeaponDefs row yet; meshSizeStuds must be set from these values at wiring",
@@ -68,12 +68,12 @@
       "path": "assets/export/handoff/eldoria-weapon-toy-dwarf-great-bearded-axe-v3/eldoria-weapon-toy-dwarf-great-bearded-axe-v3.fbx",
       "rawBboxMinCm": [
         -4.3,
-        -22.0,
+        -25.199,
         -11.2
       ],
       "rawBboxMaxCm": [
         4.3,
-        14.842,
+        17.0,
         72.8
       ],
       "models": [
@@ -87,7 +87,7 @@
   "colourGate": {
     "stopsCompared": 595,
     "cornersCompared": 3486,
-    "worstSrgbDeviation": 0.00198,
+    "worstSrgbDeviation": 0.00197,
     "tolerance": 0.00588,
     "errors": []
   },
@@ -97,7 +97,7 @@
     "handHalfZ": 0.087,
     "gripHalfWidthLimit": 0.06,
     "gripHalfWidth": 0.0336,
-    "widthM": 0.3684,
+    "widthM": 0.422,
     "zCentred": false,
     "twoHanded": false,
     "pommelIntrusion": {
@@ -114,7 +114,7 @@
       "pommel": 50
     },
     "gripPosY": {
-      "studs": 0.128,
+      "studs": 0.146,
       "predicted": true,
       "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
     },
@@ -146,5 +146,35 @@
     "sheet": "weapons-race-kit",
     "item": "second axe of the Zwerge row, Detailansicht panel",
     "followed": true
-  }
+  },
+  "arsenalNote": "arsenal row D10 gives 4.30 studs; built 3.00, shortened on the owner's wish \"Die \u00c4xte sehen noch zu lang aus\"",
+  "widthCapNote": "width_cap raised from 0.448 m to 1.0 m on the owner's chat wish \"da muss die Schneideklinge deutlich gr\u00f6\u00dfer werden\"; this head is 422 mm wide, below the old cap, so the raise was not needed here",
+  "headFit": {
+    "headStartMm": 320.0,
+    "headLowestBladeMm": 320.0,
+    "headLengthMm": 408.0,
+    "headLengthPct": 48.6,
+    "headWidthMm": 422.0,
+    "headThicknessMm": 86.0,
+    "handleYSpanMm": [
+      -252.0,
+      170.0
+    ],
+    "handleYSpanStuds": [
+      -0.9,
+      0.607
+    ],
+    "oldSpansMm": {
+      "oneHanded": [
+        -126.0,
+        221.20000000000002
+      ],
+      "twoHanded": [
+        -221.20000000000002,
+        156.8
+      ]
+    },
+    "note": "reported values, no longer fitted to clearance spans; the wiring must widen the envelope tests"
+  },
+  "edgeNote": "cutting edge on build -Z (Handle -Y) for every axe including the cleaver; the cleaver no longer needs gripRollDeg 180"
 }

@@ -8,7 +8,7 @@
   "replacesRow": "AxeHumanHatchet",
   "assetKey": "eldoria-weapon-hatchet-v3",
   "supersedes": "eldoria-weapon-toy-human-hatchet-v1",
-  "supersedesNote": "v1 head started at 452 mm and was 154 mm wide, 220 mm long, haft radius 17-19 mm; v2 head starts at 392 mm, haft radius x1.4",
+  "supersedesNote": "v1 head started at 452 mm and was 154 mm wide, 220 mm long, haft radius 17-19 mm; v2 big-head rework: head starts at 232 mm, 388 mm wide, haft radius x1.4; outline redrawn as a bearded axe with a small poll and a bright flat edge; length 2.8 studs",
   "status": "candidate - not uploaded, not in Studio",
   "approval": "candidate - not uploaded",
   "source": "assets/source/eldoria-weapon-toy-human-hatchet-v2.blend",
@@ -19,10 +19,10 @@
   "blenderVersion": "5.2.5 LTS",
   "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
   "origin": "grip (hand grip at the Blender origin)",
-  "frame": "haft along Blender +Y (head up), width along Z, thickness along X; Y extents identical to v1 and the v3 spec; cutting edge (bit) on build -Z (right in the front view), flat poll on +Z; one-handed",
-  "triangles": 850,
+  "frame": "haft along Blender +Y (head up), width along Z, thickness along X; cutting edge (bit) on build -Z (right in the front view), flat poll on +Z; one-handed",
+  "triangles": 1234,
   "maxTriangles": 2999,
-  "meshSha256": "f27eeaef8f61feb06203c3e6413b004b63e745e5d20bed0ea7c495341396cdc1",
+  "meshSha256": "ea1aafe583ceb1330a159f9a6df5b8550c589151313202f708cc67fa021e4ad4",
   "materials": 1,
   "materialNames": [
     "Toy | painted"
@@ -32,28 +32,28 @@
     "min": [
       -0.034,
       -0.112,
-      -0.125
+      -0.314
     ],
     "max": [
       0.034,
       0.672,
-      0.05
+      0.074
     ],
     "sizeM": [
       0.068,
       0.784,
-      0.175
+      0.388
     ]
   },
   "dimensionsStuds": [
     0.243,
     2.8,
-    0.625
+    1.386
   ],
-  "widthCapM": 0.448,
+  "widthCapM": 1.0,
   "meshSizeStudsAtWiring": {
     "x": 0.243,
-    "y": 0.625,
+    "y": 1.386,
     "z": 2.8
   },
   "wiringNote": "width and thickness differ from v1: meshSizeStuds in WeaponDefs.luau must change at wiring",
@@ -70,12 +70,12 @@
       "path": "assets/export/handoff/eldoria-weapon-toy-human-hatchet-v2/eldoria-weapon-toy-human-hatchet-v2.fbx",
       "rawBboxMinCm": [
         -3.4,
-        -12.5,
+        -31.4,
         -11.2
       ],
       "rawBboxMaxCm": [
         3.4,
-        5.0,
+        7.4,
         67.2
       ],
       "models": [
@@ -87,8 +87,8 @@
     }
   },
   "colourGate": {
-    "stopsCompared": 433,
-    "cornersCompared": 2550,
+    "stopsCompared": 625,
+    "cornersCompared": 3702,
     "worstSrgbDeviation": 0.00199,
     "tolerance": 0.00588,
     "errors": []
@@ -99,7 +99,7 @@
     "handHalfZ": 0.087,
     "gripHalfWidthLimit": 0.06,
     "gripHalfWidth": 0.0308,
-    "widthM": 0.175,
+    "widthM": 0.388,
     "zCentred": false,
     "twoHanded": false,
     "pommelIntrusion": {
@@ -110,13 +110,13 @@
       }
     },
     "partVertices": {
-      "blade": 81,
+      "blade": 273,
       "guard": 40,
       "grip": 252,
       "pommel": 60
     },
     "gripPosY": {
-      "studs": 0.134,
+      "studs": 0.429,
       "predicted": true,
       "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
     },
@@ -136,5 +136,34 @@
     "glow around the blade (runtime effect, not in the mesh)"
   ],
   "hands": 1,
-  "handsStatus": "as the row AxeHumanHatchet"
+  "handsStatus": "as the row AxeHumanHatchet",
+  "widthCapNote": "width_cap raised from 0.448 m to 1.0 m on the owner's chat wish \"da muss die Schneideklinge deutlich gr\u00f6\u00dfer werden\"; this head is 388 mm wide, below the old cap, so the raise was not needed here",
+  "headFit": {
+    "headStartMm": 232.0,
+    "headLowestBladeMm": 232.0,
+    "headLengthMm": 437.5,
+    "headLengthPct": 55.8,
+    "headWidthMm": 388.0,
+    "headThicknessMm": 60.0,
+    "handleYSpanMm": [
+      -314.0,
+      74.0
+    ],
+    "handleYSpanStuds": [
+      -1.121,
+      0.264
+    ],
+    "oldSpansMm": {
+      "oneHanded": [
+        -126.0,
+        221.20000000000002
+      ],
+      "twoHanded": [
+        -221.20000000000002,
+        156.8
+      ]
+    },
+    "note": "reported values, no longer fitted to clearance spans; the wiring must widen the envelope tests"
+  },
+  "edgeNote": "cutting edge on build -Z (Handle -Y) for every axe including the cleaver; the cleaver no longer needs gripRollDeg 180"
 }

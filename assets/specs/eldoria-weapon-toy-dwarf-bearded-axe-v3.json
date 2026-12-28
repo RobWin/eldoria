@@ -8,21 +8,21 @@
   "replacesRow": "AxeDwarfBearded",
   "assetKey": "eldoria-weapon-dwarf-bearded-axe-v3",
   "supersedes": "eldoria-weapon-toy-dwarf-bearded-axe-v2",
-  "supersedesNote": "v3: 2.6 studs, head starts at 1.4 studs and fills the two-handed clearance span (u -156.8..221.2 mm), haft x1.4",
+  "supersedesNote": "v3: 2.6 studs (v2: 3.7), big-head rework: head from 320 mm and 460 mm wide, haft x1.4; no clearance span applies",
   "status": "candidate - not uploaded, not in Studio",
   "approval": "candidate - not uploaded",
   "source": "assets/source/eldoria-weapon-toy-dwarf-bearded-axe-v3.blend",
   "generator": "tools/gen/build_traced_sword.py",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
-  "provenance": "redrawn in the owner-accepted traced toy style after the first axe of the Zwerge row in the 'Waffen pro Rasse' detail panel of the sheet weapons-race-kit (drawn double-bit; the back crescent is squeezed to fit the v3 envelope); the head outline (both bits, horns, concave inner arcs), the centre block and the colour regions were traced by eye from a zoomed crop into numeric tables (source pixels, converted at a fixed mm per pixel), the private sheet is never read by the build and no pixel of it is in the repo; the long haft with its hand bands, the pommel cap and the Y extents follow the arsenal row, they are not drawn on the sheet at that length",
+  "provenance": "redrawn in the owner-accepted traced toy style after the first axe of the Zwerge row in the 'Waffen pro Rasse' detail panel of the sheet weapons-race-kit (drawn double-bit); the head outline (both bits, horns, concave inner arcs), the centre block and the colour regions were traced by eye from a zoomed crop into numeric tables (source pixels), the private sheet is never read by the build and no pixel of it is in the repo; the head is scaled up from the drawing to the big-head size (see supersedesNote and headFit); the long haft with its hand bands and the pommel cap are not drawn on the sheet at that length; the Y extents are our own, not the arsenal row's",
   "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
   "blenderVersion": "5.2.5 LTS",
   "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
   "origin": "grip (hand grip at the Blender origin)",
-  "frame": "haft along Blender +Y (right horn up), width along Z, thickness along X; Y extents identical to the replaced v3 spec; bearded bit (cutting edge) on build -Z (right in the front view), squeezed back crescent on +Z; two-handed: second hand on the plain haft band at y = 0.228 m",
+  "frame": "haft along Blender +Y (right horn up), width along Z, thickness along X; bearded bit (cutting edge) on build -Z (right in the front view), back crescent on +Z; two-handed: second hand on the plain haft band at y = 0.228 m",
   "triangles": 1252,
   "maxTriangles": 2999,
-  "meshSha256": "5e3ff0871278088ea20a380e090a68944292d2f620ca402427fe46d9fefa280f",
+  "meshSha256": "3dfb87a777eaf05e6023c8614d63b90dacbe874387457231ee7d8d0f70118681",
   "materials": 1,
   "materialNames": [
     "Toy | painted"
@@ -30,30 +30,30 @@
   "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
   "bbox": {
     "min": [
-      -0.0395,
+      -0.0495,
       -0.112,
-      -0.2055
+      -0.23
     ],
     "max": [
-      0.0395,
+      0.0495,
       0.616,
-      0.1555
+      0.23
     ],
     "sizeM": [
-      0.079,
+      0.099,
       0.728,
-      0.361
+      0.46
     ]
   },
   "dimensionsStuds": [
-    0.282,
+    0.354,
     2.6,
-    1.289
+    1.643
   ],
-  "widthCapM": 0.448,
+  "widthCapM": 1.0,
   "meshSizeStudsAtWiring": {
-    "x": 0.282,
-    "y": 1.289,
+    "x": 0.354,
+    "y": 1.643,
     "z": 2.6
   },
   "wiringNote": "width and thickness differ from v3: meshSizeStuds in WeaponDefs.luau must change at wiring",
@@ -69,13 +69,13 @@
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-toy-dwarf-bearded-axe-v3/eldoria-weapon-toy-dwarf-bearded-axe-v3.fbx",
       "rawBboxMinCm": [
-        -3.95,
-        -20.548,
+        -4.95,
+        -23.0,
         -11.2
       ],
       "rawBboxMaxCm": [
-        3.95,
-        15.55,
+        4.95,
+        23.0,
         61.6
       ],
       "models": [
@@ -89,7 +89,7 @@
   "colourGate": {
     "stopsCompared": 640,
     "cornersCompared": 3756,
-    "worstSrgbDeviation": 0.00201,
+    "worstSrgbDeviation": 0.00197,
     "tolerance": 0.00588,
     "errors": []
   },
@@ -99,7 +99,7 @@
     "handHalfZ": 0.087,
     "gripHalfWidthLimit": 0.06,
     "gripHalfWidth": 0.0336,
-    "widthM": 0.361,
+    "widthM": 0.46,
     "zCentred": false,
     "twoHanded": false,
     "pommelIntrusion": {
@@ -116,7 +116,7 @@
       "pommel": 50
     },
     "gripPosY": {
-      "studs": 0.089,
+      "studs": 0.0,
       "predicted": true,
       "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
     },
@@ -152,14 +152,38 @@
         -185,
         196
       ],
-      "widthMm": 381
+      "widthMm": 381,
+      "note": "at the drawn scale"
     },
-    "envelopeLimitsMm": {
-      "u": [
-        -65.8,
-        244.3
+    "deviation": "scaled up for the big head: 10.96 mm per pixel vertically, bits stretched sideways about 1.20x (left) and 1.13x (right) to u -230..230 mm; no squeeze"
+  },
+  "widthCapNote": "width_cap raised from 0.448 m to 1.0 m on the owner's chat wish \"da muss die Schneideklinge deutlich gr\u00f6\u00dfer werden\"; this head is 460 mm wide and needed the raise",
+  "headFit": {
+    "headStartMm": 320.0,
+    "headLowestBladeMm": 320.0,
+    "headLengthMm": 296.0,
+    "headLengthPct": 40.7,
+    "headWidthMm": 460.0,
+    "headThicknessMm": 59.2,
+    "handleYSpanMm": [
+      -230.0,
+      230.0
+    ],
+    "handleYSpanStuds": [
+      -0.821,
+      0.821
+    ],
+    "oldSpansMm": {
+      "oneHanded": [
+        -126.0,
+        221.20000000000002
+      ],
+      "twoHanded": [
+        -221.20000000000002,
+        156.8
       ]
     },
-    "deviation": "back crescent squeezed to 0.345 of its drawn width to stay inside the v3 envelope"
-  }
+    "note": "reported values, no longer fitted to clearance spans; the wiring must widen the envelope tests"
+  },
+  "edgeNote": "cutting edge on build -Z (Handle -Y) for every axe including the cleaver; the cleaver no longer needs gripRollDeg 180"
 }

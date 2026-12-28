@@ -1,14 +1,17 @@
-"""Orc skull axe, toy style (eldoria-weapon-toy-orc-skull-axe-v2): arsenal row O10 (docs/WEAPON-ARSENAL.md: skull axe, head
-with a skull relief; 3.70 studs; Y extents -0.112 / 0.924 m).
+"""Orc skull axe, toy style (eldoria-weapon-toy-orc-skull-axe-v3): arsenal row O10 (docs/WEAPON-ARSENAL.md: skull axe, head with a skull
+relief; the arsenal gives 3.70 studs). Built 3.20 studs (Y -0.112 / 0.784 m), shortened on the owner's wish "Die Äxte sehen noch zu lang aus". Big-head rework: the head is
+scaled up and starts at v 190 mm; no clearance span applies, the numbers are reported in the spec as headFit and the wiring must
+widen the name envelopes. The width cap is raised from 0.448 m to 1.0 m on the owner's chat wish "da muss die Schneideklinge deutlich größer werden"; this head is 660 mm wide and needed the raise.
 
 Drawing followed: the RIGHT axe of the "Ausruestung (Beispiele)" panel of the private sheet sheet-16 (orc character kit): a
 double-bit axe whose two bits are broad crescents (the left one with two short swept horns, the right one taller with a long
 top horn and a long bottom horn), dark dished faces inside a bronze rim with two small gold dashes, a dark centre block in a
 gold frame with a round gold emblem, a short gold-bronze spike on top, a plain brown haft and a round dark-bronze pommel.
-Trace frame: source pixels of a 12x crop (grid in 10 px), haft axis x = 37.0, spike tip y = 19.2 (= the Y tip 0.924 m),
-4.8 mm per pixel. The drawing carries no skull: the arsenal name stays, the relief of the older candidate is dropped in
-favour of the drawing. One-handed (hands: predicted): the haft below the head is wrapped at the grip (-30..160 mm).
-Millimetres about the grip origin.
+Trace frame: source pixels of a 12x crop (grid in 10 px), haft axis x = 37.0, spike tip y = 19.2 (= the Y tip 0.784 m),
+drawn scale 4.8 mm per pixel. The build scales it up with A.fit_head to 14.49 mm per pixel vertically and 0.79x (left) / 0.77x (right)
+of that sideways; the head reaches the module limit of u -330 .. +330 mm. The drawing carries no skull: the arsenal name stays, the
+relief of the older candidate is dropped in favour of the drawing. One-handed (hands: predicted): the haft below the head is wrapped
+at the grip (-30..160 mm). Millimetres about the grip origin.
 """
 
 import sys
@@ -26,20 +29,23 @@ YMIN, YTIP = B.extent(3.2, 1.2)
 V_END, V_TIP = YMIN * 1000, YTIP * 1000
 CONFIG = T.Config(
     asset_id=ASSET_ID, name="Orc toy skull axe v3 (traced style)", weapon_type="axe", race="orc",
-    v_end=V_END, v_tip=V_TIP, y_extent=(YMIN, YTIP), centre_z=False, supersedes="eldoria-weapon-toy-orc-skull-axe-v2",
-    supersedes_note="v3: 3.2 studs, head starts at 1.4 studs and is fitted to the one-handed clearance span (u -221..126 mm; v2 reached 143 mm), haft x1.4",
+    v_end=V_END, v_tip=V_TIP, y_extent=(YMIN, YTIP), centre_z=False, width_cap=1.0, supersedes="eldoria-weapon-toy-orc-skull-axe-v2",
+    supersedes_note="v3: 3.2 studs (arsenal row O10: 3.7, shortened on the owner's wish \"Die Äxte sehen noch zu lang aus\"), big-head rework: head from 190 mm, 660 mm wide, haft x1.4; no clearance span applies",
     provenance=("redrawn in the owner-accepted traced toy style after the right axe of the 'Ausruestung (Beispiele)' panel "
                 "of the owner's private sheet sheet-16 (orc character kit); the head outline (both bits, horns, concave "
                 "inner arcs), the centre block, the spike and the colour regions were traced by eye from a zoomed crop into "
                 "numeric tables (source pixels, converted at a fixed mm per pixel), the private sheet is never read by the "
-                "build and no pixel of it is in the repo; the haft length, its wrap and the Y extents follow the arsenal "
-                "row, they are not drawn on the sheet at that length"),
-    frame="haft along Blender +Y (spike up), width along Z, thickness along X; length 3.20 studs of arsenal row O10 (butt end -0.112 m); double-bit head, the taller long-horned bit on build -Z (cutting edge of the right-hand view), the shorter bit on +Z",
+                "build and no pixel of it is in the repo; the head is scaled up from the drawing (see supersedesNote and headFit); the "
+                "haft length and its wrap are not drawn on the sheet at that length; the Y extents are our own, the arsenal row "
+                "O10's 3.70 studs were shortened on the owner's wish"),
+    frame="haft along Blender +Y (spike up), width along Z, thickness along X; length 3.20 studs (arsenal row O10 says 3.70; shortened on the owner's wish \"Die Äxte sehen noch zu lang aus\"; butt end -0.112 m); double-bit head, the taller long-horned bit on build -Z (cutting edge of the right-hand view), the shorter bit on +Z",
     label="toy orc-skull-axe v3", extra_spec={
         "arsenalLengthStuds": 3.2, **A.hands_note(1),
         "drawing": {"sheet": "sheet-16", "item": "right axe of the Ausruestung panel", "followed": True,
                     "deviation": "the drawing has no skull; none is modelled"},
-        "wiringNote": "no WeaponDefs row yet; meshSizeStuds must be set from these values at wiring"})
+        "wiringNote": "no WeaponDefs row yet; meshSizeStuds must be set from these values at wiring",
+        "arsenalNote": "arsenal row O10 gives 3.70 studs; built 3.20, shortened on the owner's wish \"Die Äxte sehen noch zu lang aus\"",
+        "widthCapNote": "width_cap raised from 0.448 m to 1.0 m on the owner's chat wish \"da muss die Schneideklinge deutlich größer werden\"; this head is 660 mm wide and needed the raise"})
 
 # ---- trace tables (source pixels of the crop, see the docstring): rows (y, x_a, x_b); left bit x_a = outer edge, right bit x_a = inner arc
 AX, Y0, Y1 = 37.0, 19.2, 60.2
@@ -55,7 +61,7 @@ BLOCK = [(0.0, "#161213"), (0.35, "#322A2C"), (0.6, "#4E4446"), (0.85, "#76696B"
 GOLD = B.BRASS
 TONES = [0.30, 0.42, 0.46, 0.85, 0.94, 1.0]
 
-K_MM, (SXL, SXR), HEAD_BOT = A.fit_head([LEFT, RIGHT], AX, Y0, Y1, V_TIP, A.FIT_1H)
+K_MM, (SXL, SXR), HEAD_BOT = A.fit_head([LEFT, RIGHT], AX, Y0, Y1, V_TIP, (-330.0, 330.0), v0=190.0, cap=4.0)
 SXC = (SXL + SXR) / 2
 
 
@@ -68,18 +74,18 @@ def v_(y):
 
 
 def build(p):
-    h = 28.0
+    h = 40.0
     left = A.mm_rows(LEFT, AX, Y0, V_TIP, K_MM, sx=SXL)
     right = A.mm_rows(RIGHT, AX, Y0, V_TIP, K_MM, sx=SXR)
-    A.bit(p, left, -1, h, ORC_BIT, 700, V_TIP, 7.0, tones=TONES, name="bitL", lift=0)
-    A.bit(p, right, 1, h, ORC_BIT, 700, V_TIP, 9.0, tones=TONES, name="bitR")
+    A.bit(p, left, -1, h, ORC_BIT, 190, V_TIP, 7.0, tones=TONES, name="bitL", lift=0)
+    A.bit(p, right, 1, h, ORC_BIT, 190, V_TIP, 9.0, tones=TONES, name="bitR")
     with p.part("blade"):  # centre block: dark iron in a gold frame, round gold emblem, two gold dashes on the bit faces
-        B.box(p, u_(31), u_(43), v_(49.2), v_(30), 34, lambda u, v, side: ramp(BLOCK, B.clamp(.5 + .25 * (u / 29) - .25 * (870 - v) / 100 + (.08 if side > 0 else 0))),
+        B.box(p, u_(31), u_(43), v_(49.2), v_(30), 46, lambda u, v, side: ramp(BLOCK, B.clamp(.5 + .25 * (u / 29) - .25 * (870 - v) / 100 + (.08 if side > 0 else 0))),
               "block", bevel=5)
-        B.box(p, u_(31), u_(43), v_(49.2), v_(47.4), 35.5, lambda u, v, side: ramp(GOLD, B.clamp(.55 + .2 * (u / 29))), "frame", bevel=2)
+        B.box(p, u_(31), u_(43), v_(49.2), v_(47.4), 47.5, lambda u, v, side: ramp(GOLD, B.clamp(.55 + .2 * (u / 29))), "frame", bevel=2)
         for x in (24, 50):
             K.pyramid(p, (u_(x), v_(38)), 12, 5, 8.0, 12.5, rgb("#7A4A12"), rgb("#E4B848"), f"dash{x}")
-        K.pyramid(p, (0, v_(38.3)), 19, 19, 34, 41, rgb("#B98022"), rgb("#FBEBA0"), "emblem")
+        K.pyramid(p, (0, v_(38.3)), 19, 19, 46, 53, rgb("#B98022"), rgb("#FBEBA0"), "emblem")
     with p.part("guard"):
         T.lathe(p, "spike", [(25, v_(30) - 2, (.4, .4, .4)), (22, v_(26), (.6, .5, .5)), (13, v_(22), (.8, .7, .6)), (1.5, V_TIP, (1, .9, .8))],
                 lambda u, v, t, k: ramp(GOLD, B.clamp(t[1] * .6 + .3 * u + .2)), flat=0.88, smooth=False, sides=8)
@@ -88,4 +94,4 @@ def build(p):
         [(19, -40, 0), (23, -66, 0)]
     A.haft(p, prof, [(-30, 160)], wood=WOOD, seed=7, thick=1.4)
     A.butt(p, V_END, 22, BRONZE, [(21, -60, .4), (30, -74, .7), (31, -90, .75), (22, -104, .55)], sides=10, thick=1.3)
-    A.head_report(p, ASSET_ID, A.HARD_1H, V_END, V_TIP)
+    A.head_report(p, ASSET_ID, A.HARD_1H, V_END, V_TIP, CONFIG.extra_spec)

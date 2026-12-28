@@ -6,21 +6,21 @@
   "weaponType": "axe",
   "race": "orc",
   "supersedes": "eldoria-weapon-toy-orc-skull-axe-v2",
-  "supersedesNote": "v3: 3.2 studs, head starts at 1.4 studs and is fitted to the one-handed clearance span (u -221..126 mm; v2 reached 143 mm), haft x1.4",
+  "supersedesNote": "v3: 3.2 studs (arsenal row O10: 3.7, shortened on the owner's wish \"Die \u00c4xte sehen noch zu lang aus\"), big-head rework: head from 190 mm, 660 mm wide, haft x1.4; no clearance span applies",
   "status": "candidate - not uploaded, not in Studio",
   "approval": "candidate - not uploaded",
   "source": "assets/source/eldoria-weapon-toy-orc-skull-axe-v3.blend",
   "generator": "tools/gen/build_traced_sword.py",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
-  "provenance": "redrawn in the owner-accepted traced toy style after the right axe of the 'Ausruestung (Beispiele)' panel of the owner's private sheet sheet-16 (orc character kit); the head outline (both bits, horns, concave inner arcs), the centre block, the spike and the colour regions were traced by eye from a zoomed crop into numeric tables (source pixels, converted at a fixed mm per pixel), the private sheet is never read by the build and no pixel of it is in the repo; the haft length, its wrap and the Y extents follow the arsenal row, they are not drawn on the sheet at that length",
+  "provenance": "redrawn in the owner-accepted traced toy style after the right axe of the 'Ausruestung (Beispiele)' panel of the owner's private sheet sheet-16 (orc character kit); the head outline (both bits, horns, concave inner arcs), the centre block, the spike and the colour regions were traced by eye from a zoomed crop into numeric tables (source pixels, converted at a fixed mm per pixel), the private sheet is never read by the build and no pixel of it is in the repo; the head is scaled up from the drawing (see supersedesNote and headFit); the haft length and its wrap are not drawn on the sheet at that length; the Y extents are our own, the arsenal row O10's 3.70 studs were shortened on the owner's wish",
   "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
   "blenderVersion": "5.2.5 LTS",
   "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
   "origin": "grip (hand grip at the Blender origin)",
-  "frame": "haft along Blender +Y (spike up), width along Z, thickness along X; length 3.20 studs of arsenal row O10 (butt end -0.112 m); double-bit head, the taller long-horned bit on build -Z (cutting edge of the right-hand view), the shorter bit on +Z",
+  "frame": "haft along Blender +Y (spike up), width along Z, thickness along X; length 3.20 studs (arsenal row O10 says 3.70; shortened on the owner's wish \"Die \u00c4xte sehen noch zu lang aus\"; butt end -0.112 m); double-bit head, the taller long-horned bit on build -Z (cutting edge of the right-hand view), the shorter bit on +Z",
   "triangles": 1516,
   "maxTriangles": 2999,
-  "meshSha256": "1fb1f98c252c8269ca449b43051101b0abc2822b6479461daea7e4ebc24ba7a2",
+  "meshSha256": "0a3c54a497e715310a8252c47478ac0140a3d3c097b6e18995c401dac26c27d5",
   "materials": 1,
   "materialNames": [
     "Toy | painted"
@@ -28,30 +28,30 @@
   "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
   "bbox": {
     "min": [
-      -0.041,
+      -0.053,
       -0.112,
-      -0.125
+      -0.33
     ],
     "max": [
-      0.041,
+      0.053,
       0.784,
-      0.151
+      0.33
     ],
     "sizeM": [
-      0.082,
+      0.106,
       0.896,
-      0.276
+      0.66
     ]
   },
   "dimensionsStuds": [
-    0.293,
+    0.379,
     3.2,
-    0.986
+    2.357
   ],
-  "widthCapM": 0.448,
+  "widthCapM": 1.0,
   "meshSizeStudsAtWiring": {
-    "x": 0.293,
-    "y": 0.986,
+    "x": 0.379,
+    "y": 2.357,
     "z": 3.2
   },
   "wiringNote": "no WeaponDefs row yet; meshSizeStuds must be set from these values at wiring",
@@ -67,20 +67,20 @@
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-toy-orc-skull-axe-v3/eldoria-weapon-toy-orc-skull-axe-v3.fbx",
       "rawBboxMinCm": [
-        -4.1,
-        -12.5,
+        -5.3,
+        -33.0,
         -11.2
       ],
       "rawBboxMaxCm": [
-        4.1,
-        15.099,
+        5.3,
+        33.0,
         78.4
       ],
       "models": [
         "Handle"
       ],
       "colourLayers": 1,
-      "bboxWorstDeviationCm": 1e-05,
+      "bboxWorstDeviationCm": 0.0,
       "errors": []
     }
   },
@@ -97,7 +97,7 @@
     "handHalfZ": 0.087,
     "gripHalfWidthLimit": 0.06,
     "gripHalfWidth": 0.0322,
-    "widthM": 0.276,
+    "widthM": 0.66,
     "zCentred": false,
     "twoHanded": false,
     "pommelIntrusion": {
@@ -114,7 +114,7 @@
       "pommel": 50
     },
     "gripPosY": {
-      "studs": -0.046,
+      "studs": 0.0,
       "predicted": true,
       "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
     },
@@ -141,5 +141,35 @@
     "item": "right axe of the Ausruestung panel",
     "followed": true,
     "deviation": "the drawing has no skull; none is modelled"
-  }
+  },
+  "arsenalNote": "arsenal row O10 gives 3.70 studs; built 3.20, shortened on the owner's wish \"Die \u00c4xte sehen noch zu lang aus\"",
+  "widthCapNote": "width_cap raised from 0.448 m to 1.0 m on the owner's chat wish \"da muss die Schneideklinge deutlich gr\u00f6\u00dfer werden\"; this head is 660 mm wide and needed the raise",
+  "headFit": {
+    "headStartMm": 190.0,
+    "headLowestBladeMm": 190.0,
+    "headLengthMm": 578.1,
+    "headLengthPct": 64.5,
+    "headWidthMm": 660.0,
+    "headThicknessMm": 106.0,
+    "handleYSpanMm": [
+      -330.0,
+      330.0
+    ],
+    "handleYSpanStuds": [
+      -1.179,
+      1.179
+    ],
+    "oldSpansMm": {
+      "oneHanded": [
+        -126.0,
+        221.20000000000002
+      ],
+      "twoHanded": [
+        -221.20000000000002,
+        156.8
+      ]
+    },
+    "note": "reported values, no longer fitted to clearance spans; the wiring must widen the envelope tests"
+  },
+  "edgeNote": "cutting edge on build -Z (Handle -Y) for every axe including the cleaver; the cleaver no longer needs gripRollDeg 180"
 }

@@ -24,6 +24,16 @@ def provenance(drawing):
             "arsenal row, they are not drawn on the sheet at that length")
 
 
+def provenance_v3(drawing):
+    """Provenance sentence of a big-head v3 axe redrawn after one drawing: unlike provenance() (v2 axes) it does not claim that the
+    Y extents follow the arsenal row, and it says that the head is scaled up from the drawing."""
+    return (f"redrawn in the owner-accepted traced toy style after {drawing}; the head outline (both bits, horns, concave "
+            "inner arcs), the centre block and the colour regions were traced by eye from a zoomed crop into numeric "
+            "tables (source pixels), the private sheet is never read by the build and no pixel of it is in the repo; the head "
+            "is scaled up from the drawing to the big-head size (see supersedesNote and headFit); the long haft with its hand "
+            "bands and the pommel cap are not drawn on the sheet at that length; the Y extents are our own, not the arsenal row's")
+
+
 IRON = [(0.0, "#1C2026"), (0.25, "#454D58"), (0.5, "#76818D"), (0.75, "#A9B4BE"), (1.0, "#EEF3F6")]
 DARK_IRON = [(0.0, "#14161A"), (0.25, "#30343C"), (0.5, "#555B66"), (0.75, "#82899A"), (1.0, "#C9D0DA")]
 SILVER = [(0.0, "#2A3038"), (0.25, "#5C6672"), (0.5, "#9AA6B2"), (0.75, "#D2DCE4"), (1.0, "#FAFDFF")]
@@ -151,9 +161,12 @@ def hands_note(n):
 
 
 # ---- v3 fit helpers (u in mm about the grip, u = -build Z; spans of WeaponGripCases / RaceGuardCases in studs * 280)
-V_HEAD0 = 392.0  # 1.4 studs: the wide head must not start below this v
-R_AXIS = 49.0  # 0.175 studs: haft, collar, langet and butt cap stay this close to the axis below V_HEAD0
-X_HALF = 63.0  # 0.225 studs: half thickness of the head
+# The limits below are the OLD clearance spans (1.4-stud head start, axis radius, half thickness, Handle spans). The big-head v3
+# axes no longer enforce them (head_report only reports); they stay as reference values and for the v2 axes that still import them.
+# Each v3 module passes its own v0 (head start) and lim (u span) to fit_head.
+V_HEAD0 = 392.0  # old limit, 1.4 studs: the wide head used to start no lower than this v
+R_AXIS = 49.0  # 0.175 studs: old limit, haft/collar/langet/butt stay this close to the axis below V_HEAD0; head_report only uses it to find where the wide head starts
+X_HALF = 63.0  # 0.225 studs: old limit of the half thickness of the head (not enforced any more)
 HARD_1H = (-221.2, 126.0)  # one-handed axe z -0.126 .. 0.2212 m
 HARD_2H = (-156.8, 221.2)  # two-handed axe2h z -0.2212 .. 0.1568 m
 FIT_1H = (-220.0, 125.0)  # build limits with 1 mm margin
@@ -172,33 +185,39 @@ def sx_fit(rows, ax, kv, lim, cap=1.7):
     return s
 
 
-def head_report(p, cfg_id, hard, v_end, v_tip):
-    """Module gates of the v3 axes and the numbers asked for; raises SystemExit on a violation."""
-    import math
+def head_report(p, cfg_id, hard, v_end, v_tip, spec=None):
+    """Reports the numbers of an axe head (no clearance gate any more: the heads of the big-head axes are not fitted to the old
+    Handle spans, the wiring must widen the name envelopes). The numbers are printed and, if spec (CONFIG.extra_spec) is given,
+    written into it as headFit. The real gates stay: traced_lib fist box and width cap, check_second_hand."""
     pts = points(p)
-    low = [q for q in pts if q[1] < V_HEAD0 and math.hypot(q[0], q[2]) > R_AXIS + 1e-6]
-    if low:
-        raise SystemExit(f"{len(low)} vertices below v={V_HEAD0} farther than {R_AXIS} mm from the axis, e.g. {low[0]}")
-    lo, hi = min(q[0] for q in pts), max(q[0] for q in pts)
-    if lo < hard[0] - 1e-6 or hi > hard[1] + 1e-6:
-        raise SystemExit(f"u {lo:.1f}..{hi:.1f} mm outside the clearance span {hard}")
     blade = [q for q in pts if q[3] == "blade"]
+    lo, hi = min(q[0] for q in pts), max(q[0] for q in pts)
     xmax = max(abs(q[2]) for q in blade)
-    if xmax > X_HALF + 1e-6:
-        raise SystemExit(f"head half thickness {xmax:.1f} mm > {X_HALF}")
     wide = [q for q in blade if abs(q[0]) > R_AXIS]
     start = min(q[1] for q in wide)
     top = max(q[1] for q in blade)
     total = v_tip - v_end
     wu = max(q[0] for q in blade) - min(q[0] for q in blade)
-    print(f"HEADFIT {cfg_id}: wide head starts v={start:.1f} mm = {start / 280:.3f} studs (min 1.4); head width {wu:.0f} mm = "
-          f"{wu / 280:.3f} studs = {100 * wu / total:.0f}% of total length {total / 280:.2f} studs; head length {top - start:.0f} mm = "
-          f"{(top - start) / 280:.3f} studs = {100 * (top - start) / total:.0f}%; head thickness {2 * xmax:.0f} mm = {2 * xmax / 280:.3f} studs; "
-          f"whole u {lo:.1f}..{hi:.1f} mm = z {-hi / 280:.3f}..{-lo / 280:.3f} studs; max radius below v1.4 within {R_AXIS} mm")
+    low = min(q[1] for q in blade)
+    # Handle Y = build Z = -u, so the Handle-Y span is (-hi, -lo)
+    rep = {"headStartMm": round(start, 1), "headLowestBladeMm": round(low, 1), "headLengthMm": round(top - start, 1),
+           "headLengthPct": round(100 * (top - start) / total, 1), "headWidthMm": round(wu, 1),
+           "headThicknessMm": round(2 * xmax, 1), "handleYSpanMm": [round(-hi, 1), round(-lo, 1)],
+           "handleYSpanStuds": [round(-hi / 280, 3), round(-lo / 280, 3)],
+           "oldSpansMm": {"oneHanded": [-0.45 * 280, 0.79 * 280], "twoHanded": [-0.79 * 280, 0.56 * 280]},
+           "note": "reported values, no longer fitted to clearance spans; the wiring must widen the envelope tests"}
+    print(f"HEADFIT {cfg_id}: wide head starts v={start:.1f} mm; head length {top - start:.0f} mm = {100 * (top - start) / total:.0f}% of "
+          f"total {total:.0f} mm; head width {wu:.0f} mm; thickness {2 * xmax:.0f} mm; Handle-Y span {-hi:.1f}..{-lo:.1f} mm = "
+          f"{-hi / 280:.3f}..{-lo / 280:.3f} studs (old one-handed -0.45..0.79, two-handed -0.79..0.56)")
+    if spec is not None:
+        spec["headFit"] = rep
+        spec["edgeNote"] = "cutting edge on build -Z (Handle -Y) for every axe including the cleaver; the cleaver no longer needs gripRollDeg 180"
+    return rep
 
 
 def fit_head(rowsets, ax, y0, y1, v_tip, lim, v0=V_HEAD0 + 2.0, sx_min=0.6, ratio=1.25, cap=1.7):
-    """Fit the traced head (source pixel rows y0..y1, haft axis ax) into the v range v0..v_tip and the u span lim = (lo, hi) mm.
+    """Fit the traced head (source pixel rows y0..y1, haft axis ax) into the v range v0..v_tip and the u span lim = (lo, hi) mm
+    (chosen by the calling module, they are not the old clearance spans; the head is scaled to FILL them, up to `cap` times).
     rowsets = [rows, ...] ((y, xa, xb) per bit or block). Returns (kv, [sx per rowset], v of the head bottom): kv is the vertical mm per
     pixel (the whole available height unless the squeeze would go below sx_min, then the head gets shorter and stays at the top),
     sx the width scale of each rowset (never more than `ratio` times the smallest, so double-bit heads stay balanced)."""

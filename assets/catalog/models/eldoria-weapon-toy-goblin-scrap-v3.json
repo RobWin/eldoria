@@ -1,0 +1,15 @@
+{
+  "id": "eldoria-weapon-toy-goblin-scrap-v3",
+  "summary": "Goblin scrap cleaver-falchion: one worn dull-iron blade, narrow at the guard and swelling to a belly in the upper third, slanted clipped point, three notches chewed into the edge, a barbed hook on the spine, one diagonal rust patch with four rivets, a bent lopsided guard and a dirty rag-wrapped grip with a dull iron bolt pommel. Painted vertex-colour gradients, no textures, no coloured stripes. Built in Blender, not imported, not uploaded, not in Studio, not wired, not walk-tested.",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "sword",
+    "toy-style",
+    "vertex-colour",
+    "scrap",
+    "worn"
+  ],
+  "ids": [],
+  "notes": "Local candidate (tools/gen/traced/goblin_scrap_v3.py, built with tools/gen/build_traced_sword.py) superseding the look of goblin-scrap-v2 (the six-plate patchwork, stays as it is with its Roblox ids) for row SwordGoblinScrap. ORIGINAL design: the RobelioR sheets show no goblin sword at a usable size, the worn (Abgenutzt) rarity row of the creatures weapon sheet only set the mood; nothing was traced. Same Y extents (-0.070 / 0.658 m) and grip origin as v2. Size 76 x 728 x 245 mm (X thickness, Y length, Z width); 2690 triangles; front is +X, pivot is the grip at the origin, blade along +Y, edge on build -Z. Collision: none authored, not verified. Front, side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/<id>/four-view.png, local only) and an in-hand render on the bandit figure (no goblin figure exists; EldoriaBackup/waffen-test/neu-beil-hackbeil-goblin.png) looked at. Studio status: not imported, not uploaded, not placed, not walk-tested. Owner has not judged the look."
+}
