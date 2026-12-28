@@ -59,7 +59,7 @@
     "alpha": "none",
     "provenance": "procedural: tools/gen/toy_veg_dwarf.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
     "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
-    "studioStatus": "uploaded 2026-12-28 (Roblox asset 125023490349535, Approved); not loaded or checked in Studio. Needs MeshPart.Color = white and Anchored = true; collision by kind: mesh CanCollide false; invisible collider Part about the mesh footprint and height from the spec dimensions"
+    "studioStatus": "uploaded 2026-12-28 (Roblox asset 125023490349535, Approved); not loaded or checked in Studio. Needs MeshPart.Color = white and Anchored = true; collision by kind: CanCollide false (walk-through)"
   },
   "source": "assets/source/env-toy-dwarf-frost-heather-b.blend",
   "generator": "tools/gen/toy_veg_dwarf.py",
@@ -67,5 +67,5 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "own small generator on bmesh; follows the flat-vertex-colour technique of crown_kit_geo.py without importing the house-kit stack; no external asset or dependency",
   "approval": "uploaded with the owner's approval and Approved by moderation (2026-12-28, asset 125023490349535); owner review of the look pending; not loaded or checked in Studio",
-  "notes": "Preview set for the owner's design review; compare with the in-game design pictures before any upload."
+  "notes": "Preview set for the owner's design review."
 }

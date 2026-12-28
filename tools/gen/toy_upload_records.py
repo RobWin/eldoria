@@ -162,6 +162,8 @@ def kind_of(is_rock, has_trunk_proxy, tags):
         return "rock"
     if has_trunk_proxy:
         return "tree"
+    if "heather" in tags:                                            # low heather is walk-through like env-toy-dwarf-heather-a (tested: CanCollide false)
+        return "plant"
     return "shrub" if any(t in ("shrub", "bush", "hedge") for t in tags) else "plant"
 
 

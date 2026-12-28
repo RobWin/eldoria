@@ -43,9 +43,14 @@ IDS_DWARF_B = ["env-toy-dwarf-" + n for n in ("mountain-pine-a", "mountain-pine-
 IDS_ELF_C = ["env-toy-elf-" + n for n in ("glow-fern-a", "glow-moss-a", "lumen-blossom-tree-a", "lumen-hazel-a", "moon-lily-pads-a", "moon-willow-a", "moonbell-a",
              "petal-litter-a", "silver-sapling-a", "silver-grass-a", "silver-grass-b", "silver-reeds-a", "silverleaf-tree-a", "silverleaf-tree-b",
              "spirit-lily-a", "starberry-bush-a", "starberry-bush-b", "starflower-a")]
+# batch D1, orc and burnt plants (tools/gen/toy_veg_orc.py): rendered with --set orc-d into separate files (uebersicht-orc-d.png)
+IDS_ORC_D = ["env-toy-orc-" + n for n in ("ash-grass-a", "ash-grass-b", "ash-grass-c", "ash-fern-a", "ash-scrub-a", "ash-scrub-b", "bone-thorns-a", "cinder-litter-a",
+             "ember-bloom-a", "ember-crust-a", "ember-reeds-a", "ember-thorn-a", "ember-thorn-b", "ember-thorn-c", "fire-poppy-a", "thorn-tree-a")] + \
+    ["env-toy-war-" + n for n in ("ash-patch-human-a", "ash-patch-dwarf-a", "ash-patch-elf-a", "branch-pile-a", "burnt-bush-a", "burnt-crops-a", "burnt-crops-b",
+                                  "burnt-hedge-a", "trampled-crops-a", "trampled-crops-b")]
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 SET = argv[argv.index("--set") + 1] if "--set" in argv else None
-ACTIVE = IDS_HUMAN_B if SET == "human-b" else IDS_DWARF_B if SET == "dwarf-b" else IDS_ELF_C if SET == "elf-c" else IDS
+ACTIVE = IDS_HUMAN_B if SET == "human-b" else IDS_DWARF_B if SET == "dwarf-b" else IDS_ELF_C if SET == "elf-c" else IDS_ORC_D if SET == "orc-d" else IDS
 OUT = Path(argv[argv.index("--out") + 1]) if "--out" in argv else Path(os.path.expanduser("~/Documents/EldoriaBackup/toy-nature-preview"))
 REF = argv[argv.index("--reference") + 1] if "--reference" in argv else os.path.expanduser("~/Documents/EldoriaBackup/robelior-design/ingame-wald-ruine.webp")
 SAMPLES = int(argv[argv.index("--samples") + 1]) if "--samples" in argv else 40
@@ -397,7 +402,7 @@ def render_sheets():
 
 def render_overview():
     files = [(OUT / f"{a}-three-quarter.png", a.replace("env-toy-", "")) for a in ACTIVE]
-    board(files, 6, 420, OUT / ("uebersicht-human-b.png" if SET == "human-b" else "uebersicht-dwarf-b.png" if SET == "dwarf-b" else "uebersicht-elf-c.png" if SET == "elf-c" else "uebersicht.png"), bg=(0.30, 0.36, 0.44))
+    board(files, 6, 420, OUT / ("uebersicht-human-b.png" if SET == "human-b" else "uebersicht-dwarf-b.png" if SET == "dwarf-b" else "uebersicht-elf-c.png" if SET == "elf-c" else "uebersicht-orc-d.png" if SET == "orc-d" else "uebersicht.png"), bg=(0.30, 0.36, 0.44))
     print("overview done")
 
 
@@ -449,7 +454,7 @@ def render_voelker():
 def main():
     flags = [a for a in argv if a.startswith("--")]
     everything = not any(f in flags for f in ("--parts", "--scene", "--overview", "--compare", "--sheets", "--voelker"))
-    if SET in ("human-b", "dwarf-b", "elf-c") and everything:                    # never touch szene.png, vergleich.png or voelker.png of the existing kit
+    if SET in ("human-b", "dwarf-b", "elf-c", "orc-d") and everything:                    # never touch szene.png, vergleich.png or voelker.png of the existing kit
         flags, everything = ["--parts", "--sheets", "--overview"], False
     if everything or "--parts" in flags:
         render_parts()

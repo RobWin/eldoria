@@ -2,14 +2,14 @@
 
 The game's vegetation is rebuilt in the blocky toy style (flat vertex colours, one white material, one mesh per asset, ground-centre pivot,
 ids `env-toy-*`; see [MODEL-CATALOG.md](MODEL-CATALOG.md) and the generators under `tools/gen/toy_*.py`). This page says which new asset replaces
-which old one, so a realm session can swap them without guessing. A new asset exists as a spec, a sidecar and a source .blend. All 74 replacement assets of batches A to C (and the 38 first toy assets) are **uploaded** (moderation Approved, ids in `assets/catalog/roblox-vegetation-asset-ids.md` and in the sidecars) but **not loaded, placed or walk-tested in Studio by the generating session**; the realm sessions wire them in.
+which old one, so a realm session can swap them without guessing. A new asset exists as a spec, a sidecar and a source .blend. All 74 replacement assets of batches A to C (and the 38 first toy assets) are **uploaded** (moderation Approved, ids in `assets/catalog/roblox-vegetation-asset-ids.md` and in the sidecars) but **not loaded, placed or walk-tested in Studio by the generating session**; the realm sessions wire them in. The 26 assets of batch D1 (orc plants and war damage pieces) are **not uploaded** (no Roblox id yet, sidecars not reviewed).
 
 How to read the replacement column:
 
 - `env-toy-...`: the new asset (batch A, human realm, `tools/gen/toy_veg_human.py`; batch B, dwarf realm, `tools/gen/toy_veg_dwarf.py`; batch C, elf realm, `tools/gen/toy_veg_elf.py`; or an existing toy asset that already fits).
 - `owned elsewhere (session)`: another session builds it (orc landscape: dead and burnt trees, stumps, fallen logs, snapped and charred trees; dwarf: crystals and snow piles;
   elf: giant trees, heart tree, ancient oak, roots, giant mushrooms and mushrooms, ivy, vines, creeper and rose walls; mountains: cliffs and boulders).
-- `not yet (batch X)`: planned, no asset yet. (Batches B dwarf and C elf are built.) D orc and burnt plants, E building growth.
+- `not yet (batch X)`: planned, no asset yet. (Batches B dwarf and C elf are built, and D1 orc and burnt plants, `tools/gen/toy_veg_orc.py`: 26 assets, realm orc for the plants and the realm of the old asset for the war patches, human for the farm and hedge pieces.) E building growth.
 
 Several old variants map to one new asset (for example three hazel bushes to two). Sizes follow the old assets only roughly; the toy kit is chunkier.
 Collision of the trees is a trunk-only proxy, see the spec of each asset.
@@ -23,12 +23,12 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-alpine-willow-a-snow | `env-toy-dwarf-alpine-willow-a-snow` |
 | env-veg-alpine-willow-b | `env-toy-dwarf-alpine-willow-b` |
 | env-veg-alpine-willow-b-snow | `env-toy-dwarf-alpine-willow-b-snow` |
-| env-veg-ash-fern | not yet (batch D orc and burnt plants) |
-| env-veg-ash-grass-a | not yet (batch D orc and burnt plants) |
-| env-veg-ash-grass-b | not yet (batch D orc and burnt plants) |
-| env-veg-ash-grass-c | not yet (batch D orc and burnt plants) |
-| env-veg-ash-scrub-a | not yet (batch D orc and burnt plants) |
-| env-veg-ash-scrub-b | not yet (batch D orc and burnt plants) |
+| env-veg-ash-fern | `env-toy-orc-ash-fern-a` |
+| env-veg-ash-grass-a | `env-toy-orc-ash-grass-a` |
+| env-veg-ash-grass-b | `env-toy-orc-ash-grass-b` |
+| env-veg-ash-grass-c | `env-toy-orc-ash-grass-c` |
+| env-veg-ash-scrub-a | `env-toy-orc-ash-scrub-a` |
+| env-veg-ash-scrub-b | `env-toy-orc-ash-scrub-b` |
 | env-veg-berry-bush-a | `env-toy-berry-bush-a` |
 | env-veg-berry-bush-b | `env-toy-berry-bush-b` |
 | env-veg-berry-bush-c | `env-toy-berry-bush-a` |
@@ -53,7 +53,7 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-bldg-wall-weeds | not yet (batch E building growth) |
 | env-veg-blossom-tree | `env-toy-elf-blossom-tree-a` |
 | env-veg-bluebell | `env-toy-bluebell-a` |
-| env-veg-bone-thorns | not yet (batch D orc and burnt plants) |
+| env-veg-bone-thorns | `env-toy-orc-bone-thorns-a` |
 | env-veg-bramble-a | `env-toy-bramble-a` |
 | env-veg-bramble-b | `env-toy-bramble-b` |
 | env-veg-bramble-c | `env-toy-bramble-a` |
@@ -62,25 +62,25 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-charred-roots | owned elsewhere (session) |
 | env-veg-charred-tree-a | owned elsewhere (session) |
 | env-veg-charred-tree-b | owned elsewhere (session) |
-| env-veg-cinder-litter | not yet (batch D orc and burnt plants) |
+| env-veg-cinder-litter | `env-toy-orc-cinder-litter-a` |
 | env-veg-clover-patch | `env-toy-clover-a` |
 | env-veg-daisy | `env-toy-daisy-a` |
 | env-veg-dead-tree-a | owned elsewhere (session) |
 | env-veg-dead-tree-b | owned elsewhere (session) |
 | env-veg-edelweiss | `env-toy-dwarf-edelweiss-a` |
-| env-veg-ember-bloom | not yet (batch D orc and burnt plants) |
-| env-veg-ember-crust | not yet (batch D orc and burnt plants) |
+| env-veg-ember-bloom | `env-toy-orc-ember-bloom-a` |
+| env-veg-ember-crust | `env-toy-orc-ember-crust-a` |
 | env-veg-ember-crystal | owned elsewhere (session) |
-| env-veg-ember-reeds | not yet (batch D orc and burnt plants) |
-| env-veg-ember-thorn-a | not yet (batch D orc and burnt plants) |
-| env-veg-ember-thorn-b | not yet (batch D orc and burnt plants) |
-| env-veg-ember-thorn-c | not yet (batch D orc and burnt plants) |
+| env-veg-ember-reeds | `env-toy-orc-ember-reeds-a` |
+| env-veg-ember-thorn-a | `env-toy-orc-ember-thorn-a` |
+| env-veg-ember-thorn-b | `env-toy-orc-ember-thorn-b` |
+| env-veg-ember-thorn-c | `env-toy-orc-ember-thorn-c` |
 | env-veg-fern-a | `env-toy-fern-a` |
 | env-veg-fern-b | `env-toy-fern-b` |
 | env-veg-fern-c | `env-toy-fern-a` |
 | env-veg-fire-cap-a | owned elsewhere (session) |
 | env-veg-fire-cap-b | owned elsewhere (session) |
-| env-veg-fire-poppy | not yet (batch D orc and burnt plants) |
+| env-veg-fire-poppy | `env-toy-orc-fire-poppy-a` |
 | env-veg-foxglove | `env-toy-foxglove-a` |
 | env-veg-frost-birch | `env-toy-dwarf-frost-birch-a` |
 | env-veg-frost-birch-snow | `env-toy-dwarf-frost-birch-a-snow` |
@@ -174,15 +174,15 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-stone-cap | owned elsewhere (session) |
 | env-veg-sunflower | `env-toy-sunflower-a` |
 | env-veg-tall-grass | `env-toy-tall-grass-a` |
-| env-veg-thorn-tree | not yet (batch D orc and burnt plants) |
-| env-veg-war-ash-patch | not yet (batch D orc and burnt plants) |
-| env-veg-war-ash-patch-dwarf | not yet (batch D orc and burnt plants) |
-| env-veg-war-ash-patch-elf | not yet (batch D orc and burnt plants) |
-| env-veg-war-branch-pile | not yet (batch D orc and burnt plants) |
-| env-veg-war-burnt-bush | not yet (batch D orc and burnt plants) |
-| env-veg-war-burnt-crops | not yet (batch D orc and burnt plants) |
-| env-veg-war-burnt-crops-b | not yet (batch D orc and burnt plants) |
-| env-veg-war-burnt-hedge | not yet (batch D orc and burnt plants) |
+| env-veg-thorn-tree | `env-toy-orc-thorn-tree-a` |
+| env-veg-war-ash-patch | `env-toy-war-ash-patch-human-a` |
+| env-veg-war-ash-patch-dwarf | `env-toy-war-ash-patch-dwarf-a` |
+| env-veg-war-ash-patch-elf | `env-toy-war-ash-patch-elf-a` |
+| env-veg-war-branch-pile | `env-toy-war-branch-pile-a` |
+| env-veg-war-burnt-bush | `env-toy-war-burnt-bush-a` |
+| env-veg-war-burnt-crops | `env-toy-war-burnt-crops-a` |
+| env-veg-war-burnt-crops-b | `env-toy-war-burnt-crops-b` |
+| env-veg-war-burnt-hedge | `env-toy-war-burnt-hedge-a` |
 | env-veg-war-charred-sapling | owned elsewhere (session) |
 | env-veg-war-charred-sapling-b | owned elsewhere (session) |
 | env-veg-war-fallen-log-a | owned elsewhere (session) |
@@ -190,7 +190,7 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-war-fallen-log-c | owned elsewhere (session) |
 | env-veg-war-fallen-log-dwarf | owned elsewhere (session) |
 | env-veg-war-fallen-log-elf | owned elsewhere (session) |
-| env-veg-war-scorched-grass | not yet (batch D orc and burnt plants) |
+| env-veg-war-scorched-grass | owned elsewhere (session): env-toyorc-grass-scorched |
 | env-veg-war-snapped-silverleaf | owned elsewhere (session) |
 | env-veg-war-snapped-spruce | owned elsewhere (session) |
 | env-veg-war-snapped-tree-a | owned elsewhere (session) |
@@ -199,8 +199,8 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-war-stump-b | owned elsewhere (session) |
 | env-veg-war-stump-dwarf | owned elsewhere (session) |
 | env-veg-war-stump-elf | owned elsewhere (session) |
-| env-veg-war-trampled-crops | not yet (batch D orc and burnt plants) |
-| env-veg-war-trampled-crops-b | not yet (batch D orc and burnt plants) |
+| env-veg-war-trampled-crops | `env-toy-war-trampled-crops-a` |
+| env-veg-war-trampled-crops-b | `env-toy-war-trampled-crops-b` |
 | env-veg-wildmix-a | `env-toy-wildmix-a` |
 | env-veg-wildmix-b | `env-toy-wildmix-b` |
 | env-veg-willow | `env-toy-willow-a` |

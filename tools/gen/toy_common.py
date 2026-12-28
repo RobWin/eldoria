@@ -345,7 +345,7 @@ def spec_for(aid, cfg, tris, lo, hi, generator):
         "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
         "reuseDecision": "own small generator on bmesh; follows the flat-vertex-colour technique of crown_kit_geo.py without importing the house-kit stack; no external asset or dependency",
         "approval": cfg.get("approval", "preview candidate - not imported, not uploaded, not checked in Roblox Studio"),
-        "notes": "Preview set for the owner's design review; compare with the in-game design pictures before any upload.",
+        "notes": "Preview set for the owner's design review." if cfg.get("roblox_ids") else "Preview set for the owner's design review; compare with the in-game design pictures before any upload.",
     }
 
 
