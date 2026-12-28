@@ -336,7 +336,12 @@ local cases: { Case } = {
 						return got[2]
 					end)
 					expect(
-						h.Mobs.strike(h.model, h.player, { id = "quick", sweep = sweep }, wanted),
+						h.Mobs.strike(
+							h.model,
+							h.player,
+							{ id = "quick", sweep = sweep, tier = if sweep then "heavy" else nil },
+							wanted
+						),
 						"begins"
 					)
 					local shown = table.find(h.log, "AttackDirection=" .. direction)
@@ -362,6 +367,7 @@ local cases: { Case } = {
 					end
 					h.land()
 					expect(got and got[3] == "mob" and got[5] == wanted and got[6] == h.model, "the hook")
+					expect(got[7] == (if sweep then "heavy" else nil), "the tier of the move")
 					expect(#h.dealt == 1 and h.dealt[1] == 10, "damage")
 				end
 			end

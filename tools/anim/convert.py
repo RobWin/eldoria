@@ -85,6 +85,7 @@ def validate_job(job, tolerance):
     the jobs.json loopTolerance and a rmFile (speed). Combat: one-shot with a grip and the four trail markers of
     src/shared/Eldoria/TrailMarkers.luau, TrailOn < Hit < TrailOff <= End. Shield: loop or one-shot, no grip, no rmFile,
     markers exactly {End}, a weaponType (the shield kind) is mandatory, a loop needs the jobs.json loopTolerance.
+    Reaction and attack: see validate_reaction_job / validate_attack_job.
     Enemy: no grip; a loop follows the movement loop rules (rmFile, loopTolerance, markers exactly {End}); a one-shot has
     {End} or {Impact, End}, an attack (id ends in "attack") must have Impact inside the range. Only an enemy one-shot may
     carry a `recovery` {clip, frameRange}: a second action of the same file appended after the range (see sample_job).
@@ -134,8 +135,45 @@ def validate_job(job, tolerance):
             raise ValueError("%s: loopTolerance missing in jobs.json" % job["id"])
     elif job["category"] == "enemy":
         validate_enemy_job(job, tolerance)
+    elif job["category"] == "reaction":
+        validate_reaction_job(job)
+    elif job["category"] == "attack":
+        validate_attack_job(job)
     else:
         raise ValueError("%s: unknown category %r" % (job["id"], job["category"]))
+
+
+def validate_reaction_job(job):
+    """Player reactions and guards (hit, knockback, get up, shield break, sword block): one-shot, in place, no grip (the
+    UAL rig has no weapon bone, so a blade/grip check is impossible; a sword block is not verified against a blade),
+    no rmFile, markers {End} or {Impact, End} with Impact inside the range. Raises ValueError."""
+    lo, hi = job["frameRange"]
+    marks = job["markers"]
+    if job["loop"]:
+        raise ValueError("%s: reaction clips are one-shots (loop=false)" % job["id"])
+    if job.get("grip"):
+        raise ValueError("%s: a reaction clip carries no grip" % job["id"])
+    if job.get("rmFile"):
+        raise ValueError("%s: reaction clips are in place, no speed" % job["id"])
+    if job.get("recovery"):
+        raise ValueError("%s: a reaction clip has no recovery" % job["id"])
+    if set(marks) - {"Impact", "End"}:
+        raise ValueError("%s: reaction markers are End and optional Impact only" % job["id"])
+    if "Impact" in marks and not lo < marks["Impact"] < hi:
+        raise ValueError("%s: Impact must lie inside the frame range" % job["id"])
+
+
+def validate_attack_job(job):
+    """Player sword swings of the UAL (no weapon bone, so no grip and no blade markers): like a reaction, but a swing needs
+    Impact (the right hand furthest forward, a visual cue; damage time stays with the server). A recovery clip (id ends in
+    "Rec") has End only. Raises ValueError."""
+    marks = job["markers"]
+    rec = job["id"].endswith("Rec")
+    if rec and "Impact" in marks:
+        raise ValueError("%s: a recovery clip has no Impact" % job["id"])
+    if not rec and "Impact" not in marks:
+        raise ValueError("%s: an attack needs Impact" % job["id"])
+    validate_reaction_job(job)
 
 
 def validate_enemy_job(job, tolerance):
@@ -514,7 +552,10 @@ def main():
     only = argv[argv.index("--only") + 1] if "--only" in argv else None
     repo = ROOT
     jobs = load_json(os.path.join(repo, "assets", "animations", "jobs.json"))
-    selected = [j for j in jobs["clips"] if not only or j["id"] == only]
+    wanted = only.split(",") if only else None  # --only a,b,c: these jobs; their manifest entries are merged by id
+    selected = [j for j in jobs["clips"] if not wanted or j["id"] in wanted]
+    if wanted and sorted(j["id"] for j in selected) != sorted(set(wanted)):
+        raise SystemExit("--only names an unknown job id")
     for job in selected:
         try:
             validate_job(job, jobs.get("loopTolerance"))
@@ -657,19 +698,27 @@ def main():
         with open(out_path, "w", encoding="utf8", newline="\n") as fh:
             fh.write(text)
         print("wrote", out_path)
-    if only:
-        return
+    manifest_path = os.path.join(repo, "assets", "animations", "manifest.json")
+    merged_sources = {}
+    if only:  # keep every other entry as committed, replace or append the converted ones (order of jobs.json)
+        old = load_json(manifest_path)
+        by_id = {e["id"]: e for e in old["clips"]}
+        by_id.update({e["id"]: e for e in manifest_entries})
+        manifest_entries = [by_id[j["id"]] for j in jobs["clips"] if j["id"] in by_id]
+        merged_sources = old["sources"]
     manifest = {
         "schema": 2,
         "sources": {
+            **merged_sources, **{
             key: {"name": rec["sourceName"], "url": rec["sourceUrl"], "author": rec["author"], "license": "CC0-1.0",
                   "sourceVersion": rec["sourceVersion"], "sha256": rec["sha256"], "sizeBytes": rec["sizeBytes"],
                   "licenceFileInArchive": rec["licenceFile"], "notice": rec["noticeAnchor"]}
             for key, rec in sorted(records.items())
+            },
         },
         "clips": manifest_entries,
     }
-    with open(os.path.join(repo, "assets", "animations", "manifest.json"), "w", encoding="utf8", newline="\n") as fh:
+    with open(manifest_path, "w", encoding="utf8", newline="\n") as fh:
         json.dump(manifest, fh, indent=2)
         fh.write("\n")
 

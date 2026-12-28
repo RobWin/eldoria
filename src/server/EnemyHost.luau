@@ -371,9 +371,9 @@ function EnemyHost.new(mobs: any, directional: boolean?): any
 		struck = function(model: Model, source: Player?)
 			brain.struck(model, if source then source.UserId else nil)
 		end,
-		-- Knockback: away from `from`, the place of the attacker.
-		push = function(model: Model, from: Vector3, studs: number)
-			brain.push(model, plain(from), studs)
+		-- Knockback: away from `from`, the place of the attacker. True when it moves.
+		push = function(model: Model, from: Vector3, studs: number): boolean
+			return brain.push(model, plain(from), studs)
 		end,
 		forget = brain.forget,
 	}

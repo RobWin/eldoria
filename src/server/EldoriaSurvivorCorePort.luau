@@ -64,6 +64,7 @@ local DodgeRules = require(Eldoria:WaitForChild("DodgeRules"))
 local BlockRules = require(Eldoria:WaitForChild("BlockRules"))
 local DirectionalMeleeConfig = require(Eldoria:WaitForChild("DirectionalMeleeConfig"))
 local DirectionalMeleeRules = require(Eldoria:WaitForChild("DirectionalMeleeRules"))
+local HitReaction = require(Eldoria:WaitForChild("HitReaction"))
 local FirstSuccessConfig = require(Eldoria:WaitForChild("FirstSuccessConfig"))
 
 local Port = {}
@@ -453,6 +454,20 @@ local function directionalGuard(player)
 	return "sword", identity
 end
 
+-- The only writer of EldoriaReaction (HitReaction), prototype only. `from` = the place of the attacker, may be nil.
+local function publishReaction(model, kind, seconds, from)
+	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+	local dirX, dirZ = 0, 0
+	if root and from then
+		dirX, dirZ = HitReaction.direction(from.X, from.Z, root.Position.X, root.Position.Z)
+	end
+	local current = model:GetAttribute(HitReaction.ATTRIBUTE)
+	local text = HitReaction.following(current, kind, dirX, dirZ, workspace:GetServerTimeNow(), seconds)
+	if text then
+		model:SetAttribute(HitReaction.ATTRIBUTE, text)
+	end
+end
+
 -- The Port's half of the directional melee prototype for Combat.start (options.directional).
 local function directionalCombat()
 	local HandTools = require(script.Parent.HandTools)
@@ -470,6 +485,11 @@ local function directionalCombat()
 				end
 			end
 			return nil
+		end,
+		-- Shows the hit on an enemy. Holding and moving it is done already, by the push of EnemyBrain alone.
+		mobHit = function(model, from, shoved)
+			local kind, seconds = HitReaction.ofMob(shoved)
+			publishReaction(model, kind, seconds, from)
 		end,
 	}
 end
@@ -722,10 +742,12 @@ function Port.onCombatHit(fn)
 end
 
 -- Knockback of an enemy (vendor Mobs.push); nothing happens for anything else or before Port.startCombat succeeded.
+-- True only when the enemy really was pushed.
 function Port.pushEnemy(model, from, studs)
 	if combatStarted and Mobs ~= nil then
-		Mobs.push(model, from, studs)
+		return Mobs.push(model, from, studs) == true
 	end
+	return false
 end
 
 --[[
@@ -1793,8 +1815,10 @@ function Port.startMovement()
 				noteHit(Players:GetPlayerFromCharacter(ctx.victim))
 			end
 		end)
+		local reactions = {} -- [player] = HitReaction state of the current life (prototype only)
 		Players.PlayerRemoving:Connect(function(player)
 			hitSlow[player] = nil
+			reactions[player] = nil
 		end)
 
 		require(root.systems.SpeedModifier).set(function(player, hum, now)
@@ -1838,9 +1862,44 @@ function Port.startMovement()
 			end
 			return reduced * through
 		end
+		-- Hit reaction of a player, prototype only: shows it and, for a strong hit, takes the attacks away for a moment and
+		-- ends a draw or swing. Called before the damage is applied; a killing hit shows nothing. A guard break is locked by
+		-- Movement.tryBlock already. Never raises, for the same reason.
+		local function react(player, outcome, dealt, tier, attackerPosition)
+			if not directionalMelee then
+				return
+			end
+			local okReact, reactErr = pcall(function()
+				local character = player.Character
+				local hum = character and character:FindFirstChildOfClass("Humanoid")
+				if not hum or hum.Health <= dealt or character:FindFirstChildOfClass("ForceField") then
+					return
+				end
+				local state = reactions[player] or HitReaction.newState()
+				reactions[player] = state
+				local kind = HitReaction.decide(state, os.clock(), outcome, dealt, tier)
+				if kind == nil then
+					return
+				end
+				local seconds = HitReaction.SECONDS[kind]
+				if kind == "guardbreak" then
+					seconds = blockCfg.breakSeconds
+				elseif kind ~= "flinch" then
+					movement.stagger(player, seconds)
+				end
+				if kind ~= "flinch" then
+					Combat.cancelDraw(player, "staggered")
+				end
+				publishReaction(character, kind, seconds, attackerPosition)
+			end)
+			if not okReact then
+				warn("[Eldoria] hit reaction failed: " .. tostring(reactErr))
+			end
+		end
 		-- The single incoming-damage hook: i-frames, then the shield block, then armor (the last two need
 		-- startEquipment). The second result is the outcome for the attacker's feedback.
-		require(root.systems.IncomingDamage).set(function(player, raw, src, attackerPosition, direction, mob)
+		require(root.systems.IncomingDamage).set(function(player, raw, src, attackerPosition, direction, ...)
+			local mob, tier = ... -- the model of the mob that hit and the strength of its blow
 			if movement.isDodging(player) then
 				tellVictim(player, raw, 0, "dodged", attackerPosition)
 				return 0, "dodged"
@@ -1857,12 +1916,14 @@ function Port.startMovement()
 				local outcome = if broke then "guardBreak" else "blocked"
 				local passed = if through > 0 then passedDamage(player, raw, mob, through) else 0
 				tellVictim(player, raw, passed, outcome, attackerPosition)
+				react(player, outcome, passed, tier, attackerPosition)
 				return passed, outcome
 			end
 			local dealt = armorMitigation(player, raw)
 			local taken = tutorialFactors(player, mob) -- never above 1: apply clamps to the raw damage
 			dealt *= taken
 			tellVictim(player, raw, dealt, "hit", attackerPosition)
+			react(player, "hit", dealt, tier, attackerPosition)
 			return dealt, "hit"
 		end)
 		-- Combat 3: no attack while rolling, recovering, blocking or after a guard break.
@@ -1905,6 +1966,7 @@ function Port.startMovement()
 		local function watch(player)
 			local function onCharacter(character)
 				hitSlow[player] = nil -- a new life starts without hit-slow
+				reactions[player] = nil
 				character:GetAttributeChangedSignal("RaceId"):Connect(function()
 					applySpeedFactor(character)
 				end)

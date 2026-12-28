@@ -1794,7 +1794,7 @@ local cases: { Case } = {
 			assert(idNames == 1, "startMovement names the IncomingDamage module once")
 			local hookAt = within(
 				body,
-				"require(root.systems.IncomingDamage).set(function(player, raw, src, attackerPosition, direction, mob)"
+				"require(root.systems.IncomingDamage).set(function(player, raw, src, attackerPosition, direction, ...)"
 			)
 			local blockSet = within(body, "require(root.systems.BlockProvider).set(BlockRules, blockCfg,")
 			assert(blockSet < start, "BlockProvider.set before Movement.start")

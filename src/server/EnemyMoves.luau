@@ -11,6 +11,8 @@
 	dash      runs this far at a spot fixed when the dash begins, so stepping aside avoids it
 	tell      seconds of standing still before a dash
 	feint     starts a blow, breaks it off, then makes a real one with its own full wind-up
+	tier      "heavy" = this blow staggers a player it hits unblocked. Used only by the directional melee prototype
+	          (HitReaction)
 	directions  where the blow may come from, as the ENEMY sees it (attack directions of DirectionalMeleeRules). Used only
 	          in the Studio-only directional prototype (docs/DIRECTIONAL-MELEE.md). The rows are shared by all enemies:
 	          the chosen direction is passed on with the blow and never written here.
@@ -34,6 +36,7 @@ export type Move = {
 	dash: number?,
 	tell: number?,
 	feint: number?,
+	tier: string?,
 	directions: { string },
 }
 
@@ -68,6 +71,7 @@ EnemyMoves.byId = {
 		recover = 1,
 		from = 0,
 		to = 7,
+		tier = "heavy",
 		directions = ANY,
 	},
 	sweep = {
@@ -91,6 +95,7 @@ EnemyMoves.byId = {
 		to = 24,
 		tell = 0.5,
 		dash = 26,
+		tier = "heavy",
 		directions = { "middle" },
 	},
 	feint = {

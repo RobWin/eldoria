@@ -21,11 +21,13 @@ Source: `src/shared/Eldoria/InputMap.luau`. Mouse buttons are not in it: they ne
 | `nextSpell` | Gameplay | T | D-pad right |
 | `hotbar1` to `hotbar9` | Gameplay | 1 to 9 | - |
 | `hotbarPrevious`, `hotbarNext` | Gameplay | R, F | L1, R1 |
-| `inventory` | Menus | B | D-pad down |
+| `inventory` | Menus | B | D-pad down (also Y without a prompt, see `useOrInventory`) |
 | `quickHeal` | Menus | G | D-pad left |
 | `crafting`, `quests`, `character` | Menus | C, L, K | - |
 | `tutorial`: switch of the mission tutorial (only acts while the starter mission runs) | Menus | Y | - (the selectable card button: Select, then A) |
-| world prompts (not in `InputMap`) | - | E (ProximityPrompt default) | X (default) |
+| world prompts (not in `InputMap`) | - | E (ProximityPrompt default) | Y (set on the client by `EldoriaInput`) |
+| `useOrInventory`: inventory, only when no prompt is shown | Gameplay | - | Y |
+| free (special attack later) | - | - | X (outside items windows) |
 | `achievements`, `realmExit` | Menus | J, H | - |
 | `back`: close the panel opened last | Back | - | B |
 | `itemsUse`: use or equip the selected stack; loot window: take one of the selected entry | Items | - | X |
@@ -89,6 +91,12 @@ On a PlayStation pad A, B, X, Y are cross, circle, square, triangle.
 - With the loot window beside the open grid, X and Y act on the grid while the selection is in it, otherwise on the loot window.
 - Opening a window does not take the selection out of another items window. The redraws of the equipment and loot windows build their
   buttons anew and select the same slot or place again.
+- Triangle (Y): a shown prompt is used, otherwise the inventory opens. One press has one owner (prompt, items window or
+  inventory), decided when the button goes down; other Y actions are ignored until it is let go, so opening the inventory
+  or a search with Y held neither rotates nor takes all.
+- With a gamepad the Open/Close prompt of an open container that can be searched is off (client only), so Y searches; it
+  comes back when the container closes or is no longer searchable, and with keyboard or touch. Such a lid cannot be closed
+  with a gamepad while the search is there.
 - Prompts: `EldoriaInput` is the only writer of `ProximityPromptService.Enabled`. It is false while the input is a gamepad and an
   items window is open; the old value comes back when the last one closes or is destroyed and when the player takes another device.
 - On a small screen the grid moves off the view while the loot window is open; nothing in it can be selected meanwhile.
