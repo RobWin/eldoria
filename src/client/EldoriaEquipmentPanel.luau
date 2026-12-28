@@ -119,6 +119,9 @@ function Panel.init(opts)
 	local heldItemId, heldInstanceId = nil, nil
 	local shown = false
 	local rootFrame, cellLayer, statsLabel, figureHostFrame
+	local scaleObj = nil -- UIScale child, only while the view is compact (small screens)
+	local curScale = 1
+	local baseZ = 1 -- ZIndex of the root frame outside compact mode
 	local currentCharacter = nil
 
 	local conditionClient = nil -- WeaponConditionClient; without it attack uses the plain definition
@@ -531,6 +534,7 @@ function Panel.init(opts)
 	end
 
 	build()
+	baseZ = rootFrame.ZIndex
 	redraw()
 
 	-- ----- held item (same rule as the server: the Tool in the character, its ItemId attribute) -----
@@ -634,7 +638,9 @@ function Panel.init(opts)
 		end
 	end
 
-	-- Puts the panel right of the grid frame, top-aligned, clamped into the gui.
+	-- Puts the panel right of the grid frame, top-aligned, clamped into the gui. On a small screen
+	-- (UiLayout.compactView) it is fitted into the space beside the grid with a UIScale and raised
+	-- above the sibling buttons; on desktop nothing of that applies (scale 1, no UIScale).
 	function controller.place(gridRoot)
 		if not rootFrame or not gridRoot then
 			return
@@ -643,20 +649,43 @@ function Panel.init(opts)
 		local pos, size = gridRoot.Position, gridRoot.Size
 		local top = pos.Y.Scale * view.Y + pos.Y.Offset - gridRoot.AnchorPoint.Y * size.Y.Offset
 		local left = pos.X.Scale * view.X + pos.X.Offset - gridRoot.AnchorPoint.X * size.X.Offset
+		if UiLayout.compactView(view.X, view.Y) then
+			curScale = UiLayout.fitScale(
+				view.X - left - size.X.Offset - SIDE_GAP - 8,
+				view.Y - 16,
+				layout.w,
+				layout.h
+			)
+			if not scaleObj then
+				scaleObj = Instance.new("UIScale")
+				scaleObj.Parent = rootFrame
+			end
+			scaleObj.Scale = curScale
+			rootFrame.ZIndex = 10
+		else
+			curScale = 1
+			if scaleObj then
+				scaleObj:Destroy()
+				scaleObj = nil
+			end
+			rootFrame.ZIndex = baseZ
+		end
+		local w, h = layout.w * curScale, layout.h * curScale
 		local x = left + size.X.Offset + SIDE_GAP
-		x = math.max(0, math.min(x, view.X - layout.w))
-		local y = math.max(0, math.min(top, view.Y - layout.h))
+		x = math.max(0, math.min(x, view.X - w))
+		local y = math.max(0, math.min(top, view.Y - h))
 		rootFrame.Position = UDim2.fromOffset(x, y)
 	end
 
 	-- Read-only screen rect { x, y, w, h } while shown, else nil. Built from Position (set in pixels by
-	-- place()) and the fixed size, never from AbsolutePosition, which can be stale right after a change.
+	-- place()) and the fixed size times the compact scale, never from AbsolutePosition, which can be stale
+	-- right after a change.
 	function controller.rect()
 		if not rootFrame or not shown then
 			return nil
 		end
 		local pos = rootFrame.Position
-		return { x = pos.X.Offset, y = pos.Y.Offset, w = layout.w, h = layout.h }
+		return { x = pos.X.Offset, y = pos.Y.Offset, w = layout.w * curScale, h = layout.h * curScale }
 	end
 
 	-- Read-only: the preview host Frame inside the figure area and the figure size (layout pixels), or nil
