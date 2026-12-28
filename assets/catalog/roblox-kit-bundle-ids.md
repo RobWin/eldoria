@@ -41,3 +41,4 @@ Manifest: `tools/studio/vr_kit_manifest_toydwarf.luau`. Import as `ServerStorage
 | Bundle | Asset id |
 | --- | --- |
 | eldoria-kit-toydwarf-1 | 125069674205374 |
+| eldoria-kit-toydwarf2-1 (statue, pillar parts, rock walls, rock door frame; no generated manifest in the repo, not handled by vr_toydwarf.luau) | 80912143831897 |
