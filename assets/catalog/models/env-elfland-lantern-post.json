@@ -1,0 +1,28 @@
+{
+  "id": "env-elfland-lantern-post",
+  "summary": "Ivory lantern post with gold collar and a warm glowing lantern, 14 studs high.",
+  "category": "prop",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "lantern",
+    "light",
+    "post",
+    "glow"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ground tiles, decks and walkways",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 12,
+    "goesWith": [
+      "env-elfland-ground-paving-ivory"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

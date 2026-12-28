@@ -1,0 +1,28 @@
+{
+  "id": "env-elfland-ground-roots",
+  "summary": "Root ground tile: 8 x 8 studs, dark earth with low roots crossing the tile, seamless on the 8-stud grid (0.1 relief above the 0.5 slab).",
+  "category": "terrain",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "ground",
+    "tile",
+    "roots"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat; tile on the 8-stud grid",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 8,
+    "goesWith": [
+      "env-elfland-ground-moss",
+      "env-elfland-tree-root-base"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}
