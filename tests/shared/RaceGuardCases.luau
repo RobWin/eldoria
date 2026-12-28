@@ -507,7 +507,8 @@ case(
 				end
 				previous = now
 			end
-			for _, sample in ipairs(s.driver.evaluate(weaponType, step, markers.Hit)) do
+			local sweep = s.driver.sweep(race, weaponType, nil)
+			for _, sample in ipairs(s.driver.evaluate(weaponType, step, markers.Hit, nil, sweep)) do
 				local tuned = toCFrame(s, sample.from):Lerp(toCFrame(s, sample.to), sample.alpha)
 				local shown = swingFrames(s, race, weaponType, step, markers.Hit)[sample.part]
 				assert(angleBetween(tuned, shown) < 0.1, name .. " contact pose changed: " .. sample.part)

@@ -534,6 +534,7 @@ function MeleeAnimator:_startProcedural(tool, weaponType, stepIndex, directional
 	local ownsBody = MeleePoseDriver.ownsBody(weaponType, stepIndex, variant)
 	local gripTurn = if tool and tool.GetAttribute then tool:GetAttribute(GRIP_TURN_ATTRIBUTE) else nil
 	local moving = self:_moving(self.character:FindFirstChildOfClass("Humanoid"))
+	local race = if self.character.GetAttribute then self.character:GetAttribute(RACE_ATTRIBUTE) else nil
 	local run = {
 		weaponType = weaponType,
 		stepIndex = stepIndex,
@@ -541,7 +542,7 @@ function MeleeAnimator:_startProcedural(tool, weaponType, stepIndex, directional
 		-- Latched like the variant: the race sweep of the weapon arm (1 = Human, no RaceId, or a clip of its own).
 		sweep = if ownsBody
 			then 1
-			else MeleePoseDriver.sweep(self.character:GetAttribute(RACE_ATTRIBUTE), weaponType, variant),
+			else MeleePoseDriver.sweep(race, weaponType, variant),
 		startedAt = now - (if directional then directional.elapsed else 0),
 		shownAt = now,
 		windup = if directional then directional.windup else nil, -- set = directional swing
