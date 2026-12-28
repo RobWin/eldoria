@@ -4,7 +4,8 @@ Status: built and rendered in Blender only. Not uploaded, not imported, not plac
 No manifest, placement tool, surprise manifest or `src/` file was changed; the old models stay in place and are not deleted.
 
 Generator: `tools/gen/toy_peak_replacements.py` (renders: `tools/gen/toy_peak_replacements_render.py`, output in the git-ignored
-`assets/previews/toypeak-replacements/`). Test: `tests/toypeak-replacements.test.mjs`. Collision GLBs are git-ignored and written by the generator.
+`assets/previews/toypeak-replacements/<id>-compare.png`; the same script writes `assets/previews/<id>/front.png` and
+`three-quarter.png` for the asset catalogue). Test: `tests/toypeak-replacements.test.mjs`. Collision GLBs are git-ignored and written by the generator.
 
 ## Old to new
 
@@ -23,7 +24,7 @@ Generator: `tools/gen/toy_peak_replacements.py` (renders: `tools/gen/toy_peak_re
 
 Each new model keeps the pivot, front (-Y) and bounds of the old one (tolerance 1 stud; backdrop 2 %), and the collision policy:
 the fortress pieces export the same Box proxies, the backdrop has none, the cave keeps the tunnel lane and snap points (its proxy
-boxes are new: wall L, wall R, roof, back). Openings are checked against the visual mesh: the postern volume is x -5..5, y -14..1,
+boxes are new: wall L, wall R, roof). The cave is open at the back like the old one. Openings are checked against the visual mesh: the postern volume is x -5..5, y -14..1,
 z 0..12 (the old declared door volume, extended to just before the old back of the mouth at y 1.2), the cave volume is the old
 declared tunnel lane.
 
@@ -57,6 +58,9 @@ sheet and not uploaded. `tools/gen/fill_surprise_catalog.py` (would overwrite it
 - The new masonry is light grey with gold; the old dwarf facade modules that are not replaced here are dark, so a partial swap mixes
   two styles.
 - Rear sides that sit against rock or a wall (turret, crown gable) are plain.
-- The cave has moss where the fortress rock has snow. Its tunnel ends in a flat dark wall that can read as a closed door.
+- The cave has moss where the fortress rock has snow. It is a short open passage: through it one sees what stands behind.
 - The backdrop ranges use 3000 to 4500 triangles per range (old: about 11700); the foot is a low flat apron.
+- `Col` holds sRGB numbers (Roblox is assumed to read COLOR_0 as sRGB, the glTF specification says linear). The render script
+  converts them for the previews; `assets prepare` renders (`back.png`, `side.png`) do not and look paler. If Studio shows pale
+  rock, the export needs the conversion.
 - Vertex colour, scale (1 unit = 1 stud) and glow materials are unverified in Studio.

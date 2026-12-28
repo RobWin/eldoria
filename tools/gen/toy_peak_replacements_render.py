@@ -3,9 +3,13 @@
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
       --python tools/gen/toy_peak_replacements_render.py -- [--only id,id] [--scene]
 
-Output (git-ignored): assets/previews/toypeak-replacements/<new id>.png (top row old, bottom row new; front, side, rear,
-three-quarter), fortress-old.png / fortress-new.png and their keep-out report on stdout. The fortress uses the placements of
+Output (git-ignored): assets/previews/toypeak-replacements/<new id>-compare.png (top row old, bottom row new; front, side,
+rear, three-quarter), assets/previews/<new id>/front.png and three-quarter.png (new model only, for the asset catalogue),
+fortress-old.png / fortress-new.png and their keep-out report on stdout. The fortress uses the placements of
 placeFortress in tools/studio/vr_kitplace.luau (copied below; Blender x = facade, y = depth into the mountain, z = up).
+
+The toy models store sRGB numbers in the float attribute Col (Roblox is assumed to read COLOR_0 as sRGB); Blender treats a
+float attribute as linear, so the previews convert it (gamma 2.2) and light it neutrally. The files are not changed.
 """
 from __future__ import annotations
 
@@ -46,6 +50,15 @@ def load(aid):
         o.parent = None
         o.matrix_world = m
         out.append(o)
+    for m in {s.material for o in out for s in o.material_slots if s.material and s.material.name.startswith("Toy |")}:
+        nt = m.node_tree                                # sRGB -> linear, preview only
+        b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+        link = next((l for l in nt.links if l.to_socket == b.inputs["Base Color"]), None)
+        if link and link.from_node.type != "GAMMA":
+            g = nt.nodes.new("ShaderNodeGamma")
+            g.inputs["Gamma"].default_value = 2.2
+            nt.links.new(link.from_socket, g.inputs["Color"])
+            nt.links.new(g.outputs["Color"], b.inputs["Base Color"])
     for o in out:                                       # neon meshes glow, as they would with the Neon material in Studio
         for slot in o.material_slots:
             m = slot.material
@@ -68,11 +81,18 @@ def stage():
     w = bpy.data.worlds.new("w")
     s.world = w
     w.use_nodes = True
-    bg = w.node_tree.nodes["Background"]
-    bg.inputs[0].default_value = (0.36, 0.48, 0.68, 1)
-    bg.inputs[1].default_value = 0.55
+    nt = w.node_tree                                    # the camera sees a blue sky, the models get neutral ambient light
+    bg = nt.nodes["Background"]
+    bg.inputs[0].default_value = (0.8, 0.8, 0.82, 1)
+    bg.inputs[1].default_value = 0.75
+    sky, mix, path = nt.nodes.new("ShaderNodeBackground"), nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeLightPath")
+    sky.inputs[0].default_value = (0.20, 0.30, 0.48, 1)
+    nt.links.new(path.outputs["Is Camera Ray"], mix.inputs[0])
+    nt.links.new(bg.outputs[0], mix.inputs[1])
+    nt.links.new(sky.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], nt.nodes["World Output"].inputs["Surface"])
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
-    sun.data.energy = 1.1
+    sun.data.energy = 1.6
     sun.rotation_euler = Vector((0.45, 0.55, -0.70)).to_track_quat("-Z", "Y").to_euler()
     s.collection.objects.link(sun)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
@@ -131,8 +151,29 @@ def sheet(aid):
             cells.append(read_png(s.render.filepath))
         rows.append(np.concatenate(cells, 1))
     gap = np.ones((6, rows[0].shape[1], 4), np.float32)
-    write_png(OUT / f"{aid}.png", np.concatenate([rows[1], gap, rows[0]], 0))     # pixel rows run bottom-up: old on top
-    print("SHEET", OUT / f"{aid}.png")
+    write_png(OUT / f"{aid}-compare.png", np.concatenate([rows[1], gap, rows[0]], 0))     # pixel rows run bottom-up: old on top
+    (OUT / f"{aid}.png").unlink(missing_ok=True)                                  # the former sheet name
+    print("SHEET", OUT / f"{aid}-compare.png")
+
+
+def catalogue(aid):
+    """front.png and three-quarter.png of the new model alone, the names tools/asset-pictures.mjs picks."""
+    s, cam = stage()
+    pts = corners(load(aid))
+    lo, hi = Vector(map(min, *pts)), Vector(map(max, *pts))
+    c, d = (lo + hi) / 2, (hi - lo).length
+    cam.data.type = "ORTHO"
+    s.render.resolution_x = s.render.resolution_y = 640
+    s.cycles.samples = 16
+    for name, v in (("front", (0, -1, 0.12)), ("three-quarter", (0.8, -1, 0.55))):
+        cam.location = c + Vector(v).normalized() * d * 2
+        cam.rotation_euler = (c - cam.location).to_track_quat("-Z", "Y").to_euler()
+        bpy.context.view_layer.update()
+        inv = cam.matrix_world.inverted()
+        seen = [inv @ q for q in pts]
+        cam.data.ortho_scale = 2.16 * max(max(abs(q.x), abs(q.y)) for q in seen)
+        s.render.filepath = str(REPO / "assets" / "previews" / aid / f"{name}.png")
+        bpy.ops.render.render(write_still=True)
 
 
 # ------------------------------------------------------------------ assembled fortress
@@ -268,6 +309,7 @@ def main():
     ids = argv[argv.index("--only") + 1].split(",") if "--only" in argv else ([] if "--scene" in argv else list(R.ASSETS))
     for aid in ids:
         sheet(aid)
+        catalogue(aid)
     if "--scene" in argv:
         fortress("old")
         fortress("new")

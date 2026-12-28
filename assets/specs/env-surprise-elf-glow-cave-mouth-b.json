@@ -36,29 +36,29 @@
     {
       "name": "env-surprise-elf-glow-cave-mouth-b",
       "role": "surprise-piece",
-      "triangles": 2700,
+      "triangles": 2318,
       "materials": [
         "Toy | flat colour"
       ],
       "note": "same origin as the other meshes of the asset",
       "extentStuds": [
         38.307,
-        29.45,
+        29.637,
         23.479
       ]
     },
     {
       "name": "env-surprise-elf-glow-cave-mouth-b_Neon",
       "role": "neon",
-      "triangles": 234,
+      "triangles": 198,
       "materials": [
         "Toy | neon colour"
       ],
       "note": "glowing parts; set the Neon material in Studio",
       "extentStuds": [
-        26.321,
-        28.017,
-        17.394
+        26.341,
+        6.763,
+        17.383
       ]
     }
   ],
@@ -108,21 +108,6 @@
           8.57,
           21.43,
           8.57
-        ]
-      },
-      {
-        "name": "COL back",
-        "module": "mesh",
-        "fidelity": "Box",
-        "centerStuds": [
-          0.0,
-          16.4,
-          7.0
-        ],
-        "sizeStuds": [
-          8.57,
-          3.6,
-          14.0
         ]
       }
     ],
@@ -188,7 +173,7 @@
       }
     }
   ],
-  "surfaceCoverage": 0.881,
+  "surfaceCoverage": 0.869,
   "snapPoints": [
     {
       "name": "Front",
@@ -265,20 +250,6 @@
           21.43,
           8.57
         ]
-      },
-      {
-        "name": "COL back",
-        "fidelity": "Box",
-        "centerStuds": [
-          0.0,
-          16.4,
-          7.0
-        ],
-        "sizeStuds": [
-          8.57,
-          3.6,
-          14.0
-        ]
       }
     ],
     "passable": [
@@ -305,7 +276,7 @@
     ],
     "autoProxies": 0,
     "farLod": false,
-    "surfaceCoverage": 0.881,
+    "surfaceCoverage": 0.869,
     "coverageNote": "share of visible non-glow surface within 0.35 m (1.25 studs) of a proxy box, area-weighted samples"
   }
 }

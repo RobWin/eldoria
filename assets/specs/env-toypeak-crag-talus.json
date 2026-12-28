@@ -36,7 +36,7 @@
     {
       "name": "env-toypeak-crag-talus",
       "role": "visual",
-      "triangles": 944,
+      "triangles": 384,
       "materials": [
         "Toy | flat colour"
       ],
@@ -88,5 +88,5 @@
   "reuseDecision": "builders and palettes of tools/gen/toy_peak_landscape.py and toy_nature.py imported unchanged; no external asset or dependency",
   "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
   "notes": "Toy-style replacement, see docs/maps/TOY-REPLACEMENTS.md.",
-  "surfaceCoverage": 0.408
+  "surfaceCoverage": 0.463
 }

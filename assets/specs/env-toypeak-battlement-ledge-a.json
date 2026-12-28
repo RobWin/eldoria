@@ -36,7 +36,7 @@
     {
       "name": "env-toypeak-battlement-ledge-a",
       "role": "visual",
-      "triangles": 508,
+      "triangles": 420,
       "materials": [
         "Toy | flat colour"
       ],
@@ -103,5 +103,5 @@
   "reuseDecision": "builders and palettes of tools/gen/toy_peak_landscape.py and toy_nature.py imported unchanged; no external asset or dependency",
   "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
   "notes": "Toy-style replacement, see docs/maps/TOY-REPLACEMENTS.md.",
-  "surfaceCoverage": 0.89
+  "surfaceCoverage": 0.926
 }

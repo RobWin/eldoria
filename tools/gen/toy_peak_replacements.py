@@ -125,27 +125,35 @@ def crag(k, rng, x, y, tiers, z0=0.0, n=14, flute=0.13, lean=(0.0, 0.0), clip=No
         if capped:
             t = min(3.2, max(0.9, min(rx1, ry1) * 0.13))
             ring(z - t * 0.3, rx1, ry1, dz, "under", 0.0, 1.09)
-            ring(z + t * 0.8, rx1, ry1, dz, "capside", 0.0, 1.07)
-            ring(z + t * 1.25, rx1, ry1, dz, "captop", 0.0, 0.88)
+            ring(z + t * 0.55, rx1, ry1, dz, "capside", 0.0, 1.07)
+            ring(z + t * 1.25, rx1, ry1, dz, "captop", 0.0, 0.83)
             z += t * 1.25
     last = rings[-1][0]
     apex = Vector((sum(q.x for q in last) / n, sum(q.y for q in last) / n, max(q.z for q in last) + peak))
     apex = clip(apex) if clip else apex
 
-    def face(pts, kind, i, zr):
+    def stone(i):
+        """One shade per quad: the recessed flutes lean dark, the ridges light."""
+        r, pal = rng.random(), ccol[i % n]
+        if base[i % n] < 1:
+            return pal[2] if r < 0.4 else pal[0]
+        return pal[1] if r < 0.35 else (pal[2] if r > 0.93 else pal[0])
+
+    def face(pts, kind, i, zr, shade=None):
         nv = (pts[1] - pts[0]).cross(pts[2] - pts[0])
         if nv.length < 1e-6:
             return
         nv.normalize()
         c = sum(pts, Vector()) / 3
         pal = ccol[i % n]
-        tint = rng.uniform(0.92, 1.08) * (0.90 + 0.18 * zr)
-        if kind in ("capside", "captop", "apexcap"):
+        tint = rng.uniform(0.95, 1.05) * (0.92 + 0.14 * zr)
+        capped = kind in ("capside", "captop", "apexcap")
+        if capped and (cap is not tp.SNOW or nv.z > 0.35):                   # snow lies on upward faces only; moss also hangs
             col, tint = (cap[1] if nv.z > 0.45 else cap[0]), rng.uniform(0.97, 1.03)
         elif kind == "under":
-            col = cap[2]
+            col = pal[2] if cap is tp.SNOW else cap[2]
         else:
-            col = pal[1] if nv.z > 0.55 else (pal[2] if nv.z < -0.4 else pal[0])
+            col = pal[1] if nv.z > 0.55 or capped else (pal[2] if nv.z < -0.4 else shade or pal[0])
         p.poly(pts, col, c - nv * 0.5, tint=tint)
 
     for j in range(len(rings) - 1):
@@ -153,10 +161,11 @@ def crag(k, rng, x, y, tiers, z0=0.0, n=14, flute=0.13, lean=(0.0, 0.0), clip=No
         zr = min(1.0, (sum(q.z for q in b) / n - z0) / max(total, 1))
         for i in range(n):
             m = (i + 1) % n
+            c = stone(i)
             if (i + j) % 2:
-                face([a[i], a[m], b[m]], kind, i, zr), face([a[i], b[m], b[i]], kind, i, zr)
+                face([a[i], a[m], b[m]], kind, i, zr, c), face([a[i], b[m], b[i]], kind, i, zr, c)
             else:
-                face([a[i], a[m], b[i]], kind, i, zr), face([a[m], b[m], b[i]], kind, i, zr)
+                face([a[i], a[m], b[i]], kind, i, zr, c), face([a[m], b[m], b[i]], kind, i, zr, c)
     bottom = rings[0][0]
     centre = sum(bottom, Vector()) / n
     for i in range(n):
@@ -166,19 +175,43 @@ def crag(k, rng, x, y, tiers, z0=0.0, n=14, flute=0.13, lean=(0.0, 0.0), clip=No
 
 
 def rock(k, rng, x, y, w, h, capped=True, z0=0.0, lim=None, cols=None, cap=None):
-    """One chunky fallen block with its snow cap."""
+    """One angular fallen stone: skewed foot, shoulder and broken top; `capped` whitens (or mosses) its upward faces."""
     lim = lim or (-1e4, 1e4, -1e4, 1e4, 1e4)
+    pal = cols or rng.choice(tp.ROCKS)
+    side = pal[2] if rng.random() < 0.3 else pal[0]
+    top = (cap[1] if cap else tp.SNOW[1]) if capped else pal[1]
+    turn, pts = rng.uniform(0, math.pi / 2), []
+    lean = (rng.uniform(-0.12, 0.12) * w, rng.uniform(-0.12, 0.12) * w)
+    for level, (r0, r1, z_lo, z_hi) in enumerate(((0.80, 1.05, 0.0, 0.0), (0.90, 1.20, 0.30, 0.65), (0.30, 0.75, 0.68, 1.0))):
+        for i in range(5):
+            a = turn + 2 * math.pi * i / 5 + level * 0.6 + rng.uniform(-0.3, 0.3)
+            f = rng.uniform(r0, r1) * 1.15
+            px = x + math.cos(a) * w / 2 * f + lean[0] * level / 2
+            py = y + math.sin(a) * w * 0.43 * f + lean[1] * level / 2
+            pz = z0 + h * rng.uniform(z_lo, z_hi)
+            pts.append(Vector((min(max(px, lim[0]), lim[1]), min(max(py, lim[2]), lim[3]), min(pz, lim[4]))))
     start = len(k.body.faces)
-    tp.boulder(k.body, x, y, z0, z0 + h, w / 2, w * 0.44, rng, lim, cols)
+    tn.hull_part(k.body, tp.dedupe(pts), (side, top, pal[2]), rng, noise=0.06)
     k.solid(k.body, start)
-    if capped:
-        start = len(k.body.faces)
-        if cap:
-            pts = tn.ring(x, y, z0 + h * 0.86, w * 0.33, w * 0.29, 7, 0.3) + tn.ring(x, y, z0 + h * 1.06, w * 0.2, w * 0.17, 7, 0.3)
-            tn.hull_part(k.body, pts, cap, rng, noise=0.02)
-        else:
-            tp.snow(k.body, x, y, z0 + h * 0.9, w * 0.32, w * 0.27, h * 0.16, rng, None, h * 0.07, 7)
-        k.solid(k.body, start)
+
+
+def snow(p, cx, cy, z, rx, ry, h, rng, lim=None, droop=0.5, n=8, top=0.6):
+    """Flat snow pad whose visible faces all point upwards (tp.snow also has white side walls)."""
+    ph = rng.uniform(0, 1)
+    rim, crown = [], []
+    for i in range(n):
+        a = ph + 2 * math.pi * i / n
+        for out, s, zz in ((rim, rng.uniform(0.92, 1.08), z - droop * 0.35), (crown, top * rng.uniform(0.9, 1.05), z + h * 0.8)):
+            q = Vector((cx + math.cos(a) * rx * s, cy + math.sin(a) * ry * s, zz))
+            if lim:
+                q = Vector((min(max(q.x, lim[0]), lim[1]), min(max(q.y, lim[2]), lim[3]), min(q.z, lim[4])))
+            out.append(q)
+    peak = Vector((cx, cy, min(z + h, lim[4]) if lim else z + h))
+    for i in range(n):
+        m = (i + 1) % n
+        for pts in ([rim[i], rim[m], crown[m], crown[i]], [crown[i], crown[m], peak]):
+            c = sum(pts, Vector()) / len(pts)
+            p.poly(pts, tp.SNOW[1], Vector((cx, cy, z - 2 * h - 1)) if c.z > z - 2 * h else c, tint=rng.uniform(0.97, 1.03))
 
 
 def back_face(p, outline, y, cols, tint=1.0):
@@ -252,10 +285,10 @@ def build_shoulder(rng):
 def build_talus(rng):
     """Scree tongue: one low fan that carries fallen blocks, largest at the back."""
     k = Set_()
-    crag(k, rng, -4, 2, [(3.0, 21, 12, 17, 9, False)], n=16, flute=0.16, peak=1.2)
-    for x, y, w, h, capped in ((-12, 3, 14, 13, True), (3, 4, 15, 15, True), (13, 1, 10, 10, True), (-3, -4, 9, 8, True), (-18, -4, 7, 5.5, False),
+    crag(k, rng, -4, 2, [(3.0, 21, 12, 17, 9, False)], n=16, flute=0.16, peak=1.2, cols=[(tp.ROCKS[1][2], tp.ROCKS[1][0], tp.ROCKS[1][2])])
+    for x, y, w, h, capped in ((-12, 3, 14, 13, False), (3, 4, 15, 15, False), (13, 1, 10, 10, True), (-3, -4, 9, 8, False), (-18, -4, 7, 5.5, False),
                                (9, -7, 7, 5, False), (-9, -9, 6, 4, False), (2, -10, 4.2, 3, False), (18, -6, 5, 3.6, False),
-                               (-19, 5, 8, 8, True), (14, 7, 8, 9, True), (-4, 9, 7, 7, False)):
+                               (-19, 5, 8, 8, True), (14, 7, 8, 9, False), (-4, 9, 7, 7, False)):
         rock(k, rng, x, y, w, h, capped, z0=0.6 if h > 6 else 0.0)
     return k
 
@@ -359,7 +392,7 @@ def build_turret(rng):
         k.place(tp.turn(deg))
         tp.diamond(p, 0, 54.2, 1.6, -10.22)
         tp.cbox(p, -2.1, 2.1, -10.15, -8.2, 57.0, 60.4, rng.choice(tp.STONES), 0.25, bottom=False)
-        tp.snow(p, 0, -9.15, 60.3, 2.2, 1.0, 0.9, rng, (-2.25, 2.25, -10.3, -8.0, 62.0), 0.3, 7)
+        snow(p, 0, -9.15, 60.3, 2.2, 1.0, 0.9, rng, (-2.25, 2.25, -10.3, -8.0, 62.0), 0.3, 7)
     k.place(Matrix.Identity(4))
     for z, r in ((3.6, 9.4),):
         for x, y in ((-7.0, -7.0), (6.2, -7.8)):
@@ -371,7 +404,7 @@ def build_turret(rng):
     tip = Vector((0, -0.6, 70.4))
     p.solid(mid, tip, tp.SLATE, hint=Vector((0, -1, 63)), apex=True, caps=False, tint=1.12)
     k.solid(p, start)
-    tp.snow(p, 0, -0.9, 66.6, 2.3, 2.1, 1.0, rng, None, 0.8, 8, 0.35)
+    snow(p, 0, -0.9, 66.6, 2.3, 2.1, 1.0, rng, None, 0.8, 8, 0.35)
     tp.cbox(p, -0.5, 0.5, -1.1, -0.1, 69.6, 72.0, tp.GOLD, 0.2)
     return k
 
@@ -401,9 +434,9 @@ def build_ledge(rng):
         tp.cbox(p, x - 2.7, x + 2.7, -3.9, -1.5, 8.4, 11.8, rng.choice(tp.STONES), 0.35)
         k.solid(p, start)
         tp.diamond(p, x, 10.1, 0.95, -3.9)
-        tp.snow(p, x, -2.7, 11.75, 2.6, 1.25, 1.65, rng, (x - 2.8, x + 2.8, -4.0, -1.3, 13.4), 0.35, 8)
+        snow(p, x, -2.7, 11.75, 2.6, 1.25, 1.65, rng, (x - 2.8, x + 2.8, -4.0, -1.3, 13.4), 0.35, 8)
     for x in (-4, 4):
-        tp.snow(p, x, -2.6, 8.4, 1.1, 0.9, 0.55, rng, (x - 1.2, x + 1.2, -3.8, -1.6, 9.4), 0.2, 6)
+        snow(p, x, -2.6, 8.4, 1.1, 0.9, 0.55, rng, (x - 1.2, x + 1.2, -3.8, -1.6, 9.4), 0.2, 6)
     return k
 
 
@@ -430,13 +463,13 @@ def build_gable(rng):
         half = min(18.9, 19.0 * (48.0 - z1) / 14.0)
         tp.masonry(p, -half, half, [z0, z1], -0.35, rng, 3.4, 5.0, skip, 0.18)
     tp.masonry(p, -25.9, 25.9, [0.0, 2.4], -0.8, rng, 4.2, 6.2, None, 0.35)
-    outline = [(-26, 29), (-19, 29), (-19, 34), (0, 48), (19, 34), (19, 29), (26, 29)]
+    outline = [(-25.85, 29), (-19, 29), (-19, 34), (0, 48), (19, 34), (19, 29), (25.85, 29)]
     for i, (a, b) in enumerate(zip(outline, outline[1:])):                     # alternating depths: no coplanar overlaps at the joints
         beam(p, a, b, 1.6, 4.0 - 0.07 * (i % 2), -1.6 - 0.09 * (i % 2), tp.PALE)
         beam(p, (a[0], a[1] - 1.05), (b[0], b[1] - 1.05), 0.6, 0.0, -2.0 - 0.12 * (i % 2), tp.GOLD)
     for s in (-1, 1):
         for x, z in ((s * 22.6, 29.7), (s * 15.5, 37.3), (s * 8.0, 42.8)):
-            tp.snow(p, x, 1.0, z, 3.6, 2.6, 1.3, rng, None, 0.5, 8)
+            snow(p, x, 1.0, z, 3.6, 2.6, 1.3, rng, None, 0.5, 8)
         a, b = sorted((s * 26.0, s * 21.0))                                 # pinnacles
         tp.cbox(p, a, b, -1.9, 5.0, 29.0, 34.4, tp.STONES[0], 0.4)
         start = len(p.faces)
@@ -452,13 +485,13 @@ def build_gable(rng):
     tp.plate(p, dia(r + 0.5), -0.6, -1.35, tp.GOLD, 0.2, sides=False)
     tp.plate(k.neon, dia(r - 0.5), -1.0, -1.5, (tp.AMBER,) * 3, sides=False)
     for s in (-1, 1):
-        beam(p, (-r / 2, cz - s * r * 0.56), (r / 2, cz + s * r * 0.56), 0.8, -1.0, -1.75, tp.STONES[4])
+        beam(p, (-r / 2, cz - s * r * 0.56), (r / 2, cz + s * r * 0.56), 0.8, -1.0, -1.75 - 0.06 * (s > 0), tp.STONES[4])
     beam(p, (0, cz - r * 1.05), (0, cz + r * 1.05), 0.7, -1.0, -1.7, tp.STONES[4])
     tp.plate(p, [(-3.4, 36.4), (3.4, 36.4), (3.4, 41.0), (0, 43.6), (-3.4, 41.0)], 0.0, -1.2, tp.NAVY, 0.25)
     tp.hammers(p, 0, 39.6, 2.3, -1.4)
     tp.frieze(p, -12.0, 12.0, 3.4, 10.4, -0.9, rng, 8.0)
-    tp.cbox(p, -2.2, 2.2, -1.9, 4.0, 46.0, 49.6, tp.STONES[0], 0.4)
-    tp.snow(p, 0, 1.0, 49.5, 2.4, 2.8, 1.2, rng, None, 0.4, 8)
+    tp.cbox(p, -2.2, 2.2, -1.9, 4.3, 46.0, 49.6, tp.STONES[0], 0.4)
+    snow(p, 0, 1.0, 49.5, 2.4, 2.8, 1.2, rng, None, 0.4, 8)
     tp.cbox(p, -0.5, 0.5, 0.0, 1.0, 50.0, 51.975, tp.GOLD, 0.2)
     return k
 
@@ -504,7 +537,6 @@ BOUNDS.update({
     "cave": ((-19.894, -12.71, 0), (18.413, 18.523, 23.479)),
 })
 PEAK_CELL = 25.0
-PEAK_ROCK = [("#555366", "#6B697E", "#3C3A4C"), ("#615F73", "#77758A", "#45435A"), ("#6D6B7F", "#848297", "#4F4D61")]
 PEAK_FOOT = [("#34483C", "#40584A", "#26352C"), ("#3B5042", "#486152", "#2B3B31")]
 
 
@@ -586,14 +618,15 @@ def build_backdrop(letter):
             c = sum(f, Vector()) / 3
             rel = c.z / d["height"]
             cap = line + 0.09 * n3(c.x, c.y) + 0.05 * n1(c.x * 2, c.y * 2)
-            if rel > cap and (nv.z > 0.30 or rel > cap + 0.22):
+            if rel > cap and nv.z > 0.35:
                 col, tint = (tp.SNOW[1] if nv.z > 0.42 else tp.SNOW[0]), rng.uniform(0.97, 1.03)
             elif rel < 0.11 + 0.04 * n2(c.x, c.y):
                 pal = PEAK_FOOT[rng.randrange(2)]
                 col, tint = pal[1] if nv.z > 0.8 else pal[0], rng.uniform(0.93, 1.07)
             else:
-                pal = PEAK_ROCK[int((c.z + 0.12 * c.x + 25 * n2(c.x, c.y)) / 55.0) % 3]
-                col, tint = pal[1] if nv.z > 0.75 else pal[0], rng.uniform(0.92, 1.08)
+                pal = tp.ROCKS[int((c.z + 0.12 * c.x + 25 * n2(c.x, c.y)) / 55.0) % 3]
+                v = 0.6 * n2(c.x * 2.3, c.y * 2.3) + rng.uniform(-0.45, 0.45)          # patches of stones: dark, base, light
+                col, tint = pal[2] if v < -0.25 else (pal[1] if v > 0.3 else pal[0]), rng.uniform(0.95, 1.05)
             k.slices[idx * 4 // len(faces)].poly(f, col, c - nv, tint=tint)
         return k
     return fn
@@ -619,7 +652,7 @@ ROOT_WOOD = ("#5E4936", "#7D634A", "#41322A")
 TEAL, MOON = "#4FE8CF", "#C4F1FF"
 LANE = ("tunnel lane", (0.0, 3.5714, 4.6429), (8.5714, 21.4286, 9.2857))       # the declared lane of the replaced cave (metres / 0.28)
 CAVE_BOXES = [("wall L", (-10.18, 3.57, 8.93), (11.79, 21.43, 17.86)), ("wall R", (10.18, 3.57, 8.93), (11.79, 21.43, 17.86)),
-              ("roof", (0.0, 3.57, 13.57), (8.57, 21.43, 8.57)), ("back", (0.0, 16.4, 7.0), (8.57, 3.6, 14.0))]
+              ("roof", (0.0, 3.57, 13.57), (8.57, 21.43, 8.57))]
 
 
 def crystal(p, rng, x, y, z, r, h, tilt_x, tilt_y, col):
@@ -631,7 +664,7 @@ def crystal(p, rng, x, y, z, r, h, tilt_x, tilt_y, col):
 
 
 def build_cave(rng):
-    """Elf grotto mouth: two mossy rock flanks, a rock roof, a living-wood arch and glowing crystal clusters round a free tunnel."""
+    """Elf grotto mouth: two mossy rock flanks, a rock roof, a living-wood arch and glowing crystal clusters round a tunnel open at both ends."""
     k = Set_()
 
     def left(q):
@@ -645,20 +678,13 @@ def build_cave(rng):
     def roof(q):
         q.z, q.y = max(q.z, 12.0), max(q.y, -7.4)
         return q
-
-    def behind(q):
-        q.y = max(q.y, 14.7)
-        return q
     kw = dict(cols=ELF_ROCK, cap=MOSS)
     for s, clip in ((-1, left), (1, right)):
         crag(k, rng, s * 10.0, -1.0, [(8, 6.5, 6.5, 6.0, 6.0, True), (6, 4.6, 4.8, 3.6, 3.8, True)], n=11, clip=clip, peak=1.5, **kw)
         crag(k, rng, s * 10.5, 9.0, [(9, 7.5, 8.0, 7.0, 7.0, True), (7, 5.4, 5.6, 4.0, 4.2, True)], n=12, clip=clip, peak=2, **kw)
         crag(k, rng, s * 15.0, 3.0, [(5, 4.0, 5.0, 3.4, 4.0, True), (3, 2.2, 2.8, 1.4, 1.8, True)], n=9, clip=clip, peak=1, **kw)
     crag(k, rng, 0, 4.0, [(5.0, 11.5, 10.5, 12.0, 10.5, True), (3.6, 8.0, 7.5, 5.0, 4.8, True)], z0=12.0, n=16, clip=roof, peak=1.5, **kw)
-    crag(k, rng, 0, 15.5, [(9, 8.0, 2.8, 7.0, 2.6, False), (6, 6.0, 2.4, 4.0, 1.8, True)], n=11, clip=behind, peak=1, **kw)
     p = k.body
-    for x in (-3.4, 0.0, 3.4):                                                  # dark end wall inside the tunnel
-        tp.plate(p, [(x - 1.75, 0.0), (x + 1.75, 0.0), (x + 1.75, 12.2), (x - 1.75, 12.2)], 15.2, 14.6, ("#27343A", "#33454B", "#1C262B"))
     k.glow(0, 12.5, 5.0, 11.0, 1.0)
     k.glow(-8.0, -9.0, 4.0, 7.0, 0.0)
     start = len(p.faces)
@@ -679,8 +705,7 @@ def build_cave(rng):
         (-7.6, -10.4, 0.4, 0.75, 5.2, 14, -16, TEAL), (-9.2, -9.8, 0.3, 0.6, 3.6, 8, -38, MOON), (-6.6, -11.3, 0.2, 0.45, 2.6, 28, 6, MOON),
         (8.0, -10.2, 0.4, 0.7, 4.4, 18, 20, MOON), (9.6, -9.4, 0.3, 0.55, 3.2, 6, 40, TEAL), (6.8, -11.2, 0.2, 0.4, 2.2, 30, -4, TEAL),
         (-1.6, -7.8, 14.2, 0.55, 3.4, 22, -20, TEAL), (0.2, -8.0, 14.4, 0.7, 4.2, 26, 4, MOON), (1.9, -7.8, 14.2, 0.45, 2.8, 20, 28, TEAL),
-        (-11.4, -6.6, 10.0, 0.5, 3.0, 55, -30, TEAL), (11.6, -6.2, 8.4, 0.45, 2.8, 55, 32, MOON),
-        (-2.6, 14.9, 0.0, 0.5, 3.4, 0, -10, TEAL), (2.7, 14.9, 0.0, 0.4, 2.6, 0, 12, MOON)):
+        (-11.4, -6.6, 10.0, 0.5, 3.0, 55, -30, TEAL), (11.6, -6.2, 8.4, 0.45, 2.8, 55, 32, MOON)):
         crystal(glow, rng, x, y, z, r, h, tx, ty, col)
     return k
 

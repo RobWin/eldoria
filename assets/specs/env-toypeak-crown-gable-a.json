@@ -36,7 +36,7 @@
     {
       "name": "env-toypeak-crown-gable-a",
       "role": "visual",
-      "triangles": 1787,
+      "triangles": 1647,
       "materials": [
         "Toy | flat colour"
       ],
@@ -56,7 +56,7 @@
       ],
       "note": "glowing parts; set the Neon material in Studio",
       "extentStuds": [
-        41.387,
+        41.571,
         0.352,
         28.02
       ]
@@ -128,5 +128,5 @@
   "reuseDecision": "builders and palettes of tools/gen/toy_peak_landscape.py and toy_nature.py imported unchanged; no external asset or dependency",
   "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
   "notes": "Toy-style replacement, see docs/maps/TOY-REPLACEMENTS.md.",
-  "surfaceCoverage": 0.697
+  "surfaceCoverage": 0.711
 }

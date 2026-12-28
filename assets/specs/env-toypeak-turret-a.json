@@ -36,7 +36,7 @@
     {
       "name": "env-toypeak-turret-a",
       "role": "visual",
-      "triangles": 2730,
+      "triangles": 2501,
       "materials": [
         "Toy | flat colour"
       ],
@@ -57,7 +57,7 @@
       "note": "glowing parts; set the Neon material in Studio",
       "extentStuds": [
         13.732,
-        3.508,
+        3.513,
         29.5
       ]
     }
@@ -128,5 +128,5 @@
   "reuseDecision": "builders and palettes of tools/gen/toy_peak_landscape.py and toy_nature.py imported unchanged; no external asset or dependency",
   "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
   "notes": "Toy-style replacement, see docs/maps/TOY-REPLACEMENTS.md.",
-  "surfaceCoverage": 0.794
+  "surfaceCoverage": 0.795
 }
