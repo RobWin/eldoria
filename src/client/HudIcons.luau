@@ -8,8 +8,8 @@
 
 local HudIcons = {}
 
-local PRESS_ON = Color3.new(0.55, 0.55, 0.55) -- multiplies the atlas colours: ring and icon go darker while pressed
-local PRESS_OFF = Color3.new(1, 1, 1)
+local PRESS_ON = Color3.fromRGB(140, 140, 140) -- multiplies the atlas colours: ring and icon go darker while pressed
+local PRESS_OFF = Color3.fromRGB(255, 255, 255)
 
 local function part(
 	parent: Instance,
