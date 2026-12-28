@@ -66,3 +66,114 @@ def studio_status(aid):
 
 def approval(aid):
     return f"uploaded and Approved by moderation ({UPLOAD_DATE}, asset {RECORDS[aid]['asset']}); owner review of the look pending; not placed in a game place"
+
+
+# ---------------------------------------------------------------- replacement vegetation (batches A to C, 74 assets)
+# Uploaded with the owner's approval, moderation Approved. Not loaded or checked in Studio by this session: size, colours and collision are unverified.
+# The collider text follows the collision test of the first 38 assets by kind (it was not run on these assets).
+REPLACEMENTS = {
+    "env-toy-berry-bush-a": "80123631796007",
+    "env-toy-berry-bush-b": "103906662077666",
+    "env-toy-birch-a": "84451487130879",
+    "env-toy-birch-b": "138551681945130",
+    "env-toy-birch-small-a": "115010487769059",
+    "env-toy-bluebell-a": "114079701935761",
+    "env-toy-bramble-a": "139479816855171",
+    "env-toy-bramble-b": "79221904586351",
+    "env-toy-buttercup-a": "79591786967025",
+    "env-toy-cattails-a": "109063612109653",
+    "env-toy-clover-a": "110766635425825",
+    "env-toy-daisy-a": "84155504849219",
+    "env-toy-dwarf-alpine-cushion-a": "70419161443818",
+    "env-toy-dwarf-alpine-willow-a": "96387672199073",
+    "env-toy-dwarf-alpine-willow-a-snow": "119002781496748",
+    "env-toy-dwarf-alpine-willow-b": "78080749263203",
+    "env-toy-dwarf-alpine-willow-b-snow": "138952669165463",
+    "env-toy-dwarf-edelweiss-a": "117646258982687",
+    "env-toy-dwarf-frost-birch-a": "79539403897316",
+    "env-toy-dwarf-frost-birch-a-snow": "136678102237424",
+    "env-toy-dwarf-frost-fern-a": "136114330957894",
+    "env-toy-dwarf-frost-heather-a": "101944185228524",
+    "env-toy-dwarf-frost-heather-b": "125023490349535",
+    "env-toy-dwarf-gentian-a": "128525425140313",
+    "env-toy-dwarf-lichen-patch-a": "112131531990064",
+    "env-toy-dwarf-mountain-pine-a": "81623544254250",
+    "env-toy-dwarf-mountain-pine-a-snow": "93009795501826",
+    "env-toy-dwarf-mountain-pine-b": "110546519086846",
+    "env-toy-dwarf-mountain-pine-b-snow": "110407609743758",
+    "env-toy-dwarf-pine-litter-a": "88584771905234",
+    "env-toy-dwarf-snow-grass-a": "70369773636855",
+    "env-toy-dwarf-snow-grass-b": "118930746418940",
+    "env-toy-elf-glow-fern-a": "105130925263459",
+    "env-toy-elf-glow-moss-a": "75925140392281",
+    "env-toy-elf-lumen-blossom-tree-a": "72441098333671",
+    "env-toy-elf-lumen-hazel-a": "133025473013378",
+    "env-toy-elf-moon-lily-pads-a": "134446683553881",
+    "env-toy-elf-moon-willow-a": "85426799429873",
+    "env-toy-elf-moonbell-a": "125671025172348",
+    "env-toy-elf-petal-litter-a": "80463843792668",
+    "env-toy-elf-silver-grass-a": "93531981673986",
+    "env-toy-elf-silver-grass-b": "132643968132868",
+    "env-toy-elf-silver-reeds-a": "140423135066804",
+    "env-toy-elf-silver-sapling-a": "115657264402724",
+    "env-toy-elf-silverleaf-tree-a": "98789990278053",
+    "env-toy-elf-silverleaf-tree-b": "107730962017952",
+    "env-toy-elf-spirit-lily-a": "82620522859743",
+    "env-toy-elf-starberry-bush-a": "126450030871312",
+    "env-toy-elf-starberry-bush-b": "111978574541171",
+    "env-toy-elf-starflower-a": "75111508065997",
+    "env-toy-fern-a": "108099477484943",
+    "env-toy-fern-b": "104422984735163",
+    "env-toy-foxglove-a": "93390789037988",
+    "env-toy-fruit-tree-a": "116583098691263",
+    "env-toy-hazel-a": "133026740159167",
+    "env-toy-hazel-b": "74937690252450",
+    "env-toy-holly-a": "71258404560303",
+    "env-toy-holly-b": "115352364684263",
+    "env-toy-lavender-a": "124265620634362",
+    "env-toy-leaf-litter-a": "113065586888588",
+    "env-toy-leaf-litter-b": "125050742075266",
+    "env-toy-lily-pads-a": "76481261323476",
+    "env-toy-moss-patch-a": "91367354310692",
+    "env-toy-poppy-a": "133943948800769",
+    "env-toy-reeds-a": "135073839870093",
+    "env-toy-rock-boulder-a": "81686797221258",
+    "env-toy-rock-outcrop-a": "97100721619286",
+    "env-toy-rock-standing-a": "92809241078546",
+    "env-toy-rock-stepping-a": "82973277868611",
+    "env-toy-sunflower-a": "136483637602157",
+    "env-toy-tall-grass-a": "95382416520857",
+    "env-toy-wildmix-a": "91637030121706",
+    "env-toy-wildmix-b": "92435161424957",
+    "env-toy-willow-a": "92670139865077",
+}
+
+KIND_COLLIDER = {
+    "tree": "mesh CanCollide false; invisible anchored collider Part sized to the trunk proxy of the spec, standing on the ground",
+    "shrub": "mesh CanCollide false; invisible collider Part about the mesh footprint and height from the spec dimensions",
+    "plant": "CanCollide false (walk-through)",
+    "rock": "CanCollide true (solid, low rocks may be stepped on); use the Box or Hull proxies of the spec if the default collision is too wide",
+}
+
+
+def kind_of(is_rock, has_trunk_proxy, tags):
+    """Collider kind of a replacement asset: rock, tree (trunk proxy), shrub (bush, hazel, holly, bramble, berry) or plant (everything else)."""
+    if is_rock:
+        return "rock"
+    if has_trunk_proxy:
+        return "tree"
+    return "shrub" if any(t in ("shrub", "bush", "hedge") for t in tags) else "plant"
+
+
+def replacement_status_note(aid, kind):
+    return (f"Uploaded {UPLOAD_DATE} with the owner's approval: Roblox asset {REPLACEMENTS[aid]}, moderation Approved; not loaded or checked in Studio by this session "
+            f"(size, colours and collision unverified). {SETUP} Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): {KIND_COLLIDER[kind]}.")
+
+
+def replacement_studio_status(aid, kind):
+    return (f"uploaded {UPLOAD_DATE} (Roblox asset {REPLACEMENTS[aid]}, Approved); not loaded or checked in Studio. "
+            f"Needs MeshPart.Color = white and Anchored = true; collision by kind: {KIND_COLLIDER[kind]}")
+
+
+def replacement_approval(aid):
+    return f"uploaded with the owner's approval and Approved by moderation ({UPLOAD_DATE}, asset {REPLACEMENTS[aid]}); owner review of the look pending; not loaded or checked in Studio"

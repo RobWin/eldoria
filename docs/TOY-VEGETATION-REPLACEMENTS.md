@@ -2,8 +2,7 @@
 
 The game's vegetation is rebuilt in the blocky toy style (flat vertex colours, one white material, one mesh per asset, ground-centre pivot,
 ids `env-toy-*`; see [MODEL-CATALOG.md](MODEL-CATALOG.md) and the generators under `tools/gen/toy_*.py`). This page says which new asset replaces
-which old one, so a realm session can swap them without guessing. A new asset exists as a spec, a sidecar and a source .blend; it is
-**not uploaded, not imported and not walk-tested in Studio** unless its sidecar lists a Roblox id (only `env-toy-oak-a` does, from another session).
+which old one, so a realm session can swap them without guessing. A new asset exists as a spec, a sidecar and a source .blend. All 74 replacement assets of batches A to C (and the 38 first toy assets) are **uploaded** (moderation Approved, ids in `assets/catalog/roblox-vegetation-asset-ids.md` and in the sidecars) but **not loaded, placed or walk-tested in Studio by the generating session**; the realm sessions wire them in.
 
 How to read the replacement column:
 

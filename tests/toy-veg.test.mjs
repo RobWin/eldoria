@@ -54,6 +54,83 @@ const batchC = {
 const batchAll = {...batchA, ...batchB, ...batchC};
 const generatorOf = id => (id in batchC ? GENERATOR_C : id in batchB ? GENERATOR_B : GENERATOR);
 const realmOf = id => (id in batchC ? 'elf' : id in batchB ? 'dwarf' : 'human');
+// Roblox asset ids of the 74 replacement assets (uploaded with the owner's approval, all Approved); the generators copy them from tools/gen/toy_upload_records.py
+const uploaded = {
+  'env-toy-berry-bush-a': '80123631796007',
+  'env-toy-berry-bush-b': '103906662077666',
+  'env-toy-birch-a': '84451487130879',
+  'env-toy-birch-b': '138551681945130',
+  'env-toy-birch-small-a': '115010487769059',
+  'env-toy-bluebell-a': '114079701935761',
+  'env-toy-bramble-a': '139479816855171',
+  'env-toy-bramble-b': '79221904586351',
+  'env-toy-buttercup-a': '79591786967025',
+  'env-toy-cattails-a': '109063612109653',
+  'env-toy-clover-a': '110766635425825',
+  'env-toy-daisy-a': '84155504849219',
+  'env-toy-dwarf-alpine-cushion-a': '70419161443818',
+  'env-toy-dwarf-alpine-willow-a': '96387672199073',
+  'env-toy-dwarf-alpine-willow-a-snow': '119002781496748',
+  'env-toy-dwarf-alpine-willow-b': '78080749263203',
+  'env-toy-dwarf-alpine-willow-b-snow': '138952669165463',
+  'env-toy-dwarf-edelweiss-a': '117646258982687',
+  'env-toy-dwarf-frost-birch-a': '79539403897316',
+  'env-toy-dwarf-frost-birch-a-snow': '136678102237424',
+  'env-toy-dwarf-frost-fern-a': '136114330957894',
+  'env-toy-dwarf-frost-heather-a': '101944185228524',
+  'env-toy-dwarf-frost-heather-b': '125023490349535',
+  'env-toy-dwarf-gentian-a': '128525425140313',
+  'env-toy-dwarf-lichen-patch-a': '112131531990064',
+  'env-toy-dwarf-mountain-pine-a': '81623544254250',
+  'env-toy-dwarf-mountain-pine-a-snow': '93009795501826',
+  'env-toy-dwarf-mountain-pine-b': '110546519086846',
+  'env-toy-dwarf-mountain-pine-b-snow': '110407609743758',
+  'env-toy-dwarf-pine-litter-a': '88584771905234',
+  'env-toy-dwarf-snow-grass-a': '70369773636855',
+  'env-toy-dwarf-snow-grass-b': '118930746418940',
+  'env-toy-elf-glow-fern-a': '105130925263459',
+  'env-toy-elf-glow-moss-a': '75925140392281',
+  'env-toy-elf-lumen-blossom-tree-a': '72441098333671',
+  'env-toy-elf-lumen-hazel-a': '133025473013378',
+  'env-toy-elf-moon-lily-pads-a': '134446683553881',
+  'env-toy-elf-moon-willow-a': '85426799429873',
+  'env-toy-elf-moonbell-a': '125671025172348',
+  'env-toy-elf-petal-litter-a': '80463843792668',
+  'env-toy-elf-silver-grass-a': '93531981673986',
+  'env-toy-elf-silver-grass-b': '132643968132868',
+  'env-toy-elf-silver-reeds-a': '140423135066804',
+  'env-toy-elf-silver-sapling-a': '115657264402724',
+  'env-toy-elf-silverleaf-tree-a': '98789990278053',
+  'env-toy-elf-silverleaf-tree-b': '107730962017952',
+  'env-toy-elf-spirit-lily-a': '82620522859743',
+  'env-toy-elf-starberry-bush-a': '126450030871312',
+  'env-toy-elf-starberry-bush-b': '111978574541171',
+  'env-toy-elf-starflower-a': '75111508065997',
+  'env-toy-fern-a': '108099477484943',
+  'env-toy-fern-b': '104422984735163',
+  'env-toy-foxglove-a': '93390789037988',
+  'env-toy-fruit-tree-a': '116583098691263',
+  'env-toy-hazel-a': '133026740159167',
+  'env-toy-hazel-b': '74937690252450',
+  'env-toy-holly-a': '71258404560303',
+  'env-toy-holly-b': '115352364684263',
+  'env-toy-lavender-a': '124265620634362',
+  'env-toy-leaf-litter-a': '113065586888588',
+  'env-toy-leaf-litter-b': '125050742075266',
+  'env-toy-lily-pads-a': '76481261323476',
+  'env-toy-moss-patch-a': '91367354310692',
+  'env-toy-poppy-a': '133943948800769',
+  'env-toy-reeds-a': '135073839870093',
+  'env-toy-rock-boulder-a': '81686797221258',
+  'env-toy-rock-outcrop-a': '97100721619286',
+  'env-toy-rock-standing-a': '92809241078546',
+  'env-toy-rock-stepping-a': '82973277868611',
+  'env-toy-sunflower-a': '136483637602157',
+  'env-toy-tall-grass-a': '95382416520857',
+  'env-toy-wildmix-a': '91637030121706',
+  'env-toy-wildmix-b': '92435161424957',
+  'env-toy-willow-a': '92670139865077',
+};
 const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
 const exists = f => fs.existsSync(path.join(root, f));
 
@@ -81,7 +158,8 @@ test('batch A: triangles within the per-asset cap, extent below the streaming li
     assert.ok(tris > 0 && tris <= Math.min(cap, spec.maxTriangles), `${id}: ${tris} triangles, cap ${cap}`);
     assert.ok(spec.dimensions.every(d => d > 0 && d < 64), `${id}: extent ${spec.dimensions}`);
     assert.ok(/^ground at the object centre/.test(spec.pivot), id);
-    assert.ok(/not uploaded/.test(spec.textures.studioStatus) && /not imported/.test(spec.approval), `${id}: no upload claim`);
+    assert.ok(new RegExp(`uploaded 2026-12-28 \\(Roblox asset ${uploaded[id]}, Approved\\); not loaded or checked in Studio`).test(spec.textures.studioStatus), `${id}: studioStatus`);
+    assert.ok(/Approved by moderation/.test(spec.approval) && spec.approval.includes(uploaded[id]) && /owner review of the look pending/.test(spec.approval) && !/not uploaded/.test(spec.approval), `${id}: approval`);
   }
 });
 
@@ -94,8 +172,13 @@ test('batch A: sidecar is complete (summary, tags, placement), human realm, no R
     assert.ok(typeof side.summary === 'string' && side.summary.length > 30, `${id}: summary`);
     assert.ok(side.tags.includes('toy') && side.tags.length >= 4, `${id}: tags`);
     assert.ok(side.placement && side.placement.ground && side.placement.goesWith.length >= 1, `${id}: placement`);
-    assert.deepEqual(side.ids, [], `${id} must not claim a Roblox id`);
-    assert.ok(/not uploaded, not imported/i.test(side.notes), id);
+    assert.deepEqual(side.ids, [{type: 'Model', id: uploaded[id], state: 'current'}], `${id}: Roblox id`);
+    assert.ok(new RegExp(`Uploaded 2026-12-28 with the owner's approval: Roblox asset ${uploaded[id]}, moderation Approved; not loaded or checked in Studio`).test(side.notes), `${id}: upload record`);
+    assert.ok(!/not uploaded|Not uploaded/.test(side.notes) && /MeshPart\.Color = white/.test(side.notes) && /Anchored = true/.test(side.notes) && /Recommended collision by kind/.test(side.notes), `${id}: stale wording or missing set-up note`);
+    const kc = /Recommended collision by kind[^:]*: (.*)\.$/.exec(side.notes)[1];
+    const k = batchAll[id][2];
+    if (k === 'tree') assert.ok(/mesh CanCollide false; invisible anchored collider Part/.test(kc), `${id}: tree collider`);
+    if (k === 'rock') assert.ok(/^CanCollide true/.test(kc), `${id}: rock collider`);
     const dates = REVIEW_DATES.join('|');
     assert.ok(new RegExp(`not reviewed yet; owner review pending|reviewed by the implementing agent on (${dates}); owner review pending|Claude acceptance review, (${dates}); owner review pending`).test(side.notes), `${id}: review state`);
     assert.ok(!/owner (reviewed|approved)|approved by the owner/i.test(side.notes), `${id}: must not claim an owner review`);

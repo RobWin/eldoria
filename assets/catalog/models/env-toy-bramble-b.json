@@ -14,7 +14,13 @@
     "blocky",
     "human"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "79221904586351",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "grass, hedgerow, ruin edges",
     "maxSlopeDeg": 30,
@@ -29,5 +35,5 @@
       ]
     }
   },
-  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 79221904586351, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): mesh CanCollide false; invisible collider Part about the mesh footprint and height from the spec dimensions."
 }

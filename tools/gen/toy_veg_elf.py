@@ -521,5 +521,8 @@ for _cfg in ASSETS.values():
     _cfg.setdefault("review_text", "Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending.")
 
 
+apply_records(ASSETS)
+
+
 if __name__ == "__main__":
     run_main(ASSETS, GENERATOR, REALMS)

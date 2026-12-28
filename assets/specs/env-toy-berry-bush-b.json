@@ -59,13 +59,13 @@
     "alpha": "none",
     "provenance": "procedural: tools/gen/toy_veg_human.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
     "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
-    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+    "studioStatus": "uploaded 2026-12-28 (Roblox asset 103906662077666, Approved); not loaded or checked in Studio. Needs MeshPart.Color = white and Anchored = true; collision by kind: mesh CanCollide false; invisible collider Part about the mesh footprint and height from the spec dimensions"
   },
   "source": "assets/source/env-toy-berry-bush-b.blend",
   "generator": "tools/gen/toy_veg_human.py",
   "provenance": "procedural (generated from code; no third-party meshes or textures)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "own small generator on bmesh; follows the flat-vertex-colour technique of crown_kit_geo.py without importing the house-kit stack; no external asset or dependency",
-  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "approval": "uploaded with the owner's approval and Approved by moderation (2026-12-28, asset 103906662077666); owner review of the look pending; not loaded or checked in Studio",
   "notes": "Preview set for the owner's design review; compare with the in-game design pictures before any upload."
 }

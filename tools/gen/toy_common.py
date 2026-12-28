@@ -364,11 +364,18 @@ def review_note(cfg):
 
 def apply_records(assets):
     """Copy the upload and collision records (toy_upload_records.py) into the configs of the assets that have one, so regeneration keeps them."""
+    import toy_upload_records as rec
     from toy_upload_records import RECORDS, approval, status_note, studio_status
     for aid, cfg in assets.items():
         if aid in RECORDS:
             cfg["roblox_ids"] = [{"type": "Model", "id": RECORDS[aid]["asset"], "state": "current"}]
             cfg["status_note"], cfg["studio_status"], cfg["approval"] = status_note(aid), studio_status(aid), approval(aid)
+        elif aid in rec.REPLACEMENTS:
+            coll = cfg.get("collision")
+            colls = coll if isinstance(coll, list) else [coll] if coll else []
+            kind = rec.kind_of(cfg["cat"] == "rock", any(c[1].startswith("trunk") for c in colls), cfg["tags"])
+            cfg["roblox_ids"] = [{"type": "Model", "id": rec.REPLACEMENTS[aid], "state": "current"}]
+            cfg["status_note"], cfg["studio_status"], cfg["approval"] = rec.replacement_status_note(aid, kind), rec.replacement_studio_status(aid, kind), rec.replacement_approval(aid)
 
 
 def sidecar_for(aid, cfg, generator, realms=()):
