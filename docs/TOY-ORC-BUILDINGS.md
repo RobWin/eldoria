@@ -4,7 +4,7 @@
 containers and the broken gatehouse. Dark beams tied with rope, grey stone feet, blood-red cloth roofs with ragged edges, big tusks and skulls. Same palette, primitives, vertex colours and export rules as the landscape kit.
 The style follows private design sheets of the owner; nothing of them is copied, traced or stored in the repository.
 
-**Status: built and rendered only. Not uploaded, not imported into Studio, not placed, not walk-tested. No owner approval is recorded.** Old models, uploads and game code are untouched.
+**Status (2026-12-28): all 20 models uploaded (ids in assets/catalog/roblox-model-ids-toyorc.md), loaded and placed in a local test place. Not walk-tested, not in any published place. No owner approval is recorded.** In Studio the imported visuals need an extra yaw of 180 degrees, Anchored, CanCollide false and a white MeshPart Color. Old models, uploads and game code are untouched.
 
 ## Files and commands
 
@@ -89,6 +89,6 @@ the chief hall beside the private sheet. Corrected on the way: roof cloth looked
 
 - The plots are kept, so the houses are narrower and steeper than the clan house of the sheet, and the doorway is square instead of an arch.
 - The loot hut has no hearth and is dark inside; it needs a light in Studio.
-- Vertex colours, Neon on `fire`, collision and door movement have not been tried in Studio.
+- In Studio, vertex colours and Neon on `fire` were checked by screenshot. Collision boxes were placed but not walked; door and container movement has not been tried.
 - Two layers of `cloth` may be walked through where the ragged edge hangs lower than the eaves box.
 - The village of the preview is a composition for judging the style, not a placement plan.
