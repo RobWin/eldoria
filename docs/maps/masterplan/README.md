@@ -281,9 +281,11 @@ Mitte und Grösse in Studs (x Ost, z Süd). Eine Zone mit Reserve ist erweiterba
 
 ## Gelände mit Overlay erzeugen
 
-`py -I tools/design/masterplan_terrain.py [ZIELORDNER]` baut Bergketten mit Pässen, Plattformen und Straßenstiche des Overlays in die Höhen- und Farbkarten ein (nur Dateien, kein Studio). Standardziel ist `~/Documents/EldoriaBackup/compact-masterplan`; `base/` wird nur gelesen. Im Ziel liegen die acht PNGs, `import.json`, `world.json` (geänderte Straßenhöhen, keine Overlay-Ids), `overlay_heights.json` (Höhen der neuen Plätze und Stiche), `SHA256SUMS.txt` und unter `lua/` die Ausgabe von `terrain_pack.py` für `tools/studio/vr_terrain_import.luau`. Schlägt eine Prüfung fehl, endet der Lauf mit Fehler und legt `CHECKS_FAILED.txt` ab: dann nicht importieren. Tests: `py -I tools/design/test_masterplan_terrain.py`.
+`py -I tools/design/masterplan_terrain.py [ZIELORDNER]` baut Bergketten mit Pässen, Plattformen und Straßenstiche des Overlays in die Höhen- und Farbkarten ein (nur Dateien, kein Studio). Standardziel ist `~/Documents/EldoriaBackup/compact-masterplan`; `base/` wird nur gelesen. Im Ziel liegen die acht PNGs, `import.json`, `world.json` (geänderte Straßenhöhen, keine Overlay-Ids), `overlay_heights.json` (Höhen der neuen Plätze und Stiche), `SHA256SUMS.txt` und unter `lua/` die Ausgabe von `terrain_pack.py` für `tools/studio/vr_terrain_import.luau`. Ein Ordner mit Kartendateien, aber ohne `overlay_heights.json` (zum Beispiel `EldoriaBackup/compact`), wird als Ziel abgelehnt. Schlägt eine Prüfung fehl, endet der Lauf mit Fehler und legt `CHECKS_FAILED.txt` ab: dann nicht importieren. Tests: `py -I tools/design/test_masterplan_terrain.py`.
 
-Stand 2026-12-28: Alle Geländeprüfungen und Missionsregeln sind grün. Der Straßenstich zu E21 öffnet für Start 03 einen kürzeren trockenen Weg; dafür liegt bei -3340 / -5180 ein zusätzliches bewachtes Lager (`plan_camp_59`, Mission `m_plan_c59`).
+Stand 2026-12-28: **Noch nicht importieren.** Die Stufenprüfung ist rot, alle übrigen Geländeprüfungen und die Missionsregeln sind grün. Sie vergleicht jedes geänderte Pixel außerhalb der Ketten mit seinen Nachbarn: Die Stufe darf nicht größer sein als in der Basiskarte oder als die zuständige Böschung baut. Offen sind 878 Pixel, höchstens 24,8 Studs über der Grenze, vor allem zwischen `plan_camp_07` und Hammerfurt, zwischen `plan_camp_40` und der Schwarzhauer-Feste, an den Kehren von `road_168`, bei `plan_camp_20` und bei `plan_camp_08`. Bekannte Stufen, die nicht zählen, stehen mit Ort und Grund in `EXEMPT` im Skript. In der Zone `z_zwerg_festung2` ändern 396 von 1710 Pixeln ihre Höhe, höchstens um 67,4 Studs.
+
+Der Straßenstich zu E21 öffnet für Start 03 einen kürzeren trockenen Weg; dafür liegt bei -3340 / -5180 ein zusätzliches bewachtes Lager (`plan_camp_59`, Mission `m_plan_c59`).
 
 Grenzen: "Nicht überkletterbar" gilt nur für das Gehmodell (höchstens 8 Studs Höhe je 8-Studs-Pixel), im Spiel ist das nicht erprobt. Flusspixel in den Ketten werden nicht angehoben und bleiben durchschwimmbar. Der Vulkan-Ausbau und die Bau-Zonen der Bausätze sind nicht enthalten.
 
@@ -295,7 +297,7 @@ Die Abenteuerprüfung des Basis-Generators ist rot für Start 02 (Ausgang E12), 
 
 1. **Startwahl:** Heute wählt `RealmRules.pickSpawn` zufällig (`src/server/RealmRules.luau`, `ExpeditionWorld`). Die Spieler sollen unter 4 Starts ihres Reiches wählen können. Das ist nicht gebaut.
 2. **Quests verdrahten:** Nur `torfestung` (Clear) ist im Code. Alle anderen Missionen brauchen Definitionen in `QuestDefs`, Lagermarker mit `GuardSite` und die Einträge in `Adapter.CLEAR_SITES`. Rescue, Escort, Belagerung, Relikt, Jagd, Hinterhalt, Verteidigung, Erkundung brauchen neue Engine-Funktionen.
-3. **Gelände:** Die Kompaktkarte ist nicht im Place gebaut. Neue Starts/Ausgänge/Orte brauchen beim nächsten Erzeugen Plattformen und Straßenstiche; die Bergketten und der Vulkan-Ausbau müssen ins Gelände.
+3. **Gelände:** Die Kompaktkarte ist nicht im Place gebaut. Plattformen, Straßenstiche und Bergketten baut `masterplan_terrain.py` in die Geländedateien ein (siehe "Gelände mit Overlay erzeugen"); offen sind die dort genannten Stufen, der Import und der Vulkan-Ausbau.
 4. Alle Zahlen sind Planwerte bis zu einem Probelauf im Spiel.
 
 ## Abweichungen und Grenzen dieser Prüfung

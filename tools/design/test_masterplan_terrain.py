@@ -124,6 +124,106 @@ class StampTest(Small):
         self.assertTrue(T.steep_segments(t0, t, [r])[0])
 
 
+    def test_ramp_to_a_base_pad_stays_between_ground_and_batter(self):
+        # a high slope behind the new pad, the base pad far below on the other side: the batter hardly cuts the slope, the ramp must not cut deeper
+        t0 = self.ground(lambda x, z: 200.0 + max(0.0, 1.05 * (x - 70.0)))
+        old = [("old", -180.0, 0.0, 70.0, 20.0)]
+        for r, c, _ in t0.disc(-180.0, 0.0, 70.0):
+            t0.H[r][c] = 20.0
+        t, p = self.copy(t0), pad(0.0, 0.0, 200.0)
+        self.run_pads(t, [], [p], old)
+        cut = 0
+        for r, c, d in t0.disc(0.0, 0.0, 70.0 + T.ZONE - 1):
+            if d > 70.0 and c * CG.STEP - CG.EXT > 0:
+                was, e = t0.H[r][c], d - 70.0
+                clamp = min(p["y"] + T.batter(e), max(p["y"] - T.batter(e), was))
+                self.assertGreaterEqual(t.H[r][c], min(was, clamp) - 1e-3)
+                self.assertLessEqual(t.H[r][c], max(was, clamp) + 1e-3)
+                cut += t.H[r][c] < was - 0.05
+        self.assertGreater(cut, 50)
+
+    def test_no_wall_where_roads_of_different_height_compete(self):
+        t0 = self.ground(lambda x, z: 26.0 if z < -40 else 146.0 if z > 40 else 86.0 + 1.5 * z)
+        low, high = road([26.0] * 101, z=-40.0, rid="low"), road([146.0] * 101, z=40.0, rid="high")
+        for rd, y0 in ((low, 30.0), (high, 140.0)):  # both moved
+            rd["y0"] = [y0] * 101
+        t, none = self.copy(t0), bytearray(SIZE * SIZE)
+        _, duty = T.stamp_pads_and_roads(t, [low, high], [], [], none, none)
+        col = [t.H[r][SIZE // 2] for r in range(SIZE)]
+        self.assertLess(max(abs(a - b) for a, b in zip(col, col[1:])), 40.0)  # a hard switch between the two batters: 60 and more
+        self.assertAlmostEqual(t.at(0.0, 40.0), 146.0, 2)
+        self.assertTrue(duty)
+        self.assertEqual(T.broken_steps(t.H, t.H, duty, ()), [])
+
+
+class BlendTest(unittest.TestCase):
+    LOW, HIGH = (75.0, 26.0, False, 138.0), (75.0, 205.0, True, 138.0)
+
+    def test_swapping_the_nearest_road_makes_no_jump(self):
+        a = T.blend_roads(90.0, 90.0, [(74.99, 26.0, True, 138.0), (75.01, 205.0, True, 138.0)])
+        b = T.blend_roads(90.0, 90.0, [(75.01, 26.0, True, 138.0), (74.99, 205.0, True, 138.0)])
+        self.assertAlmostEqual(a, b, 1)
+
+    def test_result_lies_between_ground_and_clamps(self):
+        for h in (0.0, 90.0, 300.0):
+            clamps = [min(y + T.road_batter(e), max(y - T.road_batter(e), h)) for e, y, _, _ in (self.LOW, self.HIGH)]
+            got = T.blend_roads(h, h, [self.LOW, self.HIGH])
+            self.assertTrue(min(clamps + [h]) <= got <= max(clamps + [h]))
+
+    def test_the_nearest_road_wins_at_its_edge(self):
+        for e in (4.0, 1.0, 0.1):
+            got = T.blend_roads(300.0, 300.0, [(e, 26.0, True, 138.0), (60.0, 205.0, True, 138.0)])
+            self.assertLess(abs(got - 26.0), T.road_batter(e) + 0.1 * e * e + 0.1)
+
+    def test_a_road_that_did_not_move_keeps_the_base_ground(self):
+        self.assertEqual(T.blend_roads(190.0, 190.0, [(5.0, 26.0, False, 138.0)]), 190.0)
+        self.assertLess(T.blend_roads(190.0, 40.0, [(5.0, 26.0, False, 138.0)]), 41.0)  # but a new fill beside it is cut
+
+    def test_a_road_at_its_reach_has_no_weight(self):
+        near = (20.0, 50.0, True, 138.0)
+        self.assertAlmostEqual(T.blend_roads(90.0, 90.0, [near, (137.99, 900.0, True, 138.0)]), T.blend_roads(90.0, 90.0, [near]), 3)
+
+
+class StepCheckTest(Small):
+    def test_pit_is_found_and_a_batter_is_not(self):
+        t0 = self.ground(lambda x, z: 100.0)
+        t, duty = self.copy(t0), {}
+        for r, c, d in t.disc(0.0, 0.0, 150.0):  # a correct pad cut
+            t.H[r][c] = min(100.0, 60.0 + T.batter(max(0.0, d - 70.0)))
+            duty[r * SIZE + c] = [("pad", max(0.0, d - 70.0))]
+        self.assertEqual(T.broken_steps(t0.H, t.H, duty, ()), [])
+        k = CG.px_of((104.0, 0.0))
+        t.H[k // SIZE][k % SIZE] -= 60.0  # negative
+        bad = T.broken_steps(t0.H, t.H, duty, ())
+        self.assertIn(k, {q[0] for q in bad})
+        self.assertGreater(max(q[2] - q[3] for q in bad), 40.0)
+        self.assertEqual(T.broken_steps(t0.H, t.H, duty, {q[0] for q in bad}), [])  # chain pixels are left out
+
+    def test_step_of_the_base_map_is_allowed_and_a_larger_one_is_not(self):
+        t0 = self.ground(lambda x, z: 100.0 if x < 0 else 140.0)
+        t = self.copy(t0)
+        for row in t.H:
+            row[SIZE // 2] -= 5.0
+        self.assertEqual(len(T.broken_steps(t0.H, t.H, {}, ())), 3 * SIZE - 2)  # towards the untouched side only
+        for row in t.H:
+            row[SIZE // 2] += 5.0
+            row[SIZE // 2 - 1] += 5.0
+        self.assertTrue(all(q[1] % SIZE == SIZE // 2 - 2 for q in T.broken_steps(t0.H, t.H, {}, ())))
+
+    def test_exemption_covers_only_its_box_and_neighbour_kind(self):
+        a, b = CG.px_of((0.0, 0.0)), CG.px_of((80.0, 0.0))
+        bad = [(a, a + 1, 30.0, 8.0), (a, a - 1, 30.0, 8.0), (b, b + 1, 30.0, 8.0)]
+        left, used = T.split_exempt(bad, lambda k: k == a + 1, bytearray(SIZE * SIZE), [("shore", -8, -8, 8, 8, "wet", "why")])
+        self.assertEqual((left, used), (bad[1:], {"shore": bad[:1]}))
+
+    def test_zone_change_counts_the_reserve(self):
+        t0 = self.ground(lambda x, z: 100.0)
+        t = self.copy(t0)
+        t.H[SIZE // 2][SIZE // 2] += 7.0
+        t.H[0][0] += 50.0  # outside
+        self.assertEqual(T.zone_change(t0.H, t.H, dict(x=0, z=0, w=80, d=40, reserve=None)), (11 * 5, 1, 7.0))
+
+
 class ChainTest(Small):
     CHAIN = dict(id="c", width=60, points=[[0, -512], [0, 512]], passes=[dict(x=0, z=0, width=200)])
 
@@ -192,6 +292,26 @@ class FilesTest(Small):
     def test_output_inside_the_plan_folder_is_refused(self):  # negative
         with self.assertRaises(SystemExit):
             T.build(M.BASE)
+
+    def test_foreign_map_folder_is_refused_and_an_earlier_output_is_not(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIsNone(T.refuse_out(d))
+            self.assertIsNone(T.refuse_out(os.path.join(d, "new")))
+            open(os.path.join(d, "world.json"), "w").close()
+            with self.assertRaises(SystemExit):  # negative
+                T.build(d)
+            self.assertEqual(os.listdir(d), ["world.json"])
+            open(os.path.join(d, T.EXTRA_FILE), "w").close()
+            self.assertIsNone(T.refuse_out(d))
+
+    def test_crashed_run_leaves_a_folder_that_is_accepted(self):
+        info = dict(y_min=-100.0, y_max=1150.0, tiles=[dict(heightmap="a.png", colormap="b.png", pixel_window=dict(row0=0, col0=0, width=2, height=2))])
+        t = self.ground(lambda x, z: 1.0)
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(CG, "write_png", side_effect=OSError("disk full")):
+            with self.assertRaises(OSError):
+                T.write_all(d, T.quantize(t.H, info), self.mats(), info, {}, {}, t.H)
+            open(os.path.join(d, "world.json"), "w").close()
+            self.assertIsNone(T.refuse_out(d))
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ heights only, no overlay ids), overlay_heights.json (heights of the new pads and
 terrain_pack.py). Exit code 1 and OUT_DIR/CHECKS_FAILED.txt when a check fails: do not import such a folder.
 
 Order: 1. pads, stubs and the base roads near them get one joint height solution; base pads, bridges and every road sample
-outside the zone keep their height. 2. The chains are raised on the finished ground.
+outside the zone keep their height; where the batters of several roads meet they are blended. 2. The chains are raised on the finished ground.
 Standard library only, same input gives the same files.
 """
 import array
@@ -35,8 +35,18 @@ ZONE = 320.0  # base road samples this close to a new pad edge or stub may move 
 ROAD_REACH = 150.0  # reach of the road batter
 INFLUENCE = 500.0  # no pixel further from a new pad edge or stub may change (chains apart)
 RIDGE_HW, RIDGE_EDGE, RIDGE_TOP = 30.0, 16.0, 60.0
+BRANCH = 12  # road samples that compete as one piece: the legs of a serpentine are rivals like two different roads
 MIN_PAD_Y = 6.0
 EXTRA_FILE = "overlay_heights.json"
+# Known steps that the step check leaves out: (name, x0, z0, x1, z1, which neighbours, reason). "wet" and "pinned" excuse only the step to
+# a neighbour that is water or a flat base place; everything else in the box still counts. New entries need a place and a reason.
+EXEMPT = [
+    ("plan_camp_18 / road_062", -3764, -4060, -3676, -3924, "any", "the camp (y 91) stands above the base road (y 7) that keeps its bridge height; the slope gives way (solve_all: loose)"),
+    ("plan_camp_18 shore", -3812, -4140, -3788, -3900, "wet", "river pixels are never moved"),
+    ("ext_plan_20 shore", -3860, -4052, -3844, -3988, "wet", "river pixels are never moved"),
+    ("plan_camp_07 / village_hammerfurt", -5092, -4324, -5068, -4188, "pinned", "the flat base place is never moved"),
+    ("plan_camp_40 / castle_schwarzhauer", 4684, -2404, 4764, -2252, "pinned", "the flat base place is never moved"),
+]
 DEFAULT_OUT = os.path.join(os.path.expanduser("~"), "Documents", "EldoriaBackup", "compact-masterplan")
 
 
@@ -230,10 +240,42 @@ def batter(e):
     return 0.6 * e + e * e / 150.0 if e <= 26.25 else 20.34375 + 0.95 * (e - 26.25)
 
 
+def road_batter(e):
+    """The road batter of CG.grade: height the ground may differ from the road at e studs from its flat strip."""
+    return 0.6 * e + e * e / 150.0
+
+
+def step_limit(duty, length):
+    """Largest step over length studs that the batters working on a pixel build themselves. duty = [(kind, distance from the flat part)];
+    beside a road the road climbs as well."""
+    out = 0.0
+    for kind, e in duty:
+        out = max(out, batter(e + length) - batter(e) if kind == "pad" else road_batter(e + length) - road_batter(e) + GRADE_LIMIT * length)
+    return out
+
+
+def blend_roads(h, h0, rivals):
+    """Height of a pixel between roads. rivals = [(e, y, moved, reach)], one per road (piece of BRANCH samples) in reach: distance from its flat strip, height of its
+    nearest sample, whether that sample is new, moved or cut, and the distance at which it stops to count. Every road clamps the ground h
+    with its own batter; the results are averaged with weights that go to infinity at the road and to zero at its reach, so there is no
+    step where two roads of different height meet. A road that did not move asks for no more than it had in the base map (h0)."""
+    total = height = 0.0
+    for e, y, moved, reach in rivals:
+        lo, hi = y - road_batter(e), y + road_batter(e)
+        if not moved:
+            lo, hi = min(lo, h0), max(hi, h0)
+        w = (max(0.0, reach - e) / (reach * e)) ** 2
+        total += w
+        height += w * min(hi, max(lo, h))
+    return height / total if total > 0 else h
+
+
 def stamp_pads_and_roads(t, roads, pads, old_pads, pinned, newpad):
-    """CG.grade for the new pads and the road samples that moved or whose ground was cut by a pad. Never touches pinned or wet pixels."""
+    """CG.grade for the new pads and the road samples that moved or whose ground was cut by a pad. Never touches pinned or wet pixels.
+    Returns the number of road samples stamped and pixel -> duty (see step_limit)."""
     N = CG.N
-    touched = set()
+    H0 = [array.array("f", row) for row in t.H]
+    touched, duty = set(), {}
     for a in pads:
         close = [(o[1], o[2], o[3], o[4]) for o in old_pads if M.dist((a["x"], a["z"]), (o[1], o[2])) < a["flat"] + o[3] + ZONE]
         for r, c, d in t.disc(a["x"], a["z"], a["flat"] + ZONE):
@@ -241,25 +283,29 @@ def stamp_pads_and_roads(t, roads, pads, old_pads, pinned, newpad):
             if d <= a["flat"] or pinned[k] or t.wet_px(r, c):
                 continue
             e = d - a["flat"]
-            h = min(a["y"] + batter(e), max(a["y"] - batter(e), t.H[r][c]))
-            if h == t.H[r][c]:
+            was = t.H[r][c]
+            clamp = h = min(a["y"] + batter(e), max(a["y"] - batter(e), was))
+            if h == was:
                 continue
+            duty.setdefault(k, []).append(("pad", e))
             for ox, oz, of, oy in close:  # between a new and a base pad of different height: a ramp, not a cliff at the base pad
                 e2 = max(0.0, math.hypot(c * CG.STEP - CG.EXT - ox, r * CG.STEP - CG.EXT - oz) - of)
                 if abs(h - oy) > batter(e2):
-                    h = a["y"] + (oy - a["y"]) * e / (e + e2)
+                    ramp = a["y"] + (oy - a["y"]) * e / (e + e2)
+                    h = min(max(was, clamp), max(min(was, clamp), ramp))  # never further than the batter itself moves the ground
+                    duty[k].append(("pad", e2))
             t.H[r][c] = h
             touched.add(k)
 
     samples, dirty = [], []
-    for rd in roads:
+    for n, rd in enumerate(roads):
         hw = CG.ROAD_HW[rd["kind"]]
         flat = max(hw + 2, 12.0)
         for i, p in enumerate(rd["pts"]):
             if i in rd["span"]:
                 continue
             new = rd["stub"] or abs(rd["y"][i] - rd["y0"][i]) > 0.04 or any(r * N + c in touched for r, c, _ in t.disc(p[0], p[1], flat + 14))
-            samples.append((p, rd["y"][i], flat, new))
+            samples.append((p, rd["y"][i], flat, new, (n, i // BRANCH)))
             if new:
                 dirty.append((p, flat))
     in_core, in_reach = set(), set(touched)
@@ -271,7 +317,7 @@ def stamp_pads_and_roads(t, roads, pads, old_pads, pinned, newpad):
     cells = {(int(p[0] // 160), int(p[1] // 160)) for p, _ in dirty}
     cells = {(a + i, b + j) for a, b in cells for i in range(-2, 3) for j in range(-2, 3)}
     near, core = {}, {}
-    for p, y, flat, new in samples:
+    for p, y, flat, new, piece in samples:
         if (int(p[0] // 160), int(p[1] // 160)) not in cells:
             continue
         for r, c, d in t.disc(p[0], p[1], ROAD_REACH):
@@ -285,23 +331,29 @@ def stamp_pads_and_roads(t, roads, pads, old_pads, pinned, newpad):
                 a[1] += w * y
                 a[2] = min(a[2], d - flat)
             e = d - flat
-            if e > 0 and e < near.get(k, (1e9,))[0]:
-                near[k] = (e, y, new)
-    for k, (e, y, new) in near.items():
+            if e > 0:
+                rivals = near.setdefault(k, {})
+                if piece not in rivals or e < rivals[piece][0]:
+                    rivals[piece] = (e, y, new, ROAD_REACH - flat)
+    for k, rivals in near.items():
         r, c = divmod(k, N)
-        if pinned[k] or newpad[k] or t.wet_px(r, c) or (k in core and core[k][2] <= 0) or not (new or k in touched):
+        if pinned[k] or newpad[k] or t.wet_px(r, c) or (k in core and core[k][2] <= 0):
             continue
-        lim = 0.6 * e + e * e / 150.0
-        t.H[r][c] = min(y + lim, max(y - lim, t.H[r][c]))
+        h = blend_roads(t.H[r][c], H0[r][c], rivals.values())
+        if abs(h - t.H[r][c]) > 1e-4:
+            t.H[r][c] = h
+            duty.setdefault(k, []).append(("road", min(rivals.values())[0]))
     for k, (w, wy, e) in core.items():
         r, c = divmod(k, N)
         if e <= 0 and not pinned[k] and not newpad[k] and not t.wet_px(r, c):
             t.H[r][c] = wy / w
+            duty[k] = [("road", 0.0)]
     for a in pads:
         for r, c, _ in t.disc(a["x"], a["z"], a["flat"]):
             if not pinned[r * N + c] and not t.wet_px(r, c):
                 t.H[r][c] = a["y"]
-    return len(dirty)
+                duty[r * N + c] = [("pad", 0.0)]
+    return len(dirty), duty
 
 
 def road_mask(t, roads, extra=0.0):
@@ -439,6 +491,9 @@ def quantize(H, info):
 
 def write_all(out, Q, mats, info, world, extra, H):
     os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, EXTRA_FILE), "w", encoding="utf-8", newline="\n") as fh:  # first: it marks the folder as ours (refuse_out)
+        json.dump(extra, fh, indent=1, ensure_ascii=False)
+        fh.write("\n")
     hrows = [struct.pack(">%dH" % len(row), *row) for row in Q]
     crows = [b"".join([CG.PAL[v] for v in row]) for row in mats]
     for tl in info["tiles"]:
@@ -450,9 +505,6 @@ def write_all(out, Q, mats, info, world, extra, H):
     with open(os.path.join(out, "import.json"), "w", encoding="utf-8", newline="\n") as fh:
         json.dump(info, fh, indent=1)
     CG.write_world(os.path.join(out, "world.json"), world)
-    with open(os.path.join(out, EXTRA_FILE), "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(extra, fh, indent=1, ensure_ascii=False)
-        fh.write("\n")
     with open(os.path.join(out, "SHA256SUMS.txt"), "w", newline="\n") as fh:
         for f in sorted(M.BASE_FILES + [EXTRA_FILE]):
             fh.write("%s *%s\n" % (M.sha256(os.path.join(out, f)), f))
@@ -494,6 +546,75 @@ def steep_segments(t0, t1, roads):
     return bad, before, worst
 
 
+def broken_steps(H0, H1, duty, skip, tol=0.05):
+    """Pits and spikes: (pixel, neighbour, step, allowed) for every pixel with a new height whose step to a neighbour is larger than in the
+    base map and larger than its own batter builds. skip = pixels of the chains, which are cliffs on purpose. tol covers the 16 bit file."""
+    N = CG.N
+    out = []
+    for r in range(N):
+        if H1[r] == H0[r]:
+            continue
+        for c in range(N):
+            k = r * N + c
+            if abs(H1[r][c] - H0[r][c]) <= tol or k in skip:
+                continue
+            for dr, dc, w in CG.Walk.OFF:
+                rr, cc = r + dr, c + dc
+                if not (0 <= rr < N and 0 <= cc < N) or rr * N + cc in skip:
+                    continue
+                step = abs(H1[r][c] - H1[rr][cc])
+                if step <= abs(H0[r][c] - H0[rr][cc]) + tol:
+                    continue
+                allowed = step_limit(duty.get(k, ()), w * CG.STEP)
+                if step > allowed + tol:
+                    out.append((k, rr * N + cc, step, max(allowed, abs(H0[r][c] - H0[rr][cc]))))
+    return out
+
+
+def split_exempt(bad, wet, pinned, exempt=None):
+    """(steps that count, exemption name -> its steps) of the result of broken_steps."""
+    left, used = [], {}
+    for item in bad:
+        r, c = divmod(item[0], CG.N)
+        x, z = c * CG.STEP - CG.EXT, r * CG.STEP - CG.EXT
+        for name, x0, z0, x1, z1, which, _ in EXEMPT if exempt is None else exempt:
+            if x0 <= x <= x1 and z0 <= z <= z1 and (which == "any" or (which == "wet" and wet(item[1])) or (which == "pinned" and pinned[item[1]])):
+                used.setdefault(name, []).append(item)
+                break
+        else:
+            left.append(item)
+    return left, used
+
+
+def step_summary(bad, places=8):
+    """Number of pixels, largest excess over the limit and the worst places at least 150 studs apart."""
+    if not bad:
+        return "0 pixels"
+    worst = []
+    for k, _, step, allowed in sorted(bad, key=lambda q: q[3] - q[2]):
+        at = (int((k % CG.N) * CG.STEP - CG.EXT), int((k // CG.N) * CG.STEP - CG.EXT))
+        if len(worst) < places and all(M.dist(at, q[0]) >= 150 for q in worst):
+            worst.append((at, "step %.1f, allowed %.1f" % (step, allowed)))
+    return "%d pixels, most %.1f studs over the limit; worst places %s" % (len({q[0] for q in bad}), max(q[2] - q[3] for q in bad), worst)
+
+
+def zone_change(H0, H1, zone):
+    """(pixels in the reserve of a kit zone, pixels with a new height, largest change)."""
+    x, z, w, d = M.zone_rect(zone)
+    diff = [abs(H1[r][c] - H0[r][c]) for r in range(CG.N) if abs(r * CG.STEP - CG.EXT - z) <= d / 2
+            for c in range(CG.N) if abs(c * CG.STEP - CG.EXT - x) <= w / 2]
+    return len(diff), sum(v > 0.05 for v in diff), max(diff, default=0.0)
+
+
+def refuse_out(out):
+    """Reason why a folder must not be written to, or None: map files without EXTRA_FILE are somebody's source data, not an earlier output."""
+    if inside_dir(out, M.OUT):
+        return "the output folder must not lie in docs/maps/masterplan"
+    if any(os.path.exists(os.path.join(out, f)) for f in M.BASE_FILES) and not os.path.exists(os.path.join(out, EXTRA_FILE)):
+        return "%s holds map files but no %s: not an output of this script" % (out, EXTRA_FILE)
+    return None
+
+
 def inside_dir(path, folder):
     path, folder = (os.path.normcase(os.path.realpath(p)) for p in (path, folder))
     return path == folder or path.startswith(folder + os.sep)
@@ -501,8 +622,9 @@ def inside_dir(path, folder):
 
 def build(out):
     N = CG.N
-    if inside_dir(out, M.OUT):
-        sys.exit("the output folder must not lie in docs/maps/masterplan")
+    reason = refuse_out(out)
+    if reason:
+        sys.exit(reason)
     results = []
 
     def check(name, ok, detail=""):
@@ -537,7 +659,7 @@ def build(out):
     print("     pads off their mean ground: " + ", ".join("%s %+.1f" % (a["id"], a["y"] - a["want"]) for a in sorted(pads, key=lambda a: -abs(a["y"] - a["want"]))[:8]))
 
     CG.log("cut and fill")
-    n = stamp_pads_and_roads(t, roads, pads, old, pinned, newpad)
+    n, duty = stamp_pads_and_roads(t, roads, pads, old, pinned, newpad)
     paint(t, mats, roads, pads, pinned, road_mask(t, base))
     print("     %d road samples stamped again" % n)
     CG.log("mountain chains")
@@ -570,6 +692,13 @@ def build(out):
     check("water and lava unchanged", not any(t0.wet_px(k // N, k % N) for k in changed))
     H1, _ = M.load_heights(out)
     t1 = ground(H1, lava)
+    left, used = split_exempt(broken_steps(H0, H1, duty, foot), lambda k: t0.wet_px(k // N, k % N), pinned)
+    for name, _, _, _, _, which, why in EXEMPT:
+        print("     exempt, %s (%s neighbours; %s): %s" % (name, which, why, step_summary(used.get(name, []), 1)))
+    check("no pit or spike: steps of changed pixels within the base step or their batter", not left, step_summary(left))
+    for z in P.zones:
+        if z["id"] == "z_zwerg_festung2":
+            print("     zone reserve %s: %d of %d pixels change their height, most %.1f studs" % ((z["id"],) + tuple(zone_change(H0, H1, z)[i] for i in (1, 0, 2))))
     uneven, wet = [], []
     for a in pads:
         cells = [(r, c) for r, c, _ in t.disc(a["x"], a["z"], a["flat"]) if not pinned[r * N + c]]
