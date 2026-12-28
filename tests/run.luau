@@ -2712,6 +2712,24 @@ local enemyComboSubject = {
 for _, case in ipairs(require("./shared/EnemyComboCases")) do
 	table.insert(suites, { case = case, subject = enemyComboSubject })
 end
+-- Directional mobs (Studio-only prototype): the mind, the real blows of vendor Mobs and the client arrow.
+for _, case in ipairs(require("./shared/DirectionalMobCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			moves = enemyMindModules.EnemyMoves,
+			world = enemyMindSubject.world,
+			rules = directionalMeleeRules,
+			windup = enemyBlowRule,
+			incoming = function(): any
+				return loadPure("src/shared/SurvivorCore/systems/IncomingDamage.luau", "IncomingDamage")
+			end,
+			roblox = roblox,
+			read = fs.readFile,
+			piece = enemyComboSubject.piece,
+		},
+	})
+end
 -- Knockback: the pure rules, and the real pieces of the server script and of vendor Mobs between a hit and the brain.
 local knockbackSubject = {
 	load = function(): any

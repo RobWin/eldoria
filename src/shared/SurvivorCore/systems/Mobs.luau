@@ -210,13 +210,15 @@ local function playMobAnim(s: any, state: string)
 	end
 end
 
--- Damage the target and fire the `mob:attack` lifecycle (Hooks + Reactions + EventBridge).
-local function landHit(s: any, target: Player, position: Vector3, attackDamage: number)
+-- Damage the target and fire the `mob:attack` lifecycle (Hooks + Reactions + EventBridge). `direction` only in the
+-- directional melee prototype, else nil.
+local function landHit(s: any, target: Player, position: Vector3, attackDamage: number, direction: string?)
 	local hum = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
 	-- Incoming-damage hook (i-frames, shield block, armor): mitigated once, when the hit resolves. `position` is
 	-- the victim's; the block arc needs the mob's. The model goes last: the hook may know this very mob (quest guard).
 	local root = mobRoot(s.model)
-	local dealt = IncomingDamage.apply(target, attackDamage, "mob", root and root.Position, nil, s.model)
+	local dealt =
+		IncomingDamage.apply(target, attackDamage, "mob", root and root.Position, direction, s.model)
 	if hum and hum.Health > 0 then
 		hum:TakeDamage(dealt)
 	end
@@ -315,7 +317,7 @@ local function resolveWindup(s: any, token: number, target: Player, blow: any)
 		local hit, victimRoot = lands(s, root, victim, blow)
 		if hit and victimRoot then
 			landed = true
-			landHit(s, victim, victimRoot.Position, blow.damage)
+			landHit(s, victim, victimRoot.Position, blow.damage, blow.direction)
 		end
 	end
 	if not landed then
@@ -336,14 +338,16 @@ local function shownMove(id: any): string?
 	return if type(id) == "string" then id else nil
 end
 
--- Turns to the target (unless `keepFacing`) and shows the beginning of a blow (`mob:windup`).
+-- Turns to the target (unless `keepFacing`) and shows the beginning of a blow (`mob:windup`). With a `direction` the
+-- clients also get it and then its own stamp (EldoriaAttackDirection); the port's stamp exists on some rigs only.
 local function windUp(
 	s: any,
 	target: Player,
 	targetRoot: BasePart,
 	windup: number,
 	moveId: any,
-	keepFacing: boolean?
+	keepFacing: boolean?,
+	direction: string?
 )
 	local root = mobRoot(s.model)
 	if root and not keepFacing then
@@ -356,6 +360,10 @@ local function windUp(
 	end
 	s.model:SetAttribute("AttackWindup", windup) -- the client animation lasts as long as the wind-up
 	s.model:SetAttribute("AttackMove", shownMove(moveId)) -- before the hook, which stamps the blow
+	if direction ~= nil then
+		s.model:SetAttribute("AttackDirection", direction)
+		s.model:SetAttribute("AttackDirectionStamp", Workspace:GetServerTimeNow())
+	end
 	playMobAnim(s, "attack")
 	Hooks.run("mob:windup", {
 		instance = s.model,
@@ -378,8 +386,8 @@ end
 
 -- For the brain: one blow at a player. move = { id?, windup?, reach?, damage (factor), sweep?, dash? }; a missing value
 -- is the mob type's own. After a dash it does not turn to the target any more. The blow resolves after the wind-up via task.delay (land -> `mob:attack`, else `mob:whiff`).
--- False when the mob cannot strike now.
-function Mobs.strike(model: Model, target: Player, move: any): boolean
+-- direction: where the blow comes from, only in the directional melee prototype. False when the mob cannot strike now.
+function Mobs.strike(model: Model, target: Player, move: any, direction: string?): boolean
 	local s, targetRoot = strikeTarget(model, target)
 	if not s or not targetRoot then
 		return false
@@ -388,20 +396,21 @@ function Mobs.strike(model: Model, target: Player, move: any): boolean
 	s.winding = true
 	local token = (s.windToken or 0) + 1
 	s.windToken = token
-	windUp(s, target, targetRoot, windup, move.id, move.dash ~= nil)
+	windUp(s, target, targetRoot, windup, move.id, move.dash ~= nil, direction)
 	task.delay(windup, resolveWindup, s, token, target, {
 		reach = move.reach or s.attackReach,
 		damage = math.max(1, math.round(s.attackDamage * (move.damage or 1))),
 		sweep = move.sweep == true,
+		direction = direction,
 	})
 	return true
 end
 
 -- For the brain: only the beginning of a blow; nothing resolves.
-function Mobs.feint(model: Model, target: Player, windup: number)
+function Mobs.feint(model: Model, target: Player, windup: number, direction: string?)
 	local s, targetRoot = strikeTarget(model, target)
 	if s and targetRoot then
-		windUp(s, target, targetRoot, windup, "feint")
+		windUp(s, target, targetRoot, windup, "feint", nil, direction)
 	end
 end
 

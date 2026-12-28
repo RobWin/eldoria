@@ -603,13 +603,14 @@ function Port.setWeaponResolver(fn)
 	return true
 end
 
--- Installs the mind of the enemies: create(mobs) -> brain (EnemyHost.new, ADR 0026). Before the first adoptEnemy.
+-- Installs the mind of the enemies: create(mobs, directional) -> brain (EnemyHost.new, ADR 0026); directional = the
+-- Studio-only directional melee is on. Before the first adoptEnemy.
 -- Returns false before Port.startCombat succeeded.
 function Port.setEnemyMind(create)
 	if not combatStarted or Mobs == nil or type(create) ~= "function" then
 		return false
 	end
-	Mobs.setBrain(create(Mobs))
+	Mobs.setBrain(create(Mobs, directionalMelee))
 	return true
 end
 
