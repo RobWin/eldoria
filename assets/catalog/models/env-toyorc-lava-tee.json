@@ -1,0 +1,27 @@
+{
+  "id": "env-toyorc-lava-tee",
+  "summary": "Basalt-banked lava channel T junction, ports at the front, the back and the right side, crust plates, three nested glow tones; lava ports: bed z = 0.6, half width 6.2, middle of a footprint side (same as ENV-610 and ENV-672 to 675 of feat/robelior-mountains).",
+  "category": "terrain",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "channel",
+    "landscape",
+    "lava",
+    "modular",
+    "orc",
+    "toy",
+    "volcano"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "footprint on the 32 stud lava grid, bed 0.6 above the ground",
+    "maxSlopeDeg": 0,
+    "goesWith": [
+      "env-toyorc-platform",
+      "env-toyorc-rope-bridge"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-lava-tee.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed."
+}
