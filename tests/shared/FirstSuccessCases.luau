@@ -846,7 +846,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "first success steps: objective, sub-line and device hint per step, all in German and English",
+		name = "first success steps: objective and sub-line per step, all in German and English",
 		run = function(s)
 			local r = s.rules
 			check(
@@ -855,18 +855,14 @@ local cases: { Case } = {
 			)
 			for _, step in { "guard", "chest", "exit", "exit_far" } do
 				local keys = { r.objectiveKey(step), r.subKey(step) }
-				for _, device in { "mouse", "touch", "gamepad" } do
-					table.insert(keys, r.hintKey(step, device))
-				end
-				check(#keys == 5, step .. " has every key")
+				check(#keys == 2, step .. " has every key")
 				for _, key in keys do
 					local entry = s.loc.CATALOG[key]
 					check(entry and entry.en and entry.de, "German and English: " .. key)
 				end
 			end
 			check(r.subKey("guard") == "mission.first.guard_sub", "he guards the chest")
-			check(r.hintKey("guard", nil) == r.hintKey("guard", "mouse"), "unknown device counts as mouse")
-			check(r.hintKey("done", "mouse") == nil and r.subKey(nil) == nil, "no step, no line")
+			check(r.objectiveKey("done") == nil and r.subKey(nil) == nil, "no step, no line")
 			for _, name in { "exit_name", "exit_action", "sign", "result", "result_pending", "result_next" } do
 				local entry = s.loc.CATALOG["mission.first." .. name]
 				check(entry and entry.en and entry.de, "German and English: " .. name)
@@ -1110,7 +1106,11 @@ local cases: { Case } = {
 				has(client, '"EldoriaMissionResult"') and has(client, "UserInputService.PreferredInput"),
 				"client"
 			)
-			check(not has(client, "FireServer"), "the client sends nothing")
+			check(
+				select(2, string.gsub(client, "FireServer", "")) == 1
+					and has(client, "remote:FireServer(not tutorialOn())"),
+				"the client sends the tutorial switch and nothing else"
+			)
 			check(
 				has(client, "local lastStep: any = player:GetAttribute(STEP_ATTRIBUTE)")
 					and has(client, "if afterLoot and lastStep ~= step then"),

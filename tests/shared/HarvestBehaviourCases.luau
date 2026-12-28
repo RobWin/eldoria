@@ -40,6 +40,7 @@ local ELDORIA = {
 	"DirectionalMeleeConfig",
 	"DirectionalMeleeRules", -- after BlockRules, which it requires
 	"EquipmentCore",
+	"FirstSuccessConfig",
 }
 local TAG = "Gatherable"
 

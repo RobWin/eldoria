@@ -1,13 +1,17 @@
 --[[
 	Eldoria - starter mission "Erster Erfolg" (issue #443), client presentation only.
 	Reads the player attribute EldoriaMissionStep ("guard", "chest", "exit", "exit_far") that the server sets on the local
-	player only for the mission of that player, and shows an objective card (objective, a sub-line, a hint for the input
-	device in use) and, right after the loot, a short "Erfolg!" banner before the exit objective. The attribute
+	player only for the mission of that player, and shows an objective card (objective, a sub-line or the tutorial hint,
+	the tutorial switch) and, right after the loot, a short "Erfolg!" banner before the exit objective. The attribute
 	EldoriaMissionResult (an item id, set by the server only for a real extraction) shows the result card for a while.
 	Only one of the three is visible at a time; all sit in the free band of the run panel (UiLayout.RUN_PANEL_TOP, 52 px high); the text wraps and scales down
 	inside its box, so nothing is cut off. On touch devices UiLayout.missionLayout keeps clear of the run chip at the
-	right edge. Texts come from the Loc catalog. No input is needed and nothing is sent. Without the attribute nothing
-	is shown and nothing runs.
+	right edge. Texts come from the Loc catalog. Without the attribute nothing is shown and nothing runs.
+
+	Mini tutorial: while the server-owned attribute EldoriaTutorial is true, TutorialRules picks a hint (with the real
+	keys of the device in use) and TutorialGuide points at the guard or the chest (beam, highlight, edge arrow). The button
+	on the card, Y and D-Pad up ask the server for the other setting (one boolean, the only thing sent); the attribute
+	alone decides what is shown. Off, the end of the mission or a lost character removes every aid.
 
 	Also here: the sample mood (SampleMood). While the character is near the hand-built start area
 	workspace.VierReiche.StartSample (only in the place; centre = its SampleSpot_Start part) and the run has begun and
@@ -16,6 +20,9 @@
 	original values come back when the character leaves. Without that area nothing is done.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
+local GuiService = game:GetService("GuiService")
+local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,12 +34,25 @@ local FirstSuccessRules = require(Eldoria:WaitForChild("FirstSuccessRules"))
 local FirstSuccessConfig = require(Eldoria:WaitForChild("FirstSuccessConfig"))
 local Loc = require(Eldoria:WaitForChild("Loc"))
 local UiLayout = require(Eldoria:WaitForChild("UiLayout"))
+local ExpeditionNav = require(Eldoria:WaitForChild("ExpeditionNav"))
+local HealingUse = require(Eldoria:WaitForChild("HealingUse"))
+local TutorialRules = require(Eldoria:WaitForChild("TutorialRules"))
+local QuickHeal = require(script.Parent:WaitForChild("QuickHeal"))
 local SampleMood = require(script.Parent:WaitForChild("SampleMood"))
+local TutorialGuide = require(script.Parent:WaitForChild("TutorialGuide"))
 
 local STEP_ATTRIBUTE = "EldoriaMissionStep"
 local RESULT_ATTRIBUTE = "EldoriaMissionResult"
 local BANNER_SECONDS = 6
 local RESULT_SECONDS = 20
+local TUTORIAL_ATTRIBUTE = FirstSuccessConfig.TUTORIAL_ATTRIBUTE
+local TARGET_ATTRIBUTE = FirstSuccessConfig.TARGET_ATTRIBUTE
+local SWITCH_KEY = Enum.KeyCode.Y -- unused elsewhere in the game
+local SWITCH_BUTTON = Enum.KeyCode.DPadUp
+local TICK_SECONDS = 0.25 -- between two looks at distance, health and streamed-in models while the tutorial shows
+local MOVED_STUDS = 4
+local HINT_COLOR = Color3.fromRGB(215, 210, 200)
+local HINT_COLOR_EMPHASISED = Color3.fromRGB(255, 170, 80)
 local player = Players.LocalPlayer
 
 local gui = Instance.new("ScreenGui")
@@ -86,12 +106,31 @@ local function makeCard(name: string): Card
 	}
 	card.sub.Font = Enum.Font.GothamMedium
 	card.last.Font = Enum.Font.GothamMedium
-	card.last.TextColor3 = Color3.fromRGB(215, 210, 200)
+	card.last.TextColor3 = HINT_COLOR
 	return card
 end
 
 local objective = makeCard("Objective")
 local result = makeCard("Result")
+
+-- The tutorial switch: part of the objective card, so it stays reachable while the tutorial is off.
+local switch = Instance.new("TextButton")
+switch.Name = "TutorialSwitch"
+switch.BackgroundColor3 = Color3.fromRGB(58, 50, 38)
+switch.BorderSizePixel = 0
+switch.Selectable = true
+switch.Font = Enum.Font.GothamBold
+switch.TextColor3 = Color3.fromRGB(240, 220, 160)
+switch.TextScaled = true
+switch.TextWrapped = true
+switch.Parent = objective.frame
+local switchCorner = Instance.new("UICorner")
+switchCorner.CornerRadius = UDim.new(0, 6)
+switchCorner.Parent = switch
+local switchText = Instance.new("UITextSizeConstraint")
+switchText.MaxTextSize = 13
+switchText.MinTextSize = 7
+switchText.Parent = switch
 
 local banner = boxed("Banner")
 local bannerTitle = makeLabel(banner, "Title", UiLayout.MISSION_TITLE_TEXT, 12)
@@ -119,6 +158,10 @@ local function device(): string
 	return "mouse"
 end
 
+local function tutorialOn(): boolean
+	return player:GetAttribute(TUTORIAL_ATTRIBUTE) == true
+end
+
 -- The run chip (EldoriaExpedition, DeviceSafeInsets) sits at the right edge; this GUI uses the default insets, whose
 -- right edge is never right of the device-safe one, so a zero offset only reserves more room than needed.
 local function layout()
@@ -129,40 +172,294 @@ local function layout()
 		frame.Position = UDim2.fromOffset(band.x, band.y)
 		frame.Size = UDim2.fromOffset(band.w, band.h)
 	end
-	local function place(label: TextLabel, row: { y: number, h: number }?)
+	local function place(label: TextLabel, row: { y: number, h: number }?, width: number)
 		label.Visible = row ~= nil
 		if row then
 			label.Position = UDim2.fromOffset(6, row.y)
-			label.Size = UDim2.new(1, -12, 0, row.h)
+			label.Size = UDim2.fromOffset(width, row.h)
 		end
 	end
-	for _, card in ipairs({ objective, result }) do
-		place(card.title, rows.title)
-		place(card.sub, rows.sub)
-		place(card.last, rows.last)
+	local function placeCard(card: Card, cardRows: UiLayout.MissionCard, width: number)
+		place(card.title, cardRows.title, width)
+		place(card.sub, cardRows.sub, width)
+		place(card.last, cardRows.last, width)
 	end
+	placeCard(result, rows, band.w - 12)
+	local card = UiLayout.missionObjective(band.w, tutorialOn())
+	placeCard(objective, card.rows, card.textWidth)
+	switch.Position = UDim2.fromOffset(card.switch.x, card.switch.y)
+	switch.Size = UDim2.fromOffset(card.switch.w, card.switch.h)
 	bannerTitle.Position = UDim2.fromOffset(6, 2)
 	bannerTitle.Size = UDim2.new(1, -12, 0, view.titleHeight)
 	bannerDetail.Position = UDim2.fromOffset(6, 2 + view.titleHeight)
 	bannerDetail.Size = UDim2.new(1, -12, 1, -(4 + view.titleHeight))
 end
 
+-- ===== mini tutorial =====
+
+local function keyLabel(key: Enum.KeyCode): string
+	return TutorialRules.keyLabel(UserInputService:GetStringForKeyCode(key), key.Name)
+end
+
+-- The controls as they are bound today: walking by Roblox's PlayerModule, the weapon by EldoriaHotbar (1, or RB for the
+-- next one), the attack by Tool.Activated, healing by EldoriaClient (G) and hotbar slot 4, the inventory by EldoriaClient
+-- (B). Both prompts of the mission keep the ProximityPrompt defaults (E, X). The healing slot and the inventory have no
+-- gamepad button of their own: the Select button starts Roblox's UI selection.
+local function hintArgs(where: string): { [string]: string }
+	local gamepad = where == "gamepad"
+	return {
+		keys = keyLabel(Enum.KeyCode.W) .. keyLabel(Enum.KeyCode.A) .. keyLabel(Enum.KeyCode.S) .. keyLabel(
+			Enum.KeyCode.D
+		),
+		weapon = keyLabel(if gamepad then Enum.KeyCode.ButtonR1 else Enum.KeyCode.One),
+		attack = keyLabel(Enum.KeyCode.ButtonR2),
+		heal = keyLabel((Enum.KeyCode :: any)[HealingUse.KEY_NAME]),
+		slot = tostring(HealingUse.HOTBAR_SLOT),
+		use = keyLabel(if gamepad then Enum.KeyCode.ButtonX else Enum.KeyCode.E),
+		inventory = keyLabel(Enum.KeyCode.B),
+		select = keyLabel(Enum.KeyCode.ButtonSelect),
+	}
+end
+
+local guide = TutorialGuide.new(player)
+local exits: { ExpeditionNav.Point } = {}
+local stepSince = os.clock()
+local walkedFrom: Vector3? = nil
+local moved = false
+local inventoryOpened = false
+local found: Model? = nil -- the streamed-in guard or chest of the current target
+
+local function readExits()
+	exits = ExpeditionNav.parse(player:GetAttribute("ExpeditionExtractPoints"), function(json: string): any
+		return HttpService:JSONDecode(json)
+	end)
+end
+
+local function findGuard(): Model?
+	local enemies = workspace:FindFirstChild("Enemies")
+	for _, model in ipairs(if enemies then enemies:GetChildren() else {}) do
+		if
+			model:IsA("Model")
+			and model:GetAttribute(FirstSuccessConfig.GUARD_OWNER_ATTRIBUTE) == player.UserId
+			and model:FindFirstChild("HumanoidRootPart")
+		then
+			return model
+		end
+	end
+	return nil
+end
+
+-- The chest at the server's target: the static sample chest or a built one in the own mission folder.
+local function findChest(target: Vector3): Model?
+	local models: { Model } = {}
+	local candidates: { TutorialRules.Candidate } = {}
+	local function consider(model: Instance?, sample: boolean)
+		if model == nil or not model:IsA("Model") then
+			return
+		end
+		local visible = false
+		for _, part in ipairs(model:GetDescendants()) do
+			if part:IsA("BasePart") and part.Transparency < 1 then
+				visible = true
+				break
+			end
+		end
+		local at = model:GetBoundingBox().Position
+		table.insert(models, model)
+		table.insert(candidates, { x = at.X, y = at.Y, z = at.Z, sample = sample, visible = visible })
+	end
+	local realm = workspace:FindFirstChild("VierReiche")
+	local area = realm and realm:FindFirstChild(FirstSuccessConfig.SAMPLE_MODEL)
+	consider(area and area:FindFirstChild(FirstSuccessConfig.SAMPLE_CHEST_MODEL), true)
+	local root = workspace:FindFirstChild("FirstSuccess")
+	local own = root and root:FindFirstChild("FirstSuccess_" .. player.UserId)
+	for _, child in ipairs(if own then own:GetChildren() else {}) do
+		if child.Name == "FirstSuccessChest" then
+			consider(child, false)
+		end
+	end
+	local index = TutorialRules.pickChest(candidates, target.X, target.Y, target.Z)
+	return if index then models[index] else nil
+end
+
+local function inventoryVisible(): boolean
+	for _, panel in ipairs(CollectionService:GetTagged("EldoriaCursorPanel")) do
+		if
+			(panel.Name == "InventoryGridPanel" or panel.Name == "InventoryListPanel")
+			and panel:IsA("GuiObject")
+			and panel.Visible
+		then
+			return true
+		end
+	end
+	return false
+end
+
+-- One look at the world: the hint on the card and what the guide points at.
+local function advise()
+	local step = player:GetAttribute(STEP_ATTRIBUTE)
+	local target = player:GetAttribute(TARGET_ATTRIBUTE)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local position = if root and root:IsA("BasePart") then root.Position else nil
+
+	if position and not moved then
+		walkedFrom = walkedFrom or position
+		moved = (position - (walkedFrom :: Vector3)).Magnitude > MOVED_STUDS
+	end
+	local atExit = step == "exit" or step == "exit_far"
+	if atExit and not inventoryOpened then
+		inventoryOpened = inventoryVisible()
+	end
+
+	local place: Vector3? = nil
+	local moving: BasePart? = nil
+	if typeof(target) == "Vector3" then
+		place = target
+		if found == nil or found.Parent == nil then
+			found = if step == "guard" then findGuard() elseif step == "chest" then findChest(target) else nil
+		end
+		local guardRoot = if step == "guard" and found then found:FindFirstChild("HumanoidRootPart") else nil
+		if guardRoot and guardRoot:IsA("BasePart") then
+			moving = guardRoot
+			place = guardRoot.Position
+		end
+	end
+	local distance: number? = nil
+	if position and atExit then
+		local _, studs = ExpeditionNav.nearest(exits, position.X, position.Z)
+		distance = studs
+	elseif position and place then
+		distance = (place - position).Magnitude
+	end
+
+	local advice = TutorialRules.decide({
+		enabled = tutorialOn(),
+		step = step,
+		moved = moved,
+		distance = distance,
+		healthFraction = if humanoid and humanoid.MaxHealth > 0
+			then humanoid.Health / humanoid.MaxHealth
+			else nil,
+		canHeal = QuickHeal.count() > 0
+			and QuickHeal.cooldownFraction() == 0
+			and character ~= nil
+			and character:GetAttribute(HealingUse.ITEM_ATTRIBUTE) == nil,
+		inventoryOpened = inventoryOpened,
+		extracting = player:GetAttribute("ExpeditionChannelEndsAt") ~= nil,
+		seconds = os.clock() - stepSince,
+	})
+	if advice.hint then
+		local where = device()
+		objective.last.Text = text(TutorialRules.locKey(advice.hint, where), hintArgs(where))
+	end
+	objective.last.TextColor3 = if advice.emphasised then HINT_COLOR_EMPHASISED else HINT_COLOR
+	if advice.target and place then
+		guide.show({
+			position = place,
+			model = found,
+			moving = moving,
+			name = text("mission.tutorial.target_" .. advice.target),
+			emphasised = advice.emphasised,
+		})
+	else
+		guide.clear()
+	end
+end
+
+-- Runs only while the tutorial is on and a mission step is set; otherwise nothing of it exists.
+local frameConnection: RBXScriptConnection? = nil
+local sinceTick = 0
+local function runTutorial(active: boolean)
+	if active then
+		sinceTick = 0
+		advise()
+		if frameConnection == nil then
+			frameConnection = RunService.RenderStepped:Connect(function(dt: number)
+				sinceTick += dt
+				if sinceTick >= TICK_SECONDS then
+					sinceTick = 0
+					advise()
+				else
+					guide.step()
+				end
+			end)
+		end
+		return
+	end
+	if frameConnection then
+		frameConnection:Disconnect()
+		frameConnection = nil
+	end
+	found = nil
+	guide.clear()
+end
+
+-- Intent only; the attribute that the server sets decides.
+local function askSwitch()
+	local remote = Eldoria:FindFirstChild(FirstSuccessConfig.TUTORIAL_REMOTE)
+	if remote and remote:IsA("RemoteEvent") and player:GetAttribute(STEP_ATTRIBUTE) ~= nil then
+		remote:FireServer(not tutorialOn())
+	end
+end
+switch.Activated:Connect(askSwitch)
+
+local switchContext = Instance.new("InputContext")
+switchContext.Name = "EldoriaTutorialContext"
+switchContext.Enabled = false -- only during the mission
+switchContext.Sink = false
+switchContext.Parent = ReplicatedStorage
+local function switchAction(name: string, key: Enum.KeyCode, blocked: () -> boolean)
+	local action = Instance.new("InputAction")
+	action.Name = name
+	action.Type = Enum.InputActionType.Bool
+	action.Parent = switchContext
+	local binding = Instance.new("InputBinding")
+	binding.KeyCode = key
+	binding.Parent = action
+	action.Pressed:Connect(function()
+		if not blocked() then
+			askSwitch()
+		end
+	end)
+end
+switchAction("ToggleTutorialKey", SWITCH_KEY, function(): boolean
+	return UserInputService:GetFocusedTextBox() ~= nil -- typing in the chat
+end)
+switchAction("ToggleTutorialPad", SWITCH_BUTTON, function(): boolean
+	return GuiService.SelectedObject ~= nil -- the D-Pad moves the UI selection then
+end)
+
+-- ===== card =====
+
 -- Texts and visibility from the current state; starts no timer.
 local function refresh()
 	local step = player:GetAttribute(STEP_ATTRIBUTE)
 	local key = FirstSuccessRules.objectiveKey(step)
+	local on = tutorialOn()
 	if key then
 		local subKey = FirstSuccessRules.subKey(step)
-		local hintKey = FirstSuccessRules.hintKey(step, device())
+		local sub = if subKey then text(subKey) else ""
 		objective.title.Text = text(key)
-		objective.sub.Text = if subKey then text(subKey) else ""
-		objective.last.Text = if hintKey then text(hintKey) else ""
+		objective.sub.Text = sub
+		-- With the tutorial off there is no hint: the sub-line stands alone (in the last row of a narrow card).
+		local narrow = UiLayout.missionObjective(objective.frame.Size.X.Offset, false).rows.sub == nil
+		objective.last.Text = if not on and narrow then sub else ""
+		objective.last.TextColor3 = HINT_COLOR
+		local where = device()
+		local shown = text(if on then "mission.tutorial.switch_on" else "mission.tutorial.switch_off")
+		switch.Text = if where == "touch"
+			then shown
+			else shown .. "\n[" .. keyLabel(if where == "gamepad" then SWITCH_BUTTON else SWITCH_KEY) .. "]"
 	end
 	result.frame.Visible = resultUp
 	banner.Visible = bannerUp and not resultUp
 	objective.frame.Visible = key ~= nil and not bannerUp and not resultUp
 	gui.Enabled = resultUp or bannerUp or key ~= nil
+	switchContext.Enabled = key ~= nil
 	layout()
+	runTutorial(on and key ~= nil)
 end
 
 local function stepChanged()
@@ -183,6 +480,16 @@ local function stepChanged()
 	elseif not afterLoot then
 		bannerTurn += 1
 		bannerUp = false -- the run ended: nothing is claimed any more
+	end
+	if step ~= lastStep then
+		stepSince = os.clock()
+		found = nil
+		if step == "guard" then
+			moved, walkedFrom = false, nil
+		end
+		if not afterLoot then
+			inventoryOpened = false
+		end
 	end
 	lastStep = step
 	refresh()
@@ -211,7 +518,23 @@ end
 player:GetAttributeChangedSignal(STEP_ATTRIBUTE):Connect(stepChanged)
 player:GetAttributeChangedSignal(RESULT_ATTRIBUTE):Connect(resultChanged)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	layout() -- first: refresh reads the width of the card
+	refresh()
+end)
+player:GetAttributeChangedSignal(TUTORIAL_ATTRIBUTE):Connect(refresh)
+player:GetAttributeChangedSignal(TARGET_ATTRIBUTE):Connect(function()
+	found = nil
+	refresh()
+end)
+player:GetAttributeChangedSignal("ExpeditionExtractPoints"):Connect(readExits)
+player.CharacterRemoving:Connect(guide.clear)
+script.Destroying:Once(function()
+	runTutorial(false)
+	switchContext:Destroy()
+end)
+readExits()
+layout()
 stepChanged()
 resultChanged()
 

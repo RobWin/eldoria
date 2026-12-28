@@ -1496,6 +1496,9 @@ UiLayout.MISSION_TITLE_HEIGHT = 22
 UiLayout.MISSION_TITLE_TEXT = 20
 UiLayout.MISSION_DETAIL_TEXT = 13
 UiLayout.MISSION_CARD_NARROW = 260 -- below this width a card shows its title and one wrapped line
+UiLayout.MISSION_SWITCH_HEIGHT = 44 -- the tutorial switch on the objective card: a finger's size
+UiLayout.MISSION_SWITCH_WIDTH = 76
+UiLayout.MISSION_SWITCH_WIDTH_NARROW = 44
 
 export type MissionLayout = {
 	objective: Rect,
@@ -1541,6 +1544,26 @@ function UiLayout.missionCard(width: any): MissionCard
 		return { title = { y = 1, h = 20 }, sub = { y = 21, h = 15 }, last = { y = 36, h = 15 } }
 	end
 	return { title = { y = 1, h = 25 }, sub = nil, last = { y = 26, h = 25 } }
+end
+
+-- The objective card with the tutorial switch at its right end: the switch and the width left for the text beside it.
+-- With `hints` the tutorial hint takes the room of the two smaller lines, so it can wrap. Relative to the card.
+export type MissionObjective = { rows: MissionCard, switch: Rect, textWidth: number }
+
+function UiLayout.missionObjective(width: any, hints: boolean): MissionObjective
+	local w = if finite(width) then math.max(0, width :: number) else 0
+	local wide = w >= UiLayout.MISSION_CARD_NARROW
+	local switchW = if wide then UiLayout.MISSION_SWITCH_WIDTH else UiLayout.MISSION_SWITCH_WIDTH_NARROW
+	switchW = math.min(switchW, w)
+	local switchH = UiLayout.MISSION_SWITCH_HEIGHT
+	local x = math.max(0, w - switchW - 4)
+	return {
+		rows = if wide and hints
+			then { title = { y = 1, h = 20 }, sub = nil, last = { y = 21, h = 30 } }
+			else UiLayout.missionCard(w),
+		switch = { x = x, y = (UiLayout.RUN_PANEL_HEIGHT - switchH) / 2, w = switchW, h = switchH },
+		textWidth = math.max(0, x - 6 - 4), -- 6 px left of the text, 4 px between the text and the switch
+	}
 end
 
 return UiLayout
