@@ -3703,6 +3703,17 @@ for _, case in ipairs(require("./shared/KitRulesCases")) do
 	})
 end
 
+-- Robelior human kit: generated manifest fragments (base and fit-reference knight).
+local robeliorBase = loadPure("src/server/KitManifestRobeliorHumanM.luau", "KitManifestRobeliorHumanM")
+local robeliorKnight =
+	loadPure("src/server/KitManifestRobeliorHumanMKnight.luau", "KitManifestRobeliorHumanMKnight")
+for _, case in ipairs(require("./shared/KitManifestRobeliorCases")) do
+	table.insert(
+		suites,
+		{ case = case, subject = { rules = kitRules, base = robeliorBase, knight = robeliorKnight } }
+	)
+end
+
 -- Bandit kit: generated manifest, every slot of it.
 local banditManifest = loadPure("src/server/KitManifestBandit.luau", "KitManifestBandit")
 for _, case in ipairs(require("./shared/KitManifestBanditCases")) do
@@ -3727,7 +3738,8 @@ local figureSubject = {
 						KitManifest = kitManifest,
 						KitManifestHumanM = humanKits.human_m.manifest,
 						KitManifestHumanF = humanKits.human_f.manifest,
-						KitManifestBandit = banditManifest,
+						KitManifestRobeliorHumanM = robeliorBase,
+						KitManifestRobeliorHumanMKnight = robeliorKnight,
 						KitRules = kitRules,
 					},
 				},
@@ -3737,7 +3749,8 @@ local figureSubject = {
 							or module == kitManifest
 							or module == humanKits.human_m.manifest
 							or module == humanKits.human_f.manifest
-							or module == banditManifest
+							or module == robeliorBase
+							or module == robeliorKnight
 							or module == kitRules,
 						"FigureLibrary may only require its manifests and KitRules"
 					)
@@ -3750,7 +3763,10 @@ local figureSubject = {
 	manifest = rosterManifest,
 	kitManifest = kitManifest,
 	banditManifest = banditManifest,
+	robeliorBase = robeliorBase,
+	robeliorKnight = robeliorKnight,
 	humans = humanKits,
+	clothes = humanKitClothes,
 	kitRules = kitRules,
 	loadSource = armSwingSubject.load,
 	lookData = lookData,
@@ -4410,6 +4426,7 @@ end
 local firstSuccessSubject = {
 	rules = loadPure("src/shared/Eldoria/FirstSuccessRules.luau", "FirstSuccessRules"),
 	watch = loadPure("src/server/FirstSuccessGuardWatch.luau", "FirstSuccessGuardWatch"),
+	point = loadPure("src/server/MissionPoint.luau", "MissionPoint"),
 	config = loadPure("src/shared/Eldoria/FirstSuccessConfig.luau", "FirstSuccessConfig"),
 	mood = loadPure("src/client/SampleMood.luau", "SampleMood"),
 	items = catalog,

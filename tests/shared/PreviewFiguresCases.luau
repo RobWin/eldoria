@@ -23,7 +23,7 @@ end
 
 add("Human has the uploaded asset and no per-version height", function(ctx)
 	local row = ctx.rules.get("Human")
-	assert(row.assetId == 138255623344970, "asset id")
+	assert(row.assetId == 74985343308308, "asset id")
 	assert(row.heightStuds == nil, "no stored height")
 	assert(
 		ctx.rules.get("Elf") == nil and ctx.rules.get("Dwarf") == nil and ctx.rules.get("Orc") == nil,

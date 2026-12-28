@@ -35,7 +35,7 @@ Import notes: MeshPart.Color must be white for the vertex colours; module positi
 
 ## Props (uploaded 2026-12-27, moderation Approved; owner account 12232298137, at the owner's request; placed in the Vier Reiche draft (village_muehlfurt, not published; first seven v137, last five v141), no walk test in Vier Reiche)
 
-Import notes: the meshes import grey and unanchored (set MeshPart.Color to white, anchor; the fire-glow part is Neon); sizes match the specs (1 unit = 1 stud); the front faces -Z in Studio after import.
+Import notes: the meshes import grey and unanchored (set MeshPart.Color to white, anchor; the fire-glow part is dark SmoothPlastic since draft v141 (the fire comes from the game fire kit)); sizes match the specs (1 unit = 1 stud); the front faces -Z in Studio after import.
 The uploaded assets contain NO collision (assets/export/*-collision.glb was not uploaded). Placed 2026-12-27 in the Vier Reiche draft (place 76842038277632, v137, not published) as models p067..p073 in village_muehlfurt.Props: MeshPart.Color white, fire-glow Neon (v137), collision as hand-set invisible stand-in Parts (not the spec collision proxies). Checked on screenshots of a Studio playtest; no walk test in Vier Reiche (an earlier walk test with hand-built stand-in parts, not stored in the repo, was done in a blank local test place only). The five later props (handcart, street-lantern, crate-stack, goods-crate, grain-sack) were placed the same day in draft v141 as p074..p078 in the same folder, outdoors near b32, with hand-set invisible stand-in collision Parts; no walk test. The fireplace changed in v141 (PointLight removed, fire from the fire kit). Positions and loot note: docs/CROWN-PROPS.md.
 
 | Prop | Asset id |

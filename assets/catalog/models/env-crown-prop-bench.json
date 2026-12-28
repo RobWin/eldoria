@@ -1,0 +1,28 @@
+{
+  "id": "env-crown-prop-bench",
+  "summary": "Crown bench: long warm-wood bench with a thick light top slab, four stubby square legs set in from the ends, a cross brace at each end and a dark stretcher between the ends.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "bench",
+    "crown",
+    "furniture",
+    "interior",
+    "prop",
+    "seat",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor or ground, indoors or under a roof",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 1.5,
+    "goesWith": [
+      "env-crown-prop-table"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-bench.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-27: the building agent opened the three-quarter render and the compare image with the sheet drawing, the orchestrating session opened the front, side and rear renders (no defect found). Differs from the sheet: flat shading with chamfers instead of painted soft shapes and no wood grain or plank seams on the top; the legs are chunkier than drawn and the stretcher is a plain dark beam."
+}
