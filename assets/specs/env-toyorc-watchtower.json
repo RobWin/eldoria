@@ -134,7 +134,151 @@
         "triangles": 12
       },
       {
+        "name": "COL roof eaves",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
         "name": "COL roof",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 1",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 2",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 3",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 4",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 5",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 6",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 7",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 8",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 9",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 10",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 11",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 12",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 13",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 14",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 15",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL tower post 1",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL tower post 2",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL tower post 3",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL tower post 4",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL tower post 5",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL tower post 6",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL tower post 7",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL tower post 8",
         "module": "body-1",
         "fidelity": "Box",
         "triangles": 12

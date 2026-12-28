@@ -98,13 +98,157 @@
     "export": "assets/export/env-toyorc-siege-ram-collision.glb",
     "proxies": [
       {
-        "name": "COL ram body",
+        "name": "COL ram chassis",
         "module": "body-1",
         "fidelity": "Box",
         "triangles": 12
       },
       {
-        "name": "COL ram head",
+        "name": "COL ram trunk",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram roof",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram part 1",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram part 2",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram part 3",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram part 4",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram part 5",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram part 6",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram part 7",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram part 8",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram part 9",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram part 10",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram post 1",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram post 2",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram post 3",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram post 4",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram post 5",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram post 6",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram brace 1",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram brace 2",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram brace 3",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram brace 4",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram brace 5",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram brace 6",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ram brace 7",
         "module": "body-1",
         "fidelity": "Box",
         "triangles": 12

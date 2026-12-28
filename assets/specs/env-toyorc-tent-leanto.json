@@ -96,6 +96,36 @@
         "module": "body-1",
         "fidelity": "Box",
         "triangles": 12
+      },
+      {
+        "name": "COL shelter part 1",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shelter part 2",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shelter part 3",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shelter part 4",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shelter part 5",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
       }
     ],
     "note": "boxes only, single source tools/gen/toy_orc_landscape_layout.py, Roblox data tools/studio/toy_orc_landscape_data.luau"

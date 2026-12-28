@@ -66,6 +66,36 @@
         "module": "body",
         "fidelity": "Box",
         "triangles": 12
+      },
+      {
+        "name": "COL front cloth left 1",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL front cloth left 2",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL front cloth right 1",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL front cloth right 2",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL sleeping roll",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
       }
     ],
     "note": "boxes only, single source tools/gen/toy_orc_landscape_layout.py, Roblox data tools/studio/toy_orc_landscape_data.luau"

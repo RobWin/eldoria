@@ -50,7 +50,55 @@
     "export": "assets/export/env-toyorc-ash-boulder-collision.glb",
     "proxies": [
       {
-        "name": "COL boulder",
+        "name": "COL boulder 1",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL boulder 2",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL boulder foot 1",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL boulder foot 2",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rock 1",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rock 2",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rock 3",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rock 4",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rock 5",
         "module": "body",
         "fidelity": "Box",
         "triangles": 12

@@ -98,6 +98,24 @@
     "export": "assets/export/env-toyorc-spire-shaft-collision.glb",
     "proxies": [
       {
+        "name": "COL shaft foot 1",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shaft foot 2",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shaft foot 3",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
         "name": "COL shaft low",
         "module": "body-1",
         "fidelity": "Box",
