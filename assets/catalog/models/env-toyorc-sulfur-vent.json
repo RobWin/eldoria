@@ -1,0 +1,31 @@
+{
+  "id": "env-toyorc-sulfur-vent",
+  "summary": "Low basalt vent cone with a dark hole, thick yellow sulfur crust dripping from the rim and crust plates around the foot; steam is a particle effect to add in the game.",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "basalt",
+    "landscape",
+    "orc",
+    "sulfur",
+    "toy",
+    "vent",
+    "volcano"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash or rock ground",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toyorc-ground-cracked",
+      "env-toyorc-rock-small"
+    ],
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-sulfur-vent.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the volcano gorge set; replaces no old model. Old files and uploads stay untouched."
+}

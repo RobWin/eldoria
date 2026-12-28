@@ -565,7 +565,7 @@ function Port.startCombat()
 			"SurvivorCore MeleeIntent remote does not match the directional melee switch"
 		)
 
-		-- RigStyle "Parts" and "Body" creatures animate on the client; tell clients when an attack starts. Every enemy
+		-- RigStyle "Parts", "Body" and "Clips" creatures animate on the client; tell clients when an attack starts. Every enemy
 		-- has a wind-up (EnemyAttackProfiles), so the stamp is set at wind-up start ('mob:windup') and
 		-- the client swing is not restarted at impact. The module-level Hooks upvalue is still nil
 		-- here (assigned in startProgression), so require it locally.
@@ -576,6 +576,7 @@ function Port.startCombat()
 				if
 					instance:GetAttribute("RigStyle") == "Parts"
 					or instance:GetAttribute("RigStyle") == "Body"
+					or instance:GetAttribute("RigStyle") == "Clips"
 				then
 					instance:SetAttribute("AttackStamp", workspace:GetServerTimeNow())
 				end
@@ -603,13 +604,14 @@ function Port.setWeaponResolver(fn)
 	return true
 end
 
--- Installs the mind of the enemies: create(mobs) -> brain (EnemyHost.new, ADR 0026). Before the first adoptEnemy.
+-- Installs the mind of the enemies: create(mobs, directional) -> brain (EnemyHost.new, ADR 0026); directional = the
+-- Studio-only directional melee is on. Before the first adoptEnemy.
 -- Returns false before Port.startCombat succeeded.
 function Port.setEnemyMind(create)
 	if not combatStarted or Mobs == nil or type(create) ~= "function" then
 		return false
 	end
-	Mobs.setBrain(create(Mobs))
+	Mobs.setBrain(create(Mobs, directionalMelee))
 	return true
 end
 
@@ -1697,7 +1699,8 @@ end
 	     allowlisted remote). This function is the ONLY IncomingDamage.set caller: the hook returns 0
 	     while movement.isDodging(player) (i-frames) or when movement.tryBlock stops the hit with the
 	     raised shield (Combat 3: BlockRules via BlockProvider, wearsShield from Port.startEquipment) or,
-	     in the directional prototype, the raised sword (directionalGuard),
+	     in the directional prototype, the raised sword (directionalGuard; its guard "front" lets half of a melee
+	     hit through, after armor),
 	     otherwise armorMitigation(player, raw),
 	     which Port.startEquipment fills in (identity until then). A dodged hit deals 0 damage, so
 	     hit-slow (damage > 0) does not trigger; mob:attack / combat:hit still fire with damage 0.
@@ -1822,16 +1825,29 @@ function Port.startMovement()
 				warn("[Eldoria] incoming hit feedback failed: " .. tostring(tellErr))
 			end
 		end
+		-- What a guard that stops only a part lets through (the sword guard "front"): the share of the damage after armor and
+		-- tutorial. Never raises, for the same reason.
+		local function passedDamage(player, raw, mob, through)
+			local okArmor, reduced = pcall(function()
+				local taken = tutorialFactors(player, mob)
+				return armorMitigation(player, raw) * taken
+			end)
+			if not okArmor then
+				warn("[Eldoria] armor behind the guard failed: " .. tostring(reduced))
+				reduced = raw
+			end
+			return reduced * through
+		end
 		-- The single incoming-damage hook: i-frames, then the shield block, then armor (the last two need
 		-- startEquipment). The second result is the outcome for the attacker's feedback.
-		require(root.systems.IncomingDamage).set(function(player, raw, _, attackerPosition, direction, mob)
+		require(root.systems.IncomingDamage).set(function(player, raw, src, attackerPosition, direction, mob)
 			if movement.isDodging(player) then
 				tellVictim(player, raw, 0, "dodged", attackerPosition)
 				return 0, "dodged"
 			end
-			local guard, broke = movement.tryBlock(player, raw, attackerPosition, direction)
+			local guard, broke, through = movement.tryBlock(player, raw, attackerPosition, direction, src)
 			if guard then
-				-- The blocked hit deals 0 whatever happens here: a raise would make IncomingDamage deal the raw damage.
+				-- Nothing here may raise: IncomingDamage would deal the raw damage. A full block (through = 0) deals 0.
 				if guard == "shield" and type(raw) == "number" and raw > 0 then
 					local okWear, wearErr = pcall(wearShield, player)
 					if not okWear then
@@ -1839,8 +1855,9 @@ function Port.startMovement()
 					end
 				end
 				local outcome = if broke then "guardBreak" else "blocked"
-				tellVictim(player, raw, 0, outcome, attackerPosition)
-				return 0, outcome
+				local passed = if through > 0 then passedDamage(player, raw, mob, through) else 0
+				tellVictim(player, raw, passed, outcome, attackerPosition)
+				return passed, outcome
 			end
 			local dealt = armorMitigation(player, raw)
 			local taken = tutorialFactors(player, mob) -- never above 1: apply clamps to the raw damage
@@ -2434,7 +2451,8 @@ function Port.startEquipment(worldDeps)
 			view = owned.view,
 			warn = worldDeps.warn,
 			mesh = worldDeps.visualMesh,
-			-- Kit headgear of a worn dwarf helmet: read at rebuild time, display only (EquipmentVisuals header).
+			-- Kit headgear of a worn dwarf helmet: read at rebuild time, display only (EquipmentVisuals header). Gives
+			-- nothing now: Dwarf players wear a figure, LookData.kitChoice("Dwarf") is nil.
 			kitFor = function(player)
 				local KitHeadgear = require(Eldoria:WaitForChild("KitHeadgear"))
 				local LookData = require(Eldoria:WaitForChild("LookData"))

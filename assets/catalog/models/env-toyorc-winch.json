@@ -1,0 +1,28 @@
+{
+  "id": "env-toyorc-winch",
+  "summary": "Hand winch on a stone plinth: rope drum with iron flanges between two iron-shod timber posts, crank with a wooden grip on the right side.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "drawbridge",
+    "interact",
+    "landscape",
+    "orc",
+    "rope",
+    "toy",
+    "winch"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "beside a path or on a flat rock ledge",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toyorc-drawbridge",
+      "env-toyorc-ground-path"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-winch.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the volcano gorge set; replaces no old model. Old files and uploads stay untouched."
+}

@@ -1639,7 +1639,7 @@ local cases: { Case } = {
 			end
 			local host = s.read("src/server/EnemyHost.luau")
 			expect(
-				not has(host, "TakeDamage") and has(host, "mobs.strike(model, player, move)"),
+				not has(host, "TakeDamage") and has(host, "mobs.strike(model, player, move, direction)"),
 				"damage in Mobs only"
 			)
 			expect(has(host, "pcall(route.ComputeAsync"), "a failing path service is no error")

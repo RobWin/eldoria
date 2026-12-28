@@ -1,0 +1,35 @@
+{
+  "id": "ENV-610",
+  "summary": "Basalt-banked lava channel with glowing lava floor (sheet: Lava-Kanal 4x2x1)",
+  "category": "terrain",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "volcano",
+    "lava"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "91319969206158",
+      "state": "current",
+      "name": "visual"
+    },
+    {
+      "type": "Model",
+      "id": "135682041899199",
+      "state": "current",
+      "name": "collision"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground, joins the foot lake of ENV-617 end to end",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-617",
+      "ENV-611"
+    ]
+  },
+  "notes": "Built 2026-12-26 by the robelior-mountains session (Claude); front, side, rear and three-quarter renders and the assembled corners reviewed 2026-12-26 by agent review only, no owner sign-off. Procedural, vertex colours, _Neon meshes for lava/crystal/lantern. Collision proxies are in the .blend (see spec); uploaded 2026-12-28 (visual and collision GLB as Model assets) and moderation-approved; LoadAsset import not checked in Studio (only ENV-664 and ENV-607 were import-checked), not placed in any live place, not walk-tested in Roblox."
+}

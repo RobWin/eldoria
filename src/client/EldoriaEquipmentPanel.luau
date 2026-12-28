@@ -31,6 +31,7 @@
 	Studio rendering and input are UNVERIFIED.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -324,6 +325,9 @@ function Panel.init(opts)
 		if not rootFrame then
 			return
 		end
+		-- The cells are built anew: a gamepad selection on one goes to the new cell of the same slot.
+		local object = GuiService.SelectedObject
+		local selectedName = if shown and object and object.Parent == cellLayer then object.Name else nil
 		clearChildren(cellLayer)
 		local equipment = equipmentList()
 		local views = EquipmentView.slotsView(equipment, core, ItemData.Items, heldItemId)
@@ -435,6 +439,10 @@ function Panel.init(opts)
 					skin.cell(b, art)
 				end
 			end
+		end
+		local again = selectedName and cellLayer:FindFirstChild(selectedName)
+		if again then
+			GuiService.SelectedObject = again
 		end
 		statsLabel.Text = statsText()
 	end

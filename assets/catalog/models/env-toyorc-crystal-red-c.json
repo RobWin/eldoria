@@ -1,0 +1,31 @@
+{
+  "id": "env-toyorc-crystal-red-c",
+  "summary": "Low fan of seven short red crystals spreading from a crack between dark stones; not glowing.",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "accent",
+    "crystal",
+    "landscape",
+    "orc",
+    "red",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash or rock ground",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-toyorc-rock-small",
+      "env-toyorc-basalt-columns",
+      "env-toyorc-grass-dry-a"
+    ],
+    "density": {
+      "per100x100": 3
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-crystal-red-c.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the volcano gorge set; replaces no old model. Old files and uploads stay untouched."
+}

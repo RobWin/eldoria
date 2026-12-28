@@ -456,14 +456,26 @@ for _, entry in ipairs({ { invPanel, invClose }, { craftPanel, craftClose } }) d
 	entry[2].MouseButton1Click:Connect(close)
 	EldoriaInput.registerPanel({ frame = panel, close = close })
 end
--- The grid panel (EldoriaInventoryGrid) replaces its frame when the grid size changes; a destroyed one unregisters itself.
+-- The windows of EldoriaInventoryGrid. It replaces the grid and the loot frame when their size or layout changes; a
+-- destroyed one unregisters itself. The equipment panel is shown with the grid, so Back closes both.
 gui.ChildAdded:Connect(function(child)
-	if child.Name == "InventoryGridPanel" then
+	if child.Name == "InventoryGridPanel" or child.Name == "EquipmentPanel" then
 		EldoriaInput.registerPanel({
 			frame = child,
+			items = true,
 			close = function()
 				if invGridCtl then
 					invGridCtl.setVisible(false)
+				end
+			end,
+		})
+	elseif child.Name == "LootPanel" then
+		EldoriaInput.registerPanel({
+			frame = child,
+			items = true,
+			close = function()
+				if invGridCtl then
+					invGridCtl.closeLoot()
 				end
 			end,
 		})
@@ -496,6 +508,16 @@ player:GetAttributeChangedSignal(HealingUse.READY_ATTRIBUTE):Connect(QuickHeal.r
 
 EldoriaInput.on("inventory", function()
 	togglePanel(invPanel)
+end)
+EldoriaInput.on("itemsUse", function()
+	if invGridCtl then
+		invGridCtl.padUse()
+	end
+end)
+EldoriaInput.on("itemsRotate", function()
+	if invGridCtl then
+		invGridCtl.padRotate()
+	end
 end)
 EldoriaInput.on("crafting", function()
 	togglePanel(craftPanel)

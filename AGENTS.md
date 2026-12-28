@@ -49,6 +49,7 @@ Read docs/GAME-ARCHITECTURE-PATTERNS.md and the relevant ADRs (0004–0015) befo
 - Update the relevant acceptance criteria in GitHub Issues when the backlog is available.
 - Keep external asset IDs and license/source metadata in the asset catalog.
 - Never add credentials, player data, or `.rbxl.lock` files to Git.
+- Throwaway place files (`*.rbxl`, `*.rbxlx`) made to try something out belong only in the session's own scratchpad/temp folder, not in `builds/`, `Documents` or the repository. Before reporting the work done, close their Studio window and delete them, including their Studio AutoSave copies and lock files. Build outputs from the Verification section and snapshots in `snapshots/` may stay. Where a document prescribes a scratch copy in `builds/`, use that path but still delete it afterwards. Name any file you keep in the report. Close only windows you opened, and delete only files and AutoSave copies you can attribute to your session; if unsure, keep and report them. Never delete another session's files, anything saved by hand in Studio that you did not create, or `Eldoria-original.rbxl`.
 
 ## Requirements and delivery
 

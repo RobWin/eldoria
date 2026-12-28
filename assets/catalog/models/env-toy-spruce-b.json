@@ -1,0 +1,38 @@
+{
+  "id": "env-toy-spruce-b",
+  "summary": "Toy spruce B: medium blue-green conifer of four hexagonal tiers and a pyramid tip, about 21 studs tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "spruce",
+    "conifer",
+    "hexagonal",
+    "faceted",
+    "forest"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "131813423782189",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "grass, forest floor",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 9,
+    "goesWith": [
+      "env-toy-spruce-a",
+      "env-toy-rock-group-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Uploaded 2026-12-28: Roblox asset 131813423782189, moderation Approved; loads in Studio as one mesh at the expected size (scale 1); not placed in a game place by this session. Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision (local test 2026-12-28, unsaved baseplate, 12 R15 rig runs): mesh CanCollide false (mesh made with PreciseConvexDecomposition); invisible anchored collider Part 11.0x12x12.7. Walk test with this setting: passed 0, stopped 12."
+}

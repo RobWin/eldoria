@@ -426,8 +426,11 @@ local cases: { Case } = {
 				local body = slice(port, name, "\nend\n")
 				check(not string.find(body, "worn", 1, true), name .. " has no worn piece")
 			end
-			local block =
-				slice(port, "movement.tryBlock(player, raw, attackerPosition, direction)", "armorMitigation(")
+			local block = slice(
+				port,
+				"movement.tryBlock(player, raw, attackerPosition, direction, src)",
+				"armorMitigation("
+			)
 			check(
 				string.find(block, 'if guard == "shield" and type(raw) == "number" and raw > 0 then', 1, true),
 				"a shield block with damage only"

@@ -1,0 +1,457 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_minotaur.py --write-data (tables PART_NOTES / BUILDERS there)",
+ "kit": "robelior-enemies",
+ "maxTriangles": 17000,
+ "owners": [
+  "enemies"
+ ],
+ "ownerSessions": {
+  "enemies": "enemy session (tools/gen/characters/enemy_minotaur.py, preset file assets/characters/robelior-minotaur.presets.json)"
+ },
+ "states": {
+  "blender": [
+   "none",
+   "in-progress",
+   "done"
+  ],
+  "uploaded": [
+   "none",
+   "done"
+  ],
+  "usable": [
+   "none",
+   "done"
+  ]
+ },
+ "parts": [
+  {
+   "id": "body.mino_muscle",
+   "slot": "body",
+   "fits": [
+    "minotaur"
+   ],
+   "fitting": {
+    "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
+   },
+   "sheet": "enemy-minotaurus",
+   "note": "Muscular bare body, rigid per R15 part: V-shaped torso with shaped pecs, abs, obliques, lats and traps, neck hump, deltoids, biceps/triceps, forearms, fists with knuckles and thumb, quads, hamstrings, calves, fur fetlocks.",
+   "owner": "enemies",
+   "meshes": [
+    "body__mino_muscle__LeftFoot__fixed",
+    "body__mino_muscle__LeftHand__fixed",
+    "body__mino_muscle__LeftLowerArm__fixed",
+    "body__mino_muscle__LeftLowerLeg__fixed",
+    "body__mino_muscle__LeftUpperArm__fixed",
+    "body__mino_muscle__LeftUpperLeg__fixed",
+    "body__mino_muscle__LowerTorso__fixed",
+    "body__mino_muscle__RightFoot__fixed",
+    "body__mino_muscle__RightHand__fixed",
+    "body__mino_muscle__RightLowerArm__fixed",
+    "body__mino_muscle__RightLowerLeg__fixed",
+    "body__mino_muscle__RightUpperArm__fixed",
+    "body__mino_muscle__RightUpperLeg__fixed",
+    "body__mino_muscle__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-minotaur-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "face.mino_bull",
+   "slot": "face",
+   "fits": [
+    "minotaur"
+   ],
+   "fitting": {
+    "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
+   },
+   "sheet": "enemy-minotaurus",
+   "note": "Bull head: cranium, brow ridges, cheeks, long muzzle with snout and nose pad, nostrils, lower jaw and mouth line, ears, thick neck (extends in front of the Head part box).",
+   "owner": "enemies",
+   "meshes": [
+    "face__mino_bull__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-minotaur-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "horns.mino_curved",
+   "slot": "horns",
+   "fits": [
+    "minotaur"
+   ],
+   "fitting": {
+    "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
+   },
+   "sheet": "enemy-minotaurus",
+   "note": "Two thick curved cream horns with dark base rings and dark tips, curving up and inwards (span about 6.3 studs).",
+   "owner": "enemies",
+   "meshes": [
+    "horns__mino_curved__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-minotaur-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "eyes.mino_glow",
+   "slot": "eyes",
+   "fits": [
+    "minotaur"
+   ],
+   "fitting": {
+    "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
+   },
+   "sheet": "enemy-minotaurus",
+   "note": "Orange eye glow in dark sockets (own part; Neon material is a later import step).",
+   "owner": "enemies",
+   "meshes": [
+    "eyes__mino_glow__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-minotaur-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "ring.mino_gold",
+   "slot": "ring",
+   "fits": [
+    "minotaur"
+   ],
+   "fitting": {
+    "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
+   },
+   "sheet": "enemy-minotaurus",
+   "note": "Gold nose ring.",
+   "owner": "enemies",
+   "meshes": [
+    "ring__mino_gold__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-minotaur-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "fur.mino_shaggy",
+   "slot": "fur",
+   "fits": [
+    "minotaur"
+   ],
+   "fitting": {
+    "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
+   },
+   "sheet": "enemy-minotaurus",
+   "note": "One flowing mane from the crown over the nape and down the back as a few big faceted clumps with a tapered tail, plus cheeks, chin tuft, beard braid, chest tufts and trapezius fur (no tufts on arms or legs).",
+   "owner": "enemies",
+   "meshes": [
+    "fur__mino_shaggy__Head__fixed",
+    "fur__mino_shaggy__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-minotaur-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "shoulders.mino_layered",
+   "slot": "shoulders",
+   "fits": [
+    "minotaur"
+   ],
+   "fitting": {
+    "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
+   },
+   "sheet": "enemy-minotaurus",
+   "note": "Sloping angular steel pauldrons (three faceted plates fanning down the outer arm, short spikes, rivets), plus leather biceps strap (both sides).",
+   "owner": "enemies",
+   "meshes": [
+    "shoulders__mino_layered__LeftUpperArm__fixed",
+    "shoulders__mino_layered__RightUpperArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-minotaur-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "torso.mino_harness",
+   "slot": "torso",
+   "fits": [
+    "minotaur"
+   ],
+   "fitting": {
+    "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
+   },
+   "sheet": "enemy-minotaurus",
+   "note": "Leather strap diagonally across the chest with steel buckle and a second strap over the shoulder.",
+   "owner": "enemies",
+   "meshes": [
+    "torso__mino_harness__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-minotaur-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "bracers.mino_vambrace",
+   "slot": "bracers",
+   "fits": [
+    "minotaur"
+   ],
+   "fitting": {
+    "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
+   },
+   "sheet": "enemy-minotaurus",
+   "note": "Heavy leather and steel vambraces with studs on both forearms.",
+   "owner": "enemies",
+   "meshes": [
+    "bracers__mino_vambrace__LeftLowerArm__fixed",
+    "bracers__mino_vambrace__RightLowerArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-minotaur-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "gloves.mino_wraps",
+   "slot": "gloves",
+   "fits": [
+    "minotaur"
+   ],
+   "fitting": {
+    "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
+   },
+   "sheet": "enemy-minotaurus",
+   "note": "Leather wrist wraps and steel knuckle studs; the fists stay free.",
+   "owner": "enemies",
+   "meshes": [
+    "gloves__mino_wraps__LeftHand__fixed",
+    "gloves__mino_wraps__RightHand__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-minotaur-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "belt.mino_skull",
+   "slot": "belt",
+   "fits": [
+    "minotaur"
+   ],
+   "fitting": {
+    "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
+   },
+   "sheet": "enemy-minotaurus",
+   "note": "Broad leather belt with a big horned bone skull on a steel plate.",
+   "owner": "enemies",
+   "meshes": [
+    "belt__mino_skull__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-minotaur-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "accessory.mino_kilt",
+   "slot": "accessory",
+   "fits": [
+    "minotaur"
+   ],
+   "fitting": {
+    "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
+   },
+   "sheet": "enemy-minotaurus",
+   "note": "Fur skirt of tufts, long red torn cloth hanging down the front and the back.",
+   "owner": "enemies",
+   "meshes": [
+    "accessory__mino_kilt__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-minotaur-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "legs.mino_greaves",
+   "slot": "legs",
+   "fits": [
+    "minotaur"
+   ],
+   "fitting": {
+    "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
+   },
+   "sheet": "enemy-minotaurus",
+   "note": "Steel knee guards and shin plates with leather straps, leather thigh strap.",
+   "owner": "enemies",
+   "meshes": [
+    "legs__mino_greaves__LeftLowerLeg__fixed",
+    "legs__mino_greaves__LeftUpperLeg__fixed",
+    "legs__mino_greaves__RightLowerLeg__fixed",
+    "legs__mino_greaves__RightUpperLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-minotaur-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "boots.mino_hooves",
+   "slot": "boots",
+   "fits": [
+    "minotaur"
+   ],
+   "fitting": {
+    "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
+   },
+   "sheet": "enemy-minotaurus",
+   "note": "Two big cloven black hooves, a leather boot upper over each foot with a steel toe band, and a tall banded leather boot shaft up to the knee with steel bands and studs.",
+   "owner": "enemies",
+   "meshes": [
+    "boots__mino_hooves__LeftFoot__fixed",
+    "boots__mino_hooves__LeftLowerLeg__fixed",
+    "boots__mino_hooves__RightFoot__fixed",
+    "boots__mino_hooves__RightLowerLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-minotaur-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-27 (not by the owner); part of the default Uncommon preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  }
+ ]
+}

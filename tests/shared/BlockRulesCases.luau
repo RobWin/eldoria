@@ -204,14 +204,14 @@ local cases: { Case } = {
 			local rules: any = {}
 			expect(not pcall(P.setDirectional, rules, noop), "missing functions raise")
 			for _, name in ipairs({
-				"isDirection",
+				"isGuard",
 				"newState",
 				"wish",
 				"settle",
 				"raise",
 				"lower",
 				"protectingDirection",
-				"blocks",
+				"guardThrough",
 			}) do
 				rules[name] = noop
 			end

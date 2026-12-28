@@ -5,7 +5,7 @@
 --
 -- install({ load, newSignal, enum, modules = { InputMap, InputRules, MouseAim }, input, collection?, storage?, spawn? })
 --   input = the fake UserInputService: MouseEnabled, IsKeyDown, GetFocusedTextBox and its signals; missing ones are added
--- returns { module, gui (fake GuiService), finger(button, down) (InputBinding.UIButton), key(name, down), tap(name), prefer(name), select(object), listeners(action),
+-- returns { module, gui (fake GuiService), prompts (fake ProximityPromptService), finger(button, down) (InputBinding.UIButton), key(name, down), tap(name), prefer(name), select(object), listeners(action),
 --   contexts, flush() (runs what was deferred) }
 -- stub(overrides?)  an EldoriaInput for scripts whose input is not under test; .press(name), .release(name, interrupted)
 
@@ -88,6 +88,7 @@ function InputFakes.install(p: any): any
 		guiData:GetPropertyChangedSignal(key):Fire()
 	end)
 	controls.gui = gui
+	controls.prompts = p.prompts or { Enabled = true }
 	local collection = p.collection or {
 		GetTagged = function(): { any }
 			return {}
@@ -104,6 +105,7 @@ function InputFakes.install(p: any): any
 	local services: any = {
 		CollectionService = collection,
 		GuiService = gui,
+		ProximityPromptService = controls.prompts,
 		ReplicatedStorage = {
 			WaitForChild = function(): any
 				return folder

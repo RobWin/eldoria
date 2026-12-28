@@ -1,0 +1,24 @@
+{
+  "id": "ENV-625",
+  "summary": "Foam-edged stream widening into a pool between mossy banks, to run from the waterfall under the bridge",
+  "category": "terrain",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "mountain",
+    "water",
+    "stream",
+    "pool"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground below ENV-608",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-608",
+      "ENV-607"
+    ]
+  },
+  "notes": "Built 2026-12-26 by the robelior-mountains session (Claude); front, side, rear and three-quarter renders and the assembled corners reviewed 2026-12-26 by agent review only, no owner sign-off. Procedural, vertex colours, _Neon meshes for lava/crystal/lantern. Collision proxies are in the .blend (see spec); not imported into Studio, not uploaded, not walk-tested in Roblox."
+}

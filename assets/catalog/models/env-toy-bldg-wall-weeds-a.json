@@ -1,0 +1,30 @@
+{
+  "id": "env-toy-bldg-wall-weeds-a",
+  "summary": "Toy building wall weeds A (human): 5 grey stone footing chips with 12 weed clumps (48 broad blades) and 5 white flowers with yellow centres, a 16-stud strip of about 17.2 x 3.8 studs and 3.5 tall; wall plane y = 0, runs along +X.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "building-growth",
+    "weeds",
+    "flowers",
+    "stone",
+    "foundation",
+    "strip",
+    "scatter",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "stone bases, cracks, ruin walls, castle foot",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toy-bldg-moss-strip-b",
+      "env-toy-bldg-grass-fringe-a"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_bldg.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

@@ -1254,7 +1254,16 @@ local cases: { Case } = {
 			check(has(grid, "kit.bar("), "capacity bar uses kit.bar")
 			check(has(grid, "UiLayout.capacitySummary("), "summary comes from the pure function")
 			local _, conns = string.gsub(grid, ":Connect%(", "")
-			check(conns == 8, "no new connection in the grid panel, found " .. conns)
+			-- 8 for pointer, buttons, keys, view and remote; 3 on the gamepad target of a cell (Activated, SelectionGained,
+			-- SelectionLost), which end with the frame.
+			check(conns == 11, "no new connection in the grid panel, found " .. conns)
+			for _, signal in ipairs({ "Activated", "SelectionGained", "SelectionLost" }) do
+				check(has(grid, "target." .. signal .. ":Connect("), "gamepad target: " .. signal)
+			end
+			check(
+				has(grid, "hitLayer.Selectable = false") and has(grid, "target.ZIndex = 5"),
+				"the hit layer keeps every pointer, the cells below it take the gamepad selection"
+			)
 			check(not has(grid, "RunService") and not has(grid, "TweenService"), "no frame loop or tween")
 			check(not has(grid, "ImageLabel") and not has(grid, "UIScale"), "no images, no UIScale")
 			check(

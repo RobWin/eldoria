@@ -1,0 +1,34 @@
+{
+  "id": "env-dwarf-prop-barrel",
+  "summary": "Dwarf barrel: banded stave barrel in warm brown timber with four dark iron hoops, an open mouth with a thick rim showing grey ore, gold nuggets and a blue crystal, and a separate round plank lid with an iron rim band, a gold grip on two iron posts and a hasp tab.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "barrel",
+    "container",
+    "dwarf",
+    "gold",
+    "interior",
+    "iron",
+    "lid",
+    "loot",
+    "openable",
+    "prop",
+    "searchable",
+    "storage",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor or ground, indoors or in a mine",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-dwarf-prop-ore-crate",
+      "env-dwarf-prop-chest"
+    ]
+  },
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-dwarf-prop-barrel.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Loot container, openable (lid). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+}

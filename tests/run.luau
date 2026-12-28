@@ -832,7 +832,10 @@ for _, case in ipairs(require("./shared/LookCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = {
-			manifest = loadPure("src/server/RosterManifest.luau", "RosterManifest"),
+			manifests = {
+				loadPure("src/server/RosterManifest.luau", "RosterManifest"),
+				loadPure("src/server/RobeliorRaceFigureManifest.luau", "RobeliorRaceFigureManifest"),
+			},
 			data = lookData,
 			looks = playerLooks,
 			gate = cooldownGate,
@@ -1205,9 +1208,11 @@ touchWorldSubject.modules = table.clone(clientWorldSubject.modules)
 for _, name in ipairs({
 	"GameMode",
 	"HealingUse",
+	"HudIconAtlas",
 	"HudRules",
 	"ItemIconImages",
 	"ItemIcons",
+	"LoadReadiness",
 	"QuestDefs",
 	"SlotKinds",
 	"UiLayout",
@@ -2709,6 +2714,24 @@ local enemyComboSubject = {
 for _, case in ipairs(require("./shared/EnemyComboCases")) do
 	table.insert(suites, { case = case, subject = enemyComboSubject })
 end
+-- Directional mobs (Studio-only prototype): the mind, the real blows of vendor Mobs and the client arrow.
+for _, case in ipairs(require("./shared/DirectionalMobCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			moves = enemyMindModules.EnemyMoves,
+			world = enemyMindSubject.world,
+			rules = directionalMeleeRules,
+			windup = enemyBlowRule,
+			incoming = function(): any
+				return loadPure("src/shared/SurvivorCore/systems/IncomingDamage.luau", "IncomingDamage")
+			end,
+			roblox = roblox,
+			read = fs.readFile,
+			piece = enemyComboSubject.piece,
+		},
+	})
+end
 -- Knockback: the pure rules, and the real pieces of the server script and of vendor Mobs between a hit and the brain.
 local knockbackSubject = {
 	load = function(): any
@@ -3683,6 +3706,21 @@ for _, case in ipairs(require("./shared/WeaponBindingCases")) do
 		},
 	})
 end
+-- Icon atlas of the phone HUD: rectangles, id, race fallback.
+for _, case in ipairs(require("./shared/HudIconAtlasCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			atlas = loadPure("src/shared/Eldoria/HudIconAtlas.luau", "HudIconAtlas"),
+			frames = loadPure("src/shared/Eldoria/UiFrameImages.luau", "UiFrameImages"),
+			races = { Human = true, Elf = true, Dwarf = true, Orc = true },
+			read = fs.readFile,
+			json = function(text: string): any
+				return serde.decode("json", text)
+			end,
+		},
+	})
+end
 -- Race UI art of the inventory, equipment, loot and hideout windows: ids, PNGs, slices and colours.
 for _, case in ipairs(require("./shared/UiRaceFrameCases")) do
 	table.insert(suites, {
@@ -3721,6 +3759,10 @@ local rarityPanelsSubject = {
 	hideout = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout"),
 	loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
 	loadReadiness = loadReadiness,
+	inputMap = inputMap,
+	inputRules = inputRules,
+	mouseAim = mouseAim,
+	roblox = roblox,
 	read = fs.readFile,
 	load = weaponConditionSubject.load,
 }
@@ -3850,6 +3892,7 @@ end
 
 -- Figure enemies: roster templates on Lune's Roblox Instances with a fake loader, and the data of the three types.
 local rosterManifest = loadPure("src/server/RosterManifest.luau", "RosterManifest")
+local raceFigures = loadPure("src/server/RobeliorRaceFigureManifest.luau", "RobeliorRaceFigureManifest")
 local banditFigures = loadPure("src/server/BanditFigureManifest.luau", "BanditFigureManifest")
 local figureSubject = {
 	load = function(): any
@@ -3864,8 +3907,8 @@ local figureSubject = {
 				script = {
 					Parent = {
 						RosterManifest = rosterManifest,
+						RobeliorRaceFigureManifest = raceFigures,
 						BanditFigureManifest = banditFigures,
-						KitManifest = kitManifest,
 						KitManifestHumanM = humanKits.human_m.manifest,
 						KitManifestHumanF = humanKits.human_f.manifest,
 						KitManifestRobeliorHumanM = robeliorBase,
@@ -3876,8 +3919,8 @@ local figureSubject = {
 				require = function(module: any): any
 					assert(
 						module == rosterManifest
+							or module == raceFigures
 							or module == banditFigures
-							or module == kitManifest
 							or module == humanKits.human_m.manifest
 							or module == humanKits.human_f.manifest
 							or module == robeliorBase
@@ -3892,8 +3935,8 @@ local figureSubject = {
 		})()
 	end,
 	manifest = rosterManifest,
+	raceFigures = raceFigures,
 	banditFigures = banditFigures,
-	kitManifest = kitManifest,
 	banditManifest = banditManifest,
 	robeliorBase = robeliorBase,
 	robeliorKnight = robeliorKnight,
@@ -3919,6 +3962,42 @@ local figureSubject = {
 }
 for _, case in ipairs(require("./shared/FigureLibraryCases")) do
 	table.insert(suites, { case = case, subject = figureSubject })
+end
+
+-- Jointed enemy models: EnemyRigBuilder on Lune Instances with a fake loader, over the real EnemyRigData and AssetLibrary.
+local enemyRigData = loadPure("src/server/EnemyRigData.luau", "EnemyRigData")
+for _, case in ipairs(require("./shared/EnemyRigBuilderCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			data = enemyRigData,
+			figures = figureSubject.load,
+			roster = rosterManifest,
+			roblox = roblox,
+			read = fs.readFile,
+			load = function(path: string, script: any): any
+				return luau.load(fs.readFile(path), {
+					debugName = path,
+					environment = {
+						Instance = roblox.Instance,
+						Vector3 = roblox.Vector3,
+						CFrame = roblox.CFrame,
+						Color3 = roblox.Color3,
+						Enum = roblox.Enum,
+						script = script,
+						require = function(module: any): any
+							assert(
+								module == enemyRigData,
+								"EnemyRigBuilder may only require its data at import"
+							)
+							return module
+						end,
+					},
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
 end
 
 -- Hideout models (uploaded Blender assets): generated data vs specs, rotation conversion, rules, server library on Lune.
@@ -4621,6 +4700,12 @@ local firstSuccessSubject = {
 }
 for _, case in ipairs(require("./shared/FirstSuccessCases")) do
 	table.insert(suites, { case = case, subject = firstSuccessSubject })
+end
+
+-- Clip choice of the RigStyle "Clips" enemies.
+local enemyClipSelector = loadPure("src/shared/Eldoria/EnemyClipSelector.luau", "EnemyClipSelector")
+for _, case in ipairs(require("./shared/EnemyClipSelectorCases")) do
+	table.insert(suites, { case = case, subject = enemyClipSelector })
 end
 
 -- Mini tutorial of that mission (#443): pure rules, the server switch and the real client scripts on fake Instances.

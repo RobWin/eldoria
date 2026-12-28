@@ -1,0 +1,41 @@
+{
+  "id": "env-toy-dwarf-lichen-patch-a",
+  "summary": "Toy dwarf lichen patch A: nine flat grey-green crust patches under 0.5 studs thick with yellow and orange rosettes and ten small orange specks, about 12.5 x 10.8 studs.",
+  "category": "vegetation",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "lichen",
+    "ground-cover",
+    "grey",
+    "orange",
+    "flat",
+    "scatter",
+    "dwarf"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "112131531990064",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "rock faces, scree, boulders, rocky slope",
+    "maxSlopeDeg": 45,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-rock-chunk-a",
+      "env-toy-dwarf-alpine-cushion-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_dwarf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 112131531990064, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

@@ -1,0 +1,430 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_cave_troll.py --write-data (tables PART_NOTES / BUILDERS there)",
+ "kit": "robelior-enemies",
+ "maxTriangles": 13000,
+ "owners": [
+  "enemies"
+ ],
+ "ownerSessions": {
+  "enemies": "enemy session (tools/gen/characters/enemy_cave_troll.py, preset file assets/characters/robelior-cave-troll.presets.json)"
+ },
+ "states": {
+  "blender": [
+   "none",
+   "in-progress",
+   "done"
+  ],
+  "uploaded": [
+   "none",
+   "done"
+  ],
+  "usable": [
+   "none",
+   "done"
+  ]
+ },
+ "parts": [
+  {
+   "id": "body.troll_hunched",
+   "slot": "body",
+   "fits": [
+    "troll"
+   ],
+   "fitting": {
+    "troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."
+   },
+   "sheet": "enemy-hoehlentroll-a",
+   "note": "Hunched muscular grey-blue body, rigid per R15 part: chest leaning forward with pecs, lats, traps and a hump on the back, round belly, thick long arms with big fists (knuckles, claw nails, thumb), short thick legs and broad bare feet with four toes and nails (legs and feet in darker grey-brown); sculpted arms with deltoid, biceps and triceps masses and tapered forearms.",
+   "owner": "enemies",
+   "meshes": [
+    "body__troll_hunched__LeftFoot__fixed",
+    "body__troll_hunched__LeftHand__fixed",
+    "body__troll_hunched__LeftLowerArm__fixed",
+    "body__troll_hunched__LeftLowerLeg__fixed",
+    "body__troll_hunched__LeftUpperArm__fixed",
+    "body__troll_hunched__LeftUpperLeg__fixed",
+    "body__troll_hunched__LowerTorso__fixed",
+    "body__troll_hunched__RightFoot__fixed",
+    "body__troll_hunched__RightHand__fixed",
+    "body__troll_hunched__RightLowerArm__fixed",
+    "body__troll_hunched__RightLowerLeg__fixed",
+    "body__troll_hunched__RightUpperArm__fixed",
+    "body__troll_hunched__RightUpperLeg__fixed",
+    "body__troll_hunched__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-cave-troll-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-28 (not by the owner); part of the default Common preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "face.troll_brute",
+   "slot": "face",
+   "fits": [
+    "troll"
+   ],
+   "fitting": {
+    "troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."
+   },
+   "sheet": "enemy-hoehlentroll-a",
+   "note": "Forward head (a little bigger than before): cranium, angry heavy brow ridges (inner ends low), broad nose, underbite jaw with lower teeth, cheeks, large pointed ears with pink inner side.",
+   "owner": "enemies",
+   "meshes": [
+    "face__troll_brute__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-cave-troll-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-28 (not by the owner); part of the default Common preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "tusks.troll_ivory",
+   "slot": "tusks",
+   "fits": [
+    "troll"
+   ],
+   "fitting": {
+    "troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."
+   },
+   "sheet": "enemy-hoehlentroll-a",
+   "note": "Two short, thick ivory tusks growing up from the lower jaw at both sides of the mouth.",
+   "owner": "enemies",
+   "meshes": [
+    "tusks__troll_ivory__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-cave-troll-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-28 (not by the owner); part of the default Common preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "eyes.troll_glow",
+   "slot": "eyes",
+   "fits": [
+    "troll"
+   ],
+   "fitting": {
+    "troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."
+   },
+   "sheet": "enemy-hoehlentroll-a",
+   "note": "Amber eye glow (own part). Neon material is a later import step.",
+   "owner": "enemies",
+   "meshes": [
+    "eyes__troll_glow__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-cave-troll-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-28 (not by the owner); part of the default Common preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "hair.troll_mane",
+   "slot": "hair",
+   "fits": [
+    "troll"
+   ],
+   "fitting": {
+    "troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."
+   },
+   "sheet": "enemy-hoehlentroll-a",
+   "note": "Dark brown shaggy mane of big rounded faceted clumps: swept back over the crown, clumps behind the ears, and five rows of overlapping clumps hanging down the back from the neck to the hips.",
+   "owner": "enemies",
+   "meshes": [
+    "hair__troll_mane__Head__fixed",
+    "hair__troll_mane__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-cave-troll-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-28 (not by the owner); part of the default Common preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "beard.troll_goatee",
+   "slot": "beard",
+   "fits": [
+    "troll"
+   ],
+   "fitting": {
+    "troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."
+   },
+   "sheet": "enemy-hoehlentroll-a",
+   "note": "Dark jaw beard with one short thick braid hanging from the chin, tied with a leather cord.",
+   "owner": "enemies",
+   "meshes": [
+    "beard__troll_goatee__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-cave-troll-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-28 (not by the owner); part of the default Common preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "spots.troll_blotches",
+   "slot": "spots",
+   "fits": [
+    "troll"
+   ],
+   "fitting": {
+    "troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."
+   },
+   "sheet": "enemy-hoehlentroll-a",
+   "note": "Darker and lighter blue rock-like blotches on chest, belly, shoulders, arms, legs and head, plus a few warts.",
+   "owner": "enemies",
+   "meshes": [
+    "spots__troll_blotches__Head__fixed",
+    "spots__troll_blotches__LeftLowerArm__fixed",
+    "spots__troll_blotches__LeftLowerLeg__fixed",
+    "spots__troll_blotches__LeftUpperArm__fixed",
+    "spots__troll_blotches__LeftUpperLeg__fixed",
+    "spots__troll_blotches__LowerTorso__fixed",
+    "spots__troll_blotches__RightLowerArm__fixed",
+    "spots__troll_blotches__RightLowerLeg__fixed",
+    "spots__troll_blotches__RightUpperArm__fixed",
+    "spots__troll_blotches__RightUpperLeg__fixed",
+    "spots__troll_blotches__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-cave-troll-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-28 (not by the owner); part of the default Common preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "necklace.troll_fangs",
+   "slot": "necklace",
+   "fits": [
+    "troll"
+   ],
+   "fitting": {
+    "troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."
+   },
+   "sheet": "enemy-hoehlentroll-a",
+   "note": "Cord with seven large fangs hanging low over the chest.",
+   "owner": "enemies",
+   "meshes": [
+    "necklace__troll_fangs__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-cave-troll-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-28 (not by the owner); part of the default Common preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "torso.troll_bandolier",
+   "slot": "torso",
+   "fits": [
+    "troll"
+   ],
+   "fitting": {
+    "troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."
+   },
+   "sheet": "enemy-hoehlentroll-a",
+   "note": "Leather bandolier across chest and back with a brass buckle.",
+   "owner": "enemies",
+   "meshes": [
+    "torso__troll_bandolier__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-cave-troll-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-28 (not by the owner); part of the default Common preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "shoulders.troll_spiked",
+   "slot": "shoulders",
+   "fits": [
+    "troll"
+   ],
+   "fitting": {
+    "troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."
+   },
+   "sheet": "enemy-hoehlentroll-a",
+   "note": "Studded leather shoulder cap with steel spikes on the right shoulder (viewer's left).",
+   "owner": "enemies",
+   "meshes": [
+    "shoulders__troll_spiked__RightUpperArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-cave-troll-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-28 (not by the owner); part of the default Common preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "bracers.troll_wrist",
+   "slot": "bracers",
+   "fits": [
+    "troll"
+   ],
+   "fitting": {
+    "troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."
+   },
+   "sheet": "enemy-hoehlentroll-a",
+   "note": "Leather wrist bands on both arms; the right arm has a heavy steel-plated spiked bracer.",
+   "owner": "enemies",
+   "meshes": [
+    "bracers__troll_wrist__LeftLowerArm__fixed",
+    "bracers__troll_wrist__RightLowerArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-cave-troll-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-28 (not by the owner); part of the default Common preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "belt.troll_skull",
+   "slot": "belt",
+   "fits": [
+    "troll"
+   ],
+   "fitting": {
+    "troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."
+   },
+   "sheet": "enemy-hoehlentroll-a",
+   "note": "Wide leather belt with a large skull buckle in front of the loincloth.",
+   "owner": "enemies",
+   "meshes": [
+    "belt__troll_skull__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-cave-troll-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-28 (not by the owner); part of the default Common preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "accessory.troll_loincloth",
+   "slot": "accessory",
+   "fits": [
+    "troll"
+   ],
+   "fitting": {
+    "troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."
+   },
+   "sheet": "enemy-hoehlentroll-a",
+   "note": "Long hide loincloth down to the knees with a ragged hem, fur tufts and a longer back flap.",
+   "owner": "enemies",
+   "meshes": [
+    "accessory__troll_loincloth__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-cave-troll-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-28 (not by the owner); part of the default Common preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  }
+ ]
+}

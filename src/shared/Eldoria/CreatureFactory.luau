@@ -1306,6 +1306,38 @@ ENEMY_TEMPLATES.ElfRogue = {
 	end,
 }
 
+-- Large figures: fallback only while the rig of EnemyRigBuilder is not there. No weapon, the variant is unused.
+local function bigBrute(hipHeight: number, size: Vector3, head: Vector3, skin: Color3, cloth: Color3)
+	return {
+		RootSize = size,
+		HipHeight = hipHeight,
+		Build = function(model, root)
+			buildSmallHumanoid(model, root, {
+				Skin = skin,
+				Cloth = cloth,
+				LegLength = hipHeight,
+				HeadSize = head,
+				Mouth = true,
+			})
+		end,
+	}
+end
+
+ENEMY_TEMPLATES.CaveTroll = bigBrute(
+	3.6,
+	Vector3.new(4.6, 3.6, 2.2),
+	Vector3.new(1.6, 1.4, 1.7),
+	Color3.fromRGB(112, 122, 104),
+	Color3.fromRGB(74, 64, 52)
+)
+ENEMY_TEMPLATES.Minotaur = bigBrute(
+	4.0,
+	Vector3.new(4.6, 3.3, 2.0),
+	Vector3.new(1.7, 1.5, 2.0),
+	Color3.fromRGB(116, 82, 60),
+	Color3.fromRGB(56, 40, 32)
+)
+
 -- ========================= PUBLIC BUILD API =========================
 
 function CreatureFactory.BuildEnemy(typeId, variant, position)

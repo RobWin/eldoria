@@ -569,7 +569,7 @@ local cases: { Case } = {
 				assert(listed[name], "template not in ENEMY_TEMPLATES: " .. name)
 			end
 			assert(
-				nServer == 17 and nListed == nServer,
+				nServer == 19 and nListed == nServer,
 				string.format("server %d, listed %d", nServer, nListed)
 			)
 		end,
@@ -666,7 +666,7 @@ local cases: { Case } = {
 			)
 			assert(string.find(server, "not disabledSpawns[i]", 1, true), "disabled spawn must not retry")
 			local _, templates = string.gsub(server, '\tTemplate = "', "")
-			assert(templates == 17, "expected 17 enemy archetypes, found " .. templates)
+			assert(templates == 19, "expected 19 enemy archetypes, found " .. templates)
 			local _, spawns = string.gsub(server, "makeEnemy%(", "")
 			-- Definition, Greenvale spawner and realm camp director, Studio-only test enemies (TestPickerCases).
 			assert(spawns == 4, "every enemy must be created through makeEnemy")
@@ -1794,7 +1794,7 @@ local cases: { Case } = {
 			assert(idNames == 1, "startMovement names the IncomingDamage module once")
 			local hookAt = within(
 				body,
-				"require(root.systems.IncomingDamage).set(function(player, raw, _, attackerPosition, direction, mob)"
+				"require(root.systems.IncomingDamage).set(function(player, raw, src, attackerPosition, direction, mob)"
 			)
 			local blockSet = within(body, "require(root.systems.BlockProvider).set(BlockRules, blockCfg,")
 			assert(blockSet < start, "BlockProvider.set before Movement.start")
@@ -2132,11 +2132,11 @@ local cases: { Case } = {
 				["251657030"] = true,
 				-- Figure roster models (own work), only in src/server/FigureLibrary.luau; recorded in
 				-- assets/catalog/roblox-asset-ids.md, "Race roster".
-				["79877553203088"] = true, -- roster_orc
-				["88036136419175"] = true, -- roster_dwarf
-				["118658669717351"] = true, -- roster_elf_m
 				["100093920669602"] = true, -- roster_elf_f
-				-- Bandit figures (own work), "Robelior ready-made figures" in the catalog.
+				-- Race and bandit figures (own work), "Robelior ready-made figures" in the catalog.
+				["93100436695017"] = true, -- robelior_figure_elf
+				["82233702386294"] = true, -- robelior_figure_dwarf
+				["88132176182433"] = true, -- robelior_figure_orc
 				["88602491481972"] = true, -- robelior_bandit_a
 				["127684222239556"] = true, -- robelior_bandit_b
 				["78838652016443"] = true, -- robelior_bandit_c
@@ -2166,11 +2166,21 @@ local cases: { Case } = {
 				["111552405147288"] = true, -- wildlife creatures-roedeer-v1, assets/catalog/roblox-asset-ids.md
 				["103674516194980"] = true, -- wildlife creatures-rabbit-v1, assets/catalog/roblox-asset-ids.md
 				["81354793632023"] = true, -- wildlife creatures-wolf-v1, assets/catalog/roblox-asset-ids.md
-				["74918127671778"] = true, -- kit_dwarf (own work), "Dwarf modular parts" in the catalog
 				["92413348831447"] = true, -- kit_human_m (own work), "Human modular parts" in the catalog
 				["71970169358468"] = true, -- kit_human_f (own work), "Human modular parts" in the catalog
 				["121604607545293"] = true, -- kit_bandit (own work), "Bandit modular parts" in the catalog
 				["74985343308308"] = true, -- Human male comic figure v4 (own work), assets/catalog/models/characters-figure-human-m-v4.json
+				-- Enemy models (own work), only in src/server/EnemyRigData.luau; recorded in
+				-- assets/catalog/roblox-asset-ids.md, "Enemy models v1".
+				["101740304507239"] = true, -- orc_warrior_common
+				["97349662982492"] = true, -- orc_warrior_rare
+				["138826422996702"] = true, -- orc_raider_light
+				["71987929023874"] = true, -- skeleton_warrior_common
+				["132746075766364"] = true, -- skeleton_warrior_uncommon
+				["130906289356708"] = true, -- skeleton_warrior_rare
+				["94095695732453"] = true, -- skeleton_warrior_legendary
+				["100216422187464"] = true, -- minotaur_brute_uncommon
+				["72747322969387"] = true, -- cave_troll_common
 				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
 				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
 				["135629253292812"] = true, -- hideout-campfire
@@ -2211,6 +2221,7 @@ local cases: { Case } = {
 				local isSoundDefs = path == "src/shared/Eldoria/SoundDefs.luau"
 				local isItemIconImages = path == "src/shared/Eldoria/ItemIconImages.luau"
 				local isUiFrameImages = path == "src/shared/Eldoria/UiFrameImages.luau"
+				local isHudIconAtlas = path == "src/shared/Eldoria/HudIconAtlas.luau"
 				local isUiRaceImages = path == "src/shared/Eldoria/UiRaceFrameImages.luau"
 				for _, id in ipairs(scanAssetIds(io.read(path))) do
 					local catalogued = (
@@ -2226,6 +2237,12 @@ local cases: { Case } = {
 						or (isUiFrameImages and string.find(
 							assetCatalog,
 							"| `rbxassetid://" .. id .. "` | `assets/ui/frames/",
+							1,
+							true
+						) ~= nil)
+						or (isHudIconAtlas and string.find(
+							raceCatalog,
+							"| " .. id .. " | assets/ui/hud-icons/",
 							1,
 							true
 						) ~= nil)

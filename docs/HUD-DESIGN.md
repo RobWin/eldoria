@@ -21,7 +21,9 @@ Rules: icon column 24 px left of every bar (icon + bar, never text alone); the c
 
 ## 3. Icons
 
-Roblox font glyph coverage for symbols such as hearts is **unconfirmed** [unconfirmed], and no 2D HUD icons are catalogued [repo]. So icons are **drawn from Frames**: `HudIcons` (heart, foot) plus the existing `UiKit.drawIcon` item icons (Bread, WaterFlask) for hunger and thirst, with no asset upload and no licence question. A later pass may replace them with reviewed image assets through the asset catalog.
+Roblox font glyph coverage for symbols such as hearts is **unconfirmed** [unconfirmed], and no 2D HUD icons are catalogued [repo]. So icons are **drawn from Frames**: `HudIcons` (heart, foot) plus the existing `UiKit.drawIcon` item icons (Bread, WaterFlask) for hunger and thirst, with no asset upload and no licence question. That stays the look with mouse and gamepad.
+
+The phone HUD uses an uploaded **icon atlas** (960x960, 160 px tiles: button rings, light and dark icons, heart, bolt, quest diamond): `HudIconAtlas` holds the rectangles and one image id per race, `HudIcons.skin` draws it. Source `assets/ui/hud-icons/`, generator `tools/gen/hud_icons.py`, id in `assets/catalog/ui-race-asset-ids.md`. All four race sets are uploaded (elf, dwarf and orc in `assets/ui/hud-icons/{elf,dwarf,orc}/`); an unknown race falls back to the human set. The race comes from the player attribute `EldoriaRace` and is followed on change. The drawn look (text, frames) is the fallback: it is hidden only after `IsLoaded`, so a missing or moderated image leaves a usable HUD.
 
 ## 4. Navigation and map in the HUD
 
@@ -53,6 +55,7 @@ Phones and tablets in landscape (`PlayerGui.ScreenOrientation = LandscapeSensor`
 | Bottom centre, between thumbstick and action buttons | One row 46 px high at the bottom edge: heal button (44x44), slim vitals panel (34 px high, up to 200 wide: heart with health in red, bolt with stamina in blue, numbers like 100/100, always shown), weapon button (44x44, short name of the held item; a tap draws the next one) |
 | Bottom right | Default jump button; around it attack (gold, the largest, up and left of it), block, dodge, sprint, sneak, and with a staff or spear the special button |
 
+- With touch the action buttons, "Menü", the heal button, the heart, the bolt and the quest panel wear the icon atlas (section 3); an active button gets the gold ring and the dark icon. The heal icon keeps its count or cooldown seconds on top, the weapon button gets only the ring and keeps the item name, the jump button stays the default one. Rectangles and hit areas are unchanged; only the glow of the attack ring reaches over its button. Changing to mouse or gamepad restores the drawn look. **Not yet seen in Studio or on a device.**
 - Every button is at least 44 px. Navy and gold are `UiTheme.kitPalette`; the texts are German for every player (`Loc`, `touch.*` and `quest.*`).
 - The action buttons, the weapon button and the quest panel are hidden while a window is open. The Inventory and Crafting buttons at the bottom left are hidden with touch.
 - Below 620 px width (`TOUCH_NARROW`) heal and weapon button stand side by side next to the action buttons, and the vitals panel left of them lies on the thumbstick zone. It is display only, touches pass through it.

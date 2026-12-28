@@ -5,8 +5,9 @@
 	onSelect(raceId, slot, optionId) callback. Presentation only: the marked option comes from the player
 	attributes the server publishes, never from a click here. Closes together with the sheet.
 	A character that wears a figure or kit (attribute EldoriaFigure) shows only the slots of LookData.ON_FIGURE, else
-	only the other slots. A slot shows the options of the chosen body only and disappears when it has none (LookData
-	optionsFor: a woman has no beard). The rows scroll when they are taller than the screen.
+	only the other slots; Elf, Dwarf and Orc have only the slot figure there. A slot shows the options of the chosen
+	body only and disappears when it has none (LookData optionsFor: a woman has no beard). The rows scroll when they
+	are taller than the screen.
 
 	Studio rendering is UNVERIFIED.
 ]]

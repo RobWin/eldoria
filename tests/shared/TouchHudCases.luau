@@ -181,7 +181,213 @@ local function fillColor(bar: any): string
 	return tostring(bar:FindFirstChild("Fill").BackgroundColor3)
 end
 
+-- Loads (or unloads) every atlas image below a GUI, as the engine reports it.
+local function loadAtlas(gui: any, loaded: boolean)
+	for _, inst in ipairs(gui:GetDescendants()) do
+		if inst.ClassName == "ImageLabel" then
+			inst.IsLoaded = loaded
+		end
+	end
+end
+
+local function tile(s: any, image: any): string
+	for name, rect in pairs(s.world.modules.HudIconAtlas.RECTS) do
+		if image.ImageRectOffset.X == rect.x and image.ImageRectOffset.Y == rect.y then
+			return name
+		end
+	end
+	return "none"
+end
+
 local cases: { Case } = {
+	{
+		name = "touch hud atlas: the drawn look stays until the image is loaded, then ring and icon replace it; not for the gamepad",
+		run = function(s)
+			local hud, world = newHud(s)
+			local menu = hud.menuGui:FindFirstChild("Menu")
+			local attack, heal = hud.button("attack"), hud.button("heal")
+			local objective = hud.button("Objective")
+			local function drawn(button: any): boolean
+				local shown = button.TextTransparency ~= 1
+				assert((button.BackgroundTransparency ~= 1) == shown, button.Name .. " background")
+				assert(
+					(button:FindFirstChildOfClass("UIStroke").Enabled ~= false) == shown,
+					button.Name .. " border"
+				)
+				return shown
+			end
+			assert(drawn(attack) and drawn(heal) and drawn(menu), "not loaded")
+			assert(attack:FindFirstChild("Icon").Visible, "drawn sword")
+			loadAtlas(hud.gui, true)
+			loadAtlas(hud.menuGui, true)
+			for _, name in ipairs({ "attack", "bow", "block", "sprint", "dodge", "sneak", "special", "heal" }) do
+				assert(not drawn(hud.button(name)), name)
+			end
+			assert(not drawn(menu) and not attack:FindFirstChild("Icon").Visible, "atlas")
+			assert(objective:FindFirstChild("Goal").Position.X.Offset == 29, "room for the diamond")
+			local count = heal:FindFirstChild("Count")
+			assert(count.Visible and count.Text == "0", "the count stays readable")
+			world.player:SetAttribute(
+				s.world.modules.HealingUse.READY_ATTRIBUTE,
+				world.workspace:GetServerTimeNow() + 7
+			)
+			local seconds: string = count.Text
+			assert(seconds == "7 s" and count.Visible, "the cooldown too " .. seconds)
+			world.controls.prefer("Gamepad")
+			assert(menu.Visible and drawn(menu) and drawn(attack) and drawn(heal), "gamepad: as before")
+			assert(not menu:FindFirstChild("AtlasRing").Visible and not count.Visible, "no atlas")
+			assert(attack:FindFirstChild("Icon").Visible, "drawn sword again")
+			assert(objective:FindFirstChild("Goal").Position.X.Offset == 8, "text back")
+			world.controls.prefer("Touch")
+			assert(not drawn(menu) and menu:FindFirstChild("AtlasRing").Visible, "touch again")
+		end,
+	},
+	{
+		name = "touch hud atlas: an active button gets the gold ring and the dark icon, bow and spear their own icons",
+		run = function(s)
+			local hud, world = newHud(s)
+			local function look(name: string): string
+				local button = hud.button(name)
+				return tile(s, button:FindFirstChild("AtlasRing"))
+					.. " "
+					.. tile(s, button:FindFirstChild("AtlasIcon"))
+			end
+			assert(look("sprint") == "ring-normal icon-sprint", look("sprint"))
+			hud.button("sprint").Activated:Fire()
+			assert(look("sprint") == "ring-active icon-sprint-dark", look("sprint"))
+			hud.button("sprint").Activated:Fire()
+			assert(look("sprint") == "ring-normal icon-sprint", "off")
+			world.player.Character:SetAttribute("EldoriaSneaking", true)
+			assert(look("sneak") == "ring-active icon-sneak-dark", look("sneak"))
+			assert(look("attack") == "ring-attack icon-attack", look("attack"))
+			hud.equip("Shortbow")
+			assert(look("bow") == "ring-attack icon-draw", look("bow"))
+			hud.button("bow").Activated:Fire()
+			assert(look("bow") == "ring-active icon-shoot-dark", look("bow"))
+		end,
+	},
+	{
+		name = "touch hud atlas: a pressed button dims ring and icon, every way a finger ends restores them",
+		run = function(s)
+			local hud, world = newHud(s)
+			local Enum = world.environment.Enum
+			loadAtlas(hud.gui, true)
+			loadAtlas(hud.menuGui, true)
+			local function finger(): any
+				local changed = s.world.fakes.newSignal()
+				local input: any =
+					{ UserInputType = Enum.UserInputType.Touch, UserInputState = Enum.UserInputState.Begin }
+				function input.GetPropertyChangedSignal(_: any, _key: string): any
+					return changed
+				end
+				function input.set(state: any)
+					input.UserInputState = state
+					changed:Fire()
+				end
+				return input
+			end
+			local white = world.environment.Color3.new(1, 1, 1)
+			local function dark(image: any): boolean
+				return image.ImageColor3 ~= nil and image.ImageColor3 ~= white -- nil: never touched
+			end
+			local function dimmed(button: any): boolean
+				local ring, icon = button:FindFirstChild("AtlasRing"), button:FindFirstChild("AtlasIcon")
+				assert(dark(ring) == dark(icon), "ring and icon together")
+				return dark(ring)
+			end
+			local menu = hud.menuGui:FindFirstChild("Menu")
+			for _, button in ipairs({ hud.button("attack"), hud.button("dodge"), hud.button("heal"), menu }) do
+				local touch = finger()
+				button.InputBegan:Fire(touch)
+				assert(dimmed(button), button.Name .. " pressed")
+				touch.set(Enum.UserInputState.End)
+				assert(not dimmed(button), button.Name .. " released")
+				local slid = finger()
+				button.InputBegan:Fire(slid)
+				slid.set(Enum.UserInputState.Cancel)
+				assert(not dimmed(button), button.Name .. " cancelled (finger slid off)")
+				local other = finger()
+				button.InputBegan:Fire(other)
+				button.InputEnded:Fire(finger())
+				assert(dimmed(button), button.Name .. ": another finger ends nothing")
+				button.InputEnded:Fire(other)
+				assert(not dimmed(button), button.Name .. " ended on the button")
+			end
+			local attack = hud.button("attack")
+			attack.InputBegan:Fire(finger())
+			attack.Visible = false
+			assert(not dimmed(attack), "hidden")
+			attack.Visible = true
+			attack.InputBegan:Fire(finger())
+			world.controls.prefer("Gamepad")
+			assert(not dimmed(attack), "mode change")
+			world.controls.prefer("Touch")
+			assert(not dimmed(attack), "still clear")
+			local sprint = hud.button("sprint")
+			sprint.InputBegan:Fire(finger())
+			assert(not dimmed(sprint), "buttons with a ring-active state keep their look")
+		end,
+	},
+	{
+		name = "touch hud atlas: a race change swaps the image and shows the drawn look until the new one is loaded",
+		run = function(s)
+			local atlas = s.world.modules.HudIconAtlas
+			local hud, world = newHud(s)
+			local block = hud.button("block")
+			local ring = block:FindFirstChild("AtlasRing")
+			assert(ring.Image == atlas.IMAGES.Human, "no race yet: human")
+			loadAtlas(hud.gui, true)
+			world.player:SetAttribute("EldoriaRace", "Orc")
+			assert(ring.Image == atlas.imageFor("Orc"), "orc or its fallback")
+			loadAtlas(hud.gui, false)
+			assert(block.TextTransparency == 0 and block.BackgroundTransparency < 1, "loading: drawn look")
+			loadAtlas(hud.gui, true)
+			assert(block.TextTransparency == 1, "loaded")
+		end,
+	},
+	{
+		name = "touch hud atlas: heart, bolt and weapon ring only with touch; the item name stays",
+		run = function(s)
+			local world, gui = newRow(s, "EldoriaHealth", "EldoriaHealth", true)
+			local heart = gui:FindFirstChild("HealthRow"):FindFirstChild("HeartIcon")
+			local function solid(icon: any): boolean
+				return icon:FindFirstChild("Frame").BackgroundTransparency ~= 1
+			end
+			loadAtlas(gui, true)
+			assert(solid(heart) and not heart:FindFirstChild("AtlasIcon").Visible, "mouse: drawn heart")
+			world.controls.prefer("Touch")
+			assert(not solid(heart) and heart:FindFirstChild("AtlasIcon").Visible, "touch: atlas heart")
+			world.controls.prefer("KeyboardAndMouse")
+			assert(solid(heart) and not heart:FindFirstChild("AtlasIcon").Visible, "mouse again")
+
+			local sprintWorld = newSprint(s)
+			local sprintGui = sprintWorld.player:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaSprint")
+			local bolt = sprintGui:FindFirstChild("BoltIcon")
+			loadAtlas(sprintGui, true)
+			sprintWorld.controls.prefer("Touch")
+			assert(bolt.Visible and not solid(bolt), "touch: atlas bolt")
+			sprintWorld.controls.prefer("Gamepad")
+			assert(not bolt.Visible and solid(bolt), "gamepad")
+
+			local barWorld, barGui = newRow(s, "EldoriaHotbar", "EldoriaHotbar", true)
+			local button = barGui:FindFirstChild("WeaponButton")
+			loadAtlas(button, true)
+			assert(button.BackgroundTransparency < 1, "mouse")
+			barWorld.controls.prefer("Touch")
+			local ring = button:FindFirstChild("AtlasRing")
+			local name = button:FindFirstChild("ItemName")
+			assert(
+				ring.Visible and name.ClassName == "TextLabel" and name.Parent == button,
+				"name is a child label"
+			)
+			assert(name.ZIndex > ring.ZIndex and name.Visible ~= false, "name above the ring")
+			assert(button.Text == "" and name.Text == "Waffe", "name on the label, not on the button")
+			assert(button.BackgroundTransparency == 1 and name.TextTransparency ~= 1, "name stays")
+			assert(not button:FindFirstChild("AtlasIcon"), "ring only")
+			barWorld.controls.prefer("KeyboardAndMouse")
+			assert(button.BackgroundTransparency < 1 and not ring.Visible, "mouse again")
+		end,
+	},
 	{
 		name = "stamina bar: a mode or window change re-places, re-colours and keeps a full hidden bar hidden",
 		run = function(s)
@@ -250,7 +456,7 @@ local cases: { Case } = {
 			assert(not gui:FindFirstChild("SelectedName").Visible, "the button names it")
 			assert(button.Size.X.Offset == 44 and button.Size.Y.Offset == 44, "44 px")
 			local function text(): string
-				return button.Text
+				return button:FindFirstChild("ItemName").Text
 			end
 			assert(text() == "Waffe", "empty hand")
 			local state = { size = 5, slots = { "IronSword", "", "", "", "" }, ids = {}, selected = 1 }

@@ -10,6 +10,8 @@
 	           world still activates the Tool through the engine.
 	  sprint   tap on, tap off (latch). block: as long as the finger is on it.
 	  special  only with a staff (cast; with the button for the next spell) or a throwable spear (throw)
+	With touch the buttons, the menu button and the quest panel wear the icon atlas of the player's race (HudIconAtlas,
+	HudIcons.skin); until it has loaded, and with the gamepad, they keep the drawn look with its texts.
 	Changing the Tool ends the bow draw; death and respawn end every held button.
 	Texts are German for every player (LOCALE). Smoke-run in Studio's device emulator (iPhone 14, landscape: HUD shown, a tap latches sprint, the menu opens); not run on a real phone.
 ]]
@@ -21,7 +23,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local HealingUse = require(Eldoria:WaitForChild("HealingUse"))
+local HudIconAtlas = require(Eldoria:WaitForChild("HudIconAtlas"))
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
+local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
 local Loc = require(Eldoria:WaitForChild("Loc"))
 local QuestDefs = require(Eldoria:WaitForChild("QuestDefs"))
 local RangedWeapon = require(Eldoria:WaitForChild("RangedWeapon"))
@@ -35,6 +39,7 @@ local HudIcons = require(script.Parent:WaitForChild("HudIcons"))
 local QuickHeal = require(script.Parent:WaitForChild("QuickHeal"))
 
 local LOCALE = "de-de"
+local BUTTON_TRANSPARENCY = 0.15
 local SNEAK_ATTRIBUTE = "EldoriaSneaking"
 local HELD = { "attack", "bowDraw", "block", "sprint" } -- ended by death and respawn
 local MENU = { "inventory", "crafting", "map", "quests", "character", "achievements", "realmExit" }
@@ -92,7 +97,7 @@ local function newButton(parent, name, text, radius)
 	button.Name = name
 	button.Selectable = false
 	button.BackgroundColor3 = BUTTON
-	button.BackgroundTransparency = 0.15
+	button.BackgroundTransparency = BUTTON_TRANSPARENCY
 	button.Font = Enum.Font.GothamBold
 	button.TextSize = 11
 	button.TextColor3 = TEXT
@@ -105,6 +110,38 @@ end
 local function setRect(object, rect)
 	object.Position = UDim2.fromOffset(rect.x, rect.y)
 	object.Size = UDim2.fromOffset(rect.w, rect.h)
+end
+
+-- ========================= Icon atlas =========================
+
+local skins = {} -- every skin of this script; show() switches them with the input mode
+
+local function newSkin(host, ring, icon, onShown, padBottom, press)
+	local skin = HudIcons.skin(host, {
+		atlas = HudIconAtlas,
+		owner = player,
+		raceAttribute = LoadReadiness.RACE_ATTRIBUTE,
+		ring = ring,
+		icon = icon,
+		onShown = onShown,
+		padBottom = padBottom,
+		press = press,
+	})
+	table.insert(skins, skin)
+	return skin
+end
+
+-- Ring and icon instead of the text, the background and the drawn icon of a button.
+-- press: dim ring and icon while pressed, for the buttons without a ring-active state of their own.
+local function skinButton(button, ring, icon, padBottom, press)
+	return newSkin(button, ring, icon, function(shown)
+		button.TextTransparency = if shown then 1 else 0
+		HudIcons.setFrame(button, not shown, BUTTON_TRANSPARENCY)
+		local drawn = button:FindFirstChild("Icon")
+		if drawn then
+			drawn.Visible = not shown
+		end
+	end, padBottom, press)
 end
 
 -- ========================= Action buttons =========================
@@ -125,6 +162,7 @@ for name, key in pairs({
 }) do
 	buttons[name] = newButton(hud, name, words(key), ROUND)
 end
+local ATTACK_PADDING = 8 -- lifts the word of the attack and the bow button off the edge
 local bowButton = newButton(hud, "bow", words("touch.draw"), ROUND)
 bowButton.Visible = false
 for _, button in ipairs({ buttons.attack, bowButton }) do
@@ -140,10 +178,21 @@ for _, button in ipairs({ buttons.attack, bowButton }) do
 	holder.BackgroundTransparency = 1
 	holder.Parent = button
 	local inset = Instance.new("UIPadding")
-	inset.PaddingBottom = UDim.new(0, 8)
+	inset.PaddingBottom = UDim.new(0, ATTACK_PADDING)
 	inset.Parent = button
 	HudIcons.fromParts(holder, nil, SlotKinds.get("weapon").parts, UiTheme.kitPalette.window)
 end
+
+local buttonSkins = {
+	block = skinButton(buttons.block, "ring-normal", "icon-block"),
+	sprint = skinButton(buttons.sprint, "ring-normal", "icon-sprint"),
+	sneak = skinButton(buttons.sneak, "ring-normal", "icon-sneak"),
+	special = skinButton(buttons.special, "ring-normal", "icon-cast", nil, true),
+	bow = skinButton(bowButton, "ring-attack", "icon-draw", ATTACK_PADDING),
+}
+skinButton(buttons.dodge, "ring-normal", "icon-dodge", nil, true)
+skinButton(buttons.nextSpell, "ring-normal", "icon-next-spell", nil, true)
+skinButton(buttons.attack, "ring-attack", "icon-attack", ATTACK_PADDING, true)
 
 local heldTool = nil
 
@@ -177,17 +226,25 @@ EldoriaInput.on("stance", function()
 	end
 end)
 
-local function setOn(button, on)
+local function setOn(name, on)
+	local button = buttons[name]
 	button.BackgroundColor3 = if on then GOLD else BUTTON
 	button.TextColor3 = if on then WINDOW else TEXT
+	local icon = "icon-" .. name
+	buttonSkins[name].set(if on then "ring-active" else "ring-normal", if on then icon .. "-dark" else icon)
 end
 
 local function showStates()
 	local character = player.Character
-	setOn(buttons.sprint, EldoriaInput.isHeld("sprint"))
-	setOn(buttons.block, EldoriaInput.isHeld("block"))
-	setOn(buttons.sneak, character ~= nil and character:GetAttribute(SNEAK_ATTRIBUTE) == true)
-	bowButton.Text = words(if EldoriaInput.isHeld("bowDraw") then "touch.shoot" else "touch.draw")
+	setOn("sprint", EldoriaInput.isHeld("sprint"))
+	setOn("block", EldoriaInput.isHeld("block"))
+	setOn("sneak", character ~= nil and character:GetAttribute(SNEAK_ATTRIBUTE) == true)
+	local drawn = EldoriaInput.isHeld("bowDraw")
+	bowButton.Text = words(if drawn then "touch.shoot" else "touch.draw")
+	buttonSkins.bow.set(
+		if drawn then "ring-active" else "ring-attack",
+		if drawn then "icon-shoot-dark" else "icon-draw"
+	)
 end
 for _, name in ipairs({ "sprint", "block", "bowDraw" }) do
 	EldoriaInput.on(name, showStates, showStates)
@@ -212,6 +269,7 @@ local function refreshTool()
 	local throws = item ~= nil and SpearThrow.canThrow(item) and EldoriaInput.listened("throwSpear")
 	buttons.special.Visible = casts or throws
 	buttons.special.Text = words(if casts then "touch.cast" else "touch.throw")
+	buttonSkins.special.set("ring-normal", if casts then "icon-cast" else "icon-throw")
 	buttons.nextSpell.Visible = casts
 end
 
@@ -242,6 +300,18 @@ end
 
 -- ========================= Heal button =========================
 
+-- Over the atlas icon: the number of healing items at the bottom right, or the seconds left in the middle.
+local healCount = newLabel(buttons.heal, "Count", 13, TEXT)
+healCount.Size = UDim2.fromScale(1, 1)
+healCount.TextStrokeTransparency = 0.2
+healCount.ZIndex = 3
+healCount.Visible = false
+local healSkin = newSkin(buttons.heal, "ring-normal", "icon-heal", function(shown)
+	buttons.heal.TextTransparency = if shown then 1 else 0
+	HudIcons.setFrame(buttons.heal, not shown, BUTTON_TRANSPARENCY)
+	healCount.Visible = shown
+end, nil, true)
+
 local cooldownShown = false
 local function showHeal()
 	local readyAt = player:GetAttribute(HealingUse.READY_ATTRIBUTE)
@@ -250,7 +320,12 @@ local function showHeal()
 	buttons.heal.Text = if wait > 0
 		then math.ceil(wait) .. " s"
 		else words("touch.heal") .. "\n" .. tostring(count)
-	buttons.heal.TextColor3 = if wait > 0 or count == 0 then TEXT_DIM else TEXT
+	local ready = wait <= 0 and count > 0
+	buttons.heal.TextColor3 = if ready then TEXT else TEXT_DIM
+	healCount.Text = if wait > 0 then math.ceil(wait) .. " s" else tostring(count)
+	healCount.TextXAlignment = if wait > 0 then Enum.TextXAlignment.Center else Enum.TextXAlignment.Right
+	healCount.TextYAlignment = if wait > 0 then Enum.TextYAlignment.Center else Enum.TextYAlignment.Bottom
+	healSkin.dim(if ready then 0 else 0.6)
 	if wait > 0 and not cooldownShown then
 		cooldownShown = true
 		task.delay(math.min(wait, 0.25) + 0.02, function()
@@ -272,11 +347,23 @@ decorate(objective, UDim.new(0, 8), 1.5)
 objective.Parent = hud
 local questName = newLabel(objective, "QuestName", 11, GOLD)
 local questGoal = newLabel(objective, "Goal", 10, TEXT)
-for index, label in ipairs({ questName, questGoal }) do
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.Position = UDim2.fromOffset(8, 3 + (index - 1) * 15)
-	label.Size = UDim2.new(1, -16, 0, 15)
+local function placeQuestTexts(left)
+	for index, label in ipairs({ questName, questGoal }) do
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.Position = UDim2.fromOffset(left, 3 + (index - 1) * 15)
+		label.Size = UDim2.new(1, -left - 8, 0, 15)
+	end
 end
+placeQuestTexts(8)
+local questIcon = Instance.new("Frame")
+questIcon.Name = "QuestIcon"
+questIcon.BackgroundTransparency = 1
+questIcon.Position = UDim2.fromOffset(5, 8)
+questIcon.Size = UDim2.fromOffset(20, 20)
+questIcon.Parent = objective
+newSkin(questIcon, nil, "icon-quest", function(shown)
+	placeQuestTexts(if shown then 29 else 8)
+end)
 
 local function showQuest()
 	local raw = player:GetAttribute(QuestDefs.LOG_ATTR)
@@ -307,6 +394,7 @@ local menuButton = newButton(menuGui, "Menu", words("touch.menu"), UDim.new(0, 1
 menuButton.Selectable = true
 menuButton.TextSize = 15
 menuButton.TextColor3 = GOLD
+skinButton(menuButton, "ring-normal", "icon-menu", nil, true)
 
 local list = Instance.new("Frame")
 list.Name = "MenuList"
@@ -381,6 +469,9 @@ end
 local function show()
 	local mode = EldoriaInput.mode()
 	hud.Enabled = mode == "touch" and EldoriaInput.gameplayAllowed()
+	for _, skin in ipairs(skins) do
+		skin.enable(mode == "touch")
+	end
 	menuButton.Visible = mode ~= "mouse" and not EldoriaInput.windowOpen()
 	if mode == "mouse" then
 		closeMenu()

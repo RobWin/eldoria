@@ -130,3 +130,5 @@ Short notes on approaches of other games. Every row comes from web search summar
 - No cleanup test for despawn or disconnect. The existing enemy cleanup and the older `HealthChanged` connections in `makeEnemy` are unchanged and not retested in Studio.
 - `warnedEnemyStats` is bounded: it is keyed by enemy name.
 - `BowRelease` receives a `clientAlpha` that is unused.
+
+The `Minotaur` archetype sets `Rank = "Elite"`, so it is Elite at every spawn point instead of by the roll.

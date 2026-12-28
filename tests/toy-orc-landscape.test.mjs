@@ -81,6 +81,7 @@ test('toy orc landscape check passes for the modules, the fence runs, the closed
   assert.match(r.stdout, /fence_run: \d+ modules, 11 joints, 0 open ends/);
   assert.match(r.stdout, /palisade_ring: 17 modules, 17 joints, 0 open ends/);
   assert.match(r.stdout, /spire: 3 modules/);
+  assert.match(r.stdout, /gorge: \d+ modules, 6 joints, 0 open ends/);
   const [, a, b] = r.stdout.match(/scene: \d+ modules, \d+ joints, \d+ open ends, (\d+)\/(\d+) walkways reachable by stairs/);
   assert.equal(a, b);
   assert.ok(Number(a) > 20);
@@ -91,10 +92,20 @@ test('toy orc landscape check reports every broken variant (negative test)', () 
   const r = runLayout('--selftest');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const n = [...r.stdout.matchAll(/negative check \(([^)]+)\): (\d+) errors/g)];
-  assert.ok(n.length >= 31, `${n.length} negative checks`);
+  assert.ok(n.length >= 44, `${n.length} negative checks`);
   for (const [, label, errors] of n) assert.ok(Number(errors) > 0, label);
-  for (const label of ['ring segment missing', 'stairs removed', 'lava tee turned', 'yaw 45 on the grid', 'outside the area', 'iron gate closed by a grille', 'iron gate lane narrowed', 'spire shaft floats', 'spire shaft missing', 'spire too low', 'altar step too high']) assert.ok(n.some(m => m[1] === label), label);
+  for (const label of ['ring segment missing', 'stairs removed', 'lava tee turned', 'yaw 45 on the grid', 'outside the area', 'iron gate closed by a grille', 'iron gate lane narrowed', 'spire shaft floats', 'spire shaft missing', 'spire too low', 'altar step too high', 'mast in the drawbridge sweep', 'beam in the drawbridge sweep', 'drawbridge raised only 25 degrees', 'way round the raised drawbridge', 'drawbridge deck too short', 'drawbridge hinge axis vertical', 'railing segment missing']) assert.ok(n.some(m => m[1] === label), label);
   assert.match(r.stdout, /selftest OK/);
+});
+
+test('the drawbridge deck is a separate leaf on a horizontal hinge with one collider set per state', () => {
+  const text = fs.readFileSync(path.join(root, 'tools/studio/toy_orc_landscape_data.luau'), 'utf8').replace(/\r\n/g, '\n');
+  const block = text.match(/\t\t\["drawbridge"\] = \{\n([\s\S]*?)\n\t\t\},/)[1];
+  assert.match(block, /name = "deck", asset = "env-toyorc-drawbridge-deck", hinge = \{ 0, 4\.4, 7 \}, axis = "x", sign = 1, openAngle = 78/);
+  assert.match(block, /lowered = \{ angle = 0, boxes = \{ \{ name = "deck lowered", position = \{ 0, 3\.95, -0\.5 \}/);
+  assert.match(block, /raised = \{ angle = 78, boxes = \{ \{ name = "deck raised"/);
+  assert.match(text, /\["drawbridge-deck"\] = \{[\s\S]*?leaf = true/);
+  assert.deepEqual(spec('env-toyorc-drawbridge').leaves[0].hinge, [0, -7, 4.4]);
 });
 
 test('every old ashlands, orc surprise and burnt vegetation model has one row in the replacement table of the document', () => {

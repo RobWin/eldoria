@@ -1,0 +1,25 @@
+{
+  "id": "ENV-617",
+  "summary": "Basalt tier with an open ~14-17 stud wide lava stream over the top that falls over the front face (stack for terrace falls)",
+  "category": "terrain",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "volcano",
+    "terrace",
+    "tier",
+    "lava"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground or stacked on ENV-616/617, falls land in the channel below",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-616",
+      "ENV-610",
+      "ENV-620"
+    ]
+  },
+  "notes": "Built 2026-12-26 by the robelior-mountains session (Claude); front, side, rear and three-quarter renders and the assembled corners reviewed 2026-12-26 by agent review only, no owner sign-off. Procedural, vertex colours, _Neon meshes for lava/crystal/lantern. Collision proxies are in the .blend (see spec); not imported into Studio, not uploaded, not walk-tested in Roblox."
+}
