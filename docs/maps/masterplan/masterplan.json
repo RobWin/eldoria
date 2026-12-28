@@ -25,12 +25,12 @@
      "dry_len": 1681,
      "dry_min": 1.8,
      "missions_road": [
-      68,
-      66
+      69,
+      67
      ],
      "missions_dry": [
-      68,
-      66
+      69,
+      67
      ]
     },
     {
@@ -42,12 +42,12 @@
      "dry_len": 1857,
      "dry_min": 1.9,
      "missions_road": [
-      68,
-      66
+      69,
+      67
      ],
      "missions_dry": [
-      68,
-      67
+      69,
+      68
      ]
     },
     {
@@ -59,12 +59,12 @@
      "dry_len": 2268,
      "dry_min": 2.4,
      "missions_road": [
-      68,
-      66
+      69,
+      67
      ],
      "missions_dry": [
-      68,
-      66
+      69,
+      67
      ]
     },
     {
@@ -76,16 +76,16 @@
      "dry_len": 7076,
      "dry_min": 7.4,
      "missions_road": [
-      69,
-      81,
+      70,
+      82,
       56,
       31,
       33
      ],
      "missions_dry": [
-      66,
-      69,
-      81,
+      67,
+      70,
+      82,
       55,
       45
      ]
@@ -110,13 +110,13 @@
      "dry_len": 1725,
      "dry_min": 1.8,
      "missions_road": [
+      84,
       83,
-      82,
       62
      ],
      "missions_dry": [
-      85,
-      84
+      86,
+      85
      ]
     },
     {
@@ -128,18 +128,18 @@
      "dry_len": 2354,
      "dry_min": 2.5,
      "missions_road": [
-      82,
+      83,
       62,
       61,
-      75,
+      76,
       59,
-      69,
-      81,
+      70,
+      82,
       56
      ],
      "missions_dry": [
-      70,
-      72
+      71,
+      73
      ]
     },
     {
@@ -151,18 +151,18 @@
      "dry_len": 2503,
      "dry_min": 2.6,
      "missions_road": [
-      82,
+      83,
       62,
       61,
-      75,
+      76,
       59,
-      69,
-      81,
+      70,
+      82,
       56
      ],
      "missions_dry": [
-      71,
-      73
+      72,
+      74
      ]
     }
    ]
@@ -185,11 +185,11 @@
      "dry_len": 1257,
      "dry_min": 1.3,
      "missions_road": [
-      75,
+      76,
       60
      ],
      "missions_dry": [
-      75,
+      76,
       60
      ]
     },
@@ -202,10 +202,11 @@
      "dry_len": 2047,
      "dry_min": 2.1,
      "missions_road": [
-      75,
+      76,
       61
      ],
      "missions_dry": [
+      63,
       61,
       62
      ]
@@ -220,11 +221,11 @@
      "dry_min": 1.5,
      "missions_road": [
       59,
-      69
+      70
      ],
      "missions_dry": [
-      74,
-      77
+      75,
+      78
      ]
     },
     {
@@ -236,13 +237,13 @@
      "dry_len": 1461,
      "dry_min": 1.5,
      "missions_road": [
-      75,
+      76,
       59,
-      69
+      70
      ],
      "missions_dry": [
-      74,
-      76
+      75,
+      77
      ]
     },
     {
@@ -255,11 +256,11 @@
      "dry_min": 2.0,
      "missions_road": [
       59,
-      69
+      70
      ],
      "missions_dry": [
-      74,
-      77
+      75,
+      78
      ]
     },
     {
@@ -271,15 +272,15 @@
      "dry_len": 2372,
      "dry_min": 2.5,
      "missions_road": [
-      75,
+      76,
       59,
-      69,
-      81
+      70,
+      82
      ],
      "missions_dry": [
-      75,
+      76,
       60,
-      81
+      82
      ]
     }
    ]
@@ -302,12 +303,12 @@
      "dry_len": 1870,
      "dry_min": 1.9,
      "missions_road": [
-      64,
-      65
+      65,
+      66
      ],
      "missions_dry": [
-      64,
-      65
+      65,
+      66
      ]
     },
     {
@@ -319,12 +320,12 @@
      "dry_len": 2455,
      "dry_min": 2.6,
      "missions_road": [
-      64,
-      65
+      65,
+      66
      ],
      "missions_dry": [
-      64,
-      65
+      65,
+      66
      ]
     },
     {
@@ -336,14 +337,14 @@
      "dry_len": 2930,
      "dry_min": 3.1,
      "missions_road": [
-      103,
       104,
-      96,
-      87
+      105,
+      97,
+      88
      ],
      "missions_dry": [
-      64,
-      65
+      65,
+      66
      ]
     },
     {
@@ -355,14 +356,14 @@
      "dry_len": 3446,
      "dry_min": 3.6,
      "missions_road": [
-      103,
       104,
-      96,
-      87
+      105,
+      97,
+      88
      ],
      "missions_dry": [
-      64,
-      63
+      65,
+      64
      ]
     }
    ]
@@ -385,13 +386,13 @@
      "dry_len": 1677,
      "dry_min": 1.7,
      "missions_road": [
-      102,
       103,
-      104
+      104,
+      105
      ],
      "missions_dry": [
-      102,
-      104
+      103,
+      105
      ]
     },
     {
@@ -403,13 +404,13 @@
      "dry_len": 2383,
      "dry_min": 2.5,
      "missions_road": [
-      103,
       104,
-      96
+      105,
+      97
      ],
      "missions_dry": [
-      104,
-      109
+      105,
+      110
      ]
     },
     {
@@ -421,12 +422,12 @@
      "dry_len": 2568,
      "dry_min": 2.7,
      "missions_road": [
-      104,
-      96
+      105,
+      97
      ],
      "missions_dry": [
-      101,
-      110
+      102,
+      111
      ]
     }
    ]
@@ -449,12 +450,12 @@
      "dry_len": 1805,
      "dry_min": 1.9,
      "missions_road": [
-      99,
-      100
+      100,
+      101
      ],
      "missions_dry": [
-      98,
-      99
+      99,
+      100
      ]
     },
     {
@@ -466,12 +467,12 @@
      "dry_len": 2184,
      "dry_min": 2.3,
      "missions_road": [
-      99,
-      108
+      100,
+      109
      ],
      "missions_dry": [
-      97,
-      108
+      98,
+      109
      ]
     }
    ]
@@ -744,12 +745,12 @@
      "dry_len": 1446,
      "dry_min": 1.5,
      "missions_road": [
-      103,
-      104
+      104,
+      105
      ],
      "missions_dry": [
-      94,
-      95
+      95,
+      96
      ]
     },
     {
@@ -761,14 +762,14 @@
      "dry_len": 1763,
      "dry_min": 1.8,
      "missions_road": [
-      103,
       104,
-      96,
-      87
+      105,
+      97,
+      88
      ],
      "missions_dry": [
-      93,
-      114
+      94,
+      115
      ]
     },
     {
@@ -780,13 +781,13 @@
      "dry_len": 2001,
      "dry_min": 2.1,
      "missions_road": [
-      103,
       104,
-      96
+      105,
+      97
      ],
      "missions_dry": [
-      94,
-      96
+      95,
+      97
      ]
     },
     {
@@ -798,14 +799,14 @@
      "dry_len": 2482,
      "dry_min": 2.6,
      "missions_road": [
-      103,
       104,
-      96,
-      87
+      105,
+      97,
+      88
      ],
      "missions_dry": [
-      86,
-      115
+      87,
+      116
      ]
     },
     {
@@ -817,14 +818,14 @@
      "dry_len": 3111,
      "dry_min": 3.2,
      "missions_road": [
-      103,
       104,
-      96,
-      87
+      105,
+      97,
+      88
      ],
      "missions_dry": [
-      86,
-      115
+      87,
+      116
      ]
     }
    ]
@@ -990,12 +991,12 @@
      "missions_road": [
       31,
       56,
-      81
+      82
      ],
      "missions_dry": [
       45,
       55,
-      81
+      82
      ]
     },
     {
@@ -1009,14 +1010,14 @@
      "missions_road": [
       31,
       56,
-      81,
-      69
+      82,
+      70
      ],
      "missions_dry": [
       45,
       55,
-      81,
-      69
+      82,
+      70
      ]
     },
     {
@@ -1030,8 +1031,8 @@
      "missions_road": [
       31,
       56,
-      81,
-      69,
+      82,
+      70,
       59
      ],
      "missions_dry": [
@@ -1059,13 +1060,13 @@
      "dry_len": 1206,
      "dry_min": 1.3,
      "missions_road": [
-      105,
-      107
+      106,
+      108
      ],
      "missions_dry": [
+      107,
       106,
-      105,
-      92
+      93
      ]
     },
     {
@@ -1077,12 +1078,12 @@
      "dry_len": 1459,
      "dry_min": 1.5,
      "missions_road": [
-      105,
-      107
+      106,
+      108
      ],
      "missions_dry": [
-      106,
-      91
+      107,
+      92
      ]
     }
    ]
@@ -2675,7 +2676,7 @@
    "reward_tier": 1,
    "line": "Zwergengebirge: Das Amboss-Gelübde",
    "step": 4,
-   "next": null,
+   "next": "m_plan_c59",
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
@@ -2683,6 +2684,28 @@
    "spot": [
     -2667.4,
     -5523.6
+   ],
+   "site_status": "geplant (neu)"
+  },
+  {
+   "id": "m_plan_c59",
+   "site": "plan_camp_59",
+   "type": "clear",
+   "realm": "dwarf",
+   "title": "Der Posten bei Geplantes Lager 59",
+   "story": "4-5 Zwergenräuber halten bei Geplantes Lager 59 den Weg besetzt. Besiege sie, damit Reisende wieder durchkommen. Die Stollen und Pässe müssen offen bleiben.",
+   "enemies": "4-5 Zwergenräuber",
+   "reward_tier": 1,
+   "line": "Zwergengebirge: Das Amboss-Gelübde",
+   "step": 5,
+   "next": null,
+   "status": "geplant",
+   "label": "Typ unterstützt, noch nicht verdrahtet",
+   "counted": true,
+   "no": 63,
+   "spot": [
+    -3340.0,
+    -5180.0
    ],
    "site_status": "geplant (neu)"
   },
@@ -2701,7 +2724,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 63,
+   "no": 64,
    "spot": [
     4850.0,
     -3850.0
@@ -2723,7 +2746,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 64,
+   "no": 65,
    "spot": [
     5620.0,
     -4577.6
@@ -2745,7 +2768,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 65,
+   "no": 66,
    "spot": [
     5207.3,
     -4890.4
@@ -2771,7 +2794,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 66,
+   "no": 67,
    "spot": [
     -4653.0,
     -4311.3
@@ -2793,7 +2816,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 67,
+   "no": 68,
    "spot": [
     -5166.0,
     -4272.2
@@ -2815,7 +2838,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 68,
+   "no": 69,
    "spot": [
     -5288.2,
     -4791.2
@@ -2837,7 +2860,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 69,
+   "no": 70,
    "spot": [
     -3688.4,
     -4030.8
@@ -2859,7 +2882,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 70,
+   "no": 71,
    "spot": [
     -1150.0,
     -5500.0
@@ -2881,7 +2904,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 71,
+   "no": 72,
    "spot": [
     -1014.2,
     -5792.7
@@ -2903,7 +2926,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 72,
+   "no": 73,
    "spot": [
     -1120.0,
     -4653.3
@@ -2929,7 +2952,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 73,
+   "no": 74,
    "spot": [
     -188.1,
     -4720.8
@@ -2951,7 +2974,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 74,
+   "no": 75,
    "spot": [
     -3757.6,
     -5014.6
@@ -2973,7 +2996,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 75,
+   "no": 76,
    "spot": [
     -3410.4,
     -4948.9
@@ -2995,7 +3018,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 76,
+   "no": 77,
    "spot": [
     -3750.0,
     -4650.0
@@ -3017,7 +3040,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 77,
+   "no": 78,
    "spot": [
     -4148.7,
     -4611.3
@@ -3043,7 +3066,7 @@
    "status": "geplant",
    "label": "braucht Engine-Arbeit",
    "counted": false,
-   "no": 78,
+   "no": 79,
    "spot": [
     -71.8,
     -3344.1
@@ -3066,7 +3089,7 @@
    "status": "geplant",
    "label": "braucht Engine-Arbeit",
    "counted": false,
-   "no": 79,
+   "no": 80,
    "spot": [
     1081.6,
     -3660.8
@@ -3092,7 +3115,7 @@
    "status": "geplant",
    "label": "braucht Engine-Arbeit",
    "counted": false,
-   "no": 80,
+   "no": 81,
    "spot": [
     -2186.8,
     -2960.2
@@ -3114,7 +3137,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 81,
+   "no": 82,
    "spot": [
     -3089.5,
     -3554.6
@@ -3136,7 +3159,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 82,
+   "no": 83,
    "spot": [
     -2616.2,
     -5933.4
@@ -3158,7 +3181,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 83,
+   "no": 84,
    "spot": [
     -2042.3,
     -6064.5
@@ -3180,7 +3203,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 84,
+   "no": 85,
    "spot": [
     -1939.8,
     -5480.5
@@ -3202,7 +3225,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 85,
+   "no": 86,
    "spot": [
     -1509.0,
     -5694.1
@@ -3224,7 +3247,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 86,
+   "no": 87,
    "spot": [
     4405.9,
     -2976.1
@@ -3246,7 +3269,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 87,
+   "no": 88,
    "spot": [
     3741.1,
     -1732.3
@@ -3272,7 +3295,7 @@
    "status": "geplant",
    "label": "braucht Engine-Arbeit",
    "counted": false,
-   "no": 88,
+   "no": 89,
    "spot": [
     1749.4,
     -3341.7
@@ -3297,7 +3320,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 89,
+   "no": 90,
    "spot": [
     5598.9,
     1340.4
@@ -3322,7 +3345,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 90,
+   "no": 91,
    "spot": [
     4500.0,
     1460.0
@@ -3344,7 +3367,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 91,
+   "no": 92,
    "spot": [
     4924.8,
     2690.8
@@ -3366,7 +3389,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 92,
+   "no": 93,
    "spot": [
     5072.0,
     2931.2
@@ -3388,7 +3411,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 93,
+   "no": 94,
    "spot": [
     4808.0,
     -2375.3
@@ -3410,7 +3433,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 94,
+   "no": 95,
    "spot": [
     5084.6,
     -2123.4
@@ -3432,7 +3455,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 95,
+   "no": 96,
    "spot": [
     4950.0,
     -1800.0
@@ -3454,7 +3477,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 96,
+   "no": 97,
    "spot": [
     4600.0,
     -1450.0
@@ -3476,7 +3499,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 97,
+   "no": 98,
    "spot": [
     5276.0,
     4120.0
@@ -3498,7 +3521,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 98,
+   "no": 99,
    "spot": [
     5040.0,
     5004.0
@@ -3524,7 +3547,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 99,
+   "no": 100,
    "spot": [
     4578.0,
     4918.5
@@ -3546,7 +3569,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 100,
+   "no": 101,
    "spot": [
     4225.1,
     4432.0
@@ -3568,7 +3591,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 101,
+   "no": 102,
    "spot": [
     5600.0,
     -150.0
@@ -3590,7 +3613,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 102,
+   "no": 103,
    "spot": [
     5892.0,
     -819.0
@@ -3612,7 +3635,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 103,
+   "no": 104,
    "spot": [
     5955.8,
     -1230.5
@@ -3634,7 +3657,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 104,
+   "no": 105,
    "spot": [
     5299.0,
     -847.0
@@ -3656,7 +3679,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 105,
+   "no": 106,
    "spot": [
     5404.3,
     2643.6
@@ -3678,7 +3701,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 106,
+   "no": 107,
    "spot": [
     5317.7,
     2497.5
@@ -3704,7 +3727,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 107,
+   "no": 108,
    "spot": [
     5327.4,
     3333.5
@@ -3726,7 +3749,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 108,
+   "no": 109,
    "spot": [
     5141.7,
     3671.9
@@ -3748,7 +3771,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 109,
+   "no": 110,
    "spot": [
     4250.0,
     -900.0
@@ -3770,7 +3793,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 110,
+   "no": 111,
    "spot": [
     4671.6,
     -64.0
@@ -3795,7 +3818,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 111,
+   "no": 112,
    "spot": [
     4815.5,
     112.1
@@ -3820,7 +3843,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 112,
+   "no": 113,
    "spot": [
     5265.4,
     648.4
@@ -3843,7 +3866,7 @@
    "status": "geplant",
    "label": "braucht Engine-Arbeit",
    "counted": false,
-   "no": 113,
+   "no": 114,
    "spot": [
     4250.8,
     -2085.3
@@ -3869,7 +3892,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 114,
+   "no": 115,
    "spot": [
     4235.7,
     -2340.1
@@ -3891,7 +3914,7 @@
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true,
-   "no": 115,
+   "no": 116,
    "spot": [
     4018.5,
     -2921.9
@@ -3917,7 +3940,7 @@
    "status": "geplant",
    "label": "braucht Engine-Arbeit",
    "counted": false,
-   "no": 116,
+   "no": 117,
    "spot": [
     3694.5,
     -3022.0
@@ -3940,7 +3963,7 @@
    "status": "geplant",
    "label": "braucht Engine-Arbeit",
    "counted": false,
-   "no": 117,
+   "no": 118,
    "spot": [
     5722.7,
     5596.8
@@ -3966,7 +3989,7 @@
    "status": "geplant",
    "label": "braucht Engine-Arbeit",
    "counted": false,
-   "no": 118,
+   "no": 119,
    "spot": [
     1860.4,
     5221.8
@@ -3989,7 +4012,7 @@
    "status": "geplant",
    "label": "braucht Engine-Arbeit",
    "counted": false,
-   "no": 119,
+   "no": 120,
    "spot": [
     2268.8,
     600.5
@@ -4015,7 +4038,7 @@
    "status": "geplant",
    "label": "braucht Engine-Arbeit",
    "counted": false,
-   "no": 120,
+   "no": 121,
    "spot": [
     3484.6,
     570.9
@@ -4949,6 +4972,22 @@
    "note": "neu; braucht Plattform/Straßenstich beim nächsten Gelände-Erzeugen",
    "status": "geplant",
    "flat_range": 40.0,
+   "src": "overlay",
+   "planned": true
+  },
+  {
+   "id": "plan_camp_59",
+   "name": "Geplantes Lager 59",
+   "x": -3340.0,
+   "z": -5180.0,
+   "kind": "camp",
+   "type": "guarded_camp",
+   "race": "dwarf",
+   "radius": 60,
+   "tier": 1,
+   "note": "neu; braucht Plattform/Straßenstich beim nächsten Gelände-Erzeugen",
+   "status": "geplant",
+   "flat_range": 80.0,
    "src": "overlay",
    "planned": true
   }
@@ -13423,10 +13462,10 @@
   "pairs": 50,
   "min_road": 2,
   "min_dry": 2,
-  "missions": 120,
-  "counted": 100,
+  "missions": 121,
+  "counted": 101,
   "extra": 20,
-  "new_sites": 58,
+  "new_sites": 59,
   "zones": 21,
   "chains": 9,
   "new_exits": 12,

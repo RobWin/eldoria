@@ -4175,6 +4175,20 @@
    "note": "neu; braucht Plattform/Straßenstich beim nächsten Gelände-Erzeugen",
    "status": "geplant",
    "flat_range": 40.0
+  },
+  {
+   "id": "plan_camp_59",
+   "name": "Geplantes Lager 59",
+   "x": -3340.0,
+   "z": -5180.0,
+   "kind": "camp",
+   "type": "guarded_camp",
+   "race": "dwarf",
+   "radius": 60,
+   "tier": 1,
+   "note": "neu; braucht Plattform/Straßenstich beim nächsten Gelände-Erzeugen",
+   "status": "geplant",
+   "flat_range": 80.0
   }
  ],
  "missions": [
@@ -4556,7 +4570,7 @@
    "reward_tier": 1,
    "line": "Zwergengebirge: Das Amboss-Gelübde",
    "step": 4,
-   "next": null,
+   "next": "m_plan_c59",
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true
@@ -5732,6 +5746,22 @@
    "line": "Aschenmark: Das Kriegsbanner",
    "step": 3,
    "next": "m_plan_c56",
+   "status": "geplant",
+   "label": "Typ unterstützt, noch nicht verdrahtet",
+   "counted": true
+  },
+  {
+   "id": "m_plan_c59",
+   "site": "plan_camp_59",
+   "type": "clear",
+   "realm": "dwarf",
+   "title": "Der Posten bei Geplantes Lager 59",
+   "story": "4-5 Zwergenräuber halten bei Geplantes Lager 59 den Weg besetzt. Besiege sie, damit Reisende wieder durchkommen. Die Stollen und Pässe müssen offen bleiben.",
+   "enemies": "4-5 Zwergenräuber",
+   "reward_tier": 1,
+   "line": "Zwergengebirge: Das Amboss-Gelübde",
+   "step": 5,
+   "next": null,
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true
