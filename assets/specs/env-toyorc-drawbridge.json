@@ -1,7 +1,7 @@
 {
   "id": "env-toyorc-drawbridge",
   "category": "environment",
-  "description": "Drawbridge frame, one path cell wide and two deep, with its own piece of lava channel below: stone abutments with steps, two timber masts with iron bands and pulleys, stay ropes; the deck is the separate leaf drawbridge-deck on a horizontal hinge; lava ports: bed z = 0.6, half width 6.2, middle of a footprint side (same as ENV-610 and ENV-672 to 675 of feat/robelior-mountains).",
+  "description": "Drawbridge frame, one path cell wide and two deep, with its own piece of lava channel below: stone abutments with steps, two timber masts with iron bands and pulleys, stay ropes; the deck is the separate leaf drawbridge-deck on a horizontal hinge; lava ports: bed z = 0.6, half width 6.2, middle of a footprint side (same as ENV-610 and ENV-672 to 675 of the mountain kit on main).",
   "maxTriangles": 12000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "hard limit 3000 triangles per mesh x 4 meshes (docs/TOY-ORC-LANDSCAPE.md)",
@@ -236,7 +236,7 @@
   "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheets were used as private style reference only, nothing copied, traced or embedded)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
-  "approval": "candidate - not uploaded, not imported, not placed, not walk-tested; no owner approval recorded",
+  "approval": "candidate - uploaded (Model 136450304568528, moderation Approved), placed in test place, not walk-tested; no owner approval recorded",
   "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Module list, rules and review record: docs/TOY-ORC-LANDSCAPE.md.",
   "subcategory": "structure",
   "realm": "orc",
@@ -297,6 +297,6 @@
       "lava"
     ],
     "glowNote": "Toy orc | glow_Neon: white material, amber tones in the vertex colour; set the MeshPart material to Neon in Studio",
-    "studioStatus": "not uploaded, not imported; vertex colour look in Studio not checked for this kit"
+    "studioStatus": "uploaded (Model 136450304568528, moderation Approved); placed in test place; vertex colour look in Studio not checked in detail"
   }
 }

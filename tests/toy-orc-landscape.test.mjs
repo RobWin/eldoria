@@ -24,6 +24,23 @@ function runLayout(flag) {
 const ids = runLayout('--list').stdout.split(/\s+/).filter(s => s.startsWith('env-toyorc-'));
 const spec = id => JSON.parse(fs.readFileSync(path.join(root, 'assets/specs', `${id}.json`), 'utf8'));
 
+// status texts follow the asset id table: no row = not uploaded; always not walk-tested, never an owner approval
+function checkStatus(id, s, side) {
+  const table = fs.readFileSync(path.join(root, 'assets/catalog/roblox-model-ids-toyorc.md'), 'utf8');
+  const row = table.match(new RegExp(`^\\| ${id} \\| (\\d+) \\| (\\w+) \\|`, 'm'));
+  assert.match(s.approval, /not walk-tested; no owner approval recorded$/, id);
+  if (row) {
+    assert.deepEqual(side.ids, [{type: 'Model', id: row[1], state: 'current'}], id);
+    assert.ok(s.approval.includes(`uploaded (Model ${row[1]}`) && !s.approval.includes('not uploaded'), `${id}: spec approval`);
+    assert.ok(s.colour.studioStatus.startsWith(`uploaded (Model ${row[1]}`), `${id}: spec studioStatus`);
+    assert.ok(!/not uploaded/.test(side.notes), `${id}: sidecar notes`);
+  } else {
+    assert.deepEqual(side.ids, [], id);
+    assert.ok(s.approval.includes('not uploaded') && s.colour.studioStatus.startsWith('not uploaded'), `${id}: no row, must say not uploaded`);
+  }
+  assert.ok(!/feat\/robelior-mountains|unmerged/.test(JSON.stringify([s, side])), `${id}: stale branch wording`);
+}
+
 function readGlb(file) {
   const b = fs.readFileSync(file);
   return JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)));
@@ -60,6 +77,7 @@ test('the kit covers the asked range and every module has a spec, a sidecar and 
     const side = JSON.parse(fs.readFileSync(path.join(root, 'assets/catalog/models', `${id}.json`), 'utf8'));
     assert.deepEqual(side.realms, ['orc'], id);
     assert.ok(side.summary && side.tags.length && side.placement, id);
+    checkStatus(id, s, side);
     const d = pics[id]?.design;
     assert.ok(d, `${id}: no design entry in catalog-pictures.json`);
     const [x0, y0, x1, y1] = d.crop;
