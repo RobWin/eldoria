@@ -57,11 +57,12 @@ function runLayout(flag) {
   return spawnSync(py[0], [...py.slice(1), 'tools/gen/crown_house_layout.py', flag], {encoding: 'utf8', cwd: root});
 }
 
-test('house kit check passes for the modules, hut, smithy and barn', () => {
+test('house kit check passes for the modules, hut, smithy, small barn and barn', () => {
   const r = runLayout('--check');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /hut: 16 x 16, .* closed/);
   assert.match(r.stdout, /smithy: 24 x 16, .* open bay/);
+  assert.match(r.stdout, /barn_small: 24 x 16, .* closed/);
   assert.match(r.stdout, /barn: 32 x 16, .* closed/);
 });
 

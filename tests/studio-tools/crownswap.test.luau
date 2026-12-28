@@ -28,11 +28,14 @@ local function voxelAt(ix: number, iy: number, iz: number): any
 	return set or (if iy < 2 then baseMaterial(ix, iz) else Enum.Material.Air)
 end
 
--- Vertical rays meet terrain at y = 8 with a steep bank under b15, others the parts of the filter.
+-- Vertical rays meet terrain at y = 8 with a steep bank under b15 and a gentler one under b21, others the parts of the filter.
 roblox.implementMethod("WorldRoot", "Raycast", function(_, from, way, params)
 	if way.Y ~= 0 then
 		local x, z = from.X - CX, from.Z - CZ
-		local bank = if math.abs(x) < 25 and math.abs(z) < 25 then math.max(0, x) * 0.5 else 0
+		local bank = if math.abs(x) < 25 and math.abs(z) < 25
+			then math.max(0, x) * 0.5
+			elseif math.abs(x) < 25 and math.abs(z + 200) < 25 then math.max(0, x) * 0.3
+			else 0
 		return {
 			Position = Vector3.new(from.X, 8 + bank, from.Z),
 			Material = baseMaterial(math.floor(from.X / 4), math.floor(from.Z / 4)),
@@ -240,6 +243,23 @@ local HOUSES = {
 	"b14|env-hum-village-cottage|50|0|0|29.5|26|0|1", -- a prop in it holds a marker
 	"b15|env-hum-village-cottage|0|0|0|29.5|26|0|1", -- on a steep bank
 	"b16|env-hum-log-house|100|0|0|16|16|0|1", -- too small
+	-- Too small for the barn (33.6 x 17.6): small barn (25.6 x 17.6), else hut (17.6 x 17.6).
+	"b17|env-hum-long-house|-150|-200|0|28|20|0|1",
+	"b18|env-hum-village-storehouse|-90|-200|0|25.4|20|0|1",
+	"b19|env-hum-village-farmhouse|-40|-200|0|16|16|0|1", -- too small for all three
+	"b20|env-hum-long-house|60|-200|0|28|20|0|0", -- no door
+	"b21|env-hum-long-house|0|-200|0|28|20|0|1", -- on a bank that is too steep for the small barn, not for the hut
+	"b22|env-hum-long-house|110|-200|0|28|20|0|1", -- loot marker in it
+}
+
+-- Every wooden house type in the place of a house that maps to barn: id, type, replaced kit, x, what it becomes.
+local WOODEN = {
+	{ "w01", "house-a", "env-hum-long-house", -150, "hut" }, -- 24.9 wide
+	{ "w02", "house-b", "env-hum-village-storehouse", -90, "barn_small" }, -- 26.67
+	{ "w03", "house-c", "env-hum-village-farmhouse", -30, "barn_small" }, -- 26.499
+	{ "w04", "house-d", "env-hum-long-house", 30, "barn_small" }, -- 25.9
+	{ "w05", "house-e", "env-hum-village-storehouse", 90, "hut" }, -- 24.975
+	{ "w06", "house-f", "env-hum-village-farmhouse", 150, "hut" }, -- 20.1
 }
 
 local root, village
@@ -272,14 +292,14 @@ local function buildPlace()
 	for _, row in HOUSES do
 		house(row, buildings)
 	end
-	-- Two houses of the wood swap and one clone of vr_villages.
-	for _, row in
-		{
-			{ "b09", "house-a", "env-hum-log-house", -150 },
-			{ "b10", "house-b", "env-hum-village-farmhouse", 50 },
-		}
-	do
-		local at = CFrame.new(CX + (row[4] :: number), 8, CZ + 200) * CFrame.Angles(0, math.rad(40), 0)
+	-- Houses of the wood swap and one clone of vr_villages.
+	local wood = {
+		{ "b09", "house-a", "env-hum-log-house", -150 },
+		{ "b10", "house-b", "env-hum-village-farmhouse", 50 },
+	}
+	for index, row in table.move(WOODEN, 1, #WOODEN, #wood + 1, wood) do
+		local z = if index > 2 then 300 else 200
+		local at = CFrame.new(CX + (row[4] :: number), 8, CZ + z) * CFrame.Angles(0, math.rad(40), 0)
 		local model = mounted.WoodHouses.assemble(row[2], at)
 		model.Name = row[1] .. "_" .. model.Name
 		model:SetAttribute("WoodSwap", row[1] .. "_" .. row[3])
@@ -305,6 +325,7 @@ local function buildPlace()
 		part(name, Vector3.new(4, 1, 4), CFrame.new(CX + x, 9.4, CZ + z), parent):AddTag(tag)
 	end
 	marker("inn_loot", "LootContainer", -150, 3, markers)
+	marker("shed_loot", "LootContainer", 110, -197, markers)
 	marker("yard_loot", "LootContainer", 0, 80, markers)
 	marker("camp", "EnemyCamp", -100, 60, buildings:FindFirstChild("b12_env-hum-village-cottage"))
 	buildings:FindFirstChild("b07_placeholder-hum-smithy"):SetAttribute("GuardSite", "forge")
@@ -471,31 +492,78 @@ local KIND = {
 	b06 = "barn",
 	b07 = "smithy",
 	b09 = "hut",
+	b10 = "barn_small",
+	b17 = "barn_small",
+	b18 = "hut",
 	s01 = "hut",
 }
+local BARNS = { b04 = true, b05 = true, b06 = true, b10 = true, b17 = true, b18 = true } -- mapped to barn
+local covered = 0
+for _, row in WOODEN do
+	local id = row[1] :: string
+	KIND[id], BARNS[id] = row[5] :: string, true
+	covered += if mounted.WoodHouseData.houses[row[2]] then 1 else 0
+end
+local types = 0
+for _ in mounted.WoodHouseData.houses do
+	types += 1
+end
+check("every wooden house type is in the test", types == covered and covered == #WOODEN, types)
 local seen = 0
 for _, row in plan.buildings or {} do
 	local id = string.sub(row.model, 1, 3)
 	seen += 1
 	check(id .. " becomes a " .. row.kind, KIND[id] == row.kind, KIND[id])
+	local mapped = if BARNS[id] then "barn" else KIND[id]
+	check(id .. " is mapped to " .. mapped, row.mapped == mapped, row.mapped)
 end
-check("nine houses are swapped", seen == 9 and plan.swapped == 9, seen)
+check("eighteen houses are swapped", seen == 18 and plan.swapped == 18, seen)
+check(
+	"the report counts the chosen kinds",
+	plan.kinds.barn == 3 and plan.kinds.barn_small == 5 and plan.kinds.hut == 9 and plan.kinds.smithy == 1
+)
 local WHY = {
-	b10 = "does not fit",
 	b11 = "inn_loot stands in it",
 	b12 = "camp is part of it",
 	b13 = "front of the old house",
 	b14 = "Pin is in p004_shelf", -- the marker itself is outside
 	b15 = "ground differs",
 	b16 = "does not fit",
+	b19 = "(33.6 x 17.6) does not fit into 16.0 x 16.0; the new house (25.6 x 17.6) does not fit into 16.0 x 16.0; "
+		.. "the new house (17.6 x 17.6) does not fit",
+	b20 = "front of the old house",
+	b21 = "ground differs",
+	b22 = "shed_loot stands in it",
+}
+-- mapped and chosen kind; "-": none was chosen.
+local STAYS = {
+	b13 = "barn barn", -- the barn fits: the unknown front does not lead to a smaller house
+	b14 = "hut hut",
+	b15 = "hut hut",
+	b16 = "hut -",
+	b19 = "barn -",
+	b20 = "barn barn_small",
+	b21 = "barn barn_small", -- no fallback to the hut, which could stand there (below)
+	b22 = "barn -",
 }
 local kept = 0
 for _, row in plan.skipped or {} do
 	local id = string.sub(row.model, 1, 3)
 	kept += 1
 	check(id .. " stays", WHY[id] ~= nil and string.find(row.why, WHY[id], 1, true) ~= nil, row.why)
+	local kinds = row.mapped .. " " .. (row.kind or "-")
+	check(id .. " reports both kinds", kinds == (STAYS[id] or "hut -"), kinds)
 end
-check("seven stay with a reason", kept == 7, kept)
+check("ten stay with a reason", kept == 10, kept)
+do
+	local model, other = named("b21"), nil
+	model.Name = "b21_env-hum-log-house"
+	for _, row in swap.report(NAME).buildings do
+		other = if row.model == model.Name then row.kind else other
+	end
+	model.Name = "b21_env-hum-long-house"
+	check("a hut could stand on the bank of b21", other == "hut", other)
+end
 check(
 	"the cart in front of the smithy door is reported",
 	#plan.warnings == 1 and string.find(plan.warnings[1], "p003_cart", 1, true) ~= nil,
@@ -541,6 +609,8 @@ for id, kind in KIND do
 		or model:GetAttribute("Role") ~= was.model:GetAttribute("Role")
 	then
 		bad = "names"
+	elseif shared.kitOf(model) ~= "env-crownhouse-" .. kind or string.sub(model.Name, 1, 3) ~= id then
+		bad = "kit read by vr_villages: " .. model.Name
 	elseif not was.model:IsDescendantOf(storage) then
 		bad = "the old house is not stored"
 	elseif frame.ZVector:Dot(was.out) < 0.999 then
