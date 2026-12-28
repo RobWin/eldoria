@@ -2198,6 +2198,721 @@
         "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)"
       },
       "module": "src/shared/Eldoria/AnimationClips/ShieldHit.luau"
+    },
+    {
+      "id": "enemy.zombieIdle",
+      "displayName": "Enemy: zombie idle",
+      "category": "enemy",
+      "weaponType": "none",
+      "source": "quaternius-ual2",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library-2",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68",
+      "sourceClip": "Zombie_Idle_Loop",
+      "sourceFile": "Unreal-Godot/UAL2_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        32
+      ],
+      "sourceFrames": {
+        "End": 32
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 1.3333,
+      "frameRate": 30,
+      "loop": true,
+      "rootMotion": "none",
+      "priority": "Movement",
+      "markers": {
+        "End": 1.3333
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 24,
+        "moduleChars": 8709,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 0.1,
+        "rootRaisedStuds": 0.0,
+        "parts": {
+          "LowerTorso": {
+            "keys": 7,
+            "maxErrorDeg": 0.084,
+            "maxErrorStuds": 0.005
+          },
+          "UpperTorso": {
+            "keys": 5,
+            "maxErrorDeg": 0.315,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 5,
+            "maxErrorDeg": 0.408,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 11,
+            "maxErrorDeg": 0.327,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 11,
+            "maxErrorDeg": 0.359,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 2,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 10,
+            "maxErrorDeg": 0.422,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 9,
+            "maxErrorDeg": 0.492,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 5,
+            "maxErrorDeg": 0.478,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 7,
+            "maxErrorDeg": 0.399,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 9,
+            "maxErrorDeg": 0.489,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 7,
+            "maxErrorDeg": 0.255,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 7,
+            "maxErrorDeg": 0.451,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 9,
+            "maxErrorDeg": 0.466,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 5,
+            "maxErrorDeg": 0.477,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": -0.017,
+            "soleMaxAboveGround": -0.008,
+            "centreDriftXZ": 0.017
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.044,
+            "soleMaxAboveGround": -0.034,
+            "centreDriftXZ": 0.021
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)",
+        "loopSeamStuds": 0.0,
+        "loopToleranceDegrees": 1.0,
+        "loopToleranceStuds": 0.02
+      },
+      "module": "src/shared/Eldoria/AnimationClips/EnemyZombieIdle.luau",
+      "rmFile": "Unreal-Godot/UAL2_Standard_RM.glb",
+      "rmRootTravelMetres": 0.0,
+      "speedStudsPerSecond": 0.0
+    },
+    {
+      "id": "enemy.zombieWalk",
+      "displayName": "Enemy: zombie walk",
+      "category": "enemy",
+      "weaponType": "none",
+      "source": "quaternius-ual2",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library-2",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68",
+      "sourceClip": "Zombie_Walk_Fwd_Loop",
+      "sourceFile": "Unreal-Godot/UAL2_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        32
+      ],
+      "sourceFrames": {
+        "End": 32
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 1.3333,
+      "frameRate": 30,
+      "loop": true,
+      "rootMotion": "none",
+      "priority": "Movement",
+      "markers": {
+        "End": 1.3333
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 41,
+        "moduleChars": 23906,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 0.0,
+        "rootRaisedStuds": 0.125,
+        "parts": {
+          "LowerTorso": {
+            "keys": 23,
+            "maxErrorDeg": 0.454,
+            "maxErrorStuds": 0.0097
+          },
+          "UpperTorso": {
+            "keys": 11,
+            "maxErrorDeg": 0.429,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 11,
+            "maxErrorDeg": 0.495,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 22,
+            "maxErrorDeg": 0.432,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 19,
+            "maxErrorDeg": 0.462,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 21,
+            "maxErrorDeg": 0.498,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 18,
+            "maxErrorDeg": 0.489,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 13,
+            "maxErrorDeg": 0.399,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 22,
+            "maxErrorDeg": 0.449,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 29,
+            "maxErrorDeg": 0.486,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 34,
+            "maxErrorDeg": 0.486,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 27,
+            "maxErrorDeg": 0.465,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 30,
+            "maxErrorDeg": 0.466,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 34,
+            "maxErrorDeg": 0.373,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 30,
+            "maxErrorDeg": 0.466,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": -0.05,
+            "soleMaxAboveGround": 0.231,
+            "centreDriftXZ": 1.503
+          },
+          "RightFoot": {
+            "soleMinAboveGround": 0.018,
+            "soleMaxAboveGround": 0.161,
+            "centreDriftXZ": 1.352
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)",
+        "loopSeamStuds": 0.0,
+        "loopToleranceDegrees": 1.0,
+        "loopToleranceStuds": 0.02
+      },
+      "module": "src/shared/Eldoria/AnimationClips/EnemyZombieWalk.luau",
+      "rmFile": "Unreal-Godot/UAL2_Standard_RM.glb",
+      "rmRootTravelMetres": 1.4,
+      "speedStudsPerSecond": 2.213
+    },
+    {
+      "id": "enemy.zombieAttack",
+      "displayName": "Enemy: zombie attack",
+      "category": "enemy",
+      "weaponType": "none",
+      "source": "quaternius-ual2",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library-2",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68",
+      "sourceClip": "Zombie_Scratch",
+      "sourceFile": "Unreal-Godot/UAL2_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        43.2
+      ],
+      "sourceFrames": {
+        "Impact": 14.4,
+        "End": 43.2
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 1.8,
+      "frameRate": 30,
+      "loop": false,
+      "rootMotion": "none",
+      "priority": "Action",
+      "markers": {
+        "Impact": 0.6,
+        "End": 1.8
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 55,
+        "moduleChars": 34590,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 0.0,
+        "rootRaisedStuds": 0.071,
+        "parts": {
+          "LowerTorso": {
+            "keys": 33,
+            "maxErrorDeg": 0.499,
+            "maxErrorStuds": 0.0066
+          },
+          "UpperTorso": {
+            "keys": 21,
+            "maxErrorDeg": 0.4,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 30,
+            "maxErrorDeg": 0.483,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 43,
+            "maxErrorDeg": 0.482,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 35,
+            "maxErrorDeg": 0.45,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 36,
+            "maxErrorDeg": 0.425,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 35,
+            "maxErrorDeg": 0.497,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 37,
+            "maxErrorDeg": 0.489,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 39,
+            "maxErrorDeg": 0.494,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 33,
+            "maxErrorDeg": 0.497,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 30,
+            "maxErrorDeg": 0.468,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 34,
+            "maxErrorDeg": 0.428,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 36,
+            "maxErrorDeg": 0.45,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 33,
+            "maxErrorDeg": 0.492,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 33,
+            "maxErrorDeg": 0.477,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": -0.044,
+            "soleMaxAboveGround": 0.14,
+            "centreDriftXZ": 0.483
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.05,
+            "soleMaxAboveGround": 0.052,
+            "centreDriftXZ": 0.197
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)"
+      },
+      "module": "src/shared/Eldoria/AnimationClips/EnemyZombieAttack.luau"
+    },
+    {
+      "id": "enemy.attack",
+      "displayName": "Enemy: attack",
+      "category": "enemy",
+      "weaponType": "none",
+      "source": "quaternius-ual2",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library-2",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68",
+      "sourceClip": "Sword_Regular_A",
+      "sourceFile": "Unreal-Godot/UAL2_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        10.4
+      ],
+      "sourceFrames": {
+        "Impact": 5.6,
+        "End": 10.4
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 1.4,
+      "frameRate": 30,
+      "loop": false,
+      "rootMotion": "none",
+      "priority": "Action",
+      "markers": {
+        "Impact": 0.2333,
+        "End": 1.4
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 43,
+        "moduleChars": 29775,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 5.09,
+        "rootRaisedStuds": 0.124,
+        "parts": {
+          "LowerTorso": {
+            "keys": 30,
+            "maxErrorDeg": 0.43,
+            "maxErrorStuds": 0.0087
+          },
+          "UpperTorso": {
+            "keys": 20,
+            "maxErrorDeg": 0.435,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 28,
+            "maxErrorDeg": 0.476,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 36,
+            "maxErrorDeg": 0.485,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 32,
+            "maxErrorDeg": 0.497,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 33,
+            "maxErrorDeg": 0.354,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 30,
+            "maxErrorDeg": 0.473,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 27,
+            "maxErrorDeg": 0.423,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 16,
+            "maxErrorDeg": 0.366,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 30,
+            "maxErrorDeg": 0.452,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 30,
+            "maxErrorDeg": 0.474,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 31,
+            "maxErrorDeg": 0.42,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 29,
+            "maxErrorDeg": 0.359,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 32,
+            "maxErrorDeg": 0.442,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 34,
+            "maxErrorDeg": 0.265,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": 0.088,
+            "soleMaxAboveGround": 0.201,
+            "centreDriftXZ": 2.135
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.05,
+            "soleMaxAboveGround": 0.106,
+            "centreDriftXZ": 1.414
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)",
+        "recoveryJoinDegrees": 0.11,
+        "recoveryJoinStuds": 0.0008
+      },
+      "module": "src/shared/Eldoria/AnimationClips/EnemyAttack.luau",
+      "recovery": {
+        "clip": "Sword_Regular_A_Rec",
+        "frameRange": [
+          0,
+          23.2
+        ]
+      }
+    },
+    {
+      "id": "enemy.hit",
+      "displayName": "Enemy: hit reaction",
+      "category": "enemy",
+      "weaponType": "none",
+      "source": "quaternius-ual1",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+      "sourceClip": "Hit_Chest",
+      "sourceFile": "Unreal-Godot/UAL1_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        8
+      ],
+      "sourceFrames": {
+        "End": 8
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 0.3333,
+      "frameRate": 30,
+      "loop": false,
+      "rootMotion": "none",
+      "priority": "Action",
+      "markers": {
+        "End": 0.3333
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 11,
+        "moduleChars": 6143,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 24.59,
+        "rootRaisedStuds": 0.004,
+        "parts": {
+          "LowerTorso": {
+            "keys": 4,
+            "maxErrorDeg": 0.249,
+            "maxErrorStuds": 0.0018
+          },
+          "UpperTorso": {
+            "keys": 4,
+            "maxErrorDeg": 0.418,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 11,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 9,
+            "maxErrorDeg": 0.346,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 9,
+            "maxErrorDeg": 0.457,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 2,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 8,
+            "maxErrorDeg": 0.468,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 9,
+            "maxErrorDeg": 0.477,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 2,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 4,
+            "maxErrorDeg": 0.254,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 4,
+            "maxErrorDeg": 0.297,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 4,
+            "maxErrorDeg": 0.193,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 4,
+            "maxErrorDeg": 0.254,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 4,
+            "maxErrorDeg": 0.286,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 4,
+            "maxErrorDeg": 0.202,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": -0.012,
+            "soleMaxAboveGround": -0.001,
+            "centreDriftXZ": 0.006
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.05,
+            "soleMaxAboveGround": -0.014,
+            "centreDriftXZ": 0.007
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)"
+      },
+      "module": "src/shared/Eldoria/AnimationClips/EnemyHit.luau"
     }
   ]
 }

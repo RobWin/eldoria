@@ -28,6 +28,8 @@ local testSaveActive = StudioTestSave.isActive(game:GetService("RunService"):IsS
 -- Figure enemies and people: creates the Creatures folder now, loads the assets in the background.
 local FigureLibrary = require(script.Parent.FigureLibrary)
 FigureLibrary.start()
+local EnemyRigBuilder = require(script.Parent.EnemyRigBuilder)
+EnemyRigBuilder.start() -- jointed enemy models, loaded in the background; after FigureLibrary, whose loader it uses
 require(script.Parent.WildlifeLibrary).start() -- registers the wolf model before the first spawn round
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 -- Telemetry hooks (issue #19, ADR 0023 amendment 3): called only AFTER the committed outcome; the hub never yields or throws.
@@ -1514,7 +1516,10 @@ local function makeEnemy(config, position, post)
 	end
 	config = applied.config
 	-- Figure enemies: the preset of this spawn, on the copy (never on the shared archetype).
-	local preset = FigureLibrary.variantFor(config.Template, EnemyStats.unit(seed, EnemyStats.PRESET_STREAM))
+	-- A jointed enemy model (EnemyRigBuilder) goes first.
+	local roll = EnemyStats.unit(seed, EnemyStats.PRESET_STREAM)
+	local preset = EnemyRigBuilder.variantFor(config.Template, roll)
+		or FigureLibrary.variantFor(config.Template, roll)
 	if preset then
 		config.Variant = preset
 	end
@@ -1565,7 +1570,8 @@ local function makeEnemy(config, position, post)
 		return nil
 	end
 
-	local figure = template ~= nil and template:GetAttribute("Source") == FigureLibrary.SOURCE
+	local source = template and template:GetAttribute("Source")
+	local figure = source ~= nil and (source == FigureLibrary.SOURCE or source == EnemyRigBuilder.SOURCE)
 	if figure then
 		attachFigureWeapon(model, config, position)
 	end
@@ -2104,7 +2110,9 @@ task.spawn(function()
 		for i, def in ipairs(spawnDefs) do
 			local existing = spawned[i]
 			-- A figure that is still loading waits for a later round.
-			local ready = FigureLibrary.settled(def[1].Template) and not disabledSpawns[i]
+			local ready = FigureLibrary.settled(def[1].Template)
+				and EnemyRigBuilder.settled(def[1].Template)
+				and not disabledSpawns[i]
 			if ready and not isAliveEnemy(existing) then
 				-- A parented, not-Dead enemy that failed the check is a husk (parts gone, e.g. fallen
 				-- below FallenPartsDestroyHeight). Destroy it so it neither accumulates nor stays in
@@ -2273,6 +2281,7 @@ if placeBoot.role == "realm" then
 	task.spawn(function()
 		-- No camp before the figures have loaded or failed, else its enemies keep the factory models.
 		FigureLibrary.awaitSettled()
+		EnemyRigBuilder.awaitSettled()
 		while running do
 			local ok, err = pcall(director.step)
 			if not ok then

@@ -199,7 +199,7 @@ end
 -- The part of the real makeEnemy that chooses and places the model, over the real library and CreatureFactory.
 local function placeEnemy(s: any, library: any): (any, any, any) -> any
 	local server = s.read(SERVER)
-	local from = string.find(server, "\tlocal preset = FigureLibrary.variantFor(", 1, true)
+	local from = string.find(server, "\tlocal roll = EnemyStats.unit(", 1, true)
 	local to = string.find(server, "\tif model then\n", from, true)
 	assert(from and to, "makeEnemy changed")
 	-- Lune has no Model:PivotTo and GetPivot; the pivot of a figure is its primary part.
@@ -217,6 +217,11 @@ local function placeEnemy(s: any, library: any): (any, any, any) -> any
 			end
 		end,
 		FigureLibrary = library,
+		EnemyRigBuilder = {
+			variantFor = function(): any
+				return nil -- no jointed model is built
+			end,
+		},
 		EnemyStats = s.stats,
 		CreatureFactory = s.factory,
 		VisualAssets = {

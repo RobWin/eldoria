@@ -27,7 +27,7 @@ local cases: { Case } = {
 		name = "Registry: the three harvest ids carry stable fields and no asset id",
 		run = function(s: any)
 			local r = s.registry
-			eq(#r.ids(), 15, "id count (3 harvest + 7 movement + 3 combat + 2 shield)")
+			eq(#r.ids(), 20, "id count (3 harvest + 7 movement + 3 combat + 2 shield + 5 enemy)")
 			for id, clip in pairs({
 				["harvest.chop"] = "HarvestChop",
 				["harvest.mine"] = "HarvestMine",
@@ -156,6 +156,47 @@ local cases: { Case } = {
 					previous = time :: number
 				end
 			end
+		end,
+	},
+	{
+		name = "Registry: enemy ids: loops on the movement layer with the manifest speed, one-shots over it, attacks with Impact",
+		run = function(s: any)
+			local r = s.registry
+			local manifest: string = s.read("assets/animations/manifest.json")
+			for name, want in pairs({
+				zombieIdle = { clip = "EnemyZombieIdle", loop = true, markers = "End" },
+				zombieWalk = { clip = "EnemyZombieWalk", loop = true, markers = "End" },
+				zombieAttack = { clip = "EnemyZombieAttack", loop = false, markers = "Impact,End" },
+				attack = { clip = "EnemyAttack", loop = false, markers = "Impact,End" },
+				hit = { clip = "EnemyHit", loop = false, markers = "End" },
+			}) do
+				local id = "enemy." .. name
+				local entry = r.get(id)
+				eq(entry ~= nil, true, id .. " registered")
+				eq(entry.id, id, id .. " id")
+				eq(entry.clip, want.clip, id .. " clip")
+				eq(entry.loop, want.loop, id .. " loop")
+				eq(entry.category, "enemy", id .. " category")
+				eq(entry.weaponType, nil, id .. " weapon")
+				eq(entry.robloxAssetId, nil, id .. " asset id")
+				eq(table.concat(entry.markers, ","), want.markers, id .. " markers")
+				eq(
+					entry.priority,
+					if want.loop then r.MOVEMENT_PRIORITY else r.ENEMY_ACTION_PRIORITY,
+					id .. " priority"
+				)
+				local at = string.find(manifest, '"id": "' .. id .. '"', 1, true)
+				eq(at ~= nil, true, id .. " in manifest")
+				local stop = string.find(manifest, "\n    }", at :: number, true) :: number
+				local speed = string.match(
+					string.sub(manifest, at :: number, stop),
+					'"speedStudsPerSecond": ([%d%.%-]+)'
+				)
+				eq(if speed then tonumber(speed) else nil, entry.speed, id .. " speed equals manifest")
+				eq(entry.speed ~= nil, want.loop, id .. " only loops have a speed")
+			end
+			eq(r.ENEMY_ACTION_PRIORITY > r.MOVEMENT_PRIORITY, true, "attack and hit lie over idle and walk")
+			eq(r.get("enemy.zombieWalk").speed > 0, true, "the walk travels")
 		end,
 	},
 	{

@@ -36,6 +36,8 @@ AnimationRegistry.COMBAT_PRIORITY = 100 -- the melee layer; MeleeAnimator plays 
 -- PROVISIONAL: the shield clips are full-body (UAL2), so at the melee layer they would override the whole pose. Real
 -- value and a left-arm-only mask are decided when the shield playback is wired in; nothing plays them yet.
 AnimationRegistry.SHIELD_PRIORITY = 90
+-- Enemy loops share MOVEMENT_PRIORITY; enemy attack and hit lie over them. Impact is a visual cue, never a damage time.
+AnimationRegistry.ENEMY_ACTION_PRIORITY = 100
 -- Server hits come every ~0.45 s but clips are longer. A cue with a DIFFERENT harvest id restarts at once; a cue with
 -- the SAME id is ignored until the running clip reached this fraction of its duration (then it restarts).
 AnimationRegistry.RESTART_FRACTION = 0.9
@@ -197,6 +199,58 @@ local entries: { [string]: Entry } = {
 		markers = { "End" },
 		category = "shield",
 		weaponType = "shield",
+	},
+	["enemy.zombieIdle"] = {
+		id = "enemy.zombieIdle",
+		clip = "EnemyZombieIdle",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.MOVEMENT_PRIORITY,
+		loop = true,
+		markers = { "End" },
+		category = "enemy",
+		weaponType = nil,
+		speed = 0,
+	},
+	["enemy.zombieWalk"] = {
+		id = "enemy.zombieWalk",
+		clip = "EnemyZombieWalk",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.MOVEMENT_PRIORITY,
+		loop = true,
+		markers = { "End" },
+		category = "enemy",
+		weaponType = nil,
+		speed = 2.213,
+	},
+	["enemy.zombieAttack"] = {
+		id = "enemy.zombieAttack",
+		clip = "EnemyZombieAttack",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.ENEMY_ACTION_PRIORITY,
+		loop = false,
+		markers = { "Impact", "End" },
+		category = "enemy",
+		weaponType = nil,
+	},
+	["enemy.attack"] = {
+		id = "enemy.attack",
+		clip = "EnemyAttack",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.ENEMY_ACTION_PRIORITY,
+		loop = false,
+		markers = { "Impact", "End" },
+		category = "enemy",
+		weaponType = nil,
+	},
+	["enemy.hit"] = {
+		id = "enemy.hit",
+		clip = "EnemyHit",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.ENEMY_ACTION_PRIORITY,
+		loop = false,
+		markers = { "End" },
+		category = "enemy",
+		weaponType = nil,
 	},
 }
 
