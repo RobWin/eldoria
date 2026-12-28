@@ -85,12 +85,18 @@ def validate_job(job, tolerance):
     the jobs.json loopTolerance and a rmFile (speed). Combat: one-shot with a grip and the four trail markers of
     src/shared/Eldoria/TrailMarkers.luau, TrailOn < Hit < TrailOff <= End. Shield: loop or one-shot, no grip, no rmFile,
     markers exactly {End}, a weaponType (the shield kind) is mandatory, a loop needs the jobs.json loopTolerance.
+    Reaction and attack: see validate_reaction_job / validate_attack_job.
+    Enemy: no grip; a loop follows the movement loop rules (rmFile, loopTolerance, markers exactly {End}); a one-shot has
+    {End} or {Impact, End}, an attack (id ends in "attack") must have Impact inside the range. Only an enemy one-shot may
+    carry a `recovery` {clip, frameRange}: a second action of the same file appended after the range (see sample_job).
     Raises ValueError."""
     lo, hi = job["frameRange"]
     if not lo < hi:
         raise ValueError("%s: empty frame range" % job["id"])
     if "End" not in job["markers"] or job["markers"]["End"] != hi:
         raise ValueError("%s: End marker must be the range end" % job["id"])
+    if job.get("recovery") and job["category"] != "enemy":
+        raise ValueError("%s: only enemy clips may carry a recovery" % job["id"])
     if job["category"] == "harvest":
         if job["loop"]:
             raise ValueError("job %s: harvest clips are one-shots (loop=false)" % job["id"])
@@ -127,8 +133,95 @@ def validate_job(job, tolerance):
             raise ValueError("%s: shield markers must be exactly End" % job["id"])
         if job["loop"] and (not tolerance or tolerance.get("degrees", 0) <= 0 or tolerance.get("studs", 0) <= 0):
             raise ValueError("%s: loopTolerance missing in jobs.json" % job["id"])
+    elif job["category"] == "enemy":
+        validate_enemy_job(job, tolerance)
+    elif job["category"] == "reaction":
+        validate_reaction_job(job)
+    elif job["category"] == "attack":
+        validate_attack_job(job)
     else:
         raise ValueError("%s: unknown category %r" % (job["id"], job["category"]))
+
+
+def validate_reaction_job(job):
+    """Player reactions and guards (hit, knockback, get up, shield break, sword block): one-shot, in place, no grip (the
+    UAL rig has no weapon bone, so a blade/grip check is impossible; a sword block is not verified against a blade),
+    no rmFile, markers {End} or {Impact, End} with Impact inside the range. Raises ValueError."""
+    lo, hi = job["frameRange"]
+    marks = job["markers"]
+    if job["loop"]:
+        raise ValueError("%s: reaction clips are one-shots (loop=false)" % job["id"])
+    if job.get("grip"):
+        raise ValueError("%s: a reaction clip carries no grip" % job["id"])
+    if job.get("rmFile"):
+        raise ValueError("%s: reaction clips are in place, no speed" % job["id"])
+    if job.get("recovery"):
+        raise ValueError("%s: a reaction clip has no recovery" % job["id"])
+    if set(marks) - {"Impact", "End"}:
+        raise ValueError("%s: reaction markers are End and optional Impact only" % job["id"])
+    if "Impact" in marks and not lo < marks["Impact"] < hi:
+        raise ValueError("%s: Impact must lie inside the frame range" % job["id"])
+
+
+def validate_attack_job(job):
+    """Player sword swings of the UAL (no weapon bone, so no grip and no blade markers): like a reaction, but a swing needs
+    Impact (the right hand furthest forward, a visual cue; damage time stays with the server). A recovery clip (id ends in
+    "Rec") has End only. Raises ValueError."""
+    marks = job["markers"]
+    rec = job["id"].endswith("Rec")
+    if rec and "Impact" in marks:
+        raise ValueError("%s: a recovery clip has no Impact" % job["id"])
+    if not rec and "Impact" not in marks:
+        raise ValueError("%s: an attack needs Impact" % job["id"])
+    validate_reaction_job(job)
+
+
+def validate_enemy_job(job, tolerance):
+    lo, hi = job["frameRange"]
+    marks = job["markers"]
+    attack = job["id"].lower().endswith("attack")
+    if job.get("grip"):
+        raise ValueError("%s: an enemy clip carries no grip" % job["id"])
+    if job["loop"]:
+        if attack or job.get("recovery"):
+            raise ValueError("%s: attacks and clips with a recovery are one-shots (loop=false)" % job["id"])
+        if not job.get("rmFile"):
+            raise ValueError("%s: a loop clip needs rmFile for its speed" % job["id"])
+        if not tolerance or tolerance.get("degrees", 0) <= 0 or tolerance.get("studs", 0) <= 0:
+            raise ValueError("%s: loopTolerance missing in jobs.json" % job["id"])
+        if set(marks) != {"End"}:
+            raise ValueError("%s: enemy loop markers must be exactly End" % job["id"])
+        return
+    if job.get("rmFile"):
+        raise ValueError("%s: only loop clips carry a speed" % job["id"])
+    if set(marks) - {"Impact", "End"}:
+        raise ValueError("%s: enemy markers are Impact and End only" % job["id"])
+    if attack and "Impact" not in marks:
+        raise ValueError("%s: an enemy attack needs Impact" % job["id"])
+    if "Impact" in marks and not lo < marks["Impact"] < hi:
+        raise ValueError("%s: Impact must lie inside the frame range" % job["id"])
+    recovery = job.get("recovery")
+    if recovery:
+        if not recovery.get("clip") or not recovery["frameRange"][0] < recovery["frameRange"][1]:
+            raise ValueError("%s: a recovery needs a clip and a frame range" % job["id"])
+
+
+def join_samples(times, samples, more_times, more_samples):
+    """Append a second sampled action; its first sample replaces nothing (it must equal the last one, see check_join)."""
+    end = times[-1]
+    joined = {name: samples[name] + more_samples[name][1:] for name in samples}
+    return times + [end + t for t in more_times[1:]], joined
+
+
+def check_join(job_id, samples, more_samples, tolerance, scale):
+    """The recovery must start in the pose the main range ends in: world rotation of every sampled bone in degrees and
+    bone position in studs. Raises SystemExit beyond the loopTolerance. Pure apart from that."""
+    degrees = max(am.quat_angle_deg(am.quat_from_matrix(samples[n][-1][0]), am.quat_from_matrix(more_samples[n][0][0]))
+                  for n in samples)
+    studs = scale * max(am.norm(tuple(samples[n][-1][1][k] - more_samples[n][0][1][k] for k in range(3))) for n in samples)
+    if degrees > tolerance["degrees"] or studs > tolerance["studs"]:
+        raise SystemExit("RECOVERY JOIN (%s): poses differ by %.3f deg / %.4f studs - nothing written" % (job_id, degrees, studs))
+    return degrees, studs
 
 
 def loop_seam(keyframes, parts):
@@ -459,7 +552,10 @@ def main():
     only = argv[argv.index("--only") + 1] if "--only" in argv else None
     repo = ROOT
     jobs = load_json(os.path.join(repo, "assets", "animations", "jobs.json"))
-    selected = [j for j in jobs["clips"] if not only or j["id"] == only]
+    wanted = only.split(",") if only else None  # --only a,b,c: these jobs; their manifest entries are merged by id
+    selected = [j for j in jobs["clips"] if not wanted or j["id"] in wanted]
+    if wanted and sorted(j["id"] for j in selected) != sorted(set(wanted)):
+        raise SystemExit("--only names an unknown job id")
     for job in selected:
         try:
             validate_job(job, jobs.get("loopTolerance"))
@@ -483,6 +579,16 @@ def main():
         duration, times, samples, rest, src_fps, (lo, hi) = sample_source(
             bpy, arm, job["clip"], fps, bones, tuple(frame_range) if frame_range else None
         )
+        recovery = job.get("recovery")
+        join = None
+        main_duration = duration
+        if recovery:
+            more_duration, more_times, more_samples, _r, _f, _rng = sample_source(
+                bpy, arm, recovery["clip"], fps, bones, tuple(recovery["frameRange"])
+            )
+            join = check_join(job["id"], samples, more_samples, jobs["loopTolerance"], retarget(profile, times, samples, rest, tol)[1])
+            times, samples = join_samples(times, samples, more_times, more_samples)
+            duration += more_duration
         if suggest:
             suggestions[job["id"]] = suggest_impact(profile, times, samples)
             suggestions[job["id"]]["sourceFps"] = src_fps
@@ -507,6 +613,8 @@ def main():
         marker_times = {}
         for name, frame in job["markers"].items():
             t = (frame - lo) / src_fps
+            if recovery and name == "End":  # End is the end of the main range plus the recovery
+                t += duration - main_duration
             if t < -1e-6 or t > duration + 1e-6:
                 raise SystemExit("marker %s of %s lies outside the frame range" % (name, job["id"]))
             marker_times[name] = round(min(times, key=lambda x: abs(x - t)), 4)
@@ -540,7 +648,7 @@ def main():
         root_motion = "none" if travel < 0.02 else "stripped"
         clip = {
             "id": job["id"], "moduleName": job["module"], "description": job["description"],
-            "source": "%s clip %s (%s)" % (rec["sourceName"], job["clip"], job["file"].split("/")[-1]),
+            "source": "%s clip %s (%s)" % (rec["sourceName"], " + ".join([job["clip"]] + ([recovery["clip"]] if recovery else [])), job["file"].split("/")[-1]),
             "frameRate": fps, "duration": round(duration, 4), "loop": job["loop"],
             "rootMotion": root_motion, "priority": job["priority"], "markers": marker_times, "keyframes": keyframes,
         }
@@ -573,6 +681,10 @@ def main():
             entry["grip"] = job["grip"]
             entry["validation"]["grip"] = dict(correctionDeg=grip["correctionDeg"],
                                                **grip_report(profile, grip, keyframes, times, samples, rest))
+        if recovery:
+            entry["recovery"] = recovery
+            entry["validation"]["recoveryJoinDegrees"] = round(join[0], 3)
+            entry["validation"]["recoveryJoinStuds"] = round(join[1], 4)
         if speed_info:
             entry.update(speed_info)
         manifest_entries.append(entry)
@@ -586,19 +698,27 @@ def main():
         with open(out_path, "w", encoding="utf8", newline="\n") as fh:
             fh.write(text)
         print("wrote", out_path)
-    if only:
-        return
+    manifest_path = os.path.join(repo, "assets", "animations", "manifest.json")
+    merged_sources = {}
+    if only:  # keep every other entry as committed, replace or append the converted ones (order of jobs.json)
+        old = load_json(manifest_path)
+        by_id = {e["id"]: e for e in old["clips"]}
+        by_id.update({e["id"]: e for e in manifest_entries})
+        manifest_entries = [by_id[j["id"]] for j in jobs["clips"] if j["id"] in by_id]
+        merged_sources = old["sources"]
     manifest = {
         "schema": 2,
         "sources": {
+            **merged_sources, **{
             key: {"name": rec["sourceName"], "url": rec["sourceUrl"], "author": rec["author"], "license": "CC0-1.0",
                   "sourceVersion": rec["sourceVersion"], "sha256": rec["sha256"], "sizeBytes": rec["sizeBytes"],
                   "licenceFileInArchive": rec["licenceFile"], "notice": rec["noticeAnchor"]}
             for key, rec in sorted(records.items())
+            },
         },
         "clips": manifest_entries,
     }
-    with open(os.path.join(repo, "assets", "animations", "manifest.json"), "w", encoding="utf8", newline="\n") as fh:
+    with open(manifest_path, "w", encoding="utf8", newline="\n") as fh:
         json.dump(manifest, fh, indent=2)
         fh.write("\n")
 

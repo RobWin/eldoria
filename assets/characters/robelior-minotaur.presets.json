@@ -1,0 +1,30 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_minotaur.py --write-data; presets of assets/characters/robelior-minotaur.parts.json",
+ "kit": "robelior-enemies",
+ "tiers": "names follow the item rarities (src/shared/Eldoria/UiTheme.luau); the palette per tier is data in the generator (TIERS). Only Uncommon ('Robust', the hero view of the sheet) exists; Common, Rare, Epic and Legendary variants of the sheet are a later slice",
+ "presets": [
+  {
+   "id": "minotaur_brute_uncommon",
+   "race": "minotaur",
+   "role": "brute",
+   "tier": "Uncommon",
+   "maxTriangles": 17000,
+   "picks": {
+    "body": "body.mino_muscle",
+    "face": "face.mino_bull",
+    "horns": "horns.mino_curved",
+    "eyes": "eyes.mino_glow",
+    "ring": "ring.mino_gold",
+    "fur": "fur.mino_shaggy",
+    "shoulders": "shoulders.mino_layered",
+    "torso": "torso.mino_harness",
+    "bracers": "bracers.mino_vambrace",
+    "gloves": "gloves.mino_wraps",
+    "belt": "belt.mino_skull",
+    "accessory": "accessory.mino_kilt",
+    "legs": "legs.mino_greaves",
+    "boots": "boots.mino_hooves"
+   }
+  }
+ ]
+}

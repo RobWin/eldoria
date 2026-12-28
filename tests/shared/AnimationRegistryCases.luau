@@ -27,7 +27,11 @@ local cases: { Case } = {
 		name = "Registry: the three harvest ids carry stable fields and no asset id",
 		run = function(s: any)
 			local r = s.registry
-			eq(#r.ids(), 15, "id count (3 harvest + 7 movement + 3 combat + 2 shield)")
+			eq(
+				#r.ids(),
+				31,
+				"id count (3 harvest + 7 movement + 3 combat + 2 shield + 5 enemy + 6 reaction + 5 attack)"
+			)
 			for id, clip in pairs({
 				["harvest.chop"] = "HarvestChop",
 				["harvest.mine"] = "HarvestMine",
@@ -156,6 +160,47 @@ local cases: { Case } = {
 					previous = time :: number
 				end
 			end
+		end,
+	},
+	{
+		name = "Registry: enemy ids: loops on the movement layer with the manifest speed, one-shots over it, attacks with Impact",
+		run = function(s: any)
+			local r = s.registry
+			local manifest: string = s.read("assets/animations/manifest.json")
+			for name, want in pairs({
+				zombieIdle = { clip = "EnemyZombieIdle", loop = true, markers = "End" },
+				zombieWalk = { clip = "EnemyZombieWalk", loop = true, markers = "End" },
+				zombieAttack = { clip = "EnemyZombieAttack", loop = false, markers = "Impact,End" },
+				attack = { clip = "EnemyAttack", loop = false, markers = "Impact,End" },
+				hit = { clip = "EnemyHit", loop = false, markers = "End" },
+			}) do
+				local id = "enemy." .. name
+				local entry = r.get(id)
+				eq(entry ~= nil, true, id .. " registered")
+				eq(entry.id, id, id .. " id")
+				eq(entry.clip, want.clip, id .. " clip")
+				eq(entry.loop, want.loop, id .. " loop")
+				eq(entry.category, "enemy", id .. " category")
+				eq(entry.weaponType, nil, id .. " weapon")
+				eq(entry.robloxAssetId, nil, id .. " asset id")
+				eq(table.concat(entry.markers, ","), want.markers, id .. " markers")
+				eq(
+					entry.priority,
+					if want.loop then r.MOVEMENT_PRIORITY else r.ENEMY_ACTION_PRIORITY,
+					id .. " priority"
+				)
+				local at = string.find(manifest, '"id": "' .. id .. '"', 1, true)
+				eq(at ~= nil, true, id .. " in manifest")
+				local stop = string.find(manifest, "\n    }", at :: number, true) :: number
+				local speed = string.match(
+					string.sub(manifest, at :: number, stop),
+					'"speedStudsPerSecond": ([%d%.%-]+)'
+				)
+				eq(if speed then tonumber(speed) else nil, entry.speed, id .. " speed equals manifest")
+				eq(entry.speed ~= nil, want.loop, id .. " only loops have a speed")
+			end
+			eq(r.ENEMY_ACTION_PRIORITY > r.MOVEMENT_PRIORITY, true, "attack and hit lie over idle and walk")
+			eq(r.get("enemy.zombieWalk").speed > 0, true, "the walk travels")
 		end,
 	},
 	{
@@ -337,6 +382,66 @@ local cases: { Case } = {
 				true,
 				"header updated"
 			)
+		end,
+	},
+	{
+		name = "Registry: reaction and attack ids are in place one-shots on the provisional reaction layer, equal to module and manifest",
+		run = function(s: any)
+			local r = s.registry
+			local manifest: string = s.read("assets/animations/manifest.json")
+			eq(r.REACTION_PRIORITY > r.COMBAT_PRIORITY, true, "reactions win over the melee layer")
+			for id, spec in pairs({
+				["reaction.hitChest"] = { clip = "ReactionHitChest", markers = "End", weapon = nil },
+				["reaction.hitHead"] = { clip = "ReactionHitHead", markers = "End", weapon = nil },
+				["reaction.knockback"] = { clip = "ReactionKnockback", markers = "End", weapon = nil },
+				["reaction.getUp"] = { clip = "ReactionGetUp", markers = "End", weapon = nil },
+				["reaction.shieldBreak"] = {
+					clip = "ReactionShieldBreak",
+					markers = "End",
+					weapon = "shield",
+				},
+				["reaction.swordBlock"] = { clip = "ReactionSwordBlock", markers = "End", weapon = "sword" },
+				["attack.swordA"] = { clip = "AttackSwordA", markers = "Impact,End", weapon = "sword" },
+				["attack.swordARec"] = { clip = "AttackSwordARec", markers = "End", weapon = "sword" },
+				["attack.swordB"] = { clip = "AttackSwordB", markers = "Impact,End", weapon = "sword" },
+				["attack.swordBRec"] = { clip = "AttackSwordBRec", markers = "End", weapon = "sword" },
+				["attack.swordC"] = { clip = "AttackSwordC", markers = "Impact,End", weapon = "sword" },
+			}) do
+				local entry = r.get(id)
+				eq(entry ~= nil, true, id .. " registered")
+				eq(entry.clip, spec.clip, id .. " clip")
+				eq(entry.loop, false, id .. " loop")
+				eq(entry.speed, nil, id .. " speed")
+				eq(entry.weaponType, spec.weapon, id .. " weapon")
+				eq(entry.priority, r.REACTION_PRIORITY, id .. " priority")
+				eq(entry.robloxAssetId, nil, id .. " asset id")
+				eq(table.concat(entry.markers, ","), spec.markers, id .. " markers")
+				eq(entry.category, (string.match(id, "^(%a+)%.")), id .. " category")
+				local module: string = s.read("src/shared/Eldoria/AnimationClips/" .. spec.clip .. ".luau")
+				eq(contains(module, 'id = "' .. id .. '"'), true, id .. " module id")
+				eq(#module < 200000, true, id .. " module size")
+				local at = string.find(manifest, '"id": "' .. id .. '"', 1, true)
+				eq(at ~= nil, true, id .. " in manifest")
+				local block = string.match(manifest, '"markers": (%b{})', at :: number) :: string
+				for _, marker in ipairs(entry.markers) do
+					local time = tonumber((string.match(module, "\t\t" .. marker .. " = ([%d%.]+),")))
+					eq(time ~= nil, true, id .. " module marker " .. marker)
+					eq(
+						tonumber((string.match(block, '"' .. marker .. '": ([%d%.]+)'))),
+						time,
+						id .. " manifest marker " .. marker
+					)
+				end
+				local impact = string.match(module, "\t\tImpact = ([%d%.]+),")
+				local finish = tonumber((string.match(module, "\t\tEnd = ([%d%.]+),"))) :: number
+				if impact then
+					eq(
+						tonumber(impact) < finish and tonumber(impact) > 0,
+						true,
+						id .. " Impact inside the clip"
+					)
+				end
+			end
 		end,
 	},
 	{

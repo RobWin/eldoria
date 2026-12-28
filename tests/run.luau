@@ -727,6 +727,7 @@ local directionalSwing = jointWriterSubject.load("src/shared/Eldoria/Directional
 		return module
 	end,
 })
+local comboRules = loadPure("src/shared/Eldoria/ComboRules.luau", "ComboRules")
 local directionIntent = loadPure("src/shared/Eldoria/DirectionIntent.luau", "DirectionIntent")
 for _, case in ipairs(require("./shared/DirectionalMeleeCases")) do
 	table.insert(suites, {
@@ -755,6 +756,7 @@ local clientWorldSubject = {
 		BowAim = bowAim,
 		BowIK = bowIK,
 		BowIntent = bowIntent,
+		ComboRules = comboRules,
 		DirectionIntent = directionIntent,
 		DirectionalMeleeRules = directionalMeleeRules,
 		DirectionalSwing = directionalSwing,
@@ -1803,7 +1805,8 @@ local function newCombat(defs: { [string]: any })
 		mobs = {} :: { any }, -- models Mobs.getActive returns
 		damaged = {} :: { { model: any, damage: number, player: any } },
 		hooks = {} :: { { name: string, ctx: any } }, -- Hooks.run calls
-		incoming = {} :: { { victim: any, damage: number, source: any, from: any, direction: any } }, -- IncomingDamage.apply calls
+		interrupts = {} :: { { model: any, seconds: number, damagedBefore: number } }, -- Mobs.interrupt calls
+		incoming = {} :: { any }, -- IncomingDamage.apply calls: { victim, damage, source, from, direction, attacker, tier }
 		onIncoming = nil :: ((...any) -> (number, string?))?, -- answers IncomingDamage.apply instead of the fake
 		outcome = nil :: string?, -- second answer of IncomingDamage.apply; anything but "hit" deals 0
 		playerOf = {} :: { [any]: any }, -- character -> player, for Players:GetPlayerFromCharacter
@@ -1821,6 +1824,7 @@ local function newCombat(defs: { [string]: any })
 			AimCompensation = true,
 			ShotBroadcastRadius = 250,
 		} :: { [string]: any },
+		onHook = nil :: any,
 		module = nil :: any,
 		advance = nil :: any,
 	}
@@ -1843,6 +1847,13 @@ local function newCombat(defs: { [string]: any })
 			damage = function(model, damage, player)
 				table.insert(rec.damaged, { model = model, damage = damage, player = player })
 			end,
+			interrupt = function(model, seconds)
+				table.insert(
+					rec.interrupts,
+					{ model = model, seconds = seconds, damagedBefore = #rec.damaged }
+				)
+				return true
+			end,
 		},
 		["systems/Ballistics"] = ballistics,
 		["systems/ShotBroadcast"] = shotBroadcast,
@@ -1852,11 +1863,16 @@ local function newCombat(defs: { [string]: any })
 			end,
 		},
 		["systems/IncomingDamage"] = {
-			apply = function(victim, damage, source, from, direction)
-				table.insert(
-					rec.incoming,
-					{ victim = victim, damage = damage, source = source, from = from, direction = direction }
-				)
+			apply = function(victim, damage, source, from, direction, attacker, tier)
+				table.insert(rec.incoming, {
+					victim = victim,
+					damage = damage,
+					source = source,
+					from = from,
+					direction = direction,
+					attacker = attacker,
+					tier = tier,
+				})
 				if rec.onIncoming then
 					return rec.onIncoming(victim, damage, source, from, direction)
 				end
@@ -1881,6 +1897,9 @@ local function newCombat(defs: { [string]: any })
 		["foundation/Hooks"] = {
 			run = function(name, ctx)
 				table.insert(rec.hooks, { name = name, ctx = ctx })
+				if rec.onHook then
+					rec.onHook(name, ctx)
+				end
 			end,
 		},
 		["foundation/EventBridge"] = { fire = noop },
@@ -2732,6 +2751,39 @@ for _, case in ipairs(require("./shared/DirectionalMobCases")) do
 		},
 	})
 end
+-- The three-hit combo (Studio-only prototype): rules, the real vendor Combat, the enemy mind and Mobs, the client scripts.
+for _, case in ipairs(require("./shared/ComboCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			combo = comboRules,
+			rules = directionalMeleeRules,
+			moves = enemyMindModules.EnemyMoves,
+			knockback = enemyMindModules.KnockbackRules,
+			world = enemyMindSubject.world,
+			newCombat = newCombat,
+			newArcher = newArcher,
+			client = clientWorldSubject,
+			looks = creatureMoves,
+			selector = loadPure("src/shared/Eldoria/EnemyClipSelector.luau", "EnemyClipSelector"),
+			Vector3 = roblox.Vector3,
+			read = fs.readFile,
+			piece = enemyComboSubject.piece,
+		},
+	})
+end
+-- Hit reactions (Studio-only prototype): the pure rules.
+for _, case in ipairs(require("./shared/HitReactionCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			rules = loadPure("src/shared/Eldoria/HitReaction.luau", "HitReaction"),
+			knockback = loadPure("src/server/KnockbackRules.luau", "KnockbackRules"),
+			moves = enemyMindModules.EnemyMoves,
+			read = fs.readFile,
+		},
+	})
+end
 -- Knockback: the pure rules, and the real pieces of the server script and of vendor Mobs between a hit and the brain.
 local knockbackSubject = {
 	load = function(): any
@@ -3081,6 +3133,20 @@ for _, case in ipairs(require("./shared/TransactionJournalCases")) do
 			ledger = receiptLedger,
 			read = fs.readFile,
 			listAll = listAll,
+		},
+	})
+end
+
+-- #12 T06: fault injection and restart harness (test-only, fake store and fake commit point).
+for _, case in ipairs(require("./shared/TransactionFaultCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			load = function(path: string): any
+				return luau.load(fs.readFile(path), { debugName = path, injectGlobals = true })()
+			end,
+			makeFixtures = require("./shared/TransactionSpecFixtures"),
+			serde = serde,
 		},
 	})
 end
@@ -3759,6 +3825,10 @@ local rarityPanelsSubject = {
 	hideout = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout"),
 	loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
 	loadReadiness = loadReadiness,
+	inputMap = inputMap,
+	inputRules = inputRules,
+	mouseAim = mouseAim,
+	roblox = roblox,
 	read = fs.readFile,
 	load = weaponConditionSubject.load,
 }
@@ -3958,6 +4028,42 @@ local figureSubject = {
 }
 for _, case in ipairs(require("./shared/FigureLibraryCases")) do
 	table.insert(suites, { case = case, subject = figureSubject })
+end
+
+-- Jointed enemy models: EnemyRigBuilder on Lune Instances with a fake loader, over the real EnemyRigData and AssetLibrary.
+local enemyRigData = loadPure("src/server/EnemyRigData.luau", "EnemyRigData")
+for _, case in ipairs(require("./shared/EnemyRigBuilderCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			data = enemyRigData,
+			figures = figureSubject.load,
+			roster = rosterManifest,
+			roblox = roblox,
+			read = fs.readFile,
+			load = function(path: string, script: any): any
+				return luau.load(fs.readFile(path), {
+					debugName = path,
+					environment = {
+						Instance = roblox.Instance,
+						Vector3 = roblox.Vector3,
+						CFrame = roblox.CFrame,
+						Color3 = roblox.Color3,
+						Enum = roblox.Enum,
+						script = script,
+						require = function(module: any): any
+							assert(
+								module == enemyRigData,
+								"EnemyRigBuilder may only require its data at import"
+							)
+							return module
+						end,
+					},
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
 end
 
 -- Hideout models (uploaded Blender assets): generated data vs specs, rotation conversion, rules, server library on Lune.
@@ -4657,6 +4763,12 @@ local firstSuccessSubject = {
 }
 for _, case in ipairs(require("./shared/FirstSuccessCases")) do
 	table.insert(suites, { case = case, subject = firstSuccessSubject })
+end
+
+-- Clip choice of the RigStyle "Clips" enemies.
+local enemyClipSelector = loadPure("src/shared/Eldoria/EnemyClipSelector.luau", "EnemyClipSelector")
+for _, case in ipairs(require("./shared/EnemyClipSelectorCases")) do
+	table.insert(suites, { case = case, subject = enemyClipSelector })
 end
 
 -- Mini tutorial of that mission (#443): pure rules, the server switch and the real client scripts on fake Instances.

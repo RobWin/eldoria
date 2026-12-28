@@ -491,3 +491,19 @@ Own work (`tools/gen/characters/export_robelior_race_figure.py`, `export_robelio
 | `robelior_bandit_d-v1-20261228.glb` | Bandit d, one-eyed smuggler | Model | 120217995772565 | Approved | `2c2b91d7ac4c1e6686f174158ea95bb74b37937e9bdc742af4ad070897bef8d9` |
 | `robelior_bandit_e-v1-20261228.glb` | Bandit e, scarred cutthroat | Model | 130698752641485 | Approved | `ed1f435fb9c10a8ced8a1a10789df8e538429a92ceababb4ba4ae60d733328e2` |
 | `robelior_bandit_f-v1-20261228.glb` | Bandit f, old wolf | Model | 109278802390473 | Approved | `b226224fa943ff4ff04c9a586991dfb80b580ccd44090c1c417fc439074f8a35` |
+
+## Enemy models v1 (2026-12-28)
+
+Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation Approved). Exporter: `tools/gen/characters/export_enemy_glb.py` at commit 99e17bc6. No joints or animation yet.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| orc_warrior_common | 101740304507239 | 33cca745b533b77e |
+| orc_warrior_rare | 97349662982492 | 49ffb3d9653a0016 |
+| orc_raider_light | 138826422996702 | ee5b0e23ba6526e2 |
+| skeleton_warrior_common | 71987929023874 | 62a92c83d1176732 |
+| skeleton_warrior_uncommon | 132746075766364 | a0a05fde5f495890 |
+| skeleton_warrior_rare | 130906289356708 | 99a3a47be0db87f9 |
+| skeleton_warrior_legendary | 94095695732453 | 3cb6f9e08e8697ed |
+| minotaur_brute_uncommon | 100216422187464 | f9d1c7042fb1dcb5 |
+| cave_troll_common | 72747322969387 | 39becd3e44affd30 |

@@ -44,17 +44,20 @@ local MOB_TAG = "Mob"
 local BOUND_ATTR = "_MobBound"
 local started = false
 local schedulerRunning = false
--- { adopt(model, mind), step(model), struck(model, source), push(model, from, studs), forget(model, died) }; see Mobs.setBrain.
+-- { adopt(model, mind), step(model), struck(model, source), push(model, from, studs, force?), interrupt(model, seconds),
+-- forget(model, died) }; see Mobs.setBrain.
 local brain: any = nil
 
--- Asks the brain. A mistake in it must never stop a hit, a death or the loot after it.
-local function think(what: string, ...: any)
+-- Asks the brain and returns its answer. A mistake in it must never stop a hit, a death or the loot after it: nil then.
+local function think(what: string, ...: any): any
 	if brain then
-		local ok, err = pcall(brain[what], ...)
-		if not ok then
-			warn(`[SurvivorCore.Mobs] brain.{what} failed: {tostring(err)}`)
+		local ok, answer = pcall(brain[what], ...)
+		if ok then
+			return answer
 		end
+		warn(`[SurvivorCore.Mobs] brain.{what} failed: {tostring(answer)}`)
 	end
+	return nil
 end
 
 -- model -> live AI state. The shared scheduler iterates this every tick.
@@ -211,14 +214,21 @@ local function playMobAnim(s: any, state: string)
 end
 
 -- Damage the target and fire the `mob:attack` lifecycle (Hooks + Reactions + EventBridge). `direction` only in the
--- directional melee prototype, else nil.
-local function landHit(s: any, target: Player, position: Vector3, attackDamage: number, direction: string?)
+-- directional melee prototype, else nil. `tier` = how strong the blow is (move.tier), for the hook only.
+local function landHit(
+	s: any,
+	target: Player,
+	position: Vector3,
+	attackDamage: number,
+	direction: string?,
+	tier: string?
+)
 	local hum = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
 	-- Incoming-damage hook (i-frames, shield block, armor): mitigated once, when the hit resolves. `position` is
 	-- the victim's; the block arc needs the mob's. The model goes last: the hook may know this very mob (quest guard).
 	local root = mobRoot(s.model)
 	local dealt =
-		IncomingDamage.apply(target, attackDamage, "mob", root and root.Position, direction, s.model)
+		IncomingDamage.apply(target, attackDamage, "mob", root and root.Position, direction, s.model, tier)
 	if hum and hum.Health > 0 then
 		hum:TakeDamage(dealt)
 	end
@@ -317,7 +327,7 @@ local function resolveWindup(s: any, token: number, target: Player, blow: any)
 		local hit, victimRoot = lands(s, root, victim, blow)
 		if hit and victimRoot then
 			landed = true
-			landHit(s, victim, victimRoot.Position, blow.damage, blow.direction)
+			landHit(s, victim, victimRoot.Position, blow.damage, blow.direction, blow.tier)
 		end
 	end
 	if not landed then
@@ -384,7 +394,7 @@ local function strikeTarget(model: Model, target: Player): (any, BasePart?)
 	return s, targetRoot :: BasePart
 end
 
--- For the brain: one blow at a player. move = { id?, windup?, reach?, damage (factor), sweep?, dash? }; a missing value
+-- For the brain: one blow at a player. move = { id?, windup?, reach?, damage (factor), sweep?, dash?, tier? }; a missing value
 -- is the mob type's own. After a dash it does not turn to the target any more. The blow resolves after the wind-up via task.delay (land -> `mob:attack`, else `mob:whiff`).
 -- direction: where the blow comes from, only in the directional melee prototype. False when the mob cannot strike now.
 function Mobs.strike(model: Model, target: Player, move: any, direction: string?): boolean
@@ -402,6 +412,7 @@ function Mobs.strike(model: Model, target: Player, move: any, direction: string?
 		damage = math.max(1, math.round(s.attackDamage * (move.damage or 1))),
 		sweep = move.sweep == true,
 		direction = direction,
+		tier = move.tier,
 	})
 	return true
 end
@@ -745,13 +756,34 @@ function Mobs.damage(model: Model, amount: number, source: Player?): boolean
 end
 
 -- Pushes a living hostile mob away from a point (Eldoria knockback). Whether and how far is the brain's decision; other
--- mobs have no brain and stay where they are.
-function Mobs.push(model: Model, from: Vector3, studs: number)
+-- mobs have no brain and stay where they are. True only when it really was pushed; a mistake of the brain is false.
+-- force = true: also within the immunity after the last push (last blow of a combo).
+function Mobs.push(model: Model, from: Vector3, studs: number, force: boolean?): boolean
 	local s = activeMobs[model]
 	if not s or s.dead or s.faction ~= "hostile" or s.humanoid.Health <= 0 then
-		return
+		return false
 	end
-	think("push", model, from, studs)
+	return think("push", model, from, studs, force == true) == true
+end
+
+-- Breaks off what a living hostile mob is doing and holds it for `seconds` (a blow of a player's combo, directional melee
+-- prototype). The brain decides; a boss is never interrupted, and mobs without a brain are not held. A wind-up never
+-- lands then, and AttackCancelStamp (server time) tells the clients to drop every blow stamped up to it. AttackStamp
+-- stays: changing it would show and sound like a new blow.
+function Mobs.interrupt(model: Model, seconds: number): boolean
+	local s = activeMobs[model]
+	if not s or s.dead or s.faction ~= "hostile" or s.humanoid.Health <= 0 then
+		return false
+	end
+	if think("interrupt", model, seconds) ~= true then
+		return false
+	end
+	cancelWindup(s)
+	for _, name in { "AttackWindup", "AttackMove", "AttackDirection", "AttackDirectionStamp" } do
+		model:SetAttribute(name, nil)
+	end
+	model:SetAttribute("AttackCancelStamp", Workspace:GetServerTimeNow())
+	return true
 end
 
 -- True if an instance is (part of) a live engine mob — used by Combat target selection.

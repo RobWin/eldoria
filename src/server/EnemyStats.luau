@@ -56,6 +56,7 @@ local TRAIT_ORDER = { "tough", "fierce", "swift", "armored" }
 EnemyStats.Templates = {
 	Bandit = { race = "Human", role = "brawler" },
 	CaveSpider = { race = "Neutral", role = "skirmisher" },
+	CaveTroll = { race = "Neutral", role = "brawler" },
 	DwarfOutlaw = { race = "Dwarf", role = "guard" },
 	ElfRogue = { race = "Elf", role = "skirmisher" },
 	FireImp = { race = "Neutral", role = "skirmisher" },
@@ -63,6 +64,7 @@ EnemyStats.Templates = {
 	GiantRat = { race = "Neutral", role = "skirmisher" },
 	Goblin = { race = "Neutral", role = "skirmisher" },
 	Kobold = { race = "Neutral", role = "skirmisher" },
+	Minotaur = { race = "Neutral", role = "brawler" },
 	Mushroom = { race = "Neutral", role = "guard" },
 	OrcRaider = { race = "Orc", role = "brawler" },
 	Skeleton = { race = "Neutral", role = "guard" },

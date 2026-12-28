@@ -13,7 +13,13 @@
     "searchable",
     "toy"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "100577593299552",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "floor of an orc house, back to a wall, free floor in front",
     "goesWith": [
@@ -25,5 +31,5 @@
       "env-toyorc-house-hut-scrap"
     ]
   },
-  "notes": "Meant to replace env-furniture-orc-drawers (same pivot and gameplay contract, meant as a data-only swap); the old files and uploads stay untouched. Pivot, front and collision: assets/specs/env-toyorc-furn-drawers.json; doors, loot spots and boxes: tools/studio/toy_orc_buildings_data.luau; rules and review record: docs/TOY-ORC-BUILDINGS.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded."
+  "notes": "Meant to replace env-furniture-orc-drawers (same pivot and gameplay contract, meant as a data-only swap); the old files and uploads stay untouched. Pivot, front and collision: assets/specs/env-toyorc-furn-drawers.json; doors, loot spots and boxes: tools/studio/toy_orc_buildings_data.luau; rules and review record: docs/TOY-ORC-BUILDINGS.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded."
 }

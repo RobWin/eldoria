@@ -1,0 +1,30 @@
+{
+  "id": "ENV-658",
+  "summary": "Crater quarter (90 degrees centred 180): rim, inner wall and bright erupting lava lake; overflow notches at the river angles, rim landing of the path in the sector at 270",
+  "category": "terrain",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "volcano",
+    "cone",
+    "sector",
+    "crater",
+    "lava"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground, one 288 stud wide volcano cone around a single axis point; sector centred 180 degrees (r 0..34); place with Z rotation = centre angle at axis - Rz(centre) * (-17.00, -0.00) studs, origin height = cone foot z + 137.00 studs; identical copies are rotated by multiples of 120 degrees",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-650",
+      "ENV-651",
+      "ENV-652",
+      "ENV-653",
+      "ENV-654",
+      "ENV-655",
+      "ENV-663"
+    ]
+  },
+  "notes": "Built 2026-12-27 by the robelior-mountains session (Claude). Procedural height-field sector of the volcano sample cone; renders reviewed by agent only, no owner sign-off. Collision: rim x21 (Hull), lava-lake (Hull), lava-overflow (Hull); lava-* are hazard volumes, in the .blend. Not imported into Studio, not uploaded, not walk-tested in Roblox."
+}

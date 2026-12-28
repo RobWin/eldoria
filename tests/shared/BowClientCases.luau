@@ -300,6 +300,7 @@ local function newWorld(s: any): any
 	for _, event in ipairs({
 		"InputBegan",
 		"InputEnded",
+		"InputChanged",
 		"WindowFocusReleased",
 		"WindowFocused",
 		"TextBoxFocused",
@@ -830,10 +831,11 @@ local cases: { Case } = {
 			eq(folder.ChildAdded:connectionCount(), 1, "one listener")
 			eq(world.storage.ChildAdded:connectionCount(), 0, "folder listener done")
 			world.addRemotes({ "BowShot" })
-			eq(world.input.InputBegan:connectionCount(), 1, "started")
+			-- two listeners: the bow and the input layer it starts (the owner of ButtonY)
+			eq(world.input.InputBegan:connectionCount(), 2, "started")
 			eq(folder.ChildAdded:connectionCount(), 0, "listener done")
 			world.addRemotes({ "BowShot" })
-			eq(world.input.InputBegan:connectionCount(), 1, "started once")
+			eq(world.input.InputBegan:connectionCount(), 2, "started once")
 			for missing = 1, #BOW_REMOTES do
 				local three = table.clone(BOW_REMOTES)
 				local name = BOW_REMOTES[missing]
@@ -848,7 +850,7 @@ local cases: { Case } = {
 			local late = newWorld(s)
 			late.addRemotes(BOW_REMOTES)
 			late.run(BOW)
-			eq(late.input.InputBegan:connectionCount(), 1, "started at once")
+			eq(late.input.InputBegan:connectionCount(), 2, "started at once")
 			eq(
 				late.storage:FindFirstChild("SurvivorCoreRemotes").ChildAdded:connectionCount(),
 				0,

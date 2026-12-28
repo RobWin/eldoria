@@ -28,6 +28,12 @@ local testSaveActive = StudioTestSave.isActive(game:GetService("RunService"):IsS
 -- Figure enemies and people: creates the Creatures folder now, loads the assets in the background.
 local FigureLibrary = require(script.Parent.FigureLibrary)
 FigureLibrary.start()
+local EnemyRigBuilder = require(script.Parent.EnemyRigBuilder)
+-- Switch of the jointed enemy models and the camps that use them (default off), read once at boot.
+local enemyRigs = ServerStorage:GetAttribute("EldoriaEnemyRigs") == true
+if enemyRigs then
+	EnemyRigBuilder.start() -- loaded in the background; after FigureLibrary, whose loader it uses
+end
 require(script.Parent.WildlifeLibrary).start() -- registers the wolf model before the first spawn round
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 -- Telemetry hooks (issue #19, ADR 0023 amendment 3): called only AFTER the committed outcome; the hub never yields or throws.
@@ -487,10 +493,15 @@ then
 end
 
 -- Knockback: a melee hit or a thrown spear pushes a surviving enemy away from the attacker. Its own hook, so it does not
--- depend on the weapon records. No yield. Players are never pushed (Mobs.push knows only enemies).
+-- depend on the weapon records. No yield. Players are never pushed (Mobs.push knows only enemies). ctx.shoved tells
+-- vendor Combat whether the enemy really was pushed (hit reaction of the directional melee prototype). Of a combo
+-- (ctx.comboStep, the same prototype) only the last blow pushes, also shortly after another push.
 if
 	not SurvivorCorePort.onCombatHit(function(ctx)
 		if not (type(ctx.victimHpLeft) == "number" and ctx.victimHpLeft > 0) then
+			return
+		end
+		if ctx.comboStep ~= nil and ctx.comboLast ~= true then
 			return
 		end
 		local item = ItemData.Get(ctx.weapon)
@@ -498,7 +509,7 @@ if
 		local character = ctx.attacker and ctx.attacker.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if studs > 0 and root then
-			SurvivorCorePort.pushEnemy(ctx.victim, root.Position, studs)
+			ctx.shoved = SurvivorCorePort.pushEnemy(ctx.victim, root.Position, studs, ctx.comboLast == true)
 		end
 	end)
 then
@@ -1514,7 +1525,10 @@ local function makeEnemy(config, position, post)
 	end
 	config = applied.config
 	-- Figure enemies: the preset of this spawn, on the copy (never on the shared archetype).
-	local preset = FigureLibrary.variantFor(config.Template, EnemyStats.unit(seed, EnemyStats.PRESET_STREAM))
+	-- A jointed enemy model (EnemyRigBuilder) goes first.
+	local roll = EnemyStats.unit(seed, EnemyStats.PRESET_STREAM)
+	local preset = EnemyRigBuilder.variantFor(config.Template, roll)
+		or FigureLibrary.variantFor(config.Template, roll)
 	if preset then
 		config.Variant = preset
 	end
@@ -1565,7 +1579,8 @@ local function makeEnemy(config, position, post)
 		return nil
 	end
 
-	local figure = template ~= nil and template:GetAttribute("Source") == FigureLibrary.SOURCE
+	local source = template and template:GetAttribute("Source")
+	local figure = source ~= nil and (source == FigureLibrary.SOURCE or source == EnemyRigBuilder.SOURCE)
 	if figure then
 		attachFigureWeapon(model, config, position)
 	end
@@ -1853,6 +1868,36 @@ local FORESTGUARDIAN = {
 	LootMin = 2,
 	LootMax = 4,
 }
+-- Large figure enemies with rigs of their own (EnemyRigBuilder). PLACEHOLDER numbers, modelled on FORESTGUARDIAN.
+local CAVETROLL = {
+	Template = "CaveTroll",
+	Name = "Cave Troll",
+	Health = 160,
+	Damage = 17,
+	WalkSpeed = 9,
+	AggroRange = 40,
+	HipHeight = 3.6,
+	RootSize = Vector3.new(4.6, 3.6, 2.2),
+	HeadSize = Vector3.new(1.6, 1.4, 1.7),
+	Loot = "StoneShard",
+	LootMin = 2,
+	LootMax = 4,
+}
+local MINOTAUR = {
+	Template = "Minotaur",
+	Name = "Minotaur",
+	Health = 150,
+	Damage = 17,
+	WalkSpeed = 11,
+	AggroRange = 45,
+	HipHeight = 4.0,
+	RootSize = Vector3.new(4.6, 3.3, 2.0),
+	HeadSize = Vector3.new(1.7, 1.5, 2.0),
+	Loot = "BoarHide",
+	LootMin = 2,
+	LootMax = 4,
+	Rank = "Elite",
+}
 local WILDBOAR = {
 	Template = "WildBoar",
 	Name = "Wild Boar",
@@ -2104,7 +2149,9 @@ task.spawn(function()
 		for i, def in ipairs(spawnDefs) do
 			local existing = spawned[i]
 			-- A figure that is still loading waits for a later round.
-			local ready = FigureLibrary.settled(def[1].Template) and not disabledSpawns[i]
+			local ready = FigureLibrary.settled(def[1].Template)
+				and EnemyRigBuilder.settled(def[1].Template)
+				and not disabledSpawns[i]
 			if ready and not isAliveEnemy(existing) then
 				-- A parented, not-Dead enemy that failed the check is a husk (parts gone, e.g. fallen
 				-- below FallenPartsDestroyHeight). Destroy it so it neither accumulates nor stays in
@@ -2225,12 +2272,18 @@ if placeBoot.role == "realm" then
 		OrcRaider = ORCRAIDER,
 		DwarfOutlaw = DWARFOUTLAW,
 		ElfRogue = ELFROGUE,
+		CaveTroll = CAVETROLL,
+		Minotaur = MINOTAUR,
 	}
 	local realm = require(ReplicatedStorage.Eldoria.PlaceConfig).realmOf(game.PlaceId)
 	-- Only the combined place has regions; there a bandit camp holds the people of its region.
 	local regionOf = if realm == "four" then require(ReplicatedStorage.Eldoria.RealmRegions).dominant else nil
 	local camps = require(script.Parent.RealmLayout).get().camps
-	local director = CampDirector.new(RealmEnemies.roster(camps, realm, regionOf), {
+	local roster, unmatched = RealmEnemies.roster(camps, realm, regionOf, enemyRigs)
+	if #unmatched > 0 then
+		warn("[Eldoria] no camp for the enemy override of: " .. table.concat(unmatched, ", "))
+	end
+	local director = CampDirector.new(roster, {
 		playerPositions = function()
 			return RealmEnemies.livingPositions(Players:GetPlayers())
 		end,
@@ -2273,6 +2326,7 @@ if placeBoot.role == "realm" then
 	task.spawn(function()
 		-- No camp before the figures have loaded or failed, else its enemies keep the factory models.
 		FigureLibrary.awaitSettled()
+		EnemyRigBuilder.awaitSettled()
 		while running do
 			local ok, err = pcall(director.step)
 			if not ok then

@@ -1,10 +1,11 @@
 # Toy orc landscape kit (env-toyorc-*)
 
-83 modular landscape pieces for the orc realm in a blocky low-poly toy style: bevelled blocks, dark warm timber with rope bindings, pale tusks, violet-grey and basalt stone,
+95 modular landscape pieces for the orc realm in a blocky low-poly toy style: bevelled blocks, dark warm timber with rope bindings, pale tusks, violet-grey and basalt stone,
 dark red cloth with a pale skull emblem, layered fire and lava. Built from code, no texture: the colour is the vertex attribute `Col` (exported as COLOR_0).
 The style follows two private design sheets of the owner; nothing of them is copied, traced or stored in the repository.
 
-**Status: built and rendered only. Not uploaded, not imported into Studio, not placed, not walk-tested. No owner approval of the design is recorded.**
+**Status (2026-12-28): all 95 modules uploaded (ids in assets/catalog/roblox-model-ids-toyorc.md), loaded and placed in a local test place. Not walk-tested, not in any published place. No owner approval of the design is recorded.**
+In Studio the imported visuals need an extra yaw of 180 degrees, Anchored, CanCollide false and a white MeshPart Color.
 The kit is meant to replace the look of the trim-textured `env-ashlands-*` and `env-surprise-orc-*` models later (table "Old models and their replacements"); old files, uploads and game code are untouched.
 
 ## Files and commands
@@ -20,7 +21,7 @@ The kit is meant to replace the look of the trim-textured `env-ashlands-*` and `
 
 ```
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/toy_orc_landscape.py -- --replace [--only tent-small,campfire]
-blender --background --factory-startup --python-exit-code 1 --python tools/gen/toy_orc_landscape_preview.py -- --views | --sheet NAME | --compose | --scene [--mountain-blend FILE]
+blender --background --factory-startup --python-exit-code 1 --python tools/gen/toy_orc_landscape_preview.py -- --views | --sheet NAME | --compose | --scene | --gorge [--mountain-blend FILE] | --drawbridge
 py -I tools/gen/toy_orc_landscape_layout.py --check | --selftest | --write | --check-data | --mapping
 node tools/scrub-blend-paths.mjs assets/source/env-toyorc-*.blend
 node --test tests/toy-orc-landscape.test.mjs
@@ -32,12 +33,12 @@ or differs from the layout size by more than 6 percent (at least 0.7 studs).
 ## Rules
 
 - 1 Blender unit = 1 stud. Pivot = centre of the footprint on the ground (z = 0), front = -Y in Blender (Roblox front = +Z in the data file, (x, y, z) becomes (x, z, -y)).
-- Grid pieces use 16 x 16 cells, turned only in steps of 90 degrees. Two pieces join when their sockets coincide and look at each other: `palisade`, `stonework`, `rampart` (centre of the cell edge),
+- Grid pieces use 16 x 16 cells, turned only in steps of 90 degrees. Two pieces join when their sockets coincide and look at each other: `palisade`, `stonework`, `rampart` and `railing` (centre of the cell edge),
   `walk` (walkable edge at 16) and `lava` (channel port). `--check` fails on an open or mismatching join.
 - Collision is boxes only, from the layout; the visual meshes never collide. Barrier tops are <= 3.8 or >= 15 studs, one box per fence segment (docs/CROWN-KIT.md rule).
 - Walkways are at 16 and are reached by `rampart-stairs` (collider: ramp). No ladders. The lookouts of the two watchtowers are scenery with closed colliders.
 - Lava is a non-solid hazard volume; the game must add the damage. Glow meshes are named `fire` or `lava` (material `..._Neon`): set them to Neon in Studio. Their amber tones and dark red rims are vertex colours;
-  how Neon shows vertex colours in Studio has not been checked for this kit.
+  Neon kept the vertex colours on the lava tee in Studio (2026-12-28).
 - The open end faces of `rampart-straight` and `rampart-broken` are plain dark infill: always join them to a tower, a gatehouse or another rampart.
 - Stacks: `spire-base` (seat 32), `spire-shaft` (seat 48) and `spire-crown` stand on one another at z 0, 32 and 80, same yaw; together 116.3 high. `--check` fails on a gap, a missing or shifted module, a foot wider than
   its seat or a total height more than 5 percent off 117.5. The spire is scenery, its platform cannot be reached.
@@ -52,6 +53,20 @@ Not in this kit: basalt cliffs, basalt rock, basalt stairs, straight and turned 
 `feat/robelior-mountains`. `lava-tee` and `lava-crust-end` use the same port (bed 0.6, half width 6.2). The sample scene names ENV-610, 672, 673 and 674; `--check` knows only their footprint and ports.
 The preview loads their meshes with `--mountain-blend FILE`; without it they appear as labelled placeholders. In the data file they carry `external = true`.
 
+## Volcano gorge set
+
+Twelve ids (`GORGE` in the layout): `lantern-post`, `crystal-red-a/b/c`, `grass-dry-a/b`, `drawbridge` with `drawbridge-deck`, `winch`, `rope-railing` with `rope-railing-end`, `sulfur-vent`. The look follows private pictures of the owner,
+which are not stored or named in the catalogue. The composition `gorge` (also in the sample scene, group `gorge`) joins the bridge to ENV-672, 610 and 674.
+
+- `drawbridge` brings its own piece of channel (bed 0.6, half width 6.2, lava ports at -X and +X); the path runs along Y, 4.4 up over steps and down again. The rope ends, the pulley ropes and the deck are not part of the frame mesh.
+- `drawbridge-deck` is a separate leaf with its pivot on the hinge line. Data file: `leaves` (hinge, `axis = "x"`, `sign`, `openAngle` 78 = raised, 0 = lowered), `ropes` (anchor in the frame, point in the leaf; the game must draw them) and
+  `states.lowered` / `states.raised` with one deck collider each. Use exactly one state; turning the deck and moving a player off it is game logic that does not exist yet.
+- `--check` turns the deck box in steps of 2 degrees against every frame collider, walks the lowered bridge (steps at most 1.0, no gap) and requires the raised one to close all 16 studs up to the highest jump. The build repeats the turn with the
+  meshes in steps of 3 degrees. The mast colliders are 3 wide, wider than the timber, so that nobody can walk round a raised deck.
+- `rope-railing` joins at the cell edges (`railing`); `rope-railing-end` is needed because the rope would otherwise end in the air. Collider 3.7 high, so it can be jumped over.
+- `winch` is one static mesh: the crank does not turn on its own. `sulfur-vent` has no steam, that is a particle effect for the game. The crystals and the grass do not glow; `crystal-red-*` are small accents, the large red cluster is ENV-612.
+- No basalt ledges or steps were added: ENV-616 and ENV-664 to 670 of the mountain kit have them. Not covered: the flat paved stone path of the pictures (`ground-path` is trodden earth with slabs).
+
 ## Sample scene
 
 `LAY.scene()`, 600 x 600 studs, meant for the world centre X = 6000, Z = -2000 (not placed): basalt fortress with gatehouse, one breached wall, wall walk and three stairs; camp A inside a closed palisade ring with gate
@@ -61,7 +76,7 @@ Composition proofs: `fence_run`, `stone_run`, the closed `palisade_ring` and the
 
 ## Modules
 
-Sizes are width x depth x top height in studs including spikes, horns and banners. 83 ids, 290565 triangles in total.
+Sizes are width x depth x top height in studs including spikes, horns and banners. 95 ids, 306308 triangles in total.
 
 | Id | Size | Cells | Triangles | Sockets | Colliders |
 | --- | --- | --- | --- | --- | --- |
@@ -148,6 +163,18 @@ Sizes are width x depth x top height in studs including spikes, horns and banner
 | `env-toyorc-catapult` | 10.3 x 23.5 x 20.7 | free | 4801 (2 meshes) | - | 2: frame, uprights |
 | `env-toyorc-spiked-tower` | 28.8 x 28.8 x 56.7 | free | 16004 (7 meshes) | - | 3: tower low, tower middle, tower crown |
 | `env-toyorc-grass-scorched` | 16.9 x 16 x 1.8 | free | 1109 | - | none |
+| `env-toyorc-lantern-post` | 3.4 x 3.4 x 9.3 | free | 1366 (2 meshes) | - | 1: post |
+| `env-toyorc-crystal-red-a` | 6.7 x 5.9 x 4.7 | free | 200 | - | 1: crystals |
+| `env-toyorc-crystal-red-b` | 6 x 4 x 5 | free | 136 | - | 1: crystals |
+| `env-toyorc-crystal-red-c` | 6.2 x 4.2 x 2.9 | free | 226 | - | 1: crystals |
+| `env-toyorc-grass-dry-a` | 3.9 x 3.8 x 2.6 | free | 117 | - | none |
+| `env-toyorc-grass-dry-b` | 6.5 x 5.1 x 2.4 | free | 453 | - | none |
+| `env-toyorc-drawbridge` | 16.6 x 32 x 21.2 | 1x2 | 7237 (4 meshes) | lava | 17: bed, abutment near, deck rest, abutment far ... |
+| `env-toyorc-drawbridge-deck` | 9 x 15 x 1 | leaf | 1480 | - | 1: deck |
+| `env-toyorc-winch` | 8.2 x 4.2 x 6.4 | free | 1472 | - | 2: plinth, winch |
+| `env-toyorc-rope-railing` | 16 x 2.6 x 4.6 | 1x1 | 1668 | railing | 1: railing |
+| `env-toyorc-rope-railing-end` | 9.4 x 2.6 x 4.6 | 1x1 | 900 | railing | 1: railing |
+| `env-toyorc-sulfur-vent` | 10.1 x 8.7 x 3.8 | free | 488 | - | 2: vent low, vent high |
 
 ## Old models and their replacements
 
@@ -159,7 +186,7 @@ Generated by `py -I tools/gen/toy_orc_landscape_layout.py --mapping` (data: `MAP
 - `needs re-layout`: other grid, length, height or walkway level; the place has to be planned again.
 - `no replacement yet`, `excluded`: the owner in brackets is responsible, nothing here is forced to match.
 
-Counts: 31 drop-in, 14 needs re-layout, 44 no replacement yet, 3 excluded.
+Counts: 32 drop-in, 14 needs re-layout, 43 no replacement yet, 3 excluded.
 
 **"All old models" is not finished.** `env-orchouse-*` (14 sidecars) and `env-furniture-orc-*` (5 sidecars) are not covered here and have no owner: the coordinator must assign them. Also open: the broken fortress gatehouse, the burnt
 and ash ground vegetation (vegetation session), the volcano cone and rim (volcano session) and the lava bank (mountain kit, unmerged branch).
@@ -226,7 +253,7 @@ and ash ground vegetation (vegetation session), the volcano cone and rim (volcan
 | `env-veg-cinder-litter` | 8.8 x 7.8 x 0.2 | - | - | - | no replacement yet (vegetation session) | - |
 | `env-veg-ember-bloom` | 6 x 5.3 x 2.4 | - | - | - | no replacement yet (vegetation session) | - |
 | `env-veg-ember-crust` | 10.9 x 10.3 x 0.6 | - | - | - | no replacement yet (vegetation session) | - |
-| `env-veg-ember-crystal` | 6.6 x 6.5 x 4.7 | - | - | - | no replacement yet (vegetation session) | - |
+| `env-veg-ember-crystal` | 6.6 x 6.5 x 4.7 | `env-toyorc-crystal-red-a` | 6.7 x 5.9 x 4.7 | 0, 0 | drop-in | red and not glowing instead of orange-gold; variants crystal-red-b and crystal-red-c |
 | `env-veg-ember-reeds` | 9.4 x 9.5 x 5.6 | - | - | - | no replacement yet (vegetation session) | - |
 | `env-veg-ember-thorn-a` | 7.9 x 7.7 x 4.1 | - | - | - | no replacement yet (vegetation session) | - |
 | `env-veg-ember-thorn-b` | 11 x 11.3 x 5.2 | - | - | - | no replacement yet (vegetation session) | - |
@@ -267,12 +294,15 @@ Corrected after the review: floating axe on the stump, overlapping slabs on ash 
 Second round (old models redesigned, 24 ids from `spire-base` to `grass-scorched`), reviewed by a Claude worker on 2026-12-28 on front, side, rear and three-quarter renders of every new id and next to renders of the old models.
 Corrected after the review: splayed lid staves of the chest, fires of the gate towers and slit embers of the spiked tower in the wrong place, hidden glow in the cave, too plain ash boulder, too tall giant skull, too wide ram roof and prison cage.
 
+Third round (volcano gorge set, 12 ids), reviewed by a Claude worker on 2026-12-28 on front, side, rear and three-quarter renders of every id, the bridge at 0, 40 and 78 degrees and one composed gorge picture.
+Corrected after the review: coil edges of the winch too sharp, loose crystal splinter, view through the joints of the bridge abutments.
+
 Known limits:
 
 - The sheets show more small clutter and finer rope and cloth folds than the models; the cloth is flat shaded and brighter red in daylight renders than on the sheets.
 - The skulls are built from more, smaller blocks than the smooth sheet skull. War props (wagon, catapult, debris), skeleton, spike barriers and lava pieces have no direct model on the sheets; they follow the style only.
 - `palisade-end` is one-handed: turned by 180 degrees for the other end it shows its rail side to the front.
 - Rear sides of gate and towers are plainer than the front.
-- No check in Studio: scale, vertex colours, Neon, collision import and walking are untested. The sample scene has no terrain under it.
+- Studio check of the 95 uploaded modules covers load, bounding box, facing and screenshots; walking and lava damage are untested. The sample scene has no terrain under it.
 - Second round: the sheets show no spire, ram, cage, altar, cave or giant skull; the design crops named in the catalogue only give material and style. The rear of the cave and the sides of the giant skull are plain.
 - `iron-gate` and `spiked-tower` are heavy for single props (see the table); there are no LODs.

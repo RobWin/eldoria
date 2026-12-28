@@ -574,6 +574,9 @@ def _(K, h):
         p.cb((-0.76 + i * 0.76, 0.70, 1.32), (0.75, 0.10, 2.16), WOODD, b=0.03, var=0.1)
     for z in (0.22, 0.945, 1.63):
         p.cb((0, 0.02, z), (2.28, 1.25, 0.09), WOODL, b=0.02)
+    p.cb((0, 0.645, 1.32), (2.28, 0.05, 2.12), WOODD, b=0.01)                     # backing: no light through the joints of the rear boards
+    p.cb((0, 0.02, 2.345), (2.28, 1.25, 0.07), WOODD, b=0.015)                    # closed deck and front rail: no gap between the top drawer and the top
+    p.cb((0, -0.655, 2.345), (2.2, 0.13, 0.07), WOODD, b=0.015)
     for i in range(3):
         p.cb((0, -0.51 + i * 0.52, 2.46), (2.76, 0.51, 0.17), WOOD, b=0.04, jit=0.01, var=0.1, grain=True)
     p.cb((0.1, 0.0, 2.55), (1.7, 1.2, 0.07), [RED], m=Rz(5), b=0.02)

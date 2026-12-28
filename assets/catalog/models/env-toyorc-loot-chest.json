@@ -14,7 +14,13 @@
     "storage",
     "toy"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "83692815131958",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "camp ground or interior",
     "maxSlopeDeg": 8,
@@ -25,5 +31,5 @@
       "env-toyorc-clan-banner"
     ]
   },
-  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-loot-chest.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-surprise-orc-loot-chest (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-loot-chest.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-surprise-orc-loot-chest (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
 }

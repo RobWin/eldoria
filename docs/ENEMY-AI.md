@@ -23,11 +23,14 @@ Without any marker the realm computes its camps as before. Their enemies now gua
 | `GuardKind` | Enemies | Boss with `Boss = true` |
 | --- | --- | --- |
 | `bandit` | Bandits and a wolf. In the combined place all of the people of the region: elf rogues, dwarf outlaws or orc raiders; bandits in the human region | Bandit Captain |
-| `orc`, `troll` | Orc raiders (there is no troll yet) | Goblin Warlord |
+| `orc` | Orc raiders | Goblin Warlord |
+| `troll` | Orc raiders; Cave Trolls with `EldoriaEnemyRigs` on (see below) | Goblin Warlord |
 | `goblin` | Goblins and a kobold | Goblin Warlord |
 | `undead` | Skeletons and a giant rat | Grave Knight |
 | `beast` | Wolves and a wild boar | in turn |
 | `orc_raiders`, `dwarf_outlaws`, `elf_rogues`, `raiders` | That people, or all three mixed | in turn |
+
+**Switch `EldoriaEnemyRigs`** (boolean attribute on `ServerStorage`, **ships off**, read once at server start): on, the jointed enemy models and their clips are used, `troll` camps hold Cave Trolls and the `GuardSite` overrides of the combined place apply ([CREATURE-DESIGN.md](CREATURE-DESIGN.md)). Visibility in a published place is **not yet verified**.
 
 One `EnemyCamp` without `GuardSite` replaces **all** computed camps. Whoever sets one sets all of them.
 
@@ -106,7 +109,7 @@ A melee hit or a thrown spear pushes a surviving enemy a short way back from the
 | Bow, crossbow, staff, anything else | 0 |
 
 - **Character:** the field `knock` in `EnemyPersonalities.luau` scales the way: forest guardian 0, stone creature 0.4, young wyvern 0.5, all others 1. Bosses are never pushed. Less than 1 stud is left out, so a stone creature yields only to an axe, a hammer or a thrown spear.
-- **When:** at most once a second, counted from the last push that happened. Not while a blow is coming, nor during a dash or feint: a begun blow is carried out. While the enemy stands open after its blow it can be pushed. A killing blow does not push.
+- **When:** at most once a second, counted from the last push that happened. Not while a blow is coming, nor during a dash or feint: a begun blow is carried out. While the enemy stands open after its blow it can be pushed. A killing blow does not push. Exception (Studio-only prototype `EldoriaDirectionalMelee`): a hit of the player's three-hit combo interrupts a blow that is coming and holds a hostile enemy for a short timed moment (just past the next hit, 0.6 s after the last one), and the third hit pushes even within the second; bosses are never affected.
 - **Where to:** straight away from the attacker, without a change of height; if both stand at the same place, backwards. The way and 2 studs behind it must be free, dry and even, and the end inside the area of the camp (up to 1.3 times its radius) or nearer to its middle than before. Otherwise half the way is tried, then nothing happens.
 - **How:** it slides backwards at 20 studs/s, still facing the attacker, does nothing else for 0.3 s (the 0.2 s decision tick makes it up to about 0.5 s) and then goes on with what it did. A patroller that is more than 1.3 times the radius away from its old anchor can refuse an outward first push.
 - **The way of a hit:** hook `combat:hit` in `EldoriaServer` -> `Port.pushEnemy` -> `Mobs.push` -> `EnemyHost` -> `EnemyBrain.push`. The damage does not depend on it.

@@ -328,6 +328,70 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "MovementBehaviour: spend takes Energy once or nothing, needs life and a loaded profile, delays regeneration",
+		run = function(s)
+			local h = harness(s)
+			local player, humanoid = h.join("A", 20)
+			expect(h.movement.canSpend(player, 15) and h.energy[player] == 20, "asking is free")
+			expect(not h.movement.canSpend(player, 21) and not h.movement.spend(player, 21), "too much")
+			for _, bad in ipairs({ -1, 0 / 0, math.huge }) do
+				expect(not h.movement.spend(player, bad), "amount " .. bad)
+			end
+			expect(not h.movement.spend(s.fakes.newPlayer("Nobody"), 1), "unknown player")
+			h.loadGate.set(function(): boolean
+				return false
+			end)
+			expect(not h.movement.spend(player, 1), "not loaded")
+			h.loadGate.set(function(): boolean
+				return true
+			end)
+			expect(#h.energyAdjustments(player) == 0, "nothing spent yet")
+			h.clock:advance(10)
+			expect(h.movement.spend(player, 15) and h.energy[player] == 5, "spent")
+			h.run:step(0.1)
+			expect(h.energy[player] == 5, "no regeneration right after it")
+			humanoid.Health = 0
+			expect(not h.movement.spend(player, 1), "dead")
+		end,
+	},
+	{
+		name = "MovementBehaviour: a stagger refuses attacks and publishes the lock; block and dodge stay, a new life is free",
+		run = function(s)
+			local h = harness(s)
+			local rules = s.load("src/shared/Eldoria/BlockRules.luau")
+			h.blockProvider.set(rules, table.clone(rules.DEFAULTS), function(): boolean
+				return true
+			end)
+			local player, _, character = h.join("A")
+			local function lock(): any
+				return character:GetAttribute("EldoriaActionLockUntil")
+			end
+			for _, bad in ipairs({ 0, -1, 0 / 0, math.huge }) do
+				h.movement.stagger(player, bad)
+			end
+			h.movement.stagger(s.fakes.newPlayer("Nobody"), 1)
+			expect(h.movement.canAttack(player) and lock() == nil, "nothing happened")
+			h.movement.stagger(player, 0.5)
+			local untilTime = h.world.workspace:GetServerTimeNow() + 0.5
+			expect(not h.movement.canAttack(player) and near(lock(), untilTime), "locked")
+			h.clock:advance(0.2)
+			h.movement.stagger(player, 0.1)
+			expect(near(lock(), untilTime), "a shorter one does not end it")
+			h.clock:advance(0.2)
+			expect(not h.movement.canAttack(player), "still")
+			h.send("BlockIntent", player, true)
+			expect(character:GetAttribute("EldoriaBlocking") == true, "may block")
+			h.send("BlockIntent", player, false)
+			h.send("DodgeIntent", player)
+			expect(character:GetAttribute("EldoriaDodgeSeq") == 1, "may dodge")
+			h.clock:advance(5)
+			expect(h.movement.canAttack(player), "over")
+			h.movement.stagger(player, 0.5)
+			h.respawn(player)
+			expect(h.movement.canAttack(player), "a new life")
+		end,
+	},
+	{
 		name = "MovementBehaviour: the block listener hears a tap, a press without a shield and the raise of a held request",
 		run = function(s)
 			local h = harness(s)

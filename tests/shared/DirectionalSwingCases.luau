@@ -164,6 +164,59 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Directional swing: mobHit hears a damaging hit on a living mob after the hooks, and whether it was pushed",
+		run = function(s)
+			local heard: { any } = {}
+			local raises = false
+			local given: any = {
+				rules = s.rules,
+				isDirectional = function(itemId: any): boolean
+					return itemId == SWORD
+				end,
+				identity = function(): any
+					return "weapon1:a"
+				end,
+				mobHit = function(model: any, from: any, shoved: any)
+					table.insert(heard, { model = model, from = from, shoved = shoved })
+					if raises then
+						error("mobHit")
+					end
+				end,
+			}
+			local t = setup(s, { directional = given })
+			local loss, push = 10, nil :: any
+			t.rec.onHook = function(name: string, ctx: any)
+				if name == "combat:hit" then
+					t.mob.hum.Health -= loss -- the fake Mobs.damage takes none
+					ctx.shoved = push
+				end
+			end
+			local function swing()
+				table.clear(heard)
+				t.intent("left")
+				t.rec.advance(3)
+			end
+			swing()
+			expect(#heard == 1 and heard[1].model == t.mob and heard[1].shoved == false, "not pushed")
+			expect(heard[1].from == t.player.Character.PrimaryPart.Position, "the attacker's place")
+			push = true
+			swing()
+			expect(#heard == 1 and heard[1].shoved == true, "pushed")
+			raises = true
+			swing()
+			eq(#t.rec.damaged, 3, "a mistake loses no hit")
+			raises = false
+			loss = 0
+			swing()
+			eq(#heard, 0, "no damage")
+			loss = 1000
+			swing()
+			eq(#heard, 0, "killed")
+			given.mobHit = true
+			expect(not pcall(s.newCombat({}).module.start, { directional = given }), "malformed")
+		end,
+	},
+	{
 		name = "Directional swing: every refusal comes before the gate and costs nothing",
 		run = function(s)
 			local t = setup(s)

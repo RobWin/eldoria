@@ -11,9 +11,10 @@ rectangle of its 16 x 16 cells, or the centre of a free prop) on the ground, z =
 multiples of 90 degrees. Data frame: (x, y, z) -> (x, z, -y); the yaw keeps its sign (CFrame.Angles(0, yaw, 0)).
 
 Sockets (type, x, y, z, direction in degrees: 0 = +X, 90 = +Y): two pieces join when both sockets coincide and look at each other.
-  palisade, stonework  centre line of the fence at the cell edge      rampart  centre line of the wall cell at the cell edge
+  palisade, stonework, railing  centre line of the fence at the cell edge      rampart  centre line of the wall cell at the cell edge
   walk                 middle of a walkable edge at z = 16            lava     channel port: bed z = 0.6, half width 6.2 (ENV-610, 672, 673, 674, 675)
 Stacks (obsidian spire): `stack` = seat height above the own ground plane and seat radii; the next module stands on the seat with its own z = 0.
+Leaf (drawbridge): `draw` = horizontal hinge line, leaf module, lowered and raised angle, rope ends; the leaf turns about +X, its colliders belong to the state.
 Lane (iron gate): `lane` = (width, height) that must stay open over the whole depth.  --mapping prints the table "old model -> new module" of the document.
 """
 from __future__ import annotations
@@ -93,6 +94,8 @@ BRIDGE = dict(half=4.0, sag=1.6, n=8)
 TOWER_POST, TOWER_TOP0, TOWER_TOP1 = 6.9, 27.6, 32.4
 IRON_GATE = dict(half=10.2, clear=17.2, lane=(20.0, 16.0))    # the old iron gate had a lane of about 20 studs
 SPIRE_H = 117.5                                # height of the old one-piece obsidian spire (stack must come within 5 percent)
+# drawbridge: hinge line at y, z = top edge of the deck root; deck runs along +Y (length, half width, thickness); up = raised angle in degrees
+DRAW = dict(leaf="drawbridge-deck", axis="x", y=-7.0, z=4.4, length=15.0, half=4.5, t=0.9, up=78.0, ropes=[((sg * 4.9, -8.5, 19.6), (sg * 4.2, 14.2, 0.05)) for sg in (-1, 1)])
 DAIS_RISE = 1.0                                # highest step of a walkable dais or mound
 
 
@@ -110,6 +113,29 @@ def _bridge_boxes():
         for sg, nm in ((-1, "left"), (1, "right")):
             out.append(slope(f"rope rail {nm} {i + 1}", sg * 4.3 - 0.3, sg * 4.3 + 0.3, y0, y1, bridge_z(y0), bridge_z(y1), 3.4, up=3.2))
     return out
+
+
+def leaf_box(d, ang):
+    """Collider of the drawbridge deck in the frame of the bridge, turned up by ang degrees about the hinge line."""
+    b = Box(f"deck {'lowered' if ang == 0 else 'raised'}", (0, 0, 0), (2 * d["half"], d["length"], d["t"]), pitch=ang)
+    _ex, ey, ez = b.axes()
+    b.c = tuple((0.0, d["y"], d["z"])[i] + ey[i] * d["length"] / 2 - ez[i] * d["t"] / 2 for i in range(3))
+    return b
+
+
+def _drawbridge_boxes():
+    z = DRAW["z"]
+    out = [A("bed", -8, 8, -7.1, 7.0, 0, LAVA_BED), A("abutment near", -8, 8, -10.4, -7.1, 0, z), A("deck rest", -8, 8, 7.0, 8.2, 0, z - DRAW["t"]), A("abutment far", -8, 8, 8.2, 10.4, 0, z),
+           slope("ramp near", -5, 5, -16, -10.4, 0, z, 1.0)]
+    r = out[-1]
+    far = Box("ramp far", (r.c[0], -r.c[1], r.c[2]), r.size, pitch=-r.pitch)
+    far.foot = [(x, -y) for x, y in r.foot]
+    out.append(far)
+    for sg, nm in ((-1, "left"), (1, "right")):
+        x0, x1 = sorted((sg * 5, sg * 8))
+        out += [A(f"mast {nm}", x0, x1, -10.0, -7.1, z, 20.6)]
+        out += [A(f"kerb near {nm} 1", x0, x1, -13, -10.4, 0, 5.4), A(f"kerb near {nm} 2", x0, x1, -16, -13, 0, 3.6), A(f"kerb far {nm} 1", x0, x1, 10.4, 13, 0, 5.4), A(f"kerb far {nm} 2", x0, x1, 13, 16, 0, 3.6)]
+    return out + [A("lava main", -8, 8, -7.1, 7.0, LAVA_BED, 2.6, hazard=True)]
 
 
 def _stair_boxes():
@@ -146,9 +172,9 @@ def modules():
     stay free of solids: x0, x1, y0, y1, z0, z1), barrier, walk (list of walkway groups; each group is a list of indices into sockets), crop, place."""
     m = {}
 
-    def add(key, title, summary, cat, tags, size, boxes, cells=None, sockets=(), clear=(), barrier=False, walk=(), crop=None, place=None, sheet=1, stairs=False, stack=None, lane=None):
+    def add(key, title, summary, cat, tags, size, boxes, cells=None, sockets=(), clear=(), barrier=False, walk=(), crop=None, place=None, sheet=1, stairs=False, stack=None, lane=None, draw=None, leaf=False):
         m[key] = dict(title=title, summary=summary, cat=cat, tags=tags, size=size, boxes=boxes, cells=cells, sockets=list(sockets), clear=list(clear), barrier=barrier,
-                      walk=[list(w) for w in walk], crop=crop, place=place or {}, sheet=sheet, stairs=stairs, stack=stack, lane=lane)
+                      walk=[list(w) for w in walk], crop=crop, place=place or {}, sheet=sheet, stairs=stairs, stack=stack, lane=lane, draw=draw, leaf=leaf)
 
     one = [(0, 0)]
     # ---------------------------------------------------------------- ground
@@ -324,7 +350,38 @@ def modules():
     add("spiked-tower", "spiked tower", "Landmark tower: four stepped storeys of dark basalt with iron bands and radiating iron spikes, studded iron door, long clan banner, flared crown of tusks and a burning brazier; closed scenery", "structure", ["tower", "basalt", "iron", "spikes", "banner", "fire", "landmark"], (28.8, 28.8, 56.7),
         [A("tower low", -11.4, 11.4, -11.4, 11.4, 0, 15.4), A("tower middle", -8.6, 8.6, -8.6, 8.6, 15.4, 39), A("tower crown", -9.4, 9.4, -9.4, 9.4, 39, 47)], crop=(625, 620, 680, 680), place={**big, "maxSlopeDeg": 5, "goesWith": ["rampart-straight", "palisade-tall", "clan-banner"]})
     add("grass-scorched", "scorched grass patch", "Flat scorched earth patch with charred grass tufts, straw-coloured tips, burnt sticks and pebbles; walk over it, no collision", "vegetation", ["grass", "scorched", "burnt", "ground"], (16.9, 16, 1.8), [], crop=(668, 990, 712, 1040), place={**n, "maxSlopeDeg": 5, "density": {"per100x100": 4}})
+    # ---------------------------------------------------------------- volcano gorge set (GORGE)
+    def acc(key, title, summary, cat, tags, size, boxes, crop, extra, sheet=1, **kw):
+        add(key, title, summary, cat, tags, size, boxes, crop=crop, sheet=sheet, place={**n, **extra}, **kw)
+    pathside = {"ground": "beside a path or on a flat rock ledge", "maxSlopeDeg": 8, "clearanceStuds": 1}
+    acc("lantern-post", "stone lantern post", "Path light: dark bronze lantern with roof and framed panes in two amber tones on a tapered grey stone post", "prop", ["lantern", "light", "stone", "path"], (3.4, 3.4, 9.3), [A("post", -1.35, 1.35, -1.35, 1.35, 0, 8.2)], (294, 855, 324, 925),
+        {**pathside, "goesWith": ["ground-path", "rope-railing", "drawbridge"], "density": {"per100x100": 3}})
+    cr = {**n, "clearanceStuds": 1, "goesWith": ["rock-small", "basalt-columns", "grass-dry-a"], "density": {"per100x100": 3}}
+    acc("crystal-red-a", "small red crystals, upright", "Small accent cluster of three to five upright red crystals with bright cut faces on a dark rock foot; not glowing", "rock", ["crystal", "red", "accent"], (6.7, 5.9, 4.7), [A("crystals", -1.9, 1.9, -1.7, 1.7, 0, 3.4)], spk, cr, sheet=2)
+    acc("crystal-red-b", "small red crystals, pair", "Small accent of one tall and one leaning red crystal with a splinter between low rocks; not glowing", "rock", ["crystal", "red", "accent"], (6.0, 4.0, 5.0), [A("crystals", -1.8, 1.6, -1.3, 1.3, 0, 3.4)], spk, cr, sheet=2)
+    acc("crystal-red-c", "small red crystals, fan", "Low fan of seven short red crystals spreading from a crack between dark stones; not glowing", "rock", ["crystal", "red", "accent"], (6.2, 4.2, 2.9), [A("crystals", -1.9, 1.9, -1.4, 1.4, 0, 2.2)], spk, cr, sheet=2)
+    gr = {**n, "maxSlopeDeg": 25, "goesWith": ["rock-small", "crystal-red-a", "ground-path"], "density": {"per100x100": 8}}
+    acc("grass-dry-a", "dry grass tuft", "Single tuft of broad pointed dry grass blades in strong yellow, unlike the charred tufts of the scorched patch; no collision", "vegetation", ["grass", "dry", "yellow"], (3.9, 3.8, 2.6), [], (668, 990, 712, 1040), gr)
+    acc("grass-dry-b", "dry grass patch", "Three yellow dry grass tufts of different height on a thin patch of ochre turf; no collision", "vegetation", ["grass", "dry", "yellow", "ground"], (6.5, 5.1, 2.4), [], (668, 990, 712, 1040), gr)
+    acc("drawbridge", "drawbridge over a lava channel", "Drawbridge frame, one path cell wide and two deep, with its own piece of lava channel below: stone abutments with steps, two timber masts with iron bands and pulleys, stay ropes; the deck is the separate leaf drawbridge-deck on a horizontal hinge; " + _LAVA_RULE, "structure",
+        ["bridge", "drawbridge", "lava", "gate", "modular"], (16.6, 32, 21.2), _drawbridge_boxes(), (1270, 615, 1360, 680), {"ground": "path crossing a lava channel; the channel runs along X, the path along Y, hinge and masts on the front side", "maxSlopeDeg": 0, "goesWith": ["winch", "ground-path", "lantern-post", "drawbridge-deck"]},
+        cells=[(0, 0), (0, 1)], sockets=[("lava", -8, 0, LAVA_BED, 180), ("lava", 8, 0, LAVA_BED, 0)], clear=[(-4.4, 4.4, -10.3, 10.3, DRAW["z"] + 0.1, DRAW["z"] + HEADROOM)], draw=dict(DRAW))
+    dl, dh, dt = DRAW["length"], DRAW["half"], DRAW["t"]
+    acc("drawbridge-deck", "drawbridge deck", "Turning deck of the drawbridge: cross planks between two heavy side beams with iron corner caps and rope rings; pivot on the hinge line at the top edge of its root, lies along +Y", "structure", ["bridge", "drawbridge", "leaf", "openable"], (9.0, 15.0, 1.0), [A("deck", -dh, dh, 0, dl, -dt, 0)], (1270, 615, 1360, 680),
+        {"ground": "only as the leaf of env-toyorc-drawbridge", "maxSlopeDeg": 0, "goesWith": ["drawbridge"]}, leaf=True)
+    acc("winch", "bridge winch", "Hand winch on a stone plinth: rope drum with iron flanges between two iron-shod timber posts, crank with a wooden grip on the right side", "prop", ["winch", "rope", "drawbridge", "interact"], (8.2, 4.2, 6.4), [A("plinth", -3.6, 2.8, -1.9, 1.9, 0, 1.4), A("winch", -3.4, 2.6, -1.4, 1.4, 1.4, 6.2)], (478, 705, 532, 795),
+        {**pathside, "clearanceStuds": 3, "goesWith": ["drawbridge", "ground-path"]}, sheet=2)
+    rl = {"ground": "edge of a path or ledge, 16 stud grid", "maxSlopeDeg": 3, "goesWith": ["rope-railing", "rope-railing-end", "lantern-post", "ground-path"]}
+    acc("rope-railing", "rope railing", "Path railing, one 16 stud cell: stone post in the middle, thick twisted rope sagging to both cell edges, low kerb stones", "structure", ["railing", "rope", "fence", "modular"], (16.0, 2.6, 4.6), [A("railing", -8, 8, -0.9, 0.9, 0, 3.7)], (1270, 615, 1360, 680), rl,
+        cells=one, sockets=[("railing", -8, 0, 0, 180), ("railing", 8, 0, 0, 0)], barrier=True)
+    acc("rope-railing-end", "rope railing end", "End piece of the rope railing: stone post with the rope running to the -X edge only, open end at +X", "structure", ["railing", "rope", "fence", "modular"], (9.4, 2.6, 4.6), [A("railing", -8, 1.2, -0.9, 0.9, 0, 3.7)], (1270, 615, 1360, 680), rl,
+        cells=one, sockets=[("railing", -8, 0, 0, 180)], barrier=True)
+    acc("sulfur-vent", "sulfur vent", "Low basalt vent cone with a dark hole, thick yellow sulfur crust dripping from the rim and crust plates around the foot; steam is a particle effect to add in the game", "rock", ["vent", "sulfur", "volcano", "basalt"], (10.1, 8.7, 3.8), [A("vent low", -3.6, 3.6, -3.4, 3.4, 0, 1.7), A("vent high", -2.3, 2.3, -2.3, 2.3, 1.7, 3.6)], (1262, 985, 1318, 1040),
+        {**n, "maxSlopeDeg": 8, "clearanceStuds": 2, "goesWith": ["ground-cracked", "rock-small"], "density": {"per100x100": 1}})
     return m
+
+
+GORGE = ("lantern-post", "crystal-red-a", "crystal-red-b", "crystal-red-c", "grass-dry-a", "grass-dry-b", "drawbridge", "drawbridge-deck", "winch", "rope-railing", "rope-railing-end", "sulfur-vent")
 
 
 # ------------------------------------------------------------------ old models -> this kit
@@ -379,11 +436,12 @@ MAPPING = [
     ("env-surprise-orc-spiked-tower", ["spiked-tower"], (0, 0), DROP, ""),
     ("env-surprise-orc-war-brazier", ["fire-basket"], (0, 0), DROP, "smaller, 8.4 instead of 11.7 high"),
     ("env-surprise-orc-war-table", ["war-table"], (0, 0), DROP, ""),
+    ("env-veg-ember-crystal", ["crystal-red-a"], (0, 0), DROP, "red and not glowing instead of orange-gold; variants crystal-red-b and crystal-red-c"),
     ("env-veg-war-scorched-grass", ["grass-scorched"], (0, 0), DROP, "adds tufts up to 1.9"),
     ("env-veg-war-snapped-tree-a", ["tree-burnt"], (0, 0), DROP, "slimmer, 7 lower"),
     ("env-veg-war-snapped-tree-b", ["tree-burnt"], (0, 0), DROP, ""),
 ] + [("env-veg-" + k, [], None, NONE, VEG) for k in (
-    "ash-fern", "ash-grass-a", "ash-grass-b", "ash-grass-c", "ash-scrub-a", "ash-scrub-b", "bldg-ash-creeper-wall", "bldg-ash-weeds-strip", "charred-roots", "charred-tree-a", "charred-tree-b", "cinder-litter", "ember-bloom", "ember-crust", "ember-crystal", "ember-reeds", "ember-thorn-a", "ember-thorn-b", "ember-thorn-c", "fire-cap-a", "scorched-oak", "thorn-tree",
+    "ash-fern", "ash-grass-a", "ash-grass-b", "ash-grass-c", "ash-scrub-a", "ash-scrub-b", "bldg-ash-creeper-wall", "bldg-ash-weeds-strip", "charred-roots", "charred-tree-a", "charred-tree-b", "cinder-litter", "ember-bloom", "ember-crust", "ember-reeds", "ember-thorn-a", "ember-thorn-b", "ember-thorn-c", "fire-cap-a", "scorched-oak", "thorn-tree",
     "war-ash-patch", "war-ash-patch-dwarf", "war-ash-patch-elf", "war-branch-pile", "war-burnt-bush", "war-burnt-crops", "war-burnt-crops-b", "war-burnt-hedge", "war-charred-sapling", "war-charred-sapling-b",
     "war-fallen-log-a", "war-fallen-log-b", "war-fallen-log-c", "war-fallen-log-dwarf", "war-fallen-log-elf", "war-snapped-silverleaf", "war-snapped-spruce", "war-stump-a", "war-stump-b", "war-stump-dwarf", "war-stump-elf")]
 
@@ -478,6 +536,18 @@ def spire(x=0.0, y=0.0, yaw=0.0, group="spire"):
     return out
 
 
+def gorge(cx=0.0, cy=0.0, full=True, group="gorge"):
+    """Drawbridge over a lava channel along X with path, winch, lanterns, railing, crystals, dry grass and a vent; full adds the longer path for the picture."""
+    g, out = group, []
+    out += [P("ENV-672", cx - 56, cy, 90, g), P("ENV-610", cx - 24, cy, 90, g), P("drawbridge", cx, cy, 0, g), P("ENV-610", cx + 24, cy, 90, g), P("ENV-674", cx + 56, cy, 90, g)]
+    out += line(cx - 64, cy - 24, [("rope-railing-end", 1, 180), ("rope-railing", 1, 0), ("rope-railing-end", 1, 0)], g)
+    out += [P("ground-path", cx, cy - 24 - 16 * i, 0, g) for i in range(4 if full else 2)] + [P("ground-path", cx, cy + 24 + 16 * i, 0, g) for i in range(4 if full else 1)]
+    out += [P("winch", cx + 12.5, cy - 21.5, 0, g), P("lantern-post", cx - 10.5, cy - 33.5, 0, g), P("lantern-post", cx - 10.5, cy + 19, 0, g), P("lantern-post", cx + 10.5, cy + 19, 0, g), P("sulfur-vent", cx + 32, cy - 26, 0, g)]
+    out += [P("crystal-red-a", cx + 21.5, cy - 32, 0, g), P("crystal-red-b", cx - 11.5, cy - 40, 200, g), P("crystal-red-c", cx + 18, cy + 22, 0, g)]
+    out += [P(k, cx + x, cy + y, a, g) for k, x, y, a in (("grass-dry-a", 11.5, -28, 0), ("grass-dry-a", -10.5, -25.6, 80), ("grass-dry-b", 13, -38.5, 20), ("grass-dry-b", -19, -37, 0), ("grass-dry-a", 10, 25, 40), ("grass-dry-a", -14, 22, 10))]
+    return out
+
+
 def scene():
     out = []
     # --- fortress, 9 x 8 cells round (-96, 128): x -168..-24, y 64..192
@@ -527,7 +597,7 @@ def scene():
                            ("obsidian-ring", -250, 262, 0), ("fire-altar", -210, 268, 0), ("giant-skull", -252, 152, 30), ("bone-pit", -250, 100, 0), ("scaffold-lift", -96, 214, 180), ("pyre", 4, 110, 0), ("forge-pit", 40, 100, 0), ("prison-cage", 22, 128, 20),
                            ("gibbet-cage", -2, 82, 0), ("war-table", -128, 168, 90), ("loot-chest", -122, 158, 0), ("siege-ram", -96, -200, 180), ("catapult", -60, -214, 180), ("grass-scorched", -30, -170, 0), ("grass-scorched", 10, -110, 60), ("grass-scorched", -220, 60, 0)):
         out.append(P(mod, x, y, yaw, o))
-    return out
+    return out + gorge(216, -248, False)
 
 
 # expected numbers of open join sockets (type -> count) and whether every walkway must be reachable
@@ -536,6 +606,7 @@ COMPOSITIONS = {
     "stone_run": (stone_run, {"stonework": 2}),
     "palisade_ring": (pal_ring, {}),
     "spire": (spire, {}),
+    "gorge": (gorge, {}),
     "scene": (scene, {"stonework": 2}),
 }
 
@@ -607,6 +678,86 @@ def cross2(name, vol, solid):
     return len(pts) > 2 and penetration(rect(*vol[:4]), hull2(pts)) > 0.05
 
 
+def obb_depth(a, b):
+    """Smallest overlap of two turned boxes over the 15 separating axes (<= 0: apart)."""
+    ax, bx = a.axes(), b.axes()
+    cr = [(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) for u in ax for v in bx]
+    ca, cb = a.corners(), b.corners()
+    best = 1e9
+    for n_ in (*ax, *bx, *cr):
+        l_ = math.sqrt(sum(v * v for v in n_))
+        if l_ < 1e-6:
+            continue
+        p, q = [sum(c[i] * n_[i] for i in range(3)) / l_ for c in ca], [sum(c[i] * n_[i] for i in range(3)) / l_ for c in cb]
+        best = min(best, min(max(p), max(q)) - max(min(p), min(q)))
+    return best
+
+
+def top_at(boxes, x, y):
+    """Height of the highest box surface above a point of the plan (boxes turned about X at most); None = nothing there."""
+    out = None
+    for b in boxes:
+        ex, ey, ez = b.axes()
+        if abs(x - b.c[0]) > b.size[0] / 2 + 1e-6:
+            continue
+        o = [b.c[i] + ez[i] * b.size[2] / 2 for i in range(3)]
+        v = (y - o[1]) / ey[1]                              # along the top face
+        if abs(v) <= b.size[1] / 2 + 1e-6:
+            z = o[2] + v * ey[2]
+            out = z if out is None else max(out, z)
+    return out
+
+
+def walk_errors(solids, half):
+    """Walk along Y over a bridge: every step at most DAIS_RISE and never into the channel."""
+    e = []
+    for x in (-half + 0.5, 0.0, half - 0.5):
+        last = 0.0
+        for i in range(129):
+            y = -16 + 0.25 * i
+            z = top_at(solids, x, y)
+            if z is None or abs(z - last) > DAIS_RISE:
+                e.append(f"no way at x {x:g}, y {y:g} (step from {last:.1f} to {'nothing' if z is None else f'{z:.1f}'})")
+                break
+            last = z
+    return e
+
+
+def check_draw(k, m, mods):
+    """Drawbridge: flush horizontal hinge, deck free over the whole turn, lowered = walkable, raised = closed from edge to edge."""
+    d, solids = m["draw"], [b for b in m["boxes"] if not b.hazard]
+    e = [] if d["axis"] == "x" else [f"{k}: hinge axis {d['axis']} is not the horizontal X axis"]
+    lf = mods.get(d["leaf"])
+    if not lf or not lf["leaf"] or [round(v, 6) for v in (*lf["boxes"][0].c, *lf["boxes"][0].size)] != [0, d["length"] / 2, -d["t"] / 2, 2 * d["half"], d["length"], d["t"]]:
+        e.append(f"{k}: leaf module {d['leaf']} does not match the hinge data")
+    root = top_at(solids, 0, d["y"] - 0.2)
+    if root is None or abs(root - d["z"]) > 0.05:
+        e.append(f"{k}: hinge line at {d['z']} is not flush with the abutment")
+    low, high = leaf_box(d, 0.0), leaf_box(d, d["up"])
+    for i in range(int(d["up"] / 2) + 1):
+        b = leaf_box(d, 2.0 * i)
+        hit = next((q for q in solids if obb_depth(b, q) > 0.02), None)
+        if hit:
+            e.append(f"{k}: deck hits {hit.name} at {2 * i} degrees")
+            break
+    lava = max(b.zspan()[1] for b in m["boxes"] if b.hazard)
+    if low.zspan()[0] < lava + 0.5:
+        e.append(f"{k}: lowered deck hangs in the lava")
+    e += [f"{k}: lowered: {x}" for x in walk_errors(solids + [low], d["half"])]
+    if not walk_errors(solids + [high], d["half"]):
+        e.append(f"{k}: raised bridge can still be walked over")
+    for z in (d["z"] + 0.5, d["z"] + 4, d["z"] + 8, d["z"] + MAX_JUMP):       # no gap an avatar fits through up to the highest jump
+        run = 0.0
+        for i in range(64):
+            x = -7.875 + 0.25 * i
+            shut = any(cross2(k, (x - 0.12, x + 0.12, -10.4, -2.0, z - 0.1, z + 0.1), b) for b in solids + [high])
+            run = 0.0 if shut else run + 0.25
+            if run >= 1.0:
+                e.append(f"{k}: raised bridge leaves a gap at x {x:.1f}, z {z:.1f}")
+                break
+    return e
+
+
 def check_modules(mods):
     e = []
     if LOW + MAX_JUMP >= HIGH:
@@ -626,6 +777,12 @@ def check_modules(mods):
         names = [b.name for b in m["boxes"]]
         if len(set(names)) != len(names):
             e.append(f"{k}: duplicate collider names")
+        if m["leaf"]:                                            # pivot on the hinge line, checked with its frame
+            if not any(q["draw"] and q["draw"]["leaf"] == k for q in mods.values()):
+                e.append(f"{k}: leaf without a frame")
+            continue
+        if m["draw"]:
+            e += check_draw(k, m, mods)
         if m["cells"]:
             nx, ny = cells_wh(m)
             hw, hd = 8 * nx, 8 * ny
@@ -653,7 +810,7 @@ def check_modules(mods):
                 e.append(f"{k}: lava port at z {s[3]}, must be {LAVA_BED}")
             if s[0] == "walk" and abs(s[3] - WALK) > 1e-6:
                 e.append(f"{k}: walkway edge at z {s[3]}, must be {WALK}")
-            if s[0] in ("palisade", "stonework", "rampart"):          # a solid must reach the join edge on the centre line
+            if s[0] in ("palisade", "stonework", "rampart", "railing"):          # a solid must reach the join edge on the centre line
                 dx, dy = {0: (-0.1, 0), 180: (0.1, 0), 90: (0, -0.1), 270: (0, 0.1)}[s[4]]
                 if not any(cross2(k, (s[1] + dx - 0.05, s[1] + dx + 0.05, s[2] + dy - 0.06, s[2] + dy + 0.06, 0.2, 2.0), b) for b in solids):
                     e.append(f"{k}: no collider reaches the join at {s[1:3]}")
@@ -742,7 +899,7 @@ def check_composition(ps, mods, open_ends, half=SCENE_HALF, size_only=False):
             socks.append(dict(t=s[0], x=x + p.x, y=y + p.y, z=s[3] + p.z, d=(s[4] + p.yaw) % 360, w=s[5] if len(s) > 5 else 0, tag=tag, node=node, n=0))
         if ext:
             continue
-        for b in m["boxes"]:
+        for b in m["boxes"] + ([leaf_box(m["draw"], 0.0), leaf_box(m["draw"], m["draw"]["up"])] if m["draw"] else []):
             if not b.hazard and not p.mod.startswith("ground-"):
                 z0, z1 = b.zspan()
                 solids.append((tag, i, b.name, world_poly(b.plan(), p), z0 + p.z, z1 + p.z))
@@ -809,7 +966,7 @@ def check():
         e += [f"{name}: {x}" for x in e2]
     ps = scene()
     used = {p.mod for p in ps}
-    e += [f"scene: module {k} is never used" for k in mods if k not in used]
+    e += [f"scene: module {k} is never used" for k in mods if k not in used and not mods[k]["leaf"]]
     camps = {g: sum(1 for p in ps if p.group == g and p.mod.startswith("tent-")) for g in ("camp-a", "camp-b")}
     e += [f"scene: {g} has {n} tents, wants 3" for g, n in camps.items() if n != 3]
     return e, infos
@@ -867,6 +1024,27 @@ def selftest_cases():
     yield "tent in the gate passage", comp("scene", lambda ps, m: ps.append(P("tent-small", -96, 60, 0, "x")))
     yield "yaw 45 on the grid", comp("scene", lambda ps, m: shift(ps, "rampart-straight", yaw=45))
     yield "outside the area", comp("scene", lambda ps, m: ps.append(P("barrel", 310, 0, 0, "x")))
+    def draw(fn, both=True):
+        """Change the hinge data; both: the leaf module follows, so only the wanted rule can fail."""
+        m = modules()
+        d = m["drawbridge"]["draw"]
+        fn(d, m["drawbridge"])
+        if both:
+            m[d["leaf"]]["boxes"][0] = A("deck", -d["half"], d["half"], 0, d["length"], -d["t"], 0)
+        return check_modules(m)
+    yield "mast in the drawbridge sweep", draw(lambda d, m: m["boxes"].__setitem__(slice(None), [b for b in m["boxes"] if b.name != "mast left"] + [A("mast left", -8, -4.2, -10, -5.5, 4.4, 20.6)]))
+    yield "drawbridge deck too short", draw(lambda d, m: d.update(length=12.0))
+    yield "drawbridge hinge too low", draw(lambda d, m: d.update(z=3.0))
+    yield "drawbridge hinge axis vertical", draw(lambda d, m: d.update(axis="z"))
+    yield "drawbridge raised only 25 degrees", draw(lambda d, m: d.update(up=25.0))
+    yield "drawbridge raised past the masts", draw(lambda d, m: d.update(up=140.0))
+    yield "beam in the drawbridge sweep", draw(lambda d, m: m["boxes"].append(A("beam", -5, 5, -4, -3, 14.5, 15.5)))
+    yield "way round the raised drawbridge", draw(lambda d, m: m["boxes"].__setitem__(slice(None), [b for b in m["boxes"] if b.name != "mast left"]))
+    yield "drawbridge leaf does not match the hinge data", draw(lambda d, m: d.update(length=14.0), both=False)
+    yield "drawbridge leaf without a frame", (lambda m: (m.pop("drawbridge"), check_modules(m))[1])(modules())
+    yield "railing segment missing", comp("gorge", lambda ps, m: [p for p in ps if p.mod != "rope-railing"])
+    yield "winch on the drawbridge", comp("gorge", lambda ps, m: shift(ps, "winch", x=-12.5, y=9))
+    yield "drawbridge turned off the channel", comp("gorge", lambda ps, m: shift(ps, "drawbridge", yaw=90))
     yield "two props in one place", comp("scene", lambda ps, m: ps.append(P("barrel", 72, -128, 0, "x")))
 
 
@@ -904,6 +1082,9 @@ def data_text():
          "-- Place a module: CFrame.new(position) * CFrame.Angles(0, math.rad(yaw), 0), then every box relative to it. A GLB import may carry its own part yaw.",
          "-- boxes: collision parts (visual meshes never collide); without xAxis/yAxis axis-aligned, else CFrame.fromMatrix(position, xAxis, yAxis).",
          "-- hazard = true (canCollide = false): lava damage volume. sockets: join points { type, position, yaw of the outward direction (0 = +X, 90 = -Z) }.",
+         "-- leaves: turning parts; leaf CFrame = module CFrame * CFrame.new(hinge) * CFrame.Angles(math.rad(sign * angle), 0, 0) for axis x (angle 0 = lowered, openAngle = raised).",
+         "-- states: colliders of the leaf in the module frame, use exactly one state at a time (lowered: walkable, raised: blocks). A leaf module (leaf = true) has its pivot on the hinge.",
+         "-- ropes: from anchor (module frame) to leafPoint (leaf frame); draw them in the game, their length changes with the angle.",
          "-- scene: placements relative to the scene centre; external = true: module of the mountain kit (branch feat/robelior-mountains), not part of this kit.",
          "-- Status: not uploaded, not imported, not placed.",
          "-- stylua: ignore", "return {", "\tversion = 1,", f"\tgrid = {{ cell = {lua(CELL)}, walkway = {lua(WALK)}, lavaBed = {lua(LAVA_BED)}, lavaHalfWidth = {lua(LAVA_HALF)} }},", "\tmodules = {"]
@@ -915,6 +1096,16 @@ def data_text():
             o.append(f"\t\t\tstackSeat = {lua(m['stack']['seat'])},")
         if m["sockets"]:
             o.append("\t\t\tsockets = { " + ", ".join(lua(dict(type=s[0], position=g3(s[1:4]), yaw=s[4])) for s in m["sockets"]) + " },")
+        if m["leaf"]:
+            o.append("\t\t\tleaf = true,")
+        if m["draw"]:
+            d = m["draw"]
+            o += ["\t\t\tleaves = {", "\t\t\t\t" + lua(dict(name="deck", asset=PREFIX + d["leaf"], hinge=g3((0, d["y"], d["z"])), axis=d["axis"], sign=1, openAngle=d["up"])) + ",", "\t\t\t},"]
+            o.append("\t\t\tropes = { " + ", ".join(lua(dict(anchor=g3(a), leafPoint=g3(b))) for a, b in d["ropes"]) + " },")
+            o.append("\t\t\tstates = {")
+            for nm, a in (("lowered", 0.0), ("raised", d["up"])):
+                o.append(f"\t\t\t\t{nm} = {{ angle = {lua(a)}, boxes = {{ {lua(box_row(leaf_box(d, a)))} }} }},")
+            o.append("\t\t\t},")
         o += ["\t\t\tboxes = {"] + [f"\t\t\t\t{lua(box_row(b))}," for b in m["boxes"]] + ["\t\t\t},", "\t\t},"]
     o += ["\t},", "\tscene = {", f"\t\tplannedCentre = {{ {lua(SCENE_WORLD[0])}, 0, {lua(SCENE_WORLD[1])} }},", f"\t\tsize = {{ {lua(2 * SCENE_HALF)}, {lua(2 * SCENE_HALF)} }},", "\t\tplacements = {"]
     for p in scene():

@@ -1,0 +1,17 @@
+{
+  "id": "ENV-606",
+  "summary": "Natural rock arch of overlapping rock chunks with grass crown, 17 studs wide opening (sheet: Fels-Bogen 8x4x6)",
+  "category": "rock",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "mountain",
+    "arch"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "rocky or flat ground; any slope up to 15 degrees",
+    "clearanceStuds": 12
+  },
+  "notes": "Built 2026-12-26 by the robelior-mountains session (Claude); front, side, rear and three-quarter renders and the assembled corners reviewed 2026-12-26 by agent review only, no owner sign-off. Procedural, vertex colours, _Neon meshes for lava/crystal/lantern. Collision proxies are in the .blend (see spec); not imported into Studio, not uploaded, not walk-tested in Roblox."
+}

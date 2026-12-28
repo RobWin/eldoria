@@ -89,8 +89,13 @@ end
 	  rules                              DirectionalMeleeRules
 	  isDirectional(itemId) -> boolean   weapons that swing through MeleeIntent and no longer through CombatSwing
 	  identity(player, tool, itemId) -> string?   the worn piece the held Tool stands for; nil refuses
-	Neither function may yield. A swing is bound to the character, the Tool instance and the worn piece it was accepted
-	with; only clearSwing removes it.
+	  mobHit(model, from, shoved)        optional: a mob took damage from any attack and lives. from = the attacker's place,
+	                                     shoved = a listener of combat:hit set ctx.shoved (the push was accepted)
+	  combo = { rules, canPay, pay }     optional: the three-hit combo, the only way to create the ComboIntent remote.
+	                                     rules = ComboRules, canPay(player) -> boolean (enough Energy, spends nothing),
+	                                     pay(player) -> boolean (spends it once)
+	None of them may yield. A swing is bound to the character, the Tool instance and the worn piece it was accepted
+	with; only clearSwing removes it. The same holds for a combo and clearCombo.
 ]]
 type Swing = {
 	character: any,
@@ -105,6 +110,24 @@ local DIR_SWING_ATTRIBUTE = "EldoriaDirSwing" -- on the character: DirectionalMe
 local directional: any = nil
 local swings: { [Player]: Swing } = {}
 local swingSequence: { [Player]: number } = {} -- kept across respawns
+
+type Combo = {
+	character: any,
+	tool: any,
+	itemId: string,
+	identity: string,
+	sequence: number,
+	step: number, -- the blow that is on its way
+	startedAt: number, -- os.clock()
+	recovery: number, -- seconds of the normal swing time, counted from the end of the combo
+	target: any, -- the model that was hit first; later blows hit nobody else
+	connections: { any },
+	timer: any,
+}
+local combos: { [Player]: Combo } = {}
+local comboSequence: { [Player]: number } = {} -- kept across respawns
+local nextComboAt: { [Player]: number } = {} -- the combo's own cooldown; survives a respawn
+local lastComboAttempt: { [Player]: number } = {}
 
 -- Optional per-instance melee damage (same shape as IncomingDamage.set). The resolver is server state only;
 -- anything but a finite number in [1, 10000] keeps the definition damage. Range and cooldown are not affected.
@@ -248,7 +271,9 @@ local function clearShot(from: Vector3, to: Vector3, ignore: { Instance }): bool
 	return result == nil
 end
 
--- The fired hooks/events for a landed hit (and a kill, if the victim died). Designed once, here.
+-- The fired hooks/events for a landed hit (and a kill, if the victim died). Designed once, here. Returns ctx.shoved, which
+-- a listener that does not yield may set to true when the hit pushed the victim. ctx.comboStep and ctx.comboLast exist only
+-- for a blow of the combo (prototype).
 local function fireHit(
 	attacker: Player,
 	victim: Instance,
@@ -256,10 +281,11 @@ local function fireHit(
 	source: string,
 	damage: number,
 	hum: Humanoid,
-	rawDamage: number
-)
+	rawDamage: number,
+	comboStep: number?
+): boolean
 	local hpLeft = math.max(0, hum.Health)
-	local ctx = {
+	local ctx: any = {
 		attacker = attacker,
 		victim = victim,
 		weapon = weapon,
@@ -268,6 +294,9 @@ local function fireHit(
 		rawDamage = rawDamage,
 		victimHpLeft = hpLeft,
 	}
+	if comboStep ~= nil then
+		ctx.comboStep, ctx.comboLast = comboStep, directional.combo.rules.isLast(comboStep)
+	end
 	Hooks.run("combat:hit", ctx)
 	EventBridge.fire("combat:hit", attacker, { victim = victim, weapon = weapon, source = source, damage = damage, rawDamage = rawDamage })
 	if hum.Health <= 0 then
@@ -275,6 +304,7 @@ local function fireHit(
 		Hooks.run("combat:kill", kctx)
 		EventBridge.fire("combat:kill", attacker, { victim = victim, weapon = weapon, source = source })
 	end
+	return ctx.shoved == true
 end
 
 --[[
@@ -291,7 +321,8 @@ local function decideHit(
 	hum: Humanoid,
 	damage: number,
 	source: string,
-	direction: string? -- directional melee only
+	direction: string?, -- directional melee only
+	tier: string? -- combo only: "heavy" staggers a player
 ): Hit
 	local dealt, outcome = damage, "hit"
 	local victim = if Mobs.isMob(model) then nil else Players:GetPlayerFromCharacter(model)
@@ -299,7 +330,7 @@ local function decideHit(
 		-- Incoming-damage hook (i-frames, shield block, armor) applies only to a player victim, once.
 		local attackerRoot = playerRoot(attacker)
 		local from = attackerRoot and attackerRoot.Position
-		dealt, outcome = IncomingDamage.apply(victim, damage, source, from, direction)
+		dealt, outcome = IncomingDamage.apply(victim, damage, source, from, direction, nil, tier)
 	end
 	return {
 		model = model,
@@ -311,15 +342,30 @@ local function decideHit(
 	}
 end
 
+-- Messages about an attack are feedback only: one that raises must not lose the damage decided before it.
+local function tryFeedback(send: (...any) -> (), ...: any)
+	local ok, err = pcall(send, ...)
+	if not ok then
+		warn("[Combat] feedback failed: " .. tostring(err))
+	end
+end
+
 -- Apply the damage. Mobs route through Mobs.damage (attribution + reaction); a player victim takes Humanoid damage
 -- directly (which syncs to their survival Health HUD).
-local function landHit(attacker: Player, hit: Hit, weapon: string, source: string)
-	if Mobs.isMob(hit.model) then
+local function landHit(attacker: Player, hit: Hit, weapon: string, source: string, comboStep: number?)
+	local isMob, before = Mobs.isMob(hit.model), hit.hum.Health
+	if isMob then
 		Mobs.damage(hit.model, hit.raw, attacker)
 	else
 		hit.hum:TakeDamage(hit.dealt)
 	end
-	fireHit(attacker, hit.model, weapon, source, hit.dealt, hit.hum, hit.raw)
+	local shoved = fireHit(attacker, hit.model, weapon, source, hit.dealt, hit.hum, hit.raw, comboStep)
+	-- Hit reaction, prototype only: after the hooks, because one of them pushes the mob.
+	local left = hit.hum.Health
+	if isMob and directional ~= nil and directional.mobHit ~= nil and left > 0 and left < before then
+		local root = playerRoot(attacker)
+		tryFeedback(directional.mobHit, hit.model, root and root.Position, shoved)
+	end
 end
 
 -- The CombatResult of an accepted attack, for the attacker's feedback only. A hit names the victim and the outcome
@@ -348,14 +394,6 @@ local function fireResult(player: Player, payload: { [string]: any })
 	Remotes.event("CombatResult"):FireClient(player, payload)
 end
 
--- Messages about an attack are feedback only: one that raises must not lose the damage decided before it.
-local function tryFeedback(send: (...any) -> (), ...: any)
-	local ok, err = pcall(send, ...)
-	if not ok then
-		warn("[Combat] feedback failed: " .. tostring(err))
-	end
-end
-
 -- Tells a living victim what became of a hit (IncomingDamage outcome) and where the attacker stands: feedback only. The
 -- Port's IncomingDamage hook calls it, so it covers the hits of players and mobs. A ForceField takes no damage.
 function Combat.tellVictim(player: Player, raw: number, dealt: number, outcome: string, from: Vector3?)
@@ -373,11 +411,13 @@ end
 -- ===== Melee =================================================================
 
 -- Find the nearest valid melee target (mob, or another player if FriendlyFire) within range + LoS. `accepts` (optional)
--- gets the offset from the attacker; a refused candidate never hides an accepted one behind it.
+-- gets the offset from the attacker; a refused candidate never hides an accepted one behind it. `only` (optional): nobody
+-- but this model is considered.
 local function findMeleeTarget(
 	attacker: Player,
 	range: number,
-	accepts: ((offset: Vector3) -> boolean)?
+	accepts: ((offset: Vector3) -> boolean)?,
+	only: any?
 ): (Humanoid?, Model?)
 	local aroot = playerRoot(attacker)
 	if not aroot then
@@ -390,6 +430,9 @@ local function findMeleeTarget(
 	local bestHum, bestModel, bestDist = nil, nil, range
 
 	local function consider(model: Model)
+		if only ~= nil and model ~= only then
+			return
+		end
 		local hum = model:FindFirstChildOfClass("Humanoid")
 		local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
 		if not hum or hum.Health <= 0 or not root then
@@ -484,9 +527,44 @@ local function clearSwing(player: Player)
 	swing.character:SetAttribute(DIR_SWING_ATTRIBUTE, nil)
 end
 
--- Ends only the pending swing and leaves a bow draw alone (the Port: the block button).
+-- The ONLY way a combo ends, the last blow included. From here on the attacker waits the normal swing time; the Energy
+-- and the combo's own cooldown stay spent. Idempotent.
+local function clearCombo(player: Player)
+	local combo = combos[player]
+	if not combo then
+		return
+	end
+	combos[player] = nil
+	for _, connection in combo.connections do
+		connection:Disconnect()
+	end
+	if combo.timer then
+		task.cancel(combo.timer)
+		combo.timer = nil
+	end
+	nextSwingAt[player] = os.clock() + combo.recovery
+	local rules = directional.combo.rules
+	combo.character:SetAttribute(rules.ATTRIBUTE, rules.pack(combo.sequence, 0, serverNow()))
+end
+
+-- Ends only the pending swing or combo and leaves a bow draw alone (the Port: the block button).
 function Combat.cancelSwing(player: Player)
 	clearSwing(player)
+	clearCombo(player)
+end
+
+-- What ends a pending swing or combo by itself: death, a new character, the Tool leaving the hand.
+local function watchHeld(player: Player, character: any, tool: any, onLost: () -> ()): { any }
+	return {
+		character:FindFirstChildOfClass("Humanoid").Died:Connect(onLost),
+		player.CharacterAdded:Connect(onLost),
+		tool.Unequipped:Connect(onLost),
+		tool.AncestryChanged:Connect(function()
+			if tool.Parent ~= character then
+				onLost()
+			end
+		end),
+	}
 end
 
 local function wornIdentity(player: Player, tool: any, itemId: string): string?
@@ -494,23 +572,33 @@ local function wornIdentity(player: Player, tool: any, itemId: string): string?
 	return if ok and type(identity) == "string" then identity else nil
 end
 
--- The end of the wind-up. Everything is checked again; the damage (and the wear of the weapon) is resolved only here.
-local function landSwing(player: Player, swing: Swing)
-	clearSwing(player)
-	if player.Character ~= swing.character or not isAlive(player) then
-		return
+-- Whether the player may still land what he began (a Swing or a Combo): the weapon and his root, else nil. The gate is last.
+local function stillHeld(player: Player, begun: any): (any?, BasePart?)
+	if player.Character ~= begun.character or not isAlive(player) then
+		return nil, nil
 	end
 	local def, itemId, tool = equippedWeapon(player, "melee")
-	if not def or tool ~= swing.tool or itemId ~= swing.itemId then
-		return
+	if not def or tool ~= begun.tool or itemId ~= begun.itemId then
+		return nil, nil
 	end
-	if wornIdentity(player, tool, swing.itemId) ~= swing.identity then
-		return
+	if wornIdentity(player, tool, begun.itemId) ~= begun.identity then
+		return nil, nil
 	end
 	local aroot = playerRoot(player)
 	if not aroot or not gateAllows(player, "swing") then
+		return nil, nil
+	end
+	return def, aroot
+end
+
+-- The end of the wind-up. Everything is checked again; the damage (and the wear of the weapon) is resolved only here.
+local function landSwing(player: Player, swing: Swing)
+	clearSwing(player)
+	local def, aroot = stillHeld(player, swing)
+	if not def or not aroot then
 		return
 	end
+	local tool = swing.tool
 
 	local range = tonumber(def.weaponRange) or tonumber(CombatConfig.get().MeleeRange) or 8
 	local damage = resolveMeleeDamage(player, tool, def, swing.itemId)
@@ -566,16 +654,7 @@ local function onMeleeIntent(player: Player, direction: any)
 			clearSwing(player)
 		end
 	end
-	swing.connections = {
-		character:FindFirstChildOfClass("Humanoid").Died:Connect(clearIfCurrent),
-		player.CharacterAdded:Connect(clearIfCurrent),
-		tool.Unequipped:Connect(clearIfCurrent),
-		tool.AncestryChanged:Connect(function()
-			if tool.Parent ~= character then
-				clearIfCurrent()
-			end
-		end),
-	}
+	swing.connections = watchHeld(player, character, tool, clearIfCurrent)
 	swing.timer = task.delay(rules.WINDUP, function()
 		swing.timer = nil -- running now: clearSwing must not cancel its own thread
 		if swings[player] == swing then
@@ -585,6 +664,139 @@ local function onMeleeIntent(player: Player, direction: any)
 	local sequence = (swingSequence[player] or 0) + 1
 	swingSequence[player] = sequence
 	character:SetAttribute(DIR_SWING_ATTRIBUTE, rules.pack(sequence, direction, serverNow(), rules.WINDUP))
+end
+
+-- ===== Combo (prototype) =====================================================
+
+-- The model hit first can no longer be hit: dead, removed, or a player who respawned or left.
+local function isGone(player: Player, model: any): boolean
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	return hum == nil or hum.Health <= 0 or not mayHit(player, model)
+end
+
+-- One blow of the combo. False = the combo ends here. Range, cone and everything the attacker needs are checked per blow, and
+-- a guard or dodge of the victim works against the direction of this blow. A blow that hits nobody does not end it.
+local function landComboBlow(player: Player, combo: Combo): boolean
+	local rules, step = directional.combo.rules, combo.step
+	if combo.target ~= nil and isGone(player, combo.target) then
+		return false
+	end
+	local def, aroot = stillHeld(player, combo)
+	if not def or not aroot then
+		return false
+	end
+	local range = tonumber(def.weaponRange) or tonumber(CombatConfig.get().MeleeRange) or 8
+	if combo.target ~= nil then
+		range += rules.REACH_GRACE
+	end
+	local damage = rules.damageOf(step, resolveMeleeDamage(player, combo.tool, def, combo.itemId))
+	local look = aroot.CFrame.LookVector
+	local hum, model = findMeleeTarget(player, range, function(offset)
+		return directional.rules.inFrontCone(look.X, look.Z, offset.X, offset.Z)
+	end, combo.target)
+	local hit = nil
+	if hum and model then
+		combo.target = model
+		hit = decideHit(player, model, hum, damage, "melee", rules.DIRECTIONS[step], rules.tierOf(step))
+	end
+	tryFeedback(fireResult, player, attackResult("melee", hit))
+	if hit then
+		-- First, so that the push of the last blow meets an enemy that is no longer in the middle of its own.
+		if Mobs.isMob(hit.model) then
+			Mobs.interrupt(hit.model, rules.holdSeconds(step))
+		end
+		landHit(player, hit, combo.itemId, "melee", step)
+	end
+	return combo.target == nil or not isGone(player, combo.target)
+end
+
+local function publishCombo(combo: Combo)
+	local rules = directional.combo.rules
+	combo.character:SetAttribute(rules.ATTRIBUTE, rules.pack(combo.sequence, combo.step, serverNow()))
+end
+
+local function scheduleCombo(player: Player, combo: Combo)
+	local rules = directional.combo.rules
+	combo.timer = task.delay(rules.waitFor(combo.step, os.clock() - combo.startedAt), function()
+		combo.timer = nil -- running now: clearCombo must not cancel its own thread
+		if combos[player] ~= combo then
+			return
+		end
+		-- A mistake must not leave a combo open: its attribute stops the owner's other swings.
+		local ok, goesOn = pcall(landComboBlow, player, combo)
+		if not ok then
+			warn("[Combat] combo blow failed: " .. tostring(goesOn))
+		end
+		if combos[player] ~= combo then
+			return -- a listener of the hit ended it
+		end
+		if not ok or not goesOn or rules.isLast(combo.step) then
+			clearCombo(player)
+			return
+		end
+		combo.step += 1
+		publishCombo(combo)
+		scheduleCombo(player, combo)
+	end)
+end
+
+-- The client sends nothing but the wish. Every refusal is silent and costs nothing.
+local function onComboIntent(player: Player)
+	local rules = directional.combo.rules
+	local now = os.clock()
+	local last = lastComboAttempt[player]
+	if last and now - last < rules.ATTEMPT_INTERVAL then
+		return
+	end
+	lastComboAttempt[player] = now
+	if combos[player] ~= nil or swings[player] ~= nil or not isAlive(player) then
+		return
+	end
+	local def, itemId, tool = equippedWeapon(player, "melee")
+	if not def or directional.isDirectional(itemId) ~= true then
+		return
+	end
+	if now < (nextSwingAt[player] or 0) or now < (nextComboAt[player] or 0) then
+		return
+	end
+	local cooldown = tonumber(def.weaponCooldown) or tonumber(CombatConfig.get().MeleeCooldown) or 0.6
+	local recovery = directional.rules.nextSwingTime(0, cooldown)
+	local identity = wornIdentity(player, tool, itemId :: string)
+	if recovery == nil or identity == nil or directional.combo.canPay(player) ~= true then
+		return
+	end
+	-- After the Energy check, because an allowing gate ends a healing use.
+	if not gateAllows(player, "swing") or directional.combo.pay(player) ~= true then
+		return
+	end
+
+	nextComboAt[player] = now + rules.COOLDOWN
+	-- No other attack while it runs; clearCombo sets the real time.
+	nextSwingAt[player] = now + rules.HITS[rules.count()] + recovery
+	local character = player.Character :: any
+	local sequence = (comboSequence[player] or 0) + 1
+	comboSequence[player] = sequence
+	local combo: Combo = {
+		character = character,
+		tool = tool,
+		itemId = itemId :: string,
+		identity = identity,
+		sequence = sequence,
+		step = 1,
+		startedAt = now,
+		recovery = recovery,
+		target = nil,
+		connections = {},
+		timer = nil,
+	}
+	combos[player] = combo
+	combo.connections = watchHeld(player, character, tool, function()
+		if combos[player] == combo then
+			clearCombo(player)
+		end
+	end)
+	scheduleCombo(player, combo)
+	publishCombo(combo)
 end
 
 -- ===== Ranged (bow) ==========================================================
@@ -709,11 +921,12 @@ local function clearDraw(player: Player, reason: string, released: boolean?)
 	end
 end
 
--- Ends an open draw and a pending directional swing from outside (the Port: an accepted dodge, the start of a healing
--- use). Costs nothing; nothing open = no effect.
+-- Ends an open draw and a pending directional swing or combo from outside (the Port: an accepted dodge, the start of a
+-- healing use, a stagger). Costs nothing; nothing open = no effect.
 function Combat.cancelDraw(player: Player, reason: string)
 	clearDraw(player, reason)
 	clearSwing(player)
+	clearCombo(player)
 end
 
 local function ownsHeld(player: Player, tool: any, itemId: string): boolean
@@ -1097,8 +1310,8 @@ end
 -- Both optional: `options.owns(player, itemId) -> boolean` = the inventory ledger check of bow and throw (must not
 -- yield; default Inventory.has; an error or anything but true refuses), `options.serverNow() -> number` =
 -- clock of the replicated draw attribute (bow only).
--- `options.directional = { rules, isDirectional, identity }` (see the top of the file) is the only way to create the
--- MeleeIntent remote; absent = off.
+-- `options.directional = { rules, isDirectional, identity, mobHit?, combo? }` (see the top of the file) is the only way to
+-- create the MeleeIntent remote and, with `combo`, ComboIntent; absent = off.
 function Combat.start(options: { [string]: any }?)
 	if started then
 		return
@@ -1145,18 +1358,38 @@ function Combat.start(options: { [string]: any }?)
 			type(given) == "table"
 				and type(given.rules) == "table"
 				and type(given.isDirectional) == "function"
-				and type(given.identity) == "function",
-			"Combat.start: options.directional must be { rules, isDirectional, identity }"
+				and type(given.identity) == "function"
+				and (given.mobHit == nil or type(given.mobHit) == "function"),
+			"Combat.start: options.directional must be { rules, isDirectional, identity, mobHit?, combo? }"
+		)
+		local combo = given.combo
+		assert(
+			combo == nil
+				or (
+					type(combo) == "table"
+					and type(combo.rules) == "table"
+					and type(combo.canPay) == "function"
+					and type(combo.pay) == "function"
+				),
+			"Combat.start: options.directional.combo must be { rules, canPay, pay } or nil"
 		)
 		directional = given
 		Remotes.event("MeleeIntent").OnServerEvent:Connect(function(player, direction)
 			onMeleeIntent(player, direction)
 		end)
+		if combo ~= nil then
+			Remotes.event("ComboIntent").OnServerEvent:Connect(function(player)
+				onComboIntent(player)
+			end)
+		end
 	end
 
 	Players.PlayerRemoving:Connect(function(player)
 		Combat.cancelDraw(player, "left")
 		swingSequence[player] = nil
+		comboSequence[player] = nil
+		nextComboAt[player] = nil
+		lastComboAttempt[player] = nil
 		nextSwingAt[player] = nil
 		lastShot[player] = nil
 		lastDrawRequest[player] = nil

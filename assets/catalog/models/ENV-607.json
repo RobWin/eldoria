@@ -1,0 +1,31 @@
+{
+  "id": "ENV-607",
+  "summary": "Heavy timber trestle bridge with 12 stud deck and rails (sheet: Bruecke 8x4x4)",
+  "category": "structure",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "mountain",
+    "bridge",
+    "timber"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "119670025234967",
+      "state": "current",
+      "name": "visual"
+    },
+    {
+      "type": "Model",
+      "id": "103093152467821",
+      "state": "current",
+      "name": "collision"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground; mountain slope or terrace edge",
+    "clearanceStuds": 12
+  },
+  "notes": "Built 2026-12-26 by the robelior-mountains session (Claude); front, side, rear and three-quarter renders and the assembled corners reviewed 2026-12-26 by agent review only, no owner sign-off. Procedural, vertex colours, _Neon meshes for lava/crystal/lantern. Collision proxies are in the .blend (see spec); uploaded 2026-12-28 (visual and collision GLB as Model assets) and moderation-approved; LoadAsset import checked in Studio 2026-12-28 (place 139294693100935, nothing saved), not placed in any live place, not walk-tested in Roblox."
+}
