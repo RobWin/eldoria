@@ -7,6 +7,7 @@
 	set(fn | nil)   fn(player, raw, source, attackerPosition, direction, attacker) -> number, outcome? installs the hook; nil
 	                resets to identity. attackerPosition: where the attacker stands (Vector3), nil when the caller has
 	                none. direction: attack direction of a directional melee swing (prototype), nil for everything else.
+	                source: "melee", "bow", "throw" (Combat) or "mob" (every hit of an enemy, all of them melee).
 	                attacker: the model of the mob that hit (Mobs), nil for everything else.
 	                Anything else raises. The hook MUST NOT yield.
 	apply(player, raw, source, attackerPosition?, direction?, attacker?) -> number, outcome
@@ -14,7 +15,8 @@
 	                set. Otherwise the hook runs under pcall; an error, a non-number or a non-finite
 	                result returns raw; a valid result is clamped to [0, raw].
 	                outcome (feedback only, never changes the number): "hit", "blocked", "guardBreak" (blocked, and the
-	                guard broke) or "dodged". Whenever raw is returned unasked, and for an unknown answer, it is "hit".
+	                guard broke; both with damage > 0 when the guard stopped only a part) or "dodged".
+	                Whenever raw is returned unasked, and for an unknown answer, it is "hit".
 ]]
 
 local IncomingDamage = {}

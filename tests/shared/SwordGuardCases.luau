@@ -348,7 +348,7 @@ case("data: one bounded pose of the sword arm per direction, pinned to GUARD_REV
 	local count = 0
 	for direction, pose in pairs(s.directional.guards) do
 		count += 1
-		expect(s.rules.isDirection(direction), "direction " .. tostring(direction))
+		expect(s.rules.guardClipFor(direction, "sword") == direction, "direction " .. tostring(direction))
 		local parts = 0
 		for key, turn in pairs(pose) do
 			parts += 1
@@ -365,7 +365,7 @@ case("data: one bounded pose of the sword arm per direction, pinned to GUARD_REV
 			direction .. " wrist"
 		)
 	end
-	expect(count == #s.rules.DIRECTIONS, "four guards")
+	expect(count == #s.rules.POSES, "four guards")
 	local actual = checksum(s.directional.guards)
 	expect(
 		s.directional.GUARD_REV == PINNED_GUARD_REV and actual == PINNED_CHECKSUM,
@@ -382,7 +382,7 @@ case(
 			local function check(state: string)
 				local seen: { [string]: any } = {}
 				local solo = entry.race == "Human" and not string.find(state, "sneak", 1, true)
-				for _, direction in ipairs(s.rules.DIRECTIONS) do
+				for _, direction in ipairs(s.rules.POSES) do
 					character.set(GUARD, direction)
 					client.frames(45)
 					local sword = swordOf(s, entry, kit.transformsOf(character))
@@ -474,7 +474,7 @@ case(
 					local dot = math.clamp(other.blade:Dot(sword.blade), -1, 1)
 					return (other.tip - sword.tip).Magnitude, math.deg(math.acos(dot))
 				end
-				for _, direction in ipairs(s.rules.DIRECTIONS) do
+				for _, direction in ipairs(s.rules.POSES) do
 					local function near(what: string, tips: number, angle: number)
 						table.insert(
 							failures,
@@ -567,7 +567,7 @@ case(
 				expect(animator:playRemote(tool, "sword", step, writer), "swing started")
 				follow("sword_" .. step, s.driver.markers("sword", step))
 			end
-			for _, direction in ipairs(s.rules.DIRECTIONS) do
+			for _, direction in ipairs(s.rules.POSES) do
 				expect(animator:playDirectional(tool, direction, 0, s.rules.WINDUP, writer), "swing started")
 				follow(direction, s.directional.clips[steps[direction]].markers)
 			end
@@ -645,12 +645,12 @@ case(
 					end
 					return base
 				end
-				for _, from in ipairs(s.rules.DIRECTIONS) do
+				for _, from in ipairs(s.rules.POSES) do
 					local label = entry.name .. (if sneaking then " sneaking " else " ") .. from
 					local limits = between(from, from)
 					character.set(GUARD, from)
 					watch(s, client, character, entry, 40, limits, label .. " raised", failures)
-					for _, to in ipairs(s.rules.DIRECTIONS) do
+					for _, to in ipairs(s.rules.POSES) do
 						if to ~= from then
 							limits = between(from, to)
 							character.set(GUARD, to)
@@ -733,6 +733,28 @@ case("client: a released guard keeps its last direction while it fades and gives
 	expect(#client.writers.forCharacter(character).layers == layers, "layer gone")
 end)
 
+case(
+	"client: the guards front and middle show the overhead guard, for every race of the attribute",
+	function(s)
+		for _, entry in ipairs(bodiesOf(s, true)) do
+			local shown: { [string]: any } = {}
+			for _, guard in ipairs({ "overhead", "front", "middle" }) do
+				local client, character = armed(s, entry.race, entry.body)
+				client.frames(30)
+				local rest = character.joints.RightUpperArm.Transform
+				character.set(GUARD, guard)
+				client.frames(60)
+				shown[guard] = character.joints.RightUpperArm.Transform
+				expect(shown[guard] ~= rest, entry.name .. " raises " .. guard)
+			end
+			expect(
+				shown.front == shown.overhead and shown.middle == shown.overhead,
+				entry.name .. ": one pose"
+			)
+		end
+	end
+)
+
 case("client: a guard raised into a swing and a swing out of a guard: no pop, sword clear", function(s)
 	local failures: { string } = {}
 	for _, entry in ipairs(bodiesOf(s, true)) do
@@ -740,8 +762,8 @@ case("client: a guard raised into a swing and a swing out of a guard: no pop, sw
 		local animator = animatorOf(s, client, character)
 		local writer = client.writers.forCharacter(character)
 		local tool = character:FindFirstChildOfClass("Tool")
-		for _, attack in ipairs(s.rules.DIRECTIONS) do
-			for _, guard in ipairs(s.rules.DIRECTIONS) do
+		for _, attack in ipairs(s.rules.POSES) do
+			for _, guard in ipairs(s.rules.POSES) do
 				local label = string.format("%s %s swing, %s guard", entry.name, attack, guard)
 				local limits = MOVING
 				if entry.race == "Human" and guard == "overhead" then
@@ -793,7 +815,7 @@ case(
 						expect(off < 0.2, string.format("%s %s: %s off %.1f", entry.name, label, key, off))
 					end
 				end
-				for _, direction in ipairs(s.rules.DIRECTIONS) do
+				for _, direction in ipairs(s.rules.POSES) do
 					local label = entry.name .. " " .. shieldId .. " " .. direction
 					character.set(BLOCK, true)
 					watch(s, client, character, entry, 40, nil, label .. " shield", failures)
