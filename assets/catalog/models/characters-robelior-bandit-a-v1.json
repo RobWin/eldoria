@@ -1,0 +1,31 @@
+{
+  "id": "characters-robelior-bandit-a-v1",
+  "summary": "Ready-made full-colour Bandit a, hooded enforcer in the Robelior toy style as 16 R15-named MeshParts (one per R15 part, a part over the triangle budget continues as <Part>__2) without joints or Humanoid; account upload for Studio tests.",
+  "category": "character-body",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "robelior",
+    "r15",
+    "toy-style",
+    "male",
+    "figure",
+    "bandit"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "88602491481972",
+      "state": "current",
+      "name": "robelior_bandit_a-v1-20261228"
+    }
+  ],
+  "usage": {
+    "characters": [
+      "Ready-made figure for Studio tests; not wired into the game"
+    ]
+  },
+  "specMissing": true,
+  "notes": "Source GLB robelior_bandit_a-v1-20261228.glb (SHA-256 6a1ce91a5638fe5ed9032970282ab452e6984468337ced59eb86c7ec685e7057, 1783004 bytes, 65716 triangles, 16 meshes, height 5.9987 studs in the figure JSON, exported 2026-12-28 by tools/gen/characters/export_robelior_bandit_figure.py (with robelior_bandit_heads.py and the Robelior human base; the bandit clothing generators clothing_lib.py, clothing_human.py and clothing_bandit.py come from commit 290972c2 of branch feat/clothing-kits and are NOT in this tree, so the clothing of this figure cannot be rebuilt from here)). Contents: base body, skin human_light, hair colour dark_brown; beard bandit_handlebar, belt bandit_belt, bracers bandit_leather, ears standard, face bandit_grim, footwear bandit_boots, hairstyle bandit_stubble_bald, headgear bandit_hood, legs bandit_trousers, outfit bandit_jerkin, shoulders bandit_pads; shoulder pads: Left and Right. Account upload by creator user id 12232298137, type Model; moderation Approved as returned by the Open Cloud upload operation response (not re-checked in Studio). Review: the building agent (Claude) viewed the three-quarter Blender render and one Studio screenshot on 2026-12-28; front, side and rear were NOT reviewed for this export; owner acceptance is pending. Studio status: uploaded, inserted and viewed; not wired into the game, not walk-tested, not placed. Collision and front/pivot: not specified for this export (GLB front +Z, becomes -Z in Roblox after import; nodes at identity, X=0 and Z=0 on the body axis, Y=0 on the floor; collision not set up). The Model Definition of Done is still open (no spec, no reviewed front, side and rear renders, no owner acceptance)."
+}

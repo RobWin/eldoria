@@ -28,6 +28,8 @@ Enemy mapping the owner described (design intent, not implemented):
 | Orc full body, 15 R15 parts (`orc_body.py`) | uploaded draft, not studio verified |
 | Weapons (`docs/WEAPON-ARSENAL.md`) | own tracker there |
 
+Robelior kit (all four races, from the design sheets): [CHARACTER-KIT-PLAN.md](CHARACTER-KIT-PLAN.md), issues #32 and #338.
+
 ## Humans (incl. bandits) — session "Zugriff auf Blender-MCP", branch `feat/humanoid-enemy-models`
 
 | Item | State |
@@ -250,6 +252,8 @@ points at it. Kit fields: `kit`, `race`, `maxTriangles` (per kit, from the manif
 | `tiers` | allowed rarity names (`src/server/ItemRules.luau`, drift test); empty without material slots |
 | `recolour` | colours this part may be dyed |
 | `itemId` | optional link into `src/shared/Eldoria/ItemData.luau`; no stat values are copied into the kit |
+
+**Extension fields of the Robelior kit** (`assets/characters/robelior-kit.parts.json`, hand-maintained, plan in [CHARACTER-KIT-PLAN.md](CHARACTER-KIT-PLAN.md)): `fits` (races: human, elf, dwarf, orc) with a `fitting` note per race, `sheet` (source design sheet), `owner` (character, clothing or weapons), `meshes` (planned mesh names) and `states`: `blender` (none, in-progress, done; done needs `blend` and `evidence`), `uploaded` (done needs `assetId` listed in `assets/catalog/roblox-asset-ids.md`, `sha256` of the uploaded file, `moderation`, `date`) and `usable` (done needs uploaded and `Approved` plus `place`, `date`, `evidence` from Studio on R15). Issues #32 and #338.
 
 The orc variant spec reads into the same shape through `orcKit` / `orcPreset` in `tools/kit-parts.mjs` (read-only,
 mesh refs keep the `~signature`, recipes as presets with every pick explicit); the orc parts file is described in the Orcs section.
