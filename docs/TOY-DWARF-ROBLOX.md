@@ -2,6 +2,8 @@
 
 Status 2026-12-28: bundle, data and Studio tool are built and tested outside Studio. **Uploaded, not yet placed, not walked.** Bundle `eldoria-kit-toydwarf-1` = asset id `125069674205374` (uploaded 2026-12-28, moderation Approved, creator user 12232298137; also in `assets/catalog/roblox-kit-bundle-ids.md`). The kit itself: `docs/TOY-DWARF-LANDSCAPE-KIT.md`. This covers the 31 modules of commit `1f0728bd`; later modules are not in the bundle.
 
+Test place 2026-12-28: built at the origin in a local file (`%USERPROFILE%\Documents\EldoriaBackup\zwergenburg-testplatz.rbxl`, not in Git): 574 placements, colours imported correctly, a playtest character reached the upper terrace and was stopped at the shut hall gate. Door opening, lights and full collision coverage are not verified. Nothing is placed in Vier Reiche. The three modules were loaded from the private asset `eldoria-toydwarf-scripts-1` = `92876614327802` (moderation Approved).
+
 ## Files
 
 | What | Where |
