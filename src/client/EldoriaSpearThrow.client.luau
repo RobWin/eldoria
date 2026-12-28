@@ -1,6 +1,6 @@
 --[[
 	Eldoria - spear throw client (input intent, a dot, the throw pose and the flying spears, docs/RANGED-ANIMATION.md
-	sections 13 - 15). Key X with a one-handed spear in the hand starts the wind-up (ThrowPoseView); at the release, RELEASE
+	sections 13 - 15). The action "throwSpear" (X) or "special" (gamepad) with a one-handed spear in the hand starts the wind-up (ThrowPoseView); at the release, RELEASE
 	seconds later, SpearThrow(point) is sent once: the world point under the screen centre at that moment. The server
 	(vendor systems/Combat.luau) decides everything else, also whether the spear leaves the inventory.
 
@@ -11,7 +11,7 @@
 	the follow-through plays and the spear in the hand is hidden, on this client only, in the same moment as the flying one
 	appears. CombatResult closes the throw: accepted = hidden until the Tool leaves the character (it may have left before),
 	also without a SpearShot; refused, or neither within ANSWER_TIMEOUT = the spear is shown and the pose fades. Death and
-	putting the Tool away show it too. There is no request id, so an answer later than that is ignored here. From X to the
+	putting the Tool away show it too. There is no request id, so an answer later than that is ignored here. From the press to the
 	answer the character attribute EldoriaThrowing (set by this client only, never replicated) keeps EldoriaCombat from swinging.
 
 	Spears in flight (SpearShot, throws of all nearby players and the own ones) are drawn by SpearFlightView; this script
@@ -24,24 +24,21 @@
 	INERT without the remotes: SpearThrow and SpearShot exist only where the bow is enabled (Studio test runs). Until
 	they and CombatResult are there this script only listens for new children and loads nothing.
 
-	Nothing is started while a text box has the focus, with a free cursor (the rule of EldoriaMovement: Alt, a tagged panel,
-	no mouse) and while EldoriaBlocking, EldoriaGuardDir (sword guard) or EldoriaActionLockUntil refuse attacks, nor during a melee swing.
+	Nothing is started while a text box has the focus, with a free cursor (Alt, a tagged panel; gamepad and touch: only a tagged
+	panel, see MouseAim.aimReady) and while EldoriaBlocking, EldoriaGuardDir (sword guard) or EldoriaActionLockUntil refuse attacks, nor during a melee swing.
 	Runtime behaviour is UNVERIFIED in Studio.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local REMOTES_FOLDER = "SurvivorCoreRemotes"
-local THROW_KEY = Enum.KeyCode.X
 local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil"
 local BLOCKING_ATTRIBUTE = "EldoriaBlocking"
 local GUARD_DIRECTION_ATTRIBUTE = "EldoriaGuardDir"
 local THROWING_ATTRIBUTE = "EldoriaThrowing"
-local CURSOR_TAG = "EldoriaCursorPanel"
 local ANSWER_TIMEOUT = 0.6 -- seconds from the send
 
 local function start(throwRemote, shotRemote, resultRemote)
-	local CollectionService = game:GetService("CollectionService")
 	local Players = game:GetService("Players")
 	local UserInputService = game:GetService("UserInputService")
 	local Workspace = game:GetService("Workspace")
@@ -49,10 +46,10 @@ local function start(throwRemote, shotRemote, resultRemote)
 	local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 	local BowAim = require(Eldoria:WaitForChild("BowAim"))
 	local ItemData = require(Eldoria:WaitForChild("ItemData"))
-	local MouseAim = require(Eldoria:WaitForChild("MouseAim"))
 	local SoundDefs = require(Eldoria:WaitForChild("SoundDefs"))
 	local SpearThrow = require(Eldoria:WaitForChild("SpearThrow"))
 	local ThrowPoseData = require(Eldoria:WaitForChild("ThrowPoseData"))
+	local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 	local CharacterJointWriter = require(script.Parent:WaitForChild("CharacterJointWriter"))
 	local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 	local SpearFlightView = require(script.Parent:WaitForChild("SpearFlightView"))
@@ -98,7 +95,7 @@ local function start(throwRemote, shotRemote, resultRemote)
 
 	-- ========================= The own throw =========================
 
-	local current = nil -- { character, tool, sent, shot }: from X to the answer
+	local current = nil -- { character, tool, sent, shot }: from the press to the answer
 	local awaited = nil -- the sent throw whose SpearShot has not arrived, also after its timeout
 	local hiddenTool = nil -- the released spear, invisible on this client while it is still in the hand
 	local readyAt = 0 -- os.clock() when the swing time of the last throw is over
@@ -338,25 +335,6 @@ local function start(throwRemote, shotRemote, resultRemote)
 
 	-- ========================= Throw =========================
 
-	-- The cursor-unlock rule of EldoriaMovement: with a free cursor there is no aim.
-	local function cursorLocked()
-		local last = UserInputService:GetLastInputType()
-		local usesMouse = last ~= Enum.UserInputType.Touch
-			and not string.find(last.Name, "Gamepad", 1, true)
-			and UserInputService.MouseEnabled
-		local flags = {}
-		for _, instance in ipairs(CollectionService:GetTagged(CURSOR_TAG)) do
-			if instance:IsA("GuiObject") then
-				table.insert(flags, instance.Visible)
-			end
-		end
-		return MouseAim.shouldLockCursor(
-			usesMouse,
-			UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt),
-			MouseAim.anyVisible(flags)
-		)
-	end
-
 	-- World point under the screen centre, or nil when it cannot be computed.
 	local function aimPoint(character)
 		local camera = Workspace.CurrentCamera
@@ -384,7 +362,7 @@ local function start(throwRemote, shotRemote, resultRemote)
 			not character
 			or locked(character)
 			or UserInputService:GetFocusedTextBox()
-			or not cursorLocked()
+			or not EldoriaInput.aimReady()
 		then
 			return nil, nil
 		end
@@ -416,8 +394,8 @@ local function start(throwRemote, shotRemote, resultRemote)
 		end)
 	end
 
-	UserInputService.InputBegan:Connect(function(input, gameProcessed)
-		if input.KeyCode ~= THROW_KEY or gameProcessed or current or os.clock() + RELEASE < readyAt then
+	local function windUp()
+		if current or os.clock() + RELEASE < readyAt then
 			return
 		end
 		local character, tool = ready()
@@ -432,7 +410,9 @@ local function start(throwRemote, shotRemote, resultRemote)
 		task.delay(RELEASE, function()
 			release(throw)
 		end)
-	end)
+	end
+	EldoriaInput.on("throwSpear", windUp)
+	EldoriaInput.on("special", windUp)
 end
 
 -- ========================= Waiting for the remotes (never yields) =========================

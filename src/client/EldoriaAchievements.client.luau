@@ -1,5 +1,6 @@
 --[[
-	Eldoria – achievements panel (client presentation only). Press J to toggle.
+	Eldoria – achievements panel (client presentation only). The action "achievements" (J, see InputMap) toggles;
+	the close button and Back close.
 	Reads the session-only "AchievementState" player attribute written by the server
 	(SurvivorCore Achievements, Layer 3c) and the Eldoria defs in AchievementDefs. Unlocking is
 	server-authoritative; this script only displays. A missing or malformed attribute shows every
@@ -9,9 +10,9 @@
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local AchievementDefs = require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("AchievementDefs"))
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 
 local player = Players.LocalPlayer
 
@@ -42,6 +43,24 @@ title.Font = Enum.Font.GothamBold
 title.TextSize = 18
 title.Text = "Achievements"
 title.Parent = panel
+
+-- Reaches over the corner of the panel, so that its touch size takes nothing from the list.
+local closeButton = Instance.new("TextButton")
+closeButton.Name = "Close"
+closeButton.AnchorPoint = Vector2.new(1, 0)
+closeButton.Position = UDim2.new(1, 8, 0, -8)
+closeButton.Size = UDim2.fromOffset(44, 44)
+closeButton.BackgroundColor3 = Color3.fromRGB(120, 60, 50)
+closeButton.BorderSizePixel = 0
+closeButton.Font = Enum.Font.GothamBold
+closeButton.TextSize = 18
+closeButton.TextColor3 = Color3.fromRGB(235, 228, 215)
+closeButton.Text = "X"
+closeButton.ZIndex = 2
+closeButton.Parent = panel
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 8)
+closeCorner.Parent = closeButton
 
 local list = Instance.new("ScrollingFrame")
 list.Position = UDim2.fromOffset(10, 40)
@@ -105,14 +124,15 @@ player:GetAttributeChangedSignal(AchievementDefs.STATE_ATTR):Connect(function()
 	end
 end)
 
-UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then
-		return
-	end
-	if input.KeyCode == Enum.KeyCode.J then
-		panel.Visible = not panel.Visible
-		if panel.Visible then
-			render()
-		end
+local function close()
+	panel.Visible = false
+end
+
+closeButton.Activated:Connect(close)
+EldoriaInput.registerPanel({ frame = panel, close = close })
+EldoriaInput.on("achievements", function()
+	panel.Visible = not panel.Visible
+	if panel.Visible then
+		render()
 	end
 end)

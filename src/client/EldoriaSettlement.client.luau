@@ -36,6 +36,7 @@ local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
 local ShieldDefs = require(Eldoria:WaitForChild("ShieldDefs"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 local UiFrames = require(script.Parent:WaitForChild("UiFrames"))
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 local skin = nil -- UiRaceSkin, optional: without it the window keeps the older frame art
 do
 	local ok, result = pcall(function()
@@ -1004,6 +1005,7 @@ end
 local function close()
 	setOpen(false)
 end
+EldoriaInput.registerPanel({ frame = panel, close = close })
 
 -- The grid destroys and recreates its frame on a resize, so it is looked up by name every time.
 local function inventoryOpen()

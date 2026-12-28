@@ -1,6 +1,6 @@
 --[[
 	Eldoria – Quick-select hotbar (client presentation)
-	Slice of issue #33. Keys 1-N select a slot, R / F cycle backwards / forwards
+	Slice of issue #33. Keys 1-N select a slot, R / F (gamepad L1 / R1) cycle backwards / forwards (InputMap)
 	(B is the inventory, E a world prompt, the mouse wheel zooms the camera), tap a slot on touch.
 	Slots 1-3 show the worn weapons and the worn tool. Slot 4 is healing: it shows how many healing items are held and a
 	key or tap uses the best one through QuickHeal, the same path as the G key (no server rule of its own). Slot 5 is a
@@ -20,7 +20,7 @@
 	Load order: inputs, the state handler and the Backpack tail run synchronously as before. UiKit is
 	loaded afterwards in a task.spawn; the latest payload is stored and drawn once UiKit is ready.
 	Fallback: if UiKit cannot load (kitFailed) the CoreGui Backpack is re-enabled, the state handler and
-	the tail never hide it again, and the 1-9 keys are not bound here, so the Backpack keeps its own
+	the tail never hide it again, and the 1-9 keys do nothing here, so the Backpack keeps its own
 	keys and they are not doubled. R/F cycling still works.
 
 	Weapon condition: a slot shows rarity and wear of exactly the worn piece in it, the record combat uses
@@ -41,6 +41,7 @@ local UiLayout = require(ReplicatedStorage.Eldoria.UiLayout)
 local ShieldDefs = require(ReplicatedStorage.Eldoria.ShieldDefs)
 local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
 local SlotKinds = require(ReplicatedStorage.Eldoria.SlotKinds)
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 local SURVIVAL = GameMode.rules(GameMode.CURRENT).survival
 local remotes = ReplicatedStorage.Eldoria:WaitForChild("HotbarRemotes")
 local selectRemote = remotes:WaitForChild("SelectSlot")
@@ -52,17 +53,7 @@ local player = Players.LocalPlayer
 
 local ACCENT = Color3.fromRGB(200, 170, 90)
 
-local KEY_CODES = {
-	Enum.KeyCode.One,
-	Enum.KeyCode.Two,
-	Enum.KeyCode.Three,
-	Enum.KeyCode.Four,
-	Enum.KeyCode.Five,
-	Enum.KeyCode.Six,
-	Enum.KeyCode.Seven,
-	Enum.KeyCode.Eight,
-	Enum.KeyCode.Nine,
-}
+local KEYS = 9 -- the actions hotbar1 to hotbar9
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "EldoriaHotbar"
@@ -434,25 +425,20 @@ stateRemote.OnClientEvent:Connect(function(newState)
 	render()
 end)
 
-UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then
-		return
-	end
-	-- In fallback mode the re-enabled Backpack owns the 1-9 keys; do not double them.
-	if not kitFailed then
-		for slot, keyCode in ipairs(KEY_CODES) do
-			if input.KeyCode == keyCode and slot <= current.size then
-				pressSlot(slot)
-				return
-			end
+for slot = 1, KEYS do
+	EldoriaInput.on("hotbar" .. slot, function()
+		-- In fallback mode the re-enabled Backpack owns the 1-9 keys; do not double them.
+		if not kitFailed and slot <= current.size then
+			pressSlot(slot)
 		end
-	end
-	-- R/F on keyboard, shoulder buttons on gamepad (replaces the CoreGui Backpack gamepad switching).
-	if input.KeyCode == Enum.KeyCode.R or input.KeyCode == Enum.KeyCode.ButtonL1 then
-		cycleRemote:FireServer(-1)
-	elseif input.KeyCode == Enum.KeyCode.F or input.KeyCode == Enum.KeyCode.ButtonR1 then
-		cycleRemote:FireServer(1)
-	end
+	end)
+end
+-- Replaces the gamepad switching of the CoreGui Backpack too.
+EldoriaInput.on("hotbarPrevious", function()
+	cycleRemote:FireServer(-1)
+end)
+EldoriaInput.on("hotbarNext", function()
+	cycleRemote:FireServer(1)
 end)
 
 local function watchCamera()

@@ -29,6 +29,8 @@ Roblox font glyph coverage for symbols such as hearts is **unconfirmed** [unconf
 - `M` is rebindable; the Tab binding is skipped when the main key is rebound to Tab, and neither key toggles while a text box (chat) has focus. A plain left click on the map sets the waypoint; when the player is in a party the same click is also sent as a **party ping** (every ping or clear goes through one latest-wins outbox `PingOutbox`, released when the server's 2 s rate limit ends; right click mirrors the clear) (server validated, rate limited), so the team sees it and follows it on the compass (Normal mode). Solo: personal waypoint only. Ctrl+click stays as "ping only, keep my waypoint" and Ctrl+right click clears the ping (owner request 2026-12-22: the waypoint should be seen by the whole team).
 - Compass hidden while the map is open so it cannot cover the Close button.
 
+- All other keys and the gamepad buttons: [CONTROLS](CONTROLS.md).
+
 ## 5. Configuration
 
 `Eldoria.HudRules` (pure, validated like `PartyConfig`): `staminaAutoHideSeconds` 2 and `lowPercent` 25. Party ping timing is in `PartyConfig` (`pingIntervalSeconds` 2, `pingLifetimeSeconds` 300). HUD scale and opacity are not implemented (the layout assumes scale 1); a settings UI and Minimal/Standard/Full presets are a follow-up.
