@@ -1,7 +1,7 @@
-"""Static GLB per enemy preset (orc warriors and skeleton warriors) for a Roblox upload. Builds every preset of the presets files through the
+"""Static GLB per enemy preset (orc and skeleton warriors, minotaur, cave troll) for a Roblox upload. Builds every preset of the presets files through the
 generators' own build_meshes / check; never opens or saves a .blend of the repository for writing and never overwrites a file.
 
-  blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python <this> -- [--family orc|skeleton] [--preset ID] [--version N] [--out DIR]
+  blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python <this> -- [--family orc|skeleton|minotaur|cave-troll] [--preset ID] [--version N] [--out DIR]
 
 Output: DIR/enemy-<preset id>-v<N>.glb, DIR defaults to %USERPROFILE%/Documents/EldoriaUpload.
 
@@ -10,7 +10,7 @@ SCALE: 1 stud = 1 unit in the file (the numbers in the GLB are studs). The .blen
 height printed here. AXES: glTF +Y up, feet at y = 0, the character faces +Z; how Studio orients it has to be checked there.
 COLOUR: COLOR_0 holds the final on-screen colour as sRGB numbers (Roblox reads it that way, see srgb() in export_human_glb.py): the baked
 ratio colour with the skin / hair tint multiplied in, so MeshPart.Color stays white. No materials, no textures, no rig.
-GLOW: parts for the Neon material are separate meshes with "glow" in the mesh name (skeletons: eyes__skel_glow__Head__fixed).
+GLOW: parts for the Neon material are separate meshes with "glow" in the mesh name (eyes__skel_glow / eyes__mino_glow / eyes__troll_glow __Head__fixed).
 
 Every GLB is written to a temporary folder, read back and checked, and only then copied to DIR.
 """
@@ -26,13 +26,15 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-FAMILIES = {"orc": "enemy_orc_warrior", "skeleton": "enemy_skeleton_warrior"}
+FAMILIES = {"orc": "enemy_orc_warrior", "skeleton": "enemy_skeleton_warrior", "minotaur": "enemy_minotaur", "cave-troll": "enemy_cave_troll"}
 ARGV = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 TOL = 1.5 / 255
 # palette entries that must show up unshaded or nearly so: (slot, kind, palette key); only the eyes slot may be absent (Common skeleton)
 SAMPLES = {
     "orc": [("body", "skin", "skin"), ("legs", "fixed", "trousers"), ("outfit", "fixed", "cloth"), ("face", "fixed", "bone"), ("shoulders", "fixed", "pauld")],
     "skeleton": [("body", "fixed", "bone"), ("torso", "fixed", "steel"), ("cape", "fixed", "cloth"), ("eyes", "fixed", "eye")],
+    "minotaur": [("body", "fixed", "skin"), ("horns", "fixed", "horn"), ("shoulders", "fixed", "steel"), ("accessory", "fixed", "cloth"), ("eyes", "fixed", "eye")],
+    "cave-troll": [("body", "fixed", "skin"), ("tusks", "fixed", "tusk"), ("torso", "fixed", "leather"), ("accessory", "fixed", "hide"), ("eyes", "fixed", "eye")],
 }
 
 
@@ -162,7 +164,7 @@ def run(family, a, out):
             skin, hair = np.array(gen.ORC_SKIN, float) / 255, np.array(gen.X.hex_rgb(gen.T.rgb(gen.HAIR_TINT)), float) / 255
         else:
             skin = hair = np.ones(3)
-            assert {m["key"][3] for m in meshes.values()} == {"fixed"}, "skeleton mesh with a tint kind"
+            assert {m["key"][3] for m in meshes.values()} == {"fixed"}, f"{family} mesh with a tint kind"
         colours = final_colours(gen, np, meshes, skin, hair)
         with tempfile.TemporaryDirectory() as tmp:
             draft = Path(tmp) / target.name

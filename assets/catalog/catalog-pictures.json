@@ -590,5 +590,37 @@
    ],
    "caption": "Skelettkrieger, Basis-Variante"
   }
+ },
+ "enemy-minotaur-v1": {
+  "design": {
+   "file": "enemy-sheets/minotaurus.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    596,
+    80,
+    1368,
+    350
+   ],
+   "caption": "Minotaurus, orthografische Ansichten"
+  }
+ },
+ "enemy-cave-troll-v1": {
+  "design": {
+   "file": "enemy-sheets/hoehlentroll.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    392,
+    112,
+    1246,
+    382
+   ],
+   "caption": "Höhlentroll (klein), orthografische Ansichten"
+  }
  }
 }
