@@ -994,6 +994,11 @@ local cases: { Case } = {
 			local panel = w.panel
 			eq(panel.WindowFrame.Image, images.window, "window")
 			eq(panel.Content.TitleBanner.Image, images.header, "title plate")
+			local banner, tab = panel.Content.TitleBanner, panel.Content.TabstashFrame
+			check(
+				banner.Position.Y.Offset + banner.Size.Y.Offset <= tab.Position.Y.Offset,
+				"banner clears tabs"
+			)
 			eq(panel.Content.TabstashFrame.Image, images["tab-active"], "selected tab")
 			eq(panel.Content.TabbenchFrame.Image, images.tab, "other tab")
 			panel.Content.Tabbench.Activated.fire()

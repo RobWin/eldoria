@@ -285,7 +285,7 @@ frameImage({
 	parent = content,
 	name = "TitleBanner",
 	kind = "banner",
-	size = UDim2.fromOffset(460, 76),
+	size = UDim2.fromOffset(460, 60),
 	position = UDim2.fromOffset((WIDTH - 460) / 2, 0),
 	zIndex = 6,
 }, "header", "button")
