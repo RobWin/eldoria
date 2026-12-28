@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "cliff",
   "realm": "dwarf",
-  "description": "Toy dwarf cliff wall C: straight 16 x 16 stud module, closed masonry with a gold rune band, a middle buttress with a navy hammer banner and a few snowy rocks at the foot; fills 16 stud gaps.",
+  "description": "Toy dwarf cliff wall C: short straight module, closed masonry with a gold rune band, a middle buttress with a navy hammer banner and a few snowy rocks at the foot; fills short gaps in a row.",
   "maxTriangles": 3000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",

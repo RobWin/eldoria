@@ -1,6 +1,6 @@
 {
   "id": "env-toydwarf-rail-curve",
-  "summary": "Toy dwarf mine track, curve: 90 degree turn in one 16 stud cell, gauge 4, centre line radius 8, iron rails on wooden sleepers and granite ballast.",
+  "summary": "Toy dwarf mine track, curve: 90 degree turn in one cell, iron rails on wooden sleepers and granite ballast.",
   "category": "structure",
   "realms": [
     "dwarf"

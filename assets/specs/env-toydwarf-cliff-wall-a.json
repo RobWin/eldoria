@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "cliff",
   "realm": "dwarf",
-  "description": "Toy dwarf cliff wall A: straight 32 x 16 stud cliff module, dressed granite masonry with a gold rune band broken by rough living rock, snow on the ledges and one amber wall lantern.",
+  "description": "Toy dwarf cliff wall A: long straight cliff module, dressed granite masonry with a gold rune band broken by rough living rock, snow on the ledges and one amber wall lantern.",
   "maxTriangles": 6000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",

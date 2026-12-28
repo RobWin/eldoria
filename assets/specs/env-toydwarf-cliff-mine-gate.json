@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "gate",
   "realm": "dwarf",
-  "description": "Toy dwarf mine gate: 32 x 32 stud cliff front over two levels with a stone portal, a heavy timber frame, lanterns, braziers and a glowing rune lintel; a 16 x 16 stud tunnel runs through, 13.2 studs clear between the posts.",
+  "description": "Toy dwarf mine gate: cliff front over two levels with a stone portal, a heavy timber frame, lanterns, braziers and a glowing rune lintel; an open tunnel with room for the mine track runs through.",
   "maxTriangles": 9000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",

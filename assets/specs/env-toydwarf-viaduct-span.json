@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "bridge",
   "realm": "dwarf",
-  "description": "Toy dwarf viaduct span: 32 stud stone arch with a 16 stud wide paved deck at z 16, stone parapets, gold string course and lantern posts.",
+  "description": "Toy dwarf viaduct span: stone arch with a broad paved deck level with one cliff level, stone parapets, gold string course and lantern posts.",
   "maxTriangles": 9000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",

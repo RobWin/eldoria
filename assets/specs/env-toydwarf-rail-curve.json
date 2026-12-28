@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "rail",
   "realm": "dwarf",
-  "description": "Toy dwarf mine track, curve: 90 degree turn in one 16 stud cell, gauge 4, centre line radius 8, iron rails on wooden sleepers and granite ballast.",
+  "description": "Toy dwarf mine track, curve: 90 degree turn in one cell, iron rails on wooden sleepers and granite ballast.",
   "maxTriangles": 3000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",

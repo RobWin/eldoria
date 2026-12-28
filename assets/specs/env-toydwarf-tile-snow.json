@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "ground",
   "realm": "dwarf",
-  "description": "Toy snow ground tile: 8 x 8 studs, 0.5 thick, softly faceted snow; all edges at 0.5, continues in any rotation.",
+  "description": "Toy snow ground tile: softly faceted snow; continues in any rotation.",
   "maxTriangles": 3000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",

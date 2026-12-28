@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "cliff",
   "realm": "dwarf",
-  "description": "Toy dwarf cliff end, left: 16 x 16 stud module that closes a row at its left end, masonry breaks up into high living rock with snow; joins only at its right side, one lantern.",
+  "description": "Toy dwarf cliff end, left: module that closes a row at its left end, masonry breaks up into high living rock with snow; joins only at its right side, one lantern.",
   "maxTriangles": 6000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",

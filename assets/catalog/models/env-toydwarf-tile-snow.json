@@ -1,6 +1,6 @@
 {
   "id": "env-toydwarf-tile-snow",
-  "summary": "Toy snow ground tile: 8 x 8 studs, 0.5 thick, softly faceted snow; all edges at 0.5, continues in any rotation.",
+  "summary": "Toy snow ground tile: softly faceted snow; continues in any rotation.",
   "category": "terrain",
   "realms": [
     "dwarf"

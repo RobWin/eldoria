@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "ore",
   "realm": "dwarf",
-  "description": "Toy gold ore: granite blocks with stepped gold cubes, about 9 x 6 x 6 studs.",
+  "description": "Toy gold ore: granite blocks with stepped gold cubes.",
   "maxTriangles": 3000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",

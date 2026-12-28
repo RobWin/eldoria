@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "cliff",
   "realm": "dwarf",
-  "description": "Toy dwarf cliff window: 16 x 16 stud cliff module with a lit amber double window on a common sill between two pilasters, gold rune band and snow.",
+  "description": "Toy dwarf cliff window: short cliff module with a lit amber double window on a common sill between two pilasters, gold rune band and snow.",
   "maxTriangles": 6000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",

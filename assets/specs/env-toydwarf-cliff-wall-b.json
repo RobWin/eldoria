@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "cliff",
   "realm": "dwarf",
-  "description": "Toy dwarf cliff wall B: straight 32 x 16 stud cliff module of mostly living rock, a high mass on the left and a lower one on the right, between them a small carved facade with two pilasters and a gold rhomb panel; thick snow, no lantern.",
+  "description": "Toy dwarf cliff wall B: long straight cliff module of mostly living rock, a high mass on the left and a lower one on the right, between them a small carved facade with two pilasters and a gold rhomb panel; thick snow, no lantern.",
   "maxTriangles": 3000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",

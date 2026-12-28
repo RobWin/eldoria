@@ -1,6 +1,6 @@
 {
   "id": "env-toydwarf-tile-rock",
-  "summary": "Toy rock ground tile: 8 x 8 studs, 0.5 thick, rough faceted lavender-grey rock with loose slabs; all edges at 0.5, continues in any rotation.",
+  "summary": "Toy rock ground tile: rough faceted lavender-grey rock with loose slabs; continues in any rotation.",
   "category": "terrain",
   "realms": [
     "dwarf"

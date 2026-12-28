@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "gate",
   "realm": "dwarf",
-  "description": "Toy dwarf hall gate: 32 x 32 stud fortress front with a 14 x 18 stud portal arch, large closed double doors, pillars with navy hammer banners and braziers, a glowing rune lintel, a shield and a lit gallery.",
+  "description": "Toy dwarf hall gate: two-level fortress front with a tall portal arch, large closed double doors, pillars with navy hammer banners and braziers, a glowing rune lintel, a shield and a lit gallery.",
   "maxTriangles": 15000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",

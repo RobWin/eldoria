@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "prop",
   "realm": "dwarf",
-  "description": "Toy dwarf ore cart: flared plank tub with iron straps and gold corners, loaded with granite ore, gold nuggets and blue crystals; gauge 4.",
+  "description": "Toy dwarf ore cart: flared plank tub with iron straps and gold corners, loaded with granite ore, gold nuggets and blue crystals; runs on the mine track.",
   "maxTriangles": 6000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",

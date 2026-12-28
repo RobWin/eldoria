@@ -8,7 +8,7 @@ Modular mountain-fortress landscape for the dwarf realm in the blocky toy style 
 
 | What | Where |
 |---|---|
-| Generator | `tools/gen/toy_dwarf_landscape.py` (`-- [--only id,id] [--list]`) |
+| Generator | `tools/gen/toy_dwarf_landscape.py` (`-- [--only id,id] [--list] [--json-only]`) |
 | Coloured previews and sample scene | `tools/gen/toy_dwarf_landscape_render.py` (output outside the repository) |
 | Per asset | `assets/source/<id>.blend`, `assets/specs/<id>.json`, `assets/catalog/models/<id>.json` |
 | Test | `tests/toy-dwarf-landscape.test.mjs` |
@@ -23,7 +23,7 @@ One unit is one stud, z up, front = -Y, pivot at the bottom centre of the footpr
 | `cliff-wall-b` | 32 wide, 16 high, 16 deep | straight cliff, mostly living rock, small carved facade, thick snow |
 | `cliff-wall-c` | 16 wide, 16 high, 16 deep | straight cliff for 16 stud gaps, buttress with banner |
 | `cliff-window`, `cliff-rune` | 16 wide, 16 high, 16 deep | lit double window; glowing rune tablet |
-| `cliff-corner-in` | 16 x 16, 16 high | inner corner, open faces -Y and -X |
+| `cliff-corner-in` | 16 x 16, 16 high | inner corner, open faces -Y and -X, diagonal pillar with rune panel and lantern |
 | `cliff-end-l`, `cliff-end-r` | 16 wide, 16 high, 16 deep | left and right end of a row, one joining side each |
 | `cliff-mine-gate` | 32 wide, 32 high (two levels), 16 deep | mine portal, passage 12 x 11, 13.2 between the posts, gauge 4 |
 | `cliff-corner-out` | 16 x 16, 16 high | outer corner, open faces -Y and +X |
@@ -54,6 +54,7 @@ One unit is one stud, z up, front = -Y, pivot at the bottom centre of the footpr
 - A row to the right ends with `cliff-corner-out` unturned; the next wall is turned by +90 degrees and stands 24 studs behind the corner. A row to the left ends with the same corner turned by -90 degrees.
 - `cliff-corner-in`: the row to the left ends at it; the second wall comes forward, turned by -90 degrees, 24 studs in front of the corner (for a 32 stud wall).
 - `cliff-end-l` joins at its right side, `cliff-end-r` at its left side. A turned right end is not a left end, because rotation does not mirror the seam.
+- Snow caps chain at exactly x = -8 and +8. A snow lip hangs up to one stud beyond both ends; in a row the next cap and cliff piece hide it (checked on the mesh by the generator, from the spec by the test).
 - Two snow caps cover one wall. On an outer corner lay two caps, the second turned by 90 degrees (-90 on an inner corner) and 0.12 higher, so both open faces get an overhang.
 - `viaduct-span` and `viaduct-pier` share the end section `VIADUCT_END` and chain in any order along x. The deck is level with one cliff level: the gorge floor is z = 0, the court is z = 16.
 - `viaduct-end` closes the 2 studs between the viaduct cell (y = -8 in front of a cliff) and the cliff top edge (y = -6, z = 16). For a cliff piece at (x, y, z) put it at (x, y - 7, z), turned by +90 degrees. Leave out the snow cap on the cells behind the bridge head.
@@ -91,18 +92,19 @@ Natural caves, rocks, the waterfall and the wooden bridge come from the mountain
 ```
 mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/toy_dwarf_landscape.py --
 mise exec -- node tools/scrub-blend-paths.mjs assets/source/env-toydwarf-*.blend
-node tools/assets.mjs prepare env-toydwarf-cliff-wall-a          # per id: export, validate, plain renders
+mise exec -- node tools/assets.mjs prepare env-toydwarf-cliff-wall-a          # per id: export, validate, plain renders
 mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/toy_dwarf_landscape_render.py --
-node --test tests/toy-dwarf-landscape.test.mjs tests/model-catalog.test.mjs tests/blend-paths.test.mjs
+mise exec -- node --test tests/toy-dwarf-landscape.test.mjs tests/model-catalog.test.mjs tests/blend-paths.test.mjs
 ```
 
-The generator uses fixed seeds and no clock. The renderer accepts `--parts`, `--overview`, `--scene`, `--compare`, `--samples N` and `--reference "FILE|x0,y0,x1,y1"`.
+The generator uses fixed seeds and no clock. `--json-only` rewrites specs and sidecars without touching the `.blend` files; use it only when no geometry changed. The renderer accepts `--parts`, `--overview`, `--scene`, `--compare`, `--samples N` and `--reference "FILE|x0,y0,x1,y1"`.
 
 ## Limits
 
 - The large rows still repeat when only one variant is used; mix `cliff-wall-a`, `-b`, `-c`, `-window` and `-rune`.
-- `cliff-corner-in` shows only a narrow corner tower, because the joining walls stand 1.4 to 2.5 studs in front of the cell edge.
-- `cliff-cap-snow` ends with a straight cut; at a `cliff-end-*` this cut is visible.
+- `cliff-corner-in` shows only its diagonal pillar, about 2 studs wide: the fronts of the joining walls leave no more of the cell open. Tall rocks of the neighbours can cover its foot.
+- `cliff-cap-snow`: a step of about 0.2 studs stays between the end section and the side lip, so that crossed caps (0.12 higher) still hide the lip. The lips have no collision. The rear edge at y = +8 is still a straight cut.
+- `tile-snow` is slightly darker than caps and mounds on purpose; in full sun the previews still show snow close to white. The Studio look is unverified.
 - Collision is a list of simple proxies in the spec. No collision GLB is exported and nothing was walked in Studio.
 - Light on stone next to lanterns is baked into the vertex colours and does not react to the time of day.
 - Import scale, vertex colours, Neon look and lights in Studio are unverified.

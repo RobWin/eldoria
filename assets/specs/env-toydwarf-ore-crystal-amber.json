@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "crystal",
   "realm": "dwarf",
-  "description": "Toy amber ore crystal: large cluster of fourteen broad golden six-sided crystals on granite, up to about 12 studs high, the small ones glowing.",
+  "description": "Toy amber ore crystal: large cluster of fourteen broad golden six-sided crystals on granite, the small ones glowing.",
   "maxTriangles": 6000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",

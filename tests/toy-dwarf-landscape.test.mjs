@@ -51,6 +51,7 @@ test('all 31 ids are complete: spec, sidecar and source', () => {
     assert.deepEqual(side.ids, [], `${n} must not claim a Roblox id`);
     assert.ok(side.placement?.ground && side.placement.goesWith.length, n);
     for (const other of side.placement.goesWith) assert.ok(fs.existsSync(path.join(root, `assets/catalog/models/${other}.json`)), `${n} goesWith ${other}`);
+    assert.doesNotMatch(side.summary, /\bstuds?\b|\bgauge \d|\d x \d|\bz \d/, `${n}: sizes belong in the spec`);
     assert.match(side.notes, /Not uploaded, not imported/, n);
     assert.ok(fs.existsSync(path.join(root, s.source)), s.source);
   }
@@ -85,7 +86,8 @@ test('fit numbers: grid sizes of the measured meshes', () => {
     assert.deepEqual([specs[n].fit.deckTopZ, specs[n].fit.deckWidth, specs[n].fit.parapetHeight], [16, 16, 3], n);
   }
   const cap = specs['cliff-cap-snow'].boundsStuds;
-  assert.ok(cap.min[0] === -8 && cap.max[0] === 8 && cap.max[1] === 8 && cap.min[1] < -6.4 && cap.min[1] >= -8, 'cap covers the cell and overhangs the seam');
+  assert.ok(cap.max[1] === 8 && cap.min[1] < -6.4 && cap.min[1] >= -8, 'cap covers the cell and overhangs the seam');
+  assert.ok(cap.min[0] < -8.3 && cap.min[0] >= -9.1 && cap.max[0] > 8.3 && cap.max[0] <= 9.1, 'only the side lips reach beyond the cell, by less than 1.1 studs');
   assert.ok(cap.max[2] > 1.5 && cap.max[2] < 3.2 && cap.min[2] < 0, 'cap is about two studs thick with a hanging lip');
   const rail = specs['rail-straight'], cart = specs['ore-cart'];
   assert.ok(rail.boundsStuds.min[1] === -8 && rail.boundsStuds.max[1] === 8, 'rail fills the 16 stud cell');
@@ -99,6 +101,22 @@ test('fit numbers: grid sizes of the measured meshes', () => {
   }
   assert.equal(cart.fit.standsOnRailZ, rail.fit.railTopZ);
   near(rail.boundsStuds.max[2], rail.fit.railTopZ, 1e-3, 'rail top');
+});
+
+test('snow caps chain: same end section at exactly x = -8 and +8, side lips hidden inside the next cap and cliff', () => {
+  const f = specs['cliff-cap-snow'].fit, {outlineStuds: section, wallFront: [frontY, topZ]} = f.endSection;
+  assert.deepEqual([frontY, topZ], [SEAM.at(-1)[0], 0]);
+  for (const [id, x] of [['x-', -8], ['x+', 8]]) assert.deepEqual(key(f.endSection[id]), key(section.map(([y, z]) => [x, y, z])), `end ${id}`);
+  for (const step of [16, 32]) assert.deepEqual(key(place(f.endSection['x+'], 0, [step - 16, 0, 16])), key(place(f.endSection['x-'], 0, [step, 0, 16])), 'cap to cap');
+  // a lip point is hidden in a row if it lies in the section of the next cap or behind the wall front below it
+  for (const [id, side] of [['x-', -1], ['x+', 1]]) {
+    const lip = f.sideLips[id];
+    assert.ok(lip.length > 40 && lip.some(([, , z]) => z < -1), `${id}: no hanging lip`);
+    for (const [x, y, z] of lip) {
+      assert.ok(x * side > 8 && x * side < 9.1, `${id}: ${x}`);
+      assert.ok(inside(section, y, z) || (y > frontY && z <= topZ), `${id}: lip point ${[x, y, z]} would show inside a row`);
+    }
+  }
 });
 
 test('one seam profile on every cliff piece', () => {

@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "stairs",
   "realm": "dwarf",
-  "description": "Toy dwarf carved stairs: 16 studs wide, 16 steps rising 16 studs over 32, stepped cheek walls with gold rhombs, four lantern posts and a little snow.",
+  "description": "Toy dwarf carved stairs: broad flight that climbs one cliff level, stepped cheek walls with gold rhombs, four lantern posts and a little snow.",
   "maxTriangles": 9000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",

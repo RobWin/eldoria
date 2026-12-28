@@ -1,6 +1,6 @@
 {
   "id": "env-toydwarf-tile-paving",
-  "summary": "Toy dwarf paving tile: 8 x 8 studs, 0.5 thick, chamfered lavender-grey granite slabs in straight courses, continues on the 8 stud grid.",
+  "summary": "Toy dwarf paving tile: chamfered lavender-grey granite slabs in straight courses, continues on all sides.",
   "category": "terrain",
   "realms": [
     "dwarf"

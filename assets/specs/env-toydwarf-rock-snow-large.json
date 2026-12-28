@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "rock",
   "realm": "dwarf",
-  "description": "Toy large snowy rock group: three high granite blocks with fallen pieces and thick snow blankets, about 15 x 10 x 11 studs.",
+  "description": "Toy large snowy rock group: three high granite blocks with fallen pieces and thick snow blankets.",
   "maxTriangles": 3000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",

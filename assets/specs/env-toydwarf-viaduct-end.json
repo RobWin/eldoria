@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "bridge",
   "realm": "dwarf",
-  "description": "Toy dwarf viaduct end: abutment 2 studs long that carries the deck from the last viaduct piece to the top edge of a cliff wall, with gold-banded end posts and two lanterns.",
+  "description": "Toy dwarf viaduct end: short abutment that carries the deck from the last viaduct piece to the top edge of a cliff wall, with gold-banded end posts and two lanterns.",
   "maxTriangles": 6000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",

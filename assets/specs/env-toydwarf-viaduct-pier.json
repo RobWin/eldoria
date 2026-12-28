@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "bridge",
   "realm": "dwarf",
-  "description": "Toy dwarf viaduct pier: 16 stud long solid pier with the same deck and parapets as the span, a buttress with a navy hammer banner on both sides and four lanterns.",
+  "description": "Toy dwarf viaduct pier: solid pier with the same deck and parapets as the span, a buttress with a navy hammer banner on both sides and four lanterns.",
   "maxTriangles": 9000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",

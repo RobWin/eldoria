@@ -1,12 +1,13 @@
 """Toy dwarf landscape kit (env-toydwarf-*): modular mountain-fortress landscape for the Dwarf realm, blocky low-poly.
 
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
-      --python tools/gen/toy_dwarf_landscape.py -- [--only id,id] [--list]
+      --python tools/gen/toy_dwarf_landscape.py -- [--only id,id] [--list] [--json-only]
   node tools/scrub-blend-paths.mjs assets/source/env-toydwarf-*.blend
   node tools/assets.mjs prepare <id>
   mise exec -- blender ... --python tools/gen/toy_dwarf_landscape_render.py      (coloured previews, not committed)
 
-Writes assets/source/<id>.blend, assets/specs/<id>.json and assets/catalog/models/<id>.json per asset.
+Writes assets/source/<id>.blend, assets/specs/<id>.json and assets/catalog/models/<id>.json per asset; --json-only leaves the
+.blend files alone (for changes of texts and fit data, never after a change of geometry).
 Units: 1 = 1 stud, z up, front = -Y, pivot = bottom centre of the footprint. Fixed seeds, no clock.
 
 Fit rules (asserted here, checked again from the specs in tests/toy-dwarf-landscape.test.mjs):
@@ -541,12 +542,50 @@ def build_cliff_corner(rng):
     return k
 
 
+CAP_END = [(-6.75, -0.55), (-7.25, 0.35), (-6.5, 1.2), (-3.2, 1.75), (1.5, 1.55), (5.4, 1.8), (BACK, 1.3)]   # snow line (y, z) of a cap at both joining ends
+CAP_SECTION = CAP_END + [(BACK, 0.0), (-6.0, 0.0)]
+
+
+def cap_lip(p, side, rng):
+    """Snow that rolls over the free end of a row, beyond x = 8 * side. It stays under the end section and, below z = 0, behind
+    the front of the wall, so inside a row the next cap and the next cliff piece hide it."""
+    def top(y):
+        for (y0, z0), (y1, z1) in zip(CAP_END[1:], CAP_END[2:]):
+            if y <= y1:
+                return z0 + (z1 - z0) * (y - y0) / (y1 - y0)
+        return CAP_END[-1][1]
+    # stations along y: (y, lowest z); in front of the wall the lip ends above the lower edge of the section
+    stations = [(-6.85, 0.0), (-6.4, 0.12), (-5.7, 0.06)] + [(y, -rng.uniform(*q)) for y, q in
+                zip((-5.2, -3.9, -2.5, -1.0, 0.6, 2.2, 3.7, 5.2, 6.6, 7.85), ((0.5, 0.8), (1.0, 1.4), (0.4, 0.7), (0.9, 1.5), (0.5, 0.8), (1.1, 1.6), (0.4, 0.8), (0.9, 1.4), (0.5, 0.8), (0.8, 1.2)))]
+    rows_ = []
+    for i, (y, low) in enumerate(stations):
+        t, r = top(y), rng.uniform(-0.09, 0.09)
+        front = i < 2                                        # narrow nose towards the front lip
+        reach = (0.42, 0.62)[i] if front else 0.88
+        rows_.append([Vector((side * x, y, z)) for x, z in (
+            (7.8, t - 0.12), (8 + 0.40 * reach + r * 0.5, t - 0.34 - abs(r)), (8 + 0.85 * reach + r, t * 0.55), (8 + reach + r, t * 0.12 + low * 0.25), (8 + 0.72 * reach + r, low), (7.8, low * 0.8))])
+    for a, b in zip(rows_, rows_[1:]):
+        inner = Vector((side * 7.85, (a[0].y + b[0].y) / 2, 0.05))
+        for j in range(6):
+            k = (j + 1) % 6
+            for tri in ([a[j], b[j], b[k]], [a[j], b[k], a[k]]):
+                n = (tri[1] - tri[0]).cross(tri[2] - tri[0])
+                if n.length > 1e-6:
+                    p.poly(tri, SNOW[1 if j < 5 and n.normalized().z ** 2 > 0.45 and j < 3 else 2 if j == 4 else 0], inner, tint=rng.uniform(0.975, 1.02))
+    for ring_, sign in ((rows_[0], -1), (rows_[-1], 1)):
+        p.poly(ring_, SNOW[0], sum(ring_, Vector()) / 6 - Vector((0, sign, 0)))
+    for m, h in ((4, 0.9), (6, 1.3), (8, 0.8), (9, 1.2)):    # icicles under the lowest corners
+        q = rows_[m][4]
+        x, y, z = q.x - side * 0.12, q.y, q.z + 0.25
+        p.solid(tn.ring(x, y, z, 0.24, 0.24, 5), Vector((x, y, z - 0.25 - h)), ("#CFE6FF", "#E6F3FF", "#9CC0EA"), apex=True, caps=False)
+
+
 def build_cap(rng):
     """Snow slab for one 16 stud cell: lies on the flat top (z = 0), the front lip hangs over the edge of the wall."""
     k = Kit()
     p = k.body
     hint = Vector((0, 1, 0.4))
-    end = [(-6.75, -0.55), (-7.25, 0.35), (-6.5, 1.2), (-3.2, 1.75), (1.5, 1.55), (5.4, 1.8), (BACK, 1.3)]   # section (y, z) at both joining ends
+    end = CAP_END
     xs = [-8, -6.2, -4.3, -2.2, -0.2, 1.9, 4.1, 6.1, 8]
     grid = []
     for i, x in enumerate(xs):
@@ -577,6 +616,8 @@ def build_cap(rng):
         crag(p, x, y, 0.3, h, r, r * 0.85, rng, lim, n=6)
     for x, h in ((-5.9, 1.3), (-4.9, 0.9), (-1.4, 1.5), (-0.5, 0.9), (2.7, 1.2), (5.0, 1.6), (5.8, 1.0)):     # icicles
         p.solid(tn.ring(x, -7.0, 0.1, 0.3, 0.3, 5), Vector((x, -7.02, -0.35 - h)), ("#CFE6FF", "#E6F3FF", "#9CC0EA"), apex=True, caps=False)
+    for side in (-1, 1):
+        cap_lip(p, side, rng)
     return k
 
 
@@ -1276,24 +1317,41 @@ def build_cliff_corner_in(rng):
     k.place(Matrix.Identity(4))
     for y, z, col in ((SEAM[0][0], 0, SHELL[2]), (SEAM[-1][0], h, ROCKS[1][1])):
         p.poly([(-8, y, z), (y, y, z), (y, -8, z), (8, -8, z), (8, 8, z), (-8, 8, z)], col, hint)
-    # an engaged corner tower of quoins fills the narrow niche and turns the band around
-    a, b = -8 + EDGE, -4.6
-    cbox(p, a, b, a, b, 0, 2.3, STONES[4], 0.25, bottom=False)
-    for i, (z0, z1) in enumerate(zip(COURSES, COURSES[1:])):
-        q = a + 0.42 + rng.uniform(-0.08, 0.08)
-        lx, ly = (0.7, 0.0) if i % 2 else (0.0, 0.7)
-        cbox(p, q, b - lx, q, b - ly, z0 + 0.04, z1 - 0.04, rng.choice(STONES), 0.22, rng.uniform(0.93, 1.08), bottom=False)
-    cbox(p, a + 0.15, b, a + 0.15, b, 11.95, 12.35, GOLD, 0.1)
-    cbox(p, a + 0.35, b, a + 0.35, b, 12.35, 14.0, DARK, 0.05, 1.15, bottom=False)
-    cbox(p, a + 0.15, b, a + 0.15, b, 14.0, 14.4, GOLD, 0.1)
-    cbox(p, a, b, a, b, 14.45, h - TUCK, STONES[0], 0.25, bottom=False)
-    for m in (Matrix.Identity(4), Matrix(((0, 1, 0, 0), (1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))):       # both faces, mirrored at the diagonal
-        k.place(m)
-        diamond(p, -6.1, 13.18, 0.75, a + 0.4)
-        ash(p, -6.9, -4.9, 5.6, 7.6, -5.2, a + 0.16, rng, PALE, 0.25)
+    # a pillar with a broad diagonal front fills the narrow niche and turns the band around
+    e = 8 - EDGE
+
+    def pillar(q, s, z0, z1, cols, c=0.18, tint=1.0):
+        """Block with its outer faces at x = y = -q and the diagonal front at x + y = -s, chamfered top edge."""
+        def ring_(i, z):
+            u, d = q - i, s - 1.41 * i
+            return [Vector((-4.6, -4.6, z)), Vector((-u, -4.6, z)), Vector((-u, u - d, z)), Vector((u - d, -u, z)), Vector((-4.6, -u, z))]
+        low, mid, top = ring_(0, z0), ring_(0, z1 - c), ring_(c, z1)
+        p.solid(low, mid, cols, caps=False, tint=tint)
+        p.solid(mid, top, (cols[1],) * 3, caps=False, tint=tint * 1.12)
+        p.poly(top, cols[1], Vector((-6, -6, z0)), tint=tint)
+        p.poly(low, cols[2], Vector((-6, -6, z1)), tint=tint)
+    pillar(e, 14.75, 0, 1.35, STONES[4], 0.25)
+    pillar(e, 14.5, 1.35, 2.5, STONES[2], 0.25)
+    zs = [2.55, 4.4, 6.1, 7.9, 9.9, 11.9]
+    for i, (z0, z1) in enumerate(zip(zs, zs[1:])):
+        pillar(e - 0.12, 14.1 + 0.12 * (i % 2), z0, z1 - 0.05, STONES[(2, 0, 2, 1, 2)[i]], 0.16, rng.uniform(1.0, 1.1))
+    pillar(e - 0.02, 14.5, 11.95, 12.35, GOLD, 0.1)
+    pillar(e - 0.12, 14.2, 12.35, 14.0, DARK, 0.04, 1.15)
+    pillar(e - 0.02, 14.5, 14.0, 14.4, GOLD, 0.1)
+    pillar(e - 0.1, 14.15, 14.45, h - TUCK, STONES[2], 0.25)
+    k.glow(-7.35, -7.35, 5.2, 3.2, 0.5, light=False)         # warm shine of the signs, no extra light in Studio
+    k.place(turn(-45))                                       # local -Y looks out of the corner; the cell allows |x| + |y| <= 11.24
+    f = -14.1 / math.sqrt(2)
+    plate(p, [(-0.88, 2.95), (0.88, 2.95), (0.88, 7.45), (-0.88, 7.45)], f + 0.3, f - 0.26, GOLD, 0.08)
+    plate(p, [(-0.68, 3.15), (0.68, 3.15), (0.68, 7.25), (-0.68, 7.25)], f, f - 0.30, DARK)
+    for i, z in enumerate((3.4, 4.7, 6.0)):
+        rune(k.neon, 0, z, 1.0, f - 0.30, (6, 1, 5)[i], (AMBER,) * 3)
+    plate(p, [(-0.3, 7.6), (0.3, 7.6), (0.62, 8.25), (-0.62, 8.25)], f + 0.3, f - 0.42, GOLD, 0.1)      # corbel of the lantern
+    diamond(p, 0, 13.18, 0.78, -14.2 / math.sqrt(2), k.neon)
+    snow(p, 0.1, -10.12, 14.4, 0.62, 0.3, 0.3, rng, (-0.8, 0.8, -10.36, -9.8, 15.4), 0.2, 7)
     k.place(Matrix.Identity(4))
-    lim = (a, 0, a, 0, h - TUCK)
-    rocks(p, ((-6.0, -6.0, 0, 4.4, 2.0, 2.0), (-6.9, -6.9, 0, 2.6, 1.2, 1.2)), rng, lim, (0, 1), 0.7)
+    lim = (-e, 0, -e, 0, h - TUCK)
+    rocks(p, ((-7.25, -6.75, 0, 2.5, 0.9, 0.7), (-6.85, -7.45, 0, 1.5, 0.75, 0.55)), rng, lim, (0, 1), 0.6)
     cbox(p, -7.9, -6.7, -7.9, -6.7, 8.2, 8.6, GOLD, 0.1)
     lantern(k, -7.25, -7.25, 8.6, 0.95)
     return k
@@ -1627,7 +1685,7 @@ def build_tile_rock(rng):
 
 def build_tile_snow(rng):
     k = Kit()
-    tile_grid(k.body, rng, 5, 0.3, ["#E6EEFC", "#DDE7FA", "#EDF3FE"], SNOW[0], 0.02)
+    tile_grid(k.body, rng, 5, 0.3, ["#DCE6F8", "#D3DFF5", "#E4ECFB"], SNOW[0], 0.02)      # around the side colour of SNOW, so mounds and caps stay the brightest snow
     return k
 
 
@@ -1861,21 +1919,21 @@ CLIFF_WITH = ["env-toydwarf-cliff-corner-out", "env-toydwarf-cliff-cap-snow", "e
 
 ASSETS = {
     "cliff-wall-a": dict(fn=build_cliff_wall, seed=1201, cat="terrain", sub="cliff", grid="16-stud grid",
-        summary="Toy dwarf cliff wall A: straight 32 x 16 stud cliff module, dressed granite masonry with a gold rune band broken by rough living rock, snow on the ledges and one amber wall lantern.",
+        summary="Toy dwarf cliff wall A: long straight cliff module, dressed granite masonry with a gold rune band broken by rough living rock, snow on the ledges and one amber wall lantern.",
         tags=["cliff", "wall", "granite", "masonry", "modular", "lantern"], ground="flat ground or on top of another cliff level; back against the mountain", with_=CLIFF_WITH,
         fit={"W": 32, "H": 16, "depth": 16, "levels": 1, "seamFaces": ["x-", "x+"]}, col=[box("cliff", [32.0, 14.6, 16.0], [0, 0.7, 8.0])],
         colnote="one box to y = -6.6; rocks and stones that stand further out are not collidable"),
     "cliff-corner-out": dict(fn=build_cliff_corner, seed=1202, cat="terrain", sub="cliff", grid="16-stud grid",
-        summary="Toy dwarf outer cliff corner: 16 x 16 stud module with big quoins, a wrapped gold rune band, rough rock and a corner lantern; joins a wall on its left and a wall turned by 90 degrees behind it.",
+        summary="Toy dwarf outer cliff corner: module with big quoins, a wrapped gold rune band, rough rock and a corner lantern; joins a wall on its left and a wall turned by 90 degrees behind it.",
         tags=["cliff", "corner", "granite", "masonry", "modular", "lantern"], ground="flat ground or on top of another cliff level", with_=["env-toydwarf-cliff-wall-a", "env-toydwarf-cliff-cap-snow"],
         fit={"W": 16, "H": 16, "depth": 16, "levels": 1, "seamFaces": ["x-", "y+"], "exposedFaces": ["-Y", "+X"]}, col=[box("corner", [14.6, 14.6, 16.0], [-0.7, 0.7, 8.0])],
         colnote="one box to 6.6 studs on both exposed faces; rocks further out are not collidable"),
     "cliff-cap-snow": dict(fn=build_cap, seed=1203, cat="terrain", sub="cliff", grid="16-stud grid",
-        summary="Toy snow cap for one 16 stud cliff cell: thick faceted snow with an overhanging lip, icicles and granite tips.",
+        summary="Toy snow cap for one cliff cell: thick faceted snow with overhanging lips at the front and the free ends, icicles and granite tips.",
         tags=["snow", "cap", "cliff", "winter", "modular", "icicle"], ground="flat top of a cliff module; two caps per 32 studs, on an outer corner two crossed caps", with_=["env-toydwarf-cliff-wall-a", "env-toydwarf-cliff-corner-out"],
-        fit={"W": 16, "depth": 16, "contactZ": 0, "sitsOnZ": 16}, col=[box("snow", [16.0, 14.4, 1.6], [0, 0.8, 0.8])], colnote="walkable box; the front lip and the icicles are not collidable"),
+        fit={"W": 16, "depth": 16, "contactZ": 0, "sitsOnZ": 16, "freeEnds": "a snow lip hangs beyond the cell at x- and x+; the next cap and cliff piece of a row hide it"}, col=[box("snow", [16.0, 14.4, 1.6], [0, 0.8, 0.8])], colnote="walkable box; the front lip, the side lips and the icicles are not collidable"),
     "cliff-hall-gate": dict(fn=build_gate, seed=1204, cat="structure", sub="gate", grid="16-stud grid",
-        summary="Toy dwarf hall gate: 32 x 32 stud fortress front with a 14 x 18 stud portal arch, large closed double doors, pillars with navy hammer banners and braziers, a glowing rune lintel, a shield and a lit gallery.",
+        summary="Toy dwarf hall gate: two-level fortress front with a tall portal arch, large closed double doors, pillars with navy hammer banners and braziers, a glowing rune lintel, a shield and a lit gallery.",
         tags=["gate", "portal", "fortress", "hall", "landmark", "banner", "rune", "modular"], ground="flat, in a two-level cliff row", with_=["env-toydwarf-cliff-wall-a", "env-toydwarf-tile-paving", "env-toydwarf-stairs-carved"],
         fit={"W": 32, "H": 32, "depth": 16, "levels": 2, "seamFaces": ["x-", "x+"], "opening": {"width": 14, "height": 18, "springingZ": 11, "shape": "round arch, through passage from y -8 to +8"},
              "doors": {"default": "closed", "collisionProxy": DOOR_COL, "leaves": [
@@ -1883,28 +1941,28 @@ ASSETS = {
                   "swing": f"inwards (towards +y), {'counter-clockwise' if s < 0 else 'clockwise'} seen from above"} for s, t in ((-1, "l"), (1, "r"))]}}, col=GATE_COL,
         colnote="the passage between the bays stays free over the whole depth; arch wedges follow the vault; COL doors blocks the closed doors: remove it or switch it off while they are open; banners, braziers and lanterns are not collidable"),
     "viaduct-span": dict(fn=build_span, seed=1205, cat="structure", sub="bridge", grid="16-stud grid",
-        summary="Toy dwarf viaduct span: 32 stud stone arch with a 16 stud wide paved deck at z 16, stone parapets, gold string course and lantern posts.",
+        summary="Toy dwarf viaduct span: stone arch with a broad paved deck level with one cliff level, stone parapets, gold string course and lantern posts.",
         tags=["bridge", "viaduct", "arch", "stone", "modular", "lantern"], ground="gorge floor or river bed; the deck is level with one cliff level", with_=["env-toydwarf-viaduct-pier", "env-toydwarf-cliff-wall-a"],
         fit={"L": 32, "deckWidth": 16, "deckTopZ": 16, "parapetHeight": 3, "archClear": {"width": 26, "height": 12.6}, "endFaces": ["x-", "x+"]}, col=SPAN_COL,
         colnote="deck, parapets and feet are boxes, arch wedges keep the way under the arch free; lanterns are not collidable"),
     "viaduct-pier": dict(fn=build_pier, seed=1206, cat="structure", sub="bridge", grid="16-stud grid",
-        summary="Toy dwarf viaduct pier: 16 stud long solid pier with the same deck and parapets as the span, a buttress with a navy hammer banner on both sides and four lanterns.",
+        summary="Toy dwarf viaduct pier: solid pier with the same deck and parapets as the span, a buttress with a navy hammer banner on both sides and four lanterns.",
         tags=["bridge", "viaduct", "pier", "stone", "modular", "banner", "lantern"], ground="gorge floor or river bed, between two spans or at a cliff edge", with_=["env-toydwarf-viaduct-span"],
         fit={"L": 16, "deckWidth": 16, "deckTopZ": 16, "parapetHeight": 3, "endFaces": ["x-", "x+"]},
         col=[box("pier", [16.0, 15.2, 16.0], [0, 0, 8.0]), *PARAPETS(16.0), box("buttress front", [9.8, 3.0, 19.5], [0, -8.1, 9.75]), box("buttress rear", [9.8, 3.0, 19.5], [0, 8.1, 9.75])],
         colnote="lanterns, banners and foot rocks are not collidable"),
     "stairs-carved": dict(fn=build_stairs, seed=1207, cat="structure", sub="stairs", grid="16-stud grid",
-        summary="Toy dwarf carved stairs: 16 studs wide, 16 steps rising 16 studs over 32, stepped cheek walls with gold rhombs, four lantern posts and a little snow.",
+        summary="Toy dwarf carved stairs: broad flight that climbs one cliff level, stepped cheek walls with gold rhombs, four lantern posts and a little snow.",
         tags=["stairs", "steps", "granite", "modular", "lantern"], ground="flat; the top end is flush with one cliff level", with_=["env-toydwarf-cliff-wall-a", "env-toydwarf-tile-paving"],
         fit={"W": 16, "rise": 16, "run": 32, "steps": 16, "slopeDeg": 26.565, "clearWidth": 12.8, "topEdge": "y = +16, z = 16"},
         col=[ramp("ramp", -6.4, 6.4, 0.0), ramp("left cheek", -8.0, -6.4, 3.0), ramp("right cheek", 6.4, 8.0, 3.0)],
         colnote="one wedge along the flight instead of stacked boxes, so walking up is smooth; cheek walls are raised wedges; lanterns are not collidable"),
     "rail-straight": dict(fn=build_rail, seed=1208, cat="structure", sub="rail", grid="16-stud grid along y",
-        summary="Toy dwarf mine track, straight: 16 studs long, gauge 4, iron rails on wooden sleepers and granite ballast.",
+        summary="Toy dwarf mine track, straight piece: iron rails on wooden sleepers and granite ballast.",
         tags=["rail", "track", "mine", "wood", "iron", "modular"], ground="flat floor or paving", with_=["env-toydwarf-rail-curve", "env-toydwarf-ore-cart", "env-toydwarf-tile-paving"],
         fit={"L": 16, "gauge": GAUGE, "railTopZ": RAIL_TOP, "axis": "y", "railFaces": ["y-", "y+"]}, col=[box("bed", [7.0, 16.0, 0.4], [0, 0, 0.2])], colnote="low bed only, so players do not trip over rails and sleepers"),
     "ore-cart": dict(fn=build_cart, seed=1209, cat="prop", sub="prop", grid="on the rail, travel along y",
-        summary="Toy dwarf ore cart: flared plank tub with iron straps and gold corners, loaded with granite ore, gold nuggets and blue crystals; gauge 4.",
+        summary="Toy dwarf ore cart: flared plank tub with iron straps and gold corners, loaded with granite ore, gold nuggets and blue crystals; runs on the mine track.",
         tags=["cart", "ore", "mine", "wood", "crystal", "rail"], ground="rail top, or flat ground", with_=["env-toydwarf-rail-straight", "env-toydwarf-ore-crystal-blue"],
         fit={"gauge": GAUGE, "wheelContactZ": 0, "standsOnRailZ": RAIL_TOP, "axis": "y"}, col=[box("cart", [5.4, 7.4, 5.3], [0, 0, 2.65])], colnote="one box to the tub rim; the load is not collidable"),
     "ore-crystal-blue": dict(fn=build_crystal, seed=1210, cat="rock", sub="crystal", grid="free placement",
@@ -1912,46 +1970,46 @@ ASSETS = {
         tags=["crystal", "ore", "blue", "mine", "glow"], ground="rock, cave floor, snow", with_=["env-toydwarf-ore-cart", "env-toydwarf-snow-mound"],
         fit={}, col=[hull("crystal", [[-4.4, -1.8, 0], [4.4, -1.8, 0], [2.5, 3.4, 0], [-2.5, 3.4, 0], [0.3, -2.6, 0], [-3.4, 0.4, 7.2], [3.5, 0.6, 7.6], [0.3, 0.4, 9.4]])], colnote="one hull around the cluster"),
     "tile-paving": dict(fn=build_tile, seed=1211, cat="terrain", sub="ground", grid="8-stud grid, rotate in 90 degree steps",
-        summary="Toy dwarf paving tile: 8 x 8 studs, 0.5 thick, chamfered lavender-grey granite slabs in straight courses, continues on the 8 stud grid.",
+        summary="Toy dwarf paving tile: chamfered lavender-grey granite slabs in straight courses, continues on all sides.",
         tags=["ground", "tile", "paving", "granite", "modular"], ground="flat; tile on the 8-stud grid", with_=["env-toydwarf-cliff-hall-gate", "env-toy-ground-grass", "env-toy-ground-dirt-path"],
         fit={"W": 8, "depth": 8, "thickness": 0.5}, col=[box("tile", [8.0, 8.0, 0.5], [0, 0, 0.25])], colnote="walkable box"),
     "snow-mound": dict(fn=build_mound, seed=1212, cat="terrain", sub="snow", grid="free placement",
-        summary="Toy snow mound: heap of faceted snow lumps with two granite tips, about 10 x 6 x 3 studs.",
+        summary="Toy snow mound: heap of faceted snow lumps with two granite tips.",
         tags=["snow", "mound", "winter", "scatter"], ground="snow, rock, along walls and paths", with_=["env-toydwarf-cliff-wall-a", "env-toy-spruce-a"],
         fit={}, col=[hull("mound", [[-4.2, -1.6, 0], [4.2, -1.6, 0], [3.6, 2.4, 0], [-3.6, 2.2, 0], [-1.4, -0.6, 2.5], [1.6, -0.4, 2.6], [1.4, 1.4, 2.7], [-1.0, 1.4, 2.6]])], colnote="walkable hull"),
     "cliff-wall-b": dict(fn=build_cliff_wall_b, seed=1213, cat="terrain", sub="cliff", grid="16-stud grid",
-        summary="Toy dwarf cliff wall B: straight 32 x 16 stud cliff module of mostly living rock, a high mass on the left and a lower one on the right, between them a small carved facade with two pilasters and a gold rhomb panel; thick snow, no lantern.",
+        summary="Toy dwarf cliff wall B: long straight cliff module of mostly living rock, a high mass on the left and a lower one on the right, between them a small carved facade with two pilasters and a gold rhomb panel; thick snow, no lantern.",
         tags=["cliff", "wall", "granite", "rock", "snow", "modular"], ground="flat ground or on top of another cliff level; back against the mountain", with_=["env-toydwarf-cliff-wall-a", "env-toydwarf-cliff-wall-c", "env-toydwarf-cliff-cap-snow"],
         fit={"W": 32, "H": 16, "depth": 16, "levels": 1, "seamFaces": ["x-", "x+"]}, col=[box("cliff", [32.0, 14.6, 16.0], [0, 0.7, 8.0])],
         colnote="one box to y = -6.6; rocks and stones that stand further out are not collidable"),
     "cliff-wall-c": dict(fn=build_cliff_wall_c, seed=1214, cat="terrain", sub="cliff", grid="16-stud grid",
-        summary="Toy dwarf cliff wall C: straight 16 x 16 stud module, closed masonry with a gold rune band, a middle buttress with a navy hammer banner and a few snowy rocks at the foot; fills 16 stud gaps.",
+        summary="Toy dwarf cliff wall C: short straight module, closed masonry with a gold rune band, a middle buttress with a navy hammer banner and a few snowy rocks at the foot; fills short gaps in a row.",
         tags=["cliff", "wall", "granite", "masonry", "banner", "modular"], ground="flat ground or on top of another cliff level; back against the mountain", with_=["env-toydwarf-cliff-wall-a", "env-toydwarf-cliff-wall-b", "env-toydwarf-cliff-cap-snow"],
         fit={"W": 16, "H": 16, "depth": 16, "levels": 1, "seamFaces": ["x-", "x+"]}, col=[box("cliff", [16.0, 14.6, 16.0], [0, 0.7, 8.0])],
         colnote="one box to y = -6.6; buttress, banner and rocks further out are not collidable"),
     "cliff-corner-in": dict(fn=build_cliff_corner_in, seed=1215, cat="terrain", sub="cliff", grid="16-stud grid",
-        summary="Toy dwarf inner cliff corner: 16 x 16 stud module for a concave 90 degree turn, an engaged corner tower of quoins with gold bands and a lantern; joins a wall on its left and a wall turned by -90 degrees in front of it.",
+        summary="Toy dwarf inner cliff corner: module for a concave 90 degree turn, a diagonal corner pillar with gold bands, a glowing rune panel and a lantern; joins a wall on its left and a wall turned by -90 degrees in front of it.",
         tags=["cliff", "corner", "granite", "masonry", "modular", "lantern"], ground="flat ground or on top of another cliff level", with_=["env-toydwarf-cliff-wall-a", "env-toydwarf-cliff-cap-snow"],
         fit={"W": 16, "H": 16, "depth": 16, "levels": 1, "seamFaces": ["x-", "y-"], "exposedFaces": ["-Y", "-X"], "snowCaps": "two crossed caps: one unturned, one turned by -90 degrees and 0.12 higher"},
-        col=[box("rear", [16.0, 14.6, 16.0], [0, 0.7, 8.0]), box("side", [14.6, 1.4, 16.0], [0.7, -7.3, 8.0])], colnote="two boxes that leave the niche of 1.4 studs free; the corner tower is not collidable"),
+        col=[box("rear", [16.0, 14.6, 16.0], [0, 0.7, 8.0]), box("side", [14.6, 1.4, 16.0], [0.7, -7.3, 8.0])], colnote="two boxes that leave the niche of 1.4 studs free; the corner pillar is not collidable"),
     **{f"cliff-end-{t}": dict(fn=lambda rng, s=s: cliff_end(rng, s), seed=seed, cat="terrain", sub="cliff", grid="16-stud grid",
-        summary=f"Toy dwarf cliff end, {side}: 16 x 16 stud module that closes a row at its {side} end, masonry breaks up into high living rock with snow; joins only at its {other} side, one lantern.",
+        summary=f"Toy dwarf cliff end, {side}: module that closes a row at its {side} end, masonry breaks up into high living rock with snow; joins only at its {other} side, one lantern.",
         tags=["cliff", "end", "granite", "rock", "snow", "modular", "lantern"], ground="flat ground or on top of another cliff level; free end of a row", with_=["env-toydwarf-cliff-wall-a", "env-toydwarf-cliff-wall-b", "env-toydwarf-cliff-cap-snow"],
         fit={"W": 16, "H": 16, "depth": 16, "levels": 1, "seamFaces": [face], "freeEnd": free, "mirrorOf": f"env-toydwarf-cliff-end-{'l' if t == 'r' else 'r'}"},
         col=[box("end", [15.0, 14.6, 16.0], [-0.5 * s, 0.7, 8.0])], colnote="one box to 7 studs at the free end; rocks further out are not collidable")
        for t, s, seed, side, other, face, free in (("l", -1, 1216, "left", "right", "x+", "x-"), ("r", 1, 1217, "right", "left", "x-", "x+"))},
     "cliff-window": dict(fn=build_cliff_window, seed=1218, cat="structure", sub="cliff", grid="16-stud grid",
-        summary="Toy dwarf cliff window: 16 x 16 stud cliff module with a lit amber double window on a common sill between two pilasters, gold rune band and snow.",
+        summary="Toy dwarf cliff window: short cliff module with a lit amber double window on a common sill between two pilasters, gold rune band and snow.",
         tags=["cliff", "window", "granite", "masonry", "modular", "light"], ground="flat ground or on top of another cliff level; back against the mountain", with_=["env-toydwarf-cliff-wall-a", "env-toydwarf-cliff-rune", "env-toydwarf-cliff-cap-snow"],
         fit={"W": 16, "H": 16, "depth": 16, "levels": 1, "seamFaces": ["x-", "x+"]}, col=[box("cliff", [16.0, 14.6, 16.0], [0, 0.7, 8.0])],
         colnote="one box to y = -6.6; the windows are closed, sill and pilasters further out are not collidable"),
     "cliff-rune": dict(fn=build_cliff_rune, seed=1219, cat="structure", sub="cliff", grid="16-stud grid",
-        summary="Toy dwarf rune cliff: 16 x 16 stud cliff module with a large gold-framed stone tablet, eight glowing angular signs and a glowing rhomb.",
+        summary="Toy dwarf rune cliff: short cliff module with a large gold-framed stone tablet, eight glowing angular signs and a glowing rhomb.",
         tags=["cliff", "rune", "granite", "masonry", "modular", "glow", "landmark"], ground="flat ground or on top of another cliff level; back against the mountain", with_=["env-toydwarf-cliff-wall-a", "env-toydwarf-cliff-window", "env-toydwarf-cliff-cap-snow"],
         fit={"W": 16, "H": 16, "depth": 16, "levels": 1, "seamFaces": ["x-", "x+"]}, col=[box("cliff", [16.0, 14.6, 16.0], [0, 0.7, 8.0])],
         colnote="one box to y = -6.6; the tablet further out is not collidable"),
     "cliff-mine-gate": dict(fn=build_mine_gate, seed=1220, cat="structure", sub="gate", grid="16-stud grid",
-        summary="Toy dwarf mine gate: 32 x 32 stud cliff front over two levels with a stone portal, a heavy timber frame, lanterns, braziers and a glowing rune lintel; a 16 x 16 stud tunnel runs through, 13.2 studs clear between the posts.",
+        summary="Toy dwarf mine gate: cliff front over two levels with a stone portal, a heavy timber frame, lanterns, braziers and a glowing rune lintel; an open tunnel with room for the mine track runs through.",
         tags=["gate", "mine", "portal", "tunnel", "timber", "rune", "modular", "landmark"], ground="flat, in a two-level cliff row; track gauge 4 runs through along y", with_=["env-toydwarf-rail-straight", "env-toydwarf-ore-cart", "env-toydwarf-cliff-wall-a"],
         fit={"W": 32, "H": 32, "depth": 16, "levels": 2, "seamFaces": ["x-", "x+"],
              "occupiesLevels": "two cliff levels (z 0 to 32): the opening lies in the lower one, portal head and rock in the upper one; put two stacked walls beside it",
@@ -1963,55 +2021,55 @@ ASSETS = {
              box("left post", [2.0, 2.0, 14.4], [-7.6, -7.0, 7.2]), box("right post", [2.0, 2.0, 14.4], [7.6, -7.0, 7.2]), box("lintel", [21.0, 2.0, 4.6], [0, -7.0, 16.7])],
         colnote="passage 12 x 11 stays free; inner timber sets, braces, braziers and lanterns are not collidable"),
     "viaduct-end": dict(fn=build_viaduct_end, seed=1221, cat="structure", sub="bridge", grid="2 studs long, between a viaduct cell and a cliff cell",
-        summary="Toy dwarf viaduct end: abutment 2 studs long that carries the deck from the last viaduct piece to the top edge of a cliff wall, with gold-banded end posts and two lanterns.",
+        summary="Toy dwarf viaduct end: short abutment that carries the deck from the last viaduct piece to the top edge of a cliff wall, with gold-banded end posts and two lanterns.",
         tags=["bridge", "viaduct", "abutment", "stone", "modular", "lantern"], ground="foot of the cliff wall that carries the bridge head", with_=["env-toydwarf-viaduct-span", "env-toydwarf-viaduct-pier", "env-toydwarf-cliff-wall-c"],
         fit={"L": 2, "deckWidth": 16, "deckTopZ": 16, "parapetHeight": 3, "endFaces": ["x-"], "cliffEdge": {"x": 1.0, "z": 16.0, "meets": "top edge of a cliff piece (y = -6, z = 16)"},
              "placement": "in front of an unturned cliff piece at (x, y, z): put it at (x, y - 7, z), turned by +90 degrees; the viaduct cell ends at y - 8",
              "noSnowCapBehind": "leave out cliff-cap-snow on the cells behind the bridge head: the walkway is the cliff top at z = 16; lay paving there only outside the deck, flush at z = 16"},
         col=[box("abutment", [2.0, 17.2, 16.0], [0, 0, 8.0]), box("post front", [1.9, 2.4, 4.75], [0, -7.45, 18.375]), box("post rear", [1.9, 2.4, 4.75], [0, 7.45, 18.375])], colnote="lanterns are not collidable"),
     "stairs-landing": dict(fn=build_landing, seed=1222, cat="structure", sub="stairs", grid="16-stud grid",
-        summary="Toy dwarf stairs landing: 16 x 16 stud platform, 16 high, paved top, open at the front and the right, stone parapets on the other two sides, one lantern.",
+        summary="Toy dwarf stairs landing: platform one cliff level high, paved top, open at the front and the right, stone parapets on the other two sides, one lantern.",
         tags=["stairs", "landing", "platform", "granite", "modular", "lantern"], ground="flat, at the top end of a flight", with_=["env-toydwarf-stairs-carved", "env-toydwarf-cliff-wall-a"],
         fit={"W": 16, "depth": 16, "H": 16, "topZ": 16, "openSides": ["y-", "x+"], "parapetSides": ["x-", "y+"], "parapetHeight": 3, "placement": "a flight arrives at y = -8 (stairs centre 24 studs in front); turned by -90 degrees the open sides are x- and y-"},
         col=[box("platform", [16.0, 16.0, 16.0], [0, 0, 8.0]), box("parapet left", [1.5, 16.0, 3.0], [-7.25, 0, 17.5]), box("parapet rear", [16.0, 1.5, 3.0], [0, 7.25, 17.5]), box("corner post", [1.5, 1.5, 2.4], [7.25, -7.25, 17.2])],
         colnote="the lantern is not collidable"),
     "tile-rock": dict(fn=build_tile_rock, seed=1223, cat="terrain", sub="ground", grid="8-stud grid, rotate in 90 degree steps",
-        summary="Toy rock ground tile: 8 x 8 studs, 0.5 thick, rough faceted lavender-grey rock with loose slabs; all edges at 0.5, continues in any rotation.",
+        summary="Toy rock ground tile: rough faceted lavender-grey rock with loose slabs; continues in any rotation.",
         tags=["ground", "tile", "rock", "rough", "modular"], ground="flat; tile on the 8-stud grid", with_=["env-toydwarf-tile-paving", "env-toydwarf-tile-snow", "env-toydwarf-rock-snow-small"],
         fit={"W": 8, "depth": 8, "thickness": 0.5}, col=[box("tile", [8.0, 8.0, 0.5], [0, 0, 0.25])], colnote="walkable box"),
     "tile-snow": dict(fn=build_tile_snow, seed=1224, cat="terrain", sub="ground", grid="8-stud grid, rotate in 90 degree steps",
-        summary="Toy snow ground tile: 8 x 8 studs, 0.5 thick, softly faceted snow; all edges at 0.5, continues in any rotation.",
+        summary="Toy snow ground tile: softly faceted snow; continues in any rotation.",
         tags=["ground", "tile", "snow", "winter", "modular"], ground="flat; tile on the 8-stud grid", with_=["env-toydwarf-tile-rock", "env-toydwarf-snow-mound", "env-toydwarf-rock-snow-large"],
         fit={"W": 8, "depth": 8, "thickness": 0.5}, col=[box("tile", [8.0, 8.0, 0.5], [0, 0, 0.25])], colnote="walkable box"),
     "rail-curve": dict(fn=build_rail_curve, seed=1225, cat="structure", sub="rail", grid="16-stud grid",
-        summary="Toy dwarf mine track, curve: 90 degree turn in one 16 stud cell, gauge 4, centre line radius 8, iron rails on wooden sleepers and granite ballast.",
+        summary="Toy dwarf mine track, curve: 90 degree turn in one cell, iron rails on wooden sleepers and granite ballast.",
         tags=["rail", "track", "mine", "curve", "wood", "iron", "modular"], ground="flat floor or paving", with_=["env-toydwarf-rail-straight", "env-toydwarf-ore-cart"],
         fit={"L": 16, "gauge": GAUGE, "railTopZ": RAIL_TOP, "radius": CURVE_R, "arcCentre": [8, -8], "railFaces": ["y-", "x+"]},
         col=[hull("bed 1", [[x, y, z] for x, y in ((-3.6, -8), (3.6, -8), (4.5, -5.4), (-2.6, -3.2)) for z in (0, 0.4)]), hull("bed 2", [[x, y, z] for x, y in ((4.5, -5.4), (-2.6, -3.2), (3.2, 2.6), (5.4, -4.5)) for z in (0, 0.4)]),
              hull("bed 3", [[x, y, z] for x, y in ((8, -3.6), (8, 3.6), (3.2, 2.6), (5.4, -4.5)) for z in (0, 0.4)])], colnote="low bed only in three flat hulls, so players do not trip over rails and sleepers"),
     "crane": dict(fn=build_crane, seed=1226, cat="structure", sub="prop", grid="free placement",
-        summary="Toy dwarf mine crane: timber A-frame on a stone plinth, slanting jib to the front, winch with rope and an ore crate hanging on the hook, about 16 studs high.",
+        summary="Toy dwarf mine crane: timber A-frame on a stone plinth, slanting jib to the front, winch with rope and an ore crate hanging on the hook.",
         tags=["crane", "mine", "wood", "rope", "winch", "crate", "ore"], ground="flat floor, paving, quay or mine yard", with_=["env-toydwarf-ore-cart", "env-toydwarf-rail-straight", "env-toydwarf-cliff-mine-gate"],
         fit={"hookAt": [0, -9.35, 3.3], "loadClearanceBelow": 3.3}, col=[box("plinth", [6.6, 7.2, 1.6], [0, 0.7, 0.8]), hull("frame", [[-2.0, -0.9, 1.6], [2.0, -0.9, 1.6], [-2.0, 4.0, 1.6], [2.0, 4.0, 1.6], [-1.2, -0.3, 12.3], [1.2, -0.3, 12.3], [-1.2, 1.0, 12.3], [1.2, 1.0, 12.3]])],
         colnote="plinth and frame only; jib, ropes and the hanging crate are not collidable"),
     "ore-iron": dict(fn=build_ore_iron, seed=1227, cat="rock", sub="ore", grid="free placement",
-        summary="Toy iron ore: granite blocks with rust-red and steel-grey lumps of ore, about 9 x 6 x 6 studs.",
+        summary="Toy iron ore: granite blocks with rust-red and steel-grey lumps of ore.",
         tags=["ore", "iron", "rock", "mine", "resource"], ground="rock, cave floor, mine yard", with_=["env-toydwarf-ore-cart", "env-toydwarf-ore-gold", "env-toydwarf-tile-rock"],
         fit={}, col=[hull("ore", [[-4.2, -1.8, 0], [4.2, -1.8, 0], [3.4, 2.0, 0], [-3.4, 2.4, 0], [0.4, -2.9, 0], [-2.2, -0.6, 4.4], [0.8, -0.6, 4.6], [-0.6, 1.8, 4.6], [3.2, 0.2, 3.4]])], colnote="one hull around the group"),
     "ore-gold": dict(fn=build_ore_gold, seed=1228, cat="rock", sub="ore", grid="free placement",
-        summary="Toy gold ore: granite blocks with stepped gold cubes, about 9 x 6 x 6 studs.",
+        summary="Toy gold ore: granite blocks with stepped gold cubes.",
         tags=["ore", "gold", "rock", "mine", "resource", "treasure"], ground="rock, cave floor, mine yard", with_=["env-toydwarf-ore-cart", "env-toydwarf-ore-iron", "env-toydwarf-tile-rock"],
         fit={}, col=[hull("ore", [[-4.2, -1.8, 0], [4.2, -1.6, 0], [3.4, 2.2, 0], [-3.2, 2.2, 0], [-0.4, -2.9, 0], [-0.8, -0.6, 4.9], [1.8, -0.4, 5.0], [0.6, 1.9, 4.8], [-3.0, 0.2, 3.6]])], colnote="one hull around the group"),
     "ore-crystal-amber": dict(fn=build_crystal_amber, seed=1229, cat="rock", sub="crystal", grid="free placement",
-        summary="Toy amber ore crystal: large cluster of fourteen broad golden six-sided crystals on granite, up to about 12 studs high, the small ones glowing.",
+        summary="Toy amber ore crystal: large cluster of fourteen broad golden six-sided crystals on granite, the small ones glowing.",
         tags=["crystal", "ore", "amber", "gold", "mine", "glow"], ground="rock, cave floor, snow", with_=["env-toydwarf-ore-crystal-blue", "env-toydwarf-ore-gold", "env-toydwarf-tile-rock"],
         fit={}, col=[hull("crystal", [[-5.8, -2.0, 0], [5.8, -1.8, 0], [3.4, 4.0, 0], [-3.4, 4.0, 0], [0.6, -4.0, 0], [-5.0, -0.2, 7.0], [4.6, 0.4, 7.4], [-1.4, 0.7, 11.8], [1.4, 3.2, 6.4]])], colnote="one hull around the cluster"),
     "rock-snow-small": dict(fn=build_rock_snow_small, seed=1230, cat="rock", sub="rock", grid="free placement",
-        summary="Toy small snowy rock: one granite block with three smaller pieces, a snow blanket on top, about 6 x 4 x 4 studs.",
+        summary="Toy small snowy rock: one granite block with three smaller pieces, a snow blanket on top.",
         tags=["rock", "snow", "granite", "winter", "scatter"], ground="snow, rock, along walls and paths", with_=["env-toydwarf-rock-snow-large", "env-toydwarf-snow-mound", "env-toy-spruce-a"],
         fit={}, col=[hull("rock", [[-2.8, -1.0, 0], [2.6, -1.4, 0], [1.8, 1.8, 0], [-1.6, 1.8, 0], [-1.0, -0.6, 3.0], [1.4, -0.6, 3.1], [1.0, 1.2, 3.1], [-0.8, 1.2, 3.0]])], colnote="one hull"),
     "rock-snow-large": dict(fn=build_rock_snow_large, seed=1231, cat="rock", sub="rock", grid="free placement",
-        summary="Toy large snowy rock group: three high granite blocks with fallen pieces and thick snow blankets, about 15 x 10 x 11 studs.",
+        summary="Toy large snowy rock group: three high granite blocks with fallen pieces and thick snow blankets.",
         tags=["rock", "snow", "granite", "winter", "boulder", "landmark"], ground="snow, rock, foot of cliffs", with_=["env-toydwarf-rock-snow-small", "env-toydwarf-snow-mound", "env-toydwarf-cliff-wall-b"],
         fit={}, col=[hull("main block", [[-4.4, -2.4, 0], [3.0, -2.6, 0], [3.0, 4.0, 0], [-4.4, 4.0, 0], [-3.4, -1.4, 9.8], [1.8, -1.4, 9.8], [1.8, 3.0, 9.8], [-3.4, 3.0, 9.8]]), hull("right block", [[0.4, -2.6, 0], [6.6, -2.4, 0], [6.4, 3.0, 0], [1.0, 3.6, 0], [1.4, -1.6, 7.0], [5.4, -1.6, 7.0], [5.4, 2.0, 7.0], [1.4, 2.0, 7.0]]),
                       hull("left block", [[-7.2, -2.0, 0], [-1.8, -2.6, 0], [-2.0, 3.2, 0], [-6.4, 2.4, 0], [-6.2, -1.4, 5.8], [-2.8, -1.4, 5.8], [-2.8, 1.6, 5.8], [-6.2, 1.6, 5.8]])], colnote="three hulls; small pieces at the foot are not collidable"),
@@ -2083,6 +2141,36 @@ def joining_faces(aid, kit, fit):
         if not edge["verticesStuds"] or max(q.x for q in verts) > edge["x"] + 1e-4:
             raise SystemExit(f"{aid}: no flush edge at x = {edge['x']}, z = {edge['z']}")
     return faces
+
+
+def check_cap(aid, kit, fit):
+    """Records section and lips of the snow cap and proves on the mesh that in a row the next cap and cliff hide each lip."""
+    verts = [q for pts, _ in kit.body.faces for q in pts]
+    fit["endSection"] = {"outlineStuds": [list(q) for q in CAP_SECTION], "wallFront": [SEAM[-1][0], 0]}
+    for side, face in ((-1, "x-"), (1, "x+")):
+        want = ordered((side * 8.0, y, z) for y, z in CAP_SECTION)
+        got = ordered(q for q in verts if abs(q.x - side * 8) < 1e-4)
+        if got != want:
+            raise SystemExit(f"{aid}: end {face} differs from the shared section")
+        fit["endSection"][face] = got
+        fit.setdefault("sideLips", {})[face] = ordered(q for q in verts if q.x * side > 8 + 1e-4)
+    slab = [pts for pts, _ in kit.body.faces if max(abs(q.x) for q in pts) < 8 + 1e-4]
+    tree = BVHTree.FromPolygons([q for pts in slab for q in pts], [tuple(range(sum(map(len, slab[:i])), sum(map(len, slab[:i + 1])))) for i in range(len(slab))])
+    for pts, _ in kit.body.faces:
+        side = 1 if max(q.x for q in pts) > 8 + 1e-4 else -1 if min(q.x for q in pts) < -8 - 1e-4 else 0
+        if not side:
+            continue
+        c = sum(pts, Vector()) / len(pts)
+        for q in [*pts, c, *((a + b) / 2 for a, b in zip(pts, pts[1:] + pts[:1])), *((a + c) / 2 for a in pts)]:
+            if q.x * side <= 8 or q.z < 0 and q.y > SEAM[-1][0]:
+                continue                                     # inside the own cell or in the next cliff piece
+            for dz in (0.0, 0.12):                           # crossed caps on a corner lie 0.12 higher than the next one
+                n = Vector((q.x - side * 16, q.y, q.z + dz))
+                if n.y > SEAM[-1][0] and n.z < 0.01:
+                    continue
+                up, down = tree.ray_cast(n, (0, 0, 1))[0], tree.ray_cast(n, (0, 0, -1))[0]
+                if not up or not down:
+                    raise SystemExit(f"{aid}: lip point {tuple(q)} shows inside a row (cap {dz} higher)")
 
 
 def check_doors(aid, kit, doors):
@@ -2187,11 +2275,14 @@ def main():
         if "opening" in cfg["fit"]:
             check_opening(aid, kit, cfg["fit"]["opening"])
             cfg["fit"]["opening"]["meshChecked"] = True
+        if "sitsOnZ" in cfg["fit"]:
+            check_cap(aid, kit, cfg["fit"])
         if "doors" in cfg["fit"]:
             check_doors(aid, kit, cfg["fit"]["doors"])
         objs = emit(kit, aid)
         spec = spec_for(aid, cfg, kit, objs, faces)
-        bpy.ops.wm.save_as_mainfile(filepath=str(REPO / "assets" / "source" / f"{aid}.blend"))
+        if "--json-only" not in argv:
+            bpy.ops.wm.save_as_mainfile(filepath=str(REPO / "assets" / "source" / f"{aid}.blend"))
         tn.write_json(REPO / "assets" / "specs" / f"{aid}.json", spec)
         tn.write_json(REPO / "assets" / "catalog" / "models" / f"{aid}.json", sidecar_for(aid, cfg))
         print(aid, [m["triangles"] for m in spec["modules"]], spec["boundsStuds"])
