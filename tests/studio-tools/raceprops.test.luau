@@ -151,6 +151,7 @@ for key, row in pairs(data.pieces) do
 			key .. ": spec wiring equals the data",
 			w ~= nil
 				and w.key == key
+				and w.kind == row.kind
 				and #w.leaves == #row.leaves
 				and w.frontStudio == data.front
 				and math.abs(w.leaves[1].hinge[3] - row.leaves[1].hinge[3]) < 1e-3
@@ -170,8 +171,18 @@ lid.Name = "env-orc-prop-chest | MOD Leaf Lid"
 lid.Parent = model
 local center = CFrame.new(50, row.bounds.size[2] / 2 + 5, 20)
 local box: { any } = { center, v3(row.bounds.size) }
-roblox.implementMethod("Model", "GetBoundingBox", function()
+local pivot: { any } = { CFrame.identity }
+roblox.implementMethod("Model", "GetBoundingBox", function(self: any)
+	for _, child in ipairs(self:GetChildren()) do
+		if string.sub(child.Name, 1, 6) == "Stand " then
+			-- like Studio: stand-ins count into the bounding box, so a second apply would fail on a grown box
+			return box[1], box[2] + Vector3.new(1, 1, 1)
+		end
+	end
 	return box[1], box[2]
+end)
+roblox.implementMethod("Model", "GetPivot", function()
+	return pivot[1]
 end)
 local tags: { [any]: { [string]: boolean } } = {}
 local services = {
@@ -207,6 +218,35 @@ check(
 	"stand-in inside the model, invisible, not Collider",
 	stand ~= nil and stand.Transparency == 1 and stand.CanCollide and model:FindFirstChild("Collider") == nil
 )
+local cf = model:GetAttribute("ContainerFront")
+check(
+	"ContainerFront set for -Z with identity pivot",
+	cf ~= nil and (cf - Vector3.new(0, 0, -1)).Magnitude < 1e-3
+)
+-- idempotent: a second apply (stand-ins now in the bounding box) succeeds, one stand per row, one Hinge per leaf
+local ok2, err2 = wire.apply(model, "orc-chest", services)
+check("second apply ok " .. tostring(err2), ok2)
+local stands, hinges = 0, 0
+for _, d in ipairs(model:GetDescendants()) do
+	if string.sub(d.Name, 1, 6) == "Stand " then
+		stands += 1
+	elseif d.Name == "Hinge" then
+		hinges += 1
+	end
+end
+check(
+	"one stand per row and one Hinge per leaf after two applies",
+	stands == #row.stand and hinges == #row.leaves
+)
+-- turned pivot: ContainerFront is the front in pivot space
+pivot[1] = CFrame.Angles(0, math.rad(90), 0)
+box[1] = CFrame.new(50, row.bounds.size[2] / 2 + 5, 20)
+local ok3 = wire.apply(model, "orc-chest", services)
+local want = pivot[1]:VectorToObjectSpace(box[1]:VectorToWorldSpace(Vector3.new(0, 0, -1)))
+local cf3 = model:GetAttribute("ContainerFront")
+check("ContainerFront follows a turned pivot", ok3 and cf3 ~= nil and (cf3 - want).Magnitude < 1e-3)
+pivot[1] = CFrame.identity
+
 local bad, badErr = wire.apply(model, "orc-nothing", services)
 check("unknown piece refused", bad == false and badErr ~= nil)
 
@@ -254,6 +294,7 @@ check(
 		and dres.leaves[1].mode == "drawer"
 		and dres.leaves[2].mode == "drawer"
 		and dres.leaves[3].mode == "drawer"
+		and dres.kind == "drawers"
 		and dres.leaves[1].slide < 0
 		and dres.leaves[1].slide == dres.leaves[2].slide
 		and dres.leaves[2].slide == dres.leaves[3].slide

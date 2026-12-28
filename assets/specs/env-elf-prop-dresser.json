@@ -156,14 +156,14 @@
     "studioStatus": "built only: not uploaded, not imported into Studio, not placed, not walk-tested; the vertex colour imports grey in Studio, set MeshPart.Color white"
   },
   "exportVertexColor": true,
-  "reviewStatus": "built only; renders reviewed 2026-12-28 by the building agent: front, side, rear and three-quarter views (closed and open) compared with the private sheet (row Dekoration & Innenausstattung); toy block shapes, simpler than the painted sheet",
+  "reviewStatus": "built only; renders re-reviewed 2026-12-28 by the building agent after the palette, AO and chest-wall fix (honey wood, sage green, gold trim; finial is thin): front, side, rear and three-quarter views (closed and open) compared with the private sheet (row Dekoration & Innenausstattung); toy block shapes, simpler than the painted sheet",
   "wiring": {
     "key": "elf-dresser",
     "dataFile": "tools/studio/race_props_data.luau",
     "frontStudio": "-Z",
     "frontStudioStatus": "UNVERIFIED",
     "openable": true,
-    "kind": "dresser",
+    "kind": "drawers",
     "label": "Kommode",
     "leaves": [
       {

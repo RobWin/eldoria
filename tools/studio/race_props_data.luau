@@ -82,7 +82,7 @@ return {
 			},
 		},
 		["elf-dresser"] = {
-			asset = "env-elf-prop-dresser", race = "elf", kind = "dresser", label = "Kommode", openable = true,
+			asset = "env-elf-prop-dresser", race = "elf", kind = "drawers", label = "Kommode", openable = true,
 			bounds = { size = { 3.9, 4.3, 2.2 }, center = { 0, 2.15, -0.05 } }, backSwing = 0,
 			leaves = {
 				{ name = "LeafDrawer1", mesh = "Leaf Drawer 1", mode = "drawer", hinge = { 0, 0.95, -1 }, slide = -1 },

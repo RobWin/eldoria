@@ -6,7 +6,7 @@
 	  Wire.apply(model, "orc-chest")      model = the inserted Model; edit mode; idempotent (a second call replaces what the first made)
 
 	Sets: Leaf parts renamed to the row name (LeafLid, ...), anchored, an Attachment "Hinge" at the hinge point of the data, HingeSign, SlideDistance, OpenAngle on the model (taken from the first leaf: one model has one mode and one angle),
-	attributes ContainerKind, ContainerLabel (German), Doorway = false, tag EldoriaPlacedContainer, and only for pieces with leaves the tag EldoriaOpenable.
+	attributes ContainerKind, ContainerLabel (German), ContainerFront (front vector in the pivot frame), Doorway = false, tag EldoriaPlacedContainer, and only for pieces with leaves the tag EldoriaOpenable.
 	Adds invisible collision stand-ins INSIDE the model (never named "Collider"). The piece frame is computed from the model's bounding box and the data bounds (so the
 	importer pivot does not matter); the model must be unrotated apart from yaw. UNVERIFIED in Studio: the front direction (data.front) and the import itself.
 ]]
@@ -106,6 +106,12 @@ function Wire.apply(model: Model, key: string, services: any?): (boolean, string
 		return false, "unknown piece " .. key
 	end
 	local collection = (services and services.CollectionService) or game:GetService("CollectionService")
+	-- idempotent: old stand-ins must not grow the bounding box of a second call
+	for _, old in ipairs(model:GetChildren()) do
+		if string.sub(old.Name, 1, #Wire.STAND_PREFIX) == Wire.STAND_PREFIX then
+			old:Destroy()
+		end
+	end
 	local boxCFrame, boxSize = model:GetBoundingBox()
 	local frame, err = Wire.frameOf(row, boxCFrame, boxSize)
 	if frame == nil then
@@ -123,11 +129,9 @@ function Wire.apply(model: Model, key: string, services: any?): (boolean, string
 		parts[leaf.name], cframes[leaf.name] = part, part.CFrame
 	end
 	local plan = Wire.plan(row, frame, cframes)
-	for _, old in ipairs(model:GetChildren()) do
-		if string.sub(old.Name, 1, #Wire.STAND_PREFIX) == Wire.STAND_PREFIX then
-			old:Destroy()
-		end
-	end
+	-- ContainerFront is read by src/server/PlacedContainers.luau in the frame of the model pivot
+	local fvec = v3(Data.frontVector)
+	model:SetAttribute("ContainerFront", model:GetPivot():VectorToObjectSpace(frame:VectorToWorldSpace(fvec)))
 	for _, entry in ipairs(plan.leaves) do
 		local part = parts[entry.name]
 		part.Name = entry.name

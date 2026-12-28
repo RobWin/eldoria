@@ -322,7 +322,7 @@ ITEMS = {
         sheet='row "Dekoration & Innenausstattung": Schrank / Regal as a closed cabinet',
     ),
     "dresser": Item(
-        "dresser", "dresser", "Kommode", "dresser", (3.9, 2.1, 4.3),
+        "dresser", "dresser", "Kommode", "drawers", (3.9, 2.1, 4.3),
         "Elf dresser: low pale wood dresser on a warm plinth with green edge strips, three separate drawers with green insets and gold leaf pulls that slide out to the front, "
         "and a pot, a jar and a book on top",
         "three drawer fronts with gold leaf pulls",

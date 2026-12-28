@@ -72,7 +72,7 @@ blender --background --factory-startup --python-exit-code 1 --python tools/gen/r
 ## Wiring in Studio (after an upload and an insert)
 
 `Wire.apply(model, "orc-chest")` names the leaf `LeafLid`, adds the `Hinge` attachment, `HingeSign`, `SlideDistance`, sets `ContainerKind`, `ContainerLabel` (German),
-`Doorway = false`, tags `EldoriaPlacedContainer` (and `EldoriaOpenable` only when there is a leaf) and adds invisible stand-in boxes inside the model (never named `Collider`).
+`Doorway = false`, `ContainerFront` (the front vector in the frame of the model pivot, always set, also for -Z), tags `EldoriaPlacedContainer` (and `EldoriaOpenable` only when there is a leaf) and adds invisible stand-in boxes inside the model (never named `Collider`).
 The piece frame comes from the model's bounding box and the data bounds, so an importer pivot offset does not move the hinge. The server must still register a container in
 `src/server/ContainerAccess.luau` (docs/OPENABLES.md); this tool does not do that.
 
@@ -84,5 +84,5 @@ The meshes are authored with the front at Blender -Y. The data assumes the front
 
 ## Known limits
 
-Not checked: upload, Studio import (vertex colour imports grey: set MeshPart.Color white), the stand-in collision, the server registration, any walk test. The
+Not checked: upload, Studio import (vertex colour imports grey: set MeshPart.Color white), the stand-in collision, any walk test. Known limit: wire before turning the model, and the orientation of `GetBoundingBox` is unverified. The
 shelf and the rack are flat-shaded toy shapes; the black corner patches on chamfered blocks are shading of the kit's `cb` corners (not fixed; the dwarf props use lighter iron so they show less). The sacks keep their own collision from the kit layout.
