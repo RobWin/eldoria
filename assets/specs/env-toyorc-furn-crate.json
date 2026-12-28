@@ -1,0 +1,125 @@
+{
+  "id": "env-toyorc-furn-crate",
+  "category": "environment",
+  "description": "Orc crate to search: framed planks with rope corners, hinged plank lid with an iron strap, hides inside.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hard limit 3000 triangles per mesh x 2 meshes (docs/TOY-ORC-BUILDINGS.md)",
+  "dimensions": [
+    1.792,
+    1.792,
+    1.822
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "floor point under the middle of the piece; front = -Y; a leaf mesh has its pivot at its hinge",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "Body",
+      "role": "body",
+      "triangles": 1604,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        1.79,
+        1.79,
+        1.61
+      ]
+    },
+    {
+      "name": "LeafLid",
+      "role": "leaf",
+      "triangles": 484,
+      "cell_origin_m": [
+        0.0,
+        0.231,
+        0.4444
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        1.66,
+        1.74,
+        0.35
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-toyorc-furn-crate-collision.glb",
+    "proxies": [
+      {
+        "name": "COL Body",
+        "module": "Body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL LeafLid",
+        "module": "LeafLid",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "one box per object from the mesh bounds; the visual meshes never collide"
+  },
+  "materials": [
+    "Toy orc | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-toyorc-furn-crate.blend",
+  "generator": "tools/gen/toy_orc_buildings.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheets were used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not uploaded, not imported, not placed, not walk-tested; no owner approval recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Contracts, mapping and review record: docs/TOY-ORC-BUILDINGS.md.",
+  "subcategory": "prop",
+  "realm": "orc",
+  "group": "toy orc buildings",
+  "exportVertexColor": true,
+  "leaves": [
+    {
+      "name": "LeafLid",
+      "hinge": [
+        0.0,
+        1.587,
+        -0.825
+      ],
+      "axis": "x",
+      "sign": -1.0
+    }
+  ],
+  "colour": {
+    "method": "flat palette colour per face x tint x ambient occlusion in the vertex colour attribute Col (sRGB), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Toy orc | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "glowNote": null,
+    "studioStatus": "not uploaded, not imported; vertex colour look in Studio not checked for this kit"
+  }
+}

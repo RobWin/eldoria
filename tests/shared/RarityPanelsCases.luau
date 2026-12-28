@@ -221,7 +221,8 @@ local equipSibling = false
 
 local function newWorld(s: any, pause: boolean?, queued: { any }?, bare: boolean?): any
 	-- loaded: IsLoaded of every new ImageLabel; set it to false before building for images still on their way.
-	local w: any = { records = {}, listeners = {}, warnings = {}, sent = {}, fail = false, loaded = true }
+	local w: any =
+		{ records = {}, listeners = {}, warnings = {}, sent = {}, fired = {}, fail = false, loaded = true }
 	local threads: { thread } = {}
 	w.client = {
 		get = function(itemId: string): any
@@ -327,7 +328,9 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?, bare: boolean
 						IsA = function(_: any, class: string): boolean
 							return class == "RemoteEvent"
 						end,
-						FireServer = function() end,
+						FireServer = function(_: any, cmd: any)
+							table.insert(w.fired, cmd)
+						end,
 						OnClientEvent = {
 							Connect = function(_: any, fn: any): any
 								for _, message in ipairs(queued) do
@@ -545,8 +548,8 @@ end
 
 -- ----- loot window behind the real grid -----
 
-local function newLoot(s: any, pause: boolean?, bare: boolean?): any
-	local w = newWorld(s, pause, nil, bare)
+local function newLoot(s: any, pause: boolean?, bare: boolean?, queued: { any }?): any
+	local w = newWorld(s, pause, queued, bare)
 	w.grid = w.run(GRID).init({ gui = w.gui, kit = w.kit })
 	w.rev = 0
 	-- One stack per { itemId, quantity }, as a server snapshot.
@@ -1265,6 +1268,97 @@ local cases: { Case } = {
 			w.update({})
 			w.bag({})
 			eq(w.ownLooks(), "?, ?", "a change while closed shows at the next open")
+		end,
+	},
+	{
+		name = "touch buttons: grid action row is 48 px high on a touch device and rebuilds both ways",
+		run = function(s)
+			local w = newLoot(s, nil, nil, {})
+			w.gui.AbsoluteSize = { X = 667, Y = 317 }
+			w.input.PreferredInput = "PreferredInput.Touch"
+			w.snapshot({ { LEGACY } })
+			w.grid.setVisible(true)
+			local panel = w.gui.InventoryGridPanel
+			eq(panel["Close [Esc]Button"].Size.Y.Offset, 48, "touch: close button 48 px")
+			eq(panel["Close [Esc]Button"].Text, "Close", "touch: no key hint")
+			eq(panel["Rotate [T]Button"].Text, "Rotate", "touch: rotate label")
+			eq(panel["Drop [Q]Button"].Text, "Drop", "touch: drop label")
+			eq(panel["Rotate [T]Button"].TextSize, 16, "touch: text 16")
+			eq(panel.Size.Y.Offset <= 317, true, "touch: the grid fits the phone view")
+			eq(panel.Info.Visible, false, "touch: selection hint hidden")
+			eq(#childrenNamed(w.gui, "InventoryGridPanel"), 1, "one grid frame")
+			w.input.PreferredInput = nil
+			w.gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			w.grid.setVisible(true)
+			local desk = w.gui.InventoryGridPanel
+			eq(#childrenNamed(w.gui, "InventoryGridPanel"), 1, "old frame destroyed on rebuild")
+			eq(desk["Close [Esc]Button"].Size.Y.Offset, 26, "desktop button height back")
+			eq(desk["Close [Esc]Button"].Text, "Close [Esc]", "desktop label back")
+			eq(desk.Info.Visible, true, "desktop: hint back")
+			w.input.PreferredInput = "PreferredInput.Touch"
+			w.grid.setVisible(true)
+			eq(w.gui.InventoryGridPanel["Close [Esc]Button"].Size.Y.Offset, 48, "desktop to touch rebuilds")
+		end,
+	},
+	{
+		name = "touch buttons: loot footer buttons at least 48 px on screen, Take one toggle sends n = 1 and resets",
+		run = function(s)
+			local w = newLoot(s, nil, nil, {})
+			w.gui.AbsoluteSize = { X = 667, Y = 317 }
+			w.input.PreferredInput = "PreferredInput.Touch"
+			w.input.IsKeyDown = function(): boolean
+				return false
+			end
+			w.snapshot({ { LEGACY } })
+			w.grid.setVisible(true)
+			local function bag(id: number, qty: number)
+				w.rev += 1
+				w.grid.onServerMessage({
+					t = "loot",
+					bagId = id,
+					rev = w.rev,
+					items = { { itemId = "Wood", count = qty, w = 1, h = 1 } },
+				})
+			end
+			bag(1, 3)
+			local loot = w.gui.LootPanel
+			local scale = loot:FindFirstChildOfClass("UIScale")
+			local close = loot["Close [Esc]Button"]
+			eq(close.Size.Y.Offset > 48, true, "design height grows to compensate the scale")
+			eq(close.Size.Y.Offset * scale.Scale >= 47, true, "button about 48 px on screen")
+			eq(loot["Take oneButton"] ~= nil, true, "Take one toggle exists")
+			eq(loot.Container:FindFirstChild("TakeOne"), nil, "no per-entry [1] button on touch")
+			eq(has(loot.Hint.Text, "Shift"), false, "touch hint has no Shift")
+			local function entry(): any
+				return loot.Container:FindFirstChild("Entry")
+			end
+			entry().MouseButton1Click.fire()
+			eq(w.fired[#w.fired].op, "lootTake", "tap takes")
+			eq(w.fired[#w.fired].n, nil, "tap takes the whole entry")
+			loot["Take oneButton"].MouseButton1Click.fire()
+			entry().MouseButton1Click.fire()
+			eq(w.fired[#w.fired].n, 1, "toggle on: tap takes one")
+			bag(2, 3)
+			entry().MouseButton1Click.fire()
+			eq(w.fired[#w.fired].n, nil, "new bag resets the toggle")
+			loot["Take oneButton"].MouseButton1Click.fire()
+			w.rev += 1
+			w.grid.onServerMessage({ t = "lootClosed", bagId = 2, rev = w.rev })
+			bag(3, 3)
+			entry().MouseButton1Click.fire()
+			eq(w.fired[#w.fired].n, nil, "lootClosed resets the toggle")
+			-- desktop again: rebuild, old frame gone, footer 26, [1] button back, no toggle
+			w.input.PreferredInput = nil
+			w.gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			eq(#childrenNamed(w.gui, "LootPanel"), 1, "old loot frame destroyed")
+			local desk = w.gui.LootPanel
+			eq(desk["Close [Esc]Button"].Size.Y.Offset, 26, "desktop footer height")
+			eq(desk["Take oneButton"], nil, "no toggle on desktop")
+			eq(desk.Container:FindFirstChild("TakeOne") ~= nil, true, "[1] button back on desktop")
+			-- and back to touch
+			w.input.PreferredInput = "PreferredInput.Touch"
+			w.gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			eq(w.gui.LootPanel["Take oneButton"] ~= nil, true, "touch again rebuilds the toggle")
 		end,
 	},
 	{

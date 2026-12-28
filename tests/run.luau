@@ -782,6 +782,7 @@ local clientWorldSubject = {
 		SpellCastContexts = spellCastContexts,
 		SpellCastRules = spellCastRules,
 		SpellCatalog = spellCatalog,
+		UiLayout = loadPure("src/shared/Eldoria/UiLayout.luau", "UiLayout"),
 		SwingObserver = { -- only the counter name and the distance rule are used
 			SEQ_ATTRIBUTE = "EldoriaSwingSeq",
 			inRange = function(distance: number): boolean
@@ -1193,6 +1194,37 @@ for _, case in ipairs(require("./shared/InputMapCases")) do
 			fakes = clientWorldSubject.fakes,
 			roblox = roblox,
 			load = clientWorldSubject.load,
+			read = fs.readFile,
+			list = listLuau,
+		},
+	})
+end
+-- Touch HUD: layout, texts and source guards, and the real script in the fake client world.
+local touchWorldSubject = table.clone(clientWorldSubject)
+touchWorldSubject.modules = table.clone(clientWorldSubject.modules)
+for _, name in ipairs({
+	"GameMode",
+	"HealingUse",
+	"HudRules",
+	"ItemIconImages",
+	"ItemIcons",
+	"QuestDefs",
+	"SlotKinds",
+	"UiLayout",
+	"UiTheme",
+}) do
+	touchWorldSubject.modules[name] = loadPure("src/shared/Eldoria/" .. name .. ".luau", name)
+end
+touchWorldSubject.modules.SurvivorCoreAdapter = survivorCoreAdapter
+for _, case in ipairs(require("./shared/TouchHudCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			layout = loadPure("src/shared/Eldoria/UiLayout.luau", "UiLayout"),
+			quests = loadPure("src/shared/Eldoria/QuestDefs.luau", "QuestDefs"),
+			loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
+			map = inputMap,
+			world = touchWorldSubject,
 			read = fs.readFile,
 			list = listLuau,
 		},
@@ -3818,6 +3850,7 @@ end
 
 -- Figure enemies: roster templates on Lune's Roblox Instances with a fake loader, and the data of the three types.
 local rosterManifest = loadPure("src/server/RosterManifest.luau", "RosterManifest")
+local banditFigures = loadPure("src/server/BanditFigureManifest.luau", "BanditFigureManifest")
 local figureSubject = {
 	load = function(): any
 		return luau.load(fs.readFile("src/server/FigureLibrary.luau"), {
@@ -3831,6 +3864,7 @@ local figureSubject = {
 				script = {
 					Parent = {
 						RosterManifest = rosterManifest,
+						BanditFigureManifest = banditFigures,
 						KitManifest = kitManifest,
 						KitManifestHumanM = humanKits.human_m.manifest,
 						KitManifestHumanF = humanKits.human_f.manifest,
@@ -3842,6 +3876,7 @@ local figureSubject = {
 				require = function(module: any): any
 					assert(
 						module == rosterManifest
+							or module == banditFigures
 							or module == kitManifest
 							or module == humanKits.human_m.manifest
 							or module == humanKits.human_f.manifest
@@ -3857,6 +3892,7 @@ local figureSubject = {
 		})()
 	end,
 	manifest = rosterManifest,
+	banditFigures = banditFigures,
 	kitManifest = kitManifest,
 	banditManifest = banditManifest,
 	robeliorBase = robeliorBase,
@@ -4194,6 +4230,33 @@ local containerAccessSubject = {
 }
 for _, case in ipairs(require("./shared/ContainerAccessCases")) do
 	table.insert(suites, { case = case, subject = containerAccessSubject })
+end
+
+-- Hand-placed containers: the real server modules together on fake instances.
+local placedPieces = loadPure("src/shared/Eldoria/HousePieces.luau", "HousePieces")
+local placedContainerSubject = {
+	roblox = roblox,
+	read = fs.readFile,
+	pieces = placedPieces,
+	openable = loadPure("src/shared/Eldoria/OpenableRules.luau", "OpenableRules"),
+	rules = loadPure("src/shared/Eldoria/WorldGrantRules.luau", "WorldGrantRules"),
+	loot = loadPure("src/server/HouseLootRules.luau", "HouseLootRules"),
+	load = function(path: string, environment: any): any
+		return luau.load(fs.readFile(path), {
+			debugName = path,
+			environment = environment,
+			injectGlobals = true,
+		})()
+	end,
+} :: any
+placedContainerSubject.layout = placedContainerSubject.load("src/shared/Eldoria/HouseLayout.luau", {
+	script = { Parent = { HousePieces = placedPieces } },
+	require = function(module: any): any
+		return module
+	end,
+})
+for _, case in ipairs(require("./shared/PlacedContainerCases")) do
+	table.insert(suites, { case = case, subject = placedContainerSubject })
 end
 
 for _, case in ipairs(require("./shared/StarterKitCases")) do

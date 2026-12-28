@@ -414,8 +414,8 @@ local cases: { Case } = {
 			)
 			check(has(chests, "HouseLootRules.rolls(math.random, rollRare)"), "house loot")
 			local houses = s.read("src/server/HouseContainers.luau")
-			check(has(houses, "HouseLayout.allowance(containers)"), "caps")
-			check(has(houses, "model:AddTag(TAG)") and has(houses, "isOpen = isOpen"), "opened first")
+			check(has(houses, "HouseLayout.allowance(ContainerUse.used())"), "caps")
+			check(has(houses, "model:AddTag(TAG)") and has(houses, "opens = true"), "opened first")
 			check(
 				has(houses, 'model:SetAttribute("Doorway", false)'),
 				"a player beside a lid does not hold it open"

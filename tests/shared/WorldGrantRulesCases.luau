@@ -9,6 +9,8 @@ local PICKUPS = "src/server/EldoriaPickups.server.luau"
 local CHESTS = "src/server/EldoriaLootChests.server.luau"
 local SERVICE = "src/server/LootContainerService.luau"
 local HOUSES = "src/server/HouseContainers.luau"
+local PLACED = "src/server/PlacedContainers.luau"
+local CONTAINER_USE = "src/server/ContainerUse.luau"
 local PORT = "src/server/EldoriaSurvivorCorePort.luau"
 -- Retired remote name, split so this guard file does not itself match a repo-wide grep.
 local OLD_PICKUP_REMOTE = "EldoriaPickup" .. "Collected"
@@ -324,13 +326,18 @@ local cases: { Case } = {
 					path .. " pcall"
 				)
 			end
-			-- Chests and house containers have no way to an item but the service.
-			for _, path in ipairs({ CHESTS, HOUSES }) do
+			-- Chests, house containers and hand-placed ones have no way to an item but the service; the latter two
+			-- reach it through ContainerUse.
+			for path, link in
+				{
+					[CHESTS] = "LootContainerService.attach({",
+					[CONTAINER_USE] = "LootContainerService.attach({",
+					[HOUSES] = "ContainerUse.makeUsable({",
+					[PLACED] = "ContainerUse.makeUsable({",
+				}
+			do
 				local text = s.read(path)
-				check(
-					string.find(text, "LootContainerService.attach({", 1, true),
-					path .. " uses the service"
-				)
+				check(string.find(text, link, 1, true), path .. " uses the service")
 				for _, banned in ipairs({
 					'Instance.new("BindableEvent")',
 					'Instance.new("RemoteEvent")',

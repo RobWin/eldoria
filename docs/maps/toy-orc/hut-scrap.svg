@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 642.6" width="576" height="642.6" font-family="Verdana, sans-serif">
+<rect width="576" height="642.6" fill="#f6f1e6"/>
+<rect x="90.0" y="93.6" width="396.0" height="324.0" fill="none" stroke="#9a8f7c" stroke-dasharray="4 5"/>
+<rect x="100.8" y="117.0" width="370.8" height="275.4" fill="#b23a34" fill-opacity="0.07" stroke="#b23a34" stroke-dasharray="10 6"/>
+<line x1="100.8" y1="298.8" x2="471.6" y2="298.8" stroke="#b23a34" stroke-width="1" stroke-dasharray="2 5"/>
+<rect x="133.1" y="130.4" width="306.0" height="219.6" fill="#d8b98c"/>
+<line x1="167.1" y1="350.0" x2="167.1" y2="130.4" stroke="#c4a273" stroke-width="1"/>
+<line x1="201.1" y1="350.0" x2="201.1" y2="130.4" stroke="#c4a273" stroke-width="1"/>
+<line x1="235.1" y1="350.0" x2="235.1" y2="130.4" stroke="#c4a273" stroke-width="1"/>
+<line x1="269.1" y1="350.0" x2="269.1" y2="130.4" stroke="#c4a273" stroke-width="1"/>
+<line x1="303.1" y1="350.0" x2="303.1" y2="130.4" stroke="#c4a273" stroke-width="1"/>
+<line x1="337.1" y1="350.0" x2="337.1" y2="130.4" stroke="#c4a273" stroke-width="1"/>
+<line x1="371.1" y1="350.0" x2="371.1" y2="130.4" stroke="#c4a273" stroke-width="1"/>
+<line x1="405.1" y1="350.0" x2="405.1" y2="130.4" stroke="#c4a273" stroke-width="1"/>
+<rect x="116.0" y="340.1" width="42.3" height="27.0" fill="#4b3a30"/>
+<rect x="320.3" y="340.1" width="135.9" height="27.0" fill="#4b3a30"/>
+<rect x="116.0" y="113.3" width="340.2" height="27.0" fill="#4b3a30"/>
+<rect x="116.0" y="140.3" width="27.0" height="199.8" fill="#4b3a30"/>
+<rect x="429.2" y="140.3" width="27.0" height="199.8" fill="#4b3a30"/>
+<rect x="102.6" y="379.8" width="25.2" height="25.2" fill="#f2e0b8" stroke="#6f5a3c" stroke-width="1.2"/>
+<rect x="358.2" y="376.2" width="25.2" height="25.2" fill="#f2e0b8" stroke="#6f5a3c" stroke-width="1.2"/>
+<rect x="447.3" y="382.5" width="12.6" height="12.6" fill="#f2e0b8" stroke="#6f5a3c" stroke-width="1.2"/>
+<rect x="319.4" y="140.3" width="113.4" height="55.8" fill="#a8353a" stroke="#2a211b" stroke-width="1.2"/>
+<text x="376.1" y="172.7" font-size="11" fill="#fff" text-anchor="middle" >bed</text>
+<rect x="348.2" y="259.1" width="63.0" height="63.0" fill="#e8792b" stroke="#2a211b" stroke-width="1.2"/>
+<text x="379.7" y="295.1" font-size="11" fill="#2a211b" text-anchor="middle" >hearth</text>
+<rect x="142.1" y="261.8" width="64.8" height="54.0" fill="#cdaa72" stroke="#2a211b" stroke-width="1.2"/>
+<text x="174.5" y="293.3" font-size="11" fill="#2a211b" text-anchor="middle" >sacks</text>
+<polygon points="159.6,374.3 319.1,374.3 319.1,363.5 159.6,363.5" fill="#7e4d2d" stroke="#2a211b"/>
+<polygon points="154.3,367.9 126.6,525.0 137.2,526.9 164.9,369.8" fill="none" stroke="#7e4d2d" stroke-width="1.5"/>
+<polyline points="319.1,368.9 318.4,382.8 316.6,396.6 313.6,410.2 309.4,423.4 304.1,436.3 297.7,448.6 290.2,460.3 281.7,471.4 272.3,481.6 262.1,491.0 251.0,499.5 239.3,507.0 227.0,513.4 214.1,518.7 200.8,522.9 187.3,525.9 173.5,527.7 159.6,528.4 145.7,527.7 131.9,525.9" fill="none" stroke="#7e4d2d" stroke-width="1.2" stroke-dasharray="5 4"/>
+<circle cx="159.6" cy="368.9" r="4" fill="#d9a03a" stroke="#2a211b"/>
+<circle cx="257.3" cy="171.8" r="21.6" fill="#3f8f5a" fill-opacity="0.30" stroke="#22633a" stroke-width="1.6"/>
+<line x1="257.3" y1="171.8" x2="257.3" y2="209.6" stroke="#22633a" stroke-width="2.6"/><circle cx="257.3" cy="209.6" r="4" fill="#22633a"/>
+<text x="257.3" y="165.5" font-size="11" fill="#123d22" text-anchor="middle" >chest</text>
+<circle cx="174.5" cy="173.6" r="21.6" fill="#3f8f5a" fill-opacity="0.30" stroke="#22633a" stroke-width="1.6"/>
+<line x1="174.5" y1="173.6" x2="174.5" y2="211.4" stroke="#22633a" stroke-width="2.6"/><circle cx="174.5" cy="211.4" r="4" fill="#22633a"/>
+<text x="174.5" y="167.3" font-size="11" fill="#123d22" text-anchor="middle" >loot 1</text>
+<path d="M 231.3 438.2 L 239.3 420.2 L 247.3 438.2 Z" fill="#2e6fb0"/>
+<text x="239.3" y="452.6" font-size="11" fill="#2e6fb0" text-anchor="middle" >door point</text>
+<text x="288.0" y="32.4" font-size="18" fill="#2a211b" text-anchor="middle" font-weight="bold">Orc scrap hut (env-toyorc-house-hut-scrap)</text>
+<text x="288.0" y="57.6" font-size="12" fill="#2a211b" text-anchor="middle" >plot 22 x 18, inside 15.9 x 11.1, lowest wall 8.1 high, ridge 17.8</text>
+<rect x="108.0" y="585.0" width="180.0" height="5.4" fill="#2a211b"/>
+<rect x="288.0" y="585.0" width="180.0" height="5.4" fill="#fff" stroke="#2a211b"/>
+<text x="288.0" y="610.2" font-size="11" fill="#2a211b" text-anchor="middle" >20 studs (front of the house is at the bottom)</text>
+<text x="288.0" y="630.0" font-size="8" fill="#2a211b" text-anchor="middle" >dark = wall, red dashes = roof edge and ridge, cream = tusks and posts outside, green = place for a searchable container with its front</text>
+</svg>

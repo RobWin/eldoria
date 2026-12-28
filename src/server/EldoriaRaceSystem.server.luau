@@ -732,7 +732,7 @@ local function awaitFigures(life)
 	end
 	life.figureWait = true
 	task.spawn(function()
-		FigureLibrary.awaitSettled()
+		FigureLibrary.awaitLibrarySettled()
 		if lives[life.player] == life then
 			life.again = true
 			runQueue(life)

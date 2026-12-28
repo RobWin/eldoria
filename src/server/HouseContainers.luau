@@ -4,7 +4,8 @@
 	in the place. A house is a Model with the attributes House, Footprint and ChestSpot (tools/studio/vr_woodhouses.luau);
 	it is found through its doors (tag EldoriaOpenable), so the workspace is never scanned. HouseLayout decides where
 	things stand, HousePieces what they look like. Every container is an EldoriaOpenable itself (docs/OPENABLES.md):
-	EldoriaDoors owns lid, doors and drawer, LootContainerService owns the loot. Search works only while it is open.
+	EldoriaDoors owns lid, doors and drawer, LootContainerService owns the loot. Search works only while it is open
+	(ContainerUse, shared with the hand-placed containers of PlacedContainers, which count first under the server cap).
 	UNVERIFIED in Studio.
 ]]
 
@@ -14,11 +15,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HouseLayout = require(ReplicatedStorage.Eldoria.HouseLayout)
 local HousePieces = require(ReplicatedStorage.Eldoria.HousePieces)
 local ContainerAccess = require(script.Parent.ContainerAccess)
-local LootContainerService = require(script.Parent.LootContainerService)
+local ContainerUse = require(script.Parent.ContainerUse)
 local RealmLayout = require(script.Parent.RealmLayout)
 
 local TAG = "EldoriaOpenable"
-local RANGE = 6
 local HOUSES_PER_FRAME = 2
 -- Body of a treasure chest with its lid (EldoriaLootChests), half sizes.
 local CHEST_HX, CHEST_HZ = 2.35, 1.6
@@ -202,34 +202,17 @@ local function makeUsable(model: Model, piece: HousePieces.Piece, guard: string?
 	model:SetAttribute("Open", false)
 	model:SetAttribute("OpenAngle", piece.openAngle or 0)
 	model:SetAttribute("OpenSeconds", piece.openSeconds or 0.4)
-	model:SetAttribute("Range", RANGE)
+	model:SetAttribute("Range", ContainerUse.RANGE)
 	model:SetAttribute("Label", piece.label)
 	model:SetAttribute("Doorway", false)
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "SearchPrompt"
-	prompt.ActionText = "Search"
-	prompt.ObjectText = piece.label
-	prompt.KeyboardKeyCode = (Enum.KeyCode :: any)[HousePieces.SEARCH_KEY_NAME] -- E opens and closes, G heals
-	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
-	prompt.HoldDuration = 0.8
-	prompt.RequiresLineOfSight = false
-	prompt.MaxActivationDistance = RANGE
-	prompt.UIOffset = Vector2.new(0, 76) -- below the open/close prompt
-	prompt.Enabled = false
-	prompt.Parent = model:FindFirstChildWhichIsA("BasePart")
-	local function isOpen(): boolean
-		return model:GetAttribute("Open") == true
-	end
-	model:GetAttributeChangedSignal("Open"):Connect(function()
-		prompt.Enabled = isOpen()
-	end)
-	LootContainerService.attach({
-		prompt = prompt,
-		container = model,
+	ContainerUse.makeUsable({
+		model = model,
+		host = model:FindFirstChildWhichIsA("BasePart"),
+		label = piece.label,
+		range = ContainerUse.RANGE,
 		guard = guard,
 		roll = roll,
-		label = string.lower(piece.label),
-		isOpen = isOpen,
+		opens = true,
 	})
 end
 
@@ -262,14 +245,11 @@ function HouseContainers.place(options: Options)
 		end
 		local footprint = input.footprint
 		local guard = RealmLayout.guardOfHouse(plan, house, function(marker: any): boolean
-			local at = frame:PointToObjectSpace(marker:GetPivot().Position)
-			return math.abs(at.X) <= footprint.w / 2
-				and math.abs(at.Z) <= footprint.d / 2
-				and math.abs(at.Y) < 30
+			return RealmLayout.inHouse(frame, Vector3.new(footprint.w, 0, footprint.d), marker)
 		end)
 		guarded += if guard ~= nil then 1 else 0
 		local seed = math.floor(rng() * 2147483000)
-		for _, placed in ipairs(HouseLayout.plan(input, seed, HouseLayout.allowance(containers))) do
+		for _, placed in ipairs(HouseLayout.plan(input, seed, HouseLayout.allowance(ContainerUse.used()))) do
 			local piece = (if placed.container then HousePieces.CONTAINERS else HousePieces.FURNISHINGS)[placed.kind]
 			local at = frame
 				* CFrame.new(placed.x, placed.y, placed.z)

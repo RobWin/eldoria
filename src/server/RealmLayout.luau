@@ -273,6 +273,12 @@ function RealmLayout.guardOfHouse(
 	return if ok then guard else UNKNOWN_GUARD
 end
 
+-- The `contains` of guardOfHouse for a house with a footprint: does the marker stand in it?
+function RealmLayout.inHouse(frame: any, footprint: any, marker: any): boolean
+	local at = frame:PointToObjectSpace(marker:GetPivot().Position)
+	return math.abs(at.X) <= footprint.X / 2 and math.abs(at.Z) <= footprint.Z / 2 and math.abs(at.Y) < 30
+end
+
 function RealmLayout.get(): RealmPlan.Plan
 	local plan = memo or RealmLayout.compute()
 	memo = plan

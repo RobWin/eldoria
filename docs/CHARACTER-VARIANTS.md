@@ -818,17 +818,25 @@ a man, beard: character sheet (K), then Look.
 
 ### Bandit figures (enemies; Studio UNVERIFIED)
 
-Bandits (and the Bandit Captain, same type) wear the Robelior male human, the kit the male human player wears.
+Bandits (the Bandit Captain and the bandit of the first quest are the same type) wear one of six ready-made Robelior bandits
+(`robelior_bandit_a` to `_f`, wired in code, not walk-tested).
 
-- `FigureLibrary.ENEMY_KITS` maps the enemy type to that entry of `KITS` (`Human_m_robelior`), an outfit and an outfit tint. The bandits
-  load no asset of their own.
+- `FigureLibrary.RACES` lists the six assets. `src/server/BanditFigureManifest.luau` holds their mesh sizes and offsets in the
+  `RosterManifest` shape, on the body of `KitManifestRobeliorHumanM`; `tools/gen/characters/export_bandit_manifest.py <JSON folder>`
+  writes it. The meshes carry bare part names; a second mesh of a part is `<Part>__2`.
+- `FigureLibrary.variantFor` picks the figure from the spawn seed among the loaded ones, so a spawn point keeps its figure.
+- Players do not wait for the bandit assets (`librarySettled`, `awaitLibrarySettled`); enemy spawners do. The first quest waits 6 s at most.
+
+While none of the six is built, bandits wear the Robelior male human, the kit the male human player wears:
+
+- `FigureLibrary.ENEMY_KITS` maps the enemy type to that entry of `KITS` (`Human_m_robelior`), an outfit and an outfit tint.
 - Per spawn the face, beard, hairstyle and skin tone come from the manifest options and the hair colour from the manifest presets. Every
   bandit wears outfit `knight_lion`, no headgear; `outfitTint` (dark brown) is multiplied into the layers with `slot = "outfit"` only. The
   rolls are `EnemyStats.unit(seed, KIT_STREAM + slot)` on the server, so a spawn point keeps its look over respawns and servers.
 - `FigureLibrary.enemyModel` builds a new rigid R15 model per spawn, like the roster figures (`Source`, `RigStyle = "Parts"`). Only the mesh
   library stays in memory.
-- Spawners wait for `settled("Bandit")`, which is settled together with the Robelior kit, however its load ends. If an asset does not load or a
-  mesh is missing, double or out of proportion, bandits keep the `CreatureFactory` look and the server warns once.
+- Spawners wait for `settled("Bandit")`, which is settled when the six figures and the Robelior kit are done, however their loads end. If the kit is
+  not built either (an asset does not load, a mesh is missing, double or out of proportion), bandits keep the `CreatureFactory` look and the server warns once.
 
 ### Earlier bandit kit (uploaded, no longer loaded by the game)
 
