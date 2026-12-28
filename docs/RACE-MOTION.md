@@ -111,7 +111,7 @@ unverified. Uploads go to a disposable test place only; rights and moderation ar
 | Weapon-drawn guard per race (`RaceGuard.luau`, `EldoriaRaceGuard.client.luau`) and swing lean (`RaceMotion.swingOffset`) | implemented (#68 PR2b); Lune tests pass; NOT verified in Studio |
 | Combat legs per race (`RaceGuard.stances`, solved in `MovementPose.solveCrouch`) | implemented; Lune tests pass; NOT verified in Studio |
 | Shield arm and shield block per race (`RaceGuard.shields`, `RaceGuard.blocks`, `ShieldWatch.luau`) | implemented; Lune tests pass; NOT verified in Studio. See [MELEE-ANIMATION](MELEE-ANIMATION.md), Shield arm and shield block |
-| Client use of the idle, walk, run and land profiles and of `swingAmplitudeMult` | NOT implemented |
+| Client use of the idle, walk, run and land profiles (`swingAmplitudeMult` is used by `MeleePoseDriver.sweep`) | NOT implemented |
 | Animate swap, uploaded animations, mobs, hit reactions, swing timeScale | NOT implemented |
 | Anything verified in Studio | PARTIAL: Jump readback and standing jump heights were observed at commit 0ae9524 in a scratch place (Human 7.27, Elf 9.59, Dwarf 5.27, Orc 6.56 studs, mean of 3; ratios 1.32 / 0.725 / 0.903 against JumpPower-squared ratios 1.3225 / 0.7225 / 0.9025). Method: ServerStorage.EldoriaSetRace, not the real SelectRace remote; one player re-assigned per race; standing jumps only. Sprint, Energy, the WalkSpeed/JumpPower readback tolerance and everything else are NOT verified; the tolerance change was not re-measured |
 | sys42 BB-058 page and index text | NOT written: needs owner approval of the text (`sys42/method/AGENTS.md` is absent in this checkout) |

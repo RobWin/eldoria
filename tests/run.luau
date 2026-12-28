@@ -235,6 +235,10 @@ local combatClips = luau.load(fs.readFile("src/shared/Eldoria/CombatClips.luau")
 	},
 	injectGlobals = true,
 })()
+local raceMotion = luau.load(fs.readFile("src/shared/Eldoria/RaceMotion.luau"), {
+	debugName = "RaceMotion",
+	injectGlobals = true,
+})()
 local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDriver.luau"), {
 	debugName = "MeleePoseDriver",
 	environment = {
@@ -243,6 +247,7 @@ local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDrive
 				CombatClips = combatClips,
 				DirectionalPoseData = directionalPoseData,
 				MeleePoseData = poseDataMarker,
+				RaceMotion = raceMotion,
 				RaceSwordPoses = raceSwordPoses,
 				PoseSample = poseSampleMarker,
 			},
@@ -250,12 +255,17 @@ local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDrive
 		require = function(target: any): any
 			if target == poseSampleMarker then
 				return poseSample
-			elseif target == combatClips or target == directionalPoseData or target == raceSwordPoses then
+			elseif
+				target == combatClips
+				or target == directionalPoseData
+				or target == raceSwordPoses
+				or target == raceMotion
+			then
 				return target
 			end
 			assert(
 				target == poseDataMarker,
-				"MeleePoseDriver may only require CombatClips, MeleePoseData, DirectionalPoseData, RaceSwordPoses and PoseSample"
+				"MeleePoseDriver may only require CombatClips, MeleePoseData, DirectionalPoseData, RaceMotion, RaceSwordPoses and PoseSample"
 			)
 			return meleePoseSubject.poses
 		end,
@@ -958,10 +968,6 @@ for _, case in ipairs(require("./shared/HarvestBehaviourCases")) do
 end
 
 -- Race motion data (pure, presentation tuning only): validate/getProfile against the real RaceData keys.
-local raceMotion = luau.load(fs.readFile("src/shared/Eldoria/RaceMotion.luau"), {
-	debugName = "RaceMotion",
-	injectGlobals = true,
-})()
 for _, case in ipairs(require("./shared/RaceMotionCases")) do
 	table.insert(suites, { case = case, subject = { motion = raceMotion, races = raceData } })
 end
@@ -1007,6 +1013,10 @@ local raceSubject: any = {
 	},
 }
 for _, case in ipairs(require("./shared/RaceGuardCases")) do
+	table.insert(suites, { case = case, subject = raceSubject })
+end
+-- The race character of the one-handed strikes (sweep of the weapon arm and lean) on the composed pose.
+for _, case in ipairs(require("./shared/RaceStrikeCases")) do
 	table.insert(suites, { case = case, subject = raceSubject })
 end
 -- The four clips of the directional melee prototype on the same model and stances.
