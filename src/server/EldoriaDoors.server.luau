@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Rules = require(Eldoria:WaitForChild("OpenableRules"))
 local ContainerAccess = require(script.Parent:WaitForChild("ContainerAccess"))
+local ContainerUse = require(script.Parent:WaitForChild("ContainerUse"))
 
 local TAG = "EldoriaOpenable"
 local RANGE_SLACK = 4 -- studs added to the prompt distance for latency
@@ -116,6 +117,9 @@ local function bind(instance: Instance)
 	if #leafParts == 0 then
 		warn("EldoriaOpenable without Leaf parts: " .. model:GetFullName())
 		return
+	end
+	if CollectionService:HasTag(model, ContainerUse.PLACED_TAG) then
+		ContainerUse.prepareLid(model)
 	end
 	for _, leaf in ipairs(leafParts) do
 		applyFlags(leaf, Rules.leafFlags())

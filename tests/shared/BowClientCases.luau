@@ -47,6 +47,7 @@ local function newWorld(s: any): any
 			"Died",
 			"Activated",
 			"Unequipped",
+			"Destroying",
 			"OnClientEvent",
 		}) do
 			data[event] = signal()
@@ -56,6 +57,13 @@ local function newWorld(s: any): any
 			return class == className
 				or (class == "BasePart" and className == "Part")
 				or (class == "GuiObject" and className == "Frame")
+		end
+		function data.IsDescendantOf(_: any, ancestor: any): boolean
+			local above = data.Parent
+			while above and above ~= ancestor do
+				above = above.Parent
+			end
+			return above ~= nil
 		end
 		function data.FindFirstChild(_: any, childName: string): any
 			for _, child in ipairs(children) do
@@ -99,6 +107,11 @@ local function newWorld(s: any): any
 			signals[key] = signals[key] or signal()
 			return signals[key]
 		end
+		local changed: { [string]: any } = {}
+		function data.GetPropertyChangedSignal(_: any, key: string): any
+			changed[key] = changed[key] or signal()
+			return changed[key]
+		end
 		function data.SetAttribute(self: any, key: string, value: any)
 			attributes[key] = value
 			self:GetAttributeChangedSignal(key):Fire()
@@ -129,7 +142,11 @@ local function newWorld(s: any): any
 			__index = data,
 			__newindex = function(_: any, key: string, value: any)
 				local old = data.Parent
+				local differs = data[key] ~= value
 				data[key] = value
+				if differs and changed[key] then
+					changed[key]:Fire()
+				end
 				if key ~= "Parent" or old == value then
 					return
 				end
@@ -1225,8 +1242,85 @@ local cases: { Case } = {
 			world.controls.key("ButtonR2", false)
 			world.controls.prefer("Touch")
 			panel.Visible = false
+			world.frame(5)
+
+			-- The latch of the touch button: tap, tap; a refused press does not stay on.
+			local input = world.controls.module
+			local shown = s.fakes.newSignal()
+			local button = {
+				Visible = true,
+				Activated = s.fakes.newSignal(),
+				GetPropertyChangedSignal = function()
+					return shown
+				end,
+			}
+			input.latch("bowDraw", button)
+			button.Activated:Fire()
+			eq(world.take(), "BowDraw", "first tap draws")
+			world.state("drawing")
+			world.frame(0.5)
+			assert(input.isHeld("bowDraw"), "latched")
+			button.Activated:Fire()
+			eq(world.take(), "fire", "second tap shoots")
+			world.state("fired")
+			settle(world)
+			world.frame(5)
+			button.Activated:Fire()
+			eq(world.take(), "BowDraw", "drawn again")
+			world.state("rejected")
+			assert(not input.isHeld("bowDraw"), "rejected by the server")
+			settle(world)
+			world.frame(5)
+			world.player.Character:SetAttribute("EldoriaBlocking", true)
+			button.Activated:Fire()
+			assert(not input.isHeld("bowDraw"), "refused while blocking")
+			eq(world.take(), "", "nothing sent")
+			world.player.Character:SetAttribute("EldoriaBlocking", nil)
+			world.frame(5)
 			world.button(true)
 			eq(world.take(), "BowDraw", "touch needs no locked cursor either")
+		end,
+	},
+	{
+		name = "bow client: the touch latch follows one rule: on exactly while the intent holds a draw",
+		run = function(s)
+			local world = equipped(s, "Shortbow")
+			world.controls.prefer("Touch")
+			world.frame(5)
+			local input = world.controls.module
+			local shown = s.fakes.newSignal()
+			local button = {
+				Visible = true,
+				Activated = s.fakes.newSignal(),
+				GetPropertyChangedSignal = function()
+					return shown
+				end,
+			}
+			input.latch("bowDraw", button)
+			button.Activated:Fire()
+			eq(world.take(), "BowDraw", "tap draws")
+			world.state("drawing")
+			world.state("rejected", "cooldown")
+			assert(input.isHeld("bowDraw"), "a rejected during an open draw keeps it")
+			world.state("fired")
+			assert(not input.isHeld("bowDraw"), "never on after fired")
+			settle(world)
+			world.frame(5)
+			world.take()
+			button.Activated:Fire()
+			eq(world.take(), "BowDraw", "again")
+			world.player.Character:SetAttribute("EldoriaBlocking", true)
+			world.state("drawing")
+			assert(not input.isHeld("bowDraw"), "drawing while it can no longer shoot ends the latch")
+			eq(world.take(), "abort", "and aborts")
+			world.state("cancelled")
+			world.player.Character:SetAttribute("EldoriaBlocking", nil)
+			settle(world)
+			world.frame(5)
+			button.Activated:Fire()
+			eq(world.take(), "BowDraw", "requested")
+			world.state("rejected")
+			assert(not input.isHeld("bowDraw"), "a rejected that ends the request ends the latch")
 		end,
 	},
 	{
