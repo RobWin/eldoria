@@ -2628,6 +2628,25 @@ local placeConfig = loadPure("src/shared/Eldoria/PlaceConfig.luau", "PlaceConfig
 for _, case in ipairs(require("./shared/PlaceConfigCases")) do
 	table.insert(suites, { case = case, subject = placeConfig })
 end
+-- Fall damage: the pure rules, and the real registry and server script on a fake world.
+for _, case in ipairs(require("./shared/FallDamageCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			rules = loadPure("src/shared/Eldoria/FallDamageRules.luau", "FallDamageRules"),
+			races = raceData,
+			placeConfig = placeConfig,
+			read = fs.readFile,
+			load = function(path: string, environment: any): any
+				return luau.load(fs.readFile(path), {
+					debugName = path,
+					environment = environment,
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
+end
 local realmRules = loadPure("src/server/RealmRules.luau", "RealmRules")
 for _, case in ipairs(require("./shared/RealmRulesCases")) do
 	table.insert(suites, { case = case, subject = realmRules })
@@ -2789,7 +2808,7 @@ local realmLayoutSubject = {
 						return if name == "ReplicatedStorage" then storage else {}
 					end,
 				},
-				script = { Parent = { GroundProbe = {}, RealmRules = {} } },
+				script = { Parent = { FallDamage = {}, GroundProbe = {}, RealmRules = {} } },
 				require = function(target: any): any
 					return target
 				end,
