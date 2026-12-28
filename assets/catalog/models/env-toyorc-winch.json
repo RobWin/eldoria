@@ -14,7 +14,13 @@
     "toy",
     "winch"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "87968211127471",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "beside a path or on a flat rock ledge",
     "maxSlopeDeg": 8,
@@ -24,5 +30,5 @@
       "env-toyorc-ground-path"
     ]
   },
-  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-winch.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the volcano gorge set; replaces no old model. Old files and uploads stay untouched."
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-winch.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Part of the volcano gorge set; replaces no old model. Old files and uploads stay untouched."
 }

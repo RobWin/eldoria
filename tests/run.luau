@@ -3148,6 +3148,20 @@ for _, case in ipairs(require("./shared/TransactionJournalCases")) do
 	})
 end
 
+-- #12 T06: fault injection and restart harness (test-only, fake store and fake commit point).
+for _, case in ipairs(require("./shared/TransactionFaultCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			load = function(path: string): any
+				return luau.load(fs.readFile(path), { debugName = path, injectGlobals = true })()
+			end,
+			makeFixtures = require("./shared/TransactionSpecFixtures"),
+			serde = serde,
+		},
+	})
+end
+
 -- #130: pure, unwired camp definitions (stash tiers, upgrades, furniture, land plots) against real ItemData.
 local campDefsSubject = {
 	CD = luau.load(fs.readFile("src/server/CampDefs.luau"), { debugName = "CampDefs", injectGlobals = true })(),

@@ -13,7 +13,13 @@
     "red",
     "toy"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "107261847984291",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "ash or rock ground",
     "maxSlopeDeg": 20,
@@ -27,5 +33,5 @@
       "per100x100": 3
     }
   },
-  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-crystal-red-a.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-veg-ember-crystal (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-crystal-red-a.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-veg-ember-crystal (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
 }

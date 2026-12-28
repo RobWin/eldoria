@@ -14,7 +14,13 @@
     "orc",
     "toy"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "106589406822947",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "only as the leaf of env-toyorc-drawbridge",
     "maxSlopeDeg": 0,
@@ -22,5 +28,5 @@
       "env-toyorc-drawbridge"
     ]
   },
-  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-drawbridge-deck.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the volcano gorge set; replaces no old model. Old files and uploads stay untouched."
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-drawbridge-deck.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Part of the volcano gorge set; replaces no old model. Old files and uploads stay untouched."
 }

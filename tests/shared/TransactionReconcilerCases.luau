@@ -181,40 +181,9 @@ local function reservedProfile(s: any, F: any, deadlineOffset: number): (any, st
 	return p, txId, terms, r.termsHash
 end
 
--- Executes a plan's core actions on the held profile and the commit-point store, then saves.
--- Executor results are NOT fed back into the planner (no ack from no-pending-entry).
-local function execute(s: any, F: any, p: any, store: any, planned: any): { any }
-	local core = s.core
-	local results = {}
-	for _, a in ipairs(planned.actions) do
-		if a.type == "apply-entry" then
-			table.insert(results, core.resolvePending(p.held.section, p.held.value, a.args))
-		elseif a.type == "release-entry" then
-			table.insert(results, core.settlePending(p.held.section, p.held.value, a.args))
-		elseif a.type == "abort-entry" then
-			F.updateRecord(store, a.transform.txId, a.transform)
-		end
-		local last = results[#results]
-		if (a.type == "apply-entry" or a.type == "release-entry") and last.ok and not last.replayed then
-			p.held.section, p.held.value = last.section, last.value
-		end
-	end
-	return results
-end
-
-local function lookupFor(F: any, store: any, txId: string, terms: any, pk: string): any
-	local record = F.readRecord(store, txId)
-	if record == nil then
-		return { status = "not-found" }
-	end
-	return {
-		status = "found",
-		state = record.state,
-		terms = if record.termsHash ~= nil then terms else nil,
-		participantKey = pk,
-		epoch = 1,
-	}
-end
+local Helpers = require("./TransactionTestHelpers")
+local execute = Helpers.execute
+local lookupFor = Helpers.lookupFor
 
 local CLASSES = { "retryable", "non-retryable", "budget-exhausted", "shutdown", "outage" }
 

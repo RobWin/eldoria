@@ -57,7 +57,9 @@ test('every id has a spec, a sidecar and a design entry within the limits', () =
     }
     const side = JSON.parse(read(`assets/catalog/models/${id}.json`));
     assert.deepEqual(side.realms, ['orc'], id);
-    assert.deepEqual(side.ids, [], `${id}: nothing is uploaded`);
+    const row = read('assets/catalog/roblox-model-ids-toyorc.md').match(new RegExp(`\\| ${id} \\| (\\d+) \\| Approved \\|`));
+    assert.ok(row, `${id}: no row in the asset id table`);
+    assert.deepEqual(side.ids, [{type: 'Model', id: row[1], state: 'current'}], id);
     assert.ok(side.summary && side.tags.length && side.placement, id);
     const d = pics[id]?.design;
     assert.ok(d, `${id}: no design entry in catalog-pictures.json`);
