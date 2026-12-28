@@ -32,7 +32,7 @@ local KIND_PACKS: { [string]: { string } } = {
 -- Camps marked with one of these GuardKind values hold figure peoples, in every realm.
 local PEOPLE_PACKS: { [string]: { string } } = {
 	orc = { "OrcRaider" },
-	troll = { "OrcRaider" }, -- there is no troll archetype
+	troll = { "CaveTroll" }, -- its boss is still the Goblin Warlord
 	orc_raiders = { "OrcRaider" },
 	dwarf_outlaws = { "DwarfOutlaw" },
 	elf_rogues = { "ElfRogue" },
@@ -53,6 +53,14 @@ local REGION_PEOPLE: { [string]: { string } } = {
 	elves = { "ElfRogue" },
 	dwarves = { "DwarfOutlaw" },
 	orcs = { "OrcRaider" },
+}
+
+-- Sites of the combined place ("four") with enemies of their own, by GuardSite. slot: only that enemy of the camp;
+-- pack: every enemy. A boss slot stays, and the number of enemies stays.
+local SITE_OVERRIDES: { [string]: { slot: number?, pack: { string } } } = {
+	Kriegsfestung_Vorfeld = { slot = 1, pack = { "Minotaur" } },
+	Kriegsfestung_Tor = { slot = 1, pack = { "CaveTroll" } },
+	Nachtstollen_Vorplatz = { pack = { "Skeleton" } },
 }
 
 local BANDIT_BOSS = { kind = "Bandit", Name = "Bandit Captain", Health = 270, Damage = 18 }
@@ -77,12 +85,14 @@ local KIND_BOSSES: { [string]: any } = {
 -- the second enemy of every camp without guardKind and guard is one of its REALM_PEOPLE; a boss never. Only that
 -- slot, so every species of the packs still appears in the default camps.
 -- regionOf (combined place only): a bandit camp holds the people of the region it lies in; its captain stays.
+-- Second result: the sorted GuardSite names of SITE_OVERRIDES that no camp has (realm "four" only, else empty).
 function RealmEnemies.roster(
 	camps: { any },
 	realm: string?,
 	regionOf: ((x: number, z: number) -> string?)?
-): { any }
+): ({ any }, { string })
 	local out = {}
+	local matched: { [string]: boolean } = {}
 	local bosses = 0
 	for index, camp in ipairs(camps) do
 		local guardKind = camp.guardKind or ""
@@ -94,6 +104,10 @@ function RealmEnemies.roster(
 		local plain = camp.guardKind == nil and camp.guard == nil
 		local mix = if plain and realm ~= nil then REALM_PEOPLE[realm] else nil
 		local wander = camp.mob and camp.mob.WanderRadius
+		local override = if realm == "four" and camp.guard ~= nil then SITE_OVERRIDES[camp.guard] else nil
+		if override then
+			matched[camp.guard] = true
+		end
 		local enemies = {}
 		-- A patrol is always three: a column that looks like one.
 		local count = if camp.authored
@@ -107,13 +121,17 @@ function RealmEnemies.roster(
 			elseif mix and n == 2 then
 				kind = mix[(index - 1) % #mix + 1]
 			end
+			local isBoss = camp.boss and n == 1
+			if override and not isBoss and (override.slot == nil or override.slot == n) then
+				kind = override.pack[(n - 1) % #override.pack + 1]
+			end
 			local enemy: any = { x = spot.x, y = spot.y, z = spot.z, kind = kind }
 			enemy.mob = camp.mob
 			if camp.authored then
 				enemy.authored = true
 				enemy.instance = spot.instance
 			end
-			if camp.boss and n == 1 then
+			if isBoss then
 				enemy.boss = KIND_BOSSES[guardKind]
 				if enemy.boss == nil then
 					bosses += 1
@@ -139,7 +157,16 @@ function RealmEnemies.roster(
 		end
 		table.insert(out, { x = camp.x, z = camp.z, guard = camp.guard, enemies = enemies })
 	end
-	return out
+	local unmatched: { string } = {}
+	if realm == "four" then
+		for site in SITE_OVERRIDES do
+			if not matched[site] then
+				table.insert(unmatched, site)
+			end
+		end
+		table.sort(unmatched)
+	end
+	return out, unmatched
 end
 
 -- The enemy config of one roster entry. A boss is a copy; the shared archetype is never changed. The optional

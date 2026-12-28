@@ -4,6 +4,10 @@ Creature roles should be recognizable at a distance and reinforce biome, threat,
 
 Each production creature needs a documented role, silhouette, biome, behavior, health/damage range, loot table, rig type, animation set, asset provenance, and performance budget. Keep AI, stats, and loot independent from the visual model. Verify all rigs and animations in a Studio playtest before marking a model approved.
 
+## Large figure enemies (Cave Troll, Minotaur)
+
+`CaveTroll` ("Cave Troll") and `Minotaur` (fixed rank Elite) are built by `src/server/EnemyRigBuilder.luau`; the `CreatureFactory` models of the same names are only the fallback. They are empty-handed and have no voice (no fitting sound is catalogued), no armor or bandage drop. Numbers are placeholders. Cave Trolls hold the `troll` camps. In the combined place "four", `RealmEnemies` also sets by `GuardSite`: a Minotaur at `Kriegsfestung_Vorfeld` and a Cave Troll at `Kriegsfestung_Tor` (first enemy each), and skeletons only at `Nachtstollen_Vorplatz`; a boss stays, and the server warns once at boot about a site without a camp. Not playtested.
+
 ## Figure enemies (orc, dwarf, elf, bandit)
 
 `OrcRaider`, `DwarfOutlaw` and `ElfRogue` wear the uploaded roster figures (8 presets per race; `ElfRogue` uses the male and female elves). `src/server/FigureLibrary.luau` loads them at server start and publishes one rigid R15 template per preset as `ServerStorage.EldoriaAssets.Creatures.<Type>_<presetId>` with `RigStyle = "Parts"`, `RigKind = "Biped"` and `Source = "FigureLibrary"`; templates without that `Source` are never overwritten. The Motor6Ds carry the `CreaturePose.Joints` names (`Forearm_L` does not exist on R15). The preset of a spawn comes from the spawn seed, among the loaded ones. The held weapon is welded at `RightGripAttachment`. At death the server turns the anchored root over, because clients reset `Parts` rigs to the rest pose. While a figure is not loaded, the enemy shows a `CreatureFactory` model. `FigureLibrary.spawnModel(race, presetIdOrSeed)` gives an unanimated copy for other uses.

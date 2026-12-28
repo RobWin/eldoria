@@ -569,7 +569,7 @@ local cases: { Case } = {
 				assert(listed[name], "template not in ENEMY_TEMPLATES: " .. name)
 			end
 			assert(
-				nServer == 17 and nListed == nServer,
+				nServer == 19 and nListed == nServer,
 				string.format("server %d, listed %d", nServer, nListed)
 			)
 		end,
@@ -666,7 +666,7 @@ local cases: { Case } = {
 			)
 			assert(string.find(server, "not disabledSpawns[i]", 1, true), "disabled spawn must not retry")
 			local _, templates = string.gsub(server, '\tTemplate = "', "")
-			assert(templates == 17, "expected 17 enemy archetypes, found " .. templates)
+			assert(templates == 19, "expected 19 enemy archetypes, found " .. templates)
 			local _, spawns = string.gsub(server, "makeEnemy%(", "")
 			-- Definition, Greenvale spawner and realm camp director, Studio-only test enemies (TestPickerCases).
 			assert(spawns == 4, "every enemy must be created through makeEnemy")

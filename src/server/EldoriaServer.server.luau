@@ -1859,6 +1859,36 @@ local FORESTGUARDIAN = {
 	LootMin = 2,
 	LootMax = 4,
 }
+-- Large figure enemies with rigs of their own (EnemyRigBuilder). PLACEHOLDER numbers, modelled on FORESTGUARDIAN.
+local CAVETROLL = {
+	Template = "CaveTroll",
+	Name = "Cave Troll",
+	Health = 160,
+	Damage = 17,
+	WalkSpeed = 9,
+	AggroRange = 40,
+	HipHeight = 3.6,
+	RootSize = Vector3.new(4.6, 3.6, 2.2),
+	HeadSize = Vector3.new(1.6, 1.4, 1.7),
+	Loot = "StoneShard",
+	LootMin = 2,
+	LootMax = 4,
+}
+local MINOTAUR = {
+	Template = "Minotaur",
+	Name = "Minotaur",
+	Health = 150,
+	Damage = 17,
+	WalkSpeed = 11,
+	AggroRange = 45,
+	HipHeight = 4.0,
+	RootSize = Vector3.new(4.6, 3.3, 2.0),
+	HeadSize = Vector3.new(1.7, 1.5, 2.0),
+	Loot = "BoarHide",
+	LootMin = 2,
+	LootMax = 4,
+	Rank = "Elite",
+}
 local WILDBOAR = {
 	Template = "WildBoar",
 	Name = "Wild Boar",
@@ -2233,12 +2263,18 @@ if placeBoot.role == "realm" then
 		OrcRaider = ORCRAIDER,
 		DwarfOutlaw = DWARFOUTLAW,
 		ElfRogue = ELFROGUE,
+		CaveTroll = CAVETROLL,
+		Minotaur = MINOTAUR,
 	}
 	local realm = require(ReplicatedStorage.Eldoria.PlaceConfig).realmOf(game.PlaceId)
 	-- Only the combined place has regions; there a bandit camp holds the people of its region.
 	local regionOf = if realm == "four" then require(ReplicatedStorage.Eldoria.RealmRegions).dominant else nil
 	local camps = require(script.Parent.RealmLayout).get().camps
-	local director = CampDirector.new(RealmEnemies.roster(camps, realm, regionOf), {
+	local roster, unmatched = RealmEnemies.roster(camps, realm, regionOf)
+	if #unmatched > 0 then
+		warn("[Eldoria] no camp for the enemy override of: " .. table.concat(unmatched, ", "))
+	end
+	local director = CampDirector.new(roster, {
 		playerPositions = function()
 			return RealmEnemies.livingPositions(Players:GetPlayers())
 		end,

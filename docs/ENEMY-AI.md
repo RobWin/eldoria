@@ -23,7 +23,8 @@ Without any marker the realm computes its camps as before. Their enemies now gua
 | `GuardKind` | Enemies | Boss with `Boss = true` |
 | --- | --- | --- |
 | `bandit` | Bandits and a wolf. In the combined place all of the people of the region: elf rogues, dwarf outlaws or orc raiders; bandits in the human region | Bandit Captain |
-| `orc`, `troll` | Orc raiders (there is no troll yet) | Goblin Warlord |
+| `orc` | Orc raiders | Goblin Warlord |
+| `troll` | Cave Trolls | Goblin Warlord |
 | `goblin` | Goblins and a kobold | Goblin Warlord |
 | `undead` | Skeletons and a giant rat | Grave Knight |
 | `beast` | Wolves and a wild boar | in turn |
