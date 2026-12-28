@@ -1,0 +1,22 @@
+{
+  "id": "ENV-608",
+  "summary": "Rock cleft with a two-stage blue-white waterfall and splash pool (sheet: Wasserfall-Modul 8x8x8)",
+  "category": "terrain",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "mountain",
+    "water",
+    "waterfall"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground or stacked on a matching tier (16 stud grid)",
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-625",
+      "ENV-607"
+    ]
+  },
+  "notes": "Built 2026-12-26 by the robelior-mountains session (Claude); front, side, rear and three-quarter renders and the assembled corners reviewed 2026-12-26 by agent review only, no owner sign-off. Procedural, vertex colours, _Neon meshes for lava/crystal/lantern. Collision proxies are in the .blend (see spec); not imported into Studio, not uploaded, not walk-tested in Roblox."
+}

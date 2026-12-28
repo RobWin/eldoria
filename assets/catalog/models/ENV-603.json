@@ -1,0 +1,17 @@
+{
+  "id": "ENV-603",
+  "summary": "Walkable grass terrace plate with rock rim and overhang (sheet: Terrain-Plate 8x8x2)",
+  "category": "terrain",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "mountain",
+    "terrace"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground or stacked on a matching tier (16 stud grid)",
+    "clearanceStuds": 0
+  },
+  "notes": "Built 2026-12-26 by the robelior-mountains session (Claude); front, side, rear and three-quarter renders and the assembled corners reviewed 2026-12-26 by agent review only, no owner sign-off. Procedural, vertex colours, _Neon meshes for lava/crystal/lantern. Collision proxies are in the .blend (see spec); not imported into Studio, not uploaded, not walk-tested in Roblox."
+}

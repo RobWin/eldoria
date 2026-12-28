@@ -1,0 +1,26 @@
+{
+  "id": "ENV-685",
+  "summary": "Grey stone: straight piece of a mountain chain, 48 studs pitch, two blunt summits with a saddle; impassable barrier",
+  "category": "rock",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "mountain",
+    "snow",
+    "ridge",
+    "chain"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground or sunk by up to 6 studs on uneven ground; joint planes 48 studs apart along the chain line (down to 42 to fit a length), any joint may turn by up to 8 degrees either way",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-684",
+      "ENV-686",
+      "ENV-687",
+      "ENV-622"
+    ]
+  },
+  "notes": "Built 2026-12-28 by the robelior-mountains session (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-28 by agent only, no owner sign-off. Chain along X, sides -Y and +Y, pivot = middle of the footprint on the underside. Collision: wall (Box), wall-mid (Box), wall-crest (Box); lava-* are hazard volumes, in the .blend. Not imported into Studio, not uploaded, not walk-tested in Roblox."
+}

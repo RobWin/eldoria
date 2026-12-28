@@ -1,0 +1,19 @@
+{
+  "id": "ENV-623",
+  "summary": "Irregular tilted cliff chunks with overhangs and moss on the ledges, sloped hull proxy",
+  "category": "rock",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "mountain",
+    "cliff",
+    "moss"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground at the foot of a slope",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 0
+  },
+  "notes": "Built 2026-12-26 by the robelior-mountains session (Claude); front, side, rear and three-quarter renders and the assembled corners reviewed 2026-12-26 by agent review only, no owner sign-off. Procedural, vertex colours, _Neon meshes for lava/crystal/lantern. Collision proxies are in the .blend (see spec); not imported into Studio, not uploaded, not walk-tested in Roblox."
+}
