@@ -526,6 +526,7 @@ local cases: { Case } = {
 			local enums = {
 				Font = true,
 				KeyCode = true,
+				PreferredInput = true, -- touch layout choice (Touch only)
 				TextXAlignment = true,
 				TextTruncate = true, -- the info hint ends in "..." before the capacity bar
 			}
