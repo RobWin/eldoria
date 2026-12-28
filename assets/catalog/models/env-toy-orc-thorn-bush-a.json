@@ -1,0 +1,40 @@
+{
+  "id": "env-toy-orc-thorn-bush-a",
+  "summary": "Toy orc thorn bush A: bare tangle of nine bent three-sided brown stems with pointed twigs, no leaves, about 6.5 x 6.9 x 3.7 studs.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy",
+    "bush",
+    "thorn",
+    "bare",
+    "dead",
+    "orc",
+    "scatter"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "105049002691466",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "dirt, ashlands, orc settlements",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-orc-crooked-tree-a",
+      "env-toy-orc-rough-tuft-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        4
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature_races.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded 2026-12-28: Roblox asset 105049002691466, moderation Approved; loads in Studio as one mesh at the expected size (scale 1); not placed in a game place by this session. Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision (local test 2026-12-28, unsaved baseplate, 12 R15 rig runs): mesh CanCollide false; invisible collider Part 5.8x3.6x6.2. Walk test with this setting: passed 0, stopped 12."
+}

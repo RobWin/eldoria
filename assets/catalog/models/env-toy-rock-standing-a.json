@@ -1,0 +1,40 @@
+{
+  "id": "env-toy-rock-standing-a",
+  "summary": "Toy rock standing stone A: tall slightly leaning blue-grey faceted pillar about 9 studs high with a rubble ring at its foot.",
+  "category": "rock",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "rock",
+    "standing-stone",
+    "menhir",
+    "grey",
+    "faceted",
+    "human"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "92809241078546",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "grass, hilltop, meadow",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 8,
+    "goesWith": [
+      "env-toy-grass-tuft-a",
+      "env-toy-moss-patch-a"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        1
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 92809241078546, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide true (solid, low rocks may be stepped on); use the Box or Hull proxies of the spec if the default collision is too wide."
+}

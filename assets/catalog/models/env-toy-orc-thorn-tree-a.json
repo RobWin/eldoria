@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-orc-thorn-tree-a",
+  "summary": "Toy orc thorn tree A: twisting dark purple trunk 4.6 studs wide at the ground with four forked branches, 16 bone thorns and 14 ember-red star leaves, about 15.7 x 11.9 studs and 17.9 tall.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy",
+    "tree",
+    "thorn",
+    "purple",
+    "twisted",
+    "ember",
+    "bare",
+    "orc"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash, dirt, ashlands, orc settlements",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 14,
+    "goesWith": [
+      "env-toy-orc-bone-thorns-a",
+      "env-toy-orc-ember-thorn-c"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        1
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_orc.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

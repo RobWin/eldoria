@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-war-branch-pile-a",
+  "summary": "Toy war branch pile A: heap of 12 charred logs in three layers with 8 twigs and 3 orange-red ember ends, about 7.0 x 6.7 studs and 2.7 tall.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "branches",
+    "pile",
+    "charred",
+    "burnt",
+    "war",
+    "scatter",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, dirt, ash",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 4,
+    "goesWith": [
+      "env-toy-war-ash-patch-human-a",
+      "env-toy-war-burnt-bush-a"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        2
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_orc.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

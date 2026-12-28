@@ -1,0 +1,87 @@
+{
+  "id": "env-toy-rock-boulder-a",
+  "category": "environment",
+  "subcategory": "rock",
+  "description": "Toy rock boulder A: big rounded boulder with a mossy green top and two small satellite rocks, about 11.8 x 7.5 x 4.5 studs.",
+  "maxTriangles": 400,
+  "maxTrianglesPerMesh": 400,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring; chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    11.749,
+    7.516,
+    4.53
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "ground at the object centre (x = 0, y = 0, z = 0 at the ground)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored; any yaw is valid",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "scatter-piece",
+      "triangles": 104,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "single mesh object, ground pivot",
+      "extentStuds": [
+        11.749,
+        7.516,
+        4.53
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL rock",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          9.4,
+          7.4,
+          4.6
+        ],
+        "centerStuds": [
+          0,
+          0,
+          2.3
+        ]
+      }
+    ],
+    "note": "simple Box/Hull proxy to build in Studio; no separate collision GLB is exported yet"
+  },
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: one white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x ground AO; the material wires it into Base Color",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_veg_human.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "uploaded 2026-12-28 (Roblox asset 81686797221258, Approved); not loaded or checked in Studio. Needs MeshPart.Color = white and Anchored = true; collision by kind: CanCollide true (solid, low rocks may be stepped on); use the Box or Hull proxies of the spec if the default collision is too wide"
+  },
+  "source": "assets/source/env-toy-rock-boulder-a.blend",
+  "generator": "tools/gen/toy_veg_human.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own small generator on bmesh; follows the flat-vertex-colour technique of crown_kit_geo.py without importing the house-kit stack; no external asset or dependency",
+  "approval": "uploaded with the owner's approval and Approved by moderation (2026-12-28, asset 81686797221258); owner review of the look pending; not loaded or checked in Studio",
+  "notes": "Preview set for the owner's design review."
+}

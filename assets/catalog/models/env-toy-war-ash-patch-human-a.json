@@ -1,0 +1,36 @@
+{
+  "id": "env-toy-war-ash-patch-human-a",
+  "summary": "Toy war ash patch (human land) A: flat ash-grey patch with 18 charcoal chips, 7 charred sticks and 4 orange-red ember flecks, about 11.1 x 11.2 studs and 0.7 tall.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "patch",
+    "ash",
+    "burnt",
+    "war",
+    "flat",
+    "sticks",
+    "scatter",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, dirt, human land",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 4,
+    "goesWith": [
+      "env-toy-war-branch-pile-a",
+      "env-toy-war-burnt-bush-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        4
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_orc.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}
