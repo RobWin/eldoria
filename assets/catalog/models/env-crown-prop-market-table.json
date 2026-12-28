@@ -1,0 +1,33 @@
+{
+  "id": "env-crown-prop-market-table",
+  "summary": "Crown market table: low warm-wood table with a thick light top on four square corner legs and dark rails, a cream cloth runner laid across it whose folded ends hang over the front and the back in a point.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "furniture",
+    "market",
+    "outdoor",
+    "prop",
+    "table",
+    "toy",
+    "trade",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat paved ground at a market or a flat floor",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-crown-prop-market-stall",
+      "env-crown-prop-goods-crate"
+    ],
+    "density": {
+      "per100x100": 2
+    }
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-market-table.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the last geometry change. Differs from the sheet: flat colour without wood grain, duller orange in the neutral render light, slightly deeper table, faceted folds, a rail under each side; the rear cloth end is assumed (hidden in the drawing)."
+}

@@ -1,0 +1,26 @@
+{
+  "id": "characters-robelior-clothing-v1",
+  "summary": "Robelior kit clothing and armour (torso, legs, boots, shoulders, bracers, gloves, belts, capes, helmets, hoods, backpacks, accessories), maintained by the clothing session; same part format as robelior-kit.",
+  "category": "character-kit",
+  "realms": [
+    "human",
+    "elf",
+    "dwarf",
+    "orc"
+  ],
+  "tags": [
+    "robelior",
+    "r15",
+    "modular",
+    "player-kit"
+  ],
+  "usage": {
+    "characters": [
+      "player and NPC clothing and armour of all four races (planned)"
+    ]
+  },
+  "notes": "Split from characters-robelior-kit-v1; plan: docs/CHARACTER-KIT-PLAN.md. Nothing of the clothing is uploaded or usable yet (the human kit pair is catalogued in robelior-human-m-v1).",
+  "ids": [],
+  "specMissing": true,
+  "parts": "assets/characters/robelior-clothing.parts.json"
+}

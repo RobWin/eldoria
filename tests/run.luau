@@ -3584,6 +3584,22 @@ for _, case in ipairs(require("./shared/WeaponBindingCases")) do
 		},
 	})
 end
+-- Race UI art of the inventory, equipment, loot and hideout windows: ids, PNGs, slices and colours.
+for _, case in ipairs(require("./shared/UiRaceFrameCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			race = loadPure("src/shared/Eldoria/UiRaceFrameImages.luau", "UiRaceFrameImages"),
+			frames = loadPure("src/shared/Eldoria/UiFrameImages.luau", "UiFrameImages"),
+			theme = uiTheme,
+			read = fs.readFile,
+			json = function(text: string): any
+				return serde.decode("json", text)
+			end,
+		},
+	})
+end
+
 -- The rarity look of rolled weapons on the character sheet, the loot window and the settlement chest panel.
 local rarityPanelsSubject = {
 	view = weaponConditionViewSubject.view,
@@ -3718,6 +3734,19 @@ end
 local banditManifest = loadPure("src/server/KitManifestBandit.luau", "KitManifestBandit")
 for _, case in ipairs(require("./shared/KitManifestBanditCases")) do
 	table.insert(suites, { case = case, subject = { rules = kitRules, manifest = banditManifest } })
+end
+
+-- Low-poly human kit: generated manifest against the human kit it can replace.
+for _, case in ipairs(require("./shared/KitManifestLowpolyCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			rules = kitRules,
+			manifest = loadPure("src/server/KitManifestLowpolyHumanM.luau", "KitManifestLowpolyHumanM"),
+			human = humanKits.human_m.manifest,
+			data = lookData,
+		},
+	})
 end
 
 -- Figure enemies: roster templates on Lune's Roblox Instances with a fake loader, and the data of the three types.

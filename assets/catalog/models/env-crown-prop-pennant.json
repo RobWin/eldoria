@@ -1,0 +1,31 @@
+{
+  "id": "env-crown-prop-pennant",
+  "summary": "Crown pennant: warm-wood pole with a flared foot, collars and a ball finial carrying a blue pointed pennant with a gold rim and a small golden lion head, pointing to the right.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "banner",
+    "crown",
+    "crownguard",
+    "flag",
+    "outdoor",
+    "pennant",
+    "pole",
+    "prop",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground at a gate, market or house entrance, pole foot on the ground",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-crown-prop-banner",
+      "env-crown-prop-bunting"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-pennant.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-28: the orchestrating session opened the front, side and compare renders of the current model; the stall rework agent (same day) opened the rear and three-quarter renders; the pennant model was not changed in that pass. Differs from the sheet: simpler lion head (flat gold shield shape), the gold rim is a flat band, the upper edge has one sharp notch instead of a soft wave, no cloth shading, the rear of the pennant is plain gold. Pole and ball finial are flat-colour with collars."
+}

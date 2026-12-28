@@ -1,0 +1,30 @@
+{
+  "id": "env-crown-prop-wall-lantern",
+  "summary": "Crown wall lantern: wooden wall post with a rounded head on two pegs, a round metal arm with a ball end and a curved brace, and a square flared lantern with a hipped roof hanging from it; its panes have orange rims around a glowing core (separate Neon mesh).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "lamp",
+    "lantern",
+    "light",
+    "outdoor",
+    "prop",
+    "street",
+    "toy",
+    "village",
+    "wall"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "vertical wall, back face on the wall, lowest point at least 8 studs above the walkway",
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-crown-prop-street-lantern",
+      "env-crown-prop-banner"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-wall-lantern.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the last geometry change. Differs from the sheet: the panes are orange rims around a flat Neon core instead of a soft yellow gradient (no halo in the render), rounder ball end, bolt heads on both sides, faceted post head. The arm is built perpendicular to the wall (reading of the drawing). No light source in the asset."
+}

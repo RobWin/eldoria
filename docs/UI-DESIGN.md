@@ -66,6 +66,12 @@ Nine-slice art (window, panel, parchment, button, slot, tab, banner) is generate
 
 Rendering in Studio: seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen.
 
+## Navy and gold race art (inventory, equipment, loot, hideout window)
+
+The backpack grid, the equipment panel, the loot window and the hideout (settlement) window draw the human race kit through `src/client/UiRaceSkin.luau` (images and margins: `UiRaceFrameImages.luau`; backgrounds and text colours: `UiTheme.kitPalette`, contrast at least 4.5 on those backgrounds). On the orange-gold `button-primary` art, legibility comes from a solid outline, not from the fill: cream text on the `kitPalette.window` outline is 13.0 for enabled text; disabled text (TextTransparency 0.5) is about 4.4 to 6.6 (calculated, not measured in Studio). Cream on the fill alone is only 1.9 to 3.5. Until a cell image has loaded, the code-drawn rarity cues (pips, selection ring, border, glow) stay. It replaces the fantasy frames in the settlement window when the art is available; the quest log keeps them. Visual only: no layout size, remote, key or text changed. Buttons with race art show no `AutoButtonColor` hover change. The inventory, loot and equipment panels are therefore no longer plain `UiKit.panel` wood. Details and limits: `docs/UI-RACE-PARTS.md`, "In the game".
+
+Studio status: tested with fakes in Lune only; not playtested.
+
 ## Live HUD (U2)
 
 `EldoriaHotbar`, `EldoriaSurvival` and `EldoriaSprint` use UiKit. All three use one ScreenGui each with `ZIndexBehavior.Sibling` and the same `ScreenInsets` (`DeviceSafeInsets`, the bottom edge equals the default on PC). Offsets come from one pure function, `UiLayout.hud(viewW, count, touch, survival)`, plus constants in `UiLayout.luau`; a Lune test checks that no block overlaps another at 1280 px and 1920 px.

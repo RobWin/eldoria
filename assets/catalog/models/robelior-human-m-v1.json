@@ -1,0 +1,49 @@
+{
+  "id": "robelior-human-m-v1",
+  "summary": "Modular Robelior human man (sheet 19): base body, five faces, four hairstyles, three beards, ears and the blue lion knight split by slot as fit references.",
+  "category": "character-body",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "robelior",
+    "r15",
+    "modular",
+    "toy-style",
+    "male",
+    "knight",
+    "lion"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "125711025222852",
+      "state": "current",
+      "name": "kit_robelior_human_m_base-v4-20261227"
+    },
+    {
+      "type": "Model",
+      "id": "101360452151432",
+      "state": "current",
+      "name": "kit_robelior_human_m_knight-v4-20261227"
+    },
+    {
+      "type": "Model",
+      "id": "121531509350423",
+      "state": "superseded",
+      "name": "kit_robelior_human_m_base-v3-20261227"
+    },
+    {
+      "type": "Model",
+      "id": "120238810024187",
+      "state": "superseded",
+      "name": "kit_robelior_human_m_knight-v3-20261227"
+    }
+  ],
+  "usage": {
+    "characters": [
+      "Robelior human man kit: male Human and Bandit figures in game (src/server/FigureLibrary.luau)"
+    ]
+  },
+  "notes": "Own work, procedural (tools/gen/characters/export_robelior_kit.py, robelior_human.py, robelior_head.py; fit spec assets/characters/robelior-fit.json). Plan: docs/CHARACTER-KIT-PLAN.md. Exports kit_robelior_human_m_base.glb and kit_robelior_human_m_knight.glb (assets/export/robelior-kit, ignored by git; upload copies kit_robelior_human_m_base-v4-20261227.glb and kit_robelior_human_m_knight-v4-20261227.glb and the ready-made figure robelior_figure_human_m-v4-20261227.glb; v3 = shared rounded head of all races, legs +10 %, shorter coat skirt and tabard; v4 = red hair rebuilt without the open loop over the crown, cape lion moved to the middle of the cape (lower cape piece); all other meshes unchanged from v3) and the manifest fragments src/server/KitManifestRobeliorHumanM.luau and KitManifestRobeliorHumanMKnight.luau. The knight pieces are fit references: the clothing slots belong to the clothing session. v3: front, side, rear and three-quarter renders of the knight figure and the five faces, four hairstyles and three beards on the new head were reviewed by the building agent (Claude) on 2026-12-27, front, side and rear next to sheet 19; no human review of v3. v4: only the red hair (front, both sides, back, top, two rear three-quarter views) and the knight figure with the cape (back, rear three-quarter) were rendered and reviewed by the building agent (Claude) on 2026-12-27; no human review of v4. Upload status: the v4 kit files kit_robelior_human_m_base-v4-20261227 (125711025222852) and kit_robelior_human_m_knight-v4-20261227 (101360452151432) are current and used in game via FigureLibrary; v3 (121531509350423, 120238810024187) is superseded. Their moderation and file-to-id match are reported by another session, not verified here. The v4 ready-made figure robelior_figure_human_m-v4-20261227 is catalogued in characters-figure-human-m-v4 (race selection preview only), the v2 figure in characters-figure-human-m-v2; their ids are not repeated here."
+}

@@ -30,6 +30,19 @@ UiTheme.palette = {
 	bronzeLight = { 205, 160, 92 },
 } :: { [string]: Rgb }
 
+-- Navy and gold of the race UI kit (inventory, equipment, loot and hideout windows; src/client/UiRaceSkin.luau).
+-- window, cell and button are the opaque backgrounds under the art; the other colours are text on them.
+UiTheme.kitPalette = {
+	window = { 34, 39, 60 },
+	cell = { 43, 48, 74 },
+	button = { 38, 46, 84 },
+	gold = { 240, 200, 110 },
+	text = { 251, 240, 212 },
+	textDim = { 192, 190, 204 },
+	good = { 185, 220, 140 },
+	bad = { 255, 150, 138 },
+} :: { [string]: Rgb }
+
 -- Same names, same order as src/server/ItemRules.luau Rarities (a test checks the parity).
 UiTheme.rarities = { "Common", "Uncommon", "Rare", "Epic", "Legendary" }
 

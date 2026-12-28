@@ -182,6 +182,18 @@ function Grid.init(opts)
 		return found
 	end
 
+	-- Race art (navy and gold), optional: without it the windows keep their code-drawn look.
+	local skin = nil -- UiRaceSkin
+	local skinModule = waitSibling("UiRaceSkin")
+	if skinModule then
+		local ok, result = pcall(require, skinModule)
+		if ok then
+			skin = result
+		else
+			warn("[InventoryGrid] race art unavailable: " .. tostring(result))
+		end
+	end
+
 	-- The loot window shares this module's single OnClientEvent consumer and send path (G4b).
 	local lootModule = waitSibling("EldoriaLootPanel")
 	if lootModule then
@@ -189,6 +201,7 @@ function Grid.init(opts)
 			return require(lootModule).init({
 				gui = gui,
 				kit = kit,
+				skin = skin,
 				onToast = onToast,
 				send = send,
 				resolveCondition = controller.resolveCondition,
@@ -219,7 +232,13 @@ function Grid.init(opts)
 	local equipModule = waitSibling("EldoriaEquipmentPanel")
 	if equipModule then
 		local ok, result = pcall(function()
-			return require(equipModule).init({ gui = gui, kit = kit, onToast = onToast, send = send })
+			return require(equipModule).init({
+				gui = gui,
+				kit = kit,
+				skin = skin,
+				onToast = onToast,
+				send = send,
+			})
 		end)
 		if ok then
 			equipPanel = result
@@ -413,6 +432,16 @@ function Grid.init(opts)
 		else
 			kit.styleCell(entry.frame, entry.rarity, stackState(id), { corner = 5 }) -- also clears the mixed cue
 		end
+		if skin then -- after every restyle: the rings above are adjusted to the art
+			skin.cell(entry.frame, {
+				rarity = entry.rarity,
+				mixed = entry.mixed,
+				state = stackState(id),
+				width = entry.frame.Size.X.Offset,
+				height = entry.frame.Size.Y.Offset,
+				zIndex = 1,
+			})
+		end
 	end
 
 	local function setHoveredStack(id)
@@ -523,6 +552,9 @@ function Grid.init(opts)
 				count.TextXAlignment = Enum.TextXAlignment.Right
 				count.Text = text
 				count.ZIndex = 3
+				if skin then
+					skin.text(count)
+				end
 				count.Parent = f
 			end
 		end
@@ -590,6 +622,9 @@ function Grid.init(opts)
 				cell.BackgroundColor3 = rgb(palette.backgroundDeep)
 				cell.BorderSizePixel = 0
 				placeRect(cell, { x = cx, y = cy, w = 1, h = 1 })
+				if skin then
+					skin.cell(cell, { empty = true, width = cellSize, height = cellSize })
+				end
 				cell.Parent = gridFrame
 			end
 		end
@@ -720,6 +755,10 @@ function Grid.init(opts)
 			local c = Instance.new("UICorner")
 			c.CornerRadius = UDim.new(0, 5)
 			c.Parent = b
+			if skin then
+				b.ZIndex = 3 -- above the window art (its frame image goes one below)
+				skin.button(b)
+			end
 			b.MouseButton1Click:Connect(onClick)
 			return b
 		end
@@ -747,6 +786,9 @@ function Grid.init(opts)
 		infoLabel.TextXAlignment = Enum.TextXAlignment.Left
 		infoLabel.TextWrapped = false -- one line; a long hint ends in "..." before the capacity bar
 		infoLabel.TextTruncate = Enum.TextTruncate.AtEnd
+		if skin then
+			skin.text(infoLabel, "textDim")
+		end
 		infoLabel.Parent = rootFrame
 
 		-- Capacity bar (used / total cells) in the same info row, right-aligned; redrawStacks updates it.
@@ -763,6 +805,11 @@ function Grid.init(opts)
 			textSize = 11,
 			valueScale = 1,
 		})
+
+		if skin then
+			local size = rootFrame.Size
+			skin.panel(rootFrame, size.X.Offset, size.Y.Offset)
+		end
 
 		builtCols, builtRows = model.cols, model.rows
 	end
