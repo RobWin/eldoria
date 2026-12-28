@@ -24,7 +24,7 @@
       51.975
     ]
   },
-  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). Load check 2026-12-28 (InsertService, unsaved test window): bounding box matched, bottom y = 0.",
   "scale": {
     "authoredIn": "studs",
     "scaledByOnSave": 1.0
@@ -119,14 +119,14 @@
     "alpha": "none",
     "provenance": "procedural: tools/gen/toy_peak_replacements.py from fixed seeds; no concept board, photo or external mesh copied or embedded",
     "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
-    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+    "studioStatus": "uploaded 2026-12-28 as Model 108757477160295 (moderation Approved), visual GLB only; load check: colours right with MeshPart.Color white, any _Neon part needs Material Neon; collision, placement and walking not checked"
   },
   "source": "assets/source/env-toypeak-crown-gable-a.blend",
   "generator": "tools/gen/toy_peak_replacements.py",
   "provenance": "procedural (generated from code; no third-party meshes or textures)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "builders and palettes of tools/gen/toy_peak_landscape.py and toy_nature.py imported unchanged; no external asset or dependency",
-  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "approval": "uploaded after the owner's yes - not placed, not published; collision, placement and walking not checked",
   "notes": "Toy-style replacement, see docs/maps/TOY-REPLACEMENTS.md.",
   "surfaceCoverage": 0.711
 }

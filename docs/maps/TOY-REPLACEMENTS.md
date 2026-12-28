@@ -1,11 +1,14 @@
 # Toy-style replacements for the old mountain, fortress-rock and cave models
 
-Status: built and rendered in Blender only. Not uploaded, not imported, not placed, not walk-tested. Owner review pending.
+Status: built and rendered in Blender; uploaded 2026-12-28 after the owner's yes (14 Model assets, moderation Approved, ids in
+`assets/catalog/toy-replacement-models.md`). Only the visual GLBs are uploaded, not the collision GLBs. Load check with InsertService in an
+unsaved test window: bounding boxes match, bottom y = 0, colours right with `MeshPart.Color` white; `_Neon` parts need Material Neon.
+Not placed, not published; collision, placement and walking not checked. Owner design review pending.
 No manifest, placement tool, surprise manifest or `src/` file was changed; the old models stay in place and are not deleted.
 
 Generator: `tools/gen/toy_peak_replacements.py` (renders: `tools/gen/toy_peak_replacements_render.py`, output in the git-ignored
 `assets/previews/toypeak-replacements/<id>-compare.png`; the same script writes `assets/previews/<id>/front.png` and
-`three-quarter.png` for the asset catalogue). Test: `tests/toypeak-replacements.test.mjs`. Collision GLBs are git-ignored and written by the generator.
+`three-quarter.png` for the asset catalogue). Test: `tests/toypeak-replacements.test.mjs`. Collision GLBs are git-ignored, written by the generator and not uploaded.
 
 ## Old to new
 
@@ -33,20 +36,20 @@ declared tunnel lane.
 The 13 old peak and dwarf models ship inside the uploaded bundles `eldoria-kit-peak-1` and `eldoria-kit-dwarf-1`
 (`assets/catalog/roblox-kit-bundle-ids.md`). Replacing them needs, in this order:
 
-1. owner approval (upload);
+1. upload of the single models (done 2026-12-28; the collision GLBs are not uploaded);
 2. a new bundle (`tools/gen/bundle_kit.py`: the id prefixes must select the new ids) and a new manifest;
 3. edits in `tools/studio/vr_kitplace.luau` (around lines 340, 622, 764 and 1042);
 4. review of `tools/studio/vr_strongholds.luau` and `tools/studio/vr_dwarfhalls.luau` (around lines 417 and 646: scaled battlement
    ledge and crown gable);
 5. review of `tools/design/fortress_plans.py` and `tools/gen/dwarf_assembly_preview.py`.
 
-For the cave additionally: `tools/gen/surprise_manifest.py` and `docs/maps/SURPRISES-MANIFEST-elves.json`, then an upload and a new
-row in `assets/catalog/roblox-surprise-asset-ids.md`.
+For the cave additionally: `tools/gen/surprise_manifest.py` and `docs/maps/SURPRISES-MANIFEST-elves.json`, and a new row in
+`assets/catalog/roblox-surprise-asset-ids.md` (the visual model is already uploaded, its collision GLB is not).
 
 ## Surprise tooling
 
 `env-surprise-elf-glow-cave-mouth-b` is checked like every surprise piece (`tools/collision-spec.mjs`), but it is not on a trim
-sheet and not uploaded. `tools/gen/fill_surprise_catalog.py` (would overwrite its sidecar) and `tools/gen/surprise_assets_table.py`
+sheet. Its visual model is uploaded, its collision GLB is not. `tools/gen/fill_surprise_catalog.py` (would overwrite its sidecar) and `tools/gen/surprise_assets_table.py`
 (would list it as uploaded and on a trim sheet) skip specs whose generator is `toy_peak_replacements.py`.
 
 ## Known limits
@@ -61,6 +64,7 @@ sheet and not uploaded. `tools/gen/fill_surprise_catalog.py` (would overwrite it
 - The cave has moss where the fortress rock has snow. It is a short open passage: through it one sees what stands behind.
 - The backdrop ranges use 3000 to 4500 triangles per range (old: about 11700); the foot is a low flat apron.
 - `Col` holds sRGB numbers (Roblox is assumed to read COLOR_0 as sRGB, the glTF specification says linear). The render script
-  converts them for the previews; `assets prepare` renders (`back.png`, `side.png`) do not and look paler. If Studio shows pale
-  rock, the export needs the conversion.
-- Vertex colour, scale (1 unit = 1 stud) and glow materials are unverified in Studio.
+  converts them for the previews; `assets prepare` renders (`back.png`, `side.png`) do not and look paler. In the Studio load check
+  the colours were right with `MeshPart.Color` white.
+- The load check covered bounding boxes (scale) and vertex colour only. Glow parts need Material Neon set by hand; collision,
+  placement and walking are unchecked.

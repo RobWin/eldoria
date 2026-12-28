@@ -16,11 +16,17 @@
     "surprise",
     "toy"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "131434625835325",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat or gentle slope",
     "maxSlopeDeg": 0,
     "clearanceStuds": 0
   },
-  "notes": "Own work (procedural, tools/gen/toy_peak_replacements.py); replaces env-surprise-elf-glow-cave-mouth, see docs/maps/TOY-REPLACEMENTS.md. Front, side, rear and three-quarter renders reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+  "notes": "Own work (procedural, tools/gen/toy_peak_replacements.py); replaces env-surprise-elf-glow-cave-mouth, see docs/maps/TOY-REPLACEMENTS.md. Front, side, rear and three-quarter renders reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded 2026-12-28 (Model 131434625835325, moderation Approved), visual GLB only, no collision GLB. Load check in an unsaved test window: bounding box matched, bottom y = 0, colours right with MeshPart.Color white, any _Neon part needs Material Neon. Not placed, not published; collision, placement and walking not checked."
 }

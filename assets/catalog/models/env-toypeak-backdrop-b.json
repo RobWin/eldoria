@@ -14,11 +14,17 @@
     "snow",
     "toy"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "127391452402807",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "rim of the map, sunk about 15 studs",
     "maxSlopeDeg": 0,
     "clearanceStuds": 0
   },
-  "notes": "Own work (procedural, tools/gen/toy_peak_replacements.py); replaces env-peak-b, see docs/maps/TOY-REPLACEMENTS.md. Front, side, rear and three-quarter renders reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+  "notes": "Own work (procedural, tools/gen/toy_peak_replacements.py); replaces env-peak-b, see docs/maps/TOY-REPLACEMENTS.md. Front, side, rear and three-quarter renders reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded 2026-12-28 (Model 127391452402807, moderation Approved), visual GLB only, no collision GLB. Load check in an unsaved test window: bounding box matched, bottom y = 0, colours right with MeshPart.Color white, any _Neon part needs Material Neon. Not placed, not published; collision, placement and walking not checked."
 }

@@ -38,6 +38,48 @@ LICENCE = "First-party, Eldoria Source-Available License; AI-assisted, ownership
 GENERATOR = "tools/gen/toy_peak_replacements.py"
 MARGIN = 1.25                                   # studs, the 0.35 m of surprises_trim.collision_analysis
 
+# Model assets uploaded 2026-12-28 after the owner's yes (moderation Approved): visual GLBs only, no collision GLB; nothing
+# placed or published. Sidecar ids and spec status strings come from this table, so regeneration keeps them.
+UPLOADED = {
+    "env-surprise-elf-glow-cave-mouth-b": "131434625835325",
+    "env-toypeak-backdrop-a": "136490211929953",
+    "env-toypeak-backdrop-b": "127391452402807",
+    "env-toypeak-backdrop-c": "122510829480721",
+    "env-toypeak-backdrop-d": "79875250736856",
+    "env-toypeak-battlement-ledge-a": "71337465691389",
+    "env-toypeak-crag-brow": "82738075722680",
+    "env-toypeak-crag-flank-a": "74186508823730",
+    "env-toypeak-crag-flank-b": "111099998002434",
+    "env-toypeak-crag-postern": "97731430583135",
+    "env-toypeak-crag-shoulder": "96819877648945",
+    "env-toypeak-crag-talus": "73070958973504",
+    "env-toypeak-crown-gable-a": "108757477160295",
+    "env-toypeak-turret-a": "102078184208353",
+}
+
+
+def status_for(aid):
+    """Spec and sidecar strings that depend on whether the asset is uploaded."""
+    units = "studs (1 Blender unit = 1 stud; GLB numbers are studs). "
+    asset = UPLOADED.get(aid)
+    if not asset:
+        return {
+            "units": units + "ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+            "studioStatus": "not uploaded; vertex-colour use in Studio unverified",
+            "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+            "notes": "Not uploaded, not imported, not verified in Studio.",
+        }
+    return {
+        "units": units + "Load check 2026-12-28 (InsertService, unsaved test window): bounding box matched, bottom y = 0.",
+        "studioStatus": f"uploaded 2026-12-28 as Model {asset} (moderation Approved), visual GLB only; load check: colours right with "
+        "MeshPart.Color white, any _Neon part needs Material Neon; collision, placement and walking not checked",
+        "approval": "uploaded after the owner's yes - not placed, not published; collision, placement and walking not checked",
+        "notes": f"Uploaded 2026-12-28 (Model {asset}, moderation Approved), visual GLB only, no collision GLB. Load check in an unsaved "
+        "test window: bounding box matched, bottom y = 0, colours right with MeshPart.Color white, any _Neon part needs Material Neon. "
+        "Not placed, not published; collision, placement and walking not checked.",
+    }
+
+
 # Bounds (min, max) relative to the pivot, Blender axes: manifest parts (centre - pivot +- size/2), y = -Roblox z.
 BOUNDS = {
     "crag-brow": ((-79.616, -17.445, 0), (81.715, 52.046, 59.051)),
@@ -909,11 +951,12 @@ def spec_for(aid, c, kit, objs, boxes, extra):
                         "extentStuds": [round(b[i] - a[i], 3) for i in range(3)]})
     proxies = [{"name": f"COL {n}", "module": "mesh", "fidelity": "Box", "centerStuds": [round(v, 2) for v in ce], "sizeStuds": [round(v, 2) for v in s]}
                for n, ce, s in boxes]
+    status = status_for(aid)
     spec = {
         "id": aid, "category": "environment", "subcategory": c["sub"], "realm": c["realm"], "description": c["summary"],
         "maxTriangles": CAP * len(modules), "maxTrianglesPerMesh": CAP, "budgetBasis": "at most 3000 triangles per mesh (task brief)",
         "dimensions": [round(hi[i] - lo[i], 3) for i in range(3)], "boundsStuds": {"min": [round(v, 3) for v in lo], "max": [round(v, 3) for v in hi]},
-        "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+        "units": status["units"],
         "scale": {"authoredIn": "studs", "scaledByOnSave": 1.0},
         "pivot": f"same as the replaced model {c['replaces']}: {c['ground']}",
         "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
@@ -924,10 +967,10 @@ def spec_for(aid, c, kit, objs, boxes, extra):
         "textures": {"convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
                      "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x tint", "alpha": "none",
                      "provenance": f"procedural: {GENERATOR} from fixed seeds; no concept board, photo or external mesh copied or embedded",
-                     "license": LICENCE, "studioStatus": "not uploaded; vertex-colour use in Studio unverified"},
+                     "license": LICENCE, "studioStatus": status["studioStatus"]},
         "source": f"assets/source/{aid}.blend", "generator": GENERATOR, "provenance": "procedural (generated from code; no third-party meshes or textures)", "license": LICENCE,
         "reuseDecision": "builders and palettes of tools/gen/toy_peak_landscape.py and toy_nature.py imported unchanged; no external asset or dependency",
-        "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+        "approval": status["approval"],
         "notes": "Toy-style replacement, see docs/maps/TOY-REPLACEMENTS.md.",
     }
     spec.update(extra.get("spec", {}))
@@ -935,10 +978,11 @@ def spec_for(aid, c, kit, objs, boxes, extra):
 
 
 def sidecar_for(aid, c):
+    ids = [{"type": "Model", "id": UPLOADED[aid], "state": "current"}] if aid in UPLOADED else []
     return {
-        "id": aid, "summary": c["summary"], "category": c["cat"], "realms": [c["realm"]], "tags": sorted({"toy", "replacement", "peak", *c["tags"]}), "ids": [],
+        "id": aid, "summary": c["summary"], "category": c["cat"], "realms": [c["realm"]], "tags": sorted({"toy", "replacement", "peak", *c["tags"]}), "ids": ids,
         "placement": {"ground": c["ground"], "maxSlopeDeg": 0, "clearanceStuds": 0},
-        "notes": f"Own work (procedural, {GENERATOR}); replaces {c['replaces']}, see docs/maps/TOY-REPLACEMENTS.md. Front, side, rear and three-quarter renders reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio.",
+        "notes": f"Own work (procedural, {GENERATOR}); replaces {c['replaces']}, see docs/maps/TOY-REPLACEMENTS.md. Front, side, rear and three-quarter renders reviewed by the implementing agent on 2026-12-28; owner review pending. {status_for(aid)['notes']}",
     }
 
 

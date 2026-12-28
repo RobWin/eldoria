@@ -31,6 +31,10 @@ const peaks = {
 const cave = {'env-surprise-elf-glow-cave-mouth-b': ['env-surprise-elf-glow-cave-mouth', [-19.894, -12.71, 0], [18.413, 18.523, 23.479]]};
 const all = {...crags, ...peaks, ...cave};
 
+// the UPLOADED table of the generator is the source of the Roblox Model ids
+const generator = fs.readFileSync(path.join(root, 'tools/gen/toy_peak_replacements.py'), 'utf8');
+const uploaded = Object.fromEntries([...generator.match(/^UPLOADED = \{([\s\S]*?)^\}/m)[1].matchAll(/"([^"]+)": "(\d+)"/g)].map(m => [m[1], m[2]]));
+
 test('replacements keep the bounds of the replaced models, within their triangle and size caps', () => {
   for (const [id, [old, lo, hi]] of Object.entries(all)) {
     const spec = read(`assets/specs/${id}.json`), oldSpec = read(`assets/specs/${old}.json`);
@@ -48,12 +52,17 @@ test('replacements keep the bounds of the replaced models, within their triangle
   }
 });
 
-test('sources and sidecars exist, claim no Roblox id, and the replaced sidecars are marked', () => {
+test('sources and sidecars exist, sidecar and table ids match the generator, and the replaced sidecars are marked', () => {
+  assert.deepEqual(Object.keys(uploaded).sort(), Object.keys(all).sort());
+  const table = fs.readFileSync(path.join(root, 'assets/catalog/toy-replacement-models.md'), 'utf8');
+  const rows = Object.fromEntries([...table.matchAll(/^\| (env-[\w-]+) \| env-[\w-]+ \| (\d+) \|/gm)].map(m => [m[1], m[2]]));
+  assert.deepEqual(rows, uploaded);
   for (const [id, [old]] of Object.entries(all)) {
     assert.ok(has(`assets/source/${id}.blend`), id);
     const side = read(`assets/catalog/models/${id}.json`), oldSide = read(`assets/catalog/models/${old}.json`);
-    assert.deepEqual(side.ids, [], id);
-    assert.ok(/Not uploaded, not imported/.test(side.notes) && /owner review pending/.test(side.notes), id);
+    assert.deepEqual(side.ids, [{type: 'Model', id: uploaded[id], state: 'current'}], id);
+    assert.ok(side.notes.includes(`Model ${uploaded[id]}`) && /owner review pending/.test(side.notes) && /walking not checked/.test(side.notes), id);
+    assert.ok(read(`assets/specs/${id}.json`).textures.studioStatus.includes(`Model ${uploaded[id]}`), id);
     assert.equal(oldSide.supersededBy, id, `${old} is not marked`);
     assert.ok(has(`assets/source/${old}.blend`) && has(`assets/specs/${old}.json`), `${old} must not be deleted`);
   }

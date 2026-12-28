@@ -13,11 +13,17 @@
     "replacement",
     "toy"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "97731430583135",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "in front of the side door, pivot at the door centre on the floor",
     "maxSlopeDeg": 0,
     "clearanceStuds": 0
   },
-  "notes": "Own work (procedural, tools/gen/toy_peak_replacements.py); replaces env-dwarfkit-rock-postern, see docs/maps/TOY-REPLACEMENTS.md. Front, side, rear and three-quarter renders reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+  "notes": "Own work (procedural, tools/gen/toy_peak_replacements.py); replaces env-dwarfkit-rock-postern, see docs/maps/TOY-REPLACEMENTS.md. Front, side, rear and three-quarter renders reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded 2026-12-28 (Model 97731430583135, moderation Approved), visual GLB only, no collision GLB. Load check in an unsaved test window: bounding box matched, bottom y = 0, colours right with MeshPart.Color white, any _Neon part needs Material Neon. Not placed, not published; collision, placement and walking not checked."
 }
