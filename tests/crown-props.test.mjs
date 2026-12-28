@@ -48,7 +48,7 @@ const UPLOADED = id => isLast(id) ? '2026-12-28' : '2026-12-27';
 const PLACED = {shelf: [79, -10, -15.2, 180, 'box'], bookcase: [80, -5, -15.1, 180, 'box'], 'barrel-rack': [81, 13.5, -10, 90, 'box'], bench: [82, 13.9, -2.5, 90, 'box'], oven: [83, -36.4, 12.5, 270, 'box'],
   workbench: [84, -22, 0, 180, 'box'], 'tool-set': [85, -28.5, -1.8, 180, 'none'], bucket: [86, -2.5, -13, 180, 'box'], signpost: [87, -1, 36, 180, 'post'], 'shop-sign': [88, -15.5, 37, 0, 'thin'],
   'notice-board': [89, 20, 40, 0, 'thin'], 'hay-bales': [90, 21, 15, 180, 'box'], 'market-table': [91, -43, 7, 90, 'box'], rope: [92, 8.5, 28, 180, 'box'], 'wall-lantern': [93, 17.9, -8, 270, 'none'],
-  banner: [94, -13, 17.5, 180, 'none'], pennant: [95, 21, 22, 180, 'post'], bunting: [96, -28, 17.6, 180, 'none'], 'stall-cover': [97, -43, 7, 90, 'posts'], 'stall-sides': [98, -43, 30, 180, 'box']};
+  banner: [94, -13, 18.15, 180, 'none'], pennant: [95, 21, 22, 180, 'post'], bunting: [96, -28, 19.2, 180, 'none'], 'stall-cover': [97, -43, 7, 90, 'posts'], 'stall-sides': [98, -43, 30, 180, 'box']};
 const nameOf = id => id.replace('env-crown-prop-', '');
 const PLACEMENT_KEYS = ['ground', 'maxSlopeDeg', 'clearanceStuds', 'goesWith', 'avoidWith', 'density'];
 const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));

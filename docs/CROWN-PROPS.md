@@ -189,11 +189,13 @@ Uploaded 2026-12-28 by the owner account 12232298137 with the owner's yes (all m
 | market table | 91302648990062 | p091 | (-43, 7) | 90 | Box |
 | rope | 104323577613906 | p092 | (8.5, 28) | 180 | Box |
 | wall lantern (bottom 6 above the floor) | 125392120468955 | p093 | (17.9, -8) | 270 | none |
-| banner (main front wall, bottom 5) | 130353706558051 | p094 | (-13, 17.5) | 180 | none |
+| banner (main front wall, bottom 5) | 130353706558051 | p094 | (-13, 18.15) | 180 | none |
 | pennant | 83181466708703 | p095 | (21, 22) | 180 | post |
-| bunting (wing front wall, bottom 9) | 115626928955955 | p096 | (-28, 17.6) | 180 | none |
+| bunting (wing front wall, bottom 7.7) | 115626928955955 | p096 | (-28, 19.2) | 180 | none |
 | stall cover (two front posts only) | 83831715204342 | p097 | (-43, 7) | 90 | posts only |
 | stall sides | 97733162388231 | p098 | (-43, 30) | 180 | Box |
+
+Draft v163 (not published) nudged two props so they no longer clip into the eave or post: banner p094 z 17.5 to 18.15, bunting p096 z 17.6 to 19.2 and bottom 9 to 7.7 (x and yaw unchanged; checked on Studio edit-view screenshots).
 
 Lighting and effects (place dressing, not part of the assets): the wall lantern p093 has its glow mesh Neon rgb(255,160,50) with transparency 0.45, a ball core Neon rgb(255,235,170) and a PointLight (colour 255,175,90, range 18, brightness 1.3). The oven p083 has its fire-glow mesh as dark SmoothPlastic rgb(90,35,15) and an invisible Fx part `FireAnchor_S_village_muehlfurt_oven` tagged `EldoriaFx` (existing fire kit, docs/FX-KIT.md); its flames were not seen running.
 
