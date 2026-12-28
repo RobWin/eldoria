@@ -1,6 +1,6 @@
 # RobelioR-Vulkan als Abenteuer-Gebiet (Konzept)
 
-Status: **Konzept; davon gebaut sind 20 Module und ein in Blender geprüfter erster Slice (Abschnitt 10).** Kein Spielcode; Studio nur für einen Teil-Ladetest (Abschnitt 10),
+Status: **Konzept; davon gebaut sind 20 Module und ein in Blender geprüfter erster Slice (Abschnitt 10).** Kein Spielcode; in Studio begangen am 2026-12-28, ohne zu speichern (Abschnitt 10),
 Upload der Module erfolgt. Die Bilder in Abschnitt 8 sind Konzeptrenderings aus einem Blender-Skript (`tools/gen/robelior_volcano_concept.py`). Sie benutzen vorhandene Kit-Module (`tools/gen/robelior_rock.py`), die
 Ork-Häuser (`tools/gen/orc_house_kit.py`) und Blockout-Teile, die selbst **keine Katalog-Assets** sind (Stand je Baustein in Abschnitt 6). Ergänzt `docs/maps/ROBELIOR-MOUNTAINS-PLAN.md`.
 
@@ -115,7 +115,7 @@ braucht es einen neuen Eintrag und einen Test. Die Truhen einer Zone gehören ü
 | OrcRaider-Boss | **neu** (Abschnitt 5) |
 | Ausbruch-Ereignis (Timer und Zonen) | **neu, optional** |
 | Extraktion auf Mesh-Böden | **offen**, hier nicht nötig (kein Ausgang im Gebiet) |
-| Kollision, LOD, Streaming | **offen im Spiel**: die Massivteile fassen Blöcke zusammen und haben einfache Kollisionskörper, in Studio ist nichts gemessen |
+| Kollision, LOD, Streaming | **offen im Spiel**: die Massivteile fassen Blöcke zusammen und haben einfache Kollisionskörper, in Studio nur begangen (Abschnitt 10), LOD, Streaming und Leistung nicht gemessen |
 | Zufahrtsspur, Wegenetz | **neu** |
 
 ## 7. Erster spielbarer Slice (~400 x 400 Studs)
@@ -169,10 +169,10 @@ Neu rendern: `mise exec -- blender --background --factory-startup --disable-auto
 
 ## 10. Gebaut: Module ENV-664..683 und erster Slice
 
-**In Blender begehbar geprüft**, nicht in Roblox getestet. Generator: `tools/gen/robelior_volcano_kit.py` (eingehängt in
-`tools/gen/robelior_rock.py`), Daten in `assets/specs/robelior-rock-kit.json`, je Modul ein Sidecar mit Asset-IDs (hochgeladen 2026-12-28, Moderation bestanden; Liste in `assets/catalog/roblox-volcano-asset-ids.md`). Per `InsertService:LoadAsset` geprüft sind nur ENV-664 und ENV-607, die übrigen 21 nicht; nichts ist platziert oder begangen.
+**Hauptweg und Absturzkanten in Blender geprüft** (Kollisionskörper). In Studio wurde die Korrektur auf dem stehenden ersten Aufbau ergänzt und begangen; der korrigierte Builder lief dort noch **nie als Ganzes** (siehe „Absturzkanten“). Generator: `tools/gen/robelior_volcano_kit.py` (eingehängt in
+`tools/gen/robelior_rock.py`), Daten in `assets/specs/robelior-rock-kit.json`, je Modul ein Sidecar mit Asset-IDs (hochgeladen 2026-12-28, Moderation bestanden; Liste in `assets/catalog/roblox-volcano-asset-ids.md`). Per `InsertService:LoadAsset` geprüft sind nur ENV-664 und ENV-607, die übrigen 21 nicht einzeln.
 
-Slice: `tools/gen/robelior_slice_export.py` exportiert die Platzierungen, `tools/studio/vr_volcano_slice.luau` baut daraus in einer Wegwerf-Test-Place den Ordner `VierReiche_Vulkan`. Der Builder ist in Studio **noch nie erfolgreich gelaufen**.
+Slice: `tools/gen/robelior_slice_export.py` exportiert die Platzierungen, `tools/studio/vr_volcano_slice.luau` baut daraus in einer Wegwerf-Test-Place den Ordner `VierReiche_Vulkan`. Der Export schreibt Platzierungen, `ROUTE` und `BRANCH` auch in die Luau-Datei; `tests/volcano-slice-data.test.mjs` prüft, dass beide gleich sind. Eine Studio-Begehung des ersten Aufbaus (2026-12-28) fand die unten genannten Fehler; der korrigierte Builder muss noch einmal als Ganzes laufen.
 
 - **20 Module**, jedes höchstens 3000 Dreiecke, Grundfläche unter 64 Studs, Pivot unten in der Mitte, einfache Kollisionskörper.
   Lava ist ein eigenes `_Neon`-Mesh; ihre Gefahrenkörper heißen `lava-*`.
@@ -195,8 +195,37 @@ Prüfung gegen die Kollisionskörper, Häuser eingeschlossen, Tor offen:
 
 Die Zahlen gelten für den dichten Test (Stand 2026-12-27; vorher Proben nur bei 0, ±3, ±6 Studs und je Stud, dort 1007 und 43 Proben mit gleichen Ergebnissen). Der Test kann Teile von 0,5 Studs Dicke oder dünner und Pfosten bis etwa 0,7 Studs übersehen und tastet den äußeren Keil an Kurven jenseits von ±6 Studs nicht ab. Höhenstufe je 1 Stud, Steigung über 3 Studs.
 
-Kleinste gemessene Breite auf dem Hauptweg: 12,5 Studs. In den Stollen misst dieser Wert die Wände nicht mit; dort belegen nur die Körperproben bis 6 Studs
-links und rechts der Mitte die 12 Studs. Der Selbsttest lehnt vier absichtlich kaputte Fälle ab: Brücke fehlt, Haus auf dem Weg, Treppe fehlt, Fels im Stollen. Der Test `selftest` prüft zusätzlich eine Kontrolle ohne Hindernis (besteht) und vier dünne Hindernisse zwischen den alten Proben (Wand 0,5 dick, Pfosten 2 x 2 bei 4,5, dünne Wand neben der Mitte, Lavastreifen bei 3,5 bis 5,5); jedes wird über das erwartete Feld abgelehnt.
+Kleinste gemessene Breite auf dem Hauptweg: 12,0 Studs (auf der Brücke, seit dem Geländer; vorher 12,5). In den Stollen misst dieser Wert die Wände nicht mit; dort belegen nur die Körperproben bis 6 Studs
+links und rechts der Mitte die 12 Studs. Der Selbsttest lehnt vier absichtlich kaputte Wege ab: Brücke fehlt, Haus auf dem Weg, Treppe fehlt, Fels im Stollen; dazu zwei kaputte Aufbauten für den Kanten-Scan (unten). Der Test `selftest` prüft zusätzlich eine Kontrolle ohne Hindernis (besteht) und vier dünne Hindernisse zwischen den alten Proben (Wand 0,5 dick, Pfosten 2 x 2 bei 4,5, dünne Wand neben der Mitte, Lavastreifen bei 3,5 bis 5,5); jedes wird über das erwartete Feld abgelehnt.
+
+### Absturzkanten (2026-12-28)
+
+Fehler im ersten Aufbau: sechs Massivzellen waren offene Schächte bis z = 0 (einer direkt am Minenplatz, 128 Studs tief, ohne Ausweg), im Osten lag eine offene
+Bucht (x 224..288, y 192..288), und an vielen Kanten fehlte ein Schutz. In Studio gemessen: 71 Studs Sturz vom Absatz +96 zum Lavafall, 32 Studs von der
+Südkante des Minenplatzes. Behoben **nur mit vorhandenen, hochgeladenen Modulen**: jede Säule hat jetzt ihr Deckstück, die Bucht ist mit vier Wandblöcken gefüllt,
+Geländer ENV-669 stehen an offenen Kanten, die Brücke hat ein Geländer aus Minenstützen ENV-680, und Fels ENV-664/667/668 schließt die Übergänge vom Weg auf den
+Berghang. Der Kristall am Minenplatz ist 6,6 Studs tiefer gesetzt. Zufallsfolge und Höhen des Berges sind unverändert.
+
+Der **Kanten-Scan** (`tools/gen/robelior_edge_scan.py`, Aufruf `slice-edges`) sucht vom Weg aus alle erreichbaren Standplätze, ohne Ork-Häuser wie im
+Studio-Aufbau, mit Körperradius 1. Er meldet Stürze über 16,5 Studs, Stürze in Lava und Stellen ohne Rückweg. 16-Stud-Stufen bleiben offen.
+
+| Gemeldete Standplätze (1-Stud-Raster) | Erster Aufbau | Jetzt |
+|---|---|---|
+| Sturz über 16,5 Studs | 8681 | 0 |
+| Sturz in Lava | 227 | 0 |
+| Weg in eine Falle ohne Rückweg | 1449 | 0 |
+
+Der Selbsttest muss die beiden in Studio gemessenen Stürze und den Schacht im ersten Aufbau melden, ebenso ein einzelnes entferntes Geländer.
+**Grenzen:** Geländer (4 Studs) halten Gehende auf, keine Springenden; wer absichtlich darüber springt, fällt. Dass es von dort einen Rückweg gibt, sagt nur der Blender-Scan. Auch in die Lava kann man
+absichtlich springen. Flächen über 80° gelten als nicht begehbar, Oberkanten von Geländern, Lavabänken und Brückenpfeiler zählen selbst als Schutz. Das ist eine
+Annahme des Scans, kein Studio-Ergebnis.
+
+**Studio-Begehung der Korrektur (2026-12-28, nicht gespeichertes Testfenster):** 97 Module ergänzt und der Kristall auf dem ersten Aufbau tiefer gesetzt.
+Die Strecke R01..R27 wurde in 63 s gelaufen, 11 Kanten ohne Sturz; die Bucht endet bei Roblox x = -289. Mit Sprung (JumpHeight 7,2) kommt man über
+Geländer: 80 Studs tiefer am Westabsatz, 48 an Ecke und Weg, 16 an Brücke, Außenposten und Höhlendach. An der Ecke nennt der Scan als erste Landung
+32 Studs tiefer, gemessen wurden 48; nicht geklärt. **Nicht geprüft:** ob man von den Landestellen wieder hinaufkommt.
+
+Die folgenden Bilder zeigen noch den **ersten** Aufbau.
 
 ![Slice Luftbild](robelior-volcano/slice-luftbild.jpg)
 
@@ -212,8 +241,8 @@ links und rechts der Mitte die 12 Studs. Der Selbsttest lehnt vier absichtlich k
 
 Bodenfläche, Himmel, Figuren und Lichtschein in den Bildern gehören nicht zu den Modulen.
 
-**Offen:** Lava-Sperre und Lava-Schaden, Geländer an den übrigen Absturzkanten, Gegner, Beute, Türen und Tor als bewegliche Teile, Hausgestaltung (anderes Team), Kraterrand,
-Zahl der Teile und Dreiecke im Spiel, Studio-Import der übrigen 21 Module, erster erfolgreicher Lauf des Slice-Builders, Platzierung und Begehbarkeits-Test in Roblox.
+**Offen:** Lava-Schaden, Gegner, Beute, Türen und Tor als bewegliche Teile, Hausgestaltung (anderes Team), Kraterrand,
+Zahl der Teile und Dreiecke im Spiel, Lauf des korrigierten Slice-Builders als Ganzes und Rückwege nach Sprüngen in Roblox.
 
 Neu rendern und prüfen: `mise exec -- blender --background --factory-startup --disable-autoexec --python tools/gen/robelior_rock_preview.py -- <Ordner> slice`,
-Selbsttest mit `slice-selftest` (Exit-Code 2 = alle Fälle wie erwartet abgelehnt).
+Kanten-Scan mit `slice-edges` (Exit-Code 0 = nichts gemeldet), Selbsttest mit `slice-selftest` (Exit-Code 2 = alle Fälle wie erwartet abgelehnt).

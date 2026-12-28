@@ -582,8 +582,9 @@ def _slice_heights():
     return H, fixed
 
 
-def _slice_mass(k, rng):
-    """massif columns: only pieces with an exposed side are placed"""
+def _slice_mass(k, rng, close_tops=True):
+    """massif columns: only pieces with an exposed side are placed, plus the top piece of every column (without it a column whose
+    neighbours are all as high is an open shaft down to z = 0; close_tops=False keeps that old fault for the self-test)"""
     H, fixed = _slice_heights()
     gallery = {(i, j) for i in (-1, -2, -3) for j in (6, 7, 8)} | {(-2, 9)}
     yaw = {(0, -1): 0, (1, 0): 90, (0, 1): 180, (-1, 0): 270}
@@ -601,13 +602,13 @@ def _slice_mass(k, rng):
             lv = [(0, 16), (16, 32), (48, 32), (80, 32)] + [(q, 32) for q in range(160, max(h, 192), 32)]
         for z0, hh in lv:
             nb = [d for d in yaw if H.get((i + d[0], j + d[1]), 0) < z0 + hh and not ((i + d[0], j + d[1]) in gallery and z0 < 128)]
-            if not nb:
+            if not nb and not (close_tops and z0 == lv[-1][0]):
                 continue
             if hh == 16:
                 k.put("massif_ledge", x, y, z0, 0)
             else:
                 cor = [d for d in nb if (-d[1], d[0]) in nb]          # an exposed side and the one to its left-hand turn
-                key, rot = ("massif_corner", yaw[cor[0]]) if cor else ("massif_face", yaw[nb[0]])
+                key, rot = ("massif_corner", yaw[cor[0]]) if cor else ("massif_face", yaw[nb[0]] if nb else 0)
                 k.put(key, x, y, z0, rot)
             n += 1
         top = lv[-1][0] + lv[-1][1] if lv else 0
@@ -620,11 +621,60 @@ def _slice_mass(k, rng):
     return n
 
 
-def _slice_build(k, houses=True):
+GUARD_RAILS = [  # ENV-669 along an edge: x, y, floor height, yaw. The rail stands on the outer side (0 = south, 90 = east, 180 = north, 270 = west)
+    (-48, 8, 48, 0),                                                # landing +48, south
+    (56, 80, 96, 90),                                               # landing +96, east, above the lava cascade
+    (-48, 136, 128, 0),                                             # mine plaza, open view to the south
+    (-112, 136, 128, 0),                                            # fills the 16 stud notch in front of the ledge path
+    (-152, 144, 128, 270),                                          # lookout, west
+    (304, -8, 16.1, 0), (304, 40, 16.1, 180),                       # beside the entrance stairs
+    (104, -48, 16, 270)]                                            # courtyard edge above the lava pool
+GUARD_ROCK = [  # x, y, base height, pieces upward (32 = massif_face, 16 = massif_ledge), yaw of the cap on top or None
+    (16, -16, 0, (32, 16), 0), (-16, -16, 0, (32, 32), 90),         # south side of the first two stairs
+    (-80, 16, 32, (32,), 180), (-80, 48, 64, (32,), 0),             # west of the +48 landing and of the third stairs
+    (-16, 48, 64, (32,), 90), (16, 48, 64, (32, 16), 270),          # south side of stairs 4 and 5
+    (48, 48, 48, (32, 32), None),                                   # south of the +96 landing
+    (16, 112, 96, (32, 16), None), (-16, 112, 96, (32, 16), None),  # between stairs 5 and 7 and the plaza: closes the way onto the +96 shelf
+    (-80, 112, 96, (32, 16), 0), (-112, 112, 96, (32, 16), 90),     # south of the plaza and of the ledge path
+    (-144, 112, 128, (32,), 90), (-112, 176, 128, (32,), 180),      # both sides of the lookout
+    (-144, 176, 96, (32, 16), None),                                # north of the lookout
+    (48, -16, 0, (16,), None),                                      # beside the foot of the first stairs
+    (80, 152, 118, (16,), None)]                                    # on the lava spring
+GUARD_PILLARS = [(66, 100, 52), (66, 110, 52)] + [(66, y, 90) for y in (98, 107, 116, 125, 134)]      # ENV-667 between stairs 6 and the cascade
+POCKET = [(240, 208), (272, 208), (272, 240), (272, 272)]        # cells of the open bay x 224..288, y 192..288 at ground level
+
+
+def _slice_guards(k):
+    """Edges with a drop over 16.5 studs, above lava or without a way back (found by edge_check), and the open bay in the east."""
+    for x, y in POCKET:
+        k.put("massif_face", x, y, 0, 90)
+    for x, y, r in ((240, 208, 0), (272, 208, 90), (272, 272, 180)):
+        k.put("massif_cap", x, y, 32, r)
+    for x, y, z, r in GUARD_RAILS:
+        k.put("ledge_path", x, y, z - 16.1, r)                      # sunk 0.1: the floor stays the one that was there
+    for x, y, z, pieces, cap in GUARD_ROCK:
+        for h in pieces:
+            k.put("massif_face" if h == 32 else "massif_ledge", x, y, z, 0)
+            z += h
+        if cap is not None:
+            k.put("massif_cap", x, y, z, cap)
+    for n, (x, y, z) in enumerate(GUARD_PILLARS):
+        k.put("massif_buttress", x, y, z, 0)
+    k.put("massif_cap", 302.8, 82.5, 19, 0)                         # cave roof: too high to jump onto from the courtyard
+    k.put("massif_cap", 305.2, 82.5, 19.5, 180)
+    for y, out in ((8.8, -0.1), (23.2, 0.1)):                       # bridge railing: the beams of two stacked mine supports per half
+        for x in (72, 88):
+            k.put("mine_support", x, y, 3.0)
+            k.put("mine_support", x, y + out, 5.0)
+
+
+def _slice_build(k, houses=True, guards=True):
+    """houses: True = pads and house models, "pads" = only the pads (what the Studio script builds), False = neither.
+    guards=False builds the faulty first layout (open shafts, no guards) for the self-test."""
     import robelior_volcano_kit as VK
     rng = random.Random(9)
     PLACED.append((_Fake([("ground", (-400, -400, -1), (500, 500, 0))]), Vector(), 0.0))
-    n = _slice_mass(k, rng)
+    n = _slice_mass(k, rng, close_tops=guards)
     print("SLICE massif pieces", n)
     # outpost courtyard: 192 x 160 studs, top +16
     for i in range(3, 9):
@@ -666,21 +716,25 @@ def _slice_build(k, houses=True):
     k.put("massif_face", -48, 208, GALLERY, 0)
     for x, y, r in ((-128 + 8, 208, 0), (24, 208, 0)):
         k.put("massif_face", x - 8, y, GALLERY, r)
-    k.put("crystal_cluster", -48, 182, PLAZA, 20)
+    k.put("crystal_cluster", -48, 182, PLAZA - (6.6 if guards else 0.0), 20)      # sunk: the tip stays under 16.5 studs
     k.put("basalt_cave", 304, 83, 0, 0)
     for x, y, z, r in ((52, 47, 48, 0), (4, 47, 64, 40), (-20, 112, 96, 10), (12, 118, 96, 70), (-100, 134, 112, 0), (-104, 56, 0, 15), (-24, -8, 0, 30), (24, -9, 0, 60), (108, 104, 0, 200), (226, 106, 0, 150)):
         k.put("massif_buttress", x, y, z, r)
+    if guards:
+        _slice_guards(k)
     if houses:
-        _slice_houses(k)
+        _slice_houses(k, models=houses != "pads")
 
 
-def _slice_houses(k):
+def _slice_houses(k, models=True):
     import orc_house_kit as O
     for key, x, y, rot, pad in SLICE_HOUSES:
         z = OUTPOST
         if pad:
             k.put(pad, x, y, z)
             z += 1.0
+        if not models:
+            continue
         model = O.make(key)
         PLACED.append((_House(key, model), Vector((x, y, z)), rot))
         mw = Matrix.Scale(S, 4) @ Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(rot), 4, "Z")
@@ -698,10 +752,71 @@ def _slice_walks(outdir, tag="slice"):
     return out
 
 
+EDGE_BOUNDS = (-264, 360, -104, 424)      # x0, x1, y0, y1 of the scanned area (the slice plus 40 studs of ground)
+
+
+def edge_check(name, placed, outdir=None):
+    """Edge scan over the collision proxies (rules and limits: robelior_edge_scan). Prints the counts and every reported edge."""
+    import robelior_edge_scan as ES
+
+    def vols(lava):
+        out = []
+        for m, loc, rot in placed:
+            for n, pts, _k in m.proxies:
+                if n.startswith("lava-") == lava:
+                    bm = _proxy_world(m, loc, rot, pts)
+                    bm.normal_update()
+                    co = [v.co for v in bm.verts]
+                    out.append((f"{n}@{getattr(m, 'key', 'ground')}", [(*f.normal, f.normal.dot(f.verts[0].co)) for f in bm.faces],
+                                [min(c[i] for c in co) for i in range(3)], [max(c[i] for c in co) for i in range(3)]))
+                    bm.free()
+        return out
+    res = {"scan": name, **ES.scan(vols(False), vols(True), EDGE_BOUNDS, SLICE_ROUTE + SLICE_BRANCH)}
+    print("EDGES", json.dumps({a: b for a, b in res.items() if not isinstance(b, (list, dict))}))
+    for kind in ("drop", "lava", "trap"):
+        for q in res[kind]:
+            print("  EDGE", kind, json.dumps(q))
+    if outdir:
+        (Path(outdir) / f"{name}-edges.json").write_text(json.dumps({a: b for a, b in res.items() if a != "spots"}, indent=1), encoding="utf-8")
+    return res
+
+
+def slice_edges(outdir):
+    """preview mode slice-edges: the slice as Studio builds it, without the orc houses (their pads stay)"""
+    Path(outdir).mkdir(parents=True, exist_ok=True)
+    sc, _co = PV.new_scene(64, 64, 1, sky="day")
+    PLACED.clear()
+    _slice_build(Kit(sc), houses="pads")
+    if not edge_check("slice", list(PLACED), outdir)["ok"]:
+        print("EDGE SCAN FAILED")
+        raise SystemExit(2)
+
+
 def slice_selftest(outdir):
-    """The slice route must fail without the bridge, with a house on the route, and with the gallery filled by rock."""
+    """The slice route must fail without the bridge, with a house on the route, and with the gallery filled by rock. The edge scan
+    must report the falls measured in Studio and the open shaft in the first layout, and one missing rail in the current one."""
     sc, _co = PV.new_scene(64, 64, 1, sky="day")
     k = Kit(sc)
+    PLACED.clear()
+    _slice_build(k, houses="pads", guards=False)
+    first = list(PLACED)
+    PLACED.clear()
+    _slice_build(k, houses="pads")
+    rail = [q for q in PLACED if getattr(q[0], "key", "") == "ledge_path" and tuple(q[1])[:2] == (56.0, 80.0)]
+    assert len(rail) == 1
+    cascade = lambda x, y, z, dz: 63 <= x <= 65 and 64 <= y <= 96 and z == 96 and dz > 60      # noqa: E731
+    south = lambda x, y, z, dz: -32 <= x <= 0 and 126 <= y <= 129 and z == 128 and dz >= 32     # noqa: E731
+    shaft = lambda x, y, z, dz: -97 <= x <= -63 and 126 <= y <= 129 and z == 128 and dz >= 127  # noqa: E731
+    for nm, placed, want in (("first layout", first, (("drop", "from the +96 ledge to the lava cascade", cascade), ("drop", "from the plaza edge to the south", south),
+                                                      ("trap", "from the plaza into the open shaft", shaft))),
+                             ("rail above the cascade removed", [q for q in PLACED if q is not rail[0]], (("drop", "from the +96 ledge to the lava cascade", cascade),))):
+        r = edge_check(f"SELFTEST {nm} (must fail)", placed)
+        for kind, what, hit in want:
+            got = [q for q in r["spots"][kind] if hit(*q[:4])]
+            if r["ok"] or not got:
+                print("SELFTEST BROKEN:", nm, "- edge scan does not report the fall", what)
+                raise SystemExit(3)
+            print("SELFTEST OK:", nm, "- edge scan reports the fall", what, f"at {len(got)} spots, deepest", max(q[3] for q in got))
     PLACED.clear()
     _slice_build(k)
     full = list(PLACED)

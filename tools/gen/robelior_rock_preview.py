@@ -1,7 +1,7 @@
 """Renders for the RobelioR rock kit (Blender headless, Eevee): module views, assembled corners, contact sheet.
 
   mise exec -- blender --background --factory-startup --disable-autoexec \
-    --python tools/gen/robelior_rock_preview.py -- <outdir> [modules [key ...]] [mountain] [volcano] [slice] [selftest] [slice-selftest] [ridge] [ridge-test]
+    --python tools/gen/robelior_rock_preview.py -- <outdir> [modules [key ...]] [mountain] [volcano] [slice] [selftest] [slice-selftest] [slice-edges] [ridge] [ridge-test]
 
 Writes <outdir>/modules/<ID>/<view>.png (front, side, rear, three-quarter), <outdir>/mountain-corner.png,
 <outdir>/volcano-corner.png. The modules are rebuilt from the generator (deterministic seeds), not read from
@@ -233,12 +233,12 @@ def main():
     outdir = Path(argv[0]).resolve()
     what = argv[1:] or ["modules", "mountain", "volcano"]
     if "modules" in what:
-        keys = [a for a in what[what.index("modules") + 1:] if a not in ("mountain", "volcano", "lava", "tiers", "selftest", "slice", "slice-selftest", "ridge", "ridge-test")]
+        keys = [a for a in what[what.index("modules") + 1:] if a not in ("mountain", "volcano", "lava", "tiers", "selftest", "slice", "slice-selftest", "slice-edges", "ridge", "ridge-test")]
         for e in RR.MODULES:
             if not keys or e[1] in keys:
                 render_module(e[1], outdir)
                 print("RENDERED", e[1])
-    if any(w in what for w in ("mountain", "volcano", "lava", "tiers", "selftest", "slice", "slice-selftest", "ridge", "ridge-test")):
+    if any(w in what for w in ("mountain", "volcano", "lava", "tiers", "selftest", "slice", "slice-selftest", "slice-edges", "ridge", "ridge-test")):
         import robelior_rock_scenes as SC
         if "mountain" in what:
             SC.mountain(outdir)
@@ -252,6 +252,8 @@ def main():
             SC.lava(outdir)
         if "slice" in what:
             SC.volcano_slice(outdir)
+        if "slice-edges" in what:
+            SC.slice_edges(outdir)
         if "slice-selftest" in what:
             SC.slice_selftest(outdir)
         if "ridge" in what or "ridge-test" in what:

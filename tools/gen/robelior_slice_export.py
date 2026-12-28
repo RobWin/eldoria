@@ -1,11 +1,14 @@
 """Export the volcano slice placements (ENV modules only) as compact JSON for tools/studio/vr_volcano_slice.luau.
 
 Run: mise exec -- blender --background --factory-startup --disable-autoexec --python tools/gen/robelior_slice_export.py -- [--out PATH]
+Without --out it also writes the placements, ROUTE and BRANCH into tools/studio/vr_volcano_slice.luau (asset ids stay; run stylua after
+it). tests/volcano-slice-data.test.mjs checks that both files agree.
 Runs _slice_build WITH houses (the house pads ENV-682/683 only exist then). Coordinates stay in Blender studs (x east, y north,
 z up) and yaw in degrees about Blender Z; the Studio script maps module-local Blender (x, y, z) to Roblox (-x, z, y).
 Orc house models (no ENV id) are listed under "skipped". The scene has no scale (1 Blender unit placement = 1 stud).
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -51,7 +54,26 @@ data = {
     "branch": [[num(p[0]), num(p[1]), num(p[2])] for p in SC.SLICE_BRANCH],
 }
 out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
+out.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
 print("SLICE_EXPORT placements", len(rec), "ids", len(ids), "->", out)
 for i in ids:
     print("  ", i, data["keys"][i], len(by[i]))
+
+if "--out" not in argv:
+    luau = out.with_name("vr_volcano_slice.luau")
+    text = luau.read_text(encoding="utf-8")
+
+    def join(rows):
+        return ";".join(",".join(str(v) for v in q) for q in rows)
+
+    def swap(pattern, value):
+        global text
+        text, n = re.subn(pattern, lambda m: m.group(1) + value + '"', text, count=1)
+        assert n == 1, f"no place in the Luau file for {pattern}"
+    assert sorted(re.findall(r'\["(ENV-\d+)"\]\s*=', text)) == ids, "the Luau DATA table has other modules than the export (asset ids needed)"
+    for i in ids:
+        swap(r'(\["' + i + r'"\]\s*=\s*\{\s*\d+,\s*\d+,\s*")[^"]*"', join(data["placements"][i]))
+    swap(r'(local ROUTE\s*=\s*")[^"]*"', join(data["route"]))
+    swap(r'(local BRANCH\s*=\s*")[^"]*"', join(data["branch"]))
+    luau.write_text(text, encoding="utf-8", newline="\n")
+    print("SLICE_EXPORT updated", luau)
