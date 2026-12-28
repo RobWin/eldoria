@@ -284,8 +284,8 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = "Wenig Leben! Geh zurück und tippe zum Heilen auf Platz {slot}.",
 	},
 	["mission.tutorial.heal_gamepad"] = {
-		en = "Low health! Step back. {select}, then slot {slot} to heal.",
-		de = "Wenig Leben! Geh zurück. {select}, dann Platz {slot} zum Heilen.",
+		en = "Low health! Step back, then press {heal} to heal (no button selected).",
+		de = "Wenig Leben! Geh zurück und drücke {heal} zum Heilen (keine Taste ausgewählt).",
 	},
 	["mission.tutorial.open_mouse"] = {
 		en = "Hold {use} at the chest.",
@@ -308,8 +308,8 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = 'Tippe unten auf "Inventory" und sieh dir deine Kappe an.',
 	},
 	["mission.tutorial.inventory_gamepad"] = {
-		en = '{select}, then "Inventory" at the bottom: see your new cap.',
-		de = '{select}, dann unten "Inventory": sieh dir deine Kappe an.',
+		en = "Press {inventory} to see your new cap in the inventory (no button selected).",
+		de = "Drücke {inventory} und sieh dir deine Kappe im Inventar an (keine Taste ausgewählt).",
 	},
 	["mission.tutorial.bridge"] = {
 		en = "Follow the lanterns to the Lantern Bridge.",
@@ -342,6 +342,10 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["mission.tutorial.switch_off"] = {
 		en = "Tutorial: Off",
 		de = "Tutorial: Aus",
+	},
+	["mission.tutorial.switch_gamepad"] = {
+		en = "[{select}, then A]",
+		de = "[{select}, dann A]",
 	},
 	["mission.tutorial.target_guard"] = {
 		en = "Bandit",

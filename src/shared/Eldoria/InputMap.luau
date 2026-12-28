@@ -53,6 +53,8 @@ InputMap.ACTIONS = {
 	{ name = "character", context = M, keyboard = "K" },
 	{ name = "achievements", context = M, keyboard = "J" },
 	{ name = "realmExit", context = M, keyboard = "H" },
+	-- Mission tutorial switch (EldoriaFirstSuccess). No gamepad key is free: there the card button does it (Select).
+	{ name = "tutorial", context = M, keyboard = "Y" },
 	{ name = "back", context = InputMap.BACK, gamepad = "ButtonB" },
 	{ name = "itemsUse", context = I, gamepad = "ButtonX" }, -- use or equip; in the loot window take one
 	{ name = "itemsRotate", context = I, gamepad = "ButtonY" }, -- in the loot window take all

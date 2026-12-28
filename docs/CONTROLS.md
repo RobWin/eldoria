@@ -24,6 +24,8 @@ Source: `src/shared/Eldoria/InputMap.luau`. Mouse buttons are not in it: they ne
 | `inventory` | Menus | B | D-pad down |
 | `quickHeal` | Menus | G | D-pad left |
 | `crafting`, `quests`, `character` | Menus | C, L, K | - |
+| `tutorial`: switch of the mission tutorial (only acts while the starter mission runs) | Menus | Y | - (the selectable card button: Select, then A) |
+| world prompts (not in `InputMap`) | - | E (ProximityPrompt default) | X (default) |
 | `achievements`, `realmExit` | Menus | J, H | - |
 | `back`: close the panel opened last | Back | - | B |
 | `itemsUse`: use or equip the selected stack; loot window: take one of the selected entry | Items | - | X |
