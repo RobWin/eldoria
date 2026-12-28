@@ -46,14 +46,14 @@ return {
 			kind = "fixed",
 			offset = { 0.0, -0.0909, 0.6368 },
 			size = { 2.0881, 1.8433, 1.0022 },
-			triangles = 6276,
+			triangles = 2208,
 		},
 		cape__lion_blue__LowerTorso__fixed = {
 			part = "LowerTorso",
 			kind = "fixed",
-			offset = { 0.0, -0.8378, 0.9311 },
-			size = { 2.56, 2.1179, 0.4381 },
-			triangles = 2876,
+			offset = { 0.0, -0.8378, 0.9429 },
+			size = { 2.56, 2.1179, 0.4618 },
+			triangles = 6944,
 		},
 		footwear__boots_leather__LeftLowerLeg__fixed = {
 			part = "LeftLowerLeg",

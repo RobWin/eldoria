@@ -559,6 +559,134 @@
    "caption": "Crownguard-Menschen, Sack (Getreide) (Beispiel)"
   }
  },
+ "env-crown-prop-shelf": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    830,
+    745,
+    895,
+    815
+   ],
+   "caption": "Crownguard-Menschen, Regal (Beispiel)"
+  }
+ },
+ "env-crown-prop-bookcase": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1000,
+    742,
+    1068,
+    815
+   ],
+   "caption": "Crownguard-Menschen, Bücherregal (Beispiel)"
+  }
+ },
+ "env-crown-prop-barrel-rack": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    915,
+    742,
+    988,
+    815
+   ],
+   "caption": "Crownguard-Menschen, Lagerregal (Fässer) (Beispiel)"
+  }
+ },
+ "env-crown-prop-bench": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1338,
+    758,
+    1428,
+    802
+   ],
+   "caption": "Crownguard-Menschen, Bank (Beispiel)"
+  }
+ },
+ "env-crown-prop-oven": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    735,
+    745,
+    835,
+    832
+   ],
+   "caption": "Crownguard-Menschen, Ofen (Backofen) (Beispiel)"
+  }
+ },
+ "env-crown-prop-workbench": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1082,
+    858,
+    1190,
+    940
+   ],
+   "caption": "Crownguard-Menschen, Werkbank (Schmied) (Beispiel)"
+  }
+ },
+ "env-crown-prop-tool-set": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1180,
+    858,
+    1250,
+    940
+   ],
+   "caption": "Crownguard-Menschen, Werkzeug-Set (Variante) (Beispiel)"
+  }
+ },
+ "env-crown-prop-bucket": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1248,
+    878,
+    1300,
+    945
+   ],
+   "caption": "Crownguard-Menschen, Eimer (Beispiel)"
+  }
+ },
  "env-toyorc-ground-ash-a": {
   "design": {
    "file": "robelior-design/buildings-orc.webp",

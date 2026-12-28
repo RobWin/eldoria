@@ -31,11 +31,15 @@ SHEET_WEBP = Path.home() / "Documents" / "EldoriaBackup" / "robelior-design" / "
 CROPS = {"market-stall": (20, 745, 115, 820), "bed": (1080, 740, 1190, 812), "fireplace": (640, 745, 730, 820), "table": (1190, 750, 1290, 810),
          "chair": (1280, 740, 1340, 810), "barrel": (490, 745, 555, 810), "well": (775, 850, 875, 945),
          "handcart": (876, 862, 988, 929), "street-lantern": (322, 854, 374, 928), "crate-stack": (355, 742, 427, 812), "goods-crate": (426, 757, 490, 810),
-         "grain-sack": (550, 755, 608, 808)}
+         "grain-sack": (550, 755, 608, 808),
+         "shelf": (830, 745, 895, 815), "bookcase": (1000, 742, 1068, 815), "barrel-rack": (915, 742, 988, 815), "bench": (1338, 758, 1428, 802),
+         "oven": (735, 745, 835, 832),
+         "workbench": (1082, 858, 1190, 940), "tool-set": (1180, 858, 1250, 940), "bucket": (1248, 878, 1300, 945)}
 # camera of the sheet drawing: azimuth (0 = looking along +Y from the front, negative = from the front left), elevation, lens
 SHEET_VIEW = {"bed": (-38, 19, 85), "table": (-20, 17, 85), "chair": (25, 14, 85), "fireplace": (-22, 7, 85),
               "barrel": (-8, 13, 85), "market-stall": (-38, 8, 85), "well": (-24, 9, 85),
-              "handcart": (-31, 26, 85), "street-lantern": (-36, 6, 85), "crate-stack": (-32, 15, 85), "goods-crate": (-32, 18, 85), "grain-sack": (0, 20, 85)}
+              "handcart": (-31, 26, 85), "street-lantern": (-36, 6, 85), "crate-stack": (-32, 15, 85), "goods-crate": (-32, 18, 85), "grain-sack": (0, 20, 85),
+              "shelf": (-20, 10, 85), "bookcase": (-20, 10, 85), "barrel-rack": (-20, 12, 85), "bench": (-25, 20, 85), "oven": (-20, 12, 85), "workbench": (-20, 14, 85), "tool-set": (-10, 10, 85), "bucket": (-10, 15, 85)}
 STD_VIEWS = {"front": (0, 12, 50), "side": (90, 12, 50), "rear": (180, 12, 50), "threequarter": (-38, 24, 50)}
 
 
@@ -167,6 +171,7 @@ def save_array(img, out):
 
 def overview(paths, out, row_h=380, cols=2, gap=12):
     import numpy as np
+    cols = max(1, min(cols, len(paths)))
     rows = []
     ims = []
     for p in paths:
