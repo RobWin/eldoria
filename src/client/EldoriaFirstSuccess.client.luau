@@ -122,7 +122,7 @@ end
 -- The run chip (EldoriaExpedition, DeviceSafeInsets) sits at the right edge; this GUI uses the default insets, whose
 -- right edge is never right of the device-safe one, so a zero offset only reserves more room than needed.
 local function layout()
-	local view = UiLayout.missionLayout(gui.AbsoluteSize.X, UserInputService.TouchEnabled, 0)
+	local view = UiLayout.missionLayout(gui.AbsoluteSize.X, device() == "touch", 0)
 	local band = view.banner
 	local rows = UiLayout.missionCard(band.w)
 	for _, frame in ipairs({ objective.frame, result.frame, banner }) do

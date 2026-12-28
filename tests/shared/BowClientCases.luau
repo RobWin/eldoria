@@ -1225,6 +1225,41 @@ local cases: { Case } = {
 			world.controls.key("ButtonR2", false)
 			world.controls.prefer("Touch")
 			panel.Visible = false
+			world.frame(5)
+
+			-- The latch of the touch button: tap, tap; a refused press does not stay on.
+			local input = world.controls.module
+			local shown = s.fakes.newSignal()
+			local button = {
+				Visible = true,
+				Activated = s.fakes.newSignal(),
+				GetPropertyChangedSignal = function()
+					return shown
+				end,
+			}
+			input.latch("bowDraw", button)
+			button.Activated:Fire()
+			eq(world.take(), "BowDraw", "first tap draws")
+			world.state("drawing")
+			world.frame(0.5)
+			assert(input.isHeld("bowDraw"), "latched")
+			button.Activated:Fire()
+			eq(world.take(), "fire", "second tap shoots")
+			world.state("fired")
+			settle(world)
+			world.frame(5)
+			button.Activated:Fire()
+			eq(world.take(), "BowDraw", "drawn again")
+			world.state("rejected")
+			assert(not input.isHeld("bowDraw"), "rejected by the server")
+			settle(world)
+			world.frame(5)
+			world.player.Character:SetAttribute("EldoriaBlocking", true)
+			button.Activated:Fire()
+			assert(not input.isHeld("bowDraw"), "refused while blocking")
+			eq(world.take(), "", "nothing sent")
+			world.player.Character:SetAttribute("EldoriaBlocking", nil)
+			world.frame(5)
 			world.button(true)
 			eq(world.take(), "BowDraw", "touch needs no locked cursor either")
 		end,

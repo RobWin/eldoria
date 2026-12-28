@@ -772,6 +772,7 @@ local clientWorldSubject = {
 		SpellCastContexts = spellCastContexts,
 		SpellCastRules = spellCastRules,
 		SpellCatalog = spellCatalog,
+		UiLayout = loadPure("src/shared/Eldoria/UiLayout.luau", "UiLayout"),
 		SwingObserver = { -- only the counter name and the distance rule are used
 			SEQ_ATTRIBUTE = "EldoriaSwingSeq",
 			inRange = function(distance: number): boolean
@@ -1183,6 +1184,20 @@ for _, case in ipairs(require("./shared/InputMapCases")) do
 			fakes = clientWorldSubject.fakes,
 			roblox = roblox,
 			load = clientWorldSubject.load,
+			read = fs.readFile,
+			list = listLuau,
+		},
+	})
+end
+-- Touch HUD: layout, texts and source guards.
+for _, case in ipairs(require("./shared/TouchHudCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			layout = loadPure("src/shared/Eldoria/UiLayout.luau", "UiLayout"),
+			quests = loadPure("src/shared/Eldoria/QuestDefs.luau", "QuestDefs"),
+			loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
+			map = inputMap,
 			read = fs.readFile,
 			list = listLuau,
 		},

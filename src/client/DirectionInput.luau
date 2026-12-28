@@ -6,7 +6,8 @@
 	  start()             idempotent; one frame listener for the rest of the session
 	  direction()         "left" | "right" | "overhead" | "thrust", or nil while the mouse does not aim (free cursor,
 	                      gamepad, touch, window without focus, dead)
-	  attackDirection()   the same, but with gamepad and touch DirectionIntent.INITIAL while no panel is open
+	  attackDirection()   the same, but with gamepad and touch DirectionIntent.INITIAL while no panel is open and no button is
+	                      selected (EldoriaInput.gameplayAllowed)
 	  setGuarding(on)     EldoriaBlock: the block button is held
 
 	GetMouseDelta only reports a locked mouse, so the sampler runs only under the cursor-lock rule of EldoriaMovement
@@ -195,8 +196,11 @@ end
 
 -- Gamepad and touch have no mouse movement to read a direction from, so their attacks all have the same one.
 function DirectionInput.attackDirection()
-	if EldoriaInput.mode() ~= "mouse" and EldoriaInput.aimReady() then
-		return DirectionIntent.INITIAL
+	if EldoriaInput.mode() ~= "mouse" then
+		-- Not while a button is selected with the gamepad: the engine still activates the Tool then.
+		return if EldoriaInput.aimReady() and EldoriaInput.gameplayAllowed()
+			then DirectionIntent.INITIAL
+			else nil
 	end
 	return DirectionInput.direction()
 end

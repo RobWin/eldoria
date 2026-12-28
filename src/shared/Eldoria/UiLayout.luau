@@ -1543,4 +1543,102 @@ function UiLayout.missionCard(width: any): MissionCard
 	return { title = { y = 1, h = 25 }, sub = nil, last = { y = 26, h = 25 } }
 end
 
+---------------------------------------------------------------------------------------------------
+-- Touch HUD (docs/HUD-DESIGN.md section 7): rectangles in pixels from the top left corner of a DeviceSafeInsets GUI of
+-- this size, landscape. `thumbstick` and `jump` are the zones of the default Roblox controls, taken from the
+-- PlayerModule (dynamic thumbstick: left 40 %, lower two thirds; jump button: 70 px up to 500 px height, else 120) and
+-- not measured on a device. The action buttons stand around the jump button, the bottom row and the vitals between
+-- the thumbstick and them. Below about 600 px width that row reaches into the thumbstick zone instead of the buttons.
+---------------------------------------------------------------------------------------------------
+UiLayout.TOUCH_MIN_BUTTON = 44
+UiLayout.TOUCH_SLOT = 54
+UiLayout.TOUCH_TOP = 70 -- below the Roblox top bar and the compass
+
+export type TouchHud = { [string]: Rect }
+
+function UiLayout.touchHud(viewW: any, viewH: any): TouchHud
+	local w = if finite(viewW) then math.max(0, viewW :: number) else 0
+	local h = if finite(viewH) then math.max(0, viewH :: number) else 0
+	local small = math.min(w, h) <= 500
+	local jumpSize = if small then 70 else 120
+	local jumpRight = if small then 25 else 50
+	local jumpBottom = if small then 20 else 90
+	local attack = if small then 76 else 112
+	local button = if small then 48 else 64
+	local gap = if small then 6 else 10
+	local least = UiLayout.TOUCH_MIN_BUTTON
+
+	-- From the right and bottom edges, as the default jump button is placed.
+	local function corner(right: number, bottom: number, size: number): Rect
+		return { x = w - right - size, y = h - bottom - size, w = size, h = size }
+	end
+	local inner = jumpRight + jumpSize + gap -- right edge of the attack column
+	local low = if small then 8 else jumpBottom
+	local attackBottom = low + button + gap
+	local blockRight = inner - gap - button
+	local blockBottom = jumpBottom + jumpSize + gap
+	local upper = attackBottom + attack + gap
+	local buttonsLeft = w - (inner + math.max(attack, 2 * button + gap))
+
+	local thumbW = 0.4 * w
+	local left, right = thumbW + 8, buttonsLeft - 8
+	local rowW = 2 * least + UiLayout.TOUCH_SLOT + 2 * 6
+	local vitalsW = math.max(rowW, math.min(240, right - left))
+	local x = math.max(0, math.min(math.max((w - vitalsW) / 2, left), right - vitalsW))
+	local rowX = x + (vitalsW - rowW) / 2
+	local rowY = h - UiLayout.HOTBAR_BOTTOM - UiLayout.TOUCH_SLOT
+	local arrowY = rowY + (UiLayout.TOUCH_SLOT - least) / 2
+	local nameY = rowY - 2 - 16
+	local vitalsY = nameY - 2 - least
+	local barX, barW = x + least + gap, vitalsW - least - gap
+	local menuW = math.clamp((w - 520) / 2 - 10, least, 60) -- right of the compass, which is 520 wide
+	local function above(y: number, height: number): Rect
+		return { x = x, y = y, w = vitalsW, h = height }
+	end
+	return {
+		thumbstick = { x = 0, y = h / 3, w = thumbW, h = h * 2 / 3 },
+		jump = corner(jumpRight, jumpBottom, jumpSize),
+		attack = corner(inner, attackBottom, attack),
+		dodge = corner(inner, low, button),
+		sprint = corner(inner + button + gap, low, button),
+		block = corner(blockRight, blockBottom, button),
+		special = corner(blockRight, blockBottom + button + gap, button),
+		sneak = corner(inner, upper, button),
+		nextSpell = corner(inner + button + gap, upper, button),
+		previous = { x = rowX, y = arrowY, w = least, h = least },
+		slot = { x = rowX + least + 6, y = rowY, w = UiLayout.TOUCH_SLOT, h = UiLayout.TOUCH_SLOT },
+		next = { x = rowX + least + UiLayout.TOUCH_SLOT + 12, y = arrowY, w = least, h = least },
+		slotName = above(nameY, 16),
+		heal = { x = x, y = vitalsY, w = least, h = least },
+		health = { x = barX, y = vitalsY + 2, w = barW, h = 20 },
+		stamina = { x = barX, y = vitalsY + 28, w = barW, h = 14 },
+		healingUse = above(vitalsY - 4 - 18, 18),
+		spellName = above(vitalsY - 4 - 18 - 4 - 24, 24),
+		objective = { x = 8, y = UiLayout.TOUCH_TOP, w = math.max(120, math.min(230, thumbW - 16)), h = 46 },
+		menu = { x = w - 8 - menuW, y = 8, w = menuW, h = least },
+	}
+end
+
+-- The list behind the button "Menü": centred, two columns of buttons under a title. count = number of buttons.
+UiLayout.TOUCH_MENU_TITLE = 34
+
+function UiLayout.touchMenu(viewW: any, viewH: any, count: number): { panel: Rect, cells: { Rect } }
+	local w = if finite(viewW) then math.max(0, viewW :: number) else 0
+	local h = if finite(viewH) then math.max(0, viewH :: number) else 0
+	local pad, gap, cellW, cellH = 12, 8, 150, UiLayout.TOUCH_MIN_BUTTON
+	local rows = math.ceil(math.max(0, count) / 2)
+	local width = 2 * pad + 2 * cellW + gap
+	local height = UiLayout.TOUCH_MENU_TITLE + pad + rows * (cellH + gap) - gap + pad
+	local cells = {}
+	for index = 1, count do
+		table.insert(cells, {
+			x = pad + ((index - 1) % 2) * (cellW + gap),
+			y = UiLayout.TOUCH_MENU_TITLE + pad + math.floor((index - 1) / 2) * (cellH + gap),
+			w = cellW,
+			h = cellH,
+		})
+	end
+	return { panel = { x = (w - width) / 2, y = (h - height) / 2, w = width, h = height }, cells = cells }
+end
+
 return UiLayout

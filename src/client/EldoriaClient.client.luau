@@ -414,6 +414,13 @@ end
 
 local invButton = makeToggleButton("Inventory [B]", 14)
 local craftButton = makeToggleButton("Crafting [C]", 142)
+-- Touch has the button "Menü" (EldoriaTouchHud) for both; the thumbstick is where these stand.
+local function showToggleButtons()
+	local shown = EldoriaInput.mode() ~= "touch"
+	invButton.Visible, craftButton.Visible = shown, shown
+end
+showToggleButtons()
+EldoriaInput.onChanged(showToggleButtons)
 
 local invGridCtl = nil -- EldoriaInventoryGrid controller (G4a); nil until loaded
 

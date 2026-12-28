@@ -1,7 +1,8 @@
 --[[
 	Eldoria – Quick-select hotbar (client presentation)
 	Slice of issue #33. Keys 1-N select a slot, R / F (gamepad L1 / R1) cycle backwards / forwards (InputMap)
-	(B is the inventory, E a world prompt, the mouse wheel zooms the camera), tap a slot on touch.
+	(B is the inventory, E a world prompt, the mouse wheel zooms the camera). Touch (EldoriaInput.mode) shows one slot, the
+	selected one, between two arrow buttons; a tap on it is a press of that slot.
 	Slots 1-3 show the worn weapons and the worn tool. Slot 4 is healing: it shows how many healing items are held and a
 	key or tap uses the best one through QuickHeal, the same path as the G key (no server rule of its own). Slot 5 is a
 	mana placeholder, visibly disabled, it does nothing. Keys and taps on 4 and 5 never reach SelectSlot (the server
@@ -41,6 +42,7 @@ local UiLayout = require(ReplicatedStorage.Eldoria.UiLayout)
 local ShieldDefs = require(ReplicatedStorage.Eldoria.ShieldDefs)
 local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
 local SlotKinds = require(ReplicatedStorage.Eldoria.SlotKinds)
+local UiTheme = require(ReplicatedStorage.Eldoria.UiTheme)
 local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 local SURVIVAL = GameMode.rules(GameMode.CURRENT).survival
 local remotes = ReplicatedStorage.Eldoria:WaitForChild("HotbarRemotes")
@@ -107,13 +109,79 @@ local function viewportSize()
 	return camera and camera.ViewportSize or Vector2.new(1280, 720)
 end
 
+local function isTouch()
+	return EldoriaInput.mode() == "touch"
+end
+
+-- Touch: only one slot, the selected one (the first while nothing is selected), between two arrows bound to
+-- hotbarPrevious and hotbarNext.
+local arrows = {}
+for _, entry in ipairs({ { "previous", "hotbarPrevious", "<" }, { "next", "hotbarNext", ">" } }) do
+	local colors = UiTheme.kitPalette
+	local arrow = Instance.new("TextButton")
+	arrow.Name = entry[2]
+	arrow.Visible = false
+	arrow.Selectable = false
+	arrow.BackgroundColor3 = Color3.fromRGB(table.unpack(colors.button))
+	arrow.TextColor3 = Color3.fromRGB(table.unpack(colors.gold))
+	arrow.Font = Enum.Font.GothamBold
+	arrow.TextSize = 24
+	arrow.Text = entry[3]
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = arrow
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = Color3.fromRGB(table.unpack(colors.gold))
+	stroke.Thickness = 1.5
+	stroke.Parent = arrow
+	arrow.Parent = gui
+	EldoriaInput.bindButton(entry[2], arrow)
+	arrows[entry[1]] = arrow
+end
+
+local function layoutTouch()
+	local view = UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)
+	for name, arrow in pairs(arrows) do
+		arrow.Position = UDim2.fromOffset(view[name].x, view[name].y)
+		arrow.Size = UDim2.fromOffset(view[name].w, view[name].h)
+	end
+	bar.AnchorPoint = Vector2.zero
+	bar.Position = UDim2.fromOffset(view.slot.x, view.slot.y)
+	bar.Size = UDim2.fromOffset(view.slot.w, view.slot.h)
+	nameLabel.AnchorPoint = Vector2.zero
+	nameLabel.Position = UDim2.fromOffset(view.slotName.x, view.slotName.y)
+	nameLabel.Size = UDim2.fromOffset(view.slotName.w, view.slotName.h)
+	nameLabel.TextSize = 14
+	for _, slot in ipairs(slots) do
+		slot.frame.Size = UDim2.fromOffset(view.slot.w, view.slot.h)
+	end
+end
+
+local function showSlots()
+	local touch = isTouch()
+	local shown = if slots[current.selected] then current.selected else 1
+	for index, slot in ipairs(slots) do
+		slot.frame.Visible = not touch or index == shown
+	end
+	for _, arrow in pairs(arrows) do
+		arrow.Visible = touch and EldoriaInput.gameplayAllowed()
+	end
+end
+
 local function layoutBar()
-	local hud =
-		UiLayout.hud(viewportSize().X, math.max(current.size, 1), UserInputService.TouchEnabled, SURVIVAL)
+	showSlots()
+	if isTouch() then
+		layoutTouch()
+		return
+	end
+	bar.AnchorPoint = Vector2.new(0.5, 1)
+	nameLabel.AnchorPoint = Vector2.new(0.5, 1)
+	local hud = UiLayout.hud(viewportSize().X, math.max(current.size, 1), false, SURVIVAL)
 	bar.Size = UDim2.fromOffset(hud.hotbarWidth, hud.slotSize)
 	bar.Position = UDim2.new(0.5, 0, 1, -hud.hotbarBottom)
 	nameLabel.Size = UDim2.fromOffset(UiLayout.NAME_LABEL_WIDTH, UiLayout.NAME_LABEL_HEIGHT)
-	nameLabel.TextSize = UserInputService.TouchEnabled and 18 or 15
+	nameLabel.TextSize = 15
 	nameLabel.Position = UDim2.new(0.5, 0, 1, -hud.nameBottom)
 	for _, slot in ipairs(slots) do
 		slot.frame.Size = UDim2.fromOffset(hud.slotSize, hud.slotSize)
@@ -378,7 +446,7 @@ local function rebuild()
 		button.Activated:Connect(function()
 			pressSlot(i)
 			-- Touch has no MouseLeave: drop the tooltip on tap so it cannot stay up.
-			if UserInputService.TouchEnabled then
+			if isTouch() then
 				hovered = 0
 				updateTooltip()
 			end
@@ -422,6 +490,7 @@ stateRemote.OnClientEvent:Connect(function(newState)
 			warn("[EldoriaHotbar] rebuild failed: " .. tostring(err))
 		end
 	end
+	showSlots()
 	render()
 end)
 
@@ -448,6 +517,8 @@ local function watchCamera()
 	end
 end
 watchCamera()
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutBar)
+EldoriaInput.onChanged(layoutBar)
 Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
 	watchCamera()
 	layoutBar()

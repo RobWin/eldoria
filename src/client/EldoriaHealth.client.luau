@@ -1,7 +1,7 @@
 --[[
 	Eldoria - health HUD (client presentation only, read-only).
-	A heart icon and a UiKit bar with the number, directly above the stamina bar at the bottom left
-	(offsets from UiLayout). Reads Humanoid.Health/MaxHealth of the local character (the race system owns
+	A heart icon and a UiKit bar with the number, directly above the stamina bar at the bottom left, with touch at the
+	bottom centre (offsets from UiLayout). Reads Humanoid.Health/MaxHealth of the local character (the race system owns
 	the maximum, EldoriaRegen the regeneration in the hub); rebinds on every CharacterAdded and disconnects the old
 	humanoid signals. Low health (<= HudRules lowPercent) turns the bar red AND prefixes "!" so colour is
 	not the only signal. Disables the engine health bar (SetCoreGuiEnabled, retried because the call can
@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 local player = Players.LocalPlayer
 
 -- Engine health bar off (Eldoria owns the vitals HUD). Retried a few times in the background.
@@ -45,9 +46,6 @@ local function build()
 	local hud = UiLayout.hud(1280, 1, false, GameMode.rules(GameMode.CURRENT).survival)
 	local row = Instance.new("Frame")
 	row.Name = "HealthRow"
-	row.AnchorPoint = Vector2.new(0, 1)
-	row.Position = UDim2.new(0, UiLayout.HUD_LEFT, 1, -hud.healthBottom)
-	row.Size = UDim2.fromOffset(UiLayout.ICON_COL + UiLayout.NEEDS_BAR_WIDTH, UiLayout.HEALTH_BAR_HEIGHT)
 	row.BackgroundTransparency = 1
 	row.Parent = gui
 
@@ -62,6 +60,25 @@ local function build()
 		color = palette.health,
 		textSize = 12,
 	})
+
+	-- Bottom left with mouse and gamepad, bottom centre with touch (UiLayout.touchHud).
+	local function place()
+		if EldoriaInput.mode() == "touch" then
+			local rect = UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).health
+			row.AnchorPoint = Vector2.zero
+			row.Position = UDim2.fromOffset(rect.x, rect.y)
+			row.Size = UDim2.fromOffset(rect.w, rect.h)
+		else
+			row.AnchorPoint = Vector2.new(0, 1)
+			row.Position = UDim2.new(0, UiLayout.HUD_LEFT, 1, -hud.healthBottom)
+			row.Size =
+				UDim2.fromOffset(UiLayout.ICON_COL + UiLayout.NEEDS_BAR_WIDTH, UiLayout.HEALTH_BAR_HEIGHT)
+		end
+		bar.frame.Size = UDim2.fromOffset(row.Size.X.Offset - UiLayout.ICON_COL, row.Size.Y.Offset)
+	end
+	place()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	EldoriaInput.onChanged(place)
 
 	local humanoidConnections = {}
 	local humanoid: Humanoid? = nil

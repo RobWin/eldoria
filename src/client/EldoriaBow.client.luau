@@ -573,6 +573,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		watch = RunService.Heartbeat:Connect(function()
 			if intent.held and not eligible() then
 				cancel()
+				EldoriaInput.interrupt("bowDraw")
 			end
 			local before = intent.phase
 			BowIntent.tick(intent, os.clock())
@@ -662,7 +663,12 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			lift()
 		end
 	end)
-	EldoriaInput.on("bowDraw", press, function(interrupted)
+	EldoriaInput.on("bowDraw", function()
+		press()
+		if not intent.held then
+			EldoriaInput.interrupt("bowDraw") -- refused: the latch of the touch button must not stay on
+		end
+	end, function(interrupted)
 		if interrupted then
 			cancel() -- a menu or panel took the button: no shot
 		else
@@ -684,6 +690,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			startWatch()
 		end
 		if state == "cancelled" or state == "rejected" then
+			EldoriaInput.interrupt("bowDraw")
 			dropPrediction()
 		end
 		if state == "cancelled" then

@@ -188,6 +188,31 @@ function QuestDefs.view(defs: { any }, log: any, nameOf: ((string) -> any)?): { 
 	return rows
 end
 
+-- What the small quest panel shows: the first active quest that has progress, else the first active one, and its first
+-- unfinished objective (index in the def). nil without an active quest.
+function QuestDefs.focus(rows: { Row }): (Row?, number?)
+	local best: Row? = nil
+	local bestIndex: number? = nil
+	for _, row in ipairs(rows) do
+		if row.status == "active" then
+			local open: number? = nil
+			local begun = false
+			for index, objective in ipairs(row.objectives) do
+				begun = begun or objective.progress > 0
+				if open == nil and objective.progress < objective.count then
+					open = index
+				end
+			end
+			if open ~= nil and begun then
+				return row, open
+			elseif open ~= nil and best == nil then
+				best, bestIndex = row, open
+			end
+		end
+	end
+	return best, bestIndex
+end
+
 -- The defs entry with this id, or nil.
 function QuestDefs.get(defs: { any }, id: any): any
 	for _, def in ipairs(defs) do

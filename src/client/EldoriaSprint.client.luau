@@ -6,7 +6,7 @@
 	No speed value ever leaves the client. The vendor client scripts are not used.
 	The stamina bar (a UiKit bar, UI slice U2) reads the replicated "Energy" player attribute
 	(0..Adapter.ENERGY_MAX) and sits above the Hunger/Thirst bars (hardcore mode) or at their place (normal mode); both HUD scripts take their
-	offsets from the shared UiLayout module. Touch has no sprint button yet.
+	offsets from the shared UiLayout module. The touch button (EldoriaTouchHud) is a toggle: a latch of the same action.
 	Opening a panel or losing the window focus ends the sprint (EldoriaInput); the key has to be pressed again.
 	Runtime behaviour and layout are UNVERIFIED in Studio.
 ]]
@@ -84,16 +84,38 @@ local function buildStaminaBar()
 		textSize = 10,
 	})
 
+	-- Bottom left with mouse and gamepad; with touch bottom centre under the health bar, blue and always shown.
+	local function isTouch()
+		return EldoriaInput.mode() == "touch"
+	end
+	local fillColor = palette.energy
+	local function place()
+		local touch = isTouch()
+		fillColor = if touch then palette.thirst else palette.energy
+		if touch then
+			local rect = UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).stamina
+			icon.AnchorPoint, bar.frame.AnchorPoint = Vector2.zero, Vector2.zero
+			icon.Position = UDim2.fromOffset(rect.x + 1, rect.y)
+			bar.frame.Position = UDim2.fromOffset(rect.x + UiLayout.ICON_COL, rect.y)
+			bar.frame.Size = UDim2.fromOffset(rect.w - UiLayout.ICON_COL, rect.h)
+		else
+			icon.AnchorPoint, bar.frame.AnchorPoint = Vector2.new(0, 1), Vector2.new(0, 1)
+			icon.Position = UDim2.new(0, UiLayout.HUD_LEFT + 1, 1, -hud.staminaBottom)
+			bar.frame.Position = UDim2.new(0, UiLayout.HUD_LEFT + UiLayout.ICON_COL, 1, -hud.staminaBottom)
+			bar.frame.Size = UDim2.fromOffset(UiLayout.NEEDS_BAR_WIDTH, UiLayout.STAMINA_BAR_HEIGHT)
+		end
+	end
+
 	-- Auto-hide when full (HudRules.staminaVisible): visible while not full and for a short while after the last
 	-- change. At most one pending delayed re-check at a time.
 	local lastChange: number? = nil
 	local lastFraction: number? = nil
 	local pending = false
 	local function applyVisibility()
-		local visible = HudRules.staminaVisible(lastFraction, lastChange, os.clock(), hudConfig)
+		local visible = isTouch() or HudRules.staminaVisible(lastFraction, lastChange, os.clock(), hudConfig)
 		bar.frame.Visible = visible
 		icon.Visible = visible
-		if visible and lastFraction ~= nil and lastFraction >= 0.995 and not pending then
+		if visible and not isTouch() and lastFraction ~= nil and lastFraction >= 0.995 and not pending then
 			pending = true
 			task.delay(hudConfig.staminaAutoHideSeconds + 0.1, function()
 				pending = false
@@ -116,13 +138,19 @@ local function buildStaminaBar()
 		lastChange = os.clock()
 		local percent = math.floor(fraction * 100 + 0.5)
 		bar.setMissing(false)
-		bar.setColor(if percent <= LOW_PERCENT then palette.danger else palette.energy)
+		bar.setColor(if percent <= LOW_PERCENT then palette.danger else fillColor)
 		bar.setFraction(fraction, percent .. "%")
 		applyVisibility()
 	end
 
 	player:GetAttributeChangedSignal("Energy"):Connect(render)
-	render()
+	local function refresh()
+		place()
+		render()
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	EldoriaInput.onChanged(refresh)
+	refresh()
 end
 
 local built, buildError = pcall(buildStaminaBar)
