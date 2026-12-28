@@ -56,4 +56,31 @@ function HouseLootRules.rolls(rng: () -> number, rare: () -> string?): { Roll }
 	return { if itemId ~= nil then { itemId = itemId, count = 1 } else HouseLootRules.common(rng) }
 end
 
+-- Kinds of hand-placed containers (attribute ContainerKind) that can hold gear, like the containers in houses.
+HouseLootRules.GEAR_KINDS = {
+	chest = true,
+	crate = true,
+	barrel = true,
+	cupboard = true,
+	drawers = true,
+	wardrobe = true,
+	trunk = true,
+	rack = true,
+	weapon_rack = true,
+	armor_stand = true,
+} :: { [string]: boolean }
+
+-- The same fill for a hand-placed container. Any other or unknown kind (sack, shelf, basket) never holds gear.
+function HouseLootRules.rollsFor(kind: any, rng: () -> number, rare: () -> string?): { Roll }
+	local gear = type(kind) == "string" and HouseLootRules.GEAR_KINDS[string.lower(kind)] == true
+	return HouseLootRules.rolls(
+		rng,
+		if gear
+			then rare
+			else function(): string?
+				return nil
+			end
+	)
+end
+
 return HouseLootRules

@@ -59,6 +59,7 @@ local modules = {
 	LootContainerService = {
 		attach = function(spec)
 			table.insert(attached, spec)
+			return function() end
 		end,
 	},
 	RealmLayout = {
@@ -66,46 +67,58 @@ local modules = {
 			table.insert(guardCalls, { plan = plan, house = house, contains = contains })
 			return if house.Name == "guarded" then "Site" else nil
 		end,
+		-- As in RealmLayout.
+		inHouse = function(frame, footprint, marker)
+			local at = frame:PointToObjectSpace(marker:GetPivot().Position)
+			return math.abs(at.X) <= footprint.X / 2
+				and math.abs(at.Z) <= footprint.Z / 2
+				and math.abs(at.Y) < 30
+		end,
 	},
 }
 local services = {
 	CollectionService = place:GetService("CollectionService"),
 	ReplicatedStorage = { Eldoria = { HouseLayout = layout, HousePieces = pieces } },
 }
-local containers = luau.load(fs.readFile("src/server/HouseContainers.luau"), {
-	debugName = "HouseContainers",
-	environment = {
-		game = {
-			GetService = function(_, name)
-				return services[name]
-			end,
-		},
-		workspace = workspace,
-		script = { Parent = modules },
-		require = function(m)
-			return m
-		end,
-		typeof = function(v)
-			return typeof(v)
-		end,
-		Instance = Instance,
-		CFrame = CFrame,
-		Vector3 = Vector3,
-		Vector2 = roblox.Vector2,
-		Color3 = roblox.Color3,
-		Enum = Enum,
-		OverlapParams = {
-			new = function()
-				return {}
-			end,
-		},
-		task = { wait = function() end },
-		print = function(text)
-			table.insert(printed, text)
+local environment = {
+	game = {
+		GetService = function(_, name)
+			return services[name]
 		end,
 	},
-	injectGlobals = true,
-})()
+	workspace = workspace,
+	script = { Parent = modules },
+	require = function(m)
+		return m
+	end,
+	typeof = function(v)
+		return typeof(v)
+	end,
+	Instance = Instance,
+	CFrame = CFrame,
+	Vector3 = Vector3,
+	Vector2 = roblox.Vector2,
+	Color3 = roblox.Color3,
+	Enum = Enum,
+	OverlapParams = {
+		new = function()
+			return {}
+		end,
+	},
+	task = { wait = function() end },
+	print = function(text)
+		table.insert(printed, text)
+	end,
+}
+local function server(name)
+	return luau.load(fs.readFile("src/server/" .. name .. ".luau"), {
+		debugName = name,
+		environment = environment,
+		injectGlobals = true,
+	})()
+end
+modules.ContainerUse = server("ContainerUse")
+local containers = server("HouseContainers")
 
 local function vec(list)
 	return Vector3.new(list[1], list[2], list[3])
