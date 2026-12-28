@@ -60,6 +60,55 @@ return {
 				{ name = "crate", size = { 3, 2, 2.4 }, center = { 0, 1, 0 } },
 			},
 		},
+		["elf-chest"] = {
+			asset = "env-elf-prop-chest", race = "elf", kind = "chest", label = "Truhe", openable = true,
+			bounds = { size = { 3.9, 2.175, 2.44 }, center = { 0, 1.087, -0.07 } }, backSwing = 0.51,
+			leaves = {
+				{ name = "LeafLid", mesh = "Leaf Lid", mode = "lid", hinge = { 0, 1.4, 1.05 }, edge = { 0, 1.4, -1.1 }, axis = "x", sign = 1, openAngle = 80 },
+			},
+			stand = {
+				{ name = "body", size = { 3.6, 2.05, 2.4 }, center = { 0, 1.025, 0 } },
+			},
+		},
+		["elf-cabinet"] = {
+			asset = "env-elf-prop-cabinet", race = "elf", kind = "cupboard", label = "Schrank", openable = true,
+			bounds = { size = { 3.9, 6.019, 2.35 }, center = { 0, 3.009, -0.125 } }, backSwing = 0,
+			leaves = {
+				{ name = "LeafDoorLeft", mesh = "Leaf Door Left", mode = "door", hinge = { 1.9, 2.575, -1.02 }, edge = { 0.03, 2.575, -1.02 }, axis = "y", sign = -1, openAngle = 100 },
+				{ name = "LeafDoorRight", mesh = "Leaf Door Right", mode = "door", hinge = { -1.9, 2.575, -1.02 }, edge = { -0.03, 2.575, -1.02 }, axis = "y", sign = 1, openAngle = 100 },
+			},
+			stand = {
+				{ name = "body", size = { 3.9, 5.2, 2.1 }, center = { 0, 2.6, 0 } },
+			},
+		},
+		["elf-dresser"] = {
+			asset = "env-elf-prop-dresser", race = "elf", kind = "dresser", label = "Kommode", openable = true,
+			bounds = { size = { 3.9, 4.3, 2.2 }, center = { 0, 2.15, -0.05 } }, backSwing = 0,
+			leaves = {
+				{ name = "LeafDrawer1", mesh = "Leaf Drawer 1", mode = "drawer", hinge = { 0, 0.95, -1 }, slide = -1 },
+				{ name = "LeafDrawer2", mesh = "Leaf Drawer 2", mode = "drawer", hinge = { 0, 1.85, -1 }, slide = -1 },
+				{ name = "LeafDrawer3", mesh = "Leaf Drawer 3", mode = "drawer", hinge = { 0, 2.75, -1 }, slide = -1 },
+			},
+			stand = {
+				{ name = "body", size = { 3.9, 3.4, 2.1 }, center = { 0, 1.7, 0 } },
+			},
+		},
+		["elf-bookshelf"] = {
+			asset = "env-elf-prop-bookshelf", race = "elf", kind = "shelf", label = "Bücherregal", openable = false,
+			bounds = { size = { 4.1, 6.255, 1.4 }, center = { 0, 3.127, 0 } }, backSwing = 0,
+			leaves = { },
+			stand = {
+				{ name = "shelf", size = { 4, 5, 1.3 }, center = { 0, 2.5, 0 } },
+			},
+		},
+		["elf-herb-shelf"] = {
+			asset = "env-elf-prop-herb-shelf", race = "elf", kind = "shelf", label = "Kräuterregal", openable = false,
+			bounds = { size = { 3.9, 5.24, 1.8 }, center = { 0, 2.62, 0 } }, backSwing = 0,
+			leaves = { },
+			stand = {
+				{ name = "shelf", size = { 3.6, 4.6, 1.5 }, center = { 0, 2.3, 0 } },
+			},
+		},
 		["orc-chest"] = {
 			asset = "env-orc-prop-chest", race = "orc", kind = "chest", label = "Truhe", openable = true,
 			bounds = { size = { 4.2, 2.602, 2.84 }, center = { 0, 1.291, -0.145 } }, backSwing = 0.7,

@@ -30,6 +30,20 @@ Palette: the side colours of `toy_dwarf_landscape.py` (branch claude/dwarf-lands
 | `env-dwarf-prop-forged-shelf` | 4.7 x 2.2 x 4.8 | none | search only |
 | `env-dwarf-prop-ore-crate` | 3.27 x 2.77 x 1.75 | none | search only |
 
+## Elf set (race_props_elf.py)
+
+Palette: base colours of the elfland kit (branch claude/elfland-batch-2, read only): pale ivory wood, green, gold leaf trim. Only chamfered blocks, no `boards()` (its dark backing quad gives black patches). Material: the shared white `Toy orc | flat colour`.
+
+| Id | Built w x d x h (studs) | Moving part | Searchable |
+| --- | --- | --- | --- |
+| `env-elf-prop-chest` | 3.9 x 2.44 x 2.18 | `LeafLid`, 80 degrees | open the lid, then search |
+| `env-elf-prop-cabinet` | 3.9 x 2.35 x 6.02 | `LeafDoorLeft`, `LeafDoorRight`, 100 degrees each, to the front | open the doors, then search |
+| `env-elf-prop-dresser` | 3.9 x 2.2 x 4.3 | `LeafDrawer1..3` (mesh `Leaf Drawer 1..3`), 1 stud each, slide to the front | open a drawer, then search |
+| `env-elf-prop-bookshelf` | 4.1 x 1.4 x 6.26 | none | search only |
+| `env-elf-prop-herb-shelf` | 3.9 x 1.8 x 5.24 | none | search only |
+
+Status as above: built only. The dresser has one body mesh and three drawer meshes (4-mesh cap, no glow mesh).
+
 ## Moving parts: rules for every race
 
 - A model has one mode (`lid`, `door` or `drawer`) and its turning leaves share one angle: the wiring tool takes `OpenAngle` once, from the first leaf. `race_props_core.check_leaves` enforces this.

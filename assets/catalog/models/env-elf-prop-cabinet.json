@@ -1,0 +1,35 @@
+{
+  "id": "env-elf-prop-cabinet",
+  "summary": "Elf cabinet: tall pale wood cabinet on a warm plinth with a stepped crown and gold leaf finial, shelves with jars, books and a green cloth roll, and two separate doors with green panels, gold leaf motifs and gold handles that swing open to the front.",
+  "category": "prop",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "cabinet",
+    "container",
+    "cupboard",
+    "door",
+    "elf",
+    "gold",
+    "interior",
+    "leaf",
+    "loot",
+    "openable",
+    "prop",
+    "searchable",
+    "storage",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors against a wall (both doors swing out about 100 degrees)",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 3.5,
+    "goesWith": [
+      "env-elf-prop-dresser",
+      "env-elf-prop-bookshelf"
+    ]
+  },
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-elf-prop-cabinet.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Loot container, openable (door). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+}

@@ -245,6 +245,46 @@ check(
 		and cupModel:GetAttribute("OpenAngle") == 100
 )
 
+-- three drawers: the data slides towards the front (negative along +Z for a front at -Z), equal travel, one wired SlideDistance per leaf
+local dres = data.pieces["elf-dresser"]
+check(
+	"dresser: three drawer leaves, equal negative slide, distinct meshes",
+	dres ~= nil
+		and #dres.leaves == 3
+		and dres.leaves[1].mode == "drawer"
+		and dres.leaves[2].mode == "drawer"
+		and dres.leaves[3].mode == "drawer"
+		and dres.leaves[1].slide < 0
+		and dres.leaves[1].slide == dres.leaves[2].slide
+		and dres.leaves[2].slide == dres.leaves[3].slide
+		and dres.leaves[1].mesh ~= dres.leaves[2].mesh
+		and dres.leaves[2].mesh ~= dres.leaves[3].mesh
+)
+local dresModel = Instance.new("Model")
+for _, name in
+	{
+		"env-elf-prop-dresser | MOD dresser",
+		"env-elf-prop-dresser | MOD Leaf Drawer 3",
+		"env-elf-prop-dresser | MOD Leaf Drawer 1",
+		"env-elf-prop-dresser | MOD Leaf Drawer 2",
+	}
+do
+	local part = Instance.new("MeshPart")
+	part.Name = name
+	part.Parent = dresModel
+end
+box[1], box[2] = CFrame.new(0, 3, 0), v3(dres.bounds.size)
+local okDres, errDres = wire.apply(dresModel, "elf-dresser", services)
+check("dresser apply ok " .. tostring(errDres), okDres)
+for i = 1, 3 do
+	local drawer = dresModel:FindFirstChild("LeafDrawer" .. i)
+	local slide = drawer and drawer:GetAttribute("SlideDistance")
+	check(
+		"dresser: drawer " .. i .. " has SlideDistance < 0 and a Hinge",
+		drawer ~= nil and type(slide) == "number" and slide < 0 and drawer:FindFirstChild("Hinge") ~= nil
+	)
+end
+
 -- search-only pieces get no EldoriaOpenable
 local shelf = Instance.new("Model")
 local shelfRow = data.pieces["orc-supply-shelf"]
