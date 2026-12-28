@@ -1,0 +1,29 @@
+{
+  "id": "env-toyorc-debris-battle",
+  "summary": "Battlefield debris: arrows and a spear stuck in the ground, broken shields, a cleaver, helmet, scorched planks and a torn banner.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "arrows",
+    "debris",
+    "landscape",
+    "orc",
+    "toy",
+    "war",
+    "weapons"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "camp ground",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toyorc-wagon-burnt",
+      "env-toyorc-catapult-broken",
+      "env-toyorc-palisade-broken"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-debris-battle.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed."
+}

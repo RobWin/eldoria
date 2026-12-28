@@ -1,0 +1,25 @@
+{
+  "id": "env-toyorc-stump-axe",
+  "summary": "Chopping stump with root flare, year rings and a sunken iron axe, wood chips around.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "axe",
+    "landscape",
+    "orc",
+    "stump",
+    "toy",
+    "wood"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash or rock ground",
+    "maxSlopeDeg": 20,
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-stump-axe.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed."
+}
