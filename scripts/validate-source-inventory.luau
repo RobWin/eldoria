@@ -522,6 +522,8 @@ local expected = {
 	"src/server/EnemyTactics.luau",
 	"src/server/EnemyUtility.luau",
 	"src/client/EldoriaEnemyBarks.client.luau",
+	"src/client/EldoriaAttackDirection.client.luau",
+	"tests/shared/DirectionalMobCases.luau",
 	"tests/shared/EnemyMindCases.luau",
 	"tests/shared/EnemyWorld.luau",
 	"src/server/KnockbackRules.luau",

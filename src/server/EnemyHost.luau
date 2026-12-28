@@ -2,7 +2,8 @@
 --[[
 	EnemyHost - the Roblox side of the enemy mind (ADR 0026): answers the ports of EnemyBrain from the running place and
 	moves the bodies. No decision is made here. Bodies are models under Workspace.Enemies, player ids are UserIds.
-	EnemyHost.new(mobs) returns the brain for Mobs.setBrain; mobs = the vendor Mobs module (blows and damage).
+	EnemyHost.new(mobs, directional?) returns the brain for Mobs.setBrain; mobs = the vendor Mobs module (blows and
+	damage), directional = the switch of the Studio-only directional melee (docs/DIRECTIONAL-MELEE.md).
 ]]
 
 local PathfindingService = game:GetService("PathfindingService")
@@ -65,7 +66,7 @@ local function dutyOf(info: any): string
 	return duties[(info.post.index - 1) % #duties + 1]
 end
 
-function EnemyHost.new(mobs: any): any
+function EnemyHost.new(mobs: any, directional: boolean?): any
 	-- Creatures and characters never count as obstacles, neither for sight nor for the way.
 	local function filter(solidOnly: boolean): RaycastParams
 		local ignore: { Instance } = {}
@@ -313,6 +314,7 @@ function EnemyHost.new(mobs: any): any
 		clear = clear,
 		ground = ground,
 		path = path,
+		directional = directional == true,
 		walk = function(model: Model, point: any, speed: number, jump: boolean)
 			local humanoid = humanoidOf(model)
 			humanoid.WalkSpeed = speed
@@ -325,17 +327,17 @@ function EnemyHost.new(mobs: any): any
 			humanoidOf(model):MoveTo(rootOf(model).Position)
 		end,
 		look = look,
-		strike = function(model: Model, id: number, move: any): boolean
+		strike = function(model: Model, id: number, move: any, direction: string?): boolean
 			local player = Players:GetPlayerByUserId(id)
-			return player ~= nil and mobs.strike(model, player, move)
+			return player ~= nil and mobs.strike(model, player, move, direction)
 		end,
 		striking = function(model: Model): boolean
 			return mobs.isStriking(model)
 		end,
-		feint = function(model: Model, id: number, move: any)
+		feint = function(model: Model, id: number, move: any, direction: string?)
 			local player = Players:GetPlayerByUserId(id)
 			if player then
-				mobs.feint(model, player, move.windup)
+				mobs.feint(model, player, move.windup, direction)
 			end
 		end,
 		-- Shown by the client (EldoriaEnemyBarks); replicates, holds no secret.
