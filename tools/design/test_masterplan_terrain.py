@@ -184,6 +184,46 @@ class BlendTest(unittest.TestCase):
         self.assertAlmostEqual(T.blend_roads(90.0, 90.0, [near, (137.99, 900.0, True, 138.0)]), T.blend_roads(90.0, 90.0, [near]), 3)
 
 
+class SmoothTest(Small):
+    def cliff(self, kind):
+        """A new step of 30 studs in the middle of the grid; the 8 columns on both sides were built by kind."""
+        t0 = self.ground(lambda x, z: 100.0)
+        t, mid = self.copy(t0), SIZE // 2
+        for row in t.H:
+            for c in range(mid, SIZE):
+                row[c] = 130.0
+        duty = {r * SIZE + c: [(kind, 5.0)] for r in range(SIZE) for c in range(mid - 8, SIZE)}
+        for r in range(SIZE):  # the high side joins the base height again outside of the test columns
+            for c in range(mid + 8, SIZE):
+                t0.H[r][c] = 130.0
+        return t0, t, duty
+
+    def test_road_slope_is_relaxed_within_the_limit(self):
+        t0, t, duty = self.cliff("road")
+        self.assertTrue(T.broken_steps(t0.H, t.H, duty, ()))
+        self.assertTrue(T.smooth_roads(t0.H, t.H, duty, bytearray(SIZE * SIZE)))
+        self.assertEqual(T.broken_steps(t0.H, t.H, duty, ()), [])
+
+    def test_fixed_pixels_and_pad_slopes_do_not_move(self):  # negative
+        t0, t, duty = self.cliff("pad")
+        before = [list(row) for row in t.H]
+        self.assertEqual(T.smooth_roads(t0.H, t.H, duty, bytearray(SIZE * SIZE)), set())
+        self.assertEqual([list(row) for row in t.H], before)
+        t0, t, duty = self.cliff("road")
+        fixed = bytearray(SIZE * SIZE)
+        for r in range(SIZE):
+            fixed[r * SIZE + SIZE // 2] = 1
+        T.smooth_roads(t0.H, t.H, duty, fixed)
+        self.assertEqual({row[SIZE // 2] for row in t.H}, {130.0})
+
+    def test_road_strip_covers_what_a_road_height_is_read_from(self):
+        t, rd = self.ground(lambda x, z: 0.0), road([0.0] * 101, z=3.0)
+        strip = T.road_strip(t, [rd])
+        for x, z in rd["pts"]:
+            r, c = int((z + CG.EXT) // CG.STEP), int((x + CG.EXT) // CG.STEP)
+            self.assertTrue(all(strip[(r + i) * SIZE + c + j] for i in (0, 1) for j in (0, 1)))
+
+
 class StepCheckTest(Small):
     def test_pit_is_found_and_a_batter_is_not(self):
         t0 = self.ground(lambda x, z: 100.0)

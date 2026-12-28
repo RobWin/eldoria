@@ -10,7 +10,8 @@ heights only, no overlay ids), overlay_heights.json (heights of the new pads and
 terrain_pack.py). Exit code 1 and OUT_DIR/CHECKS_FAILED.txt when a check fails: do not import such a folder.
 
 Order: 1. pads, stubs and the base roads near them get one joint height solution; base pads, bridges and every road sample
-outside the zone keep their height; where the batters of several roads meet they are blended. 2. The chains are raised on the finished ground.
+outside the zone keep their height; where the batters of several roads meet they are blended and
+smoothed. 2. The chains are raised on the finished ground.
 Standard library only, same input gives the same files.
 """
 import array
@@ -40,13 +41,7 @@ MIN_PAD_Y = 6.0
 EXTRA_FILE = "overlay_heights.json"
 # Known steps that the step check leaves out: (name, x0, z0, x1, z1, which neighbours, reason). "wet" and "pinned" excuse only the step to
 # a neighbour that is water or a flat base place; everything else in the box still counts. New entries need a place and a reason.
-EXEMPT = [
-    ("plan_camp_18 / road_062", -3764, -4060, -3676, -3924, "any", "the camp (y 91) stands above the base road (y 7) that keeps its bridge height; the slope gives way (solve_all: loose)"),
-    ("plan_camp_18 shore", -3812, -4140, -3788, -3900, "wet", "river pixels are never moved"),
-    ("ext_plan_20 shore", -3860, -4052, -3844, -3988, "wet", "river pixels are never moved"),
-    ("plan_camp_07 / village_hammerfurt", -5092, -4324, -5068, -4188, "pinned", "the flat base place is never moved"),
-    ("plan_camp_40 / castle_schwarzhauer", 4684, -2404, 4764, -2252, "pinned", "the flat base place is never moved"),
-]
+EXEMPT = []
 DEFAULT_OUT = os.path.join(os.path.expanduser("~"), "Documents", "EldoriaBackup", "compact-masterplan")
 
 
@@ -356,6 +351,49 @@ def stamp_pads_and_roads(t, roads, pads, old_pads, pinned, newpad):
     return len(dirty), duty
 
 
+def road_strip(t, roads):
+    """Mask of the flat strip of every road sample. It holds every pixel that the height at a road sample is read from (12 > 8 * sqrt 2)."""
+    return disc_mask(t, [(p[0], p[1], max(CG.ROAD_HW[rd["kind"]] + 2, 12.0)) for rd in roads for p in rd["pts"]])
+
+
+def smooth_roads(H0, H, duty, fixed, rounds=400, margin=0.025):
+    """Relaxes road slopes that are steeper than the step check allows (two legs of a serpentine, two roads of different height): a pixel
+    whose last builder was a road gives way until the step to its neighbour is within the limit. Pixels of fixed (pads, water, and in the
+    first pass the flat strips of the roads) and slopes built by a pad alone never move. Returns the pixels moved."""
+    N = CG.N
+    free = {k for k, d in duty.items() if d[-1][0] == "road" and not fixed[k]}
+    todo = {k for q in broken_steps(H0, H, duty, (), margin) for k in q[:2] if k in free}
+    moved = set()
+    for _ in range(rounds):
+        if not todo:
+            break
+        again = set()
+        for k in sorted(todo):
+            r, c = divmod(k, N)
+            for dr, dc, w in CG.Walk.OFF:
+                rr, cc = r + dr, c + dc
+                if not (0 <= rr < N and 0 <= cc < N):
+                    continue
+                n = rr * N + cc
+                limit = math.inf  # the stricter one of the two pixels, as in broken_steps
+                for a, y, y0 in ((k, H[r][c], H0[r][c]), (n, H[rr][cc], H0[rr][cc])):
+                    if abs(y - y0) > margin:
+                        limit = min(limit, max(abs(H0[r][c] - H0[rr][cc]), step_limit(duty.get(a, ()), w * CG.STEP)))
+                gap = H[r][c] - H[rr][cc]
+                over = abs(gap) - limit
+                if over <= margin:
+                    continue
+                shift = math.copysign(over / 2 if n in free else over, gap)
+                H[r][c] -= shift
+                again.add(k)
+                if n in free:
+                    H[rr][cc] += shift
+                    again.add(n)
+        moved |= again
+        todo = again
+    return moved
+
+
 def road_mask(t, roads, extra=0.0):
     return disc_mask(t, [(p[0], p[1], CG.ROAD_HW[rd["kind"]] + extra) for rd in roads for p in rd["pts"]])
 
@@ -660,6 +698,14 @@ def build(out):
 
     CG.log("cut and fill")
     n, duty = stamp_pads_and_roads(t, roads, pads, old, pinned, newpad)
+    fixed, strip = bytearray(a | b for a, b in zip(pinned, newpad)), road_strip(t, roads)
+    for k in duty:
+        fixed[k] |= t.wet_px(k // N, k % N)
+    slopes = smooth_roads(H0, t.H, duty, bytearray(a | b for a, b in zip(fixed, strip)))
+    solved = [array.array("f", row) for row in t.H]
+    rest = smooth_roads(H0, t.H, duty, fixed)  # what is left lies between two strips; the grade check below judges the result
+    print("     road slopes smoothed: %d pixels, then %d with the strips free (strips most %.2f studs)" % (
+        len(slopes), len(rest), max((abs(t.H[k // N][k % N] - solved[k // N][k % N]) for k in rest if strip[k]), default=0.0)))
     paint(t, mats, roads, pads, pinned, road_mask(t, base))
     print("     %d road samples stamped again" % n)
     CG.log("mountain chains")
