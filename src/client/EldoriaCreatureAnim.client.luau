@@ -11,6 +11,7 @@
 	           a dead "Body" creature stays tracked and down until the model is removed.
 	           Armed humanoids also swing the weapon arm: Motor6Ds "WeaponArm" (shoulder) and "WeaponWrist"
 	           (item weapon in the fist), angles from CreatureCue.SampleArm, one write each per frame.
+	Both show the move of the enemy (AttackMove: CreatureMoves); wind-up and move are read once, when the stamp changes.
 	Motor6D.Transform does not replicate, so every client drives it locally from the replicated state.
 	One RunService.PreSimulation connection writes the Transforms (the Animator also writes them).
 	Presentation only; the server stays authoritative. Runtime behaviour is UNVERIFIED in Studio.
@@ -22,6 +23,7 @@ local RunService = game:GetService("RunService")
 local CreaturePose = require(ReplicatedStorage.Eldoria.CreaturePose)
 local CreatureCue = require(ReplicatedStorage.Eldoria.CreatureCue)
 local CreatureMotion = require(ReplicatedStorage.Eldoria.CreatureMotion)
+local CreatureMoves = require(ReplicatedStorage.Eldoria.CreatureMoves)
 
 local RIG_PARTS = "Parts"
 local RIG_BODY = "Body"
@@ -66,6 +68,15 @@ type State = {
 	motion: CreatureMotion.State,
 	motionKind: string,
 	motionOut: CreatureMotion.Cue,
+	-- The blow it shows, as it was when AttackStamp changed, and what was shown just before (CreatureMoves.Mix).
+	stamp: number?,
+	stampSeen: number,
+	windup: any,
+	move: any,
+	arm: { [string]: number },
+	fromCue: { [string]: number },
+	fromArm: { [string]: number },
+	fromPose: CreaturePose.Pose,
 }
 
 local states: { State } = {}
@@ -266,6 +277,14 @@ local function track(child: Instance)
 			child:GetAttribute("AttackArchetype")
 		),
 		motionOut = { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0 },
+		stamp = nil,
+		stampSeen = -math.huge,
+		windup = nil,
+		move = nil,
+		arm = { shoulder = 0, wrist = 0, yaw = 0 },
+		fromCue = {},
+		fromArm = {},
+		fromPose = {},
 	}
 	byModel[child] = state
 	table.insert(states, state)
@@ -289,6 +308,30 @@ local function watch(child: Instance)
 			end
 		end)
 	end
+end
+
+-- Notices a new blow and keeps what is shown now, so the new one takes over without a jump. Returns the seconds since
+-- the blow began (nil = never) and the share of the new blow.
+local function latchBlow(state: State, now: number): (number?, number)
+	local model = state.model
+	local stamp = model:GetAttribute("AttackStamp")
+	if type(stamp) ~= "number" then
+		return nil, 1
+	end
+	if stamp ~= state.stamp then
+		state.stamp = stamp
+		state.stampSeen = now
+		state.windup = model:GetAttribute("AttackWindup")
+		state.move = model:GetAttribute("AttackMove")
+		for key, value in pairs(state.cue :: any) do
+			state.fromCue[key] = value
+		end
+		for key, value in pairs(state.arm) do
+			state.fromArm[key] = value
+		end
+		CreatureMoves.CopyPose(state.pose, state.fromPose)
+	end
+	return now - stamp, CreatureMoves.RestartWeight(now - state.stampSeen)
 end
 
 -- "Body" rig: idle, walk, hit and death (CreatureMotion) composed with the attack cue (CreatureCue)
@@ -319,6 +362,8 @@ local function stepBody(state: State, root: BasePart, cameraPos: Vector3?, now: 
 		if state.posed then
 			resetTransforms(state)
 		end
+		CreatureMoves.Mix(state.cue :: any, {}, 0)
+		CreatureMoves.Mix(state.arm, {}, 0)
 		return
 	end
 	local model = state.model
@@ -328,40 +373,49 @@ local function stepBody(state: State, root: BasePart, cameraPos: Vector3?, now: 
 	if (state.armMotor and not armMotor) or (state.wristMotor and not wristMotor) then
 		state.missing = true -- a joint was replaced: look it up again
 	end
-	local shoulder, wrist = 0, 0
+	local shoulder, wrist, yaw = 0, 0, 0
 	local attackCue: CreatureCue.Cue? = nil
-	local stamp = model:GetAttribute("AttackStamp")
-	local windup = model:GetAttribute("AttackWindup")
-	if type(stamp) == "number" then
-		local elapsed = now - stamp
-		if elapsed >= 0 and elapsed < CreatureCue.Duration(windup) then
+	local elapsed, share = latchBlow(state, now)
+	local windup, move = state.windup, state.move
+	if elapsed then
+		-- A clock that is a little behind the server shows the beginning, not a gap.
+		if elapsed < CreatureCue.Duration(windup) then
 			attackCue = CreatureCue.Sample(model:GetAttribute("AttackArchetype"), elapsed, windup, state.cue)
+			CreatureMoves.AdjustCue(move, elapsed, windup, state.cue)
+			CreatureMoves.Mix(state.cue :: any, state.fromCue, share)
 			-- A dead creature lets the arm hang. An item weapon waits for its wrist joint.
 			local alive = health == nil or health > 0
 			local style = model:GetAttribute(SWING_ATTRIBUTE)
 			if alive and armMotor and (style == nil or wristMotor) then
 				shoulder, wrist =
 					CreatureCue.SampleArm(style or "builtin", elapsed, windup, state.restElevation)
+				shoulder, wrist, yaw = CreatureMoves.AdjustArm(move, elapsed, windup, shoulder, wrist)
 			end
 		end
+	end
+	local arm = state.arm
+	arm.shoulder, arm.wrist, arm.yaw = shoulder, wrist, yaw
+	if attackCue then
+		CreatureMoves.Mix(arm, state.fromArm, share)
+	else
+		CreatureMoves.Mix(state.cue :: any, {}, 0)
 	end
 	local c =
 		CreatureMotion.Step(state.motion, state.motionKind, dt, speed, health, attackCue, state.motionOut)
 	motor.Transform = CFrame.new(c.x, c.y, c.z)
 		* CFrame.Angles(math.rad(c.rx), math.rad(c.ry), math.rad(c.rz))
 	if armMotor then
-		armMotor.Transform = CFrame.Angles(math.rad(shoulder), 0, 0)
+		armMotor.Transform = CFrame.Angles(0, math.rad(arm.yaw), 0)
+			* CFrame.Angles(math.rad(arm.shoulder), 0, 0)
 	end
 	if wristMotor then
-		wristMotor.Transform = CFrame.Angles(math.rad(wrist), 0, 0)
+		wristMotor.Transform = CFrame.Angles(math.rad(arm.wrist), 0, 0)
 	end
 	state.posed = true
 end
 
 -- "Parts" rig (Goblin): walk, idle and the attack swing on the CreaturePose joints.
 local function stepParts(state: State, root: BasePart, cameraPos: Vector3?, now: number, dt: number)
-	local model = state.model
-
 	-- Speed from the root position delta (XZ only, deadband, clamp).
 	local position = root.Position
 	local last = state.lastPos
@@ -387,10 +441,12 @@ local function stepParts(state: State, root: BasePart, cameraPos: Vector3?, now:
 	state.moveBlend += (target - state.moveBlend) * math.min(1, BLEND_RATE * dt)
 
 	local attackPhase = 0
-	local stamp = model:GetAttribute("AttackStamp")
-	if type(stamp) == "number" then
-		local duration = CreaturePose.AttackDuration(state.kind, model:GetAttribute("AttackWindup"))
-		local phase = (now - stamp) / duration
+	local elapsed, share = latchBlow(state, now)
+	-- Bipeds have a pose of their own for each move; all others and unknown moves keep the one swing.
+	local posedMove = state.kind == "Biped" and CreatureMoves.Has(state.move)
+	if elapsed and not posedMove then
+		local duration = CreaturePose.AttackDuration(state.kind, state.windup)
+		local phase = elapsed / duration
 		if phase >= 0 and phase < 1 then
 			attackPhase = phase
 		end
@@ -404,6 +460,12 @@ local function stepParts(state: State, root: BasePart, cameraPos: Vector3?, now:
 		state.idleTime,
 		state.pose
 	)
+	if posedMove then
+		CreatureMoves.ApplyPose(state.move, elapsed, state.windup, state.pose)
+	end
+	if share < 1 then
+		CreatureMoves.MixPose(state.pose, state.fromPose, share)
+	end
 	local joints = state.joints
 	for i = 1, #joints do
 		local motor = state.motors[i]

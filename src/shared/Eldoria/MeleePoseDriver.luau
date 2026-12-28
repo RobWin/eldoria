@@ -23,6 +23,7 @@ local CombatClips = require(script.Parent.CombatClips)
 local DirectionalPoseData = require(script.Parent.DirectionalPoseData)
 local MeleePoseData = require(script.Parent.MeleePoseData)
 local PoseSample = require(script.Parent.PoseSample)
+local RaceMotion = require(script.Parent.RaceMotion)
 local RaceSwordPoses = require(script.Parent.RaceSwordPoses)
 
 export type Pose = PoseSample.Pose
@@ -208,19 +209,65 @@ function MeleePoseDriver.swingSide(weaponType: string?, stepIndex: number?, vari
 	return 1
 end
 
+-- Race sweep of the weapon arm: only the plain clips of the one-handed sword, spear, hammer and dagger are scaled (not the
+-- two-handed ones, the staff, the directional sword, a shield, library or race clip). Not the axe: its tuned strike sits at
+-- the limits of the offline gates on both sides (lowest point 0.057 above the ground, handle roll 45.6 deg per frame).
+MeleePoseDriver.SWEEP_PART = "RightUpperArm"
+MeleePoseDriver.SWEEP_BOUNDS = { 0.85, 1.15 }
+local SWEEP_TYPES = { sword = true, spear = true, hammer = true, dagger = true }
+
+-- Scale of the rotation of the weapon arm's keys around the neutral pose for a race: its combat.swingAmplitudeMult clamped
+-- to SWEEP_BOUNDS; exactly 1 for Human, unknown races, a variant clip and every other weapon type. Pure.
+function MeleePoseDriver.sweep(raceId: any, weaponType: string?, variant: string?): number
+	if variant ~= nil or type(weaponType) ~= "string" or SWEEP_TYPES[weaponType] ~= true then
+		return 1
+	end
+	local scale = RaceMotion.getProfile(raceId).combat.swingAmplitudeMult
+	return math.clamp(
+		PoseSample.finite(scale),
+		MeleePoseDriver.SWEEP_BOUNDS[1],
+		MeleePoseDriver.SWEEP_BOUNDS[2]
+	)
+end
+
+local function scaledPose(pose: Pose, scale: number): Pose
+	return {
+		rx = pose.rx * scale,
+		ry = pose.ry * scale,
+		rz = pose.rz * scale,
+		x = pose.x,
+		y = pose.y,
+		z = pose.z,
+	}
+end
+
 -- Samples every part of one swing at `elapsed` seconds after its start. Sorted by part name; empty list
--- for a weapon/step without pose data.
+-- for a weapon/step without pose data. sweep (default 1 = the tuned clip): scale of the RightUpperArm key rotations (not
+-- of a neutral end), see MeleePoseDriver.sweep.
 function MeleePoseDriver.evaluate(
 	weaponType: string?,
 	stepIndex: number?,
 	elapsed: number,
-	variant: string?
+	variant: string?,
+	sweep: number?
 ): { Sample }
 	local data = animation(weaponType, stepIndex, variant)
 	if not data then
 		return {}
 	end
-	return PoseSample.keyframes(data.keyframes, MeleePoseData.partsUsed(data), elapsed)
+	local samples = PoseSample.keyframes(data.keyframes, MeleePoseData.partsUsed(data), elapsed)
+	if sweep ~= nil and sweep ~= 1 and sweep == sweep then
+		for index, sample in ipairs(samples) do
+			if sample.part == MeleePoseDriver.SWEEP_PART then
+				local from = if sample.fromNeutral then sample.from else scaledPose(sample.from, sweep)
+				local to = if sample.toNeutral then sample.to else scaledPose(sample.to, sweep)
+				local scaled = PoseSample.make(sample.part, from, to, sample.alpha)
+				scaled.fromNeutral, scaled.toNeutral = sample.fromNeutral, sample.toNeutral
+				samples[index] = scaled
+			end
+		end
+	end
+	return samples
 end
 
 return MeleePoseDriver

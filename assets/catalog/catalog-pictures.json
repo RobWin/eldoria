@@ -2415,6 +2415,678 @@
    "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer scorched grass patch"
   }
  },
+ "env-elfland-tree-root-base": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    20,
+    990,
+    110,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Baum (uralt)"
+  }
+ },
+ "env-elfland-tree-trunk-a": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    20,
+    990,
+    110,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Baum (uralt)"
+  }
+ },
+ "env-elfland-tree-trunk-b": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    20,
+    990,
+    110,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Baum (uralt)"
+  }
+ },
+ "env-elfland-tree-fork-top": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    112,
+    990,
+    172,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Baum (gross)"
+  }
+ },
+ "env-elfland-tree-crown-green": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    112,
+    990,
+    172,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Baum (gross)"
+  }
+ },
+ "env-elfland-tree-crown-gold": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    175,
+    990,
+    225,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Baum (mittel)"
+  }
+ },
+ "env-elfland-tree-crown-blossom": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    255,
+    990,
+    315,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Bluetenbaum (kirschartig)"
+  }
+ },
+ "env-elfland-tree-crown-lobe-green": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    175,
+    990,
+    225,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Baum (mittel)"
+  }
+ },
+ "env-elfland-tree-crown-lobe-gold": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    175,
+    990,
+    225,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Baum (mittel)"
+  }
+ },
+ "env-elfland-tree-crown-lobe-blossom": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    255,
+    990,
+    315,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Bluetenbaum (kirschartig)"
+  }
+ },
+ "env-elfland-platform-ring-quarter": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    388,
+    590,
+    470,
+    690
+   ],
+   "caption": "Elfen/Silverwood, Treppen & Plattformen: Plattform (mit Gelaender)"
+  }
+ },
+ "env-elfland-platform-railing-8": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    388,
+    590,
+    470,
+    690
+   ],
+   "caption": "Elfen/Silverwood, Treppen & Plattformen: Plattform (mit Gelaender)"
+  }
+ },
+ "env-elfland-platform-railing-16": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    388,
+    590,
+    470,
+    690
+   ],
+   "caption": "Elfen/Silverwood, Treppen & Plattformen: Plattform (mit Gelaender)"
+  }
+ },
+ "env-elfland-platform-railing-gate": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    388,
+    590,
+    470,
+    690
+   ],
+   "caption": "Elfen/Silverwood, Treppen & Plattformen: Plattform (mit Gelaender)"
+  }
+ },
+ "env-elfland-platform-deck-16": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    245,
+    620,
+    315,
+    690
+   ],
+   "caption": "Elfen/Silverwood, Treppen & Plattformen: Podest (1x1)"
+  }
+ },
+ "env-elfland-platform-deck-32": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    312,
+    620,
+    385,
+    690
+   ],
+   "caption": "Elfen/Silverwood, Treppen & Plattformen: Podest (2x2)"
+  }
+ },
+ "env-elfland-stair-straight": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    25,
+    605,
+    90,
+    690
+   ],
+   "caption": "Elfen/Silverwood, Treppen & Plattformen: Treppe (gerade)"
+  }
+ },
+ "env-elfland-stair-spiral-quarter": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    92,
+    605,
+    165,
+    690
+   ],
+   "caption": "Elfen/Silverwood, Treppen & Plattformen: Treppe (geschwungen)"
+  }
+ },
+ "env-elfland-walkway-straight-16": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    25,
+    725,
+    125,
+    795
+   ],
+   "caption": "Elfen/Silverwood, Bruecken & Durchgaenge: Bruecke (gerade)"
+  }
+ },
+ "env-elfland-bridge-arched-32": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    125,
+    725,
+    225,
+    795
+   ],
+   "caption": "Elfen/Silverwood, Bruecken & Durchgaenge: Bruecke (gebogen)"
+  }
+ },
+ "env-elfland-bridge-rope-32": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    330,
+    725,
+    430,
+    795
+   ],
+   "caption": "Elfen/Silverwood, Bruecken & Durchgaenge: Baumbruecke (einfach)"
+  }
+ },
+ "env-elfland-lantern-post": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    300,
+    895,
+    350,
+    975
+   ],
+   "caption": "Elfen/Silverwood, Stadt-Dekoration: Laterne (Elfenstil)"
+  }
+ },
+ "env-elfland-lantern-hanging": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    365,
+    895,
+    415,
+    975
+   ],
+   "caption": "Elfen/Silverwood, Stadt-Dekoration: Wandlaterne (gebogen)"
+  }
+ },
+ "env-elfland-banner-leaf": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    45,
+    895,
+    110,
+    975
+   ],
+   "caption": "Elfen/Silverwood, Stadt-Dekoration: Banner (Silverwood)"
+  }
+ },
+ "env-elfland-signpost": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    440,
+    895,
+    500,
+    975
+   ],
+   "caption": "Elfen/Silverwood, Stadt-Dekoration: Wegweiser (Schild)"
+  }
+ },
+ "env-elfland-vine-hanging": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    840,
+    990,
+    885,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Ranke (haengend)"
+  }
+ },
+ "env-elfland-fern-giant": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    605,
+    990,
+    655,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Farn (Variante)"
+  }
+ },
+ "env-elfland-mushroom-glow-a": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    650,
+    990,
+    705,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Pilze (Gruppe)"
+  }
+ },
+ "env-elfland-mushroom-glow-b": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    650,
+    990,
+    705,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Pilze (Gruppe)"
+  }
+ },
+ "env-elfland-root-ground-a": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    745,
+    990,
+    805,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Wurzel (Variante)"
+  }
+ },
+ "env-elfland-root-ground-b": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    745,
+    990,
+    805,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Wurzel (Variante)"
+  }
+ },
+ "env-elfland-ground-paving-ivory": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    958,
+    990,
+    1030,
+    1075
+   ],
+   "caption": "Elfen/Silverwood, Boden & Gelaende: Ornament-Pflaster"
+  }
+ },
+ "env-elfland-ground-moss": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1140,
+    990,
+    1205,
+    1075
+   ],
+   "caption": "Elfen/Silverwood, Boden & Gelaende: Grasflaeche"
+  }
+ },
+ "env-elfland-ground-leaf-litter": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1205,
+    990,
+    1268,
+    1075
+   ],
+   "caption": "Elfen/Silverwood, Boden & Gelaende: Waldboden (Laub)"
+  }
+ },
+ "env-elfland-ground-roots": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1270,
+    990,
+    1335,
+    1075
+   ],
+   "caption": "Elfen/Silverwood, Boden & Gelaende: Wurzelboden (Baumwurzel)"
+  }
+ },
+ "env-elfland-gate-arch": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1170,
+    590,
+    1262,
+    692
+   ],
+   "caption": "Elfen/Silverwood, Heiligtumsbogen (gerade)"
+  }
+ },
+ "env-elfland-moon-ruin-arch": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1262,
+    590,
+    1348,
+    692
+   ],
+   "caption": "Elfen/Silverwood, Mondtor-Modul"
+  }
+ },
+ "env-elfland-moon-shrine": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1350,
+    590,
+    1445,
+    692
+   ],
+   "caption": "Elfen/Silverwood, Kristallaltar (Heiligtum)"
+  }
+ },
+ "env-elfland-spirit-totem": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1085,
+    590,
+    1170,
+    692
+   ],
+   "caption": "Elfen/Silverwood, Heiligtumssaeule"
+  }
+ },
+ "env-elfland-hollow-door": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    830,
+    480,
+    905,
+    572
+   ],
+   "caption": "Elfen/Silverwood, Tuere (Elfisch)"
+  }
+ },
+ "env-elfland-bridge-portal": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    520,
+    705,
+    595,
+    785
+   ],
+   "caption": "Elfen/Silverwood, Durchgang (mit Ranken)"
+  }
+ },
+ "env-elfland-stair-landing-end": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    240,
+    622,
+    315,
+    692
+   ],
+   "caption": "Elfen/Silverwood, Podest (1x1)"
+  }
+ },
  "env-toyorc-house-chief-hall": {
   "design": {
    "file": "robelior-design/buildings-orc.webp",

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CURSOR_TAG = "EldoriaCursorPanel"
 
 local UiTheme = require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("UiTheme")) :: any
+local UiLayout = require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("UiLayout")) :: any
 
 local WINDOW_WIDTH, WINDOW_HEIGHT = 780, 540
 local CARD_WIDTH, CARD_HEIGHT = 144, 368
@@ -185,7 +186,8 @@ local function iconHolder(parent: Instance, x: number, y: number, side: number):
 	return holder
 end
 
--- options: parent (PlayerGui), kit (UiKit), presentation (DevShopPresentation), send(request).
+-- options: parent (PlayerGui), kit (UiKit), presentation (DevShopPresentation), send(request), input (optional,
+-- EldoriaInput: mode() and onChanged(); with mode "touch" the buttons take their rectangles from UiLayout.touchHud).
 function View.new(options: any): any
 	local presentation = options.presentation
 	local send: ({ [string]: string }) -> () = options.send
@@ -608,15 +610,48 @@ function View.new(options: any): any
 		send({ action = "replay" })
 	end)
 
+	-- Mouse and gamepad: the buttons and the drawer sit bottom right, the drawer grows upwards from them. Touch: the
+	-- buttons are the UiLayout.touchHud rectangles (top right, clear of the action buttons) and the drawer opens to
+	-- their left, anchored at the top, so a phone's 390 px height is used instead of what is left above the buttons.
+	local toolsTextSize = toolsButton.TextSize
 	local function fit()
 		local size = gui.AbsoluteSize
 		if size.X <= 0 or size.Y <= 0 then
 			return
 		end
 		windowScale.Scale = math.min(1, (size.X - 16) / WINDOW_WIDTH, (size.Y - 16) / WINDOW_HEIGHT)
-		drawerScale.Scale = math.min(1, (size.X - 28) / 340, (size.Y - 160) / 460)
+		local input = options.input
+		if input and input.mode() == "touch" then
+			local rects = UiLayout.touchHud(size.X, size.Y)
+			local shop, tools = rects.devShop, rects.devTools
+			openButton.AnchorPoint, toolsButton.AnchorPoint = Vector2.zero, Vector2.zero
+			openButton.Position = UDim2.fromOffset(shop.x, shop.y)
+			openButton.Size = UDim2.fromOffset(shop.w, shop.h)
+			toolsButton.Position = UDim2.fromOffset(tools.x, tools.y)
+			toolsButton.Size = UDim2.fromOffset(tools.w, tools.h)
+			openButton.Text, toolsButton.Text = "Shop", "Tester"
+			openButton.TextSize, toolsButton.TextSize = 13, 13
+			local edge = shop.x - 8
+			drawer.AnchorPoint = Vector2.new(1, 0)
+			drawer.Position = UDim2.fromOffset(edge, 8)
+			drawerScale.Scale = math.max(0.1, math.min(1, (edge - 8) / 340, (size.Y - 16) / 460))
+		else
+			openButton.AnchorPoint, toolsButton.AnchorPoint = Vector2.new(1, 1), Vector2.new(1, 1)
+			openButton.Position = UDim2.new(1, -14, 1, -58)
+			openButton.Size = UDim2.fromOffset(120, 36)
+			toolsButton.Position = UDim2.new(1, -14, 1, -102)
+			toolsButton.Size = UDim2.fromOffset(160, 32)
+			openButton.Text, toolsButton.Text = "Shop [P]", "Tester-Werkzeuge"
+			openButton.TextSize, toolsButton.TextSize = 15, toolsTextSize
+			drawer.AnchorPoint = Vector2.new(1, 1)
+			drawer.Position = UDim2.new(1, -14, 1, -142)
+			drawerScale.Scale = math.min(1, (size.X - 28) / 340, (size.Y - 160) / 460)
+		end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	if options.input then
+		options.input.onChanged(fit)
+	end
 	fit()
 	renderGrid()
 

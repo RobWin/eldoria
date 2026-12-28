@@ -14,7 +14,7 @@
 	  land   - runtime (PR2): landing crouch depth and recovery time. Upper body only (no Root/leg offsets).
 	  combat - follow*Deg: runtime (PR2b, used by EldoriaRaceGuard.client through swingOffset): extra UpperTorso turn in
 	           the follow-through of a swing. followLeanDeg positive = forward; followTwistDeg positive = further the
-	           way the swing went. swingAmplitudeMult: not consumed yet. Cooldown/damage stay server rules.
+	           way the swing went. swingAmplitudeMult: scale of the weapon arm sweep (MeleePoseDriver.sweep, one-handed plain clips, clamped 0.85 - 1.15). Cooldown/damage stay server rules.
 	  tags   - upload (PR3): free labels for picking an uploaded animation set per race.
 
 	PROVENANCE. Sourced facts (what the design intent is built on):
@@ -72,7 +72,7 @@ RaceMotion.profiles = {
 		walk = { cadenceMult = 0.9, strideMult = 1.1, bobMult = 0.5, armSwingMult = 0.6, leanDeg = 2 },
 		run = { cadenceMult = 1.0, bobMult = 0.6, armSwingMult = 0.7, leanDeg = 12 },
 		land = { crouchDepth = 0.3, recoverTime = 0.15 },
-		combat = { swingAmplitudeMult = 0.9, followLeanDeg = -5, followTwistDeg = 5 },
+		combat = { swingAmplitudeMult = 1.03, followLeanDeg = -8, followTwistDeg = 8 },
 		tags = { "upright", "light" },
 	},
 	Dwarf = {
@@ -81,7 +81,7 @@ RaceMotion.profiles = {
 		walk = { cadenceMult = 1.15, strideMult = 0.8, bobMult = 1.2, armSwingMult = 1.3, leanDeg = -2 },
 		run = { cadenceMult = 1.3, bobMult = 1.3, armSwingMult = 1.3, leanDeg = 10 },
 		land = { crouchDepth = 1.2, recoverTime = 0.3 },
-		combat = { swingAmplitudeMult = 0.85, followLeanDeg = 7, followTwistDeg = -4 },
+		combat = { swingAmplitudeMult = 0.995, followLeanDeg = 7, followTwistDeg = -5 },
 		tags = { "stout", "heavy" },
 	},
 	Orc = {
@@ -90,7 +90,7 @@ RaceMotion.profiles = {
 		walk = { cadenceMult = 0.95, strideMult = 1.0, bobMult = 1.2, armSwingMult = 1.4, leanDeg = 9 },
 		run = { cadenceMult = 0.95, bobMult = 1.1, armSwingMult = 1.4, leanDeg = 20 },
 		land = { crouchDepth = 1.5, recoverTime = 0.4 },
-		combat = { swingAmplitudeMult = 1.2, followLeanDeg = 9, followTwistDeg = 11 },
+		combat = { swingAmplitudeMult = 1.12, followLeanDeg = 9, followTwistDeg = 11 },
 		tags = { "hunched", "brutal" },
 	},
 } :: { [string]: Profile }

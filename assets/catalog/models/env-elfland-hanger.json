@@ -1,0 +1,27 @@
+{
+  "id": "env-elfland-hanger",
+  "summary": "Hanging support: a gooseneck arm of bark that leaves a trunk (29 studs from the axis, 15 visible), with a knee brace, an ivory plate and three gold hooks that hold hanging lanterns.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "hanger",
+    "support",
+    "arm",
+    "hanging",
+    "decor"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "mounts on a trunk at a mount socket (8 stud grid); keep 6 studs of clear height above walkways below",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 10,
+    "goesWith": []
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

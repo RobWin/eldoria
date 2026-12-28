@@ -1,0 +1,31 @@
+{
+  "id": "env-elfland-ground-paving-ivory",
+  "summary": "Ivory paving tile: 8 x 8 studs, four slabs with a gold border line and a gold leaf in the middle, seamless on the 8-stud grid.",
+  "category": "terrain",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "ground",
+    "tile",
+    "paving",
+    "ivory",
+    "gold",
+    "path"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat; tile on the 8-stud grid",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 8,
+    "goesWith": [
+      "env-elfland-lantern-post",
+      "env-elfland-ground-moss"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

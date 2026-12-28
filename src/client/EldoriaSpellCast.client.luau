@@ -37,6 +37,7 @@ local function start(folder, Eldoria, SpellCastRules)
 	local SpellCatalog = require(Eldoria:WaitForChild("SpellCatalog"))
 	local SwingObserver = require(Eldoria:WaitForChild("SwingObserver"))
 	local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
+	local UiLayout = require(Eldoria:WaitForChild("UiLayout"))
 	local CharacterJointWriter = require(script.Parent:WaitForChild("CharacterJointWriter"))
 	local MeleeAnimator = require(script.Parent:WaitForChild("MeleeAnimator"))
 	local SpellFxCore = require(script.Parent:WaitForChild("SpellFxCore"))
@@ -260,7 +261,19 @@ local function start(folder, Eldoria, SpellCastRules)
 	local shownCount = 0
 	local readyAt = 0
 
+	-- Touch: above the vitals at the bottom centre (UiLayout.touchHud) instead of on them.
+	local function placeName()
+		if EldoriaInput.mode() == "touch" then
+			local view = UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)
+			local rect = view.spellName
+			label.Position = UDim2.new(0, rect.x + rect.w / 2, 1, rect.y + rect.h - gui.AbsoluteSize.Y)
+		else
+			label.Position = UDim2.fromScale(0.5, 0.8)
+		end
+	end
+
 	local function showName()
+		placeName()
 		label.Text = SpellCastRules.displayName(selected)
 		gui.Enabled = true
 		shownCount += 1

@@ -41,6 +41,44 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["picker.unknown_item"] = { en = "Unknown item", de = "Unbekannter Gegenstand" },
 	["picker.unused"] = { en = "(cannot be shot yet)", de = "(noch nicht verschießbar)" },
 
+	-- Quest panel of the touch HUD: name and objectives by quest id (QuestDefs).
+	["quest.goblin_trouble.name"] = { en = "Goblin Trouble", de = "Goblinplage" },
+	["quest.goblin_trouble.goal1"] = { en = "Defeat goblins", de = "Besiege Goblins" },
+	["quest.gathering_supplies.name"] = { en = "Gathering Supplies", de = "Vorräte sammeln" },
+	["quest.gathering_supplies.goal1"] = { en = "Gather wood", de = "Sammle Holz" },
+	["quest.gathering_supplies.goal2"] = { en = "Gather stone", de = "Sammle Stein" },
+	["quest.first_blade.name"] = { en = "First Blade", de = "Die erste Klinge" },
+	["quest.first_blade.goal1"] = { en = "Craft a wooden sword", de = "Baue ein Holzschwert" },
+	["quest.leather_cap.name"] = { en = "Leather Cap", de = "Die Lederkappe" },
+	["quest.leather_cap.goal1"] = { en = "Craft a leather cap", de = "Fertige eine Lederkappe" },
+	["quest.make_camp.name"] = { en = "Make Camp", de = "Ein Lager errichten" },
+	["quest.make_camp.goal1"] = { en = "Build a campfire", de = "Baue ein Lagerfeuer" },
+	["quest.torfestung.name"] = { en = "Gate of Bandits", de = "Das Tor der Banditen" },
+	["quest.torfestung.goal1"] = { en = "Defeat the bandits", de = "Besiege die Banditen" },
+
+	-- Touch HUD and its menu.
+	["touch.attack"] = { en = "Attack", de = "Angriff" },
+	["touch.draw"] = { en = "Draw", de = "Spannen" },
+	["touch.shoot"] = { en = "Shoot", de = "Schuss" },
+	["touch.block"] = { en = "Block", de = "Block" },
+	["touch.sprint"] = { en = "Sprint", de = "Sprint" },
+	["touch.dodge"] = { en = "Roll", de = "Rolle" },
+	["touch.sneak"] = { en = "Sneak", de = "Ducken" },
+	["touch.weapon"] = { en = "Weapon", de = "Waffe" },
+	["touch.heal"] = { en = "Heal", de = "Heilen" },
+	["touch.cast"] = { en = "Cast", de = "Zauber" },
+	["touch.throw"] = { en = "Throw", de = "Wurf" },
+	["touch.nextSpell"] = { en = "Next", de = "Weiter" },
+	["touch.menu"] = { en = "Menu", de = "Menü" },
+	["touch.close"] = { en = "Close", de = "Schließen" },
+	["touch.inventory"] = { en = "Inventory", de = "Inventar" },
+	["touch.crafting"] = { en = "Crafting", de = "Handwerk" },
+	["touch.map"] = { en = "Map", de = "Karte" },
+	["touch.quests"] = { en = "Quests", de = "Quests" },
+	["touch.character"] = { en = "Character", de = "Charakter" },
+	["touch.achievements"] = { en = "Achievements", de = "Erfolge" },
+	["touch.realmExit"] = { en = "Leave", de = "Verlassen" },
+
 	["race.title"] = { en = "Choose your character", de = "Wähle deine Figur" },
 	["race.continue"] = { en = "Continue", de = "Weiter" },
 	["race.Human.short"] = { en = "Human", de = "Mensch" },
@@ -284,8 +322,8 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = "Wenig Leben! Geh zurück und tippe zum Heilen auf Platz {slot}.",
 	},
 	["mission.tutorial.heal_gamepad"] = {
-		en = "Low health! Step back. {select}, then slot {slot} to heal.",
-		de = "Wenig Leben! Geh zurück. {select}, dann Platz {slot} zum Heilen.",
+		en = "Low health! Step back, then press {heal} to heal (no button selected).",
+		de = "Wenig Leben! Geh zurück und drücke {heal} zum Heilen (keine Taste ausgewählt).",
 	},
 	["mission.tutorial.open_mouse"] = {
 		en = "Hold {use} at the chest.",
@@ -308,8 +346,8 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = 'Tippe unten auf "Inventory" und sieh dir deine Kappe an.',
 	},
 	["mission.tutorial.inventory_gamepad"] = {
-		en = '{select}, then "Inventory" at the bottom: see your new cap.',
-		de = '{select}, dann unten "Inventory": sieh dir deine Kappe an.',
+		en = "Press {inventory} to see your new cap in the inventory (no button selected).",
+		de = "Drücke {inventory} und sieh dir deine Kappe im Inventar an (keine Taste ausgewählt).",
 	},
 	["mission.tutorial.bridge"] = {
 		en = "Follow the lanterns to the Lantern Bridge.",
@@ -342,6 +380,10 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["mission.tutorial.switch_off"] = {
 		en = "Tutorial: Off",
 		de = "Tutorial: Aus",
+	},
+	["mission.tutorial.switch_gamepad"] = {
+		en = "[{select}, then A]",
+		de = "[{select}, dann A]",
 	},
 	["mission.tutorial.target_guard"] = {
 		en = "Bandit",
@@ -662,6 +704,11 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["item.WardAmulet"] = { en = "Ward Amulet", de = "Schutzamulett" },
 
 	-- Character look (EldoriaLookPanel, issue #338).
+	["loot.takeOne"] = { en = "Take one", de = "Eins nehmen" },
+	["loot.touchHint"] = {
+		en = "Tap an entry: take the stack. Turn on Take one to take a single unit.",
+		de = "Eintrag antippen: Stapel nehmen. Mit Eins nehmen holst du nur eine Einheit.",
+	},
 	["look.button"] = { en = "Look", de = "Aussehen" },
 	["look.title"] = { en = "Your look", de = "Dein Aussehen" },
 	["look.race_chosen"] = {

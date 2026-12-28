@@ -3,7 +3,8 @@
 -- button (Enum.KeyCode names). Pure data; EldoriaInput (client) creates the Input Action System instances from it.
 -- Not here: mouse buttons, movement, the camera and the keys of prompts and windows that own their input.
 
-export type Action = { name: string, context: string, keyboard: string?, gamepad: string? }
+-- touch = true: the action exists only for an on-screen button (EldoriaInput.bindButton) and has no key.
+export type Action = { name: string, context: string, keyboard: string?, gamepad: string?, touch: boolean? }
 
 local InputMap = {}
 
@@ -22,6 +23,8 @@ InputMap.NEVER_BOUND = { "ButtonA", "ButtonX", "ButtonY", "ButtonStart", "Button
 
 local G, M = InputMap.GAMEPLAY, InputMap.MENUS
 InputMap.ACTIONS = {
+	-- Mouse and gamepad attack through Tool.Activated of the engine.
+	{ name = "attack", context = G, touch = true },
 	{ name = "block", context = G, gamepad = "ButtonL2" }, -- the right mouse button stays in EldoriaBlock
 	{ name = "sprint", context = G, keyboard = "LeftShift", gamepad = "ButtonL3" },
 	{ name = "stance", context = G, keyboard = "LeftControl", gamepad = "ButtonR3" },
@@ -49,6 +52,8 @@ InputMap.ACTIONS = {
 	{ name = "character", context = M, keyboard = "K" },
 	{ name = "achievements", context = M, keyboard = "J" },
 	{ name = "realmExit", context = M, keyboard = "H" },
+	-- Mission tutorial switch (EldoriaFirstSuccess). No gamepad key is free: there the card button does it (Select).
+	{ name = "tutorial", context = M, keyboard = "Y" },
 	{ name = "back", context = InputMap.BACK, gamepad = "ButtonB" },
 	{ name = "map", context = InputMap.MAP, keyboard = "M" },
 } :: { Action }
@@ -75,8 +80,11 @@ end
 function InputMap.problems(actions: { Action }): { string }
 	local problems = {}
 	for index, action in actions do
-		if action.keyboard == nil and action.gamepad == nil then
+		local hasKey = action.keyboard ~= nil or action.gamepad ~= nil
+		if not hasKey and not action.touch then
 			table.insert(problems, action.name .. " has no key")
+		elseif hasKey and action.touch then
+			table.insert(problems, action.name .. " is touch-only and has a key")
 		end
 		for _, key in { action.keyboard or "", action.gamepad or "" } do
 			if table.find(InputMap.NEVER_BOUND, key) then
