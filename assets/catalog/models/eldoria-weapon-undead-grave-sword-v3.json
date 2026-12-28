@@ -8,12 +8,13 @@
     {
       "type": "Model",
       "id": "129300572612611",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "128180145116130",
-      "state": "current"
+      "state": "superseded"
     }
-  ]
+  ],
+  "supersededBy": "eldoria-weapon-toy-undead-grave-v2"
 }

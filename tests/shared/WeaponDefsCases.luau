@@ -20,23 +20,25 @@ local QUALITY: { [string]: number } =
 local CLASS_DPS: { [string]: number } =
 	{ dagger = 1.10, spear = 0.90, hammer = 1.00, sword = 1.00, axe = 1.00 }
 
--- Uploaded meshes: id and the raw loaded MeshPart.Size read in Studio.
+-- Uploaded meshes: id and the raw loaded MeshPart.Size read in Studio. The redrawn toy-style meshes (ids in
+-- assets/catalog/roblox-weapon-toy-ids.md) take it from the owner's local, uncommitted
+-- Documents/EldoriaBackup/waffen-katalog/uploads.json, field meshSizeStuds (that field is the raw 28x size).
 local UPLOADED: { [string]: { mesh: string, raw: { number } } } = {
 	DaggerGoblin = { mesh = "96535246178157", raw = { 2.148, 4.74, 39 } },
 	HammerGoblinClubhammer = { mesh = "84173325393176", raw = { 19.073, 12.6, 70 } },
-	DaggerBandit = { mesh = "113444349209013", raw = { 2.498, 6.8, 61.6 } },
-	SpearBandit = { mesh = "130059234091322", raw = { 5.026, 10.5, 134.4 } },
-	SwordUndeadGrave = { mesh = "128180145116130", raw = { 4.708, 30, 112 } },
-	HammerBanditMace = { mesh = "76557391247461", raw = { 13.2, 12.135, 84 } },
-	SpearGoblin = { mesh = "109352758757285", raw = { 7.115, 11.779, 134.4 } },
+	DaggerBandit = { mesh = "87320044679011", raw = { 4.06, 9, 61.6 } },
+	SpearBandit = { mesh = "75115300339500", raw = { 8.98, 14.4, 134.4 } },
+	SwordUndeadGrave = { mesh = "93301131512579", raw = { 8.4, 30, 112 } },
+	HammerBanditMace = { mesh = "103332170271677", raw = { 15.449, 16.8, 84 } },
+	SpearGoblin = { mesh = "87515535951946", raw = { 8.344, 8.4, 134.4 } },
 	HammerUndeadGravemaul = { mesh = "117655431926824", raw = { 12.095, 23.644, 92.4 } },
-	AxeDwarfBearded = { mesh = "72749763678584", raw = { 4.1, 25.85, 103.6 } },
-	AxeHumanHatchet = { mesh = "97240490765732", raw = { 3.4, 14.95, 78.4 } },
+	AxeDwarfBearded = { mesh = "89177451852020", raw = { 6.3, 26.01, 103.6 } },
+	AxeHumanHatchet = { mesh = "82283571916480", raw = { 4.93, 15.6, 78.4 } },
 	AxeOrcCleaver = { mesh = "125281566682909", raw = { 15.279, 33.919, 125.2 } },
 	AxeOrcWar = { mesh = "121498115759447", raw = { 4.3, 37.35, 109.2 } },
-	DaggerBanditBoot = { mesh = "138454455223057", raw = { 1.849, 4.2, 42 } },
-	DaggerBanditShort = { mesh = "70617290009443", raw = { 2.498, 6.8, 47.6 } },
-	DaggerBanditStiletto = { mesh = "78858571105033", raw = { 2.142, 4.4, 47.6 } },
+	DaggerBanditBoot = { mesh = "130868081452247", raw = { 4.2, 8.8, 42 } },
+	DaggerBanditShort = { mesh = "117488722548547", raw = { 5.6, 7.9, 47.6 } },
+	DaggerBanditStiletto = { mesh = "83309734517784", raw = { 7.6, 10.4, 47.6 } },
 	DaggerDwarf = { mesh = "80198156726567", raw = { 4.521, 8, 54 } },
 	DaggerDwarfChisel = { mesh = "140685607858176", raw = { 4.521, 5.2, 44.8 } },
 	DaggerDwarfMining = { mesh = "102948741323038", raw = { 4.709, 6.4, 47.56 } },
@@ -59,21 +61,21 @@ local UPLOADED: { [string]: { mesh: string, raw: { number } } } = {
 	HammerHumanFlangedmace = { mesh = "110247298172859", raw = { 15.368, 15.764, 89.6 } },
 	HammerHumanWarhammer = { mesh = "120626317635649", raw = { 9.32, 26.52, 86.8 } },
 	HammerOrcMaul = { mesh = "110026710425634", raw = { 13.747, 24.75, 92.4 } },
-	SpearDwarf = { mesh = "94575508320927", raw = { 6.781, 14.4, 134.4 } },
-	SpearElf = { mesh = "74567974019764", raw = { 4.628, 4.745, 134.4 } },
+	SpearDwarf = { mesh = "85551577056076", raw = { 19.221, 18.739, 134.4 } },
+	SpearElf = { mesh = "113604223448285", raw = { 13.154, 17.729, 134.4 } },
 	SpearHalberd = { mesh = "135799784894921", raw = { 6.135, 23.6, 134.4 } },
-	SpearHuman = { mesh = "84420358714065", raw = { 5.834, 6, 134.4 } },
-	SpearOrc = { mesh = "103411409927536", raw = { 5.757, 12.4, 134.4 } },
-	SpearWraith = { mesh = "131782269465217", raw = { 4.443, 16.8, 134.4 } },
-	SwordDwarfBroad = { mesh = "73404849386313", raw = { 3.867, 16.4, 92.4 } },
-	SwordDwarfShort = { mesh = "82570600738878", raw = { 5.885, 14.8, 81.2 } },
+	SpearHuman = { mesh = "134042512999666", raw = { 18.938, 19.244, 134.4 } },
+	SpearOrc = { mesh = "103472668227896", raw = { 12.891, 17.554, 134.4 } },
+	SpearWraith = { mesh = "126305319718890", raw = { 8.132, 19.2, 134.4 } },
+	SwordDwarfBroad = { mesh = "130047241190209", raw = { 9.568, 33, 92.4 } },
+	SwordDwarfShort = { mesh = "82653095443093", raw = { 8.28, 28, 81.2 } },
 	SwordElfLeafBlade = { mesh = "102548132259423", raw = { 2.345, 18.361, 120.4 } },
-	SwordElfShort = { mesh = "108426108888962", raw = { 2.677, 14.065, 86.8 } },
-	SwordGoblinRusty = { mesh = "120059692235832", raw = { 3.923, 11, 67.2 } },
-	SwordGoblinScrap = { mesh = "73966172129741", raw = { 4.315, 12, 72.8 } },
-	SwordHumanArming = { mesh = "107001409419394", raw = { 4.119, 18, 103.6 } },
-	SwordHumanBastard = { mesh = "111340888728017", raw = { 2.049, 23, 120.358 } },
-	SwordOrcSlab = { mesh = "93098504223213", raw = { 5.1, 9.2, 112 } },
+	SwordElfShort = { mesh = "98271213582761", raw = { 7.6, 36, 86.8 } },
+	SwordGoblinRusty = { mesh = "115373134828941", raw = { 7.2, 17.6, 67.2 } },
+	SwordGoblinScrap = { mesh = "87487633275180", raw = { 8, 16.8, 72.8 } },
+	SwordHumanArming = { mesh = "90265833407184", raw = { 11.2, 38.8, 103.6 } },
+	SwordHumanBastard = { mesh = "80167699514992", raw = { 9.7, 37.2, 120.36 } },
+	SwordOrcSlab = { mesh = "100519249490668", raw = { 12.8, 41.4, 112 } },
 }
 local function uploadedMeshId(id: string): string?
 	local upload = UPLOADED[id]
@@ -324,7 +326,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapondefs v3 rows: grip offsets from the model specs, off-axis gripPosY only on the axes",
+		name = "weapondefs v3 rows: grip offsets from the model specs, off-axis gripPosY only on the axes and two daggers",
 		run = function(s)
 			local specs: { [string]: { number } } = { -- gripOffsetPredictedRenderedStuds z, y
 				SwordHumanArming = { 1.571, 0 },
@@ -335,10 +337,10 @@ local cases: { Case } = {
 				SwordDwarfShort = { 1.218, 0 },
 				DaggerHumanHunting = { 0.6, 0 },
 				DaggerHumanRondel = { 0.668, 0 },
-				AxeHumanHatchet = { 1.0, 0.174 },
+				AxeHumanHatchet = { 1.0, 0.171 },
 				AxeOrcCleaver = { 1.479, -0.173 },
 				AxeOrcWar = { 1.55, 0.113 },
-				AxeDwarfBearded = { 1.45, 0.319 },
+				AxeDwarfBearded = { 1.45, 0.236 },
 				SwordOrcSlab = { 1.196, 0 },
 				SwordGoblinScrap = { 1.05, 0 },
 				SwordGoblinRusty = { 0.893, 0 },
@@ -353,8 +355,15 @@ local cases: { Case } = {
 				check(s.visual.validateEntry(entry) == nil, "entry valid " .. id)
 				check(entry.gripPosY == row.gripPosY and entry.gripPosZ == want[1], "entry grip " .. id)
 			end
+			local offAxisDaggers: { [string]: number } = { DaggerBandit = 0.039, DaggerBanditShort = 0.005 }
+			for id, want in pairs(offAxisDaggers) do
+				check(s.defs.byId[id].gripPosY == want, "grip y " .. id)
+			end
 			for _, row in ipairs(s.defs.rows) do
-				check(row.gripPosY == nil or row.weaponType == "axe", "unexpected gripPosY " .. row.id)
+				check(
+					row.gripPosY == nil or row.weaponType == "axe" or offAxisDaggers[row.id] ~= nil,
+					"unexpected gripPosY " .. row.id
+				)
 			end
 			local bad: any = table.clone(s.defs.byId.AxeHumanHatchet)
 			bad.meshId = "rbxassetid://123"

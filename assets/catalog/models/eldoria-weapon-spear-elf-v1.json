@@ -13,14 +13,15 @@
     {
       "type": "Model",
       "id": "93233011257284",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "74567974019764",
-      "state": "current"
+      "state": "superseded"
     }
   ],
+  "supersededBy": "eldoria-weapon-toy-elf-spear-v2",
   "specMissing": true,
   "arsenalId": "E13",
   "unmergedBranch": "claude/model-spear-68757f"

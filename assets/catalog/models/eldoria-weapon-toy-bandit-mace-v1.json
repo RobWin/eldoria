@@ -1,6 +1,6 @@
 {
   "id": "eldoria-weapon-toy-bandit-mace-v1",
-  "summary": "Bandit-style flanged mace: six thick iron flanges round an iron core with a short spike, collar, plain wooden haft with leather-wrapped hand grip, iron butt cap; head is part blade, no guard part. Traced toy style (painted vertex colours, no textures), original design. Built in Blender, uploaded to Roblox 2026-12-27 and viewed in Studio, not wired into the game, not walk-tested.",
+  "summary": "Bandit-style flanged mace: six thick iron flanges round an iron core with a short spike, collar, plain wooden haft with leather-wrapped hand grip, iron butt cap; head is part blade, no guard part. Traced toy style (painted vertex colours, no textures), original design. Built in Blender, uploaded to Roblox 2026-12-27 and viewed in Studio, wired in code, not walk-tested.",
   "category": "weapon",
   "realms": [],
   "tags": [
@@ -21,5 +21,5 @@
       "state": "current"
     }
   ],
-  "notes": "Local candidate (tools/gen/build_traced_sword.py, module tools/gen/traced/bandit_mace_v1.py) replacing Studio row HammerBanditMace; the old mesh and its sidecar stay as they are. meshSizeStuds must change at wiring (see spec). Original design in the traced toy style (no design sheet consulted). Uploaded 2026-12-27 (moderation Approved) and viewed in Studio; not placed, not wired into the game, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-27; assets/previews/eldoria-weapon-toy-bandit-mace-v1/four-view.png, local only; overview assets/previews/bandit-weapons-overview.png) reviewed: size 154 x 840 x 168 mm (X thickness, Y length, Z width), 994 triangles; front is +X, pivot is the grip at the origin, blade/shaft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+  "notes": "Local candidate (tools/gen/build_traced_sword.py, module tools/gen/traced/bandit_mace_v1.py) replacing Studio row HammerBanditMace; the old mesh is superseded. meshSizeStuds was changed at wiring (see spec). Original design in the traced toy style (no design sheet consulted). Uploaded 2026-12-27 (moderation Approved) and viewed in Studio; not placed, wired in code, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-27; assets/previews/eldoria-weapon-toy-bandit-mace-v1/four-view.png, local only; overview assets/previews/bandit-weapons-overview.png) reviewed: size 154 x 840 x 168 mm (X thickness, Y length, Z width), 994 triangles; front is +X, pivot is the grip at the origin, blade/shaft along +Y. Collision: none authored, not verified. Owner has not judged the look."
 }

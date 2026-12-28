@@ -11,14 +11,15 @@
     {
       "type": "Model",
       "id": "114692217313751",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "109352758757285",
-      "state": "current"
+      "state": "superseded"
     }
   ],
+  "supersededBy": "eldoria-weapon-toy-goblin-bone-spear-v2",
   "specMissing": true,
   "arsenalId": "G10"
 }

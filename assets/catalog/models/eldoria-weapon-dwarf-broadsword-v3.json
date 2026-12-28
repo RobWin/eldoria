@@ -8,12 +8,13 @@
     {
       "type": "Model",
       "id": "128310541932506",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "73404849386313",
-      "state": "current"
+      "state": "superseded"
     }
-  ]
+  ],
+  "supersededBy": "eldoria-weapon-toy-dwarf-broadsword-v2"
 }

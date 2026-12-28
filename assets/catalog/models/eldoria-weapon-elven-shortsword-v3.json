@@ -8,12 +8,13 @@
     {
       "type": "Model",
       "id": "100797936030895",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "108426108888962",
-      "state": "current"
+      "state": "superseded"
     }
-  ]
+  ],
+  "supersededBy": "eldoria-weapon-toy-elf-shortsword-v2"
 }

@@ -19,7 +19,8 @@
 	  - ratioTolerance: allowed relative deviation per axis of the loaded MeshSize from expectedMeshSize.
 
 	Bows, crossbows, staffs and shields (owner's uploads 2026-12-25, assets/catalog/roblox-landscape-asset-ids.md, "Ranged
-	weapons, staffs and shields"): the raw size is 28x the studs size; expectedMeshSizeAlt accepts a load in studs. The look
+	weapons, staffs and shields"; the three bows and two crossbows were replaced by the toy-style meshes of
+	assets/catalog/roblox-weapon-toy-ids.md, numbers from the `wiring` block of their specs): the raw size is 28x the studs size; expectedMeshSizeAlt accepts a load in studs. The look
 	of all of them is not verified in Studio.
 	  - bow: the mesh is NOT the Handle. The Handle of the prototype stays, invisible, with the prototype grip (gripPosZ is
 	    only the same number, not read); the mesh is welded to it at `position` (its -Z tip up, its -Y forward) and one String
@@ -52,23 +53,23 @@ local CodeWeaponMeshes: { [string]: Entry } = {
 		weaponType = "sword",
 	},
 	HuntingCrossbow = {
-		meshId = "rbxassetid://91762939093934",
-		size = { x = 2.071, y = 0.482, z = 3 },
-		expectedMeshSize = { x = 57.988, y = 13.496, z = 84 },
-		expectedMeshSizeAlt = { x = 2.071, y = 0.482, z = 3 },
+		meshId = "rbxassetid://85559600990099",
+		size = { x = 2.6762, y = 0.5265, z = 2.2782 },
+		expectedMeshSize = { x = 74.9338, y = 14.7425, z = 63.7897 },
+		expectedMeshSizeAlt = { x = 2.6762, y = 0.5265, z = 2.2782 },
 		ratioTolerance = 0.02,
-		gripPosY = 0.068,
-		gripPosZ = 0.41,
+		gripPosY = 0.038,
+		gripPosZ = 0.411,
 		weaponType = "crossbow",
 	},
 	CrossbowDwarfHeavy = {
-		meshId = "rbxassetid://86473700567982",
-		size = { x = 2.307, y = 0.615, z = 3.2 },
-		expectedMeshSize = { x = 64.596, y = 17.22, z = 89.6 },
-		expectedMeshSizeAlt = { x = 2.307, y = 0.615, z = 3.2 },
+		meshId = "rbxassetid://85236081743735",
+		size = { x = 3.014, y = 0.5947, z = 2.5496 },
+		expectedMeshSize = { x = 84.3927, y = 16.6526, z = 71.3897 },
+		expectedMeshSizeAlt = { x = 3.014, y = 0.5947, z = 2.5496 },
 		ratioTolerance = 0.02,
-		gripPosY = 0.089,
-		gripPosZ = 0.341,
+		gripPosY = 0.04,
+		gripPosZ = 0.453,
 		weaponType = "crossbow",
 	},
 	StaffElfMoonwood = {
@@ -103,34 +104,34 @@ local CodeWeaponMeshes: { [string]: Entry } = {
 		weaponType = "staff",
 	},
 	Shortbow = {
-		meshId = "rbxassetid://81862012182523",
-		size = { x = 0.2201, y = 0.7169, z = 4 },
-		expectedMeshSize = { x = 6.1631, y = 20.074, z = 112 },
-		expectedMeshSizeAlt = { x = 0.2201, y = 0.7169, z = 4 },
+		meshId = "rbxassetid://126748859605488",
+		size = { x = 0.2768, y = 0.8288, z = 3.3724 },
+		expectedMeshSize = { x = 7.75, y = 23.2065, z = 94.4268 },
+		expectedMeshSizeAlt = { x = 0.2768, y = 0.8288, z = 3.3724 },
 		ratioTolerance = 0.02,
 		gripPosZ = 0.2,
 		weaponType = "bow",
-		bow = { position = { x = -0.008, y = 0, z = 0.2683 }, stringZ = 0.6012, stringLength = 3.72 },
+		bow = { position = { x = -0.0188, y = 0, z = 0.3006 }, stringZ = 0.715, stringLength = 3.1276 },
 	},
 	BowElfYew = {
-		meshId = "rbxassetid://79387176799266",
-		size = { x = 0.1521, y = 0.7318, z = 5 },
-		expectedMeshSize = { x = 4.2599, y = 20.4895, z = 140 },
-		expectedMeshSizeAlt = { x = 0.1521, y = 0.7318, z = 5 },
+		meshId = "rbxassetid://93324688373121",
+		size = { x = 0.2554, y = 0.8637, z = 3.8767 },
+		expectedMeshSize = { x = 7.15, y = 24.1841, z = 108.547 },
+		expectedMeshSizeAlt = { x = 0.2554, y = 0.8637, z = 3.8767 },
 		ratioTolerance = 0.02,
 		gripPosZ = 0.2,
 		weaponType = "bow",
-		bow = { position = { x = -0.006, y = 0, z = 0.2721 }, stringZ = 0.6457, stringLength = 4.2168 },
+		bow = { position = { x = -0.0188, y = 0, z = 0.3283 }, stringZ = 0.7601, stringLength = 3.6948 },
 	},
 	BowOrcHorn = {
-		meshId = "rbxassetid://72098035248399",
-		size = { x = 0.2769, y = 0.8127, z = 4.2 },
-		expectedMeshSize = { x = 7.7536, y = 22.7561, z = 117.6 },
-		expectedMeshSizeAlt = { x = 0.2769, y = 0.8127, z = 4.2 },
+		meshId = "rbxassetid://76009897685836",
+		size = { x = 0.3018, y = 0.8976, z = 3.4908 },
+		expectedMeshSize = { x = 8.45, y = 25.1331, z = 97.7434 },
+		expectedMeshSizeAlt = { x = 0.3018, y = 0.8976, z = 3.4908 },
 		ratioTolerance = 0.02,
 		gripPosZ = 0.2,
 		weaponType = "bow",
-		bow = { position = { x = 0, y = 0, z = 0.2263 }, stringZ = 0.606, stringLength = 3.6234 },
+		bow = { position = { x = -0.0205, y = 0, z = 0.3248 }, stringZ = 0.7736, stringLength = 3.2234 },
 	},
 	ShieldHumanHeater = {
 		meshId = "rbxassetid://85699438476338",

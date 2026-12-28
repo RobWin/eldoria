@@ -8,12 +8,13 @@
     {
       "type": "Model",
       "id": "80536858123251",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "107001409419394",
-      "state": "current"
+      "state": "superseded"
     }
-  ]
+  ],
+  "supersededBy": "eldoria-weapon-toy-human-arming-v2"
 }

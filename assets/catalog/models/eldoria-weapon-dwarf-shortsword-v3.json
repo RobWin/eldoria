@@ -8,12 +8,13 @@
     {
       "type": "Model",
       "id": "118144803316148",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "82570600738878",
-      "state": "current"
+      "state": "superseded"
     }
-  ]
+  ],
+  "supersededBy": "eldoria-weapon-toy-dwarf-shortsword-v2"
 }

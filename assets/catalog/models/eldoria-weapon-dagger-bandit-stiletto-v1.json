@@ -11,14 +11,15 @@
     {
       "type": "Model",
       "id": "81777843669566",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "78858571105033",
-      "state": "current"
+      "state": "superseded"
     }
   ],
+  "supersededBy": "eldoria-weapon-toy-bandit-dagger-stiletto-v1",
   "specMissing": true,
   "arsenalId": "B04",
   "unmergedBranch": "claude/model-dagger-8f252a"

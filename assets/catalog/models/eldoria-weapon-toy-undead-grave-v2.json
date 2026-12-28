@@ -1,6 +1,6 @@
 {
   "id": "eldoria-weapon-toy-undead-grave-v2",
-  "summary": "Undead grave sword (hand-and-a-half): long double-edged blade of corroded grave-green steel with pale edges and a glowing-rune fuller, bone guard with two up-curved horns and a green gem boss, dark cloth grip with bone rings, round bone pommel. Painted vertex-colour gradients, no textures. Built in Blender, uploaded to Roblox 2026-12-27 and viewed in Studio, not wired into the game, not walk-tested.",
+  "summary": "Undead grave sword (hand-and-a-half): long double-edged blade of corroded grave-green steel with pale edges and a glowing-rune fuller, bone guard with two up-curved horns and a green gem boss, dark cloth grip with bone rings, round bone pommel. Painted vertex-colour gradients, no textures. Built in Blender, uploaded to Roblox 2026-12-27 and viewed in Studio, wired in code, not walk-tested.",
   "category": "weapon",
   "realms": [],
   "tags": [
@@ -21,5 +21,5 @@
       "state": "current"
     }
   ],
-  "notes": "Local candidate (tools/gen/build_traced_sword.py) replacing Studio row SwordUndeadGrave. ORIGINAL design in the traced style: the RobelioR sheets show no undead sword at a usable size, nothing was traced. meshSizeStuds must change at wiring (see spec). Collision: none authored, not verified (spec lists it under notVerified); front (+X) and pivot (grip at origin) stated in the spec. Uploaded 2026-12-27 (moderation Approved) and viewed in Studio; not placed, not wired into the game, not walk-tested. Front, side, rear and three-quarter renders reviewed by Claude on 2026-12-26 (comparison strip: assets/previews/eldoria-weapon-toy-undead-grave-v2/vergleich.png, gitignored). Owner acceptance of the look pending."
+  "notes": "Local candidate (tools/gen/build_traced_sword.py) replacing Studio row SwordUndeadGrave. ORIGINAL design in the traced style: the RobelioR sheets show no undead sword at a usable size, nothing was traced. meshSizeStuds was changed at wiring (see spec). Collision: none authored, not verified (spec lists it under notVerified); front (+X) and pivot (grip at origin) stated in the spec. Uploaded 2026-12-27 (moderation Approved) and viewed in Studio; not placed, wired in code, not walk-tested. Front, side, rear and three-quarter renders reviewed by Claude on 2026-12-26 (comparison strip: assets/previews/eldoria-weapon-toy-undead-grave-v2/vergleich.png, gitignored). Owner acceptance of the look pending."
 }

@@ -8,12 +8,13 @@
     {
       "type": "Model",
       "id": "127294468009341",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "93098504223213",
-      "state": "current"
+      "state": "superseded"
     }
-  ]
+  ],
+  "supersededBy": "eldoria-weapon-toy-orc-slab-v2"
 }

@@ -2117,6 +2117,36 @@ local cases: { Case } = {
 				["94655217487646"] = true, -- WarArrow
 				["97355501430310"] = true, -- FireArrow
 				["109647526589690"] = true, -- CrossbowBolt
+				-- Redrawn toy-style weapon meshes (own work), only in WeaponDefs.luau and CodeWeaponMeshes.luau; recorded in
+				-- assets/catalog/roblox-weapon-toy-ids.md.
+				["130868081452247"] = true, -- DaggerBanditBoot
+				["117488722548547"] = true, -- DaggerBanditShort
+				["83309734517784"] = true, -- DaggerBanditStiletto
+				["87320044679011"] = true, -- DaggerBandit
+				["103332170271677"] = true, -- HammerBanditMace
+				["126748859605488"] = true, -- Shortbow
+				["75115300339500"] = true, -- SpearBandit
+				["89177451852020"] = true, -- AxeDwarfBearded
+				["130047241190209"] = true, -- SwordDwarfBroad
+				["85236081743735"] = true, -- CrossbowDwarfHeavy
+				["82653095443093"] = true, -- SwordDwarfShort
+				["85551577056076"] = true, -- SpearDwarf
+				["98271213582761"] = true, -- SwordElfShort
+				["113604223448285"] = true, -- SpearElf
+				["93324688373121"] = true, -- BowElfYew
+				["87515535951946"] = true, -- SpearGoblin
+				["115373134828941"] = true, -- SwordGoblinRusty
+				["87487633275180"] = true, -- SwordGoblinScrap
+				["90265833407184"] = true, -- SwordHumanArming
+				["80167699514992"] = true, -- SwordHumanBastard
+				["82283571916480"] = true, -- AxeHumanHatchet
+				["85559600990099"] = true, -- HuntingCrossbow
+				["134042512999666"] = true, -- SpearHuman
+				["103472668227896"] = true, -- SpearOrc
+				["76009897685836"] = true, -- BowOrcHorn
+				["100519249490668"] = true, -- SwordOrcSlab
+				["93301131512579"] = true, -- SwordUndeadGrave
+				["126305319718890"] = true, -- SpearWraith
 				-- FX kit textures (own procedural work, tools/gen/fx_textures.py), only in FxDefs.luau;
 				-- recorded in assets/catalog/roblox-asset-ids.md and THIRD-PARTY-NOTICES.md.
 				["130784236609312"] = true, -- water_streaks
