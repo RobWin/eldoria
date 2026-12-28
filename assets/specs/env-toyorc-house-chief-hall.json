@@ -1,0 +1,740 @@
+{
+  "id": "env-toyorc-house-chief-hall",
+  "category": "environment",
+  "description": "Hall of the orc chief: tall two-step ragged red roof with a crown of horns, tusked skull and clan banner over the tusk arch of the double door, bone buttresses; inside bone throne, hearth, table, bed and weapon rack.",
+  "maxTriangles": 42000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hard limit 3000 triangles per mesh x 14 meshes (docs/TOY-ORC-BUILDINGS.md)",
+  "dimensions": [
+    29.278,
+    25.507,
+    33.829
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the plot on the ground, z = 0; front (door) = -Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "walls-1",
+      "role": "body",
+      "triangles": 2568,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        23.82,
+        19.79,
+        27.05
+      ]
+    },
+    {
+      "name": "walls-2",
+      "role": "body",
+      "triangles": 2576,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        24.2,
+        19.8,
+        20.66
+      ]
+    },
+    {
+      "name": "walls-3",
+      "role": "body",
+      "triangles": 2456,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        25.68,
+        23.6,
+        24.18
+      ]
+    },
+    {
+      "name": "inner walls",
+      "role": "body",
+      "triangles": 368,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        23.3,
+        18.5,
+        26.6
+      ]
+    },
+    {
+      "name": "inside-1",
+      "role": "body",
+      "triangles": 2647,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        12.88,
+        15.64,
+        5.19
+      ]
+    },
+    {
+      "name": "inside-2",
+      "role": "body",
+      "triangles": 2567,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        20.16,
+        13.7,
+        17.7
+      ]
+    },
+    {
+      "name": "floor",
+      "role": "body",
+      "triangles": 374,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        21.8,
+        17.0,
+        0.5
+      ]
+    },
+    {
+      "name": "fire",
+      "role": "glow",
+      "triangles": 1100,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | glow_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        25.24,
+        15.3,
+        6.3
+      ]
+    },
+    {
+      "name": "goods",
+      "role": "body",
+      "triangles": 120,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        1.2,
+        3.71,
+        0.7
+      ]
+    },
+    {
+      "name": "roof",
+      "role": "body",
+      "triangles": 736,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        27.85,
+        22.5,
+        17.79
+      ]
+    },
+    {
+      "name": "cloth",
+      "role": "body",
+      "triangles": 1016,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        27.5,
+        23.34,
+        19.4
+      ]
+    },
+    {
+      "name": "roof frame",
+      "role": "body",
+      "triangles": 1958,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        28.6,
+        23.7,
+        21.26
+      ]
+    },
+    {
+      "name": "bone-1",
+      "role": "body",
+      "triangles": 2296,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        27.79,
+        24.84,
+        31.63
+      ]
+    },
+    {
+      "name": "bone-2",
+      "role": "body",
+      "triangles": 2219,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        25.38,
+        25.24,
+        33.83
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-toyorc-house-chief-hall-collision.glb",
+    "proxies": [
+      {
+        "name": "COL wall front 1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 1.1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 1.2",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 1.3",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 1.4",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 2.1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 2.2",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 2.3",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 2.4",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 2.5",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 2.6",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 2.7",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front 3",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 3.1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 3.2",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 3.3",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 3.4",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back 1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.2",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.3",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.4",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.5",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.6",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.7",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.8",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.9",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.10",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.11",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.12",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.13",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.14",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall left 1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall right 1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof.001",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof.002",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof.003",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rib",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rib.001",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rib.002",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rib.003",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rib.004",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rib.005",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL tusk",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL tusk.001",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL fire bowl",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL fire bowl.001",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL tusk.002",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL tusk.003",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL throne",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL hearth",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL table",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL bed",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL weapon rack",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL post",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL post.001",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "boxes only, single source tools/gen/toy_orc_buildings_layout.py, Roblox data tools/studio/toy_orc_buildings_data.luau"
+  },
+  "materials": [
+    "Toy orc | flat colour",
+    "Toy orc | glow_Neon"
+  ],
+  "textures": null,
+  "source": "assets/source/env-toyorc-house-chief-hall.blend",
+  "generator": "tools/gen/toy_orc_buildings.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheets were used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not uploaded, not imported, not placed, not walk-tested; no owner approval recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Contracts, mapping and review record: docs/TOY-ORC-BUILDINGS.md.",
+  "subcategory": "structure",
+  "realm": "orc",
+  "group": "toy orc buildings",
+  "exportVertexColor": true,
+  "colour": {
+    "method": "flat palette colour per face x tint x ambient occlusion in the vertex colour attribute Col (sRGB), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Toy orc | flat colour (white, no texture)",
+    "glowMeshes": [
+      "fire"
+    ],
+    "glowNote": "Toy orc | glow_Neon: white material, amber tones in the vertex colour; set the MeshPart material to Neon in Studio",
+    "studioStatus": "not uploaded, not imported; vertex colour look in Studio not checked for this kit"
+  }
+}
