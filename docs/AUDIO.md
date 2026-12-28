@@ -36,7 +36,7 @@ Native Roblox audio objects (`AudioPlayer`, `Wire`, `AudioEmitter`, `AudioListen
 | `extractStart`, `extractCancel`, `extractSuccess` | run attributes |
 | `heroJump`, `heroRoll`, `heroBump`, `heroHurt`, `heroTaunt` | own character, see below |
 | `ambienceDay` (hub), `ambienceForest`, `ambienceNight`, `ambienceRain`, `ambienceStorm` | place, clock 6 to 19, weather |
-| `windLight`, `windStrong` | always; strong in a storm |
+| `windLight`, `windStrong` | light only in rain, strong in a storm; none in Clear, Cloudy and Fog (the leaf rustle sounded like rain). While the sunny sample mood (`EldoriaSampleMood`) is active the client treats Rain and Storm as dry (`SoundDirector.perceivedWeather`): no rain or storm loop, no thunder |
 | `raven`, `hawk`, `wings`, `owl`, `wolfHowl`, `rustle`, `thunderFar`, `thunderNear` | random spots around the player, `SoundDirector.SPOTS` |
 | `musicHub` | hub only |
 

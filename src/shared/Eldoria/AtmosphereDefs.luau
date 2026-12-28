@@ -42,6 +42,10 @@ export type Mix = {
 local AtmosphereDefs = {}
 
 AtmosphereDefs.PLACE = "four"
+-- Owner decision: the flying ambient particles (pollen, fluff, fireflies, dust, mist, snow, ash, embers, haze and the
+-- falling leaves) are off. RegionAtmosphere then creates no layers and no leaf pool; bloom, sun rays, wind and the
+-- night lift still run. The layer and leaf data below are kept so the look can be switched on again with this flag.
+AtmosphereDefs.PARTICLES_ENABLED = false
 AtmosphereDefs.ALIVE_MAX = 400
 AtmosphereDefs.LEAVES_MAX = 30
 AtmosphereDefs.PARTICLES_MAX = AtmosphereDefs.ALIVE_MAX - AtmosphereDefs.LEAVES_MAX

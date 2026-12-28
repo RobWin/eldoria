@@ -345,43 +345,6 @@ local SPARKLE, SMOKE =
 	"rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/smoke_main.dds"
 -- rate is per second and emitter; size and transparency are { time, value } lists.
 local EFFECTS = {
-	fireflies = {
-		texture = SPARKLE,
-		colour = { 214, 255, 150 },
-		glow = 1,
-		rate = 3,
-		life = { 5, 8 },
-		speed = { 0.4, 1.2 },
-		spread = 180,
-		size = { { 0, 0 }, { 0.2, 0.3 }, { 0.5, 0.12 }, { 0.75, 0.32 }, { 1, 0 } },
-		fade = { { 0, 1 }, { 0.2, 0.1 }, { 0.5, 0.7 }, { 0.75, 0.1 }, { 1, 1 } },
-	},
-	leaves = { -- small flat specks; there is no leaf sprite among the built-in textures
-		texture = SMOKE,
-		colour = { 222, 184, 92 },
-		glow = 0.1,
-		rate = 2,
-		life = { 12, 16 },
-		speed = { 2.5, 4 },
-		spread = 25,
-		down = true,
-		spin = 90,
-		squash = -1.2,
-		size = { { 0, 0.5 }, { 1, 0.5 } },
-		fade = { { 0, 1 }, { 0.08, 0 }, { 0.9, 0 }, { 1, 1 } },
-	},
-	mist = {
-		texture = SMOKE,
-		colour = { 206, 218, 226 },
-		glow = 0,
-		rate = 0.6,
-		life = { 14, 20 },
-		speed = { 0.4, 1 },
-		spread = 180,
-		spin = 4,
-		size = { { 0, 18 }, { 1, 34 } },
-		fade = { { 0, 1 }, { 0.3, 0.9 }, { 0.7, 0.9 }, { 1, 1 } },
-	},
 	embers = {
 		texture = SPARKLE,
 		colour = { 255, 138, 52 },
@@ -404,17 +367,6 @@ local EFFECTS = {
 		spin = 12,
 		size = { { 0, 3 }, { 1, 12 } },
 		fade = { { 0, 1 }, { 0.15, 0.65 }, { 1, 1 } },
-	},
-	dust = {
-		texture = SPARKLE,
-		colour = { 236, 214, 176 },
-		glow = 0.3,
-		rate = 5,
-		life = { 8, 12 },
-		speed = { 0.2, 0.6 },
-		spread = 180,
-		size = { { 0, 0.09 }, { 1, 0.09 } },
-		fade = { { 0, 1 }, { 0.3, 0.45 }, { 0.7, 0.45 }, { 1, 1 } },
 	},
 }
 
@@ -823,19 +775,6 @@ function BUILD.elfcity(area, opts)
 		local reach = math.sqrt(rng.float()) * city.radius
 		return centre.x + math.cos(angle) * reach, centre.z + math.sin(angle) * reach
 	end
-	for index, tree in city.trees do
-		local a = math.rad(tree.yaw + 160)
-		local reach = tree.inner + 14
-		local x, z = tree.x + math.cos(a) * reach, tree.z + math.sin(a) * reach
-		local hit = terrainHit(x, z, false)
-		local y = if hit then hit.Position.Y else centre.y
-		if tree.kind ~= "outer" or index % 2 == 0 then
-			area.effect("fireflies", x, y + 7, z, 56, 10, 56)
-		end
-		if tree.kind == "inner" or (tree.kind == "middle" and index % 2 == 0) then
-			area.effect("leaves", tree.x, y + 62, tree.z, 2 * tree.outer + 30, 2, 2 * tree.outer + 30)
-		end
-	end
 	return area
 end
 
@@ -880,7 +819,7 @@ function BUILD.lake(area)
 	local at, reach = slab.CFrame.Position, 420
 	area.zones = { { x = at.X, z = at.Z, r = reach + 20 } }
 	-- Where rays from the town leave the land: points { x, z } of the shore, exact to half a stud.
-	local shore, water = {}, {}
+	local shore = {}
 	for index = 0, 359 do
 		local a = math.rad(index)
 		local dx, dz, before = math.cos(a), math.sin(a), nil
@@ -922,17 +861,6 @@ function BUILD.lake(area)
 	function area.pick(rng)
 		local spot = shore[rng.int(1, #shore)]
 		return spot[1] + rng.range(-3, 3), spot[2] + rng.range(-3, 3)
-	end
-	for gx = -4, 4 do
-		for gz = -4, 4 do
-			local x, z = at.X + gx * 100, at.Z + gz * 100
-			local hit = terrainHit(x, z, true)
-			if isWater(hit) and #water < 14 then
-				table.insert(water, hit)
-				area.effect("mist", x, hit.Position.Y + 3, z, 90, 2, 90)
-			end
-		end
-		breathe()
 	end
 	return area
 end
@@ -1013,7 +941,7 @@ function BUILD.wardens(area)
 end
 
 -- Rooms below a ceiling slab. The slab gives the frame and the size, the known height the floor.
-local function indoor(area, root, heights, dustHeight)
+local function indoor(area, root, heights)
 	local rooms, total = {}, 0
 	area.zones, area.effects, area.lines = {}, {}, {}
 	for name, height in heights do
@@ -1039,20 +967,7 @@ local function indoor(area, root, heights, dustHeight)
 	for _, room in rooms do
 		local at = room.frame.Position
 		table.insert(area.zones, { x = at.X, z = at.Z, r = math.sqrt(room.hx ^ 2 + room.hz ^ 2) + 12 })
-		-- Dust in boxes of at most 120 studs, at the height of the player.
-		local nx, nz = math.ceil(room.hx / 60), math.ceil(room.hz / 60)
-		local sx, sz = 2 * room.hx / nx, 2 * room.hz / nz
-		local tall = math.min(room.height - 4, dustHeight)
-		for ix = 1, nx do
-			for iz = 1, nz do
-				table.insert(area.effects, {
-					kind = "dust",
-					at = room.frame
-						* CFrame.new((ix - 0.5) * sx - room.hx, 2 + tall / 2, (iz - 0.5) * sz - room.hz),
-					size = Vector3.new(sx, tall, sz),
-				})
-			end
-		end
+		-- No dust motes in the rooms any more (owner decision: no flying ambient particles).
 	end
 	function area.ground(x, z, room)
 		local floor = room.frame.Position.Y
@@ -1084,7 +999,7 @@ function BUILD.karsgrund(area)
 	if root == nil then
 		return nil, "workspace.VierReiche_Karsgrund is missing"
 	end
-	return indoor(area, root, DEEP, 26)
+	return indoor(area, root, DEEP)
 end
 
 function BUILD.halls(area)
@@ -1092,7 +1007,7 @@ function BUILD.halls(area)
 	if root == nil then
 		return nil, "workspace.VierReiche_Festung is missing"
 	end
-	return indoor(area, root, HALLS, 30)
+	return indoor(area, root, HALLS)
 end
 
 -- ---------------------------------------------------------------------------------------------- placing

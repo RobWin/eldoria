@@ -84,13 +84,13 @@ sample area, else the built chest). It is cleared after the loot and in `close()
 **Hints.** `TutorialRules.decide` (pure, time passed in): walk, follow the arrow, attack (within 16 studs), heal (below half
 health, only with a healing item that is held, off cooldown and not in use), hold at the chest, open the inventory (only
 observed on the client; gives way after 30 s), Lantern Bridge, hold there, stay close. After 20 s in one step the hint turns
-orange and the ground arrow larger and brighter. Key names come from `GetStringForKeyCode`, so they follow the keyboard layout and the pad.
+orange and the ground chevrons larger (x1.25) and brighter. Key names come from `GetStringForKeyCode`, so they follow the keyboard layout and the pad.
 The keys of weapon (`hotbar1`, on a pad `hotbarNext` = R1), healing (`quickHeal`: G, D-Pad left) and inventory (`inventory`: B,
 D-Pad down) are read from `InputMap` (`mapKey` in `EldoriaFirstSuccess`), not hard-coded. Not in `InputMap`: the attack (R2 or
 left mouse button, `Tool.Activated`) and the prompts of the mission (ProximityPrompt defaults: E, X). The D-pad shortcuts do
 nothing while a UI button is selected; the pad hints say so.
 
-**Pointers.** `TutorialGuide.luau` draws one small orange ground arrow (one transparent anchored Part, knee height about 3.5 studs ahead of the character, `CFrame.lookAt` to the target at its own height, a `SurfaceGui` on the Top face with an up-pointing triangle glyph; hidden within 16 studs of the guard / 10 of the chest, the same ground distance and constants as the hints, `TutorialRules.arrowOffset`), a Highlight (AlwaysOnTop) and, while the target is out of view, an
+**Pointers.** `TutorialGuide.luau` draws three flat ">" chevrons on the ground (replacing the earlier small SurfaceGui arrow, which sat too close to the body, was seen through it because of AlwaysOnTop, was badly oriented and too small). Each chevron is two anchored Neon bars (about 3 studs long x 2.2 wide, bars 0.4 thick) meeting at a tip that points at the target, on a slightly larger dark underlay (12 Parts, created once per character, not AlwaysOnTop, no collision/query/touch, no shadow; only moved, recoloured and shown or hidden per frame; destroyed by `clear()`). Centres 6, 9 and 12 studs ahead of the root towards the target. Ground: one `RaycastParams` per character (Exclude character and guide folder, `RespectCanCollide`, water counts); per chevron a ray from head height (root + 1.5) down 12 studs, hits accepted only in a window around the feet (8 below, 3.5 above), on a miss one retry from 6 studs higher (down 20, 9 above, for uphill slopes), then flat at the estimated feet height, so the guide never vanishes while it says follow. Tilted to `hit.Normal`, lifted 0.5 more on Grass and LeafyGrass. The colour pulses outward (about 1.2 s cycle, by `Color`, never Transparency), steady with `GuiService.ReducedMotionEnabled`. A chevron whose tip plus 1 stud would pass the target is hidden; all are hidden within 16 studs of the guard / 10 of the chest, the same ground distance and constants as the hints (`TutorialRules.chevronShown`, `chevronBar`, `pulse`, `groundAccepted`). The design follows the onboarding techniques of the Roblox Creator docs (https://create.roblox.com/docs/production/game-design/onboarding-techniques); all concrete numbers are our own starting values, not from that source. Besides the chevrons the guide shows a Highlight (AlwaysOnTop) and, while the target is out of view, an
 edge arrow with its name; only for the guard and the chest. The Lantern Bridge keeps the marker of `EldoriaExpedition`. The
 guard is found by its owner attribute. The chest is the visible one within 6 studs of the target, the `SampleChest` before
 the built one. Nothing streamed in: arrows use the position alone; a look every 0.25 s picks up the model later.
@@ -162,7 +162,7 @@ sample values.
 
 ## Unverified
 
-The mini tutorial has not run in Studio: the direction of the ground arrow (taken: the top canvas edge of a Top-face SurfaceGui is the Part's LookVector; the fake test pins only the CFrame passed, not the direction on screen), look and readability of arrow, highlight, edge arrow and card, the Input Action
+The mini tutorial has not run in Studio: the look and readability of the ground chevrons in Studio (colour against grass and snow, size at running speed, pulse, lift on grass, behaviour on steep slopes and under canopies; the Lune tests measure real CFrames assigned to the Parts against a fake ground, not the engine's raycasts or rendering), look and readability of highlight, edge arrow and card, the Input Action
 binding of the `tutorial` action (Y), the key names of real gamepads, whether the Select button really puts the selection on
 the switch button (and A presses it) on a gamepad, replication of the target and
 the owner attribute under streaming, and how the fight feels with both settings.

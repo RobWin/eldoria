@@ -270,6 +270,7 @@ local function withBow(s: any): any
 		music = nothing,
 		ambience = nothing,
 		wind = nothing,
+		perceivedWeather = nothing,
 		bumped = nothing,
 		HARD_FALL = 1,
 		newSpots = function(): any

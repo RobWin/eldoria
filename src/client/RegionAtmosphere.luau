@@ -1,6 +1,8 @@
 --!strict
 -- Region atmosphere controller (combined place "four" only, FR-002): particle layers around the player, a small pool of
 -- falling leaves, bloom, sun rays and the global wind, all blended by the region weights of the local position.
+-- When defs.PARTICLES_ENABLED is false the particle layers and the leaf pool are not created at all (createLayer and
+-- createLeaves are never called); bloom, sun rays, wind and night lift run as before.
 -- Never writes Atmosphere, Clouds, Brightness, Sky or ClockTime (WeatherApplier, SkyApplier and the server own them).
 -- It is the writer of the client Lighting ExposureCompensation, OutdoorAmbient and Ambient (apart from the temporary
 -- SampleMood, which starts only after the run has begun and this controller captured its base (client attribute
@@ -67,7 +69,8 @@ function RegionAtmosphere.start(deps: any): Controller
 		alive: number,
 	}
 	local slots: { Slot } = {}
-	for index, layer in ipairs(defs.layers) do
+	local particlesOn = defs.PARTICLES_ENABLED ~= false
+	for index, layer in ipairs(if particlesOn then defs.layers else {}) do
 		local life = layer.emitter.lifetime.max
 		local size = math.ceil(life / interval) + 2
 		slots[index] = {
@@ -108,8 +111,12 @@ function RegionAtmosphere.start(deps: any): Controller
 	end
 
 	-- Leaves: plain number arrays, index = pool slot.
-	local maxLeaves: number = defs.LEAVES_MAX
-	local leaves = deps.createLeaves(maxLeaves)
+	-- With PARTICLES_ENABLED false there is no pool at all (maxLeaves 0, inert handle).
+	local maxLeaves: number = if particlesOn then defs.LEAVES_MAX else 0
+	local function noop() end
+	local leaves = if particlesOn
+		then deps.createLeaves(maxLeaves)
+		else { show = noop, hide = noop, move = noop, flush = noop, destroy = noop }
 	local shown = table.create(maxLeaves, false)
 	local lx, ly, lz = table.create(maxLeaves, 0), table.create(maxLeaves, 0), table.create(maxLeaves, 0)
 	local fall, phase = table.create(maxLeaves, 0), table.create(maxLeaves, 0)

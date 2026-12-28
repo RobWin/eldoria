@@ -392,6 +392,7 @@ check("a second build adds nothing", again.ok == false and count() - before == r
 -- ---------------------------------------------------------------------------------------------- what was built
 
 local loose, scripted, badEffect = nil, nil, nil
+local fires = 0
 local plants: { any } = {}
 for _, inst in out:GetDescendants() do
 	if inst:IsA("BasePart") then
@@ -416,6 +417,10 @@ for _, inst in out:GetDescendants() do
 		if inst.Rate > 6 or string.find(inst.Texture, "^rbxasset://textures/particles/") == nil then
 			badEffect = inst.Name
 		end
+		if inst.Name ~= "embers" and inst.Name ~= "smoke" then
+			badEffect = "ambient mote " .. inst.Name -- no fireflies, dust, leaves or mist any more
+		end
+		fires += 1
 	elseif inst:IsA("Light") and (inst.Shadows or inst.Range > 16) then
 		badEffect = "light"
 	end
@@ -424,6 +429,7 @@ check("anchored, without collision, touch, query and shadow", loose == nil, loos
 check("scripts of the uploads are dropped", scripted == nil, scripted)
 check("few particles, built-in textures, small lights", badEffect == nil, badEffect)
 check("all plants are there", #plants == result.plants, #plants)
+check("only the smoke and embers of the fires remain", fires > 0 and fires == result.emitters, fires)
 
 local document = fs.readFile("assets/catalog/roblox-vegetation-asset-ids.md")
 local unknown = nil

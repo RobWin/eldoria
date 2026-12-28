@@ -641,6 +641,14 @@ add("source: rain is suppressed under water and the applier root wires the overl
 	local rain = strip(s.read("src/client/EldoriaWeatherFX.client.luau"))
 	expect(string.find(rain, "UnderwaterState.isSubmerged()", 1, true) ~= nil, "rain checks the state")
 	expect(string.find(rain, "onSubmergedChanged", 1, true) ~= nil, "rain refreshes on a flip")
+	expect(
+		string.find(rain, "SoundDirector.perceivedWeather", 1, true) ~= nil,
+		"rain is dry in the sample mood"
+	)
+	expect(
+		string.find(rain, 'GetAttributeChangedSignal("EldoriaSampleMood")', 1, true) ~= nil,
+		"rain refreshes when the sample mood flips"
+	)
 	local root = strip(s.read("src/client/EldoriaWeatherApplier.client.luau"))
 	expect(string.find(root, "overlay = UnderwaterState.overlay", 1, true) ~= nil, "overlay dependency")
 	expect(string.find(root, "UnderwaterState.onChanged", 1, true) ~= nil, "update while the blend changes")

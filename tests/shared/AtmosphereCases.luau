@@ -93,7 +93,7 @@ end)
 
 -- Controller rig ------------------------------------------------------------------------------------------------------
 
-local function newRig(s: any): any
+local function newRig(s: any, particlesOff: boolean?): any
 	local rig: any = {
 		x = 0,
 		z = 2000,
@@ -118,8 +118,11 @@ local function newRig(s: any): any
 	}
 	local shown: { [number]: boolean } = {}
 	local seed = 0
+	-- The shipped defs switch the particles off; the controller maths is tested with them switched on.
+	local defs = table.clone(s.AD)
+	defs.PARTICLES_ENABLED = true
 	rig.deps = {
-		defs = s.AD,
+		defs = if particlesOff then s.AD else defs,
 		weights = function()
 			return rig.weights
 		end,
@@ -509,6 +512,32 @@ add("night lift: a day-only session never writes or restores", function(s)
 	rig.run(2, 0.1)
 	controller:stop()
 	expect(rig.lightSets == 0 and rig.lightRestores == 0, "untouched")
+end)
+
+add("the shipped defs switch the ambient particles off but keep the layer data", function(s)
+	expect(s.AD.PARTICLES_ENABLED == false, "flag is off")
+	expect(#s.AD.layers > 0 and s.AD.LEAVES_MAX > 0 and #s.AD.validate() == 0, "data kept and valid")
+end)
+
+add("particles off: no layers, no leaf pool, post effects, wind and night lift still work", function(s)
+	local rig = newRig(s, true)
+	local controller = s.RA.start(rig.deps)
+	rig.clockTime = 22
+	rig.run(5, 0.1)
+	expect(#rig.layers == 0 and rig.leavesCreated == 0 and rig.leavesShown == 0, "nothing created")
+	expect(rig.totalRate() == 0 and controller:alive() == 0, "nothing alive")
+	expect(rig.post.applied > 0, "bloom and rays still applied")
+	expect(rig.wind ~= "authored" and rig.windSets == 1, "wind still written")
+	expect(rig.lightSets == 1 and near(rig.lit.exposure, 0.6), "night lift still applied")
+	rig.submerged = true
+	rig.run(1, 0.1)
+	rig.submerged = false
+	rig.weights = {}
+	rig.run(1, 0.1)
+	controller:reset()
+	expect(#rig.warns == 0, "no warning: " .. tostring(rig.warns[1]))
+	controller:stop()
+	expect(rig.wind == "authored" and rig.lightRestores == 1, "restored")
 end)
 
 add("source: gated on four, one wind writer, foreign lighting owners untouched", function(s)
