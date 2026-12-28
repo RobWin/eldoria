@@ -1089,6 +1089,28 @@ function UiLayout.lootPanelX(viewW: any, panelW: any, gridRight: any, gridVisibl
 	return math.max(x, 0)
 end
 
+-- Small screens (phone landscape): true when the view is shorter than 560 or narrower than 900.
+-- Bad input (NaN, inf, non-number) is not compact, so desktop behaviour is the fallback.
+function UiLayout.compactView(viewW: any, viewH: any): boolean
+	if not (isNum(viewW) and isNum(viewH)) then
+		return false
+	end
+	return viewH < 560 or viewW < 900
+end
+
+-- UIScale that fits a panel of panelW x panelH into availW x availH, never enlarging: result in (0, 1].
+-- Bad input gives 1 (no change); an area that is not positive gives the smallest scale 0.1.
+function UiLayout.fitScale(availW: any, availH: any, panelW: any, panelH: any): number
+	if not (isNum(availW) and isNum(availH) and isNum(panelW) and isNum(panelH)) then
+		return 1
+	end
+	if panelW <= 0 or panelH <= 0 then
+		return 1
+	end
+	local s = math.min(1, availW / panelW, availH / panelH)
+	return math.max(0.1, s)
+end
+
 -- Only a hint: the server decides. True when the own inventory holds nothing but starter tools
 -- and at most the bandage ration.
 function UiLayout.lootTakeAllHint(stacks: any): boolean

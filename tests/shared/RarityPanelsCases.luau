@@ -675,6 +675,58 @@ end
 
 local cases: { Case } = {
 	{
+		name = "small screens: loot window fitted and centred, grid moved away, restored; desktop unchanged",
+		run = function(s)
+			local w = newLoot(s)
+			w.gui.DisplayOrder = 3
+			w.gui.AbsoluteSize = { X = 801, Y = 355 }
+			w.snapshot({ { LEGACY } })
+			w.grid.setVisible(true)
+			-- Pretend the grid is drawn wide: the desktop loot window must clear it, the compact one ignores it.
+			local gridPanel = w.gui.InventoryGridPanel
+			gridPanel.AbsolutePosition = { X = 16, Y = 0 }
+			gridPanel.AbsoluteSize = { X = 600, Y = 300 }
+			eq(gridPanel.Position.X.Offset, 16, "grid at x = 16 while no loot is open")
+			eq(gridPanel.ZIndex, 10, "grid is above the sibling buttons")
+			eq(w.gui.DisplayOrder, 27, "gui raised while the grid is open")
+			w.bag({ "Wood" })
+			local loot = w.gui.LootPanel
+			local scale = loot:FindFirstChildOfClass("UIScale")
+			eq(scale ~= nil, true, "loot window has a UIScale")
+			eq(scale.Scale > 0 and scale.Scale <= 1, true, "scale in (0, 1]")
+			local panelW, panelH = loot.Size.X.Offset, loot.Size.Y.Offset
+			eq(loot.AnchorPoint.X, 0, "pixel anchor x")
+			eq(loot.AnchorPoint.Y, 0, "pixel anchor y")
+			eq(
+				loot.Position.X.Offset,
+				math.max(0, (801 - panelW * scale.Scale) / 2),
+				"centred, grid edge ignored"
+			)
+			eq(loot.Position.Y.Offset, math.max(0, (355 - panelH * scale.Scale) / 2), "centred vertically")
+			eq(panelW * scale.Scale <= 801 and panelH * scale.Scale <= 355, true, "fits the view")
+			eq(loot.ZIndex, 10, "loot above the sibling buttons")
+			eq(gridPanel.Visible, true, "grid stays Visible for the state logic")
+			eq(gridPanel.Position.X.Offset >= 801, true, "grid moved off-screen while loot is open")
+			eq(w.gui.DisplayOrder, 27, "gui stays raised")
+			w.rev += 1
+			w.grid.onServerMessage({ t = "lootClosed", bagId = 1, rev = w.rev })
+			eq(gridPanel.Position.X.Offset, 16, "grid back at x = 16 after the loot closed")
+			eq(w.gui.DisplayOrder, 27, "grid still open: still raised")
+			w.grid.setVisible(false)
+			eq(w.gui.DisplayOrder, 3, "previous DisplayOrder restored")
+			-- Desktop: no UIScale, the loot window clears the grid, the grid never moves.
+			w.grid.setVisible(true)
+			w.gui.AbsoluteSize = { X = 1280, Y = 720 }
+			w.bag({ "Wood" })
+			eq(w.gui.LootPanel:FindFirstChildOfClass("UIScale"), nil, "no UIScale on desktop")
+			eq(w.gui.LootPanel.ZIndex, 1, "ZIndex restored on desktop")
+			eq(w.gui.LootPanel.Position.X.Offset, 632, "desktop: right of the grid by the margin")
+			eq(gridPanel.Position.X.Offset, 16, "desktop: grid stays")
+			eq(gridPanel.ZIndex, 1, "desktop: grid ZIndex restored")
+			eq(w.gui.DisplayOrder, 3, "desktop: DisplayOrder untouched")
+		end,
+	},
+	{
 		name = "race art grid: hover, select and deselect keep one slot and one ring; redraws add no images",
 		run = function(s)
 			local w = newLoot(s)
