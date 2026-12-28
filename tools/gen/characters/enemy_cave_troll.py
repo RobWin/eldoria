@@ -8,7 +8,7 @@ Design sheet: owner's "Hoehlentroll (klein)" sheet (read from a path on the comm
 R.Rig(...) (no post-scaling of any mesh): a heavy hunched brute, hip joint about 33 % of the height, very broad chest and shoulders, a hump on the back, long thick arms with big fists
 that hang to the knees, short thick legs, small head pushed forward and low between the shoulders; Head part top about 9.6 studs, mane tips about 11 (sheet: 2.2 m = 11 studs).
 All meshes are built in final studs on the Frame of that rig. The hunch is modelled in the blocks (chest and head forward of the hips), the rig itself stays upright.
-The body is sculpted from rounded blocks and ellipsoids; blotches and warts, mane, beard, tusks, eyes, tooth necklace, bandolier, bracers, spiked shoulder, skull belt and loincloth are separate parts.
+The body is sculpted from rounded blocks and ellipsoids; blotches and warts, mane, beard, tusks, eyes, tooth necklace, bandolier, bracers, shoulder plates, skull belt and loincloth are separate parts.
 Static model: no rig and no animation yet (explicitly a later slice). Moss and rocks: the sheet shows none on the body (only blotches that look like rock), so none are built.
 Units: kit coordinates are studs (Blender axes, front -Y, left +X, feet z = 0); the .blend holds metres (1 stud = 0.28 m), every mesh origin at its R15 part centre. Mesh names: <slot>__<option>__<Part>__fixed.
 Reuses the pinned generator of commit aceea9a9 through enemy_common.py; nothing of the other enemies is imported or changed. Own procedural work, deterministic.
@@ -25,7 +25,9 @@ import enemy_common as EC  # noqa: E402
 ARGV = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 D = EC.load_deps(ARGV)
 np, bpy, R, X, T, H, lb = D.np, D.bpy, D.R, D.X, D.T, D.H, D.lb
-from toy_lib import A, Block, ball, mirror, mix, sheet, sweep, unit  # noqa: E402
+from mathutils import Vector  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
+from toy_lib import A, Block, ball, box, mirror, mix, sheet, sweep, unit  # noqa: E402
 
 REPO = EC.REPO
 ID = "enemy-cave-troll-v1"
@@ -42,7 +44,7 @@ MAX_MESH_TRIANGLES, MAX_TOTAL_TRIANGLES = 4500, 13000
 SHEET_TRIANGLES = 6000                # design sheet: LOD0 4500 - 6000 triangles
 STAND_POSE = {**X.BASE_POSE, "LeftUpperArm": (2, -3, 0), "RightUpperArm": (2, -3, 0)}
 
-BASE = dict(leg="#4d4a58", leg_dk="#37343f", leg_hi="#615e6e", skin="#767b8b", skin_dk="#555b6b", skin_hi="#8b90a1", blotch="#6a7ca8", blotch_lt="#9da2b1", belly="#8c909f", wart="#666b79", nail="#2c2a30", socket="#15111a",
+BASE = dict(leg="#4d4a58", leg_dk="#37343f", leg_hi="#615e6e", skin="#767b8b", skin_dk="#555b6b", skin_hi="#8b90a1", blotch="#69728c", blotch_lt="#858a9b", belly="#8c909f", wart="#666b79", nail="#2c2a30", socket="#15111a",
             ear_in="#c88a86", tusk="#efe3c0", tusk_dk="#b9a982", tooth="#e8dcb8", mane="#2e2118", mane_lt="#4b3626", beard="#1d1511", eye="#ffb320", eye_core="#fff1a8",
             leather="#6a4426", leather_dk="#40281a", hide="#8e5c2e", hide_dk="#5e3b1c", fur="#4e3320", steel="#767a84", steel_dk="#4b4e57", steel_hi="#a4a8b2", stud="#cfd0d4",
             brass="#b58a3c", bone="#eadfc0", cord="#3c2a1c")
@@ -93,11 +95,11 @@ def stud(p, nrm, r, col):
     return ball(p, (r, r, r * .55), col, 6, 4, 2.0, T.frame(nrm, up))
 
 
-def spot(p, nrm, rx, ry, col, th=.16):
+def spot(p, nrm, rx, ry, col, th=.09):
     """Flat blotch lying on the skin: an ellipsoid squashed along the surface normal."""
     nrm = unit(A(nrm, float))
     up = (0, 0, 1) if abs(nrm[2]) < .9 else (0, 1, 0)
-    return ball(p, (rx, ry, th), col, 7, 4, 2.2, T.frame(nrm, up))
+    return ball(p, (rx * .85, ry * .85, th), col, 7, 4, 2.2, T.frame(nrm, up))
 
 
 def saw(u, n):
@@ -131,6 +133,22 @@ def pelvis(f):
 
 
 # ---------------------------------------------------------------- body (muscle, fixed colours)
+def upper_arm(f):
+    """Skin of the left upper arm (the right one is its mirror image); the shoulder armour is seated on it."""
+    el, sh, xa = f.el, f.sh, f.xa
+    SK, SD, SH = P["skin"], P["skin_dk"], P["skin_hi"]
+    ua = Block([(el - .2, xa + .05, -.55, .80, .78, .36), (el + .8, xa + .10, -.40, .98, .96, .45), (sh - .4, xa, -.25, 1.05, 1.02, .48), (sh + .3, xa - .10, -.15, .90, .90, .38)])
+    mid = (sh + el) / 2
+    uarm = [ua.solid(SK, el - .2, sh + .3, 0, .08, m=4, top=.3),
+            blob((xa + .1, -.1, sh - .35), (1.30, 1.20, 1.10), SH, 10, 7, 2.2),                          # deltoid cap
+            blob((xa + .55, -.15, sh - 1.05), (.75, .85, .70), SK, 8, 6, 2.2),                           # outer head of the deltoid
+            blob((xa + .05, -1.02, mid + .35), (.88, .70, 1.05), SK, 10, 7, 2.2),                        # biceps, a big belly
+            blob((xa + .05, -.55, mid - .55), (.62, .45, .55), SD, 8, 5, 2.2),                           # biceps / brachialis valley
+            blob((xa + .08, .50, mid + .25), (.82, .62, .98), SD, 9, 6, 2.2),                            # triceps
+            blob((xa - .55, .25, mid + .1), (.5, .55, .85), SK, 8, 6, 2.2)]                              # triceps long head
+    return uarm
+
+
 def body(kit, f, slot, opt):
     w, hp, kn, an, sh, el, wr, xa, xl = f.w, f.hp, f.kn, f.an, f.sh, f.el, f.wr, f.xa, f.xl
     SK, SD, SH = P["skin"], P["skin_dk"], P["skin_hi"]
@@ -149,27 +167,18 @@ def body(kit, f, slot, opt):
     lo = [pelvis(f).solid(SK, hp - .3, w + .4, 0, .08, m=3), blob((0, -.95, hp + 1.0), (1.65, .95, 1.0), P["belly"], 10, 7, 2.3), blob((0, .85, hp + .6), (1.5, .7, .9), SD, 8, 6, 2.2)]
     put("LowerTorso", lo)
     # arms (left; mirrored): thick, leaning slightly forward
-    ua = Block([(el - .2, xa + .05, -.55, .80, .78, .36), (el + .8, xa + .10, -.40, .98, .96, .45), (sh - .4, xa, -.25, 1.05, 1.02, .48), (sh + .3, xa - .10, -.15, .90, .90, .38)])
-    mid = (sh + el) / 2
-    uarm = [ua.solid(SK, el - .2, sh + .3, 0, .08, m=4, top=.3),
-            blob((xa + .1, -.1, sh - .35), (1.30, 1.20, 1.10), SH, 10, 7, 2.2),                          # deltoid cap
-            blob((xa + .55, -.15, sh - 1.05), (.75, .85, .70), SK, 8, 6, 2.2),                           # outer head of the deltoid
-            blob((xa + .05, -1.02, mid + .35), (.88, .70, 1.05), SK, 10, 7, 2.2),                        # biceps, a big belly
-            blob((xa + .05, -.55, mid - .55), (.62, .45, .55), SD, 8, 5, 2.2),                           # biceps / brachialis valley
-            blob((xa + .08, .50, mid + .25), (.82, .62, .98), SD, 9, 6, 2.2),                            # triceps
-            blob((xa - .55, .25, mid + .1), (.5, .55, .85), SK, 8, 6, 2.2)]                              # triceps long head
-    kit.lr(slot, opt, "UpperArm", "fixed", uarm)
+    kit.lr(slot, opt, "UpperArm", "fixed", upper_arm(f))
     la = Block([(wr + .1, xa + .10, -.85, .90, .85, .35), (wr + 1.0, xa + .10, -.75, 1.20, 1.14, .42), (el - .4, xa + .05, -.55, 1.12, 1.08, .42), (el + .2, xa, -.50, 1.05, 1.00, .40)])
     larm = [la.solid(SK, wr + .1, el + .2, 0, .08, m=4, top=.3),
             blob((xa + .15, -1.05, el - .75), (.95, .72, 1.0), SH, 9, 6, 2.2),                            # forearm flexors, thick near the elbow
             blob((xa + .85, -.3, el - .85), (.58, .72, .88), SK, 8, 6, 2.2),                              # brachioradialis
             blob((xa - .55, -.2, el - .90), (.55, .65, .85), SD, 8, 6, 2.2)]
     kit.lr(slot, opt, "LowerArm", "fixed", larm)
-    fx_ = [blob((xa + .10, -1.0, wr - .95), (1.12, 1.15, 1.02), SK, 10, 7, 2.5), blob((xa + .10, -.85, wr + .1), (.80, .78, .45), SD, 8, 5, 2.2)]
-    for k in range(4):
-        fx_.append(blob((xa + .66 - .42 * k, -1.78, wr - 1.42 + .04 * (k % 2)), (.30, .32, .36), SH, 6, 5, 2.3))   # knuckles
-        fx_.append(blob((xa + .66 - .42 * k, -2.04, wr - 1.54), (.11, .08, .15), P["nail"], 5, 4, 2.2))           # claw nails
-    fx_.append(blob((xa - .90, -1.35, wr - .65), (.32, .52, .36), SH, 7, 5, 2.2))                         # thumb
+    hx = xa + .10
+    taper = lambda v: v * (1 - .12 * np.clip(-v[:, 2:] / .85, -1, 1)) ** [1, 1, 0]  # noqa: E731
+    fx_ = [box((hx, -.90, wr - .05), (.80, .80, .40), .18, SD, seg=2),                                    # palm / wrist block
+           box((hx, -1.02, wr - 1.08), (1.02, 1.06, .86), .30, SK, seg=2, shape=taper),                   # fist block, slightly tapered
+           box((hx - 1.04, -1.62, wr - .92), (.32, .34, .66), .16, SH, T.frame((.05, -.35, 1), (0, 1, 0)), 2)]  # thumb, inner side, down and forward
     kit.lr(slot, opt, "Hand", "fixed", fx_)
     # legs: short and thick
     ul = Block([(kn - .1, xl, -.10, .85, .90, .35), (kn + .8, xl, -.10, 1.10, 1.10, .45), (hp - .3, xl, -.05, 1.20, 1.20, .50), (hp + .3, xl, 0, 1.10, 1.15, .45)])
@@ -191,7 +200,7 @@ def body(kit, f, slot, opt):
 
 # ---------------------------------------------------------------- head (small, forward and low between the shoulders)
 HS = 1.34                             # head meshes are modelled at the old size and scaled by this about the pivot below, then sunk between the shoulders
-HEAD_SHIFT = (0.0, .18, -.62)
+HEAD_SHIFT = (0.0, -.22, -.22)
 
 
 def head_put(kit, f, slot, opt, comps):
@@ -206,23 +215,20 @@ def face(kit, f, slot, opt):
     SK, SD, SH = P["skin"], P["skin_dk"], P["skin_hi"]
     out = [blob((0, -1.35, z0 + .55), (1.05, 1.02, .78), SK, 11, 8, 2.2),                                 # cranium
            blob((0, -2.05, z0 + .25), (.82, .70, .52), SH, 9, 6, 2.3),                                    # mid face
-           blob((0, -2.20, z0 - .22), (.95, .82, .45), SK, 10, 7, 2.3),                                   # heavy lower jaw (underbite)
-           blob((0, -2.35, z0 - .52), (.55, .45, .28), SD, 8, 5, 2.2),                                    # chin
-           blob((0, -2.72, z0 + .33), (.36, .34, .40), SH, 8, 6, 2.3),                                    # broad nose
-           blob((0, -2.80, z0 + .10), (.50, .20, .20), SD, 7, 5, 2.3),                                    # nose tip / nostril pad
-           blob((0, -2.62, z0 - .08), (.62, .26, .09), P["socket"], 8, 4, 2.2)]                           # mouth
+           box((0, -2.16, z0 - .38), (.92, .70, .33), .26, SK, seg=3),                                  # one heavy lower jaw block with the chin (underbite)
+           box((0, -2.70, z0 + .30), (.36, .29, .31), .18, SH, seg=3),                                    # one broad nose block
+           box((0, -2.64, z0 - .03), (.62, .23, .08), .05, P["socket"], seg=1)]                          # mouth
     for s in (-1, 1):
-        out.append(blob((s * .30, -2.52, z0 + .84), (.40, .32, .20), SD, 8, 6, 2.2))                      # heavy brow ridge, inner end low (angry)
-        out.append(blob((s * .78, -2.38, z0 + 1.02), (.42, .32, .20), SD, 8, 6, 2.2))                     # brow ridge, outer end high
+        out.append(box((s * .52, -2.42, z0 + .93), (.55, .23, .23), .08, SD, T.frame((0, -1, 0), (-s * .30, 0, 1)), 3))  # one brow block per side, inner end low (angry)
         out.append(blob((s * .92, -1.98, z0 + .12), (.40, .55, .42), SK, 8, 6, 2.2))                      # cheek
         out.append(blob((s * .55, -2.55, z0 + .62), (.34, .14, .16), P["socket"], 7, 5, 2.2))             # eye socket
-        out.append(blob((s * .18, -2.88, z0 + .08), (.09, .07, .06), P["socket"], 5, 4, 2.2))             # nostril
+        out.append(blob((s * .19, -2.98, z0 + .14), (.10, .06, .07), P["socket"], 5, 4, 2.2))             # nostril
         out.append(blob((s * 1.08, -1.40, z0 + .40), (.18, .38, .30), SD, 6, 5, 2.2))                     # ear root
         ear = sweep([(s * 1.05, -1.35, z0 + .55), (s * 1.75, -1.20, z0 + .85), (s * 2.55, -1.05, z0 + 1.35)], lambda k: .48 * (1 - .8 * k) + .03, lambda k: .16 * (1 - .6 * k) + .03, (0, -1, 0), SK, 5, 5, 2.0)
         inner = sweep([(s * 1.20, -1.42, z0 + .58), (s * 1.78, -1.30, z0 + .86), (s * 2.35, -1.18, z0 + 1.22)], lambda k: .24 * (1 - .8 * k) + .02, lambda k: .10, (0, -1, 0), P["ear_in"], 5, 5, 2.0)
         out += [ear, inner]
     for x in np.linspace(-.40, .40, 5):                                                                    # lower teeth
-        out.append(blob((x, -2.62 + .5 * x * x, z0 - .02), (.07, .06, .10), P["tooth"], 5, 4, 2.2))
+        out.append(blob((x, -2.84 + .4 * x * x, z0 + .02), (.07, .06, .10), P["tooth"], 5, 4, 2.2))
     head_put(kit, f, slot, opt, out)
 
 
@@ -252,22 +258,20 @@ def mane(kit, f, slot, opt):
     rng = np.random.default_rng(5)
     c1, c2 = P["mane"], P["mane_lt"]
     pick = lambda: c2 if rng.random() < .35 else c1  # noqa: E731
-    hd = [blob((0, -1.1, z0 + 1.0), (1.0, .95, .5), c1, 9, 6, 2.2)]                      # low base on the crown
-    for i, x in enumerate((-.75, -.25, .25, .75)):                                       # front row over the brow, swept back
-        hd.append(clump((x, -.95, z0 + 1.1 + .05 * (i % 2)), (x * .3, 1, -.35), .85, .5, pick()))
-    for x in (-.5, 0, .5):                                                               # second row, longer, a little higher
-        hd.append(clump((x, -.35, z0 + 1.15), (x * .3, 1, -.4), 1.1, .6, pick()))
-    for i, x in enumerate((-.55, 0, .55)):                                               # rounded crest rising up and back from the crown (tousled, no spikes)
-        hd.append(clump((x, -.55 + .1 * (i % 2), z0 + 1.55 + .12 * (i == 1)), (x * .3, .7, 1), 1.0, .6, pick()))
+    hd = [blob((0, -1.05, z0 + 1.0), (.82, .90, .40), c1, 9, 6, 2.2)]                    # low base on the crown
+    for i, x in enumerate((-.45, 0, .45)):                                               # front locks over the brow, swept back
+        hd.append(tuft((x, -1.95 + .15 * abs(x), z0 + 1.3 - .08 * abs(x)), (x * .3, 1, .38), 1.3, .44, c1, pick(), (0, .1, -.12)))
+    for i in range(3):                                                                   # one narrow swept-back crest along the midline, falling towards the nape
+        hd.append(tuft((0, -1.35 + .5 * i, z0 + 1.2 - .08 * i), (0, 1, 1.05 - .4 * i), 1.6, .46, c1, pick(), (0, .15, -.2)))
     for s in (-1, 1):
-        for i in range(2):                                                               # side clumps behind the ears
-            hd.append(clump((s * (.95 + .1 * i), -.75 + .55 * i, z0 + .7 - .3 * i), (s * .35, 1, -.7), .95, .5, pick()))
+        hd.append(tuft((s * .5, -1.1, z0 + 1.1), (s * .3, 1, .2), 1.3, .36, c1, pick(), (0, 0, -.3)))
+        hd.append(clump((s * .82, -.55, z0 + .55), (s * .2, 1, -.8), .72, .36, pick()))   # behind the ears
     head_put(kit, f, slot, opt, hd)
     ut = []
-    rows = ((w + 3.7, 1.6, (-1.2, 0, 1.2), 1.0), (w + 3.0, 2.2, (-1.6, -.55, .55, 1.6), 1.15), (w + 2.2, 2.4, (-1.8, -.9, 0, .9, 1.8), 1.3), (w + 1.5, 2.2, (-1.5, -.5, .5, 1.5), 1.2), (w + .85, 1.9, (-.9, 0, .9), 1.0))
-    for r, (z, y, xs, ln) in enumerate(rows):                # rows from the neck down to the lower back, upper rows overlap the lower ones
+    rows = ((w + 3.75, 1.45, (-.8, 0, .8), 1.0), (w + 3.0, 2.1, (-.9, 0, .9), 1.05), (w + 2.25, 2.3, (-.45, .45), 1.0), (w + 1.55, 2.15, (0,), .85))
+    for r, (z, y, xs, ln) in enumerate(rows):                # a wedge from the neck to the middle of the back, narrowing downwards
         for x in xs:
-            ut.append(clump((x + .15 * (r % 2), y + .05 * r, z - ln * .45), (x * .06, .2, -1), ln * (.9 + .2 * rng.random()), .78 - .03 * r, pick()))
+            ut.append(clump((x, y + .05 * r, z - ln * .45), (x * .06, .2, -1), ln * (.9 + .2 * rng.random()), .62 - .04 * r, pick()))
     kit.put(slot, opt, "UpperTorso", "fixed", ut)
 
 
@@ -279,11 +283,11 @@ def beard(kit, f, slot, opt):
         a = math.radians(-60 + 30 * i)
         x, y = 1.0 * math.sin(a) * .8, -2.1 - .35 * math.cos(a)
         out.append(blob((x, y, z0 - .62 - .05 * abs(i - 2)), (.30, .24, .34), P["beard"], 6, 5, 2.2))
-    for k in range(4):                                       # braid: stacked links, slight S shape, tapering
-        z = z0 - .85 - .36 * k
+    for k in range(3):                                       # braid: stacked links, slight S shape, tapering
+        z = z0 - .82 - .28 * k
         out.append(blob((.10 * math.sin(k * 1.6), -2.40 - .05 * k, z), (.36 - .025 * k, .26, .24), P["beard"] if k % 2 else P["mane"], 7, 5, 2.2))
-    out.append(blob((0, -2.44, z0 - 2.35), (.26, .2, .16), P["leather"], 6, 4, 2.2))
-    out.append(tuft((0, -2.44, z0 - 2.45), (0, -.05, -1), .4, .2, P["beard"], P["beard"]))
+    out.append(blob((0, -2.52, z0 - 1.66), (.26, .2, .15), P["leather"], 6, 4, 2.2))
+    out.append(tuft((0, -2.52, z0 - 1.74), (0, -.05, -1), .28, .2, P["beard"], P["beard"]))
     head_put(kit, f, slot, opt, out)
 
 
@@ -312,7 +316,7 @@ def blotches(kit, f, slot, opt):
     ut += [spot((-2.0, -.1, w + 1.2), (-1, -.1, .1), .55, .5, B), spot((2.05, .2, w + 2.7), (1, .1, .1), .55, .5, BL), spot((-1.1, 1.9, w + 1.7), (-.2, 1, .1), .7, .5, BL), spot((1.4, 1.75, w + 1.2), (.3, 1, .1), .6, .45, B),
            spot((-.2, -1.7, w + 2.9), (0, -1, .3), .45, .38, B), spot((-1.8, 1.2, w + 2.8), (-.5, .8, .5), .5, .4, B)]
     kit.put(slot, opt, "UpperTorso", "fixed", ut[-6:])
-    hd = [blob((.35, -2.78, z0 + .62), (.11, .1, .1), W, 5, 4, 2.2), blob((-.82, -2.08, z0 + .36), (.1, .1, .09), W, 5, 4, 2.2), blob((.55, -1.0, z0 + 1.18), (.13, .12, .1), W, 5, 4, 2.2),
+    hd = [blob((1.00, -1.55, z0 + .80), (.11, .11, .1), W, 5, 4, 2.2), blob((-1.00, -1.30, z0 + .75), (.1, .1, .09), W, 5, 4, 2.2), blob((.55, -1.0, z0 + 1.18), (.13, .12, .1), W, 5, 4, 2.2),
           spot((-.45, -1.55, z0 + 1.15), (-.2, -.4, 1), .38, .3, B, .1), spot((.5, -.85, z0 + 1.1), (.2, 0, 1), .35, .28, B, .1)]
     head_put(kit, f, slot, opt, hd)
 
@@ -321,13 +325,18 @@ def blotches(kit, f, slot, opt):
 def necklace(kit, f, slot, opt):
     """Cord of tusks and fangs hanging over the chest."""
     w, t = f.w, tb(f)
-    yy = lambda x, z: min(t.y(x, z) - .3, -2.2)  # noqa: E731  in front of the pecs
-    pts = [(-1.7, yy(-1.7, w + 2.5), w + 2.5), (-.9, yy(-.9, w + 1.8), w + 1.8), (0, yy(0, w + 1.5), w + 1.5), (.9, yy(.9, w + 1.8), w + 1.8), (1.7, yy(1.7, w + 2.5), w + 2.5)]
-    out = [sweep(pts, .12, .09, (0, -1, 0), P["cord"], 4, 14, 2.0)]
-    for i, x in enumerate((-1.5, -1.15, -.75, 0, .75, 1.15, 1.5)):
-        zc = w + 1.5 + 1.0 * (abs(x) / 1.7) ** 1.3
-        ln = (.95, 1.1, 1.2, 1.4, 1.2, 1.1, .95)[i]
-        out.append(tuft((x, yy(x, zc) - .08, zc - .02), (x * .12, -.2, -1), ln, .27, P["bone"], P["tusk_dk"], n=5))
+
+    def yy(x, z):
+        """Just in front of the chest skin (torso block or pec), so the cord lies on the body."""
+        pec = 1 - ((abs(x) - 1.05) / 1.15) ** 2 - ((z - w - 2.2) / .85) ** 2
+        return min(float(t.y(x, z)), -1.25 - .75 * math.sqrt(max(0.0, pec)), -1.9 if z < w + 2.0 else 0.0) - .14
+
+    half = [(.45, w + .98), (1.05, w + 1.35), (1.55, w + 2.05), (1.85, w + 3.05)]   # ends run up onto the shoulders
+    path = [(-x, z) for x, z in half[::-1]] + [(0, w + .92)] + half
+    out = [sweep([(x, yy(x, z) - .13, z) for x, z in path], .14, .10, (0, -1, 0), P["leather"], 4, 18, 2.0)]
+    for x, z, ln in ((.70, w + 1.12, .85), (1.15, w + 1.45, .95), (1.55, w + 2.05, .80)):   # large fangs beside the beard braid
+        for s in (-1, 1):
+            out.append(tuft((s * x, yy(x, z) - .16, z + .02), (s * .10, -.12, -1), ln, .27, P["bone"], P["tusk_dk"]))
     kit.put(slot, opt, "UpperTorso", "fixed", out)
 
 
@@ -345,15 +354,48 @@ def bandolier(kit, f, slot, opt):
 
 
 def spiked_shoulder(kit, f, slot, opt):
-    """Studded leather shoulder cap with steel spikes on the troll's right shoulder (the viewer's left)."""
+    """Flat layered leather shoulder plates with a strap and rivets on the troll's right shoulder (the viewer's left); the mesh keeps its option name troll_spiked."""
     xa, sh = f.xa, f.sh
-    cx = -(xa + .25)
-    out = [ball((cx, -.05, sh - .1), (1.25, 1.15, .75), P["leather"], 9, 6, 2.3), ring((cx, -.05), 1.25, 1.15, sh - .3, .12, .12, P["leather_dk"], 10, 3)]
-    for a, ln in ((math.radians(-25), 1.15), (math.radians(35), .95), (math.radians(-80), .8)):
-        b = (cx - .78 * math.cos(a) * 1.0, -.05 + .8 * math.sin(a), sh + .35)
-        out.append(tuft(b, (-math.cos(a) * .7, math.sin(a) * .7, 1), ln, .24, P["steel"], P["steel_hi"], n=5))
-    out += [stud((cx - 1.1 * math.cos(a), -.05 + 1.0 * math.sin(a), sh - .35), (-math.cos(a), math.sin(a), .2), .13, P["stud"]) for a in np.radians((-70, -35, 0, 35, 70))]
-    kit.put(slot, opt, "RightUpperArm", "fixed", flat(out[:1]) + out[1:])
+    cx = -(xa + .1)
+    n1, n2 = (-.30, 0, 1), (-1, 0, .50)
+    skin = mirror(upper_arm(f))
+    start = np.cumsum([0] + [len(c.v) for c in skin])
+    bvh = BVHTree.FromPolygons([tuple(v) for c in skin for v in c.v], [[int(i + o) for i in q] for c, o in zip(skin, start) for q in c.f])
+
+    def seat(p, n, spread=.2):
+        """The point of the arm skin under p, looking along -n (the nearest skin point past the silhouette); raised to the highest skin within spread, so low-poly faces do not let the skin poke through."""
+        def cast(q):
+            return bvh.ray_cast(Vector(tuple(q + n * 3)), Vector(tuple(-n)))[0]
+        hit = cast(p)
+        base = np.array(hit if hit is not None else bvh.find_nearest(Vector(tuple(p)))[0])
+        t1 = unit(np.cross(n, (0, 1, 0) if abs(n[1]) < .9 else (1, 0, 0)))
+        t2 = np.cross(n, t1)
+        near = (cast(p + d * spread) for d in (t1, -t1, t2, -t2))
+        rise = max([0.0] + [float(np.dot(np.array(h) - base, n)) for h in near if h is not None])
+        return base + n * min(rise, .25)
+
+    plates, rivets = [], []
+    thick, sink = .20, -.04
+    for c, hx, hy, nrm, col, studs in (((cx - .15, -.10, sh + .86), 1.00, 1.12, n1, "leather", [(dx, y) for dx in (-.68, .55) for y in (-.75, .75)]),
+                                       ((cx - 1.28, -.10, sh + .15), .62, 1.00, n2, "leather_dk", [(-.13, y) for y in (-.65, .65)])):
+        n = unit(np.array(nrm, float))
+        across, along = unit(np.cross((0, 1, 0), n)), np.array((0.0, 1.0, 0.0))
+        c = np.array(c)
+
+        def pts(u, v, c=c, n=n, across=across, along=along, hx=hx, hy=hy):
+            flat_ = c + across * ((2 * u - 1) * hx)[..., None] + along * ((2 * v - 1) * hy)[..., None]
+            return np.array([seat(q, n) for q in flat_.reshape(-1, 3)]).reshape(flat_.shape)
+
+        plates.append(sheet(pts, thick, P[col], tuple(n), .10, 4, 5, sink))
+        side = 1.0 if across[0] > 0 else -1.0                   # studs: dx is along world x
+        rivets += [stud(tuple(seat(c + across * side * dx + along * (y - c[1]), n) + n * (thick - .01)), tuple(n), .11, P["brass"]) for dx, y in studs]
+    axis = np.array((cx, -.10, sh - .65))
+    band = []
+    for t in np.radians(np.linspace(0, 360, 24, endpoint=False)):
+        d = np.array((math.cos(t), math.sin(t), 0.0))
+        band.append(seat(axis, d) + d * .06)
+    out = [sweep(np.array(band), .08, .15, (0, 0, 1), P["leather_dk"], 3, 24, 2.2, True)] + rivets
+    kit.put(slot, opt, "RightUpperArm", "fixed", flat(plates) + out)
 
 
 def bracers(kit, f, slot, opt):
@@ -417,12 +459,12 @@ BUILDERS = {
     "bracers.troll_wrist": (bracers, "troll_wrist"), "belt.troll_skull": (skull_belt, "troll_skull"), "accessory.troll_loincloth": (loincloth, "troll_loincloth"),
 }
 PART_NOTES = {
-    "body.troll_hunched": "Hunched muscular grey-blue body, rigid per R15 part: chest leaning forward with pecs, lats, traps and a hump on the back, round belly, thick long arms with big fists (knuckles, claw nails, thumb), short thick legs and broad bare feet with four toes and nails (legs and feet in darker grey-brown); sculpted arms with deltoid, biceps and triceps masses and tapered forearms.",
+    "body.troll_hunched": "Hunched muscular grey-blue body, rigid per R15 part: chest leaning forward with pecs, lats, traps and a hump on the back, round belly, thick long arms with big plain block fists (palm block, tapered fist block, one thumb on the inner side), short thick legs and broad bare feet with four toes and nails (legs and feet in darker grey-brown); sculpted arms with deltoid, biceps and triceps masses and tapered forearms.",
     "face.troll_brute": "Forward head (a little bigger than before): cranium, angry heavy brow ridges (inner ends low), broad nose, underbite jaw with lower teeth, cheeks, large pointed ears with pink inner side.",
     "tusks.troll_ivory": "Two short, thick ivory tusks growing up from the lower jaw at both sides of the mouth.", "eyes.troll_glow": "Amber eye glow (own part). Neon material is a later import step.",
-    "hair.troll_mane": "Dark brown shaggy mane of big rounded faceted clumps: swept back over the crown, clumps behind the ears, and five rows of overlapping clumps hanging down the back from the neck to the hips.", "beard.troll_goatee": "Dark jaw beard with one short thick braid hanging from the chin, tied with a leather cord.",
-    "spots.troll_blotches": "Darker and lighter blue rock-like blotches on chest, belly, shoulders, arms, legs and head, plus a few warts.", "necklace.troll_fangs": "Cord with seven large fangs hanging low over the chest.",
-    "torso.troll_bandolier": "Leather bandolier across chest and back with a brass buckle.", "shoulders.troll_spiked": "Studded leather shoulder cap with steel spikes on the right shoulder (viewer's left).",
+    "hair.troll_mane": "Dark brown mane: a low, narrow swept-back crest of pointed locks, a clump behind each ear and a wedge of clumps hanging from the neck to the middle of the back.", "beard.troll_goatee": "Dark jaw beard with one short thick braid hanging from the chin, tied with a leather cord.",
+    "spots.troll_blotches": "Flat, subtle darker and lighter rock-like blotches on chest, belly, shoulders, arms, legs and head, plus a few warts.", "necklace.troll_fangs": "Cord from the shoulders across the chest with six large fangs beside the beard braid.",
+    "torso.troll_bandolier": "Leather bandolier across chest and back with a brass buckle.", "shoulders.troll_spiked": "Flat layered leather shoulder plates with a strap and brass rivets on the right shoulder (viewer's left).",
     "bracers.troll_wrist": "Leather wrist bands on both arms; the right arm has a heavy steel-plated spiked bracer.", "belt.troll_skull": "Wide leather belt with a large skull buckle in front of the loincloth.",
     "accessory.troll_loincloth": "Long hide loincloth down to the knees with a ragged hem, fur tufts and a longer back flap.",
 }
@@ -532,7 +574,7 @@ def write_spec(rig, meshes, preset, summaries, path):
         "id": ID, "category": "character-body",
         "description": "Enemy Cave troll (monster), default Common tier 'Gewoehnlich' (the hero view of the owner's design sheet 'Hoehlentroll (klein)'): heavy hunched brute, mane top about 11 studs (head top about 9.6, about twice a player), "
                        "very broad chest with a hump on the back, round belly, long thick arms with big fists, short thick legs and bare feet, head pushed forward between the shoulders with angry heavy brow, underbite, two short thick ivory tusks, pointed ears, "
-                       "glowing amber eyes, shaggy dark mane of big rounded clumps swept back and hanging down the back, short braided beard, blue rock-like blotches and warts, darker legs and feet, sculpted arms, tooth necklace, leather bandolier, studded spiked shoulder cap, wrist bands with a spiked steel bracer on the right arm, skull belt with a large skull in front and long hide loincloth with a back flap. "
+                       "glowing amber eyes, dark mane with a low swept-back crest and a wedge of clumps down the upper back, short braided beard, blue rock-like blotches and warts, darker legs and feet, sculpted arms, tooth necklace, leather bandolier, flat leather shoulder plates, wrist bands with a spiked steel bracer on the right arm, skull belt with a large skull in front and long hide loincloth with a back flap. "
                        "13 parts, rigid R15 meshes; hands empty. Toy / low-poly style of the Robelior figures. Static: no rig, no animation yet.",
         "status": "built in Blender, rendered and compared with the design sheet; not exported, not uploaded, not imported into Studio, not walk-tested, no rig, no animation",
         "source": BLEND_REL, "generator": "tools/gen/characters/enemy_cave_troll.py (shared helpers: tools/gen/characters/enemy_common.py)",

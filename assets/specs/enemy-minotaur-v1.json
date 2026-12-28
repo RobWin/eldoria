@@ -1,7 +1,7 @@
 {
   "id": "enemy-minotaur-v1",
   "category": "character-body",
-  "description": "Enemy Minotaur (beast, mini-boss), default Uncommon tier 'Robust' (the hero view of the owner's design sheet 'Minotaurus'): huge brute about 11.4 studs at the horn tips (head top about 9.8), hip joint about 35 % of the height, very broad round barrel chest (pecs, abs, lats, traps), big deltoids, biceps and forearms, narrower waist, long heavy legs with quads and calves in big boots, cloven hooves, bull head with snout, nostrils, ears, glowing orange eyes, gold nose ring and two big curved horns, brown fur (one flowing mane from the crown down the back made of a few big faceted clumps, beard with braid, trapezius), sloping angular steel pauldrons with short spikes, diagonal chest strap, heavy vambraces, wrist wraps, belt with a big horned skull, fur skirt with long red cloth front and back, knee guards and tall banded boots. 14 parts as rigid R15 meshes; hands empty. Toy / low-poly style of the Robelior figures.",
+  "description": "Enemy Minotaur (beast, mini-boss), default Uncommon tier 'Robust' (the hero view of the owner's design sheet 'Minotaurus'): huge brute about 11.4 studs at the horn tips (head top about 9.8), hip joint about 35 % of the height, very broad round barrel chest (pecs, abs, lats, traps), big deltoids, biceps and forearms, narrower waist, long heavy legs with quads and calves in big boots, cloven hooves, bull head with snout, nostrils, ears, glowing orange eyes, gold nose ring and two big curved horns, brown fur (shaggy mane of tapering locks around head, neck and upper back, beard with braid), steel pauldrons with a pointed ridge, diagonal chest strap, heavy vambraces, wrist wraps, belt with a big horned skull, fur skirt with long red cloth front and back, knee guards and tall banded boots. 14 parts as rigid R15 meshes; hands empty. Toy / low-poly style of the Robelior figures.",
   "status": "built in Blender, rendered and compared with the design sheet; not exported, not uploaded, not imported into Studio, not walk-tested, no animation test",
   "source": "assets/source/enemy-minotaur-v1.blend",
   "generator": "tools/gen/characters/enemy_minotaur.py (shared helpers: tools/gen/characters/enemy_common.py)",
@@ -83,7 +83,7 @@
       "id": "minotaur_brute_uncommon",
       "role": "brute",
       "tier": "Uncommon",
-      "triangles": 13552,
+      "triangles": 16660,
       "meshCount": 37,
       "maxTriangles": 17000,
       "parts": [
@@ -115,15 +115,15 @@
   "colouring": "per-corner vertex colours (sRGB numbers, attribute EldoriaBake; 'Color' holds the linear render colour); all meshes are kind fixed (colour kept), soft occlusion baked in",
   "heightStuds": 9.79,
   "humanHeightStuds": 5.327,
-  "hornTopStuds": 11.443,
-  "figureHeightStuds": 11.443,
+  "hornTopStuds": 11.414,
+  "figureHeightStuds": 11.414,
   "heightRatio": {
     "headTop": 1.838,
     "headTopExact": 9.79029935913086,
     "scaleFactor": 1.0,
     "hornTarget": 11.2,
     "hipJointStuds": 4.002,
-    "legShare": 0.35,
+    "legShare": 0.351,
     "legShareRequired": [
       0.3,
       0.4
@@ -189,24 +189,24 @@
     "headSize": 2.8
   },
   "restExtentStuds": [
-    10.717,
-    11.443,
-    4.312
+    10.566,
+    11.414,
+    4.744
   ],
   "figureExtentStuds": [
-    10.717,
-    11.443,
-    4.312
+    10.566,
+    11.414,
+    4.744
   ],
   "triangleBudget": {
     "maxPerMesh": 3500,
     "maxTotal": 17000,
     "sheetTarget": 12000,
-    "deviation": "the design sheet gives LOD0 8000 - 12000 triangles (about <= 12k); the explicit cap here is 17000 (over the sheet: angular spiked pauldrons, a clump mane, a beard braid, a horned belt skull, long cloth and tall banded boots); this build has 13552 in the default Uncommon preset; the cap per mesh is 3500 (hard limit 19000); LOD1 - LOD3 are a later slice"
+    "deviation": "the design sheet gives LOD0 8000 - 12000 triangles (about <= 12k); the explicit cap here is 17000 (over the sheet: domed pauldrons with a pointed ridge and short spikes, a shaggy mane of tapering locks with a beard braid, block fists, a horned belt skull, long cloth and tall banded boots); this build has 16660 in the default Uncommon preset; the cap per mesh is 3500 (hard limit 19000); LOD1 - LOD3 are a later slice"
   },
   "maxTrianglesPerMesh": 3500,
   "maxTriangles": 17000,
-  "triangles": 13552,
+  "triangles": 16660,
   "meshCount": 37,
   "partScales": {
     "Head": [
@@ -504,11 +504,11 @@
       "slot": "body",
       "option": "mino_muscle",
       "kind": "fixed",
-      "triangles": 280,
+      "triangles": 676,
       "sizeStuds": [
-        1.7697,
-        1.6,
-        1.6831
+        1.7604,
+        1.66,
+        1.5264
       ],
       "nonManifoldEdges": 0
     },
@@ -602,11 +602,11 @@
       "slot": "body",
       "option": "mino_muscle",
       "kind": "fixed",
-      "triangles": 280,
+      "triangles": 676,
       "sizeStuds": [
-        1.7697,
-        1.6,
-        1.6831
+        1.7604,
+        1.66,
+        1.5264
       ],
       "nonManifoldEdges": 0
     },
@@ -772,9 +772,9 @@
       "kind": "fixed",
       "triangles": 144,
       "sizeStuds": [
-        1.8,
-        0.3,
-        0.2304
+        2.1952,
+        0.3808,
+        0.2692
       ],
       "nonManifoldEdges": 0
     },
@@ -786,9 +786,9 @@
       "kind": "fixed",
       "triangles": 1054,
       "sizeStuds": [
-        3.7597,
-        3.03,
-        3.3375
+        4.2109,
+        3.3936,
+        3.7295
       ],
       "nonManifoldEdges": 0
     },
@@ -798,11 +798,11 @@
       "slot": "fur",
       "option": "mino_shaggy",
       "kind": "fixed",
-      "triangles": 390,
+      "triangles": 1270,
       "sizeStuds": [
-        2.3587,
-        4.7022,
-        2.6468
+        4.1121,
+        5.0013,
+        4.0115
       ],
       "nonManifoldEdges": 0
     },
@@ -812,11 +812,11 @@
       "slot": "fur",
       "option": "mino_shaggy",
       "kind": "fixed",
-      "triangles": 474,
+      "triangles": 1246,
       "sizeStuds": [
-        4.2757,
-        5.2603,
-        3.3244
+        4.7176,
+        4.4952,
+        3.3874
       ],
       "nonManifoldEdges": 0
     },
@@ -826,11 +826,11 @@
       "slot": "gloves",
       "option": "mino_wraps",
       "kind": "fixed",
-      "triangles": 264,
+      "triangles": 168,
       "sizeStuds": [
         1.68,
-        1.375,
-        1.825
+        0.611,
+        1.6
       ],
       "nonManifoldEdges": 0
     },
@@ -840,11 +840,11 @@
       "slot": "gloves",
       "option": "mino_wraps",
       "kind": "fixed",
-      "triangles": 264,
+      "triangles": 168,
       "sizeStuds": [
         1.68,
-        1.375,
-        1.825
+        0.611,
+        1.6
       ],
       "nonManifoldEdges": 0
     },
@@ -856,9 +856,9 @@
       "kind": "fixed",
       "triangles": 512,
       "sizeStuds": [
-        6.5459,
-        2.4015,
-        1.1059
+        7.3211,
+        2.3883,
+        1.2375
       ],
       "nonManifoldEdges": 0
     },
@@ -926,9 +926,9 @@
       "kind": "fixed",
       "triangles": 120,
       "sizeStuds": [
-        0.71,
-        0.79,
-        0.1046
+        0.7952,
+        0.8848,
+        0.1172
       ],
       "nonManifoldEdges": 0
     },
@@ -938,11 +938,11 @@
       "slot": "shoulders",
       "option": "mino_layered",
       "kind": "fixed",
-      "triangles": 354,
+      "triangles": 688,
       "sizeStuds": [
-        3.1936,
-        2.6797,
-        2.2279
+        3.2861,
+        2.6666,
+        2.66
       ],
       "nonManifoldEdges": 0
     },
@@ -952,11 +952,11 @@
       "slot": "shoulders",
       "option": "mino_layered",
       "kind": "fixed",
-      "triangles": 354,
+      "triangles": 688,
       "sizeStuds": [
-        3.1936,
-        2.6797,
-        2.2279
+        3.2861,
+        2.6666,
+        2.66
       ],
       "nonManifoldEdges": 0
     },
@@ -966,11 +966,11 @@
       "slot": "torso",
       "option": "mino_harness",
       "kind": "fixed",
-      "triangles": 216,
+      "triangles": 404,
       "sizeStuds": [
-        4.2993,
-        3.1949,
-        2.5571
+        3.9617,
+        3.523,
+        1.1458
       ],
       "nonManifoldEdges": 0
     }

@@ -1,7 +1,7 @@
 {
   "id": "enemy-cave-troll-v1",
   "category": "character-body",
-  "description": "Enemy Cave troll (monster), default Common tier 'Gewoehnlich' (the hero view of the owner's design sheet 'Hoehlentroll (klein)'): heavy hunched brute, mane top about 11 studs (head top about 9.6, about twice a player), very broad chest with a hump on the back, round belly, long thick arms with big fists, short thick legs and bare feet, head pushed forward between the shoulders with angry heavy brow, underbite, two short thick ivory tusks, pointed ears, glowing amber eyes, shaggy dark mane of big rounded clumps swept back and hanging down the back, short braided beard, blue rock-like blotches and warts, darker legs and feet, sculpted arms, tooth necklace, leather bandolier, studded spiked shoulder cap, wrist bands with a spiked steel bracer on the right arm, skull belt with a large skull in front and long hide loincloth with a back flap. 13 parts, rigid R15 meshes; hands empty. Toy / low-poly style of the Robelior figures. Static: no rig, no animation yet.",
+  "description": "Enemy Cave troll (monster), default Common tier 'Gewoehnlich' (the hero view of the owner's design sheet 'Hoehlentroll (klein)'): heavy hunched brute, mane top about 11 studs (head top about 9.6, about twice a player), very broad chest with a hump on the back, round belly, long thick arms with big fists, short thick legs and bare feet, head pushed forward between the shoulders with angry heavy brow, underbite, two short thick ivory tusks, pointed ears, glowing amber eyes, dark mane with a low swept-back crest and a wedge of clumps down the upper back, short braided beard, blue rock-like blotches and warts, darker legs and feet, sculpted arms, tooth necklace, leather bandolier, flat leather shoulder plates, wrist bands with a spiked steel bracer on the right arm, skull belt with a large skull in front and long hide loincloth with a back flap. 13 parts, rigid R15 meshes; hands empty. Toy / low-poly style of the Robelior figures. Static: no rig, no animation yet.",
   "status": "built in Blender, rendered and compared with the design sheet; not exported, not uploaded, not imported into Studio, not walk-tested, no rig, no animation",
   "source": "assets/source/enemy-cave-troll-v1.blend",
   "generator": "tools/gen/characters/enemy_cave_troll.py (shared helpers: tools/gen/characters/enemy_common.py)",
@@ -52,8 +52,8 @@
         "skin": "#767b8b",
         "skin_dk": "#555b6b",
         "skin_hi": "#8b90a1",
-        "blotch": "#6a7ca8",
-        "blotch_lt": "#9da2b1",
+        "blotch": "#69728c",
+        "blotch_lt": "#858a9b",
         "belly": "#8c909f",
         "wart": "#666b79",
         "nail": "#2c2a30",
@@ -90,7 +90,7 @@
       "id": "cave_troll_common",
       "role": "brute",
       "tier": "Common",
-      "triangles": 12686,
+      "triangles": 12598,
       "meshCount": 38,
       "maxTriangles": 13000,
       "parts": [
@@ -121,15 +121,15 @@
   "colouring": "per-corner vertex colours (sRGB numbers, attribute EldoriaBake; 'Color' holds the linear render colour); all meshes are kind fixed (colour kept), soft occlusion baked in",
   "heightStuds": 9.623,
   "humanHeightStuds": 5.327,
-  "topStuds": 10.907,
-  "figureHeightStuds": 10.907,
+  "topStuds": 10.976,
+  "figureHeightStuds": 10.976,
   "heightRatio": {
     "headTop": 1.806,
     "headTopExact": 9.623200109863282,
     "scaleFactor": 1.0,
     "topTarget": 11.0,
     "hipJointStuds": 3.61,
-    "legShare": 0.331,
+    "legShare": 0.329,
     "legShareRequired": [
       0.29,
       0.38
@@ -192,23 +192,23 @@
   },
   "restExtentStuds": [
     10.142,
-    10.907,
-    6.535
+    10.976,
+    6.696
   ],
   "figureExtentStuds": [
     10.142,
-    10.907,
-    6.535
+    10.976,
+    6.696
   ],
   "triangleBudget": {
     "maxPerMesh": 4500,
     "maxTotal": 13000,
     "sheetTarget": 6000,
-    "deviation": "the design sheet asks for LOD0 4500 - 6000 triangles (LOD1 2000-3000, LOD2 800-1200); the cap here is 13000 by the generator; this build has 12686 in the default Common preset; the per-mesh cap of 4500 is respected; LOD is a later slice"
+    "deviation": "the design sheet asks for LOD0 4500 - 6000 triangles (LOD1 2000-3000, LOD2 800-1200); the cap here is 13000 by the generator; this build has 12598 in the default Common preset; the per-mesh cap of 4500 is respected; LOD is a later slice"
   },
   "maxTrianglesPerMesh": 4500,
   "maxTriangles": 13000,
-  "triangles": 12686,
+  "triangles": 12598,
   "meshCount": 38,
   "partScales": {
     "Head": [
@@ -478,11 +478,11 @@
       "slot": "beard",
       "option": "troll_goatee",
       "kind": "fixed",
-      "triangles": 384,
+      "triangles": 348,
       "sizeStuds": [
         2.6608,
-        3.4461,
-        0.9564
+        2.3341,
+        0.8894
       ],
       "nonManifoldEdges": 0
     },
@@ -520,11 +520,11 @@
       "slot": "body",
       "option": "troll_hunched",
       "kind": "fixed",
-      "triangles": 424,
+      "triangles": 324,
       "sizeStuds": [
-        2.3959,
-        2.52,
-        2.2149
+        2.4868,
+        2.29,
+        2.2876
       ],
       "nonManifoldEdges": 0
     },
@@ -618,11 +618,11 @@
       "slot": "body",
       "option": "troll_hunched",
       "kind": "fixed",
-      "triangles": 424,
+      "triangles": 324,
       "sizeStuds": [
-        2.3959,
-        2.52,
-        2.2149
+        2.4868,
+        2.29,
+        2.2876
       ],
       "nonManifoldEdges": 0
     },
@@ -744,11 +744,11 @@
       "slot": "face",
       "option": "troll_brute",
       "kind": "fixed",
-      "triangles": 1152,
+      "triangles": 1596,
       "sizeStuds": [
         7.0092,
-        3.0228,
-        3.5857
+        2.9022,
+        3.6027
       ],
       "nonManifoldEdges": 0
     },
@@ -758,11 +758,11 @@
       "slot": "hair",
       "option": "troll_mane",
       "kind": "fixed",
-      "triangles": 630,
+      "triangles": 318,
       "sizeStuds": [
-        4.2865,
-        3.6859,
-        3.6175
+        3.129,
+        2.963,
+        4.6136
       ],
       "nonManifoldEdges": 0
     },
@@ -772,11 +772,11 @@
       "slot": "hair",
       "option": "troll_mane",
       "kind": "fixed",
-      "triangles": 798,
+      "triangles": 378,
       "sizeStuds": [
-        4.9785,
-        4.8864,
-        2.1809
+        2.9127,
+        3.9779,
+        1.9756
       ],
       "nonManifoldEdges": 0
     },
@@ -786,11 +786,11 @@
       "slot": "necklace",
       "option": "troll_fangs",
       "kind": "fixed",
-      "triangles": 322,
+      "triangles": 288,
       "sizeStuds": [
-        3.5677,
-        2.4901,
-        0.4962
+        3.9704,
+        2.7948,
+        0.7108
       ],
       "nonManifoldEdges": 0
     },
@@ -800,11 +800,11 @@
       "slot": "shoulders",
       "option": "troll_spiked",
       "kind": "fixed",
-      "triangles": 342,
+      "triangles": 812,
       "sizeStuds": [
-        2.74,
-        2.1737,
-        2.5069
+        2.8188,
+        1.7385,
+        3.0004
       ],
       "nonManifoldEdges": 0
     },
@@ -816,9 +816,9 @@
       "kind": "fixed",
       "triangles": 164,
       "sizeStuds": [
-        2.3203,
-        1.4023,
-        3.0255
+        2.9614,
+        0.856,
+        1.5102
       ],
       "nonManifoldEdges": 0
     },
@@ -830,9 +830,9 @@
       "kind": "fixed",
       "triangles": 56,
       "sizeStuds": [
-        1.5088,
-        0.8945,
-        1.9069
+        1.4115,
+        0.7903,
+        1.7651
       ],
       "nonManifoldEdges": 0
     },
@@ -844,9 +844,9 @@
       "kind": "fixed",
       "triangles": 56,
       "sizeStuds": [
-        1.3292,
-        0.9116,
-        1.6048
+        1.2113,
+        0.8049,
+        1.4756
       ],
       "nonManifoldEdges": 0
     },
@@ -858,9 +858,9 @@
       "kind": "fixed",
       "triangles": 120,
       "sizeStuds": [
-        1.5352,
-        2.065,
-        2.5713
+        1.4309,
+        1.988,
+        2.4266
       ],
       "nonManifoldEdges": 0
     },
@@ -872,9 +872,9 @@
       "kind": "fixed",
       "triangles": 84,
       "sizeStuds": [
-        2.22,
-        1.264,
-        1.9418
+        2.08,
+        1.1319,
+        1.7997
       ],
       "nonManifoldEdges": 0
     },
@@ -886,9 +886,9 @@
       "kind": "fixed",
       "triangles": 56,
       "sizeStuds": [
-        2.8918,
-        1.3288,
-        0.5059
+        2.7462,
+        1.2195,
+        0.4005
       ],
       "nonManifoldEdges": 0
     },
@@ -900,9 +900,9 @@
       "kind": "fixed",
       "triangles": 56,
       "sizeStuds": [
-        1.5088,
-        0.8945,
-        1.9069
+        1.4115,
+        0.7903,
+        1.7651
       ],
       "nonManifoldEdges": 0
     },
@@ -914,9 +914,9 @@
       "kind": "fixed",
       "triangles": 56,
       "sizeStuds": [
-        1.3292,
-        0.9116,
-        1.6048
+        1.2113,
+        0.8049,
+        1.4756
       ],
       "nonManifoldEdges": 0
     },
@@ -928,9 +928,9 @@
       "kind": "fixed",
       "triangles": 120,
       "sizeStuds": [
-        1.5352,
-        2.065,
-        2.5713
+        1.4309,
+        1.988,
+        2.4266
       ],
       "nonManifoldEdges": 0
     },
@@ -942,9 +942,9 @@
       "kind": "fixed",
       "triangles": 84,
       "sizeStuds": [
-        2.22,
-        1.264,
-        1.9418
+        2.08,
+        1.1319,
+        1.7997
       ],
       "nonManifoldEdges": 0
     },
@@ -956,9 +956,9 @@
       "kind": "fixed",
       "triangles": 464,
       "sizeStuds": [
-        4.9092,
-        2.708,
-        4.3867
+        4.7524,
+        2.5751,
+        4.2622
       ],
       "nonManifoldEdges": 0
     },
