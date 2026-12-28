@@ -33,3 +33,11 @@ Manifest: `tools/studio/vr_kit_manifest_wood.luau`. Import as `ServerStorage.Kit
 | Bundle | Asset id |
 | --- | --- |
 | eldoria-kit-woodhouse-1 | 94100296112642 |
+
+## Wave 5 (toy dwarf landscape, 2026-12-28)
+
+Manifest: `tools/studio/vr_kit_manifest_toydwarf.luau`. Import as `ServerStorage.KitToydwarf1`, or pass the id as `assetId` to `tools/studio/vr_toydwarf.luau`. Uploaded by creator user 12232298137, moderation: Approved. Not yet placed.
+
+| Bundle | Asset id |
+| --- | --- |
+| eldoria-kit-toydwarf-1 | 125069674205374 |

@@ -1,6 +1,6 @@
 # Toy dwarf landscape kit in Roblox
 
-Status 2026-12-28: bundle, data and Studio tool are built and tested outside Studio. **Not uploaded, not placed, not walked.** The kit itself: `docs/TOY-DWARF-LANDSCAPE-KIT.md`. This covers the 31 modules of commit `1f0728bd`; later modules are not in the bundle.
+Status 2026-12-28: bundle, data and Studio tool are built and tested outside Studio. **Uploaded, not yet placed, not walked.** Bundle `eldoria-kit-toydwarf-1` = asset id `125069674205374` (uploaded 2026-12-28, moderation Approved, creator user 12232298137; also in `assets/catalog/roblox-kit-bundle-ids.md`). The kit itself: `docs/TOY-DWARF-LANDSCAPE-KIT.md`. This covers the 31 modules of commit `1f0728bd`; later modules are not in the bundle.
 
 ## Files
 
@@ -30,12 +30,12 @@ local T = require(game.ServerStorage._VR_Tools.ToyDwarf)
 return game:GetService("HttpService"):JSONEncode(T.build({ assetId = 1234567890 }))
 ```
 
-`T.ground()` only measures. `T.build()` without an id builds again from the library. `T.remove()` deletes the build, `T.remove({ library = true })` also the library. Options: `x`, `z` (default 4500, -6000), `tolerance` (default 1.5, at most 2.5 studs). A bundle imported by hand works as `ServerStorage.KitToydwarf1` without `assetId`.
+`T.ground()` only measures. `T.build()` without an id builds again from the library. `T.remove()` deletes the build, `T.remove({ library = true })` also the library. Options: `yaw` (0 default, or 180: layout, measured footprint and fills turn together about the centre; other values are refused), `x`, `z` (default 4500, -6000), `tolerance` (default 1.5, at most 2.5 studs). `ground()` and `build()` return the footprint of the layout as `minX`, `maxX`, `minZ`, `maxZ` (for cutting a terrace). A bundle imported by hand works as `ServerStorage.KitToydwarf1` without `assetId`.
 
 ## What it builds
 
 - `workspace.ToyDwarfLandscape`, 574 placements, about 449 x 232 studs, inside 600 x 600 around the centre. The library is `ServerStorage.VR_ToyDwarfLib`; `VR_KitLib` of the other kits stays. Do not pass this manifest to `KitPlace.prepare()`.
-- One ground height for everything: the highest of the ray hits on a 16 stud grid, water ignored. Uneven ground, a hole or an object in the way is refused with the two places in the message. Small objects between the rays are not noticed. The result reports `water` = rays that met water first. Terrain is never changed.
+- One ground height for everything: the highest of the ray hits on a 16 stud grid, water ignored. Uneven ground or a hole is refused with the places in the message. Objects in the way are not reliably noticed: rays miss parts with `CanQuery = false`, anything between the 16 stud rays, and objects up to 1.5 studs high only count as ground. So list the existing parts of the area first and require `water == 0` in the result (`water` = rays that met water first). Terrain is never changed.
 - Meshes: white part colour (the look is in the vertex colours), anchored, no collision. Names with `__neon` get the Neon material.
 - Collision: invisible parts. Boxes, stairs, cheeks and arches are exact; the 13 rock, ore, crystal, crane and rail curve hulls are stacks of boxes that contain the hull, so they block slightly more than is visible.
 - Added plain parts (`Fills`), because the kit has no module for them: foundations down to 2.5 studs below the ground, floor and closed room behind the court gate and the far gate, terrace, sides and roof of the upper hall, court rim, mine tunnel.

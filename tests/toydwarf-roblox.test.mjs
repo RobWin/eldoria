@@ -224,3 +224,14 @@ test('doors: one collider, two leaves with the pivots of the spec, swinging inwa
     assert.ok(Math.abs(leaf.hinge[0] + open[0]) > 7, `${leaf.name} stays in the opening`);
   });
 });
+
+test('turned by 180 degrees about the centre, the footprint stays inside the area', () => {
+  const half = data.area / 2, {p, s} = data.bounds;
+  // The tool mirrors the offset of the bounds; the extent stays.
+  const centre = [-p[0], -p[2]];
+  assert.ok(Math.abs(centre[0]) + s[0] / 2 < half && Math.abs(centre[1]) + s[2] / 2 < half);
+  for (const c of [...data.layout.flatMap(i => corners(data.modules[i.id].bounds).map(q => place(i, q))), ...data.fills.flatMap(corners)]) {
+    assert.ok(Math.abs(-c[0]) < half && Math.abs(-c[2]) < half, `outside the area: ${c}`);
+    assert.ok(Math.abs(-c[0] - centre[0]) <= s[0] / 2 + 0.02 && Math.abs(-c[2] - centre[1]) <= s[2] / 2 + 0.02, `outside the turned bounds: ${c}`);
+  }
+});

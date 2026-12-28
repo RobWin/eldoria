@@ -280,12 +280,77 @@ for _, model in root:GetDescendants() do
 end
 check("three gates", doors == 3, doors)
 
+-- yaw 180: layout, footprint and fills turn together about the centre.
+local badYaw, badGround = dwarf.build({ yaw = 90 }), dwarf.ground({ yaw = 90 })
+check(
+	"a yaw of 90 is refused and the build stays",
+	badYaw.ok == false
+		and badGround.ok == false
+		and string.find(badYaw.error, "yaw is 0 or 180", 1, true) ~= nil
+		and world:FindFirstChild("ToyDwarfLandscape") ~= nil,
+	badYaw.error
+)
+local straight = dwarf.ground()
+check(
+	"ground gives the footprint",
+	straight.ok
+		and math.abs(straight.minX - (4500 + data.bounds.p[1] - data.bounds.s[1] / 2)) < 1e-6
+		and math.abs(straight.maxZ - (-6000 + data.bounds.p[3] + data.bounds.s[3] / 2)) < 1e-6,
+	straight.error
+)
+rayBox = { 1e9, -1e9, 1e9, -1e9 }
+local turned = dwarf.build({ yaw = 180 })
+local swing = dwarf.ground({ yaw = 180 })
+check(
+	"the footprint turns about the centre",
+	turned.ok
+		and swing.ok
+		and math.abs(turned.minX + straight.maxX - 9000) < 1e-6
+		and math.abs(turned.maxX + straight.minX - 9000) < 1e-6
+		and math.abs(turned.minZ + straight.maxZ + 12000) < 1e-6
+		and math.abs(turned.maxZ + straight.minZ + 12000) < 1e-6
+		and swing.minX == turned.minX,
+	turned.error
+)
+check(
+	"the turned rays stay in the area",
+	rayBox[1] > 4200 and rayBox[2] < 4800 and rayBox[3] > -6300 and rayBox[4] < -5700,
+	table.concat(rayBox, " ")
+)
+local spun, stray = world.ToyDwarfLandscape, nil
+for _, part in spun:GetDescendants() do
+	if part:IsA("BasePart") and part.Parent.Name == "Fills" then
+		local at = part.CFrame.Position
+		if
+			at.X < turned.minX - 0.05
+			or at.X > turned.maxX + 0.05
+			or at.Z < turned.minZ - 0.05
+			or at.Z > turned.maxZ + 0.05
+		then
+			stray = part.Name
+		end
+	end
+end
+check("the fills stay in the turned footprint", stray == nil, stray)
+local mirrored = nil
+for index, item in data.layout do
+	local model = spun.Modules:GetChildren()[index]
+	local want = CFrame.new(4500, turned.baseY - data.ground, -6000)
+		* CFrame.Angles(0, math.rad(180), 0)
+		* CFrame.new(Vector3.new(table.unpack(item.p)))
+		* CFrame.Angles(0, math.rad(item.yaw), 0)
+	if (model.WorldPivot.Position - want.Position).Magnitude > 0.01 then
+		mirrored = item.id
+	end
+end
+check("every placement is turned about the centre", mirrored == nil, mirrored)
+
 heightAt = function()
 	return nil
 end
 check(
 	"a refused call keeps the old build",
-	dwarf.build().ok == false and world:FindFirstChild("ToyDwarfLandscape") == root
+	dwarf.build().ok == false and world:FindFirstChild("ToyDwarfLandscape") == spun
 )
 local removed = dwarf.remove()
 check(

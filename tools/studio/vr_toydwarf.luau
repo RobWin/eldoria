@@ -8,7 +8,7 @@
 	  T.ground()                   only measures the ground
 	  T.remove()                   removes the folder; T.remove({ library = true }) also ServerStorage.VR_ToyDwarfLib
 
-	OPTIONS x, z (middle of the layout), tolerance (allowed height difference of the ground, default 1.5 studs, at most 2.5).
+	OPTIONS yaw (0 or 180: turns layout, ground footprint and fills about the middle), x, z (middle of the layout), tolerance (allowed height difference of the ground, default 1.5 studs, at most 2.5).
 	Without assetId and library the bundle is taken from ServerStorage.KitToydwarf1 (import by hand).
 
 	MOUNT   ServerStorage._VR_Tools.ToyDwarfData        = tools/studio/vr_toydwarf_data.luau
@@ -269,7 +269,14 @@ local function measure(options)
 	if tolerance > MAX_TOLERANCE then
 		error("tolerance is at most " .. MAX_TOLERANCE .. " studs: the foundations are not deeper", 0)
 	end
+	local yaw = options.yaw or 0
+	if yaw ~= 0 and yaw ~= 180 then
+		error("yaw is 0 or 180", 0)
+	end
 	local box = data.bounds
+	-- A turn of 180 degrees about the centre mirrors the offset of the bounds in x and z.
+	local sign = if yaw == 180 then -1 else 1
+	local offsetX, offsetZ = sign * box.p[1], sign * box.p[3]
 	local halfX, halfZ = box.s[1] / 2 + MARGIN, box.s[3] / 2 + MARGIN
 	local dry, wet = rays(true), rays(false)
 	local low, high, samples, water = nil, nil, 0, 0
@@ -277,9 +284,9 @@ local function measure(options)
 	for i = 0, stepsX do
 		for j = 0, stepsZ do
 			local from = Vector3.new(
-				x + box.p[1] - halfX + 2 * halfX * i / stepsX,
+				x + offsetX - halfX + 2 * halfX * i / stepsX,
 				4000,
-				z + box.p[3] - halfZ + 2 * halfZ * j / stepsZ
+				z + offsetZ - halfZ + 2 * halfZ * j / stepsZ
 			)
 			local hit = workspace:Raycast(from, Vector3.new(0, -8000, 0), dry)
 			if hit == nil then
@@ -314,7 +321,20 @@ local function measure(options)
 			0
 		)
 	end
-	return { baseY = high.y, spread = high.y - low.y, samples = samples, water = water, x = x, z = z }
+	return {
+		baseY = high.y,
+		spread = high.y - low.y,
+		samples = samples,
+		water = water,
+		x = x,
+		z = z,
+		yaw = yaw,
+		-- The layout itself (without the margin), for cutting a terrace.
+		minX = x + offsetX - box.s[1] / 2,
+		maxX = x + offsetX + box.s[1] / 2,
+		minZ = z + offsetZ - box.s[3] / 2,
+		maxZ = z + offsetZ + box.s[3] / 2,
+	}
 end
 
 -- ---------------------------------------------------------------------------------------------- building
@@ -412,6 +432,7 @@ local function assemble(data, lib, ground)
 	root:SetAttribute("Rev", data.rev)
 	root:SetAttribute("BaseY", ground.baseY)
 	local origin = CFrame.new(ground.x, ground.baseY - data.ground, ground.z)
+		* CFrame.Angles(0, math.rad(ground.yaw), 0)
 	local modules = newInstance("Folder", "Modules", root)
 	for _, item in data.layout do
 		local frame = origin * CFrame.new(vec(item.p)) * CFrame.Angles(0, math.rad(item.yaw), 0)
@@ -456,6 +477,11 @@ function M.build(options)
 			baseY = ground.baseY,
 			spread = ground.spread,
 			water = ground.water, -- ground rays that met water first
+			yaw = ground.yaw,
+			minX = ground.minX,
+			maxX = ground.maxX,
+			minZ = ground.minZ,
+			maxZ = ground.maxZ,
 			placements = #data.layout,
 			residual = worst,
 			replaced = previous ~= nil,
