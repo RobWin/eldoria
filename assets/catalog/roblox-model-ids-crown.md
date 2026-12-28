@@ -64,3 +64,21 @@ The uploaded assets contain NO collision (assets/export/*-collision.glb was not 
 | env-crownfence-fence-high | 135576968242739 |
 | env-crownfence-gate | 110935792106982 |
 | env-crownfence-gate-arched | 81060795506343 |
+| env-crownfence-fence-corner | 117762765776193 |
+| env-crownfence-fence-high-half | 115272375054291 |
+
+## House kit (uploaded 2026-12-28, moderation Approved; hut, smithy and barn placed in the Vier Reiche draft, not walk-tested)
+
+| Module | Asset id |
+| --- | --- |
+| env-crownhouse-corner-post | 135556602600212 |
+| env-crownhouse-floor | 128116800319606 |
+| env-crownhouse-gable-end | 112484873632852 |
+| env-crownhouse-roof-bay | 100030088347436 |
+| env-crownhouse-wall-door | 93453882807976 |
+| env-crownhouse-wall-open | 91594027688556 |
+| env-crownhouse-wall-plaster | 122257012023530 |
+| env-crownhouse-wall-stone | 120867865858240 |
+| env-crownhouse-wall-timber-brace | 122939851389148 |
+| env-crownhouse-wall-timber | 110413479514199 |
+| env-crownhouse-wall-window | 120449618281396 |
