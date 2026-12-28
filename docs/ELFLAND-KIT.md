@@ -1,6 +1,6 @@
 # Elf realm landscape kit (`env-elfland-*`)
 
-Status 2026-12-28: **Blender only. Not uploaded, not imported, not placed, not walk-tested in Studio.** The renders were reviewed by the implementing agent; owner review is pending.
+Status 2026-12-28: **Blender only. Not uploaded, not imported, not placed, not walk-tested in Studio; nothing is swapped in Studio.** 55 modules: the 43 of batch 1 plus 12 of batch 2 (gate-arch, hollow-door, moon-ruin-arch, moon-shrine, spirit-totem, fairy-ring, statue-warden, garden-bed, bridge-portal, stair-landing-end, hanger, mound). The renders were reviewed by the implementing agent; owner review is pending.
 
 Chunky blocky toy look (flat bright vertex colours, no texture), the elf counterpart of the human toy nature kit. Elves live only in giant trees: this kit has the trees, the platforms, walkways, stairs, roots, water and glow plants of an elf settlement, and no houses, walls, fences, furniture or normal trees (other teams). Mood: lively sunlit giant-tree forest; no film or book assets or names.
 
@@ -30,7 +30,7 @@ Preview renders (coloured, with a vertex-colour material) go to `%USERPROFILE%\D
 
 ## Snap rules
 
-Sockets (name, type, position, yawDeg) are computed from the generator constants. Two modules join when the types are mates and the world positions coincide (<= 0.5 stud): `trunk-top`/`trunk-bottom`, `trunk-deck`/`trunk-mount` (platforms, stairs, limbs, brackets on the 8 stud grid of the trunk), `ring-end`/`ring-start` (four ring quarters or four stair quarters make a ring or a 32 stud full turn), `walk-end` facing `walk-end` (ring edge, walkway, bridge, deck, stair), `support-tip`/`deck-support` (limb-a or bracket under a deck-32), `crown-mount`/`crown-base`, `rail-mount-8`/`-16`, `gate-mount`. A deck-32 has a `housePad` socket (24 x 24 studs, floor on the gold outline) for another team's house. Giant tree: root base 24 + trunks of 32 + fork 24 + crown 35: 4 trunks give 176 studs to the crown seat and about 211 studs in total, trunk about 28 studs across. Step rise 1 stud, 8 risers per module, walking width >= 10, slope <= 27 degrees at the walking line.
+Sockets (name, type, position, yawDeg) are computed from the generator constants. Two modules join when the types are mates and the world positions coincide (<= 0.5 stud): `trunk-top`/`trunk-bottom`, `trunk-deck`/`trunk-mount` (platforms, stairs, limbs, brackets on the 8 stud grid of the trunk), `ring-end`/`ring-start` (four ring quarters or four stair quarters make a ring or a 32 stud full turn), `walk-end` facing `walk-end` (ring edge, walkway, bridge, deck, stair), `support-tip`/`deck-support` (limb-a or bracket under a deck-32), `crown-mount`/`crown-base`, `rail-mount-8`/`-16`, `gate-mount`, `hang-mount`/`hang-seat`, `bed-end` facing `bed-end`. A deck-32 has a `housePad` socket (24 x 24 studs, floor on the gold outline) for another team's house. Giant tree: root base 24 + trunks of 32 + fork 24 + crown 35: 4 trunks give 176 studs to the crown seat and about 211 studs in total, trunk about 28 studs across. Step rise 1 stud, 8 risers per module, walking width >= 10, slope <= 27 degrees at the walking line.
 
 ## Modules
 
@@ -40,15 +40,24 @@ Triangles per mesh object (body+Neon+Water), size of the whole asset in studs.
 | --- | --- | --- | ---: | --- |
 | `env-elfland-banner-leaf` | 166 | 8.3 x 2.8 x 18.7 | 0 | Green banner with a gold leaf emblem on a wooden pole with a gold finial, 18.7 studs high. |
 | `env-elfland-bridge-arched-32` | 964 | 13.5 x 34.3 x 12.3 | 2 | Arched elven bridge 32 studs long, ivory deck with gold inlay, parapets with gold rail and leaf ornament, finial posts. |
+| `env-elfland-bridge-portal` | 906+36 | 18.8 x 8.0 x 26.8 | 2 | Bridge head portal: 8 stud deck piece with a pointed ivory and gold arch on two pillars over it, two lanterns and a lit leaf; joins ring edges, walkways and bridges. |
 | `env-elfland-bridge-rope-32` | 912 | 11.3 x 34.0 x 9.5 | 2 | Sagging wood-and-rope bridge 32 studs long with leaf bunches on the rails. |
+| `env-elfland-fairy-ring` | 256+380 | 18.5 x 18.5 x 5.5 | 0 | Fairy ring on a moss disc, 19 studs across: eight standing stones with glowing caps, eight glowing mushrooms between them and a big teal mushroom in the middle. |
 | `env-elfland-fern-giant` | 2080 | 22.4 x 17.8 x 3.5 | 0 | Giant fern: ten arching fronds with chunky leaflets, about 20 studs across. |
+| `env-elfland-garden-bed` | 468 | 17.2 x 9.2 x 3.0 | 2 | Raised garden bed frame 16 x 8 studs: wooden boards, ivory capping rail with gold studs, corner posts with gold caps and an empty soil bed (no plants); beds chain end to end. |
+| `env-elfland-gate-arch` | 774+24 | 25.6 x 6.1 x 28.2 | 0 | Ivory and gold pointed gate arch on two pillars, 24 studs wide and 29 high, free passage 15 studs wide and 10 high, two lanterns; replaces ENV-209. |
 | `env-elfland-ground-leaf-litter` | 226 | 8.0 x 8.0 x 0.5 | 0 | Leaf litter ground tile: 8 x 8 studs, 0.5 thick, brown earth with scattered gold, ochre and green leaves. |
 | `env-elfland-ground-moss` | 158 | 8.0 x 8.0 x 0.5 | 0 | Moss ground tile: 8 x 8 studs, 0.5 thick, patchwork of mossy greens, seamless on the 8-stud grid. |
 | `env-elfland-ground-paving-ivory` | 120 | 8.0 x 8.0 x 0.5 | 0 | Ivory paving tile: 8 x 8 studs, four slabs with a gold border line and a gold leaf in the middle, seamless on the 8-stud grid. |
 | `env-elfland-ground-roots` | 258 | 8.0 x 8.0 x 0.6 | 0 | Root ground tile: 8 x 8 studs, dark earth with low roots crossing the tile, seamless on the 8-stud grid (0.1 relief above the 0.5 slab). |
+| `env-elfland-hanger` | 180 | 23.2 x 6.4 x 11.0 | 4 | Hanging support: a gooseneck arm of bark from a trunk, 29 studs long, with a knee brace, an ivory plate and three gold hooks that hold hanging lanterns. |
+| `env-elfland-hollow-door` | 200+12 | 3.8 x 12.8 x 12.7 | 1 | Trunk door piece: pointed wooden frame with a dark hollow panel, gold studs and a lit leaf window, 6 studs wide and 12 high, to mount on a giant tree trunk at deck height. |
 | `env-elfland-lantern-hanging` | 132+12 | 2.4 x 2.4 x 8.3 | 1 | Hanging gold lantern on a chain, glowing glass, about 8 studs long. |
 | `env-elfland-lantern-post` | 158+12 | 3.2 x 3.2 x 13.5 | 0 | Ivory lantern post with gold collar and a warm glowing lantern, 14 studs high. |
 | `env-elfland-moon-pool` | 916+48+6 | 23.2 x 23.2 x 8.2 | 0 | Octagonal moon pool, 24 studs across, ivory rim with gold inlay, four moonstone lamps and a water surface. |
+| `env-elfland-moon-ruin-arch` | 288+96 | 19.0 x 12.4 x 17.7 | 0 | Ruined ivory arch with one broken pillar, fallen blocks, moss and a glowing crescent moon on a pedestal. |
+| `env-elfland-moon-shrine` | 360+44 | 17.7 x 17.7 x 11.6 | 0 | Round three-tier moon shrine, 18 studs across, ivory with gold ring, four posts with moonstones and a glowing moon crystal on a pedestal. |
+| `env-elfland-mound` | 138+40 | 27.4 x 26.6 x 7.6 | 0 | Low grassy mound, 27 studs across and 2.8 high, slopes about 20 degrees with a flat top, rocks at the foot, a small standing stone and two glowing mushrooms. |
 | `env-elfland-mushroom-glow-a` | 112+312 | 13.2 x 10.9 x 8.8 | 0 | Glowing teal mushroom with stepped cap, white spots and three small ones around it. |
 | `env-elfland-mushroom-glow-b` | 84+204 | 12.3 x 8.2 x 10.3 | 0 | Cluster of three violet glowing mushrooms, 9, 5.6 and 3.6 studs high. |
 | `env-elfland-platform-bracket` | 100 | 17.4 x 5.6 x 9.9 | 2 | Curved wooden knee with ivory plates that carries a deck edge from the trunk (14 studs out, 6.5 up). |
@@ -64,9 +73,12 @@ Triangles per mesh object (body+Neon+Water), size of the whole asset in studs.
 | `env-elfland-root-ground-b` | 236 | 25.4 x 20.1 x 6.0 | 0 | Low ground roots B: another set of three roots, different bends. |
 | `env-elfland-rune-stone` | 52+72 | 7.3 x 5.0 x 11.0 | 0 | Standing stone, 11 studs high, with softly glowing runes on its front. |
 | `env-elfland-signpost` | 134 | 7.8 x 3.4 x 11.9 | 0 | Wooden signpost with two arrow boards and a gold leaf finial on a stone foot. |
+| `env-elfland-spirit-totem` | 330+72 | 12.1 x 6.8 x 25.8 | 0 | Carved wooden spirit totem on a stone plinth, 26 studs high: owl-like lower body with wings, leaf-eyed middle, antlered head with glowing teal eyes and a gold leaf crest. |
 | `env-elfland-spring-spout` | 380+12+102 | 11.8 x 24.3 x 11.2 | 0 | Ivory and gold spring: pedestal with a leaf spout, a falling water ribbon and a round basin. |
+| `env-elfland-stair-landing-end` | 528+24 | 12.4 x 6.9 x 14.2 | 1 | Stair landing that ends a stair run: 10 x 6 stud deck on a stone plinth with side curbs and railings, the far end is closed, lanterns on the far posts. |
 | `env-elfland-stair-spiral-quarter` | 776 | 26.3 x 26.3 x 14.6 | 3 | Quarter turn of a spiral stair around the trunk: 8 risers of 1 stud, 12 wide, outer railing; four make one full turn (32 studs). |
 | `env-elfland-stair-straight` | 504 | 12.4 x 16.5 x 13.8 | 2 | Straight stair, 10 wide, 8 risers of 1 stud (rises 8 over 16 studs), ivory risers, wooden treads, gold nosing and railings. |
+| `env-elfland-statue-warden` | 378+24 | 10.4 x 8.1 x 25.4 | 0 | Ivory stone statue of an elf warden (original figure) with spear, leaf shield and a leaf crest helm on a stone plinth, 25 studs high; mossy cloak and teal eyes. |
 | `env-elfland-tree-crown-blossom` | 1140 | 62.5 x 63.4 x 35.7 | 1 | Giant pale pink blossom crown with pink and lilac leaf blocks and small white petal cubes. |
 | `env-elfland-tree-crown-gold` | 732 | 61.4 x 61.7 x 35.8 | 1 | Giant golden-green crown, same shape as the green one with warm yellow-green leaf blocks. |
 | `env-elfland-tree-crown-green` | 732 | 62.0 x 62.4 x 35.5 | 1 | Giant green crown: stepped layers of leaf blocks about 62 studs wide and 34 high. |
@@ -76,11 +88,37 @@ Triangles per mesh object (body+Neon+Water), size of the whole asset in studs.
 | `env-elfland-tree-fork-top` | 412 | 33.0 x 33.0 x 24.7 | 2 | Giant tree fork: the trunk splits into three limbs and a flat crown seat, 24 studs high. |
 | `env-elfland-tree-limb-a` | 156 | 41.5 x 16.7 x 13.3 | 2 | Heavy horizontal limb, about 46 studs, whose tip carries a deck-32 support point. |
 | `env-elfland-tree-limb-b` | 148 | 42.3 x 27.0 x 28.3 | 2 | Rising limb, 34 studs, with a side twig; its tip takes a crown lobe. |
-| `env-elfland-tree-root-base` | 978+24 | 59.0 x 55.5 x 24.6 | 1 | Giant tree root base: flared trunk foot with seven twisting roots, a pointed door recess with lanterns and two steps, about 24 studs high and 60 wide. |
+| `env-elfland-tree-root-base` | 978+24 | 59.0 x 55.5 x 24.6 | 1 | Giant tree root base: flared trunk foot with 11 twisting roots, a pointed door recess with lanterns and two steps, about 24 studs high and 60 wide. |
 | `env-elfland-tree-trunk-a` | 284 | 30.3 x 30.4 x 32.0 | 6 | Giant tree trunk segment A: 32 studs of twisted bark with plates and a burl, 28 studs across; stacks on the 8 stud grid. |
 | `env-elfland-tree-trunk-b` | 284 | 29.8 x 30.4 x 32.0 | 6 | Giant tree trunk segment B: 32 studs, twists the other way than A so stacked trunks look grown rather than extruded. |
 | `env-elfland-vine-hanging` | 432 | 5.9 x 4.9 x 24.8 | 0 | Hanging vine, 24 studs long, with leaf plates and a few pink buds. |
 | `env-elfland-walkway-straight-16` | 840 | 12.9 x 17.1 x 7.0 | 2 | Straight 16 stud wooden walkway, 10 wide, with ivory side beams, gold trim and railings on both sides. |
+
+Batch 2 sockets: `hollow-door` and `hanger` mount on a trunk `trunk-deck` socket (type `trunk-mount`, as limbs do); `bridge-portal` and `stair-landing-end` use `walk-end`; `garden-bed` has two `bed-end` sockets (new type, mates itself, beds chain 16 studs apart); `hanger` has three `hang-seat` sockets (new type) that mate with the existing `hang-mount` of `lantern-hanging` (axis z). `stair-landing-end` has no `stair` key (it is a flat landing). `mound` is category `rock`, walkable (ramp path, slope about 20 degrees) and needs `grounded` in a layout. `hollow-door` reaches only x = 15.4 from the trunk axis so it fits inside the inner walking line (r = 16) of a ring platform; its recess is decoration, not a passage.
+
+Sample layout additions (batch 2): a bridge-portal at the free ring edge of tree A, a landing - straight stair - landing run at (60..82, -30), a hanger on tree A with three hanging lanterns, a hollow-door on the ring of tree D, a gate-arch on the path, two garden beds chained, a mound, and spirit-totem, moon-shrine, moon-ruin-arch, fairy-ring and statue-warden as free standing pieces.
+
+## Old models and their replacements
+
+Nothing is uploaded or swapped in Studio; this table only says which new module could replace an old id once the owner approves. Old models are not deleted. The mapping is by role and not checked piece by piece against Studio.
+
+| Old id | Replacement | Reason / owner |
+| --- | --- | --- |
+| `ENV-209` (gate) | `env-elfland-gate-arch` | same job, pointed arch; landscape kit |
+| `ENV-201` to `ENV-203` (trees, trunks, crowns) | `env-elfland-tree-*` (root-base, trunk-a/b, fork-top, crowns, lobes) | giant tree set; landscape kit |
+| `ENV-204`, `ENV-205`, `ENV-207` (platforms, bridge, stair) | `env-elfland-platform-*`, `bridge-*`, `stair-*`, `walkway-*` | landscape kit |
+| `ENV-206`, `ENV-208` (props) | `env-elfland-lantern-*`, `banner-leaf`, `signpost`, `rune-stone` where the old piece was such a prop, otherwise none | landscape kit |
+| `ENV-210` | none | no real replacement built; vegetation session |
+| `env-elfkit-*` houses, walls | none | buildings session |
+| `env-elfkit-bridge-portal`, `-hanger`, `-mound-*`, `-lantern-*`, `-bracket*`, `-canopy-*` | `bridge-portal`, `hanger`, `mound`, `lantern-*`, `platform-bracket`, `tree-crown-*` | landscape kit |
+| `env-surprise-elf-hollow-tree-door` | `env-elfland-hollow-door` | landscape kit |
+| `env-surprise-elf-canopy-platform`, `-rope-bridge` | `env-elfland-platform-deck-*`, `bridge-rope-32` | landscape kit |
+| `env-surprise-elf-*` houses and furniture | none | buildings session |
+| `env-sharedkit-*` | none | shared kit, not elf landscape; buildings session |
+| `placeholder-elf` moon-pool | `env-elfland-moon-pool`, `moon-shrine` | landscape kit |
+| `placeholder-elf` garden | `env-elfland-garden-bed` (frame only, no plants) | landscape kit; plants: vegetation session |
+| `placeholder-elf` statue | `env-elfland-statue-warden` | landscape kit |
+| `slimtree`, `slimtree-foot`, `root-portal` | none | no real replacement built; vegetation session (trees), mountains session (portal) |
 
 ## Sample scene
 

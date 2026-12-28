@@ -55,6 +55,9 @@ def build_layout():
     def add(name, aid, pos, yaw, **kw):
         items.append({"name": name, "id": P + aid if not aid.startswith(("env-", "scene-")) else aid, "pos": [round(v, 3) for v in pos], "yaw": round(yaw, 3), **kw})
 
+    def sock_list(aid, typ):
+        return [s for s in sp[P + aid]["sockets"] if s["type"] == typ]
+
     def J(a, sa, b, sb):
         joints.append([a, sa, b, sb])
 
@@ -243,6 +246,33 @@ def build_layout():
     for k, x in enumerate((-160, -80, 0, 80, 160)):
         ext.append({"name": f"cliff{k}", "kind": "mountains", "file": "ENV-602-cliff_wall.glb", "pos": [x, 330, 0.0], "yaw": 0, "scale": 5.0, "external": True})
     ext.append({"name": "waterfall", "kind": "mountains", "file": "ENV-608-waterfall.glb", "pos": [0, 320, 0.0], "yaw": 0, "scale": 4.0, "external": True})
+    # batch 2 modules (compose proof): portal, landings with a stair, hanger with lanterns, door, gate, beds and free standing pieces
+    ax, ay = trees["A"][:2]
+    pc = Vector((ax, ay, GZ + 32)) + Vector((math.cos(math.radians(225)), math.sin(math.radians(225)), 0)) * (K.RING_OUT + 4)
+    add("A.portal", "bridge-portal", tuple(pc), 225 - 90)
+    J(rA[180], "out", "A.portal", "s")
+    add("foot.landing", "stair-landing-end", (60, -30, GZ), 90, grounded=True)
+    add("foot.stair", "stair-straight", (63, -30, GZ), -90)
+    J("foot.landing", "in", "foot.stair", "bottom")
+    add("top.landing", "stair-landing-end", (82, -30, GZ + 8), -90)
+    J("foot.stair", "top", "top.landing", "in")
+    add("A.hanger", "hanger", (ax, ay, GZ + 48), 300)
+    J("A.t0", "mount-24", "A.hanger", "mount")
+    for s in sock_list("hanger", "hang-seat"):
+        w = world("A.hanger", s["name"])
+        add("A.hl" + s["name"], "lantern-hanging", tuple(w), 0)
+        J("A.hanger", s["name"], "A.hl" + s["name"], "hang")
+    dx, dy = trees["D"][:2]
+    add("D.door", "hollow-door", (dx, dy, GZ + 32), 300)
+    J("D.t0", "mount-8", "D.door", "mount")
+    add("gateP", "gate-arch", (0, -46, GZ), 0)
+    add("bed1", "garden-bed", (-40, -44, GZ), 0)
+    add("bed2", "garden-bed", (-24, -44, GZ), 0)
+    J("bed1", "end-e", "bed2", "end-w")
+    add("mound1", "mound", (90, 0, GZ), 0, grounded=True)
+    for nm, aid, (x, y), yw in (("totem", "spirit-totem", (-56, -22), 20), ("shrine", "moon-shrine", (-72, -62), 0), ("ruin", "moon-ruin-arch", (-64, -96), 15),
+                                ("fairy", "fairy-ring", (56, -96), 0), ("warden", "statue-warden", (-14, -72), 0)):
+        add(nm, aid, (x, y, GZ), yw)
     return {"version": 1, "groundZ": GZ, "note": "Sample elf giant-tree settlement. items: kit modules (pos in studs, yaw in degrees about Z, applied as translate x Rz); joints: [itemA, socketA, itemB, socketB] that must coincide; external: pieces from other worktrees (skipped with a warning when the file is missing).",
             "items": items, "joints": joints, "external": ext}
 

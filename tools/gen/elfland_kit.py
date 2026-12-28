@@ -1284,6 +1284,420 @@ def build_tile_paving(rng):
     return b
 
 
+# ------------------------------------------------------------------ h) batch 2: gate, ruin, shrine, totem, ring, statue, garden, portal, landing, hanger, mound
+def arc_band(part, cx, cz, r0, r1, a0, a1, n, y0, y1, cols):
+    """Band between two radii around (cx, cz) in the XZ plane, split into n convex blocks, y from y0 to y1 (front is -Y)."""
+    for i in range(n):
+        t0, t1 = a0 + (a1 - a0) * i / n, a0 + (a1 - a0) * (i + 1) / n
+
+        def pts(y):
+            return [Vector((cx + r * math.cos(t), y, cz + r * math.sin(t))) for r, t in ((r0, t0), (r1, t0), (r1, t1), (r0, t1))]
+        part.solid(pts(y0), pts(y1), cols, tint=1.04 if i % 2 else 0.97)
+
+
+def ogive_band(part, w, zs, t, y0, y1, cols, n=6, trim=None):
+    """Pointed (two-centre) arch: centre line from x = -w to x = +w at height zs, band thickness t, apex on x = 0.
+    The right arc is 0.04 thicker in y, so the two arcs never share a plane where they cross at the apex; the optional
+    gold trim is a thin stripe on the middle of the band (front and back, every arc in its own plane).
+    Returns the height of the centre line at the apex."""
+    R = 1.5 * w
+    c = R - w
+    ap = math.acos(-c / R)
+    arc_band(part, c, zs, R - t / 2, R + t / 2, math.pi, ap, n, y0, y1, cols)
+    arc_band(part, -c, zs, R - t / 2, R + t / 2, 0.0, math.pi - ap, n, y0 - 0.04, y1 + 0.04, cols)
+    if trim:
+        for a_c, a0_, a1_, f0, f1, k0, k1 in ((c, math.pi, ap, y0 - 0.12, y0, y1, y1 + 0.12),
+                                              (-c, 0.0, math.pi - ap, y0 - 0.16, y0 - 0.04, y1 + 0.04, y1 + 0.16)):
+            arc_band(part, a_c, zs, R - 0.3, R + 0.3, a0_, a1_, n, f0, f1, trim)
+            arc_band(part, a_c, zs, R - 0.3, R + 0.3, a0_, a1_, n, k0, k1, trim)
+    return zs + math.sqrt(R * R - c * c)
+
+
+def lantern_at(b, x, y, z0, size=0.6, height=1.4, name="lamp", rng_studs=26):
+    m = T(x, y, 0.0, 0.0)
+    with b.body.at(m), b.neon.at(m):
+        lantern_cage(b, z0, size, height)
+    b.light(name, (x, y, z0 + 0.4 + height / 2), LAMP_COLOR, rng_studs, 0.8)
+
+
+def diamond(part, cx, cz, hw, hh, y0, y1, cols):
+    prism_xz(part, [(cx, cz + hh), (cx + hw, cz), (cx, cz - hh), (cx - hw, cz)], y0, y1, cols)
+
+
+def ogive_pillar(p, x, zs, half=1.6):
+    box(p, x - half - 1.1, -half - 0.9, 0, x + half + 1.1, half + 0.9, 1.0, IVORY_D)
+    box(p, x - half, -half, 1.0, x + half, half, zs - 0.9, IVORY)
+    for z in (3.2, zs - 2.4):
+        box(p, x - half - 0.15, -half - 0.15, z, x + half + 0.15, half + 0.15, z + 0.45, GOLD)
+    box(p, x - half - 0.4, -half - 0.4, zs - 0.9, x + half + 0.4, half + 0.4, zs, IVORY_D)
+
+
+def build_gate_arch(rng):
+    b = Build()
+    p = b.body
+    W, ZS, T_ = 9.5, 10.0, 3.6
+    for sx in (-1, 1):
+        ogive_pillar(p, sx * W, ZS)
+    ap = ogive_band(p, W, ZS, T_, -1.8, 1.8, IVORY, 6, GOLD)
+    obox(p, Vector((0, 0, ap + 1.4)), (1.1, 1.0, 1.5), Matrix.Rotation(math.radians(45), 3, "Y"), GOLD)
+    pyramid(p, 0, 0, ap + 3.2, 0.6, ap + 4.8, 4, GOLD, math.pi / 4)
+    for sx in (-1, 1):                                                      # lanterns on brackets at the pillar fronts
+        beam(p, Vector((sx * W, -1.5, 7.4)), Vector((sx * W, -2.8, 7.4)), 0.2, GOLD)
+        lantern_at(b, sx * W, -2.8, 4.9, 0.6, 1.4, "lamp-l" if sx < 0 else "lamp-r")
+    for k, sx in enumerate((-1, 1)):
+        block(p, sx * (W + 2.4), -1.2, 1.0, 1.6, 1.4, 0.9, (MOSS, MOSS_D)[k], rng, taper=0.8, yaw_deg=20, jit=0.03)
+    b.walkpath("passage", "clearance", [(0, -3), (0, 3)], 12.0, minHeadroom=5.5)
+    for sx in (-1, 1):
+        b.proxy("Box", "pillar-" + ("l" if sx < 0 else "r"), [4.4, 4.0, ZS], [sx * W, 0, ZS / 2])
+    b.extra["collisionNote"] = "two box proxies on the pillars; the arch above the passage (free height 10 studs, 15.4 wide) and the lanterns are NOT collidable"
+    return b
+
+
+def build_hollow_door(rng):
+    b = Build()
+    p, nn = b.body, b.neon
+    X0 = 14.6                                    # plane of the dark panel, outside the 28 stud trunk (r 14, ridges 14.45)
+    M = T(X0, 0, 0, 90)                          # local -Y (front) becomes +X, away from the trunk
+    # everything stays inside the circle r = 16 around the trunk axis (the inner walking line of a ring platform), so the door can stand on a ring deck
+    with p.at(M), nn.at(M):
+        prism_xz(p, [(-4.6, 0), (4.6, 0), (4.6, 7.0), (0, 11.9), (-4.6, 7.0)], 0.7, 3.0, BARK_D)               # backing, reaches into the trunk
+        prism_xz(p, [(-3.0, 0.5), (3.0, 0.5), (3.0, 6.4), (0, 10.8), (-3.0, 6.4)], 0.0, 0.7, DARK, tint=0.8)    # dark hollow panel, 0.7 stud behind the frame
+        box(p, -6.4, 0.0, 0, 6.4, 0.7, 0.5, IVORY_D)
+        box(p, -3.9, -0.66, -0.02, 3.9, 0.0, 0.25, IVORY)
+        for sx in (-1, 1):
+            box(p, sx * 3.55 - 0.6, -0.7, -0.04, sx * 3.55 + 0.6, 0.7, 6.5, WOOD_D)
+            for z in (2.3, 4.3):
+                box(p, sx * 3.55 - 0.3, -0.82, z, sx * 3.55 + 0.3, -0.7, z + 0.5, GOLD)
+        beam(p, Vector((-3.55, -0.2, 6.4)), Vector((3.55, -0.2, 6.4)), 0.4, WOOD)
+        beam(p, Vector((-3.55, -0.22, 6.4)), Vector((0, -0.22, 11.3)), 0.5, WOOD)
+        beam(p, Vector((3.55, -0.25, 6.4)), Vector((0, -0.25, 11.3)), 0.5, WOOD_L)
+        obox(p, Vector((0, -0.25, 11.7)), (0.6, 0.4, 0.8), Matrix.Rotation(math.radians(45), 3, "Y"), GOLD)
+        diamond(nn, 0, 8.4, 1.1, 1.5, -0.3, 0.15, GLOW_GOLD)
+        for k, sx in enumerate((-1, 1)):
+            block(p, sx * 3.55, 0.0, 6.5, 1.2, 1.0, 0.4, (MOSS, MOSS_D)[k], rng, taper=0.8, yaw_deg=15, jit=0.03)
+    b.light("door-glow", (X0 + 0.8, 0, 8.4), LAMP_COLOR, 24, 0.8)
+    b.socket("mount", "trunk-mount", (0, 0, 0), axis="z", note="mounts on a trunk mount socket (8 stud grid) at deck height; the door faces +X, away from the trunk axis")
+    b.proxy("Box", "frame-l", [1.8, 1.4, 6.5], [X0, -3.55, 3.25])
+    b.proxy("Box", "frame-r", [1.8, 1.4, 6.5], [X0, 3.55, 3.25])
+    b.extra["collisionNote"] = "two jamb boxes; the door is a decorative recess of 0.7 stud depth, NOT a passage, there is no interior; frame, lintel and window are NOT collidable"
+    return b
+
+
+def build_moon_ruin_arch(rng):
+    b = Build()
+    p, nn = b.body, b.neon
+    ZS, X = 9.5, 6.5
+    box(p, -X - 2.6, -2.4, 0, -X + 2.6, 2.4, 1.0, STONE)
+    box(p, -X - 1.7, -1.7, 1.0, -X + 1.7, 1.7, ZS - 0.8, IVORY)
+    box(p, -X - 1.85, -1.85, 3.0, -X + 1.85, 1.85, 3.45, GOLD)
+    box(p, -X - 2.0, -2.0, ZS - 0.8, -X + 2.0, 2.0, ZS, IVORY_D)
+    box(p, X - 2.6, -2.4, 0, X + 2.6, 2.4, 1.0, STONE)                      # right pillar, broken at 5.6 with a stepped stump
+    box(p, X - 1.7, -1.7, 1.0, X + 1.7, 1.7, 4.4, IVORY)
+    box(p, X - 1.85, -1.85, 3.0, X + 1.85, 1.85, 3.45, GOLD)
+    box(p, X - 1.7, -1.7, 4.4, X + 1.7, 0.2, 5.6, IVORY)
+    box(p, X - 0.4, -0.9, 5.6, X + 1.7, 0.2, 6.4, IVORY_D)
+    arc_band(p, 0, ZS, X - 1.7, X + 1.7, math.pi, math.radians(96), 5, -1.7, 1.7, IVORY)      # the left half of the round arch survives
+    for i, (x, y, w, d, h, yw) in enumerate(((5.0, -4.4, 3.0, 2.0, 1.7, 22), (8.6, -3.6, 2.4, 1.8, 1.4, 35), (2.4, -6.4, 2.2, 1.6, 1.2, 10), (-1.0, 3.6, 2.6, 1.8, 1.5, 40))):
+        block(p, x, y, 0.0, w, d, h, (IVORY_D, STONE)[i % 2], rng, taper=0.85, yaw_deg=1.0 + yw, jit=0.04)
+    for k, (x, y, z, w, d) in enumerate(((-X, -0.8, ZS, 2.0, 1.6), (-X + 0.8, 0.9, ZS, 1.6, 1.2), (X - 1.0, -1.0, 5.6, 1.0, 0.8))):
+        block(p, x, y, z, w, d, 0.5, (MOSS, MOSS_D)[k % 2], rng, taper=0.8, yaw_deg=10, jit=0.03)
+    box(p, -1.9, -1.9, 0, 1.9, 1.9, 2.2, IVORY_D)                                           # pedestal of the crescent
+    box(p, -2.05, -2.05, 1.0, 2.05, 2.05, 1.3, GOLD)
+    cx, cz, R = 1.4, 5.9, 3.3
+    n = 8
+    box(p, 0.3, -0.35, 2.2, 1.4, 0.35, 3.0, GOLD)                                            # stem from the pedestal to the lower tip
+    for i in range(n):                                                                       # glowing upright crescent opening to +X, the tips taper to nothing
+        t0, t1 = math.radians(100 + 160 * i / n), math.radians(100 + 160 * (i + 1) / n)
+        wd = lambda t: 1.5 * math.sin(math.pi * (t - math.radians(100)) / math.radians(160)) + 0.12
+
+        def pts(y):
+            return [Vector((cx + R * math.cos(t), y, cz + R * math.sin(t))) for t in (t0, t1)] + [Vector((cx + (R - wd(t)) * math.cos(t), y, cz + (R - wd(t)) * math.sin(t))) for t in (t1, t0)]
+        nn.solid(pts(-0.5), pts(0.5), GLOW_MOON)
+    b.light("crescent", (cx, 0, cz), (0.7, 0.85, 1.0), 30, 0.8)
+    b.proxy("Box", "pillar-l", [4.0, 4.0, ZS], [-X, 0, ZS / 2])
+    b.proxy("Box", "pillar-r", [4.0, 4.0, 5.6], [X, 0, 2.8])
+    b.extra["collisionNote"] = "box proxies on the two pillars; crescent, fallen blocks and moss are NOT collidable; the arch is open underneath"
+    return b
+
+
+def build_moon_shrine(rng):
+    b = Build()
+    p, nn = b.body, b.neon
+    ya = math.pi / 8
+    column(p, 0, 0, 0, 0.7, 9.2, 8.8, 8, IVORY_D, yaw=ya)
+    column(p, 0, 0, 0.25, 0.45, 9.28, 9.28, 8, GOLD, yaw=ya)
+    column(p, 0, 0, 0.7, 1.4, 7.2, 6.9, 8, IVORY, yaw=ya)
+    column(p, 0, 0, 1.4, 2.1, 5.2, 4.9, 8, IVORY_D, yaw=ya)
+    column(p, 0, 0, 2.1, 4.2, 1.9, 1.5, 8, IVORY, yaw=ya)
+    column(p, 0, 0, 4.2, 4.7, 2.05, 2.05, 8, GOLD, yaw=ya)
+    pyramid(nn, 0, 0, 5.6, 1.9, 11.6, 6, GLOW_MOON)
+    nn.solid(ring(0, 0, 5.6, 1.9, 1.9, 6), Vector((0, 0, 4.7)), GLOW_MOON, apex=True)
+    for k in range(4):
+        q = apt(6.0, 45 + 90 * k)
+        box(p, q.x - 0.7, q.y - 0.7, 1.4, q.x + 0.7, q.y + 0.7, 7.0, IVORY)
+        box(p, q.x - 0.9, q.y - 0.9, 7.0, q.x + 0.9, q.y + 0.9, 7.4, GOLD)
+        pyramid(nn, q.x, q.y, 7.4, 0.62, 9.3, 4, GLOW_MOON, math.pi / 4)
+        m = apt(6.3, 45 + 90 * k + 28)
+        block(p, m.x, m.y, 1.4, 1.6, 1.4, 0.35, (MOSS, MOSS_D)[k % 2], rng, taper=0.8, yaw_deg=20, jit=0.02)
+        e = apt(8.0, 90 * k)
+        block(p, e.x, e.y, 0.7, 1.6, 1.4, 0.3, (MOSS_D, MOSS)[k % 2], rng, taper=0.8, yaw_deg=25, jit=0.02)
+    b.light("moonstone", (0, 0, 8.0), (0.7, 0.85, 1.0), 38, 0.8)
+    b.proxy("Hull", "tiers", [18.4, 18.4, 2.1], [0, 0, 1.05])
+    b.proxy("Box", "pedestal", [4.0, 4.0, 4.7], [0, 0, 2.35])
+    b.extra["collisionNote"] = "tier hull and pedestal box; the four posts and the crystal are NOT collidable"
+    return b
+
+
+def build_spirit_totem(rng):
+    b = Build()
+    p, nn = b.body, b.neon
+    box(p, -3.4, -3.4, 0, 3.4, 3.4, 1.2, STONE)
+    box(p, -2.7, -2.7, 1.2, 2.7, 2.7, 2.0, IVORY_D)
+    box(p, -2.85, -2.85, 1.55, 2.85, 2.85, 1.8, GOLD)
+    box(p, -2.3, -2.0, 2.0, 2.3, 2.0, 8.0, WOOD_D)                                           # lower body with wings and a beak
+    for sx in (-1, 1):
+        obox(p, Vector((sx * 3.0, 0.2, 5.4)), (0.45, 1.5, 2.9), Matrix.Rotation(math.radians(-sx * 14), 3, "Y"), WOOD, taper=0.8)
+        box(nn, sx * 1.1 - 0.5, -2.15, 5.0, sx * 1.1 + 0.5, -1.95, 6.2, GLOW_TEAL)
+    box(p, -0.55, -3.3, 3.5, 0.55, -2.0, 4.8, WOOD_L)
+    box(p, -0.4, -3.45, 3.5, 0.4, -3.3, 4.2, GOLD)
+    box(p, -2.45, -2.15, 7.6, 2.45, 2.15, 8.0, GOLD)
+    box(p, -2.0, -1.8, 8.0, 2.0, 1.8, 13.2, WOOD)                                            # middle body with leaf eyes
+    diamond(nn, -0.95, 11.0, 0.7, 1.3, -1.97, -1.75, GLOW_TEAL)
+    diamond(nn, 0.95, 11.0, 0.7, 1.3, -1.97, -1.75, GLOW_TEAL)
+    diamond(p, 0, 9.4, 0.6, 0.9, -1.95, -1.8, GOLD)
+    for sx in (-1, 1):
+        box(p, sx * 2.0 - (0 if sx > 0 else 0.3), -0.8, 8.8, sx * 2.0 + (0.3 if sx > 0 else 0), 0.8, 13.0, BANNER)
+    box(p, -1.7, -1.6, 13.2, 1.7, 1.6, 18.0, WOOD_L)                                         # head
+    for sx in (-1, 1):
+        box(nn, sx * 0.75 - 0.4, -1.75, 15.5, sx * 0.75 + 0.4, -1.6, 16.3, GLOW_TEAL)
+    box(p, -0.7, -1.7, 14.0, 0.7, -1.6, 14.6, DARK)
+    box(p, -1.85, -1.75, 13.0, 1.85, 1.75, 13.4, GOLD)
+    pyramid(p, 0, 0, 18.0, 2.3, 20.6, 4, WOOD_D, math.pi / 4)
+    for sx in (-1, 1):                                                                       # antlers
+        beam(p, Vector((sx * 1.4, 0, 17.6)), Vector((sx * 3.2, 0, 20.6)), 0.4, BARK_L)
+        beam(p, Vector((sx * 3.2, 0, 20.6)), Vector((sx * 4.6, 0, 24.2)), 0.35, BARK_L, taper=0.8)
+        beam(p, Vector((sx * 3.4, 0, 21.0)), Vector((sx * 6.0, 0, 21.8)), 0.3, BARK_L, taper=0.8)
+        beam(p, Vector((sx * 4.0, 0, 22.6)), Vector((sx * 2.4, 0, 25.0)), 0.28, BARK_L, taper=0.8)
+    prism_xz(p, [(0, 20.0), (1.0, 22.2), (0, 25.8), (-1.0, 22.2)], -0.3, 0.3, GOLD)
+    for k, sx in enumerate((-1, 1)):
+        block(p, sx * 3.05, -1.0, 1.2, 0.6, 1.4, 0.4, (MOSS, MOSS_D)[k], rng, taper=0.8, yaw_deg=10, jit=0.02)
+    b.light("eyes", (0, -2.6, 8.0), (0.5, 1.0, 0.9), 22, 0.5)
+    b.proxy("Box", "plinth-and-body", [6.8, 6.8, 8.0], [0, 0, 4.0])
+    b.extra["collisionNote"] = "one box proxy on plinth and lower body; antlers, wings and banners are NOT collidable"
+    return b
+
+
+def build_fairy_ring(rng):
+    b = Build()
+    p, nn = b.body, b.neon
+    column(p, 0, 0, 0, 0.35, 9.6, 9.2, 12, MOSS, yaw=math.pi / 12)
+    hs = (3.4, 2.4, 4.2, 2.8, 3.6, 2.2, 4.0, 3.0)
+    for k in range(8):
+        a = 45 * k + 10
+        q = apt(7.4, a)
+        h = hs[k]
+        obox(p, Vector((q.x, q.y, 0.35 + h / 2)), (1.1, 0.8, h / 2), rz(a + 90), (STONE, IVORY_D)[k % 2], tint=rng.uniform(0.95, 1.06), taper=0.78)
+        pyramid(nn, q.x, q.y, 0.35 + h, 0.5, 0.35 + h + 0.95, 4, GLOW_TEAL if k % 2 else GLOW_VIOLET, math.pi / 4)
+        c = apt(7.4, a + 22.5)
+        box(p, c.x - 0.25, c.y - 0.25, 0.35, c.x + 0.25, c.y + 0.25, 1.1, STEM)
+        column(nn, c.x, c.y, 1.1, 1.65, 0.85, 0.55, 6, GLOW_VIOLET if k % 2 else GLOW_TEAL)
+    for k in range(12):
+        q = apt(4.3, 30 * k + 7)
+        obox(nn, Vector((q.x, q.y, 0.41)), (0.9, 0.2, 0.06), rz(30 * k + 97), GLOW_MOON)
+    column(p, 0, 0, 0.35, 2.7, 0.9, 0.7, 6, STEM)
+    column(nn, 0, 0, 2.7, 3.7, 2.3, 1.2, 8, GLOW_TEAL, yaw=math.pi / 8)
+    b.light("ring", (0, 0, 3.0), (0.4, 1.0, 0.9), 30, 0.6)
+    b.extra["collisionNote"] = "no collision: CanCollide false (decor on the ground; the stones are small enough to walk around)"
+    return b
+
+
+def build_statue_warden(rng):
+    b = Build()
+    p, nn = b.body, b.neon
+    box(p, -4.0, -4.0, 0, 4.0, 4.0, 1.2, STONE)
+    box(p, -3.2, -3.2, 1.2, 3.2, 3.2, 3.0, IVORY_D)
+    box(p, -3.35, -3.35, 2.1, 3.35, 3.35, 2.45, GOLD)
+    z0 = 3.0
+    for sx in (-1, 1):
+        box(p, sx * 0.95 - 0.9, -1.1, z0, sx * 0.95 + 0.9, 1.5, z0 + 0.9, IVORY_D)                  # boots
+        box(p, sx * 0.95 - 0.75, -0.9, z0 + 0.9, sx * 0.95 + 0.75, 0.9, z0 + 4.8, IVORY, taper=0.92)   # legs
+    box(p, -2.1, -1.2, z0 + 4.4, 2.1, 1.2, z0 + 6.6, IVORY_D)                                       # kilt
+    box(p, -2.2, -1.25, z0 + 6.4, 2.2, 1.25, z0 + 7.0, GOLD)                                        # belt
+    box(p, -2.0, -1.2, z0 + 7.0, 2.0, 1.2, z0 + 12.0, IVORY, taper=1.12)                            # chest
+    diamond(p, 0, z0 + 9.4, 0.9, 1.3, -1.45, -1.2, GOLD)
+    for sx in (-1, 1):
+        box(p, sx * 2.8 - 0.9, -1.3, z0 + 10.4, sx * 2.8 + 0.9, 1.3, z0 + 12.4, IVORY_D)            # pauldrons
+        box(p, sx * 2.8 - 0.95, -1.35, z0 + 10.4, sx * 2.8 + 0.95, 1.35, z0 + 10.7, GOLD)
+    box(p, 2.2, -0.75, z0 + 7.2, 3.4, 0.75, z0 + 10.4, IVORY)                                       # right arm holds the spear
+    box(p, 2.2, -2.4, z0 + 7.2, 3.4, -0.75, z0 + 8.6, IVORY_D)
+    beam(p, Vector((3.0, -1.7, z0 + 0.4)), Vector((3.0, -1.7, z0 + 20.0)), 0.3, WOOD_D)
+    pyramid(p, 3.0, -1.7, z0 + 20.0, 0.55, z0 + 22.4, 4, GOLD, math.pi / 4)
+    box(p, -3.4, -0.75, z0 + 7.2, -2.2, 0.75, z0 + 10.4, IVORY)                                     # left arm carries the shield
+    box(p, -3.4, -1.95, z0 + 8.0, -2.2, -0.75, z0 + 9.2, IVORY_D)
+    prism_xz(p, [(-4.1, z0 + 12.4), (-1.9, z0 + 8.5), (-4.1, z0 + 4.3), (-6.3, z0 + 8.5)], -2.35, -1.95, GOLD)
+    prism_xz(p, [(-4.1, z0 + 11.7), (-2.6, z0 + 8.5), (-4.1, z0 + 5.0), (-5.6, z0 + 8.5)], -2.55, -2.35, IVORY)
+    diamond(p, -4.1, z0 + 8.5, 0.55, 0.9, -2.65, -2.55, GOLD)
+    box(p, -1.3, -1.2, z0 + 12.0, 1.3, 1.2, z0 + 15.0, IVORY_D)                                     # head and helm
+    box(p, -1.45, -1.35, z0 + 13.7, 1.45, 1.35, z0 + 15.3, IVORY, taper=0.95)
+    box(p, -1.5, -1.4, z0 + 13.5, 1.5, 1.4, z0 + 13.8, GOLD)
+    for sx in (-1, 1):
+        box(nn, sx * 0.55 - 0.3, -1.33, z0 + 12.9, sx * 0.55 + 0.3, -1.2, z0 + 13.3, GLOW_TEAL)
+    prism_xz(p, [(0, z0 + 14.9), (0.8, z0 + 16.9), (0, z0 + 18.7), (-0.8, z0 + 16.9)], -0.25, 0.25, GOLD)
+    box(p, -2.3, 1.2, z0 + 6.0, 2.3, 1.8, z0 + 11.6, MOSS_D)                                        # moss-grown cloak behind
+    for k, (x, y, w, d) in enumerate(((-3.6, -2.0, 0.8, 1.4), (3.6, 1.5, 0.8, 1.4), (-1.0, 3.6, 1.4, 0.8))):
+        block(p, x, y, 1.2, w, d, 0.4, (MOSS, MOSS_D)[k % 2], rng, taper=0.8, yaw_deg=10, jit=0.02)
+    b.light("eyes", (0, -2.2, z0 + 13.1), (0.5, 1.0, 0.9), 14, 0.4)
+    b.proxy("Box", "plinth", [8.0, 8.0, 3.0], [0, 0, 1.5])
+    b.proxy("Box", "figure", [6.0, 4.0, 15.0], [0, 0, z0 + 7.5])
+    b.extra["collisionNote"] = "plinth box and one body box; spear, shield and cloak are NOT collidable"
+    return b
+
+
+def build_garden_bed(rng):
+    b = Build()
+    p = b.body
+    L, Wd, H = 16.0, 8.0, 1.8
+    h, w = L / 2, Wd / 2
+    box(p, -h, -w, 0, h, -w + 0.8, H, (WOOD_D, WOOD, WOOD_D))                               # long boards
+    box(p, -h, w - 0.8, 0, h, w, H, (WOOD_D, WOOD, WOOD_D))
+    box(p, -h, -w + 0.8, 0, -h + 0.8, w - 0.8, H, (WOOD_D, WOOD_L, WOOD_D))                 # end boards
+    box(p, h - 0.8, -w + 0.8, 0, h, w - 0.8, H, (WOOD_D, WOOD_L, WOOD_D))
+    box(p, -h + 0.8, -w + 0.8, 0.2, h - 0.8, w - 0.8, 1.45, SOIL)                           # soil, below the rim
+    for k in range(14):                                                                      # clods
+        x, y = rng.uniform(-h + 1.8, h - 1.8), rng.uniform(-w + 1.5, w - 1.5)
+        block(p, x, y, 1.45, rng.uniform(0.8, 1.4), rng.uniform(0.8, 1.2), 0.2 + 0.013 * k, SOIL, rng, taper=0.8, yaw_deg=30, jit=0.02)
+    for sy in (-1, 1):                                                                       # ivory capping rails with gold studs on the boards
+        y0, y1 = (-w - 0.15, -w + 0.95) if sy < 0 else (w - 0.95, w + 0.15)
+        box(p, -h - 0.15, y0, H, h + 0.15, y1, H + 0.4, IVORY)
+        for i in range(4):
+            x = -h + 2.0 + i * 4.0
+            obox(p, Vector((x, sy * w, 0.9)), (0.45, 0.06, 0.45), Matrix.Rotation(math.radians(45), 3, "Y"), GOLD)
+    for sx in (-1, 1):
+        box(p, sx * h - (0.95 if sx > 0 else 0.15), -w + 0.95, H, sx * h + (0.15 if sx > 0 else 0.95), w - 0.95, H + 0.4, IVORY)
+        for sy in (-1, 1):
+            box(p, sx * (h - 0.1) - 0.55, sy * (w - 0.1) - 0.55, -0.02, sx * (h - 0.1) + 0.55, sy * (w - 0.1) + 0.55, H + 0.7, WOOD_D)
+            box(p, sx * (h - 0.1) - 0.7, sy * (w - 0.1) - 0.7, H + 0.7, sx * (h - 0.1) + 0.7, sy * (w - 0.1) + 0.7, H + 1.2, GOLD)
+    b.socket("end-w", "bed-end", (-h, 0, 0), yaw=180, note="another garden-bed joins here (rows of beds)")
+    b.socket("end-e", "bed-end", (h, 0, 0), yaw=0, note="another garden-bed joins here (rows of beds)")
+    b.proxy("Box", "bed", [L + 0.3, Wd + 0.3, H + 1.2], [0, 0, (H + 1.2) / 2])
+    b.extra["collisionNote"] = "one box proxy for the whole bed; the frame only, no plants and no soil collision"
+    return b
+
+
+def build_bridge_portal(rng):
+    b = Build()
+    p, nn = b.body, b.neon
+    L, W = 8.0, BRIDGE_W
+    for i in range(int(L)):
+        box(p, -W / 2, -L / 2 + i, -1.0, W / 2, -L / 2 + i + 1, 0.0, (WOOD_D, (WOOD, WOOD_L)[i % 2], WOOD_D), tint=rng.uniform(0.97, 1.04))
+    for sx in (-1, 1):
+        x0, x1 = (W / 2, W / 2 + 1.2) if sx > 0 else (-W / 2 - 1.2, -W / 2)
+        box(p, x0, -L / 2, -2.6, x1, L / 2, 0.25, IVORY)
+        gx = x1 if sx > 0 else x0
+        box(p, gx - (0 if sx > 0 else 0.25), -L / 2, -1.8, gx + (0.25 if sx > 0 else 0), L / 2, -1.0, GOLD)
+    for y in (-2.5, 2.5):
+        beam(p, Vector((-W / 2 + 0.5, y, -1.0)), Vector((W / 2 - 0.5, y, -1.0)), 0.55, WOOD_D)
+    PX, ZS = 7.9, 9.0
+    for sx in (-1, 1):
+        x = sx * PX
+        box(p, x - 1.5, -1.5, -2.6, x + 1.5, 1.5, 0.8, IVORY_D)
+        box(p, x - 1.1, -1.1, 0.8, x + 1.1, 1.1, ZS - 0.7, IVORY)
+        box(p, x - 1.25, -1.25, 3.0, x + 1.25, 1.25, 3.4, GOLD)
+        box(p, x - 1.5, -1.5, ZS - 0.7, x + 1.5, 1.5, ZS, IVORY_D)
+        beam(p, Vector((x, -1.0, 6.9)), Vector((x, -2.0, 6.9)), 0.18, GOLD)
+        lantern_at(b, x, -2.0, 4.5, 0.55, 1.3, "lamp-l" if sx < 0 else "lamp-r", 24)
+    ap = ogive_band(p, PX, ZS, 2.2, -1.1, 1.1, IVORY, 6, GOLD)
+    obox(p, Vector((0, 0, ap + 1.2)), (0.9, 0.8, 1.3), Matrix.Rotation(math.radians(45), 3, "Y"), GOLD)
+    pyramid(p, 0, 0, ap + 2.7, 0.5, ap + 4.0, 4, GOLD, math.pi / 4)
+    beam(p, Vector((0, 0, ap - 0.9)), Vector((0, 0, ap - 1.5)), 0.12, GOLD)
+    diamond(nn, 0, ap - 2.6, 0.9, 1.3, -0.15, 0.15, GLOW_GOLD)
+    b.socket("s", "walk-end", (0, -L / 2, 0), yaw=270)
+    b.socket("n", "walk-end", (0, L / 2, 0), yaw=90)
+    b.walkpath("portal", "flat", [(0, y / 2) for y in range(-7, 8)], W)
+    b.proxy("Box", "deck", [W, L, 1.2], [0, 0, -0.6], walkable=True)
+    b.extra["collisionNote"] = "deck box proxy (walkable); the portal pillars, the arch, the lanterns and the trim are NOT collidable"
+    return b
+
+
+def build_landing_end(rng):
+    b = Build()
+    p = b.body
+    W, D = 10.0, 6.0
+    box(p, -5.8, -3.3, -6.0, 5.8, 3.3, -1.0, IVORY_D)                                        # stone plinth under the landing
+    box(p, -5.95, -3.45, -1.7, 5.95, 3.45, -1.15, GOLD)
+    for i in range(int(D)):
+        box(p, -W / 2, -D / 2 + i, -1.0, W / 2, -D / 2 + i + 1, 0.0, (WOOD_D, (WOOD, WOOD_L)[i % 2], WOOD_D), tint=rng.uniform(0.97, 1.04))
+    for sx in (-1, 1):
+        box(p, sx * 5.45 - 0.45, -D / 2, -1.0, sx * 5.45 + 0.45, D / 2, 0.5, IVORY)           # curbs at both sides
+    ys = (-D / 2 + 0.5, 0.0, D / 2 - 0.5)
+    for sx in (-1, 1):
+        for y in ys:
+            post(p, sx * 5.45, y, 0.5, 3.4, w=0.9)
+        for z, hw, cols in ((3.55, 0.28, GOLD), (2.0, 0.2, IVORY_D)):
+            beam(p, Vector((sx * 5.45, ys[0], z)), Vector((sx * 5.45, ys[-1], z)), hw, cols)
+    for z, hw, cols in ((3.55, 0.28, GOLD), (2.0, 0.2, IVORY_D)):                              # the far end is closed: the landing ends here
+        beam(p, Vector((-5.45, ys[-1], z)), Vector((5.45, ys[-1], z)), hw, cols)
+    for x in (-2.7, 0.0, 2.7):
+        beam(p, Vector((x, ys[-1], 2.0)), Vector((x, ys[-1], 3.55)), 0.12, GOLD)
+    for sx in (-1, 1):
+        lantern_at(b, sx * 5.45, ys[-1], 4.35, 0.55, 1.3, "lamp-l" if sx < 0 else "lamp-r", 22)
+    b.socket("in", "walk-end", (0, -D / 2, 0), yaw=270, note="joins the top or the bottom of a stair; the far end (+Y) is closed by a railing")
+    b.walkpath("landing", "flat", [(0, y) for y in (-2.5, -1.5, -0.5, 0.5, 1.5)], W - 1.0)
+    b.proxy("Box", "landing", [W + 1.8, D + 0.6, 6.0], [0, 0, -3.0], walkable=True)
+    b.extra["collisionNote"] = "one box proxy for plinth and deck (walkable); railings and lanterns are NOT collidable"
+    return b
+
+
+HANG_PATH = [((7.0, 0.0, -0.4), 2.0), ((15.0, 0.0, 0.8), 1.7), ((22.0, 0.0, 1.2), 1.4), ((29.0, 0.0, 0.4), 1.1)]
+HANG_AT = (1, 2, 3)
+
+
+def hang_z(i):
+    (x, y, z), r = HANG_PATH[i]
+    return z - 0.924 * r - 0.4
+
+
+def build_hanger(rng):
+    b = Build()
+    p = b.body
+    sweep(p, [Vector(q) for q, _ in HANG_PATH], [r for _, r in HANG_PATH], BARK_L, sides=8, rot=math.pi / 8, tints=[1.0, 0.96, 1.04])
+    beam(p, Vector((8.0, 0, -7.0)), Vector((19.0, 0, 0.2)), 0.65, WOOD_D)                   # knee brace
+    box(p, 13.2, -3.0, -3.6, 14.4, 3.0, 3.4, IVORY)                                         # plate against the trunk skin
+    box(p, 13.1, -3.2, 2.9, 14.5, 3.2, 3.5, GOLD)
+    for i in HANG_AT:
+        x = HANG_PATH[i][0][0]
+        z = hang_z(i)
+        box(p, x - 0.95, -0.95, z, x + 0.95, 0.95, z + 0.7, GOLD)                             # hook plate, seat of a hanging lantern
+        box(p, x - 0.45, -0.45, z - 0.25, x + 0.45, 0.45, z, GOLD)
+        b.socket(f"seat-{int(x)}", "hang-seat", (x, 0, z - 0.25), axis="z", note="the hang-mount of a lantern-hanging (or any hanging item) joins here")
+    block(p, 19.0, 1.2, 1.9, 2.6, 1.5, 0.6, MOSS, rng, taper=0.8, yaw_deg=15, jit=0.03)
+    b.socket("mount", "trunk-mount", (0, 0, 0), axis="z", note="mounts on a trunk mount socket (8 stud grid); the hanger grows along +X")
+    b.proxy("Box", "arm", [24.0, 4.0, 3.4], [19.0, 0, 0.5])
+    b.extra["collisionNote"] = "one box proxy along the arm (walkable by accident only); hooks, plate and brace are NOT collidable"
+    return b
+
+
+def build_mound(rng):
+    b = Build()
+    p, nn = b.body, b.neon
+    rings = [(0.0, 13.5, 0.7), (1.1, 10.3, 0.5), (2.2, 7.4, 0.4), (2.8, 5.8, 0.2)]
+    pts = []
+    for z, r, jit in rings:
+        pts += ring(0, 0, z, r, r, 12, yaw=math.radians(7), jit=jit, rng=rng)
+    hull_part(p, pts, (MOSS, MOSS, SOIL), rng, ao=ao_ground(0.25, 2.5), noise=0.05)
+    for k, (x, y, w, d, h_) in enumerate(((-7.5, -8.2, 3.2, 2.4, 1.6), (9.0, 6.2, 2.8, 2.2, 1.3), (-9.6, 4.6, 2.4, 2.0, 1.2), (5.6, -9.6, 2.6, 2.0, 1.1))):
+        block(p, x, y, 0.0, w, d, h_, (STONE, IVORY_D)[k % 2], rng, taper=0.82, yaw_deg=30, jit=0.04)
+    obox(p, Vector((-2.4, 5.2, 2.5 + 2.4)), (0.9, 0.8, 2.4), Matrix.Identity(3), STONE, tint=1.0, taper=0.8)     # a small standing stone beside the path
+    for k, (x, y) in enumerate(((3.2, -5.0), (4.6, -5.8))):
+        box(p, x - 0.2, y - 0.2, 2.6, x + 0.2, y + 0.2, 3.5 - 0.5 * k, STEM)
+        column(nn, x, y, 3.5 - 0.5 * k, 4.0 - 0.5 * k, 0.8, 0.5, 6, GLOW_TEAL)
+    b.light("mushrooms", (4.0, -5.4, 4.2), (0.4, 1.0, 0.9), 14, 0.4)
+    b.walkpath("ramp", "ramp", [(x, 0) for x in range(-11, 12)], 8.0, maxSlopeDeg=40)
+    b.proxy("Hull", "mound", [27.0, 27.0, 2.8], [0, 0, 1.4], walkable=True)
+    b.extra["collisionNote"] = "one hull proxy for the mound (walkable, slope about 20 degrees); stones, standing stone and mushrooms are NOT collidable"
+    return b
+
+
 # ------------------------------------------------------------------ table
 def A(fn, seed, cat, tris, summary, tags, ground, pivot=None, **kw):
     d = dict(fn=fn, seed=seed, cat=cat, tris=tris, summary=summary, tags=["elfland", "toy", "elf", "blocky"] + tags, ground=ground,
@@ -1303,7 +1717,7 @@ def add(aid, *a, **kw):
 
 
 GT = "forest floor, flat ground; trees stand on ground tiles at z = tile top"
-add("tree-root-base", build_root_base, 201, "vegetation", 2200, "Giant tree root base: flared trunk foot with seven twisting roots, a pointed door recess with lanterns and two steps, about 24 studs high and 60 wide.",
+add("tree-root-base", build_root_base, 201, "vegetation", 2200, "Giant tree root base: flared trunk foot with 11 twisting roots, a pointed door recess with lanterns and two steps, about 24 studs high and 60 wide.",
     ["tree", "giant", "root", "trunk", "door"], GT, PIV_TREE, spacing=70, with_=["env-elfland-tree-trunk-a", "env-elfland-tree-trunk-b", "env-elfland-ground-roots"], snap=SNAP_RULES)
 add("tree-trunk-a", build_trunk_a, 202, "vegetation", 900, "Giant tree trunk segment A: 32 studs of twisted bark with plates and a burl, 28 studs across; stacks on the 8 stud grid.",
     ["tree", "giant", "trunk", "stackable"], "stacks on tree-root-base or another trunk", PIV_TREE, with_=["env-elfland-tree-trunk-b"], snap=SNAP_RULES)
@@ -1390,6 +1804,59 @@ add("ground-roots", build_tile_roots, 273, "terrain", 500, "Root ground tile: 8 
     ["ground", "tile", "roots"], TILEGROUND, spacing=8, slope=10, with_=["env-elfland-ground-moss", "env-elfland-tree-root-base"])
 add("ground-paving-ivory", build_tile_paving, 274, "terrain", 500, "Ivory paving tile: 8 x 8 studs, four slabs with a gold border line and a gold leaf in the middle, seamless on the 8-stud grid.",
     ["ground", "tile", "paving", "ivory", "gold", "path"], TILEGROUND, spacing=8, slope=10, with_=["env-elfland-lantern-post", "env-elfland-ground-moss"])
+
+
+# batch 2 (2026-12-28): gates, ruins, shrine, totem, ring, statue, garden, portal, landing, hanger, mound
+B2 = ("Batch 2 module. Sockets are matched by type pairs and position as in SNAP_RULES; "
+      "this module's own rules: ")
+add("gate-arch", build_gate_arch, 301, "structure", 1800, "Ivory and gold pointed gate arch on two pillars, 24 studs wide and 28 high, free passage 15 studs wide and 10 high, two lanterns; replaces ENV-209.",
+    ["gate", "arch", "pillar", "ivory", "gold", "landmark"], "flat ground, on a path; the passage runs along Y", "centre between the pillars at the ground (x = 0, y = 0, z = 0)", spacing=30,
+    front="-Y in Blender: the lanterns face -Y; the arch is symmetric, the passage runs along Y",
+    snap=B2 + "no sockets, a free standing landmark placed on the ground; walk-under passage 12 studs wide, free height 10 studs.")
+add("hollow-door", build_hollow_door, 302, "structure", 1500, "Trunk door piece: pointed wooden frame with a dark hollow panel, gold studs and a lit leaf window, 6 studs wide and 12 high, to mount on a giant tree trunk at deck height.",
+    ["door", "trunk", "hollow", "tree", "decor"], "mounts on a trunk at a mount socket (8 stud grid), usually at deck level of a ring platform", "mount point on the trunk axis (x = 0, y = 0, z = 0 at deck level); the door grows along +X, the sill is on the walking surface",
+    spacing=14, front="+X in Blender (away from the trunk axis); the door is a 1 stud deep decorative recess, no interior, not a passage",
+    snap=B2 + "the mount socket (trunk-mount) joins a trunk-deck socket of a trunk; the piece sits on the deck at the same height and reaches only x = 15.4 from the trunk axis, so it stays inside the inner walking line (r = 16) of ring platforms.")
+add("moon-ruin-arch", build_moon_ruin_arch, 303, "structure", 1800, "Ruined ivory arch with one broken pillar, fallen blocks, moss and a glowing crescent moon on a pedestal.",
+    ["ruin", "arch", "moon", "crescent", "glow", "landmark"], "flat ground, forest floor or sanctuary", "centre between the pillars at the ground (x = 0, y = 0, z = 0)", spacing=20,
+    front="-Y in Blender: the crescent opens upward and faces -Y",
+    snap=B2 + "no sockets, free standing.")
+add("moon-shrine", build_moon_shrine, 304, "structure", 1600, "Round three-tier moon shrine, 18 studs across, ivory with gold ring, four posts with moonstones and a glowing moon crystal on a pedestal.",
+    ["shrine", "moon", "crystal", "glow", "ivory", "landmark"], "flat ground, near the moon pool or a path", "centre of the shrine at the ground (x = 0, y = 0, z = 0)", spacing=26,
+    front="-Y in Blender; the shrine is eight-sided and has no preferred front",
+    snap=B2 + "no sockets, free standing.")
+add("spirit-totem", build_spirit_totem, 305, "prop", 1500, "Carved wooden spirit totem on a stone plinth, 26 studs high: owl-like lower body with wings, leaf-eyed middle, antlered head with glowing teal eyes and a gold leaf crest.",
+    ["totem", "spirit", "wood", "glow", "landmark"], "flat ground, in clearings and sanctuaries", "centre of the plinth at the ground (x = 0, y = 0, z = 0)", spacing=16,
+    front="-Y in Blender: the faces and the beak look towards -Y",
+    snap=B2 + "no sockets, free standing.")
+add("fairy-ring", build_fairy_ring, 306, "prop", 1400, "Fairy ring on a moss disc, 19 studs across: eight standing stones with glowing caps, eight glowing mushrooms between them and a big teal mushroom in the middle.",
+    ["fairy-ring", "mushroom", "stones", "glow", "scatter"], "forest floor, flat ground, damp clearings", "centre of the ring at the ground (x = 0, y = 0, z = 0)", spacing=24, slope=15,
+    front="-Y in Blender; the ring is round and has no front",
+    snap=B2 + "no sockets, free standing.")
+add("statue-warden", build_statue_warden, 307, "prop", 1700, "Ivory stone statue of an elf warden (original figure) with spear, leaf shield and a leaf crest helm on a stone plinth, 25 studs high; mossy cloak and teal eyes.",
+    ["statue", "warden", "elf", "stone", "landmark"], "flat ground, on paths, near gates and sanctuaries", "centre of the plinth at the ground (x = 0, y = 0, z = 0)", spacing=14,
+    front="-Y in Blender: the warden looks towards -Y, shield on the left, spear on the right",
+    snap=B2 + "no sockets, free standing.")
+add("garden-bed", build_garden_bed, 308, "prop", 1200, "Raised garden bed frame 16 x 8 studs: wooden boards, ivory capping rail with gold studs, corner posts with gold caps and an empty soil bed (no plants); beds chain end to end.",
+    ["garden", "planter", "bed", "wood", "decor"], "flat ground, in rows near the paths and trees", "centre of the bed at the ground (x = 0, y = 0, z = 0); the long side runs along X",
+    spacing=4, front="-Y in Blender: the bed is symmetric, the long side runs along X",
+    snap=B2 + "bed-end sockets (new type, mates itself) at both short ends; two beds join when the sockets face each other and coincide (16 studs apart centre to centre, same yaw).")
+add("bridge-portal", build_bridge_portal, 309, "structure", 2600, "Bridge head portal: 8 stud deck piece with a pointed ivory and gold arch on two pillars over it, two lanterns and a lit leaf; joins ring edges, walkways and bridges.",
+    ["bridge", "portal", "arch", "gate", "walkable"], "at the edge of a ring or deck, between a platform and a walkway or bridge", PIV_SURF, spacing=0,
+    front="-Y in Blender: the lanterns face -Y; walk-end sockets at both ends (s at -Y, n at +Y)",
+    snap=B2 + "walk-end sockets at both ends (10 wide, like the walkway); the pillars stand outside the 10 stud walking width, free height under the arch 17 studs.")
+add("stair-landing-end", build_landing_end, 310, "structure", 1800, "Stair landing that ends a stair run: 10 x 6 stud deck on a stone plinth with side curbs and railings, the far end is closed, lanterns on the far posts.",
+    ["landing", "stair", "platform", "walkable", "end"], "at the bottom or at the top of a straight stair, on the ground or on a deck level", "walking surface at z = 0 (deck bottom at z = -1.0, plinth down to z = -6); x = y = 0 at the centre of the landing; the stair joins at -Y",
+    spacing=0, front="-Y in Blender: the in socket (walk-end) at -Y; the closed railing end is at +Y",
+    snap=B2 + "one walk-end socket at -Y; place it facing the stair socket it joins (rotate the landing by 180 degrees for a landing at the bottom of the stair).")
+add("hanger", build_hanger, 311, "structure", 1400, "Hanging support: a gooseneck arm of bark that leaves a trunk (29 studs from the axis, 15 visible), with a knee brace, an ivory plate and three gold hooks that hold hanging lanterns.",
+    ["hanger", "support", "arm", "hanging", "decor"], "mounts on a trunk at a mount socket (8 stud grid); keep 6 studs of clear height above walkways below", "mount point on the trunk axis (x = 0, y = 0, z = 0); the arm grows along +X, hooks hang from its underside",
+    spacing=10, front="+X in Blender (the arm grows away from the trunk axis)",
+    snap=B2 + "the mount socket (trunk-mount) joins a trunk-deck socket of a trunk; three hang-seat sockets (new type) mate with the hang-mount socket of lantern-hanging (axis z, the lantern hangs down).")
+add("mound", build_mound, 312, "rock", 2000, "Low grassy mound, 27 studs across and 2.8 high, slopes about 20 degrees with a flat top, rocks at the foot, a small standing stone and two glowing mushrooms.",
+    ["mound", "hill", "landscape", "walkable"], "flat ground, forest floor; sits on the ground and is walkable", "centre of the mound at the ground (x = 0, y = 0, z = 0); the base is 13.5 studs from the centre",
+    spacing=20, slope=10, front="-Y in Blender; the mound is round and has no front",
+    snap=B2 + "no sockets; place it with its base on the ground at the ground height (it sinks up to 0.35 stud into the ground).")
 
 
 # ------------------------------------------------------------------ generation

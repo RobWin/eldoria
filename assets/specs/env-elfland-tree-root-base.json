@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "vegetation",
   "realm": "elf",
-  "description": "Giant tree root base: flared trunk foot with seven twisting roots, a pointed door recess with lanterns and two steps, about 24 studs high and 60 wide.",
+  "description": "Giant tree root base: flared trunk foot with 11 twisting roots, a pointed door recess with lanterns and two steps, about 24 studs high and 60 wide.",
   "maxTriangles": 2200,
   "maxTrianglesPerMesh": 2200,
   "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
