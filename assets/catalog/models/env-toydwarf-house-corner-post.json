@@ -1,0 +1,28 @@
+{
+  "id": "env-toydwarf-house-corner-post",
+  "summary": "Dwarf corner post: stacked granite quoins with a gold band and a carved cap, two stories tall when stacked.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "building",
+    "corner",
+    "stone",
+    "modular"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "at the crossing of two wall lines",
+    "maxSlopeDeg": 2,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-house-wall-stone",
+      "env-toydwarf-house-floor",
+      "env-toydwarf-house-roof-slope"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_house.py; sizes, colliders and house plans in tools/gen/toy_dwarf_house_layout.py, rules in docs/TOY-DWARF-HOUSE-KIT.md). Renders reviewed by the implementing agent only; owner review pending. Not uploaded, not imported, not placed, not walk-tested in Studio."
+}

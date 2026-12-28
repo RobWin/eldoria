@@ -28,7 +28,7 @@ DOOR_W, DOOR_H = 9.0, 12.0                  # clear opening for every race, meas
 JAMB = (BAY - DOOR_W) / 2
 AVATAR_H, ORC_H, AVATAR_R = 5.5, 8.0, 1.0   # ORC_H: head room that the tallest race needs
 STEP_UP = 1.0                               # lower solids do not stop the avatar
-LEAF_W, LEAF_H, LEAF_T, HINGE_X = 4.2, 11.8, 0.5, 4.25
+LEAF_W, LEAF_H, LEAF_T, HINGE_X = 4.1, 11.8, 0.5, 4.14
 RISE, EAVE, ROOF_T = 9.0, 13.6, 1.3         # roof: rise over half span 12, eave edge at +-13.6, vertical thickness
 RAIL_H = 4.2
 STAIR = dict(land=4.0, run=16.0, rise=14.0, w=6.0, y0=-1.0, y1=5.0)     # y0 = open side, y1 = wall side (inner face of the wall at y = 5)
@@ -260,7 +260,7 @@ def modules():
             [B("jamb left", "wall", -6, -DOOR_W / 2, -PART_T / 2, PART_T / 2, 0, STOREY), B("jamb right", "wall", DOOR_W / 2, 6, -PART_T / 2, PART_T / 2, 0, STOREY),
              B("lintel", "wall", -DOOR_W / 2, DOOR_W / 2, -PART_T / 2, PART_T / 2, FLOOR + DOOR_H, STOREY), B("threshold", "floor", -DOOR_W / 2, DOOR_W / 2, -PART_T / 2, PART_T / 2, 0, FLOOR), B("doors", "doorbody", -DOOR_W / 2, DOOR_W / 2, -0.25, 0.25, FLOOR, FLOOR + DOOR_H, removable=True)],
             (BAY, PART_T, STOREY), place={"ground": "on the 12 stud grid between rooms; leaves open towards +Y", "maxSlopeDeg": 2}))
-    add(Mod("door-leaf", "door leaf", "Dwarf door leaf 4.2 wide and 11.8 high: vertical planks, iron straps with studs, gold hammer boss and ring handle; use two per door, the right one turned by 180 degrees", "prop",
+    add(Mod("door-leaf", "door leaf", "Dwarf door leaf 4.1 wide and 11.8 high: vertical planks, iron straps with studs, gold hammer boss and ring handle; use two per door, the right one turned by 180 degrees", "prop",
             ["door", "openable", "wood", "iron"], [], (LEAF_W, LEAF_T, LEAF_H), leaves=[_leaf_meta("Leaf", (0, 0, 0), "z", 1, 90)], place={"ground": "only as leaf of wall-door and partition-door; hinge on the jamb", "maxSlopeDeg": 0}))
     add(Mod("gable-end", "gable end", "Dwarf gable wall 24 wide under the roof: stone courses with a timber cross frame, a gold rhomb rune and a round warm vent", "structure",
             ["building", "gable", "roof", "modular"], gable_solids(), (24.0, WALL_T, RISE), place={"ground": "on the top of the end walls, ridge along the long axis", "maxSlopeDeg": 2}))
@@ -277,7 +277,7 @@ def modules():
     # ---------------------------------------------------------------- furniture
     sx = lambda w: -w / 2  # noqa: E731
     add(furn("bed", "bed", "Dwarf bed: chunky carved posts with gold caps, plank frame, navy blanket with a gold hammer, white pillow, rune headboard", 5.6, 9.6, 5.6,
-             [("mattress", -2.8, 2.8, -4.8, 4.8, 0, 2.8), ("headboard", -2.8, 2.8, 4.1, 4.8, 2.8, 5.6)], tags=["bed", "sleep"], place={"ground": "bedroom floor, head to a wall", "maxSlopeDeg": 2}))
+             [("mattress", -2.8, 2.8, -4.8, 4.8, 0, 3.2), ("headboard", -2.8, 2.8, 4.1, 4.8, 3.2, 5.6)], tags=["bed", "sleep"], place={"ground": "bedroom floor, head to a wall", "maxSlopeDeg": 2}))
     add(furn("chest", "chest", "Dwarf chest to search: planks with iron bands, gold corners and a lock plate, rounded lid on a hinge", 4.6, 2.8, 3.4, _fb(4.6, 2.8, 3.4),
              search=dict(kind="chest", label="Chest"), leaves=[_leaf_meta("LeafLid", (0, 1.4, 2.4), "x", 1, 100)], tags=["chest", "searchable", "loot"]))
     add(furn("barrel-rack", "barrel rack", "Dwarf barrel rack to search: timber frame holding three iron-hooped barrels, one with a hinged lid", 7.0, 3.4, 5.6, _fb(7.0, 3.4, 5.6),
@@ -294,6 +294,8 @@ def modules():
     add(furn("fireplace", "fireplace", "Dwarf fireplace: stone hearth with a deep arched opening, glowing logs, gold-trimmed mantel and a flue", 7.6, 3.2, 9.6, _fb(7.6, 3.2, 9.6), tags=["fireplace", "fire", "glow"]))
     add(furn("forge", "forge", "Dwarf forge: stone hearth with glowing coals, iron hood into a flue, bellows, quench trough and tool hooks", 6.4, 5.0, 12.8,
              [("hearth", -3.2, 3.2, -2.5, 2.5, 0, 4.0), ("hood", -3.2, 3.2, 1.2, 2.5, 4.0, 12.8)], tags=["forge", "fire", "smith", "glow"], place={"ground": "against the wall under a chimney", "maxSlopeDeg": 2}))
+    forge = m["forge"]
+    forge.solids[1] = prism_x("hood", "furn", [(-2.5, 4.0), (2.5, 4.0), (2.5, 12.8), (1.2, 12.8), (-1.6, 7.0)], -3.2, 3.2)
     add(furn("anvil", "anvil", "Dwarf anvil: black iron anvil with a gold stripe on a stump base bound with iron", 2.6, 4.6, 3.6, _fb(2.6, 4.6, 3.6), tags=["anvil", "smith"]))
     add(furn("workbench", "workbench", "Dwarf workbench: thick top with a vise, tools hanging on a rack behind, drawers below", 7.0, 2.8, 3.8, _fb(7.0, 2.8, 3.8), tags=["workbench", "smith"]))
     add(furn("crate", "crate", "Dwarf crate to search: framed planks with iron corners and a gold stripe, hinged plank lid", 3.6, 3.6, 3.6, _fb(3.6, 3.6, 3.6),

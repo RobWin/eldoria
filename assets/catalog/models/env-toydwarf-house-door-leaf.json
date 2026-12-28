@@ -1,0 +1,27 @@
+{
+  "id": "env-toydwarf-house-door-leaf",
+  "summary": "Dwarf door leaf 4.1 wide and 11.8 high: vertical planks, iron straps with studs, gold hammer boss and ring handle; use two per door, the right one turned by 180 degrees.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "door",
+    "openable",
+    "wood",
+    "iron"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "only as leaf of wall-door and partition-door; hinge on the jamb",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-house-wall-stone",
+      "env-toydwarf-house-floor"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_house.py; sizes, colliders and house plans in tools/gen/toy_dwarf_house_layout.py, rules in docs/TOY-DWARF-HOUSE-KIT.md). Renders reviewed by the implementing agent only; owner review pending. Not uploaded, not imported, not placed, not walk-tested in Studio."
+}

@@ -1,0 +1,28 @@
+{
+  "id": "env-toydwarf-house-roof-slope",
+  "summary": "Dwarf roof panel 12 long: slate tiles in staggered rows, gold ridge trim and eave edge, visible rafters below.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "building",
+    "roof",
+    "slate",
+    "modular"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "on the wall tops; yaw 0 is the front slope, yaw 180 the rear slope; ridge on y = 0",
+    "maxSlopeDeg": 2,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-house-wall-stone",
+      "env-toydwarf-house-floor",
+      "env-toydwarf-house-roof-slope"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_house.py; sizes, colliders and house plans in tools/gen/toy_dwarf_house_layout.py, rules in docs/TOY-DWARF-HOUSE-KIT.md). Renders reviewed by the implementing agent only; owner review pending. Not uploaded, not imported, not placed, not walk-tested in Studio."
+}

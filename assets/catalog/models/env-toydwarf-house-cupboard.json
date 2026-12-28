@@ -1,0 +1,28 @@
+{
+  "id": "env-toydwarf-house-cupboard",
+  "summary": "Dwarf cupboard to search: tall carved cabinet with two doors with iron hinges and a gold rhomb, crown moulding.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "furniture",
+    "interior",
+    "cupboard",
+    "searchable",
+    "loot"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "floor inside a dwarf house, back to a wall unless it is a table or bench",
+    "maxSlopeDeg": 2,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-house-wall-stone",
+      "env-toydwarf-house-floor"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_house.py; sizes, colliders and house plans in tools/gen/toy_dwarf_house_layout.py, rules in docs/TOY-DWARF-HOUSE-KIT.md). Renders reviewed by the implementing agent only; owner review pending. Not uploaded, not imported, not placed, not walk-tested in Studio."
+}

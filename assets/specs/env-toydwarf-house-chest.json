@@ -1,0 +1,143 @@
+{
+  "id": "env-toydwarf-house-chest",
+  "category": "environment",
+  "subcategory": "house-furniture",
+  "realm": "dwarf",
+  "description": "Dwarf chest to search: planks with iron bands, gold corners and a lock plate, rounded lid on a hinge",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh; larger assets are split into meshes with one common origin",
+  "dimensions": [
+    4.8,
+    4.6,
+    2.8
+  ],
+  "boundsStuds": {
+    "min": [
+      -2.4,
+      -3.0,
+      -0.4
+    ],
+    "max": [
+      2.4,
+      1.6,
+      2.4
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "floor point under the middle of the piece (x = 0, y = 0, z = 0); front = -Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "grid": "12 stud bays between wall centre lines, storey height 14, floor boards 0.6 above the storey origin; plan and rules: docs/TOY-DWARF-HOUSE-KIT.md",
+    "kind": "furniture",
+    "doorClear": {
+      "width": 9.0,
+      "height": 12.0,
+      "fromZ": 0.6
+    },
+    "layout": "tools/gen/toy_dwarf_house_layout.py",
+    "leaves": [
+      {
+        "name": "LeafLid",
+        "hinge": [
+          0,
+          1.4,
+          2.4
+        ],
+        "axis": "x",
+        "sign": 1,
+        "openAngle": 100,
+        "mesh": "LeafLid",
+        "hingeStuds": [
+          0,
+          1.4,
+          2.4
+        ]
+      }
+    ],
+    "search": {
+      "kind": "chest",
+      "label": "Chest",
+      "standCellFront": [
+        0.0,
+        -2.8
+      ],
+      "note": "a free standing cell lies in front of it in every house (layout check)"
+    }
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-house-chest",
+      "role": "visual",
+      "triangles": 188,
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "extentStuds": [
+        4.8,
+        3.2,
+        2.4
+      ],
+      "note": "static mesh, origin of the asset"
+    },
+    {
+      "name": "LeafLid",
+      "role": "leaf",
+      "triangles": 104,
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "extentStuds": [
+        4.6,
+        3.05,
+        1.35
+      ],
+      "note": "origin and child empty Hinge at [0, 1.4, 2.4]; closed position"
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL body",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          4.6,
+          2.8,
+          3.4
+        ],
+        "centerStuds": [
+          0.0,
+          0.0,
+          1.7
+        ]
+      }
+    ],
+    "note": "boxes and convex prisms from tools/gen/toy_dwarf_house_layout.py (single source); proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [],
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_house.py; the private design sheets (kit-dwarf-ironpeak.webp, dwarf-realm-blueprints.webp, dwarf-realm-variants.webp) were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toydwarf-house-chest.blend",
+  "generator": "tools/gen/toy_dwarf_house.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of toy_dwarf_landscape.py and toy_common.py are imported; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Successor of the facade-only env-dwarfhouse-* models, which stay untouched."
+}

@@ -1,0 +1,188 @@
+{
+  "id": "env-toydwarf-house-floor-stairwell",
+  "category": "environment",
+  "subcategory": "house-structure",
+  "realm": "dwarf",
+  "description": "Dwarf floor of two cells with the opening for the stair: iron guard rails on the open sides, planks around",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh; larger assets are split into meshes with one common origin",
+  "dimensions": [
+    24.0,
+    12.0,
+    5.05
+  ],
+  "boundsStuds": {
+    "min": [
+      -12.0,
+      -6.0,
+      0.0
+    ],
+    "max": [
+      12.0,
+      6.0,
+      5.05
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the module on the wall or grid line (x = 0, y = 0, z = 0); outside = -Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "grid": "12 stud bays between wall centre lines, storey height 14, floor boards 0.6 above the storey origin; plan and rules: docs/TOY-DWARF-HOUSE-KIT.md",
+    "kind": "structure",
+    "doorClear": {
+      "width": 9.0,
+      "height": 12.0,
+      "fromZ": 0.6
+    },
+    "layout": "tools/gen/toy_dwarf_house_layout.py",
+    "stairwell": {
+      "holeX": [
+        -3.1,
+        8.0
+      ],
+      "holeY": [
+        -1.0,
+        5.0
+      ],
+      "railHeight": 4.2,
+      "basis": "head clearance of 8 studs (tallest race) under the floor above"
+    }
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-house-floor-stairwell",
+      "role": "visual",
+      "triangles": 1244,
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "extentStuds": [
+        24.0,
+        12.0,
+        5.05
+      ],
+      "note": "static mesh, origin of the asset"
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL slab west",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          8.9,
+          12,
+          0.6
+        ],
+        "centerStuds": [
+          -7.55,
+          0.0,
+          0.3
+        ]
+      },
+      {
+        "name": "COL slab top landing",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          4.0,
+          12,
+          0.6
+        ],
+        "centerStuds": [
+          10.0,
+          0.0,
+          0.3
+        ]
+      },
+      {
+        "name": "COL slab front strip",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          11.1,
+          5.0,
+          0.6
+        ],
+        "centerStuds": [
+          2.45,
+          -3.5,
+          0.3
+        ]
+      },
+      {
+        "name": "COL slab wall strip",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          11.1,
+          1.0,
+          0.6
+        ],
+        "centerStuds": [
+          2.45,
+          5.5,
+          0.3
+        ]
+      },
+      {
+        "name": "COL rail front",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          11.1,
+          0.5,
+          4.2
+        ],
+        "centerStuds": [
+          2.45,
+          -1.35,
+          2.7
+        ]
+      },
+      {
+        "name": "COL rail west",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          0.5,
+          6.6,
+          4.2
+        ],
+        "centerStuds": [
+          -3.35,
+          1.7,
+          2.7
+        ]
+      }
+    ],
+    "note": "boxes and convex prisms from tools/gen/toy_dwarf_house_layout.py (single source); proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [],
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_house.py; the private design sheets (kit-dwarf-ironpeak.webp, dwarf-realm-blueprints.webp, dwarf-realm-variants.webp) were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toydwarf-house-floor-stairwell.blend",
+  "generator": "tools/gen/toy_dwarf_house.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of toy_dwarf_landscape.py and toy_common.py are imported; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Successor of the facade-only env-dwarfhouse-* models, which stay untouched."
+}

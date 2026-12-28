@@ -1,0 +1,29 @@
+{
+  "id": "env-toydwarf-house-forge",
+  "summary": "Dwarf forge: stone hearth with glowing coals, iron hood into a flue, bellows, quench trough and tool hooks.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "furniture",
+    "interior",
+    "forge",
+    "fire",
+    "smith",
+    "glow"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "against the wall under a chimney",
+    "maxSlopeDeg": 2,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-house-wall-stone",
+      "env-toydwarf-house-floor"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_house.py; sizes, colliders and house plans in tools/gen/toy_dwarf_house_layout.py, rules in docs/TOY-DWARF-HOUSE-KIT.md). Renders reviewed by the implementing agent only; owner review pending. Not uploaded, not imported, not placed, not walk-tested in Studio."
+}

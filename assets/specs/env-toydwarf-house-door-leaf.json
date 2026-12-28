@@ -1,0 +1,104 @@
+{
+  "id": "env-toydwarf-house-door-leaf",
+  "category": "environment",
+  "subcategory": "house-structure",
+  "realm": "dwarf",
+  "description": "Dwarf door leaf 4.1 wide and 11.8 high: vertical planks, iron straps with studs, gold hammer boss and ring handle; use two per door, the right one turned by 180 degrees",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh; larger assets are split into meshes with one common origin",
+  "dimensions": [
+    4.35,
+    1.1,
+    11.8
+  ],
+  "boundsStuds": {
+    "min": [
+      -0.25,
+      -0.55,
+      0.0
+    ],
+    "max": [
+      4.1,
+      0.55,
+      11.8
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the module on the wall or grid line (x = 0, y = 0, z = 0); outside = -Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "grid": "12 stud bays between wall centre lines, storey height 14, floor boards 0.6 above the storey origin; plan and rules: docs/TOY-DWARF-HOUSE-KIT.md",
+    "kind": "structure",
+    "doorClear": {
+      "width": 9.0,
+      "height": 12.0,
+      "fromZ": 0.6
+    },
+    "layout": "tools/gen/toy_dwarf_house_layout.py",
+    "leaves": [
+      {
+        "name": "Leaf",
+        "hinge": [
+          0,
+          0,
+          0
+        ],
+        "axis": "z",
+        "sign": 1,
+        "openAngle": 90,
+        "mesh": "Leaf",
+        "hingeStuds": [
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "Leaf",
+      "role": "leaf",
+      "triangles": 464,
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "extentStuds": [
+        4.35,
+        1.1,
+        11.8
+      ],
+      "note": "origin and child empty Hinge at [0, 0, 0]; closed position"
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [],
+    "note": "boxes and convex prisms from tools/gen/toy_dwarf_house_layout.py (single source); proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [],
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_house.py; the private design sheets (kit-dwarf-ironpeak.webp, dwarf-realm-blueprints.webp, dwarf-realm-variants.webp) were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toydwarf-house-door-leaf.blend",
+  "generator": "tools/gen/toy_dwarf_house.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of toy_dwarf_landscape.py and toy_common.py are imported; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Successor of the facade-only env-dwarfhouse-* models, which stay untouched."
+}
