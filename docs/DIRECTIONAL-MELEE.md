@@ -266,8 +266,13 @@ swing that was already running when a character is first seen is not shown.
   Studio.
 - The guard poses do not turn the torso or the head. On wide bodies the forearm of guard `left` touches the chest.
 - A blocked hit does not move the guard.
-- Gamepad and touch cannot choose a direction: every attack with a one-handed sword goes to `DirectionIntent.INITIAL`
-  (`right`), and only while no panel is open. When they block, the guard is always `front`.
+- Gamepad and touch (only with this switch on, the whole path unverified on real devices): the left stick (deflection beyond
+  0.5: left, right, up = `middle`; kept 0.4 s after centring, `DirectionInput` reads
+  `GetGamepadState` every frame) and a swipe of 20 px on the touch attack
+  and block buttons choose the direction (`DirectionIntent.stick`, `swipe`, `set`; independent of the cursor lock). Without
+  one, the attack goes `middle` and the guard is `front`. Touch with a one-handed sword fires the attack on release or
+  after 120 ms of holding; an interrupted release does not swing; world taps and other weapons fire on press. Attacks
+  stay blocked while a panel is open.
 - The animation starts before the server answers. If the server refuses the swing, it still plays to the end.
 - The mode turns `FriendlyFire` on for everything, so bows, spears, axes and hammers hit players too.
 - Spell casts during the wind-up or behind the sword guard are not gated.

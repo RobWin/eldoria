@@ -15,6 +15,16 @@
 	current(sampler, now) -> direction         re-evaluates at `now` (old samples drop out; nothing recent keeps the last)
 	recent(sampler, now) -> direction?         the same, but nil when the window holds no movement beyond DEAD_ZONE
 	reset(sampler)                             forget samples, direction back to "right"
+
+	EXPLICIT DIRECTION (gamepad stick, touch swipe; no mouse movement, no cursor lock needed)
+	  set(sampler, direction, now, keep?)      a chosen direction, kept `keep` seconds (default KEEP, math.huge = until
+	                                           clearExplicit/reset). Invalid direction or time: nothing changes.
+	  explicit(sampler, now) -> direction?     the chosen direction while it is kept, else nil
+	  clearExplicit(sampler)
+	  stick(x, y) -> direction?                left stick (y up = positive): beyond STICK_THRESHOLD, left -> "left",
+	                                           right -> "right", up -> "middle"; down or inside the threshold -> nil
+	  swipe(dx, dy) -> direction?              finger offset in pixels (y down): beyond SWIPE_THRESHOLD the dominant axis
+	                                           decides, horizontal -> left/right, vertical -> "middle"; else nil
 ]]
 
 local DirectionIntent = {}
@@ -23,8 +33,16 @@ DirectionIntent.WINDOW = 0.15
 DirectionIntent.DEAD_ZONE = 6
 DirectionIntent.HYSTERESIS = 1.25
 DirectionIntent.INITIAL = "right"
+DirectionIntent.PAD_DEFAULT = "middle" -- gamepad and touch attack without a chosen direction
+DirectionIntent.KEEP = 0.4 -- seconds a stick direction stays after the stick returned
+DirectionIntent.STICK_THRESHOLD = 0.5
+DirectionIntent.SWIPE_THRESHOLD = 20
 
-export type Sampler = { samples: { { t: number, dx: number, dy: number } }, last: string }
+export type Sampler = {
+	samples: { { t: number, dx: number, dy: number } },
+	last: string,
+	setUntil: number?,
+}
 
 local function isFinite(value: any): boolean
 	return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
@@ -37,6 +55,66 @@ end
 function DirectionIntent.reset(sampler: Sampler)
 	table.clear(sampler.samples)
 	sampler.last = DirectionIntent.INITIAL
+	sampler.setUntil = nil
+end
+
+local function isDirection(direction: any): boolean
+	return direction == "left" or direction == "right" or direction == "middle"
+end
+
+function DirectionIntent.set(sampler: Sampler, direction: any, now: number, keep: number?)
+	local seconds = if keep == nil then DirectionIntent.KEEP else keep
+	if
+		not isDirection(direction)
+		or not isFinite(now)
+		or type(seconds) ~= "number"
+		or seconds ~= seconds
+		or seconds < 0
+	then
+		return
+	end
+	sampler.last = direction
+	sampler.setUntil = now + seconds
+end
+
+function DirectionIntent.explicit(sampler: Sampler, now: number): string?
+	local until_ = sampler.setUntil
+	if until_ ~= nil and isFinite(now) and now <= until_ then
+		return sampler.last
+	end
+	return nil
+end
+
+function DirectionIntent.clearExplicit(sampler: Sampler)
+	sampler.setUntil = nil
+end
+
+function DirectionIntent.stick(x: number, y: number): string?
+	if not isFinite(x) or not isFinite(y) then
+		return nil
+	end
+	local limit = DirectionIntent.STICK_THRESHOLD
+	local ax = math.abs(x)
+	if ax > limit and ax >= math.abs(y) then
+		return if x < 0 then "left" else "right"
+	elseif y > limit then
+		return "middle"
+	end
+	return nil
+end
+
+function DirectionIntent.swipe(dx: number, dy: number): string?
+	if not isFinite(dx) or not isFinite(dy) then
+		return nil
+	end
+	local ax, ay = math.abs(dx), math.abs(dy)
+	if math.max(ax, ay) < DirectionIntent.SWIPE_THRESHOLD then
+		return nil
+	end
+	if ax >= ay then
+		return if dx < 0 then "left" else "right"
+	end
+	return "middle"
 end
 
 function DirectionIntent.current(sampler: Sampler, now: number): string

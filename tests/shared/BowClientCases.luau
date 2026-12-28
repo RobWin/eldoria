@@ -300,6 +300,7 @@ local function newWorld(s: any): any
 	for _, event in ipairs({
 		"InputBegan",
 		"InputEnded",
+		"InputChanged",
 		"WindowFocusReleased",
 		"WindowFocused",
 		"TextBoxFocused",
