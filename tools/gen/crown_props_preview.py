@@ -36,14 +36,16 @@ CROPS = {"market-stall": (20, 745, 115, 820), "bed": (1080, 740, 1190, 812), "fi
          "oven": (735, 745, 835, 832),
          "workbench": (1082, 858, 1190, 940), "tool-set": (1180, 858, 1250, 940), "bucket": (1248, 878, 1300, 945),
          "signpost": (490, 855, 550, 928), "shop-sign": (576, 862, 646, 928), "notice-board": (670, 855, 752, 927), "hay-bales": (1005, 872, 1080, 930),
-         "market-table": (280, 768, 354, 812), "rope": (1300, 878, 1348, 920), "wall-lantern": (400, 856, 452, 915), "banner": (50, 872, 102, 932)}
+         "market-table": (280, 768, 354, 812), "rope": (1300, 878, 1348, 920), "wall-lantern": (400, 856, 452, 915), "banner": (50, 872, 102, 932),
+         "pennant": (112, 858, 192, 932), "bunting": (190, 868, 290, 930), "stall-cover": (125, 748, 208, 812), "stall-sides": (212, 748, 278, 812)}
 # camera of the sheet drawing: azimuth (0 = looking along +Y from the front, negative = from the front left), elevation, lens
 SHEET_VIEW = {"bed": (-38, 19, 85), "table": (-20, 17, 85), "chair": (25, 14, 85), "fireplace": (-22, 7, 85),
               "barrel": (-8, 13, 85), "market-stall": (-38, 8, 85), "well": (-24, 9, 85),
               "handcart": (-31, 26, 85), "street-lantern": (-36, 6, 85), "crate-stack": (-32, 15, 85), "goods-crate": (-32, 18, 85), "grain-sack": (0, 20, 85),
               "shelf": (-20, 10, 85), "bookcase": (-20, 10, 85), "barrel-rack": (-20, 12, 85), "bench": (-25, 20, 85), "oven": (-20, 12, 85), "workbench": (-20, 14, 85), "tool-set": (-10, 10, 85), "bucket": (-10, 15, 85),
               "signpost": (0, 6, 85), "shop-sign": (0, 4, 85), "notice-board": (-6, 8, 85), "hay-bales": (-35, 14, 85),
-              "market-table": (-33, 20, 85), "rope": (0, 27, 85), "wall-lantern": (-49, 5, 85), "banner": (0, 3, 85)}
+              "market-table": (-33, 20, 85), "rope": (0, 27, 85), "wall-lantern": (-49, 5, 85), "banner": (0, 3, 85),
+              "pennant": (-15, 8, 85), "bunting": (0, 4, 85), "stall-cover": (-30, 12, 85), "stall-sides": (-20, 12, 85)}
 STD_VIEWS = {"front": (0, 12, 50), "side": (90, 12, 50), "rear": (180, 12, 50), "threequarter": (-38, 24, 50)}
 
 
@@ -202,6 +204,60 @@ def overview(paths, out, row_h=380, cols=2, gap=12):
     save_array(np.concatenate(rows[:-1], axis=0), out)
 
 
+def world_pts(objs):
+    return [o.matrix_world @ v.co for o in objs if o.type == "MESH" for v in o.data.vertices]
+
+
+STALL = "env-crown-prop-market-stall"
+
+
+def stall_fit(name, asset, out, samples):
+    """stall-cover: numeric fit of the cloth against the market stall (loaded read-only, never saved) and renders of the stall with the cloth on it (stall awning hidden, the cover's own `posts` mesh hidden: the stall has its own posts)."""
+    sc = P.setup()
+    cols = P.load([asset])
+    CK.patch_colour_materials(cols)
+    scols = P.load([STALL])
+    CK.patch_colour_materials(scols)
+    objs = [o for o in scols[STALL].objects if o.type == "MESH"]
+    awn = [o for o in objs if "awning" in o.name.lower()]
+    rest = [o for o in objs if o not in awn]
+    posts = [o for o in cols[asset].objects if o.type == "MESH" and "posts" in o.name.lower()]
+    for o in posts:
+        o.hide_render = True
+        o.hide_viewport = True
+    pts = world_pts([o for o in cols[asset].objects if o not in posts])
+    sp = world_pts(rest)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            foot = [v for v in sp if abs(v.x - sx * 4.2) < 0.46 and abs(v.y - sy * 2.3) < 0.46]
+            top = max(v.z for v in foot)
+            row = lambda y: min(v.z for v in pts if abs(v.x - sx * 4.0) < 0.01 and abs(v.y - y) < 0.01)          # underside of the cloth on the grid line x = +-4.0
+            ya, yb, yf = (-2.9, -1.6, -2.75) if sy < 0 else (2.0, 2.9, 2.75)
+            za, zb = row(ya), row(yb)
+            zu = za + (zb - za) * (yf - ya) / (yb - ya)                                                          # cloth is linear in y between grid lines: underside at the post face
+            print("FIT %s post (%+d,%+d): post top z %.3f, cloth underside z at its outer face (y %.2f) %.3f, gap %.3f" % (name, sx, sy, top, yf, zu, zu - top))
+    a_ = world_pts(awn)
+    print("FIT stall-cover: cover bbox x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f; stall awning x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f" % (
+        min(v.x for v in pts), max(v.x for v in pts), min(v.y for v in pts), max(v.y for v in pts), min(v.z for v in pts), max(v.z for v in pts),
+        min(v.x for v in a_), max(v.x for v in a_), min(v.y for v in a_), max(v.y for v in a_), min(v.z for v in a_), max(v.z for v in a_)))
+    raf = [v.z for v in sp if v.z > 5.0]
+    print("FIT stall-cover: highest stall part (rafters) z %.3f, lowest cloth z at the posts %.3f" % (max(raf), min(v.z for v in pts if abs(v.y) < 2.4)))
+    for o in awn:
+        o.hide_render = True
+        o.hide_viewport = True
+    sinst = P.instance(scols, STALL, Matrix.Identity(4))
+    P.instance(cols, asset, Matrix.Identity(4))
+    P.plane(160, -0.02, CK.cobble_material())
+    neutral_rig(sc, (0.16, 0.22, 0.34))
+    allp = sp + pts
+    lo, hi = V((min(v.x for v in allp), min(v.y for v in allp), 0)), V((max(v.x for v in allp), max(v.y for v in allp), max(v.z for v in allp)))
+    for v, (az, el, lens) in (("withstall-threequarter", (-38, 24, 50)), ("withstall-front", (0, 12, 50))):
+        for o in [o for o in sc.objects if o.type == "CAMERA"]:
+            bpy.data.objects.remove(o, do_unlink=True)
+        frame_camera(sc, v, lo, hi, az, el, lens, (1000, 750))
+        render(sc, out / f"{name}-{v}.png", samples)
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
@@ -234,7 +290,7 @@ def main():
         lo, hi = bbox(cols[asset].objects)
         # standard views on a cobbled ground with the blue sky of the house previews
         if views != [""] and views:
-            P.plane(160, -0.02, CK.cobble_material())
+            P.plane(160, min(-0.02, lo.z - 0.02), CK.cobble_material())      # hanging props (bunting) reach below z = 0
             neutral_rig(sc, (0.16, 0.22, 0.34))
             for v in views:
                 az, el, lens = STD_VIEWS[v]
@@ -263,6 +319,8 @@ def main():
         cmp_ = out / f"{name}-compare.png"
         side_by_side([crop, right], cmp_)
         compare_paths.append(cmp_)
+        if name == "stall-cover" and "--with-stall" in argv:
+            stall_fit(name, asset, out, samples)
     if compare_paths and ("--overview" in argv or len(names) == len(DEF.ITEMS)):
         overview(compare_paths, out / opt("--overview", "overview.png"))
 

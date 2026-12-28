@@ -20,7 +20,10 @@ FRONT_SUFFIX = "; static geometry, no animation, anchored"
 PIVOT = "middle of the footprint on the floor (x = y = 0, z = 0 is the lowest point); front = -Y in Blender (glTF +Z)"
 WALL_PIVOT = "on the back face against the wall (y = 0 in Blender, glTF min z = 0), x = 0 in the middle, z = 0 is the lowest point; front = -Y in Blender (glTF +Z), away from the wall"
 # props with another pivot than PIVOT; their builder has to waive the ground centre check (info["waive"], see WALL_WAIVE in crown_props_items.py)
-PIVOTS = {"wall-lantern": WALL_PIVOT, "banner": WALL_PIVOT}
+POLE_PIVOT = "foot of the pole on the floor (x = y = 0, z = 0 is the lowest point); the pennant points to +X, so the pivot is off the middle of the bounding box on purpose; front = -Y in Blender (glTF +Z)"
+HANG_PIVOT = "middle of the line between the two end hooks (x = y = 0, z = 0 in Blender is the top of the hooks); everything hangs below it, so the lowest point is below 0 on purpose; front = -Y in Blender (glTF +Z)"
+STALL_PIVOT = "same as env-crown-prop-market-stall: x = y = 0 in the middle of the stall footprint, z = 0 is the stall floor; the cloth floats above z = 0 on purpose (about 5 studs up) while the separate mesh posts reach z = 0 in that frame; front = -Y in Blender (glTF +Z)"
+PIVOTS = {"wall-lantern": WALL_PIVOT, "banner": WALL_PIVOT, "pennant": POLE_PIVOT, "bunting": HANG_PIVOT, "stall-cover": STALL_PIVOT}
 FRONT = "-Y in Blender (+Z in glTF): bed foot, chair seat front, fireplace opening, market stall counter, well gable side faces +/-X"
 
 # name: (title, target size w x d x h in studs, sheet label, tags, goesWith)
@@ -52,6 +55,10 @@ ITEMS = {
     "rope": ("Rope coil", (2.9, 2.9, 1.2), "Seil", ("rope", "coil", "storage", "well", "outdoor"), ("env-crown-prop-bucket", "env-crown-prop-barrel")),
     "wall-lantern": ("Wall lantern", (1.55, 3.8, 4.4), "Wandlaterne (gebogen)", ("lantern", "lamp", "light", "wall", "street", "outdoor"), ("env-crown-prop-street-lantern", "env-crown-prop-banner")),
     "banner": ("Banner", (5.5, 0.9, 6.5), "Banner (Crownguard)", ("banner", "crownguard", "lion", "wall", "outdoor"), ("env-crown-prop-wall-lantern", "env-crown-prop-notice-board")),
+    "pennant": ("Pennant", (6.45, 0.98, 6.98), "Fahne (Variante)", ("banner", "flag", "pennant", "pole", "crownguard", "outdoor"), ("env-crown-prop-banner", "env-crown-prop-bunting")),
+    "bunting": ("Bunting", (11.4, 0.38, 4.8), "Wimpelkette (Fest)", ("bunting", "garland", "festival", "decoration", "hanging", "outdoor"), ("env-crown-prop-pennant", "env-crown-prop-market-stall")),
+    "stall-cover": ("Stall cover", (10.0, 5.92, 7.77), "Dach (Plane) (Variante)", ("market", "stall", "awning", "cover", "cloth", "red", "posts", "outdoor"), ("env-crown-prop-market-stall",)),
+    "stall-sides": ("Stall sides", (7.0, 5.06, 5.29), "Seitenteile (Plane)", ("market", "rack", "cloth", "drying", "frame", "outdoor"), ("env-crown-prop-market-stall", "env-crown-prop-market-table")),
     "bookcase": ("Bookcase", (3.8, 1.6, 4.6), "Bücherregal", ("furniture", "bookcase", "books", "storage", "interior"), ("env-crown-prop-table", "env-crown-prop-chair")),
 }
 
@@ -77,6 +84,10 @@ FRONTS = {
     "rope": "-Y in Blender (+Z in glTF): side with the cut outer rope end, which comes around from the right; no functional front",
     "wall-lantern": "-Y in Blender (+Z in glTF): the arm with the hanging lantern points away from the wall; the wall pegs are at the back",
     "banner": "-Y in Blender (+Z in glTF): cloth side with the golden lion head, wall batten at the left (-X); the back lies on the wall",
+    "pennant": "-Y in Blender (+Z in glTF): cloth side with the golden lion head; the pole stands at the left (-X) and the pennant tip points to +X",
+    "bunting": "-Y in Blender (+Z in glTF): the five pennants hang below the string in the order blue, yellow, blue, yellow, blue; the rear is the same",
+    "stall-cover": "-Y in Blender (+Z in glTF): scalloped edge at the low front of the long front slope with the two posts and braces under it (mesh posts); the short back slope falls to +Y; the same outline as the market stall counter side",
+    "stall-sides": "-Y in Blender (+Z in glTF): the cloth hangs longer on the front side over the round rail between the two A-frames; the back side is shorter; the small dark item sits on top",
     "bookcase": "-Y in Blender (+Z in glTF): open side with the books; the closed back faces +Y and stands against a wall",
 }
 
@@ -106,6 +117,10 @@ REVIEW_STATUS_BUILT_BY = {
     "market-table": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)",
     "rope": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)",
     "wall-lantern": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)",
+    "pennant": "built, not uploaded, not placed; renders reviewed 2026-12-28: the orchestrating session opened the front, side and compare renders of the current model; the stall rework agent (same day) opened the rear and three-quarter renders; no defect found, the rear is the plain gold back of the cloth (docs/CROWN-PROPS.md)",
+    "bunting": "built, not uploaded, not placed; renders reviewed 2026-12-28: the orchestrating session opened the front, side and rear renders of the current model; the stall rework agent (same day) opened the three-quarter render and the compare image; no defect found (docs/CROWN-PROPS.md)",
+    "stall-cover": "built, not uploaded, not placed; rebuilt to the sheet and renders reviewed 2026-12-28: the stall rework agent opened the new front, side, rear and three-quarter renders, the compare image and the with-stall render, no defect found; the kept two-slope roof deviates from the sheet's single slope (docs/CROWN-PROPS.md)",
+    "stall-sides": "built, not uploaded, not placed; rebuilt as a freestanding A-frame rack and renders reviewed 2026-12-28: the stall rework agent opened the new front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)",
     "banner": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)",
 }
 STUDIO_STATUS_BUILT = "built, not uploaded, not placed; never opened in Studio (import colour and collision proxies untested)"

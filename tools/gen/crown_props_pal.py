@@ -22,7 +22,7 @@ PROPS_PAL = {
     # bedding
     "cp blue": "#2E62DA", "cp blue dark": "#2349AD", "cp linen": "#F0EDF2", "cp linen dark": "#D2CFDA",
     # market awning
-    "cp awning blue": "#3D6CDB", "cp awning white": "#F5F1F3",
+    "cp awning blue": "#3D6CDB", "cp awning white": "#F5F1F3", "cp awning red": "#E8483A",
     # well roof
     "cp roof": "#3254C8", "cp roof dark": "#1D3290",
     # iron hoops (blue-grey as on the sheet), gold, rope, water

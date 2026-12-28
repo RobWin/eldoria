@@ -1105,6 +1105,124 @@ def make_banner():
                         note="one thin Box around rod, batten and cloth (5.5 x 0.9 x 6.5); hangs on a wall, the cloth is rigid and does not move")
 
 
+# ================================================================ pennant, bunting, stall cover and stall sides (sheet rows "Stadt-Dekoration & Kleinteile" and "Markt & Handel")
+def make_pennant():
+    """Pole 7.0 high with a ball finial and a blue pointed pennant with a gold rim and a small golden lion head, pointing to +X. Pivot at the pole foot (x = y = 0, z = 0)."""
+    p = CP("pennant-pole", seed=91)
+    c = CP("pennant-cloth", seed=92)
+    rev(p, [(0.0, 0.0), (0.42, 0.0), (0.42, 0.18), (0.3, 0.3), (0.3, 6.3), (0.0, 6.3)], 14, "cp wood")                      # pole with a flared foot
+    blob(p, 0, 0, 6.5, 0.5, 0.5, 0.48, "cp wood light", 14, 8)                                                              # ball finial
+    for z in (3.0, 6.0):
+        rev(p, [(0.3, z), (0.37, z), (0.37, z + 0.13), (0.3, z + 0.13)], 14, "cp wood dark")                                # collars where the flag is tied on
+    out = [(0.3, 3.1), (1.4, 3.35), (2.5, 3.6), (3.4, 3.95), (4.5, 4.65), (5.95, 5.32), (3.8, 5.64), (3.3, 5.5), (1.9, 5.94), (0.3, 6.1)]   # lower edge to the tip, upper edge back (counter-clockwise from the front)
+    c.extrude(out, -0.12, 0.12, "cp gold")
+    ox, oz = 0.3, 4.55
+    c.extrude([(ox + (x - ox) * 0.93, oz + (z - oz) * 0.86) for x, z in out], -0.17, -0.1, "cp banner blue", skip=("+y",))
+    with c.at(Tr(1.6, 0, 4.55) @ Sc(0.62, 0.62, 0.62)):                                                                     # small lion head: ragged mane, raised face, brown eyes and nose
+        mane = [((1.0 + 0.13 * (1 - abs(math.sin(6 * f)))) * math.cos(f), 1.1 * (1.0 + 0.13 * (1 - abs(math.sin(6 * f)))) * math.sin(f)) for f in (2 * math.pi * i / 36 for i in range(36))]
+        c.extrude(mane, -0.23, -0.17, "cp gold bright", (1.0, 0.9, 0.8), skip=("+y",))
+        c.extrude([(-0.62, 0.3), (-0.5, -0.4), (0.0, -0.85), (0.5, -0.4), (0.62, 0.3), (0.0, 0.6)], -0.29, -0.23, "cp gold", skip=("+y",))
+        for s in (-1, 1):
+            c.extrude([(s * 0.18, 0.12), (s * 0.4, 0.22), (s * 0.44, 0.06), (s * 0.24, 0.0)], -0.32, -0.29, "cp wood deep", skip=("+y",))
+        c.extrude([(-0.14, -0.1), (0.14, -0.1), (0.0, -0.32)], -0.32, -0.29, "cp wood deep", skip=("+y",))
+    return [p, c], dict(waive="origin off ground centre", col=[("pole", (1.0, 1.0, 7.0), (0, 0, 3.5)), ("flag", (5.7, 0.3, 2.9), (3.1, 0, 4.6))],
+                        note="two Box proxies: pole (1.0 x 1.0 x 7.0) and flag (5.7 x 0.3 x 2.9); the pivot is the pole foot, so the flag is off centre (+X) on purpose")
+
+
+def make_bunting():
+    """Festive garland 11.2 studs wide: a string sagging between two end hooks with five hanging pennants (blue, yellow, blue, yellow, blue). Pivot in the middle of the line between the two end points; everything hangs below it."""
+    p = CP("bunting-string", seed=93)
+    c = CP("bunting-flags", seed=94)
+    L, sag = 5.5, 2.0
+
+    def zs(x):
+        return -sag * (1 - (x / L) ** 2)
+    path = [(-L + 2 * L * i / 24, zs(-L + 2 * L * i / 24)) for i in range(25)]
+    tube(p, path[3:22], 0.12, "cp cloth", 8)                                                                                 # light string
+    tube(p, path[:4], 0.14, "cp gold", 8)
+    tube(p, path[21:], 0.14, "cp gold", 8)
+    for sx in (-1, 1):
+        blob(p, sx * L, 0, 0, 0.2, 0.2, 0.2, "cp gold", 10, 6)                                                              # end knobs
+    for k, xc in enumerate((-4.1, -2.05, 0.0, 2.05, 4.1)):
+        xa, xb = xc - 0.98, xc + 0.98
+        top = zs(xc)
+        tilt = -0.18 * xc / L
+        c.extrude([(xa, zs(xa) - 0.08), (xc + tilt, top - 3.0 + 0.4 * (1 - abs(xc) / L)), (xb, zs(xb) - 0.08)], -0.06, 0.06, "cp awning blue" if k % 2 == 0 else "cp straw")
+    return [p, c], dict(waive="min Z", col=[("garland", (11.4, 0.4, 4.8), (0, 0, -2.26))],
+                        note="one thin Box around the string and the five pennants (11.4 x 0.4 x 4.8, centre 2.26 below the pivot); it hangs from two hooks and does not move")
+
+
+def make_stall_cover():
+    """Red and white striped market stall cover (sheet 'Dach (Plane)'): the two-slope cloth of the market stall with a scalloped front edge (like the stall valance), five stripes red/white/red/white/red,
+    plus two front posts with a brace each as drawn, in the separate mesh `posts`. Cloth: pivot and fit of env-crown-prop-market-stall (middle of the stall footprint, z = 0 is the stall floor) and replaces its `awning` mesh;
+    the cloth floats above z = 0. Posts: at the stall front post places (x +-4.2, y -2.3), reaching z = 0 in that frame; omitted when the cover is used on the stall (it has its own posts).
+    Deviation from the sheet: the sheet drawing has a single slope, the kept cloth has the stall's two-slope roof."""
+    p = CP("stall-cover", seed=95)
+    q = CP("posts", seed=98)
+    xs = [-5.0 + 10.0 * i / 20 for i in range(21)]
+    ys = [-2.9, -1.6, -0.3, 1.0, 2.0, 2.9]
+    cloth(p, _awning_z, xs, ys, 0.17, lambda i: "cp awning red" if (i // 4) % 2 == 0 else "cp awning white")
+    ze = _awning_z(0, -2.9)
+    for s in range(5):                                                                                                       # scalloped front edge, one scallop per stripe
+        xa, xb = xs[4 * s] + (0.05 if s == 0 else 0), xs[4 * s + 4] - (0.05 if s == 4 else 0)
+        top = [(xa, ze + 0.17), (xb, ze + 0.17)]
+        bot = [(xa + (xb - xa) * u / 10, ze - 0.17 - 0.25 - 0.4 * math.sin(math.pi * u / 10) ** 0.7) for u in range(10, -1, -1)]
+        p.extrude(top + bot, -3.02, -2.72, "cp awning red" if s % 2 == 0 else "cp awning white", (1, 1, 1))
+    zf = _awning_z(4.2, -2.3) - 0.4                                                                                          # post top under the cloth (the stall's front post height)
+    rng = random.Random(98)
+    for sx in (-1, 1):
+        x = sx * 4.2
+        bb(q, x - 0.45, x + 0.45, -2.3 - 0.45, -2.3 + 0.45, 0, zf, "cp wood", 0.2, jit(rng, 0.9, 1.0))                      # front post
+        with q.at(Tr(x, -1.6, zf - 0.28) @ Rx(-37.3)):                                                                       # brace from the post up and back under the cloth
+            bb(q, -0.14, 0.14, -0.14, 0.14, -1.1, 1.1, "cp wood dark", 0.06)
+    hull = []
+    for x in (-5.0, 5.0):
+        for y, z in ((-3.02, ze - 0.82), (-3.02, ze + 0.17), (1.0, 7.77), (2.9, _awning_z(0, 2.9) + 0.17), (2.9, _awning_z(0, 2.9) - 0.17)):
+            hull.append(Vector((x, y, z)))
+    col = [(f"post {i}", (0.9, 0.9, zf), (sx * 4.2, -2.3, zf / 2)) for i, sx in enumerate((-1, 1))]
+    return [p, q], dict(hull=[("cover", hull)], col=col,
+                        note="one Hull for the two-slope cover with its scalloped front edge (same outline as the market stall awning hull) and one Box per front post (0.9 x 0.9 x 5.8); the braces do not collide; "
+                             "the cloth keeps the stall pivot and floats about 5 to 8 studs above the stall floor; when the cover is used on the market stall omit the mesh `posts` and the two post proxies (the stall has its own posts)")
+
+
+def make_stall_sides():
+    """Freestanding A-frame wooden rack with a cream cloth draped over its top rail (sheet 'Seitenteile (Plane)'), a small dark item on top. Floor pivot (middle of the footprint, z = 0 lowest point); not stall-fitted.
+    Two A-frames of splayed legs at x = +-2.7 joined by a round top rail with rounded ends and a low back bar; the cloth hangs longer on the front (-Y) than on the back."""
+    p = CP("stall-sides-rack", seed=96)
+    c = CP("stall-sides-cloth", seed=97)
+    zr, rr, hw, cc = 4.55, 0.4, 0.3, 0.1                                                                                       # rail height and radius, leg half width, leg chamfer
+    rng = random.Random(96)
+    dy, dz = 1.45, 4.3                                                                                                      # each leg rises 1.45 towards the middle over 4.3 (centre line)
+    ang = math.atan2(dy, dz)
+    ln = math.hypot(dy, dz) + 0.5
+    zc = ln / 2 * math.cos(ang) + (hw - cc) * math.sin(ang)                                                                   # lowest chamfered corner of the foot on z = 0
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            with p.at(Tr(sx * 2.7, sy * 1.475, zc) @ Rx(sy * math.degrees(ang))):
+                bb(p, -hw, hw, -hw, hw, -ln / 2, ln / 2, "cp wood", cc, jit(rng, 0.92, 1.0))
+    rev(p, [(0.0, 0.0), (rr, 0.0), (rr, 6.0), (0.0, 6.0)], 12, "cp wood light", m=Tr(-3.0, 0, zr) @ Ry(90))                    # round top rail along x
+    for sx in (-1, 1):
+        blob(p, sx * 3.0, 0, zr, 0.5, 0.5, 0.5, "cp wood light", 12, 8)                                                        # rounded rail ends
+    bb(p, -2.7, 2.7, 1.1, 1.5, 0.9, 1.3, "cp wood dark", 0.1)                                                                 # low back bar between the frames
+    path = [(-1.1, 1.9), (-0.9, 3.2), (-0.62, 4.1)] + [(0.5 * math.cos(math.radians(a)), zr + 0.5 * math.sin(math.radians(a))) for a in range(170, 9, -20)] + [(0.65, 4.1), (0.8, 3.3)]
+    off = 0.07
+    inner, outer = [], []
+    for i, (u, z) in enumerate(path):
+        u0, z0 = path[max(i - 1, 0)]
+        u1, z1 = path[min(i + 1, len(path) - 1)]
+        tx, tz = u1 - u0, z1 - z0
+        n = math.hypot(tx, tz)
+        nu, nz = -tz / n, tx / n                                                                                              # left normal of the travel direction = outside of the drape
+        inner.append((u - nu * off, z - nz * off))
+        outer.append((u + nu * off, z + nz * off))
+    with c.at(Rz(90)):                                                                                                       # local x = world y, thickness along world -x
+        c.extrude(inner + outer[::-1], -2.3, 2.3, "cp cloth", (1, 1, 1))
+        zt = zr + 0.5 + off
+        c.extrude([(-0.4, zt - 0.03), (0.4, zt - 0.03), (0.4, zt + 0.17), (-0.4, zt + 0.17)], -0.85, 0.85, "cp book navy", (1, 1, 1))   # small dark item on top
+    col = [("rack", (7.0, 5.1, 5.3), (0, 0, 2.65))]
+    return [p, c], dict(col=col, note="one Box around the rack and the drape (7.0 x 5.1 x 5.3); the cloth and the small item on top do not collide separately; a freestanding prop on the floor, not stall-fitted")
+
+
 BUILDERS = {"bed": make_bed, "table": make_table, "chair": make_chair, "fireplace": make_fireplace, "barrel": make_barrel,
             "market-stall": make_market_stall, "well": make_well,
             "handcart": make_handcart, "street-lantern": make_street_lantern, "crate-stack": make_crate_stack, "goods-crate": make_goods_crate, "grain-sack": make_grain_sack,
@@ -1112,4 +1230,5 @@ BUILDERS = {"bed": make_bed, "table": make_table, "chair": make_chair, "fireplac
             "oven": make_oven,
             "workbench": make_workbench, "tool-set": make_tool_set, "bucket": make_bucket,
             "signpost": make_signpost, "shop-sign": make_shop_sign, "notice-board": make_notice_board, "hay-bales": make_hay_bales,
-            "market-table": make_market_table, "rope": make_rope, "wall-lantern": make_wall_lantern, "banner": make_banner}
+            "market-table": make_market_table, "rope": make_rope, "wall-lantern": make_wall_lantern, "banner": make_banner,
+            "pennant": make_pennant, "bunting": make_bunting, "stall-cover": make_stall_cover, "stall-sides": make_stall_sides}
