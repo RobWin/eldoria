@@ -1,6 +1,6 @@
 --[[
 	Eldoria – dodge input and local dash (Movement 2b client slice, intent and presentation only).
-	Press V (or the gamepad ButtonB) to ask the server to dodge: the payload-free DodgeIntent remote
+	The action "dodge" (V, gamepad ButtonB, see InputMap) asks the server to dodge: the payload-free DodgeIntent remote
 	(SurvivorCoreRemotes folder, created by the server's vendor Movement) is fired with NO argument.
 	The server decides cost, cooldown and i-frames. The dash is NOT started by the key press but by the
 	server confirmation: the character attribute EldoriaDodgeSeq rises by one per ACCEPTED dodge and
@@ -10,24 +10,20 @@
 	(Plane mode: X/Z only, Y stays free for gravity, finite MaxForce) moves the character along the
 	move direction (backward from the look direction without input). No speed property writes, one dash at a
 	time, everything is cleaned up on Died, respawn and character removal.
-	Known gaps: dodging with a panel open is allowed (no shared panel state exists); the server does not
+	With a panel open there is no dodge (EldoriaInput). Known gaps: the server does not
 	verify the dash displacement; i-frames end at server T+0.35 while a latency-shifted dash ends at about
 	T+2L+0.25, so i-frame coverage of the dash degrades beyond ~50 ms one-way latency (KNOWN GAP). Runtime behaviour is UNVERIFIED in Studio.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local DodgeDash = require(Eldoria:WaitForChild("DodgeDash"))
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 
 local player = Players.LocalPlayer
 
-local DODGE_KEYS = {
-	[Enum.KeyCode.V] = true,
-	[Enum.KeyCode.ButtonB] = true,
-}
 local SEQ_ATTRIBUTE = "EldoriaDodgeSeq"
 local UNTIL_ATTRIBUTE = "EldoriaDodgeUntil"
 local DURATION_ATTRIBUTE = "EldoriaDodgeDuration"
@@ -42,13 +38,7 @@ if not (dodgeRemote and dodgeRemote:IsA("RemoteEvent")) then
 	dodgeRemote = nil
 end
 
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-	if gameProcessed or not DODGE_KEYS[input.KeyCode] then
-		return
-	end
-	if UserInputService:GetFocusedTextBox() then
-		return
-	end
+EldoriaInput.on("dodge", function()
 	if dodgeRemote then
 		dodgeRemote:FireServer()
 	end

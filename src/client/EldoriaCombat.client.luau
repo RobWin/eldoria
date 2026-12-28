@@ -10,7 +10,7 @@ EldoriaHitFeedback.client.luau.
 	recovery, guard break; EldoriaBlocking: shield up) and while the own spear throw runs (EldoriaThrowing, set only on this client by EldoriaSpearThrow) a click neither animates nor sends, and a buffered or pending swing is dropped.
 	A throw starts the server's swing time, so its answer (CombatResult, source "throw") is recorded here like an own swing.
 	Directional melee prototype (docs/DIRECTIONAL-MELEE.md): when the server created the MeleeIntent remote, a click with a
-	one-handed sword sends only the mouse direction there and never CombatSwing; without the remote nothing changes.
+	one-handed sword sends only the direction there (mouse movement; gamepad and touch: always the same one) and never CombatSwing; without the remote nothing changes.
 	Ranged tools (RangedWeapon.isRanged) are left to EldoriaBow.client.luau: no swing, no slash.
 	Vendor client modules (CombatInput, ToolEquip) stay unmapped. Verified against the real SurvivorCore in a scratch place with placeholder animations; first run 405e866 plus patch, fresh re-run on the committed content 2026-12-20 (unpatched), see docs/MELEE-ANIMATION.md; the WaitForChild fallback branch and the race itself were not exercised.
 ]]
@@ -135,10 +135,10 @@ local function directionInput()
 	return input
 end
 
--- One click. Without a direction (free cursor, gamepad, touch) or inside the swing time nothing happens.
+-- One click or trigger pull. Without a direction (free cursor, open panel) or inside the swing time nothing happens.
 local function directionalSwing(tool, item, intentRemote)
 	local input = directionInput()
-	local direction = input and input.direction()
+	local direction = input and input.attackDirection()
 	local animator = animators[player.Character]
 	if not direction or (animator and os.clock() < MeleeCombo.nextReadyAt(animator.state)) then
 		return

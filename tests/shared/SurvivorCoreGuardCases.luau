@@ -952,7 +952,7 @@ local cases: { Case } = {
 				assert(not string.find(client, needle, 1, true), "quest panel must not use " .. needle)
 			end
 			assert(string.find(client, "QuestDefs.LOG_ATTR", 1, true), "panel reads the QuestLog attribute")
-			assert(string.find(client, "Enum.KeyCode.L", 1, true), "panel key L")
+			assert(string.find(client, 'EldoriaInput.on("quests"', 1, true), "panel key L (InputMapCases)")
 			for _, path in ipairs(io.list("src/client")) do
 				if path ~= "src/client/EldoriaQuests.client.luau" then
 					assert(not string.find(io.read(path), "KeyCode.L ", 1, true), path .. " also binds L")
@@ -1926,7 +1926,11 @@ local cases: { Case } = {
 			local _, fires = string.gsub(client, "FireServer%(", "")
 			assert(fires == 1, "exactly one FireServer call")
 			assert(string.find(client, "sprintRemote:FireServer(wants)", 1, true), "fires the boolean only")
-			assert(string.find(client, "local wants = next(held) ~= nil", 1, true), "wants is a boolean")
+			assert(
+				string.find(client, "request(true)", 1, true)
+					and string.find(client, "request(false)", 1, true),
+				"wants is a boolean"
+			)
 			assert(string.find(client, 'GetAttributeChangedSignal("Energy")', 1, true), "reads Energy")
 			for _, needle in ipairs({
 				"InvokeServer",
@@ -1955,11 +1959,9 @@ local cases: { Case } = {
 			assert(not string.find(stance, "InputEnded", 1, true), "no hold: key release is not used")
 			assert(not string.find(stance, "WindowFocusReleased", 1, true), "focus loss keeps the stance")
 			assert(not string.find(stance, "CharacterAdded", 1, true), "no re-send after a respawn")
-			assert(string.find(stance, "panelOpen()", 1, true), "cursor panels ignore the key")
-			assert(string.find(stance, "Enum.KeyCode.LeftShift", 1, true), "sprint key stands up")
-			assert(string.find(stance, "Enum.KeyCode.LeftControl", 1, true), "LeftControl toggle")
-			assert(string.find(stance, "if gameProcessed or", 1, true), "gameProcessed ignored")
-			assert(string.find(stance, "GetFocusedTextBox()", 1, true), "typing ignored")
+			-- Keys, open panels and typing: both actions are in the gameplay context of EldoriaInput (InputMapCases).
+			assert(string.find(stance, 'EldoriaInput.on("stance"', 1, true), "toggle action")
+			assert(string.find(stance, 'EldoriaInput.on("sprint"', 1, true), "the sprint action stands up")
 			for _, needle in ipairs({
 				"InvokeServer",
 				"WalkSpeed",
@@ -1979,14 +1981,11 @@ local cases: { Case } = {
 			local function has(needle: string, message: string)
 				assert(string.find(dodge, needle, 1, true), message)
 			end
-			has("Enum.KeyCode.V", "V key")
-			has("Enum.KeyCode.ButtonB", "gamepad ButtonB")
+			has('EldoriaInput.on("dodge"', "V key and gamepad ButtonB, not while typing (InputMapCases)")
 			has('remotes:WaitForChild("DodgeIntent", 30)', "DodgeIntent wait")
 			local _, fires = string.gsub(dodge, "FireServer%(", "")
 			assert(fires == 1, "exactly one FireServer call")
 			has("dodgeRemote:FireServer()", "intent carries no argument")
-			has("if gameProcessed or", "gameProcessed ignored")
-			has("GetFocusedTextBox()", "typing ignored")
 			has('"EldoriaDodgeSeq"', "listens to the server sequence")
 			has("GetAttributeChangedSignal(SEQ_ATTRIBUTE)", "dash starts on server confirmation")
 			has('Instance.new("LinearVelocity")', "LinearVelocity dash")

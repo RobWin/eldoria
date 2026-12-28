@@ -1,28 +1,24 @@
 --[[
 	Eldoria – sprint input and stamina bar (Layer 6, client presentation and intent only).
-	Hold LeftShift (or the gamepad left-stick click, ButtonL3) to ask the server to sprint. The
+	Hold the action "sprint" (LeftShift, gamepad left-stick click, see InputMap) to ask the server to sprint. The
 	only thing sent is a boolean on the vendor SprintIntent remote (SurvivorCoreRemotes folder,
 	created by the server's vendor Movement); the server decides speed, Energy drain and regen.
 	No speed value ever leaves the client. The vendor client scripts are not used.
 	The stamina bar (a UiKit bar, UI slice U2) reads the replicated "Energy" player attribute
 	(0..Adapter.ENERGY_MAX) and sits above the Hunger/Thirst bars (hardcore mode) or at their place (normal mode); both HUD scripts take their
 	offsets from the shared UiLayout module. Touch has no sprint button yet.
+	Opening a panel or losing the window focus ends the sprint (EldoriaInput); the key has to be pressed again.
 	Runtime behaviour and layout are UNVERIFIED in Studio.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 
 local player = Players.LocalPlayer
-
-local SPRINT_KEYS = {
-	[Enum.KeyCode.LeftShift] = true,
-	[Enum.KeyCode.ButtonL3] = true,
-}
 
 -- ========================= Sprint intent =========================
 
@@ -33,37 +29,19 @@ if not (sprintRemote and sprintRemote:IsA("RemoteEvent")) then
 	sprintRemote = nil
 end
 
-local held = {} -- [KeyCode] = true while pressed
 local sprinting = false
 
-local function update()
-	local wants = next(held) ~= nil
+local function request(wants: boolean)
 	if wants ~= sprinting and sprintRemote then
 		sprinting = wants
 		sprintRemote:FireServer(wants)
 	end
 end
 
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-	if gameProcessed or not SPRINT_KEYS[input.KeyCode] then
-		return
-	end
-	held[input.KeyCode] = true
-	update()
-end)
-
--- Releases always count (also when a text box took focus meanwhile).
-UserInputService.InputEnded:Connect(function(input)
-	if SPRINT_KEYS[input.KeyCode] then
-		held[input.KeyCode] = nil
-		update()
-	end
-end)
-
--- Losing window focus would swallow the release: stop sprinting.
-UserInputService.WindowFocusReleased:Connect(function()
-	table.clear(held)
-	update()
+EldoriaInput.on("sprint", function()
+	request(true)
+end, function()
+	request(false)
 end)
 
 -- ========================= Stamina bar =========================

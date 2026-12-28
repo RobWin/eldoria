@@ -190,8 +190,8 @@ swing that was already running when a character is first seen is not shown.
   Studio.
 - The guard poses do not turn the torso or the head. On wide bodies the forearm of guard `left` touches the chest.
 - A blocked hit does not move the guard.
-- Gamepad and touch cannot attack with a one-handed sword in this mode. They can block; the server then keeps the last
-  direction.
+- Gamepad and touch cannot choose a direction: every attack with a one-handed sword goes to `DirectionIntent.INITIAL`
+  (`right`), and only while no panel is open. When they block, the server keeps the last direction.
 - The animation starts before the server answers. If the server refuses the swing, it still plays to the end.
 - The mode turns `FriendlyFire` on for everything, so bows, spears, axes and hammers hit players too.
 - Spell casts during the wind-up or behind the sword guard are not gated.

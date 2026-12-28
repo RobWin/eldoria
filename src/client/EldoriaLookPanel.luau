@@ -21,6 +21,8 @@ local Loc = require(Eldoria:WaitForChild("Loc", 10))
 local LookData = require(Eldoria:WaitForChild("LookData", 10))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme", 10))
 
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput", 10))
+
 local palette = UiTheme.palette
 local BUTTON_WIDTH, BUTTON_HEIGHT, GAP, MARGIN = 140, 28, 6, 10 -- wide enough for the longest figure name on one line
 local COLUMNS = 3
@@ -234,6 +236,7 @@ function LookPanel.init(options)
 	end
 
 	close.MouseButton1Click:Connect(hide)
+	EldoriaInput.registerPanel({ frame = panel, close = hide })
 
 	return {
 		toggle = function(sheet)

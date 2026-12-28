@@ -71,6 +71,29 @@ local cases: { Case } = {
 			assert(d == nil, "-inf z")
 		end,
 	},
+	{
+		name = "mouseaim mode: PreferredInput names, and a device without a mouse is touch",
+		run = function(m)
+			assert(m.mode("KeyboardAndMouse", true) == "mouse", "mouse")
+			assert(m.mode("KeyboardAndMouse", false) == "touch", "keyboard without a mouse")
+			assert(m.mode("Touch", true) == "touch", "touch")
+			assert(m.mode("Gamepad", true) == "gamepad", "gamepad")
+			assert(m.mode("MicroGamepad", false) == "gamepad", "small gamepad")
+		end,
+	},
+	{
+		name = "mouseaim aim: a mouse needs the locked cursor, gamepad and touch only no open panel",
+		run = function(m)
+			assert(m.aimReady("mouse", false, false), "locked")
+			assert(not m.aimReady("mouse", true, false), "Alt")
+			assert(not m.aimReady("mouse", false, true), "panel")
+			for _, mode in { "gamepad", "touch" } do
+				assert(m.aimReady(mode, false, false), mode)
+				assert(m.aimReady(mode, true, false), mode .. ": Alt means nothing")
+				assert(not m.aimReady(mode, false, true), mode .. ": panel")
+			end
+		end,
+	},
 }
 
 return cases
