@@ -656,6 +656,7 @@ function EnemyBrain.new(ports: any): any
 		-- Senses.
 		local eye = { x = agent.position.x, z = agent.position.z, lookX = 0, lookZ = 0 }
 		eye.lookX, eye.lookZ = ports.facing(body)
+		agent.facing = eye
 		local sightings, byId = {}, {}
 		for _, player in ipairs(ports.players()) do
 			local seen = table.clone(player)
@@ -813,6 +814,7 @@ function EnemyBrain.new(ports: any): any
 			return false
 		end
 		agent.shovedUntil = now + KnockbackRules.SHOVE_SECONDS
+		agent.interrupted = true -- ends a combo (EnemyTactics)
 		agent.shoveImmuneUntil = now + KnockbackRules.IMMUNE_SECONDS
 		agent.shove(point, -dx, -dz)
 		return true

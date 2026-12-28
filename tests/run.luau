@@ -1256,6 +1256,17 @@ local creatureMotion = luau.load(fs.readFile("src/shared/Eldoria/CreatureMotion.
 for _, case in ipairs(require("./shared/CreatureMotionCases")) do
 	table.insert(suites, { case = case, subject = { motion = creatureMotion, io = guardIo } })
 end
+local creatureMoves = luau.load(fs.readFile("src/shared/Eldoria/CreatureMoves.luau"), {
+	debugName = "CreatureMoves",
+	environment = {
+		script = { Parent = { CreatureCue = creatureCue } },
+		require = function(module: any): any
+			assert(module == creatureCue, "CreatureMoves may only require CreatureCue")
+			return module
+		end,
+	},
+	injectGlobals = true,
+})()
 -- Enemy attack wind-up: per-type profiles, the pure land/whiff rule and source-text guards.
 local enemyAttackProfiles = luau.load(fs.readFile("src/shared/Eldoria/EnemyAttackProfiles.luau"), {
 	debugName = "EnemyAttackProfiles",
@@ -2637,6 +2648,24 @@ local enemyMindSubject = {
 }
 for _, case in ipairs(require("./shared/EnemyMindCases")) do
 	table.insert(suites, { case = case, subject = enemyMindSubject })
+end
+-- What the moves look like, which one Mobs publishes, and the combos of the mind.
+local enemyComboSubject = {
+	looks = creatureMoves,
+	cue = creatureCue,
+	pose = creaturePose,
+	moves = enemyMindModules.EnemyMoves,
+	personalities = enemyMindModules.EnemyPersonalities,
+	world = enemyMindSubject.world,
+	profiles = enemyAttackProfiles,
+	roblox = roblox,
+	read = fs.readFile,
+	piece = function(source: string, environment: any): any
+		return luau.load(source, { debugName = "piece", environment = environment, injectGlobals = true })()
+	end,
+}
+for _, case in ipairs(require("./shared/EnemyComboCases")) do
+	table.insert(suites, { case = case, subject = enemyComboSubject })
 end
 -- Knockback: the pure rules, and the real pieces of the server script and of vendor Mobs between a hit and the brain.
 local knockbackSubject = {
