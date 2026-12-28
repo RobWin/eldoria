@@ -1,0 +1,26 @@
+{
+  "id": "env-toyorc-rope-bridge",
+  "summary": "Hanging rope bridge over 32 studs with uneven planks, rope rails and tusked end posts; both ends at 16 dock to a platform or rampart.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "bridge",
+    "landscape",
+    "modular",
+    "orc",
+    "rope",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "spans a gap or lava channel up to 32 wide between two walkway edges at 16",
+    "maxSlopeDeg": 0,
+    "goesWith": [
+      "env-toyorc-platform",
+      "env-toyorc-rampart-stairs"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-rope-bridge.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed."
+}

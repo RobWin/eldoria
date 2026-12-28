@@ -191,12 +191,40 @@ function Panel.init(opts)
 
 	-- ----- positioning -----
 
+	local baseZ = 1 -- ZIndex of the root frame outside compact mode
+	local scaleObj = nil -- UIScale child, only while the view is compact (small screens)
+	local curScale = 1
+
+	-- Desktop: centred, clear of the grid. Compact view (small screens): the whole window is fitted into
+	-- the view with a UIScale and centred; the grid is moved away meanwhile, so gridRightEdge is ignored.
 	local function applyPosition()
 		if not rootFrame then
 			return
 		end
+		local view = gui.AbsoluteSize
+		if UiLayout.compactView(view.X, view.Y) then
+			curScale = UiLayout.fitScale(view.X - 16, view.Y - 16, panelW, panelH)
+			if not scaleObj then
+				scaleObj = Instance.new("UIScale")
+				scaleObj.Parent = rootFrame
+			end
+			scaleObj.Scale = curScale
+			rootFrame.ZIndex = 10
+			rootFrame.AnchorPoint = Vector2.new(0, 0)
+			rootFrame.Position = UDim2.fromOffset(
+				math.max(0, (view.X - panelW * curScale) / 2),
+				math.max(0, (view.Y - panelH * curScale) / 2)
+			)
+			return
+		end
+		curScale = 1
+		if scaleObj then
+			scaleObj:Destroy()
+			scaleObj = nil
+		end
+		rootFrame.ZIndex = baseZ
 		local right = if gridRightEdge then gridRightEdge() else nil
-		local x = UiLayout.lootPanelX(gui.AbsoluteSize.X, panelW, right or 0, right ~= nil)
+		local x = UiLayout.lootPanelX(view.X, panelW, right or 0, right ~= nil)
 		rootFrame.AnchorPoint = Vector2.new(0, 0.5)
 		rootFrame.Position = UDim2.new(0, x, 0.5, 0)
 	end
@@ -418,6 +446,7 @@ function Panel.init(opts)
 		if rootFrame then
 			rootFrame:Destroy()
 		end
+		scaleObj = nil -- went with the old frame
 		local boxW = BOX_COLS * BOX_CELL + (BOX_COLS - 1) * GAP
 		local boxH = BOX_ROWS * BOX_CELL + (BOX_ROWS - 1) * GAP
 		local ownW = own.cols * OWN_CELL + (own.cols - 1) * OWN_GAP
@@ -437,6 +466,7 @@ function Panel.init(opts)
 			visible = model.open,
 		})
 		CollectionService:AddTag(rootFrame, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
+		baseZ = rootFrame.ZIndex
 
 		local function label(text, x, w)
 			local l = Instance.new("TextLabel")
@@ -621,11 +651,12 @@ function Panel.init(opts)
 		end
 		local pos, anchor = rootFrame.Position, rootFrame.AnchorPoint
 		local view = gui.AbsoluteSize
+		local w, h = panelW * curScale, panelH * curScale
 		return {
-			x = pos.X.Scale * view.X + pos.X.Offset - anchor.X * panelW,
-			y = pos.Y.Scale * view.Y + pos.Y.Offset - anchor.Y * panelH,
-			w = panelW,
-			h = panelH,
+			x = pos.X.Scale * view.X + pos.X.Offset - anchor.X * w,
+			y = pos.Y.Scale * view.Y + pos.Y.Offset - anchor.Y * h,
+			w = w,
+			h = h,
 		}
 	end
 

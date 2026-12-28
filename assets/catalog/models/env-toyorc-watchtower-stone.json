@@ -1,0 +1,31 @@
+{
+  "id": "env-toyorc-watchtower-stone",
+  "summary": "Watchtower with a round-cornered violet-grey stone base, arrow slit, timber lookout and ragged red roof with horns; the lookout is scenery.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "landscape",
+    "orc",
+    "stone",
+    "timber",
+    "toy",
+    "watchtower"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground beside a palisade or camp",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toyorc-palisade-straight",
+      "env-toyorc-tent-large",
+      "env-toyorc-campfire"
+    ],
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-watchtower-stone.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed."
+}

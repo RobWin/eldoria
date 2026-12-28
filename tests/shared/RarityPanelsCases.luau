@@ -214,6 +214,9 @@ end
 -- queued = server messages already waiting for the InventoryCommand remote: the remote exists from the start and its
 -- OnClientEvent:Connect delivers them synchronously (like the engine does for events queued during a yield).
 -- bare = true: the client has no race art module (UiRaceSkin), as for a client where it failed to load.
+-- Set by a case that needs the grid to build its equipment panel sibling (off by default: it adds listeners).
+local equipSibling = false
+
 local function newWorld(s: any, pause: boolean?, queued: { any }?, bare: boolean?): any
 	-- loaded: IsLoaded of every new ImageLabel; set it to false before building for images still on their way.
 	local w: any = { records = {}, listeners = {}, warnings = {}, sent = {}, fail = false, loaded = true }
@@ -468,6 +471,9 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?, bare: boolean
 	end
 	clientModules.WeaponConditionClient = w.client
 	clientModules.EldoriaLootPanel = w.run(LOOT)
+	if equipSibling then
+		clientModules.EldoriaEquipmentPanel = w.run(EQUIPMENT)
+	end
 	-- Lets the waiting condition load go on.
 	function w.arrive()
 		pause = false
@@ -674,6 +680,104 @@ local function oneEach(frame: any, message: string)
 end
 
 local cases: { Case } = {
+	{
+		name = "small screens: loot window fitted and centred, grid moved away, restored; desktop unchanged",
+		run = function(s)
+			local w = newLoot(s)
+			w.gui.DisplayOrder = 3
+			w.gui.AbsoluteSize = { X = 801, Y = 355 }
+			w.snapshot({ { LEGACY } })
+			w.grid.setVisible(true)
+			-- Pretend the grid is drawn wide: the desktop loot window must clear it, the compact one ignores it.
+			local gridPanel = w.gui.InventoryGridPanel
+			gridPanel.AbsolutePosition = { X = 16, Y = 0 }
+			gridPanel.AbsoluteSize = { X = 600, Y = 300 }
+			eq(gridPanel.Position.X.Offset, 16, "grid at x = 16 while no loot is open")
+			eq(gridPanel.ZIndex, 10, "grid is above the sibling buttons")
+			eq(w.gui.DisplayOrder, 27, "gui raised while the grid is open")
+			w.bag({ "Wood" })
+			local loot = w.gui.LootPanel
+			local scale = loot:FindFirstChildOfClass("UIScale")
+			eq(scale ~= nil, true, "loot window has a UIScale")
+			eq(scale.Scale > 0 and scale.Scale <= 1, true, "scale in (0, 1]")
+			local panelW, panelH = loot.Size.X.Offset, loot.Size.Y.Offset
+			eq(loot.AnchorPoint.X, 0, "pixel anchor x")
+			eq(loot.AnchorPoint.Y, 0, "pixel anchor y")
+			eq(
+				loot.Position.X.Offset,
+				math.max(0, (801 - panelW * scale.Scale) / 2),
+				"centred, grid edge ignored"
+			)
+			eq(loot.Position.Y.Offset, math.max(0, (355 - panelH * scale.Scale) / 2), "centred vertically")
+			eq(panelW * scale.Scale <= 801 and panelH * scale.Scale <= 355, true, "fits the view")
+			eq(loot.ZIndex, 10, "loot above the sibling buttons")
+			eq(gridPanel.Visible, true, "grid stays Visible for the state logic")
+			eq(gridPanel.Position.X.Offset >= 801, true, "grid moved off-screen while loot is open")
+			eq(w.gui.DisplayOrder, 27, "gui stays raised")
+			w.rev += 1
+			w.grid.onServerMessage({ t = "lootClosed", bagId = 1, rev = w.rev })
+			eq(gridPanel.Position.X.Offset, 16, "grid back at x = 16 after the loot closed")
+			eq(w.gui.DisplayOrder, 27, "grid still open: still raised")
+			w.grid.setVisible(false)
+			eq(w.gui.DisplayOrder, 3, "previous DisplayOrder restored")
+			-- Desktop: no UIScale, the loot window clears the grid, the grid never moves.
+			w.grid.setVisible(true)
+			w.gui.AbsoluteSize = { X = 1280, Y = 720 }
+			w.bag({ "Wood" })
+			eq(w.gui.LootPanel:FindFirstChildOfClass("UIScale"), nil, "no UIScale on desktop")
+			eq(w.gui.LootPanel.ZIndex, 1, "ZIndex restored on desktop")
+			eq(w.gui.LootPanel.Position.X.Offset, 632, "desktop: right of the grid by the margin")
+			eq(gridPanel.Position.X.Offset, 16, "desktop: grid stays")
+			eq(gridPanel.ZIndex, 1, "desktop: grid ZIndex restored")
+			eq(w.gui.DisplayOrder, 3, "desktop: DisplayOrder untouched")
+		end,
+	},
+	{
+		name = "small screens: equipment panel fitted beside the grid via setVisible, restored on desktop",
+		run = function(s)
+			equipSibling = true
+			local w = newLoot(s)
+			equipSibling = false
+			w.gui.AbsoluteSize = { X = 801, Y = 355 }
+			w.snapshot({ { LEGACY } })
+			w.grid.setVisible(true)
+			local gridPanel = w.gui.InventoryGridPanel
+			local equip = w.gui.EquipmentPanel
+			local scale = equip:FindFirstChildOfClass("UIScale")
+			eq(scale ~= nil, true, "equipment panel has a UIScale on a small screen")
+			eq(scale.Scale > 0 and scale.Scale < 1, true, "scale in (0, 1)")
+			eq(equip.ZIndex, 10, "equipment above the sibling buttons")
+			local fullW, fullH = equip.Size.X.Offset, equip.Size.Y.Offset
+			eq(equip.Position.X.Offset, 16 + gridPanel.Size.X.Offset + 12, "right of the grid by the gap")
+			local x, y = equip.Position.X.Offset, equip.Position.Y.Offset
+			local drawnW, drawnH = fullW * scale.Scale, fullH * scale.Scale
+			eq(x >= 0 and y >= 0 and x + drawnW <= 801 and y + drawnH <= 355, true, "inside the view")
+			eq(drawnW < fullW and drawnH < fullH, true, "drawn smaller than the layout size")
+			-- Desktop: no UIScale, ZIndex back to the base.
+			w.gui.AbsoluteSize = { X = 1280, Y = 720 }
+			w.gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			eq(equip:FindFirstChildOfClass("UIScale"), nil, "no UIScale on desktop")
+			eq(equip.ZIndex, 1, "ZIndex back to base")
+			eq(equip.Position.X.Offset, 16 + gridPanel.Size.X.Offset + 12, "desktop: still beside the grid")
+		end,
+	},
+	{
+		name = "small screens: settlement window refits when its own gui is resized",
+		run = function(s)
+			local w = newWorld(s)
+			w.run(SETTLEMENT)
+			local gui = w.playerGui.EldoriaSettlement
+			local scale = gui.SettlementPanel:FindFirstChildOfClass("UIScale")
+			eq(scale ~= nil, true, "settlement panel has a UIScale")
+			gui.AbsoluteSize = { X = 801, Y = 355 }
+			gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			local small = scale.Scale
+			eq(small < 0.6 and small >= 0.4, true, "scaled down for the small screen")
+			gui.AbsoluteSize = { X = 1920, Y = 1080 }
+			gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			eq(scale.Scale, 1, "back to full size")
+		end,
+	},
 	{
 		name = "race art grid: hover, select and deselect keep one slot and one ring; redraws add no images",
 		run = function(s)

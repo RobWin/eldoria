@@ -46,6 +46,7 @@ notifyFrame.AnchorPoint = Vector2.new(0.5, 0)
 notifyFrame.Position = UDim2.new(0.5, 0, 0, 12)
 notifyFrame.Size = UDim2.fromOffset(600, 200)
 notifyFrame.BackgroundTransparency = 1
+notifyFrame.ZIndex = 20 -- above the inventory windows (ZIndex 10 on small screens)
 notifyFrame.Parent = gui
 local notifyLayout = Instance.new("UIListLayout")
 notifyLayout.SortOrder = Enum.SortOrder.LayoutOrder
