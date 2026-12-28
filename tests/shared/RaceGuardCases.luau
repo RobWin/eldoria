@@ -73,7 +73,8 @@ local function swingFrames(
 	local out = guardFrames(s, race, weaponType)
 	local duration = s.driver.stepDuration(weaponType, step)
 	local weight = s.driver.weight(t, duration)
-	for _, sample in ipairs(s.driver.evaluate(weaponType, step, t)) do
+	local sweep = s.driver.sweep(race, weaponType, nil)
+	for _, sample in ipairs(s.driver.evaluate(weaponType, step, t, nil, sweep)) do
 		local guarded = out[sample.part] ~= nil
 		local below = out[sample.part] or s.roblox.CFrame.identity
 		local from = if guarded and sample.fromNeutral then below else toCFrame(s, sample.from)
@@ -506,7 +507,8 @@ case(
 				end
 				previous = now
 			end
-			for _, sample in ipairs(s.driver.evaluate(weaponType, step, markers.Hit)) do
+			local sweep = s.driver.sweep(race, weaponType, nil)
+			for _, sample in ipairs(s.driver.evaluate(weaponType, step, markers.Hit, nil, sweep)) do
 				local tuned = toCFrame(s, sample.from):Lerp(toCFrame(s, sample.to), sample.alpha)
 				local shown = swingFrames(s, race, weaponType, step, markers.Hit)[sample.part]
 				assert(angleBetween(tuned, shown) < 0.1, name .. " contact pose changed: " .. sample.part)
@@ -1041,7 +1043,8 @@ case("client: without a guard a swing keeps the fixed neutral ends", function(s)
 	for k = 1, 26 do
 		world.frames(1)
 		local sample: any = nil
-		for _, entry in ipairs(s.driver.evaluate("sword", 1, k / 60)) do
+		local sweep = s.driver.sweep("Orc", "sword", nil)
+		for _, entry in ipairs(s.driver.evaluate("sword", 1, k / 60, nil, sweep)) do
 			sample = if entry.part == "RightUpperArm" then entry else sample
 		end
 		local weight = s.driver.weight(k / 60, s.driver.stepDuration("sword", 1))

@@ -4,8 +4,8 @@
   $B --views [--only key,key] [--res 640]          front, side, rear, three-quarter per model -> assets/previews/<id>/ (git-ignored)
   $B --sheet NAME [--only key,key] [--cols 6]      contact sheet of the three-quarter renders with id captions -> <out>/NAME.png
   $B --contact4 NAME --only key,key                contact sheet with all four views per model
-  $B --scene [--shots overview,fortress,camp,lava,war,gate] [--mountain-blend FILE]    the composed 600 x 600 sample scene
-  $B --compose [--shots fence_run,stone_run,palisade_ring]      join proofs
+  $B --scene [--shots overview,fortress,camp,lava,war,gate,landmarks,ritual] [--mountain-blend FILE]    the composed 600 x 600 sample scene
+  $B --compose [--shots fence_run,stone_run,palisade_ring,spire]      join proofs
   $B --compare KEY=SHEET:x0,y0,x1,y1[@az,el] ...   "sheet crop | render" pairs; SHEET is a private image path
   Common: --out DIR (default <home>/Documents/EldoriaBackup/toyorc), --samples N, --width N
 
@@ -377,6 +377,8 @@ SHOTS = {  # eye, target, lens
     "camp-b": ((-150, -120, 40), (-222, -8, 6), 32),
     "lava": ((236, -20, 62), (142, 84, 8), 34),
     "war": ((-130, -286, 42), (-214, -178, 5), 32),
+    "landmarks": ((60, 40, 74), (150, 236, 24), 26),
+    "ritual": ((-170, 176, 44), (-236, 256, 4), 26),
 }
 
 
@@ -395,7 +397,7 @@ def job_scene(out, shots, samples, width, mountain_blend):
 
 
 def job_compose(out, shots, samples, width):
-    view = {"fence_run": (-18, 14), "stone_run": (-18, 14), "palisade_ring": (-32, 34)}
+    view = {"fence_run": (-18, 14), "stone_run": (-18, 14), "palisade_ring": (-32, 34), "spire": (-28, 8)}
     for s in shots:
         sc = reset(samples)
         ps = LAY.COMPOSITIONS[s][0]()
@@ -403,7 +405,7 @@ def job_compose(out, shots, samples, width):
         sky(sc)
         pts = corners(obs)
         ground(sc, 600, (0.40, 0.42, 0.40))
-        camera(sc, pts, *view[s], (width, round(width * (0.32 if "run" in s else 0.62))), fill=0.94)
+        camera(sc, pts, *view[s], (width, round(width * (0.32 if "run" in s else 1.5 if s == "spire" else 0.62))), fill=0.94)
         shoot(sc, out / f"compose-{s}.png")
 
 

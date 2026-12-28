@@ -119,7 +119,7 @@ end
 
 local function villagesTool()
 	local villages = mounted("Villages", "vr_villages.luau")
-	if villages.shared == nil then
+	if villages.shared == nil or villages.shared.crownRefusal == nil then
 		error("ServerStorage._VR_Tools.Villages is an old copy: mount the current vr_villages.luau", 0)
 	end
 	return villages, villages.shared
@@ -622,6 +622,8 @@ end
 local function prepare(V, name, opts)
 	if not PLACES[name] then
 		return nil, fail("unknown settlement " .. tostring(name))
+	elseif V.crownRefusal(name) then
+		return nil, fail(V.crownRefusal(name))
 	elseif V.recordOf(name) then
 		return nil,
 			fail(
@@ -851,7 +853,9 @@ end
 
 local function clearLocked(name)
 	local _, V = villagesTool()
-	if V.recordOf(name) then
+	if V.crownRefusal(name) then
+		return fail(V.crownRefusal(name))
+	elseif V.recordOf(name) then
 		return fail(
 			name
 				.. " was rebuilt with vr_villages.luau after the swap: clear it there first, then clear the swap"

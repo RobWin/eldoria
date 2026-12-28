@@ -1794,7 +1794,7 @@ local cases: { Case } = {
 			assert(idNames == 1, "startMovement names the IncomingDamage module once")
 			local hookAt = within(
 				body,
-				"require(root.systems.IncomingDamage).set(function(player, raw, _, attackerPosition, direction, mob)"
+				"require(root.systems.IncomingDamage).set(function(player, raw, src, attackerPosition, direction, mob)"
 			)
 			local blockSet = within(body, "require(root.systems.BlockProvider).set(BlockRules, blockCfg,")
 			assert(blockSet < start, "BlockProvider.set before Movement.start")
@@ -2166,6 +2166,13 @@ local cases: { Case } = {
 				["88036136419175"] = true, -- roster_dwarf
 				["118658669717351"] = true, -- roster_elf_m
 				["100093920669602"] = true, -- roster_elf_f
+				-- Bandit figures (own work), "Robelior ready-made figures" in the catalog.
+				["88602491481972"] = true, -- robelior_bandit_a
+				["127684222239556"] = true, -- robelior_bandit_b
+				["78838652016443"] = true, -- robelior_bandit_c
+				["120217995772565"] = true, -- robelior_bandit_d
+				["130698752641485"] = true, -- robelior_bandit_e
+				["109278802390473"] = true, -- robelior_bandit_f
 				["108215826874491"] = true, -- wildlife creatures-deer-v1 fur, assets/catalog/roblox-asset-ids.md
 				["131860023049659"] = true, -- wildlife creatures-deer-v1 fur2, assets/catalog/roblox-asset-ids.md
 				["116036412937194"] = true, -- wildlife creatures-roedeer-v1 fur, assets/catalog/roblox-asset-ids.md

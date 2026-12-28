@@ -1,0 +1,34 @@
+{
+  "id": "env-dwarf-prop-forged-shelf",
+  "summary": "Dwarf forged shelf: open shelf of dark iron posts with collars, gold studs and stone feet, three timber shelf boards with iron edge bands and an iron top plate, holding gold ingots, ore, a small crate, pots with gold and blue lids, a hammer and tongs.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "container",
+    "dwarf",
+    "gold",
+    "interior",
+    "iron",
+    "jars",
+    "loot",
+    "prop",
+    "search-only",
+    "searchable",
+    "shelf",
+    "storage",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors against a wall (forge, store room, hall)",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-dwarf-prop-cupboard",
+      "env-dwarf-prop-ore-crate"
+    ]
+  },
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-dwarf-prop-forged-shelf.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Loot container, search-only (no moving part). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+}

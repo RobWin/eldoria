@@ -1,7 +1,7 @@
 # Controls and the input layer
 
-Status: keyboard, mouse and gamepad, 2026-12-28. Checked with Lune tests on fake input contexts only; **nothing of it was run in Studio**.
-On-screen touch buttons are a later slice and use `EldoriaInput.trigger`.
+Status: keyboard, mouse, gamepad and touch, 2026-12-28. Checked with Lune tests on fake input contexts. The keyboard was smoke-tested in
+Studio (menus, Back, map, sprint, sneak). **No real gamepad and no real touch screen was tried**; the touch HUD was only smoke-run in Studio's device emulator (iPhone 14, landscape: HUD shown, a tap latches sprint, the menu opens).
 
 ## Key map
 
@@ -24,12 +24,35 @@ Source: `src/shared/Eldoria/InputMap.luau`. Mouse buttons are not in it: they ne
 | `inventory` | Menus | B | D-pad down |
 | `quickHeal` | Menus | G | D-pad left |
 | `crafting`, `quests`, `character` | Menus | C, L, K | - |
+| `tutorial`: switch of the mission tutorial (only acts while the starter mission runs) | Menus | Y | - (the selectable card button: Select, then A) |
+| world prompts (not in `InputMap`) | - | E (ProximityPrompt default) | X (default) |
 | `achievements`, `realmExit` | Menus | J, H | - |
 | `back`: close the panel opened last | Back | - | B |
 | `map` | own context of `EldoriaNavigation` | M, Tab | - |
 
 Never bound: A (jump), X and Y (prompts), Start and Select (Roblox). `InputMapCases` fails on those, on a key used twice in contexts
 that can be on together, and on a changed keyboard key.
+
+## Touch
+
+`EldoriaInput.mode() == "touch"` (from `PreferredInput`) is the only criterion for it. `src/client/EldoriaTouchHud.client.luau` draws the
+buttons; places and sizes are in [HUD-DESIGN](HUD-DESIGN.md#7-touch-hud). Thumbstick, camera and jump button are the default ones of Roblox.
+
+| Button | Action | How |
+|---|---|---|
+| Angriff | `attack` (touch-only, no key) | `Tool:Activate()`, so the same listeners as for a click; with directional combat always the first direction |
+| Spannen / Schuss, in place of Angriff with a bow or crossbow | `bowDraw` | tap draws, the next tap shoots |
+| Block | `block` | as long as the finger is on it |
+| Sprint | `sprint` | tap on, tap off; gold while on. Ducken switches it off |
+| Rolle, Ducken | `dodge`, `stance` | tap |
+| Zauber or Wurf, Weiter | `special`, `nextSpell` | only with a staff (both) or a throwable spear (Wurf) |
+| Heilen | `quickHeal` | tap; shows the number of healing items or the cooldown |
+| Weapon button (short name of the held item, "Waffe" with an empty hand) | `hotbarNext` | tap draws the next worn weapon or tool; empty slots and the slots 4 and 5 are skipped. No button for `hotbarPrevious` and none to put the weapon away |
+| Menü (also with a gamepad) | list: Inventar, Handwerk, Karte, Quests, Charakter, Erfolge, Verlassen | `trigger`; entries without a listener in this place are left out |
+
+- **A tap on the world still swings a melee weapon.** The engine activates the held Tool for it (`Tool.Activated`), and this is kept on
+  purpose: tools for harvesting work like that too. It never draws a bow. Both ways share the cooldown and the locks of `EldoriaCombat`.
+- With a gamepad the button Menü is reached through the UI selection of Roblox (View/Select button).
 
 ## Contexts
 
@@ -49,6 +72,10 @@ that can be on together, and on a changed keyboard key.
 
 - `on(name, pressed, released?)`, `trigger(name)` for on-screen buttons, `mode()` (`"mouse"`, `"gamepad"`, `"touch"` from
   `UserInputService.PreferredInput`), `panelOpen()`, `cursorLocked()`.
+- `bindButton(name, button)`: an on-screen button of an action (`InputBinding.UIButton`), down while the finger is. `latch(name, button)`: tap =
+  press, next tap = release. Both end as interrupted when the button is hidden, the context goes off, the window loses the focus or
+  `PreferredInput` leaves touch; `interrupt(name)` does it for other reasons (Tool change, death, a refused draw).
+- `isHeld(name)`, `listened(name)`, `gameplayAllowed()`, `windowOpen()`, `onChanged(fn)` for what a HUD shows.
 - `aimReady()`: a cast, a throw or a shot may start. With a mouse the cursor must be locked, with gamepad and touch no panel may be
   open (`MouseAim.aimReady`). The aim is the centre of the screen in all modes.
 - `registerPanel({ frame, close, first? })`: Back closes the panel, and with a gamepad its first button is selected when it opens.
@@ -59,6 +86,6 @@ that can be on together, and on a changed keyboard key.
 ## Known limits
 
 - Not registered for Back: loot window, race selection (has its own B), dev shop and test picker.
-- The crafting, quests, character, achievements, realm exit and map windows have no gamepad button yet; the menu comes with the
-  on-screen buttons.
+- The crafting, quests, character, achievements, realm exit and map windows have no gamepad button of their own, only the menu.
+- A gamepad press that arrives before `PreferredInput` leaves touch counts as a touch press and is interrupted once.
 - With R2 the engine also activates the Tool while the bow is drawn; `EldoriaCombat` ignores ranged Tools.

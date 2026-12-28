@@ -485,7 +485,9 @@ function MeleeAnimator:_proceduralFrame(run, writing)
 		self:_ownShares(run, elapsed, now)
 	end
 	local targets, blends = {}, {}
-	for _, sample in ipairs(MeleePoseDriver.evaluate(run.weaponType, run.stepIndex, elapsed, run.variant)) do
+	for _, sample in
+		ipairs(MeleePoseDriver.evaluate(run.weaponType, run.stepIndex, elapsed, run.variant, run.sweep))
+	do
 		if run.joints[sample.part] then
 			local from, to = poseCFrame(sample.from), poseCFrame(sample.to)
 			if sample.part == "RightHand" and run.gripTurn then
@@ -532,10 +534,13 @@ function MeleeAnimator:_startProcedural(tool, weaponType, stepIndex, directional
 	local ownsBody = MeleePoseDriver.ownsBody(weaponType, stepIndex, variant)
 	local gripTurn = if tool and tool.GetAttribute then tool:GetAttribute(GRIP_TURN_ATTRIBUTE) else nil
 	local moving = self:_moving(self.character:FindFirstChildOfClass("Humanoid"))
+	local race = if self.character.GetAttribute then self.character:GetAttribute(RACE_ATTRIBUTE) else nil
 	local run = {
 		weaponType = weaponType,
 		stepIndex = stepIndex,
 		variant = variant, -- latched: a shield put on or taken off meanwhile changes only the next swing
+		-- Latched like the variant: the race sweep of the weapon arm (1 = Human, no RaceId, or a clip of its own).
+		sweep = if ownsBody then 1 else MeleePoseDriver.sweep(race, weaponType, variant),
 		startedAt = now - (if directional then directional.elapsed else 0),
 		shownAt = now,
 		windup = if directional then directional.windup else nil, -- set = directional swing
@@ -715,7 +720,7 @@ end
 -- the clip cannot run on this body.
 function MeleeAnimator:playDirectional(tool, direction, elapsed, windup, jointWriter, onStrike)
 	self.reported = false
-	local stepIndex = DirectionalSwing.STEPS[direction]
+	local stepIndex = DirectionalSwing.stepFor(direction, "sword") -- only one-handed swords swing this way
 	if self.destroyed or not stepIndex then
 		return false
 	end

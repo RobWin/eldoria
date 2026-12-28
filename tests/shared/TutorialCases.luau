@@ -199,6 +199,7 @@ local function newWorld(s: any): any
 	world.new("RemoteEvent", { Name = "SetTutorial", Parent = eldoria })
 	local scripts = world.new("Folder")
 	local script = world.new("LocalScript", { Parent = scripts })
+	world.script = script
 	world.player = world.new("Player", { UserId = 7, LocaleId = "en-us" })
 	world.playerGui = world.new("Folder", { Name = "PlayerGui", Parent = world.player })
 
@@ -210,6 +211,7 @@ local function newWorld(s: any): any
 		"UiLayout",
 		"ExpeditionNav",
 		"HealingUse",
+		"InputMap",
 		"TutorialRules",
 	}) do
 		modules[name] = s.loadPure(SHARED .. name .. ".luau", name)
@@ -224,12 +226,24 @@ local function newWorld(s: any): any
 			return world.cooldown
 		end,
 	}
+	-- The input layer is EldoriaInput's own test (InputMapCases); here only which actions the script listens to.
+	world.listeners = {}
+	modules.EldoriaInput = {
+		on = function(name: string, pressed: () -> ()): any
+			world.listeners[name] = pressed
+			return {
+				Disconnect = function()
+					world.listeners[name] = nil
+				end,
+			}
+		end,
+	}
 	modules.SampleMood = {
 		new = function(): any
 			return { poll = function() end, stop = function() end }
 		end,
 	}
-	for _, name in ipairs({ "QuickHeal", "SampleMood", "TutorialGuide" }) do
+	for _, name in ipairs({ "EldoriaInput", "QuickHeal", "SampleMood", "TutorialGuide" }) do
 		world.new("ModuleScript", { Name = name, Parent = scripts })
 	end
 
@@ -311,6 +325,13 @@ local function newWorld(s: any): any
 		Color3 = R.Color3,
 		ColorSequence = R.ColorSequence,
 		NumberSequence = R.NumberSequence,
+		-- Only what TutorialGuide calls: the fake keeps the two points. It proves WHAT is passed, not how the engine turns the
+		-- Part or where the Top-face canvas points on screen (not verified in Studio).
+		CFrame = {
+			lookAt = function(at: any, towards: any): any
+				return { Position = at, Target = towards }
+			end,
+		},
 	}
 	modules.TutorialGuide = s.load("src/client/TutorialGuide.luau", env)
 
@@ -366,19 +387,67 @@ local function newWorld(s: any): any
 		eq(world.playerGui:FindFirstChild("EldoriaTutorial"), nil, message .. ": arrow")
 		eq(run.RenderStepped:connectionCount(), 0, message .. ": frames")
 		for _, inst in ipairs(world.made) do
-			if inst.Name == "EldoriaTutorialBeam" then
-				check(inst.Destroyed, message .. ": attachment")
+			if inst.Name == "GroundArrow" then
+				check(inst.Destroyed, message .. ": ground arrow")
 			end
 		end
 	end
+	-- The key press of an InputMap action, as EldoriaInput delivers it to the listener.
 	function world.press(name: string)
-		local action = world.storage:FindFirstChild("EldoriaTutorialContext"):FindFirstChild(name)
-		action.Pressed:Fire()
+		local listener = world.listeners[name]
+		if listener then
+			listener()
+		end
 	end
 	return world
 end
 
 local cases: { Case } = {
+	{
+		name = "tutorial rules: ground arrow only beyond the hint range, on the same ground distance; zero length shows nothing",
+		run = function(s)
+			local r = rulesOf(s)
+			eq(r.hideRange("guard"), r.ATTACK_RANGE, "guard")
+			eq(r.hideRange("chest"), r.CHEST_RANGE, "chest")
+			eq(r.hideRange("exit"), nil, "no pointer")
+			local shown, x, z = r.arrowOffset(30, 0, 16)
+			check(shown and x == r.ARROW_AHEAD and z == 0, "towards +X")
+			shown, x, z = r.arrowOffset(0, -40, 16)
+			check(shown and x == 0 and z == -r.ARROW_AHEAD, "towards -Z")
+			shown, x, z = r.arrowOffset(3, 4, 4)
+			check(
+				shown
+					and math.abs(x - 0.6 * r.ARROW_AHEAD) < 1e-9
+					and math.abs(z - 0.8 * r.ARROW_AHEAD) < 1e-9,
+				"unit"
+			)
+			for _, row in
+				ipairs({ { 16, 0 }, { 0, 10 }, { 0, 0 }, { 0 / 0, 1 }, { math.huge, 0 } } :: { { number } })
+			do
+				local range = if row[1] == 0 and row[2] == 10 then r.CHEST_RANGE else r.ATTACK_RANGE
+				shown, x, z = r.arrowOffset(row[1], row[2], range)
+				check(
+					not shown and x == 0 and z == 0,
+					"hidden at " .. tostring(row[1]) .. "," .. tostring(row[2])
+				)
+			end
+			-- Same boundary as the hints: follow exactly while the arrow shows.
+			for _, row in
+				ipairs({
+					{ "guard", 15.9 },
+					{ "guard", 16 },
+					{ "guard", 16.1 },
+					{ "chest", 10 },
+					{ "chest", 10.1 },
+				} :: { { any } })
+			do
+				local kind, distance = row[1], row[2]
+				local advice = decide(r, { step = kind, distance = distance })
+				local visible = r.arrowOffset(distance, 0, r.hideRange(kind))
+				eq(advice.hint == "follow", visible, kind .. " " .. tostring(distance))
+			end
+		end,
+	},
 	{
 		name = "tutorial rules: one hint per situation; off or without a step nothing at all",
 		run = function(s)
@@ -514,6 +583,7 @@ local cases: { Case } = {
 			local keys = {
 				"mission.tutorial.switch_on",
 				"mission.tutorial.switch_off",
+				"mission.tutorial.switch_gamepad",
 				"mission.tutorial.target_guard",
 				"mission.tutorial.target_chest",
 			}
@@ -539,6 +609,17 @@ local cases: { Case } = {
 			eq(r.keyLabel(" ", "Space"), "Space", "blank")
 			eq(r.keyLabel("Z", "Y"), "Z", "keyboard layout")
 			eq(r.keyLabel("DPadUp", "DPadUp"), "D-Pad ↑", "pad")
+			local pad = { heal = "D-Pad ←", inventory = "D-Pad ↓", weapon = "R1", select = "View/Select" }
+			eq(
+				loc.format("mission.tutorial.heal_gamepad", pad, "en-us"),
+				"Low health! Step back, then press D-Pad ← to heal (no button selected).",
+				"pad heal"
+			)
+			eq(
+				loc.format("mission.tutorial.inventory_gamepad", pad, "en-us"),
+				"Press D-Pad ↓ to see your new cap in the inventory (no button selected).",
+				"pad inventory"
+			)
 		end,
 	},
 	{
@@ -687,19 +768,24 @@ local cases: { Case } = {
 					< (string.find(world, "TutorialSetting.start(", 1, true) or 0),
 				"with the mission off there is no setting"
 			)
-			-- The keys the hints name are the keys the scripts listen to.
-			for path, needle in
-				pairs({
-					["src/client/EldoriaClient.client.luau"] = "if input.KeyCode == Enum.KeyCode.B then\n\t\ttogglePanel(invPanel)",
-					["src/client/EldoriaHotbar.client.luau"] = "input.KeyCode == Enum.KeyCode.ButtonR1 then\n\t\tcycleRemote:FireServer(1)",
-				} :: { [string]: string })
+			-- The keys the hints name come from InputMap; these scripts listen to exactly those actions.
+			for _, pair in
+				{
+					{ "src/client/EldoriaClient.client.luau", 'EldoriaInput.on("inventory", function()' },
+					{ "src/client/EldoriaClient.client.luau", 'EldoriaInput.on("quickHeal", function()' },
+					{ "src/client/EldoriaHotbar.client.luau", 'EldoriaInput.on("hotbarNext", function()' },
+					{
+						"src/client/EldoriaHotbar.client.luau",
+						'EldoriaInput.on("hotbar" .. slot, function()',
+					},
+				} :: { { string } }
 			do
-				check(string.find(s.read(path), needle, 1, true), path)
+				check(string.find(s.read(pair[1]), pair[2], 1, true), pair[1] .. ": " .. pair[2])
 			end
 		end,
 	},
 	{
-		name = "tutorial client: move, follow, attack with the real keys; beam, highlight and edge arrow for the own guard",
+		name = "tutorial client: move, follow, attack with the real keys; ground arrow, highlight and edge arrow for the own guard",
 		run = function(s)
 			local w = newWorld(s)
 			local V = s.roblox.Vector3
@@ -708,7 +794,7 @@ local cases: { Case } = {
 			w.start()
 			w.clean("no mission")
 			w.step("guard", V.new(30, 3, 0))
-			eq(w.hint(), "WASD: walk, mouse: look around. Follow the orange line.", "move")
+			eq(w.hint(), "WASD: walk, mouse: look around. Follow the small orange arrow.", "move")
 			eq(w.card():FindFirstChild("TutorialSwitch").Text, "Tutorial: On\n[Z]", "key of the layout")
 			check(w.aids() and w.highlighted() == nil, "not streamed in: the position alone")
 			local arrow = w.playerGui:FindFirstChild("EldoriaTutorial")
@@ -728,9 +814,25 @@ local cases: { Case } = {
 			w.advance(0.3)
 			eq(w.highlighted(), guard, "streamed in")
 			eq(#guard:GetChildren(), 1, "the model is not touched")
+			local ground = w.aids():FindFirstChild("GroundArrow")
+			local gui = ground:FindFirstChildOfClass("SurfaceGui")
+			check(gui.Enabled, "far away: the arrow")
+			eq(ground.CFrame.Position.X, 3.5, "a few studs ahead, towards the guard")
+			eq(ground.CFrame.Position.Y, 1.5, "knee height: root 3 - 1.5")
+			eq(ground.CFrame.Position.Z, 0, "on the line to him")
+			eq(ground.CFrame.Target.X, 28, "looks at him")
+			eq(ground.CFrame.Target.Y, 1.5, "at the same height")
+			eq(gui.Face.Name, "Top", "Top face")
+			check(
+				gui.AlwaysOnTop and not ground.CanCollide and not ground.CanQuery and not ground.CanTouch,
+				"inert"
+			)
+			eq(ground.Anchored, true, "anchored")
+			eq(w.aids():FindFirstChild("Beam"), nil, "no beam")
+			eq(w.aids():FindFirstChildOfClass("Attachment"), nil, "no attachment")
 			guard:FindFirstChild("HumanoidRootPart").Position = V.new(15, 3, 0)
 			w.advance(0.01)
-			eq(w.aids():FindFirstChild("Target").Position.X, 15, "the beam follows him")
+			check(not gui.Enabled, "within 16 studs of him: no arrow, the attack hint")
 
 			w.advance(0.3)
 			eq(w.hint(), "Press 1 for your weapon, left-click to attack.", "in range")
@@ -744,11 +846,12 @@ local cases: { Case } = {
 			guard:FindFirstChild("HumanoidRootPart").Position = V.new(40, 3, 0)
 			character:FindFirstChild("HumanoidRootPart").Position = V.new(5, 3, 0)
 			w.advance(0.3)
-			eq(w.hint(), "Follow the orange line.", "walked")
+			eq(w.hint(), "Follow the small orange arrow.", "walked")
+			check(gui.Enabled, "far again: the arrow is back with the follow hint")
 			guard:Destroy()
 			w.advance(0.3)
 			eq(w.highlighted(), nil, "streamed out")
-			eq(w.aids():FindFirstChild("Target").Position.X, 30, "back to the post")
+			eq(ground.CFrame.Target.X, 30, "back to the post")
 		end,
 	},
 	{
@@ -775,7 +878,12 @@ local cases: { Case } = {
 			w.advance(0.3)
 			eq(w.hint(), "Hold E at the chest.", "open")
 			w.advance(20)
-			check(w.aids():FindFirstChild("Beam").Width0 > 0.5, "emphasised after 20 s")
+			local chestGround = w.aids():FindFirstChild("GroundArrow")
+			check(chestGround.Size.X > 3, "emphasised after 20 s: larger")
+			check(
+				not chestGround:FindFirstChildOfClass("SurfaceGui").Enabled,
+				"within 10 studs of the chest: no arrow"
+			)
 
 			w.player:SetAttribute("ExpeditionExtractPoints", "[[15,0,90]]")
 			w.step("exit", nil)
@@ -812,22 +920,15 @@ local cases: { Case } = {
 			w.player:SetAttribute("EldoriaTutorial", true)
 			local first = w.spawn(0, 0)
 			w.start()
-			w.press("ToggleTutorialKey")
+			w.press("tutorial")
 			eq(#w.sent, 0, "no mission, no request")
 			w.step("guard", V.new(30, 3, 0))
-			check(w.storage:FindFirstChild("EldoriaTutorialContext").Enabled, "keys only in the mission")
-			w.press("ToggleTutorialKey")
+			w.press("tutorial")
 			eq(#w.sent, 1, "one request")
 			check(#w.sent[1] == 1 and w.sent[1][1] == false, "one boolean")
 			check(w.aids(), "the server decides, not the key")
-			w.textBox = {}
-			w.press("ToggleTutorialKey")
-			w.guiService.SelectedObject = {}
-			w.press("ToggleTutorialPad")
-			eq(#w.sent, 1, "typing and UI selection are ignored")
-			w.guiService.SelectedObject = nil
-			w.press("ToggleTutorialPad")
-			eq(#w.sent, 2, "pad")
+			w.press("tutorial")
+			eq(#w.sent, 2, "the key again")
 
 			w.player:SetAttribute("EldoriaTutorial", false)
 			w.clean("off")
@@ -840,30 +941,66 @@ local cases: { Case } = {
 			w.player:SetAttribute("EldoriaTutorial", true)
 			check(w.aids(), "on again")
 
-			-- Respawn: nothing stays on the old character, the new one gets its own beam.
+			-- Respawn: nothing stays on the old character, the new one gets its own arrow.
 			w.player.CharacterRemoving:Fire(first)
 			eq(w.aids(), nil, "character gone")
 			first:Destroy()
 			w.player.Character = nil
 			w.advance(0.3)
 			eq(w.aids(), nil, "nobody to guide")
-			local second = w.spawn(0, 0)
+			w.spawn(0, 0)
 			w.advance(0.3)
-			eq(
-				w.aids():FindFirstChild("Beam").Attachment0.Parent,
-				second:FindFirstChild("HumanoidRootPart"),
-				"the new character"
-			)
+			eq(w.aids():FindFirstChild("GroundArrow").CFrame.Position.X, 3.5, "the new character")
 
 			w.preferred = "Gamepad"
 			w.input:GetPropertyChangedSignal("PreferredInput"):Fire()
-			eq(button.Text, "Tutorial: On\n[D-Pad ↑]", "pad label")
+			eq(button.Text, "Tutorial: On\n[View/Select, then A]", "pad: the selectable button")
 			w.preferred = "Touch"
 			w.input:GetPropertyChangedSignal("PreferredInput"):Fire()
 			eq(button.Text, "Tutorial: On", "touch: no key")
 			w.step(nil, nil)
 			w.clean("run over")
-			check(not w.storage:FindFirstChild("EldoriaTutorialContext").Enabled, "keys off")
+			w.press("tutorial")
+			eq(#w.sent, 3, "no step: no request")
+			w.script.Destroying:Fire()
+			eq(next(w.listeners), nil, "the listener goes with the script")
+		end,
+	},
+	{
+		name = "tutorial client: the switch is the InputMap action tutorial (Y); the D-Pad is not a tutorial key; no own input instances",
+		run = function(s)
+			local map = s.loadPure(SHARED .. "InputMap.luau", "InputMap")
+			local action = map.get("tutorial")
+			check(action ~= nil, "action exists")
+			eq(action.keyboard, "Y", "keyboard")
+			eq(action.gamepad, nil, "no gamepad key")
+			eq(action.context, map.MENUS, "context")
+			check(#map.problems(map.ACTIONS) == 0, "no clash")
+			local w = newWorld(s)
+			w.player:SetAttribute("EldoriaTutorial", true)
+			w.spawn(0, 0)
+			w.start()
+			w.step("guard", s.roblox.Vector3.new(30, 3, 0))
+			local names = {}
+			for name in pairs(w.listeners) do
+				table.insert(names, name)
+			end
+			eq(table.concat(names, ","), "tutorial", "the only action the script listens to")
+			-- DPadUp is the action "special" (cast, throw): the tutorial does not react to it, to no pad button at all.
+			w.press("special")
+			eq(#w.sent, 0, "special does not switch")
+			for _, inst in ipairs(w.made) do
+				check(
+					inst.ClassName ~= "InputContext"
+						and inst.ClassName ~= "InputBinding"
+						and inst.ClassName ~= "InputAction",
+					"no own input instance: " .. inst.ClassName
+				)
+			end
+			local source = s.read("src/client/EldoriaFirstSuccess.client.luau")
+			for _, word in ipairs({ "InputContext", "InputBinding", "InputAction", "DPadUp", "KeyCode.Y" }) do
+				check(not string.find(source, word, 1, true), "the script does not mention " .. word)
+			end
 		end,
 	},
 }

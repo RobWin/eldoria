@@ -1,0 +1,34 @@
+{
+  "id": "env-orc-prop-barrel",
+  "summary": "Orc barrel: banded stave barrel with a fat belly and four iron hoops, an open mouth with a thick rim showing red fruit and a bone, and a separate round plank lid with cross battens below, an iron rim band, a bone grip on two iron posts and a hasp tab.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "barrel",
+    "container",
+    "interior",
+    "iron",
+    "lid",
+    "loot",
+    "openable",
+    "orc",
+    "prop",
+    "searchable",
+    "storage",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor or ground, indoors or in a camp",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-orc-prop-barrel-rack",
+      "env-orc-prop-chest",
+      "env-toyorc-sacks"
+    ]
+  },
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-orc-prop-barrel.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Loot container, openable (lid). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+}

@@ -46,7 +46,8 @@ Applies to every melee, bow and spear hit, not only to the directional prototype
 sound mix and the timing over a real network are UNVERIFIED in Studio.
 
 **Server.** `IncomingDamage.apply` answers the damage and an outcome: `hit`, `blocked`, `guardBreak` (blocked, and the
-guard broke) or `dodged`. Combat keeps one order per accepted attack, without a yield: decide (`decideHit`), shot
+guard broke) or `dodged`. A block with damage above 0 is a partial one ([DIRECTIONAL-MELEE](DIRECTIONAL-MELEE.md)).
+Combat keeps one order per accepted attack, without a yield: decide (`decideHit`), shot
 broadcast, `CombatResult`, then the damage (`landHit`). Health and death are therefore never delayed by feedback.
 
 | Message | To | Content |

@@ -1,0 +1,31 @@
+{
+  "id": "env-elfland-root-ground-a",
+  "summary": "Low ground roots A: three meandering roots half buried in the ground with moss on top.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "root",
+    "ground",
+    "scatter"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "forest floor",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 10,
+    "goesWith": [],
+    "density": {
+      "per100x100": [
+        2,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

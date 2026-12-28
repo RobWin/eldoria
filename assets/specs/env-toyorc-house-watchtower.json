@@ -1,0 +1,401 @@
+{
+  "id": "env-toyorc-house-watchtower",
+  "category": "environment",
+  "description": "Orc watchtower to climb: rope-bound timber legs on stone feet, closed plank sides, open front with a ladder, lookout with plank parapet, corner horns, red ragged pyramid roof and clan banner.",
+  "maxTriangles": 18000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hard limit 3000 triangles per mesh x 6 meshes (docs/TOY-ORC-BUILDINGS.md)",
+  "dimensions": [
+    17.646,
+    17.545,
+    39.667
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the plot on the ground, z = 0; front (door) = -Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "walls-1",
+      "role": "body",
+      "triangles": 2126,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        16.84,
+        16.81,
+        26.77
+      ]
+    },
+    {
+      "name": "walls-2",
+      "role": "body",
+      "triangles": 2046,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        16.11,
+        16.67,
+        36.24
+      ]
+    },
+    {
+      "name": "floor",
+      "role": "body",
+      "triangles": 1428,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        13.35,
+        13.4,
+        20.0
+      ]
+    },
+    {
+      "name": "bone",
+      "role": "body",
+      "triangles": 918,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        16.3,
+        16.3,
+        20.21
+      ]
+    },
+    {
+      "name": "cloth",
+      "role": "body",
+      "triangles": 331,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        5.03,
+        0.79,
+        6.94
+      ]
+    },
+    {
+      "name": "roof",
+      "role": "body",
+      "triangles": 524,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        17.65,
+        17.55,
+        9.77
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-toyorc-house-watchtower-collision.glb",
+    "proxies": [
+      {
+        "name": "COL leg",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL leg.001",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL leg.002",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL leg.003",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL stone foot",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL stone foot.001",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL stone foot.002",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL stone foot.003",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL side wall left",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL side wall right",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL side wall back",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL brace",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL brace.001",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL brace.002",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL brace.003",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL brace.004",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL brace.005",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL front beam",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof post",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof post.001",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof post.002",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof post.003",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof.001",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof.002",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor front",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor back",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor side",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor side.001",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL parapet",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL parapet.001",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL parapet.002",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL parapet.003",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL barrel",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "boxes only, single source tools/gen/toy_orc_buildings_layout.py, Roblox data tools/studio/toy_orc_buildings_data.luau"
+  },
+  "materials": [
+    "Toy orc | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-toyorc-house-watchtower.blend",
+  "generator": "tools/gen/toy_orc_buildings.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheets were used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not uploaded, not imported, not placed, not walk-tested; no owner approval recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Contracts, mapping and review record: docs/TOY-ORC-BUILDINGS.md.",
+  "subcategory": "structure",
+  "realm": "orc",
+  "group": "toy orc buildings",
+  "exportVertexColor": true,
+  "colour": {
+    "method": "flat palette colour per face x tint x ambient occlusion in the vertex colour attribute Col (sRGB), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Toy orc | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "glowNote": null,
+    "studioStatus": "not uploaded, not imported; vertex colour look in Studio not checked for this kit"
+  }
+}

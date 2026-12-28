@@ -81,20 +81,25 @@ hook multiplies the mitigated damage. The cost of a shield block still follows t
 the bounding-box centre of the chest this player opens (`encounter.accessKey`: the `SampleChest` for the claimant of the
 sample area, else the built chest). It is cleared after the loot and in `close()`.
 
-**Hints.** `TutorialRules.decide` (pure, time passed in): walk, follow the line, attack (within 16 studs), heal (below half
+**Hints.** `TutorialRules.decide` (pure, time passed in): walk, follow the arrow, attack (within 16 studs), heal (below half
 health, only with a healing item that is held, off cooldown and not in use), hold at the chest, open the inventory (only
 observed on the client; gives way after 30 s), Lantern Bridge, hold there, stay close. After 20 s in one step the hint turns
-orange and the beam thicker. Key names come from `GetStringForKeyCode`, so they follow the keyboard layout and the pad.
-Healing slot and inventory have no gamepad button of their own; the hint names the Select button (Roblox UI selection).
+orange and the ground arrow larger and brighter. Key names come from `GetStringForKeyCode`, so they follow the keyboard layout and the pad.
+The keys of weapon (`hotbar1`, on a pad `hotbarNext` = R1), healing (`quickHeal`: G, D-Pad left) and inventory (`inventory`: B,
+D-Pad down) are read from `InputMap` (`mapKey` in `EldoriaFirstSuccess`), not hard-coded. Not in `InputMap`: the attack (R2 or
+left mouse button, `Tool.Activated`) and the prompts of the mission (ProximityPrompt defaults: E, X). The D-pad shortcuts do
+nothing while a UI button is selected; the pad hints say so.
 
-**Pointers.** `TutorialGuide.luau` draws an orange beam, a Highlight (AlwaysOnTop) and, while the target is out of view, an
+**Pointers.** `TutorialGuide.luau` draws one small orange ground arrow (one transparent anchored Part, knee height about 3.5 studs ahead of the character, `CFrame.lookAt` to the target at its own height, a `SurfaceGui` on the Top face with an up-pointing triangle glyph; hidden within 16 studs of the guard / 10 of the chest, the same ground distance and constants as the hints, `TutorialRules.arrowOffset`), a Highlight (AlwaysOnTop) and, while the target is out of view, an
 edge arrow with its name; only for the guard and the chest. The Lantern Bridge keeps the marker of `EldoriaExpedition`. The
 guard is found by its owner attribute. The chest is the visible one within 6 studs of the target, the `SampleChest` before
-the built one. Nothing streamed in: beam and arrow use the position alone; a look every 0.25 s picks up the model later.
+the built one. Nothing streamed in: arrows use the position alone; a look every 0.25 s picks up the model later.
 
-**Switch.** A button on the objective card (44 px high, reachable while off), the key Y (Z on a German keyboard, the label
-shows it) and D-Pad up, through an `InputContext` that is enabled only during the mission. The key is ignored while typing,
-the D-Pad while a UI element is selected. With the mouse the button needs the free cursor (hold Alt).
+**Switch.** A button on the objective card (44 px high, reachable while off), and the key Y (Z on a German keyboard, the label
+shows it), which is the `InputMap` action `tutorial` (Menus context, listener through `EldoriaInput.on`; the script creates no
+`InputContext` or `InputBinding` of its own). The handler asks only while a mission step is set; the Menus context is off while
+typing. There is no gamepad key (none is free; D-Pad up is the action `special`): on a gamepad the switch is the selectable card
+button, the label reads "[View/Select, then A]". With the mouse the button needs the free cursor (hold Alt).
 
 With the tutorial off the card shows the objective and its sub-line only; the sign, the lanterns and the extraction marker
 belong to the mission and stay.
@@ -157,8 +162,9 @@ sample values.
 
 ## Unverified
 
-The mini tutorial has not run in Studio: look and readability of beam, highlight, edge arrow and card, the Input Action
-bindings (Y, D-Pad up), the key names of real gamepads, UI selection with the Select button, replication of the target and
+The mini tutorial has not run in Studio: the direction of the ground arrow (taken: the top canvas edge of a Top-face SurfaceGui is the Part's LookVector; the fake test pins only the CFrame passed, not the direction on screen), look and readability of arrow, highlight, edge arrow and card, the Input Action
+binding of the `tutorial` action (Y), the key names of real gamepads, whether the Select button really puts the selection on
+the switch button (and A presses it) on a gamepad, replication of the target and
 the owner attribute under streaming, and how the fight feels with both settings.
 
 The Lantern Bridge, the lanterns, the sign, the result card and the hints have not run in Studio: where the bridge lands in

@@ -229,9 +229,14 @@ local function holdsOneHandedSword(character)
 	return DirectionalMeleeRules.isOneHandedSword(itemId and ItemData.Get(itemId))
 end
 
--- The guard direction to show, or nil: only with a one-handed sword in the hand (the attribute can outlive the Tool shortly).
+-- The pose key of a direction attribute ("middle" and the guard "front" show the overhead pose of a sword), or nil.
+local function poseKeyOf(character, attribute)
+	return DirectionalMeleeRules.guardClipFor(character:GetAttribute(attribute), "sword")
+end
+
+-- The guard pose to show, or nil: only with a one-handed sword in the hand (the attribute can outlive the Tool shortly).
 local function guardOf(character)
-	local direction = character:GetAttribute(GUARD_DIRECTION_ATTRIBUTE)
+	local direction = poseKeyOf(character, GUARD_DIRECTION_ATTRIBUTE)
 	if direction == nil or not GUARDS[direction] then
 		return nil
 	end
@@ -248,10 +253,10 @@ local function fullBlockOf(session)
 	local character = session.character
 	local raceId = character:GetAttribute(RACE_ATTRIBUTE)
 	local kind, direction = RaceSwordPoses.blockChoice(raceId, {
-		blockDirection = character:GetAttribute(BLOCK_DIRECTION_ATTRIBUTE),
+		blockDirection = poseKeyOf(character, BLOCK_DIRECTION_ATTRIBUTE),
 		shielding = isShielding(character),
 		shieldEquipped = session.shield.equipped,
-		guardDirection = character:GetAttribute(GUARD_DIRECTION_ATTRIBUTE),
+		guardDirection = poseKeyOf(character, GUARD_DIRECTION_ATTRIBUTE),
 		oneHandedSword = holdsOneHandedSword(character),
 		sneaking = character:GetAttribute(SNEAK_ATTRIBUTE) == true,
 	})

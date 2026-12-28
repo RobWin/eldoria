@@ -103,7 +103,7 @@ local cases: { Case } = {
 			local D, driver = s.modules.DirectionalSwing, s.modules.MeleePoseDriver
 			local seen = {}
 			for _, direction in ipairs(s.modules.DirectionalMeleeRules.DIRECTIONS) do
-				local step = D.STEPS[direction]
+				local step = D.stepFor(direction, "sword")
 				assert(step and not seen[step], direction .. " shares no clip")
 				seen[step] = true
 				eq(
@@ -113,6 +113,9 @@ local cases: { Case } = {
 				)
 			end
 			eq((D :: any).warp, nil, "no time warp")
+			eq(D.stepFor("middle", "sword"), D.STEPS.overhead, "middle of a sword")
+			eq(D.stepFor("middle", "spear"), D.STEPS.thrust, "middle of a spear")
+			eq(D.stepFor("front", "sword"), nil, "front is no attack")
 			local world, character, tool = fighting(s, "IronSword")
 			world.move(0, 60)
 			tool.Activated:Fire()
@@ -128,7 +131,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "directional combat: a click for overhead with a worn shield plays the shield clip, without one the normal clip",
+		name = "directional combat: a click for middle with a worn shield plays the shield clip, without one the normal clip",
 		run = function(s)
 			local D, driver = s.modules.DirectionalSwing, s.modules.MeleePoseDriver
 			local CFrame = s.roblox.CFrame
@@ -139,7 +142,7 @@ local cases: { Case } = {
 				end
 				world.move(0, -60)
 				tool.Activated:Fire()
-				eq(world.log(), "MeleeIntent overhead", "sent")
+				eq(world.log(), "MeleeIntent middle", "sent")
 				world.frames(24)
 				local step = D.STEPS.overhead
 				local variant = if shielded then driver.SHIELD else nil
@@ -169,9 +172,9 @@ local cases: { Case } = {
 			eq(D.observe(state, R.pack(4, "left", 100, 0.6), 100.1), nil, "already there at first sight")
 			eq(D.observe(state, nil, 100.2), "cancel", "early")
 			eq(D.observe(state, nil, 100.3), nil, "once")
-			local event, swing = D.observe(state, R.pack(5, "thrust", 101, 0.6), 101)
+			local event, swing = D.observe(state, R.pack(5, "middle", 101, 0.6), 101)
 			eq(event, "start", "new sequence")
-			eq(swing.direction, "thrust", "direction")
+			eq(swing.direction, "middle", "direction")
 			eq(D.observe(state, nil, 101.56), nil, "inside the tolerance")
 			D.observe(state, R.pack(6, "left", 102, 0.6), 102)
 			eq(D.observe(state, nil, 102.54), "cancel", "just before the tolerance")
@@ -212,9 +215,9 @@ local cases: { Case } = {
 			eq(input.direction(), "right", "a direction at once")
 			local moves: { { x: number, y: number, want: string } } = {
 				{ x = -30, y = 0, want = "left" },
-				{ x = 0, y = -60, want = "overhead" },
+				{ x = 0, y = -60, want = "middle" },
 				{ x = 60, y = 0, want = "right" },
-				{ x = 0, y = 60, want = "thrust" },
+				{ x = 0, y = 60, want = "middle" },
 			}
 			for _, move in ipairs(moves) do
 				world.move(move.x, move.y, 0.2)
@@ -265,6 +268,28 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "gamepad and touch attacks have the first direction, none with a selected button or an open panel",
+		run = function(s)
+			local world = newWorld(s)
+			local input = world.directionInput
+			world.spawn(world.player)
+			input.start()
+			for _, device in ipairs({ "Gamepad", "Touch" }) do
+				world.controls.prefer(device)
+				eq(input.attackDirection(), s.modules.DirectionIntent.INITIAL, device)
+			end
+			world.controls.prefer("Gamepad")
+			world.controls.select({})
+			eq(input.attackDirection(), nil, "selected button")
+			world.controls.select(nil)
+			eq(input.attackDirection(), s.modules.DirectionIntent.INITIAL, "again")
+			local panel = world.instance("Frame", "Panel")
+			world.panels = { panel }
+			panel.Visible = true
+			eq(input.attackDirection(), nil, "panel")
+		end,
+	},
+	{
 		name = "direction marker: only with a one-handed sword and a locked mouse; hidden while blocking with a worn shield",
 		run = function(s)
 			local world = newWorld(s)
@@ -279,9 +304,9 @@ local cases: { Case } = {
 			eq(gui.Enabled, true, "sword")
 			-- 600 pixels high: 0.11 of it is below the smallest radius.
 			local function ring(radius: number, chosen: string)
-				eq(#gui:GetChildren(), 4, "four marks")
+				eq(#gui:GetChildren(), 3, "three marks")
 				local sides: { [string]: { number } } =
-					{ left = { -1, 0 }, right = { 1, 0 }, overhead = { 0, -1 }, thrust = { 0, 1 } }
+					{ left = { -1, 0 }, right = { 1, 0 }, middle = { 0, -1 } }
 				for _, mark in ipairs(gui:GetChildren()) do
 					local label = mark.Name .. " at " .. radius
 					local position, side = mark.Position, sides[mark.Name]
@@ -309,9 +334,13 @@ local cases: { Case } = {
 			world.workspace.CurrentCamera.ViewportSize = { X = 3840, Y = 2160 }
 			world.move(60, 0, 0.2)
 			ring(130, "right")
+			world.frame(0.2)
 			input.setGuarding(true)
 			world.frame()
 			eq(gui.Enabled, true, "the sword guard has a direction")
+			ring(130, "front") -- no mark is chosen
+			world.move(-60, 0)
+			ring(130, "left")
 			world.wearShield(character)
 			world.frame()
 			eq(gui.Enabled, false, "the shield has none")
@@ -363,7 +392,7 @@ local cases: { Case } = {
 			world.frames(4)
 			world.move(0, 60, 0.2)
 			tool.Activated:Fire()
-			eq(world.log(), "MeleeIntent thrust", "ready again")
+			eq(world.log(), "MeleeIntent middle", "ready again")
 			world.frames(70)
 			world.input.alt = true
 			world.frame()
@@ -501,27 +530,41 @@ local cases: { Case } = {
 		run = function(s)
 			local world, _, press = blocking(s)
 			press(true)
-			eq(world.log(), "BlockIntent true right", "press")
+			eq(world.log(), "BlockIntent true front", "press without a movement")
 			world.move(-60, 0, 0.03)
 			world.move(0, -200, 0.03)
 			eq(world.log(), "", "too early")
 			world.frame(0.05)
-			eq(world.log(), "BlockIntent true overhead", "only the last one")
+			eq(world.log(), "BlockIntent true middle", "only the last one")
 			world.frame(0.2)
 			eq(world.log(), "", "no repeat without a change")
-			world.move(0, 200, 0.2)
-			eq(world.log(), "BlockIntent true thrust", "later change at once")
-			world.move(0, -500, 0.02)
-			world.move(0, 900, 0.02)
+			world.move(200, 0, 0.2)
+			eq(world.log(), "BlockIntent true right", "later change at once")
+			world.move(-500, 0, 0.02)
+			world.move(900, 0, 0.02)
 			world.frame(0.2)
 			eq(world.log(), "", "there and back inside the interval")
 			press(false)
 			eq(world.log(), "BlockIntent false", "release carries nothing")
 			eq(world.runService.Heartbeat:connectionCount(), 0, "no watch while released")
+			world.frame(0.2)
+			press(true)
+			eq(
+				world.log(),
+				"BlockIntent true front",
+				"the last direction does not carry over to the next press"
+			)
+			press(false)
+			world.move(-60, 0, 0.02)
+			world.log()
+			press(true)
+			eq(world.log(), "BlockIntent true left", "a movement just before the press counts")
+			press(false)
+			world.log()
 			world.input.alt = true
 			world.frame()
 			press(true)
-			eq(world.log(), "BlockIntent true", "free cursor: the server keeps the last direction")
+			eq(world.log(), "BlockIntent true", "free cursor or gamepad: the server takes front")
 			eq(s.modules.DirectionalMeleeRules.MIN_GUARD_CHANGE_INTERVAL, 0.1, "same interval as the server")
 		end,
 	},
@@ -537,7 +580,7 @@ local cases: { Case } = {
 				world.move(-60, 0, 0.02) -- the frame after the press may be the skipped one
 				world.move(-60, 0, 0.02)
 				eq(world.directionInput.direction(), "left", label .. ": changed")
-				eq(world.log(), "BlockIntent true right", label .. ": waiting")
+				eq(world.log(), "BlockIntent true front", label .. ": waiting")
 				drop()
 				world.frame(0.02)
 				eq(world.log(), "BlockIntent false", label .. ": lowered")
