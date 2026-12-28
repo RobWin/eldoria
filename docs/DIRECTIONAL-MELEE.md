@@ -181,6 +181,8 @@ not exist and nobody is staggered. All seconds are placeholders.
 Known: no client shows the reaction of a player, and R15 clip rigs (`EldoriaEnemyClips`, shipped off) show none either. The
 last blow of a combo is the only `heavy` player attack, and nothing of this ran in Studio.
 
+On the goblin figure the torso does not lean: its `Waist` joint moves the rags, so only head and loincloth jolt.
+
 ## Client
 
 The client looks for the `MeleeIntent` remote at every use and never waits for it. Without it, attack and block work as
