@@ -2833,10 +2833,28 @@ def check_opening(aid, kit, opening):
 BUNDLE_ID = "125069674205374"
 
 
+BUNDLE2_NAME, BUNDLE2_ID = "eldoria-kit-toydwarf2-1", "80912143831897"
+# Bundle 2 has no generated manifest in the repo (assets/catalog/roblox-kit-bundle-ids.md), so its modules are listed here.
+BUNDLE2_MODULES = frozenset(f"env-toydwarf-{n}" for n in ("statue-guardian", "pillar-base", "pillar-shaft", "pillar-capital", "rockwall-a", "rockwall-b", "rock-door-frame"))
+
+
 def uploaded_ids():
-    """Module ids of the uploaded bundle, read from the generated manifest (no second list)."""
+    """Module ids of the uploaded first bundle, read from the generated manifest (no second list)."""
     text = (REPO / "tools" / "studio" / "vr_kit_manifest_toydwarf.luau").read_text(encoding="utf-8")
     return set(re.findall(r'module = "([^"]+)"', text))
+
+
+def kind_of(aid):
+    return "bundle2" if aid in BUNDLE2_MODULES else "bundle1" if aid in uploaded_ids() else "none"
+
+
+STATUS = {   # (spec studioStatus, spec approval, sidecar notes ending)
+    "bundle1": ("uploaded in bundle, not placed; vertex-colour use in Studio unverified", "uploaded in bundle, not placed - not checked in Roblox Studio",
+                f"Uploaded in bundle {BUNDLE_ID} (2026-12-28, approved), not placed, not verified in Studio."),
+    "bundle2": ("uploaded in bundle 2, placed in a local test place only; vertex-colour use in Studio unverified", "uploaded in bundle 2, placed by hand in a local test place only - collision only spot-checked",
+                f"Uploaded 2026-12-28 in bundle {BUNDLE2_NAME} (asset {BUNDLE2_ID}); placed by hand in a local test place only, not in Vier Reiche, collision only spot-checked."),
+    "none": ("not uploaded; vertex-colour use in Studio unverified", "preview candidate - not imported, not uploaded, not checked in Roblox Studio", "Not uploaded, not imported, not verified in Studio."),
+}
 
 
 def spec_for(aid, cfg, kit, objs, faces):
@@ -2873,10 +2891,10 @@ def spec_for(aid, cfg, kit, objs, faces):
         "textures": {"convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
                      "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
                      "alpha": "none", "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
-                     "license": licence, "studioStatus": "uploaded in bundle, not placed; vertex-colour use in Studio unverified" if aid in uploaded_ids() else "not uploaded; vertex-colour use in Studio unverified"},
+                     "license": licence, "studioStatus": STATUS[kind_of(aid)][0]},
         "source": f"assets/source/{aid}.blend", "generator": "tools/gen/toy_dwarf_landscape.py", "provenance": "procedural (generated from code; no third-party meshes or textures)", "license": licence,
         "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
-        "approval": "uploaded in bundle, not placed - not checked in Roblox Studio" if aid in uploaded_ids() else "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+        "approval": STATUS[kind_of(aid)][1],
         "notes": "For the owner's design review.",
     }
 
@@ -2885,7 +2903,7 @@ def sidecar_for(aid, cfg):
     return {
         "id": aid, "summary": cfg["summary"], "category": cfg["cat"], "realms": ["dwarf"], "tags": ["toy", "dwarf", *cfg["tags"]], "ids": [],
         "placement": {"ground": cfg["ground"], "maxSlopeDeg": 15 if cfg["grid"] == "free placement" else 0, "clearanceStuds": 0, "goesWith": cfg["with_"]},
-        "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. " + (f"Uploaded in bundle {BUNDLE_ID} (2026-12-28, approved), not placed, not verified in Studio." if aid in uploaded_ids() else "Not uploaded, not imported, not verified in Studio."),
+        "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. " + STATUS[kind_of(aid)][2],
     }
 
 
