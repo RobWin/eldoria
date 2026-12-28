@@ -1,0 +1,71 @@
+{
+  "id": "env-toy-bldg-roof-moss-b",
+  "category": "environment",
+  "subcategory": "vegetation",
+  "description": "Toy building roof moss B (human): large flat moss patch with 9 low mounds and 5 raised lumps, about 9.4 x 9.3 studs and 0.7 tall; lies flat, tilt to the roof pitch.",
+  "maxTriangles": 600,
+  "maxTrianglesPerMesh": 600,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring; chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    9.438,
+    9.311,
+    0.713
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "ground at the object centre (x = 0, y = 0; the underside lies flat at z = 0)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored; lies flat at z = 0 and the game tilts it to the roof pitch; any yaw is valid",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "roof-patch",
+      "triangles": 208,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "single mesh object, flat roof patch at z = 0",
+      "extentStuds": [
+        9.438,
+        9.311,
+        0.713
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [],
+    "note": "no collision: CanCollide false (foliage, tuft, flower)"
+  },
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: one white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x ground AO; the material wires it into Base Color",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_veg_bldg.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toy-bldg-roof-moss-b.blend",
+  "generator": "tools/gen/toy_veg_bldg.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own small generator on bmesh; follows the flat-vertex-colour technique of crown_kit_geo.py without importing the house-kit stack; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Preview set for the owner's design review; compare with the in-game design pictures before any upload."
+}

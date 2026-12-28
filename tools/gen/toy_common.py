@@ -320,14 +320,14 @@ def spec_for(aid, cfg, tris, lo, hi, generator):
         "dimensions": dims,
         "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
         "scale": {"authoredIn": "studs", "scaledByOnSave": 1.0},
-        "pivot": "ground at the object centre (x = 0, y = 0, z = 0 at the ground)",
-        "front": "-Y in Blender (+Z in glTF); static geometry, anchored; any yaw is valid" if piece else
-                 "-Y in Blender (+Z in glTF); tile on the 8-stud grid, edges seamless, rotate in 90 degree steps",
+        "pivot": cfg.get("pivot", "ground at the object centre (x = 0, y = 0, z = 0 at the ground)"),
+        "front": cfg.get("front") or ("-Y in Blender (+Z in glTF); static geometry, anchored; any yaw is valid" if piece else
+                 "-Y in Blender (+Z in glTF); tile on the 8-stud grid, edges seamless, rotate in 90 degree steps"),
         "streaming": "extent < 64 studs (checked at generation)",
         "modules": [{
-            "name": "mesh", "role": "scatter-piece" if piece else "ground-tile", "triangles": tris,
+            "name": "mesh", "role": cfg.get("module_role") or ("scatter-piece" if piece else "ground-tile"), "triangles": tris,
             "cell_origin_m": [0, 0, 0], "cell_modules": [1, 1, 1], "materials": [MATERIAL],
-            "note": "single mesh object, ground pivot", "extentStuds": dims,
+            "note": cfg.get("module_note", "single mesh object, ground pivot"), "extentStuds": dims,
         }],
         "collision": collision,
         "materials": [MATERIAL],

@@ -2,14 +2,14 @@
 
 The game's vegetation is rebuilt in the blocky toy style (flat vertex colours, one white material, one mesh per asset, ground-centre pivot,
 ids `env-toy-*`; see [MODEL-CATALOG.md](MODEL-CATALOG.md) and the generators under `tools/gen/toy_*.py`). This page says which new asset replaces
-which old one, so a realm session can swap them without guessing. A new asset exists as a spec, a sidecar and a source .blend. All 74 replacement assets of batches A to C (and the 38 first toy assets) are **uploaded** (moderation Approved, ids in `assets/catalog/roblox-vegetation-asset-ids.md` and in the sidecars) but **not loaded, placed or walk-tested in Studio by the generating session**; the realm sessions wire them in. The 26 assets of batch D1 (orc plants and war damage pieces) are **not uploaded** (no Roblox id yet, sidecars not reviewed).
+which old one, so a realm session can swap them without guessing. A new asset exists as a spec, a sidecar and a source .blend. All 74 replacement assets of batches A to C (and the 38 first toy assets) are **uploaded** (moderation Approved, ids in `assets/catalog/roblox-vegetation-asset-ids.md` and in the sidecars) but **not loaded, placed or walk-tested in Studio by the generating session**; the realm sessions wire them in. The 26 assets of batch D1 (orc plants and war damage pieces) and the 10 assets of batch E (building growth) are **not uploaded** (no Roblox id yet, sidecars not reviewed).
 
 How to read the replacement column:
 
 - `env-toy-...`: the new asset (batch A, human realm, `tools/gen/toy_veg_human.py`; batch B, dwarf realm, `tools/gen/toy_veg_dwarf.py`; batch C, elf realm, `tools/gen/toy_veg_elf.py`; or an existing toy asset that already fits).
 - `owned elsewhere (session)`: another session builds it (orc landscape: dead and burnt trees, stumps, fallen logs, snapped and charred trees; dwarf: crystals and snow piles;
   elf: giant trees, heart tree, ancient oak, roots, giant mushrooms and mushrooms, ivy, vines, creeper and rose walls; mountains: cliffs and boulders).
-- `not yet (batch X)`: planned, no asset yet. (Batches B dwarf and C elf are built, and D1 orc and burnt plants, `tools/gen/toy_veg_orc.py`: 26 assets, realm orc for the plants and the realm of the old asset for the war patches, human for the farm and hedge pieces.) E building growth.
+- `not yet (batch X)`: planned, no asset yet. (Batches B dwarf and C elf are built, and D1 orc and burnt plants, `tools/gen/toy_veg_orc.py`: 26 assets, realm orc for the plants and the realm of the old asset for the war patches, human for the farm and hedge pieces.) Batch E building growth is built too: `tools/gen/toy_veg_bldg.py`, 10 assets listed at the end of this page (not uploaded). Wall pieces keep the old convention: the wall is the plane y = 0, growth reaches toward -Y, strips run along +X on a 16-stud base with about 1 stud of spill at the ends (tile at a 16-stud pitch, never mirror); roof moss lies flat at z = 0 and the game tilts it.
 
 Several old variants map to one new asset (for example three hazel bushes to two). Sizes follow the old assets only roughly; the toy kit is chunkier.
 Collision of the trees is a trunk-only proxy, see the spec of each asset.
@@ -35,22 +35,22 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-birch-a | `env-toy-birch-a` |
 | env-veg-birch-b | `env-toy-birch-b` |
 | env-veg-bldg-ash-creeper-wall | owned elsewhere (session) |
-| env-veg-bldg-ash-weeds-strip | not yet (batch E building growth) |
+| env-veg-bldg-ash-weeds-strip | `env-toy-bldg-ash-weeds-strip-a` |
 | env-veg-bldg-frost-creeper-wall | owned elsewhere (session) |
-| env-veg-bldg-frost-moss-strip | not yet (batch E building growth) |
-| env-veg-bldg-grass-fringe | not yet (batch E building growth) |
+| env-veg-bldg-frost-moss-strip | `env-toy-bldg-frost-moss-strip-a` |
+| env-veg-bldg-grass-fringe | `env-toy-bldg-grass-fringe-a` |
 | env-veg-bldg-ivy-wall-a | owned elsewhere (session): elf |
 | env-veg-bldg-ivy-wall-b | owned elsewhere (session): elf |
-| env-veg-bldg-moss-strip-a | not yet (batch E building growth) |
-| env-veg-bldg-moss-strip-b | not yet (batch E building growth) |
-| env-veg-bldg-moss-strip-elf | not yet (batch E building growth) |
-| env-veg-bldg-roof-moss-a | not yet (batch E building growth) |
-| env-veg-bldg-roof-moss-b | not yet (batch E building growth) |
+| env-veg-bldg-moss-strip-a | `env-toy-bldg-moss-strip-a` |
+| env-veg-bldg-moss-strip-b | `env-toy-bldg-moss-strip-b` |
+| env-veg-bldg-moss-strip-elf | `env-toy-bldg-moss-strip-elf-a` |
+| env-veg-bldg-roof-moss-a | `env-toy-bldg-roof-moss-a` |
+| env-veg-bldg-roof-moss-b | `env-toy-bldg-roof-moss-b` |
 | env-veg-bldg-rose-wall | owned elsewhere (session): elf |
-| env-veg-bldg-shrub-row | not yet (batch E building growth) |
+| env-veg-bldg-shrub-row | `env-toy-bldg-shrub-row-a` |
 | env-veg-bldg-starvine-wall-large | owned elsewhere (session): elf |
 | env-veg-bldg-vine-curtain | owned elsewhere (session): elf |
-| env-veg-bldg-wall-weeds | not yet (batch E building growth) |
+| env-veg-bldg-wall-weeds | `env-toy-bldg-wall-weeds-a` |
 | env-veg-blossom-tree | `env-toy-elf-blossom-tree-a` |
 | env-veg-bluebell | `env-toy-bluebell-a` |
 | env-veg-bone-thorns | `env-toy-orc-bone-thorns-a` |
@@ -301,3 +301,9 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 - `env-toy-elf-starberry-bush-a`
 - `env-toy-elf-starberry-bush-b`
 - `env-toy-elf-starflower-a`
+
+## New batch E assets, building growth (10, not uploaded)
+
+- `env-toy-bldg-moss-strip-a`, `env-toy-bldg-moss-strip-b`, `env-toy-bldg-grass-fringe-a`, `env-toy-bldg-wall-weeds-a`, `env-toy-bldg-shrub-row-a` (human)
+- `env-toy-bldg-roof-moss-a`, `env-toy-bldg-roof-moss-b` (human, flat roof patches)
+- `env-toy-bldg-moss-strip-elf-a` (elf, silver-teal), `env-toy-bldg-frost-moss-strip-a` (dwarf, rime caps), `env-toy-bldg-ash-weeds-strip-a` (orc, charcoal and grey)
