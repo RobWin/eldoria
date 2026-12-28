@@ -197,7 +197,7 @@ local cases: { Case } = {
 				eq(world.log(), "", device .. ": open panel")
 				panel.Visible = false
 				tool.Activated:Fire()
-				eq(world.log(), "MeleeIntent " .. s.modules.DirectionIntent.INITIAL, device)
+				eq(world.log(), "MeleeIntent " .. "middle", device)
 			end
 		end,
 	},
@@ -276,13 +276,13 @@ local cases: { Case } = {
 			input.start()
 			for _, device in ipairs({ "Gamepad", "Touch" }) do
 				world.controls.prefer(device)
-				eq(input.attackDirection(), s.modules.DirectionIntent.INITIAL, device)
+				eq(input.attackDirection(), "middle", device)
 			end
 			world.controls.prefer("Gamepad")
 			world.controls.select({})
 			eq(input.attackDirection(), nil, "selected button")
 			world.controls.select(nil)
-			eq(input.attackDirection(), s.modules.DirectionIntent.INITIAL, "again")
+			eq(input.attackDirection(), "middle", "again")
 			local panel = world.instance("Frame", "Panel")
 			world.panels = { panel }
 			panel.Visible = true
@@ -612,6 +612,96 @@ local cases: { Case } = {
 				humanoid.Health = 0
 				humanoid.Died:Fire()
 			end)
+		end,
+	},
+	{
+		name = "direction intent: stick and swipe thresholds, explicit directions are kept for a while and ignore bad input",
+		run = function(s)
+			local I = s.modules.DirectionIntent
+			eq(I.stick(-0.9, 0), "left", "stick left")
+			eq(I.stick(0.9, 0.1), "right", "stick right")
+			eq(I.stick(0, 0.8), "middle", "stick up")
+			eq(I.stick(0, -0.9), nil, "stick down")
+			eq(I.stick(0.4, 0.4), nil, "inside the threshold")
+			eq(I.stick(0.5, 0), nil, "exactly the threshold")
+			eq(I.stick(0 / 0, 1), nil, "NaN")
+			eq(I.swipe(-25, 3), "left", "swipe left")
+			eq(I.swipe(30, -10), "right", "swipe right")
+			eq(I.swipe(2, -40), "middle", "swipe up")
+			eq(I.swipe(0, 40), "middle", "swipe down")
+			eq(I.swipe(15, 15), nil, "inside 20 px")
+			eq(I.swipe(math.huge, 0), nil, "inf")
+			local sampler = I.new()
+			eq(I.explicit(sampler, 0), nil, "nothing chosen")
+			I.set(sampler, "left", 10)
+			eq(I.explicit(sampler, 10.3), "left", "kept")
+			eq(I.explicit(sampler, 10.5), nil, "gone after KEEP")
+			I.reset(sampler)
+			I.set(sampler, "up", 10)
+			eq(I.explicit(sampler, 10.1), nil, "invalid direction")
+			I.set(sampler, "right", 10, math.huge)
+			eq(I.explicit(sampler, 9999), "right", "until cleared")
+			I.clearExplicit(sampler)
+			eq(I.explicit(sampler, 10), nil, "cleared")
+			I.set(sampler, "middle", 10)
+			I.reset(sampler)
+			eq(I.explicit(sampler, 10), nil, "reset forgets it")
+		end,
+	},
+	{
+		name = "direction input: the left stick chooses the attack direction, kept briefly, no cursor lock needed; mouse unchanged",
+		run = function(s)
+			local world, _, tool = fighting(s, "IronSword")
+			local input = world.directionInput
+			local Enum = s.roblox.Enum
+			world.controls.prefer("Gamepad")
+			local function stick(x: number, y: number)
+				world.input.InputChanged:Fire({
+					KeyCode = Enum.KeyCode.Thumbstick1,
+					Position = { X = x, Y = y },
+				}, false)
+			end
+			world.frame()
+			eq(input.attackDirection(), "middle", "no deflection: middle")
+			stick(-0.9, 0)
+			world.frames(3) -- frames without a cursor lock must not clear it
+			eq(input.attackDirection(), "left", "left")
+			tool.Activated:Fire()
+			eq(world.log(), "MeleeIntent left", "sent")
+			world.frame(0.3)
+			eq(input.attackDirection(), "left", "kept shortly")
+			world.frame(0.3)
+			eq(input.attackDirection(), "middle", "back to the default")
+			stick(0.2, 0.2)
+			eq(input.attackDirection(), "middle", "inside the threshold chooses nothing")
+			stick(0, 0.9)
+			eq(input.attackDirection(), "middle", "up")
+			stick(0.9, 0)
+			eq(input.attackDirection(), "right", "right")
+			input.setGuarding(true)
+			eq(input.guardDirection(), "right", "guard follows the stick")
+			world.frame(0.5)
+			eq(input.guardDirection(), "front", "guard default is front")
+			input.set("left", math.huge)
+			world.frame(2)
+			eq(input.guardDirection(), "left", "set without the lock")
+			input.setGuarding(false)
+			eq(input.guardDirection(), nil, "not guarding")
+			eq(input.attackDirection(), "middle", "the guard end clears it")
+			input.set("right")
+			eq(input.attackDirection(), "right", "explicit set")
+			world.input.WindowFocusReleased:Fire()
+			world.frame()
+			eq(input.attackDirection(), "middle", "focus loss forgets it")
+			-- Mouse mode ignores the stick.
+			world.input.WindowFocused:Fire()
+			world.controls.prefer("KeyboardAndMouse")
+			world.frame()
+			world.frame()
+			stick(-0.9, 0)
+			eq(input.direction(), "right", "mouse sampler untouched")
+			world.move(-60, 0, 0.2)
+			eq(input.attackDirection(), "left", "mouse")
 		end,
 	},
 	{
