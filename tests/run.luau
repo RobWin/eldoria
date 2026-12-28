@@ -4257,7 +4257,7 @@ for _, case in ipairs(require("./shared/CrownFenceCases")) do
 	table.insert(suites, { case = case, subject = crownFenceSubject })
 end
 
--- The Crown house kit: generated modules and three houses (tools/studio/crown_house_data.luau) against the pure layout. Own subject key.
+-- The Crown house kit: generated modules and four houses (tools/studio/crown_house_data.luau) against the pure layout. Own subject key.
 local crownHouseSubject = {
 	layout = houseLayoutSubject.layout,
 	houseKit = loadPure("tools/studio/crown_house_data.luau", "CrownHouseData"),

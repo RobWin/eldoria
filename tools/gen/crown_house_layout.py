@@ -1,6 +1,6 @@
 """Grid, collision data and composition check of the Crown house kit (env-crownhouse-*). Pure Python, no bpy.
 
-  py -I tools/gen/crown_house_layout.py --check        module rules plus the three houses (hut, smithy, barn); exit 1 on error
+  py -I tools/gen/crown_house_layout.py --check        module rules plus the four houses (hut, smithy, small barn, barn); exit 1 on error
   py -I tools/gen/crown_house_layout.py --selftest     every rule with a broken variant: each one must be reported (exit 1 if one passes)
   py -I tools/gen/crown_house_layout.py --write        write tools/studio/crown_house_data.luau (Roblox frame, "Do not edit by hand")
   py -I tools/gen/crown_house_layout.py --check-data   exit 1 when that file is stale (tests/crown-house.test.mjs)
@@ -220,6 +220,8 @@ HOUSES = {
         ["wall-door", None], ["wall-timber-brace", "wall-window"], ["wall-window", "wall-plaster"], ["wall-timber", "wall-timber-brace"], (-4.4, 5.2))),
     "smithy": dict(label="Crown smithy", closed=False, make=lambda: house(
         ["wall-door", None, "wall-open"], ["wall-stone", "wall-window", "wall-stone"], ["wall-window", "wall-stone"], ["wall-open", "wall-open"], (-8.4, 5.2))),
+    "barn_small": dict(label="Crown small barn", closed=True, make=lambda: house(
+        ["wall-door", None, "wall-timber-brace"], ["wall-timber", "wall-window", "wall-timber-brace"], ["wall-timber", "wall-timber-brace"], ["wall-window", "wall-timber"], (-8.4, 5.2))),
     "barn": dict(label="Crown barn", closed=True, make=lambda: house(
         ["wall-timber-brace", "wall-door", None, "wall-timber-brace"], ["wall-timber", "wall-window", "wall-timber-brace", "wall-timber"],
         ["wall-timber", "wall-timber-brace"], ["wall-window", "wall-timber"], (-12.4, 5.2))),
@@ -549,7 +551,7 @@ def main(argv):
             h = spec["make"]()
             r = record(h, modules())
             print(f"{name}: {h['w']:g} x {DEPTH:g}, {len(h['placements'])} modules, {len(r['boxes'])} colliders, {'closed' if spec['closed'] else 'open bay'}")
-        print("crown house plan OK: modules, hut, smithy and barn")
+        print("crown house plan OK: modules, hut, smithy, small barn and barn")
         return 0
     if "--write" in argv:
         DATA.write_text(data_text(), encoding="ascii", newline="\n")

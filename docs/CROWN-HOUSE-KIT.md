@@ -3,14 +3,14 @@
 Modular half-timbered houses with a blue shingle roof for the Crown (human) realm, in the flat-colour toy style of the Crown townhouse (docs/CROWN-KIT.md): no texture,
 colour = vertex attribute `Col` (COLOR_0). Eleven modules on an 8 stud grid, wall height 14, house depth always 16, length any multiple of 8.
 
-Status: uploaded 2026-12-28 (ids: assets/catalog/roblox-model-ids-crown.md) and placed as hut, smithy and barn in the Vier Reiche draft (not published). **Not walk-tested; door, collision and loot containers not checked in play.** No approval of the design is recorded.
+Status: uploaded 2026-12-28 (ids: assets/catalog/roblox-model-ids-crown.md) and placed as hut, smithy and barn in the Vier Reiche draft (not published). **Not walk-tested; door, collision and loot containers not checked in play.** The small barn (`barn_small`, same modules, no new upload) is **not placed anywhere and not run in Studio**. No approval of the design is recorded.
 
 ```
 py -I tools/gen/crown_house_layout.py --check | --selftest | --write | --check-data
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_house.py -- --replace [--only wall-door]
 node tools/scrub-blend-paths.mjs assets/source/env-crownhouse-*.blend
 node tools/assets.mjs prepare env-crownhouse-<name>          # its own renders are plain white, the colour lives in Col
-blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_house_preview.py -- [--out DIR] [--open-door] [--views houses,front,side,rear,hut,smithy,inside,modules]
+blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_house_preview.py -- [--out DIR] [--open-door] [--views houses,front,side,rear,hut,smithy,barn_small,inside,modules]
 node --test tests/crown-house.test.mjs
 ```
 
@@ -38,7 +38,7 @@ node --test tests/crown-house.test.mjs
 - The panes are vertex colour in their own mesh `panes`, not Neon: one glowing face reads as a flat yellow sheet. They therefore do not glow at night.
 - The door leaf is a mesh of the `wall-door` asset with its pivot at the hinge foot (docs/OPENABLES.md); its collider is removed while open.
 
-## The three houses
+## The four houses
 
 Plan seen from above, back at the top, street at the bottom. One letter group is one segment: `S` stone, `P` plaster, `T` timber, `B` brace, `W` window, `DDDD` door (two segments),
 `o` open bay, `+` corner post, `C` chest spot (front to the street).
@@ -54,12 +54,24 @@ P   C           B          S   C                   o       B   C                
 W               T          W                       o       T                               W
 |               |          |                       |       |                               |
 +---DDDDDDDDD---+          +---DDDDDDDDD---+---o---+       +---B---+---DDDDDDDDD---+---B---+
+
+small barn (barn_small) 24 x 16
+
++---T---+---W---+---B---+
+|                       |
+B   C                   T
+|                       |
+|                       |
+T                       W
+|                       |
++---DDDDDDDDD---+---B---+
 ```
 
 | House | Room | Door | Closed |
 | --- | --- | --- | --- |
 | hut | 15 x 15 | 9 x 12 in the middle of the front | yes |
 | smithy | 23 x 15 | 9 x 12 in the left two front segments | no: the right front segment and the whole right side are open |
+| small barn (`barn_small`) | 23 x 15 | 9 x 12 in the left two front segments | yes |
 | barn | 31 x 15 | 9 x 12 in the middle of the front | yes |
 
 The smithy is not a closed room, so `HouseLayout.room` gives nil and it gets no containers. Forge and anvil are not part of the kit.
@@ -77,11 +89,14 @@ The smithy is not a closed room, so `HouseLayout.room` gives nil and it gets no 
 | Old house | New house |
 | --- | --- |
 | `env-hum-village-cottage`, `env-hum-log-house`, `env-hum-stone-cottage` | hut |
-| `env-hum-long-house`, `env-hum-village-storehouse`, `env-hum-village-farmhouse` | barn |
+| `env-hum-long-house`, `env-hum-village-storehouse`, `env-hum-village-farmhouse` | barn; too small for it: small barn; too small for that: hut |
 | `placeholder-hum-smithy` | smithy (attributes `House` and `ChestSpot` left out: no room, no containers) |
 
-- A house of `vr_woodswap.luau` counts as the house it replaced (attribute `WoodSwap`). The wooden houses are at most 26.7 wide, so one that replaced a long house, storehouse or farmhouse stays: the barn (33.6) does not fit.
-- Also stays, with the reason in `report.skipped`: a new house larger than the old footprint; a loot, camp, start, spawn or extraction marker in the house or in a prop in it; no known front; wet ground or more than 3 studs of slope. Every other building (inn, mill, walkable house, houses assembled directly by `vr_villages.luau`, castle) is not touched.
+- A house of `vr_woodswap.luau` counts as the house it replaced (attribute `WoodSwap`). The barn (33.6 x 17.6) fits none of them. In the test one that replaced a long house, storehouse or farmhouse becomes:
+  - small barn (25.6 x 17.6): plank shack `house-b` (26.67 wide), barn-house `house-c` (26.499), timber-frame cottage `house-d` (25.9);
+  - hut (17.6 x 17.6): log cabin `house-a` (24.9), woodcutter hut `house-e` (24.975), fisher hut `house-f` (20.1). On the 8 stud grid there is no size between hut and small barn: the new hut is 2.5 to 7.4 studs narrower than the old house.
+- Only a too large footprint leads to the next smaller house. Any other reason (marker, unknown front, ground) keeps the old one. `report.buildings` and `report.skipped` name `mapped` (from the table) and `kind` (the chosen house, nil when none was chosen).
+- Also stays, with the reason in `report.skipped`: an old footprint too small for every house of its row; a loot, camp, start, spawn or extraction marker in the house or in a prop in it; no known front; wet ground or more than 3 studs of slope. Every other building (inn, mill, walkable house, houses assembled directly by `vr_villages.luau`, castle) is not touched.
 - Props and effects in a swapped house wait in the record together with it. Things in front of a new door are only listed in `report.warnings`.
 - Mount in `ServerStorage._VR_Tools`: `CrownSwap`, `CrownHouseData` (`crown_house_data.luau`) and the current `Villages` and `WoodSwap`. Save a copy of the place first. In Edit mode:
 
@@ -99,10 +114,12 @@ C.restore("village_muehlfurt")   -- the old houses come back from ServerStorage.
 
 ## Checked automatically
 
-Module rules (door at least 9 x 12, walls reach 14, two pane tones, box names), every grid place filled once, no gap at six heights with the door shut (hut, barn), chest reachable on foot
+Module rules (door at least 9 x 12, walls reach 14, two pane tones, box names), every grid place filled once, no gap at six heights with the door shut (hut, both barns), chest reachable on foot
 through the door, open bay leads inside (smithy), roof over the outer edge of the corner posts, nothing in the doorway. `--selftest` breaks each rule once.
 `tests/shared/CrownHouseCases.luau` runs the houses through the real `HouseLayout` (room size, containers for 12 seeds, nil for the smithy).
 
 Not covered: the 0.1 stud slit between wall top and roof underside, everything in Studio (import scale, colours, collision, door movement, camera inside the room).
 
 Renders reviewed by a Claude worker on 2026-12-27 (front, side, rear, three-quarter, cutaway without roof); no owner review yet.
+
+Small barn, reviewed by Claude on 2026-12-28: front, rear and three-quarter renders show no visible fault. Its own right end wall was not rendered; it uses the same two modules (window, timber) as the right end of the barn, which the side view shows. No owner review.
