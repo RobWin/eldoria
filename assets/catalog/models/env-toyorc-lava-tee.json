@@ -1,6 +1,6 @@
 {
   "id": "env-toyorc-lava-tee",
-  "summary": "Basalt-banked lava channel T junction, ports at the front, the back and the right side, crust plates, three nested glow tones; lava ports: bed z = 0.6, half width 6.2, middle of a footprint side (same as ENV-610 and ENV-672 to 675 of feat/robelior-mountains).",
+  "summary": "Basalt-banked lava channel T junction, ports at the front, the back and the right side, crust plates, three nested glow tones; lava ports: bed z = 0.6, half width 6.2, middle of a footprint side (same as ENV-610 and ENV-672 to 675 of the mountain kit on main).",
   "category": "terrain",
   "realms": [
     "orc"

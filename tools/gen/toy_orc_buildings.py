@@ -891,9 +891,9 @@ def build(aid, replace):
         spec["leaves"] = piece["leaves"]
     glow = [q.name for q in parts if q.glow]
     spec["colour"] = {"method": "flat palette colour per face x tint x ambient occlusion in the vertex colour attribute Col (sRGB), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)", "material": f"{FLAT} (white, no texture)", "glowMeshes": glow,
-                      "glowNote": f"{GLOW}: white material, amber tones in the vertex colour; set the MeshPart material to Neon in Studio" if glow else None, "studioStatus": "not uploaded, not imported; vertex colour look in Studio not checked for this kit"}
+                      "glowNote": f"{GLOW}: white material, amber tones in the vertex colour; set the MeshPart material to Neon in Studio" if glow else None, "studioStatus": LAY.status_texts(aid)[0]}
     spec["provenance"] = "procedural (generated from code; no third-party meshes or textures; the owner's design sheets were used as private style reference only, nothing copied, traced or embedded)"
-    spec["approval"] = "candidate - not uploaded, not imported, not placed, not walk-tested; no owner approval recorded"
+    spec["approval"] = LAY.status_texts(aid)[1]
     sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     L.export_glb(L.REPO / "assets/export" / f"{aid}.glb", [o for o in b.a.collection.objects if o.type == "MESH"])
     if not DRAFT:
@@ -907,9 +907,9 @@ def sidecar(aid, i):
         return
     old = next(o for o, n, _t in LAY.mapping() if n == aid)
     how = "same pivot and gameplay contract, meant as a data-only swap" if "gate" not in i else "NOT a swap: other pivot, cells and walkway height, the place needs a new layout"
-    data = {"id": aid, "summary": i["summary"] + ".", "category": i["cat"], "realms": ["orc"], "tags": sorted({"orc", "toy", *i["tags"]}), "ids": [], "placement": i["place"],
-            "notes": f"Meant to replace {old} ({how}); the old files and uploads stay untouched. Pivot, front and collision: assets/specs/{aid}.json; doors, loot spots and boxes: tools/studio/toy_orc_buildings_data.luau; rules and review record: docs/TOY-ORC-BUILDINGS.md. "
-                     "Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded."}
+    data = {"id": aid, "summary": i["summary"] + ".", "category": i["cat"], "realms": ["orc"], "tags": sorted({"orc", "toy", *i["tags"]}), "ids": ([{"type": "Model", "id": LAY.status_texts(aid)[3], "state": "current"}] if LAY.status_texts(aid)[3] else []), "placement": i["place"],
+            "notes": f"Meant to replace {old} ({how}); the old files and uploads stay untouched. Pivot, front and collision: assets/specs/{aid}.json; doors, loot spots and boxes: tools/studio/toy_orc_buildings_data.luau; rules and review record: docs/TOY-ORC-BUILDINGS.md. " +
+                     LAY.status_texts(aid)[2] + " No owner approval of the design is recorded."}
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

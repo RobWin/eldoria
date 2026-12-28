@@ -6,8 +6,9 @@
 -- leaves: turning parts; leaf CFrame = module CFrame * CFrame.new(hinge) * CFrame.Angles(math.rad(sign * angle), 0, 0) for axis x (angle 0 = lowered, openAngle = raised).
 -- states: colliders of the leaf in the module frame, use exactly one state at a time (lowered: walkable, raised: blocks). A leaf module (leaf = true) has its pivot on the hinge.
 -- ropes: from anchor (module frame) to leafPoint (leaf frame); draw them in the game, their length changes with the angle.
--- scene: placements relative to the scene centre; external = true: module of the mountain kit (branch feat/robelior-mountains), not part of this kit.
--- Status: not uploaded, not imported, not placed.
+-- scene: placements relative to the scene centre; external = true: module of the mountain kit (on main, assets/catalog/roblox-volcano-asset-ids.md), not part of this kit.
+-- Status: all modules are uploaded (assets/catalog/roblox-model-ids-toyorc.md), placed in a local test place, not walk-tested, no owner approval.
+-- Orientation: a visual model (the uploaded MeshParts) needs an extra yaw of 180 degrees on top of the placement yaw; the boxes and sockets below do not.
 -- stylua: ignore
 return {
 	version = 1,
