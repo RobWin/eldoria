@@ -21,7 +21,15 @@ const crags = {
   'env-toypeak-battlement-ledge-a': ['env-dwarfkit-battlement-ledge', [-12, -4, 0], [12, 4, 13.4]],
   'env-toypeak-crown-gable-a': ['env-dwarfkit-crown-gable', [-26, -2.4, 0], [26, 6, 51.975]],
 };
-const all = {...crags};
+const peaks = {
+  'env-toypeak-backdrop-a': ['env-peak-a', [-749.788, -501.688, 0], [751.375, 501.552, 617.678]],
+  'env-toypeak-backdrop-b': ['env-peak-b', [-671.599, -429.631, 0], [671.177, 431.362, 486.376]],
+  'env-toypeak-backdrop-c': ['env-peak-c', [-621.266, -432.486, 0], [621.363, 431.407, 690.678]],
+  'env-toypeak-backdrop-d': ['env-peak-d', [-696.289, -351.283, 0], [701.355, 351.395, 289.535]],
+};
+// the cave has no manifest entry: bounds measured on the visible meshes of the old .blend
+const cave = {'env-surprise-elf-glow-cave-mouth-b': ['env-surprise-elf-glow-cave-mouth', [-19.894, -12.71, 0], [18.413, 18.523, 23.479]]};
+const all = {...crags, ...peaks, ...cave};
 
 test('replacements keep the bounds of the replaced models, within their triangle and size caps', () => {
   for (const [id, [old, lo, hi]] of Object.entries(all)) {
@@ -58,6 +66,28 @@ test('collision policy: the same Box proxies as the replaced fortress models', (
     assert.equal(spec.collision.export, `assets/export/${id}-collision.glb`);
     assert.ok(spec.surfaceCoverage > 0 && spec.surfaceCoverage <= 1, id);
   }
+});
+
+test('backdrop ranges: four meshes like the old ones, no collision', () => {
+  for (const [id, [old]] of Object.entries(peaks)) {
+    const spec = read(`assets/specs/${id}.json`);
+    assert.equal(spec.modules.length, read(`assets/specs/${old}.json`).modules.length, id);
+    assert.equal(spec.collision.export, null);
+    assert.deepEqual(spec.collision.proxies, []);
+    assert.equal(spec.collisionSpec.farLod, true);
+  }
+});
+
+test('cave: same tunnel lane and snap points, surface coverage at least 0.25, lane free', () => {
+  const [[id, [old]]] = Object.entries(cave);
+  const spec = read(`assets/specs/${id}.json`), before = read(`assets/specs/${old}.json`);
+  assert.deepEqual(spec.snapPoints, before.snapPoints);
+  const lane = before.collisionSpec.passable[0], now = spec.collisionSpec.passable[0];
+  assert.equal(now.name, lane.name);
+  for (const k of ['centerStuds', 'sizeStuds']) now[k].forEach((v, i) => assert.ok(Math.abs(v - lane[k][i]) <= 0.01, `${k} ${i}`));
+  assert.deepEqual(now.blockedBy, []);
+  assert.ok(spec.collisionSpec.surfaceCoverage >= 0.25);
+  assert.equal(spec.visualClearance[0].name, lane.name);
 });
 
 // ---- openings against the exported visual mesh

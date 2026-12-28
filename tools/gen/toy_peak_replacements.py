@@ -495,6 +495,228 @@ for _key, _fn, _old, _seed, _sum, _tags, _ground, _sub in (
     ASSETS[f"env-toypeak-{_key}"] = cfg(_fn, _key, _seed, "structure", _sub, _sum, _tags, f"env-dwarfkit-{_old}", _ground)
 
 
+# ------------------------------------------------------------------ backdrop peaks
+BOUNDS.update({
+    "backdrop-a": ((-749.788, -501.688, 0), (751.375, 501.552, 617.678)),
+    "backdrop-b": ((-671.599, -429.631, 0), (671.177, 431.362, 486.376)),
+    "backdrop-c": ((-621.266, -432.486, 0), (621.363, 431.407, 690.678)),
+    "backdrop-d": ((-696.289, -351.283, 0), (701.355, 351.395, 289.535)),
+    "cave": ((-19.894, -12.71, 0), (18.413, 18.523, 23.479)),
+})
+PEAK_CELL = 25.0
+PEAK_ROCK = [("#555366", "#6B697E", "#3C3A4C"), ("#615F73", "#77758A", "#45435A"), ("#6D6B7F", "#848297", "#4F4D61")]
+PEAK_FOOT = [("#34483C", "#40584A", "#26352C"), ("#3B5042", "#486152", "#2B3B31")]
+
+
+class PeakKit(Set_):
+    """Four slices along x with one common origin, like the replaced ranges."""
+
+    def __init__(self):
+        super().__init__()
+        self.slices = [tp.Mesh() for _ in range(4)]
+
+    def all_parts(self):
+        return self.slices
+
+    def meshes(self, aid):
+        return [(f"{aid}_{i + 1}", m) for i, m in enumerate(self.slices)]
+
+
+def value_noise(seed, cell):
+    def at(x, y):
+        def v(i, j):
+            return random.Random(seed * 7919 + i * 613 + j * 104729).uniform(-1, 1)
+        i, j = math.floor(x / cell), math.floor(y / cell)
+        u, w = x / cell - i, y / cell - j
+        u, w = u * u * (3 - 2 * u), w * w * (3 - 2 * w)
+        return lerp(lerp(v(i, j), v(i + 1, j), u), lerp(v(i, j + 1), v(i + 1, j + 1), u), w)
+    return at
+
+
+def build_backdrop(letter):
+    def fn(rng):
+        import backdrop_peaks                                 # ridge lines and sizes of the replaced range, imported unchanged
+        d = backdrop_peaks.PEAKS[letter]
+        w, depth = d["size"]
+        k = PeakKit()
+        n1, n2, n3 = value_noise(d["seed"], 130), value_noise(d["seed"] + 1, 130), value_noise(d["seed"] + 2, 62)
+
+        def height(x, y):
+            wx, wy = x + 30 * n1(x, y), y + 30 * n2(x, y)
+            best = 0.0
+            for line in d["ridges"]:
+                for (x0, y0, u0), (x1, y1, u1) in zip(line, line[1:]):
+                    dx, dy = x1 - x0, y1 - y0
+                    t = max(0.0, min(1.0, ((wx - x0) * dx + (wy - y0) * dy) / (dx * dx + dy * dy)))
+                    u = u0 + (u1 - u0) * t
+                    dist = math.hypot(wx - x0 - t * dx, wy - y0 - t * dy)
+                    best = max(best, u * max(0.0, 1 - dist / (100 + 210 * u)) ** 1.25)
+            return best * (1 + 0.20 * n3(x, y))
+
+        def inside(x, y):
+            return 1 - abs(x / (w * 0.5)) ** 3 - abs(y / (depth * 0.5)) ** 3
+        nx, ny = int(w / PEAK_CELL) + 1, int(depth / PEAK_CELL) + 1
+        xy, raw = {}, {}
+        for i in range(nx + 1):
+            for j in range(ny + 1):
+                x = -w / 2 + w * i / nx + (rng.uniform(-0.3, 0.3) * PEAK_CELL if 0 < i < nx else 0)
+                y = -depth / 2 + depth * j / ny + (rng.uniform(-0.3, 0.3) * PEAK_CELL if 0 < j < ny else 0)
+                xy[i, j], raw[i, j] = (x, y), height(x, y)
+        top = max(raw.values())
+        z = {}
+        for key, (x, y) in xy.items():
+            e = inside(x, y)
+            foot = max(0.0, 0.055 + 0.035 * n3(x * 1.7, y * 1.7)) if e > 0 else 0.0
+            z[key] = d["height"] * max(raw[key] / top, foot) * max(0.0, min(1.0, e * 3.0))
+        faces = []
+        for i in range(nx):
+            for j in range(ny):
+                q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+                tris = ([q[0], q[1], q[2]], [q[0], q[2], q[3]]) if abs(z[q[0]] - z[q[2]]) < abs(z[q[1]] - z[q[3]]) else ([q[0], q[1], q[3]], [q[1], q[2], q[3]])
+                for t in tris:
+                    if max(z[c] for c in t) > 0.5:
+                        faces.append([Vector((*xy[c], z[c])) for c in t])
+        faces.sort(key=lambda f: (round(sum(q.x for q in f), 3), round(sum(q.y for q in f), 3)))
+        line = d["snow"] - 0.05
+        for idx, f in enumerate(faces):
+            nv = (f[1] - f[0]).cross(f[2] - f[0]).normalized()
+            if nv.z < 0:
+                f.reverse()
+                nv = -nv
+            c = sum(f, Vector()) / 3
+            rel = c.z / d["height"]
+            cap = line + 0.09 * n3(c.x, c.y) + 0.05 * n1(c.x * 2, c.y * 2)
+            if rel > cap and (nv.z > 0.30 or rel > cap + 0.22):
+                col, tint = (tp.SNOW[1] if nv.z > 0.42 else tp.SNOW[0]), rng.uniform(0.97, 1.03)
+            elif rel < 0.11 + 0.04 * n2(c.x, c.y):
+                pal = PEAK_FOOT[rng.randrange(2)]
+                col, tint = pal[1] if nv.z > 0.8 else pal[0], rng.uniform(0.93, 1.07)
+            else:
+                pal = PEAK_ROCK[int((c.z + 0.12 * c.x + 25 * n2(c.x, c.y)) / 55.0) % 3]
+                col, tint = pal[1] if nv.z > 0.75 else pal[0], rng.uniform(0.92, 1.08)
+            k.slices[idx * 4 // len(faces)].poly(f, col, c - nv, tint=tint)
+        return k
+    return fn
+
+
+def post_backdrop(aid, c, kit):
+    lo, hi = BOUNDS[c["key"]]
+    fit_bounds(kit, aid, lo, hi)
+    spec = {
+        "pivot": "ground centre of the footprint; ground plane at z = 0, sink about 15 studs into the terrain (as the replaced model)",
+        "maxTriangles": 4 * CAP,
+        "streaming": "backdrop: extents below the Roblox mesh limit of 2048 studs; set the model to Persistent, otherwise it streams out",
+        "collisionSpec": {"farLod": True, "proxies": [], "nonCollidable": ["WHOLE MODEL: CanCollide = false, CanQuery = false, CanTouch = false"]},
+        "notes": "Backdrop only: Anchored, CanCollide, CanQuery and CanTouch off. Front (-Y) carries the spurs and faces the map.",
+    }
+    return {"role": "backdrop", "spec": spec, "boxes": []}
+
+
+# ------------------------------------------------------------------ elf glow cave mouth
+ELF_ROCK = [("#66786F", "#8FA497", "#47554F"), ("#5B6C68", "#80958C", "#3F4C49"), ("#72847A", "#9DB1A1", "#515F57")]
+MOSS = ("#4F8F3A", "#74B84A", "#3C6E2E")
+ROOT_WOOD = ("#5E4936", "#7D634A", "#41322A")
+TEAL, MOON = "#4FE8CF", "#C4F1FF"
+LANE = ("tunnel lane", (0.0, 3.5714, 4.6429), (8.5714, 21.4286, 9.2857))       # the declared lane of the replaced cave (metres / 0.28)
+CAVE_BOXES = [("wall L", (-10.18, 3.57, 8.93), (11.79, 21.43, 17.86)), ("wall R", (10.18, 3.57, 8.93), (11.79, 21.43, 17.86)),
+              ("roof", (0.0, 3.57, 13.57), (8.57, 21.43, 8.57)), ("back", (0.0, 16.4, 7.0), (8.57, 3.6, 14.0))]
+
+
+def crystal(p, rng, x, y, z, r, h, tilt_x, tilt_y, col):
+    m = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(tilt_x), 4, "X") @ Matrix.Rotation(math.radians(tilt_y), 4, "Y")
+    low = [m @ q for q in tn.ring(0, 0, 0, r * 0.8, r * 0.8, 6, rng.uniform(0, 1))]
+    high = [m @ (q * 1.25 + Vector((0, 0, h * 0.72))) for q in tn.ring(0, 0, 0, r * 0.8, r * 0.8, 6, 0.0)]
+    p.solid(low, high, (col,) * 3, hint=m @ Vector((0, 0, h * 0.4)), caps=False)
+    p.solid(high, m @ Vector((0, 0, h)), (col,) * 3, hint=m @ Vector((0, 0, h * 0.5)), apex=True, caps=False, tint=1.15)
+
+
+def build_cave(rng):
+    """Elf grotto mouth: two mossy rock flanks, a rock roof, a living-wood arch and glowing crystal clusters round a free tunnel."""
+    k = Set_()
+
+    def left(q):
+        q.x = min(q.x, -4.75)
+        return q
+
+    def right(q):
+        q.x = max(q.x, 4.75)
+        return q
+
+    def roof(q):
+        q.z, q.y = max(q.z, 12.0), max(q.y, -7.4)
+        return q
+
+    def behind(q):
+        q.y = max(q.y, 14.7)
+        return q
+    kw = dict(cols=ELF_ROCK, cap=MOSS)
+    for s, clip in ((-1, left), (1, right)):
+        crag(k, rng, s * 10.0, -1.0, [(8, 6.5, 6.5, 6.0, 6.0, True), (6, 4.6, 4.8, 3.6, 3.8, True)], n=11, clip=clip, peak=1.5, **kw)
+        crag(k, rng, s * 10.5, 9.0, [(9, 7.5, 8.0, 7.0, 7.0, True), (7, 5.4, 5.6, 4.0, 4.2, True)], n=12, clip=clip, peak=2, **kw)
+        crag(k, rng, s * 15.0, 3.0, [(5, 4.0, 5.0, 3.4, 4.0, True), (3, 2.2, 2.8, 1.4, 1.8, True)], n=9, clip=clip, peak=1, **kw)
+    crag(k, rng, 0, 4.0, [(5.0, 11.5, 10.5, 12.0, 10.5, True), (3.6, 8.0, 7.5, 5.0, 4.8, True)], z0=12.0, n=16, clip=roof, peak=1.5, **kw)
+    crag(k, rng, 0, 15.5, [(9, 8.0, 2.8, 7.0, 2.6, False), (6, 6.0, 2.4, 4.0, 1.8, True)], n=11, clip=behind, peak=1, **kw)
+    p = k.body
+    for x in (-3.4, 0.0, 3.4):                                                  # dark end wall inside the tunnel
+        tp.plate(p, [(x - 1.75, 0.0), (x + 1.75, 0.0), (x + 1.75, 12.2), (x - 1.75, 12.2)], 15.2, 14.6, ("#27343A", "#33454B", "#1C262B"))
+    k.glow(0, 12.5, 5.0, 11.0, 1.0)
+    k.glow(-8.0, -9.0, 4.0, 7.0, 0.0)
+    start = len(p.faces)
+    outline = [(-5.75, 0.0), (-5.75, 5.0), (-5.75, 10.0), (-3.0, 13.0), (0.0, 13.6), (3.0, 13.0), (5.75, 10.0), (5.75, 5.0), (5.75, 0.0)]
+    for i, (a, b) in enumerate(zip(outline, outline[1:])):
+        beam(p, a, b, 1.9, -6.0, -8.3 - 0.3 * (i % 2), ROOT_WOOD, rng.uniform(0.9, 1.12))
+    for s in (-1, 1):                                                           # roots reaching out from the arch
+        beam(p, (s * 6.2, 3.6), (s * 10.5, 0.4), 1.3, -6.4, -8.6, ROOT_WOOD)
+        beam(p, (s * 5.9, 10.6), (s * 9.6, 14.4), 1.0, -5.6, -7.4, ROOT_WOOD, 1.1)
+    del start
+    for x, y, z, w in ((-3.5, -6.6, 13.9, 3.4), (2.8, -6.6, 14.1, 2.8), (-10.0, -3.0, 16.6, 4.0)):
+        pts = tn.ring(x, y, z, w / 2, 1.5, 8) + tn.ring(x, y, z + 0.9, w * 0.3, 0.9, 8)
+        tn.hull_part(p, pts, MOSS, rng, noise=0.03)
+    for x, y, w, h in ((-14.0, -7.0, 5.0, 3.4), (13.2, -7.6, 4.4, 3.0), (-7.6, -9.6, 3.0, 2.0)):
+        rock(k, rng, x, y, w, h, lim=(-19.0, -4.75, -11.0, 0, 1e4) if x < 0 else (4.75, 18.0, -11.0, 0, 1e4), cols=ELF_ROCK[0], cap=MOSS)
+    glow = k.neon
+    for x, y, z, r, h, tx, ty, col in (
+        (-7.6, -10.4, 0.4, 0.75, 5.2, 14, -16, TEAL), (-9.2, -9.8, 0.3, 0.6, 3.6, 8, -38, MOON), (-6.6, -11.3, 0.2, 0.45, 2.6, 28, 6, MOON),
+        (8.0, -10.2, 0.4, 0.7, 4.4, 18, 20, MOON), (9.6, -9.4, 0.3, 0.55, 3.2, 6, 40, TEAL), (6.8, -11.2, 0.2, 0.4, 2.2, 30, -4, TEAL),
+        (-1.6, -7.8, 14.2, 0.55, 3.4, 22, -20, TEAL), (0.2, -8.0, 14.4, 0.7, 4.2, 26, 4, MOON), (1.9, -7.8, 14.2, 0.45, 2.8, 20, 28, TEAL),
+        (-11.4, -6.6, 10.0, 0.5, 3.0, 55, -30, TEAL), (11.6, -6.2, 8.4, 0.45, 2.8, 55, 32, MOON),
+        (-2.6, 14.9, 0.0, 0.5, 3.4, 0, -10, TEAL), (2.7, 14.9, 0.0, 0.4, 2.6, 0, 12, MOON)):
+        crystal(glow, rng, x, y, z, r, h, tx, ty, col)
+    return k
+
+
+def post_cave(aid, c, kit):
+    lo, hi = BOUNDS["cave"]
+    fit_bounds(kit, aid, lo, hi, ((-4.9, 4.9), (-8.4, 14.8), (0.0, 12.2)))
+    old = json.loads((REPO / "assets" / "specs" / f"{c['replaces']}.json").read_text(encoding="utf-8"))
+
+    def finish(spec, cleared, cover):
+        if cover < 0.25:
+            raise SystemExit(f"{aid}: surfaceCoverage {cover:.3f} < 0.25")
+        spec["snapPoints"] = old["snapPoints"]
+        spec["collisionSpec"] = {
+            "rule": old["collisionSpec"]["rule"],
+            "proxies": [{"name": q["name"], "fidelity": q["fidelity"], "centerStuds": q["centerStuds"], "sizeStuds": q["sizeStuds"]} for q in spec["collision"]["proxies"]],
+            "passable": [{"name": q["name"], "centerStuds": q["centerStuds"], "sizeStuds": q["sizeStuds"], "blockedBy": q["blockedBy"]} for q in cleared],
+            "nonCollidable": ["crystals and other glow meshes", "moss cap and moss on the rock", "root arch trim and ground roots", "small fallen stones at the mouth"],
+            "autoProxies": 0, "farLod": False, "surfaceCoverage": round(cover, 3),
+            "coverageNote": "share of visible non-glow surface within 0.35 m (1.25 studs) of a proxy box, area-weighted samples",
+        }
+        spec["collision"]["note"] = "Box proxies in <id>-collision.glb; CanCollide false on the visual and glow meshes (same policy as the replaced cave)"
+    return {"role": "surprise-piece", "boxes": CAVE_BOXES, "clear": [LANE], "finish": finish, "spec": {"subcategory": "site"}}
+
+
+for _i, _letter in enumerate("abcd"):
+    ASSETS[f"env-toypeak-backdrop-{_letter}"] = cfg(
+        build_backdrop(_letter), f"backdrop-{_letter}", 2201 + _i, "terrain", "backdrop",
+        f"Toy backdrop range {_letter.upper()}: faceted low-poly snow mountains for the rim of the map, not walkable.",
+        ["backdrop", "mountain", "snow", "distant"], f"env-peak-{_letter}", "rim of the map, sunk about 15 studs", post=post_backdrop)
+ASSETS["env-surprise-elf-glow-cave-mouth-b"] = cfg(
+    build_cave, "cave", 2301, "structure", "site", "Toy elf glow cave mouth: mossy blocky rock round a free tunnel with a living-wood arch and glowing teal crystals (ELF-03/09).",
+    ["surprise", "site", "cave", "glow", "crystal", "elf"], "env-surprise-elf-glow-cave-mouth", "flat or gentle slope", post=post_cave)
+ASSETS["env-surprise-elf-glow-cave-mouth-b"]["realm"] = "elf"
+
+
 # ------------------------------------------------------------------ fit, checks
 def parts_of(kit):
     return [part for part in (kit.body, kit.trim, kit.neon) if part.faces]

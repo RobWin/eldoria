@@ -13,3 +13,8 @@ Built with `tools/gen/toy_peak_replacements.py`, see docs/maps/TOY-REPLACEMENTS.
 | env-toypeak-turret-a | env-dwarfkit-turret | not uploaded |
 | env-toypeak-battlement-ledge-a | env-dwarfkit-battlement-ledge | not uploaded |
 | env-toypeak-crown-gable-a | env-dwarfkit-crown-gable | not uploaded |
+| env-toypeak-backdrop-a | env-peak-a | not uploaded |
+| env-toypeak-backdrop-b | env-peak-b | not uploaded |
+| env-toypeak-backdrop-c | env-peak-c | not uploaded |
+| env-toypeak-backdrop-d | env-peak-d | not uploaded |
+| env-surprise-elf-glow-cave-mouth-b | env-surprise-elf-glow-cave-mouth | not uploaded |

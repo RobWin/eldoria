@@ -5,7 +5,8 @@ Status: preview candidate. Not uploaded, not imported, not walk-tested in Studio
 ## Scope
 
 A small excerpt of the owner's request for a dwarf castle carved into a snowy mountain: castle front in the rock (towers, walls, gate slot),
-three hall bays behind it, a walkable approach from the ground. Four new modules (`env-toypeak-*`, generator `tools/gen/toy_peak_landscape.py`)
+three hall bays behind it, a walkable approach from the ground. Ten `env-toypeak-*` modules (four castle modules below and six mountain
+modules, generator `tools/gen/toy_peak_landscape.py`; the later drop-in replacements are listed in `TOY-REPLACEMENTS.md`)
 and a sample scene (`tools/gen/toy_peak_sample.py`) that reuses the RobelioR rock kit for the mountain. Style: blocky low-poly, flat vertex colours,
 palettes identical to the toy dwarf landscape kit. The private concept sheets were looked at only; nothing was traced or copied.
 
@@ -50,7 +51,8 @@ Castle-to-mountain ratio (castle 128 wide, top at 125 now / 80 before; mountain 
 
 ## Interface to the dwarf landscape kit (`env-toydwarf-*`, other branch)
 
-Both kits use the 16 stud grid and a facade back face at y = +8. The dwarf kit's hall gate (32 x 32, passage 14 wide x 18 high, round arch, into a
+Both kits use the 16 stud grid and a facade back face at y = +8. Statues, braziers, lamp posts, pillars and parapets come from the
+dwarf session's `env-toydwarf-*` kit, not from this one. The dwarf kit's hall gate (32 x 32, passage 14 wide x 18 high, round arch, into a
 two-level cliff row) goes into the slot of `gate-slot-a` (x -16 .. 16, z 0 .. 32, y -8 .. +8). Their cliffs, stairs (rise 16 over run 32) and viaduct
 (`env-toydwarf-cliff-*`, `-stairs-carved`, `-viaduct-*`) can replace the rock-kit ledges and stairs of the sample; the rock-kit stairs have the same rise and run.
 The sample uses a non-exported stand-in gate made of boxes (opening 14 x 18) instead.
