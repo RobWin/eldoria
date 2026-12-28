@@ -1,0 +1,33 @@
+{
+  "id": "env-toy-elf-bush-a",
+  "summary": "Toy elf tall bush A: tall egg-shaped bush of about 30 bright green blocks, roughly 5 studs wide and 7.5 tall (clearly taller than the low bush A).",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "bush",
+    "shrub",
+    "tall",
+    "elf",
+    "blocky"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest edge, elf settlements",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-elf-blossom-tree-a",
+      "env-toy-elf-flower-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        4
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature_races.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

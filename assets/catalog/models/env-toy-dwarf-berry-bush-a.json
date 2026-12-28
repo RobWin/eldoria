@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-dwarf-berry-bush-a",
+  "summary": "Toy dwarf berry bush A: round olive-green stepped bush of 18 blocks with 14 orange and red berry blocks, about 6 x 6 x 3.5 studs.",
+  "category": "vegetation",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "bush",
+    "shrub",
+    "berries",
+    "orange",
+    "red",
+    "dwarf",
+    "blocky"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "mountain meadow, forest edge, dwarf settlements",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-dwarf-heather-a",
+      "env-toy-dwarf-snow-spruce-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        3
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature_races.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

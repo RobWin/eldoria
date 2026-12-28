@@ -1,0 +1,33 @@
+{
+  "id": "env-toy-orc-flower-robust-a",
+  "summary": "Toy orc robust flower A: two sturdy white flowers with yellow centres on thick stems between three broad dark-green leaves, about 2 x 1.4 x 1.2 studs.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy",
+    "flower",
+    "white",
+    "robust",
+    "orc",
+    "scatter"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "dirt, ashlands, grass edges, orc settlements",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-toy-orc-rough-tuft-a",
+      "env-toy-orc-crooked-tree-a"
+    ],
+    "density": {
+      "per100x100": [
+        3,
+        10
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature_races.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

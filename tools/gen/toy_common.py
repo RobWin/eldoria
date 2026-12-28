@@ -361,6 +361,7 @@ def review_note(cfg):
 
 
 def sidecar_for(aid, cfg, generator, realms=()):
+    realms = cfg.get("realms", realms)             # per-asset realms (e.g. ["elf"]) win over the generator default
     placement = {"ground": cfg["ground"], "maxSlopeDeg": cfg["slope"], "clearanceStuds": cfg["spacing"], "goesWith": cfg["with_"]}
     if cfg["density"]:
         placement["density"] = {"per100x100": cfg["density"]}

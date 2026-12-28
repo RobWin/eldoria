@@ -25,7 +25,15 @@ const kit = {
   'env-toy-paving-stone-slab': [400, 'terrain', [8, 8, 0.52], 'tile'], 'env-toy-kerb-stone': [150, 'terrain', [7.9, 1.4, 1.0], 'kerb'],
   'env-toy-ground-edge-straight': [400, 'terrain', [8, 8, 0.64], 'edge'], 'env-toy-ground-edge-outer-corner': [400, 'terrain', [8, 8, 0.64], 'edge'],
   'env-toy-ground-edge-inner-corner': [400, 'terrain', [8, 8, 0.64], 'edge'],
+  // race pieces (tools/gen/toy_nature_races.py): trees <= 1000, bushes <= 500, flowers and tufts <= 150
+  'env-toy-elf-blossom-tree-a': [1000, 'vegetation', [14.2, 14.7, 15.5], 'piece'], 'env-toy-elf-flower-a': [150, 'vegetation', [2.2, 1.6, 1.55], 'piece'],
+  'env-toy-elf-bush-a': [500, 'vegetation', [4.8, 5.0, 7.65], 'piece'], 'env-toy-dwarf-snow-spruce-a': [600, 'vegetation', [11.1, 11.1, 17.6], 'piece'],
+  'env-toy-dwarf-heather-a': [150, 'vegetation', [2.4, 2.1, 1.86], 'piece'], 'env-toy-dwarf-berry-bush-a': [500, 'vegetation', [6.2, 6.45, 3.7], 'piece'],
+  'env-toy-orc-crooked-tree-a': [1000, 'vegetation', [14.8, 9.75, 17.7], 'piece'], 'env-toy-orc-thorn-bush-a': [500, 'vegetation', [6.5, 6.9, 3.65], 'piece'],
+  'env-toy-orc-rough-tuft-a': [150, 'vegetation', [3.0, 3.8, 2.1], 'piece'], 'env-toy-orc-flower-robust-a': [150, 'vegetation', [1.95, 1.4, 1.2], 'piece'],
 };
+// race pieces: realm per asset (batch 1 has none) and the review date of their four-view sheets
+const raceRealm = id => (/^env-toy-(elf|dwarf|orc)-/.exec(id) ?? [])[1];
 const idsOf = (...kinds) => Object.keys(kit).filter(id => kinds.includes(kit[id][3]));
 const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
 
@@ -41,10 +49,11 @@ test('toy nature kit: spec, sidecar and source exist, triangles within cap, size
     assert.deepEqual(side.ids, [], `${id} must not claim a Roblox id`);
     // review state is per asset data: either not reviewed yet, or reviewed by the implementing agent on the stated date
     assert.ok(/not uploaded, not imported/i.test(side.notes), id);
-    assert.ok(/not reviewed yet; owner review pending|reviewed by the implementing agent on 2026-12-27; owner review pending/.test(side.notes), `${id}: review state missing`);
+    assert.ok(new RegExp(`not reviewed yet; owner review pending|reviewed by the implementing agent on ${raceRealm(id) ? '2026-12-28' : '2026-12-27'}; owner review pending`).test(side.notes), `${id}: review state missing`);
+    assert.deepEqual(side.realms, raceRealm(id) ? [raceRealm(id)] : [], `${id}: realms`);
     assert.ok(!/pivot|front -Y|authored in studs/i.test(side.notes), `${id}: no spec facts in sidecar notes`);
     assert.ok(fs.existsSync(path.join(root, `assets/source/${id}.blend`)), id);
-    assert.ok(/^tools\/gen\/toy_nature(_ground)?\.py$/.test(spec.generator) && fs.existsSync(path.join(root, spec.generator)), `${id}: generator path`);
+    assert.ok(/^tools\/gen\/toy_nature(_ground|_races)?\.py$/.test(spec.generator) && fs.existsSync(path.join(root, spec.generator)), `${id}: generator path`);
     spec.dimensions.forEach((d, i) => assert.ok(Math.abs(d - size[i]) <= 0.12 * size[i] + 0.02, `${id} dim ${i}: ${d} vs ${size[i]}`));
     if (/trunk/.test(JSON.stringify(spec.collision.proxies))) assert.ok(/NOT collidable/.test(spec.collision.note), id);
     if (/spruce/.test(id)) assert.ok(!/root flare/.test(spec.collision.note), `${id}: a spruce has no root flare`);
@@ -54,7 +63,7 @@ test('toy nature kit: spec, sidecar and source exist, triangles within cap, size
 test('shared module is side-effect free: toy_common.py defines no top-level calls and the generators guard main', () => {
   const common = fs.readFileSync(path.join(root, 'tools/gen/toy_common.py'), 'utf8');
   assert.ok(!/^(main|run_main)\(/m.test(common), 'toy_common must not run anything on import');
-  for (const g of ['toy_nature.py', 'toy_nature_ground.py']) {
+  for (const g of ['toy_nature.py', 'toy_nature_ground.py', 'toy_nature_races.py']) {
     const src = fs.readFileSync(path.join(root, 'tools/gen', g), 'utf8');
     assert.ok(/^if __name__ == "__main__":\n    run_main\(/m.test(src), `${g}: main must be guarded`);
     assert.ok(!/^run_main\(/m.test(src), g);
@@ -194,7 +203,7 @@ function vertsOf(glb) {
 }
 
 test('collision proxies fit the mesh: oak trunk proxies match the trunk width, the hedge corner uses two arm boxes', t => {
-  for (const id of ['env-toy-oak-small-a', 'env-toy-oak-a', 'env-toy-oak-b', 'env-toy-autumn-oak-a', 'env-toy-oak-large-a']) {
+  for (const id of ['env-toy-oak-small-a', 'env-toy-oak-a', 'env-toy-oak-b', 'env-toy-autumn-oak-a', 'env-toy-oak-large-a', 'env-toy-elf-blossom-tree-a']) {
     const proxy = read(`assets/specs/${id}.json`).collision.proxies[0];
     assert.equal(proxy.fidelity, 'Hull', id);
     const glb = loadGlb(id);
@@ -243,4 +252,118 @@ test('grass tuft: consistent winding, every edge shared by two faces is traverse
   let shared = 0;
   for (const [u, dirs] of edges) if (dirs.length === 2) { shared++; assert.equal(dirs[0] + dirs[1], 0, `edge ${u} is traversed in the same direction by both faces (inverted face)`); }
   assert.ok(shared >= 40, `only ${shared} shared edges found`);
+});
+
+// consistent winding for every asset of the race batch: edges shared by exactly two faces run in opposite directions.
+// threshold = lower bound of shared edges (about 60 % of the measured count): proves the solids are real, not an empty pass.
+const sharedEdgeMin = {
+  'env-toy-elf-blossom-tree-a': 365, 'env-toy-elf-flower-a': 95, 'env-toy-elf-bush-a': 290, 'env-toy-dwarf-snow-spruce-a': 215, 'env-toy-dwarf-heather-a': 110,
+  'env-toy-dwarf-berry-bush-a': 345, 'env-toy-orc-crooked-tree-a': 375, 'env-toy-orc-thorn-bush-a': 145, 'env-toy-orc-rough-tuft-a': 105, 'env-toy-orc-flower-robust-a': 108,
+};
+function sharedEdges(glb) {
+  const pr = glb.g.meshes[0].primitives[0], pos = accessor(glb, pr.attributes.POSITION).data, idx = accessor(glb, pr.indices).data;
+  const key = i => [0, 1, 2].map(c => pos[i * 3 + c].toFixed(3)).join(',');
+  const edges = new Map();
+  for (let k = 0; k < idx.length; k += 3) for (let e = 0; e < 3; e++) {
+    const a = key(idx[k + e]), b = key(idx[k + (e + 1) % 3]), u = a < b ? `${a}|${b}` : `${b}|${a}`;
+    (edges.get(u) ?? edges.set(u, []).get(u)).push(a < b ? 1 : -1);
+  }
+  const bad = [];
+  let shared = 0;
+  for (const [u, dirs] of edges) if (dirs.length === 2) { shared++; if (dirs[0] + dirs[1] !== 0) bad.push(u); }
+  return {shared, bad};
+}
+
+test('race pieces: consistent winding (no inverted face) and a real number of shared edges per asset', t => {
+  for (const [id, min] of Object.entries(sharedEdgeMin)) {
+    assert.ok(id in kit, id);
+    const glb = loadGlb(id);
+    if (!glb) { t.skip(`${id} export missing`); continue; }
+    const {shared, bad} = sharedEdges(glb);
+    assert.equal(bad.length, 0, `${id}: ${bad.length} shared edges traversed in the same direction, e.g. ${bad[0]}`);
+    assert.ok(shared >= min, `${id}: only ${shared} shared edges (expected at least ${min})`);
+  }
+});
+
+test('race pieces: every race asset has exactly one realm and its realm id prefix, batch 1 has none', () => {
+  const race = Object.keys(kit).filter(raceRealm);
+  assert.equal(race.length, 10);
+  for (const id of race) assert.deepEqual(read(`assets/catalog/models/${id}.json`).realms, [raceRealm(id)], id);
+  for (const id of Object.keys(kit).filter(i => !raceRealm(i))) assert.deepEqual(read(`assets/catalog/models/${id}.json`).realms, [], id);
+});
+
+test('race pieces: size and triangle caps follow the brief (trees <= 1000, bushes <= 500, flowers and tufts <= 150), tall elf bush is taller than bush A', () => {
+  const cap = id => /tree|spruce/.test(id) ? 1000 : /bush/.test(id) ? 500 : 150;
+  for (const id of Object.keys(kit).filter(raceRealm)) assert.ok(read(`assets/specs/${id}.json`).modules[0].triangles <= cap(id), id);
+  const tall = read('assets/specs/env-toy-elf-bush-a.json').dimensions, low = read('assets/specs/env-toy-bush-a.json').dimensions;
+  assert.ok(tall[2] >= 1.8 * low[2] && tall[0] < low[0], 'the elf bush must be clearly taller and narrower than env-toy-bush-a');
+});
+
+// the leaning trunk of the crooked tree is covered by stacked Box proxies: at every height between the first and last measured trunk ring
+// (z 2.6 .. 7.4, bounding box interpolated linearly between the bark-coloured rings) a proxy overhangs the visible trunk by at most 0.5 studs
+test('crooked tree: stacked trunk proxies follow the lean (overhang per height <= 0.5, no gaps between proxies)', t => {
+  const id = 'env-toy-orc-crooked-tree-a', proxies = read(`assets/specs/${id}.json`).collision.proxies;
+  assert.ok(proxies.length >= 8 && proxies.every(p => p.fidelity === 'Box'), 'many shorter Box proxies');
+  const band = p => [p.centerStuds[2] - p.sizeStuds[2] / 2, p.centerStuds[2] + p.sizeStuds[2] / 2];
+  proxies.slice(1).forEach((p, i) => assert.ok(Math.abs(band(p)[0] - band(proxies[i])[1]) < 0.02, 'proxies are stacked without gap or overlap'));
+  const glb = loadGlb(id);
+  if (!glb) return t.skip('crooked tree export missing');
+  const pr = glb.g.meshes[0].primitives[0], pos = accessor(glb, pr.attributes.POSITION).data, col = accessor(glb, pr.attributes.COLOR_0);
+  const rings = [2.6, 5.0, 7.4].map(z => {
+    const xs = [], ys = [];
+    for (let i = 0; i < pos.length / 3; i++) {
+      const r = col.data[i * col.comps], g = col.data[i * col.comps + 1];
+      if (r > g * 1.15 && Math.abs(pos[i * 3 + 1] - z) < 0.02) { xs.push(pos[i * 3]); ys.push(-pos[i * 3 + 2]); }
+    }
+    assert.ok(xs.length >= 4, `trunk ring at z ${z} found`);
+    return {z, x: [Math.min(...xs), Math.max(...xs)], y: [Math.min(...ys), Math.max(...ys)]};
+  });
+  const at = z => {
+    const k = z <= rings[1].z ? 0 : 1, a = rings[k], b = rings[k + 1], u = (z - a.z) / (b.z - a.z), m = (p, q) => p.map((v, i) => v + (q[i] - v) * u);
+    return {x: m(a.x, b.x), y: m(a.y, b.y)};
+  };
+  let worst = 0;
+  for (const p of proxies) {
+    const [lo, hi] = band(p);
+    for (let j = 0; j <= 10; j++) {
+      const z = lo + (hi - lo) * j / 10;
+      if (z < 2.6 || z > 7.4) continue;
+      const s = at(z), c = p.centerStuds, h = p.sizeStuds;
+      const over = Math.max(s.x[0] - (c[0] - h[0] / 2), c[0] + h[0] / 2 - s.x[1], s.y[0] - (c[1] - h[1] / 2), c[1] + h[1] / 2 - s.y[1]);
+      worst = Math.max(worst, over);
+      assert.ok(over <= 0.5, `${p.name} at z ${z.toFixed(2)}: overhangs the trunk by ${over.toFixed(2)}`);
+      assert.ok(c[0] - h[0] / 2 <= s.x[0] + 0.1 && c[0] + h[0] / 2 >= s.x[1] - 0.1 && c[1] - h[1] / 2 <= s.y[0] + 0.1 && c[1] + h[1] / 2 >= s.y[1] - 0.1, `${p.name} at z ${z.toFixed(2)}: trunk sticks out of the proxy`);
+    }
+  }
+  assert.ok(worst > 0.05, 'the check measured real overhang');
+});
+
+// attachment: split the mesh into parts (vertex-connected solids); every part must touch another part (bounding boxes, 0.02 tolerance)
+// and the whole must be connected to the ground (a part reaching z <= 0.02): nothing floats
+function parts(glb) {
+  const pr = glb.g.meshes[0].primitives[0], pos = accessor(glb, pr.attributes.POSITION).data, idx = accessor(glb, pr.indices).data;
+  const key = i => [0, 1, 2].map(c => pos[i * 3 + c].toFixed(3)).join(','), parent = new Map();
+  const find = k => { while (parent.get(k) !== k) { parent.set(k, parent.get(parent.get(k))); k = parent.get(k); } return k; };
+  for (const i of idx) if (!parent.has(key(i))) parent.set(key(i), key(i));
+  for (let k = 0; k < idx.length; k += 3) for (const e of [1, 2]) parent.set(find(key(idx[k])), find(key(idx[k + e])));
+  const boxes = new Map();
+  for (const i of new Set(idx)) {
+    const r = find(key(i)), b = boxes.get(r) ?? boxes.set(r, {lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9]}).get(r);
+    for (let c = 0; c < 3; c++) { const v = pos[i * 3 + c]; b.lo[c] = Math.min(b.lo[c], v); b.hi[c] = Math.max(b.hi[c], v); }
+  }
+  return [...boxes.values()].map(b => ({lo: [b.lo[0], -b.hi[2], b.lo[1]], hi: [b.hi[0], -b.lo[2], b.hi[1]]}));   // Blender frame
+}
+test('flowers: every part (stem, leaf, petal, centre) is attached to the rest and the whole stands on the ground', t => {
+  for (const id of ['env-toy-elf-flower-a', 'env-toy-orc-flower-robust-a']) {
+    const glb = loadGlb(id);
+    if (!glb) { t.skip(`${id} export missing`); continue; }
+    const ps = parts(glb), tol = 0.02;
+    assert.ok(ps.length >= 8, `${id}: ${ps.length} parts`);
+    const touch = (a, b) => [0, 1, 2].every(c => a.lo[c] <= b.hi[c] + tol && b.lo[c] <= a.hi[c] + tol);
+    const seen = new Set(ps.map((p, i) => i).filter(i => ps[i].lo[2] <= tol)), queue = [...seen];
+    assert.ok(seen.size >= 1, `${id}: nothing reaches the ground`);
+    while (queue.length) { const a = queue.pop(); ps.forEach((p, i) => { if (!seen.has(i) && touch(ps[a], p)) { seen.add(i); queue.push(i); } }); }
+    assert.equal(seen.size, ps.length, `${id}: ${ps.length - seen.size} part(s) float free of stem and ground`);
+    assert.ok(ps.every(p => p.lo[2] >= -0.03), `${id}: a part sinks below the ground`);
+  }
 });

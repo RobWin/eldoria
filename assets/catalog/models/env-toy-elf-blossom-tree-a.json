@@ -1,0 +1,36 @@
+{
+  "id": "env-toy-elf-blossom-tree-a",
+  "summary": "Toy elf blossom tree A: cherry-like tree with a round crown of pink-lilac blocks on a slim brown trunk, about 15 studs tall (Natur row of the elf kit sheet).",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "tree",
+    "blossom",
+    "cherry",
+    "pink",
+    "elf",
+    "blocky",
+    "forest"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest floor, elf settlements",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 10,
+    "goesWith": [
+      "env-toy-elf-flower-a",
+      "env-toy-elf-bush-a",
+      "env-toy-grass-tuft-a"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        2
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature_races.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

@@ -1,7 +1,7 @@
 """Coloured preview renders of the toy nature kit (vertex colours shown; `assets prepare` renders ignore them).
 
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
-      --python tools/gen/toy_nature_render.py -- [--out DIR] [--reference FILE] [--parts] [--scene] [--overview] [--compare]
+      --python tools/gen/toy_nature_render.py -- [--out DIR] [--reference FILE] [--parts] [--scene] [--overview] [--compare] [--voelker]
 
 Reads assets/export/<id>.glb (what a game import would get, so COLOR_0 is what is rendered). Output is NOT committed:
 default folder %USERPROFILE%/Documents/EldoriaBackup/toy-nature-preview. Per asset: front/side/rear/three-quarter,
@@ -24,7 +24,9 @@ IDS = ["env-toy-oak-small-a", "env-toy-oak-a", "env-toy-oak-large-a", "env-toy-o
        "env-toy-bush-a", "env-toy-bush-flowering-a", "env-toy-grass-tuft-a", "env-toy-flower-white-a", "env-toy-flower-pink-a", "env-toy-flower-blue-a",
        "env-toy-rock-chunk-a", "env-toy-rock-group-a", "env-toy-pebbles-a",
        "env-toy-ground-grass", "env-toy-ground-dirt-path", "env-toy-paving-flagstone", "env-toy-paving-cobble", "env-toy-paving-stone-slab", "env-toy-kerb-stone",
-       "env-toy-ground-edge-straight", "env-toy-ground-edge-outer-corner", "env-toy-ground-edge-inner-corner"]
+       "env-toy-ground-edge-straight", "env-toy-ground-edge-outer-corner", "env-toy-ground-edge-inner-corner",
+       "env-toy-elf-blossom-tree-a", "env-toy-elf-flower-a", "env-toy-elf-bush-a", "env-toy-dwarf-snow-spruce-a", "env-toy-dwarf-heather-a",
+       "env-toy-dwarf-berry-bush-a", "env-toy-orc-crooked-tree-a", "env-toy-orc-thorn-bush-a", "env-toy-orc-rough-tuft-a", "env-toy-orc-flower-robust-a"]
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = Path(argv[argv.index("--out") + 1]) if "--out" in argv else Path(os.path.expanduser("~/Documents/EldoriaBackup/toy-nature-preview"))
 REF = argv[argv.index("--reference") + 1] if "--reference" in argv else os.path.expanduser("~/Documents/EldoriaBackup/robelior-design/ingame-wald-ruine.webp")
@@ -394,9 +396,41 @@ def render_compare():
     print("compare done")
 
 
+VOELKER = {"elf": ["env-toy-elf-blossom-tree-a", "env-toy-elf-bush-a", "env-toy-elf-flower-a"],
+           "dwarf": ["env-toy-dwarf-snow-spruce-a", "env-toy-dwarf-berry-bush-a", "env-toy-dwarf-heather-a"],
+           "orc": ["env-toy-orc-crooked-tree-a", "env-toy-orc-thorn-bush-a", "env-toy-orc-rough-tuft-a", "env-toy-orc-flower-robust-a"]}
+
+
+def render_voelker():
+    """voelker.png: per race the enlarged Natur row crop of the private kit sheet (OUT/ref-<race>-natur.png, not committed) above the new pieces."""
+    if not all((OUT / f"ref-{r}-natur.png").exists() for r in VOELKER):
+        print("voelker skipped: ref-<race>-natur.png crops missing in", OUT)
+        return
+    sc = reset()
+    world(sc, (0.30, 0.36, 0.44), 1.0)
+    sc.cycles.samples = 1
+    W, cell, crop_w = 1700, 400, 1600
+    y = 0.0
+    for race, ids in VOELKER.items():
+        ref = OUT / f"ref-{race}-natur.png"
+        img = bpy.data.images.load(str(ref))
+        ch = crop_w * img.size[1] / img.size[0]
+        image_plane(sc, ref, (W / 2, 0, -(y + ch / 2)), crop_w)
+        text(sc, f"{race}: Natur row of the sheet (above) and the new pieces (below)", (W / 2, 0, -(y + ch + 14)), 18).rotation_euler = (math.radians(90), 0, 0)
+        y += ch + 30
+        for i, a in enumerate(ids):
+            image_plane(sc, OUT / f"{a}-three-quarter.png", (cell / 2 + i * (cell + 20) + 40, 0, -(y + cell / 2)), cell * 0.96)
+            text(sc, a.replace("env-toy-", ""), (cell / 2 + i * (cell + 20) + 40, 0, -(y + cell + 12)), 18).rotation_euler = (math.radians(90), 0, 0)
+        y += cell + 50
+    camera(sc, (W / 2, -1000, -y / 2), (W / 2, 0, -y / 2), ortho=y)
+    sc.camera.data.ortho_scale = max(W, y)
+    render(sc, OUT / "voelker.png", W, int(y))
+    print("voelker done")
+
+
 def main():
     flags = [a for a in argv if a.startswith("--")]
-    everything = not any(f in flags for f in ("--parts", "--scene", "--overview", "--compare", "--sheets"))
+    everything = not any(f in flags for f in ("--parts", "--scene", "--overview", "--compare", "--sheets", "--voelker"))
     if "--sheets" in flags:
         render_sheets()
     if everything or "--parts" in flags:
@@ -407,6 +441,8 @@ def main():
         render_overview()
     if everything or "--compare" in flags:
         render_compare()
+    if everything or "--voelker" in flags:
+        render_voelker()
 
 
 main()

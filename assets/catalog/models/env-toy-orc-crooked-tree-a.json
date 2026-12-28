@@ -1,0 +1,34 @@
+{
+  "id": "env-toy-orc-crooked-tree-a",
+  "summary": "Toy orc crooked tree A: living tree with a twisting, leaning trunk, two bent branches and three irregular lobes of green leaf blocks, about 14.8 studs wide, 9.8 deep and 17.7 tall.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy",
+    "tree",
+    "crooked",
+    "twisted",
+    "leaves",
+    "orc",
+    "blocky"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, ashlands edge, orc settlements",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 10,
+    "goesWith": [
+      "env-toy-orc-thorn-bush-a",
+      "env-toy-orc-rough-tuft-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        3
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature_races.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

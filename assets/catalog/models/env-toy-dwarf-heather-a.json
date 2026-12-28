@@ -1,0 +1,33 @@
+{
+  "id": "env-toy-dwarf-heather-a",
+  "summary": "Toy dwarf heather A: low leafy base with fifteen thin purple-tipped sprigs fanned outwards, about 2.4 x 2.1 x 1.9 studs.",
+  "category": "vegetation",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "heather",
+    "purple",
+    "plant",
+    "dwarf",
+    "scatter"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "mountain meadow, rocky slope, dwarf settlements",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 1.5,
+    "goesWith": [
+      "env-toy-dwarf-berry-bush-a",
+      "env-toy-rock-group-a"
+    ],
+    "density": {
+      "per100x100": [
+        3,
+        10
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature_races.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}
