@@ -22,14 +22,25 @@
 	    readUncached() -> { ok = true, data, sessionLoadCount = int, ownerMatches = boolean }
 	                    | { ok = false, class = failure class (FAILURE_CLASSES) }
 
+	Optional items mode: new({ ..., items = { counts(record) -> counts | nil, apply(record, batch) ->
+	{ ok = true, record } | { ok = false, code } } }). The live data then holds the item record (`Items`)
+	instead of `Value`, which is derived (counts and revision of the record) and never stored. Both
+	operations take `batch`, the item change that must have exactly the effect the core computes: same
+	counts, same revision. A replay returns before the batch is looked at, so a retried receipt still
+	answers "duplicate". `Items` and `Tx` are swapped together. In this mode every apply, confirm re-save
+	and bind rejects an absent `Tx`, any `Value`, a malformed record and pending reservations; applies and
+	confirm also reject stored data with only one of `Tx` and `Items`, and a stored record revision above
+	the live one is "live-behind-store". The adapter gets copies, must not yield and must be pure.
+	Without `items`, a `batch` is rejected and nothing else differs.
+
 	journal.bind() -> { ok = true, created } | { ok = false, reason }
 	  Captures the epoch. The ONLY place that creates an absent section. Once an epoch is captured the
 	  call is used up, whatever its result: per journal and per (port, epoch).
-	journal.applyAtomic({ txId, participantKey, terms, expectedRevision })      kind (a)
+	journal.applyAtomic({ txId, participantKey, terms, expectedRevision, batch? })      kind (a)
 	  -> { ok = true, state = "accepted", opKey, saveRequested }   local acceptance ONLY, not durable
 	   | { ok = true, replayed = true, opKey, state = <confirm status>, detail }   no second effect
 	   | { ok = false, reason, detail? }                           nothing changed
-	journal.applyReceipt({ purchaseKey, grant }) -> result, detail?             kind (b)
+	journal.applyReceipt({ purchaseKey, grant, batch? }) -> result, detail?             kind (b)
 	  The result is the string the receipt ledger's store contract expects: "committed" (this call's
 	  record was confirmed within the call), "duplicate" (recorded before, now confirmed), "unknown"
 	  (locally accepted or recorded, not confirmed), "rejected" (this call changed nothing; detail =
@@ -51,6 +62,7 @@ local TransactionJournal = {}
 
 TransactionJournal.SECTION_KEY = "Tx"
 TransactionJournal.VALUE_KEY = "Value"
+TransactionJournal.ITEMS_KEY = "Items"
 TransactionJournal.READY = "Ready"
 TransactionJournal.FAILURE_CLASSES = table.freeze({
 	retryable = true,
@@ -62,6 +74,7 @@ TransactionJournal.FAILURE_CLASSES = table.freeze({
 
 local SECTION = TransactionJournal.SECTION_KEY
 local VALUE = TransactionJournal.VALUE_KEY
+local ITEMS = TransactionJournal.ITEMS_KEY
 local MAX_COPY_DEPTH = 16
 local PORT_FUNCTIONS =
 	{ "loadState", "canSave", "isActive", "heldEpoch", "data", "requestSave", "readUncached" }
@@ -100,13 +113,32 @@ local function reject(reason: string, detail: any?): any
 	return { ok = false, reason = reason, detail = detail }
 end
 
+local function sameCounts(a: any, b: any): boolean
+	for id, n in pairs(a) do
+		if b[id] ~= n then
+			return false
+		end
+	end
+	for id in pairs(b) do
+		if a[id] == nil then
+			return false
+		end
+	end
+	return true
+end
+
 function TransactionJournal.new(deps: any): any
 	local core, port, config, clock = deps.core, deps.port, deps.config, deps.clock
+	local items = deps.items
 	assert(type(core) == "table" and type(clock) == "function", "core and clock are required")
 	assert(config == nil or core.isConfig(config), "config must come from core.makeConfig")
 	for _, name in ipairs(PORT_FUNCTIONS) do
 		assert(type(port[name]) == "function", "port." .. name .. " is required")
 	end
+	assert(
+		items == nil or (type(items.counts) == "function" and type(items.apply) == "function"),
+		"items needs counts and apply"
+	)
 
 	local bindUsed, bound, fenced = false, false, false
 	local epoch: number = 0
@@ -185,6 +217,7 @@ function TransactionJournal.new(deps: any): any
 			{
 				[SECTION] = deepCopy(data[SECTION], 0, true),
 				[VALUE] = deepCopy(data[VALUE], 0, true),
+				[ITEMS] = if items then deepCopy(data[ITEMS], 0, true) else nil,
 			}
 	end
 
@@ -213,6 +246,58 @@ function TransactionJournal.new(deps: any): any
 		return if core.checkSection(section, now, config).ok then nil else "section-invalid"
 	end
 
+	-- Items mode: the derived value { revision, counts } of an item record, or nil when it is absent or
+	-- malformed. The adapter only ever sees a copy.
+	local function derive(record: any): any
+		local ok, value = pcall(function(): any
+			if type(record) ~= "table" or not isInt(record.revision) then
+				return nil
+			end
+			local counts = items.counts(deepCopy(record, 0, true))
+			if type(counts) ~= "table" then
+				return nil
+			end
+			return { revision = record.revision, counts = table.clone(counts) }
+		end)
+		return if ok then value else nil
+	end
+
+	-- Items mode, for a live table whose section is checked. nil = no objection.
+	local function liveItemsProblem(live: any): string?
+		if items == nil then
+			return nil
+		end
+		if live[VALUE] ~= nil then
+			return "value-present"
+		end
+		if derive(live[ITEMS]) == nil then
+			return "items-malformed"
+		end
+		return if next(live[SECTION].pending) == nil then nil else "pending-reservations"
+	end
+
+	-- Items mode, for the stored copy; its section is absent or checked. Neither section nor record
+	-- stored is fine: no save has landed yet.
+	local function storedItemsProblem(stored: any): string?
+		if items == nil then
+			return nil
+		end
+		local section, record = stored[SECTION], stored[ITEMS]
+		if stored[VALUE] ~= nil then
+			return "value-present"
+		end
+		if (section == nil) ~= (record == nil) then
+			return "stored-incomplete"
+		end
+		if section == nil then
+			return nil
+		end
+		if derive(record) == nil then
+			return "stored-items-malformed"
+		end
+		return if next(section.pending) == nil then nil else "pending-reservations"
+	end
+
 	-- Live data must contain everything the store holds, otherwise it is not the state this session
 	-- saved (replaced or rolled back): applying again would pay twice, saving it would erase durable
 	-- records. Runs before every new write and every repeated save. nil = no objection; any error
@@ -220,11 +305,18 @@ function TransactionJournal.new(deps: any): any
 	local function storeProblem(stored: any, live: any, recorded: (any) -> boolean, now: number): string?
 		local ok, problem = pcall(function(): string?
 			local section, held = stored[SECTION], live[SECTION]
+			if section ~= nil and not core.checkSection(section, now, config).ok then
+				return "stored-section-invalid"
+			end
+			local incoherent = storedItemsProblem(stored)
+			if incoherent then
+				return incoherent
+			end
 			if section == nil then
 				return nil -- no save with a section has landed yet
 			end
-			if not core.checkSection(section, now, config).ok then
-				return "stored-section-invalid"
+			if items ~= nil and revisionOf(stored[ITEMS]) > revisionOf(live[ITEMS]) then
+				return "live-behind-store"
 			end
 			-- Whatever its age: the core would drop an old record and then grant the key again.
 			if recorded(section) and not recorded(held) then
@@ -281,6 +373,7 @@ function TransactionJournal.new(deps: any): any
 
 	-- Steps (1) and (2) of the header. `recorded(section)` looks the key up; `invoke` runs the core.
 	local function operate(
+		batch: any,
 		recorded: (section: any) -> boolean,
 		invoke: (section: any, value: any, now: number, held: number) -> any
 	): any
@@ -302,15 +395,16 @@ function TransactionJournal.new(deps: any): any
 		if reason then
 			return reject(reason)
 		end
-		local liveSection, liveValue = live[SECTION], live[VALUE]
-		local liveRevision = revisionOf(liveValue)
+		local liveSection, liveValue, liveItems = live[SECTION], live[VALUE], live[ITEMS]
+		local liveRevision, itemsRevision = revisionOf(liveValue), revisionOf(liveItems)
 		local problem = sectionProblem(liveSection, now)
+			or liveItemsProblem(live)
 			or storeProblem(stored, live, recorded, now :: number)
 		if problem then
 			return reject(problem)
 		end
 		local copied, section, value = pcall(function(): (any, any)
-			return deepCopy(liveSection, 0), deepCopy(liveValue, 0)
+			return deepCopy(liveSection, 0), if items then derive(liveItems) else deepCopy(liveValue, 0)
 		end)
 		if not copied then
 			return reject("malformed-value")
@@ -325,6 +419,34 @@ function TransactionJournal.new(deps: any): any
 		if result.replayed then
 			return { ok = true, replayed = true, opKey = result.opKey }
 		end
+		local nextItems: any = nil
+		if items ~= nil then
+			if batch == nil then
+				return reject("missing-batch")
+			end
+			local applied, changed = pcall(function(): any
+				local out = items.apply(deepCopy(liveItems, 0), batch)
+				if out.ok ~= true then
+					return { code = out.code }
+				end
+				return { record = deepCopy(out.record, 0, true) }
+			end)
+			if not applied then
+				return reject("items-error")
+			end
+			if changed.record == nil then
+				return reject("items-refused", changed.code)
+			end
+			local derived = derive(changed.record)
+			if
+				derived == nil
+				or derived.revision ~= result.value.revision
+				or not sameCounts(derived.counts, result.value.counts)
+			then
+				return reject("items-mismatch")
+			end
+			nextItems = changed.record
+		end
 		-- The core calls the injected config.hash. If that yielded, the copies may be outdated. No yield
 		-- from here to the return.
 		local lateReason, _, current = gate()
@@ -336,11 +458,16 @@ function TransactionJournal.new(deps: any): any
 			or live[SECTION] ~= liveSection
 			or live[VALUE] ~= liveValue
 			or revisionOf(liveValue) ~= liveRevision
+			or (items ~= nil and (live[ITEMS] ~= liveItems or revisionOf(liveItems) ~= itemsRevision))
 		then
 			return reject("concurrent-change")
 		end
 		live[SECTION] = result.section
-		live[VALUE] = result.value
+		if items ~= nil then
+			live[ITEMS] = nextItems
+		else
+			live[VALUE] = result.value
+		end
 		return { ok = true, state = "accepted", opKey = result.opKey, saveRequested = requestSave() }
 	end
 
@@ -366,6 +493,10 @@ function TransactionJournal.new(deps: any): any
 		if problem ~= nil and problem ~= "section-absent" then
 			return answer("unknown", problem)
 		end
+		local incoherent = storedItemsProblem(stored)
+		if incoherent then
+			return answer("unknown", incoherent)
+		end
 		if problem == nil and recorded(stored[SECTION]) then
 			return answer("confirmed")
 		end
@@ -380,7 +511,7 @@ function TransactionJournal.new(deps: any): any
 		elseif reason then
 			return answer("not-yet", reason)
 		end
-		local liveProblem = sectionProblem(live[SECTION], now)
+		local liveProblem = sectionProblem(live[SECTION], now) or liveItemsProblem(live)
 		if liveProblem then
 			return answer("not-yet", liveProblem)
 		end
@@ -432,11 +563,12 @@ function TransactionJournal.new(deps: any): any
 		BOUND[port] = epochs
 		bindUsed = true
 		epoch = held
-		local created = live[SECTION] == nil
+		-- Items mode never creates a section: an empty one next to items would forget applied operations.
+		local created = items == nil and live[SECTION] == nil
 		if created then
 			live[SECTION] = core.newSection()
 		else
-			local problem = sectionProblem(live[SECTION], now)
+			local problem = sectionProblem(live[SECTION], now) or liveItemsProblem(live)
 			if problem then
 				return reject(problem)
 			end
@@ -454,8 +586,11 @@ function TransactionJournal.new(deps: any): any
 		if not key.ok then
 			return reject(key.reason)
 		end
+		if items == nil and args.batch ~= nil then
+			return reject("unexpected-batch")
+		end
 		local recorded = byOp(key.opKey)
-		local result = operate(recorded, function(section, value, now, held): any
+		local result = operate(args.batch, recorded, function(section, value, now, held): any
 			return core.applyAtomic(section, value, {
 				txId = txId,
 				participantKey = participantKey,
@@ -477,9 +612,12 @@ function TransactionJournal.new(deps: any): any
 		if type(args) ~= "table" or type(args.purchaseKey) ~= "string" then
 			return "rejected", "invalid-args"
 		end
+		if items == nil and args.batch ~= nil then
+			return "rejected", "unexpected-batch"
+		end
 		local purchaseKey = args.purchaseKey
 		local recorded = byReceipt(purchaseKey)
-		local result = operate(recorded, function(section, value, now, held): any
+		local result = operate(args.batch, recorded, function(section, value, now, held): any
 			return core.applyReceipt(section, value, {
 				purchaseKey = purchaseKey,
 				grant = args.grant,

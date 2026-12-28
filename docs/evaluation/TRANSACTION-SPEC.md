@@ -528,7 +528,8 @@ Gaps (all open):
 - [open] Real port on the adopted store module and the uncached-read patch in it (no such read exists there today); until then `ownerMatches`, the load count and "uncached" are claims of the port.
 - [open] No save-completion trigger: nobody calls `confirm` again by itself after a save landed; kind (a) needs a caller or the T05 executor.
 - [open] ADR 0019 decision 4 and its write-guard tests must be changed before a real port can be wired (section 8.2).
-- [open] The journal still reads and swaps a stored `Value`. ADR 0027 settles the mapping: `Value` is derived from the item ledger, and the journal must swap the ledger record together with the section (section 3.6 (a) step 3). The envelope holds that record as `Items` and refuses a stored `Value` (section 7.4); the journal does not know `Items` yet. Not built. For kind (c), `reserve` takes units out of `Value.counts`; the same step must mark the matching ledger entries as reserved, and marked entries do not count (ADR 0027, owner decision 2026-12-25).
+- [code] Optional items mode (ADR 0027, section 3.6 (a) step 3), still UNWIRED: with an injected `items = { counts, apply }` adapter the journal derives `Value` from the envelope's `Items` record, takes a `batch` in `applyAtomic` and `applyReceipt`, accepts it only when the resulting counts and revision equal the core's, and swaps `Items` and `Tx` together. A replay returns before the batch is looked at. Every apply, confirm re-save and bind rejects an absent `Tx`, a `Value`, a malformed record and pending reservations; applies and `confirm` reject stored data with only one of `Tx` and `Items`; a higher stored `Items.revision` is `live-behind-store`. Tests: `tests/shared/TransactionJournalItemsCases.luau` (`TJ-items ...`), real core and ledger against the fake store. `readForReconcile` is unchanged and does not look at `Items`.
+- [open] Items mode has no real port and no live `LedgerStore` behind it: the running game's records are not synced with a profile. `reserve` is not supported (kind (c) must mark the matching ledger entries, and marked entries do not count; ADR 0027, owner decision 2026-12-25). Weapon attributes are not carried into `Items`. The mode without `items`, which reads and swaps a stored `Value`, is still there and has to be removed.
 - [open] Request budget (INV-08, FM-02): one read per operation, one more per confirmation or replay, one save per acceptance and per `not-yet`; nothing is limited or coalesced here.
 - [open] Size check before a save (FM-18, section 5.2): exists as an unwired function (section 7.4); the journal does not call it.
 - [open] A stored profile without a `Tx` section is passed to the reconciler as a missing section, which it treats as undecided; before the first landed save only `confirm` re-saves.
@@ -555,7 +556,7 @@ Gaps (all open):
 
 Not done (all open):
 
-- [open] The journal on `Items` (ADR 0027 slice 3, section 7.3). Until then it binds on a profile, but its item and receipt operations are rejected, because there is no `Value`.
+- [open] The journal on `Items` exists only as an unwired optional mode (section 7.3). No runtime code constructs a journal with the item adapter; without it the journal binds on a profile, but its item and receipt operations are rejected, because there is no `Value`.
 - [open] A real id source that never repeats an id, and a player notice or cleanup for oversized stacks and inflated starter tools.
 - [open] The port on the adopted store module, including the uncached read, a call of `checkSave` before each save, a size check of the whole stored value, and the backup of a quarantined record (INV-05).
 - [open] The import run itself: separate store, import marker, legacy key never written (FM-16, INV-09).

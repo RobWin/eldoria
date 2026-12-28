@@ -475,6 +475,7 @@ local expected = {
 	"tests/shared/TransactionCoreHardeningCases.luau",
 	"src/server/TransactionJournal.luau",
 	"tests/shared/TransactionJournalCases.luau",
+	"tests/shared/TransactionJournalItemsCases.luau",
 	"tests/shared/TransactionTestHelpers.luau",
 	"tests/shared/TransactionFaultCases.luau",
 	"src/server/CampDefs.luau",
