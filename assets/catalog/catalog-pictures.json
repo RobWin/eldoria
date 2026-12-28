@@ -2414,5 +2414,325 @@
    ],
    "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer scorched grass patch"
   }
+ },
+ "env-toyorc-house-chief-hall": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    190,
+    95,
+    503,
+    282
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer Clanhaus, Halle des Haeuptlings"
+  }
+ },
+ "env-toyorc-house-long-hut": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    190,
+    95,
+    503,
+    282
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Langhaus der Orks"
+  }
+ },
+ "env-toyorc-house-loot-hut": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    190,
+    95,
+    503,
+    282
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Vorratshuette der Orks"
+  }
+ },
+ "env-toyorc-house-hut-ribs": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    812,
+    708,
+    1015,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Stilvorbild (keine direkte Vorlage) fuer Rippenhuette"
+  }
+ },
+ "env-toyorc-house-hut-steep": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    812,
+    708,
+    1015,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Stilvorbild (keine direkte Vorlage) fuer Fellhuette mit steilem Dach"
+  }
+ },
+ "env-toyorc-house-hut-scrap": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    190,
+    95,
+    503,
+    282
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Flickenhuette"
+  }
+ },
+ "env-toyorc-house-watchtower": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    517,
+    95,
+    743,
+    282
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer Wachturm"
+  }
+ },
+ "env-toyorc-house-palisade-gate": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1089,
+    95,
+    1442,
+    282
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer Palisadentor"
+  }
+ },
+ "env-toyorc-door-l": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    853,
+    494,
+    943,
+    552
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer Doppeltuer (Clan), linker Fluegel"
+  }
+ },
+ "env-toyorc-door-r": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    853,
+    494,
+    943,
+    552
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer Doppeltuer (Clan), rechter Fluegel"
+  }
+ },
+ "env-toyorc-door-iron": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    782,
+    494,
+    842,
+    552
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer Tuer (verstaerkt)"
+  }
+ },
+ "env-toyorc-door-hide": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    710,
+    494,
+    760,
+    552
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Felltuer"
+  }
+ },
+ "env-toyorc-door-gate-l": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    853,
+    494,
+    943,
+    552
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Torfluegel links"
+  }
+ },
+ "env-toyorc-door-gate-r": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    853,
+    494,
+    943,
+    552
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Torfluegel rechts"
+  }
+ },
+ "env-toyorc-furn-cupboard": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    868,
+    748,
+    922,
+    806
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Schrank"
+  }
+ },
+ "env-toyorc-furn-chest": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    280,
+    765,
+    330,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Truhe"
+  }
+ },
+ "env-toyorc-furn-crate": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    280,
+    765,
+    330,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer Holzkiste (klein)"
+  }
+ },
+ "env-toyorc-furn-barrel": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    445,
+    752,
+    493,
+    806
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer Fass (mit Reif)"
+  }
+ },
+ "env-toyorc-furn-drawers": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    868,
+    748,
+    922,
+    806
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Kommode"
+  }
+ },
+ "env-toyorc-rampart-gatehouse-broken": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    540,
+    705,
+    705,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Stilvorbild (keine direkte Vorlage) fuer zerstoertes Torhaus"
+  }
  }
 }
