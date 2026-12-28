@@ -1,0 +1,92 @@
+{
+  "id": "env-toypeak-crag-flank-a",
+  "category": "environment",
+  "subcategory": "mountain",
+  "realm": "dwarf",
+  "description": "Toy crag flank A: 130-stud tall rock buttress leaning back in snowy terraces with two lower shoulders.",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief)",
+  "dimensions": [
+    97.57,
+    66.364,
+    129.718
+  ],
+  "boundsStuds": {
+    "min": [
+      -47.902,
+      -40.261,
+      0.0
+    ],
+    "max": [
+      49.668,
+      26.103,
+      129.718
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "same as the replaced model env-dwarfkit-rock-flank-a: ground beside a facade",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "replaces": "env-dwarfkit-rock-flank-a",
+  "modules": [
+    {
+      "name": "env-toypeak-crag-flank-a",
+      "role": "visual",
+      "triangles": 1714,
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        97.57,
+        66.364,
+        129.718
+      ]
+    }
+  ],
+  "collision": {
+    "export": "assets/export/env-toypeak-crag-flank-a-collision.glb",
+    "proxies": [
+      {
+        "name": "COL core",
+        "module": "mesh",
+        "fidelity": "Box",
+        "centerStuds": [
+          0,
+          2,
+          52
+        ],
+        "sizeStuds": [
+          62,
+          38,
+          104
+        ]
+      }
+    ],
+    "note": "same Box proxies as the replaced model; visual meshes CanCollide = false"
+  },
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "lights": [],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x tint",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_peak_replacements.py from fixed seeds; no concept board, photo or external mesh copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toypeak-crag-flank-a.blend",
+  "generator": "tools/gen/toy_peak_replacements.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "builders and palettes of tools/gen/toy_peak_landscape.py and toy_nature.py imported unchanged; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Toy-style replacement, see docs/maps/TOY-REPLACEMENTS.md.",
+  "surfaceCoverage": 0.636
+}

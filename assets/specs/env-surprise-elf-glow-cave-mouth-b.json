@@ -1,0 +1,282 @@
+{
+  "id": "env-surprise-elf-glow-cave-mouth-b",
+  "category": "environment",
+  "subcategory": "site",
+  "realm": "elf",
+  "description": "Toy elf glow cave mouth: mossy blocky rock round a free tunnel with a living-wood arch and glowing teal crystals (ELF-03/09).",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief)",
+  "dimensions": [
+    38.307,
+    31.233,
+    23.479
+  ],
+  "boundsStuds": {
+    "min": [
+      -19.894,
+      -12.71,
+      0.0
+    ],
+    "max": [
+      18.413,
+      18.523,
+      23.479
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "same as the replaced model env-surprise-elf-glow-cave-mouth: flat or gentle slope",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "replaces": "env-surprise-elf-glow-cave-mouth",
+  "modules": [
+    {
+      "name": "env-surprise-elf-glow-cave-mouth-b",
+      "role": "surprise-piece",
+      "triangles": 2318,
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        38.307,
+        29.637,
+        23.479
+      ]
+    },
+    {
+      "name": "env-surprise-elf-glow-cave-mouth-b_Neon",
+      "role": "neon",
+      "triangles": 198,
+      "materials": [
+        "Toy | neon colour"
+      ],
+      "note": "glowing parts; set the Neon material in Studio",
+      "extentStuds": [
+        26.341,
+        6.763,
+        17.383
+      ]
+    }
+  ],
+  "collision": {
+    "export": "assets/export/env-surprise-elf-glow-cave-mouth-b-collision.glb",
+    "proxies": [
+      {
+        "name": "COL wall L",
+        "module": "mesh",
+        "fidelity": "Box",
+        "centerStuds": [
+          -10.18,
+          3.57,
+          8.93
+        ],
+        "sizeStuds": [
+          11.79,
+          21.43,
+          17.86
+        ]
+      },
+      {
+        "name": "COL wall R",
+        "module": "mesh",
+        "fidelity": "Box",
+        "centerStuds": [
+          10.18,
+          3.57,
+          8.93
+        ],
+        "sizeStuds": [
+          11.79,
+          21.43,
+          17.86
+        ]
+      },
+      {
+        "name": "COL roof",
+        "module": "mesh",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          3.57,
+          13.57
+        ],
+        "sizeStuds": [
+          8.57,
+          21.43,
+          8.57
+        ]
+      }
+    ],
+    "note": "Box proxies in <id>-collision.glb; CanCollide false on the visual and glow meshes (same policy as the replaced cave)"
+  },
+  "materials": [
+    "Toy | flat colour",
+    "Toy | neon colour"
+  ],
+  "lights": [
+    {
+      "positionStuds": [
+        0.0,
+        12.5,
+        5.0
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 27.5
+    },
+    {
+      "positionStuds": [
+        -8.0,
+        -9.0,
+        4.0
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 17.5
+    }
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x tint",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_peak_replacements.py from fixed seeds; no concept board, photo or external mesh copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-surprise-elf-glow-cave-mouth-b.blend",
+  "generator": "tools/gen/toy_peak_replacements.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "builders and palettes of tools/gen/toy_peak_landscape.py and toy_nature.py imported unchanged; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Toy-style replacement, see docs/maps/TOY-REPLACEMENTS.md.",
+  "visualClearance": [
+    {
+      "name": "tunnel lane",
+      "centerStuds": [
+        0.0,
+        3.57,
+        4.64
+      ],
+      "sizeStuds": [
+        8.57,
+        21.43,
+        9.29
+      ],
+      "blockedBy": [],
+      "visualTriangles": 0,
+      "negativeControl": {
+        "blockTriangles": 12,
+        "enclosedPoints": 27
+      }
+    }
+  ],
+  "surfaceCoverage": 0.869,
+  "snapPoints": [
+    {
+      "name": "Front",
+      "kind": "front",
+      "posStuds": [
+        0.0,
+        -3.57,
+        0.0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "name": "tunnel mouth",
+      "kind": "entrance",
+      "posStuds": [
+        0.0,
+        -7.86,
+        0.0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "name": "tunnel end",
+      "kind": "interior-link",
+      "posStuds": [
+        0.0,
+        14.29,
+        0.0
+      ],
+      "yawDeg": 0
+    }
+  ],
+  "collisionSpec": {
+    "rule": "Proxies are separate low-poly Box/Hull meshes in <id>-collision.glb (names 'COL ...'); set MeshPart.CollisionFidelity Box/Hull and CanCollide true on them, CanCollide false on the visual mesh. Visual and glow meshes never collide.",
+    "proxies": [
+      {
+        "name": "COL wall L",
+        "fidelity": "Box",
+        "centerStuds": [
+          -10.18,
+          3.57,
+          8.93
+        ],
+        "sizeStuds": [
+          11.79,
+          21.43,
+          17.86
+        ]
+      },
+      {
+        "name": "COL wall R",
+        "fidelity": "Box",
+        "centerStuds": [
+          10.18,
+          3.57,
+          8.93
+        ],
+        "sizeStuds": [
+          11.79,
+          21.43,
+          17.86
+        ]
+      },
+      {
+        "name": "COL roof",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          3.57,
+          13.57
+        ],
+        "sizeStuds": [
+          8.57,
+          21.43,
+          8.57
+        ]
+      }
+    ],
+    "passable": [
+      {
+        "name": "tunnel lane",
+        "centerStuds": [
+          0.0,
+          3.57,
+          4.64
+        ],
+        "sizeStuds": [
+          8.57,
+          21.43,
+          9.29
+        ],
+        "blockedBy": []
+      }
+    ],
+    "nonCollidable": [
+      "crystals and other glow meshes",
+      "moss cap and moss on the rock",
+      "root arch trim and ground roots",
+      "small fallen stones at the mouth"
+    ],
+    "autoProxies": 0,
+    "farLod": false,
+    "surfaceCoverage": 0.869,
+    "coverageNote": "share of visible non-glow surface within 0.35 m (1.25 studs) of a proxy box, area-weighted samples"
+  }
+}

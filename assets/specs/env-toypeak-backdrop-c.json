@@ -1,0 +1,125 @@
+{
+  "id": "env-toypeak-backdrop-c",
+  "category": "environment",
+  "subcategory": "backdrop",
+  "realm": "dwarf",
+  "description": "Toy backdrop range C: faceted low-poly snow mountains for the rim of the map, not walkable.",
+  "maxTriangles": 12000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief)",
+  "dimensions": [
+    1242.629,
+    863.893,
+    690.678
+  ],
+  "boundsStuds": {
+    "min": [
+      -621.266,
+      -432.486,
+      0.0
+    ],
+    "max": [
+      621.363,
+      431.407,
+      690.678
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "ground centre of the footprint; ground plane at z = 0, sink about 15 studs into the terrain (as the replaced model)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "replaces": "env-peak-c",
+  "modules": [
+    {
+      "name": "env-toypeak-backdrop-c_1",
+      "role": "backdrop",
+      "triangles": 793,
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        355.391,
+        863.893,
+        311.333
+      ]
+    },
+    {
+      "name": "env-toypeak-backdrop-c_2",
+      "role": "backdrop",
+      "triangles": 793,
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        308.721,
+        863.893,
+        690.678
+      ]
+    },
+    {
+      "name": "env-toypeak-backdrop-c_3",
+      "role": "backdrop",
+      "triangles": 793,
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        322.628,
+        863.893,
+        468.572
+      ]
+    },
+    {
+      "name": "env-toypeak-backdrop-c_4",
+      "role": "backdrop",
+      "triangles": 792,
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        355.198,
+        863.893,
+        282.61
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [],
+    "note": "none by design: distant silhouette outside the playable area"
+  },
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "lights": [],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x tint",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_peak_replacements.py from fixed seeds; no concept board, photo or external mesh copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toypeak-backdrop-c.blend",
+  "generator": "tools/gen/toy_peak_replacements.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "builders and palettes of tools/gen/toy_peak_landscape.py and toy_nature.py imported unchanged; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Backdrop only: Anchored, CanCollide, CanQuery and CanTouch off. Front (-Y) carries the spurs and faces the map.",
+  "streaming": "backdrop: extents below the Roblox mesh limit of 2048 studs; set the model to Persistent, otherwise it streams out",
+  "collisionSpec": {
+    "farLod": true,
+    "proxies": [],
+    "nonCollidable": [
+      "WHOLE MODEL: CanCollide = false, CanQuery = false, CanTouch = false"
+    ]
+  }
+}

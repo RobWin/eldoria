@@ -52,7 +52,7 @@ def render():
     world=bpy.data.worlds.new('Preview world');scene.world=world;world.use_nodes=True;world.node_tree.nodes['Background'].inputs[0].default_value=(.15,.15,.15,1);world.node_tree.nodes['Background'].inputs[1].default_value=.7
     for name,direction,power in [('Key',(3,-4,5),700),('Fill',(-4,-2,3),350),('Rim',(1,4,4),500)]:
         data=bpy.data.lights.new(name,'AREA');data.energy=power*size**2/9;data.shape='DISK';data.size=size;obj=bpy.data.objects.new(name,data);scene.collection.objects.link(obj);obj.location=center+Vector(direction)*size/3;obj.rotation_euler=(center-obj.location).to_track_quat('-Z','Y').to_euler()
-    cam=bpy.data.objects.new('QA camera',bpy.data.cameras.new('QA camera'));scene.collection.objects.link(cam);scene.camera=cam;cam.data.type='ORTHO';cam.data.ortho_scale=size*1.25
+    cam=bpy.data.objects.new('QA camera',bpy.data.cameras.new('QA camera'));scene.collection.objects.link(cam);scene.camera=cam;cam.data.type='ORTHO';cam.data.ortho_scale=size*1.25;cam.data.clip_end=max(cam.data.clip_end,size*4)
     for name,vec in [('front',(0,-1,0)),('side',(1,0,0)),('back',(0,1,0)),('three-quarter',(1,-1,.7))]:
         cam.location=center+Vector(vec).normalized()*size*2;cam.rotation_euler=(center-cam.location).to_track_quat('-Z','Y').to_euler();scene.render.filepath=str(preview/f'{name}.png');bpy.ops.render.render(write_still=True)
 if mode=='generate':generate()

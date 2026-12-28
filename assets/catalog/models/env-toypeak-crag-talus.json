@@ -1,0 +1,23 @@
+{
+  "id": "env-toypeak-crag-talus",
+  "summary": "Toy crag talus: low scree fan carrying chunky fallen blocks, some snow-capped, 47 x 26 studs.",
+  "category": "rock",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "boulders",
+    "peak",
+    "replacement",
+    "scree",
+    "talus",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "foot of cliffs and terrace corners",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0
+  },
+  "notes": "Own work (procedural, tools/gen/toy_peak_replacements.py); replaces env-dwarfkit-rock-talus, see docs/maps/TOY-REPLACEMENTS.md. Front, side, rear and three-quarter renders reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

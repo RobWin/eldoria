@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-elf-glow-cave-mouth-b",
+  "summary": "Toy elf glow cave mouth: mossy blocky rock round a free tunnel with a living-wood arch and glowing teal crystals (ELF-03/09).",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "cave",
+    "crystal",
+    "elf",
+    "glow",
+    "peak",
+    "replacement",
+    "site",
+    "surprise",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0
+  },
+  "notes": "Own work (procedural, tools/gen/toy_peak_replacements.py); replaces env-surprise-elf-glow-cave-mouth, see docs/maps/TOY-REPLACEMENTS.md. Front, side, rear and three-quarter renders reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

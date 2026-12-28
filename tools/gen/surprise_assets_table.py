@@ -38,6 +38,8 @@ for k, title in names.items():
     out += [f"## {title}", "", "| Asset id | Tris | Dimensions (studs X x Y x Z) | Trim sheet | Snap pts | Collision (proxies / openings / coverage) | GLB check | Previews | Roblox asset id |", "|---|---|---|---|---|---|---|---|---|"]
     for i in ids:
         sp = json.loads((REPO / f"assets/specs/{i}.json").read_text(encoding="utf-8"))
+        if sp.get("generator") == "tools/gen/toy_peak_replacements.py":
+            continue  # not uploaded, no trim sheet, no build report (docs/maps/TOY-REPLACEMENTS.md)
         rp = REPO / f"assets/reports/{i}.json"
         chk = "not run"
         if rp.exists():

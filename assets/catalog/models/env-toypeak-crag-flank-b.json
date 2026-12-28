@@ -1,0 +1,22 @@
+{
+  "id": "env-toypeak-crag-flank-b",
+  "summary": "Toy crag flank B: 109-stud rock buttress with a split head of two snowy summits over one foot.",
+  "category": "rock",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "cliff",
+    "flank",
+    "peak",
+    "replacement",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ground beside a facade",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0
+  },
+  "notes": "Own work (procedural, tools/gen/toy_peak_replacements.py); replaces env-dwarfkit-rock-flank-b, see docs/maps/TOY-REPLACEMENTS.md. Front, side, rear and three-quarter renders reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

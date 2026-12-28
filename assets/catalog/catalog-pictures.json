@@ -3086,5 +3086,85 @@
    ],
    "caption": "Elfen/Silverwood, Podest (1x1)"
   }
+ },
+ "env-toypeak-crag-flank-a": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1248,
+    982,
+    1312,
+    1076
+   ],
+   "caption": "Ironpeak, Boden & Gelaende: Klippe (Felswand)"
+  }
+ },
+ "env-toypeak-crag-flank-b": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1248,
+    982,
+    1312,
+    1076
+   ],
+   "caption": "Ironpeak, Boden & Gelaende: Klippe (Felswand)"
+  }
+ },
+ "env-toypeak-crag-talus": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1374,
+    992,
+    1434,
+    1076
+   ],
+   "caption": "Ironpeak, Boden & Gelaende: Felsgruppe (Variante)"
+  }
+ },
+ "env-toypeak-turret-a": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    978,
+    594,
+    1068,
+    714
+   ],
+   "caption": "Ironpeak, Tuerme & Festungsmodule: Eckturm (Festung)"
+  }
+ },
+ "env-toypeak-battlement-ledge-a": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1032,
+    350,
+    1108,
+    455
+   ],
+   "caption": "Ironpeak, Zaeune & Mauern: Zinnenmauer (mit Zinnen)"
+  }
  }
 }

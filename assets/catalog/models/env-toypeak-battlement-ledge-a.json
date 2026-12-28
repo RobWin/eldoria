@@ -1,0 +1,24 @@
+{
+  "id": "env-toypeak-battlement-ledge-a",
+  "summary": "Toy battlement ledge: 24-stud corbelled walk with a coursed parapet, three merlons with snow and gold diamonds; repeats end to end.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "battlement",
+    "masonry",
+    "modular",
+    "parapet",
+    "peak",
+    "replacement",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "along the edge of a facade tier",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0
+  },
+  "notes": "Own work (procedural, tools/gen/toy_peak_replacements.py); replaces env-dwarfkit-battlement-ledge, see docs/maps/TOY-REPLACEMENTS.md. Front, side, rear and three-quarter renders reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

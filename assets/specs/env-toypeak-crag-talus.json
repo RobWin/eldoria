@@ -1,0 +1,92 @@
+{
+  "id": "env-toypeak-crag-talus",
+  "category": "environment",
+  "subcategory": "mountain",
+  "realm": "dwarf",
+  "description": "Toy crag talus: low scree fan carrying chunky fallen blocks, some snow-capped, 47 x 26 studs.",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief)",
+  "dimensions": [
+    46.793,
+    25.828,
+    17.011
+  ],
+  "boundsStuds": {
+    "min": [
+      -25.194,
+      -13.151,
+      0.0
+    ],
+    "max": [
+      21.599,
+      12.677,
+      17.011
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "same as the replaced model env-dwarfkit-rock-talus: foot of cliffs and terrace corners",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "replaces": "env-dwarfkit-rock-talus",
+  "modules": [
+    {
+      "name": "env-toypeak-crag-talus",
+      "role": "visual",
+      "triangles": 384,
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        46.793,
+        25.828,
+        17.011
+      ]
+    }
+  ],
+  "collision": {
+    "export": "assets/export/env-toypeak-crag-talus-collision.glb",
+    "proxies": [
+      {
+        "name": "COL mass",
+        "module": "mesh",
+        "fidelity": "Box",
+        "centerStuds": [
+          -3,
+          4,
+          5
+        ],
+        "sizeStuds": [
+          26,
+          12,
+          10
+        ]
+      }
+    ],
+    "note": "same Box proxies as the replaced model; visual meshes CanCollide = false"
+  },
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "lights": [],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x tint",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_peak_replacements.py from fixed seeds; no concept board, photo or external mesh copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toypeak-crag-talus.blend",
+  "generator": "tools/gen/toy_peak_replacements.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "builders and palettes of tools/gen/toy_peak_landscape.py and toy_nature.py imported unchanged; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Toy-style replacement, see docs/maps/TOY-REPLACEMENTS.md.",
+  "surfaceCoverage": 0.463
+}

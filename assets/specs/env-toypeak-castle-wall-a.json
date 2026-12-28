@@ -1,0 +1,162 @@
+{
+  "id": "env-toypeak-castle-wall-a",
+  "category": "environment",
+  "subcategory": "wall",
+  "realm": "dwarf",
+  "description": "Toy peak castle wall A: 16 x 16 x 32 stud curtain wall of dressed grey masonry with a gold cornice, snow-capped crenellations, rock at the foot and three lit windows.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    16.0,
+    15.997,
+    32.0
+  ],
+  "boundsStuds": {
+    "min": [
+      -8.0,
+      -7.997,
+      0.0
+    ],
+    "max": [
+      8.0,
+      8.0,
+      32.0
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the footprint (x = 0, y = 0, z = 0)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent <= 64 studs (checked at generation); the gate slot is exactly 64 wide by design",
+  "fit": {
+    "W": 16,
+    "H": 32,
+    "depth": 16,
+    "backFaceY": 8,
+    "seamFaces": [
+      "x-",
+      "x+"
+    ],
+    "grid": "16-stud grid"
+  },
+  "modules": [
+    {
+      "name": "env-toypeak-castle-wall-a",
+      "role": "visual",
+      "triangles": 960,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        16.0,
+        15.997,
+        32.0
+      ]
+    },
+    {
+      "name": "env-toypeak-castle-wall-a_Neon",
+      "role": "neon",
+      "triangles": 12,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | neon colour"
+      ],
+      "note": "glowing parts; set the Neon material and add the lights below in Studio",
+      "extentStuds": [
+        12.9,
+        0.0,
+        6.0
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL wall",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          16.0,
+          14.0,
+          28.0
+        ],
+        "centerStuds": [
+          0,
+          1.0,
+          14.0
+        ]
+      },
+      {
+        "name": "COL parapet",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          16.0,
+          1.8,
+          4.0
+        ],
+        "centerStuds": [
+          0,
+          -5.7,
+          30.0
+        ]
+      }
+    ],
+    "note": "body box to the wall walk (z 28) and a parapet strip; merlons, windows, rocks and snow are not collidable; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [
+    {
+      "positionStuds": [
+        0.0,
+        -7.0,
+        15.0
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 20.0
+    }
+  ],
+  "materials": [
+    "Toy | flat colour",
+    "Toy | neon colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_peak_landscape.py from fixed seeds; the private concept pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toypeak-castle-wall-a.blend",
+  "generator": "tools/gen/toy_peak_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_nature.py are imported; masonry, banner, window and snow builders adapted from the toy dwarf landscape kit; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "First slice of the castle in the mountain, for the owner's design review; see docs/maps/DWARF-PEAK-CASTLE.md."
+}

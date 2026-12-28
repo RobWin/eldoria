@@ -1,0 +1,24 @@
+{
+  "id": "env-toypeak-backdrop-c",
+  "summary": "Toy backdrop range C: faceted low-poly snow mountains for the rim of the map, not walkable.",
+  "category": "terrain",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "backdrop",
+    "distant",
+    "mountain",
+    "peak",
+    "replacement",
+    "snow",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "rim of the map, sunk about 15 studs",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0
+  },
+  "notes": "Own work (procedural, tools/gen/toy_peak_replacements.py); replaces env-peak-c, see docs/maps/TOY-REPLACEMENTS.md. Front, side, rear and three-quarter renders reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

@@ -42,6 +42,8 @@ def first_sentence(t):
 
 for f in sorted(SPECS.glob("env-surprise-*.json")):
     spec = json.loads(f.read_text(encoding="utf-8"))
+    if spec.get("generator") == "tools/gen/toy_peak_replacements.py":
+        continue  # own sidecar; not on a trim sheet, not uploaded (docs/maps/TOY-REPLACEMENTS.md)
     sc = MODELS / f.name
     if not sc.exists():
         continue

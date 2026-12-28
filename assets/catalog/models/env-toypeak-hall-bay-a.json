@@ -1,0 +1,31 @@
+{
+  "id": "env-toypeak-hall-bay-a",
+  "summary": "Toy peak hall bay A: 32 x 32 x 24 stud hall of the mountain stronghold, open to the front, with a flagged floor and navy runner, four columns, a masonry back wall with an alcove and two banners, doorways in both side walls, a beamed ceiling and two braziers.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "peak",
+    "hall",
+    "interior",
+    "stronghold",
+    "columns",
+    "brazier",
+    "banner",
+    "modular"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "the floor top is the platform surface, z = 0 at the walking level; placed behind the facade from y = +8",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toypeak-gate-slot-a",
+      "env-toypeak-castle-wall-a"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_peak_landscape.py; look, fit and collision in the spec, rules in docs/maps/DWARF-PEAK-CASTLE.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}
