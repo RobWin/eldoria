@@ -157,6 +157,19 @@ def check_leaf(leaf, front=None):
         raise SystemExit(f"{leaf.name}: drawer travel must be positive")
 
 
+def check_leaves(item):
+    """Rules of the wiring tool: one OpenAngle per model is taken from the first leaf, so a model never mixes modes and its turning leaves share one angle; a leaf
+    name or mesh token must not contain another one (the tool finds a mesh part by substring)."""
+    lv = item.leaves
+    if len({lf.mode for lf in lv}) > 1:
+        raise SystemExit(f"{item.name}: leaves mix modes {sorted({lf.mode for lf in lv})}")
+    if len({lf.open for lf in lv}) > 1:
+        raise SystemExit(f"{item.name}: leaves have different open values {[lf.open for lf in lv]}")
+    names = [x for lf in lv for x in (lf.name, lf.mesh)]
+    if len(set(names)) != len(names) or any(a != b and a in b for a in names for b in names):
+        raise SystemExit(f"{item.name}: leaf names/meshes {names} are not distinct or contain each other")
+
+
 def fmt(v):
     if isinstance(v, bool):
         return "true" if v else "false"

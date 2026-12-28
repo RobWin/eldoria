@@ -5,7 +5,7 @@
 	  local Wire = require(game.ServerStorage._VR_Tools.WireRaceProps)      -- mounted next to RacePropsData (race_props_data.luau)
 	  Wire.apply(model, "orc-chest")      model = the inserted Model; edit mode; idempotent (a second call replaces what the first made)
 
-	Sets: Leaf parts renamed to the row name (LeafLid, ...), anchored, an Attachment "Hinge" at the hinge point of the data, HingeSign, SlideDistance, OpenAngle on the model,
+	Sets: Leaf parts renamed to the row name (LeafLid, ...), anchored, an Attachment "Hinge" at the hinge point of the data, HingeSign, SlideDistance, OpenAngle on the model (taken from the first leaf: one model has one mode and one angle),
 	attributes ContainerKind, ContainerLabel (German), Doorway = false, tag EldoriaPlacedContainer, and only for pieces with leaves the tag EldoriaOpenable.
 	Adds invisible collision stand-ins INSIDE the model (never named "Collider"). The piece frame is computed from the model's bounding box and the data bounds (so the
 	importer pivot does not matter); the model must be unrotated apart from yaw. UNVERIFIED in Studio: the front direction (data.front) and the import itself.
@@ -81,9 +81,11 @@ function Wire.plan(row: any, frame: CFrame, leafCFrames: { [string]: CFrame })
 	return plan
 end
 
-local function findLeafPart(model: Instance, leaf: any): BasePart?
+-- A mesh part is found by its row name or by the mesh token in its imported name; a part already taken by another leaf is skipped. The generator guarantees that no
+-- leaf name or mesh token contains another one ("Leaf Door Left" / "Leaf Door Right").
+local function findLeafPart(model: Instance, leaf: any, taken: { [Instance]: boolean }): BasePart?
 	for _, d in ipairs(model:GetDescendants()) do
-		if d:IsA("BasePart") and (d.Name == leaf.name or string.find(d.Name, leaf.mesh, 1, true)) then
+		if d:IsA("BasePart") and not taken[d] and (d.Name == leaf.name or string.find(d.Name, leaf.mesh, 1, true)) then
 			return d
 		end
 	end
@@ -104,11 +106,13 @@ function Wire.apply(model: Model, key: string, services: any?): (boolean, string
 	end
 	local parts: { [string]: BasePart } = {}
 	local cframes: { [string]: CFrame } = {}
+	local taken: { [Instance]: boolean } = {}
 	for _, leaf in ipairs(row.leaves) do
-		local part = findLeafPart(model, leaf)
+		local part = findLeafPart(model, leaf, taken)
 		if part == nil then
 			return false, "no mesh part for " .. leaf.name
 		end
+		taken[part] = true
 		parts[leaf.name], cframes[leaf.name] = part, part.CFrame
 	end
 	local plan = Wire.plan(row, frame, cframes)

@@ -32,13 +32,7 @@ REVIEW_DATE = "2026-12-28"
 PIVOT = "middle of the footprint on the floor, x = y = 0, z = 0 is the lowest point; a Leaf* mesh has its own origin at its hinge (glTF node translation)"
 STATUS = "built only: not uploaded, not imported into Studio, not placed, not walk-tested"
 BUDGET = "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (as the Crown props, docs/RACE-PROPS.md)"
-# key -> review text (docs/RACE-PROPS.md); a missing key says no review
-REVIEW = {
-    "orc-chest": 'built only; renders reviewed 2026-12-28 by the building agent: front, side, rear and three-quarter views (closed and open) opened, no defect found that was left unfixed; the shelf and the rack are flat-shaded toy shapes without the painted softness of the sheet',
-    "orc-barrel": 'built only; renders reviewed 2026-12-28 by the building agent: front, side, rear and three-quarter views (closed and open) opened, no defect found that was left unfixed; the shelf and the rack are flat-shaded toy shapes without the painted softness of the sheet',
-    "orc-supply-shelf": 'built only; renders reviewed 2026-12-28 by the building agent: front, side, rear and three-quarter views (closed) opened, no defect found that was left unfixed; the shelf and the rack are flat-shaded toy shapes without the painted softness of the sheet',
-    "orc-barrel-rack": 'built only; renders reviewed 2026-12-28 by the building agent: front, side, rear and three-quarter views (closed) opened, no defect found that was left unfixed; the shelf and the rack are flat-shaded toy shapes without the painted softness of the sheet',
-}
+# the review text of an item is mod.REVIEW[<name>] in its race file (docs/RACE-PROPS.md); a missing key says no review
 
 
 def races():
@@ -71,6 +65,7 @@ def construct(mod, item):
         raise SystemExit(f"{item.name}: builder leaves {sorted(built.leaves)} differ from the item leaves {want}")
     for lf in item.leaves:
         K.check_leaf(lf)
+    K.check_leaves(item)
     return built
 
 
@@ -156,7 +151,7 @@ def build(mod, item, replace):
     for bx in item.boxes:
         b.col_box(bx.name, [v * S for v in bx.size], [v * S for v in bx.c], first)
     extra = dict(description=item.summary + ".", generator=GEN, pivot=PIVOT, max_triangles=3000,
-                 notes=f"Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. {mod.MATERIAL_NOTE}. Notes and review record: docs/RACE-PROPS.md.")
+                 notes=f"Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Material: {mod.MATERIAL_NOTE}. Notes and review record: docs/RACE-PROPS.md.")
     rep = L.finalize(b, extra, previews=False, replace=replace, trim=False)
     text, rows, swing = piece_text(mod, item, built)
     sp = L.REPO / "assets/specs" / f"{aid}.json"
@@ -170,12 +165,12 @@ def build(mod, item, replace):
                                  "the Leaf* meshes never collide (the server forces CanCollide and CanQuery false on them); the invisible stand-ins are never named Collider")
     spec["front"] = ("-Y in Blender (+Z in glTF). Studio front after import: " + K.FRONT_STUDIO + " UNVERIFIED (recorded for the Crown props, not yet measured on a race prop). " + item.front)
     spec["colour"] = {"method": "flat palette colour per face x tint x ambient occlusion in the vertex colour attribute Col (sRGB), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
-                      "material": f"{mod.MATERIAL_NOTE}", "glowMeshes": [], "studioStatus": STATUS + "; the vertex colour imports grey in Studio, set MeshPart.Color white"}
+                      "material": mod.MATERIAL_NOTE, "glowMeshes": [], "studioStatus": STATUS + "; the vertex colour imports grey in Studio, set MeshPart.Color white"}
     spec["exportVertexColor"] = True
     spec["provenance"] = ("procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, "
                           "nothing copied, traced or embedded)")
     spec["approval"] = "candidate - " + STATUS + "; no owner approval of the design is recorded"
-    spec["reviewStatus"] = REVIEW.get(f"{mod.RACE}-{item.name}", "built; renders not reviewed yet")
+    spec["reviewStatus"] = getattr(mod, "REVIEW", {}).get(item.name, "built; renders not reviewed yet")
     spec["wiring"] = {
         "key": key_of(mod, item), "dataFile": "tools/studio/race_props_data.luau", "frontStudio": K.FRONT_STUDIO, "frontStudioStatus": "UNVERIFIED",
         "openable": bool(rows), "kind": item.kind, "label": item.label,
@@ -193,7 +188,8 @@ def sidecar(mod, item):
     path = L.REPO / "assets/catalog/models" / f"{aid}.json"
     if path.exists():
         return
-    openable = "openable (lid)" if item.leaves else "search-only (no moving part)"
+    modes = sorted({lf.mode for lf in item.leaves})
+    openable = f"openable ({', '.join(modes)})" if item.leaves else "search-only (no moving part)"
     data = {"id": aid, "summary": item.summary + ".", "category": "prop", "realms": [mod.REALM], "tags": sorted({mod.RACE, "toy", "prop", "interior", *item.tags}), "ids": [],
             "placement": item.placement,
             "notes": (f"Pivot, front, collision stand-ins and Studio wiring: assets/specs/{aid}.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. "

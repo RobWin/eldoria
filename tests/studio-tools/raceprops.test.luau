@@ -139,7 +139,7 @@ for key, row in pairs(data.pieces) do
 		end
 	end
 end
-check("at least the four orc lids are covered", seen >= 2 * 2)
+check("lids and doors are covered", seen >= 2 * 4)
 
 -- the generated data equals the specs of the built props (same hinge numbers as the mesh)
 for key, row in pairs(data.pieces) do
@@ -209,6 +209,35 @@ check(
 )
 local bad, badErr = wire.apply(model, "orc-nothing", services)
 check("unknown piece refused", bad == false and badErr ~= nil)
+
+-- two door leaves: both found, none taken twice, equal angle, one OpenAngle
+local cup = data.pieces["dwarf-cupboard"]
+check(
+	"cupboard: two doors, equal angle, distinct names",
+	cup ~= nil
+		and #cup.leaves == 2
+		and cup.leaves[1].mode == "door"
+		and cup.leaves[2].mode == "door"
+		and cup.leaves[1].openAngle == cup.leaves[2].openAngle
+		and string.find(cup.leaves[1].mesh, cup.leaves[2].mesh, 1, true) == nil
+		and string.find(cup.leaves[2].mesh, cup.leaves[1].mesh, 1, true) == nil
+)
+local cupModel = Instance.new("Model")
+for _, name in { "env-dwarf-prop-cupboard | MOD cupboard", "env-dwarf-prop-cupboard | MOD Leaf Door Right", "env-dwarf-prop-cupboard | MOD Leaf Door Left" } do
+	local part = Instance.new("MeshPart")
+	part.Name = name
+	part.Parent = cupModel
+end
+box[1], box[2] = CFrame.new(0, 3, 0), v3(cup.bounds.size)
+local okCup, errCup = wire.apply(cupModel, "dwarf-cupboard", services)
+check("cupboard apply ok " .. tostring(errCup), okCup)
+check(
+	"cupboard: each door part wired once",
+	cupModel:FindFirstChild("LeafDoorLeft") ~= nil
+		and cupModel:FindFirstChild("LeafDoorRight") ~= nil
+		and cupModel:FindFirstChild("LeafDoorLeft"):GetAttribute("HingeSign") ~= nil
+		and cupModel:GetAttribute("OpenAngle") == 100
+)
 
 -- search-only pieces get no EldoriaOpenable
 local shelf = Instance.new("Model")

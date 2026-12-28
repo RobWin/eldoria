@@ -2,7 +2,7 @@
 
 Loot containers for the race interiors, built from code in the flat-colour toy style of the race kits. Status of every prop here: **built only**: not uploaded, not
 imported into Studio, not placed, not walk-tested; no owner approval of any design is recorded. The Studio front direction is **UNVERIFIED** (see below).
-Style reference is the owner's private orc design sheet (rows "Handel & Vorräte", "Dekoration & Innenausstattung"); nothing of it is stored here.
+Style reference is the owner's private design sheet of each race (orc: rows "Handel & Vorräte", "Dekoration & Innenausstattung"; dwarf: "Dekoration & Innenausstattung", "Handwerk & Lager"); nothing of it is stored here.
 
 ## Orc set (race_props_orc.py)
 
@@ -17,11 +17,32 @@ Style reference is the owner's private orc design sheet (rows "Handel & Vorräte
 Lids are separate meshes (`Leaf Lid`) whose Blender origin is the hinge; the lid of the chest and of the barrel hinges on the back edge and lifts its front edge.
 The kit's own `barrel()` and `loot-chest` builders are not used (they bake the lid into the body).
 
+## Dwarf set (race_props_dwarf.py)
+
+Palette: the side colours of `toy_dwarf_landscape.py` (branch claude/dwarf-landscape-kit, read only): stone, brown timber, dark iron, gold. The meshes use the shared white material
+`Toy orc | flat colour` (the exporter name; no dwarf material exists). Built w x d x h are the generator's measured studs.
+
+| Id | Built w x d x h (studs) | Moving part | Searchable |
+| --- | --- | --- | --- |
+| `env-dwarf-prop-chest` | 3.98 x 2.82 x 2.47 | `LeafLid`, 80 degrees | open the lid, then search |
+| `env-dwarf-prop-barrel` | 3.19 x 3.19 x 3.8 | `LeafLid`, 80 degrees | open the lid, then search |
+| `env-dwarf-prop-cupboard` | 4.1 x 2.55 x 5.05 | `LeafDoorLeft`, `LeafDoorRight`, 100 degrees each, swing to the front | open the doors, then search |
+| `env-dwarf-prop-forged-shelf` | 4.7 x 2.2 x 4.8 | none | search only |
+| `env-dwarf-prop-ore-crate` | 3.27 x 2.77 x 1.75 | none | search only |
+
+## Moving parts: rules for every race
+
+- A model has one mode (`lid`, `door` or `drawer`) and its turning leaves share one angle: the wiring tool takes `OpenAngle` once, from the first leaf. `race_props_core.check_leaves` enforces this.
+- A leaf name or mesh token never contains another one (`Leaf Door Left` / `Leaf Door Right`); the tool also skips a part that another leaf already took.
+- The open renders follow the mode: lid about X, door about Z with the free edge to the front, drawer sliding to the front (`race_props_preview.py` reads `wiring.leaves` of the spec).
+- At most 4 meshes per model, 3000 triangles per mesh. Per race file: `REVIEW` (review text per item name) and `MATERIAL_NOTE` (which material is used). Do not add other `race_props_*.py` helper files:
+  every such file is taken for a race (shared code goes into `race_props_core.py` or `race_props_geo.py`).
+
 ## Files
 
 - `tools/gen/race_props_core.py` (bpy-free): item schema, Blender to Studio frame, hinge signs, data text. `FRONT_STUDIO` is the one constant.
 - `tools/gen/race_props_geo.py`: stave barrel, plank lid disc, arched chest lid, jar (palette passed in).
-- `tools/gen/race_props_orc.py`: the orc items. A dwarf or elf worker adds `race_props_dwarf.py` / `race_props_elf.py` with `RACE`, `PREFIX`, `REALM`, `MATERIAL_NOTE`, `ITEMS`
+- `tools/gen/race_props_orc.py`: the orc items. The dwarf set is `race_props_dwarf.py`; an elf worker adds `race_props_elf.py` with `RACE`, `PREFIX`, `REALM`, `MATERIAL_NOTE`, `REVIEW`, `ITEMS`
   and builders only; `race_props.py` finds every `race_props_<race>.py`.
 - `tools/gen/race_props.py`: build, spec, sidecar (once) and the data file. `tools/gen/race_props_preview.py`: closed and open renders.
 - `tools/studio/race_props_data.luau` (generated, from the same hinge points as the mesh) and `tools/studio/wire_race_props.luau` (Studio tool, not shipped).
@@ -50,4 +71,4 @@ The meshes are authored with the front at Blender -Y. The data assumes the front
 ## Known limits
 
 Not checked: upload, Studio import (vertex colour imports grey: set MeshPart.Color white), the stand-in collision, the server registration, any walk test. The
-shelf and the rack are flat-shaded toy shapes; the black corner patches on chamfered blocks are shading of the kit's `cb` corners. The sacks keep their own collision from the kit layout.
+shelf and the rack are flat-shaded toy shapes; the black corner patches on chamfered blocks are shading of the kit's `cb` corners (not fixed; the dwarf props use lighter iron so they show less). The sacks keep their own collision from the kit layout.

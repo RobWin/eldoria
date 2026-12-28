@@ -27,6 +27,8 @@ RACE = "orc"
 PREFIX = "env-orc-prop-"
 REALM = "orc"
 MATERIAL_NOTE = "material name 'Toy orc | flat colour' (the orc kit material, white; colour in the vertex attribute Col)"
+_R = "built only; renders reviewed 2026-12-28 by the building agent: front, side, rear and three-quarter views ({}) opened, no defect found that was left unfixed; the shelf and the rack are flat-shaded toy shapes without the painted softness of the sheet"
+REVIEW = {"chest": _R.format("closed and open"), "barrel": _R.format("closed and open"), "supply-shelf": _R.format("closed"), "barrel-rack": _R.format("closed")}
 CLAY = [LEATHER, mul(LEATHER, 0.92), mul(LEATHERD, 1.25)]
 
 

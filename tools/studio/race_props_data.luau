@@ -13,6 +13,53 @@ return {
 	front = "-Z",
 	frontVector = { 0, 0, -1 },
 	pieces = {
+		["dwarf-chest"] = {
+			asset = "env-dwarf-prop-chest", race = "dwarf", kind = "chest", label = "Truhe", openable = true,
+			bounds = { size = { 3.98, 2.474, 2.822 }, center = { 0, 1.227, -0.086 } }, backSwing = 0.56,
+			leaves = {
+				{ name = "LeafLid", mesh = "Leaf Lid", mode = "lid", hinge = { 0, 1.5, 1.1 }, edge = { 0, 1.5, -1.15 }, axis = "x", sign = 1, openAngle = 80 },
+			},
+			stand = {
+				{ name = "body", size = { 3.6, 2.25, 2.5 }, center = { 0, 1.125, 0 } },
+			},
+		},
+		["dwarf-barrel"] = {
+			asset = "env-dwarf-prop-barrel", race = "dwarf", kind = "barrel", label = "Fass", openable = true,
+			bounds = { size = { 3.185, 3.8, 3.185 }, center = { 0, 1.9, 0 } }, backSwing = 0.04,
+			leaves = {
+				{ name = "LeafLid", mesh = "Leaf Lid", mode = "lid", hinge = { 0, 3.2, 1.25 }, edge = { 0, 3.2, -1.25 }, axis = "x", sign = 1, openAngle = 80 },
+			},
+			stand = {
+				{ name = "barrel", size = { 3, 3.52, 3 }, center = { 0, 1.76, 0 } },
+			},
+		},
+		["dwarf-cupboard"] = {
+			asset = "env-dwarf-prop-cupboard", race = "dwarf", kind = "cupboard", label = "Schrank", openable = true,
+			bounds = { size = { 4.1, 5.05, 2.554 }, center = { 0, 2.525, -0.177 } }, backSwing = 0,
+			leaves = {
+				{ name = "LeafDoorLeft", mesh = "Leaf Door Left", mode = "door", hinge = { 2.02, 2.75, -1.1 }, edge = { 0.03, 2.75, -1.1 }, axis = "y", sign = -1, openAngle = 100 },
+				{ name = "LeafDoorRight", mesh = "Leaf Door Right", mode = "door", hinge = { -2.02, 2.75, -1.1 }, edge = { -0.03, 2.75, -1.1 }, axis = "y", sign = 1, openAngle = 100 },
+			},
+			stand = {
+				{ name = "body", size = { 4.1, 5.2, 2.2 }, center = { 0, 2.6, 0 } },
+			},
+		},
+		["dwarf-forged-shelf"] = {
+			asset = "env-dwarf-prop-forged-shelf", race = "dwarf", kind = "shelf", label = "Schmiederegal", openable = false,
+			bounds = { size = { 4.7, 4.8, 2.2 }, center = { 0, 2.4, 0 } }, backSwing = 0,
+			leaves = { },
+			stand = {
+				{ name = "shelf", size = { 4.4, 4.8, 1.9 }, center = { 0, 2.4, 0 } },
+			},
+		},
+		["dwarf-ore-crate"] = {
+			asset = "env-dwarf-prop-ore-crate", race = "dwarf", kind = "crate", label = "Erzkiste", openable = false,
+			bounds = { size = { 3.272, 1.75, 2.769 }, center = { -0.016, 0.865, -0.036 } }, backSwing = 0,
+			leaves = { },
+			stand = {
+				{ name = "crate", size = { 3, 2, 2.4 }, center = { 0, 1, 0 } },
+			},
+		},
 		["orc-chest"] = {
 			asset = "env-orc-prop-chest", race = "orc", kind = "chest", label = "Truhe", openable = true,
 			bounds = { size = { 4.2, 2.602, 2.84 }, center = { 0, 1.291, -0.145 } }, backSwing = 0.7,
