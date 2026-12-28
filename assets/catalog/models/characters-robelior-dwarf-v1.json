@@ -23,7 +23,7 @@
   ],
   "usage": {
     "characters": [
-      "DwarfOutlaw enemies and Dwarf players (src/server/FigureLibrary.luau, src/server/RobeliorRaceFigureManifest.luau); wired in code, not walk-tested"
+      "DwarfOutlaw enemies and Dwarf players (src/server/FigureLibrary.luau, src/server/RobeliorRaceFigureManifest.luau) and the Dwarf preview on the race selection screen; wired in code, not walk-tested"
     ]
   },
   "specMissing": true,

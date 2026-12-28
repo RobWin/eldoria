@@ -121,8 +121,8 @@ local function resolveRemovals(raceId, pieceName, folderName, replaces)
 	return names, unknown
 end
 
--- Uploaded comic-style Human figure for the race-selection screen only. The folder exists at once, the asset loads in
--- the background; never stops this script.
+-- The figures the players wear, as finished models for the race-selection screen. The folder exists at once, each race
+-- follows in the background when FigureLibrary has built it; never stops this script.
 do
 	local ok, err = pcall(function()
 		require(script.Parent.PreviewFigurePublisher).start()

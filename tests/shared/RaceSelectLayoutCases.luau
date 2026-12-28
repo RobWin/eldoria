@@ -431,6 +431,12 @@ local cases: { Case } = {
 					check(pixelsTall <= layout.viewH * 0.85, viewport.name .. ": headroom above the figure")
 				end
 			end
+			-- A wide figure (the dwarf holds his arms out) moves the camera back where the region is narrow.
+			local region = { x = 0, y = 0, w = 373, h = 599 }
+			local normal = L.figureCamera(1024, 768, region, 5.3, 40)
+			local wide = L.figureCamera(1024, 768, region, 5.3, 40, 4.7)
+			check(math.abs(wide.distance / normal.distance - 4.7 / (5.3 * 0.75)) < 1e-6, "wide figure")
+			check(L.figureCamera(1024, 768, region, 5.3, 40, 1).distance == normal.distance, "narrow figure")
 			local bad = L.figureCamera(0 / 0, nil, { x = 0, y = 0, w = 0, h = 0 }, -1, "x")
 			check(bad.distance >= 1 and bad.right == bad.right and bad.up == bad.up, "bad input stays finite")
 		end,

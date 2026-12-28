@@ -449,11 +449,10 @@ Uploaded as Model assets (owner approved, moderation Approved). Concept drafts, 
 
 ## Race selection preview figure (2026-12-27)
 
-Comic-style Human figure shown only as the Human preview and portrait on the race selection screen (the other races are
-unchanged; the in-game male Human wears the Robelior modular kit since PR 470, a different set of assets). Current: v4,
-source `robelior_figure_human_m-v4-20261227.glb`, creator user Rbrtwnklr (userId 12232298137). v2 (source
-`robelior_figure_human_m-v2-20261227.glb`, uploaded 2026-12-27) is superseded and no longer referenced in `src`. Published by `src/server/PreviewFigurePublisher.luau`, rules in
-`src/shared/Eldoria/PreviewFigures.luau`.
+No longer used: since 2026-12-28 the race selection screen shows, for all four races, the figures the players wear
+(`FigureLibrary.previewModel`, published by `src/server/PreviewFigurePublisher.luau`; ids under "Robelior human kit" and
+"Robelior ready-made figures"). Before that, this comic-style figure was the Human preview only. Last version: v4, source `robelior_figure_human_m-v4-20261227.glb`, creator user Rbrtwnklr (userId 12232298137). v2 (source
+`robelior_figure_human_m-v2-20261227.glb`, uploaded 2026-12-27) was superseded by v4. Neither is referenced in `src`.
 
 | Upload | Type | Asset id | Moderation |
 |---|---|---|---|

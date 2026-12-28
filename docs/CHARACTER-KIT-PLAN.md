@@ -121,7 +121,7 @@ bodyVariants, slots, skinTones, presets) and `KitManifestRobeliorHumanMKnight.lu
   studs above the floor (`CAPE_HEM`), whatever the leg length. The leg multiples of elf, dwarf and orc apply to the human legs, so their drafts grew too.
 - **Upload copies:** `kit_robelior_human_m_base-v4-20261227.glb`, `kit_robelior_human_m_knight-v4-20261227.glb` and the ready-made figure
   `robelior_figure_human_m-v4-20261227.glb` with a `.json` (`export_robelior_figure.py`) replace v1 to v3 (v4: closed red hair, cape lion in the middle of the cape,
-  wholly on the lower cape piece). The v4 kit files are uploaded and used in game (base 125711025222852, knight 101360452151432) and supersede v3; the v4 ready-made figure (74985343308308) is used only as the race selection preview; the uploaded v2 figure is superseded.
+  wholly on the lower cape piece). The v4 kit files are uploaded and used in game (base 125711025222852, knight 101360452151432) and supersede v3; the ready-made figures v4 (74985343308308) and v2 are superseded and not used, the race selection preview is built from the kit.
 - **Shoulders, thighs, cape:** the pauldrons are layered (dome, rim sweeps, a second gold arch with rivets, an inner steel ring) with corner studs (gold
   brackets with a rivet); the left thigh carries two steel plates with gold frames (a lower and an upper lame); the cape has a rolled collar with a
   darker lining roll behind the neck and gold leaf-and-scroll ornaments along the hem (one large, four small). All are rigid parts.

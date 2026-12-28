@@ -267,7 +267,7 @@ RaceSelectLayout.PORTRAIT_PITCH_DEGREES = 8
 
 -- Camera of the hall (a pinhole camera looking along the hall's depth axis, tilted down by `pitch` degrees
 -- on portrait views and never turned sideways; eyeHeight is the camera height in studs): the distance
--- at which a figure of figureHeight studs (width about 0.75 of it) fills `region`, and the camera-space
+-- at which a figure of figureHeight studs (figureWidth wide, at least 0.75 of the height) fills `region`, and the camera-space
 -- offsets (right, up, studs at that distance) of the figure centre so that it appears in the middle of
 -- `region` on a view of viewW x viewH pixels. fov is the vertical field of view in degrees.
 function RaceSelectLayout.figureCamera(
@@ -275,7 +275,8 @@ function RaceSelectLayout.figureCamera(
 	viewH: any,
 	region: Rect,
 	figureHeight: any,
-	fov: any
+	fov: any,
+	figureWidth: any?
 ): FigureCamera
 	local vw = if finite(viewW) and (viewW :: number) > 0
 		then viewW :: number
@@ -291,7 +292,11 @@ function RaceSelectLayout.figureCamera(
 	local regionW = math.max(1, region.w)
 	local regionH = math.max(1, region.h)
 	local byHeight = height * 1.06 * vh / (2 * half * regionH)
-	local byWidth = height * 0.75 * 1.06 * vh / (2 * half * regionW)
+	local width = height * 0.75
+	if finite(figureWidth) then
+		width = math.max(width, figureWidth :: number)
+	end
+	local byWidth = width * 1.06 * vh / (2 * half * regionW)
 	local distance = math.max(byHeight, byWidth, 1)
 	local cx = region.x + region.w / 2
 	local cy = region.y + region.h / 2

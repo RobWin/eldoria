@@ -611,10 +611,12 @@ function RaceSelectHall.aim(
 	camera: Camera,
 	view: Vector2,
 	region: RaceSelectLayout.Rect,
-	figureHeight: number
+	figureHeight: number,
+	figureWidth: number?
 )
 	camera.FieldOfView = RaceSelectHall.FIELD_OF_VIEW
-	local framing = RaceSelectLayout.figureCamera(view.X, view.Y, region, figureHeight, camera.FieldOfView)
+	local framing =
+		RaceSelectLayout.figureCamera(view.X, view.Y, region, figureHeight, camera.FieldOfView, figureWidth)
 	local target = Vector3.new(0, figureHeight / 2, 0)
 	-- Facing +Z, pitched down by framing.pitch; never turned sideways.
 	local turned = CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, 1))
