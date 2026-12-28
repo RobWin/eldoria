@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 local player = Players.LocalPlayer
 
 local function build()
@@ -58,6 +59,25 @@ local function build()
 		valueScale = 1,
 	})
 	bar.frame.Visible = false
+
+	-- Touch: the heal button (EldoriaTouchHud) replaces the key hint, the bar stands above the vitals.
+	local function place()
+		local touch = EldoriaInput.mode() == "touch"
+		hint.Visible = not touch
+		if touch then
+			local rect = UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).healingUse
+			bar.frame.AnchorPoint = Vector2.zero
+			bar.frame.Position = UDim2.fromOffset(rect.x, rect.y)
+			bar.frame.Size = UDim2.fromOffset(rect.w, rect.h)
+		else
+			bar.frame.AnchorPoint = Vector2.new(0.5, 1)
+			bar.frame.Position = UDim2.new(0.5, 0, 1, -130)
+			bar.frame.Size = UDim2.fromOffset(240, 18)
+		end
+	end
+	place()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	EldoriaInput.onChanged(place)
 
 	local frameConnection = nil
 

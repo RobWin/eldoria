@@ -1,0 +1,31 @@
+{
+  "id": "env-toyorc-log-fallen",
+  "summary": "Fallen dead trunk with branch stubs, torn roots at one end and a pale broken end.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "dead",
+    "landscape",
+    "log",
+    "orc",
+    "toy",
+    "wood"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "104137515884078",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "ash or rock ground",
+    "maxSlopeDeg": 20,
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-log-fallen.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested."
+}

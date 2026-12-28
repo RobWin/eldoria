@@ -1,0 +1,37 @@
+{
+  "id": "env-toyorc-rampart-broken",
+  "summary": "Breached fortress wall: both ends keep the walkway, the middle has collapsed into a rubble gap 6.5 wide, broken beams and scorch marks.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "basalt",
+    "fortress",
+    "landscape",
+    "modular",
+    "orc",
+    "rampart",
+    "ruin",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "109914156964869",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground or flattened rock plateau on the 16 stud grid",
+    "maxSlopeDeg": 2,
+    "goesWith": [
+      "env-toyorc-rampart-straight",
+      "env-toyorc-rampart-tower",
+      "env-toyorc-rampart-gatehouse",
+      "env-toyorc-rampart-stairs",
+      "env-toyorc-platform"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-rampart-broken.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested."
+}

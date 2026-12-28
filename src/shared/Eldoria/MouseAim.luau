@@ -21,6 +21,26 @@ function MouseAim.shouldLockCursor(
 	return mouseAimInput and not altHeld and not anyPanelVisible
 end
 
+-- How the player controls the game, from the name of UserInputService.PreferredInput. A device without a mouse that
+-- reports a keyboard counts as touch: there is no mouse to aim with.
+function MouseAim.mode(preferredInput: string, mouseEnabled: boolean): string
+	if string.find(preferredInput, "Gamepad", 1, true) then
+		return "gamepad"
+	elseif preferredInput == "KeyboardAndMouse" and mouseEnabled then
+		return "mouse"
+	end
+	return "touch"
+end
+
+-- Whether a cast, throw or shot may aim at the screen centre: with a mouse only while the cursor is locked, with
+-- gamepad and touch (no cursor) while no panel is open.
+function MouseAim.aimReady(mode: string, altHeld: boolean, anyPanelVisible: boolean): boolean
+	if mode == "mouse" then
+		return MouseAim.shouldLockCursor(true, altHeld, anyPanelVisible)
+	end
+	return not anyPanelVisible
+end
+
 -- Look speed while the cursor is locked for mouse aim (issue #200). Roblox's own menu setting is a
 -- separate layer and is never written; this only scales the mouse delta while we hold the lock.
 MouseAim.LOCKED_LOOK_SENSITIVITY = 0.5

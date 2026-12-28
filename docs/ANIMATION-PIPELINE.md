@@ -25,7 +25,7 @@ archive is executed; extraction refuses `..`, absolute paths and symlinks.
 ## Convert and preview
 
     mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
-        --python tools/anim/convert.py -- [--suggest] [--only harvest.chop]
+        --python tools/anim/convert.py -- [--suggest] [--only harvest.chop,reaction.knockback]
     sh tools/anim/preview_all.sh OUTDIR     # or dump_clip.luau + preview.py per clip
 
 `convert.py` re-checks licence, record, sha256 and the table for every source used, samples the action over the job's
@@ -39,8 +39,8 @@ frame red) from the module as PoseSample reads it; look at them (arms and wrists
 
 1. Make sure the source is in `fetch.SOURCES` and fetched (or add a row after reviewing licence and bytes).
 2. Add a job to `assets/animations/jobs.json`: `source`, `profile`, `file` (relative to the archive root), `clip`,
-   `frameRange` (source frames), `category` (`harvest`, `movement`, `combat` or `shield`), `loop`, `markers` (harvest: `GatheringImpact` and `End`; movement:
-   `End` only; combat: `TrailOn`, `Hit`, `TrailOff`, `End` plus a `grip`, see Combat clips; shield: `End` only, mandatory `weaponType`, no `grip`, no `rmFile`, see Shield clips; source frames, `End` = range end). A loop job (`loop: true`) also needs `rmFile`, see Loop clips.
+   `frameRange` (source frames), `category` (`harvest`, `movement`, `combat`, `shield`, `enemy`, `reaction` or `attack`), `loop`, `markers` (harvest: `GatheringImpact` and `End`; movement:
+   `End` only; combat: `TrailOn`, `Hit`, `TrailOff`, `End` plus a `grip`, see Combat clips; shield: `End` only, mandatory `weaponType`, no `grip`, no `rmFile`, see Shield clips; enemy: `End`, attacks also `Impact`, see Enemy clips; reaction: `End`, optional `Impact`, no grip; attack: `Impact` + `End` (a recovery `...Rec`: `End` only), no grip, see Reaction and sword clips; source frames, `End` = range end). A loop job (`loop: true`) also needs `rmFile`, see Loop clips.
 3. `--suggest` for the range/impact, convert, preview, then add the id to `AnimationRegistry` (clip module, markers) and
    `harvestIds` if it is a harvest kind, update the notices, and raise `EXPECTED_CACHE_FREE` in `tests/run.py` only if you
    added cache-free tests.
@@ -111,6 +111,56 @@ clips yet (pipeline data only). Measured left arm: idle holds a guard (upper arm
 constant); the one-shot starts from the relaxed arm (ry 0, rz -18), raises the guard to ry -109 at 0.17 s, holds ~0.3 s and lowers
 by 0.83 s, so it reads as raise-and-hold block, not a forward bash, and does not start from the idle guard pose.
 
+## Enemy clips
+
+`enemy.*` clips are pipeline data for humanoid enemies; the pipeline does not wire them into the game. The client plays them
+on the enemy rigs (`EldoriaEnemyClips`), which exist only with the switch `EldoriaEnemyRigs` ([ENEMY-AI.md](ENEMY-AI.md)):
+it **ships off**, and visibility in a published place is **not yet verified**. Non-undead enemies reuse
+`movement.idle` and `movement.walk`. Rules (`validate_enemy_job`): no `grip`; loops follow the movement loop rules (`rmFile`,
+`loopTolerance`, `End` only); one-shots carry `End`, and an id ending in "attack" must also have `Impact` inside the range.
+`Impact` is the sample in which the striking right hand is furthest forward (a test recomputes it). It is a visual cue: damage and its time stay with the server.
+
+UAL2 keeps a swing and its return in two actions, so an enemy one-shot may name a `recovery` (`clip`, `frameRange`) of the same
+file. It is appended after `frameRange`; the run fails when the two poses do not meet within `loopTolerance`. `End` in
+`jobs.json` stays the end of `frameRange`; in the module it is the end of the recovery.
+
+| id | source clip | loop | Impact (s) | End (s) | speed (studs/s) |
+| --- | --- | --- | --- | --- | --- |
+| enemy.zombieIdle | UAL2 Zombie_Idle_Loop | yes | - | 1.3333 | 0 |
+| enemy.zombieWalk | UAL2 Zombie_Walk_Fwd_Loop | yes | - | 1.3333 | 2.213 |
+| enemy.zombieAttack | UAL2 Zombie_Scratch | no | 0.6 | 1.8 | - |
+| enemy.attack | UAL2 Sword_Regular_A + Sword_Regular_A_Rec | no | 0.2333 | 1.4 | - |
+| enemy.hit | UAL1 Hit_Chest | no | - | 0.3333 | - |
+
+The attack starts and ends in its own guard pose and `enemy.hit` does not return to its start pose, so playback must blend in and out.
+
+## Reaction and sword clips
+
+`reaction.*` and `attack.*` (UAL1/UAL2, in place, one-shots, no `rmFile`, no `recovery`, profile `quaternius_ual_to_r15.json`) are
+player-side pipeline data; nothing plays them yet. `validate_reaction_job`: no `grip`, markers `End` plus an optional `Impact` inside
+the range. `validate_attack_job` adds: a swing needs `Impact` (right hand furthest forward, a test recomputes it, a visual cue only),
+a recovery (id ends in `Rec`) has `End` only. `--only a,b,c` converts just those jobs and merges their manifest entries by id.
+The registry layer `REACTION_PRIORITY` (110) is PROVISIONAL (above the melee layer, decided when playback is wired in).
+
+| id | source clip | Impact (s) | End (s) |
+| --- | --- | --- | --- |
+| reaction.hitChest (player twin of enemy.hit) | UAL1 Hit_Chest | - | 0.3333 |
+| reaction.hitHead | UAL1 Hit_Head | - | 0.4333 |
+| reaction.knockback | UAL2 Hit_Knockback | - | 0.8333 |
+| reaction.getUp | UAL2 LayToIdle | - | 1.5333 |
+| reaction.shieldBreak | UAL2 Idle_Shield_Break | - | 1.0667 |
+| reaction.swordBlock | UAL2 Sword_Block | - | 1.2333 |
+| attack.swordA / swordARec | UAL2 Sword_Regular_A / _A_Rec | 0.2333 / - | 0.4333 / 0.9667 |
+| attack.swordB / swordBRec | UAL2 Sword_Regular_B / _B_Rec | 0.2333 / - | 0.5333 / 1.0333 |
+| attack.swordC | UAL2 Sword_Regular_C (no Rec in the pack) | 0.6667 | 2.0 |
+
+The UAL skeleton has no weapon bone, so there is no blade or grip check for the sword clips (block and cuts): a sword in the
+hand was NOT verified against them; the R15 right-hand pose is retargeted from the hand bone alone. Knockback: the in-place clip
+keeps the body at the origin; the root-motion twin travels 3.0 m (about 6.3 studs) backward in 0.83 s, which the game would have to
+add itself. Feet drift 2 to 2.9 studs from the pelvis in the knockback, get-up and the cuts (steps and lunges that the stripped root
+motion no longer carries), so playback must move the character or accept foot slide. `getUp` and `knockback` raise the pelvis by
+0.64 and 0.46 studs (sole clamp), the lying poses were not looked at.
+
 ## Library sword cuts
 
 Off by default. To switch them on, set the attribute `EldoriaLibraryCombat` (boolean) of ServerStorage to true, in Studio before
@@ -159,7 +209,9 @@ the same id is ignored until the run reached 90% of its duration (`AnimationRegi
 
 Only sources whose own licence file inside the archive says CC0 produce committed files. Every source has a section in
 `THIRD-PARTY-NOTICES.md` naming exactly the modules derived from it (KayKit: HarvestMine and the three Combat* modules; Quaternius UAL2: HarvestChop,
-HarvestGather; Quaternius UAL1: the seven Movement* modules). The web page of a store is not the licence. Quaternius also publishes a general text at
+HarvestGather, the two Shield* modules, EnemyZombieIdle, EnemyZombieWalk, EnemyZombieAttack, EnemyAttack, ReactionKnockback, ReactionGetUp,
+ReactionShieldBreak, ReactionSwordBlock and the five AttackSword* modules; Quaternius UAL1: the seven Movement* modules, EnemyHit,
+ReactionHitChest and ReactionHitHead). The web page of a store is not the licence. Quaternius also publishes a general text at
 quaternius.com/license.html; the file in the archive is what is checked and cited.
 
 ## Tests
@@ -187,6 +239,9 @@ cache-free tests ran.
 - Foot slide/centre drift (0.1-0.2 studs) is measured, not corrected. The mine clip keeps the source hold after the hit.
 - A native AnimationTrack would replicate; these procedural clips are played per client from the counter attribute.
 
+- Reaction and sword clips (`reaction.*`, `attack.*`): not played in Studio and not previewed; no grip check (no weapon bone in the UAL);
+  knockback travel and foot drift see Reaction and sword clips.
+
 ## Coverage
 
 | Category | Have | Missing |
@@ -195,7 +250,8 @@ cache-free tests ran.
 | Melee | procedural poses in `MeleePoseData` (not from this pipeline); converted sword chop, diagonal and horizontal slice (KayKit, played with the switch `EldoriaLibraryCombat`, default off) | converted axe/heavy attacks, stab, blocks, parries |
 | Ranged | procedural bow and throw poses | spell casts, crossbow, reload |
 | Movement | procedural `MovementPose` (crouch, stance, block, roll); converted idle, walk, jog, sprint, jump start, fall, land (UAL1, played with the switch `EldoriaLibraryMovement`, default off) | crouch, swim, climb, roll, strafe/backward variants |
-| Reactions | none | hit reactions, stagger, death, knockdown |
+| Reactions | converted but not played: hit chest/head, knockback, get up, shield break, sword block (UAL1/2) | wiring, death, stagger |
+| Enemies (humanoid) | converted undead idle, walk and claw attack, weapon attack (UAL2), hit reaction (UAL1); idle and walk of the Movement row for the others | death, stagger, run, ranged and heavy attacks |
 | Interaction | none | open door/chest, loot, pick up item, use lever, craft at bench |
 | Social | none | emotes, wave, sit, greet |
 | NPC/creature | none | animals, goblin, mount |

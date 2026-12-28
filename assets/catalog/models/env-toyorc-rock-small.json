@@ -1,0 +1,30 @@
+{
+  "id": "env-toyorc-rock-small",
+  "summary": "Cluster of chunky faceted violet-grey rocks with pebbles.",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "basalt",
+    "landscape",
+    "orc",
+    "rock",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "115552879409657",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "ash or rock ground",
+    "maxSlopeDeg": 20,
+    "density": {
+      "per100x100": 4
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-rock-small.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested."
+}

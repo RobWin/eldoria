@@ -1,0 +1,33 @@
+{
+  "id": "env-toyorc-spike-row",
+  "summary": "Low row of outward leaning pale-tipped stakes tied to a ground log.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "defence",
+    "fence",
+    "landscape",
+    "orc",
+    "spikes",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "122135476268348",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground, fence line",
+    "maxSlopeDeg": 5,
+    "goesWith": [
+      "env-toyorc-palisade-straight",
+      "env-toyorc-palisade-corner",
+      "env-toyorc-palisade-gate"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-spike-row.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested."
+}

@@ -14,12 +14,15 @@
 	pace    factors on the walk speed: patrol, chase
 	moves   move id (EnemyMoves) -> how often it is chosen
 	combo   chance of another blow right after one
+	combos  what then follows: lists of moves (EnemyMoves) with a weight; without it one quick blow
 	knock   factor on how far a hit pushes it (KnockbackRules), 1 = as usual, 0 = never; a boss is never pushed
 	formation  how a group led by this enemy stands around its target (EnemySquad)
 	calls   warns its camp; voice: whose words it uses (Loc "enemy.<voice>.<bark>"), nil = it does not speak
 	duties  what the members of a camp do while nothing happens, by number
 	phases  bosses only: from this health fraction on, these fields change
 ]]
+
+local EnemyMoves = require(script.Parent.EnemyMoves)
 
 local EnemyPersonalities = {}
 
@@ -28,6 +31,7 @@ export type Phase = {
 	moves: { [string]: number }?,
 	pace: number?,
 	combo: number?,
+	combos: { EnemyMoves.Combo }?,
 	aggression: number?,
 	rally: boolean?,
 }
@@ -45,6 +49,7 @@ export type Personality = {
 	pace: { patrol: number, chase: number },
 	moves: { [string]: number },
 	combo: number,
+	combos: { EnemyMoves.Combo }?,
 	knock: number,
 	formation: string,
 	calls: boolean,
@@ -81,6 +86,12 @@ local function personality(fields: any): Personality
 			out[key] = value
 		end
 	end
+	-- A mistake in the data stops here, not in the middle of a fight.
+	local problem = EnemyMoves.problem(out.moves, out.combos)
+	for _, phase in ipairs(out.phases) do
+		problem = problem or EnemyMoves.problem(phase.moves, phase.combos)
+	end
+	assert(not problem, problem)
 	return out
 end
 
@@ -92,6 +103,11 @@ EnemyPersonalities.byTemplate = {
 		flees = 0.2,
 		moves = { strike = 4, quick = 2, heavy = 1, feint = 2 },
 		combo = 0.25,
+		combos = {
+			{ weight = 3, moves = { "quick", "quick" } },
+			{ weight = 2, moves = { "strike", "quick" } },
+			{ weight = 1, moves = { "heavy" } },
+		},
 		formation = "pincer",
 		calls = true,
 		voice = "human",
@@ -106,6 +122,10 @@ EnemyPersonalities.byTemplate = {
 		pace = { chase = 1.3 },
 		moves = { strike = 3, heavy = 3, charge = 2 },
 		combo = 0.2,
+		combos = {
+			{ weight = 3, moves = { "strike" } },
+			{ weight = 2, moves = { "heavy" } },
+		},
 		formation = "swarm",
 		calls = true,
 		voice = "orc",
@@ -120,6 +140,10 @@ EnemyPersonalities.byTemplate = {
 		pace = { patrol = 0.45, chase = 1.1 },
 		moves = { strike = 3, heavy = 2, sweep = 2 },
 		combo = 0.1,
+		combos = {
+			{ weight = 2, moves = { "sweep" } },
+			{ weight = 1, moves = { "strike" } },
+		},
 		formation = "line",
 		calls = true,
 		voice = "dwarf",
@@ -135,6 +159,11 @@ EnemyPersonalities.byTemplate = {
 		pace = { patrol = 0.55, chase = 1.35 },
 		moves = { quick = 4, feint = 3, strike = 1 },
 		combo = 0.35,
+		combos = {
+			{ weight = 3, moves = { "quick", "quick" } },
+			{ weight = 2, moves = { "quick", "strike" } },
+			{ weight = 1, moves = { "sweep" } },
+		},
 		formation = "encircle",
 		voice = "elf",
 		duties = { "patrol", "sentry", "patrol", "wander" },
@@ -149,6 +178,10 @@ EnemyPersonalities.byTemplate = {
 		pace = { chase = 1.35 },
 		moves = { strike = 3, quick = 3 },
 		combo = 0.15,
+		combos = {
+			{ weight = 3, moves = { "quick" } },
+			{ weight = 1, moves = { "quick", "strike" } },
+		},
 		formation = "swarm",
 		calls = true,
 		voice = "goblin",
@@ -194,6 +227,11 @@ EnemyPersonalities.byTemplate = {
 		keep = 8,
 		pace = { patrol = 0.4, chase = 1.05 },
 		moves = { strike = 3, heavy = 2 },
+		combo = 0.15,
+		combos = {
+			{ weight = 2, moves = { "strike" } },
+			{ weight = 1, moves = { "heavy" } },
+		},
 		formation = "line",
 		duties = { "sentry", "patrol", "patrol", "sentry" },
 	}),
@@ -249,6 +287,28 @@ EnemyPersonalities.byTemplate = {
 		moves = { strike = 2, heavy = 2, sweep = 2 },
 		knock = 0.4,
 		formation = "solo",
+	}),
+	-- Slow and heavy: walks up and flattens whatever stands there. Never runs.
+	CaveTroll = personality({
+		senses = { fov = 130, hearing = 30, memory = 10, reaction = 0.9 },
+		drives = { aggression = 0.8, patience = 0.3, caution = 0.05, courage = 1, teamwork = 0.2 },
+		keep = 10,
+		pace = { patrol = 0.45, chase = 1.15 },
+		moves = { heavy = 3, sweep = 2, strike = 2 },
+		knock = 0.4,
+		formation = "solo",
+		duties = { "sentry", "wander" },
+	}),
+	-- Champion: lowers the horns and charges, then keeps swinging. Never runs.
+	Minotaur = personality({
+		senses = { fov = 150, hearing = 32, memory = 14, reaction = 0.6 },
+		drives = { aggression = 0.9, patience = 0.2, caution = 0.1, courage = 1, teamwork = 0.3 },
+		keep = 14,
+		pace = { chase = 1.25 },
+		moves = { charge = 4, heavy = 2, strike = 2 },
+		knock = 0.4,
+		formation = "solo",
+		duties = { "sentry", "patrol" },
 	}),
 	ForestGuardian = personality({
 		senses = { fov = 180, near = 16, hearing = 40, memory = 10, reaction = 0.8 },
@@ -348,6 +408,7 @@ function EnemyPersonalities.inPhase(base: Personality, phase: number): Personali
 		local change = base.phases[index]
 		out.moves = change.moves or out.moves
 		out.combo = change.combo or out.combo
+		out.combos = change.combos or out.combos
 		out.drives.aggression = change.aggression or out.drives.aggression
 		out.pace.chase = base.pace.chase * (change.pace or out.pace.chase / base.pace.chase)
 	end

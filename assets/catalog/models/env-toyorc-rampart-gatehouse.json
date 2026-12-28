@@ -1,0 +1,37 @@
+{
+  "id": "env-toyorc-rampart-gatehouse",
+  "summary": "Fortress gatehouse, three cells wide: basalt gate towers with timber crowns, black arch 12 wide, two giant horns and a tusked skull over the gate, large red banners, fire bowls, raised portcullis; walkway runs through at 16.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "banner",
+    "fire",
+    "fortress",
+    "gate",
+    "landscape",
+    "modular",
+    "orc",
+    "rampart",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "113775807099427",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground or flattened rock plateau on the 16 stud grid",
+    "maxSlopeDeg": 2,
+    "goesWith": [
+      "env-toyorc-rampart-straight",
+      "env-toyorc-rampart-tower",
+      "env-toyorc-rampart-stairs",
+      "env-toyorc-platform"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-rampart-gatehouse.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested."
+}

@@ -1,0 +1,37 @@
+{
+  "id": "env-toyorc-tent-small",
+  "summary": "Small ridge tent of ragged dark red hides over crossed poles, bone tips, skull at the gable, open front with tied back flaps, bed roll inside.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "camp",
+    "cloth",
+    "landscape",
+    "orc",
+    "tent",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "132687674463557",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ash or earth ground",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toyorc-campfire",
+      "env-toyorc-crate-stack",
+      "env-toyorc-weapon-rack"
+    ],
+    "density": {
+      "per100x100": 3
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-tent-small.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested."
+}

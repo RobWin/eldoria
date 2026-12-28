@@ -31,6 +31,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local HideoutBuild = require(Eldoria:WaitForChild("HideoutBuild")) :: any
 local HouseGrassRegion = require(Eldoria:WaitForChild("HouseGrassRegion")) :: any
+local FallDamage = require(script.Parent.FallDamage)
 local HideoutRules = require(script.Parent.HideoutRules)
 local HideoutModelRules = require(Eldoria:WaitForChild("HideoutModelRules")) :: any
 
@@ -84,15 +85,17 @@ function HideoutBuilder.new(deps: any)
 	local function clearFootprint(stage: string, origin: Vector3)
 		local target = landingAt(origin) + Vector3.new(0, 3.5, 0)
 		for _, other in ipairs(Players:GetPlayers()) do
-			local root = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
-			if root and root:IsA("BasePart") then
+			local character = other.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			if character and root and root:IsA("BasePart") then
 				local d = root.Position - origin
 				if
 					HideoutBuild.contains(stage, d.X, d.Z, MOVE_MARGIN)
 					and d.Y > -20
 					and d.Y < MOVE_HEIGHT
 				then
-					(other.Character :: Model):PivotTo(target)
+					FallDamage.moved(character)
+					character:PivotTo(target)
 				end
 			end
 		end
@@ -313,6 +316,7 @@ function HideoutBuilder.new(deps: any)
 					params
 				)
 				if #hits > 0 then
+					FallDamage.moved(character)
 					character:PivotTo(target)
 				end
 			end

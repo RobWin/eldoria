@@ -1,0 +1,38 @@
+{
+  "id": "env-toyorc-watchtower",
+  "summary": "Splayed timber watchtower on stone footings: cross braces with rope, small dark door, lookout with fire bowl, ragged dark red roof, horns and a clan banner; the lookout is scenery (closed collider, no ladder).",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "banner",
+    "fire",
+    "landscape",
+    "orc",
+    "timber",
+    "toy",
+    "watchtower"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "129672604914577",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground beside a palisade or camp",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toyorc-palisade-straight",
+      "env-toyorc-tent-large",
+      "env-toyorc-campfire"
+    ],
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-watchtower.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested."
+}

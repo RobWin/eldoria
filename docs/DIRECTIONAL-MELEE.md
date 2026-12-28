@@ -1,7 +1,8 @@
 # Directional melee (prototype)
 
-Studio-only trial of a four-direction sword attack (`left`, `right`, `overhead`, `thrust`) for one-handed swords. Off by
-default; it cannot be turned on in a live server. Status: rules, server attack, server guard, client input, marker,
+Studio-only trial of a three-direction sword attack (`left`, `right`, `middle`) for one-handed swords, with a guard-only
+fourth value `front`. Off by default; it cannot be turned on in a live server.
+Status: rules, server attack, server guard, client input, marker,
 swing animation and guard poses exist and pass Lune tests with fakes. Nothing here has run in Studio.
 
 ## Turn it on
@@ -13,7 +14,22 @@ game:GetService("ServerStorage"):SetAttribute("EldoriaDirectionalMelee", true)
 ```
 
 Only the boolean `true` counts. The server reads it once, in `Port.startCombat`. Remove the attribute to go back; without
-it there is no `MeleeIntent` remote and combat is unchanged.
+it there is no `MeleeIntent` and no `ComboIntent` remote and combat is unchanged.
+
+## Directions
+
+| Value | Attack | Guard | The sword guard stops |
+| --- | --- | --- | --- |
+| `left` | yes | yes | attack `right`, fully |
+| `right` | yes | yes | attack `left`, fully |
+| `middle` | yes | yes | attack `middle`, fully |
+| `front` | never | yes | half of every melee hit, also of mobs, with or without a direction |
+
+These are the only values on the wire and in the attributes. The pose data keeps its four keys `left`, `right`, `overhead`
+and `thrust`: `DirectionalMeleeRules.clipFor(direction, weaponType)` turns `middle` into `thrust` for a spear and into
+`overhead` for every other weapon; `guardClipFor` does the same for a guard and shows `front` with the pose of `middle`.
+Only one-handed swords use the mode so far, so no direction reaches the `thrust` poses in play; the tests still cover them.
+Below, `overhead` and `thrust` name poses, not directions.
 
 ## Server attack
 
@@ -31,20 +47,80 @@ it there is no `MeleeIntent` remote and combat is unchanged.
 A dodge, the start of a healing use, pressing the block button (with or without a shield), a guard that goes up, death,
 unequipping and leaving cancel the swing. The swing time stays spent.
 
-`IncomingDamage` passes the direction to its hook as the fifth argument.
+`IncomingDamage` passes the source (`melee`, `bow`, `throw`, `mob`) to its hook as the third argument and the direction as
+the fifth.
+
+## Combo
+
+Z or gamepad X (square) with a one-handed sword starts three blows. All numbers are placeholders in `ComboRules`.
+
+| Blow | Time | Direction | Share of a normal swing | On the target |
+| --- | --- | --- | --- | --- |
+| 1 | 0.35 s | `right` | 0.4 | flinch, no push |
+| 2 | 0.85 s | `left` | 0.4 | flinch, no push |
+| 3 | 1.6 s | `middle` | 0.7 | enemy: pushed, also inside the 1 s immunity after a push; player: `heavy` stagger |
+
+1. The client sends `ComboIntent` without an argument. The remote exists only with the switch; the Port refuses to start
+   if remote and switch do not match.
+2. The server checks at most every 0.2 s: life, loaded profile, one-handed sword as a worn piece, no swing, combo or swing
+   time left, 10 s since the start of the last combo, 15 Energy, and last the attack gate, which ends a healing use. Then
+   it takes the Energy once. A refusal costs nothing.
+3. Every blow checks life, Tool, worn piece and gate again. The first target hit is the target of the rest, with 2 studs of
+   extra range and the same front cone. A blow that misses or is guarded does not end the combo. Guard and dodge of the
+   target count for each blow with its direction. Each blow resolves damage and weapon wear like a swing, so a
+   combo wears the sword up to three times.
+4. The combo ends early with the death of the target, a block press, a raised guard, a dodge, a healing use, a stagger (a
+   heavy hit on the attacker), death, another Tool, respawn and leaving. The Energy and the 10 s stay spent, and the normal swing
+   time starts at the end, whatever ended it. No other melee swing or spear throw starts during the combo.
+5. The attribute `EldoriaCombo` on the attacker holds `sequence|step|stamp` (server time). Step 1 to 3 is the blow that is
+   on its way, 0 means ended.
+
+**Enemies.** A blow of the combo interrupts the target before its damage: `Mobs.interrupt` asks the mind
+(`EnemyBrain.interrupt`), which drops its plan and stands still until just after the next blow (0.6 s after the last one). The
+begun blow never lands. `AttackWindup`, `AttackMove`, `AttackDirection` and `AttackDirectionStamp` are cleared and
+`AttackCancelStamp` is set; the creature animation, the clips and the arrow drop every blow with a stamp up to it. `AttackStamp`
+stays, because a change would play the attack sound again. Only hostile enemies are held or pushed, never bosses, animals
+or neutral ones. Players are never pushed or held.
+
+**Client.** `EldoriaCombo` sends the intent and moves the own character 1.5, 2 and 2.5 studs forward in 0.2 s, once per step. The server moves
+no player and does not check this way. While the attribute shows a combo, `EldoriaCombat` neither sends nor plays a click, and
+records the swing time at its end.
+
+## Attacks of enemies
+
+While the switch is on, every blow of an enemy has a direction too, `left`, `right` or `middle` as the enemy sees it. The
+rules of the guard below apply unchanged: the matching sword guard stops the blow fully, `front` lets half through, a shield
+stops every direction.
+
+- `EnemyMoves` lists the `directions` of each move: a charge comes from the `middle`, a sweep from `left` or `right`, all
+  others from anywhere. `EnemyTactics` draws one for every blow, also for each blow of a combo.
+- A feint shows a direction like a strike. The real blow after it draws again and may come from another side.
+- `Mobs` sets the model attributes `AttackDirection` and then `AttackDirectionStamp` (server time) before the wind-up, and
+  passes the direction to `IncomingDamage` when the blow lands.
+- **Arrow** (`EldoriaAttackDirection`): a red chevron over the enemy, left, right or top, until the blow is decided. It shows
+  the side to **guard**, `DirectionalMeleeRules.mirror` of the attack, not the side the enemy strikes from. Everybody within
+  70 studs sees it, whoever is the target and whatever they hold.
+- The switch goes from the Port through `setEnemyMind` and `EnemyHost.new(mobs, directional)` to the mind. While it is off no
+  direction is drawn (the random numbers of the enemies are the same as before), no attribute is set and no arrow appears.
 
 ## Server guard
 
-`BlockIntent(held, direction)`. The client may repeat `true` while the button is held, to change the direction. A missing
-or unknown direction keeps the last one (`left` at first). `false` always lowers the guard.
+`BlockIntent(held, direction)`. The client may repeat `true` while the button is held, to change the direction. A new
+press with a missing or unknown direction starts with `front` (a gamepad sends none); a repeat with one keeps the last.
+`front` is accepted here only, never by `MeleeIntent`. `false` always lowers the guard.
 
 - **Worn shield:** the shield block as without the prototype. It stops every direction from the front; the direction is
   ignored. A broken shield does not block, and the sword does not guard in its place.
 - **No shield, one-handed sword in the hand (a worn piece):** the sword guard. It stops a hit only if the attack comes from
-  the front (120 degrees) and its direction matches: guard `left` stops attack `right`, `right` stops `left`, `overhead`
-  and `thrust` stop themselves. Any other hit does its full damage after armor and costs no Energy.
+  the front (120 degrees) and its direction matches: guard `left` stops attack `right`, `right` stops `left`, `middle`
+  stops itself. Any other hit does its full damage after armor and costs no Energy.
+- **Guard `front`:** a melee hit from the front of a player or a mob does half its damage after armor and the tutorial
+  factor (`FRONT_THROUGH` 0.5). It costs Energy for the stopped half of the raw damage and can break the guard; the hit
+  that breaks it still does only half. Arrows and thrown spears pass. The outcome is `blocked` (or `guardBreak`) with
+  damage above 0, and the dealt damage slows the victim like any hit.
 
-Sword guard timing: it protects 0.05 s after it goes up and 0.05 s after each change of direction. At most one change per
+Sword guard timing (`front` included): it protects 0.05 s after it goes up and 0.05 s after each change of
+direction. At most one change per
 0.1 s; a faster one waits, and the old direction protects until then.
 
 The rest is shared with the shield: 20 Energy to raise, one attempt per 0.25 s, Energy cost per blocked hit, guard break,
@@ -57,22 +133,54 @@ raise time. This is checked on every hit and every 0.1 s.
 While the sword guard is up, the character attribute `EldoriaGuardDir` holds its direction, otherwise nil. It is set on the
 intent and on the tick. `EldoriaBlocking` stays false: it means the shield.
 
-While a shield is up, `EldoriaBlockDir` holds the direction in the same way (same throttle and latch, `left` before the first
+While a shield is up, `EldoriaBlockDir` holds the direction in the same way (same throttle and latch, `front` before the first
 one). It is for display only: the shield still stops every direction. It is cleared together with `EldoriaBlocking`.
 
 `EldoriaBlockSeq` and `EldoriaGuardBreakSeq` rise for sword blocks too. They also drive the shield feedback in
 `EldoriaHitFeedback`, so a sword block shows the shield's sparks for now, but both sides hear its own cue `swordBlock`. The
 attacker's swing bounces back ([COMBAT-FEEDBACK](COMBAT-FEEDBACK.md#outcome-of-a-hit-attacker-and-victim)).
 
+**Partial block on the screen.** `HitFeedback` reads `blocked` with damage as `partialBlock`: spark and sound of the block,
+"Partly blocked" for the victim (with kick and direction indicator; the number comes from the health drop) and "Enemy partly
+blocked" with the damage number for the attacker, whose swing cuts through instead of bouncing back. A `guardBreak` with
+damage keeps its text and recoil and shows the number too.
+
+## Hit reactions
+
+While the switch is on, the server writes the attribute `EldoriaReaction` on the model that was hit:
+`sequence|kind|dirX|dirZ|stamp|seconds` (`HitReaction.unpack`). `dirX, dirZ` is the horizontal unit vector in world space
+from the attacker to the victim (0, 0 when unknown), `stamp` the server time of the hit. While it is off the attribute does
+not exist and nobody is staggered. All seconds are placeholders.
+
+| Kind | On a player | On an enemy | Seconds |
+| --- | --- | --- | --- |
+| `flinch` | any hit that does damage | any hit that does damage | 0.25 |
+| `heavy` | an unblocked blow with `tier = "heavy"` in `EnemyMoves` (`heavy`, `charge`) or the last blow of a combo | never | 0.5 |
+| `knockback` | reserved: no attack sends this tier yet, and players are never pushed | the push was accepted | 0.6 / 0.3 |
+| `guardbreak` | the hit broke the guard | never | `BlockRules.breakSeconds` (1) |
+
+- **Stagger of a player:** `heavy` and `knockback` refuse attacks for their seconds (`Movement.stagger`: `Movement.canAttack`
+  and `EldoriaActionLockUntil`, which spells and clients read) and end a bow draw or a pending swing. Guarding and dodging stay
+  allowed. A guard break has its own lock in `Movement.tryBlock` and gets no second one. A flinch takes nothing.
+- **Immunity:** 2 s from the start of a stagger or guard break a strong blow is only a flinch. A new life starts without it.
+- A dodged or blocked hit (also the half that the guard `front` lets through), a killing hit and a ForceField show nothing.
+- **Enemies:** `EnemyBrain.push` stays the only owner of holding and moving them, with its immunity and its rules for bosses
+  and begun blows. Its answer comes back through `EnemyHost`, `Mobs.push` and `Port.pushEnemy` into `ctx.shoved` of the hook
+  `combat:hit`; only `true` shows `knockback`. A flinch may appear while an enemy winds up: the blow goes on, so the client
+  must not stop its animation; only `AttackCancelStamp` ([Combo](#combo)) does. Spells do not go through this path and show no reaction.
+- A flinch never replaces a stronger reaction that still runs.
+
+Known: no client shows the attribute yet, the last blow of a combo is the only `heavy` player attack, and nothing of this ran in Studio.
+
 ## Client
 
 The client looks for the `MeleeIntent` remote at every use and never waits for it. Without it, attack and block work as
 before and `BlockIntent` carries one argument.
 
-**Direction.** `DirectionInput` sums the mouse movement of the last 0.15 s (`DirectionIntent`): left, right, up =
-`overhead`, down = `thrust`. Without new movement the last direction stays; it starts with `right`. It works only while the
-mouse is locked for aiming, and forgets the direction on a free cursor, an open panel, focus loss, death and respawn. Four
-outlined chevrons around the screen centre show the direction while a one-handed sword is held: the chosen one gold and
+**Direction.** `DirectionInput` sums the mouse movement of the last 0.15 s (`DirectionIntent`): left, right, up or
+down = `middle`. Without new movement the last direction stays; it starts with `right`. It works only while the
+mouse is locked for aiming, and forgets the direction on a free cursor, an open panel, focus loss, death and respawn. Three
+outlined chevrons (left, right, top) around the screen centre show the direction while a one-handed sword is held: the chosen one gold and
 larger, the others 65 % transparent. The ring radius is 11 % of the window height, between 70 and 130 pixels, so that it
 stays clear of the own character. It hides while the block button is held with a worn shield, because a shield stops every
 direction, except for an Orc who does not sneak: his shield block shows the direction.
@@ -80,10 +188,12 @@ direction, except for an Orc who does not sneak: his shield block shows the dire
 **Attack.** A click with a one-handed sword sends `MeleeIntent(direction)` and never `CombatSwing`. With a free cursor or
 inside the swing time the click does nothing and is not buffered.
 
-**Guard.** The direction goes out when the block button is pressed and again when it changes, at most every 0.1 s. The last
+**Guard.** A press sends the direction of a mouse movement in the last 0.15 s, else `front`; the last attack direction does
+not carry over. While `front` is held no chevron is highlighted. The direction goes out again when a movement changes it,
+at most every 0.1 s. The last
 change is always sent; releasing the button drops a waiting one.
 
-**Animation** (`DirectionalPoseData`, `DirectionalSwing`, `MeleeAnimator:playDirectional`). Each direction has a clip of its
+**Animation** (`DirectionalPoseData`, `DirectionalSwing`, `MeleeAnimator:playDirectional`). Each pose key has a clip of its
 own, played 1:1 from the click under the pose type `swordDirectional`; the combo clips `sword_1` to `sword_3` are not used.
 
 | Time | Part of the clip |
@@ -158,7 +268,8 @@ The clips have their own `POSE_REV` and checksum (`DirectionalPoseCases`); the o
 shield clip has its own `SHIELD_REV` and checksum (`ShieldStrikeCases`).
 
 **Guard poses** (`DirectionalPoseData.guards`, `EldoriaMovementPose`). While `EldoriaGuardDir` is set and a one-handed sword
-is in the hand, the sword arm goes into the guard of that direction, for the own and every other character. The left arm,
+is in the hand, the sword arm goes into the guard of that direction (`middle` and `front`: `overhead`),
+for the own and every other character. The left arm,
 torso and head stay in the race's stance. The sides are the defender's own: the attacker's `right` cut arrives at the
 defender's left and is stopped by guard `left`.
 
@@ -186,26 +297,40 @@ swing that was already running when a character is first seen is not shown.
 
 ## Known limits
 
+- The combo has no animation of its own yet (next slice), no touch button, and was not seen in Studio. A click between the key press and
+  the answer of the server still plays a swing that the server refuses. Spells are not gated during a combo.
+
+- The guard `front`, the partial block and the three directions were not seen in Studio either.
 - The four clips, the overhead clip with a shield, the four guard poses and the chevron ring were checked in Lune only (offline body model), not seen in
   Studio.
 - The guard poses do not turn the torso or the head. On wide bodies the forearm of guard `left` touches the chest.
 - A blocked hit does not move the guard.
-- Gamepad and touch cannot attack with a one-handed sword in this mode. They can block; the server then keeps the last
-  direction.
+- Gamepad and touch (only with this switch on, the whole path unverified on real devices): the left stick (deflection beyond
+  0.5: left, right, up = `middle`; kept 0.4 s after centring, `DirectionInput` reads
+  `GetGamepadState` every frame) and a swipe of 20 px on the touch attack
+  and block buttons choose the direction (`DirectionIntent.stick`, `swipe`, `set`; independent of the cursor lock). Without
+  one, the attack goes `middle` and the guard is `front`. Touch with a one-handed sword fires the attack on release or
+  after 120 ms of holding; an interrupted release does not swing; world taps and other weapons fire on press. Attacks
+  stay blocked while a panel is open.
 - The animation starts before the server answers. If the server refuses the swing, it still plays to the end.
 - The mode turns `FriendlyFire` on for everything, so bows, spears, axes and hammers hit players too.
 - Spell casts during the wind-up or behind the sword guard are not gated.
-- Only one-handed sword swings have a direction, so the sword guard stops nothing else: no mob hits, no axes, hammers,
-  spears or two-handed swords of other players, no arrows and no thrown spears.
+- Of the players' attacks only one-handed sword swings have a direction, so against their axes, hammers, spears and
+  two-handed swords only the guard `front` helps; `left`, `right` and `middle` let them through in full. No sword guard stops
+  arrows or thrown spears.
+- The attack animation of an enemy does not follow the direction; only the arrow tells it. The arrow was not seen in Studio.
+- The arrow of an enemy that dies during its wind-up stays until the wind-up would have ended or the body is removed.
+- `front` and `middle` look the same, so an attacker cannot tell them apart.
 - A broken sword still guards.
 
 ## Code
 
-`src/shared/Eldoria/DirectionalMeleeConfig.luau` (switch), `DirectionalMeleeRules.luau` (rules), `DirectionIntent.luau`
+`src/shared/Eldoria/DirectionalMeleeConfig.luau` (switch), `DirectionalMeleeRules.luau` (rules), `ComboRules.luau` and `src/client/EldoriaCombo.client.luau` (combo), `HitReaction.luau` (hit reactions), `DirectionIntent.luau`
 (mouse direction), `DirectionalSwing.luau` (clip per direction, attribute), `OrcSwordPoses.luau` (the Orc's clips and shield blocks), `DirectionalPoseData.luau` (the clips and guards), `src/client/DirectionInput.luau` (sampler and marker),
 `EldoriaCombat`, `EldoriaBlock`, `EldoriaSwingObserver`, `EldoriaMovementPose` and `MeleeAnimator` in the same folder,
 `src/shared/SurvivorCore/systems/Combat.luau` (attack), `Movement.luau` and `BlockProvider.luau` in the same folder (guard), `src/server/EldoriaSurvivorCorePort.luau` (wiring),
-`src/server/EldoriaServer.server.luau` (a raised guard ends a healing use). Tests: `DirectionalMeleeCases`,
+`src/server/EldoriaServer.server.luau` (a raised guard ends a healing use). Enemies: `EnemyMoves`, `EnemyTactics`, `EnemyBrain` and
+`EnemyHost` in `src/server`, `Mobs.luau` beside `Combat.luau`, `src/client/EldoriaAttackDirection.client.luau`. Tests: `DirectionalMeleeCases`, `ComboCases`, `HitReactionCases`, `DirectionalMobCases`,
 `OrcSwordPoseCases`, `OrcBlockPoseCases`, `DirectionalClientCases`, `DirectionalPoseCases`, `ShieldStrikeCases`, `SwordGuardCases`, `SwingObserverCases`, `MovementPoseCases`, `DirectionalSwingCases`, `MovementBehaviourCases`,
 `PortMovementCases`, `BlockRulesCases` and `HealingCases` in `tests/shared`.
 

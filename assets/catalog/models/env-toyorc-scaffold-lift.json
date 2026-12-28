@@ -1,0 +1,37 @@
+{
+  "id": "env-toyorc-scaffold-lift",
+  "summary": "Timber scaffold with braces on stone feet, great hoist wheel, chains and a hanging lift deck loaded with crates at 16, clan banner; free to walk through below, the deck is scenery.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "banner",
+    "landscape",
+    "lift",
+    "orc",
+    "scaffold",
+    "timber",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "102802118142371",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "camp ground",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toyorc-platform",
+      "env-toyorc-rampart-straight"
+    ],
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-scaffold-lift.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-surprise-orc-scaffold-lift (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
+}

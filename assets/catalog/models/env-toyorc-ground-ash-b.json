@@ -1,0 +1,32 @@
+{
+  "id": "env-toyorc-ground-ash-b",
+  "summary": "16 stud trodden ash tile: rough earth clods, embedded pebbles and small bone splinters.",
+  "category": "terrain",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "ash",
+    "ground",
+    "landscape",
+    "orc",
+    "tile",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "110641323960457",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat terrain, top 0.6 above the ground plane",
+    "maxSlopeDeg": 2,
+    "goesWith": [
+      "env-toyorc-ground-ash-a",
+      "env-toyorc-ground-path"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-ground-ash-b.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested."
+}

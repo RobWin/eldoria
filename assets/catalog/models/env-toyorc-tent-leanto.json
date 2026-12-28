@@ -1,0 +1,37 @@
+{
+  "id": "env-toyorc-tent-leanto",
+  "summary": "Lean-to with two forked front posts, a patched ragged hide roof down to the ground at the back, bed roll and supplies.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "camp",
+    "landscape",
+    "orc",
+    "shelter",
+    "tent",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "133052270471099",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ash or earth ground",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toyorc-campfire",
+      "env-toyorc-crate-stack",
+      "env-toyorc-weapon-rack"
+    ],
+    "density": {
+      "per100x100": 3
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-tent-leanto.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested."
+}

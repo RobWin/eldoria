@@ -1,0 +1,34 @@
+{
+  "id": "env-toyorc-house-watchtower",
+  "summary": "Orc watchtower to climb: rope-bound timber legs on stone feet, closed plank sides, open front with a ladder, lookout with plank parapet, corner horns, red ragged pyramid roof and clan banner.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "building",
+    "climbable",
+    "loot",
+    "orc",
+    "tower",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "80402774722848",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground inside an orc settlement",
+    "maxSlopeDeg": 2,
+    "clearanceStuds": 9,
+    "goesWith": [
+      "env-toyorc-campfire",
+      "env-toyorc-palisade-straight",
+      "env-toyorc-clan-banner"
+    ]
+  },
+  "notes": "Meant to replace env-orchouse-watchtower (same pivot and gameplay contract, meant as a data-only swap); the old files and uploads stay untouched. Pivot, front and collision: assets/specs/env-toyorc-house-watchtower.json; doors, loot spots and boxes: tools/studio/toy_orc_buildings_data.luau; rules and review record: docs/TOY-ORC-BUILDINGS.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded."
+}

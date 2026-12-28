@@ -1,0 +1,36 @@
+{
+  "id": "env-toyorc-siege-ram",
+  "summary": "Roofed siege ram on six block wheels: hanging trunk with a horned iron beast head, rope slings, ragged red hide roof with bone tips.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "landscape",
+    "orc",
+    "ram",
+    "siege",
+    "toy",
+    "war"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "84992018409791",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "camp ground",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toyorc-catapult",
+      "env-toyorc-cheval"
+    ],
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-siege-ram.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-surprise-orc-siege-ram (drop-in); pivot = old position + (0, -0.9) in the Blender frame of the old model. Old files and uploads stay untouched."
+}

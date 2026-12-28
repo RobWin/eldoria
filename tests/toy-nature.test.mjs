@@ -32,6 +32,47 @@ const kit = {
   'env-toy-orc-crooked-tree-a': [1000, 'vegetation', [14.8, 9.75, 17.7], 'piece'], 'env-toy-orc-thorn-bush-a': [500, 'vegetation', [6.5, 6.9, 3.65], 'piece'],
   'env-toy-orc-rough-tuft-a': [150, 'vegetation', [3.0, 3.8, 2.1], 'piece'], 'env-toy-orc-flower-robust-a': [150, 'vegetation', [1.95, 1.4, 1.2], 'piece'],
 };
+// Roblox asset ids of the 38 first assets (uploaded 2026-12-28, all Approved); the generators copy them from tools/gen/toy_upload_records.py
+const uploaded = {
+  'env-toy-autumn-oak-a': '71802743126710',
+  'env-toy-bush-a': '75586948956763',
+  'env-toy-bush-flowering-a': '110351329945803',
+  'env-toy-dwarf-berry-bush-a': '129383324317309',
+  'env-toy-dwarf-heather-a': '86205324417711',
+  'env-toy-dwarf-snow-spruce-a': '116196814404331',
+  'env-toy-elf-blossom-tree-a': '125992314847866',
+  'env-toy-elf-bush-a': '102319730213340',
+  'env-toy-elf-flower-a': '82816116689539',
+  'env-toy-flower-blue-a': '131211668829734',
+  'env-toy-flower-pink-a': '129093372830152',
+  'env-toy-flower-white-a': '80271967214604',
+  'env-toy-grass-tuft-a': '92699923201286',
+  'env-toy-ground-dirt-path': '140062495978484',
+  'env-toy-ground-edge-inner-corner': '96582435650546',
+  'env-toy-ground-edge-outer-corner': '101421955135069',
+  'env-toy-ground-edge-straight': '90043659445970',
+  'env-toy-ground-grass': '70380733457806',
+  'env-toy-hedge-corner': '95633418342946',
+  'env-toy-hedge-straight': '131645422161790',
+  'env-toy-kerb-stone': '78265153962575',
+  'env-toy-oak-a': '93750386902869',
+  'env-toy-oak-b': '127816647784002',
+  'env-toy-oak-large-a': '102541649472448',
+  'env-toy-oak-small-a': '92439538092860',
+  'env-toy-orc-crooked-tree-a': '86637716469699',
+  'env-toy-orc-flower-robust-a': '102852877078383',
+  'env-toy-orc-rough-tuft-a': '91238657362438',
+  'env-toy-orc-thorn-bush-a': '105049002691466',
+  'env-toy-paving-cobble': '100409584249037',
+  'env-toy-paving-flagstone': '91767946541070',
+  'env-toy-paving-stone-slab': '71236873467347',
+  'env-toy-pebbles-a': '120218549216313',
+  'env-toy-rock-chunk-a': '120789872498352',
+  'env-toy-rock-group-a': '98440846072262',
+  'env-toy-spruce-a': '102842833502354',
+  'env-toy-spruce-b': '131813423782189',
+  'env-toy-spruce-small-a': '89526317735217',
+};
 // race pieces: realm per asset (batch 1 has none) and the review date of their four-view sheets
 const raceRealm = id => (/^env-toy-(elf|dwarf|orc)-/.exec(id) ?? [])[1];
 const idsOf = (...kinds) => Object.keys(kit).filter(id => kinds.includes(kit[id][3]));
@@ -46,9 +87,15 @@ test('toy nature kit: spec, sidecar and source exist, triangles within cap, size
     const tris = spec.modules[0].triangles;
     assert.ok(tris > 0 && tris <= Math.min(cap, spec.maxTriangles), `${id} ${tris}`);
     assert.equal(side.category, category, id);
-    assert.deepEqual(side.ids, [], `${id} must not claim a Roblox id`);
+    assert.deepEqual(side.ids, [{type: 'Model', id: uploaded[id], state: 'current'}], `${id}: Roblox id`);
+    assert.ok(/Uploaded 2026-12-28: Roblox asset \d+, moderation Approved/.test(side.notes) && side.notes.includes(uploaded[id]), `${id}: upload record in the notes`);
+    assert.ok(/MeshPart\.Color = white/.test(side.notes) && /Anchored = true/.test(side.notes) && /Recommended collision/.test(side.notes), `${id}: collider recommendation in the notes`);
+    const coll = /Recommended collision[^:]*: (.*?)\.(?: Walk test|$)/.exec(side.notes)[1];
+    if (/^(Ground|Paving|Kerb)/i.test(id.replace('env-toy-', ''))) assert.ok(/CanCollide true/.test(coll), `${id}: floors keep CanCollide true`);
+    if (/-(oak|spruce|bush|hedge|flowering|blossom|crooked)/.test(id) && !/(flower-|rock|pebbles|tuft|heather)/.test(id)) assert.ok(/mesh CanCollide false/.test(coll), `${id}: trees, bushes and hedges use collider parts`);
+    if (/(flower-|pebbles|tuft|heather)/.test(id)) assert.ok(/^CanCollide false/.test(coll), `${id}: small plants are walk-through`);
+    assert.ok(/uploaded/.test(spec.textures.studioStatus) && new RegExp(uploaded[id]).test(spec.textures.studioStatus) && /Approved/.test(spec.approval), `${id}: spec status text`);
     // review state is per asset data: either not reviewed yet, or reviewed by the implementing agent on the stated date
-    assert.ok(/not uploaded, not imported/i.test(side.notes), id);
     assert.ok(new RegExp(`not reviewed yet; owner review pending|reviewed by the implementing agent on ${raceRealm(id) ? '2026-12-28' : '2026-12-27'}; owner review pending`).test(side.notes), `${id}: review state missing`);
     assert.deepEqual(side.realms, raceRealm(id) ? [raceRealm(id)] : [], `${id}: realms`);
     assert.ok(!/pivot|front -Y|authored in studs/i.test(side.notes), `${id}: no spec facts in sidecar notes`);

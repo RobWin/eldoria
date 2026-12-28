@@ -1,0 +1,42 @@
+{
+  "id": "env-toy-dwarf-alpine-cushion-a",
+  "summary": "Toy dwarf alpine cushion A: four overlapping dense green domes with eighteen tiny pink flower blocks, about 9 studs wide and 1.6 tall.",
+  "category": "vegetation",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "alpine",
+    "cushion",
+    "flower",
+    "pink",
+    "ground-cover",
+    "low",
+    "scatter",
+    "dwarf"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "70419161443818",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "scree, rocky slope, alpine meadow",
+    "maxSlopeDeg": 40,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-dwarf-lichen-patch-a",
+      "env-toy-dwarf-edelweiss-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        5
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_dwarf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 70419161443818, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

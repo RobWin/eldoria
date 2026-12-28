@@ -1,0 +1,34 @@
+{
+  "id": "env-toyorc-torch-post",
+  "summary": "Rope-bound torch post with iron cage and flame, stone foot.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "fire",
+    "landscape",
+    "light",
+    "orc",
+    "torch",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "101449256777576",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "camp ground",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toyorc-tent-small",
+      "env-toyorc-campfire",
+      "env-toyorc-clan-banner"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-torch-post.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested."
+}

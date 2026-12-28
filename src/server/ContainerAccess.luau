@@ -2,15 +2,19 @@
 --[[
 	May this player use this container from where he stands? The one answer for opening (EldoriaDoors, models with
 	Doorway = false) and for searching and every single grant (LootContainerService). Line of sight from the head for all
-	containers; a container in a house also needs the player in its room and on its front side.
+	containers; a container in a house also needs the player in its room and on its front side, a hand-placed one
+	(PlacedContainers) on its front side.
 	Fail closed: a container nobody registered, a missing body part or an odd position is refused.
 	The prompts stay visible on the client; whoever is refused gets the message of the reason.
 ]]
 
 export type Room = { x0: number, x1: number, z0: number, z1: number, y: number }
 export type Site = {
-	frame: CFrame, -- middle of the closed container, front = +Z
+	frame: CFrame, -- middle of the closed container
 	size: Vector3,
+	-- Direction of the front in `frame`. With it the player must stand on that side, in a house or not. Without it only a
+	-- house container has a front (+Z), a treasure chest has none.
+	front: Vector3?,
 	house: { frame: CFrame, room: Room }?, -- room: free floor between the walls, in the frame of the house
 }
 -- The first solid part on the way, or nil. `ignored`: instances whose descendants do not count.
@@ -108,7 +112,12 @@ function ContainerAccess.refusal(player: any, container: Instance, cast: Cast?):
 		then
 			return messages.outside
 		end
-		if not (site.frame:PointToObjectSpace(root.CFrame.Position).Z >= site.size.Z / 2) then
+	end
+	local front = site.front or (if house then Vector3.new(0, 0, 1) else nil)
+	if front then
+		local unit, size = front.Unit, site.size
+		local depth = math.abs(unit.X) * size.X + math.abs(unit.Y) * size.Y + math.abs(unit.Z) * size.Z
+		if not (site.frame:PointToObjectSpace(root.CFrame.Position):Dot(unit) >= depth / 2) then
 			return messages.front
 		end
 	end

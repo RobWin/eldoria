@@ -1,0 +1,31 @@
+{
+  "id": "env-toyorc-rock-spikes",
+  "summary": "Fan of dark pointed basalt columns with lighter cut faces, a natural obstacle.",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "basalt",
+    "landscape",
+    "orc",
+    "rock",
+    "spikes",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "98321235636276",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "ash or rock ground",
+    "maxSlopeDeg": 20,
+    "density": {
+      "per100x100": 2
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-rock-spikes.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested."
+}

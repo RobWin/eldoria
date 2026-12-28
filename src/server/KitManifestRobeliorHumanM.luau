@@ -395,9 +395,9 @@ return {
 			part = "Head",
 			kind = "hair",
 			tint = "hair",
-			offset = { 0.0, 0.363, 0.1217 },
-			size = { 1.7632, 2.0132, 1.5494 },
-			triangles = 8856,
+			offset = { 0.0, 0.1721, 0.0839 },
+			size = { 1.9502, 1.7176, 1.7695 },
+			triangles = 9752,
 		},
 		hairstyle__human_m_tousled__Head__hair = {
 			part = "Head",

@@ -320,14 +320,14 @@ def spec_for(aid, cfg, tris, lo, hi, generator):
         "dimensions": dims,
         "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
         "scale": {"authoredIn": "studs", "scaledByOnSave": 1.0},
-        "pivot": "ground at the object centre (x = 0, y = 0, z = 0 at the ground)",
-        "front": "-Y in Blender (+Z in glTF); static geometry, anchored; any yaw is valid" if piece else
-                 "-Y in Blender (+Z in glTF); tile on the 8-stud grid, edges seamless, rotate in 90 degree steps",
+        "pivot": cfg.get("pivot", "ground at the object centre (x = 0, y = 0, z = 0 at the ground)"),
+        "front": cfg.get("front") or ("-Y in Blender (+Z in glTF); static geometry, anchored; any yaw is valid" if piece else
+                 "-Y in Blender (+Z in glTF); tile on the 8-stud grid, edges seamless, rotate in 90 degree steps"),
         "streaming": "extent < 64 studs (checked at generation)",
         "modules": [{
-            "name": "mesh", "role": "scatter-piece" if piece else "ground-tile", "triangles": tris,
+            "name": "mesh", "role": cfg.get("module_role") or ("scatter-piece" if piece else "ground-tile"), "triangles": tris,
             "cell_origin_m": [0, 0, 0], "cell_modules": [1, 1, 1], "materials": [MATERIAL],
-            "note": "single mesh object, ground pivot", "extentStuds": dims,
+            "note": cfg.get("module_note", "single mesh object, ground pivot"), "extentStuds": dims,
         }],
         "collision": collision,
         "materials": [MATERIAL],
@@ -337,15 +337,15 @@ def spec_for(aid, cfg, tris, lo, hi, generator):
             "alpha": "none",
             "provenance": f"procedural: {generator} from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
             "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
-            "studioStatus": "not uploaded; vertex-colour use in Studio unverified",
+            "studioStatus": cfg.get("studio_status", "not uploaded; vertex-colour use in Studio unverified"),
         },
         "source": f"assets/source/{aid}.blend",
         "generator": generator,
         "provenance": "procedural (generated from code; no third-party meshes or textures)",
         "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
         "reuseDecision": "own small generator on bmesh; follows the flat-vertex-colour technique of crown_kit_geo.py without importing the house-kit stack; no external asset or dependency",
-        "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
-        "notes": "Preview set for the owner's design review; compare with the in-game design pictures before any upload.",
+        "approval": cfg.get("approval", "preview candidate - not imported, not uploaded, not checked in Roblox Studio"),
+        "notes": "Preview set for the owner's design review." if cfg.get("roblox_ids") else "Preview set for the owner's design review; compare with the in-game design pictures before any upload.",
     }
 
 
@@ -354,10 +354,28 @@ REVIEWED_DATE = "2026-12-27"
 
 def review_note(cfg):
     """Review state is per asset data: cfg["reviewed"] is the reviewing date or None (default: not reviewed)."""
+    if cfg.get("review_text"):                      # optional: a full review sentence (for example an acceptance review by another agent)
+        return cfg["review_text"]
     d = cfg.get("reviewed")
     if d:
         return f"Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on {d}; owner review pending."
     return "Four-view renders not reviewed yet; owner review pending."
+
+
+def apply_records(assets):
+    """Copy the upload and collision records (toy_upload_records.py) into the configs of the assets that have one, so regeneration keeps them."""
+    import toy_upload_records as rec
+    from toy_upload_records import RECORDS, approval, status_note, studio_status
+    for aid, cfg in assets.items():
+        if aid in RECORDS:
+            cfg["roblox_ids"] = [{"type": "Model", "id": RECORDS[aid]["asset"], "state": "current"}]
+            cfg["status_note"], cfg["studio_status"], cfg["approval"] = status_note(aid), studio_status(aid), approval(aid)
+        elif aid in rec.REPLACEMENTS:
+            coll = cfg.get("collision")
+            colls = coll if isinstance(coll, list) else [coll] if coll else []
+            kind = rec.kind_of(cfg["cat"] == "rock", any(c[1].startswith("trunk") for c in colls), cfg["tags"])
+            cfg["roblox_ids"] = [{"type": "Model", "id": rec.REPLACEMENTS[aid], "state": "current"}]
+            cfg["status_note"], cfg["studio_status"], cfg["approval"] = rec.replacement_status_note(aid, kind), rec.replacement_studio_status(aid, kind), rec.replacement_approval(aid)
 
 
 def sidecar_for(aid, cfg, generator, realms=()):
@@ -366,9 +384,9 @@ def sidecar_for(aid, cfg, generator, realms=()):
     if cfg["density"]:
         placement["density"] = {"per100x100": cfg["density"]}
     return {
-        "id": aid, "summary": cfg["summary"], "category": cfg["cat"], "realms": list(realms), "tags": cfg["tags"], "ids": [],
+        "id": aid, "summary": cfg["summary"], "category": cfg["cat"], "realms": list(realms), "tags": cfg["tags"], "ids": [dict(i) for i in cfg.get("roblox_ids", [])],           # optional: uploaded ids recorded in cfg
         "placement": placement,
-        "notes": f"Own work (procedural, {generator}; look and layout in the spec). {review_note(cfg)} Not uploaded, not imported, not verified in Studio.",
+        "notes": f"Own work (procedural, {generator}; look and layout in the spec). {review_note(cfg)} {cfg.get('status_note', 'Not uploaded, not imported, not verified in Studio.')}",
     }
 
 

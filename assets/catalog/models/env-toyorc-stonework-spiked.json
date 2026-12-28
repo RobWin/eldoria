@@ -1,0 +1,33 @@
+{
+  "id": "env-toyorc-stonework-spiked",
+  "summary": "High wall of big bevelled violet-grey blocks crowned by five pale bone spikes set in the cap stones.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "fence",
+    "landscape",
+    "modular",
+    "orc",
+    "spikes",
+    "stone",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "71225515274266",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground, fence line",
+    "maxSlopeDeg": 5,
+    "goesWith": [
+      "env-toyorc-stonework-high",
+      "env-toyorc-stonework-low"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-stonework-spiked.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested."
+}

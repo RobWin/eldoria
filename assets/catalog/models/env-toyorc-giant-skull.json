@@ -1,0 +1,38 @@
+{
+  "id": "env-toyorc-giant-skull",
+  "summary": "Half buried giant tusked skull with one broken horn, embers glowing deep in the eye sockets, cracks, rubble and small bones round it.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "bones",
+    "embers",
+    "landmark",
+    "landscape",
+    "orc",
+    "skull",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "140007273123555",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "ash or rock ground",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 6,
+    "goesWith": [
+      "env-toyorc-tent-small",
+      "env-toyorc-campfire",
+      "env-toyorc-clan-banner"
+    ],
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-giant-skull.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-surprise-orc-giant-skull (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
+}

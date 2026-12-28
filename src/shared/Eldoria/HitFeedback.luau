@@ -92,14 +92,22 @@ function HitFeedback.sequenceStep(baseline: number?, value: any): (boolean, numb
 	return current > baseline, current
 end
 
--- What the attacker sees of a CombatResult: "hit", "blocked", "guardBreak" or nil (missed, refused, dodged, or a player
+-- A guard that stopped only a part of the hit (the sword guard "front") still lets damage through.
+local function passed(payload: any): boolean
+	return type(payload.damage) == "number" and payload.damage > 0
+end
+
+-- What the attacker sees of a CombatResult: "hit", "blocked", "partialBlock" (blocked, but with damage), "guardBreak" (with
+-- or without damage) or nil (missed, refused, dodged, or a player
 -- victim that took no damage, e.g. a ForceField).
 function HitFeedback.attackerView(payload: any): string?
 	if type(payload) ~= "table" or payload.ok ~= true or payload.hit ~= true then
 		return nil
 	end
 	local outcome = payload.outcome
-	if outcome == "blocked" or outcome == "guardBreak" then
+	if outcome == "blocked" then
+		return if passed(payload) then "partialBlock" else "blocked"
+	elseif outcome == "guardBreak" then
 		return outcome
 	end
 	local harmless = type(payload.damage) == "number" and payload.damage <= 0
@@ -128,12 +136,15 @@ function HitFeedback.blockCue(guardDirection: any): string
 end
 
 -- What the victim sees of an IncomingHit beyond the health drop: "hit" (direction indicator and cry), "blocked" (text and kick),
+-- "partialBlock" (its own text, kick and direction indicator; the number comes from the health drop),
 -- "guardBreak" (its own text and a colour pulse) or nil. Spark and sound of both come from the shield feedback; a dodge
 -- shows nothing.
 function HitFeedback.victimView(payload: any): string?
 	if type(payload) ~= "table" then
 		return nil
-	elseif payload.outcome == "blocked" or payload.outcome == "guardBreak" then
+	elseif payload.outcome == "blocked" then
+		return if passed(payload) then "partialBlock" else "blocked"
+	elseif payload.outcome == "guardBreak" then
 		return payload.outcome
 	end
 	local hurt = type(payload.damage) == "number" and payload.damage > 0
@@ -159,6 +170,8 @@ HitFeedback.CUE = {
 		"combat.guard_broken_own",
 		"combat.attack_blocked",
 		"combat.guard_broken_target",
+		"combat.partly_blocked",
+		"combat.attack_partly_blocked",
 		"combat.miss",
 		"combat.dodged",
 	},

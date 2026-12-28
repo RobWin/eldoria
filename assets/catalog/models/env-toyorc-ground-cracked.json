@@ -1,0 +1,34 @@
+{
+  "id": "env-toyorc-ground-cracked",
+  "summary": "16 stud scorched tile of dark crust plates with glowing lava seams (separate glow mesh with dark red rims and amber core).",
+  "category": "terrain",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "ash",
+    "ground",
+    "landscape",
+    "lava",
+    "orc",
+    "tile",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "117527288523574",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat terrain, top 0.6 above the ground plane",
+    "maxSlopeDeg": 2,
+    "goesWith": [
+      "env-toyorc-ground-ash-a",
+      "env-toyorc-ground-ash-b",
+      "env-toyorc-ground-path"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-ground-cracked.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested."
+}

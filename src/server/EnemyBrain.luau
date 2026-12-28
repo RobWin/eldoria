@@ -11,6 +11,9 @@
 	brain.push(body, from, studs) -> boolean   knockback: slides away from the point `from`, facing it. Refused for a boss, for
 	  IMMUNE_SECONDS after the last push, from the wind-up to the end of a blow, and where there is no free, even ground in
 	  its area; then nothing changes. A push breaks off no plan: the enemy goes on with it SHOVE_SECONDS later.
+	  A fourth argument true ignores IMMUNE_SECONDS, and nothing else (last blow of a player's combo).
+	brain.interrupt(body, seconds) -> boolean   a blow of a player's combo: its plan ends at once, also in the middle of a
+	  blow, and it stands still for `seconds`. Never a boss. The caller (Mobs.interrupt) takes back the blow itself.
 
 	ports, none may yield:
 	  now(), random()   players() -> { { id, x, y, z, speed, lookX, lookZ, blocking } } living ones
@@ -303,7 +306,7 @@ function EnemyBrain.new(ports: any): any
 		end
 		if not agent.committed then
 			endPlan(agent)
-			agent.pauseUntil = agent.now + 1
+			agent.pauseUntil = math.max(agent.pauseUntil, agent.now + 1)
 		end
 	end
 
@@ -318,6 +321,7 @@ function EnemyBrain.new(ports: any): any
 			end,
 		})
 		agent.random = ports.random
+		agent.directional = ports.directional == true -- blows carry a direction (EnemyTactics)
 
 		local function speed(pace: string): number
 			local factor = if pace == "circle" then EnemyBrain.CIRCLE_PACE else agent.personality.pace[pace]
@@ -378,8 +382,9 @@ function EnemyBrain.new(ports: any): any
 		function agent.reachOf(move: any): number
 			return if move then math.min(move.to, 5.5) else 5.5
 		end
-		function agent.strike(move: any): boolean
-			local begun = agent.targetId ~= nil and ports.strike(body, agent.targetId, move) == true
+		function agent.strike(move: any, direction: string?): boolean
+			local begun = agent.targetId ~= nil
+				and ports.strike(body, agent.targetId, move, direction) == true
 			if begun then
 				agent.group.perches[agent.targetId] = nil -- somebody reaches it after all
 			end
@@ -452,9 +457,9 @@ function EnemyBrain.new(ports: any): any
 		function agent.striking(): boolean
 			return ports.striking(body)
 		end
-		function agent.feint(move: any)
+		function agent.feint(move: any, direction: string?)
 			if agent.targetId ~= nil then
-				ports.feint(body, agent.targetId, move)
+				ports.feint(body, agent.targetId, move, direction)
 			end
 		end
 		function agent.endTurn()
@@ -656,6 +661,7 @@ function EnemyBrain.new(ports: any): any
 		-- Senses.
 		local eye = { x = agent.position.x, z = agent.position.z, lookX = 0, lookZ = 0 }
 		eye.lookX, eye.lookZ = ports.facing(body)
+		agent.facing = eye
 		local sightings, byId = {}, {}
 		for _, player in ipairs(ports.players()) do
 			local seen = table.clone(player)
@@ -778,7 +784,7 @@ function EnemyBrain.new(ports: any): any
 	end
 
 	-- A hit from `from` pushes it. True when it moves.
-	function brain.push(body: any, from: any, studs: any): boolean
+	function brain.push(body: any, from: any, studs: any, force: boolean?): boolean
 		local agent = agents[body]
 		if not agent or type(from) ~= "table" then
 			return false
@@ -787,7 +793,7 @@ function EnemyBrain.new(ports: any): any
 			return false
 		end
 		local now = ports.now()
-		if agent.personality.boss or now < agent.shoveImmuneUntil then
+		if agent.personality.boss or (now < agent.shoveImmuneUntil and force ~= true) then
 			return false
 		end
 		-- A blow that has begun is carried out; only afterwards, while it stands open, it can be pushed.
@@ -813,8 +819,22 @@ function EnemyBrain.new(ports: any): any
 			return false
 		end
 		agent.shovedUntil = now + KnockbackRules.SHOVE_SECONDS
+		agent.interrupted = true -- ends a combo (EnemyTactics)
 		agent.shoveImmuneUntil = now + KnockbackRules.IMMUNE_SECONDS
 		agent.shove(point, -dx, -dz)
+		return true
+	end
+
+	-- True when it was broken off and is held now. The turn to attack goes to a comrade.
+	function brain.interrupt(body: any, seconds: any): boolean
+		local agent = agents[body]
+		if not agent or agent.personality.boss or not finite(seconds) or seconds <= 0 then
+			return false
+		end
+		endPlan(agent)
+		turns.release(agent)
+		agent.stand()
+		agent.pauseUntil = math.max(agent.pauseUntil, ports.now() + seconds)
 		return true
 	end
 

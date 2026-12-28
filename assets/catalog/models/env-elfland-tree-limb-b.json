@@ -1,0 +1,26 @@
+{
+  "id": "env-elfland-tree-limb-b",
+  "summary": "Rising limb, 34 studs, grooved bark with knots and moss, two cut-end twigs and a stub; its tip takes a crown lobe.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "tree",
+    "limb",
+    "branch",
+    "crown-seat"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "mounts on a trunk side on the 8 stud grid",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 10,
+    "goesWith": []
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

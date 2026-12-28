@@ -159,15 +159,68 @@ local cases: { Case } = {
 			t.rec.advance(5)
 			eq(#t.rec.damaged, 1, "never twice")
 			eq(t.tool.Unequipped.count(), 0, "listeners gone")
-			t.intent("thrust")
+			t.intent("middle")
 			eq(s.rules.unpack(t.attribute()).sequence, 2, "next sequence")
+		end,
+	},
+	{
+		name = "Directional swing: mobHit hears a damaging hit on a living mob after the hooks, and whether it was pushed",
+		run = function(s)
+			local heard: { any } = {}
+			local raises = false
+			local given: any = {
+				rules = s.rules,
+				isDirectional = function(itemId: any): boolean
+					return itemId == SWORD
+				end,
+				identity = function(): any
+					return "weapon1:a"
+				end,
+				mobHit = function(model: any, from: any, shoved: any)
+					table.insert(heard, { model = model, from = from, shoved = shoved })
+					if raises then
+						error("mobHit")
+					end
+				end,
+			}
+			local t = setup(s, { directional = given })
+			local loss, push = 10, nil :: any
+			t.rec.onHook = function(name: string, ctx: any)
+				if name == "combat:hit" then
+					t.mob.hum.Health -= loss -- the fake Mobs.damage takes none
+					ctx.shoved = push
+				end
+			end
+			local function swing()
+				table.clear(heard)
+				t.intent("left")
+				t.rec.advance(3)
+			end
+			swing()
+			expect(#heard == 1 and heard[1].model == t.mob and heard[1].shoved == false, "not pushed")
+			expect(heard[1].from == t.player.Character.PrimaryPart.Position, "the attacker's place")
+			push = true
+			swing()
+			expect(#heard == 1 and heard[1].shoved == true, "pushed")
+			raises = true
+			swing()
+			eq(#t.rec.damaged, 3, "a mistake loses no hit")
+			raises = false
+			loss = 0
+			swing()
+			eq(#heard, 0, "no damage")
+			loss = 1000
+			swing()
+			eq(#heard, 0, "killed")
+			given.mobHit = true
+			expect(not pcall(s.newCombat({}).module.start, { directional = given }), "malformed")
 		end,
 	},
 	{
 		name = "Directional swing: every refusal comes before the gate and costs nothing",
 		run = function(s)
 			local t = setup(s)
-			for _, bad in ipairs({ "up", "", "LEFT", 1, true, {} } :: { any }) do
+			for _, bad in ipairs({ "front", "overhead", "thrust", "up", "", "LEFT", 1, true, {} } :: { any }) do
 				t.intent(bad)
 			end
 			t.intent(nil)
@@ -284,7 +337,7 @@ local cases: { Case } = {
 			for label, act in pairs(ways) do
 				local t = setup(s)
 				local character = t.player.Character
-				t.intent("overhead")
+				t.intent("middle")
 				t.rec.advance(0.3)
 				t.take()
 				act(t)
@@ -409,16 +462,16 @@ local cases: { Case } = {
 			t.rec.mobs = {}
 			t.rec.players = { t.player, other }
 			t.rec.playerOf[t.mob] = other
-			t.intent("thrust")
+			t.intent("middle")
 			t.rec.advance(0.61)
 			eq(#t.rec.incoming, 0, "no friendly fire")
 			t.rec.friendlyFire = true
 			t.rec.advance(1)
-			t.intent("thrust")
+			t.intent("middle")
 			t.rec.advance(0.61)
 			local hit = t.rec.incoming[1]
 			expect(hit.victim == other and hit.damage == 20 and hit.source == "melee", "hook")
-			expect(hit.direction == "thrust" and hit.from ~= nil, "direction")
+			expect(hit.direction == "middle" and hit.from ~= nil, "direction")
 			eq(t.mob.hum.Health, 80, "damage")
 			t.rec.advance(1)
 			t.archer.hold(AXE)

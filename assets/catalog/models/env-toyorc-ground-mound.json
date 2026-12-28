@@ -1,0 +1,32 @@
+{
+  "id": "env-toyorc-ground-mound",
+  "summary": "Low walkable ash mound with half buried slabs, bones and pebbles.",
+  "category": "terrain",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "ash",
+    "ground",
+    "landscape",
+    "mound",
+    "orc",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "108586856976971",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ash ground",
+    "maxSlopeDeg": 5,
+    "goesWith": [
+      "env-toyorc-ground-ash-a",
+      "env-toyorc-bone-pile"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-ground-mound.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested."
+}

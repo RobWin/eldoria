@@ -1,6 +1,7 @@
 --[[
 	Eldoria - Studio-only spell cast preview, client side (docs/CASTING-ANIMATION.md, "Cast preview").
-	With a staff (SpellCastRules.STAFFS) in hand Q casts the selected spell and T selects the next one. The client sends the spell id and
+	With a staff (SpellCastRules.STAFFS) in hand the actions "castSpell" (Q) and "special" (gamepad)
+	cast the selected spell and "nextSpell" (T) selects the next one (keys: InputMap). The client sends the spell id and
 	an aim point; it shows a cast only when the server broadcasts it, for its own character as for every other.
 	VISUAL ONLY: no damage, mana or item use.
 
@@ -17,7 +18,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil"
 local BLOCKING_ATTRIBUTE = "EldoriaBlocking"
-local CURSOR_TAG = "EldoriaCursorPanel"
 local POSE_TYPE, POSE_STEP = "staff", 1
 local GROUND_DEPTH = 200 -- studs below the aim point searched for the ground of a placed spell
 local IMPACT_DEPTH = 12 -- ember_lance: ground this close under the impact gets the scorch
@@ -27,17 +27,17 @@ local ALLY_RADIUS = 20 -- grove_bloom: players this close to the caster bloom to
 local function noop() end
 
 local function start(folder, Eldoria, SpellCastRules)
-	local CollectionService = game:GetService("CollectionService")
 	local Players = game:GetService("Players")
 	local UserInputService = game:GetService("UserInputService")
 	local Workspace = game:GetService("Workspace")
 
 	local BowAim = require(Eldoria:WaitForChild("BowAim"))
-	local MouseAim = require(Eldoria:WaitForChild("MouseAim"))
 	local MovementPose = require(Eldoria:WaitForChild("MovementPose"))
 	local SpellCastContexts = require(Eldoria:WaitForChild("SpellCastContexts"))
 	local SpellCatalog = require(Eldoria:WaitForChild("SpellCatalog"))
 	local SwingObserver = require(Eldoria:WaitForChild("SwingObserver"))
+	local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
+	local UiLayout = require(Eldoria:WaitForChild("UiLayout"))
 	local CharacterJointWriter = require(script.Parent:WaitForChild("CharacterJointWriter"))
 	local MeleeAnimator = require(script.Parent:WaitForChild("MeleeAnimator"))
 	local SpellFxCore = require(script.Parent:WaitForChild("SpellFxCore"))
@@ -261,7 +261,19 @@ local function start(folder, Eldoria, SpellCastRules)
 	local shownCount = 0
 	local readyAt = 0
 
+	-- Touch: above the vitals at the bottom centre (UiLayout.touchHud) instead of on them.
+	local function placeName()
+		if EldoriaInput.mode() == "touch" then
+			local view = UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)
+			local rect = view.spellName
+			label.Position = UDim2.new(0, rect.x + rect.w / 2, 1, rect.y + rect.h - gui.AbsoluteSize.Y)
+		else
+			label.Position = UDim2.fromScale(0.5, 0.8)
+		end
+	end
+
 	local function showName()
+		placeName()
 		label.Text = SpellCastRules.displayName(selected)
 		gui.Enabled = true
 		shownCount += 1
@@ -271,25 +283,6 @@ local function start(folder, Eldoria, SpellCastRules)
 				gui.Enabled = false
 			end
 		end)
-	end
-
-	-- The cursor-unlock rule of EldoriaMovement: with a free cursor the keys belong to the UI.
-	local function cursorLocked()
-		local last = UserInputService:GetLastInputType()
-		local usesMouse = last ~= Enum.UserInputType.Touch
-			and not string.find(last.Name, "Gamepad", 1, true)
-			and UserInputService.MouseEnabled
-		local flags = {}
-		for _, instance in ipairs(CollectionService:GetTagged(CURSOR_TAG)) do
-			if instance:IsA("GuiObject") then
-				table.insert(flags, instance.Visible)
-			end
-		end
-		return MouseAim.shouldLockCursor(
-			usesMouse,
-			UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt),
-			MouseAim.anyVisible(flags)
-		)
 	end
 
 	-- World point under the screen centre, at most `range` from the root; nil when it cannot be computed.
@@ -328,22 +321,31 @@ local function start(folder, Eldoria, SpellCastRules)
 		end
 	end
 
-	UserInputService.InputBegan:Connect(function(input, gameProcessed)
-		local casts = input.KeyCode == Enum.KeyCode[SpellCastRules.CAST_KEY]
-		local selects = input.KeyCode == Enum.KeyCode[SpellCastRules.NEXT_KEY]
-		if not (casts or selects) or gameProcessed or UserInputService:GetFocusedTextBox() then
-			return
-		end
+	-- The own living character with a staff that may aim now, and its root; else nil.
+	local function ready()
 		local character = player.Character
 		local root = livingRoot(character)
-		if not root or not staffOf(character) or not cursorLocked() then
-			return
+		if not root or not staffOf(character) or UserInputService:GetFocusedTextBox() then
+			return nil, nil
+		elseif not EldoriaInput.aimReady() then
+			return nil, nil
 		end
-		if selects then
+		return character, root
+	end
+
+	local function castSelected()
+		local character, root = ready()
+		if character and not locked(character) then
+			cast(character, root)
+		end
+	end
+
+	EldoriaInput.on("castSpell", castSelected)
+	EldoriaInput.on("special", castSelected)
+	EldoriaInput.on("nextSpell", function()
+		if ready() then
 			selected = SpellCastRules.nextSpell(selected)
 			showName()
-		elseif not locked(character) then
-			cast(character, root)
 		end
 	end)
 end

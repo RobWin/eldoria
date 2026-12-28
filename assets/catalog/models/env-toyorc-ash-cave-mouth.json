@@ -1,0 +1,39 @@
+{
+  "id": "env-toyorc-ash-cave-mouth",
+  "summary": "Basalt cliff with an open cave alcove 12 wide and 17 deep behind a gate of giant tusks and teeth, lava glow at the back (non-solid hazard) and a smoking ember vent beside it.",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "basalt",
+    "cave",
+    "landmark",
+    "landscape",
+    "lava",
+    "orc",
+    "toy",
+    "tusks"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "89964865245686",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "against a slope or cliff, front clear",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 6,
+    "density": {
+      "per100x100": 1
+    },
+    "goesWith": [
+      "env-toyorc-basalt-columns",
+      "env-toyorc-rock-spikes",
+      "env-toyorc-ground-cracked"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-ash-cave-mouth.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-surprise-orc-ash-cave-mouth (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
+}

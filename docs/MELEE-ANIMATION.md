@@ -674,8 +674,21 @@ cooldown, combo and the server are untouched, `MeleePoseData` too.
   guard the fixed NEUTRAL stays, as the frozen differential test shows. The same applies to the staff cast and to parts the
   guard does not drive (LowerTorso).
 - Race lean: `RaceMotion.swingOffset` turns the UpperTorso in the follow-through (30 % reversed in the wind-up): Human 0, Elf
-  5 degrees back and 5 further round, Dwarf 7 forward and 4 less round, Orc 9 forward and 11 further round. Exactly 0 at the
-  start, from TrailOn to TrailOff and at End, so the strike keeps its tuned path.
+  8 degrees back and 8 further round, Dwarf 7 forward and 5 less round, Orc 9 forward and 11 further round (all inside
+  `RaceMotion.BOUNDS` 12 / 15). Exactly 0 at the start, from TrailOn to TrailOff and at End, so the strike keeps its tuned
+  path. The values are capped by the offline gates of `RaceGuardCases`: Dwarf lean 8 or Orc twist 12 or lean 10 lowered the
+  weapon below the hand-over ground floor. Not seen in Studio.
+- Race sweep of the weapon arm: `MeleePoseDriver.sweep(raceId, weaponType, variant)` is `combat.swingAmplitudeMult` of the
+  race (clamped 0.85 - 1.15), `evaluate(..., variant, sweep)` multiplies the rotation (rx, ry, rz, not the position) of the
+  `RightUpperArm` keys by it, so the arm swings wider (>1) or narrower (<1) around the neutral pose. `MeleeAnimator` latches
+  it per swing from the character attribute `RaceId` (missing = Human) like the variant, for the own and remote characters.
+  It is 1 for Human and unknown races, for the two-handed types, the staff, the axe (its tuned strike sits at both gate
+  limits: lowest point 0.057 above the ground, handle roll 45.6 deg per frame) and for every variant clip (shield, library,
+  race and directional clips, `ownsBody`); the neutral keys, the other parts, markers and durations are untouched. Values:
+  Human 1.0, Elf 1.03, Dwarf 0.995 (the wind-up ground floor of the guard gate allows no more narrowing: 0.98 and 0.96
+  already fail it), Orc 1.12. Only the plain one-handed sword, spear, hammer and dagger clips get it; where the sword
+  plays as the directional clip (`swordDirectional`) or a variant, only the lean applies. Gates on the composed pose:
+  `tests/shared/RaceStrikeCases.luau`. Not seen in Studio.
 
 The raised sword stances of Human and Elf must not look like one of the four directional guards or wind-ups
 ([DIRECTIONAL-MELEE](DIRECTIONAL-MELEE.md), Swing from the raised stances). Their blades point forward, the Orc's lies back over the shoulder.

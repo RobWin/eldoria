@@ -17,6 +17,7 @@ local THROW_POSE_VIEW = "src/client/ThrowPoseView.luau"
 local WEAPON_CACHE = "src/client/WeaponVisualCache.luau"
 local SPELL_CAST = "src/client/EldoriaSpellCast.client.luau"
 
+local InputFakes = require("./InputFakes") :: any
 local blockBody = (require("./MovementPoseCases") :: any).kit.measured
 
 local function eq(actual: any, expected: any, label: string)
@@ -45,7 +46,10 @@ local function newWorld(s: any): any
 			"AncestryChanged",
 			"Died",
 			"Activated",
+			"InputBegan",
+			"InputEnded",
 			"Unequipped",
+			"Destroying",
 			"OnClientEvent",
 		}) do
 			data[event] = signal()
@@ -55,6 +59,13 @@ local function newWorld(s: any): any
 			return class == className
 				or (class == "BasePart" and className == "Part")
 				or (class == "GuiObject" and className == "Frame")
+		end
+		function data.IsDescendantOf(_: any, ancestor: any): boolean
+			local above = data.Parent
+			while above and above ~= ancestor do
+				above = above.Parent
+			end
+			return above ~= nil
 		end
 		function data.FindFirstChild(_: any, childName: string): any
 			for _, child in ipairs(children) do
@@ -98,6 +109,11 @@ local function newWorld(s: any): any
 			signals[key] = signals[key] or signal()
 			return signals[key]
 		end
+		local changed: { [string]: any } = {}
+		function data.GetPropertyChangedSignal(_: any, key: string): any
+			changed[key] = changed[key] or signal()
+			return changed[key]
+		end
 		function data.SetAttribute(self: any, key: string, value: any)
 			attributes[key] = value
 			self:GetAttributeChangedSignal(key):Fire()
@@ -128,7 +144,11 @@ local function newWorld(s: any): any
 			__index = data,
 			__newindex = function(_: any, key: string, value: any)
 				local old = data.Parent
+				local differs = data[key] ~= value
 				data[key] = value
+				if differs and changed[key] then
+					changed[key]:Fire()
+				end
 				if key ~= "Parent" or old == value then
 					return
 				end
@@ -276,19 +296,16 @@ local function newWorld(s: any): any
 		return folder
 	end
 
-	local input: any =
-		{ MouseEnabled = true, last = Enum.UserInputType.MouseMovement, alt = false, textBox = nil }
+	local input: any = { MouseEnabled = true, alt = false, textBox = nil }
 	for _, event in ipairs({
 		"InputBegan",
 		"InputEnded",
+		"InputChanged",
 		"WindowFocusReleased",
 		"WindowFocused",
 		"TextBoxFocused",
 	}) do
 		input[event] = signal()
-	end
-	function input.GetLastInputType(): any
-		return input.last
 	end
 	function input.IsKeyDown(_: any, key: any): boolean
 		return key == Enum.KeyCode.LeftAlt and input.alt
@@ -402,6 +419,18 @@ local function newWorld(s: any): any
 	moduleOf[cacheNode] = s.load(WEAPON_CACHE, environment)
 	cacheNode.Parent = scripts
 	world.weaponCache = moduleOf[cacheNode]
+	-- The real input layer; world.controls plays the keys and the gamepad (InputFakes).
+	world.controls = InputFakes.install({
+		load = s.load,
+		newSignal = signal,
+		enum = Enum,
+		modules = s.modules,
+		input = input,
+		collection = services.CollectionService,
+	})
+	local inputNode = instance("ModuleScript", "EldoriaInput")
+	moduleOf[inputNode] = world.controls.module
+	inputNode.Parent = scripts
 	world.moduleOf, world.scripts = moduleOf, scripts
 	world.waits = {} -- loading the modules above is not part of the scripts under test
 
@@ -529,9 +558,8 @@ local function throwing(s: any, itemId: string, withMelee: boolean?): (any, any,
 	shaft.Parent = tool
 	world.instance("Part", "Head").Parent = shaft -- nested, as a welded mesh may be
 	tool.Parent = character
-	function world.key(name: string?, processed: boolean?)
-		local code = s.roblox.Enum.KeyCode[name or "X"]
-		world.input.InputBegan:Fire({ KeyCode = code }, processed == true)
+	function world.key(name: string?)
+		world.controls.tap(name or "X")
 	end
 	-- True when the spear is invisible on this client; its two parts are always alike.
 	function world.hidden(which: any): boolean
@@ -583,7 +611,7 @@ end
 -- y = 0 and the Elder Staff in hand.
 local function casting(s: any, withRemotes: boolean?): (any, any, any)
 	local world = newWorld(s)
-	local Vector3, Enum = s.roblox.Vector3, s.roblox.Enum
+	local Vector3 = s.roblox.Vector3
 	world.effects = {}
 	local tip = Vector3.new(0, 6, -1)
 	local function addScript(name: string, module: any)
@@ -645,9 +673,7 @@ local function casting(s: any, withRemotes: boolean?): (any, any, any)
 	end
 	world.dress = dress
 	local character = world.spawn(world.player)
-	function world.key(name: string, processed: boolean?)
-		world.input.InputBegan:Fire({ KeyCode = Enum.KeyCode[name] }, processed == true)
-	end
+	world.key = world.controls.tap
 	function world.show(userId: number, spellId: string?, aim: any?)
 		world.shown.OnClientEvent:Fire({
 			userId = userId,
@@ -805,10 +831,11 @@ local cases: { Case } = {
 			eq(folder.ChildAdded:connectionCount(), 1, "one listener")
 			eq(world.storage.ChildAdded:connectionCount(), 0, "folder listener done")
 			world.addRemotes({ "BowShot" })
-			eq(world.input.InputBegan:connectionCount(), 1, "started")
+			-- two listeners: the bow and the input layer it starts (the owner of ButtonY)
+			eq(world.input.InputBegan:connectionCount(), 2, "started")
 			eq(folder.ChildAdded:connectionCount(), 0, "listener done")
 			world.addRemotes({ "BowShot" })
-			eq(world.input.InputBegan:connectionCount(), 1, "started once")
+			eq(world.input.InputBegan:connectionCount(), 2, "started once")
 			for missing = 1, #BOW_REMOTES do
 				local three = table.clone(BOW_REMOTES)
 				local name = BOW_REMOTES[missing]
@@ -823,7 +850,7 @@ local cases: { Case } = {
 			local late = newWorld(s)
 			late.addRemotes(BOW_REMOTES)
 			late.run(BOW)
-			eq(late.input.InputBegan:connectionCount(), 1, "started at once")
+			eq(late.input.InputBegan:connectionCount(), 2, "started at once")
 			eq(
 				late.storage:FindFirstChild("SurvivorCoreRemotes").ChildAdded:connectionCount(),
 				0,
@@ -1077,9 +1104,6 @@ local cases: { Case } = {
 					panel.Visible = true
 					world.panels = { panel }
 				end,
-				touch = function(world)
-					world.input.last = s.roblox.Enum.UserInputType.Touch
-				end,
 				block = function(_, character)
 					character:SetAttribute("EldoriaBlocking", true)
 				end,
@@ -1188,6 +1212,119 @@ local cases: { Case } = {
 			last:SetAttribute("EldoriaBowDrawStart", world.workspace:GetServerTimeNow())
 			settle(world)
 			assert(world.posed(last), "next draw of a body that already has a slot")
+		end,
+	},
+	{
+		name = "bow client: gamepad R2 draws and shoots without a locked cursor; a panel ends the draw without a shot",
+		run = function(s)
+			local world = equipped(s, "Shortbow")
+			local panel = world.instance("Frame", "Panel")
+			panel.Visible = false
+			world.panels = { panel }
+			world.controls.prefer("Gamepad")
+			world.controls.key("ButtonR2", true)
+			eq(world.take(), "BowDraw", "R2 draws")
+			world.state("drawing")
+			world.frame(0.5)
+			world.controls.key("ButtonR2", false)
+			eq(world.take(), "fire", "letting go shoots")
+			world.state("fired")
+			settle(world)
+			world.frame(5)
+			world.controls.key("ButtonR2", true)
+			world.state("drawing")
+			eq(world.take(), "BowDraw", "again")
+			panel.Visible = true
+			world.controls.gui.MenuOpened:Fire() -- any signal that turns the context off
+			eq(world.take(), "abort", "interrupted: no shot")
+			world.state("cancelled")
+			world.controls.gui.MenuClosed:Fire()
+			world.controls.key("ButtonR2", false)
+			eq(world.take(), "", "the release afterwards does nothing")
+			world.controls.key("ButtonR2", true)
+			eq(world.take(), "", "no draw with an open panel")
+			world.controls.key("ButtonR2", false)
+			world.controls.prefer("Touch")
+			panel.Visible = false
+			world.frame(5)
+
+			-- The latch of the touch button: tap, tap; a refused press does not stay on.
+			local input = world.controls.module
+			local shown = s.fakes.newSignal()
+			local button = {
+				Visible = true,
+				Activated = s.fakes.newSignal(),
+				GetPropertyChangedSignal = function()
+					return shown
+				end,
+			}
+			input.latch("bowDraw", button)
+			button.Activated:Fire()
+			eq(world.take(), "BowDraw", "first tap draws")
+			world.state("drawing")
+			world.frame(0.5)
+			assert(input.isHeld("bowDraw"), "latched")
+			button.Activated:Fire()
+			eq(world.take(), "fire", "second tap shoots")
+			world.state("fired")
+			settle(world)
+			world.frame(5)
+			button.Activated:Fire()
+			eq(world.take(), "BowDraw", "drawn again")
+			world.state("rejected")
+			assert(not input.isHeld("bowDraw"), "rejected by the server")
+			settle(world)
+			world.frame(5)
+			world.player.Character:SetAttribute("EldoriaBlocking", true)
+			button.Activated:Fire()
+			assert(not input.isHeld("bowDraw"), "refused while blocking")
+			eq(world.take(), "", "nothing sent")
+			world.player.Character:SetAttribute("EldoriaBlocking", nil)
+			world.frame(5)
+			world.button(true)
+			eq(world.take(), "BowDraw", "touch needs no locked cursor either")
+		end,
+	},
+	{
+		name = "bow client: the touch latch follows one rule: on exactly while the intent holds a draw",
+		run = function(s)
+			local world = equipped(s, "Shortbow")
+			world.controls.prefer("Touch")
+			world.frame(5)
+			local input = world.controls.module
+			local shown = s.fakes.newSignal()
+			local button = {
+				Visible = true,
+				Activated = s.fakes.newSignal(),
+				GetPropertyChangedSignal = function()
+					return shown
+				end,
+			}
+			input.latch("bowDraw", button)
+			button.Activated:Fire()
+			eq(world.take(), "BowDraw", "tap draws")
+			world.state("drawing")
+			world.state("rejected", "cooldown")
+			assert(input.isHeld("bowDraw"), "a rejected during an open draw keeps it")
+			world.state("fired")
+			assert(not input.isHeld("bowDraw"), "never on after fired")
+			settle(world)
+			world.frame(5)
+			world.take()
+			button.Activated:Fire()
+			eq(world.take(), "BowDraw", "again")
+			world.player.Character:SetAttribute("EldoriaBlocking", true)
+			world.state("drawing")
+			assert(not input.isHeld("bowDraw"), "drawing while it can no longer shoot ends the latch")
+			eq(world.take(), "abort", "and aborts")
+			world.state("cancelled")
+			world.player.Character:SetAttribute("EldoriaBlocking", nil)
+			settle(world)
+			world.frame(5)
+			button.Activated:Fire()
+			eq(world.take(), "BowDraw", "requested")
+			world.state("rejected")
+			assert(not input.isHeld("bowDraw"), "a rejected that ends the request ends the latch")
 		end,
 	},
 	{
@@ -2661,26 +2798,26 @@ local cases: { Case } = {
 			eq(#world.waits, 0, "nothing is waited for")
 			eq(folder:FindFirstChild("CombatResult").OnClientEvent:connectionCount(), 0, "no answer listener")
 			eq(#world.created, 0, "no gui")
-			eq(world.input.InputBegan:connectionCount(), 0, "no input")
+			eq(world.controls.listeners("throwSpear"), 0, "no input")
 			world.addRemotes({ "SpearThrow" })
-			eq(world.input.InputBegan:connectionCount(), 0, "SpearThrow alone does not start it")
+			eq(world.controls.listeners("throwSpear"), 0, "SpearThrow alone does not start it")
 			eq(#world.created, 0, "still no gui")
 			world.addRemotes({ "SpearShot" })
-			eq(world.input.InputBegan:connectionCount(), 1, "started")
+			eq(world.controls.listeners("throwSpear"), 1, "started")
 			eq(folder:FindFirstChild("SpearShot").OnClientEvent:connectionCount(), 1, "one flight listener")
 			eq(folder.ChildAdded:connectionCount(), 0, "listener done")
 			local late = newWorld(s)
 			late.addRemotes({ "SpearShot" })
 			late.run(THROW)
-			eq(late.input.InputBegan:connectionCount(), 0, "SpearShot alone does not start it")
+			eq(late.controls.listeners("throwSpear"), 0, "SpearShot alone does not start it")
 			late.addRemotes({ "SpearThrow" })
-			eq(late.input.InputBegan:connectionCount(), 0, "nor without CombatResult")
+			eq(late.controls.listeners("throwSpear"), 0, "nor without CombatResult")
 			late.addRemotes({ "CombatResult" })
-			eq(late.input.InputBegan:connectionCount(), 1, "started by the last one")
+			eq(late.controls.listeners("throwSpear"), 1, "started by the last one")
 			local ready = newWorld(s)
 			ready.addRemotes(SPEAR_REMOTES)
 			ready.run(THROW)
-			eq(ready.input.InputBegan:connectionCount(), 1, "started at once")
+			eq(ready.controls.listeners("throwSpear"), 1, "started at once")
 		end,
 	},
 	{
@@ -2720,12 +2857,9 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "spear throw: silent for UI input, text box, free cursor, block, action lock, death and other weapons",
+		name = "spear throw: silent for a text box, free cursor, block, action lock, death and other weapons",
 		run = function(s)
 			local world, character, tool = throwing(s, "SpearHuman")
-			world.key("X", true)
-			world.wind()
-			eq(world.take(), "", "gameProcessed")
 			local function silent(label: string, on: () -> (), off: () -> ())
 				on()
 				world.key()
@@ -3985,7 +4119,7 @@ local cases: { Case } = {
 			world.key("T")
 			eq(#world.sent, 0, "nothing sent")
 			eq(#world.created, 0, "no gui")
-			eq(world.input.InputBegan:connectionCount(), 0, "no input listener")
+			eq(world.controls.listeners("castSpell"), 0, "no input listener")
 			world.addSpellRemotes()
 			world.key("Q")
 			eq(#world.sent, 1, "one cast after the folder appeared")
@@ -4066,8 +4200,6 @@ local cases: { Case } = {
 			world.panels = { panel }
 			silent("panel")
 			panel.Visible = false
-			world.key("Q", true)
-			eq(#world.sent, 0, "processed by the game")
 			tool.Parent = nil
 			world.newTool("IronSword").Parent = character
 			silent("no staff")
@@ -4085,6 +4217,30 @@ local cases: { Case } = {
 			character:FindFirstChildOfClass("Humanoid").Health = 100
 			world.key("Q")
 			eq(#world.sent, 1, "works again")
+		end,
+	},
+	{
+		name = "special: D-pad up casts with a staff and throws with a spear, also without a mouse, not with an open panel",
+		run = function(s)
+			local world = casting(s)
+			world.controls.prefer("Gamepad")
+			local panel = world.instance("Frame", "Panel")
+			panel.Visible = true
+			world.panels = { panel }
+			world.key("DPadUp")
+			eq(#world.sent, 0, "open panel")
+			panel.Visible = false
+			world.key("DPadUp")
+			eq(#world.sent, 1, "cast")
+			world.key("DPadRight")
+			world.frame(1.7)
+			world.key("DPadUp")
+			assert(world.sent[2].args[1] ~= world.sent[1].args[1], "D-pad right selects the next spell")
+			local other = throwing(s, "SpearHuman")
+			other.controls.prefer("Gamepad")
+			other.key("DPadUp")
+			other.wind()
+			eq(other.take(), "SpearThrow", "throw")
 		end,
 	},
 	{

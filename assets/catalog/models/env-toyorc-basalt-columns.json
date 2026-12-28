@@ -1,0 +1,32 @@
+{
+  "id": "env-toyorc-basalt-columns",
+  "summary": "Cluster of hexagonal basalt columns in cracked drums with pale cut tops, stepping down from one tall group, and a fallen broken column.",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "basalt",
+    "columns",
+    "landmark",
+    "landscape",
+    "orc",
+    "rock",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "139008905468138",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "ash or rock ground",
+    "maxSlopeDeg": 20,
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-basalt-columns.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-ashlands-basalt-columns (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
+}

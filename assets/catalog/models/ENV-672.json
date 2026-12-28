@@ -1,0 +1,37 @@
+{
+  "id": "ENV-672",
+  "summary": "Rock cleft in which a lava flow starts, port at the front",
+  "category": "terrain",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "volcano",
+    "basalt",
+    "lava",
+    "source"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "126075574075593",
+      "state": "current",
+      "name": "visual"
+    },
+    {
+      "type": "Model",
+      "id": "95163934856615",
+      "state": "current",
+      "name": "collision"
+    }
+  ],
+  "placement": {
+    "ground": "lava ports: bed z = 0.6 above the pivot plane, half width 6.2, centre of the footprint side (fits ENV-610)",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-671",
+      "ENV-673"
+    ]
+  },
+  "notes": "Built 2026-12-27 by the robelior-mountains session (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-27 by agent only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: bed (Box), side-l (Box), bank-l (Box), side-r (Box), bank-r (Box), hood (Box), back (Box), lava-spring (Box); lava-* are hazard volumes, in the .blend. Uploaded 2026-12-28 (visual and collision GLB as Model assets) and moderation-approved; LoadAsset import not checked in Studio (only ENV-664 and ENV-607 were import-checked), not placed in any live place, not walk-tested in Roblox."
+}

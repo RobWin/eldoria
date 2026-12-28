@@ -1,0 +1,536 @@
+{
+  "id": "env-toyorc-house-hut-steep",
+  "category": "environment",
+  "description": "Orc hide hut: very steep roof of stitched dark red and tan hides over crossed poles with bone tips, plank walls, one wide hide door; inside bed and hearth.",
+  "maxTriangles": 30000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hard limit 3000 triangles per mesh x 10 meshes (docs/TOY-ORC-BUILDINGS.md)",
+  "dimensions": [
+    18.436,
+    17.491,
+    29.989
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the plot on the ground, z = 0; front (door) = -Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "walls-1",
+      "role": "body",
+      "triangles": 2190,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        17.27,
+        14.61,
+        24.85
+      ]
+    },
+    {
+      "name": "walls-2",
+      "role": "body",
+      "triangles": 2118,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        17.84,
+        14.77,
+        13.78
+      ]
+    },
+    {
+      "name": "inner walls",
+      "role": "body",
+      "triangles": 280,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        16.5,
+        12.9,
+        24.4
+      ]
+    },
+    {
+      "name": "inside",
+      "role": "body",
+      "triangles": 1240,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        13.44,
+        10.92,
+        1.69
+      ]
+    },
+    {
+      "name": "floor",
+      "role": "body",
+      "triangles": 254,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        15.0,
+        11.4,
+        0.5
+      ]
+    },
+    {
+      "name": "fire",
+      "role": "glow",
+      "triangles": 344,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | glow_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        1.7,
+        1.62,
+        3.15
+      ]
+    },
+    {
+      "name": "roof",
+      "role": "body",
+      "triangles": 504,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        18.02,
+        15.7,
+        16.29
+      ]
+    },
+    {
+      "name": "cloth",
+      "role": "body",
+      "triangles": 939,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        17.58,
+        16.52,
+        17.95
+      ]
+    },
+    {
+      "name": "bone",
+      "role": "body",
+      "triangles": 1027,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        18.14,
+        2.55,
+        23.45
+      ]
+    },
+    {
+      "name": "roof frame",
+      "role": "body",
+      "triangles": 640,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        18.44,
+        17.0,
+        20.43
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-toyorc-house-hut-steep-collision.glb",
+    "proxies": [
+      {
+        "name": "COL wall front 1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 1.1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 1.2",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 1.3",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 2.1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 2.2",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 2.3",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 2.4",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 2.5",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 2.6",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 2.7",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front 3",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 3.1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 3.2",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 3.3",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front gable 3.4",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back 1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.2",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.3",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.4",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.5",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.6",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.7",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.8",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.9",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.10",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.11",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.12",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.13",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back gable 1.14",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall left 1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall right 1",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof.001",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL tusk",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL tusk.001",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL bed",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL hearth",
+        "module": "walls-1",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "boxes only, single source tools/gen/toy_orc_buildings_layout.py, Roblox data tools/studio/toy_orc_buildings_data.luau"
+  },
+  "materials": [
+    "Toy orc | flat colour",
+    "Toy orc | glow_Neon"
+  ],
+  "textures": null,
+  "source": "assets/source/env-toyorc-house-hut-steep.blend",
+  "generator": "tools/gen/toy_orc_buildings.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheets were used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not uploaded, not imported, not placed, not walk-tested; no owner approval recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Contracts, mapping and review record: docs/TOY-ORC-BUILDINGS.md.",
+  "subcategory": "structure",
+  "realm": "orc",
+  "group": "toy orc buildings",
+  "exportVertexColor": true,
+  "colour": {
+    "method": "flat palette colour per face x tint x ambient occlusion in the vertex colour attribute Col (sRGB), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Toy orc | flat colour (white, no texture)",
+    "glowMeshes": [
+      "fire"
+    ],
+    "glowNote": "Toy orc | glow_Neon: white material, amber tones in the vertex colour; set the MeshPart material to Neon in Studio",
+    "studioStatus": "not uploaded, not imported; vertex colour look in Studio not checked for this kit"
+  }
+}

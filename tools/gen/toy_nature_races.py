@@ -382,5 +382,8 @@ for _cfg in ASSETS.values():
     _cfg.setdefault("collision_note", None)
 
 
+apply_records(ASSETS)
+
+
 if __name__ == "__main__":
     run_main(ASSETS, GENERATOR, REALMS)

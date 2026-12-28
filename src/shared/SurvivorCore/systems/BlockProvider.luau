@@ -34,14 +34,14 @@ local REQUIRED = {
 	"absorb",
 }
 local REQUIRED_DIRECTIONAL = {
-	"isDirection",
+	"isGuard",
 	"newState",
 	"wish",
 	"settle",
 	"raise",
 	"lower",
 	"protectingDirection",
-	"blocks",
+	"guardThrough",
 }
 
 local currentRules: any = nil

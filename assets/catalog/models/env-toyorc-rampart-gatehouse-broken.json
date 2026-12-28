@@ -1,0 +1,37 @@
+{
+  "id": "env-toyorc-rampart-gatehouse-broken",
+  "summary": "Broken fortress gatehouse, three cells wide: left basalt tower whole, right tower without its timber crown, breached parapet, one giant horn snapped, fallen portcullis and rubble; the lane stays open 8 wide and the walkway at 16 runs through.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "banner",
+    "fire",
+    "fortress",
+    "gate",
+    "modular",
+    "orc",
+    "rampart",
+    "ruin",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "96064541077123",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground or flattened rock plateau on the 16 stud grid",
+    "maxSlopeDeg": 2,
+    "goesWith": [
+      "env-toyorc-rampart-straight",
+      "env-toyorc-rampart-broken",
+      "env-toyorc-rampart-tower",
+      "env-toyorc-rampart-stairs"
+    ]
+  },
+  "notes": "Meant to replace env-ashlands-fortress-gatehouse-broken (NOT a swap: other pivot, cells and walkway height, the place needs a new layout); the old files and uploads stay untouched. Pivot, front and collision: assets/specs/env-toyorc-rampart-gatehouse-broken.json; doors, loot spots and boxes: tools/studio/toy_orc_buildings_data.luau; rules and review record: docs/TOY-ORC-BUILDINGS.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded."
+}

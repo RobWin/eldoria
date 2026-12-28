@@ -27,7 +27,33 @@ IDS = ["env-toy-oak-small-a", "env-toy-oak-a", "env-toy-oak-large-a", "env-toy-o
        "env-toy-ground-edge-straight", "env-toy-ground-edge-outer-corner", "env-toy-ground-edge-inner-corner",
        "env-toy-elf-blossom-tree-a", "env-toy-elf-flower-a", "env-toy-elf-bush-a", "env-toy-dwarf-snow-spruce-a", "env-toy-dwarf-heather-a",
        "env-toy-dwarf-berry-bush-a", "env-toy-orc-crooked-tree-a", "env-toy-orc-thorn-bush-a", "env-toy-orc-rough-tuft-a", "env-toy-orc-flower-robust-a"]
+# batch A, human realm (tools/gen/toy_veg_human.py): rendered with --set human-b into separate files (uebersicht-human-b.png)
+IDS_HUMAN_B = ["env-toy-birch-a", "env-toy-birch-b", "env-toy-birch-small-a", "env-toy-willow-a", "env-toy-fruit-tree-a",
+               "env-toy-hazel-a", "env-toy-hazel-b", "env-toy-holly-a", "env-toy-holly-b", "env-toy-berry-bush-a", "env-toy-berry-bush-b",
+               "env-toy-bramble-a", "env-toy-bramble-b", "env-toy-bluebell-a", "env-toy-buttercup-a", "env-toy-daisy-a", "env-toy-foxglove-a",
+               "env-toy-lavender-a", "env-toy-poppy-a", "env-toy-sunflower-a", "env-toy-wildmix-a", "env-toy-wildmix-b",
+               "env-toy-fern-a", "env-toy-fern-b", "env-toy-tall-grass-a", "env-toy-clover-a", "env-toy-moss-patch-a", "env-toy-leaf-litter-a",
+               "env-toy-leaf-litter-b", "env-toy-reeds-a", "env-toy-cattails-a", "env-toy-lily-pads-a",
+               "env-toy-rock-boulder-a", "env-toy-rock-outcrop-a", "env-toy-rock-standing-a", "env-toy-rock-stepping-a"]
+# batch B, dwarf realm (tools/gen/toy_veg_dwarf.py): rendered with --set dwarf-b into separate files (uebersicht-dwarf-b.png)
+IDS_DWARF_B = ["env-toy-dwarf-" + n for n in ("mountain-pine-a", "mountain-pine-a-snow", "mountain-pine-b", "mountain-pine-b-snow", "alpine-willow-a", "alpine-willow-a-snow",
+               "alpine-willow-b", "alpine-willow-b-snow", "frost-birch-a", "frost-birch-a-snow", "frost-heather-a", "frost-heather-b", "alpine-cushion-a", "edelweiss-a",
+               "gentian-a", "frost-fern-a", "snow-grass-a", "snow-grass-b", "lichen-patch-a", "pine-litter-a")]
+# batch C, elf realm (tools/gen/toy_veg_elf.py): rendered with --set elf-c into separate files (uebersicht-elf-c.png)
+IDS_ELF_C = ["env-toy-elf-" + n for n in ("glow-fern-a", "glow-moss-a", "lumen-blossom-tree-a", "lumen-hazel-a", "moon-lily-pads-a", "moon-willow-a", "moonbell-a",
+             "petal-litter-a", "silver-sapling-a", "silver-grass-a", "silver-grass-b", "silver-reeds-a", "silverleaf-tree-a", "silverleaf-tree-b",
+             "spirit-lily-a", "starberry-bush-a", "starberry-bush-b", "starflower-a")]
+# batch D1, orc and burnt plants (tools/gen/toy_veg_orc.py): rendered with --set orc-d into separate files (uebersicht-orc-d.png)
+IDS_ORC_D = ["env-toy-orc-" + n for n in ("ash-grass-a", "ash-grass-b", "ash-grass-c", "ash-fern-a", "ash-scrub-a", "ash-scrub-b", "bone-thorns-a", "cinder-litter-a",
+             "ember-bloom-a", "ember-crust-a", "ember-reeds-a", "ember-thorn-a", "ember-thorn-b", "ember-thorn-c", "fire-poppy-a", "thorn-tree-a")] + \
+    ["env-toy-war-" + n for n in ("ash-patch-human-a", "ash-patch-dwarf-a", "ash-patch-elf-a", "branch-pile-a", "burnt-bush-a", "burnt-crops-a", "burnt-crops-b",
+                                  "burnt-hedge-a", "trampled-crops-a", "trampled-crops-b")]
+# batch E, building growth (tools/gen/toy_veg_bldg.py): rendered with --set bldg-e into separate files (uebersicht-bldg-e.png)
+IDS_BLDG_E = ["env-toy-bldg-" + n for n in ("moss-strip-a", "moss-strip-b", "grass-fringe-a", "wall-weeds-a", "shrub-row-a", "roof-moss-a", "roof-moss-b",
+              "moss-strip-elf-a", "frost-moss-strip-a", "ash-weeds-strip-a")]
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+SET = argv[argv.index("--set") + 1] if "--set" in argv else None
+ACTIVE = IDS_HUMAN_B if SET == "human-b" else IDS_DWARF_B if SET == "dwarf-b" else IDS_ELF_C if SET == "elf-c" else IDS_ORC_D if SET == "orc-d" else IDS_BLDG_E if SET == "bldg-e" else IDS
 OUT = Path(argv[argv.index("--out") + 1]) if "--out" in argv else Path(os.path.expanduser("~/Documents/EldoriaBackup/toy-nature-preview"))
 REF = argv[argv.index("--reference") + 1] if "--reference" in argv else os.path.expanduser("~/Documents/EldoriaBackup/robelior-design/ingame-wald-ruine.webp")
 SAMPLES = int(argv[argv.index("--samples") + 1]) if "--samples" in argv else 40
@@ -163,7 +189,7 @@ def render(sc, path, w, h):
 
 
 def render_parts():
-    for aid in (ONLY or IDS):
+    for aid in (ONLY or ACTIVE):
         sc = reset()
         world(sc, BACKDROP, 1.0)
         sun(sc, 2.4)
@@ -372,14 +398,14 @@ def board(files_labels, cols, cell, out, bg=(0.12, 0.14, 0.2), title=None):
 
 
 def render_sheets():
-    for a in (ONLY or IDS):
+    for a in (ONLY or ACTIVE):
         board([(OUT / f"{a}-{v}.png", v) for v in ("front", "side", "rear", "three-quarter")], 2, 512, OUT / f"{a}-sheet.png")
     print("sheets done")
 
 
 def render_overview():
-    files = [(OUT / f"{a}-three-quarter.png", a.replace("env-toy-", "")) for a in IDS]
-    board(files, 6, 420, OUT / "uebersicht.png", bg=(0.30, 0.36, 0.44))
+    files = [(OUT / f"{a}-three-quarter.png", a.replace("env-toy-", "")) for a in ACTIVE]
+    board(files, 6, 420, OUT / ("uebersicht-human-b.png" if SET == "human-b" else "uebersicht-dwarf-b.png" if SET == "dwarf-b" else "uebersicht-elf-c.png" if SET == "elf-c" else "uebersicht-orc-d.png" if SET == "orc-d" else "uebersicht-bldg-e.png" if SET == "bldg-e" else "uebersicht.png"), bg=(0.30, 0.36, 0.44))
     print("overview done")
 
 
@@ -431,10 +457,12 @@ def render_voelker():
 def main():
     flags = [a for a in argv if a.startswith("--")]
     everything = not any(f in flags for f in ("--parts", "--scene", "--overview", "--compare", "--sheets", "--voelker"))
-    if "--sheets" in flags:
-        render_sheets()
+    if SET in ("human-b", "dwarf-b", "elf-c", "orc-d", "bldg-e") and everything:                    # never touch szene.png, vergleich.png or voelker.png of the existing kit
+        flags, everything = ["--parts", "--sheets", "--overview"], False
     if everything or "--parts" in flags:
         render_parts()
+    if "--sheets" in flags:
+        render_sheets()
     if everything or "--scene" in flags:
         render_scene()
     if everything or "--overview" in flags:

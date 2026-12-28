@@ -1,0 +1,31 @@
+{
+  "id": "env-toyorc-lava-crust-rock",
+  "summary": "Hump of cooled lava: thick broken crust plates over glowing seams (dark red rims, amber core), basalt boulders at the edge; seams are visual only.",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "crust",
+    "landscape",
+    "lava",
+    "orc",
+    "rock",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "115963432973542",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "ash or rock ground",
+    "maxSlopeDeg": 20,
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-lava-crust-rock.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-ashlands-lava-crust-rock (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
+}

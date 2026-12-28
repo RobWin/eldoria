@@ -1,0 +1,35 @@
+{
+  "id": "env-elf-prop-dresser",
+  "summary": "Elf dresser: low pale wood dresser on a warm plinth with green edge strips, three separate drawers with green insets and gold leaf pulls that slide out to the front, and a pot, a jar and a book on top.",
+  "category": "prop",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "container",
+    "drawer",
+    "drawers",
+    "dresser",
+    "elf",
+    "gold",
+    "interior",
+    "leaf",
+    "loot",
+    "openable",
+    "prop",
+    "searchable",
+    "storage",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors against a wall (drawers slide out about 1 stud)",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2.2,
+    "goesWith": [
+      "env-elf-prop-cabinet",
+      "env-elf-prop-chest"
+    ]
+  },
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-elf-prop-dresser.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Loot container, openable (drawer). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+}

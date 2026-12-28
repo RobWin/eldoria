@@ -1,21 +1,73 @@
 --!strict
 -- Tests for src/server/FigureLibrary.luau on Lune's Roblox Instances with a fake asset loader, over the real
--- RosterManifest. No Studio execution: InsertService, the welds under physics and the death tween are not covered.
--- The modular kits are tested the same way, with fake kit assets over KitManifest, KitManifestHumanM/F and KitManifestBandit.
--- Subject: load() (a fresh module), loadSource, manifest, kitManifest, banditManifest, humans, kitRules, lookData, roblox, factory, stats, weapons, profiles, voices, items, read.
+-- RosterManifest, RobeliorRaceFigureManifest and BanditFigureManifest. No Studio execution: InsertService, the welds under physics and the death tween are not covered.
+-- The modular kits are tested the same way, with fake kit assets over KitManifestHumanM/F and the two
+-- Robelior fragments, which the bandits wear too while none of their six figures is built. KitManifestBandit only feeds the mix() case.
+-- Subject: load() (a fresh module), loadSource, manifest, raceFigures, banditFigures, banditManifest, humans, kitRules, lookData, roblox, factory, stats, weapons, profiles, voices, items, read.
 type Case = { name: string, run: (any) -> () }
 
 local SERVER = "src/server/EldoriaServer.server.luau"
 local TYPES = { "OrcRaider", "DwarfOutlaw", "ElfRogue" }
+local FIGURES = 11 -- built presets besides the bandits: orc, dwarf and elf man of RobeliorRaceFigureManifest, 8 elf women
+local BANDITS = 6 -- presets (and assets) of BanditFigureManifest
 
 local function check(condition: any, message: string)
 	assert(condition, message)
 end
 
--- A loaded figure asset as InsertService returns it: one MeshPart per preset and part, at a smaller scale than the
--- manifest, plus a script.
-local function fakeAsset(s: any, library: any, raceId: string, stale: string?): any
-	if raceId == "kit" or string.match(raceId, "_kit$") then
+local function isBandit(raceId: string): boolean
+	return string.match(raceId, "^bandit_%l$") ~= nil
+end
+
+local function raceNamed(s: any, raceId: string): any
+	for _, data in { s.raceFigures, s.banditFigures, s.manifest } do
+		for _, race in data.races do
+			if race.id == raceId then
+				return race
+			end
+		end
+	end
+	error("unknown race " .. raceId)
+end
+
+-- The races of the loaded assets that are no bandits.
+local function builtRaces(s: any): { any }
+	local races = table.clone(s.raceFigures.races)
+	table.insert(races, raceNamed(s, "elf_f"))
+	return races
+end
+
+-- Centres of the body parts over the floor, from the joints of the manifest.
+local function partCentres(s: any, race: any): { [string]: any }
+	local Vector3 = s.roblox.Vector3
+	local function at(part: string, joint: string): any
+		local p = race.body[part].attachments[joint .. "RigAttachment"]
+		return Vector3.new(p[1], p[2], p[3])
+	end
+	local centres: { [string]: any } = {
+		LowerTorso = Vector3.new(0, race.presets[1].hipHeight, 0) - at("LowerTorso", "Root"),
+	}
+	local function join(joint: string, parent: string, child: string)
+		centres[child] = centres[parent] + at(parent, joint) - at(child, joint)
+	end
+	join("Waist", "LowerTorso", "UpperTorso")
+	join("Neck", "UpperTorso", "Head")
+	for _, side in { "Left", "Right" } do
+		join(side .. "Shoulder", "UpperTorso", side .. "UpperArm")
+		join(side .. "Elbow", side .. "UpperArm", side .. "LowerArm")
+		join(side .. "Wrist", side .. "LowerArm", side .. "Hand")
+		join(side .. "Hip", "LowerTorso", side .. "UpperLeg")
+		join(side .. "Knee", side .. "UpperLeg", side .. "LowerLeg")
+		join(side .. "Ankle", side .. "LowerLeg", side .. "Foot")
+	end
+	return centres
+end
+
+-- A loaded figure asset as InsertService returns it: one MeshPart per mesh of a preset, at a smaller scale than the
+-- manifest, plus a script. An asset of one preset has bare names (Head, Head__2). The Robelior races lie as in their
+-- file: every mesh at its place, front +Z.
+local function fakeAsset(s: any, _library: any, raceId: string, stale: string?): any
+	if string.match(raceId, "_kit$") then
 		return s.fakeKit(s, nil, raceId)
 	end
 	local Instance, Vector3, CFrame = s.roblox.Instance, s.roblox.Vector3, s.roblox.CFrame
@@ -29,45 +81,45 @@ local function fakeAsset(s: any, library: any, raceId: string, stale: string?): 
 	local holder = Instance.new("Model")
 	holder.Parent = asset
 	Instance.new("Script").Parent = holder
-	for _, race in s.manifest.races do
-		if race.id ~= raceId then
-			continue
-		end
-		for _, preset in race.presets do
-			for _, partName in library.PARTS do
-				local size = preset.mesh[partName][2]
-				local at = where[partName] or { 0, 2, 0 }
-				local mesh = Instance.new("MeshPart")
-				mesh.Name = `{preset.id}__{partName}`
-				local tall = if stale == preset.id and partName == "Head" then 1.1 else 1
-				mesh.Size = Vector3.new(size[1] * 0.5, size[2] * 0.5 * tall, size[3] * 0.5)
-				mesh.CFrame = CFrame.new(at[1], at[2], at[3])
-				mesh.Parent = holder
+	local race = raceNamed(s, raceId)
+	local centres = if string.match(raceId, "^robelior_") then partCentres(s, race) else nil
+	for _, preset in race.presets do
+		for partName, spec in preset.mesh do
+			local size = spec[2]
+			local at = where[partName] or { 0, 2, 0 }
+			if centres then
+				local centre = centres[string.gsub(partName, "__%d$", "")]
+				local offset = spec[1]
+				at = {
+					-(centre.X + offset[1]) * 0.5,
+					(centre.Y + offset[2]) * 0.5,
+					-(centre.Z + offset[3]) * 0.5,
+				}
 			end
+			local mesh = Instance.new("MeshPart")
+			mesh.Name = if #race.presets == 1 then partName else `{preset.id}__{partName}`
+			local tall = if stale == preset.id and partName == "Head" then 1.1 else 1
+			mesh.Size = Vector3.new(size[1] * 0.5, size[2] * 0.5 * tall, size[3] * 0.5)
+			mesh.CFrame = CFrame.new(at[1], at[2], at[3])
+			mesh.Parent = holder
 		end
 	end
 	return asset
 end
 
 -- The uploaded kit: one MeshPart per manifest mesh, at 0.28 of the manifest studs. `mode` breaks one mesh.
--- `kind`: "kit" (dwarf, the default), "bandit_kit", "human_m_kit" or "human_f_kit".
-local function fakeKit(s: any, mode: string?, kind: string?): any
-	local bandit = kind == "bandit_kit"
-	local robelior = kind == "robelior_base_kit" or kind == "robelior_knight_kit"
-	local human = kind and s.humans[string.gsub(kind, "_kit$", "")]
-	local kitManifest = if bandit
-		then s.banditManifest
-		elseif kind == "robelior_base_kit" then s.robeliorBase
+-- `kind`: "human_m_kit", "human_f_kit", "robelior_base_kit" or "robelior_knight_kit".
+local function fakeKit(s: any, mode: string?, kind: string): any
+	local human = s.humans[string.gsub(kind, "_kit$", "")]
+	local kitManifest = if kind == "robelior_base_kit"
+		then s.robeliorBase
 		elseif kind == "robelior_knight_kit" then s.robeliorKnight
-		elseif human then human.manifest
-		else s.kitManifest
-	local broken = if bandit
-		then "headgear__headscarf__Head__fixed"
-		elseif kind == "robelior_base_kit" then "face__human_m_laugh__Head__fixed"
+		else human.manifest
+	local broken = if kind == "robelior_base_kit"
+		then "face__human_m_laugh__Head__fixed"
 		elseif kind == "robelior_knight_kit" then "cape__lion_blue__UpperTorso__fixed"
-		elseif human then `headgear__{kitManifest.race}_hood__Head__fixed`
-		else "headgear__miner_cap__Head__fixed"
-	local body = `body__{if human or robelior then "base" else kitManifest.race}__`
+		else `headgear__{kitManifest.race}_hood__Head__fixed`
+	local body = "body__base__"
 	local face = if kind == "robelior_knight_kit"
 		then ""
 		else `face__{kitManifest.slots.face.default}__Head__skin`
@@ -128,9 +180,6 @@ local function start(s: any, library: any, load: (number) -> any): (any, { strin
 end
 
 local function raceOf(library: any, assetId: number): string
-	if assetId == library.KITS.Dwarf.assetId then
-		return "kit"
-	end
 	if assetId == library.KITS.Human_m.assetId then
 		return "human_m_kit"
 	end
@@ -143,9 +192,6 @@ local function raceOf(library: any, assetId: number): string
 	end
 	if robelior.knightAssetId ~= 0 and assetId == robelior.knightAssetId then
 		return "robelior_knight_kit"
-	end
-	if assetId == library.ENEMY_KITS.Bandit.assetId then
-		return "bandit_kit"
 	end
 	for _, entry in library.RACES do
 		if entry.assetId == assetId then
@@ -162,6 +208,33 @@ local function rolls(s: any, seed: number): (number) -> number
 	end
 end
 
+-- The person a bandit of this seed must be, read from the real Robelior base manifest.
+local function banditChoice(s: any, seed: number): any
+	local unit, base = rolls(s, seed), s.robeliorBase
+	local function pick(list: { any }, slot: number): any
+		return list[math.floor(unit(slot) * #list) + 1]
+	end
+	local tones = {}
+	for tone in base.skinTones do
+		table.insert(tones, tone)
+	end
+	table.sort(tones)
+	local hair = pick(base.presets, 10).hair
+	return {
+		face = pick(base.slots.face.order, 1),
+		beard = pick(base.slots.beard.order, 2),
+		hairstyle = pick(base.slots.hairstyle.order, 3),
+		skinTone = pick(tones, 9),
+		hair = hair,
+		hairSide = hair,
+		headgear = "none",
+		outfit = "knight_lion",
+		legs = "none",
+		shins = "none",
+		footwear = "none",
+	}
+end
+
 -- The look of a mixed figure: its meshes with their colours, sorted.
 local function look(model: any): string
 	local out = {}
@@ -175,9 +248,10 @@ local function look(model: any): string
 end
 
 -- The part of the real makeEnemy that chooses and places the model, over the real library and CreatureFactory.
-local function placeEnemy(s: any, library: any): (any, any, any) -> any
+-- creatures: the folder of published templates that VisualAssets.GetCreature reads; nil: it finds none.
+local function placeEnemy(s: any, library: any, creatures: any?): (any, any, any) -> any
 	local server = s.read(SERVER)
-	local from = string.find(server, "\tlocal preset = FigureLibrary.variantFor(", 1, true)
+	local from = string.find(server, "\tlocal roll = EnemyStats.unit(", 1, true)
 	local to = string.find(server, "\tif model then\n", from, true)
 	assert(from and to, "makeEnemy changed")
 	-- Lune has no Model:PivotTo and GetPivot; the pivot of a figure is its primary part.
@@ -195,11 +269,16 @@ local function placeEnemy(s: any, library: any): (any, any, any) -> any
 			end
 		end,
 		FigureLibrary = library,
+		EnemyRigBuilder = {
+			variantFor = function(): any
+				return nil -- no jointed model is built
+			end,
+		},
 		EnemyStats = s.stats,
 		CreatureFactory = s.factory,
 		VisualAssets = {
-			GetCreature = function(): any
-				return nil
+			GetCreature = function(template: string, variant: string?): any
+				return creatures and creatures:FindFirstChild(`{template}_{variant}`)
 			end,
 		},
 		CFrame = s.roblox.CFrame,
@@ -240,6 +319,48 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "figures: orc, dwarf and elf man of the race manifest stand on the floor at the height of their files",
+		run = function(s)
+			local library = s.load()
+			local races = s.raceFigures.races
+			check(#races == 3 and #library.manifestProblems(s.raceFigures) == 0, "usable")
+			local all = table.clone(s.manifest.races)
+			table.move(races, 1, #races, #all + 1, all)
+			table.move(s.banditFigures.races, 1, BANDITS, #all + 1, all)
+			check(#library.manifestProblems({ races = all }) == 0, "ids unique in all manifests")
+			local creatures, warnings = start(s, library, function(id)
+				return fakeAsset(s, library, raceOf(library, id))
+			end)
+			check(#warnings == 0, table.concat(warnings, "\n"))
+			-- heightStuds of the exported JSONs; a head on the wrong neck joint or a wrong hip height misses them.
+			local heights = { robelior_orc = 7.3597, robelior_dwarf = 5.3301, robelior_elf_m = 5.9824 }
+			for index, race in races do
+				local entry, preset = library.RACES[index], race.presets[1]
+				check(entry.race == race.id and #race.presets == 1, race.id .. ": loaded")
+				check(preset.id == race.id .. "_v1" and #preset.id <= 32, race.id .. ": a storable id")
+				local template = creatures:FindFirstChild(`{entry.template}_{preset.id}`)
+				local low, high = math.huge, -math.huge
+				for key, spec in preset.mesh do
+					local mesh = template:FindFirstChild("Skin_" .. key)
+					check(mesh and math.abs(mesh.Size.Y - spec[2][2]) < 1e-3, `{race.id}: {key}`)
+					low = math.min(low, mesh.CFrame.Position.Y - mesh.Size.Y / 2)
+					high = math.max(high, mesh.CFrame.Position.Y + mesh.Size.Y / 2)
+					-- The files face +Z, so every mesh is turned.
+					check(mesh:FindFirstChild("SkinWeld").C0.LookVector.Z > 0.99, `{race.id}: {key} turned`)
+				end
+				check(math.abs(low) < 2e-3, `{race.id}: feet at {low}`)
+				check(math.abs(high - heights[race.id]) < 2e-3, `{race.id}: {high} high`)
+				check(template:FindFirstChild("RightHand"):FindFirstChild("RightGripAttachment"), "grip")
+			end
+			local dwarf = raceNamed(s, "robelior_dwarf").body
+			local neck = dwarf.UpperTorso.attachments
+			check(
+				math.abs(neck.NeckAttachment[2] - neck.NeckRigAttachment[2] - 0.3) < 1e-3,
+				"the dwarf's neck joint is lowered"
+			)
+		end,
+	},
+	{
 		name = "figures: loaded assets become complete R15 templates that AssetLibrary accepts",
 		run = function(s)
 			local library = s.load()
@@ -250,13 +371,19 @@ local cases: { Case } = {
 				return asset
 			end)
 			check(#warnings == 0, table.concat(warnings, "\n"))
-			check(#creatures:GetChildren() == 32, "32 templates, got " .. #creatures:GetChildren())
+			check(
+				#creatures:GetChildren() == FIGURES + BANDITS,
+				"17 templates, got " .. #creatures:GetChildren()
+			)
 			for id, count in asked do
 				check(count == 1, "loaded once " .. id)
 			end
-			local template = creatures:FindFirstChild("OrcRaider_orc_ironjaw_v1")
+			local template = creatures:FindFirstChild("OrcRaider_robelior_orc_v1")
 			check(template, "named <Type>_<presetId>")
-			check(creatures:FindFirstChild("ElfRogue_elf_f_moonblade_v1"), "female elves are ElfRogue")
+			check(
+				creatures:FindFirstChild("ElfRogue_elf_f_moonblade_v1"),
+				"female elves are published for players"
+			)
 			check(template:GetAttribute("ReviewStatus") == "Approved", "approved")
 			check(template:GetAttribute("Source") == library.SOURCE, "source")
 			check(
@@ -273,7 +400,7 @@ local cases: { Case } = {
 				check(name == "Forearm_L" or (motor and motor:IsA("Motor6D")), "joint " .. name)
 			end
 			local head = template:FindFirstChild("Skin_Head")
-			local size = s.manifest.races[1].presets[1].mesh.Head[2]
+			local size = raceNamed(s, "robelior_orc").presets[1].mesh.Head[2]
 			check(math.abs(head.Size.Y - size[2]) < 1e-3, "size from the manifest, not from the import")
 			local hand = template:FindFirstChild("RightHand")
 			check(hand:FindFirstChild("RightGripAttachment"), "grip attachment")
@@ -290,7 +417,7 @@ local cases: { Case } = {
 		run = function(s)
 			local library = s.load()
 			local hand = s.roblox.Instance.new("Model")
-			hand.Name = "OrcRaider_orc_redcrest_v1"
+			hand.Name = "ElfRogue_elf_f_rosethorn_v1"
 			local assets = s.roblox.Instance.new("Folder")
 			local creatures = s.roblox.Instance.new("Folder")
 			creatures.Name = "Creatures"
@@ -300,7 +427,7 @@ local cases: { Case } = {
 			library.start({
 				assets = assets,
 				loadAsset = function(id: number): any
-					return fakeAsset(s, library, raceOf(library, id), "orc_ironjaw_v1")
+					return fakeAsset(s, library, raceOf(library, id), "elf_f_moonblade_v1")
 				end,
 				spawn = function(fn: () -> ())
 					fn()
@@ -310,11 +437,17 @@ local cases: { Case } = {
 					table.insert(warnings, message)
 				end,
 			})
-			check(creatures:FindFirstChild("OrcRaider_orc_redcrest_v1") == hand, "not overwritten")
-			check(creatures:FindFirstChild("OrcRaider_orc_ironjaw_v1") == nil, "stale mesh: not published")
-			check(#creatures:GetChildren() == 31, "the rest is built, got " .. #creatures:GetChildren())
+			check(creatures:FindFirstChild("ElfRogue_elf_f_rosethorn_v1") == hand, "not overwritten")
+			check(creatures:FindFirstChild("ElfRogue_elf_f_moonblade_v1") == nil, "stale mesh: not published")
+			check(
+				#creatures:GetChildren() == FIGURES - 1 + BANDITS,
+				"the rest is built, got " .. #creatures:GetChildren()
+			)
 			check(#warnings == 1 and string.find(warnings[1], "proportions", 1, true), "reported")
-			check(library.spawnModel("orc", "orc_redcrest_v1") == nil, "a hand-authored template is not ours")
+			check(
+				library.spawnModel("elf", "elf_f_rosethorn_v1") == nil,
+				"a hand-authored template is not ours"
+			)
 		end,
 	},
 	{
@@ -322,37 +455,49 @@ local cases: { Case } = {
 		run = function(s)
 			local library = s.load()
 			-- Before anything is loaded: any preset of the type, so that the spawn has a stable variant.
-			check(library.variantFor("OrcRaider", 0) == "orc_ironjaw_v1", "first of all")
-			check(library.variantFor("Bandit", 0.5) == nil, "no figures for other types")
+			check(library.variantFor("OrcRaider", 0) == "robelior_orc_v1", "the orc")
+			check(library.variantFor("Bandit", 0.5) == nil, "no bandit preset is built: kit or factory look")
+			check(library.variantFor("Goblin", 0.5) == nil, "no figures for other types")
 			check(library.spawnModel("orc", 1) == nil, "nothing loaded")
 			start(s, library, function(id)
 				local race = raceOf(library, id)
-				if race == "elf_f" then
+				if race == "bandit_a" then
 					error("moderated")
 				end
-				return fakeAsset(s, library, race, "orc_ironjaw_v1")
+				return fakeAsset(s, library, race, "elf_f_moonblade_v1")
 			end)
-			local seen: { [string]: boolean } = {}
-			for i = 0, 99 do
-				local u = i / 100
-				local orc, elf = library.variantFor("OrcRaider", u), library.variantFor("ElfRogue", u)
-				check(orc == library.variantFor("OrcRaider", u), "deterministic")
-				check(orc ~= "orc_ironjaw_v1", "only built presets")
-				check(string.sub(elf, 1, 6) == "elf_m_", "only the loaded race")
-				seen[orc] = true
+			for kind, wanted in
+				{
+					OrcRaider = "robelior_orc_v1",
+					DwarfOutlaw = "robelior_dwarf_v1",
+					ElfRogue = "robelior_elf_m_v1",
+				} :: { [string]: string }
+			do
+				for i = 0, 99 do
+					check(library.variantFor(kind, i / 100) == wanted, kind)
+				end
+				check(library.variantFor(kind, 0.999999) == wanted, kind .. ": upper edge")
 			end
+			check(library.variantFor("Bandit", 0) == "bandit_b_v1", "only built presets")
+			local people: { [string]: boolean } = {}
 			local count = 0
-			for _ in seen do
-				count += 1
+			for seed = 1, 50 do
+				local a, b = library.spawnModel("elf", seed), library.spawnModel("elf", seed)
+				check(a and b and a ~= b and a.Name == b.Name and a.Parent == nil, "unparented clones")
+				check(a.Name ~= "ElfRogue_elf_f_moonblade_v1", "not the broken one")
+				if not people[a.Name] then
+					people[a.Name] = true
+					count += 1
+				end
 			end
-			check(count == 7, "every built preset occurs, got " .. count)
-			check(library.variantFor("OrcRaider", 0.999999) ~= nil, "upper edge")
-			local a, b = library.spawnModel("elf", 12), library.spawnModel("elf", 12)
-			check(a and b and a ~= b and a.Name == b.Name and a.Parent == nil, "unparented clones")
-			check(library.spawnModel("dwarf", "dwarf_elder_v1").Name == "DwarfOutlaw_dwarf_elder_v1", "by id")
-			check(library.spawnModel("dwarf", -3), "negative seed")
-			check(library.spawnModel("dwarf", "orc_scout_v1") == nil, "preset of another race")
-			check(library.spawnModel("elf_f", 1) == nil and library.spawnModel("human", 1) == nil, "none")
+			check(count == 8, "the man and seven women, got " .. count)
+			for _, race in { "orc", "dwarf" } do
+				check(library.spawnModel(race, -3), race .. ": negative seed")
+				check(library.spawnModel(race, `robelior_{race}_v1`), race .. ": by id")
+			end
+			check(library.spawnModel("dwarf", "robelior_orc_v1") == nil, "preset of another race")
+			check(library.spawnModel("elf_f", 1), "a race of RACES")
+			check(library.spawnModel("elf_m", 1) == nil and library.spawnModel("human", 1) == nil, "none")
 			check(
 				library.spawnModel("orc", 0 / 0) == nil and library.spawnModel("orc", nil) == nil,
 				"bad seed"
@@ -360,10 +505,42 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "figures: an elf enemy is the man; the women are for players only, also while the man is missing",
+		run = function(s)
+			for _, mode in { "built", "failed" } do
+				local library = s.load()
+				local creatures = start(s, library, function(id)
+					local race = raceOf(library, id)
+					if race == "robelior_elf_m" and mode == "failed" then
+						error("no access")
+					end
+					return fakeAsset(s, library, race)
+				end)
+				check(library.settled("ElfRogue") and library.isBuilt("elf_f_ivyguard_v1"), mode .. ": women")
+				local place = placeEnemy(s, library, creatures)
+				for seed = 1, 60 do
+					local model = place({ Template = "ElfRogue" }, s.roblox.Vector3.new(1, 0, 2), seed)
+					check(not string.find(model.Name, "elf_f", 1, true), mode .. ": no woman")
+					check(
+						(model:GetAttribute("Source") == library.SOURCE) == (mode == "built"),
+						mode .. ": the figure, or the factory model without it"
+					)
+					if mode == "failed" then
+						check(model:FindFirstChild("Body"), "factory model")
+					end
+				end
+				local default = library.playerPreset("Elf")
+				local wanted = if mode == "built" then "robelior_elf_m_v1" else "elf_f_moonblade_v1"
+				check(default == wanted, mode .. ": player default")
+			end
+		end,
+	},
+	{
 		name = "figures: a failed or hanging load is retried once, warns and leaves the factory model",
 		run = function(s)
 			for _, mode in { "error", "hang" } do
 				local library = s.load()
+				keepRobelior[library] = true
 				local creatures, warnings, asked = start(s, library, function()
 					if mode == "hang" then
 						coroutine.yield()
@@ -375,10 +552,16 @@ local cases: { Case } = {
 					check(library.settled(kind), mode .. ": settled " .. kind)
 				end
 				check(library.settled("Bandit"), mode .. ": settled Bandit")
-				check(asked[library.ENEMY_KITS.Bandit.assetId] == 2, mode .. ": two bandit kit attempts")
-				check(#warnings == 8, mode .. ": one warning per asset, got " .. #warnings)
-				check(not library.kitReady("Dwarf") and library.librarySettled(), mode .. ": no kit")
-				check(asked[library.KITS.Dwarf.assetId] == 2, mode .. ": two kit attempts")
+				check(library.enemyModel("Bandit", rolls(s, 1)) == nil, mode .. ": no bandit figure")
+				check(library.variantFor("Bandit", 0.3) == nil, mode .. ": no bandit preset")
+				check(
+					asked[library.ROBELIOR_BASE_ASSET_ID] == 2
+						and asked[library.ROBELIOR_KNIGHT_ASSET_ID] == 2,
+					mode .. ": two attempts for both assets of the bandits"
+				)
+				check(#warnings == 8 + BANDITS, mode .. ": one warning per asset, got " .. #warnings)
+				check(not library.kitReady("Human") and library.librarySettled(), mode .. ": no kit")
+				check(asked[library.KITS.Human_f.assetId] == 2, mode .. ": two kit attempts")
 				for _, entry in library.RACES do
 					check(asked[entry.assetId] == 2, mode .. ": two attempts")
 				end
@@ -402,7 +585,7 @@ local cases: { Case } = {
 			check(not library.settled("Bandit"), "the bandit kit is awaited too")
 			check(library.settled("Goblin") and library.settled(nil), "no figures, nothing to wait for")
 			local threads: { () -> () } = {}
-			library.KITS.Human_m_robelior.assetId = 0 -- eight assets here; the Robelior kit has its own tests
+			library.KITS.Human_m_robelior.assetId = 0 -- no asset of it here; the Robelior kit has its own tests
 			library.KITS.Human_m_robelior.knightAssetId = 0
 			local assets = s.roblox.Instance.new("Folder")
 			library.start({
@@ -444,16 +627,26 @@ local cases: { Case } = {
 			check(library.settled("DwarfOutlaw") and not library.settled("ElfRogue"), "one of two elf assets")
 			finishAsset(4)
 			check(library.settled("ElfRogue"), "both elf assets")
-			check(not library.librarySettled(), "the player kits are still loading")
-			for index = 5, 8 do -- the order of the player kits (three and the idle Robelior one) is not defined
+			for index = 5, 4 + BANDITS do
+				check(
+					library.variantFor("Bandit", 0.999999)
+						== (
+							if index == 5
+								then nil
+								else `bandit_{string.sub("abcdef", index - 5, index - 5)}_v1`
+						),
+					"the built bandits only"
+				)
 				finishAsset(index)
 			end
-			check(library.kitReady("Dwarf"), "kit built")
+			check(not library.librarySettled(), "the player kits are still loading")
+			check(not library.settled("Bandit"), "the bandits wait for the Robelior kit")
+			for index = 5 + BANDITS, 7 + BANDITS do -- the order of the player kits (two and the idle Robelior one) is not defined
+				finishAsset(index)
+			end
 			check(library.kitReady("Human", "m") and library.kitReady("Human", "f"), "human kits built")
-			check(not library.settled("Bandit") and not library.librarySettled(), "the bandit kit is loading")
-			check(library.enemyModel("Bandit", rolls(s, 1)) == nil, "no figure yet")
-			finishAsset(9)
-			check(library.settled("Bandit") and library.enemyModel("Bandit", rolls(s, 1)), "bandits ready")
+			check(library.settled("Bandit"), "settled with the idle Robelior kit")
+			check(library.enemyModel("Bandit", rolls(s, 1)) == nil, "no Robelior kit, no figure")
 			check(
 				library.awaitSettled(function()
 					error("nothing to wait for")
@@ -463,7 +656,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "figures: no assets folder settles at once; the hub loads all eight assets like every place",
+		name = "figures: no assets folder settles at once; the hub loads all assets like every place",
 		run = function(s)
 			local library = s.load()
 			library.start({ warn = function() end })
@@ -480,8 +673,8 @@ local cases: { Case } = {
 				loads += 1
 			end
 			check(
-				loads == 8 and #warnings == 0 and #creatures:GetChildren() == 32,
-				"eight assets, 32 templates"
+				loads == 6 + BANDITS and #warnings == 0 and #creatures:GetChildren() == FIGURES + BANDITS,
+				"12 assets, 17 templates"
 			)
 			check(string.find(s.read(SERVER), "FigureLibrary.start()", 1, true), "no role: the hub loads too")
 		end,
@@ -491,23 +684,54 @@ local cases: { Case } = {
 		run = function(s)
 			local library = s.load()
 			check(not library.librarySettled() and library.playerPreset("Orc") == nil, "nothing built")
-			check(not library.isBuilt("orc_ironjaw_v1"), "unbuilt")
+			check(not library.isBuilt("robelior_orc_v1"), "unbuilt")
 			start(s, library, function(id)
-				return fakeAsset(s, library, raceOf(library, id), "orc_ironjaw_v1")
+				return fakeAsset(s, library, raceOf(library, id), "elf_f_moonblade_v1")
 			end)
-			check(library.playerPreset("Orc") == "orc_redcrest_v1", "first built, the stale one skipped")
-			check(library.playerPreset("Orc", "orc_scout_v1") == "orc_scout_v1", "chosen")
-			check(library.playerPreset("Orc", "orc_ironjaw_v1") == "orc_redcrest_v1", "unbuilt choice")
+			for raceId, id in
+				{ Orc = "robelior_orc_v1", Dwarf = "robelior_dwarf_v1", Elf = "robelior_elf_m_v1" } :: { [string]: string }
+			do
+				check(library.playerPreset(raceId) == id, raceId .. ": default")
+				check(library.playerPreset(raceId, id) == id, raceId .. ": chosen")
+			end
+			check(library.playerPreset("Elf", "elf_f_ivyguard_v1") == "elf_f_ivyguard_v1", "female elf")
+			check(library.playerPreset("Elf", "elf_f_moonblade_v1") == "robelior_elf_m_v1", "unbuilt choice")
 			check(
-				library.playerPreset("Orc", "dwarf_elder_v1") == "orc_redcrest_v1",
+				library.playerPreset("Orc", "robelior_dwarf_v1") == "robelior_orc_v1",
 				"choice of another race"
 			)
-			check(library.playerPreset("Dwarf") == nil, "dwarf players wear the kit, not a figure")
-			check(library.playerPreset("Elf") == "elf_m_dawnblade_v1", "elf default")
-			check(library.playerPreset("Elf", "elf_f_ivyguard_v1") == "elf_f_ivyguard_v1", "female elf")
+			-- Presets that a look chosen earlier may still name: known to RosterManifest, no longer loaded.
+			check(library.playerPreset("Elf", "elf_m_dawnblade_v1") == "robelior_elf_m_v1", "old elf")
+			check(library.playerPreset("Orc", "orc_scout_v1") == "robelior_orc_v1", "old orc")
 			check(library.playerPreset("Human") == nil and library.playerPreset("orc") == nil, "no figures")
-			check(library.isBuilt("dwarf_elder_v1") and not library.isBuilt(nil), "isBuilt")
-			check(library.wearPlan("orc_ironjaw_v1") == nil and library.wearPlan(nil) == nil, "no plan")
+			check(not library.isBuilt("dwarf_elder_v1") and not library.isBuilt(nil), "isBuilt")
+			check(library.wearPlan("orc_scout_v1") == nil and library.wearPlan(nil) == nil, "no plan")
+		end,
+	},
+	{
+		name = "figures: dwarf players wear the dwarf figure and no kit; without its asset they have none",
+		run = function(s)
+			for _, mode in { "built", "failed" } do
+				local library = s.load()
+				local _, _, asked = start(s, library, function(id)
+					local race = raceOf(library, id)
+					if race == "robelior_dwarf" and mode == "failed" then
+						error("no access")
+					end
+					return fakeAsset(s, library, race)
+				end)
+				check(library.librarySettled(), mode .. ": settled")
+				check(asked[74918127671778] == nil and library.KITS.Dwarf == nil, mode .. ": no kit asset")
+				check(library.kitId("Dwarf") == nil and not library.kitReady("Dwarf"), mode .. ": no kit")
+				local id = library.playerPreset("Dwarf")
+				if mode == "failed" then
+					check(id == nil, "the caller keeps the earlier look")
+					continue
+				end
+				local plan, template = library.wearPlan(id)
+				check(template.Name == "DwarfOutlaw_robelior_dwarf_v1", "template")
+				check(#plan.layers == 17 and plan.hipHeight == 2.2446, "three head meshes")
+			end
 		end,
 	},
 	{
@@ -541,8 +765,8 @@ local cases: { Case } = {
 				end
 			end
 			finishAsset(4) -- elf_f first
-			local female, male = "elf_f_ivyguard_v1", "elf_m_dawnblade_v1"
-			check(library.playerPreset("Elf") == nil, "no female default while elf_m loads")
+			local female, male = "elf_f_ivyguard_v1", "robelior_elf_m_v1"
+			check(library.playerPreset("Elf") == nil, "no female default while the man loads")
 			check(library.playerPreset("Elf", male) == nil, "chosen still loading")
 			check(library.playerPreset("Elf", female) == female, "chosen and built")
 			check(library.playerPreset("Orc") == nil, "orc loading")
@@ -551,7 +775,7 @@ local cases: { Case } = {
 			check(library.playerPreset("Elf", male) == male, "choice arrived")
 			check(library.playerPreset("Orc") == nil, "still loading")
 			finishAsset(1)
-			check(library.playerPreset("Orc") == "orc_ironjaw_v1", "orc default, dwarf still loading")
+			check(library.playerPreset("Orc") == "robelior_orc_v1", "orc default, dwarf still loading")
 		end,
 	},
 	{
@@ -563,16 +787,19 @@ local cases: { Case } = {
 				return fakeAsset(s, library, raceOf(library, id))
 			end)
 			local count = 0
-			for _, race in s.manifest.races do
+			for _, race in builtRaces(s) do
 				for _, preset in race.presets do
 					local plan, template = library.wearPlan(preset.id)
 					check(plan and template, preset.id)
 					count += 1
-					local parts = 0
+					local parts, meshes = 0, 0
 					for _ in plan.parts do
 						parts += 1
 					end
-					check(parts == 15 and #plan.layers == 15, preset.id .. ": 15 parts and layers")
+					for _ in preset.mesh do
+						meshes += 1
+					end
+					check(parts == 15 and #plan.layers == meshes, preset.id .. ": 15 parts, all meshes")
 					check(plan.hideBody and plan.hipHeight == preset.hipHeight, preset.id .. ": plan")
 					local model = Instance.new("Model")
 					local names = table.clone(library.PARTS)
@@ -595,7 +822,7 @@ local cases: { Case } = {
 					})
 					check(ok, preset.id .. ": " .. tostring(reason))
 					local layers = model:FindFirstChild("CharacterKitLayers"):GetChildren()
-					check(#layers == 15, preset.id .. ": worn")
+					check(#layers == meshes, preset.id .. ": worn")
 					for i, layer in layers do
 						local weld = layer:FindFirstChild("KitWeld")
 						local source = template:FindFirstChild(plan.layers[i].key):FindFirstChild("SkinWeld")
@@ -609,7 +836,7 @@ local cases: { Case } = {
 					s.wear.release(model)
 				end
 			end
-			check(count == 32, "32 presets")
+			check(count == FIGURES, "11 presets")
 		end,
 	},
 	{
@@ -617,21 +844,24 @@ local cases: { Case } = {
 		run = function(s)
 			local Instance, Color3 = s.roblox.Instance, s.roblox.Color3
 			local library = s.load()
-			check(not library.kitReady("Dwarf") and library.kitPlan("Dwarf", {}) == nil, "before start")
+			check(
+				not library.kitReady("Human", "f") and library.kitPlan("Human", { body = "f" }) == nil,
+				"before start"
+			)
 			local creatures, warnings = start(s, library, function(id)
 				return fakeAsset(s, library, raceOf(library, id))
 			end)
 			check(#warnings == 0, table.concat(warnings, "\n"))
-			check(#creatures:GetChildren() == 32, "enemy templates unchanged")
-			check(library.kitReady("Dwarf") and not library.kitReady("Orc"), "dwarf only")
-			local choice = s.lookData.kitChoice("Dwarf", { kitHairColor = "red" })
-			choice.headgear = "dwarf_helm" -- as a worn IronHelm sets it
-			local plan, folder = library.kitPlan("Dwarf", choice)
+			check(#creatures:GetChildren() == FIGURES + BANDITS, "enemy templates unchanged")
+			check(library.kitReady("Human", "f") and not library.kitReady("Orc"), "humans only")
+			local choice = s.lookData.kitChoice("Human", { kitBody = "f", kitHairColor = "red" })
+			choice.headgear = "human_f_kettle" -- as a worn IronHelm sets it
+			local plan, folder = library.kitPlan("Human", choice)
 			check(folder.Parent == nil and folder:GetAttribute("ReviewStatus") == "Approved", "private")
-			check(#folder:GetChildren() == 16 + 138, "parts and meshes, got " .. #folder:GetChildren())
-			local spec = s.kitManifest.meshes["headgear__miner_cap__Head__fixed"]
-			local cap = folder:FindFirstChild("headgear__miner_cap__Head__fixed")
-			check(math.abs(cap.Size.X - spec.size[1]) < 1e-3, "size from the manifest")
+			check(#folder:GetChildren() == 16 + 103, "parts and meshes, got " .. #folder:GetChildren())
+			local spec = s.humans.human_f.manifest.meshes["headgear__human_f_hood__Head__fixed"]
+			local hood = folder:FindFirstChild("headgear__human_f_hood__Head__fixed")
+			check(math.abs(hood.Size.X - spec.size[1]) < 1e-3, "size from the manifest")
 
 			local model = Instance.new("Model")
 			local names = table.clone(library.PARTS)
@@ -666,31 +896,12 @@ local cases: { Case } = {
 			end
 			local helm = model
 				:FindFirstChild("CharacterKitLayers")
-				:FindFirstChild("headgear__dwarf_helm.hearthguard__Head__fixed")
+				:FindFirstChild("headgear__human_f_kettle__Head__fixed")
 			check(helm and helm.Color == Color3.fromRGB(255, 255, 255), "fixed colours stay white")
 			local restored = s.wear.restore(model, deps)
 			check(restored and model:FindFirstChild("CharacterKitLayers") == nil, "restored")
 			local head = model:FindFirstChild("Head")
 			check(head.Color == skin and head.Transparency == 0, "original colour and visibility")
-		end,
-	},
-	{
-		name = "kit: a missing, double or misshapen mesh builds no kit; the figures are built anyway",
-		run = function(s)
-			for _, mode in { "missing", "twice", "stale" } do
-				local library = s.load()
-				local creatures, warnings = start(s, library, function(id)
-					local race = raceOf(library, id)
-					return if race == "kit" then s.fakeKit(s, mode) else fakeAsset(s, library, race)
-				end)
-				check(not library.kitReady("Dwarf") and library.kitPlan("Dwarf", {}) == nil, mode)
-				check(#creatures:GetChildren() == 32 and library.librarySettled(), mode .. ": the rest")
-				check(
-					#warnings == 1 and string.find(warnings[1], "kit of Dwarf", 1, true),
-					mode .. ": warned"
-				)
-				check(string.find(warnings[1], "miner_cap", 1, true), mode .. ": names the mesh")
-			end
 		end,
 	},
 	{
@@ -701,8 +912,7 @@ local cases: { Case } = {
 				library.kitId("Human", "m") == "Human_m" and library.kitId("Human", "f") == "Human_f",
 				"ids"
 			)
-			check(library.kitId("Dwarf") == "Dwarf" and library.kitId("Dwarf", "f") == nil, "dwarf: one body")
-			check(library.kitId("Human", "x") == nil and library.kitId("Orc") == nil, "unknown")
+			check(library.kitId("Human", "x") == nil and library.kitId("Orc") == nil, "none")
 			check(not library.kitReady("Human"), "before start")
 			for raceId, bodies in library.RACE_KITS do
 				for body, id in bodies do
@@ -746,7 +956,7 @@ local cases: { Case } = {
 		run = function(s)
 			for _, mode in { "error", "missing", "twice", "stale" } do
 				local library = s.load()
-				local _, warnings = start(s, library, function(id)
+				local creatures, warnings = start(s, library, function(id)
 					local race = raceOf(library, id)
 					if race ~= "human_f_kit" then
 						return fakeAsset(s, library, race)
@@ -758,7 +968,12 @@ local cases: { Case } = {
 				end)
 				check(#warnings == 1 and library.librarySettled(), mode .. ": warned once")
 				check(library.kitReady("Human", "m") and library.kitReady("Human"), mode .. ": man")
-				check(not library.kitReady("Human", "f") and library.kitReady("Dwarf"), mode .. ": woman")
+				check(not library.kitReady("Human", "f") and library.playerPreset("Dwarf"), mode .. ": woman")
+				check(#creatures:GetChildren() == FIGURES + BANDITS, mode .. ": the figures are built")
+				check(
+					mode == "error" or string.find(warnings[1], "human_f_hood", 1, true),
+					mode .. ": names the mesh"
+				)
 				local choice = s.lookData.kitChoice("Human", { kitBody = "f" })
 				check(library.kitPlan("Human", choice) == nil, mode .. ": legacy look")
 			end
@@ -907,7 +1122,12 @@ local cases: { Case } = {
 				check(library.kitId("Human", "m") == "Human_m", mode .. ": kitId is unchanged")
 				check(not library.kitReady("Human", "m"), mode .. ": man not ready")
 				check(library.kitPlan("Human", choice) == nil, mode .. ": no plan, so the caller waits")
-				check(library.kitReady("Human", "f") and library.kitReady("Dwarf"), mode .. ": others ready")
+				check(not library.settled("Bandit"), mode .. ": bandit spawners wait")
+				check(library.enemyModel("Bandit", rolls(s, 1)) == nil, mode .. ": no bandit yet")
+				check(
+					library.kitReady("Human", "f") and library.playerPreset("Dwarf"),
+					mode .. ": others ready"
+				)
 
 				released = true
 				for _ = 1, 10 do
@@ -918,7 +1138,9 @@ local cases: { Case } = {
 						end
 					end
 				end
-				check(library.librarySettled(), mode .. ": settled")
+				check(library.librarySettled() and library.settled("Bandit"), mode .. ": settled")
+				local bandit = library.enemyModel("Bandit", rolls(s, 1))
+				check((bandit ~= nil) == (mode == "built"), mode .. ": bandit figure only with the kit")
 				local expected = if mode == "built" then "Human_m_robelior" else "Human_m"
 				check(library.kitId("Human", "m") == expected, mode .. ": kitId")
 				check(library.kitReady("Human", "m"), mode .. ": man ready")
@@ -1046,7 +1268,14 @@ local cases: { Case } = {
 	{
 		name = "bandit figure: a loaded kit gives a new, complete R15 enemy per spawn and keeps none of them",
 		run = function(s)
-			local library, manifest = s.load(), s.banditManifest
+			local library = s.load()
+			keepRobelior[library] = true
+			local manifest = library.mergeRobelior(s.robeliorBase, s.robeliorKnight)
+			local tint = library.ENEMY_KITS.Bandit.outfitTint
+			check(
+				tint[1] < 160 and tint[1] > tint[2] and tint[2] > tint[3],
+				"the outfit tint is a dark brown"
+			)
 			check(library.enemyModel("Bandit", rolls(s, 1)) == nil, "before start")
 			local assets: { any } = {}
 			local creatures, warnings = start(s, library, function(id)
@@ -1055,7 +1284,7 @@ local cases: { Case } = {
 				return asset
 			end)
 			check(#warnings == 0, table.concat(warnings, "\n"))
-			check(#assets == 8, "eight assets")
+			check(#assets == 8 + BANDITS, "eight assets and the six bandit figures")
 			for _, asset in assets do
 				check(not pcall(asset.GetDescendants, asset), "loaded assets are destroyed")
 			end
@@ -1068,7 +1297,7 @@ local cases: { Case } = {
 				check(model:GetAttribute("Source") == library.SOURCE, "source")
 				check(model:GetAttribute("RigStyle") == "Parts", "rig style")
 				check(model:GetAttribute("RigKind") == "Biped", "rig kind")
-				local plan = s.kitRules.plan(manifest, library.mix(manifest, rolls(s, seed)))
+				local plan = s.kitRules.plan(manifest, banditChoice(s, seed))
 				local humanoid = model:FindFirstChildOfClass("Humanoid")
 				check(humanoid and humanoid:FindFirstChildOfClass("Animator"), "animator")
 				check(math.abs(humanoid.HipHeight - plan.hipHeight) < 1e-4, "hip height")
@@ -1084,10 +1313,16 @@ local cases: { Case } = {
 					count += if item:IsA("MeshPart") then 1 else 0
 				end
 				check(count == #plan.layers, `{seed}: {count} meshes`)
+				for key in s.robeliorKnight.meshes do
+					check(model:FindFirstChild("Skin_" .. key), `{seed}: knight mesh {key} is missing`)
+				end
 				for _, layer in plan.layers do
 					local mesh = model:FindFirstChild("Skin_" .. layer.key)
 					check(mesh, layer.key)
-					local rgb = s.roblox.Color3.fromRGB(layer.rgb[1], layer.rgb[2], layer.rgb[3])
+					local clothes = s.robeliorKnight.meshes[layer.key] ~= nil
+					check((layer.slot == "outfit") == clothes, layer.key .. ": only the clothes are outfit")
+					local wanted = if clothes then tint else layer.rgb -- the clothes are white in the plan
+					local rgb = s.roblox.Color3.fromRGB(wanted[1], wanted[2], wanted[3])
 					check(mesh.Color == rgb, layer.key .. ": colour")
 					check(math.abs(mesh.Size.Y - layer.size[2]) < 1e-3, layer.key .. ": size")
 					check(
@@ -1110,30 +1345,38 @@ local cases: { Case } = {
 				distinct += 1
 			end
 			check(distinct >= 38, "different bandits, got " .. distinct)
-			check(#creatures:GetChildren() == 32, "nothing published")
+			check(#creatures:GetChildren() == FIGURES + BANDITS, "enemyModel publishes nothing")
 		end,
 	},
 	{
 		name = "bandit figure: a failed load or a mismatching mesh keeps the factory look; the others are built",
 		run = function(s)
-			for _, mode in { "error", "missing", "twice", "stale" } do
+			for index, mode in { "error", "missing", "twice", "stale", "error", "missing", "twice", "stale" } do
 				local library = s.load()
+				keepRobelior[library] = true
+				local broken = if index <= 4 then "robelior_base_kit" else "robelior_knight_kit"
 				local creatures, warnings = start(s, library, function(id)
 					local race = raceOf(library, id)
-					if race ~= "bandit_kit" then
+					if race ~= broken and not isBandit(race) then
 						return fakeAsset(s, library, race)
 					end
-					if mode == "error" then
+					if mode == "error" or isBandit(race) then
 						error("no access")
 					end
 					return s.fakeKit(s, mode, race)
 				end)
 				check(library.settled("Bandit") and library.librarySettled(), mode .. ": settled")
 				check(library.enemyModel("Bandit", rolls(s, 1)) == nil, mode .. ": no figure")
-				check(#creatures:GetChildren() == 32 and library.kitReady("Dwarf"), mode .. ": the rest")
-				check(#warnings == 1, mode .. ": warned once")
-				local needle = if mode == "error" then "121604607545293" else "kit of Bandit"
-				check(string.find(warnings[1], needle, 1, true), mode .. ": names the kit")
+				check(
+					#creatures:GetChildren() == FIGURES and library.kitReady("Human", "f"),
+					mode .. ": the rest"
+				)
+				check(#warnings == 1 + BANDITS, mode .. ": warned once per asset")
+				local assetId = if index <= 4
+					then library.ROBELIOR_BASE_ASSET_ID
+					else library.ROBELIOR_KNIGHT_ASSET_ID
+				local needle = if mode == "error" then tostring(assetId) else "kit of Human_m_robelior"
+				check(string.find(table.concat(warnings, "\n"), needle, 1, true), mode .. ": names the kit")
 				local place = placeEnemy(s, library)
 				local config = { Template = "Bandit", Name = "Bandit" }
 				local model = place(config, s.roblox.Vector3.new(3, 0, 4), 77)
@@ -1144,13 +1387,18 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "bandit figure: makeEnemy places bandit and captain on the ground, the look follows the spawn seed",
+		name = "bandit figure: without a built preset makeEnemy places the kit bandit and captain, the look follows the spawn seed",
 		run = function(s)
 			local library = s.load()
-			start(s, library, function(id)
-				return fakeAsset(s, library, raceOf(library, id))
+			keepRobelior[library] = true
+			local creatures = start(s, library, function(id)
+				local race = raceOf(library, id)
+				if isBandit(race) then
+					error("no access")
+				end
+				return fakeAsset(s, library, race)
 			end)
-			local place = placeEnemy(s, library)
+			local place = placeEnemy(s, library, creatures)
 			local at = s.roblox.Vector3.new(30, 7, -12)
 			for _, config in
 				{
@@ -1170,6 +1418,190 @@ local cases: { Case } = {
 			end
 			check(place({ Template = "Goblin" }, at, 77):FindFirstChild("Body"), "goblins keep their model")
 			check(s.stats.KIT_STREAM > s.stats.PRESET_STREAM, "apart from the other streams")
+		end,
+	},
+	{
+		name = "bandit presets: six figures on the Robelior body, no part without a mesh, unique ids",
+		run = function(s)
+			local library = s.load()
+			local races = s.banditFigures.races
+			check(#library.manifestProblems(s.banditFigures) == 0, "usable")
+			local all = table.clone(s.manifest.races)
+			table.move(races, 1, #races, #all + 1, all)
+			check(#library.manifestProblems({ races = all }) == 0, "ids unique with the roster")
+			table.insert(all, races[1])
+			local text = table.concat(library.manifestProblems({ races = all }), "\n")
+			check(string.find(text, "bandit_a: duplicate race id", 1, true), "a double race is reported")
+			local function same(a: any, b: any, path: string)
+				check(type(a) == type(b), path)
+				if type(a) ~= "table" then
+					check(a == b, path)
+					return
+				end
+				for key, value in a do
+					same(value, b[key], `{path}.{key}`)
+				end
+				for key in b do
+					check(a[key] ~= nil, `{path}.{key} is missing`)
+				end
+			end
+			check(#races == BANDITS, "six figures")
+			local chunked = 0
+			for index, race in races do
+				check(race.id == `bandit_{string.sub("abcdef", index, index)}`, race.id)
+				same(race.body, s.robeliorBase.body, race.id .. ".body")
+				check(#race.presets == 1, race.id .. ": one preset")
+				local preset = race.presets[1]
+				check(
+					preset.hipHeight == s.robeliorBase.slots.outfit.options.none.hipHeight,
+					race.id .. ": hip"
+				)
+				for key, mesh in preset.mesh do
+					local part, number = string.match(key, "^(%a+)__(%d)$")
+					check(table.find(library.PARTS, part or key), `{race.id}: {key}`)
+					if number then
+						chunked += 1
+						local before = if number == "2"
+							then part
+							else `{part}__{tonumber(number) :: number - 1}`
+						check(preset.mesh[before], `{race.id}: {key} without {before}`)
+					end
+					for axis = 1, 3 do
+						check(math.abs(mesh[1][axis]) < 1.5, `{race.id}: {key} is far from its part`)
+						check(mesh[2][axis] > 0.1 and mesh[2][axis] < 5, `{race.id}: {key} size`)
+					end
+				end
+				local entry = library.RACES[4 + index]
+				check(entry.race == race.id and entry.template == "Bandit", race.id .. ": loaded as Bandit")
+			end
+			check(chunked == 5, "five figures have a second head mesh, got " .. chunked)
+		end,
+	},
+	{
+		name = "bandit presets: bare and chunked meshes become one rig; makeEnemy picks among all six per spawn",
+		run = function(s)
+			local library = s.load()
+			keepRobelior[library] = true -- the presets win although the kit bandit is ready too
+			local creatures, warnings = start(s, library, function(id)
+				return fakeAsset(s, library, raceOf(library, id))
+			end)
+			check(#warnings == 0, table.concat(warnings, "\n"))
+			for _, race in s.banditFigures.races do
+				local preset = race.presets[1]
+				local template = creatures:FindFirstChild("Bandit_" .. preset.id)
+				check(template and library.isBuilt(preset.id), preset.id .. ": published")
+				local wanted, count = 0, 0
+				for key, spec in preset.mesh do
+					wanted += 1
+					local mesh = template:FindFirstChild("Skin_" .. key)
+					check(mesh and mesh:IsA("MeshPart"), `{preset.id}: {key}`)
+					check(math.abs(mesh.Size.Y - spec[2][2]) < 1e-3, `{preset.id}: {key} size`)
+					local weld = mesh:FindFirstChild("SkinWeld")
+					local host = string.gsub(key, "__%d$", "")
+					check(weld.Part0 == template:FindFirstChild(host), `{preset.id}: {key} host`)
+					local offset = s.roblox.Vector3.new(spec[1][1], spec[1][2], spec[1][3])
+					check((weld.C0.Position - offset).Magnitude < 1e-4, `{preset.id}: {key} offset`)
+				end
+				for _, item in template:GetChildren() do
+					count += if item:IsA("MeshPart") then 1 else 0
+				end
+				check(count == wanted, `{preset.id}: {count} of {wanted} meshes`)
+				check(template:FindFirstChild("RightHand"):FindFirstChild("RightGripAttachment"), "grip")
+				local plan = library.wearPlan(preset.id)
+				check(#plan.layers == wanted, preset.id .. ": the plan has every mesh")
+			end
+			local place = placeEnemy(s, library, creatures)
+			local at = s.roblox.Vector3.new(30, 7, -12)
+			local seen: { [string]: boolean } = {}
+			local distinct = 0
+			for seed = 1, 120 do
+				local config: any = { Template = "Bandit", Name = "Bandit", Boss = seed % 2 == 0 }
+				local model = place(config, at, seed)
+				local variant = model:GetAttribute("Variant")
+				check(
+					model.Name == "Bandit_" .. variant and config.Variant == variant,
+					"a preset, no kit bandit"
+				)
+				check(model:GetAttribute("Source") == library.SOURCE, "figure")
+				check(model:GetAttribute("EnemyType") == "Bandit", "enemy type")
+				local root, humanoid = model.PrimaryPart, model:FindFirstChildOfClass("Humanoid")
+				local feet = root.CFrame.Position.Y - root.Size.Y / 2 - humanoid.HipHeight
+				check(math.abs(feet - at.Y) < 1e-3, "feet on the ground, got " .. feet)
+				local again = place({ Template = "Bandit", Name = "Bandit" }, at, seed)
+				check(again ~= model and again.Name == model.Name, "same seed, same figure")
+				if not seen[variant] then
+					seen[variant] = true
+					distinct += 1
+				end
+			end
+			check(distinct == BANDITS, "every figure occurs, got " .. distinct)
+		end,
+	},
+	{
+		name = "bandit presets: a failed or broken asset leaves the others; players do not wait for bandits",
+		run = function(s)
+			local library = s.load()
+			local creatures, warnings = start(s, library, function(id)
+				local race = raceOf(library, id)
+				if race == "bandit_a" then
+					error("no access")
+				end
+				local asset = fakeAsset(s, library, race, "bandit_b_v1")
+				if race == "bandit_c" or race == "bandit_d" then
+					local mesh =
+						asset:FindFirstChild(if race == "bandit_d" then "Head__2" else "LeftHand", true)
+					mesh:Destroy()
+				end
+				return asset
+			end)
+			check(#warnings == 4, "one warning each, got " .. #warnings)
+			check(
+				string.find(table.concat(warnings, "\n"), "bandit_d_v1__Head__2", 1, true),
+				"names the chunk"
+			)
+			check(#creatures:GetChildren() == FIGURES + 2 and library.settled("Bandit"), "the rest")
+			check(library.variantFor("Bandit", 0) == "bandit_e_v1", "first built")
+			check(library.variantFor("Bandit", 0.999999) == "bandit_f_v1", "last built")
+
+			local waiting = s.load()
+			waiting.KITS.Human_m_robelior.assetId = 0
+			waiting.KITS.Human_m_robelior.knightAssetId = 0
+			local threads: { thread } = {}
+			waiting.start({
+				assets = s.roblox.Instance.new("Folder"),
+				loadAsset = function(id: number): any
+					local race = raceOf(waiting, id)
+					if isBandit(race) then
+						coroutine.yield()
+					end
+					return fakeAsset(s, waiting, race)
+				end,
+				spawn = function(fn: () -> ())
+					local co = coroutine.create(fn)
+					assert(coroutine.resume(co))
+					table.insert(threads, co)
+				end,
+				wait = function()
+					coroutine.yield()
+				end,
+				warn = function() end,
+			})
+			check(#threads > 0 and not waiting.settled("Bandit"), "bandits are loading")
+			check(waiting.librarySettled(), "the player look is complete")
+			local function never()
+				error("nothing to wait for")
+			end
+			check(waiting.awaitLibrarySettled(never), "no wait for players")
+			check(not waiting.awaitSettled(function() end), "the camps still wait, bounded")
+			check(
+				string.find(
+					s.read("src/server/EldoriaRaceSystem.server.luau"),
+					"FigureLibrary.awaitLibrarySettled()",
+					1,
+					true
+				),
+				"the race system uses it"
+			)
 		end,
 	},
 	{
@@ -1203,7 +1635,10 @@ local cases: { Case } = {
 				end,
 				warn = function() end,
 			})
-			check(threads == 9, "one thread per asset, the Robelior kit included")
+			check(
+				threads == 7 + BANDITS,
+				"one thread per figure asset and player kit, the Robelior kit included"
+			)
 			check(assets:FindFirstChild("Creatures"), "created without any thread running")
 		end,
 	},

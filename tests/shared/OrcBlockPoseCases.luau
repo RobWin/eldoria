@@ -226,7 +226,7 @@ case(
 			local race, item, shielded = entry[1], entry[2], entry[3] == "shield"
 			local one, control = fighter(s, race, shielded), fighter(s, race, shielded)
 			local client = newWorld(s, { one, control }, { item, item })
-			for _, direction in ipairs(s.rules.DIRECTIONS) do
+			for _, direction in ipairs(s.rules.POSES) do
 				block(one, direction)
 				block(control, nil)
 				client.frames(20)
@@ -238,7 +238,7 @@ case(
 		local client, orc, control = pair(s, "sideways")
 		same(orc, control, "unknown direction")
 		-- Sneaking keeps the crouch legs and today's block; standing up brings the pose back.
-		for _, direction in ipairs(s.rules.DIRECTIONS) do
+		for _, direction in ipairs(s.rules.POSES) do
 			orc.set(DIRECTION, direction)
 			client.frames(60)
 			settled(s, orc, direction, "before")
@@ -264,7 +264,7 @@ case(
 case(
 	"strafing and walking: the chest stays on the aim, arms in the pose, legs are the ones of the walk",
 	function(s)
-		for _, direction in ipairs(s.rules.DIRECTIONS) do
+		for _, direction in ipairs(s.rules.POSES) do
 			local client, orc, control = pair(s, direction)
 			for _, velocity in ipairs({
 				{ 3, 0 },
@@ -301,7 +301,7 @@ case(
 )
 
 case("a roll turns chest and shield arm with the body and hands back", function(s)
-	for _, direction in ipairs(s.rules.DIRECTIONS) do
+	for _, direction in ipairs(s.rules.POSES) do
 		local client, orc = pair(s, direction)
 		kit.dodge(client, orc, 1, 0.25)
 		local turned = 0
@@ -323,6 +323,11 @@ case(
 	function(s)
 		local client, orc, control = pair(s, nil)
 		same(orc, control, "no direction yet")
+		for _, sent in ipairs({ "front", "middle" }) do
+			orc.set(DIRECTION, sent)
+			client.frames(60)
+			settled(s, orc, "overhead", sent)
+		end
 		orc.set(DIRECTION, "thrust")
 		smooth(client, orc, 60, "late")
 		settled(s, orc, "thrust", "late")
@@ -428,7 +433,7 @@ case(
 						end
 					end
 				end
-				for _, direction in ipairs(s.rules.DIRECTIONS) do
+				for _, direction in ipairs(s.rules.POSES) do
 					block(orc, direction)
 					sample("raise " .. direction, 30)
 					client.frames(30)

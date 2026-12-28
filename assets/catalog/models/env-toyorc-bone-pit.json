@@ -1,0 +1,38 @@
+{
+  "id": "env-toyorc-bone-pit",
+  "summary": "Sunken-looking bone pit: ring of basalt rubble and ash, trodden bed with bones, skulls and a dark blood stain, circle of giant rib arches, plank ramp through the gap at the front.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "bones",
+    "landmark",
+    "landscape",
+    "orc",
+    "pit",
+    "skull",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "117382626046906",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "ash or rock ground",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 6,
+    "goesWith": [
+      "env-toyorc-ribcage",
+      "env-toyorc-bone-pile",
+      "env-toyorc-skull-post"
+    ],
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-bone-pit.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-surprise-orc-bone-pit (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
+}

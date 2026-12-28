@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Roblox wiring of the starter mission "Erster Erfolg" (issue #443, first slice). A player who has just started a
-	run in a realm place finds, 30 to 36 studs away, a cart with a weak bandit beside it and a chest behind it. The
+	run in a realm place finds, 30 to 36 studs away, a cart with a bandit beside it and a chest behind it. The
 	bandit dies, the chest opens for this player alone and gives one fixed reward (no roll, once per player and
 	server session). The pure state is FirstSuccessRules, the spots are FirstSuccessPlacement; this module only
 	makes the instances, connects them and removes every one of them again.
@@ -20,7 +20,14 @@
 	  now() -> number                                 monotonic seconds (os.clock)
 	  log(text)
 	  equipArrived(player, slot, itemId) -> boolean   SurvivorCorePort.equipArrived (puts the reward on; optional)
-	Player attribute EldoriaMissionStep ("guard" | "chest" | "done" | nil) is the only thing the client reads.
+	After the loot the way home appears: the Lantern Bridge (FirstSuccessPlacement.exit) with lanterns on the way. Its
+	prompt sends the same request as every other extraction point (bind) and extractPoint(player) makes ExpeditionWorld
+	accept the place for the owner alone; nothing is granted or saved here. Without a free spot there is no bridge.
+
+	The client reads three player attributes: EldoriaMissionStep ("guard" | "chest" | "exit" | "exit_far" | nil),
+	EldoriaMissionTarget (Vector3: the guard post, then the chest this player opens; nil otherwise) and
+	EldoriaMissionResult (the item id that left with an extraction, until the next run start).
+	The switch of the mini tutorial (attribute EldoriaTutorial, its remote) is TutorialSetting, started here.
 ]]
 
 local Players = game:GetService("Players")
@@ -34,6 +41,7 @@ local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
 local Loc = require(Eldoria:WaitForChild("Loc"))
 local CampGuards = require(script.Parent.CampGuards)
 local ContainerAccess = require(script.Parent.ContainerAccess)
+local FallDamage = require(script.Parent.FallDamage)
 local FirstSuccessGuardWatch = require(script.Parent.FirstSuccessGuardWatch)
 local FirstSuccessPlacement = require(script.Parent.FirstSuccessPlacement)
 local GroundProbe = require(script.Parent.GroundProbe)
@@ -41,19 +49,28 @@ local LootContainerService = require(script.Parent.LootContainerService)
 local RealmLayout = require(script.Parent.RealmLayout)
 local RealmRules = require(script.Parent.RealmRules)
 local RealmWorld = require(script.Parent.RealmWorld)
+local TutorialSetting = require(script.Parent.TutorialSetting)
 
 local STEP_ATTRIBUTE = "EldoriaMissionStep"
+local RESULT_ATTRIBUTE = "EldoriaMissionResult"
+local TARGET_ATTRIBUTE = FirstSuccessConfig.TARGET_ATTRIBUTE
 local FIGURE_POLL_SECONDS = 0.25
 local CHEST_REMOVE_DELAY = 3
 local GUARD_POST_RADIUS = 14
 local RESERVE_CHEST_RADIUS = 3
 local RESERVE_CART_RADIUS = 4
 local RESERVE_GUARD_RADIUS = 3
+local RESERVE_EXIT_RADIUS = 8
+local WOOD = Color3.fromRGB(112, 78, 48)
+local DARK_WOOD = Color3.fromRGB(78, 54, 34)
+local LANTERN_GLOW = Color3.fromRGB(255, 190, 95)
 
 export type Handle = {
 	enabled: boolean,
+	bind: (ports: any) -> (), -- { requestExtract(player), pointChanged(player) } of ExpeditionWorld
 	onRunStarted: (player: any) -> (),
-	onRunEnded: (player: any) -> (),
+	onRunEnded: (player: any, outcome: any?, lots: any?) -> (),
+	extractPoint: (player: any) -> any, -- { x, y, z } of this player's Lantern Bridge, or nil
 	onLeave: (player: any) -> (),
 	shutdown: () -> (),
 }
@@ -63,8 +80,12 @@ local FirstSuccessWorld = {}
 local function inertHandle(): Handle
 	return {
 		enabled = false,
+		bind = function(_ports: any) end,
 		onRunStarted = function(_player: any) end,
-		onRunEnded = function(_player: any) end,
+		onRunEnded = function(_player: any, _outcome: any?, _lots: any?) end,
+		extractPoint = function(_player: any): any
+			return nil
+		end,
 		onLeave = function(_player: any) end,
 		shutdown = function() end,
 	}
@@ -94,8 +115,7 @@ end
 local function buildCart(frame: CFrame): Model
 	local cart = Instance.new("Model")
 	cart.Name = "FirstSuccessCart"
-	local wood = Color3.fromRGB(112, 78, 48)
-	local dark = Color3.fromRGB(78, 54, 34)
+	local wood, dark = WOOD, DARK_WOOD
 	part(cart, "Bed", Vector3.new(3.6, 0.5, 6), frame * CFrame.new(0, 1.9, 0), wood, Enum.Material.WoodPlanks)
 	for _, side in ipairs({ -1, 1 }) do
 		part(
@@ -178,6 +198,172 @@ local function buildChest(bottom: Vector3, facing: Vector3, localeId: any): Ches
 	return { model = chest, body = body, lid = lid, prompt = prompt }
 end
 
+-- Scenery that never blocks a step, a ray or a hit.
+local function ghost(p: BasePart)
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+end
+
+local function glow(parent: Instance, position: Vector3, size: number, range: number)
+	local glass =
+		part(parent, "Lantern", Vector3.one * size, CFrame.new(position), LANTERN_GLOW, Enum.Material.Neon)
+	ghost(glass)
+	local light = Instance.new("PointLight")
+	light.Color = LANTERN_GLOW
+	light.Brightness = 1.6
+	light.Range = range
+	light.Parent = glass
+	local cap = part(
+		parent,
+		"LanternCap",
+		Vector3.new(size + 0.3, 0.25, size + 0.3),
+		CFrame.new(position + Vector3.new(0, size / 2 + 0.1, 0)),
+		DARK_WOOD,
+		Enum.Material.Wood
+	)
+	ghost(cap)
+end
+
+-- A small lantern on a post, beside the way.
+local function buildPathLantern(parent: Instance, ground: Vector3)
+	ghost(
+		part(
+			parent,
+			"LanternPost",
+			Vector3.new(0.35, 3.6, 0.35),
+			CFrame.new(ground + Vector3.new(0, 1.7, 0)),
+			DARK_WOOD,
+			Enum.Material.Wood
+		)
+	)
+	glow(parent, ground + Vector3.new(0, 3.9, 0), 0.8, 16)
+end
+
+local function textLabel(parent: Instance, text: string)
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.Text = text
+	label.TextColor3 = Color3.fromRGB(255, 226, 160)
+	label.TextStrokeTransparency = 0.4
+	label.TextScaled = true
+	label.TextWrapped = true
+	label.Parent = parent
+end
+
+-- The sign near the start; its written side (front, -Z) looks at `start`.
+local function buildSign(ground: Vector3, start: Vector3, text: string): Model
+	local sign = Instance.new("Model")
+	sign.Name = "FirstSuccessSign"
+	local frame = CFrame.lookAt(ground, Vector3.new(start.X, ground.Y, start.Z))
+	ghost(
+		part(
+			sign,
+			"Post",
+			Vector3.new(0.4, 4, 0.4),
+			frame * CFrame.new(0, 1.9, 0.3),
+			DARK_WOOD,
+			Enum.Material.Wood
+		)
+	)
+	local board = part(
+		sign,
+		"Board",
+		Vector3.new(5, 2, 0.3),
+		frame * CFrame.new(0, 3.4, 0),
+		WOOD,
+		Enum.Material.WoodPlanks
+	)
+	ghost(board)
+	local surface = Instance.new("SurfaceGui")
+	surface.Face = Enum.NormalId.Front
+	surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	surface.PixelsPerStud = 60
+	surface.Parent = board
+	textLabel(surface, text)
+	return sign
+end
+
+-- The Lantern Bridge: a low deck, two arches with four lanterns, the name above it and the one prompt.
+local function buildExit(exit: FirstSuccessPlacement.Exit, localeId: any): (Model, ProximityPrompt)
+	local model = Instance.new("Model")
+	model.Name = "LanternBridge"
+	local at = exit.position
+	local ground = Vector3.new(at.x, at.y, at.z)
+	local frame = CFrame.lookAt(ground, ground + Vector3.new(exit.heading.x, 0, exit.heading.z))
+	local halfLength = FirstSuccessPlacement.EXIT_HALF_LENGTH
+	-- The deck reaches down to the lowest ground, so it never floats.
+	local top, bottom = 0.35, exit.lowest - at.y - 0.3
+	part(
+		model,
+		"Deck",
+		Vector3.new(6, top - bottom, halfLength * 2),
+		frame * CFrame.new(0, (top + bottom) / 2, 0),
+		WOOD,
+		Enum.Material.WoodPlanks
+	)
+	for _, along in ipairs({ -1, 1 }) do
+		local z = along * (halfLength - 0.5)
+		for _, side in ipairs({ -1, 1 }) do
+			part(
+				model,
+				"Post",
+				Vector3.new(0.6, 8 - bottom, 0.6),
+				frame * CFrame.new(side * 3, (8 + bottom) / 2, z),
+				DARK_WOOD,
+				Enum.Material.Wood
+			)
+			glow(model, (frame * CFrame.new(side * 2.2, 6.6, z)).Position, 0.9, 20)
+		end
+		part(
+			model,
+			"Beam",
+			Vector3.new(7.4, 0.6, 0.7),
+			frame * CFrame.new(0, 8, z),
+			DARK_WOOD,
+			Enum.Material.Wood
+		)
+	end
+	for _, side in ipairs({ -1, 1 }) do
+		part(
+			model,
+			"Rail",
+			Vector3.new(0.3, 0.3, halfLength * 2 - 1.6),
+			frame * CFrame.new(side * 3, 2.6, 0),
+			DARK_WOOD,
+			Enum.Material.Wood
+		)
+	end
+	local spot = part(
+		model,
+		"ExitSpot",
+		Vector3.one,
+		frame * CFrame.new(0, 3, 0),
+		LANTERN_GLOW,
+		Enum.Material.SmoothPlastic
+	)
+	spot.Transparency = 1
+	ghost(spot)
+	local name = Loc.format("mission.first.exit_name", nil, localeId) or "Lantern Bridge"
+	local billboard = Instance.new("BillboardGui")
+	billboard.Size = UDim2.fromScale(12, 2.2)
+	billboard.StudsOffsetWorldSpace = Vector3.new(0, 7.5, 0)
+	billboard.LightInfluence = 0
+	billboard.MaxDistance = 180
+	billboard.Parent = spot
+	textLabel(billboard, name)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = Loc.format("mission.first.exit_action", nil, localeId) or "Extract"
+	prompt.ObjectText = name
+	prompt.HoldDuration = 0.5
+	prompt.RequiresLineOfSight = false
+	prompt.MaxActivationDistance = 10
+	prompt.Parent = spot
+	return model, prompt
+end
+
 type Sample = {
 	model: Instance,
 	start: BasePart,
@@ -194,6 +380,7 @@ type Encounter = {
 	folder: Folder?,
 	chest: Model?,
 	guard: Model?,
+	guardPost: Vector3?,
 	release: (() -> ())?,
 	-- The static sample area (nil on the old path). character/holding: the anchor this mission set and still holds.
 	sample: Sample?,
@@ -202,6 +389,10 @@ type Encounter = {
 	-- What ContainerAccess and the loot service know the chest by: the static SampleChest, else the built chest.
 	accessKey: Instance?,
 	stopWatch: (() -> ())?,
+	-- Where the encounter began and which way it leads; the Lantern Bridge once it stands.
+	origin: FirstSuccessPlacement.Vec?,
+	heading: FirstSuccessPlacement.Heading?,
+	exit: FirstSuccessPlacement.Exit?,
 	reserved: { FirstSuccessPlacement.Circle },
 	connections: { RBXScriptConnection },
 	closed: boolean,
@@ -215,7 +406,9 @@ function FirstSuccessWorld.start(deps: any): Handle
 	local encounters: { [any]: Encounter } = {}
 	local connections: { RBXScriptConnection } = {}
 	local avoidList: { FirstSuccessPlacement.Circle }? = nil
+	local expedition: any = nil -- { requestExtract, pointChanged }, handed over by bind
 	local sampleClaim: Encounter? = nil -- exactly one claimant of the static sample area at a time
+	local stopTutorial = TutorialSetting.start({ players = Players, parent = Eldoria, now = deps.now })
 	local rootFolder = Instance.new("Folder")
 	rootFolder.Name = "FirstSuccess"
 	rootFolder.Parent = workspace
@@ -226,6 +419,39 @@ function FirstSuccessWorld.start(deps: any): Handle
 	local function setStep(player: Player, step: string?)
 		if player.Parent == Players then
 			player:SetAttribute(STEP_ATTRIBUTE, step)
+		end
+	end
+
+	local function setTarget(player: Player, position: Vector3?)
+		if player.Parent == Players then
+			player:SetAttribute(TARGET_ATTRIBUTE, position)
+		end
+	end
+
+	-- The step of an open encounter with the place it is about. The chest is the one this player really opens
+	-- (accessKey): the static SampleChest for the claimant of the sample area, else the built one. The target goes first,
+	-- so a client that sees the step already has it.
+	local function publishStep(encounter: Encounter, step: string)
+		local target: Vector3? = nil
+		if step == "guard" then
+			target = encounter.guardPost
+		elseif step == "chest" then
+			local key = encounter.accessKey
+			if key and key:IsA("Model") then
+				target = key:GetBoundingBox().Position
+			end
+		end
+		setTarget(encounter.player, target)
+		setStep(encounter.player, step)
+	end
+
+	-- The published extraction points of the player follow the bridge.
+	local function pointChanged(player: Player)
+		if expedition then
+			local ok, err = pcall(expedition.pointChanged, player)
+			if not ok then
+				warn("[FirstSuccess] pointChanged: " .. tostring(err))
+			end
 		end
 	end
 
@@ -260,6 +486,7 @@ function FirstSuccessWorld.start(deps: any): Handle
 			ContainerAccess.unregister(accessKey)
 			encounter.accessKey = nil
 		end
+		setTarget(encounter.player, nil)
 		local guard = encounter.guard
 		if guard and guard.Parent then
 			guard:Destroy()
@@ -269,6 +496,10 @@ function FirstSuccessWorld.start(deps: any): Handle
 		end
 		if encounters[encounter.player] == encounter then
 			encounters[encounter.player] = nil
+		end
+		if encounter.exit then
+			encounter.exit = nil
+			pointChanged(encounter.player)
 		end
 		-- Last: the sample is free for the next claimant only once the access entry is unregistered.
 		if sampleClaim == encounter then
@@ -396,7 +627,56 @@ function FirstSuccessWorld.start(deps: any): Handle
 				(snapshot.killedAt or 0) - (snapshot.startedAt or 0)
 			)
 		)
-		setStep(player, "chest")
+		publishStep(encounter, "chest")
+	end
+
+	-- The way home, once the cap is looted. True when the bridge stands; without a free spot nothing is made.
+	local function openExit(encounter: Encounter): boolean
+		local origin, heading, folder = encounter.origin, encounter.heading, encounter.folder
+		if expedition == nil or origin == nil or heading == nil or folder == nil or encounter.closed then
+			return false
+		end
+		local player = encounter.player
+		local found = FirstSuccessPlacement.exit(origin, heading, probes(), avoid())
+		if found == nil then
+			log(player.Name .. ": no free spot for the Lantern Bridge; the normal extraction points stay")
+			return false
+		end
+		local spots = FirstSuccessPlacement.lanterns(origin, found, probes())
+		local model, prompt = buildExit(found, player.LocaleId)
+		for _, spot in ipairs(spots) do
+			buildPathLantern(model, Vector3.new(spot.x, spot.y, spot.z))
+		end
+		table.insert(encounter.reserved, {
+			x = found.position.x,
+			z = found.position.z,
+			radius = RESERVE_EXIT_RADIUS,
+		})
+		-- The same request as every other extraction point. Only the owner can extract here; for anyone else the prompt does
+		-- nothing, the refusal "Move into the extraction zone" would be wrong for somebody who stands on the bridge.
+		table.insert(
+			encounter.connections,
+			prompt.Triggered:Connect(function(who)
+				if who == player then
+					expedition.requestExtract(who)
+				end
+			end)
+		)
+		model.Parent = folder
+		encounter.exit = found
+		log(
+			string.format(
+				"%s: Lantern Bridge at %.0f, %.0f, %.0f (%.0f studs from the start, %d lanterns)",
+				player.Name,
+				found.position.x,
+				found.position.y,
+				found.position.z,
+				found.distance,
+				#spots
+			)
+		)
+		pointChanged(player)
+		return true
 	end
 
 	local function looted(encounter: Encounter, body: Part, lid: Part, model: Model)
@@ -416,7 +696,11 @@ function FirstSuccessWorld.start(deps: any): Handle
 				(snapshot.lootedAt or 0) - (snapshot.startedAt or 0)
 			)
 		)
-		setStep(player, "done")
+		local opened, hasExit = pcall(openExit, encounter)
+		if not opened then
+			warn("[FirstSuccess] Lantern Bridge failed: " .. tostring(hasExit))
+		end
+		publishStep(encounter, FirstSuccessRules.stepAfterLoot(opened and hasExit == true)) -- no target any more
 		-- Gone for good: no refill, no access entry. The lid opens for a moment first.
 		lid.CFrame = body.CFrame * CFrame.new(0, 2.4, -1.2) * CFrame.Angles(math.rad(-70), 0, 0)
 		if encounter.accessKey then
@@ -500,6 +784,7 @@ function FirstSuccessWorld.start(deps: any): Handle
 			local flat = Vector3.new(look.X, 0, look.Z)
 			if flat.Magnitude > 0.1 and character.Parent then
 				local position = character:GetPivot().Position
+				FallDamage.moved(character)
 				character:PivotTo(CFrame.lookAt(position, position + flat))
 			end
 			local box, boxSize = sample.chest:GetBoundingBox()
@@ -516,6 +801,11 @@ function FirstSuccessWorld.start(deps: any): Handle
 			facing = facing.Unit
 			guardPoint = { x = sample.bandit.Position.X, y = sample.banditY, z = sample.bandit.Position.Z }
 			distance = (Vector3.new(box.X, 0, box.Z) - Vector3.new(startPoint.x, 0, startPoint.z)).Magnitude
+			-- The way home leads on along the look of the Start marker (without one: past the chest).
+			encounter.origin = startPoint
+			encounter.heading = if flat.Magnitude > 0.1
+				then { x = flat.X, z = flat.Z }
+				else { x = box.X - startPoint.x, z = box.Z - startPoint.z }
 		else
 			local root = rootOf(player)
 			if root == nil then
@@ -539,6 +829,9 @@ function FirstSuccessWorld.start(deps: any): Handle
 			chestBottom = Vector3.new(plan.chest.x, plan.chest.y, plan.chest.z)
 			facing = Vector3.new(plan.chestFacing.x, 0, plan.chestFacing.z)
 			distance = plan.distance
+			-- The way home leads on past the chest, away from the start.
+			encounter.origin = origin
+			encounter.heading = { x = -plan.chestFacing.x, z = -plan.chestFacing.z }
 			-- The long side (Z) runs along the line from the start to the chest, as the placement assumed.
 			local cartPosition = Vector3.new(plan.cart.x, plan.cart.y, plan.cart.z)
 			cartFrame = CFrame.lookAt(cartPosition, cartPosition + facing)
@@ -567,6 +860,18 @@ function FirstSuccessWorld.start(deps: any): Handle
 		end
 		if cartFrame then
 			buildCart(cartFrame).Parent = folder
+		end
+		local origin, heading = encounter.origin, encounter.heading
+		if origin and heading then
+			local spot = FirstSuccessPlacement.sign(origin, heading, probes())
+			if spot then
+				buildSign(
+					Vector3.new(spot.x, spot.y, spot.z),
+					Vector3.new(origin.x, origin.y, origin.z),
+					Loc.format("mission.first.sign", nil, player.LocaleId) or ""
+				).Parent =
+					folder
+			end
 		end
 
 		local accessKey: Instance = encounter.accessKey or chestBuilt.model
@@ -616,7 +921,7 @@ function FirstSuccessWorld.start(deps: any): Handle
 			return abandon("no character")
 		end
 
-		-- The guard: rank Normal, little health, a short sight, a sentry at its own post.
+		-- The guard: a normal bandit of rank Normal with a short sight, a sentry at its own post.
 		local config: any = table.clone(deps.bandit)
 		config.Rank = "Normal"
 		config.Health = FirstSuccessConfig.GUARD_HEALTH
@@ -647,6 +952,9 @@ function FirstSuccessWorld.start(deps: any): Handle
 			)
 		end
 		encounter.guard = model
+		encounter.guardPost = Vector3.new(guardPoint.x, guardPoint.y, guardPoint.z)
+		-- Marks a quest guard for the tutorial multipliers of the port and for the owner's client.
+		model:SetAttribute(FirstSuccessConfig.GUARD_OWNER_ATTRIBUTE, player.UserId)
 		local humanoid = model:FindFirstChildOfClass("Humanoid")
 		local function gone()
 			guardGone(encounter)
@@ -679,11 +987,14 @@ function FirstSuccessWorld.start(deps: any): Handle
 				onGone = gone,
 			})
 		end
-		setStep(player, rules.state(player))
+		publishStep(encounter, rules.state(player))
 		log(string.format("%s: encounter ready at %.0f studs", player.Name, distance))
 	end
 
 	local function onRunStarted(player: any)
+		if player.Parent == Players then
+			player:SetAttribute(RESULT_ATTRIBUTE, nil)
+		end
 		local ok, code, id = rules.start(player, deps.now())
 		if not ok or id == nil then
 			if code == "active" then
@@ -698,12 +1009,16 @@ function FirstSuccessWorld.start(deps: any): Handle
 			folder = nil,
 			chest = nil,
 			guard = nil,
+			guardPost = nil,
 			release = nil,
 			sample = nil,
 			character = nil,
 			holding = false,
 			accessKey = nil,
 			stopWatch = nil,
+			origin = nil,
+			heading = nil,
+			exit = nil,
 			reserved = {},
 			connections = {},
 			closed = false,
@@ -727,9 +1042,19 @@ function FirstSuccessWorld.start(deps: any): Handle
 		end)
 	end
 
-	local function onRunEnded(player: any)
+	local function onRunEnded(player: any, outcome: any?, lots: any?)
 		local encounter = encounters[player]
 		local snapshot = rules.snapshot(player)
+		-- Only what this run's extraction really carried out is claimed; nothing on death, abort or leaving.
+		local item = FirstSuccessRules.extractedItem(
+			encounter ~= nil and snapshot.state == "done" and snapshot.id == encounter.id,
+			outcome,
+			lots,
+			FirstSuccessConfig.REWARD_ITEM
+		)
+		if item and player.Parent == Players then
+			player:SetAttribute(RESULT_ATTRIBUTE, item)
+		end
 		if encounter then
 			rules.abandon(player, encounter.id) -- before the loot: armed again for the next run
 			close(encounter)
@@ -812,13 +1137,25 @@ function FirstSuccessWorld.start(deps: any): Handle
 
 	return {
 		enabled = true,
+		bind = function(ports: any)
+			expedition = ports
+		end,
 		onRunStarted = onRunStarted,
 		onRunEnded = onRunEnded,
+		extractPoint = function(player: any): any
+			local encounter = encounters[player]
+			return if encounter
+					and not encounter.closed
+					and encounter.exit
+				then encounter.exit.position
+				else nil
+		end,
 		onLeave = onLeave,
 		shutdown = function()
 			for _, connection in ipairs(connections) do
 				connection:Disconnect()
 			end
+			stopTutorial()
 			for _, encounter in pairs(table.clone(encounters)) do
 				close(encounter)
 			end

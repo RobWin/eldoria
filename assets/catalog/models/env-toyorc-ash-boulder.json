@@ -1,0 +1,31 @@
+{
+  "id": "env-toyorc-ash-boulder",
+  "summary": "Large faceted boulder with pale ash lying on every upper face, two satellites and a low ash drift.",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "ash",
+    "boulder",
+    "landscape",
+    "orc",
+    "rock",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "93725594146915",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "ash or rock ground",
+    "maxSlopeDeg": 20,
+    "density": {
+      "per100x100": 2
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-ash-boulder.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-ashlands-ash-boulder (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
+}

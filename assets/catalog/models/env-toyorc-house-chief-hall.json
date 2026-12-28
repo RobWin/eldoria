@@ -1,0 +1,34 @@
+{
+  "id": "env-toyorc-house-chief-hall",
+  "summary": "Hall of the orc chief: tall two-step ragged red roof with a crown of horns, tusked skull and clan banner over the tusk arch of the double door, bone buttresses; inside bone throne, hearth, table, bed and weapon rack.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "building",
+    "enterable",
+    "house",
+    "loot",
+    "orc",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "83190032255482",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground inside an orc settlement",
+    "maxSlopeDeg": 2,
+    "clearanceStuds": 9,
+    "goesWith": [
+      "env-toyorc-campfire",
+      "env-toyorc-palisade-straight",
+      "env-toyorc-clan-banner"
+    ]
+  },
+  "notes": "Meant to replace env-orchouse-chief-hall (same pivot and gameplay contract, meant as a data-only swap); the old files and uploads stay untouched. Pivot, front and collision: assets/specs/env-toyorc-house-chief-hall.json; doors, loot spots and boxes: tools/studio/toy_orc_buildings_data.luau; rules and review record: docs/TOY-ORC-BUILDINGS.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded."
+}

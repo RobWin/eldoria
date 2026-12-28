@@ -1,0 +1,42 @@
+{
+  "id": "env-toy-elf-silver-grass-b",
+  "summary": "Toy elf silver grass B: tall arching tuft of 18 chunky blades, teal-silver at the root and pale silver-white at the tips, with five small cream cubes at blade tips, about 5 studs wide and 4.7 tall.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "grass",
+    "silver",
+    "tuft",
+    "tall",
+    "arching",
+    "sparkle",
+    "scatter",
+    "elf"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "132643968132868",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "grass, meadow, forest edge",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-elf-silver-grass-a",
+      "env-toy-elf-silverleaf-tree-a"
+    ],
+    "density": {
+      "per100x100": [
+        3,
+        10
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_elf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 132643968132868, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

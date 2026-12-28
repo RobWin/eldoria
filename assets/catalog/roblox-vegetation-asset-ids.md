@@ -206,3 +206,130 @@ Used by `tools/studio/vr_ambience.luau` in the combined place. Model uploads via
 | env-veg-sunflower | 125439262122275 | 8c3cd6ad-8a0c-4cee-8811-e6b7a867f360 | Approved |
 | env-veg-wildmix-a | 87078053123836 | 7fb672ea-fc5a-47a3-adc9-3f5484de1ad4 | Approved |
 | env-veg-wildmix-b | 87426705489970 | 7b55ec95-b97e-4b63-bd72-70a7d90c318a | Approved |
+
+## Toy nature kit (env-toy-*)
+
+All 38 first toy assets were uploaded once on 2026-12-28 by another session, moderation `Approved`, test place only (no live game). The renders of batch A (human realm) are not uploaded yet.
+Each loads in Studio as one mesh at the expected size (scale 1). Imports grey until `MeshPart.Color` = white; set `Anchored` = true. Collision recommendations per asset are in the `notes` of its sidecar (`assets/catalog/models/<id>.json`); the source is `tools/gen/toy_upload_records.py`.
+
+| name | assetId | moderation | status |
+|---|---|---|---|
+| env-toy-autumn-oak-a | 71802743126710 | Approved | uploaded, not placed |
+| env-toy-bush-a | 75586948956763 | Approved | uploaded, not placed |
+| env-toy-bush-flowering-a | 110351329945803 | Approved | uploaded, not placed |
+| env-toy-dwarf-berry-bush-a | 129383324317309 | Approved | uploaded, not placed |
+| env-toy-dwarf-heather-a | 86205324417711 | Approved | uploaded, not placed |
+| env-toy-dwarf-snow-spruce-a | 116196814404331 | Approved | uploaded, not placed |
+| env-toy-elf-blossom-tree-a | 125992314847866 | Approved | uploaded, not placed |
+| env-toy-elf-bush-a | 102319730213340 | Approved | uploaded, not placed |
+| env-toy-elf-flower-a | 82816116689539 | Approved | uploaded, not placed |
+| env-toy-flower-blue-a | 131211668829734 | Approved | uploaded, not placed |
+| env-toy-flower-pink-a | 129093372830152 | Approved | uploaded, not placed |
+| env-toy-flower-white-a | 80271967214604 | Approved | uploaded, not placed |
+| env-toy-grass-tuft-a | 92699923201286 | Approved | uploaded, not placed |
+| env-toy-ground-dirt-path | 140062495978484 | Approved | uploaded, not placed |
+| env-toy-ground-edge-inner-corner | 96582435650546 | Approved | uploaded, not placed |
+| env-toy-ground-edge-outer-corner | 101421955135069 | Approved | uploaded, not placed |
+| env-toy-ground-edge-straight | 90043659445970 | Approved | uploaded, not placed |
+| env-toy-ground-grass | 70380733457806 | Approved | uploaded, not placed |
+| env-toy-hedge-corner | 95633418342946 | Approved | uploaded, not placed |
+| env-toy-hedge-straight | 131645422161790 | Approved | uploaded, not placed |
+| env-toy-kerb-stone | 78265153962575 | Approved | uploaded, not placed |
+| env-toy-oak-a | 93750386902869 | Approved | uploaded, not placed |
+| env-toy-oak-b | 127816647784002 | Approved | uploaded, not placed |
+| env-toy-oak-large-a | 102541649472448 | Approved | uploaded, not placed |
+| env-toy-oak-small-a | 92439538092860 | Approved | uploaded, not placed |
+| env-toy-orc-crooked-tree-a | 86637716469699 | Approved | uploaded, not placed |
+| env-toy-orc-flower-robust-a | 102852877078383 | Approved | uploaded, not placed |
+| env-toy-orc-rough-tuft-a | 91238657362438 | Approved | uploaded, not placed |
+| env-toy-orc-thorn-bush-a | 105049002691466 | Approved | uploaded, not placed |
+| env-toy-paving-cobble | 100409584249037 | Approved | uploaded, not placed |
+| env-toy-paving-flagstone | 91767946541070 | Approved | uploaded, not placed |
+| env-toy-paving-stone-slab | 71236873467347 | Approved | uploaded, not placed |
+| env-toy-pebbles-a | 120218549216313 | Approved | uploaded, not placed |
+| env-toy-rock-chunk-a | 120789872498352 | Approved | uploaded, not placed |
+| env-toy-rock-group-a | 98440846072262 | Approved | uploaded, not placed |
+| env-toy-spruce-a | 102842833502354 | Approved | uploaded, not placed |
+| env-toy-spruce-b | 131813423782189 | Approved | uploaded, not placed |
+| env-toy-spruce-small-a | 89526317735217 | Approved | uploaded, not placed |
+
+## Toy vegetation replacements, batches A to C (env-toy-*)
+
+74 replacement assets (human 36, dwarf 20, elf 18; see `docs/TOY-VEGETATION-REPLACEMENTS.md`) uploaded with the owner's approval, moderation `Approved`, test place only. Not loaded or checked in Studio by this session: size, colours and collision are unverified. Imports grey until `MeshPart.Color` = white; set `Anchored` = true. The recommended collision by kind is in the `notes` of each sidecar; the source is `tools/gen/toy_upload_records.py`.
+
+| name | assetId | moderation | status |
+|---|---|---|---|
+| env-toy-berry-bush-a | 80123631796007 | Approved | uploaded, not placed |
+| env-toy-berry-bush-b | 103906662077666 | Approved | uploaded, not placed |
+| env-toy-birch-a | 84451487130879 | Approved | uploaded, not placed |
+| env-toy-birch-b | 138551681945130 | Approved | uploaded, not placed |
+| env-toy-birch-small-a | 115010487769059 | Approved | uploaded, not placed |
+| env-toy-bluebell-a | 114079701935761 | Approved | uploaded, not placed |
+| env-toy-bramble-a | 139479816855171 | Approved | uploaded, not placed |
+| env-toy-bramble-b | 79221904586351 | Approved | uploaded, not placed |
+| env-toy-buttercup-a | 79591786967025 | Approved | uploaded, not placed |
+| env-toy-cattails-a | 109063612109653 | Approved | uploaded, not placed |
+| env-toy-clover-a | 110766635425825 | Approved | uploaded, not placed |
+| env-toy-daisy-a | 84155504849219 | Approved | uploaded, not placed |
+| env-toy-dwarf-alpine-cushion-a | 70419161443818 | Approved | uploaded, not placed |
+| env-toy-dwarf-alpine-willow-a | 96387672199073 | Approved | uploaded, not placed |
+| env-toy-dwarf-alpine-willow-a-snow | 119002781496748 | Approved | uploaded, not placed |
+| env-toy-dwarf-alpine-willow-b | 78080749263203 | Approved | uploaded, not placed |
+| env-toy-dwarf-alpine-willow-b-snow | 138952669165463 | Approved | uploaded, not placed |
+| env-toy-dwarf-edelweiss-a | 117646258982687 | Approved | uploaded, not placed |
+| env-toy-dwarf-frost-birch-a | 79539403897316 | Approved | uploaded, not placed |
+| env-toy-dwarf-frost-birch-a-snow | 136678102237424 | Approved | uploaded, not placed |
+| env-toy-dwarf-frost-fern-a | 136114330957894 | Approved | uploaded, not placed |
+| env-toy-dwarf-frost-heather-a | 101944185228524 | Approved | uploaded, not placed |
+| env-toy-dwarf-frost-heather-b | 125023490349535 | Approved | uploaded, not placed |
+| env-toy-dwarf-gentian-a | 128525425140313 | Approved | uploaded, not placed |
+| env-toy-dwarf-lichen-patch-a | 112131531990064 | Approved | uploaded, not placed |
+| env-toy-dwarf-mountain-pine-a | 81623544254250 | Approved | uploaded, not placed |
+| env-toy-dwarf-mountain-pine-a-snow | 93009795501826 | Approved | uploaded, not placed |
+| env-toy-dwarf-mountain-pine-b | 110546519086846 | Approved | uploaded, not placed |
+| env-toy-dwarf-mountain-pine-b-snow | 110407609743758 | Approved | uploaded, not placed |
+| env-toy-dwarf-pine-litter-a | 88584771905234 | Approved | uploaded, not placed |
+| env-toy-dwarf-snow-grass-a | 70369773636855 | Approved | uploaded, not placed |
+| env-toy-dwarf-snow-grass-b | 118930746418940 | Approved | uploaded, not placed |
+| env-toy-elf-glow-fern-a | 105130925263459 | Approved | uploaded, not placed |
+| env-toy-elf-glow-moss-a | 75925140392281 | Approved | uploaded, not placed |
+| env-toy-elf-lumen-blossom-tree-a | 72441098333671 | Approved | uploaded, not placed |
+| env-toy-elf-lumen-hazel-a | 133025473013378 | Approved | uploaded, not placed |
+| env-toy-elf-moon-lily-pads-a | 134446683553881 | Approved | uploaded, not placed |
+| env-toy-elf-moon-willow-a | 85426799429873 | Approved | uploaded, not placed |
+| env-toy-elf-moonbell-a | 125671025172348 | Approved | uploaded, not placed |
+| env-toy-elf-petal-litter-a | 80463843792668 | Approved | uploaded, not placed |
+| env-toy-elf-silver-grass-a | 93531981673986 | Approved | uploaded, not placed |
+| env-toy-elf-silver-grass-b | 132643968132868 | Approved | uploaded, not placed |
+| env-toy-elf-silver-reeds-a | 140423135066804 | Approved | uploaded, not placed |
+| env-toy-elf-silver-sapling-a | 115657264402724 | Approved | uploaded, not placed |
+| env-toy-elf-silverleaf-tree-a | 98789990278053 | Approved | uploaded, not placed |
+| env-toy-elf-silverleaf-tree-b | 107730962017952 | Approved | uploaded, not placed |
+| env-toy-elf-spirit-lily-a | 82620522859743 | Approved | uploaded, not placed |
+| env-toy-elf-starberry-bush-a | 126450030871312 | Approved | uploaded, not placed |
+| env-toy-elf-starberry-bush-b | 111978574541171 | Approved | uploaded, not placed |
+| env-toy-elf-starflower-a | 75111508065997 | Approved | uploaded, not placed |
+| env-toy-fern-a | 108099477484943 | Approved | uploaded, not placed |
+| env-toy-fern-b | 104422984735163 | Approved | uploaded, not placed |
+| env-toy-foxglove-a | 93390789037988 | Approved | uploaded, not placed |
+| env-toy-fruit-tree-a | 116583098691263 | Approved | uploaded, not placed |
+| env-toy-hazel-a | 133026740159167 | Approved | uploaded, not placed |
+| env-toy-hazel-b | 74937690252450 | Approved | uploaded, not placed |
+| env-toy-holly-a | 71258404560303 | Approved | uploaded, not placed |
+| env-toy-holly-b | 115352364684263 | Approved | uploaded, not placed |
+| env-toy-lavender-a | 124265620634362 | Approved | uploaded, not placed |
+| env-toy-leaf-litter-a | 113065586888588 | Approved | uploaded, not placed |
+| env-toy-leaf-litter-b | 125050742075266 | Approved | uploaded, not placed |
+| env-toy-lily-pads-a | 76481261323476 | Approved | uploaded, not placed |
+| env-toy-moss-patch-a | 91367354310692 | Approved | uploaded, not placed |
+| env-toy-poppy-a | 133943948800769 | Approved | uploaded, not placed |
+| env-toy-reeds-a | 135073839870093 | Approved | uploaded, not placed |
+| env-toy-rock-boulder-a | 81686797221258 | Approved | uploaded, not placed |
+| env-toy-rock-outcrop-a | 97100721619286 | Approved | uploaded, not placed |
+| env-toy-rock-standing-a | 92809241078546 | Approved | uploaded, not placed |
+| env-toy-rock-stepping-a | 82973277868611 | Approved | uploaded, not placed |
+| env-toy-sunflower-a | 136483637602157 | Approved | uploaded, not placed |
+| env-toy-tall-grass-a | 95382416520857 | Approved | uploaded, not placed |
+| env-toy-wildmix-a | 91637030121706 | Approved | uploaded, not placed |
+| env-toy-wildmix-b | 92435161424957 | Approved | uploaded, not placed |
+| env-toy-willow-a | 92670139865077 | Approved | uploaded, not placed |

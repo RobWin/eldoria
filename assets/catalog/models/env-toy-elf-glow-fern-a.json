@@ -1,0 +1,41 @@
+{
+  "id": "env-toy-elf-glow-fern-a",
+  "summary": "Toy elf glow fern A: seven arching glow-coloured mint fronds with seven pairs of leaflets and a pale tip on every frond end, about 6.7 studs wide and 1.5 tall.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "fern",
+    "plant",
+    "glow",
+    "mint",
+    "green",
+    "scatter",
+    "elf"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "105130925263459",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "forest floor, shade, stream banks",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-elf-glow-moss-a",
+      "env-toy-elf-lumen-hazel-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        8
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_elf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 105130925263459, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

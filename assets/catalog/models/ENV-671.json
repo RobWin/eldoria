@@ -1,0 +1,37 @@
+{
+  "id": "ENV-671",
+  "summary": "Two-step lava fall over 48 studs with a port at the top back and at the foot front, stackable every 48 studs",
+  "category": "terrain",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "volcano",
+    "basalt",
+    "lava",
+    "lavafall"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "121302780567694",
+      "state": "current",
+      "name": "visual"
+    },
+    {
+      "type": "Model",
+      "id": "86764411624183",
+      "state": "current",
+      "name": "collision"
+    }
+  ],
+  "placement": {
+    "ground": "lava ports: bed z = 0.6 above the pivot plane, half width 6.2, centre of the footprint side (fits ENV-610); foot front to a channel, top back to a spring or the next cascade",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-672",
+      "ENV-674"
+    ]
+  },
+  "notes": "Built 2026-12-27 by the robelior-mountains session (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-27 by agent only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: bed (Box), flank-front-l (Box), flank-mid-l (Box), flank-back-l (Box), flank-front-r (Box), flank-mid-r (Box), flank-back-r (Box), step-top (Box), step-mid (Box), lava-top (Box), lava-fall x2 (Box), lava-mid (Box), lava-foot (Box); lava-* are hazard volumes, in the .blend. Uploaded 2026-12-28 (visual and collision GLB as Model assets) and moderation-approved; LoadAsset import not checked in Studio (only ENV-664 and ENV-607 were import-checked), not placed in any live place, not walk-tested in Roblox."
+}

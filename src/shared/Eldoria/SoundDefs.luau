@@ -28,8 +28,8 @@ SoundDefs.BUSES = table.freeze({ music = 0.35, ambience = 0.4, effects = 0.8 })
 -- longest shot (300) plus the farthest zoom (128) and some rest, as the marks at the target. For play(), not for a cue.
 SoundDefs.OWN_RANGE = 450
 -- EnemyType attribute -> voice: the cues <voice>Idle, <voice>Attack, <voice>Hurt and <voice>Death; Idle and Death are
--- optional. Silent on purpose, no fitting sound is catalogued: Slime, Mushroom, StoneCreature, FireImp, YoungWyvern and
--- ForestGuardian.
+-- optional. Silent on purpose, no fitting sound is catalogued: Slime, Mushroom, StoneCreature, FireImp, YoungWyvern,
+-- ForestGuardian, CaveTroll and Minotaur.
 SoundDefs.ENEMY_VOICES = table.freeze({
 	Goblin = "goblin",
 	Kobold = "goblin",

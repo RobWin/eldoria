@@ -1,0 +1,41 @@
+{
+  "id": "env-crown-prop-bucket",
+  "summary": "Crown bucket: stubby warm-wood stave bucket slightly wider at the top, with dark stave seams, two blue-grey hoops, two raised ear staves at the sides and an open top showing the dark inside.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "bucket",
+    "container",
+    "crown",
+    "interior",
+    "prop",
+    "toy",
+    "village",
+    "well",
+    "wood"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "125709106580775",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground or floor, also beside a well",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0.5,
+    "goesWith": [
+      "env-crown-prop-well",
+      "env-crown-prop-tool-set"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-bucket.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Uploaded 2026-12-28 by the owner account 12232298137 (Model id 125709106580775, moderation Approved). Placed 2026-12-28 in the Vier Reiche draft (place 76842038277632, v161, not published), village_muehlfurt.Props, as p086: at the town house b32_env-crown-townhouse, house-local (x, z) = (-2.5, -13), yaw 180 (Studio coordinates relative to the house pivot, door side +Z). No approval of the design is recorded. In the place: MeshPart.Color white; collision is hand-set invisible stand-in Parts (a box stand-in) in a Collision folder, not the spec collision proxies (the uploaded asset has no collision). Checked on screenshots from the Studio edit view; no walk test in Vier Reiche. Not published. Build record: Review 2026-12-27 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the hoops were thinned. Differs from the sheet: flat shading with chamfers, smooth 24-sided staves without wood grain or stave seams, hoops that are plain bands, a flat rim, and the two raised ear staves are blocks (the sheet shows a slightly raised rim at the sides).",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v161, not published), village_muehlfurt.Props",
+    "date": "2026-12-28",
+    "evidence": "Placed as p086 in village_muehlfurt.Props, at the town house b32_env-crown-townhouse, house-local (x, z) = (-2.5, -13), yaw 180. Checked on screenshots from the Studio edit view; no walk test in Vier Reiche; collision is hand-set invisible stand-in Parts in a Collision folder."
+  }
+}

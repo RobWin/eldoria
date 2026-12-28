@@ -36,10 +36,10 @@ PreviewFigures.PART_NAMES = {
 	"RightFoot",
 }
 
--- The uploaded figure keeps the same asset id across versions; no per-version height is stored. The height is measured.
+-- Each uploaded figure version has its own asset id (v2 138255623344970, v4 74985343308308). No per-version height is stored: the height is measured.
 PreviewFigures.figures = {
 	Human = {
-		assetId = 138255623344970,
+		assetId = 74985343308308,
 	},
 }
 

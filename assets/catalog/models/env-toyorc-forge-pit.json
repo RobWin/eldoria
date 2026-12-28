@@ -1,0 +1,37 @@
+{
+  "id": "env-toyorc-forge-pit",
+  "summary": "Open orc forge: stone-ringed coal pit with layered fire, timber gantry with chain and hook, hide bellows, anvil on a stump, quench barrel and raw blades.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "camp",
+    "fire",
+    "forge",
+    "landscape",
+    "orc",
+    "smith",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "107480388549030",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "camp ground",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toyorc-weapon-rack",
+      "env-toyorc-tent-leanto"
+    ],
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-forge-pit.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-surprise-orc-forge-pit (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
+}

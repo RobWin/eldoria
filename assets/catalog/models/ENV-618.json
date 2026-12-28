@@ -1,0 +1,21 @@
+{
+  "id": "ENV-618",
+  "summary": "Rocky mountain peak with snow-dusted top, 36x30x36 studs; not walkable, stack with the peak top",
+  "category": "rock",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "mountain",
+    "peak",
+    "snow"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "not walkable; stand on the top tier",
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-619"
+    ]
+  },
+  "notes": "Built 2026-12-26 by the robelior-mountains session (Claude); front, side, rear and three-quarter renders and the assembled corners reviewed 2026-12-26 by agent review only, no owner sign-off. Procedural, vertex colours, _Neon meshes for lava/crystal/lantern. Collision proxies are in the .blend (see spec); not imported into Studio, not uploaded, not walk-tested in Roblox."
+}

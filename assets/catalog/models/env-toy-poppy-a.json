@@ -1,0 +1,40 @@
+{
+  "id": "env-toy-poppy-a",
+  "summary": "Toy poppy A: three cupped red poppy blooms of four or five petals with dark centres at different heights on thin stems, about 2.6 x 1.9 studs and 2.5 tall.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "flower",
+    "poppy",
+    "red",
+    "scatter",
+    "human",
+    "field"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "133943948800769",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "fields, meadow, path edges",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-toy-wildmix-b",
+      "env-toy-grass-tuft-a"
+    ],
+    "density": {
+      "per100x100": [
+        4,
+        14
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 133943948800769, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

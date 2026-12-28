@@ -1,0 +1,294 @@
+{
+  "id": "env-elfland-platform-ring-quarter",
+  "category": "environment",
+  "subcategory": "structure",
+  "realm": "elf",
+  "description": "Quarter of a round deck that wraps the trunk (four make a ring, 51 studs across), ivory curb with gold trim and a railing that is open between 30 and 60 degrees.",
+  "maxTriangles": 1500,
+  "maxTrianglesPerMesh": 1500,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    26.29,
+    26.29,
+    10.819
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "walking surface level at z = 0 (deck bottom at z = -1.5); x = y = 0 at the tree axis or the module centre",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "every mesh object extent <= 64 studs per axis (checked at generation)",
+  "modules": [
+    {
+      "name": "body",
+      "object": "env-elfland-platform-ring-quarter",
+      "triangles": 732,
+      "materials": [
+        "Elf | flat colour"
+      ],
+      "extentStuds": [
+        26.29,
+        26.29,
+        10.819
+      ],
+      "boundsStuds": {
+        "min": [
+          -0.54,
+          -0.54,
+          -4.919
+        ],
+        "max": [
+          25.75,
+          25.75,
+          5.9
+        ]
+      }
+    }
+  ],
+  "sockets": [
+    {
+      "name": "mount",
+      "type": "trunk-mount",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yawDeg": 0.0,
+      "axis": "z"
+    },
+    {
+      "name": "start",
+      "type": "ring-start",
+      "position": [
+        19.5,
+        0.0,
+        0.0
+      ],
+      "yawDeg": 270.0,
+      "axis": "h"
+    },
+    {
+      "name": "end",
+      "type": "ring-end",
+      "position": [
+        0.0,
+        19.5,
+        0.0
+      ],
+      "yawDeg": 180.0,
+      "axis": "h"
+    },
+    {
+      "name": "out",
+      "type": "walk-end",
+      "position": [
+        18.031,
+        18.031,
+        0.0
+      ],
+      "yawDeg": 45.0,
+      "axis": "h",
+      "note": "bridge, walkway or deck mounts here; the railing is open between 30 and 60 degrees"
+    },
+    {
+      "name": "gate",
+      "type": "gate-mount",
+      "position": [
+        17.678,
+        17.678,
+        0.0
+      ],
+      "yawDeg": 135.0,
+      "axis": "h",
+      "note": "railing-gate closes the opening"
+    }
+  ],
+  "lights": [],
+  "walkPaths": [
+    {
+      "name": "ring",
+      "kind": "flat",
+      "points": [
+        [
+          19.499,
+          0.17
+        ],
+        [
+          19.488,
+          0.681
+        ],
+        [
+          19.393,
+          2.038
+        ],
+        [
+          19.204,
+          3.386
+        ],
+        [
+          18.921,
+          4.717
+        ],
+        [
+          18.546,
+          6.026
+        ],
+        [
+          18.08,
+          7.305
+        ],
+        [
+          17.526,
+          8.548
+        ],
+        [
+          16.887,
+          9.75
+        ],
+        [
+          16.166,
+          10.904
+        ],
+        [
+          15.366,
+          12.005
+        ],
+        [
+          14.491,
+          13.048
+        ],
+        [
+          13.546,
+          14.027
+        ],
+        [
+          12.534,
+          14.938
+        ],
+        [
+          11.462,
+          15.776
+        ],
+        [
+          10.333,
+          16.537
+        ],
+        [
+          9.155,
+          17.217
+        ],
+        [
+          7.931,
+          17.814
+        ],
+        [
+          6.669,
+          18.324
+        ],
+        [
+          5.375,
+          18.745
+        ],
+        [
+          4.054,
+          19.074
+        ],
+        [
+          2.714,
+          19.31
+        ],
+        [
+          1.36,
+          19.452
+        ],
+        [
+          0.17,
+          19.499
+        ]
+      ],
+      "widthStuds": 9.0
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL deck-15",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          13.0,
+          13.2,
+          1.5
+        ],
+        "centerStuds": [
+          18.353,
+          4.918,
+          -0.75
+        ],
+        "yawDeg": 15,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL deck-45",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          13.0,
+          13.2,
+          1.5
+        ],
+        "centerStuds": [
+          13.435,
+          13.435,
+          -0.75
+        ],
+        "yawDeg": 45,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL deck-75",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          13.0,
+          13.2,
+          1.5
+        ],
+        "centerStuds": [
+          4.918,
+          18.353,
+          -0.75
+        ],
+        "yawDeg": 75,
+        "rotXDeg": 0.0,
+        "walkable": true
+      }
+    ],
+    "note": "collision proxies are spec only (Box/Wedge parts to build in Studio, no mesh exported); everything not listed is CanCollide false"
+  },
+  "materials": [
+    "Elf | flat colour"
+  ],
+  "textures": {
+    "convention": "none: one white material per mesh, colour as the vertex attribute Col (sRGB, written as COLOR_0); _Neon material gets the same colour as emission, _Water is meant to be set to a transparent material in Studio",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x AO",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/elfland_kit.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "snapRules": "Sockets carry name, type, position (studs, module space) and yawDeg (direction of the neighbour for horizontal sockets, 0 = +X, CCW). Two modules join when their socket types are mates (trunk-top/trunk-bottom, trunk-deck/trunk-mount, ring-end/ring-start, walk-end/walk-end facing each other, rail-mount-8/-16 with the same type, support-tip/deck-support, crown-mount/crown-base) and the world positions coincide. Vertical stacking is on an 8 stud grid. A module is placed with translate(position) x Rz(yaw).",
+  "source": "assets/source/env-elfland-platform-ring-quarter.blend",
+  "generator": "tools/gen/elfland_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload."
+}

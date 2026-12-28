@@ -12,7 +12,7 @@ parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-002-explore-connected-fantasy-regions]]","[[FR-032-communicate-hostile-attacks-and-combat-outcomes]]","[[QR-014-verify-gameplay-changes-with-reproducible-tests]]","[[QR-024-bound-simulation-work-under-load]]"]
 decisions: ["[[DR-020-give-enemies-a-personality-with-utility-decisions-and-small]]","[[DR-011-use-state-machines-before-complex-npc-planners]]"]
 uses: ["[[BB-045-adopted-melee-and-mob-simulation]]"]
-location: "src/server/EnemyBrain.luau; src/server/EnemyHost.luau; src/server/EnemyPersonalities.luau; src/server/EnemySenses.luau; src/server/EnemyUtility.luau; src/server/EnemyTactics.luau; src/server/EnemySquad.luau; src/server/EnemyMoves.luau; src/server/EnemyNavigator.luau; src/server/EnemyGeometry.luau; src/server/BehaviorTree.luau; src/server/KnockbackRules.luau; src/client/EldoriaEnemyBarks.client.luau; tests/shared/EnemyMindCases.luau; tests/shared/EnemyWorld.luau"
+location: "src/server/EnemyBrain.luau; src/server/EnemyHost.luau; src/server/EnemyPersonalities.luau; src/server/EnemySenses.luau; src/server/EnemyUtility.luau; src/server/EnemyTactics.luau; src/server/EnemySquad.luau; src/server/EnemyMoves.luau; src/server/EnemyNavigator.luau; src/server/EnemyGeometry.luau; src/server/BehaviorTree.luau; src/server/KnockbackRules.luau; src/client/EldoriaEnemyBarks.client.luau; src/client/EldoriaAttackDirection.client.luau; tests/shared/EnemyMindCases.luau; tests/shared/EnemyWorld.luau"
 state: current
 superseded-by:
 ---
@@ -25,7 +25,7 @@ Decides what every hostile enemy does: whom it notices, which goal it follows, w
 
 ## Interfaces
 
-`EnemyHost.new(mobs)` returns the brain that the port installs with `Mobs.setBrain`: `adopt(body, mind)`, `step(body)`, `struck(body, player)`, `push(body, from, studs)`, `forget(body, died)`. `push` is the knockback: it slides the body away from the point `from`, at most once a second, never a boss, not during a begun blow, only onto free and even ground in its area. The post of an enemy (group, area, round, way) comes from the run layout ([[BB-071-place-roles-and-realm-run-entry]]). Everything but `EnemyHost` is pure and gets its ports injected. The model attributes `Voice`, `Bark` and `BarkStamp` carry what an enemy says to the client, which shows it as a speech bubble.
+`EnemyHost.new(mobs)` returns the brain that the port installs with `Mobs.setBrain`: `adopt(body, mind)`, `step(body)`, `struck(body, player)`, `push(body, from, studs)`, `forget(body, died)`. `push` is the knockback: it slides the body away from the point `from`, at most once a second, never a boss, not during a begun blow, only onto free and even ground in its area. With the Studio-only switch `EldoriaDirectionalMelee` a combo hit can also call `interrupt` (ends the coming blow and holds a hostile enemy for a short timed moment) and force a push within the second; bosses stay immune. The post of an enemy (group, area, round, way) comes from the run layout ([[BB-071-place-roles-and-realm-run-entry]]). Everything but `EnemyHost` is pure and gets its ports injected. The model attributes `Voice`, `Bark` and `BarkStamp` carry what an enemy says to the client, which shows it as a speech bubble.
 
 ## Quality / Performance
 

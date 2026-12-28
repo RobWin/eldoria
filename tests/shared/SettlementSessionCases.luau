@@ -950,6 +950,191 @@ local cases: { Case } = {
 			eq(session.stage("nobody"), nil, "no record")
 		end,
 	},
+	{
+		name = "settlement session: an unverified deposit, withdrawal or upgrade is never executed again, under any resend",
+		run = function(ctx)
+			for _, kind in ipairs({ "deposit", "withdraw", "upgrade" }) do
+				local upgrade = kind == "upgrade"
+				local w =
+					world(ctx, if upgrade then { Wood = 25, Stone = 12, BanditCoin = 3 } else { Wood = 30 })
+				if kind == "withdraw" then
+					assert(w.send("deposit", "Wood", 20).ok, "setup")
+				end
+				local function holdings(): string
+					return table.concat({
+						"wood " .. (w.inv.Wood or 0),
+						"stone " .. (w.inv.Stone or 0),
+						"gold " .. (w.inv.BanditCoin or 0),
+						"chest " .. w.stash("Wood"),
+						"level " .. w.session.workbenchLevel(PLAYER),
+					}, ", ")
+				end
+				local function calls(): number
+					return w.removes + w.grants + (w.chest.pays or 0)
+				end
+				-- The call goes through and changes the state; then the state cannot be read any more.
+				w.hooks.remove = function(id, n)
+					w.add(id, -n)
+					w.chest.missing = kind == "deposit"
+					w.projectionFails = upgrade
+					return true
+				end
+				w.hooks.grant = function(id, n)
+					w.add(id, n)
+					w.chest.missing = true
+					return true
+				end
+				local base = w.session.view(PLAYER).revision
+				local request: any = { kind = kind, opId = "lost", expectedRevision = base }
+				if not upgrade then
+					request.itemId, request.quantity = "Wood", 5
+				end
+				local result = w.raw(request)
+				w.chest.missing, w.projectionFails = false, false
+				w.hooks.remove, w.hooks.grant = nil, nil
+				eq(result.code, "unverified", kind .. ": code")
+				eq(result.ok, false, kind .. ": ok")
+				eq(w.session.view(PLAYER).revision, base + 1, kind .. ": the revision rose")
+				local held, used, warned = holdings(), calls(), #w.warnings
+				if not upgrade then
+					eq(w.inv.Wood + w.stash("Wood"), 30, kind .. ": no unit lost or made")
+				end
+				local function expectNoRun(what: string, sent: any, code: string)
+					local answer = w.raw(sent)
+					eq(answer.code, code, kind .. ", " .. what .. ": code")
+					eq(answer.ok, false, kind .. ", " .. what .. ": ok")
+					eq(holdings(), held, kind .. ", " .. what .. ": holdings")
+					eq(calls(), used, kind .. ", " .. what .. ": no port call")
+					eq(#w.warnings, warned, kind .. ", " .. what .. ": nothing new to warn about")
+				end
+				local function changed(edit: (any) -> ()): any
+					local copy = table.clone(request)
+					edit(copy)
+					return copy
+				end
+				expectNoRun("exact resend", table.clone(request), "unverified")
+				expectNoRun("exact resend again", table.clone(request), "unverified")
+				expectNoRun(
+					"another revision",
+					changed(function(r)
+						r.expectedRevision = base + 1
+					end),
+					"op-id-reused"
+				)
+				expectNoRun(
+					"another kind",
+					changed(function(r)
+						r.kind = if kind == "deposit" then "withdraw" else "deposit"
+						r.itemId, r.quantity = "Wood", 1
+					end),
+					"op-id-reused"
+				)
+				if not upgrade then
+					expectNoRun(
+						"another quantity",
+						changed(function(r)
+							r.quantity = 4
+						end),
+						"op-id-reused"
+					)
+					expectNoRun(
+						"another item",
+						changed(function(r)
+							r.itemId = "Stone"
+						end),
+						"op-id-reused"
+					)
+				end
+				local fresh: any = table.clone(request)
+				fresh.opId = "again"
+				expectNoRun("new id, old revision", fresh, "stale-revision")
+				-- A request that knows the new revision works as usual, once.
+				if upgrade then
+					w.add("BanditCoin", 3) -- the first payment really happened
+				else
+					fresh.quantity = 1
+				end
+				fresh.expectedRevision = w.session.view(PLAYER).revision
+				eq(
+					w.raw(fresh).code,
+					if upgrade then "upgraded" elseif kind == "deposit" then "deposited" else "withdrawn",
+					kind .. ": fresh"
+				)
+				if upgrade then
+					eq(w.session.workbenchLevel(PLAYER), 2, "level")
+					eq(w.inv.Wood .. " " .. w.inv.Stone, "5 2", "paid again, by a new intent")
+				else
+					eq(w.inv.Wood + w.stash("Wood"), 30, kind .. ": still no unit lost or made")
+				end
+				eq(w.raw(table.clone(fresh)).code, "replayed", kind .. ": the new one is an ordinary replay")
+				eq(calls(), used + (if upgrade then 4 else 1), kind .. ": one more operation, not two")
+			end
+		end,
+	},
+	{
+		name = "settlement session: only the last 32 unverified requests are remembered; the revision still stops the others",
+		run = function(ctx)
+			local w = world(ctx, { Wood = 60 })
+			w.hooks.remove = function(id, n)
+				w.add(id, -n)
+				w.chest.missing = true
+				return true
+			end
+			local sent: { any } = {}
+			for i = 1, 33 do
+				local request = {
+					kind = "deposit",
+					opId = "lost" .. i,
+					expectedRevision = w.session.view(PLAYER).revision,
+					itemId = "Wood",
+					quantity = 1,
+				}
+				sent[i] = request
+				eq(w.raw(request).code, "unverified", "unverified " .. i)
+				w.chest.missing = false
+			end
+			w.hooks.remove = nil
+			local removes = w.removes
+			eq(w.raw(table.clone(sent[33])).code, "unverified", "the last one is remembered")
+			eq(w.raw(table.clone(sent[2])).code, "unverified", "the oldest kept one is remembered")
+			-- The first one dropped out of the list, but its revision is long gone.
+			eq(w.raw(table.clone(sent[1])).code, "stale-revision", "forgotten, still not executed")
+			eq(w.removes, removes, "no port call")
+			eq(w.inv.Wood + w.stash("Wood"), 60, "no unit lost or made")
+			assert(w.send("deposit", "Wood", 1).ok, "a fresh request works")
+		end,
+	},
+	{
+		name = "settlement session: the same request id with another payload is op-id-reused, also after a success",
+		run = function(ctx)
+			local w = world(ctx, { Wood = 30, Stone = 5 })
+			local request: any =
+				{ kind = "deposit", opId = "same", expectedRevision = 0, itemId = "Wood", quantity = 10 }
+			expect(w, w.raw(request), true, "deposited", 20, 10)
+			for _, edit in
+				ipairs({
+					function(r: any)
+						r.quantity = 11
+					end,
+					function(r: any)
+						r.itemId = "Stone"
+					end,
+					function(r: any)
+						r.kind = "withdraw"
+					end,
+					function(r: any)
+						r.expectedRevision = 1
+					end,
+				} :: { (any) -> () })
+			do
+				local copy = table.clone(request)
+				edit(copy)
+				expect(w, w.raw(copy), false, "op-id-reused", 20, 10)
+			end
+			eq(w.removes, 1, "one removal")
+			eq(w.grants, 0, "no grant")
+		end,
+	},
 }
 
 return cases

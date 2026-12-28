@@ -26,6 +26,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local RaceData = require(ReplicatedStorage.Eldoria.RaceData)
+local FallDamage = require(script.Parent.FallDamage)
 local PlayerLoadGate = require(script.Parent.PlayerLoadGate)
 local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
 
@@ -131,6 +132,7 @@ local function applyDeps(player)
 			if not placeBoot.savedPosition then
 				return
 			end
+			FallDamage.moved(character)
 			character:PivotTo(CFrame.new(target + Vector3.new(0, 3, 0)))
 		end,
 	}

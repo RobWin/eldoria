@@ -7,133 +7,18 @@
 -- Subject: { journal, core, reconciler, ledger, read, listAll }.
 type Case = { name: string, run: (any) -> () }
 
+local Helpers = require("./TransactionTestHelpers")
+
 local JOURNAL_PATH = "src/server/TransactionJournal.luau"
 local T0 = 1800000000
 
-local function deepCopy(value: any): any
-	if type(value) ~= "table" then
-		return value
-	end
-	local copy = {}
-	for k, v in pairs(value) do
-		copy[k] = deepCopy(v)
-	end
-	return copy
-end
-
-local function snapshot(value: any): string
-	if type(value) ~= "table" then
-		return type(value) .. ":" .. tostring(value)
-	end
-	local parts = {}
-	for k, v in pairs(value) do
-		table.insert(parts, tostring(k) .. "=" .. snapshot(v))
-	end
-	table.sort(parts)
-	return "{" .. table.concat(parts, ",") .. "}"
-end
-
--- Fake store -----------------------------------------------------------------------------------
-
-local function newStore(counts: any?): any
-	return { count = 0, owner = nil, data = { Value = { revision = 0, counts = counts or {} } } }
-end
-
--- Loads the profile: takes ownership and raises the load count (a steal when another one held it).
-local function open(store: any): any
-	local session: any = {
-		state = "Ready",
-		saveAllowed = true,
-		active = true,
-		queued = 0, -- requested saves that have neither landed nor been lost
-		requests = 0,
-		reads = 0,
-		faults = {}, -- consumed one per read: a full readUncached result, or "throw"
-		beforeRead = nil, -- hook before the snapshot
-		afterRead = nil, -- hook after the snapshot, before the caller sees it ("during the yield")
-		onRequest = nil,
-		yields = false,
-	}
-	store.count += 1
-	store.owner = session
-	session.epoch = store.count
-	session.live = deepCopy(store.data)
-	session.port = {
-		loadState = function(): any
-			return session.state
-		end,
-		canSave = function(): any
-			return session.saveAllowed
-		end,
-		isActive = function(): any
-			return session.active
-		end,
-		heldEpoch = function(): any
-			return session.epoch
-		end,
-		data = function(): any
-			return session.live
-		end,
-		requestSave = function()
-			session.requests += 1
-			session.queued += 1
-			if session.onRequest then
-				session.onRequest()
-			end
-		end,
-		readUncached = function(): any
-			session.reads += 1
-			if session.beforeRead then
-				session.beforeRead(session.reads)
-			end
-			local result: any = {
-				ok = true,
-				data = deepCopy(store.data),
-				sessionLoadCount = store.count,
-				ownerMatches = store.owner == session,
-			}
-			local fault = table.remove(session.faults, 1)
-			if fault == "throw" then
-				error("read failed")
-			elseif fault then
-				result = fault
-			end
-			if session.afterRead then
-				session.afterRead(session.reads)
-			end
-			if session.yields then
-				coroutine.yield("read")
-			end
-			return result
-		end,
-	}
-	return session
-end
-
--- One queued save reaches the store: the fence first, then the LIVE table of this moment.
-local function land(store: any, session: any): boolean
-	assert(session.queued > 0, "no save queued")
-	session.queued -= 1
-	if store.owner ~= session or store.count ~= session.epoch then
-		return false
-	end
-	store.data = deepCopy(session.live)
-	return true
-end
-
-local function lose(session: any)
-	assert(session.queued > 0, "no save queued")
-	session.queued -= 1
-end
-
-local function release(store: any, session: any)
-	session.queued += 1
-	land(store, session)
-	if store.owner == session then
-		store.owner = nil
-	end
-	session.active = false
-end
+local deepCopy = Helpers.deepCopy
+local snapshot = Helpers.snapshot
+local newStore = Helpers.newStore
+local open = Helpers.open
+local land = Helpers.land
+local lose = Helpers.lose
+local release = Helpers.release
 
 -- `deps` may replace core, config and clock.
 local function journalFor(s: any, session: any, deps: any?): any

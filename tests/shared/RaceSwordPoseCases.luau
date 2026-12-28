@@ -120,7 +120,13 @@ case(
 	function(s)
 		for _, direction in ipairs({ "left", "right", "overhead", "thrust" }) do
 			expect(s.human.blocks[direction] ~= nil, direction)
-			expect(s.rules.mirror(s.rules.mirror(direction)) == direction, "mirror " .. direction)
+			expect(s.rules.guardClipFor(direction, "sword") == direction, "pose key " .. direction)
+		end
+		for _, guard in ipairs({ "left", "right", "middle", "front" }) do
+			expect(
+				s.human.blocks[s.rules.guardClipFor(guard, "sword")] ~= nil,
+				"a pose for the guard " .. guard
+			)
 		end
 		-- solo_r guards the attack "left" of the attacker, so it is the guard "right"
 		expect(s.rules.mirror("left") == "right" and DIRECTION_OF.solo_r == "right", "solo_r")

@@ -1,0 +1,34 @@
+{
+  "id": "env-toyorc-fire-basket",
+  "summary": "Standing iron fire basket on three bent legs with coals and layered flames.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "fire",
+    "iron",
+    "landscape",
+    "light",
+    "orc",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "72823140576123",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "camp ground",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toyorc-tent-small",
+      "env-toyorc-campfire",
+      "env-toyorc-clan-banner"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-fire-basket.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested."
+}

@@ -280,7 +280,8 @@ end
 	Mobs.damage wrapper (Layer 2). SurvivorCore has no damage hook, so the port replaces Mobs.damage
 	on the shared module table with wrapDamage(raw, probe). The wrapper:
 	  1. scales the amount by the attacker's race DamageMult (scaleDamage) for Player sources only, then
-	     reduces it by the target's defence (every source; probe.mitigate is EquipmentCore.mitigate);
+	     reduces it by the target's defence (every source; probe.mitigate is EquipmentCore.mitigate) and, for Player
+	     sources, multiplies the result by probe.factor (the tutorial against a quest guard; optional);
 	  2. stamps LastDamagerUserId BEFORE the raw damage call, only for a living target hit by a
 	     Player source (Eldoria's Died handler credits loot from that attribute);
 	  3. forwards model, scaled amount and source unchanged otherwise.
@@ -301,6 +302,8 @@ export type DamageProbe = {
 	defence: (model: any) -> any,
 	-- Damage left after that many armor points.
 	mitigate: (damage: number, defence: any) -> number,
+	-- Last multiplier of a Player source's hit on this very target (1 = none).
+	factor: ((model: any, source: any) -> number)?,
 }
 
 local wrappedDamage: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -317,7 +320,11 @@ function Adapter.resolveHit(model: any, amount: number, source: any, probe: Dama
 		stampId = if probe.isAlive(model) then userId else nil
 		amount = Adapter.scaleDamage(amount, probe.damageMult(source))
 	end
-	return probe.mitigate(amount, probe.defence(model)), stampId
+	amount = probe.mitigate(amount, probe.defence(model))
+	if userId ~= nil and probe.factor ~= nil then
+		amount *= probe.factor(model, source)
+	end
+	return amount, stampId
 end
 
 function Adapter.wrapDamage(rawDamage: any, probe: DamageProbe): any
@@ -1102,11 +1109,12 @@ end
 	together with a test.
 ]]
 
--- The 17 enemy archetype templates in EldoriaServer (config.Template; a static test keeps the
+-- The 19 enemy archetype templates in EldoriaServer (config.Template; a static test keeps the
 -- two lists equal).
 Adapter.ENEMY_TEMPLATES = {
 	"Bandit",
 	"CaveSpider",
+	"CaveTroll",
 	"DwarfOutlaw",
 	"ElfRogue",
 	"FireImp",
@@ -1114,6 +1122,7 @@ Adapter.ENEMY_TEMPLATES = {
 	"GiantRat",
 	"Goblin",
 	"Kobold",
+	"Minotaur",
 	"Mushroom",
 	"OrcRaider",
 	"Skeleton",

@@ -10,6 +10,7 @@ local function distance(a: any, b: any): number
 	return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
 end
 
+-- directional: blows carry a direction (the Studio-only prototype); world.feints lists the feints.
 -- options: { seed?, walls = { { minX, maxX, minZ, maxZ } }?, path = (from, to) -> { points }?, pathSeconds? }
 -- pits = { box }: places without ground (a ledge, water): a body can get there, but no way counts as clear.
 -- pathSeconds: answers come later, as in Roblox; without it at once.
@@ -18,8 +19,17 @@ end
 -- it a point cannot be seen, and a shot cannot pass it.
 function EnemyWorld.new(modules: any, options: any?): any
 	local o = options or {}
-	local world: any =
-		{ now = 100, players = {}, bodies = {}, barks = {}, blows = {}, paths = 0, warps = 0, shots = 0 }
+	local world: any = {
+		now = 100,
+		players = {},
+		bodies = {},
+		barks = {},
+		blows = {},
+		feints = {},
+		paths = 0,
+		warps = 0,
+		shots = 0,
+	}
 	local state = o.seed or 1
 	local answers: { any } = {}
 
@@ -81,6 +91,7 @@ function EnemyWorld.new(modules: any, options: any?): any
 			return world.now
 		end,
 		random = random,
+		directional = o.directional,
 		players = function()
 			local out = {}
 			for _, player in ipairs(world.players) do
@@ -136,20 +147,29 @@ function EnemyWorld.new(modules: any, options: any?): any
 		look = function(body: any, point: any)
 			body.lookPoint = if point then { x = point.x, z = point.z } else nil
 		end,
-		strike = function(body: any, id: any, move: any)
+		strike = function(body: any, id: any, move: any, direction: any)
 			if body.striking then
 				return false
 			end
 			local windup = move.windup or 0.35
 			body.striking = { id = id, move = move, at = world.now + windup }
-			table.insert(world.blows, { at = world.now, body = body, id = id, move = move, lands = nil })
+			table.insert(world.blows, {
+				at = world.now,
+				body = body,
+				id = id,
+				move = move,
+				direction = direction,
+				lands = nil,
+			})
 			body.striking.record = world.blows[#world.blows]
 			return true
 		end,
 		striking = function(body: any)
 			return body.striking ~= nil
 		end,
-		feint = function(_body: any, _id: any, _move: any) end,
+		feint = function(body: any, _id: any, move: any, direction: any)
+			table.insert(world.feints, { at = world.now, body = body, move = move, direction = direction })
+		end,
 		say = function(body: any, bark: string)
 			table.insert(world.barks, { at = world.now, body = body, bark = bark })
 		end,

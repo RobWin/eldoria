@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dir = path.join(root, 'assets', 'export');
-const names = ['wall-low', 'wall-high', 'wall-corner', 'fence', 'fence-high', 'gate', 'gate-arched'];
+const names = ['wall-low', 'wall-high', 'wall-corner', 'fence', 'fence-high', 'gate', 'gate-arched', 'fence-high-half', 'fence-corner'];
 const ids = names.map(k => `env-crownfence-${k}`);
 
 function readGlb(file) {
@@ -44,7 +44,7 @@ test('each env-crownfence spec keeps every mesh at 3000 triangles or less and na
     const spec = JSON.parse(fs.readFileSync(path.join(root, 'assets/specs', `${id}.json`), 'utf8'));
     for (const m of spec.modules) assert.ok(m.triangles <= 3000, `${id}: ${m.name} ${m.triangles}`);
     assert.equal(spec.grid.cellStuds, 8);
-    assert.equal(spec.grid.cells.length, id.endsWith('-wall-corner') ? 3 : /gate|wall-high|fence-high/.test(id) ? 2 : 1);
+    assert.equal(spec.grid.cells.length, id.endsWith('-corner') ? 3 : /gate|wall-high|fence-high$/.test(id) ? 2 : 1);
     if (/gate/.test(id)) {
       assert.equal(spec.openable.record, 'exactly one');
       assert.equal(spec.openable.leaves.length, /gate-arched/.test(id) ? 2 : 1);
@@ -65,13 +65,14 @@ function runLayout(flag) {
   return spawnSync(py[0], [...py.slice(1), 'tools/gen/crown_fence_layout.py', flag], {encoding: 'utf8', cwd: root});
 }
 
-test('fence kit check passes for the modules, the yard ring and the mixed line', () => {
+test('fence kit check passes for the modules, the yard rings (stone and wood) and the mixed line', () => {
   const r = runLayout('--check');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /low pieces <= 3\.8, high pieces >= 15/);
   assert.match(r.stdout, /yard: 8 modules, 8 links, 0 open ends/);
+  assert.match(r.stdout, /yardWood: 9 modules, 9 links, 0 open ends/);
   assert.match(r.stdout, /line: 5 modules, 4 links, 2 open ends/);
-  assert.match(r.stdout, /crown fence plan OK: modules, yard ring \(every yaw\)/);
+  assert.match(r.stdout, /crown fence plan OK: modules, yard ring \(every yaw\), wooden yard \(closed by flood fill\)/);
 });
 
 test('fence kit check reports every broken variant (negative test)', () => {
@@ -81,7 +82,9 @@ test('fence kit check reports every broken variant (negative test)', () => {
   for (const label of ['low piece too tall', 'high piece too low', 'fence with separate rails', 'box named wall', 'collider leaves its segment', 'gate in one segment',
     'gate opening too narrow', 'double gate opening too narrow', 'lintel over the gate', 'two openable records', 'double gate with one leaf', 'leaf does not close the opening',
     'closed gate too low', 'fence with two solid boxes', 'jump cap raised to 1.5', 'a very poor jumper \\(0.5\\)', 'yaw 45', 'segments overlap', 'pivot at the first segment',
-    'corner turned the wrong way', 'missing piece in the yard', 'wall short of its segment edge', 'corner collider in the empty segment', 'corner arm short of the footprint edge', 'too many open ends', 'gate turned across the line']) {
+    'corner turned the wrong way', 'missing piece in the yard', 'wall short of its segment edge', 'corner collider in the empty segment', 'corner arm short of the footprint edge', 'too many open ends', 'gate turned across the line',
+    'half fence with two solid boxes', 'fence corner with three solid boxes', 'wooden yard: half piece removed', 'wooden yard: gap between half pieces',
+    'wooden yard: corner arms apart', 'wooden yard: gate open', 'wooden yard: stone corner']) {
     assert.match(r.stdout, new RegExp(`negative check \\(${label}\\): [1-9]\\d* errors`));
   }
   assert.match(r.stdout, /selftest OK/);
