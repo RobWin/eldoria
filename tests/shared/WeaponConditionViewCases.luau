@@ -1119,7 +1119,7 @@ local cases: { Case } = {
 		run = function(s)
 			local hotbar = s.read(HOTBAR)
 			local _, threads = string.gsub(hotbar, "task%.spawn%(", "")
-			eq(threads, 3, "UiKit, the condition and the quick heal, one thread each")
+			eq(threads, 4, "UiKit, the condition, the touch ring and the quick heal, one thread each")
 			local own = slice(hotbar, "-- Weapon condition: optional, in its own thread", "\nend)\n")
 			local at = 1
 			for _, needle in ipairs({

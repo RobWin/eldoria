@@ -2211,6 +2211,7 @@ local cases: { Case } = {
 				local isSoundDefs = path == "src/shared/Eldoria/SoundDefs.luau"
 				local isItemIconImages = path == "src/shared/Eldoria/ItemIconImages.luau"
 				local isUiFrameImages = path == "src/shared/Eldoria/UiFrameImages.luau"
+				local isHudIconAtlas = path == "src/shared/Eldoria/HudIconAtlas.luau"
 				local isUiRaceImages = path == "src/shared/Eldoria/UiRaceFrameImages.luau"
 				for _, id in ipairs(scanAssetIds(io.read(path))) do
 					local catalogued = (
@@ -2226,6 +2227,12 @@ local cases: { Case } = {
 						or (isUiFrameImages and string.find(
 							assetCatalog,
 							"| `rbxassetid://" .. id .. "` | `assets/ui/frames/",
+							1,
+							true
+						) ~= nil)
+						or (isHudIconAtlas and string.find(
+							raceCatalog,
+							"| " .. id .. " | assets/ui/hud-icons/",
 							1,
 							true
 						) ~= nil)

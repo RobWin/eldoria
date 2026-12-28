@@ -56,6 +56,9 @@ local player = Players.LocalPlayer
 
 local ACCENT = Color3.fromRGB(200, 170, 90)
 
+local WEAPON_BUTTON_TRANSPARENCY = 0.15
+local WEAPON_BUTTON_PADDING = 3 -- left and right of the item name
+
 local KEYS = 9 -- the actions hotbar1 to hotbar9
 
 local gui = Instance.new("ScreenGui")
@@ -123,7 +126,7 @@ do
 	weaponButton.Visible = false
 	weaponButton.Selectable = false
 	weaponButton.BackgroundColor3 = Color3.fromRGB(table.unpack(colors.button))
-	weaponButton.BackgroundTransparency = 0.15
+	weaponButton.BackgroundTransparency = WEAPON_BUTTON_TRANSPARENCY
 	weaponButton.TextColor3 = Color3.fromRGB(table.unpack(colors.gold))
 	weaponButton.Font = Enum.Font.GothamBold
 	weaponButton.TextScaled = true
@@ -133,8 +136,8 @@ do
 	limit.MaxTextSize = 11
 	limit.Parent = weaponButton
 	local inset = Instance.new("UIPadding")
-	inset.PaddingLeft = UDim.new(0, 3)
-	inset.PaddingRight = UDim.new(0, 3)
+	inset.PaddingLeft = UDim.new(0, WEAPON_BUTTON_PADDING)
+	inset.PaddingRight = UDim.new(0, WEAPON_BUTTON_PADDING)
 	inset.Parent = weaponButton
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 10)
@@ -577,6 +580,38 @@ task.spawn(function()
 	end)
 	if not ok then
 		warn("[EldoriaHotbar] weapon condition unavailable: " .. tostring(err))
+	end
+end)
+
+-- Touch: the ring of the icon atlas under the item name of the weapon button. Optional, the drawn button stays without it.
+task.spawn(function()
+	local ok, err = pcall(function()
+		local iconModule = script.Parent:WaitForChild("HudIcons", 10)
+		local atlasModule = ReplicatedStorage.Eldoria:WaitForChild("HudIconAtlas", 10)
+		local readinessModule = ReplicatedStorage.Eldoria:WaitForChild("LoadReadiness", 10)
+		if not (iconModule and atlasModule and readinessModule) then
+			error("modules not found within 10s")
+		end
+		local icons = require(iconModule)
+		local skin = icons.skin(weaponButton, {
+			atlas = require(atlasModule),
+			owner = player,
+			raceAttribute = require(readinessModule).RACE_ATTRIBUTE,
+			ring = "ring-normal",
+			behind = true,
+			padX = 2 * WEAPON_BUTTON_PADDING,
+			onShown = function(shown)
+				icons.setFrame(weaponButton, not shown, WEAPON_BUTTON_TRANSPARENCY)
+			end,
+		})
+		local function follow()
+			skin.enable(isTouch())
+		end
+		EldoriaInput.onChanged(follow)
+		follow()
+	end)
+	if not ok then
+		warn("[EldoriaHotbar] weapon button ring unavailable: " .. tostring(err))
 	end
 end)
 
