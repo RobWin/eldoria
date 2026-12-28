@@ -1,0 +1,33 @@
+{
+  "id": "env-toy-elf-flower-a",
+  "summary": "Toy elf flower A: two slim pale lilac flowers with yellow centres and two leaves on a thin stem pair, about 1.5 studs tall.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "flower",
+    "lilac",
+    "pink",
+    "elf",
+    "scatter"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, meadow, elf settlements",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-toy-elf-bush-a",
+      "env-toy-grass-tuft-a"
+    ],
+    "density": {
+      "per100x100": [
+        4,
+        14
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature_races.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}
