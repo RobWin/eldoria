@@ -7,10 +7,10 @@ which old one, so a realm session can swap them without guessing. A new asset ex
 
 How to read the replacement column:
 
-- `env-toy-...`: the new asset (batch A, human realm, `tools/gen/toy_veg_human.py`; batch B, dwarf realm, `tools/gen/toy_veg_dwarf.py`; or an existing toy asset that already fits).
+- `env-toy-...`: the new asset (batch A, human realm, `tools/gen/toy_veg_human.py`; batch B, dwarf realm, `tools/gen/toy_veg_dwarf.py`; batch C, elf realm, `tools/gen/toy_veg_elf.py`; or an existing toy asset that already fits).
 - `owned elsewhere (session)`: another session builds it (orc landscape: dead and burnt trees, stumps, fallen logs, snapped and charred trees; dwarf: crystals and snow piles;
   elf: giant trees, heart tree, ancient oak, roots, giant mushrooms and mushrooms, ivy, vines, creeper and rose walls; mountains: cliffs and boulders).
-- `not yet (batch X)`: planned, no asset yet. (Batch B dwarf is built.) C elf, D orc and burnt plants, E building growth.
+- `not yet (batch X)`: planned, no asset yet. (Batches B dwarf and C elf are built.) D orc and burnt plants, E building growth.
 
 Several old variants map to one new asset (for example three hazel bushes to two). Sizes follow the old assets only roughly; the toy kit is chunkier.
 Collision of the trees is a trunk-only proxy, see the spec of each asset.
@@ -94,8 +94,8 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-giant-mushroom-a | owned elsewhere (session) |
 | env-veg-giant-mushroom-b | owned elsewhere (session) |
 | env-veg-giant-mushroom-stone | owned elsewhere (session) |
-| env-veg-glow-fern | not yet (batch C elf) |
-| env-veg-glow-moss | not yet (batch C elf) |
+| env-veg-glow-fern | `env-toy-elf-glow-fern-a` |
+| env-veg-glow-moss | `env-toy-elf-glow-moss-a` |
 | env-veg-grass-tuft-a | `env-toy-grass-tuft-a` |
 | env-veg-grass-tuft-b | `env-toy-grass-tuft-a` |
 | env-veg-grass-tuft-c | `env-toy-grass-tuft-a` |
@@ -118,13 +118,13 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-leaf-litter-b | `env-toy-leaf-litter-b` |
 | env-veg-lichen-patch | `env-toy-dwarf-lichen-patch-a` |
 | env-veg-lily-pads | `env-toy-lily-pads-a` |
-| env-veg-lumen-blossom-tree | not yet (batch C elf) |
-| env-veg-lumen-hazel | not yet (batch C elf) |
+| env-veg-lumen-blossom-tree | `env-toy-elf-lumen-blossom-tree-a` |
+| env-veg-lumen-hazel | `env-toy-elf-lumen-hazel-a` |
 | env-veg-maple-autumn-a | `env-toy-autumn-oak-a` |
 | env-veg-maple-autumn-b | `env-toy-autumn-oak-a` |
-| env-veg-moon-lily-pads | not yet (batch C elf) |
-| env-veg-moon-willow | not yet (batch C elf) |
-| env-veg-moonbell | not yet (batch C elf) |
+| env-veg-moon-lily-pads | `env-toy-elf-moon-lily-pads-a` |
+| env-veg-moon-willow | `env-toy-elf-moon-willow-a` |
+| env-veg-moonbell | `env-toy-elf-moonbell-a` |
 | env-veg-moonstone-crystal | owned elsewhere (session) |
 | env-veg-moss-patch | `env-toy-moss-patch-a` |
 | env-veg-mountain-pine-a | `env-toy-dwarf-mountain-pine-a` |
@@ -139,7 +139,7 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-oak-ancient | owned elsewhere (session) |
 | env-veg-oak-b | `env-toy-oak-b` |
 | env-veg-oak-c | `env-toy-oak-large-a` |
-| env-veg-petal-litter | not yet (batch C elf) |
+| env-veg-petal-litter | `env-toy-elf-petal-litter-a` |
 | env-veg-pine-litter | `env-toy-dwarf-pine-litter-a` |
 | env-veg-poppy | `env-toy-poppy-a` |
 | env-veg-reeds | `env-toy-reeds-a` |
@@ -147,29 +147,29 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-sapling-birch | `env-toy-birch-small-a` |
 | env-veg-sapling-oak | `env-toy-oak-small-a` |
 | env-veg-sapling-pine | `env-toy-spruce-small-a` |
-| env-veg-sapling-silver | not yet (batch C elf) |
+| env-veg-sapling-silver | `env-toy-elf-silver-sapling-a` |
 | env-veg-sapling-spruce | `env-toy-spruce-small-a` |
 | env-veg-scorched-oak | owned elsewhere (session) |
-| env-veg-silver-grass-a | not yet (batch C elf) |
-| env-veg-silver-grass-b | not yet (batch C elf) |
-| env-veg-silver-reeds | not yet (batch C elf) |
+| env-veg-silver-grass-a | `env-toy-elf-silver-grass-a` |
+| env-veg-silver-grass-b | `env-toy-elf-silver-grass-b` |
+| env-veg-silver-reeds | `env-toy-elf-silver-reeds-a` |
 | env-veg-silver-roots | owned elsewhere (session) |
-| env-veg-silverleaf-tree-a | not yet (batch C elf) |
-| env-veg-silverleaf-tree-b | not yet (batch C elf) |
+| env-veg-silverleaf-tree-a | `env-toy-elf-silverleaf-tree-a` |
+| env-veg-silverleaf-tree-b | `env-toy-elf-silverleaf-tree-b` |
 | env-veg-snow-grass-a | `env-toy-dwarf-snow-grass-a` |
 | env-veg-snow-grass-b | `env-toy-dwarf-snow-grass-b` |
 | env-veg-snow-pile-a | owned elsewhere (session) |
 | env-veg-snow-pile-b | owned elsewhere (session) |
-| env-veg-spirit-lily | not yet (batch C elf) |
+| env-veg-spirit-lily | `env-toy-elf-spirit-lily-a` |
 | env-veg-spore-cap-a | owned elsewhere (session) |
 | env-veg-spore-cap-b | owned elsewhere (session) |
 | env-veg-spruce-large | `env-toy-spruce-a` |
 | env-veg-spruce-large-snow | `env-toy-dwarf-snow-spruce-a` |
 | env-veg-spruce-small | `env-toy-spruce-small-a` |
 | env-veg-spruce-small-snow | `env-toy-dwarf-snow-spruce-a` |
-| env-veg-starberry-bush-a | not yet (batch C elf) |
-| env-veg-starberry-bush-b | not yet (batch C elf) |
-| env-veg-starflower | not yet (batch C elf) |
+| env-veg-starberry-bush-a | `env-toy-elf-starberry-bush-a` |
+| env-veg-starberry-bush-b | `env-toy-elf-starberry-bush-b` |
+| env-veg-starflower | `env-toy-elf-starflower-a` |
 | env-veg-starlight-vine-a | owned elsewhere (session): elf |
 | env-veg-starlight-vine-b | owned elsewhere (session): elf |
 | env-veg-stone-cap | owned elsewhere (session) |
@@ -281,3 +281,24 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 - `env-toy-dwarf-pine-litter-a`
 - `env-toy-dwarf-snow-grass-a`
 - `env-toy-dwarf-snow-grass-b`
+
+## New batch C assets, elf realm (18)
+
+- `env-toy-elf-glow-fern-a`
+- `env-toy-elf-glow-moss-a`
+- `env-toy-elf-lumen-blossom-tree-a`
+- `env-toy-elf-lumen-hazel-a`
+- `env-toy-elf-moon-lily-pads-a`
+- `env-toy-elf-moon-willow-a`
+- `env-toy-elf-moonbell-a`
+- `env-toy-elf-petal-litter-a`
+- `env-toy-elf-silver-grass-a`
+- `env-toy-elf-silver-grass-b`
+- `env-toy-elf-silver-reeds-a`
+- `env-toy-elf-silver-sapling-a`
+- `env-toy-elf-silverleaf-tree-a`
+- `env-toy-elf-silverleaf-tree-b`
+- `env-toy-elf-spirit-lily-a`
+- `env-toy-elf-starberry-bush-a`
+- `env-toy-elf-starberry-bush-b`
+- `env-toy-elf-starflower-a`

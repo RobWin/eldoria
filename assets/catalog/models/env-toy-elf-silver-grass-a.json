@@ -1,0 +1,34 @@
+{
+  "id": "env-toy-elf-silver-grass-a",
+  "summary": "Toy elf silver grass A: medium tuft of 16 chunky blades, teal-silver at the root and pale silver-white at the tips, with four small cream cubes at blade tips, about 3.5 studs wide and 2.3 tall.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "grass",
+    "silver",
+    "tuft",
+    "sparkle",
+    "scatter",
+    "elf"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, meadow, elf settlements",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-elf-silver-grass-b",
+      "env-toy-elf-starflower-a"
+    ],
+    "density": {
+      "per100x100": [
+        3,
+        10
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_elf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

@@ -1,0 +1,36 @@
+{
+  "id": "env-toy-elf-silver-sapling-a",
+  "summary": "Toy elf silver sapling A: young silverleaf tree with a slim silver trunk, 12 teal and mint leaf blocks in three small layers and four small cream cubes, about 9 studs wide and 13 tall.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "tree",
+    "sapling",
+    "silverleaf",
+    "silver",
+    "teal",
+    "small",
+    "blocky",
+    "elf"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest floor, elf settlements",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 5,
+    "goesWith": [
+      "env-toy-elf-silverleaf-tree-a",
+      "env-toy-elf-silver-grass-b"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        3
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_elf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

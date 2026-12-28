@@ -1,0 +1,36 @@
+{
+  "id": "env-toy-elf-starberry-bush-a",
+  "summary": "Toy elf starberry bush A: dense round bush of 15 dark teal leaf blocks with 14 glow-coloured cyan berry cubes (eight on the outer ring, four on the inner ring, two on the crown), about 9 studs wide and 6 tall.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "bush",
+    "shrub",
+    "berries",
+    "cyan",
+    "teal",
+    "dark",
+    "blocky",
+    "elf"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "forest floor, forest edge, elf settlements",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 5,
+    "goesWith": [
+      "env-toy-elf-starberry-bush-b",
+      "env-toy-elf-glow-fern-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        4
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_elf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

@@ -1,0 +1,36 @@
+{
+  "id": "env-toy-elf-lumen-hazel-a",
+  "summary": "Toy elf lumen hazel A: ten arching silver-blue stems with 30 big mint leaf blocks and twelve gold catkins hanging below the leaves, about 14 studs wide and 12 tall.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "hazel",
+    "shrub",
+    "lumen",
+    "mint",
+    "gold",
+    "catkins",
+    "blocky",
+    "elf"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "forest floor, forest edge, elf settlements",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 6,
+    "goesWith": [
+      "env-toy-elf-glow-fern-a",
+      "env-toy-elf-starberry-bush-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        3
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_elf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

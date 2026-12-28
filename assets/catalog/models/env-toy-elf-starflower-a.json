@@ -1,0 +1,36 @@
+{
+  "id": "env-toy-elf-starflower-a",
+  "summary": "Toy elf starflower A: patch of nine stems with eleven-petal daisy-like blooms in white, pink and violet with yellow centres, two leaves per stem and a low leaf tuft, about 7.6 studs wide and 2.5 tall.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "flower",
+    "starflower",
+    "daisy",
+    "white",
+    "pink",
+    "violet",
+    "scatter",
+    "elf"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "meadow, forest floor, elf settlements",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-elf-moonbell-a",
+      "env-toy-elf-flower-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        8
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_elf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-elf-petal-litter-a",
+  "summary": "Toy elf petal litter A: 40 flat pale pink and white petals, six small mint leaves and two silver twigs lying under the trees, about 9.2 x 9.4 studs, 0.28 tall.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "petal-litter",
+    "petals",
+    "ground-cover",
+    "pink",
+    "flat",
+    "scatter",
+    "elf"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "forest floor, under blossom trees",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-elf-lumen-blossom-tree-a",
+      "env-toy-elf-starflower-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        8
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_elf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

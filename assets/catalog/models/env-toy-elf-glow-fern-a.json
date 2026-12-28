@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-elf-glow-fern-a",
+  "summary": "Toy elf glow fern A: seven arching glow-coloured mint fronds with seven pairs of leaflets and a pale tip on every frond end, about 6.7 studs wide and 1.5 tall.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "fern",
+    "plant",
+    "glow",
+    "mint",
+    "green",
+    "scatter",
+    "elf"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "forest floor, shade, stream banks",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-elf-glow-moss-a",
+      "env-toy-elf-lumen-hazel-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        8
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_elf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

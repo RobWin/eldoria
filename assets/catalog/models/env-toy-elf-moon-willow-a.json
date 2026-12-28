@@ -1,0 +1,37 @@
+{
+  "id": "env-toy-elf-moon-willow-a",
+  "summary": "Toy elf moon willow A: thick silver trunk, a wide domed crown of 18 mint blocks and 34 hanging mint strands (30 outer, four inner) that nearly reach the ground, about 33 studs wide and 26 tall.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "tree",
+    "willow",
+    "moon",
+    "silver",
+    "mint",
+    "weeping",
+    "wide",
+    "blocky",
+    "elf"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "stream bank, pond edge, elf settlements",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 16,
+    "goesWith": [
+      "env-toy-elf-moon-lily-pads-a",
+      "env-toy-elf-silver-reeds-a"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        1
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_elf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

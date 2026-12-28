@@ -7,7 +7,7 @@
 
 Same technique as toy_veg_human.py (flat vertex colours, studs, ground pivot, front -Y, one mesh per asset, deterministic seeds).
 Pines are red-brown trunks with flat dark-green bough pads on arms; the willows are low creeping stems with silver catkins; the
-birch is the white marked birch in frost-green leaves. Snow variants are the same shapes (same seed) with white caps on every leaf block.
+birch is the white marked birch in frost-green leaves. Snow variants reuse the seed of their plain twin (pines and willows are the same shapes; the snow birch only has the identical trunk, its crown is built with the white caps) and add white caps on the leaf blocks.
 Look target only (nothing traced or copied): the dwarf "Natur" row of the private race sheet.
 """
 from __future__ import annotations
@@ -477,7 +477,7 @@ ASSETS = {
 
 for _cfg in ASSETS.values():
     _cfg.setdefault("collision_note", None)
-    _cfg.setdefault("review_text", "Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending.")
+    _cfg.setdefault("review_text", "Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending.")
 
 
 if __name__ == "__main__":

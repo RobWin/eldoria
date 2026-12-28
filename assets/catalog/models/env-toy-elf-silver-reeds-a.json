@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-elf-silver-reeds-a",
+  "summary": "Toy elf silver reeds A: tall clump of 18 silver-green strap leaves and four stems with pale lilac plumed heads, about 9 studs wide and 10 tall.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "reeds",
+    "silver",
+    "water",
+    "plant",
+    "tall",
+    "scatter",
+    "elf"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "stream bank, pond edge, wet meadow",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-elf-moon-lily-pads-a",
+      "env-toy-elf-moon-willow-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_elf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}
