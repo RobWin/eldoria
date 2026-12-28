@@ -1,0 +1,29 @@
+{
+  "id": "env-toydwarf-parapet-straight",
+  "summary": "Toy dwarf parapet, straight: low closed breast wall with a coping in the rhythm of the viaduct, gold rhombs and a little snow; stands on the top edge of a cliff row.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "parapet",
+    "railing",
+    "terrace",
+    "granite",
+    "modular"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "top edge of a cliff piece without a snow cap, or a terrace edge",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-parapet-corner",
+      "env-toydwarf-cliff-wall-a",
+      "env-toydwarf-lamp-post"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

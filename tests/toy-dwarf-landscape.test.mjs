@@ -13,10 +13,13 @@ const categories = {
   'cliff-wall-b': 'terrain', 'cliff-wall-c': 'terrain', 'cliff-corner-in': 'terrain', 'cliff-end-l': 'terrain', 'cliff-end-r': 'terrain', 'cliff-window': 'structure', 'cliff-rune': 'structure',
   'cliff-mine-gate': 'structure', 'viaduct-end': 'structure', 'stairs-landing': 'structure', 'tile-rock': 'terrain', 'tile-snow': 'terrain', 'rail-curve': 'structure', crane: 'structure',
   'ore-iron': 'rock', 'ore-gold': 'rock', 'ore-crystal-amber': 'rock', 'rock-snow-small': 'rock', 'rock-snow-large': 'rock',
+  'statue-guardian': 'structure', brazier: 'prop', 'lamp-post': 'prop', 'pillar-base': 'structure', 'pillar-shaft': 'structure', 'pillar-capital': 'structure', 'parapet-straight': 'structure',
+  'parapet-corner': 'structure', 'face-relief': 'structure', 'rockwall-a': 'terrain', 'rockwall-b': 'terrain', 'rock-door-frame': 'structure',
 };
 const names = Object.keys(categories);
 const glowing = ['cliff-wall-a', 'cliff-corner-out', 'cliff-hall-gate', 'viaduct-span', 'viaduct-pier', 'stairs-carved', 'ore-cart', 'ore-crystal-blue',
-  'cliff-corner-in', 'cliff-end-l', 'cliff-end-r', 'cliff-window', 'cliff-rune', 'cliff-mine-gate', 'viaduct-end', 'stairs-landing', 'ore-crystal-amber'];
+  'cliff-corner-in', 'cliff-end-l', 'cliff-end-r', 'cliff-window', 'cliff-rune', 'cliff-mine-gate', 'viaduct-end', 'stairs-landing', 'ore-crystal-amber',
+  'brazier', 'lamp-post', 'face-relief', 'rock-door-frame'];
 const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
 const specs = Object.fromEntries(names.map(n => [n, read(`assets/specs/${P}${n}.json`)]));
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg}: ${a}, expected ${b}`);
@@ -38,10 +41,10 @@ const face = (name, id) => {
   return f;
 };
 
-test('all 31 ids are complete: spec, sidecar and source', () => {
+test('all 43 ids are complete: spec, sidecar and source', () => {
   const have = fs.readdirSync(path.join(root, 'assets', 'specs')).filter(f => f.startsWith(P)).map(f => f.slice(P.length, -5)).sort();
   assert.deepEqual(have, [...names].sort());
-  assert.equal(names.length, 31);
+  assert.equal(names.length, 43);
   for (const n of names) {
     const s = specs[n], side = read(`assets/catalog/models/${P}${n}.json`);
     assert.equal(s.id, P + n);
@@ -75,6 +78,8 @@ test('fit numbers: grid sizes of the measured meshes', () => {
     'cliff-wall-a': [[-16, -8, 0], [16, 8, 16]], 'cliff-corner-out': [[-8, -8, 0], [8, 8, 16]], 'cliff-hall-gate': [[-16, -8, 0], [16, 8, 32]], 'tile-paving': [[-4, -4, 0], [4, 4, 0.5]],
     'cliff-wall-b': [[-16, -8, 0], [16, 8, 16]], 'cliff-wall-c': [[-8, -8, 0], [8, 8, 16]], 'cliff-corner-in': [[-8, -8, 0], [8, 8, 16]], 'cliff-end-l': [[-8, -8, 0], [8, 8, 16]], 'cliff-end-r': [[-8, -8, 0], [8, 8, 16]],
     'tile-rock': [[-4, -4, 0], [4, 4, 0.5]], 'tile-snow': [[-4, -4, 0], [4, 4, 0.5]],
+    'face-relief': [[-16, -8, 0], [16, 8, 32]], 'rockwall-a': [[-16, -8, 0], [16, 8, 16]], 'rockwall-b': [[-8, -8, 0], [8, 8, 16]], 'rock-door-frame': [[-8, -8, 0], [8, 8, 32]],
+    'pillar-base': [[-6, -6, 0], [6, 6, 4]], 'pillar-capital': [[-6, -6, 0], [6, 6, 4]],
   };
   for (const [n, [lo, hi]] of Object.entries(exact)) for (let i = 0; i < 3; i++) {
     near(specs[n].boundsStuds.min[i], lo[i], 0.011, `${n} min ${i}`);
@@ -122,7 +127,8 @@ test('snow caps chain: same end section at exactly x = -8 and +8, side lips hidd
 test('one seam profile on every cliff piece', () => {
   const pieces = [['cliff-wall-a', 'x-', 1], ['cliff-wall-a', 'x+', 1], ['cliff-corner-out', 'x-', 1], ['cliff-hall-gate', 'x-', 2], ['cliff-hall-gate', 'x+', 2],
     ['cliff-wall-b', 'x-', 1], ['cliff-wall-b', 'x+', 1], ['cliff-wall-c', 'x-', 1], ['cliff-wall-c', 'x+', 1], ['cliff-corner-in', 'x-', 1], ['cliff-end-l', 'x+', 1], ['cliff-end-r', 'x-', 1],
-    ['cliff-window', 'x-', 1], ['cliff-window', 'x+', 1], ['cliff-rune', 'x-', 1], ['cliff-rune', 'x+', 1], ['cliff-mine-gate', 'x-', 2], ['cliff-mine-gate', 'x+', 2]];
+    ['cliff-window', 'x-', 1], ['cliff-window', 'x+', 1], ['cliff-rune', 'x-', 1], ['cliff-rune', 'x+', 1], ['cliff-mine-gate', 'x-', 2], ['cliff-mine-gate', 'x+', 2],
+    ['rockwall-a', 'x-', 1], ['rockwall-a', 'x+', 1], ['rockwall-b', 'x-', 1], ['rockwall-b', 'x+', 1], ['face-relief', 'x-', 2], ['face-relief', 'x+', 2], ['rock-door-frame', 'x-', 2], ['rock-door-frame', 'x+', 2]];
   for (const [n, f, levels] of pieces) assert.deepEqual(key(face(n, f).map(([, y, z]) => [y, z])), key(seamFace(levels)), `${n} ${f}`);
   // the second joining face of the corner is the same profile, turned by 90 degrees
   assert.deepEqual(key(face('cliff-corner-out', 'y+').map(([x, , z]) => [-x, z])), key(seamFace(1)), 'corner y+');
@@ -165,6 +171,122 @@ test('assembled row with the new cliff pieces: end - wall-b - wall-c - window - 
   // one end cannot replace the other: turned by 180 degrees its profile lies on the wrong side
   assert.notDeepEqual(key(place(face('cliff-end-r', 'x-'), 180, [0, 0, 0])), key(place(face('cliff-end-l', 'x+'), 0, [0, 0, 0])), 'rotation does not mirror the seam');
   assert.deepEqual(key(face('cliff-end-r', 'x-').map(([a, b, c]) => [-a, b, c])), key(face('cliff-end-l', 'x+')), 'ends mirror each other');
+});
+
+test('rock walls, door frame and face relief chain with the existing walls', () => {
+  // level 0: wall-b - rockwall-a - rockwall-b - window - end; every neighbour pair has to touch
+  const row = [['cliff-end-l', 16], ['cliff-wall-b', 32], ['rockwall-a', 32], ['rockwall-b', 16], ['cliff-window', 16], ['rockwall-a', 32], ['rockwall-a', 32], ['cliff-corner-out', 16]];
+  let x = 0, last = null;
+  for (const [n, w] of row) {
+    const at = [x + w / 2, 0, 0];
+    if (last) assert.deepEqual(key(place(face(last[0], 'x+'), 0, last[1])), key(place(face(n, 'x-'), 0, at)), `${last[0]} to ${n}`);
+    last = [n, at];
+    x += w;
+  }
+  assert.deepEqual(key(place(face('cliff-corner-out', 'y+'), 0, last[1])), key(place(face('rockwall-b', 'x-'), 90, [last[1][0], 16, 0])), 'corner to turned rock wall');
+  // the two-level pieces between stacks of one-level pieces; the inner back corner of a stack lies on the straight back edge
+  const back = ([, y, z]) => y === 8 && z === 16;
+  const stack = (names2, id, at) => names2.flatMap((n, level) => place(face(n, id), 0, [at, 0, 16 * level])).filter(v => !back(v));
+  for (const [n, half] of [['rock-door-frame', 8], ['face-relief', 16]]) for (const [a, b] of [['rockwall-a', 'cliff-wall-a'], ['cliff-wall-b', 'rockwall-a']]) {
+    assert.deepEqual(key(stack([a, b], 'x+', -half - 16)), key(face(n, 'x-')), `${a} under ${b} to ${n}`);
+    assert.deepEqual(key(stack([a, b], 'x-', half + 16)), key(face(n, 'x+')), `${n} to ${a} under ${b}`);
+  }
+  assert.deepEqual(key(place(face('rock-door-frame', 'x+'), 0, [0, 0, 0])), key(place(face('face-relief', 'x-'), 0, [24, 0, 0])), 'door frame to face relief');
+});
+
+test('rock door: 10 x 14 free over the whole depth, two levels, closed beside and above it', () => {
+  const s = specs['rock-door-frame'], o = s.fit.opening, col = solids('rock-door-frame');
+  assert.deepEqual([o.width, o.height, o.meshChecked, s.fit.levels, s.fit.H], [10, 14, true, 2, 32]);
+  assert.equal(s.collision.proxies.length, 3, 'two posts and the rock above');
+  for (let y = -8; y <= 8; y += 0.5) for (let x = -4.95; x <= 4.96; x += 0.33) for (let z = 0.1; z < 13.95; z += 0.35) assert.ok(!hit(col, [x, y, z]), `blocked at ${[x, y, z]}`);
+  for (const q of [[-6.5, 0, 5], [6.5, 0, 5], [0, 0, 14.5], [0, 0, 31], [5.1, -6, 13]]) assert.ok(hit(col, q), `no collision at ${q}`);
+  assert.ok(s.fit.H - o.height > 2, 'the lintel is more than the rest of one level');
+});
+
+test('face relief: depth is cut into the wall, nothing stands in front of the cliff cell', () => {
+  const s = specs['face-relief'], r = s.fit.recess;
+  assert.ok(s.boundsStuds.min[1] >= -8, `${s.boundsStuds.min[1]}`);
+  assert.ok(r.backY - s.boundsStuds.min[1] > 6 && r.backY < 8, 'at least 6 studs of depth, closed at the back');
+  assert.ok(r.halfWidth < 16 && r.z[0] > 0 && r.z[1] < 32, 'the recess stays inside the seams');
+  assert.ok(hit(solids('face-relief'), [0, -4, 16]), 'nobody can stand in the face');
+});
+
+// section of the hall pillar (x, y): 8 x 8 with cut corners of 1.2
+const PILLAR = [[-2.8, -4], [2.8, -4], [4, -2.8], [4, 2.8], [2.8, 4], [-2.8, 4], [-4, 2.8], [-4, -2.8]];
+
+test('hall pillar: base, shafts and capital stack without gap to 24, 32, 48, 56, 72 and 80', () => {
+  const H = n => specs[n].fit.H;
+  for (const [n, faces] of [['pillar-base', ['z+']], ['pillar-shaft', ['z-', 'z+']], ['pillar-capital', ['z-']]]) {
+    assert.deepEqual(specs[n].fit.stackFaces, faces, n);
+    for (const f of faces) assert.deepEqual(key(face(n, f)), key(PILLAR.map(([x, y]) => [x, y, f === 'z+' ? H(n) : 0])), `${n} ${f}`);
+    near(specs[n].boundsStuds.min[2], 0, 1e-3, n); near(specs[n].boundsStuds.max[2], H(n), 1e-3, `${n}: nothing stands above its joint`);
+  }
+  assert.deepEqual([H('pillar-base'), H('pillar-shaft'), H('pillar-capital')], [4, 8, 4]);
+  for (const [shafts, total] of [[2, 24], [3, 32], [5, 48], [6, 56], [8, 72], [9, 80]]) {
+    let z = 0, last = null;
+    for (const n of ['pillar-base', ...Array(shafts).fill('pillar-shaft'), 'pillar-capital']) {
+      if (last) assert.deepEqual(key(place(face(last[0], 'z+'), 0, [0, 0, last[1]])), key(place(face(n, 'z-'), 0, [0, 0, z])), `${last[0]} to ${n} at ${z}`);
+      last = [n, z];
+      z += H(n);
+    }
+    assert.equal(z, total);
+  }
+});
+
+const PARAPET = [[-6, 0], [-6, 2.6], [-4.7, 2.6], [-4.7, 0]];
+
+test('parapets: on the cliff edge, same section, turn round the outer corner', () => {
+  const [edgeY, edgeZ] = SEAM.at(-1);
+  for (const n of ['parapet-straight', 'parapet-corner']) {
+    assert.deepEqual([specs[n].fit.line.outerFaceY, specs[n].fit.sitsOnLevelZ, specs[n].fit.parapetHeight], [edgeY, edgeZ, specs['viaduct-span'].fit.parapetHeight], n);
+    assert.match(specs[n].fit.snowCaps, /same cell/, n);
+  }
+  for (const f of ['x-', 'x+']) assert.deepEqual(key(face('parapet-straight', f).map(([, y, z]) => [y, z])), key(PARAPET), f);
+  assert.deepEqual(key(face('parapet-corner', 'x-').map(([, y, z]) => [y, z])), key(PARAPET));
+  assert.deepEqual(key(face('parapet-corner', 'y+').map(([x, , z]) => [-x, z])), key(PARAPET));
+  const same = (a, b, msg) => assert.deepEqual(key(a), key(b), msg);
+  same(place(face('parapet-straight', 'x+'), 0, [0, 0, 16]), place(face('parapet-straight', 'x-'), 0, [16, 0, 16]), 'straight to straight');
+  same(place(face('parapet-straight', 'x+'), 0, [16, 0, 16]), place(face('parapet-corner', 'x-'), 0, [32, 0, 16]), 'straight to corner');
+  same(place(face('parapet-corner', 'y+'), 0, [32, 0, 16]), place(face('parapet-straight', 'x-'), 90, [32, 16, 16]), 'corner to turned parapet');
+  same(place(face('parapet-straight', 'x-'), 0, [0, 0, 16]), place(face('parapet-corner', 'y+'), -90, [-16, 0, 16]), 'left corner');
+  // collision: closed line on the edge, the terrace behind it stays free
+  const straight = solids('parapet-straight'), corner = solids('parapet-corner');
+  for (let x = -7.9; x <= 7.9; x += 0.4) assert.ok(hit(straight, [x, -5.35, 2.5]) && !hit(straight, [x, -4, 1]), `straight at ${x}`);
+  for (let a = -7.9; a <= 5.3; a += 0.4) assert.ok(hit(corner, [a, -5.35, 2.5]) && hit(corner, [5.35, -a, 2.5]), `corner at ${a}`);
+  assert.ok(!hit(corner, [0, 0, 1]));
+  // a snow cap would bury the wall, that is why both never share a cell
+  assert.ok(specs['cliff-cap-snow'].boundsStuds.max[2] > PARAPET[1][1]);
+});
+
+test('lamp post closes the gap of two parapets at an inner corner', () => {
+  const s = specs['lamp-post'], [x, y, z] = s.fit.innerParapetCorner.at, half = s.fit.footWidth / 2;
+  assert.deepEqual([x - half, y - half, z], [-8, -8, 16], 'from the end of one parapet to the end of the other');
+  assert.ok(x + half >= -4.7 && y + half >= -4.7, 'as deep as the parapets are thick');
+  const foot = s.collision.proxies.find(p => p.name === 'COL foot');
+  assert.ok(foot.sizeStuds[0] === s.fit.footWidth && foot.sizeStuds[2] >= specs['parapet-straight'].fit.parapetHeight);
+});
+
+test('statue: three levels high on a one-cell plinth, collision covers the figure', () => {
+  const s = specs['statue-guardian'], {min, max} = s.boundsStuds, col = solids('statue-guardian');
+  assert.deepEqual([s.fit.H, s.fit.plinth.W, s.fit.plinth.depth, s.fit.plinth.H], [48, 16, 16, 8]);
+  near(max[2], 48, 0.011, 'height'); near(max[1], 8, 0.011, 'rear edge of the plinth');
+  assert.ok(min[0] > -14 && max[0] < 14 && min[1] > -8.5, 'only shoulders and hammer reach beyond the plinth');
+  for (const q of [[0, 0, 4], [0, 0, 15], [0, 0, 28], [-10, 0, 28], [0, 0, 44], [9.3, -5.4, 36]]) assert.ok(hit(col, q), `no collision at ${q}`);
+});
+
+test('the kit document lists a state for every module of the old dwarf kits and every id of this kit', () => {
+  const doc = fs.readFileSync(path.join(root, 'docs', 'TOY-DWARF-LANDSCAPE-KIT.md'), 'utf8');
+  const old = fs.readdirSync(path.join(root, 'assets', 'catalog', 'models')).map(f => f.replace(/\.json$/, '')).filter(f => /^env-dwarf(kit|house)-/.test(f));
+  assert.equal(old.length, 44);
+  for (const id of old) {
+    const row = doc.split(/\r?\n/).filter(l => l.startsWith(`| \`${id}\` |`));
+    assert.equal(row.length, 1, id);
+    const [, , state, next] = row[0].split('|').map(c => c.trim());
+    assert.ok(['successor model built', 'sibling session', 'no successor yet'].includes(state), `${id}: ${state}`);
+    if (state === 'successor model built') for (const m of [...next.matchAll(/`([a-z][a-z0-9-]+)`/g)].map(q => q[1])) assert.ok(names.includes(m), `${id}: unknown successor ${m}`);
+  }
+  const modules = doc.split('## Fit rules')[0];
+  for (const n of names) assert.ok(modules.includes(`\`${n}\``), `${n} is missing in the module table`);
 });
 
 test('viaduct pieces share one end section and chain', () => {

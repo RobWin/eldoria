@@ -2,8 +2,8 @@
 
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
       --python tools/gen/toy_dwarf_landscape.py -- [--only id,id] [--list] [--json-only]
-  node tools/scrub-blend-paths.mjs assets/source/env-toydwarf-*.blend
-  node tools/assets.mjs prepare <id>
+  mise exec -- node tools/scrub-blend-paths.mjs assets/source/env-toydwarf-*.blend
+  mise exec -- node tools/assets.mjs prepare <id>
   mise exec -- blender ... --python tools/gen/toy_dwarf_landscape_render.py      (coloured previews, not committed)
 
 Writes assets/source/<id>.blend, assets/specs/<id>.json and assets/catalog/models/<id>.json per asset; --json-only leaves the
@@ -14,6 +14,7 @@ Fit rules (asserted here, checked again from the specs in tests/toy-dwarf-landsc
 - cliff pieces: level height 16, back flat at y = +8. Their joining side faces hold exactly the vertices of SEAM, so any
   two pieces chain; stones and rocks stop EDGE studs short of a joining face, which reads as one more masonry joint.
 - viaduct pieces: both ends hold exactly the vertices of VIADUCT_END.
+- hall pillar: base, shaft and capital meet in PILLAR_END; parapets meet in PARAPET_END, their line is the cliff top edge.
 
 Reuse: Part, hull_part, obox, ring, make_material and the vertex-colour technique come from toy_common.py (shared with the
 env-toy-* nature kit). The private concept sheets were looked at only.
@@ -311,9 +312,10 @@ GLYPHS = [[((0.25, 0), (0.25, 1)), ((0, 0.75), (0.25, 0.5)), ((0.5, 0.75), (0.25
           [((0.5, 0), (0, 0.5)), ((0, 0.5), (0.5, 1)), ((0.5, 0.25), (0.5, 0.75))], [((0, 1), (0.25, 0.6)), ((0.25, 0.6), (0.5, 1)), ((0.25, 0.6), (0.25, 0))]]
 
 
-def rune(p, x, z, h, y, index, cols):
-    for a, b in GLYPHS[index % len(GLYPHS)]:
-        stroke(p, (x + (a[0] - 0.25) * h, z + a[1] * h), (x + (b[0] - 0.25) * h, z + b[1] * h), y, h * 0.13, cols)
+def rune(p, x, z, h, y, index, cols, step=0.0):
+    """step raises each further stroke a little, so crossing strokes of a lit material do not share a plane."""
+    for i, (a, b) in enumerate(GLYPHS[index % len(GLYPHS)]):
+        stroke(p, (x + (a[0] - 0.25) * h, z + a[1] * h), (x + (b[0] - 0.25) * h, z + b[1] * h), y, h * 0.13, cols, 0.12 + i * step)
 
 
 def hammers(p, x, z, s, y):
@@ -1882,6 +1884,551 @@ def build_rock_snow_large(rng):
     return k
 
 
+# ------------------------------------------------------------------ statue, fire bowl, lamp post, hall pillar, parapets
+def octa(hx_, hy_, c, z, cx=0.0, cy=0.0):
+    """Rectangle with cut corners as a ring of eight points."""
+    return [Vector((cx + x, cy + y, z)) for x, y in ((-hx_ + c, -hy_), (hx_ - c, -hy_), (hx_, -hy_ + c), (hx_, hy_ - c), (hx_ - c, hy_), (-hx_ + c, hy_), (-hx_, hy_ - c), (-hx_, -hy_ + c))]
+
+
+def loft(p, rings, cols, tint=1.0, bottom=True, top=True):
+    """Closed body through point rings of equal length; faces that look up get the top colour."""
+    for a, b in zip(rings, rings[1:]):
+        hint = sum(a + b, Vector()) / (2 * len(a))
+        for i in range(len(a)):
+            j = (i + 1) % len(a)
+            n = (a[j] - a[i]).cross(b[i] - a[i])
+            up = n.length > 1e-9 and abs(n.normalized().z) > 0.55
+            p.poly([a[i], a[j], b[j], b[i]], cols[1] if up else cols[0], hint, tint=tint)
+    mid = sum((sum(r, Vector()) / len(r) for r in rings), Vector()) / len(rings)
+    if top:
+        p.poly(rings[-1], cols[1], mid, tint=tint)
+    if bottom:
+        p.poly(rings[0], cols[2], mid, tint=tint)
+
+
+def limb(p, pts, radii, cols, tint=1.0, n=8, flat=1.0):
+    """Thick faceted tube through points, one radius per point."""
+    pts = [Vector(q) for q in pts]
+    rings = []
+    for i, (c, r) in enumerate(zip(pts, radii)):
+        d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        u = d.cross(Vector((0, 1, 0)) if abs(d.y) < 0.9 else Vector((1, 0, 0))).normalized()
+        v = d.cross(u)
+        rings.append([c + u * math.cos(2 * math.pi * (j + 0.5) / n) * r + v * math.sin(2 * math.pi * (j + 0.5) / n) * r * flat for j in range(n)])
+    loft(p, rings, cols, tint)
+
+
+def lock(p, pts, cols, tint=1.0):
+    """Carved strand of a beard: (x, y, z, half width, depth) stations with a sharp middle ridge to the front."""
+    loft(p, [[Vector((x - w, y, z)), Vector((x - w * 0.45, y - d * 0.8, z)), Vector((x, y - d, z)), Vector((x + w * 0.45, y - d * 0.8, z)), Vector((x + w, y, z)), Vector((x, y + d * 0.5, z))] for x, y, z, w, d in pts], cols, tint)
+
+
+def slab(p, outline, yb, yf, cols, c=0.0, tint=1.0):
+    """plate() with a closed back, for parts that are seen from behind."""
+    plate(p, outline, yb, yf, cols, c, tint)
+    p.poly([(x, yb, z) for x, z in outline], cols[0], Vector((outline[0][0], yf, outline[0][1])), tint=tint * 0.92)
+
+
+BEARD = ("#CFCCD9", "#E2E0EA", "#918EA0")
+
+
+def build_statue(rng):
+    """Colossal guardian: a stocky dwarf with a tall war hammer in the left hand and a standing shield under the right one."""
+    k = Kit()
+    p, t = k.body, k.trim
+    # --- plinth: one 16 x 16 cell, half a level high
+    cbox(p, -8, 8, -8, 8, 0, 1.5, STONES[4], 0.3)
+    cbox(p, -7.45, 7.45, -7.45, 7.45, 1.5, 2.4, STONES[2], 0.25, bottom=False)
+    for i in range(4):
+        k.place(turn(90 * i))
+        p.poly([(-6.3, -6.3, 2.3), (6.3, -6.3, 2.3), (6.3, -6.3, 6.6), (-6.3, -6.3, 6.6)], SHELL[0], Vector((0, 0, 4)))
+        for z0, z1, a, b in ((2.45, 4.5, 3.0, 2.0), (4.55, 6.5, 2.0, 3.0)):
+            cbox(p, -7.1, -7.1 + a, -7.1, -7.1 + b, z0, z1, rng.choice(STONES), 0.18, rng.uniform(0.95, 1.08), bottom=False)
+            if i:                                            # the front carries the sign panel; elsewhere stones from quoin to quoin
+                ashlar(p, -7.1 + a, 7.1 - b, [z0 - 0.03, z1 + 0.02], -6.2, -6.75, rng, 2.4, 3.6)
+        if i:
+            diamond(p, 0, 4.5, 1.35, -6.85)
+    k.place(Matrix.Identity(4))
+    plate(p, [(-5.15, 2.5), (5.15, 2.5), (5.15, 6.45), (-5.15, 6.45)], -6.2, -7.12, GOLD, 0.12)
+    plate(p, [(-4.75, 2.9), (4.75, 2.9), (4.75, 6.05), (-4.75, 6.05)], -7.0, -7.14, DARK)
+    for i, x in enumerate((-3.8, -2.3, 2.3, 3.8)):
+        rune(p, x, 3.55, 1.85, -7.14, i * 3 + 2, GOLD, 0.02)
+    diamond(p, 0, 4.48, 1.1, -7.14)
+    cbox(p, -7.6, 7.6, -7.6, 7.6, 6.55, 6.95, GOLD, 0.1)
+    cbox(p, -8, 8, -8, 8, 6.95, 8, STONES[2], 0.3)
+    # --- boots, skirt of two rows of plates, tabard, belt
+    for s in (-1, 1):
+        loft(p, [octa(2.6, 3.5, 0.8, 7.95, s * 3.4, -3.3), octa(2.6, 3.5, 0.8, 9.5, s * 3.4, -3.3), octa(2.1, 2.5, 0.7, 11.2, s * 3.4, -2.6)], STONES[4], bottom=False)
+        cbox(p, s * 3.4 - 2.7, s * 3.4 + 2.7, -7.0, -5.3, 7.95, 9.3, IRON, 0.35, 1.25, bottom=False)
+    loft(p, [octa(6.9, 5.1, 1.6, 9.8), octa(6.0, 4.5, 1.5, 20.6)], STONES[4], 0.9)
+    for deg, xs, y0, y1 in ((0, (-5.6, -3.7, -1.75, 1.75, 3.7, 5.6), -5.2, -5.55), (90, (-4.1, -1.4, 1.4, 4.1), -6.9, -7.2), (180, (-5.6, -3.7, -1.75, 1.75, 3.7, 5.6), -5.2, -5.55), (-90, (-4.1, -1.4, 1.4, 4.1), -6.9, -7.2)):
+        k.place(turn(deg))
+        for x0, x1 in zip(xs, xs[1:]):
+            if x0 == -1.75:
+                continue                                     # the tabard hangs here
+            for z0, z1, y, c in ((10.0, 15.2, y1, STONES[1]), (14.7, 20.4, y0, STONES[2])):
+                m = (x0 + x1) / 2
+                slab(p, [(m, z0 - 0.5), (x1 - 0.06, z0 + 0.5), (x1 - 0.06, z1), (x0 + 0.06, z1), (x0 + 0.06, z0 + 0.5)], -4.2, y - (0.25 if z0 > 12 else 0), c, 0.22, rng.uniform(0.94, 1.07))
+        if deg in (0, 180):
+            slab(p, [(0, 9.0), (1.7, 10.4), (1.7, 20.4), (-1.7, 20.4), (-1.7, 10.4)], -4.2, -5.95, GOLD, 0.15)
+            plate(p, [(0, 9.7), (1.3, 10.75), (1.3, 20.4), (-1.3, 20.4), (-1.3, 10.75)], -5.9, -6.05, NAVY)
+            diamond(p, 0, 14.4, 1.5, -6.03)
+    k.place(Matrix.Identity(4))
+    loft(p, [octa(6.45, 5.3, 1.5, 20.3), octa(6.45, 5.3, 1.5, 22.5)], DARK, 1.1)
+    for z in (20.15, 22.2):
+        loft(p, [octa(6.65, 5.5, 1.5, z), octa(6.65, 5.5, 1.5, z + 0.4)], GOLD)
+    slab(p, [(-1.9, 19.9), (1.9, 19.9), (2.4, 21.4), (1.9, 22.9), (-1.9, 22.9), (-2.4, 21.4)], -5.0, -6.0, GOLD, 0.25)
+    diamond(p, 0, 21.4, 1.15, -6.0)
+    # --- chest, shoulders
+    loft(p, [octa(6.0, 4.7, 1.5, 22.4), octa(7.9, 5.4, 1.8, 28.4), octa(7.8, 5.2, 1.8, 32.2), octa(4.6, 4.0, 1.3, 34.4)], STONES[4], 1.05)
+    loft(p, [octa(6.95, 5.2, 1.6, 24.6), octa(7.1, 5.27, 1.62, 25.1)], GOLD)
+    for s in (-1, 1):
+        x = s * 9.0
+        loft(p, [octa(3.4, 4.2, 1.2, 27.6, x), octa(3.4, 4.2, 1.2, 28.2, x)], GOLD)
+        loft(p, [octa(3.2, 4.0, 1.2, 28.2, x), octa(3.15, 3.9, 1.2, 30.2, x), octa(2.7, 3.4, 1.1, 30.9, x)], STONES[2])
+        loft(p, [octa(3.0, 3.75, 1.2, 30.7, x - s * 0.3), octa(3.0, 3.75, 1.2, 31.2, x - s * 0.3)], GOLD)
+        loft(p, [octa(2.8, 3.5, 1.1, 31.2, x - s * 0.3), octa(2.6, 3.2, 1.0, 32.9, x - s * 0.4), octa(1.5, 1.9, 0.7, 34.2, x - s * 0.7)], PALE)
+        diamond(p, x, 29.2, 0.85, -3.95)
+    # --- hammer: local z runs along the shaft
+    foot, lean = Vector((6.9, -5.5, 8.0)), Matrix.Rotation(math.radians(5.0), 4, "Y")
+    k.place(Matrix.Translation(foot) @ lean)
+    loft(t, [octa(0.72, 0.72, 0.25, 0.1), octa(0.72, 0.72, 0.25, 26.0)], WOOD[1], 0.95)
+    for z0, z1, r in ((0.05, 1.3, 1.0), (10.0, 10.5, 0.9), (23.6, 24.6, 1.05)):
+        loft(t, [octa(r, r, 0.3, z0), octa(r, r, 0.3, z1)], GOLD)
+    head = lambda x, r, c: [Vector((x, y, 27.6 + z)) for y, z in ((-r + c, -r * 1.15), (r - c, -r * 1.15), (r, -r * 1.15 + c), (r, r * 1.15 - c), (r - c, r * 1.15), (-r + c, r * 1.15), (-r, r * 1.15 - c), (-r, -r * 1.15 + c))]
+    loft(t, [head(-2.3, 1.85, 0.4), head(2.3, 1.85, 0.4)], STONES[1], 1.05)
+    for s in (-1, 1):
+        a = [head(s * 1.7, 2.05, 0.45), head(s * 2.25, 2.05, 0.45)]
+        b = [head(s * 2.25, 2.1, 0.45), head(s * 2.7, 2.45, 0.5), head(s * 3.8, 2.45, 0.5), head(s * 4.2, 2.0, 0.5)]
+        loft(t, a, GOLD)
+        loft(t, b, PALE)
+    diamond(t, 0, 27.6, 1.35, -1.85)
+    loft(t, [octa(0.9, 0.9, 0.3, 29.6), octa(0.9, 0.9, 0.3, 30.3), octa(0.2, 0.2, 0.05, 31.6)], GOLD)
+    grip = Vector(foot) + (lean @ Vector((0, 0, 17.4)))
+    for j in range(4):                                       # fingers round the shaft, thumb side to the body
+        cbox(t, -1.2, 1.25, -1.35, -0.45, 15.7 + j * 0.86, 16.5 + j * 0.86, STONES[2], 0.2, 1.05)
+    cbox(t, -1.3, 1.35, -0.6, 1.4, 15.6, 19.2, STONES[2], 0.3)
+    k.place(Matrix.Identity(4))
+    limb(t, [(9.1, -0.4, 29.0), (10.4, -1.2, 25.2), (10.2, -2.4, 23.6)], [2.2, 2.1, 1.9], STONES[1])
+    limb(t, [(10.3, -2.0, 23.4), (9.3, -4.4, 24.7), (grip.x + 0.2, grip.y + 0.9, grip.z)], [2.05, 1.95, 1.5], STONES[2])
+    limb(t, [(9.72, -3.5, 24.2), (9.2, -4.6, 24.8)], [2.2, 2.1], GOLD)
+    # --- shield, standing on the plinth, right hand on its rim
+    k.place(Matrix.Translation((-4.5, -6.6, 0)))
+    shape = lambda i: [(-1.6 + i * 0.4, 8.0 + i), (1.6 - i * 0.4, 8.0 + i), (3.9 - i, 11.6 + i * 0.5), (3.9 - i, 20.6 - i * 0.3), (2.3 - i * 0.5, 22.8 - i), (-2.3 + i * 0.5, 22.8 - i), (-3.9 + i, 20.6 - i * 0.3), (-3.9 + i, 11.6 + i * 0.5)]
+    slab(t, shape(0), 0.45, -0.75, GOLD, 0.25)
+    plate(t, shape(0.6), -0.7, -0.95, STONES[1], 0.1)
+    plate(t, [(-0.28, 9.0), (0.28, 9.0), (0.28, 22.0), (-0.28, 22.0)], -0.9, -1.08, GOLD, 0.06)
+    diamond(t, 0, 15.8, 2.9, -0.95)
+    for z in (11.0, 20.7):
+        for x in (-2.3, 2.3):
+            plate(t, [(x, z - 0.42), (x + 0.42, z), (x, z + 0.42), (x - 0.42, z)], -0.9, -1.2, GOLD, 0.12)
+    cbox(t, -1.7, 1.7, -1.0, 1.3, 22.6, 24.0, STONES[2], 0.35)
+    for j in range(4):
+        cbox(t, -1.72 + j * 0.87, -0.92 + j * 0.87, -1.32, -0.5, 21.6, 23.5, STONES[2], 0.18, 1.05)
+    k.place(Matrix.Identity(4))
+    limb(t, [(-9.1, -0.4, 29.0), (-10.4, -1.2, 25.6), (-9.9, -2.4, 24.2)], [2.2, 2.1, 1.9], STONES[1])
+    limb(t, [(-10.1, -1.9, 24.2), (-7.6, -4.6, 23.9), (-5.4, -6.2, 23.4)], [2.05, 1.9, 1.4], STONES[2])
+    limb(t, [(-8.6, -3.55, 24.0), (-7.7, -4.5, 23.9)], [2.15, 2.05], GOLD)
+    # --- head: face, helmet, beard
+    loft(t, [octa(3.6, 3.6, 1.1, 33.4, 0, -1.0), octa(4.0, 4.0, 1.2, 36.0, 0, -1.1), octa(3.9, 3.9, 1.2, 40.6, 0, -1.0)], STONES[2], 1.04)
+    for s in (-1, 1):
+        plate(t, [(s * 0.75, 37.6), (s * 2.9, 37.5), (s * 2.9, 39.2), (s * 0.75, 39.2)], -4.6, -5.12, DARK)
+        plate(t, [(s * 0.95, 37.85), (s * 2.5, 37.85), (s * 2.5, 38.75), (s * 0.95, 38.75)], -5.0, -5.2, PALE)
+        plate(t, [(s * 1.35, 37.85), (s * 2.0, 37.85), (s * 2.0, 38.75), (s * 1.35, 38.75)], -5.1, -5.26, IRON)
+        tn.obox(t, (s * 1.95, -5.35, 39.35), (1.55, 0.55, 0.5), Matrix.Rotation(math.radians(-s * 13), 3, "Y"), BEARD)
+        tn.hull_part(t, [Vector(q) for q in ((s * 1.3, -4.9, 35.6), (s * 3.6, -4.2, 35.4), (s * 3.8, -4.2, 37.2), (s * 1.5, -5.0, 37.4), (s * 2.0, -5.75, 36.0), (s * 3.0, -5.5, 36.3), (s * 2.4, -5.5, 37.1))], STONES[2], rng, noise=0.01)
+    tn.hull_part(t, [Vector(q) for q in ((-0.55, -5.0, 39.4), (0.55, -5.0, 39.4), (-0.5, -5.8, 38.8), (0.5, -5.8, 38.8), (-1.25, -5.0, 35.7), (1.25, -5.0, 35.7), (-1.15, -6.5, 36.0), (1.15, -6.5, 36.0), (-0.7, -7.05, 36.5), (0.7, -7.05, 36.5))], PALE, rng, noise=0.01)
+    for x, w, z1, d in ((-3.5, 1.15, 28.6, 1.3), (3.5, 1.15, 28.6, 1.3), (-1.95, 1.3, 26.3, 1.6), (1.95, 1.3, 26.3, 1.6), (0, 1.5, 24.0, 1.9)):
+        y = -4.6 - d * 0.35
+        lock(t, [(x * 0.85, y + 0.5, 36.0, w * 0.9, d * 0.8), (x * 1.08, y - 0.6, 33.0, w * 1.12, d), (x, y - 1.0, 29.6 + (z1 - 24) * 0.25, w, d), (x * 0.8, y - 0.9, z1, w * 0.3, d * 0.35)], BEARD, rng.uniform(0.95, 1.05))
+    for s in (-1, 1):                                        # moustache over two ringed braids
+        limb(t, [(s * 0.3, -6.4, 35.4), (s * 2.0, -6.5, 34.7), (s * 3.9, -5.7, 33.2), (s * 4.5, -5.3, 31.9)], [0.75, 1.0, 0.75, 0.2], PALE, n=6)
+        cbox(t, s * 1.75 - 0.9, s * 1.75 + 0.9, -7.95, -5.6, 27.9, 29.3, GOLD, 0.15)
+    loft(t, [octa(4.75, 4.75, 1.5, 39.8, 0, -0.9), octa(4.75, 4.75, 1.5, 41.5, 0, -0.9)], IRON, 1.2)
+    for z in (39.6, 41.2):
+        loft(t, [octa(4.9, 4.9, 1.5, z, 0, -0.9), octa(4.9, 4.9, 1.5, z + 0.4, 0, -0.9)], GOLD)
+    loft(t, [octa(4.5, 4.5, 1.5, 41.5, 0, -0.9), octa(4.1, 4.1, 1.5, 43.8, 0, -0.9), octa(2.9, 2.9, 1.2, 45.7, 0, -0.9), octa(1.3, 1.3, 0.5, 46.5, 0, -0.9)], STONES[1], 1.05)
+    ridge = [(-5.55, 41.5), (-5.2, 43.9), (-3.95, 46.0), (-2.2, 46.95), (0.4, 46.95), (2.2, 46.0), (3.4, 43.9), (3.8, 41.5)]
+    for (ya, za), (yb, zb) in zip(ridge, ridge[1:]):
+        beam(t, (0, ya, za), (0, yb, zb), 1.1, 0.7, GOLD)
+    diamond(t, 0, 42.7, 1.6, -5.75)
+    loft(t, [octa(0.75, 0.75, 0.25, 46.8, 0, -0.9), octa(0.45, 0.45, 0.15, 48.0, 0, -0.9)], GOLD)
+    for s in (-1, 1):                                        # cheek guards and a round boss with a stepped fin
+        cbox(t, *sorted((s * 3.75, s * 4.75)), -4.9, 0.6, 34.6, 39.7, STONES[1], 0.2)
+        cbox(t, *sorted((s * 4.6, s * 5.0)), -4.2, -0.2, 35.3, 35.9, GOLD, 0.08)
+        for z1, a in ((43.6, 1.9), (45.2, 1.1)):
+            cbox(t, *sorted((s * 4.3, s * (5.7 if a > 1.5 else 5.4))), -0.9 - a, -0.9 + a, 39.3, z1, STONES[2] if a > 1.5 else GOLD, 0.25)
+    cbox(t, -3.6, 3.6, 2.4, 3.8, 34.8, 39.8, STONES[1], 0.2)
+    # --- cloak in heavy folds with a fur collar; local -Y is the rear
+    k.place(turn(180))
+    n = 6
+    for i in range(n):
+        q = [(-7.4 + 14.8 * j / n, -6.0 + 12.0 * j / n) for j in (i, i + 1)]
+        slab(p, [(q[0][0] + 0.04, 8.6 + 0.5 * (i % 2)), (q[1][0] - 0.04, 8.6 + 0.5 * (i % 2)), (q[1][1], 33.2), (q[0][1], 33.2)], -3.4, -7.35 if i % 2 else -6.65, STONES[(3, 1)[i % 2]], 0.45, rng.uniform(0.94, 1.04))
+    for i in range(7):
+        x = -6.6 + 13.2 * i / 6
+        boulder(t, x, -4.4 + abs(x) * 0.22, 31.4, 35.2 - abs(x) * 0.14, 1.5, 2.6, rng, (-12, 12, -7.9, 2, 40), BEARD)
+    diamond(p, 0, 22.0, 2.2, -7.3)
+    k.place(Matrix.Identity(4))
+    for x, y, z, rx, ry, h in ((-9.2, -0.3, 33.9, 1.9, 2.2, 0.7), (9.0, 0.5, 33.9, 1.7, 1.9, 0.6), (-5.9, 5.6, 7.9, 1.8, 1.7, 0.8), (6.3, 4.9, 7.9, 1.5, 2.0, 0.7), (-0.2, -7.1, 7.9, 1.5, 0.75, 0.5)):
+        snow(t, x, y, z, rx, ry, h, rng, (-12.4, 12.4, -7.95, 7.95, 40), 0.15, 8)
+    return k
+
+
+def build_brazier(rng):
+    """Free-standing fire bowl on a square stone foot with four gold claws."""
+    k = Kit()
+    p = k.body
+    k.glow(0, 0, 5.8, 6.5, 0.8)
+    cbox(p, -2.5, 2.5, -2.5, 2.5, 0, 0.8, STONES[4], 0.2)
+    cbox(p, -2.0, 2.0, -2.0, 2.0, 0.8, 2.6, STONES[2], 0.12, bottom=False)
+    cbox(p, -2.25, 2.25, -2.25, 2.25, 2.6, 3.1, GOLD, 0.12)
+    for i in range(4):
+        k.place(turn(90 * i))
+        diamond(p, 0, 1.7, 0.72, -2.0)
+        beam(p, (1.05, -1.05, 3.0), (1.5, -1.5, 5.0), 0.42, 0.42, IRON, 1.2, 45)
+        beam(p, (1.5, -1.5, 4.9), (1.38, -1.38, 6.0), 0.36, 0.36, GOLD, 1.0, 45)
+    k.place(Matrix.Identity(4))
+    brazier(k, 0, 0, 3.0, 1.75, rng)
+    for i in range(7):                                       # coals inside the rim
+        a = i * 0.9
+        tn.block(p, math.cos(a) * 1.25, math.sin(a) * 1.15, 5.2, 0.75, 0.6, 0.55, DARK, rng, 0.7, 60, 0.05)
+    return k
+
+
+def build_lamp_post(rng):
+    """Stone post with a big lantern; the foot is as high as a parapet, so it also closes the inner corner of two parapets."""
+    k = Kit()
+    p = k.body
+    k.glow(0, 0, 9.2, 5.0, 0.7)
+    cbox(p, -2, 2, -2, 2, 0, 0.9, STONES[4], 0.2)
+    cbox(p, -1.85, 1.85, -1.85, 1.85, 0.9, 2.6, STONES[2], 0.1, bottom=False)
+    cbox(p, -2, 2, -2, 2, 2.6, 3.15, PALE, 0.22)
+    for z0, z1, c in ((3.15, 4.7, 0), (4.74, 6.3, 1)):
+        cbox(p, -1.2, 1.2, -1.2, 1.2, z0, z1, STONES[c], 0.14, bottom=False)
+    cbox(p, -1.4, 1.4, -1.4, 1.4, 6.3, 6.7, GOLD, 0.1)
+    cbox(p, -1.75, 1.75, -1.75, 1.75, 6.7, 7.5, PALE, 0.25)
+    for i in range(4):
+        k.place(turn(90 * i))
+        diamond(p, 0, 1.75, 0.72, -1.85)
+        plate(p, [(-0.32, 3.5), (0.32, 3.5), (0.32, 6.0), (-0.32, 6.0)], -1.15, -1.32, GOLD, 0.06)
+    k.place(Matrix.Identity(4))
+    lantern(k, 0, 0, 7.5, 1.35)
+    snow(p, -1.35, 1.0, 3.1, 0.75, 0.85, 0.35, rng, (-2, 2, -2, 2, 5), 0.1, 7)
+    return k
+
+
+PILLAR_HALF, PILLAR_CUT = 4.0, 1.2                           # shared section of base, shaft and capital: a square with cut corners
+PILLAR_END = [(q.x, q.y) for q in octa(PILLAR_HALF, PILLAR_HALF, PILLAR_CUT, 0)]
+
+
+def pillar_core(p, z0, z1):
+    loft(p, [octa(PILLAR_HALF, PILLAR_HALF, PILLAR_CUT, z0), octa(PILLAR_HALF, PILLAR_HALF, PILLAR_CUT, z1)], SHELL)
+
+
+def build_pillar_shaft(rng):
+    """One drum of the hall pillar; every 8 studs repeat the same rhomb, so any number of drums reads as one shaft."""
+    k = Kit()
+    p, e = k.body, EDGE
+    pillar_core(p, 0, 8)
+    for i in range(4):
+        k.place(turn(90 * i))
+        for j, (z0, z1) in enumerate(((e, 2.65), (2.7, 5.3), (5.35, 8 - e))):
+            for s in (-1, 1):
+                ash(p, *sorted((s * (1.55 if j % 2 else 1.75), s * 2.78)), z0, z1, -3.8, -4.38, rng, c=0.16)
+        plate(p, [(-1.72, e), (1.72, e), (1.72, 8 - e), (-1.72, 8 - e)], -3.8, -4.06, DARK, 0, 1.15)
+        for s in (-1, 1):
+            plate(p, [(s * 1.45 - 0.13, e), (s * 1.45 + 0.13, e), (s * 1.45 + 0.13, 8 - e), (s * 1.45 - 0.13, 8 - e)], -4.0, -4.24, GOLD, 0.05)
+            plate(p, [(0, s * 2.35 + 4 - 0.5), (0.42, s * 2.35 + 4), (0, s * 2.35 + 4 + 0.5), (-0.42, s * 2.35 + 4)], -4.0, -4.22, GOLD, 0.06)
+        diamond(p, 0, 4.0, 1.55, -4.06)
+        k.place(turn(45 + 90 * i))                           # cut corners: long upright stones, joints offset to the faces
+        for z0, z1 in ((e, 4 - e / 2), (4 + e / 2, 8 - e)):
+            ash(p, -0.82, 0.82, z0, z1, -4.6, -5.05, rng, c=0.16)
+    k.place(Matrix.Identity(4))
+    return k
+
+
+def build_pillar_base(rng):
+    k = Kit()
+    p = k.body
+    pillar_core(p, 1.0, 4.0)
+    loft(p, [octa(6, 6, 1.4, 0), octa(6, 6, 1.4, 1.1), octa(5.7, 5.7, 1.3, 1.4)], STONES[4])
+    loft(p, [octa(5.45, 5.45, 1.35, 1.4), octa(5.45, 5.45, 1.35, 2.3), octa(5.2, 5.2, 1.3, 2.55)], STONES[2])
+    loft(p, [octa(4.95, 4.95, 1.3, 2.5), octa(4.95, 4.95, 1.3, 2.9)], GOLD)
+    loft(p, [octa(4.7, 4.7, 1.28, 2.9), octa(4.45, 4.45, 1.25, 3.95)], PALE)
+    for i in range(4):
+        k.place(turn(90 * i))
+        diamond(p, 0, 1.95, 0.5, -5.42)
+        for s in (-1, 1):
+            plate(p, [(s * 2.6 - 1.1, 1.62), (s * 2.6 + 1.1, 1.62), (s * 2.6 + 1.1, 2.24), (s * 2.6 - 1.1, 2.24)], -5.2, -5.56, STONES[0], 0.1, rng.uniform(0.95, 1.08))
+    k.place(Matrix.Identity(4))
+    return k
+
+
+def build_pillar_capital(rng):
+    k = Kit()
+    p = k.body
+    pillar_core(p, 0, 3.0)
+    loft(p, [octa(4.55, 4.55, 1.25, 0.05), octa(4.55, 4.55, 1.25, 0.55)], GOLD)
+    loft(p, [octa(4.45, 4.45, 1.25, 0.55), octa(5.35, 5.35, 1.35, 2.3)], STONES[2])
+    loft(p, [octa(5.6, 5.6, 1.4, 2.3), octa(5.6, 5.6, 1.4, 2.65)], GOLD)
+    loft(p, [octa(5.75, 5.75, 1.4, 2.65), octa(5.86, 5.86, 1.38, 2.95), octa(5.86, 5.86, 1.38, 4.0)], PALE)
+    for i in range(4):
+        k.place(turn(90 * i))
+        for x in (-2.9, 0.0, 2.9):                           # corbels under the slab
+            tn.obox(p, (x, -5.05, 1.55), (0.62 if x else 0.85, 0.6, 0.72), Matrix.Rotation(math.radians(-24), 3, "X"), STONES[0] if x else GOLD, tint=1.05)
+        for x in (-2.7, 0.0, 2.7):
+            plate(p, [(x - 1.2, 3.1), (x + 1.2, 3.1), (x + 1.2, 3.85), (x - 1.2, 3.85)], -5.8, -6.0, STONES[(0, 1, 0)[round(x / 2.7) + 1]], 0.08)
+    k.place(Matrix.Identity(4))
+    return k
+
+
+PARAPET_LINE = 6.0                                           # outer face: the top edge of a cliff piece, SEAM[-1]
+PARAPET_END = [(-6.0, 0.0), (-6.0, 2.6), (-4.7, 2.6), (-4.7, 0.0)]
+
+
+def parapet_run(p, x0, x1, rng, first=0):
+    """Stones of a parapet along x whose line is the cliff top edge y = -6; closed coping in the rhythm of the viaduct."""
+    n = round((x1 - x0) / 4)
+    for i in range(n):
+        a, b = x0 + (x1 - x0) * i / n + EDGE, x0 + (x1 - x0) * (i + 1) / n - EDGE
+        cbox(p, a, b, -6.24, -4.5, 1.95, 2.7 if (i + first) % 2 else 3.0, PALE, 0.2, rng.uniform(0.95, 1.06))
+        plate(p, [(a, 1.66), (b, 1.66), (b, 1.93), (a, 1.93)], -5.9, -6.2, GOLD, 0.07)
+        m = (a + b) / 2 + rng.uniform(-0.4, 0.4)
+        for c, d in ((a, m - 0.03), (m + 0.03, b)):
+            ash(p, c, d, 0.04, 1.62, -5.9, -6.12, rng, c=0.12)
+            q = [(c, -4.62, 0.02), (d, -4.62, 0.02), (d, -4.62, 1.94), (c, -4.62, 1.94)]
+            p.poly(q, rng.choice(STONES)[0], Vector((c, -5.4, 1)), tint=rng.uniform(1.15, 1.35))
+        if (i + first) % 2 == 0:
+            diamond(p, (a + b) / 2, 0.84, 0.6, -6.1)
+
+
+def build_parapet(rng):
+    k = Kit()
+    p = k.body
+    p.solid(*([Vector((x, y, z)) for x, y in ((-8, -6), (8, -6), (8, -4.7), (-8, -4.7))] for z in (0, 2.6)), SHELL)
+    parapet_run(p, -8, 8, rng)
+    for x, rx, h in ((-6.1, 1.5, 0.35), (1.7, 1.9, 0.42)):
+        snow(p, x, -5.35, 2.95, rx, 0.78, h, rng, (-7.9, 7.9, -6.4, -4.4, 3.5), 0.15, 8)
+    return k
+
+
+def build_parapet_corner(rng):
+    """Outer corner for cliff-corner-out: along y = -6 from x = -8, then along x = +6 to y = +8, with a post in the corner."""
+    k = Kit()
+    p = k.body
+    out = [(-8, -6), (6, -6), (6, 8), (4.7, 8), (4.7, -4.7), (-8, -4.7)]
+    a, b = [Vector((x, y, 0)) for x, y in out], [Vector((x, y, 2.6)) for x, y in out]
+    for i, hint in enumerate(((-1, -5.35), (5.35, 1), (5.35, 7), (5.35, 1), (-1, -5.35), (-7, -5.35))):
+        j = (i + 1) % 6
+        p.poly([a[i], a[j], b[j], b[i]], SHELL[0], Vector((*hint, 1.3)))
+    for ring_, col, z in ((a, SHELL[2], 1.0), (b, SHELL[1], 0.0)):
+        for m in ((0, 1, 4, 5), (1, 2, 3, 4)):
+            p.poly([ring_[q] for q in m], col, Vector((0, 0, z)))
+    for deg, x0, x1, first in ((0, -8, 4.0, 0), (90, -4.0, 8, 1)):
+        k.place(turn(deg))
+        parapet_run(p, x0, x1, rng, first)
+    k.place(turn(0, 5.35, -5.35))
+    cbox(p, -1.15, 1.15, -1.15, 1.15, 0.02, 3.2, STONES[2], 0.1, bottom=False)
+    cbox(p, -1.3, 1.3, -1.3, 1.3, 3.2, 3.6, GOLD, 0.1)
+    cbox(p, -1.4, 1.4, -1.4, 1.4, 3.6, 4.4, PALE, 0.25)
+    for deg in (0, 90):
+        k.place(turn(0, 5.35, -5.35) @ turn(deg))
+        diamond(p, 0, 1.75, 0.85, -1.15)
+    k.place(Matrix.Identity(4))
+    snow(p, -4.0, -5.35, 2.95, 1.7, 0.78, 0.4, rng, (-7.9, 4, -6.4, -4.4, 3.5), 0.15, 8)
+    snow(p, 5.2, -5.4, 4.35, 1.1, 1.05, 0.45, rng, (3.9, 6.8, -6.8, -3.9, 5.2), 0.15, 7)
+    return k
+
+
+# ------------------------------------------------------------------ carved face, fortress rock, door in the rock
+FACE_NICHE = (11.4, 2.6, 28.1, -1.2)                         # half width, floor, ceiling and back plane of the recess
+
+
+def build_face_relief(rng):
+    """Two levels: the face of a forefather, cut 7 studs deep into the wall, so that nothing stands out of the cliff cell."""
+    k = Kit()
+    p, t = k.body, k.trim
+    h, hint, own = 32.0, Vector((0, 6, 16)), random.Random(21)
+    w, z0, z1, yb = FACE_NICHE
+    for a, b in rows(2):
+        for x0, x1 in ((-16, -w), (w, 16)) if z0 - 1e-6 <= a[1] and b[1] <= z1 + 1e-6 else ((-16, 16),):
+            p.poly([(x0, *a), (x1, *a), (x1, *b), (x0, *b)], SHELL[0], hint)
+    for x in (-16.0, 16.0):
+        joint_x(p, x, 2, own)
+    rough_back(p, -16, 16, 0, h, own)
+    p.poly([(-16, SEAM[0][0], 0), (16, SEAM[0][0], 0), (16, BACK, 0), (-16, BACK, 0)], SHELL[2], hint)
+    p.poly([(-16, SEAM[-1][0], h), (16, SEAM[-1][0], h), (16, BACK, h), (-16, BACK, h)], ROCKS[1][1], hint)
+    p.poly([(-w, yb, z0), (w, yb, z0), (w, yb, z1), (-w, yb, z1)], DARK[0], Vector((0, 5, 16)))          # recess
+    for s in (-1, 1):
+        zs = [z0, 6, 9.4, 12.8, 16.2, 19.6, 23, z1]
+        for za, zb in zip(zs, zs[1:]):
+            p.poly([(s * w, -6.4, za), (s * w, yb, za), (s * w, yb, zb), (s * w, -6.4, zb)], rng.choice(STONES)[0], Vector((s * 14, -3, za)), tint=rng.uniform(0.8, 0.95))
+    p.poly([(-w, -5.9, z0), (w, -5.9, z0), (w, yb, z0), (-w, yb, z0)], STONES[1][1], Vector((0, -3, 0)))
+    p.poly([(-w, -6.4, z1), (w, -6.4, z1), (w, yb, z1), (-w, yb, z1)], STONES[1][2], Vector((0, -3, 31)))
+    # frame: plinth course, side piers, two chamfer stones in the upper corners, rune band of the kit
+    ashlar(p, -16 + EDGE, 16 - EDGE, [0, 2.25], -5.2, -6.95, rng, 3.4, 5.0)
+    cbox(t, -12.0, 12.0, -7.6, -5.0, 2.3, 3.0, GOLD, 0.15)
+    for s in (-1, 1):
+        x0, x1 = sorted((s * 11.5, s * (16 - EDGE)))
+        ashlar(p, x0, x1, [2.45, 4.4, 6.0, 8.0, 9.9, 11.85], -5.2, -6.35, rng, 1.6, 2.7, None, 0.2)
+        frieze(t, x0, x1, 11.95, 14.35, -6.75, rng, 4.4)
+        ashlar(t, x0, x1, [18.45, 20.4, 22.2, 24.0, 25.9, 27.85], -5.2, -6.35, rng, 1.6, 2.7, None, 0.2)
+        ashlar(p, x0, x1, [14.4, 16.0, 18.4], -5.2, -6.85, rng, 1.8, 3.0, None, 0.1)
+        x0, x1 = sorted((s * 10.7, s * 12.1))
+        for za, zb in zip([3.0, 7.0, 11.0, 15.0, 19.0, 23.0], [7.0, 11.0, 15.0, 19.0, 23.0, 27.9]):
+            ash(p, x0, x1, za + 0.04, zb - 0.04, -4.6, -7.3, rng, PALE, 0.2)
+        slab(t, [(s * 10.8, 22.6), (s * 10.8, 28.0), (s * 6.2, 28.0)], -2.0, -6.9, STONES[2], 0.2)
+    frieze(t, -16 + EDGE, 16 - EDGE, 27.95, 30.35, -6.75, rng, 5.3)
+    ashlar(t, -16 + EDGE, 16 - EDGE, [30.4, h - TUCK], -5.2, -6.7, rng, 2.6, 4.4)
+    # --- head: skull, cheeks, nose, brows, eyes
+    face, hair = STONES[2], BEARD
+    loft(t, [octa(8.0, 2.6, 1.6, 9.0, 0, -1.6), octa(8.6, 3.4, 2.2, 14.0, 0, -1.6), octa(8.2, 3.6, 2.4, 20.0, 0, -1.6), octa(7.6, 3.3, 2.2, 25.0, 0, -1.6)], face)
+    for s in (-1, 1):
+        def q(*pts):
+            return [Vector((s * x, y, z)) for x, y, z in pts]
+        tn.hull_part(t, q((2.0, -5.0, 14.6), (6.9, -4.2, 14.8), (7.6, -4.2, 17.6), (6.6, -4.7, 18.8), (2.2, -5.0, 18.4), (3.2, -6.7, 16.0), (5.6, -6.3, 16.2), (5.2, -6.2, 17.7), (3.0, -6.4, 17.6)), face, rng, noise=0.015)
+        plate(t, [(s * 1.5, 18.4), (s * 6.4, 18.7), (s * 6.7, 20.3), (s * 5.6, 21.3), (s * 1.5, 20.6)], -4.6, -5.3, DARK)
+        tn.hull_part(t, q((1.9, -5.2, 18.8), (5.7, -5.2, 19.0), (6.0, -5.2, 20.0), (5.0, -5.2, 20.7), (1.9, -5.2, 20.3), (2.7, -5.95, 19.2), (5.0, -5.9, 19.3), (4.8, -5.9, 20.2), (2.7, -5.95, 20.0)), PALE, rng, noise=0.01)
+        plate(t, [(s * 3.0, 19.0), (s * 4.3, 19.0), (s * 4.5, 19.6), (s * 4.3, 20.3), (s * 3.0, 20.3)], -5.6, -6.05, IRON)
+        limb(t, q((0.9, -6.1, 20.9), (3.2, -6.7, 21.6), (6.0, -6.2, 22.6), (8.2, -4.6, 22.0)), [1.0, 1.25, 1.1, 0.35], hair, n=6)
+        # helmet: cheek guard with gold edge
+        slab(t, [(s * 7.3, 12.6), (s * 9.0, 11.2), (s * 10.0, 14.0), (s * 10.0, 24.0), (s * 7.9, 24.0), (s * 7.7, 18.6)], -2.0, -5.9, STONES[1], 0.3)
+        for za, zb in ((14.4, 15.0), (22.4, 23.0)):
+            plate(t, [(s * 7.9, za), (s * 9.95, za), (s * 9.95, zb), (s * 7.9, zb)], -5.6, -6.15, GOLD, 0.1)
+        diamond(t, s * 8.95, 18.7, 1.35, -5.9)
+    tn.hull_part(t, [Vector(v) for v in ((-0.95, -5.0, 21.8), (0.95, -5.0, 21.8), (-0.8, -6.6, 20.6), (0.8, -6.6, 20.6), (-2.5, -5.0, 14.6), (2.5, -5.0, 14.6), (-2.5, -6.7, 14.9), (2.5, -6.7, 14.9), (-1.9, -7.4, 16.2), (1.9, -7.4, 16.2), (-1.0, -7.95, 15.4), (1.0, -7.95, 15.4), (-0.9, -7.6, 17.2), (0.9, -7.6, 17.2))], PALE, rng, noise=0.01)
+    # helmet: band with signs, facetted dome, middle ridge with a glowing stone
+    loft(t, [octa(8.9, 4.4, 2.2, 22.9, 0, -1.6), octa(8.9, 4.4, 2.2, 25.3, 0, -1.6)], DARK, 1.15)
+    for z in (22.7, 25.0):
+        loft(t, [octa(9.2, 4.75, 2.2, z, 0, -1.6), octa(9.2, 4.75, 2.2, z + 0.5, 0, -1.6)], GOLD)
+    loft(t, [octa(8.5, 4.2, 2.2, 25.4, 0, -1.6), octa(7.0, 3.6, 2.0, 27.3, 0, -1.6), octa(5.0, 2.4, 1.4, 28.0, 0, -1.6)], STONES[1], 1.05)
+    for i, x in enumerate((-5.3, -3.6, 3.6, 5.3)):
+        rune(t, x, 23.45, 1.35, -6.0, i * 2 + 1, GOLD, 0.02)
+    slab(t, [(-1.5, 22.2), (0, 21.2), (1.5, 22.2), (1.9, 26.0), (0, 28.0), (-1.9, 26.0)], -5.0, -6.9, GOLD, 0.25)
+    plate(t, [(0, 22.7), (1.05, 24.6), (0, 26.6), (-1.05, 24.6)], -6.8, -7.0, DARK)
+    plate(k.neon, [(0, 23.3), (0.72, 24.6), (0, 25.9), (-0.72, 24.6)], -6.9, -7.2, (AMBER,) * 3, 0.1)
+    # --- moustache, beard in nine carved strands, two braids with gold rings
+    for x, bw, zt, zl, d in ((-8.0, 1.5, 12.8, 5.2, 1.6), (8.0, 1.5, 12.8, 5.2, 1.6), (-6.1, 1.6, 14.0, 4.0, 2.0), (6.1, 1.6, 14.0, 4.0, 2.0), (-2.2, 1.45, 13.4, 3.4, 2.4), (2.2, 1.45, 13.4, 3.4, 2.4), (0, 1.5, 13.0, 3.05, 2.8)):
+        y = -3.6 - (1 - abs(x) / 9) * 0.9
+        lock(t, [(x * 0.92, y, zt, bw, d * 0.8), (x * 1.04, y - 0.2, zt * 0.62 + zl * 0.38, bw * 1.2, d), (x, y - 0.3, zt * 0.25 + zl * 0.75, bw * 0.95, d), (x * 0.94, y - 0.1, zl, bw * 0.3, d * 0.4)], hair, rng.uniform(0.93, 1.05))
+    for s in (-1, 1):
+        rings = [octa(r0, r0 * 1.05, r0 * 0.4, z, s * 4.15, -5.55) for z, r0 in ((13.2, 1.1), (12.2, 1.55), (10.9, 1.0), (9.9, 1.5), (8.7, 0.95), (7.7, 1.4), (6.5, 0.9), (5.7, 1.2), (4.9, 0.85))]
+        loft(t, rings, STONES[1])                            # braid
+        cbox(t, *sorted((s * 3.05, s * 5.25)), -7.35, -4.8, 4.1, 5.2, GOLD, 0.2)
+        lock(t, [(s * 4.15, -5.2, 4.2, 0.8, 1.6), (s * 4.15, -5.2, 3.05, 1.0, 1.7)], hair)
+        limb(t, [(s * 0.2, -6.7, 14.0), (s * 2.6, -6.75, 13.5), (s * 5.6, -6.2, 12.0), (s * 7.4, -5.6, 10.6), (s * 8.0, -5.4, 9.2)], [0.95, 1.2, 1.1, 0.75, 0.2], PALE, n=6)
+    lim = (-16 + EDGE, 16 - EDGE, -BACK, 2.0, h - TUCK)
+    rocks(p, ((-14.4, -7.0, 0, 4.6, 1.5, 1.0), (-12.5, -7.4, 0, 2.4, 1.2, 0.6), (14.2, -7.0, 0, 3.6, 1.6, 1.0), (12.3, -7.4, 0, 1.9, 1.1, 0.6)), rng, lim, (0, 2))
+    for x, y, z, rx, ry in ((-6.9, -7.15, 3.0, 1.7, 0.45), (8.8, -7.1, 3.0, 1.4, 0.45), (-3.0, -7.1, 30.4, 2.4, 0.6), (10.0, -7.1, 30.4, 1.9, 0.6), (-13.6, -7.1, 14.4, 1.6, 0.6)):
+        snow(p, x, y, z, rx, ry, 0.45, rng, lim, 0.25, 7)
+    return k
+
+
+def slabs(p, items, rng, lim, snowy=()):
+    """Broad rock slabs with an inclined break on top: (x, y, z0, z1, rx, ry, lean). Wider and calmer than boulder()."""
+    full = lim
+    for i, (x, y, z0, z1, rx, ry, lean) in enumerate(items):
+        e = 0.012 * (i + 1)                                  # every slab is cut at its own plane, so no two cut faces coincide
+        lim = (full[0] + e, full[1] - e, full[2] + e, full[3], full[4] - e)
+        pts, n, ph = [], 6, rng.uniform(-0.25, 0.25)
+        for f, s in ((0.0, 1.0), (0.55, 1.04), (1.0, 0.80)):
+            for j in range(n):
+                a = ph + 2 * math.pi * (j + 0.5) / n
+                r = s * rng.uniform(0.92, 1.08)
+                dx, dy = math.cos(a) * rx * r, math.sin(a) * ry * r
+                pts.append(Vector((min(max(x + dx + lean * f, lim[0]), lim[1]), min(max(y + dy, lim[2]), lim[3]), min(z0 + (z1 - z0) * f + (dx / rx * 0.55 * lean - dy * 0.25 if f else 0), lim[4]))))
+        tn.hull_part(p, dedupe(pts), ROCKS[i % 3], rng, noise=0.05)
+        if i in snowy:
+            snow_over(p, (pts[6:12], pts[12:18]), min(1.0, 0.3 + rx * 0.16), rng, lim, 0.3)
+
+
+def build_rockwall_a(rng):
+    """32 studs of plain rock: three big leaning slabs, a snowy ledge at half height, broken blocks at the foot."""
+    k = Kit()
+    p = k.body
+    lim = cliff_shell(k, 16.0, rng)
+    slabs(p, ((-12.4, -4.9, 6.5, 17.4, 5.0, 2.2, 0.5), (-4.4, -4.8, 7.5, 17.8, 4.8, 2.3, -0.6), (3.6, -4.9, 6.0, 17.0, 5.2, 2.2, 0.7), (10.6, -4.9, 7.0, 17.6, 4.4, 2.2, -0.5), (15.0, -4.8, 5.0, 17.2, 2.8, 2.0, 0.2),
+              (-14.4, -5.7, 0, 8.6, 4.4, 2.0, 0.4), (-7.4, -5.6, 0, 7.4, 5.0, 2.1, -0.4), (0.6, -5.7, 0, 9.2, 5.0, 2.0, 0.5), (8.0, -5.6, 0, 7.0, 4.8, 2.1, -0.3), (14.2, -5.7, 0, 8.8, 4.0, 2.0, 0.4),
+              (-11.4, -6.7, 0, 4.2, 3.4, 1.2, 0.3), (-3.8, -6.8, 0, 3.4, 3.2, 1.1, -0.3), (4.4, -6.8, 0, 4.8, 3.0, 1.1, 0.3), (11.2, -6.9, 0, 3.0, 3.2, 1.0, -0.2),
+              (-15.0, -5.0, 5, 17.8, 2.4, 1.9, 0.0), (-8.4, -4.9, 6, 18.2, 2.7, 1.9, 0.2), (-0.2, -4.9, 7, 18.0, 2.7, 1.9, -0.2), (7.6, -4.9, 5, 18.4, 2.7, 1.9, 0.2), (13.4, -4.9, 6, 18.2, 2.6, 1.9, 0.1)),
+          rng, lim, (10, 12))
+    for x, z, rx, h in ((-13.6, 8.6, 2.4, 0.8), (-6.8, 7.3, 3.2, 0.9), (0.9, 9.2, 2.9, 0.8), (8.3, 6.9, 3.0, 0.9), (13.6, 8.8, 2.2, 0.8)):
+        snow(p, x, -6.55, z, rx, 1.0, h, rng, lim, 0.7, 8, 0.55)     # one broken drift along the ledge
+    rocks(p, ((-15.0, -7.4, 0, 1.7, 0.9, 0.55), (-7.6, -7.4, 0, 2.0, 1.2, 0.55), (0.3, -7.5, 0, 1.6, 1.2, 0.5), (7.9, -7.4, 0, 1.9, 1.1, 0.55), (14.7, -7.4, 0, 1.6, 1.0, 0.5)), rng, lim)
+    return k
+
+
+def build_rockwall_b(rng):
+    """16 studs of plain rock with a dark cleft, a hanging block above it and icicles."""
+    k = Kit()
+    p = k.body
+    lim = cliff_shell(k, 8.0, rng)
+    slabs(p, ((-5.4, -5.0, 5.0, 17.6, 3.4, 2.3, -0.4), (5.2, -5.0, 7.0, 17.2, 3.6, 2.2, 0.4), (0.4, -5.5, 10.6, 17.8, 3.5, 2.3, 0.3), (-6.2, -5.8, 0, 9.6, 2.7, 1.9, -0.3), (-3.0, -6.3, 0, 5.6, 2.2, 1.5, -0.4),
+              (4.0, -5.9, 0, 10.8, 2.5, 1.9, 0.5), (6.9, -6.0, 0, 7.0, 2.3, 1.7, 0.2), (3.2, -6.9, 0, 3.8, 1.8, 1.0, 0.3), (-6.6, -7.0, 0, 3.2, 1.9, 0.9, -0.2),
+              (-7.0, -5.0, 8, 18.0, 2.2, 1.9, 0.0), (-2.4, -4.9, 9, 18.2, 2.0, 1.8, 0.1), (3.0, -4.9, 9, 18.2, 2.0, 1.8, 0.1), (7.2, -5.0, 6, 18.0, 1.8, 1.9, 0.0)), rng, lim, (4, 6, 7))
+    snow(p, -6.2, -6.5, 9.4, 1.8, 1.0, 0.8, rng, lim, 0.6, 8, 0.55)
+    rocks(p, ((0.3, -7.2, 0, 1.6, 1.3, 0.7), (5.8, -7.55, 0, 1.7, 1.1, 0.6)), rng, lim, (0,), 0.6)
+    for x, h in ((-1.3, 1.5), (-0.3, 2.3), (0.7, 1.2), (1.8, 1.8)):
+        p.solid(tn.ring(x, -7.0, 11.1, 0.3, 0.3, 5), Vector((x, -7.0, 11.1 - h)), ("#CFE6FF", "#E6F3FF", "#9CC0EA"), apex=True, caps=False)
+    return k
+
+
+ROCK_DOOR = {"width": 10.0, "height": 14.0}
+
+
+def build_rock_door(rng):
+    """Two levels of rock over a door: rough stone posts and one huge lintel, open over the whole depth."""
+    k = Kit()
+    p, t = k.body, k.trim
+    h, hint, own, w, zc = 32.0, Vector((0, 2, 20)), random.Random(23), ROCK_DOOR["width"] / 2, ROCK_DOOR["height"]
+    for s in (-1, 1):
+        k.glow(s * 6.7, -7.3, 10.6, 5.5, 0.9)
+    for a, b in rows(2):
+        for x0, x1 in ((-8, -w), (w, 8)):
+            p.poly([(x0, *a), (x1, *a), (x1, *b), (x0, *b)], SHELL[0], Vector(((x0 + x1) / 2, 2, 16)))
+        if b[1] > zc:                                        # the middle field starts at the lintel
+            q = (a[0], max(a[1], zc))
+            p.poly([(-w, *q), (w, *q), (w, *b), (-w, *b)], SHELL[0], hint)
+    for x in (-8.0, 8.0):
+        joint_x(t, x, 2, own)
+    rough_back(p, -w, w, zc, h, own)
+    p.poly([(-8, SEAM[-1][0], h), (8, SEAM[-1][0], h), (8, BACK, h), (-8, BACK, h)], ROCKS[1][1], hint)
+    ys, zs = [-6.4, -3.5, -0.6, 2.3, 5.2, BACK], [0, 2.4, 4.8, 7.2, 9.6, 11.8, zc]
+    for s in (-1, 1):
+        rough_back(p, *sorted((s * 8.0, s * w)), 0, h, own)
+        p.poly([(s * 8, SEAM[0][0], 0), (s * w, SEAM[0][0], 0), (s * w, BACK, 0), (s * 8, BACK, 0)], SHELL[2], Vector((s * 6.5, 0, 5)))
+        g = [[Vector((s * (w + (own.uniform(0.1, 0.7) if 0 < i < len(ys) - 1 and 0 < j < len(zs) - 1 else 0)), y, z)) for j, z in enumerate(zs)] for i, y in enumerate(ys)]
+        for i in range(len(ys) - 1):                         # hewn passage, only recesses, so the full width stays clear
+            for j in range(len(zs) - 1):
+                col = rng.choice(ROCKS)[0]
+                for tri in ((g[i][j], g[i + 1][j], g[i + 1][j + 1]), (g[i][j], g[i + 1][j + 1], g[i][j + 1])):
+                    p.poly(tri, col, Vector((s * 12, 1, 7)), tint=rng.uniform(0.7, 0.9))
+    for y0, y1 in zip(ys, ys[1:]):
+        p.poly([(-w, y0, zc), (w, y0, zc), (w, y1, zc), (-w, y1, zc)], rng.choice(ROCKS)[0], Vector((0, 2, 25)), tint=rng.uniform(0.9, 1.05))
+    for s in (-1, 1):                                        # posts of three rough stones
+        for i, (z0, z1) in enumerate(((0, 4.4), (4.45, 8.2), (8.25, zc))):
+            cbox(p, *sorted((s * w, s * (7.5 if i % 2 else 7.8))), -7.9 if i == 0 else -7.45, -5.0, z0, z1, (STONES[4], PALE, STONES[2])[i], 0.25, rng.uniform(0.96, 1.05), bottom=False)
+        cbox(p, *sorted((s * 6.0, s * 7.4)), -7.95, -6.2, 8.9, 9.3, GOLD, 0.1)
+        lantern(k, s * 6.7, -7.35, 9.3, 0.85)
+    outline = [(-7.9, zc), (7.9, zc), (7.9, 17.0), (5.6, 18.6), (-5.6, 18.6), (-7.9, 17.0)]
+    plate(p, outline, -5.0, -7.75, PALE, 0.35)               # lintel
+    p.poly([(-7.9, -7.4, zc), (7.9, -7.4, zc), (7.9, -5.0, zc), (-7.9, -5.0, zc)], STONES[2][2], Vector((0, -6, 20)))
+    diamond(p, 0, 16.3, 1.5, -7.75)
+    for i, x in enumerate((-5.2, -3.4, 3.4, 5.2)):
+        rune(p, x, 15.45, 1.7, -7.75, i + 2, GOLD, 0.02)
+    lim = (-8 + EDGE, 8 - EDGE, -BACK, 2.0, h - TUCK)
+    slabs(t, ((-5.6, -5.0, 22, 33.6, 3.3, 2.3, 0.4), (0.4, -4.9, 23, 33.9, 3.8, 2.4, -0.4), (6.0, -5.0, 21, 33.2, 3.2, 2.3, 0.3), (-4.8, -5.8, 17.4, 25.0, 4.0, 1.9, 0.4), (3.6, -5.8, 17.6, 26.8, 4.6, 1.9, -0.5), (-0.6, -6.5, 18.0, 22.0, 3.2, 1.3, 0.3),
+              (-7.0, -5.0, 22, 34, 2.2, 1.9, 0.0), (-2.8, -4.9, 23, 34, 2.4, 1.9, 0.1), (3.2, -4.9, 23, 34, 2.4, 1.9, 0.1), (7.0, -5.0, 22, 34, 2.0, 1.9, 0.0)),
+          rng, lim, (5,))
+    for x, z, rx, h in ((-4.6, 25.0, 2.7, 0.8), (3.2, 26.8, 3.0, 0.9)):
+        snow(t, x, -6.4, z, rx, 1.0, h, rng, lim, 0.7, 8, 0.55)
+    rocks(p, ((-7.2, -7.3, 0, 2.6, 0.7, 0.65), (7.2, -7.3, 0, 1.9, 0.7, 0.65)), rng, (-8 + EDGE, 8 - EDGE, -8, 2, 32), (0,), 0.5)
+    for x, rx in ((-3.4, 2.1), (3.9, 1.4)):
+        snow(p, x, -6.9, 18.6, rx, 0.75, 0.55, rng, lim, 0.3, 8)
+    return k
+
+
 # ------------------------------------------------------------------ catalogue
 def box(name, size, centre):
     return {"name": f"COL {name}", "module": "mesh", "fidelity": "Box", "sizeStuds": size, "centerStuds": centre}
@@ -2073,6 +2620,68 @@ ASSETS = {
         tags=["rock", "snow", "granite", "winter", "boulder", "landmark"], ground="snow, rock, foot of cliffs", with_=["env-toydwarf-rock-snow-small", "env-toydwarf-snow-mound", "env-toydwarf-cliff-wall-b"],
         fit={}, col=[hull("main block", [[-4.4, -2.4, 0], [3.0, -2.6, 0], [3.0, 4.0, 0], [-4.4, 4.0, 0], [-3.4, -1.4, 9.8], [1.8, -1.4, 9.8], [1.8, 3.0, 9.8], [-3.4, 3.0, 9.8]]), hull("right block", [[0.4, -2.6, 0], [6.6, -2.4, 0], [6.4, 3.0, 0], [1.0, 3.6, 0], [1.4, -1.6, 7.0], [5.4, -1.6, 7.0], [5.4, 2.0, 7.0], [1.4, 2.0, 7.0]]),
                       hull("left block", [[-7.2, -2.0, 0], [-1.8, -2.6, 0], [-2.0, 3.2, 0], [-6.4, 2.4, 0], [-6.2, -1.4, 5.8], [-2.8, -1.4, 5.8], [-2.8, 1.6, 5.8], [-6.2, 1.6, 5.8]])], colnote="three hulls; small pieces at the foot are not collidable"),
+    "statue-guardian": dict(fn=build_statue, seed=1232, cat="structure", sub="statue", grid="16-stud grid",
+        summary="Toy dwarf guardian statue: colossal stocky dwarf in stone on a rune plinth, crested helmet, broad ringed beard, tall war hammer in the left hand and a standing rhomb shield under the right one.",
+        tags=["statue", "guardian", "hammer", "shield", "granite", "landmark"], ground="flat court, on both sides of a gate or at the end of a hall", with_=["env-toydwarf-cliff-hall-gate", "env-toydwarf-brazier", "env-toydwarf-tile-paving"],
+        fit={"W": 16, "depth": 16, "H": 48, "levels": 3, "plinth": {"W": 16, "depth": 16, "H": 8}, "overhang": "shoulders, arms and hammer reach beyond the plinth at x- and x+ (see boundsStuds), from z 20 upwards; the shield stays above the plinth edge",
+             "scaleNote": "authored for scale 1; the older statue stood at 0.8 to 0.9 of 53.2"},
+        col=[box("plinth", [16.0, 16.0, 8.0], [0, 0, 4.0]), hull("legs", [[x, y, z] for x, z in ((-7.2, 8), (7.2, 8), (-6.4, 22), (6.4, 22)) for y in (-6.4, 6.4)]), box("chest and arms", [23.0, 11.5, 13.0], [0, 0, 28.0]), box("head", [10.0, 10.5, 13.0], [0, -1.0, 41.0]),
+             hull("hammer", [[x, y, z] for x, z in ((6.0, 8), (7.8, 8), (5.3, 33), (13.6, 33), (5.6, 39.6), (13.4, 38.6)) for y in (-8.6, -3.6)])],
+        colnote="plinth, body, head and hammer are separate; the shield in front of the legs is not collidable, it stands on the plinth"),
+    "brazier": dict(fn=build_brazier, seed=1233, cat="prop", sub="light", grid="free placement",
+        summary="Toy dwarf brazier: iron fire bowl with a gold rim and claws on a square stone foot, faceted flames glowing.",
+        tags=["brazier", "fire", "light", "iron", "gold", "glow"], ground="flat floor, paving, beside gates, stairs and statues", with_=["env-toydwarf-statue-guardian", "env-toydwarf-cliff-hall-gate", "env-toydwarf-pillar-base"],
+        fit={}, col=[box("foot", [5.0, 5.0, 3.1], [0, 0, 1.55]), box("bowl", [4.0, 3.8, 2.5], [0, 0, 4.35])], colnote="foot and bowl; the flames are not collidable"),
+    "lamp-post": dict(fn=build_lamp_post, seed=1234, cat="prop", sub="light", grid="free placement; as an inner parapet post on the 16-stud grid",
+        summary="Toy dwarf lamp post: square stone post with gold rhombs and a large amber lantern on top.",
+        tags=["lantern", "lamp", "light", "post", "granite", "glow"], ground="flat floor, paving, along paths and stairs, inner corner of two parapets", with_=["env-toydwarf-parapet-straight", "env-toydwarf-tile-paving", "env-toydwarf-stairs-carved"],
+        fit={"footWidth": 4, "innerParapetCorner": {"cell": "env-toydwarf-cliff-corner-in", "at": [-6, -6, 16], "note": "the foot fills the gap of 2 studs that two parapets leave at an inner corner"}},
+        col=[box("foot", [4.0, 4.0, 3.15], [0, 0, 1.575]), box("post", [2.8, 2.8, 4.35], [0, 0, 5.325])], colnote="foot and post; the lantern is not collidable"),
+    "pillar-base": dict(fn=build_pillar_base, seed=1235, cat="structure", sub="pillar", grid="8-stud grid",
+        summary="Toy dwarf hall pillar, base: stepped foot with a gold ring that carries the pillar shaft.",
+        tags=["pillar", "base", "hall", "granite", "gold", "modular"], ground="hall floor", with_=["env-toydwarf-pillar-shaft", "env-toydwarf-pillar-capital", "env-toydwarf-brazier"],
+        fit={"W": 12, "depth": 12, "H": 4, "stackFaces": ["z+"], "stack": "base, n shafts, capital: 8 n + 8 high (2: 24, 3: 32, 5: 48, 6: 56, 8: 72, 9: 80); do not scale"}, col=[box("base", [12.0, 12.0, 4.0], [0, 0, 2.0])], colnote="one box"),
+    "pillar-shaft": dict(fn=build_pillar_shaft, seed=1236, cat="structure", sub="pillar", grid="8-stud grid",
+        summary="Toy dwarf hall pillar, shaft: one drum with dressed stones and a gold rhomb panel on four sides; stack as many as needed.",
+        tags=["pillar", "shaft", "hall", "granite", "gold", "modular"], ground="on a pillar base or on another shaft", with_=["env-toydwarf-pillar-base", "env-toydwarf-pillar-capital"],
+        fit={"W": 8, "depth": 8, "H": 8, "stackFaces": ["z-", "z+"]}, col=[box("shaft", [8.4, 8.4, 8.0], [0, 0, 4.0])], colnote="one box; the cut corners are not modelled"),
+    "pillar-capital": dict(fn=build_pillar_capital, seed=1237, cat="structure", sub="pillar", grid="8-stud grid",
+        summary="Toy dwarf hall pillar, capital: flaring head with gold rings and corbels under a broad slab.",
+        tags=["pillar", "capital", "hall", "granite", "gold", "modular"], ground="on the last pillar shaft, under a ceiling or beam", with_=["env-toydwarf-pillar-base", "env-toydwarf-pillar-shaft"],
+        fit={"W": 12, "depth": 12, "H": 4, "stackFaces": ["z-"]}, col=[box("capital", [12.0, 12.0, 4.0], [0, 0, 2.0])], colnote="one box"),
+    "parapet-straight": dict(fn=build_parapet, seed=1238, cat="structure", sub="parapet", grid="16-stud grid",
+        summary="Toy dwarf parapet, straight: low closed breast wall with a coping in the rhythm of the viaduct, gold rhombs and a little snow; stands on the top edge of a cliff row.",
+        tags=["parapet", "railing", "terrace", "granite", "modular"], ground="top edge of a cliff piece without a snow cap, or a terrace edge", with_=["env-toydwarf-parapet-corner", "env-toydwarf-cliff-wall-a", "env-toydwarf-lamp-post"],
+        pivot="centre of the 16-stud cliff cell at the contact plane z = 0, not the centre of the wall: put it at the same x and y and with the same turn as the cliff cell below",
+        fit={"W": 16, "H": 3, "parapetHeight": 3, "parapetFaces": ["x-", "x+"], "line": {"outerFaceY": -PARAPET_LINE, "innerFaceY": -4.7, "meets": "top edge of a cliff piece (y = -6)"}, "sitsOnLevelZ": 16,
+             "snowCaps": "never on the same cell: cliff-cap-snow would bury the wall and its front lip would hang out below it; the parapet has its own snow. Beside a capped cell the side lip of the cap overlaps the end of the parapet by less than 1.1 studs"},
+        col=[box("parapet", [16.0, 1.6, 3.0], [0, -5.35, 1.5])], colnote="one box"),
+    "parapet-corner": dict(fn=build_parapet_corner, seed=1239, cat="structure", sub="parapet", grid="16-stud grid",
+        summary="Toy dwarf parapet, outer corner: breast wall that turns by 90 degrees around a gold-banded corner post; stands on the outer cliff corner.",
+        tags=["parapet", "railing", "corner", "terrace", "granite", "modular"], ground="top of the outer cliff corner without snow caps, same place and turn", with_=["env-toydwarf-parapet-straight", "env-toydwarf-cliff-corner-out"],
+        pivot="centre of the 16-stud cliff cell at the contact plane z = 0, same place and turn as cliff-corner-out below",
+        fit={"W": 16, "depth": 16, "parapetHeight": 3, "parapetFaces": ["x-", "y+"], "line": {"outerFaceY": -PARAPET_LINE, "outerFaceX": PARAPET_LINE, "innerFaceY": -4.7, "innerFaceX": 4.7, "meets": "top edges of cliff-corner-out"}, "sitsOnLevelZ": 16,
+             "turn": "outer corner only: the next parapet is turned by +90 degrees and stands 16 studs behind; at the left end of a row turn the corner by -90 degrees. Inner corner: lamp-post, see its spec", "snowCaps": "none on the same cell"},
+        col=[box("front", [14.8, 1.6, 3.0], [-0.6, -5.35, 1.5]), box("side", [1.6, 14.8, 3.0], [5.35, 0.6, 1.5]), box("post", [2.8, 2.8, 4.4], [5.35, -5.35, 2.2])], colnote="two walls and the corner post"),
+    "face-relief": dict(fn=build_face_relief, seed=1240, cat="structure", sub="cliff", grid="16-stud grid",
+        summary="Toy dwarf face relief: cliff front over two levels with the carved head of a forefather in a deep recess, helmet with gold signs, long braided beard and one small glowing stone.",
+        tags=["cliff", "face", "relief", "granite", "landmark", "rune", "modular"], ground="flat, in a two-level cliff row or as the end wall of a hall", with_=["env-toydwarf-cliff-wall-a", "env-toydwarf-brazier", "env-toydwarf-statue-guardian"],
+        fit={"W": 32, "H": 32, "depth": 16, "levels": 2, "seamFaces": ["x-", "x+"], "recess": {"halfWidth": FACE_NICHE[0], "z": [FACE_NICHE[1], FACE_NICHE[2]], "backY": FACE_NICHE[3], "note": "the depth of the face is cut into the wall; nothing stands further out than y = -8"}},
+        col=[box("cliff", [32.0, 14.6, 32.0], [0, 0.7, 16.0])], colnote="one box to y = -6.6 over the whole front, also over the recess, so nobody can stand in the face"),
+    "rockwall-a": dict(fn=build_rockwall_a, seed=1241, cat="terrain", sub="cliff", grid="16-stud grid",
+        summary="Toy dwarf rock wall A: long straight cliff module of plain rock without masonry, broad leaning slabs, a snowy ledge and broken blocks at the foot.",
+        tags=["cliff", "wall", "rock", "granite", "snow", "modular"], ground="flat ground or on top of another cliff level; back against the mountain", with_=["env-toydwarf-rockwall-b", "env-toydwarf-cliff-wall-b", "env-toydwarf-rock-door-frame", "env-toydwarf-cliff-cap-snow"],
+        fit={"W": 32, "H": 16, "depth": 16, "levels": 1, "seamFaces": ["x-", "x+"]}, col=[box("cliff", [32.0, 14.6, 16.0], [0, 0.7, 8.0])], colnote="one box to y = -6.6; rocks further out are not collidable"),
+    "rockwall-b": dict(fn=build_rockwall_b, seed=1242, cat="terrain", sub="cliff", grid="16-stud grid",
+        summary="Toy dwarf rock wall B: short straight cliff module of plain rock without masonry, a dark cleft under a hanging block with icicles.",
+        tags=["cliff", "wall", "rock", "granite", "icicle", "modular"], ground="flat ground or on top of another cliff level; back against the mountain", with_=["env-toydwarf-rockwall-a", "env-toydwarf-cliff-wall-b", "env-toydwarf-rock-door-frame", "env-toydwarf-cliff-cap-snow"],
+        fit={"W": 16, "H": 16, "depth": 16, "levels": 1, "seamFaces": ["x-", "x+"]}, col=[box("cliff", [16.0, 14.6, 16.0], [0, 0.7, 8.0])], colnote="one box to y = -6.6; rocks and icicles further out are not collidable"),
+    "rock-door-frame": dict(fn=build_rock_door, seed=1243, cat="structure", sub="gate", grid="16-stud grid",
+        summary="Toy dwarf door in the rock: narrow cliff module over two levels, rough stone posts and one huge rune lintel under living rock, two lanterns, open passage without a door leaf.",
+        tags=["door", "portal", "rock", "granite", "rune", "lantern", "modular"], ground="flat, in a two-level row of rock walls or cliff walls", with_=["env-toydwarf-rockwall-a", "env-toydwarf-rockwall-b", "env-toydwarf-cliff-wall-c"],
+        fit={"W": 16, "H": 32, "depth": 16, "levels": 2, "seamFaces": ["x-", "x+"], "occupiesLevels": "two cliff levels: a lintel inside one level would be only 2 studs high; put two stacked walls beside it",
+             "opening": {**ROCK_DOOR, "shape": "box, through passage from y -8 to +8"}},
+        col=[box("left post", [3.0, 15.0, 14.0], [-6.5, 0.5, 7.0]), box("right post", [3.0, 15.0, 14.0], [6.5, 0.5, 7.0]), box("upper rock", [16.0, 15.0, 18.0], [0, 0.5, 23.0])], colnote="the passage stays free over the whole depth; lanterns and rocks further out are not collidable"),
 }
 ASSETS = {f"env-toydwarf-{key}": cfg for key, cfg in ASSETS.items()}
 
@@ -2134,6 +2743,13 @@ def joining_faces(aid, kit, fit):
         got, want = ordered(q for q in verts if abs(q[axis] - value) < 1e-4), ordered(want)
         if got != want:
             raise SystemExit(f"{aid}: face {face} differs from the shared profile: extra {[q for q in got if q not in want]}, missing {[q for q in want if q not in got]}")
+        faces[face] = got
+    for face in fit.get("stackFaces", []) + fit.get("parapetFaces", []):
+        axis, value = "xyz".index(face[0]), (fit["H"] if face[1] == "+" else 0.0) if face[0] == "z" else -8.0 if face[1] == "-" else 8.0
+        want = [(x, y, value) for x, y in PILLAR_END] if axis == 2 else [(value, y, z) if axis == 0 else (-y, value, z) for y, z in PARAPET_END]
+        got, want = ordered(q for q in verts if abs(q[axis] - value) < 1e-4), ordered(want)
+        if got != want:
+            raise SystemExit(f"{aid}: face {face} differs from the shared section: extra {[q for q in got if q not in want]}, missing {[q for q in want if q not in got]}")
         faces[face] = got
     if fit.get("cliffEdge"):                                 # flush edge towards the cliff top, recorded for the chain test
         edge = fit["cliffEdge"]
@@ -2240,7 +2856,7 @@ def spec_for(aid, cfg, kit, objs, faces):
         "dimensions": dims, "boundsStuds": {"min": [round(v, 3) for v in lo], "max": [round(v, 3) for v in hi]},
         "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
         "scale": {"authoredIn": "studs", "scaledByOnSave": 1.0},
-        "pivot": "x = 0, y = 0 at the contact plane z = 0; the front lip hangs below it" if "contactZ" in cfg["fit"] else "bottom centre of the footprint (x = 0, y = 0, z = 0)",
+        "pivot": cfg["pivot"] if "pivot" in cfg else "x = 0, y = 0 at the contact plane z = 0; the front lip hangs below it" if "contactZ" in cfg["fit"] else "bottom centre of the footprint (x = 0, y = 0, z = 0)",
         "front": "-Y in Blender (+Z in glTF); static geometry, anchored", "streaming": "extent < 64 studs (checked at generation)",
         "fit": fit, "modules": modules, "collision": {"export": None, "proxies": cfg["col"], "note": cfg["colnote"] + "; proxies are to be built in Studio, no collision GLB is exported"},
         "lights": kit.lights, "materials": sorted({m for q in modules for m in q["materials"]}),

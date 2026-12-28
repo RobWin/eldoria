@@ -1,0 +1,31 @@
+{
+  "id": "env-toydwarf-rockwall-b",
+  "summary": "Toy dwarf rock wall B: short straight cliff module of plain rock without masonry, a dark cleft under a hanging block with icicles.",
+  "category": "terrain",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "cliff",
+    "wall",
+    "rock",
+    "granite",
+    "icicle",
+    "modular"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground or on top of another cliff level; back against the mountain",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-rockwall-a",
+      "env-toydwarf-cliff-wall-b",
+      "env-toydwarf-rock-door-frame",
+      "env-toydwarf-cliff-cap-snow"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

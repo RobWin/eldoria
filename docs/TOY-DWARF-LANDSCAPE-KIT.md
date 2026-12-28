@@ -1,6 +1,6 @@
 # Toy dwarf landscape kit (`env-toydwarf-*`)
 
-Status 2026-12-28: 31 modules (12 pilot, 19 added), built and validated in Blender. **Not uploaded, not imported, not in Studio.** Renders were reviewed only by the agent that built the kit; the owner review is open.
+Status 2026-12-28: 43 modules (12 pilot, 19 in wave 2, 12 in wave 3), built and validated in Blender. The first 31 are in an uploaded bundle that is not placed yet (see `docs/TOY-DWARF-ROBLOX.md`); **the 12 modules of wave 3 are not uploaded, not imported, not in Studio.** Renders were reviewed only by the agent that built the kit; the owner review is open.
 
 Modular mountain-fortress landscape for the dwarf realm in the blocky toy style of the `env-toy-*` nature kit: lavender-grey granite with chamfered stones, living rock between dressed masonry, gold rune bands, navy hammer banners, amber lanterns, snow. The private concept sheets were looked at only; nothing from them is in the repository.
 
@@ -45,6 +45,16 @@ One unit is one stud, z up, front = -Y, pivot at the bottom centre of the footpr
 | `tile-rock`, `tile-snow` | 8 x 8 x 0.5 | rough rock and snow ground, edges at 0.5, any rotation |
 | `snow-mound` | free | snow heap |
 | `rock-snow-small`, `rock-snow-large` | free | granite with a snow blanket |
+| `rockwall-a` | 32 wide, 16 high, 16 deep | plain rock without masonry, snowy ledge |
+| `rockwall-b` | 16 wide, 16 high, 16 deep | plain rock with a dark cleft and icicles |
+| `rock-door-frame` | 16 wide, 32 high (two levels), 16 deep | door in the rock, opening 10 wide and 14 high through the full depth, no door leaf |
+| `face-relief` | 32 wide, 32 high (two levels), 16 deep | carved dwarf face, cut into the wall |
+| `statue-guardian` | plinth 16 x 16, 48 high (three levels) | guardian with war hammer and shield |
+| `pillar-base`, `pillar-shaft`, `pillar-capital` | 4, 8 and 4 high; foot and slab 12 x 12, shaft 8 x 8 | hall pillar |
+| `parapet-straight` | 16 long, 3 high | breast wall on a cliff top edge |
+| `parapet-corner` | 16 x 16 cell, 3 high, post 4.4 | the same round an outer corner |
+| `brazier` | free, foot 5 x 5 | fire bowl |
+| `lamp-post` | free, foot 4 x 4 | stone post with lantern; also the post of an inner parapet corner |
 
 ## Fit rules
 
@@ -62,6 +72,12 @@ One unit is one stud, z up, front = -Y, pivot at the bottom centre of the footpr
 - `stairs-landing`: the flight arrives at y = -8, so the stairs centre stands 24 studs in front of the landing centre.
 - `stairs-carved` ends flush at y = +16, z = 16. Walk on the ramp proxy, not on the visual steps.
 - Lay paving tops flush with a cliff top by sinking the tile 0.45 to 0.5.
+- `rock-door-frame` and `face-relief` are two levels high like the gates: put two stacked pieces beside them. The door needs two levels because an opening 14 high would leave a lintel of only 2 studs in one level.
+- **Hall pillar:** base, n shafts and capital share the section `PILLAR_END` and are 8 n + 8 high: 2 shafts give 24, 3 give 32, 5 give 48, 6 give 56, 8 give 72, 9 give 80. Do not scale the shaft to other heights.
+- **Parapets** have their pivot in the centre of the cliff cell, not of the wall: same x, y and turn as the cliff piece, z + 16. The outer face lies on the cliff top edge (y = -6), the wall is 1.3 thick, the coping alternates 3.0 and 2.7 high as on the viaduct. No crenellations.
+- `parapet-corner` stands on `cliff-corner-out`; the next parapet is turned by +90 degrees and stands 16 studs behind. At the left end of a row turn the corner by -90 degrees. On `cliff-corner-in` two parapets leave a gap of 2 x 2 studs: put `lamp-post` at (-6, -6, 16) of that cell, its foot fills the gap and is as high as the parapet.
+- **Parapet or snow cap, never both on one cell:** the cap is thick enough to bury the wall and its front lip would hang out in front of it. The parapets carry their own snow. Beside a capped cell the side lip of the cap overlaps the end of the parapet by up to one stud.
+- `statue-guardian`: shoulders and hammer reach about 4.5 to 5.7 studs beyond the plinth at both sides, from z 20 upwards. Keep the neighbouring cell free at that height. The hammer is always in the same hand; a mirrored partner does not exist.
 - `*_Neon` meshes need the Neon material and the lights listed under `lights` in the spec; both are set in Studio.
 
 ## Doors of the hall gate
@@ -74,7 +90,62 @@ One unit is one stud, z up, front = -Y, pivot at the bottom centre of the footpr
 
 The port numbers are copied from `tools/gen/robelior_volcano_kit.py` on the branch `feat/robelior-mountains`: tunnel port 16 x 16, floor at z = 2 in the tunnel piece, passage 12 x 11, 13.2 between the posts, gauge 4. Put a tunnel piece behind the gate at this level - 2. Its rail top is about 0.45 above the floor, ours 1.1; do not mix both tracks in one line, or ramp 0.65 studs. The two kits have not been put together yet.
 
+## Successors of the old dwarf kits
+
+The textured kits `env-dwarfkit-*` and `env-dwarfhouse-*` **were uploaded and approved** (bundles `eldoria-kit-dwarf-1` and `eldoria-kit-dwarfhouse-1` in `assets/catalog/roblox-kit-bundle-ids.md`; the status lines of `docs/DWARF-KIT.md` and `docs/DWARF-HOUSE-KIT.md` are out of date on this). `tools/studio/vr_dwarfcity.luau` and `tools/studio/vr_dwarfhalls.luau` place them by name. "Successor model built" therefore means only that a toy-style model exists: **nothing is swapped in the game**, sizes and pivots differ, and the old sources and records stay.
+
+"Sibling session" = the peaks session that owns towers, battlements, the crown gable, the rock flanks and the peaks.
+
+| Old id | State | Successor `env-toydwarf-...` |
+|---|---|---|
+| `env-dwarfkit-battlement-ledge` | sibling session | |
+| `env-dwarfkit-brazier` | successor model built | `brazier` |
+| `env-dwarfkit-bridge-segment` | successor model built | `viaduct-span`, `viaduct-pier`, `viaduct-end` |
+| `env-dwarfkit-buttress` | successor model built | `cliff-wall-c` (buttress is part of the wall) |
+| `env-dwarfkit-crown-gable` | sibling session | |
+| `env-dwarfkit-door-leaf` | successor model built | door meshes of `cliff-hall-gate`, smaller |
+| `env-dwarfkit-face-relief` | successor model built | `face-relief` |
+| `env-dwarfkit-floor-slab` | successor model built | `tile-paving` |
+| `env-dwarfkit-gate-portal` | successor model built | `cliff-hall-gate`, smaller |
+| `env-dwarfkit-lamp-post` | successor model built | `lamp-post` |
+| `env-dwarfkit-niche` | no successor yet | |
+| `env-dwarfkit-parapet` | successor model built | `parapet-straight` |
+| `env-dwarfkit-pillar-base` | successor model built | `pillar-base` |
+| `env-dwarfkit-pillar-capital` | successor model built | `pillar-capital` |
+| `env-dwarfkit-pillar-shaft` | successor model built | `pillar-shaft` |
+| `env-dwarfkit-rock-brow` | sibling session | |
+| `env-dwarfkit-rock-flank-a` | sibling session | |
+| `env-dwarfkit-rock-flank-b` | sibling session | |
+| `env-dwarfkit-rock-postern` | sibling session | |
+| `env-dwarfkit-rock-shoulder` | sibling session | |
+| `env-dwarfkit-rock-talus` | sibling session | |
+| `env-dwarfkit-stairs` | successor model built | `stairs-carved`, `stairs-landing` |
+| `env-dwarfkit-statue-warrior` | successor model built | `statue-guardian` |
+| `env-dwarfkit-terrace-corner` | successor model built | `cliff-corner-out` with `parapet-corner` |
+| `env-dwarfkit-terrace-wall` | successor model built | `cliff-wall-a`, `-b`, `-c` with `parapet-straight` |
+| `env-dwarfkit-turret` | sibling session | |
+| `env-dwarfkit-wall-panel` | successor model built | `cliff-wall-a`, `-b`, `-c` |
+| `env-dwarfkit-window-tier` | successor model built | `cliff-window` |
+| `env-dwarfhouse-craft-portal` | no successor yet | |
+| `env-dwarfhouse-door-leaf` | no successor yet | |
+| `env-dwarfhouse-gallery-ledge` | no successor yet | |
+| `env-dwarfhouse-house-facade-court` | no successor yet | |
+| `env-dwarfhouse-house-facade-nave` | no successor yet | |
+| `env-dwarfhouse-house-tier2-court` | no successor yet | |
+| `env-dwarfhouse-house-tier2-nave` | no successor yet | |
+| `env-dwarfhouse-house-tier3` | no successor yet | |
+| `env-dwarfhouse-rock-outcrop` | successor model built | `rock-snow-large` (no own module, see below) |
+| `env-dwarfhouse-rockwall-a` | successor model built | `rockwall-a` |
+| `env-dwarfhouse-rockwall-b` | successor model built | `rockwall-b` |
+| `env-dwarfhouse-rockwall-c` | successor model built | `rockwall-a`, `rockwall-b` |
+| `env-dwarfhouse-rockwall-calm` | no successor yet | the new rock walls stand out too far beside a narrow stair |
+| `env-dwarfhouse-rockwall-door-frame` | successor model built | `rock-door-frame` |
+| `env-dwarfhouse-stair-run` | no successor yet | `stairs-carved` is a broad flight, not a narrow wall stair |
+| `env-dwarfhouse-terrace-parapet` | successor model built | `parapet-straight` |
+
 ## What not to build again
+
+`rockwall-a`, `rockwall-b` and `rock-door-frame` are not a second set of natural rocks: they are fortress modules with the shared seam, a flat back and a flat top, so plain rock can stand inside a cliff row, under it and on it. The rocks of the mountains kit have no such joint, and `cliff-wall-b` always shows a facade. Use them only in cliff rows; free rocks and whole mountains still come from the other kits.
 
 Natural caves, rocks, the waterfall and the wooden bridge come from the mountains kit (`ENV-6xx`; do not use that number range here), trees, bushes, grass and dirt from `env-toy-*`. Towers, battlements and mountain peaks are made elsewhere.
 
@@ -83,6 +154,7 @@ Natural caves, rocks, the waterfall and the wooden bridge come from the mountain
 | `cliff-wall-low` | dropped: a lower wall cannot carry the 16 stud seam |
 | `tile-cobble`, `tile-slab`, `tile-dirt` | reuse `env-toy-paving-cobble`, `env-toy-paving-stone-slab`, `env-toy-ground-dirt-path` |
 | `tile-rock`, `tile-snow` | built: the nature kit has no equal tile |
+| `rock-outcrop` | dropped: a free spur in front of a wall is `rock-snow-large` or `-small`, the end of a row is `cliff-end-l` or `-r`, larger masses come from the mountains kit |
 | `cliff-ledge`, `terrace-edge`, `trestle` | dropped: covered by the mountains kit (`ENV-6xx`) |
 
  In the sample scene the rock massif, the dark tunnel behind the mine gate, peaks, water and clouds are stand-ins, not kit pieces.
@@ -97,13 +169,17 @@ mise exec -- blender --background --factory-startup --disable-autoexec --python-
 mise exec -- node --test tests/toy-dwarf-landscape.test.mjs tests/model-catalog.test.mjs tests/blend-paths.test.mjs
 ```
 
-The generator uses fixed seeds and no clock. `--json-only` rewrites specs and sidecars without touching the `.blend` files; use it only when no geometry changed. The renderer accepts `--parts`, `--overview`, `--scene`, `--compare`, `--samples N` and `--reference "FILE|x0,y0,x1,y1"`.
+The generator uses fixed seeds and no clock. `--json-only` rewrites specs and sidecars without touching the `.blend` files; use it only when no geometry changed. The renderer accepts `--parts`, `--overview`, `--scene`, `--hall` (second assembly: hall with pillars, statues and parapets), `--compare`, `--samples N` and `--reference "FILE|x0,y0,x1,y1"`.
 
 ## Limits
 
 - The large rows still repeat when only one variant is used; mix `cliff-wall-a`, `-b`, `-c`, `-window` and `-rune`.
 - `cliff-corner-in` shows only its diagonal pillar, about 2 studs wide: the fronts of the joining walls leave no more of the cell open. Tall rocks of the neighbours can cover its foot.
 - `cliff-cap-snow`: a step of about 0.2 studs stays between the end section and the side lip, so that crossed caps (0.12 higher) still hide the lip. The lips have no collision. The rear edge at y = +8 is still a straight cut.
+- Two crossed snow caps on `cliff-corner-out` leave a small notch at the outermost corner tip, because each cap ends straight at its cell edge there. Cover it with a small `snow-mound` or `rock-snow-small` where it is seen from close by.
+- `rockwall-*`: the rocks of two neighbours are cut at the joint, so a fine upright line stays visible every 16 or 32 studs. Mix a and b and put free rocks in front of the foot.
+- `rock-door-frame` has no door leaf, and its passage ends at the back of the module: whatever lies behind it has to be built.
+- `statue-guardian`: nothing under the skirt but the boots; seen from straight below the figure is closed but plain.
 - `tile-snow` is slightly darker than caps and mounds on purpose; in full sun the previews still show snow close to white. The Studio look is unverified.
 - Collision is a list of simple proxies in the spec. No collision GLB is exported and nothing was walked in Studio.
 - Light on stone next to lanterns is baked into the vertex colours and does not react to the time of day.

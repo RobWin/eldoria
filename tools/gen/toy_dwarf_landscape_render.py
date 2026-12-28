@@ -1,10 +1,10 @@
 """Coloured previews of the toy dwarf landscape kit: per-asset views, kit overview, assembled fortress scene, comparison.
 
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
-      --python tools/gen/toy_dwarf_landscape_render.py -- [--parts] [--overview] [--scene] [--compare] [--only id,id]
+      --python tools/gen/toy_dwarf_landscape_render.py -- [--parts] [--overview] [--scene] [--hall] [--compare] [--only id,id]
       [--samples N] [--scale PERCENT] [--gpu] [--reference "FILE|x0,y0,x1,y1"]... [--out DIR]
 
-Reads assets/export/<id>.glb (run `node tools/assets.mjs prepare <id>` first) and the light hints of the specs. Nothing is
+Reads assets/export/<id>.glb (run `mise exec -- node tools/assets.mjs prepare <id>` first) and the light hints of the specs. Nothing is
 written into the repository; default output %USERPROFILE%/Documents/EldoriaBackup/toy-dwarf-landscape-preview.
 Scene-only stand-ins, NOT part of the kit: water plane, the dark tunnel behind the mine gate, the rock massif around the castle, distant peaks, clouds, player figure, and the point lights that a
 Studio place would need. Spruces, rocks, bushes and grass tiles are the env-toy-* builders of toy_nature.py and toy_nature_ground.py.
@@ -43,6 +43,7 @@ SAMPLES, SCALE = int(option("--samples", 48)), int(option("--scale", 100))
 IDS = option("--only", ",".join(kit.ASSETS)).split(",")
 REFS = [argv[i + 1] for i, a in enumerate(argv) if a == "--reference"] or [
     f"{DOCS / 'robelior-design' / 'buildings-dwarf.webp'}|{rect}" for rect in ("1088,96,1442,284", "756,96,1077,284", "188,96,505,284")]
+OWN = ("szene.png", "szene-gleis.png", "szene-tor.png", "szene-statue.png", "szene-halle.png")          # one own picture per --reference, in this order
 P = "env-toydwarf-"
 MESHES, MATS = {}, {}
 
@@ -291,8 +292,16 @@ def board(cells, cols, name, w, h, title_size=30):
     render(sc, name, W, H)
 
 
+def pillar(x, y, z, shafts):
+    """Hall pillar of base, shafts and capital: 8 * shafts + 8 high."""
+    put("pillar-base", x, y, z)
+    for i in range(shafts):
+        put("pillar-shaft", x, y, z + 4 + 8 * i)
+    put("pillar-capital", x, y, z + 4 + 8 * shafts)
+
+
 def render_overview():
-    board([(OUT / f"{a}-three-quarter.png", a.replace(P, "")) for a in kit.ASSETS], 7, "uebersicht.png", 480, 480, 26)
+    board([(OUT / f"{a}-three-quarter.png", a.replace(P, "")) for a in kit.ASSETS], 8, "uebersicht.png", 480, 480, 26)
     for a in IDS:
         board([(OUT / f"{a}-{v}.png", v) for v in VIEWS], 4, f"{a}-sheet.png", 480, 480, 22)
 
@@ -347,6 +356,8 @@ def hall(x, y, z):
             put("tile-paving", x - 12 + i * 8, y - 4 + j * 8, z - 0.45, 90 * ((i + j) % 4))
     for lv in (0, 16):
         put("cliff-wall-a", x, y + 32, z + lv, lights=0.5)
+    for dx in (-10.5, 10.5):
+        pillar(x + dx, y + 15, z, 2)
     for dx, h, e in ((-5, 9, 9000), (5, 9, 9000), (0, 15, 7000)):
         lamp(x + dx, y + 13, z + h, e)
 
@@ -403,7 +414,14 @@ def render_scene():
     caps(-32, 32, 0, 32)
     for i in range(2):
         put("cliff-wall-a", 24, 24 + 32 * i, 0, 90, lights=lit)
-        put("cliff-wall-b", -104, 24 + 32 * i, 0, -90, lights=lit)
+        put("rockwall-a" if i else "cliff-wall-b", -104, 24 + 32 * i, 0, -90, lights=lit)
+    put("parapet-corner", -104, 0, 16, -90)                  # breast wall on the terrace edge, open where the landing arrives
+    for x in (-88, -72):
+        put("parapet-straight", x, 0, 16)
+    for y in (16, 32):
+        put("parapet-straight", -104, y, 16, -90)
+    for x in (-62, -34):
+        put("lamp-post", x, -3.5, 16, lights=lit)
     for i in range(18):                                      # court paving at z = 16
         for j in range(5):
             x, y = -108 + i * 8, 4 + j * 8
@@ -412,9 +430,14 @@ def render_scene():
     # --- the castle front on levels 2 and 3, set-back terraces above
     put("cliff-hall-gate", gx, 48, 16, lights=lit)           # doors closed, as delivered
     row(["cliff-rune", "cliff-window"], gx - 48, 48, 16, lit)
-    row(["cliff-window", "cliff-wall-c"], gx + 16, 48, 16, lit)
+    row(["cliff-window", "rock-door-frame"], gx + 16, 48, 16, lit)
     row(["cliff-wall-b"], gx - 48, 48, 32, lit)
-    row(["cliff-wall-a"], gx + 16, 48, 32, lit)
+    row(["cliff-wall-c"], gx + 16, 48, 32, lit)
+    for lv in (16, 32):                                      # closes the passage behind the rock door
+        put("rockwall-b", gx + 40, 72, lv)
+    for s in (-1, 1):                                        # guardians and fires in front of the gate
+        put("statue-guardian", gx + s * 29, 30, 16)
+        put("brazier", gx + s * 13, 27, 16, lights=lit)
     for s in (-1, 1):
         for lv in (16, 32):
             put("cliff-corner-out", gx + s * 56, 48, lv, 0 if s > 0 else -90, lights=lit)
@@ -432,8 +455,11 @@ def render_scene():
     row(["cliff-wall-c", "cliff-window"], gx - 48, 80, 48, lit)
     row(["cliff-rune", "cliff-wall-c"], gx + 16, 80, 48, lit)
     caps(gx - 16, gx + 16, 72, 80)
-    row(["cliff-end-l", "cliff-window", "cliff-window", "cliff-end-r"], gx - 32, 92, 80, lit)
-    caps(gx - 32, gx + 32, 92, 96)
+    put("face-relief", gx, 92, 80, lights=lit)                 # the crown of the castle, two levels high
+    for lv in (80, 96):
+        row(["cliff-end-l"], gx - 32, 92, lv, lit)
+        row(["cliff-end-r"], gx + 16, 92, lv, lit)
+    caps(gx - 32, gx + 32, 92, 112)
     # living rock: the terraces are carved out of it
     massif([(-138, 34, 0, 62, 24, 26), (-128, 74, 10, 98, 27, 26), (-156, 0, 0, 34, 20, 20), (-166, 60, 0, 78, 30, 30), (-100, 112, 40, 128, 27, 24), (-60, 132, 60, 150, 30, 24), (-16, 118, 50, 134, 26, 22),
             (28, 112, 14, 108, 22, 20), (38, 78, 0, 58, 14, 15), (60, 124, 0, 84, 26, 24), (-112, 146, 40, 160, 34, 26), (10, 150, 40, 170, 38, 28)], 5)
@@ -448,9 +474,9 @@ def render_scene():
     put("viaduct-end", 145, vy, 0, 0, lights=lit)
     put("cliff-hall-gate", 152, vy, 16, -90, lights=lit)
     put("cliff-wall-a", 152, vy, 0, -90, lights=lit)
-    for lv, front, side in ((0, "cliff-wall-b", "cliff-wall-b"), (16, "cliff-wall-a", "cliff-wall-a"), (32, "cliff-wall-b", "cliff-wall-b")):
+    for lv, front, side in ((0, "rockwall-a", "rockwall-a"), (16, "cliff-wall-a", "cliff-wall-a"), (32, "cliff-wall-b", "cliff-wall-b")):
         put("cliff-corner-out", 152, vy - 24, lv, -90, lights=lit)
-        row([front, "cliff-window" if lv else "cliff-wall-c", "cliff-rune" if lv == 16 else "cliff-wall-c", "cliff-wall-a"], 160, vy - 24, lv, lit)
+        row([front, "cliff-window" if lv else "rockwall-b", "cliff-rune" if lv == 16 else "cliff-wall-c", "cliff-wall-a"], 160, vy - 24, lv, lit)
         put(side, 152, vy + 32, lv, -90, lights=lit)
         put("cliff-window" if lv else "cliff-wall-c", 152, vy + 56, lv, -90, lights=lit)
     for y in (vy - 8, vy + 8, vy + 24, vy + 40, vy + 56):
@@ -459,7 +485,7 @@ def render_scene():
     caps(160, 256, vy - 24, 48)
     # --- head of the gorge: a lower row that runs into the far bank with inner corners
     gy = vy + 72
-    for lv, names in ((0, ("cliff-end-l", "cliff-wall-a", "cliff-wall-b", "cliff-wall-a")), (16, ("cliff-end-l", "cliff-wall-b", "cliff-window", "cliff-rune", "cliff-wall-b"))):
+    for lv, names in ((0, ("cliff-end-l", "rockwall-a", "cliff-wall-b", "rockwall-a")), (16, ("cliff-end-l", "cliff-wall-b", "cliff-window", "cliff-rune", "cliff-wall-b"))):
         row(names, 32, gy, lv, lit)
         put("cliff-corner-in", 152, gy, lv, lights=lit)
     put("cliff-end-l", 152, gy, 32, -90, lights=lit)
@@ -528,7 +554,12 @@ def render_scene():
     for x, y, z, s in ((150, 380, 170, 1.0), (60, 420, 215, 0.7), (330, 400, 240, 1.1), (-210, 340, 210, 1.0)):
         cloud(x, y, z, s, rng)
     shots = {"szene.png": ((0, -168, 58), (24, 34, 30), 23), "szene-tor.png": ((-42, -72, 42), (-49, 44, 33), 25), "szene-viadukt.png": ((58, -70, 30), (92, 40, 16), 24),
-             "szene-gleis.png": ((26, -82, 17), (-4, -10, 11), 27), "szene-innenecke.png": ((86, 6, 44), (128, 86, 18), 26)}
+             "szene-gleis.png": ((26, -82, 17), (-4, -10, 11), 27), "szene-innenecke.png": ((86, 6, 44), (128, 86, 18), 26), "szene-statue.png": ((-92, -36, 30), (-52, 40, 40), 27)}
+    take(sc, shots)
+
+
+def take(sc, shots):
+    """Renders {file: (camera, target, lens)}; --shot FILE picks one."""
     for name, (loc, target, lens) in shots.items():
         if option("--shot", name) != name:
             continue
@@ -536,6 +567,51 @@ def render_scene():
             bpy.data.objects.remove(o)
         camera(sc, loc, target, lens)
         render(sc, name, 1920, 1080, SCALE)
+
+
+def render_hall():
+    """Open-air hall of the ancestors, a second fit test: face relief, rock doors and rock walls in one row, pillars of 24 to 56
+    studs, guardians, and a gallery with parapets round an inner corner that is closed by a lamp post."""
+    sc = reset()
+    sky(sc, (0.05, 0.13, 0.36), (0.30, 0.42, 0.66), 0.42)
+    sun(sc, 1.5, 34, -48, (1.0, 0.86, 0.68))
+    lit = 1.1
+    for i in range(-8, 18):
+        for j in range(14):
+            put("tile-paving" if i >= 0 else "tile-snow", -76 + i * 8, -76 + j * 8, -0.5, 90 * ((i * 3 + j) % 4))
+    put("face-relief", 0, 40, 0, lights=lit)
+    for s in (-1, 1):
+        put("rock-door-frame", s * 24, 40, 0, lights=lit)
+        for lv in (0, 16):
+            put("rockwall-b", s * 24, 64, lv)
+            put("rockwall-a" if lv == 0 else "cliff-wall-b", s * 48, 40, lv, lights=lit)
+    caps(-64, 64, 40, 32)
+    # gallery on the left, one level high: rock and masonry mixed; its breast wall turns with the inner corner
+    put("cliff-corner-in", 72, 40, 0, lights=lit)
+    put("cliff-corner-in", 72, 40, 16, lights=lit)
+    for i, n in enumerate(("cliff-wall-a", "rockwall-a")):
+        put(n, 72, 16 - 32 * i, 0, -90, lights=lit)
+    for i in range(4):
+        put("parapet-straight", 72, 24 - 16 * i, 16, -90)
+    # left: a terrace whose parapets meet in an inner corner
+    row(["cliff-wall-c"], -104, 8, 0, lit)
+    put("cliff-corner-in", -80, 8, 0, lights=lit)
+    put("rockwall-a", -80, -16, 0, -90)
+    put("parapet-straight", -96, 8, 16)
+    for y in (-8, -24):
+        put("parapet-straight", -80, y, 16, -90)
+    put("lamp-post", -86, 2, 16, lights=lit)
+    for s in (-1, 1):
+        for y, n in ((12, 6), (-16, 5), (-44, 2)):
+            pillar(s * 38, y, 0, n)
+        put("statue-guardian", s * 21, 14, 0)
+        put("brazier", s * 12, 22, 0, lights=lit)
+        put("brazier", s * 26, -30, 0, lights=lit)
+        put("lamp-post", s * 14, -46, 0, lights=lit)
+        lamp(s * 6, 16, 22, 2400)
+    figure(3, 2, 0, 15)
+    figure(-24, 27, 0, 200)
+    take(sc, {"szene-halle.png": ((-8, -92, 24), (2, 30, 19), 26), "szene-halle-galerie.png": ((-128, -52, 40), (-84, 6, 12), 30)})
 
 
 # ------------------------------------------------------------------ comparison with the private sheets
@@ -558,17 +634,17 @@ def render_compare():
     with tempfile.TemporaryDirectory() as tmp:
         reset()
         cells = []
-        for i, spec in enumerate(REFS[:3]):
+        for i, spec in enumerate(REFS[:len(OWN)]):
             crop(spec, Path(tmp) / f"ref{i}.png")
             cells.append((Path(tmp) / f"ref{i}.png", "Vorlage (privat)"))
-        cells += [(OUT / f, "Baukasten env-toydwarf-* (Blender)") for f in ("szene.png", "szene-gleis.png", "szene-tor.png")[:len(REFS[:3])]]
-        board(cells, len(REFS[:3]), "vergleich.png", 1200, 675)
+        cells += [(OUT / f, "Baukasten env-toydwarf-* (Blender)") for f in OWN[:len(REFS)]]
+        board(cells, len(cells) // 2, "vergleich.png", 960, 540)
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    flags = [f for f in ("--parts", "--overview", "--scene", "--compare") if f in argv]
-    for flag, fn in (("--parts", render_parts), ("--overview", render_overview), ("--scene", render_scene), ("--compare", render_compare)):
+    flags = [f for f in ("--parts", "--overview", "--scene", "--hall", "--compare") if f in argv]
+    for flag, fn in (("--parts", render_parts), ("--overview", render_overview), ("--scene", render_scene), ("--hall", render_hall), ("--compare", render_compare)):
         if not flags or flag in flags:
             fn()
 

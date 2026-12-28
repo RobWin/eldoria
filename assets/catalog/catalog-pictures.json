@@ -1054,5 +1054,197 @@
    ],
    "caption": "Zwerge / Ironpeak: Felsgruppe (Variante), naechstes Vorbild"
   }
+ },
+ "env-toydwarf-statue-guardian": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    250,
+    8,
+    350,
+    222
+   ],
+   "caption": "Dwarf Mountain Realm (Blueprints): Waechterstatue am Haupttor, naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-brazier": {
+  "design": {
+   "file": "robelior-design/dwarf-mountain-settlement.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    884,
+    780,
+    925,
+    842
+   ],
+   "caption": "Dwarven Mountain Settlement: Feuerschale (Modular Kit), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-lamp-post": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    303,
+    858,
+    350,
+    925
+   ],
+   "caption": "Zwerge / Ironpeak: Laterne (steinern), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-pillar-base": {
+  "design": {
+   "file": "robelior-design/dwarf-mountain-settlement.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    920,
+    195,
+    1005,
+    372
+   ],
+   "caption": "Dwarven Mountain Settlement: Pfeiler der Great Hall, ganzer Pfeiler, naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-pillar-shaft": {
+  "design": {
+   "file": "robelior-design/dwarf-mountain-settlement.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    920,
+    195,
+    1005,
+    372
+   ],
+   "caption": "Dwarven Mountain Settlement: Pfeiler der Great Hall, ganzer Pfeiler, naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-pillar-capital": {
+  "design": {
+   "file": "robelior-design/dwarf-mountain-settlement.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    920,
+    195,
+    1005,
+    372
+   ],
+   "caption": "Dwarven Mountain Settlement: Pfeiler der Great Hall, ganzer Pfeiler, naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-parapet-straight": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    734,
+    365,
+    810,
+    420
+   ],
+   "caption": "Zwerge / Ironpeak: Mauer (niedrig), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-parapet-corner": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    963,
+    345,
+    1030,
+    420
+   ],
+   "caption": "Zwerge / Ironpeak: Mauer-Ecke (90 Grad), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-face-relief": {
+  "design": {
+   "file": "robelior-design/dwarf-mountain-realm.webp",
+   "sheetSize": [
+    1672,
+    941
+   ],
+   "crop": [
+    798,
+    588,
+    908,
+    714
+   ],
+   "caption": "Dwarven Mountain Realm: Zwergengesicht in der Halle (Interior Examples), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-rockwall-a": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1240,
+    984,
+    1304,
+    1040
+   ],
+   "caption": "Zwerge / Ironpeak: Klippe (Felswand), naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-rockwall-b": {
+  "design": {
+   "file": "robelior-design/dwarf-mountain-realm.webp",
+   "sheetSize": [
+    1672,
+    941
+   ],
+   "crop": [
+    3,
+    783,
+    98,
+    900
+   ],
+   "caption": "Dwarven Mountain Realm: Cliffs & Ledges, naechstes Vorbild"
+  }
+ },
+ "env-toydwarf-rock-door-frame": {
+  "design": {
+   "file": "robelior-design/buildings-dwarf.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1358,
+    606,
+    1440,
+    681
+   ],
+   "caption": "Zwerge / Ironpeak: Durchgang (Fels/Mine), naechstes Vorbild"
+  }
  }
 }

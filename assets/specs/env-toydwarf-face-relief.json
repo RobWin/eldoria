@@ -1,0 +1,376 @@
+{
+  "id": "env-toydwarf-face-relief",
+  "category": "environment",
+  "subcategory": "cliff",
+  "realm": "dwarf",
+  "description": "Toy dwarf face relief: cliff front over two levels with the carved head of a forefather in a deep recess, helmet with gold signs, long braided beard and one small glowing stone.",
+  "maxTriangles": 9000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    32.0,
+    16.0,
+    32.0
+  ],
+  "boundsStuds": {
+    "min": [
+      -16.0,
+      -8.0,
+      0.0
+    ],
+    "max": [
+      16.0,
+      8.0,
+      32.0
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the footprint (x = 0, y = 0, z = 0)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "W": 32,
+    "H": 32,
+    "depth": 16,
+    "levels": 2,
+    "seamFaces": [
+      "x-",
+      "x+"
+    ],
+    "recess": {
+      "halfWidth": 11.4,
+      "z": [
+        2.6,
+        28.1
+      ],
+      "backY": -1.2,
+      "note": "the depth of the face is cut into the wall; nothing stands further out than y = -8"
+    },
+    "grid": "16-stud grid",
+    "joiningFaceVertices": {
+      "x-": [
+        [
+          -16.0,
+          -6.4,
+          0.0
+        ],
+        [
+          -16.0,
+          8.0,
+          0.0
+        ],
+        [
+          -16.0,
+          -6.4,
+          2.2
+        ],
+        [
+          -16.0,
+          -5.9,
+          2.6
+        ],
+        [
+          -16.0,
+          -5.5,
+          6.5
+        ],
+        [
+          -16.0,
+          -5.7,
+          11.6
+        ],
+        [
+          -16.0,
+          -6.4,
+          12.1
+        ],
+        [
+          -16.0,
+          -6.4,
+          14.2
+        ],
+        [
+          -16.0,
+          -6.0,
+          14.6
+        ],
+        [
+          -16.0,
+          -6.4,
+          16.0
+        ],
+        [
+          -16.0,
+          -6.0,
+          16.0
+        ],
+        [
+          -16.0,
+          -6.4,
+          18.2
+        ],
+        [
+          -16.0,
+          -5.9,
+          18.6
+        ],
+        [
+          -16.0,
+          -5.5,
+          22.5
+        ],
+        [
+          -16.0,
+          -5.7,
+          27.6
+        ],
+        [
+          -16.0,
+          -6.4,
+          28.1
+        ],
+        [
+          -16.0,
+          -6.4,
+          30.2
+        ],
+        [
+          -16.0,
+          -6.0,
+          30.6
+        ],
+        [
+          -16.0,
+          -6.0,
+          32.0
+        ],
+        [
+          -16.0,
+          8.0,
+          32.0
+        ]
+      ],
+      "x+": [
+        [
+          16.0,
+          -6.4,
+          0.0
+        ],
+        [
+          16.0,
+          8.0,
+          0.0
+        ],
+        [
+          16.0,
+          -6.4,
+          2.2
+        ],
+        [
+          16.0,
+          -5.9,
+          2.6
+        ],
+        [
+          16.0,
+          -5.5,
+          6.5
+        ],
+        [
+          16.0,
+          -5.7,
+          11.6
+        ],
+        [
+          16.0,
+          -6.4,
+          12.1
+        ],
+        [
+          16.0,
+          -6.4,
+          14.2
+        ],
+        [
+          16.0,
+          -6.0,
+          14.6
+        ],
+        [
+          16.0,
+          -6.4,
+          16.0
+        ],
+        [
+          16.0,
+          -6.0,
+          16.0
+        ],
+        [
+          16.0,
+          -6.4,
+          18.2
+        ],
+        [
+          16.0,
+          -5.9,
+          18.6
+        ],
+        [
+          16.0,
+          -5.5,
+          22.5
+        ],
+        [
+          16.0,
+          -5.7,
+          27.6
+        ],
+        [
+          16.0,
+          -6.4,
+          28.1
+        ],
+        [
+          16.0,
+          -6.4,
+          30.2
+        ],
+        [
+          16.0,
+          -6.0,
+          30.6
+        ],
+        [
+          16.0,
+          -6.0,
+          32.0
+        ],
+        [
+          16.0,
+          8.0,
+          32.0
+        ]
+      ]
+    }
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-face-relief",
+      "role": "visual",
+      "triangles": 2536,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        32.0,
+        16.0,
+        32.0
+      ]
+    },
+    {
+      "name": "env-toydwarf-face-relief_Trim",
+      "role": "visual",
+      "triangles": 2770,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        31.9,
+        11.1,
+        29.62
+      ]
+    },
+    {
+      "name": "env-toydwarf-face-relief_Neon",
+      "role": "neon",
+      "triangles": 18,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | neon colour"
+      ],
+      "note": "glowing parts; set the Neon material and add the lights below in Studio",
+      "extentStuds": [
+        1.44,
+        0.3,
+        2.6
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL cliff",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          32.0,
+          14.6,
+          32.0
+        ],
+        "centerStuds": [
+          0,
+          0.7,
+          16.0
+        ]
+      }
+    ],
+    "note": "one box to y = -6.6 over the whole front, also over the recess, so nobody can stand in the face; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [],
+  "materials": [
+    "Toy | flat colour",
+    "Toy | neon colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toydwarf-face-relief.blend",
+  "generator": "tools/gen/toy_dwarf_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "For the owner's design review."
+}
