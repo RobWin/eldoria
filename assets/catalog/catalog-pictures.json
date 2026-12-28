@@ -4350,5 +4350,517 @@
    ],
    "caption": "Zwerge / Ironpeak: Durchgang (Fels/Mine), naechstes Vorbild"
   }
+ },
+ "env-toydwarf-house-wall-stone": {
+  "design": {
+   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    0,
+    0,
+    1448,
+    1086
+   ],
+   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-wall-window": {
+  "design": {
+   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    0,
+    0,
+    1448,
+    1086
+   ],
+   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-wall-door": {
+  "design": {
+   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    0,
+    0,
+    1448,
+    1086
+   ],
+   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-wall-timber": {
+  "design": {
+   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    0,
+    0,
+    1448,
+    1086
+   ],
+   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-wall-timber-window": {
+  "design": {
+   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    0,
+    0,
+    1448,
+    1086
+   ],
+   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-corner-post": {
+  "design": {
+   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    0,
+    0,
+    1448,
+    1086
+   ],
+   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-floor": {
+  "design": {
+   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    0,
+    0,
+    1448,
+    1086
+   ],
+   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-floor-stairwell": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-stair": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-partition": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-partition-door": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-door-leaf": {
+  "design": {
+   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    0,
+    0,
+    1448,
+    1086
+   ],
+   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-gable-end": {
+  "design": {
+   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    0,
+    0,
+    1448,
+    1086
+   ],
+   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-roof-slope": {
+  "design": {
+   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    0,
+    0,
+    1448,
+    1086
+   ],
+   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-chimney": {
+  "design": {
+   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    0,
+    0,
+    1448,
+    1086
+   ],
+   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-porch": {
+  "design": {
+   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    0,
+    0,
+    1448,
+    1086
+   ],
+   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-bed": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-chest": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-barrel-rack": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-forged-shelf": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-bookshelf": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-weapon-rack": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-table": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-bench": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-chair": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-fireplace": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-forge": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-anvil": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-workbench": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-crate": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-cupboard": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
+  }
+ },
+ "env-toydwarf-house-drawers": {
+  "design": {
+   "file": "robelior-design/dwarf-realm-blueprints.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    0,
+    0,
+    1536,
+    1024
+   ],
+   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
+  }
  }
 }

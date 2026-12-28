@@ -96,6 +96,8 @@ The textured kits `env-dwarfkit-*` and `env-dwarfhouse-*` **were uploaded and ap
 
 "Sibling session" = the peaks session that owns towers, battlements, the crown gable, the rock flanks and the peaks.
 
+**Houses:** the `env-dwarfhouse-*` ids below that say "no successor yet" now have a successor in the enterable [toy dwarf house kit](TOY-DWARF-HOUSE-KIT.md) (`env-toydwarf-house-*`: 16 structure modules, 16 furniture pieces, three houses). It is not uploaded or placed, and the old models stay.
+
 | Old id | State | Successor `env-toydwarf-...` |
 |---|---|---|
 | `env-dwarfkit-battlement-ledge` | sibling session | |
