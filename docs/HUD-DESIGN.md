@@ -35,6 +35,25 @@ Roblox font glyph coverage for symbols such as hearts is **unconfirmed** [unconf
 
 `Eldoria.HudRules` (pure, validated like `PartyConfig`): `staminaAutoHideSeconds` 2 and `lowPercent` 25. Party ping timing is in `PartyConfig` (`pingIntervalSeconds` 2, `pingLifetimeSeconds` 300). HUD scale and opacity are not implemented (the layout assumes scale 1); a settings UI and Minimal/Standard/Full presets are a follow-up.
 
+- With touch the vitals, the hotbar and the healing bar use section 7 instead of section 2.
+
 ## 6. Not in this slice
 
 Armor/shield row, HUD settings screen and presets, teammate bars (needs the party system), interaction prompt placement, quest/achievement toast layout, an overlap guard for the centred panels (character sheet, quests, achievements, loot), unifying the three Escape listeners, ultrawide/1440p testing.
+
+## 7. Touch HUD
+
+Phones and tablets in landscape (`PlayerGui.ScreenOrientation = LandscapeSensor`, no portrait layout). `UiLayout.touchHud(width, height)` gives every rectangle in pixels of a `DeviceSafeInsets` GUI; `TouchHudCases` checks 640x360 to 932x430 and two tablet sizes for overlap. **Not run in Studio or on a device**; the zones of the default thumbstick and jump button are taken from the PlayerModule, not measured.
+
+| Area | Content |
+|---|---|
+| Top left (y 70, under the Roblox top bar and the compass) | Quest panel, read-only: name and first open objective of the first begun active quest (`QuestDefs.focus` on the attribute `QuestLog`) |
+| Top right | Button "Menü" (also with a gamepad) |
+| Bottom left | Default thumbstick: left 40 %, lower two thirds. No button of the game stands there |
+| Bottom centre, between thumbstick and action buttons | Heal button, health (red) and stamina (blue, always shown); under it the selected hotbar slot between `<` and `>` |
+| Bottom right | Default jump button; around it attack (gold, the largest, up and left of it), block, dodge, sprint, sneak, and with a staff or spear the special button |
+
+- Every button is at least 44 px. Navy and gold are `UiTheme.kitPalette`; the texts are German for every player (`Loc`, `touch.*` and `quest.*`).
+- The action buttons, the arrows and the quest panel are hidden while a window is open. The Inventory and Crafting buttons at the bottom left are hidden with touch.
+- Below about 600 px width the bottom row reaches into the thumbstick zone instead of the action buttons.
+- Open: Hunger and Thirst (Hardcore only) keep their place at the bottom left, inside the thumbstick zone. The hotbar item name and the windows behind the menu still have English texts.
