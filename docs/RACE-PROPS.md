@@ -73,8 +73,8 @@ blender --background --factory-startup --python-exit-code 1 --python tools/gen/r
 
 `Wire.apply(model, "orc-chest")` names the leaf `LeafLid`, adds the `Hinge` attachment, `HingeSign`, `SlideDistance`, sets `ContainerKind`, `ContainerLabel` (German),
 `Doorway = false`, `ContainerFront` (the front vector in the frame of the model pivot, always set, also for -Z), tags `EldoriaPlacedContainer` (and `EldoriaOpenable` only when there is a leaf) and adds invisible stand-in boxes inside the model (never named `Collider`).
-The piece frame comes from the model's bounding box and the data bounds, so an importer pivot offset does not move the hinge. The server must still register a container in
-`src/server/ContainerAccess.luau` (docs/OPENABLES.md); this tool does not do that.
+The piece frame comes from the model's bounding box and the data bounds, so an importer pivot offset does not move the hinge. The server picks up the tagged model and registers it itself
+(`src/server/PlacedContainers.luau`, docs/OPENABLES.md); this has not been run in Studio with these props.
 
 ## Front direction: UNVERIFIED
 
