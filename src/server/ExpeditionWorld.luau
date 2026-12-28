@@ -44,7 +44,11 @@
 --                                          bandages of the run (RealmRation)
 --   order(basket) -> ids                   realm: delivery order of the loadout
 --   importWeapons, exportWeapons, clearWeapons   realm: the weapon records of that stash
---   firstSuccess?  { onRunStarted, onRunEnded, onLeave }   the starter mission (FirstSuccessWorld); every call is pcall wrapped
+--   firstSuccess?  { bind, onRunStarted, onRunEnded, onLeave, extractPoint }   the starter mission (FirstSuccessWorld);
+--                                          every call is pcall wrapped. bind({ requestExtract, pointChanged }) hands it
+--                                          the one extraction request; onRunEnded(player, outcome, lots) gets the lots
+--                                          of an extraction; extractPoint(player) is an extra point for this player
+--                                          alone (MissionPoint)
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -57,6 +61,7 @@ local HealingUse = require(Eldoria:WaitForChild("HealingUse"))
 local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
 local ExpeditionRun = require(script.Parent.ExpeditionRun)
 local ExpeditionStash = require(script.Parent.ExpeditionStash)
+local MissionPoint = require(script.Parent.MissionPoint)
 local RealmEntry = require(script.Parent.RealmEntry)
 local RealmExit = require(script.Parent.RealmExit)
 local RealmLayout = require(script.Parent.RealmLayout)
@@ -75,12 +80,12 @@ local EXIT_REMOTE_NAME = "RealmExitRequest" -- client -> server: "start" or "can
 local ExpeditionWorld = {}
 
 -- The starter mission hooks must never break a run: a throw is only warned.
-local function mission(deps: any, hook: string, player: any)
+local function mission(deps: any, hook: string, player: any, ...: any)
 	local target = deps.firstSuccess
 	if target == nil then
 		return
 	end
-	local ok, err = pcall(target[hook], player)
+	local ok, err = pcall(target[hook], player, ...)
 	if not ok then
 		warn("[FirstSuccess] " .. hook .. ": " .. tostring(err))
 	end
@@ -495,7 +500,21 @@ function ExpeditionWorld.start(deps: any): Handle
 	for _, point in ipairs(anchors.extraction) do
 		table.insert(list, { point.position.X, point.position.Y, point.position.Z })
 	end
-	local extractPoints = HttpService:JSONEncode(list)
+	local globalPoints = HttpService:JSONEncode(list)
+
+	-- The mission's own point of this player; a throw means no point.
+	local function missionPoint(player: any): MissionPoint.Point?
+		local point, err = MissionPoint.read(deps.firstSuccess, player)
+		if err then
+			warn("[FirstSuccess] extractPoint: " .. err)
+		end
+		return point
+	end
+
+	local function publishedPoints(player: any): string
+		local point = missionPoint(player)
+		return if point then HttpService:JSONEncode(MissionPoint.with(list, point)) else globalPoints
+	end
 
 	local function rootPosition(player: any): Vector3?
 		local character = player.Character
@@ -518,6 +537,7 @@ function ExpeditionWorld.start(deps: any): Handle
 		player:SetAttribute("ExpeditionEndsAt", if info then info.endsAt else nil)
 		player:SetAttribute("ExpeditionChannelEndsAt", if info then info.channelEndsAt else nil)
 		player:SetAttribute("ExpeditionAbortEndsAt", if info then info.abortEndsAt else nil)
+		local extractPoints = publishedPoints(player)
 		player:SetAttribute("ExpeditionExtractPoints", if info then extractPoints else nil)
 	end
 
@@ -594,7 +614,16 @@ function ExpeditionWorld.start(deps: any): Handle
 			wornItems = deps.wornItems,
 			inRange = function(player: any): boolean
 				local position = rootPosition(player)
-				return position ~= nil and anchors.inRange(position)
+				if position == nil then
+					return false
+				end
+				return anchors.inRange(position)
+					or MissionPoint.inRange(
+						missionPoint(player),
+						position.X,
+						position.Z,
+						Config.EXTRACT_RADIUS_STUDS
+					)
 			end,
 			kill = function(player: any)
 				local humanoid = humanoidOf(player)
@@ -649,7 +678,8 @@ function ExpeditionWorld.start(deps: any): Handle
 				end
 				publish(player)
 				if kind == "extracted" or kind == "dead" or kind == "aborted" then
-					mission(deps, "onRunEnded", player)
+					local lots = if kind == "extracted" and type(data) == "table" then data.lots else nil
+					mission(deps, "onRunEnded", player, kind, lots)
 				end
 				if returns and (kind == "extracted" or kind == "dead" or kind == "aborted") then
 					returns.runEnded(player, if kind == "dead" then data.runId else nil)
@@ -672,6 +702,12 @@ function ExpeditionWorld.start(deps: any): Handle
 		publish(player)
 	end
 
+	-- The one request of every extraction prompt, the mission's included.
+	local function requestExtract(player: any)
+		refuse(player, controller:requestExtract(player))
+	end
+	mission(deps, "bind", { requestExtract = requestExtract, pointChanged = publish })
+
 	local created: { Instance } = {}
 
 	local function makePrompt(parent: Instance, action: string, object: string, onTrigger: (any) -> ())
@@ -692,9 +728,7 @@ function ExpeditionWorld.start(deps: any): Handle
 		end)
 	end
 	for _, parent in ipairs(anchors.promptParents()) do
-		makePrompt(parent, "Extract", "Extraction point", function(player)
-			refuse(player, controller:requestExtract(player))
-		end)
+		makePrompt(parent, "Extract", "Extraction point", requestExtract)
 		if parent:IsA("Attachment") then
 			table.insert(created, parent) -- made for this prompt, removed with it
 		end

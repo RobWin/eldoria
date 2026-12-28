@@ -34,12 +34,15 @@
 	and the character attribute EldoriaAppearanceRev (bumped last in EldoriaRaceSystem applyRace).
 	A character that wears a figure (attribute EldoriaFigure) shows only the offhand slot: the armor primitives do not fit
 	the figure, the shield stays because ShieldWatch reads Armor_offhand.
-	Kit head: the one exception is the head slot of a dwarf in the uploaded kit (EldoriaFigure == "kit_dwarf") with a
+	Head on a figure: two figures also show the head slot. The Robelior man (EldoriaFigure == "kit_human_m_robelior") wears
+	the armor primitives of the item, sized from his real Head and with rounded balls (a Ball part is only as wide as its
+	smallest axis and would vanish in the skull); while it is worn his hairstyle layers are hidden like the topknot below.
+	Kit head: the other one is the head slot of a dwarf in the uploaded kit (EldoriaFigure == "kit_dwarf") with a
 	kit passed in: kit.headgear(itemId) gives the kit headgear layers of that item (IronHelm = dwarf_helm, LeatherCap =
 	miner_cap; KitHeadgear), built by CharacterKitWear.buildLayer and welded to the kit's Head inside Model Armor_head
 	(Slot, ItemId, EldoriaArmorVisual like every armor visual, so the inventory portrait picks it up). An unmapped head
 	item stays hidden. While it is worn the cosmetic topknot (kit layers with attribute Slot = "headgear" in the folder
-	CharacterKitLayers) is hidden by Transparency = 1 with the same EldoriaHiddenBy / EldoriaPrevTransparency attributes
+	CharacterKitLayers; HEAD_LAYERS) is hidden by Transparency = 1 with the same EldoriaHiddenBy / EldoriaPrevTransparency attributes
 	and restored on the next rebuild; a kit re-wear creates new layers and the next rebuild hides them again.
 	A character without a Parent stays dirty and retries ONCE through a single AncestryChanged handler.
 All connections are disconnected on CharacterRemoving / Destroying, PlayerRemoving and destroy().
@@ -70,7 +73,15 @@ local SHAPES: { [string]: boolean } = { Block = true, Ball = true, Cylinder = tr
 
 local FOLDER_NAME = "EldoriaArmor"
 local KIT_FIGURE = "kit_dwarf" -- EldoriaFigure of a dwarf in the uploaded kit (EldoriaRaceSystem wearFigure)
+local ROBELIOR_FIGURE = "kit_human_m_robelior" -- EldoriaFigure of the Robelior male human
 local KIT_LAYERS = "CharacterKitLayers" -- Folder of CharacterKitWear
+-- [EldoriaFigure] = attribute Slot of the kit layers that a worn head item hides.
+local HEAD_LAYERS: { [string]: { [string]: boolean } } = {
+	[KIT_FIGURE] = { headgear = true },
+	[ROBELIOR_FIGURE] = { headgear = true, hairstyle = true },
+}
+-- Every slot of HEAD_LAYERS: a restore does not depend on the figure worn now.
+local ALL_HEAD_LAYERS: { [string]: boolean } = { headgear = true, hairstyle = true }
 local MIN_SIZE = 0.05
 -- The default R15 forearm: a figure's thinner arm must not shrink the shield.
 local SHIELD_REFERENCE = { x = 1.001, y = 1.118, z = 1.002 }
@@ -101,13 +112,13 @@ local function hideablePieces(character: any, defs: any): { any }
 	return pieces
 end
 
--- The cosmetic kit headgear (topknot): parts of the worn kit with attribute Slot = "headgear".
-local function kitHeadgearParts(character: any): { any }
+-- Parts of the worn kit whose attribute Slot is one of `slots`: the cosmetic headgear (topknot) and the hairstyle.
+local function kitHeadParts(character: any, slots: { [string]: boolean }): { any }
 	local parts = {}
 	local folder = character:FindFirstChild(KIT_LAYERS)
 	if folder ~= nil then
 		for _, child in folder:GetChildren() do
-			if child:IsA("BasePart") and child:GetAttribute("Slot") == "headgear" then
+			if child:IsA("BasePart") and slots[child:GetAttribute("Slot") or ""] then
 				table.insert(parts, child)
 			end
 		end
@@ -132,14 +143,14 @@ local function hidePart(part: any, bySlot: string)
 	part.Transparency = 1
 end
 
--- Undo every hide of this applier (any hideable piece or kit headgear part carrying EldoriaHiddenBy).
+-- Undo every hide of this applier (any hideable piece or kit head layer carrying EldoriaHiddenBy).
 local function restoreHidden(character: any, defs: any)
 	for _, piece in hideablePieces(character, defs) do
 		for _, part in piece.parts do
 			restorePart(part)
 		end
 	end
-	for _, part in kitHeadgearParts(character) do
+	for _, part in kitHeadParts(character, ALL_HEAD_LAYERS) do
 		restorePart(part)
 	end
 end
@@ -176,7 +187,15 @@ local function buildMesh(character: any, item: any, defs: any, meshOf: any, mode
 end
 
 -- sizeFrom: limb size for the part sizes instead of the real limb's; offsets always follow the real limb.
-local function buildSlot(character: any, item: any, defs: any, sizeFrom: any?, meshOf: any): any
+-- ellipsoids: a Ball fills its whole size, through a sphere mesh; else it is a sphere of its smallest axis.
+local function buildSlot(
+	character: any,
+	item: any,
+	defs: any,
+	sizeFrom: any?,
+	meshOf: any,
+	ellipsoids: boolean?
+): any
 	local model = Instance.new("Model")
 	model.Name = "Armor_" .. item.slot
 	model:SetAttribute("Slot", item.slot)
@@ -216,7 +235,14 @@ local function buildSlot(character: any, item: any, defs: any, sizeFrom: any?, m
 			then
 				local part = Instance.new("Part")
 				part.Name = "ArmorPart" .. i
-				part.Shape = (Enum.PartType :: any)[p.shape]
+				if ellipsoids and p.shape == "Ball" then
+					part.Shape = Enum.PartType.Block
+					local sphere = Instance.new("SpecialMesh")
+					sphere.MeshType = Enum.MeshType.Sphere
+					sphere.Parent = part
+				else
+					part.Shape = (Enum.PartType :: any)[p.shape]
+				end
 				part.Size =
 					Vector3.new(math.max(sx, MIN_SIZE), math.max(sy, MIN_SIZE), math.max(sz, MIN_SIZE))
 				part.Color = color
@@ -306,22 +332,24 @@ function EquipmentVisuals.apply(
 	folder.Name = FOLDER_NAME
 	local figureId = character:GetAttribute("EldoriaFigure")
 	local figure = figureId ~= nil
-	local kitHelm = false
+	local headWorn = false
 	local shieldSize = Vector3.new(SHIELD_REFERENCE.x, SHIELD_REFERENCE.y, SHIELD_REFERENCE.z)
 	for i, item in result.build do
 		if i > defs.MAX_SLOTS then
 			break
 		end
 		if figure and item.slot ~= "offhand" then
-			-- Only the head item of a kit dwarf shows (kit headgear); every other slot stays hidden on a figure.
-			local model = if item.slot == "head"
-					and figureId == KIT_FIGURE
-					and kit ~= nil
-				then buildKitHead(character, item, defs, kit)
-				else nil
-			if model ~= nil then
+			-- Only the head item of a kit dwarf (kit headgear) and of the Robelior man (primitives) shows; every other
+			-- slot stays hidden on a figure.
+			local model = nil
+			if item.slot == "head" and figureId == KIT_FIGURE and kit ~= nil then
+				model = buildKitHead(character, item, defs, kit)
+			elseif item.slot == "head" and figureId == ROBELIOR_FIGURE then
+				model = buildSlot(character, item, defs, nil, meshOf, true)
+			end
+			if model ~= nil and #model:GetChildren() > 0 then
 				model.Parent = folder
-				kitHelm = true
+				headWorn = true
 			end
 			continue
 		end
@@ -347,8 +375,8 @@ function EquipmentVisuals.apply(
 			end
 		end
 	end
-	if kitHelm then
-		for _, part in kitHeadgearParts(character) do
+	if headWorn then
+		for _, part in kitHeadParts(character, HEAD_LAYERS[figureId]) do
 			hidePart(part, "head")
 		end
 	end

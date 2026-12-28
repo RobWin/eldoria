@@ -219,7 +219,7 @@ Human modular parts (uploaded 2026-12-26; the look choice of Human players, load
 
 Studio: `LoadAsset` showed all meshes of both. Not placed, not walk-tested; the figures in the game are UNVERIFIED.
 
-Bandit modular parts (2026-12-26; the figures of `Bandit` enemies and the Bandit Captain, loaded by `FigureLibrary.ENEMY_KITS`; own work,
+Bandit modular parts (2026-12-26; no longer loaded since 2026-12-28: `Bandit` enemies and the Bandit Captain wear the Robelior human kit; own work,
 `tools/gen/characters/export_bandit_kit.py`, local export `assets/export/bandit-kit-v1/kit_bandit.glb`; `src/server/KitManifestBandit.luau`):
 
 | Upload | Type | Asset id | Moderation | SHA-256 |
@@ -453,7 +453,7 @@ Studio: v4 `LoadAsset` probe in a local disposable place on 2026-12-28 (name, cr
 
 ## Robelior human kit (male, modular)
 
-Two asset generations. `FigureLibrary` (`ROBELIOR_BASE_ASSET_ID`, `ROBELIOR_KNIGHT_ASSET_ID`) loads the v4 pair; the male Human wears them, falling back to `kit_human_m`.
+Two asset generations. `FigureLibrary` (`ROBELIOR_BASE_ASSET_ID`, `ROBELIOR_KNIGHT_ASSET_ID`) loads the v4 pair; the male Human wears them, falling back to `kit_human_m`. `Bandit` enemies and the Bandit Captain wear the same loaded kit with a dark brown outfit tint, falling back to the `CreatureFactory` figure.
 
 | Upload | Type | Asset id | Moderation | sha256 | Status |
 |---|---|---|---|---|---|
