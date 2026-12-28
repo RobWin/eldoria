@@ -64,6 +64,7 @@ local DodgeRules = require(Eldoria:WaitForChild("DodgeRules"))
 local BlockRules = require(Eldoria:WaitForChild("BlockRules"))
 local DirectionalMeleeConfig = require(Eldoria:WaitForChild("DirectionalMeleeConfig"))
 local DirectionalMeleeRules = require(Eldoria:WaitForChild("DirectionalMeleeRules"))
+local ComboRules = require(Eldoria:WaitForChild("ComboRules"))
 local HitReaction = require(Eldoria:WaitForChild("HitReaction"))
 local FirstSuccessConfig = require(Eldoria:WaitForChild("FirstSuccessConfig"))
 
@@ -491,6 +492,16 @@ local function directionalCombat()
 			local kind, seconds = HitReaction.ofMob(shoved)
 			publishReaction(model, kind, seconds, from)
 		end,
+		-- The three-hit combo. Movement starts after Combat; before that nobody can pay.
+		combo = {
+			rules = ComboRules,
+			canPay = function(player)
+				return movementSystem ~= nil and movementSystem.canSpend(player, ComboRules.ENERGY)
+			end,
+			pay = function(player)
+				return movementSystem ~= nil and movementSystem.spend(player, ComboRules.ENERGY)
+			end,
+		},
 	}
 end
 
@@ -505,7 +516,7 @@ end
 	  Combat.start({ bow = ..., owns = ..., throw = ... })  -- systems/Combat.luau Combat.start: CombatSwing and
 	                                                        CombatResult; the bow and throw remotes only in Studio
 	                                                        (BowConfig, SC-03), never in a live server; MeleeIntent
-	                                                        only with the prototype switch (directionalCombat)
+	                                                        and ComboIntent only with the prototype switch (directionalCombat)
 
 	SurvivorCore has no damage hook (foundation/Hooks.luau:60), so the port replaces Mobs.damage on
 	the shared module table with Adapter.wrapDamage (pure, idempotent; done in the port, the vendor
@@ -580,10 +591,12 @@ function Port.startCombat()
 				"SurvivorCore ranged remote does not match the bow switch (SC-03): " .. name
 			)
 		end
-		assert(
-			(combatRemotes ~= nil and combatRemotes:FindFirstChild("MeleeIntent") ~= nil) == directionalMelee,
-			"SurvivorCore MeleeIntent remote does not match the directional melee switch"
-		)
+		for _, name in ipairs({ "MeleeIntent", "ComboIntent" }) do
+			assert(
+				(combatRemotes ~= nil and combatRemotes:FindFirstChild(name) ~= nil) == directionalMelee,
+				"SurvivorCore " .. name .. " remote does not match the directional melee switch"
+			)
+		end
 
 		-- RigStyle "Parts", "Body" and "Clips" creatures animate on the client; tell clients when an attack starts. Every enemy
 		-- has a wind-up (EnemyAttackProfiles), so the stamp is set at wind-up start ('mob:windup') and
@@ -742,10 +755,10 @@ function Port.onCombatHit(fn)
 end
 
 -- Knockback of an enemy (vendor Mobs.push); nothing happens for anything else or before Port.startCombat succeeded.
--- True only when the enemy really was pushed.
-function Port.pushEnemy(model, from, studs)
+-- True only when the enemy really was pushed. force = true: also within its immunity after the last push.
+function Port.pushEnemy(model, from, studs, force)
 	if combatStarted and Mobs ~= nil then
-		return Mobs.push(model, from, studs) == true
+		return Mobs.push(model, from, studs, force) == true
 	end
 	return false
 end

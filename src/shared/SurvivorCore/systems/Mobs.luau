@@ -44,7 +44,8 @@ local MOB_TAG = "Mob"
 local BOUND_ATTR = "_MobBound"
 local started = false
 local schedulerRunning = false
--- { adopt(model, mind), step(model), struck(model, source), push(model, from, studs), forget(model, died) }; see Mobs.setBrain.
+-- { adopt(model, mind), step(model), struck(model, source), push(model, from, studs, force?), interrupt(model, seconds),
+-- forget(model, died) }; see Mobs.setBrain.
 local brain: any = nil
 
 -- Asks the brain and returns its answer. A mistake in it must never stop a hit, a death or the loot after it: nil then.
@@ -756,12 +757,33 @@ end
 
 -- Pushes a living hostile mob away from a point (Eldoria knockback). Whether and how far is the brain's decision; other
 -- mobs have no brain and stay where they are. True only when it really was pushed; a mistake of the brain is false.
-function Mobs.push(model: Model, from: Vector3, studs: number): boolean
+-- force = true: also within the immunity after the last push (last blow of a combo).
+function Mobs.push(model: Model, from: Vector3, studs: number, force: boolean?): boolean
 	local s = activeMobs[model]
 	if not s or s.dead or s.faction ~= "hostile" or s.humanoid.Health <= 0 then
 		return false
 	end
-	return think("push", model, from, studs) == true
+	return think("push", model, from, studs, force == true) == true
+end
+
+-- Breaks off what a living hostile mob is doing and holds it for `seconds` (a blow of a player's combo, directional melee
+-- prototype). The brain decides; a boss is never interrupted, and mobs without a brain are not held. A wind-up never
+-- lands then, and AttackCancelStamp (server time) tells the clients to drop every blow stamped up to it. AttackStamp
+-- stays: changing it would show and sound like a new blow.
+function Mobs.interrupt(model: Model, seconds: number): boolean
+	local s = activeMobs[model]
+	if not s or s.dead or s.faction ~= "hostile" or s.humanoid.Health <= 0 then
+		return false
+	end
+	if think("interrupt", model, seconds) ~= true then
+		return false
+	end
+	cancelWindup(s)
+	for _, name in { "AttackWindup", "AttackMove", "AttackDirection", "AttackDirectionStamp" } do
+		model:SetAttribute(name, nil)
+	end
+	model:SetAttribute("AttackCancelStamp", Workspace:GetServerTimeNow())
+	return true
 end
 
 -- True if an instance is (part of) a live engine mob — used by Combat target selection.

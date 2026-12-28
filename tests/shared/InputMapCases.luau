@@ -23,6 +23,7 @@ local KEYBOARD = {
 	dodge = "V",
 	throwSpear = "X",
 	castSpell = "Q",
+	combo = "Z",
 	nextSpell = "T",
 	hotbar1 = "One",
 	hotbar2 = "Two",
@@ -51,6 +52,7 @@ local GAMEPAD = {
 	stance = "ButtonR3",
 	dodge = "ButtonB",
 	special = "DPadUp",
+	combo = "ButtonX",
 	nextSpell = "DPadRight",
 	bowDraw = "ButtonR2",
 	hotbarPrevious = "ButtonL1",
@@ -369,7 +371,7 @@ local cases: { Case } = {
 				eq(s.map.get(action.name), action, "get")
 				seen += 1
 			end
-			eq(seen, 36, "actions")
+			eq(seen, 37, "actions")
 			eq(s.map.get("attack").touch, true, "attack is for the touch button only")
 			eq(s.map.get("nothing"), nil, "unknown")
 			eq(
@@ -439,7 +441,22 @@ local cases: { Case } = {
 			eq(
 				problems({ name = map.USE_ACTION, context = map.GAMEPLAY, gamepad = "ButtonX" }),
 				"useOrInventory uses ButtonX",
-				"X stays free"
+				"X is for the combo only"
+			)
+			eq(
+				problems({ name = map.COMBO_ACTION, context = map.GAMEPLAY, gamepad = "ButtonX" }),
+				"",
+				"combo"
+			)
+			eq(
+				problems({ name = map.COMBO_ACTION, context = map.MENUS, gamepad = "ButtonX" }),
+				"combo uses ButtonX",
+				"only in Gameplay"
+			)
+			eq(
+				problems({ name = map.COMBO_ACTION, context = map.GAMEPLAY, gamepad = "ButtonY" }),
+				"combo uses ButtonY",
+				"only X"
 			)
 			eq(
 				problems({ name = "a", context = map.ITEMS, gamepad = "ButtonA" }),

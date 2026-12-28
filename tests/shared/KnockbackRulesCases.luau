@@ -36,8 +36,8 @@ local function hook(s: any): (any) -> { any }
 				table.insert(registered, fn)
 				return true
 			end,
-			pushEnemy = function(victim: any, from: any, studs: any)
-				table.insert(pushes, { victim = victim, from = from, studs = studs })
+			pushEnemy = function(victim: any, from: any, studs: any, force: any)
+				table.insert(pushes, { victim = victim, from = from, studs = studs, force = force })
 				return victim == "goblin"
 			end,
 		},
@@ -132,6 +132,15 @@ local cases: { Case } = {
 				hit(seen)
 				expect(seen.shoved == (victim == "goblin"), "Combat learns whether it was pushed")
 			end
+			expect(swing[1].force == false, "an ordinary hit respects the immunity")
+			for step = 1, 3 do
+				local blow = ctx("SwordHumanArming", "melee", 5)
+				blow.comboStep, blow.comboLast = step, step == 3
+				local pushes = hit(blow)
+				expect(#pushes == (if step == 3 then 1 else 0), "combo blow " .. step)
+				expect(step < 3 or (pushes[1].force == true and pushes[1].studs == 2), "the last one always")
+				expect(blow.shoved == (if step == 3 then true else nil), "shoved " .. step)
+			end
 			expect(hit(ctx("SpearHuman", "throw", 5))[1].studs == 3, "thrown spear")
 			expect(hit(ctx("SpearHuman", "melee", 5))[1].studs == 2, "spear thrust")
 			expect(hit(ctx("HammerOrcMaul", "melee", 5))[1].studs == 4, "hammer")
@@ -214,14 +223,18 @@ local cases: { Case } = {
 			end
 			local wear = string.find(server, "weaponStore.wearHit(ctx)", 1, true) :: number
 			expect(wear < string.find(server, block, 1, true) :: number, "after the wear hook")
-			expect(has(port, "function Port.pushEnemy(model, from, studs)"), "port")
-			expect(has(port, "return Mobs.push(model, from, studs) == true"), "port to Mobs")
-			expect(has(mobs, 'think("push", model, from, studs)'), "through think")
+			expect(has(port, "function Port.pushEnemy(model, from, studs, force)"), "port")
+			expect(has(port, "return Mobs.push(model, from, studs, force) == true"), "port to Mobs")
+			expect(has(mobs, 'think("push", model, from, studs, force == true)'), "through think")
 			expect(has(mobs, "function Mobs.damage(model: Model, amount: number, source: Player?): boolean"))
 			local host = s.read("src/server/EnemyHost.luau")
 			expect(
-				has(host, "push = function(model: Model, from: Vector3, studs: number): boolean")
-					and has(host, "return brain.push(model, plain(from), studs)"),
+				has(
+					host,
+					"push = function(model: Model, from: Vector3, studs: number, force: boolean?): boolean"
+				)
+					and has(host, "return brain.push(model, plain(from), studs, force)")
+					and has(host, "interrupt = brain.interrupt,"),
 				"the host exposes it"
 			)
 			for _, word in ipairs({ "ApplyImpulse", "LinearVelocity.new", '"LinearVelocity"' }) do

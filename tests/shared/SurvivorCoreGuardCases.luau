@@ -1626,8 +1626,8 @@ local cases: { Case } = {
 			assert(not string.find(dodge, 'Energy", %+', 1, false), "dodge never refunds Energy")
 			local _, adjusts = string.gsub(vendor, "SurvivalStats%.adjust%(", "")
 			assert(
-				adjusts == 5,
-				"Energy writes: jump, sprint drain, regen, dodge, blocked hit; got " .. adjusts
+				adjusts == 6,
+				"Energy writes: jump, sprint drain, regen, dodge, blocked hit, combo spend; got " .. adjusts
 			)
 			local setupDodge = section("local function setupCharacter(", "\nend\n")
 			assert(

@@ -12,6 +12,7 @@
 	           Armed humanoids also swing the weapon arm: Motor6Ds "WeaponArm" (shoulder) and "WeaponWrist"
 	           (item weapon in the fist), angles from CreatureCue.SampleArm, one write each per frame.
 	Both show the move of the enemy (AttackMove: CreatureMoves); wind-up and move are read once, when the stamp changes.
+	AttackCancelStamp (Mobs.interrupt) at or after the stamp ends the blow; its pose fades out.
 	Motor6D.Transform does not replicate, so every client drives it locally from the replicated state.
 	One RunService.PreSimulation connection writes the Transforms (the Animator also writes them).
 	Presentation only; the server stays authoritative. Runtime behaviour is UNVERIFIED in Studio.
@@ -70,6 +71,7 @@ type State = {
 	motionOut: CreatureMotion.Cue,
 	-- The blow it shows, as it was when AttackStamp changed, and what was shown just before (CreatureMoves.Mix).
 	stamp: number?,
+	cancelled: boolean, -- this blow was broken off (AttackCancelStamp)
 	stampSeen: number,
 	windup: any,
 	move: any,
@@ -278,6 +280,7 @@ local function track(child: Instance)
 		),
 		motionOut = { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0 },
 		stamp = nil,
+		cancelled = false,
 		stampSeen = -math.huge,
 		windup = nil,
 		move = nil,
@@ -310,8 +313,20 @@ local function watch(child: Instance)
 	end
 end
 
+-- What is shown now, for the change to something else without a jump.
+local function keepShown(state: State, now: number)
+	state.stampSeen = now
+	for key, value in pairs(state.cue :: any) do
+		state.fromCue[key] = value
+	end
+	for key, value in pairs(state.arm) do
+		state.fromArm[key] = value
+	end
+	CreatureMoves.CopyPose(state.pose, state.fromPose)
+end
+
 -- Notices a new blow and keeps what is shown now, so the new one takes over without a jump. Returns the seconds since
--- the blow began (nil = never) and the share of the new blow.
+-- the blow began (nil = never, or it was broken off) and the share of the new blow or of the pose without one.
 local function latchBlow(state: State, now: number): (number?, number)
 	local model = state.model
 	local stamp = model:GetAttribute("AttackStamp")
@@ -320,16 +335,19 @@ local function latchBlow(state: State, now: number): (number?, number)
 	end
 	if stamp ~= state.stamp then
 		state.stamp = stamp
-		state.stampSeen = now
+		state.cancelled = false
 		state.windup = model:GetAttribute("AttackWindup")
 		state.move = model:GetAttribute("AttackMove")
-		for key, value in pairs(state.cue :: any) do
-			state.fromCue[key] = value
+		keepShown(state, now)
+	end
+	local cancel = model:GetAttribute("AttackCancelStamp")
+	if type(cancel) == "number" and cancel >= stamp then
+		if not state.cancelled then
+			state.cancelled = true
+			state.windup, state.move = nil, nil
+			keepShown(state, now)
 		end
-		for key, value in pairs(state.arm) do
-			state.fromArm[key] = value
-		end
-		CreatureMoves.CopyPose(state.pose, state.fromPose)
+		return nil, CreatureMoves.RestartWeight(now - state.stampSeen)
 	end
 	return now - stamp, CreatureMoves.RestartWeight(now - state.stampSeen)
 end
@@ -397,6 +415,12 @@ local function stepBody(state: State, root: BasePart, cameraPos: Vector3?, now: 
 	arm.shoulder, arm.wrist, arm.yaw = shoulder, wrist, yaw
 	if attackCue then
 		CreatureMoves.Mix(arm, state.fromArm, share)
+	elseif state.cancelled and share < 1 then
+		-- Broken off: what was shown fades out. `arm` holds zeros here, the cue is set to them first.
+		CreatureMoves.Mix(state.cue :: any, {}, 0)
+		CreatureMoves.Mix(state.cue :: any, state.fromCue, share)
+		CreatureMoves.Mix(arm, state.fromArm, share)
+		attackCue = state.cue
 	else
 		CreatureMoves.Mix(state.cue :: any, {}, 0)
 	end

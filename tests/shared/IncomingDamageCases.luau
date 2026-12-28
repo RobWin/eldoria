@@ -76,7 +76,7 @@ local cases: { Case } = {
 			local combat = s.read(COMBAT)
 			expect(count(combat, "local attackerRoot = playerRoot(attacker)") == 1, "Combat attacker root")
 			expect(
-				count(combat, "IncomingDamage.apply(victim, damage, source, from, direction)") == 1,
+				count(combat, "IncomingDamage.apply(victim, damage, source, from, direction, nil, tier)") == 1,
 				"Combat"
 			)
 		end,
