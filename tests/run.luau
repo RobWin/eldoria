@@ -1196,6 +1196,8 @@ for _, name in ipairs({
 	"GameMode",
 	"HealingUse",
 	"HudRules",
+	"ItemIconImages",
+	"ItemIcons",
 	"QuestDefs",
 	"SlotKinds",
 	"UiLayout",

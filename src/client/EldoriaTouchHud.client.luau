@@ -270,12 +270,12 @@ objective.BackgroundColor3 = WINDOW
 objective.BackgroundTransparency = 0.2
 decorate(objective, UDim.new(0, 8), 1.5)
 objective.Parent = hud
-local questName = newLabel(objective, "QuestName", 14, GOLD)
-local questGoal = newLabel(objective, "Goal", 12, TEXT)
+local questName = newLabel(objective, "QuestName", 11, GOLD)
+local questGoal = newLabel(objective, "Goal", 10, TEXT)
 for index, label in ipairs({ questName, questGoal }) do
 	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.Position = UDim2.fromOffset(10, 4 + (index - 1) * 20)
-	label.Size = UDim2.new(1, -20, 0, 18)
+	label.Position = UDim2.fromOffset(8, 3 + (index - 1) * 15)
+	label.Size = UDim2.new(1, -16, 0, 15)
 end
 
 local function showQuest()

@@ -45,7 +45,7 @@ buttons; places and sizes are in [HUD-DESIGN](HUD-DESIGN.md#7-touch-hud). Thumbs
 | Rolle, Ducken | `dodge`, `stance` | tap |
 | Zauber or Wurf, Weiter | `special`, `nextSpell` | only with a staff (both) or a throwable spear (Wurf) |
 | Heilen | `quickHeal` | tap; shows the number of healing items or the cooldown |
-| < and > beside the hotbar slot | `hotbarPrevious`, `hotbarNext` | tap; only the selected slot is shown |
+| Weapon button (short name of the held item, "Waffe" with an empty hand) | `hotbarNext` | tap draws the next worn weapon or tool; empty slots and the slots 4 and 5 are skipped. No button for `hotbarPrevious` and none to put the weapon away |
 | Menü (also with a gamepad) | list: Inventar, Handwerk, Karte, Quests, Charakter, Erfolge, Verlassen | `trigger`; entries without a listener in this place are left out |
 
 - **A tap on the world still swings a melee weapon.** The engine activates the held Tool for it (`Tool.Activated`), and this is kept on

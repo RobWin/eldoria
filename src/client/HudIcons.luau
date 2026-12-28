@@ -1,7 +1,7 @@
 --[[
 	Eldoria HUD icons (client presentation, ModuleScript). Small vector-style icons drawn from Frames,
 	no uploaded assets and no font glyphs (glyph coverage of Roblox fonts is unconfirmed).
-	heart(parent, size, rgb) and foot(parent, size, rgb) return the square container (anchored top-left,
+	heart, foot and bolt (parent, size, rgb) return the square container (anchored top-left,
 	caller positions it). Item-style icons (food, flask) come from UiKit.drawIcon.
 ]]
 
@@ -59,6 +59,16 @@ function HudIcons.foot(parent: Instance, size: number, rgb: { number }): Frame
 	part(c, 0.28, 0.2, 0.17, 0.17, color, true) -- toes
 	part(c, 0.5, 0.12, 0.17, 0.17, color, true)
 	part(c, 0.72, 0.2, 0.17, 0.17, color, true)
+	return c
+end
+
+function HudIcons.bolt(parent: Instance, size: number, rgb: { number }): Frame
+	local c = container(parent, size)
+	c.Name = "BoltIcon"
+	local color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+	part(c, 0.57, 0.28, 0.22, 0.56, color, false, 28)
+	part(c, 0.5, 0.5, 0.6, 0.18, color, false, 12)
+	part(c, 0.43, 0.72, 0.22, 0.56, color, false, 28)
 	return c
 end
 

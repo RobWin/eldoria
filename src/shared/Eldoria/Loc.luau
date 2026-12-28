@@ -64,6 +64,7 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["touch.sprint"] = { en = "Sprint", de = "Sprint" },
 	["touch.dodge"] = { en = "Roll", de = "Rolle" },
 	["touch.sneak"] = { en = "Sneak", de = "Ducken" },
+	["touch.weapon"] = { en = "Weapon", de = "Waffe" },
 	["touch.heal"] = { en = "Heal", de = "Heilen" },
 	["touch.cast"] = { en = "Cast", de = "Zauber" },
 	["touch.throw"] = { en = "Throw", de = "Wurf" },

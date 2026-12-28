@@ -8,10 +8,14 @@ type Case = { name: string, run: (any) -> () }
 local kit = (require("./BowClientCases") :: any).kit
 
 local HUD = "src/client/EldoriaTouchHud.client.luau"
-local PHONES = { { 844, 390 }, { 750, 369 }, { 667, 375 }, { 640, 360 }, { 932, 430 } }
+local PHONES = { { 844, 390 }, { 750, 369 }, { 667, 375 }, { 640, 360 }, { 932, 430 }, { 568, 320 } }
 local TABLETS = { { 1024, 768 }, { 1180, 820 } }
 local TOP_BAR = 58 -- GuiService inset of the current Roblox top bar: default-inset GUIs start there
 local COMPASS_WIDTH, COMPASS_BOTTOM = 520, 68 -- NavigationCompass
+
+-- Only shown, never touched: may lie on the thumbstick zone (all but the mission card only below TOUCH_NARROW).
+local DISPLAY: { [string]: boolean } =
+	{ mission = true, vitals = true, health = true, stamina = true, healingUse = true, spellName = true }
 
 local function has(text: string, needle: string): boolean
 	return string.find(text, needle, 1, true) ~= nil
@@ -21,16 +25,20 @@ local function overlap(a: any, b: any): boolean
 	return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
 end
 
--- The real HUD in the fake client world: touch mode, 844x390, a living character. hud.button(name), hud.menu(name).
-local function newHud(s: any): (any, any)
-	local world = kit.newWorld(s.world)
-	local env = world.environment
+local function addUDim(env: any)
 	env.UDim = env.UDim
 		or {
 			new = function(scale: number, offset: number): any
 				return { Scale = scale, Offset = offset }
 			end,
 		}
+end
+
+-- The real HUD in the fake client world: touch mode, 844x390, a living character. hud.button(name), hud.menu(name).
+local function newHud(s: any): (any, any)
+	local world = kit.newWorld(s.world)
+	local env = world.environment
+	addUDim(env)
 	env.task.spawn = function(fn: any, ...: any)
 		fn(...)
 	end
@@ -96,6 +104,7 @@ end
 local function newSprint(s: any): (any, any, any)
 	local world = kit.newWorld(s.world)
 	local env = world.environment
+	addUDim(env)
 	local now = 0
 	env.os = {
 		clock = function(): number
@@ -128,6 +137,46 @@ local function newSprint(s: any): (any, any, any)
 	return world, bar, wait
 end
 
+-- One more client script of the bottom row in the fake world, mouse and keyboard, 844x390. Returns world and its GUI.
+local function newRow(s: any, script: string, guiName: string, kitLoads: boolean): (any, any)
+	local world = kit.newWorld(s.world)
+	local env = world.environment
+	addUDim(env)
+	env.task.spawn = function(fn: any, ...: any)
+		if kitLoads then
+			fn(...)
+		end
+	end
+	local new = env.Instance.new
+	env.Instance.new = function(class: string): any
+		local inst = new(class)
+		if class == "ScreenGui" then
+			inst.AbsoluteSize = { X = 844, Y = 390 }
+		elseif inst.Visible == nil then
+			inst.Visible = true
+		end
+		return inst
+	end
+	world.services.StarterGui = { SetCoreGuiEnabled = function() end }
+	world.services.GuiService = world.controls.gui
+	local remotes = world.instance("Folder", "HotbarRemotes")
+	for _, name in ipairs({ "SelectSlot", "CycleSlot", "RequestState", "HotbarState" }) do
+		world.instance("RemoteEvent", name).Parent = remotes
+	end
+	remotes.Parent = world.storage.Eldoria
+	world.hotbarState = remotes:FindFirstChild("HotbarState")
+	world.loadScript("UiKit", "src/client/UiKit.luau")
+	world.loadScript("HudIcons", "src/client/HudIcons.luau")
+	world.spawn(world.player)
+	world.controls.prefer("KeyboardAndMouse")
+	local humanoid = world.player.Character:FindFirstChild("Humanoid")
+	humanoid.MaxHealth = 120
+	humanoid.HealthChanged = s.world.fakes.newSignal()
+	world.workspace.CurrentCamera.GetPropertyChangedSignal = s.world.fakes.newSignal
+	world.run("src/client/" .. script .. ".client.luau")
+	return world, world.player:FindFirstChild("PlayerGui"):FindFirstChild(guiName)
+end
+
 local function fillColor(bar: any): string
 	return tostring(bar:FindFirstChild("Fill").BackgroundColor3)
 end
@@ -145,13 +194,19 @@ local cases: { Case } = {
 			assert(bar.Visible, "touch: always shown")
 			local rect = s.layout.touchHud(844, 390).stamina
 			assert(
-				bar.Position.X.Offset == rect.x + s.layout.ICON_COL and bar.Position.Y.Offset == rect.y,
+				bar.Position.X.Offset == rect.x + s.layout.TOUCH_ICON_COL and bar.Position.Y.Offset == rect.y,
 				"touch place"
 			)
 			assert(fillColor(bar) ~= energy, "touch: blue")
+			assert(bar:FindFirstChild("Value").Text == "100/100", "touch: amount")
+			assert(not bar:FindFirstChild("Label").Visible, "touch: no word")
 			world.controls.prefer("KeyboardAndMouse")
 			assert(not bar.Visible, "back to the mouse: still hidden, not re-shown by the mode change")
 			assert(fillColor(bar) == energy, "mouse colour again")
+			assert(
+				bar:FindFirstChild("Value").Text == "100%" and bar:FindFirstChild("Label").Visible,
+				"mouse text"
+			)
 			assert(bar.Position.X.Offset == s.layout.HUD_LEFT + s.layout.ICON_COL, "mouse place")
 			world.player:SetAttribute("Energy", 10)
 			assert(bar.Visible, "an energy change shows it")
@@ -160,6 +215,63 @@ local cases: { Case } = {
 			assert(fillColor(bar) == low, "low stays red on touch")
 			world.controls.prefer("KeyboardAndMouse")
 			assert(fillColor(bar) == low, "and on the mouse")
+		end,
+	},
+	{
+		name = "touch vitals: the health bar moves into the slim panel with its maximum and back",
+		run = function(s)
+			local world, gui = newRow(s, "EldoriaHealth", "EldoriaHealth", true)
+			local panel, row = gui:FindFirstChild("VitalsPanel"), gui:FindFirstChild("HealthRow")
+			local bar = row:FindFirstChild("Health")
+			local function text(): string
+				return bar:FindFirstChild("Value").Text
+			end
+			assert(not panel.Visible and text() == "100", "mouse: as before " .. text())
+			local width = bar.Size.X.Offset
+			world.controls.prefer("Touch")
+			local v = s.layout.touchHud(844, 390)
+			assert(panel.Visible and panel.Size.Y.Offset == 34 and gui.DisplayOrder < 0, "panel behind")
+			assert(panel.Position.Y.Offset + 34 == 390, "flush with the bottom")
+			assert(row.Position.X.Offset == v.health.x and text() == "100/120", text())
+			world.controls.prefer("Gamepad")
+			assert(not panel.Visible and gui.DisplayOrder == 0, "gamepad")
+			assert(text() == "100" and bar.Size.X.Offset == width, "as before")
+			assert(bar.Position.X.Offset == s.layout.ICON_COL, "column")
+		end,
+	},
+	{
+		name = "touch weapon button: one button with the held item, a tap only cycles, no slots; gone with the mouse",
+		run = function(s)
+			local world, gui = newRow(s, "EldoriaHotbar", "EldoriaHotbar", false)
+			local button, slots = gui:FindFirstChild("WeaponButton"), gui:FindFirstChild("Bar")
+			assert(slots.Visible and not button.Visible, "mouse")
+			world.controls.prefer("Touch")
+			assert(button.Visible and not slots.Visible, "touch")
+			assert(not gui:FindFirstChild("SelectedName").Visible, "the button names it")
+			assert(button.Size.X.Offset == 44 and button.Size.Y.Offset == 44, "44 px")
+			local function text(): string
+				return button.Text
+			end
+			assert(text() == "Waffe", "empty hand")
+			local state = { size = 5, slots = { "IronSword", "", "", "", "" }, ids = {}, selected = 1 }
+			world.hotbarState.OnClientEvent:Fire(state)
+			assert(text() == "Iron\nSword", text())
+			world.sent = {}
+			world.controls.finger(button, true)
+			world.controls.finger(button, false)
+			assert(#world.sent == 1, "one intent per tap")
+			assert(world.sent[1].name == "CycleSlot" and world.sent[1].args[1] == 1, "next")
+			world.controls.prefer("KeyboardAndMouse")
+			assert(slots.Visible and not button.Visible, "mouse again")
+		end,
+	},
+	{
+		name = "touch weapon button: the short name is the last two words",
+		run = function(s)
+			local short = s.layout.shortItemName
+			assert(short("Dwarven Heavy Crossbow") == "Heavy\nCrossbow", "three")
+			assert(short("Old Sword") == "Old\nSword" and short("Shortbow") == "Shortbow", "two and one")
+			assert(short("") == "" and short(nil) == "", "none")
 		end,
 	},
 	{
@@ -287,8 +399,13 @@ local cases: { Case } = {
 				for i, a in ipairs(names) do
 					for j = i + 1, #names do
 						local b = names[j]
-						-- The mission card is only shown, touches pass through it to the thumbstick.
-						local allowed = a == "mission" and b == "thumbstick"
+						-- Touches pass through what is only shown.
+						local shown = if a == "thumbstick" then b elseif b == "thumbstick" then a else ""
+						local allowed = shown == "mission"
+							or DISPLAY[shown] and w < L.TOUCH_NARROW
+							or b == "vitals" and (a == "health" or a == "stamina") -- its bars
+							-- The compass is 520 wide: at 568 px the Menu button lies on its end.
+							or w < 2 * (44 + 8) + COMPASS_WIDTH and a == "compass" and b == "menu"
 						assert(allowed or not overlap(rects[a], rects[b]), at .. a .. " and " .. b)
 					end
 				end
@@ -300,6 +417,7 @@ local cases: { Case } = {
 		run = function(s)
 			for _, size in ipairs(PHONES) do
 				local v = s.layout.touchHud(size[1], size[2])
+				assert(not overlap(v.runChip, v.special) and not overlap(v.runChip, v.sneak), "chip")
 				for _, name in ipairs({ "devShop", "devTools", "runChip" }) do
 					assert(v[name], name)
 					assert(
@@ -307,7 +425,8 @@ local cases: { Case } = {
 						name .. " below Menu"
 					)
 				end
-				assert(not overlap(v.devShop, v.devTools) and not overlap(v.devTools, v.runChip), "stacked")
+				assert(not overlap(v.devShop, v.devTools) and not overlap(v.devTools, v.runChip), "apart")
+				assert(not overlap(v.devShop, v.runChip) and not overlap(v.runChip, v.objective), "apart")
 				assert(v.devShop.y >= COMPASS_BOTTOM, "below the compass")
 			end
 			local view = s.read("src/client/DevShopView.luau")
@@ -319,7 +438,7 @@ local cases: { Case } = {
 	{
 		name = "touch hud: every button has at least 44 px; attack is the largest, up and left of the jump button",
 		run = function(s)
-			for _, size in ipairs({ PHONES[1], PHONES[3], TABLETS[1] }) do
+			for _, size in ipairs({ PHONES[1], PHONES[3], PHONES[6], TABLETS[1] }) do
 				local v = s.layout.touchHud(size[1], size[2])
 				for _, name in ipairs({
 					"attack",
@@ -330,9 +449,7 @@ local cases: { Case } = {
 					"special",
 					"nextSpell",
 					"heal",
-					"previous",
-					"slot",
-					"next",
+					"weapon",
 					"menu",
 				}) do
 					assert(v[name].w >= 44 and v[name].h >= 44, name)
@@ -345,7 +462,7 @@ local cases: { Case } = {
 	{
 		name = "touch hud: a tiny, empty or invalid view keeps finite rectangles and the row off the action buttons",
 		run = function(s)
-			for _, size in ipairs({ { 568, 320 }, { 0, 0 }, { 0 / 0, math.huge }, { "x" } } :: { any }) do
+			for _, size in ipairs({ { 480, 270 }, { 0, 0 }, { 0 / 0, math.huge }, { "x" } } :: { any }) do
 				for name, rect in pairs(s.layout.touchHud(size[1], size[2])) do
 					for _, value in ipairs({ rect.x, rect.y, rect.w, rect.h }) do
 						assert(value == value and math.abs(value) < 1e6, name)
@@ -353,8 +470,32 @@ local cases: { Case } = {
 					assert(rect.w >= 0 and rect.h >= 0, name)
 				end
 			end
-			local v = s.layout.touchHud(568, 320)
-			assert(not overlap(v.next, v.sprint) and not overlap(v.next, v.attack), "arrow")
+			local v = s.layout.touchHud(480, 270)
+			assert(not overlap(v.weapon, v.sprint) and not overlap(v.weapon, v.attack), "weapon button")
+		end,
+	},
+	{
+		name = "touch hud: the bottom centre is one low row: slim vitals, heal and weapon buttons",
+		run = function(s)
+			local L = s.layout
+			for _, size in ipairs(PHONES) do
+				local w, h = size[1], size[2]
+				local v = L.touchHud(w, h)
+				local at = w .. "x" .. h .. " "
+				assert(v.vitals.h == 34 and v.vitals.y + v.vitals.h == h, at .. "flush")
+				assert(v.vitals.w >= 70 and v.vitals.w <= 200, at .. "width " .. v.vitals.w)
+				for _, name in ipairs({ "health", "stamina" }) do
+					local r, p = v[name], v.vitals
+					assert(r.x >= p.x and r.x + r.w <= p.x + p.w, at .. name .. " inside")
+					assert(r.y >= p.y and r.y + r.h <= p.y + p.h, at .. name .. " inside")
+				end
+				for _, name in ipairs({ "heal", "weapon" }) do
+					assert(v[name].w == 44 and v[name].h == 44 and v[name].y >= h - 48, at .. name)
+					assert(not overlap(v[name], v.thumbstick), at .. name .. " off the thumbstick")
+				end
+				local between = v.heal.x < v.vitals.x and v.vitals.x < v.weapon.x
+				assert(between == (w >= L.TOUCH_NARROW), at .. "order")
+			end
 		end,
 	},
 	{
@@ -446,7 +587,7 @@ local cases: { Case } = {
 				Health = "touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).health",
 				Sprint = "touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).stamina",
 				Healing = "touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).healingUse",
-				Hotbar = "EldoriaInput.bindButton(entry[2], arrow)",
+				Hotbar = 'EldoriaInput.bindButton("hotbarNext", weaponButton)',
 				Client = "EldoriaInput.onChanged(showToggleButtons)",
 			}) do
 				local text = s.read("src/client/Eldoria" .. name .. ".client.luau")

@@ -1,7 +1,7 @@
 --[[
 	Eldoria - health HUD (client presentation only, read-only).
-	A heart icon and a UiKit bar with the number, directly above the stamina bar at the bottom left, with touch at the
-	bottom centre (offsets from UiLayout). Reads Humanoid.Health/MaxHealth of the local character (the race system owns
+	A heart icon and a UiKit bar with the number, directly above the stamina bar at the bottom left, with touch in
+	the slim vitals panel at the bottom centre that this script draws (offsets from UiLayout). Reads Humanoid.Health/MaxHealth of the local character (the race system owns
 	the maximum, EldoriaRegen the regeneration in the hub); rebinds on every CharacterAdded and disconnects the old
 	humanoid signals. Low health (<= HudRules lowPercent) turns the bar red AND prefixes "!" so colour is
 	not the only signal. Disables the engine health bar (SetCoreGuiEnabled, retried because the call can
@@ -49,6 +49,18 @@ local function build()
 	row.BackgroundTransparency = 1
 	row.Parent = gui
 
+	-- Touch only: the panel behind the health and the stamina bar (EldoriaSprint).
+	local panel = Instance.new("Frame")
+	panel.Name = "VitalsPanel"
+	panel.BackgroundColor3 = Color3.fromRGB(table.unpack(UiTheme.kitPalette.window))
+	panel.BackgroundTransparency = 0.25
+	panel.BorderSizePixel = 0
+	panel.ZIndex = 0
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = panel
+	panel.Parent = gui
+
 	local icon = HudIcons.heart(row, 16, palette.health)
 	icon.Position = UDim2.fromOffset(0, 0)
 	local bar = UiKit.bar({
@@ -63,7 +75,16 @@ local function build()
 
 	-- Bottom left with mouse and gamepad, bottom centre with touch (UiLayout.touchHud).
 	local function place()
-		if EldoriaInput.mode() == "touch" then
+		local touch = EldoriaInput.mode() == "touch"
+		local column = if touch then UiLayout.TOUCH_ICON_COL else UiLayout.ICON_COL
+		gui.DisplayOrder = if touch then -1 else 0 -- the panel stays behind the stamina bar of the other GUI
+		panel.Visible = touch
+		icon.Size = if touch then UDim2.fromOffset(12, 12) else UDim2.fromOffset(16, 16)
+		bar.setValueOnly(if touch then 10 else nil)
+		if touch then
+			local view = UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).vitals
+			panel.Position = UDim2.fromOffset(view.x, view.y)
+			panel.Size = UDim2.fromOffset(view.w, view.h)
 			local rect = UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).health
 			row.AnchorPoint = Vector2.zero
 			row.Position = UDim2.fromOffset(rect.x, rect.y)
@@ -74,11 +95,11 @@ local function build()
 			row.Size =
 				UDim2.fromOffset(UiLayout.ICON_COL + UiLayout.NEEDS_BAR_WIDTH, UiLayout.HEALTH_BAR_HEIGHT)
 		end
-		bar.frame.Size = UDim2.fromOffset(row.Size.X.Offset - UiLayout.ICON_COL, row.Size.Y.Offset)
+		bar.frame.Position = UDim2.fromOffset(column, 0)
+		bar.frame.Size = UDim2.fromOffset(row.Size.X.Offset - column, row.Size.Y.Offset)
 	end
 	place()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
-	EldoriaInput.onChanged(place)
 
 	local humanoidConnections = {}
 	local humanoid: Humanoid? = nil
@@ -95,8 +116,16 @@ local function build()
 		local percent = HudRules.percent(fraction)
 		local low = HudRules.isLow(percent, config)
 		bar.setColor(if low then palette.danger else palette.health)
-		bar.setFraction(fraction, (if low then "! " else "") .. tostring(math.ceil((h :: Humanoid).Health)))
+		local text = (if low then "! " else "") .. tostring(math.ceil((h :: Humanoid).Health))
+		if EldoriaInput.mode() == "touch" then
+			text ..= "/" .. tostring(math.ceil((h :: Humanoid).MaxHealth))
+		end
+		bar.setFraction(fraction, text)
 	end
+	EldoriaInput.onChanged(function()
+		place()
+		render()
+	end)
 
 	local function unbind()
 		for _, c in ipairs(humanoidConnections) do

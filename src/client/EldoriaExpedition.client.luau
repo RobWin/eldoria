@@ -276,7 +276,8 @@ label.TextWrapped = true
 label.Text = ""
 label.Parent = panel
 
--- Touch: under the Studio shop buttons and shorter, so it stays off the sneak and spell buttons (UiLayout.touchHud.runChip).
+-- Touch: shorter and under (on a very low screen left of) the Studio shop buttons, so it stays off the sneak and spell
+-- buttons (UiLayout.touchHud.runChip).
 -- Mouse and gamepad keep the position above.
 do
 	local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput", 10)) :: any

@@ -73,6 +73,8 @@ local function buildStaminaBar()
 	local icon = HudIcons.foot(gui, 14, palette.energy)
 	icon.AnchorPoint = Vector2.new(0, 1)
 	icon.Position = UDim2.new(0, UiLayout.HUD_LEFT + 1, 1, -hud.staminaBottom)
+	local bolt = HudIcons.bolt(gui, 11, palette.thirst) -- its marker with touch
+	bolt.Visible = false
 	local bar = UiKit.bar({
 		parent = gui,
 		name = "Energy",
@@ -84,7 +86,8 @@ local function buildStaminaBar()
 		textSize = 10,
 	})
 
-	-- Bottom left with mouse and gamepad; with touch bottom centre under the health bar, blue and always shown.
+	-- Bottom left with mouse and gamepad; with touch in the vitals panel (EldoriaHealth) under the health bar, blue and
+	-- always shown.
 	local function isTouch()
 		return EldoriaInput.mode() == "touch"
 	end
@@ -92,15 +95,16 @@ local function buildStaminaBar()
 	local function place()
 		local touch = isTouch()
 		fillColor = if touch then palette.thirst else palette.energy
+		bar.setValueOnly(if touch then 9 else nil)
 		if touch then
 			local rect = UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).stamina
-			icon.AnchorPoint, bar.frame.AnchorPoint = Vector2.zero, Vector2.zero
-			icon.Position = UDim2.fromOffset(rect.x + 1, rect.y)
-			bar.frame.Position = UDim2.fromOffset(rect.x + UiLayout.ICON_COL, rect.y)
-			bar.frame.Size = UDim2.fromOffset(rect.w - UiLayout.ICON_COL, rect.h)
+			local column = UiLayout.TOUCH_ICON_COL
+			bar.frame.AnchorPoint = Vector2.zero
+			bolt.Position = UDim2.fromOffset(rect.x, rect.y)
+			bar.frame.Position = UDim2.fromOffset(rect.x + column, rect.y)
+			bar.frame.Size = UDim2.fromOffset(rect.w - column, rect.h)
 		else
-			icon.AnchorPoint, bar.frame.AnchorPoint = Vector2.new(0, 1), Vector2.new(0, 1)
-			icon.Position = UDim2.new(0, UiLayout.HUD_LEFT + 1, 1, -hud.staminaBottom)
+			bar.frame.AnchorPoint = Vector2.new(0, 1)
 			bar.frame.Position = UDim2.new(0, UiLayout.HUD_LEFT + UiLayout.ICON_COL, 1, -hud.staminaBottom)
 			bar.frame.Size = UDim2.fromOffset(UiLayout.NEEDS_BAR_WIDTH, UiLayout.STAMINA_BAR_HEIGHT)
 		end
@@ -114,7 +118,8 @@ local function buildStaminaBar()
 	local function applyVisibility()
 		local visible = isTouch() or HudRules.staminaVisible(lastFraction, lastChange, os.clock(), hudConfig)
 		bar.frame.Visible = visible
-		icon.Visible = visible
+		icon.Visible = visible and not isTouch()
+		bolt.Visible = isTouch()
 		if visible and not isTouch() and lastFraction ~= nil and lastFraction >= 0.995 and not pending then
 			pending = true
 			task.delay(hudConfig.staminaAutoHideSeconds + 0.1, function()
@@ -126,6 +131,11 @@ local function buildStaminaBar()
 
 	local lastPercent: number? = nil
 	local function paint()
+		if lastPercent ~= nil and lastFraction ~= nil then
+			local max = tostring(Adapter.ENERGY_MAX)
+			local amount = tostring(math.floor(lastFraction * Adapter.ENERGY_MAX + 0.5))
+			bar.setFraction(lastFraction, if isTouch() then amount .. "/" .. max else lastPercent .. "%")
+		end
 		bar.setColor(if lastPercent ~= nil and lastPercent <= LOW_PERCENT then palette.danger else fillColor)
 	end
 
@@ -146,7 +156,6 @@ local function buildStaminaBar()
 		lastPercent = percent
 		bar.setMissing(false)
 		paint()
-		bar.setFraction(fraction, percent .. "%")
 		applyVisibility()
 	end
 

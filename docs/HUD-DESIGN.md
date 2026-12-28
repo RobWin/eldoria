@@ -43,17 +43,18 @@ Armor/shield row, HUD settings screen and presets, teammate bars (needs the part
 
 ## 7. Touch HUD
 
-Phones and tablets in landscape (`PlayerGui.ScreenOrientation = LandscapeSensor`, no portrait layout). `UiLayout.touchHud(width, height)` gives every rectangle in pixels of a `DeviceSafeInsets` GUI; `TouchHudCases` checks 640x360 to 932x430 and two tablet sizes for overlap. **Not run in Studio or on a device**; the zones of the default thumbstick and jump button are taken from the PlayerModule, not measured.
+Phones and tablets in landscape (`PlayerGui.ScreenOrientation = LandscapeSensor`, no portrait layout). `UiLayout.touchHud(width, height)` gives every rectangle in pixels of a `DeviceSafeInsets` GUI; `TouchHudCases` checks 568x320 to 932x430 and two tablet sizes for overlap. **Not run in Studio or on a device**; the zones of the default thumbstick and jump button are taken from the PlayerModule, not measured.
 
 | Area | Content |
 |---|---|
-| Top left (y 70, under the Roblox top bar and the compass) | Quest panel, read-only: name and first open objective of the first begun active quest (`QuestDefs.focus` on the attribute `QuestLog`) |
+| Top left (y 70, under the Roblox top bar and the compass) | Small quest panel (up to 170x36), read-only: name and first open objective of the first begun active quest (`QuestDefs.focus` on the attribute `QuestLog`) |
 | Top right | Button "Menü" (also with a gamepad) |
 | Bottom left | Default thumbstick: left 40 %, lower two thirds. No button of the game stands there |
-| Bottom centre, between thumbstick and action buttons | Heal button, health (red) and stamina (blue, always shown); under it the selected hotbar slot between `<` and `>` |
+| Bottom centre, between thumbstick and action buttons | One row 46 px high at the bottom edge: heal button (44x44), slim vitals panel (34 px high, up to 200 wide: heart with health in red, bolt with stamina in blue, numbers like 100/100, always shown), weapon button (44x44, short name of the held item; a tap draws the next one) |
 | Bottom right | Default jump button; around it attack (gold, the largest, up and left of it), block, dodge, sprint, sneak, and with a staff or spear the special button |
 
 - Every button is at least 44 px. Navy and gold are `UiTheme.kitPalette`; the texts are German for every player (`Loc`, `touch.*` and `quest.*`).
-- The action buttons, the arrows and the quest panel are hidden while a window is open. The Inventory and Crafting buttons at the bottom left are hidden with touch.
-- Below about 600 px width the bottom row reaches into the thumbstick zone instead of the action buttons.
-- Open: Hunger and Thirst (Hardcore only) keep their place at the bottom left, inside the thumbstick zone. The hotbar item name and the windows behind the menu still have English texts.
+- The action buttons, the weapon button and the quest panel are hidden while a window is open. The Inventory and Crafting buttons at the bottom left are hidden with touch.
+- Below 620 px width (`TOUCH_NARROW`) heal and weapon button stand side by side next to the action buttons, and the vitals panel left of them lies on the thumbstick zone. It is display only, touches pass through it.
+- The run chip stands under the Studio shop buttons; at 320 px height left of them, because sneak and special reach up there. At 568 px width the button "Menü" covers the right end of the 520 px wide compass.
+- Open: Hunger and Thirst (Hardcore only) keep their place at the bottom left, inside the thumbstick zone. The item name on the weapon button and the windows behind the menu still have English texts.

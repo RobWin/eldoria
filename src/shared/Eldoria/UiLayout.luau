@@ -1547,11 +1547,16 @@ end
 -- Touch HUD (docs/HUD-DESIGN.md section 7): rectangles in pixels from the top left corner of a DeviceSafeInsets GUI of
 -- this size, landscape. `thumbstick` and `jump` are the zones of the default Roblox controls, taken from the
 -- PlayerModule (dynamic thumbstick: left 40 %, lower two thirds; jump button: 70 px up to 500 px height, else 120) and
--- not measured on a device. The action buttons stand around the jump button, the bottom row and the vitals between
--- the thumbstick and them. Below about 600 px width that row reaches into the thumbstick zone instead of the buttons.
+-- not measured on a device. The action buttons stand around the jump button. Between the thumbstick and them is one low
+-- row at the bottom edge: heal button, vitals panel, weapon button. Below TOUCH_NARROW both buttons stand right of the
+-- panel, and the panel (display only, touches pass through it) reaches into the thumbstick zone.
 ---------------------------------------------------------------------------------------------------
 UiLayout.TOUCH_MIN_BUTTON = 44
-UiLayout.TOUCH_SLOT = 54
+UiLayout.TOUCH_NARROW = 620
+UiLayout.TOUCH_VITALS_WIDTH = 200
+UiLayout.TOUCH_VITALS_NARROW = 150
+UiLayout.TOUCH_VITALS_HEIGHT = 34
+UiLayout.TOUCH_ICON_COL = 15 -- marker column left of the two thin bars
 UiLayout.TOUCH_TOP = 70 -- below the Roblox top bar and the compass
 
 export type TouchHud = { [string]: Rect }
@@ -1581,19 +1586,31 @@ function UiLayout.touchHud(viewW: any, viewH: any): TouchHud
 	local buttonsLeft = w - (inner + math.max(attack, 2 * button + gap))
 
 	local thumbW = 0.4 * w
-	local left, right = thumbW + 8, buttonsLeft - 8
-	local rowW = 2 * least + UiLayout.TOUCH_SLOT + 2 * 6
-	local vitalsW = math.max(rowW, math.min(240, right - left))
-	local x = math.max(0, math.min(math.max((w - vitalsW) / 2, left), right - vitalsW))
-	local rowX = x + (vitalsW - rowW) / 2
-	local rowY = h - UiLayout.HOTBAR_BOTTOM - UiLayout.TOUCH_SLOT
-	local arrowY = rowY + (UiLayout.TOUCH_SLOT - least) / 2
-	local nameY = rowY - 2 - 16
-	local vitalsY = nameY - 2 - least
-	local barX, barW = x + least + gap, vitalsW - least - gap
-	local menuW = math.clamp((w - 520) / 2 - 10, least, 60) -- right of the compass, which is 520 wide
+	local left, right = thumbW + 4, buttonsLeft - 4
+	local spacing = 4
+	local buttonY = h - 2 - least
+	local narrow = w < UiLayout.TOUCH_NARROW
+	local panelW = if narrow
+		then UiLayout.TOUCH_VITALS_NARROW
+		else math.min(UiLayout.TOUCH_VITALS_WIDTH, math.floor(right - left) - 2 * (least + spacing))
+	local rowW = panelW + 2 * (least + spacing)
+	local x = if narrow then right - rowW else math.clamp((w - rowW) / 2, left, right - rowW)
+	x = math.max(0, math.floor(x))
+	local healX = if narrow then x + panelW + spacing else x
+	local panelX = if narrow then x else x + least + spacing
+	local vitals =
+		{ x = panelX, y = h - UiLayout.TOUCH_VITALS_HEIGHT, w = panelW, h = UiLayout.TOUCH_VITALS_HEIGHT }
 	local function above(y: number, height: number): Rect
-		return { x = x, y = y, w = vitalsW, h = height }
+		return { x = x, y = y, w = rowW, h = height }
+	end
+	local menuW = math.clamp((w - 520) / 2 - 10, least, 60) -- right of the compass, which is 520 wide
+	local special = corner(blockRight, blockBottom + button + gap, button)
+	local sneak = corner(inner, upper, button)
+	-- Run chip (EldoriaExpedition): right under the Studio shop buttons, clear of the sneak button. On a very low screen
+	-- the action buttons reach up to it; there it stands left of the shop buttons, above the thumbstick zone.
+	local runChip = { x = w - 16 - 190, y = 114, w = 190, h = 44 }
+	if runChip.y + runChip.h > math.min(special.y, sneak.y) then
+		runChip = { x = math.max(0, w - 8 - 2 * 84 - 2 * 6 - 190), y = 72, w = 190, h = 34 }
 	end
 	return {
 		thumbstick = { x = 0, y = h / 3, w = thumbW, h = h * 2 / 3 },
@@ -1602,26 +1619,32 @@ function UiLayout.touchHud(viewW: any, viewH: any): TouchHud
 		dodge = corner(inner, low, button),
 		sprint = corner(inner + button + gap, low, button),
 		block = corner(blockRight, blockBottom, button),
-		special = corner(blockRight, blockBottom + button + gap, button),
-		sneak = corner(inner, upper, button),
+		special = special,
+		sneak = sneak,
 		nextSpell = corner(inner + button + gap, upper, button),
-		previous = { x = rowX, y = arrowY, w = least, h = least },
-		slot = { x = rowX + least + 6, y = rowY, w = UiLayout.TOUCH_SLOT, h = UiLayout.TOUCH_SLOT },
-		next = { x = rowX + least + UiLayout.TOUCH_SLOT + 12, y = arrowY, w = least, h = least },
-		slotName = above(nameY, 16),
-		heal = { x = x, y = vitalsY, w = least, h = least },
-		health = { x = barX, y = vitalsY + 2, w = barW, h = 20 },
-		stamina = { x = barX, y = vitalsY + 28, w = barW, h = 14 },
-		healingUse = above(vitalsY - 4 - 18, 18),
-		spellName = above(vitalsY - 4 - 18 - 4 - 24, 24),
-		objective = { x = 8, y = UiLayout.TOUCH_TOP, w = math.max(120, math.min(230, thumbW - 16)), h = 46 },
+		heal = { x = healX, y = buttonY, w = least, h = least },
+		weapon = { x = x + rowW - least, y = buttonY, w = least, h = least },
+		vitals = vitals,
+		health = { x = panelX + 5, y = vitals.y + 4, w = panelW - 10, h = 13 },
+		stamina = { x = panelX + 5, y = vitals.y + 20, w = panelW - 10, h = 10 },
+		healingUse = above(buttonY - 4 - 18, 18),
+		spellName = above(buttonY - 4 - 18 - 4 - 24, 24),
+		objective = { x = 8, y = UiLayout.TOUCH_TOP, w = math.max(120, math.min(170, thumbW - 16)), h = 36 },
 		menu = { x = w - 8 - menuW, y = 8, w = menuW, h = least },
 		-- Studio test shop buttons (DevShopView): a row under the compass, right of the Menu button's column.
 		devShop = { x = w - 8 - 2 * 84 - 6, y = 72, w = 84, h = 38 },
 		devTools = { x = w - 8 - 84, y = 72, w = 84, h = 38 },
-		-- Run chip (EldoriaExpedition) on touch: right under that row and shorter, clear of the sneak button.
-		runChip = { x = w - 16 - 190, y = 114, w = 190, h = 44 },
+		runChip = runChip,
 	}
+end
+
+-- Two short lines for the weapon button: the last two words of an item name ("Dwarven Heavy Crossbow" -> Heavy, Crossbow).
+function UiLayout.shortItemName(name: any): string
+	local words = {}
+	for word in string.gmatch(if type(name) == "string" then name else "", "%S+") do
+		table.insert(words, word)
+	end
+	return table.concat(words, "\n", math.max(1, #words - 1))
 end
 
 -- The list behind the button "Menü": centred, two columns of buttons under a title. count = number of buttons.
