@@ -109,6 +109,33 @@ attacker's swing bounces back ([COMBAT-FEEDBACK](COMBAT-FEEDBACK.md#outcome-of-a
 blocked" with the damage number for the attacker, whose swing cuts through instead of bouncing back. A `guardBreak` with
 damage keeps its text and recoil and shows the number too.
 
+## Hit reactions
+
+While the switch is on, the server writes the attribute `EldoriaReaction` on the model that was hit:
+`sequence|kind|dirX|dirZ|stamp|seconds` (`HitReaction.unpack`). `dirX, dirZ` is the horizontal unit vector in world space
+from the attacker to the victim (0, 0 when unknown), `stamp` the server time of the hit. While it is off the attribute does
+not exist and nobody is staggered. All seconds are placeholders.
+
+| Kind | On a player | On an enemy | Seconds |
+| --- | --- | --- | --- |
+| `flinch` | any hit that does damage | any hit that does damage | 0.25 |
+| `heavy` | an unblocked blow with `tier = "heavy"` in `EnemyMoves` (`heavy`, `charge`) | never | 0.5 |
+| `knockback` | reserved: no attack sends this tier yet, and players are never pushed | the push was accepted | 0.6 / 0.3 |
+| `guardbreak` | the hit broke the guard | never | `BlockRules.breakSeconds` (1) |
+
+- **Stagger of a player:** `heavy` and `knockback` refuse attacks for their seconds (`Movement.stagger`: `Movement.canAttack`
+  and `EldoriaActionLockUntil`, which spells and clients read) and end a bow draw or a pending swing. Guarding and dodging stay
+  allowed. A guard break has its own lock in `Movement.tryBlock` and gets no second one. A flinch takes nothing.
+- **Immunity:** 2 s from the start of a stagger or guard break a strong blow is only a flinch. A new life starts without it.
+- A dodged or blocked hit (also the half that the guard `front` lets through), a killing hit and a ForceField show nothing.
+- **Enemies:** `EnemyBrain.push` stays the only owner of holding and moving them, with its immunity and its rules for bosses
+  and begun blows. Its answer comes back through `EnemyHost`, `Mobs.push` and `Port.pushEnemy` into `ctx.shoved` of the hook
+  `combat:hit`; only `true` shows `knockback`. A flinch may appear while an enemy winds up: the blow goes on, so the client
+  must not stop its animation. Spells do not go through this path and show no reaction.
+- A flinch never replaces a stronger reaction that still runs.
+
+Known: no client shows the attribute yet, no player attack is `heavy`, and nothing of this ran in Studio.
+
 ## Client
 
 The client looks for the `MeleeIntent` remote at every use and never waits for it. Without it, attack and block work as
@@ -254,12 +281,12 @@ swing that was already running when a character is first seen is not shown.
 
 ## Code
 
-`src/shared/Eldoria/DirectionalMeleeConfig.luau` (switch), `DirectionalMeleeRules.luau` (rules), `DirectionIntent.luau`
+`src/shared/Eldoria/DirectionalMeleeConfig.luau` (switch), `DirectionalMeleeRules.luau` (rules), `HitReaction.luau` (hit reactions), `DirectionIntent.luau`
 (mouse direction), `DirectionalSwing.luau` (clip per direction, attribute), `OrcSwordPoses.luau` (the Orc's clips and shield blocks), `DirectionalPoseData.luau` (the clips and guards), `src/client/DirectionInput.luau` (sampler and marker),
 `EldoriaCombat`, `EldoriaBlock`, `EldoriaSwingObserver`, `EldoriaMovementPose` and `MeleeAnimator` in the same folder,
 `src/shared/SurvivorCore/systems/Combat.luau` (attack), `Movement.luau` and `BlockProvider.luau` in the same folder (guard), `src/server/EldoriaSurvivorCorePort.luau` (wiring),
 `src/server/EldoriaServer.server.luau` (a raised guard ends a healing use). Enemies: `EnemyMoves`, `EnemyTactics`, `EnemyBrain` and
-`EnemyHost` in `src/server`, `Mobs.luau` beside `Combat.luau`, `src/client/EldoriaAttackDirection.client.luau`. Tests: `DirectionalMeleeCases`, `DirectionalMobCases`,
+`EnemyHost` in `src/server`, `Mobs.luau` beside `Combat.luau`, `src/client/EldoriaAttackDirection.client.luau`. Tests: `DirectionalMeleeCases`, `HitReactionCases`, `DirectionalMobCases`,
 `OrcSwordPoseCases`, `OrcBlockPoseCases`, `DirectionalClientCases`, `DirectionalPoseCases`, `ShieldStrikeCases`, `SwordGuardCases`, `SwingObserverCases`, `MovementPoseCases`, `DirectionalSwingCases`, `MovementBehaviourCases`,
 `PortMovementCases`, `BlockRulesCases` and `HealingCases` in `tests/shared`.
 

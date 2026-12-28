@@ -38,6 +38,7 @@ local function hook(s: any): (any) -> { any }
 			end,
 			pushEnemy = function(victim: any, from: any, studs: any)
 				table.insert(pushes, { victim = victim, from = from, studs = studs })
+				return victim == "goblin"
 			end,
 		},
 		ItemData = s.items,
@@ -125,6 +126,12 @@ local cases: { Case } = {
 			local swing = hit(ctx("SwordHumanArming", "melee", 5))
 			expect(#swing == 1 and swing[1].victim == "goblin" and swing[1].studs == 2, "sword")
 			expect(swing[1].from == root.Position, "from the attacker")
+			for _, victim in ipairs({ "goblin", "troll" }) do
+				local seen = ctx("SwordHumanArming", "melee", 5)
+				seen.victim = victim
+				hit(seen)
+				expect(seen.shoved == (victim == "goblin"), "Combat learns whether it was pushed")
+			end
 			expect(hit(ctx("SpearHuman", "throw", 5))[1].studs == 3, "thrown spear")
 			expect(hit(ctx("SpearHuman", "melee", 5))[1].studs == 2, "spear thrust")
 			expect(hit(ctx("HammerOrcMaul", "melee", 5))[1].studs == 4, "hammer")
@@ -150,6 +157,7 @@ local cases: { Case } = {
 				.. "return Mobs"
 			local asked, warnings = {}, 0
 			local broken = false
+			local answer: any = true
 			local active: { [any]: any } = {}
 			local module = s.piece("return function(...)\n" .. source .. "\nend", {
 				pcall = pcall,
@@ -162,6 +170,7 @@ local cases: { Case } = {
 							error("mistake")
 						end
 						table.insert(asked, { model = model, from = from, studs = studs })
+						return answer
 					end,
 				},
 				active,
@@ -169,22 +178,26 @@ local cases: { Case } = {
 					warnings += 1
 				end
 			)
-			local function mob(name: string, faction: string, health: number, dead: boolean?)
+			local function mob(name: string, faction: string, health: number, dead: boolean?): boolean
 				active[name] = { faction = faction, humanoid = { Health = health }, dead = dead == true }
-				module.push(name, "from", 2)
+				return module.push(name, "from", 2)
 			end
-			mob("orc", "hostile", 10)
+			expect(mob("orc", "hostile", 10) == true, "pushed")
 			expect(
 				#asked == 1 and asked[1].model == "orc" and asked[1].from == "from" and asked[1].studs == 2
 			)
-			mob("deer", "passive", 10)
-			mob("cow", "neutral", 10)
-			mob("dying", "hostile", 0)
-			mob("dead", "hostile", 10, true)
-			module.push("player", "from", 2)
+			expect(mob("deer", "passive", 10) == false, "deer")
+			expect(mob("cow", "neutral", 10) == false, "cow")
+			expect(mob("dying", "hostile", 0) == false, "dying")
+			expect(mob("dead", "hostile", 10, true) == false, "dead")
+			expect(module.push("player", "from", 2) == false, "player")
 			expect(#asked == 1, "nobody else")
+			for _, no in ipairs({ false, "yes" } :: { any }) do
+				answer = no
+				expect(module.push("orc", "from", 2) == false, "the brain refused")
+			end
 			broken = true
-			module.push("orc", "from", 2)
+			expect(module.push("orc", "from", 2) == false, "a mistake is not a push")
 			expect(warnings == 1, "reported, not thrown")
 		end,
 	},
@@ -202,13 +215,13 @@ local cases: { Case } = {
 			local wear = string.find(server, "weaponStore.wearHit(ctx)", 1, true) :: number
 			expect(wear < string.find(server, block, 1, true) :: number, "after the wear hook")
 			expect(has(port, "function Port.pushEnemy(model, from, studs)"), "port")
-			expect(has(port, "Mobs.push(model, from, studs)"), "port to Mobs")
+			expect(has(port, "return Mobs.push(model, from, studs) == true"), "port to Mobs")
 			expect(has(mobs, 'think("push", model, from, studs)'), "through think")
 			expect(has(mobs, "function Mobs.damage(model: Model, amount: number, source: Player?): boolean"))
 			local host = s.read("src/server/EnemyHost.luau")
 			expect(
-				has(host, "push = function(model: Model, from: Vector3, studs: number)")
-					and has(host, "brain.push(model, plain(from), studs)"),
+				has(host, "push = function(model: Model, from: Vector3, studs: number): boolean")
+					and has(host, "return brain.push(model, plain(from), studs)"),
 				"the host exposes it"
 			)
 			for _, word in ipairs({ "ApplyImpulse", "LinearVelocity.new", '"LinearVelocity"' }) do

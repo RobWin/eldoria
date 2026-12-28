@@ -47,6 +47,7 @@ local ELDORIA = {
 	"BlockRules",
 	"DirectionalMeleeConfig",
 	"DirectionalMeleeRules", -- after BlockRules, which it requires
+	"HitReaction",
 	"EquipmentCore",
 	"FirstSuccessConfig",
 }
@@ -1606,6 +1607,130 @@ local cases: { Case } = {
 			h.block(player, true) -- no shield
 			expect(#h.cancelledSwings == 1 and h.cancelledSwings[1] == player, "the block button")
 			expect(#h.cancelledDraws == 0, "a bow draw goes on")
+		end,
+	},
+	{
+		name = "Hit reaction: off = a heavy hit publishes nothing, locks nothing and ends no draw",
+		run = function(s: any)
+			for _, opts in
+				ipairs({ {}, { studio = true }, { studio = false, directional = true } } :: { any })
+			do
+				local h = started(s, opts)
+				local player, _, character = h.join("Off")
+				h.face(s, character)
+				local from = s.Vector3.new(0, 9, -5)
+				expect(h.damage.apply(player, 5, "mob", from, nil, nil, "heavy") == 5, "damage")
+				expect(character:GetAttribute("EldoriaReaction") == nil, "no reaction")
+				expect(character:GetAttribute("EldoriaActionLockUntil") == nil, "no lock")
+				expect(h.port.canAct(player) == true and #h.cancelledDraws == 0, "no stagger")
+			end
+		end,
+	},
+	{
+		name = "Hit reaction: a heavy hit staggers a player (lock, draw ended) with 2 s immunity; a flinch never locks",
+		run = function(s: any)
+			local h, player, humanoid, character = duelist(s)
+			local reaction = s.load("src/shared/Eldoria/HitReaction.luau")
+			local from = s.Vector3.new(0, 9, -5)
+			local function hit(tier: any, raw: number?): any
+				h.damage.apply(player, raw or 5, "mob", from, "left", nil, tier)
+				return reaction.unpack(character:GetAttribute("EldoriaReaction"))
+			end
+			local now = h.world.workspace:GetServerTimeNow()
+			local shown = hit(nil)
+			expect(shown.kind == "flinch" and shown.sequence == 1, "flinch")
+			expect(shown.dirX == 0 and shown.dirZ == 1, "away from the attacker")
+			expect(math.abs(shown.stamp - now) < 0.001, "server time")
+			expect(h.port.canAct(player) and #h.cancelledDraws == 0, "a flinch takes nothing")
+			expect(character:GetAttribute("EldoriaActionLockUntil") == nil, "no lock")
+
+			shown = hit("heavy")
+			expect(shown.kind == "heavy" and shown.sequence == 2, "heavy")
+			expect(h.port.canAct(player) == false and h.attackGate(player, "swing") == false, "locked")
+			expect(
+				near(character:GetAttribute("EldoriaActionLockUntil"), now + reaction.SECONDS.heavy),
+				"published for spells and clients"
+			)
+			expect(
+				#h.cancelledDraws == 1
+					and h.cancelledDraws[1].player == player
+					and h.cancelledDraws[1].reason == "staggered",
+				"draw and swing end"
+			)
+			h.guard(true, "left")
+			expect(h.shown() == "left", "may guard")
+			h.guard(false)
+			h.clock:advance(1)
+			expect(h.port.canAct(player) == true, "over")
+			expect(hit("heavy").kind == "flinch" and h.port.canAct(player), "immune")
+			h.clock:advance(1.1)
+			expect(hit("heavy").kind == "heavy" and h.port.canAct(player) == false, "again after 2 s")
+			expect(#h.cancelledDraws == 2, "once each")
+
+			h.clock:advance(3)
+			local before = character:GetAttribute("EldoriaReaction")
+			humanoid.Health = 5
+			hit("heavy", 5)
+			expect(character:GetAttribute("EldoriaReaction") == before, "nothing on a killing hit")
+			humanoid.Health = 100
+			h.dodge(player)
+			hit("heavy")
+			expect(character:GetAttribute("EldoriaReaction") == before, "nothing while dodging")
+			expect(#h.cancelledDraws == 3 and h.cancelledDraws[3].reason == "dodged", "only the dodge")
+			expect(#h.warnings == 0, table.concat(h.warnings, " | "))
+		end,
+	},
+	{
+		name = "Hit reaction: a guard break shows as long as its own lock and is not locked twice; a block shows nothing",
+		run = function(s: any)
+			local h, player, _, character = duelist(s)
+			local reaction = s.load("src/shared/Eldoria/HitReaction.luau")
+			local staggers = 0
+			local real = h.movement.stagger
+			h.movement.stagger = function(...: any)
+				staggers += 1
+				return real(...)
+			end
+			h.guard(true, "left")
+			h.clock:advance(0.1)
+			expect(h.strike(5, "right") == 0, "blocked")
+			expect(character:GetAttribute("EldoriaReaction") == nil, "a block shows nothing here")
+			h.energy[player] = 5
+			local now = h.world.workspace:GetServerTimeNow()
+			expect(h.strike(30, "right") == 0, "the breaking hit")
+			local shown = reaction.unpack(character:GetAttribute("EldoriaReaction"))
+			expect(shown.kind == "guardbreak" and shown.seconds == 1, "guard break")
+			expect(staggers == 0, "no second lock")
+			expect(near(character:GetAttribute("EldoriaActionLockUntil"), now + 1), "the lock of the break")
+			h.clock:advance(1.1)
+			h.damage.apply(player, 5, "mob", s.Vector3.new(0, 9, -5), nil, nil, "heavy")
+			expect(staggers == 0 and h.port.canAct(player), "immune after the break")
+		end,
+	},
+	{
+		name = "Hit reaction: a mob shows a knockback only when it was pushed, else a flinch",
+		run = function(s: any)
+			local h = started(s, { studio = true, directional = true })
+			local reaction = s.load("src/shared/Eldoria/HitReaction.luau")
+			local mob = s.fakes.newCharacter(s.fakes.newHumanoid())
+			mob.root = { Position = s.Vector3.new(3, 0, 0) }
+			local given = h.combatOptions.directional
+			local function shown(): any
+				return reaction.unpack(mob:GetAttribute("EldoriaReaction"))
+			end
+			given.mobHit(mob, s.Vector3.new(0, 0, 0), false)
+			expect(shown().kind == "flinch" and shown().dirX == 1 and shown().dirZ == 0, "flinch")
+			given.mobHit(mob, s.Vector3.new(0, 0, 0), true)
+			expect(shown().kind == "knockback" and shown().sequence == 2, "knockback")
+			h.clock:advance(1)
+			given.mobHit(mob, nil, false)
+			expect(shown().kind == "flinch" and shown().dirX == 0 and shown().sequence == 3, "no attacker")
+			for _, answer in ipairs({ true, false }) do
+				h.vendor["systems/Mobs"].push = function(): boolean
+					return answer
+				end
+				expect(h.port.pushEnemy(mob, nil, 2) == answer, "the Port passes the answer on")
+			end
 		end,
 	},
 	{

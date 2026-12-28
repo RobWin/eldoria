@@ -1821,6 +1821,7 @@ local function newCombat(defs: { [string]: any })
 			AimCompensation = true,
 			ShotBroadcastRadius = 250,
 		} :: { [string]: any },
+		onHook = nil :: any,
 		module = nil :: any,
 		advance = nil :: any,
 	}
@@ -1881,6 +1882,9 @@ local function newCombat(defs: { [string]: any })
 		["foundation/Hooks"] = {
 			run = function(name, ctx)
 				table.insert(rec.hooks, { name = name, ctx = ctx })
+				if rec.onHook then
+					rec.onHook(name, ctx)
+				end
 			end,
 		},
 		["foundation/EventBridge"] = { fire = noop },
@@ -2729,6 +2733,18 @@ for _, case in ipairs(require("./shared/DirectionalMobCases")) do
 			roblox = roblox,
 			read = fs.readFile,
 			piece = enemyComboSubject.piece,
+		},
+	})
+end
+-- Hit reactions (Studio-only prototype): the pure rules.
+for _, case in ipairs(require("./shared/HitReactionCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			rules = loadPure("src/shared/Eldoria/HitReaction.luau", "HitReaction"),
+			knockback = loadPure("src/server/KnockbackRules.luau", "KnockbackRules"),
+			moves = enemyMindModules.EnemyMoves,
+			read = fs.readFile,
 		},
 	})
 end

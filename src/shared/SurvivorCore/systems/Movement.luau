@@ -109,6 +109,7 @@ type State = {
 	guard: any?, -- DirectionalMeleeRules guard state of the current life (prototype only)
 	guardKind: string?, -- "shield" or "sword" while a guard is up
 	guardKey: string?, -- the worn piece it was raised with (BlockProvider.guard)
+	staggerUntil: number, -- os.clock time; no attack before it (Movement.stagger)
 	lastEnergyUseTime: number,
 	lastJumpDrainTime: number,
 	currentWalkSpeed: number,
@@ -256,6 +257,7 @@ local function setupCharacter(player: Player, character: Model)
 	state.blockHeld = false
 	state.block = nil
 	state.guard, state.guardKind, state.guardKey = nil, nil, nil
+	state.staggerUntil = 0
 	publishBlocking(state, false)
 	publishGuardDirection(state, nil)
 	publishBlockDirection(state, nil)
@@ -323,6 +325,7 @@ local function addPlayer(player: Player)
 		guard = nil,
 		guardKind = nil,
 		guardKey = nil,
+		staggerUntil = 0,
 		lastEnergyUseTime = os.clock(),
 		lastJumpDrainTime = 0,
 		currentWalkSpeed = cfg().Movement.WalkSpeed,
@@ -376,6 +379,18 @@ local function publishActionLock(character: Model, seconds: number)
 	if type(current) ~= "number" or current < untilTime then
 		character:SetAttribute(ACTION_LOCK_ATTRIBUTE, untilTime)
 	end
+end
+
+-- Eldoria change (directional melee prototype): a strong hit staggers the player: no attack for `seconds`. Blocking and
+-- dodging stay allowed. Whether it staggers at all is the Port's decision; a shorter stagger never ends a longer one.
+function Movement.stagger(player: Player, seconds: number)
+	local state = states[player]
+	local character = state and state.character
+	if state == nil or not character or not (seconds > 0 and seconds < math.huge) then
+		return
+	end
+	state.staggerUntil = math.max(state.staggerUntil, os.clock() + seconds)
+	publishActionLock(character, seconds)
 end
 
 local function isBlocking(state: State): boolean
@@ -510,6 +525,7 @@ function Movement.canAttack(player: Player): boolean
 		and not isDodgeBusy(state, now)
 		and not isBlocking(state)
 		and not isGuardBroken(state, now)
+		and now >= state.staggerUntil
 end
 
 -- Eldoria change (Combat 3): the kind of guard ("shield" or "sword") that stops this hit, else false. Spends the
