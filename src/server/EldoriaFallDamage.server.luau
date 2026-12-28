@@ -27,7 +27,7 @@ local REACH_BOX = Vector3.new(4, 6, 4)
 local STEEP_NORMAL_Y = 0.5
 local CELL = 4 -- studs, terrain voxel
 
-local watched = {} -- [player] = { character?, connections }
+local watched = {} -- [player] = { character?, connections, position?, changedAt }
 local castParams = RaycastParams.new()
 castParams.FilterType = Enum.RaycastFilterType.Exclude
 castParams.RespectCanCollide = true
@@ -64,10 +64,21 @@ local function climbable(root)
 	return false
 end
 
-local function sampleOf(humanoid, root, now)
+-- Seconds the position had not changed before this sample.
+local function stillFor(entry, position, now)
+	local still = if entry.position then now - entry.changedAt else 0
+	if position ~= entry.position then
+		entry.position = position
+		entry.changedAt = now
+	end
+	return still
+end
+
+local function sampleOf(entry, humanoid, root, now)
 	local position = root.Position
 	local feet = position.Y - root.Size.Y / 2 - humanoid.HipHeight
-	local sample = { now = now, feet = feet, velocity = root.AssemblyLinearVelocity.Y }
+	local velocity = root.AssemblyLinearVelocity.Y
+	local sample = { now = now, feet = feet, velocity = velocity, still = stillFor(entry, position, now) }
 	if root.Anchored or humanoid.SeatPart ~= nil then
 		sample.held = true
 		return sample
@@ -84,9 +95,15 @@ local function sampleOf(humanoid, root, now)
 		return sample
 	end
 	if hit == nil or hit.Position.Y < lowest then
-		-- The body can stand on an edge that the ray from its centre misses.
+		-- The body can stand on an edge that the ray from its centre misses. In a fast fall it only passes that edge
+		-- (a trim, a sill); if the edge does stop it, the next sample shows it standing there.
 		local edge = workspace:Blockcast(CFrame.new(position), FOOT_BOX, down, castParams)
-		if edge and edge.Material ~= Enum.Material.Water and edge.Position.Y >= lowest then
+		if
+			velocity >= -Rules.FAST
+			and edge
+			and edge.Material ~= Enum.Material.Water
+			and edge.Position.Y >= lowest
+		then
 			hit = edge
 		end
 	end
@@ -100,14 +117,15 @@ local function sampleOf(humanoid, root, now)
 	return sample
 end
 
-local function check(character, now)
+local function check(entry, now)
+	local character = entry.character
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if humanoid == nil or root == nil or humanoid.Health <= 0 then
 		return
 	end
 	local race = RaceData.Get(character:GetAttribute("RaceId")) -- written by EldoriaRaceSystem on the server
-	local part = FallDamage.step(character, sampleOf(humanoid, root, now), race)
+	local part = FallDamage.step(character, sampleOf(entry, humanoid, root, now), race)
 	if part > 0 then
 		humanoid:TakeDamage(humanoid.MaxHealth * part)
 	end
@@ -118,6 +136,7 @@ local function setCharacter(entry, character)
 		FallDamage.unwatch(entry.character)
 	end
 	entry.character = character
+	entry.position = nil
 	if character then
 		FallDamage.watch(character)
 	end
@@ -171,7 +190,7 @@ RunService.Heartbeat:Connect(function(dt)
 	local now = os.clock()
 	for _, entry in pairs(watched) do
 		if entry.character then
-			local ok, err = pcall(check, entry.character, now)
+			local ok, err = pcall(check, entry, now)
 			if not ok and not warned then
 				warned = true
 				warn("[Eldoria] fall damage failed: " .. tostring(err))

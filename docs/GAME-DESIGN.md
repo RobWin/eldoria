@@ -40,7 +40,7 @@ A fall costs a part of MaxHealth. Its height is the last ground the character st
 | between | (height - 10) / 38 of MaxHealth: 16 costs 16 %, 24 costs 37 %, 35 costs 66 % |
 | 48 and more | death |
 
-- Reasoning: rough figures for falls of real people, scaled by body height to the size of a character. The lower limit stays above the highest jump (elf, about 8.4 studs).
+- Reasoning: rough figures for falls of real people, scaled by body height to the size of a character. The lower limit stays above the highest jump (elf, measured 9.59 studs).
 - Each race has a factor on the height before this rule (`FallMult` in `RaceData`; no race counts as 1). This is a game decision, not a measurement:
 
 | Race | Factor | Safe up to (studs) | Death from (studs) |
@@ -54,7 +54,13 @@ A fall costs a part of MaxHealth. Its height is the last ground the character st
 - Water, swimming and holding on to a truss end a fall without damage. Any other sudden stop is a landing, also a catch on a ladder that is no `TrussPart`.
 - On in the realms and the sandbox, off in the hub (`PlaceConfig` `fallDamage`). Only players take it.
 - Server code that moves a player character must call `FallDamage.moved(character)` right before; it then has 1 s of grace, as after a spawn.
-- Known limit: the client owns the physics of its character, so a cheating client can avoid the damage.
+- Lag: after a server hitch or frozen client positions a way down of 36 studs per second of the gap plus 2, at most 45.2, counts as walked, so running down stairs costs nothing. The positions may catch up over 0.5 s.
+- Standing still counts as such a gap as well: for 0.5 s after it, ground seen right below the feet lowers the start of the fall. A drop onto ground more than 10 studs below is not affected.
+- Known limits:
+  - The client owns the physics of its character, so a cheating client can avoid the damage.
+  - A drop of up to about 45 studs that hides completely inside one such gap can be forgiven. For an orc, who dies from 44, that includes a deadly one.
+  - Walking down more than 45 studs inside one gap is still billed as a fall.
+  - A face steeper than 60 degrees counts as ground below 60 studs per second, so a slide of any length at that speed costs nothing.
 
 ## Design work still needed
 

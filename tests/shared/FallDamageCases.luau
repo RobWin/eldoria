@@ -27,6 +27,12 @@ local function simulate(rules: any, floorOf: (number) -> number?): any
 		for key, value in pairs(extra or {}) do
 			sample[key] = value
 		end
+		if sample.still == nil then
+			sample.still = sim.t - (sim.changedAt or sim.t)
+		end
+		if sample.feet ~= sim.lastFeet then
+			sim.lastFeet, sim.changedAt = sample.feet, sim.t
+		end
 		local fallen = rules.step(sim.tracker, sample)
 		if fallen then
 			table.insert(sim.falls, fallen)
@@ -69,6 +75,32 @@ local function simulate(rules: any, floorOf: (number) -> number?): any
 		end
 		return worst
 	end
+	return sim
+end
+
+-- Runs down stairs at 30 studs/s of height (elf sprint, 45 degrees) from 200 studs, seen at the given times.
+-- Each entry is { seconds since the last sample, seconds of the way the server sees, feet above the step }.
+local function stairs(rules: any, samples: { { number } }): any
+	local sim: any = simulate(rules, function()
+		return 200
+	end)
+	sim.stand(1.5)
+	local way = 0
+	local function run(count: number)
+		for _ = 1, count do
+			sim.t += STEP
+			way += STEP
+			sim.sample({ feet = 200 - 30 * way, velocity = -30, ground = 200 - 30 * way })
+		end
+	end
+	run(10)
+	for _, entry in ipairs(samples) do
+		sim.t += entry[1]
+		way += entry[2]
+		local step, hop = 200 - 30 * way, entry[3] or 0
+		sim.sample({ feet = step + hop, velocity = if hop > 0 then -10 else -30, ground = step })
+	end
+	run(10)
 	return sim
 end
 
@@ -199,6 +231,10 @@ local function fakeServer(s: any, placeId: number): any
 				return surface(origin, direction)
 			end,
 			Blockcast = function(_: any, origin: any, _size: any, direction: any): any
+				local trim = world.trim -- an edge beside the centre ray
+				if trim and origin.Y >= trim and origin.Y + direction.Y <= trim then
+					return { Position = vec(1, trim, 0), Normal = vec(0, 1, 0), Material = grass }
+				end
 				return surface(origin, direction)
 			end,
 			GetPartBoundsInBox = function(): { any }
@@ -263,10 +299,10 @@ local function fakeServer(s: any, placeId: number): any
 			world.tick()
 		end
 	end
-	function world.fall(body: any, floor: number)
+	function world.fall(body: any, floor: number, edge: number?)
 		world.floor = floor
 		local y, v = body.root.Position.Y, 0
-		local stop = math.max(floor, world.water or floor) + 3
+		local stop = math.max(floor, world.water or floor, edge or floor) + 3
 		while y > stop do
 			v -= GRAVITY * STEP
 			y = math.max(y + v * STEP, stop)
@@ -333,7 +369,7 @@ local cases: { Case } = {
 	{
 		name = "fall damage: a fall is measured from the ground left, with and without a jump",
 		run = function(s)
-			for _, height in ipairs({ 9, 16, 24, 48, 120 }) do
+			for _, height in ipairs({ 12, 16, 24, 48, 120 }) do -- below 10 a drop after standing still counts as walked
 				for _, speed in ipairs({ 0, JUMP, JUMP * 1.15 }) do
 					for phase = 1, 10 do
 						local sim = tower(s.rules, height)
@@ -478,6 +514,143 @@ local cases: { Case } = {
 			later.fly(0)
 			later.stand(0.1)
 			expect(near(later.worst(), 30, 0.01))
+		end,
+	},
+	{
+		name = "fall damage: running down stairs costs nothing after a hitch or frozen positions",
+		run = function(s)
+			local frozen = {}
+			for _ = 1, 20 do
+				table.insert(frozen, { STEP, 0 })
+			end
+			local function after(more: { { number } }): { { number } }
+				local all = table.clone(frozen)
+				table.move(more, 1, #more, #all + 1, all)
+				return all
+			end
+			for name, samples in
+				pairs({
+					["1 s server hitch"] = { { 1, 1 } },
+					["1 s server hitch, first sample stale"] = { { 1, 0 }, { STEP, 1.05 } },
+					["frozen, catch-up in one sample"] = after({ { STEP, 1.05 } }),
+					["frozen, catch-up in three"] = after({ { STEP, 0.35 }, { STEP, 0.35 }, { STEP, 0.35 } }),
+					["hop, hitch, ground"] = { { STEP, STEP, 2 }, { STEP, STEP, 4 }, { 1, 1 } },
+					["hitch, hop, ground"] = { { 1, 1, 4 }, { STEP, STEP, 3 }, { STEP, STEP } },
+					["hop, hitch, still in a hop, ground"] = {
+						{ STEP, STEP, 3 },
+						{ 1, 1, 5 },
+						{ STEP, STEP, 3 },
+						{ STEP, STEP },
+					},
+					["hop, hitch, catch-up in three hops"] = {
+						{ STEP, STEP, 3 },
+						{ 1, 0, 3 },
+						{ STEP, 0.35, 5 },
+						{ STEP, 0.35, 5 },
+						{ STEP, 0.35, 3 },
+						{ STEP, STEP },
+					},
+				} :: { [string]: { { number } } })
+			do
+				local worst = stairs(s.rules, samples).worst()
+				expect(s.rules.fraction(worst, 1.1) == 0, `{name}: {worst}`)
+			end
+		end,
+	},
+	{
+		name = "fall damage: a hitch before, at or during a fall from 48 studs does not save anybody",
+		run = function(s)
+			for _, hitch in ipairs({ 0.3, 0.7, 1.5 }) do
+				-- Seconds from the ledge to the last sample before the hitch; the fall takes 0.7 s.
+				for _, start in ipairs({ -0.3, -0.1, -0.02, 0.02, 0.1, 0.35, 0.6 }) do
+					local sim = tower(s.rules, 48)
+					sim.drop()
+					local fallen = start
+					local function look()
+						local t = math.max(fallen, 0)
+						sim.y = math.max(48 - GRAVITY / 2 * t * t, 0)
+						sim.v = if sim.y > 0 then -GRAVITY * t else 0
+						local ground = if fallen <= 0 then 48 elseif sim.y <= 10 then 0 else nil
+						sim.sample({ ground = ground })
+					end
+					look()
+					sim.t += hitch
+					fallen += hitch
+					look()
+					for _ = 1, 30 do
+						sim.t += STEP
+						fallen += STEP
+						look()
+					end
+					expect(#sim.falls == 1 and near(sim.falls[1], 48), `{hitch} at {start}: {sim.worst()}`)
+				end
+			end
+		end,
+	},
+	{
+		name = "fall damage: a drop without a sample in the air is billed, after a server move it is free",
+		run = function(s)
+			for _, still in ipairs({ STEP, 0.7, 5 }) do
+				for _, moved in ipairs({ false, true }) do
+					local sim = tower(s.rules, 60)
+					if moved then
+						s.rules.moved(sim.tracker)
+					end
+					sim.t += STEP
+					sim.sample({ feet = 0, ground = 0, still = still })
+					sim.drop()
+					sim.stand(1.5)
+					expect(sim.worst() == (if moved then 0 else 60), `{still} {moved}: {sim.worst()}`)
+				end
+			end
+		end,
+	},
+	{
+		name = "fall damage server: a trim on the wall splits no fall, landing on an edge is billed",
+		run = function(s)
+			local world = fakeServer(s, FOUR)
+			world.floor = 40
+			local body = world.join()
+			for quarter = 0, 60 do -- the trim at every height, so that a sample is close to it
+				world.stand(body, 1.5)
+				body.humanoid.Health, body.humanoid.hits = 200, 0
+				world.trim = 10 + quarter / 4
+				world.fall(body, 0)
+				expect(body.humanoid.hits == 1, `trim {world.trim}: {body.humanoid.hits} hits`)
+				expect(near(body.humanoid.Health, 200 * (1 - 30 / 38), 0.01), `trim {world.trim}`)
+				world.trim = nil
+				world.floor = 40
+			end
+
+			world.stand(body, 1.5)
+			body.humanoid.Health, body.humanoid.hits = 200, 0
+			world.trim = 11
+			world.floor = 0
+			world.fall(body, 0, 11) -- stops on the edge, with nothing under the centre
+			for _ = 1, 10 do
+				world.tick()
+			end
+			expect(body.humanoid.hits == 1 and near(body.humanoid.Health, 100, 0.01), "edge")
+			expect(#world.warnings == 0, world.warnings[1])
+		end,
+	},
+	{
+		name = "fall damage server: a hitch while running down stairs costs nothing, a fall in it does",
+		run = function(s)
+			for _, walked in ipairs({ true, false }) do
+				local world = fakeServer(s, FOUR)
+				world.floor = 100
+				local body = world.join()
+				world.stand(body, 1.5)
+				for _ = 1, 10 do
+					world.floor -= 1.5
+					world.stand(body, STEP)
+				end
+				world.clock += 1
+				world.floor -= if walked then 31.5 else 60
+				world.stand(body, 0.5)
+				expect(body.humanoid.Health == (if walked then 200 else 0), tostring(body.humanoid.Health))
+			end
 		end,
 	},
 	{
