@@ -12,8 +12,8 @@ const layout = read('tools/gen/elfland_layout.json');
 const isTile = id => !!specs[id]?.tile;
 const WALKABLE = id => (specs[id].walkPaths ?? []).some(p => ['flat', 'ramp', 'stair'].includes(p.kind));
 
-test('elfland kit: 35 to 45 modules, each with spec, sidecar and source', () => {
-  assert.ok(ids.length >= 35 && ids.length <= 45, `${ids.length} ids`);
+test('elfland kit: exactly 55 modules, each with spec, sidecar and source', () => {
+  assert.equal(ids.length, 55, `${ids.length} ids`);
   for (const id of ids) {
     const s = specs[id], side = read(`assets/catalog/models/${id}.json`);
     assert.equal(s.id, id);
@@ -83,7 +83,8 @@ test('ground tiles are 8 x 8, closed and seamless', () => {
 
 // ---- layout joints
 const MATES = {'trunk-top': 'trunk-bottom', 'trunk-bottom': 'trunk-top', 'trunk-deck': 'trunk-mount', 'trunk-mount': 'trunk-deck', 'ring-end': 'ring-start', 'ring-start': 'ring-end',
-  'walk-end': 'walk-end', 'support-tip': 'deck-support', 'deck-support': 'support-tip', 'crown-mount': 'crown-base', 'crown-base': 'crown-mount', 'gate-mount': 'gate-mount'};
+  'walk-end': 'walk-end', 'support-tip': 'deck-support', 'deck-support': 'support-tip', 'crown-mount': 'crown-base', 'crown-base': 'crown-mount', 'gate-mount': 'gate-mount',
+  'hang-mount': 'hang-seat', 'hang-seat': 'hang-mount', 'bed-end': 'bed-end'};
 const world = (it, sock) => {
   const a = it.yaw * Math.PI / 180, [x, y, z] = sock.position;
   return [it.pos[0] + x * Math.cos(a) - y * Math.sin(a), it.pos[1] + x * Math.sin(a) + y * Math.cos(a), it.pos[2] + z];

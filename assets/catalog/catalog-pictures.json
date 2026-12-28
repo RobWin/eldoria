@@ -2974,5 +2974,117 @@
    ],
    "caption": "Elfen/Silverwood, Boden & Gelaende: Wurzelboden (Baumwurzel)"
   }
+ },
+ "env-elfland-gate-arch": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1170,
+    590,
+    1262,
+    692
+   ],
+   "caption": "Elfen/Silverwood, Heiligtumsbogen (gerade)"
+  }
+ },
+ "env-elfland-moon-ruin-arch": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1262,
+    590,
+    1348,
+    692
+   ],
+   "caption": "Elfen/Silverwood, Mondtor-Modul"
+  }
+ },
+ "env-elfland-moon-shrine": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1350,
+    590,
+    1445,
+    692
+   ],
+   "caption": "Elfen/Silverwood, Kristallaltar (Heiligtum)"
+  }
+ },
+ "env-elfland-spirit-totem": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1085,
+    590,
+    1170,
+    692
+   ],
+   "caption": "Elfen/Silverwood, Heiligtumssaeule"
+  }
+ },
+ "env-elfland-hollow-door": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    830,
+    480,
+    905,
+    572
+   ],
+   "caption": "Elfen/Silverwood, Tuere (Elfisch)"
+  }
+ },
+ "env-elfland-bridge-portal": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    520,
+    705,
+    595,
+    785
+   ],
+   "caption": "Elfen/Silverwood, Durchgang (mit Ranken)"
+  }
+ },
+ "env-elfland-stair-landing-end": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    240,
+    622,
+    315,
+    692
+   ],
+   "caption": "Elfen/Silverwood, Podest (1x1)"
+  }
  }
 }

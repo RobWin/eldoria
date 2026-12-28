@@ -398,7 +398,7 @@ def spec_for(aid, cfg, build, measured):
         "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
         "scale": {"authoredIn": "studs", "scaledByOnSave": 1.0},
         "pivot": cfg["pivot"],
-        "front": "-Y in Blender (+Z in glTF); static geometry, anchored" + ("; tile on the 8-stud grid, edges seamless, rotate in 90 degree steps" if tile else ""),
+        "front": cfg.get("front", "-Y in Blender (+Z in glTF)") + "; static geometry, anchored" + ("; tile on the 8-stud grid, edges seamless, rotate in 90 degree steps" if tile else ""),
         "streaming": "every mesh object extent <= 64 studs per axis (checked at generation)",
         "modules": mods,
         "sockets": build.sockets,
