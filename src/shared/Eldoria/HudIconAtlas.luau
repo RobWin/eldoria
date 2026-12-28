@@ -3,7 +3,7 @@
 	HUD icon atlas of the phone HUD: tile name -> rectangle in the image, race -> image id. Sources:
 	assets/ui/hud-icons/atlas.png and atlas.json (a test pins the rectangles), drawn by tools/gen/hud_icons.py. Id, hash and
 	moderation note: assets/catalog/ui-race-asset-ids.md. Pure: no Roblox types. src/client/HudIcons.luau draws with it.
-	Every race set has the same rectangles. A race without an uploaded set uses the human one.
+	Every race set has the same rectangles. An unknown race uses the human set; the elf, dwarf and orc sets are in assets/ui/hud-icons/{elf,dwarf,orc}/.
 ]]
 
 local HudIconAtlas = {}
@@ -18,6 +18,9 @@ HudIconAtlas.DEFAULT_RACE = "Human"
 -- Keys are the race ids of RaceData (player attribute EldoriaRace).
 HudIconAtlas.IMAGES = {
 	Human = "rbxassetid://76755259575127",
+	Elf = "rbxassetid://106986428806487",
+	Dwarf = "rbxassetid://70893264077160",
+	Orc = "rbxassetid://89426469077880",
 } :: { [string]: string }
 
 -- Row by row from the top left. "-dark" is the glyph for the gold ring-active.
