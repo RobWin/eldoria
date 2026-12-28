@@ -1,0 +1,18 @@
+{
+  "id": "eldoria-weapon-toy-human-battle-axe-v3",
+  "summary": "Human battle axe, two-handed knight axe: double-bit steel head (two broad crescents with swept horns, bright silver rim, dark dished faces), a gold strap with four studs over the middle of the head, gold ferrule, brown haft, gold-and-dark-steel butt, two wrapped grip zones. Traced toy style (painted vertex colours, no textures), redrawn after the axe of the Waffen panel of the owner's private sheet-14. Third draft after the owner found the toy axes too long with small heads and thin hafts: 3.2 studs long, wide head starts at 1.4 studs, haft 1.4x thicker. Built in Blender, not uploaded, not in Studio, not wired, not walk-tested.",
+  "category": "weapon",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "axe",
+    "human",
+    "toy-style",
+    "two-handed",
+    "v3-proportions",
+    "vertex-colour"
+  ],
+  "ids": [],
+  "notes": "Replaces human-battle-axe-v2 (stays as is, its Roblox ids untouched; superseded for the look, not for the game until wired). Module tools/gen/traced/human_battle_axe_v3.py built with tools/gen/build_traced_sword.py; head fitted to the clearance spans (axe -0.45..0.79 studs, axe2h -0.79..0.56), wide head from u >= 1.4 studs, haft/collar/butt within 0.175 studs of the axis below it. Size 84 x 896 x 345 mm (X thickness, Y length, Z width); 1776 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Front, side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/<id>/four-view.png, local only) and in-hand renders on the Robelior figures (waffen-test/1-aexte-neu.png) looked at. Studio status: not imported, not uploaded, not placed, not walk-tested. Owner has not judged the look. Arsenal row H10 stays on the v2 entry."
+}

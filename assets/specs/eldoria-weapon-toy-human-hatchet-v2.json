@@ -1,0 +1,140 @@
+{
+  "id": "eldoria-weapon-toy-human-hatchet-v2",
+  "kind": "WEAPON",
+  "name": "Human toy hatchet v2 (traced style, original design)",
+  "category": "weapon",
+  "weaponType": "axe",
+  "race": "human",
+  "replacesRow": "AxeHumanHatchet",
+  "assetKey": "eldoria-weapon-hatchet-v3",
+  "supersedes": "eldoria-weapon-toy-human-hatchet-v1",
+  "supersedesNote": "v1 head started at 452 mm and was 154 mm wide, 220 mm long, haft radius 17-19 mm; v2 head starts at 392 mm, haft radius x1.4",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "source": "assets/source/eldoria-weapon-toy-human-hatchet-v2.blend",
+  "generator": "tools/gen/build_traced_sword.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "original design in the owner-accepted traced toy style (chunky, painted vertex-colour gradients); not redrawn after any design sheet, no sheet was consulted for its shape",
+  "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
+  "blenderVersion": "5.2.5 LTS",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin)",
+  "frame": "haft along Blender +Y (head up), width along Z, thickness along X; Y extents identical to v1 and the v3 spec; cutting edge (bit) on build -Z (right in the front view), flat poll on +Z; one-handed",
+  "triangles": 850,
+  "maxTriangles": 2999,
+  "meshSha256": "f27eeaef8f61feb06203c3e6413b004b63e745e5d20bed0ea7c495341396cdc1",
+  "materials": 1,
+  "materialNames": [
+    "Toy | painted"
+  ],
+  "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
+  "bbox": {
+    "min": [
+      -0.034,
+      -0.112,
+      -0.125
+    ],
+    "max": [
+      0.034,
+      0.672,
+      0.05
+    ],
+    "sizeM": [
+      0.068,
+      0.784,
+      0.175
+    ]
+  },
+  "dimensionsStuds": [
+    0.243,
+    2.8,
+    0.625
+  ],
+  "widthCapM": 0.448,
+  "meshSizeStudsAtWiring": {
+    "x": 0.243,
+    "y": 0.625,
+    "z": 2.8
+  },
+  "wiringNote": "width and thickness differ from v1: meshSizeStuds in WeaponDefs.luau must change at wiring",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "orientation": {
+    "status": "same export recipe as the toy longsword v1, Studio-unverified",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-human-hatchet-v2/eldoria-weapon-toy-human-hatchet-v2.fbx",
+      "rawBboxMinCm": [
+        -3.4,
+        -12.5,
+        -11.2
+      ],
+      "rawBboxMaxCm": [
+        3.4,
+        5.0,
+        67.2
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 0.0,
+      "errors": []
+    }
+  },
+  "colourGate": {
+    "stopsCompared": 433,
+    "cornersCompared": 2550,
+    "worstSrgbDeviation": 0.00199,
+    "tolerance": 0.00588,
+    "errors": []
+  },
+  "dimensionGates": {
+    "axes": "blade Y, width Z, thickness X, metres",
+    "fistBoxHalfY": 0.077,
+    "handHalfZ": 0.087,
+    "gripHalfWidthLimit": 0.06,
+    "gripHalfWidth": 0.0308,
+    "widthM": 0.175,
+    "zCentred": false,
+    "twoHanded": false,
+    "pommelIntrusion": {
+      "fist": {
+        "vertices": 24,
+        "highestY": -0.06,
+        "maxHalfWidth": 0.0375
+      }
+    },
+    "partVertices": {
+      "blade": 81,
+      "guard": 40,
+      "grip": 252,
+      "pommel": 60
+    },
+    "gripPosY": {
+      "studs": 0.134,
+      "predicted": true,
+      "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
+    },
+    "errors": []
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "owner approval of the look"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "Grip data",
+    "src/ changes",
+    "WeaponDefs.luau wiring",
+    "glow around the blade (runtime effect, not in the mesh)"
+  ],
+  "hands": 1,
+  "handsStatus": "as the row AxeHumanHatchet"
+}

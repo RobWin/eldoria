@@ -91,20 +91,21 @@ def collar(p, v, r, height, metal, name="collar", tone=0.55, sides=10):
                 lambda u, vv, t, k: ramp(metal, B.clamp(t[1] * .5 + tone * .6 + .3 * u - .15)), flat=0.88, smooth=False, sides=sides)
 
 
-def haft(p, profile, wraps, wood=B.WOOD, wrap=B.LEATHER, flat=0.82, groove=2.5, sides=12, seed=0):
+def haft(p, profile, wraps, wood=B.WOOD, wrap=B.LEATHER, flat=0.82, groove=2.5, sides=12, seed=0, thick=1.0):
     """Wooden haft; wraps = [(v_lo, v_hi)] painted as dark leather wrap (grooved rings come from B.banded in `profile`)."""
     def col(u, v, t, k):
         if any(lo < v < hi for lo, hi in wraps):
             return mix(ramp(wrap, u * .6 - .1), rgb("#140A04"), .7 if t and abs(u) < .7 else 0)
         return ramp(wood, .55 + .3 * u + .05 * B.hn(k, v * .05 + seed))
+    profile = [(r * thick, v, t) for r, v, t in profile]
     with p.part("grip"):
         T.lathe(p, "haft", profile, col, flat=flat, groove=groove, sides=sides)
 
 
-def butt(p, v_end, r, metal, rings, sides=10, smooth=False):
+def butt(p, v_end, r, metal, rings, sides=10, smooth=False, thick=1.0):
     """Butt cap, part pommel. rings = [(radius, v, tone)] descending to the end; the last ring is closed at v_end."""
     with p.part("pommel"):
-        prof = [(rr, vv, (tt, tt, tt)) for rr, vv, tt in rings] + [(1.5, v_end, (.4, .4, .4))]
+        prof = [(rr * thick, vv, (tt, tt, tt)) for rr, vv, tt in rings] + [(1.5, v_end, (.4, .4, .4))]
         T.lathe(p, "cap", prof, lambda u, v, t, k: ramp(metal, B.clamp(t[1] + .3 * u)), flat=0.85, smooth=smooth, sides=sides)
 
 
@@ -147,3 +148,80 @@ def second_hand_spec(band_y=SECOND_HAND_Y):
 
 def hands_note(n):
     return {"hands": n, "handsStatus": "predicted (docs/WEAPON-ARSENAL.md gives no hand count)"}
+
+
+# ---- v3 fit helpers (u in mm about the grip, u = -build Z; spans of WeaponGripCases / RaceGuardCases in studs * 280)
+V_HEAD0 = 392.0  # 1.4 studs: the wide head must not start below this v
+R_AXIS = 49.0  # 0.175 studs: haft, collar, langet and butt cap stay this close to the axis below V_HEAD0
+X_HALF = 63.0  # 0.225 studs: half thickness of the head
+HARD_1H = (-221.2, 126.0)  # one-handed axe z -0.126 .. 0.2212 m
+HARD_2H = (-156.8, 221.2)  # two-handed axe2h z -0.2212 .. 0.1568 m
+FIT_1H = (-220.0, 125.0)  # build limits with 1 mm margin
+FIT_2H = (-155.5, 220.0)
+
+
+def sx_fit(rows, ax, kv, lim, cap=1.7):
+    """Width scale (about the haft axis) at which the rows, drawn at kv mm per pixel vertically, just reach lim = (lo, hi) mm."""
+    lo = min(r[1] for r in rows) - ax
+    hi = max(r[2] for r in rows) - ax
+    s = cap
+    if lo < 0:
+        s = min(s, -lim[0] / (-lo * kv))
+    if hi > 0:
+        s = min(s, lim[1] / (hi * kv))
+    return s
+
+
+def head_report(p, cfg_id, hard, v_end, v_tip):
+    """Module gates of the v3 axes and the numbers asked for; raises SystemExit on a violation."""
+    import math
+    pts = points(p)
+    low = [q for q in pts if q[1] < V_HEAD0 and math.hypot(q[0], q[2]) > R_AXIS + 1e-6]
+    if low:
+        raise SystemExit(f"{len(low)} vertices below v={V_HEAD0} farther than {R_AXIS} mm from the axis, e.g. {low[0]}")
+    lo, hi = min(q[0] for q in pts), max(q[0] for q in pts)
+    if lo < hard[0] - 1e-6 or hi > hard[1] + 1e-6:
+        raise SystemExit(f"u {lo:.1f}..{hi:.1f} mm outside the clearance span {hard}")
+    blade = [q for q in pts if q[3] == "blade"]
+    xmax = max(abs(q[2]) for q in blade)
+    if xmax > X_HALF + 1e-6:
+        raise SystemExit(f"head half thickness {xmax:.1f} mm > {X_HALF}")
+    wide = [q for q in blade if abs(q[0]) > R_AXIS]
+    start = min(q[1] for q in wide)
+    top = max(q[1] for q in blade)
+    total = v_tip - v_end
+    wu = max(q[0] for q in blade) - min(q[0] for q in blade)
+    print(f"HEADFIT {cfg_id}: wide head starts v={start:.1f} mm = {start / 280:.3f} studs (min 1.4); head width {wu:.0f} mm = "
+          f"{wu / 280:.3f} studs = {100 * wu / total:.0f}% of total length {total / 280:.2f} studs; head length {top - start:.0f} mm = "
+          f"{(top - start) / 280:.3f} studs = {100 * (top - start) / total:.0f}%; head thickness {2 * xmax:.0f} mm = {2 * xmax / 280:.3f} studs; "
+          f"whole u {lo:.1f}..{hi:.1f} mm = z {-hi / 280:.3f}..{-lo / 280:.3f} studs; max radius below v1.4 within {R_AXIS} mm")
+
+
+def fit_head(rowsets, ax, y0, y1, v_tip, lim, v0=V_HEAD0 + 2.0, sx_min=0.6, ratio=1.25, cap=1.7):
+    """Fit the traced head (source pixel rows y0..y1, haft axis ax) into the v range v0..v_tip and the u span lim = (lo, hi) mm.
+    rowsets = [rows, ...] ((y, xa, xb) per bit or block). Returns (kv, [sx per rowset], v of the head bottom): kv is the vertical mm per
+    pixel (the whole available height unless the squeeze would go below sx_min, then the head gets shorter and stays at the top),
+    sx the width scale of each rowset (never more than `ratio` times the smallest, so double-bit heads stay balanced)."""
+    ext = []
+    for rows in rowsets:
+        ext.append((min(r[1] for r in rows) - ax, max(r[2] for r in rows) - ax))
+
+    def scales(kv):
+        out = []
+        for lo, hi in ext:
+            s = cap
+            if lo < 0:
+                s = min(s, -lim[0] / (-lo * kv))
+            if hi > 0:
+                s = min(s, lim[1] / (hi * kv))
+            out.append(s)
+        return out
+
+    kv = (v_tip - v0) / (y1 - y0)
+    s = scales(kv)
+    if min(s) < sx_min:
+        kv *= min(s) / sx_min
+        s = scales(kv)
+    low = min(s)
+    s = [min(x, ratio * low) for x in s]
+    return kv, s, v_tip - (y1 - y0) * kv

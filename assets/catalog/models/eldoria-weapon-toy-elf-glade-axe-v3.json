@@ -1,0 +1,18 @@
+{
+  "id": "eldoria-weapon-toy-elf-glade-axe-v3",
+  "summary": "Elf glade axe, two-handed elf axe: double-bit head in lime green with gold rim (larger left bit with swept horns, smaller right bit), gold centre post with a green gem, brown haft with green cord wraps at the two grip zones, gold butt. Traced toy style (painted vertex colours, no textures), redrawn after the elf axe of the weapons-race-kit sheet (a very small drawing, outline approximate). Third draft after the owner found the toy axes too long with small heads and thin hafts: 2.8 studs long, wide head starts at 1.4 studs, haft 1.4x thicker. Built in Blender, not uploaded, not in Studio, not wired, not walk-tested.",
+  "category": "weapon",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "axe",
+    "elf",
+    "toy-style",
+    "two-handed",
+    "v3-proportions",
+    "vertex-colour"
+  ],
+  "ids": [],
+  "notes": "Replaces elf-glade-axe-v2 (stays as is, its Roblox ids untouched; superseded for the look, not for the game until wired). Module tools/gen/traced/elf_glade_axe_v3.py built with tools/gen/build_traced_sword.py; head fitted to the clearance spans (axe -0.45..0.79 studs, axe2h -0.79..0.56), wide head from u >= 1.4 studs, haft/collar/butt within 0.175 studs of the axis below it. Size 82 x 784 x 306 mm (X thickness, Y length, Z width); 1608 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Front, side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/<id>/four-view.png, local only) and in-hand renders on the Robelior figures (waffen-test/1-aexte-neu.png) looked at. Studio status: not imported, not uploaded, not placed, not walk-tested. Owner has not judged the look. Arsenal row E10 stays on the v2 entry."
+}
