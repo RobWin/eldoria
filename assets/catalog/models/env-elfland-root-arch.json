@@ -1,0 +1,25 @@
+{
+  "id": "env-elfland-root-arch",
+  "summary": "Arch of three twisted giant roots to walk under (14 wide, 12+ high), moss on top and hanging vines.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "root",
+    "arch",
+    "gateway"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground; the opening runs along Y",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 30,
+    "goesWith": []
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

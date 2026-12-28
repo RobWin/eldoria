@@ -1,0 +1,332 @@
+{
+  "id": "env-elfland-spring-spout",
+  "category": "environment",
+  "subcategory": "prop",
+  "realm": "elf",
+  "description": "Ivory and gold spring: pedestal with a leaf spout and an empty octagonal basin (rim and floor only); the water and the fall are real animated water built in Studio from the spec field water.",
+  "maxTriangles": 1200,
+  "maxTrianglesPerMesh": 1200,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    11.826,
+    24.287,
+    11.162
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "pedestal centre at the ground (x = 0, y = 0, z = 0); the basin centre is at y = -12.6",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "every mesh object extent <= 64 studs per axis (checked at generation)",
+  "modules": [
+    {
+      "name": "body",
+      "object": "env-elfland-spring-spout",
+      "triangles": 380,
+      "materials": [
+        "Elf | flat colour"
+      ],
+      "extentStuds": [
+        11.826,
+        24.287,
+        11.162
+      ],
+      "boundsStuds": {
+        "min": [
+          -5.913,
+          -18.374,
+          0.0
+        ],
+        "max": [
+          5.913,
+          5.913,
+          11.162
+        ]
+      }
+    },
+    {
+      "name": "neon",
+      "object": "env-elfland-spring-spout_Neon",
+      "triangles": 12,
+      "materials": [
+        "Elf | glow_Neon"
+      ],
+      "extentStuds": [
+        1.2,
+        1.2,
+        1.0
+      ],
+      "boundsStuds": {
+        "min": [
+          -0.6,
+          -2.4,
+          9.8
+        ],
+        "max": [
+          0.6,
+          -1.2,
+          10.8
+        ]
+      }
+    }
+  ],
+  "sockets": [],
+  "lights": [
+    {
+      "name": "gem",
+      "position": [
+        0.0,
+        -1.8,
+        10.3
+      ],
+      "color": [
+        1.0,
+        0.85,
+        0.5
+      ],
+      "rangeStuds": 18,
+      "brightness": 0.6
+    }
+  ],
+  "walkPaths": [],
+  "water": {
+    "rule": "real, enterable, animated water (Terrain water or an equivalent water volume) built in Studio; this module has rim and floor only, no water mesh and no solid plate",
+    "volume": {
+      "shape": "octagon",
+      "centreStuds": [
+        0,
+        -12.6
+      ],
+      "circumradiusStuds": 4.9,
+      "yawDeg": 22.5,
+      "floorZ": 0.3,
+      "surfaceZ": 1.5,
+      "depthStuds": 1.2,
+      "note": "z relative to the pivot (ground); the rim reaches z = 2.0, the surface lies 0.5 stud below the rim top"
+    },
+    "fall": {
+      "startStuds": [
+        0,
+        -4.2,
+        7.4
+      ],
+      "endStuds": [
+        0,
+        -11.1,
+        1.6
+      ],
+      "halfWidthStartStuds": 0.7,
+      "halfWidthEndStuds": 0.95,
+      "note": "the stream leaves the spout lip and lands in the basin 0.1 stud above the surface; it runs along -Y with z = 7.4 - 5.8 * t^1.8 (t = 0..1 along y), animated flow in Studio"
+    },
+    "studioFit": "UNVERIFIED in Studio: Terrain water voxels are 4 studs, the basin is only about 1.2 studs deep and the spout rim 1.2 studs wide; a Terrain fill may not fit and may need a water part or a deeper basin"
+  },
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL pedestal",
+        "module": "proxy",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          12.4,
+          12.4,
+          8.0
+        ],
+        "centerStuds": [
+          0,
+          0,
+          4.0
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL basin floor",
+        "module": "proxy",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          12.2,
+          12.2,
+          0.3
+        ],
+        "centerStuds": [
+          0,
+          -12.6,
+          0.15
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL basin rim 0",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          4.669,
+          1.109,
+          1.7
+        ],
+        "centerStuds": [
+          5.081,
+          -12.6,
+          1.15
+        ],
+        "yawDeg": 90,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL basin rim 1",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          4.669,
+          1.109,
+          1.7
+        ],
+        "centerStuds": [
+          3.593,
+          -9.007,
+          1.15
+        ],
+        "yawDeg": 135,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL basin rim 2",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          4.669,
+          1.109,
+          1.7
+        ],
+        "centerStuds": [
+          0.0,
+          -7.519,
+          1.15
+        ],
+        "yawDeg": 180,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL basin rim 3",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          4.669,
+          1.109,
+          1.7
+        ],
+        "centerStuds": [
+          -3.593,
+          -9.007,
+          1.15
+        ],
+        "yawDeg": 225,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL basin rim 4",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          4.669,
+          1.109,
+          1.7
+        ],
+        "centerStuds": [
+          -5.081,
+          -12.6,
+          1.15
+        ],
+        "yawDeg": 270,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL basin rim 5",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          4.669,
+          1.109,
+          1.7
+        ],
+        "centerStuds": [
+          -3.593,
+          -16.193,
+          1.15
+        ],
+        "yawDeg": 315,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL basin rim 6",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          4.669,
+          1.109,
+          1.7
+        ],
+        "centerStuds": [
+          -0.0,
+          -17.681,
+          1.15
+        ],
+        "yawDeg": 360,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL basin rim 7",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          4.669,
+          1.109,
+          1.7
+        ],
+        "centerStuds": [
+          3.593,
+          -16.193,
+          1.15
+        ],
+        "yawDeg": 405,
+        "rotXDeg": 0.0,
+        "walkable": false
+      }
+    ],
+    "note": "pedestal hull plus the basin floor (hull, 0.3 high) and eight rim boxes; the basin interior and the water are NOT filled; the water fall and gems are NOT collidable"
+  },
+  "materials": [
+    "Elf | flat colour",
+    "Elf | glow_Neon"
+  ],
+  "textures": {
+    "convention": "none: one white material per mesh, colour as the vertex attribute Col (sRGB, written as COLOR_0); _Neon material gets the same colour as emission, _Water is meant to be set to a transparent material in Studio",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x AO",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/elfland_kit.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "snapRules": "Sockets carry name, type, position (studs, module space) and yawDeg (direction of the neighbour for horizontal sockets, 0 = +X, CCW). Two modules join when their socket types are mates (trunk-top/trunk-bottom, trunk-deck/trunk-mount, ring-end/ring-start, walk-end/walk-end facing each other, rail-mount-8/-16 with the same type, support-tip/deck-support, crown-mount/crown-base) and the world positions coincide. Vertical stacking is on an 8 stud grid. A module is placed with translate(position) x Rz(yaw).",
+  "source": "assets/source/env-elfland-spring-spout.blend",
+  "generator": "tools/gen/elfland_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload."
+}

@@ -1,0 +1,28 @@
+{
+  "id": "env-elfland-moon-shrine",
+  "summary": "Round three-tier moon shrine, 18 studs across, ivory with gold ring, four posts with moonstones and a glowing moon crystal on a pedestal.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "shrine",
+    "moon",
+    "crystal",
+    "glow",
+    "ivory",
+    "landmark"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground, near the moon pool or a path",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 26,
+    "goesWith": []
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

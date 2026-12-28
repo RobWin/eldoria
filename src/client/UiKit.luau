@@ -1291,6 +1291,16 @@ function UiKit.bar(props)
 		fill.BackgroundColor3 = color(rgb)
 	end
 
+	-- For a thin bar: only the value, centred over the whole width in this text size; nil = back to label and value.
+	function bar.setValueOnly(textSize)
+		local only = textSize ~= nil
+		name.Visible = not only and valueScale < 1
+		value.TextSize = textSize or props.textSize or 11
+		value.TextXAlignment = if only then Enum.TextXAlignment.Center else Enum.TextXAlignment.Right
+		value.Size = if only then UDim2.fromScale(1, 1) else UDim2.new(valueScale, -6, 1, 0)
+		value.Position = UDim2.fromScale(if only then 0 else 1 - valueScale, 0)
+	end
+
 	-- A missing value greys the whole bar and empties the fill (the caller sets the "--" text).
 	function bar.setMissing(isMissing)
 		if isMissing == true then

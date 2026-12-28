@@ -1,0 +1,28 @@
+{
+  "id": "env-toyorc-house-hut-ribs",
+  "summary": "Orc rib hut: tan hides over a round roof held by big bone ribs, spine along the ridge, beast skull over the double door, log walls; inside bed and hearth.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "building",
+    "enterable",
+    "house",
+    "loot",
+    "orc",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground inside an orc settlement",
+    "maxSlopeDeg": 2,
+    "clearanceStuds": 9,
+    "goesWith": [
+      "env-toyorc-campfire",
+      "env-toyorc-palisade-straight",
+      "env-toyorc-clan-banner"
+    ]
+  },
+  "notes": "Meant to replace env-orchouse-hut-ribs (same pivot and gameplay contract, meant as a data-only swap); the old files and uploads stay untouched. Pivot, front and collision: assets/specs/env-toyorc-house-hut-ribs.json; doors, loot spots and boxes: tools/studio/toy_orc_buildings_data.luau; rules and review record: docs/TOY-ORC-BUILDINGS.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded."
+}

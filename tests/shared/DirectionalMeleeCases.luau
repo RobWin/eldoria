@@ -34,19 +34,63 @@ local cases: { Case } = {
 		name = "directionalmelee rules: directions validate, mirror swaps the sides only",
 		run = function(s)
 			local R = s.rules
-			for _, d in ipairs({ "left", "right", "overhead", "thrust" }) do
-				eq(R.isDirection(d), true, d)
+			for _, d in ipairs({ "left", "right", "middle" }) do
+				eq(R.isDirection(d) and R.isGuard(d), true, d)
 			end
-			local invalid: { any } = { "up", "", "LEFT", 1, true }
+			eq(#R.DIRECTIONS, 3, "three")
+			eq(R.isGuard("front"), true, "front is a guard")
+			eq(R.pack(1, "front", 1, 1), nil, "front is never packed as an attack")
+			eq(R.unpack("1|front|1.000|0.600"), nil, "nor read as one")
+			local invalid: { any } = { "front", "overhead", "thrust", "up", "", "LEFT", 1, true }
 			for _, bad in ipairs(invalid) do
 				eq(R.isDirection(bad), false, tostring(bad))
 				eq(R.mirror(bad), nil, "mirror " .. tostring(bad))
 			end
-			eq(R.isDirection(nil), false, "nil")
+			eq(R.isDirection(nil) or R.isGuard(nil) or R.isGuard("up") or R.isGuard({}), false, "no guard")
 			eq(R.mirror("right"), "left", "right")
 			eq(R.mirror("left"), "right", "left")
-			eq(R.mirror("overhead"), "overhead", "overhead")
-			eq(R.mirror("thrust"), "thrust", "thrust")
+			eq(R.mirror("middle"), "middle", "middle")
+		end,
+	},
+	{
+		name = "directionalmelee rules: clipFor: middle is the thrust of a spear, else the overhead; front only as a guard",
+		run = function(s)
+			local R = s.rules
+			for _, kind in ipairs({ "sword", "axe", "hammer" }) do
+				eq(R.clipFor("middle", kind), "overhead", kind)
+				eq(R.guardClipFor("front", kind), "overhead", kind .. " front")
+			end
+			eq(R.clipFor("middle", "spear"), "thrust", "spear")
+			for _, key in ipairs(R.POSES) do
+				eq(R.clipFor(key, "sword"), key, "own clip " .. key)
+				eq(R.guardClipFor(key, "sword"), key, "own guard " .. key)
+			end
+			eq(R.clipFor("front", "sword"), nil, "front is no attack")
+			for _, bad in ipairs({ "up", 1, {}, true } :: { any }) do
+				eq(R.clipFor(bad, "sword") or R.guardClipFor(bad, "sword"), nil, tostring(bad))
+			end
+			eq(R.guardClipFor(nil, "sword"), nil, "nil")
+		end,
+	},
+	{
+		name = "directionalmelee rules: guard front lets half of every melee hit through, never stops a shot",
+		run = function(s)
+			local R = s.rules
+			eq(R.FRONT_THROUGH, 0.5, "share")
+			for _, source in ipairs({ "melee", "mob" }) do
+				eq(R.guardThrough(nil, "front", source), 0.5, source .. " without a direction")
+				for _, attack in ipairs(R.DIRECTIONS) do
+					eq(R.guardThrough(attack, "front", source), 0.5, source .. " " .. attack)
+				end
+				eq(R.guardThrough(nil, "middle", source), 1, source .. ": a side stops only its direction")
+			end
+			for _, source in ipairs({ "bow", "throw", "spell", 1, {} } :: { any }) do
+				eq(R.guardThrough(nil, "front", source), 1, "passes: " .. tostring(source))
+			end
+			eq(R.guardThrough(nil, "front", nil), 1, "no source")
+			eq(R.guardThrough("right", "left", "melee"), 0, "match")
+			eq(R.guardThrough("right", "right", "melee"), 1, "mismatch")
+			eq(R.newState().direction, "front", "a new guard is front")
 		end,
 	},
 	{
@@ -129,12 +173,12 @@ local cases: { Case } = {
 			R.raise(g, 0, "left")
 			R.wish(g, 1, "right") -- applied at 1 (last change was -inf)
 			eq(g.direction, "right", "applied")
-			R.wish(g, 1.03, "overhead") -- throttled until 1.1
-			R.wish(g, 1.06, "thrust") -- latest wins
+			R.wish(g, 1.03, "middle") -- throttled until 1.1
+			R.wish(g, 1.06, "front") -- latest wins
 			eq(R.protectingDirection(g, 1.08), "right", "old direction protects until due")
 			-- queried late: the change took effect AT 1.1, so its raise ended at 1.15
 			eq(R.protectingDirection(g, 1.12), nil, "raising after the due time")
-			eq(R.protectingDirection(g, 5), "thrust", "latest wish")
+			eq(R.protectingDirection(g, 5), "front", "latest wish")
 			eq(g.lastChangeAt, 1.1, "applied at the due time, not the query time")
 			eq(g.pending, nil, "latch cleared")
 		end,
@@ -162,30 +206,30 @@ local cases: { Case } = {
 			R.raise(g, 0, "left")
 			R.wish(g, 1, "right") -- change at 1, throttled until 1.1
 			R.lower(g)
-			R.raise(g, 1.04, "overhead") -- raise again while throttled: latched
-			eq(g.pending, "overhead", "latched across lower/raise")
+			R.raise(g, 1.04, "middle") -- raise again while throttled: latched
+			eq(g.pending, "middle", "latched across lower/raise")
 			eq(R.protectingDirection(g, 1.09), "right", "old direction shown until due")
 			eq(R.protectingDirection(g, 1.12), nil, "change applied at 1.1, raising until 1.15")
-			eq(R.protectingDirection(g, 1.16), "overhead", "new direction")
+			eq(R.protectingDirection(g, 1.16), "middle", "new direction")
 			-- a latched change survives lowering too
 			local h = R.newState("left")
 			R.raise(h, 0, "left")
 			R.wish(h, 1, "right")
-			R.wish(h, 1.05, "thrust")
+			R.wish(h, 1.05, "middle")
 			R.lower(h)
-			R.raise(h, 2, "thrust")
-			eq(R.protectingDirection(h, 2.05), "thrust", "applied during the lowered time")
+			R.raise(h, 2, "middle")
+			eq(R.protectingDirection(h, 2.05), "middle", "applied during the lowered time")
 		end,
 	},
 	{
 		name = "directionalmelee rules: overdue latch settles before raise, raise delay is not bypassed",
 		run = function(s)
 			local R = s.rules
-			for _, raiseDir in ipairs({ "overhead", "thrust" }) do -- same as the latched, and a different one
+			for _, raiseDir in ipairs({ "middle", "front" }) do -- same as the latched, and a different one
 				local g = R.newState("left")
 				R.raise(g, 0, "left")
 				R.wish(g, 1, "right")
-				R.wish(g, 1.05, "overhead") -- latched, due 1.1
+				R.wish(g, 1.05, "middle") -- latched, due 1.1
 				R.lower(g)
 				R.raise(g, 2, raiseDir)
 				eq(R.protectingDirection(g, 2), nil, "no protection at 2 " .. raiseDir)
@@ -200,7 +244,7 @@ local cases: { Case } = {
 			local R = s.rules
 			local g = R.newState("left")
 			R.wish(g, 1, "right")
-			R.wish(g, 1.05, "overhead") -- latched
+			R.wish(g, 1.05, "middle") -- latched
 			local invalid: { any } = { "up", "", 1, true }
 			for _, bad in ipairs(invalid) do
 				R.raise(g, 2, bad)
@@ -209,7 +253,7 @@ local cases: { Case } = {
 			R.raise(g, NAN, "left")
 			eq(g.raised, false, "raised")
 			eq(g.protectsAt, math.huge, "protectsAt")
-			eq(g.pending, "overhead", "pending")
+			eq(g.pending, "middle", "pending")
 			eq(g.direction, "right", "direction")
 		end,
 	},
@@ -234,12 +278,12 @@ local cases: { Case } = {
 		name = "directionalmelee rules: pack/unpack keeps precision at epoch times and rejects bad strings",
 		run = function(s)
 			local R = s.rules
-			local text = R.pack(7, "overhead", 1767225600.123, 0.6)
-			eq(text, "7|overhead|1767225600.123|0.600", "text")
+			local text = R.pack(7, "middle", 1767225600.123, 0.6)
+			eq(text, "7|middle|1767225600.123|0.600", "text")
 			local u = R.unpack(text)
 			assert(u ~= nil, "unpack")
 			eq(u.sequence, 7, "sequence")
-			eq(u.direction, "overhead", "direction")
+			eq(u.direction, "middle", "direction")
 			assert(math.abs(u.startTime - 1767225600.123) < 0.0005, "start precision")
 			eq(u.windup, 0.6, "windup")
 			eq(R.pack(-1, "left", 1, 0.6), nil, "negative sequence")
@@ -284,9 +328,9 @@ local cases: { Case } = {
 			eq(D.current(i, 0), "right", "initial")
 			eq(D.add(i, -20, 3, 1), "left", "left")
 			D.reset(i)
-			eq(D.add(i, 2, -30, 1), "overhead", "up is negative Y")
+			eq(D.add(i, 2, -30, 1), "middle", "up")
 			D.reset(i)
-			eq(D.add(i, 2, 30, 1), "thrust", "down is positive Y")
+			eq(D.add(i, 2, 30, 1), "middle", "down")
 			eq(D.add(i, 40, 0, 5), "right", "right")
 		end,
 	},
@@ -306,6 +350,21 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "directionintent: recent is nil without fresh movement beyond the dead zone",
+		run = function(s)
+			local D = s.intent
+			local i = D.new()
+			eq(D.recent(i, 0), nil, "no movement")
+			D.add(i, 3, 0, 1)
+			eq(D.recent(i, 1), nil, "below the dead zone")
+			D.add(i, -30, 0, 1.05)
+			eq(D.recent(i, 1.1), "left", "moved")
+			eq(D.recent(i, 1.3), nil, "over")
+			eq(D.current(i, 1.3), "left", "the attack direction stays")
+			eq(D.recent(i, NAN), nil, "NaN")
+		end,
+	},
+	{
 		name = "directionintent: dead zone and hysteresis, bad input ignored",
 		run = function(s)
 			local D = s.intent
@@ -314,8 +373,8 @@ local cases: { Case } = {
 			eq(D.add(i, -30, 0, 2), "left", "left")
 			-- vertical must beat horizontal by the hysteresis factor to leave the axis
 			eq(D.add(i, -20, 22, 3), "left", "22 vs 20 not enough")
-			eq(D.add(i, 0, 40, 4), "thrust", "clearly vertical")
-			eq(D.add(i, 22, 20, 5), "thrust", "slightly horizontal stays vertical")
+			eq(D.add(i, 0, 40, 4), "middle", "clearly vertical")
+			eq(D.add(i, 22, 20, 5), "middle", "slightly horizontal stays vertical")
 			eq(D.add(i, 40, 0, 6), "right", "clearly horizontal")
 			eq(D.add(i, NAN, 10, 7), "right", "NaN dx")
 			eq(D.add(i, 10, INF, 7), "right", "inf dy")

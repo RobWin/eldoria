@@ -811,6 +811,7 @@ local cases: { Case } = {
 					"DirectionalPoseData",
 					"MeleePoseData",
 					"PoseSample",
+					"RaceMotion",
 					"RaceSwordPoses",
 				},
 				["src/shared/Eldoria/OrcSwordPoses.luau"] = { "PoseSample" },

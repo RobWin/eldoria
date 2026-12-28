@@ -24,6 +24,7 @@ local COVER_RINGS = { 6, 14, 24, 36 } -- studs around itself in which hiding pla
 local COVER_ANGLES = 12 -- places on a ring
 local COVER_DROP = 8 -- studs of height it may climb or drop to a hiding place
 local COVER_WALK_SECONDS = 6
+local COMBO_ARC = 60 -- degrees to either side within which a combo goes on; Mobs would turn it at once
 local COVER_AWAY = 25 -- studs it backs off at a time when there is nothing to hide behind
 
 local function between(agent: any, low: number, high: number): number
@@ -391,6 +392,7 @@ local windUp = action({
 		local move = agent.move
 		agent.committed = true
 		agent.recovering = false
+		agent.turnBlows, agent.turnDamage = 0, 0
 		agent.stand()
 		agent.look(agent.aim)
 		if move.feint then
@@ -447,9 +449,19 @@ local function follow(agent: any, move: any)
 	end
 end
 
+-- Every blow of a turn begins here. False when it cannot strike now.
+local function begin(agent: any, move: any): boolean
+	if not agent.strike(move) then
+		return false
+	end
+	agent.turnBlows += 1
+	agent.turnDamage += move.damage
+	return true
+end
+
 local blow = action({
 	enter = function(agent)
-		agent.struck = agent.strike(agent.move)
+		agent.struck = begin(agent, agent.move)
 	end,
 	tick = function(agent)
 		follow(agent, agent.move)
@@ -461,6 +473,62 @@ local blow = action({
 	end,
 })
 
+-- ===== combos: agent.move is the last blow that was struck, agent.nextMove the one that comes =====
+
+-- Gets the next blow of the combo ready; false (and no combo any more) when there is none or the turn is full.
+local function planFollowUp(agent: any): boolean
+	agent.comboStep += 1
+	local id = agent.chain and agent.chain.moves[agent.comboStep]
+	local move = if id then EnemyMoves.byId[id] else nil
+	if not move or not EnemyMoves.fitsTurn(agent.turnBlows, agent.turnDamage, move) then
+		agent.chain = nil
+		return false
+	end
+	agent.nextMove = move
+	agent.followUpAt = agent.now + EnemyMoves.MIN_RECOVER
+	return true
+end
+
+local function canFollowUp(agent: any, move: any): boolean
+	local target = agent.target
+	if agent.interrupted or not target or not onLevel(agent) then
+		return false
+	end
+	if EnemyGeometry.distance(own(agent), target) > move.to then
+		return false
+	end
+	local dx, dz = EnemyGeometry.direction(own(agent), target)
+	return EnemyGeometry.angle(agent.facing.lookX, agent.facing.lookZ, dx, dz) <= COMBO_ARC
+end
+
+-- One step of a combo; false when it is over. All times count from the moment a blow has been decided.
+local function followCombo(agent: any): boolean
+	if not agent.chain then
+		return false
+	end
+	if agent.followingUp then
+		if agent.striking() then
+			follow(agent, agent.move)
+			return true
+		end
+		agent.followingUp = false
+		agent.lastStrike = agent.now
+		agent.openUntil = agent.now + agent.move.recover
+		return planFollowUp(agent)
+	end
+	if agent.now < agent.followUpAt then
+		follow(agent, agent.nextMove)
+		return true
+	end
+	if not canFollowUp(agent, agent.nextMove) or not begin(agent, agent.nextMove) then
+		agent.chain = nil
+		return false
+	end
+	agent.move = agent.nextMove
+	agent.followingUp = true
+	return true
+end
+
 -- Open after the blow, or straight on into another one.
 local recover = action({
 	enter = function(agent)
@@ -471,8 +539,15 @@ local recover = action({
 			and EnemyGeometry.distance(own(agent), agent.target) < 7
 			and onLevel(agent)
 			and agent.random() < agent.personality.combo
+		agent.chain, agent.comboStep = nil, 0
+		agent.followingUp, agent.interrupted = false, false
+		local combos = agent.personality.combos
+		if again and combos then
+			agent.chain = EnemyMoves.pickCombo(combos, agent.random())
+			again = planFollowUp(agent)
+		end
 		agent.combo = if again then agent.combo + 1 else 0
-		if again then
+		if again and not combos then
 			agent.move = EnemyMoves.byId.quick
 			agent.strikeAgain = agent.now + EnemyMoves.MIN_RECOVER
 		else
@@ -481,12 +556,15 @@ local recover = action({
 	end,
 	tick = function(agent)
 		agent.stand()
+		if followCombo(agent) then
+			return "running"
+		end
 		if agent.strikeAgain or agent.striking() then
 			follow(agent, agent.move)
 		end
 		if agent.strikeAgain and agent.now >= agent.strikeAgain then
 			agent.strikeAgain = nil
-			agent.struck = agent.target ~= nil and agent.strike(agent.move)
+			agent.struck = agent.target ~= nil and begin(agent, agent.move)
 			agent.openUntil = agent.now + EnemyMoves.byId.quick.windup + agent.move.recover
 			return "running"
 		end

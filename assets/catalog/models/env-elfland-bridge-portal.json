@@ -1,0 +1,27 @@
+{
+  "id": "env-elfland-bridge-portal",
+  "summary": "Bridge head portal: 8 stud deck piece with a pointed ivory and gold arch on two pillars over it, two lanterns and a lit leaf; joins ring edges, walkways and bridges.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "bridge",
+    "portal",
+    "arch",
+    "gate",
+    "walkable"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "at the edge of a ring or deck, between a platform and a walkway or bridge",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 0,
+    "goesWith": []
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}
