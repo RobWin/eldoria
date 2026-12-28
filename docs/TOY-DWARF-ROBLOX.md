@@ -12,7 +12,8 @@ Test place 2026-12-28: built at the origin in a local file (`%USERPROFILE%\Docum
 | Bundle manifest, generated | `tools/studio/vr_kit_manifest_toydwarf.luau` |
 | Collision and frozen sample layout, generated | `tools/studio/vr_toydwarf_data.luau` by `tools/gen/toydwarf_place_data.py` |
 | Studio tool | `tools/studio/vr_toydwarf.luau` |
-| Tests | `tests/toydwarf-roblox.test.mjs`, `tests/studio-tools/toydwarf.test.luau` |
+| Water tool (basins, waterfall markers) | `tools/studio/vr_toydwarf_water.luau`, section "Water" below |
+| Tests | `tests/toydwarf-roblox.test.mjs`, `tests/studio-tools/toydwarf.test.luau`, `tests/studio-tools/toydwarf-water.test.luau` |
 
 ```
 mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/bundle_kit.py -- --toydwarf --out assets/export/bundles/toydwarf
@@ -42,6 +43,24 @@ return game:GetService("HttpService"):JSONEncode(T.build({ assetId = 1234567890 
 - Collision: invisible parts. Boxes, stairs, cheeks and arches are exact; the 13 rock, ore, crystal, crane and rail curve hulls are stacks of boxes that contain the hull, so they block slightly more than is visible.
 - Added plain parts (`Fills`), because the kit has no module for them: foundations down to 2.5 studs below the ground, floor and closed room behind the court gate and the far gate, terrace, sides and roof of the upper hall, court rim, mine tunnel.
 - Three hall gates tagged `EldoriaOpenable` (`docs/OPENABLES.md`), shut at the start, one `Collider` each. The prompt range is 18, because it sits about 9 studs up in the leaf.
+
+## Water: basins and waterfalls under the viaduct (test place only)
+
+`tools/studio/vr_toydwarf_water.luau` (test `tests/studio-tools/toydwarf-water.test.luau`) digs two swimmable Terrain basins on both sides of the viaduct and adds two animated waterfalls. Status: Lune-tested on a fake Terrain and dry-run against the saved test place in memory. Studio test-place run on 2026-12-28 with the EARLIER code (which still rebuilt over its own build): build, remove, build ok; Terrain cells 0 after remove; character state Swimming in the south basin; walked out over the ramp; `EldoriaFxLocal` populated. The current `build()` (refuses an earlier build, see Ground) is only Lune-tested, not run in Studio. **Visuals not verified (the Studio captures were white), FX look and frame cost not verified.** Mount it as `ServerStorage._VR_Tools.ToyDwarfWater` (or load the source) and run in Edit mode:
+
+```lua
+local W = require(game.ServerStorage._VR_Tools.ToyDwarfWater)
+return game:GetService("HttpService"):JSONEncode(W.build()) -- result with ok, ledges, warnings
+-- W.remove()
+```
+
+- **Order:** run `W.remove()` BEFORE `T.build()`. `T.build()` replaces `workspace.ToyDwarfLandscape` including `Wave3` and refuses uneven ground, and the basins are holes in the ground. Build the water again after the castle. `W.build()` reads the landscape live; without it the ledges are left out and a warning says so.
+- **Defaults** (world studs, ground top y = 0): north basin x 16..92, z -88..-36; south basin x 16..92, z -12..136; bed y -8 on 8 studs of rock (floor y -16), water surface y -1, 4 stud rock rims on the open sides, one rock ramp (16 wide, 24 long, east end) per basin. The strip z -36..-12 under the viaduct stays dry stone down to the bed: the arches stand on it, nobody swims under them. Options: `W.defaults()`.
+- **Ledges:** solid rock up to y 0 under every part of the landscape (Modules, Fills, Wave3) with a bottom below 1 stud that reaches into a basin, snapped outward to the 4 stud grid and clipped to the basin (rocks, crystals, pillar bases, ground tiles, foundations). Parts with `viaduct` in the name are skipped. In the saved test place that gives 6: three rocks at the cliff foot (x 16..28, 60..76 and 84..92) and the three pillar bases (z 52..68, 92..108 and the one crossing z 136, 132..136).
+- **Waterfalls:** `WaterfallAnchor_north_1` (x 34, 8 wide) and `_2` (x 44, 6 wide) in `workspace.ToyDwarfWater`: invisible anchored marker parts, tag `EldoriaFx`, no collision, touch or query, facing +Z at z -87.6, in front of the cliff face (z -88), height from the cliff wall top (read from the cliff pieces, 32.5; the snow cap is ignored) down to the water surface. The kit makes the beams, foam and mist on the client (`docs/FX-KIT.md`); the tool creates no effect of its own. Without the FX client the markers show nothing.
+- **Ground:** the tool supports exactly one anchored, axis-aligned Part that covers both basins with its top at y 0 (the test place Baseplate, 2048 x 16 x 2048). It is cut into pieces under `ToyDwarfWater.Ground`; the original waits in `ServerStorage.ToyDwarfWaterOriginal`. Anything else (several candidates, other parts in the basins, turned or unanchored ground) is refused with a message, as is non-empty Terrain in the basin region. `W.build()` is not repeatable: if an earlier build exists (folder `workspace.ToyDwarfWater` or the stored original in `ServerStorage`), it refuses with "run W.remove() first" and changes nothing, so the ground and Terrain checks run on every build. Change a rect or option by `W.remove()`, then `W.build(...)`. **Vier Reiche has Terrain ground and is not covered.**
+- **Remove:** `W.remove()` clears exactly the filled boxes (the stored list is the attribute `Fills` of the folder), deletes the folder and puts the Baseplate back. Terrain outside those boxes is never touched. If the stored original is lost, remove and build refuse and change nothing.
+- **Not verified:** how Terrain water looks and swims in Studio (partial water voxel at the surface, the ramp slope, exit onto the rim), real frame cost, the FX look of the falls at this size, other places than the test place, a character walking out of the ramp with the current code (walking out and swimming were seen only with the earlier code).
 
 ## To verify in Studio
 
