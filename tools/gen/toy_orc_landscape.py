@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -1988,6 +1988,1219 @@ def _(p, g, r):
     lava_banks(p, [(-7.4, -6.9, 5.4, 2.4, 2.6), (-1.6, -7.0, 6.0, 2.4, 2.2), (4.6, -6.9, 6.0, 2.4, 2.8), (9.6, -6.6, 4.6, 2.8, 2.2)], 41, lambda v: V((v.x, max(-8.2, min(-5.8, v.y)), max(0, v.z))))
 
 
+# ================================================================ toy versions of the old env-ashlands-* and env-surprise-orc-* models
+OBS = [hx(c) for c in ("#322C40", "#3B344C", "#29243A", "#463E5A")]
+ASHL = [hx(c) for c in ("#A39A90", "#AFA69B", "#978E85")]
+STRAW, SCORCH = hx("#A98A4E"), hx("#3A2C22")
+
+
+def chain(p, a, b, s=0.62):
+    """Iron chain of alternating flat links."""
+    a, b = V(a), V(b)
+    n = max(2, round((b - a).length / (s * 0.82)))
+    m = frame(a, b)
+    ln = (b - a).length / n
+    for i in range(n):
+        with p.at(m @ T(0, 0, ln * (i + 0.5)) @ Rz(90 * (i % 2))):
+            p.cb((0, 0, 0), (s * 0.62, s * 0.26, ln * 1.18), [IROND, IRON], b=0.06)
+
+
+def ember(g, pts, out, core=0.5):
+    """Glowing opening: dark red rim, orange body, small amber core (never one flat tone)."""
+    pts = [V(q) for q in pts]
+    c = sum(pts, V()) / len(pts)
+    mid = [c.lerp(q, core) for q in pts]
+    for i in range(len(pts)):
+        j = (i + 1) % len(pts)
+        g.poly([c, mid[i], mid[j]], [G_AMBER, G_ORANGE, G_ORANGE], out)
+        g.poly([mid[i], pts[i], pts[j], mid[j]], [G_ORANGE, G_RIM, G_RIM, G_ORANGE], out)
+
+
+def seam(g, pts, w, n):
+    """Glowing crack along pts on a surface with normal n (one or one per point): orange middle, dark red edges, pointed ends."""
+    pts = [V(q) for q in pts]
+    ns = [V(q).normalized() for q in n] if isinstance(n, list) else [V(n).normalized()] * len(pts)
+    N = len(pts)
+    row = []
+    for i, q in enumerate(pts):
+        d = (pts[min(N - 1, i + 1)] - pts[max(0, i - 1)]).normalized()
+        k = w * (0.12 if i in (0, N - 1) else (1.0 if i % 2 else 0.7))
+        s_ = ns[i].cross(d).normalized() * k
+        row.append((q - s_, q + ns[i] * 0.06, q + s_))
+    for i in range(N - 1):
+        a, b = row[i], row[i + 1]
+        for x, y in ((0, 1), (1, 2)):
+            cc = lambda t: G_RIM if t != 1 else (G_AMBER if 0 < i < N - 2 else G_ORANGE)  # noqa: E731, B023
+            g.poly([a[x], a[y], b[y], b[x]], [cc(x), cc(y), cc(y), cc(x)], ns[i])
+
+
+def needle(p, prof, n, pal, seed, jit=0.10, var=0.13):
+    """Faceted crooked solid through prof = (z, radius, x, y); radius 0 closes to a point. Returns the point rings."""
+    rng = random.Random(seed)
+    st = rng.uniform(0, TAU)
+    rings = []
+    for z, r_, x, y in prof:
+        rings.append([V((x + math.cos(st + TAU * i / n) * r_ * rng.uniform(1 - jit, 1 + jit), y + math.sin(st + TAU * i / n) * r_ * rng.uniform(1 - jit, 1 + jit), z)) for i in range(n)])
+    tone = [rng.choice((0.82, 0.96, 1.10, 1.26)) for _ in range(n)]
+    base = p.pick(pal, 0.03)
+    for l_, (a, b) in enumerate(zip(rings, rings[1:])):
+        c = V((prof[l_][2] + prof[l_ + 1][2], prof[l_][3] + prof[l_ + 1][3], 0)) / 2
+        for i in range(n):
+            j = (i + 1) % n
+            o = (a[i] + a[j] + b[i] + b[j]) / 4 - c
+            o.z = (a[i] - a[j]).length * 0.02
+            if prof[l_ + 1][1] < 1e-4:
+                p.poly([a[i], a[j], b[i]], mul(base, tone[i] * 1.1), o)
+                continue
+            for t in ((a[i], a[j], b[j]), (a[i], b[j], b[i])) if (i + l_) % 2 else ((a[i], a[j], b[i]), (a[j], b[j], b[i])):
+                p.poly(t, mul(base, tone[i] * rng.uniform(1 - var, 1 + var)), o)
+    if prof[-1][1] > 1e-4:
+        p.poly(rings[-1], mul(base, 1.3), (0, 0, 1))
+    p.poly(rings[0], mul(base, 0.6), (0, 0, -1))
+    return rings
+
+
+def face_mid(ring, i, off=0.10, axis=(0, 0)):
+    q = (ring[i % len(ring)] + ring[(i + 1) % len(ring)]) / 2
+    e = ring[(i + 1) % len(ring)] - ring[i % len(ring)]
+    nn = V((e.y, -e.x, 0)).normalized()
+    if nn.dot(V((q.x - axis[0], q.y - axis[1], 0))) < 0:
+        nn = -nn
+    return q + nn * off, nn
+
+
+def shard(p, x, y, r, h, lean, pal=OBS, seed=1, n=5):
+    """Obsidian blade: pentagonal, slightly bulged, bent towards its point."""
+    lx, ly = lean
+    return needle(p, [(0, r, x, y), (h * 0.34, r * 0.96, x + lx * 0.24, y + ly * 0.24), (h * 0.72, r * 0.56, x + lx * 0.62, y + ly * 0.62), (h, 0, x + lx, y + ly)], n, pal, seed, jit=0.10)
+
+
+def ashcap(p, start, k=0.55, pal=ASHL):
+    """Colour every upper face since index start like lying ash."""
+    for i in range(start, len(p.faces)):
+        q, cols = p.faces[i]
+        nn = (q[1] - q[0]).cross(q[2] - q[0])
+        if nn.length > 1e-6 and nn.normalized().z > k:
+            c = p.pick(pal, 0.05)
+            p.faces[i] = (q, [c] * len(q))
+
+
+def clip_ground(p, z0=-0.2):
+    """Cut everything below z0 (half buried pieces)."""
+    out = []
+    for q, cols in p.faces:
+        if min(v.z for v in q) >= z0:
+            out.append((q, cols))
+            continue
+        nq, nc = [], []
+        for i, a in enumerate(q):
+            b, ca, cb_ = q[(i + 1) % len(q)], cols[i], cols[(i + 1) % len(q)]
+            if a.z >= z0:
+                nq.append(a)
+                nc.append(ca)
+            if (a.z - z0) * (b.z - z0) < 0:
+                t = (z0 - a.z) / (b.z - a.z)
+                nq.append(a.lerp(b, t))
+                nc.append(mix(ca, cb_, t))
+        if len(nq) > 2:
+            for i in range(1, len(nq) - 1):
+                if (nq[i] - nq[0]).cross(nq[i + 1] - nq[0]).length > 1e-5:
+                    out.append(([nq[0], nq[i], nq[i + 1]], [nc[0], nc[i], nc[i + 1]]))
+    p.faces = out
+
+
+def hexcol(p, x, y, r, h, lean=(0.0, 0.0), pal=STONED, seed=1, z0=0.0, drum=4.6):
+    """Basalt column of cracked hexagonal drums with a pale slanted cut top."""
+    rng = random.Random(seed)
+    k = max(1, round(h / drum))
+    cuts = [0.0] + sorted(h * (i + rng.uniform(-0.18, 0.18)) / k for i in range(1, k)) + [h]
+    a0 = rng.uniform(-0.08, 0.08)
+    for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
+        f = (a + b) / 2 / h
+        q = r * rng.uniform(0.95, 1.03)
+        with p.at(T(x + lean[0] * f + rng.uniform(-0.12, 0.12), y + lean[1] * f + rng.uniform(-0.12, 0.12), z0) @ Rz(math.degrees(a0) + rng.uniform(-4, 4))):
+            s0 = len(p.faces)
+            prism(p, [(math.cos(TAU * j / 6) * q, math.sin(TAU * j / 6) * q) for j in range(6)], a - (0.05 if i else 0), b, pal, bev=0.24, ztilt=0.35 if i == k - 1 else 0.02)
+            if i == k - 1:
+                fs, cc = p.faces[s0]
+                p.faces[s0] = (fs, [mul(c, 1.55) for c in cc])
+
+
+def iron_band(p, h, z, w=1.0, t=0.42, studs=3):
+    """Square iron band with studs round a tower of half width h."""
+    for f in range(4):
+        with p.at(Rz(90 * f)):
+            p.cb((0, -h - t / 2 + 0.1, z), (2 * h + 2 * t, t, w), [IRON], b=0.1)
+            for i in range(studs):
+                x = -h * 0.8 + 1.6 * h * i / max(1, studs - 1)
+                p.cb((x, -h - t - 0.05, z), (w * 0.5, 0.34, w * 0.5), [IRONL], b=0.1)
+
+
+def tier(p, h, z0, z1, rows, seed, wide=(3.8, 5.8), faces=(0, 1, 2, 3), pal=STONED):
+    """Square storey of basalt blocks, half width h."""
+    p.cb((0, 0, (z0 + z1) / 2), (2 * h - 1.2, 2 * h - 1.2, z1 - z0), [MORTAR], b=0.02)
+    for f in faces:
+        with p.at(Rz(90 * f)):
+            masonry(p, -h, h, z0, z1, -h, -h + 1.6, rows, wide, pal, seed=seed + f, jit=0.09, b=0.32, half=True, proud=0.3)
+
+
+# ---------------------------------------------------------------- obsidian spire (three stacked modules)
+@builder("spire-base")
+def _(p, g, r):
+    prof = [(0, 15.4, 0, 0.6), (5.5, 14.2, 0.3, 0.6), (12, 11.4, -0.4, 0.4), (18.5, 9.6, 0.5, 0.2), (25, 7.9, -0.2, 0), (32.2, 6.9, 0, 0)]
+    rg = needle(p, prof, 11, BASALT, 5, jit=0.09, var=0.10)
+    for k, (i0, i1) in ((1, (0, 3)), (4, (1, 5)), (6, (0, 2)), (9, (0, 4)), (10, (2, 5))):
+        q = [face_mid(rg[i], k, 0.14) for i in range(i0, i1 + 1)]
+        pts, ns = [], []
+        for (a, na), (b, nb) in zip(q, q[1:]):
+            pts += [a, a.lerp(b, 0.5) + V((-na.y, na.x, 0)) * 0.5]
+            ns += [na, (na + nb).normalized()]
+        seam(g, pts + [q[-1][0]], 0.62, ns + [q[-1][1]])
+    rng = random.Random(8)
+    for i in range(15):                                                  # rubble skirt
+        a = TAU * i / 15 + rng.uniform(-0.1, 0.1)
+        if abs(math.degrees(a) - 270) < 24:
+            continue
+        w = rng.uniform(4.4, 7.4)
+        q = 15.6 + rng.uniform(-0.6, 1.0)
+        p.rock((math.cos(a) * q, math.sin(a) * q * 1.08 + 0.4, 0), (w * 1.1, w, w * rng.uniform(0.7, 1.15)), BASALT if i % 3 else STONED, m=Rz(math.degrees(a)), cut=0.24)
+    for i, (a, q, rr, h, l_) in enumerate(((35, 12.5, 2.2, 21, 3.4), (62, 13.6, 1.7, 14, 3.4), (118, 12.6, 2.3, 23, 3.0), (150, 13.8, 1.7, 13, 3.6), (196, 13.0, 2.1, 18, 3.6), (222, 14.4, 1.6, 11.5, 2.4), (318, 14.0, 1.8, 13.5, 2.8), (345, 12.8, 2.2, 19, 3.6), (90, 14.8, 1.8, 11, 3.6))):
+        c, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
+        shard(p, c * q, s_ * q, rr, h, (c * l_, s_ * l_), seed=20 + i)
+    for i in range(7):                                                   # collar of small blades round the seat
+        a = TAU * i / 7 + 0.3
+        needle(p, [(27, 1.5, math.cos(a) * 7.0, math.sin(a) * 7.0), (31.5, 1.15, math.cos(a) * 7.8, math.sin(a) * 7.8), (33.6 + 2.2 * (i % 2), 0, math.cos(a) * 8.4, math.sin(a) * 8.4)], 5, OBS, 40 + i)
+    # hearth
+    for sg in (-1, 1):
+        for z, w in ((1.7, 3.4), (4.9, 3.0), (7.7, 2.8)):
+            p.cb((sg * 4.0, -17.2, z), (2.8, 5.8, w), STONED, m=Rz(sg * 3), b=0.4, jit=0.12)
+        p.horn((sg * 4.6, -19.4, 9.4), (sg * 0.9, -0.4, 0.3), (sg * -0.2, -0.1, 1), 5.6, 0.8, segs=6, collar=True)
+    p.cb((0, -17.2, 10.2), (11.4, 6.0, 2.4), STONED, b=0.45, jit=0.12)
+    p.cb((0, -13.6, 4.6), (6, 1.0, 9), [BASALT[2]], b=0.05)
+    p.cb((0, -17.0, 0.4), (6, 6, 0.8), [BASALT[2]], b=0.1)
+    ember(g, [(-2.5, -14.15, 0.9), (2.5, -14.15, 0.9), (2.5, -14.15, 5.4), (0, -14.15, 7.8), (-2.5, -14.15, 5.4)], (0, -1, 0), 0.42)
+    coals(p, g, (0, -16.8, 0.85), 2.3, 12, 4, 1.0)
+    fire(g, (0, -16.2, 1.0), 1.7, 5.6, 7, 6)
+    for x in (-1.8, -0.6, 0.6, 1.8):
+        p.beam((x, -19.6, 0.2), (x, -19.6, 9.2), 0.4, 0.4, [IROND], up=V((0, 1, 0)))
+    for z in (3.0, 6.4):
+        p.beam((-3.0, -19.7, z), (3.0, -19.7, z), 0.44, 0.5, [IRON])
+    skull(p, T(0, -20.4, 11.2), 1.35, horns=2.4, jaw=False, tusk=1.2)
+    for x, y, h in ((-11.4, -18.8, 9.4), (11.6, -18.2, 8.4)):
+        p.beam((x, y, 0), (x, y, h), 0.9, 0.9, WOOD, up=V((0, 1, 0)))
+        p.rope_box((x, y, h * 0.6), (0, 0, 1), 0.9, 0.9, 3, up=V((0, 1, 0)))
+        skull(p, T(x, y - 0.3, h + 0.9), 0.9, horns=1.8, jaw=False)
+        for k in range(3):
+            p.rock((x + (k - 1) * 1.1, y + 0.5 * (k % 2) - 0.2, 0), (1.5, 1.4, 1.2), STONED, m=Rz(50 * k))
+
+
+@builder("spire-shaft")
+def _(p, g, r):
+    prof = [(0, 6.3, 0, 0), (6, 5.7, 1.0, 0.3), (12.5, 5.5, -1.1, -0.4), (18, 4.5, -1.5, 0.3), (25, 5.0, 1.0, 0.6), (31.5, 4.2, 1.6, -0.2), (38.5, 4.2, -0.5, -0.4), (48.05, 3.8, 0, 0)]
+    rg = needle(p, prof, 8, OBS, 11, jit=0.10, var=0.12)
+    for k, i0, i1 in ((5, 0, 3), (6, 3, 6), (1, 1, 4), (3, 3, 7), (7, 4, 7)):
+        q = [face_mid(rg[i], k, 0.12, (prof[i][2], prof[i][3])) for i in range(i0, i1 + 1)]
+        pts, ns = [], []
+        for (a, na), (b, nb) in zip(q, q[1:]):
+            pts += [a, a.lerp(b, 0.5) + V((-na.y, na.x, 0)) * 0.35 + na * 0.1]
+            ns += [na, (na + nb).normalized()]
+        seam(g, pts + [q[-1][0]], 0.42, ns + [q[-1][1]])
+    for i, (z, a, h, out) in enumerate(((2, 20, 13, 4.2), (1, 160, 16, 4.0), (0.5, 265, 11, 3.0), (1, 80, 9, 2.6), (14, 200, 12, 3.6), (17, 345, 13, 4.2), (20, 90, 9, 2.8), (28, 175, 11, 3.6), (30, 30, 10, 3.4), (33, 280, 9, 2.6))):
+        c, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
+        q = 4.6 - z * 0.05
+        needle(p, [(z, 1.3, c * (q - 1.0), s_ * (q - 1.0)), (z + h * 0.35, 1.5, c * (q + out * 0.4), s_ * (q + out * 0.4)), (z + h, 0, c * (q + out), s_ * (q + out))], 5, OBS, 60 + i)
+    for z, rr, x, y in ((9.0, 6.3, 0.0, 0.0), (28.0, 5.4, 1.3, 0.3), (43.5, 4.6, -0.2, -0.2)):                 # iron bands
+        n = 8
+        for i in range(n):
+            a, b = TAU * (i + 0.5) / n, TAU * (i + 1.5) / n
+            A_, B_ = V((x + math.cos(a) * rr, y + math.sin(a) * rr, z)), V((x + math.cos(b) * rr, y + math.sin(b) * rr, z))
+            p.beam(A_, B_, 0.5, 1.5, [IRON])
+            if i % 2:
+                m_ = (A_ + B_) / 2
+                o = (m_ - V((x, y, z))).normalized()
+                p.spike(m_, m_ + o * 2.4 + V((0, 0, 0.8)), 0.42, n=4, col=IRONL)
+    chain(p, (5.6, -3.4, 27.8), (4.6, -5.0, 9.4), 0.9)
+    chain(p, (-4.0, -3.6, 27.8), (-4.6, -4.6, 9.4), 0.9)
+    clip_ground(p, -0.05)
+
+
+@builder("spire-crown")
+def _(p, g, r):
+    needle(p, [(0, 3.5, 0, 0), (4, 3.0, 0.4, 0), (8.6, 3.6, 0, 0), (10.4, 4.6, 0, 0)], 8, OBS, 13, jit=0.06)
+    H = 8.2
+    for f in range(4):
+        with p.at(Rz(90 * f)):
+            p.beam((-2.2, -2.4, 2.6), (-6.6, -7.2, 10.6), 1.0, 1.1, WOOD)
+            p.beam((2.0, -3.0, 4.2), (3.4, -7.6, 10.6), 0.8, 0.9, WOODD)
+            p.beam((-H - 1.6, -H, 10.9 + 0.5 * (f % 2)), (H + 1.6, -H, 10.9 + 0.5 * (f % 2)), 1.2, 1.3, WOOD, end=CUT)
+            boards(p, (-H + 0.3, -H - 0.4, 11.8), (H - 0.3, -H - 0.4, 11.8), (H - 0.3, -H - 0.4, 14.0), (-H + 0.3, -H - 0.4, 14.0), 7, (0, -1, 0), WOOD, lip=0.2)
+            p.poly([(-H, -H + 0.1, 11.6), (H, -H + 0.1, 11.6), (H, -H + 0.1, 14.0), (-H, -H + 0.1, 14.0)], WOODD[0], (0, 1, 0))
+            p.cb((0, -H - 0.2, 14.2), (2 * H + 0.4, 0.8, 0.6), [IRON], b=0.12)
+            for x in (-4.4, 0.0, 4.4):
+                p.cb((x, -H - 0.75, 12.8), (0.9, 0.3, 2.6), [IROND], b=0.08)
+            p.beam((-H, -H, 9.6), (-H, -H, 15.4), 1.5, 1.5, WOODL, up=V((0, 1, 0)), end=CUT)
+            p.rope_box((-H, -H, 13.0), (0, 0, 1), 1.5, 1.5, 3, up=V((0, 1, 0)))
+            chain(p, (-H, -H - 0.9, 10.2), (-H + 0.3, -H - 0.7, 5.2), 0.8)
+    p.cb((0, 0, 11.3), (2 * H + 0.6, 2 * H + 0.6, 0.8), WOODD, b=0.1)
+    boards(p, (-H, -H, 11.75), (H, -H, 11.75), (H, H, 11.75), (-H, H, 11.75), 10, (0, 0, 1), WOOD)
+    # claws
+    for i in range(6):
+        a = TAU * i / 6 + math.radians(30)
+        c, s_ = math.cos(a), math.sin(a)
+        h = (33.5, 36.3, 32.4, 35.4, 34.2, 36.0)[i]
+        needle(p, [(11.4, 1.7, c * 6.4, s_ * 6.4), (17.5, 1.7, c * 8.6, s_ * 8.6), (24, 1.35, c * 8.2, s_ * 8.2), (30, 0.8, c * 5.4, s_ * 5.4), (h, 0, c * 2.0, s_ * 2.0)], 5, OBS, 80 + i, jit=0.05)
+        for z, q in ((14.2, 7.4), (19.5, 8.75)):
+            with p.at(T(c * q, s_ * q, z) @ Rz(math.degrees(a))):
+                p.cb((0, 0, 0), (3.7, 3.7, 0.8), [IRON], b=0.35)
+        p.spike((c * 9.6, s_ * 9.6, 19.6), (c * 11.3, s_ * 11.3, 20.8), 0.42, n=4, col=IRONL)
+    # crucible
+    for i in range(8):
+        a = TAU * i / 8
+        p.cb((math.cos(a) * 3.0, math.sin(a) * 3.0, 12.9), (2.2, 2.0, 2.4), STONED, m=Rz(math.degrees(a)), b=0.3, jit=0.1, taper=0.86)
+    bowl(p, g, (0, 0, 13.2), 3.5, 3.0, 11.0, 4)
+    chain(p, (4.4, 3.4, 27.4), (2.6, 1.6, 17.0), 0.8)
+    chain(p, (-4.6, 3.2, 27.4), (-2.6, 1.6, 17.0), 0.8)
+
+
+# ---------------------------------------------------------------- rocks and ground
+@builder("obsidian-shards")
+def _(p, g, r):
+    for i, (x, y, rr, h, lx, ly) in enumerate(((0.8, 0.6, 2.5, 18.4, 2.0, 0.6), (-1.6, 1.2, 2.2, 14.4, -2.2, 1.6), (-3.2, -1.2, 2.0, 11.0, -4.6, -1.0), (3.6, -0.6, 2.0, 12.4, 4.6, -1.4), (0.2, -2.8, 1.8, 8.6, -0.8, -4.0), (2.6, 3.0, 1.9, 10.2, 2.6, 4.2), (-1.4, 3.8, 1.6, 7.6, -2.0, 4.0), (3.2, -3.4, 1.3, 5.4, 2.4, -3.0), (-4.0, 2.2, 1.4, 6.0, -3.6, 2.0))):
+        shard(p, x, y, rr, h, (lx, ly), seed=3 + i)
+    rng = random.Random(4)
+    for i in range(12):
+        a = TAU * i / 12 + rng.uniform(-0.15, 0.15)
+        w = rng.uniform(1.7, 3.2)
+        q = rng.uniform(5.6, 7.6)
+        p.rock((math.cos(a) * q, math.sin(a) * q * 1.1, 0), (w * 1.2, w, w * 0.72), STONED if i % 3 else BASALT, m=Rz(rng.uniform(0, 360)))
+    for i in range(6):
+        a = TAU * i / 6 + 0.4
+        shard(p, math.cos(a) * 7.6, math.sin(a) * 8.6, 0.55, 1.9, (math.cos(a) * 0.7, math.sin(a) * 0.7), seed=30 + i, n=4)
+
+
+@builder("basalt-columns")
+def _(p, g, r):
+    s = 3.35
+    n = 0
+    for u in range(-3, 4):
+        for v in range(-2, 3):
+            x, y = u * s * 0.87, (v + (0.5 if u % 2 else 0)) * s
+            d = math.hypot(x + 0.6, y - 1.6)
+            if d > 9.4:
+                continue
+            n += 1
+            h = max(2.8, 23.0 - d * 2.35 + (1.8, -1.6, 0.6, -0.4, 1.2)[n % 5]) if d > 0.9 else 22.8
+            hexcol(p, x, y, s * 0.555, h, (x * 0.05, y * 0.05), STONED if n % 4 else BASALT[1:2] + BASALT[3:], 10 + n)
+    for x, y, h in ((-10.6, -3.8, 5.0), (-11.6, 3.0, 6.4), (11.0, 1.4, 5.8), (9.6, -5.6, 3.6), (2.0, 11.6, 4.6), (-5.0, 11.0, 6.2), (-4.4, -8.6, 3.4)):
+        hexcol(p, x, y, 1.8, h, (x * 0.04, y * 0.04), STONED, int(x * 7) + 90)
+    for (x, y, a, ln), k in zip(((6.0, -12.0, 24, 8.4), (-2.6, -13.6, -8, 5.0)), (1, 2)):                   # fallen column in two pieces
+        with p.at(T(x, y, 1.72) @ Rz(a) @ Ry(90) @ Rz(30)):
+            hexcol(p, 0, 0, 1.78, ln, pal=STONED, seed=70 + k, z0=-ln / 2, drum=4.0)
+    rng = random.Random(6)
+    for i in range(16):
+        a = TAU * i / 16
+        w = rng.uniform(1.0, 2.4)
+        p.rock((math.cos(a) * rng.uniform(10, 13.4), math.sin(a) * rng.uniform(10.5, 14.4), 0), (w * 1.2, w, w * 0.7), STONED, m=Rz(40 * i))
+
+
+@builder("ash-boulder")
+def _(p, g, r):
+    n = 15
+    rng = random.Random(3)
+    rings = [[V((math.cos(TAU * i / n) * q * rng.uniform(0.94, 1.04), math.sin(TAU * i / n) * q * 0.84 * rng.uniform(0.94, 1.04), z)) for i in range(n)] for q, z in ((9.4, 0.0), (8.6, 0.5), (6.6, 1.1))]
+    for a, b in zip(rings, rings[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            for t in ((a[i], a[j], b[j]), (a[i], b[j], b[i])):
+                p.poly(t, p.pick(ASHL[2:] + ASH[3:], 0.05), (t[0].x, t[0].y, 8))
+    p.poly(rings[-1], ASHL[2], (0, 0, 1))
+    s0 = len(p.faces)
+    with p.at(T(-0.6, 0.3, 0) @ Rz(14) @ Matrix.Diagonal((1.0, 0.86, 1.0, 1.0))):
+        needle(p, [(0, 5.7, 0, 0), (2.3, 6.1, 0.1, 0), (4.4, 5.3, -0.3, 0.2), (6.3, 3.7, -0.5, 0.4), (7.4, 1.5, -0.4, 0.3)], 11, STONED, 31, jit=0.11, var=0.09)
+    p.rock((3.4, -1.6, 0), (7.4, 6.4, 4.9), STONED, m=Rz(48), cut=0.22)
+    p.rock((-4.4, -2.0, 0), (5.4, 5.0, 3.7), STONED, m=Rz(-20), cut=0.24)
+    p.rock((1.0, 3.6, 0), (6.4, 4.4, 3.4), STONED, m=Rz(5), cut=0.24)
+    p.rock((7.6, -4.6, 0.1), (3.6, 3.0, 2.1), STONED, m=Rz(30))
+    p.rock((-7.6, 3.2, 0.1), (3.0, 2.8, 1.8), STONED, m=Rz(70))
+    ashcap(p, s0, 0.50)
+    s0 = len(p.faces)
+    pebbles(p, 9, (-7.4, 7.4, -6, 6), STONED, 7, (0.6, 1.2), 0.35)
+    ashcap(p, s0, 0.7)
+    for x, y in ((5.2, 4.8), (-3.2, -6.0)):
+        p.log((x, y, 0.9), (x + 2.4, y + 0.6, 1.1), 0.2, 0.12, n=5, pal=CHAR, cap=None)
+
+
+@builder("lava-crust-rock")
+def _(p, g, r):
+    rng = random.Random(5)
+    edge = lambda a: 1.0 + 0.10 * math.sin(2 * a + 0.6) + 0.06 * math.sin(5 * a)  # noqa: E731
+    top = lambda x, y: 0.5 + 2.1 * max(0.0, 1 - (x / 10.4) ** 2 - (y / 8.0) ** 2) ** 0.6  # noqa: E731
+    n = 22
+    pal = (G_RIM, G_RED, G_ORANGE, G_ORANGE, G_AMBER)
+    rr = [0.0, 0.35, 0.65, 0.92]
+    pt = [[V((math.cos(TAU * i / n) * 9.8 * q * edge(TAU * i / n), math.sin(TAU * i / n) * 7.5 * q * edge(TAU * i / n), 0)) for i in range(n)] for q in rr]
+    for ring in pt:
+        for v in ring:
+            v.z = top(v.x, v.y)
+    col = [[rng.choice(pal) if k < 3 else G_RIM for _ in range(n)] for k in range(4)]
+    for k in range(3):
+        for i in range(n):
+            j = (i + 1) % n
+            g.poly([pt[k][i], pt[k][j], pt[k + 1][j], pt[k + 1][i]] if k else [pt[0][0], pt[1][j], pt[1][i]], [col[k][i], col[k][j], col[k + 1][j], col[k + 1][i]] if k else [G_ORANGE, col[1][j], col[1][i]], (0, 0, 1))
+    outer = [V((v.x * 1.1, v.y * 1.1, 0)) for v in pt[3]]
+    for i in range(n):
+        j = (i + 1) % n
+        p.poly([outer[i], outer[j], pt[3][j] + V((0, 0, 0.15)), pt[3][i] + V((0, 0, 0.15))], p.pick(BASALT, 0.1), (outer[i].x, outer[i].y, 6))
+    # crust plates: jittered staggered grid, clipped to the hump
+    for j in range(-2, 3):
+        for i in range(-4, 5):
+            x = i * 2.75 + (1.35 if j % 2 else 0) + rng.uniform(-0.25, 0.25)
+            y = j * 2.9 + rng.uniform(-0.25, 0.25)
+            a = math.atan2(y / 7.5, x / 9.8)
+            if math.hypot(x / 9.8, y / 7.5) > 0.96 * edge(a):
+                continue
+            z = top(x, y)
+            with p.at(T(x, y, z) @ Rx(y * 2.2 + rng.uniform(-3, 3)) @ Ry(x * 1.9 + rng.uniform(-3, 3))):
+                m_ = 7
+                a0 = rng.uniform(0, 1)
+                prism(p, [(math.cos(TAU * k / m_ + a0) * 1.62 * rng.uniform(0.86, 1.08), math.sin(TAU * k / m_ + a0) * 1.62 * rng.uniform(0.86, 1.08)) for k in range(m_)], -0.5, 0.42 + rng.uniform(0, 0.35), CHAR if (i + j) % 3 else BASALT, bev=0.2, ztilt=0.1)
+    for x, y, w, h, a in ((-8.2, -4.4, 4.8, 3.4, 20), (-9.2, 0.6, 3.2, 2.2, 60), (7.8, 5.0, 4.2, 2.8, 10), (9.2, -3.2, 3.0, 2.0, 40), (4.6, -6.8, 2.8, 1.7, 75), (-3.4, 6.8, 3.2, 1.9, 5)):
+        s0 = len(p.faces)
+        p.rock((x, y, 0), (w * 1.1, w * 0.86, h), BASALT, m=Rz(a), cut=0.24)
+        ashcap(p, s0, 0.86, STONED)
+    pebbles(p, 8, (-9.6, 9.6, -7.6, 7.6), BASALT, 9, (0.6, 1.2))
+
+
+@builder("grass-scorched")
+def _(p, g, r):
+    rng = random.Random(9)
+    n = 16
+    edge = [rng.uniform(0.86, 1.04) for _ in range(n)]
+    P_ = [[V((math.cos(TAU * i / n) * 8.9 * q * edge[i], math.sin(TAU * i / n) * 8.3 * q * edge[i], z + (rng.uniform(-0.05, 0.05) if q < 0.95 else 0))) for i in range(n)] for q, z in ((1.0, 0.0), (0.93, 0.2), (0.62, 0.30), (0.3, 0.34))]
+    burnt = [mix(ASHD, SCORCH, 0.5), SCORCH, mix(SCORCH, PATH[2], 0.35), CHAR[3]]
+    for k in range(3):
+        for i in range(n):
+            j = (i + 1) % n
+            for t in ((P_[k][i], P_[k][j], P_[k + 1][j]), (P_[k][i], P_[k + 1][j], P_[k + 1][i])):
+                p.poly(t, p.pick([mix(PATH[2], SCORCH, 0.45)] if k == 0 else burnt, 0.10), (0, 0, 1))
+    p.poly(P_[3], burnt[0], (0, 0, 1))
+    for i in range(34):                                                  # tufts: thick outside, thin and black in the burnt middle
+        a = rng.uniform(0, TAU)
+        q = math.sqrt(rng.uniform(0.10, 0.86))
+        x, y = math.cos(a) * 8.2 * q, math.sin(a) * 7.6 * q
+        m_ = 7 if q > 0.6 else 4
+        for k in range(m_):
+            b = TAU * k / m_ + rng.uniform(-0.4, 0.4)
+            h = rng.uniform(0.7, 1.6) * (1.0 if q > 0.6 else 0.6)
+            w = rng.uniform(0.16, 0.26)
+            o = V((math.cos(b), math.sin(b), 0))
+            s_ = V((-o.y, o.x, 0))
+            c = V((x, y, 0.2)) + o * 0.22
+            tip = c + o * h * rng.uniform(0.35, 0.8) + V((0, 0, h))
+            dark, lite = mul(CHAR[1], 1.1), (mix(STRAW, SCORCH, rng.uniform(0.0, 0.45)) if q > 0.6 else mix(CHAR[3], STRAW, 0.25))
+            tri = [c - s_ * w, c + s_ * w, c - o * w * 1.2]
+            for u in range(3):
+                e, f = tri[u], tri[(u + 1) % 3]
+                p.poly([e, f, tip], [dark, dark, lite], (e + f) / 2 - c)
+    for x, y, a, ln in ((-2.6, -1.2, 25, 3.8), (1.8, 2.4, 110, 3.2), (3.4, -2.8, -30, 3.0), (-4.0, 3.0, 70, 2.6)):
+        with p.at(T(x, y, 0.42) @ Rz(a)):
+            p.log((-ln / 2, 0, 0), (ln / 2, 0, 0.25), 0.2, 0.11, n=5, pal=CHAR, cap=mul(CUT, 0.6), rings=False)
+            p.log((ln * 0.1, 0, 0.05), (ln * 0.36, 0.8, 0.3), 0.11, 0.05, n=4, pal=CHAR, cap=None)
+    pebbles(p, 9, (-6.4, 6.4, -6, 6), STONED, 5, (0.4, 0.8), 0.2)
+
+
+# ---------------------------------------------------------------- camp and war props
+@builder("pyre")
+def _(p, g, r):
+    ch = [CHAR[3], CHAR[1], WOODD[0], WOODD[2], CHAR[3]]
+    z = 0.65
+    for lay, (n, ln, sp) in enumerate(((5, 11.4, 2.3), (4, 10.4, 2.6), (4, 9.2, 2.2), (3, 8.0, 2.6))):
+        for i in range(n):
+            q = (i - (n - 1) / 2) * sp
+            j = p.rng.uniform(-0.6, 0.6)
+            if lay % 2:
+                p.log((q, -ln / 2 + j, z), (q + j * 0.4, ln / 2 + j, z), 0.66, 0.60, n=7, pal=ch, cap=mul(CUT, 0.72))
+            else:
+                p.log((-ln / 2 + j, q, z), (ln / 2 + j, q + j * 0.4, z), 0.66, 0.60, n=7, pal=ch, cap=mul(CUT, 0.72))
+        z += 1.12
+    g.poly([(math.cos(TAU * i / 12) * 4.4, math.sin(TAU * i / 12) * 4.4, 0.14) for i in range(12)], [G_RIM if i % 2 else G_RED for i in range(12)], (0, 0, 1))
+    coals(p, g, (0, 0, 2.2), 3.2, 16, 5, 1.1)
+    coals(p, g, (0, 0, 4.2), 2.2, 10, 8, 0.8)
+    p.beam((0, 0, 0.5), (0, 0, 11.0), 1.3, 1.3, WOODD, up=V((0, 1, 0)), bev=0.24)
+    p.beam((-3.0, -0.2, 8.6), (3.0, -0.2, 8.6), 0.95, 0.95, WOOD, end=CUT)
+    p.rope_box((0, -0.05, 8.6), (0.3, 0, 1), 1.4, 1.6, 4, up=V((0, 1, 0)))
+    p.rope_box((0, 0, 6.2), (0, 0, 1), 1.3, 1.3, 3, up=V((0, 1, 0)))
+    for sg in (-1, 1):
+        p.horn((sg * 2.9, -0.2, 8.6), (sg, 0, 0.1), (0, 0, 1), 1.7, 0.34, segs=4, collar=True)
+        chain(p, (sg * 2.2, -0.35, 8.1), (sg * 2.3, -0.35, 6.4), 0.5)
+    skull(p, T(0, -0.5, 10.6), 0.95, horns=1.6, jaw=False)
+    rng = random.Random(4)
+    for i in range(11):
+        a = TAU * i / 11 + rng.uniform(-0.1, 0.1)
+        w = rng.uniform(1.5, 2.4)
+        p.rock((math.cos(a) * 7.0, math.sin(a) * 7.0, 0), (w * 1.15, w, w * 0.78), STONE if i % 2 else STONED, m=Rz(math.degrees(a)), cut=0.22)
+    for a in (40, 130, 215, 305):
+        c, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
+        p.log((c * 6.6, s_ * 6.6, 0.4), (c * 3.4, s_ * 3.4, 4.4), 0.42, 0.34, n=6, pal=ch, cap=mul(CUT, 0.7))
+
+
+@builder("war-table")
+def _(p, g, r):
+    for i, y in enumerate((-1.86, -0.62, 0.62, 1.86)):
+        p.cb((p.rng.uniform(-0.12, 0.12), y, 2.96), (9.0 + 0.3 * (i % 2), 1.2, 0.62), WOOD, b=0.13, jit=0.04, var=0.10, grain=True)
+    for x in (-3.0, 3.0):
+        p.beam((x, -2.4, 2.45), (x, 2.4, 2.45), 0.8, 0.5, WOODD, end=CUT)
+        for sg in (-1, 1):
+            p.beam((x, sg * 2.0, 0), (x, -sg * 0.7, 2.4), 0.62, 0.62, WOOD, end=CUT)
+        p.rope_box((x, 0, 1.45), (1, 0, 0), 1.0, 0.9, 2, th=0.12, h=0.22)
+    p.beam((-3.6, 0, 1.4), (3.6, 0, 1.4), 0.5, 0.6, WOODL, end=CUT)
+    rng = random.Random(4)
+    out = [(math.cos(TAU * i / 14) * 2.9 * rng.uniform(0.86, 1.08) - 0.5, math.sin(TAU * i / 14) * 1.75 * rng.uniform(0.86, 1.08)) for i in range(14)]
+    prism(p, out, 3.27, 3.36, [LEATHER], bev=0.05)
+    for a, b, c in (((-2.4, -0.6), (-1.2, 0.4), RED), ((-1.2, 0.4), (0.2, 0.1), RED), ((0.2, 0.1), (1.4, 0.9), RED), ((-1.6, -1.0), (0.6, -0.9), LEATHERD), ((0.6, -0.9), (1.5, -0.3), LEATHERD)):
+        p.cb(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 3.385), (math.dist(a, b), 0.13, 0.05), [c], m=Rz(math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))), b=0.01)
+    for x, y, c in ((-2.3, 0.7, RED), (-0.2, 0.8, RED), (1.0, 0.2, IRON)):           # markers
+        p.cb((x, y, 3.56), (0.42, 0.42, 0.4), [c], b=0.1, taper=0.6)
+        p.spike((x, y, 3.7), (x, y, 4.2), 0.12, n=4)
+    for x, y, a in ((2.7, -1.2, 40), (-3.6, -1.2, 160)):                              # daggers, one stuck in the wood
+        with p.at(T(x, y, 3.38) @ Rz(a)):
+            p.beam((-0.7, 0, 0), (0, 0, 0), 0.22, 0.2, [LEATHERD])
+            p.cb((0.05, 0, 0.02), (0.14, 0.66, 0.2), [IROND], b=0.04)
+            p.tube([(0.1, 0, 0), (0.9, 0, 0), (1.6, 0, 0)], [0.17, 0.2, 0], [IRON, IRONL, IRONL], 4)
+    p.beam((0.5, -0.2, 4.6), (0.55, -0.25, 4.0), 0.22, 0.22, [LEATHERD])
+    p.spike((0.55, -0.25, 4.05), (0.6, -0.3, 3.3), 0.16, n=4, col=IRONL)
+    skull(p, T(3.5, 1.1, 3.86) @ Rz(-25), 0.36, jaw=False, tusk=0.8)
+    p.log((-3.8, 1.2, 3.27), (-3.8, 1.2, 3.42), 0.5, n=8, pal=[IROND], cap=IRON, rings=False)
+    p.log((-3.8, 1.2, 3.4), (-3.8, 1.2, 3.95), 0.24, 0.2, n=7, pal=[CREAM], cap=CREAM, rings=False)
+    g.tube([(-3.8, 1.2, 3.95), (-3.8, 1.2, 4.2), (-3.75, 1.2, 4.62)], [0.07, 0.14, 0], [G_AMBER, G_ORANGE, G_RED], 5)
+    for sg in (-1, 1):
+        p.cb((sg * 5.55, 0, 1.45), (1.35, 4.9, 0.6), WOODL, b=0.14, jit=0.05, grain=True)
+        for y in (-1.6, 1.6):
+            p.log((sg * 5.55, y, 0), (sg * 5.55, y, 1.2), 0.5, n=7, pal=WOODD)
+
+
+def slab_roof(p, w, h0, h1, y0, y1, seed, rows=3):
+    """Gable roof of ragged hide strips along Y with a ridge log; eaves at x = +-w, z = h0, ridge at h1."""
+    rng = random.Random(seed)
+    for sg in (-1, 1):
+        nn = V((sg * (h1 - h0), 0, w)).normalized()
+        at = lambda t, y, off=0.0: V((sg * w * t, y, h1 + (h0 - h1) * t)) + nn * off  # noqa: E731, B023
+        p.poly([at(0, y0), at(0, y1), at(1.0, y1), at(1.0, y0)], mul(LEATHERD, 0.7), -nn)
+        for r_ in reversed(range(rows)):
+            t0, t1 = r_ / rows, min(1.08, (r_ + 1) / rows + 0.09)
+            y = y0
+            while y < y1 - 0.1:
+                d = rng.uniform(2.2, 3.6)
+                d = y1 - y if y1 - y - d < 1.4 else d
+                c = mul(rng.choice((RED, REDL, REDD, RED, LEATHER)), rng.uniform(0.86, 1.08))
+                k = 0.16 + 0.14 * (rows - r_) + rng.uniform(0, 0.12)
+                lo = [at(t1 + rng.uniform(-0.05, 0.05), y + 0.04, k), at(t1 + rng.uniform(0.0, 0.10), y + d * 0.5, k), at(t1 + rng.uniform(-0.05, 0.05), y + d - 0.04, k)]
+                p.poly([at(max(0, t0 - 0.02), y + 0.04, k * 0.8), *lo, at(max(0, t0 - 0.02), y + d - 0.04, k * 0.8)], c, nn)
+                for a, b in zip(lo, lo[1:]):
+                    p.poly([a, b, b - nn * 0.3, a - nn * 0.3], mul(c, 1.16), (sg, 0, -0.4))
+                p.poly([lo[0], lo[0] - nn * 0.28, at(t0, y + 0.04, 0)], mul(c, 0.7), (0, -1, 0))
+                p.poly([lo[2], lo[2] - nn * 0.28, at(t0, y + d - 0.04, 0)], mul(c, 0.7), (0, 1, 0))
+                y += d
+        for y in (y0 - 0.1, y1 + 0.1):
+            p.beam(at(-0.06, y, 0.1), at(1.10, y, 0.1), 0.6, 0.75, WOOD, up=nn, end=CUT)
+    p.log((0, y0 - 1.0, h1 + 0.35), (0, y1 + 1.0, h1 + 0.35), 0.52, n=7, pal=WOODL)
+
+
+def block_wheel(p, sg, x, y, r=1.9, w=1.1):
+    """Solid timber wheel with iron rim plates and hub; axle along x."""
+    p.log((sg * x, y, r * 0.985), (sg * (x + w), y, r * 0.985), r, n=12, pal=WOOD)
+    p.log((sg * (x + w - 0.05), y, r), (sg * (x + w + 0.32), y, r), r * 0.32, n=6, pal=[IRON], cap=IRONL, rings=False)
+    with p.at(T(sg * (x + w + 0.06), y, r)):
+        p.cb((0, 0, 0), (0.16, r * 1.7, 0.42), [IROND], b=0.05)
+
+
+@builder("siege-ram")
+def _(p, g, r):
+    for sg in (-1, 1):
+        p.beam((sg * 3.5, -12.6, 2.9), (sg * 3.5, 14.8, 2.9), 1.3, 1.5, WOOD, end=CUT, bev=0.24)
+        for y in (-9.4, 1.0, 11.4):
+            block_wheel(p, sg, 4.2, y, 2.0, 1.05)
+        for y in (-10.6, -2.6, 5.4, 13.4):
+            p.beam((sg * 3.5, y, 3.4), (sg * 3.5, y, 10.0), 1.0, 1.0, WOOD, up=V((0, 1, 0)))
+            p.rope_box((sg * 3.5, y, 8.4), (0, 0, 1), 1.0, 1.0, 3, up=V((0, 1, 0)), th=0.18)
+        p.beam((sg * 3.5, -12.0, 9.9), (sg * 3.5, 14.6, 9.9), 0.9, 1.0, WOODD, end=CUT)
+        for y in (-6.6, 9.4):
+            p.beam((sg * 3.55, y - 3.2, 3.8), (sg * 3.55, y + 3.2, 9.4), 0.6, 0.7, WOODL)
+        with p.at(T(sg * 4.35, 1.4, 6.4) @ Rz(90 * sg)):                    # shields on the flank
+            for x, c in ((-5.6, RED), (3.0, WOODL[0])):
+                shield(p, T(x, 0, 0) @ Rx(90), 1.55, col=c)
+        p.horn((sg * 3.5, -12.8, 3.2), (sg * 0.4, -1, 0.1), (0, -0.2, 1), 3.0, 0.5, segs=5, collar=True)
+    for y in (-12.0, -4.6, 6.0, 14.2):
+        p.beam((-3.9, y, 2.9), (3.9, y, 2.9), 1.0, 1.1, WOODD)
+    for y in (-10.6, -2.6, 5.4, 13.4):
+        p.beam((-4.3, y, 10.0), (4.3, y, 10.0), 0.8, 0.8, WOOD, end=CUT)
+    slab_roof(p, 4.7, 9.9, 13.1, -11.4, 14.2, 5)
+    for y in (-9.6, -4.8, 0.0, 4.8, 9.6):
+        p.spike((0, y, 13.2), (0, y - 0.3, 13.9 if abs(y) > 9 else 13.85), 0.3, n=5)
+    # ram
+    p.log((0, -14.0, 5.6), (0, 12.6, 5.6), 1.5, 1.35, n=10, pal=WOODL)
+    for y in (-10.8, -6.6, -2.4, 1.8, 6.0, 10.2):
+        p.rope_round((0, y, 5.6), (0, 1, 0), 1.45, 3 if y in (-6.6, 6.0) else 2, n=10, th=0.18, h=0.36)
+    for y in (-6.6, 6.0):
+        for sg in (-1, 1):
+            p.log((sg * 1.35, y, 6.0), (sg * 2.6, y, 9.8), 0.16, n=5, pal=[ROPE], cap=None)
+    # iron beast head
+    c = [IRON, IROND]
+    p.log((0, -14.4, 5.6), (0, -12.4, 5.6), 1.85, n=10, pal=[IROND], cap=IRON, rings=False)
+    p.cb((0, -15.2, 5.7), (3.0, 2.4, 2.9), c, m=Rx(90), b=0.5, taper=(0.74, 0.7))
+    p.cb((0, -16.6, 5.1), (1.8, 1.8, 1.7), c, b=0.36)
+    p.spike((0, -17.2, 5.2), (0, -18.4, 5.1), 0.7, n=4, col=IRONL)
+    for sg in (-1, 1):
+        p.cb((sg * 0.85, -15.9, 6.6), (1.2, 1.0, 0.5), [IRONL], m=Ry(sg * -22), b=0.14)
+        p.poly([(sg * 0.35, -16.38, 6.0), (sg * 1.05, -16.3, 6.35), (sg * 1.0, -16.3, 5.95)], hx("#2A1712"), (0, -1, 0), shade=False)
+        p.horn((sg * 1.35, -14.6, 6.5), (sg, -0.2, 0.2), (sg * 0.05, -0.75, 0.8), 4.2, 0.62, segs=6, collar=True)
+        p.horn((sg * 0.75, -16.9, 4.6), (sg * 0.4, -0.8, -0.1), (0, -0.2, 1), 1.6, 0.3, segs=4)
+
+
+@builder("scaffold-lift")
+def _(p, g, r):
+    X, Y = 6.7, 5.0
+    lv = (11.0, 21.5, 32.0)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p.cb((sx * (X + 0.2), sy * (Y + 0.2), 1.1), (3.4, 3.2, 2.2), STONED, m=Rz(sx * sy * 6), b=0.4, jit=0.12, taper=0.84)
+            p.beam((sx * X, sy * Y, 1.2), (sx * X, sy * Y, 34.2), 1.5, 1.5, WOOD, up=V((0, 1, 0)), bev=0.26, end=CUT)
+            for z in (9.4, 19.8, 30.4):
+                p.rope_box((sx * X, sy * Y, z), (0, 0, 1), 1.5, 1.5, 3, up=V((0, 1, 0)), th=0.24, h=0.4)
+    for z in lv:
+        for sy in (-1, 1):
+            p.beam((-X - 1.7, sy * (Y + 0.95), z), (X + 1.7, sy * (Y + 0.95), z), 0.9, 1.2, WOODL if z == 21.5 else WOOD, end=CUT)
+        for sx in (-1, 1):
+            p.beam((sx * (X + 0.95), -Y - 1.6, z + 0.9), (sx * (X + 0.95), Y + 1.6, z + 0.9), 0.9, 1.0, WOOD, end=CUT)
+    for sx in (-1, 1):                                                   # braces on the flanks only; front and back stay free
+        for z0, z1 in ((2.4, 10.6), (12.6, 21.0), (23.2, 31.4)):
+            p.beam((sx * (X + 0.3), -Y, z0), (sx * (X + 0.3), Y, z1), 0.6, 0.75, WOODD, up=V((1, 0, 0)))
+            p.beam((sx * (X - 0.3), Y, z0), (sx * (X - 0.3), -Y, z1), 0.6, 0.75, WOODL, up=V((1, 0, 0)))
+    for sy in (-1, 1):
+        for sx in (-1, 1):
+            p.beam((sx * X, sy * Y, 27.6), (sx * (X - 3.6), sy * Y, 31.6), 0.7, 0.8, WOODD)
+    # head frame with the hoist wheel
+    for sy in (-1, 1):
+        p.beam((-1.9, sy * 1.7, 32.4), (0, sy * 1.7, 36.0), 0.9, 0.9, WOOD)
+        p.beam((1.9, sy * 1.7, 32.4), (0, sy * 1.7, 36.0), 0.9, 0.9, WOOD)
+    for x in (-1.9, 1.9):
+        p.beam((x, -Y - 1.4, 32.5), (x, Y + 1.4, 32.5), 1.0, 1.0, WOODL, end=CUT)
+    p.log((0, -2.6, 35.3), (0, 2.6, 35.3), 0.45, n=8, pal=[IRON], cap=IRONL, rings=False)
+    wheel(p, T(0, 0, 35.3) @ Rx(90), 3.5, 0.9, WOOD, 6)
+    for sg in (-1, 1):
+        chain(p, (sg * 3.3, 0, 35.0), (sg * 3.3, 0, 21.4), 0.8)
+        for sy in (-1, 1):
+            p.log((sg * 3.3, 0, 21.4), (sg * 4.2, sy * 3.2, 16.2), 0.15, n=5, pal=[ROPE], cap=None)
+        p.cb((sg * 3.3, 0, 21.3), (0.9, 0.9, 0.9), [IRON], b=0.2)
+    # lift deck
+    for i in range(6):
+        p.cb((-3.9 + i * 1.56, 0, 15.75), (1.48, 7.0, 0.5), WOOD, b=0.1, var=0.1, jit=0.04)
+    for y in (-2.6, 2.6):
+        p.beam((-5.0, y, 15.1), (5.0, y, 15.1), 0.8, 0.8, WOODD, end=CUT)
+    crate(p, (-2.0, 0.6, 16.0), 3.0, 8)
+    barrel(p, (2.0, -0.8, 16.0), 1.25, 3.2)
+    sack(p, (2.2, 1.9, 16.0), 1.0, 1.9)
+    p.beam((-X - 1.0, -Y - 1.6, 30.2), (-X + 4.4, -Y - 1.6, 30.2), 0.6, 0.6, WOODL, end=CUT)
+    banner(p, T(-X + 1.7, -Y - 1.75, 30.0), 4.2, 9.6, seed=6)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p.horn((sx * X, sy * Y, 34.0), (sx * 0.6, sy * 0.5, 0.6), (sx * -0.1, 0, 1), 3.2, 0.6, segs=5, collar=True)
+    p.log((-3.0, 5.0, 0.6), (3.4, 5.4, 0.6), 0.55, n=7, pal=WOODL)
+
+
+@builder("obsidian-ring")
+def _(p, g, r):
+    rng = random.Random(6)
+    for i in range(9):
+        a = math.radians(90 + 40 * i)
+        q = 14.4 + (0.6 if i % 2 else -0.4)
+        h = (17.0, 12.6, 14.8, 11.6, 13.4, 13.0, 12.0, 15.4, 12.2)[i]
+        with p.at(T(math.cos(a) * q, math.sin(a) * q, 0) @ Rz(math.degrees(a) + 90) @ Rx(6 + 2 * (i % 3))):
+            needle(p, [(-0.6, 2.35, 0, 0), (h * 0.30, 2.2, 0.1, 0), (h * 0.68, 1.7, 0.25 * (-1) ** i, 0), (h * 0.86, 1.05, 0.5 * (-1) ** i, 0), (h, 0, 0.9 * (-1) ** i, 0)], 6, OBS, 100 + i, jit=0.07)
+        for k in range(3):
+            b = a + (k - 1) * 0.16
+            w = rng.uniform(1.6, 2.6)
+            p.rock((math.cos(b) * (q + 1.8 - 0.8 * (k % 2)), math.sin(b) * (q + 1.8 - 0.8 * (k % 2)), 0), (w * 1.2, w, w * 0.7), STONED if k else BASALT, m=Rz(70 * k + 20 * i))
+        # seam from the pedestal to the stone, broken by the ground
+        pts = [(math.cos(a + (0.05 if j % 2 else -0.04)) * d, math.sin(a + (0.05 if j % 2 else -0.04)) * d, 0.13) for j, d in enumerate((4.6, 6.2, 7.8, 9.4, 11.2))]
+        seam(g, pts, 0.32, (0, 0, 1))
+        for s_ in (-1, 1):
+            x, y = math.cos(a + s_ * 0.2) * 9.2, math.sin(a + s_ * 0.2) * 9.2
+            prism(p, [(x + math.cos(TAU * j / 7) * 2.0 * rng.uniform(0.8, 1.1), y + math.sin(TAU * j / 7) * 1.7 * rng.uniform(0.8, 1.1)) for j in range(7)], 0, 0.3, ASH if i % 2 else STONED, bev=0.12)
+    for i in range(8):                                                   # pedestal
+        a = TAU * i / 8
+        p.cb((math.cos(a) * 2.9, math.sin(a) * 2.9, 1.0), (2.7, 2.6, 2.0), STONED, m=Rz(math.degrees(a)), b=0.36, jit=0.10, taper=0.88)
+        p.cb((math.cos(a + 0.39) * 2.0, math.sin(a + 0.39) * 2.0, 2.7), (2.0, 1.9, 1.9), BASALT, m=Rz(math.degrees(a + 0.39)), b=0.3, jit=0.08, taper=0.84)
+    p.log((0, 0, 0), (0, 0, 3.5), 1.9, n=8, pal=BASALT, cap=BASALT[3], rings=False)
+    for i in range(5):                                                   # claws of dark glass round the core
+        a = TAU * i / 5 + 0.3
+        c, s_ = math.cos(a), math.sin(a)
+        needle(p, [(3.0, 0.7, c * 1.9, s_ * 1.9), (6.2, 0.75, c * 2.6, s_ * 2.6), (9.6, 0, c * 1.5, s_ * 1.5)], 4, OBS, 130 + i, jit=0.04)
+    st = [(3.4, 0.7), (5.4, 1.45), (8.0, 1.15)]
+    k_ = 6
+    rs = [[V((math.cos(TAU * i / k_) * q, math.sin(TAU * i / k_) * q, z)) for i in range(k_)] for z, q in st]
+    cs = (G_RIM, G_RED, G_ORANGE)
+    for l_ in range(2):
+        for i in range(k_):
+            j = (i + 1) % k_
+            g.poly([rs[l_][i], rs[l_][j], rs[l_ + 1][j], rs[l_ + 1][i]], [mul(cs[l_], (0.70, 1.0, 0.85)[i % 3]), mul(cs[l_], (0.70, 1.0, 0.85)[i % 3]), mul(cs[l_ + 1], (0.74, 1.0, 0.88)[i % 3]), mul(cs[l_ + 1], (0.74, 1.0, 0.88)[i % 3])], rs[l_][i] + rs[l_][j])
+    for i in range(k_):
+        j = (i + 1) % k_
+        g.poly([rs[2][i], rs[2][j], (0, 0, 10.6)], [G_ORANGE, G_RED if i % 2 else G_ORANGE, G_AMBER], rs[2][i] + rs[2][j])
+    for a, q in ((15, 17.8), (100, 16.4), (190, 17.6), (262, 17.0), (330, 16.8)):
+        shard(p, math.cos(math.radians(a)) * q, math.sin(math.radians(a)) * q * 0.94, 0.8, 2.6, (0.6, 0.3), seed=a, n=4)
+    clip_ground(p, -0.05)
+
+
+@builder("prison-cage")
+def _(p, g, r):
+    H = 4.45
+    p.cb((0, 0, 0.9), (9.4, 9.4, 0.9), WOODD, b=0.1)
+    boards(p, (-4.4, -4.4, 1.36), (4.4, -4.4, 1.36), (4.4, 4.4, 1.36), (-4.4, 4.4, 1.36), 7, (0, 0, 1), WOOD)
+    for f in range(4):
+        with p.at(Rz(90 * f)):
+            p.beam((-H - 0.68, -H, 0.75 + 0.1 * (f % 2)), (H + 0.68, -H, 0.75 + 0.1 * (f % 2)), 1.2, 1.4, WOOD, end=CUT)
+            p.beam((-H, -H, 0.4), (-H, -H, 12.4), 1.2, 1.2, WOOD, up=V((0, 1, 0)), bev=0.22)
+            for z in (2.6, 10.4):
+                p.rope_box((-H, -H, z), (0, 0, 1), 1.2, 1.2, 3, up=V((0, 1, 0)), th=0.2, h=0.34)
+            p.beam((-H - 0.5, -H, 12.2), (H + 0.5, -H, 12.2), 1.0, 0.9, [IRON])
+            p.cb((0, -H, 7.0), (8.4, 0.5, 0.7), [IRON], b=0.12)
+            for i in range(6):
+                x = -3.35 + 1.34 * i
+                p.beam((x, -H, 1.3), (x, -H, 12.0), 0.42, 0.42, [IROND, IRON], up=V((0, 1, 0)), bev=0.1)
+                p.cb((x, -H, 7.0), (0.66, 0.74, 0.5), [IRONL], b=0.1)
+            p.horn((-H, -H, 12.4), (-0.45, -0.45, 0.7), (0.1, 0.1, 1), 3.0, 0.5, segs=5, collar=True)
+            for x in (-2.0, 0.2, 2.4):
+                p.spike((x, -H, 12.5), (x, -H - 0.15, 14.6), 0.34, n=4, col=IRONL)
+            p.beam((-H, -H, 12.3), (0, 0, 14.4), 0.6, 0.6, [IROND])
+    # door: iron frame and padlock
+    for x in (-2.7, 2.7):
+        p.cb((x, -H - 0.42, 6.4), (0.6, 0.4, 9.8), [IRON], b=0.1)
+    for z in (1.9, 11.0):
+        p.cb((0, -H - 0.42, z), (6.0, 0.4, 0.6), [IRON], b=0.1)
+    for z in (3.2, 9.6):
+        p.log((-3.05, -H - 0.5, z - 0.5), (-3.05, -H - 0.5, z + 0.5), 0.36, n=6, pal=[IRONL], cap=IRONL, rings=False)
+    p.cb((2.6, -H - 0.95, 6.4), (1.5, 0.6, 1.4), [BRASS], b=0.16)
+    p.tube([(2.15, -H - 0.95, 7.0), (2.15, -H - 0.95, 7.7), (2.6, -H - 0.95, 8.0), (3.05, -H - 0.95, 7.7), (3.05, -H - 0.95, 7.0)], [0.14] * 5, [IRONL] * 5, 5)
+    p.cb((2.6, -H - 1.27, 6.3), (0.24, 0.06, 0.5), [IROND], b=0.01)
+    p.cb((0, 0, 14.5), (1.4, 1.4, 0.7), [IRON], b=0.2)
+    p.spike((0, 0, 14.7), (0, 0, 15.8), 0.4, n=4, col=IRONL)
+    chain(p, (0, 0, 14.2), (0, 0, 8.4), 0.8)
+    p.cb((0, 0, 8.2), (1.3, 0.5, 0.5), [IRON], b=0.12)
+    skull(p, T(1.0, 0.2, 2.3) @ Rz(20), 0.72, jaw=False)
+    for a, b in (((-2.6, -1.6, 1.7), (-0.8, -2.2, 1.7)), ((-2.2, 1.0, 1.7), (-1.0, 2.4, 1.75)), ((2.4, 2.0, 1.7), (3.2, 0.4, 1.7)), ((-3.2, 0.0, 1.8), (-1.6, 0.2, 2.1))):
+        bone(p, a, b, 0.22)
+    pebbles(p, 5, (-3.6, 3.6, -5.35, -5.3), STONED, 4, (0.4, 0.7))
+
+
+@builder("gibbet-cage")
+def _(p, g, r):
+    x0, cx = -3.0, 3.4
+    rng = random.Random(3)
+    for i in range(8):
+        a = TAU * i / 8
+        w = rng.uniform(1.9, 2.7)
+        p.cb((x0 + math.cos(a) * 2.2, math.sin(a) * 1.9, w * 0.42), (w, w * 0.95, w * 0.9), STONED if i % 3 else STONE, m=Rz(math.degrees(a)) @ Rx(rng.uniform(-7, 7)), b=0.4, jit=0.12, taper=0.8)
+    p.beam((x0, 0, 0.3), (x0, 0, 18.4), 1.6, 1.6, WOOD, up=V((0, 1, 0)), bev=0.28, taper=0.88)
+    for z in (4.6, 11.0):
+        p.rope_box((x0, 0, z), (0, 0, 1), 1.55, 1.55, 4, up=V((0, 1, 0)), th=0.22, h=0.36)
+    p.beam((x0 - 2.2, 0, 17.2), (cx + 1.5, 0, 17.2), 1.2, 1.3, WOODL, end=CUT)
+    p.beam((x0 + 0.4, 0, 12.2), (cx - 1.4, 0, 16.7), 0.9, 0.95, WOOD)
+    p.rope_box((x0, 0, 17.2), (0.5, 0, 1), 1.7, 1.7, 4, up=V((0, 1, 0)), th=0.24)
+    p.spike((x0, 0, 18.2), (x0, 0, 19.9), 0.62)
+    p.horn((cx + 1.4, 0, 17.3), (1, 0, 0.2), (-0.1, 0, 1), 2.4, 0.46, segs=5, collar=True)
+    p.horn((x0 - 2.1, 0, 17.3), (-1, 0, 0.2), (0.1, 0, 1), 2.0, 0.42, segs=5, collar=True)
+    skull(p, T(x0, -1.1, 14.4), 0.72, horns=1.5, jaw=False)
+    p.rope_box((cx, 0, 17.2), (1, 0, 0), 1.3, 1.2, 2)
+    chain(p, (cx, 0, 16.6), (cx, 0, 15.0), 0.62)
+    # cage: eight bent bars, three bands
+    n = 8
+    prof = [(9.0, 1.45), (10.6, 1.8), (13.2, 1.75), (14.4, 1.1), (15.1, 0.2)]
+    for i in range(n):
+        a = TAU * (i + 0.5) / n
+        p.tube([(cx + math.cos(a) * q, math.sin(a) * q, z) for z, q in prof], [0.17] * 5, [IROND, IRON, IRON, IRON, IROND], 5)
+    for z, q in ((9.1, 1.6), (11.6, 1.95), (13.6, 1.8)):
+        p.band(T(cx, 0, z), [(math.cos(TAU * i / 10) * q, math.sin(TAU * i / 10) * q) for i in range(10)], 1, th=0.16, h=0.5, col=IRONL)
+    for z, o in ((9.16, 1), (9.0, -1)):
+        p.poly([(cx + math.cos(TAU * i / 10) * 1.6, math.sin(TAU * i / 10) * 1.6, z) for i in range(10)], WOODD[0], (0, 0, o))
+    p.cb((cx, 0, 15.1), (0.9, 0.9, 0.5), [IRON], b=0.14)
+    skull(p, T(cx, -0.2, 10.15) @ Rz(12), 0.68, jaw=False)
+    bone(p, (cx - 0.9, 0.7, 9.4), (cx + 0.8, 0.9, 9.6), 0.18)
+    for a, b in (((1.4, -2.8, 0.3), (3.2, -3.4, 0.3)), ((4.8, -1.2, 0.3), (5.8, 0.4, 0.3)), ((1.8, 1.6, 0.3), (3.6, 2.6, 0.3)), ((6.0, -2.8, 0.3), (6.9, -2.0, 0.3))):
+        bone(p, a, b, 0.24)
+    skull(p, T(3.6, 0.2, 0.55) @ Rx(-14) @ Rz(-30), 0.5, jaw=False)
+    pebbles(p, 7, (-6.6, 6.6, -3.2, 3.2), STONED, 5, (0.6, 1.1))
+
+
+@builder("iron-gate")
+def _(p, g, r):
+    half, clear = LAY.IRON_GATE["half"], LAY.IRON_GATE["clear"]
+    for sg, top, rows in ((-1, 32.0, 9), (1, 27.0, 8)):
+        cx = sg * 16.6
+        with p.at(T(cx, 0, 0)), g.at(T(cx, 0, 0)):
+            tier(p, 6.2, 0, top - 4.0, rows, 21 + sg, wide=(3.8, 5.6))
+            tier(p, 6.7, top - 4.0, top, 1, 31 + sg, wide=(4.0, 5.4))
+            for z in (top * 0.30, top * 0.62):
+                iron_band(p, 6.35, z, 1.3)
+            for f in range(4):
+                with p.at(Rz(90 * f)):
+                    for x in (-4.6, 0, 4.6):
+                        p.cb((x, -6.0, top + 1.0), (3.0, 1.9, 2.2), STONED, b=0.36, jit=0.10)
+                    for x in (-2.3, 2.3):
+                        p.spike((x, -6.2, top), (x, -6.7, top + 4.6), 0.55, n=4, col=IRONL)
+                    p.horn((-6.2, -6.2, top + 0.6), (-0.6, -0.6, 0.6), (0.08, 0.08, 1), 7.8, 1.0, segs=6, collar=True)
+            for f, h in ((0, 4.8), (1, 4.0), (2, 4.2), (3, 4.4)):        # plinth, kept out of the lane
+                if (sg < 0 and f == 1) or (sg > 0 and f == 3):
+                    continue
+                with p.at(Rz(90 * f)):
+                    for x, w in ((-4.3, 4.0), (-0.2, 4.0), (4.1, 4.2)):
+                        x += (-0.5 if x > 0 else 0) if f in (0, 2) else 0
+                        p.cb((x, -6.3, h / 2 - 0.3 * (x > 0)), (w, 2.0, h), STONED, b=0.42, jit=0.10, taper=(0.94, 0.62), skip=("+y",))
+            p.poly([(-6.0, -6.0, top + 0.1), (6.0, -6.0, top + 0.1), (6.0, 6.0, top + 0.1), (-6.0, 6.0, top + 0.1)], STONED[2], (0, 0, 1))
+            bowl(p, g, (0, 0, top + 0.1), 2.2, 2.0, 5.4, 5 + sg)
+            p.beam((-3.4, -7.0, top - 5.2), (3.4, -7.0, top - 5.2), 0.8, 0.8, WOODL, end=CUT)
+            banner(p, T(0, -7.25, top - 5.4), 5.4, 13.0 if sg < 0 else 11.0, seed=14 + sg)
+        stakes(p, min(sg * 22.8, sg * 31), max(sg * 22.8, sg * 31), [16.4, 14.8, 16.9, 15.4] if sg < 0 else [15.2, 16.6, 14.7, 16.0], seed=30 + sg, tip=3.4)
+        for x, y, h in ((sg * 24.6, -4.0, 6.0), (sg * 27.4, -3.6, 5.0), (sg * 29.6, -2.8, 4.0)):
+            p.spike((x, y, 0), (x + sg * 0.3, y - 1.8, h), 0.8)
+        p.cb((sg * 12.6, -8.2, 1.3), (2.8, 2.4, 2.6), STONED, b=0.36, jit=0.08, taper=0.85)
+        bowl(p, g, (sg * 12.6, -8.2, 2.5), 1.35, 1.3, 4.0, 8 + sg)
+        # chains of the portcullis
+        chain(p, (sg * 7.6, -3.4, 24.6), (sg * 7.6, -2.4, 19.4), 1.1)
+        p.horn((sg * 5.0, -3.8, 24.0), (sg * 0.9, -0.5, 0.25), (sg * -0.25, 0, 1), 11.0, 1.4, segs=8, n=7, collar=True)
+        p.cb((sg * 9.4, 0, 16.0), (1.8, 6.4, 3.4), [IROND], b=0.4)                # corbel, above the free height at its inner edge
+    # lintel: two iron-bound beams and a stone crest
+    for y in (-2.3, 2.3):
+        p.beam((-11.0, y, 19.6), (11.0, y, 19.6), 2.2, 3.2, WOOD, bev=0.4)
+        for x in (-8.4, -4.2, 0, 4.2, 8.4):
+            p.cb((x, y, 19.6), (1.0, 2.5, 3.6), [IRON], b=0.12)
+    masonry(p, -10.4, 10.4, 21.2, 25.0, -3.2, 3.2, 1, (3.6, 4.8), STONED, seed=44, jit=0.10, b=0.36)
+    for x, w, h in ((-6.6, 3.4, 1.8), (-2.6, 3.8, 3.0), (2.6, 3.8, 3.0), (6.6, 3.4, 1.8)):
+        p.cb((x, 0, 25 + h / 2), (w, 4.4, h), STONED, b=0.4, jit=0.1, taper=0.9)
+        p.spike((x, 0, 24.8 + h), (x, -0.3, 28.6 + h), 0.6, n=4, col=IRONL)
+    skull(p, T(0, -4.6, 22.6), 2.5, jaw=False, tusk=1.4)
+    # raised portcullis with iron teeth, lowest point just above the free height
+    for i in range(9):
+        x = -8.4 + 2.1 * i
+        p.beam((x, 0, clear + 1.4), (x, 0, 21.0), 0.62, 0.62, [IROND], up=V((0, 1, 0)))
+        p.spike((x, 0, clear + 1.6), (x, 0, clear + 0.1), 0.56, n=4, col=IRONL)
+    p.beam((-9.6, 0, clear + 2.0), (9.6, 0, clear + 2.0), 0.6, 0.8, [IRON])
+    for x, y, w in ((-26, 3.4, 2.4), (27.4, 3.0, 2.0), (-12.6, 7.8, 2.0), (13.4, 7.8, 2.4), (-20.0, -8.6, 2.0), (21.0, -8.6, 1.8)):
+        p.rock((x, y, 0), (w * 1.2, w, w * 0.8), STONED, m=Rz(x * 11))
+
+
+@builder("loot-chest")
+def _(p, g, r):
+    W, D = 2.1, 1.3
+    p.cb((0, 0, 0.95), (2 * W - 0.2, 2 * D - 0.2, 1.7), WOODD, b=0.06)
+    for y, o in ((-D + 0.05, -1), (D - 0.05, 1)):
+        for k, z in enumerate((0.42, 0.98, 1.54)):
+            p.cb((0, y, z), (2 * W, 0.24, 0.52), WOOD, b=0.07, var=0.10, grain=True)
+    for sg in (-1, 1):
+        for z in (0.42, 0.98, 1.54):
+            p.cb((sg * (W - 0.05), 0, z), (0.24, 2 * D, 0.52), WOOD, b=0.07, var=0.1)
+        for y in (-D + 0.02, D - 0.02):
+            p.cb((sg * (W - 0.08), y, 1.0), (0.46, 0.46, 1.9), [IRON], b=0.08)
+            p.cb((sg * (W - 0.08), y, 0.16), (0.62, 0.62, 0.32), WOODD, b=0.08)
+    # rounded lid of five staves
+    n = 5
+    for i in range(n):
+        a = math.pi * (i + 0.5) / n
+        p.cb((0, -math.cos(a) * (D - 0.06), 1.92 + math.sin(a) * 1.0), (2 * W + 0.14, 0.92, 0.30), WOODL if i % 2 else WOOD, m=Rx(90 - math.degrees(a)), b=0.08, var=0.08, grain=True)
+    for sg in (-1, 1):
+        with p.at(Rz(90 * sg)):
+            p.poly([(math.cos(math.pi * i / 8) * (D - 0.02), -W, 1.86 + math.sin(math.pi * i / 8) * 1.02) for i in range(9)], WOODD[1], (0, -1, 0))
+    for x in (-1.35, 1.35):                                              # studded straps
+        for i in range(n):
+            a = math.pi * (i + 0.5) / n
+            p.cb((x, -math.cos(a) * (D + 0.06), 1.94 + math.sin(a) * 1.12), (0.46, 0.96, 0.16), [IRON], m=Rx(90 - math.degrees(a)), b=0.05)
+            p.cb((x, -math.cos(a) * (D + 0.16), 1.94 + math.sin(a) * 1.23), (0.2, 0.2, 0.14), [IRONL], m=Rx(90 - math.degrees(a)), b=0.05)
+        p.cb((x, -D - 0.1, 0.95), (0.46, 0.14, 1.7), [IRON], b=0.05)
+        for z in (0.4, 0.95, 1.5):
+            p.cb((x, -D - 0.2, z), (0.2, 0.12, 0.2), [IRONL], b=0.05)
+    p.cb((0, -D - 0.12, 1.75), (1.1, 0.2, 1.2), [IROND], b=0.1)
+    skull(p, T(0, -D - 0.22, 1.95), 0.34, tusk=1.3, jaw=False)
+    for sg in (-1, 1):
+        p.tube([(sg * (W + 0.08), -0.5, 1.4), (sg * (W + 0.22), -0.35, 1.05), (sg * (W + 0.22), 0.35, 1.05), (sg * (W + 0.08), 0.5, 1.4)], [0.09] * 4, [ROPE] * 4, 5)
+
+
+@builder("giant-skull")
+def _(p, g, r):
+    s = 9.8
+    M = T(0, 2.6, 10.6) @ Rx(-5) @ Ry(4)
+    skull(p, M, s, jaw=False, tusk=1.25)
+    with p.at(M @ Sc(s)):
+        # dents, sutures and cracks on the forehead, all recessed looking dark lenses
+        for a, b, w in (((0.18, -0.52, 1.02), (0.42, -0.50, 0.72), 0.05), ((0.42, -0.5, 0.74), (0.34, -0.5, 0.56), 0.04), ((-0.62, -0.5, 0.98), (-0.38, -0.5, 0.78), 0.05)):
+            a, b = V(a), V(b)
+            d = (b - a).normalized()
+            p.slit((a + b) / 2 + V((0, -0.05, 0)), d, V((d.z, 0, -d.x)), V((0, -1, 0)), (b - a).length * 1.2, w, hx("#5A4430"))
+        # hole in the cranium with a dark inside
+        for x, y, q in ((0.55, 0.2, 0.26), (0.78, 0.42, 0.16)):
+            pts = [(x + math.cos(TAU * i / 7) * q * (0.8 + 0.3 * (i % 2)), y + math.sin(TAU * i / 7) * q * (0.8 + 0.3 * (i % 3) / 2), 1.262) for i in range(7)]
+            p.poly(pts, hx("#2A1712"), (0, 0, 1), shade=False)
+    for sg in (-1, 1):
+        with g.at(M @ Sc(s)):                                            # embers deep in the sockets
+            ember(g, [(sg * 0.36, -0.742, -0.16), (sg * 0.70, -0.742, 0.08), (sg * 0.74, -0.742, -0.12), (sg * 0.50, -0.742, -0.24)], (0, -1, 0), 0.5)
+    # horns: left one whole, right one broken
+    p.horn((-9.4, 5.6, 15.8), (-1, -0.1, 0.15), (0.12, -0.35, 1), 13.4, 2.4, segs=8, n=8, collar=True)
+    p.tube([(9.2, 5.6, 15.6), (12.2, 5.4, 16.4), (14.4, 5.0, 18.2)], [2.5, 2.2, 1.9], [BONED, mix(BONED, BONE, 0.5), BONE], 8, caps=(True, True))
+    p.rope_round((10.6, 5.5, 15.9), (1, 0, 0.3), 2.4, 2, n=8, th=0.6, h=1.0)
+    for i in range(6):
+        a = TAU * i / 6
+        c = V((14.2, 5.0, 18.0)) + V((0.2, math.cos(a) * 1.3, math.sin(a) * 1.3))
+        p.spike(c, c + V((1.2 + 0.6 * (i % 2), 0, 1.4 + 0.5 * (i % 3))), 0.7, n=4, col=BONE)
+    with p.at(T(14.0, -5.4, 1.0) @ Rz(-35)):                              # the broken point on the ground
+        p.horn((-3.4, 0, 0), (1, 0.2, 0.05), (1, -0.5, 0.1), 6.8, 1.4, segs=6, n=7)
+    clip_ground(p, -0.2)
+    rng = random.Random(7)
+    for i in range(19):
+        a = TAU * i / 19 + rng.uniform(-0.1, 0.1)
+        x, y = math.cos(a) * 13.6, 1.0 + math.sin(a) * 13.0
+        w = rng.uniform(2.0, 4.6)
+        s0 = len(p.faces)
+        p.rock((x, y, 0), (w * 1.2, w, w * rng.uniform(0.5, 0.8)), STONED if i % 3 else BASALT, m=Rz(rng.uniform(0, 360)))
+        ashcap(p, s0, 0.75, ASH)
+    for a, b in (((-5.0, -13.2, 0.4), (-2.2, -13.8, 0.4)), ((5.8, -12.6, 0.4), (8.0, -13.8, 0.4)), ((-12.6, -9.4, 0.5), (-10.6, -11.0, 0.5))):
+        bone(p, a, b, 0.42)
+    for x, y, a in ((-10.4, -9.2, 0.6), (10.6, -10.0, -0.4)):
+        p.spike((x, y, 0), (x + a, y - 0.8, 5.0), 0.9)
+
+
+@builder("fire-altar")
+def _(p, g, r):
+    rng = random.Random(4)
+    n = 8
+    pt = lambda q, a: (math.cos(a) * q, math.sin(a) * q)  # noqa: E731
+    for q, z0, z1, pal in ((10.4, 0, 0.8, STONED), (8.7, 0.7, 1.6, STONED)):
+        for i in range(n):
+            a0, a1 = TAU * (i - 0.5) / n, TAU * (i + 0.5) / n
+            m0, m1 = V((*pt(q, a0), 0)), V((*pt(q, a1), 0))
+            mid = (m0 + m1) / 2 * rng.uniform(1.0, 1.02)
+            for u, v in ((m0, mid), (mid, m1)):
+                w0, w1 = u * 0.62, v * 0.62
+                e = (v - u).normalized() * 0.05
+                prism(p, [((u + e).x, (u + e).y), ((v - e).x, (v - e).y), ((w1 - e).x, (w1 - e).y), ((w0 + e).x, (w0 + e).y)], z0, z1 + rng.uniform(-0.04, 0.04), pal, bev=0.16)
+        prism(p, [pt(q * 0.6, TAU * (i + 0.5) / n) for i in range(n)], z0, z1, [BASALT[1]], bev=0.1)
+    # blood channel: dark red inlay ring with a run-off to the front
+    for i in range(16):
+        a0, a1 = TAU * i / 16, TAU * (i + 1) / 16
+        p.poly([(*pt(4.5, a0), 1.70), (*pt(4.5, a1), 1.70), (*pt(3.75, a1), 1.70), (*pt(3.75, a0), 1.70)], mul(REDD, 0.9 + 0.2 * (i % 2)), (0, 0, 1))
+    p.poly([(-0.42, -4.3, 1.71), (0.42, -4.3, 1.71), (0.34, -8.0, 1.71), (-0.3, -8.0, 1.71)], REDD, (0, 0, 1))
+    p.poly([(-0.6, -8.8, 0.9), (0.7, -8.8, 0.9), (0.9, -9.7, 0.9), (0.0, -10.0, 0.9), (-0.9, -9.6, 0.9)], mul(REDD, 0.85), (0, 0, 1))
+    # pedestal
+    for i in range(6):
+        with p.at(Rz(60 * i)):
+            p.cb((0, -1.75, 2.6), (2.4, 1.5, 2.0), STONED, b=0.34, jit=0.08, taper=0.86)
+    p.log((0, 0, 1.6), (0, 0, 5.6), 1.7, 1.45, n=6, pal=BASALT, cap=BASALT[3], rings=False)
+    for i in range(6):
+        with p.at(Rz(60 * i + 30)):
+            p.horn((0, -1.5, 3.6), (0, -1, 0.3), (0, -0.25, 1), 3.4, 0.46, segs=5)
+    emblem(p, T(0, -2.6, 2.75), 0.72, dark=REDD, th=0.2)
+    bowl(p, g, (0, 0, 5.4), 3.0, 2.2, 6.4, 5)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * 5.9, sy * 5.9
+            with p.at(T(x, y, 1.6) @ Rz(math.degrees(math.atan2(y, x)) + 90)):
+                p.cb((0, 0, 0.6), (2.6, 2.6, 1.3), STONED, b=0.34, jit=0.08, taper=0.88)
+                p.cb((0, 0, 3.6), (1.7, 1.7, 5.0), BASALT, b=0.3, jit=0.08, taper=0.9)
+                p.cb((0, 0, 6.2), (2.3, 2.3, 0.9), STONED, b=0.26, jit=0.06)
+                p.band(T(0, 0, 3.8), [(-0.86, -0.6), (-0.6, -0.86), (0.6, -0.86), (0.86, -0.6), (0.86, 0.6), (0.6, 0.86), (-0.6, 0.86), (-0.86, 0.6)], 3, th=0.16, h=0.3)
+                skull(p, T(0, 0, 7.9), 0.95, horns=1.8, jaw=False)
+    for a, w in ((-60, 1.8), (20, 1.5), (110, 2.0), (165, 1.5), (235, 1.4)):
+        x, y = pt(9.9, math.radians(a))
+        p.rock((x, y, 0), (w * 1.1, w, w * 0.9), STONED, m=Rz(a))
+
+
+@builder("forge-pit")
+def _(p, g, r):
+    rng = random.Random(5)
+    cy = 0.5
+    for i in range(12):
+        a = TAU * i / 12
+        w = rng.uniform(2.3, 2.9)
+        p.cb((math.cos(a) * 4.7, cy + math.sin(a) * 4.3, 0.9), (2.2, w, 1.9), STONED if i % 4 else STONE, m=Rz(math.degrees(a)) @ Rx(rng.uniform(-5, 5)), b=0.36, jit=0.12, taper=0.86)
+    p.poly([(math.cos(TAU * i / 14) * 4.4, cy + math.sin(TAU * i / 14) * 4.0, 0.7) for i in range(14)], CHAR[2], (0, 0, 1))
+    coals(p, g, (0, cy, 0.8), 3.6, 24, 4, 1.15)
+    fire(g, (-0.4, cy + 0.4, 1.2), 2.4, 4.8, 9, 8)
+    for k, (x, y, a) in enumerate(((-1.4, -4.4, -8), (0.3, -4.6, 4), (1.9, -4.2, 14))):      # raw blades in the fire
+        with p.at(T(x, y, 2.1) @ Rz(a)), g.at(T(x, y, 2.1) @ Rz(a)):
+            p.beam((0, -2.8, -0.3), (0, 0.2, 0.0), 0.42, 0.3, [IRON])
+            p.cb((0, -3.2, -0.34), (0.3, 1.2, 0.3), [LEATHERD], b=0.06)
+            g.beam((0, 0.2, 0.0), (0, 2.0, 0.1), 0.44, 0.3, [(G_RED, G_ORANGE, G_RED)[k]])
+    for sg in (-1, 1):
+        p.beam((sg * 6.8, 0.5, 0), (sg * 6.8, 0.5, 9.4), 1.3, 1.3, WOOD, up=V((0, 1, 0)), bev=0.24)
+        p.cb((sg * 6.8, 0.5, 0.6), (2.2, 2.2, 1.2), STONED, m=Rz(8 * sg), b=0.34, jit=0.1, taper=0.86)
+        p.beam((sg * 6.8, 0.5, 5.6), (sg * 4.4, 0.5, 8.2), 0.75, 0.75, WOODD)
+        p.rope_box((sg * 6.8, 0.5, 8.4), (0, 0, 1), 1.3, 1.3, 3, up=V((0, 1, 0)))
+        p.horn((sg * 8.2, 0.5, 8.7), (sg, 0, 0.2), (sg * -0.1, 0, 1), 1.9, 0.44, segs=5, collar=True)
+    p.beam((-8.4, 0.5, 8.6), (8.4, 0.5, 8.6), 1.1, 1.2, WOODL, end=CUT)
+    chain(p, (0.8, 0.5, 8.0), (0.8, 0.5, 5.6), 0.7)
+    p.tube([(0.8, 0.5, 5.6), (0.8, 0.5, 5.0), (1.2, 0.5, 4.6), (1.6, 0.5, 5.0)], [0.16, 0.18, 0.18, 0.05], [IRON] * 4, 5)
+    skull(p, T(0, -0.3, 8.9), 0.7, horns=1.4, jaw=False)
+    # bellows on the left, nozzle to the pit
+    with p.at(T(-9.5, -0.2, 0) @ Rz(4)):
+        p.cb((0, 0, 0.5), (3.6, 4.4, 0.6), WOOD, b=0.12)
+        for k in range(4):
+            p.cb((-0.1, 0.1, 1.0 + 0.42 * k), (3.3 - 0.12 * (k % 2), 4.2 - 0.12 * (k % 2), 0.44), [mul(RED, 0.8), REDD], m=Ry(-1.6 * k), b=0.18)
+        p.cb((-0.2, 0.1, 2.75), (3.6, 4.4, 0.36), WOODL, m=Ry(-7), b=0.12)
+        p.beam((-1.6, 0.1, 2.9), (-2.2, 0.1, 4.2), 0.34, 0.34, WOODD, end=CUT)
+        p.tube([(1.6, 0, 0.9), (3.4, 0.2, 1.1), (4.9, 0.3, 1.3)], [0.6, 0.4, 0.3], [IROND, IRON, IRONL], 7)
+    with p.at(T(9.0, -4.4, 0) @ Rz(12) @ Sc(0.82)):
+        BUILD["anvil"](p, g, r)
+    barrel(p, (9.5, 4.9, 0), 1.6, 3.8)
+    p.poly([(9.5 + math.cos(TAU * i / 10) * 1.05, 4.9 + math.sin(TAU * i / 10) * 1.05, 3.72) for i in range(10)], hx("#3E5560"), (0, 0, 1))
+    cleaver(p, T(9.2, 4.4, 6.4) @ Rx(168) @ Rz(30), 4.6)
+    crate(p, (-8.2, 6.4, 0), 2.6, 14)
+    for x, y, w in ((-8.4, 6.2, 0.8), (-7.8, 6.8, 0.7)):
+        p.rock((x, y, 2.5), (w * 1.3, w * 1.2, w), CHAR, m=Rz(x * 30))
+    for x, y, a in ((5.4, -7.4, 30), (3.8, -8.2, 70), (-5.8, -7.6, -20)):
+        with p.at(T(x, y, 0.2) @ Rz(a)):
+            p.cb((0, 0, 0), (2.2, 0.7, 0.36), [IRON, IRONL], b=0.1)
+    pebbles(p, 9, (-7, 7, -8.6, 9), STONED, 6, (0.6, 1.2))
+
+
+@builder("ash-cave-mouth")
+def _(p, g, r):
+    # filler so that no gap opens between the boulders; it also forms the sides, the back and the top of the alcove
+    dk = [BASALT[2]]
+    for sg in (-1, 1):
+        p.cb((sg * 10.2, 4.6, 7.0), (8.0, 17.0, 14.0), dk, b=0.3)
+        p.cb((sg * 17.0, 5.0, 4.6), (7.0, 13.0, 9.2), dk, b=0.3)
+    p.cb((0, 12.0, 8.0), (13.0, 3.0, 16.0), dk, b=0.1)
+    p.cb((0, 4.6, 14.8), (17.0, 16.6, 4.4), dk, b=0.2)
+    p.poly([(-6.2, -4.4, 0.06), (6.2, -4.4, 0.06), (6.2, 10.6, 0.06), (-6.2, 10.6, 0.06)], CHAR[0], (0, 0, 1))
+    rng = random.Random(8)
+    s0 = len(p.faces)
+    rocks = ((-11.4, -1.2, 0, 10.0, 9.4, 13.0, 0), (11.6, -1.0, 0, 10.2, 9.0, 12.4, 0), (-17.6, 3.0, 0, 10.6, 13.0, 10.4, 8), (17.8, 3.6, 0, 10.4, 13.4, 11.6, -6), (-12.8, 8.4, 0, 12.0, 11.2, 18.0, 5), (12.6, 8.6, 0, 12.4, 11.0, 19.6, -8),
+             (-20.2, -3.0, 0, 6.4, 7.4, 6.2, 20), (20.4, -2.6, 0, 6.0, 7.0, 5.6, -20), (0, 12.9, 0, 13.0, 4.0, 21.0, 0))
+    for x, y, z, w, d, h, a in rocks:
+        with p.at(T(x, y, z) @ Rz(a)):
+            p.rock((0, 0, 0), (w, d, h), STONED if rng.random() < 0.55 else BASALT[1:2] + BASALT[3:], cut=0.16, top=0.72)
+    for x, y, z, w, d, h, a in ((0.6, 1.8, 13.4, 14.0, 13.0, 8.8, 4), (-7.4, 2.4, 12.4, 10.0, 11.0, 6.4, -6), (7.8, 2.0, 12.6, 9.4, 11.0, 5.6, 6), (1.6, 7.0, 17.0, 9.0, 9.0, 7.8, 20)):
+        with p.at(T(x, y, z) @ Rz(a)):
+            p.rock((0, 0, 0), (w, d, h), STONED, cut=0.16, top=0.66)
+    ashcap(p, s0, 0.80, ASH)
+    # jagged frame blocks round the opening
+    for sg in (-1, 1):
+        for z, w, h in ((2.0, 2.8, 4.2), (6.0, 2.4, 4.0), (9.6, 2.6, 3.6)):
+            p.cb((sg * (6.4 + w / 2 - 0.4), -5.8, z), (w, 2.6, h), STONED, m=Rz(sg * -6), b=0.5, jit=0.2)
+        p.horn((sg * 8.4, -7.6, 0.2), (sg * 0.5, -0.35, 1), (sg * -0.75, 0.0, 0.62), 18.6, 1.55, segs=10, n=8)
+        p.rope_round((sg * 9.1, -8.05, 2.4), (sg * 0.4, -0.3, 1), 1.55, 4, n=8, th=0.35, h=0.6)
+        p.cb((sg * 8.6, -7.4, 0.8), (4.2, 3.6, 1.8), STONED, m=Rz(sg * 10), b=0.45, jit=0.15, taper=0.84)
+    p.beam((-11.4, -8.6, 0), (-11.4, -8.6, 8.4), 0.9, 0.9, WOOD, up=V((0, 1, 0)))
+    skull(p, T(-11.4, -8.9, 9.2), 0.95, horns=2.0, jaw=False)
+    p.rope_box((-11.4, -8.6, 5.4), (0, 0, 1), 0.9, 0.9, 3, up=V((0, 1, 0)))
+    p.cb((0, -6.0, 13.0), (13.6, 2.6, 2.4), [BONE], b=0.5, jit=0.15)          # upper jaw of the giant beast
+    for i in range(7):
+        x = -5.1 + 1.7 * i
+        h = (2.0, 1.4, 1.9, 1.3, 1.8, 1.4, 2.0)[i]
+        p.spike((x, -6.4, 12.6), (x, -6.7, 12.3 - h * 0.35), 0.6, n=5, col=BONE)
+    skull(p, T(0, -7.0, 15.8), 2.0, horns=0, jaw=False, tusk=1.2)
+    # lava glow at the back
+    ember(g, [(-4.6, 10.42, 0.8), (4.4, 10.42, 0.8), (5.0, 10.42, 4.6), (2.6, 10.42, 8.2), (-1.4, 10.42, 9.2), (-4.4, 10.42, 6.4)], (0, -1, 0), 0.45)
+    for a in ((-4.4, 3.4, 9.6), (-1.2, 4.2, 10.0), (2.6, 3.6, 9.8), (4.6, 2.4, 9.4), (0.6, 1.8, 9.0), (-2.8, 1.6, 9.2)):
+        p.rock((a[0], a[2], 0), (2.6, 1.8, a[1]), BASALT, m=Rz(a[0] * 20), cut=0.2, top=0.5)
+    n, m_ = 6, 3
+    c = {(i, j): rng.choice((G_RIM, G_RED, G_ORANGE, G_ORANGE, G_AMBER)) for i in range(n + 1) for j in range(m_ + 1)}
+    q_ = lambda i, j: (-5.8 + 11.6 * i / n, 6.4 + 3.9 * j / m_, 0.35 + 0.35 * j / m_)  # noqa: E731
+    for i in range(n):
+        for j in range(m_):
+            ks = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            g.poly([q_(*k) for k in ks], [c[k] for k in ks], (0, 0, 1))
+    for x, y in ((-3.6, 7.2), (0.4, 7.6), (3.4, 7.0)):
+        crust(p, x, y, 0.85, 2.6, 1.7, int(x * 9) + 50, th=0.6)
+    for i, y in enumerate((-9.0, -4.0, 0.6, 4.0)):
+        seam(g, [(-3.4 + i, y, 0.12), (-2.2 + i, y + 1.0, 0.12), (-1.8 + i, y + 2.2, 0.12), (-0.4 + i, y + 3.0, 0.12)], 0.26, (0, 0, 1))
+    # ember vent
+    for i in range(8):
+        a = TAU * i / 8
+        p.rock((15.0 + math.cos(a) * 2.1, -10.0 + math.sin(a) * 2.1, 0), (2.0, 1.8, 2.7 + 0.4 * (i % 2)), BASALT, m=Rz(math.degrees(a)), cut=0.2, top=0.62)
+    coals(p, g, (15.0, -10.0, 1.7), 1.5, 8, 6, 0.7)
+    fire(g, (15.0, -10.0, 1.9), 1.0, 3.6, 5, 4)
+    for x, y, w in ((-17.0, -8.6, 3.0), (-6.4, -11.4, 2.0), (21.0, -8.4, 2.4), (8.6, -12.6, 1.6), (-21.4, -6.8, 2.0), (4.4, -13.4, 1.3)):
+        p.rock((x, y, 0), (w * 1.2, w, w * 0.75), STONED, m=Rz(x * 17))
+    bone(p, (-9.0, -11.6, 0.4), (-7.4, -12.8, 0.4), 0.3)
+    skull(p, T(6.6, -11.0, 0.8) @ Rz(-20) @ Rx(-10), 0.62, jaw=False)
+    clip_ground(p, -0.2)
+
+
+@builder("bone-pit")
+def _(p, g, r):
+    rng = random.Random(6)
+    n = 18
+    # trodden bed with a dark stain
+    rs = [[V((math.cos(TAU * i / n) * q, math.sin(TAU * i / n) * q, z + rng.uniform(-0.05, 0.05))) for i in range(n)] for q, z in ((14.4, 0.55), (9.6, 0.6), (5.6, 0.55), (2.6, 0.5))]
+    for k, (a, b) in enumerate(zip(rs, rs[1:])):
+        for i in range(n):
+            j = (i + 1) % n
+            for t in ((a[i], a[j], b[j]), (a[i], b[j], b[i])):
+                base = p.pick(ASH, 0.07)
+                p.poly(t, mix(base, REDD, (0.0, 0.18, 0.62)[k] * rng.uniform(0.6, 1.0)), (0, 0, 1))
+    p.poly(rs[-1], mix(ASHD, REDD, 0.6), (0, 0, 1))
+    for x, y, q in ((6.4, 1.6, 1.3), (-3.8, -5.6, 1.1), (1.6, 6.8, 0.9)):
+        p.poly([(x + math.cos(TAU * i / 8) * q * rng.uniform(0.7, 1.1), y + math.sin(TAU * i / 8) * q * 0.8 * rng.uniform(0.7, 1.1), 0.70) for i in range(8)], mix(ASHD, REDD, 0.65), (0, 0, 1))
+    # rubble rim, gap at the front
+    for i in range(22):
+        a = TAU * i / 22 + math.radians(98)
+        x, y = math.cos(a) * 13.7, math.sin(a) * 13.7
+        if y < 0 and abs(x) < 4.6:
+            continue
+        w = rng.uniform(3.6, 4.7)
+        s0 = len(p.faces)
+        p.rock((x, y, 0), (3.6, w, rng.uniform(2.5, 3.4)), STONED if i % 3 else BASALT, m=Rz(math.degrees(a)), cut=0.2, top=0.7)
+        ashcap(p, s0, 0.82, ASH)
+    # rib arches
+    for i in range(12):
+        a = math.radians(-90 + 15 + 30 * i)
+        c, s_ = math.cos(a), math.sin(a)
+        h = 15.6 if i % 2 == 0 else 13.6
+        pts = [(c * 13.0, s_ * 13.0, 0.6), (c * 14.6, s_ * 14.6, h * 0.30), (c * 14.5, s_ * 14.5, h * 0.58), (c * 12.6, s_ * 12.6, h * 0.83), (c * 9.4, s_ * 9.4, h)]
+        p.tube(pts, [0.95, 1.0, 0.86, 0.6, 0.0], [BONED, mix(BONED, BONE, 0.5), BONE, BONE, mul(BONE, 1.02)], 6, tint=0.08)
+        p.rope_round((c * 14.2, s_ * 14.2, h * 0.24), (c * 0.25, s_ * 0.25, 1), 1.0, 2, n=6, th=0.24, h=0.42)
+    # bones in the pit
+    for i in range(20):
+        a, q = rng.uniform(0, TAU), rng.uniform(3.4, 10.4)
+        b = rng.uniform(0, TAU)
+        x, y, ln = math.cos(a) * q, math.sin(a) * q, rng.uniform(0.9, 1.6)
+        bone(p, (x - math.cos(b) * ln, y - math.sin(b) * ln, 0.95), (x + math.cos(b) * ln, y + math.sin(b) * ln, 0.95 + rng.uniform(0, 0.4)), rng.uniform(0.24, 0.36))
+    for x, y, s_, a in ((-4.6, 3.2, 1.25, 20), (4.2, 4.4, 1.0, -25), (0.4, 8.6, 1.5, 0), (7.0, -2.6, 0.85, -50), (-7.4, -2.0, 0.9, 45)):
+        skull(p, T(x, y, 0.5 + 1.0 * s_) @ Rz(a) @ Rx(-8), s_, jaw=False, horns=1.6 if s_ > 1.2 else 0)
+    # plank ramp
+    for i in range(5):
+        x = -2.2 + 1.1 * i
+        p.cb((x, -13.6, 0.42), (1.02, 6.6 + 0.4 * (i % 2), 0.32), WOOD, m=Rx(5.2), b=0.08, jit=0.03, var=0.10, grain=True)
+    for y, z in ((-11.8, 0.42), (-15.0, 0.12)):
+        p.beam((-3.1, y, z), (3.1, y, z), 0.6, 0.36, WOODD, end=CUT)
+    for sg in (-1, 1):
+        p.beam((sg * 4.2, -14.6, 0), (sg * 4.2, -14.6, 6.6), 1.0, 1.0, WOOD, up=V((0, 1, 0)))
+        p.rope_box((sg * 4.2, -14.6, 4.4), (0, 0, 1), 1.0, 1.0, 3, up=V((0, 1, 0)))
+        skull(p, T(sg * 4.2, -14.9, 7.5), 0.85, horns=1.6, jaw=False)
+    clip_ground(p, -0.1)
+
+
+@builder("catapult")
+def _(p, g, r):
+    for sg in (-1, 1):
+        p.beam((sg * 3.0, -9.8, 3.0), (sg * 3.0, 9.8, 3.0), 1.4, 1.7, WOOD, end=CUT, bev=0.26)
+        for y in (-7.0, 7.0):
+            block_wheel(p, sg, 3.75, y, 2.2, 1.1)
+        p.beam((sg * 3.0, -5.6, 3.6), (sg * 3.0, -1.6, 13.0), 1.2, 1.2, WOOD, end=CUT)
+        p.beam((sg * 3.0, 3.4, 3.6), (sg * 3.0, -0.9, 12.8), 1.2, 1.2, WOODL, end=CUT)
+        p.beam((sg * 3.0, -3.6, 8.0), (sg * 3.0, 1.6, 8.0), 0.9, 0.9, WOODD)
+        p.rope_box((sg * 3.0, -1.3, 11.9), (0, 0, 1), 1.6, 2.4, 3, up=V((0, 1, 0)), th=0.24)
+        for y in (-9.0, 0.0, 9.0):
+            p.cb((sg * 3.0, y, 3.05), (1.75, 0.8, 2.0), [IROND], b=0.12)
+        p.horn((sg * 3.0, -9.8, 3.4), (sg * 0.35, -1, 0.1), (0, -0.15, 1), 3.4, 0.58, segs=5, collar=True)
+        p.cb((sg * 4.0, -2.6, 4.2), (0.7, 2.6, 2.6), [IRON], b=0.2)            # torsion plates
+        p.log((sg * 4.2, -2.6, 4.2), (sg * 4.75, -2.6, 4.2), 0.8, n=8, pal=[IRONL], cap=IRON, rings=False)
+    for y in (-8.4, 3.4, 8.8):
+        p.beam((-3.6, y, 3.0), (3.6, y, 3.0), 1.1, 1.2, WOODD)
+    boards(p, (-2.3, -6.6, 3.7), (2.3, -6.6, 3.7), (2.3, -4.0, 3.7), (-2.3, -4.0, 3.7), 3, (0, 0, 1), WOOD)
+    # stop beam, padded
+    p.beam((-4.3, -1.3, 13.0), (4.3, -1.3, 13.0), 1.5, 1.5, WOODL, end=CUT)
+    p.log((-1.7, -1.1, 13.0), (1.7, -1.1, 13.0), 1.25, n=10, pal=[RED], cap=REDD, rings=False)
+    for x in (-1.5, 0, 1.5):
+        p.rope_round((x, -1.1, 13.0), (1, 0, 0), 1.25, 2, n=10, th=0.18, h=0.32)
+    # torsion drum and arm
+    p.log((-2.9, -2.6, 4.2), (2.9, -2.6, 4.2), 1.05, n=10, pal=[mul(ROPE, 0.85)], cap=ROPE)
+    for x in (-2.1, -1.3, 1.3, 2.1):
+        p.rope_round((x, -2.6, 4.2), (1, 0, 0), 1.06, 2, n=10, th=0.2, h=0.38)
+    a, b = V((0, -2.9, 3.8)), V((0, 7.4, 16.6))
+    d = (b - a).normalized()
+    p.beam(a, b, 1.35, 1.5, WOOD, up=V((0, -0.78, 0.63)), bev=0.26)
+    for t in (0.34, 0.55, 0.78):
+        p.rope_box(a.lerp(b, t), d, 1.35, 1.5, 4, up=V((0, -0.78, 0.63)), th=0.2, h=0.36)
+    with p.at(T(0, 8.3, 17.0) @ Rx(-10)):
+        n = 10
+        rg = lambda q, z: [V((math.cos(TAU * i / n) * q, math.sin(TAU * i / n) * q, z)) for i in range(n)]  # noqa: E731
+        p.loft([rg(0.9, -0.9), rg(2.0, 0.0), rg(2.4, 1.1)], [IROND, IRON, IRON], caps=(True, False))
+        p.loft([rg(2.62, 0.9), rg(2.62, 1.5)], [IRONL, IRONL], caps=(True, False))
+        aa, bb = rg(2.62, 1.5), rg(2.05, 1.5)
+        for i in range(n):
+            p.poly([aa[i], aa[(i + 1) % n], bb[(i + 1) % n], bb[i]], IRONL, (0, 0, 1))
+        p.poly(rg(2.1, 1.1), IROND, (0, 0, 1))
+        for i in range(4):
+            e = TAU * i / 4 + 0.4
+            p.spike((math.cos(e) * 2.5, math.sin(e) * 2.5, 1.1), (math.cos(e) * 3.0, math.sin(e) * 3.0, 2.7), 0.26, n=4, col=IRONL)
+        p.rock((0, 0, 0.4), (3.4, 3.2, 3.2), STONED, cut=0.16, top=0.76)
+    # winch at the rear with ropes to the arm
+    p.log((-4.6, 7.6, 4.9), (4.6, 7.6, 4.9), 0.62, n=8, pal=WOODL)
+    for sg in (-1, 1):
+        p.cb((sg * 3.0, 7.6, 4.6), (1.0, 1.6, 2.0), WOOD, b=0.18)
+        for e in (20, 80, 140):
+            with p.at(T(sg * 4.45, 7.6, 4.9) @ Rx(e)):
+                p.beam((0, -1.7, 0), (0, 1.7, 0), 0.3, 0.3, WOODD)
+    for x in (-0.8, 0.0, 0.8):
+        p.rope_round((x, 7.6, 4.9), (1, 0, 0), 0.64, 2, th=0.2, h=0.36)
+    for x in (-0.5, 0.5):
+        p.log((x, 7.3, 5.4), (x, 5.3, 13.6), 0.13, n=5, pal=[ROPE], cap=None)
+    skull(p, T(0, -10.0, 3.5), 0.85, horns=1.6, jaw=False)
+    for x, y, z, q in ((-1.1, 0.8, 0, 1.8), (1.0, 1.4, 0, 1.6), (0.0, 0.3, 1.2, 1.5)):
+        p.rock((x, y, z), (q * 1.05, q, q * 0.95), STONED, m=Rz(x * 60), cut=0.16, top=0.8)
+
+
+@builder("spiked-tower")
+def _(p, g, r):
+    # stepped storeys, slightly turned against each other
+    lv = ((9.8, 0.0, 14.0, 4, 0), (8.6, 14.0, 26.0, 4, 3), (7.4, 26.0, 37.0, 4, -2), (8.7, 38.4, 43.6, 2, 0))
+    for i, (h, z0, z1, rows, a) in enumerate(lv):
+        with p.at(Rz(a)), g.at(Rz(a)):
+            tier(p, h, z0, z1, rows, 50 + 5 * i, wide=(4.6, 6.6))
+            if i < 3:
+                iron_band(p, h + 0.15, z1 - 0.9, 1.5, 0.5)
+                for f in range(4):
+                    with p.at(Rz(90 * f)), g.at(Rz(90 * f)):
+                        for x in (-h * (0.62 if i else 0.72), h * (0.62 if i else 0.72)):
+                            q = (4.6, 5.0, 5.4)[i]
+                            p.spike((x, -h, z1 - 0.9), (x * 1.12, -h - q, z1 + 1.4), 0.72, n=5, col=IRONL)
+                        p.horn((-h, -h, z1 - 0.6), (-0.7, -0.7, 0.25), (0.05, 0.05, 1), (6.4, 5.8, 5.2)[i], 0.95, segs=6, collar=True)
+                        if i:                                          # arrow slit with a dim glow
+                            zc = (z0 + z1) / 2 - 0.4
+                            if not (f == 0 and i == 1):
+                                p.cb((0, -h - 0.10, zc), (2.2, 0.8, 4.6), [BASALT[3]], b=0.25)
+                                p.poly([(-0.55, -h - 0.52, zc - 1.6), (0.55, -h - 0.52, zc - 1.6), (0.55, -h - 0.52, zc + 1.6), (-0.55, -h - 0.52, zc + 1.6)], hx("#1B1214"), (0, -1, 0), shade=False)
+                                ember(g, [(-0.4, -h - 0.55, zc - 1.4), (0.4, -h - 0.55, zc - 1.4), (0.4, -h - 0.55, zc + 1.0), (-0.4, -h - 0.55, zc + 1.0)], (0, -1, 0), 0.3)
+    rng = random.Random(9)
+    for f in range(4):                                                   # boulder plinth
+        with p.at(Rz(90 * f)):
+            for k, x in enumerate((-8.4, -4.6, 4.6, 8.4)):
+                if f == 0 and abs(x) < 5:
+                    x *= 1.25
+                w = rng.uniform(3.6, 4.6)
+                p.cb((x, -10.4, w * 0.55), (w, 3.0, w * 1.15), STONED if k % 2 else BASALT, m=Rz(rng.uniform(-8, 8)), b=0.5, jit=0.16, taper=0.76)
+            p.cb((-10.6, -10.6, 2.9), (4.4, 4.4, 5.8), STONED, m=Rz(rng.uniform(-10, 10)), b=0.6, jit=0.16, taper=0.72)
+            p.spike((-12.6, -12.4, 0), (-13.6, -13.6, 6.0), 1.0)
+    # door
+    boards(p, (-2.4, -10.5, 0.6), (2.4, -10.5, 0.6), (2.4, -10.5, 8.0), (-2.4, -10.5, 8.0), 4, (0, -1, 0), WOODD, lip=0.2)
+    for z in (2.2, 4.6, 7.0):
+        p.cb((0, -10.9, z), (5.0, 0.4, 0.7), [IRON], b=0.1)
+        for x in (-1.8, -0.6, 0.6, 1.8):
+            p.cb((x, -11.15, z), (0.4, 0.3, 0.4), [IRONL], b=0.1)
+    for sg in (-1, 1):
+        p.cb((sg * 3.5, -10.7, 4.0), (2.0, 2.4, 8.0), STONED, b=0.4, jit=0.1)
+        p.cb((sg * 1.9, -10.7, 9.0), (4.2, 2.6, 2.2), STONED, m=Ry(sg * 14), b=0.4, jit=0.1)
+        p.horn((sg * 3.6, -11.9, 8.4), (sg * 0.7, -0.6, 0.2), (sg * -0.2, 0, 1), 4.6, 0.7, segs=5, collar=True)
+    p.cb((0, -12.2, 0.4), (6.4, 3.0, 0.8), STONED, b=0.24, jit=0.08)
+    skull(p, T(0, -12.1, 10.6), 1.35, jaw=False, tusk=1.3)
+    p.beam((-3.8, -9.6, 25.2), (3.8, -9.6, 25.2), 0.9, 0.9, WOODL, end=CUT)
+    banner(p, T(0, -9.9, 25.0), 5.8, 12.6, seed=11)
+    # flared crown
+    for f in range(4):
+        with p.at(Rz(90 * f)):
+            for x in (-5.4, 0, 5.4):
+                p.cb((x, -7.9, 37.6), (2.0, 2.6, 2.2), BASALT, m=Rx(-24), b=0.34)
+            for x in (-6.6, -2.2, 2.2, 6.6):
+                p.cb((x, -8.0, 44.8), (3.2, 2.0, 2.6), STONED, b=0.4, jit=0.12)
+            for x, h in ((-4.4, 51.0), (0.0, 53.4), (4.4, 51.0)):
+                p.spike((x, -8.1, 43.4), (x * 1.08, -9.6, h), 0.85, n=5, col=IRONL)
+            p.horn((-8.5, -8.5, 43.6), (-0.65, -0.65, 0.5), (0.12, 0.12, 1), 14.8, 1.5, segs=8, n=7, collar=True)
+    iron_band(p, 8.85, 41.0, 1.5, 0.5, 4)
+    p.cb((0, 0, 43.4), (16.4, 16.4, 0.7), [BASALT[2]], b=0.1)
+    p.log((0, 0, 43.6), (0, 0, 46.0), 2.2, 1.8, n=8, pal=BASALT, cap=BASALT[3], rings=False)
+    bowl(p, g, (0, 0, 45.8), 3.2, 2.4, 8.6, 6)
+
+
 # ================================================================ output
 def boxes_to_collision(b, mod, first):
     for bx in mod["boxes"]:
@@ -2068,9 +3281,10 @@ def sidecar(key):
     place = dict(mod["place"])
     if "goesWith" in place:
         place["goesWith"] = [LAY.PREFIX + k for k in place["goesWith"] if k != key]
+    olds = [f"Replaces the look of {o} ({st}); pivot = old position + ({off[0]:g}, {off[1]:g}) in the Blender frame of the old model." for o, new, off, st, _n in LAY.MAPPING if key in new]
     data = {"id": aid, "summary": mod["summary"] + ".", "category": mod["cat"], "realms": ["orc"], "tags": sorted({"orc", "toy", "landscape", *mod["tags"]}), "ids": [], "placement": place,
             "notes": f"Pivot, front, sockets and collision: assets/specs/{aid}.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. "
-                     "No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed."}
+                     "No owner approval of the design is recorded. " + (" ".join(olds) or "Meant to replace the look of the trim-textured env-ashlands-* pieces.") + " Old files and uploads stay untouched."}
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

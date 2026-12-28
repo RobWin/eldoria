@@ -1,0 +1,27 @@
+{
+  "id": "env-elfland-bridge-arched-32",
+  "summary": "Arched elven bridge 32 studs long, ivory deck with gold inlay, parapets with gold rail and leaf ornament, finial posts.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "bridge",
+    "arch",
+    "ivory",
+    "gold",
+    "walkable"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "spans between two platforms at the same height",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 8,
+    "goesWith": []
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

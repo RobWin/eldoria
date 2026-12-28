@@ -13,6 +13,8 @@ multiples of 90 degrees. Data frame: (x, y, z) -> (x, z, -y); the yaw keeps its 
 Sockets (type, x, y, z, direction in degrees: 0 = +X, 90 = +Y): two pieces join when both sockets coincide and look at each other.
   palisade, stonework  centre line of the fence at the cell edge      rampart  centre line of the wall cell at the cell edge
   walk                 middle of a walkable edge at z = 16            lava     channel port: bed z = 0.6, half width 6.2 (ENV-610, 672, 673, 674, 675)
+Stacks (obsidian spire): `stack` = seat height above the own ground plane and seat radii; the next module stands on the seat with its own z = 0.
+Lane (iron gate): `lane` = (width, height) that must stay open over the whole depth.  --mapping prints the table "old model -> new module" of the document.
 """
 from __future__ import annotations
 
@@ -89,6 +91,9 @@ FORT = dict(half=6.0, clear=13.0, deck=14.0)   # gatehouse passage
 STAIR = dict(half=6.5, y0=-16.0, y1=16.0, steps=12)
 BRIDGE = dict(half=4.0, sag=1.6, n=8)
 TOWER_POST, TOWER_TOP0, TOWER_TOP1 = 6.9, 27.6, 32.4
+IRON_GATE = dict(half=10.2, clear=17.2, lane=(20.0, 16.0))    # the old iron gate had a lane of about 20 studs
+SPIRE_H = 117.5                                # height of the old one-piece obsidian spire (stack must come within 5 percent)
+DAIS_RISE = 1.0                                # highest step of a walkable dais or mound
 
 
 def bridge_z(y):
@@ -141,9 +146,9 @@ def modules():
     stay free of solids: x0, x1, y0, y1, z0, z1), barrier, walk (list of walkway groups; each group is a list of indices into sockets), crop, place."""
     m = {}
 
-    def add(key, title, summary, cat, tags, size, boxes, cells=None, sockets=(), clear=(), barrier=False, walk=(), crop=None, place=None, sheet=1, stairs=False):
+    def add(key, title, summary, cat, tags, size, boxes, cells=None, sockets=(), clear=(), barrier=False, walk=(), crop=None, place=None, sheet=1, stairs=False, stack=None, lane=None):
         m[key] = dict(title=title, summary=summary, cat=cat, tags=tags, size=size, boxes=boxes, cells=cells, sockets=list(sockets), clear=list(clear), barrier=barrier,
-                      walk=[list(w) for w in walk], crop=crop, place=place or {}, sheet=sheet, stairs=stairs)
+                      walk=[list(w) for w in walk], crop=crop, place=place or {}, sheet=sheet, stairs=stairs, stack=stack, lane=lane)
 
     one = [(0, 0)]
     # ---------------------------------------------------------------- ground
@@ -272,7 +277,142 @@ def modules():
     add("lava-crust-end", "crusted lava end", "Dead end of a lava flow that has cooled to thick cracked crust plates with glowing seams, port at the back; " + _LAVA_RULE, "terrain", ["lava", "crust", "volcano", "modular"], (31, 16.6, 6.5),
         [A("bed", -15, 15, -8, 8, 0, LAVA_BED), A("bank left", -15, -7.4, -2, 8, 0, 4.6), A("bank right", 7.4, 15, -2, 8, 0, 4.6), A("crust", -11.5, 11.5, -7.6, -2, 0, 3.4), A("lava inflow", -7.4, 7.4, -2, 8, LAVA_BED, 2.6, hazard=True)], F2,
         [("lava", 0, 8, LAVA_BED, 90)], crop=(1318, 755, 1448, 795), sheet=2, place=lv)
+    # ---------------------------------------------------------------- toy versions of the old env-ashlands-* and env-surprise-orc-* models (see MAPPING)
+    spk, big = (1448, 755, 1530, 795), {**n, "maxSlopeDeg": 8, "clearanceStuds": 6, "density": {"per100x100": 1}}
+    st = {**big, "ground": "flat rock or ash ground; the three spire modules stand on one another", "goesWith": ["spire-base", "spire-shaft", "spire-crown"]}
+    add("spire-base", "obsidian spire crag", "Bottom of the obsidian forge spire (32 high seat): faceted basalt crag with glowing lava seams, obsidian shards, skull posts and a barred forge hearth at the front", "structure", ["spire", "obsidian", "landmark", "forge", "modular"], (39.3, 42.2, 35.9),
+        [A("crag low", -14.5, 14.5, -14.5, 14.5, 0, 12), A("crag high", -8.5, 8.5, -8.5, 8.5, 12, 32), A("hearth", -5.4, 5.4, -20.5, -14.5, 0, 10)], crop=spk, sheet=2, place=st, stack=dict(seat=32.0, bottom=None, top=6.6))
+    add("spire-shaft", "obsidian spire shaft", "Middle of the obsidian forge spire (48 high seat): crooked faceted obsidian needle with side blades, glowing seams, iron bands and chains", "structure", ["spire", "obsidian", "landmark", "modular"], (16.9, 16.4, 48.1),
+        [A("shaft low", -6, 6, -6, 6, 0, 24), A("shaft high", -4.4, 4.4, -4.4, 4.4, 24, 48)], crop=spk, sheet=2, place=st, stack=dict(seat=48.0, bottom=6.4, top=3.6))
+    add("spire-crown", "obsidian spire crown", "Top of the obsidian forge spire: braced orc forge platform of timber and iron with a burning crucible, chains and six obsidian claws closing above it (scenery, not walkable)", "structure", ["spire", "obsidian", "landmark", "forge", "fire", "modular"], (19.9, 22.6, 36.3),
+        [A("neck", -3.6, 3.6, -3.6, 3.6, 0, 9), A("crown", -9.6, 9.6, -9.6, 9.6, 9, 14), A("claws", -8, 8, -8, 8, 14, 33)], crop=spk, sheet=2, place=st, stack=dict(seat=None, bottom=3.4, top=None))
+    add("obsidian-shards", "obsidian shards", "Crooked black-violet obsidian blades fanning out of a ring of basalt rubble", "rock", ["obsidian", "rock", "spikes"], (16.4, 19.2, 18.4), [A("shards", -5.0, 5.0, -5.0, 5.0, 0, 11)], crop=spk, sheet=2, place={**n, "density": {"per100x100": 1}})
+    add("basalt-columns", "basalt columns", "Cluster of hexagonal basalt columns in cracked drums with pale cut tops, stepping down from one tall group, and a fallen broken column", "rock", ["basalt", "rock", "columns", "landmark"], (27.7, 29.7, 21.1),
+        [A("columns core", -6.4, 6.4, -4.6, 7.8, 0, 17), A("columns left", -11.4, -6.4, -4.4, 7.4, 0, 9), A("columns right", 6.4, 11.4, -4.4, 7.4, 0, 9), A("columns front", -6.4, 6.4, -9.4, -4.6, 0, 6.5)], crop=(1315, 985, 1372, 1040), place={**n, "density": {"per100x100": 1}})
+    add("ash-boulder", "ash-covered boulder", "Large faceted boulder with pale ash lying on every upper face, two satellites and a low ash drift", "rock", ["boulder", "rock", "ash"], (19, 15.5, 7.4), [A("boulder", -5.4, 5.4, -4.2, 4.2, 0, 6.0)], crop=(1315, 985, 1372, 1040), place={**n, "density": {"per100x100": 2}})
+    add("lava-crust-rock", "lava crust rock", "Hump of cooled lava: thick broken crust plates over glowing seams (dark red rims, amber core), basalt boulders at the edge; seams are visual only", "rock", ["lava", "crust", "rock"], (22.8, 16.9, 3.8), [A("crust", -7.8, 7.8, -5.6, 5.6, 0, 2.2)], crop=(1262, 985, 1318, 1040), place={**n, "density": {"per100x100": 1}})
+    prop("pyre", "pyre", "Unlit pyre: cross-stacked charred logs over a bed of embers, a rope-bound post with crossbar and tusked skull, stone ring", ["pyre", "fire", "camp", "skull", "embers"], (15.8, 16.6, 12.2), [A("logs", -5.0, 5.0, -5.0, 5.0, 0, 4.6), A("post", -0.8, 0.8, -0.8, 0.8, 4.6, 11.4)], (390, 865, 456, 925))
+    prop("war-table", "war table", "Heavy trestle war table with a hide map, clan markers, two daggers, a skull cup and a candle stub, log benches at both ends", ["table", "war", "interior-prop"], (12.5, 4.9, 4.8), [A("table", -4.4, 4.4, -2.4, 2.4, 0, 3.2), A("bench left", -6.2, -4.8, -2.3, 2.3, 0, 1.7), A("bench right", 4.8, 6.2, -2.3, 2.3, 0, 1.7)], (1190, 750, 1305, 808), extra={"ground": "tent, longhouse or camp ground"})
+    prop("siege-ram", "siege ram", "Roofed siege ram on six block wheels: hanging trunk with a horned iron beast head, rope slings, ragged red hide roof with bone tips", ["siege", "ram", "war"], (11.5, 33.6, 14), [A("ram body", -4.8, 4.8, -11.6, 14.4, 0, 12.4), A("ram head", -1.9, 1.9, -17.4, -11.6, 0, 6.4)], (15, 490, 110, 545), extra={"goesWith": ["catapult", "cheval"], "density": {"per100x100": 1}})
+    prop("scaffold-lift", "scaffold lift", "Timber scaffold with braces on stone feet, great hoist wheel, chains and a hanging lift deck loaded with crates at 16, clan banner; free to walk through below, the deck is scenery", ["scaffold", "lift", "timber", "banner"], (17.5, 14.1, 39.2),
+         [A(f"post {i + 1}", sx * 6.7 - 1.0, sx * 6.7 + 1.0, sy * 5.0 - 1.0, sy * 5.0 + 1.0, 0, 33) for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1)))] + [A("lift deck", -4.6, 4.6, -3.6, 3.6, 15.0, 19.4), A("head frame", -7.6, 7.6, -6.0, 6.0, 31.4, 33.4)],
+         (478, 705, 532, 795), sheet=2, clear=[(-5.4, 5.4, -7, 7, 0.7, 14.0)], extra={"goesWith": ["platform", "rampart-straight"], "density": {"per100x100": 1}})
+    ring_ = [(math.radians(90 + 40 * i), 14.4 + (0.6 if i % 2 else -0.4)) for i in range(9)]
+    prop("obsidian-ring", "obsidian ring", "Ritual ring of nine leaning obsidian monoliths round a basalt pedestal with a glowing ember crystal, glowing seams in the ground; open between the stones", ["obsidian", "ritual", "landmark"], (36.3, 35.3, 17),
+         [A("pedestal", -2.8, 2.8, -2.8, 2.8, 0, 6.2)] + [Box(f"stone {i + 1}", (q * math.cos(a), q * math.sin(a), 5.5), (3.2, 2.6, 11.0), yaw=math.degrees(a) + 90) for i, (a, q) in enumerate(ring_)], spk, sheet=2, extra={**big, "goesWith": ["obsidian-shards", "fire-altar"]})
+    prop("prison-cage", "prison cage", "Square prison cage: thick iron bars in a rope-bound timber frame, padlocked door at the front, spiked top, bones and a skull inside", ["cage", "prison", "iron", "bones"], (10.6, 11.1, 15.8), [A("cage", -4.9, 4.9, -4.9, 4.9, 0, 12.2)], (1020, 495, 1085, 550))
+    prop("gibbet-cage", "gibbet cage", "Gibbet: rope-bound post in a stone cairn, braced arm and a hanging iron cage with a skull, scattered bones", ["cage", "gibbet", "bones", "marker"], (13.6, 7.3, 20.4), [A("post", -4.1, -1.9, -1.1, 1.1, 0, 18.6), A("cairn", -5.8, -0.2, -2.6, 2.6, 0, 2.4), A("cage", 1.5, 5.3, -1.9, 1.9, 9.0, 15.0)], (1305, 860, 1365, 925))
+    gh, gc = IRON_GATE["half"], IRON_GATE["clear"]
+    add("iron-gate", "iron gate", "Landmark gate of two unequal basalt towers with iron bands and spiked crowns, lintel with giant horned skull, raised iron portcullis on chains, stake wings, banners and fire bowls; lane 20 wide and 17 high stays open", "structure", ["gate", "iron", "basalt", "landmark", "banner", "fire"], (62.4, 19.6, 39.8),
+        [A("gate tower left", -23.0, -gh, -6.8, 6.8, 0, 33.5), A("gate tower right", gh, 23.0, -6.8, 6.8, 0, 28.5), A("stakes left", -30.8, -23.0, -PAL_T, PAL_T, 0, PAL_H), A("stakes right", 23.0, 30.8, -PAL_T, PAL_T, 0, PAL_H), A("lintel", -gh, gh, -3.0, 3.0, gc + 0.4, 26.0)],
+        clear=[(-gh, gh, -9.9, 9.9, 0.7, gc)], barrier=True, lane=IRON_GATE["lane"], crop=(540, 705, 705, 795), sheet=2, place={"ground": "flat ground or road", "maxSlopeDeg": 3, "clearanceStuds": 4, "goesWith": ["ground-path", "stonework-spiked", "clan-banner"], "density": {"per100x100": 1}})
+    prop("loot-chest", "orc loot chest", "Crude timber chest with a rounded lid, studded iron straps, rope and a tusked bone latch at the front", ["chest", "loot", "storage", "interior-prop"], (4.8, 3.5, 3.2), [A("chest", -2.1, 2.1, -1.3, 1.3, 0, 3.1)], (280, 765, 330, 808), extra={"ground": "camp ground or interior", "clearanceStuds": 3})
+    prop("giant-skull", "giant skull", "Half buried giant tusked skull with one broken horn, embers glowing deep in the eye sockets, cracks, rubble and small bones round it", ["skull", "bones", "landmark", "embers"], (33.4, 31.3, 25.1), [A("skull", -11.6, 11.6, -7.5, 11.5, 0, 19), A("snout", -7.4, 7.4, -11.6, -7.5, 0, 9)], (718, 857, 765, 925), extra=big)
+    prop("fire-altar", "fire altar", "Fire altar on a two-step octagonal basalt dais: great iron fire bowl on a carved pedestal, four pillars with tusked skulls and a dark red blood channel; the dais is walkable in steps of 0.8", ["altar", "fire", "ritual", "skull"], (20.9, 20.6, 13.7),
+         [A("dais 1", -8.4, 8.4, -8.4, 8.4, 0, 0.8), A("dais 2", -6.8, 6.8, -6.8, 6.8, 0.8, 1.6), A("pedestal", -2.3, 2.3, -2.3, 2.3, 1.6, 7.4)] + [A(f"pillar {i + 1}", sx * 5.9 - 1.0, sx * 5.9 + 1.0, sy * 5.9 - 1.0, sy * 5.9 + 1.0, 1.6, 9.0) for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1)))],
+         (636, 752, 708, 808), clear=[(-4.6, 4.6, -10, -2.6, 1.7, 9)], extra={**big, "goesWith": ["obsidian-ring", "totem"]})
+    prop("forge-pit", "forge pit", "Open orc forge: stone-ringed coal pit with layered fire, timber gantry with chain and hook, hide bellows, anvil on a stump, quench barrel and raw blades", ["forge", "fire", "smith", "camp"], (23, 17.3, 10.3),
+         [A("pit rim", -5.4, 5.4, -4.6, 5.6, 0, 1.9), A("gantry left", -7.5, -6.1, -0.2, 1.2, 0, 8.6), A("gantry right", 6.1, 7.5, -0.2, 1.2, 0, 8.6), A("bellows", -11.4, -7.6, -2.6, 2.2, 0, 2.6), A("anvil", 7.7, 11.3, -5.6, -3.2, 0, 4.0), A("quench barrel", 8.0, 11.0, 3.4, 6.4, 0, 3.7)], (788, 752, 860, 808), extra={"goesWith": ["weapon-rack", "tent-leanto"], "density": {"per100x100": 1}})
+    add("ash-cave-mouth", "ash cave mouth", "Basalt cliff with an open cave alcove 12 wide and 17 deep behind a gate of giant tusks and teeth, lava glow at the back (non-solid hazard) and a smoking ember vent beside it", "rock", ["cave", "basalt", "tusks", "lava", "landmark"], (48.6, 29.2, 25),
+        [A("cliff left", -22.4, -6.2, -6.0, 13.6, 0, 15.5), A("cliff right", 6.2, 22.4, -6.0, 13.6, 0, 15.5), A("cliff top", -14, 14, -6.0, 13.6, 12.4, 21.5), A("cliff back", -6.2, 6.2, 10.4, 13.6, 0, 12.4), A("vent", 12.2, 17.8, -12.6, -7.4, 0, 2.6), A("lava pool", -5.8, 5.8, 6.4, 10.4, 0, 1.2, hazard=True)],
+        clear=[(-5.4, 5.4, -14, 6.4, 0.7, 11.6)], crop=(1462, 705, 1525, 750), sheet=2, place={**big, "ground": "against a slope or cliff, front clear", "goesWith": ["basalt-columns", "rock-spikes", "ground-cracked"]})
+    rim_ = [i for i in range(12) if i != 0]
+    prop("bone-pit", "bone pit", "Sunken-looking bone pit: ring of basalt rubble and ash, trodden bed with bones, skulls and a dark blood stain, circle of giant rib arches, plank ramp through the gap at the front", ["bones", "pit", "skull", "landmark"], (31, 32.8, 15.7),
+         [A("pit bed", -11.0, 11.0, -11.0, 11.0, 0, 0.6), slope("plank ramp", -2.7, 2.7, -16.6, -11.0, 0.0, 0.6, 0.3)] + [Box(f"rim {i}", (13.4 * math.sin(math.radians(30 * i)), -13.4 * math.cos(math.radians(30 * i)), 1.5), (6.4, 2.6, 3.0), yaw=30 * i) for i in rim_],
+         (782, 858, 840, 925), clear=[(-2.6, 2.6, -17, -11, 1.0, 9), (-8, 8, -8, 8, 0.8, 9)], extra={**big, "goesWith": ["ribcage", "bone-pile", "skull-post"]})
+    prop("catapult", "catapult", "Intact orc catapult throwing towards the front: heavy frame on four block wheels, rope torsion drum, drawn-back throwing arm with iron bowl and boulder, padded stop beam, winch, tusks and stone shot", ["catapult", "siege", "war"], (10.3, 23.5, 20.7), [A("frame", -4.6, 4.6, -9.4, 9.6, 0, 5.0), A("uprights", -3.9, 3.9, -3.4, 1.0, 5.0, 13.4)], (1305, 860, 1365, 925), extra={"goesWith": ["siege-ram", "cheval"], "density": {"per100x100": 1}})
+    add("spiked-tower", "spiked tower", "Landmark tower: four stepped storeys of dark basalt with iron bands and radiating iron spikes, studded iron door, long clan banner, flared crown of tusks and a burning brazier; closed scenery", "structure", ["tower", "basalt", "iron", "spikes", "banner", "fire", "landmark"], (28.8, 28.8, 56.7),
+        [A("tower low", -11.4, 11.4, -11.4, 11.4, 0, 15.4), A("tower middle", -8.6, 8.6, -8.6, 8.6, 15.4, 39), A("tower crown", -9.4, 9.4, -9.4, 9.4, 39, 47)], crop=(625, 620, 680, 680), place={**big, "maxSlopeDeg": 5, "goesWith": ["rampart-straight", "palisade-tall", "clan-banner"]})
+    add("grass-scorched", "scorched grass patch", "Flat scorched earth patch with charred grass tufts, straw-coloured tips, burnt sticks and pebbles; walk over it, no collision", "vegetation", ["grass", "scorched", "burnt", "ground"], (16.9, 16, 1.8), [], crop=(668, 990, 712, 1040), place={**n, "maxSlopeDeg": 5, "density": {"per100x100": 4}})
     return m
+
+
+# ------------------------------------------------------------------ old models -> this kit
+# (old id, new keys, offset, status, note). offset = position of the new pivot in the frame of the old model (Blender x, y, studs; z = 0): new position =
+# old position + offset turned by the old yaw. Status: drop-in = same role, fits the old place, at least 2/3 of the old height, no neighbour has to move.
+DROP, RELAY, NONE, EXCL = "drop-in", "needs re-layout", "no replacement yet", "excluded"
+VEG = "vegetation session"
+MAPPING = [
+    ("env-ashlands-ash-boulder", ["ash-boulder"], (0, 0), DROP, ""),
+    ("env-ashlands-banner-post", ["clan-banner"], (0, 0), DROP, "3.7 narrower"),
+    ("env-ashlands-basalt-columns", ["basalt-columns"], (0, 0), DROP, ""),
+    ("env-ashlands-bone-spike-fence", ["spike-row"], (8, 0), RELAY, "same 16 stud length but only 5.4 high; palisade-straight where a high fence is wanted"),
+    ("env-ashlands-dead-tree-a", ["tree-dead-a"], (0, 0), RELAY, "less than half the height; place more trees"),
+    ("env-ashlands-dead-tree-b", ["tree-burnt"], (0, 0), RELAY, "smaller, without the fallen splinter"),
+    ("env-ashlands-fortress-corner-tower", ["rampart-tower"], (16, 16), RELAY, "old walkway at 30, new at 16"),
+    ("env-ashlands-fortress-gatehouse", ["rampart-gatehouse"], (24, 16), RELAY, "old walkway at 30, new at 16; new passage is open"),
+    ("env-ashlands-fortress-gatehouse-broken", [], None, NONE, "owner: this kit, not commissioned; rampart-broken covers only a breached wall cell"),
+    ("env-ashlands-fortress-palisade-corner", ["palisade-corner"], (16, 16), RELAY, "one 16 stud cell instead of two"),
+    ("env-ashlands-fortress-palisade-end", ["palisade-end"], (8, 16), RELAY, "one 16 stud cell instead of two"),
+    ("env-ashlands-fortress-spike-row", ["spike-row"], (8, 5), RELAY, "same length, 5.4 instead of 12.5 high"),
+    ("env-ashlands-fortress-wall", ["rampart-straight"], (24, 16), RELAY, "three pieces at offsets x 8, 24, 40; walkway at 16 instead of 30"),
+    ("env-ashlands-fortress-wall-broken", ["rampart-broken"], (24, 16), RELAY, "with rampart-straight at x 8 and 40"),
+    ("env-ashlands-fortress-wall-stair", ["rampart-straight", "rampart-stairs"], (24, 16), RELAY, "three wall pieces; the stairs dock from behind and need 32 studs of depth"),
+    ("env-ashlands-hide-tent", ["tent-small"], (0, 0), DROP, ""),
+    ("env-ashlands-lava-bank", [], None, EXCL, "mountain kit lava, ENV-610 and 672 to 675, unmerged branch feat/robelior-mountains"),
+    ("env-ashlands-lava-crust-rock", ["lava-crust-rock"], (0, 0), DROP, ""),
+    ("env-ashlands-obsidian-shards", ["obsidian-shards"], (0, 0), DROP, ""),
+    ("env-ashlands-obsidian-spire", ["spire-base", "spire-shaft", "spire-crown"], (24.7, 23.7), DROP, "three modules at z 0, 32 and 80 (composition `spire`)"),
+    ("env-ashlands-pyre", ["pyre"], (0, 0), DROP, ""),
+    ("env-ashlands-volcano-cone", [], None, EXCL, "volcano session"),
+    ("env-ashlands-volcano-rim", [], None, EXCL, "volcano session"),
+    ("env-ashlands-war-drum", ["war-drum"], (0, 0), DROP, ""),
+    ("env-ashlands-war-gate", ["palisade-gate", "palisade-tall", "watchtower"], (72, 16), RELAY, "offset of the gate; wings from palisade pieces, watch platform as watchtower"),
+    ("env-surprise-orc-armoury-rack", ["weapon-rack"], (0, 0), DROP, "2 deeper: keep 1 stud from a wall behind it"),
+    ("env-surprise-orc-ash-cave-mouth", ["ash-cave-mouth"], (0, 0), DROP, "alcove is now open, old collider was closed"),
+    ("env-surprise-orc-barrel", ["barrel"], (0, 0), DROP, ""),
+    ("env-surprise-orc-bone-pit", ["bone-pit"], (0, 0), DROP, "ramp now at the front, old ramp at the left"),
+    ("env-surprise-orc-burnt-wagon", ["wagon-burnt"], (0, 0), RELAY, "long axis along x instead of y: turn by 90 degrees; shorter"),
+    ("env-surprise-orc-catapult", ["catapult"], (0, -1.3), DROP, "arm drawn back, old arm leaned to the front"),
+    ("env-surprise-orc-fire-altar", ["fire-altar"], (0, 0), DROP, ""),
+    ("env-surprise-orc-forge-pit", ["forge-pit"], (0, 0), DROP, ""),
+    ("env-surprise-orc-giant-skull", ["giant-skull"], (0, 0), DROP, ""),
+    ("env-surprise-orc-gibbet-cage", ["gibbet-cage"], (3, 0), DROP, "post stays in place"),
+    ("env-surprise-orc-iron-gate", ["iron-gate"], (0, 0), DROP, "lane centred and always open; old lane centre about x -1.5"),
+    ("env-surprise-orc-loot-chest", ["loot-chest"], (0, 0), DROP, ""),
+    ("env-surprise-orc-obsidian-ring", ["obsidian-ring"], (0, 0), DROP, ""),
+    ("env-surprise-orc-prison-cage", ["prison-cage"], (0, 0), DROP, ""),
+    ("env-surprise-orc-raider-tent", ["tent-small", "crate-stack", "barrel", "campfire"], (0, 0), RELAY, "old model is a whole camp corner; set the props one by one"),
+    ("env-surprise-orc-scaffold-lift", ["scaffold-lift"], (0, 0), DROP, "free to walk through below, old collider was closed"),
+    ("env-surprise-orc-siege-ram", ["siege-ram"], (0, -0.9), DROP, ""),
+    ("env-surprise-orc-skull-totem", ["totem"], (0, 0), DROP, "6 lower and narrower"),
+    ("env-surprise-orc-spiked-tower", ["spiked-tower"], (0, 0), DROP, ""),
+    ("env-surprise-orc-war-brazier", ["fire-basket"], (0, 0), DROP, "smaller, 8.4 instead of 11.7 high"),
+    ("env-surprise-orc-war-table", ["war-table"], (0, 0), DROP, ""),
+    ("env-veg-war-scorched-grass", ["grass-scorched"], (0, 0), DROP, "adds tufts up to 1.9"),
+    ("env-veg-war-snapped-tree-a", ["tree-burnt"], (0, 0), DROP, "slimmer, 7 lower"),
+    ("env-veg-war-snapped-tree-b", ["tree-burnt"], (0, 0), DROP, ""),
+] + [("env-veg-" + k, [], None, NONE, VEG) for k in (
+    "ash-fern", "ash-grass-a", "ash-grass-b", "ash-grass-c", "ash-scrub-a", "ash-scrub-b", "bldg-ash-creeper-wall", "bldg-ash-weeds-strip", "charred-roots", "charred-tree-a", "charred-tree-b", "cinder-litter", "ember-bloom", "ember-crust", "ember-crystal", "ember-reeds", "ember-thorn-a", "ember-thorn-b", "ember-thorn-c", "fire-cap-a", "scorched-oak", "thorn-tree",
+    "war-ash-patch", "war-ash-patch-dwarf", "war-ash-patch-elf", "war-branch-pile", "war-burnt-bush", "war-burnt-crops", "war-burnt-crops-b", "war-burnt-hedge", "war-charred-sapling", "war-charred-sapling-b",
+    "war-fallen-log-a", "war-fallen-log-b", "war-fallen-log-c", "war-fallen-log-dwarf", "war-fallen-log-elf", "war-snapped-silverleaf", "war-snapped-spruce", "war-stump-a", "war-stump-b", "war-stump-dwarf", "war-stump-elf")]
+
+
+def check_mapping(mods, rows=None):
+    e, seen = [], set()
+    for old, new, off, status, note in rows or MAPPING:
+        if old in seen:
+            e.append(f"mapping: {old} listed twice")
+        seen.add(old)
+        e += [f"mapping: {old}: unknown module {k}" for k in new if k not in mods]
+        if status in (DROP, RELAY) and (not new or off is None):
+            e.append(f"mapping: {old}: {status} without a module or an offset")
+        if status in (NONE, EXCL) and (new or not note):
+            e.append(f"mapping: {old}: {status} needs an owner and no module")
+    return e
+
+
+def mapping_text():
+    """Markdown table of the document; old sizes from the specs, new sizes from the layout."""
+    import json
+    mods = modules()
+    o = ["| Old id | Old size | New id | New size | Pivot offset (x, y) | Status | Note |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    for old, new, off, status, note in sorted(MAPPING):
+        d = json.loads((REPO / "assets/specs" / f"{old}.json").read_text(encoding="utf-8"))["dimensions"]
+        sz = "; ".join(" x ".join(f"{v:g}" for v in mods[k]["size"]) for k in new) or "-"
+        who = f"{status} ({note})" if status in (NONE, EXCL) else status
+        o.append(f"| `{old}` | {' x '.join(f'{round(v, 1):g}' for v in d)} | {', '.join(f'`{PREFIX}{k}`' for k in new) or '-'} | {sz} | {f'{off[0]:g}, {off[1]:g}' if off else '-'} | {who} | {note if status in (DROP, RELAY) and note else '-'} |")
+    return "\n".join(o)
 
 
 # Modules of the sibling mountain kit (branch feat/robelior-mountains, not in this repository state): only footprint and ports are known here.
@@ -329,6 +469,15 @@ def pal_ring():
     return ring(0, 0, 6, 5, [s, ("palisade-gate", 2), s], [s, t_, s], [t_, s, s, t_], [s, t_, s], group="ring")
 
 
+def spire(x=0.0, y=0.0, yaw=0.0, group="spire"):
+    """The three spire modules on one another."""
+    out, z = [], 0.0
+    for k in ("spire-base", "spire-shaft", "spire-crown"):
+        out.append(P(k, x, y, yaw, group, z))
+        z += modules()[k]["stack"]["seat"] or 0.0
+    return out
+
+
 def scene():
     out = []
     # --- fortress, 9 x 8 cells round (-96, 128): x -168..-24, y 64..192
@@ -371,6 +520,13 @@ def scene():
     for i, (mod, x, y, yaw) in enumerate((("tree-dead-a", 20, 40, 10), ("tree-dead-b", -6, -24, 200), ("tree-dead-a", 250, 170, 70), ("tree-dead-b", 230, -40, 120), ("rock-small", 10, -60, 0), ("rock-small", 200, -120, 50), ("rock-spikes", 240, -200, 0), ("rock-spikes", 30, 180, 30),
                                           ("ribcage", 210, -190, -30), ("log-fallen", 180, -60, 30), ("ground-mound", 24, 8, 0), ("ground-mound", 224, -88, 0), ("bone-pile", 40, 60, 0), ("tree-dead-a", -240, 200, 150), ("tree-dead-b", 60, 200, 30), ("rock-small", -220, 236, 20), ("rock-spikes", 180, 220, 60))):
         out.append(P(mod, x, y, yaw, "nature"))
+    # --- toy versions of the old landmarks and props
+    o = "landmarks"
+    out += spire(236, 256, 0, o)
+    for mod, x, y, yaw in (("obsidian-shards", 200, 276, 20), ("basalt-columns", 276, 214, 0), ("ash-boulder", 150, 232, 15), ("lava-crust-rock", 196, 190, 30), ("spiked-tower", 20, 256, 0), ("iron-gate", 110, 180, 0), ("ash-cave-mouth", 100, 270, 0),
+                           ("obsidian-ring", -250, 262, 0), ("fire-altar", -210, 268, 0), ("giant-skull", -252, 152, 30), ("bone-pit", -250, 100, 0), ("scaffold-lift", -96, 214, 180), ("pyre", 4, 110, 0), ("forge-pit", 40, 100, 0), ("prison-cage", 22, 128, 20),
+                           ("gibbet-cage", -2, 82, 0), ("war-table", -128, 168, 90), ("loot-chest", -122, 158, 0), ("siege-ram", -96, -200, 180), ("catapult", -60, -214, 180), ("grass-scorched", -30, -170, 0), ("grass-scorched", 10, -110, 60), ("grass-scorched", -220, 60, 0)):
+        out.append(P(mod, x, y, yaw, o))
     return out
 
 
@@ -379,6 +535,7 @@ COMPOSITIONS = {
     "fence_run": (fence_run, {}),
     "stone_run": (stone_run, {"stonework": 2}),
     "palisade_ring": (pal_ring, {}),
+    "spire": (spire, {}),
     "scene": (scene, {"stonework": 2}),
 }
 
@@ -502,6 +659,21 @@ def check_modules(mods):
                     e.append(f"{k}: no collider reaches the join at {s[1:3]}")
             if s[0] == "lava" and not any(b.hazard for b in m["boxes"]):
                 e.append(f"{k}: lava port without hazard volume")
+        steps = sorted((b.zspan()[1], b.zspan()[0]) for b in m["boxes"] if b.name.split()[0] in ("dais", "mound"))
+        for (top, _), low in zip(steps, [0.0] + [t for t, _ in steps]):
+            if top - low > DAIS_RISE:
+                e.append(f"{k}: step of {top - low:.1f} on a walkable dais, at most {DAIS_RISE}")
+        if m["lane"]:                                            # an open lane over the whole depth, wide and high enough
+            w_, h_ = m["lane"]
+            v = (-w_ / 2, w_ / 2, -m["size"][1] / 2, m["size"][1] / 2, 0.1, h_)
+            e += [f"{k}: {b.name} stands in the open lane" for b in solids if cross2(k, v, b)]
+            if not any(c[0] <= v[0] and c[1] >= v[1] and c[2] <= v[2] and c[3] >= v[3] and c[5] >= h_ for c in m["clear"]):
+                e.append(f"{k}: the open lane is not covered by a free volume")
+        if m["stack"] and m["stack"]["seat"]:
+            if max(b.zspan()[1] for b in solids) > m["stack"]["seat"] + 1e-6:
+                e.append(f"{k}: collider above the seat of the stack")
+            if m["size"][2] < m["stack"]["seat"]:
+                e.append(f"{k}: mesh lower than the seat of the stack")
         ws = {i for i, s in enumerate(m["sockets"]) if s[0] == "walk"}
         if ws != {i for g in m["walk"] for i in g}:
             e.append(f"{k}: walkway groups do not list every walkway edge")
@@ -511,8 +683,35 @@ def check_modules(mods):
     return e
 
 
+def check_stacks(ps, mods):
+    """Every stacked module stands exactly on the seat of the module below; no seat stays empty; the finished stack has the old height."""
+    e = []
+    st = [p for p in ps if p.mod in mods and mods[p.mod]["stack"]]
+    for p in st:
+        m = mods[p.mod]["stack"]
+        tag = f"{p.mod}@({p.x:g},{p.y:g},{p.z:g})"
+        if m["bottom"] is None:
+            if abs(p.z) > 1e-6:
+                e.append(f"{tag}: bottom module is not on the ground")
+        else:
+            low = [q for q in st if mods[q.mod]["stack"]["seat"] and math.hypot(q.x - p.x, q.y - p.y) < 0.01 and abs(q.z + mods[q.mod]["stack"]["seat"] - p.z) < 0.01 and q.yaw == p.yaw]
+            if len(low) != 1:
+                e.append(f"{tag}: does not stand on a seat")
+            elif mods[low[0].mod]["stack"]["top"] < m["bottom"]:
+                e.append(f"{tag}: foot wider than the seat of {low[0].mod}")
+        if m["seat"]:
+            up = [q for q in st if mods[q.mod]["stack"]["bottom"] is not None and math.hypot(q.x - p.x, q.y - p.y) < 0.01 and abs(p.z + m["seat"] - q.z) < 0.01]
+            if len(up) != 1:
+                e.append(f"{tag}: seat at {p.z + m['seat']:g} carries {len(up)} modules")
+        else:
+            top = p.z + mods[p.mod]["size"][2]
+            if abs(top - SPIRE_H) > 0.05 * SPIRE_H:
+                e.append(f"{tag}: stack is {top:.1f} high, wants {SPIRE_H} within 5 percent")
+    return e
+
+
 def check_composition(ps, mods, open_ends, half=SCENE_HALF, size_only=False):
-    e, info = [], {}
+    e, info = check_stacks(ps, mods), {}
     socks, walk_nodes, solids, clears, foot = [], [], [], [], []
     for i, p in enumerate(ps):
         ext = p.mod in EXTERNAL
@@ -602,7 +801,7 @@ def check_composition(ps, mods, open_ends, half=SCENE_HALF, size_only=False):
 
 def check():
     mods = modules()
-    e = check_modules(mods)
+    e = check_modules(mods) + check_mapping(mods)
     infos = {}
     for name, (fn, ends) in COMPOSITIONS.items():
         ps = fn()
@@ -646,6 +845,18 @@ def selftest_cases():
     yield "lava solid", mod("lava-tee", lambda m: setattr(m["boxes"][4], "hazard", False))
     yield "walkway at 15", mod("rampart-straight", lambda m: setsock(m, 2, 15.0))
     yield "module 70 long", mod("rope-bridge", lambda m: m.__setitem__("size", (10, 70, 9)))
+    yield "iron gate closed by a grille", mod("iron-gate", lambda m: m["boxes"].append(A("grille", -10, 10, -0.5, 0.5, 0, 17)))
+    yield "iron gate lane narrowed", mod("iron-gate", lambda m: m["boxes"].__setitem__(0, A("gate tower left", -23, -8, -6.8, 6.8, 0, 33.5)))
+    yield "iron gate without free volume", mod("iron-gate", lambda m: m["clear"].clear())
+    yield "altar step too high", mod("fire-altar", lambda m: m["boxes"].__setitem__(0, A("dais 1", -8.4, 8.4, -8.4, 8.4, 0, 0.4)))
+    yield "cave alcove blocked", mod("ash-cave-mouth", lambda m: m["boxes"].append(A("boulder", -2, 2, -2, 2, 0, 4)))
+    yield "spire module 70 high", mod("spire-shaft", lambda m: m.__setitem__("size", (20, 16, 70)))
+    yield "spire shaft floats", comp("spire", lambda ps, m: shift(ps, "spire-shaft", z=1))
+    yield "spire shaft missing", comp("spire", lambda ps, m: ps.pop(1) and None)
+    yield "spire crown moved aside", comp("spire", lambda ps, m: shift(ps, "spire-crown", x=2))
+    yield "spire too low", comp("spire", lambda ps, m: m["spire-crown"].__setitem__("size", (22.9, 22.9, 20)))
+    yield "mapping to an unknown module", check_mapping(modules(), [("env-x", ["nothing"], (0, 0), DROP, "")])
+    yield "mapping without an owner", check_mapping(modules(), [("env-x", [], None, NONE, "")])
     yield "gap in the fence run", comp("fence_run", lambda ps, m: shift(ps, "palisade-gate", x=8))
     yield "fence segment missing", comp("fence_run", lambda ps, m: ps.pop(3) and None)
     yield "ring corner turned", comp("palisade_ring", lambda ps, m: shift(ps, "palisade-corner", yaw=90))
@@ -700,6 +911,8 @@ def data_text():
         o += [f"\t\t[{lua(k)}] = {{", f"\t\t\tasset = {lua(PREFIX + k)},", f"\t\t\tsize = {lua((m['size'][0], m['size'][2], m['size'][1]))},"]
         if m["cells"]:
             o.append(f"\t\t\tcells = {lua(cells_wh(m))},")
+        if m["stack"] and m["stack"]["seat"]:
+            o.append(f"\t\t\tstackSeat = {lua(m['stack']['seat'])},")
         if m["sockets"]:
             o.append("\t\t\tsockets = { " + ", ".join(lua(dict(type=s[0], position=g3(s[1:4]), yaw=s[4])) for s in m["sockets"]) + " },")
         o += ["\t\t\tboxes = {"] + [f"\t\t\t\t{lua(box_row(b))}," for b in m["boxes"]] + ["\t\t\t},", "\t\t},"]
@@ -714,6 +927,9 @@ def data_text():
 def main(argv):
     if "--list" in argv:
         print("\n".join(PREFIX + k for k in modules()))
+        return 0
+    if "--mapping" in argv:
+        print(mapping_text())
         return 0
     if "--barriers" in argv:
         for k, m in modules().items():
