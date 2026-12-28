@@ -113,7 +113,9 @@ by 0.83 s, so it reads as raise-and-hold block, not a forward bash, and does not
 
 ## Enemy clips
 
-`enemy.*` clips are pipeline data for humanoid enemies; the pipeline does not wire them into the game. Non-undead enemies reuse
+`enemy.*` clips are pipeline data for humanoid enemies; the pipeline does not wire them into the game. The client plays them
+on the enemy rigs (`EldoriaEnemyClips`), which exist only with the switch `EldoriaEnemyRigs` ([ENEMY-AI.md](ENEMY-AI.md)):
+it **ships off**, and visibility in a published place is **not yet verified**. Non-undead enemies reuse
 `movement.idle` and `movement.walk`. Rules (`validate_enemy_job`): no `grip`; loops follow the movement loop rules (`rmFile`,
 `loopTolerance`, `End` only); one-shots carry `End`, and an id ending in "attack" must also have `Impact` inside the range.
 `Impact` is the sample in which the striking right hand is furthest forward (a test recomputes it). It is a visual cue: damage and its time stay with the server.

@@ -327,6 +327,10 @@ local cases: { Case } = {
 				return found
 			end
 			check(at("FigureLibrary.start()") < at("EnemyRigBuilder.start()"), "after FigureLibrary")
+			-- The switch: read once, default off, both the loading and the roster follow it.
+			at('local enemyRigs = ServerStorage:GetAttribute("EldoriaEnemyRigs") == true')
+			at("if enemyRigs then\n\tEnemyRigBuilder.start()")
+			at("RealmEnemies.roster(camps, realm, regionOf, enemyRigs)")
 			check(
 				at("EnemyRigBuilder.variantFor(config.Template, roll)")
 					< at("or FigureLibrary.variantFor(config.Template, roll)"),

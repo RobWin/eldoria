@@ -85,11 +85,15 @@ local KIND_BOSSES: { [string]: any } = {
 -- the second enemy of every camp without guardKind and guard is one of its REALM_PEOPLE; a boss never. Only that
 -- slot, so every species of the packs still appears in the default camps.
 -- regionOf (combined place only): a bandit camp holds the people of the region it lies in; its captain stays.
--- Second result: the sorted GuardSite names of SITE_OVERRIDES that no camp has (realm "four" only, else empty).
+-- enemyRigs (default off; switch EldoriaEnemyRigs): without it `troll` camps hold orc raiders and SITE_OVERRIDES is
+-- inactive.
+-- Second result: the sorted GuardSite names of SITE_OVERRIDES that no camp has (switch on and realm "four" only, else
+-- empty).
 function RealmEnemies.roster(
 	camps: { any },
 	realm: string?,
-	regionOf: ((x: number, z: number) -> string?)?
+	regionOf: ((x: number, z: number) -> string?)?,
+	enemyRigs: boolean?
 ): ({ any }, { string })
 	local out = {}
 	local matched: { [string]: boolean } = {}
@@ -98,13 +102,20 @@ function RealmEnemies.roster(
 		local guardKind = camp.guardKind or ""
 		local pack = KIND_PACKS[guardKind] or PACKS[(index - 1) % #PACKS + 1]
 		local people: { string }? = PEOPLE_PACKS[guardKind]
+		if guardKind == "troll" and not enemyRigs then
+			people = PEOPLE_PACKS.orc
+		end
 		if guardKind == BANDIT_KIND and regionOf then
 			people = REGION_PEOPLE[regionOf(camp.x, camp.z) or ""]
 		end
 		local plain = camp.guardKind == nil and camp.guard == nil
 		local mix = if plain and realm ~= nil then REALM_PEOPLE[realm] else nil
 		local wander = camp.mob and camp.mob.WanderRadius
-		local override = if realm == "four" and camp.guard ~= nil then SITE_OVERRIDES[camp.guard] else nil
+		local override = if enemyRigs
+				and realm == "four"
+				and camp.guard ~= nil
+			then SITE_OVERRIDES[camp.guard]
+			else nil
 		if override then
 			matched[camp.guard] = true
 		end
@@ -158,7 +169,7 @@ function RealmEnemies.roster(
 		table.insert(out, { x = camp.x, z = camp.z, guard = camp.guard, enemies = enemies })
 	end
 	local unmatched: { string } = {}
-	if realm == "four" then
+	if enemyRigs and realm == "four" then
 		for site in SITE_OVERRIDES do
 			if not matched[site] then
 				table.insert(unmatched, site)

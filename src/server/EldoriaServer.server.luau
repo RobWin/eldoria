@@ -29,7 +29,11 @@ local testSaveActive = StudioTestSave.isActive(game:GetService("RunService"):IsS
 local FigureLibrary = require(script.Parent.FigureLibrary)
 FigureLibrary.start()
 local EnemyRigBuilder = require(script.Parent.EnemyRigBuilder)
-EnemyRigBuilder.start() -- jointed enemy models, loaded in the background; after FigureLibrary, whose loader it uses
+-- Switch of the jointed enemy models and the camps that use them (default off), read once at boot.
+local enemyRigs = ServerStorage:GetAttribute("EldoriaEnemyRigs") == true
+if enemyRigs then
+	EnemyRigBuilder.start() -- loaded in the background; after FigureLibrary, whose loader it uses
+end
 require(script.Parent.WildlifeLibrary).start() -- registers the wolf model before the first spawn round
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 -- Telemetry hooks (issue #19, ADR 0023 amendment 3): called only AFTER the committed outcome; the hub never yields or throws.
@@ -2270,7 +2274,7 @@ if placeBoot.role == "realm" then
 	-- Only the combined place has regions; there a bandit camp holds the people of its region.
 	local regionOf = if realm == "four" then require(ReplicatedStorage.Eldoria.RealmRegions).dominant else nil
 	local camps = require(script.Parent.RealmLayout).get().camps
-	local roster, unmatched = RealmEnemies.roster(camps, realm, regionOf)
+	local roster, unmatched = RealmEnemies.roster(camps, realm, regionOf, enemyRigs)
 	if #unmatched > 0 then
 		warn("[Eldoria] no camp for the enemy override of: " .. table.concat(unmatched, ", "))
 	end

@@ -6,7 +6,7 @@ Each production creature needs a documented role, silhouette, biome, behavior, h
 
 ## Large figure enemies (Cave Troll, Minotaur)
 
-`CaveTroll` ("Cave Troll") and `Minotaur` (fixed rank Elite) are built by `src/server/EnemyRigBuilder.luau`; the `CreatureFactory` models of the same names are only the fallback. They are empty-handed and have no voice (no fitting sound is catalogued), no armor or bandage drop. Numbers are placeholders. Cave Trolls hold the `troll` camps. In the combined place "four", `RealmEnemies` also sets by `GuardSite`: a Minotaur at `Kriegsfestung_Vorfeld` and a Cave Troll at `Kriegsfestung_Tor` (first enemy each), and skeletons only at `Nachtstollen_Vorplatz`; a boss stays, and the server warns once at boot about a site without a camp. Not playtested.
+`CaveTroll` ("Cave Troll") and `Minotaur` (fixed rank Elite) are built by `src/server/EnemyRigBuilder.luau`; the `CreatureFactory` models of the same names are only the fallback. They are empty-handed and have no voice (no fitting sound is catalogued), no armor or bandage drop. Numbers are placeholders. All of this is behind the `ServerStorage` attribute `EldoriaEnemyRigs` ([ENEMY-AI.md](ENEMY-AI.md)): it **ships off**, and visibility in a published place is **not yet verified**. Off, no rig is loaded, `troll` camps hold orc raiders and there are no `GuardSite` overrides. On, Cave Trolls hold the `troll` camps. In the combined place "four", `RealmEnemies` also sets by `GuardSite`: a Minotaur at `Kriegsfestung_Vorfeld` and a Cave Troll at `Kriegsfestung_Tor` (first enemy each), and skeletons only at `Nachtstollen_Vorplatz`; a boss stays, and the server warns once at boot about a site without a camp. Not playtested.
 
 ## Figure enemies (orc, dwarf, elf, bandit)
 
