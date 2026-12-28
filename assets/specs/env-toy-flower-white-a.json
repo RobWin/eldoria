@@ -59,13 +59,13 @@
     "alpha": "none",
     "provenance": "procedural: tools/gen/toy_nature.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
     "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
-    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+    "studioStatus": "uploaded 2026-12-28 (Roblox asset 80271967214604, Approved; one mesh, expected size at scale 1); not placed in a game place. Needs MeshPart.Color = white and Anchored = true; collision: CanCollide false"
   },
   "source": "assets/source/env-toy-flower-white-a.blend",
   "generator": "tools/gen/toy_nature.py",
   "provenance": "procedural (generated from code; no third-party meshes or textures)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "own small generator on bmesh; follows the flat-vertex-colour technique of crown_kit_geo.py without importing the house-kit stack; no external asset or dependency",
-  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "approval": "uploaded and Approved by moderation (2026-12-28, asset 80271967214604); owner review of the look pending; not placed in a game place",
   "notes": "Preview set for the owner's design review; compare with the in-game design pictures before any upload."
 }

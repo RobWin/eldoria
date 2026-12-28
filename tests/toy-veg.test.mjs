@@ -66,7 +66,7 @@ test('batch A: sidecar is complete (summary, tags, placement), human realm, no R
     assert.deepEqual(side.ids, [], `${id} must not claim a Roblox id`);
     assert.ok(/not uploaded, not imported/i.test(side.notes), id);
     const dates = REVIEW_DATES.join('|');
-    assert.ok(new RegExp(`not reviewed yet; owner review pending|reviewed by the implementing agent on (${dates}); owner review pending`).test(side.notes), `${id}: review state`);
+    assert.ok(new RegExp(`not reviewed yet; owner review pending|reviewed by the implementing agent on (${dates}); owner review pending|Claude acceptance review, (${dates}); owner review pending`).test(side.notes), `${id}: review state`);
     assert.ok(!/owner (reviewed|approved)|approved by the owner/i.test(side.notes), `${id}: must not claim an owner review`);
     assert.ok(!/pivot|front -Y|authored in studs/i.test(side.notes), `${id}: no spec facts in sidecar notes`);
     for (const g of side.placement.goesWith) assert.ok(exists(`assets/catalog/models/${g}.json`), `${id}: goesWith ${g} is not a model`);

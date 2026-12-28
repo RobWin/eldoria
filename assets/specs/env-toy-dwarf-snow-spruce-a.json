@@ -75,13 +75,13 @@
     "alpha": "none",
     "provenance": "procedural: tools/gen/toy_nature_races.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
     "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
-    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+    "studioStatus": "uploaded 2026-12-28 (Roblox asset 116196814404331, Approved; one mesh, expected size at scale 1); not placed in a game place. Needs MeshPart.Color = white and Anchored = true; collision: mesh CanCollide false (mesh made with PreciseConvexDecomposition); invisible anchored collider Part 10.8x12x10.8"
   },
   "source": "assets/source/env-toy-dwarf-snow-spruce-a.blend",
   "generator": "tools/gen/toy_nature_races.py",
   "provenance": "procedural (generated from code; no third-party meshes or textures)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "own small generator on bmesh; follows the flat-vertex-colour technique of crown_kit_geo.py without importing the house-kit stack; no external asset or dependency",
-  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "approval": "uploaded and Approved by moderation (2026-12-28, asset 116196814404331); owner review of the look pending; not placed in a game place",
   "notes": "Preview set for the owner's design review; compare with the in-game design pictures before any upload."
 }

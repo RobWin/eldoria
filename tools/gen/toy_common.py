@@ -354,10 +354,21 @@ REVIEWED_DATE = "2026-12-27"
 
 def review_note(cfg):
     """Review state is per asset data: cfg["reviewed"] is the reviewing date or None (default: not reviewed)."""
+    if cfg.get("review_text"):                      # optional: a full review sentence (for example an acceptance review by another agent)
+        return cfg["review_text"]
     d = cfg.get("reviewed")
     if d:
         return f"Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on {d}; owner review pending."
     return "Four-view renders not reviewed yet; owner review pending."
+
+
+def apply_records(assets):
+    """Copy the upload and collision records (toy_upload_records.py) into the configs of the assets that have one, so regeneration keeps them."""
+    from toy_upload_records import RECORDS, approval, status_note, studio_status
+    for aid, cfg in assets.items():
+        if aid in RECORDS:
+            cfg["roblox_ids"] = [{"type": "Model", "id": RECORDS[aid]["asset"], "state": "current"}]
+            cfg["status_note"], cfg["studio_status"], cfg["approval"] = status_note(aid), studio_status(aid), approval(aid)
 
 
 def sidecar_for(aid, cfg, generator, realms=()):

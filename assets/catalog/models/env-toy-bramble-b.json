@@ -1,6 +1,6 @@
 {
   "id": "env-toy-bramble-b",
-  "summary": "Toy bramble B: smaller tangle of five arching thorny canes with flat green leaves and eight large blackberries, about 7 studs wide and 3.5 tall.",
+  "summary": "Toy bramble B: smaller tangle of five arching thorny canes with flat green leaves and eight large blackberries, about 8.7 x 10 studs and 3.5 tall.",
   "category": "vegetation",
   "realms": [
     "human"
@@ -29,5 +29,5 @@
       ]
     }
   },
-  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
 }

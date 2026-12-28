@@ -819,10 +819,10 @@ ASSETS = {
         summary="Toy hazel B: eight arching stems with yellow-olive autumn leaf blocks and seven brown hazelnuts, about 8 studs tall.",
         tags=["toy", "shrub", "bush", "hazel", "nuts", "autumn", "blocky", "human"], ground="grass, hedgerow, forest edge", slope=30, spacing=4, with_=["env-toy-hazel-a", "env-toy-leaf-litter-b"], density=[1, 3]),
     "env-toy-holly-a": veg(fn=build_holly_a, seed=208, tris=700, collision=None,
-        summary="Toy holly A: dense dark-green conical bush of stacked leaf blocks with pointed leaf spikes under each tier and thirteen red berries, about 6 studs tall.",
+        summary="Toy holly A: dense dark-green conical bush of stacked leaf blocks with pointed leaf spikes on its outer blocks and thirteen red berries, about 7.8 x 7 studs and 7 tall.",
         tags=["toy", "shrub", "bush", "holly", "red", "berries", "spiky", "blocky", "human"], ground="grass, forest edge, village gardens", slope=30, spacing=3, with_=["env-toy-fern-b", "env-toy-hazel-a"], density=[1, 3]),
     "env-toy-holly-b": veg(fn=build_holly_b, seed=209, tris=700, collision=None,
-        summary="Toy holly B: lower rounder holly with lighter variegated leaf blocks, pointed spikes and eighteen red berries, about 4.5 studs tall.",
+        summary="Toy holly B: lower rounder holly with lighter variegated leaf blocks, pointed spikes and eighteen red berries, about 6.7 x 6.9 studs and 5.4 tall.",
         tags=["toy", "shrub", "bush", "holly", "red", "berries", "spiky", "blocky", "human"], ground="grass, forest edge, village gardens", slope=30, spacing=3, with_=["env-toy-holly-a"], density=[1, 3]),
     "env-toy-berry-bush-a": veg(fn=build_berry_a, seed=210, tris=500, collision=None,
         summary="Toy berry bush A: round bright-green stepped bush of 14 blocks with sixteen red berry cubes, about 6 x 6 x 3.5 studs.",
@@ -834,10 +834,10 @@ ASSETS = {
         summary="Toy bramble A: tangle of six arching thorny red-brown canes with flat green leaves and twelve large dark blackberries, about 8 studs wide and 3.5 tall.",
         tags=["toy", "shrub", "bramble", "thorns", "blackberry", "blocky", "human"], ground="grass, hedgerow, ruin edges", slope=30, spacing=4, with_=["env-toy-hazel-a", "env-toy-rock-boulder-a"], density=[1, 3]),
     "env-toy-bramble-b": veg(fn=build_bramble_b, seed=213, tris=900, collision=None,
-        summary="Toy bramble B: smaller tangle of five arching thorny canes with flat green leaves and eight large blackberries, about 7 studs wide and 3.5 tall.",
+        summary="Toy bramble B: smaller tangle of five arching thorny canes with flat green leaves and eight large blackberries, about 8.7 x 10 studs and 3.5 tall.",
         tags=["toy", "shrub", "bramble", "thorns", "blackberry", "blocky", "human"], ground="grass, hedgerow, ruin edges", slope=30, spacing=4, with_=["env-toy-bramble-a"], density=[1, 3]),
     "env-toy-bluebell-a": veg(fn=build_bluebell, seed=214, tris=400, collision=None,
-        summary="Toy bluebell A: three arching stems with five separate blue hanging bells each and four long basal leaves, about 2.5 x 2.5 x 2 studs.",
+        summary="Toy bluebell A: three arching stems with five separate blue hanging bells each and four long basal leaves, about 3.6 x 3.2 x 2.1 studs.",
         tags=["toy", "flower", "bluebell", "blue", "bells", "scatter", "human"], ground="forest floor, shaded meadow", slope=25, spacing=1, with_=["env-toy-birch-a", "env-toy-fern-a"], density=[4, 14]),
     "env-toy-buttercup-a": veg(fn=build_buttercup, seed=215, tris=300, collision=None,
         summary="Toy buttercup A: three short stems with open yellow five-petal flowers and three small leaves, about 1.8 studs wide and 1.2 tall.",
@@ -852,7 +852,7 @@ ASSETS = {
         summary="Toy lavender A: upright grey-green clump of eighteen thin stems tipped by long violet spikes, about 3 studs wide and tall.",
         tags=["toy", "flower", "lavender", "purple", "herb", "scatter", "human", "garden"], ground="dry meadow, village gardens, path edges", slope=30, spacing=1.5, with_=["env-toy-daisy-a", "env-toy-rock-group-a"], density=[2, 8]),
     "env-toy-poppy-a": veg(fn=build_poppy, seed=219, tris=400, collision=None,
-        summary="Toy poppy A: three cupped red poppy blooms of four or five petals with dark centres at different heights on thin stems, about 2.4 studs wide and 1.7 tall.",
+        summary="Toy poppy A: three cupped red poppy blooms of four or five petals with dark centres at different heights on thin stems, about 2.6 x 1.9 studs and 2.5 tall.",
         tags=["toy", "flower", "poppy", "red", "scatter", "human", "field"], ground="fields, meadow, path edges", slope=25, spacing=1, with_=["env-toy-wildmix-b", "env-toy-grass-tuft-a"], density=[4, 14]),
     "env-toy-sunflower-a": veg(fn=build_sunflower, seed=220, tris=400, collision=None,
         summary="Toy sunflower A: tall sunflower on a thick stem with a brown disc tilted 60 degrees toward the front, centred in a closed ring of twelve yellow petals, and two broad leaves.",
@@ -894,7 +894,7 @@ ASSETS = {
         summary="Toy lily pads A: seven flat green eight-sided pads and two white-pink lotus flowers, about 11 x 11 studs, floating on the water surface (z 0).",
         tags=["toy", "lily", "pads", "water", "plant", "flower", "scatter", "human"], ground="shallow water, ponds", slope=0, spacing=3, with_=["env-toy-reeds-a", "env-toy-cattails-a"], density=[1, 4]),
     "env-toy-rock-boulder-a": rock(fn=build_rock_boulder, seed=233, tris=400, collision=("Hull", "rock", [9.4, 7.4, 4.6], [0, 0, 2.3]),
-        summary="Toy rock boulder A: big rounded boulder with a mossy green top and two small satellite rocks, about 14 x 9 x 5 studs.",
+        summary="Toy rock boulder A: big rounded boulder with a mossy green top and two small satellite rocks, about 11.8 x 7.5 x 4.5 studs.",
         tags=["toy", "rock", "boulder", "mossy", "grey", "faceted", "human"], ground="grass, forest floor, meadow", slope=35, spacing=6, with_=["env-toy-moss-patch-a", "env-toy-fern-b"], density=[0, 3]),
     "env-toy-rock-outcrop-a": rock(fn=build_rock_outcrop, seed=234, tris=400, collision=("Hull", "rock", [10.81, 6.84, 3.18], [-0.05, -0.02, 1.59]),
         summary="Toy rock outcrop A: layered warm-grey outcrop of two stacked slabs, about 12 x 7 x 3.3 studs.",
@@ -911,6 +911,7 @@ ASSETS = {
 
 for _cfg in ASSETS.values():
     _cfg.setdefault("collision_note", None)
+    _cfg.setdefault("review_text", "Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending.")
 
 
 if __name__ == "__main__":

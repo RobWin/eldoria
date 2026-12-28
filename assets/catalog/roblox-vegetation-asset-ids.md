@@ -209,8 +209,46 @@ Used by `tools/studio/vr_ambience.luau` in the combined place. Model uploads via
 
 ## Toy nature kit (env-toy-*)
 
-Uploaded by another session, recorded 2026-12-28; the upload date and operation id are not known to this session. Imports grey until MeshPart.Color = white; needs Anchored = true and a yaw; Roblox default collision is far too wide under the crown (about 15 studs), use the box proxies of the spec.
+All 38 first toy assets were uploaded once on 2026-12-28 by another session, moderation `Approved`, test place only (no live game). The renders of batch A (human realm) are not uploaded yet.
+Each loads in Studio as one mesh at the expected size (scale 1). Imports grey until `MeshPart.Color` = white; set `Anchored` = true. Collision recommendations per asset are in the `notes` of its sidecar (`assets/catalog/models/<id>.json`); the source is `tools/gen/toy_upload_records.py`.
 
 | name | assetId | moderation | status |
 |---|---|---|---|
+| env-toy-autumn-oak-a | 71802743126710 | Approved | uploaded, not placed |
+| env-toy-bush-a | 75586948956763 | Approved | uploaded, not placed |
+| env-toy-bush-flowering-a | 110351329945803 | Approved | uploaded, not placed |
+| env-toy-dwarf-berry-bush-a | 129383324317309 | Approved | uploaded, not placed |
+| env-toy-dwarf-heather-a | 86205324417711 | Approved | uploaded, not placed |
+| env-toy-dwarf-snow-spruce-a | 116196814404331 | Approved | uploaded, not placed |
+| env-toy-elf-blossom-tree-a | 125992314847866 | Approved | uploaded, not placed |
+| env-toy-elf-bush-a | 102319730213340 | Approved | uploaded, not placed |
+| env-toy-elf-flower-a | 82816116689539 | Approved | uploaded, not placed |
+| env-toy-flower-blue-a | 131211668829734 | Approved | uploaded, not placed |
+| env-toy-flower-pink-a | 129093372830152 | Approved | uploaded, not placed |
+| env-toy-flower-white-a | 80271967214604 | Approved | uploaded, not placed |
+| env-toy-grass-tuft-a | 92699923201286 | Approved | uploaded, not placed |
+| env-toy-ground-dirt-path | 140062495978484 | Approved | uploaded, not placed |
+| env-toy-ground-edge-inner-corner | 96582435650546 | Approved | uploaded, not placed |
+| env-toy-ground-edge-outer-corner | 101421955135069 | Approved | uploaded, not placed |
+| env-toy-ground-edge-straight | 90043659445970 | Approved | uploaded, not placed |
+| env-toy-ground-grass | 70380733457806 | Approved | uploaded, not placed |
+| env-toy-hedge-corner | 95633418342946 | Approved | uploaded, not placed |
+| env-toy-hedge-straight | 131645422161790 | Approved | uploaded, not placed |
+| env-toy-kerb-stone | 78265153962575 | Approved | uploaded, not placed |
 | env-toy-oak-a | 93750386902869 | Approved | uploaded, not placed |
+| env-toy-oak-b | 127816647784002 | Approved | uploaded, not placed |
+| env-toy-oak-large-a | 102541649472448 | Approved | uploaded, not placed |
+| env-toy-oak-small-a | 92439538092860 | Approved | uploaded, not placed |
+| env-toy-orc-crooked-tree-a | 86637716469699 | Approved | uploaded, not placed |
+| env-toy-orc-flower-robust-a | 102852877078383 | Approved | uploaded, not placed |
+| env-toy-orc-rough-tuft-a | 91238657362438 | Approved | uploaded, not placed |
+| env-toy-orc-thorn-bush-a | 105049002691466 | Approved | uploaded, not placed |
+| env-toy-paving-cobble | 100409584249037 | Approved | uploaded, not placed |
+| env-toy-paving-flagstone | 91767946541070 | Approved | uploaded, not placed |
+| env-toy-paving-stone-slab | 71236873467347 | Approved | uploaded, not placed |
+| env-toy-pebbles-a | 120218549216313 | Approved | uploaded, not placed |
+| env-toy-rock-chunk-a | 120789872498352 | Approved | uploaded, not placed |
+| env-toy-rock-group-a | 98440846072262 | Approved | uploaded, not placed |
+| env-toy-spruce-a | 102842833502354 | Approved | uploaded, not placed |
+| env-toy-spruce-b | 131813423782189 | Approved | uploaded, not placed |
+| env-toy-spruce-small-a | 89526317735217 | Approved | uploaded, not placed |

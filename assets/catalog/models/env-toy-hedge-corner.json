@@ -11,7 +11,13 @@
     "blocky",
     "garden"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "95633418342946",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat grass, path edges",
     "maxSlopeDeg": 15,
@@ -20,5 +26,5 @@
       "env-toy-hedge-straight"
     ]
   },
-  "notes": "Own work (procedural, tools/gen/toy_nature.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+  "notes": "Own work (procedural, tools/gen/toy_nature.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Uploaded 2026-12-28: Roblox asset 95633418342946, moderation Approved; loads in Studio as one mesh at the expected size (scale 1); not placed in a game place by this session. Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision (local test 2026-12-28, unsaved baseplate, 12 R15 rig runs): mesh CanCollide false; two parts: 5.63x3.53x2.81 at (0,1.77,-1.4) and 2.81x3.53x2.81 at (+1.4,1.77,+1.4). Walk test with this setting: passed 0, stopped 12."
 }

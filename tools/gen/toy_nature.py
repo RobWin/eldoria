@@ -359,10 +359,6 @@ def trunk_note(size, visible):
 
 ASSETS = {
     "env-toy-oak-a": dict(fn=build_oak, reviewed="2026-12-27", seed=101, cat="vegetation", tris=1000, collision=("Hull", "trunk", [8.0, 8.0, 19.0], [0, 0, 9.5]), collision_note=trunk_note([8.0, 8.0, 19.0], "the root flare, branch stubs and crown"),
-                          roblox_ids=[{"type": "Model", "id": "93750386902869", "state": "current"}],
-                          status_note="Uploaded by another session, recorded 2026-12-28: Roblox asset 93750386902869, moderation Approved (assets/catalog/roblox-vegetation-asset-ids.md); not imported or placed by this session and not walk-tested. Wiring notes: the import is grey until MeshPart.Color is set to white (vertex colours multiply the part colour); it needs Anchored = true and a yaw; Roblox default collision is far too wide under the crown (about 15 studs), so use the trunk box proxies from the spec when wiring.",
-                          studio_status="uploaded by another session (Roblox asset 93750386902869, Approved, recorded 2026-12-28); not walk-tested here. Imports grey until MeshPart.Color = white; needs Anchored = true and a yaw; the default collision is about 15 studs wide under the crown, use box proxies",
-                          approval="uploaded and Approved by moderation (asset 93750386902869, by another session); owner review of the look pending; not placed or walk-tested by this session",
                           summary="Toy oak A: broadleaf tree with a crown of clustered cuboid blocks on a thick square-ish trunk with root flare and a branch stub, about 24 studs tall.",
                           tags=["toy", "tree", "oak", "broadleaf", "blocky", "forest"], ground="grass, forest floor", slope=25, spacing=14, with_=["env-toy-bush-a", "env-toy-grass-tuft-a", "env-toy-rock-chunk-a"], density=[1, 4]),
     "env-toy-spruce-a": dict(fn=build_spruce, reviewed="2026-12-27", seed=102, cat="vegetation", tris=600, collision=("Hull", "trunk", [3.4, 3.4, 6.5], [0, 0, 3.25]), collision_note=trunk_note([3.4, 3.4, 6.5], "the pyramid tiers"),
@@ -421,6 +417,9 @@ ASSETS = {
                                  summary="Toy rock group A: three small faceted grey rocks and two pebbles in a cluster, about 4.5 x 3 x 1.4 studs (ground decoration, not a boulder).",
                                  tags=["toy", "rock", "group", "scatter", "ground-decoration"], ground="grass, dirt, forest floor", slope=35, spacing=3, with_=["env-toy-grass-tuft-a", "env-toy-spruce-b"], density=[1, 4]),
 }
+
+
+apply_records(ASSETS)
 
 
 if __name__ == "__main__":
