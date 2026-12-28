@@ -493,7 +493,8 @@ then
 end
 
 -- Knockback: a melee hit or a thrown spear pushes a surviving enemy away from the attacker. Its own hook, so it does not
--- depend on the weapon records. No yield. Players are never pushed (Mobs.push knows only enemies).
+-- depend on the weapon records. No yield. Players are never pushed (Mobs.push knows only enemies). ctx.shoved tells
+-- vendor Combat whether the enemy really was pushed (hit reaction of the directional melee prototype).
 if
 	not SurvivorCorePort.onCombatHit(function(ctx)
 		if not (type(ctx.victimHpLeft) == "number" and ctx.victimHpLeft > 0) then
@@ -504,7 +505,7 @@ if
 		local character = ctx.attacker and ctx.attacker.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if studs > 0 and root then
-			SurvivorCorePort.pushEnemy(ctx.victim, root.Position, studs)
+			ctx.shoved = SurvivorCorePort.pushEnemy(ctx.victim, root.Position, studs)
 		end
 	end)
 then

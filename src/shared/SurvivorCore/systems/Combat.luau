@@ -89,7 +89,9 @@ end
 	  rules                              DirectionalMeleeRules
 	  isDirectional(itemId) -> boolean   weapons that swing through MeleeIntent and no longer through CombatSwing
 	  identity(player, tool, itemId) -> string?   the worn piece the held Tool stands for; nil refuses
-	Neither function may yield. A swing is bound to the character, the Tool instance and the worn piece it was accepted
+	  mobHit(model, from, shoved)        optional: a mob took damage from any attack and lives. from = the attacker's place,
+	                                     shoved = a listener of combat:hit set ctx.shoved (the push was accepted)
+	None of them may yield. A swing is bound to the character, the Tool instance and the worn piece it was accepted
 	with; only clearSwing removes it.
 ]]
 type Swing = {
@@ -248,7 +250,8 @@ local function clearShot(from: Vector3, to: Vector3, ignore: { Instance }): bool
 	return result == nil
 end
 
--- The fired hooks/events for a landed hit (and a kill, if the victim died). Designed once, here.
+-- The fired hooks/events for a landed hit (and a kill, if the victim died). Designed once, here. Returns ctx.shoved, which
+-- a listener that does not yield may set to true when the hit pushed the victim.
 local function fireHit(
 	attacker: Player,
 	victim: Instance,
@@ -257,9 +260,9 @@ local function fireHit(
 	damage: number,
 	hum: Humanoid,
 	rawDamage: number
-)
+): boolean
 	local hpLeft = math.max(0, hum.Health)
-	local ctx = {
+	local ctx: any = {
 		attacker = attacker,
 		victim = victim,
 		weapon = weapon,
@@ -275,6 +278,7 @@ local function fireHit(
 		Hooks.run("combat:kill", kctx)
 		EventBridge.fire("combat:kill", attacker, { victim = victim, weapon = weapon, source = source })
 	end
+	return ctx.shoved == true
 end
 
 --[[
@@ -311,15 +315,30 @@ local function decideHit(
 	}
 end
 
+-- Messages about an attack are feedback only: one that raises must not lose the damage decided before it.
+local function tryFeedback(send: (...any) -> (), ...: any)
+	local ok, err = pcall(send, ...)
+	if not ok then
+		warn("[Combat] feedback failed: " .. tostring(err))
+	end
+end
+
 -- Apply the damage. Mobs route through Mobs.damage (attribution + reaction); a player victim takes Humanoid damage
 -- directly (which syncs to their survival Health HUD).
 local function landHit(attacker: Player, hit: Hit, weapon: string, source: string)
-	if Mobs.isMob(hit.model) then
+	local isMob, before = Mobs.isMob(hit.model), hit.hum.Health
+	if isMob then
 		Mobs.damage(hit.model, hit.raw, attacker)
 	else
 		hit.hum:TakeDamage(hit.dealt)
 	end
-	fireHit(attacker, hit.model, weapon, source, hit.dealt, hit.hum, hit.raw)
+	local shoved = fireHit(attacker, hit.model, weapon, source, hit.dealt, hit.hum, hit.raw)
+	-- Hit reaction, prototype only: after the hooks, because one of them pushes the mob.
+	local left = hit.hum.Health
+	if isMob and directional ~= nil and directional.mobHit ~= nil and left > 0 and left < before then
+		local root = playerRoot(attacker)
+		tryFeedback(directional.mobHit, hit.model, root and root.Position, shoved)
+	end
 end
 
 -- The CombatResult of an accepted attack, for the attacker's feedback only. A hit names the victim and the outcome
@@ -346,14 +365,6 @@ end
 
 local function fireResult(player: Player, payload: { [string]: any })
 	Remotes.event("CombatResult"):FireClient(player, payload)
-end
-
--- Messages about an attack are feedback only: one that raises must not lose the damage decided before it.
-local function tryFeedback(send: (...any) -> (), ...: any)
-	local ok, err = pcall(send, ...)
-	if not ok then
-		warn("[Combat] feedback failed: " .. tostring(err))
-	end
 end
 
 -- Tells a living victim what became of a hit (IncomingDamage outcome) and where the attacker stands: feedback only. The
@@ -710,7 +721,7 @@ local function clearDraw(player: Player, reason: string, released: boolean?)
 end
 
 -- Ends an open draw and a pending directional swing from outside (the Port: an accepted dodge, the start of a healing
--- use). Costs nothing; nothing open = no effect.
+-- use, a stagger). Costs nothing; nothing open = no effect.
 function Combat.cancelDraw(player: Player, reason: string)
 	clearDraw(player, reason)
 	clearSwing(player)
@@ -1097,7 +1108,7 @@ end
 -- Both optional: `options.owns(player, itemId) -> boolean` = the inventory ledger check of bow and throw (must not
 -- yield; default Inventory.has; an error or anything but true refuses), `options.serverNow() -> number` =
 -- clock of the replicated draw attribute (bow only).
--- `options.directional = { rules, isDirectional, identity }` (see the top of the file) is the only way to create the
+-- `options.directional = { rules, isDirectional, identity, mobHit? }` (see the top of the file) is the only way to create the
 -- MeleeIntent remote; absent = off.
 function Combat.start(options: { [string]: any }?)
 	if started then
@@ -1145,8 +1156,9 @@ function Combat.start(options: { [string]: any }?)
 			type(given) == "table"
 				and type(given.rules) == "table"
 				and type(given.isDirectional) == "function"
-				and type(given.identity) == "function",
-			"Combat.start: options.directional must be { rules, isDirectional, identity }"
+				and type(given.identity) == "function"
+				and (given.mobHit == nil or type(given.mobHit) == "function"),
+			"Combat.start: options.directional must be { rules, isDirectional, identity, mobHit? }"
 		)
 		directional = given
 		Remotes.event("MeleeIntent").OnServerEvent:Connect(function(player, direction)

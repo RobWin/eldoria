@@ -39,6 +39,7 @@ local ELDORIA = {
 	"BlockRules",
 	"DirectionalMeleeConfig",
 	"DirectionalMeleeRules", -- after BlockRules, which it requires
+	"HitReaction",
 	"EquipmentCore",
 	"FirstSuccessConfig",
 }

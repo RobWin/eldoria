@@ -379,6 +379,8 @@ local expected = {
 	"tests/shared/BowRigs.luau",
 	"src/shared/Eldoria/DirectionalMeleeConfig.luau",
 	"src/shared/Eldoria/DirectionalMeleeRules.luau",
+	"src/shared/Eldoria/HitReaction.luau",
+	"tests/shared/HitReactionCases.luau",
 	"src/shared/Eldoria/DirectionIntent.luau",
 	"src/shared/Eldoria/DirectionalSwing.luau",
 	"src/shared/Eldoria/DirectionalPoseData.luau",
