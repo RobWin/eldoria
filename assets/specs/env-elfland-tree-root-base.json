@@ -3,12 +3,12 @@
   "category": "environment",
   "subcategory": "vegetation",
   "realm": "elf",
-  "description": "Giant tree root base: flared trunk foot with 11 twisting roots, a pointed door recess with lanterns and two steps, about 24 studs high and 60 wide.",
+  "description": "Giant tree root base: flared trunk foot with grooved two-tone bark, knots, buttress ribs, moss, 11 twisting roots with rootlets, a pointed door recess with lanterns and two steps, about 24 studs high and 60 wide.",
   "maxTriangles": 2200,
   "maxTrianglesPerMesh": 2200,
   "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
   "dimensions": [
-    59.05,
+    59.386,
     55.516,
     24.592
   ],
@@ -24,18 +24,18 @@
     {
       "name": "body",
       "object": "env-elfland-tree-root-base",
-      "triangles": 978,
+      "triangles": 1322,
       "materials": [
         "Elf | flat colour"
       ],
       "extentStuds": [
-        59.05,
+        59.386,
         55.516,
         24.592
       ],
       "boundsStuds": {
         "min": [
-          -29.765,
+          -30.101,
           -25.2,
           -0.592
         ],
@@ -161,5 +161,22 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
   "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload."
+  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload.",
+  "envelope": {
+    "limits": {
+      "maxVertexRadius": 31.2,
+      "maxZ": 24.0,
+      "stairQuadrantMaxRadius": 16.5,
+      "doorSectorMaxRadius": 26.1,
+      "roots90to180MaxZAboveR16": 8.2
+    },
+    "measured": {
+      "maxVertexRadius": 31.12,
+      "maxZ": 24.0,
+      "stairQuadrantMaxRadius": 16.495,
+      "doorSectorMaxRadius": 26.025,
+      "roots90to180MaxZAboveR16": 8.074
+    },
+    "basis": "limits measured on the geometry before the detail pass (2026-12-28), vertex based (part.faces), checked at generation"
+  }
 }

@@ -26,7 +26,7 @@ Preview renders (coloured, with a vertex-colour material) go to `%USERPROFILE%\D
 
 ## Conventions
 
-1 Blender unit = 1 stud, z up, front = -Y. Every mesh object <= 4000 triangles (ground tiles <= 500) and <= 64 studs per axis. Mesh objects per id: `<id>` (body), optional `<id>_Neon` (glowing parts, material name ends with `_Neon`) and `<id>_Water` (material ends with `_Water`; set it transparent in Studio). Walking surfaces of platforms, stairs and bridges are at z = 0 of the module (pivot on the surface). Collision proxies (Box, Wedge, Hull) are in the spec only.
+1 Blender unit = 1 stud, z up, front = -Y. Every mesh object <= 4000 triangles (ground tiles <= 500) and <= 64 studs per axis. Mesh objects per id: `<id>` (body), optional `<id>_Neon` (glowing parts, material name ends with `_Neon`) and `<id>_Water` (material ends with `_Water`; set it transparent in Studio; no module uses it any more, see Water rule). Walking surfaces of platforms, stairs and bridges are at z = 0 of the module (pivot on the surface). Collision proxies (Box, Wedge, Hull) are in the spec only.
 
 ## Snap rules
 
@@ -54,7 +54,7 @@ Triangles per mesh object (body+Neon+Water), size of the whole asset in studs.
 | `env-elfland-hollow-door` | 200+12 | 3.8 x 12.8 x 12.7 | 1 | Trunk door piece: pointed wooden frame with a dark hollow panel, gold studs and a lit leaf window, 6 studs wide and 12 high, to mount on a giant tree trunk at deck height. |
 | `env-elfland-lantern-hanging` | 132+12 | 2.4 x 2.4 x 8.3 | 1 | Hanging gold lantern on a chain, glowing glass, about 8 studs long. |
 | `env-elfland-lantern-post` | 158+12 | 3.2 x 3.2 x 13.5 | 0 | Ivory lantern post with gold collar and a warm glowing lantern, 14 studs high. |
-| `env-elfland-moon-pool` | 916+48+6 | 23.2 x 23.2 x 8.2 | 0 | Octagonal moon pool, 24 studs across, ivory rim with gold inlay, four moonstone lamps and a water surface. |
+| `env-elfland-moon-pool` | 916+48 | 23.2 x 23.2 x 8.2 | 0 | Octagonal moon pool, 24 studs across, ivory rim with gold inlay, four moonstone lamps and an empty basin (rim and floor only); the water is real animated water built in Studio from the spec field `water`. |
 | `env-elfland-moon-ruin-arch` | 288+96 | 19.0 x 12.4 x 17.7 | 0 | Ruined ivory arch with one broken pillar, fallen blocks, moss and a glowing crescent moon on a pedestal. |
 | `env-elfland-moon-shrine` | 360+44 | 17.7 x 17.7 x 11.6 | 0 | Round three-tier moon shrine, 18 studs across, ivory with gold ring, four posts with moonstones and a glowing moon crystal on a pedestal. |
 | `env-elfland-mound` | 138+40 | 27.4 x 26.6 x 7.6 | 0 | Low grassy mound, 27 studs across and 2.8 high, slopes about 20 degrees with a flat top, rocks at the foot, a small standing stone and two glowing mushrooms. |
@@ -74,29 +74,46 @@ Triangles per mesh object (body+Neon+Water), size of the whole asset in studs.
 | `env-elfland-rune-stone` | 52+72 | 7.3 x 5.0 x 11.0 | 0 | Standing stone, 11 studs high, with softly glowing runes on its front. |
 | `env-elfland-signpost` | 134 | 7.8 x 3.4 x 11.9 | 0 | Wooden signpost with two arrow boards and a gold leaf finial on a stone foot. |
 | `env-elfland-spirit-totem` | 330+72 | 12.1 x 6.8 x 25.8 | 0 | Carved wooden spirit totem on a stone plinth, 26 studs high: owl-like lower body with wings, leaf-eyed middle, antlered head with glowing teal eyes and a gold leaf crest. |
-| `env-elfland-spring-spout` | 380+12+102 | 11.8 x 24.3 x 11.2 | 0 | Ivory and gold spring: pedestal with a leaf spout, a falling water ribbon and a round basin. |
+| `env-elfland-spring-spout` | 380+12 | 11.8 x 24.3 x 11.2 | 0 | Ivory and gold spring: pedestal with a leaf spout and an empty octagonal basin (rim and floor only); the water and the fall are real animated water built in Studio from the spec field `water`. |
 | `env-elfland-stair-landing-end` | 528+24 | 12.4 x 6.9 x 14.2 | 1 | Stair landing that ends a stair run: 10 x 6 stud deck on a stone plinth with side curbs and railings, the far end is closed, lanterns on the far posts. |
 | `env-elfland-stair-spiral-quarter` | 776 | 26.3 x 26.3 x 14.6 | 3 | Quarter turn of a spiral stair around the trunk: 8 risers of 1 stud, 12 wide, outer railing; four make one full turn (32 studs). |
 | `env-elfland-stair-straight` | 504 | 12.4 x 16.5 x 13.8 | 2 | Straight stair, 10 wide, 8 risers of 1 stud (rises 8 over 16 studs), ivory risers, wooden treads, gold nosing and railings. |
 | `env-elfland-statue-warden` | 378+24 | 10.4 x 8.1 x 25.4 | 0 | Ivory stone statue of an elf warden (original figure) with spear, leaf shield and a leaf crest helm on a stone plinth, 25 studs high; mossy cloak and teal eyes. |
-| `env-elfland-tree-crown-blossom` | 1140 | 62.5 x 63.4 x 35.7 | 1 | Giant pale pink blossom crown with pink and lilac leaf blocks and small white petal cubes. |
-| `env-elfland-tree-crown-gold` | 732 | 61.4 x 61.7 x 35.8 | 1 | Giant golden-green crown, same shape as the green one with warm yellow-green leaf blocks. |
-| `env-elfland-tree-crown-green` | 732 | 62.0 x 62.4 x 35.5 | 1 | Giant green crown: stepped layers of leaf blocks about 62 studs wide and 34 high. |
-| `env-elfland-tree-crown-lobe-blossom` | 816 | 39.4 x 38.7 x 21.8 | 1 | Smaller pink blossom lobe (about 38 studs). |
-| `env-elfland-tree-crown-lobe-gold` | 624 | 37.7 x 38.7 x 21.7 | 1 | Smaller golden-green leaf lobe (about 38 studs). |
-| `env-elfland-tree-crown-lobe-green` | 624 | 37.4 x 40.0 x 21.9 | 1 | Smaller green leaf lobe (about 38 studs) for limb tips and for widening a canopy. |
-| `env-elfland-tree-fork-top` | 412 | 33.0 x 33.0 x 24.7 | 2 | Giant tree fork: the trunk splits into three limbs and a flat crown seat, 24 studs high. |
-| `env-elfland-tree-limb-a` | 156 | 41.5 x 16.7 x 13.3 | 2 | Heavy horizontal limb, about 46 studs, whose tip carries a deck-32 support point. |
-| `env-elfland-tree-limb-b` | 148 | 42.3 x 27.0 x 28.3 | 2 | Rising limb, 34 studs, with a side twig; its tip takes a crown lobe. |
-| `env-elfland-tree-root-base` | 978+24 | 59.0 x 55.5 x 24.6 | 1 | Giant tree root base: flared trunk foot with 11 twisting roots, a pointed door recess with lanterns and two steps, about 24 studs high and 60 wide. |
-| `env-elfland-tree-trunk-a` | 284 | 30.3 x 30.4 x 32.0 | 6 | Giant tree trunk segment A: 32 studs of twisted bark with plates and a burl, 28 studs across; stacks on the 8 stud grid. |
-| `env-elfland-tree-trunk-b` | 284 | 29.8 x 30.4 x 32.0 | 6 | Giant tree trunk segment B: 32 studs, twists the other way than A so stacked trunks look grown rather than extruded. |
+| `env-elfland-tree-crown-blossom` | 1740 | 62.5 x 63.2 x 35.8 | 1 | Giant pale pink blossom crown with pink and lilac leaf blocks and small white petal cubes. |
+| `env-elfland-tree-crown-gold` | 1452 | 61.3 x 61.8 x 35.5 | 1 | Giant golden-green crown, same shape as the green one with warm yellow-green leaf blocks. |
+| `env-elfland-tree-crown-green` | 1452 | 61.8 x 63.2 x 35.5 | 1 | Giant green crown: stepped layers of leaf blocks with lighter top leaves, gap-filling cubes and a few hanging tufts, about 62 studs wide and 34 high. |
+| `env-elfland-tree-crown-lobe-blossom` | 960 | 39.4 x 38.7 x 22.3 | 1 | Smaller pink blossom lobe (about 38 studs). |
+| `env-elfland-tree-crown-lobe-gold` | 864 | 37.7 x 38.2 x 22.1 | 1 | Smaller golden-green leaf lobe (about 38 studs). |
+| `env-elfland-tree-crown-lobe-green` | 864 | 37.4 x 40.0 x 22.6 | 1 | Smaller green leaf lobe (about 38 studs) for limb tips and for widening a canopy. |
+| `env-elfland-tree-fork-top` | 1024 | 33.7 x 33.3 x 24.7 | 2 | Giant tree fork: the trunk splits into three grooved limbs with cut branch stubs, buttress ribs and moss, and a flat crown seat, 24 studs high. |
+| `env-elfland-tree-limb-a` | 386 | 41.5 x 16.7 x 13.3 | 2 | Heavy horizontal limb, about 46 studs, grooved two-tone bark with knots, moss and a hanging vine, whose tip carries a deck-32 support point. |
+| `env-elfland-tree-limb-b` | 376 | 42.3 x 27.0 x 28.3 | 2 | Rising limb, 34 studs, grooved bark with knots and moss, two cut-end twigs and a stub; its tip takes a crown lobe. |
+| `env-elfland-tree-root-base` | 1322+24 | 59.4 x 55.5 x 24.6 | 1 | Giant tree root base: flared trunk foot with grooved two-tone bark, knots, buttress ribs, moss, 11 twisting roots with rootlets, a pointed door recess with lanterns and two steps, about 24 studs high and 60 wide. |
+| `env-elfland-tree-trunk-a` | 836 | 29.9 x 30.4 x 32.0 | 6 | Giant tree trunk segment A: 32 studs of twisted bark with inward grooves, light and dark bark faces, knots, plates, moss patches and hanging vines, 28 studs across; stacks on the 8 stud grid. |
+| `env-elfland-tree-trunk-b` | 836 | 29.8 x 30.4 x 32.0 | 6 | Giant tree trunk segment B: 32 studs with the same grooved bark, knots, moss and vines, twists the other way than A so stacked trunks look grown rather than extruded. |
 | `env-elfland-vine-hanging` | 432 | 5.9 x 4.9 x 24.8 | 0 | Hanging vine, 24 studs long, with leaf plates and a few pink buds. |
 | `env-elfland-walkway-straight-16` | 840 | 12.9 x 17.1 x 7.0 | 2 | Straight 16 stud wooden walkway, 10 wide, with ivory side beams, gold trim and railings on both sides. |
 
 Batch 2 sockets: `hollow-door` and `hanger` mount on a trunk `trunk-deck` socket (type `trunk-mount`, as limbs do); `bridge-portal` and `stair-landing-end` use `walk-end`; `garden-bed` has two `bed-end` sockets (new type, mates itself, beds chain 16 studs apart); `hanger` has three `hang-seat` sockets (new type) that mate with the existing `hang-mount` of `lantern-hanging` (axis z). `stair-landing-end` has no `stair` key (it is a flat landing). `mound` is category `rock`, walkable (ramp path, slope about 20 degrees) and needs `grounded` in a layout. `hollow-door` reaches only x = 15.4 from the trunk axis so it fits inside the inner walking line (r = 16) of a ring platform; its recess is decoration, not a passage.
 
 Sample layout additions (batch 2): a bridge-portal at the free ring edge of tree A, a landing - straight stair - landing run at (60..82, -30), a hanger on tree A with three hanging lanterns, a hollow-door on the ring of tree D, a gate-arch on the path, two garden beds chained, a mound, and spirit-totem, moon-shrine, moon-ruin-arch, fairy-ring and statue-warden as free standing pieces.
+
+## Giant tree detail pass (2026-12-28)
+
+Trunks, fork, limbs, root base and crowns got blocky bark and leaf detail without moving any id, socket, joint or walk path. The limits below were measured on the geometry before the pass (max over vertices of `part.faces`), are written into each spec as `envelope` (limits, measured values) and hard-fail in `elfland_kit.py main()`; `tests/elfland.test.mjs` asserts them.
+
+| Module | Detail | Envelope limit |
+| --- | --- | --- |
+| trunk-a, trunk-b | calm brown bark: inward grooves on the same sides of every ring (continuous vertical ridges, one tone per ridge column), knots, plates, moss patches, hanging vines; no taper | vertex radius <= 15.7 at every z (measured max 15.59 before), end rings at z = 0 and 32 identical to the canonical ring, z 0..32 |
+| fork-top | grooved arms and ring, buttress ribs, cut branch stubs, moss | vertex radius <= 17.6, z <= 24.7 (as before), bottom ring canonical |
+| limb-a | grooved two-tone limb, knots, moss on the sides, hanging vine below | nothing above z = 6.9 (today measured 6.896; LIMB_TIP_Z is 6.5) |
+| limb-b | grooved limbs, cut-end twigs, knots, moss, one stub | z <= 21.7, |y| <= 13.5, x <= 45.6 |
+| root-base | grooved foot, two-tone bark, knots, buttress ribs, moss on roots, rootlets | stair quadrant 0..90 degrees: radius <= 16.5; door sector 240..300 degrees: radius <= 26.1; roots at 90..180 degrees stay at z <= 8.2 where r > 16 (below the stair treads from z = 9) |
+| crowns, lobes | lighter top leaves, gap-filling cubes, a few hanging tufts (budget aware) | width <= 64, underside not lower than before (green -1.557, gold -1.531, blossom -1.558, lobes -0.985, -0.98, -0.965), top at most 0.8 above the old top |
+
+Bark rule (polish 2): the bark of trunks, fork, limbs and root base must read as continuous vertical ridges in a calm brown, never as a diamond chequerboard. Groove side indices are the same on every ring (`groove_rings` with a constant shift; one groove set in `grooved_sweep`), ridge faces take one tone per column, no random pale patches; knots and a few moss patches stay. `grooved_sweep` still draws its random numbers by the OLD alternating groove mask, so plates, moss and vines keep their positions. In the root base only sides 10, 14 and 22 are grooved, outside the door sector and the stair quadrant.
+
+Triangle budgets are unchanged (trunks 836/900, fork 1024/1200, limbs 386 and 376, root 1322+24, crowns 1452/1500, blossom 1740/1800, lobes 864/900 and 960/1000). Weak points: bark grooves are shallow (<= 1.5 studs) and read mainly through colour; the crowns are still cube piles; owner review of the look against the design sheet is pending.
 
 ## Old models and their replacements
 
@@ -188,7 +205,13 @@ Without a folder or file the script prints a warning and skips those pieces; all
 ## Checks
 
 - `elfland_walkcheck.py` casts rays on the walking surfaces of every module and, with `--layout`, of the assembled settlement: gaps, rise per step, ramp slope, deck flatness, headroom, walk-under clearance. All rays use one merged tree in world space. `--self-test` must reject a too high riser, a missing tread, low ceilings and a moved stair whose world matrix is ignored.
-- `elfland_facecheck.py` looks at all ids: no back side of a face may be visible from outside, and no two faces that look the same way may overlap in one plane. Open sheets (water surfaces) and flat inlays (gold lines, leaf flecks) must be visible from their intended side instead. `--self-test` must reject a flipped face, a flipped sheet, a flipped inlay and a coplanar pair.
+- `elfland_facecheck.py` looks at all ids: no back side of a face may be visible from outside, and no two faces that look the same way may overlap in one plane. Open sheets (none in the kit any more, `OPEN` is empty; the self-test registers a private sheet) and flat inlays (gold lines, leaf flecks) must be visible from their intended side instead. `--self-test` must reject a flipped face, a flipped sheet, a flipped inlay and a coplanar pair.
+
+## Water rule
+
+Owner rule: ponds and falls must be real, enterable, animated water; no solid water plates. `env-elfland-moon-pool` and `env-elfland-spring-spout` therefore have no `_Water` mesh and no stream mesh: rim and basin floor only. Their spec field `water` holds the basin volume (octagon: centre, circumradius, yaw, floor z, surface z, depth; z relative to the pivot) and, for the spout, the fall (start and end point, half widths); the sidecar only points to it. Collision is the floor (0.3 high) plus eight rim boxes, so the basin interior is open. `elfland_scene.py` draws a scene-only placeholder slab from the spec volume (not part of any module, not exported). Building the real water in Studio is not done; the `_Water` convention stays in `elfland_geo.py` for future modules.
+
+UNVERIFIED in Studio: whether Terrain water fits (voxels are 4 studs, the pool is about 1.1 studs deep, the basin 1.2 studs and the spout rim 1.2 studs wide). It may need a water part, a deeper basin or a different approach.
 
 ## Pending and decisions
 
@@ -206,4 +229,4 @@ Without a folder or file the script prints a warning and skips those pieces; all
 - Ring platforms stay open between 30 and 60 degrees. Openings without a bridge or walkway need `platform-railing-gate`, which is an OPEN gate and does not stop a fall.
 - Leaf masses, roots and bark are plain blocks; the design sheet shows rounder leaves and finer ornaments (curved arches, crescent moon).
 - The forest between the giant trees uses only two normal tree models, and both come from another kit. The huts are placeholders.
-- Vertex colours, `_Neon` / `_Water` materials and scale are unverified in Studio.
+- Vertex colours, `_Neon` materials and scale are unverified in Studio.

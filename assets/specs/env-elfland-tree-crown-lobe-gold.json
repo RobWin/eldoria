@@ -8,9 +8,9 @@
   "maxTrianglesPerMesh": 900,
   "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
   "dimensions": [
-    37.693,
-    38.652,
-    21.7
+    37.701,
+    38.178,
+    22.14
   ],
   "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
   "scale": {
@@ -24,25 +24,25 @@
     {
       "name": "body",
       "object": "env-elfland-tree-crown-lobe-gold",
-      "triangles": 624,
+      "triangles": 864,
       "materials": [
         "Elf | flat colour"
       ],
       "extentStuds": [
-        37.693,
-        38.652,
-        21.7
+        37.701,
+        38.178,
+        22.14
       ],
       "boundsStuds": {
         "min": [
-          -18.99,
-          -19.799,
+          -18.985,
+          -19.542,
           -0.98
         ],
         "max": [
-          18.702,
-          18.852,
-          20.72
+          18.716,
+          18.636,
+          21.16
         ]
       }
     }
@@ -85,5 +85,18 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
   "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload."
+  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload.",
+  "envelope": {
+    "limits": {
+      "minZ": -0.98,
+      "maxZ": 21.52,
+      "maxExtentXY": 64.0
+    },
+    "measured": {
+      "minZ": -0.98,
+      "maxZ": 21.16,
+      "maxExtentXY": 38.178
+    },
+    "basis": "limits measured on the geometry before the detail pass (2026-12-28), vertex based (part.faces), checked at generation"
+  }
 }

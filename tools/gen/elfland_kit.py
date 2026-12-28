@@ -153,6 +153,202 @@ def plates(part, rng, z0, z1, n, cols_list, ao=None, avoid=None, rmid=TR - 0.1):
         obox(part, c, (1.0, w / 2, h / 2), rz(a), cols_list[k % len(cols_list)], tint=rng.uniform(0.95, 1.08), taper=0.85, ao=ao)
 
 
+# ------------------------------------------------------------------ tree-only detail helpers (bark grooves, knots, moss, vines)
+BARK_DD = ("#6E4023", "#83502D", "#4A2A16")       # groove faces
+BARK_HI = ("#C48A58", "#DBA372", "#9A6A40")       # lit ridge faces
+BARK_PALE = ("#C9A47A", "#DDBB90", "#A68260")     # worn / lichen patches
+VINE = ("#3F8A2A", "#5FB038", "#2E651E")
+VINE_L = ("#5EA83A", "#86CC48", "#438A2A")
+CUT = ("#E3C48E", "#F0D8A8", "#B79A68")           # pale cut face of a branch stub
+LEAF_HI = ("#86CC48", "#B4EC5E", "#5FA832")       # lighter top leaves
+GOLD_HI = ("#E3D655", "#FBF08A", "#B9AC38")
+BLOSSOM_HI = ("#FFD6EA", "#FFF0F7", "#E4B0CB")
+CAP_MAX_R = 15.6             # trunk features never reach beyond this radius (envelope limit is 15.7)
+
+
+def poly_radius(pts, a):
+    """Distance from the origin to the 2D polygon boundary along angle a (origin inside)."""
+    ca, sa = math.cos(a), math.sin(a)
+    best = 0.0
+    n = len(pts)
+    for i in range(n):
+        p, q = pts[i], pts[(i + 1) % n]
+        ex, ey = q.x - p.x, q.y - p.y
+        den = ca * ey - sa * ex
+        if abs(den) < 1e-9:
+            continue
+        t = (p.x * ey - p.y * ex) / den
+        s = (p.x * sa - p.y * ca) / den
+        if t > 0 and -1e-6 <= s <= 1 + 1e-6:
+            best = max(best, t)
+    return best
+
+
+def surf_radius(rings, z, deg):
+    """Radius of the banded surface at height z and angle deg (rings are lists of Vectors at constant z)."""
+    a = math.radians(deg)
+    for k in range(len(rings) - 1):
+        z0, z1 = rings[k][0].z, rings[k + 1][0].z
+        if z0 - 1e-9 <= z <= z1 + 1e-9:
+            f = (z - z0) / max(z1 - z0, 1e-9)
+            return poly_radius(rings[k], a) * (1 - f) + poly_radius(rings[k + 1], a) * f
+    return poly_radius(rings[-1], a)
+
+
+def bark_bands(part, rings, rng, groove=None, skip=(), ao=None, tcol=BARK_D, caps=(True, True)):
+    """Banded bark: groove vertices (set of (ring, side)) give dark faces; every ridge column has ONE tone (by side index only, so the
+    ridges run unbroken from ring to ring). The old per-face random draws are still taken, so every later draw of the builders stays put."""
+    groove = groove or set()
+    n = len(rings[0])
+    for b in range(len(rings) - 1):
+        a, c = rings[b], rings[b + 1]
+        h = Vector((0, 0, (a[0].z + c[0].z) / 2))
+        for i in range(n):
+            if (b, i) in skip:
+                continue
+            j = (i + 1) % n
+            g = any(v in groove for v in ((b, i), (b, j), (b + 1, i), (b + 1, j)))
+            rng.random()
+            rng.uniform(0.97, 1.03)
+            cols = BARK_DD if g else (BARK_L if (i // 2) % 2 else BARK)
+            part.poly([a[i], a[j], c[j], c[i]], cols, h, ao, (0.95, 1.04)[i % 2])
+    if caps[0]:
+        part.poly(rings[0], BARK, Vector((0, 0, rings[0][0].z + 1)), ao, 1.0)
+    if caps[1]:
+        part.poly(rings[-1], tcol, Vector((0, 0, rings[-1][0].z - 1)), ao, 1.0)
+
+
+def groove_rings(rings, depth, shift_fn, fade_fn=None, allow=None):
+    """Pull groove vertices inward. Returns the set of (ring, side) that were moved; end rings (index 0 and -1) never move."""
+    moved = set()
+    for k in range(1, len(rings) - 1):
+        z = rings[k][0].z
+        f = fade_fn(z) if fade_fn else 1.0
+        for i, q in enumerate(rings[k]):
+            if allow is not None and i not in allow:
+                continue
+            if (i + shift_fn(k)) % 4 == 0 and i % 2 == 0:
+                ln = math.hypot(q.x, q.y)
+                s_ = max(ln - depth * f, 1.0) / ln
+                q.x, q.y = q.x * s_, q.y * s_
+                moved.add((k, i))
+    return moved
+
+
+def surf_box(part, rings, deg, z, depth, w, h, cols, out=0.5, cap=None, taper=0.85, tint=1.0, ao=None):
+    """Box on the banded surface: its outer face sits `out` above the local surface (capped at `cap` radius), radial axis = x."""
+    sr = surf_radius(rings, z, deg)
+    outer = sr + out if cap is None else min(sr + out, cap)
+    depth += 1.6                 # the back of the box sits inside the trunk, so no back face shows through a groove
+    rc = outer - depth / 2
+    ar = math.radians(deg)
+    obox(part, Vector((math.cos(ar) * rc, math.sin(ar) * rc, z)), (depth / 2, w / 2, h / 2), rz(deg), cols, tint=tint, taper=taper, ao=ao)
+
+
+def bark_knot(part, rings, deg, z, size, cap=None, out=0.8):
+    surf_box(part, rings, deg, z, 1.4, size, size * 1.2, BARK_HI, out=out, cap=cap, taper=0.8)
+    surf_box(part, rings, deg, z + size * 0.05, 1.0, size * 0.42, size * 0.55, DARK, out=out + 0.12, cap=None if cap is None else cap + 0.05, taper=0.9)
+
+
+def moss_patch(part, rings, rng, deg, z, w, h, cap=None):
+    surf_box(part, rings, deg, z, 0.7, w, h, MOSS, out=0.5, cap=cap, taper=0.9, tint=rng.uniform(0.95, 1.1))
+    surf_box(part, rings, deg + rng.uniform(-3, 3), z + h * 0.62, 0.6, w * 0.5, h * 0.4, MOSS_D, out=0.65, cap=None if cap is None else cap + 0.05, taper=0.9)
+    surf_box(part, rings, deg + w * 0.45 / 1.2, z - h * 0.55, 0.5, w * 0.28, h * 0.45, MOSS_D, out=0.45, cap=cap, taper=0.9)
+
+
+def vine(part, rings, rng, deg, z_top, length, cap=None):
+    """Hanging vine: a thin square chain that follows the surface, with leaf cubes beside it."""
+    n = 5
+    pts = []
+    for k in range(n):
+        z = z_top - length * k / (n - 1)
+        d = deg + 2.2 * math.sin(k * 1.3)
+        sr = surf_radius(rings, z, d) + 0.25
+        if cap is not None:
+            sr = min(sr, cap - 0.3)
+        ar = math.radians(d)
+        pts.append(Vector((math.cos(ar) * sr, math.sin(ar) * sr, z)))
+    for k in range(n - 1):       # stem as radial boxes buried 1 stud in the trunk, so no back face shows through a groove
+        q0, q1 = pts[k], pts[k + 1]
+        dg = math.degrees(math.atan2((q0.y + q1.y) / 2, (q0.x + q1.x) / 2))
+        rr = math.hypot((q0.x + q1.x) / 2, (q0.y + q1.y) / 2) - 0.8
+        ar = math.radians(dg)
+        obox(part, Vector((math.cos(ar) * rr, math.sin(ar) * rr, (q0.z + q1.z) / 2)), (1.0, 0.3, abs(q0.z - q1.z) / 2 + 0.05), rz(dg), VINE)
+    for k in (1, 2, 3):
+        q = pts[k]
+        ar = math.radians(deg + (1 if k % 2 else -1) * 2.6)
+        sr = min(math.hypot(q.x, q.y) + 0.15, (cap or 99) - 0.2) - 0.8       # leaf cube buried 1 stud in the trunk, outer face 0.2 above the surface
+        obox(part, Vector((math.cos(ar) * sr, math.sin(ar) * sr, q.z)), (1.0, 0.7, 0.6), rz(deg + (1 if k % 2 else -1) * 2.6), VINE_L, taper=0.85)
+
+
+def ring_profile(z, mids, sign):
+    """(r, yaw, off, ridge) of the twisted trunk at height z: linear between the canonical end rings and the three mid rings."""
+    knots = [(0.0, CANON)] + [(GRID * (i + 1), m) for i, m in enumerate(mids)] + [(float(SEG_H), CANON)]
+    for k in range(len(knots) - 1):
+        (z0, p0), (z1, p1) = knots[k], knots[k + 1]
+        if z0 - 1e-9 <= z <= z1 + 1e-9:
+            f = (z - z0) / (z1 - z0)
+            return (p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f, (p0[2][0] + (p1[2][0] - p0[2][0]) * f, p0[2][1] + (p1[2][1] - p0[2][1]) * f),
+                    p0[3] + (p1[3] - p0[3]) * f)
+    raise ValueError(z)
+
+
+def grooved_sweep(part, pts, radii, cols, rng, sides=8, rot=math.pi / 8, groove_sets=((2, 5), (3, 6)), depth=0.2, cut=None, tints=None, up=Vector((0, 0, 1))):
+    """Sweep whose cross-section has inward groove corners (radius x (1 - depth)), shifting every two segments; the vertices next to the
+    top face (0 and sides-1) never move, so the top of the tube stays where the plain sweep puts it. Faces next to a groove are dark.
+    ONE groove set (groove_sets[0]) runs along the whole sweep, so the ridges are continuous. The old alternating sets only decide whether
+    a face draws from rng (as before), so everything built after the sweep keeps its random stream."""
+    pts = [Vector(p) for p in pts]
+    rings, moved, moved_old = [], [], []
+    for ri, (p, (t, nn, bb), r) in enumerate(zip(pts, G._frames(pts, up), radii)):
+        inner = 0 < ri < len(pts) - 1
+        gs = groove_sets[0] if inner else ()
+        pr = []
+        for k in range(sides):
+            a = rot + 2 * math.pi * k / sides
+            rr = r * (1 - depth) if k in gs else r
+            pr.append(p + nn * math.cos(a) * rr + bb * math.sin(a) * rr)
+        rings.append(pr)
+        moved.append(set(gs))
+        moved_old.append(set(groove_sets[(ri // 2) % len(groove_sets)]) if inner else set())
+    for i in range(len(rings) - 1):
+        h = (pts[i] + pts[i + 1]) / 2
+        for k in range(sides):
+            j = (k + 1) % sides
+            g = k in moved[i] or j in moved[i] or k in moved[i + 1] or j in moved[i + 1]
+            g_old = k in moved_old[i] or j in moved_old[i] or k in moved_old[i + 1] or j in moved_old[i + 1]
+            if not g_old:
+                rng.random()         # the old pale-patch draw
+            c = BARK_DD if g else cols
+            part.poly([rings[i][k], rings[i][j], rings[i + 1][j], rings[i + 1][k]], c, h, None, (tints[i] if tints else 1.0) * (0.95, 1.05)[k % 2])
+    part.poly(rings[0], cols, pts[1], None, 1.0)
+    if cut:
+        part.poly(rings[-1], cut, pts[-2], None, 1.0)
+    else:
+        part.poly(rings[-1], cols, pts[-2], None, 1.0)
+    return rings
+
+
+def refine(pts, radii, n):
+    """Subdivide a polyline n times (midpoints), radii interpolated; shape unchanged."""
+    for _ in range(n):
+        np_, nr = [], []
+        for i in range(len(pts) - 1):
+            np_ += [pts[i], (pts[i] + pts[i + 1]) / 2]
+            nr += [radii[i], (radii[i] + radii[i + 1]) / 2]
+        np_.append(pts[-1])
+        nr.append(radii[-1])
+        pts, radii = np_, nr
+    return pts, radii
+
+
+def stub(part, base, direction, length, r0, rng, cols=BARK_L):
+    """Cut-off branch stub: short grooved cone with a pale cut face."""
+    d = Vector(direction).normalized()
+    pts = [Vector(base), Vector(base) + d * length * 0.5, Vector(base) + d * length]
+    grooved_sweep(part, pts, [r0, r0 * 0.88, r0 * 0.78], cols, rng, groove_sets=((2, 5),), depth=0.18, cut=CUT, tints=[1.0, 1.0])
+
+
 # ------------------------------------------------------------------ a) giant tree
 def build_root_base(rng):
     b = Build()
@@ -171,7 +367,13 @@ def build_root_base(rng):
             s_ = tgt / ln
             q.x, q.y = q.x * s_, q.y * s_
     door = {(0, 17), (0, 18), (1, 17), (1, 18)}
-    bands(p, rings, BARK, rng, skip=door, ao=ao)
+    # inward bark grooves only outside the free sectors (door 240..300 degrees, stair quadrant 0..90 degrees); own random stream, so the
+    # roots below keep their old positions
+    r2 = random.Random(2011)
+    groove = groove_rings(rings, 1.6, lambda k: 2, allow={8, 9, 10, 11, 12, 13, 14, 15, 21, 22})      # constant shift: sides 10, 14 and 22 stay grooved on every ring
+    bark_bands(p, rings, r2, groove=groove, skip=door, ao=ao)
+    for _ in range(92):       # the plain bands used to draw one tint per face (4 bands x 24 sides - 4 door faces): same draws keep the roots where they were
+        rng.uniform(0.97, 1.03)
     A0, B0, A1, B1 = rings[0][17], rings[0][19], rings[2][17], rings[2][19]
     # recess: back wall, jambs, ceiling, floor (hints sit on the solid side so the normals face the cavity)
     BX, BY, FZ = 3.4, -9.5, 0.35
@@ -232,6 +434,9 @@ def build_root_base(rng):
             pts.append(q)
             rad.append(r_)
         sweep(p, pts, rad, (BARK_D, BARK)[i % 2], sides=4, ao=ao, tints=[rng.uniform(0.92, 1.08) for _ in pts])
+        q4 = pts[4]
+        if 100 <= math.degrees(math.atan2(q4.y, q4.x)) % 360 <= 340:       # keep the free sectors free
+            obox(p, Vector((q4.x, q4.y, q4.z + rad[4] - 0.15)), (1.9, rad[4] * 0.9, 0.4), rz(a), (MOSS, MOSS_D)[i % 2], tint=r2.uniform(0.95, 1.1), taper=0.85)
     for i, a in enumerate((117, 151, 185, 222, 337)):
         a += rng.uniform(-3, 3)
         ar = math.radians(a)
@@ -240,6 +445,20 @@ def build_root_base(rng):
         pts = [d * 15 + Vector((0, 0, 5.5)), d * 19 + side * 1.2 + Vector((0, 0, 3.0)), d * 23 + side * 2.0 + Vector((0, 0, 1.6)), d * 27 + side * 0.8 + Vector((0, 0, 1.0))]
         k_ = 0.75 if a < 180 else 1.0
         sweep(p, [Vector((q.x, q.y, max(q.z * k_, r_ * k_ + 0.05))) for q, r_ in zip(pts, (3.0, 2.3, 1.7, 1.1))], [3.0 * k_, 2.3 * k_, 1.7 * k_, 1.1 * k_], BARK_L, sides=4, ao=ao)
+    # knots on the foot, buttress ribs and low rootlets, all in the allowed sectors (105..235 and 305..355 degrees)
+    for dg, z in ((126, 5.5), (214, 7.0), (330, 8.0)):
+        bark_knot(p, rings, dg + r2.uniform(-4, 4), z, 3.4, out=0.9)
+    for dg in (108, 142, 176, 232, 315):
+        ar = math.radians(dg + r2.uniform(-3, 3))
+        obox(p, Vector((math.cos(ar) * 14.8, math.sin(ar) * 14.8, 4.7)), (2.6, 1.8, 4.3), rz(math.degrees(ar)), BARK_HI, taper=0.45, ao=ao, tint=r2.uniform(0.97, 1.05))
+    for i, a in enumerate((118, 152, 188, 214, 334)):
+        a += r2.uniform(-3, 3)
+        ar = math.radians(a)
+        d = Vector((math.cos(ar), math.sin(ar), 0))
+        side = Vector((-d.y, d.x, 0))
+        sg = 1 if i % 2 else -1
+        pts = [d * 20.5 + Vector((0, 0, 2.6)), d * 24.5 + side * sg * 1.2 + Vector((0, 0, 1.9)), d * 27.0 + side * sg * 2.2 + Vector((0, 0, 1.3)), d * 29.8 + side * sg * 3.0 + Vector((0, 0, 0.9))]
+        sweep(p, [Vector((q.x, q.y, max(q.z, r_ + 0.05))) for q, r_ in zip(pts, (1.4, 1.1, 0.85, 0.6))], [1.4, 1.1, 0.85, 0.6], BARK_HI, sides=4, ao=ao)
     b.socket("top", "trunk-top", (0, 0, ROOT_H), axis="z")
     b.proxy("Hull", "trunk", [2 * TR, 2 * TR, ROOT_H], [0, 0, ROOT_H / 2])
     b.extra["collisionNote"] = "trunk-only hull proxy; the roots, moss and the door recess are visible but NOT collidable (CanCollide false); the door recess is decoration, not an interior"
@@ -249,15 +468,26 @@ def build_root_base(rng):
 def twisted_trunk(rng, sign):
     b = Build()
     p = b.body
-    ao = ao_ground(0.0, 1.0)
     # widest point stays inside r = 15.7: the inner walking line of ring platforms and spiral stairs is at r = 16
     mids = [(14.4, 0.14 * sign, (0.5 * sign, 0.2), 0.6), (13.0, 0.30 * sign, (1.2 * sign, -0.4), 0.5), (14.3, 0.16 * sign, (0.4 * sign, -0.5), 0.6)]
-    rings = [trunk_ring(0, *CANON[:1], *CANON[1:])] + [trunk_ring(GRID * (i + 1), *m) for i, m in enumerate(mids)] + [trunk_ring(SEG_H, *CANON[:1], *CANON[1:])]
-    bands(p, rings, (BARK, BARK_L)[0 if sign > 0 else 1], rng, ao=None, caps=(True, True))
-    plates(p, rng, 0, SEG_H, 3, (BARK_L, BARK_D, BARK))
-    # a burl and a pale scar
-    a = math.radians(rng.uniform(0, 360))
-    obox(p, Vector((math.cos(a) * 14.3, math.sin(a) * 14.3, 15.5)), (1.0, 3.0, 3.4), rz(math.degrees(a)), BARK_D, taper=0.8)
+    zs = [0, 4, 8, 12, 16, 20, 24, 28, SEG_H]
+    rings = [trunk_ring(z, *ring_profile(z, mids, sign)) for z in zs]
+    rings[0] = trunk_ring(0, *CANON[:1], *CANON[1:])           # canonical end rings: untouched, so stacked trunks meet without a seam
+    rings[-1] = trunk_ring(SEG_H, *CANON[:1], *CANON[1:])
+    # inward bark grooves on the same sides of every ring: continuous vertical ridges (no staggering)
+    depth = 1.5 if sign > 0 else 1.3
+    moved = groove_rings(rings, depth, lambda k: 0, lambda z: min(1.0, z / 4.0, (SEG_H - z) / 4.0))
+    bark_bands(p, rings, rng, groove=moved, tcol=BARK_D)
+    # knots, worn plates, moss patches and hanging vines sit on the surface; none reaches beyond CAP_MAX_R, none near the stack planes
+    kz = [(11.0, 40), (21.5, 215)] if sign > 0 else [(10.0, 130), (22.0, 305)]
+    for z, d in kz:
+        bark_knot(p, rings, d + rng.uniform(-6, 6), z, rng.uniform(3.0, 3.8), cap=CAP_MAX_R)
+    for k in range(4):
+        surf_box(p, rings, rng.uniform(0, 360), rng.uniform(5.0, 27.0), 1.0, rng.uniform(2.6, 4.4), rng.uniform(4.0, 7.0), (BARK_L, BARK_D, BARK_PALE)[k % 3], out=0.6, cap=CAP_MAX_R, taper=0.85, tint=rng.uniform(0.95, 1.08))
+    for z, d in (((8.0, 300), (19.0, 95), (25.5, 200), (14.5, 150)) if sign > 0 else ((6.5, 20), (17.0, 250), (24.0, 85), (12.0, 330))):
+        moss_patch(p, rings, rng, d + rng.uniform(-8, 8), z, rng.uniform(3.4, 5.0), rng.uniform(2.4, 3.6), cap=CAP_MAX_R)
+    for z, d in (((27.0, 345), (26.0, 120)) if sign > 0 else ((27.0, 165), (26.0, 60))):
+        vine(p, rings, rng, d + rng.uniform(-6, 6), z, rng.uniform(9.0, 12.0), cap=CAP_MAX_R)
     b.socket("bottom", "trunk-bottom", (0, 0, 0), axis="z")
     b.socket("top", "trunk-top", (0, 0, SEG_H), axis="z")
     for k in range(0, SEG_H // GRID):
@@ -277,19 +507,53 @@ def build_trunk_b(rng):
 def build_fork_top(rng):
     b = Build()
     p = b.body
-    rings = [trunk_ring(0, *CANON[:1], *CANON[1:]), trunk_ring(6, 15.2, 0.05, (0.3, 0.0), 0.9), trunk_ring(12, 15.0, 0.1, (0.0, 0.0), 0.7)]
-    bands(p, rings, BARK, rng, caps=(True, True), top_cols=BARK_D)
+    zs = [(0, CANON[0], CANON[1], CANON[2], CANON[3]), (3, 15.0, 0.02, (0.15, 0.0), 0.8), (6, 15.2, 0.05, (0.3, 0.0), 0.9), (9, 15.1, 0.08, (0.15, 0.0), 0.8), (12, 15.0, 0.1, (0.0, 0.0), 0.7)]
+    rings = [trunk_ring(z, r, yaw, off, rg) for z, r, yaw, off, rg in zs]
+    moved = groove_rings(rings, 1.3, lambda k: 0, lambda z: min(1.0, z / 3.0))
+    bark_bands(p, rings, rng, groove=moved, tcol=BARK_D)
     column(p, 0, 0, 11.0, FORK_H, 9.6, 9.0, 12, BARK_D)
+    arms = []
     for k in range(3):
         a = math.radians(90 + 120 * k + 18)
         d = Vector((math.cos(a), math.sin(a), 0))
         pts = [d * 3 + Vector((0, 0, 7)), d * 8 + Vector((0, 0, 13)), d * 11 + Vector((0, 0, 19)), d * 11.6 + Vector((0, 0, FORK_H))]
-        sweep(p, pts, [8.0, 7.4, 6.7, 6.3], (BARK, BARK_L, BARK_D)[k], sides=8, rot=math.pi / 8, tints=[1.0, rng.uniform(0.95, 1.05), 1.0])
+        radii = [8.0, 7.4, 6.7, 6.3]
+        pts, radii = refine(pts, radii, 1)
+        grooved_sweep(p, pts, radii, (BARK, BARK_L, BARK_D)[k], rng, sides=8, rot=math.pi / 8, groove_sets=((2, 5), (3, 6)), depth=0.14)
+        arms.append((a, d, pts, radii))
+    # buttress ribs between the arms: wedges that taper upwards into the fork
+    for k in range(3):
+        a = 90 + 120 * k + 18 + 60
+        ar = math.radians(a)
+        obox(p, Vector((math.cos(ar) * 14.6, math.sin(ar) * 14.6, 6.0)), (1.5, 2.2, 4.0), rz(a), BARK_HI, taper=0.35, tint=rng.uniform(0.97, 1.05))
+    # branch stubs with pale cut faces on the arms (kept inside the fork's measured reach)
+    for k, (a, d, pts, radii) in enumerate(arms):
+        for f_, side in ((2, 1), (4, -1)):
+            q = pts[f_]
+            tang = (pts[f_ + 1] - pts[f_ - 1]).normalized()
+            out = Vector((-d.y, d.x, 0)) * side
+            stub(p, q + out * (radii[f_] * 0.7), out * 0.8 + Vector((0, 0, 0.55)), 2.4, 1.15, rng)
     plates(p, rng, 0, 12, 4, (BARK_L, BARK_D))
+    for z, dg in ((7.5, 110), (4.5, 232)):
+        moss_patch(p, rings, rng, dg + rng.uniform(-6, 6), z, 3.6, 2.6, cap=15.6)
     b.socket("bottom", "trunk-bottom", (0, 0, 0), axis="z")
     b.socket("crown", "crown-mount", (0, 0, FORK_H), axis="z")
     b.proxy("Hull", "fork", [2 * 15.0, 2 * 15.0, FORK_H], [0, 0, FORK_H / 2])
     return b
+
+
+def limb_details(p, rng, path, radii, side_sign=(1, -1), n_moss=3, z_cap=None):
+    """Knots, moss on the sides and a hanging vine below a limb; nothing is placed on top."""
+    for k, (f, sd) in enumerate(((0.28, 1), (0.52, -1), (0.76, 1))[:n_moss]):
+        i = int(f * (len(path) - 1))
+        q, r = path[i], radii[i]
+        zc = q.z - 0.2
+        if k == 0:
+            box(p, q.x - 1.6, q.y + sd * (r * 0.78), zc - 1.4, q.x + 1.6, q.y + sd * (r * 0.78 + 1.0), zc + 1.4, BARK_HI, taper=0.85)
+            box(p, q.x - 0.7, q.y + sd * (r * 0.78 + 0.95), zc - 0.6, q.x + 0.7, q.y + sd * (r * 0.78 + 1.2), zc + 0.7, DARK)
+        else:
+            box(p, q.x - 2.4, q.y + sd * (r * 0.8), zc - 1.0, q.x + 2.4, q.y + sd * (r * 0.8 + 0.7), zc + 1.0, MOSS, taper=0.9)
+            box(p, q.x - 1.0, q.y + sd * (r * 0.8 + 0.1), zc - 2.0, q.x + 1.2, q.y + sd * (r * 0.8 + 0.6), zc - 1.0, MOSS_D, taper=0.9)
 
 
 def build_limb_a(rng):
@@ -298,13 +562,23 @@ def build_limb_a(rng):
     L = LIMB_A_LEN
     tipz = LIMB_TIP_Z - LIMB_A_TIPR * math.cos(math.pi / 8)
     path = [Vector((6, 0, -1.5)), Vector((15, 1.0, 0.0)), Vector((25, 1.8, 1.9)), Vector((L - 10, -1.2, tipz)), Vector((L, 0, tipz))]
-    sweep(p, path, [5.4, 4.8, 4.0, 3.2, LIMB_A_TIPR], BARK, sides=8, rot=math.pi / 8, tints=[1.0, 0.95, 1.05, 1.0])
+    radii = [5.4, 4.8, 4.0, 3.2, LIMB_A_TIPR]
+    pts, rad = refine(path, radii, 1)
+    grooved_sweep(p, pts, rad, BARK, rng, groove_sets=((2, 5), (3, 6)), depth=0.17, tints=[1.0, 0.95, 1.05, 1.0, 0.97, 1.03, 1.0, 1.0])
+    limb_details(p, rng, pts, rad)
+    # root-like collar and a pale cut stub below the limb root (underside only; the top stays where it was)
+    stub(p, Vector((16.0, 0.0, -3.2)), (0.25, 0.1, -1.0), 3.0, 1.3, rng, BARK_D)
     # side twig with a knot, and bark plates
     # the twig stays below the deck and walkway that rest on this limb
     tw = [Vector((22, 2.2, 1.2)), Vector((27, 6.5, 2.6)), Vector((31, 11.0, 3.8))]
     sweep(p, tw, [1.9, 1.4, 1.0], BARK_L, sides=8, rot=math.pi / 8)
     for x in (12.0, 20.0, 30.0):
         obox(p, Vector((x, 0.0, 0.5 + rng.uniform(-0.3, 0.8))), (1.5, 5.0, 0.9), Matrix.Identity(3), BARK_D, taper=0.8)
+    # a hanging vine from the underside of the limb
+    vp = [Vector((34.0, 0.4, 0.4)), Vector((34.1, 0.5, -1.8)), Vector((34.0, 0.6, -4.0)), Vector((34.2, 0.6, -6.4))]
+    sweep(p, vp, [0.3] * 4, VINE, sides=4, caps=(False, True))
+    for i_, zz in enumerate((-2.8, -4.4)):
+        obox(p, Vector((34.0 + (0.5 if i_ else -0.5), 0.5, zz)), (0.7, 0.3, 0.6), Matrix.Identity(3), VINE_L, taper=0.85)
     b.socket("mount", "trunk-mount", (0, 0, 0), axis="z")
     b.socket("tip", "support-tip", (L, 0, LIMB_TIP_Z), axis="z", note="carries a deck-32 support point")
     b.proxy("Box", "limb", [L, 8.0, 7.0], [L / 2, 0, 2.0])
@@ -317,9 +591,16 @@ def build_limb_b(rng):
     p = b.body
     L = LIMB_B_LEN
     path = [Vector((6, 0, -1)), Vector((18, -2.0, 4.0)), Vector((32, 2.5, 11.0)), Vector((L, 0, LIMB_B_RISE))]
-    sweep(p, path, [6.6, 5.4, 4.2, 3.3], BARK, sides=8, rot=math.pi / 8, tints=[1.0, 1.05, 0.95])
-    sweep(p, [Vector((22, 0.5, 6)), Vector((26, -7.5, 13)), Vector((25, -12.5, 19))], [2.6, 1.9, 1.3], BARK_L, sides=8, rot=math.pi / 8)
-    sweep(p, [Vector((30, 1.5, 9)), Vector((34, 8.5, 15)), Vector((33, 12.5, 21))], [2.4, 1.7, 1.2], BARK_D, sides=8, rot=math.pi / 8)
+    radii = [6.6, 5.4, 4.2, 3.3]
+    pts, rad = refine(path, radii, 1)
+    grooved_sweep(p, pts, rad, BARK, rng, groove_sets=((2, 5), (3, 6)), depth=0.17, tints=[1.0, 1.05, 0.95, 1.0, 1.02, 0.98])
+    limb_details(p, rng, pts, rad)
+    tw1 = [Vector((22, 0.5, 6)), Vector((26, -7.5, 13)), Vector((25, -12.5, 19))]
+    tw2 = [Vector((30, 1.5, 9)), Vector((34, 8.5, 15)), Vector((33, 12.5, 21))]
+    for tw, rr, cc in ((tw1, [2.6, 1.9, 1.3], BARK_L), (tw2, [2.4, 1.7, 1.2], BARK_D)):
+        tp, tr_ = refine(tw, rr, 1)
+        grooved_sweep(p, tp, tr_, cc, rng, groove_sets=((2, 5),), depth=0.16, cut=CUT)
+    stub(p, Vector((20.0, -0.6, 2.6)), (0.2, 0.9, 0.3), 2.8, 1.3, rng)
     b.socket("mount", "trunk-mount", (0, 0, 0), axis="z")
     b.socket("crown", "crown-mount", (L, 0, LIMB_B_RISE + 0.8), axis="z")
     b.proxy("Box", "limb", [L, 10.0, 12.0], [L / 2, 0, 6.0])
@@ -331,22 +612,28 @@ def crown_layers(sc):
     return [(0, 7.5, 22, 18, 8, 17, 8), (5, 9, 26, 22, 9, 18, 24), (13, 9, 24, 18, 7, 16, 40), (20.5, 8, 18, 11, 5, 13, 60), (27, 6, 11, 5, 3, 8, 15)]
 
 
-def make_crown(rng, scale, pals, accent=None, accent_n=0):
+def make_crown(rng, scale, pals, accent=None, accent_n=0, hi=LEAF_HI, budget=1500, tufts=6):
     b = Build()
     p = b.body
     zmax = 34.0 * scale
     ao = ao_band(-1, zmax, 0.68)
     k = 0
+    tops, gaps = [], []      # (x, y, z of the block top, width) for the light top leaves; (x, y, z, w, h) of gap fillers
     for z0, h, cen, rr, n, w, ph in crown_layers(scale):
         z0, h, cen, rr, w = z0 * scale, h * scale, cen * scale, rr * scale, w * scale
         block(p, 0, 0, z0, cen, cen, h, pals[k % len(pals)], rng, taper=0.97, yaw_deg=3, jit=0.1, ao=ao, tint=rng.uniform(0.95, 1.05))
+        tops.append((0.0, 0.0, z0 + h, cen * 0.62))
         k += 1
         for i in range(n):
             a = math.radians(360 / n * i + ph + rng.uniform(-7, 7))
             rd = rr * rng.uniform(0.94, 1.06)
             ww = w * rng.uniform(0.9, 1.1)
-            block(p, math.cos(a) * rd, math.sin(a) * rd, z0 + rng.uniform(-0.6, 0.8) * scale, ww, ww * rng.uniform(0.92, 1.06), h * rng.uniform(0.9, 1.12),
+            zb, hb = z0 + rng.uniform(-0.6, 0.8) * scale, h * rng.uniform(0.9, 1.12)
+            block(p, math.cos(a) * rd, math.sin(a) * rd, zb, ww, ww * rng.uniform(0.92, 1.06), hb,
                   pals[(k + i) % len(pals)], rng, taper=0.96, yaw_deg=5, jit=0.1, ao=ao, tint=rng.uniform(0.9, 1.1))
+            tops.append((math.cos(a) * rd, math.sin(a) * rd, zb + hb, ww * 0.62))
+            a2 = a + math.pi / n
+            gaps.append((math.cos(a2) * rr * 0.97, math.sin(a2) * rr * 0.97, z0 + 0.35 * h, w * 0.72, h * 0.62))
             k += 1
     # outcrop blocks on the rim and the underside give the mass its lumpy silhouette
     for i in range(int(22 * scale + 2)):
@@ -363,32 +650,52 @@ def make_crown(rng, scale, pals, accent=None, accent_n=0):
             hz = zmax * (0.86 - 0.5 * rd / (28 * scale)) - rng.uniform(0, 3)
             s = rng.uniform(1.8, 3.2) * scale
             block(p, math.cos(a) * rd, math.sin(a) * rd, hz, s, s, s * 0.8, accent[i % len(accent)], rng, taper=0.9, yaw_deg=40, jit=0.05, tint=rng.uniform(1.0, 1.1))
+    # denser, lighter leaf layer (own random stream: the blocks above stay exactly as before); everything stays inside the old outline,
+    # budget-aware so lobes get fewer pieces: light top leaves first, then hanging tufts, then gap-filling shoulder cubes
+    r2 = random.Random(int(scale * 1000) + len(pals))
+    lo_z = p.bounds()[0].z
+    room = int(budget * 0.97) - p.tris()
+    n_caps = min(len(tops), max(0, int(room * 0.45) // 12))
+    n_tuft = min(tufts, max(0, int(room * 0.12) // 12))
+    n_fill = min(len(gaps), max(0, (room - 12 * (n_caps + n_tuft)) // 12))
+    for ci, (x, y, zt, ww) in enumerate(sorted(tops, key=lambda t: -t[2])[:n_caps]):
+        zt += ((ci * 7) % 23) * 0.011 * scale          # no two caps share one top plane
+        wd = ww * r2.uniform(0.9, 1.1)
+        block(p, x + r2.uniform(-1, 1) * scale, y + r2.uniform(-1, 1) * scale, zt - 0.5 * scale, wd, wd * r2.uniform(0.85, 1.05), 1.1 * scale * r2.uniform(0.9, 1.12), hi, r2, taper=0.8, yaw_deg=12, jit=0.08, tint=r2.uniform(1.0, 1.1))
+    for i in range(n_tuft):
+        a = math.radians(360 / max(n_tuft, 1) * i + r2.uniform(-15, 15))
+        rd = r2.uniform(19, 25) * scale
+        ww = r2.uniform(1.8, 2.6) * scale
+        block(p, math.cos(a) * rd, math.sin(a) * rd, lo_z + 0.3, ww, ww, 3.4 * scale, pals[i % len(pals)], r2, taper=1.5, yaw_deg=20, jit=0.06, ao=ao, tint=r2.uniform(0.9, 1.0))
+    for x, y, z, w, h in r2.sample(gaps, n_fill):
+        wd = w * r2.uniform(0.9, 1.05)
+        block(p, x, y, z, wd, wd, h, pals[(int(x * 7) + int(y * 3)) % len(pals)], r2, taper=0.95, yaw_deg=10, jit=0.1, ao=ao, tint=r2.uniform(0.95, 1.08))
     b.socket("base", "crown-base", (0, 0, 0), axis="z")
     return b
 
 
 def build_crown_green(rng):
-    return make_crown(rng, 1.0, LEAF)
+    return make_crown(rng, 1.0, LEAF, hi=LEAF_HI, budget=1500)
 
 
 def build_crown_gold(rng):
-    return make_crown(rng, 1.0, GOLDLEAF, accent=[LEAF[1]], accent_n=0)
+    return make_crown(rng, 1.0, GOLDLEAF, accent=[LEAF[1]], accent_n=0, hi=GOLD_HI, budget=1500)
 
 
 def build_crown_blossom(rng):
-    return make_crown(rng, 1.0, BLOSSOM + [LEAF[0]], accent=[("#FFF2F8", "#FFFFFF", "#F0D8E4"), BLOSSOM[2]], accent_n=34)
+    return make_crown(rng, 1.0, BLOSSOM + [LEAF[0]], accent=[("#FFF2F8", "#FFFFFF", "#F0D8E4"), BLOSSOM[2]], accent_n=34, hi=BLOSSOM_HI, budget=1800)
 
 
 def build_lobe_green(rng):
-    return make_crown(rng, 0.62, LEAF)
+    return make_crown(rng, 0.62, LEAF, hi=LEAF_HI, budget=900, tufts=4)
 
 
 def build_lobe_gold(rng):
-    return make_crown(rng, 0.62, GOLDLEAF)
+    return make_crown(rng, 0.62, GOLDLEAF, hi=GOLD_HI, budget=900, tufts=4)
 
 
 def build_lobe_blossom(rng):
-    return make_crown(rng, 0.62, BLOSSOM + [LEAF[0]], accent=[("#FFF2F8", "#FFFFFF", "#F0D8E4")], accent_n=16)
+    return make_crown(rng, 0.62, BLOSSOM + [LEAF[0]], accent=[("#FFF2F8", "#FFFFFF", "#F0D8E4")], accent_n=16, hi=BLOSSOM_HI, budget=1000, tufts=3)
 
 
 # ------------------------------------------------------------------ helpers for platforms
@@ -910,9 +1217,19 @@ def build_root_curtain(rng):
     return b
 
 
+def rim_boxes(b, name, cx, cy, r_in, r_out, z0, z1):
+    """Collision for an octagonal rim ring (corner radii r_in..r_out, flat sides at multiples of 45 degrees): eight boxes, the interior stays open."""
+    ap_in, ap_out = r_in * math.cos(math.pi / 8), r_out * math.cos(math.pi / 8)
+    ln = 2 * r_out * math.sin(math.pi / 8)
+    for k in range(8):
+        ang = 45 * k
+        ra = (ap_in + ap_out) / 2
+        b.proxy("Box", f"{name} {k}", [ln, ap_out - ap_in, z1 - z0], [cx + math.cos(math.radians(ang)) * ra, cy + math.sin(math.radians(ang)) * ra, (z0 + z1) / 2], yaw=ang + 90)
+
+
 def build_spring_spout(rng):
     b = Build()
-    p, w = b.body, b.water
+    p = b.body
     column(p, 0, 0, 0, 1.6, 6.2, 5.6, 8, IVORY_D, yaw=math.pi / 8)
     column(p, 0, 0, 1.0, 1.7, 6.4, 6.4, 8, GOLD, yaw=math.pi / 8)
     column(p, 0, 0, 1.6, 7.6, 2.7, 2.1, 8, IVORY, yaw=math.pi / 8)
@@ -931,28 +1248,26 @@ def build_spring_spout(rng):
         mk = lambda r, a, z: Vector((math.cos(a) * r, ycen + math.sin(a) * r, z))
         p.solid([mk(r0, a0, 0), mk(r1, a0, 0), mk(r1, a1, 0), mk(r0, a1, 0)], [mk(r0, a0, 2.0), mk(r1, a0, 2.0), mk(r1, a1, 2.0), mk(r0, a1, 2.0)], (IVORY, IVORY, IVORY_D))
         p.solid([mk(5.7, a0, 1.9), mk(6.25, a0, 1.9), mk(6.25, a1, 1.9), mk(5.7, a1, 1.9)], [mk(5.7, a0, 2.2), mk(6.25, a0, 2.2), mk(6.25, a1, 2.2), mk(5.7, a1, 2.2)], GOLD)
-    w.poly(ring(0, ycen, 1.5, 4.95, 4.95, 8, math.pi / 8), WATER, Vector((0, ycen, -2)))
+    # no water mesh: the basin is rim + floor only; the water itself is real, enterable, animated Terrain water built in Studio from the spec
     column(p, 0, ycen, 0.0, 0.3, 4.9, 4.9, 8, ("#2E6E8A", "#2E6E8A", "#1F4F63"), yaw=math.pi / 8)
-    n = 8
-    for i in range(n):
-        t0, t1 = i / n, (i + 1) / n
-        pts = []
-        for t in (t0, t1):
-            y = -4.2 - 6.9 * t
-            z = 7.4 - 5.8 * t ** 1.8
-            pts.append((y, z))
-        (y0, z0), (y1, z1) = pts
-        hw = 0.7 + 0.25 * t1
-        w.solid([Vector((-hw, y0, z0 - 0.3)), Vector((hw, y0, z0 - 0.3)), Vector((hw, y1, z1 - 0.3)), Vector((-hw, y1, z1 - 0.3))],
-                [Vector((-hw, y0, z0)), Vector((hw, y0, z0)), Vector((hw, y1, z1)), Vector((-hw, y1, z1))], WATER)
+    b.extra["water"] = {
+        "rule": "real, enterable, animated water (Terrain water or an equivalent water volume) built in Studio; this module has rim and floor only, no water mesh and no solid plate",
+        "volume": {"shape": "octagon", "centreStuds": [0, ycen], "circumradiusStuds": 4.9, "yawDeg": 22.5, "floorZ": 0.3, "surfaceZ": 1.5, "depthStuds": 1.2,
+                   "note": "z relative to the pivot (ground); the rim reaches z = 2.0, the surface lies 0.5 stud below the rim top"},
+        "fall": {"startStuds": [0, -4.2, 7.4], "endStuds": [0, -11.1, 1.6], "halfWidthStartStuds": 0.7, "halfWidthEndStuds": 0.95,
+                 "note": "the stream leaves the spout lip and lands in the basin 0.1 stud above the surface; it runs along -Y with z = 7.4 - 5.8 * t^1.8 (t = 0..1 along y), animated flow in Studio"},
+        "studioFit": "UNVERIFIED in Studio: Terrain water voxels are 4 studs, the basin is only about 1.2 studs deep and the spout rim 1.2 studs wide; a Terrain fill may not fit and may need a water part or a deeper basin",
+    }
     b.proxy("Hull", "pedestal", [12.4, 12.4, 8.0], [0, 0, 4.0])
-    b.proxy("Hull", "basin", [12.2, 12.2, 2.2], [0, ycen, 1.1])
+    b.proxy("Hull", "basin floor", [12.2, 12.2, 0.3], [0, ycen, 0.15])
+    rim_boxes(b, "basin rim", 0, ycen, 4.9, 6.1, 0.3, 2.0)
+    b.extra["collisionNote"] = "pedestal hull plus the basin floor (hull, 0.3 high) and eight rim boxes; the basin interior and the water are NOT filled; the water fall and gems are NOT collidable"
     return b
 
 
 def build_moon_pool(rng):
     b = Build()
-    p, w = b.body, b.water
+    p = b.body
     R0, R1 = 9.6, 12.2
     for i in range(8):
         a0 = math.pi / 8 + i * math.pi / 4
@@ -981,9 +1296,17 @@ def build_moon_pool(rng):
                 t = (j - 2) / 2.0
                 ra = R1 * math.cos(math.pi / 8)           # the flat side, not the corner radius
                 box(p, ra - 0.05, t * 1.4 - 0.35, 0.8 + 0.5 * (1 - t * t), ra + 0.35, t * 1.4 + 0.35, 1.3 + 0.5 * (1 - t * t), GOLD)
-    w.poly(ring(0, 0, 1.4, R0 + 0.1, R0 + 0.1, 8, math.pi / 8), WATER, Vector((0, 0, -2)))
+    # no water mesh: the pool is rim + floor only; the water itself is real, enterable, animated Terrain water built in Studio from the spec
     column(p, 0, 0, 0.0, 0.3, R0, R0, 8, ("#2E6E8A", "#2E6E8A", "#1F4F63"), yaw=math.pi / 8)
-    b.proxy("Hull", "pool", [2 * R1, 2 * R1, 2.2], [0, 0, 1.1])
+    b.extra["water"] = {
+        "rule": "real, enterable, animated water (Terrain water or an equivalent water volume) built in Studio; this module has rim and floor only, no water mesh and no solid plate",
+        "volume": {"shape": "octagon", "centreStuds": [0, 0], "circumradiusStuds": R0, "yawDeg": 22.5, "floorZ": 0.3, "surfaceZ": 1.4, "depthStuds": 1.1,
+                   "note": "z relative to the pivot (ground); the rim reaches z = 2.2, the surface lies 0.8 stud below the rim top"},
+        "studioFit": "UNVERIFIED in Studio: Terrain water voxels are 4 studs but the pool is only about 1.1 studs deep; a Terrain fill may not fit and may need a water part or a deeper pool",
+    }
+    b.proxy("Hull", "pool floor", [2 * R1, 2 * R1, 0.3], [0, 0, 0.15])
+    rim_boxes(b, "pool rim", 0, 0, R0, R1, 0.3, 2.2)
+    b.extra["collisionNote"] = "floor hull (0.3 high) and eight rim boxes; the pool interior and the water are NOT filled; lamps and inlays are NOT collidable"
     return b
 
 
@@ -1717,19 +2040,19 @@ def add(aid, *a, **kw):
 
 
 GT = "forest floor, flat ground; trees stand on ground tiles at z = tile top"
-add("tree-root-base", build_root_base, 201, "vegetation", 2200, "Giant tree root base: flared trunk foot with 11 twisting roots, a pointed door recess with lanterns and two steps, about 24 studs high and 60 wide.",
+add("tree-root-base", build_root_base, 201, "vegetation", 2200, "Giant tree root base: flared trunk foot with grooved two-tone bark, knots, buttress ribs, moss, 11 twisting roots with rootlets, a pointed door recess with lanterns and two steps, about 24 studs high and 60 wide.",
     ["tree", "giant", "root", "trunk", "door"], GT, PIV_TREE, spacing=70, with_=["env-elfland-tree-trunk-a", "env-elfland-tree-trunk-b", "env-elfland-ground-roots"], snap=SNAP_RULES)
-add("tree-trunk-a", build_trunk_a, 202, "vegetation", 900, "Giant tree trunk segment A: 32 studs of twisted bark with plates and a burl, 28 studs across; stacks on the 8 stud grid.",
+add("tree-trunk-a", build_trunk_a, 202, "vegetation", 900, "Giant tree trunk segment A: 32 studs of twisted bark with inward grooves, light and dark bark faces, knots, plates, moss patches and hanging vines, 28 studs across; stacks on the 8 stud grid.",
     ["tree", "giant", "trunk", "stackable"], "stacks on tree-root-base or another trunk", PIV_TREE, with_=["env-elfland-tree-trunk-b"], snap=SNAP_RULES)
-add("tree-trunk-b", build_trunk_b, 203, "vegetation", 900, "Giant tree trunk segment B: 32 studs, twists the other way than A so stacked trunks look grown rather than extruded.",
+add("tree-trunk-b", build_trunk_b, 203, "vegetation", 900, "Giant tree trunk segment B: 32 studs with the same grooved bark, knots, moss and vines, twists the other way than A so stacked trunks look grown rather than extruded.",
     ["tree", "giant", "trunk", "stackable"], "stacks on tree-root-base or another trunk", PIV_TREE, with_=["env-elfland-tree-trunk-a"], snap=SNAP_RULES)
-add("tree-fork-top", build_fork_top, 204, "vegetation", 1200, "Giant tree fork: the trunk splits into three limbs and a flat crown seat, 24 studs high.",
+add("tree-fork-top", build_fork_top, 204, "vegetation", 1200, "Giant tree fork: the trunk splits into three grooved limbs with cut branch stubs, buttress ribs and moss, and a flat crown seat, 24 studs high.",
     ["tree", "giant", "fork", "crown-seat"], "tops a stacked trunk", PIV_TREE, with_=["env-elfland-tree-crown-green"], snap=SNAP_RULES)
-add("tree-limb-a", build_limb_a, 205, "vegetation", 1000, "Heavy horizontal limb, about 46 studs, whose tip carries a deck-32 support point.",
+add("tree-limb-a", build_limb_a, 205, "vegetation", 1000, "Heavy horizontal limb, about 46 studs, grooved two-tone bark with knots, moss and a hanging vine, whose tip carries a deck-32 support point.",
     ["tree", "limb", "branch", "support"], "mounts on a trunk side on the 8 stud grid", "mount point on the trunk axis (x = 0, y = 0, z = 0); the limb grows along +X", spacing=10, snap=SNAP_RULES)
-add("tree-limb-b", build_limb_b, 206, "vegetation", 900, "Rising limb, 34 studs, with a side twig; its tip takes a crown lobe.",
+add("tree-limb-b", build_limb_b, 206, "vegetation", 900, "Rising limb, 34 studs, grooved bark with knots and moss, two cut-end twigs and a stub; its tip takes a crown lobe.",
     ["tree", "limb", "branch", "crown-seat"], "mounts on a trunk side on the 8 stud grid", "mount point on the trunk axis (x = 0, y = 0, z = 0); the limb grows along +X", spacing=10, snap=SNAP_RULES)
-add("tree-crown-green", build_crown_green, 207, "vegetation", 1500, "Giant green crown: stepped layers of leaf blocks about 62 studs wide and 34 high.",
+add("tree-crown-green", build_crown_green, 207, "vegetation", 1500, "Giant green crown: stepped layers of leaf blocks with lighter top leaves, gap-filling cubes and a few hanging tufts, about 62 studs wide and 34 high.",
     ["tree", "giant", "crown", "leaves", "green"], "sits on tree-fork-top (crown-mount)", "centre bottom (z = 0 at the crown seat)", spacing=40, snap=SNAP_RULES)
 add("tree-crown-gold", build_crown_gold, 208, "vegetation", 1500, "Giant golden-green crown, same shape as the green one with warm yellow-green leaf blocks.",
     ["tree", "giant", "crown", "leaves", "gold"], "sits on tree-fork-top (crown-mount)", "centre bottom (z = 0 at the crown seat)", spacing=40, snap=SNAP_RULES)
@@ -1773,10 +2096,12 @@ add("root-ground-b", build_root_ground([([(-11, 3), (-4, -2), (3, 2), (11, -3)],
     "Low ground roots B: another set of three roots, different bends.", ["root", "ground", "scatter"], "forest floor", slope=30, spacing=10, density=[2, 6])
 add("root-curtain", build_root_curtain, 254, "vegetation", 2000, "Curtain of roots, moss and vines that drapes over a cliff face, 32 wide and 24 high, backing against the cliff at +Y.",
     ["root", "curtain", "cliff", "moss", "vines"], "against a cliff face (cliff on the +Y side)", "bottom centre against the cliff plane (x = 0, y = 0, z = 0 at the cliff foot)", spacing=34)
-add("spring-spout", build_spring_spout, 255, "prop", 1200, "Ivory and gold spring: pedestal with a leaf spout, a falling water ribbon and a round basin.",
-    ["spring", "fountain", "water", "ivory", "gold"], "flat ground; the basin lies on the -Y side", "pedestal centre at the ground (x = 0, y = 0, z = 0); the basin centre is at y = -12.6", spacing=26)
-add("moon-pool", build_moon_pool, 256, "prop", 1400, "Octagonal moon pool, 24 studs across, ivory rim with gold inlay, four moonstone lamps and a water surface.",
-    ["pool", "water", "moon", "ivory", "gold"], "flat ground", "centre at the ground (x = 0, y = 0, z = 0); rim 2.2 high", spacing=30)
+add("spring-spout", build_spring_spout, 255, "prop", 1200, "Ivory and gold spring: pedestal with a leaf spout and an empty octagonal basin (rim and floor only); the water and the fall are real animated water built in Studio from the spec field water.",
+    ["spring", "fountain", "water", "ivory", "gold"], "flat ground; the basin lies on the -Y side", "pedestal centre at the ground (x = 0, y = 0, z = 0); the basin centre is at y = -12.6", spacing=26,
+    sidecarNote="No water mesh: the basin volume and the fall are described in the spec field water.")
+add("moon-pool", build_moon_pool, 256, "prop", 1400, "Octagonal moon pool, 24 studs across, ivory rim with gold inlay, four moonstone lamps and an empty basin (rim and floor only); the water is real animated water built in Studio from the spec field water.",
+    ["pool", "water", "moon", "ivory", "gold"], "flat ground", "centre at the ground (x = 0, y = 0, z = 0); rim 2.2 high", spacing=30,
+    sidecarNote="No water mesh: the pool volume is described in the spec field water.")
 add("fern-giant", build_fern, 261, "vegetation", 3200, "Giant fern: ten arching fronds with chunky leaflets, about 20 studs across.",
     ["fern", "plant", "scatter"], "forest floor", slope=35, spacing=8, density=[4, 14], with_=["env-elfland-mushroom-glow-a"])
 add("mushroom-glow-a", build_mush_a, 262, "vegetation", 900, "Glowing teal mushroom with stepped cap, white spots and three small ones around it.",
@@ -1889,6 +2214,59 @@ def coverage(part, plane, tol=1e-4):
     return round(hit / (nx * ny), 4)
 
 
+# ------------------------------------------------------------------ envelope limits of the giant tree modules
+# Limits were measured on the geometry BEFORE the detail pass (2026-12-28, max over part.faces vertices, not part.bounds()) and hard-fail in main().
+CROWN_MIN_Z = {"green": -1.557, "gold": -1.531, "blossom": -1.558, "lobe-green": -0.985, "lobe-gold": -0.98, "lobe-blossom": -0.965}     # underside today
+CROWN_TOP_Z = {"green": 33.94, "gold": 34.291, "blossom": 34.095, "lobe-green": 20.909, "lobe-gold": 20.72, "lobe-blossom": 20.8}         # top today
+ENVELOPE = {
+    "tree-trunk-a": {"maxVertexRadius": 15.7, "minZ": 0.0, "maxZ": 32.0, "endRingsCanonical": True, "maxExtentXY": 32.0},
+    "tree-trunk-b": {"maxVertexRadius": 15.7, "minZ": 0.0, "maxZ": 32.0, "endRingsCanonical": True, "maxExtentXY": 32.0},
+    "tree-fork-top": {"maxVertexRadius": 17.6, "minZ": 0.0, "maxZ": 24.7, "endRingsCanonical": True},
+    "tree-limb-a": {"maxZ": 6.9, "maxExtentXY": 64.0},
+    "tree-limb-b": {"maxZ": 21.7, "maxAbsY": 13.5, "maxX": 45.6},
+    "tree-root-base": {"maxVertexRadius": 31.2, "maxZ": 24.0, "stairQuadrantMaxRadius": 16.5, "doorSectorMaxRadius": 26.1, "roots90to180MaxZAboveR16": 8.2},
+}
+for _n, _z in CROWN_MIN_Z.items():
+    ENVELOPE["tree-crown-" + _n] = {"minZ": _z, "maxZ": round(CROWN_TOP_Z[_n] + 0.8, 3), "maxExtentXY": 64.0}
+
+
+def envelope_measure(aid, part):
+    """Measured envelope values of the tree module (vertex based)."""
+    key = aid.replace("env-elfland-", "")
+    pts = [q for f, _ in part.faces for q in f]
+    m = {"maxVertexRadius": max(math.hypot(q.x, q.y) for q in pts), "minZ": min(q.z for q in pts), "maxZ": max(q.z for q in pts),
+         "maxAbsY": max(abs(q.y) for q in pts), "maxX": max(q.x for q in pts),
+         "maxExtentXY": max(max(q.x for q in pts) - min(q.x for q in pts), max(q.y for q in pts) - min(q.y for q in pts))}
+    if "trunk" in key or "fork" in key:
+        canon = {(round(q.x, 4), round(q.y, 4)) for q in trunk_ring(0, *CANON[:1], *CANON[1:])}
+        m["endRingsCanonical"] = all({(round(q.x, 4), round(q.y, 4)) for q in pts if abs(q.z - z) < 1e-6} == canon for z in ((0.0, float(SEG_H)) if "trunk" in key else (0.0,)))
+    if key == "tree-root-base":
+        ang = lambda q: math.degrees(math.atan2(q.y, q.x)) % 360
+        m["stairQuadrantMaxRadius"] = max(math.hypot(q.x, q.y) for q in pts if 0 <= ang(q) <= 90)
+        m["doorSectorMaxRadius"] = max(math.hypot(q.x, q.y) for q in pts if 240 <= ang(q) <= 300)
+        m["roots90to180MaxZAboveR16"] = max(q.z for q in pts if 90 <= ang(q) <= 180 and math.hypot(q.x, q.y) > 16.0)
+    return m
+
+
+def envelope_check(aid, part):
+    key = aid.replace("env-elfland-", "")
+    lim = ENVELOPE.get(key)
+    if not lim:
+        return None
+    m = envelope_measure(aid, part)
+    for name, v in lim.items():
+        if name == "endRingsCanonical":
+            if v and not m[name]:
+                raise SystemExit(f"{aid}: end rings differ from the canonical stack ring")
+        elif name == "minZ":
+            if m[name] < v - 1e-3:
+                raise SystemExit(f"{aid}: minZ {m[name]:.3f} below the limit {v}")
+        elif m[name] > v + 1e-3:
+            raise SystemExit(f"{aid}: {name} {m[name]:.3f} exceeds the envelope limit {v}")
+    return {"limits": lim, "measured": {n: (m[n] if isinstance(m[n], bool) else round(m[n], 3)) for n in lim},
+            "basis": "limits measured on the geometry before the detail pass (2026-12-28), vertex based (part.faces), checked at generation"}
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if "--list" in argv:
@@ -1905,6 +2283,7 @@ def main():
         tile = cfg["cat"] == "terrain"
         objs = G.emit(aid, build)
         measured = {}
+        envelope = None
         for suffix, o in objs.items():
             part = {"": build.body, "_Neon": build.neon, "_Water": build.water}[suffix]
             lo, hi = part.bounds()
@@ -1916,9 +2295,13 @@ def main():
                 if hi[i] - lo[i] > 64.0:
                     raise SystemExit(f"{aid}{suffix}: extent {hi[i] - lo[i]:.1f} > 64 on axis {i}")
             measured[suffix] = (tris, lo, hi)
+            if suffix == "":
+                envelope = envelope_check(aid, part)
         import bpy
         bpy.ops.wm.save_as_mainfile(filepath=str(G.REPO / "assets" / "source" / f"{aid}.blend"))
         spec = G.spec_for(aid, cfg, build, measured)
+        if envelope:
+            spec["envelope"] = envelope
         if tile:
             spec["tile"] = {"sizeStuds": [TILE, TILE], "slabThickness": TILE_T, "closed": True,
                             "topCoverage": coverage(build.body, "top"), "bottomCoverage": coverage(build.body, "bottom"),

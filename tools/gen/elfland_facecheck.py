@@ -14,7 +14,8 @@ Every face owns its vertices (flat colours), so edge connectivity says nothing a
 
 Open surfaces (a single sheet without thickness) cannot pass rule 1 and get a visibility rule instead: they must be seen from
 the INTENDED side. There are two kinds:
-  - `_Water` sheets named in OPEN: the listed side (+Z) must be the front side and must see open air.
+  - sheets named in OPEN: the listed side must be the front side and must see open air. OPEN is empty for the kit: the ponds and falls
+    have no water mesh any more (real Terrain water is built in Studio); the self-test registers a private sheet to keep the rule honest.
   - decals: a face lying at most DECAL studs in front of another front face (gold inlay, leaf flecks) must see open air from
     its front side. A decal turned round has nothing close behind it, so it falls back to rule 1 and fails.
 Banner cloth, fern leaflets and vine leaves of this kit are thin CLOSED boxes, so the normal rule 1 applies to them.
@@ -40,7 +41,7 @@ MAX_ESCAPE = 0.06
 COPLANAR = 0.006
 MIN_AREA = 0.01
 DECAL = 0.13
-OPEN = {"env-elfland-moon-pool_Water": Vector((0, 0, 1)), "env-elfland-spring-spout_Water": Vector((0, 0, 1))}
+OPEN = {}
 DIRS = []
 for _i in range(NDIR):                                  # Fibonacci sphere
     _z = 1 - 2 * (_i + 0.5) / NDIR
@@ -187,7 +188,8 @@ def _scene(parts):
 
 
 def self_test():
-    pool = "env-elfland-moon-pool"
+    pool = "selftest-sheet"
+    OPEN[pool + "_Water"] = Vector((0, 0, 1))
     cases = [("closed cube", [("a", _cube(0, 0, 0, 2))], None),
              ("two blocks side by side", [("a", _cube(0, 0, 0, 2) + _cube(2, 0, 0, 2))], None),
              ("one flipped face", [("a", _cube(0, 0, 0, 2, flip=(3,)))], "back side"),
@@ -206,6 +208,7 @@ def self_test():
         good = not msgs if expect is None else any(expect in m for m in msgs)
         print(f"self-test {name}: {'FAIL' if msgs else 'OK'} ({'as expected' if good else 'WRONG'}) {msgs[:1]}")
         bad += not good
+    OPEN.pop(pool + "_Water", None)
     if bad:
         print("SELF-TEST FAILED: the face check did not behave as expected")
         raise SystemExit(1)

@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "vegetation",
   "realm": "elf",
-  "description": "Rising limb, 34 studs, with a side twig; its tip takes a crown lobe.",
+  "description": "Rising limb, 34 studs, grooved bark with knots and moss, two cut-end twigs and a stub; its tip takes a crown lobe.",
   "maxTriangles": 900,
   "maxTrianglesPerMesh": 900,
   "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
@@ -24,7 +24,7 @@
     {
       "name": "body",
       "object": "env-elfland-tree-limb-b",
-      "triangles": 148,
+      "triangles": 376,
       "materials": [
         "Elf | flat colour"
       ],
@@ -115,5 +115,18 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
   "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload."
+  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload.",
+  "envelope": {
+    "limits": {
+      "maxZ": 21.7,
+      "maxAbsY": 13.5,
+      "maxX": 45.6
+    },
+    "measured": {
+      "maxZ": 21.674,
+      "maxAbsY": 13.489,
+      "maxX": 45.572
+    },
+    "basis": "limits measured on the geometry before the detail pass (2026-12-28), vertex based (part.faces), checked at generation"
+  }
 }
