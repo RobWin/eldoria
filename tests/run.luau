@@ -4232,6 +4232,33 @@ for _, case in ipairs(require("./shared/ContainerAccessCases")) do
 	table.insert(suites, { case = case, subject = containerAccessSubject })
 end
 
+-- Hand-placed containers: the real server modules together on fake instances.
+local placedPieces = loadPure("src/shared/Eldoria/HousePieces.luau", "HousePieces")
+local placedContainerSubject = {
+	roblox = roblox,
+	read = fs.readFile,
+	pieces = placedPieces,
+	openable = loadPure("src/shared/Eldoria/OpenableRules.luau", "OpenableRules"),
+	rules = loadPure("src/shared/Eldoria/WorldGrantRules.luau", "WorldGrantRules"),
+	loot = loadPure("src/server/HouseLootRules.luau", "HouseLootRules"),
+	load = function(path: string, environment: any): any
+		return luau.load(fs.readFile(path), {
+			debugName = path,
+			environment = environment,
+			injectGlobals = true,
+		})()
+	end,
+} :: any
+placedContainerSubject.layout = placedContainerSubject.load("src/shared/Eldoria/HouseLayout.luau", {
+	script = { Parent = { HousePieces = placedPieces } },
+	require = function(module: any): any
+		return module
+	end,
+})
+for _, case in ipairs(require("./shared/PlacedContainerCases")) do
+	table.insert(suites, { case = case, subject = placedContainerSubject })
+end
+
 for _, case in ipairs(require("./shared/StarterKitCases")) do
 	table.insert(suites, {
 		case = case,
