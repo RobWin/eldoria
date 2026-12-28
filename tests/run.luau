@@ -91,6 +91,15 @@ for _, case in ipairs(require("./shared/MouseAimCases")) do
 	table.insert(suites, { case = case, subject = mouseAim })
 end
 
+local inputMap = luau.load(fs.readFile("src/shared/Eldoria/InputMap.luau"), {
+	debugName = "InputMap",
+	injectGlobals = true,
+})()
+local inputRules = luau.load(fs.readFile("src/shared/Eldoria/InputRules.luau"), {
+	debugName = "InputRules",
+	injectGlobals = true,
+})()
+
 local meleeCombo = luau.load(fs.readFile("src/shared/Eldoria/MeleeCombo.luau"), {
 	debugName = "MeleeCombo",
 	injectGlobals = true,
@@ -740,6 +749,8 @@ local clientWorldSubject = {
 		DirectionalMeleeRules = directionalMeleeRules,
 		DirectionalSwing = directionalSwing,
 		HitFeedback = hitFeedback,
+		InputMap = inputMap,
+		InputRules = inputRules,
 		ItemData = catalog,
 		Loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
 		MeleeAnimations = meleePoseSubject.animations,
@@ -1159,6 +1170,23 @@ local function listLuau(directory: string, out: { string }?): { string }
 		end
 	end
 	return result
+end
+
+-- The input layer: key map, rules, the real EldoriaInput and how panels close.
+for _, case in ipairs(require("./shared/InputMapCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			map = inputMap,
+			rules = inputRules,
+			aim = mouseAim,
+			fakes = clientWorldSubject.fakes,
+			roblox = roblox,
+			load = clientWorldSubject.load,
+			read = fs.readFile,
+			list = listLuau,
+		},
+	})
 end
 -- Unfiltered walk for guards that must also cover src/shared/SurvivorCore (no skip).
 local function listAll(directory: string, out: { string }?): { string }
@@ -3988,6 +4016,15 @@ local crownFenceSubject = {
 }
 for _, case in ipairs(require("./shared/CrownFenceCases")) do
 	table.insert(suites, { case = case, subject = crownFenceSubject })
+end
+
+-- The Crown house kit: generated modules and three houses (tools/studio/crown_house_data.luau) against the pure layout. Own subject key.
+local crownHouseSubject = {
+	layout = houseLayoutSubject.layout,
+	houseKit = loadPure("tools/studio/crown_house_data.luau", "CrownHouseData"),
+}
+for _, case in ipairs(require("./shared/CrownHouseCases")) do
+	table.insert(suites, { case = case, subject = crownHouseSubject })
 end
 
 -- UiConfig needs the SurvivorCore Config module, so its Keybinds table is read from the source text.

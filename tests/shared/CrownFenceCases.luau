@@ -1,5 +1,5 @@
 --!strict
--- Tests for the generated Crown fence kit data (tools/studio/crown_fence_data.luau): jump-derived heights, one collider per fence segment, one openable
+-- Tests for the generated Crown fence kit data (tools/studio/crown_fence_data.luau): jump-derived heights, one collider per straight fence run, one openable
 -- record per gate with a free opening, box names that HouseLayout cannot read as a room, and the grid of the example compositions. No Studio execution.
 type Case = { name: string, run: (any) -> () }
 
@@ -37,6 +37,8 @@ local SEGMENTS: { [string]: number } = {
 	gate = 2,
 	["gate-arched"] = 2,
 	["wall-corner"] = 3,
+	["fence-high-half"] = 1,
+	["fence-corner"] = 3,
 }
 local WIDE: { [string]: boolean } =
 	{ ["wall-high"] = true, ["fence-high"] = true, gate = true, ["gate-arched"] = true }
@@ -46,7 +48,7 @@ local GATES: { [string]: { leaves: number, clear: number } } =
 
 local cases: { Case } = {
 	{
-		name = "crown fence: seven modules, each with a distinct asset id and the right number of 8 stud segments",
+		name = "crown fence: nine modules, each with a distinct asset id and the right number of 8 stud segments",
 		run = function(s)
 			local count, seen = 0, {}
 			for name, module in pairs(s.fenceKit.modules) do
@@ -56,7 +58,7 @@ local cases: { Case } = {
 				seen[module.asset] = true
 				check(#module.cells == SEGMENTS[name], name .. ": segments")
 			end
-			check(count == 7, "seven modules, got " .. count)
+			check(count == 9, "nine modules, got " .. count)
 			check(near(s.fenceKit.grid.segment, 8), "segment is 8 studs")
 		end,
 	},
@@ -92,11 +94,12 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "crown fence: a fence is ONE solid box per segment, and no box of the kit is named wall or floor",
+		name = "crown fence: a straight fence is ONE solid box, the fence corner TWO, and no box of the kit is named wall or floor",
 		run = function(s)
 			for name, module in pairs(s.fenceKit.modules) do
 				if string.sub(name, 1, 5) == "fence" then
-					check(#module.boxes == 1, name .. ": exactly one collider")
+					local want = if name == "fence-corner" then 2 else 1
+					check(#module.boxes == want, name .. ": collider count")
 				end
 				for _, box in ipairs(module.boxes) do
 					check(
@@ -158,6 +161,21 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "crown fence: the wooden corner has the segments and line edges of the stone corner, so one can replace the other",
+		run = function(s)
+			local wood, stone = s.fenceKit.modules["fence-corner"], s.fenceKit.modules["wall-corner"]
+			check(#wood.edges == #stone.edges, "edge count")
+			for i, cell in ipairs(stone.cells) do
+				check(wood.cells[i][1] == cell[1] and wood.cells[i][2] == cell[2], "cell " .. i)
+			end
+			for i, edge in ipairs(stone.edges) do
+				local other = wood.edges[i]
+				check(other.side == edge.side, "edge side " .. i)
+				check(other.cell[1] == edge.cell[1] and other.cell[2] == edge.cell[2], "edge cell " .. i)
+			end
+		end,
+	},
+	{
 		name = "crown fence: each gate has exactly one openable record with Leaf1 (and Leaf2), a free opening and no lintel",
 		run = function(s)
 			for name, want in pairs(GATES) do
@@ -198,7 +216,7 @@ local cases: { Case } = {
 					check(placement.yaw % 90 == 0, label .. ": yaw")
 					check(near(placement.position[2], 0), label .. ": ground")
 					local wide = WIDE[placement.module] == true
-					local square = placement.module == "wall-corner"
+					local square = placement.module == "wall-corner" or placement.module == "fence-corner"
 					local alongX = square or (if placement.yaw % 180 == 0 then wide else false)
 					local alongZ = square or (if placement.yaw % 180 ~= 0 then wide else false)
 					check(near(placement.position[1] % grid, if alongX then 0 else grid / 2), label .. ": x")
@@ -206,6 +224,16 @@ local cases: { Case } = {
 				end
 			end
 			check(#s.fenceKit.compositions.yard.placements == 8, "yard ring has eight placements")
+			local wooden = s.fenceKit.compositions.yardWood.placements
+			check(#wooden == 9, "wooden yard has nine placements")
+			for _, placement in ipairs(wooden) do
+				local name = placement.module
+				check(
+					string.sub(name, 1, 5) == "fence" or string.sub(name, 1, 4) == "gate",
+					"wooden yard: " .. name
+				)
+				check(modules[name].kind == "high", "wooden yard: low piece " .. name)
+			end
 			check(#s.fenceKit.compositions.line.placements == 5, "line has five placements")
 		end,
 	},

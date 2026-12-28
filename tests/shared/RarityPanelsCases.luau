@@ -7,6 +7,8 @@
 -- equipmentCore, equipmentView, characterStats, settlementSession, read, load }.
 type Case = { name: string, run: (any) -> () }
 
+local InputFakes = require("./InputFakes") :: any
+
 local KIT = "src/client/UiKit.luau"
 local SHEET = "src/client/EldoriaCharacterSheet.luau"
 local GRID = "src/client/EldoriaInventoryGrid.luau"
@@ -371,7 +373,8 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?, bare: boolean
 		},
 		Workspace = {},
 	}
-	local clientModules: any = {}
+	w.controls = InputFakes.stub()
+	local clientModules: any = { EldoriaInput = w.controls }
 	local function udim2(sx: number?, ox: number?, sy: number?, oy: number?): any
 		return { X = { Scale = sx or 0, Offset = ox or 0 }, Y = { Scale = sy or 0, Offset = oy or 0 } }
 	end
@@ -1825,7 +1828,7 @@ local cases: { Case } = {
 				end
 				return n
 			end
-			w.input.InputBegan.fire({ KeyCode = "KeyCode.L" }, false)
+			w.controls.press("quests")
 			eq(panel.Visible, true, "L opens")
 			eq(cards(), #defs, "one card per quest")
 			local list = panel.QuestList
@@ -1850,13 +1853,11 @@ local cases: { Case } = {
 			eq(cards(), #defs, "a redraw removes every old card")
 			panel.Close.Activated.fire()
 			eq(panel.Visible, false, "the close button closes")
-			w.input.InputBegan.fire({ KeyCode = "KeyCode.L" }, false)
-			w.input.InputBegan.fire({ KeyCode = "KeyCode.L" }, false)
+			w.controls.press("quests")
+			w.controls.press("quests")
 			eq(panel.Visible, false, "L toggles")
-			w.input.InputBegan.fire({ KeyCode = "KeyCode.L" }, true)
-			eq(panel.Visible, false, "a processed key is ignored")
 			w.player.LocaleId = "en-us"
-			w.input.InputBegan.fire({ KeyCode = "KeyCode.L" }, false)
+			w.controls.press("quests")
 			eq(list.Card_goblin_trouble.QuestName.Text, "✓ Goblin Trouble", "English fallback language")
 			eq(#w.sent, 0, "read-only: nothing is sent")
 		end,
@@ -1867,17 +1868,16 @@ local cases: { Case } = {
 			local w = newWorld(s)
 			w.run(QUESTS)
 			local panel = w.playerGui.EldoriaQuests.QuestPanel
-			local keyL = { KeyCode = "KeyCode.L" }
-			w.input.InputBegan.fire(keyL, false)
+			w.controls.press("quests")
 			eq(panel.Visible, true, "L opens")
 			w.player:SetAttribute("EldoriaChestPanelOpen", true)
 			w.player:GetAttributeChangedSignal("EldoriaChestPanelOpen").fire()
 			eq(panel.Visible, false, "an open window closes when the chest opens")
-			w.input.InputBegan.fire(keyL, false)
+			w.controls.press("quests")
 			eq(panel.Visible, false, "L is blocked while the chest is open")
 			w.player:SetAttribute("EldoriaChestPanelOpen", false)
 			w.player:GetAttributeChangedSignal("EldoriaChestPanelOpen").fire()
-			w.input.InputBegan.fire(keyL, false)
+			w.controls.press("quests")
 			eq(panel.Visible, true, "L works after the chest closed")
 		end,
 	},

@@ -15,7 +15,13 @@
     "toy",
     "village"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "91637303201644",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat floor indoors against a wall",
     "maxSlopeDeg": 3,
@@ -25,5 +31,10 @@
       "env-crown-prop-bookcase"
     ]
   },
-  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-shelf.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-27 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened. Differs from the sheet: flat shading with chamfers instead of painted soft shapes and no wood grain; the posts are chunkier than drawn, the bottles are simpler faceted flasks with plain caps, no small block on the top board."
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-shelf.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Uploaded 2026-12-28 by the owner account 12232298137 (Model id 91637303201644, moderation Approved). Placed 2026-12-28 in the Vier Reiche draft (place 76842038277632, v161, not published), village_muehlfurt.Props, as p079: at the town house b32_env-crown-townhouse, house-local (x, z) = (-10, -15.2), yaw 180 (Studio coordinates relative to the house pivot, door side +Z). No approval of the design is recorded. In the place: MeshPart.Color white; collision is hand-set invisible stand-in Parts (a box stand-in) in a Collision folder, not the spec collision proxies (the uploaded asset has no collision). Checked on screenshots from the Studio edit view; no walk test in Vier Reiche. Not published. Build record: Review 2026-12-27 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened. Differs from the sheet: flat shading with chamfers instead of painted soft shapes and no wood grain; the posts are chunkier than drawn, the bottles are simpler faceted flasks with plain caps, no small block on the top board.",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v161, not published), village_muehlfurt.Props",
+    "date": "2026-12-28",
+    "evidence": "Placed as p079 in village_muehlfurt.Props, at the town house b32_env-crown-townhouse, house-local (x, z) = (-10, -15.2), yaw 180. Checked on screenshots from the Studio edit view; no walk test in Vier Reiche; collision is hand-set invisible stand-in Parts in a Collision folder."
+  }
 }

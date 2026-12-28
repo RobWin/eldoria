@@ -115,7 +115,7 @@ def build(name, replace):
     spec["provenance"] = ("procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, "
                           "nothing copied, traced or embedded)")
     spec["group"] = "props"
-    # NOTE: the twelve props in DEF.MODEL_IDS were uploaded 2026-12-27 and placed in the draft (seven in v137, five in v141); a rebuild with changed geometry needs a new upload and new ids.
+    # NOTE: all thirty-two props in DEF.MODEL_IDS are uploaded and placed in the draft (2026-12-27: seven in v137, five in v141; 2026-12-28: twenty in v161); a rebuild with changed geometry needs a new upload and new ids.
     spec["reviewStatus"] = DEF.review_status(name)
     spec["approval"] = DEF.approval(name)                                                                                  # overrides the gv_lib default
     sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

@@ -1,0 +1,390 @@
+--[[
+	Eldoria - the one client input layer (docs/CONTROLS.md). ModuleScript; requiring it does nothing, the first call of
+	on, trigger or registerPanel starts it for the rest of the session.
+
+	The key map is InputMap, the decisions are InputRules and MouseAim. This module creates the Input Action System
+	instances (InputContext, InputAction, InputBinding; Sink = false, so Tools and the default scripts keep their input)
+	and turns the contexts on and off:
+	  EldoriaGameplay  off while a panel tagged EldoriaCursorPanel or a registered panel is open, a text box has the
+	                   focus, the Roblox menu is open or a button is selected with the gamepad
+	  EldoriaMenus     off only for a text box and the Roblox menu, so a key can close its own panel; its D-pad shortcuts
+	                   are actions of their own ("<name>Pad") and also off while a button is selected
+	  EldoriaBack      ButtonB, on only while a registered panel is open
+
+	  on(name, pressed, released?)   several listeners per action; returns { Disconnect }. released(interrupted) follows
+	                                 every press once: interrupted = true when the context went off or the window lost the
+	                                 focus while the key was held. The key has to be pressed again then.
+	  trigger(name)                  for on-screen buttons: runs the listeners as one short press; false when not allowed
+	  registerPanel({ frame, close, first? })  Back closes the panel opened last; with a gamepad `first` is selected,
+	                                 or else its first button in reading order.
+	                                 Returns { Disconnect }; a destroyed frame unregisters itself.
+	  mode()                         "mouse" | "gamepad" | "touch" (UserInputService.PreferredInput)
+	  panelOpen(), cursorLocked()    the cursor rule of EldoriaMovement
+	  aimReady()                     a cast, throw or shot may aim now (MouseAim.aimReady)
+
+	Runtime behaviour is UNVERIFIED in Studio.
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+local InputMap = require(Eldoria:WaitForChild("InputMap"))
+local InputRules = require(Eldoria:WaitForChild("InputRules"))
+local MouseAim = require(Eldoria:WaitForChild("MouseAim"))
+
+local CURSOR_TAG = "EldoriaCursorPanel"
+-- Above the default scripts. Gameplay is handled before Back: the ButtonB that closes a panel must not also dodge.
+local PRIORITY = { [InputMap.GAMEPLAY] = 2002, [InputMap.MENUS] = 2001, [InputMap.BACK] = 2000 }
+
+local EldoriaInput = {}
+
+local started = false
+local contexts = {} -- [context name] = InputContext
+local padShortcuts = {} -- InputActions of the D-pad in EldoriaMenus
+local listeners = {} -- [action name] = { { pressed, released } }
+local held = {} -- [action name] = context name, from the press to the release
+local openPanels = {} -- registered panels that are visible, oldest first
+local robloxMenu = false -- the Roblox menu is open
+local leftBox = nil -- the text box that is just losing the focus: GetFocusedTextBox may still name it
+local selected = nil -- GuiService.SelectedObject as last seen
+
+-- ========================= State =========================
+
+function EldoriaInput.mode()
+	return MouseAim.mode(UserInputService.PreferredInput.Name, UserInputService.MouseEnabled)
+end
+
+function EldoriaInput.panelOpen()
+	local flags = {}
+	for _, instance in ipairs(CollectionService:GetTagged(CURSOR_TAG)) do
+		if instance:IsA("GuiObject") then
+			table.insert(flags, instance.Visible)
+		end
+	end
+	return MouseAim.anyVisible(flags)
+end
+
+local function altHeld()
+	return UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt)
+end
+
+function EldoriaInput.cursorLocked()
+	return MouseAim.shouldLockCursor(EldoriaInput.mode() == "mouse", altHeld(), EldoriaInput.panelOpen())
+end
+
+function EldoriaInput.aimReady()
+	return MouseAim.aimReady(EldoriaInput.mode(), altHeld(), EldoriaInput.panelOpen())
+end
+
+local function currentState()
+	local box = UserInputService:GetFocusedTextBox()
+	return {
+		typing = box ~= nil and box ~= leftBox,
+		robloxMenu = robloxMenu,
+		cursorPanel = EldoriaInput.panelOpen(),
+		registeredPanel = #openPanels > 0,
+		selection = GuiService.SelectedObject ~= nil,
+	}
+end
+
+-- ========================= Actions =========================
+
+local function tell(name, event, argument)
+	for _, listener in ipairs(table.clone(listeners[name] or {})) do
+		if listener[event] then
+			task.spawn(listener[event], argument) -- one failing listener does not stop the others
+		end
+	end
+end
+
+local function release(name, interrupted)
+	if held[name] then
+		held[name] = nil
+		tell(name, "released", interrupted)
+	end
+end
+
+-- The state is asked again here: a signal that turns the context off may come later than the key.
+local function press(name, context, isShortcut)
+	local state = currentState()
+	if held[name] or not InputRules.allowed(InputMap, context, state) or (isShortcut and state.selection) then
+		return
+	end
+	held[name] = context
+	tell(name, "pressed")
+end
+
+local function refresh()
+	local state = currentState()
+	for name, context in pairs(contexts) do
+		local on = InputRules.allowed(InputMap, name, state)
+		if not on then
+			for action, owner in pairs(table.clone(held)) do
+				if owner == name then
+					release(action, true)
+				end
+			end
+		end
+		context.Enabled = on
+	end
+	for _, shortcut in ipairs(padShortcuts) do
+		shortcut.Enabled = not state.selection
+	end
+end
+
+local function newAction(action, name, keys, isShortcut)
+	local input = Instance.new("InputAction")
+	input.Name = name
+	input.Type = Enum.InputActionType.Bool
+	for _, key in ipairs(keys) do
+		local binding = Instance.new("InputBinding")
+		binding.Name = key
+		binding.KeyCode = Enum.KeyCode[key]
+		binding.Parent = input
+	end
+	input.Pressed:Connect(function()
+		press(action.name, action.context, isShortcut)
+	end)
+	input.Released:Connect(function()
+		release(action.name, false)
+	end)
+	input.Parent = contexts[action.context]
+	if isShortcut then
+		table.insert(padShortcuts, input)
+	end
+end
+
+local function createActions()
+	for name, priority in pairs(PRIORITY) do
+		local context = Instance.new("InputContext")
+		context.Name = name
+		context.Priority = priority
+		context.Sink = false
+		context.Enabled = false
+		contexts[name] = context
+	end
+	for _, action in ipairs(InputMap.ACTIONS) do
+		if contexts[action.context] then
+			local isShortcut = action.context == InputMap.MENUS and InputRules.isDPad(action.gamepad)
+			local keys = {}
+			if action.keyboard then
+				table.insert(keys, action.keyboard)
+			end
+			if action.gamepad and not isShortcut then
+				table.insert(keys, action.gamepad)
+			end
+			if #keys > 0 then
+				newAction(action, action.name, keys, false)
+			end
+			if isShortcut then
+				newAction(action, action.name .. "Pad", { action.gamepad }, true)
+			end
+		end
+	end
+	for _, context in pairs(contexts) do
+		context.Parent = ReplicatedStorage
+	end
+end
+
+-- ========================= Gamepad selection =========================
+
+-- Shown inside the panel: the object and everything between it and the panel is visible.
+local function shownIn(object, frame)
+	while object ~= frame do
+		if object == nil or (object:IsA("GuiObject") and not object.Visible) then
+			return false
+		end
+		object = object.Parent
+	end
+	return true
+end
+
+-- Deferred, because most panels become visible before they are filled.
+local function selectFirst(panel)
+	if EldoriaInput.mode() ~= "gamepad" then
+		return
+	end
+	task.defer(function()
+		if InputRules.top(openPanels) ~= panel or EldoriaInput.mode() ~= "gamepad" then
+			return
+		end
+		if panel.first then
+			GuiService.SelectedObject = panel.first
+			return
+		end
+		local buttons, positions = {}, {}
+		for _, object in ipairs(panel.frame:GetDescendants()) do
+			if object:IsA("GuiButton") and object.Selectable and shownIn(object, panel.frame) then
+				table.insert(buttons, object)
+				table.insert(positions, { x = object.AbsolutePosition.X, y = object.AbsolutePosition.Y })
+			end
+		end
+		local first = InputRules.first(positions)
+		if first then
+			GuiService.SelectedObject = buttons[first]
+		end
+	end)
+end
+
+local function clearSelection(panel)
+	local object = GuiService.SelectedObject
+	if object and object:IsDescendantOf(panel.frame) then
+		GuiService.SelectedObject = nil
+	end
+end
+
+local function onSelection()
+	local before = selected
+	selected = GuiService.SelectedObject
+	refresh()
+	-- The selected button was destroyed, for example by a redraw of the panel. A player who ends the selection himself
+	-- leaves the button in place, and nothing is selected again.
+	local top = InputRules.top(openPanels)
+	if top and before and not selected and not before:IsDescendantOf(top.frame) then
+		selectFirst(top)
+	end
+end
+
+local function onPreferredInput()
+	local top = InputRules.top(openPanels)
+	if top and EldoriaInput.mode() ~= "gamepad" then
+		clearSelection(top)
+	elseif top and not GuiService.SelectedObject then
+		selectFirst(top)
+	end
+end
+
+-- ========================= Start =========================
+
+local function watchTagged(instance)
+	if instance:IsA("GuiObject") then
+		instance:GetPropertyChangedSignal("Visible"):Connect(refresh) -- ends with the instance
+	end
+	refresh()
+end
+
+local function start()
+	if started then
+		return
+	end
+	started = true
+	createActions()
+	EldoriaInput.on("back", function()
+		local top = InputRules.top(openPanels)
+		if top then
+			top.close()
+		end
+	end)
+	CollectionService:GetInstanceAddedSignal(CURSOR_TAG):Connect(watchTagged)
+	CollectionService:GetInstanceRemovedSignal(CURSOR_TAG):Connect(refresh)
+	for _, instance in ipairs(CollectionService:GetTagged(CURSOR_TAG)) do
+		watchTagged(instance)
+	end
+	UserInputService.TextBoxFocused:Connect(function()
+		leftBox = nil
+		refresh()
+	end)
+	UserInputService.TextBoxFocusReleased:Connect(function(box)
+		leftBox = box
+		refresh()
+	end)
+	UserInputService.WindowFocusReleased:Connect(function()
+		for name in pairs(table.clone(held)) do
+			release(name, true)
+		end
+	end)
+	GuiService.MenuOpened:Connect(function()
+		robloxMenu = true
+		refresh()
+	end)
+	GuiService.MenuClosed:Connect(function()
+		robloxMenu = false
+		refresh()
+	end)
+	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(onSelection)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(onPreferredInput)
+	robloxMenu, selected = GuiService.MenuIsOpen, GuiService.SelectedObject
+	refresh()
+end
+
+-- ========================= Interface =========================
+
+function EldoriaInput.on(name, pressed, released)
+	assert(InputMap.get(name), "unknown input action " .. tostring(name))
+	start()
+	local listener = { pressed = pressed, released = released }
+	listeners[name] = listeners[name] or {}
+	table.insert(listeners[name], listener)
+	return {
+		Disconnect = function()
+			local at = table.find(listeners[name], listener)
+			if at then
+				table.remove(listeners[name], at)
+			end
+		end,
+	}
+end
+
+function EldoriaInput.trigger(name)
+	local action = InputMap.get(name)
+	assert(action, "unknown input action " .. tostring(name))
+	start()
+	if
+		held[name]
+		or #(listeners[name] or {}) == 0
+		or not InputRules.allowed(InputMap, action.context, currentState())
+	then
+		return false
+	end
+	tell(name, "pressed")
+	tell(name, "released", false)
+	return true
+end
+
+function EldoriaInput.registerPanel(options)
+	start()
+	local panel = { frame = options.frame, close = options.close, first = options.first }
+	local connections = {}
+	local isOpen = false
+
+	local function setOpen(open)
+		if open == isOpen then
+			return
+		end
+		isOpen = open
+		if open then
+			InputRules.open(openPanels, panel)
+			selectFirst(panel)
+		else
+			InputRules.close(openPanels, panel)
+			clearSelection(panel)
+			local below = InputRules.top(openPanels)
+			if below then
+				selectFirst(below)
+			end
+		end
+		refresh()
+	end
+
+	local function disconnect()
+		for _, connection in ipairs(connections) do
+			connection:Disconnect()
+		end
+		table.clear(connections)
+		setOpen(false)
+	end
+
+	connections = {
+		panel.frame:GetPropertyChangedSignal("Visible"):Connect(function()
+			setOpen(panel.frame.Visible)
+		end),
+		panel.frame.Destroying:Connect(disconnect),
+	}
+	setOpen(panel.frame.Visible)
+	return { Disconnect = disconnect }
+end
+
+return EldoriaInput
