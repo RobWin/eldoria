@@ -5,8 +5,9 @@
 --
 -- install({ load, newSignal, enum, modules = { InputMap, InputRules, MouseAim }, input, collection?, storage?, spawn? })
 --   input = the fake UserInputService: MouseEnabled, IsKeyDown, GetFocusedTextBox and its signals; missing ones are added
+--   (also GetConnectedGamepads / GetGamepadState; .stick(x, y, pad?) deflects the left stick, Gamepad1 by default)
 -- returns { module, gui (fake GuiService), prompts (fake ProximityPromptService), finger(button, down) (InputBinding.UIButton), key(name, down), tap(name), prefer(name), select(object), listeners(action),
---   contexts, flush() (runs what was deferred) }
+--   contexts, flush() (runs what was deferred), stick(x, y, pad?) }
 -- stub(overrides?)  an EldoriaInput for scripts whose input is not under test; .press(name), .release(name, interrupted)
 
 local InputFakes = {}
@@ -84,6 +85,24 @@ function InputFakes.install(p: any): any
 	end
 	local guiData: any = { MenuIsOpen = false, MenuOpened = p.newSignal(), MenuClosed = p.newSignal() }
 	properties(guiData)
+	-- Gamepad state: a pad is connected once its stick was set; GetGamepadState lists only that stick.
+	local pads: { any } = {}
+	local sticks: { [any]: any } = {}
+	input.GetConnectedGamepads = input.GetConnectedGamepads
+		or function(): { any }
+			return table.clone(pads)
+		end
+	input.GetGamepadState = input.GetGamepadState
+		or function(_: any, pad: any): { any }
+			return { sticks[pad] }
+		end
+	function controls.stick(x: number, y: number, name: string?)
+		local pad = Enum.UserInputType[name or "Gamepad1"]
+		if not sticks[pad] then
+			table.insert(pads, pad)
+		end
+		sticks[pad] = { KeyCode = Enum.KeyCode.Thumbstick1, Position = { X = x, Y = y } }
+	end
 	local gui = observed(guiData, function(key: string)
 		guiData:GetPropertyChangedSignal(key):Fire()
 	end)

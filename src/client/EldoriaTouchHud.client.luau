@@ -379,6 +379,9 @@ local function refreshTool()
 	local tool = character and character:FindFirstChildOfClass("Tool")
 	if tool ~= heldTool then
 		heldTool = tool
+		-- A swipe attack that still waits belongs to the old Tool.
+		pendingAttack = nil
+		fingers[buttons.attack] = nil
 		EldoriaInput.interrupt("bowDraw")
 	end
 	local itemId = tool and tool:GetAttribute("_ItemId")

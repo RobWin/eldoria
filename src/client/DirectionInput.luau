@@ -8,7 +8,7 @@
 	                      gamepad, touch, window without focus, dead)
 	  attackDirection()   the same; with gamepad and touch the direction chosen by the left stick or a swipe (set) while it
 	                      is kept, else "middle", while no panel is open and no button is selected
-	                      (EldoriaInput.gameplayAllowed)
+	                      (EldoriaInput.gameplayAllowed). The stick is read from the gamepad state in every frame.
 	  set(direction, keep?), clear()   choose a direction without the mouse (touch swipes); no cursor lock needed
 	  setGuarding(on)     EldoriaBlock: the block button is held
 	  guardDirection()    while it is held and the mouse aims: the last direction moved since shortly before the press,
@@ -113,12 +113,33 @@ local function showRing(chosen)
 	end
 end
 
+-- Left stick of the gamepad: a deflection chooses the direction, which stays shortly after the stick returned. Read
+-- every frame, because a stick that is held still sends no InputChanged.
+local function sampleStick()
+	if EldoriaInput.mode() ~= "gamepad" then
+		return
+	end
+	for _, gamepad in ipairs(UserInputService:GetConnectedGamepads()) do
+		for _, input in ipairs(UserInputService:GetGamepadState(gamepad)) do
+			if input.KeyCode == Enum.KeyCode.Thumbstick1 then
+				local direction = DirectionIntent.stick(input.Position.X, input.Position.Y)
+				if direction then
+					DirectionIntent.set(pad, direction, os.clock())
+				end
+			end
+		end
+	end
+end
+
 local function step()
 	local character = player.Character
 	if character ~= lastCharacter then
 		lastCharacter = character
 		release()
 		DirectionIntent.reset(pad)
+	end
+	if focused and living(character) then
+		sampleStick()
 	end
 	if not (focused and living(character) and EldoriaInput.cursorLocked()) then
 		release() -- the mouse sampler only: a chosen gamepad or touch direction does not need the lock
@@ -198,15 +219,6 @@ function DirectionInput.start()
 	end)
 	UserInputService.WindowFocused:Connect(function()
 		focused = true
-	end)
-	-- Left stick of the gamepad: a deflection chooses the direction, which stays shortly after the stick returned.
-	UserInputService.InputChanged:Connect(function(input)
-		if input.KeyCode == Enum.KeyCode.Thumbstick1 and EldoriaInput.mode() == "gamepad" then
-			local direction = DirectionIntent.stick(input.Position.X, input.Position.Y)
-			if direction then
-				DirectionIntent.set(pad, direction, os.clock())
-			end
-		end
 	end)
 	RunService.RenderStepped:Connect(step)
 	step() -- the click or press that starts it already has a direction

@@ -240,7 +240,8 @@ swing that was already running when a character is first seen is not shown.
 - The guard poses do not turn the torso or the head. On wide bodies the forearm of guard `left` touches the chest.
 - A blocked hit does not move the guard.
 - Gamepad and touch (only with this switch on, the whole path unverified on real devices): the left stick (deflection beyond
-  0.5: left, right, up = `middle`; kept 0.4 s, `DirectionInput` via `InputChanged`) and a swipe of 20 px on the touch attack
+  0.5: left, right, up = `middle`; kept 0.4 s after centring, `DirectionInput` reads
+  `GetGamepadState` every frame) and a swipe of 20 px on the touch attack
   and block buttons choose the direction (`DirectionIntent.stick`, `swipe`, `set`; independent of the cursor lock). Without
   one, the attack goes `middle` and the guard is `front`. Touch with a one-handed sword fires the attack on release or
   after 120 ms of holding; an interrupted release does not swing; world taps and other weapons fire on press. Attacks

@@ -653,13 +653,10 @@ local cases: { Case } = {
 		run = function(s)
 			local world, _, tool = fighting(s, "IronSword")
 			local input = world.directionInput
-			local Enum = s.roblox.Enum
 			world.controls.prefer("Gamepad")
 			local function stick(x: number, y: number)
-				world.input.InputChanged:Fire({
-					KeyCode = Enum.KeyCode.Thumbstick1,
-					Position = { X = x, Y = y },
-				}, false)
+				world.controls.stick(x, y)
+				world.frame(0.02)
 			end
 			world.frame()
 			eq(input.attackDirection(), "middle", "no deflection: middle")
@@ -668,6 +665,10 @@ local cases: { Case } = {
 			eq(input.attackDirection(), "left", "left")
 			tool.Activated:Fire()
 			eq(world.log(), "MeleeIntent left", "sent")
+			world.frame(0.3)
+			world.frame(0.3)
+			eq(input.attackDirection(), "left", "held still beyond KEEP")
+			stick(0, 0)
 			world.frame(0.3)
 			eq(input.attackDirection(), "left", "kept shortly")
 			world.frame(0.3)
@@ -680,6 +681,7 @@ local cases: { Case } = {
 			eq(input.attackDirection(), "right", "right")
 			input.setGuarding(true)
 			eq(input.guardDirection(), "right", "guard follows the stick")
+			stick(0, 0)
 			world.frame(0.5)
 			eq(input.guardDirection(), "front", "guard default is front")
 			input.set("left", math.huge)
@@ -702,6 +704,18 @@ local cases: { Case } = {
 			eq(input.direction(), "right", "mouse sampler untouched")
 			world.move(-60, 0, 0.2)
 			eq(input.attackDirection(), "left", "mouse")
+		end,
+	},
+	{
+		name = "direction input: a stick on the second gamepad chooses the direction too",
+		run = function(s)
+			local world = fighting(s, "IronSword")
+			world.controls.prefer("Gamepad")
+			world.controls.stick(0, 0)
+			world.controls.stick(-0.9, 0, "Gamepad2")
+			world.frame()
+			world.frame(0.5)
+			eq(world.directionInput.attackDirection(), "left", "Gamepad2, held still")
 		end,
 	},
 	{

@@ -910,6 +910,37 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "touch hud directional melee: a tool swap cancels a pending swipe attack, another child does not",
+		run = function(s)
+			local hud, world = newHud(s, true)
+			local Enum = world.environment.Enum
+			local attack = hud.button("attack")
+			local function down()
+				local changed = s.world.fakes.newSignal()
+				local touch: any =
+					{ UserInputType = Enum.UserInputType.Touch, Position = { X = 100, Y = 100 } }
+				function touch.GetPropertyChangedSignal(_: any, _key: string): any
+					return changed
+				end
+				attack.InputBegan:Fire(touch)
+				world.controls.finger(attack, true)
+			end
+			local first = hud.equip("IronSword")
+			down()
+			local folder = world.environment.Instance.new("Folder")
+			folder.Parent = world.player.Character
+			world.controls.finger(attack, false)
+			assert(first.activations == 1, "a Folder does not cancel")
+			world.frame(1)
+			down()
+			first.Parent = nil
+			local second = hud.equip("IronSword")
+			world.frame(0.5)
+			world.controls.finger(attack, false)
+			assert(first.activations == 1 and second.activations == 0, "the swap cancels")
+		end,
+	},
+	{
 		name = "touch hud directional melee: without the MeleeIntent remote the sword attack fires on press as before",
 		run = function(s)
 			local hud, world = newHud(s)
