@@ -29,9 +29,9 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 | ammunition | 0 | 0 | 4 | 0 | 4 |
 | accessory | 0 | 9 | 3 | 0 | 12 |
 | character-kit | 2 | 2 | 11 | 0 | 15 |
-| character-body | 1 | 8 | 12 | 0 | 21 |
+| character-body | 1 | 8 | 16 | 0 | 25 |
 | creature | 0 | 1 | 12 | 0 | 13 |
-| **all** | 50 | 521 | 500 | 114 | 1185 |
+| **all** | 50 | 521 | 504 | 114 | 1189 |
 
 ## Gaps
 
@@ -46,6 +46,10 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `characters-orc-variants-v1`: parts in `assets/characters/orc-variants.parts.json`
 - `characters-robelior-clothing-v1`: parts in `assets/characters/robelior-clothing.parts.json`
 - `characters-robelior-kit-v1`: parts in `assets/characters/robelior-kit.parts.json`
+- `enemy-cave-troll-v1`: parts in `assets/characters/robelior-cave-troll.parts.json`
+- `enemy-minotaur-v1`: parts in `assets/characters/robelior-minotaur.parts.json`
+- `enemy-orc-warrior-v1`: parts in `assets/characters/robelior-enemies.parts.json`
+- `enemy-skeleton-warrior-v1`: parts in `assets/characters/robelior-skeleton.parts.json`
 
 ## vegetation
 
@@ -1242,6 +1246,10 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `characters-robelior-dwarf-v1` | ?x?x? | uploaded (no spec) | dwarf | characters,dwarf,figure,male | Ready-made full-colour Dwarf man, rune leather and steel plate in the Robelio...
 - `characters-robelior-elf-v1` | ?x?x? | uploaded (no spec) | elf | characters,elf,figure,male | Ready-made full-colour Elf man, green ranger in the Robelior toy style as 16...
 - `characters-robelior-orc-v1` | ?x?x? | uploaded (no spec) | orc | characters,figure,male,orc | Ready-made full-colour Orc man, spiked fur harness in the Robelior toy style...
+- `enemy-cave-troll-v1` | ?x?x? | uploaded | - | cave,cave-troll,enemy,monster | Enemy Cave troll (monster, small troll), default tier Common 'Gewoehnlich' (h...
+- `enemy-minotaur-v1` | ?x?x? | uploaded | - | beast,enemy,minotaur,r15 | Enemy Minotaur (beast, mini-boss), default tier Uncommon 'Robust' (hero view...
+- `enemy-orc-warrior-v1` | ?x?x? | uploaded | orc | base-rarity,enemy,orc,orc-warrior | Enemy orc warrior, base rarity: R15 orc body at 1.33 x human size, broader at...
+- `enemy-skeleton-warrior-v1` | ?x?x? | uploaded | - | enemy,r15,r15-body,skeleton | Enemy skeleton warrior (undead), default tier Uncommon 'Verstaerkt' (the shee...
 - `lowpoly-dwarf-v1` | ?x?x? | built | dwarf | braided-beard,concept,dwarf,faceted | Faceted low-poly dwarf hold-guard on the 15-part R15 rig: short and wide, big...
 - `lowpoly-elf-v1` | ?x?x? | built | elf | bow,cloak,concept,elf | Faceted low-poly elf woodland warden on the 15-part R15 rig: slim build, long...
 - `lowpoly-human-v1` | ?x?x? | built | human | concept,faceted,human,longsword | Faceted low-poly human ranger-warrior on the 15-part R15 rig: slate tunic wit...
