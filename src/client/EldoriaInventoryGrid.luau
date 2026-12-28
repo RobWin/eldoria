@@ -35,10 +35,16 @@ Controls: Close button or Escape hides the panel. Click a stack to select it, T 
 	selected stack again to deselect (with a rotate preview on: rotate in place), Q (or the Drop button)
 	drops the whole selected stack. The key R belongs to the hotbar and is not used.
 
+	Gamepad: one transparent button per cell (below the hit layer, so a pointer never reaches it) takes the selection;
+	ButtonA is a click on that cell, and the selection shows the same preview as the mouse. ButtonX and ButtonY come
+	from EldoriaInput through padUse and padRotate; they go to an open loot window unless the selection is in the grid.
+
 	Studio rendering and input coordinates are UNVERIFIED.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -60,6 +66,7 @@ end
 local Protocol = loadShared("InventoryProtocol")
 local UiLayout = loadShared("UiLayout")
 local UiTheme = loadShared("UiTheme")
+local Loc = loadShared("Loc")
 
 -- Equipment helpers (S4b) are optional: if they fail to load the grid works as before.
 local EquipmentView, ItemDefs = nil, nil
@@ -109,6 +116,18 @@ local TOUCH_TEXT = 16
 local function touchPreferred(): boolean
 	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
 end
+
+-- Which layout the frame needs now: "touch", "pad" (desktop plus one hint row) or "desktop".
+local function layoutKind(): string
+	local preferred = UserInputService.PreferredInput
+	if touchPreferred() then
+		return "touch"
+	elseif preferred == Enum.PreferredInput.Gamepad or preferred == Enum.PreferredInput.MicroGamepad then
+		return "pad"
+	end
+	return "desktop"
+end
+
 local THROTTLE_RATE = 8 -- commands per second the client allows itself (the server allows about 10)
 local THROTTLE_BURST = 4
 local HOVER_OK = Color3.fromRGB(110, 190, 100)
@@ -135,8 +154,11 @@ function Grid.init(opts)
 	local connections = {}
 	local cellSize = CELL_MAX
 	local builtCols, builtRows = 0, 0
-	local builtTouch = false
+	local builtKind = "desktop"
 	local hoverCx, hoverCy = nil, nil
+	local padCell = nil -- { cx, cy } of the cell selected with a gamepad
+	local padButtons = {} -- everything a gamepad can select in the grid frame
+	local padSelectable = true -- Selectable of padButtons
 	local rootFrame, content, gridFrame, hitLayer, hoverFrame, stackLayer, infoLabel, capBar, useBtn, rotateBtn, dropBtn
 	local gridBaseZ = 1 -- ZIndex of the grid frame outside compact mode (small screens)
 	local savedDisplayOrder = nil -- DisplayOrder of the gui while it is raised for a small screen
@@ -342,8 +364,8 @@ function Grid.init(opts)
 	local rebuildForInput -- set after buildFrame
 	local function syncEquip()
 		local view = gui.AbsoluteSize
-		if rootFrame and builtTouch ~= touchPreferred() then
-			rebuildForInput() -- touch/desktop layout changed: the old frame and its buttons are destroyed
+		if rootFrame and builtKind ~= layoutKind() then
+			rebuildForInput() -- touch/gamepad/desktop layout changed: the old frame and its buttons are destroyed
 		end
 		local compact = UiLayout.compactView(view.X, view.Y)
 		if rootFrame then
@@ -363,6 +385,13 @@ function Grid.init(opts)
 		end
 		if rootFrame and compact and lootOpen then
 			rootFrame.Position = UDim2.new(0, view.X + 16, 0.5, 0)
+		end
+		local selectable = not (compact and lootOpen) -- nothing off the screen can be selected
+		if selectable ~= padSelectable then
+			padSelectable = selectable
+			for _, button in ipairs(padButtons) do
+				button.Selectable = selectable
+			end
 		end
 		if compact and (gridVisible or lootOpen) then
 			if savedDisplayOrder == nil then
@@ -498,6 +527,19 @@ function Grid.init(opts)
 		end
 	end
 
+	-- What a click on this cell would do, for the mouse and for the gamepad selection.
+	local function previewCell(cx, cy)
+		hoverCx, hoverCy = cx, cy
+		if cx == nil then
+			setHoveredStack(nil)
+			showHover(nil)
+			return
+		end
+		local under = UiLayout.stackAt(model.stacks, cx, cy)
+		setHoveredStack(if under then under.instanceId else nil)
+		showHover(UiLayout.invPlan(model, cx, cy))
+	end
+
 	-- Rarity override, mixed cue and wear bar for the frames that exist now.
 	local function decorateConditionsUnsafe()
 		if not (ConditionView and ConditionClient) then
@@ -616,16 +658,22 @@ function Grid.init(opts)
 			useBtn.Text = if equips then "Equip" else "Use"
 			useBtn.TextTransparency = if usable(sel) or equips then 0 else 0.55
 		end
+		if padCell then
+			previewCell(padCell.cx, padCell.cy) -- no pointer moves to bring the preview back
+		end
 		decorateConditions()
 	end
 
 	-- (Re)builds the panel frame and the empty cells when the grid size from the snapshot changes.
 	local function buildFrame()
-		local touch = touchPreferred()
+		local layout = layoutKind()
+		local touch = layout == "touch"
 		local pad = if touch then TOUCH_PAD else PAD
 		local visible = rootFrame ~= nil and rootFrame.Visible
 		stackFrames = {}
 		hoveredStackId = nil
+		padCell = nil
+		padButtons = {}
 		if rootFrame then
 			rootFrame:Destroy()
 		end
@@ -644,7 +692,9 @@ function Grid.init(opts)
 				gridW + 2 * pad,
 				if touch
 					then TITLE_H + pad + gridH + pad + TOUCH_BUTTON_H + pad
-					else TITLE_H + pad + gridH + pad + BUTTON_ROW_H + INFO_H + pad
+					else TITLE_H + pad + gridH + pad + BUTTON_ROW_H + INFO_H + (if layout == "pad"
+						then INFO_H
+						else 0) + pad
 			),
 			position = UDim2.new(0, 16, 0.5, 0),
 			anchorPoint = Vector2.new(0, 0.5),
@@ -697,6 +747,7 @@ function Grid.init(opts)
 		hitLayer.AutoButtonColor = false
 		hitLayer.Size = UDim2.fromScale(1, 1)
 		hitLayer.ZIndex = 6
+		hitLayer.Selectable = false -- a gamepad selects single cells (below)
 		hitLayer.Parent = gridFrame
 
 		local function cellAt(input)
@@ -719,21 +770,67 @@ function Grid.init(opts)
 			if cx == hoverCx and cy == hoverCy then
 				return
 			end
-			hoverCx, hoverCy = cx, cy
-			if cx == nil then
-				setHoveredStack(nil)
-				showHover(nil)
-			else
-				local under = UiLayout.stackAt(model.stacks, cx, cy)
-				setHoveredStack(if under then under.instanceId else nil)
-				showHover(UiLayout.invPlan(model, cx, cy))
-			end
+			previewCell(cx, cy)
 		end)
 		hitLayer.MouseLeave:Connect(function()
-			hoverCx, hoverCy = nil, nil
-			setHoveredStack(nil)
-			showHover(nil)
+			previewCell(nil, nil)
 		end)
+
+		-- A left click, a tap or ButtonA on a cell.
+		local function clickCell(cx, cy)
+			if EquipmentView then
+				-- Double-click an equippable stack: equip it and skip the select/deselect click.
+				local stack = UiLayout.stackAt(model.stacks, cx, cy)
+				if
+					stack
+					and EquipmentView.isDoubleClick(clickState, stack.instanceId, os.clock())
+					and wearable(stack)
+				then
+					local cmd = EquipmentView.equipCmd(model, stack, nil)
+					if cmd then
+						send(cmd)
+					end
+					return
+				end
+			end
+			local plan = UiLayout.invClick(model, cx, cy)
+			if plan.cmd then
+				send(plan.cmd) -- the snapshot that follows redraws; selection stays meanwhile
+			end
+			redrawStacks()
+		end
+
+		-- Gamepad targets: one per cell, so the selection moves cell by cell. They hold no state of their own.
+		for cy = 0, model.rows - 1 do
+			for cx = 0, model.cols - 1 do
+				local target = Instance.new("TextButton")
+				target.Name = "PadCell"
+				target.BackgroundTransparency = 1
+				target.Text = ""
+				target.AutoButtonColor = false
+				target.Selectable = padSelectable
+				target.ZIndex = 5 -- below the hit layer, which takes every pointer
+				placeRect(target, { x = cx, y = cy, w = 1, h = 1 })
+				target.Activated:Connect(function(input)
+					if input and string.find(input.UserInputType.Name, "Gamepad", 1, true) then
+						clickCell(cx, cy)
+					end
+				end)
+				target.SelectionGained:Connect(function()
+					padCell = { cx = cx, cy = cy }
+					previewCell(cx, cy)
+				end)
+				target.SelectionLost:Connect(function()
+					if padCell and padCell.cx == cx and padCell.cy == cy then -- the next cell may have it already
+						padCell = nil
+						previewCell(nil, nil)
+					end
+				end)
+				target.Parent = gridFrame
+				table.insert(padButtons, target)
+			end
+		end
+
 		hitLayer.InputBegan:Connect(function(input)
 			local kind = input.UserInputType.Name
 			if kind == "MouseButton2" then
@@ -757,29 +854,9 @@ function Grid.init(opts)
 				return
 			end
 			local cx, cy = cellAt(input)
-			if cx == nil then
-				return
+			if cx ~= nil then
+				clickCell(cx, cy)
 			end
-			if EquipmentView then
-				-- Double-click an equippable stack: equip it and skip the select/deselect click.
-				local stack = UiLayout.stackAt(model.stacks, cx, cy)
-				if
-					stack
-					and EquipmentView.isDoubleClick(clickState, stack.instanceId, os.clock())
-					and wearable(stack)
-				then
-					local cmd = EquipmentView.equipCmd(model, stack, nil)
-					if cmd then
-						send(cmd)
-					end
-					return
-				end
-			end
-			local plan = UiLayout.invClick(model, cx, cy)
-			if plan.cmd then
-				send(plan.cmd) -- the snapshot that follows redraws; selection stays meanwhile
-			end
-			redrawStacks()
 		end)
 
 		-- Buttons row: four equal buttons across the grid width.
@@ -796,6 +873,8 @@ function Grid.init(opts)
 			b.TextSize = if touch then TOUCH_TEXT else 13
 			b.TextColor3 = rgb(palette.accent)
 			b.Text = if touch and touchText then touchText else text -- the Name keeps the desktop text
+			b.Selectable = padSelectable
+			table.insert(padButtons, b)
 			b.Parent = rootFrame
 			local c = Instance.new("UICorner")
 			c.CornerRadius = UDim.new(0, 5)
@@ -837,6 +916,24 @@ function Grid.init(opts)
 		infoLabel.Visible = not touch -- phone: the title row holds title and capacity bar, no selection hint
 		infoLabel.Parent = rootFrame
 
+		if layout == "pad" then
+			local hint = Instance.new("TextLabel")
+			hint.Name = "PadHint"
+			hint.BackgroundTransparency = 1
+			hint.Position = UDim2.fromOffset(pad, TITLE_H + pad + gridH + pad + BUTTON_ROW_H + INFO_H)
+			hint.Size = UDim2.fromOffset(gridW, INFO_H)
+			hint.Font = Enum.Font.Gotham
+			hint.TextSize = 12
+			hint.TextColor3 = rgb(palette.textDim)
+			hint.TextXAlignment = Enum.TextXAlignment.Left
+			local player = Players.LocalPlayer
+			hint.Text = Loc.format("grid.padHint", nil, player and player.LocaleId) or ""
+			if skin then
+				skin.text(hint, "textDim")
+			end
+			hint.Parent = rootFrame
+		end
+
 		-- Capacity bar (used / total cells) in the same info row, right-aligned; redrawStacks updates it.
 		capBar = kit.bar({
 			parent = rootFrame,
@@ -860,7 +957,7 @@ function Grid.init(opts)
 		end
 
 		builtCols, builtRows = model.cols, model.rows
-		builtTouch = touch
+		builtKind = layout
 	end
 
 	rebuildForInput = function()
@@ -892,6 +989,40 @@ function Grid.init(opts)
 		local cmd = UiLayout.invBuildDrop(model)
 		if cmd then
 			send(cmd)
+		end
+	end
+
+	-- ButtonX and ButtonY belong to the open loot window, unless the selection is in the grid beside it.
+	local function padOnLoot()
+		if not (lootPanel and lootPanel.isOpen()) then
+			return false
+		end
+		local object = GuiService.SelectedObject
+		return not (object and rootFrame and object:IsDescendantOf(rootFrame))
+	end
+
+	-- ButtonX: use or equip the selected stack; in the loot window take one of the selected entry.
+	function controller.padUse()
+		if padOnLoot() then
+			lootPanel.takeOneSelected()
+		else
+			controller.use()
+		end
+	end
+
+	-- ButtonY: rotate the selected stack; in the loot window take all.
+	function controller.padRotate()
+		if padOnLoot() then
+			lootPanel.takeAll()
+		else
+			controller.rotate()
+		end
+	end
+
+	-- The loot window closes when the server answers.
+	function controller.closeLoot()
+		if lootPanel then
+			lootPanel.close()
 		end
 	end
 

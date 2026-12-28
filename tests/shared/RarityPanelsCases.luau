@@ -4,7 +4,7 @@
 -- settlement chest panel. The real modules run over the real UiKit with fake Instances and services, plus source pins.
 -- The quest window (read-only) runs in the same fake client. Lune only: nothing is rendered.
 -- subject = { view, theme, layout, weaponDefs, shieldDefs, inventoryProtocol, itemData, itemIcons, raceData, gameMode, adapter,
--- equipmentCore, equipmentView, characterStats, settlementSession, read, load }.
+-- equipmentCore, equipmentView, characterStats, settlementSession, inputMap, inputRules, mouseAim, roblox, read, load }.
 type Case = { name: string, run: (any) -> () }
 
 local InputFakes = require("./InputFakes") :: any
@@ -75,8 +75,14 @@ local function newSignal(): any
 			fn(...)
 		end
 	end
+	function signal.Fire(_: any, ...: any) -- as RobloxFakes, for InputFakes
+		signal.fire(...)
+	end
 	return signal
 end
+
+-- Called with every destroyed instance; set by newPad, where a destroyed button loses the gamepad selection.
+local onDestroyed: ((any) -> ())? = nil
 
 local SIGNALS = {
 	Activated = true,
@@ -85,6 +91,8 @@ local SIGNALS = {
 	InputChanged = true,
 	InputEnded = true,
 	MouseLeave = true,
+	SelectionGained = true,
+	SelectionLost = true,
 	MouseButton1Click = true,
 	MouseButton2Click = true,
 	CharacterAppearanceLoaded = true,
@@ -104,6 +112,12 @@ local function newInstance(className: string): any
 		AbsolutePosition = { X = 0, Y = 0 },
 		AbsoluteSize = { X = 0, Y = 0 },
 	}
+	if className == "TextButton" then
+		props.Selectable = true
+	end
+	if className ~= "Player" and className ~= "Model" then
+		props.Visible = true
+	end
 	local attributes: any = {}
 	local signals: any = {}
 	local inst: any = {}
@@ -140,6 +154,7 @@ local function newInstance(className: string): any
 	end
 	function methods.IsA(_: any, class: string): boolean
 		return class == className
+			or (class == "GuiButton" and className == "TextButton")
 			or (
 				class == "GuiObject"
 				and (
@@ -150,6 +165,18 @@ local function newInstance(className: string): any
 					or className == "ImageLabel"
 				)
 			)
+	end
+	function methods.GetDescendants(): { any }
+		local out = {}
+		for _, child in ipairs(children) do
+			table.insert(out, child)
+			table.move(child:GetDescendants(), 1, #child:GetDescendants(), #out + 1, out)
+		end
+		return out
+	end
+	function methods.IsDescendantOf(_: any, ancestor: any): boolean
+		local parent = props.Parent
+		return parent ~= nil and (parent == ancestor or parent:IsDescendantOf(ancestor))
 	end
 	function methods.GetAttribute(_: any, name: string): any
 		return attributes[name]
@@ -175,6 +202,9 @@ local function newInstance(className: string): any
 		announce(inst)
 		inst.Parent = nil
 		props.destroyed = true
+		if onDestroyed then
+			onDestroyed(inst)
+		end
 	end
 	function methods._add(_: any, child: any)
 		table.insert(children, child)
@@ -204,8 +234,11 @@ local function newInstance(className: string): any
 			end
 			local changed = props[key] ~= value
 			props[key] = value
-			if key == "IsLoaded" and changed and signals["property IsLoaded"] then
-				signals["property IsLoaded"].fire()
+			if (key == "IsLoaded" or key == "Visible") and changed and signals["property " .. key] then
+				signals["property " .. key].fire()
+			end
+			if key == "Parent" and value and className == "Frame" and value.ClassName == "ScreenGui" then
+				value.ChildAdded.fire(inst)
 			end
 		end,
 	})
@@ -218,6 +251,8 @@ end
 -- bare = true: the client has no race art module (UiRaceSkin), as for a client where it failed to load.
 -- Set by a case that needs the grid to build its equipment panel sibling (off by default: it adds listeners).
 local equipSibling = false
+-- true: the real EldoriaInput on fake contexts (InputFakes) instead of the stub, and the real Enum (newPad).
+local realInput = false
 
 local function newWorld(s: any, pause: boolean?, queued: { any }?, bare: boolean?): any
 	-- loaded: IsLoaded of every new ImageLabel; set it to false before building for images still on their way.
@@ -374,7 +409,28 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?, bare: boolean
 		Workspace = {},
 	}
 	w.controls = InputFakes.stub()
-	local clientModules: any = { EldoriaInput = w.controls }
+	if realInput then
+		w.input.MouseEnabled = true
+		w.input.IsKeyDown = function(): boolean
+			return false
+		end
+		w.input.GetFocusedTextBox = function(): any
+			return nil
+		end
+		w.controls = InputFakes.install({
+			load = function(path: string, environment: any): any
+				return s.load(s.read(path), environment)
+			end,
+			newSignal = newSignal,
+			enum = s.roblox.Enum,
+			modules = { InputMap = s.inputMap, InputRules = s.inputRules, MouseAim = s.mouseAim },
+			input = w.input,
+		})
+		local getGuiInset = services.GuiService.GetGuiInset
+		services.GuiService = w.controls.gui
+		services.GuiService.GetGuiInset = getGuiInset
+	end
+	local clientModules: any = { EldoriaInput = if realInput then w.controls.module else w.controls }
 	local function udim2(sx: number?, ox: number?, sy: number?, oy: number?): any
 		return { X = { Scale = sx or 0, Offset = ox or 0 }, Y = { Scale = sy or 0, Offset = oy or 0 } }
 	end
@@ -465,6 +521,9 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?, bare: boolean
 			end,
 		}),
 	}
+	if realInput then
+		environment.Enum = s.roblox.Enum
+	end
 	function w.run(path: string): any
 		return s.load(s.read(path), environment)
 	end
@@ -685,7 +744,355 @@ local function oneEach(frame: any, message: string)
 	eq(#childrenNamed(frame, "KitRing"), 1, message .. ": one ring image")
 end
 
+-- ----- gamepad (the real input layer, grid, equipment and loot window, wired as in EldoriaClient) -----
+
+local function newPad(s: any, view: any?): any
+	realInput, equipSibling = true, true
+	local ok, w = pcall(newWorld, s, false, {})
+	realInput, equipSibling = false, false
+	assert(ok, w)
+	w.gui.AbsoluteSize = view or w.gui.AbsoluteSize
+	-- The value preview of the equipment writes these two colours as hex; the fake colours are plain strings.
+	local color = w.skin.color
+	w.skin.color = function(name: string): any
+		if name == "good" or name == "bad" then
+			return {
+				ToHex = function(): string
+					return name
+				end,
+			}
+		end
+		return color(name)
+	end
+	local gui = w.controls.gui
+	-- The engine: the selection fires the signals of the buttons, and a destroyed button is not selected any more.
+	local before: any = nil
+	gui:GetPropertyChangedSignal("SelectedObject"):Connect(function()
+		local old, new = before, gui.SelectedObject
+		before = new
+		if old then
+			old.SelectionLost.fire()
+		end
+		if new then
+			new.SelectionGained.fire()
+		end
+	end)
+	onDestroyed = function(instance: any)
+		local object = gui.SelectedObject
+		if object and (object == instance or object:IsDescendantOf(instance)) then
+			gui.SelectedObject = nil
+		end
+	end
+	-- The registration block and the two listeners of the real EldoriaClient.
+	local client = s.read("src/client/EldoriaClient.client.luau")
+	local register = client:match("\n(gui%.ChildAdded:Connect%(function%(child%).-\nend%))\n")
+	local listen = client:match('\n(EldoriaInput%.on%("itemsUse".-)EldoriaInput%.on%("crafting"')
+	assert(register and listen, "the wiring in EldoriaClient")
+	-- invGridCtl through a proxy: the grid is made after the listeners, as in the game.
+	local wiring: any = {
+		gui = w.gui,
+		EldoriaInput = w.controls.module,
+		invGridCtl = setmetatable({}, {
+			__index = function(_: any, key: string): any
+				return w.grid[key]
+			end,
+		}),
+	}
+	s.load(register .. "\n" .. listen, wiring)
+	w.used = {}
+	w.grid = w.run(GRID).init({
+		gui = w.gui,
+		kit = w.kit,
+		onUse = function(itemId: string)
+			table.insert(w.used, itemId)
+		end,
+	})
+	w.controls.prefer("Gamepad")
+	-- stacks = { { itemId, quantity?, w?, h? } } next to each other in row 0.
+	w.rev = 0
+	function w.snapshot(entries: { any }, equipment: any?)
+		w.rev += 1
+		local stacks, x = {}, 0
+		for i, entry in ipairs(entries) do
+			table.insert(stacks, {
+				instanceId = "s" .. i,
+				itemId = entry[1],
+				quantity = entry[2] or 1,
+				secured = false,
+				x = x,
+				y = 0,
+				rotated = false,
+				w = entry[3] or 1,
+				h = entry[4] or 1,
+			})
+			x += entry[3] or 1
+		end
+		w.grid.onServerMessage({
+			t = "snapshot",
+			rev = w.rev,
+			w = 6,
+			h = 4,
+			stacks = stacks,
+			equipment = equipment,
+		})
+	end
+	-- items = { { itemId, count } }
+	function w.bag(items: { any })
+		w.rev += 1
+		local list = {}
+		for _, entry in ipairs(items) do
+			table.insert(list, { itemId = entry[1], count = entry[2], w = 1, h = 1 })
+		end
+		w.grid.onServerMessage({ t = "loot", bagId = 1, rev = w.rev, items = list })
+		w.controls.flush()
+	end
+	function w.closed()
+		w.rev += 1
+		w.grid.onServerMessage({ t = "lootClosed", bagId = 1, rev = w.rev })
+		w.controls.flush()
+	end
+	function w.show(visible: boolean)
+		w.grid.setVisible(visible)
+		w.controls.flush()
+	end
+	function w.cells(): { any }
+		return childrenNamed(gridOf(w), "PadCell")
+	end
+	function w.cell(cx: number, cy: number): any
+		return w.cells()[cy * 6 + cx + 1]
+	end
+	-- ButtonA on the selected button, as the engine reports it.
+	function w.buttonA()
+		local object = gui.SelectedObject
+		object.Activated.fire({ UserInputType = s.roblox.Enum.UserInputType.Gamepad1 })
+		object.MouseButton1Click.fire()
+		w.controls.flush()
+	end
+	function w.tap(name: string)
+		w.controls.tap(name)
+		w.controls.flush()
+	end
+	function w.last(): any
+		return w.fired[#w.fired]
+	end
+	return w
+end
+
 local cases: { Case } = {
+	{
+		name = "gamepad grid: one target per cell, A is a click on it, the selection shows the preview",
+		run = function(s)
+			local w = newPad(s)
+			local gui = w.controls.gui
+			w.snapshot({ { "Wood", 3 }, { "Bandage", 2 } })
+			w.show(true)
+			eq(#w.cells(), 24, "one per cell")
+			eq(gridOf(w).Hit.Selectable, false, "not the hit layer")
+			check(w.cell(0, 0).ZIndex < gridOf(w).Hit.ZIndex, "below the hit layer")
+			eq(
+				gui.SelectedObject,
+				w.cell(0, 0),
+				"opening selects the first cell, not the equipment beside it"
+			)
+			local targets = w.cells()
+			local hover = gridOf(w).Hover
+			eq(hover.Visible, true, "preview of the stack under the selection")
+			w.cell(0, 0).Activated.fire({ UserInputType = s.roblox.Enum.UserInputType.MouseButton1 })
+			w.cell(0, 0).Activated.fire({ UserInputType = s.roblox.Enum.UserInputType.Touch })
+			check(has(w.gui.InventoryGridPanel.Info.Text, "Click an item"), "only a gamepad activates a cell")
+			w.buttonA()
+			check(has(w.gui.InventoryGridPanel.Info.Text, "Wood"), "A selects the stack")
+			gui.SelectedObject = w.cell(3, 2)
+			eq(hover.Visible, true, "preview of the move")
+			eq(hover.Position.X.Offset, w.cell(3, 2).Position.X.Offset, "at the cell")
+			w.buttonA()
+			eq(w.last().op, "move", "A on a free cell moves")
+			eq(w.last().x, 3, "x")
+			eq(w.last().y, 2, "y")
+			eq(hover.Visible, true, "the redraw keeps the preview, no pointer brings it back")
+			w.snapshot({ { "Wood", 3 }, { "Bandage", 2 } })
+			w.controls.flush()
+			eq(w.cells()[1], targets[1], "a redraw builds no new targets")
+			eq(gui.SelectedObject, w.cell(3, 2), "and keeps the selection")
+			gui.SelectedObject = w.gui.InventoryGridPanel["UseButton"]
+			eq(hover.Visible, false, "no preview outside the grid")
+		end,
+	},
+	{
+		name = "gamepad grid: X uses or equips the selected stack, Y rotates it, B closes grid and equipment",
+		run = function(s)
+			local w = newPad(s)
+			w.snapshot({ { "Bandage", 2 }, { DAGGER, 1, 1, 2 } })
+			w.show(true)
+			w.tap("ButtonX")
+			eq(#w.used + #w.fired, 0, "nothing selected")
+			w.buttonA()
+			w.tap("ButtonX")
+			eq(table.concat(w.used, ","), "Bandage", "X uses")
+			w.controls.select(w.cell(1, 0))
+			w.buttonA()
+			w.tap("ButtonX")
+			eq(w.last().op, "equip", "X equips")
+			w.controls.select(w.cell(3, 1))
+			local hover = gridOf(w).Hover
+			local wide = hover.Size.X.Offset
+			w.tap("ButtonY")
+			check(has(w.gui.InventoryGridPanel.Info.Text, "rotated"), "Y rotates")
+			check(hover.Size.X.Offset > wide, "the preview turns with it")
+			eq(w.controls.prompts.Enabled, false, "prompts off")
+			w.tap("ButtonB")
+			eq(w.gui.InventoryGridPanel.Visible, false, "B closes the grid")
+			eq(w.gui.EquipmentPanel.Visible, false, "and the equipment")
+			eq(w.controls.gui.SelectedObject, nil, "nothing selected")
+			eq(w.controls.prompts.Enabled, true, "prompts back")
+			eq(w.controls.module.trigger("back"), false, "no hidden panel is left open for Back")
+			local fired = #w.fired
+			w.tap("ButtonX")
+			w.tap("ButtonY")
+			eq(#w.fired + #w.used, fired + 1, "the keys are off with the windows")
+		end,
+	},
+	{
+		name = "gamepad equipment: L1/R1 switch, a redraw keeps the slot, B closes, loot hides the panel",
+		run = function(s)
+			local w = newPad(s)
+			local gui = w.controls.gui
+			w.snapshot({ { DAGGER } })
+			w.show(true)
+			w.gui.EquipmentPanel.AbsolutePosition = { X = 400, Y = 0 }
+			w.tap("ButtonR1")
+			check(gui.SelectedObject:IsDescendantOf(w.gui.EquipmentPanel), "R1: equipment")
+			local slot = w.gui.EquipmentPanel.Doll.Slot_offhand
+			gui.SelectedObject = slot
+			w.snapshot({ { DAGGER } })
+			w.controls.flush()
+			check(slot.destroyed, "the slot was built anew")
+			eq(gui.SelectedObject, w.gui.EquipmentPanel.Doll.Slot_offhand, "same slot selected")
+			w.tap("ButtonL1")
+			eq(gui.SelectedObject, w.cell(0, 0), "L1: back to the grid")
+			w.tap("ButtonR1")
+			w.bag({ { "Wood", 3 } })
+			eq(w.gui.EquipmentPanel.Visible, false, "the loot window hides the equipment")
+			eq(gui.SelectedObject, childrenNamed(w.gui.LootPanel.Container, "Entry")[1], "selection moves on")
+			w.gui.LootPanel.AbsolutePosition = { X = 400, Y = 0 }
+			w.tap("ButtonR1")
+			eq(gui.SelectedObject, w.cell(0, 0), "the hidden equipment is not in the ring")
+			w.closed()
+			eq(w.gui.EquipmentPanel.Visible, true, "back after the loot")
+			w.tap("ButtonR1")
+			w.tap("ButtonB")
+			eq(w.gui.InventoryGridPanel.Visible, false, "B in the equipment closes the grid too")
+		end,
+	},
+	{
+		name = "gamepad loot: A takes the stack, X one, Y all, the selection stays at its place, B asks to close",
+		run = function(s)
+			local w = newPad(s)
+			local gui = w.controls.gui
+			w.snapshot({ { "Bandage", 2 } })
+			w.bag({ { "Wood", 3 }, { "Stone", 2 }, { "Bread", 2 } })
+			local function entry(index: number): any
+				return childrenNamed(w.gui.LootPanel.Container, "Entry")[index]
+			end
+			eq(gui.SelectedObject, entry(1), "first entry")
+			eq(w.gui.LootPanel.Container.Selectable, false, "not the list itself")
+			for _, one in ipairs(childrenNamed(w.gui.LootPanel.Container, "TakeOne")) do
+				eq(one.Selectable, false, "not the small button")
+			end
+			check(has(w.gui.LootPanel.Hint.Text, "△ Take all"), "hint")
+			w.buttonA()
+			eq(w.last().op, "lootTake", "A")
+			eq(w.last().n, nil, "the whole stack")
+			gui.SelectedObject = entry(3)
+			w.tap("ButtonX")
+			eq(w.last().itemId, "Bread", "X: the selected entry")
+			eq(w.last().n, 1, "one")
+			w.bag({ { "Wood", 3 }, { "Stone", 2 }, { "Bread", 1 } })
+			eq(gui.SelectedObject, entry(3), "kept after the redraw")
+			w.bag({ { "Wood", 3 }, { "Stone", 2 } })
+			eq(gui.SelectedObject, entry(2), "the last one was taken: the one before")
+			w.tap("ButtonY")
+			eq(w.last().op, "lootTakeAll", "Y")
+			w.bag({})
+			check(
+				gui.SelectedObject and gui.SelectedObject:IsDescendantOf(w.gui.LootPanel),
+				"empty: a button"
+			)
+			local fired = #w.fired
+			w.tap("ButtonX")
+			eq(#w.fired, fired, "X without an entry")
+			w.tap("ButtonB")
+			eq(w.last().op, "lootClose", "B asks the server")
+			eq(w.gui.LootPanel.Visible, true, "open until it answers")
+			w.closed()
+			eq(w.gui.LootPanel.Visible, false, "closed")
+			eq(w.controls.prompts.Enabled, true, "prompts back")
+		end,
+	},
+	{
+		name = "gamepad loot: beside the open grid X and Y follow the selection; on a small screen the grid is out",
+		run = function(s)
+			local w = newPad(s)
+			local gui = w.controls.gui
+			w.snapshot({ { "Bandage", 2 } })
+			w.show(true)
+			w.buttonA()
+			w.bag({ { "Wood", 3 } })
+			eq(gui.SelectedObject, w.cell(0, 0), "the selection in the grid stays")
+			w.tap("ButtonX")
+			eq(#w.used, 1, "X uses in the grid")
+			eq(#w.fired, 0, "and takes nothing")
+
+			local small = newPad(s, { X = 801, Y = 355 })
+			gui = small.controls.gui
+			small.snapshot({ { "Bandage", 2 } })
+			small.show(true)
+			eq(gui.SelectedObject, small.cell(0, 0), "grid")
+			small.bag({ { "Wood", 3 } })
+			local entry = small.gui.LootPanel.Container.Entry
+			eq(small.cell(0, 0).Selectable, false, "cells off the screen")
+			eq(small.gui.InventoryGridPanel.UseButton.Selectable, false, "buttons too")
+			eq(gui.SelectedObject, entry, "the loot window takes the selection")
+			small.tap("ButtonR1")
+			eq(gui.SelectedObject, entry, "R1 does not leave the screen")
+			small.closed()
+			eq(small.cell(0, 0).Selectable, true, "back on the screen")
+			eq(gui.SelectedObject, small.cell(0, 0), "and selected")
+		end,
+	},
+	{
+		name = "gamepad hint: one more row in the grid only with a gamepad; mouse and touch keep their layout",
+		run = function(s)
+			local w = newPad(s)
+			w.controls.prefer("KeyboardAndMouse")
+			w.snapshot({ { "Wood", 3 } })
+			w.show(true)
+			local height = w.gui.InventoryGridPanel.Size.Y.Offset
+			eq(w.gui.InventoryGridPanel:FindFirstChild("PadHint"), nil, "no hint with a mouse")
+			eq(w.controls.gui.SelectedObject, nil, "no selection with a mouse")
+			w.bag({ { "Wood", 3 } })
+			eq(w.gui.LootPanel.Hint.Text, s.layout.LOOT_TAKE_HINT, "mouse hint")
+			local size = w.gui.LootPanel.Size.Y.Offset
+			w.closed()
+			w.show(false)
+			w.controls.prefer("Gamepad")
+			w.player.LocaleId = "de-de"
+			w.show(true)
+			local panel = w.gui.InventoryGridPanel
+			eq(#childrenNamed(w.gui, "InventoryGridPanel"), 1, "one frame")
+			eq(panel.PadHint.Text, "□ Benutzen  △ Drehen  L1/R1 Wechseln  ○ Schließen", "German")
+			eq(panel.Size.Y.Offset, height + 20, "one row")
+			eq(w.controls.gui.SelectedObject, w.cell(0, 0), "the new frame is registered and selected")
+			w.bag({ { "Wood", 3 } })
+			check(has(w.gui.LootPanel.Hint.Text, "□ Eins nehmen"), "loot hint")
+			eq(w.gui.LootPanel.Size.Y.Offset, size, "same loot window")
+			w.closed()
+			w.show(false)
+			w.controls.prefer("Touch")
+			w.show(true)
+			eq(w.gui.InventoryGridPanel:FindFirstChild("PadHint"), nil, "no hint on touch")
+		end,
+	},
 	{
 		name = "small screens: loot window fitted and centred, grid moved away, restored; desktop unchanged",
 		run = function(s)

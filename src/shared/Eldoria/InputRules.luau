@@ -9,6 +9,7 @@ export type State = {
 	robloxMenu: boolean, -- the Roblox menu is open
 	cursorPanel: boolean, -- a panel tagged EldoriaCursorPanel is visible
 	registeredPanel: boolean, -- a panel that Back can close is open
+	itemsPanel: boolean, -- an inventory, equipment or loot window is open
 	selection: boolean, -- gamepad selection is on a button (GuiService.SelectedObject)
 }
 
@@ -20,6 +21,8 @@ function InputRules.allowed(inputMap: any, context: string, state: State): boole
 		return not (state.cursorPanel or state.registeredPanel or state.selection)
 	elseif context == inputMap.BACK then
 		return state.registeredPanel
+	elseif context == inputMap.ITEMS then
+		return state.itemsPanel
 	end
 	return true
 end
@@ -44,6 +47,16 @@ end
 
 function InputRules.top(stack: { any }): any
 	return stack[#stack]
+end
+
+-- The place `step` (1 or -1) after `current` in a ring of `count`; without a current one the first or the last.
+function InputRules.cycle(count: number, current: number?, step: number): number?
+	if count < 1 then
+		return nil
+	elseif not current then
+		return if step > 0 then 1 else count
+	end
+	return (current - 1 + step) % count + 1
 end
 
 -- Index of the first position in reading order (top to bottom, then left to right), nil for an empty list.

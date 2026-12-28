@@ -3650,6 +3650,10 @@ local rarityPanelsSubject = {
 	hideout = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout"),
 	loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
 	loadReadiness = loadReadiness,
+	inputMap = inputMap,
+	inputRules = inputRules,
+	mouseAim = mouseAim,
+	roblox = roblox,
 	read = fs.readFile,
 	load = weaponConditionSubject.load,
 }

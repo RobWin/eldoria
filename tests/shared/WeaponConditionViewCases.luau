@@ -71,7 +71,15 @@ end
 -- Fake Instance: signals of a button, FindFirstChild, GetChildren, IsA, Destroy, Parent and child access by name.
 local function newInstanceApi(): any
 	local api = {}
-	local signals = { InputBegan = true, InputChanged = true, MouseLeave = true, MouseButton1Click = true }
+	local signals = {
+		Activated = true,
+		InputBegan = true,
+		InputChanged = true,
+		MouseLeave = true,
+		MouseButton1Click = true,
+		SelectionGained = true,
+		SelectionLost = true,
+	}
 	function api.new(className: string): any
 		local children: { any } = {}
 		local props: any = { ClassName = className, Name = className }
@@ -250,6 +258,7 @@ local function newPanel(s: any, pause: string?, missing: boolean?): any
 		InventoryProtocol = s.inventoryProtocol,
 		UiLayout = s.layout,
 		UiTheme = s.theme,
+		Loc = { format = function() end }, -- the gamepad hint line only
 		ShieldDefs = s.shieldDefs,
 		WeaponConditionView = s.view,
 	}
