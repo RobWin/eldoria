@@ -42,7 +42,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "IncomingDamage: the hook receives player, raw, source, attacker position and direction (nil when unknown)",
+		name = "IncomingDamage: the hook receives player, raw, source, attacker position, direction and mob (nil when unknown)",
 		run = function(s)
 			local m = s.load()
 			local player, position = {}, {}
@@ -59,11 +59,15 @@ local cases: { Case } = {
 			expect(seen[5] == nil, "no direction")
 			m.apply(player, 10, "melee", position, "overhead")
 			expect(seen[4] == position and seen[5] == "overhead", "attack direction as the 5th argument")
+			expect(seen[6] == nil, "no mob")
+			local mob = {}
+			m.apply(player, 10, "mob", position, nil, mob)
+			expect(seen[5] == nil and seen[6] == mob, "the mob as the 6th argument")
 			-- Both callers pass the ATTACKER's position, never the victim's.
 			expect(
 				count(
 					s.read(MOBS),
-					'local root = mobRoot(s.model)\n\tlocal dealt = IncomingDamage.apply(target, attackDamage, "mob", root and root.Position)'
+					'local root = mobRoot(s.model)\n\tlocal dealt = IncomingDamage.apply(target, attackDamage, "mob", root and root.Position, nil, s.model)'
 				) == 1,
 				"Mobs"
 			)
@@ -224,7 +228,7 @@ local cases: { Case } = {
 			expect(
 				count(
 					movement,
-					"require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition, direction)"
+					"require(root.systems.IncomingDamage).set(function(player, raw, _, attackerPosition, direction, mob)"
 				) == 1,
 				"set inside startMovement"
 			)

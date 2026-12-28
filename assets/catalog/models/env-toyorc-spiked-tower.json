@@ -1,0 +1,35 @@
+{
+  "id": "env-toyorc-spiked-tower",
+  "summary": "Landmark tower: four stepped storeys of dark basalt with iron bands and radiating iron spikes, studded iron door, long clan banner, flared crown of tusks and a burning brazier; closed scenery.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "banner",
+    "basalt",
+    "fire",
+    "iron",
+    "landmark",
+    "landscape",
+    "orc",
+    "spikes",
+    "tower",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash or rock ground",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 6,
+    "density": {
+      "per100x100": 1
+    },
+    "goesWith": [
+      "env-toyorc-rampart-straight",
+      "env-toyorc-palisade-tall",
+      "env-toyorc-clan-banner"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-spiked-tower.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-surprise-orc-spiked-tower (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
+}

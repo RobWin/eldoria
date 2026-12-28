@@ -42,6 +42,7 @@ local ELDORIA = {
 	"DirectionalMeleeConfig",
 	"DirectionalMeleeRules", -- after BlockRules, which it requires
 	"EquipmentCore",
+	"FirstSuccessConfig",
 }
 local NOT_READY: { any } = { "nil", "Loading", "Failed" } -- "nil" = attribute absent
 

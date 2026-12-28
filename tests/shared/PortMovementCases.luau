@@ -48,6 +48,7 @@ local ELDORIA = {
 	"DirectionalMeleeConfig",
 	"DirectionalMeleeRules", -- after BlockRules, which it requires
 	"EquipmentCore",
+	"FirstSuccessConfig",
 }
 local HIT_SLOW = 0.7 -- MovementModifiers.DEFAULTS.hitSlowMult
 local RAW = 103 -- LeatherCap armor 3: 103 * (1 - 0.8 * 3 / 103) = 100.6 (EquipmentCore default formula)
@@ -272,7 +273,13 @@ local function harness(s: any, opts: any?): any
 	vendor["systems/Combat"].cancelDraw = function(player: any, reason: any)
 		table.insert(h.cancelledDraws, { player = player, reason = reason })
 	end
-	vendor["systems/Mobs"] = { start = noop, damage = noop }
+	h.mobDamage = {} -- what arrives behind the Port's Mobs.damage wrapper
+	vendor["systems/Mobs"] = {
+		start = noop,
+		damage = function(_model: any, amount: any)
+			table.insert(h.mobDamage, amount)
+		end,
+	}
 	vendor["systems/LoadGate"] = logged("LoadGate", loadVendor("systems/LoadGate"))
 	vendor["systems/SpeedModifier"] = logged("SpeedModifier", loadVendor("systems/SpeedModifier"))
 	vendor["systems/DodgeProvider"] = logged("DodgeProvider", loadVendor("systems/DodgeProvider"))
@@ -1404,6 +1411,38 @@ local cases: { Case } = {
 			expect(h.attackGate(player) == false, "vulnerable, but still unable to attack while recovering")
 			h.clock:advance(0.5) -- 0.86 s: roll 0.45 + recovery 0.4 are over
 			expect(h.attackGate(player) == true, "attacks allowed again")
+		end,
+	},
+	{
+		name = "Tutorial: halves the damage from a quest guard and doubles the damage to it, by the setting of the player hit or hitting",
+		run = function(s: any)
+			local h = started(s)
+			local learner, veteran = h.join("Learner"), h.join("Veteran")
+			learner:SetAttribute("EldoriaTutorial", true)
+			veteran:SetAttribute("EldoriaTutorial", false)
+			local guard = s.fakes.newCharacter(s.fakes.newHumanoid())
+			guard:SetAttribute("EldoriaQuestGuardOwner", 77)
+			local bandit = s.fakes.newCharacter(s.fakes.newHumanoid())
+			local function hurt(player: any, mob: any): number
+				return (h.damage.apply(player, 12, "mob", nil, nil, mob))
+			end
+			expect(hurt(learner, guard) == 6, "guard on a learner")
+			expect(hurt(veteran, guard) == 12, "guard on a player without the tutorial")
+			expect(hurt(learner, bandit) == 12, "any other mob")
+			expect(hurt(learner, nil) == 12, "no mob (PvP)")
+			learner:SetAttribute("EldoriaTutorial", "true")
+			expect(hurt(learner, guard) == 12, "only the boolean counts")
+			learner:SetAttribute("EldoriaTutorial", true)
+			local mobs = h.vendor["systems/Mobs"]
+			for _, hit in ipairs({
+				{ guard, learner },
+				{ guard, veteran },
+				{ bandit, learner },
+				{ guard, nil },
+			}) do
+				mobs.damage(hit[1], 10, hit[2])
+			end
+			expect(table.concat(h.mobDamage, ",") == "20,10,10,10", table.concat(h.mobDamage, ","))
 		end,
 	},
 	{
