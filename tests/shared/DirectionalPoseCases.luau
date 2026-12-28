@@ -22,7 +22,7 @@ local function clipOf(s: any, direction: string): any
 	return s.directional.get(s.swing.STEPS[direction])
 end
 local function each(s: any, run: (string, any, number) -> ())
-	for _, direction in ipairs(s.rules.DIRECTIONS) do
+	for _, direction in ipairs(s.rules.POSES) do
 		run(direction, clipOf(s, direction), s.swing.STEPS[direction])
 	end
 end
@@ -83,7 +83,7 @@ local function case(name: string, run: (any) -> ())
 end
 
 case("one valid clip per direction, reached only through the type swordDirectional", function(s)
-	assert(#s.directional.clips == 4 and #s.rules.DIRECTIONS == 4, "four clips")
+	assert(#s.directional.clips == 4 and #s.rules.POSES == 4, "four clips")
 	assert(s.swing.WEAPON_TYPE == TYPE and s.directional.WEAPON_TYPE == TYPE, "type")
 	assert(s.poses.animations[TYPE] == nil, "not a MeleePoseData type")
 	each(s, function(direction, clip, step)

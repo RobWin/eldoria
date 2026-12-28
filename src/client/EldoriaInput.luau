@@ -18,11 +18,21 @@
 	  registerPanel({ frame, close, first? })  Back closes the panel opened last; with a gamepad `first` is selected,
 	                                 or else its first button in reading order.
 	                                 Returns { Disconnect }; a destroyed frame unregisters itself.
+	  bindButton(name, button)       an on-screen button of an action, down as long as the finger is on it. Hiding the button
+	                                 interrupts the action. Returns { Disconnect }.
+	  latch(name, button)            a tap presses the action, the next tap releases it (sprint, bow draw). Everything that
+	                                 interrupts a held key interrupts it too, and so does hiding the button.
+	  isHeld(name), interrupt(name)  the action is pressed; end it as interrupted (tool change, death, a refused draw)
+	  listened(name)                 a script listens to the action, so a button for it does something
+	  gameplayAllowed()              actions of EldoriaGameplay may start
+	  windowOpen()                   a tagged or registered panel is open
+	  onChanged(fn)                  runs after mode(), gameplayAllowed() or windowOpen() changed; returns { Disconnect }
 	  mode()                         "mouse" | "gamepad" | "touch" (UserInputService.PreferredInput)
 	  panelOpen(), cursorLocked()    the cursor rule of EldoriaMovement
 	  aimReady()                     a cast, throw or shot may aim now (MouseAim.aimReady)
 
-	Runtime behaviour is UNVERIFIED in Studio.
+	Leaving touch (PreferredInput) interrupts what was pressed in touch mode. Keyboard use was smoke-tested in Studio;
+	a real gamepad and a real touch screen are UNVERIFIED.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -43,9 +53,13 @@ local EldoriaInput = {}
 
 local started = false
 local contexts = {} -- [context name] = InputContext
+local inputs = {} -- [action name] = InputAction, without the D-pad shortcuts
 local padShortcuts = {} -- InputActions of the D-pad in EldoriaMenus
 local listeners = {} -- [action name] = { { pressed, released } }
 local held = {} -- [action name] = context name, from the press to the release
+local touched = {} -- [action name] = true: held, pressed in touch mode
+local changeListeners = {}
+local shownState = nil -- mode, gameplay and window as last told to changeListeners
 local openPanels = {} -- registered panels that are visible, oldest first
 local robloxMenu = false -- the Roblox menu is open
 local leftBox = nil -- the text box that is just losing the focus: GetFocusedTextBox may still name it
@@ -90,6 +104,29 @@ local function currentState()
 	}
 end
 
+function EldoriaInput.gameplayAllowed()
+	return InputRules.allowed(InputMap, InputMap.GAMEPLAY, currentState())
+end
+
+function EldoriaInput.windowOpen()
+	return #openPanels > 0 or EldoriaInput.panelOpen()
+end
+
+local function tellChanges()
+	local state = table.concat({
+		EldoriaInput.mode(),
+		tostring(EldoriaInput.gameplayAllowed()),
+		tostring(EldoriaInput.windowOpen()),
+	}, " ")
+	if state == shownState then
+		return
+	end
+	shownState = state
+	for _, fn in ipairs(table.clone(changeListeners)) do
+		task.spawn(fn)
+	end
+end
+
 -- ========================= Actions =========================
 
 local function tell(name, event, argument)
@@ -103,6 +140,7 @@ end
 local function release(name, interrupted)
 	if held[name] then
 		held[name] = nil
+		touched[name] = nil
 		tell(name, "released", interrupted)
 	end
 end
@@ -114,6 +152,7 @@ local function press(name, context, isShortcut)
 		return
 	end
 	held[name] = context
+	touched[name] = EldoriaInput.mode() == "touch" or nil
 	tell(name, "pressed")
 end
 
@@ -133,6 +172,7 @@ local function refresh()
 	for _, shortcut in ipairs(padShortcuts) do
 		shortcut.Enabled = not state.selection
 	end
+	tellChanges()
 end
 
 local function newAction(action, name, keys, isShortcut)
@@ -154,6 +194,8 @@ local function newAction(action, name, keys, isShortcut)
 	input.Parent = contexts[action.context]
 	if isShortcut then
 		table.insert(padShortcuts, input)
+	else
+		inputs[action.name] = input
 	end
 end
 
@@ -176,7 +218,7 @@ local function createActions()
 			if action.gamepad and not isShortcut then
 				table.insert(keys, action.gamepad)
 			end
-			if #keys > 0 then
+			if #keys > 0 or action.touch then
 				newAction(action, action.name, keys, false)
 			end
 			if isShortcut then
@@ -249,12 +291,18 @@ local function onSelection()
 end
 
 local function onPreferredInput()
+	if EldoriaInput.mode() ~= "touch" then
+		for name in pairs(table.clone(touched)) do
+			release(name, true)
+		end
+	end
 	local top = InputRules.top(openPanels)
 	if top and EldoriaInput.mode() ~= "gamepad" then
 		clearSelection(top)
 	elseif top and not GuiService.SelectedObject then
 		selectFirst(top)
 	end
+	tellChanges()
 end
 
 -- ========================= Start =========================
@@ -342,6 +390,76 @@ function EldoriaInput.trigger(name)
 	tell(name, "pressed")
 	tell(name, "released", false)
 	return true
+end
+
+function EldoriaInput.isHeld(name)
+	return held[name] ~= nil
+end
+
+function EldoriaInput.interrupt(name)
+	release(name, true)
+end
+
+function EldoriaInput.listened(name)
+	return #(listeners[name] or {}) > 0
+end
+
+function EldoriaInput.onChanged(fn)
+	start()
+	table.insert(changeListeners, fn)
+	return {
+		Disconnect = function()
+			local at = table.find(changeListeners, fn)
+			if at then
+				table.remove(changeListeners, at)
+			end
+		end,
+	}
+end
+
+local function interruptWhenHidden(name, button)
+	return button:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not button.Visible then
+			release(name, true)
+		end
+	end)
+end
+
+function EldoriaInput.bindButton(name, button)
+	start()
+	local input = assert(inputs[name], "no input action for a button: " .. tostring(name))
+	local binding = Instance.new("InputBinding")
+	binding.Name = "Button"
+	binding.UIButton = button
+	binding.Parent = input
+	local hidden = interruptWhenHidden(name, button)
+	return {
+		Disconnect = function()
+			hidden:Disconnect()
+			binding:Destroy()
+			release(name, true)
+		end,
+	}
+end
+
+function EldoriaInput.latch(name, button)
+	local action = assert(InputMap.get(name), "unknown input action " .. tostring(name))
+	start()
+	local tapped = button.Activated:Connect(function()
+		if held[name] then
+			release(name, false)
+		else
+			press(name, action.context, false)
+		end
+	end)
+	local hidden = interruptWhenHidden(name, button)
+	return {
+		Disconnect = function()
+			tapped:Disconnect()
+			hidden:Disconnect()
+			release(name, true)
+		end,
+	}
 end
 
 function EldoriaInput.registerPanel(options)

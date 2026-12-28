@@ -405,6 +405,7 @@ def spec_for(aid, cfg, build, measured):
         "lights": build.lights,
         "walkPaths": build.walk,
         **({"stair": build.extra["stair"]} if "stair" in build.extra else {}),
+        **({"water": build.extra["water"]} if "water" in build.extra else {}),
         "collision": {
             "export": None,
             "proxies": build.proxies,
@@ -438,5 +439,5 @@ def sidecar_for(aid, cfg):
     return {
         "id": aid, "summary": cfg["summary"], "category": cfg["cat"], "realms": ["elf"], "tags": cfg["tags"], "ids": [],
         "placement": placement,
-        "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio.",
+        "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio." + (" " + cfg["sidecarNote"] if cfg.get("sidecarNote") else ""),
     }

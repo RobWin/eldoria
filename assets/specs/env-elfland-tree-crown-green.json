@@ -3,14 +3,14 @@
   "category": "environment",
   "subcategory": "vegetation",
   "realm": "elf",
-  "description": "Giant green crown: stepped layers of leaf blocks about 62 studs wide and 34 high.",
+  "description": "Giant green crown: stepped layers of leaf blocks with lighter top leaves, gap-filling cubes and a few hanging tufts, about 62 studs wide and 34 high.",
   "maxTriangles": 1500,
   "maxTrianglesPerMesh": 1500,
   "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
   "dimensions": [
-    61.952,
-    62.447,
-    35.496
+    61.825,
+    63.215,
+    35.503
   ],
   "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
   "scale": {
@@ -24,25 +24,25 @@
     {
       "name": "body",
       "object": "env-elfland-tree-crown-green",
-      "triangles": 732,
+      "triangles": 1452,
       "materials": [
         "Elf | flat colour"
       ],
       "extentStuds": [
-        61.952,
-        62.447,
-        35.496
+        61.825,
+        63.215,
+        35.503
       ],
       "boundsStuds": {
         "min": [
-          -32.15,
-          -30.657,
+          -32.064,
+          -31.296,
           -1.557
         ],
         "max": [
-          29.801,
-          31.79,
-          33.94
+          29.761,
+          31.92,
+          33.946
         ]
       }
     }
@@ -85,5 +85,18 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
   "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload."
+  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload.",
+  "envelope": {
+    "limits": {
+      "minZ": -1.557,
+      "maxZ": 34.74,
+      "maxExtentXY": 64.0
+    },
+    "measured": {
+      "minZ": -1.557,
+      "maxZ": 33.946,
+      "maxExtentXY": 63.215
+    },
+    "basis": "limits measured on the geometry before the detail pass (2026-12-28), vertex based (part.faces), checked at generation"
+  }
 }

@@ -7,6 +7,7 @@
 	of a guarded site stays locked until the guards are dead (CampGuards). The hub has no chests
 	(PlaceConfig).
 	After the chests the wooden houses get their containers (HouseContainers), so a chest always keeps its place.
+	Containers placed by hand (PlacedContainers) work from the start.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,6 +27,7 @@ local ContainerAccess = require(script.Parent.ContainerAccess)
 local HouseContainers = require(script.Parent.HouseContainers)
 local HouseLootRules = require(script.Parent.HouseLootRules)
 local LootContainerService = require(script.Parent.LootContainerService)
+local PlacedContainers = require(script.Parent.PlacedContainers)
 local RealmLayout = require(script.Parent.RealmLayout)
 local RealmRules = require(script.Parent.RealmRules)
 local RealmWorld = require(script.Parent.RealmWorld)
@@ -292,6 +294,14 @@ local function placeHouseContainers()
 		seed = math.random(1, 1000000000),
 	})
 end
+
+-- Hand-placed containers stand already and need no chest; they count first under the cap.
+PlacedContainers.start({
+	plan = RealmLayout.get,
+	roll = function(kind: any)
+		return HouseLootRules.rollsFor(kind, math.random, rollRare)
+	end,
+})
 
 if placeBoot.lootChests == "realm" then
 	placeRealmChests()

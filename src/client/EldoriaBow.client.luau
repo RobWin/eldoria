@@ -573,6 +573,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		watch = RunService.Heartbeat:Connect(function()
 			if intent.held and not eligible() then
 				cancel()
+				EldoriaInput.interrupt("bowDraw")
 			end
 			local before = intent.phase
 			BowIntent.tick(intent, os.clock())
@@ -662,7 +663,12 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			lift()
 		end
 	end)
-	EldoriaInput.on("bowDraw", press, function(interrupted)
+	EldoriaInput.on("bowDraw", function()
+		press()
+		if not intent.held then
+			EldoriaInput.interrupt("bowDraw") -- refused: the latch of the touch button must not stay on
+		end
+	end, function(interrupted)
 		if interrupted then
 			cancel() -- a menu or panel took the button: no shot
 		else
@@ -682,6 +688,11 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		run(BowIntent.answer(intent, state, eligible(), os.clock()))
 		if intent.phase ~= "idle" then
 			startWatch()
+		end
+		-- One rule for the touch latch: it stays on exactly while the intent still holds a draw. A "rejected" during
+		-- an open draw keeps it; once the request is over (or the draw can no longer be kept) the latch is ended.
+		if EldoriaInput.isHeld("bowDraw") and (not intent.held or intent.phase == "idle") then
+			EldoriaInput.interrupt("bowDraw")
 		end
 		if state == "cancelled" or state == "rejected" then
 			dropPrediction()
