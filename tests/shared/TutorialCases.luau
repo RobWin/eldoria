@@ -199,6 +199,7 @@ local function newWorld(s: any): any
 	world.new("RemoteEvent", { Name = "SetTutorial", Parent = eldoria })
 	local scripts = world.new("Folder")
 	local script = world.new("LocalScript", { Parent = scripts })
+	world.script = script
 	world.player = world.new("Player", { UserId = 7, LocaleId = "en-us" })
 	world.playerGui = world.new("Folder", { Name = "PlayerGui", Parent = world.player })
 
@@ -210,6 +211,7 @@ local function newWorld(s: any): any
 		"UiLayout",
 		"ExpeditionNav",
 		"HealingUse",
+		"InputMap",
 		"TutorialRules",
 	}) do
 		modules[name] = s.loadPure(SHARED .. name .. ".luau", name)
@@ -224,12 +226,24 @@ local function newWorld(s: any): any
 			return world.cooldown
 		end,
 	}
+	-- The input layer is EldoriaInput's own test (InputMapCases); here only which actions the script listens to.
+	world.listeners = {}
+	modules.EldoriaInput = {
+		on = function(name: string, pressed: () -> ()): any
+			world.listeners[name] = pressed
+			return {
+				Disconnect = function()
+					world.listeners[name] = nil
+				end,
+			}
+		end,
+	}
 	modules.SampleMood = {
 		new = function(): any
 			return { poll = function() end, stop = function() end }
 		end,
 	}
-	for _, name in ipairs({ "QuickHeal", "SampleMood", "TutorialGuide" }) do
+	for _, name in ipairs({ "EldoriaInput", "QuickHeal", "SampleMood", "TutorialGuide" }) do
 		world.new("ModuleScript", { Name = name, Parent = scripts })
 	end
 
@@ -371,9 +385,12 @@ local function newWorld(s: any): any
 			end
 		end
 	end
+	-- The key press of an InputMap action, as EldoriaInput delivers it to the listener.
 	function world.press(name: string)
-		local action = world.storage:FindFirstChild("EldoriaTutorialContext"):FindFirstChild(name)
-		action.Pressed:Fire()
+		local listener = world.listeners[name]
+		if listener then
+			listener()
+		end
 	end
 	return world
 end
@@ -514,6 +531,7 @@ local cases: { Case } = {
 			local keys = {
 				"mission.tutorial.switch_on",
 				"mission.tutorial.switch_off",
+				"mission.tutorial.switch_gamepad",
 				"mission.tutorial.target_guard",
 				"mission.tutorial.target_chest",
 			}
@@ -539,6 +557,17 @@ local cases: { Case } = {
 			eq(r.keyLabel(" ", "Space"), "Space", "blank")
 			eq(r.keyLabel("Z", "Y"), "Z", "keyboard layout")
 			eq(r.keyLabel("DPadUp", "DPadUp"), "D-Pad ↑", "pad")
+			local pad = { heal = "D-Pad ←", inventory = "D-Pad ↓", weapon = "R1", select = "View/Select" }
+			eq(
+				loc.format("mission.tutorial.heal_gamepad", pad, "en-us"),
+				"Low health! Step back, then press D-Pad ← to heal (no button selected).",
+				"pad heal"
+			)
+			eq(
+				loc.format("mission.tutorial.inventory_gamepad", pad, "en-us"),
+				"Press D-Pad ↓ to see your new cap in the inventory (no button selected).",
+				"pad inventory"
+			)
 		end,
 	},
 	{
@@ -687,14 +716,19 @@ local cases: { Case } = {
 					< (string.find(world, "TutorialSetting.start(", 1, true) or 0),
 				"with the mission off there is no setting"
 			)
-			-- The keys the hints name are the keys the scripts listen to.
-			for path, needle in
-				pairs({
-					["src/client/EldoriaClient.client.luau"] = "if input.KeyCode == Enum.KeyCode.B then\n\t\ttogglePanel(invPanel)",
-					["src/client/EldoriaHotbar.client.luau"] = "input.KeyCode == Enum.KeyCode.ButtonR1 then\n\t\tcycleRemote:FireServer(1)",
-				} :: { [string]: string })
+			-- The keys the hints name come from InputMap; these scripts listen to exactly those actions.
+			for _, pair in
+				{
+					{ "src/client/EldoriaClient.client.luau", 'EldoriaInput.on("inventory", function()' },
+					{ "src/client/EldoriaClient.client.luau", 'EldoriaInput.on("quickHeal", function()' },
+					{ "src/client/EldoriaHotbar.client.luau", 'EldoriaInput.on("hotbarNext", function()' },
+					{
+						"src/client/EldoriaHotbar.client.luau",
+						'EldoriaInput.on("hotbar" .. slot, function()',
+					},
+				} :: { { string } }
 			do
-				check(string.find(s.read(path), needle, 1, true), path)
+				check(string.find(s.read(pair[1]), pair[2], 1, true), pair[1] .. ": " .. pair[2])
 			end
 		end,
 	},
@@ -812,22 +846,15 @@ local cases: { Case } = {
 			w.player:SetAttribute("EldoriaTutorial", true)
 			local first = w.spawn(0, 0)
 			w.start()
-			w.press("ToggleTutorialKey")
+			w.press("tutorial")
 			eq(#w.sent, 0, "no mission, no request")
 			w.step("guard", V.new(30, 3, 0))
-			check(w.storage:FindFirstChild("EldoriaTutorialContext").Enabled, "keys only in the mission")
-			w.press("ToggleTutorialKey")
+			w.press("tutorial")
 			eq(#w.sent, 1, "one request")
 			check(#w.sent[1] == 1 and w.sent[1][1] == false, "one boolean")
 			check(w.aids(), "the server decides, not the key")
-			w.textBox = {}
-			w.press("ToggleTutorialKey")
-			w.guiService.SelectedObject = {}
-			w.press("ToggleTutorialPad")
-			eq(#w.sent, 1, "typing and UI selection are ignored")
-			w.guiService.SelectedObject = nil
-			w.press("ToggleTutorialPad")
-			eq(#w.sent, 2, "pad")
+			w.press("tutorial")
+			eq(#w.sent, 2, "the key again")
 
 			w.player:SetAttribute("EldoriaTutorial", false)
 			w.clean("off")
@@ -857,13 +884,53 @@ local cases: { Case } = {
 
 			w.preferred = "Gamepad"
 			w.input:GetPropertyChangedSignal("PreferredInput"):Fire()
-			eq(button.Text, "Tutorial: On\n[D-Pad ↑]", "pad label")
+			eq(button.Text, "Tutorial: On\n[View/Select, then A]", "pad: the selectable button")
 			w.preferred = "Touch"
 			w.input:GetPropertyChangedSignal("PreferredInput"):Fire()
 			eq(button.Text, "Tutorial: On", "touch: no key")
 			w.step(nil, nil)
 			w.clean("run over")
-			check(not w.storage:FindFirstChild("EldoriaTutorialContext").Enabled, "keys off")
+			w.press("tutorial")
+			eq(#w.sent, 3, "no step: no request")
+			w.script.Destroying:Fire()
+			eq(next(w.listeners), nil, "the listener goes with the script")
+		end,
+	},
+	{
+		name = "tutorial client: the switch is the InputMap action tutorial (Y); the D-Pad is not a tutorial key; no own input instances",
+		run = function(s)
+			local map = s.loadPure(SHARED .. "InputMap.luau", "InputMap")
+			local action = map.get("tutorial")
+			check(action ~= nil, "action exists")
+			eq(action.keyboard, "Y", "keyboard")
+			eq(action.gamepad, nil, "no gamepad key")
+			eq(action.context, map.MENUS, "context")
+			check(#map.problems(map.ACTIONS) == 0, "no clash")
+			local w = newWorld(s)
+			w.player:SetAttribute("EldoriaTutorial", true)
+			w.spawn(0, 0)
+			w.start()
+			w.step("guard", s.roblox.Vector3.new(30, 3, 0))
+			local names = {}
+			for name in pairs(w.listeners) do
+				table.insert(names, name)
+			end
+			eq(table.concat(names, ","), "tutorial", "the only action the script listens to")
+			-- DPadUp is the action "special" (cast, throw): the tutorial does not react to it, to no pad button at all.
+			w.press("special")
+			eq(#w.sent, 0, "special does not switch")
+			for _, inst in ipairs(w.made) do
+				check(
+					inst.ClassName ~= "InputContext"
+						and inst.ClassName ~= "InputBinding"
+						and inst.ClassName ~= "InputAction",
+					"no own input instance: " .. inst.ClassName
+				)
+			end
+			local source = s.read("src/client/EldoriaFirstSuccess.client.luau")
+			for _, word in ipairs({ "InputContext", "InputBinding", "InputAction", "DPadUp", "KeyCode.Y" }) do
+				check(not string.find(source, word, 1, true), "the script does not mention " .. word)
+			end
 		end,
 	},
 }
