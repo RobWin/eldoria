@@ -1,6 +1,6 @@
 --[[
 	Eldoria navigation - client composition root (presentation and intent only, no remotes).
-	Keybind M (Input Action System: InputContext + InputAction) toggles the map; a compass bar sits at the
+	Keybind M (Input Action System, own InputContext) and EldoriaInput.trigger("map") toggle the map; a compass bar sits at the
 	top centre. The mode comes from the SERVER as the player attribute "EldoriaNavMode"; until it arrives or
 	if it is not a known id the rules fall back to HARDCORE (fail closed). The client never writes the mode.
 	While the grid of the realm is empty it is taken from ReplicatedStorage.NavigationTerrain (server survey).
@@ -43,6 +43,7 @@ local NavigationIcons = require(Eldoria:WaitForChild("NavigationIcons"))
 local partyConfig = PartyConfig.resolve(nil)
 local PingOutbox = require(Eldoria:WaitForChild("PingOutbox"))
 local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 local ExpeditionNav = require(Eldoria:WaitForChild("ExpeditionNav"))
 local ExpeditionConfig = require(Eldoria:WaitForChild("ExpeditionConfig"))
 
@@ -529,36 +530,32 @@ local function build()
 		end)
 	)
 
-	table.insert(
-		connections,
-		toggle.Pressed:Connect(function()
-			if UserInputService:GetFocusedTextBox() ~= nil then
-				return -- typing in chat or another text box: M/Tab must not toggle the map
-			end
-			if mapView.isOpen() then
-				mapView.close()
-			else
-				if not rules.discoverWhileOpen then
-					-- Hardcore: landmark names are revealed once, at the moment the map is opened.
-					local x, z = ownPosition()
-					local now = os.clock()
-					if
-						x ~= nil
-						and z ~= nil
-						and NavigationRealm.canDiscoverNow(
-							lastHardcoreDiscover,
-							now,
-							HARDCORE_DISCOVER_INTERVAL
-						)
-					then
-						lastHardcoreDiscover = now
-						NavigationRealm.discover(realm, discovered, x, z, rules.maxDiscoverRadius)
-					end
+	table.insert(connections, EldoriaInput.registerPanel({ frame = mapView.frame, close = mapView.close }))
+	local function toggleMap()
+		if UserInputService:GetFocusedTextBox() ~= nil then
+			return -- typing in chat or another text box: M/Tab must not toggle the map
+		end
+		if mapView.isOpen() then
+			mapView.close()
+		else
+			if not rules.discoverWhileOpen then
+				-- Hardcore: landmark names are revealed once, at the moment the map is opened.
+				local x, z = ownPosition()
+				local now = os.clock()
+				if
+					x ~= nil
+					and z ~= nil
+					and NavigationRealm.canDiscoverNow(lastHardcoreDiscover, now, HARDCORE_DISCOVER_INTERVAL)
+				then
+					lastHardcoreDiscover = now
+					NavigationRealm.discover(realm, discovered, x, z, rules.maxDiscoverRadius)
 				end
-				mapView.open()
 			end
-		end)
-	)
+			mapView.open()
+		end
+	end
+	table.insert(connections, toggle.Pressed:Connect(toggleMap))
+	table.insert(connections, EldoriaInput.on("map", toggleMap))
 	table.insert(
 		connections,
 		close.Pressed:Connect(function()

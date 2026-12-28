@@ -367,6 +367,214 @@
    "caption": "Crownguard-Menschen, Zäune & Mauern: Zauntor (gewölbt)"
   }
  },
+ "env-crownfence-fence-high-half": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1172,
+    345,
+    1248,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Zaeune & Mauern: Holzzaun (hoch), halbe Laenge"
+  }
+ },
+ "env-crownfence-fence-corner": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1172,
+    345,
+    1248,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Zaeune & Mauern: Holzzaun (hoch), als Ecke"
+  }
+ },
+ "env-crownhouse-wall-stone": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    12,
+    350,
+    90,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Waende & Fassaden: Steinwand"
+  }
+ },
+ "env-crownhouse-wall-plaster": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    180,
+    350,
+    260,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Waende & Fassaden: Putzwand"
+  }
+ },
+ "env-crownhouse-wall-timber": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    262,
+    350,
+    338,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Waende & Fassaden: Fachwerk (gerade)"
+  }
+ },
+ "env-crownhouse-wall-timber-brace": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    340,
+    350,
+    415,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Waende & Fassaden: Fachwerk (mit Strebe)"
+  }
+ },
+ "env-crownhouse-wall-window": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    565,
+    350,
+    640,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Waende & Fassaden: Wand mit Fenster"
+  }
+ },
+ "env-crownhouse-wall-door": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    642,
+    350,
+    718,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Waende & Fassaden: Wand mit Tuer"
+  }
+ },
+ "env-crownhouse-wall-open": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    368,
+    625,
+    435,
+    722
+   ],
+   "caption": "Crownguard-Menschen, Treppen & Anbauten: Veranda"
+  }
+ },
+ "env-crownhouse-corner-post": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    418,
+    350,
+    492,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Waende & Fassaden: Eckwand"
+  }
+ },
+ "env-crownhouse-roof-bay": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    12,
+    495,
+    105,
+    585
+   ],
+   "caption": "Crownguard-Menschen, Daecher: Dach (gerade)"
+  }
+ },
+ "env-crownhouse-gable-end": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    350,
+    495,
+    440,
+    585
+   ],
+   "caption": "Crownguard-Menschen, Daecher: Dach (Endstueck)"
+  }
+ },
+ "env-crownhouse-floor": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    188,
+    96,
+    505,
+    283
+   ],
+   "caption": "Crownguard-Menschen, Stadthaus (Beispiel)"
+  }
+ },
  "env-crown-prop-market-stall": {
   "design": {
    "file": "robelior-design/buildings-human.webp",
@@ -557,6 +765,2326 @@
     808
    ],
    "caption": "Crownguard-Menschen, Sack (Getreide) (Beispiel)"
+  }
+ },
+ "env-crown-prop-shelf": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    830,
+    745,
+    895,
+    815
+   ],
+   "caption": "Crownguard-Menschen, Regal (Beispiel)"
+  }
+ },
+ "env-crown-prop-bookcase": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1000,
+    742,
+    1068,
+    815
+   ],
+   "caption": "Crownguard-Menschen, Bücherregal (Beispiel)"
+  }
+ },
+ "env-crown-prop-barrel-rack": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    915,
+    742,
+    988,
+    815
+   ],
+   "caption": "Crownguard-Menschen, Lagerregal (Fässer) (Beispiel)"
+  }
+ },
+ "env-crown-prop-bench": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1338,
+    758,
+    1428,
+    802
+   ],
+   "caption": "Crownguard-Menschen, Bank (Beispiel)"
+  }
+ },
+ "env-crown-prop-oven": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    735,
+    745,
+    835,
+    832
+   ],
+   "caption": "Crownguard-Menschen, Ofen (Backofen) (Beispiel)"
+  }
+ },
+ "env-crown-prop-workbench": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1082,
+    858,
+    1190,
+    940
+   ],
+   "caption": "Crownguard-Menschen, Werkbank (Schmied) (Beispiel)"
+  }
+ },
+ "env-crown-prop-tool-set": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1180,
+    858,
+    1250,
+    940
+   ],
+   "caption": "Crownguard-Menschen, Werkzeug-Set (Variante) (Beispiel)"
+  }
+ },
+ "env-crown-prop-bucket": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1248,
+    878,
+    1300,
+    945
+   ],
+   "caption": "Crownguard-Menschen, Eimer (Beispiel)"
+  }
+ },
+ "env-crown-prop-signpost": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    490,
+    855,
+    550,
+    928
+   ],
+   "caption": "Crownguard-Menschen, Wegweiser (Schild) (Beispiel)"
+  }
+ },
+ "env-crown-prop-shop-sign": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    576,
+    862,
+    646,
+    928
+   ],
+   "caption": "Crownguard-Menschen, Ladenschild (Variante) (Beispiel)"
+  }
+ },
+ "env-crown-prop-notice-board": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    670,
+    855,
+    752,
+    927
+   ],
+   "caption": "Crownguard-Menschen, Anschlagtafel (Quest) (Beispiel)"
+  }
+ },
+ "env-crown-prop-hay-bales": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1005,
+    872,
+    1080,
+    930
+   ],
+   "caption": "Crownguard-Menschen, Heuballen (Beispiel)"
+  }
+ },
+ "env-crown-prop-market-table": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    280,
+    768,
+    354,
+    812
+   ],
+   "caption": "Crownguard-Menschen, Tisch (Markt) (Beispiel)"
+  }
+ },
+ "env-crown-prop-rope": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1300,
+    878,
+    1348,
+    920
+   ],
+   "caption": "Crownguard-Menschen, Seil (Beispiel)"
+  }
+ },
+ "env-crown-prop-wall-lantern": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    400,
+    856,
+    452,
+    915
+   ],
+   "caption": "Crownguard-Menschen, Wandlaterne (gebogen) (Beispiel)"
+  }
+ },
+ "env-crown-prop-banner": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    50,
+    872,
+    102,
+    932
+   ],
+   "caption": "Crownguard-Menschen, Banner (Crownguard) (Beispiel)"
+  }
+ },
+ "env-crown-prop-pennant": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    112,
+    858,
+    192,
+    932
+   ],
+   "caption": "Crownguard-Menschen, Fahne (Variante) (Beispiel)"
+  }
+ },
+ "env-crown-prop-bunting": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    190,
+    868,
+    290,
+    930
+   ],
+   "caption": "Crownguard-Menschen, Wimpelkette (Fest) (Beispiel)"
+  }
+ },
+ "env-crown-prop-stall-cover": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    125,
+    748,
+    208,
+    812
+   ],
+   "caption": "Crownguard-Menschen, Dach (Plane) (Variante) (Beispiel)"
+  }
+ },
+ "env-crown-prop-stall-sides": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    212,
+    748,
+    278,
+    812
+   ],
+   "caption": "Crownguard-Menschen, Seitenteile (Plane) (Beispiel)"
+  }
+ },
+ "env-toyorc-ground-ash-a": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1085,
+    990,
+    1148,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer ash ground slabs"
+  }
+ },
+ "env-toyorc-ground-ash-b": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1146,
+    990,
+    1208,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer trodden ash ground"
+  }
+ },
+ "env-toyorc-ground-cracked": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1262,
+    985,
+    1318,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer cracked ash ground"
+  }
+ },
+ "env-toyorc-ground-path": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1205,
+    990,
+    1262,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer trodden path"
+  }
+ },
+ "env-toyorc-ground-mound": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1146,
+    990,
+    1208,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer ash mound"
+  }
+ },
+ "env-toyorc-rock-small": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1315,
+    985,
+    1372,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer small basalt rocks"
+  }
+ },
+ "env-toyorc-rock-spikes": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1448,
+    755,
+    1530,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Stilvorbild (keine direkte Vorlage) fuer basalt spike cluster"
+  }
+ },
+ "env-toyorc-tree-dead-a": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    166,
+    975,
+    224,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer dead tree, broad"
+  }
+ },
+ "env-toyorc-tree-dead-b": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    166,
+    975,
+    224,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer dead tree, leaning"
+  }
+ },
+ "env-toyorc-tree-burnt": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    166,
+    975,
+    224,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer burnt tree"
+  }
+ },
+ "env-toyorc-stump-axe": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    355,
+    985,
+    418,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer stump with axe"
+  }
+ },
+ "env-toyorc-log-fallen": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    282,
+    980,
+    352,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer fallen dead tree"
+  }
+ },
+ "env-toyorc-palisade-straight": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1010,
+    345,
+    1085,
+    420
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer palisade"
+  }
+ },
+ "env-toyorc-palisade-tall": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1095,
+    328,
+    1170,
+    420
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer tall palisade"
+  }
+ },
+ "env-toyorc-palisade-corner": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    934,
+    610,
+    975,
+    680
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer palisade corner"
+  }
+ },
+ "env-toyorc-palisade-end": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1036,
+    605,
+    1075,
+    680
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer palisade end"
+  }
+ },
+ "env-toyorc-palisade-gate": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1088,
+    97,
+    1442,
+    283
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer palisade gate"
+  }
+ },
+ "env-toyorc-palisade-broken": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1010,
+    345,
+    1085,
+    420
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer broken palisade"
+  }
+ },
+ "env-toyorc-spike-row": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1330,
+    350,
+    1440,
+    420
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer spike row"
+  }
+ },
+ "env-toyorc-cheval": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1330,
+    350,
+    1440,
+    420
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer cheval de frise"
+  }
+ },
+ "env-toyorc-stonework-low": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    738,
+    355,
+    822,
+    420
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer low orc stone wall"
+  }
+ },
+ "env-toyorc-stonework-high": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    828,
+    345,
+    910,
+    420
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer high orc stone wall"
+  }
+ },
+ "env-toyorc-stonework-spiked": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    918,
+    333,
+    996,
+    420
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer spiked orc stone wall"
+  }
+ },
+ "env-toyorc-rampart-straight": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    268,
+    705,
+    332,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer fortress rampart"
+  }
+ },
+ "env-toyorc-rampart-broken": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    330,
+    705,
+    445,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Stilvorbild (keine direkte Vorlage) fuer breached fortress rampart"
+  }
+ },
+ "env-toyorc-rampart-tower": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    338,
+    705,
+    455,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer fortress corner tower"
+  }
+ },
+ "env-toyorc-rampart-gatehouse": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    540,
+    705,
+    705,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer fortress gatehouse"
+  }
+ },
+ "env-toyorc-rampart-stairs": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    166,
+    630,
+    226,
+    680
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer fortress stairs"
+  }
+ },
+ "env-toyorc-platform": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    386,
+    615,
+    460,
+    680
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer timber platform"
+  }
+ },
+ "env-toyorc-rope-bridge": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1270,
+    615,
+    1360,
+    680
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer rope bridge"
+  }
+ },
+ "env-toyorc-watchtower": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    516,
+    97,
+    742,
+    283
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer timber watchtower"
+  }
+ },
+ "env-toyorc-watchtower-stone": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    625,
+    620,
+    680,
+    680
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer stone-based watchtower"
+  }
+ },
+ "env-toyorc-watchtower-burnt": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    338,
+    705,
+    455,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Stilvorbild (keine direkte Vorlage) fuer burnt watchtower ruin"
+  }
+ },
+ "env-toyorc-tent-small": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1008,
+    764,
+    1056,
+    797
+   ],
+   "caption": "Ork-Bergfestung, Stilvorbild (keine direkte Vorlage) fuer small clan tent"
+  }
+ },
+ "env-toyorc-tent-large": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    187,
+    97,
+    505,
+    283
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer large war tent"
+  }
+ },
+ "env-toyorc-tent-leanto": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    195,
+    748,
+    283,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer lean-to shelter"
+  }
+ },
+ "env-toyorc-market-stall": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    20,
+    745,
+    113,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer orc market stall"
+  }
+ },
+ "env-toyorc-campfire": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    390,
+    865,
+    456,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer campfire"
+  }
+ },
+ "env-toyorc-fire-basket": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    336,
+    868,
+    380,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer fire basket"
+  }
+ },
+ "env-toyorc-torch-post": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    294,
+    855,
+    324,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer torch post"
+  }
+ },
+ "env-toyorc-totem": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    718,
+    857,
+    765,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer clan totem"
+  }
+ },
+ "env-toyorc-skull-post": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    782,
+    858,
+    840,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer skull post"
+  }
+ },
+ "env-toyorc-bone-pile": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    782,
+    858,
+    840,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer bone pile"
+  }
+ },
+ "env-toyorc-ribcage": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    782,
+    858,
+    840,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer giant ribcage"
+  }
+ },
+ "env-toyorc-weapon-rack": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1015,
+    748,
+    1100,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer weapon rack"
+  }
+ },
+ "env-toyorc-war-drum": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    854,
+    865,
+    912,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer war drum"
+  }
+ },
+ "env-toyorc-gong": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    928,
+    860,
+    992,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer war gong"
+  }
+ },
+ "env-toyorc-clan-banner": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    28,
+    875,
+    90,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer clan banner"
+  }
+ },
+ "env-toyorc-pennant-string": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    175,
+    868,
+    262,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer pennant string"
+  }
+ },
+ "env-toyorc-crate-stack": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    335,
+    750,
+    402,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer crate stack"
+  }
+ },
+ "env-toyorc-barrel": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    445,
+    750,
+    496,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer barrel"
+  }
+ },
+ "env-toyorc-sacks": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    500,
+    752,
+    610,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer sacks"
+  }
+ },
+ "env-toyorc-anvil": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1168,
+    870,
+    1216,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer anvil"
+  }
+ },
+ "env-toyorc-cauldron": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    718,
+    750,
+    784,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer cauldron on tripod"
+  }
+ },
+ "env-toyorc-wagon-burnt": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    190,
+    748,
+    283,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer burnt wagon"
+  }
+ },
+ "env-toyorc-catapult-broken": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1305,
+    860,
+    1365,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer broken catapult"
+  }
+ },
+ "env-toyorc-debris-battle": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1225,
+    865,
+    1290,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer battlefield debris"
+  }
+ },
+ "env-toyorc-lava-tee": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1318,
+    755,
+    1448,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Stilvorbild (keine direkte Vorlage) fuer lava channel tee"
+  }
+ },
+ "env-toyorc-lava-crust-end": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1318,
+    755,
+    1448,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Stilvorbild (keine direkte Vorlage) fuer crusted lava end"
+  }
+ },
+ "env-toyorc-spire-base": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1448,
+    755,
+    1530,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer obsidian spire crag"
+  }
+ },
+ "env-toyorc-spire-shaft": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1448,
+    755,
+    1530,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer obsidian spire shaft"
+  }
+ },
+ "env-toyorc-spire-crown": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1448,
+    755,
+    1530,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer obsidian spire crown"
+  }
+ },
+ "env-toyorc-obsidian-shards": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1448,
+    755,
+    1530,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer obsidian shards"
+  }
+ },
+ "env-toyorc-basalt-columns": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1315,
+    985,
+    1372,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer basalt columns"
+  }
+ },
+ "env-toyorc-ash-boulder": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1315,
+    985,
+    1372,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer ash-covered boulder"
+  }
+ },
+ "env-toyorc-lava-crust-rock": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1262,
+    985,
+    1318,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer lava crust rock"
+  }
+ },
+ "env-toyorc-pyre": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    390,
+    865,
+    456,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer pyre"
+  }
+ },
+ "env-toyorc-war-table": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1190,
+    750,
+    1305,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer war table"
+  }
+ },
+ "env-toyorc-siege-ram": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    15,
+    490,
+    110,
+    545
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer siege ram"
+  }
+ },
+ "env-toyorc-scaffold-lift": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    478,
+    705,
+    532,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer scaffold lift"
+  }
+ },
+ "env-toyorc-obsidian-ring": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1448,
+    755,
+    1530,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer obsidian ring"
+  }
+ },
+ "env-toyorc-prison-cage": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1020,
+    495,
+    1085,
+    550
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer prison cage"
+  }
+ },
+ "env-toyorc-gibbet-cage": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1305,
+    860,
+    1365,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer gibbet cage"
+  }
+ },
+ "env-toyorc-iron-gate": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    540,
+    705,
+    705,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer iron gate"
+  }
+ },
+ "env-toyorc-loot-chest": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    280,
+    765,
+    330,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer orc loot chest"
+  }
+ },
+ "env-toyorc-giant-skull": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    718,
+    857,
+    765,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer giant skull"
+  }
+ },
+ "env-toyorc-fire-altar": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    636,
+    752,
+    708,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer fire altar"
+  }
+ },
+ "env-toyorc-forge-pit": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    788,
+    752,
+    860,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer forge pit"
+  }
+ },
+ "env-toyorc-ash-cave-mouth": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1462,
+    705,
+    1525,
+    750
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer ash cave mouth"
+  }
+ },
+ "env-toyorc-bone-pit": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    782,
+    858,
+    840,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer bone pit"
+  }
+ },
+ "env-toyorc-catapult": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1305,
+    860,
+    1365,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer catapult"
+  }
+ },
+ "env-toyorc-spiked-tower": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    625,
+    620,
+    680,
+    680
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer spiked tower"
+  }
+ },
+ "env-toyorc-grass-scorched": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    668,
+    990,
+    712,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer scorched grass patch"
+  }
+ },
+ "env-elfland-tree-root-base": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    20,
+    990,
+    110,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Baum (uralt)"
+  }
+ },
+ "env-elfland-tree-trunk-a": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    20,
+    990,
+    110,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Baum (uralt)"
+  }
+ },
+ "env-elfland-tree-trunk-b": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    20,
+    990,
+    110,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Baum (uralt)"
+  }
+ },
+ "env-elfland-tree-fork-top": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    112,
+    990,
+    172,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Baum (gross)"
+  }
+ },
+ "env-elfland-tree-crown-green": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    112,
+    990,
+    172,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Baum (gross)"
+  }
+ },
+ "env-elfland-tree-crown-gold": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    175,
+    990,
+    225,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Baum (mittel)"
+  }
+ },
+ "env-elfland-tree-crown-blossom": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    255,
+    990,
+    315,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Bluetenbaum (kirschartig)"
+  }
+ },
+ "env-elfland-tree-crown-lobe-green": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    175,
+    990,
+    225,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Baum (mittel)"
+  }
+ },
+ "env-elfland-tree-crown-lobe-gold": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    175,
+    990,
+    225,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Baum (mittel)"
+  }
+ },
+ "env-elfland-tree-crown-lobe-blossom": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    255,
+    990,
+    315,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Bluetenbaum (kirschartig)"
+  }
+ },
+ "env-elfland-platform-ring-quarter": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    388,
+    590,
+    470,
+    690
+   ],
+   "caption": "Elfen/Silverwood, Treppen & Plattformen: Plattform (mit Gelaender)"
+  }
+ },
+ "env-elfland-platform-railing-8": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    388,
+    590,
+    470,
+    690
+   ],
+   "caption": "Elfen/Silverwood, Treppen & Plattformen: Plattform (mit Gelaender)"
+  }
+ },
+ "env-elfland-platform-railing-16": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    388,
+    590,
+    470,
+    690
+   ],
+   "caption": "Elfen/Silverwood, Treppen & Plattformen: Plattform (mit Gelaender)"
+  }
+ },
+ "env-elfland-platform-railing-gate": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    388,
+    590,
+    470,
+    690
+   ],
+   "caption": "Elfen/Silverwood, Treppen & Plattformen: Plattform (mit Gelaender)"
+  }
+ },
+ "env-elfland-platform-deck-16": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    245,
+    620,
+    315,
+    690
+   ],
+   "caption": "Elfen/Silverwood, Treppen & Plattformen: Podest (1x1)"
+  }
+ },
+ "env-elfland-platform-deck-32": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    312,
+    620,
+    385,
+    690
+   ],
+   "caption": "Elfen/Silverwood, Treppen & Plattformen: Podest (2x2)"
+  }
+ },
+ "env-elfland-stair-straight": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    25,
+    605,
+    90,
+    690
+   ],
+   "caption": "Elfen/Silverwood, Treppen & Plattformen: Treppe (gerade)"
+  }
+ },
+ "env-elfland-stair-spiral-quarter": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    92,
+    605,
+    165,
+    690
+   ],
+   "caption": "Elfen/Silverwood, Treppen & Plattformen: Treppe (geschwungen)"
+  }
+ },
+ "env-elfland-walkway-straight-16": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    25,
+    725,
+    125,
+    795
+   ],
+   "caption": "Elfen/Silverwood, Bruecken & Durchgaenge: Bruecke (gerade)"
+  }
+ },
+ "env-elfland-bridge-arched-32": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    125,
+    725,
+    225,
+    795
+   ],
+   "caption": "Elfen/Silverwood, Bruecken & Durchgaenge: Bruecke (gebogen)"
+  }
+ },
+ "env-elfland-bridge-rope-32": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    330,
+    725,
+    430,
+    795
+   ],
+   "caption": "Elfen/Silverwood, Bruecken & Durchgaenge: Baumbruecke (einfach)"
+  }
+ },
+ "env-elfland-lantern-post": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    300,
+    895,
+    350,
+    975
+   ],
+   "caption": "Elfen/Silverwood, Stadt-Dekoration: Laterne (Elfenstil)"
+  }
+ },
+ "env-elfland-lantern-hanging": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    365,
+    895,
+    415,
+    975
+   ],
+   "caption": "Elfen/Silverwood, Stadt-Dekoration: Wandlaterne (gebogen)"
+  }
+ },
+ "env-elfland-banner-leaf": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    45,
+    895,
+    110,
+    975
+   ],
+   "caption": "Elfen/Silverwood, Stadt-Dekoration: Banner (Silverwood)"
+  }
+ },
+ "env-elfland-signpost": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    440,
+    895,
+    500,
+    975
+   ],
+   "caption": "Elfen/Silverwood, Stadt-Dekoration: Wegweiser (Schild)"
+  }
+ },
+ "env-elfland-vine-hanging": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    840,
+    990,
+    885,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Ranke (haengend)"
+  }
+ },
+ "env-elfland-fern-giant": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    605,
+    990,
+    655,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Farn (Variante)"
+  }
+ },
+ "env-elfland-mushroom-glow-a": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    650,
+    990,
+    705,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Pilze (Gruppe)"
+  }
+ },
+ "env-elfland-mushroom-glow-b": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    650,
+    990,
+    705,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Pilze (Gruppe)"
+  }
+ },
+ "env-elfland-root-ground-a": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    745,
+    990,
+    805,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Wurzel (Variante)"
+  }
+ },
+ "env-elfland-root-ground-b": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    745,
+    990,
+    805,
+    1080
+   ],
+   "caption": "Elfen/Silverwood, Natur: Wurzel (Variante)"
+  }
+ },
+ "env-elfland-ground-paving-ivory": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    958,
+    990,
+    1030,
+    1075
+   ],
+   "caption": "Elfen/Silverwood, Boden & Gelaende: Ornament-Pflaster"
+  }
+ },
+ "env-elfland-ground-moss": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1140,
+    990,
+    1205,
+    1075
+   ],
+   "caption": "Elfen/Silverwood, Boden & Gelaende: Grasflaeche"
+  }
+ },
+ "env-elfland-ground-leaf-litter": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1205,
+    990,
+    1268,
+    1075
+   ],
+   "caption": "Elfen/Silverwood, Boden & Gelaende: Waldboden (Laub)"
+  }
+ },
+ "env-elfland-ground-roots": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1270,
+    990,
+    1335,
+    1075
+   ],
+   "caption": "Elfen/Silverwood, Boden & Gelaende: Wurzelboden (Baumwurzel)"
+  }
+ },
+ "env-elfland-gate-arch": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1170,
+    590,
+    1262,
+    692
+   ],
+   "caption": "Elfen/Silverwood, Heiligtumsbogen (gerade)"
+  }
+ },
+ "env-elfland-moon-ruin-arch": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1262,
+    590,
+    1348,
+    692
+   ],
+   "caption": "Elfen/Silverwood, Mondtor-Modul"
+  }
+ },
+ "env-elfland-moon-shrine": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1350,
+    590,
+    1445,
+    692
+   ],
+   "caption": "Elfen/Silverwood, Kristallaltar (Heiligtum)"
+  }
+ },
+ "env-elfland-spirit-totem": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1085,
+    590,
+    1170,
+    692
+   ],
+   "caption": "Elfen/Silverwood, Heiligtumssaeule"
+  }
+ },
+ "env-elfland-hollow-door": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    830,
+    480,
+    905,
+    572
+   ],
+   "caption": "Elfen/Silverwood, Tuere (Elfisch)"
+  }
+ },
+ "env-elfland-bridge-portal": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    520,
+    705,
+    595,
+    785
+   ],
+   "caption": "Elfen/Silverwood, Durchgang (mit Ranken)"
+  }
+ },
+ "env-elfland-stair-landing-end": {
+  "design": {
+   "file": "robelior-design/kit-elf-silverwood.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    240,
+    622,
+    315,
+    692
+   ],
+   "caption": "Elfen/Silverwood, Podest (1x1)"
   }
  },
  "env-toypeak-crag-flank-a": {

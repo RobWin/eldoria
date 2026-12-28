@@ -7,7 +7,12 @@
 
 	  WildlifeLibrary.start()             -- once, right after FigureLibrary.start(); returns at once
 	  WildlifeLibrary.isBuilt(species)
-	  WildlifeLibrary.spawnModel(species) -- unparented peaceful clone (blocks and catches nothing), nil while not built
+	  WildlifeLibrary.spawnModel(species) -- unparented peaceful clone (catches nothing), nil while not built
+
+	Large species (BLOCKERS) carry an invisible "Blocker" part that only player characters collide with: collision
+	group "AmbientBlocker" collides with "Players" alone, so world, enemies, animals and Default-group raycasts pass
+	through. Small species and the tame wolf stay walk-through. start() registers the groups and puts every player
+	character into "Players".
 
 	The wolf stays the hostile enemy: its template is found by AssetLibrary.GetCreature("Wolf") and it is
 	registered in FigureLibrary.settled("Wolf") until it has loaded or failed. assetId 0 (not uploaded yet, silent) or
@@ -30,6 +35,19 @@ WildlifeLibrary.SPECIES = {
 	"Hen",
 	"Rooster",
 	"Goose",
+}
+WildlifeLibrary.PLAYER_GROUP = "Players"
+WildlifeLibrary.BLOCKER_GROUP = "AmbientBlocker"
+-- Blocker size in studs per large species; it stands on the ground, the top reaching every race's torso.
+-- Species not listed (Rabbit, Hen, Rooster, Goose, Wolf) get none.
+local BLOCKERS: { [string]: Vector3 } = {
+	Deer = Vector3.new(1.5, 4.5, 4.4),
+	RoeDeer = Vector3.new(1.1, 3.6, 2.8),
+	Pig = Vector3.new(1.6, 3.5, 3.9),
+	Sheep = Vector3.new(1.8, 3.5, 3.3),
+	Goat = Vector3.new(1.3, 3.5, 2.7),
+	Cow = Vector3.new(2.6, 4.8, 5.4),
+	Horse = Vector3.new(2.4, 5.4, 5.6),
 }
 local FIT_TOLERANCE = 0.03 -- allowed rms error of the imported part layout, relative to the largest offset
 
@@ -193,6 +211,96 @@ local function publish(species: string, entry: any, asset: any, creatures: any)
 	built[species] = model
 end
 
+local function registerGroups(physics: any)
+	local players, blocker = WildlifeLibrary.PLAYER_GROUP, WildlifeLibrary.BLOCKER_GROUP
+	for _, name in { players, blocker } do
+		if not physics:IsCollisionGroupRegistered(name) then
+			physics:RegisterCollisionGroup(name)
+		end
+	end
+	for _, group in physics:GetRegisteredCollisionGroups() do
+		-- pcall: an engine-owned group may refuse the change
+		pcall(physics.CollisionGroupSetCollidable, physics, blocker, group.name, group.name == players)
+	end
+end
+
+-- Puts every part of the character, also later ones (appearance, figure kits, Tools), into the player group.
+local function groupCharacter(character: any): any
+	local function group(item: any)
+		if item:IsA("BasePart") then
+			item.CollisionGroup = WildlifeLibrary.PLAYER_GROUP
+		end
+	end
+	local connection = character.DescendantAdded:Connect(group)
+	for _, item in character:GetDescendants() do
+		group(item)
+	end
+	return connection
+end
+
+local function watchPlayers(players: any)
+	local watched: { [any]: { any } } = {}
+	local parts: { [any]: any } = {}
+	local function drop(player: any)
+		if parts[player] then
+			parts[player]:Disconnect()
+			parts[player] = nil
+		end
+	end
+	local function onCharacter(player: any, character: any)
+		drop(player)
+		parts[player] = groupCharacter(character)
+	end
+	local function onPlayer(player: any)
+		if watched[player] then
+			return
+		end
+		watched[player] = {
+			player.CharacterAdded:Connect(function(character: any)
+				onCharacter(player, character)
+			end),
+			player.CharacterRemoving:Connect(function()
+				drop(player)
+			end),
+		}
+		if player.Character then
+			onCharacter(player, player.Character)
+		end
+	end
+	players.PlayerAdded:Connect(onPlayer)
+	players.PlayerRemoving:Connect(function(player: any)
+		drop(player)
+		for _, connection in watched[player] or {} do
+			connection:Disconnect()
+		end
+		watched[player] = nil
+	end)
+	for _, player in players:GetPlayers() do
+		onPlayer(player)
+	end
+end
+
+local function addBlocker(model: any, size: Vector3)
+	local root = model.PrimaryPart
+	local blocker = Instance.new("Part")
+	blocker.Name = "Blocker"
+	blocker.Size = size
+	-- the template's root stands at its hip height over y = 0
+	blocker.CFrame = root.CFrame * CFrame.new(0, size.Y / 2 - root.CFrame.Position.Y, 0)
+	blocker.Transparency = 1
+	blocker.Massless = true
+	blocker.Anchored = false
+	blocker.CanCollide = true
+	blocker.CanTouch = false
+	blocker.CanQuery = false
+	blocker.CollisionGroup = WildlifeLibrary.BLOCKER_GROUP
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = blocker
+	weld.Parent = blocker
+	blocker.Parent = model
+end
+
 local function defaultDeps(): any
 	local eldoria = game:GetService("ReplicatedStorage"):FindFirstChild("Eldoria")
 	local manifest = eldoria and eldoria:FindFirstChild("WildlifeManifest")
@@ -203,6 +311,8 @@ local function defaultDeps(): any
 			return game:GetService("InsertService"):LoadAsset(assetId)
 		end,
 		assets = game:GetService("ServerStorage"):FindFirstChild("EldoriaAssets"),
+		physics = game:GetService("PhysicsService"),
+		players = game:GetService("Players"),
 		spawn = task.spawn,
 		wait = task.wait,
 		warn = warn,
@@ -226,16 +336,25 @@ function WildlifeLibrary.spawnModel(species: any): any
 			part.CanQuery = false
 		end
 	end
+	if BLOCKERS[species] then
+		addBlocker(model, BLOCKERS[species])
+	end
 	return model
 end
 
--- `overrides` replaces the engine calls in tests: { manifest, figures, loadAsset, assets, spawn, wait, warn }.
+-- `overrides` replaces the engine calls in tests: { manifest, figures, loadAsset, assets, physics, players, spawn, wait, warn }.
 function WildlifeLibrary.start(overrides: any?)
 	if started then
 		return
 	end
 	started = true
 	local deps: any = overrides or defaultDeps()
+	if deps.physics then
+		registerGroups(deps.physics)
+	end
+	if deps.players then
+		watchPlayers(deps.players)
+	end
 	local figures = deps.figures
 	figures.reserve("Wolf")
 	local creatures = deps.assets and deps.assets:FindFirstChild("Creatures")

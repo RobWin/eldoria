@@ -1,0 +1,30 @@
+{
+  "id": "characters-figure-human-m-v4",
+  "summary": "Comic-style male human figure (RobelioR design sheet look, blue/gold lion knight outfit, tousled brown hair) as 16 MeshParts (15 R15-named plus Head__2) without joints or Humanoid. Used only as the Human preview and portrait on the race selection screen; the in-game male Human wears the Robelior modular kit instead (since PR 470), a different set of assets.",
+  "category": "character-body",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "human",
+    "male",
+    "r15",
+    "preview",
+    "race-select"
+  ],
+  "specMissing": true,
+  "usage": {
+    "characters": [
+      "Human preview and portrait on the race selection screen (src/server/PreviewFigurePublisher.luau, src/shared/Eldoria/PreviewFigures.luau)"
+    ]
+  },
+  "notes": "Source file robelior_figure_human_m-v4-20261227.glb (measurements: robelior_figure_human_m-v4-20261227.json, 123184 triangles, 3482844 bytes). Studio probe 2026-12-28 (InsertService:LoadAsset in a local disposable place): name 'RobelioR human figure v4', creator user Rbrtwnklr (12232298137), 16 MeshParts (15 R15 names plus Head__2), imported height 1.786 studs, i.e. 6.38 after factor 1/0.28, MeshPart.Color grey with no TextureID. Replaces v2 (characters-figure-human-m-v2, asset id 138255623344970). The loader is unchanged and accepts split parts named '<R15Part>__N', a measured height and a figure facing away. NOT verified: moderation state, look in the race selection ViewportFrame, replication, ContentProvider preload.",
+  "ids": [
+    {
+      "type": "Model",
+      "id": "74985343308308",
+      "state": "current",
+      "name": "robelior_figure_human_m v4 (16 MeshParts, race selection preview only)"
+    }
+  ]
+}

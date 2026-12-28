@@ -1,0 +1,40 @@
+{
+  "id": "env-crown-prop-banner",
+  "summary": "Crown banner: Crownguard wall banner with a round wooden rod on a wall batten, a rigid royal-blue pointed cloth with a gold border, a light blue-grey sleeve with gold loops around the rod and a golden lion head with a ragged mane.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "banner",
+    "crown",
+    "crownguard",
+    "lion",
+    "outdoor",
+    "prop",
+    "toy",
+    "village",
+    "wall"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "130353706558051",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "vertical wall, back face on the wall, clear of doors and windows",
+    "clearanceStuds": 0.5,
+    "goesWith": [
+      "env-crown-prop-wall-lantern",
+      "env-crown-prop-notice-board"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-banner.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Uploaded 2026-12-28 by the owner account 12232298137 (Model id 130353706558051, moderation Approved). Placed 2026-12-28 in the Vier Reiche draft (place 76842038277632, v161, not published), village_muehlfurt.Props, as p094: at the town house b32_env-crown-townhouse (hung on the main front wall, bottom 5 studs above the floor), house-local (x, z) = (-13, 18.15), yaw 180 (Studio coordinates relative to the house pivot, door side +Z). No approval of the design is recorded. In the place: MeshPart.Color white; no collision in the place (wall-hung prop). Checked on screenshots from the Studio edit view; no walk test in Vier Reiche. Not published. Build record: Review 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the last geometry change. Differs from the sheet: simpler lion head with an even pointed mane and a slightly raised face, duller gold in the neutral render light, faceted sleeve, no cloth shading. The rear of the cloth is plain gold and a small wall block at the right end of the rod is added (both face the wall). The post at the left is read as a wall batten.",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v161, not published), village_muehlfurt.Props",
+    "date": "2026-12-28",
+    "evidence": "Placed as p094 in village_muehlfurt.Props, at the town house b32_env-crown-townhouse (hung on the main front wall, bottom 5 studs above the floor), house-local (x, z) = (-13, 18.15), yaw 180. Draft v163 (not published) nudged this prop in z (17.5 to 18.15) so it no longer clips into the eave; checked on screenshots from the Studio edit view; no walk test in Vier Reiche; no collision (wall prop)."
+  }
+}

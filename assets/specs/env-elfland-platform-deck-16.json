@@ -1,0 +1,309 @@
+{
+  "id": "env-elfland-platform-deck-16",
+  "category": "environment",
+  "subcategory": "structure",
+  "realm": "elf",
+  "description": "Square wooden deck 16 x 16 with ivory fascia and a pylon underneath, walkway sockets on all four edges.",
+  "maxTriangles": 900,
+  "maxTrianglesPerMesh": 900,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    16.5,
+    16.5,
+    7.4
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "walking surface level at z = 0 (deck bottom at z = -1.5); x = y = 0 at the tree axis or the module centre",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "every mesh object extent <= 64 studs per axis (checked at generation)",
+  "modules": [
+    {
+      "name": "body",
+      "object": "env-elfland-platform-deck-16",
+      "triangles": 180,
+      "materials": [
+        "Elf | flat colour"
+      ],
+      "extentStuds": [
+        16.5,
+        16.5,
+        7.4
+      ],
+      "boundsStuds": {
+        "min": [
+          -8.25,
+          -8.25,
+          -7.4
+        ],
+        "max": [
+          8.25,
+          8.25,
+          0.0
+        ]
+      }
+    }
+  ],
+  "sockets": [
+    {
+      "name": "walk-s",
+      "type": "walk-end",
+      "position": [
+        0.0,
+        -8.0,
+        0.0
+      ],
+      "yawDeg": 270.0,
+      "axis": "h"
+    },
+    {
+      "name": "walk-e",
+      "type": "walk-end",
+      "position": [
+        8.0,
+        0.0,
+        0.0
+      ],
+      "yawDeg": 0.0,
+      "axis": "h"
+    },
+    {
+      "name": "walk-n",
+      "type": "walk-end",
+      "position": [
+        0.0,
+        8.0,
+        0.0
+      ],
+      "yawDeg": 90.0,
+      "axis": "h"
+    },
+    {
+      "name": "walk-w",
+      "type": "walk-end",
+      "position": [
+        -8.0,
+        0.0,
+        0.0
+      ],
+      "yawDeg": 180.0,
+      "axis": "h"
+    },
+    {
+      "name": "rail16-s+0",
+      "type": "rail-mount-16",
+      "position": [
+        0.0,
+        -7.4,
+        0.0
+      ],
+      "yawDeg": 0.0,
+      "axis": "line"
+    },
+    {
+      "name": "rail8-s-4",
+      "type": "rail-mount-8",
+      "position": [
+        -4.0,
+        -7.4,
+        0.0
+      ],
+      "yawDeg": 0.0,
+      "axis": "line"
+    },
+    {
+      "name": "rail8-s+4",
+      "type": "rail-mount-8",
+      "position": [
+        4.0,
+        -7.4,
+        0.0
+      ],
+      "yawDeg": 0.0,
+      "axis": "line"
+    },
+    {
+      "name": "rail16-n+0",
+      "type": "rail-mount-16",
+      "position": [
+        0.0,
+        7.4,
+        0.0
+      ],
+      "yawDeg": 0.0,
+      "axis": "line"
+    },
+    {
+      "name": "rail8-n-4",
+      "type": "rail-mount-8",
+      "position": [
+        -4.0,
+        7.4,
+        0.0
+      ],
+      "yawDeg": 0.0,
+      "axis": "line"
+    },
+    {
+      "name": "rail8-n+4",
+      "type": "rail-mount-8",
+      "position": [
+        4.0,
+        7.4,
+        0.0
+      ],
+      "yawDeg": 0.0,
+      "axis": "line"
+    },
+    {
+      "name": "rail16-e+0",
+      "type": "rail-mount-16",
+      "position": [
+        7.4,
+        0.0,
+        0.0
+      ],
+      "yawDeg": 90.0,
+      "axis": "line"
+    },
+    {
+      "name": "rail8-e-4",
+      "type": "rail-mount-8",
+      "position": [
+        7.4,
+        -4.0,
+        0.0
+      ],
+      "yawDeg": 90.0,
+      "axis": "line"
+    },
+    {
+      "name": "rail8-e+4",
+      "type": "rail-mount-8",
+      "position": [
+        7.4,
+        4.0,
+        0.0
+      ],
+      "yawDeg": 90.0,
+      "axis": "line"
+    },
+    {
+      "name": "rail16-w+0",
+      "type": "rail-mount-16",
+      "position": [
+        -7.4,
+        0.0,
+        0.0
+      ],
+      "yawDeg": 90.0,
+      "axis": "line"
+    },
+    {
+      "name": "rail8-w-4",
+      "type": "rail-mount-8",
+      "position": [
+        -7.4,
+        -4.0,
+        0.0
+      ],
+      "yawDeg": 90.0,
+      "axis": "line"
+    },
+    {
+      "name": "rail8-w+4",
+      "type": "rail-mount-8",
+      "position": [
+        -7.4,
+        4.0,
+        0.0
+      ],
+      "yawDeg": 90.0,
+      "axis": "line"
+    }
+  ],
+  "lights": [],
+  "walkPaths": [
+    {
+      "name": "deck",
+      "kind": "flat",
+      "points": [
+        [
+          -6.0,
+          0.0
+        ],
+        [
+          -4.0,
+          0.0
+        ],
+        [
+          -2.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ],
+        [
+          4.0,
+          0.0
+        ],
+        [
+          6.0,
+          0.0
+        ]
+      ],
+      "widthStuds": 14.0
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL deck",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          16.0,
+          16.0,
+          1.5
+        ],
+        "centerStuds": [
+          0,
+          0,
+          -0.75
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": true
+      }
+    ],
+    "note": "collision proxies are spec only (Box/Wedge parts to build in Studio, no mesh exported); everything not listed is CanCollide false"
+  },
+  "materials": [
+    "Elf | flat colour"
+  ],
+  "textures": {
+    "convention": "none: one white material per mesh, colour as the vertex attribute Col (sRGB, written as COLOR_0); _Neon material gets the same colour as emission, _Water is meant to be set to a transparent material in Studio",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x AO",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/elfland_kit.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "snapRules": "Sockets carry name, type, position (studs, module space) and yawDeg (direction of the neighbour for horizontal sockets, 0 = +X, CCW). Two modules join when their socket types are mates (trunk-top/trunk-bottom, trunk-deck/trunk-mount, ring-end/ring-start, walk-end/walk-end facing each other, rail-mount-8/-16 with the same type, support-tip/deck-support, crown-mount/crown-base) and the world positions coincide. Vertical stacking is on an 8 stud grid. A module is placed with translate(position) x Rz(yaw).",
+  "source": "assets/source/env-elfland-platform-deck-16.blend",
+  "generator": "tools/gen/elfland_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload."
+}

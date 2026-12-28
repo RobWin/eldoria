@@ -1,0 +1,27 @@
+{
+  "id": "env-elfland-statue-warden",
+  "summary": "Ivory stone statue of an elf warden (original figure) with spear, leaf shield and a leaf crest helm on a stone plinth, 25 studs high; mossy cloak and teal eyes.",
+  "category": "prop",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "statue",
+    "warden",
+    "elf",
+    "stone",
+    "landmark"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground, on paths, near gates and sanctuaries",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 14,
+    "goesWith": []
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

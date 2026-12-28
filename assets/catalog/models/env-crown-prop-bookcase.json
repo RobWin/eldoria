@@ -1,0 +1,41 @@
+{
+  "id": "env-crown-prop-bookcase",
+  "summary": "Crown bookcase: tall open warm-wood bookcase with a thick top board, light front posts, darker side panels, a front base plank, three rows divided by shelf boards with short dividers, a dark back and rows of coloured books.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "bookcase",
+    "books",
+    "crown",
+    "furniture",
+    "interior",
+    "prop",
+    "storage",
+    "toy",
+    "village"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "93203728274180",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat floor indoors against a wall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-crown-prop-table",
+      "env-crown-prop-chair"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-bookcase.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Uploaded 2026-12-28 by the owner account 12232298137 (Model id 93203728274180, moderation Approved). Placed 2026-12-28 in the Vier Reiche draft (place 76842038277632, v161, not published), village_muehlfurt.Props, as p080: at the town house b32_env-crown-townhouse, house-local (x, z) = (-5, -15.1), yaw 180 (Studio coordinates relative to the house pivot, door side +Z). No approval of the design is recorded. In the place: MeshPart.Color white; collision is hand-set invisible stand-in Parts (a box stand-in) in a Collision folder, not the spec collision proxies (the uploaded asset has no collision). Checked on screenshots from the Studio edit view; no walk test in Vier Reiche. Not published. Build record: Review 2026-12-27 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened. Differs from the sheet: flat shading with chamfers instead of painted soft shapes and no wood grain; the books are plain boxes without spines or lettering, the front posts and the top board are chunkier than drawn, and the book arrangement is simplified.",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v161, not published), village_muehlfurt.Props",
+    "date": "2026-12-28",
+    "evidence": "Placed as p080 in village_muehlfurt.Props, at the town house b32_env-crown-townhouse, house-local (x, z) = (-5, -15.1), yaw 180. Checked on screenshots from the Studio edit view; no walk test in Vier Reiche; collision is hand-set invisible stand-in Parts in a Collision folder."
+  }
+}

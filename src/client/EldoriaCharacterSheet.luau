@@ -5,8 +5,8 @@
 	UiKit and an onCraft callback in an options table, so this module itself owns no remote and never
 	talks to the server. Presentation only: the server stays authoritative for inventory and crafting.
 
-	Character sheet (key K, also a close button; ignored while a text box has focus because the key
-	handler honours gameProcessed):
+	Character sheet (action "character", key K, also a close button; EldoriaInput ignores the key while a text
+	box has focus):
 	- A ViewportFrame shows a sanitised clone of the player's character (Archivable switched on and
 	  restored, every LuaSourceContainer, Tool, Animator, ForceField and BillboardGui destroyed BEFORE the
 	  clone is parented, all parts anchored). It is built once when the panel opens and rebuilt only while
@@ -31,7 +31,6 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local LOAD_TIMEOUT = 10
@@ -58,6 +57,7 @@ local GameMode = loadShared("GameMode")
 local Loc = loadShared("Loc")
 
 local SURVIVAL = GameMode.rules(GameMode.CURRENT).survival -- Hunger/Thirst exist in hardcore mode only
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput", LOAD_TIMEOUT))
 local palette = UiTheme.palette
 local REBUILD_DELAY = 0.3
 local BASE_WALK_SPEED = 16 -- RaceData.WalkSpeedMult scales this (see EldoriaRaceSystem applyRace)
@@ -517,14 +517,8 @@ function CharacterSheet.init(options)
 
 	sheetClose.MouseButton1Click:Connect(closeSheet)
 
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed then
-			return
-		end
-		if input.KeyCode == Enum.KeyCode.K then
-			toggleSheet()
-		end
-	end)
+	EldoriaInput.registerPanel({ frame = sheet, close = closeSheet })
+	EldoriaInput.on("character", toggleSheet)
 
 	---------------------------------------------------------------------------------------------
 	-- Crafting panel
@@ -696,9 +690,11 @@ function CharacterSheet.init(options)
 		end
 	end
 
-	craftClose.MouseButton1Click:Connect(function()
+	local function closeCraft()
 		craft.Visible = false
-	end)
+	end
+	craftClose.MouseButton1Click:Connect(closeCraft)
+	EldoriaInput.registerPanel({ frame = craft, close = closeCraft })
 
 	local function toggleCraft()
 		craft.Visible = not craft.Visible

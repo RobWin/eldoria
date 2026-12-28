@@ -1,0 +1,26 @@
+{
+  "id": "env-toyorc-stonework-high",
+  "summary": "High wall of big bevelled violet-grey blocks with raised, irregular end blocks.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "fence",
+    "landscape",
+    "modular",
+    "orc",
+    "stone",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground, fence line",
+    "maxSlopeDeg": 5,
+    "goesWith": [
+      "env-toyorc-stonework-spiked",
+      "env-toyorc-stonework-low"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-stonework-high.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed."
+}

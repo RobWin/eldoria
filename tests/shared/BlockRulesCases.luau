@@ -6,6 +6,8 @@
 -- RobloxFakes, load(path, env) -> module }.
 type Case = { name: string, run: (any) -> () }
 
+local InputFakes = require("./InputFakes") :: any
+
 local function expect(condition: any, message: string)
 	if not condition then
 		error(message, 2)
@@ -40,19 +42,29 @@ local function newClient(s: any): any
 	local env = table.clone(world.env)
 	env.Enum = {
 		UserInputType = { MouseButton1 = "MB1", MouseButton2 = "MB2", Keyboard = "KB", Gamepad1 = "GP" },
-		KeyCode = { Unknown = "Unknown", ButtonL2 = "L2" },
+		KeyCode = { Unknown = "Unknown" },
 	}
 	env.game = {
 		GetService = function(_: any, name: string): any
 			return if name == "UserInputService" then input else world.env.game:GetService(name)
 		end,
 	}
-	env.require =
-		F.makeRequire({ ["Eldoria/MouseAim"] = s.load("src/shared/Eldoria/MouseAim.luau", {}) }, "Block")
+	-- The input layer itself is tested in InputMapCases; here only its panel rule and the action "block".
+	client.pad = InputFakes.stub({
+		panelOpen = function(): boolean
+			for _, panel in ipairs(world.collectionService:GetTagged("EldoriaCursorPanel")) do
+				if panel.Visible then
+					return true
+				end
+			end
+			return false
+		end,
+	})
+	env.script = { Parent = F.treeNode({}) }
+	env.require = F.makeRequire({ EldoriaInput = client.pad }, "Block")
 	env.warn = noop
 	s.load("src/client/EldoriaBlock.client.luau", env)
 	client.mouse = { UserInputType = "MB2", KeyCode = "Unknown" }
-	client.trigger = { UserInputType = "GP", KeyCode = "L2" }
 	function client.expectSent(values: { boolean }, label: string)
 		expect(#client.sent == #values, label .. ": sent " .. #client.sent)
 		for index, value in ipairs(values) do
@@ -259,11 +271,11 @@ local cases: { Case } = {
 			c.textBox = nil
 			c.expectSent({}, "ignored presses")
 			c.input.InputBegan:Fire(c.mouse, false)
-			c.input.InputBegan:Fire(c.trigger, false)
+			c.pad.press("block")
 			c.input.InputEnded:Fire(c.mouse)
 			c.expectSent({ true }, "still held by the trigger")
-			c.input.InputEnded:Fire(c.trigger)
-			c.input.InputEnded:Fire(c.trigger)
+			c.pad.release("block")
+			c.pad.release("block", true)
 			c.expectSent({ true, false }, "released once")
 			expect(c.world.runService.Heartbeat:connectionCount() == 0, "no watch while released")
 		end,

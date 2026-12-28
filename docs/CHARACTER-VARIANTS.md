@@ -28,6 +28,8 @@ Enemy mapping the owner described (design intent, not implemented):
 | Orc full body, 15 R15 parts (`orc_body.py`) | uploaded draft, not studio verified |
 | Weapons (`docs/WEAPON-ARSENAL.md`) | own tracker there |
 
+Robelior kit (all four races, from the design sheets): [CHARACTER-KIT-PLAN.md](CHARACTER-KIT-PLAN.md), issues #32 and #338.
+
 ## Humans (incl. bandits) — session "Zugriff auf Blender-MCP", branch `feat/humanoid-enemy-models`
 
 | Item | State |
@@ -250,6 +252,8 @@ points at it. Kit fields: `kit`, `race`, `maxTriangles` (per kit, from the manif
 | `tiers` | allowed rarity names (`src/server/ItemRules.luau`, drift test); empty without material slots |
 | `recolour` | colours this part may be dyed |
 | `itemId` | optional link into `src/shared/Eldoria/ItemData.luau`; no stat values are copied into the kit |
+
+**Extension fields of the Robelior kit** (`assets/characters/robelior-kit.parts.json`, hand-maintained, plan in [CHARACTER-KIT-PLAN.md](CHARACTER-KIT-PLAN.md)): `fits` (races: human, elf, dwarf, orc) with a `fitting` note per race, `sheet` (source design sheet), `owner` (character, clothing or weapons), `meshes` (planned mesh names) and `states`: `blender` (none, in-progress, done; done needs `blend` and `evidence`), `uploaded` (done needs `assetId` listed in `assets/catalog/roblox-asset-ids.md`, `sha256` of the uploaded file, `moderation`, `date`) and `usable` (done needs uploaded and `Approved` plus `place`, `date`, `evidence` from Studio on R15). Issues #32 and #338.
 
 The orc variant spec reads into the same shape through `orcKit` / `orcPreset` in `tools/kit-parts.mjs` (read-only,
 mesh refs keep the `~signature`, recipes as presets with every pick explicit); the orc parts file is described in the Orcs section.
@@ -784,7 +788,7 @@ earlier lineup is Blender only, not verified in Studio.
 
 - `option.colourway`: canonical colourway of an option (mesh keys), used when it has no `byOutfit`; humans need no `byOutfit`.
 - `manifest.bodyVariants = { base, shirt, trousers, shirt_trousers }`: body mesh lists that replace `slots.body`. `choice.outfit` and `choice.legs` select the key (nil or `"none"` counts as no shirt or no trousers); an outfit's `replacesBody` filters the list too.
-- Optional slots `beard`, `legs`, `shins`, `footwear` and `hairstyle`: a missing slot, nil choice key or `"none"` wears nothing. Layer order: body, face, hairstyle, beard, headgear, outfit, legs, shins, footwear. Only layers of the optional slots, beard and headgear carry `slot`; body, face and outfit layers do not. With `bodyVariants` the `outfit` slot needs a `none` option. The human generator's `torso` and `hair` slots are named `outfit` and `hairstyle` in the manifest. An unknown id in an optional slot wears nothing.
+- Optional slots `beard`, `legs`, `shins`, `footwear` and `hairstyle`: a missing slot, nil choice key or `"none"` wears nothing. Layer order: body, face, hairstyle, beard, headgear, outfit, legs, shins, footwear. Layers of the optional slots, beard, headgear and outfit carry `slot`; body and face layers do not. With `bodyVariants` the `outfit` slot needs a `none` option. The human generator's `torso` and `hair` slots are named `outfit` and `hairstyle` in the manifest. An unknown id in an optional slot wears nothing.
 - `hairstyle` meshes are dropped while `choice.headgear` is not `"none"`. It is independent of `slots.hair` (the headgear extra) and `choice.hair` (the rgb colour).
 - A `footwear` option may carry `hipHeight`, which overrides the outfit's.
 - `KitRules.problems()` checks all new mesh keys, the four variant keys and the `hipHeight` range (0 to 20 exclusive).
@@ -812,19 +816,27 @@ a man, beard: character sheet (K), then Look.
 - If the asset of the chosen body does not load, the previous human look and its hair, face and skin slots are used.
 - Session only (#12); the choice for the selected race crosses realm gates.
 
-### Bandit kit (enemies; spawn and attack seen in a local Studio play test)
+### Bandit figures (enemies; Studio UNVERIFIED)
 
-`tools/gen/characters/export_bandit_kit.py` writes `kit_bandit.glb` (ignored by git) and `src/server/KitManifestBandit.luau`: 110 meshes in this
-format, without `bodyVariants`, plus `hairColours`, a random `order` per slot and `conflicts` (pairs that must not be worn together; `KitRules`
-does not read them). The upload is asset 121604607545293.
+Bandits (and the Bandit Captain, same type) wear the Robelior male human, the kit the male human player wears.
 
-- `FigureLibrary.ENEMY_KITS` maps the enemy type to manifest and asset (`Bandit`; the Bandit Captain has the same type). It is apart from
-  `KITS`, which lists player races; both take one entry per figure id.
-- `FigureLibrary.mix` picks one option per slot from `order` (none that conflicts with an earlier slot), a skin tone and one hair colour. The
+- `FigureLibrary.ENEMY_KITS` maps the enemy type to that entry of `KITS` (`Human_m_robelior`), an outfit and an outfit tint. The bandits
+  load no asset of their own.
+- Per spawn the face, beard, hairstyle and skin tone come from the manifest options and the hair colour from the manifest presets. Every
+  bandit wears outfit `knight_lion`, no headgear; `outfitTint` (dark brown) is multiplied into the layers with `slot = "outfit"` only. The
   rolls are `EnemyStats.unit(seed, KIT_STREAM + slot)` on the server, so a spawn point keeps its look over respawns and servers.
 - `FigureLibrary.enemyModel` builds a new rigid R15 model per spawn, like the roster figures (`Source`, `RigStyle = "Parts"`). Only the mesh
   library stays in memory.
-- Spawners wait for `settled("Bandit")`. If the asset does not load or a mesh is missing, double or out of proportion, bandits keep the
-  `CreatureFactory` look and the server warns once.
+- Spawners wait for `settled("Bandit")`, which is settled together with the Robelior kit, however its load ends. If an asset does not load or a
+  mesh is missing, double or out of proportion, bandits keep the `CreatureFactory` look and the server warns once.
+
+### Earlier bandit kit (uploaded, no longer loaded by the game)
+
+`tools/gen/characters/export_bandit_kit.py` writes `kit_bandit.glb` (ignored by git) and `src/server/KitManifestBandit.luau`: 110 meshes in this
+format, without `bodyVariants`, plus `hairColours`, a random `order` per slot and `conflicts` (pairs that must not be worn together; `KitRules`
+does not read them). The upload is asset 121604607545293. Bandits wore it until 2026-12-28; the manifest and its tests stay.
+
+- `FigureLibrary.mix` picks one option per slot from `order` (none that conflicts with an earlier slot), a skin tone and one hair colour. Only
+  its tests use it now.
 - 13 of the 110 meshes are thinner than 0.05 studs at the imported scale (brows, broken nose details, ponytail band, linen sleeve). If the
   engine clamps them, the proportion check refuses the whole kit; check this first in Studio.

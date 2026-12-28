@@ -1,0 +1,24 @@
+{
+  "id": "env-crownhouse-roof-bay",
+  "summary": "Crown house roof bay, 8 studs long and 16 deep: both slopes with royal blue shingles, rafters, tie beam and a light ridge beam.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "house",
+    "kit",
+    "modular",
+    "roof",
+    "shingles"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "100030088347436",
+      "state": "current"
+    }
+  ],
+  "notes": "Pivot: middle of the 8 x 16 bay; z = 0 is the wall top (place at 14); eaves hang below it. Grid, collision data and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau. Uploaded 2026-12-28 (moderation Approved). Placed in the unpublished Vier Reiche draft as part of hut, smithy or barn; not walk-tested. Reviewed by Claude worker 2026-12-27 on renders; see docs/CROWN-HOUSE-KIT.md."
+}

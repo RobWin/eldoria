@@ -54,4 +54,6 @@ See [GREENVALE-HERO-KIT.md](GREENVALE-HERO-KIT.md): three landmarks (Willowmill,
 
 Vegetation kit (`env-veg-*`): [VEGETATION-KIT.md](VEGETATION-KIT.md).
 
+Elf realm landscape kit (`env-elfland-*`, giant trees, platforms, bridges, stairs, roots, glow plants, ground tiles, chunky toy style): [ELFLAND-KIT.md](ELFLAND-KIT.md).
+
 Texturing: one shared trim-sheet set per realm, convention and measured costs in [TRIM-SHEET-CONVENTION.md](TRIM-SHEET-CONVENTION.md); Studio import test procedure in [GREENVALE-STUDIO-IMPORT-TEST.md](GREENVALE-STUDIO-IMPORT-TEST.md) (first run recorded 2026-12-21; partly executed, see the file; Ashlands checklist in [ASHLANDS-STUDIO-IMPORT-TEST.md](ASHLANDS-STUDIO-IMPORT-TEST.md), not executed).

@@ -1,0 +1,42 @@
+{
+  "id": "env-crown-prop-stall-sides",
+  "summary": "Crown stall sides: freestanding A-frame wooden rack (two frames of splayed legs, a round top rail with rounded ends, a low back bar) with a cream cloth draped over the rail and a small dark item on top.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "cloth",
+    "crown",
+    "drying",
+    "frame",
+    "market",
+    "outdoor",
+    "prop",
+    "rack",
+    "toy",
+    "village"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "97733162388231",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "freestanding on flat ground next to a market stall or shop (floor pivot, not stall-fitted)",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 0.5,
+    "goesWith": [
+      "env-crown-prop-market-stall",
+      "env-crown-prop-market-table"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-stall-sides.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Uploaded 2026-12-28 by the owner account 12232298137 (Model id 97733162388231, moderation Approved). Placed 2026-12-28 in the Vier Reiche draft (place 76842038277632, v161, not published), village_muehlfurt.Props, as p098: at the town house b32_env-crown-townhouse, house-local (x, z) = (-43, 30), yaw 180 (Studio coordinates relative to the house pivot, door side +Z). No approval of the design is recorded. In the place: MeshPart.Color white; collision is hand-set invisible stand-in Parts (a box stand-in) in a Collision folder, not the spec collision proxies (the uploaded asset has no collision). Checked on screenshots from the Studio edit view; no walk test in Vier Reiche. Not published. Build record: Rebuilt 2026-12-28 to the owner's sheet drawing as a freestanding A-frame rack on the floor (no longer stall-fitted; the two floating side panels are gone). Review 2026-12-28 (stall rework agent): the new front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the last geometry change. Differs from the sheet: flat-colour cloth planes without folds or a ragged hem, the cloth hangs straight over the rail and longer on the front, the small item on top is a flat navy slab (the drawing shows a darker purple-grey object), the low back bar is one straight bar.",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v161, not published), village_muehlfurt.Props",
+    "date": "2026-12-28",
+    "evidence": "Placed as p098 in village_muehlfurt.Props, at the town house b32_env-crown-townhouse, house-local (x, z) = (-43, 30), yaw 180. Checked on screenshots from the Studio edit view; no walk test in Vier Reiche; collision is hand-set invisible stand-in Parts in a Collision folder."
+  }
+}

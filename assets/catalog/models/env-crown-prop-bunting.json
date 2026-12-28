@@ -1,0 +1,41 @@
+{
+  "id": "env-crown-prop-bunting",
+  "summary": "Crown bunting: light string sagging between two gold end hooks with five hanging triangular pennants in blue, yellow, blue, yellow, blue.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "bunting",
+    "crown",
+    "decoration",
+    "festival",
+    "garland",
+    "hanging",
+    "outdoor",
+    "prop",
+    "toy",
+    "village"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "115626928955955",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "hung between two posts, roofs or houses about 8 studs above the walkway, end hooks 11 studs apart",
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-crown-prop-pennant",
+      "env-crown-prop-market-stall"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-bunting.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Uploaded 2026-12-28 by the owner account 12232298137 (Model id 115626928955955, moderation Approved). Placed 2026-12-28 in the Vier Reiche draft (place 76842038277632, v161, not published), village_muehlfurt.Props, as p096: at the town house b32_env-crown-townhouse (hung on the front wall of the wing, bottom 7.7 studs above the floor), house-local (x, z) = (-28, 19.2), yaw 180 (Studio coordinates relative to the house pivot, door side +Z). No approval of the design is recorded. In the place: MeshPart.Color white; no collision in the place (wall-hung prop). Checked on screenshots from the Studio edit view; no walk test in Vier Reiche. Not published. Build record: Review 2026-12-28: the orchestrating session opened the front, side and rear renders of the current model; the stall rework agent (same day) opened the three-quarter render and the compare image; the bunting model was not changed in that pass. Differs from the sheet: flat-colour pennants without highlights, the string is cream with gold end sections and ball knobs, the yellow reads darker gold in the neutral light; the pennants are flat planes without folds. Pivot is the middle of the hook line, so the lowest point is about 4.7 below it.",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v161, not published), village_muehlfurt.Props",
+    "date": "2026-12-28",
+    "evidence": "Placed as p096 in village_muehlfurt.Props, at the town house b32_env-crown-townhouse (hung on the front wall of the wing, bottom 7.7 studs above the floor), house-local (x, z) = (-28, 19.2), yaw 180. Draft v163 (not published) nudged this prop (z 17.6 to 19.2, bottom 9 to 7.7) so it no longer clips into the post; checked on screenshots from the Studio edit view; no walk test in Vier Reiche; no collision (wall prop)."
+  }
+}

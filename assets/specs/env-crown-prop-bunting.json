@@ -1,0 +1,118 @@
+{
+  "id": "env-crown-prop-bunting",
+  "category": "environment",
+  "description": "Crown bunting: light string sagging between two gold end hooks with five hanging triangular pennants in blue, yellow, blue, yellow, blue.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
+  "dimensions": [
+    11.4,
+    0.38,
+    4.8
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the line between the two end hooks (x = y = 0, z = 0 in Blender is the top of the hooks); everything hangs below it, so the lowest point is below 0 on purpose; front = -Y in Blender (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF): the five pennants hang below the string in the order blue, yellow, blue, yellow, blue; the rear is the same; static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "bunting-string",
+      "role": "prop",
+      "triangles": 812,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        11.4,
+        0.38,
+        2.32
+      ]
+    },
+    {
+      "name": "bunting-flags",
+      "role": "prop",
+      "triangles": 40,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        10.16,
+        0.12,
+        4.22
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-prop-bunting-collision.glb",
+    "proxies": [
+      {
+        "name": "COL garland",
+        "module": "bunting-string",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "one thin Box around the string and the five pennants (11.4 x 0.4 x 4.8, centre 2.26 below the pivot); it hangs from two hooks and does not move"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-prop-bunting.blend",
+  "generator": "tools/gen/crown_props.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - uploaded 2026-12-28 and placed in the Vier Reiche draft (v161, not published); no approval of the design is recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.",
+  "subcategory": "prop",
+  "realm": "human",
+  "targetSizeStuds": [
+    11.4,
+    0.38,
+    4.8
+  ],
+  "colour": {
+    "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "cp awning blue",
+      "cp cloth",
+      "cp gold",
+      "cp straw"
+    ],
+    "studioStatus": "uploaded 2026-12-28 (Model 115626928955955); placed in the Vier Reiche draft v161 (not published); in Studio the vertex colour imports grey: set MeshPart.Color to white; no collision in the uploaded asset (placed without collision (wall-hung or wall-leaning prop))"
+  },
+  "exportVertexColor": true,
+  "group": "props",
+  "reviewStatus": "uploaded 2026-12-28, placed in the Vier Reiche draft v161 (not published), checked on screenshots from the Studio edit view, no walk test in Vier Reiche; build review: renders reviewed 2026-12-28: the orchestrating session opened the front, side and rear renders of the current model; the stall rework agent (same day) opened the three-quarter render and the compare image; no defect found (docs/CROWN-PROPS.md)"
+}

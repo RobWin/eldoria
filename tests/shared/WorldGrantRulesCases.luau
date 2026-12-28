@@ -299,9 +299,10 @@ local cases: { Case } = {
 			-- the realm exit added its one intent remote in ExpeditionWorld (it grants nothing). WeaponCondition in
 			-- EldoriaServer only sends display data to the owner. The two of EldoriaSpellCast exist only in Studio
 			-- and only show effects (SpellCastCases). The ninth is the look choice in EldoriaRaceSystem (#338, grants nothing). The tenth is the Studio-only test shop RemoteFunction (EldoriaDevShop). The eleventh is the Studio-only weapon picker (EldoriaTestPicker, TestPickerCases).
+			-- The twelfth is the tutorial switch (TutorialSetting: one boolean, grants nothing, TutorialCases).
 			check(
-				remotes == 11,
-				"remote creation count is 11 (4 + settlement helper + realm exit + 2 spell preview + look + Studio test shop + picker), got "
+				remotes == 12,
+				"remote creation count is 12 (4 + settlement helper + realm exit + 2 spell preview + look + Studio test shop + picker + tutorial switch), got "
 					.. remotes
 			)
 			for _, path in ipairs({ PICKUPS, SERVICE }) do
