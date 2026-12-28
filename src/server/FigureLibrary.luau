@@ -1,7 +1,8 @@
 --!strict
 --[[
-	Eldoria - figure enemies, people and player figures (ModuleScript, server only). Loads the four uploaded roster assets
-	(assets/catalog/roblox-asset-ids.md), builds one rigid R15 rig per preset of RosterManifest and publishes it as
+	Eldoria - figure enemies, people and player figures (ModuleScript, server only). Loads the uploaded roster and
+	bandit assets (assets/catalog/roblox-asset-ids.md), builds one rigid R15 rig per preset of RosterManifest and
+	BanditFigureManifest and publishes it as
 	ServerStorage.EldoriaAssets.Creatures."<Type>_<presetId>", which AssetLibrary.GetCreature hands to the enemy
 	spawner. Player races in KITS have no figure presets: their uploaded modular parts (KitManifest, KitRules) are
 	built into a private mesh library that stays out of the DataModel. The rig logic comes from tools/roblox/test-roster/BuildRoster.luau and RosterRules.luau.
@@ -9,10 +10,11 @@
 	  FigureLibrary.start()                          -- once, from the composition root; returns at once
 	  FigureLibrary.settled(template)                -- false while an asset of that enemy type is still loading
 	  FigureLibrary.awaitSettled()                   -- yields until all are settled, bounded
-	  FigureLibrary.variantFor(template, u)          -- preset id of one enemy spawn
+	  FigureLibrary.variantFor(template, u)          -- preset id of one enemy spawn; nil: enemyModel or the factory
 	  FigureLibrary.spawnModel(race, presetIdOrSeed) -- unparented clone, nil while not loaded
 	  FigureLibrary.topple(model, root, humanoid)    -- corpse of a figure enemy
-	  FigureLibrary.librarySettled()                 -- false while any asset is still loading
+	  FigureLibrary.librarySettled()                 -- false while an asset that is no bandit (ENEMY_KITS) is loading
+	  FigureLibrary.awaitLibrarySettled()            -- yields until librarySettled, bounded
 	  FigureLibrary.playerPreset(raceId, chosenId?)  -- preset id of a player of that race, nil: none (yet)
 	  FigureLibrary.isBuilt(id)
 	  FigureLibrary.wearPlan(id)                     -- plan, template for CharacterKitWear.wear; nil while not built
@@ -47,6 +49,12 @@ FigureLibrary.RACES = {
 	{ race = "dwarf", template = "DwarfOutlaw", assetId = 88036136419175 },
 	{ race = "elf_m", template = "ElfRogue", assetId = 118658669717351 },
 	{ race = "elf_f", template = "ElfRogue", assetId = 100093920669602 },
+	{ race = "bandit_a", template = "Bandit", assetId = 88602491481972 },
+	{ race = "bandit_b", template = "Bandit", assetId = 127684222239556 },
+	{ race = "bandit_c", template = "Bandit", assetId = 78838652016443 },
+	{ race = "bandit_d", template = "Bandit", assetId = 120217995772565 },
+	{ race = "bandit_e", template = "Bandit", assetId = 130698752641485 },
+	{ race = "bandit_f", template = "Bandit", assetId = 109278802390473 },
 }
 -- Player races (RaceData ids) and their manifest races; Human and Dwarf wear a modular kit instead (RACE_KITS).
 FigureLibrary.PLAYER_RACES = { Elf = { "elf_m", "elf_f" }, Orc = { "orc" } } :: { [string]: { string } }
@@ -76,8 +84,9 @@ FigureLibrary.RACE_KITS = {
 	Dwarf = { default = "Dwarf" },
 	Human = { m = "Human_m", f = "Human_f" },
 } :: { [string]: { [string]: string } }
--- Enemy types (config.Template) whose figure is built from a kit of KITS, without an asset of their own. outfit: the
--- one they all wear; outfitTint: RGB multiplied into the outfit layers only, so that a bandit is no lion knight.
+-- Enemy types (config.Template) whose figure is built from a kit of KITS while none of their presets (RACES) is
+-- built. outfit: the one they all wear; outfitTint: RGB multiplied into the outfit layers only, so that a
+-- bandit is no lion knight.
 export type EnemyKit = { kit: string, label: string, outfit: string, outfitTint: { number } }
 FigureLibrary.ENEMY_KITS = {
 	Bandit = { kit = ROBELIOR, label = "Bandit", outfit = "knight_lion", outfitTint = { 112, 78, 52 } },
@@ -143,9 +152,22 @@ end
 
 local function getManifest(): any
 	if manifest == nil then
-		manifest = require((script :: any).Parent.RosterManifest)
+		local races = table.clone((require((script :: any).Parent.RosterManifest) :: any).races)
+		for _, race in (require((script :: any).Parent.BanditFigureManifest) :: any).races do
+			table.insert(races, race)
+		end
+		manifest = { races = races }
 	end
 	return manifest
+end
+
+-- The meshes of one body part of a preset: "Head", then "Head__2", "Head__3", ... as far as the manifest lists them.
+local function meshKeys(preset: any, partName: string): { string }
+	local keys = { partName }
+	while preset.mesh[`{partName}__{#keys + 1}`] do
+		table.insert(keys, `{partName}__{#keys + 1}`)
+	end
+	return keys
 end
 
 -- Every problem of a manifest (empty when it is usable): duplicate or missing ids, missing parts, hip heights.
@@ -155,7 +177,12 @@ function FigureLibrary.manifestProblems(data: any): { string }
 		return { "manifest has no races" }
 	end
 	local seen: { [string]: boolean } = {}
+	local seenRaces: { [any]: boolean } = {}
 	for _, race in data.races do
+		if seenRaces[race.id] then
+			table.insert(problems, `{race.id}: duplicate race id`)
+		end
+		seenRaces[race.id] = true
 		for _, part in FigureLibrary.PARTS do
 			if type(race.body) ~= "table" or race.body[part] == nil then
 				table.insert(problems, `{race.id}: body part {part} is missing`)
@@ -217,7 +244,8 @@ local function builtOnly(ids: { string }): { string }
 end
 
 -- The preset of one spawn of an enemy type, u in [0, 1): among the loaded ones, else among all of them (the
--- CreatureFactory model is used then). nil for a type without figures.
+-- CreatureFactory model is used then). nil for a type without figures, and for a type of ENEMY_KITS without a loaded
+-- one: enemyModel or the CreatureFactory gives its look then.
 function FigureLibrary.variantFor(template: any, u: number): string?
 	local raceIds = {}
 	for _, entry in FigureLibrary.RACES do
@@ -231,6 +259,9 @@ function FigureLibrary.variantFor(template: any, u: number): string?
 	local ids = presetIds(raceIds)
 	local pool = builtOnly(ids)
 	if #pool == 0 then
+		if FigureLibrary.ENEMY_KITS[template] then
+			return nil
+		end
 		pool = ids
 	end
 	return pool[math.min(#pool, math.floor(u * #pool) + 1)]
@@ -269,19 +300,38 @@ function FigureLibrary.settled(template: any): boolean
 	return (pending[template] or 0) == 0
 end
 
--- Waits until every figure type is settled, at most SETTLE_TIMEOUT. false after the timeout. Yields.
-function FigureLibrary.awaitSettled(wait: ((number) -> ())?): boolean
-	local pause: (number) -> () = wait or task.wait
-	local waited = 0
-	while next(pending) ~= nil and waited < FigureLibrary.SETTLE_TIMEOUT do
-		pause(POLL)
-		waited += POLL
-	end
+local function allSettled(): boolean
 	return next(pending) == nil
 end
 
+-- Everything but the types of ENEMY_KITS: players do not wear those, so their look must not wait for them.
 function FigureLibrary.librarySettled(): boolean
-	return next(pending) == nil
+	for template in pending do
+		if not FigureLibrary.ENEMY_KITS[template] then
+			return false
+		end
+	end
+	return true
+end
+
+local function awaitDone(done: () -> boolean, wait: ((number) -> ())?): boolean
+	local pause: (number) -> () = wait or task.wait
+	local waited = 0
+	while not done() and waited < FigureLibrary.SETTLE_TIMEOUT do
+		pause(POLL)
+		waited += POLL
+	end
+	return done()
+end
+
+-- Waits until every figure type is settled, at most SETTLE_TIMEOUT. false after the timeout. Yields.
+function FigureLibrary.awaitSettled(wait: ((number) -> ())?): boolean
+	return awaitDone(allSettled, wait)
+end
+
+-- The same for librarySettled.
+function FigureLibrary.awaitLibrarySettled(wait: ((number) -> ())?): boolean
+	return awaitDone(FigureLibrary.librarySettled, wait)
 end
 
 function FigureLibrary.isBuilt(id: any): boolean
@@ -324,13 +374,15 @@ function FigureLibrary.wearPlan(id: any): (any, any)
 			for _, partName in FigureLibrary.PARTS do
 				local body = race.body[partName]
 				plan.parts[partName] = { size = body.size, attachments = body.attachments }
-				local key = "Skin_" .. partName
-				table.insert(plan.layers, {
-					part = partName,
-					key = key,
-					size = preset.mesh[partName][2],
-					frame = template:FindFirstChild(key):FindFirstChild("SkinWeld").C0,
-				})
+				for _, meshKey in meshKeys(preset, partName) do
+					local key = "Skin_" .. meshKey
+					table.insert(plan.layers, {
+						part = partName,
+						key = key,
+						size = preset.mesh[meshKey][2],
+						frame = template:FindFirstChild(key):FindFirstChild("SkinWeld").C0,
+					})
+				end
 			end
 			return plan, template
 		end
@@ -479,18 +531,24 @@ local function buildRig(id: string, label: string, bodies: any, hipHeight: numbe
 	return model, parts
 end
 
+-- The asset names its meshes <presetId>__<key>; an asset of a single preset may name them just <key> (meshKeys).
 local function buildPreset(race: any, preset: any, meshes: { [string]: any }): any
 	local found: { [string]: any } = {}
 	for _, partName in FigureLibrary.PARTS do
-		local mesh = meshes[`{preset.id}__{partName}`]
-		assert(mesh, `{preset.id}__{partName}: mesh not found (or twice) in the asset`)
-		found[partName] = mesh
+		for _, key in meshKeys(preset, partName) do
+			local mesh = meshes[`{preset.id}__{key}`] or (#race.presets == 1 and meshes[key])
+			assert(mesh, `{preset.id}__{key}: mesh not found (or twice) in the asset`)
+			found[key] = mesh
+		end
 	end
 	local turn = meshTurn(preset.id, found)
 	local model, parts = buildRig(preset.id, preset.name, race.body, preset.hipHeight)
 	for _, partName in FigureLibrary.PARTS do
-		local mesh = preset.mesh[partName]
-		addMesh(found[partName], parts[partName], vec(mesh[1]), vec(mesh[2]), turn)
+		for _, key in meshKeys(preset, partName) do
+			local spec = preset.mesh[key]
+			local mesh = addMesh(found[key], parts[partName], vec(spec[1]), vec(spec[2]), turn)
+			mesh.Name = "Skin_" .. key -- unique also for the second mesh of a part
+		end
 	end
 	return model
 end

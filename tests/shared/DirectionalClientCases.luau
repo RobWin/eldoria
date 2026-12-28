@@ -268,6 +268,28 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "gamepad and touch attacks have the first direction, none with a selected button or an open panel",
+		run = function(s)
+			local world = newWorld(s)
+			local input = world.directionInput
+			world.spawn(world.player)
+			input.start()
+			for _, device in ipairs({ "Gamepad", "Touch" }) do
+				world.controls.prefer(device)
+				eq(input.attackDirection(), s.modules.DirectionIntent.INITIAL, device)
+			end
+			world.controls.prefer("Gamepad")
+			world.controls.select({})
+			eq(input.attackDirection(), nil, "selected button")
+			world.controls.select(nil)
+			eq(input.attackDirection(), s.modules.DirectionIntent.INITIAL, "again")
+			local panel = world.instance("Frame", "Panel")
+			world.panels = { panel }
+			panel.Visible = true
+			eq(input.attackDirection(), nil, "panel")
+		end,
+	},
+	{
 		name = "direction marker: only with a one-handed sword and a locked mouse; hidden while blocking with a worn shield",
 		run = function(s)
 			local world = newWorld(s)

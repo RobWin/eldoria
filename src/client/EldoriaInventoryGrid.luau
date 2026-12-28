@@ -100,6 +100,15 @@ local BUTTON_ROW_H = 30
 local INFO_H = 20
 local CAP_BAR_W = 130
 local CAP_BAR_H = 16
+local TOUCH_PAD = 6
+local TOUCH_BUTTON_H = 48 -- phone: action buttons this high (finger target)
+local TOUCH_TEXT = 16
+
+-- Touch layout only for a touch-preferred device (not for small views). Read on open and on resize; there is
+-- no listener, so it can be stale until the next open if the input type changes.
+local function touchPreferred(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
+end
 local THROTTLE_RATE = 8 -- commands per second the client allows itself (the server allows about 10)
 local THROTTLE_BURST = 4
 local HOVER_OK = Color3.fromRGB(110, 190, 100)
@@ -126,6 +135,7 @@ function Grid.init(opts)
 	local connections = {}
 	local cellSize = CELL_MAX
 	local builtCols, builtRows = 0, 0
+	local builtTouch = false
 	local hoverCx, hoverCy = nil, nil
 	local rootFrame, content, gridFrame, hitLayer, hoverFrame, stackLayer, infoLabel, capBar, useBtn, rotateBtn, dropBtn
 	local gridBaseZ = 1 -- ZIndex of the grid frame outside compact mode (small screens)
@@ -329,8 +339,12 @@ function Grid.init(opts)
 	-- Small screens (UiLayout.compactView): while the loot window is open the grid frame stays Visible (the state
 	-- logic reads it) but sits right of the view; the gui is raised above other screens while the grid or loot is
 	-- up; the grid is drawn above the sibling buttons. Everything is restored when the view is not compact.
+	local rebuildForInput -- set after buildFrame
 	local function syncEquip()
 		local view = gui.AbsoluteSize
+		if rootFrame and builtTouch ~= touchPreferred() then
+			rebuildForInput() -- touch/desktop layout changed: the old frame and its buttons are destroyed
+		end
 		local compact = UiLayout.compactView(view.X, view.Y)
 		if rootFrame then
 			rootFrame.Position = UDim2.new(0, 16, 0.5, 0) -- the real spot first: place() and the loot window read it
@@ -607,6 +621,8 @@ function Grid.init(opts)
 
 	-- (Re)builds the panel frame and the empty cells when the grid size from the snapshot changes.
 	local function buildFrame()
+		local touch = touchPreferred()
+		local pad = if touch then TOUCH_PAD else PAD
 		local visible = rootFrame ~= nil and rootFrame.Visible
 		stackFrames = {}
 		hoveredStackId = nil
@@ -625,8 +641,10 @@ function Grid.init(opts)
 			name = "InventoryGridPanel",
 			title = "Inventory",
 			size = UDim2.fromOffset(
-				gridW + 2 * PAD,
-				TITLE_H + PAD + gridH + PAD + BUTTON_ROW_H + INFO_H + PAD
+				gridW + 2 * pad,
+				if touch
+					then TITLE_H + pad + gridH + pad + TOUCH_BUTTON_H + pad
+					else TITLE_H + pad + gridH + pad + BUTTON_ROW_H + INFO_H + pad
 			),
 			position = UDim2.new(0, 16, 0.5, 0),
 			anchorPoint = Vector2.new(0, 0.5),
@@ -638,7 +656,7 @@ function Grid.init(opts)
 		gridFrame = Instance.new("Frame")
 		gridFrame.Name = "Grid"
 		gridFrame.BackgroundTransparency = 1
-		gridFrame.Position = UDim2.fromOffset(PAD, PAD)
+		gridFrame.Position = UDim2.fromOffset(pad, pad)
 		gridFrame.Size = UDim2.fromOffset(gridW, gridH)
 		gridFrame.Parent = content
 
@@ -767,17 +785,17 @@ function Grid.init(opts)
 		-- Buttons row: four equal buttons across the grid width.
 		local buttonGap = 8
 		local buttonW = (gridW - 3 * buttonGap) // 4
-		local function makeButton(text, index, onClick)
+		local function makeButton(text, index, onClick, touchText)
 			local b = Instance.new("TextButton")
 			b.Name = text .. "Button"
-			b.Position = UDim2.fromOffset(PAD + index * (buttonW + buttonGap), TITLE_H + PAD + gridH + PAD)
-			b.Size = UDim2.fromOffset(buttonW, BUTTON_ROW_H - 4)
+			b.Position = UDim2.fromOffset(pad + index * (buttonW + buttonGap), TITLE_H + pad + gridH + pad)
+			b.Size = UDim2.fromOffset(buttonW, if touch then TOUCH_BUTTON_H else BUTTON_ROW_H - 4)
 			b.BackgroundColor3 = rgb(palette.panelLight)
 			b.BorderSizePixel = 0
 			b.Font = Enum.Font.GothamBold
-			b.TextSize = 13
+			b.TextSize = if touch then TOUCH_TEXT else 13
 			b.TextColor3 = rgb(palette.accent)
-			b.Text = text
+			b.Text = if touch and touchText then touchText else text -- the Name keeps the desktop text
 			b.Parent = rootFrame
 			local c = Instance.new("UICorner")
 			c.CornerRadius = UDim.new(0, 5)
@@ -794,18 +812,18 @@ function Grid.init(opts)
 		end)
 		rotateBtn = makeButton("Rotate [T]", 1, function()
 			controller.rotate()
-		end)
+		end, "Rotate")
 		dropBtn = makeButton("Drop [Q]", 2, function()
 			controller.drop()
-		end)
+		end, "Drop")
 		makeButton("Close [Esc]", 3, function()
 			controller.setVisible(false)
-		end)
+		end, "Close")
 
 		infoLabel = Instance.new("TextLabel")
 		infoLabel.Name = "Info"
 		infoLabel.BackgroundTransparency = 1
-		infoLabel.Position = UDim2.fromOffset(PAD, TITLE_H + PAD + gridH + PAD + BUTTON_ROW_H)
+		infoLabel.Position = UDim2.fromOffset(pad, TITLE_H + pad + gridH + pad + BUTTON_ROW_H)
 		infoLabel.Size = UDim2.fromOffset(gridW - CAP_BAR_W - 8, INFO_H) -- hint left, capacity bar right
 		infoLabel.Font = Enum.Font.Gotham
 		infoLabel.TextSize = 12
@@ -816,6 +834,7 @@ function Grid.init(opts)
 		if skin then
 			skin.text(infoLabel, "textDim")
 		end
+		infoLabel.Visible = not touch -- phone: the title row holds title and capacity bar, no selection hint
 		infoLabel.Parent = rootFrame
 
 		-- Capacity bar (used / total cells) in the same info row, right-aligned; redrawStacks updates it.
@@ -823,10 +842,12 @@ function Grid.init(opts)
 			parent = rootFrame,
 			name = "CapacityBar",
 			size = UDim2.fromOffset(CAP_BAR_W, CAP_BAR_H),
-			position = UDim2.fromOffset(
-				PAD + gridW,
-				TITLE_H + PAD + gridH + PAD + BUTTON_ROW_H + (INFO_H - CAP_BAR_H) // 2
-			),
+			position = if touch
+				then UDim2.fromOffset(pad + gridW, (TITLE_H - CAP_BAR_H) // 2)
+				else UDim2.fromOffset(
+					pad + gridW,
+					TITLE_H + pad + gridH + pad + BUTTON_ROW_H + (INFO_H - CAP_BAR_H) // 2
+				),
 			anchorPoint = Vector2.new(1, 0),
 			color = UiTheme.capacityColor("normal"),
 			textSize = 11,
@@ -839,6 +860,12 @@ function Grid.init(opts)
 		end
 
 		builtCols, builtRows = model.cols, model.rows
+		builtTouch = touch
+	end
+
+	rebuildForInput = function()
+		buildFrame()
+		redrawStacks()
 	end
 
 	-- ----- actions (the keys and buttons call these) -----

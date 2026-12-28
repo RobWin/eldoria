@@ -276,6 +276,31 @@ label.TextWrapped = true
 label.Text = ""
 label.Parent = panel
 
+-- Touch: shorter and under (on a very low screen left of) the Studio shop buttons, so it stays off the sneak and spell
+-- buttons (UiLayout.touchHud.runChip).
+-- Mouse and gamepad keep the position above.
+do
+	local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput", 10)) :: any
+	local UiLayout = require(Eldoria:WaitForChild("UiLayout"))
+	local function place()
+		if EldoriaInput.mode() == "touch" then
+			local rect = UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).runChip
+			panel.AnchorPoint = Vector2.zero
+			panel.Position = UDim2.fromOffset(rect.x, rect.y)
+			panel.Size = UDim2.fromOffset(rect.w, rect.h)
+			label.TextSize = 12
+		else
+			panel.AnchorPoint = Vector2.new(1, 0)
+			panel.Position = UDim2.new(1, -16, 0, 96)
+			panel.Size = UDim2.fromOffset(190, 70)
+			label.TextSize = 13
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	EldoriaInput.onChanged(place)
+	place()
+end
+
 local function render()
 	local state = player:GetAttribute("ExpeditionState")
 	if type(state) ~= "string" then
