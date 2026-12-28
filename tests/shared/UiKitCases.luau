@@ -458,6 +458,7 @@ local cases: { Case } = {
 				UIStroke = true,
 				UIGradient = true,
 				UIPadding = true,
+				UITextSizeConstraint = true,
 				UIListLayout = true,
 				UIAspectRatioConstraint = true,
 				-- U3 (character sheet, crafting, and the old EldoriaClient panels)

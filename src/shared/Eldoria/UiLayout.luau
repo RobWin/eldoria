@@ -1568,6 +1568,132 @@ function UiLayout.missionCard(width: any): MissionCard
 	return { title = { y = 1, h = 25 }, sub = nil, last = { y = 26, h = 25 } }
 end
 
+---------------------------------------------------------------------------------------------------
+-- Touch HUD (docs/HUD-DESIGN.md section 7): rectangles in pixels from the top left corner of a DeviceSafeInsets GUI of
+-- this size, landscape. `thumbstick` and `jump` are the zones of the default Roblox controls, taken from the
+-- PlayerModule (dynamic thumbstick: left 40 %, lower two thirds; jump button: 70 px up to 500 px height, else 120) and
+-- not measured on a device. The action buttons stand around the jump button. Between the thumbstick and them is one low
+-- row at the bottom edge: heal button, vitals panel, weapon button. Below TOUCH_NARROW both buttons stand right of the
+-- panel, and the panel (display only, touches pass through it) reaches into the thumbstick zone.
+---------------------------------------------------------------------------------------------------
+UiLayout.TOUCH_MIN_BUTTON = 44
+UiLayout.TOUCH_NARROW = 620
+UiLayout.TOUCH_VITALS_WIDTH = 200
+UiLayout.TOUCH_VITALS_NARROW = 150
+UiLayout.TOUCH_VITALS_HEIGHT = 34
+UiLayout.TOUCH_ICON_COL = 15 -- marker column left of the two thin bars
+UiLayout.TOUCH_TOP = 70 -- below the Roblox top bar and the compass
+
+export type TouchHud = { [string]: Rect }
+
+function UiLayout.touchHud(viewW: any, viewH: any): TouchHud
+	local w = if finite(viewW) then math.max(0, viewW :: number) else 0
+	local h = if finite(viewH) then math.max(0, viewH :: number) else 0
+	local small = math.min(w, h) <= 500
+	local jumpSize = if small then 70 else 120
+	local jumpRight = if small then 25 else 50
+	local jumpBottom = if small then 20 else 90
+	local attack = if small then 76 else 112
+	local button = if small then 48 else 64
+	local gap = if small then 6 else 10
+	local least = UiLayout.TOUCH_MIN_BUTTON
+
+	-- From the right and bottom edges, as the default jump button is placed.
+	local function corner(right: number, bottom: number, size: number): Rect
+		return { x = w - right - size, y = h - bottom - size, w = size, h = size }
+	end
+	local inner = jumpRight + jumpSize + gap -- right edge of the attack column
+	local low = if small then 8 else jumpBottom
+	local attackBottom = low + button + gap
+	local blockRight = inner - gap - button
+	local blockBottom = jumpBottom + jumpSize + gap
+	local upper = attackBottom + attack + gap
+	local buttonsLeft = w - (inner + math.max(attack, 2 * button + gap))
+
+	local thumbW = 0.4 * w
+	local left, right = thumbW + 4, buttonsLeft - 4
+	local spacing = 4
+	local buttonY = h - 2 - least
+	local narrow = w < UiLayout.TOUCH_NARROW
+	local panelW = if narrow
+		then UiLayout.TOUCH_VITALS_NARROW
+		else math.min(UiLayout.TOUCH_VITALS_WIDTH, math.floor(right - left) - 2 * (least + spacing))
+	local rowW = panelW + 2 * (least + spacing)
+	local x = if narrow then right - rowW else math.clamp((w - rowW) / 2, left, right - rowW)
+	x = math.max(0, math.floor(x))
+	local healX = if narrow then x + panelW + spacing else x
+	local panelX = if narrow then x else x + least + spacing
+	local vitals =
+		{ x = panelX, y = h - UiLayout.TOUCH_VITALS_HEIGHT, w = panelW, h = UiLayout.TOUCH_VITALS_HEIGHT }
+	local function above(y: number, height: number): Rect
+		return { x = x, y = y, w = rowW, h = height }
+	end
+	local menuW = math.clamp((w - 520) / 2 - 10, least, 60) -- right of the compass, which is 520 wide
+	local special = corner(blockRight, blockBottom + button + gap, button)
+	local sneak = corner(inner, upper, button)
+	-- Run chip (EldoriaExpedition): right under the Studio shop buttons, clear of the sneak button. On a very low screen
+	-- the action buttons reach up to it; there it stands left of the shop buttons, above the thumbstick zone.
+	local runChip = { x = w - 16 - 190, y = 114, w = 190, h = 44 }
+	if runChip.y + runChip.h > math.min(special.y, sneak.y) then
+		runChip = { x = math.max(0, w - 8 - 2 * 84 - 2 * 6 - 190), y = 72, w = 190, h = 34 }
+	end
+	return {
+		thumbstick = { x = 0, y = h / 3, w = thumbW, h = h * 2 / 3 },
+		jump = corner(jumpRight, jumpBottom, jumpSize),
+		attack = corner(inner, attackBottom, attack),
+		dodge = corner(inner, low, button),
+		sprint = corner(inner + button + gap, low, button),
+		block = corner(blockRight, blockBottom, button),
+		special = special,
+		sneak = sneak,
+		nextSpell = corner(inner + button + gap, upper, button),
+		heal = { x = healX, y = buttonY, w = least, h = least },
+		weapon = { x = x + rowW - least, y = buttonY, w = least, h = least },
+		vitals = vitals,
+		health = { x = panelX + 5, y = vitals.y + 4, w = panelW - 10, h = 13 },
+		stamina = { x = panelX + 5, y = vitals.y + 20, w = panelW - 10, h = 10 },
+		healingUse = above(buttonY - 4 - 18, 18),
+		spellName = above(buttonY - 4 - 18 - 4 - 24, 24),
+		objective = { x = 8, y = UiLayout.TOUCH_TOP, w = math.max(120, math.min(170, thumbW - 16)), h = 36 },
+		menu = { x = w - 8 - menuW, y = 8, w = menuW, h = least },
+		-- Studio test shop buttons (DevShopView): a row under the compass, right of the Menu button's column.
+		devShop = { x = w - 8 - 2 * 84 - 6, y = 72, w = 84, h = 38 },
+		devTools = { x = w - 8 - 84, y = 72, w = 84, h = 38 },
+		runChip = runChip,
+	}
+end
+
+-- Two short lines for the weapon button: the last two words of an item name ("Dwarven Heavy Crossbow" -> Heavy, Crossbow).
+function UiLayout.shortItemName(name: any): string
+	local words = {}
+	for word in string.gmatch(if type(name) == "string" then name else "", "%S+") do
+		table.insert(words, word)
+	end
+	return table.concat(words, "\n", math.max(1, #words - 1))
+end
+
+-- The list behind the button "Menü": centred, two columns of buttons under a title. count = number of buttons.
+UiLayout.TOUCH_MENU_TITLE = 34
+
+function UiLayout.touchMenu(viewW: any, viewH: any, count: number): { panel: Rect, cells: { Rect } }
+	local w = if finite(viewW) then math.max(0, viewW :: number) else 0
+	local h = if finite(viewH) then math.max(0, viewH :: number) else 0
+	local pad, gap, cellW, cellH = 12, 8, 150, UiLayout.TOUCH_MIN_BUTTON
+	local rows = math.ceil(math.max(0, count) / 2)
+	local width = 2 * pad + 2 * cellW + gap
+	local height = UiLayout.TOUCH_MENU_TITLE + pad + rows * (cellH + gap) - gap + pad
+	local cells = {}
+	for index = 1, count do
+		table.insert(cells, {
+			x = pad + ((index - 1) % 2) * (cellW + gap),
+			y = UiLayout.TOUCH_MENU_TITLE + pad + math.floor((index - 1) / 2) * (cellH + gap),
+			w = cellW,
+			h = cellH,
+		})
+	end
+	return { panel = { x = (w - width) / 2, y = (h - height) / 2, w = width, h = height }, cells = cells }
+end
+
 -- The objective card with the tutorial switch at its right end: the switch and the width left for the text beside it.
 -- With `hints` the tutorial hint takes the room of the two smaller lines, so it can wrap. Relative to the card.
 export type MissionObjective = { rows: MissionCard, switch: Rect, textWidth: number }

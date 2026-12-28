@@ -5,7 +5,7 @@
 --
 -- install({ load, newSignal, enum, modules = { InputMap, InputRules, MouseAim }, input, collection?, storage?, spawn? })
 --   input = the fake UserInputService: MouseEnabled, IsKeyDown, GetFocusedTextBox and its signals; missing ones are added
--- returns { module, gui (fake GuiService), key(name, down), tap(name), prefer(name), select(object), listeners(action),
+-- returns { module, gui (fake GuiService), finger(button, down) (InputBinding.UIButton), key(name, down), tap(name), prefer(name), select(object), listeners(action),
 --   contexts, flush() (runs what was deferred) }
 -- stub(overrides?)  an EldoriaInput for scripts whose input is not under test; .press(name), .release(name, interrupted)
 
@@ -66,6 +66,13 @@ function InputFakes.install(p: any): any
 				end
 			end
 		end)
+		function data.Destroy()
+			local siblings = data.Parent and data.Parent.children
+			local at = siblings and table.find(siblings, inst)
+			if at then
+				table.remove(siblings, at)
+			end
+		end
 		return inst
 	end
 
@@ -167,6 +174,22 @@ function InputFakes.install(p: any): any
 			end
 		end
 	end
+	function controls.finger(button: any, isDown: boolean)
+		for _, context in ipairs(controls.contexts) do
+			for _, action in ipairs(context.children) do
+				for _, binding in ipairs(action.children) do
+					if binding.UIButton ~= button then
+						continue
+					elseif not isDown then
+						letGo(action)
+					elseif context.Enabled and action.Enabled and not down[action] then
+						down[action] = true
+						action.Pressed:Fire()
+					end
+				end
+			end
+		end
+	end
 	function controls.tap(name: string)
 		controls.key(name, true)
 		controls.key(name, false)
@@ -196,6 +219,21 @@ function InputFakes.stub(overrides: any?): any
 	function stub.registerPanel(options: any): any
 		table.insert(stub.panels, options)
 		return { Disconnect = function() end }
+	end
+	for _, name in ipairs({ "onChanged", "bindButton", "latch" }) do
+		stub[name] = function(): any
+			return { Disconnect = function() end }
+		end
+	end
+	function stub.interrupt() end
+	function stub.isHeld(): boolean
+		return false
+	end
+	function stub.gameplayAllowed(): boolean
+		return true
+	end
+	function stub.windowOpen(): boolean
+		return false
 	end
 	function stub.mode(): string
 		return "mouse"

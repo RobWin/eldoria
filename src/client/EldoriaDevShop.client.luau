@@ -63,6 +63,7 @@ view = View.new({
 	kit = UiKit,
 	presentation = Presentation,
 	send = send,
+	input = require(script.Parent:WaitForChild("EldoriaInput", 10)),
 })
 
 UserInputService.InputBegan:Connect(function(input, processed)

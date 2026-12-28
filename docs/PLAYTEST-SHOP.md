@@ -27,7 +27,7 @@ Oder im eigenstaendigen Testplace:
 
 Dann Taste **P** oder den Knopf **Shop [P]**. Er liegt unten rechts in einer Spalte ueber dem Knopf
 der Reich-Rueckkehr (`[H]`, `EldoriaRealmExit`): ganz unten dieser Knopf, darueber **Shop [P]**, darueber
-**Tester-Werkzeuge**. Die Reihe unten links (Inventory, Crafting) und die Hotbar bleiben frei. Fenster und
+**Tester-Werkzeuge**. Mit Touch stehen beide kleiner (**Shop**, **Tester**) oben rechts unter dem Menue-Knopf (`UiLayout.touchHud`), die Schublade oeffnet links daneben. Die Reihe unten links (Inventory, Crafting) und die Hotbar bleiben frei. Fenster und
 Tester-Schublade tragen den Tag `EldoriaCursorPanel`: solange eines offen ist, gibt `EldoriaMovement`
 die Maus frei.
 

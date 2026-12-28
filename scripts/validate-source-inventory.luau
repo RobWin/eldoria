@@ -46,6 +46,8 @@ local expected = {
 	"src/client/EldoriaInput.luau",
 	"tests/shared/InputFakes.luau",
 	"tests/shared/InputMapCases.luau",
+	"src/client/EldoriaTouchHud.client.luau",
+	"tests/shared/TouchHudCases.luau",
 	"src/client/EldoriaMovement.client.luau",
 	"src/shared/Eldoria/MeleeCombo.luau",
 	"src/shared/Eldoria/MeleeAnimations.luau",
