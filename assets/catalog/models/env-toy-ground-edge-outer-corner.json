@@ -1,0 +1,27 @@
+{
+  "id": "env-toy-ground-edge-outer-corner",
+  "summary": "Toy ground edge, outer corner: 8 x 8 studs, dirt only in the -X/-Y quadrant (convex dirt corner), grass elsewhere; the -X and -Y edges continue straight edge tiles, +X and +Y match the grass tile.",
+  "category": "terrain",
+  "realms": [],
+  "tags": [
+    "toy",
+    "ground",
+    "tile",
+    "edge",
+    "transition",
+    "corner",
+    "dirt",
+    "grass"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat; tile on the 8-stud grid",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 8,
+    "goesWith": [
+      "env-toy-ground-edge-straight",
+      "env-toy-ground-grass"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature_ground.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

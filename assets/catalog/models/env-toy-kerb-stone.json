@@ -1,0 +1,26 @@
+{
+  "id": "env-toy-kerb-stone",
+  "summary": "Toy kerb stone: 8 stud long raised edging of three chunky light grey stones, 1.4 wide and 1.0 tall, runs along x on the 8-stud grid.",
+  "category": "terrain",
+  "realms": [],
+  "tags": [
+    "toy",
+    "ground",
+    "kerb",
+    "edging",
+    "path",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat; along path and paving edges on the 8-stud grid",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 8,
+    "goesWith": [
+      "env-toy-paving-cobble",
+      "env-toy-ground-grass",
+      "env-toy-hedge-straight"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature_ground.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

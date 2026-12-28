@@ -14,13 +14,11 @@ Fit rules (asserted here, checked again from the specs in tests/toy-dwarf-landsc
   two pieces chain; stones and rocks stop EDGE studs short of a joining face, which reads as one more masonry joint.
 - viaduct pieces: both ends hold exactly the vertices of VIADUCT_END.
 
-Reuse: Part, hull_part, obox, ring and the vertex-colour technique come from toy_nature.py, which is imported unchanged. It
-runs main() on import, hence the --list argv around the import. The private concept sheets were looked at only.
+Reuse: Part, hull_part, obox, ring, make_material and the vertex-colour technique come from toy_common.py (shared with the
+env-toy-* nature kit). The private concept sheets were looked at only.
 """
 from __future__ import annotations
 
-import contextlib
-import io
 import math
 import random
 import sys
@@ -31,13 +29,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-_argv = sys.argv
-try:
-    sys.argv = [_argv[0], "--", "--list"]
-    with contextlib.redirect_stdout(io.StringIO()):
-        import toy_nature as tn
-finally:
-    sys.argv = _argv
+import toy_common as tn  # noqa: E402
 
 REPO = tn.REPO
 NEON_MATERIAL = "Toy | neon colour"
@@ -1220,7 +1212,7 @@ def spec_for(aid, cfg, kit, objs, faces):
                      "alpha": "none", "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
                      "license": licence, "studioStatus": "not uploaded; vertex-colour use in Studio unverified"},
         "source": f"assets/source/{aid}.blend", "generator": "tools/gen/toy_dwarf_landscape.py", "provenance": "procedural (generated from code; no third-party meshes or textures)", "license": licence,
-        "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_nature.py are imported; no external asset or dependency",
+        "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
         "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
         "notes": "Pilot for the owner's design review.",
     }

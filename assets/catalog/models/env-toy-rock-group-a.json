@@ -1,0 +1,30 @@
+{
+  "id": "env-toy-rock-group-a",
+  "summary": "Toy rock group A: three small faceted grey rocks and two pebbles in a cluster, about 4.5 x 3 x 1.4 studs (ground decoration, not a boulder).",
+  "category": "rock",
+  "realms": [],
+  "tags": [
+    "toy",
+    "rock",
+    "group",
+    "scatter",
+    "ground-decoration"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, dirt, forest floor",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-grass-tuft-a",
+      "env-toy-spruce-b"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        4
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

@@ -1,0 +1,33 @@
+{
+  "id": "env-toy-autumn-oak-a",
+  "summary": "Toy autumn oak A: medium broadleaf with an orange, red and yellow blocky crown, about 22 studs tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "oak",
+    "broadleaf",
+    "autumn",
+    "orange",
+    "blocky",
+    "forest"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest floor",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 12,
+    "goesWith": [
+      "env-toy-oak-a",
+      "env-toy-grass-tuft-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        3
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

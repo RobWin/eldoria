@@ -7,7 +7,7 @@
 Reads assets/export/<id>.glb (run `node tools/assets.mjs prepare <id>` first) and the light hints of the specs. Nothing is
 written into the repository; default output %USERPROFILE%/Documents/EldoriaBackup/toy-dwarf-landscape-preview.
 Scene-only stand-ins, NOT part of the kit: water plane, the rock massif around the castle, distant peaks, clouds, player figure, and the point lights that a
-Studio place would need. Spruces, rocks, bushes and grass tiles are the env-toy-* builders of toy_nature.py.
+Studio place would need. Spruces, rocks, bushes and grass tiles are the env-toy-* builders of toy_nature.py and toy_nature_ground.py.
 """
 from __future__ import annotations
 
@@ -25,8 +25,11 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import toy_dwarf_landscape as kit  # noqa: E402
+import toy_nature  # noqa: E402
+import toy_nature_ground  # noqa: E402
 
 tn = kit.tn
+NATURE = {**toy_nature.ASSETS, **toy_nature_ground.ASSETS}
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
 
@@ -107,8 +110,8 @@ def meshes(aid):
     """Meshes of an asset: kit assets from the exported GLB, env-toy-* straight from their builder."""
     if aid in MESHES:
         return MESHES[aid]
-    if aid in tn.ASSETS:
-        cfg = tn.ASSETS[aid]
+    if aid in NATURE:
+        cfg = NATURE[aid]
         MESHES[aid] = [part_mesh(aid, cfg["fn"](random.Random(cfg["seed"])))]
         return MESHES[aid]
     before = set(bpy.data.objects)

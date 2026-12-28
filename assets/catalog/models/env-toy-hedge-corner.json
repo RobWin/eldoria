@@ -1,0 +1,24 @@
+{
+  "id": "env-toy-hedge-corner",
+  "summary": "Toy hedge corner: L-shaped clipped hedge, arms run +x and +y from the corner block and meet straight hedges end to end.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "hedge",
+    "fence",
+    "corner",
+    "blocky",
+    "garden"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat grass, path edges",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 8,
+    "goesWith": [
+      "env-toy-hedge-straight"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

@@ -1,0 +1,29 @@
+{
+  "id": "env-toy-flower-blue-a",
+  "summary": "Toy blue flower A: six chunky blue wedge petals around a yellow centre on a slim stem, about 1.4 studs tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "flower",
+    "blue",
+    "scatter"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, meadow",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-toy-flower-white-a",
+      "env-toy-grass-tuft-a"
+    ],
+    "density": {
+      "per100x100": [
+        4,
+        14
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-27; owner review pending. Not uploaded, not imported, not verified in Studio."
+}
