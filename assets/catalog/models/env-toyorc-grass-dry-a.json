@@ -1,0 +1,30 @@
+{
+  "id": "env-toyorc-grass-dry-a",
+  "summary": "Single tuft of broad pointed dry grass blades in strong yellow, unlike the charred tufts of the scorched patch; no collision.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "dry",
+    "grass",
+    "landscape",
+    "orc",
+    "toy",
+    "yellow"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash or rock ground",
+    "maxSlopeDeg": 25,
+    "goesWith": [
+      "env-toyorc-rock-small",
+      "env-toyorc-crystal-red-a",
+      "env-toyorc-ground-path"
+    ],
+    "density": {
+      "per100x100": 8
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-grass-dry-a.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the volcano gorge set; replaces no old model. Old files and uploads stay untouched."
+}

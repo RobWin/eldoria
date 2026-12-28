@@ -7,6 +7,8 @@
   $B --scene [--shots overview,fortress,camp,lava,war,gate,landmarks,ritual] [--mountain-blend FILE]    the composed 600 x 600 sample scene
   $B --compose [--shots fence_run,stone_run,palisade_ring,spire]      join proofs
   $B --compare KEY=SHEET:x0,y0,x1,y1[@az,el] ...   "sheet crop | render" pairs; SHEET is a private image path
+  $B --gorge [--shots raised,lowered] [--mountain-blend FILE]         volcano gorge with the drawbridge -> <out>/gorge-scene-*.png
+  $B --drawbridge                                  frame with the deck at 0, 40 and 78 degrees, front and rear -> <out>/gorge-drawbridge-states.png
   Common: --out DIR (default <home>/Documents/EldoriaBackup/toyorc), --samples N, --width N
 
 The design sheets are private: crops are only read from the path given on the command line and only written below --out, outside the repository.
@@ -141,14 +143,14 @@ def load(keys):
     return out
 
 
-def load_mountain(path):
+def load_mountain(path, more=()):
     """ENV-6xx -> rows of the mountain kit blend (metres -> studs), matched by the catalog id on its ROOT empties."""
     out = {}
     if not path:
         return out
     with bpy.data.libraries.load(str(path), link=False) as (src, dst):
         dst.objects = list(src.objects)
-    want = set(LAY.EXTERNAL)
+    want = set(LAY.EXTERNAL) | set(more)
     for o in dst.objects:
         if o is None or o.type != "MESH" or o.hide_render:
             continue
@@ -334,7 +336,7 @@ def job_views(keys, res, samples, views):
         sky(sc)
         obs = put(sc, rows, Matrix.Identity(4))
         pts = corners(obs)
-        ground(sc, 400, (0.40, 0.42, 0.40))
+        ground(sc, 400, (0.40, 0.42, 0.40), z=min(-0.02, min(q.z for q in pts) - 0.02))
         for v in views:
             az, el = VIEWS[v]
             camera(sc, pts, az, el, (res, res))
@@ -357,7 +359,35 @@ def external_rows(sc, mid, mountain):
     return mountain[mid]
 
 
-def assemble(sc, ps, mountain):
+def rope(sc, a, b, r=0.24):
+    """Straight two-strand rope between two points (the game draws these ropes, they are not part of a model)."""
+    a, b = V(a), V(b)
+    d = (b - a).normalized()
+    u = d.cross(V((1, 0, 0))).normalized()
+    w = d.cross(u)
+    n = max(8, round((b - a).length / 0.28))
+    for h in (0, 1):
+        cu = bpy.data.curves.new("rope", "CURVE")
+        cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", r * 0.62, 1
+        sp = cu.splines.new("POLY")
+        sp.points.add(n)
+        for i in range(n + 1):
+            t = math.tau * i / 5 + math.pi * h
+            sp.points[i].co = (*(a.lerp(b, i / n) + (u * math.cos(t) + w * math.sin(t)) * r * 0.52), 1)
+        cu.materials.append(flat_mat(f"rope{h}", ((0.85, 0.68, 0.40), (0.70, 0.54, 0.30))[h]))
+        sc.collection.objects.link(bpy.data.objects.new("rope", cu))
+
+
+def put_deck(sc, m, mod, ang):
+    """Deck leaf of a drawbridge at the given angle, with its two ropes."""
+    d = LAY.modules()[mod]["draw"]
+    lm = m @ Matrix.Translation((0, d["y"], d["z"])) @ Matrix.Rotation(math.radians(ang), 4, "X")
+    for a, b in d["ropes"]:
+        rope(sc, m @ V(a), lm @ V(b))
+    return put(sc, load([d["leaf"]])[d["leaf"]], lm)
+
+
+def assemble(sc, ps, mountain, ang=0.0):
     lib = load(sorted({p.mod for p in ps if p.mod not in LAY.EXTERNAL}))
     groups = {}
     for p in ps:
@@ -365,6 +395,8 @@ def assemble(sc, ps, mountain):
         if rows:
             m = Matrix.Translation((p.x, p.y, p.z)) @ Matrix.Rotation(math.radians(p.yaw), 4, "Z")
             groups.setdefault(p.group, []).extend(put(sc, rows, m))
+            if p.mod not in LAY.EXTERNAL and LAY.modules()[p.mod]["draw"]:
+                groups[p.group].extend(put_deck(sc, m, p.mod, ang))
     return groups
 
 
@@ -394,6 +426,50 @@ def job_scene(out, shots, samples, width, mountain_blend):
         e, t, lens = SHOTS[s]
         look(sc, e, t, (width, round(width * 9 / 16)), lens)
         shoot(sc, out / f"scene-{s}.png")
+
+
+# picture only: mountain kit pieces and rocks of this kit round the gorge (id, x, y, z, yaw, scale); no layout data
+BACK = [("ENV-667", -48, 36, 0, 20, 0.9), ("ENV-616", -46, 64, 0, 90, 1.0), ("ENV-664", -78, 92, 0, 0, 1.2), ("ENV-671", -84, 40, -14, 40, 1.0), ("ENV-616", 46, 48, 0, 90, 0.8), ("ENV-616", 58, 76, 4, 90, 1.0), ("ENV-664", 104, 66, 0, -20, 1.2),
+        ("ENV-691", 150, 260, 0, 180, 1.5), ("ENV-688", -260, 230, 0, 30, 1.5), ("ENV-689", 230, 190, 0, -30, 1.3), ("ENV-620", -84, 420, 0, 0, 4.2), ("ENV-621", -84, 420, 122, 0, 4.2),
+        ("ENV-616", 58, -50, -8, 8, 1.0), ("ENV-616", -60, -62, -8, -6, 1.0),
+        ("rock-small", -18, -42, 0, 30, 1.3), ("rock-small", 21, -41, 0, 160, 1.3), ("ash-boulder", -26, -51, 0, 200, 0.8), ("rock-small", 16, -49, 0, 250, 1.2), ("rock-spikes", 26, 24, 0, 0, 1.0), ("rock-small", -13, 34, 0, 0, 1.3), ("basalt-columns", 28, 40, 0, 40, 0.8), ("basalt-columns", -26, 34, 0, 100, 0.7),
+        ("ground-path", 5, 88, 0, -12, 1.0), ("ground-path", 9, 103, 0, -20, 1.0), ("ground-path", 15, 118, 0, -24, 1.0), ("grass-dry-b", -12, 44, 0, 90, 1.0), ("grass-dry-b", 13, 62, 0, 0, 1.0), ("crystal-red-c", -13, 58, 0, 0, 1.3),
+        ("grass-dry-a", 10.4, -44, 0, 60, 0.9), ("grass-dry-b", -12.5, -50, 0, 0, 0.9), ("lantern-post", 11, 52, 0, 0, 1.0)]
+GORGE_SHOTS = {"raised": (LAY.DRAW["up"], (-5.0, -76, 22.0), (0.5, 0, 6.0), 26), "lowered": (0.0, (-5.0, -76, 22.0), (0.5, 0, 6.0), 26), "side": (LAY.DRAW["up"], (46, -58, 34), (0, -8, 5), 32)}
+
+
+def job_gorge(out, shots, samples, width, mountain_blend):
+    for s in shots:
+        ang, eye, to, lens = GORGE_SHOTS[s]
+        sc = reset(samples)
+        mountain = load_mountain(mountain_blend, [b[0] for b in BACK if b[0].startswith("ENV-")])
+        assemble(sc, LAY.gorge(), mountain, ang)
+        lib = load(sorted({b[0] for b in BACK if not b[0].startswith("ENV-")}))
+        for k, x, y, z, yaw, q in BACK:
+            rows = mountain.get(k) or lib.get(k)
+            if rows:
+                put(sc, rows, Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Scale(q, 4))
+        sky(sc, top=(0.10, 0.30, 0.80), low=(0.50, 0.68, 0.95), amb=0.95, sun=3.6, rot=(48, 0, 38), warm=(1.0, 0.92, 0.80))
+        ground(sc, 5000, (0.47, 0.41, 0.37))
+        look(sc, eye, to, (width, round(width * 852 / 1846)), lens)
+        shoot(sc, out / f"gorge-scene-{s}.png")
+
+
+def job_drawbridge(out, samples, res=620):
+    cells = []
+    for az, nm in ((-32, "front"), (148, "rear")):
+        for ang in (0.0, 40.0, LAY.DRAW["up"]):
+            sc = reset(samples)
+            obs = put(sc, load(["drawbridge"])["drawbridge"], Matrix.Identity(4))
+            pts = corners(obs)
+            put_deck(sc, Matrix.Identity(4), "drawbridge", ang)
+            sky(sc)
+            ground(sc, 400, (0.40, 0.42, 0.40))
+            camera(sc, pts, az, 22, (res, res))
+            f = Path(bpy.app.tempdir) / f"draw-{nm}-{ang:g}.png"
+            shoot(sc, f)
+            cells.append((read(f), f"{nm}, deck at {ang:g} degrees"))
+    grid(cells, 3, out / "gorge-drawbridge-states.png", res)
 
 
 def job_compose(out, shots, samples, width):
@@ -466,6 +542,10 @@ def main():
         job_compose(out, opt("--shots", "fence_run,stone_run,palisade_ring").split(","), samples, width)
     if "--scene" in argv:
         job_scene(out, opt("--shots", ",".join(SHOTS)).split(","), samples, width, opt("--mountain-blend", None))
+    if "--gorge" in argv:
+        job_gorge(out, opt("--shots", "raised,lowered").split(","), samples, int(opt("--width", "1846")), opt("--mountain-blend", None))
+    if "--drawbridge" in argv:
+        job_drawbridge(out, samples)
     if "--compare" in argv:
         i = argv.index("--compare") + 1
         items = []

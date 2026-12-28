@@ -2734,5 +2734,197 @@
    ],
    "caption": "Ork-Bergfestung, Stilvorbild (keine direkte Vorlage) fuer zerstoertes Torhaus"
   }
+ },
+ "env-toyorc-lantern-post": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    294,
+    855,
+    324,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Laternenpfosten"
+  }
+ },
+ "env-toyorc-crystal-red-a": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1448,
+    755,
+    1530,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Stilvorbild (keine direkte Vorlage) fuer rote Kristalle"
+  }
+ },
+ "env-toyorc-crystal-red-b": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1448,
+    755,
+    1530,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Stilvorbild (keine direkte Vorlage) fuer rotes Kristallpaar"
+  }
+ },
+ "env-toyorc-crystal-red-c": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1448,
+    755,
+    1530,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Stilvorbild (keine direkte Vorlage) fuer roter Kristallfaecher"
+  }
+ },
+ "env-toyorc-grass-dry-a": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    668,
+    990,
+    712,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer trockenes Grasbueschel"
+  }
+ },
+ "env-toyorc-grass-dry-b": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    668,
+    990,
+    712,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer trockener Grasfleck"
+  }
+ },
+ "env-toyorc-drawbridge": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1270,
+    615,
+    1360,
+    680
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Zugbruecke"
+  }
+ },
+ "env-toyorc-drawbridge-deck": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1270,
+    615,
+    1360,
+    680
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Brueckenklappe"
+  }
+ },
+ "env-toyorc-winch": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    478,
+    705,
+    532,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Stilvorbild (keine direkte Vorlage) fuer Brueckenwinde"
+  }
+ },
+ "env-toyorc-rope-railing": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1270,
+    615,
+    1360,
+    680
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Seilgelaender"
+  }
+ },
+ "env-toyorc-rope-railing-end": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1270,
+    615,
+    1360,
+    680
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Seilgelaender-Ende"
+  }
+ },
+ "env-toyorc-sulfur-vent": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1262,
+    985,
+    1318,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Schwefelschlot"
+  }
  }
 }

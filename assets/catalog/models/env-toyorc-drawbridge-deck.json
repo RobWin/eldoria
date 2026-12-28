@@ -1,0 +1,26 @@
+{
+  "id": "env-toyorc-drawbridge-deck",
+  "summary": "Turning deck of the drawbridge: cross planks between two heavy side beams with iron corner caps and rope rings; pivot on the hinge line at the top edge of its root, lies along +Y.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "bridge",
+    "drawbridge",
+    "landscape",
+    "leaf",
+    "openable",
+    "orc",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "only as the leaf of env-toyorc-drawbridge",
+    "maxSlopeDeg": 0,
+    "goesWith": [
+      "env-toyorc-drawbridge"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-drawbridge-deck.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the volcano gorge set; replaces no old model. Old files and uploads stay untouched."
+}

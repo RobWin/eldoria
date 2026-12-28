@@ -1,0 +1,28 @@
+{
+  "id": "env-toyorc-rope-railing",
+  "summary": "Path railing, one 16 stud cell: stone post in the middle, thick twisted rope sagging to both cell edges, low kerb stones.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "fence",
+    "landscape",
+    "modular",
+    "orc",
+    "railing",
+    "rope",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "edge of a path or ledge, 16 stud grid",
+    "maxSlopeDeg": 3,
+    "goesWith": [
+      "env-toyorc-rope-railing-end",
+      "env-toyorc-lantern-post",
+      "env-toyorc-ground-path"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-rope-railing.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the volcano gorge set; replaces no old model. Old files and uploads stay untouched."
+}

@@ -1,0 +1,32 @@
+{
+  "id": "env-toyorc-lantern-post",
+  "summary": "Path light: dark bronze lantern with roof and framed panes in two amber tones on a tapered grey stone post.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "landscape",
+    "lantern",
+    "light",
+    "orc",
+    "path",
+    "stone",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "beside a path or on a flat rock ledge",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-toyorc-ground-path",
+      "env-toyorc-rope-railing",
+      "env-toyorc-drawbridge"
+    ],
+    "density": {
+      "per100x100": 3
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-lantern-post.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the volcano gorge set; replaces no old model. Old files and uploads stay untouched."
+}
