@@ -328,6 +328,33 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "MovementBehaviour: spend takes Energy once or nothing, needs life and a loaded profile, delays regeneration",
+		run = function(s)
+			local h = harness(s)
+			local player, humanoid = h.join("A", 20)
+			expect(h.movement.canSpend(player, 15) and h.energy[player] == 20, "asking is free")
+			expect(not h.movement.canSpend(player, 21) and not h.movement.spend(player, 21), "too much")
+			for _, bad in ipairs({ -1, 0 / 0, math.huge }) do
+				expect(not h.movement.spend(player, bad), "amount " .. bad)
+			end
+			expect(not h.movement.spend(s.fakes.newPlayer("Nobody"), 1), "unknown player")
+			h.loadGate.set(function(): boolean
+				return false
+			end)
+			expect(not h.movement.spend(player, 1), "not loaded")
+			h.loadGate.set(function(): boolean
+				return true
+			end)
+			expect(#h.energyAdjustments(player) == 0, "nothing spent yet")
+			h.clock:advance(10)
+			expect(h.movement.spend(player, 15) and h.energy[player] == 5, "spent")
+			h.run:step(0.1)
+			expect(h.energy[player] == 5, "no regeneration right after it")
+			humanoid.Health = 0
+			expect(not h.movement.spend(player, 1), "dead")
+		end,
+	},
+	{
 		name = "MovementBehaviour: a stagger refuses attacks and publishes the lock; block and dodge stay, a new life is free",
 		run = function(s)
 			local h = harness(s)

@@ -120,7 +120,7 @@ end
 local function client(s: any): any
 	local h: any = { now = 100, mirrored = 0, delays = {} }
 	local boards: { any } = {}
-	local changed: any = nil
+	local changed: any, cancelled: any = nil, nil
 	local attributes: any = {}
 	local root = { Size = { Y = 2 } }
 	function root.FindFirstChild(_: any, name: string): any
@@ -139,12 +139,23 @@ local function client(s: any): any
 		return attributes[name]
 	end
 	function model.GetAttributeChangedSignal(_: any, name: string): any
-		expect(name == "AttackDirectionStamp", "listens to its own stamp: " .. name)
+		expect(
+			name == "AttackDirectionStamp" or name == "AttackCancelStamp",
+			"listens to its own stamp and the cancel: " .. name
+		)
 		return {
 			Connect = function(_: any, fn: any)
-				changed = fn
+				if name == "AttackCancelStamp" then
+					cancelled = fn
+				else
+					changed = fn
+				end
 			end,
 		}
+	end
+	function h.cancel(stamp: number)
+		attributes.AttackCancelStamp = stamp
+		cancelled()
 	end
 	local rules = table.clone(s.rules)
 	rules.mirror = function(direction: any): any
@@ -413,6 +424,14 @@ local cases: { Case } = {
 			h.set("left", nil, 0.6)
 			h.set("left", h.now, nil)
 			expect(#h.shown() == 0, "without a time")
+			h.set("left", h.now, 0.6)
+			expect(#h.shown() == 1, "shown")
+			h.cancel(h.now + 0.1)
+			expect(#h.shown() == 0, "interrupted")
+			h.set("left", h.now + 0.1, 0.6)
+			expect(#h.shown() == 0, "a blow up to the cancel")
+			h.set("left", h.now + 0.2, 0.6)
+			expect(#h.shown() == 1, "the next blow")
 		end,
 	},
 	{

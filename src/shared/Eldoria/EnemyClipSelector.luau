@@ -5,7 +5,8 @@
 
 	Priority: attack, hit, walk, idle. A dead enemy gets no clip (the server topples the corpse). A missing clip skips
 	its state. The attack is time-scaled so the clip's "Impact" marker is reached at AttackStamp + AttackWindup;
-	`now` must be on the clock of AttackStamp (workspace:GetServerTimeNow()).
+	`now` must be on the clock of AttackStamp (workspace:GetServerTimeNow()). A blow stamped at or before attackCancel
+	(AttackCancelStamp of an interrupted enemy) is not shown any more.
 ]]
 
 local EnemyClipSelector = {}
@@ -30,6 +31,7 @@ export type Input = {
 	enemyType: string?,
 	attackStamp: number?,
 	attackWindup: number?,
+	attackCancel: number?,
 }
 export type Choice = {
 	clip: string?, -- nil: rest pose
@@ -134,7 +136,8 @@ function EnemyClipSelector.step(state: State, clips: { [string]: Info }, input: 
 	local key: any = nil -- a new key restarts the crossfade
 
 	local attack = clips[set.attack]
-	if attack then
+	local cancel, stamp = input.attackCancel :: any, input.attackStamp :: any
+	if attack and not (finite(cancel) and finite(stamp) and cancel >= stamp) then
 		local at = EnemyClipSelector.attackTime(attack, now, input.attackStamp, input.attackWindup)
 		if at then
 			name, time, key = set.attack, at, input.attackStamp

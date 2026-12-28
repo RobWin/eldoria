@@ -27,7 +27,7 @@ Source: `src/shared/Eldoria/InputMap.luau`. Mouse buttons are not in it: they ne
 | `tutorial`: switch of the mission tutorial (only acts while the starter mission runs) | Menus | Y | - (the selectable card button: Select, then A) |
 | world prompts (not in `InputMap`) | - | E (ProximityPrompt default) | Y (set on the client by `EldoriaInput`) |
 | `useOrInventory`: inventory, only when no prompt is shown | Gameplay | - | Y |
-| free (special attack later) | - | - | X (outside items windows) |
+| `combo`: three-hit sword combo, only with the Studio-only [directional melee](DIRECTIONAL-MELEE.md#combo); does nothing without it | Gameplay | Z | X |
 | `achievements`, `realmExit` | Menus | J, H | - |
 | `back`: close the panel opened last | Back | - | B |
 | `itemsUse`: use or equip the selected stack; loot window: take one of the selected entry | Items | - | X |
@@ -35,8 +35,8 @@ Source: `src/shared/Eldoria/InputMap.luau`. Mouse buttons are not in it: they ne
 | `itemsPrevious`, `itemsNext`: selection to the previous or next open items window | Items | - | L1, R1 |
 | `map` | own context of `EldoriaNavigation` | M, Tab | - |
 
-Never bound: A (jump), X and Y (prompts), Start and Select (Roblox). The one exception is the context Items for X and Y, because the
-prompts are off while it is on. `InputMapCases` fails on those, on a key used twice in contexts
+Never bound: A (jump), X and Y (reserved), Start and Select (Roblox). The exceptions are the context Items for X and Y, because the
+prompts are off while it is on, and in Gameplay `useOrInventory` on Y and `combo` on X. `InputMapCases` fails on every other use, on a key used twice in contexts
 that can be on together, and on a changed keyboard key.
 
 ## Touch
@@ -58,6 +58,7 @@ buttons; places and sizes are in [HUD-DESIGN](HUD-DESIGN.md#7-touch-hud). Thumbs
 
 - **A tap on the world still swings a melee weapon.** The engine activates the held Tool for it (`Tool.Activated`), and this is kept on
   purpose: tools for harvesting work like that too. It never draws a bow. Both ways share the cooldown and the locks of `EldoriaCombat`.
+- **Gap:** there is no touch button for `combo` yet.
 - With a gamepad the button Menü is reached through the UI selection of Roblox (View/Select button).
 
 ## Contexts

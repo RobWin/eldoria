@@ -11,6 +11,8 @@ EldoriaHitFeedback.client.luau.
 	A throw starts the server's swing time, so its answer (CombatResult, source "throw") is recorded here like an own swing.
 	Directional melee prototype (docs/DIRECTIONAL-MELEE.md): when the server created the MeleeIntent remote, a click with a
 	one-handed sword sends only the direction there (mouse movement; gamepad and touch: always the same one) and never CombatSwing; without the remote nothing changes.
+	While the server shows a combo of this player (EldoriaCombo, ComboRules; same prototype) a click neither animates nor sends, and its end is
+	recorded like an own swing: the server starts the swing time there. The key of the combo is in EldoriaCombo.client.luau.
 	Ranged tools (RangedWeapon.isRanged) are left to EldoriaBow.client.luau: no swing, no slash.
 	Vendor client modules (CombatInput, ToolEquip) stay unmapped. Verified against the real SurvivorCore in a scratch place with placeholder animations; first run 405e866 plus patch, fresh re-run on the committed content 2026-12-20 (unpatched), see docs/MELEE-ANIMATION.md; the WaitForChild fallback branch and the race itself were not exercised.
 ]]
@@ -27,6 +29,7 @@ if not swingRemote or not resultRemote then
 	return
 end
 
+local ComboRules = require(ReplicatedStorage.Eldoria.ComboRules)
 local DirectionalMeleeRules = require(ReplicatedStorage.Eldoria.DirectionalMeleeRules)
 local DirectionalSwing = require(ReplicatedStorage.Eldoria.DirectionalSwing)
 local HitFeedback = require(ReplicatedStorage.Eldoria.HitFeedback)
@@ -135,6 +138,32 @@ local function directionInput()
 	return input
 end
 
+-- The server's swing time of a directional weapon: its cooldown, at least wind-up plus recovery.
+local function swingTime(item)
+	return DirectionalMeleeRules.nextSwingTime(0, item and item.weaponCooldown or MeleeCombo.DEFAULT_COOLDOWN)
+end
+
+local function comboRuns(character)
+	return character ~= nil and ComboRules.isActive(character:GetAttribute(ComboRules.ATTRIBUTE))
+end
+
+-- Records the swing time that begins with the end of the own combo. The sword may be gone from the hand by then.
+local function watchCombo(character)
+	local item = nil -- of the running combo
+	character:GetAttributeChangedSignal(ComboRules.ATTRIBUTE):Connect(function()
+		local animator = animators[character]
+		if comboRuns(character) then
+			local tool = character:FindFirstChildOfClass("Tool")
+			item = item or (tool and ItemData.Get(tool:GetAttribute("_ItemId")))
+		else
+			if animator then
+				animator:recordSend(swingTime(item))
+			end
+			item = nil
+		end
+	end)
+end
+
 -- One click or trigger pull. Without a direction (free cursor, open panel) or inside the swing time nothing happens.
 local function directionalSwing(tool, item, intentRemote)
 	local input = directionInput()
@@ -145,9 +174,7 @@ local function directionalSwing(tool, item, intentRemote)
 	end
 	intentRemote:FireServer(direction)
 	if animator then
-		-- The swing time of the server: the weapon's cooldown, at least wind-up plus recovery.
-		local cooldown = item.weaponCooldown or MeleeCombo.DEFAULT_COOLDOWN
-		animator:recordSend(DirectionalMeleeRules.nextSwingTime(0, cooldown))
+		animator:recordSend(swingTime(item))
 		if
 			animator:playDirectional(
 				tool,
@@ -188,6 +215,9 @@ local function wireTool(tool)
 	tool.Activated:Connect(function()
 		local itemId = tool:GetAttribute("_ItemId")
 		if itemId == nil or attackLocked(player.Character) then
+			return
+		end
+		if comboRuns(player.Character) then
 			return
 		end
 		local item = ItemData.Get(itemId)
@@ -239,6 +269,7 @@ local function onCharacter(character)
 			end
 		end)
 	end
+	watchCombo(character)
 	-- The server ended a directional swing during its wind-up.
 	local directional = DirectionalSwing.newState(character:GetAttribute(DirectionalSwing.ATTRIBUTE))
 	character:GetAttributeChangedSignal(DirectionalSwing.ATTRIBUTE):Connect(function()

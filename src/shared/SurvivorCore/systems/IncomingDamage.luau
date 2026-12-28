@@ -9,7 +9,8 @@
 	                none. direction: attack direction of a directional melee swing (prototype), nil for everything else.
 	                source: "melee", "bow", "throw" (Combat) or "mob" (every hit of an enemy, all of them melee).
 	                attacker: the model of the mob that hit (Mobs), nil for everything else.
-	                tier: "heavy" for a strong blow of a mob (`tier` of its move), nil for everything else.
+	                tier: "heavy" for a strong blow of a mob (`tier` of its move) and for the last blow of a player's
+	                combo (prototype), nil for everything else.
 	                Anything else raises. The hook MUST NOT yield.
 	apply(player, raw, source, attackerPosition?, direction?, attacker?, tier?) -> number, outcome
 	                raw unchanged when raw is not a finite number > 0, the player is nil or no hook is

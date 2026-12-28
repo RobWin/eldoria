@@ -727,6 +727,7 @@ local directionalSwing = jointWriterSubject.load("src/shared/Eldoria/Directional
 		return module
 	end,
 })
+local comboRules = loadPure("src/shared/Eldoria/ComboRules.luau", "ComboRules")
 local directionIntent = loadPure("src/shared/Eldoria/DirectionIntent.luau", "DirectionIntent")
 for _, case in ipairs(require("./shared/DirectionalMeleeCases")) do
 	table.insert(suites, {
@@ -755,6 +756,7 @@ local clientWorldSubject = {
 		BowAim = bowAim,
 		BowIK = bowIK,
 		BowIntent = bowIntent,
+		ComboRules = comboRules,
 		DirectionIntent = directionIntent,
 		DirectionalMeleeRules = directionalMeleeRules,
 		DirectionalSwing = directionalSwing,
@@ -1803,7 +1805,8 @@ local function newCombat(defs: { [string]: any })
 		mobs = {} :: { any }, -- models Mobs.getActive returns
 		damaged = {} :: { { model: any, damage: number, player: any } },
 		hooks = {} :: { { name: string, ctx: any } }, -- Hooks.run calls
-		incoming = {} :: { { victim: any, damage: number, source: any, from: any, direction: any } }, -- IncomingDamage.apply calls
+		interrupts = {} :: { { model: any, seconds: number, damagedBefore: number } }, -- Mobs.interrupt calls
+		incoming = {} :: { any }, -- IncomingDamage.apply calls: { victim, damage, source, from, direction, attacker, tier }
 		onIncoming = nil :: ((...any) -> (number, string?))?, -- answers IncomingDamage.apply instead of the fake
 		outcome = nil :: string?, -- second answer of IncomingDamage.apply; anything but "hit" deals 0
 		playerOf = {} :: { [any]: any }, -- character -> player, for Players:GetPlayerFromCharacter
@@ -1844,6 +1847,13 @@ local function newCombat(defs: { [string]: any })
 			damage = function(model, damage, player)
 				table.insert(rec.damaged, { model = model, damage = damage, player = player })
 			end,
+			interrupt = function(model, seconds)
+				table.insert(
+					rec.interrupts,
+					{ model = model, seconds = seconds, damagedBefore = #rec.damaged }
+				)
+				return true
+			end,
 		},
 		["systems/Ballistics"] = ballistics,
 		["systems/ShotBroadcast"] = shotBroadcast,
@@ -1853,11 +1863,16 @@ local function newCombat(defs: { [string]: any })
 			end,
 		},
 		["systems/IncomingDamage"] = {
-			apply = function(victim, damage, source, from, direction)
-				table.insert(
-					rec.incoming,
-					{ victim = victim, damage = damage, source = source, from = from, direction = direction }
-				)
+			apply = function(victim, damage, source, from, direction, attacker, tier)
+				table.insert(rec.incoming, {
+					victim = victim,
+					damage = damage,
+					source = source,
+					from = from,
+					direction = direction,
+					attacker = attacker,
+					tier = tier,
+				})
 				if rec.onIncoming then
 					return rec.onIncoming(victim, damage, source, from, direction)
 				end
@@ -2731,6 +2746,27 @@ for _, case in ipairs(require("./shared/DirectionalMobCases")) do
 				return loadPure("src/shared/SurvivorCore/systems/IncomingDamage.luau", "IncomingDamage")
 			end,
 			roblox = roblox,
+			read = fs.readFile,
+			piece = enemyComboSubject.piece,
+		},
+	})
+end
+-- The three-hit combo (Studio-only prototype): rules, the real vendor Combat, the enemy mind and Mobs, the client scripts.
+for _, case in ipairs(require("./shared/ComboCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			combo = comboRules,
+			rules = directionalMeleeRules,
+			moves = enemyMindModules.EnemyMoves,
+			knockback = enemyMindModules.KnockbackRules,
+			world = enemyMindSubject.world,
+			newCombat = newCombat,
+			newArcher = newArcher,
+			client = clientWorldSubject,
+			looks = creatureMoves,
+			selector = loadPure("src/shared/Eldoria/EnemyClipSelector.luau", "EnemyClipSelector"),
+			Vector3 = roblox.Vector3,
 			read = fs.readFile,
 			piece = enemyComboSubject.piece,
 		},

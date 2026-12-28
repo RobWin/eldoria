@@ -528,6 +528,30 @@ function Movement.canAttack(player: Player): boolean
 		and now >= state.staggerUntil
 end
 
+-- Eldoria change (directional melee prototype): may this player spend `amount` Energy now? Spends nothing.
+function Movement.canSpend(player: Player, amount: number): boolean
+	local state = states[player]
+	local humanoid = state and state.humanoid
+	return humanoid ~= nil
+		and humanoid.Parent ~= nil
+		and humanoid.Health > 0
+		and amount >= 0
+		and amount < math.huge
+		and LoadGate.allows(player)
+		and energyOf(player) >= amount
+end
+
+-- Eldoria change (directional melee prototype): spends `amount` Energy once, or nothing and false. Like every exertion it
+-- delays the regeneration.
+function Movement.spend(player: Player, amount: number): boolean
+	if not Movement.canSpend(player, amount) then
+		return false
+	end
+	SurvivalStats.adjust(player, "Energy", -amount)
+	states[player].lastEnergyUseTime = os.clock()
+	return true
+end
+
 -- Eldoria change (Combat 3): the kind of guard ("shield" or "sword") that stops this hit, else false. Spends the
 -- Energy; a hit that uses it up is still blocked but breaks the guard. An unknown attacker position, a hit from outside the arc or a guard that is not up yet is not blocked and changes nothing. A sword guard (prototype)
 -- also needs an attack `direction` that matches the guarded one, or guards "front", which stops only a share of a hit whose

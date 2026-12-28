@@ -47,6 +47,7 @@ local ELDORIA = {
 	"BlockRules",
 	"DirectionalMeleeConfig",
 	"DirectionalMeleeRules", -- after BlockRules, which it requires
+	"ComboRules",
 	"HitReaction",
 	"EquipmentCore",
 	"FirstSuccessConfig",
@@ -246,8 +247,11 @@ local function harness(s: any, opts: any?): any
 			table.insert(names, "SpearThrow")
 			table.insert(names, "SpearShot")
 		end
-		if options.directional ~= nil and not (opts and opts.noIntentRemote) then
-			table.insert(names, "MeleeIntent")
+		-- opts.noIntentRemote = the name of the remote that is missing.
+		for _, name in ipairs(if options.directional ~= nil then { "MeleeIntent", "ComboIntent" } else {}) do
+			if not (opts and opts.noIntentRemote == name) then
+				table.insert(names, name)
+			end
 		end
 		for _, name in ipairs(names) do
 			vendor["shared/Remotes"].event(name)
@@ -1550,6 +1554,7 @@ local cases: { Case } = {
 				local label = tostring(opts.studio) .. "/" .. tostring(opts.directional)
 				expect(h.combatOptions.directional == nil, label .. ": no option")
 				expect(h.remotes:FindFirstChild("MeleeIntent") == nil, label .. ": no remote")
+				expect(h.remotes:FindFirstChild("ComboIntent") == nil, label .. ": no combo remote")
 				expect(h.friendlyFireAtStart == nil, label .. ": FriendlyFire untouched")
 				local player = h.shielded(s, "Off")
 				h.block(player, true)
@@ -1731,6 +1736,25 @@ local cases: { Case } = {
 				end
 				expect(h.port.pushEnemy(mob, nil, 2) == answer, "the Port passes the answer on")
 			end
+			h.vendor["systems/Mobs"].push = function(_: any, _: any, _: any, force: any): boolean
+				return force == true
+			end
+			expect(h.port.pushEnemy(mob, nil, 2, true) and not h.port.pushEnemy(mob, nil, 2), "force")
+		end,
+	},
+	{
+		name = "PortMovement: the combo pays its Energy through Movement, checked without spending",
+		run = function(s: any)
+			local h, player, humanoid = duelist(s)
+			local combo = h.combatOptions.directional.combo
+			local cost = combo.rules.ENERGY
+			h.energy[player] = cost
+			expect(combo.canPay(player) and h.energy[player] == cost, "asking is free")
+			expect(combo.pay(player) and h.energy[player] == 0, "paid once")
+			expect(not combo.canPay(player) and not combo.pay(player) and h.energy[player] == 0, "too little")
+			h.energy[player] = 100
+			humanoid.Health = 0
+			expect(not combo.pay(player) and h.energy[player] == 100, "dead")
 		end,
 	},
 	{
@@ -2324,10 +2348,12 @@ local cases: { Case } = {
 	{
 		name = "PortMovement: directional melee on without its remote fails the boot",
 		run = function(s: any)
-			local h = harness(s, { studio = true, directional = true, noIntentRemote = true })
-			expect(h.port.start() == true, "inventory")
-			expect(h.port.startCombat() == false, "startCombat must fail")
-			expect(string.find(table.concat(h.warnings, "|"), "MeleeIntent", 1, true) ~= nil, "says why")
+			for _, name in ipairs({ "MeleeIntent", "ComboIntent" }) do
+				local h = harness(s, { studio = true, directional = true, noIntentRemote = name })
+				expect(h.port.start() == true, "inventory")
+				expect(h.port.startCombat() == false, "startCombat must fail")
+				expect(string.find(table.concat(h.warnings, "|"), name, 1, true) ~= nil, "says why")
+			end
 		end,
 	},
 	{

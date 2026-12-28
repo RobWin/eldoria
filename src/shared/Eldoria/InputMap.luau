@@ -20,13 +20,16 @@ InputMap.MAP = "EldoriaNavigationContext"
 -- items panel is a registered panel.
 InputMap.EXCLUSIVE = { { InputMap.GAMEPLAY, InputMap.BACK }, { InputMap.GAMEPLAY, InputMap.ITEMS } }
 
--- ButtonA jumps, ButtonX is kept free (special attack later), ButtonY belongs to prompts (EldoriaInput puts them on it),
+-- ButtonA jumps, ButtonX is the special attack and nothing else in Gameplay, ButtonY belongs to prompts (EldoriaInput puts them on it),
 -- ButtonStart and ButtonSelect to Roblox.
 InputMap.NEVER_BOUND = { "ButtonA", "ButtonX", "ButtonY", "ButtonStart", "ButtonSelect" }
 -- The exception: EldoriaInput switches the prompts off while an items panel is open with a gamepad.
 InputMap.ITEMS_MAY_BIND = { "ButtonX", "ButtonY" }
 -- The other one: this Gameplay action shares ButtonY with the prompts; EldoriaInput gives each press to one of them.
 InputMap.USE_ACTION = "useOrInventory"
+-- And this Gameplay action, the special attack, is the only one there on ButtonX. EldoriaItems keeps its own ButtonX: the
+-- two contexts are never on together.
+InputMap.COMBO_ACTION = "combo"
 
 local G, M, I = InputMap.GAMEPLAY, InputMap.MENUS, InputMap.ITEMS
 InputMap.ACTIONS = {
@@ -39,6 +42,8 @@ InputMap.ACTIONS = {
 	{ name = "throwSpear", context = G, keyboard = "X" },
 	{ name = "castSpell", context = G, keyboard = "Q" },
 	{ name = "special", context = G, gamepad = "DPadUp" }, -- cast with a staff, throw with a spear
+	-- Sword combo of the directional melee prototype; does nothing while the server has no ComboIntent remote.
+	{ name = InputMap.COMBO_ACTION, context = G, keyboard = "Z", gamepad = "ButtonX" },
 	{ name = "nextSpell", context = G, keyboard = "T", gamepad = "DPadRight" },
 	{ name = "bowDraw", context = G, gamepad = "ButtonR2" }, -- the left mouse button stays in EldoriaBow
 	{ name = "hotbar1", context = G, keyboard = "One" },
@@ -101,10 +106,11 @@ function InputMap.problems(actions: { Action }): { string }
 		end
 		for _, key in { action.keyboard or "", action.gamepad or "" } do
 			local excepted = (action.context == InputMap.ITEMS and table.find(InputMap.ITEMS_MAY_BIND, key))
+				or (action.name == InputMap.USE_ACTION and action.context == InputMap.GAMEPLAY and key == "ButtonY")
 				or (
-					action.name == InputMap.USE_ACTION
+					action.name == InputMap.COMBO_ACTION
 					and action.context == InputMap.GAMEPLAY
-					and key == "ButtonY"
+					and key == "ButtonX"
 				)
 			if table.find(InputMap.NEVER_BOUND, key) and not excepted then
 				table.insert(problems, action.name .. " uses " .. key)
