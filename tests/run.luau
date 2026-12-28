@@ -1208,9 +1208,11 @@ touchWorldSubject.modules = table.clone(clientWorldSubject.modules)
 for _, name in ipairs({
 	"GameMode",
 	"HealingUse",
+	"HudIconAtlas",
 	"HudRules",
 	"ItemIconImages",
 	"ItemIcons",
+	"LoadReadiness",
 	"QuestDefs",
 	"SlotKinds",
 	"UiLayout",
@@ -2712,6 +2714,24 @@ local enemyComboSubject = {
 for _, case in ipairs(require("./shared/EnemyComboCases")) do
 	table.insert(suites, { case = case, subject = enemyComboSubject })
 end
+-- Directional mobs (Studio-only prototype): the mind, the real blows of vendor Mobs and the client arrow.
+for _, case in ipairs(require("./shared/DirectionalMobCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			moves = enemyMindModules.EnemyMoves,
+			world = enemyMindSubject.world,
+			rules = directionalMeleeRules,
+			windup = enemyBlowRule,
+			incoming = function(): any
+				return loadPure("src/shared/SurvivorCore/systems/IncomingDamage.luau", "IncomingDamage")
+			end,
+			roblox = roblox,
+			read = fs.readFile,
+			piece = enemyComboSubject.piece,
+		},
+	})
+end
 -- Knockback: the pure rules, and the real pieces of the server script and of vendor Mobs between a hit and the brain.
 local knockbackSubject = {
 	load = function(): any
@@ -3683,6 +3703,21 @@ for _, case in ipairs(require("./shared/WeaponBindingCases")) do
 			view = weaponConditionViewSubject.view,
 			read = fs.readFile,
 			load = weaponConditionSubject.load,
+		},
+	})
+end
+-- Icon atlas of the phone HUD: rectangles, id, race fallback.
+for _, case in ipairs(require("./shared/HudIconAtlasCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			atlas = loadPure("src/shared/Eldoria/HudIconAtlas.luau", "HudIconAtlas"),
+			frames = loadPure("src/shared/Eldoria/UiFrameImages.luau", "UiFrameImages"),
+			races = { Human = true, Elf = true, Dwarf = true, Orc = true },
+			read = fs.readFile,
+			json = function(text: string): any
+				return serde.decode("json", text)
+			end,
 		},
 	})
 end

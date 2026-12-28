@@ -23,7 +23,7 @@ it there is no `MeleeIntent` remote and combat is unchanged.
 | `left` | yes | yes | attack `right`, fully |
 | `right` | yes | yes | attack `left`, fully |
 | `middle` | yes | yes | attack `middle`, fully |
-| `front` | never | yes | half of every melee hit, with or without a direction, also of mobs |
+| `front` | never | yes | half of every melee hit, also of mobs, with or without a direction |
 
 These are the only values on the wire and in the attributes. The pose data keeps its four keys `left`, `right`, `overhead`
 and `thrust`: `DirectionalMeleeRules.clipFor(direction, weaponType)` turns `middle` into `thrust` for a spear and into
@@ -49,6 +49,23 @@ unequipping and leaving cancel the swing. The swing time stays spent.
 
 `IncomingDamage` passes the source (`melee`, `bow`, `throw`, `mob`) to its hook as the third argument and the direction as
 the fifth.
+
+## Attacks of enemies
+
+While the switch is on, every blow of an enemy has a direction too, `left`, `right` or `middle` as the enemy sees it. The
+rules of the guard below apply unchanged: the matching sword guard stops the blow fully, `front` lets half through, a shield
+stops every direction.
+
+- `EnemyMoves` lists the `directions` of each move: a charge comes from the `middle`, a sweep from `left` or `right`, all
+  others from anywhere. `EnemyTactics` draws one for every blow, also for each blow of a combo.
+- A feint shows a direction like a strike. The real blow after it draws again and may come from another side.
+- `Mobs` sets the model attributes `AttackDirection` and then `AttackDirectionStamp` (server time) before the wind-up, and
+  passes the direction to `IncomingDamage` when the blow lands.
+- **Arrow** (`EldoriaAttackDirection`): a red chevron over the enemy, left, right or top, until the blow is decided. It shows
+  the side to **guard**, `DirectionalMeleeRules.mirror` of the attack, not the side the enemy strikes from. Everybody within
+  70 studs sees it, whoever is the target and whatever they hold.
+- The switch goes from the Port through `setEnemyMind` and `EnemyHost.new(mobs, directional)` to the mind. While it is off no
+  direction is drawn (the random numbers of the enemies are the same as before), no attribute is set and no arrow appears.
 
 ## Server guard
 
@@ -227,8 +244,11 @@ swing that was already running when a character is first seen is not shown.
 - The animation starts before the server answers. If the server refuses the swing, it still plays to the end.
 - The mode turns `FriendlyFire` on for everything, so bows, spears, axes and hammers hit players too.
 - Spell casts during the wind-up or behind the sword guard are not gated.
-- Only one-handed sword swings have a direction, so against mobs, axes, hammers, spears and two-handed swords only the guard
-  `front` helps; `left`, `right` and `middle` let them through in full. No sword guard stops arrows or thrown spears.
+- Of the players' attacks only one-handed sword swings have a direction, so against their axes, hammers, spears and
+  two-handed swords only the guard `front` helps; `left`, `right` and `middle` let them through in full. No sword guard stops
+  arrows or thrown spears.
+- The attack animation of an enemy does not follow the direction; only the arrow tells it. The arrow was not seen in Studio.
+- The arrow of an enemy that dies during its wind-up stays until the wind-up would have ended or the body is removed.
 - `front` and `middle` look the same, so an attacker cannot tell them apart.
 - A broken sword still guards.
 
@@ -238,7 +258,8 @@ swing that was already running when a character is first seen is not shown.
 (mouse direction), `DirectionalSwing.luau` (clip per direction, attribute), `OrcSwordPoses.luau` (the Orc's clips and shield blocks), `DirectionalPoseData.luau` (the clips and guards), `src/client/DirectionInput.luau` (sampler and marker),
 `EldoriaCombat`, `EldoriaBlock`, `EldoriaSwingObserver`, `EldoriaMovementPose` and `MeleeAnimator` in the same folder,
 `src/shared/SurvivorCore/systems/Combat.luau` (attack), `Movement.luau` and `BlockProvider.luau` in the same folder (guard), `src/server/EldoriaSurvivorCorePort.luau` (wiring),
-`src/server/EldoriaServer.server.luau` (a raised guard ends a healing use). Tests: `DirectionalMeleeCases`,
+`src/server/EldoriaServer.server.luau` (a raised guard ends a healing use). Enemies: `EnemyMoves`, `EnemyTactics`, `EnemyBrain` and
+`EnemyHost` in `src/server`, `Mobs.luau` beside `Combat.luau`, `src/client/EldoriaAttackDirection.client.luau`. Tests: `DirectionalMeleeCases`, `DirectionalMobCases`,
 `OrcSwordPoseCases`, `OrcBlockPoseCases`, `DirectionalClientCases`, `DirectionalPoseCases`, `ShieldStrikeCases`, `SwordGuardCases`, `SwingObserverCases`, `MovementPoseCases`, `DirectionalSwingCases`, `MovementBehaviourCases`,
 `PortMovementCases`, `BlockRulesCases` and `HealingCases` in `tests/shared`.
 
