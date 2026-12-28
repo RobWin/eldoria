@@ -14,7 +14,13 @@
     "palisade",
     "toy"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "101595285741040",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat ground, fence line",
     "maxSlopeDeg": 5,
@@ -24,5 +30,5 @@
       "env-toyorc-spike-row"
     ]
   },
-  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-palisade-corner.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed."
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-palisade-corner.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested."
 }

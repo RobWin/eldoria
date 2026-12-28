@@ -4,7 +4,8 @@
 dark red cloth with a pale skull emblem, layered fire and lava. Built from code, no texture: the colour is the vertex attribute `Col` (exported as COLOR_0).
 The style follows two private design sheets of the owner; nothing of them is copied, traced or stored in the repository.
 
-**Status: built and rendered only. Not uploaded, not imported into Studio, not placed, not walk-tested. No owner approval of the design is recorded.**
+**Status (2026-12-28): 59 of the 95 modules uploaded (ids in assets/catalog/roblox-model-ids-toyorc.md), loaded and placed in a local test place. The other modules are built and rendered only. Not walk-tested, not in any published place. No owner approval of the design is recorded.**
+In Studio the imported visuals need an extra yaw of 180 degrees, Anchored, CanCollide false and a white MeshPart Color.
 The kit is meant to replace the look of the trim-textured `env-ashlands-*` and `env-surprise-orc-*` models later (table "Old models and their replacements"); old files, uploads and game code are untouched.
 
 ## Files and commands
@@ -37,7 +38,7 @@ or differs from the layout size by more than 6 percent (at least 0.7 studs).
 - Collision is boxes only, from the layout; the visual meshes never collide. Barrier tops are <= 3.8 or >= 15 studs, one box per fence segment (docs/CROWN-KIT.md rule).
 - Walkways are at 16 and are reached by `rampart-stairs` (collider: ramp). No ladders. The lookouts of the two watchtowers are scenery with closed colliders.
 - Lava is a non-solid hazard volume; the game must add the damage. Glow meshes are named `fire` or `lava` (material `..._Neon`): set them to Neon in Studio. Their amber tones and dark red rims are vertex colours;
-  how Neon shows vertex colours in Studio has not been checked for this kit.
+  Neon kept the vertex colours on the lava tee in Studio (2026-12-28).
 - The open end faces of `rampart-straight` and `rampart-broken` are plain dark infill: always join them to a tower, a gatehouse or another rampart.
 - Stacks: `spire-base` (seat 32), `spire-shaft` (seat 48) and `spire-crown` stand on one another at z 0, 32 and 80, same yaw; together 116.3 high. `--check` fails on a gap, a missing or shifted module, a foot wider than
   its seat or a total height more than 5 percent off 117.5. The spire is scenery, its platform cannot be reached.
@@ -302,6 +303,6 @@ Known limits:
 - The skulls are built from more, smaller blocks than the smooth sheet skull. War props (wagon, catapult, debris), skeleton, spike barriers and lava pieces have no direct model on the sheets; they follow the style only.
 - `palisade-end` is one-handed: turned by 180 degrees for the other end it shows its rail side to the front.
 - Rear sides of gate and towers are plainer than the front.
-- No check in Studio: scale, vertex colours, Neon, collision import and walking are untested. The sample scene has no terrain under it.
+- Studio check of the 59 uploaded modules covers load, bounding box, facing and screenshots; walking and lava damage are untested. The sample scene has no terrain under it.
 - Second round: the sheets show no spire, ram, cage, altar, cave or giant skull; the design crops named in the catalogue only give material and style. The rear of the cave and the sides of the giant skull are plain.
 - `iron-gate` and `spiked-tower` are heavy for single props (see the table); there are no LODs.
