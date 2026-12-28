@@ -41,6 +41,9 @@ local function world(ctx: any, candidates: { any }?, settlement: any?): any
 	})
 	local port = {
 		projection = function()
+			if w.projectionFails then
+				error("projection down")
+			end
 			return table.clone(w.inv)
 		end,
 		stash = w.chest.port,
@@ -593,6 +596,133 @@ local cases: { Case } = {
 			eq(w.session.view(PLAYER).hideout.canPurchase, true, "allowed")
 			w.canBuy = false
 			eq(w.session.view(PLAYER).hideout.canPurchase, false, "not allowed")
+		end,
+	},
+	{
+		name = "unverified purchase: the hideout revision rises, no resend runs again, a fresh revision buys once",
+		run = function(ctx)
+			local w = world(ctx)
+			w.inv = { Wood = 40, Stone = 10, BanditCoin = 20 }
+			eq(w.session.view(PLAYER).hideout.revision, 0, "start")
+			-- The price leaves the inventory, then the inventory cannot be read any more.
+			w.onRemove = function(id: string, n: number)
+				w.inv[id] -= n
+				w.projectionFails = true
+				return true
+			end
+			local request: any =
+				{ kind = "purchase", opId = "lost", expectedRevision = 0, toStage = "campfire" }
+			local result = w.raw(request)
+			w.projectionFails, w.onRemove = false, nil
+			eq(result.code, "unverified", "code")
+			eq(result.ok, false, "ok")
+			local view = w.session.view(PLAYER)
+			eq(view.hideout.revision, 1, "the hideout revision rose")
+			eq(view.hideout.stage, "none", "no stage")
+			eq(w.plots.plotOf(42), nil, "the plot is free again")
+			eq(w.inv.Wood .. " " .. w.inv.Stone, "34 7", "the price is gone")
+			local held, removed, warned = stateOf(w), w.removes, #w.warnings
+			local function expectNoRun(what: string, sent: any, code: string)
+				local answer = w.raw(sent)
+				eq(answer.code, code, what .. ": code")
+				eq(answer.ok, false, what .. ": ok")
+				eq(stateOf(w), held, what .. ": state")
+				eq(w.removes, removed, what .. ": nothing taken")
+				eq(#w.warnings, warned, what .. ": nothing new to warn about")
+			end
+			local function changed(edit: (any) -> ()): any
+				local copy = table.clone(request)
+				edit(copy)
+				return copy
+			end
+			expectNoRun("exact resend", table.clone(request), "unverified")
+			expectNoRun(
+				"another stage",
+				changed(function(r)
+					r.toStage = "tent"
+				end),
+				"op-id-reused"
+			)
+			expectNoRun(
+				"another revision",
+				changed(function(r)
+					r.expectedRevision = 1
+				end),
+				"op-id-reused"
+			)
+			expectNoRun(
+				"another kind",
+				{ kind = "upgrade", opId = "lost", expectedRevision = 0 },
+				"op-id-reused"
+			)
+			local fresh: any =
+				{ kind = "purchase", opId = "again", expectedRevision = 0, toStage = "campfire" }
+			expectNoRun("new id, old revision", fresh, "stale-revision")
+			fresh.expectedRevision = w.session.view(PLAYER).hideout.revision
+			local bought = w.raw(fresh)
+			eq(bought.code, "purchased", "fresh revision")
+			eq(w.session.view(PLAYER).hideout.stage, "campfire", "stage")
+			eq(w.inv.Wood .. " " .. w.inv.Stone, "28 4", "paid by the new intent only")
+			local taken = w.removes
+			eq(w.raw(table.clone(fresh)).code, "replayed", "ordinary replay")
+			eq(w.removes, taken, "nothing taken again")
+		end,
+	},
+	{
+		name = "unverified travel packing raises the section revision, so the grid is not served stale",
+		run = function(ctx)
+			local w = world(ctx)
+			assert(w.buy("campfire").ok, "buy")
+			w.inv = { Wood = 30 }
+			assert(w.deposit(5).ok, "deposit")
+			local function placed(grid: any): number
+				local sum = 0
+				for _, cell in ipairs(grid.cells) do
+					sum += cell.quantity
+				end
+				return sum
+			end
+			local before = w.session.view(PLAYER)
+			eq(placed(before.stashGrid), 5, "cached grid")
+			-- The packing call commits, then the chest cannot be read any more.
+			w.onRemove = function(id: string, n: number)
+				w.inv[id] -= n
+				w.chest.missing = true
+				return true
+			end
+			local stash, code = w.session.freeze(PLAYER)
+			w.onRemove, w.chest.missing = nil, false
+			eq(stash, nil, "no departure")
+			eq(code, "not_removed", "refused")
+			local after = w.session.view(PLAYER)
+			eq(after.revision, before.revision + 1, "the revision rose")
+			assert(after.stashGrid ~= before.stashGrid, "not the cached table")
+			eq(placed(after.stashGrid), 30, "the grid shows what is in the chest")
+			eq(after.stash[1].count, 30, "the list agrees")
+			eq((w.inv.Wood or 0) + after.stash[1].count, 30, "no unit lost or made")
+			eq(#w.warnings, 1, "warned once")
+		end,
+	},
+	{
+		name = "view: the grid is never cached while the chest is unreadable",
+		run = function(ctx)
+			local w = world(ctx)
+			assert(w.buy("campfire").ok, "buy")
+			assert(w.deposit(25).ok, "deposit")
+			local grid = w.session.view(PLAYER).stashGrid
+			eq(#grid.cells, 3, "three stacks")
+			local calls = #w.gridCalls
+			w.chest.missing = true
+			eq(#w.session.view(PLAYER).stashGrid.cells, 0, "nothing to show while unreadable")
+			eq(#w.gridCalls, calls + 1, "recomputed, not taken from the cache")
+			eq(#w.session.view(PLAYER).stashGrid.cells, 0, "still nothing")
+			eq(#w.gridCalls, calls + 2, "and not cached")
+			w.chest.missing = false
+			local back = w.session.view(PLAYER).stashGrid
+			eq(#back.cells, 3, "the real content again")
+			eq(#w.gridCalls, calls + 3, "the empty view was not kept")
+			assert(w.session.view(PLAYER).stashGrid == back, "cached again once readable")
+			eq(#w.gridCalls, calls + 3, "no recompute")
 		end,
 	},
 }
