@@ -17,7 +17,13 @@
     "village",
     "wall"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "125392120468955",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "vertical wall, back face on the wall, lowest point at least 8 studs above the walkway",
     "clearanceStuds": 1,
@@ -26,5 +32,10 @@
       "env-crown-prop-banner"
     ]
   },
-  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-wall-lantern.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the last geometry change. Differs from the sheet: the panes are orange rims around a flat Neon core instead of a soft yellow gradient (no halo in the render), rounder ball end, bolt heads on both sides, faceted post head. The arm is built perpendicular to the wall (reading of the drawing). No light source in the asset."
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-wall-lantern.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Uploaded 2026-12-28 by the owner account 12232298137 (Model id 125392120468955, moderation Approved). Placed 2026-12-28 in the Vier Reiche draft (place 76842038277632, v161, not published), village_muehlfurt.Props, as p093: at the town house b32_env-crown-townhouse (hung on a wall, bottom 6 studs above the floor), house-local (x, z) = (17.9, -8), yaw 270 (Studio coordinates relative to the house pivot, door side +Z). No approval of the design is recorded. In the place: MeshPart.Color white; no collision in the place (wall-hung prop). Place-only light (the asset has none): glow mesh Neon rgb(255,160,50) with transparency 0.45, a ball core Neon rgb(255,235,170) and a PointLight (colour 255,175,90, range 18, brightness 1.3). Checked on screenshots from the Studio edit view; no walk test in Vier Reiche. Not published. Build record: Review 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the last geometry change. Differs from the sheet: the panes are orange rims around a flat Neon core instead of a soft yellow gradient (no halo in the render), rounder ball end, bolt heads on both sides, faceted post head. The arm is built perpendicular to the wall (reading of the drawing). No light source in the asset.",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v161, not published), village_muehlfurt.Props",
+    "date": "2026-12-28",
+    "evidence": "Placed as p093 in village_muehlfurt.Props, at the town house b32_env-crown-townhouse (hung on a wall, bottom 6 studs above the floor), house-local (x, z) = (17.9, -8), yaw 270. Checked on screenshots from the Studio edit view; no walk test in Vier Reiche; no collision (wall prop)."
+  }
 }

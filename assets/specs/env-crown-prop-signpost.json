@@ -73,7 +73,7 @@
   "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
-  "approval": "candidate - built, not uploaded, not placed; no approval of the design is recorded",
+  "approval": "candidate - uploaded 2026-12-28 and placed in the Vier Reiche draft (v161, not published); no approval of the design is recorded",
   "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.",
   "subcategory": "prop",
   "realm": "human",
@@ -92,9 +92,9 @@
       "cp wood dark",
       "cp wood light"
     ],
-    "studioStatus": "built, not uploaded, not placed; never opened in Studio (import colour and collision proxies untested)"
+    "studioStatus": "uploaded 2026-12-28 (Model 93009385832670); placed in the Vier Reiche draft v161 (not published); in Studio the vertex colour imports grey: set MeshPart.Color to white; no collision in the uploaded asset (placed with hand-set invisible stand-in collision Parts, not the spec collision proxies)"
   },
   "exportVertexColor": true,
   "group": "props",
-  "reviewStatus": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)"
+  "reviewStatus": "uploaded 2026-12-28, placed in the Vier Reiche draft v161 (not published), checked on screenshots from the Studio edit view, no walk test in Vier Reiche; build review: renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)"
 }
