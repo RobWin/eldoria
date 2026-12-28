@@ -231,6 +231,66 @@ local CATALOG: { [string]: { [string]: string } } = {
 		en = "You defeated the bandit and found your first treasure.",
 		de = "Du hast den Banditen besiegt und deinen ersten Schatz gefunden.",
 	},
+	["mission.first.guard_sub"] = { en = "He guards the chest.", de = "Er bewacht die Truhe." },
+	["mission.first.chest_sub"] = { en = "The bandit is gone.", de = "Der Bandit ist weg." },
+	["mission.first.exit"] = {
+		en = "Bring the cap to Lantern Bridge",
+		de = "Bring die Kappe zur Laternenbrücke",
+	},
+	["mission.first.exit_sub"] = { en = "Follow the lanterns.", de = "Folge den Laternen." },
+	["mission.first.exit_far"] = {
+		en = "Bring the cap to an extraction point",
+		de = "Bring die Kappe zu einem Extraktionspunkt",
+	},
+	["mission.first.exit_far_sub"] = {
+		en = "The run display shows the way.",
+		de = "Die Expeditionsanzeige zeigt den Weg.",
+	},
+	["mission.first.hint_attack_mouse"] = {
+		en = "Press 1 for your weapon, left-click to attack",
+		de = "Taste 1: Waffe, Linksklick: Angriff",
+	},
+	["mission.first.hint_attack_touch"] = {
+		en = "Tap your weapon slot, then tap to attack",
+		de = "Tippe auf deine Waffe, dann zum Angriff",
+	},
+	["mission.first.hint_attack_gamepad"] = {
+		en = "RB: draw weapon, RT: attack",
+		de = "RB: Waffe ziehen, RT: Angriff",
+	},
+	["mission.first.hint_open_mouse"] = { en = "Hold E at the chest", de = "Halte E an der Truhe" },
+	["mission.first.hint_open_touch"] = {
+		en = "Hold the button at the chest",
+		de = "Halte die Taste an der Truhe",
+	},
+	["mission.first.hint_open_gamepad"] = { en = "Hold X at the chest", de = "Halte X an der Truhe" },
+	["mission.first.hint_extract_mouse"] = {
+		en = "Hold E there, then stay close",
+		de = "Halte dort E, dann bleib in der Nähe",
+	},
+	["mission.first.hint_extract_touch"] = {
+		en = "Hold the button there, then stay close",
+		de = "Halte dort die Taste, dann bleib nah",
+	},
+	["mission.first.hint_extract_gamepad"] = {
+		en = "Hold X there, then stay close",
+		de = "Halte dort X, dann bleib in der Nähe",
+	},
+	["mission.first.exit_name"] = { en = "Lantern Bridge", de = "Laternenbrücke" },
+	["mission.first.exit_action"] = { en = "Extract", de = "Extrahieren" },
+	["mission.first.sign"] = {
+		en = "Bandit at the cart. Follow the lanterns home.",
+		de = "Bandit am Wagen. Folge den Laternen nach Hause.",
+	},
+	["mission.first.result"] = { en = "Extracted: {item}", de = "Extrahiert: {item}" },
+	["mission.first.result_pending"] = {
+		en = "Return to hub pending",
+		de = "Rückkehr ins Zentrum steht noch aus",
+	},
+	["mission.first.result_next"] = {
+		en = "Find out what the bandit camp is guarding.",
+		de = "Finde heraus, was das Banditenlager bewacht.",
+	},
 	["loot.found"] = { en = "Found {items}!", de = "Gefunden: {items}!" },
 	["travel.confirm"] = {
 		en = "Your carried stash and worn gear travel with you. Trigger the gate again within {seconds} seconds to depart",
@@ -362,10 +422,6 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["settle.msg.withdrawn"] = { en = "Taken from the chest.", de = "Aus der Truhe genommen." },
 	["settle.msg.upgraded"] = { en = "Workbench upgraded!", de = "Werkbank ausgebaut!" },
 	["settle.msg.replayed"] = { en = "Already done.", de = "Schon erledigt." },
-	["settle.msg.partial"] = {
-		en = "Only part of the items could be moved.",
-		de = "Nur ein Teil der Gegenstände konnte bewegt werden.",
-	},
 	["settle.msg.busy"] = { en = "Please wait a moment.", de = "Bitte einen Moment warten." },
 	["settle.msg.rate-limited"] = { en = "Please wait a moment.", de = "Bitte einen Moment warten." },
 	["settle.msg.travelling"] = {
@@ -441,12 +497,12 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = "Die Gegenstände konnten nicht übergeben werden. Nichts wurde geändert.",
 	},
 	["settle.msg.upgrade-failed"] = {
-		en = "Upgrade failed. Your materials were returned.",
-		de = "Ausbau fehlgeschlagen. Deine Materialien wurden zurückgegeben.",
+		en = "Upgrade failed. Nothing was taken.",
+		de = "Ausbau fehlgeschlagen. Es wurde nichts abgezogen.",
 	},
 	["settle.msg.purchase-failed"] = {
-		en = "Building failed. Your materials were returned.",
-		de = "Bau fehlgeschlagen. Deine Materialien wurden zurückgegeben.",
+		en = "Building failed. Nothing was taken.",
+		de = "Bau fehlgeschlagen. Es wurde nichts abgezogen.",
 	},
 	["settle.msg.unverified"] = {
 		en = "The result could not be checked. Please look at your inventory.",

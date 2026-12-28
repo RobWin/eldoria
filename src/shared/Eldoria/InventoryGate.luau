@@ -1,7 +1,7 @@
 --!strict
 -- Capacity gate of the vendored SurvivorCore Inventory (docs/INVENTORY-DESIGN.md) and, since ADR 0027 slice 3b,
--- the ONLY way carried and worn items change. The gate holds NO items: every answer is derived from the
--- player's record in the injected LedgerStore, every change is one batch of that store. Pure: no Roblox types,
+-- the ONLY way carried and worn items change, also when they go into the stash or come out of it (slice 4a).
+-- The gate holds NO items: every answer is derived from the player's record in the injected LedgerStore, every change is one batch of that store. Pure: no Roblox types,
 -- no services, no requires, no yields. The SurvivorCore Port creates one gate in Port.start and installs it
 -- with Inventory.setCapacityGate.
 --
@@ -31,8 +31,12 @@
 --     run in addOrder after all removals.
 --   * planClear(player): every carried stack goes; worn pieces stay.
 --   * planEquipment(player, change): one batch of { equip = { instanceId, slot }?, unequip = { id }?,
---     remove = { id }? }, in this order: the stack leaves the grid, then the worn pieces take the first free
---     cells, then worn pieces go for good. Ids stay the same.
+--     remove = { id }?, stash = { id }? }, in this order: the stack leaves the grid, then the worn pieces take the
+--     first free cells, then worn pieces go for good, or into the stash. Ids stay the same.
+--   * planStash(player, request): one item between grid and stash, one batch. request = { kind = "deposit" |
+--     "withdraw", itemId, quantity, chest }, chest = what happens to the stash entries (LedgerGridOps, StashChange).
+--     The caller (the settlement rules) decides how the stash looks afterwards; the gate decides the grid, and the
+--     ledger refuses the batch unless both differ by exactly `quantity`.
 --   * layout(player, op) -> (ok, code): plans and commits at once, counts never change. op = { kind = "move" |
 --     "rotate" | "merge" | "split", id, x, y, rot, n } with PROTOCOL coordinates: x, y are 0-based (the grid is
 --     1-based), rot is 0 or 1. An accepted op always moves the revision, also a move to the same cell.
@@ -61,7 +65,9 @@ export type EquipmentChange = {
 	equip: { instanceId: string, slot: string }?,
 	unequip: { string }?,
 	remove: { string }?,
+	stash: { string }?,
 }
+export type StashRequest = { kind: string, itemId: string, quantity: number, chest: any }
 export type StackView = {
 	instanceId: string,
 	itemId: string,
@@ -97,6 +103,7 @@ export type Gate = {
 	planExchange: (player: any, removing: Units, adding: Units) -> (Planned?, string?),
 	planClear: (player: any) -> (Planned?, string?),
 	planEquipment: (player: any, change: EquipmentChange) -> (Planned?, string?),
+	planStash: (player: any, request: StashRequest) -> (Planned?, string?),
 	commit: (player: any, planned: Planned) -> (boolean, string?),
 	fitCount: (player: any, itemId: string, wanted: number) -> number,
 	canAcceptBasket: (player: any, basket: Units, alsoRemoving: Units?) -> boolean,
@@ -277,17 +284,15 @@ function InventoryGate.new(ctx: Ctx): Gate
 		return table.freeze(changes)
 	end
 
-	-- The one way from a next grid to a plan. `extraOps(ops)` may add operations the grid does not show.
-	local function planGrid(
+	-- The one way from an answer of the translator to a plan. `extraOps(ops)` may add operations the grid does not show.
+	local function planTranslated(
 		where: string,
 		player: any,
 		base: any,
-		nextState: any,
-		declaration: any,
+		translated: any,
 		order: { string },
 		extraOps: ((ops: { any }) -> ())?
 	): (Planned?, string?)
-		local translated = translator.plan(base, nextState, declaration)
 		if not translated.ok then
 			return nil, fault(where, translated.code, translated.reason, nil)
 		end
@@ -312,6 +317,19 @@ function InventoryGate.new(ctx: Ctx): Gate
 			changes = if token ~= nil then carriedChanges(base, token.next, order) else table.freeze({}),
 		}),
 			nil
+	end
+
+	local function planGrid(
+		where: string,
+		player: any,
+		base: any,
+		nextState: any,
+		declaration: any,
+		order: { string },
+		extraOps: ((ops: { any }) -> ())?
+	): (Planned?, string?)
+		local translated = translator.plan(base, nextState, declaration)
+		return planTranslated(where, player, base, translated, order, extraOps)
 	end
 
 	local gate = {} :: Gate
@@ -460,8 +478,34 @@ function InventoryGate.new(ctx: Ctx): Gate
 			destroyed[entry.itemId] = (destroyed[entry.itemId] or 0) + entry.quantity
 			table.insert(transfers, { kind = "remove-worn", instanceId = id })
 		end
+		for _, id in change.stash or {} do
+			if wornById[id] == nil then
+				return nil, "unknown-instance"
+			end
+			table.insert(transfers, { kind = "stash-worn", instanceId = id })
+		end
 		local declaration = { created = {}, destroyed = destroyed, transfers = transfers }
 		return planGrid("equipment", player, record, state, declaration, order, nil)
+	end
+
+	function gate.planStash(player: any, request: StashRequest): (Planned?, string?)
+		if type(request) ~= "table" or (request.kind ~= "deposit" and request.kind ~= "withdraw") then
+			return nil, "bad-op"
+		end
+		if type(request.itemId) ~= "string" or not isInt(request.quantity) or request.quantity < 1 then
+			return nil, "bad-amount"
+		end
+		local record = store.record(player)
+		if record == nil then
+			return nil, "unavailable"
+		end
+		local run = if request.kind == "deposit" then owner.remove else owner.add
+		local nextState, _, code = run(read(record).state, request.itemId, request.quantity)
+		if code ~= nil then
+			return nil, code
+		end
+		local translated = translator.planStash(record, nextState, request)
+		return planTranslated(request.kind, player, record, translated, { request.itemId }, nil)
 	end
 
 	function gate.commit(player: any, planned: Planned): (boolean, string?)

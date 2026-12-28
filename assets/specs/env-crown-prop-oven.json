@@ -1,0 +1,192 @@
+{
+  "id": "env-crown-prop-oven",
+  "category": "environment",
+  "description": "Crown oven: light grey stone baking oven on two block pillars with a lower alcove holding a heap of dark red to orange embers in front of a dark back, a thick slab, a barrel-vault dome with a rounded back and a ring of separate voussoirs around the arched opening, warm lining, flames over coal and logs (separate fire meshes) and a square chimney at the back.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
+  "dimensions": [
+    6.96,
+    4.96,
+    6.4
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the footprint on the floor (x = y = 0, z = 0 is the lowest point); front = -Y in Blender (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF): arched oven opening with the voussoir ring above the low lower alcove; the chimney stands at the back; static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "stone",
+      "role": "prop",
+      "triangles": 616,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        6.96,
+        4.96,
+        2.89
+      ]
+    },
+    {
+      "name": "stone-dome",
+      "role": "prop",
+      "triangles": 1165,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        5.0,
+        4.58,
+        6.4
+      ]
+    },
+    {
+      "name": "fire",
+      "role": "prop",
+      "triangles": 2600,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        3.0,
+        2.5,
+        4.27
+      ]
+    },
+    {
+      "name": "fire-glow",
+      "role": "glow",
+      "triangles": 16,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | glow amber_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        2.3,
+        0.0,
+        1.72
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-prop-oven-collision.glb",
+    "proxies": [
+      {
+        "name": "COL base",
+        "module": "stone",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL dome",
+        "module": "stone",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL chimney",
+        "module": "stone",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "three Box proxies: base with slab (7 x 5 x 2.9, the lower alcove is filled in), dome (5 x 4.6 x 2.7, the opening is not carved out) and the chimney (1.3 x 1.2 x 1.5); flames and the embers of the lower alcove only in the mesh fire, the glow plane behind the upper flames only in fire-glow; neither collides"
+  },
+  "materials": [
+    "Crown | flat colour",
+    "Crown | glow amber_Neon"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-prop-oven.blend",
+  "generator": "tools/gen/crown_props.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - built, not uploaded, not placed; no approval of the design is recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.",
+  "subcategory": "prop",
+  "realm": "human",
+  "targetSizeStuds": [
+    7.0,
+    5.0,
+    6.4
+  ],
+  "colour": {
+    "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [
+      "fire-glow"
+    ],
+    "palette": [
+      "cp coal",
+      "cp ember",
+      "cp ember back",
+      "cp ember deep",
+      "cp ember hot",
+      "cp ember red",
+      "cp fire",
+      "cp fire red",
+      "cp fire yellow",
+      "cp hearth in",
+      "cp stone",
+      "cp stone dark",
+      "cp stone light",
+      "cp wood deep",
+      "sky"
+    ],
+    "studioStatus": "built, not uploaded, not placed; never opened in Studio (import colour and collision proxies untested)"
+  },
+  "exportVertexColor": true,
+  "group": "props",
+  "reviewStatus": "built, not uploaded, not placed; refined and renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found in the changed parts (docs/CROWN-PROPS.md)"
+}

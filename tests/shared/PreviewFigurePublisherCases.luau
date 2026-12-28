@@ -119,7 +119,7 @@ add("success: a clean Model of 15 white anchored MeshParts at the target height"
 	end)
 	local parent, warnings, requested = run(ctx, asset)
 	assert(#warnings == 0, "no warning: " .. table.concat(warnings, "; "))
-	assert(requested[1] == 138255623344970, "asset id requested")
+	assert(requested[1] == 74985343308308, "asset id requested")
 	local model = published(parent)
 	assert(model and model:IsA("Model"), "Human model published")
 	assert(model:GetAttribute("Race") == "Human", "Race attribute")

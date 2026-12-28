@@ -10,9 +10,11 @@ local GOLDEN = require("./KitRulesGolden")
 local function planLines(plan: any): { string }
 	local out = { `hip {plan.hipHeight} hide {tostring(plan.hideBody)}` }
 	for _, l in plan.layers do
+		-- Outfit layers carried no slot when the golden lines were made; that they do now has its own case.
+		local slot = if l.slot == nil or l.slot == "outfit" then "-" else l.slot
 		table.insert(
 			out,
-			`{l.slot or "-"}|{l.key}|{table.concat(l.rgb, ",")}|{table.concat(l.offset, ",")}|{table.concat(
+			`{slot}|{l.key}|{table.concat(l.rgb, ",")}|{table.concat(l.offset, ",")}|{table.concat(
 				l.size,
 				","
 			)}`
@@ -612,6 +614,18 @@ local cases: { Case } = {
 				end
 			end
 			assert(heads >= 1 and other == 0, `headgear layers {heads}, unmarked {other}`)
+			-- The outfit layers are exactly the meshes of the outfit option.
+			for _, id in sortedKeys(s.manifest.slots.outfit.options) do
+				local wanted = s.manifest.slots.outfit.options[id].meshes
+				choice.outfit = id
+				local outfit = {}
+				for _, layer in s.rules.plan(s.manifest, choice).layers do
+					if layer.slot == "outfit" then
+						table.insert(outfit, layer.key)
+					end
+				end
+				assert(table.concat(outfit, " ") == table.concat(wanted, " "), id .. ": outfit layers")
+			end
 		end,
 	},
 	{

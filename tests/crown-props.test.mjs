@@ -6,18 +6,39 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// two groups with different status: the first seven are uploaded and placed, the other five are built only
+// three groups: the first seven (placed in draft v137) and the next five (v141) are uploaded, none published; the last twenty (eight interior props, four village props, market table, rope, wall lantern, banner, pennant, bunting, stall cover and stall sides) are built only
 const placedNames = ['bed', 'table', 'chair', 'fireplace', 'barrel', 'market-stall', 'well'];
-const builtNames = ['handcart', 'street-lantern', 'crate-stack', 'goods-crate', 'grain-sack'];
-const names = [...placedNames, ...builtNames];
-const isPlaced = id => placedNames.some(n => id === `env-crown-prop-${n}`);
+const laterNames = ['handcart', 'street-lantern', 'crate-stack', 'goods-crate', 'grain-sack'];
+const builtNames = ['shelf', 'bookcase', 'barrel-rack', 'bench', 'oven', 'workbench', 'tool-set', 'bucket', 'signpost', 'shop-sign', 'notice-board', 'hay-bales', 'market-table', 'rope', 'wall-lantern', 'banner', 'pennant', 'bunting', 'stall-cover', 'stall-sides'];   // built only: not uploaded, not placed
+const names = [...placedNames, ...laterNames, ...builtNames];
+const GLOW_BUILT = {oven: ['fire-glow'], 'wall-lantern': ['lantern-glow']};   // glow meshes of the built-only props (each a separate mesh)
+// pivot statement per prop (PIVOTS in crown_props_defs.py); every prop not listed stands on the floor
+const WALL_PIVOT = /back face against the wall .*glTF min z = 0.*z = 0 is the lowest point/;
+const WALL_PROPS = ['wall-lantern', 'banner'];
+const POLE_PIVOT = /foot of the pole on the floor .*z = 0 is the lowest point/;
+const HANG_PIVOT = /middle of the line between the two end hooks .*lowest point is below 0 on purpose/;
+const STALL_PIVOT = /same as env-crown-prop-market-stall: x = y = 0 .*z = 0 is the stall floor; the cloth floats above z = 0 on purpose .*while the separate mesh posts reach z = 0/;
+const PIVOT = {'wall-lantern': WALL_PIVOT, banner: WALL_PIVOT, pennant: POLE_PIVOT, bunting: HANG_PIVOT, 'stall-cover': STALL_PIVOT};
+const pivotOf = n => PIVOT[n] ?? /middle of the footprint on the floor/;
+const isBuilt = id => builtNames.some(n => id === `env-crown-prop-${n}`);
+const isFirst = id => placedNames.some(n => id === `env-crown-prop-${n}`);
 const ids = names.map(n => `env-crown-prop-${n}`);
 // target sizes in studs (w x d x h): the original brief, adjusted to the design sheet on 2026-12-27 (table, chair, barrel, fireplace 8.4 x 4 x 7.2, market stall height 7.8, well); the built bounding box must stay within 8 percent of each side
 const target = {bed: [4.6, 8, 3], table: [6, 4, 2.8], chair: [2.4, 2.4, 4.1], fireplace: [8.4, 4, 7.2], barrel: [2.8, 2.8, 3.1], 'market-stall': [10, 6, 7.8], well: [8, 8, 8.7],
-  handcart: [8, 4, 3.9], 'street-lantern': [2.1, 2.1, 10], 'crate-stack': [5.2, 4.2, 5], 'goods-crate': [3, 3, 2.8], 'grain-sack': [2.6, 2.2, 2.2]};
-// expected front statement of the built-only group (each prop names its own front)
-const FRONT = {handcart: /long side with a wheel; the drawbar .* -X/, 'street-lantern': /all four sides are identical/, 'crate-stack': /small crate standing in front at the right/, 'goods-crate': /no functional front/, 'grain-sack': /no functional front/};
-const MODEL_IDS = {'env-crown-prop-bed': '92474509391989', 'env-crown-prop-table': '137188061709943', 'env-crown-prop-chair': '70954399715413', 'env-crown-prop-fireplace': '117113786569609', 'env-crown-prop-barrel': '97523117695885', 'env-crown-prop-market-stall': '73308315382660', 'env-crown-prop-well': '120875780891149'};
+  handcart: [8, 4, 3.9], 'street-lantern': [2.1, 2.1, 10], 'crate-stack': [5.2, 4.2, 5], 'goods-crate': [3, 3, 2.8], 'grain-sack': [2.6, 2.2, 2.2],
+  shelf: [3.4, 1.5, 3.8], bookcase: [3.8, 1.6, 4.6], 'barrel-rack': [5.4, 2.8, 5.2], bench: [6.4, 1.9, 2.1], oven: [7, 5, 6.4], workbench: [7, 3.9, 4.85], 'tool-set': [3.2, 0.4, 5.8], bucket: [2.4, 2.4, 2.45],
+  signpost: [3.9, 0.87, 6.4], 'shop-sign': [5, 0.8, 5.3], 'notice-board': [6.3, 0.9, 5], 'hay-bales': [5.7, 3.6, 3.4],
+  'market-table': [6, 3.7, 2.55], rope: [2.9, 2.9, 1.2], 'wall-lantern': [1.55, 3.8, 4.4], banner: [5.5, 0.9, 6.5],
+  pennant: [6.45, 0.98, 6.98], bunting: [11.4, 0.38, 4.8], 'stall-cover': [10, 5.92, 7.77], 'stall-sides': [7, 5.06, 5.29]};
+// expected front statement of the later group (each prop names its own front)
+const FRONT = {handcart: /long side with a wheel; the drawbar .* -X/, 'street-lantern': /all four sides are identical/, 'crate-stack': /small crate standing in front at the right/, 'goods-crate': /no functional front/, 'grain-sack': /no functional front/,
+  shelf: /open shelf side .* closed back faces \+Y/, bookcase: /open side with the books/, 'barrel-rack': /open side with the barrel ends/, bench: /long seat side/, oven: /arched oven opening/, workbench: /anvil stands at the left/, 'tool-set': /D-grip spade at -X/, bucket: /no functional front/,
+  signpost: /arrow pointing to \+X/, 'shop-sign': /relief beer mug/, 'notice-board': /board side with the notes/, 'hay-bales': /two-layer stack/,
+  'market-table': /pointed cloth end/, rope: /no functional front/, 'wall-lantern': /arm with the hanging lantern points away from the wall/, banner: /golden lion head/,
+  pennant: /pennant tip points to \+X/, bunting: /blue, yellow, blue, yellow, blue/, 'stall-cover': /scalloped edge .* posts/, 'stall-sides': /cloth hangs longer on the front side/};
+const MODEL_IDS = {'env-crown-prop-bed': '92474509391989', 'env-crown-prop-table': '137188061709943', 'env-crown-prop-chair': '70954399715413', 'env-crown-prop-fireplace': '117113786569609', 'env-crown-prop-barrel': '97523117695885', 'env-crown-prop-market-stall': '73308315382660', 'env-crown-prop-well': '120875780891149',
+  'env-crown-prop-handcart': '91278565464695', 'env-crown-prop-street-lantern': '114990229756773', 'env-crown-prop-crate-stack': '101009175764765', 'env-crown-prop-goods-crate': '115955219263191', 'env-crown-prop-grain-sack': '70392320597886'};
+const DRAFT = id => isFirst(id) ? 'v137' : 'v141';
 const PLACEMENT_KEYS = ['ground', 'maxSlopeDeg', 'clearanceStuds', 'goesWith', 'avoidWith', 'density'];
 const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
 
@@ -34,7 +55,7 @@ for (const [i, id] of ids.entries()) {
     const t = target[names[i]];
     assert.equal(s.dimensions.length, 3);
     s.dimensions.forEach((d, k) => assert.ok(Math.abs(d - t[k]) <= 0.08 * t[k], `${id}: dimension ${k} is ${d}, target ${t[k]}`));
-    assert.match(s.pivot, /middle of the footprint on the floor/, `${id}: pivot not stated`);
+    assert.match(s.pivot, pivotOf(names[i]), `${id}: pivot not stated`);
     assert.match(s.front, /-Y/, `${id}: front not stated`);
     assert.ok(s.collision && typeof s.collision.note === 'string' && s.collision.note.length > 20, `${id}: collision note missing`);
     assert.ok(Array.isArray(s.collision.proxies) && s.collision.proxies.length >= 1, `${id}: no collision proxies`);
@@ -51,14 +72,17 @@ for (const [i, id] of ids.entries()) {
     assert.deepEqual(s.targetSizeStuds, t, `${id}: targetSizeStuds`);
   });
 
-  if (isPlaced(id)) test(`${id}: spec status is uploaded and placed`, () => {
+  if (!isBuilt(id)) test(`${id}: spec status is uploaded and placed in its draft version`, () => {
     const s = read(`assets/specs/${id}.json`);
-    assert.match(s.reviewStatus, /uploaded 2026-12-27, placed in the Vier Reiche draft v137 \(not published\)/);
+    assert.match(s.reviewStatus, new RegExp(`uploaded 2026-12-27, placed in the Vier Reiche draft ${DRAFT(id)} \\(not published\\)`));
     assert.match(s.reviewStatus, /no walk test in Vier Reiche/);
-    assert.doesNotMatch(s.reviewStatus, /walk-tested/);
-    assert.doesNotMatch(s.reviewStatus, /not placed/);
+    assert.doesNotMatch(s.reviewStatus, /walk-tested|not placed|not uploaded/);
     assert.match(s.approval, /no approval of the design is recorded/);
-    assert.doesNotMatch(s.approval, /not imported|not uploaded/);
+    assert.doesNotMatch(s.approval, /not imported|not uploaded|not placed/);
+    assert.match(s.colour.studioStatus, new RegExp(`Model ${MODEL_IDS[id]}\\); placed in the Vier Reiche draft ${DRAFT(id)}`));
+    assert.match(s.front, /-Y/);
+    if (!isFirst(id)) assert.match(s.front, FRONT[names[i]]);
+    if (!isFirst(id)) assert.deepEqual(s.colour.glowMeshes, names[i] === 'street-lantern' ? ['lantern-glow'] : []);
   });
   else test(`${id}: spec status is built only and names its own front`, () => {
     const s = read(`assets/specs/${id}.json`);
@@ -68,7 +92,7 @@ for (const [i, id] of ids.entries()) {
       assert.doesNotMatch(x, /uploaded 2026|placed in|walk-tested/);
     }
     assert.match(s.approval, /no approval of the design is recorded/);
-    assert.deepEqual(s.colour.glowMeshes, names[i] === 'street-lantern' ? ['lantern-glow'] : []);
+    assert.deepEqual(s.colour.glowMeshes, GLOW_BUILT[names[i]] ?? []);
   });
 
   test(`${id}: sidecar uses only the allowed keys and states the review status`, () => {
@@ -85,17 +109,24 @@ for (const [i, id] of ids.entries()) {
     for (const g of [...(s.placement.goesWith ?? []), ...(s.placement.avoidWith ?? [])]) assert.ok(ids.includes(g), `${id}: unknown placement partner ${g}`);
   });
 
-  if (isPlaced(id)) test(`${id}: sidecar records the upload and the draft placement`, () => {
+  if (!isBuilt(id)) test(`${id}: sidecar records the upload and the draft placement`, () => {
     const s = read(`assets/catalog/models/${id}.json`);
     assert.deepEqual(s.ids, [{type: 'Model', id: MODEL_IDS[id], state: 'current'}]);
     assert.match(s.notes, /Uploaded 2026-12-27/);
     assert.match(s.notes, /no walk test in Vier Reiche/);
-    assert.match(s.notes, /Effect on b32 loot untested/);
-    assert.doesNotMatch(s.notes, /Not placed|not placed|walk-tested|loot unaffected/);
+    assert.match(s.notes, /No approval of the design is recorded/);
+    assert.doesNotMatch(s.notes, /Not placed|not placed|Built only|walk-tested|loot unaffected/);
     assert.equal(s.placed.date, '2026-12-27');
-    assert.match(s.placed.place, /Vier Reiche 76842038277632 \(draft v137, not published\)/);
+    assert.ok(s.placed.place.includes(`Vier Reiche 76842038277632 (draft ${DRAFT(id)}, not published)`), `${id}: placed.place ${s.placed.place}`);
     assert.match(s.placed.evidence, /no walk test in Vier Reiche/);
-    assert.match(s.placed.evidence, /effect on b32 loot untested/);
+    if (isFirst(id)) {
+      assert.match(s.notes, /Effect on b32 loot untested/);
+      assert.match(s.placed.evidence, /effect on b32 loot untested/);
+    } else {
+      assert.match(s.notes, /Collision folder/);
+      assert.doesNotMatch(s.notes + s.placed.evidence, /loot untested/);
+      assert.match(s.placed.evidence, /house-local \(x, z\) = \(-?\d+, \d+\), yaw 0/);
+    }
   });
   else test(`${id}: sidecar is built only, without ids or placement record`, () => {
     const s = read(`assets/catalog/models/${id}.json`);
@@ -106,6 +137,22 @@ for (const [i, id] of ids.entries()) {
     assert.doesNotMatch(s.notes, /Uploaded 2026|walk-tested/);
   });
 }
+
+test('fireplace sidecar records the v141 change (fire kit instead of the static PointLight)', () => {
+  const s = read('assets/catalog/models/env-crown-prop-fireplace.json');
+  for (const x of [s.notes, s.placed.evidence]) {
+    assert.match(x, /v141/);
+    assert.match(x, /EldoriaFx|fire kit/);
+  }
+  assert.match(s.notes, /HearthLight/);
+  assert.doesNotMatch(s.placed.evidence, /with a PointLight/);
+});
+
+test('street lantern sidecar records the place-only light and that the asset has none', () => {
+  const s = read('assets/catalog/models/env-crown-prop-street-lantern.json');
+  assert.match(s.notes, /asset itself still carries no light source/);
+  assert.match(s.placed.evidence, /range 18, brightness 1\.3/);
+});
 
 // exports are git-ignored (CI has no Blender): the GLB test skips when they are absent, the spec and sidecar tests above never skip
 test('every non-_Neon primitive of the env-crown-prop-* GLBs has COLOR_0', t => {
@@ -124,6 +171,103 @@ test('every non-_Neon primitive of the env-crown-prop-* GLBs has COLOR_0', t => 
   }
   if (!checked) return t.skip('no env-crown-prop exports on disk');
   console.log(`crown-props: ${checked} non-Neon primitives with COLOR_0`);
+});
+
+// pivot of the four village props, the market table and the rope: lowest point on the floor (z = 0, glTF y = 0) and centred in x (needs the git-ignored export, skipped without it)
+test('the village props, market table and rope stand on the floor (glTF min y = 0) and are centred in x', t => {
+  let checked = 0;
+  for (const n of ['signpost', 'shop-sign', 'notice-board', 'hay-bales', 'market-table', 'rope']) {
+    const f = path.join(root, 'assets', 'export', `env-crown-prop-${n}.glb`);
+    if (!fs.existsSync(f)) continue;
+    const j = readGlb(f);
+    let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const m of j.meshes) for (const p of m.primitives) {
+      const a = j.accessors[p.attributes.POSITION];
+      for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], a.min[k]); hi[k] = Math.max(hi[k], a.max[k]); }
+    }
+    assert.ok(Math.abs(lo[1]) < 0.02, `${n}: lowest point ${lo[1]} (floor must be 0)`);
+    assert.ok(Math.abs(lo[0] + hi[0]) / 2 < 0.05, `${n}: x not centred (${lo[0]}..${hi[0]})`);
+    checked++;
+  }
+  if (!checked) return t.skip('no village prop exports on disk');
+});
+
+// pivot of the wall props: back face on the wall (Blender y = 0, glTF min z = 0), lowest point at glTF y = 0, centred in x
+test('the wall props have their pivot on the back face (glTF min z = 0, min y = 0)', t => {
+  let checked = 0;
+  for (const n of WALL_PROPS) {
+    const f = path.join(root, 'assets', 'export', `env-crown-prop-${n}.glb`);
+    if (!fs.existsSync(f)) continue;
+    const j = readGlb(f);
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const m of j.meshes) for (const p of m.primitives) {
+      const a = j.accessors[p.attributes.POSITION];
+      for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], a.min[k]); hi[k] = Math.max(hi[k], a.max[k]); }
+    }
+    assert.ok(Math.abs(lo[2]) < 0.02, `${n}: back face at ${lo[2]} (wall must be 0)`);
+    assert.ok(Math.abs(lo[1]) < 0.02, `${n}: lowest point ${lo[1]} (must be 0)`);
+    assert.ok(Math.abs(lo[0] + hi[0]) / 2 < 0.05, `${n}: x not centred (${lo[0]}..${hi[0]})`);
+    checked++;
+  }
+  if (!checked) return t.skip('no wall prop exports on disk');
+});
+
+function bounds(n) {
+  const f = path.join(root, 'assets', 'export', `env-crown-prop-${n}.glb`);
+  if (!fs.existsSync(f)) return null;
+  const j = readGlb(f);
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const m of j.meshes) for (const p of m.primitives) {
+    const a = j.accessors[p.attributes.POSITION];
+    for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], a.min[k]); hi[k] = Math.max(hi[k], a.max[k]); }
+  }
+  return {lo, hi};
+}
+
+// pole pennant: pole foot on the floor at x = 0, z = 0 (Blender y); the cloth points to +X
+test('the pennant has its pivot at the pole foot (glTF min y = 0, pole at x = 0, pennant to +X)', t => {
+  const b = bounds('pennant');
+  if (!b) return t.skip('no pennant export on disk');
+  assert.ok(Math.abs(b.lo[1]) < 0.02, `lowest point ${b.lo[1]} (must be 0)`);
+  assert.ok(b.lo[0] > -0.6 && b.lo[0] < -0.3 && b.hi[0] > 5.5, `x ${b.lo[0]}..${b.hi[0]}`);
+  assert.ok(Math.abs(b.lo[2] + b.hi[2]) / 2 < 0.05, `pole not centred in depth (${b.lo[2]}..${b.hi[2]})`);
+});
+
+// bunting: pivot at the middle of the hook line, everything hangs below it, centred in x
+test('the bunting hangs below its pivot (glTF max y near 0, min y below 0, centred in x)', t => {
+  const b = bounds('bunting');
+  if (!b) return t.skip('no bunting export on disk');
+  assert.ok(b.hi[1] > 0 && b.hi[1] < 0.3, `top ${b.hi[1]} (the hooks sit at 0)`);
+  assert.ok(b.lo[1] < -4, `lowest point ${b.lo[1]} (hangs below the pivot)`);
+  assert.ok(Math.abs(b.lo[0] + b.hi[0]) / 2 < 0.05, `x not centred (${b.lo[0]}..${b.hi[0]})`);
+});
+
+// stall cover: the cloth keeps the market stall pivot (centred, floating) and the separate mesh `posts` stands at the stall front post places down to z = 0; the stall sides rack is a freestanding floor prop
+test('the stall cover cloth floats above the stall floor, its posts reach z = 0 and the stall sides rack stands on the floor', t => {
+  let checked = 0;
+  const f = path.join(root, 'assets', 'export', 'env-crown-prop-stall-cover.glb');
+  if (fs.existsSync(f)) {
+    const j = readGlb(f);
+    const posts = j.meshes.filter(m => / posts$/.test(m.name));
+    assert.equal(posts.length, 1, 'one mesh named posts');
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const m of j.meshes) {
+      const l = [Infinity, Infinity, Infinity], h = [-Infinity, -Infinity, -Infinity];
+      for (const p of m.primitives) { const a = j.accessors[p.attributes.POSITION]; for (let k = 0; k < 3; k++) { l[k] = Math.min(l[k], a.min[k]); h[k] = Math.max(h[k], a.max[k]); lo[k] = Math.min(lo[k], a.min[k]); hi[k] = Math.max(hi[k], a.max[k]); } }
+      if (/ posts$/.test(m.name)) assert.ok(Math.abs(l[1]) < 0.02, `posts lowest point ${l[1]} (must reach z = 0)`);
+      else assert.ok(l[1] > 2, `${m.name}: lowest point ${l[1]} (the cloth floats above the stall floor)`);
+    }
+    assert.ok(Math.abs(lo[0] + hi[0]) / 2 < 0.05, `x not centred (${lo[0]}..${hi[0]})`);
+    assert.ok(Math.abs(lo[2] + hi[2]) / 2 < 0.1, `depth not centred on the stall (${lo[2]}..${hi[2]})`);
+    checked++;
+  }
+  const b = bounds('stall-sides');
+  if (b) {
+    assert.ok(Math.abs(b.lo[1]) < 0.02, `stall-sides: lowest point ${b.lo[1]} (floor must be 0)`);
+    assert.ok(Math.abs(b.lo[0] + b.hi[0]) / 2 < 0.05, `stall-sides: x not centred (${b.lo[0]}..${b.hi[0]})`);
+    checked++;
+  }
+  if (!checked) return t.skip('no stall part exports on disk');
 });
 
 function findPython() {

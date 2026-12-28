@@ -149,3 +149,66 @@ def cloth(p, fz, xs, ys, h, cellf, tint=WHITE):
     for i in range(len(xs) - 1):
         for y, s in ((ys[0], -1), (ys[-1], 1)):
             p.poly([P(xs[i], y, h), P(xs[i + 1], y, h), P(xs[i + 1], y, -h), P(xs[i], y, -h)], cellf(i), V((0, s, 0)), tint)
+
+
+def loft(p, rings, cell, tint=WHITE, caps=True):
+    """Closed solid through a list of point rings (equal length, each star-shaped around its middle), outward normals explicit, both ends capped.
+    `cell` may be a list with one cell per band."""
+    rings = [[V(q) for q in r] for r in rings]
+    mid = [sum(r, V((0, 0, 0))) / len(r) for r in rings]
+    n = len(rings[0])
+    for i in range(len(rings) - 1):
+        a, b, m = rings[i], rings[i + 1], (mid[i] + mid[i + 1]) / 2
+        for k in range(n):
+            j = (k + 1) % n
+            q = [a[k], a[j], b[j], b[k]]
+            p.poly(q, cell[i] if isinstance(cell, (list, tuple)) else cell, sum(q, V((0, 0, 0))) / 4 - m, tint)
+    if caps:
+        first, last = (cell[0], cell[-1]) if isinstance(cell, (list, tuple)) else (cell, cell)
+        p.poly(rings[0], first, mid[0] - mid[1], tint)
+        p.poly(rings[-1], last, mid[-1] - mid[-2], tint)
+
+
+def rect_ring(x0, x1, hy, z, c):
+    """Horizontal rectangle x0..x1, -hy..hy at height z with the corners cut by c (8 points), for `loft`."""
+    return [(x0 + c, -hy, z), (x1 - c, -hy, z), (x1, -hy + c, z), (x1, hy - c, z), (x1 - c, hy, z), (x0 + c, hy, z), (x0, hy - c, z), (x0, -hy + c, z)]
+
+
+def round_path(pts, radii, steps=6, closed=False):
+    """2D polyline whose corners are true arcs of the given radii (keep them larger than the bar radius, or a `tube` along it overlaps itself); open paths keep their ends."""
+    out, n = [], len(pts)
+    for i, (q, r) in enumerate(zip(pts, radii)):
+        if not closed and i in (0, n - 1):
+            out.append(q)
+            continue
+        dirs = []
+        for o in (pts[i - 1], pts[(i + 1) % n]):
+            d = math.hypot(o[0] - q[0], o[1] - q[1])
+            dirs.append(((o[0] - q[0]) / d, (o[1] - q[1]) / d))
+        half = math.acos(dirs[0][0] * dirs[1][0] + dirs[0][1] * dirs[1][1]) / 2
+        bis = (dirs[0][0] + dirs[1][0], dirs[0][1] + dirs[1][1])
+        k = r / math.sin(half) / math.hypot(*bis)
+        c = (q[0] + bis[0] * k, q[1] + bis[1] * k)
+        a0, a1 = (math.atan2(q[1] + e[1] * r / math.tan(half) - c[1], q[0] + e[0] * r / math.tan(half) - c[0]) for e in dirs)
+        turn = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
+        out += [(c[0] + r * math.cos(a0 + turn * s / steps), c[1] + r * math.sin(a0 + turn * s / steps)) for s in range(steps + 1)]
+    return out
+
+
+def tube(p, path, r, cell, sides=8, closed=False, tint=WHITE):
+    """Round bar of radius r along a path [(x, z), ...] in the plane y = 0; an open bar gets rounded ends. No inner or coplanar faces."""
+    n, rings = len(path), []
+
+    def ring(c, t, rr):
+        return [(c[0] - t[1] * rr * math.cos(a), rr * math.sin(a), c[1] + t[0] * rr * math.cos(a)) for a in (2 * math.pi * k / sides for k in range(sides))]
+    for i, c in enumerate(path):
+        a, b = (path[i - 1], path[(i + 1) % n]) if closed else (path[max(i - 1, 0)], path[min(i + 1, n - 1)])
+        d = math.hypot(b[0] - a[0], b[1] - a[1])
+        t = ((b[0] - a[0]) / d, (b[1] - a[1]) / d)
+        dome = [(math.sin(f) * r, math.cos(f) * r) for f in (math.radians(75), math.radians(40))]
+        if i == 0 and not closed:
+            rings += [ring((c[0] - t[0] * o, c[1] - t[1] * o), t, rr) for o, rr in dome]
+        rings.append(ring(c, t, r))
+        if i == n - 1 and not closed:
+            rings += [ring((c[0] + t[0] * o, c[1] + t[1] * o), t, rr) for o, rr in reversed(dome)]
+    loft(p, rings + ([rings[0]] if closed else []), cell, tint, caps=not closed)

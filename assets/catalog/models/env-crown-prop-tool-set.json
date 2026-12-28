@@ -1,0 +1,30 @@
+{
+  "id": "env-crown-prop-tool-set",
+  "summary": "Crown tool set: two upright garden tools side by side, a spade with a rounded D-grip and a square shovel with a rounded U-grip, round warm orange-wood handles and pink-grey steel blades with tapering sockets.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "interior",
+    "prop",
+    "shovel",
+    "smith",
+    "spade",
+    "tool",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor or soft ground, leaning area near a wall",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 0.5,
+    "goesWith": [
+      "env-crown-prop-workbench",
+      "env-crown-prop-bucket"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-tool-set.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Refined and reviewed 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the last geometry change; no second human review. Changed: round handles, rounded D-grip and U-grip made of one bar each (no coplanar or self-overlapping faces, the black patches are gone), steel sockets tapering out on the blades, rounder spade tip. Differs from the sheet: flat faceted shading, the U-grip prongs are shorter and the blades are flat plates without a hollow or painted shadow; the pair is very thin in depth (0.4) because the sheet shows two flat tools; they have no stand and are meant to be placed leaning or stuck in ground."
+}

@@ -1160,7 +1160,7 @@ updateRemote.OnClientEvent:Connect(function(update)
 					player.LocaleId
 				) then L("settle.msg." .. update.code)
 				else update.message,
-			update.ok == true and update.code ~= "partial"
+			update.ok == true
 		)
 	end
 end)

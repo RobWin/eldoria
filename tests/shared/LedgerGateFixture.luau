@@ -81,7 +81,7 @@ local function wrapNew(mods: any, ctx: any): any
 		assert(token ~= nil, "seed refused: " .. tostring(code) .. " " .. tostring(reason))
 		assert(store.commit(player, token))
 	end
-	for _, name in { "plan", "planExchange", "planClear", "planEquipment", "layout" } do
+	for _, name in { "plan", "planExchange", "planClear", "planEquipment", "planStash", "layout" } do
 		local run = gate[name]
 		gate[name] = function(player: any, ...: any): ...any
 			gate.join(player)

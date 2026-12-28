@@ -15,7 +15,7 @@ drivers: ["[[FR-005-identify-and-own-equipment]]","[[FR-112-implement-recoverabl
 
 # ADR 0027: Keep every owned item in one ledger
 
-**Status:** Proposed. The direction is the owner's choice (chat, 2026-12-25): player items move straight to the final bookkeeping, and that bookkeeping is the only item authority before saving is enabled. Slices 1 (the pure module) and 2 (the profile envelope holds it) are implemented and tested with Lune only. Slice 3 is implemented: the ledger is the only writable authority for carried and worn items (3b), after a time as a Studio-only shadow (3a, removed). Slice 3b is tested with Lune; its Studio play evidence is still open. Slices 4 and 5 are open. Saves stay OFF.
+**Status:** Proposed. The direction is the owner's choice (chat, 2026-12-25): player items move straight to the final bookkeeping, and that bookkeeping is the only item authority before saving is enabled. Slices 1 (the pure module) and 2 (the profile envelope holds it) are implemented and tested with Lune only. Slice 3 is implemented: the ledger is the only writable authority for carried and worn items (3b), after a time as a Studio-only shadow (3a, removed). Slice 3b is tested with Lune; its Studio play evidence is still open. Slice 4a (the settlement chest) is implemented and tested with Lune only. The rest of slice 4 and slice 5 are open. Saves stay OFF.
 
 ## Context
 
@@ -31,7 +31,7 @@ FR-005, FR-112; QR-001 (conserve items), QR-002 (recover), QR-005 (reject unauth
 
 1. **One record.** `ItemLedger` (`src/shared/Eldoria/ItemLedger.luau`) holds one list of entries for everything a player owns. Every entry has a stable `instanceId`, an item id, a quantity, a `secured` flag and a location: `carried`, `equipped` with a slot, or `stash`. A single unit may carry bounded attributes such as its durability.
 2. **Counts are derived.** `counts(record)` adds up all locations. It is the `Value.counts` of the transaction core, `revision` is its `Value.revision`. Neither is stored a second time.
-3. **Changes are batches.** A list of operations (grant, consume, move, equip, unequip, split, merge) applies together or not at all and raise the revision by one. Places, slots and stack sizes are judged on the end state, so a swap with a full grid or an occupied slot works. There are two limits. 16 operations is the default and the limit of a journaled transaction. A live change that is not journaled may ask for more, at most 256. A longer batch is refused, never cut into parts.
+3. **Changes are batches.** A list of operations (grant, consume, move, equip, unequip, split, merge) applies together or not at all and raise the revision by one. Places, slots and stack sizes are judged on the end state, so a swap with a full grid or an occupied slot works. There are three limits. 16 operations is the default and the limit of a journaled transaction. A live change that is not journaled may ask for more, at most 256. The system itself has a third limit of 2048 (every entry out and every entry in) for a whole stash that arrives or leaves; only the bulk half of `LedgerStore` uses it. A longer batch is refused, never cut into parts.
 4. **`secured` is not a place.** Moving, wearing and splitting keep it, and only entries with an equal flag merge. No operation of slice 1 changes `secured` or attributes.
 5. **Rules are injected.** `GridInventory`, `EquipmentCore` and `ItemRules` stay the only owners of their rules. A rule that fails refuses the batch.
 6. **The ledger has no operation keys, no replay list, no journal and no escrow.** These belong to the transaction core.
@@ -73,11 +73,11 @@ Both are new operations with their own rules. A caller must not imitate them wit
 | `GridOwner`, `InventoryGate` (BB-059) | rules and view of the carried entries, no state (slice 3) |
 | `EquipmentCore` | stays the slot rules |
 | `EquipmentOwner` | rules of the worn entries, no state (slice 3) |
-| Settlement operation list | stays until slice 4 folds it into the journal |
-| `ExpeditionStash`, `GroundBagCore` and its service | custody of owned items moves onto the ledger in slice 4; a bag in the world stays session-only (ADR 0021) |
+| Settlement section | revision, workbench level, capacity and the operation list; no items since slice 4a. The operation list stays until the journal replaces it |
+| `ExpeditionStash`, `GroundBagCore` and its service | custody of owned items moves onto the ledger later in slice 4; a bag in the world stays session-only (ADR 0021) |
 | `InventorySchema` v2 | only a source for the import of old data |
-| Stash instances in the camp record and the envelope | become `stash` entries: the envelope in slice 2, the live paths in slice 4 |
-| `WeaponInstances` records | become entries with attributes in slice 4 |
+| Stash instances in the camp record and the envelope | become `stash` entries: the envelope in slice 2, the live chest in slice 4a |
+| `WeaponInstances` records | stay the owner of the weapon condition until slice 4b, then become attributes of the entries |
 | `ItemRules.Condition` | stays the condition rules; its operation list is not stored |
 
 ## Slices
@@ -100,6 +100,15 @@ Both are new operations with their own rules. A caller must not imitate them wit
      - Instance ids are a GUID of the server plus a counter.
      - `LedgerShadow` is deleted. In Studio the Port compares the slots with the ledger after each changing call, warns `[ledger-parity]` and repairs the slots.
 4. Stash, weapon records, ground bags and the loss of a run move onto the ledger.
+   - **4a, settlement chest (done in code, Lune only; no Studio run).** What lies in the chest are entries with the location `stash`. `SettlementSession` keeps no content; `Settlement` computes capacity, caps and view from the entries.
+     - Deposit, withdraw, a price and taking off the worn pieces for a departure are one plan and one commit each. A refusal moves nothing. The ways to give materials back and the partial results are gone. The operation list of the session still answers a repeated request.
+     - Every change that touches a carried or worn item goes through `InventoryGate`. The gate plans the grid, the session plans the stash entries, and the translator refuses the batch unless both differ by exactly the amount. A whole stack that moves keeps its id and attributes.
+     - The bulk half of `LedgerStore` is a second object that only the Port holds. It takes a whole arrival or empties the chest, and refuses every operation that names or creates a carried or worn entry.
+     - The stash takes at most 896 entries, so 128 stay free for the grid and the slots. The capacity of a player is checked by `Settlement` on the planned chest. An overfull chest stays legal and can only shrink.
+     - An arrival waits until the record exists and its commit succeeds. It is never dropped; it ends with the session, like the chest. If the player leaves for another place first, it travels with its weapon records, stage and workbench level. Three arrivals that the ledger would refuse for ever have a rule: too many units stay in oversized stacks; a full stash folds stacks of one item; an item without a size or stack limit lies in the chest until the catalog is repaired. Items unknown to this version are reported and left out.
+     - When the chest cannot be emptied after a departure, it stays locked, because its content is already on the way.
+   - **4b, weapon records (open).** Durability and rolls become attributes of the entries.
+   - **Remaining (open).** Ground bags, the loss of a run, the reservation mark and `secured`. Stash entries carry `secured = false` for now; the settlement rules treat what lies in the chest as secured.
 5. ProfileStore persistence, the fault matrix, Studio tests approved by the owner. Only then are saves turned on.
 
 No slice may leave two writable item authorities behind.
@@ -112,7 +121,7 @@ No slice may leave two writable item authorities behind.
 
 ## Consequences and limits
 
-- At most 1024 entries, 16 operations per batch by default and 256 for a live change, 1,000,000,000 units per item and 1,310,720 JSON characters per record. The size is half of what the profile limit leaves beside the transaction section. 1024 entries without attributes always fit; attributes share the rest.
+- At most 1024 entries, 16 operations per batch by default, 256 for a live change and 2048 for the bulk half, 1,000,000,000 units per item and 1,310,720 JSON characters per record. The size is half of what the profile limit leaves beside the transaction section. 1024 entries without attributes always fit; attributes share the rest.
 - The caller supplies ids. The ledger refuses an id that is present or was used earlier in the same batch. It cannot know an id that was consumed long ago, so the id source must never repeat one.
 - The ledger does not check who asks, distance, rate or the revision a client saw. The port does.
 - The hash of a transaction binds counts, not instance ids. Before repair or enchant is journaled, its terms must name the entry.
@@ -122,6 +131,6 @@ No slice may leave two writable item authorities behind.
 
 ## Verification
 
-`tests/shared/ItemLedgerCases.luau` runs with the real `GridInventory`, `EquipmentCore`, `ItemRules`, item catalog and transaction core: every operation, refusals that leave the input unchanged, a seeded conservation test, limits, garbage input and a guard that only the store, the translator, the gate and the Port name the module. `tests/shared/LedgerStoreCases.luau` and `tests/shared/LedgerGridOpsCases.luau` cover the store and the translator: seeded play on the real grid; refusals; stale, forgotten and restored plans; and guards that there is one creation, one commit and no second place for an item. `tests/shared/PortBehaviourCases.luau` covers the switch on the real Port with fakes: a recorded play whose answers, counts, cells and worn pieces are equal before and after the switch; faults in the plan, the commit and the slot writes for every change; the life of a record with the real vendor setup of a player; every item in every slot; and the largest batches (61 of 256 operations). `tests/shared/ProfileEnvelopeCases.luau` covers slice 2 with the real ledger: refusals, a seeded import without loss, id collisions, limits and the size of a full profile. No Studio run of slice 3b and no save.
+`tests/shared/ItemLedgerCases.luau` runs with the real `GridInventory`, `EquipmentCore`, `ItemRules`, item catalog and transaction core: every operation, refusals that leave the input unchanged, a seeded conservation test, limits, garbage input and a guard that only the store, the translator, the gate and the Port name the module. `tests/shared/LedgerStoreCases.luau` and `tests/shared/LedgerGridOpsCases.luau` cover the store and the translator: seeded play on the real grid; refusals; stale, forgotten and restored plans; and guards that there is one creation, one commit and no second place for an item. `tests/shared/PortBehaviourCases.luau` covers the switch on the real Port with fakes: a recorded play whose answers, counts, cells and worn pieces are equal before and after the switch; faults in the plan, the commit and the slot writes for every change; the life of a record with the real vendor setup of a player; every item in every slot; and the largest batches (61 of 256 operations). `tests/shared/ProfileEnvelopeCases.luau` covers slice 2 with the real ledger: refusals, a seeded import without loss, id collisions, limits and the size of a full profile. Slice 4a: the same three suites cover the bulk half, the stash batches and their limits (256/257, 896/897, 2048/2049); the `SettlementLedger` cases in `PortBehaviourCases` run the real session and settlement rules on the real Port and store: refused commits, waiting and travelling arrivals, the three special arrivals and a refused clear. `PortMovementCases` runs the journey with the real weapon records. No Studio run of slices 3b and 4a and no save.
 
 [Canonical ADR](https://github.com/RobWin/eldoria/blob/main/docs/adr/0027-keep-every-owned-item-in-one-ledger.md)

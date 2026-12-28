@@ -16,6 +16,9 @@
 	  firstSolidIsTerrain(x, z) -> boolean       nothing solid (canopy, roof) above the terrain
 	  clearBox(centre, size) -> boolean          no collidable part in the axis-aligned box
 	avoid: { { x, z, radius } }
+
+	exit(), lanterns() and sign() place the way home (the Lantern Bridge) with the same probes. Buildings between the
+	start and the bridge are not checked, only the terrain on the way.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -38,6 +41,14 @@ export type Plan = {
 	distance: number,
 }
 
+export type Heading = { x: number, z: number } -- horizontal unit vector
+export type Exit = {
+	position: Vec, -- centre on the highest ground under the deck
+	lowest: number, -- lowest ground under the deck
+	heading: Heading, -- from the start to the bridge
+	distance: number,
+}
+
 local FirstSuccessPlacement = {}
 
 FirstSuccessPlacement.ANGLE_STEPS = 16
@@ -53,6 +64,22 @@ local CHEST_BOX = { x = 5.8, y = 3.6, z = 5.8 } -- the chest turned to any side
 local GUARD_BOX = { x = 3.5, y = 6, z = 3.5 }
 local CART_BOX = { x = 7.5, y = 4, z = 7.5 }
 local CART_SPREAD = 2
+
+-- The Lantern Bridge: 80 to 120 studs from the start, along the heading or turned a little to either side.
+FirstSuccessPlacement.EXIT_DISTANCES = { 100, 90, 110, 80, 120 }
+FirstSuccessPlacement.EXIT_ANGLES = { 0, 10, -10, 20, -20, 30, -30, 45, -45, 60, -60 } -- degrees
+FirstSuccessPlacement.EXIT_HALF_LENGTH = 5
+FirstSuccessPlacement.EXIT_HALF_WIDTH = 3.5
+FirstSuccessPlacement.EXIT_SPREAD = 1.5 -- the ground under the deck is nearly level
+FirstSuccessPlacement.PATH_STEP = 5
+FirstSuccessPlacement.PATH_RISE = 5 -- largest height change per PATH_STEP on the way (45 degrees)
+FirstSuccessPlacement.LANTERN_FIRST = 42 -- behind the chest (at most 36)
+FirstSuccessPlacement.LANTERN_GAP = 14
+FirstSuccessPlacement.LANTERN_SIDE = 5
+local EXIT_BOX = { x = 13, y = 9, z = 13 } -- the deck and its arch turned to any side
+local LANTERN_BOX = { x = 2, y = 5, z = 2 }
+local SIGN_BOX = { x = 5, y = 5, z = 5 }
+local SIGN_SPOTS = { { 10, 7 }, { 10, -7 }, { 13, 8 }, { 13, -8 }, { 7, 7 }, { 7, -7 } } -- ahead, to the side
 
 local function isFinite(n: any): boolean
 	return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge
@@ -224,6 +251,140 @@ function FirstSuccessPlacement.plan(origin: Vec, firstAngle: number, probes: Pro
 				found.angle = angle
 				return found
 			end
+		end
+	end
+	return nil
+end
+
+-- Is the terrain from `origin` to (x, z) passable? Every PATH_STEP studs: land (or water when `wet`) without a cliff.
+local function passable(origin: Vec, x: number, z: number, probes: Probes, wet: boolean): boolean
+	local S = FirstSuccessPlacement
+	local dx, dz = x - origin.x, z - origin.z
+	local steps = math.max(1, math.ceil(math.sqrt(dx * dx + dz * dz) / S.PATH_STEP))
+	local last = probes.terrainAt(origin.x, origin.z)
+	local since = 0
+	for step = 1, steps do
+		since += 1
+		local y = probes.terrainAt(origin.x + dx * step / steps, origin.z + dz * step / steps)
+		if y == nil or not isFinite(y) then
+			if not wet then
+				return false
+			end
+		else
+			if last ~= nil and math.abs(y - last) > S.PATH_RISE * since then
+				return false
+			end
+			last = y
+			since = 0
+		end
+	end
+	return true
+end
+
+local function unit(heading: Heading): Heading?
+	if not (isFinite(heading.x) and isFinite(heading.z)) then
+		return nil
+	end
+	local length = math.sqrt(heading.x * heading.x + heading.z * heading.z)
+	return if length > 1e-6 then { x = heading.x / length, z = heading.z / length } else nil
+end
+
+-- The spot of the Lantern Bridge, or nil. The ground under it is always dry, open and nearly level. First with a dry
+-- way from the start; only when there is none, a way through water counts as well.
+function FirstSuccessPlacement.exit(origin: Vec, heading: Heading, probes: Probes, avoid: { Circle }): Exit?
+	local S = FirstSuccessPlacement
+	local ahead = unit(heading)
+	if ahead == nil or not (isFinite(origin.x) and isFinite(origin.y) and isFinite(origin.z)) then
+		return nil
+	end
+	local hl, hw = S.EXIT_HALF_LENGTH, S.EXIT_HALF_WIDTH
+	local wetChoice: Exit? = nil
+	for _, degrees in ipairs(S.EXIT_ANGLES) do
+		local angle = math.rad(degrees)
+		local ux = ahead.x * math.cos(angle) - ahead.z * math.sin(angle)
+		local uz = ahead.x * math.sin(angle) + ahead.z * math.cos(angle)
+		local footprint = {}
+		for _, sl in ipairs({ -hl, 0, hl }) do
+			for _, sw in ipairs({ -hw, 0, hw }) do
+				table.insert(footprint, { ux * sl - uz * sw, uz * sl + ux * sw })
+			end
+		end
+		for _, distance in ipairs(S.EXIT_DISTANCES) do
+			local x, z = origin.x + ux * distance, origin.z + uz * distance
+			if avoided(x, z, avoid) then
+				continue
+			end
+			local lowest, highest = level(x, z, footprint, probes)
+			if lowest == nil or highest == nil or highest - lowest > S.EXIT_SPREAD then
+				continue
+			end
+			if not probes.clearBox({ x = x, y = highest + 5, z = z }, EXIT_BOX) then
+				continue
+			end
+			local found: Exit = {
+				position = { x = x, y = highest, z = z },
+				lowest = lowest,
+				heading = { x = ux, z = uz },
+				distance = distance,
+			}
+			if passable(origin, x, z, probes, false) then
+				return found
+			end
+			if wetChoice == nil and passable(origin, x, z, probes, true) then
+				wetChoice = found
+			end
+		end
+	end
+	return wetChoice
+end
+
+-- One free spot for something small beside the way: open ground, its box clear.
+local function smallSpot(x: number, z: number, box: Vec, probes: Probes): Vec?
+	local y = level(x, z, { { 0, 0 } }, probes)
+	if y == nil or not probes.clearBox({ x = x, y = y + box.y / 2 + 0.3, z = z }, box) then
+		return nil
+	end
+	return { x = x, y = y, z = z }
+end
+
+-- Ground points of the small lanterns from behind the chest to the bridge, alternating sides; a blocked spot tries
+-- the other side, then is left out.
+function FirstSuccessPlacement.lanterns(origin: Vec, exit: Exit, probes: Probes): { Vec }
+	local S = FirstSuccessPlacement
+	local ux, uz = exit.heading.x, exit.heading.z
+	local list: { Vec } = {}
+	local side = 1
+	for along = S.LANTERN_FIRST, exit.distance - 10, S.LANTERN_GAP do
+		for _, sign in ipairs({ side, -side }) do
+			local offset = sign * S.LANTERN_SIDE
+			local spot = smallSpot(
+				origin.x + ux * along - uz * offset,
+				origin.z + uz * along + ux * offset,
+				LANTERN_BOX,
+				probes
+			)
+			if spot then
+				table.insert(list, spot)
+				break
+			end
+		end
+		side = -side
+	end
+	return list
+end
+
+-- Ground point of the sign: a few studs ahead of the start and beside the way, or nil.
+function FirstSuccessPlacement.sign(origin: Vec, heading: Heading, probes: Probes): Vec?
+	local ahead = unit(heading)
+	if ahead == nil then
+		return nil
+	end
+	for _, offset in ipairs(SIGN_SPOTS) do
+		local x = origin.x + ahead.x * offset[1] - ahead.z * offset[2]
+		local z = origin.z + ahead.z * offset[1] + ahead.x * offset[2]
+		local spot = smallSpot(x, z, SIGN_BOX, probes)
+		if spot and math.abs(spot.y - origin.y) <= 5 then
+			return spot
 		end
 	end
 	return nil
