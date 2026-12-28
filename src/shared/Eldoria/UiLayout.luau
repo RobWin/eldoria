@@ -1495,6 +1495,7 @@ UiLayout.MISSION_OBJECTIVE_TEXT = 18
 UiLayout.MISSION_TITLE_HEIGHT = 22
 UiLayout.MISSION_TITLE_TEXT = 20
 UiLayout.MISSION_DETAIL_TEXT = 13
+UiLayout.MISSION_CARD_NARROW = 260 -- below this width a card shows its title and one wrapped line
 
 export type MissionLayout = {
 	objective: Rect,
@@ -1525,6 +1526,21 @@ function UiLayout.missionLayout(viewW: any, touch: any, rightExtra: any): Missio
 		banner = { x = x, y = top, w = width, h = height },
 		titleHeight = UiLayout.MISSION_TITLE_HEIGHT,
 	}
+end
+
+-- Rows of a mission card (objective and result) inside the full band: a title and two lines. A narrow card has no
+-- room for three rows, so `sub` is nil there and the last line may wrap. y and h are relative to the card.
+export type MissionCard = {
+	title: { y: number, h: number },
+	sub: { y: number, h: number }?,
+	last: { y: number, h: number },
+}
+
+function UiLayout.missionCard(width: any): MissionCard
+	if finite(width) and (width :: number) >= UiLayout.MISSION_CARD_NARROW then
+		return { title = { y = 1, h = 20 }, sub = { y = 21, h = 15 }, last = { y = 36, h = 15 } }
+	end
+	return { title = { y = 1, h = 25 }, sub = nil, last = { y = 26, h = 25 } }
 end
 
 return UiLayout

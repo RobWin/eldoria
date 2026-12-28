@@ -1,0 +1,137 @@
+{
+  "id": "env-crown-prop-wall-lantern",
+  "category": "environment",
+  "description": "Crown wall lantern: wooden wall post with a rounded head on two pegs, a round metal arm with a ball end and a curved brace, and a square flared lantern with a hipped roof hanging from it; its panes have orange rims around a glowing core (separate Neon mesh).",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
+  "dimensions": [
+    1.54,
+    3.75,
+    4.4
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "on the back face against the wall (y = 0 in Blender, glTF min z = 0), x = 0 in the middle, z = 0 is the lowest point; front = -Y in Blender (glTF +Z), away from the wall",
+  "front": "-Y in Blender (+Z in glTF): the arm with the hanging lantern points away from the wall; the wall pegs are at the back; static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "wall-lantern",
+      "role": "prop",
+      "triangles": 1896,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        1.54,
+        3.75,
+        4.4
+      ]
+    },
+    {
+      "name": "lantern-glow",
+      "role": "glow",
+      "triangles": 8,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | glow lantern_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        1.2,
+        1.2,
+        0.75
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-prop-wall-lantern-collision.glb",
+    "proxies": [
+      {
+        "name": "COL post",
+        "module": "wall-lantern",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL arm",
+        "module": "wall-lantern",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL lamp",
+        "module": "wall-lantern",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "three Box proxies: wall post (0.72 x 0.81 x 3.65), arm (0.62 x 2.7 x 0.62) and lantern (1.54 x 1.54 x 2.75); the brace does not collide; the mesh lantern-glow is Neon only, a light source has to be added in Studio"
+  },
+  "materials": [
+    "Crown | flat colour",
+    "Crown | glow lantern_Neon"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-prop-wall-lantern.blend",
+  "generator": "tools/gen/crown_props.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - built, not uploaded, not placed; no approval of the design is recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.",
+  "subcategory": "prop",
+  "realm": "human",
+  "targetSizeStuds": [
+    1.55,
+    3.8,
+    4.4
+  ],
+  "colour": {
+    "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [
+      "lantern-glow"
+    ],
+    "palette": [
+      "cp ember hot",
+      "cp fire",
+      "cp lamp",
+      "cp lamp light",
+      "cp lamp warm",
+      "cp wood",
+      "cp wood light",
+      "sky"
+    ],
+    "studioStatus": "built, not uploaded, not placed; never opened in Studio (import colour and collision proxies untested)"
+  },
+  "exportVertexColor": true,
+  "group": "props",
+  "reviewStatus": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)"
+}

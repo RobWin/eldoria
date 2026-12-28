@@ -1,0 +1,31 @@
+{
+  "id": "env-crown-prop-stall-cover",
+  "summary": "Crown stall cover: red and white striped two-slope market cloth (five stripes) with a scalloped front edge, fitted to the market stall posts and rafters and replacing its blue awning, plus two front posts with a brace each in the separate mesh `posts` (omit it when used on the stall).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "awning",
+    "cloth",
+    "cover",
+    "crown",
+    "market",
+    "outdoor",
+    "posts",
+    "prop",
+    "red",
+    "stall",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "cloth on the market stall: same pivot as env-crown-prop-market-stall, replaces its awning mesh (hide or omit that mesh); omit the mesh posts when used on the stall, use it with the posts alone on the floor at the stall front post places",
+    "clearanceStuds": 0.5,
+    "goesWith": [
+      "env-crown-prop-market-stall"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-stall-cover.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Reworked 2026-12-28 to the owner's sheet drawing: scalloped front edge (one scallop per stripe) and two front posts with a brace each in the separate mesh `posts`, which stands at the stall's front post places (x +-4.2, y -2.3) and reaches z = 0 in the stall frame; the cloth keeps the stall pivot and fit and floats. Review 2026-12-28 (stall rework agent): the new front, side, rear and three-quarter renders, the compare image with the sheet drawing and the with-stall render were opened after the last geometry change. Differs from the sheet: the sheet shows a single-slope roof, the kept cloth has the market stall's two-slope roof (same _awning_z surface; fit to the stall posts measured in docs/CROWN-PROPS.md, gaps 0.041 and 0.005 above the post tops); the sheet's bracket is on the side face, here the braces run from each post up and back under the cloth; stripes are flat colour (five, red at both ends)."
+}

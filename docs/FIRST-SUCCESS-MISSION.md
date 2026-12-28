@@ -13,7 +13,7 @@ With the mission off, `FirstSuccessWorld.start` returns an inert handle.
    other encounters avoid them; `close` releases them.
 2. Without waiting for figures the cart and the chest are built 30 to 36 studs from the start (the chest locked through
    `CampGuards.hold`, bound to its owner and to a finished UserId via `LootContainerService.attach`). Only then a short wait
-   for the bandit figures (at most `FIGURE_WAIT_SECONDS`); after it the closed check and the character check run again, and
+   for the bandit figures (the Robelior human kit in a dark brown outfit; at most `FIGURE_WAIT_SECONDS`); after it the closed check and the character check run again, and
    the weak bandit guard (sentry, 30 health) is made. Chest prompt texts come from `Loc` (`mission.first.chest_*`, German
    and English by the player's `LocaleId`); the reward item name and general popups are unchanged.
 3. The guard is gone when it dies, is removed, or `FirstSuccessGuardWatch` finds it a husk (check once per second, per
@@ -21,15 +21,36 @@ With the mission off, `FirstSuccessWorld.start` returns an inert handle.
    below `FallenPartsDestroyHeight`); it is destroyed. A guard with `Health <= 0` that is not yet marked `Dead` is left to
    `makeEnemy`'s Died handler (loot first, `Dead` last). The chest unlocks exactly once (`FirstSuccessRules.guardGone`).
 4. Opening the chest gives the fixed reward (`LeatherCap`, no roll, no refill). The step attribute `EldoriaMissionStep`
-   ("guard" | "chest" | "done") is what the client reads.
+   ("guard" | "chest" | "exit" | "exit_far") is what the client reads; after the loot it is "exit" when the Lantern
+   Bridge stands, else "exit_far".
    Order in the looted path (after a successful grant, `onEmptied`): first `FirstSuccessRules.finishUser` marks the
    `UserId` finished whatever the encounter id (it writes only the finished set, no entry for a departed player; the
    chest's `allowed` refuses a finished UserId, so an abandoned encounter's chest cannot pay twice), then
-   `rules.looted`, the lid and the removal timer, and LAST `equipArrived(player, "head", "LeatherCap")` inside a pcall,
+   `rules.looted`, the way home (see "Lantern Bridge"), the lid and the removal timer, and LAST `equipArrived(player, "head", "LeatherCap")` inside a pcall,
    only while the encounter is open. It fills an empty slot only, never swaps a worn piece, and a refusal changes
    nothing. A refused grant never reaches `onEmptied`, so the mission stays repeatable.
 5. Run end, death or leaving removes everything of the encounter and re-arms an unfinished mission.
    A finished mission is remembered by `UserId` for the server session; unfinished state is per player object.
+
+## Lantern Bridge (the way home)
+
+- Built after the loot from code-only parts in the encounter folder: a low deck with two arches, four lanterns, a name
+  billboard, one ProximityPrompt and small lanterns beside the way from behind the chest. Everything goes with `close`
+  (run end, death, leaving, shutdown).
+- Place: `FirstSuccessPlacement.exit`, 80 to 120 studs from the start along the look of the Start marker (old
+  placement: past the chest, away from the start), turned by at most 60 degrees. The ground is dry, open and nearly
+  level, the box is clear, the `avoid()` circles are respected and its own circle is reserved. The terrain on the way has
+  no cliff; a dry way is preferred, a way through water is taken only when there is no dry one. No spot: no bridge,
+  step "exit_far", the normal extraction points stay the target.
+- Extraction stays the one system of `ExpeditionWorld`/`RunController`. `bind` hands the mission the common request, the
+  prompt calls it. The range check accepts the global points or `extractPoint(player)` of that player (`MissionPoint`,
+  pcall; a throw means no point), so nobody else can extract there: the prompt ignores everyone but the owner, without a message. `ExpeditionExtractPoints` of the owner contains the
+  point while the bridge stands, so the run display and the map lead there.
+- `onRunEnded(player, outcome, lots)`: only for "extracted", after the loot in this run, and only when the granted lots
+  contain the `LeatherCap`, the player attribute `EldoriaMissionResult` is set (cleared at the next run start). The cap
+  is worn, but the lots contain it: `RunController` adds every worn piece to the granted loot.
+- A sign near the start ("Bandit at the cart. Follow the lanterns home.") is built with the chest when there is room.
+  Sign, label and prompt texts use the owner's `LocaleId`; other players see the same text.
 
 ## Test
 
@@ -39,7 +60,9 @@ run, kill the bandit, open the chest.
 
 ## Client layout
 
-Objective line and "Erfolg!" banner sit in the free band `UiLayout.RUN_PANEL_TOP` (52 px high, toasts start below it at
+The objective card (objective, sub-line, hint for mouse, touch or gamepad by `PreferredInput`), the "Erfolg!" banner
+(6 s after the loot) and the result card (20 s: "Extracted: Leather Cap", "Return to hub pending", the next goal) are
+shown one at a time. `UiLayout.missionCard` gives the rows; below 260 px width the middle line is left out. They sit in the free band `UiLayout.RUN_PANEL_TOP` (52 px high, toasts start below it at
 122). Text wraps and scales down inside its box (`TextScaled` with size constraints). On touch devices
 `UiLayout.missionLayout` (pure, tested) keeps 206 px plus an 8 px gap clear at the right for the run chip, which uses
 `DeviceSafeInsets` while this GUI uses the default insets; the client passes a zero right offset, which only reserves
@@ -81,6 +104,10 @@ starts only after the run began and the atmosphere base exists, so RegionAtmosph
 sample values.
 
 ## Unverified
+
+The Lantern Bridge, the lanterns, the sign, the result card and the hints have not run in Studio: where the bridge lands in
+the sample area (pond and waterfall ahead), whether buildings or client-only trees block the way (only terrain is checked
+there), the look, and the extraction with a real character are open.
 
 Studio has not run the sample area, the server move or the sample mood: only the unit tests (`FirstSuccessCases`,
 fake probes, a float32 fake for the mood) and source pins ran. The client layout (cut-off, phone chip clearance), the

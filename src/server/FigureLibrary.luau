@@ -24,7 +24,7 @@
 	                                                 -- choice: LookData.kitChoice,
 	                                                 -- its body picks the kit
 	  FigureLibrary.mix(kitManifest, unit)           -- random allowed kit choice; unit(n) in [0, 1) per slot (pure)
-	  FigureLibrary.enemyModel(template, unit)       -- new unparented mixed figure of ENEMY_KITS; nil: use the
+	  FigureLibrary.enemyModel(template, unit)       -- new unparented figure of ENEMY_KITS; nil: use the
 	                                                 -- CreatureFactory model
 
 	A preset that is not loaded leaves the enemy with its CreatureFactory model. Studio behaviour is UNVERIFIED.
@@ -55,8 +55,8 @@ FigureLibrary.PLAYER_RACES = { Elf = { "elf_m", "elf_f" }, Orc = { "orc" } } :: 
 export type Kit = { manifest: string, assetId: number, knightManifest: string?, knightAssetId: number? }
 -- Uploaded assets of the Robelior male human (base body with faces/hair/beards, and the knight pieces). 0 = not
 -- uploaded: the kit is skipped at once, no load, and Human_m (then the legacy body) is worn.
-FigureLibrary.ROBELIOR_BASE_ASSET_ID = 121531509350423
-FigureLibrary.ROBELIOR_KNIGHT_ASSET_ID = 120238810024187
+FigureLibrary.ROBELIOR_BASE_ASSET_ID = 125711025222852
+FigureLibrary.ROBELIOR_KNIGHT_ASSET_ID = 101360452151432
 local ROBELIOR = "Human_m_robelior"
 -- Player races dressed from separately chosen parts.
 FigureLibrary.KITS = {
@@ -76,10 +76,12 @@ FigureLibrary.RACE_KITS = {
 	Dwarf = { default = "Dwarf" },
 	Human = { m = "Human_m", f = "Human_f" },
 } :: { [string]: { [string]: string } }
--- Enemy types (config.Template) that get a randomly mixed figure. Apart from KITS, which lists player races.
+-- Enemy types (config.Template) whose figure is built from a kit of KITS, without an asset of their own. outfit: the
+-- one they all wear; outfitTint: RGB multiplied into the outfit layers only, so that a bandit is no lion knight.
+export type EnemyKit = { kit: string, label: string, outfit: string, outfitTint: { number } }
 FigureLibrary.ENEMY_KITS = {
-	Bandit = { manifest = "KitManifestBandit", assetId = 121604607545293 },
-} :: { [string]: Kit }
+	Bandit = { kit = ROBELIOR, label = "Bandit", outfit = "knight_lion", outfitTint = { 112, 78, 52 } },
+} :: { [string]: EnemyKit }
 -- spawnModel also takes these.
 local RACE_GROUPS: { [string]: { string } } = { elf = { "elf_m", "elf_f" } }
 
@@ -127,7 +129,6 @@ local JOINTS = {
 local manifest: any = nil
 local built: { [string]: any } = {} -- [presetId] = published template
 local kits: { [string]: any } = {} -- [KITS id] = { manifest, library, turn }, only complete ones
-local enemyKits: { [string]: any } = {} -- [template], same shape
 local started = false
 local pending: { [string]: number } = {} -- [template] = assets that have neither loaded nor failed
 for _, entry in FigureLibrary.RACES do
@@ -137,7 +138,7 @@ for id in FigureLibrary.KITS do
 	pending["kit_" .. id] = 1 -- so that librarySettled and awaitSettled include the kit
 end
 for template in FigureLibrary.ENEMY_KITS do
-	pending[template] = (pending[template] or 0) + 1 -- spawners ask settled(template)
+	pending[template] = (pending[template] or 0) + 1 -- spawners ask settled(template); settled with its kit
 end
 
 local function getManifest(): any
@@ -804,20 +805,40 @@ function FigureLibrary.mix(kitData: any, unit: (number) -> number): any
 	return choice
 end
 
+-- The person of one enemy: face, beard, hairstyle and skin tone from the options of the manifest, the hair colour from
+-- its presets, each with the roll numbers of mix(). The clothes are fixed: this outfit and nothing else.
+local function enemyChoice(kitData: any, outfit: string, unit: (number) -> number): any
+	local choice: any =
+		{ headgear = "none", outfit = outfit, legs = "none", shins = "none", footwear = "none" }
+	for _, name in { "face", "beard", "hairstyle" } do
+		choice[name] = pick(kitData.slots[name].order, unit(table.find(MIX_SLOTS, name) :: number))
+	end
+	choice.skinTone = pick(sortedKeys(kitData.skinTones), unit(#MIX_SLOTS + 1))
+	choice.hair = pick(kitData.presets, unit(#MIX_SLOTS + 2)).hair
+	choice.hairSide = choice.hair
+	return choice
+end
+
 -- Built per spawn and never kept: the caller owns the model, only the mesh library of the kit stays in memory.
 function FigureLibrary.enemyModel(template: any, unit: (number) -> number): any
-	local kit = enemyKits[template]
+	local entry = FigureLibrary.ENEMY_KITS[template]
+	local kit = entry and kits[entry.kit]
 	if not kit then
 		return nil
 	end
 	local ok, result = pcall(function()
-		local plan = kitRules().plan(kit.manifest, FigureLibrary.mix(kit.manifest, unit))
-		local model, parts = buildRig(template, kit.manifest.label, kit.manifest.body, plan.hipHeight)
+		local plan = kitRules().plan(kit.manifest, enemyChoice(kit.manifest, entry.outfit, unit))
+		local model, parts = buildRig(template, entry.label, kit.manifest.body, plan.hipHeight)
 		for _, layer in plan.layers do
 			local source = kit.library:FindFirstChild(layer.key)
 			local mesh = addMesh(source, parts[layer.part], vec(layer.offset), vec(layer.size), kit.turn)
 			mesh.Name = "Skin_" .. layer.key
-			mesh.Color = Color3.fromRGB(layer.rgb[1], layer.rgb[2], layer.rgb[3])
+			local rgb = layer.rgb
+			if layer.slot == "outfit" then
+				local tint = entry.outfitTint
+				rgb = { rgb[1] * tint[1] / 255, rgb[2] * tint[2] / 255, rgb[3] * tint[3] / 255 }
+			end
+			mesh.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
 		end
 		return model
 	end)
@@ -918,7 +939,7 @@ function FigureLibrary.start(overrides: any?)
 			settle(entry.template)
 		end)
 	end
-	local function startKit(id: string, entry: Kit, store: { [string]: any }, pendingKey: string)
+	local function startKit(id: string, entry: Kit)
 		deps.spawn(function()
 			local ok, err = pcall(function()
 				local kitData = require((script :: any).Parent[entry.manifest]) :: any
@@ -936,15 +957,16 @@ function FigureLibrary.start(overrides: any?)
 				local complete, kit = pcall(buildKit, id, kitData, asset)
 				asset:Destroy()
 				assert(complete, kit)
-				store[id] = kit
+				kits[id] = kit
 			end)
 			if not ok then
 				deps.warn(`[Eldoria] kit of {id} not built: {err}`)
 			end
-			settle(pendingKey)
+			settle("kit_" .. id)
 		end)
 	end
-	-- Two assets, loaded in parallel; built only when both loaded. Id 0: not uploaded, settled at once.
+	-- Two assets, loaded in parallel; built only when both loaded. Id 0: not uploaded, settled at once. However it ends,
+	-- the enemy types that wear this kit are settled with it.
 	local function startRobelior(id: string, entry: Kit)
 		deps.spawn(function()
 			local ok, err = pcall(function()
@@ -1008,17 +1030,19 @@ function FigureLibrary.start(overrides: any?)
 				deps.warn(`[Eldoria] kit of {id} not built: {err}`)
 			end
 			settle("kit_" .. id)
+			for template, enemy in FigureLibrary.ENEMY_KITS do
+				if enemy.kit == id then
+					settle(template)
+				end
+			end
 		end)
 	end
 	for id, entry in FigureLibrary.KITS do
 		if entry.knightAssetId ~= nil then
 			startRobelior(id, entry)
 		else
-			startKit(id, entry, kits, "kit_" .. id)
+			startKit(id, entry)
 		end
-	end
-	for template, entry in FigureLibrary.ENEMY_KITS do
-		startKit(template, entry, enemyKits, template)
 	end
 end
 

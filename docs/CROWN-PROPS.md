@@ -1,11 +1,11 @@
 # Crown props (env-crown-prop-*)
 
-Twelve toy-style village and interior props for the Crown (human) realm, built from code in the flat-colour style of the Crown townhouse (docs/CROWN-KIT.md): no texture,
+Thirty-two toy-style props (twelve village and interior props, uploaded and placed, plus twenty props built only: eight interior props, four village props, market table, rope, wall lantern and banner, and pennant, bunting, stall cover and stall sides) for the Crown (human) realm, built from code in the flat-colour style of the Crown townhouse (docs/CROWN-KIT.md): no texture,
 colour = vertex attribute `Col` (COLOR_0), material "Crown | flat colour". Style reference is the owner's private design sheet (rows "Markt & Handel", "Dekoration & Innenausstattung",
 "Stadt-Dekoration & Kleinteile"); nothing of it is copied, traced or stored in the repository.
 
 These are intended replacements for the older `env-furniture-human-*`, `env-surprise-hum-*` (cottage bed, table, hearth, old well) and town kit (`env-townkit-*`) items once the owner approves.
-Nothing is removed or changed in those; the new ids sit beside them. There are two groups with different status:
+Nothing is removed or changed in those; the new ids sit beside them. There are three groups with different status (the eight interior props are described in "The eight interior props (built only)", the four village props in "The four village props (built only)", the next four in "Market table, rope, wall lantern and banner (built only)", the last four in "Pennant, bunting, stall cover and stall sides (built only)"):
 
 - **Added later** (2026-12-27): handcart, street-lantern, crate-stack, goods-crate, grain-sack. Uploaded 2026-12-27 (moderation Approved) and placed in the Vier Reiche draft v141, not published; checked on screenshots only, no walk test. See "The five later props" below.
 - **First seven**: bed, table, chair, fireplace, barrel, market-stall, well, placed in draft v137 (fireplace changed in v141, see Placement). The rest of this paragraph is about these seven.
@@ -13,7 +13,7 @@ Nothing is removed or changed in those; the new ids sit beside them. There are t
 Status of the seven: uploaded 2026-12-27 by the owner account 12232298137 (all moderation Approved; Model ids in assets/catalog/roblox-model-ids-crown.md and the sidecars), then placed the same day in the Vier Reiche draft (see Placement), not published. In Studio the sizes match the specs, the meshes import grey and unanchored (set MeshPart.Color white, anchor; fire-glow Neon) and the front faces -Z. The uploaded assets contain no collision (the collision GLBs were not uploaded); an earlier walk test with hand-built stand-in parts (not stored in the repo), in a blank local test place only, stopped the character at fireplace, barrel and well and let it climb onto bed, table and chair. In the draft the collision is hand-set invisible stand-in Parts; the spec collision proxies themselves are untested. No walk test in Vier Reiche. No approval of the design is recorded. A rebuild with changed geometry needs a new upload.
 
 ```
-blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_props.py -- --replace --only handcart,grain-sack      # always name the props: without --only all twelve .blend files and specs are rewritten
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_props.py -- --replace --only handcart,grain-sack      # always name the props: without --only all thirty-two .blend files and specs are rewritten
 node tools/assets.mjs prepare env-crown-prop-<name>          # GLB with COLOR_0 (its own renders are plain white: the colour lives in Col)
 node tools/scrub-blend-paths.mjs                             # after saving .blend files
 py -I tools/gen/crown_props_defs.py --check                  # fireplace fits the townhouse main room
@@ -22,10 +22,10 @@ blender --background --factory-startup --python-exit-code 1 --python tools/gen/c
 node --test tests/crown-props.test.mjs
 ```
 
-Files: `crown_props.py` (build, spec and sidecar), `crown_props_items.py` (the twelve builders), `crown_props_pal.py` (palette, registers the `cp ` keys in `crown_kit_geo.LIN` and `EG.CELL` at import), `crown_props_geo.py`
+Files: `crown_props.py` (build, spec and sidecar), `crown_props_items.py` (the thirty-two builders), `crown_props_pal.py` (palette, registers the `cp ` keys in `crown_kit_geo.LIN` and `EG.CELL` at import), `crown_props_geo.py`
 (chamfered box `bb`, revolve `rev`, cloth sheet `cloth`), `crown_props_defs.py` (item table, plan fit, bpy-free), `crown_props_preview.py`. `crown_kit*.py` are only imported, never edited.
 
-Pivot: middle of the footprint on the floor (lowest point z = 0), front = -Y (glTF +Z); what the front shows is in the spec (`FRONT` for the seven, `FRONTS` for the five, in `crown_props_defs.py`). Specs: `assets/specs/<id>.json` (pivot, front, collision proxies and note); sidecars `assets/catalog/models/<id>.json`.
+Pivot: middle of the footprint on the floor (lowest point z = 0), front = -Y (glTF +Z); the wall props listed in `PIVOTS` in `crown_props_defs.py` have their pivot on the back face instead (see "Market table, rope, wall lantern and banner"); what the front shows is in the spec (`FRONT` for the seven, `FRONTS` for the five, in `crown_props_defs.py`). Specs: `assets/specs/<id>.json` (pivot, front, collision proxies and note); sidecars `assets/catalog/models/<id>.json`.
 
 | Id | Target w x d x h (studs) | Built w x d x h | Triangles | Collision |
 | --- | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ Pivot: middle of the footprint on the floor (lowest point z = 0), front = -Y (gl
 
 The targets and the 8 percent tolerance are asserted by the test. The targets are the original brief adjusted to the design sheet on 2026-12-27 (fireplace 8.4 x 4 x 7.2, wide and low, market stall height 7.8 for the lower canopy, well ring diameter about 0.9 of its height, table 6 x 4 x 2.8, chair 2.4 x 2.4 x 4.1, barrel 2.8 x 2.8 x 3.1); the barrel's bulge reaches radius 1.40, so the hoops stay inside it.
 
-Fireplace in the townhouse: footprint x -0.7..7.7, y 12..16 against the back wall (where the old hearth stands), top z 7.7 below the ceiling beams (14.2); checked by `crown_props_defs.py --check` (which also compares the status and front strings of all twelve specs with `crown_props_defs.py`, the single source for `MODEL_IDS`, `approval()`, `review_status()`, `front()` and `studio_status()`; a prop is in the uploaded group exactly when it has an entry in `MODEL_IDS`).
+Fireplace in the townhouse: footprint x -0.7..7.7, y 12..16 against the back wall (where the old hearth stands), top z 7.7 below the ceiling beams (14.2); checked by `crown_props_defs.py --check` (which also compares the status and front and pivot strings of all thirty-two specs with `crown_props_defs.py`, the single source for `MODEL_IDS`, `approval()`, `review_status()`, `front()` and `studio_status()`; a prop is in the uploaded group exactly when it has an entry in `MODEL_IDS`).
 
 ## The five later props
 
@@ -65,9 +65,75 @@ Overlap with older assets. Nothing is removed or replaced; the older ones stay v
 | crate-stack | `env-surprise-hum-crate-stack` (7.2 x 4.0 x 4.7, uploaded) | that one is a loot container variant with sacks; the new one is not and must not replace it as a container |
 | goods-crate | `env-furniture-human-crate` (1.8 x 1.8 x 1.8) | that one has a hinged lid and is openable; the new one is an open display crate |
 
+## The eight interior props (built only)
+
+Added 2026-12-27 and 2026-12-28 from single drawings of the rows "Dekoration & Innenausstattung" (shelf, bookcase, barrel rack, bench, oven) and "Stadt-Dekoration & Kleinteile" (workbench, tool set, bucket). Built only: not uploaded, not placed, never opened in Studio, no Roblox ids; their specs and sidecars say so and the test asserts it. Sizes in studs, front -Y.
+
+| Id | Sheet drawing | Front (-Y) | Target w x d x h (studs) | Built w x d x h | Triangles | Collision |
+| --- | --- | --- | --- | --- | --- | --- |
+| `env-crown-prop-shelf` | Regal | open shelf side, closed back at +Y | 3.4 x 1.5 x 3.8 | 3.4 x 1.5 x 3.8 | 1832 (shelf 440, goods 1392) | Box (compartments filled) |
+| `env-crown-prop-bookcase` | Bücherregal | open side with the books, closed back at +Y | 3.8 x 1.6 x 4.6 | 3.84 x 1.64 x 4.6 | 1276 (bookcase 528, books 748) | Box (rows filled) |
+| `env-crown-prop-barrel-rack` | Lagerregal (Fässer) | open side with the barrel ends, posts and rails at the back | 5.4 x 2.8 x 5.2 | 5.4 x 2.8 x 5.2 | 3432 (rack 616, barrels-upper 1408, barrels-lower 1408) | 2 Box (one per tier, barrels filled) |
+| `env-crown-prop-bench` | Bank | long seat side, leg pairs at -X and +X | 6.4 x 1.9 x 2.1 | 6.4 x 1.9 x 2.1 | 352 | Box top + 4 Box legs |
+| `env-crown-prop-oven` | Ofen (Backofen) | arched opening with the voussoir ring above the low lower alcove, chimney at the back | 7 x 5 x 6.4 | 6.96 x 4.96 x 6.4 | 4397 (stone 616, stone-dome 1165, fire 2600, fire-glow 16) | 3 Box (base, dome, chimney); no collision for fire (upper flames, embers of the lower alcove) and fire-glow (plane behind the upper flames) |
+| `env-crown-prop-workbench` | Werkbank (Schmied) | long side with the shelf rail and the toolbox on the floor, anvil at -X, tongs at the back right | 7 x 3.9 x 4.85 | 7 x 3.94 x 4.85 | 1168 | Box top, 4 Box legs, Box anvil (foot, waist and face; horn and heel not boxed) |
+| `env-crown-prop-tool-set` | Werkzeug-Set (Variante) | broad side, D-grip spade at -X and U-grip shovel at +X, upright on their blades | 3.2 x 0.4 x 5.8 | 3.33 x 0.4 x 5.8 | 968 | 2 thin Box (one per tool) |
+| `env-crown-prop-bucket` | Eimer | round bucket, ear staves at -X and +X, no functional front | 2.4 x 2.4 x 2.45 | 2.43 x 2.43 x 2.44 | 664 | 12-gon Hull |
+
+Refined 2026-12-28 (building agent): oven (embers with depth in the lower alcove, in the vertex-coloured mesh `fire`, instead of a flat yellow plane in `fire-glow`), workbench (anvil with tapered horn, heel, waist and dark splayed foot) and tool set (rounded D-grip and U-grip, steel sockets, no black patches). I opened the front, side, rear and three-quarter render and the compare image of each after the last geometry change. No second human review; remaining differences to the sheet are in the sidecar notes.
+
+## The four village props (built only)
+
+Added 2026-12-28 from single drawings of the row "Stadt-Dekoration & Kleinteile". Built only: not uploaded, not placed, never opened in Studio, no Roblox ids; decoration only (the notice board has no quest function although the sheet labels it "Quest"). The shop sign ("Ladenschild (Variante)") is drawn free-standing on two posts, not wall-bracketed, so it was built. Sizes in studs, front -Y, pivot in the middle of the footprint on the floor.
+
+| Id | Sheet drawing | Front (-Y) | Target w x d x h (studs) | Built w x d x h | Triangles | Collision |
+| --- | --- | --- | --- | --- | --- | --- |
+| `env-crown-prop-signpost` | Wegweiser (Schild) | board side, arrow pointing to +X | 3.9 x 0.87 x 6.4 | 3.9 x 0.87 x 6.4 | 288 | Box post, Box boards |
+| `env-crown-prop-shop-sign` | Ladenschild (Variante) | sign side with the relief beer mug | 5 x 0.8 x 5.3 | 5.0 x 0.804 x 5.3 | 1072 | 2 Box posts, Box board |
+| `env-crown-prop-notice-board` | Anschlagtafel (Quest) | board side with the eight notes | 6.3 x 0.9 x 5 | 6.138 x 0.9 x 4.962 | 1280 | 2 Box posts, Box board |
+| `env-crown-prop-hay-bales` | Heuballen | long side of the two-layer stack, two large bales below and two smaller ones on top | 5.7 x 3.6 x 3.4 | 5.7 x 3.6 x 3.4 | 1472 | 2 Box (one per layer) |
+
+Reshaped 2026-12-28 (building agent): the hay bales follow the sheet drawing now (two layers of bright yellow blocks, bindings as grooves in the same hue) instead of a pyramid with twine bands. I opened the front, side, rear and three-quarter render and the compare image after the last geometry change. No second human review; remaining differences to the sheet are in the sidecar notes.
+
+Overlap with older assets. Nothing is removed or replaced; the older ones stay valid until the owner decides:
+
+| New | Older asset | Difference |
+| --- | --- | --- |
+| signpost | `ENV-109` (Greenvale signpost with three arms, 6.8 x 5.7 x 10.1) | larger Greenvale kit piece with three arms; the new one is a small two-board post in the Crown style |
+| shop-sign | `env-townkit-sign-hanging` (hanging tavern sign on an oak bracket, wall plane at y = 0) | that one is wall-mounted on a bracket; the new one is a free-standing frame with a relief mug |
+| hay-bales | `env-woodhouse-hay-bale` (3.7 x 2.2 x 2.0) and `env-woodhouse-hay-bales` (five bales with loose straw) | poor-farm kit, textured, other proportions; the new one is a compact toy-style stack of four bright yellow bales in two layers |
+
+## Market table, rope, wall lantern and banner (built only)
+
+Added 2026-12-28 from single drawings of the rows "Markt & Handel" (market table) and "Stadt-Dekoration & Kleinteile" (rope, wall lantern, banner). Built only: not uploaded, not placed, never opened in Studio, no Roblox ids. Sizes in studs, front -Y.
+
+| Id | Sheet drawing | Front (-Y) | Target w x d x h (studs) | Built w x d x h | Triangles | Collision |
+| --- | --- | --- | --- | --- | --- | --- |
+| `env-crown-prop-market-table` | Tisch (Markt) | long side, pointed cloth end left of the middle | 6 x 3.7 x 2.55 | 6 x 3.68 x 2.55 | 558 (market-table 396, cloth 162) | Box top + 4 Box legs |
+| `env-crown-prop-rope` | Seil | cut outer rope end from the right, no functional front | 2.9 x 2.9 x 1.2 | 2.811 x 2.839 x 1.194 | 2764 (rope-coil 2282, rope-end 482) | 12-gon Hull (hole filled) |
+| `env-crown-prop-wall-lantern` | Wandlaterne (gebogen) | arm with the lantern away from the wall | 1.55 x 3.8 x 4.4 | 1.54 x 3.75 x 4.4 | 1904 (wall-lantern 1896, lantern-glow 8) | 3 Box (post, arm, lantern) |
+| `env-crown-prop-banner` | Banner (Crownguard) | cloth side with the lion head, wall batten at -X | 5.5 x 0.9 x 6.5 | 5.52 x 0.885 x 6.495 | 1202 (banner 644, banner-cloth 558) | 1 thin Box |
+
+Pivot of wall props: `PIVOTS` in `crown_props_defs.py` names the props whose pivot is not the middle of the footprint; `pivot(name)` writes the text into the spec and `--check` compares it. Wall lantern and banner: back face on the wall (y = 0, glTF min z = 0), x = 0 in the middle, z = 0 at the lowest point, so the pivot is set on the wall surface at the height of the lowest point. Their builders return `waive` ("origin off ground centre"), which `build()` passes on as `eldoria_waive` for the asset check; only the wall lantern needs it (its centre is more than 0.25 m from the pivot). The test checks both pivots in the exported GLB when it is on disk.
+
+The wall lantern has two meshes: `wall-lantern` (wood, metal and the orange rims of the panes, vertex colours) and `lantern-glow` (only the Neon core of each pane). It has no light source; one has to be added in Studio. The banner cloth is rigid.
+
+Review 2026-12-28 (building agent): I opened the front, side, rear and three-quarter render and the compare image of each after its last geometry change. No second human review; remaining differences to the sheet are in the sidecar notes.
+
+Overlap with older assets. Nothing is removed or replaced; the older ones stay valid until the owner decides:
+
+| New | Older asset | Difference |
+| --- | --- | --- |
+| market-table | `env-crown-prop-table` (6 x 4 x 2.8, uploaded) | interior table with a thin top and no cloth; the new one has a thick top and a cloth runner |
+| market-table | `env-surprise-hum-tavern-table` (round pedestal table with stools) | inn dining set; the new one is a plain rectangular table |
+| wall-lantern | `env-crown-prop-street-lantern` (2.1 x 2.1 x 10, uploaded) | stands on its own post; the new one hangs on a wall |
+| wall-lantern | wall lanterns in `env-crown-townhouse-props` | part of the house dressing mesh, small iron box; the new one is a separate prop with a curved brace |
+| banner | `env-townkit-banner-wall-blue` (5.7 x 5.3 x 11.2, on an iron arm) | textured town kit, sticks out from the wall; the new one lies flat on the wall |
+| banner | lion banners in `env-crown-townhouse-props`, the watchtower and the castle wall kit | parts of those kits; the new one is a separate prop with its own rod, batten and lion head |
+
 ## Placement (Vier Reiche draft)
 
-All twelve props are placed, none is published. The first seven in draft v137, the five later ones in draft v141 (below).
+All twelve uploaded props are placed, none is published; the twenty built-only props (shelf, bookcase, barrel rack, bench, oven, workbench, tool set, bucket, signpost, shop sign, notice board, hay bales, market table, rope, wall lantern, banner, pennant, bunting, stall cover, stall sides) are not placed. The first seven in draft v137, the five later ones in draft v141 (below).
 
 Placed 2026-12-27 in the place "Vier Reiche" 76842038277632, draft version 137, not published: village Muehlfurt, models p067..p073 in `village_muehlfurt.Props`. Positions are Studio coordinates relative to the pivot of the town house `b32_env-crown-townhouse` (door side +Z). This frame differs from the Blender plan frame above (+y = north): z = -plan_y.
 
@@ -114,3 +180,30 @@ Review record of the five later props, 2026-12-27 (building agent, second round)
 Remaining differences of the five to the sheet: flat colours with chamfers, no wood grain, no painted edge highlights; the handcart boards show a hard dark seam instead of grain, its front posts are a little heavier than drawn and there are no bolts (the wheel is about 1.75 times the side wall height, chosen so that it looks as large as in the drawing); the sack has softer and fewer folds under the neck and a thicker, smoother rim; the lantern glass is one flat colour without the bright core and halo and its post is plainer; in the crate stack all four crates have braces on every visible side and the piece behind, unclear in the drawing, is read as a narrow crate; the fruits are plain spheres without leaves or stalks.
 
 Budget: at most 3000 triangles per mesh, at most 6000 per prop and at most 4 meshes per prop; the spec `maxTriangles` is set to 6000 after `gv_lib.finalize` (both asserted by `tests/crown-props.test.mjs`).
+
+## Pennant, bunting, stall cover and stall sides (built only)
+
+Added 2026-12-28 from the sheet drawings "Fahne (Variante)", "Wimpelkette (Fest)" (row "Stadt-Dekoration & Kleinteile"), "Dach (Plane)" and "Seitenteile (Plane)" (row "Markt & Handel"). Built only: not uploaded, not placed, never opened in Studio, no Roblox ids. Front -Y. The sheet and its crops stay private (outside the repository).
+
+| Id | Sheet drawing | Pivot | Target w x d x h (studs) | Triangles | Collision |
+| --- | --- | --- | --- | --- | --- |
+| `env-crown-prop-pennant` | Fahne (Variante): upright pole with a ball finial, blue pointed pennant with gold rim and a small lion head | pole foot on the floor (x = y = 0, z = 0); pennant points to +X | 6.45 x 0.98 x 6.98 | 689 (pole 476, cloth 213) | 2 Box (pole, flag) |
+| `env-crown-prop-bunting` | Wimpelkette (Fest): sagging string, five pennants blue/yellow/blue/yellow/blue | middle of the line between the two end hooks (z = 0 at the hooks); everything hangs below, lowest point about -4.7 | 11.4 x 0.38 x 4.8 | 852 (string 812, flags 40) | 1 thin Box |
+| `env-crown-prop-stall-cover` | Dach (Plane): red/white striped cloth, scalloped front edge, two front posts with a brace each (mesh `posts`) | cloth: market stall pivot (x = y = 0, z = 0 stall floor), floats at z 5.14 to 7.77; `posts` stand at the stall front post places (x +-4.2, y -2.3) and reach z = 0 | 10 x 5.92 x 7.77 | 916 (cloth 740, posts 176) | 1 Hull (outline of the stall awning hull), 2 Box (posts) |
+| `env-crown-prop-stall-sides` | Seitenteile (Plane): freestanding A-frame wooden rack with a cream cloth draped over a round rail, small dark item on top | middle of the footprint on the floor (z = 0 lowest point); not stall-fitted | 7 x 5.06 x 5.29 | 724 (rack 604, cloth 120) | 1 Box |
+
+Pivots: `PIVOTS` in `crown_props_defs.py` holds `POLE_PIVOT`, `HANG_PIVOT` and `STALL_PIVOT` (only the stall cover cloth; the stall sides rack uses the default floor pivot); the builders waive "origin off ground centre" (pennant) or "min Z" (bunting) for the asset check. The tests check the exported GLB bounds per pivot (pennant, bunting, stall cover cloth and posts, stall sides rack) when it is on disk; the preview ground plane is lowered to the lowest point for hanging props. The cover keeps the sheet's posts as a separate mesh `posts` (omit it, and its two post collision Boxes, when the cloth is used on the market stall, which has its own posts). Deviation from the sheet: the sheet drawing of the cover shows a single-slope roof; the kept cloth has the stall's two-slope roof.
+
+Fit to the market stall (`env-crown-prop-market-stall`, loaded read-only by `crown_props_preview.py --with-stall`, never saved; the stall and `make_market_stall` are unchanged). The cover cloth uses the same `_awning_z` surface as the stall awning and replaces its `awning` mesh (the fit hides the cover's own `posts`). Measured: cloth underside at the post faces is 0.041 (front posts, post top z 5.814) and 0.005 (back posts, post top z 6.550) above the post tops, the same as the stall's own awning; cloth bbox x -5..5, y -3.02..2.90, z 5.14..7.77, identical to the stall awning (the scalloped edge now has the stall valance's depth). The stall sides rack is no longer fitted to the stall. `stall-cover-withstall-*.png` shows the cloth on the stall.
+
+Review 2026-12-28 (building agent, first pass, superseded for cover and sides by the rework below; the claim that the building agent opened all four views and the compare image of pennant and bunting is replaced by the record below): No second human review; differences to the sheet are in the sidecar notes.
+
+Rework and review truth, 2026-12-28. Stall sides rebuilt as a freestanding A-frame rack with a draped cloth (floor pivot, no longer stall-fitted) and stall cover given a scalloped front edge and the two front posts and braces (mesh `posts`) as drawn on the sheet. For these two only the new renders count: the stall rework agent opened the front, side, rear and three-quarter renders and the compare image of both after the last geometry change, and the cover's with-stall render; no defect found. Pennant and bunting are unchanged in this pass: the orchestrating session opened the bunting front, side and rear and the pennant front, side and compare renders of the current models; the stall rework agent opened the pennant rear and three-quarter and the bunting three-quarter and compare renders. Nobody opened the other views of those two. No human review.
+
+| New | Older asset | Difference |
+| --- | --- | --- |
+| bunting | `env-townkit-bunting` (16.1 x 0.2 x 4, rope of 7 pennants between two houses) | textured town kit, longer and with seven pennants; the new one is an 11.4 stud flat-colour garland with five pennants and gold end hooks |
+| pennant | `env-crown-prop-banner` (wall banner) | the banner lies on a wall; the pennant stands on a free pole |
+| stall-cover | blue/white `awning` mesh of `env-crown-prop-market-stall` (uploaded) | same two-slope cloth and scalloped edge, red/white; plus the sheet's front posts and braces in the separate mesh `posts`; the stall is unchanged |
+| stall-sides | none | freestanding drying/display rack with a draped cloth |
+
