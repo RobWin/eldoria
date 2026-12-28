@@ -77,13 +77,13 @@ Sizes are width x depth x height in studs, from the specs of both models.
 | `env-furniture-orc-chest` | 2.6 x 1.7 x 1.6 | `env-toyorc-furn-chest` | 2.6 x 1.6 x 1.6 | 3131 (2 meshes) | data-only swap | same envelope, leaf names, hinges, angles and slides |
 | `env-furniture-orc-crate` | 1.8 x 1.9 x 1.8 | `env-toyorc-furn-crate` | 1.8 x 1.8 x 1.8 | 2088 (2 meshes) | data-only swap | same envelope, leaf names, hinges, angles and slides |
 | `env-furniture-orc-barrel` | 1.7 x 1.8 x 2.4 | `env-toyorc-furn-barrel` | 1.7 x 1.7 x 2.4 | 1044 (2 meshes) | data-only swap | same envelope, leaf names, hinges, angles and slides |
-| `env-furniture-orc-drawers` | 2.8 x 1.7 x 2.6 | `env-toyorc-furn-drawers` | 2.8 x 1.7 x 2.6 | 3752 (4 meshes) | data-only swap | same envelope, leaf names, hinges, angles and slides |
+| `env-furniture-orc-drawers` | 2.8 x 1.7 x 2.6 | `env-toyorc-furn-drawers` | 2.8 x 1.7 x 2.6 | 3884 (4 meshes) | data-only swap | same envelope, leaf names, hinges, angles and slides |
 | `env-ashlands-fortress-gatehouse-broken` | 53.1 x 32.2 x 61.3 | `env-toyorc-rampart-gatehouse-broken` | 50.7 x 25.1 x 35.7 | 14622 (7 meshes) | needs re-layout | 3 cells of 16, walkway 16 instead of 30, pivot in the middle instead of the corner (offset 24, 16) |
 
 ## Review record
 
 2026-12-28, building agent, renders only (no Studio): front, side, rear and three-quarter views of all 20 models, houses without roof, cut open and from the door, containers open and closed, a composed village, old beside new,
-the chief hall beside the private sheet. Corrected on the way: roof cloth looked like clay tiles, posts pierced the eaves, light showed through door joints, tusks stood in the door sweep. The owner has not reviewed them.
+the chief hall beside the private sheet. Corrected on the way: roof cloth looked like clay tiles, posts pierced the eaves, light showed through door joints, tusks stood in the door sweep. The owner has not reviewed them. Later corrected: see-through gap between the top drawer and the top of the drawers and light through the rear board joints (new deck board, front rail and backing in `Body`).
 
 ## Known limits
 

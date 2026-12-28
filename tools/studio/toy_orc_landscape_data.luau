@@ -3,6 +3,9 @@
 -- Place a module: CFrame.new(position) * CFrame.Angles(0, math.rad(yaw), 0), then every box relative to it. A GLB import may carry its own part yaw.
 -- boxes: collision parts (visual meshes never collide); without xAxis/yAxis axis-aligned, else CFrame.fromMatrix(position, xAxis, yAxis).
 -- hazard = true (canCollide = false): lava damage volume. sockets: join points { type, position, yaw of the outward direction (0 = +X, 90 = -Z) }.
+-- leaves: turning parts; leaf CFrame = module CFrame * CFrame.new(hinge) * CFrame.Angles(math.rad(sign * angle), 0, 0) for axis x (angle 0 = lowered, openAngle = raised).
+-- states: colliders of the leaf in the module frame, use exactly one state at a time (lowered: walkable, raised: blocks). A leaf module (leaf = true) has its pivot on the hinge.
+-- ropes: from anchor (module frame) to leafPoint (leaf frame); draw them in the game, their length changes with the angle.
 -- scene: placements relative to the scene centre; external = true: module of the mountain kit (branch feat/robelior-mountains), not part of this kit.
 -- Status: not uploaded, not imported, not placed.
 -- stylua: ignore
@@ -803,6 +806,121 @@ return {
 			boxes = {
 			},
 		},
+		["lantern-post"] = {
+			asset = "env-toyorc-lantern-post",
+			size = { 3.4, 9.3, 3.4 },
+			boxes = {
+				{ name = "post", position = { 0, 4.1, 0 }, size = { 2.7, 8.2, 2.7 } },
+			},
+		},
+		["crystal-red-a"] = {
+			asset = "env-toyorc-crystal-red-a",
+			size = { 6.7, 4.7, 5.9 },
+			boxes = {
+				{ name = "crystals", position = { 0, 1.7, 0 }, size = { 3.8, 3.4, 3.4 } },
+			},
+		},
+		["crystal-red-b"] = {
+			asset = "env-toyorc-crystal-red-b",
+			size = { 6, 5, 4 },
+			boxes = {
+				{ name = "crystals", position = { -0.1, 1.7, 0 }, size = { 3.4, 3.4, 2.6 } },
+			},
+		},
+		["crystal-red-c"] = {
+			asset = "env-toyorc-crystal-red-c",
+			size = { 6.2, 2.9, 4.2 },
+			boxes = {
+				{ name = "crystals", position = { 0, 1.1, 0 }, size = { 3.8, 2.2, 2.8 } },
+			},
+		},
+		["grass-dry-a"] = {
+			asset = "env-toyorc-grass-dry-a",
+			size = { 3.9, 2.6, 3.8 },
+			boxes = {
+			},
+		},
+		["grass-dry-b"] = {
+			asset = "env-toyorc-grass-dry-b",
+			size = { 6.5, 2.4, 5.1 },
+			boxes = {
+			},
+		},
+		["drawbridge"] = {
+			asset = "env-toyorc-drawbridge",
+			size = { 16.6, 21.2, 32 },
+			cells = { 1, 2 },
+			sockets = { { type = "lava", position = { -8, 0.6, 0 }, yaw = 180 }, { type = "lava", position = { 8, 0.6, 0 }, yaw = 0 } },
+			leaves = {
+				{ name = "deck", asset = "env-toyorc-drawbridge-deck", hinge = { 0, 4.4, 7 }, axis = "x", sign = 1, openAngle = 78 },
+			},
+			ropes = { { anchor = { -4.9, 19.6, 8.5 }, leafPoint = { -4.2, 0.05, -14.2 } }, { anchor = { 4.9, 19.6, 8.5 }, leafPoint = { 4.2, 0.05, -14.2 } } },
+			states = {
+				lowered = { angle = 0, boxes = { { name = "deck lowered", position = { 0, 3.95, -0.5 }, size = { 9, 0.9, 15 } } } },
+				raised = { angle = 78, boxes = { { name = "deck raised", position = { 0, 11.643, 5 }, size = { 9, 0.9, 15 }, xAxis = { 1, 0, 0 }, yAxis = { 0, 0.208, 0.978 } } } },
+			},
+			boxes = {
+				{ name = "bed", position = { 0, 0.3, 0.05 }, size = { 16, 0.6, 14.1 } },
+				{ name = "abutment near", position = { 0, 2.2, 8.75 }, size = { 16, 4.4, 3.3 } },
+				{ name = "deck rest", position = { 0, 1.75, -7.6 }, size = { 16, 3.5, 1.2 } },
+				{ name = "abutment far", position = { 0, 2.2, -9.3 }, size = { 16, 4.4, 2.2 } },
+				{ name = "ramp near", position = { 0, 1.807, 12.891 }, size = { 10, 1, 7.122 }, xAxis = { 1, 0, 0 }, yAxis = { 0, 0.786, 0.618 } },
+				{ name = "ramp far", position = { 0, 1.807, -12.891 }, size = { 10, 1, 7.122 }, xAxis = { 1, 0, 0 }, yAxis = { 0, 0.786, -0.618 } },
+				{ name = "mast left", position = { -6.5, 12.5, 8.55 }, size = { 3, 16.2, 2.9 } },
+				{ name = "kerb near left 1", position = { -6.5, 2.7, 11.7 }, size = { 3, 5.4, 2.6 } },
+				{ name = "kerb near left 2", position = { -6.5, 1.8, 14.5 }, size = { 3, 3.6, 3 } },
+				{ name = "kerb far left 1", position = { -6.5, 2.7, -11.7 }, size = { 3, 5.4, 2.6 } },
+				{ name = "kerb far left 2", position = { -6.5, 1.8, -14.5 }, size = { 3, 3.6, 3 } },
+				{ name = "mast right", position = { 6.5, 12.5, 8.55 }, size = { 3, 16.2, 2.9 } },
+				{ name = "kerb near right 1", position = { 6.5, 2.7, 11.7 }, size = { 3, 5.4, 2.6 } },
+				{ name = "kerb near right 2", position = { 6.5, 1.8, 14.5 }, size = { 3, 3.6, 3 } },
+				{ name = "kerb far right 1", position = { 6.5, 2.7, -11.7 }, size = { 3, 5.4, 2.6 } },
+				{ name = "kerb far right 2", position = { 6.5, 1.8, -14.5 }, size = { 3, 3.6, 3 } },
+				{ name = "lava main", position = { 0, 1.6, 0.05 }, size = { 16, 2, 14.1 }, canCollide = false, hazard = true },
+			},
+		},
+		["drawbridge-deck"] = {
+			asset = "env-toyorc-drawbridge-deck",
+			size = { 9, 1, 15 },
+			leaf = true,
+			boxes = {
+				{ name = "deck", position = { 0, -0.45, -7.5 }, size = { 9, 0.9, 15 } },
+			},
+		},
+		["winch"] = {
+			asset = "env-toyorc-winch",
+			size = { 8.2, 6.4, 4.2 },
+			boxes = {
+				{ name = "plinth", position = { -0.4, 0.7, 0 }, size = { 6.4, 1.4, 3.8 } },
+				{ name = "winch", position = { -0.4, 3.8, 0 }, size = { 6, 4.8, 2.8 } },
+			},
+		},
+		["rope-railing"] = {
+			asset = "env-toyorc-rope-railing",
+			size = { 16, 4.6, 2.6 },
+			cells = { 1, 1 },
+			sockets = { { type = "railing", position = { -8, 0, 0 }, yaw = 180 }, { type = "railing", position = { 8, 0, 0 }, yaw = 0 } },
+			boxes = {
+				{ name = "railing", position = { 0, 1.85, 0 }, size = { 16, 3.7, 1.8 } },
+			},
+		},
+		["rope-railing-end"] = {
+			asset = "env-toyorc-rope-railing-end",
+			size = { 9.4, 4.6, 2.6 },
+			cells = { 1, 1 },
+			sockets = { { type = "railing", position = { -8, 0, 0 }, yaw = 180 } },
+			boxes = {
+				{ name = "railing", position = { -3.4, 1.85, 0 }, size = { 9.2, 3.7, 1.8 } },
+			},
+		},
+		["sulfur-vent"] = {
+			asset = "env-toyorc-sulfur-vent",
+			size = { 10.1, 3.8, 8.7 },
+			boxes = {
+				{ name = "vent low", position = { 0, 0.85, 0 }, size = { 7.2, 1.7, 6.8 } },
+				{ name = "vent high", position = { 0, 2.65, 0 }, size = { 4.6, 1.9, 4.6 } },
+			},
+		},
 	},
 	scene = {
 		plannedCentre = { 6000, 0, -2000 },
@@ -1054,6 +1172,31 @@ return {
 			{ module = "grass-scorched", group = "landmarks", position = { -30, 0, 170 }, yaw = 0 },
 			{ module = "grass-scorched", group = "landmarks", position = { 10, 0, 110 }, yaw = 60 },
 			{ module = "grass-scorched", group = "landmarks", position = { -220, 0, -60 }, yaw = 0 },
+			{ module = "ENV-672", group = "gorge", position = { 160, 0, 248 }, yaw = 90, external = true },
+			{ module = "ENV-610", group = "gorge", position = { 192, 0, 248 }, yaw = 90, external = true },
+			{ module = "drawbridge", group = "gorge", position = { 216, 0, 248 }, yaw = 0 },
+			{ module = "ENV-610", group = "gorge", position = { 240, 0, 248 }, yaw = 90, external = true },
+			{ module = "ENV-674", group = "gorge", position = { 272, 0, 248 }, yaw = 90, external = true },
+			{ module = "rope-railing-end", group = "gorge", position = { 160, 0, 272 }, yaw = 180 },
+			{ module = "rope-railing", group = "gorge", position = { 176, 0, 272 }, yaw = 0 },
+			{ module = "rope-railing-end", group = "gorge", position = { 192, 0, 272 }, yaw = 0 },
+			{ module = "ground-path", group = "gorge", position = { 216, 0, 272 }, yaw = 0 },
+			{ module = "ground-path", group = "gorge", position = { 216, 0, 288 }, yaw = 0 },
+			{ module = "ground-path", group = "gorge", position = { 216, 0, 224 }, yaw = 0 },
+			{ module = "winch", group = "gorge", position = { 228.5, 0, 269.5 }, yaw = 0 },
+			{ module = "lantern-post", group = "gorge", position = { 205.5, 0, 281.5 }, yaw = 0 },
+			{ module = "lantern-post", group = "gorge", position = { 205.5, 0, 229 }, yaw = 0 },
+			{ module = "lantern-post", group = "gorge", position = { 226.5, 0, 229 }, yaw = 0 },
+			{ module = "sulfur-vent", group = "gorge", position = { 248, 0, 274 }, yaw = 0 },
+			{ module = "crystal-red-a", group = "gorge", position = { 237.5, 0, 280 }, yaw = 0 },
+			{ module = "crystal-red-b", group = "gorge", position = { 204.5, 0, 288 }, yaw = 200 },
+			{ module = "crystal-red-c", group = "gorge", position = { 234, 0, 226 }, yaw = 0 },
+			{ module = "grass-dry-a", group = "gorge", position = { 227.5, 0, 276 }, yaw = 0 },
+			{ module = "grass-dry-a", group = "gorge", position = { 205.5, 0, 273.6 }, yaw = 80 },
+			{ module = "grass-dry-b", group = "gorge", position = { 229, 0, 286.5 }, yaw = 20 },
+			{ module = "grass-dry-b", group = "gorge", position = { 197, 0, 285 }, yaw = 0 },
+			{ module = "grass-dry-a", group = "gorge", position = { 226, 0, 223 }, yaw = 40 },
+			{ module = "grass-dry-a", group = "gorge", position = { 202, 0, 226 }, yaw = 10 },
 		},
 	},
 }
