@@ -2434,7 +2434,8 @@ function Port.startEquipment(worldDeps)
 			view = owned.view,
 			warn = worldDeps.warn,
 			mesh = worldDeps.visualMesh,
-			-- Kit headgear of a worn dwarf helmet: read at rebuild time, display only (EquipmentVisuals header).
+			-- Kit headgear of a worn dwarf helmet: read at rebuild time, display only (EquipmentVisuals header). Gives
+			-- nothing now: Dwarf players wear a figure, LookData.kitChoice("Dwarf") is nil.
 			kitFor = function(player)
 				local KitHeadgear = require(Eldoria:WaitForChild("KitHeadgear"))
 				local LookData = require(Eldoria:WaitForChild("LookData"))

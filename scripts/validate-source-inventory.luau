@@ -145,6 +145,7 @@ local expected = {
 	"tests/shared/EnemyWeaponsCases.luau",
 	"src/server/FigureLibrary.luau",
 	"src/server/RosterManifest.luau",
+	"src/server/RobeliorRaceFigureManifest.luau",
 	"src/server/BanditFigureManifest.luau",
 	"src/server/KitManifest.luau",
 	"src/server/KitManifestHumanM.luau",
