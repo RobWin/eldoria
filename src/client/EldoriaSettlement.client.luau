@@ -36,6 +36,7 @@ local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
 local ShieldDefs = require(Eldoria:WaitForChild("ShieldDefs"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 local UiFrames = require(script.Parent:WaitForChild("UiFrames"))
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 local skin = nil -- UiRaceSkin, optional: without it the window keeps the older frame art
 do
 	local ok, result = pcall(function()
@@ -142,12 +143,18 @@ local content = make("Frame", {
 local scale = Instance.new("UIScale")
 scale.Parent = panel
 local function fit()
-	local camera = Workspace.CurrentCamera
-	local view = camera and camera.ViewportSize or Vector2.new(1280, 720)
-	local topLeft, bottomRight = GuiService:GetGuiInset()
-	local height = view.Y - topLeft.Y - bottomRight.Y -- the ScreenGui starts below the top bar
-	scale.Scale = math.clamp(math.min(view.X * 0.96 / WIDTH, height * 0.9 / HEIGHT), 0.4, 1)
+	local size = gui.AbsoluteSize -- the ScreenGui already starts below the top bar
+	local width, height = size.X, size.Y
+	if not (width > 0 and height > 0) then
+		local camera = Workspace.CurrentCamera
+		local view = camera and camera.ViewportSize or Vector2.new(1280, 720)
+		local topLeft, bottomRight = GuiService:GetGuiInset()
+		width, height = view.X, view.Y - topLeft.Y - bottomRight.Y
+	end
+	scale.Scale = math.clamp(math.min(width * 0.96 / WIDTH, height * 0.9 / HEIGHT), 0.4, 1)
 end
+-- Refit when the screen changes (rotation, window resize), not only on open.
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 
 local function L(key, args)
 	return Loc.format(key, args, player.LocaleId) or key
@@ -1004,6 +1011,7 @@ end
 local function close()
 	setOpen(false)
 end
+EldoriaInput.registerPanel({ frame = panel, close = close })
 
 -- The grid destroys and recreates its frame on a resize, so it is looked up by name every time.
 local function inventoryOpen()

@@ -1,0 +1,39 @@
+{
+  "id": "env-toy-dwarf-heather-a",
+  "summary": "Toy dwarf heather A: low leafy base with fifteen thin purple-tipped sprigs fanned outwards, about 2.4 x 2.1 x 1.9 studs.",
+  "category": "vegetation",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "heather",
+    "purple",
+    "plant",
+    "dwarf",
+    "scatter"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "86205324417711",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "mountain meadow, rocky slope, dwarf settlements",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 1.5,
+    "goesWith": [
+      "env-toy-dwarf-berry-bush-a",
+      "env-toy-rock-group-a"
+    ],
+    "density": {
+      "per100x100": [
+        3,
+        10
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature_races.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded 2026-12-28: Roblox asset 86205324417711, moderation Approved; loads in Studio as one mesh at the expected size (scale 1); not placed in a game place by this session. Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision (local test 2026-12-28, unsaved baseplate, 12 R15 rig runs): CanCollide false. Walk test with this setting: passed 12, stopped 0."
+}

@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-orc-ember-bloom-a",
+  "summary": "Toy orc ember bloom A: patch of 7 six-petal orange and gold flowers (42 petals) on dark stems with dark leaves and four low charcoal blades, about 5.6 x 5.3 studs and 2.6 tall.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy",
+    "flower",
+    "ember",
+    "orange",
+    "gold",
+    "burnt",
+    "scatter",
+    "orc"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash, dirt, lava margins",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-orc-fire-poppy-a",
+      "env-toy-orc-ember-thorn-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_orc.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

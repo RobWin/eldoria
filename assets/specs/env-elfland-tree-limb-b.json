@@ -1,0 +1,132 @@
+{
+  "id": "env-elfland-tree-limb-b",
+  "category": "environment",
+  "subcategory": "vegetation",
+  "realm": "elf",
+  "description": "Rising limb, 34 studs, grooved bark with knots and moss, two cut-end twigs and a stub; its tip takes a crown lobe.",
+  "maxTriangles": 900,
+  "maxTrianglesPerMesh": 900,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    42.273,
+    26.971,
+    28.314
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "mount point on the trunk axis (x = 0, y = 0, z = 0); the limb grows along +X",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "every mesh object extent <= 64 studs per axis (checked at generation)",
+  "modules": [
+    {
+      "name": "body",
+      "object": "env-elfland-tree-limb-b",
+      "triangles": 376,
+      "materials": [
+        "Elf | flat colour"
+      ],
+      "extentStuds": [
+        42.273,
+        26.971,
+        28.314
+      ],
+      "boundsStuds": {
+        "min": [
+          3.298,
+          -13.482,
+          -6.64
+        ],
+        "max": [
+          45.572,
+          13.489,
+          21.674
+        ]
+      }
+    }
+  ],
+  "sockets": [
+    {
+      "name": "mount",
+      "type": "trunk-mount",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yawDeg": 0.0,
+      "axis": "z"
+    },
+    {
+      "name": "crown",
+      "type": "crown-mount",
+      "position": [
+        44.0,
+        0.0,
+        17.8
+      ],
+      "yawDeg": 0.0,
+      "axis": "z"
+    }
+  ],
+  "lights": [],
+  "walkPaths": [],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL limb",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          44.0,
+          10.0,
+          12.0
+        ],
+        "centerStuds": [
+          22.0,
+          0,
+          6.0
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": false
+      }
+    ],
+    "note": "collision proxies are spec only (Box/Wedge parts to build in Studio, no mesh exported); everything not listed is CanCollide false"
+  },
+  "materials": [
+    "Elf | flat colour"
+  ],
+  "textures": {
+    "convention": "none: one white material per mesh, colour as the vertex attribute Col (sRGB, written as COLOR_0); _Neon material gets the same colour as emission, _Water is meant to be set to a transparent material in Studio",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x AO",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/elfland_kit.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "snapRules": "Sockets carry name, type, position (studs, module space) and yawDeg (direction of the neighbour for horizontal sockets, 0 = +X, CCW). Two modules join when their socket types are mates (trunk-top/trunk-bottom, trunk-deck/trunk-mount, ring-end/ring-start, walk-end/walk-end facing each other, rail-mount-8/-16 with the same type, support-tip/deck-support, crown-mount/crown-base) and the world positions coincide. Vertical stacking is on an 8 stud grid. A module is placed with translate(position) x Rz(yaw).",
+  "source": "assets/source/env-elfland-tree-limb-b.blend",
+  "generator": "tools/gen/elfland_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload.",
+  "envelope": {
+    "limits": {
+      "maxZ": 21.7,
+      "maxAbsY": 13.5,
+      "maxX": 45.6
+    },
+    "measured": {
+      "maxZ": 21.674,
+      "maxAbsY": 13.489,
+      "maxX": 45.572
+    },
+    "basis": "limits measured on the geometry before the detail pass (2026-12-28), vertex based (part.faces), checked at generation"
+  }
+}

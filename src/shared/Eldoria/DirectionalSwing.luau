@@ -5,6 +5,7 @@
 
 	WEAPON_TYPE, STEPS    what MeleePoseDriver plays for a direction (DirectionalPoseData). The clips are timed for the
 	                      wind-up themselves: clip time = time since the start of the swing.
+	stepFor(direction, weaponType) -> step?   the step of a direction (DirectionalMeleeRules.clipFor); nil = no attack
 	newState(value) -> state          first sight of the attribute: a swing that is already there is only remembered
 	observe(state, value, now) -> ("start", swing) | ("cancel", nil) | (nil, nil)     now = server time
 	                      start: a swing with a new sequence. cancel: the attribute went away clearly before the end of
@@ -21,6 +22,11 @@ DirectionalSwing.ATTRIBUTE = "EldoriaDirSwing"
 DirectionalSwing.WEAPON_TYPE = "swordDirectional"
 DirectionalSwing.STEPS = { right = 1, left = 2, overhead = 3, thrust = 4 } :: { [string]: number }
 DirectionalSwing.CANCEL_TOLERANCE = 0.05 -- clock difference and timer jitter around the end of the wind-up
+
+function DirectionalSwing.stepFor(direction: any, weaponType: any): number?
+	local clip = DirectionalMeleeRules.clipFor(direction, weaponType)
+	return if clip then DirectionalSwing.STEPS[clip] else nil
+end
 
 function DirectionalSwing.newState(value: any): State
 	local swing = DirectionalMeleeRules.unpack(value)

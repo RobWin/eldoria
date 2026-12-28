@@ -1,0 +1,39 @@
+{
+  "id": "env-toy-orc-rough-tuft-a",
+  "summary": "Toy orc rough tuft A: eleven thick ragged grass blades fanned in all directions, dark olive to dry yellow-green, about 3 x 3.8 studs and 2.1 tall.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy",
+    "grass",
+    "tuft",
+    "rough",
+    "orc",
+    "scatter"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "91238657362438",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "dirt, ashlands, grass edges, orc settlements",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 1.5,
+    "goesWith": [
+      "env-toy-orc-flower-robust-a",
+      "env-toy-orc-thorn-bush-a"
+    ],
+    "density": {
+      "per100x100": [
+        10,
+        30
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature_races.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded 2026-12-28: Roblox asset 91238657362438, moderation Approved; loads in Studio as one mesh at the expected size (scale 1); not placed in a game place by this session. Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision (local test 2026-12-28, unsaved baseplate, 12 R15 rig runs): CanCollide false. Walk test with this setting: passed 12, stopped 0."
+}

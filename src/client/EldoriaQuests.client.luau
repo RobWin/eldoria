@@ -1,5 +1,5 @@
 --[[
-	Eldoria – quest log window (client presentation only, READ-ONLY). Press L to toggle.
+	Eldoria – quest log window (client presentation only, READ-ONLY). The action "quests" (L, see InputMap) toggles.
 	Reads the session-only "QuestLog" player attribute written by the server (vendor Quests,
 	Layer 4B) and the Eldoria defs in QuestDefs. Quests auto-start and complete on the server; this
 	script sends nothing to the server and only displays. A missing or malformed attribute shows every quest
@@ -15,7 +15,6 @@ local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
@@ -24,6 +23,7 @@ local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local Loc = require(Eldoria:WaitForChild("Loc"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 local UiFrames = require(script.Parent:WaitForChild("UiFrames"))
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
 
 local player = Players.LocalPlayer
@@ -409,9 +409,12 @@ local function setOpen(open)
 	end
 end
 
-closeButton.Activated:Connect(function()
+local function close()
 	setOpen(false)
-end)
+end
+
+closeButton.Activated:Connect(close)
+EldoriaInput.registerPanel({ frame = panel, close = close })
 
 player:GetAttributeChangedSignal(QuestDefs.LOG_ATTR):Connect(function()
 	if panel.Visible then
@@ -425,11 +428,6 @@ player:GetAttributeChangedSignal(LoadReadiness.CHEST_PANEL_ATTRIBUTE):Connect(fu
 	end
 end)
 
-UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then
-		return
-	end
-	if input.KeyCode == Enum.KeyCode.L then
-		setOpen(not panel.Visible)
-	end
+EldoriaInput.on("quests", function()
+	setOpen(not panel.Visible)
 end)

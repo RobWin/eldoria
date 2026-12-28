@@ -1,0 +1,27 @@
+{
+  "id": "env-elfland-root-curtain",
+  "summary": "Curtain of roots, moss and vines that drapes over a cliff face, 32 wide and 24 high, backing against the cliff at +Y.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "root",
+    "curtain",
+    "cliff",
+    "moss",
+    "vines"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "against a cliff face (cliff on the +Y side)",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 34,
+    "goesWith": []
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

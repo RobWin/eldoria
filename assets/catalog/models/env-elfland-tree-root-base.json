@@ -1,0 +1,31 @@
+{
+  "id": "env-elfland-tree-root-base",
+  "summary": "Giant tree root base: flared trunk foot with grooved two-tone bark, knots, buttress ribs, moss, 11 twisting roots with rootlets, a pointed door recess with lanterns and two steps, about 24 studs high and 60 wide.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "tree",
+    "giant",
+    "root",
+    "trunk",
+    "door"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "forest floor, flat ground; trees stand on ground tiles at z = tile top",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 70,
+    "goesWith": [
+      "env-elfland-tree-trunk-a",
+      "env-elfland-tree-trunk-b",
+      "env-elfland-ground-roots"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

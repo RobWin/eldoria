@@ -1,0 +1,29 @@
+{
+  "id": "env-toyorc-palisade-broken",
+  "summary": "Battle-damaged palisade: stakes still standing on the left, snapped and leaning stakes, a passable breach and low stubs on the right.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "fence",
+    "landscape",
+    "modular",
+    "orc",
+    "palisade",
+    "ruin",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground, fence line",
+    "maxSlopeDeg": 5,
+    "goesWith": [
+      "env-toyorc-palisade-straight",
+      "env-toyorc-palisade-corner",
+      "env-toyorc-palisade-gate",
+      "env-toyorc-spike-row"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-palisade-broken.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed."
+}

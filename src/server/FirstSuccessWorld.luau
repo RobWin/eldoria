@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Roblox wiring of the starter mission "Erster Erfolg" (issue #443, first slice). A player who has just started a
-	run in a realm place finds, 30 to 36 studs away, a cart with a weak bandit beside it and a chest behind it. The
+	run in a realm place finds, 30 to 36 studs away, a cart with a bandit beside it and a chest behind it. The
 	bandit dies, the chest opens for this player alone and gives one fixed reward (no roll, once per player and
 	server session). The pure state is FirstSuccessRules, the spots are FirstSuccessPlacement; this module only
 	makes the instances, connects them and removes every one of them again.
@@ -24,8 +24,10 @@
 	prompt sends the same request as every other extraction point (bind) and extractPoint(player) makes ExpeditionWorld
 	accept the place for the owner alone; nothing is granted or saved here. Without a free spot there is no bridge.
 
-	The client reads two player attributes: EldoriaMissionStep ("guard" | "chest" | "exit" | "exit_far" | nil) and
+	The client reads three player attributes: EldoriaMissionStep ("guard" | "chest" | "exit" | "exit_far" | nil),
+	EldoriaMissionTarget (Vector3: the guard post, then the chest this player opens; nil otherwise) and
 	EldoriaMissionResult (the item id that left with an extraction, until the next run start).
+	The switch of the mini tutorial (attribute EldoriaTutorial, its remote) is TutorialSetting, started here.
 ]]
 
 local Players = game:GetService("Players")
@@ -46,9 +48,11 @@ local LootContainerService = require(script.Parent.LootContainerService)
 local RealmLayout = require(script.Parent.RealmLayout)
 local RealmRules = require(script.Parent.RealmRules)
 local RealmWorld = require(script.Parent.RealmWorld)
+local TutorialSetting = require(script.Parent.TutorialSetting)
 
 local STEP_ATTRIBUTE = "EldoriaMissionStep"
 local RESULT_ATTRIBUTE = "EldoriaMissionResult"
+local TARGET_ATTRIBUTE = FirstSuccessConfig.TARGET_ATTRIBUTE
 local FIGURE_POLL_SECONDS = 0.25
 local CHEST_REMOVE_DELAY = 3
 local GUARD_POST_RADIUS = 14
@@ -375,6 +379,7 @@ type Encounter = {
 	folder: Folder?,
 	chest: Model?,
 	guard: Model?,
+	guardPost: Vector3?,
 	release: (() -> ())?,
 	-- The static sample area (nil on the old path). character/holding: the anchor this mission set and still holds.
 	sample: Sample?,
@@ -402,6 +407,7 @@ function FirstSuccessWorld.start(deps: any): Handle
 	local avoidList: { FirstSuccessPlacement.Circle }? = nil
 	local expedition: any = nil -- { requestExtract, pointChanged }, handed over by bind
 	local sampleClaim: Encounter? = nil -- exactly one claimant of the static sample area at a time
+	local stopTutorial = TutorialSetting.start({ players = Players, parent = Eldoria, now = deps.now })
 	local rootFolder = Instance.new("Folder")
 	rootFolder.Name = "FirstSuccess"
 	rootFolder.Parent = workspace
@@ -413,6 +419,29 @@ function FirstSuccessWorld.start(deps: any): Handle
 		if player.Parent == Players then
 			player:SetAttribute(STEP_ATTRIBUTE, step)
 		end
+	end
+
+	local function setTarget(player: Player, position: Vector3?)
+		if player.Parent == Players then
+			player:SetAttribute(TARGET_ATTRIBUTE, position)
+		end
+	end
+
+	-- The step of an open encounter with the place it is about. The chest is the one this player really opens
+	-- (accessKey): the static SampleChest for the claimant of the sample area, else the built one. The target goes first,
+	-- so a client that sees the step already has it.
+	local function publishStep(encounter: Encounter, step: string)
+		local target: Vector3? = nil
+		if step == "guard" then
+			target = encounter.guardPost
+		elseif step == "chest" then
+			local key = encounter.accessKey
+			if key and key:IsA("Model") then
+				target = key:GetBoundingBox().Position
+			end
+		end
+		setTarget(encounter.player, target)
+		setStep(encounter.player, step)
 	end
 
 	-- The published extraction points of the player follow the bridge.
@@ -456,6 +485,7 @@ function FirstSuccessWorld.start(deps: any): Handle
 			ContainerAccess.unregister(accessKey)
 			encounter.accessKey = nil
 		end
+		setTarget(encounter.player, nil)
 		local guard = encounter.guard
 		if guard and guard.Parent then
 			guard:Destroy()
@@ -596,7 +626,7 @@ function FirstSuccessWorld.start(deps: any): Handle
 				(snapshot.killedAt or 0) - (snapshot.startedAt or 0)
 			)
 		)
-		setStep(player, "chest")
+		publishStep(encounter, "chest")
 	end
 
 	-- The way home, once the cap is looted. True when the bridge stands; without a free spot nothing is made.
@@ -669,7 +699,7 @@ function FirstSuccessWorld.start(deps: any): Handle
 		if not opened then
 			warn("[FirstSuccess] Lantern Bridge failed: " .. tostring(hasExit))
 		end
-		setStep(player, FirstSuccessRules.stepAfterLoot(opened and hasExit == true))
+		publishStep(encounter, FirstSuccessRules.stepAfterLoot(opened and hasExit == true)) -- no target any more
 		-- Gone for good: no refill, no access entry. The lid opens for a moment first.
 		lid.CFrame = body.CFrame * CFrame.new(0, 2.4, -1.2) * CFrame.Angles(math.rad(-70), 0, 0)
 		if encounter.accessKey then
@@ -889,7 +919,7 @@ function FirstSuccessWorld.start(deps: any): Handle
 			return abandon("no character")
 		end
 
-		-- The guard: rank Normal, little health, a short sight, a sentry at its own post.
+		-- The guard: a normal bandit of rank Normal with a short sight, a sentry at its own post.
 		local config: any = table.clone(deps.bandit)
 		config.Rank = "Normal"
 		config.Health = FirstSuccessConfig.GUARD_HEALTH
@@ -920,6 +950,9 @@ function FirstSuccessWorld.start(deps: any): Handle
 			)
 		end
 		encounter.guard = model
+		encounter.guardPost = Vector3.new(guardPoint.x, guardPoint.y, guardPoint.z)
+		-- Marks a quest guard for the tutorial multipliers of the port and for the owner's client.
+		model:SetAttribute(FirstSuccessConfig.GUARD_OWNER_ATTRIBUTE, player.UserId)
 		local humanoid = model:FindFirstChildOfClass("Humanoid")
 		local function gone()
 			guardGone(encounter)
@@ -952,7 +985,7 @@ function FirstSuccessWorld.start(deps: any): Handle
 				onGone = gone,
 			})
 		end
-		setStep(player, rules.state(player))
+		publishStep(encounter, rules.state(player))
 		log(string.format("%s: encounter ready at %.0f studs", player.Name, distance))
 	end
 
@@ -974,6 +1007,7 @@ function FirstSuccessWorld.start(deps: any): Handle
 			folder = nil,
 			chest = nil,
 			guard = nil,
+			guardPost = nil,
 			release = nil,
 			sample = nil,
 			character = nil,
@@ -1119,6 +1153,7 @@ function FirstSuccessWorld.start(deps: any): Handle
 			for _, connection in ipairs(connections) do
 				connection:Disconnect()
 			end
+			stopTutorial()
 			for _, encounter in pairs(table.clone(encounters)) do
 				close(encounter)
 			end

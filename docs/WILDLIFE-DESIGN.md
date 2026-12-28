@@ -140,7 +140,11 @@ Interim deviations from the plan above:
 - A standalone spawner instead of the passive faction of `Mobs.luau`, because Mobs is tied to damage and loot.
 - Movement by `Humanoid:MoveTo` (server-owned); not benchmarked.
 - Ambient caps: 6 animals per player, 24 in total; ring 80-200 studs, despawn beyond 300 (placeholder numbers).
-- Animals are undamageable and block no arrows, blades or sight (`CanQuery` and `CanCollide` off).
+- Animals are undamageable and block no arrows, blades or sight (their body parts have `CanQuery` and `CanCollide` off).
+- Large species (deer, roe deer, pig, sheep, goat, cow, horse) are solid for player characters only: an invisible,
+  massless `Blocker` part welded to the root, in collision group `AmbientBlocker`, which collides with `Players` alone.
+  World parts, enemies, other animals and `Default`-group raycasts pass through. Rabbit, hen, rooster, goose and the
+  tame wolf stay walk-through. Sizes: `BLOCKERS` in `WildlifeLibrary`. Behaviour in Studio is UNVERIFIED.
 
 Migration with the hunting slice: move the species onto the shared creature path (`WildlifeDefs`, passive faction in
 the adapter, carcass attributes), make the models queryable, replace the health reset by real damage and server-owned

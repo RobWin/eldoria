@@ -1,0 +1,28 @@
+{
+  "id": "env-elfland-gate-arch",
+  "summary": "Ivory and gold pointed gate arch on two pillars, 24 studs wide and 28 high, free passage 15 studs wide and 10 high, two lanterns; replaces ENV-209.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "gate",
+    "arch",
+    "pillar",
+    "ivory",
+    "gold",
+    "landmark"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground, on a path; the passage runs along Y",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 30,
+    "goesWith": []
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

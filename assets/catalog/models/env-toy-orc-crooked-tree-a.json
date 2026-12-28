@@ -1,0 +1,40 @@
+{
+  "id": "env-toy-orc-crooked-tree-a",
+  "summary": "Toy orc crooked tree A: living tree with a twisting, leaning trunk, two bent branches and three irregular lobes of green leaf blocks, about 14.8 studs wide, 9.8 deep and 17.7 tall.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy",
+    "tree",
+    "crooked",
+    "twisted",
+    "leaves",
+    "orc",
+    "blocky"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "86637716469699",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "grass, ashlands edge, orc settlements",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 10,
+    "goesWith": [
+      "env-toy-orc-thorn-bush-a",
+      "env-toy-orc-rough-tuft-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        3
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature_races.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded 2026-12-28: Roblox asset 86637716469699, moderation Approved; loads in Studio as one mesh at the expected size (scale 1); not placed in a game place by this session. Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision (local test 2026-12-28, unsaved baseplate, 12 R15 rig runs): mesh CanCollide false (mesh made with PreciseConvexDecomposition); invisible anchored collider Part 4.4x12x3.3, offset x+1.2 z-1.5. Walk test with this setting: passed 4, stopped 8."
+}

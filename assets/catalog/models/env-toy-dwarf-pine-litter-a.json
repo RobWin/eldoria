@@ -1,0 +1,42 @@
+{
+  "id": "env-toy-dwarf-pine-litter-a",
+  "summary": "Toy dwarf pine litter A: forest floor of sixteen flat brown needle pairs, five twigs and four tapered pine cones lying on their sides, rounded by rings of scales, about 8.5 x 7.3 studs and 1 stud high.",
+  "category": "vegetation",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "pine-litter",
+    "needles",
+    "cones",
+    "ground-cover",
+    "brown",
+    "scatter",
+    "dwarf",
+    "forest"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "88584771905234",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "forest floor under pines, mountain slope",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-dwarf-mountain-pine-b",
+      "env-toy-dwarf-frost-fern-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        8
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_dwarf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 88584771905234, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

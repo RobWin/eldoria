@@ -1,0 +1,41 @@
+{
+  "id": "env-toy-dwarf-snow-grass-a",
+  "summary": "Toy dwarf snow grass A: tall narrow tuft of twenty-two chunky blades, straw green at the root and snow white at the tips, about 5.4 studs wide and 4.9 tall.",
+  "category": "vegetation",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "grass",
+    "snow",
+    "winter",
+    "tuft",
+    "tall",
+    "scatter",
+    "dwarf"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "70369773636855",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "snow line, mountain meadow, rocky slope",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-dwarf-snow-grass-b",
+      "env-toy-dwarf-frost-heather-a"
+    ],
+    "density": {
+      "per100x100": [
+        3,
+        10
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_dwarf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 70369773636855, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

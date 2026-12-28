@@ -1,0 +1,71 @@
+{
+  "id": "env-toy-dwarf-frost-heather-a",
+  "category": "environment",
+  "subcategory": "vegetation",
+  "description": "Toy dwarf frost heather A: dense mound of frosted green leaf blocks with twenty-two thin sprigs, each with three stacked pink-lilac flower buds, about 5 studs wide and 2.3 tall.",
+  "maxTriangles": 900,
+  "maxTrianglesPerMesh": 900,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring; chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    4.716,
+    4.762,
+    2.346
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "ground at the object centre (x = 0, y = 0, z = 0 at the ground)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored; any yaw is valid",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "scatter-piece",
+      "triangles": 732,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "single mesh object, ground pivot",
+      "extentStuds": [
+        4.716,
+        4.762,
+        2.346
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [],
+    "note": "no collision: CanCollide false (foliage, tuft, flower)"
+  },
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: one white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x ground AO; the material wires it into Base Color",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_veg_dwarf.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "uploaded 2026-12-28 (Roblox asset 101944185228524, Approved); not loaded or checked in Studio. Needs MeshPart.Color = white and Anchored = true; collision by kind: CanCollide false (walk-through)"
+  },
+  "source": "assets/source/env-toy-dwarf-frost-heather-a.blend",
+  "generator": "tools/gen/toy_veg_dwarf.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own small generator on bmesh; follows the flat-vertex-colour technique of crown_kit_geo.py without importing the house-kit stack; no external asset or dependency",
+  "approval": "uploaded with the owner's approval and Approved by moderation (2026-12-28, asset 101944185228524); owner review of the look pending; not loaded or checked in Studio",
+  "notes": "Preview set for the owner's design review."
+}

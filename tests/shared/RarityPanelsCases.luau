@@ -7,6 +7,8 @@
 -- equipmentCore, equipmentView, characterStats, settlementSession, read, load }.
 type Case = { name: string, run: (any) -> () }
 
+local InputFakes = require("./InputFakes") :: any
+
 local KIT = "src/client/UiKit.luau"
 local SHEET = "src/client/EldoriaCharacterSheet.luau"
 local GRID = "src/client/EldoriaInventoryGrid.luau"
@@ -214,9 +216,13 @@ end
 -- queued = server messages already waiting for the InventoryCommand remote: the remote exists from the start and its
 -- OnClientEvent:Connect delivers them synchronously (like the engine does for events queued during a yield).
 -- bare = true: the client has no race art module (UiRaceSkin), as for a client where it failed to load.
+-- Set by a case that needs the grid to build its equipment panel sibling (off by default: it adds listeners).
+local equipSibling = false
+
 local function newWorld(s: any, pause: boolean?, queued: { any }?, bare: boolean?): any
 	-- loaded: IsLoaded of every new ImageLabel; set it to false before building for images still on their way.
-	local w: any = { records = {}, listeners = {}, warnings = {}, sent = {}, fail = false, loaded = true }
+	local w: any =
+		{ records = {}, listeners = {}, warnings = {}, sent = {}, fired = {}, fail = false, loaded = true }
 	local threads: { thread } = {}
 	w.client = {
 		get = function(itemId: string): any
@@ -322,7 +328,9 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?, bare: boolean
 						IsA = function(_: any, class: string): boolean
 							return class == "RemoteEvent"
 						end,
-						FireServer = function() end,
+						FireServer = function(_: any, cmd: any)
+							table.insert(w.fired, cmd)
+						end,
 						OnClientEvent = {
 							Connect = function(_: any, fn: any): any
 								for _, message in ipairs(queued) do
@@ -365,7 +373,8 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?, bare: boolean
 		},
 		Workspace = {},
 	}
-	local clientModules: any = {}
+	w.controls = InputFakes.stub()
+	local clientModules: any = { EldoriaInput = w.controls }
 	local function udim2(sx: number?, ox: number?, sy: number?, oy: number?): any
 		return { X = { Scale = sx or 0, Offset = ox or 0 }, Y = { Scale = sy or 0, Offset = oy or 0 } }
 	end
@@ -468,6 +477,9 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?, bare: boolean
 	end
 	clientModules.WeaponConditionClient = w.client
 	clientModules.EldoriaLootPanel = w.run(LOOT)
+	if equipSibling then
+		clientModules.EldoriaEquipmentPanel = w.run(EQUIPMENT)
+	end
 	-- Lets the waiting condition load go on.
 	function w.arrive()
 		pause = false
@@ -536,8 +548,8 @@ end
 
 -- ----- loot window behind the real grid -----
 
-local function newLoot(s: any, pause: boolean?, bare: boolean?): any
-	local w = newWorld(s, pause, nil, bare)
+local function newLoot(s: any, pause: boolean?, bare: boolean?, queued: { any }?): any
+	local w = newWorld(s, pause, queued, bare)
 	w.grid = w.run(GRID).init({ gui = w.gui, kit = w.kit })
 	w.rev = 0
 	-- One stack per { itemId, quantity }, as a server snapshot.
@@ -674,6 +686,104 @@ local function oneEach(frame: any, message: string)
 end
 
 local cases: { Case } = {
+	{
+		name = "small screens: loot window fitted and centred, grid moved away, restored; desktop unchanged",
+		run = function(s)
+			local w = newLoot(s)
+			w.gui.DisplayOrder = 3
+			w.gui.AbsoluteSize = { X = 801, Y = 355 }
+			w.snapshot({ { LEGACY } })
+			w.grid.setVisible(true)
+			-- Pretend the grid is drawn wide: the desktop loot window must clear it, the compact one ignores it.
+			local gridPanel = w.gui.InventoryGridPanel
+			gridPanel.AbsolutePosition = { X = 16, Y = 0 }
+			gridPanel.AbsoluteSize = { X = 600, Y = 300 }
+			eq(gridPanel.Position.X.Offset, 16, "grid at x = 16 while no loot is open")
+			eq(gridPanel.ZIndex, 10, "grid is above the sibling buttons")
+			eq(w.gui.DisplayOrder, 27, "gui raised while the grid is open")
+			w.bag({ "Wood" })
+			local loot = w.gui.LootPanel
+			local scale = loot:FindFirstChildOfClass("UIScale")
+			eq(scale ~= nil, true, "loot window has a UIScale")
+			eq(scale.Scale > 0 and scale.Scale <= 1, true, "scale in (0, 1]")
+			local panelW, panelH = loot.Size.X.Offset, loot.Size.Y.Offset
+			eq(loot.AnchorPoint.X, 0, "pixel anchor x")
+			eq(loot.AnchorPoint.Y, 0, "pixel anchor y")
+			eq(
+				loot.Position.X.Offset,
+				math.max(0, (801 - panelW * scale.Scale) / 2),
+				"centred, grid edge ignored"
+			)
+			eq(loot.Position.Y.Offset, math.max(0, (355 - panelH * scale.Scale) / 2), "centred vertically")
+			eq(panelW * scale.Scale <= 801 and panelH * scale.Scale <= 355, true, "fits the view")
+			eq(loot.ZIndex, 10, "loot above the sibling buttons")
+			eq(gridPanel.Visible, true, "grid stays Visible for the state logic")
+			eq(gridPanel.Position.X.Offset >= 801, true, "grid moved off-screen while loot is open")
+			eq(w.gui.DisplayOrder, 27, "gui stays raised")
+			w.rev += 1
+			w.grid.onServerMessage({ t = "lootClosed", bagId = 1, rev = w.rev })
+			eq(gridPanel.Position.X.Offset, 16, "grid back at x = 16 after the loot closed")
+			eq(w.gui.DisplayOrder, 27, "grid still open: still raised")
+			w.grid.setVisible(false)
+			eq(w.gui.DisplayOrder, 3, "previous DisplayOrder restored")
+			-- Desktop: no UIScale, the loot window clears the grid, the grid never moves.
+			w.grid.setVisible(true)
+			w.gui.AbsoluteSize = { X = 1280, Y = 720 }
+			w.bag({ "Wood" })
+			eq(w.gui.LootPanel:FindFirstChildOfClass("UIScale"), nil, "no UIScale on desktop")
+			eq(w.gui.LootPanel.ZIndex, 1, "ZIndex restored on desktop")
+			eq(w.gui.LootPanel.Position.X.Offset, 632, "desktop: right of the grid by the margin")
+			eq(gridPanel.Position.X.Offset, 16, "desktop: grid stays")
+			eq(gridPanel.ZIndex, 1, "desktop: grid ZIndex restored")
+			eq(w.gui.DisplayOrder, 3, "desktop: DisplayOrder untouched")
+		end,
+	},
+	{
+		name = "small screens: equipment panel fitted beside the grid via setVisible, restored on desktop",
+		run = function(s)
+			equipSibling = true
+			local w = newLoot(s)
+			equipSibling = false
+			w.gui.AbsoluteSize = { X = 801, Y = 355 }
+			w.snapshot({ { LEGACY } })
+			w.grid.setVisible(true)
+			local gridPanel = w.gui.InventoryGridPanel
+			local equip = w.gui.EquipmentPanel
+			local scale = equip:FindFirstChildOfClass("UIScale")
+			eq(scale ~= nil, true, "equipment panel has a UIScale on a small screen")
+			eq(scale.Scale > 0 and scale.Scale < 1, true, "scale in (0, 1)")
+			eq(equip.ZIndex, 10, "equipment above the sibling buttons")
+			local fullW, fullH = equip.Size.X.Offset, equip.Size.Y.Offset
+			eq(equip.Position.X.Offset, 16 + gridPanel.Size.X.Offset + 12, "right of the grid by the gap")
+			local x, y = equip.Position.X.Offset, equip.Position.Y.Offset
+			local drawnW, drawnH = fullW * scale.Scale, fullH * scale.Scale
+			eq(x >= 0 and y >= 0 and x + drawnW <= 801 and y + drawnH <= 355, true, "inside the view")
+			eq(drawnW < fullW and drawnH < fullH, true, "drawn smaller than the layout size")
+			-- Desktop: no UIScale, ZIndex back to the base.
+			w.gui.AbsoluteSize = { X = 1280, Y = 720 }
+			w.gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			eq(equip:FindFirstChildOfClass("UIScale"), nil, "no UIScale on desktop")
+			eq(equip.ZIndex, 1, "ZIndex back to base")
+			eq(equip.Position.X.Offset, 16 + gridPanel.Size.X.Offset + 12, "desktop: still beside the grid")
+		end,
+	},
+	{
+		name = "small screens: settlement window refits when its own gui is resized",
+		run = function(s)
+			local w = newWorld(s)
+			w.run(SETTLEMENT)
+			local gui = w.playerGui.EldoriaSettlement
+			local scale = gui.SettlementPanel:FindFirstChildOfClass("UIScale")
+			eq(scale ~= nil, true, "settlement panel has a UIScale")
+			gui.AbsoluteSize = { X = 801, Y = 355 }
+			gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			local small = scale.Scale
+			eq(small < 0.6 and small >= 0.4, true, "scaled down for the small screen")
+			gui.AbsoluteSize = { X = 1920, Y = 1080 }
+			gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			eq(scale.Scale, 1, "back to full size")
+		end,
+	},
 	{
 		name = "race art grid: hover, select and deselect keep one slot and one ring; redraws add no images",
 		run = function(s)
@@ -1161,6 +1271,97 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "touch buttons: grid action row is 48 px high on a touch device and rebuilds both ways",
+		run = function(s)
+			local w = newLoot(s, nil, nil, {})
+			w.gui.AbsoluteSize = { X = 667, Y = 317 }
+			w.input.PreferredInput = "PreferredInput.Touch"
+			w.snapshot({ { LEGACY } })
+			w.grid.setVisible(true)
+			local panel = w.gui.InventoryGridPanel
+			eq(panel["Close [Esc]Button"].Size.Y.Offset, 48, "touch: close button 48 px")
+			eq(panel["Close [Esc]Button"].Text, "Close", "touch: no key hint")
+			eq(panel["Rotate [T]Button"].Text, "Rotate", "touch: rotate label")
+			eq(panel["Drop [Q]Button"].Text, "Drop", "touch: drop label")
+			eq(panel["Rotate [T]Button"].TextSize, 16, "touch: text 16")
+			eq(panel.Size.Y.Offset <= 317, true, "touch: the grid fits the phone view")
+			eq(panel.Info.Visible, false, "touch: selection hint hidden")
+			eq(#childrenNamed(w.gui, "InventoryGridPanel"), 1, "one grid frame")
+			w.input.PreferredInput = nil
+			w.gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			w.grid.setVisible(true)
+			local desk = w.gui.InventoryGridPanel
+			eq(#childrenNamed(w.gui, "InventoryGridPanel"), 1, "old frame destroyed on rebuild")
+			eq(desk["Close [Esc]Button"].Size.Y.Offset, 26, "desktop button height back")
+			eq(desk["Close [Esc]Button"].Text, "Close [Esc]", "desktop label back")
+			eq(desk.Info.Visible, true, "desktop: hint back")
+			w.input.PreferredInput = "PreferredInput.Touch"
+			w.grid.setVisible(true)
+			eq(w.gui.InventoryGridPanel["Close [Esc]Button"].Size.Y.Offset, 48, "desktop to touch rebuilds")
+		end,
+	},
+	{
+		name = "touch buttons: loot footer buttons at least 48 px on screen, Take one toggle sends n = 1 and resets",
+		run = function(s)
+			local w = newLoot(s, nil, nil, {})
+			w.gui.AbsoluteSize = { X = 667, Y = 317 }
+			w.input.PreferredInput = "PreferredInput.Touch"
+			w.input.IsKeyDown = function(): boolean
+				return false
+			end
+			w.snapshot({ { LEGACY } })
+			w.grid.setVisible(true)
+			local function bag(id: number, qty: number)
+				w.rev += 1
+				w.grid.onServerMessage({
+					t = "loot",
+					bagId = id,
+					rev = w.rev,
+					items = { { itemId = "Wood", count = qty, w = 1, h = 1 } },
+				})
+			end
+			bag(1, 3)
+			local loot = w.gui.LootPanel
+			local scale = loot:FindFirstChildOfClass("UIScale")
+			local close = loot["Close [Esc]Button"]
+			eq(close.Size.Y.Offset > 48, true, "design height grows to compensate the scale")
+			eq(close.Size.Y.Offset * scale.Scale >= 47, true, "button about 48 px on screen")
+			eq(loot["Take oneButton"] ~= nil, true, "Take one toggle exists")
+			eq(loot.Container:FindFirstChild("TakeOne"), nil, "no per-entry [1] button on touch")
+			eq(has(loot.Hint.Text, "Shift"), false, "touch hint has no Shift")
+			local function entry(): any
+				return loot.Container:FindFirstChild("Entry")
+			end
+			entry().MouseButton1Click.fire()
+			eq(w.fired[#w.fired].op, "lootTake", "tap takes")
+			eq(w.fired[#w.fired].n, nil, "tap takes the whole entry")
+			loot["Take oneButton"].MouseButton1Click.fire()
+			entry().MouseButton1Click.fire()
+			eq(w.fired[#w.fired].n, 1, "toggle on: tap takes one")
+			bag(2, 3)
+			entry().MouseButton1Click.fire()
+			eq(w.fired[#w.fired].n, nil, "new bag resets the toggle")
+			loot["Take oneButton"].MouseButton1Click.fire()
+			w.rev += 1
+			w.grid.onServerMessage({ t = "lootClosed", bagId = 2, rev = w.rev })
+			bag(3, 3)
+			entry().MouseButton1Click.fire()
+			eq(w.fired[#w.fired].n, nil, "lootClosed resets the toggle")
+			-- desktop again: rebuild, old frame gone, footer 26, [1] button back, no toggle
+			w.input.PreferredInput = nil
+			w.gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			eq(#childrenNamed(w.gui, "LootPanel"), 1, "old loot frame destroyed")
+			local desk = w.gui.LootPanel
+			eq(desk["Close [Esc]Button"].Size.Y.Offset, 26, "desktop footer height")
+			eq(desk["Take oneButton"], nil, "no toggle on desktop")
+			eq(desk.Container:FindFirstChild("TakeOne") ~= nil, true, "[1] button back on desktop")
+			-- and back to touch
+			w.input.PreferredInput = "PreferredInput.Touch"
+			w.gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			eq(w.gui.LootPanel["Take oneButton"] ~= nil, true, "touch again rebuilds the toggle")
+		end,
+	},
+	{
 		name = "rarity panels grid: a snapshot queued for the remote is applied at connect, not lost to a nil handler",
 		run = function(s)
 			local snapshot = {
@@ -1627,7 +1828,7 @@ local cases: { Case } = {
 				end
 				return n
 			end
-			w.input.InputBegan.fire({ KeyCode = "KeyCode.L" }, false)
+			w.controls.press("quests")
 			eq(panel.Visible, true, "L opens")
 			eq(cards(), #defs, "one card per quest")
 			local list = panel.QuestList
@@ -1652,13 +1853,11 @@ local cases: { Case } = {
 			eq(cards(), #defs, "a redraw removes every old card")
 			panel.Close.Activated.fire()
 			eq(panel.Visible, false, "the close button closes")
-			w.input.InputBegan.fire({ KeyCode = "KeyCode.L" }, false)
-			w.input.InputBegan.fire({ KeyCode = "KeyCode.L" }, false)
+			w.controls.press("quests")
+			w.controls.press("quests")
 			eq(panel.Visible, false, "L toggles")
-			w.input.InputBegan.fire({ KeyCode = "KeyCode.L" }, true)
-			eq(panel.Visible, false, "a processed key is ignored")
 			w.player.LocaleId = "en-us"
-			w.input.InputBegan.fire({ KeyCode = "KeyCode.L" }, false)
+			w.controls.press("quests")
 			eq(list.Card_goblin_trouble.QuestName.Text, "✓ Goblin Trouble", "English fallback language")
 			eq(#w.sent, 0, "read-only: nothing is sent")
 		end,
@@ -1669,17 +1868,16 @@ local cases: { Case } = {
 			local w = newWorld(s)
 			w.run(QUESTS)
 			local panel = w.playerGui.EldoriaQuests.QuestPanel
-			local keyL = { KeyCode = "KeyCode.L" }
-			w.input.InputBegan.fire(keyL, false)
+			w.controls.press("quests")
 			eq(panel.Visible, true, "L opens")
 			w.player:SetAttribute("EldoriaChestPanelOpen", true)
 			w.player:GetAttributeChangedSignal("EldoriaChestPanelOpen").fire()
 			eq(panel.Visible, false, "an open window closes when the chest opens")
-			w.input.InputBegan.fire(keyL, false)
+			w.controls.press("quests")
 			eq(panel.Visible, false, "L is blocked while the chest is open")
 			w.player:SetAttribute("EldoriaChestPanelOpen", false)
 			w.player:GetAttributeChangedSignal("EldoriaChestPanelOpen").fire()
-			w.input.InputBegan.fire(keyL, false)
+			w.controls.press("quests")
 			eq(panel.Visible, true, "L works after the chest closed")
 		end,
 	},

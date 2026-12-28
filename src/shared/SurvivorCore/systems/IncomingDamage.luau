@@ -4,23 +4,26 @@
 	Content-free and require-free (no Instances, no `game`, no `script`), so Mobs.luau and Combat.luau
 	require it and the Lune tests load it directly. Damage dealt TO mobs never goes through here.
 
-	set(fn | nil)   fn(player, raw, source, attackerPosition, direction) -> number, outcome? installs the hook; nil
+	set(fn | nil)   fn(player, raw, source, attackerPosition, direction, attacker) -> number, outcome? installs the hook; nil
 	                resets to identity. attackerPosition: where the attacker stands (Vector3), nil when the caller has
 	                none. direction: attack direction of a directional melee swing (prototype), nil for everything else.
+	                source: "melee", "bow", "throw" (Combat) or "mob" (every hit of an enemy, all of them melee).
+	                attacker: the model of the mob that hit (Mobs), nil for everything else.
 	                Anything else raises. The hook MUST NOT yield.
-	apply(player, raw, source, attackerPosition?, direction?) -> number, outcome
+	apply(player, raw, source, attackerPosition?, direction?, attacker?) -> number, outcome
 	                raw unchanged when raw is not a finite number > 0, the player is nil or no hook is
 	                set. Otherwise the hook runs under pcall; an error, a non-number or a non-finite
 	                result returns raw; a valid result is clamped to [0, raw].
 	                outcome (feedback only, never changes the number): "hit", "blocked", "guardBreak" (blocked, and the
-	                guard broke) or "dodged". Whenever raw is returned unasked, and for an unknown answer, it is "hit".
+	                guard broke; both with damage > 0 when the guard stopped only a part) or "dodged".
+	                Whenever raw is returned unasked, and for an unknown answer, it is "hit".
 ]]
 
 local IncomingDamage = {}
 
 local OUTCOMES = { hit = true, blocked = true, guardBreak = true, dodged = true }
 
-local current: ((any, number, any, any, any) -> (number, string?))? = nil
+local current: ((any, number, any, any, any, any) -> (number, string?))? = nil
 
 function IncomingDamage.set(fn: any)
 	if fn == nil then
@@ -38,7 +41,8 @@ function IncomingDamage.apply(
 	raw: any,
 	source: any,
 	attackerPosition: any?,
-	direction: any?
+	direction: any?,
+	attacker: any?
 ): (any, string)
 	if type(raw) ~= "number" or raw ~= raw or raw == math.huge or raw <= 0 then
 		return raw, "hit"
@@ -47,7 +51,7 @@ function IncomingDamage.apply(
 	if player == nil or hook == nil then
 		return raw, "hit"
 	end
-	local ok, result, answer = pcall(hook, player, raw, source, attackerPosition, direction)
+	local ok, result, answer = pcall(hook, player, raw, source, attackerPosition, direction, attacker)
 	if not ok or type(result) ~= "number" or result ~= result or result == math.huge or result == -math.huge then
 		return raw, "hit"
 	end

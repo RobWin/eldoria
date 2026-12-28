@@ -1,0 +1,25 @@
+{
+  "id": "env-crownhouse-wall-timber-brace",
+  "summary": "Crown house wall, 8 stud segment, 14 high: cream plaster with a large crossed timber brace, stone foot.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "brace",
+    "crown",
+    "house",
+    "kit",
+    "modular",
+    "wall",
+    "wood"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "122939851389148",
+      "state": "current"
+    }
+  ],
+  "notes": "Pivot: middle of the 8 stud wall line (wall centred on the grid line), ground z = 0; outside at -Y (glTF +Z). Grid, collision data and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau. Uploaded 2026-12-28 (moderation Approved). Placed in the unpublished Vier Reiche draft as part of hut, smithy or barn; not walk-tested. Reviewed by Claude worker 2026-12-27 on renders; see docs/CROWN-HOUSE-KIT.md."
+}

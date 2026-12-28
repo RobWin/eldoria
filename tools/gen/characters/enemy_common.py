@@ -2,6 +2,7 @@
 
 Everything here is parameterised, nothing runs at import time except reading constants: a generator calls load_deps(argv) once, which verifies the
 pinned player-orc / human generator of commit aceea9a9 by git blob hash (CRLF normalised to LF), puts it on sys.path and returns the imported modules.
+The root is --deps; else the working tree only if ALL pinned blobs match there; else builds/robelior-deps/aceea9a9.
 The blob table below is a copy of EXPECTED_BLOBS in enemy_orc_warrior.py (tests/enemy-skeleton-warrior.test.mjs compares both tables).
 
 Contents: pinned loader, preset resolution against a parts file, bake helpers and asserts (15 R15 parts, feet z = 0, triangle caps, mesh name length),
@@ -54,9 +55,10 @@ def blob_sha1(path):
 
 
 def deps_root(argv):
+    """--deps wins; else REPO only if ALL pinned blobs of EXPECTED_BLOBS match there, else the pinned DEPS_DEFAULT root."""
     if "--deps" in argv:
         return Path(argv[argv.index("--deps") + 1]).resolve()
-    if (REPO / CHAR_DIR / "robelior_orc.py").exists():
+    if all((REPO / rel).exists() and blob_sha1(REPO / rel) == want for rel, want in EXPECTED_BLOBS.items()):
         return REPO
     return DEPS_DEFAULT
 

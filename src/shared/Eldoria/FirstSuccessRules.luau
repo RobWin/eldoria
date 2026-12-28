@@ -33,7 +33,7 @@ local FirstSuccessRules = {}
 
 -- Steps the client sees (attribute EldoriaMissionStep): guard and chest are the states above; after the loot the step
 -- is "exit" (the Lantern Bridge stands) or "exit_far" (no free spot for it: the normal extraction points).
--- Localisation keys (Loc) of the objective line, its sub-line and the hint per input device.
+-- Localisation keys (Loc) of the objective line and its sub-line. The hints are TutorialRules.
 FirstSuccessRules.OBJECTIVE_KEYS = table.freeze({
 	guard = "mission.first.guard",
 	chest = "mission.first.chest",
@@ -46,8 +46,6 @@ FirstSuccessRules.SUB_KEYS = table.freeze({
 	exit = "mission.first.exit_sub",
 	exit_far = "mission.first.exit_far_sub",
 })
-local HINTS = table.freeze({ guard = "attack", chest = "open", exit = "extract", exit_far = "extract" })
-local DEVICES = table.freeze({ mouse = true, touch = true, gamepad = true })
 
 local function isTime(value: any): boolean
 	return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
@@ -59,16 +57,6 @@ end
 
 function FirstSuccessRules.subKey(step: any): string?
 	return (FirstSuccessRules.SUB_KEYS :: any)[step]
-end
-
--- device: "mouse" | "touch" | "gamepad"; anything else counts as mouse.
-function FirstSuccessRules.hintKey(step: any, device: any): string?
-	local action = (HINTS :: any)[step]
-	if action == nil then
-		return nil
-	end
-	local known = if (DEVICES :: any)[device] then device else "mouse"
-	return "mission.first.hint_" .. action .. "_" .. known
 end
 
 -- The step after the loot.

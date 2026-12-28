@@ -1,0 +1,42 @@
+{
+  "id": "env-toy-elf-moon-lily-pads-a",
+  "summary": "Toy elf moon lily pads A: seven flat teal eight-sided pads floating at water level and two white-lilac moon lilies with gold centres, about 10 x 11 studs, 0.7 tall.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "lily",
+    "pads",
+    "water",
+    "moon",
+    "teal",
+    "flower",
+    "scatter",
+    "elf"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "134446683553881",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "shallow water, ponds",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-elf-silver-reeds-a",
+      "env-toy-elf-moon-willow-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        4
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_elf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 134446683553881, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

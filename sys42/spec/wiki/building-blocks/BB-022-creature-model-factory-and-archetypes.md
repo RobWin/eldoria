@@ -12,7 +12,7 @@ parent: "[[BB-004-shared-definitions-and-procedural-models]]"
 drivers: ["[[FR-002-explore-connected-fantasy-regions]]","[[FR-032-communicate-hostile-attacks-and-combat-outcomes]]","[[FR-045-render-equipped-items-on-all-four-races]]","[[QR-011-keep-equipment-visuals-and-actions-consistent]]","[[QR-017-playable-client-frame-rate]]"]
 decisions: []
 uses: ["[[EIF-003-roblox-asset-service]]"]
-location: "src/shared/Eldoria/CreatureFactory.luau: ENEMY_TEMPLATES, BuildEnemy; src/server/EldoriaServer.server.luau; src/server/FigureLibrary.luau: ENEMY_KITS, enemyModel; src/server/KitManifestRobeliorHumanM.luau"
+location: "src/shared/Eldoria/CreatureFactory.luau: ENEMY_TEMPLATES, BuildEnemy; src/server/EldoriaServer.server.luau; src/server/FigureLibrary.luau: RACES, variantFor, ENEMY_KITS, enemyModel; src/server/RobeliorRaceFigureManifest.luau; src/server/BanditFigureManifest.luau; src/server/KitManifestRobeliorHumanM.luau"
 state: "current"
 superseded-by: 
 ---
@@ -40,7 +40,9 @@ superseded-by:
 | YoungWyvern | Green / Slate | 120 | 18 | WyvernScale | Moon Temple vicinity |
 | ForestGuardian | BarkMoss / Elder | 140 | 16 | Elderwood | Silverwood depths |
 
-Bandit and Bandit Captain wear the Robelior human kit that the male human player wears (no asset of their own): src/server/FigureLibrary.luau picks face, beard, hairstyle, skin tone and hair colour from the spawn seed, puts on the knight outfit in a dark brown tint and builds a new rigid R15 model per spawn. If the kit does not load or does not match its manifests, the factory variants above are used. Lune tests (FigureLibraryCases) against fakes; UNVERIFIED in Studio.
+OrcRaider, DwarfOutlaw and ElfRogue wear the uploaded Robelior orc, dwarf and elf man (src/server/RobeliorRaceFigureManifest.luau); without its asset the enemy shows the factory model.
+
+Bandit and Bandit Captain wear one of six uploaded Robelior bandit figures (src/server/BanditFigureManifest.luau), chosen from the spawn seed among the loaded ones. While none is built, they wear the Robelior human kit that the male human player wears: src/server/FigureLibrary.luau picks face, beard, hairstyle, skin tone and hair colour from the spawn seed, puts on the knight outfit in a dark brown tint and builds a new rigid R15 model per spawn. If the kit does not load or does not match its manifests, the factory variants above are used. Lune tests (FigureLibraryCases) against fakes; UNVERIFIED in Studio.
 
 ## Interfaces
 
@@ -49,7 +51,7 @@ Static dependencies are listed in the native white-box projection.
 ## Evidence and location
 
 - Architecture state: **current**. Current means present in tracked source or configured workflow, not fully runtime-tested.
-- Location: src/shared/Eldoria/CreatureFactory.luau: ENEMY_TEMPLATES, BuildEnemy; src/server/EldoriaServer.server.luau; src/server/FigureLibrary.luau: ENEMY_KITS, enemyModel; src/server/KitManifestRobeliorHumanM.luau.
+- Location: src/shared/Eldoria/CreatureFactory.luau: ENEMY_TEMPLATES, BuildEnemy; src/server/EldoriaServer.server.luau; src/server/FigureLibrary.luau: RACES, variantFor, ENEMY_KITS, enemyModel; src/server/RobeliorRaceFigureManifest.luau; src/server/BanditFigureManifest.luau; src/server/KitManifestRobeliorHumanM.luau.
 - Audit baseline: [commit d3fdf90](https://github.com/RobWin/eldoria/commit/d3fdf90c4118fa7faee6189aa9e214b0d6516c51).
 
 ## Quality / Performance

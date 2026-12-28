@@ -1,0 +1,40 @@
+{
+  "id": "env-toy-wildmix-a",
+  "summary": "Toy wild mix A: patch of nine small mixed flowers (white, pink, blue, yellow, lilac) with leaves and grass blades, about 10 x 8 studs.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "flower",
+    "meadow",
+    "mix",
+    "colourful",
+    "scatter",
+    "human"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "91637030121706",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "grass, meadow",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-grass-tuft-a",
+      "env-toy-daisy-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        4
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 91637030121706, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

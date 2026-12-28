@@ -770,7 +770,7 @@ local cases: { Case } = {
 			local _, leaves = string.gsub(expedition, "ration%.leave%(player%)", "")
 			expect(leaves == 2, "forgotten on leave")
 			local client = s.read("src/client/EldoriaClient.client.luau")
-			expect(has(client, "Enum.KeyCode[HealingUse.KEY_NAME]") and s.Rules.KEY_NAME == "G")
+			expect(has(client, 'EldoriaInput.on("quickHeal"') and s.Rules.KEY_NAME == "G")
 			local hud = s.read("src/client/EldoriaHealing.client.luau")
 			for _, banned in ipairs({ "FireServer", "InvokeServer", "SetAttribute(", "rbxassetid" }) do
 				expect(not has(hud, banned), "the HUD only shows: " .. banned)

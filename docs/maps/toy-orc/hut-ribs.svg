@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 642.6" width="540" height="642.6" font-family="Verdana, sans-serif">
+<rect width="540" height="642.6" fill="#f6f1e6"/>
+<rect x="90.0" y="93.6" width="360.0" height="324.0" fill="none" stroke="#9a8f7c" stroke-dasharray="4 5"/>
+<rect x="120.6" y="104.4" width="298.8" height="277.2" fill="#b23a34" fill-opacity="0.07" stroke="#b23a34" stroke-dasharray="10 6"/>
+<line x1="270.0" y1="381.6" x2="270.0" y2="104.4" stroke="#b23a34" stroke-width="1" stroke-dasharray="2 5"/>
+<rect x="122.4" y="125.4" width="295.2" height="216.0" fill="#d8b98c"/>
+<line x1="155.2" y1="341.4" x2="155.2" y2="125.4" stroke="#c4a273" stroke-width="1"/>
+<line x1="188.0" y1="341.4" x2="188.0" y2="125.4" stroke="#c4a273" stroke-width="1"/>
+<line x1="220.8" y1="341.4" x2="220.8" y2="125.4" stroke="#c4a273" stroke-width="1"/>
+<line x1="253.6" y1="341.4" x2="253.6" y2="125.4" stroke="#c4a273" stroke-width="1"/>
+<line x1="286.4" y1="341.4" x2="286.4" y2="125.4" stroke="#c4a273" stroke-width="1"/>
+<line x1="319.2" y1="341.4" x2="319.2" y2="125.4" stroke="#c4a273" stroke-width="1"/>
+<line x1="352.0" y1="341.4" x2="352.0" y2="125.4" stroke="#c4a273" stroke-width="1"/>
+<line x1="384.8" y1="341.4" x2="384.8" y2="125.4" stroke="#c4a273" stroke-width="1"/>
+<rect x="105.3" y="331.5" width="83.7" height="27.0" fill="#4b3a30"/>
+<rect x="351.0" y="331.5" width="83.7" height="27.0" fill="#4b3a30"/>
+<rect x="105.3" y="108.3" width="329.4" height="27.0" fill="#4b3a30"/>
+<rect x="105.3" y="135.3" width="27.0" height="196.2" fill="#4b3a30"/>
+<rect x="407.7" y="135.3" width="27.0" height="196.2" fill="#4b3a30"/>
+<rect x="416.7" y="391.5" width="12.6" height="12.6" fill="#f2e0b8" stroke="#6f5a3c" stroke-width="1.2"/>
+<rect x="135.9" y="133.5" width="113.4" height="55.8" fill="#a8353a" stroke="#2a211b" stroke-width="1.2"/>
+<text x="192.6" y="165.9" font-size="11" fill="#fff" text-anchor="middle" >bed</text>
+<rect x="159.3" y="216.3" width="63.0" height="63.0" fill="#e8792b" stroke="#2a211b" stroke-width="1.2"/>
+<text x="190.8" y="252.3" font-size="11" fill="#2a211b" text-anchor="middle" >hearth</text>
+<polygon points="189.9,365.7 269.4,365.7 269.4,354.9 189.9,354.9" fill="#7e4d2d" stroke="#2a211b"/>
+<polygon points="184.6,359.3 170.7,437.7 181.4,439.6 195.2,361.2" fill="none" stroke="#7e4d2d" stroke-width="1.5"/>
+<polyline points="269.4,360.3 269.1,367.2 268.2,374.1 266.7,380.9 264.6,387.5 262.0,393.9 258.8,400.0 255.1,405.9 250.8,411.4 246.1,416.5 241.0,421.2 235.5,425.4 229.7,429.2 223.5,432.4 217.1,435.0 210.5,437.1 203.7,438.6 196.8,439.5 189.9,439.8 182.9,439.5 176.1,438.6" fill="none" stroke="#7e4d2d" stroke-width="1.2" stroke-dasharray="5 4"/>
+<circle cx="189.9" cy="360.3" r="4" fill="#d9a03a" stroke="#2a211b"/>
+<polygon points="350.1,365.7 270.5,365.7 270.5,354.9 350.1,354.9" fill="#7e4d2d" stroke="#2a211b"/>
+<polygon points="355.4,359.3 369.2,437.7 358.6,439.6 344.8,361.2" fill="none" stroke="#7e4d2d" stroke-width="1.5"/>
+<polyline points="270.5,360.3 270.8,367.2 271.7,374.1 273.2,380.9 275.3,387.5 278.0,393.9 281.2,400.0 284.9,405.9 289.1,411.4 293.8,416.5 298.9,421.2 304.4,425.4 310.3,429.2 316.5,432.4 322.9,435.0 329.5,437.1 336.3,438.6 343.1,439.5 350.1,439.8 357.0,439.5 363.9,438.6" fill="none" stroke="#7e4d2d" stroke-width="1.2" stroke-dasharray="5 4"/>
+<circle cx="350.1" cy="360.3" r="4" fill="#d9a03a" stroke="#2a211b"/>
+<circle cx="334.8" cy="168.6" r="21.6" fill="#3f8f5a" fill-opacity="0.30" stroke="#22633a" stroke-width="1.6"/>
+<line x1="334.8" y1="168.6" x2="334.8" y2="206.4" stroke="#22633a" stroke-width="2.6"/><circle cx="334.8" cy="206.4" r="4" fill="#22633a"/>
+<text x="334.8" y="162.3" font-size="11" fill="#123d22" text-anchor="middle" >chest</text>
+<circle cx="378.0" cy="226.2" r="21.6" fill="#3f8f5a" fill-opacity="0.30" stroke="#22633a" stroke-width="1.6"/>
+<line x1="378.0" y1="226.2" x2="340.2" y2="226.2" stroke="#22633a" stroke-width="2.6"/><circle cx="340.2" cy="226.2" r="4" fill="#22633a"/>
+<text x="378.0" y="219.9" font-size="11" fill="#123d22" text-anchor="middle" >loot 1</text>
+<path d="M 262.0 433.2 L 270.0 415.2 L 278.0 433.2 Z" fill="#2e6fb0"/>
+<text x="270.0" y="447.6" font-size="11" fill="#2e6fb0" text-anchor="middle" >door point</text>
+<text x="270.0" y="32.4" font-size="18" fill="#2a211b" text-anchor="middle" font-weight="bold">Orc rib hut (env-toyorc-house-hut-ribs)</text>
+<text x="270.0" y="57.6" font-size="12" fill="#2a211b" text-anchor="middle" >plot 20 x 18, inside 15.3 x 10.9, lowest wall 8.2 high, ridge 18.6</text>
+<rect x="90.0" y="585.0" width="180.0" height="5.4" fill="#2a211b"/>
+<rect x="270.0" y="585.0" width="180.0" height="5.4" fill="#fff" stroke="#2a211b"/>
+<text x="270.0" y="610.2" font-size="11" fill="#2a211b" text-anchor="middle" >20 studs (front of the house is at the bottom)</text>
+<text x="270.0" y="630.0" font-size="8" fill="#2a211b" text-anchor="middle" >dark = wall, red dashes = roof edge and ridge, cream = tusks and posts outside, green = place for a searchable container with its front</text>
+</svg>

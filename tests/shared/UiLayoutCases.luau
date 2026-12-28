@@ -526,6 +526,7 @@ local cases: { Case } = {
 			local enums = {
 				Font = true,
 				KeyCode = true,
+				PreferredInput = true, -- touch layout choice (Touch only)
 				TextXAlignment = true,
 				TextTruncate = true, -- the info hint ends in "..." before the capacity bar
 			}
@@ -803,6 +804,62 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "small screens: compactView and fitScale (801x355, 667x317, 1280x720, bad input)",
+		run = function(s)
+			local L = s.layout
+			check(L.compactView(801, 355) == true, "801x355 is compact")
+			check(L.compactView(667, 317) == true, "667x317 is compact")
+			check(L.compactView(1280, 720) == false, "1280x720 is desktop")
+			check(L.compactView(1920, 1080) == false, "1920x1080 is desktop")
+			check(L.compactView(1280, 559) == true, "short view is compact")
+			check(L.compactView(899, 720) == true, "narrow view is compact")
+			check(L.compactView(900, 560) == false, "900x560 is desktop")
+			check(L.compactView(0 / 0, 355) == false, "NaN width")
+			check(L.compactView(801, math.huge) == false, "inf height")
+			check(L.compactView("801" :: any, 355) == false, "string width")
+			check(L.compactView(nil :: any, nil :: any) == false, "nil")
+			local sc = L.fitScale(801 - 16 - 300 - 20, 355 - 16, 560, 420)
+			check(sc > 0 and sc <= 1, "scale in (0, 1]")
+			check(math.abs(sc - (339 / 420)) < 1e-9, "height limits the scale")
+			check(L.fitScale(2000, 2000, 560, 420) == 1, "never enlarges")
+			check(L.fitScale(100, 1000, 500, 100) == 0.2, "width limits the scale")
+			check(L.fitScale(-5, 100, 500, 100) == 0.1, "no room: smallest scale")
+			check(L.fitScale(0 / 0, 100, 500, 100) == 1, "NaN: unchanged")
+			check(L.fitScale(100, 100, 0, 100) == 1, "zero panel: unchanged")
+			check(L.fitScale(100, 100, "x" :: any, 100) == 1, "string: unchanged")
+			check(L.fitScale(math.huge, 100, 500, 100) == 1, "inf: unchanged")
+		end,
+	},
+	{
+		name = "touch: touchButtonHeight is the fixed point (801x355, 667x317, 1024x768, degenerate input)",
+		run = function(s)
+			local L = s.layout
+			local function onScreen(
+				viewW: number,
+				viewH: number,
+				panelW: number,
+				baseH: number,
+				h: number
+			): number
+				return h * L.fitScale(viewW - 16, viewH - 16, panelW, baseH + h)
+			end
+			local h1 = L.touchButtonHeight(801, 355, 557, 400, 48)
+			check(h1 ~= nil and h1 >= 48, "801x355 has a solution")
+			check(onScreen(801, 355, 557, 400, h1 :: number) >= 47.5, "801x355: button about 48 px on screen")
+			local h2 = L.touchButtonHeight(667, 317, 557, 400, 48)
+			check(h2 ~= nil and h2 > 48 and h2 < 120, "667x317: taller design height")
+			check(onScreen(667, 317, 557, 400, h2 :: number) >= 47.5, "667x317: button about 48 px on screen")
+			check(L.touchButtonHeight(1024, 768, 557, 400, 48) == 48, "room enough: no growth")
+			check(L.touchButtonHeight(667, 64, 557, 400, 48) == nil, "available height <= 48: no solution")
+			check(L.touchButtonHeight(667, 317, 0, 400, 48) == nil, "zero panel width")
+			check(L.touchButtonHeight(0 / 0, 317, 557, 200, 48) == nil, "NaN")
+			check(L.touchButtonHeight("x" :: any, 317, 557, 200, 48) == nil, "string")
+			check(L.touchButtonHeight(667, 317, 557, -1, 48) == nil, "negative base height")
+			check(L.touchButtonHeight(667, 317, 557, 400, 0) == nil, "zero minimum")
+			check(L.touchButtonHeight(667, 66, 557, 400, 48) == nil, "slow convergence: gives up, no hang")
+		end,
+	},
+	{
 		name = "g4b lootPack: entries by footprint, no overlap, clamped",
 		run = function(s)
 			local L = s.layout
@@ -892,7 +949,7 @@ local cases: { Case } = {
 			assert(has(panel, "GetMouseLocation()") and has(panel, "GetGuiInset()"), "pointer minus inset")
 			local _, rs = string.gsub(panel, "RenderStepped:Connect", "")
 			assert(rs == 1 and not has(panel, "Heartbeat"), "one per-frame connection, scoped to the drag")
-			local cancel = string.match(panel, "local function cancelDrag%(%).-\n\tend\n")
+			local cancel = string.match(panel, "\n\tfunction cancelDrag%(%).-\n\tend\n") -- forward-declared local
 			assert(
 				cancel and has(cancel, "d.conn:Disconnect()") and has(cancel, "d.ghost:Destroy()"),
 				"cleanup"
@@ -925,11 +982,13 @@ local cases: { Case } = {
 				TextButton = true,
 				ScrollingFrame = true,
 				UICorner = true,
+				UIScale = true, -- small screens: the window is fitted into the view
 			}
 			-- UserInputType: the drag starts and ends on MouseButton1 only (touch stays tap-only)
 			local enums = {
 				Font = true,
 				KeyCode = true,
+				PreferredInput = true, -- touch layout choice (Touch only)
 				TextXAlignment = true,
 				UserInputType = true,
 			}

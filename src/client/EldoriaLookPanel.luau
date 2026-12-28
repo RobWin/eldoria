@@ -5,8 +5,9 @@
 	onSelect(raceId, slot, optionId) callback. Presentation only: the marked option comes from the player
 	attributes the server publishes, never from a click here. Closes together with the sheet.
 	A character that wears a figure or kit (attribute EldoriaFigure) shows only the slots of LookData.ON_FIGURE, else
-	only the other slots. A slot shows the options of the chosen body only and disappears when it has none (LookData
-	optionsFor: a woman has no beard). The rows scroll when they are taller than the screen.
+	only the other slots; Elf, Dwarf and Orc have only the slot figure there. A slot shows the options of the chosen
+	body only and disappears when it has none (LookData optionsFor: a woman has no beard). The rows scroll when they
+	are taller than the screen.
 
 	Studio rendering is UNVERIFIED.
 ]]
@@ -20,6 +21,8 @@ local Eldoria = ReplicatedStorage:WaitForChild("Eldoria", 10)
 local Loc = require(Eldoria:WaitForChild("Loc", 10))
 local LookData = require(Eldoria:WaitForChild("LookData", 10))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme", 10))
+
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput", 10))
 
 local palette = UiTheme.palette
 local BUTTON_WIDTH, BUTTON_HEIGHT, GAP, MARGIN = 140, 28, 6, 10 -- wide enough for the longest figure name on one line
@@ -234,6 +237,7 @@ function LookPanel.init(options)
 	end
 
 	close.MouseButton1Click:Connect(hide)
+	EldoriaInput.registerPanel({ frame = panel, close = hide })
 
 	return {
 		toggle = function(sheet)

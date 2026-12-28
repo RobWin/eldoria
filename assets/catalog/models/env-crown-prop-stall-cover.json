@@ -19,7 +19,13 @@
     "toy",
     "village"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "83831715204342",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "cloth on the market stall: same pivot as env-crown-prop-market-stall, replaces its awning mesh (hide or omit that mesh); omit the mesh posts when used on the stall, use it with the posts alone on the floor at the stall front post places",
     "clearanceStuds": 0.5,
@@ -27,5 +33,10 @@
       "env-crown-prop-market-stall"
     ]
   },
-  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-stall-cover.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Reworked 2026-12-28 to the owner's sheet drawing: scalloped front edge (one scallop per stripe) and two front posts with a brace each in the separate mesh `posts`, which stands at the stall's front post places (x +-4.2, y -2.3) and reaches z = 0 in the stall frame; the cloth keeps the stall pivot and fit and floats. Review 2026-12-28 (stall rework agent): the new front, side, rear and three-quarter renders, the compare image with the sheet drawing and the with-stall render were opened after the last geometry change. Differs from the sheet: the sheet shows a single-slope roof, the kept cloth has the market stall's two-slope roof (same _awning_z surface; fit to the stall posts measured in docs/CROWN-PROPS.md, gaps 0.041 and 0.005 above the post tops); the sheet's bracket is on the side face, here the braces run from each post up and back under the cloth; stripes are flat colour (five, red at both ends)."
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-stall-cover.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Uploaded 2026-12-28 by the owner account 12232298137 (Model id 83831715204342, moderation Approved). Placed 2026-12-28 in the Vier Reiche draft (place 76842038277632, v161, not published), village_muehlfurt.Props, as p097: at the town house b32_env-crown-townhouse (against the end wall of the wing, over the market table, two front posts only), house-local (x, z) = (-43, 7), yaw 90 (Studio coordinates relative to the house pivot, door side +Z). No approval of the design is recorded. In the place: MeshPart.Color white; collision is hand-set invisible stand-in Parts (stand-ins for its two front posts only) in a Collision folder, not the spec collision proxies (the uploaded asset has no collision). Checked on screenshots from the Studio edit view; no walk test in Vier Reiche. Not published. Build record: Reworked 2026-12-28 to the owner's sheet drawing: scalloped front edge (one scallop per stripe) and two front posts with a brace each in the separate mesh `posts`, which stands at the stall's front post places (x +-4.2, y -2.3) and reaches z = 0 in the stall frame; the cloth keeps the stall pivot and fit and floats. Review 2026-12-28 (stall rework agent): the new front, side, rear and three-quarter renders, the compare image with the sheet drawing and the with-stall render were opened after the last geometry change. Differs from the sheet: the sheet shows a single-slope roof, the kept cloth has the market stall's two-slope roof (same _awning_z surface; fit to the stall posts measured in docs/CROWN-PROPS.md, gaps 0.041 and 0.005 above the post tops); the sheet's bracket is on the side face, here the braces run from each post up and back under the cloth; stripes are flat colour (five, red at both ends).",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v161, not published), village_muehlfurt.Props",
+    "date": "2026-12-28",
+    "evidence": "Placed as p097 in village_muehlfurt.Props, at the town house b32_env-crown-townhouse (against the end wall of the wing, over the market table, two front posts only), house-local (x, z) = (-43, 7), yaw 90. Checked on screenshots from the Studio edit view; no walk test in Vier Reiche; collision is hand-set invisible stand-in Parts in a Collision folder."
+  }
 }

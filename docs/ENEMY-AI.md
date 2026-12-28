@@ -80,6 +80,15 @@ After a start, read the `[RealmLayout]` lines in the server log: they name every
 | **Goblin Warlord** | Lets his goblins fight and shouts. The fewer are left, the more he fights himself; furious from 40 % |
 | **Grave Knight** | Never steps back. Slow, terrible, always announced; at 50 % and 20 % the pauses shrink |
 
+**Combos.** After a blow an enemy goes on with the chance `combo` of its type. Bandit, orc raider, dwarf outlaw, elf rogue, goblin and skeleton then draw one of their `combos`: a weight and one or two moves of `src/server/EnemyMoves.luau`. All others, the bosses included, add one quick blow as before; a boss phase may set its own `combos`. The limits:
+
+- At most three blows in a turn, the first one included, with damage factors of 2.5 together. A blow that would exceed this ends the combo. After two turns with a combo comes one without.
+- Every blow has its own full wind-up, which begins at least 0.35 s after the one before was decided. After the last blow the enemy stands open for the whole `recover` of that blow.
+- A charge or a feint never follows a blow. A mistake in the data stops the server at the start and fails the tests.
+- The combo ends when the target is gone, out of reach, on another level or more than 60 degrees to the side, or when a push interrupts it.
+
+How the moves look: [CREATURE-DESIGN.md](CREATURE-DESIGN.md#looks-of-the-moves).
+
 **Cover.** Shot from a place it cannot fight at (a rock without a way up, or beyond its area), an enemy takes cover: it looks for a place the shooter cannot see, in its area, goes there and waits 2.5 to 5 s. It remembers the shooter for 12 s after the last hit, however short its memory. All enemy types do this, also those that never retreat or step back (stone creature, forest guardian, Grave Knight); otherwise they could be shot for free. Somebody beside it on its own level is still fought. With nothing to hide behind it backs off, never beyond 1.3 times the area. The group remembers an unreachable place for 25 s plus 0 to 6 s for each enemy, so they do not all leave cover in the same moment.
 
 To change a character, change its numbers. The tests check that every type keeps the fairness rules; they do not check whether it is fun.

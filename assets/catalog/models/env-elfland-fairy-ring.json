@@ -1,0 +1,27 @@
+{
+  "id": "env-elfland-fairy-ring",
+  "summary": "Fairy ring on a moss disc, 19 studs across: eight standing stones with glowing caps, eight glowing mushrooms between them and a big teal mushroom in the middle.",
+  "category": "prop",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "fairy-ring",
+    "mushroom",
+    "stones",
+    "glow",
+    "scatter"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "forest floor, flat ground, damp clearings",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 24,
+    "goesWith": []
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

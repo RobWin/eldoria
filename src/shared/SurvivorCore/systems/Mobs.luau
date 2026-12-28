@@ -214,9 +214,9 @@ end
 local function landHit(s: any, target: Player, position: Vector3, attackDamage: number)
 	local hum = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
 	-- Incoming-damage hook (i-frames, shield block, armor): mitigated once, when the hit resolves. `position` is
-	-- the victim's; the block arc needs the mob's.
+	-- the victim's; the block arc needs the mob's. The model goes last: the hook may know this very mob (quest guard).
 	local root = mobRoot(s.model)
-	local dealt = IncomingDamage.apply(target, attackDamage, "mob", root and root.Position)
+	local dealt = IncomingDamage.apply(target, attackDamage, "mob", root and root.Position, nil, s.model)
 	if hum and hum.Health > 0 then
 		hum:TakeDamage(dealt)
 	end
@@ -328,8 +328,23 @@ local function resolveWindup(s: any, token: number, target: Player, blow: any)
 	end
 end
 
+-- What the clients may know of a move. A feint looks like an ordinary strike, the fake and the real blow after it.
+local function shownMove(id: any): string?
+	if id == "feint" then
+		return "strike"
+	end
+	return if type(id) == "string" then id else nil
+end
+
 -- Turns to the target (unless `keepFacing`) and shows the beginning of a blow (`mob:windup`).
-local function windUp(s: any, target: Player, targetRoot: BasePart, windup: number, keepFacing: boolean?)
+local function windUp(
+	s: any,
+	target: Player,
+	targetRoot: BasePart,
+	windup: number,
+	moveId: any,
+	keepFacing: boolean?
+)
 	local root = mobRoot(s.model)
 	if root and not keepFacing then
 		-- Face the target horizontally; skip when the horizontal delta is tiny (NaN guard).
@@ -340,6 +355,7 @@ local function windUp(s: any, target: Player, targetRoot: BasePart, windup: numb
 		end
 	end
 	s.model:SetAttribute("AttackWindup", windup) -- the client animation lasts as long as the wind-up
+	s.model:SetAttribute("AttackMove", shownMove(moveId)) -- before the hook, which stamps the blow
 	playMobAnim(s, "attack")
 	Hooks.run("mob:windup", {
 		instance = s.model,
@@ -360,7 +376,7 @@ local function strikeTarget(model: Model, target: Player): (any, BasePart?)
 	return s, targetRoot :: BasePart
 end
 
--- For the brain: one blow at a player. move = { windup?, reach?, damage (factor), sweep?, dash? }; a missing value
+-- For the brain: one blow at a player. move = { id?, windup?, reach?, damage (factor), sweep?, dash? }; a missing value
 -- is the mob type's own. After a dash it does not turn to the target any more. The blow resolves after the wind-up via task.delay (land -> `mob:attack`, else `mob:whiff`).
 -- False when the mob cannot strike now.
 function Mobs.strike(model: Model, target: Player, move: any): boolean
@@ -372,7 +388,7 @@ function Mobs.strike(model: Model, target: Player, move: any): boolean
 	s.winding = true
 	local token = (s.windToken or 0) + 1
 	s.windToken = token
-	windUp(s, target, targetRoot, windup, move.dash ~= nil)
+	windUp(s, target, targetRoot, windup, move.id, move.dash ~= nil)
 	task.delay(windup, resolveWindup, s, token, target, {
 		reach = move.reach or s.attackReach,
 		damage = math.max(1, math.round(s.attackDamage * (move.damage or 1))),
@@ -385,7 +401,7 @@ end
 function Mobs.feint(model: Model, target: Player, windup: number)
 	local s, targetRoot = strikeTarget(model, target)
 	if s and targetRoot then
-		windUp(s, target, targetRoot, windup)
+		windUp(s, target, targetRoot, windup, "feint")
 	end
 end
 

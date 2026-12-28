@@ -9,7 +9,7 @@ Scale: the owner asked for enemies that are R15 bodies at another size, and (202
 (body and gear alike) is scaled uniformly (feet stay at z = 0) so that the top of the Head part is HEAD_TARGET (1.33) x the human 5.327 studs. The factor is recorded in the spec.
 
 Reuses, unmodified, the player-orc generator of another session (body, head and face, ears, fur, spike, pauldron and ring helpers). That code lives
-only at commit aceea9a9 (branch feat/robelior-characters): the modules are taken from tools/gen/characters when robelior_orc.py is there, else
+at commit aceea9a9 (branch feat/robelior-characters): the modules are taken from the working tree only when ALL EXPECTED_BLOBS match there, else
 from builds/robelior-deps/aceea9a9 (git archive of that commit, see DEPS_HOWTO), or from --deps. EXPECTED_BLOBS pins every imported module and
 data file by git blob hash (CRLF normalised to LF); a mismatch stops the run. Their files are never edited, their builders never replaced in place:
 everything that differs from the design sheet (face, hair, chest straps, fur mantle, pauldrons, skull belt, loincloth, trousers, bracers, boots, war paint)
@@ -88,9 +88,10 @@ def blob_sha1(path):
 
 
 def deps_root(argv):
+    """--deps wins; else REPO only if ALL pinned blobs of EXPECTED_BLOBS match there, else the pinned DEPS_DEFAULT root."""
     if "--deps" in argv:
         return Path(argv[argv.index("--deps") + 1]).resolve()
-    if (REPO / CHAR_DIR / "robelior_orc.py").exists():
+    if all((REPO / rel).exists() and blob_sha1(REPO / rel) == want for rel, want in EXPECTED_BLOBS.items()):
         return REPO
     return DEPS_DEFAULT
 

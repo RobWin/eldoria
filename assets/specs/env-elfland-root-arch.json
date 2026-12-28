@@ -1,0 +1,167 @@
+{
+  "id": "env-elfland-root-arch",
+  "category": "environment",
+  "subcategory": "vegetation",
+  "realm": "elf",
+  "description": "Arch of three twisted giant roots to walk under (14 wide, 12+ high), moss on top and hanging vines.",
+  "maxTriangles": 2000,
+  "maxTrianglesPerMesh": 2000,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    54.935,
+    23.918,
+    27.321
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "forest floor, flat ground; trees stand on ground tiles at z = tile top",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "every mesh object extent <= 64 studs per axis (checked at generation)",
+  "modules": [
+    {
+      "name": "body",
+      "object": "env-elfland-root-arch",
+      "triangles": 984,
+      "materials": [
+        "Elf | flat colour"
+      ],
+      "extentStuds": [
+        54.935,
+        23.918,
+        27.321
+      ],
+      "boundsStuds": {
+        "min": [
+          -27.467,
+          -11.959,
+          -0.403
+        ],
+        "max": [
+          27.467,
+          11.959,
+          26.917
+        ]
+      }
+    }
+  ],
+  "sockets": [],
+  "lights": [],
+  "walkPaths": [
+    {
+      "name": "under",
+      "kind": "clearance",
+      "points": [
+        [
+          0.0,
+          -10.0
+        ],
+        [
+          0.0,
+          -8.0
+        ],
+        [
+          0.0,
+          -6.0
+        ],
+        [
+          0.0,
+          -4.0
+        ],
+        [
+          0.0,
+          -2.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          2.0
+        ],
+        [
+          0.0,
+          4.0
+        ],
+        [
+          0.0,
+          6.0
+        ],
+        [
+          0.0,
+          8.0
+        ],
+        [
+          0.0,
+          10.0
+        ]
+      ],
+      "widthStuds": 14.0,
+      "minHeadroom": 12.0
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL leg-l",
+        "module": "proxy",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          11.0,
+          16.0,
+          22.0
+        ],
+        "centerStuds": [
+          -17.0,
+          0,
+          11.0
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL leg-r",
+        "module": "proxy",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          11.0,
+          16.0,
+          22.0
+        ],
+        "centerStuds": [
+          17.0,
+          0,
+          11.0
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": false
+      }
+    ],
+    "note": "two leg hull proxies only; the opening (14 studs wide, 12+ high) stays free to walk under; moss and vines are NOT collidable"
+  },
+  "materials": [
+    "Elf | flat colour"
+  ],
+  "textures": {
+    "convention": "none: one white material per mesh, colour as the vertex attribute Col (sRGB, written as COLOR_0); _Neon material gets the same colour as emission, _Water is meant to be set to a transparent material in Studio",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x AO",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/elfland_kit.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "snapRules": "Sockets carry name, type, position (studs, module space) and yawDeg (direction of the neighbour for horizontal sockets, 0 = +X, CCW). Two modules join when their socket types are mates (trunk-top/trunk-bottom, trunk-deck/trunk-mount, ring-end/ring-start, walk-end/walk-end facing each other, rail-mount-8/-16 with the same type, support-tip/deck-support, crown-mount/crown-base) and the world positions coincide. Vertical stacking is on an 8 stud grid. A module is placed with translate(position) x Rz(yaw).",
+  "source": "assets/source/env-elfland-root-arch.blend",
+  "generator": "tools/gen/elfland_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload."
+}

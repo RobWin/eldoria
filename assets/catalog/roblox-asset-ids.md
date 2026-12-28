@@ -180,11 +180,11 @@ Walk-tested in a local test place only.
 ## Race roster for the disposable test place (2026-12-24, all Approved)
 
 Supersedes the four single hero uploads above. Scripts: `tools/roblox/test-roster/`.
-In the game since the figure enemies: `src/server/FigureLibrary.luau` loads roster_orc, roster_dwarf, roster_elf_m and
-roster_elf_f at server start (sizes from `src/server/RosterManifest.luau`). `InsertService:LoadAsset` was verified in Studio
-only; a published place and the runtime rigs are not verified.
-The elf and orc assets are also the player figures of those races (`CharacterKitWear`, loaded in every place, also the
-hub); Dwarf and Human players wear the modular parts below. Studio UNVERIFIED for players.
+In the game only roster_elf_f is still loaded: `src/server/FigureLibrary.luau` loads it at server start (sizes from
+`src/server/RosterManifest.luau`) as the eight female figures that Elf players can choose; no enemy wears them.
+roster_orc, roster_dwarf and roster_elf_m are replaced by the Robelior figures ("Robelior ready-made figures" below); their
+uploads and manifest entries stay. `InsertService:LoadAsset` was verified in Studio only; a published place and the
+runtime rigs are not verified. Studio UNVERIFIED for players.
 
 | Upload | Asset id |
 |---|---|
@@ -200,7 +200,7 @@ hub); Dwarf and Human players wear the modular parts below. Studio UNVERIFIED fo
 | roster_kit_v1.rbxm (scripts, superseded) | 135508611434008 |
 | roster_kit_v2.rbxm (scripts, all 4 races) | 125081306355326 |
 
-Dwarf modular parts (the look choice of Dwarf players, loaded by `FigureLibrary.KITS`; `src/server/KitManifest.luau`):
+Dwarf modular parts (no longer loaded by the game since Dwarf players wear the Robelior dwarf; `src/server/KitManifest.luau` stays):
 
 | Upload | Asset id |
 |---|---|
@@ -219,7 +219,7 @@ Human modular parts (uploaded 2026-12-26; the look choice of Human players, load
 
 Studio: `LoadAsset` showed all meshes of both. Not placed, not walk-tested; the figures in the game are UNVERIFIED.
 
-Bandit modular parts (2026-12-26; no longer loaded since 2026-12-28: `Bandit` enemies and the Bandit Captain wear the Robelior human kit; own work,
+Bandit modular parts (2026-12-26; no longer loaded since 2026-12-28: `Bandit` enemies and the Bandit Captain wear the six ready-made Robelior bandits or the Robelior human kit; own work,
 `tools/gen/characters/export_bandit_kit.py`, local export `assets/export/bandit-kit-v1/kit_bandit.glb`; `src/server/KitManifestBandit.luau`):
 
 | Upload | Type | Asset id | Moderation | SHA-256 |
@@ -464,7 +464,7 @@ Studio: v4 `LoadAsset` probe in a local disposable place on 2026-12-28 (name, cr
 
 ## Robelior human kit (male, modular)
 
-Two asset generations. `FigureLibrary` (`ROBELIOR_BASE_ASSET_ID`, `ROBELIOR_KNIGHT_ASSET_ID`) loads the v4 pair; the male Human wears them, falling back to `kit_human_m`. `Bandit` enemies and the Bandit Captain wear the same loaded kit with a dark brown outfit tint, falling back to the `CreatureFactory` figure.
+Two asset generations. `FigureLibrary` (`ROBELIOR_BASE_ASSET_ID`, `ROBELIOR_KNIGHT_ASSET_ID`) loads the v4 pair; the male Human wears them, falling back to `kit_human_m`. `Bandit` enemies and the Bandit Captain wear the same loaded kit with a dark brown outfit tint only while none of the six ready-made bandit figures is built, falling back to the `CreatureFactory` figure.
 
 | Upload | Type | Asset id | Moderation | sha256 | Status |
 |---|---|---|---|---|---|
@@ -479,7 +479,7 @@ moderation are reported by another session and are NOT yet verified here; nothin
 
 ## Robelior ready-made figures, elf, dwarf, orc and six bandits (2026-12-28)
 
-Own work (`tools/gen/characters/export_robelior_race_figure.py`, `export_robelior_bandit_figure.py`; the bandit clothing generators come from commit 290972c2 of branch feat/clothing-kits and are not in this tree). Account uploads by creator user id 12232298137 for Studio tests, type Model; moderation Approved as returned by the Open Cloud upload operation response. Inserted and viewed in Studio on 2026-12-28; NOT wired into the game, NOT walk-tested; front, side and rear renders not reviewed for this export; owner acceptance pending (Model Definition of Done still open).
+Own work (`tools/gen/characters/export_robelior_race_figure.py`, `export_robelior_bandit_figure.py`; the bandit clothing generators come from commit 290972c2 of branch feat/clothing-kits and are not in this tree). Account uploads by creator user id 12232298137 for Studio tests, type Model; moderation Approved as returned by the Open Cloud upload operation response. Inserted and viewed in Studio on 2026-12-28; The six bandits are wired in code, not walk-tested: every `Bandit` enemy, the Bandit Captain included, wears one of them per spawn (`FigureLibrary.RACES`, `src/server/BanditFigureManifest.luau`). Elf, dwarf and orc are wired in code, not walk-tested: `ElfRogue`, `DwarfOutlaw` and `OrcRaider` enemies and Elf (male, the default), Dwarf and Orc players wear them (`FigureLibrary.RACES`, `src/server/RobeliorRaceFigureManifest.luau`). Front, side and rear renders not reviewed for this export; owner acceptance pending (Model Definition of Done still open).
 
 | File | Figure | Type | Asset id | Moderation | SHA-256 |
 |---|---|---|---|---|---|

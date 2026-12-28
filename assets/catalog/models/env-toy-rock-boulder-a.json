@@ -1,0 +1,40 @@
+{
+  "id": "env-toy-rock-boulder-a",
+  "summary": "Toy rock boulder A: big rounded boulder with a mossy green top and two small satellite rocks, about 11.8 x 7.5 x 4.5 studs.",
+  "category": "rock",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "rock",
+    "boulder",
+    "mossy",
+    "grey",
+    "faceted",
+    "human"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "81686797221258",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "grass, forest floor, meadow",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 6,
+    "goesWith": [
+      "env-toy-moss-patch-a",
+      "env-toy-fern-b"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        3
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 81686797221258, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide true (solid, low rocks may be stepped on); use the Box or Hull proxies of the spec if the default collision is too wide."
+}
