@@ -214,6 +214,8 @@ local expected = {
 	"src/shared/Eldoria/PingOutbox.luau",
 	"src/shared/Eldoria/NavigationIcons.luau",
 	"src/client/HudIcons.luau",
+	"src/shared/Eldoria/HudIconAtlas.luau",
+	"tests/shared/HudIconAtlasCases.luau",
 	"src/client/EldoriaHealth.client.luau",
 	"src/client/NavigationShapes.luau",
 	"src/client/EldoriaNavigation.client.luau",

@@ -1208,9 +1208,11 @@ touchWorldSubject.modules = table.clone(clientWorldSubject.modules)
 for _, name in ipairs({
 	"GameMode",
 	"HealingUse",
+	"HudIconAtlas",
 	"HudRules",
 	"ItemIconImages",
 	"ItemIcons",
+	"LoadReadiness",
 	"QuestDefs",
 	"SlotKinds",
 	"UiLayout",
@@ -3701,6 +3703,21 @@ for _, case in ipairs(require("./shared/WeaponBindingCases")) do
 			view = weaponConditionViewSubject.view,
 			read = fs.readFile,
 			load = weaponConditionSubject.load,
+		},
+	})
+end
+-- Icon atlas of the phone HUD: rectangles, id, race fallback.
+for _, case in ipairs(require("./shared/HudIconAtlasCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			atlas = loadPure("src/shared/Eldoria/HudIconAtlas.luau", "HudIconAtlas"),
+			frames = loadPure("src/shared/Eldoria/UiFrameImages.luau", "UiFrameImages"),
+			races = { Human = true, Elf = true, Dwarf = true, Orc = true },
+			read = fs.readFile,
+			json = function(text: string): any
+				return serde.decode("json", text)
+			end,
 		},
 	})
 end

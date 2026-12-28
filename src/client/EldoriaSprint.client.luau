@@ -69,12 +69,24 @@ local function buildStaminaBar()
 	local hud = UiLayout.hud(1280, 1, false, GameMode.rules(GameMode.CURRENT).survival)
 	local HudRules = require(Eldoria:WaitForChild("HudRules", 10))
 	local HudIcons = require(script.Parent:WaitForChild("HudIcons", 10))
+	local HudIconAtlas = require(Eldoria:WaitForChild("HudIconAtlas", 10))
+	local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness", 10))
 	local hudConfig = HudRules.resolve(nil)
 	local icon = HudIcons.foot(gui, 14, palette.energy)
 	icon.AnchorPoint = Vector2.new(0, 1)
 	icon.Position = UDim2.new(0, UiLayout.HUD_LEFT + 1, 1, -hud.staminaBottom)
 	local bolt = HudIcons.bolt(gui, 11, palette.thirst) -- its marker with touch
 	bolt.Visible = false
+	local skin = HudIcons.skin(bolt, { -- the bolt of the icon atlas over the drawn one
+		atlas = HudIconAtlas,
+		owner = player,
+		raceAttribute = LoadReadiness.RACE_ATTRIBUTE,
+		icon = "icon-stamina",
+		scale = 1.35, -- the glyph has a margin in its tile
+		onShown = function(shown)
+			HudIcons.setTransparency(bolt, if shown then 1 else 0)
+		end,
+	})
 	local bar = UiKit.bar({
 		parent = gui,
 		name = "Energy",
@@ -94,6 +106,7 @@ local function buildStaminaBar()
 	local fillColor = palette.energy
 	local function place()
 		local touch = isTouch()
+		skin.enable(touch)
 		fillColor = if touch then palette.thirst else palette.energy
 		bar.setValueOnly(if touch then 9 else nil)
 		if touch then
