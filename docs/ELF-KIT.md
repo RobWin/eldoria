@@ -132,3 +132,5 @@ Dimensions taken from `vr_strongholds.luau`:
 - Tints (silver green, grey-green roof, dark furrows) use vertex colour. If Studio ignores it, the leaves turn ivory and green and the roofs a brighter green.
 - No LODs were made. One S settlement with one neighbour tree is about 0.6 million triangles, more than half of it leaves.
 - No model for the ring wall and gate of the main settlement.
+
+Landscape modules for the elf realm (giant tree, platforms, bridges, stairs, roots, ground tiles; this kit has no houses) are in [ELFLAND-KIT.md](ELFLAND-KIT.md).
