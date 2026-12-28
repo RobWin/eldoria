@@ -6,6 +6,9 @@
 -- install({ load, newSignal, enum, modules = { InputMap, InputRules, MouseAim }, input, collection?, storage?, spawn? })
 --   input = the fake UserInputService: MouseEnabled, IsKeyDown, GetFocusedTextBox and its signals; missing ones are added
 --   (also GetConnectedGamepads / GetGamepadState; .stick(x, y, pad?) deflects the left stick, Gamepad1 by default)
+--   workspace? = what EldoriaInput sees as workspace (GetDescendants, DescendantAdded, DescendantRemoving)
+--   controls.heldFires = true: a context turned on while a key is down fires Pressed (engine variant)
+--   controls.beganLast = true: InputBegan arrives after the actions, not before
 -- returns { module, gui (fake GuiService), prompts (fake ProximityPromptService), finger(button, down) (InputBinding.UIButton), key(name, down), tap(name), prefer(name), select(object), listeners(action),
 --   contexts, flush() (runs what was deferred), stick(x, y, pad?) }
 -- stub(overrides?)  an EldoriaInput for scripts whose input is not under test; .press(name), .release(name, interrupted)
@@ -32,6 +35,7 @@ function InputFakes.install(p: any): any
 	local controls: any = { contexts = {} }
 	local deferred: { () -> () } = {}
 	local down: { [any]: boolean } = {} -- pressed InputActions
+	local keysDown: { [any]: boolean } = {}
 	local counts: { [string]: number } = {}
 
 	local function properties(target: any)
@@ -65,6 +69,15 @@ function InputFakes.install(p: any): any
 				for _, action in ipairs(if className == "InputContext" then data.children else { inst }) do
 					letGo(action)
 				end
+			elseif key == "Enabled" and className == "InputContext" and controls.heldFires then
+				for _, action in ipairs(data.children) do
+					for _, binding in ipairs(action.children) do
+						if keysDown[binding.KeyCode] and action.Enabled and not down[action] then
+							down[action] = true
+							action.Pressed:Fire()
+						end
+					end
+				end
 			end
 		end)
 		function data.Destroy()
@@ -80,7 +93,14 @@ function InputFakes.install(p: any): any
 	local input = p.input
 	properties(input)
 	input.PreferredInput = input.PreferredInput or Enum.PreferredInput.KeyboardAndMouse
-	for _, name in ipairs({ "TextBoxFocused", "TextBoxFocusReleased", "WindowFocusReleased" }) do
+	for _, name in ipairs({
+		"TextBoxFocused",
+		"TextBoxFocusReleased",
+		"WindowFocusReleased",
+		"InputBegan",
+		"InputEnded",
+		"GamepadDisconnected",
+	}) do
 		input[name] = input[name] or p.newSignal()
 	end
 	local guiData: any = { MenuIsOpen = false, MenuOpened = p.newSignal(), MenuClosed = p.newSignal() }
@@ -108,6 +128,16 @@ function InputFakes.install(p: any): any
 	end)
 	controls.gui = gui
 	controls.prompts = p.prompts or { Enabled = true }
+	controls.prompts.PromptShown = controls.prompts.PromptShown or p.newSignal()
+	controls.prompts.PromptHidden = controls.prompts.PromptHidden or p.newSignal()
+	local world = p.workspace
+		or {
+			GetDescendants = function(): { any }
+				return {}
+			end,
+			DescendantAdded = p.newSignal(),
+			DescendantRemoving = p.newSignal(),
+		}
 	local collection = p.collection or {
 		GetTagged = function(): { any }
 			return {}
@@ -115,6 +145,10 @@ function InputFakes.install(p: any): any
 	}
 	collection.GetInstanceAddedSignal = collection.GetInstanceAddedSignal or p.newSignal
 	collection.GetInstanceRemovedSignal = collection.GetInstanceRemovedSignal or p.newSignal
+	collection.HasTag = collection.HasTag
+		or function(_: any, instance: any, tag: string): boolean
+			return instance.tags ~= nil and instance.tags[tag] == true
+		end
 
 	local folder = {
 		WaitForChild = function(_: any, name: string): any
@@ -142,6 +176,7 @@ function InputFakes.install(p: any): any
 			return node
 		end,
 		Enum = Enum,
+		workspace = world,
 		Instance = { new = newInstance },
 		task = {
 			spawn = function(fn: any, ...: any)
@@ -176,6 +211,10 @@ function InputFakes.install(p: any): any
 		table.sort(order, function(a: any, b: any): boolean
 			return a.Priority > b.Priority
 		end)
+		keysDown[code] = isDown or nil
+		if isDown and not controls.beganLast then
+			input.InputBegan:Fire({ KeyCode = code }, false)
+		end
 		local actions = {}
 		for _, context in ipairs(order) do
 			for _, action in ipairs(context.children) do
@@ -193,6 +232,11 @@ function InputFakes.install(p: any): any
 				down[entry.action] = true
 				entry.action.Pressed:Fire()
 			end
+		end
+		if isDown and controls.beganLast then
+			input.InputBegan:Fire({ KeyCode = code }, false)
+		elseif not isDown then
+			input.InputEnded:Fire({ KeyCode = code }, false)
 		end
 	end
 	function controls.finger(button: any, isDown: boolean)
