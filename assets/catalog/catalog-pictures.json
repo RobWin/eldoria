@@ -1822,5 +1822,389 @@
    ],
    "caption": "Ork-Bergfestung, Stilvorbild (keine direkte Vorlage) fuer crusted lava end"
   }
+ },
+ "env-toyorc-spire-base": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1448,
+    755,
+    1530,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer obsidian spire crag"
+  }
+ },
+ "env-toyorc-spire-shaft": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1448,
+    755,
+    1530,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer obsidian spire shaft"
+  }
+ },
+ "env-toyorc-spire-crown": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1448,
+    755,
+    1530,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer obsidian spire crown"
+  }
+ },
+ "env-toyorc-obsidian-shards": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1448,
+    755,
+    1530,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer obsidian shards"
+  }
+ },
+ "env-toyorc-basalt-columns": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1315,
+    985,
+    1372,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer basalt columns"
+  }
+ },
+ "env-toyorc-ash-boulder": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1315,
+    985,
+    1372,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer ash-covered boulder"
+  }
+ },
+ "env-toyorc-lava-crust-rock": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1262,
+    985,
+    1318,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer lava crust rock"
+  }
+ },
+ "env-toyorc-pyre": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    390,
+    865,
+    456,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer pyre"
+  }
+ },
+ "env-toyorc-war-table": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1190,
+    750,
+    1305,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer war table"
+  }
+ },
+ "env-toyorc-siege-ram": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    15,
+    490,
+    110,
+    545
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer siege ram"
+  }
+ },
+ "env-toyorc-scaffold-lift": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    478,
+    705,
+    532,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer scaffold lift"
+  }
+ },
+ "env-toyorc-obsidian-ring": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1448,
+    755,
+    1530,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer obsidian ring"
+  }
+ },
+ "env-toyorc-prison-cage": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1020,
+    495,
+    1085,
+    550
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer prison cage"
+  }
+ },
+ "env-toyorc-gibbet-cage": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1305,
+    860,
+    1365,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer gibbet cage"
+  }
+ },
+ "env-toyorc-iron-gate": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    540,
+    705,
+    705,
+    795
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer iron gate"
+  }
+ },
+ "env-toyorc-loot-chest": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    280,
+    765,
+    330,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer orc loot chest"
+  }
+ },
+ "env-toyorc-giant-skull": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    718,
+    857,
+    765,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer giant skull"
+  }
+ },
+ "env-toyorc-fire-altar": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    636,
+    752,
+    708,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer fire altar"
+  }
+ },
+ "env-toyorc-forge-pit": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    788,
+    752,
+    860,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer forge pit"
+  }
+ },
+ "env-toyorc-ash-cave-mouth": {
+  "design": {
+   "file": "toyorc/orc-mountain-fortress.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1462,
+    705,
+    1525,
+    750
+   ],
+   "caption": "Ork-Bergfestung, Vorbild fuer ash cave mouth"
+  }
+ },
+ "env-toyorc-bone-pit": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    782,
+    858,
+    840,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer bone pit"
+  }
+ },
+ "env-toyorc-catapult": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1305,
+    860,
+    1365,
+    925
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer catapult"
+  }
+ },
+ "env-toyorc-spiked-tower": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    625,
+    620,
+    680,
+    680
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer spiked tower"
+  }
+ },
+ "env-toyorc-grass-scorched": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    668,
+    990,
+    712,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Vorbild fuer scorched grass patch"
+  }
  }
 }
