@@ -62,10 +62,11 @@ local GAMEPAD = {
 	itemsRotate = "ButtonY",
 	itemsPrevious = "ButtonL1",
 	itemsNext = "ButtonR1",
+	useOrInventory = "ButtonY",
 }
 
 -- A client with the real module. client.log lists what the listeners got; watch(name) adds one.
-local function newClient(s: any): any
+local function newClient(s: any, space: any?): any
 	local signal = s.fakes.newSignal
 	local client: any = { log = {}, panels = {}, alt = false, textBox = nil }
 	local input: any = {
@@ -84,6 +85,7 @@ local function newClient(s: any): any
 		enum = s.roblox.Enum,
 		modules = { InputMap = s.map, InputRules = s.rules, MouseAim = s.aim },
 		input = input,
+		workspace = space,
 		collection = {
 			GetTagged = function(): { any }
 				return client.panels
@@ -156,7 +158,203 @@ local function newClient(s: any): any
 	return client
 end
 
+-- A workspace with prompts for EldoriaInput: node(name, parent, class) and add/remove as the engine tells them.
+local function newWorld(s: any): any
+	local world: any = { list = {} }
+	world.space = {
+		DescendantAdded = s.fakes.newSignal(),
+		DescendantRemoving = s.fakes.newSignal(),
+		GetDescendants = function(): { any }
+			return table.clone(world.list)
+		end,
+	}
+	function world.node(name: string, parent: any, class: string?): any
+		local signals: any, attributes: any = {}, {}
+		local function signal(key: string): any
+			signals[key] = signals[key] or s.fakes.newSignal()
+			return signals[key]
+		end
+		local data: any = { Name = name, Parent = parent, Enabled = true, tags = {} }
+		local node: any = setmetatable({}, {
+			__index = data,
+			__newindex = function(_: any, key: string, value: any)
+				if data[key] ~= value then
+					data[key] = value
+					signal(key):Fire()
+				end
+			end,
+		})
+		function data.IsA(_: any, wanted: string): boolean
+			return wanted == class
+		end
+		function data.GetPropertyChangedSignal(_: any, key: string): any
+			return signal(key)
+		end
+		function data.GetAttributeChangedSignal(_: any, key: string): any
+			return signal("@" .. key)
+		end
+		function data.GetAttribute(_: any, key: string): any
+			return attributes[key]
+		end
+		function data.SetAttribute(_: any, key: string, value: any)
+			attributes[key] = value
+			signal("@" .. key):Fire()
+		end
+		function data.IsDescendantOf(_: any, ancestor: any): boolean
+			local at = data.Parent
+			while at and at ~= ancestor do
+				at = at.Parent
+			end
+			return at == ancestor
+		end
+		return node
+	end
+	function world.add(node: any)
+		table.insert(world.list, node)
+		world.space.DescendantAdded:Fire(node)
+	end
+	function world.remove(node: any)
+		world.space.DescendantRemoving:Fire(node)
+		table.remove(world.list, table.find(world.list, node) :: number)
+		node.Parent = nil
+	end
+	return world
+end
+
+-- A client with that workspace, a gamepad, one items panel (closed) and the inventory wired to open it.
+local function newPad(s: any): (any, any)
+	local world = newWorld(s)
+	local c = newClient(s, world.space)
+	c.controls.prefer("Gamepad")
+	local window = c.frame(false, { { 0, 0 } })
+	c.module.registerPanel({
+		frame = window,
+		items = true,
+		close = function()
+			window.Visible = false
+		end,
+	})
+	c.module.on("inventory", function()
+		window.Visible = true
+	end)
+	c.watch("itemsRotate")
+	c.window = window
+	return c, world
+end
+
 local cases: { Case } = {
+	{
+		name = "input Y: without a prompt Y opens the inventory once and does not rotate or take all, in both engine variants",
+		run = function(s)
+			for _, variant in ipairs({ { false, false }, { true, false }, { false, true }, { true, true } }) do
+				local c = newPad(s)
+				c.controls.heldFires, c.controls.beganLast = variant[1], variant[2]
+				c.controls.key("ButtonY", true)
+				eq(c.window.Visible, true, "opened")
+				eq(c.take(), "", "the same press does not reach the window")
+				c.controls.key("ButtonY", false)
+				c.controls.tap("ButtonY")
+				eq(c.take(), "itemsRotate+ itemsRotate-", "the next press does")
+				-- the window closes while Y is held (take all): no inventory from that press
+				c.controls.key("ButtonY", true)
+				eq(c.take(), "itemsRotate+", "held in the window")
+				c.window.Visible = false
+				eq(c.window.Visible, false, "stays closed")
+				c.controls.key("ButtonY", false)
+				eq(c.take(), "itemsRotate!", "nothing else")
+				c.controls.tap("ButtonY")
+				eq(c.window.Visible, true, "a new press opens again")
+			end
+		end,
+	},
+	{
+		name = "input Y: a shown prompt owns the press, also beside a tagged panel; a lost release never leaves Y dead",
+		run = function(s)
+			for _, heldFires in ipairs({ false, true }) do
+				local c, world = newPad(s)
+				c.controls.heldFires = heldFires
+				local prompt = world.node("SearchPrompt", world.node("Part", world.space), "ProximityPrompt")
+				world.add(prompt)
+				eq(prompt.GamepadKeyCode, s.roblox.Enum.KeyCode.ButtonY, "triangle")
+				c.controls.prompts.PromptShown:Fire(prompt)
+				c.controls.tap("ButtonY")
+				eq(c.window.Visible, false, "the prompt, not the inventory")
+				local crafting = c.frame(true, nil, true)
+				c.controls.key("ButtonY", true)
+				c.window.Visible = true -- the search opens the loot window while Y is held
+				crafting.Visible = false
+				eq(c.take(), "", "no take all")
+				c.controls.key("ButtonY", false)
+				c.window.Visible = false
+				prompt.Enabled = false
+				c.controls.tap("ButtonY")
+				eq(c.window.Visible, true, "a disabled prompt does not count")
+				c.window.Visible = false
+				prompt.Enabled = true
+				c.controls.prompts.PromptHidden:Fire(prompt)
+				c.controls.tap("ButtonY")
+				eq(c.window.Visible, true, "a hidden prompt does not count")
+				c.window.Visible = false
+				for label, lose in pairs({
+					focus = function()
+						c.input.WindowFocusReleased:Fire()
+					end,
+					menu = function()
+						c.controls.gui.MenuOpened:Fire()
+						c.controls.gui.MenuClosed:Fire()
+					end,
+					gamepad = function()
+						c.input.GamepadDisconnected:Fire()
+					end,
+				}) do
+					c.controls.prompts.PromptShown:Fire(prompt)
+					c.input.InputBegan:Fire({ KeyCode = s.roblox.Enum.KeyCode.ButtonY }, true)
+					c.controls.prompts.PromptHidden:Fire(prompt)
+					lose()
+					c.controls.tap("ButtonY")
+					eq(c.window.Visible, true, label)
+					c.window.Visible = false
+				end
+			end
+		end,
+	},
+	{
+		name = "input Y: with a gamepad the lid prompt of an open searchable container is off, and comes back",
+		run = function(s)
+			local world = newWorld(s)
+			local model = world.node("Chest", world.space, "Model")
+			model:SetAttribute("Open", false)
+			local inner = world.node("LidModel", model, "Model")
+			local lid = world.node("EldoriaOpenablePrompt", world.node("Leaf1", inner), "ProximityPrompt")
+			local search = world.node("SearchPrompt", world.node("Body", model), "ProximityPrompt")
+			search.Enabled = false
+			table.insert(world.list, lid) -- there before the input layer starts
+			local c = newClient(s, world.space)
+			c.controls.prefer("Gamepad")
+			c.watch("inventory")
+			eq(lid.GamepadKeyCode, s.roblox.Enum.KeyCode.ButtonY, "an existing prompt")
+			world.add(search)
+			eq(lid.Enabled, true, "closed")
+			model:SetAttribute("Open", true)
+			eq(lid.Enabled, true, "no search yet")
+			search.Enabled = true
+			eq(lid.Enabled, false, "open and searchable")
+			for _, name in ipairs({ "KeyboardAndMouse", "Touch" }) do
+				c.controls.prefer(name)
+				eq(lid.Enabled, true, name)
+				c.controls.prefer("Gamepad")
+				eq(lid.Enabled, false, "gamepad again")
+			end
+			search.Enabled = false
+			eq(lid.Enabled, true, "search off")
+			search.Enabled = true
+			model:SetAttribute("Open", false)
+			eq(lid.Enabled, true, "closed again")
+			model:SetAttribute("Open", true)
+			world.remove(search)
+			eq(lid.Enabled, true, "search destroyed")
+		end,
+	},
 	{
 		name = "input map: the keyboard keys are the ones of the game before it, the gamepad buttons the agreed ones",
 		run = function(s)
@@ -171,7 +369,7 @@ local cases: { Case } = {
 				eq(s.map.get(action.name), action, "get")
 				seen += 1
 			end
-			eq(seen, 35, "actions")
+			eq(seen, 36, "actions")
 			eq(s.map.get("attack").touch, true, "attack is for the touch button only")
 			eq(s.map.get("nothing"), nil, "unknown")
 			eq(
@@ -237,6 +435,12 @@ local cases: { Case } = {
 			end
 			eq(problems({ name = "a", context = map.ITEMS, gamepad = "ButtonX" }), "", "X in an items panel")
 			eq(problems({ name = "a", context = map.ITEMS, gamepad = "ButtonY" }), "", "Y in an items panel")
+			eq(problems({ name = map.USE_ACTION, context = map.GAMEPLAY, gamepad = "ButtonY" }), "", "use")
+			eq(
+				problems({ name = map.USE_ACTION, context = map.GAMEPLAY, gamepad = "ButtonX" }),
+				"useOrInventory uses ButtonX",
+				"X stays free"
+			)
 			eq(
 				problems({ name = "a", context = map.ITEMS, gamepad = "ButtonA" }),
 				"a uses ButtonA",
@@ -890,10 +1094,13 @@ local cases: { Case } = {
 						has(touchHud, 'EldoriaInput.on("' .. action.name .. '"'),
 						action.name .. " has no listener"
 					)
-				-- back, itemsPrevious and itemsNext are handled in EldoriaInput itself.
+				-- back, itemsPrevious, itemsNext and useOrInventory are handled in EldoriaInput itself.
 				elseif
 					not action.name:match("^hotbar%d$")
-					and not table.find({ "back", "itemsPrevious", "itemsNext" }, action.name)
+					and not table.find(
+						{ "back", "itemsPrevious", "itemsNext", "useOrInventory" },
+						action.name
+					)
 				then
 					assert(
 						has(all, 'EldoriaInput.on("' .. action.name .. '"'),

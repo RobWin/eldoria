@@ -87,7 +87,7 @@ observed on the client; gives way after 30 s), Lantern Bridge, hold there, stay 
 orange and the ground arrow larger and brighter. Key names come from `GetStringForKeyCode`, so they follow the keyboard layout and the pad.
 The keys of weapon (`hotbar1`, on a pad `hotbarNext` = R1), healing (`quickHeal`: G, D-Pad left) and inventory (`inventory`: B,
 D-Pad down) are read from `InputMap` (`mapKey` in `EldoriaFirstSuccess`), not hard-coded. Not in `InputMap`: the attack (R2 or
-left mouse button, `Tool.Activated`) and the prompts of the mission (ProximityPrompt defaults: E, X). The D-pad shortcuts do
+left mouse button, `Tool.Activated`) and the prompts of the mission (ProximityPrompt defaults: E, Y). The D-pad shortcuts do
 nothing while a UI button is selected; the pad hints say so.
 
 **Pointers.** `TutorialGuide.luau` draws one small orange ground arrow (one transparent anchored Part, knee height about 3.5 studs ahead of the character, `CFrame.lookAt` to the target at its own height, a `SurfaceGui` on the Top face with an up-pointing triangle glyph; hidden within 16 studs of the guard / 10 of the chest, the same ground distance and constants as the hints, `TutorialRules.arrowOffset`), a Highlight (AlwaysOnTop) and, while the target is out of view, an
