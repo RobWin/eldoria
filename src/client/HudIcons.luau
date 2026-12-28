@@ -8,6 +8,9 @@
 
 local HudIcons = {}
 
+local PRESS_ON = Color3.new(0.55, 0.55, 0.55) -- multiplies the atlas colours: ring and icon go darker while pressed
+local PRESS_OFF = Color3.new(1, 1, 1)
+
 local function part(
 	parent: Instance,
 	x: number,
@@ -88,7 +91,7 @@ end
 	another race still loading). An image that never loads therefore replaces nothing.
 	options: atlas = HudIconAtlas; owner, raceAttribute = whose race picks the image (followed on change);
 	  ring, icon = tile names or nil; onShown = function(shown);
-	  scale = extra size factor; behind = true draws under the text of the host;
+	  scale = extra size factor; press = true dims ring and icon (ImageColor3) while a finger is on the host;
 	  padX, padBottom = pixels of the host's UIPadding (left + right, bottom), which would shrink the images.
 	Returns { enable(on), set(ring, icon), dim(transparency of the icon) }.
 ]]
@@ -115,7 +118,7 @@ function HudIcons.skin(host: any, options: any): any
 		image.BackgroundTransparency = 1
 		image.AnchorPoint = Vector2.new(0.5, 0.5)
 		image.Position = UDim2.new(0.5, 0, 0.5, padBottom / 2)
-		image.ZIndex = if options.behind then zIndex - 3 else zIndex
+		image.ZIndex = zIndex
 		image.Visible = false
 		local square = Instance.new("UIAspectRatioConstraint")
 		square.AspectRatio = 1
@@ -144,8 +147,13 @@ function HudIcons.skin(host: any, options: any): any
 		end
 	end
 
+	local releasePress = function() end
+
 	function skin.enable(on: boolean)
 		enabled = on
+		if not on then
+			releasePress()
+		end
 		for _, image in pairs(images) do
 			image.Visible = on
 		end
@@ -154,6 +162,57 @@ function HudIcons.skin(host: any, options: any): any
 
 	function skin.dim(transparency: number)
 		images.icon.ImageTransparency = transparency
+	end
+
+	-- Press feedback: the finger that went down on the host dims the images until that very InputObject ends or is
+	-- cancelled (a finger that slid off sends no InputEnded to the host), or the host is hidden or the skin switched off.
+	if options.press then
+		local pressed: any, watching: { RBXScriptConnection } = nil, {}
+		local function tint(color: Color3)
+			for _, image in pairs(images) do
+				image.ImageColor3 = color
+			end
+		end
+		releasePress = function()
+			for _, connection in watching do
+				connection:Disconnect()
+			end
+			watching, pressed = {}, nil
+			tint(PRESS_OFF)
+		end
+		local function ended(input: any)
+			return input.UserInputState == Enum.UserInputState.End
+				or input.UserInputState == Enum.UserInputState.Cancel
+		end
+		host.InputBegan:Connect(function(input: any)
+			local kind = input.UserInputType
+			if
+				not enabled or (kind ~= Enum.UserInputType.Touch and kind ~= Enum.UserInputType.MouseButton1)
+			then
+				return
+			end
+			releasePress()
+			pressed = input
+			tint(PRESS_ON)
+			table.insert(
+				watching,
+				input:GetPropertyChangedSignal("UserInputState"):Connect(function()
+					if pressed == input and ended(input) then
+						releasePress()
+					end
+				end)
+			)
+		end)
+		host.InputEnded:Connect(function(input: any)
+			if input == pressed then
+				releasePress()
+			end
+		end)
+		host:GetPropertyChangedSignal("Visible"):Connect(function()
+			if not host.Visible then
+				releasePress()
+			end
+		end)
 	end
 
 	local function setRace()

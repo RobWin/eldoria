@@ -120,6 +120,7 @@ end
 -- Touch: one button instead of the slots. It shows the item in the hand; a tap is hotbarNext, for which the server draws
 -- the next worn piece and skips empty slots and the slots 4 and 5 (QuickSelect).
 local weaponButton = Instance.new("TextButton")
+local weaponLabel = Instance.new("TextLabel")
 do
 	local colors = UiTheme.kitPalette
 	weaponButton.Name = "WeaponButton"
@@ -129,16 +130,24 @@ do
 	weaponButton.BackgroundTransparency = WEAPON_BUTTON_TRANSPARENCY
 	weaponButton.TextColor3 = Color3.fromRGB(table.unpack(colors.gold))
 	weaponButton.Font = Enum.Font.GothamBold
-	weaponButton.TextScaled = true
-	weaponButton.Text = ""
+	weaponButton.Text = "" -- the name is the child label: a child ImageLabel (the ring) would draw over the button's own text
+	weaponLabel.Name = "ItemName"
+	weaponLabel.BackgroundTransparency = 1
+	weaponLabel.Size = UDim2.fromScale(1, 1)
+	weaponLabel.ZIndex = 3 -- above the ring and its icon
+	weaponLabel.TextColor3 = Color3.fromRGB(table.unpack(colors.gold))
+	weaponLabel.Font = Enum.Font.GothamBold
+	weaponLabel.TextScaled = true
+	weaponLabel.Text = ""
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MinTextSize = 7
 	limit.MaxTextSize = 11
-	limit.Parent = weaponButton
+	limit.Parent = weaponLabel
 	local inset = Instance.new("UIPadding")
 	inset.PaddingLeft = UDim.new(0, WEAPON_BUTTON_PADDING)
 	inset.PaddingRight = UDim.new(0, WEAPON_BUTTON_PADDING)
-	inset.Parent = weaponButton
+	inset.Parent = weaponLabel
+	weaponLabel.Parent = weaponButton
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 10)
 	corner.Parent = weaponButton
@@ -159,7 +168,7 @@ local function showSlots()
 	weaponButton.Visible = touch and EldoriaInput.gameplayAllowed()
 	local itemId = current.slots[current.selected]
 	local item = if type(itemId) == "string" then ItemData.Get(itemId) else nil
-	weaponButton.Text = if item
+	weaponLabel.Text = if item
 		then UiLayout.shortItemName(item.Name)
 		else Loc.format("touch.weapon", nil, "de-de")
 	if touch then
@@ -598,8 +607,6 @@ task.spawn(function()
 			owner = player,
 			raceAttribute = require(readinessModule).RACE_ATTRIBUTE,
 			ring = "ring-normal",
-			behind = true,
-			padX = 2 * WEAPON_BUTTON_PADDING,
 			onShown = function(shown)
 				icons.setFrame(weaponButton, not shown, WEAPON_BUTTON_TRANSPARENCY)
 			end,

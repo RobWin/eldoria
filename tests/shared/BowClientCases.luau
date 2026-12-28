@@ -46,6 +46,8 @@ local function newWorld(s: any): any
 			"AncestryChanged",
 			"Died",
 			"Activated",
+			"InputBegan",
+			"InputEnded",
 			"Unequipped",
 			"Destroying",
 			"OnClientEvent",

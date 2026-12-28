@@ -267,6 +267,68 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "touch hud atlas: a pressed button dims ring and icon, every way a finger ends restores them",
+		run = function(s)
+			local hud, world = newHud(s)
+			local Enum = world.environment.Enum
+			loadAtlas(hud.gui, true)
+			loadAtlas(hud.menuGui, true)
+			local function finger(): any
+				local changed = s.world.fakes.newSignal()
+				local input: any =
+					{ UserInputType = Enum.UserInputType.Touch, UserInputState = Enum.UserInputState.Begin }
+				function input.GetPropertyChangedSignal(_: any, _key: string): any
+					return changed
+				end
+				function input.set(state: any)
+					input.UserInputState = state
+					changed:Fire()
+				end
+				return input
+			end
+			local white = world.environment.Color3.new(1, 1, 1)
+			local function dark(image: any): boolean
+				return image.ImageColor3 ~= nil and image.ImageColor3 ~= white -- nil: never touched
+			end
+			local function dimmed(button: any): boolean
+				local ring, icon = button:FindFirstChild("AtlasRing"), button:FindFirstChild("AtlasIcon")
+				assert(dark(ring) == dark(icon), "ring and icon together")
+				return dark(ring)
+			end
+			local menu = hud.menuGui:FindFirstChild("Menu")
+			for _, button in ipairs({ hud.button("attack"), hud.button("dodge"), hud.button("heal"), menu }) do
+				local touch = finger()
+				button.InputBegan:Fire(touch)
+				assert(dimmed(button), button.Name .. " pressed")
+				touch.set(Enum.UserInputState.End)
+				assert(not dimmed(button), button.Name .. " released")
+				local slid = finger()
+				button.InputBegan:Fire(slid)
+				slid.set(Enum.UserInputState.Cancel)
+				assert(not dimmed(button), button.Name .. " cancelled (finger slid off)")
+				local other = finger()
+				button.InputBegan:Fire(other)
+				button.InputEnded:Fire(finger())
+				assert(dimmed(button), button.Name .. ": another finger ends nothing")
+				button.InputEnded:Fire(other)
+				assert(not dimmed(button), button.Name .. " ended on the button")
+			end
+			local attack = hud.button("attack")
+			attack.InputBegan:Fire(finger())
+			attack.Visible = false
+			assert(not dimmed(attack), "hidden")
+			attack.Visible = true
+			attack.InputBegan:Fire(finger())
+			world.controls.prefer("Gamepad")
+			assert(not dimmed(attack), "mode change")
+			world.controls.prefer("Touch")
+			assert(not dimmed(attack), "still clear")
+			local sprint = hud.button("sprint")
+			sprint.InputBegan:Fire(finger())
+			assert(not dimmed(sprint), "buttons with a ring-active state keep their look")
+		end,
+	},
+	{
 		name = "touch hud atlas: a race change swaps the image and shows the drawn look until the new one is loaded",
 		run = function(s)
 			local atlas = s.world.modules.HudIconAtlas
@@ -313,8 +375,14 @@ local cases: { Case } = {
 			assert(button.BackgroundTransparency < 1, "mouse")
 			barWorld.controls.prefer("Touch")
 			local ring = button:FindFirstChild("AtlasRing")
-			assert(ring.Visible and ring.ZIndex < 0, "ring under the text")
-			assert(button.BackgroundTransparency == 1 and button.TextTransparency ~= 1, "name stays")
+			local name = button:FindFirstChild("ItemName")
+			assert(
+				ring.Visible and name.ClassName == "TextLabel" and name.Parent == button,
+				"name is a child label"
+			)
+			assert(name.ZIndex > ring.ZIndex and name.Visible ~= false, "name above the ring")
+			assert(button.Text == "" and name.Text == "Waffe", "name on the label, not on the button")
+			assert(button.BackgroundTransparency == 1 and name.TextTransparency ~= 1, "name stays")
 			assert(not button:FindFirstChild("AtlasIcon"), "ring only")
 			barWorld.controls.prefer("KeyboardAndMouse")
 			assert(button.BackgroundTransparency < 1 and not ring.Visible, "mouse again")
@@ -388,7 +456,7 @@ local cases: { Case } = {
 			assert(not gui:FindFirstChild("SelectedName").Visible, "the button names it")
 			assert(button.Size.X.Offset == 44 and button.Size.Y.Offset == 44, "44 px")
 			local function text(): string
-				return button.Text
+				return button:FindFirstChild("ItemName").Text
 			end
 			assert(text() == "Waffe", "empty hand")
 			local state = { size = 5, slots = { "IronSword", "", "", "", "" }, ids = {}, selected = 1 }

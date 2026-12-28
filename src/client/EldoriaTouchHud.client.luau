@@ -116,7 +116,7 @@ end
 
 local skins = {} -- every skin of this script; show() switches them with the input mode
 
-local function newSkin(host, ring, icon, onShown, padBottom)
+local function newSkin(host, ring, icon, onShown, padBottom, press)
 	local skin = HudIcons.skin(host, {
 		atlas = HudIconAtlas,
 		owner = player,
@@ -125,13 +125,15 @@ local function newSkin(host, ring, icon, onShown, padBottom)
 		icon = icon,
 		onShown = onShown,
 		padBottom = padBottom,
+		press = press,
 	})
 	table.insert(skins, skin)
 	return skin
 end
 
 -- Ring and icon instead of the text, the background and the drawn icon of a button.
-local function skinButton(button, ring, icon, padBottom)
+-- press: dim ring and icon while pressed, for the buttons without a ring-active state of their own.
+local function skinButton(button, ring, icon, padBottom, press)
 	return newSkin(button, ring, icon, function(shown)
 		button.TextTransparency = if shown then 1 else 0
 		HudIcons.setFrame(button, not shown, BUTTON_TRANSPARENCY)
@@ -139,7 +141,7 @@ local function skinButton(button, ring, icon, padBottom)
 		if drawn then
 			drawn.Visible = not shown
 		end
-	end, padBottom)
+	end, padBottom, press)
 end
 
 -- ========================= Action buttons =========================
@@ -185,12 +187,12 @@ local buttonSkins = {
 	block = skinButton(buttons.block, "ring-normal", "icon-block"),
 	sprint = skinButton(buttons.sprint, "ring-normal", "icon-sprint"),
 	sneak = skinButton(buttons.sneak, "ring-normal", "icon-sneak"),
-	special = skinButton(buttons.special, "ring-normal", "icon-cast"),
+	special = skinButton(buttons.special, "ring-normal", "icon-cast", nil, true),
 	bow = skinButton(bowButton, "ring-attack", "icon-draw", ATTACK_PADDING),
 }
-skinButton(buttons.dodge, "ring-normal", "icon-dodge")
-skinButton(buttons.nextSpell, "ring-normal", "icon-next-spell")
-skinButton(buttons.attack, "ring-attack", "icon-attack", ATTACK_PADDING)
+skinButton(buttons.dodge, "ring-normal", "icon-dodge", nil, true)
+skinButton(buttons.nextSpell, "ring-normal", "icon-next-spell", nil, true)
+skinButton(buttons.attack, "ring-attack", "icon-attack", ATTACK_PADDING, true)
 
 local heldTool = nil
 
@@ -308,7 +310,7 @@ local healSkin = newSkin(buttons.heal, "ring-normal", "icon-heal", function(show
 	buttons.heal.TextTransparency = if shown then 1 else 0
 	HudIcons.setFrame(buttons.heal, not shown, BUTTON_TRANSPARENCY)
 	healCount.Visible = shown
-end)
+end, nil, true)
 
 local cooldownShown = false
 local function showHeal()
@@ -392,7 +394,7 @@ local menuButton = newButton(menuGui, "Menu", words("touch.menu"), UDim.new(0, 1
 menuButton.Selectable = true
 menuButton.TextSize = 15
 menuButton.TextColor3 = GOLD
-skinButton(menuButton, "ring-normal", "icon-menu")
+skinButton(menuButton, "ring-normal", "icon-menu", nil, true)
 
 local list = Instance.new("Frame")
 list.Name = "MenuList"
