@@ -286,20 +286,20 @@ local CATALOG: { [string]: { [string]: string } } = {
 	},
 	-- Mini tutorial (TutorialRules.locKey; the {names} are filled with the real keys of the device).
 	["mission.tutorial.move_mouse"] = {
-		en = "{keys}: walk, mouse: look around. Follow the orange line.",
-		de = "{keys}: laufen, Maus: umsehen. Folge der orangen Linie.",
+		en = "{keys}: walk, mouse: look around. Follow the small orange arrow.",
+		de = "{keys}: laufen, Maus: umsehen. Folge dem kleinen orangen Pfeil.",
 	},
 	["mission.tutorial.move_touch"] = {
-		en = "Left thumb: walk, right thumb: look around. Follow the orange line.",
-		de = "Linker Daumen: laufen, rechter Daumen: umsehen. Folge der orangen Linie.",
+		en = "Left thumb: walk, right thumb: look around. Follow the small orange arrow.",
+		de = "Linker Daumen: laufen, rechter Daumen: umsehen. Folge dem kleinen orangen Pfeil.",
 	},
 	["mission.tutorial.move_gamepad"] = {
-		en = "Left stick: walk, right stick: look around. Follow the orange line.",
-		de = "Linker Stick: laufen, rechter Stick: umsehen. Folge der orangen Linie.",
+		en = "Left stick: walk, right stick: look around. Follow the small orange arrow.",
+		de = "Linker Stick: laufen, rechter Stick: umsehen. Folge dem kleinen orangen Pfeil.",
 	},
 	["mission.tutorial.follow"] = {
-		en = "Follow the orange line.",
-		de = "Folge der orangen Linie.",
+		en = "Follow the small orange arrow.",
+		de = "Folge dem kleinen orangen Pfeil.",
 	},
 	["mission.tutorial.attack_mouse"] = {
 		en = "Press {weapon} for your weapon, left-click to attack.",
