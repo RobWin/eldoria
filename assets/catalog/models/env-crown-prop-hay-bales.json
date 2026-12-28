@@ -1,0 +1,33 @@
+{
+  "id": "env-crown-prop-hay-bales",
+  "summary": "Crown hay bales: pyramid of twelve rounded orange-gold straw bales (three, two and one wide, two deep) with lighter tops and two darker twine bands on each.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "farm",
+    "hay",
+    "market",
+    "outdoor",
+    "prop",
+    "straw",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat or soft ground near a farm, stable or market",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-crown-prop-handcart",
+      "env-crown-prop-grain-sack"
+    ],
+    "density": {
+      "per100x100": 2
+    }
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-hay-bales.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened. Differs from the sheet: the bales are chamfered octagonal blocks in several orange-gold tones with dark twine bands (more prominent than drawn) and no fuzzy straw surface; the pyramid is 3-2-1 wide and two deep, the sheet shows a looser heap; narrow gaps between the bales show dark in the side view."
+}

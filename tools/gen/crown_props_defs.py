@@ -40,6 +40,10 @@ ITEMS = {
     "workbench": ("Workbench", (7.0, 3.9, 4.85), "Werkbank (Schmied)", ("furniture", "workbench", "smith", "anvil", "interior"), ("env-crown-prop-oven", "env-crown-prop-tool-set")),
     "tool-set": ("Tool set", (3.2, 0.4, 5.8), "Werkzeug-Set (Variante)", ("tool", "spade", "shovel", "smith", "interior"), ("env-crown-prop-workbench", "env-crown-prop-bucket")),
     "bucket": ("Bucket", (2.4, 2.4, 2.45), "Eimer", ("bucket", "container", "wood", "well", "interior"), ("env-crown-prop-well", "env-crown-prop-tool-set")),
+    "signpost": ("Signpost", (3.9, 0.87, 6.4), "Wegweiser (Schild)", ("signpost", "sign", "street", "village", "outdoor"), ("env-crown-prop-street-lantern", "env-crown-prop-well")),
+    "shop-sign": ("Shop sign", (5.0, 0.8, 5.3), "Ladenschild (Variante)", ("sign", "shop", "tavern", "street", "village", "outdoor"), ("env-crown-prop-market-stall", "env-crown-prop-street-lantern")),
+    "notice-board": ("Notice board", (6.3, 0.9, 5.0), "Anschlagtafel (Quest)", ("notice", "board", "sign", "village", "outdoor"), ("env-crown-prop-well", "env-crown-prop-signpost")),
+    "hay-bales": ("Hay bales", (5.7, 3.8, 4.55), "Heuballen", ("hay", "straw", "farm", "market", "village", "outdoor"), ("env-crown-prop-handcart", "env-crown-prop-grain-sack")),
     "bookcase": ("Bookcase", (3.8, 1.6, 4.6), "Bücherregal", ("furniture", "bookcase", "books", "storage", "interior"), ("env-crown-prop-table", "env-crown-prop-chair")),
 }
 
@@ -57,6 +61,10 @@ FRONTS = {
     "workbench": "-Y in Blender (+Z in glTF): long side with the shelf rail and the toolbox on the floor; the anvil stands at the left (-X), the tongs at the back right",
     "tool-set": "-Y in Blender (+Z in glTF): broad side of the two tools, D-grip spade at -X and U-grip shovel at +X; both stand upright on their blades",
     "bucket": "-Y in Blender (+Z in glTF): round bucket, no functional front; the two raised ear staves stand at -X and +X",
+    "signpost": "-Y in Blender (+Z in glTF): board side with the arrow pointing to +X; the post is centred, the back is the plain post side",
+    "shop-sign": "-Y in Blender (+Z in glTF): sign side with the relief beer mug; the rear is the plain board",
+    "notice-board": "-Y in Blender (+Z in glTF): board side with the notes; the rear is the plain back of the board",
+    "hay-bales": "-Y in Blender (+Z in glTF): pyramid front with the twine bands; no functional front",
     "bookcase": "-Y in Blender (+Z in glTF): open side with the books; the closed back faces +Y and stands against a wall",
 }
 
@@ -79,6 +87,10 @@ REVIEW_STATUS_BUILT_BY = {
     "oven": "built, not uploaded, not placed; refined and renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found in the changed parts (docs/CROWN-PROPS.md)",
     "workbench": "built, not uploaded, not placed; refined and renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found in the changed parts (docs/CROWN-PROPS.md)",
     "tool-set": "built, not uploaded, not placed; refined and renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found in the changed parts (docs/CROWN-PROPS.md)",
+    "signpost": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)",
+    "shop-sign": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)",
+    "notice-board": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)",
+    "hay-bales": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)",
 }
 STUDIO_STATUS_BUILT = "built, not uploaded, not placed; never opened in Studio (import colour and collision proxies untested)"
 

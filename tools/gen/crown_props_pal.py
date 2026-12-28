@@ -39,6 +39,9 @@ PROPS_PAL = {
     "cp glass green": "#5FC4A0", "cp glass yellow": "#E3B53A", "cp glass blue": "#5B6D9C", "cp glass lime": "#8CCB84", "cp bowl": "#D9792F",
     "cp book purple": "#A5428F", "cp book green": "#86B83E", "cp book teal": "#2E9C8E", "cp book red": "#B8472F", "cp book blue": "#4C72B8",
     "cp book yellow": "#E8B93B", "cp book brown": "#6E4731", "cp book orange": "#D96B2B", "cp book navy": "#3D4C88",
+    # village signs, notice board and hay bales (sheet row "Stadt-Dekoration & Kleinteile"): straw in orange-gold tones with a darker twine, cream notes, dark sign board, beer and foam
+    "cp straw": "#E0A038", "cp straw light": "#EDB955", "cp straw dark": "#BF7A29", "cp twine": "#8A5A2C",
+    "cp paper": "#FFEFD2", "cp paper dark": "#F5DDB4", "cp sign board": "#5B4538", "cp foam": "#FFF0D8", "cp beer": "#EF9020", "cp beer dark": "#D1701A",
 }
 
 for _k, _h in PROPS_PAL.items():
