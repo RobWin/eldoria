@@ -19,7 +19,7 @@
   "frame": "spear axis along Blender +Y (head up), Y extents from the WeaponDefs row; steel arrow head with a left hook barb, gold collar, steel sleeve, plain haft with two bands, gold cone butt; bbox centred in X and Z",
   "triangles": 866,
   "maxTriangles": 2999,
-  "meshSha256": "9f589c499484ff7b97a2b7dc795c14e7fc1f91eb641e21df23b555418c353bad",
+  "meshSha256": "d4ca3ddacc866fc563fa05c58ea67ac945b8313bc7ca732f9368f7027eff28f4",
   "materials": 1,
   "materialNames": [
     "Toy | painted"

@@ -1,43 +1,44 @@
-"""Dwarf toy spear (eldoria-weapon-toy-dwarf-spear-v2): ORIGINAL design, replaces row SpearDwarf. A broad kite-shaped head of
-dark forged steel with a raised centre ridge on a thick iron socket with two brass bands, two long iron langets (straps)
-down the dark haft, a leather-wrapped hand grip and a heavy brass butt cap. Parts: blade = head, guard = socket + bands +
-langets, grip = haft, pommel = butt cap. Millimetres about the grip origin; Y extents from the WeaponDefs row.
+"""Dwarf toy spear (eldoria-weapon-toy-dwarf-spear-v2), traced after the dwarf spear drawn on the owner's weapons-race-kit
+sheet (small drawing, crop rotated upright by 8 degrees). Replaces row SpearDwarf.
+
+Drawing (crop rotated upright, tip row 172, butt row 1095, axis column 556, all tables below in those pixels): a half-kite
+steel head with a nearly straight right edge and a long curved left edge, a flat gold flange ring, a short gold-ivory socket,
+a plain warm brown haft and a gold ball butt. No wrapped grip and no langets are drawn, so none are modelled.
+Parts: blade = head, guard = flange + socket, grip = haft, pommel = ball.
 """
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import _bandit as B  # noqa: E402
 import _spear as S  # noqa: E402
 import traced_lib as T  # noqa: E402
-from traced_lib import ramp  # noqa: E402
 
 ASSET_ID = "eldoria-weapon-toy-dwarf-spear-v2"
-CONFIG = S.config(ASSET_ID, "Dwarf toy spear v2 (traced style, original design)", "dwarf", "SpearDwarf", "toy dwarf-spear v2",
-                  "spear axis along Blender +Y (head up), Y extents from the WeaponDefs row; broad kite head, iron socket with brass bands, langets, brass butt cap; bbox centred in X and Z")
+CONFIG = S.config(ASSET_ID, "Dwarf toy spear v2 (traced, race-sheet spear)", "dwarf", "SpearDwarf", "toy dwarf-spear v2",
+                  "spear axis along Blender +Y (head up), Y extents from the WeaponDefs row; half-kite steel head, gold flange and socket, plain haft, gold ball butt; bbox centred in X and Z",
+                  provenance=S.traced_provenance("weapons-race-kit sheet, dwarf column, spear"))
 
-IRON = [(0.0, "#161A1E"), (0.25, "#3A444C"), (0.5, "#66737C"), (0.75, "#9AA8B0"), (1.0, "#E4EBEE")]
-STATIONS = [(890, -34, 34, 13), (925, -58, 58, 15), (975, -82, 82, 17), (1030, -74, 74, 16), (1090, -50, 50, 13),
-            (1155, -26, 26, 9), (1200, -10, 10, 5)]
-COLS = [(0.0, .12), (0.22, .62), (0.5, 1.0), (0.78, .62), (1.0, .12)]
-TONES = [0.95, 0.5, 0.82, 0.32, 0.72]
-
-
-DARK_WOOD = [(0.0, "#140A04"), (0.3, "#2E1A0C"), (0.6, "#4A2E18"), (0.85, "#66452A"), (1.0, "#7E5A38")]
+TR = S.Trace(tip_y=172, butt_y=1095, axis_x=556)
+TH = S.Trace(tip_y=172, butt_y=1095, axis_x=549)  # head drawn leaning left of the haft; widest row kept symmetric for the gate
+STEEL = [(0.0, "#2A2F3A"), (0.3, "#6E7684"), (0.6, "#A6AEBB"), (0.85, "#C8CEDA"), (1.0, "#E4E8EE")]
+HAFT = [(0.0, "#4A2410"), (0.3, "#8A4C22"), (0.6, "#B8743A"), (0.85, "#D08C50"), (1.0, "#E4A468")]
+STATIONS = [TH.st(*r) for r in [(484, 486, 612, 11), (440, 492, 610, 12), (380, 502, 600, 11), (300, 524, 592, 10),
+                                 (240, 538, 584, 8), (200, 551, 574, 5)]]
+COLS = [(0.0, .12), (0.25, .65), (0.5, 1.0), (0.75, .65), (1.0, .12)]
+TONES = [0.70, 0.82, 0.62, 0.30, 0.18]  # left facets light, right face dark grey
+FLANGE = [(40, 508, .45), (56, 504, .8), (66, 497, 1.0), (64, 484, .85), (46, 476, .55), (36, 474, .4)]
+SOCKET = [(26, 596, .5), (31, 588, .8), (31, 516, .9), (27, 508, .6)]
+BUTT = [(18, 1034, .5), (30, 1042, .8), (36, 1062, .95), (31, 1085, .8), (16, 1093, .55)]
 
 
 def build(p):
     with p.part("blade"):
-        S.head(p, STATIONS, COLS, TONES, IRON, 890, 1200, seed=3.0)
+        S.head(p, STATIONS, COLS, TONES, STEEL, STATIONS[0][0], S.V_TIP, seed=3.0, grad=0.08, noise=0.03)
     with p.part("guard"):
-        S.metal_lathe(p, "socket", [(20, 838, .4), (30, 846, .6), (31, 872, .8), (26, 890, .7), (20, 902, .5)], B.DULL, sides=10)
-        for v0, name in ((852, "bandA"), (866, "bandB")):
-            S.metal_lathe(p, name, [(32.5, v0, .5), (33.5, v0 + 3, 1.0), (32.5, v0 + 6, .6)], B.BRASS, sides=10)
-        for sx, name in ((1, "langetR"), (-1, "langetL")):
-            lo, hi = sorted((sx * 14, sx * 21))
-            B.box(p, lo, hi, 520, 838, 5, lambda u, v, side: ramp(B.DULL, B.clamp(.55 + .1 * side - .1 * (838 - v) / 320)), name, bevel=2)
+        S.metal_lathe(p, "flange", TR.prof(FLANGE), T.GOLD, sides=14)
+        S.metal_lathe(p, "socket", TR.prof(SOCKET), T.GOLD, sides=14)
     with p.part("grip"):
-        S.shaft(p, DARK_WOOD, r=16.5, top=845, leather=B.LEATHER)
+        S.shaft(p, HAFT, r=TR.r(25), top=TR.v(580), plain=True, bottom=TR.v(1050), sides=14)
     with p.part("pommel"):
-        S.ferrule(p, B.BRASS, [(17.5, -82, .5), (24, -88, .9), (25, -96, .7), (20, -103, .5), (10, -108, .4)])
+        S.ferrule(p, T.GOLD, TR.prof(BUTT)[:-1], sides=14)

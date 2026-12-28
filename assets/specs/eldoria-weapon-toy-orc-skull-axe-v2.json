@@ -10,15 +10,15 @@
   "source": "assets/source/eldoria-weapon-toy-orc-skull-axe-v2.blend",
   "generator": "tools/gen/build_traced_sword.py",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
-  "provenance": "original design in the owner-accepted traced toy style (chunky, painted vertex-colour gradients); not redrawn after any design sheet, no sheet was consulted for its shape",
+  "provenance": "redrawn in the owner-accepted traced toy style after the right axe of the 'Ausruestung (Beispiele)' panel of the owner's private sheet sheet-16 (orc character kit); the head outline (both bits, horns, concave inner arcs), the centre block, the spike and the colour regions were traced by eye from a zoomed crop into numeric tables (source pixels, converted at a fixed mm per pixel), the private sheet is never read by the build and no pixel of it is in the repo; the haft length, its wrap and the Y extents follow the arsenal row, they are not drawn on the sheet at that length",
   "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
   "blenderVersion": "5.2.5 LTS",
   "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
   "origin": "grip (hand grip at the Blender origin)",
-  "frame": "haft along Blender +Y (spike up), width along Z, thickness along X; length 3.70 studs of arsenal row O10 (butt end -0.112 m); cutting edge on build -Z (right in the front view), poll spike on +Z; skull relief on both broad faces",
-  "triangles": 1122,
+  "frame": "haft along Blender +Y (spike up), width along Z, thickness along X; length 3.70 studs of arsenal row O10 (butt end -0.112 m); double-bit head, the taller long-horned bit on build -Z (cutting edge of the right-hand view), the shorter bit on +Z",
+  "triangles": 1540,
   "maxTriangles": 2999,
-  "meshSha256": "b43190d6ebfc935c863bad0148cc77b25489e0bbb7329535dad27db9c5013dde",
+  "meshSha256": "f9e0f2bc4a80151ca20b60025a6d1b37580f4926084d3575a6d2f737a5ed6bfb",
   "materials": 1,
   "materialNames": [
     "Toy | painted"
@@ -26,30 +26,30 @@
   "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
   "bbox": {
     "min": [
-      -0.028,
+      -0.031,
       -0.112,
-      -0.232
+      -0.1426
     ],
     "max": [
-      0.028,
+      0.031,
       0.924,
-      0.13
+      0.1378
     ],
     "sizeM": [
-      0.056,
+      0.062,
       1.036,
-      0.362
+      0.2803
     ]
   },
   "dimensionsStuds": [
-    0.2,
+    0.221,
     3.7,
-    1.293
+    1.001
   ],
   "widthCapM": 0.448,
   "meshSizeStudsAtWiring": {
-    "x": 0.2,
-    "y": 1.293,
+    "x": 0.221,
+    "y": 1.001,
     "z": 3.7
   },
   "wiringNote": "no WeaponDefs row yet; meshSizeStuds must be set from these values at wiring",
@@ -65,13 +65,13 @@
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-toy-orc-skull-axe-v2/eldoria-weapon-toy-orc-skull-axe-v2.fbx",
       "rawBboxMinCm": [
-        -2.8,
-        -23.2,
+        -3.1,
+        -14.256,
         -11.2
       ],
       "rawBboxMaxCm": [
-        2.8,
-        13.0,
+        3.1,
+        13.776,
         92.4
       ],
       "models": [
@@ -83,9 +83,9 @@
     }
   },
   "colourGate": {
-    "stopsCompared": 595,
-    "cornersCompared": 3366,
-    "worstSrgbDeviation": 0.00205,
+    "stopsCompared": 798,
+    "cornersCompared": 4620,
+    "worstSrgbDeviation": 0.00198,
     "tolerance": 0.00588,
     "errors": []
   },
@@ -95,24 +95,24 @@
     "handHalfZ": 0.087,
     "gripHalfWidthLimit": 0.06,
     "gripHalfWidth": 0.023,
-    "widthM": 0.362,
+    "widthM": 0.2803,
     "zCentred": false,
     "twoHanded": false,
     "pommelIntrusion": {
       "fist": {
-        "vertices": 16,
+        "vertices": 20,
         "highestY": -0.06,
-        "maxHalfWidth": 0.03
+        "maxHalfWidth": 0.0285
       }
     },
     "partVertices": {
-      "blade": 175,
-      "guard": 140,
-      "grip": 240,
-      "pommel": 40
+      "blade": 448,
+      "guard": 72,
+      "grip": 228,
+      "pommel": 50
     },
     "gripPosY": {
-      "studs": 0.182,
+      "studs": 0.009,
       "predicted": true,
       "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
     },
@@ -134,5 +134,11 @@
   "arsenalId": "O10",
   "arsenalLengthStuds": 3.7,
   "hands": 1,
-  "handsStatus": "predicted (docs/WEAPON-ARSENAL.md gives no hand count)"
+  "handsStatus": "predicted (docs/WEAPON-ARSENAL.md gives no hand count)",
+  "drawing": {
+    "sheet": "sheet-16",
+    "item": "right axe of the Ausruestung panel",
+    "followed": true,
+    "deviation": "the drawing has no skull; none is modelled"
+  }
 }

@@ -23,14 +23,14 @@ CONFIG = S.config(ASSET_ID, "Orc toy barbed spear v2 (traced, orc-sheet spear)",
                   provenance=S.traced_provenance("sheet-16 orc character sheet, panel Ausruestung, spear"))
 
 TR = S.Trace(tip_y=40, butt_y=1020, axis_x=205)
-STEEL = [(0.0, "#3A3E48"), (0.3, "#8C919C"), (0.6, "#CDD0D6"), (0.85, "#EEF0F2"), (1.0, "#FFFFFF")]
+STEEL = [(0.0, "#2E323C"), (0.3, "#6C707C"), (0.6, "#A4A6B0"), (0.85, "#C8CAD2"), (1.0, "#E2E4E8")]
 HAFT = [(0.0, "#3A1808"), (0.3, "#6E3414"), (0.6, "#9A5226"), (0.85, "#B8703A"), (1.0, "#D08A52")]
 LEATHER_BAND = [(0.0, "#3A2410"), (0.4, "#6E4A26"), (0.75, "#A07844"), (1.0, "#C8A266")]
 # head rows (y, xl, xr, half thickness mm), bottom to top; barb tip rows 340 (left hook) and the shoulder at 288
 STATIONS = [TR.st(*r) for r in [(405, 190, 222, 10), (356, 190, 222, 10), (340, 141, 236, 10), (305, 146, 262, 11),
                                  (288, 151, 269, 11), (215, 166, 249, 11), (140, 183, 230, 10), (90, 194, 217, 8)]]
 COLS = [(0.0, .12), (0.25, .65), (0.5, 1.0), (0.75, .65), (1.0, .12)]
-TONES = [0.66, 0.80, 0.90, 0.52, 0.64]
+TONES = [0.82, 0.92, 0.70, 0.34, 0.22]  # left face light, right face darker (drawing: light from the left)
 # gold collar ring (r px, row y, tone) and the steel sleeve below it
 COLLAR = [(34, 376, .4), (46, 379, .7), (47, 392, 1.0), (45, 410, .8), (34, 414, .5)]
 SLEEVE = [(25, 413, .5), (28, 418, .75), (28, 460, .6), (30, 465, .35), (30, 474, .3)]

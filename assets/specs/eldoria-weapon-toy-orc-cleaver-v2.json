@@ -12,7 +12,7 @@
   "source": "assets/source/eldoria-weapon-toy-orc-cleaver-v2.blend",
   "generator": "tools/gen/build_traced_sword.py",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
-  "provenance": "original design in the owner-accepted traced toy style (chunky, painted vertex-colour gradients); not redrawn after any design sheet, no sheet was consulted for its shape",
+  "provenance": "original design in the owner-accepted traced toy style (chunky, painted vertex-colour gradients) for the arsenal row AxeOrcCleaver; no drawing of a cleaver on the owner's private design sheets was traced or followed: the slab outline, the spine teeth, the rivets and the colours are an original construction; the Y extents and the envelope follow the v3 spec eldoria-weapon-cleaver-v3",
   "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
   "blenderVersion": "5.2.5 LTS",
   "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
@@ -131,6 +131,10 @@
     "WeaponDefs.luau wiring",
     "glow around the blade (runtime effect, not in the mesh)"
   ],
+  "drawing": {
+    "followed": false,
+    "note": "no sheet drawing of a cleaver followed"
+  },
   "edgeBuildAxis": "+Z",
   "edgeNote": "cutting edge on build +Z exactly like eldoria-weapon-cleaver-v3 (WeaponGrips AxeOrcCleaver gripRollDeg = 180 relies on it); the generic dimensionGates.gripPosY note names the same axis through Config.edge_build_axis",
   "envelopeV3": {

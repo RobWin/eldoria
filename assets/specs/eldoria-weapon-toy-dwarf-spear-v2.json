@@ -1,7 +1,7 @@
 {
   "id": "eldoria-weapon-toy-dwarf-spear-v2",
   "kind": "WEAPON",
-  "name": "Dwarf toy spear v2 (traced style, original design)",
+  "name": "Dwarf toy spear v2 (traced, race-sheet spear)",
   "category": "weapon",
   "weaponType": "spear",
   "race": "dwarf",
@@ -11,15 +11,15 @@
   "source": "assets/source/eldoria-weapon-toy-dwarf-spear-v2.blend",
   "generator": "tools/gen/build_traced_sword.py",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
-  "provenance": "original design in the owner-accepted traced toy style (chunky shapes, painted vertex-colour gradients); not redrawn after one design sheet: the owner's weapons-race-kit sheet was looked at only for the general idea of a race spear (plain leaf head for humans, leaf-green head for elves, rugged for dwarves, crude for orcs); no pixel of it is used",
+  "provenance": "traced BY EYE after a drawing on the owner's private RobelioR design sheets (weapons-race-kit sheet, dwarf column, spear); the module never reads the sheet: the outline and colour regions were read as pixel positions of a crop (kept outside the repository) into the numeric tables of this module (Trace in _spear.py) and painted as vertex colours; the sheet and the crop are not part of the repository",
   "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
   "blenderVersion": "5.2.5 LTS",
   "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
   "origin": "grip (hand grip at the Blender origin)",
-  "frame": "spear axis along Blender +Y (head up), Y extents from the WeaponDefs row; broad kite head, iron socket with brass bands, langets, brass butt cap; bbox centred in X and Z",
-  "triangles": 1114,
+  "frame": "spear axis along Blender +Y (head up), Y extents from the WeaponDefs row; half-kite steel head, gold flange and socket, plain haft, gold ball butt; bbox centred in X and Z",
+  "triangles": 606,
   "maxTriangles": 2999,
-  "meshSha256": "e9314da5c666ed6b1f37d09fc84853df38dea837440f61d4e2d4fd730f9316a7",
+  "meshSha256": "f9f04423a08d3eac6133bee07757d4c13da074b3e37e8e73d8e6ea705866e276",
   "materials": 1,
   "materialNames": [
     "Toy | painted"
@@ -27,30 +27,30 @@
   "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
   "bbox": {
     "min": [
-      -0.0335,
+      -0.0961,
       -0.112,
-      -0.082
+      -0.0937
     ],
     "max": [
-      0.0335,
+      0.0961,
       1.232,
-      0.082
+      0.0937
     ],
     "sizeM": [
-      0.067,
+      0.1922,
       1.344,
-      0.164
+      0.1874
     ]
   },
   "dimensionsStuds": [
-    0.239,
+    0.686,
     4.8,
-    0.586
+    0.669
   ],
   "widthCapM": 0.448,
   "meshSizeStudsAtWiring": {
-    "x": 0.239,
-    "y": 0.586,
+    "x": 0.686,
+    "y": 0.669,
     "z": 4.8
   },
   "wiringNote": "width and thickness differ from the old mesh: meshSizeStuds in WeaponDefs.luau must change at wiring",
@@ -66,13 +66,13 @@
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-toy-dwarf-spear-v2/eldoria-weapon-toy-dwarf-spear-v2.fbx",
       "rawBboxMinCm": [
-        -3.35,
-        -8.2,
+        -9.61,
+        -9.369,
         -11.2
       ],
       "rawBboxMaxCm": [
-        3.35,
-        8.2,
+        9.61,
+        9.369,
         123.2
       ],
       "models": [
@@ -84,9 +84,9 @@
     }
   },
   "colourGate": {
-    "stopsCompared": 573,
-    "cornersCompared": 3342,
-    "worstSrgbDeviation": 0.00198,
+    "stopsCompared": 313,
+    "cornersCompared": 1818,
+    "worstSrgbDeviation": 0.00196,
     "tolerance": 0.00588,
     "errors": []
   },
@@ -95,20 +95,22 @@
     "fistBoxHalfY": 0.077,
     "handHalfZ": 0.087,
     "gripHalfWidthLimit": 0.06,
-    "gripHalfWidth": 0.0195,
-    "widthM": 0.164,
+    "gripHalfWidth": 0.0364,
+    "widthM": 0.1874,
     "zCentred": true,
     "twoHanded": false,
     "pommelIntrusion": {
       "fist": {
-        "vertices": 0
+        "vertices": 42,
+        "highestY": -0.0232,
+        "maxHalfWidth": 0.0524
       }
     },
     "partVertices": {
-      "blade": 71,
-      "guard": 142,
-      "grip": 300,
-      "pommel": 60
+      "blade": 61,
+      "guard": 140,
+      "grip": 42,
+      "pommel": 70
     },
     "gripPosY": {
       "studs": 0.0,

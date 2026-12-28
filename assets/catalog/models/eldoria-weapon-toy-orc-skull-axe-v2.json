@@ -1,6 +1,6 @@
 {
   "id": "eldoria-weapon-toy-orc-skull-axe-v2",
-  "summary": "Orc skull axe, one-handed orc axe: dark-iron head with straight sharp bit and beard, bone skull relief proud of both faces, backward spike, hide lashing, wrapped haft, bone finial and knob. Traced toy style (painted vertex colours, no textures), redrawn after the owner's weapon design kit. Built in Blender, not uploaded, not in Studio.",
+  "summary": "Orc skull axe (arsenal name), one-handed orc axe redrawn after the right axe of the sheet-16 Ausruestung panel: double-bit head with two broad crescent bits (dark dished faces, bronze rim, small gold dashes), dark centre block in a gold frame with a round gold emblem, short gold spike on top, plain brown haft with a wrapped grip, round dark-bronze pommel. The drawing carries no skull, so none is modelled. Traced toy style (painted vertex colours, no textures). Built in Blender, not uploaded, not in Studio.",
   "category": "weapon",
   "realms": [
     "orc"
@@ -10,9 +10,10 @@
     "vertex-colour",
     "axe",
     "orc",
-    "one-handed"
+    "one-handed",
+    "double-bit"
   ],
   "ids": [],
   "arsenalId": "O10",
-  "notes": "Local candidate for arsenal row O10 (docs/WEAPON-ARSENAL.md: skull axe, head with a skull relief, 3.70 studs). Hands = 1 is PREDICTED (the arsenal table gives no hand count). No WeaponDefs row yet; this sidecar replaces planned-weapon-o10. Module tools/gen/traced/orc_skull_axe_v2.py built with tools/gen/build_traced_sword.py; the old mesh and its sidecar stay as they are. meshSizeStuds must change at wiring (see spec). Not uploaded, not imported, not placed, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-27; assets/previews/eldoria-weapon-toy-orc-skull-axe-v2/four-view.png, local only; overview assets/previews/axes-overview.png) reviewed: size 56 x 1036 x 362 mm (X thickness, Y length, Z width), 1122 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+  "notes": "Local candidate for arsenal row O10 (docs/WEAPON-ARSENAL.md: skull axe, 3.70 studs). Hands = 1 is PREDICTED (the arsenal table gives no hand count). Head traced from the right axe of the Ausruestung (Beispiele) panel of the private sheet sheet-16 (outline tables in the module, no pixel in the repo); deviation: the drawing has no skull, so the skull relief of the first candidate was dropped; haft length, wrap and Y extents (-0.112 / 0.924 m) follow the arsenal row. No WeaponDefs row yet; this sidecar replaces planned-weapon-o10. Module tools/gen/traced/orc_skull_axe_v2.py built with tools/gen/build_traced_sword.py; the old mesh and its sidecar stay as they are. meshSizeStuds must change at wiring (see spec). Not uploaded, not imported, not placed, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/eldoria-weapon-toy-orc-skull-axe-v2/four-view.png, local only) reviewed against the drawing: size 62 x 1036 x 280 mm (X thickness, Y length, Z width), 1540 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Owner has not judged the look."
 }

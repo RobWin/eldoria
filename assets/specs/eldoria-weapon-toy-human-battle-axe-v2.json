@@ -10,15 +10,15 @@
   "source": "assets/source/eldoria-weapon-toy-human-battle-axe-v2.blend",
   "generator": "tools/gen/build_traced_sword.py",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
-  "provenance": "original design in the owner-accepted traced toy style (chunky, painted vertex-colour gradients); not redrawn after any design sheet, no sheet was consulted for its shape",
+  "provenance": "redrawn in the owner-accepted traced toy style after the axe of the 'Waffen' panel of the private sheet sheet-14 (human character kit): the double-bit head outline (two crescents with swept horns), the gold strap, the ferrule and the colour regions were traced by eye from a zoomed crop into polygon tables (source pixels, rotated 10 degrees to straighten the drawing, converted at a fixed mm per pixel); the private sheet is never read by the build and no pixel of it is in the repo; the long haft with its hand bands, the butt cap and the Y extents follow the arsenal row H10, they are not drawn at that length",
   "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
   "blenderVersion": "5.2.5 LTS",
   "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
   "origin": "grip (hand grip at the Blender origin)",
-  "frame": "haft along Blender +Y (spike up), width along Z, thickness along X; length 3.80 studs of arsenal row H10 (butt end -0.112 m like the two-handed v3 axes); cutting edge (concave crescent bit) on build -Z, back fin on +Z; second hand on the plain haft band at y = 0.228 m",
-  "triangles": 1410,
+  "frame": "haft along Blender +Y (top of the head up), width along Z, thickness along X; length 3.80 studs of arsenal row H10 (butt end -0.112 m like the two-handed v3 axes); double-bit head, the left drawn bit on build +Z, the right drawn bit on build -Z; second hand on the plain haft band at y = 0.228 m",
+  "triangles": 1968,
   "maxTriangles": 2999,
-  "meshSha256": "a2dec0a2a2dd1c213c4e9152d111c9ca5646bc378f03a8888ba2fa9a18904a22",
+  "meshSha256": "2dd882392b5ebf80db5d045a6bf288da0ef25a584898f6d4af91f09e2e1f900e",
   "materials": 1,
   "materialNames": [
     "Toy | painted"
@@ -26,30 +26,30 @@
   "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
   "bbox": {
     "min": [
-      -0.0238,
+      -0.03,
       -0.112,
-      -0.238
+      -0.2034
     ],
     "max": [
-      0.0238,
+      0.03,
       0.952,
-      0.06
+      0.2082
     ],
     "sizeM": [
-      0.0476,
+      0.06,
       1.064,
-      0.298
+      0.4116
     ]
   },
   "dimensionsStuds": [
-    0.17,
+    0.214,
     3.8,
-    1.064
+    1.47
   ],
   "widthCapM": 0.448,
   "meshSizeStudsAtWiring": {
-    "x": 0.17,
-    "y": 1.064,
+    "x": 0.214,
+    "y": 1.47,
     "z": 3.8
   },
   "wiringNote": "no WeaponDefs row yet; meshSizeStuds must be set from these values at wiring",
@@ -65,27 +65,27 @@
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-toy-human-battle-axe-v2/eldoria-weapon-toy-human-battle-axe-v2.fbx",
       "rawBboxMinCm": [
-        -2.38,
-        -23.8,
+        -3.0,
+        -20.342,
         -11.2
       ],
       "rawBboxMaxCm": [
-        2.38,
-        6.0,
+        3.0,
+        20.821,
         95.2
       ],
       "models": [
         "Handle"
       ],
       "colourLayers": 1,
-      "bboxWorstDeviationCm": 0.0,
+      "bboxWorstDeviationCm": 1e-05,
       "errors": []
     }
   },
   "colourGate": {
-    "stopsCompared": 723,
-    "cornersCompared": 4230,
-    "worstSrgbDeviation": 0.00198,
+    "stopsCompared": 1012,
+    "cornersCompared": 5904,
+    "worstSrgbDeviation": 0.002,
     "tolerance": 0.00588,
     "errors": []
   },
@@ -95,24 +95,24 @@
     "handHalfZ": 0.087,
     "gripHalfWidthLimit": 0.06,
     "gripHalfWidth": 0.022,
-    "widthM": 0.298,
+    "widthM": 0.4116,
     "zCentred": false,
     "twoHanded": false,
     "pommelIntrusion": {
       "fist": {
-        "vertices": 20,
-        "highestY": -0.06,
-        "maxHalfWidth": 0.0266
+        "vertices": 10,
+        "highestY": -0.066,
+        "maxHalfWidth": 0.0209
       }
     },
     "partVertices": {
-      "blade": 133,
-      "guard": 180,
-      "grip": 360,
+      "blade": 490,
+      "guard": 40,
+      "grip": 432,
       "pommel": 50
     },
     "gripPosY": {
-      "studs": 0.318,
+      "studs": -0.009,
       "predicted": true,
       "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
     },
@@ -140,5 +140,10 @@
     "halfYM": 0.077,
     "source": "v3 spec buildPoints.gripBandHigh (m 0.228)",
     "content": "haft only (no head, langet, collar or pommel inside, asserted in the module at build time)"
+  },
+  "drawing": {
+    "sheet": "sheet-14",
+    "item": "axe of the Waffen panel",
+    "followed": true
   }
 }

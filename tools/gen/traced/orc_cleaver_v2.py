@@ -21,10 +21,14 @@ V_END, V_TIP = -212.0, 1040.0
 CONFIG = T.Config(
     asset_id=ASSET_ID, name="Orc toy iron cleaver v2 (traced style)", weapon_type="axe", race="orc",
     v_end=V_END, v_tip=V_TIP, v3_spec="eldoria-weapon-cleaver-v3", replaces_row="AxeOrcCleaver",
-    provenance=B.PROVENANCE, centre_z=False, edge_build_axis="+Z",
+    provenance=("original design in the owner-accepted traced toy style (chunky, painted vertex-colour gradients) for the "
+                "arsenal row AxeOrcCleaver; no drawing of a cleaver on the owner's private design sheets was traced or "
+                "followed: the slab outline, the spine teeth, the rivets and the colours are an original construction; "
+                "the Y extents and the envelope follow the v3 spec eldoria-weapon-cleaver-v3"),
+    centre_z=False, edge_build_axis="+Z",
     frame="haft along Blender +Y (point up), width along Z, thickness along X; Y extents identical to the replaced v3 spec; CUTTING EDGE on build +Z (left in the front view, as in the v3 spec; WeaponGrips gripRollDeg 180 depends on it), thick spine with teeth on build -Z; one-handed",
     label="toy orc-cleaver v2", extra_spec={
-        "edgeBuildAxis": "+Z", "edgeNote": "cutting edge on build +Z exactly like eldoria-weapon-cleaver-v3 (WeaponGrips AxeOrcCleaver gripRollDeg = 180 relies on it); the generic dimensionGates.gripPosY note names the same axis through Config.edge_build_axis",
+        "drawing": {"followed": False, "note": "no sheet drawing of a cleaver followed"}, "edgeBuildAxis": "+Z", "edgeNote": "cutting edge on build +Z exactly like eldoria-weapon-cleaver-v3 (WeaponGrips AxeOrcCleaver gripRollDeg = 180 relies on it); the generic dimensionGates.gripPosY note names the same axis through Config.edge_build_axis",
         "envelopeV3": {"uMm": [-218.5, 121.2], "tolerance": 0.10}, "hands": 1,
         "wiringNote": "width and thickness differ from v3: meshSizeStuds in WeaponDefs.luau must change at wiring"})
 

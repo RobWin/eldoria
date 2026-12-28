@@ -1,6 +1,6 @@
 {
   "id": "eldoria-weapon-toy-dwarf-great-bearded-axe-v2",
-  "summary": "Dwarf great bearded axe, two-handed oversized dwarf axe: long hooked beard, upswept horn, concave edge with brass inlay, square poll block, iron langets, brass bands, spiked finial, two wrapped grip zones. Traced toy style (painted vertex colours, no textures), redrawn after the owner's weapon design kit. Built in Blender, not uploaded, not in Studio.",
+  "summary": "Dwarf great bearded axe (arsenal name), two-handed dwarf hammer-axe redrawn after the second axe of the Zwerge row of the weapons-race-kit Detailansicht panel: square grey poll slab, square centre block in a grey frame with a gold inlay plate, one broad bit with a rounded edge and a long concave under-arc, small gold lug, long brown haft with two wrapped grip zones, gold pommel cap. Traced toy style (painted vertex colours, no textures). Built in Blender, not uploaded, not in Studio.",
   "category": "weapon",
   "realms": [
     "dwarf"
@@ -10,9 +10,10 @@
     "vertex-colour",
     "axe",
     "dwarf",
-    "two-handed"
+    "two-handed",
+    "single-bit"
   ],
   "ids": [],
   "arsenalId": "D10",
-  "notes": "Local candidate for arsenal row D10 (docs/WEAPON-ARSENAL.md: great bearded axe, oversized head, long haft, 4.30 studs). Hands = 2 is PREDICTED (the arsenal table gives no hand count); haft only at the second-hand band y = 0.228 m (v3 gripBandHigh), asserted in the module. No WeaponDefs row yet; this sidecar replaces planned-weapon-d10. Module tools/gen/traced/dwarf_great_bearded_axe_v2.py built with tools/gen/build_traced_sword.py; the old mesh and its sidecar stay as they are. meshSizeStuds must change at wiring (see spec). Not uploaded, not imported, not placed, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-27; assets/previews/eldoria-weapon-toy-dwarf-great-bearded-axe-v2/four-view.png, local only; overview assets/previews/axes-overview.png) reviewed: size 52 x 1204 x 390 mm (X thickness, Y length, Z width), 1462 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+  "notes": "Local candidate for arsenal row D10 (docs/WEAPON-ARSENAL.md: great bearded axe, oversized head, long haft, 4.30 studs). Hands = 2 is PREDICTED (the arsenal table gives no hand count); haft only at the second-hand band y = 0.228 m (v3 gripBandHigh), asserted in the module. Head traced from the second axe of the Zwerge row of the private sheet weapons-race-kit (drawing tilted about 36 degrees, straightened before tracing; outline tables in the module, no pixel in the repo); haft length and thickness, hand bands and Y extents (-0.112 / 1.092 m) follow the arsenal row. Deviations: the drawing has no beard hook, spike finial, langets or brass bands, none is modelled; the top horn of the bit is simplified to a flat top edge. No WeaponDefs row yet; this sidecar replaces planned-weapon-d10. Module tools/gen/traced/dwarf_great_bearded_axe_v2.py built with tools/gen/build_traced_sword.py; the old mesh and its sidecar stay as they are. meshSizeStuds must change at wiring (see spec). Not uploaded, not imported, not placed, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/eldoria-weapon-toy-dwarf-great-bearded-axe-v2/four-view.png, local only) reviewed against the drawing: size 62 x 1204 x 245 mm (X thickness, Y length, Z width), 1186 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Owner has not judged the look."
 }

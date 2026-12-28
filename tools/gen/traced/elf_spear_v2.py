@@ -1,42 +1,59 @@
-"""Elf toy spear (eldoria-weapon-toy-elf-spear-v2): ORIGINAL design, replaces row SpearElf. A long slim willow-leaf head of
-silvered steel with a fine centre ridge and green-tinted edges, two swept leaf-shaped wings at the socket, a pale ash haft with
-a green leaf-binding grip and a silver leaf-shaped butt. Parts: blade = head, guard = socket + wings, grip = haft, pommel =
-butt. Millimetres about the grip origin; Y extents from the WeaponDefs row.
+"""Elf toy spear (eldoria-weapon-toy-elf-spear-v2), traced after the elf spear drawn on the owner's weapons-race-kit sheet
+(small drawing, upright crop). Replaces row SpearElf.
+
+Drawing (crop, tip row 70, butt row 1010, haft axis column 362, all tables below in those pixels): a slim arrow-shaped head,
+white at the tip and green at the centre, with two gold-edged barbs at the base, a gold knob collar with a red-orange
+centre, a slim haft that is pale ivory on the left and orange on the right with one gold band, and a shield-shaped ivory
+butt cap with a gold rim. No wrapped grip is drawn, so none is modelled. Parts: blade = head, guard = knob, grip = haft +
+band, pommel = butt cap.
 """
 
-import math
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import _bandit as B  # noqa: E402
 import _spear as S  # noqa: E402
-from traced_lib import mix, ramp, rgb  # noqa: E402
+import traced_lib as T  # noqa: E402
+from traced_lib import mix, rgb  # noqa: E402
 
 ASSET_ID = "eldoria-weapon-toy-elf-spear-v2"
-CONFIG = S.config(ASSET_ID, "Elven toy spear v2 (traced style, original design)", "elf", "SpearElf", "toy elf-spear v2",
-                  "spear axis along Blender +Y (head up), Y extents from the WeaponDefs row; long willow-leaf head, two leaf wings, green leaf-binding grip, leaf butt; bbox centred in X and Z")
+CONFIG = S.config(ASSET_ID, "Elven toy spear v2 (traced, race-sheet spear)", "elf", "SpearElf", "toy elf-spear v2",
+                  "spear axis along Blender +Y (head up), Y extents from the WeaponDefs row; slim green-white arrow head with gold barbs, gold knob, ivory-orange haft with a gold band, ivory shield butt; bbox centred in X and Z",
+                  provenance=S.traced_provenance("weapons-race-kit sheet, elf column, spear"))
 
-SILVER = [(0.0, "#1F3A36"), (0.25, "#5E8A80"), (0.5, "#A4C8C0"), (0.75, "#D6EEE8"), (1.0, "#FAFFFC")]
-LEAF = [(0.0, "#12301A"), (0.3, "#2A6A32"), (0.6, "#4E9E48"), (0.85, "#86CC70"), (1.0, "#C4F0A0")]
-ASH = [(0.0, "#4A3E2A"), (0.3, "#8A7650"), (0.6, "#C2AE80"), (0.85, "#E2D4AA"), (1.0, "#F4EAC8")]
-STATIONS = [(850, -14, 14, 8), (900, -26, 26, 10), (960, -34, 34, 10), (1030, -30, 30, 9), (1100, -20, 20, 7),
-            (1170, -9, 9, 4)]
-COLS = [(0.0, .10), (0.2, .55), (0.5, 1.0), (0.8, .55), (1.0, .10)]
-TONES = [0.85, 0.5, 0.9, 0.3, 0.7]
-WING = [(14, 862), (44, 868), (72, 892), (86, 930), (60, 922), (34, 904), (16, 888)]
+TR = S.Trace(tip_y=70, butt_y=1010, axis_x=362)
+TH = S.Trace(tip_y=70, butt_y=1010, axis_x=374)  # head drawn 12 px right of the haft; widest row kept symmetric for the gate
+LEAFSTEEL = [(0.0, "#2E5A44"), (0.3, "#6AA882"), (0.6, "#B4DCC0"), (0.85, "#DCEEE0"), (1.0, "#F2FAF4")]
+HAFT = [(0.0, "#7A4420"), (0.3, "#B8743A"), (0.6, "#E0A468"), (0.85, "#EAD2A4"), (1.0, "#F4E8C8")]
+IVORY = [(0.0, "#6A5C44"), (0.3, "#A89874"), (0.6, "#D8CCA8"), (0.85, "#EEE6CC"), (1.0, "#FBF6E6")]
+GOLDC = rgb("#E0A828")
+# head rows (y, xl, xr, half thickness mm), bottom to top; rows 318 and 296 are the barbs
+STATIONS = [TH.st(*r) for r in [(350, 349, 399, 7), (322, 314, 434, 8), (298, 312, 436, 8), (262, 333, 415, 8),
+                                 (200, 346, 402, 7), (130, 359, 389, 5), (92, 366, 381, 3)]]
+COLS = [(0.0, .12), (0.25, .65), (0.5, 1.0), (0.75, .65), (1.0, .12)]
+TONES = [0.80, 0.88, 0.70, 0.36, 0.28]
+
+
+def patch(ci, f, v, u, si, col):
+    return mix(col, GOLDC, 0.75) if si in (1, 2) and ci in (0, 4) else col
+
+
+KNOB = [(22, 460, .5), (38, 454, .85), (46, 432, 1.0), (44, 408, .9), (33, 390, .65), (20, 382, .5)]
+NECK = [(11, 394, .5), (13, 380, .6), (13, 352, .7), (9, 340, .6)]  # slim steel stem between head and knob
+BAND = [(28, 656, .5), (31, 650, 1.0), (31, 632, 1.0), (28, 626, .5)]
+BUTT = [(26, 908, .5), (36, 916, .85), (37, 950, .9), (30, 985, .8), (14, 1004, .55), (5, 1008, .4)]
 
 
 def build(p):
     with p.part("blade"):
-        S.head(p, STATIONS, COLS, TONES, SILVER, 850, 1170, seed=5.0, tip_col=rgb("#FFFFFF"))
+        from _blade4 import painter, blade  # noqa: F401  (patch needs the painter directly)
+        paint = painter(LEAFSTEEL, TONES, STATIONS[0][0], S.V_TIP, grad=0.08, noise=0.03, seed=5.0, patch=patch)
+        blade(p, STATIONS, COLS, paint, (0, S.V_TIP, T.ramp(LEAFSTEEL, 1.0)), name="blade")
     with p.part("guard"):
-        S.metal_lathe(p, "socket", [(15, 818, .5), (22, 826, .8), (22, 850, .9), (17, 866, .7), (12, 876, .5)], B.BRASS, sides=10)
-        for th, nm in ((0.0, "wingA"), (math.pi, "wingB")):
-            B.prism(p, WING, th, 3.0, lambda s, v, side: ramp(LEAF, B.clamp(.35 + .45 * (v - 860) / 70 + .12 * side)), nm)
+        S.metal_lathe(p, "neck", TR.prof(NECK), LEAFSTEEL, sides=12)
+        S.metal_lathe(p, "knob", TR.prof(KNOB), T.GOLD, sides=14)
     with p.part("grip"):
-        def wrap(u, v, t, k):
-            return mix(ramp(LEAF, .3 + u * .25 + (.22 if t else 0)), rgb("#0E2A12"), .35 if t and abs(u) < .7 else 0)
-        S.shaft(p, ASH, r=14.0, top=830, wrap_col=wrap)
+        S.shaft(p, HAFT, r=TR.r(26), top=TR.v(446), plain=True, bottom=TR.v(920), sides=14)
+        S.metal_lathe(p, "band", TR.prof(BAND), T.GOLD, sides=14)
     with p.part("pommel"):
-        S.ferrule(p, SILVER, [(15, -82, .5), (19, -88, .8), (17, -97, .7), (9, -105, .5)])
+        S.ferrule(p, IVORY, TR.prof(BUTT)[:-1], sides=14)
