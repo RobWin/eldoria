@@ -2,7 +2,10 @@
 -- The touch HUD: the pure rectangles (UiLayout.touchHud, touchMenu), the quest panel choice (QuestDefs.focus), the German
 -- texts, and source guards of the scripts that place themselves with it. No device and no Studio run.
 -- Subject: { layout = UiLayout, quests = QuestDefs, loc = Loc, map = InputMap, read, list }.
+-- world = the subject of BowClientCases for the cases that run the real script in its fake client world.
 type Case = { name: string, run: (any) -> () }
+
+local kit = (require("./BowClientCases") :: any).kit
 
 local HUD = "src/client/EldoriaTouchHud.client.luau"
 local PHONES = { { 844, 390 }, { 750, 369 }, { 667, 375 }, { 640, 360 }, { 932, 430 } }
@@ -18,7 +21,179 @@ local function overlap(a: any, b: any): boolean
 	return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
 end
 
+-- The real HUD in the fake client world: touch mode, 844x390, a living character. hud.button(name), hud.menu(name).
+local function newHud(s: any): (any, any)
+	local world = kit.newWorld(s.world)
+	local env = world.environment
+	env.UDim = env.UDim
+		or {
+			new = function(scale: number, offset: number): any
+				return { Scale = scale, Offset = offset }
+			end,
+		}
+	env.task.spawn = function(fn: any, ...: any)
+		fn(...)
+	end
+	local new = env.Instance.new
+	env.Instance.new = function(class: string): any
+		local inst = new(class)
+		if class == "ScreenGui" then
+			inst.AbsoluteSize = { X = 844, Y = 390 }
+			inst.Enabled = true
+		elseif inst.Visible == nil then
+			inst.Visible = true
+		end
+		return inst
+	end
+	world.services.CollectionService.AddTag = function(_: any, inst: any)
+		table.insert(world.panels, inst)
+	end
+	world.services.HttpService = {
+		JSONDecode = function(_: any, raw: string): any
+			assert(raw == "log", "bad JSON")
+			return world.questLog
+		end,
+	}
+	world.loadScript("HudIcons", "src/client/HudIcons.luau")
+	world.loadScript("QuickHeal", "src/client/QuickHeal.luau")
+	world.spawn(world.player)
+	world.controls.prefer("Touch")
+	world.log = {}
+	for _, action in ipairs({ "block", "sprint", "inventory", "quests", "quickHeal", "stance" }) do
+		world.controls.module.on(action, function()
+			table.insert(world.log, action .. "+")
+		end, function(interrupted: boolean)
+			table.insert(world.log, action .. if interrupted then "!" else "-")
+		end)
+	end
+	function world.told(): string
+		local text = table.concat(world.log, " ")
+		world.log = {}
+		return text
+	end
+	world.run(HUD)
+	local playerGui = world.player:FindFirstChild("PlayerGui")
+	local hud: any = { gui = playerGui:FindFirstChild("EldoriaTouchHud") }
+	hud.menuGui = playerGui:FindFirstChild("EldoriaMenu")
+	hud.list = hud.menuGui:FindFirstChild("MenuList")
+	function hud.button(name: string): any
+		return assert(hud.gui:FindFirstChild(name), name)
+	end
+	-- Counts Tool:Activate() of the attack button.
+	function hud.equip(itemId: string): any
+		local tool = world.newTool(itemId)
+		tool.activations = 0
+		tool.Activate = function()
+			tool.activations += 1
+		end
+		tool.Parent = world.player.Character
+		return tool
+	end
+	return hud, world
+end
+
 local cases: { Case } = {
+	{
+		name = "touch hud client: attack activates the held Tool, a ranged Tool swaps in the draw button",
+		run = function(s)
+			local hud, world = newHud(s)
+			assert(hud.gui.Enabled, "shown")
+			assert(world.player:FindFirstChild("PlayerGui").ScreenOrientation, "landscape")
+			local attack, bow = hud.button("attack"), hud.button("bow")
+			world.controls.finger(attack, true)
+			world.controls.finger(attack, false)
+			local sword = hud.equip("IronSword")
+			world.controls.finger(attack, true)
+			world.controls.finger(attack, false)
+			assert(sword.activations == 1, "one swing per press")
+			assert(not hud.button("special").Visible and not hud.button("nextSpell").Visible, "no staff")
+			sword.Parent = nil
+			local shortbow = hud.equip("Shortbow")
+			assert(bow.Visible and not attack.Visible, "bow")
+			local function label(): string
+				return bow.Text
+			end
+			assert(label() == "Spannen", label())
+			bow.Activated:Fire()
+			assert(world.controls.module.isHeld("bowDraw") and label() == "Schuss", label())
+			shortbow.Parent = nil
+			assert(not world.controls.module.isHeld("bowDraw"), "putting it away ends the draw")
+			assert(attack.Visible and not bow.Visible, "attack again")
+		end,
+	},
+	{
+		name = "touch hud client: sprint is a toggle, block a hold; sneak, death and a window end them",
+		run = function(s)
+			local hud, world = newHud(s)
+			local input = world.controls.module
+			local sprint, block, sneak = hud.button("sprint"), hud.button("block"), hud.button("sneak")
+			local plain = sprint.BackgroundColor3
+			sprint.Activated:Fire()
+			assert(sprint.BackgroundColor3 ~= plain, "shows on")
+			assert(world.told() == "sprint+", "on")
+			sprint.Activated:Fire()
+			assert(world.told() == "sprint-", "off")
+			sprint.Activated:Fire()
+			world.controls.finger(sneak, true)
+			world.controls.finger(sneak, false)
+			assert(not input.isHeld("sprint"), "sneaking ends the sprint")
+			world.told()
+			world.controls.finger(block, true)
+			assert(input.isHeld("block"), "hold")
+			world.controls.finger(block, false)
+			assert(world.told() == "block+ block-", "let go")
+			sprint.Activated:Fire()
+			world.player.Character:FindFirstChild("Humanoid").Died:Fire()
+			assert(world.told() == "sprint+ sprint!", "death")
+			sprint.Activated:Fire()
+			hud.menuGui:FindFirstChild("Menu").Activated:Fire()
+			assert(world.told() == "sprint+ sprint!", "window")
+			assert(not hud.gui.Enabled, "hidden behind the window")
+		end,
+	},
+	{
+		name = "touch hud client: the menu lists what exists here, opens it, closes with Back and stays for the gamepad",
+		run = function(s)
+			local hud, world = newHud(s)
+			local menu, list = hud.menuGui:FindFirstChild("Menu"), hud.list
+			assert(menu.Visible and menu.Selectable and not list.Visible, "button")
+			menu.Activated:Fire()
+			assert(list.Visible and not menu.Visible, "open")
+			assert(list:FindFirstChild("quests").Visible, "quests")
+			assert(not list:FindFirstChild("map").Visible, "no map in this place")
+			assert(list:FindFirstChild("inventory").Text == "Inventar", "German")
+			list:FindFirstChild("inventory").Activated:Fire()
+			assert(world.told() == "inventory+ inventory-", "triggered")
+			assert(not list.Visible and hud.gui.Enabled, "closed again")
+			world.controls.prefer("Gamepad")
+			assert(menu.Visible and not hud.gui.Enabled, "gamepad: only the menu button")
+			world.controls.select(menu)
+			assert(menu.Visible, "stays while it is selected")
+			menu.Activated:Fire()
+			world.controls.tap("ButtonB")
+			assert(not list.Visible, "Back")
+			menu.Activated:Fire()
+			world.controls.prefer("KeyboardAndMouse")
+			assert(not menu.Visible and not list.Visible, "mouse")
+		end,
+	},
+	{
+		name = "touch hud client: heal button and quest panel follow the attributes",
+		run = function(s)
+			local hud, world = newHud(s)
+			hud.button("heal").Activated:Fire()
+			assert(world.told() == "quickHeal+ quickHeal-", "heal")
+			local objective = hud.button("Objective")
+			assert(not objective.Visible, "no quest")
+			world.questLog = { active = { torfestung = { p = { 1 } } } }
+			world.player:SetAttribute("QuestLog", "log")
+			assert(objective.Visible, "quest")
+			local goal = objective:FindFirstChild("Goal").Text
+			assert(goal == "Besiege die Banditen (1/4)", goal)
+			world.player:SetAttribute("QuestLog", "broken")
+			assert(not objective.Visible, "bad JSON")
+		end,
+	},
 	{
 		name = "touch hud: nothing overlaps or leaves the screen on phones and tablets in landscape",
 		run = function(s)

@@ -1189,7 +1189,12 @@ for _, case in ipairs(require("./shared/InputMapCases")) do
 		},
 	})
 end
--- Touch HUD: layout, texts and source guards.
+-- Touch HUD: layout, texts and source guards, and the real script in the fake client world.
+local touchWorldSubject = table.clone(clientWorldSubject)
+touchWorldSubject.modules = table.clone(clientWorldSubject.modules)
+for _, name in ipairs({ "HealingUse", "QuestDefs", "SlotKinds", "UiTheme" }) do
+	touchWorldSubject.modules[name] = loadPure("src/shared/Eldoria/" .. name .. ".luau", name)
+end
 for _, case in ipairs(require("./shared/TouchHudCases")) do
 	table.insert(suites, {
 		case = case,
@@ -1198,6 +1203,7 @@ for _, case in ipairs(require("./shared/TouchHudCases")) do
 			quests = loadPure("src/shared/Eldoria/QuestDefs.luau", "QuestDefs"),
 			loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
 			map = inputMap,
+			world = touchWorldSubject,
 			read = fs.readFile,
 			list = listLuau,
 		},

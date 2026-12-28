@@ -47,6 +47,7 @@ local function newWorld(s: any): any
 			"Died",
 			"Activated",
 			"Unequipped",
+			"Destroying",
 			"OnClientEvent",
 		}) do
 			data[event] = signal()
@@ -56,6 +57,13 @@ local function newWorld(s: any): any
 			return class == className
 				or (class == "BasePart" and className == "Part")
 				or (class == "GuiObject" and className == "Frame")
+		end
+		function data.IsDescendantOf(_: any, ancestor: any): boolean
+			local above = data.Parent
+			while above and above ~= ancestor do
+				above = above.Parent
+			end
+			return above ~= nil
 		end
 		function data.FindFirstChild(_: any, childName: string): any
 			for _, child in ipairs(children) do
@@ -99,6 +107,11 @@ local function newWorld(s: any): any
 			signals[key] = signals[key] or signal()
 			return signals[key]
 		end
+		local changed: { [string]: any } = {}
+		function data.GetPropertyChangedSignal(_: any, key: string): any
+			changed[key] = changed[key] or signal()
+			return changed[key]
+		end
 		function data.SetAttribute(self: any, key: string, value: any)
 			attributes[key] = value
 			self:GetAttributeChangedSignal(key):Fire()
@@ -129,7 +142,11 @@ local function newWorld(s: any): any
 			__index = data,
 			__newindex = function(_: any, key: string, value: any)
 				local old = data.Parent
+				local differs = data[key] ~= value
 				data[key] = value
+				if differs and changed[key] then
+					changed[key]:Fire()
+				end
 				if key ~= "Parent" or old == value then
 					return
 				end
