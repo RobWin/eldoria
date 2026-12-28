@@ -814,5 +814,69 @@
    ],
    "caption": "Crownguard-Menschen, Banner (Crownguard) (Beispiel)"
   }
+ },
+ "env-crown-prop-pennant": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    112,
+    858,
+    192,
+    932
+   ],
+   "caption": "Crownguard-Menschen, Fahne (Variante) (Beispiel)"
+  }
+ },
+ "env-crown-prop-bunting": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    190,
+    868,
+    290,
+    930
+   ],
+   "caption": "Crownguard-Menschen, Wimpelkette (Fest) (Beispiel)"
+  }
+ },
+ "env-crown-prop-stall-cover": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    125,
+    748,
+    208,
+    812
+   ],
+   "caption": "Crownguard-Menschen, Dach (Plane) (Variante) (Beispiel)"
+  }
+ },
+ "env-crown-prop-stall-sides": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    212,
+    748,
+    278,
+    812
+   ],
+   "caption": "Crownguard-Menschen, Seitenteile (Plane) (Beispiel)"
+  }
  }
 }

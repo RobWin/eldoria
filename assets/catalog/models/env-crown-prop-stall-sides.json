@@ -1,0 +1,30 @@
+{
+  "id": "env-crown-prop-stall-sides",
+  "summary": "Crown stall sides: two cream cloth side panels, each hung over a round warm-wood rail with rounded ends, outside the posts of the market stall.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "cloth",
+    "crown",
+    "curtain",
+    "market",
+    "outdoor",
+    "prop",
+    "side",
+    "stall",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "on the market stall: same pivot as env-crown-prop-market-stall, hangs outside its side posts",
+    "clearanceStuds": 0.5,
+    "goesWith": [
+      "env-crown-prop-market-stall",
+      "env-crown-prop-stall-cover"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-stall-sides.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the last geometry change. Differs from the sheet: the drawing shows A-frame legs and a single cloth over a beam; here two separate panels hang over round rails outside the market stall posts and the stall posts are not part of the prop. The hem is slightly wavy, no folds. Fit to the stall measured in docs/CROWN-PROPS.md (cloth 0.03 outside the post faces, 0.63 above the counter). The with-stall renders were opened."
+}

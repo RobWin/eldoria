@@ -1105,6 +1105,109 @@ def make_banner():
                         note="one thin Box around rod, batten and cloth (5.5 x 0.9 x 6.5); hangs on a wall, the cloth is rigid and does not move")
 
 
+# ================================================================ pennant, bunting, stall cover and stall sides (sheet rows "Stadt-Dekoration & Kleinteile" and "Markt & Handel")
+def make_pennant():
+    """Pole 7.0 high with a ball finial and a blue pointed pennant with a gold rim and a small golden lion head, pointing to +X. Pivot at the pole foot (x = y = 0, z = 0)."""
+    p = CP("pennant-pole", seed=91)
+    c = CP("pennant-cloth", seed=92)
+    rev(p, [(0.0, 0.0), (0.42, 0.0), (0.42, 0.18), (0.3, 0.3), (0.3, 6.3), (0.0, 6.3)], 14, "cp wood")                      # pole with a flared foot
+    blob(p, 0, 0, 6.5, 0.5, 0.5, 0.48, "cp wood light", 14, 8)                                                              # ball finial
+    for z in (3.0, 6.0):
+        rev(p, [(0.3, z), (0.37, z), (0.37, z + 0.13), (0.3, z + 0.13)], 14, "cp wood dark")                                # collars where the flag is tied on
+    out = [(0.3, 3.1), (1.4, 3.35), (2.5, 3.6), (3.4, 3.95), (4.5, 4.65), (5.95, 5.32), (3.8, 5.64), (3.3, 5.5), (1.9, 5.94), (0.3, 6.1)]   # lower edge to the tip, upper edge back (counter-clockwise from the front)
+    c.extrude(out, -0.12, 0.12, "cp gold")
+    ox, oz = 0.3, 4.55
+    c.extrude([(ox + (x - ox) * 0.93, oz + (z - oz) * 0.86) for x, z in out], -0.17, -0.1, "cp banner blue", skip=("+y",))
+    with c.at(Tr(1.6, 0, 4.55) @ Sc(0.62, 0.62, 0.62)):                                                                     # small lion head: ragged mane, raised face, brown eyes and nose
+        mane = [((1.0 + 0.13 * (1 - abs(math.sin(6 * f)))) * math.cos(f), 1.1 * (1.0 + 0.13 * (1 - abs(math.sin(6 * f)))) * math.sin(f)) for f in (2 * math.pi * i / 36 for i in range(36))]
+        c.extrude(mane, -0.23, -0.17, "cp gold bright", (1.0, 0.9, 0.8), skip=("+y",))
+        c.extrude([(-0.62, 0.3), (-0.5, -0.4), (0.0, -0.85), (0.5, -0.4), (0.62, 0.3), (0.0, 0.6)], -0.29, -0.23, "cp gold", skip=("+y",))
+        for s in (-1, 1):
+            c.extrude([(s * 0.18, 0.12), (s * 0.4, 0.22), (s * 0.44, 0.06), (s * 0.24, 0.0)], -0.32, -0.29, "cp wood deep", skip=("+y",))
+        c.extrude([(-0.14, -0.1), (0.14, -0.1), (0.0, -0.32)], -0.32, -0.29, "cp wood deep", skip=("+y",))
+    return [p, c], dict(waive="origin off ground centre", col=[("pole", (1.0, 1.0, 7.0), (0, 0, 3.5)), ("flag", (5.7, 0.3, 2.9), (3.1, 0, 4.6))],
+                        note="two Box proxies: pole (1.0 x 1.0 x 7.0) and flag (5.7 x 0.3 x 2.9); the pivot is the pole foot, so the flag is off centre (+X) on purpose")
+
+
+def make_bunting():
+    """Festive garland 11.2 studs wide: a string sagging between two end hooks with five hanging pennants (blue, yellow, blue, yellow, blue). Pivot in the middle of the line between the two end points; everything hangs below it."""
+    p = CP("bunting-string", seed=93)
+    c = CP("bunting-flags", seed=94)
+    L, sag = 5.5, 2.0
+
+    def zs(x):
+        return -sag * (1 - (x / L) ** 2)
+    path = [(-L + 2 * L * i / 24, zs(-L + 2 * L * i / 24)) for i in range(25)]
+    tube(p, path[3:22], 0.12, "cp cloth", 8)                                                                                 # light string
+    tube(p, path[:4], 0.14, "cp gold", 8)
+    tube(p, path[21:], 0.14, "cp gold", 8)
+    for sx in (-1, 1):
+        blob(p, sx * L, 0, 0, 0.2, 0.2, 0.2, "cp gold", 10, 6)                                                              # end knobs
+    for k, xc in enumerate((-4.1, -2.05, 0.0, 2.05, 4.1)):
+        xa, xb = xc - 0.98, xc + 0.98
+        top = zs(xc)
+        tilt = -0.18 * xc / L
+        c.extrude([(xa, zs(xa) - 0.08), (xc + tilt, top - 3.0 + 0.4 * (1 - abs(xc) / L)), (xb, zs(xb) - 0.08)], -0.06, 0.06, "cp awning blue" if k % 2 == 0 else "cp straw")
+    return [p, c], dict(waive="min Z", col=[("garland", (11.4, 0.4, 4.8), (0, 0, -2.26))],
+                        note="one thin Box around the string and the five pennants (11.4 x 0.4 x 4.8, centre 2.26 below the pivot); it hangs from two hooks and does not move")
+
+
+def make_stall_cover():
+    """Red and white striped market stall cover (sheet 'Dach (Plane)'): the two-slope cloth of the market stall with a straight thick front lip, five stripes red/white/red/white/red.
+    Shares the pivot of env-crown-prop-market-stall (middle of the stall footprint, z = 0 is the stall floor) and replaces its `awning` mesh; the cover floats above z = 0."""
+    p = CP("stall-cover", seed=95)
+    xs = [-5.0 + 10.0 * i / 20 for i in range(21)]
+    ys = [-2.9, -1.6, -0.3, 1.0, 2.0, 2.9]
+    cloth(p, _awning_z, xs, ys, 0.17, lambda i: "cp awning red" if (i // 4) % 2 == 0 else "cp awning white")
+    ze = _awning_z(0, -2.9)
+    for s in range(5):                                                                                                       # thick straight front lip
+        xa, xb = xs[4 * s] + (0.05 if s == 0 else 0), xs[4 * s + 4] - (0.05 if s == 4 else 0)
+        bb(p, xa, xb, -3.02, -2.72, ze - 0.62, ze + 0.17, "cp awning red" if s % 2 == 0 else "cp awning white", 0.1)
+    hull = []
+    for x in (-5.0, 5.0):
+        for y, z in ((-3.02, ze - 0.62), (-3.02, ze + 0.17), (1.0, 7.77), (2.9, _awning_z(0, 2.9) + 0.17), (2.9, _awning_z(0, 2.9) - 0.17)):
+            hull.append(Vector((x, y, z)))
+    return [p], dict(waive="min Z", hull=[("cover", hull)],
+                     note="one Hull for the two-slope cover with its front lip (same outline as the market stall awning hull); the cover floats about 5 to 8 studs above the stall floor, it is fitted to the market stall posts (x +-4.2, y +-2.3)")
+
+
+def make_stall_sides():
+    """Two cream cloth side panels of the market stall (sheet 'Seitenteile (Plane)'): each hangs over a round rail with rounded ends, outside the stall posts at x = +-4.2, between the front and back posts.
+    Same pivot as env-crown-prop-market-stall; the panels float above z = 0."""
+    p = CP("stall-sides-rails", seed=96)
+    c = CP("stall-sides-cloth", seed=97)
+    rx, rr, th = 4.95, 0.2, 0.07
+    ys = [-2.7 + 5.4 * i / 12 for i in range(13)]
+
+    def zr(y):
+        return _awning_z(4.2, y) - 0.55                                                                                      # rail axis, under the rafters beside the post tops
+    for sx in (-1, 1):
+        for ya, yb in ((-2.95, 1.0), (1.0, 2.95)):
+            ln = math.hypot(yb - ya, zr(yb) - zr(ya))
+            ang = math.degrees(math.atan2(zr(yb) - zr(ya), yb - ya))
+            rev(p, [(0.0, 0.0), (rr, 0.0), (rr, ln), (0.0, ln)], 10, "cp wood", m=Tr(sx * rx, ya, zr(ya)) @ Rx(ang) @ Rx(-90))      # round rail along y, following the slope
+        for y in (-2.95, 1.0, 2.95):
+            blob(p, sx * rx, y, zr(y), 0.3, 0.3, 0.3, "cp wood light", 10, 6)                                               # rounded rail ends and the ridge joint
+
+        def sheet(x, y, z):
+            return V((sx * x, y, z))
+        xi, xo = rx - rr - th, rx + rr                                                                                     # inner sheet touches the rail on the post side, outer sheet on the open side
+        for j in range(len(ys) - 1):
+            ya, yb = ys[j], ys[j + 1]
+            za, zb = zr(ya) + rr + th, zr(yb) + rr + th
+            ha, hb = 2.75 + 0.12 * math.sin(ya * 2.1), 2.75 + 0.12 * math.sin(yb * 2.1)
+            for x0, nx, k in ((xi, -sx, 0.85), (xo, sx, 1.0)):
+                xf = x0 if nx == -sx else x0 + th                                                                          # face plane of the sheet
+                c.poly([sheet(xf, ya, za), sheet(xf, yb, zb), sheet(xf, yb, hb), sheet(xf, ya, ha)], "cp cloth", V((nx, 0, 0)), (k, k, k))
+                c.poly([sheet(x0, ya, ha), sheet(x0, yb, hb), sheet(x0 + th, yb, hb), sheet(x0 + th, ya, ha)], "cp cloth", V((0, 0, -1)), (0.8, 0.8, 0.82))
+            c.poly([sheet(xi, ya, za), sheet(xi, yb, zb), sheet(xo + th, yb, zb), sheet(xo + th, ya, za)], "cp cloth", V((0, 0, 1)))
+        for y, ny, z_, h_ in ((ys[0], -1, zr(ys[0]) + rr + th, 2.75 + 0.12 * math.sin(ys[0] * 2.1)), (ys[-1], 1, zr(ys[-1]) + rr + th, 2.75 + 0.12 * math.sin(ys[-1] * 2.1))):
+            for x0 in (xi, xo):
+                c.poly([sheet(x0, y, z_), sheet(x0 + th, y, z_), sheet(x0 + th, y, h_), sheet(x0, y, h_)], "cp cloth", V((0, ny, 0)), (0.9, 0.9, 0.9))
+    col = [(f"panel {i}", (0.6, 5.4, 4.6), (sx * rx, 0, 4.97)) for i, sx in enumerate((-1, 1))]
+    return [p, c], dict(waive="min Z", col=col, note="one thin Box per side panel (0.6 x 5.4 x 4.6); the rails and the cloth hem do not collide separately; the panels hang outside the market stall posts and float above the stall floor")
+
+
 BUILDERS = {"bed": make_bed, "table": make_table, "chair": make_chair, "fireplace": make_fireplace, "barrel": make_barrel,
             "market-stall": make_market_stall, "well": make_well,
             "handcart": make_handcart, "street-lantern": make_street_lantern, "crate-stack": make_crate_stack, "goods-crate": make_goods_crate, "grain-sack": make_grain_sack,
@@ -1112,4 +1215,5 @@ BUILDERS = {"bed": make_bed, "table": make_table, "chair": make_chair, "fireplac
             "oven": make_oven,
             "workbench": make_workbench, "tool-set": make_tool_set, "bucket": make_bucket,
             "signpost": make_signpost, "shop-sign": make_shop_sign, "notice-board": make_notice_board, "hay-bales": make_hay_bales,
-            "market-table": make_market_table, "rope": make_rope, "wall-lantern": make_wall_lantern, "banner": make_banner}
+            "market-table": make_market_table, "rope": make_rope, "wall-lantern": make_wall_lantern, "banner": make_banner,
+            "pennant": make_pennant, "bunting": make_bunting, "stall-cover": make_stall_cover, "stall-sides": make_stall_sides}

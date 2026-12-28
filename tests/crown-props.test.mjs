@@ -6,15 +6,19 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// three groups: the first seven (placed in draft v137) and the next five (v141) are uploaded, none published; the last sixteen (eight interior props, four village props, and market table, rope, wall lantern and banner) are built only
+// three groups: the first seven (placed in draft v137) and the next five (v141) are uploaded, none published; the last twenty (eight interior props, four village props, market table, rope, wall lantern, banner, pennant, bunting, stall cover and stall sides) are built only
 const placedNames = ['bed', 'table', 'chair', 'fireplace', 'barrel', 'market-stall', 'well'];
 const laterNames = ['handcart', 'street-lantern', 'crate-stack', 'goods-crate', 'grain-sack'];
-const builtNames = ['shelf', 'bookcase', 'barrel-rack', 'bench', 'oven', 'workbench', 'tool-set', 'bucket', 'signpost', 'shop-sign', 'notice-board', 'hay-bales', 'market-table', 'rope', 'wall-lantern', 'banner'];   // built only: not uploaded, not placed
+const builtNames = ['shelf', 'bookcase', 'barrel-rack', 'bench', 'oven', 'workbench', 'tool-set', 'bucket', 'signpost', 'shop-sign', 'notice-board', 'hay-bales', 'market-table', 'rope', 'wall-lantern', 'banner', 'pennant', 'bunting', 'stall-cover', 'stall-sides'];   // built only: not uploaded, not placed
 const names = [...placedNames, ...laterNames, ...builtNames];
 const GLOW_BUILT = {oven: ['fire-glow'], 'wall-lantern': ['lantern-glow']};   // glow meshes of the built-only props (each a separate mesh)
 // pivot statement per prop (PIVOTS in crown_props_defs.py); every prop not listed stands on the floor
 const WALL_PIVOT = /back face against the wall .*glTF min z = 0.*z = 0 is the lowest point/;
-const PIVOT = {'wall-lantern': WALL_PIVOT, banner: WALL_PIVOT};
+const WALL_PROPS = ['wall-lantern', 'banner'];
+const POLE_PIVOT = /foot of the pole on the floor .*z = 0 is the lowest point/;
+const HANG_PIVOT = /middle of the line between the two end hooks .*lowest point is below 0 on purpose/;
+const STALL_PIVOT = /same as env-crown-prop-market-stall: x = y = 0 .*z = 0 is the stall floor; the part itself floats above z = 0 on purpose/;
+const PIVOT = {'wall-lantern': WALL_PIVOT, banner: WALL_PIVOT, pennant: POLE_PIVOT, bunting: HANG_PIVOT, 'stall-cover': STALL_PIVOT, 'stall-sides': STALL_PIVOT};
 const pivotOf = n => PIVOT[n] ?? /middle of the footprint on the floor/;
 const isBuilt = id => builtNames.some(n => id === `env-crown-prop-${n}`);
 const isFirst = id => placedNames.some(n => id === `env-crown-prop-${n}`);
@@ -24,12 +28,14 @@ const target = {bed: [4.6, 8, 3], table: [6, 4, 2.8], chair: [2.4, 2.4, 4.1], fi
   handcart: [8, 4, 3.9], 'street-lantern': [2.1, 2.1, 10], 'crate-stack': [5.2, 4.2, 5], 'goods-crate': [3, 3, 2.8], 'grain-sack': [2.6, 2.2, 2.2],
   shelf: [3.4, 1.5, 3.8], bookcase: [3.8, 1.6, 4.6], 'barrel-rack': [5.4, 2.8, 5.2], bench: [6.4, 1.9, 2.1], oven: [7, 5, 6.4], workbench: [7, 3.9, 4.85], 'tool-set': [3.2, 0.4, 5.8], bucket: [2.4, 2.4, 2.45],
   signpost: [3.9, 0.87, 6.4], 'shop-sign': [5, 0.8, 5.3], 'notice-board': [6.3, 0.9, 5], 'hay-bales': [5.7, 3.6, 3.4],
-  'market-table': [6, 3.7, 2.55], rope: [2.9, 2.9, 1.2], 'wall-lantern': [1.55, 3.8, 4.4], banner: [5.5, 0.9, 6.5]};
+  'market-table': [6, 3.7, 2.55], rope: [2.9, 2.9, 1.2], 'wall-lantern': [1.55, 3.8, 4.4], banner: [5.5, 0.9, 6.5],
+  pennant: [6.45, 0.98, 6.98], bunting: [11.4, 0.38, 4.8], 'stall-cover': [10, 5.92, 2.43], 'stall-sides': [10.5, 6.47, 4.72]};
 // expected front statement of the later group (each prop names its own front)
 const FRONT = {handcart: /long side with a wheel; the drawbar .* -X/, 'street-lantern': /all four sides are identical/, 'crate-stack': /small crate standing in front at the right/, 'goods-crate': /no functional front/, 'grain-sack': /no functional front/,
   shelf: /open shelf side .* closed back faces \+Y/, bookcase: /open side with the books/, 'barrel-rack': /open side with the barrel ends/, bench: /long seat side/, oven: /arched oven opening/, workbench: /anvil stands at the left/, 'tool-set': /D-grip spade at -X/, bucket: /no functional front/,
   signpost: /arrow pointing to \+X/, 'shop-sign': /relief beer mug/, 'notice-board': /board side with the notes/, 'hay-bales': /two-layer stack/,
-  'market-table': /pointed cloth end/, rope: /no functional front/, 'wall-lantern': /arm with the hanging lantern points away from the wall/, banner: /golden lion head/};
+  'market-table': /pointed cloth end/, rope: /no functional front/, 'wall-lantern': /arm with the hanging lantern points away from the wall/, banner: /golden lion head/,
+  pennant: /pennant tip points to \+X/, bunting: /blue, yellow, blue, yellow, blue/, 'stall-cover': /thick straight lip/, 'stall-sides': /two side panels/};
 const MODEL_IDS = {'env-crown-prop-bed': '92474509391989', 'env-crown-prop-table': '137188061709943', 'env-crown-prop-chair': '70954399715413', 'env-crown-prop-fireplace': '117113786569609', 'env-crown-prop-barrel': '97523117695885', 'env-crown-prop-market-stall': '73308315382660', 'env-crown-prop-well': '120875780891149',
   'env-crown-prop-handcart': '91278565464695', 'env-crown-prop-street-lantern': '114990229756773', 'env-crown-prop-crate-stack': '101009175764765', 'env-crown-prop-goods-crate': '115955219263191', 'env-crown-prop-grain-sack': '70392320597886'};
 const DRAFT = id => isFirst(id) ? 'v137' : 'v141';
@@ -189,7 +195,7 @@ test('the village props, market table and rope stand on the floor (glTF min y = 
 // pivot of the wall props: back face on the wall (Blender y = 0, glTF min z = 0), lowest point at glTF y = 0, centred in x
 test('the wall props have their pivot on the back face (glTF min z = 0, min y = 0)', t => {
   let checked = 0;
-  for (const n of Object.keys(PIVOT)) {
+  for (const n of WALL_PROPS) {
     const f = path.join(root, 'assets', 'export', `env-crown-prop-${n}.glb`);
     if (!fs.existsSync(f)) continue;
     const j = readGlb(f);
@@ -204,6 +210,50 @@ test('the wall props have their pivot on the back face (glTF min z = 0, min y = 
     checked++;
   }
   if (!checked) return t.skip('no wall prop exports on disk');
+});
+
+function bounds(n) {
+  const f = path.join(root, 'assets', 'export', `env-crown-prop-${n}.glb`);
+  if (!fs.existsSync(f)) return null;
+  const j = readGlb(f);
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const m of j.meshes) for (const p of m.primitives) {
+    const a = j.accessors[p.attributes.POSITION];
+    for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], a.min[k]); hi[k] = Math.max(hi[k], a.max[k]); }
+  }
+  return {lo, hi};
+}
+
+// pole pennant: pole foot on the floor at x = 0, z = 0 (Blender y); the cloth points to +X
+test('the pennant has its pivot at the pole foot (glTF min y = 0, pole at x = 0, pennant to +X)', t => {
+  const b = bounds('pennant');
+  if (!b) return t.skip('no pennant export on disk');
+  assert.ok(Math.abs(b.lo[1]) < 0.02, `lowest point ${b.lo[1]} (must be 0)`);
+  assert.ok(b.lo[0] > -0.6 && b.lo[0] < -0.3 && b.hi[0] > 5.5, `x ${b.lo[0]}..${b.hi[0]}`);
+  assert.ok(Math.abs(b.lo[2] + b.hi[2]) / 2 < 0.05, `pole not centred in depth (${b.lo[2]}..${b.hi[2]})`);
+});
+
+// bunting: pivot at the middle of the hook line, everything hangs below it, centred in x
+test('the bunting hangs below its pivot (glTF max y near 0, min y below 0, centred in x)', t => {
+  const b = bounds('bunting');
+  if (!b) return t.skip('no bunting export on disk');
+  assert.ok(b.hi[1] > 0 && b.hi[1] < 0.3, `top ${b.hi[1]} (the hooks sit at 0)`);
+  assert.ok(b.lo[1] < -4, `lowest point ${b.lo[1]} (hangs below the pivot)`);
+  assert.ok(Math.abs(b.lo[0] + b.hi[0]) / 2 < 0.05, `x not centred (${b.lo[0]}..${b.hi[0]})`);
+});
+
+// stall cover and sides share the market stall pivot, are centred on it and float above the stall floor
+test('the stall cover and stall sides are centred on the stall pivot and float above z = 0', t => {
+  let checked = 0;
+  for (const n of ['stall-cover', 'stall-sides']) {
+    const b = bounds(n);
+    if (!b) continue;
+    assert.ok(b.lo[1] > 2, `${n}: lowest point ${b.lo[1]} (floats above the stall floor)`);
+    assert.ok(Math.abs(b.lo[0] + b.hi[0]) / 2 < 0.05, `${n}: x not centred (${b.lo[0]}..${b.hi[0]})`);
+    assert.ok(Math.abs(b.lo[2] + b.hi[2]) / 2 < 0.1, `${n}: depth not centred on the stall (${b.lo[2]}..${b.hi[2]})`);
+    checked++;
+  }
+  if (!checked) return t.skip('no stall part exports on disk');
 });
 
 function findPython() {

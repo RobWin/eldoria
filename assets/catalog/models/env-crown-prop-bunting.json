@@ -1,0 +1,30 @@
+{
+  "id": "env-crown-prop-bunting",
+  "summary": "Crown bunting: light string sagging between two gold end hooks with five hanging triangular pennants in blue, yellow, blue, yellow, blue.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "bunting",
+    "crown",
+    "decoration",
+    "festival",
+    "garland",
+    "hanging",
+    "outdoor",
+    "prop",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "hung between two posts, roofs or houses about 8 studs above the walkway, end hooks 11 studs apart",
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-crown-prop-pennant",
+      "env-crown-prop-market-stall"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-bunting.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the last geometry change. Differs from the sheet: flat-colour pennants without highlights, the string is cream with gold end sections and ball knobs, the yellow reads darker gold in the neutral light; the pennants are flat planes without folds. Pivot is the middle of the hook line, so the lowest point is about 4.7 below it."
+}

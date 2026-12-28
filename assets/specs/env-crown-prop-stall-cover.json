@@ -1,0 +1,92 @@
+{
+  "id": "env-crown-prop-stall-cover",
+  "category": "environment",
+  "description": "Crown stall cover: red and white striped two-slope market cloth (five stripes) with a thick straight front lip, fitted to the market stall posts and rafters and replacing its blue awning.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
+  "dimensions": [
+    10.0,
+    5.92,
+    2.428
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "same as env-crown-prop-market-stall: x = y = 0 in the middle of the stall footprint, z = 0 is the stall floor; the part itself floats above z = 0 on purpose (its lowest point is about 2 to 5 studs up); front = -Y in Blender (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF): thick straight lip at the low front edge of the long front slope; the short back slope falls to +Y; the same outline as the market stall counter side; static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "stall-cover",
+      "role": "prop",
+      "triangles": 720,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        10.0,
+        5.92,
+        2.43
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-prop-stall-cover-collision.glb",
+    "proxies": [
+      {
+        "name": "COL cover",
+        "module": "stall-cover",
+        "fidelity": "Hull",
+        "triangles": 16
+      }
+    ],
+    "note": "one Hull for the two-slope cover with its front lip (same outline as the market stall awning hull); the cover floats about 5 to 8 studs above the stall floor, it is fitted to the market stall posts (x +-4.2, y +-2.3)"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-prop-stall-cover.blend",
+  "generator": "tools/gen/crown_props.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - built, not uploaded, not placed; no approval of the design is recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.",
+  "subcategory": "prop",
+  "realm": "human",
+  "targetSizeStuds": [
+    10.0,
+    5.92,
+    2.43
+  ],
+  "colour": {
+    "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "cp awning red",
+      "cp awning white"
+    ],
+    "studioStatus": "built, not uploaded, not placed; never opened in Studio (import colour and collision proxies untested)"
+  },
+  "exportVertexColor": true,
+  "group": "props",
+  "reviewStatus": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)"
+}
