@@ -290,9 +290,9 @@ local cases: { Case } = {
 			assert(not has(text, "DataStore"), "no persistence")
 			assert(not has(text, 'Instance.new("ScreenGui")'), "creates no ScreenGui")
 			assert(has(text, "onCraft"), "the craft intent comes in through options")
-			assert(has(text, "KeyCode.K"), "opens on K")
+			assert(has(text, 'EldoriaInput.on("character", toggleSheet)'), "opens on K (InputMapCases)")
 			assert(not has(text, "KeyCode." .. "L"), "never the L key (quests)")
-			assert(has(text, "if processed then"), "ignores keys the UI or chat already used")
+			assert(not has(text, "InputBegan"), "typing and the Roblox menu are the business of EldoriaInput")
 			assert(has(text, "LuaSourceContainer"), "destroys scripts in the clone")
 			assert(has(text, "Archivable"), "sets Archivable for the clone")
 			for _, word in ipairs({
@@ -349,11 +349,10 @@ local cases: { Case } = {
 			for _, needle in ipairs({
 				"Remotes.Notify.OnClientEvent:Connect(",
 				"Remotes.SyncInventory.OnClientEvent:Connect(",
-				"UserInputService.InputBegan:Connect(",
+				'EldoriaInput.on("inventory"',
+				'EldoriaInput.on("crafting"',
 				'makeToggleButton("Inventory [B]"',
 				'makeToggleButton("Crafting [C]"',
-				"Enum.KeyCode.B",
-				"Enum.KeyCode.C",
 			}) do
 				local at = string.find(text, needle, 1, true)
 				assert(at and spawnAt and at < spawnAt, needle .. " runs before the async kit load")
@@ -362,7 +361,7 @@ local cases: { Case } = {
 				not has(text, 'makeToggleButton("Character'),
 				"no third toggle button (it would overlap the hotbar)"
 			)
-			assert(not has(text, "Enum.KeyCode.K"), "K is owned by the module")
+			assert(not has(text, 'EldoriaInput.on("character"'), "K is owned by the module")
 			assert(not has(text, "Enum.KeyCode.E "), "E belongs to the world prompts")
 			assert(has(text, "Remotes.UseItemRequest:FireServer(itemId)"), "inventory click intent unchanged")
 			local _, crafts = string.gsub(text, "Remotes%.CraftRequest:FireServer%(recipeId%)", "")

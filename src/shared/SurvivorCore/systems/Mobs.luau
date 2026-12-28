@@ -214,9 +214,9 @@ end
 local function landHit(s: any, target: Player, position: Vector3, attackDamage: number)
 	local hum = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
 	-- Incoming-damage hook (i-frames, shield block, armor): mitigated once, when the hit resolves. `position` is
-	-- the victim's; the block arc needs the mob's.
+	-- the victim's; the block arc needs the mob's. The model goes last: the hook may know this very mob (quest guard).
 	local root = mobRoot(s.model)
-	local dealt = IncomingDamage.apply(target, attackDamage, "mob", root and root.Position)
+	local dealt = IncomingDamage.apply(target, attackDamage, "mob", root and root.Position, nil, s.model)
 	if hum and hum.Health > 0 then
 		hum:TakeDamage(dealt)
 	end

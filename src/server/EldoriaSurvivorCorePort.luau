@@ -64,6 +64,7 @@ local DodgeRules = require(Eldoria:WaitForChild("DodgeRules"))
 local BlockRules = require(Eldoria:WaitForChild("BlockRules"))
 local DirectionalMeleeConfig = require(Eldoria:WaitForChild("DirectionalMeleeConfig"))
 local DirectionalMeleeRules = require(Eldoria:WaitForChild("DirectionalMeleeRules"))
+local FirstSuccessConfig = require(Eldoria:WaitForChild("FirstSuccessConfig"))
 
 local Port = {}
 
@@ -383,6 +384,18 @@ function Port.start(options)
 	return true
 end
 
+-- The mini tutorial (#443) as a pair of multipliers for this player against this mob: damage taken, damage dealt. 1 and 1
+-- unless the mob carries the quest guard attribute and the player's own tutorial is on; both attributes are server-set.
+local function tutorialFactors(player, mob)
+	if typeof(player) ~= "Instance" or typeof(mob) ~= "Instance" then
+		return 1, 1
+	end
+	return FirstSuccessConfig.tutorialFactors(
+		player:GetAttribute(FirstSuccessConfig.TUTORIAL_ATTRIBUTE),
+		mob:GetAttribute(FirstSuccessConfig.GUARD_OWNER_ATTRIBUTE)
+	)
+end
+
 -- Roblox reads/writes behind the pure Mobs.damage wrapper (Adapter.wrapDamage / resolveHit).
 local damageProbe = {
 	playerUserId = function(source)
@@ -409,6 +422,11 @@ local damageProbe = {
 		return typeof(model) == "Instance" and model:GetAttribute("Defence") or nil
 	end,
 	mitigate = EquipmentCore.mitigate, -- the armor formula of the players, default config
+	-- Every hit of a player on a mob comes through here (melee, bow, throw), so the tutorial counts for all of them.
+	factor = function(model, source)
+		local _, dealt = tutorialFactors(source, model)
+		return dealt
+	end,
 }
 
 -- What the directional guard blocks with (BlockProvider.setDirectional): a worn shield alone decides, even a broken one;
@@ -1806,7 +1824,7 @@ function Port.startMovement()
 		end
 		-- The single incoming-damage hook: i-frames, then the shield block, then armor (the last two need
 		-- startEquipment). The second result is the outcome for the attacker's feedback.
-		require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition, direction)
+		require(root.systems.IncomingDamage).set(function(player, raw, _, attackerPosition, direction, mob)
 			if movement.isDodging(player) then
 				tellVictim(player, raw, 0, "dodged", attackerPosition)
 				return 0, "dodged"
@@ -1825,6 +1843,8 @@ function Port.startMovement()
 				return 0, outcome
 			end
 			local dealt = armorMitigation(player, raw)
+			local taken = tutorialFactors(player, mob) -- never above 1: apply clamps to the raw damage
+			dealt *= taken
 			tellVictim(player, raw, dealt, "hit", attackerPosition)
 			return dealt, "hit"
 		end)

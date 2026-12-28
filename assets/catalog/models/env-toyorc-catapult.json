@@ -1,0 +1,30 @@
+{
+  "id": "env-toyorc-catapult",
+  "summary": "Intact orc catapult throwing towards the front: heavy frame on four block wheels, rope torsion drum, drawn-back throwing arm with iron bowl and boulder, padded stop beam, winch, tusks and stone shot.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "catapult",
+    "landscape",
+    "orc",
+    "siege",
+    "toy",
+    "war"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "camp ground",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toyorc-siege-ram",
+      "env-toyorc-cheval"
+    ],
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-catapult.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-surprise-orc-catapult (drop-in); pivot = old position + (0, -1.3) in the Blender frame of the old model. Old files and uploads stay untouched."
+}

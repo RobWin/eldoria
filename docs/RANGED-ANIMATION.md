@@ -526,8 +526,8 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** SC-03 stays 
   `ack` together when a draw is adopted.
 - **Known cost**: a press while a release is unanswered (one round trip after a shot or a tap) is not sent later; the player has
   to press again.
-- **Cancel** (free release): unequip, Tool swap, death, respawn, window focus lost, text box focused, a free cursor (the rule of
-  `EldoriaMovement`: Alt, a visible `EldoriaCursorPanel`, touch or gamepad), `EldoriaBlocking`, and an `EldoriaActionLockUntil` in the
+- **Cancel** (free release): unequip, Tool swap, death, respawn, window focus lost, text box focused, a free cursor (Alt or a visible
+  `EldoriaCursorPanel`; with touch and gamepad only the panel, see [CONTROLS](CONTROLS.md)), `EldoriaBlocking`, and an `EldoriaActionLockUntil` in the
   future. Checked every frame while the button is held; the button must be pressed again afterwards.
 - **Aim**: a ray through the viewport centre. The raycast starts where the ray passes the character, so nothing between camera and
   character is hit; the own character is excluded. No hit gives the point at `weaponMaxRange`. A point that is not finite is
@@ -778,7 +778,7 @@ the switch is on.
 
 **Who decides what**
 
-- **Client** (`src/client/EldoriaSpearThrow.client.luau`): key `X` with a one-handed spear in the hand starts the wind-up (section 15) and 0.2 s later sends one point, the world point under the screen centre
+- **Client** (`src/client/EldoriaSpearThrow.client.luau`): key `X` (gamepad: D-pad up) with a one-handed spear in the hand starts the wind-up (section 15) and 0.2 s later sends one point, the world point under the screen centre
   at that moment (`BowAim`, up to the aim range). It is silent with a text box focused, a free cursor, a raised shield, an action lock or during a melee swing, and inert without `SpearThrow`, `SpearShot` and `CombatResult`.
   A dot marks the screen centre while such a spear is held.
 - **Combat** (`onSpearThrow`): attempt rate, living character, finite point, held Tool by `_ItemId` and worn item (`Port.isWorn`), swing time,
@@ -907,7 +907,7 @@ All times are **placeholders**, the 0.2 s release included. The raise is Linear 
 
 **Own throw** (`EldoriaSpearThrow.client.luau`, `src/client/ThrowPoseView.luau`)
 
-- `X` starts the wind-up. At 0.2 s everything is checked again (same Tool in the hand, alive, no shield or action lock, cursor locked, no text box) and the point under
+- `X` starts the wind-up. At 0.2 s everything is checked again (same Tool in the hand, alive, no shield or action lock, cursor locked or, with gamepad and touch, no panel open, no text box) and the point under
   the screen centre **at that moment** is sent, once. If a check fails, or the Tool, the life or the freedom to attack is lost earlier, nothing is sent and the pose fades out in 0.15 s.
 - The send does not wait for the pose. A body without the R15 joints throws without one.
 - After the send the pose **holds at the release** and the spear stays in the hand. The **own `SpearShot`** starts the follow-through and hides the held spear in the same moment (`LocalTransparencyModifier` of its parts; this client only), with or without a pose.

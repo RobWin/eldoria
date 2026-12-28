@@ -1,0 +1,108 @@
+{
+  "id": "robelior-fit",
+  "version": 1,
+  "units": "studs; Roblox axes in the data (X wide, Y up, Z depth, front -Z); the generators work in Blender axes (front -Y, left +X) and convert",
+  "status": "human: measured on the modular human meshes (tools/gen/characters/export_robelior_kit.py). elf, dwarf and orc: PROVISIONAL, no mesh verifies them yet.",
+  "reader": "tools/gen/characters/robelior_human.py (fit_spec) and tests/robelior-kit-fit.test.mjs",
+  "modelling": {
+    "note": "Every figure is modelled once at these base part scales (the proportions of toy human v3). Each race then scales every part about its part centre by races.<race>.scales / baseScales, so a garment and the body under it get the same transform and the garment still encloses the body.",
+    "baseScales": {
+      "Head": [1.22, 1.16, 1.16], "UpperTorso": [1.0, 1.0, 1.04], "LowerTorso": [0.98, 1.0, 1.04], "UpperArm": [0.8, 1.0, 0.8],
+      "LowerArm": [0.8, 0.95, 0.8], "Hand": [0.62, 1.7, 0.6], "UpperLeg": [0.88, 0.8, 0.9], "LowerLeg": [0.88, 0.74, 0.9], "Foot": [0.95, 1.5, 1.35]
+    }
+  },
+  "head": {
+    "form": {
+      "halfWidth": 0.705, "halfDepth": 0.64, "chin": -0.11, "crown": 1.24, "eye": 0.62, "cornerRadius": 0.47, "edgeRadius": 0.37, "pillow": 0.02,
+      "note": "The ONE head of all races (tools/gen/characters/robelior_head.py): no nose, flat features. Heights over the neck joint in base studs, lengths in units of the head height scale; cornerRadius = upright edges, edgeRadius = chin and crown edge, pillow = how far the walls stand back at chin and crown. The chin lies below the neck joint, so it sits in the scarf; the joint itself did not move. Built: human; elf, dwarf and orc drafts use it too since commit 22f8ab12. The old block below is superseded."
+    },
+    "halfWidth": 0.715,
+    "corner": {"default": "B", "B": {"radius": 0.36, "bevel": 0.32}, "A": {"radius": 0.25, "bevel": 0.23}, "C": {"radius": 0.56, "bevel": 0.28}},
+    "variantStatus": "OLD block (halfWidth, corner): superseded by form as the visible head. Hair and beards are modelled on B and carried onto the form; the elf, dwarf (B) and orc (A) drafts no longer show it (shared head since 22f8ab12).",
+    "oneParameter": "Rounding and size of the head are set in form only; faces, ears, hair and beards follow it (robelior_head.Form and carry), they do not copy the numbers.",
+    "headgearEnvelope": {
+      "cavityStandoff": 0.05,
+      "cavityCornerRadius": 0.25,
+      "cavity": {"halfWidth": 0.765, "halfDepth": 0.7, "bottom": -0.16, "top": 1.29},
+      "note": "Inner cavity of every headgear: a block with corner radius 0.25 (same units as form). The rounded head lies inside it with at least 0.05 standoff, also when a race widens the jaw by up to 1.07 (then 0.01 at the sides). Corrected with the new head: crown and chin moved down (crown 1.40 to 1.24, chin 0.07 to -0.11), so a cavity made for the old block would sit 0.16 too high and end above the chin. Hair is not included."
+    }
+  },
+  "layers": {
+    "order": ["base", "legs-torso", "belt-shins-bracers", "shoulders", "cape-backpack"],
+    "note": "Standoff in studs from the base body surface, measured on the base proportions before the race scales. A higher layer never sits below a lower one."
+  },
+  "slots": {
+    "underwear": {"layer": "base", "standoff": 0.02, "note": "shorts on LowerTorso and the top of both UpperLeg parts, part of the base GLB"},
+    "outfit": {"layer": "legs-torso", "standoff": 0.05, "note": "body skin is the outfit block shrunk by 0.05; coat, tabard and scarf stand 0.03 to 0.12 further out"},
+    "legs": {"layer": "legs-torso", "standoff": 0.05},
+    "footwear": {"layer": "legs-torso", "standoff": 0.06, "note": "bare foot is the boot block shrunk by 0.06, so hipHeight of bare feet and boots agree"},
+    "belt": {"layer": "belt-shins-bracers", "standoff": 0.1},
+    "shins": {"layer": "belt-shins-bracers", "standoff": 0.1},
+    "bracers": {"layer": "belt-shins-bracers", "standoff": 0.09},
+    "gloves": {"layer": "legs-torso", "standoff": 0.04, "note": "fist shell grown 0.04 over the bare skin fist"},
+    "shoulders": {"layer": "shoulders", "standoff": 0.14, "maxOutwardOverhang": 0.45, "note": "pauldron dome stays below the neck line and outside the hair block (animation test: pauldrons cut into head and hair); overhang past the outer arm surface is limited, so the arms do not look stuck out"},
+    "cape": {"layer": "cape-backpack", "standoff": 0.16, "note": "rigid, split at the waist into an UpperTorso and a LowerTorso piece; stands at least 0.14 clear of the thigh flaps"},
+    "tabardFlaps": {"layer": "legs-torso", "standoff": 0.1, "note": "lower tabard halves belong to the UpperLeg parts, so they turn with the thighs when crouching"}
+  },
+  "weaponClearance": {"bracerOuterReach": 0.40, "note": "outer face of the bracer plates stays within this distance of the forearm axis (studs, base proportions); weapon guards must stay clear of it (owner: weapons session)"},
+  "grip": {
+    "rightHandCentreStuds": [-0.03, -0.211, 0],
+    "leftHandCentreStuds": [0.03, -0.211, 0],
+    "note": "grip attachment relative to the hand part centre, Roblox axes; the left value mirrors the right one"
+  },
+  "fist": {"sizeStuds": [0.645, 0.55, 0.612], "note": "human; closed smooth fist with a blocky thumb, other races use their Hand scale ratio"},
+  "skin": {
+    "neutralTint": [240, 171, 116],
+    "note": "skin meshes store sRGB ratios to this neutral tint (<= 1); MeshPart.Color multiplies the chosen tone back. Hair meshes store ratios to the lightest colour of their style.",
+    "tones": {
+      "human_fair": {"skin": [246, 205, 170], "skinShade": [214, 164, 130]},
+      "human_light": {"skin": [240, 171, 116], "skinShade": [196, 133, 88]},
+      "human_tan": {"skin": [200, 134, 88], "skinShade": [160, 104, 66]},
+      "human_brown": {"skin": [134, 86, 58], "skinShade": [107, 69, 46]},
+      "human_dark": {"skin": [90, 58, 42], "skinShade": [72, 46, 34]}
+    }
+  },
+  "underwear": {"colour": [43, 42, 54], "note": "dark shorts of the base body (sheet-19, Koerper Base)"},
+  "naming": {
+    "mesh": "<slot>__<option>__<Part>__<skin|hair|fixed>",
+    "part": "R15 part name (Head, UpperTorso, LowerTorso, LeftUpperArm ...)",
+    "origin": "the Blender source objects have their origin at the R15 part centre (rest pose, studs); the GLB holds rest-pose figure coordinates (feet at 0) like the other kits, the manifest offset is the mesh bounding-box centre relative to the part centre",
+    "slotMapping": {
+      "note": "parts files name the item slot, the runtime kit (KitRules, LookData) names the wear slot",
+      "torso": "outfit", "boots": "footwear", "helmet": "headgear", "hood": "headgear", "hair": "hairstyle",
+      "legs": "legs", "beard": "beard", "face": "face", "shoulders": "shoulders", "bracers": "bracers", "gloves": "gloves", "belt": "belt", "cape": "cape", "body": "body"
+    },
+    "runtimeNote": "KitRules.plan currently wears only face, beard, headgear, outfit, hairstyle, legs, shins and footwear; shoulders, bracers, gloves, belt and cape are manifest data until the runtime owner extends the rules."
+  },
+  "races": {
+    "human": {
+      "status": "measured",
+      "heightStuds": 5.765,
+      "scales": {
+        "Head": [1.125, 1.044, 1.08], "UpperTorso": [1.14, 1.0, 1.16], "LowerTorso": [1.12, 1.0, 1.16], "UpperArm": [0.94, 1.0, 0.94],
+        "LowerArm": [0.94, 0.95, 0.94], "Hand": [0.74, 1.7, 0.72], "UpperLeg": [1.0, 1.1, 1.02], "LowerLeg": [1.0, 1.034, 1.02], "Foot": [1.05, 1.5, 1.45]
+      }
+    },
+    "elf": {
+      "status": "provisional",
+      "multiplesOfHuman": {
+        "Head": [0.92, 1.0, 0.92], "UpperTorso": [0.86, 1.05, 0.88], "LowerTorso": [0.86, 1.05, 0.88], "UpperArm": [0.8, 1.05, 0.8],
+        "LowerArm": [0.8, 1.05, 0.8], "Hand": [0.85, 1.0, 0.85], "UpperLeg": [0.85, 1.08, 0.85], "LowerLeg": [0.85, 1.08, 0.85], "Foot": [0.9, 1.0, 0.92]
+      }
+    },
+    "dwarf": {
+      "status": "provisional",
+      "multiplesOfHuman": {
+        "Head": [1.0, 0.92, 1.0], "UpperTorso": [1.12, 0.85, 1.1], "LowerTorso": [1.12, 0.85, 1.1], "UpperArm": [1.1, 0.85, 1.1],
+        "LowerArm": [1.1, 0.85, 1.1], "Hand": [1.1, 0.9, 1.1], "UpperLeg": [1.1, 0.72, 1.1], "LowerLeg": [1.1, 0.72, 1.1], "Foot": [1.05, 0.85, 1.05]
+      }
+    },
+    "orc": {
+      "status": "provisional",
+      "multiplesOfHuman": {
+        "Head": [1.05, 1.02, 1.05], "UpperTorso": [1.25, 1.2, 1.25], "LowerTorso": [1.25, 1.2, 1.25], "UpperArm": [1.3, 1.25, 1.3],
+        "LowerArm": [1.3, 1.25, 1.3], "Hand": [1.3, 1.25, 1.3], "UpperLeg": [1.2, 1.25, 1.2], "LowerLeg": [1.2, 1.25, 1.2], "Foot": [1.2, 1.25, 1.2]
+      }
+    }
+  }
+}

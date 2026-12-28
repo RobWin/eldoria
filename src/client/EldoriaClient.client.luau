@@ -1,15 +1,14 @@
 --[[
 	Eldoria – Client UI
 	Inventory panel, crafting menu, and notifications.
-	Toggle with the on-screen buttons or B (inventory; E belongs to world prompts) / C (crafting); K opens the character sheet
+	Toggle with the on-screen buttons or the actions "inventory" (B; E belongs to world prompts) and "crafting" (C), see InputMap; K opens the character sheet
 	(EldoriaCharacterSheet, which also provides the restyled crafting panel, see UI-DESIGN.md U3).
-	G uses the best fitting healing item (HealingUse.pick) through QuickHeal, the same path as hotbar slot 4; the server decides.
+	The action "quickHeal" (G) uses the best fitting healing item (HealingUse.pick) through QuickHeal, the same path as hotbar slot 4; the server decides.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
@@ -18,6 +17,7 @@ local PlaceConfig = require(ReplicatedStorage.Eldoria.PlaceConfig)
 local UiLayout = require(ReplicatedStorage.Eldoria.UiLayout)
 local QuickHeal = require(script.Parent:WaitForChild("QuickHeal", 10))
 local BowAmmo = require(script.Parent:WaitForChild("BowAmmo", 10))
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput", 10))
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 local player = Players.LocalPlayer
@@ -46,6 +46,7 @@ notifyFrame.AnchorPoint = Vector2.new(0.5, 0)
 notifyFrame.Position = UDim2.new(0.5, 0, 0, 12)
 notifyFrame.Size = UDim2.fromOffset(600, 200)
 notifyFrame.BackgroundTransparency = 1
+notifyFrame.ZIndex = 20 -- above the inventory windows (ZIndex 10 on small screens)
 notifyFrame.Parent = gui
 local notifyLayout = Instance.new("UIListLayout")
 notifyLayout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -168,6 +169,7 @@ end
 -- ========================= INVENTORY PANEL =========================
 
 local invPanel, invClose = makePanel("Inventory", Vector2.new(0, 0.5), UDim2.new(0, 16, 0.5, -150))
+invPanel.Name = "InventoryListPanel" -- read by the tutorial (EldoriaFirstSuccess), like InventoryGridPanel
 
 local invGrid = Instance.new("Frame")
 invGrid.Position = UDim2.fromOffset(8, 44)
@@ -439,11 +441,26 @@ end)
 craftButton.MouseButton1Click:Connect(function()
 	togglePanel(craftPanel)
 end)
-invClose.MouseButton1Click:Connect(function()
-	invPanel.Visible = false
-end)
-craftClose.MouseButton1Click:Connect(function()
-	craftPanel.Visible = false
+for _, entry in ipairs({ { invPanel, invClose }, { craftPanel, craftClose } }) do
+	local panel = entry[1]
+	local function close()
+		panel.Visible = false
+	end
+	entry[2].MouseButton1Click:Connect(close)
+	EldoriaInput.registerPanel({ frame = panel, close = close })
+end
+-- The grid panel (EldoriaInventoryGrid) replaces its frame when the grid size changes; a destroyed one unregisters itself.
+gui.ChildAdded:Connect(function(child)
+	if child.Name == "InventoryGridPanel" then
+		EldoriaInput.registerPanel({
+			frame = child,
+			close = function()
+				if invGridCtl then
+					invGridCtl.setVisible(false)
+				end
+			end,
+		})
+	end
 end)
 
 -- Intent only, through the same remote as a click in the inventory. The path itself lives in QuickHeal, so the G key
@@ -470,23 +487,14 @@ QuickHeal.install({
 QuickHeal.setInventory(inventory)
 player:GetAttributeChangedSignal(HealingUse.READY_ATTRIBUTE):Connect(QuickHeal.refreshCooldown)
 
-local function quickHeal()
+EldoriaInput.on("inventory", function()
+	togglePanel(invPanel)
+end)
+EldoriaInput.on("crafting", function()
+	togglePanel(craftPanel)
+end)
+EldoriaInput.on("quickHeal", function()
 	QuickHeal.use()
-end
-
-UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then
-		return
-	end
-	if input.KeyCode == Enum.KeyCode.B then
-		togglePanel(invPanel)
-	end
-	if input.KeyCode == Enum.KeyCode.C then
-		togglePanel(craftPanel)
-	end
-	if input.KeyCode == Enum.KeyCode[HealingUse.KEY_NAME] then
-		quickHeal()
-	end
 end)
 
 local lookPanel = nil -- EldoriaLookPanel controller, built on the first click

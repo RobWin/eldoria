@@ -1,0 +1,24 @@
+{
+  "id": "env-crownhouse-floor",
+  "summary": "Crown house floor, one 8 x 8 stud segment: warm brown boards on a dark base, 0.6 high.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "floor",
+    "house",
+    "kit",
+    "modular",
+    "wood"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "128116800319606",
+      "state": "current"
+    }
+  ],
+  "notes": "Pivot: middle of the 8 x 8 segment, ground z = 0. Grid, collision data and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau. Uploaded 2026-12-28 (moderation Approved). Placed in the unpublished Vier Reiche draft as part of hut, smithy or barn; not walk-tested. Reviewed by Claude worker 2026-12-27 on renders; see docs/CROWN-HOUSE-KIT.md."
+}

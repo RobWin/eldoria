@@ -1,0 +1,140 @@
+{
+ "mapping": "x=-6656+c*8, z=-6656+r*8 (row 0 north); y=-100+value/65535*1250; region size = (pixels-1)*8, corner aligned",
+ "sea_level_y": 0,
+ "sea_level_value": 5243,
+ "y_min": -100.0,
+ "y_max": 1150.0,
+ "actual_min_y": -22.0,
+ "actual_max_y": 1093.9,
+ "bed_rule": "The maps hold no water: lake beds are Sand, river beds Mud. Water has to be filled up to y = 0.",
+ "tiles": [
+  {
+   "name": "tile_00",
+   "heightmap": "tile_00_heightmap.png",
+   "colormap": "tile_00_colormap_import.png",
+   "pixel_window": {
+    "col0": 0,
+    "row0": 0,
+    "width": 833,
+    "height": 833
+   },
+   "studio_import": {
+    "size_studs": [
+     6656.0,
+     1250.0,
+     6656.0
+    ],
+    "center_studs": [
+     -3328.0,
+     525.0,
+     -3328.0
+    ],
+    "min_corner_xz": [
+     -6656.0,
+     -6656.0
+    ],
+    "max_corner_xz": [
+     0.0,
+     0.0
+    ]
+   },
+   "note": "row 0 = north (tile_0x), col 0 = west (tile_x0)"
+  },
+  {
+   "name": "tile_01",
+   "heightmap": "tile_01_heightmap.png",
+   "colormap": "tile_01_colormap_import.png",
+   "pixel_window": {
+    "col0": 832,
+    "row0": 0,
+    "width": 833,
+    "height": 833
+   },
+   "studio_import": {
+    "size_studs": [
+     6656.0,
+     1250.0,
+     6656.0
+    ],
+    "center_studs": [
+     3328.0,
+     525.0,
+     -3328.0
+    ],
+    "min_corner_xz": [
+     0.0,
+     -6656.0
+    ],
+    "max_corner_xz": [
+     6656.0,
+     0.0
+    ]
+   },
+   "note": "row 0 = north (tile_0x), col 0 = west (tile_x0)"
+  },
+  {
+   "name": "tile_10",
+   "heightmap": "tile_10_heightmap.png",
+   "colormap": "tile_10_colormap_import.png",
+   "pixel_window": {
+    "col0": 0,
+    "row0": 832,
+    "width": 833,
+    "height": 833
+   },
+   "studio_import": {
+    "size_studs": [
+     6656.0,
+     1250.0,
+     6656.0
+    ],
+    "center_studs": [
+     -3328.0,
+     525.0,
+     3328.0
+    ],
+    "min_corner_xz": [
+     -6656.0,
+     0.0
+    ],
+    "max_corner_xz": [
+     0.0,
+     6656.0
+    ]
+   },
+   "note": "row 0 = north (tile_0x), col 0 = west (tile_x0)"
+  },
+  {
+   "name": "tile_11",
+   "heightmap": "tile_11_heightmap.png",
+   "colormap": "tile_11_colormap_import.png",
+   "pixel_window": {
+    "col0": 832,
+    "row0": 832,
+    "width": 833,
+    "height": 833
+   },
+   "studio_import": {
+    "size_studs": [
+     6656.0,
+     1250.0,
+     6656.0
+    ],
+    "center_studs": [
+     3328.0,
+     525.0,
+     3328.0
+    ],
+    "min_corner_xz": [
+     0.0,
+     0.0
+    ],
+    "max_corner_xz": [
+     6656.0,
+     6656.0
+    ]
+   },
+   "note": "row 0 = north (tile_0x), col 0 = west (tile_x0)"
+  }
+ ]
+}
