@@ -8,7 +8,7 @@
   "dimensions": [
     3.9,
     2.35,
-    6.019
+    6.0
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
   "scale": {
@@ -23,7 +23,7 @@
     {
       "name": "cabinet",
       "role": "body",
-      "triangles": 1564,
+      "triangles": 1468,
       "cell_origin_m": [
         0,
         0,
@@ -41,7 +41,7 @@
       "extentStuds": [
         3.9,
         2.12,
-        6.02
+        6.0
       ]
     },
     {

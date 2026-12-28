@@ -72,7 +72,7 @@ return {
 		},
 		["elf-cabinet"] = {
 			asset = "env-elf-prop-cabinet", race = "elf", kind = "cupboard", label = "Schrank", openable = true,
-			bounds = { size = { 3.9, 6.019, 2.35 }, center = { 0, 3.009, -0.125 } }, backSwing = 0,
+			bounds = { size = { 3.9, 6, 2.35 }, center = { 0, 3, -0.125 } }, backSwing = 0,
 			leaves = {
 				{ name = "LeafDoorLeft", mesh = "Leaf Door Left", mode = "door", hinge = { 1.9, 2.575, -1.02 }, edge = { 0.03, 2.575, -1.02 }, axis = "y", sign = -1, openAngle = 100 },
 				{ name = "LeafDoorRight", mesh = "Leaf Door Right", mode = "door", hinge = { -1.9, 2.575, -1.02 }, edge = { -0.03, 2.575, -1.02 }, axis = "y", sign = 1, openAngle = 100 },
@@ -95,7 +95,7 @@ return {
 		},
 		["elf-bookshelf"] = {
 			asset = "env-elf-prop-bookshelf", race = "elf", kind = "shelf", label = "Bücherregal", openable = false,
-			bounds = { size = { 4.1, 6.255, 1.4 }, center = { 0, 3.127, 0 } }, backSwing = 0,
+			bounds = { size = { 4.1, 6.2, 1.4 }, center = { 0, 3.1, 0 } }, backSwing = 0,
 			leaves = { },
 			stand = {
 				{ name = "shelf", size = { 4, 5, 1.3 }, center = { 0, 2.5, 0 } },

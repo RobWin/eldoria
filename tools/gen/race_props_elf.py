@@ -1,8 +1,7 @@
 """Elf race props (env-elf-prop-*): chest, cabinet (two doors), dresser (three drawers), bookshelf, herb shelf. Blender-embedded Python only. Run through tools/gen/race_props.py.
 
 Style reference (private, nothing copied): the owner's elf design sheet, row "Dekoration & Innenausstattung": pale wood furniture with green panels, gold leaf trim, leaf motifs
-and gentle curves. Palette: the base colours of the elfland kit (branch claude/elfland-batch-2, tools/gen/elfland_kit.py, read only: IVORY, IVORY_D, WOOD_L, MOSS, LEAF, GOLDLEAF,
-GOLD, STEM), converted to sRGB tuples below. Primitives and Part come read-only from toy_orc_landscape_geo.py. Only chamfered blocks (cb) are used, no boards() quads
+and gentle curves. Palette (hex sampled from the sheet row): warm honey and brown wood, sage and forest green, gold leaf; no foliage colours. AO is on (default); the chest has real walls, an inner floor and visible contents (gold heap, green cloth, book, gem) below the closed lid, AO baked lid-closed. Crowns are smooth arches (G.arched_lid) with an upright finial. Primitives and Part come read-only from toy_orc_landscape_geo.py. Only chamfered blocks (cb) are used, no boards() quads
 (their dark backing quad and the thin cb corner shading show as black patches). One body mesh per model; the dresser has no separate glow mesh (4-mesh cap).
 """
 from __future__ import annotations
@@ -24,20 +23,20 @@ REALM = "elf"
 MATERIAL_NOTE = ("material name 'Toy orc | flat colour': the shared white flat-colour toy material of the race kits (an exporter name only; no elf material exists, "
                  "the colour is the vertex attribute Col)")
 
-PALE = [hx(c) for c in ("#EFE8D2", "#E6DCC0", "#EBE3CB")]
-PALED = [hx(c) for c in ("#DDD3B8", "#D3C8A9")]
-TAN = [hx(c) for c in ("#C99358", "#BF8A50")]
-TAND = [hx(c) for c in ("#B8814A", "#AB7743")]
-GREEN = [hx(c) for c in ("#58B52A", "#4FA52C", "#43A035")]
-GREEND = [hx(c) for c in ("#3F7A2A", "#3F8F2E")]
-LEAFC = [hx(c) for c in ("#6DB63A", "#74CC38")]
-GOLD = [hx(c) for c in ("#E0AE22", "#EBD443")]
-GOLDL = [hx("#FFD54A")]
-STEM = [hx(c) for c in ("#EADFC4", "#F5EBD2")]
-BLOSSOM = [hx(c) for c in ("#E79AC4", "#F6BCDD")]
-BLUE = [hx(c) for c in ("#4A7FB0", "#3E6C9C")]
-ROPE = [hx("#D4B87A")]
-POT = [hx(c) for c in ("#D8C9A0", "#C9B98E")]
+PALE = [hx(c) for c in ("#D8A86A", "#D09E60", "#DDB071")]
+PALED = [hx(c) for c in ("#B98650", "#AD7B48")]
+TAN = [hx(c) for c in ("#9A6A3C", "#8F6036")]
+TAND = [hx(c) for c in ("#85572F", "#7A502B")]
+GREEN = [hx(c) for c in ("#6E9A5A", "#628F52", "#5A8A50")]
+GREEND = [hx(c) for c in ("#3F6B3A", "#3A6236")]
+LEAFC = [hx(c) for c in ("#86AE5C", "#7AA656")]
+GOLD = [hx(c) for c in ("#D6A532", "#E2BB4A")]
+GOLDL = [hx("#EFCB5C")]
+STEM = [hx(c) for c in ("#E3D6B4", "#EDE2C6")]
+BLOSSOM = [hx(c) for c in ("#CFA0B6", "#DDB4C8")]
+BLUE = [hx(c) for c in ("#5E83A0", "#557A98")]
+ROPE = [hx("#B99A62")]
+POT = [hx(c) for c in ("#CDB88C", "#BFA97C")]
 SOIL = [hx("#6E4C34")]
 
 
@@ -67,9 +66,18 @@ CH_SIZE = (3.9, 2.5, 2.1)
 
 def build_chest(item):
     hinge = leaf_of(item, "LeafLid").hinge
-    b, l = Part("body", 101, ao=False), Part("Leaf Lid", 102, ao=False)
+    b, l = Part("body", 101), Part("Leaf Lid", 102)
     W, D, H = CH_W, CH_D, CH_H
-    b.cb((0, 0, 0.45), (W, D, 0.9), PALE, b=0.12)                                                                                    # carcass
+    b.cb((0, 0, 0.4), (W - 0.2, D - 0.2, 0.24), PALED, b=0.05)                                                                      # inner floor
+    wz, wh = (0.28 + H) / 2, H - 0.28
+    b.cb((0, -D / 2 + 0.1, wz), (W, 0.2, wh), PALE, b=0.08)                                                                          # front wall
+    b.cb((0, D / 2 - 0.1, wz), (W, 0.2, wh), PALE, b=0.08)                                                                           # back wall
+    for sx in (-1, 1):
+        b.cb((sx * (W / 2 - 0.1), 0, wz), (0.2, D, wh), PALE, b=0.08)                                                                # side walls
+    b.rock((-0.8, 0.0, 0.75), (1.0, 0.8, 0.5), GOLD, cut=0.2)                                                                        # gold coin heap
+    b.cb((0.7, 0.2, 0.66), (1.0, 0.8, 0.24), GREEN, m=Rz(8), b=0.08)                                                                 # folded green cloth
+    b.cb((0.45, -0.3, 0.9), (0.55, 0.4, 0.2), BLUE, m=Rz(-12), b=0.04)                                                               # book
+    b.cb((-0.1, -0.1, 1.0), (0.26, 0.26, 0.3), GOLDL, m=Ry(45), b=0.04)                                                              # gem
     b.cb((0, 0, 0.14), (W + 0.1, D + 0.1, 0.28), TAN, b=0.08)                                                                       # warm plinth
     b.cb((0, -D / 2 - 0.02, H - 0.2), (W + 0.06, 0.12, 0.4), GREEN, b=0.04)                                                          # green front rail
     for sx in (-1, 1):
@@ -97,7 +105,7 @@ DOOR_Z0, DOOR_Z1 = 0.7, CB_H - 0.55
 
 
 def build_cabinet_body(item):
-    c = Part("cabinet", 111, ao=False)
+    c = Part("cabinet", 111)
     W, D, H = CB_W, CB_D, CB_H
     c.cb((0, 0, 0.3), (W + 0.2, D + 0.2, 0.6), TAN, b=0.1)                                                                          # warm plinth
     c.cb((0, D / 2 - 0.1, H / 2), (W - 0.2, 0.2, H - 0.3), PALED, b=0.05)                                                           # back
@@ -119,9 +127,9 @@ def build_cabinet_body(item):
     # top: a gentle crown, a pale cornice with a green band and a gold leaf finial
     c.cb((0, 0, H - 0.3), (W + 0.3, D + 0.3, 0.3), PALE, b=0.1)
     c.cb((0, -D / 2 - 0.1, H - 0.3), (W - 0.2, 0.14, 0.2), GREEN, b=0.04)
-    for k, (dz, ww) in enumerate(((0.0, 2.2), (0.3, 1.5), (0.55, 0.8))):
-        c.cb((0, 0, H + 0.02 + dz), (ww, D - 0.2 - 0.2 * k, 0.3), PALE if k != 1 else PALED, b=0.08)
-    c.cb((0, -D / 2 + 0.1, H + 0.75), (0.34, 0.14, 0.5), GOLDL, m=Ry(45), b=0.04)
+    with c.at(T(0, 0, H - 0.15)):
+        G.arched_lid(c, W + 0.1, D + 0.1, 0.1, 0.55, 7, [PALE[0], PALE[1], PALED[0], PALE[2]], PALED[1])                            # smooth arched crown
+    c.cb((0, 0, H + 0.65), (0.24, 0.16, 0.7), GOLDL, b=0.04, taper=0.5)                                                              # upright gold leaf finial
     c.cb((0, -D / 2 - 0.1, 0.65), (W - 0.3, 0.1, 0.4), GREEND, b=0.03)                                                              # base rail under the doors
     return c
 
@@ -143,7 +151,7 @@ def _door(p, sg):
 
 def build_cabinet(item):
     body = build_cabinet_body(item)
-    dl, dr = Part("Leaf Door Left", 112, ao=False), Part("Leaf Door Right", 113, ao=False)
+    dl, dr = Part("Leaf Door Left", 112), Part("Leaf Door Right", 113)
     _door(dl, -1)
     _door(dr, 1)
     return Built([body], {"LeafDoorLeft": dl, "LeafDoorRight": dr})
@@ -157,7 +165,7 @@ DR_FH, DR_TRAVEL = 0.78, 1.0
 
 
 def build_dresser_body(item):
-    c = Part("dresser", 121, ao=False)
+    c = Part("dresser", 121)
     W, D, H = DR_W, DR_D, DR_H
     c.cb((0, 0, 0.25), (W + 0.1, D + 0.1, 0.5), TAN, b=0.1)                                                                         # plinth
     c.cb((0, D / 2 - 0.1, H / 2), (W - 0.2, 0.2, H - 0.4), PALED, b=0.05)
@@ -195,7 +203,7 @@ def build_dresser(item):
     body = build_dresser_body(item)
     parts = {}
     for i, z in enumerate(DR_Z, 1):
-        d = Part(f"Leaf Drawer {i}", 121 + i, ao=False)
+        d = Part(f"Leaf Drawer {i}", 121 + i)
         _drawer(d, z)
         parts[f"LeafDrawer{i}"] = d
     return Built([body], parts)
@@ -206,7 +214,7 @@ BS_W, BS_D, BS_H = 4.0, 1.3, 5.0
 
 
 def build_bookshelf(item):
-    p = Part("bookshelf", 131, ao=False)
+    p = Part("bookshelf", 131)
     W, D, H = BS_W, BS_D, BS_H
     p.cb((0, 0, 0.2), (W + 0.1, D + 0.1, 0.4), TAN, b=0.08)
     p.cb((0, D / 2 - 0.06, H / 2), (W - 0.2, 0.12, H - 0.4), GREEND, b=0.04)                                                       # green back
@@ -216,9 +224,9 @@ def build_bookshelf(item):
     for z in shelves:
         p.cb((0, 0, z), (W - 0.5, D - 0.1, 0.18), PALED, b=0.05)
     p.cb((0, 0, H - 0.15), (W - 0.2, D + 0.1, 0.25), PALE, b=0.08)
-    for k, (dz, ww) in enumerate(((0.12, 3.0), (0.4, 1.9), (0.62, 0.9))):                                                          # a gentle stepped crown with a gold leaf
-        p.cb((0, 0, H + dz), (ww, D - 0.1 - 0.15 * k, 0.28), PALE if k != 1 else PALED, b=0.08)
-    p.cb((0, -D / 2 + 0.1, H + 1.0), (0.3, 0.12, 0.5), GOLDL, m=Ry(45), b=0.04)
+    with p.at(T(0, 0, H - 0.02)):
+        G.arched_lid(p, W - 0.1, D + 0.1, 0.1, 0.55, 7, [PALE[0], PALE[1], PALED[0], PALE[2]], PALED[1])                            # smooth arched crown
+    p.cb((0, 0, H + 0.85), (0.24, 0.16, 0.7), GOLDL, b=0.04, taper=0.5)                                                              # upright gold leaf finial
     cols = (GREEN, TAN, BLUE, STEM, GREEND, GOLD, BLOSSOM, PALED)
     for r, z in enumerate(shelves[:3]):
         x = -W / 2 + 0.6
@@ -243,7 +251,7 @@ HS_W, HS_D, HS_H = 3.6, 1.5, 4.6
 
 
 def build_herb_shelf(item):
-    p = Part("shelf", 141, ao=False)
+    p = Part("shelf", 141)
     W, D, H = HS_W, HS_D, HS_H
     p.cb((0, 0, 0.18), (W, D + 0.1, 0.36), TAN, b=0.08)
     for sg in (-1, 1):
@@ -280,7 +288,7 @@ def _box(name, w, d, h, c=None):
     return Box(name, (w, d, h), c or (0, 0, h / 2))
 
 
-_R = ("built only; renders reviewed 2026-12-28 by the building agent: front, side, rear and three-quarter views ({}) compared with the private sheet "
+_R = ("built only; renders re-reviewed 2026-12-28 by the building agent after the palette, AO and chest-wall fix (honey wood, sage green, gold trim; finial is thin): front, side, rear and three-quarter views ({}) compared with the private sheet "
       "(row Dekoration & Innenausstattung); toy block shapes, simpler than the painted sheet")
 REVIEW = {"chest": _R.format("closed and open"), "cabinet": _R.format("closed and open"), "dresser": _R.format("closed and open"),
           "bookshelf": _R.format("closed"), "herb-shelf": _R.format("closed")}
@@ -301,7 +309,7 @@ ITEMS = {
     ),
     "cabinet": Item(
         "cabinet", "cabinet", "Schrank", "cupboard", (3.9, 2.35, 6.02),
-        "Elf cabinet: tall pale wood cabinet on a warm plinth with a stepped crown and gold leaf finial, shelves with jars, books and a green cloth roll, and two separate "
+        "Elf cabinet: tall pale wood cabinet on a warm plinth with a smooth arched crown and gold leaf finial, shelves with jars, books and a green cloth roll, and two separate "
         "doors with green panels, gold leaf motifs and gold handles that swing open to the front",
         "two doors with the gold handles at the middle seam",
         ("cupboard", "cabinet", "container", "loot", "searchable", "openable", "door", "storage", "gold", "leaf"),
@@ -328,7 +336,7 @@ ITEMS = {
     ),
     "bookshelf": Item(
         "bookshelf", "bookshelf", "Bücherregal", "shelf", (4.1, 1.4, 6.0),
-        "Elf bookshelf: pale wood open bookshelf with a green back, three shelves of books, a jar and a leaf-shaped bookmark stack, a stepped crown and a gold leaf finial",
+        "Elf bookshelf: pale wood open bookshelf with a green back, three shelves of books, a jar and a leaf-shaped bookmark stack, a smooth arched crown and a gold leaf finial",
         "open shelf side; the green back is at the rear (+Y)",
         ("shelf", "bookshelf", "container", "loot", "searchable", "search-only", "storage", "gold", "leaf", "books"),
         {"ground": "flat floor indoors against a wall", "maxSlopeDeg": 3, "clearanceStuds": 2, "goesWith": ["env-elf-prop-cabinet", "env-elf-prop-herb-shelf"]},

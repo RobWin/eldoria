@@ -32,14 +32,14 @@ Palette: the side colours of `toy_dwarf_landscape.py` (branch claude/dwarf-lands
 
 ## Elf set (race_props_elf.py)
 
-Palette: base colours of the elfland kit (branch claude/elfland-batch-2, read only): pale ivory wood, green, gold leaf trim. Only chamfered blocks, no `boards()` (its dark backing quad gives black patches). Material: the shared white `Toy orc | flat colour`.
+Palette: hex values sampled from the private sheet row "Dekoration & Innenausstattung": honey/brown wood, sage and forest green, gold leaf trim (no foliage greens). Ambient occlusion is on. The chest has real walls with visible contents; cabinet and bookshelf have smooth arched crowns with an upright finial. Only chamfered blocks, no `boards()` (its dark backing quad gives black patches). Material: the shared white `Toy orc | flat colour`.
 
 | Id | Built w x d x h (studs) | Moving part | Searchable |
 | --- | --- | --- | --- |
-| `env-elf-prop-chest` | 3.9 x 2.44 x 2.18 | `LeafLid`, 80 degrees | open the lid, then search |
-| `env-elf-prop-cabinet` | 3.9 x 2.35 x 6.02 | `LeafDoorLeft`, `LeafDoorRight`, 100 degrees each, to the front | open the doors, then search |
+| `env-elf-prop-chest` | 3.9 x 2.44 x 2.175 | `LeafLid`, 80 degrees | open the lid, then search |
+| `env-elf-prop-cabinet` | 3.9 x 2.35 x 6.0 | `LeafDoorLeft`, `LeafDoorRight`, 100 degrees each, to the front | open the doors, then search |
 | `env-elf-prop-dresser` | 3.9 x 2.2 x 4.3 | `LeafDrawer1..3` (mesh `Leaf Drawer 1..3`), 1 stud each, slide to the front | open a drawer, then search |
-| `env-elf-prop-bookshelf` | 4.1 x 1.4 x 6.26 | none | search only |
+| `env-elf-prop-bookshelf` | 4.1 x 1.4 x 6.2 | none | search only |
 | `env-elf-prop-herb-shelf` | 3.9 x 1.8 x 5.24 | none | search only |
 
 Status as above: built only. The dresser has one body mesh and three drawer meshes (4-mesh cap, no glow mesh).
