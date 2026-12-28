@@ -1,0 +1,30 @@
+{
+  "id": "env-crown-prop-bucket",
+  "summary": "Crown bucket: stubby warm-wood stave bucket slightly wider at the top, with dark stave seams, two blue-grey hoops, two raised ear staves at the sides and an open top showing the dark inside.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "bucket",
+    "container",
+    "crown",
+    "interior",
+    "prop",
+    "toy",
+    "village",
+    "well",
+    "wood"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground or floor, also beside a well",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0.5,
+    "goesWith": [
+      "env-crown-prop-well",
+      "env-crown-prop-tool-set"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-bucket.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-27 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the hoops were thinned. Differs from the sheet: flat shading with chamfers, smooth 24-sided staves without wood grain or stave seams, hoops that are plain bands, a flat rim, and the two raised ear staves are blocks (the sheet shows a slightly raised rim at the sides)."
+}

@@ -115,7 +115,7 @@
   "provenance": "procedural (generated from code; no third-party meshes or textures; the design sheet was used as private style reference only, nothing copied, traced or embedded)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
-  "approval": "candidate - not imported, Uploaded 2026-12-28, not checked in Roblox Studio",
+  "approval": "uploaded 2026-12-28 (moderation Approved); placed in the unpublished Vier Reiche draft as part of hut, smithy or barn; not walk-tested; design not yet approved by the owner",
   "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Grid, collision and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau.",
   "colour": {
     "method": "flat palette colour per face cell name in tools/gen/crown_kit_geo.py (PAL) and crown_house.py (KIT_PAL); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0",
@@ -130,7 +130,7 @@
       "stone dark",
       "stone light"
     ],
-    "studioStatus": "Uploaded 2026-12-28; vertex colours were confirmed in Studio for sibling kits only (MeshPart.Color must be white)"
+    "studioStatus": "uploaded 2026-12-28 (moderation Approved); placed in the unpublished Vier Reiche draft as part of hut, smithy or barn; not walk-tested; design not yet approved by the owner; vertex colours were confirmed in Studio for sibling kits only (MeshPart.Color must be white)"
   },
   "exportVertexColor": true,
   "group": "building",

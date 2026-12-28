@@ -378,4 +378,158 @@ add(
 	end
 )
 
+-- The bulk half (slice 4a) ---------------------------------------------------------------------------------------
+local function bulkStore(s: any): (any, any)
+	local rules = s.IL.makeRules({
+		gridInventory = s.GridInventory,
+		equipmentCore = s.EquipmentCore,
+		itemRules = s.ItemRules,
+		defs = s.getItem,
+		containers = {
+			carried = { width = 10, height = 6, requirePlaced = true },
+			stash = { maxEntries = s.IL.STASH_MAX_ENTRIES },
+		},
+	})
+	local counter = 0
+	return s.LS.new({
+		ledger = s.IL,
+		rules = rules,
+		bulkRules = s.IL.makeStashRules(rules, s.getItem),
+		newId = function(): string
+			counter += 1
+			return "n" .. counter
+		end,
+	})
+end
+
+local function stashed(id: string, quantity: number): any
+	return {
+		op = "grant",
+		instanceId = id,
+		itemId = "Wood",
+		quantity = quantity,
+		secured = false,
+		location = "stash",
+	}
+end
+
+add("bulk: a second result, never a member of the store; without bulkRules there is none", function(s)
+	local store, bulk = bulkStore(s)
+	expect(type(bulk.apply) == "function", "there")
+	for name, member in pairs(store) do
+		expect(member ~= bulk and member ~= bulk.apply, "reachable through store." .. name)
+	end
+	local made: { any } = table.pack((newStore :: any)(s))
+	expect(made[1] ~= nil and made[2] == nil, "not without rules")
+	expect(bulk.apply("p", {}) == false and select(2, bulk.apply("p", {})) == "no-record", "no record")
+	expect(select(2, store.plan("p", {})) == "no-record", "as plan")
+end)
+
+add(
+	"bulk: refuses every operation that touches or makes a carried or worn entry, and changes nothing",
+	function(s)
+		local store, bulk = bulkStore(s)
+		local p = "p"
+		store.restore(p, s.IL.new())
+		local cap = grant("cap", 1, 5)
+		cap.itemId = "LeatherCap"
+		local token, why, reason =
+			store.plan(p, { grant("held", 5, 1), cap, stashed("chest", 5), stashed("other", 5) })
+		expect(token ~= nil and store.commit(p, token), "setup: " .. tostring(why) .. " " .. tostring(reason))
+		token = store.plan(p, { { op = "equip", instanceId = "cap", slot = "head" } })
+		expect(token ~= nil and store.commit(p, token), "worn")
+		local before = store.record(p)
+		local worn = stashed("w", 1)
+		worn.itemId, worn.location, worn.slot = "LeatherJerkin", "equipped", "chest"
+		for index, op in
+			ipairs({
+				{ op = "consume", instanceId = "held", quantity = 1 },
+				{ op = "consume", instanceId = "cap", quantity = 1 },
+				{ op = "merge", instanceId = "held", intoInstanceId = "chest" },
+				{ op = "merge", instanceId = "chest", intoInstanceId = "held" },
+				{ op = "move", instanceId = "held", location = "stash" },
+				{ op = "move", instanceId = "chest", location = "carried", x = 8, y = 4, rotated = false },
+				{
+					op = "split",
+					instanceId = "chest",
+					newInstanceId = "n",
+					quantity = 1,
+					location = "carried",
+				},
+				{ op = "unequip", instanceId = "cap", location = "stash" },
+				{ op = "equip", instanceId = "chest", slot = "weapon1" },
+				{ op = "consume", instanceId = "nobody", quantity = 1 },
+				grant("new", 1, 3),
+				worn,
+				"junk",
+			} :: { any })
+		do
+			local ok, code, _, at = bulk.apply(p, { stashed("fine", 1), op })
+			expect(ok == false and code == "not-stash" and at == 2, index .. ": " .. tostring(code))
+			expect(store.record(p) == before, index .. ": the record is another one")
+		end
+		-- An id that is taken elsewhere does not become a stash entry by naming it in a grant.
+		local ok, code =
+			bulk.apply(p, { stashed("held", 1), { op = "consume", instanceId = "held", quantity = 1 } })
+		expect(
+			ok == false and code == "duplicate-id" and store.record(p) == before,
+			"stolen id: " .. tostring(code)
+		)
+		local merge = { op = "merge", instanceId = "other", intoInstanceId = "chest" }
+		expect(bulk.apply(p, { merge, stashed("fine", 1) }) == true, "stash only")
+		expect(#store.record(p).entries == 4 and before ~= store.record(p), "held, cap, chest, fine")
+	end
+)
+
+add(
+	"bulk: 896 stash entries and 2048 operations fit, one more is refused; the live plan stops at 256",
+	function(s)
+		local store, bulk = bulkStore(s)
+		local p = "p"
+		store.restore(p, s.IL.new())
+		local most = s.IL.STASH_MAX_ENTRIES
+		expect(most == 896 and s.IL.LIVE_MAX_OPS == 256, "the limits")
+		local ops = {}
+		for i = 1, most do
+			ops[i] = stashed("a" .. i, 1)
+		end
+		table.insert(ops, stashed("over", 1))
+		expect(bulk.apply(p, ops) == false and #store.record(p).entries == 0, "897 entries")
+		table.remove(ops)
+		expect(bulk.apply(p, ops) == true and #store.record(p).entries == most, "896 entries")
+		ops = {}
+		for i = 1, most do
+			table.insert(ops, { op = "consume", instanceId = "a" .. i, quantity = 1 })
+			table.insert(ops, stashed("b" .. i, 1))
+		end
+		while #ops < 2048 do
+			local id = "c" .. #ops
+			table.insert(ops, stashed(id, 1))
+			table.insert(ops, { op = "consume", instanceId = id, quantity = 1 })
+		end
+		local before = store.record(p)
+		local tooMany = table.clone(ops)
+		table.insert(tooMany, { op = "consume", instanceId = "b1", quantity = 1 })
+		expect(bulk.apply(p, tooMany) == false and store.record(p) == before, "2049 operations")
+		expect(store.plan(p, table.move(ops, 1, 257, 1, {})) == nil, "257 through the live plan")
+		expect(store.plan(p, table.move(ops, 1, 256, 1, {})) ~= nil, "256 through the live plan")
+		expect(bulk.apply(p, ops) == true and #store.record(p).entries == most, "2048 operations")
+	end
+)
+
+add("bulk: an oversized stack may arrive and only shrink; the live rules never make or grow one", function(s)
+	local store, bulk = bulkStore(s)
+	local p = "p"
+	store.restore(p, s.IL.new())
+	expect(store.plan(p, { stashed("big", 5000) }) == nil, "not by the live plan")
+	expect(bulk.apply(p, { stashed("big", 5000), stashed("small", 1) }) == true, "arrives")
+	expect(
+		store.plan(p, { { op = "merge", instanceId = "small", intoInstanceId = "big" } }) == nil,
+		"no growth"
+	)
+	local unknown = stashed("x", 1)
+	unknown.itemId = "Ghost"
+	expect(select(3, bulk.apply(p, { unknown })) == "unknown-item", "still a known item")
+end)
+
 return cases

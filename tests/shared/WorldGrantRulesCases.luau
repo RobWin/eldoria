@@ -420,7 +420,7 @@ local cases: { Case } = {
 				),
 				"GroundBagService fits wired to Port.fitCount"
 			)
-			local add = slice(server, "local function addItem(player, itemId, count)", "\nend\n")
+			local add = slice(server, "local function addItem(player, itemId, count, chest)", "\nend\n")
 			local portAdd = string.find(add, "SurvivorCorePort.add(player, itemId, count)", 1, true)
 			local sync = string.find(add, "syncInventory(player)", 1, true)
 			local refuse = string.find(add, "return false, code", 1, true)

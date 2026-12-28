@@ -381,7 +381,12 @@ local cases: { Case } = {
 			expect(dropAt ~= nil, "an enemy weapon drop is a new find")
 			local chest = s.read("src/server/EldoriaSettlement.server.luau")
 			for _, needle in ipairs({
-				"remove = Port.stashRemove,",
+				-- ADR 0027 slice 4a: every way in and out of the chest is one ledger batch behind the Port.
+				"entries = Port.stashEntries,",
+				"deposit = Port.stashDeposit,",
+				"import = Port.stashImport,",
+				"clear = Port.stashClear,",
+				"pay = Port.stashPay,",
 				"exportWeapons = Port.exportWeapons,",
 				"importWeapons = Port.importWeapons,",
 				"clearWeapons = Port.clearWeapons,",
@@ -390,7 +395,9 @@ local cases: { Case } = {
 			}) do
 				expect(has(chest, needle), needle)
 			end
-			expect(has(chest, 'pcall(grantBridge.Invoke, grantBridge, player, itemId, count, "stash")'))
+			expect(
+				has(chest, 'pcall(grantBridge.Invoke, grantBridge, player, itemId, count, "stash", change)')
+			)
 			local world = s.read("src/server/ExpeditionWorld.luau")
 			expect(has(world, 'player:GetAttribute("EldoriaStarterKit") == true'), "after the kit")
 			expect(has(world, "config.CARRY_GEAR = realm"), "the sandbox keeps the empty start")
@@ -425,7 +432,9 @@ local cases: { Case } = {
 				detachWorn = "detachWorn",
 				equipArrived = "equipArrived",
 			}) do
-				expect(has(chest, name .. " = Port." .. target .. ","), "chest " .. name)
+				-- The hub puts the pieces into the chest; a realm hands them to the extraction stash.
+				local hubTarget = if name == "detachWorn" then "stashWorn" else target
+				expect(has(chest, name .. " = Port." .. hubTarget .. ","), "chest " .. name)
 				expect(has(server, target .. " = SurvivorCorePort." .. target .. ","), "server " .. target)
 				expect(has(world, name .. " = deps." .. target .. ","), "world " .. name)
 			end

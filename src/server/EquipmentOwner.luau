@@ -45,10 +45,10 @@
 	      removes the non-starter pieces and returns them. Idempotent, works while dead. Extras are stripped with
 	      a warning (bags store only { [itemId] = count }). When the ledger refuses, nothing drops.
 	  view(p) -> { { slot, instanceId, itemId } } in SLOT_ORDER (snapshot payload, no extras)
-	  reconcileReplace(p, keepSlots?) -> { { slot, instanceId, itemId, extras } } every piece removed (those in
-	      keepSlots, { [slot] = true }, stay worn and are not returned), all or nothing: when the ledger refuses,
-	      nothing is removed and the list is empty. Port.replace spills them; Port.detachWorn hands them to a
-	      departure or an extraction.
+	  reconcileReplace(p, keepSlots?, toStash?) -> { { slot, instanceId, itemId, extras } } every piece
+	      removed (those in keepSlots, { [slot] = true }, stay worn and are not returned), all or nothing: when the ledger refuses,
+	      nothing is removed and the list is empty. Port.replace spills them; Port.detachWorn hands them to an
+	      extraction. With toStash = true they are not removed but lie in the stash afterwards (Port.stashWorn).
 	  forget(p) tells the display that the player left; the ledger record is dropped by the Port.
 
 	Codes: bad_request, not_found, not_allowed, full, unavailable (closed protocol set).
@@ -67,7 +67,7 @@ export type Owner = {
 	weaponAllowed: (player: any, itemId: any) -> (boolean, string?),
 	deathDrop: (player: any) -> { [string]: number },
 	view: (player: any) -> { { slot: string, instanceId: string, itemId: string } },
-	reconcileReplace: (player: any, keepSlots: any?) -> { any },
+	reconcileReplace: (player: any, keepSlots: any?, toStash: boolean?) -> { any },
 	totalArmor: (player: any) -> number,
 	forget: (player: any) -> (),
 }
@@ -348,7 +348,7 @@ function EquipmentOwner.new(deps: any): Owner
 		return out
 	end
 
-	function owner.reconcileReplace(player: any, keepSlots: any?): { any }
+	function owner.reconcileReplace(player: any, keepSlots: any?, toStash: boolean?): { any }
 		local out: { any } = {}
 		local keep: any = keepSlots or {}
 		local worn = gate.worn(player)
@@ -375,7 +375,8 @@ function EquipmentOwner.new(deps: any): Owner
 		if #ids == 0 then
 			return out
 		end
-		return if guarded("detach", change, player, "detach", { remove = ids }) then out else {}
+		local request = if toStash == true then { stash = ids } else { remove = ids }
+		return if guarded("detach", change, player, "detach", request) then out else {}
 	end
 
 	function owner.forget(player: any)

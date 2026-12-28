@@ -199,16 +199,11 @@ local cases: { Case } = {
 			for _, stage in ipairs({ "campfire", "tent", "house" }) do
 				checkKey(loc, "hideout.stage." .. stage)
 			end
-			-- Every code the settlement session can answer with a plain sentence has a German text (materials-lost keeps the server text).
+			-- Every code the settlement session can answer with a plain sentence has a German text.
 			local session = s.read("src/shared/Eldoria/SettlementSession.luau")
 			local codes = 0
 			for code in string.gmatch(session, '\t%["?([%w%-]+)"?%] = "[^"]+",') do
-				if
-					code ~= "materials-lost"
-					and code ~= "refreshed"
-					and code ~= "purchased"
-					and code ~= "purchases-unavailable"
-				then
+				if code ~= "refreshed" and code ~= "purchased" and code ~= "purchases-unavailable" then
 					codes += 1
 					checkKey(loc, "settle.msg." .. code)
 				end
