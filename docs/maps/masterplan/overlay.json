@@ -3927,8 +3927,8 @@
   {
    "id": "plan_camp_41",
    "name": "Geplantes Lager 41",
-   "x": 4405.9,
-   "z": -2976.1,
+   "x": 4450.0,
+   "z": -3050.0,
    "kind": "camp",
    "type": "guarded_camp",
    "race": "orc",
@@ -4081,8 +4081,8 @@
   {
    "id": "plan_camp_52",
    "name": "Geplantes Lager 52",
-   "x": -4284.0,
-   "z": -2483.6,
+   "x": -4440.0,
+   "z": -2560.0,
    "kind": "camp",
    "type": "guarded_camp",
    "race": "bandit",
