@@ -1,12 +1,13 @@
 # Crown props (env-crown-prop-*)
 
-Thirty-two toy-style props (twelve village and interior props, uploaded and placed, plus twenty props built only: eight interior props, four village props, market table, rope, wall lantern and banner, and pennant, bunting, stall cover and stall sides) for the Crown (human) realm, built from code in the flat-colour style of the Crown townhouse (docs/CROWN-KIT.md): no texture,
+Thirty-two toy-style props (all uploaded and placed in the Vier Reiche draft, none published: twelve village and interior props, plus twenty more: eight interior props, four village props, market table, rope, wall lantern and banner, and pennant, bunting, stall cover and stall sides) for the Crown (human) realm, built from code in the flat-colour style of the Crown townhouse (docs/CROWN-KIT.md): no texture,
 colour = vertex attribute `Col` (COLOR_0), material "Crown | flat colour". Style reference is the owner's private design sheet (rows "Markt & Handel", "Dekoration & Innenausstattung",
 "Stadt-Dekoration & Kleinteile"); nothing of it is copied, traced or stored in the repository.
 
 These are intended replacements for the older `env-furniture-human-*`, `env-surprise-hum-*` (cottage bed, table, hearth, old well) and town kit (`env-townkit-*`) items once the owner approves.
-Nothing is removed or changed in those; the new ids sit beside them. There are three groups with different status (the eight interior props are described in "The eight interior props (built only)", the four village props in "The four village props (built only)", the next four in "Market table, rope, wall lantern and banner (built only)", the last four in "Pennant, bunting, stall cover and stall sides (built only)"):
+Nothing is removed or changed in those; the new ids sit beside them. There are three groups (the eight interior props are described in "The eight interior props", the four village props in "The four village props", the next four in "Market table, rope, wall lantern and banner", the last four in "Pennant, bunting, stall cover and stall sides"):
 
+- **The last twenty** (shelf, bookcase, barrel-rack, bench, oven, workbench, tool-set, bucket, signpost, shop-sign, notice-board, hay-bales, market-table, rope, wall-lantern, banner, pennant, bunting, stall-cover, stall-sides): built 2026-12-27/28, uploaded 2026-12-28 by the owner account 12232298137 with the owner's yes (moderation Approved), checked in a blank local test place (sizes match the specs; MeshPart.Color must be set white), then placed 2026-12-28 in the Vier Reiche draft v161 as p079..p098, not published. Checked on screenshots from the Studio edit view; no walk test. See "The last twenty props (draft v161)" under Placement.
 - **Added later** (2026-12-27): handcart, street-lantern, crate-stack, goods-crate, grain-sack. Uploaded 2026-12-27 (moderation Approved) and placed in the Vier Reiche draft v141, not published; checked on screenshots only, no walk test. See "The five later props" below.
 - **First seven**: bed, table, chair, fireplace, barrel, market-stall, well, placed in draft v137 (fireplace changed in v141, see Placement). The rest of this paragraph is about these seven.
 
@@ -65,9 +66,9 @@ Overlap with older assets. Nothing is removed or replaced; the older ones stay v
 | crate-stack | `env-surprise-hum-crate-stack` (7.2 x 4.0 x 4.7, uploaded) | that one is a loot container variant with sacks; the new one is not and must not replace it as a container |
 | goods-crate | `env-furniture-human-crate` (1.8 x 1.8 x 1.8) | that one has a hinged lid and is openable; the new one is an open display crate |
 
-## The eight interior props (built only)
+## The eight interior props
 
-Added 2026-12-27 and 2026-12-28 from single drawings of the rows "Dekoration & Innenausstattung" (shelf, bookcase, barrel rack, bench, oven) and "Stadt-Dekoration & Kleinteile" (workbench, tool set, bucket). Built only: not uploaded, not placed, never opened in Studio, no Roblox ids; their specs and sidecars say so and the test asserts it. Sizes in studs, front -Y.
+Added 2026-12-27 and 2026-12-28 from single drawings of the rows "Dekoration & Innenausstattung" (shelf, bookcase, barrel rack, bench, oven) and "Stadt-Dekoration & Kleinteile" (workbench, tool set, bucket). Built 2026-12-27/28, uploaded and placed 2026-12-28 (Roblox ids in assets/catalog/roblox-model-ids-crown.md, status under Placement); their specs and sidecars say so and the test asserts it. Sizes in studs, front -Y.
 
 | Id | Sheet drawing | Front (-Y) | Target w x d x h (studs) | Built w x d x h | Triangles | Collision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -82,9 +83,9 @@ Added 2026-12-27 and 2026-12-28 from single drawings of the rows "Dekoration & I
 
 Refined 2026-12-28 (building agent): oven (embers with depth in the lower alcove, in the vertex-coloured mesh `fire`, instead of a flat yellow plane in `fire-glow`), workbench (anvil with tapered horn, heel, waist and dark splayed foot) and tool set (rounded D-grip and U-grip, steel sockets, no black patches). I opened the front, side, rear and three-quarter render and the compare image of each after the last geometry change. No second human review; remaining differences to the sheet are in the sidecar notes.
 
-## The four village props (built only)
+## The four village props
 
-Added 2026-12-28 from single drawings of the row "Stadt-Dekoration & Kleinteile". Built only: not uploaded, not placed, never opened in Studio, no Roblox ids; decoration only (the notice board has no quest function although the sheet labels it "Quest"). The shop sign ("Ladenschild (Variante)") is drawn free-standing on two posts, not wall-bracketed, so it was built. Sizes in studs, front -Y, pivot in the middle of the footprint on the floor.
+Added 2026-12-28 from single drawings of the row "Stadt-Dekoration & Kleinteile". Uploaded and placed 2026-12-28 (see Placement); decoration only (the notice board has no quest function although the sheet labels it "Quest"). The shop sign ("Ladenschild (Variante)") is drawn free-standing on two posts, not wall-bracketed, so it was built. Sizes in studs, front -Y, pivot in the middle of the footprint on the floor.
 
 | Id | Sheet drawing | Front (-Y) | Target w x d x h (studs) | Built w x d x h | Triangles | Collision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -103,9 +104,9 @@ Overlap with older assets. Nothing is removed or replaced; the older ones stay v
 | shop-sign | `env-townkit-sign-hanging` (hanging tavern sign on an oak bracket, wall plane at y = 0) | that one is wall-mounted on a bracket; the new one is a free-standing frame with a relief mug |
 | hay-bales | `env-woodhouse-hay-bale` (3.7 x 2.2 x 2.0) and `env-woodhouse-hay-bales` (five bales with loose straw) | poor-farm kit, textured, other proportions; the new one is a compact toy-style stack of four bright yellow bales in two layers |
 
-## Market table, rope, wall lantern and banner (built only)
+## Market table, rope, wall lantern and banner
 
-Added 2026-12-28 from single drawings of the rows "Markt & Handel" (market table) and "Stadt-Dekoration & Kleinteile" (rope, wall lantern, banner). Built only: not uploaded, not placed, never opened in Studio, no Roblox ids. Sizes in studs, front -Y.
+Added 2026-12-28 from single drawings of the rows "Markt & Handel" (market table) and "Stadt-Dekoration & Kleinteile" (rope, wall lantern, banner). Uploaded and placed 2026-12-28 (see Placement). Sizes in studs, front -Y.
 
 | Id | Sheet drawing | Front (-Y) | Target w x d x h (studs) | Built w x d x h | Triangles | Collision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -116,7 +117,7 @@ Added 2026-12-28 from single drawings of the rows "Markt & Handel" (market table
 
 Pivot of wall props: `PIVOTS` in `crown_props_defs.py` names the props whose pivot is not the middle of the footprint; `pivot(name)` writes the text into the spec and `--check` compares it. Wall lantern and banner: back face on the wall (y = 0, glTF min z = 0), x = 0 in the middle, z = 0 at the lowest point, so the pivot is set on the wall surface at the height of the lowest point. Their builders return `waive` ("origin off ground centre"), which `build()` passes on as `eldoria_waive` for the asset check; only the wall lantern needs it (its centre is more than 0.25 m from the pivot). The test checks both pivots in the exported GLB when it is on disk.
 
-The wall lantern has two meshes: `wall-lantern` (wood, metal and the orange rims of the panes, vertex colours) and `lantern-glow` (only the Neon core of each pane). It has no light source; one has to be added in Studio. The banner cloth is rigid.
+The wall lantern has two meshes: `wall-lantern` (wood, metal and the orange rims of the panes, vertex colours) and `lantern-glow` (only the Neon core of each pane). The asset has no light source; the placed wall lantern is dressed with a place-only light (see Placement). The banner cloth is rigid.
 
 Review 2026-12-28 (building agent): I opened the front, side, rear and three-quarter render and the compare image of each after its last geometry change. No second human review; remaining differences to the sheet are in the sidecar notes.
 
@@ -133,7 +134,7 @@ Overlap with older assets. Nothing is removed or replaced; the older ones stay v
 
 ## Placement (Vier Reiche draft)
 
-All twelve uploaded props are placed, none is published; the twenty built-only props (shelf, bookcase, barrel rack, bench, oven, workbench, tool set, bucket, signpost, shop sign, notice board, hay bales, market table, rope, wall lantern, banner, pennant, bunting, stall cover, stall sides) are not placed. The first seven in draft v137, the five later ones in draft v141 (below).
+All thirty-two props are placed, none is published. The first seven in draft v137, the five later ones in draft v141, the last twenty in draft v161 (below).
 
 Placed 2026-12-27 in the place "Vier Reiche" 76842038277632, draft version 137, not published: village Muehlfurt, models p067..p073 in `village_muehlfurt.Props`. Positions are Studio coordinates relative to the pivot of the town house `b32_env-crown-townhouse` (door side +Z). This frame differs from the Blender plan frame above (+y = north): z = -plan_y.
 
@@ -167,6 +168,37 @@ Lantern p075 is place-only dressing (the asset still has no light source): glow 
 
 Loot (first seven): `HouseContainers` skips spots under CanCollide parts and its seed is random per start. All non-door, non-window `EldoriaOpenable` instances game-wide were counted: 187 in one start without the props and 187 in one start with them; b32 had none of them in both starts. That is inconclusive (one start each): effect on b32 loot untested.
 
+### The last twenty props (draft v161)
+
+Uploaded 2026-12-28 by the owner account 12232298137 with the owner's yes (all moderation Approved; ids in assets/catalog/roblox-model-ids-crown.md). They were checked in a blank local test place first (sizes match the specs; MeshPart.Color must be set white), then placed 2026-12-28 in the same place (76842038277632), draft version 161, not published: models p079..p098 in `village_muehlfurt.Props`, at and in the town house `b32_env-crown-townhouse`. Positions are house-local Studio coordinates relative to the pivot of the town house (door side +Z, same frame as above), in studs; yaw in degrees. Collision is invisible anchored stand-in Parts in a `Collision` folder (not the spec collision proxies): Box = a box, post = a post, thin = a thin board; none = no collision (wall props). Checked on screenshots from the Studio edit view; no walk test in Vier Reiche. No approval of the design is recorded.
+
+| Prop | Model id | Placed as | Position (x, z) | Yaw | Collision |
+| --- | --- | --- | --- | --- | --- |
+| shelf | 91637303201644 | p079 | (-10, -15.2) | 180 | Box |
+| bookcase | 93203728274180 | p080 | (-5, -15.1) | 180 | Box |
+| barrel rack | 128970423981262 | p081 | (13.5, -10) | 90 | Box |
+| bench | 140408527497165 | p082 | (13.9, -2.5) | 90 | Box |
+| oven (indoors, wing end wall) | 120299067839936 | p083 | (-36.4, 12.5) | 270 | Box |
+| workbench | 127058968216312 | p084 | (-22, 0) | 180 | Box |
+| tool set (on a wall) | 81902581686095 | p085 | (-28.5, -1.8) | 180 | none |
+| bucket | 125709106580775 | p086 | (-2.5, -13) | 180 | Box |
+| signpost | 93009385832670 | p087 | (-1, 36) | 180 | post |
+| shop sign | 97631960628216 | p088 | (-15.5, 37) | 0 | thin |
+| notice board | 101742378230898 | p089 | (20, 40) | 0 | thin |
+| hay bales | 108794627691496 | p090 | (21, 15) | 180 | Box |
+| market table | 91302648990062 | p091 | (-43, 7) | 90 | Box |
+| rope | 104323577613906 | p092 | (8.5, 28) | 180 | Box |
+| wall lantern (bottom 6 above the floor) | 125392120468955 | p093 | (17.9, -8) | 270 | none |
+| banner (main front wall, bottom 5) | 130353706558051 | p094 | (-13, 17.5) | 180 | none |
+| pennant | 83181466708703 | p095 | (21, 22) | 180 | post |
+| bunting (wing front wall, bottom 9) | 115626928955955 | p096 | (-28, 17.6) | 180 | none |
+| stall cover (two front posts only) | 83831715204342 | p097 | (-43, 7) | 90 | posts only |
+| stall sides | 97733162388231 | p098 | (-43, 30) | 180 | Box |
+
+Lighting and effects (place dressing, not part of the assets): the wall lantern p093 has its glow mesh Neon rgb(255,160,50) with transparency 0.45, a ball core Neon rgb(255,235,170) and a PointLight (colour 255,175,90, range 18, brightness 1.3). The oven p083 has its fire-glow mesh as dark SmoothPlastic rgb(90,35,15) and an invisible Fx part `FireAnchor_S_village_muehlfurt_oven` tagged `EldoriaFx` (existing fire kit, docs/FX-KIT.md); its flames were not seen running.
+
+Loot and containers: one Studio playtest start logged "[Eldoria] House containers: 150 in 101 houses (8 guarded, 0 unreadable), 302 furnishings, seed 836037494". There were 6 containers/furnishings near b32, and one wall-hung "tools" furnishing overlaps the bounding box of the barrel rack slightly. The seed is random per start and this is one start only, so the effect of the twenty props on house loot is inconclusive (untested).
+
 ## Review
 
 Renders (front, side, rear, three-quarter, a compare image per item with the sheet crop on the left, and `overview.png`) are written outside the repo, to
@@ -181,9 +213,9 @@ Remaining differences of the five to the sheet: flat colours with chamfers, no w
 
 Budget: at most 3000 triangles per mesh, at most 6000 per prop and at most 4 meshes per prop; the spec `maxTriangles` is set to 6000 after `gv_lib.finalize` (both asserted by `tests/crown-props.test.mjs`).
 
-## Pennant, bunting, stall cover and stall sides (built only)
+## Pennant, bunting, stall cover and stall sides
 
-Added 2026-12-28 from the sheet drawings "Fahne (Variante)", "Wimpelkette (Fest)" (row "Stadt-Dekoration & Kleinteile"), "Dach (Plane)" and "Seitenteile (Plane)" (row "Markt & Handel"). Built only: not uploaded, not placed, never opened in Studio, no Roblox ids. Front -Y. The sheet and its crops stay private (outside the repository).
+Added 2026-12-28 from the sheet drawings "Fahne (Variante)", "Wimpelkette (Fest)" (row "Stadt-Dekoration & Kleinteile"), "Dach (Plane)" and "Seitenteile (Plane)" (row "Markt & Handel"). Uploaded and placed 2026-12-28 (see Placement). Front -Y. The sheet and its crops stay private (outside the repository).
 
 | Id | Sheet drawing | Pivot | Target w x d x h (studs) | Triangles | Collision |
 | --- | --- | --- | --- | --- | --- |

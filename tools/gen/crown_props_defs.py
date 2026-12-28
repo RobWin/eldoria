@@ -92,15 +92,35 @@ FRONTS = {
 }
 
 
-# Roblox Model ids (assets/catalog/roblox-model-ids-crown.md), uploaded 2026-12-27
+# Roblox Model ids (assets/catalog/roblox-model-ids-crown.md), uploaded 2026-12-27 (the first twelve) and 2026-12-28 (the other twenty)
 MODEL_IDS = {
     "bed": "92474509391989", "table": "137188061709943", "chair": "70954399715413", "fireplace": "117113786569609",
     "barrel": "97523117695885", "market-stall": "73308315382660", "well": "120875780891149",
     "handcart": "91278565464695", "street-lantern": "114990229756773", "crate-stack": "101009175764765",
     "goods-crate": "115955219263191", "grain-sack": "70392320597886",
+    "shelf": "91637303201644",
+    "bookcase": "93203728274180",
+    "barrel-rack": "128970423981262",
+    "bench": "140408527497165",
+    "oven": "120299067839936",
+    "workbench": "127058968216312",
+    "tool-set": "81902581686095",
+    "bucket": "125709106580775",
+    "signpost": "93009385832670",
+    "shop-sign": "97631960628216",
+    "notice-board": "101742378230898",
+    "hay-bales": "108794627691496",
+    "market-table": "91302648990062",
+    "rope": "104323577613906",
+    "wall-lantern": "125392120468955",
+    "banner": "130353706558051",
+    "pennant": "83181466708703",
+    "bunting": "115626928955955",
+    "stall-cover": "83831715204342",
+    "stall-sides": "97733162388231",
 }
 
-# the props without a Roblox id (everything in ITEMS that is not in MODEL_IDS): built only
+# the props without a Roblox id (none at the moment: every prop in ITEMS is in MODEL_IDS); the built-only strings below are kept as the build history of the twenty props uploaded 2026-12-28 and are reused for the review author
 APPROVAL_BUILT = "candidate - built, not uploaded, not placed; no approval of the design is recorded"
 REVIEW_STATUS_BUILT = "built, not uploaded, not placed; renders reviewed by the building agent 2026-12-27 (docs/CROWN-PROPS.md)"
 # per-prop attribution: a later review date, or views that the building agent did not open itself (the orchestrating session opened the named ones, no defect found)
@@ -125,28 +145,55 @@ REVIEW_STATUS_BUILT_BY = {
 }
 STUDIO_STATUS_BUILT = "built, not uploaded, not placed; never opened in Studio (import colour and collision proxies untested)"
 
-# Vier Reiche draft version in which each prop was placed (the first seven in v137, the other five in v141)
+# the twenty props uploaded 2026-12-28 and placed in draft v161 (p079..p098); everything else was uploaded 2026-12-27
+UPLOADED_1228 = ("shelf", "bookcase", "barrel-rack", "bench", "oven", "workbench", "tool-set", "bucket", "signpost", "shop-sign", "notice-board", "hay-bales",
+                 "market-table", "rope", "wall-lantern", "banner", "pennant", "bunting", "stall-cover", "stall-sides")
+# placed without any collision (wall-hung or wall-leaning); the stall cover has stand-in collision for its two front posts only
+NO_COLLISION = ("tool-set", "wall-lantern", "banner", "bunting")
+POSTS_ONLY = ("stall-cover",)
+
+# Vier Reiche draft version in which each prop was placed (the first seven in v137, the next five in v141, the last twenty in v161)
 DRAFT = {n: "v137" for n in ("bed", "table", "chair", "fireplace", "barrel", "market-stall", "well")}
 DRAFT.update({n: "v141" for n in ("handcart", "street-lantern", "crate-stack", "goods-crate", "grain-sack")})
+DRAFT.update({n: "v161" for n in UPLOADED_1228})
 
 # Status strings written into the specs by crown_props.py build() and compared with the committed specs by --check.
 # "placed" = in the unpublished Vier Reiche draft; no owner approval of the design is implied anywhere.
-# Test scope: all twelve were checked on screenshots only (a Studio playtest; the crate stack from the Studio edit view), no walk test.
+# Test scope: all thirty-two were checked on screenshots only (the first twelve in a Studio playtest, the crate stack and the last twenty from the Studio edit view), no walk test.
 
 
 def uploaded(name):
     return name in MODEL_IDS
 
 
+def upload_date(name):
+    return "2026-12-28" if name in UPLOADED_1228 else "2026-12-27"
+
+
 def approval(name):
     if not uploaded(name):
         return APPROVAL_BUILT
-    return f"candidate - uploaded 2026-12-27 and placed in the Vier Reiche draft ({DRAFT[name]}, not published); no approval of the design is recorded"
+    return f"candidate - uploaded {upload_date(name)} and placed in the Vier Reiche draft ({DRAFT[name]}, not published); no approval of the design is recorded"
+
+
+def collision_status(name):
+    """How the placed prop collides in the draft (stand-in Parts, never the spec collision proxies)."""
+    if name in NO_COLLISION:
+        return "placed without collision (wall-hung or wall-leaning prop)"
+    if name in POSTS_ONLY:
+        return "placed with hand-set invisible stand-in collision Parts for its two front posts only, not the spec collision proxies"
+    return "placed with hand-set invisible stand-in collision Parts, not the spec collision proxies"
 
 
 def review_status(name):
     if not uploaded(name):
         return REVIEW_STATUS_BUILT_BY.get(name, REVIEW_STATUS_BUILT)
+    if name in UPLOADED_1228:
+        # keep the review author and views of the build record (REVIEW_STATUS_BUILT_BY), only the status part changes
+        built = REVIEW_STATUS_BUILT_BY.get(name, REVIEW_STATUS_BUILT)
+        rest = built.split("; ", 1)[1]
+        return (f"uploaded 2026-12-28, placed in the Vier Reiche draft {DRAFT[name]} (not published), checked on screenshots from the Studio edit view, "
+                f"no walk test in Vier Reiche; build review: {rest}")
     shots = "checked on screenshots of a Studio playtest" if name != "crate-stack" else "checked on screenshots from the Studio edit view (moved after the playtest)"
     return (f"uploaded 2026-12-27, placed in the Vier Reiche draft {DRAFT[name]} (not published), {shots}, "
             "no walk test in Vier Reiche; renders reviewed by the building agent (docs/CROWN-PROPS.md)")
@@ -163,6 +210,9 @@ def pivot(name):
 def studio_status(name):
     if not uploaded(name):
         return STUDIO_STATUS_BUILT
+    if name in UPLOADED_1228:
+        return (f"uploaded 2026-12-28 (Model {MODEL_IDS[name]}); placed in the Vier Reiche draft {DRAFT[name]} (not published); in Studio the vertex colour imports grey: "
+                f"set MeshPart.Color to white; no collision in the uploaded asset ({collision_status(name)})")
     return (f"uploaded 2026-12-27 (Model {MODEL_IDS[name]}); placed in the Vier Reiche draft {DRAFT[name]} (not published); in Studio the vertex colour imports grey: "
             "set MeshPart.Color to white; no collision in the uploaded asset (placed with hand-set invisible stand-in collision Parts, not the spec collision proxies)")
 
