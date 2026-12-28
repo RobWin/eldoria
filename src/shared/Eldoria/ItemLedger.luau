@@ -1,13 +1,15 @@
 --!strict
 --[[
 	Eldoria item ledger, pure core (issue #12, ADR 0027). The one record of what a player owns: carried,
-	worn and stashed. NO AUTHORITY YET: only src/server/LedgerShadow.luau uses it, in Studio, to compare it
-	with the live inventory (slice 3a). Saves stay OFF.
+	worn and stashed. It is the authority for all three while a player is on the server: LedgerStore holds the live
+	records, InventoryGate writes them through LedgerGridOps. Whole chests that arrive or leave go through the bulk
+	half of LedgerStore (slice 4a). Saves stay OFF.
 
 	No Roblox services, no requires, no clock, no random source, no id source. Geometry, slot and stack
 	rules are injected; `makeRules` builds them from the existing modules, nothing is repeated here.
 
-	Record  { SchemaVersion = 1, revision = int, entries = { Entry } }   (dense list, order is kept)
+	Record  { SchemaVersion = 1, revision = int, entries = { Entry } }   (dense list; order is kept, but an entry that
+	        enters the stash goes to the end, like a new one)
 	Entry   { instanceId, itemId, quantity, secured, location, slot?, x?, y?, rotated?, attributes? }
 	  location    "carried" | "equipped" (always with slot) | "stash"
 	  x, y, rotated   all three or none, never on an equipped entry
@@ -19,11 +21,14 @@
 	Counts are always derived from the entries of ALL locations and are never stored. `revision` and
 	`counts(record)` are the `Value.revision` and `Value.counts` of the transaction core.
 
-	apply(record, batch, rules) -> { ok = true, record, deltas } | { ok = false, code, reason?, opIndex? }
+	apply(record, batch, rules, maxOps?) -> { ok = true, record, deltas } | { ok = false, code, reason?, opIndex? }
 	  All or nothing, revision + 1 per accepted batch. deltas = { [itemId] = change }, without zeros.
 	  The caller compares the revision a client saw before it calls. There is no operation key here and
 	  no replay protection: the journal owns that.
-	  Operations (flat, 1 to 16, applied in order; unknown fields are refused):
+	  maxOps is the most operations this call accepts, 1 to MAX_BULK_OPS (else bad-limit). Without it the
+	  limit is MAX_OPS, the limit of a journaled transaction; live changes ask for LIVE_MAX_OPS, only the bulk half
+	  of LedgerStore asks for MAX_BULK_OPS. A longer batch is refused, never cut.
+	  Operations (flat, applied in order; unknown fields are refused):
 	    { op = "grant", instanceId, itemId, quantity, secured, location, slot?, x?, y?, rotated?, attributes? }
 	    { op = "consume", instanceId, quantity }              the full quantity removes the entry
 	    { op = "move", instanceId, location, x?, y?, rotated? }       a whole entry that is not worn
@@ -38,9 +43,10 @@
 	  catalog, an overfull stash) can still be emptied.
 	check(record, rules) -> { ok = true } | { ok = false, code, reason? }   the whole record, all rules
 	counts(record) -> { [itemId] = quantity } | nil, code
+	attributesValid(attributes) -> boolean      the shape and bounds of attributes, not the item rules
 
 	No function changes its input or throws on bad data; results share no table with the input.
-	Codes: malformed-record, unsupported-version, bad-rules, bad-batch, bad-op, bad-id, duplicate-id,
+	Codes: malformed-record, unsupported-version, bad-rules, bad-limit, bad-batch, bad-op, bad-id, duplicate-id,
 	unknown-instance, bad-item, bad-quantity, bad-secured, bad-location, bad-position, bad-slot,
 	bad-attributes, equipped, not-equipped, same-instance, item-mismatch, secured-mismatch, unique-instance,
 	slot-taken, too-many-entries, quantity-overflow, record-too-large, revision-overflow, internal-error,
@@ -61,6 +67,14 @@ ItemLedger.SCHEMA_VERSION = 1
 ItemLedger.MAX_ENTRIES = 1024
 -- One transaction may carry 16 delta lines per participant; 16 operations never touch more items.
 ItemLedger.MAX_OPS = 16
+-- The most a caller may ask for with `maxOps`: live changes that are not journaled, for example a rebuild
+-- of a full 10 x 6 grid (60 entries out, 60 in).
+ItemLedger.LIVE_MAX_OPS = 256
+-- The most the system itself may ask for: a whole stash that arrives or leaves in one step (every entry out and
+-- every entry in). Only the bulk half of LedgerStore uses it; no player request and no carried item goes that way.
+ItemLedger.MAX_BULK_OPS = 2 * ItemLedger.MAX_ENTRIES
+-- The most entries of a stash. The rest is always free for the carried grid (60 cells) and the worn slots.
+ItemLedger.STASH_MAX_ENTRIES = ItemLedger.MAX_ENTRIES - 128
 ItemLedger.MAX_ID_LENGTH = 64
 ItemLedger.MAX_COUNT = 1000000000
 ItemLedger.MAX_REVISION = 2 ^ 52
@@ -220,6 +234,8 @@ local function attributesValid(attributes: any): boolean
 	end
 	return visit(attributes, false)
 end
+
+ItemLedger.attributesValid = attributesValid
 
 -- Reads where something goes from an operation or a stored entry. `rotated` defaults to false.
 local function readPlace(source: any): any
@@ -453,7 +469,8 @@ end
 
 -- Operations --------------------------------------------------------------------------------------
 
--- `state`: byId (working entries), used (every id seen), order (ids, new ones last), changed (ids whose
+-- `state`: byId (working entries), used (every id seen), order (ids, new ones last; an id that went to the end is
+-- in it twice), last (id -> the index in order that counts), changed (ids whose
 -- stack rule must hold at the end), touched (locations that received something).
 local function find(state: any, id: any): any
 	if not isId(id) then
@@ -466,18 +483,26 @@ local function find(state: any, id: any): any
 	return entry
 end
 
+local function goLast(state: any, id: string)
+	table.insert(state.order, id)
+	state.last[id] = #state.order
+end
+
 local function addNew(state: any, entry: any)
 	if state.used[entry.instanceId] then
 		refuse("duplicate-id")
 	end
 	state.used[entry.instanceId] = true
 	state.byId[entry.instanceId] = entry
-	table.insert(state.order, entry.instanceId)
+	goLast(state, entry.instanceId)
 	state.changed[entry.instanceId] = true
 	state.touched[entry.location] = true
 end
 
 local function place(state: any, entry: any, target: any)
+	if target.location == "stash" and entry.location ~= "stash" then
+		goLast(state, entry.instanceId)
+	end
 	setPlace(entry, target)
 	state.touched[target.location] = true
 end
@@ -602,24 +627,28 @@ function ItemLedger.check(record: any, rules: any): any
 	end)
 end
 
-function ItemLedger.apply(record: any, batch: any, rules: any): any
+function ItemLedger.apply(record: any, batch: any, rules: any, maxOps: number?): any
 	local opIndex: number? = nil
 	local result = guarded(function(): any
 		checkRules(rules)
+		if maxOps ~= nil and not isInt(maxOps, 1, ItemLedger.MAX_BULK_OPS) then
+			refuse("bad-limit")
+		end
 		local before, countsBefore = readRecord(record)
 		if before.revision >= ItemLedger.MAX_REVISION then
 			refuse("revision-overflow")
 		end
-		local n = listLength(batch, ItemLedger.MAX_OPS)
+		local n = listLength(batch, maxOps or ItemLedger.MAX_OPS)
 		if n == nil or n == 0 then
 			refuse("bad-batch")
 		end
 
-		local state: any = { byId = {}, used = {}, order = {}, changed = {}, touched = {} }
+		local state: any = { byId = {}, used = {}, order = {}, last = {}, changed = {}, touched = {} }
 		for i, entry in ipairs(before.entries) do
 			state.byId[entry.instanceId] = copyEntry(entry)
 			state.used[entry.instanceId] = true
 			state.order[i] = entry.instanceId
+			state.last[entry.instanceId] = i
 		end
 		for i = 1, n :: number do
 			opIndex = i
@@ -633,9 +662,9 @@ function ItemLedger.apply(record: any, batch: any, rules: any): any
 		opIndex = nil
 
 		local entries: { any } = {}
-		for _, id in ipairs(state.order) do
+		for i, id in ipairs(state.order) do
 			local entry = state.byId[id]
-			if entry ~= nil then
+			if entry ~= nil and state.last[id] == i then
 				table.insert(entries, entry)
 			end
 		end
@@ -832,6 +861,38 @@ function ItemLedger.makeRules(deps: any): any
 	end
 
 	return rules
+end
+
+--[[ The rules of the bulk half of LedgerStore, for a whole stash that arrives or leaves. `rules` = makeRules(...),
+	`defs` = its defs. Only the stash may receive something. An arrival must always find a place, so a stack may be
+	larger than its item allows (what a stash cannot hold in stacks of the right size stays in one oversized stack)
+	and an item without a size or stack limit is accepted: it lies in the stash until a grid can take it. The gate
+	never grows such a stack; it only takes units out of it. ]]
+function ItemLedger.makeStashRules(rules: any, defs: (itemId: string) -> any): any
+	checkRules(rules)
+	assert(type(defs) == "function", "defs required")
+	return {
+		entry = function(entry: any): (boolean, string?)
+			if defs(entry.itemId) == nil then
+				return false, "unknown-item"
+			elseif entry.attributes ~= nil then
+				return rules.entry(entry)
+			end
+			return true
+		end,
+		merge = function(from: any): any
+			return from.quantity
+		end,
+		container = function(location: string, entries: { any }, before: number?): (boolean, string?)
+			if location ~= "stash" then
+				return false, "not-stash"
+			end
+			return rules.container(location, entries, before)
+		end,
+		slots = function(): (boolean, string?)
+			return false, "not-stash"
+		end,
+	}
 end
 
 return ItemLedger

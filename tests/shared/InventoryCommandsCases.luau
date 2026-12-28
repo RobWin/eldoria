@@ -211,8 +211,8 @@ local function wornEnv(s: any, overrides: any?): any
 		return true
 	end
 	equip = s.equip.new({
-		grants = w.grants,
 		gate = w.gate,
+		commit = w.inv.commitPlanned,
 		defs = s.items,
 		equipmentCore = s.equipCore.create(nil),
 		isLoaded = yes,
@@ -1442,7 +1442,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "S2b-2b equip code mapping, raise, missing deps and limbo spill",
+		name = "S2b-2b equip code mapping, raise and missing deps",
 		run = function(s)
 			for code, want in
 				{
@@ -1456,7 +1456,7 @@ local cases: { Case } = {
 			do
 				local w = env(s, {
 					unequip = function()
-						return false, if code == "" then 5 else code, {}
+						return false, if code == "" then 5 else code
 					end,
 				})
 				w.send({ op = "unequip", slot = "head", rev = w.rev() })
@@ -1477,22 +1477,6 @@ local cases: { Case } = {
 			w3.send({ op = "unequip", slot = "head", rev = w3.rev() })
 			expectReject(w3, "unavailable", "missing unequip")
 			expect(w3.resyncs == 2, "missing deps still resync")
-			local w4 = env(s, {
-				equip = function()
-					return false, "unavailable", { IronHelm = 1, [5] = 2 }
-				end,
-			})
-			w4.send({ op = "equip", id = "c1", rev = w4.rev() })
-			expectReject(w4, "unavailable", "limbo")
-			expect(#w4.spills == 1 and w4.spills[1].IronHelm == 1, "limbo spilled")
-			expect(w4.spills[1][5] == nil, "malformed limbo entry not spilled")
-			local w5 = env(s, {
-				equip = function()
-					return true, nil, {}
-				end,
-			})
-			w5.send({ op = "equip", id = "c1", rev = w5.rev() })
-			expect(#w5.spills == 0, "empty limbo not spilled")
 		end,
 	},
 	{
@@ -1528,7 +1512,8 @@ local cases: { Case } = {
 			-- 9: the look choice of EldoriaRaceSystem (#338).
 			-- 10: the Studio-only test shop RemoteFunction (EldoriaDevShop; no remote outside Studio).
 			-- 11: the Studio-only weapon picker (TestPickerCases).
-			expect(remotes == 11, "remote count stays 11, got " .. remotes)
+			-- 12: the tutorial switch (TutorialSetting, TutorialCases).
+			expect(remotes == 12, "remote count stays 12, got " .. remotes)
 			expect(count(port, "Port.add(") == 2, "Port.add( exactly twice")
 			local _, subs = string.gsub(port, 'on%("inventory:changed"', "")
 			expect(subs == 1, "one inventory:changed subscription")
@@ -1546,14 +1531,14 @@ local cases: { Case } = {
 			expect(string.find(cmds, "SurvivorCorePort.unequip(p, slot)", 1, true), "unequip wired")
 			local forget = slice(port, "function Port.forget(player)", "\nend\n")
 			local eqAt = string.find(forget, "equipment.forget", 1, true)
-			local ledAt = string.find(forget, "ledgers[player] = nil", 1, true)
-			expect(eqAt and ledAt and eqAt < ledAt, "Port.forget forgets equipment first")
+			local ledAt = string.find(forget, "store.forget(player)", 1, true)
+			expect(eqAt and ledAt and ledAt < eqAt, "Port.forget drops the record, then tells the display")
 			local snap = slice(port, "function Port.gridSnapshot(", "\nend\n")
 			expect(string.find(snap, "pcall(equipment.view, player)", 1, true), "snapshot view under pcall")
 			local body = slice(port, "local function replaceBody(", "\nend\n")
 			local recAt = string.find(body, "equipment.reconcileReplace", 1, true)
-			local setAt = string.find(body, "ledgers[player] =", 1, true)
-			expect(recAt and setAt and recAt < setAt, "reconcile before the ledger is set")
+			local setAt = string.find(body, "loadRests[player] =", 1, true)
+			expect(recAt and setAt and recAt < setAt, "reconcile before the load is finished")
 			expect(string.find(body, 'reason = "equipped"', 1, true), "reason equipped")
 			local death = slice(port, "function Port.drainForDeath(", "\nend\n")
 			expect(

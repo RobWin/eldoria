@@ -1,0 +1,41 @@
+{
+  "id": "env-crown-prop-barrel-rack",
+  "summary": "Crown barrel rack: two-tier warm-wood rack with four tall corner posts, side beams and front and back rails at two levels, holding two bigger barrels on the top tier and two smaller ones below, lying with their lighter lids to the front.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "barrel",
+    "crown",
+    "furniture",
+    "interior",
+    "prop",
+    "rack",
+    "storage",
+    "toy",
+    "village"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "128970423981262",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat floor indoors against a wall (cellar, inn, store room)",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-crown-prop-barrel",
+      "env-crown-prop-shelf"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-barrel-rack.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Uploaded 2026-12-28 by the owner account 12232298137 (Model id 128970423981262, moderation Approved). Placed 2026-12-28 in the Vier Reiche draft (place 76842038277632, v161, not published), village_muehlfurt.Props, as p081: at the town house b32_env-crown-townhouse, house-local (x, z) = (13.5, -10), yaw 90 (Studio coordinates relative to the house pivot, door side +Z). No approval of the design is recorded. In the place: MeshPart.Color white; collision is hand-set invisible stand-in Parts (a box stand-in) in a Collision folder, not the spec collision proxies (the uploaded asset has no collision). Checked on screenshots from the Studio edit view; no walk test in Vier Reiche. Not published. Build record: Review 2026-12-27: the building agent opened the front and three-quarter renders and the compare image with the sheet drawing, the orchestrating session opened the side and rear renders (no defect found). Differs from the sheet: flat shading with chamfers instead of painted soft shapes and no wood grain; the barrels are plain faceted staves with a recessed lid and no carved ends, the posts are slimmer-looking in the sheet and the rack is slightly narrower than drawn.",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v161, not published), village_muehlfurt.Props",
+    "date": "2026-12-28",
+    "evidence": "Placed as p081 in village_muehlfurt.Props, at the town house b32_env-crown-townhouse, house-local (x, z) = (13.5, -10), yaw 90. Checked on screenshots from the Studio edit view; no walk test in Vier Reiche; collision is hand-set invisible stand-in Parts in a Collision folder."
+  }
+}

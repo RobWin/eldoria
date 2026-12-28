@@ -1,0 +1,99 @@
+{
+  "id": "env-crown-prop-hay-bales",
+  "category": "environment",
+  "description": "Crown hay bales: four squarish bright yellow straw bales in two layers (two large ones below, two smaller ones on top) with soft corners and the bindings as shallow grooves in the same hue.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
+  "dimensions": [
+    5.7,
+    3.6,
+    3.4
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the footprint on the floor (x = y = 0, z = 0 is the lowest point); front = -Y in Blender (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF): long side of the two-layer stack, two large bales below and two smaller ones on top; no functional front; static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "hay-bales",
+      "role": "prop",
+      "triangles": 1472,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        5.7,
+        3.6,
+        3.4
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-prop-hay-bales-collision.glb",
+    "proxies": [
+      {
+        "name": "COL lower-layer",
+        "module": "hay-bales",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL upper-layer",
+        "module": "hay-bales",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "two Box proxies, one per layer (lower 5.7 x 3.6, upper 3.4 x 2.85 studs, 1.7 high each); the grooves and rounded corners are filled"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-prop-hay-bales.blend",
+  "generator": "tools/gen/crown_props.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - uploaded 2026-12-28 and placed in the Vier Reiche draft (v161, not published); no approval of the design is recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.",
+  "subcategory": "prop",
+  "realm": "human",
+  "targetSizeStuds": [
+    5.7,
+    3.6,
+    3.4
+  ],
+  "colour": {
+    "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "cp straw",
+      "cp straw dark",
+      "cp straw light"
+    ],
+    "studioStatus": "uploaded 2026-12-28 (Model 108794627691496); placed in the Vier Reiche draft v161 (not published); in Studio the vertex colour imports grey: set MeshPart.Color to white; no collision in the uploaded asset (placed with hand-set invisible stand-in collision Parts, not the spec collision proxies)"
+  },
+  "exportVertexColor": true,
+  "group": "props",
+  "reviewStatus": "uploaded 2026-12-28, placed in the Vier Reiche draft v161 (not published), checked on screenshots from the Studio edit view, no walk test in Vier Reiche; build review: reshaped and renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)"
+}

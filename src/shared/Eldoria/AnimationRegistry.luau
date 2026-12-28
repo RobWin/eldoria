@@ -32,6 +32,10 @@ AnimationRegistry.HARVEST_SEQ_ATTRIBUTE = "EldoriaHarvestSeq"
 AnimationRegistry.HARVEST_FALLBACK = "harvest.gather"
 AnimationRegistry.HARVEST_PRIORITY = 80 -- over the movement poses (50), under melee, bow and throw (100)
 AnimationRegistry.MOVEMENT_PRIORITY = 35 -- lowest layer (MovementClips.ORDER), under the race guard (40)
+AnimationRegistry.COMBAT_PRIORITY = 100 -- the melee layer; MeleeAnimator plays combat.* through CombatClips
+-- PROVISIONAL: the shield clips are full-body (UAL2), so at the melee layer they would override the whole pose. Real
+-- value and a left-arm-only mask are decided when the shield playback is wired in; nothing plays them yet.
+AnimationRegistry.SHIELD_PRIORITY = 90
 -- Server hits come every ~0.45 s but clips are longer. A cue with a DIFFERENT harvest id restarts at once; a cue with
 -- the SAME id is ignored until the running clip reached this fraction of its duration (then it restarts).
 AnimationRegistry.RESTART_FRACTION = 0.9
@@ -143,6 +147,56 @@ local entries: { [string]: Entry } = {
 		markers = { "End" },
 		category = "movement",
 		weaponType = nil,
+	},
+	["combat.chop"] = {
+		id = "combat.chop",
+		clip = "CombatChop",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.COMBAT_PRIORITY,
+		loop = false,
+		markers = { "TrailOn", "Hit", "TrailOff", "End" },
+		category = "combat",
+		weaponType = "sword",
+	},
+	["combat.sliceDiagonal"] = {
+		id = "combat.sliceDiagonal",
+		clip = "CombatSliceDiagonal",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.COMBAT_PRIORITY,
+		loop = false,
+		markers = { "TrailOn", "Hit", "TrailOff", "End" },
+		category = "combat",
+		weaponType = "sword",
+	},
+	["combat.sliceHorizontal"] = {
+		id = "combat.sliceHorizontal",
+		clip = "CombatSliceHorizontal",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.COMBAT_PRIORITY,
+		loop = false,
+		markers = { "TrailOn", "Hit", "TrailOff", "End" },
+		category = "combat",
+		weaponType = "sword",
+	},
+	["shield.idle"] = {
+		id = "shield.idle",
+		clip = "ShieldIdle",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.SHIELD_PRIORITY,
+		loop = true,
+		markers = { "End" },
+		category = "shield",
+		weaponType = "shield",
+	},
+	["shield.hit"] = {
+		id = "shield.hit",
+		clip = "ShieldHit",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.SHIELD_PRIORITY,
+		loop = false,
+		markers = { "End" },
+		category = "shield",
+		weaponType = "shield",
 	},
 }
 

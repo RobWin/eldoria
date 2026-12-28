@@ -1,0 +1,25 @@
+{
+  "id": "env-toyorc-obsidian-shards",
+  "summary": "Crooked black-violet obsidian blades fanning out of a ring of basalt rubble.",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "landscape",
+    "obsidian",
+    "orc",
+    "rock",
+    "spikes",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash or rock ground",
+    "maxSlopeDeg": 20,
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-obsidian-shards.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-ashlands-obsidian-shards (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
+}

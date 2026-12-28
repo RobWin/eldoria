@@ -121,6 +121,17 @@ local function resolveRemovals(raceId, pieceName, folderName, replaces)
 	return names, unknown
 end
 
+-- Uploaded comic-style Human figure for the race-selection screen only. The folder exists at once, the asset loads in
+-- the background; never stops this script.
+do
+	local ok, err = pcall(function()
+		require(script.Parent.PreviewFigurePublisher).start()
+	end)
+	if not ok then
+		warn("[Eldoria] preview figures not started: " .. tostring(err))
+	end
+end
+
 -- Replicate the outfit templates of all races so the race-selection preview can
 -- show them. Each set has its own pcall; never stops the script (persistence
 -- bridges are created further down).
@@ -721,7 +732,7 @@ local function awaitFigures(life)
 	end
 	life.figureWait = true
 	task.spawn(function()
-		FigureLibrary.awaitSettled()
+		FigureLibrary.awaitLibrarySettled()
 		if lives[life.player] == life then
 			life.again = true
 			runQueue(life)

@@ -484,6 +484,11 @@ function RobloxFakes.newEnvironment(
 		ReplicatedStorage = replicatedStorage,
 		CollectionService = collectionService,
 		ServerStorage = serverStorage,
+		HttpService = {
+			GenerateGUID = function(): string
+				return "00000000-1111-2222-3333-444444444444"
+			end,
+		},
 	}
 	local game: any = {}
 	function game.GetService(_self: any, name: string): any

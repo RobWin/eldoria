@@ -641,6 +641,7 @@ local cases: { Case } = {
 				TextButton = true,
 				UICorner = true,
 				UIGradient = true, -- slice 3a: figure backdrop fill and vignette edges (no enum needed: Rotation is a number)
+				UIScale = true, -- small screens: fitted into the view (UiLayout.fitScale)
 			}
 			local enums = {
 				Font = true,
@@ -652,8 +653,8 @@ local cases: { Case } = {
 				"no stroke anywhere in the panel (cell rings come from kit.styleCell)"
 			)
 			expect(
-				not has("ImageLabel") and not has("UIScale") and not has("ViewportFrame"),
-				"no image, no UIScale, no portrait code inside the panel"
+				not has("ImageLabel") and not has("ViewportFrame"),
+				"no image, no portrait code inside the panel"
 			)
 			expect(
 				has("UiLayout.characterWindowLayout(") and has("layout.w") and has("layout.h"),

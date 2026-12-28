@@ -1,0 +1,27 @@
+{
+  "id": "toy-human-v1",
+  "summary": null,
+  "category": "character-body",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "concept",
+    "toy-style",
+    "blocky",
+    "chunky",
+    "male",
+    "r15",
+    "knight",
+    "sword",
+    "plate-armour",
+    "lion"
+  ],
+  "ids": [],
+  "usage": {
+    "characters": [
+      "Toy-brick style knight (concept)"
+    ]
+  },
+  "notes": "Own work, procedural (tools/gen/characters/toy_build.py); no third-party mesh or texture. Rebuilt on 2026-12-26 after the owner's own game title art (boxy head, tiny face, steel pauldrons with gold rims, blue scarf, lion tabard, broad sword); head, wig, face and fists reworked the same day after owner feedback and the owner's own character design sheets (evenly rounded block head, solid leaf-clump wig, smooth fists without finger segments, slimmer scarf, warmer colours); one owner-supplied screenshot of someone else's 3D figure was looked at for the general toy look only. The title art and the design sheets are not in this repository (they are kept outside it, in the owner's design folder), and neither is the screenshot of someone else's 3D figure. Nothing was traced or projected. Collision: none defined (visual parts only). Front -Y in Blender, each part's origin is the R15 part centre; the sword Weapon_LionSword is a separate mesh. Vertex colours are sRGB numbers in a float attribute; the satin gloss is a render material and has to come from the MeshPart material in Roblox. Generator QA (triangles, normals, colours, joint reach, non-manifold edges) and assets prepare ran. Front, three-quarter, side, rear, bent-pose, empty-hand, fist, top and face renders were looked at by the building agent (Claude) only; no human review of this version. Not uploaded, not imported into Studio, not placed, not walk-tested."
+}

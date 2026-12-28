@@ -19,9 +19,11 @@
 -- - Outside the keyframe range the first/last pose is held (clamped). First and last keyframes are the
 --   neutral pose, so t <= 0 and t >= stepDuration return the neutral pose.
 
+local CombatClips = require(script.Parent.CombatClips)
 local DirectionalPoseData = require(script.Parent.DirectionalPoseData)
 local MeleePoseData = require(script.Parent.MeleePoseData)
 local PoseSample = require(script.Parent.PoseSample)
+local RaceMotion = require(script.Parent.RaceMotion)
 local RaceSwordPoses = require(script.Parent.RaceSwordPoses)
 local SpellPoseData = require(script.Parent.SpellPoseData)
 
@@ -44,6 +46,9 @@ MeleePoseDriver.ease = PoseSample.ease
 MeleePoseDriver.SHIELD = "shield"
 -- The Orc's own directional clips with a shield (OrcSwordPoses). They own the whole body: MeleePoseDriver.ownsBody.
 MeleePoseDriver.ORC_SHIELD = "orcShield"
+-- The converted library cuts of the sword combo (CombatClips), only while the Workspace attribute LIBRARY_SWITCH is true.
+MeleePoseDriver.LIBRARY = "library"
+MeleePoseDriver.LIBRARY_SWITCH = CombatClips.SWITCH_ATTRIBUTE
 MeleePoseDriver.OWN_FROM = 0.15 -- such a clip takes over the left arm and the legs between these times ...
 MeleePoseDriver.OWN_FULL = 0.3 -- ... and gives them back between its TrailOff and End markers
 
@@ -62,6 +67,8 @@ local function animation(weaponType: string?, stepIndex: number?, variant: strin
 	local data = nil
 	if variant == MeleePoseDriver.SHIELD then
 		data = shieldAnimation(weaponType, stepIndex)
+	elseif variant == MeleePoseDriver.LIBRARY then
+		data = CombatClips.get(weaponType, stepIndex)
 	elseif weaponType == DirectionalPoseData.WEAPON_TYPE then
 		local entry = RaceSwordPoses.byVariant(variant)
 		data = entry and entry.shieldClips and entry.shieldClips[stepIndex]
@@ -100,6 +107,12 @@ function MeleePoseDriver.variant(
 	return if shieldAnimation(weaponType, stepIndex) then MeleePoseDriver.SHIELD else nil
 end
 
+-- LIBRARY when the step has a converted library clip, else nil. The caller asks only with the switch on, standing upright and
+-- without another variant.
+function MeleePoseDriver.libraryVariant(weaponType: string?, stepIndex: number?): string?
+	return if CombatClips.get(weaponType, stepIndex) then MeleePoseDriver.LIBRARY else nil
+end
+
 -- Whether the clip also owns the left arm, the legs and the pelvis, over the stance and the shield arm.
 function MeleePoseDriver.ownsBody(weaponType: string?, stepIndex: number?, variant: string?): boolean
 	local data = animation(weaponType, stepIndex, variant)
@@ -128,6 +141,9 @@ function MeleePoseDriver.poseRev(weaponType: string?, variant: string?): number
 	end
 	if weaponType == SpellPoseData.WEAPON_TYPE then
 		return SpellPoseData.POSE_REV
+	end
+	if variant == MeleePoseDriver.LIBRARY and weaponType == CombatClips.WEAPON_TYPE then
+		return CombatClips.REV
 	end
 	return if directional then DirectionalPoseData.POSE_REV else MeleePoseDriver.POSE_REV
 end
@@ -199,19 +215,65 @@ function MeleePoseDriver.swingSide(weaponType: string?, stepIndex: number?, vari
 	return 1
 end
 
+-- Race sweep of the weapon arm: only the plain clips of the one-handed sword, spear, hammer and dagger are scaled (not the
+-- two-handed ones, the staff, the directional sword, a shield, library or race clip). Not the axe: its tuned strike sits at
+-- the limits of the offline gates on both sides (lowest point 0.057 above the ground, handle roll 45.6 deg per frame).
+MeleePoseDriver.SWEEP_PART = "RightUpperArm"
+MeleePoseDriver.SWEEP_BOUNDS = { 0.85, 1.15 }
+local SWEEP_TYPES = { sword = true, spear = true, hammer = true, dagger = true }
+
+-- Scale of the rotation of the weapon arm's keys around the neutral pose for a race: its combat.swingAmplitudeMult clamped
+-- to SWEEP_BOUNDS; exactly 1 for Human, unknown races, a variant clip and every other weapon type. Pure.
+function MeleePoseDriver.sweep(raceId: any, weaponType: string?, variant: string?): number
+	if variant ~= nil or type(weaponType) ~= "string" or SWEEP_TYPES[weaponType] ~= true then
+		return 1
+	end
+	local scale = RaceMotion.getProfile(raceId).combat.swingAmplitudeMult
+	return math.clamp(
+		PoseSample.finite(scale),
+		MeleePoseDriver.SWEEP_BOUNDS[1],
+		MeleePoseDriver.SWEEP_BOUNDS[2]
+	)
+end
+
+local function scaledPose(pose: Pose, scale: number): Pose
+	return {
+		rx = pose.rx * scale,
+		ry = pose.ry * scale,
+		rz = pose.rz * scale,
+		x = pose.x,
+		y = pose.y,
+		z = pose.z,
+	}
+end
+
 -- Samples every part of one swing at `elapsed` seconds after its start. Sorted by part name; empty list
--- for a weapon/step without pose data.
+-- for a weapon/step without pose data. sweep (default 1 = the tuned clip): scale of the RightUpperArm key rotations (not
+-- of a neutral end), see MeleePoseDriver.sweep.
 function MeleePoseDriver.evaluate(
 	weaponType: string?,
 	stepIndex: number?,
 	elapsed: number,
-	variant: string?
+	variant: string?,
+	sweep: number?
 ): { Sample }
 	local data = animation(weaponType, stepIndex, variant)
 	if not data then
 		return {}
 	end
-	return PoseSample.keyframes(data.keyframes, MeleePoseData.partsUsed(data), elapsed)
+	local samples = PoseSample.keyframes(data.keyframes, MeleePoseData.partsUsed(data), elapsed)
+	if sweep ~= nil and sweep ~= 1 and sweep == sweep then
+		for index, sample in ipairs(samples) do
+			if sample.part == MeleePoseDriver.SWEEP_PART then
+				local from = if sample.fromNeutral then sample.from else scaledPose(sample.from, sweep)
+				local to = if sample.toNeutral then sample.to else scaledPose(sample.to, sweep)
+				local scaled = PoseSample.make(sample.part, from, to, sample.alpha)
+				scaled.fromNeutral, scaled.toNeutral = sample.fromNeutral, sample.toNeutral
+				samples[index] = scaled
+			end
+		end
+	end
+	return samples
 end
 
 return MeleePoseDriver

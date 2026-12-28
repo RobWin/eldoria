@@ -3,6 +3,7 @@
 -- Subject: { sessionModule, settlement, hideout, plots, gridInventory, getItem }.
 type Case = { name: string, run: (any) -> () }
 
+local StashPort = require("./StashPortFixture")
 local PLAYER = "player-1"
 
 local function eq(got: any, want: any, message: string)
@@ -21,11 +22,11 @@ local function world(ctx: any, candidates: { any }?, settlement: any?): any
 		events = {},
 	}
 	w.plots = ctx.plots.new(candidates or { { id = "plotA", size = 120 } })
-	local port = {
-		projection = function()
-			return table.clone(w.inv)
+	w.chest = StashPort.new({
+		inventory = function()
+			return w.inv
 		end,
-		remove = function(_, id: string, n: number)
+		take = function(_, id: string, n: number)
 			w.removes = (w.removes or 0) + 1
 			if w.onRemove then
 				return w.onRemove(id, n, w.removes)
@@ -33,13 +34,17 @@ local function world(ctx: any, candidates: { any }?, settlement: any?): any
 			w.inv[id] = (w.inv[id] or 0) - n
 			return true
 		end,
-		grant = function(_, id: string, n: number)
-			if w.onGrant then
-				return w.onGrant(id, n), nil
-			end
+		give = function(_, id: string, n: number)
 			w.inv[id] = (w.inv[id] or 0) + n
 			return true, nil
 		end,
+	})
+	local port = {
+		projection = function()
+			return table.clone(w.inv)
+		end,
+		stash = w.chest.port,
+		pay = w.chest.pay,
 		isLoaded = function()
 			return true
 		end,
@@ -191,7 +196,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "price: a removal that falls short gives everything back and frees the new plot",
+		name = "price: a price that cannot be paid as a whole costs nothing and frees the new plot",
 		run = function(ctx)
 			local w = world(ctx)
 			w.inv = { Wood = 6, Stone = 3 }
@@ -203,7 +208,7 @@ local cases: { Case } = {
 			local result = w.buy("campfire")
 			eq(result.code, "purchase-failed", "code")
 			eq(result.ok, false, "ok")
-			eq(stateOf(w), before, "refunded, no stage, no plot")
+			eq(stateOf(w), before, "nothing paid, no stage, no plot")
 			eq(w.plots.freeCount(), 1, "the plot is free again")
 			eq(#w.events, 0, "nothing announced")
 			eq(#w.warnings, 0, "nothing lost")
@@ -212,7 +217,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "price: a stage that cannot be applied gives everything back; an own plot stays, a new one is freed",
+		name = "price: a stage that cannot be applied costs nothing; an own plot stays, a new one is freed",
 		run = function(ctx)
 			local settlement = table.clone(ctx.settlement)
 			local w = world(ctx, nil, settlement)
@@ -221,7 +226,7 @@ local cases: { Case } = {
 			end
 			local before = stateOf(w)
 			eq(w.buy("campfire").code, "purchase-failed", "first stage")
-			eq(stateOf(w), before, "refunded, no stage, no plot")
+			eq(stateOf(w), before, "nothing paid, no stage, no plot")
 			settlement.gridCapacity = ctx.settlement.gridCapacity
 			assert(w.buy("campfire").ok, "works again")
 			settlement.gridCapacity = function()
@@ -229,30 +234,10 @@ local cases: { Case } = {
 			end
 			before = stateOf(w)
 			eq(w.buy("tent").code, "purchase-failed", "second stage")
-			eq(stateOf(w), before, "refunded, campfire and plot stay")
+			eq(stateOf(w), before, "nothing paid, campfire and plot stay")
 			eq(w.plots.plotOf(42), "plotA", "own plot kept")
+			eq(w.chest.pays, 1, "the price is only taken once the stage is complete")
 			eq(#w.warnings, 2, "both failures are logged")
-		end,
-	},
-	{
-		name = "price: materials that cannot be given back are named, the stage does not rise",
-		run = function(ctx)
-			local w = world(ctx)
-			w.inv = { Wood = 6, Stone = 3 }
-			w.onRemove = function(id: string, n: number, call: number)
-				if call == 1 then
-					w.inv[id] -= n
-				end
-				return true
-			end
-			w.onGrant = function()
-				return true -- claims success, nothing arrived
-			end
-			local result = w.buy("campfire")
-			eq(result.code, "materials-lost", "code")
-			eq(result.lost[1].itemId .. result.lost[1].count, "Stone3", "named")
-			eq(w.session.view(PLAYER).hideout.stage, "none", "no stage")
-			eq(w.plots.plotOf(42), nil, "no plot")
 		end,
 	},
 	{
@@ -410,9 +395,11 @@ local cases: { Case } = {
 		name = "arrival: the stage applies before the stash import (also when refused), the higher stage wins, bad ones drop",
 		run = function(ctx)
 			local w = world(ctx)
-			-- A stash entry with an unknown item is refused as a whole: the items are lost, the stage is not.
+			-- An unknown item can never be stored: it is reported and left out, the stage is not.
 			assert(w.session.import(PLAYER, { Ghost = 3 }, "a1", { stage = "tent" }), "queued")
-			eq(w.session.view(PLAYER).hideout.stage, "tent", "applied although the import was refused")
+			eq(w.session.view(PLAYER).hideout.stage, "tent", "applied although nothing could be stored")
+			eq(#w.warnings, 1, "the lost items are named")
+			assert(string.find(w.warnings[1], "3x Ghost", 1, true), w.warnings[1])
 			eq(w.session.view(PLAYER).capacity, 240, "capacity with it")
 			eq(w.plots.plotOf(42), "plotA", "plot re-reserved on arrival")
 			assert(w.session.import(PLAYER, { Wood = 7 }, "a2", { stage = "campfire" }), "late, lower")

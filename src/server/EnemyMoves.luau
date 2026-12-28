@@ -12,6 +12,10 @@
 	tell      seconds of standing still before a dash
 	feint     starts a blow, breaks it off, then makes a real one with its own full wind-up
 
+	A combo is a list of moves that may follow a blow, each with its own wind-up and at least MIN_RECOVER seconds after
+	the one before. One turn has at most MAX_BLOWS blows, the first one included, and at most MAX_TURN_DAMAGE as the sum
+	of their factors.
+
 	Fairness (tested): every blow is visible for at least MIN_WARNING seconds and leaves the enemy open afterwards.
 ]]
 
@@ -29,10 +33,14 @@ export type Move = {
 	feint: number?,
 }
 
+export type Combo = { weight: number, moves: { string } }
+
 local EnemyMoves = {}
 
 EnemyMoves.MIN_WARNING = 0.3
 EnemyMoves.MIN_RECOVER = 0.35
+EnemyMoves.MAX_BLOWS = 3
+EnemyMoves.MAX_TURN_DAMAGE = 2.5
 
 EnemyMoves.byId = {
 	strike = { id = "strike", damage = 1, recover = 0.7, from = 0, to = 7 },
@@ -88,6 +96,71 @@ function EnemyMoves.pick(weights: { [string]: number }, distance: number, roll: 
 		mark -= weights[id]
 		if mark <= 0 then
 			return EnemyMoves.byId[id]
+		end
+	end
+	return nil
+end
+
+-- One of the combos by weight. `roll` is 0..1.
+function EnemyMoves.pickCombo(combos: { Combo }, roll: number): Combo?
+	local total = 0
+	for _, combo in ipairs(combos) do
+		total += combo.weight
+	end
+	local mark = math.clamp(roll, 0, 1) * total
+	for _, combo in ipairs(combos) do
+		mark -= combo.weight
+		if mark <= 0 then
+			return combo
+		end
+	end
+	return combos[#combos]
+end
+
+-- Whether one more blow fits into a turn that has had `blows` with `damage` together.
+function EnemyMoves.fitsTurn(blows: number, damage: number, move: Move): boolean
+	return blows < EnemyMoves.MAX_BLOWS and damage + move.damage <= EnemyMoves.MAX_TURN_DAMAGE + 1e-6
+end
+
+local function isWeight(value: any): boolean
+	return type(value) == "number" and value > 0 and value < math.huge
+end
+
+-- What is wrong with the moves and combos of a personality; nil = nothing.
+function EnemyMoves.problem(weights: any, combos: any): string?
+	for id, weight in pairs(weights or {}) do
+		if not EnemyMoves.byId[id] then
+			return "unknown move " .. tostring(id)
+		elseif not isWeight(weight) then
+			return "bad weight of move " .. id
+		end
+	end
+	if combos == nil then
+		return nil
+	elseif type(combos) ~= "table" or #combos == 0 then
+		return "combos without an entry"
+	end
+	for index, combo in ipairs(combos) do
+		local name = "combo " .. index
+		if type(combo) ~= "table" or not isWeight(combo.weight) then
+			return name .. ": bad weight"
+		elseif type(combo.moves) ~= "table" or #combo.moves == 0 then
+			return name .. ": no moves"
+		elseif #combo.moves > EnemyMoves.MAX_BLOWS - 1 then
+			return name .. ": too many blows"
+		end
+		local damage = 0
+		for _, id in ipairs(combo.moves) do
+			local move = EnemyMoves.byId[id]
+			if not move then
+				return name .. ": unknown move " .. tostring(id)
+			elseif move.dash or move.feint or move.from > 0 then
+				return name .. ": " .. id .. " cannot follow a blow"
+			end
+			damage += move.damage
+		end
+		if damage >= EnemyMoves.MAX_TURN_DAMAGE then
+			return name .. ": too much damage"
 		end
 	end
 	return nil

@@ -1,6 +1,7 @@
 --[[
 	Eldoria - bow client (slice 3d: input intent and presentation only).
-	Hold the left mouse button with a ranged Tool to draw, release to shoot at the screen centre. A tap shoots too, weakly
+	Hold the left mouse button (gamepad: the action "bowDraw", R2, see InputMap) with a ranged Tool to draw,
+	release to shoot at the screen centre. A tap shoots too, weakly
 	and without waiting for the server's "drawing". The client sends
 	BowDraw and BowRelease(targetPoint) and never decides a hit; vendor systems/Combat.luau does. The rules for what is
 	sent are the pure module BowIntent, the aim maths BowAim, the pose RangedPose.
@@ -9,7 +10,7 @@
 	(Studio test runs). Until all four are there this script only listens for new children and loads nothing.
 
 	A cancel (release without a target, free on the server) is sent on unequip, death, respawn, lost focus, a free
-	cursor (the rule of EldoriaMovement: Alt, a tagged panel, no mouse) and while EldoriaBlocking or
+	cursor (Alt, a tagged panel; gamepad and touch: only a tagged panel, see MouseAim.aimReady) and while EldoriaBlocking or
 	EldoriaActionLockUntil refuse attacks.
 
 	Poses go through the one CharacterJointWriter per character; its own frame drives them. LAYER_ORDER equals the melee
@@ -38,7 +39,6 @@ local DRAW_ATTRIBUTE = "EldoriaBowDrawStart"
 local RACE_ATTRIBUTE = "RaceId"
 local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil"
 local BLOCKING_ATTRIBUTE = "EldoriaBlocking"
-local CURSOR_TAG = "EldoriaCursorPanel"
 local LAYER_ORDER = 100
 local CAMERA_OFFSET = Vector3.new(2, 0.5, 0) -- over the right shoulder; value of the vendor CombatInput
 local NOCKED_REACH = 10 -- studs from the start of another player's shot to the arrow on the string it is taken for
@@ -70,7 +70,6 @@ local function outOfAmmo(ammoId)
 end
 
 local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
-	local CollectionService = game:GetService("CollectionService")
 	local Players = game:GetService("Players")
 	local RunService = game:GetService("RunService")
 	local UserInputService = game:GetService("UserInputService")
@@ -81,7 +80,6 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	local BowIK = require(Eldoria:WaitForChild("BowIK"))
 	local BowIntent = require(Eldoria:WaitForChild("BowIntent"))
 	local ItemData = require(Eldoria:WaitForChild("ItemData"))
-	local MouseAim = require(Eldoria:WaitForChild("MouseAim"))
 	local MovementPose = require(Eldoria:WaitForChild("MovementPose"))
 	local PoseSample = require(Eldoria:WaitForChild("PoseSample"))
 	local RangedPose = require(Eldoria:WaitForChild("RangedPose"))
@@ -91,6 +89,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	local BowAmmo = require(script.Parent:WaitForChild("BowAmmo"))
 	local BowArrowView = require(script.Parent:WaitForChild("BowArrowView"))
 	local BowStringView = require(script.Parent:WaitForChild("BowStringView"))
+	local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 	local CharacterJointWriter = require(script.Parent:WaitForChild("CharacterJointWriter"))
 	local ShotLead = require(script.Parent:WaitForChild("ShotLead"))
 	local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
@@ -442,25 +441,6 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		end
 	end
 
-	-- The cursor-unlock rule of EldoriaMovement: with a free cursor the mouse belongs to the UI.
-	local function cursorLocked()
-		local last = UserInputService:GetLastInputType()
-		local usesMouse = last ~= Enum.UserInputType.Touch
-			and not string.find(last.Name, "Gamepad", 1, true)
-			and UserInputService.MouseEnabled
-		local flags = {}
-		for _, instance in ipairs(CollectionService:GetTagged(CURSOR_TAG)) do
-			if instance:IsA("GuiObject") then
-				table.insert(flags, instance.Visible)
-			end
-		end
-		return MouseAim.shouldLockCursor(
-			usesMouse,
-			UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt),
-			MouseAim.anyVisible(flags)
-		)
-	end
-
 	local function eligible()
 		local character, tool = current.character, current.tool
 		if not tool or tool.Parent ~= character or not livingHumanoid(character) then
@@ -473,7 +453,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		then
 			return false -- mirror of the server's attack gate
 		end
-		return cursorLocked()
+		return EldoriaInput.aimReady()
 	end
 
 	-- World point under the screen centre, or nil when it cannot be computed (the server then ends the draw for free).
@@ -658,23 +638,35 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		refreshReticle()
 	end
 
-	UserInputService.InputBegan:Connect(function(input, gameProcessed)
-		if
-			input.UserInputType ~= Enum.UserInputType.MouseButton1
-			or gameProcessed
-			or not current.tool
-			or UserInputService:GetFocusedTextBox()
-		then
+	local function press()
+		if not current.tool or UserInputService:GetFocusedTextBox() then
 			return
 		end
 		run(BowIntent.press(intent, eligible(), os.clock()))
 		if intent.held then
 			startWatch()
 		end
+	end
+	local function lift()
+		run(BowIntent.lift(intent, eligible(), os.clock(), cooling()))
+	end
+
+	-- The mouse button is not an input action: its clicks on the UI must be told apart (gameProcessed).
+	UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 and not gameProcessed then
+			press()
+		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			run(BowIntent.lift(intent, eligible(), os.clock(), cooling()))
+			lift()
+		end
+	end)
+	EldoriaInput.on("bowDraw", press, function(interrupted)
+		if interrupted then
+			cancel() -- a menu or panel took the button: no shot
+		else
+			lift()
 		end
 	end)
 	UserInputService.WindowFocusReleased:Connect(cancel)

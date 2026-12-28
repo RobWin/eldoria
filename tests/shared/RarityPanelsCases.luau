@@ -2,10 +2,12 @@
 -- Tests for the rarity look of rolled weapons outside grid and hotbar (docs/WEAPON-ITEMS.md "Weapon condition"):
 -- UiKit.shownRarity, the character sheet with the crafting panel, the loot window behind the real grid, and the
 -- settlement chest panel. The real modules run over the real UiKit with fake Instances and services, plus source pins.
--- Lune only: nothing is rendered.
+-- The quest window (read-only) runs in the same fake client. Lune only: nothing is rendered.
 -- subject = { view, theme, layout, weaponDefs, shieldDefs, inventoryProtocol, itemData, itemIcons, raceData, gameMode, adapter,
 -- equipmentCore, equipmentView, characterStats, settlementSession, read, load }.
 type Case = { name: string, run: (any) -> () }
+
+local InputFakes = require("./InputFakes") :: any
 
 local KIT = "src/client/UiKit.luau"
 local SHEET = "src/client/EldoriaCharacterSheet.luau"
@@ -13,6 +15,9 @@ local GRID = "src/client/EldoriaInventoryGrid.luau"
 local LOOT = "src/client/EldoriaLootPanel.luau"
 local EQUIPMENT = "src/client/EldoriaEquipmentPanel.luau"
 local SETTLEMENT = "src/client/EldoriaSettlement.client.luau"
+local QUESTS = "src/client/EldoriaQuests.client.luau"
+local FRAMES = "src/client/UiFrames.luau"
+local SKIN = "src/client/UiRaceSkin.luau"
 local DAGGER = "DaggerBanditBoot"
 local SWORD = "SwordHumanArming"
 local LEGACY = "IronSword" -- not rolled, Uncommon
@@ -87,6 +92,7 @@ local SIGNALS = {
 	ChildAdded = true,
 	ChildRemoved = true,
 	DescendantAdded = true,
+	Destroying = true,
 }
 
 -- Fake Instance: properties, children by name, attributes, and signals that can be fired.
@@ -141,6 +147,7 @@ local function newInstance(className: string): any
 					or className == "TextLabel"
 					or className == "TextButton"
 					or className == "ScrollingFrame"
+					or className == "ImageLabel"
 				)
 			)
 	end
@@ -157,6 +164,15 @@ local function newInstance(className: string): any
 		return signal("attribute " .. name)
 	end
 	function methods.Destroy()
+		-- Like the engine: Destroying fires on the instance and every descendant; descendants stay parented and
+		-- keep their other listeners (so a leaked listener can still act on a destroyed frame).
+		local function announce(instance: any)
+			instance.Destroying.fire()
+			for _, child in ipairs(instance:GetChildren()) do
+				announce(child)
+			end
+		end
+		announce(inst)
 		inst.Parent = nil
 		props.destroyed = true
 	end
@@ -186,7 +202,11 @@ local function newInstance(className: string): any
 					value:_add(inst)
 				end
 			end
+			local changed = props[key] ~= value
 			props[key] = value
+			if key == "IsLoaded" and changed and signals["property IsLoaded"] then
+				signals["property IsLoaded"].fire()
+			end
 		end,
 	})
 end
@@ -195,8 +215,13 @@ end
 -- pause = true: the condition modules arrive only with w.arrive().
 -- queued = server messages already waiting for the InventoryCommand remote: the remote exists from the start and its
 -- OnClientEvent:Connect delivers them synchronously (like the engine does for events queued during a yield).
-local function newWorld(s: any, pause: boolean?, queued: { any }?): any
-	local w: any = { records = {}, listeners = {}, warnings = {}, sent = {}, fail = false }
+-- bare = true: the client has no race art module (UiRaceSkin), as for a client where it failed to load.
+-- Set by a case that needs the grid to build its equipment panel sibling (off by default: it adds listeners).
+local equipSibling = false
+
+local function newWorld(s: any, pause: boolean?, queued: { any }?, bare: boolean?): any
+	-- loaded: IsLoaded of every new ImageLabel; set it to false before building for images still on their way.
+	local w: any = { records = {}, listeners = {}, warnings = {}, sent = {}, fail = false, loaded = true }
 	local threads: { thread } = {}
 	w.client = {
 		get = function(itemId: string): any
@@ -260,6 +285,10 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?): any
 		GameMode = s.gameMode,
 		SurvivorCoreAdapter = s.adapter,
 		SettlementSession = s.settlementSession,
+		Settlement = s.load(s.read("src/shared/Eldoria/Settlement.luau"), {}),
+		UiFrameImages = s.load(s.read("src/shared/Eldoria/UiFrameImages.luau"), {}),
+		UiRaceFrameImages = s.load(s.read("src/shared/Eldoria/UiRaceFrameImages.luau"), {}),
+		QuestDefs = s.load(s.read("src/shared/Eldoria/QuestDefs.luau"), {}),
 		Hideout = s.hideout,
 		Loc = s.loc,
 		LoadReadiness = s.loadReadiness,
@@ -334,10 +363,15 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?): any
 			GenerateGUID = function(): string
 				return "op" .. (#w.sent + 1)
 			end,
+			-- The quest log decodes to whatever the test put into w.questLog.
+			JSONDecode = function(): any
+				return w.questLog
+			end,
 		},
 		Workspace = {},
 	}
-	local clientModules: any = {}
+	w.controls = InputFakes.stub()
+	local clientModules: any = { EldoriaInput = w.controls }
 	local function udim2(sx: number?, ox: number?, sy: number?, oy: number?): any
 		return { X = { Scale = sx or 0, Offset = ox or 0 }, Y = { Scale = sy or 0, Offset = oy or 0 } }
 	end
@@ -381,7 +415,20 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?): any
 				table.insert(w.warnings, text)
 			end
 		end,
-		Instance = { new = newInstance },
+		Instance = {
+			new = function(className: string): any
+				local instance = newInstance(className)
+				if className == "ImageLabel" then
+					instance.IsLoaded = w.loaded
+				end
+				return instance
+			end,
+		},
+		Rect = {
+			new = function(x0: number, y0: number, x1: number, y1: number): any
+				return { Min = { X = x0, Y = y0 }, Max = { X = x1, Y = y1 } }
+			end,
+		},
 		NumberSequence = { new = function() end },
 		Color3 = {
 			new = function() end,
@@ -420,8 +467,16 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?): any
 	end
 	w.kit = w.run(KIT)
 	clientModules.UiKit = w.kit
+	clientModules.UiFrames = w.run(FRAMES)
+	if not bare then
+		clientModules.UiRaceSkin = w.run(SKIN)
+		w.skin = clientModules.UiRaceSkin
+	end
 	clientModules.WeaponConditionClient = w.client
 	clientModules.EldoriaLootPanel = w.run(LOOT)
+	if equipSibling then
+		clientModules.EldoriaEquipmentPanel = w.run(EQUIPMENT)
+	end
 	-- Lets the waiting condition load go on.
 	function w.arrive()
 		pause = false
@@ -490,8 +545,8 @@ end
 
 -- ----- loot window behind the real grid -----
 
-local function newLoot(s: any, pause: boolean?): any
-	local w = newWorld(s, pause)
+local function newLoot(s: any, pause: boolean?, bare: boolean?): any
+	local w = newWorld(s, pause, nil, bare)
 	w.grid = w.run(GRID).init({ gui = w.gui, kit = w.kit })
 	w.rev = 0
 	-- One stack per { itemId, quantity }, as a server snapshot.
@@ -597,7 +652,475 @@ local function newChest(s: any, pause: boolean?): any
 	return w
 end
 
+-- ----- race art (UiRaceSkin) -----
+
+local function childrenNamed(parent: any, name: string): { any }
+	local out = {}
+	for _, child in ipairs(parent:GetChildren()) do
+		if child.Name == name then
+			table.insert(out, child)
+		end
+	end
+	return out
+end
+
+local function gridOf(w: any): any
+	return w.gui.InventoryGridPanel.Content.Grid
+end
+
+local function stacksOf(w: any): { any }
+	return childrenNamed(gridOf(w).Stacks, "Stack")
+end
+
+-- The pointer over grid cell (cx, 0) of the fake grid (52 px cells, 3 px gap).
+local function at(cx: number, kind: string): any
+	return { UserInputType = { Name = kind }, Position = { X = cx * 55 + 10, Y = 10 } }
+end
+
+local function oneEach(frame: any, message: string)
+	eq(#childrenNamed(frame, "KitSlot"), 1, message .. ": one slot image")
+	eq(#childrenNamed(frame, "KitRing"), 1, message .. ": one ring image")
+end
+
 local cases: { Case } = {
+	{
+		name = "small screens: loot window fitted and centred, grid moved away, restored; desktop unchanged",
+		run = function(s)
+			local w = newLoot(s)
+			w.gui.DisplayOrder = 3
+			w.gui.AbsoluteSize = { X = 801, Y = 355 }
+			w.snapshot({ { LEGACY } })
+			w.grid.setVisible(true)
+			-- Pretend the grid is drawn wide: the desktop loot window must clear it, the compact one ignores it.
+			local gridPanel = w.gui.InventoryGridPanel
+			gridPanel.AbsolutePosition = { X = 16, Y = 0 }
+			gridPanel.AbsoluteSize = { X = 600, Y = 300 }
+			eq(gridPanel.Position.X.Offset, 16, "grid at x = 16 while no loot is open")
+			eq(gridPanel.ZIndex, 10, "grid is above the sibling buttons")
+			eq(w.gui.DisplayOrder, 27, "gui raised while the grid is open")
+			w.bag({ "Wood" })
+			local loot = w.gui.LootPanel
+			local scale = loot:FindFirstChildOfClass("UIScale")
+			eq(scale ~= nil, true, "loot window has a UIScale")
+			eq(scale.Scale > 0 and scale.Scale <= 1, true, "scale in (0, 1]")
+			local panelW, panelH = loot.Size.X.Offset, loot.Size.Y.Offset
+			eq(loot.AnchorPoint.X, 0, "pixel anchor x")
+			eq(loot.AnchorPoint.Y, 0, "pixel anchor y")
+			eq(
+				loot.Position.X.Offset,
+				math.max(0, (801 - panelW * scale.Scale) / 2),
+				"centred, grid edge ignored"
+			)
+			eq(loot.Position.Y.Offset, math.max(0, (355 - panelH * scale.Scale) / 2), "centred vertically")
+			eq(panelW * scale.Scale <= 801 and panelH * scale.Scale <= 355, true, "fits the view")
+			eq(loot.ZIndex, 10, "loot above the sibling buttons")
+			eq(gridPanel.Visible, true, "grid stays Visible for the state logic")
+			eq(gridPanel.Position.X.Offset >= 801, true, "grid moved off-screen while loot is open")
+			eq(w.gui.DisplayOrder, 27, "gui stays raised")
+			w.rev += 1
+			w.grid.onServerMessage({ t = "lootClosed", bagId = 1, rev = w.rev })
+			eq(gridPanel.Position.X.Offset, 16, "grid back at x = 16 after the loot closed")
+			eq(w.gui.DisplayOrder, 27, "grid still open: still raised")
+			w.grid.setVisible(false)
+			eq(w.gui.DisplayOrder, 3, "previous DisplayOrder restored")
+			-- Desktop: no UIScale, the loot window clears the grid, the grid never moves.
+			w.grid.setVisible(true)
+			w.gui.AbsoluteSize = { X = 1280, Y = 720 }
+			w.bag({ "Wood" })
+			eq(w.gui.LootPanel:FindFirstChildOfClass("UIScale"), nil, "no UIScale on desktop")
+			eq(w.gui.LootPanel.ZIndex, 1, "ZIndex restored on desktop")
+			eq(w.gui.LootPanel.Position.X.Offset, 632, "desktop: right of the grid by the margin")
+			eq(gridPanel.Position.X.Offset, 16, "desktop: grid stays")
+			eq(gridPanel.ZIndex, 1, "desktop: grid ZIndex restored")
+			eq(w.gui.DisplayOrder, 3, "desktop: DisplayOrder untouched")
+		end,
+	},
+	{
+		name = "small screens: equipment panel fitted beside the grid via setVisible, restored on desktop",
+		run = function(s)
+			equipSibling = true
+			local w = newLoot(s)
+			equipSibling = false
+			w.gui.AbsoluteSize = { X = 801, Y = 355 }
+			w.snapshot({ { LEGACY } })
+			w.grid.setVisible(true)
+			local gridPanel = w.gui.InventoryGridPanel
+			local equip = w.gui.EquipmentPanel
+			local scale = equip:FindFirstChildOfClass("UIScale")
+			eq(scale ~= nil, true, "equipment panel has a UIScale on a small screen")
+			eq(scale.Scale > 0 and scale.Scale < 1, true, "scale in (0, 1)")
+			eq(equip.ZIndex, 10, "equipment above the sibling buttons")
+			local fullW, fullH = equip.Size.X.Offset, equip.Size.Y.Offset
+			eq(equip.Position.X.Offset, 16 + gridPanel.Size.X.Offset + 12, "right of the grid by the gap")
+			local x, y = equip.Position.X.Offset, equip.Position.Y.Offset
+			local drawnW, drawnH = fullW * scale.Scale, fullH * scale.Scale
+			eq(x >= 0 and y >= 0 and x + drawnW <= 801 and y + drawnH <= 355, true, "inside the view")
+			eq(drawnW < fullW and drawnH < fullH, true, "drawn smaller than the layout size")
+			-- Desktop: no UIScale, ZIndex back to the base.
+			w.gui.AbsoluteSize = { X = 1280, Y = 720 }
+			w.gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			eq(equip:FindFirstChildOfClass("UIScale"), nil, "no UIScale on desktop")
+			eq(equip.ZIndex, 1, "ZIndex back to base")
+			eq(equip.Position.X.Offset, 16 + gridPanel.Size.X.Offset + 12, "desktop: still beside the grid")
+		end,
+	},
+	{
+		name = "small screens: settlement window refits when its own gui is resized",
+		run = function(s)
+			local w = newWorld(s)
+			w.run(SETTLEMENT)
+			local gui = w.playerGui.EldoriaSettlement
+			local scale = gui.SettlementPanel:FindFirstChildOfClass("UIScale")
+			eq(scale ~= nil, true, "settlement panel has a UIScale")
+			gui.AbsoluteSize = { X = 801, Y = 355 }
+			gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			local small = scale.Scale
+			eq(small < 0.6 and small >= 0.4, true, "scaled down for the small screen")
+			gui.AbsoluteSize = { X = 1920, Y = 1080 }
+			gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			eq(scale.Scale, 1, "back to full size")
+		end,
+	},
+	{
+		name = "race art grid: hover, select and deselect keep one slot and one ring; redraws add no images",
+		run = function(s)
+			local w = newLoot(s)
+			w.snapshot({ { LEGACY }, units("Wood", 5) })
+			local images = w.skin.art.IMAGES
+			local hit = gridOf(w).Hit
+			local function first(): any
+				return stacksOf(w)[1]
+			end
+			oneEach(first(), "start")
+			eq(first().KitSlot.Image, images.slot, "plain slot")
+			eq(first().KitRing.Image, images["ring-uncommon"], "ring of the rarity")
+			eq(first().Pip1.Visible, false, "the ring replaces the pips")
+			eq(first().Count, nil, "no count on a single item")
+			for _ = 1, 3 do
+				hit.InputChanged.fire(at(0, "MouseMovement"))
+				hit.MouseLeave.fire()
+			end
+			hit.InputChanged.fire(at(0, "MouseMovement"))
+			oneEach(first(), "hover")
+			eq(first().RarityGlow.Visible, true, "hover keeps its glow")
+			hit.MouseLeave.fire()
+			eq(first().RarityGlow.Visible, false, "and drops it")
+
+			hit.InputBegan.fire(at(0, "MouseButton1"))
+			eq(first().KitSlot.Image, images["slot-selected"], "glowing slot")
+			check(first().KitSlot.Position.X.Offset < 0, "the glow reaches outside the cell")
+			eq(first().ZIndex, 2, "raised above its neighbours")
+			eq(first().KitRing, nil, "selected: the glow, no ring")
+			check(first().Pip1.Visible, "so the pips show the rarity")
+			hit.InputBegan.fire(at(1, "MouseButton1"))
+			eq(first().KitSlot.Image, images.slot, "deselected")
+			eq(first().ZIndex, 1, "lowered")
+			oneEach(first(), "deselected")
+			eq(first().KitRing.Visible, true, "ring back")
+			for _ = 1, 3 do
+				w.snapshot({ { LEGACY }, units("Wood", 5) })
+				w.update({})
+			end
+			for _, frame in ipairs(stacksOf(w)) do
+				eq(#childrenNamed(frame, "KitSlot"), 1, "one slot image after redraws")
+				check(#childrenNamed(frame, "KitRing") <= 1, "at most one ring after redraws")
+			end
+			for _, cell in ipairs(childrenNamed(gridOf(w), "Cell")) do
+				eq(#childrenNamed(cell, "KitSlot"), 1, "empty cells have one slot image")
+				eq(cell.KitRing, nil, "and no ring")
+			end
+			local panel = w.gui.InventoryGridPanel
+			eq(#childrenNamed(panel, "KitWindow"), 1, "one window image")
+			eq(panel.KitWindow.Image, images.window, "the window art")
+			eq(panel.BackgroundColor3, "34,39,60", "on opaque navy")
+			eq(panel.InnerFrame.Visible, false, "wood trim hidden")
+			eq(panel["CloseButton [Esc]Frame"], nil, "no stray image")
+			eq(panel["Close [Esc]ButtonFrame"].Image, images.button, "button art")
+		end,
+	},
+	{
+		name = "race art grid: a mixed stack has no rarity ring; an arriving record adds one",
+		run = function(s)
+			local w = newLoot(s)
+			w.snapshot({ { DAGGER } })
+			local frame = stacksOf(w)[1]
+			eq(w.look(frame), "?", "mixed")
+			eq(frame.KitRing, nil, "no ring")
+			w.update({ [DAGGER] = { rec("Rare") } })
+			eq(frame.KitRing.Image, w.skin.art.IMAGES["ring-rare"], "ring of the record")
+			w.update({})
+			eq(frame.KitRing.Visible, false, "unknown again: hidden")
+			oneEach(frame, "reused")
+		end,
+	},
+	{
+		name = "race art loot and equipment: entries are skinned, the own grid is not, slot labels stay readable",
+		run = function(s)
+			local w = newLoot(s)
+			w.snapshot({ { LEGACY } })
+			w.bag({ LEGACY })
+			w.bag({ LEGACY })
+			local entry = w.entries()[1]
+			oneEach(entry, "entry")
+			eq(w.own()[1].KitSlot, nil, "plain cell styling in the own grid")
+			check(w.own()[1].Pip1.Visible, "with its pips")
+
+			local e = newWorld(s)
+			e.stacks = { e1 = rec("Rare", 85, 170) }
+			local panel = e.run(EQUIPMENT).init({ gui = e.gui, kit = e.kit, skin = e.skin })
+			panel.onOwnModel({
+				stacks = {},
+				equipment = { { slot = "offhand", instanceId = "e1", itemId = "WoodenShield" } },
+			})
+			panel.onOwnModel({
+				stacks = {},
+				equipment = { { slot = "offhand", instanceId = "e1", itemId = "WoodenShield" } },
+			})
+			local doll = e.gui.EquipmentPanel.Doll
+			check(doll.Slot_head.Text ~= "", "slot label kept")
+			eq(doll.Slot_head.KitSlot, nil, "the art is behind the button, not over its text")
+			eq(doll.Slot_headKitSlotFrame.Image, e.skin.art.IMAGES.slot, "as a sibling")
+			eq(doll.Slot_headKitSlotFrame.BackgroundTransparency, 0, "opaque backing")
+			eq(doll.Slot_head.RarityBorder.Visible, false, "an empty cell has no rarity border")
+			eq(doll.Slot_offhand.KitRing.Image, e.skin.art.IMAGES["ring-rare"], "worn item ring")
+			eq(#childrenNamed(doll.Slot_offhand, "KitRing"), 1, "one ring")
+		end,
+	},
+	{
+		name = "race art not loaded: the code look stays until each image arrives, then follows the latest state",
+		run = function(s)
+			local w = newLoot(s)
+			w.loaded = false
+			w.snapshot({ { LEGACY }, units("Wood", 5) })
+			local hit = gridOf(w).Hit
+			local frame, slot, ring
+			-- A click redraws the stacks, so the frame and its images are fetched again.
+			local function fetch()
+				frame = stacksOf(w)[1]
+				slot, ring = frame.KitSlot, frame:FindFirstChild("KitRing")
+			end
+			fetch()
+			local function code(thickness: number, message: string)
+				eq(frame.RarityBorder.Stroke.Thickness, thickness, message .. ": border")
+				check(frame.RarityBorder.Visible, message .. ": border shown")
+				check(frame.RarityGlow.Visible, message .. ": glow")
+			end
+			check(frame.Pip1.Visible, "pips while the ring is missing")
+			code(2, "unloaded")
+			-- State changes before any signal.
+			hit.InputBegan.fire(at(0, "MouseButton1"))
+			fetch()
+			check(frame.RaritySelected.Visible and frame.Pip1.Visible, "selected: code ring and pips")
+			code(3, "selected, unloaded")
+			hit.InputBegan.fire(at(1, "MouseButton1"))
+			fetch()
+			local mark = frame:FindFirstChild("RaritySelected")
+			check(mark == nil or not mark.Visible, "deselected")
+			check(frame.Pip1.Visible, "still the pips")
+
+			slot.IsLoaded = true
+			check(frame.Pip1.Visible, "the pips wait for the ring")
+			code(2, "slot only")
+			ring.IsLoaded = true
+			eq(frame.Pip1.Visible, false, "ring arrived")
+			eq(frame.RarityBorder.Stroke.Thickness, 1, "thin border")
+			eq(frame.RarityGlow.Visible, false, "no glow")
+			ring.IsLoaded = false
+			check(frame.Pip1.Visible, "gone again: pips back")
+			code(2, "gone again")
+
+			-- Selected while the slot art is missing, then it arrives: the listener uses the latest state.
+			hit.InputBegan.fire(at(0, "MouseButton1"))
+			fetch()
+			check(frame.RaritySelected.Visible, "code selection ring")
+			slot.IsLoaded = true
+			eq(frame.RaritySelected.Visible, false, "the glowing slot took over")
+			eq(frame.RarityBorder.Stroke.Thickness, 2, "selected art border")
+			check(frame.Pip1.Visible, "selected keeps the pips")
+		end,
+	},
+	{
+		name = "race art not loaded: a rarity change before the signal decides the pips",
+		run = function(s)
+			local w = newLoot(s)
+			w.loaded = false
+			w.snapshot({ { DAGGER } })
+			local frame = stacksOf(w)[1]
+			w.update({ [DAGGER] = { rec("Epic") } })
+			w.update({ [DAGGER] = { rec("Uncommon") } })
+			check(frame.Pip1.Visible, "pips of the record")
+			frame.KitSlot.IsLoaded = true
+			frame.KitRing.IsLoaded = true
+			for i = 1, 3 do
+				check(
+					frame:FindFirstChild("Pip" .. i) == nil or not frame["Pip" .. i].Visible,
+					"no pip " .. i
+				)
+			end
+			frame.KitRing.IsLoaded = false
+			check(frame.Pip1.Visible, "the latest rarity")
+			check(not frame.Pip2.Visible and not frame.Pip3.Visible, "not the earlier one")
+		end,
+	},
+	{
+		name = "race art not loaded: the equipment sibling image brings the art in when it arrives",
+		run = function(s)
+			local e = newWorld(s)
+			e.loaded = false
+			e.stacks = { e1 = rec("Rare", 85, 170) }
+			local panel = e.run(EQUIPMENT).init({ gui = e.gui, kit = e.kit, skin = e.skin })
+			panel.onOwnModel({
+				stacks = {},
+				equipment = { { slot = "offhand", instanceId = "e1", itemId = "WoodenShield" } },
+			})
+			local doll = e.gui.EquipmentPanel.Doll
+			local cell = doll.Slot_offhand
+			check(cell.Pip1.Visible and cell.Pip2.Visible, "pips")
+			eq(cell.RarityBorder.Stroke.Thickness, 2, "code border")
+			cell.KitRing.IsLoaded = true
+			eq(cell.Pip1.Visible, false, "ring arrived")
+			eq(cell.RarityBorder.Stroke.Thickness, 2, "the slot art is still missing")
+			doll.Slot_offhandKitSlotFrame.IsLoaded = true
+			eq(cell.RarityBorder.Stroke.Thickness, 1, "both arrived")
+			eq(cell.RarityGlow.Visible, false, "no glow")
+		end,
+	},
+	{
+		name = "race art destroyed images: a late IsLoaded change does not touch the destroyed cell (slot, ring)",
+		run = function(s)
+			local w = newLoot(s)
+			w.snapshot({ { LEGACY } })
+			local frame = stacksOf(w)[1]
+			local slot, ring = frame.KitSlot, frame.KitRing
+			check(slot.IsLoaded and ring.IsLoaded, "art loaded")
+			eq(frame.Pip1.Visible, false, "ring shown: pips hidden")
+			eq(frame.RarityBorder.Stroke.Thickness, 1, "thin border")
+			frame:Destroy()
+			ring.IsLoaded = false
+			eq(frame.Pip1.Visible, false, "ring: pips stay hidden")
+			slot.IsLoaded = false
+			eq(frame.RarityBorder.Stroke.Thickness, 1, "slot: border stays")
+		end,
+	},
+	{
+		name = "race art destroyed images: the equipment sibling slot image is released too",
+		run = function(s)
+			local e = newWorld(s)
+			e.stacks = { e1 = rec("Rare", 85, 170) }
+			local panel = e.run(EQUIPMENT).init({ gui = e.gui, kit = e.kit, skin = e.skin })
+			panel.onOwnModel({
+				stacks = {},
+				equipment = { { slot = "offhand", instanceId = "e1", itemId = "WoodenShield" } },
+			})
+			local doll = e.gui.EquipmentPanel.Doll
+			local cell = doll.Slot_offhand
+			local sibling = doll.Slot_offhandKitSlotFrame
+			check(sibling.IsLoaded and cell.KitRing.IsLoaded, "art loaded")
+			eq(cell.RarityBorder.Stroke.Thickness, 1, "thin border")
+			sibling:Destroy()
+			sibling.IsLoaded = false
+			eq(cell.RarityBorder.Stroke.Thickness, 1, "border stays")
+		end,
+	},
+	{
+		name = "settlement primary buttons: cream text with the window-coloured solid outline, enabled and disabled",
+		run = function(s)
+			local w = newChest(s)
+			local function open(have: number)
+				w.updateRemote.OnClientEvent.fire({
+					kind = "open",
+					state = {
+						revision = 1,
+						workbenchLevel = 1,
+						maxLevel = 3,
+						cost = { { itemId = "Wood", count = 10, have = have } },
+						stash = {},
+						stacks = 0,
+						capacity = 10,
+						depositable = {},
+						depositEnabled = true,
+					},
+				})
+			end
+			open(0)
+			local button = w.panel.Content.Upgrade
+			for _, have in ipairs({ 10, 0 }) do
+				button.TextColor3 = "1,2,3"
+				button.TextStrokeColor3 = "1,2,3"
+				button.TextStrokeTransparency = 0.9
+				open(have)
+				local label = if have >= 10 then "enabled" else "disabled"
+				eq(button.TextTransparency, if have >= 10 then 0 else 0.5, label .. ": text transparency")
+				eq(button.TextColor3, w.skin.color("text"), label .. ": cream text")
+				eq(button.TextStrokeColor3, w.skin.color("window"), label .. ": window outline")
+				eq(button.TextStrokeTransparency, 0, label .. ": solid outline")
+			end
+		end,
+	},
+	{
+		name = "race art missing or malformed ids: no art, the code-drawn rarity stays, backgrounds stay navy",
+		run = function(s)
+			for _, images in ipairs({ {}, { slot = "bad", window = "rbxassetid://", button = 5 } }) do
+				local w = newLoot(s)
+				w.skin.art = { IMAGES = images, SLICES = w.skin.art.SLICES, GLOW_PAD = 10 }
+				w.snapshot({ { LEGACY } })
+				w.bag({ LEGACY })
+				local frame = stacksOf(w)[1]
+				eq(frame.KitSlot, nil, "no slot image")
+				eq(frame.KitRing, nil, "no ring")
+				check(frame.Pip1.Visible and frame.RarityBorder.Visible, "code rarity look")
+				eq(frame.BackgroundColor3, "43,48,74", "navy cell")
+				eq(w.gui.InventoryGridPanel.KitWindow, nil, "no window image")
+				eq(w.gui.InventoryGridPanel.BackgroundColor3, "34,39,60", "navy window")
+				eq(w.look(w.entries()[1]), "Uncommon", "loot still shows the rarity")
+			end
+		end,
+	},
+	{
+		name = "race art absent: grid, loot, equipment and chest work with the code-drawn look",
+		run = function(s)
+			local w = newLoot(s, false, true)
+			w.snapshot({ { LEGACY } })
+			w.bag({ LEGACY })
+			eq(stacksOf(w)[1].KitSlot, nil, "no art")
+			check(stacksOf(w)[1].Pip1.Visible, "pips")
+			eq(w.look(w.entries()[1]), "Uncommon", "loot")
+			local c = newWorld(s, false, nil, true)
+			c.run(SETTLEMENT)
+			local content = c.playerGui.EldoriaSettlement.SettlementPanel.Content
+			eq(content.Tabstash.Font, "Font.Fondamento", "the older look")
+		end,
+	},
+	{
+		name = "race art chest: navy window, header and swapped tab images; rows keep one ring",
+		run = function(s)
+			local w = newChest(s)
+			local images = w.skin.art.IMAGES
+			w.records = { [DAGGER] = { rec("Rare") } }
+			w.message("open", { units("Wood", 3) }, { units(DAGGER, 1) })
+			local panel = w.panel
+			eq(panel.WindowFrame.Image, images.window, "window")
+			eq(panel.Content.TitleBanner.Image, images.header, "title plate")
+			local banner, tab = panel.Content.TitleBanner, panel.Content.TabstashFrame
+			check(
+				banner.Position.Y.Offset + banner.Size.Y.Offset <= tab.Position.Y.Offset,
+				"banner clears tabs"
+			)
+			eq(panel.Content.TabstashFrame.Image, images["tab-active"], "selected tab")
+			eq(panel.Content.TabbenchFrame.Image, images.tab, "other tab")
+			panel.Content.Tabbench.Activated.fire()
+			eq(panel.Content.TabbenchFrame.Image, images["tab-active"], "swapped")
+			eq(panel.Content.TabstashFrame.Image, images.tab, "and back to plain")
+			eq(panel.Content.TabstashFrame.ImageColor3, nil, "not tinted")
+			local slot = w.row(DAGGER).Slot
+			for _ = 1, 3 do
+				w.update({ [DAGGER] = { rec("Rare") } })
+			end
+			oneEach(slot, "row slot")
+			eq(slot.KitRing.Image, images["ring-rare"], "ring")
+			eq(slot.Inner.BackgroundTransparency, 1, "the art shows through")
+		end,
+	},
 	{
 		name = "rarity panels helper: shownRarity is false for exactly the rolled weapons and shields, else nil",
 		run = function(s)
@@ -1048,6 +1571,220 @@ local cases: { Case } = {
 				"the grid passes its resolver"
 			)
 			check(has(grid, "lootPanel.refreshOwnRarity()"), "and forwards changes")
+		end,
+	},
+	{
+		name = "settlement window: tabs toggle sibling Visible only; lists hold rows only; old rows are removed",
+		run = function(s)
+			local w = newChest(s)
+			w.player.LocaleId = "de-de"
+			w.message("open", { units("Wood", 3) }, { units("Wood", 2), units("Stone", 1) })
+			local content = w.panel.Content
+			for _, name in ipairs({ "Stash", "Depositable", "StashGrid" }) do
+				local frame = content:FindFirstChild(name)
+				check(frame ~= nil, name .. " is a direct child of Content")
+				for _, child in ipairs(frame:GetChildren()) do
+					check(child.ClassName ~= "ImageLabel", name .. ": no frame image inside a list")
+				end
+			end
+			eq(#content.Depositable:GetChildren(), 3, "two rows plus the layout")
+			eq(content.Depositable.Wood.Store.Text, "Einlagern", "German first")
+			check(content.Depositable.Wood.StoreFrame ~= nil, "the frame image sits next to the button")
+			check(content.Depositable.Wood.StoreFrame.ClassName == "ImageLabel", "as an ImageLabel behind it")
+			check(content.Depositable.Wood.Store.ClassName == "TextButton", "the button stays a TextButton")
+			for _ = 1, 3 do
+				w.message("state", { units("Wood", 3) }, { units("Wood", 2), units("Stone", 1) })
+			end
+			eq(#content.Depositable:GetChildren(), 3, "re-rendered rows replace the old ones")
+			w.message("state", {}, {})
+			eq(#content.Depositable:GetChildren(), 2, "empty list: the layout and the hint")
+			check(content.Depositable.Empty ~= nil, "empty text")
+			w.message("state", {}, { units("Wood", 1) })
+			check(content.Depositable.Empty == nil and content.Depositable.Wood ~= nil, "hint gone, row back")
+			eq(content.Stash.Visible, true, "chest tab")
+			eq(content.Level.Visible, false, "bench hidden")
+			eq(content.HideoutBuy.Visible, false, "hideout hidden")
+			content.Tabbench.Activated.fire()
+			eq(content.Stash.Visible, false, "bench tab hides the lists")
+			eq(content.Depositable.Visible, false, "also the bag")
+			eq(content.Level.Visible, true, "bench shown")
+			eq(content.Upgrade.Visible, true, "upgrade button shown")
+			check(
+				content.Message.Visible ~= false and content.TestNotice.Visible ~= false,
+				"message on every tab"
+			)
+			content.Tabhideout.Activated.fire()
+			eq(content.Level.Visible, false, "bench hidden again")
+			eq(content.HideoutBuy.Visible, true, "hideout shown")
+			check(
+				content.Message.Visible ~= false and content.TestNotice.Visible ~= false,
+				"message on every tab"
+			)
+			content.Tabstash.Activated.fire()
+			eq(content.Stash.Visible, true, "back to the chest")
+			-- The grid mode keeps the same rule.
+			w.updateRemote.OnClientEvent.fire({
+				kind = "state",
+				state = {
+					revision = 2,
+					workbenchLevel = 1,
+					maxLevel = 3,
+					stash = {},
+					stacks = 0,
+					capacity = 150,
+					depositable = {},
+					depositEnabled = true,
+					stashGrid = { width = 10, height = 15, cells = {}, unplaced = {} },
+				},
+			})
+			eq(content.Stash.Visible, false, "grid mode: list hidden")
+			eq(content.StashGrid.Visible, true, "grid mode: grid shown")
+			check(content.StashGrid:FindFirstChild("LineV0") ~= nil, "grid lines")
+		end,
+	},
+	{
+		name = "settlement window: cost chips show have/need with check or cross only where the server supplies have",
+		run = function(s)
+			local w = newChest(s)
+			w.player.LocaleId = "de-de"
+			local state: any = {
+				revision = 1,
+				workbenchLevel = 1,
+				maxLevel = 3,
+				cost = {
+					{ itemId = "Wood", count = 10, have = 10 },
+					{ itemId = "Stone", count = 5, have = 2 },
+				},
+				stash = {},
+				stacks = 0,
+				capacity = 10,
+				depositable = {},
+				depositEnabled = true,
+				hideout = {
+					stage = "none",
+					revision = 0,
+					canPurchase = true,
+					cost = {
+						{ itemId = "Wood", count = 6, have = 6 },
+						{ itemId = "Stone", count = 3, have = 0 },
+					},
+				},
+			}
+			w.updateRemote.OnClientEvent.fire({ kind = "open", state = state })
+			local content = w.panel.Content
+			local bench, hideout = content.BenchCards, content.HideoutCards
+			eq(bench.Cost1Count.Text, "✓ 10 / 10", "enough")
+			eq(bench.Cost2Count.Text, "× 2 / 5", "short")
+			eq(bench.Cost1Name.Text, "Holz", "German item name")
+			eq(content.Cost.Text, "Ausbau auf Stufe 2", "next level title")
+			eq(bench.Level2Status.Text, "Als Nächstes", "next level card")
+			eq(bench.Level1Status.Text, "✓ freigeschaltet", "unlocked card")
+			eq(bench.Level3Status.Text, "Gesperrt", "locked card")
+			check(
+				bench.Level2Recipe1 ~= nil and bench.Level2Recipe1.Text == "Eisenhelm",
+				"level 2 unlocks from the recipes"
+			)
+			check(bench.Level3Recipe2 ~= nil, "level 3 lists its recipes")
+			eq(hideout.Stage1Chip1Count.Text, "✓ 6 / 6", "next stage: have and need")
+			eq(hideout.Stage1Chip2Count.Text, "× 0 / 3", "next stage: short")
+			eq(hideout.Stage2Chip1Count.Text, "x4", "later stage: cost without a count")
+			check(not string.find(hideout.Stage3Chip1Count.Text, "/", 1, true), "later stage: no have")
+			eq(content.HideoutCost.Text, "Es fehlt: Stein 3", "the missing line")
+			content.Tabhideout.Activated.fire()
+			eq(content.HideoutCost.Visible, true, "missing line visible on the hideout tab")
+			check(content.HideoutCost.ZIndex > content.HideoutCards.ZIndex, "missing line above the cards")
+			check(
+				content.HideoutCost.Position.Y.Offset + content.HideoutCost.Size.Y.Offset
+					<= content.HideoutHint.Position.Y.Offset,
+				"missing line ends above the hint"
+			)
+			eq(content.HideoutBuy.Text, "Lagerfeuer bauen", "button text")
+			eq(content.HideoutBuy:GetAttribute("Next"), "campfire", "next stage")
+			content.HideoutBuy.Activated.fire()
+			eq(#w.sent, 1, "one request")
+			eq(w.sent[1].kind .. " " .. w.sent[1].toStage, "purchase campfire", "intent")
+			-- A rebuild replaces the cards instead of adding to them.
+			local before = #bench:GetChildren()
+			w.updateRemote.OnClientEvent.fire({ kind = "state", state = state })
+			eq(#bench:GetChildren(), before, "same number of card instances after a redraw")
+		end,
+	},
+	{
+		name = "quest window: read-only cards in German, progress, rewards, L toggles, a redraw leaves no old cards",
+		run = function(s)
+			local w = newWorld(s)
+			w.player.LocaleId = "de-de"
+			w.questLog = {
+				v = 1,
+				active = { gathering_supplies = { p = { 6, 5 } } },
+				ready = {},
+				done = { goblin_trouble = true },
+			}
+			w.player:SetAttribute("QuestLog", "{}")
+			w.run(QUESTS)
+			local defs = w.run("src/shared/Eldoria/QuestDefs.luau").Defs
+			local panel = w.playerGui.EldoriaQuests.QuestPanel
+			eq(panel.Visible, false, "closed at the start")
+			local function cards(): number
+				local n = 0
+				for _, child in ipairs(w.playerGui.EldoriaQuests.QuestPanel.QuestList:GetChildren()) do
+					if child.ClassName == "Frame" then
+						n += 1
+					end
+				end
+				return n
+			end
+			w.controls.press("quests")
+			eq(panel.Visible, true, "L opens")
+			eq(cards(), #defs, "one card per quest")
+			local list = panel.QuestList
+			eq(list.Card_goblin_trouble.QuestName.Text, "✓ Goblin-Ärger", "done quest, German")
+			eq(list.Card_gathering_supplies.Objective1.Text, "Holz sammeln", "objective verb and item name")
+			eq(list.Card_gathering_supplies.Count1.Text, "6/10", "progress")
+			eq(list.Card_gathering_supplies.Count2.Text, "5/5", "second objective")
+			check(list.Card_gathering_supplies.Track1.Fill ~= nil, "progress bar")
+			eq(list.Card_gathering_supplies.Track1.BackgroundColor3, "222,200,150", "light track colour")
+			local trackStroke = list.Card_gathering_supplies.Track1:FindFirstChildOfClass("UIStroke")
+			check(trackStroke ~= nil, "track outline")
+			eq(trackStroke.Color, "70,50,30", "dark brown outline")
+			eq(trackStroke.Thickness, 1, "one pixel outline")
+			check(
+				list.Card_goblin_trouble.RewardSlot1 ~= nil and list.Card_goblin_trouble.RewardSlot2 ~= nil,
+				"reward icons"
+			)
+			eq(list.Card_goblin_trouble.RewardAmount2.Text, "x5", "reward amount")
+			eq(panel.Title.Text, "Aufgaben (1/6)", "title with the count")
+			w.player:SetAttribute("QuestLog", "{ }")
+			w.player:GetAttributeChangedSignal("QuestLog").fire()
+			eq(cards(), #defs, "a redraw removes every old card")
+			panel.Close.Activated.fire()
+			eq(panel.Visible, false, "the close button closes")
+			w.controls.press("quests")
+			w.controls.press("quests")
+			eq(panel.Visible, false, "L toggles")
+			w.player.LocaleId = "en-us"
+			w.controls.press("quests")
+			eq(list.Card_goblin_trouble.QuestName.Text, "✓ Goblin Trouble", "English fallback language")
+			eq(#w.sent, 0, "read-only: nothing is sent")
+		end,
+	},
+	{
+		name = "quest window: closes while the chest panel is open and L is blocked until it closes",
+		run = function(s)
+			local w = newWorld(s)
+			w.run(QUESTS)
+			local panel = w.playerGui.EldoriaQuests.QuestPanel
+			w.controls.press("quests")
+			eq(panel.Visible, true, "L opens")
+			w.player:SetAttribute("EldoriaChestPanelOpen", true)
+			w.player:GetAttributeChangedSignal("EldoriaChestPanelOpen").fire()
+			eq(panel.Visible, false, "an open window closes when the chest opens")
+			w.controls.press("quests")
+			eq(panel.Visible, false, "L is blocked while the chest is open")
+			w.player:SetAttribute("EldoriaChestPanelOpen", false)
+			w.player:GetAttributeChangedSignal("EldoriaChestPanelOpen").fire()
+			w.controls.press("quests")
+			eq(panel.Visible, true, "L works after the chest closed")
 		end,
 	},
 }

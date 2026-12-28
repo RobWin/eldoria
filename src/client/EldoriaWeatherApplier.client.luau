@@ -1,6 +1,7 @@
 --[[
 	Eldoria – Weather and zone mood applier (client composition root)
-	Starts WeatherApplier, the only writer of Atmosphere, Clouds and Brightness values on this client.
+	Starts WeatherApplier, the writer of Atmosphere, Clouds and Brightness values on this client (apart from the
+	temporary sample mood of EldoriaFirstSuccess near the hand-built start area, which restores them).
 	The server publishes only the weather state (ReplicatedStorage.Eldoria.WeatherState attributes).
 	In the combined place "four" the mood follows the local position: zone weights, the sky and a colour grade
 	come from the realm regions (RealmRegions, ZoneMoodDefs, SkyDefs). Every other place behaves as before.
@@ -152,6 +153,9 @@ do
 				local serverSky = if stateInstance ~= nil
 					then stateInstance:GetAttribute(SkyDefs.ATTR)
 					else nil
+				if Players.LocalPlayer:GetAttribute("EldoriaSampleMood") == true then
+					return "Morning" -- the sample mood of EldoriaFirstSuccess (start area)
+				end
 				if isFour then
 					return SkyDefs.skyFor(skies, regionState().dominant, serverSky)
 				end

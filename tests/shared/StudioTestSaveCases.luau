@@ -5,6 +5,7 @@
 type Case = { name: string, run: (any) -> () }
 
 local KEY = "s_77_42"
+local StashPort = require("./StashPortFixture")
 local STARTERS = { "OldSword", "StoneAxe", "StonePickaxe" }
 
 local function eq(got: any, want: any, message: string)
@@ -88,20 +89,27 @@ local function world(ctx: any, data: any, options: any?): any
 		resume(coroutine.create(fn))
 	end
 
-	w.session = ctx.sessionModule.new(ctx.settlement, ctx.getItem, {
-		hideout = ctx.hideout,
-		projection = function()
-			return table.clone(w.inv or {})
+	w.chest = StashPort.new({
+		inventory = function()
+			return w.inv
 		end,
-		remove = function(_, id: string, n: number)
+		take = function(_, id: string, n: number)
 			if w.onRemove then
 				w.onRemove()
 			end
 			w.inv[id] = if w.inv[id] > n then w.inv[id] - n else nil
 		end,
-		grant = function(_, id: string, n: number)
+		give = function(_, id: string, n: number)
 			w.inv[id] = (w.inv[id] or 0) + n
 			return true
+		end,
+	})
+	w.session = ctx.sessionModule.new(ctx.settlement, ctx.getItem, {
+		hideout = ctx.hideout,
+		stash = w.chest.port,
+		pay = w.chest.pay,
+		projection = function()
+			return table.clone(w.inv or {})
 		end,
 		worn = function()
 			return table.clone(w.slots)

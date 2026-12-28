@@ -77,9 +77,15 @@ def source_path(rec, job, key="file"):
     return os.path.join(rec["extractedPath"], fetch.SOURCES[job["source"]]["archiveRoot"], job[key])
 
 
+COMBAT_MARKERS = ("TrailOn", "Hit", "TrailOff", "End")  # TrailMarkers.MARKERS
+
+
 def validate_job(job, tolerance):
     """Pure job rules. Harvest: one-shot with an impact marker. Movement: End marker at the range end; a loop needs
-    the jobs.json loopTolerance and a rmFile (speed). Raises ValueError."""
+    the jobs.json loopTolerance and a rmFile (speed). Combat: one-shot with a grip and the four trail markers of
+    src/shared/Eldoria/TrailMarkers.luau, TrailOn < Hit < TrailOff <= End. Shield: loop or one-shot, no grip, no rmFile,
+    markers exactly {End}, a weaponType (the shield kind) is mandatory, a loop needs the jobs.json loopTolerance.
+    Raises ValueError."""
     lo, hi = job["frameRange"]
     if not lo < hi:
         raise ValueError("%s: empty frame range" % job["id"])
@@ -98,6 +104,29 @@ def validate_job(job, tolerance):
                 raise ValueError("%s: loopTolerance missing in jobs.json" % job["id"])
         elif job.get("rmFile"):
             raise ValueError("%s: only loop clips carry a speed" % job["id"])
+    elif job["category"] == "combat":
+        if job["loop"]:
+            raise ValueError("%s: combat clips are one-shots (loop=false)" % job["id"])
+        if job.get("rmFile"):
+            raise ValueError("%s: only loop clips carry a speed" % job["id"])
+        if not job.get("grip"):
+            raise ValueError("%s: a combat clip needs the grip of its profile" % job["id"])
+        marks = job["markers"]
+        if set(marks) != set(COMBAT_MARKERS):
+            raise ValueError("%s: combat markers must be exactly %s" % (job["id"], ", ".join(COMBAT_MARKERS)))
+        if not lo <= marks["TrailOn"] < marks["Hit"] < marks["TrailOff"] <= marks["End"]:
+            raise ValueError("%s: markers must keep TrailOn < Hit < TrailOff <= End" % job["id"])
+    elif job["category"] == "shield":
+        if not job.get("weaponType"):
+            raise ValueError("%s: a shield clip needs a weaponType" % job["id"])
+        if job.get("grip"):
+            raise ValueError("%s: a shield clip carries no grip" % job["id"])
+        if job.get("rmFile"):
+            raise ValueError("%s: shield clips are in place, no speed" % job["id"])
+        if set(job["markers"]) != {"End"}:
+            raise ValueError("%s: shield markers must be exactly End" % job["id"])
+        if job["loop"] and (not tolerance or tolerance.get("degrees", 0) <= 0 or tolerance.get("studs", 0) <= 0):
+            raise ValueError("%s: loopTolerance missing in jobs.json" % job["id"])
     else:
         raise ValueError("%s: unknown category %r" % (job["id"], job["category"]))
 
@@ -191,7 +220,13 @@ def action_names(bpy):
 
 
 # ---------------------------------------------------------------- retarget (pure maths on sampled data)
-def retarget(profile, times, samples, rest, tol):
+def job_grip(profile, job):
+    """The profile's grip named by the job, or None. A grip replaces the bone of ONE part (the weapon hand) by the bone
+    the source weapon hangs on and adds a constant part-local wrist correction, so the held blade points as in the source."""
+    return profile["grips"][job["grip"]] if job.get("grip") else None
+
+
+def retarget(profile, times, samples, rest, tol, grip=None):
     parts = profile["parts"]
     aligns = {k: am.rest_alignment(v["sourceDirBlender"], v["r15DirRoblox"]) for k, v in profile["align"].items()}
     n = len(times)
@@ -201,6 +236,12 @@ def retarget(profile, times, samples, rest, tol):
         m_align = aligns.get(spec.get("align"), am.IDENTITY)
         world_o[part] = [
             am.part_world_orientation(am.world_delta(samples[bone][i][0], rest[bone][0]), m_align) for i in range(n)
+        ]
+    if grip:
+        bone = grip["bone"]
+        m_hand = am.mmul(aligns[parts[grip["part"]]["align"]], am.from_euler_yxz(*grip["correctionDeg"]))
+        world_o[grip["part"]] = [
+            am.part_world_orientation(am.world_delta(samples[bone][i][0], rest[bone][0]), m_hand) for i in range(n)
         ]
     pel = profile["pelvis"]
     src_leg = am.norm(tuple(rest[pel["sourceLegFrom"]][1][k] - rest[pel["sourceLegTo"]][1][k] for k in range(3)))
@@ -281,6 +322,81 @@ def reconstruct(keyframes, parts, times):
     return out
 
 
+# ---------------------------------------------------------------- held blade (pure)
+def handle_orientation(hand, grip):
+    """World orientation of the Handle: RightHand * Rx(-90) * Grip^-1 (rule of src/shared/Eldoria/WeaponGrips.luau).
+    The blade runs along Handle -Z, the forward edge is Handle -Y."""
+    return am.mmul(hand, am.mmul(am.rot_x(-90), am.rot_x(-grip["gripPitchDeg"])))
+
+
+def source_blade(grip, rest_rot, pose_rot):
+    """(blade, edge) directions of the SOURCE weapon in Roblox axes for one sampled pose of the grip bone."""
+    delta = am.world_delta(pose_rot, rest_rot)
+    return tuple(am.mvec(am.BLENDER_TO_ROBLOX, am.mvec(delta, grip[k])) for k in ("restBladeDirBlender", "restEdgeDirBlender"))
+
+
+def blade_track(profile, grip, keyframes, times):
+    """Per time the blade held by the R15 rig: {blade, edge, tip, wrist}; wrist = angle hand vs lower arm in degrees."""
+    parents = {p: s["parent"] for p, s in profile["parts"].items()}
+    lower = parents[grip["part"]]
+    out = []
+    for loc in reconstruct(keyframes, list(profile["parts"]), times):
+        fk = am.r15_forward(profile["r15Rig"], parents, loc)
+        rot, pos = fk[grip["part"]]
+        handle = handle_orientation(rot, grip)
+        blade = am.mvec(handle, (0.0, 0.0, -1.0))
+        out.append({
+            "blade": blade, "edge": am.mvec(handle, (0.0, -1.0, 0.0)),
+            "tip": tuple(pos[k] + blade[k] * grip["bladeReachStuds"] for k in range(3)),
+            "wrist": angle_deg(am.mvec(rot, (0.0, -1.0, 0.0)), am.mvec(fk[lower][0], (0.0, -1.0, 0.0))),
+        })
+    return out
+
+
+def angle_deg(a, b):
+    return am.quat_angle_deg(am.quat_from_matrix(am.shortest_arc(a, b)), (1.0, 0.0, 0.0, 0.0))
+
+
+def tip_speeds(times, track):
+    """Studs per second of the blade tip between sample i and i + 1."""
+    return [am.norm(tuple(b["tip"][k] - a["tip"][k] for k in range(3))) / (t1 - t0)
+            for a, b, t0, t1 in zip(track, track[1:], times, times[1:])]
+
+
+STRIKE_SHARE = 0.15  # of the peak tip speed
+
+
+def blade_markers(times, track):
+    """Marker times from the retargeted blade: the strike is the run of samples around the fastest one in which the tip
+    keeps STRIKE_SHARE of the peak speed (TrailOn = its start, TrailOff = its end); Hit = the sample strictly inside
+    where the blade points most forward (Roblox -Z), i.e. passes the target in front."""
+    speeds = tip_speeds(times, track)
+    first = last = max(range(len(speeds)), key=lambda i: speeds[i])
+    floor = speeds[first] * STRIKE_SHARE
+    while first > 0 and speeds[first - 1] >= floor:
+        first -= 1
+    while last < len(speeds) - 1 and speeds[last + 1] >= floor:
+        last += 1
+    if last == first:
+        raise ValueError("strike shorter than two samples")
+    hit = min(range(first + 1, last + 1), key=lambda i: track[i]["blade"][2])
+    return {"TrailOn": times[first], "Hit": times[hit], "TrailOff": times[last + 1]}
+
+
+def grip_report(profile, grip, keyframes, times, samples, rest):
+    """How well the emitted keys hold the blade as the source does (degrees, worst sample)."""
+    track = blade_track(profile, grip, keyframes, times)
+    bone = grip["bone"]
+    src = [source_blade(grip, rest[bone][0], s[0]) for s in samples[bone]]
+    speeds = tip_speeds(times, track)
+    return {
+        "bladeMaxErrorDeg": round(max(angle_deg(t["blade"], s[0]) for t, s in zip(track, src)), 2),
+        "edgeMaxErrorDeg": round(max(angle_deg(t["edge"], s[1]) for t, s in zip(track, src)), 2),
+        "wristBendMaxDeg": round(max(t["wrist"] for t in track), 1),
+        "tipSpeedMaxStudsPerSecond": round(max(speeds), 1),
+    }
+
+
 def ground_report(profile, keyframes, times):
     rig = profile["r15Rig"]
     parents = {p: s["parent"] for p, s in profile["parts"].items()}
@@ -359,7 +475,9 @@ def main():
         rec = records[job["source"]]
         profile = load_json(os.path.join(HERE, "profiles", job["profile"]))
         bpy, arm = blender_import(source_path(rec, job))
-        bones = sorted({s["bone"] for s in profile["parts"].values()} | {profile["rootBone"], *profile["impactBones"]})
+        grip = job_grip(profile, job)
+        bones = sorted({s["bone"] for s in profile["parts"].values()} | {profile["rootBone"], *profile["impactBones"]}
+                       | ({grip["bone"]} if grip else set()))
         frame_range = job.get("frameRange")
         full_range = tuple(bpy.data.actions[job["clip"]].frame_range)
         duration, times, samples, rest, src_fps, (lo, hi) = sample_source(
@@ -369,6 +487,14 @@ def main():
             suggestions[job["id"]] = suggest_impact(profile, times, samples)
             suggestions[job["id"]]["sourceFps"] = src_fps
             suggestions[job["id"]]["frameRange"] = [lo, hi]
+            if grip:
+                series, _scale = retarget(profile, times, samples, rest, tol, grip)
+                keys, _report = build_keys(times, series, tol, {"End": duration}, fps)
+                track = blade_track(profile, grip, keys, times)
+                marks = blade_markers(times, track)
+                suggestions[job["id"]]["bladeMarkerSeconds"] = {k: round(v, 4) for k, v in marks.items()}
+                suggestions[job["id"]]["bladeMarkerFrames"] = {k: round(lo + v * src_fps, 3) for k, v in marks.items()}
+                suggestions[job["id"]]["bladeTipSpeed"] = [round(v, 1) for v in tip_speeds(times, track)]
             for bone in profile["impactBones"]:
                 pts = [s[1] for s in samples[bone]]
                 suggestions[job["id"]]["speed_" + bone] = [
@@ -376,7 +502,7 @@ def main():
                     for i in range(0, len(times) - 1, 2)
                 ]
             continue
-        series, scale = retarget(profile, times, samples, rest, tol)
+        series, scale = retarget(profile, times, samples, rest, tol, grip)
         travel = root_travel(profile, samples)
         marker_times = {}
         for name, frame in job["markers"].items():
@@ -443,6 +569,10 @@ def main():
             entry["validation"]["loopSeamStuds"] = round(seam_studs, 4)
             entry["validation"]["loopToleranceDegrees"] = jobs["loopTolerance"]["degrees"]
             entry["validation"]["loopToleranceStuds"] = jobs["loopTolerance"]["studs"]
+        if grip:
+            entry["grip"] = job["grip"]
+            entry["validation"]["grip"] = dict(correctionDeg=grip["correctionDeg"],
+                                               **grip_report(profile, grip, keyframes, times, samples, rest))
         if speed_info:
             entry.update(speed_info)
         manifest_entries.append(entry)

@@ -1,93 +1,73 @@
 --!strict
--- Pure capacity gate for the vendored SurvivorCore Inventory (slice G2b-1 of docs/INVENTORY-DESIGN.md).
--- No Roblox types, no services, no remotes, no yields (no task/wait): it only holds one GridOwner
--- state per player key. WIRED since G2b-2b-1: the SurvivorCore Port creates one gate in Port.start and
--- installs it with Inventory.setCapacityGate; InventoryGrants (pure) runs the Port's grant logic on it.
+-- Capacity gate of the vendored SurvivorCore Inventory (docs/INVENTORY-DESIGN.md) and, since ADR 0027 slice 3b,
+-- the ONLY way carried and worn items change, also when they go into the stash or come out of it (slice 4a).
+-- The gate holds NO items: every answer is derived from the player's record in the injected LedgerStore, every change is one batch of that store. Pure: no Roblox types,
+-- no services, no requires, no yields. The SurvivorCore Port creates one gate in Port.start and installs it
+-- with Inventory.setCapacityGate.
 --
 -- Roles
---   * The vendor Inventory stays the single COUNT ledger (Inventory.getQty).
---   * This gate is the single CAPACITY authority: a grid with footprints. FULL REFUSES; there is no
---     hidden overflow. The gate never writes counts; it only answers "does it fit" and remembers the
---     layout that results from a committed vendor mutation.
---   * Invariant (checkInvariant): per item id, the grid total equals the vendor count.
+--   * LedgerStore holds the items (ItemLedger record: carried, equipped, stash).
+--   * This gate turns a wish into the next grid (GridOwner) and that grid into one ledger batch
+--     (LedgerGridOps). FULL REFUSES; there is no hidden overflow.
+--   * The slot attributes of the vendor Inventory are a projection. The vendor writes it between plan and
+--     commit, from `planned.changes`, and rebuilds it from `totals` when anything fails.
 --
--- Dependency injection (same pattern as GridOwner's ctx.gridInventory): shared modules do not
--- require each other under the Lune loader, so the caller passes the real modules in ctx:
---   { gridOwner = GridOwner, gridInventory = GridInventory, defs = ItemData.Get-like (id -> Def?),
---     newId = () -> string, width = number?, height = number? }
--- ctx.defs / ctx.newId / ctx.width / ctx.height are forwarded to GridOwner unchanged.
+-- Injected (shared modules do not require each other under the Lune loader):
+--   { gridOwner, gridInventory, defs (id -> Def?), newId () -> string, store = LedgerStore, ops = LedgerGridOps,
+--     warn = (text) -> ()?, width?, height? }
 --
--- The player key is opaque: any value usable as a table key (a Player, a user id). It is never read
--- (no attributes, no members) and the gate keeps a strong reference until forget(player).
+-- The player key is opaque and never read. A player WITHOUT a record reads as an empty grid with nothing worn;
+-- every write refuses with "unavailable". The gate never creates a record: only the Port does (join).
 --
--- Semantics
---   * plan(player, op) NEVER mutates. op is { kind = "add" | "remove", itemId = string, n = integer >= 1 }.
---     Returns (planned, nil) on success or (nil, code) on refusal. Codes: "full" (an add does not
---     fit as a WHOLE), "insufficient" (a remove asks for more than the grid holds), "bad-op",
---     "bad-amount", "unknown-item", "secured_unsupported".
---   * commit(player, planned) applies a planned op. Returns (true, nil) or (false, "stale") when the
---     player's state changed since the plan (revision check by state identity), when the plan was
---     made for ANOTHER player key, or when the player was forgotten after the plan: the caller must
---     treat that as a refusal and undo whatever it already wrote. A refused plan has no commit.
---   * fitCount(player, itemId, wanted) -> how many of `wanted` units fit right now (0..wanted),
---     without mutation. fitCount == wanted exactly when an all-or-nothing add of `wanted` would be
---     planned OK; planning an add of fitCount units always succeeds.
---   * canAcceptBasket(player, basket, alsoRemoving?) -> boolean: pure whole-basket check
---     (GridOwner.canAcceptBasket semantics: footprints, merging into existing stacks, alsoRemoving
---     is taken out first). addOrder(basket) -> ids in the deterministic add order (larger footprint
---     first, then itemId; the same order as GridOwner.simulate). loadSplit(counts) ->
---     (fitting, overflow, code): what a rebuild would place and what would overflow, without
---     touching any player state.
---   * reset(player) empties the grid (vendor clearAll). forget(player) drops the entry (cleanup).
---   * rebuild(player, counts) replaces the grid with GridOwner.fromCounts (larger footprint first,
---     then item id). Returns (overflow, code): overflow lists the counts that did NOT fit (or are
---     unknown); the CALLER decides what to do with them (this gate keeps no overflow ledger). On a
---     malformed ledger the state is left unchanged and code is set.
---   * snapshot(player) / restore(player, snapshot): the immutable GridOwner state, so a rollback is
---     "put the old state back".
---   * checkInvariant(player, getQty, extraIds?) -> (ok, differences, gridCode): compares the grid
---     total with getQty(itemId) for every id in the grid plus the optional extraIds (ids the vendor
---     may hold that the grid does not).
---   * totals(player) -> { [itemId] = count } over the grid.
+-- Changes: plan...(player, ...) -> (planned) | (nil, code). A plan changes nothing. commit(player, planned) ->
+-- (true) | (false, "bad-op" | "stale"): stale = the record changed or was forgotten since the plan, the plan
+-- belongs to another player, or it was committed already. There is nothing to undo after a refusal.
+--   planned = { player, base, token?, changes = { { itemId, delta } } }, frozen. `changes` are the CARRIED units,
+--   computed from the two records, never from the wish; an equip therefore is -1 although the player still
+--   owns the piece. Without a token the grid already looks as wished: nothing to commit, revision unchanged.
+--   * plan(player, op): op = { kind = "add" | "remove", itemId, n, instanceId? }. instanceId (remove only) pins
+--     the stack; without it the smallest stack goes first.
+--   * planExchange(player, removing, adding): two { [itemId] = n } maps, one batch (a basket, a craft). The adds
+--     run in addOrder after all removals.
+--   * planClear(player): every carried stack goes; worn pieces stay.
+--   * planEquipment(player, change): one batch of { equip = { instanceId, slot }?, unequip = { id }?,
+--     remove = { id }?, stash = { id }? }, in this order: the stack leaves the grid, then the worn pieces take the
+--     first free cells, then worn pieces go for good, or into the stash. Ids stay the same.
+--   * planStash(player, request): one item between grid and stash, one batch. request = { kind = "deposit" |
+--     "withdraw", itemId, quantity, chest }, chest = what happens to the stash entries (LedgerGridOps, StashChange).
+--     The caller (the settlement rules) decides how the stash looks afterwards; the gate decides the grid, and the
+--     ledger refuses the batch unless both differ by exactly `quantity`.
+--   * layout(player, op) -> (ok, code): plans and commits at once, counts never change. op = { kind = "move" |
+--     "rotate" | "merge" | "split", id, x, y, rot, n } with PROTOCOL coordinates: x, y are 0-based (the grid is
+--     1-based), rot is 0 or 1. An accepted op always moves the revision, also a move to the same cell.
+--   Codes: "full", "insufficient", "bad-op", "bad-amount", "unknown-item", "unknown-instance", "item-mismatch",
+--   "secured", "secured_unsupported", "unavailable" (no record, or the translator or the ledger refused: a
+--   server fault, warned with its code, reason and operation). layout answers PROTOCOL codes (layoutCode).
 --
--- G3a (server logic only; no remote yet, see docs/INVENTORY-PROTOCOL.md):
---   * plan's remove op takes an OPTIONAL `instanceId`: then exactly that stack loses n units
---     (GridOwner.removeFrom; codes "unknown-instance", "item-mismatch" when the stack holds another
---     item, "insufficient"). Without instanceId the behaviour is unchanged (smallest stack first).
---   * revision(player) -> integer >= 0. A per-player counter that ONLY increases. It is bumped
---     centrally here: on every successful commit (so every vendor add/remove: pickups, crafting,
---     loot, harvest, quest grants), on reset, rebuild, restore and a successful layout. A refused
---     plan, a stale commit or a refused layout never bump it. A restore after a rollback DOES bump
---     it (the layout may differ from what a client saw in between; a spurious bump only costs a
---     fresh snapshot). It is not derived from GridOwner/GridInventory; forget drops it.
---   * layout(player, op) -> (ok, code). op = { kind = "move" | "rotate" | "merge" | "split", id,
---     x, y, rot, n } with PROTOCOL coordinates: x, y are 0-based cells (GridInventory is 1-based,
---     converted here), rot is 0 or 1. Changes the GRID ONLY (counts never change, the vendor is not
---     involved); fails closed with "unavailable" when the per-item totals or the grid validation
---     would differ afterwards. Codes are PROTOCOL reject codes (see the table in layoutCode).
---   * view(player) -> { width, height, stacks }: a FIELD WHITELIST of every stack (instanceId,
---     itemId, quantity, secured, 0-based x/y, rotated, w, h = the placement's EFFECTIVE footprint,
---     never swapped again), sorted by instanceId. Never an entry, never extras.
---   * stackOf(player, instanceId) -> { itemId, quantity, extras }?: one stack, extras deep-copied.
---
--- S2b-1 (equipment seam; a stack leaves the grid and comes back with the SAME instanceId/extras):
---   * plan's add op takes an OPTIONAL `entry` (a whole stack, n must be 1 and entry.quantity 1,
---     entry.itemId must equal itemId, else "item-mismatch"): GridOwner.insertEntry keeps the
---     instanceId and extras ("duplicate-id" when the id is already held, "full" without space).
---     Without `entry` nothing changes.
---   * stackOf also returns `secured`.
---   * canSwap(player, takeId?, insertEntry?) -> (true) | (false, code): pure. Removes the
---     whole stack takeId from the immutable state (GridOwner.removeFrom), then inserts the
---     entry (GridOwner.insertEntry). It works by instance id, never by item id, so two copies of
---     one item free the right cells. A secured stack refuses with "secured".
---   * touch(player) -> boolean: bumps the revision only (equipment-only changes). Refused (false)
---     for a forgotten player so a late call cannot resurrect its counter.
---
--- Not covered by design: secured stacks (G2 rule), item weight (items weigh 0), equipment (it never
--- occupies grid cells).
+-- Reads:
+--   * totals(player) -> { [itemId] = carried units }
+--   * worn(player) -> { [slot] = { instanceId, itemId, extras } } (copies)
+--   * view(player) -> { width, height, stacks }: a FIELD WHITELIST of every stack (0-based x/y, w and h = the
+--     EFFECTIVE footprint), sorted by instanceId. Never extras.
+--   * stackOf(player, instanceId) -> { itemId, quantity, secured, extras }? (a copy)
+--   * revision(player) -> the revision of the record: +1 per committed batch, 0 without a record. It only grows
+--     while the player is there, so a client can tell an old answer.
+--   * fitCount(player, itemId, wanted) -> 0..wanted; an add of fitCount units always plans.
+--   * canAcceptBasket(player, basket, alsoRemoving?) -> boolean, whole basket or false.
+--   * addOrder(basket) -> ids, larger footprint first, then itemId. loadSplit(counts) -> (fitting, overflow,
+--     code): what an empty grid would take. Neither looks at a player.
+--   * checkInvariant(player, getQty, extraIds?) -> (ok, differences, gridCode): the carried units against another
+--     count, for the parity check and tests.
 
-export type Op = { kind: string, itemId: string, n: number, instanceId: string?, entry: any? }
+export type Op = { kind: string, itemId: string, n: number, instanceId: string? }
 export type LayoutOp = { kind: string, id: string, x: number?, y: number?, rot: number?, n: number? }
+export type EquipmentChange = {
+	equip: { instanceId: string, slot: string }?,
+	unequip: { string }?,
+	remove: { string }?,
+	stash: { string }?,
+}
+export type StashRequest = { kind: string, itemId: string, quantity: number, chest: any }
 export type StackView = {
 	instanceId: string,
 	itemId: string,
@@ -100,40 +80,37 @@ export type StackView = {
 	h: number,
 }
 export type Planned = {
-	kind: string,
-	itemId: string,
-	n: number,
-	base: any,
-	next: any,
 	player: any,
-	generation: number,
+	base: any,
+	token: any,
+	changes: { { itemId: string, delta: number } },
 }
 export type Ctx = {
 	gridOwner: any,
 	gridInventory: any,
 	defs: (itemId: string) -> any?,
 	newId: () -> string,
+	store: any,
+	ops: any,
+	warn: ((text: string) -> ())?,
 	width: number?,
 	height: number?,
 }
+type Units = { [string]: number }
 
 export type Gate = {
 	plan: (player: any, op: Op) -> (Planned?, string?),
+	planExchange: (player: any, removing: Units, adding: Units) -> (Planned?, string?),
+	planClear: (player: any) -> (Planned?, string?),
+	planEquipment: (player: any, change: EquipmentChange) -> (Planned?, string?),
+	planStash: (player: any, request: StashRequest) -> (Planned?, string?),
 	commit: (player: any, planned: Planned) -> (boolean, string?),
 	fitCount: (player: any, itemId: string, wanted: number) -> number,
-	canAcceptBasket: (
-		player: any,
-		basket: { [string]: number },
-		alsoRemoving: { [string]: number }?
-	) -> boolean,
-	addOrder: (basket: { [string]: number }) -> { string },
-	loadSplit: (counts: { [string]: number }) -> ({ [string]: number }, { [string]: number }, string?),
-	reset: (player: any) -> (),
-	forget: (player: any) -> (),
-	rebuild: (player: any, counts: { [string]: number }) -> ({ [string]: number }, string?),
-	snapshot: (player: any) -> any,
-	restore: (player: any, snapshot: any) -> (),
-	totals: (player: any) -> { [string]: number },
+	canAcceptBasket: (player: any, basket: Units, alsoRemoving: Units?) -> boolean,
+	addOrder: (basket: Units) -> { string },
+	loadSplit: (counts: Units) -> (Units, Units, string?),
+	totals: (player: any) -> Units,
+	worn: (player: any) -> { [string]: { instanceId: string, itemId: string, extras: any } },
 	checkInvariant: (
 		player: any,
 		getQty: (itemId: string) -> number,
@@ -146,8 +123,6 @@ export type Gate = {
 		player: any,
 		instanceId: string
 	) -> { itemId: string, quantity: number, secured: boolean, extras: { [string]: any } }?,
-	canSwap: (player: any, takeId: string?, insertEntry: any?) -> (boolean, string?),
-	touch: (player: any) -> boolean,
 }
 
 local InventoryGate = {}
@@ -209,7 +184,9 @@ function InventoryGate.new(ctx: Ctx): Gate
 	assert(type(ctx.gridInventory) == "table", "ctx.gridInventory required")
 	assert(type(ctx.defs) == "function", "ctx.defs required")
 	assert(type(ctx.newId) == "function", "ctx.newId required")
-	local owner = ctx.gridOwner
+	assert(type(ctx.store) == "table" and type(ctx.store.commit) == "function", "ctx.store required")
+	assert(type(ctx.ops) == "table" and type(ctx.ops.toGrid) == "function", "ctx.ops required")
+	local owner, grids, store, translator = ctx.gridOwner, ctx.gridInventory, ctx.store, ctx.ops
 	local ownerCtx = {
 		defs = ctx.defs,
 		newId = ctx.newId,
@@ -220,33 +197,139 @@ function InventoryGate.new(ctx: Ctx): Gate
 	local width = ctx.width or owner.DEFAULT_WIDTH or InventoryGate.DEFAULT_WIDTH
 	local height = ctx.height or owner.DEFAULT_HEIGHT or InventoryGate.DEFAULT_HEIGHT
 
-	local states: { [any]: any } = {}
+	-- What a record means, computed once per record. Records are frozen and replaced by every commit, so the
+	-- table itself is the key; the weak keys let old ones go.
+	type Derived = { state: any, totals: Units, worn: { [string]: any } }
+	local derived: { [any]: Derived } = setmetatable({}, { __mode = "k" }) :: any
 
-	-- READ functions never create per-player state: a player without a layout (never seen, or
-	-- forgotten) is read through ONE shared, immutable empty layout. Only commit, reset, rebuild and
-	-- restore write `states`, so a forgotten player cannot be resurrected (leaked) by a late read.
-	-- The shared layout is FROZEN (state, grid, items): a caller holding it through snapshot() cannot
-	-- mutate what every unknown player reads (GridInventory/GridOwner never mutate an input state).
-	local emptyState = owner.new(width, height, ownerCtx)
-	table.freeze(emptyState.grid.items)
-	table.freeze(emptyState.grid)
-	table.freeze(emptyState)
-
-	-- Forget detection without keeping players alive: `generation` grows on every forget and
-	-- `forgottenAt` (weak keys) remembers the generation of a player's last forget. A plan records the
-	-- generation it was made in; a commit after a later forget of the same player is "stale" even
-	-- when the base was the shared empty layout (identity alone cannot tell).
-	local generation = 0
-	local forgottenAt: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
-
-	local function stateOf(player: any): any
-		return states[player] or emptyState
+	local function read(record: any): Derived
+		local known = derived[record]
+		if known ~= nil then
+			return known
+		end
+		local state = owner.new(width, height, ownerCtx)
+		local totals: Units, worn: { [string]: any } = {}, {}
+		for _, entry in ipairs(record.entries) do
+			if entry.location == "equipped" then
+				worn[entry.slot] = entry
+			elseif entry.location == "carried" then
+				local def = ctx.defs(entry.itemId)
+				local gridEntry, code = translator.toGrid(entry)
+				assert(
+					def ~= nil and gridEntry ~= nil and entry.x ~= nil,
+					"carried entry without a place in the grid: " .. entry.instanceId .. " " .. tostring(code)
+				)
+				local w, h = grids.footprint(def, entry.rotated)
+				state.grid.items[entry.instanceId] =
+					{ entry = gridEntry, x = entry.x, y = entry.y, rotated = entry.rotated, w = w, h = h }
+				totals[entry.itemId] = (totals[entry.itemId] or 0) + entry.quantity
+			end
+		end
+		-- GridInventory never changes its input; frozen, nobody else can either.
+		table.freeze(state.grid.items)
+		table.freeze(state.grid)
+		table.freeze(state)
+		local result: Derived = { state = state, totals = table.freeze(totals), worn = table.freeze(worn) }
+		derived[record] = result
+		return result
 	end
 
-	-- G3a: per-player revision, only increases; written only by bump (forget drops it).
-	local revisions: { [any]: number } = {}
-	local function bump(player: any)
-		revisions[player] = (revisions[player] or 0) + 1
+	local EMPTY = read({ entries = {} })
+
+	local function current(player: any): Derived
+		local record = store.record(player)
+		return if record == nil then EMPTY else read(record)
+	end
+
+	-- A refusal of the translator or the ledger is a server fault: nothing changed, but somebody must know.
+	local function fault(where: string, code: any, reason: any, opIndex: any): string
+		if ctx.warn ~= nil then
+			pcall(
+				ctx.warn,
+				string.format(
+					"[ledger] %s refused: code=%s reason=%s op=%s",
+					where,
+					tostring(code),
+					tostring(reason),
+					tostring(opIndex)
+				)
+			)
+		end
+		return "unavailable"
+	end
+
+	-- The carried units that differ between two records, the ids of `order` first, then by id.
+	local function carriedChanges(base: any, nextRecord: any, order: { string }): { any }
+		local before, after = read(base).totals, read(nextRecord).totals
+		local rest: { string } = {}
+		for _, map in { before, after } do
+			for itemId in map do
+				if table.find(order, itemId) == nil and table.find(rest, itemId) == nil then
+					table.insert(rest, itemId)
+				end
+			end
+		end
+		table.sort(rest)
+		local changes: { any } = {}
+		local done: { [string]: boolean } = {}
+		for _, list in { order, rest } do
+			for _, itemId in list do
+				local delta = (after[itemId] or 0) - (before[itemId] or 0)
+				if delta ~= 0 and not done[itemId] then
+					done[itemId] = true
+					table.insert(changes, table.freeze({ itemId = itemId, delta = delta }))
+				end
+			end
+		end
+		return table.freeze(changes)
+	end
+
+	-- The one way from an answer of the translator to a plan. `extraOps(ops)` may add operations the grid does not show.
+	local function planTranslated(
+		where: string,
+		player: any,
+		base: any,
+		translated: any,
+		order: { string },
+		extraOps: ((ops: { any }) -> ())?
+	): (Planned?, string?)
+		if not translated.ok then
+			return nil, fault(where, translated.code, translated.reason, nil)
+		end
+		if extraOps ~= nil then
+			extraOps(translated.ops)
+		end
+		local token = nil
+		if #translated.ops > 0 then
+			local code, reason, opIndex
+			token, code, reason, opIndex = store.plan(player, translated.ops)
+			if token == nil then
+				return nil, fault(where, code, reason, opIndex)
+			end
+			if token.base ~= base then
+				return nil, fault(where, "stale", nil, nil)
+			end
+		end
+		return table.freeze({
+			player = player,
+			base = base,
+			token = token,
+			changes = if token ~= nil then carriedChanges(base, token.next, order) else table.freeze({}),
+		}),
+			nil
+	end
+
+	local function planGrid(
+		where: string,
+		player: any,
+		base: any,
+		nextState: any,
+		declaration: any,
+		order: { string },
+		extraOps: ((ops: { any }) -> ())?
+	): (Planned?, string?)
+		local translated = translator.plan(base, nextState, declaration)
+		return planTranslated(where, player, base, translated, order, extraOps)
 	end
 
 	local gate = {} :: Gate
@@ -261,22 +344,13 @@ function InventoryGate.new(ctx: Ctx): Gate
 		if op.instanceId ~= nil and (op.kind ~= "remove" or type(op.instanceId) ~= "string") then
 			return nil, "bad-op"
 		end
-		if op.entry ~= nil and (op.kind ~= "add" or type(op.entry) ~= "table") then
-			return nil, "bad-op"
+		local record = store.record(player)
+		if record == nil then
+			return nil, "unavailable"
 		end
-		if op.entry ~= nil then
-			if op.n ~= 1 or op.entry.quantity ~= 1 then
-				return nil, "bad-amount"
-			end
-			if op.entry.itemId ~= op.itemId then
-				return nil, "item-mismatch"
-			end
-		end
-		local base = stateOf(player)
+		local base = read(record).state
 		local nextState, _, code
-		if op.entry ~= nil then
-			nextState, code = owner.insertEntry(base, op.entry)
-		elseif op.kind == "add" then
+		if op.kind == "add" then
 			nextState, _, code = owner.add(base, op.itemId, op.n)
 		elseif op.instanceId ~= nil then
 			local pinned = base.grid.items[op.instanceId]
@@ -290,36 +364,160 @@ function InventoryGate.new(ctx: Ctx): Gate
 		if code ~= nil then
 			return nil, code
 		end
-		return {
-			kind = op.kind,
-			itemId = op.itemId,
-			n = op.n,
-			base = base,
-			next = nextState,
-			player = player,
-			generation = generation,
-		},
-			nil
+		local units = { [op.itemId] = op.n }
+		return planGrid(op.kind, player, record, nextState, {
+			created = if op.kind == "add" then units else {},
+			destroyed = if op.kind == "remove" then units else {},
+			transfers = {},
+		}, { op.itemId }, nil)
+	end
+
+	function gate.planExchange(player: any, removing: Units, adding: Units): (Planned?, string?)
+		for _, units in { removing, adding } :: { any } do
+			if type(units) ~= "table" then
+				return nil, "bad-op"
+			end
+			for itemId, n in units do
+				if type(itemId) ~= "string" or not isInt(n) or n < 1 then
+					return nil, "bad-amount"
+				end
+			end
+		end
+		local record = store.record(player)
+		if record == nil then
+			return nil, "unavailable"
+		end
+		local state = read(record).state
+		local order: { string } = {}
+		for _, step in { { units = removing, run = owner.remove }, { units = adding, run = owner.add } } do
+			for _, itemId in owner.addOrder(step.units, ownerCtx) do
+				local nextState, _, code = step.run(state, itemId, step.units[itemId])
+				if code ~= nil then
+					return nil, code
+				end
+				state = nextState
+				table.insert(order, itemId)
+			end
+		end
+		return planGrid("exchange", player, record, state, {
+			created = table.clone(adding),
+			destroyed = table.clone(removing),
+			transfers = {},
+		}, order, nil)
+	end
+
+	function gate.planClear(player: any): (Planned?, string?)
+		local record = store.record(player)
+		if record == nil then
+			return nil, "unavailable"
+		end
+		return planGrid("clear", player, record, EMPTY.state, {
+			created = {},
+			destroyed = table.clone(read(record).totals),
+			transfers = {},
+		}, {}, nil)
+	end
+
+	function gate.planEquipment(player: any, change: EquipmentChange): (Planned?, string?)
+		local record = store.record(player)
+		if record == nil then
+			return nil, "unavailable"
+		end
+		local now = read(record)
+		local state = now.state
+		local transfers: { any } = {}
+		local destroyed: Units = {}
+		local order: { string } = {}
+		local wornById: { [string]: any } = {}
+		for _, entry in now.worn do
+			wornById[entry.instanceId] = entry
+		end
+		local equip = change.equip
+		if equip ~= nil then
+			local placement = state.grid.items[equip.instanceId]
+			if placement == nil then
+				return nil, "unknown-instance"
+			end
+			if placement.entry.secured == true then
+				return nil, "secured"
+			end
+			local nextState, _, code = owner.removeFrom(state, equip.instanceId, placement.entry.quantity)
+			if code ~= nil then
+				return nil, code
+			end
+			state = nextState
+			table.insert(order, placement.entry.itemId)
+			table.insert(transfers, { kind = "equip", instanceId = equip.instanceId, slot = equip.slot })
+		end
+		for _, id in change.unequip or {} do
+			local entry = wornById[id]
+			if entry == nil then
+				return nil, "unknown-instance"
+			end
+			local gridEntry, badEntry = translator.toGrid(entry)
+			if gridEntry == nil then
+				return nil, fault("unequip", badEntry, id, nil)
+			end
+			local nextState, code = owner.insertEntry(state, gridEntry)
+			if code ~= nil then
+				return nil, code
+			end
+			state = nextState
+			local cell = state.grid.items[id]
+			table.insert(order, entry.itemId)
+			table.insert(
+				transfers,
+				{ kind = "unequip", instanceId = id, x = cell.x, y = cell.y, rotated = cell.rotated }
+			)
+		end
+		for _, id in change.remove or {} do
+			local entry = wornById[id]
+			if entry == nil then
+				return nil, "unknown-instance"
+			end
+			destroyed[entry.itemId] = (destroyed[entry.itemId] or 0) + entry.quantity
+			table.insert(transfers, { kind = "remove-worn", instanceId = id })
+		end
+		for _, id in change.stash or {} do
+			if wornById[id] == nil then
+				return nil, "unknown-instance"
+			end
+			table.insert(transfers, { kind = "stash-worn", instanceId = id })
+		end
+		local declaration = { created = {}, destroyed = destroyed, transfers = transfers }
+		return planGrid("equipment", player, record, state, declaration, order, nil)
+	end
+
+	function gate.planStash(player: any, request: StashRequest): (Planned?, string?)
+		if type(request) ~= "table" or (request.kind ~= "deposit" and request.kind ~= "withdraw") then
+			return nil, "bad-op"
+		end
+		if type(request.itemId) ~= "string" or not isInt(request.quantity) or request.quantity < 1 then
+			return nil, "bad-amount"
+		end
+		local record = store.record(player)
+		if record == nil then
+			return nil, "unavailable"
+		end
+		local run = if request.kind == "deposit" then owner.remove else owner.add
+		local nextState, _, code = run(read(record).state, request.itemId, request.quantity)
+		if code ~= nil then
+			return nil, code
+		end
+		local translated = translator.planStash(record, nextState, request)
+		return planTranslated(request.kind, player, record, translated, { request.itemId }, nil)
 	end
 
 	function gate.commit(player: any, planned: Planned): (boolean, string?)
-		if type(planned) ~= "table" or planned.base == nil or planned.next == nil then
+		if type(planned) ~= "table" or planned.base == nil or type(planned.changes) ~= "table" then
 			return false, "bad-op"
 		end
-		-- A plan is bound to the player it was made for: two fresh players share the empty layout, so
-		-- state identity alone would let a plan for A commit for B.
-		if planned.player ~= player then
+		if planned.player ~= player or store.record(player) ~= planned.base then
 			return false, "stale"
 		end
-		local forgotten = forgottenAt[player]
-		if forgotten ~= nil and forgotten > planned.generation then
+		if planned.token ~= nil and store.commit(player, planned.token) ~= true then
 			return false, "stale"
 		end
-		if stateOf(player) ~= planned.base then
-			return false, "stale"
-		end
-		states[player] = planned.next
-		bump(player)
 		return true, nil
 	end
 
@@ -327,67 +525,27 @@ function InventoryGate.new(ctx: Ctx): Gate
 		if type(itemId) ~= "string" or not isInt(wanted) or wanted < 1 then
 			return 0
 		end
-		local _, added = owner.addUpTo(stateOf(player), itemId, wanted)
+		local _, added = owner.addUpTo(current(player).state, itemId, wanted)
 		return added
 	end
 
-	-- Pure, non-mutating (a player without a layout is read as an empty grid; no state is created). Whole
-	-- basket or false; `alsoRemoving` is taken out first (craft/trade pre-flight).
-	function gate.canAcceptBasket(
-		player: any,
-		basket: { [string]: number },
-		alsoRemoving: { [string]: number }?
-	): boolean
-		return owner.canAcceptBasket(stateOf(player), basket, alsoRemoving)
+	function gate.canAcceptBasket(player: any, basket: Units, alsoRemoving: Units?): boolean
+		return owner.canAcceptBasket(current(player).state, basket, alsoRemoving)
 	end
 
-	function gate.addOrder(basket: { [string]: number }): { string }
+	function gate.addOrder(basket: Units): { string }
 		return owner.addOrder(basket, ownerCtx)
 	end
 
-	function gate.loadSplit(
-		counts: { [string]: number }
-	): ({ [string]: number }, { [string]: number }, string?)
+	function gate.loadSplit(counts: Units): (Units, Units, string?)
 		return owner.loadSplit(counts, ownerCtx)
 	end
 
-	function gate.reset(player: any)
-		states[player] = owner.new(width, height, ownerCtx)
-		bump(player)
-	end
-
-	function gate.forget(player: any)
-		states[player] = nil
-		revisions[player] = nil
-		generation += 1
-		forgottenAt[player] = generation
-	end
-
-	function gate.rebuild(player: any, counts: { [string]: number }): ({ [string]: number }, string?)
-		local nextState, overflow, code = owner.fromCounts(counts, ownerCtx)
-		if nextState == nil then
-			return {}, code or "bad-ledger"
-		end
-		states[player] = nextState
-		bump(player)
-		return overflow, nil
-	end
-
-	function gate.snapshot(player: any): any
-		return owner.snapshot(stateOf(player))
-	end
-
-	function gate.restore(player: any, snapshot: any)
-		assert(type(snapshot) == "table", "snapshot required")
-		states[player] = owner.restore(snapshot)
-		bump(player)
-	end
-
 	function gate.revision(player: any): number
-		return revisions[player] or 0
+		local record = store.record(player)
+		return if record == nil then 0 else record.revision
 	end
 
-	-- G3a: grid-only layout change (see header). Synchronous; nothing is written on any refusal.
 	function gate.layout(player: any, op: LayoutOp): (boolean, string?)
 		if type(op) ~= "table" or type(op.id) ~= "string" or op.id == "" then
 			return false, "bad_request"
@@ -407,12 +565,15 @@ function InventoryGate.new(ctx: Ctx): Gate
 		if kind == "split" and (not isInt(op.n) or (op.n :: number) < 1) then
 			return false, "bad_request"
 		end
-		local base = stateOf(player)
-		local grid = base.grid
+		local record = store.record(player)
+		if record == nil then
+			return false, "unavailable"
+		end
+		local grid = read(record).state.grid
 		if grid.items[op.id] == nil then
 			return false, "not_found"
 		end
-		local gi = ctx.gridInventory
+		local gi = grids
 		local gctx = { defs = ctx.defs, newId = ctx.newId }
 		local x = if needsCell then (op.x :: number) + 1 else 0
 		local y = if needsCell then (op.y :: number) + 1 else 0
@@ -439,30 +600,34 @@ function InventoryGate.new(ctx: Ctx): Gate
 		if not ok then
 			return false, InventoryGate.layoutCode(code)
 		end
-		-- Fail closed: a layout op never changes counts and never leaves an invalid grid.
-		local candidate = { grid = nextGrid, ctx = base.ctx }
-		local before, after = owner.totals(base), owner.totals(candidate)
-		for itemId, n in before do
-			if after[itemId] ~= n then
-				return false, "unavailable"
+		local nextState = { grid = nextGrid, ctx = ownerCtx }
+		local declaration = { created = {}, destroyed = {}, transfers = {} }
+		-- A move onto its own cell changes nothing, but it was accepted: the client gets a new revision.
+		local planned = planGrid("layout", player, record, nextState, declaration, {}, function(ops)
+			local placement = nextGrid.items[op.id]
+			if #ops == 0 and placement ~= nil then
+				table.insert(ops, {
+					op = "move",
+					instanceId = op.id,
+					location = "carried",
+					x = placement.x,
+					y = placement.y,
+					rotated = placement.rotated,
+				})
 			end
-		end
-		for itemId, n in after do
-			if before[itemId] ~= n then
-				return false, "unavailable"
-			end
-		end
-		local valid = gi.validate(nextGrid, gctx)
-		if not valid then
+		end)
+		if planned == nil then
 			return false, "unavailable"
 		end
-		states[player] = candidate
-		bump(player)
+		local done, commitCode = gate.commit(player, planned)
+		if not done then
+			return false, fault("layout", commitCode, nil, nil)
+		end
 		return true, nil
 	end
 
 	function gate.view(player: any): { width: number, height: number, stacks: { StackView } }
-		local grid = stateOf(player).grid
+		local grid = current(player).state.grid
 		local ids: { string } = {}
 		for id in grid.items do
 			table.insert(ids, id)
@@ -493,7 +658,7 @@ function InventoryGate.new(ctx: Ctx): Gate
 		if type(instanceId) ~= "string" then
 			return nil
 		end
-		local p = stateOf(player).grid.items[instanceId]
+		local p = current(player).state.grid.items[instanceId]
 		if p == nil then
 			return nil
 		end
@@ -511,45 +676,20 @@ function InventoryGate.new(ctx: Ctx): Gate
 		}
 	end
 
-	-- S2b-1: pure feasibility of "take one whole stack out, put an entry in" (see header).
-	function gate.canSwap(player: any, takeId: string?, insertEntry: any?): (boolean, string?)
-		local state = stateOf(player)
-		if takeId ~= nil then
-			if type(takeId) ~= "string" then
-				return false, "bad-amount"
-			end
-			local p = state.grid.items[takeId]
-			if p == nil then
-				return false, "unknown-instance"
-			end
-			if p.entry.secured == true then
-				return false, "secured"
-			end
-			local without, _, code = owner.removeFrom(state, takeId, p.entry.quantity)
-			if code ~= nil then
-				return false, code
-			end
-			state = without
+	function gate.worn(player: any): { [string]: { instanceId: string, itemId: string, extras: any } }
+		local out: { [string]: any } = {}
+		for slot, entry in current(player).worn do
+			out[slot] = {
+				instanceId = entry.instanceId,
+				itemId = entry.itemId,
+				extras = copyPlain(entry.attributes or {}, 1),
+			}
 		end
-		if insertEntry ~= nil then
-			local _, code = owner.insertEntry(state, insertEntry)
-			if code ~= nil then
-				return false, code
-			end
-		end
-		return true, nil
+		return out
 	end
 
-	function gate.touch(player: any): boolean
-		if states[player] == nil and forgottenAt[player] ~= nil then
-			return false
-		end
-		bump(player)
-		return true
-	end
-
-	function gate.totals(player: any): { [string]: number }
-		return owner.totals(stateOf(player))
+	function gate.totals(player: any): Units
+		return table.clone(current(player).totals)
 	end
 
 	function gate.checkInvariant(
@@ -557,7 +697,7 @@ function InventoryGate.new(ctx: Ctx): Gate
 		getQty: (itemId: string) -> number,
 		extraIds: { string }?
 	): (boolean, { any }, string?)
-		local state = stateOf(player)
+		local state = current(player).state
 		local ledger: { [string]: number } = {}
 		for itemId in owner.totals(state) do
 			ledger[itemId] = getQty(itemId)

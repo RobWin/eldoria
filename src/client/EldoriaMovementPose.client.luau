@@ -6,7 +6,9 @@
 	roll per increase; Until/Duration gate freshness and length like the dash in EldoriaDodge). EldoriaGuardDir (the sword
 	guard of the directional prototype, docs/DIRECTIONAL-MELEE.md) moves the SWORD arm into the guard of that direction
 	(DirectionalPoseData.guards) and leaves the left arm in the stance. EldoriaBlockDir (display only) gives the shield
-	block of an Orc with a one-handed sword a whole-body pose per direction (OrcSwordPoses.blocks). Nothing is sent to the server and no gameplay
+	block of an Orc with a one-handed sword a whole-body pose per direction (OrcSwordPoses.blocks); a Human with a one-handed
+	sword and no shield gets one from the raised guard (EldoriaGuardDir, set only while the directional prototype runs;
+	HumanSwordPoses.blocks, RaceSwordPoses.blockChoice). Nothing is sent to the server and no gameplay
 	value is changed. Joint Transforms do not replicate, so each client poses all characters itself through the one CharacterJointWriter per character (forCharacter).
 
 	The combat stance: while a race guard shows (EldoriaRaceGuard, writer:stance()) and the character stands still on the
@@ -82,13 +84,16 @@ for direction, poses in pairs(DirectionalPoseData.guards) do
 	end
 end
 
-local BLOCKS = {} -- [raceId][direction][part] = CFrame of the race's shield blocks: joint values, the UpperTorso in root space
+-- [raceId][kind][direction][part] = CFrame of the race's whole-body blocks, kind "shield" or "sword" (no shield): joint
+-- values, the UpperTorso in root space
+local BLOCKS = {}
 for raceId, entry in pairs(RaceSwordPoses.byRace) do
-	if entry.shieldBlocks then
-		BLOCKS[raceId] = {}
-		for direction, poses in pairs(entry.shieldBlocks) do
+	for kind, set in pairs({ shield = entry.shieldBlocks, sword = entry.swordBlocks }) do
+		BLOCKS[raceId] = BLOCKS[raceId] or {}
+		BLOCKS[raceId][kind] = {}
+		for direction, poses in pairs(set) do
 			local block = {}
-			BLOCKS[raceId][direction] = block
+			BLOCKS[raceId][kind][direction] = block
 			for key, pose in pairs(poses) do
 				block[key] = CFrame.new(pose.x or 0, pose.y or 0, pose.z or 0) * MovementPose.limb(pose)
 			end
@@ -237,25 +242,21 @@ local function isShielding(character)
 	return character:GetAttribute(BLOCK_ATTRIBUTE) == true
 end
 
--- The direction and race of the whole-body shield block, or nil: today's block (a race without own blocks, no one-handed
--- sword, sneaking).
+-- The direction, race and kind ("shield", or "sword" without a shield) of the whole-body block, or nil: today's block (a
+-- race without own blocks, no one-handed sword, sneaking). The choice is RaceSwordPoses.blockChoice.
 local function fullBlockOf(session)
 	local character = session.character
-	local direction = character:GetAttribute(BLOCK_DIRECTION_ATTRIBUTE)
 	local raceId = character:GetAttribute(RACE_ATTRIBUTE)
-	local blocks = if type(raceId) == "string" then BLOCKS[raceId] else nil
-	if
-		direction == nil
-		or not blocks
-		or not blocks[direction]
-		or not isShielding(character)
-		or character:GetAttribute(SNEAK_ATTRIBUTE) == true
-		or not session.shield.equipped
-	then
-		return nil
-	end
-	if holdsOneHandedSword(character) then
-		return direction, raceId
+	local kind, direction = RaceSwordPoses.blockChoice(raceId, {
+		blockDirection = character:GetAttribute(BLOCK_DIRECTION_ATTRIBUTE),
+		shielding = isShielding(character),
+		shieldEquipped = session.shield.equipped,
+		guardDirection = character:GetAttribute(GUARD_DIRECTION_ATTRIBUTE),
+		oneHandedSword = holdsOneHandedSword(character),
+		sneaking = character:GetAttribute(SNEAK_ATTRIBUTE) == true,
+	})
+	if kind and BLOCKS[raceId] and BLOCKS[raceId][kind] and BLOCKS[raceId][kind][direction] then
+		return direction, raceId, kind
 	end
 	return nil
 end
@@ -510,13 +511,24 @@ end
 
 -- Shown pose of a part (the UpperTorso in root space), on its way from the former direction.
 local function fullPose(full, key)
-	local target = BLOCKS[full.race][full.direction][key]
+	local target = BLOCKS[full.race][full.kind][full.direction][key]
 	return if full.former then full.former[key]:Lerp(target, MovementPose.ease(full.turn)) else target
 end
 
+-- How far the layer as a whole is shown. The shield block fades by its own weight. The sword block (no shield) follows
+-- the sword arm of the block layer (guard weight, shield/sword side, Tool hold) and the eligibility `gate`, so it can
+-- not outlast or outrun the arm it was raised with.
+local function fullShare(block, full)
+	if full.kind == "sword" then
+		return blockWeight(block, "RightUpperArm") * MovementPose.ease(full.gate)
+	end
+	return full.weight
+end
+
 -- How far the layer takes a part: legs and pelvis only while standing.
-local function fullWeight(full, key)
-	return if LEG_PARTS[key] then full.weight * full.legs else full.weight
+local function fullWeight(block, full, key)
+	local share = fullShare(block, full)
+	return if LEG_PARTS[key] then share * full.legs else share
 end
 
 local function addFullLayer(session, block)
@@ -525,14 +537,14 @@ local function addFullLayer(session, block)
 		order = MovementPose.FULL_BLOCK_ORDER,
 		joints = body.joints,
 		skip = function(key)
-			if fullWeight(full, key) > 0 then
+			if fullWeight(block, full, key) > 0 then
 				return false
 			end
 			full.ways[key] = nil
 			return true
 		end,
 		legs = function()
-			return full.weight * full.legs
+			return fullShare(block, full) * full.legs
 		end,
 		apply = function(key, below)
 			local target = fullPose(full, key)
@@ -542,7 +554,7 @@ local function addFullLayer(session, block)
 			end
 			local shown
 			shown, full.ways[key] =
-				MovementPose.steadyLerp(below, target, fullWeight(full, key), full.ways[key])
+				MovementPose.steadyLerp(below, target, fullWeight(block, full, key), full.ways[key])
 			return shown
 		end,
 	})
@@ -551,7 +563,7 @@ end
 -- Runs in the step of the block, so every reason to start or end the pose (attributes, Tool, shield, race) is seen without
 -- an event of its own. The last direction stays while it fades out.
 local function fullBlockFrame(session, block, dt)
-	local direction, race = fullBlockOf(session)
+	local direction, race, kind = fullBlockOf(session)
 	local full = block.full
 	if not full then
 		if not direction then
@@ -563,6 +575,8 @@ local function fullBlockFrame(session, block, dt)
 			gait = MovementPose.newGait(),
 			direction = direction,
 			race = race,
+			kind = kind,
+			gate = 0, -- eligibility of the sword block: slides to 1 while it is wanted
 			former = nil,
 			turn = 1,
 			ways = {}, -- [part] = the way round it fades (MovementPose.steadyLerp)
@@ -577,12 +591,12 @@ local function fullBlockFrame(session, block, dt)
 	local still = standing(session, { body = block.body, gait = full.gait }, humanoid, velocity)
 	local legs = if still then 1 else 0
 	full.legs = if full.weight <= 0 then legs else MovementPose.approach(full.legs, legs, dt, WEIGHT_TIME)
-	if direction and (direction ~= full.direction or race ~= full.race) then
+	if direction and (direction ~= full.direction or race ~= full.race or kind ~= full.kind) then
 		local shown = {}
-		for key in pairs(BLOCKS[race][direction]) do
+		for key in pairs(BLOCKS[race][kind][direction]) do
 			shown[key] = fullPose(full, key)
 		end
-		full.former, full.turn, full.direction, full.race = shown, 0, direction, race
+		full.former, full.turn, full.direction, full.race, full.kind = shown, 0, direction, race, kind
 	end
 	if full.former then
 		full.turn = MovementPose.slide(full.turn, 1, dt, TURN_TIME)
@@ -591,6 +605,7 @@ local function fullBlockFrame(session, block, dt)
 		end
 	end
 	full.weight = MovementPose.approach(full.weight, if direction then 1 else 0, dt, WEIGHT_TIME)
+	full.gate = MovementPose.slide(full.gate, if direction then 1 else 0, dt, TURN_TIME)
 end
 
 local function blockFrame(session, block)

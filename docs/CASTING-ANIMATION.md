@@ -50,7 +50,7 @@ Status: implemented, Lune-tested with fakes, NOT run in Studio. It exists to loo
 - **Use**: the Studio test kit grants one `ElderStaff`. Equip it (it is two-handed: take a worn shield off first, the
   offhand blocks it), draw it, close all panels. `Q` casts the selected spell, `T` selects the next one and shows its
   name for 1.5 s. The first spell is `ember_lance`. The keys do nothing while a text box has the focus, a panel tagged
-  `EldoriaCursorPanel` is visible, Alt is held or another item is in hand.
+  `EldoriaCursorPanel` is visible, Alt is held or another item is in hand. Gamepad: D-pad up and right ([CONTROLS](CONTROLS.md)).
 - **Switch**: `SpellCastConfig` (its own, not `BowConfig`), read by the server only and false outside Studio. A live
   server creates no remote folder, and the client script stays inert without it.
 - **Server** (`EldoriaSpellCast.server.luau`, rules in `SpellCastRules`): remotes in their own folder

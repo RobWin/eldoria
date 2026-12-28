@@ -1,0 +1,44 @@
+{
+  "id": "env-crown-prop-street-lantern",
+  "summary": "Crown street lantern: square warm grey-brown metal street lamp with a stepped foot, a chamfered post with a collar, a wide flared glowing orange-yellow glass (separate Neon mesh) between four corner bars, a hipped roof and a ball on top.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "lamp",
+    "lantern",
+    "light",
+    "outdoor",
+    "prop",
+    "street",
+    "toy",
+    "village"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "114990229756773",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground beside a street or square",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-crown-prop-well",
+      "env-crown-prop-market-stall"
+    ],
+    "density": {
+      "per100x100": 4
+    }
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-street-lantern.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Uploaded 2026-12-27 by the owner account 12232298137 (Model id 114990229756773, moderation Approved). Placed 2026-12-27 in the Vier Reiche draft (place 76842038277632, v141, not published), village_muehlfurt.Props, as p075: outdoors near the town house b32_env-crown-townhouse, house-local (x, z) = (6, 38), yaw 0 (Studio coordinates relative to the house pivot, door side +Z). No approval of the design is recorded. In the place: MeshPart.Color white; collision is hand-set invisible stand-in Parts in a Collision folder, not the spec collision proxies (the uploaded asset has no collision). Place-only dressing, the asset itself still carries no light source: glow mesh Neon rgb(255,160,50) with transparency 0.45, a small ball part Neon rgb(255,235,170), and a PointLight on it (colour 255,175,90, range 18, brightness 1.3). Checked on screenshots from a Studio playtest; no walk test in Vier Reiche. Not published. Review 2026-12-27 (building agent, second round): rebuilt closer to the design sheet drawing; the front, side, rear and three-quarter renders were opened and compared with it. Differs from the sheet: flat glass colour without bright core and halo, plainer post; the glass is the Neon mesh lantern-glow, no light source included.",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v141, not published), village_muehlfurt.Props",
+    "date": "2026-12-27",
+    "evidence": "Placed as p075 in village_muehlfurt.Props, outdoors near the town house b32_env-crown-townhouse, house-local (x, z) = (6, 38), yaw 0. Checked on screenshots from a Studio playtest; no walk test in Vier Reiche; collision is hand-set invisible stand-in Parts in a Collision folder. Place-only dressing, the asset itself still carries no light source: glow mesh Neon rgb(255,160,50) with transparency 0.45, a small ball part Neon rgb(255,235,170), and a PointLight on it (colour 255,175,90, range 18, brightness 1.3)."
+  }
+}

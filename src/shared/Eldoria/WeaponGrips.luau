@@ -117,14 +117,15 @@ export type RaceLook = { gripPitchDeg: number, turnDeg: number, gripPosZ: number
 -- nil = keep the grip. Ask only for one-handed swords. The data is the grip of the race's RaceSwordPoses entry.
 function WeaponGrips.raceOverride(raceId: any, itemId: any): RaceLook?
 	local entry = RaceSwordPoses.get(raceId)
-	if not entry then
+	local grip = if entry then entry.grip else nil
+	if not grip then -- no entry, or a race that keeps the shared grip (the Human)
 		return nil
 	end
-	local pitch = entry.grip.gripPitchDeg
+	local pitch = grip.gripPitchDeg
 	return {
 		gripPitchDeg = pitch,
 		turnDeg = pitch - WeaponGrips.getForItem("sword", itemId).gripPitchDeg,
-		gripPosZ = if type(itemId) == "string" then entry.grip.gripPosZByItem[itemId] else nil,
+		gripPosZ = if type(itemId) == "string" then grip.gripPosZByItem[itemId] else nil,
 	}
 end
 

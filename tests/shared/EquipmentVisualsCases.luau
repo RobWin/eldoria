@@ -1055,6 +1055,68 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "robelior head: a worn cap encloses the skull and hides the hair, taking it off restores the hair",
+		run = function(s)
+			local Instance = s.roblox.Instance
+			local char = Instance.new("Model")
+			char:SetAttribute("RaceId", "Human")
+			char:SetAttribute("EldoriaFigure", "kit_human_m_robelior")
+			local head = Instance.new("Part")
+			head.Name = "Head"
+			head.Size = s.roblox.Vector3.new(1.3039, 1.234, 1.2539) -- KitManifestRobeliorHumanM
+			head.Parent = char
+			local layers = kitLayers(s, char)
+			local topknot, beard = layers:FindFirstChild("topknot"), layers:FindFirstChild("beard")
+			local hair = Instance.new("Part")
+			hair.Name = "hair"
+			hair:SetAttribute("Slot", "hairstyle")
+			hair.Transparency = 0.1
+			hair.Parent = layers
+			local beardBefore = beard.Transparency
+			local function near(a: number, b: number): boolean
+				return math.abs(a - b) < 1e-4
+			end
+			for _, itemId in { "LeatherCap", "IronHelm" } do
+				-- Twice: a rebuild keeps the remembered transparency.
+				for _ = 1, 2 do
+					s.visuals.apply(
+						char,
+						{ worn("head", itemId), worn("chest", "LeatherJerkin") },
+						s.defs,
+						s.resolver
+					)
+				end
+				local folder = char:FindFirstChild("EldoriaArmor")
+				expect(#folder:GetChildren() == 1, itemId .. ": the head slot only")
+				local cap = folder:FindFirstChild("Armor_head"):FindFirstChild("ArmorPart1")
+				local spec = s.defs.get(itemId).parts[1]
+				expect(
+					cap.Size.X > head.Size.X and cap.Size.Z > head.Size.Z,
+					itemId .. ": wider than the skull"
+				)
+				expect(near(cap.Size.X, spec.size.x * head.Size.X), itemId .. ": sized from the real head")
+				local weld = cap:FindFirstChild("ArmorWeld")
+				expect(weld.Part0 == head, itemId .. ": on the head")
+				expect(weld.C0.Position.Y + cap.Size.Y / 2 > head.Size.Y / 2, itemId .. ": over the crown")
+				-- A Ball part would only be as wide as its smallest axis, so inside the skull.
+				local sphere = cap:FindFirstChildOfClass("SpecialMesh")
+				expect(sphere and sphere.MeshType == s.roblox.Enum.MeshType.Sphere, itemId .. ": ellipsoid")
+				expect(hair.Transparency == 1 and topknot.Transparency == 1, itemId .. ": hair hidden")
+				expect(beard.Transparency == beardBefore, itemId .. ": beard stays")
+				s.visuals.apply(char, {}, s.defs, s.resolver)
+				expect(
+					near(hair.Transparency, 0.1) and near(topknot.Transparency, 0.25),
+					itemId .. ": restored"
+				)
+				expect(hair:GetAttribute("EldoriaHiddenBy") == nil, itemId .. ": no mark left")
+			end
+			-- Without a Head nothing is built, so the hair stays.
+			head:Destroy()
+			s.visuals.apply(char, { worn("head", "LeatherCap") }, s.defs, s.resolver)
+			expect(near(hair.Transparency, 0.1), "no cap, no hidden hair")
+		end,
+	},
+	{
 		name = "kit head: start asks deps.kitFor(player) at every rebuild and passes the kit to apply; a failing kitFor passes none",
 		run = function(s)
 			local char = fakeCharacter(true)

@@ -139,17 +139,14 @@ function SpellFxBolts.storm(b: Kit.Build, d: any)
 			{ name = "ForkShell", mult = bs.shellWidth, texture = "", color = b.pal.glow, alpha = 0.3 },
 			{ name = "ForkCore", mult = bs.coreWidth, texture = "", color = b.pal.core, alpha = 0.05 },
 		})
-		table.insert(
-			forks,
-			{
-				part = part,
-				taper = taper,
-				shape = bs.forkShape,
-				length = 1,
-				hidden = true,
-				leg = (f - 1) % legs + 1,
-			}
-		)
+		table.insert(forks, {
+			part = part,
+			taper = taper,
+			shape = bs.forkShape,
+			length = 1,
+			hidden = true,
+			leg = (f - 1) % legs + 1,
+		})
 	end
 
 	-- Rune circle: a small sigil at the staff tip facing the shot and, with a usable groundY (see BoltDefs.runeGround), a

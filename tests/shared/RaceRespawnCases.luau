@@ -163,7 +163,7 @@ local function figureFakes(s: any, world: any, config: any): (any, any)
 	function library.librarySettled(): boolean
 		return settled
 	end
-	function library.awaitSettled()
+	function library.awaitLibrarySettled()
 		while not settled do
 			table.insert(waiting, coroutine.running())
 			coroutine.yield()
@@ -557,6 +557,7 @@ local function newWorld(s: any, options: any?): any
 	end
 
 	local library, wear = figureFakes(s, world, config)
+	world.previewStarts = 0
 	function world.start()
 		s.load(RACE, {
 			game = {
@@ -568,7 +569,16 @@ local function newWorld(s: any, options: any?): any
 			},
 			workspace = world.workspace,
 			script = {
-				Parent = { PlayerLooks = s.playerLooks, FigureLibrary = library, CharacterKitWear = wear },
+				Parent = {
+					PlayerLooks = s.playerLooks,
+					FigureLibrary = library,
+					CharacterKitWear = wear,
+					PreviewFigurePublisher = {
+						start = function()
+							world.previewStarts += 1
+						end,
+					},
+				},
 			},
 			require = function(module: any): any
 				return module
@@ -679,7 +689,9 @@ local cases: { Case } = {
 			local player = world.join()
 			local character = world.spawn(player)
 			world.finish(player, character)
+			expect(world.previewStarts == 0, "preview publisher not started before the script")
 			world.start()
+			expect(world.previewStarts == 1, "preview publisher started exactly once")
 			world.setRace(player, "Elf")
 			world.advance(0)
 			checkLook(character, "Elf")
