@@ -746,7 +746,10 @@ end
 
 -- ----- gamepad (the real input layer, grid, equipment and loot window, wired as in EldoriaClient) -----
 
-local function newPad(s: any, view: any?): any
+-- The pad world is dynamic; only the two stack builders are typed, so that mixed { itemId, count } literals check.
+type Pad = { [string]: any, snapshot: ({ { any } }, any?) -> (), bag: ({ { any } }) -> () }
+
+local function newPad(s: any, view: any?): Pad
 	realInput, equipSibling = true, true
 	local ok, w = pcall(newWorld, s, false, {})
 	realInput, equipSibling = false, false
