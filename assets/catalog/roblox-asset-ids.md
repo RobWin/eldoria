@@ -451,11 +451,15 @@ Studio: `LoadAsset` and part names checked on 2026-12-27. The look on the select
 
 ## Robelior human kit (male, modular)
 
-Uploaded 2026-12-27. Two assets, both loaded by `FigureLibrary` (`ROBELIOR_BASE_ASSET_ID`, `ROBELIOR_KNIGHT_ASSET_ID`); the male Human wears them, falling back to `kit_human_m`. `Bandit` enemies and the Bandit Captain wear the same loaded kit with a dark brown outfit tint, falling back to the `CreatureFactory` model.
+Two asset generations. `FigureLibrary` (`ROBELIOR_BASE_ASSET_ID`, `ROBELIOR_KNIGHT_ASSET_ID`) loads the v4 pair; the male Human wears them, falling back to `kit_human_m`. `Bandit` enemies and the Bandit Captain wear the same loaded kit with a dark brown outfit tint, falling back to the `CreatureFactory` figure.
 
-| Upload | Type | Asset id | Moderation | sha256 |
-|---|---|---|---|---|
-| Robelior human m base (35 MeshParts) | Model | 121531509350423 | Approved | `49f78e3ca92dfd9fb843ba2cd16b29f84c5aaeb59891c37d452026a1f0915dfd` |
-| Robelior human m knight (29 MeshParts) | Model | 120238810024187 | Approved | `b5d9398fb70a6cafe811fefb0d938c4238fcc8a7e76ecfe75e0cb587e7d5f8a9` |
+| Upload | Type | Asset id | Moderation | sha256 | Status |
+|---|---|---|---|---|---|
+| Robelior human m base v4 (`kit_robelior_human_m_base-v4-20261227.glb`) | Model | 125711025222852 | Reported by another session, not verified | `18cb49047f4985791b37802297d6ceb2a8cad2b645304d237287faadcf84fa82` | Current (used in game) |
+| Robelior human m knight v4 (`kit_robelior_human_m_knight-v4-20261227.glb`) | Model | 101360452151432 | Reported by another session, not verified | `94eb5382300ec0f1b95a50eda159c7c627821d854e2707d98647e44a453cc09f` | Current (used in game) |
+| Robelior human m figure v4 (`robelior_figure_human_m-v4-20261227.glb`) | Model | 74985343308308 | Reported by another session, not verified | `c71d790bea7eb7ddf96877b955c0a5536ae9f14fce4b7d7a0d60b5c3996a648e` | Not used in game |
+| Robelior human m base v3 (35 MeshParts) | Model | 121531509350423 | Approved | `49f78e3ca92dfd9fb843ba2cd16b29f84c5aaeb59891c37d452026a1f0915dfd` | Superseded by v4 |
+| Robelior human m knight v3 (29 MeshParts) | Model | 120238810024187 | Approved | `b5d9398fb70a6cafe811fefb0d938c4238fcc8a7e76ecfe75e0cb587e7d5f8a9` | Superseded by v4 |
 
-Names and sizes checked against the manifests in a local Studio place. Not yet verified in game.
+v3 was uploaded 2026-12-27 and verified (names and sizes against the manifests) in the Vier Reiche Studio draft. The v4 file-to-id match and
+moderation are reported by another session and are NOT yet verified here; nothing was tested in Studio with v4. Not yet verified in game.

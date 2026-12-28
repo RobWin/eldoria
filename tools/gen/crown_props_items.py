@@ -9,7 +9,7 @@ import random
 
 from mathutils import Vector
 
-from crown_props_geo import CP, Rx, Ry, Rz, Tr, V, bb, blob, cloth, jit, rev  # noqa: F401
+from crown_props_geo import CP, Rx, Ry, Rz, Sc, Tr, V, bb, blob, cloth, jit, loft, rect_ring, rev, round_path, tube  # noqa: F401
 
 Y_ = V((0, 1, 0))
 
@@ -513,6 +513,300 @@ def make_grain_sack():
     return [p], dict(hull=[("body", pts)], note="one Hull proxy (12-gon rings, the neck is filled); the pinched corners at the foot do not collide; not a loot container")
 
 
+# ================================================================ interior shelves: shelf, bookcase, barrel rack, bench
+def bottle(p, x, y, z, r, h, cell):
+    """Flask (radius r, height h): round body, narrow neck and a light cork cap."""
+    n = 0.3 * r
+    rev(p, [(0.0, 0.0), (0.85 * r, 0.0), (r, 0.07 * h), (r, 0.4 * h), (0.45 * r, 0.58 * h), (n, 0.64 * h), (n, 0.9 * h), (0.0, 0.9 * h)], 20, cell, m=Tr(x, y, z))
+    rev(p, [(0.0, 0.9 * h), (1.3 * n, 0.9 * h), (1.3 * n, h), (0.0, h)], 12, "cp wood light", m=Tr(x, y, z))
+
+
+def make_shelf():
+    """3.4 x 1.5 x 3.8 studs: low open shelf with a thick top board, two shelf boards, a dark back, full-height side panels between square front and back posts with a notch under them,
+    and three bottles, a green flask and a bowl as goods. Meshes: shelf (wood) and goods."""
+    rng = random.Random(41)
+    p = CP("shelf", seed=41)
+    g = CP("goods", seed=42)
+    bb(p, -1.7, 1.7, -0.75, 0.75, 3.3, 3.8, "cp wood light", 0.1, jit(rng, 0.98, 1.02))                                  # thick top board with a small overhang
+    for sx in (-1, 1):
+        xa, xb = (1.3, 1.62) if sx > 0 else (-1.62, -1.3)
+        bb(p, xa, xb, -0.62, 0.62, 0.55, 3.32, "cp wood dark", 0.05, jit(rng, 0.95, 1.0))                                # side panel, sits between the posts
+        for y0, y1 in ((-0.7, -0.38), (0.38, 0.7)):
+            bb(p, xa - 0.04 if sx < 0 else xa - 0.1, xb + 0.1 if sx < 0 else xb + 0.04, y0, y1, 0.0, 3.3, "cp wood", 0.08, jit(rng, 0.94, 1.0))    # square posts down to the floor
+    bb(p, -1.3, 1.3, 0.5, 0.68, 0.55, 3.32, "cp wood deep", 0.03)                                                       # dark back
+    for z0, z1 in ((0.55, 0.85), (1.95, 2.25)):
+        bb(p, -1.32, 1.32, -0.66, 0.56, z0, z1, "cp wood light", 0.06, jit(rng, 0.97, 1.03))                             # shelf boards
+    gl = ("cp glass green", "cp glass yellow", "cp glass blue")
+    for x, c, r, h in ((-0.8, gl[0], 0.34, 0.8), (0.0, gl[1], 0.3, 0.72), (0.8, gl[2], 0.3, 0.7)):
+        bottle(g, x, 0.0, 2.25, r, h, c)                                                                                 # upper compartment
+    bottle(g, -0.85, 0.0, 0.85, 0.34, 0.8, "cp glass lime")
+    rev(g, [(0.0, 0.0), (0.28, 0.0), (0.4, 0.12), (0.5, 0.24), (0.5, 0.3), (0.4, 0.3), (0.3, 0.12), (0.0, 0.12)], 20, "cp bowl", m=Tr(0.55, 0.0, 0.85))
+    return [p, g], dict(col=[("body", (3.4, 1.5, 3.8), (0, 0, 1.9))],
+                        note="one Box proxy for the whole shelf (3.4 x 1.5 x 3.8): the compartments and the notch under the side panels are filled; bottles and bowl are decoration, not pickable items")
+
+
+def make_bookcase():
+    """3.8 x 1.6 x 4.6 studs: tall open bookcase with a thick top board, light front posts, darker side panels, a front base plank, three rows divided by two shelf boards, short
+    vertical dividers in the lower two rows, a dark back and 21 coloured books. Meshes: bookcase (wood) and books."""
+    rng = random.Random(43)
+    p = CP("bookcase", seed=43)
+    g = CP("books", seed=44)
+    bb(p, -1.9, 1.9, -0.8, 0.8, 4.15, 4.6, "cp wood light", 0.1, jit(rng, 0.98, 1.02))                                  # thick top board
+    for sx in (-1, 1):
+        xa, xb = (1.45, 1.9) if sx > 0 else (-1.9, -1.45)
+        bb(p, xa + 0.04, xb - 0.04, -0.5, 0.74, 0.0, 4.17, "cp wood", 0.06, jit(rng, 0.94, 1.0))                        # side panel
+        bb(p, xa, xb, -0.8, -0.46, 0.0, 4.17, "cp wood light", 0.08, jit(rng, 0.96, 1.02))                              # front post
+    bb(p, -1.92, 1.92, -0.84, -0.46, 0.0, 0.55, "cp wood light", 0.1, jit(rng, 0.97, 1.0))                              # front base plank, a little proud of the posts
+    bb(p, -1.5, 1.5, 0.58, 0.78, 0.4, 4.17, "cp wood deep", 0.03)                                                        # dark back
+    for z0, z1 in ((0.4, 0.65), (1.6, 1.85), (2.85, 3.1)):
+        bb(p, -1.5, 1.5, -0.7, 0.6, z0, z1, "cp wood light", 0.06, jit(rng, 0.97, 1.03))                                 # shelf boards
+    for x, z0, z1 in ((0.25, 1.85, 2.85), (0.05, 0.65, 1.6)):
+        bb(p, x - 0.07, x + 0.07, -0.66, 0.6, z0, z1, "cp wood", 0.03)                                                   # short dividers
+    rows = {
+        3.1: [(-1.15, 0.36, 0.95, "purple"), (-0.78, 0.3, 0.95, "green"), (-0.48, 0.3, 0.82, "teal"), (0.15, 0.5, 0.4, "orange"), (1.1, 0.36, 0.9, "blue")],
+        1.85: [(-1.2, 0.36, 0.78, "brown"), (-0.72, 0.46, 0.88, "teal"), (-0.33, 0.2, 0.95, "red"), (0.62, 0.36, 0.9, "navy"), (1.02, 0.36, 0.88, "blue")],
+        0.65: [(-1.15, 0.36, 0.88, "navy"), (-0.75, 0.42, 0.86, "green"), (-0.4, 0.3, 0.88, "teal"), (-0.12, 0.2, 0.95, "yellow"), (0.45, 0.3, 0.82, "brown"),
+               (0.8, 0.36, 0.84, "orange"), (1.15, 0.3, 0.76, "red")],
+    }
+    for z0, bks in rows.items():
+        for x, w, h, c in bks:
+            k = rng.uniform(0.97, 1.03)
+            bb(g, x - w / 2, x + w / 2, -0.45, 0.35, z0, z0 + h * k, "cp book " + c, 0.04, jit(rng, 0.97, 1.03))
+    return [p, g], dict(col=[("body", (3.8, 1.6, 4.6), (0, 0, 2.3))],
+                        note="one Box proxy for the whole bookcase (3.8 x 1.6 x 4.6): the rows are filled; the books are decoration, not pickable items")
+
+
+def rack_barrel(p, rng, x, zc, R, L=2.4):
+    """Barrel lying along y (bulge radius R, length L, ends 0.82 R), its lighter lid with a rim at the front (-Y); no hoops, as on the sheet."""
+    def rad(z):
+        return R * (0.82 + 0.18 * math.cos(math.pi * z / L))
+    zs = [-L / 2 + L * i / 8 for i in range(9)]
+    tints = []
+    for _ in range(8):                                                                                                # 8 staves of 4 facets, the 4th one a dark seam
+        t = jit(rng, 1.0, 1.1)
+        tints += [t, t, t, (0.68, 0.64, 0.62)]
+    ld, re_ = 0.12, rad(L / 2)
+    with p.at(Tr(x, 0, zc) @ Rx(90)):
+        rev(p, [(0.0, -L / 2)] + [(rad(z), z) for z in zs], 32, "cp wood dark", tints=tints)
+        rev(p, [(re_, L / 2), (0.8 * re_, L / 2)], 32, "cp wood")                                                       # rim
+        rev(p, [(0.8 * re_, L / 2), (0.8 * re_, L / 2 - ld)], 32, "cp wood deep")                                       # inner wall of the rim
+        rev(p, [(0.8 * re_, L / 2 - ld), (0.0, L / 2 - ld)], 32, "cp wood light")                                       # lid
+
+
+def make_barrel_rack():
+    """5.4 x 2.8 x 5.2 studs: two-tier wooden rack with four corner posts, side beams and front/back rails at two levels, holding two bigger barrels on the top tier and two
+    smaller ones below, lying with their lids to the front. Meshes: rack (wood) and barrels."""
+    rng = random.Random(45)
+    p = CP("rack", seed=45)
+    g = CP("barrels-upper", seed=46)
+    h = CP("barrels-lower", seed=47)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            xa, xb = (2.2, 2.7) if sx > 0 else (-2.7, -2.2)
+            ya, yb = (0.9, 1.4) if sy > 0 else (-1.4, -0.9)
+            bb(p, xa, xb, ya, yb, 0.0, 5.2, "cp wood", 0.1, jit(rng, 0.94, 1.0))                                         # corner posts rise above the top barrels
+    for z0, z1 in ((0.4, 0.9), (2.45, 2.95)):
+        for sy in (-1, 1):
+            ya, yb = (0.93, 1.37) if sy > 0 else (-1.37, -0.93)
+            bb(p, -2.55, 2.55, ya, yb, z0, z1, "cp wood light", 0.1, jit(rng, 0.97, 1.03))                                # front and back rails
+        for sx in (-1, 1):
+            bb(p, sx * 2.45 - 0.2, sx * 2.45 + 0.2, -1.3, 1.3, z0, z1, "cp wood light", 0.1, jit(rng, 0.95, 1.0))   # side beams, a little proud
+    for sx in (-1, 1):
+        bb(p, sx * 2.45 - 0.2, sx * 2.45 + 0.2, -0.3, 0.3, 0.0, 0.42, "cp wood dark", 0.06)                               # short foot blocks under the lower side beam
+    for q, x, zc, R in ((g, -1.15, 3.83, 1.05), (g, 1.15, 3.83, 1.05), (h, -1.0, 1.57, 0.8), (h, 1.05, 1.57, 0.8)):
+        rack_barrel(q, rng, x, zc, R)
+    return [p, g, h], dict(col=[("lower tier", (5.4, 2.8, 2.5), (0, 0, 1.25)), ("upper tier", (5.4, 2.8, 2.7), (0, 0, 3.85))],
+                        note="two Box proxies, one per tier (5.4 x 2.8 x 2.5 and 5.4 x 2.8 x 2.7): the barrels are filled in and fixed, not pickable or rollable; the posts above the top tier do not collide separately")
+
+
+def make_bench():
+    """6.4 x 1.9 x 2.1 studs: long bench with a thick light top slab, four stubby square legs set in from the ends, a cross brace at each end and a dark stretcher between the ends."""
+    rng = random.Random(47)
+    p = CP("bench", seed=47)
+    bb(p, -3.2, 3.2, -0.95, 0.95, 1.55, 2.1, "cp wood light", 0.1, jit(rng, 0.98, 1.03))                                # thick top slab
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            bb(p, sx * 2.7 - 0.3, sx * 2.7 + 0.3, sy * 0.55 - 0.3, sy * 0.55 + 0.3, 0.0, 1.6, "cp wood", 0.08, jit(rng, 0.92, 0.99))     # legs
+        bb(p, sx * 2.7 - 0.14, sx * 2.7 + 0.14, -0.55, 0.55, 0.7, 1.05, "cp wood dark", 0.05)                          # end brace
+    bb(p, -2.7, 2.7, -0.14, 0.14, 0.7, 1.05, "cp wood deep", 0.04)                                                       # stretcher between the ends
+    col = [("top", (6.4, 1.9, 0.55), (0, 0, 1.825))] + [(f"leg {i}", (0.6, 0.6, 1.6), (sx * 2.7, sy * 0.55, 0.8)) for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)))]
+    return [p], dict(col=col, note="Box per body part: the top (6.4 x 1.9 x 0.55) and four leg boxes (0.6 x 0.6 x 1.6); braces and stretcher do not collide")
+
+
+
+def make_oven():
+    """7 x 5 x 6.4 studs: baking oven. Meshes: stone (base pillars, slab), stone-dome (vault, front arch ring, cap, chimney, lining, coal, logs), fire (flames in
+    the opening, and in the lower alcove a dark back with a red shimmer and a heap of ember lumps in five shades from hot orange to charred) and fire-glow (only the glow plane behind the upper flames), so
+    the fire can get the game fire kit later."""
+    rng = random.Random(51)
+    st = CP("stone", seed=51)
+    dm = CP("stone-dome", seed=52)
+    fire = CP("fire", ao=False, seed=53)
+    glow = CP("fire-glow", glow="amber", seed=54)
+    zb, zs = 2.9, 2.2                                                                                                   # slab top, pillar top
+    cells = ("cp stone", "cp stone light")
+
+    def blk(q, a, b, ya, yb, za, zb_, cell, c=0.12, top=None):
+        k = rng.uniform(0.95, 1.05)
+        bb(q, a + 0.02, b - 0.02, ya + 0.02, yb - 0.02, za + (0.015 if za > 0 else 0.0), zb_ - 0.015, cell, c, (k, k, k * 0.99), top=top)
+    for sx in (-1, 1):                                                                                                  # two pillars: two courses of two blocks
+        for za, zz, xs in ((0.0, 1.1, (1.6, 2.45, 3.3)), (1.1, zs, (1.6, 2.15, 3.3))):
+            for a, b in zip(xs, xs[1:]):
+                a_, b_ = (a, b) if sx > 0 else (-b, -a)
+                blk(st, a_, b_, -2.1, 2.1, za, zz, cells[rng.randrange(2)])
+    bb(st, -1.6, 1.6, 1.5, 2.1, 0.0, zs, "cp stone", 0.06, (1.02, 1.02, 1.02))                                                          # back of the alcove
+    for a, b in ((-3.5, -2.1), (-2.1, -0.5), (-0.5, 1.2), (1.2, 2.5), (2.5, 3.5)):                                     # slab: flat wide blocks, thicker than the pillars
+        blk(st, a, b, -2.5, 2.5, zs, zb, cells[rng.randrange(2)], 0.14, top="cp stone light")
+    # ---- vault: ellipse Rx x Hz, front arch ring of voussoirs, inner opening hw x rise
+    Rx, Hz, hw, rise, N = 2.5, 2.7, 1.25, 1.9, 9
+
+    def pe(rx, hz, t):
+        return (rx * math.cos(t), zb + hz * math.sin(t))
+    ts = [math.pi * (1 - k / N) for k in range(N + 1)]
+    for k in range(N):
+        a, b = ts[k], ts[k + 1]
+        sub = [a + (b - a) * i / 2 for i in range(3)]
+        cell = "cp stone dark" if k < 3 else cells[k % 2]
+        q = rng.uniform(0.95, 1.05)
+        ring = [pe(hw * 1.1, rise * 1.1, t) for t in sub] + [pe(Rx, Hz, t) for t in reversed(sub)]
+        dm.extrude(ring, -1.9, 0.3, cell, (q, q, q))                                                                     # vault shell around the opening
+        ring2 = [pe(hw, rise, t) for t in sub] + [pe(Rx, Hz, t) for t in reversed(sub)]
+        q = rng.uniform(0.97, 1.05)
+        dm.extrude(ring2, -2.2, -1.9, "cp stone light" if k % 2 == 0 else "cp stone", (q, q, q))                         # front voussoirs, flush face at y = -2.2
+        lin = [pe(hw, rise, t) for t in sub] + [pe(hw * 1.1, rise * 1.1, t) for t in reversed(sub)]
+        dm.extrude(lin, -1.9, 0.3, "cp hearth in", (0.9, 0.88, 0.86))                                                    # warm lining
+        wedge = [(0.0, zb), pe(Rx, Hz, a), pe(Rx, Hz, b)]
+        dm.extrude(wedge, 0.3, 1.6, cell, (q, q, q), skip=("-y",))                                                       # solid behind the opening
+    inner = [pe(hw, rise, t) for t in ts]
+    dm.extrude(inner, 0.3, 0.5, "cp hearth in", (0.92, 0.9, 0.88), skip=("+y",))                                         # back wall of the opening
+    rev(dm, [(Rx * 0.99 * math.cos(t), zb + Hz * 0.99 * math.sin(t)) for t in [i * math.pi / 2 / 6 for i in range(7)]], 18, "cp stone", m=Tr(0, 1.6, 0), sy=0.32,
+        tints=[(0.97, 0.97, 0.97), (1.04, 1.04, 1.03)])                                                                  # rounded back cap
+    bb(dm, -1.5, -0.2, 0.3, 1.5, 4.9, 6.4, "cp stone", 0.12, (1.0, 1.0, 1.02), top="cp stone light")                    # chimney
+    bb(dm, -1.0, 1.0, -1.9, 0.0, zb, zb + 0.18, "cp coal", 0.06)                                                         # coal bed in the opening
+    for y, ln in ((-0.9, 0.8), (-0.4, 0.75)):
+        dm.lathe([(0, -ln), (0.2, -ln), (0.2, ln), (0, ln)], 10, "cp wood deep", (1, 1, 1), Tr(0, y, zb + 0.35) @ Ry(90))
+    bb(dm, -1.5, 1.5, 1.2, 1.5, 0.0, zs - 0.3, "cp coal", 0.05)                                                          # lower alcove: coal bed and two logs
+    bb(dm, -1.5, 1.5, -1.8, 1.2, 0.0, 0.2, "cp coal", 0.05)
+    for y in (0.3, 0.8):
+        dm.lathe([(0, -1.1), (0.22, -1.1), (0.22, 1.1), (0, 1.1)], 10, "cp wood deep", (1, 1, 1), Tr(0, y, 0.45) @ Ry(90))
+
+    def tongue(x, y, h, w, cell, lean):
+        fire.lathe([(0, 0), (0.7 * w, 0.0), (w, 0.22 * h), (0.85 * w, 0.5 * h), (0.5 * w, 0.78 * h), (0.18 * w, 0.93 * h), (0, h)], 9, cell, (1, 1, 1), Tr(x, y, zb + 0.3) @ Ry(lean))
+    for x, h, w, lean in ((-0.7, 0.8, 0.3, -10), (-0.3, 1.25, 0.34, -4), (0.2, 1.0, 0.34, 4), (0.65, 0.7, 0.28, 10)):
+        tongue(x, -0.7, h, w, "cp fire red", lean)
+    for x, h, w, lean in ((-0.4, 0.85, 0.3, -4), (0.3, 0.9, 0.3, 4)):
+        tongue(x, -0.9, h, w, "cp fire", lean)
+    tongue(0.0, -1.05, 0.6, 0.26, "cp fire yellow", 0)
+    arc = [V((x, -0.1, z)) for x, z in [pe(hw * 0.92, rise * 0.92, t) for t in ts]]
+    glow.poly(arc, "sky", -Y_)
+    glow.poly(arc, "sky", Y_)
+    # ---- lower alcove: embers with depth, only in the fire mesh (vertex colours, no glow plane)
+    er = random.Random(55)
+    bb(fire, -1.5, 1.5, 1.08, 1.19, 0.2, zs - 0.25, "cp ember back", 0.03)                                               # dark back
+    fire.extrude([(0.95 * math.cos(math.pi * k / 10), 0.45 + 0.95 * math.sin(math.pi * k / 10)) for k in range(11)], 1.03, 1.1, "cp ember deep")          # red shimmer on the back
+    cy, rx, ry, rz = 0.1, 1.28, 0.92, 0.46                                                                               # heap: a dark red mound covered with lumps, it covers the two logs almost completely
+    rev(fire, [(math.cos(math.pi * k / 10), math.sin(math.pi * k / 10)) for k in range(6)], 14, "cp ember deep", m=Tr(0, cy, 0.19) @ Sc(rx, ry, rz))
+    n = 40
+    for i in range(n):
+        d, a = math.sqrt((i + 0.5) / n), i * 2.39996                                                                     # sunflower spread over the mound
+        x, y, z = rx * d * math.cos(a), cy + ry * d * math.sin(a), 0.19 + rz * math.sqrt(1 - d * d)
+        r = er.uniform(0.13, 0.2)
+        heat = 1.05 - 0.85 * d + er.uniform(-0.28, 0.22)                                                                 # hot in the middle, dark at the rim
+        cell = "cp ember hot" if heat > 0.85 else "cp ember" if heat > 0.55 else "cp ember red" if heat > 0.3 else "cp ember deep" if heat > 0.12 else "cp ember back"
+        with fire.at(Tr(max(-1.38, min(1.38, x)), min(y, 0.86), z + 0.04) @ Rz(er.uniform(0, 90)) @ Ry(er.uniform(-25, 25))):
+            bb(fire, -r, r, -r * 0.85, r * 0.85, -r * 0.75, r * 0.75, cell, r * 0.4)
+    return [st, dm, fire, glow], dict(col=[("base", (7.0, 5.0, 2.9), (0, 0, 1.45)), ("dome", (5.0, 4.6, 2.7), (0, 0.1, 4.25)), ("chimney", (1.3, 1.2, 1.5), (-0.85, 0.9, 5.65))],
+                                      note="three Box proxies: base with slab (7 x 5 x 2.9, the lower alcove is filled in), dome (5 x 4.6 x 2.7, the opening is not carved out) and the chimney (1.3 x 1.2 x 1.5); "
+                                           "flames and the embers of the lower alcove only in the mesh fire, the glow plane behind the upper flames only in fire-glow; neither collides")
+
+
+def make_workbench():
+    """7 x 3.9 x 4.85 studs: smith's workbench. Thick warm-wood top, four thick legs, side rails, a low shelf with a front rail, an iron anvil on top (left; tapered
+    round horn to -X, wedge heel to +X, waisted body, dark splayed foot with a gap in the middle), a pair of tongs at the back
+    right and a small wooden toolbox on the floor in front."""
+    rng = random.Random(61)
+    p = CP("workbench", seed=61)
+    bb(p, -3.5, 3.5, -1.8, 1.8, 2.7, 3.3, "cp wood light", 0.12, jit(rng, 0.98, 1.03))                                   # thick top
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            bb(p, sx * 3.0 - 0.4, sx * 3.0 + 0.4, sy * 1.15 - 0.4, sy * 1.15 + 0.4, 0.0, 2.75, "cp wood", 0.1, jit(rng, 0.9, 0.97))      # legs
+        bb(p, sx * 3.0 - 0.15, sx * 3.0 + 0.15, -0.9, 0.9, 2.05, 2.5, "cp wood dark", 0.05)                             # side rails
+    bb(p, -2.7, 2.7, -1.15 - 0.12, -1.15 + 0.12, 1.7, 2.1, "cp wood dark", 0.05)                                         # front rail under the top
+    bb(p, -2.7, 2.7, 1.15 - 0.12, 1.15 + 0.12, 1.7, 2.1, "cp wood dark", 0.05)
+    bb(p, -2.65, 2.65, -1.0, 1.0, 0.95, 1.3, "cp wood dark", 0.06)                                                       # low shelf
+    bb(p, -2.7, 2.7, -1.22, -0.96, 1.2, 1.55, "cp wood", 0.05, jit(rng, 0.95, 1.0))                                      # front rail of the shelf
+    bb(p, -1.9, -0.4, -0.5, 0.3, 1.3, 1.55, "cp wood deep", 0.05)                                                        # tools resting on the shelf
+    bb(p, 0.6, 2.1, -0.4, 0.4, 1.3, 1.5, "cp iron", 0.05)
+    # ---- anvil (left of the middle): splayed foot, concave waist, face, round horn to -X, wedge heel to +X
+    ax = -0.6
+    for s in (-1, 1):                                                                                                    # two splayed toes with a gap between them
+        def toe(a, b, hy, z, c):
+            return rect_ring(ax + min(s * a, s * b), ax + max(s * a, s * b), hy, z, c)
+        loft(p, [toe(0.36, 1.1, 0.7, 3.29, 0.1), toe(0.36, 1.1, 0.7, 3.42, 0.1), toe(0.2, 0.86, 0.6, 3.62, 0.09)], "cp iron")
+    body = [(0.93, 0.63, 3.55), (0.7, 0.53, 3.74), (0.52, 0.45, 3.93), (0.46, 0.42, 4.08), (0.54, 0.44, 4.18), (0.78, 0.5, 4.28), (1.04, 0.58, 4.38)]
+    loft(p, [rect_ring(ax - hx, ax + hx, hy, z, 0.09) for hx, hy, z in body], ["cp iron", "cp iron", "cp stone dark", "cp stone dark", "cp stone", "cp stone"])
+    bb(p, ax - 1.1, ax + 1.1, -0.64, 0.64, 4.34, 4.85, "cp stone", 0.07, (1.04, 1.04, 1.06), top="cp stone light")       # face
+    horn = [(1.04, 0.54, 0.23, 4.59), (1.3, 0.5, 0.215, 4.6), (1.6, 0.41, 0.18, 4.63), (1.88, 0.28, 0.135, 4.67), (2.06, 0.17, 0.085, 4.7), (2.14, 0.08, 0.04, 4.71)]
+    loft(p, [[(ax - d, ry * math.cos(math.pi * k / 6), z + rz * math.sin(math.pi * k / 6)) for k in range(12)] for d, ry, rz, z in horn], "cp stone light")
+    heel = [(1.04, 0.56, 4.39, 4.82), (1.4, 0.49, 4.57, 4.82), (1.75, 0.4, 4.71, 4.82)]
+    loft(p, [[(ax + d, -hy, zl), (ax + d, hy, zl), (ax + d, hy, zu), (ax + d, -hy, zu)] for d, hy, zl, zu in heel], "cp stone", (1.02, 1.02, 1.04))
+    # ---- tongs at the back right
+    p.sweep([(2.2, 1.1, 3.3), (2.45, 1.1, 4.5)], 0.13, 0.13, "cp lamp light", chamfer=0.2)
+    p.sweep([(2.45, 1.1, 3.3), (2.7, 1.1, 4.4)], 0.13, 0.13, "cp lamp", chamfer=0.2)
+    bb(p, 2.1, 2.7, 0.9, 1.3, 3.3, 3.5, "cp wood deep", 0.05)
+    # ---- toolbox on the floor in front
+    bb(p, 0.4, 2.1, -2.1, -1.4, 0.0, 0.85, "cp wood light", 0.1, jit(rng, 0.98, 1.03))
+    bb(p, 1.0, 1.5, -2.14, -1.34, 0.8, 1.0, "cp wood dark", 0.06)                                                        # handle
+    col = [("top", (7.0, 3.6, 0.6), (0, 0, 3.0)), ("anvil", (2.2, 1.4, 1.55), (-0.6, 0, 4.07))] + \
+          [(f"leg {i}", (0.8, 0.8, 2.7), (sx * 3.0, sy * 1.15, 1.35)) for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)))]
+    return [p], dict(col=col, note="Box per body part: the top (7 x 3.6 x 0.6), four leg boxes (0.8 x 0.8 x 2.7) and the anvil (2.2 x 1.4 x 1.55: foot, waist and face; horn and heel are not boxed); shelf, rails, tongs and the toolbox do not collide")
+
+
+def make_tool_set():
+    """3.2 x 0.4 x 5.8 studs: two upright tools side by side, a spade with a rounded D-grip (left) and a square shovel with a rounded U-grip (right), standing on their blades.
+    Round warm orange-wood handles and grips, pink-grey steel blades with a tapering socket."""
+    p = CP("tool-set", ao=False, seed=62)                                                                                 # no baked AO: ends buried in a joint would turn black
+    xl, xr = -0.95, 0.95
+    for x, zt, k in ((xl, 4.96, 1.0), (xr, 5.08, 0.97)):
+        rev(p, [(0.165, 1.9), (0.165, 4.6), (0.125, zt)], 10, "cp crate light", (k, k, k), m=Tr(x, 0, 0))                  # handle shaft, both ends inside other parts
+        rev(p, [(0, 0.55), (0.09, 0.62), (0.2, 1.5), (0.2, 2.02), (0.15, 2.1)], 12, "cp lamp light", (0.86, 0.86, 0.88), m=Tr(x, 0, 0))    # steel socket running out on the blade
+    d_grip = [(0.0, 4.85), (0.92, 5.66), (-0.92, 5.66)]                                                                   # rounded triangle, outer half width 0.75
+    tube(p, [(xl + a, z) for a, z in round_path(d_grip, (0.18, 0.2, 0.2), closed=True)], 0.14, "cp crate light", closed=True)
+    u_grip = [(-0.56, 5.665), (-0.56, 5.06), (0.56, 5.06), (0.56, 5.665)]
+    tube(p, [(xr + a, z) for a, z in round_path(u_grip, (0, 0.32, 0.32, 0))], 0.14, "cp crate light", tint=(0.97, 0.97, 0.97))
+    spade = [(-0.54, 1.55), (0.54, 1.55), (0.58, 1.1), (0.52, 0.68), (0.38, 0.32), (0.2, 0.09), (0.0, 0.0), (-0.2, 0.09), (-0.38, 0.32), (-0.52, 0.68), (-0.58, 1.1)]
+    p.extrude([(xl + a, z) for a, z in spade], -0.08, 0.08, "cp lamp light", (1, 1, 1))
+    sq = [(-0.6, 1.5), (0.6, 1.5), (0.55, 0.25), (0.48, 0.07), (0.34, 0.0), (-0.34, 0.0), (-0.48, 0.07), (-0.55, 0.25)]
+    p.extrude([(xr + a, z) for a, z in sq], -0.08, 0.08, "cp lamp light", (1.06, 1.04, 1.04))
+    return [p], dict(col=[("spade", (1.2, 0.3, 5.8), (-0.95, 0, 2.9)), ("shovel", (1.2, 0.3, 5.8), (0.95, 0, 2.9))],
+                     note="two thin Box proxies, one per tool (1.2 x 0.3 x 5.8); the tools are fixed upright, not pickable; the grips are boxed with the handle (the D-grip is up to 0.16 wider per side)")
+
+
+def make_bucket():
+    """2.4 x 2.4 x 2.45 studs: stubby wood stave bucket, slightly wider at the top, two blue-grey hoops, two raised ear staves at the sides, open top."""
+    p = CP("bucket", seed=63)
+    H, R0, R1, t = 2.3, 0.98, 1.2, 0.18
+
+    def r(z):
+        return R0 + (R1 - R0) * z / H
+    stave = [(1.0, 1.0, 1.0), (0.93, 0.93, 0.92), (1.05, 1.05, 1.04), (0.97, 0.97, 0.96)]
+    rev(p, [(0, 0), (R0, 0), (R1, H)], 24, "cp wood", tints=stave)                                                       # bottom and outer staves
+    rev(p, [(R1, H), (R1, H + 0.0), (R1 - t, H)], 24, "cp wood light")                                                   # rim
+    rev(p, [(R1 - t, H), (R0 - t, 0.25)], 24, "cp wood dark", tints=stave)                                               # inner wall
+    rev(p, [(R0 - t, 0.25), (0, 0.25)], 24, "cp wood deep")                                                              # inner floor
+    for z0, z1 in ((0.4, 0.62), (1.62, 1.84)):                                                                          # hoops
+        rev(p, [(r(z0) - 0.02, z0), (r(z0) + 0.06, z0), (r(z1) + 0.06, z1), (r(z1) - 0.02, z1)], 24, "cp iron", closed=True)
+    for s in (-1, 1):                                                                                                    # raised ear staves
+        bb(p, s * 1.0 - 0.2, s * 1.0 + 0.2, -0.3, 0.3, H - 0.05, H + 0.14, "cp wood light", 0.06)
+    ring = [(R1 * math.cos(math.pi * k / 6), R1 * math.sin(math.pi * k / 6)) for k in range(12)]
+    ring0 = [(R0 * math.cos(math.pi * k / 6), R0 * math.sin(math.pi * k / 6)) for k in range(12)]
+    pts = [(x, y, 0.0) for x, y in ring0] + [(x, y, H + 0.14) for x, y in ring]
+    return [p], dict(hull=[("body", pts)], note="one 12-gon Hull (radius 0.98 at the foot, 1.2 at the top, 2.44 high); the opening is not carved out")
+
+
 BUILDERS = {"bed": make_bed, "table": make_table, "chair": make_chair, "fireplace": make_fireplace, "barrel": make_barrel,
             "market-stall": make_market_stall, "well": make_well,
-            "handcart": make_handcart, "street-lantern": make_street_lantern, "crate-stack": make_crate_stack, "goods-crate": make_goods_crate, "grain-sack": make_grain_sack}
+            "handcart": make_handcart, "street-lantern": make_street_lantern, "crate-stack": make_crate_stack, "goods-crate": make_goods_crate, "grain-sack": make_grain_sack,
+            "shelf": make_shelf, "bookcase": make_bookcase, "barrel-rack": make_barrel_rack, "bench": make_bench,
+            "oven": make_oven,
+            "workbench": make_workbench, "tool-set": make_tool_set, "bucket": make_bucket}

@@ -55,8 +55,8 @@ FigureLibrary.PLAYER_RACES = { Elf = { "elf_m", "elf_f" }, Orc = { "orc" } } :: 
 export type Kit = { manifest: string, assetId: number, knightManifest: string?, knightAssetId: number? }
 -- Uploaded assets of the Robelior male human (base body with faces/hair/beards, and the knight pieces). 0 = not
 -- uploaded: the kit is skipped at once, no load, and Human_m (then the legacy body) is worn.
-FigureLibrary.ROBELIOR_BASE_ASSET_ID = 121531509350423
-FigureLibrary.ROBELIOR_KNIGHT_ASSET_ID = 120238810024187
+FigureLibrary.ROBELIOR_BASE_ASSET_ID = 125711025222852
+FigureLibrary.ROBELIOR_KNIGHT_ASSET_ID = 101360452151432
 local ROBELIOR = "Human_m_robelior"
 -- Player races dressed from separately chosen parts.
 FigureLibrary.KITS = {
