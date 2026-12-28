@@ -1,0 +1,29 @@
+{
+  "id": "env-toyorc-loot-chest",
+  "summary": "Crude timber chest with a rounded lid, studded iron straps, rope and a tusked bone latch at the front.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "chest",
+    "interior-prop",
+    "landscape",
+    "loot",
+    "orc",
+    "storage",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "camp ground or interior",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toyorc-tent-small",
+      "env-toyorc-campfire",
+      "env-toyorc-clan-banner"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-loot-chest.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-surprise-orc-loot-chest (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
+}

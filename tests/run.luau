@@ -4521,6 +4521,26 @@ for _, case in ipairs(require("./shared/FirstSuccessCases")) do
 	table.insert(suites, { case = case, subject = firstSuccessSubject })
 end
 
+-- Mini tutorial of that mission (#443): pure rules, the server switch and the real client scripts on fake Instances.
+for _, case in ipairs(require("./shared/TutorialCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			roblox = roblox,
+			fakes = robloxFakes,
+			loadPure = loadPure,
+			read = fs.readFile,
+			load = function(path: string, environment: any): any
+				return luau.load(fs.readFile(path), {
+					debugName = path,
+					environment = environment,
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case

@@ -14,7 +14,7 @@ With the mission off, `FirstSuccessWorld.start` returns an inert handle.
 2. Without waiting for figures the cart and the chest are built 30 to 36 studs from the start (the chest locked through
    `CampGuards.hold`, bound to its owner and to a finished UserId via `LootContainerService.attach`). Only then a short wait
    for the bandit figures (the Robelior human kit in a dark brown outfit; at most `FIGURE_WAIT_SECONDS`); after it the closed check and the character check run again, and
-   the weak bandit guard (sentry, 30 health) is made. Chest prompt texts come from `Loc` (`mission.first.chest_*`, German
+   the bandit guard (sentry, the values of a normal bandit: 60 health, 12 damage) is made. Chest prompt texts come from `Loc` (`mission.first.chest_*`, German
    and English by the player's `LocaleId`); the reward item name and general popups are unchanged.
 3. The guard is gone when it dies, is removed, or `FirstSuccessGuardWatch` finds it a husk (check once per second, per
    encounter, cancelled in `close`). A husk is a parented model without `HumanoidRootPart` or `Humanoid` (parts lost
@@ -52,7 +52,58 @@ With the mission off, `FirstSuccessWorld.start` returns an inert handle.
 - A sign near the start ("Bandit at the cart. Follow the lanterns home.") is built with the chest when there is room.
   Sign, label and prompt texts use the owner's `LocaleId`; other players see the same text.
 
+## Mini tutorial (switchable)
+
+Owner decision (2026-12-28): the first mission gets an optional mini tutorial with step hints, direction guidance and an
+easier fight. This replaces the wording "no separate tutorial mode" and "no quest arrows" of issue #443. Off means every
+aid is gone and the fight is clearly harder.
+
+**Setting.** The server owns the player attribute `EldoriaTutorial` (`TutorialSetting.luau`, started by
+`FirstSuccessWorld`, so it does not exist while the mission is off). It is true on join and is not saved. The client asks
+through the RemoteEvent `ReplicatedStorage.Eldoria.SetTutorial` with exactly one boolean; anything else, a request that
+changes nothing and a request within 0.3 s of the last accepted one are ignored.
+
+**Difficulty.** The guard has the values of a normal bandit. `makeEnemy`'s model gets the attribute
+`EldoriaQuestGuardOwner` (UserId). `FirstSuccessConfig.tutorialFactors` decides per player by that player's own setting, and
+only against a quest guard:
+
+| Tutorial | Damage from the guard | Damage to the guard |
+|---|---|---|
+| On | x0.5 (after armor) | x2 (after defence) |
+| Off | unchanged | unchanged |
+
+Damage from the guard: `Mobs.landHit` passes the mob model to `IncomingDamage.apply` (sixth argument), the port's single
+hook multiplies the mitigated damage. The cost of a shield block still follows the raw damage. Damage to the guard: the
+`factor` of the port's damage probe in `Adapter.resolveHit`; melee, bow and throw all arrive there through `Mobs.damage`
+(there is no damage over time and no spell damage in the game yet).
+
+**Target.** `FirstSuccessWorld.publishStep` sets `EldoriaMissionTarget` (Vector3) just before the step: the guard post, then
+the bounding-box centre of the chest this player opens (`encounter.accessKey`: the `SampleChest` for the claimant of the
+sample area, else the built chest). It is cleared after the loot and in `close()`.
+
+**Hints.** `TutorialRules.decide` (pure, time passed in): walk, follow the line, attack (within 16 studs), heal (below half
+health, only with a healing item that is held, off cooldown and not in use), hold at the chest, open the inventory (only
+observed on the client; gives way after 30 s), Lantern Bridge, hold there, stay close. After 20 s in one step the hint turns
+orange and the beam thicker. Key names come from `GetStringForKeyCode`, so they follow the keyboard layout and the pad.
+Healing slot and inventory have no gamepad button of their own; the hint names the Select button (Roblox UI selection).
+
+**Pointers.** `TutorialGuide.luau` draws an orange beam, a Highlight (AlwaysOnTop) and, while the target is out of view, an
+edge arrow with its name; only for the guard and the chest. The Lantern Bridge keeps the marker of `EldoriaExpedition`. The
+guard is found by its owner attribute. The chest is the visible one within 6 studs of the target, the `SampleChest` before
+the built one. Nothing streamed in: beam and arrow use the position alone; a look every 0.25 s picks up the model later.
+
+**Switch.** A button on the objective card (44 px high, reachable while off), the key Y (Z on a German keyboard, the label
+shows it) and D-Pad up, through an `InputContext` that is enabled only during the mission. The key is ignored while typing,
+the D-Pad while a UI element is selected. With the mouse the button needs the free cursor (hold Alt).
+
+With the tutorial off the card shows the objective and its sub-line only; the sign, the lanterns and the extraction marker
+belong to the mission and stay.
+
 ## Test
+
+`tests/shared/TutorialCases.luau`: the pure rules, texts and card layout, `TutorialSetting` on fakes, and the real
+`EldoriaFirstSuccess` and `TutorialGuide` on fake Instances (hints, target choice, stream-in, switch, respawn, cleanup). The
+multipliers run through the real port in `PortMovementCases`.
 
 `lune run tests/run.luau` (cases in `tests/shared/FirstSuccessCases.luau`: rules, placement with fake probes, the guard
 watch with a fake scheduler and the real `FirstSuccessRules`, source pins). In Studio: run a realm place directly, start a
@@ -60,7 +111,8 @@ run, kill the bandit, open the chest.
 
 ## Client layout
 
-The objective card (objective, sub-line, hint for mouse, touch or gamepad by `PreferredInput`), the "Erfolg!" banner
+The objective card (objective, then the sub-line or the tutorial hint for mouse, touch or gamepad by `PreferredInput`, and
+the tutorial switch at the right end, `UiLayout.missionObjective`), the "Erfolg!" banner
 (6 s after the loot) and the result card (20 s: "Extracted: Leather Cap", "Return to hub pending", the next goal) are
 shown one at a time. `UiLayout.missionCard` gives the rows; below 260 px width the middle line is left out. They sit in the free band `UiLayout.RUN_PANEL_TOP` (52 px high, toasts start below it at
 122). Text wraps and scales down inside its box (`TextScaled` with size constraints). On touch devices
@@ -104,6 +156,10 @@ starts only after the run began and the atmosphere base exists, so RegionAtmosph
 sample values.
 
 ## Unverified
+
+The mini tutorial has not run in Studio: look and readability of beam, highlight, edge arrow and card, the Input Action
+bindings (Y, D-Pad up), the key names of real gamepads, UI selection with the Select button, replication of the target and
+the owner attribute under streaming, and how the fight feels with both settings.
 
 The Lantern Bridge, the lanterns, the sign, the result card and the hints have not run in Studio: where the bridge lands in
 the sample area (pond and waterfall ahead), whether buildings or client-only trees block the way (only terrain is checked
