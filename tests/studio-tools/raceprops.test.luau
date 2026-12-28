@@ -223,7 +223,13 @@ check(
 		and string.find(cup.leaves[2].mesh, cup.leaves[1].mesh, 1, true) == nil
 )
 local cupModel = Instance.new("Model")
-for _, name in { "env-dwarf-prop-cupboard | MOD cupboard", "env-dwarf-prop-cupboard | MOD Leaf Door Right", "env-dwarf-prop-cupboard | MOD Leaf Door Left" } do
+for _, name in
+	{
+		"env-dwarf-prop-cupboard | MOD cupboard",
+		"env-dwarf-prop-cupboard | MOD Leaf Door Right",
+		"env-dwarf-prop-cupboard | MOD Leaf Door Left",
+	}
+do
 	local part = Instance.new("MeshPart")
 	part.Name = name
 	part.Parent = cupModel

@@ -36,10 +36,12 @@ end
 function Wire.frameOf(row: any, boxCFrame: CFrame, boxSize: Vector3): (CFrame?, string?)
 	local want = v3(row.bounds.size)
 	-- the bounding box of a model that is only turned about Y keeps the size order x, y, z of the piece
-	local dx, dy, dz = math.abs(boxSize.X - want.X), math.abs(boxSize.Y - want.Y), math.abs(boxSize.Z - want.Z)
+	local dx, dy, dz =
+		math.abs(boxSize.X - want.X), math.abs(boxSize.Y - want.Y), math.abs(boxSize.Z - want.Z)
 	local tol = Wire.SIZE_TOLERANCE * math.max(want.X, want.Y, want.Z)
 	if dx > tol or dy > tol or dz > tol then
-		return nil, string.format("bounding box %s does not match the data %s", tostring(boxSize), tostring(want))
+		return nil,
+			string.format("bounding box %s does not match the data %s", tostring(boxSize), tostring(want))
 	end
 	return boxCFrame * CFrame.new(-v3(row.bounds.center)), nil
 end
@@ -55,7 +57,8 @@ function Wire.plan(row: any, frame: CFrame, leafCFrames: { [string]: CFrame })
 			entry.hinge = part:ToObjectSpace(frame * CFrame.new(v3(leaf.hinge)))
 			entry.slide = leaf.slide
 		else
-			entry.hinge = part:ToObjectSpace(frame * CFrame.new(v3(leaf.hinge)) * Wire.hingeOrientation(leaf.axis))
+			entry.hinge =
+				part:ToObjectSpace(frame * CFrame.new(v3(leaf.hinge)) * Wire.hingeOrientation(leaf.axis))
 			entry.sign = leaf.sign
 			entry.angle = leaf.openAngle
 		end
@@ -85,7 +88,11 @@ end
 -- leaf name or mesh token contains another one ("Leaf Door Left" / "Leaf Door Right").
 local function findLeafPart(model: Instance, leaf: any, taken: { [Instance]: boolean }): BasePart?
 	for _, d in ipairs(model:GetDescendants()) do
-		if d:IsA("BasePart") and not taken[d] and (d.Name == leaf.name or string.find(d.Name, leaf.mesh, 1, true)) then
+		if
+			d:IsA("BasePart")
+			and not taken[d]
+			and (d.Name == leaf.name or string.find(d.Name, leaf.mesh, 1, true))
+		then
 			return d
 		end
 	end
