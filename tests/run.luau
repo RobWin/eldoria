@@ -3956,7 +3956,7 @@ for _, case in ipairs(require("./shared/HideoutModelsCases")) do
 	})
 end
 
--- Uploaded race-selection figure: pure rules and source pins, then the server publisher on Lune Instances.
+-- Race-selection figures: pure rules and source pins, then the server publisher over the real FigureLibrary.
 local previewFigureRules = loadPure("src/shared/Eldoria/PreviewFigures.luau", "PreviewFigures")
 for _, case in ipairs(require("./shared/PreviewFiguresCases")) do
 	table.insert(suites, { case = case, subject = { rules = previewFigureRules, read = fs.readFile } })
@@ -3967,15 +3967,12 @@ for _, case in ipairs(require("./shared/PreviewFigurePublisherCases")) do
 		subject = {
 			rules = previewFigureRules,
 			roblox = roblox,
+			figures = figureSubject,
 			loadPublisher = function(): any
 				return luau.load(fs.readFile("src/server/PreviewFigurePublisher.luau"), {
 					debugName = "PreviewFigurePublisher",
 					environment = {
 						Instance = roblox.Instance,
-						Vector3 = roblox.Vector3,
-						CFrame = roblox.CFrame,
-						Color3 = roblox.Color3,
-						Enum = roblox.Enum,
 					},
 					injectGlobals = true,
 				})()

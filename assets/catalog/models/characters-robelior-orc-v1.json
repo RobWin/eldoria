@@ -23,7 +23,7 @@
   ],
   "usage": {
     "characters": [
-      "OrcRaider enemies and Orc players (src/server/FigureLibrary.luau, src/server/RobeliorRaceFigureManifest.luau); wired in code, not walk-tested"
+      "OrcRaider enemies and Orc players (src/server/FigureLibrary.luau, src/server/RobeliorRaceFigureManifest.luau) and the Orc preview on the race selection screen; wired in code, not walk-tested"
     ]
   },
   "specMissing": true,

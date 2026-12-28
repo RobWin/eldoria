@@ -2169,7 +2169,6 @@ local cases: { Case } = {
 				["92413348831447"] = true, -- kit_human_m (own work), "Human modular parts" in the catalog
 				["71970169358468"] = true, -- kit_human_f (own work), "Human modular parts" in the catalog
 				["121604607545293"] = true, -- kit_bandit (own work), "Bandit modular parts" in the catalog
-				["74985343308308"] = true, -- Human male comic figure v4 (own work), assets/catalog/models/characters-figure-human-m-v4.json
 				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
 				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
 				["135629253292812"] = true, -- hideout-campfire
