@@ -13,5 +13,6 @@
     "rock"
   ],
   "ids": [],
+  "supersededBy": "env-toypeak-crag-talus",
   "notes": "Pivot: ground, centre. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
 }

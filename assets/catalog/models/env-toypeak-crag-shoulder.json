@@ -1,0 +1,21 @@
+{
+  "id": "env-toypeak-crag-shoulder",
+  "summary": "Toy crag shoulder: 73 x 76 stud broad stepped rock shoulder with snow ledges between facade tiers.",
+  "category": "rock",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "peak",
+    "replacement",
+    "shoulder",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "steps between facade tiers",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0
+  },
+  "notes": "Own work (procedural, tools/gen/toy_peak_replacements.py); replaces env-dwarfkit-rock-shoulder, see docs/maps/TOY-REPLACEMENTS.md. Front, side, rear and three-quarter renders reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

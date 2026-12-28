@@ -13,5 +13,6 @@
     "wall"
   ],
   "ids": [],
+  "supersededBy": "env-toypeak-battlement-ledge-a",
   "notes": "Pivot: underside of the corbels, centre of the length, on the wall face. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
 }

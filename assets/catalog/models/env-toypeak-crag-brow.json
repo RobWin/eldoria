@@ -1,0 +1,22 @@
+{
+  "id": "env-toypeak-crag-brow",
+  "summary": "Toy crag brow: 161-stud overhanging rock ridge of fused fluted columns with thick snow caps, closes a dwarf facade at the top.",
+  "category": "rock",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "brow",
+    "overhang",
+    "peak",
+    "replacement",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "above the upper facade tier, pivot on the wall face",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0
+  },
+  "notes": "Own work (procedural, tools/gen/toy_peak_replacements.py); replaces env-dwarfkit-rock-brow, see docs/maps/TOY-REPLACEMENTS.md. Front, side, rear and three-quarter renders reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

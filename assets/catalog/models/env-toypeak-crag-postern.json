@@ -1,0 +1,23 @@
+{
+  "id": "env-toypeak-crag-postern",
+  "summary": "Toy crag postern: 62-stud rock cliff around a 10 x 12 side door with a masonry frame, gold trim, a dark plank door wall and a lantern.",
+  "category": "rock",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "cliff",
+    "door",
+    "peak",
+    "postern",
+    "replacement",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "in front of the side door, pivot at the door centre on the floor",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0
+  },
+  "notes": "Own work (procedural, tools/gen/toy_peak_replacements.py); replaces env-dwarfkit-rock-postern, see docs/maps/TOY-REPLACEMENTS.md. Front, side, rear and three-quarter renders reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

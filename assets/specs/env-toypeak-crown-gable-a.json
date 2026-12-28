@@ -1,0 +1,132 @@
+{
+  "id": "env-toypeak-crown-gable-a",
+  "category": "environment",
+  "subcategory": "gable",
+  "realm": "dwarf",
+  "description": "Toy crown gable: 52 x 52 stud stepped masonry gable with a lit diamond window, two lancets, gold copings, snow and the hammer crest.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief)",
+  "dimensions": [
+    52.0,
+    8.4,
+    51.975
+  ],
+  "boundsStuds": {
+    "min": [
+      -26.0,
+      -2.4,
+      0.0
+    ],
+    "max": [
+      26.0,
+      6.0,
+      51.975
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "same as the replaced model env-dwarfkit-crown-gable: centre top of a facade",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "replaces": "env-dwarfkit-crown-gable",
+  "modules": [
+    {
+      "name": "env-toypeak-crown-gable-a",
+      "role": "visual",
+      "triangles": 1787,
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        52.0,
+        8.4,
+        51.975
+      ]
+    },
+    {
+      "name": "env-toypeak-crown-gable-a_Neon",
+      "role": "neon",
+      "triangles": 10,
+      "materials": [
+        "Toy | neon colour"
+      ],
+      "note": "glowing parts; set the Neon material in Studio",
+      "extentStuds": [
+        41.387,
+        0.352,
+        28.02
+      ]
+    }
+  ],
+  "collision": {
+    "export": "assets/export/env-toypeak-crown-gable-a-collision.glb",
+    "proxies": [
+      {
+        "name": "COL lower",
+        "module": "mesh",
+        "fidelity": "Box",
+        "centerStuds": [
+          0,
+          2,
+          12.5
+        ],
+        "sizeStuds": [
+          52,
+          8,
+          25
+        ]
+      },
+      {
+        "name": "COL upper",
+        "module": "mesh",
+        "fidelity": "Box",
+        "centerStuds": [
+          0,
+          2,
+          32
+        ],
+        "sizeStuds": [
+          26,
+          8,
+          18
+        ]
+      }
+    ],
+    "note": "same Box proxies as the replaced model; visual meshes CanCollide = false"
+  },
+  "materials": [
+    "Toy | flat colour",
+    "Toy | neon colour"
+  ],
+  "lights": [
+    {
+      "positionStuds": [
+        0.0,
+        -3.0,
+        24.0
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 35.0
+    }
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x tint",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_peak_replacements.py from fixed seeds; no concept board, photo or external mesh copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toypeak-crown-gable-a.blend",
+  "generator": "tools/gen/toy_peak_replacements.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "builders and palettes of tools/gen/toy_peak_landscape.py and toy_nature.py imported unchanged; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Toy-style replacement, see docs/maps/TOY-REPLACEMENTS.md.",
+  "surfaceCoverage": 0.697
+}
