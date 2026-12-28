@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-dwarf-lichen-patch-a",
+  "summary": "Toy dwarf lichen patch A: nine flat grey-green crust patches under 0.5 studs thick with yellow and orange rosettes and ten small orange specks, about 12.5 x 10.8 studs.",
+  "category": "vegetation",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "lichen",
+    "ground-cover",
+    "grey",
+    "orange",
+    "flat",
+    "scatter",
+    "dwarf"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "rock faces, scree, boulders, rocky slope",
+    "maxSlopeDeg": 45,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-rock-chunk-a",
+      "env-toy-dwarf-alpine-cushion-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_dwarf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

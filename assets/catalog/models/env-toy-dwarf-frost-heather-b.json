@@ -1,0 +1,36 @@
+{
+  "id": "env-toy-dwarf-frost-heather-b",
+  "summary": "Toy dwarf frost heather B: denser mound with twenty-six sprigs of blue-lilac flower buds on a frosted green base, about 5 studs wide and 2.3 tall.",
+  "category": "vegetation",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "heather",
+    "shrub",
+    "frost",
+    "blue",
+    "lilac",
+    "low",
+    "scatter",
+    "dwarf"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "mountain meadow, rocky slope, cold heath",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-dwarf-frost-heather-a",
+      "env-toy-dwarf-snow-grass-b"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_dwarf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

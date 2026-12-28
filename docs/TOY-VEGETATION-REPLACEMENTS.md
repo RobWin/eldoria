@@ -7,10 +7,10 @@ which old one, so a realm session can swap them without guessing. A new asset ex
 
 How to read the replacement column:
 
-- `env-toy-...`: the new asset (batch A, human realm, `tools/gen/toy_veg_human.py`, or an existing toy asset that already fits).
+- `env-toy-...`: the new asset (batch A, human realm, `tools/gen/toy_veg_human.py`; batch B, dwarf realm, `tools/gen/toy_veg_dwarf.py`; or an existing toy asset that already fits).
 - `owned elsewhere (session)`: another session builds it (orc landscape: dead and burnt trees, stumps, fallen logs, snapped and charred trees; dwarf: crystals and snow piles;
   elf: giant trees, heart tree, ancient oak, roots, giant mushrooms and mushrooms, ivy, vines, creeper and rose walls; mountains: cliffs and boulders).
-- `not yet (batch X)`: planned, no asset yet. Batch B dwarf, C elf, D orc and burnt plants, E building growth.
+- `not yet (batch X)`: planned, no asset yet. (Batch B dwarf is built.) C elf, D orc and burnt plants, E building growth.
 
 Several old variants map to one new asset (for example three hazel bushes to two). Sizes follow the old assets only roughly; the toy kit is chunkier.
 Collision of the trees is a trunk-only proxy, see the spec of each asset.
@@ -19,11 +19,11 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 
 | old id | replacement |
 |---|---|
-| env-veg-alpine-cushion | not yet (batch B dwarf) |
-| env-veg-alpine-willow-a | not yet (batch B dwarf) |
-| env-veg-alpine-willow-a-snow | not yet (batch B dwarf) |
-| env-veg-alpine-willow-b | not yet (batch B dwarf) |
-| env-veg-alpine-willow-b-snow | not yet (batch B dwarf) |
+| env-veg-alpine-cushion | `env-toy-dwarf-alpine-cushion-a` |
+| env-veg-alpine-willow-a | `env-toy-dwarf-alpine-willow-a` |
+| env-veg-alpine-willow-a-snow | `env-toy-dwarf-alpine-willow-a-snow` |
+| env-veg-alpine-willow-b | `env-toy-dwarf-alpine-willow-b` |
+| env-veg-alpine-willow-b-snow | `env-toy-dwarf-alpine-willow-b-snow` |
 | env-veg-ash-fern | not yet (batch D orc and burnt plants) |
 | env-veg-ash-grass-a | not yet (batch D orc and burnt plants) |
 | env-veg-ash-grass-b | not yet (batch D orc and burnt plants) |
@@ -68,7 +68,7 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-daisy | `env-toy-daisy-a` |
 | env-veg-dead-tree-a | owned elsewhere (session) |
 | env-veg-dead-tree-b | owned elsewhere (session) |
-| env-veg-edelweiss | not yet (batch B dwarf) |
+| env-veg-edelweiss | `env-toy-dwarf-edelweiss-a` |
 | env-veg-ember-bloom | not yet (batch D orc and burnt plants) |
 | env-veg-ember-crust | not yet (batch D orc and burnt plants) |
 | env-veg-ember-crystal | owned elsewhere (session) |
@@ -83,13 +83,13 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-fire-cap-b | owned elsewhere (session) |
 | env-veg-fire-poppy | not yet (batch D orc and burnt plants) |
 | env-veg-foxglove | `env-toy-foxglove-a` |
-| env-veg-frost-birch | not yet (batch B dwarf) |
-| env-veg-frost-birch-snow | not yet (batch B dwarf) |
-| env-veg-frost-fern | not yet (batch B dwarf) |
-| env-veg-frost-heather-a | not yet (batch B dwarf) |
-| env-veg-frost-heather-b | not yet (batch B dwarf) |
+| env-veg-frost-birch | `env-toy-dwarf-frost-birch-a` |
+| env-veg-frost-birch-snow | `env-toy-dwarf-frost-birch-a-snow` |
+| env-veg-frost-fern | `env-toy-dwarf-frost-fern-a` |
+| env-veg-frost-heather-a | `env-toy-dwarf-frost-heather-a` |
+| env-veg-frost-heather-b | `env-toy-dwarf-frost-heather-b` |
 | env-veg-fruit-tree | `env-toy-fruit-tree-a` |
-| env-veg-gentian | not yet (batch B dwarf) |
+| env-veg-gentian | `env-toy-dwarf-gentian-a` |
 | env-veg-giant-lumen-tree | owned elsewhere (session) |
 | env-veg-giant-mushroom-a | owned elsewhere (session) |
 | env-veg-giant-mushroom-b | owned elsewhere (session) |
@@ -116,7 +116,7 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-lavender | `env-toy-lavender-a` |
 | env-veg-leaf-litter-a | `env-toy-leaf-litter-a` |
 | env-veg-leaf-litter-b | `env-toy-leaf-litter-b` |
-| env-veg-lichen-patch | not yet (batch B dwarf) |
+| env-veg-lichen-patch | `env-toy-dwarf-lichen-patch-a` |
 | env-veg-lily-pads | `env-toy-lily-pads-a` |
 | env-veg-lumen-blossom-tree | not yet (batch C elf) |
 | env-veg-lumen-hazel | not yet (batch C elf) |
@@ -127,10 +127,10 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-moonbell | not yet (batch C elf) |
 | env-veg-moonstone-crystal | owned elsewhere (session) |
 | env-veg-moss-patch | `env-toy-moss-patch-a` |
-| env-veg-mountain-pine-a | not yet (batch B dwarf) |
-| env-veg-mountain-pine-a-snow | not yet (batch B dwarf) |
-| env-veg-mountain-pine-b | not yet (batch B dwarf) |
-| env-veg-mountain-pine-b-snow | not yet (batch B dwarf) |
+| env-veg-mountain-pine-a | `env-toy-dwarf-mountain-pine-a` |
+| env-veg-mountain-pine-a-snow | `env-toy-dwarf-mountain-pine-a-snow` |
+| env-veg-mountain-pine-b | `env-toy-dwarf-mountain-pine-b` |
+| env-veg-mountain-pine-b-snow | `env-toy-dwarf-mountain-pine-b-snow` |
 | env-veg-mushroom-brown | owned elsewhere (session) |
 | env-veg-mushroom-cluster | owned elsewhere (session) |
 | env-veg-mushroom-glow | owned elsewhere (session) |
@@ -140,7 +140,7 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-oak-b | `env-toy-oak-b` |
 | env-veg-oak-c | `env-toy-oak-large-a` |
 | env-veg-petal-litter | not yet (batch C elf) |
-| env-veg-pine-litter | not yet (batch B dwarf) |
+| env-veg-pine-litter | `env-toy-dwarf-pine-litter-a` |
 | env-veg-poppy | `env-toy-poppy-a` |
 | env-veg-reeds | `env-toy-reeds-a` |
 | env-veg-root-patch | owned elsewhere (session) |
@@ -156,8 +156,8 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-silver-roots | owned elsewhere (session) |
 | env-veg-silverleaf-tree-a | not yet (batch C elf) |
 | env-veg-silverleaf-tree-b | not yet (batch C elf) |
-| env-veg-snow-grass-a | not yet (batch B dwarf) |
-| env-veg-snow-grass-b | not yet (batch B dwarf) |
+| env-veg-snow-grass-a | `env-toy-dwarf-snow-grass-a` |
+| env-veg-snow-grass-b | `env-toy-dwarf-snow-grass-b` |
 | env-veg-snow-pile-a | owned elsewhere (session) |
 | env-veg-snow-pile-b | owned elsewhere (session) |
 | env-veg-spirit-lily | not yet (batch C elf) |
@@ -258,3 +258,26 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 - `env-toy-wildmix-a`
 - `env-toy-wildmix-b`
 - `env-toy-willow-a`
+
+## New batch B assets, dwarf realm (20)
+
+- `env-toy-dwarf-alpine-cushion-a`
+- `env-toy-dwarf-alpine-willow-a`
+- `env-toy-dwarf-alpine-willow-a-snow`
+- `env-toy-dwarf-alpine-willow-b`
+- `env-toy-dwarf-alpine-willow-b-snow`
+- `env-toy-dwarf-edelweiss-a`
+- `env-toy-dwarf-frost-birch-a`
+- `env-toy-dwarf-frost-birch-a-snow`
+- `env-toy-dwarf-frost-fern-a`
+- `env-toy-dwarf-frost-heather-a`
+- `env-toy-dwarf-frost-heather-b`
+- `env-toy-dwarf-gentian-a`
+- `env-toy-dwarf-lichen-patch-a`
+- `env-toy-dwarf-mountain-pine-a`
+- `env-toy-dwarf-mountain-pine-a-snow`
+- `env-toy-dwarf-mountain-pine-b`
+- `env-toy-dwarf-mountain-pine-b-snow`
+- `env-toy-dwarf-pine-litter-a`
+- `env-toy-dwarf-snow-grass-a`
+- `env-toy-dwarf-snow-grass-b`

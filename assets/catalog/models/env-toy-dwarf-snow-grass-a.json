@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-dwarf-snow-grass-a",
+  "summary": "Toy dwarf snow grass A: tall narrow tuft of twenty-two chunky blades, straw green at the root and snow white at the tips, about 5.4 studs wide and 4.9 tall.",
+  "category": "vegetation",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "grass",
+    "snow",
+    "winter",
+    "tuft",
+    "tall",
+    "scatter",
+    "dwarf"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "snow line, mountain meadow, rocky slope",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-dwarf-snow-grass-b",
+      "env-toy-dwarf-frost-heather-a"
+    ],
+    "density": {
+      "per100x100": [
+        3,
+        10
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_dwarf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

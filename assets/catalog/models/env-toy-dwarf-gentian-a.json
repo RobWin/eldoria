@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-dwarf-gentian-a",
+  "summary": "Toy dwarf gentian A: four stems with upright deep-blue five-lobed trumpet flowers, one bud, paired leaves and a basal tuft, about 5 studs wide and 2.8 tall.",
+  "category": "vegetation",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "flower",
+    "gentian",
+    "alpine",
+    "blue",
+    "trumpet",
+    "scatter",
+    "dwarf"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "alpine meadow, rocky slope",
+    "maxSlopeDeg": 40,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-dwarf-edelweiss-a",
+      "env-toy-dwarf-alpine-willow-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        8
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_dwarf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}
