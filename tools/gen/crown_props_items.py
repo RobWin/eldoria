@@ -1153,59 +1153,74 @@ def make_bunting():
 
 
 def make_stall_cover():
-    """Red and white striped market stall cover (sheet 'Dach (Plane)'): the two-slope cloth of the market stall with a straight thick front lip, five stripes red/white/red/white/red.
-    Shares the pivot of env-crown-prop-market-stall (middle of the stall footprint, z = 0 is the stall floor) and replaces its `awning` mesh; the cover floats above z = 0."""
+    """Red and white striped market stall cover (sheet 'Dach (Plane)'): the two-slope cloth of the market stall with a scalloped front edge (like the stall valance), five stripes red/white/red/white/red,
+    plus two front posts with a brace each as drawn, in the separate mesh `posts`. Cloth: pivot and fit of env-crown-prop-market-stall (middle of the stall footprint, z = 0 is the stall floor) and replaces its `awning` mesh;
+    the cloth floats above z = 0. Posts: at the stall front post places (x +-4.2, y -2.3), reaching z = 0 in that frame; omitted when the cover is used on the stall (it has its own posts).
+    Deviation from the sheet: the sheet drawing has a single slope, the kept cloth has the stall's two-slope roof."""
     p = CP("stall-cover", seed=95)
+    q = CP("posts", seed=98)
     xs = [-5.0 + 10.0 * i / 20 for i in range(21)]
     ys = [-2.9, -1.6, -0.3, 1.0, 2.0, 2.9]
     cloth(p, _awning_z, xs, ys, 0.17, lambda i: "cp awning red" if (i // 4) % 2 == 0 else "cp awning white")
     ze = _awning_z(0, -2.9)
-    for s in range(5):                                                                                                       # thick straight front lip
+    for s in range(5):                                                                                                       # scalloped front edge, one scallop per stripe
         xa, xb = xs[4 * s] + (0.05 if s == 0 else 0), xs[4 * s + 4] - (0.05 if s == 4 else 0)
-        bb(p, xa, xb, -3.02, -2.72, ze - 0.62, ze + 0.17, "cp awning red" if s % 2 == 0 else "cp awning white", 0.1)
+        top = [(xa, ze + 0.17), (xb, ze + 0.17)]
+        bot = [(xa + (xb - xa) * u / 10, ze - 0.17 - 0.25 - 0.4 * math.sin(math.pi * u / 10) ** 0.7) for u in range(10, -1, -1)]
+        p.extrude(top + bot, -3.02, -2.72, "cp awning red" if s % 2 == 0 else "cp awning white", (1, 1, 1))
+    zf = _awning_z(4.2, -2.3) - 0.4                                                                                          # post top under the cloth (the stall's front post height)
+    rng = random.Random(98)
+    for sx in (-1, 1):
+        x = sx * 4.2
+        bb(q, x - 0.45, x + 0.45, -2.3 - 0.45, -2.3 + 0.45, 0, zf, "cp wood", 0.2, jit(rng, 0.9, 1.0))                      # front post
+        with q.at(Tr(x, -1.6, zf - 0.28) @ Rx(-37.3)):                                                                       # brace from the post up and back under the cloth
+            bb(q, -0.14, 0.14, -0.14, 0.14, -1.1, 1.1, "cp wood dark", 0.06)
     hull = []
     for x in (-5.0, 5.0):
-        for y, z in ((-3.02, ze - 0.62), (-3.02, ze + 0.17), (1.0, 7.77), (2.9, _awning_z(0, 2.9) + 0.17), (2.9, _awning_z(0, 2.9) - 0.17)):
+        for y, z in ((-3.02, ze - 0.82), (-3.02, ze + 0.17), (1.0, 7.77), (2.9, _awning_z(0, 2.9) + 0.17), (2.9, _awning_z(0, 2.9) - 0.17)):
             hull.append(Vector((x, y, z)))
-    return [p], dict(waive="min Z", hull=[("cover", hull)],
-                     note="one Hull for the two-slope cover with its front lip (same outline as the market stall awning hull); the cover floats about 5 to 8 studs above the stall floor, it is fitted to the market stall posts (x +-4.2, y +-2.3)")
+    col = [(f"post {i}", (0.9, 0.9, zf), (sx * 4.2, -2.3, zf / 2)) for i, sx in enumerate((-1, 1))]
+    return [p, q], dict(hull=[("cover", hull)], col=col,
+                        note="one Hull for the two-slope cover with its scalloped front edge (same outline as the market stall awning hull) and one Box per front post (0.9 x 0.9 x 5.8); the braces do not collide; "
+                             "the cloth keeps the stall pivot and floats about 5 to 8 studs above the stall floor; when the cover is used on the market stall omit the mesh `posts` and the two post proxies (the stall has its own posts)")
 
 
 def make_stall_sides():
-    """Two cream cloth side panels of the market stall (sheet 'Seitenteile (Plane)'): each hangs over a round rail with rounded ends, outside the stall posts at x = +-4.2, between the front and back posts.
-    Same pivot as env-crown-prop-market-stall; the panels float above z = 0."""
-    p = CP("stall-sides-rails", seed=96)
+    """Freestanding A-frame wooden rack with a cream cloth draped over its top rail (sheet 'Seitenteile (Plane)'), a small dark item on top. Floor pivot (middle of the footprint, z = 0 lowest point); not stall-fitted.
+    Two A-frames of splayed legs at x = +-2.7 joined by a round top rail with rounded ends and a low back bar; the cloth hangs longer on the front (-Y) than on the back."""
+    p = CP("stall-sides-rack", seed=96)
     c = CP("stall-sides-cloth", seed=97)
-    rx, rr, th = 4.95, 0.2, 0.07
-    ys = [-2.7 + 5.4 * i / 12 for i in range(13)]
-
-    def zr(y):
-        return _awning_z(4.2, y) - 0.55                                                                                      # rail axis, under the rafters beside the post tops
+    zr, rr, hw, cc = 4.55, 0.4, 0.3, 0.1                                                                                       # rail height and radius, leg half width, leg chamfer
+    rng = random.Random(96)
+    dy, dz = 1.45, 4.3                                                                                                      # each leg rises 1.45 towards the middle over 4.3 (centre line)
+    ang = math.atan2(dy, dz)
+    ln = math.hypot(dy, dz) + 0.5
+    zc = ln / 2 * math.cos(ang) + (hw - cc) * math.sin(ang)                                                                   # lowest chamfered corner of the foot on z = 0
     for sx in (-1, 1):
-        for ya, yb in ((-2.95, 1.0), (1.0, 2.95)):
-            ln = math.hypot(yb - ya, zr(yb) - zr(ya))
-            ang = math.degrees(math.atan2(zr(yb) - zr(ya), yb - ya))
-            rev(p, [(0.0, 0.0), (rr, 0.0), (rr, ln), (0.0, ln)], 10, "cp wood", m=Tr(sx * rx, ya, zr(ya)) @ Rx(ang) @ Rx(-90))      # round rail along y, following the slope
-        for y in (-2.95, 1.0, 2.95):
-            blob(p, sx * rx, y, zr(y), 0.3, 0.3, 0.3, "cp wood light", 10, 6)                                               # rounded rail ends and the ridge joint
-
-        def sheet(x, y, z):
-            return V((sx * x, y, z))
-        xi, xo = rx - rr - th, rx + rr                                                                                     # inner sheet touches the rail on the post side, outer sheet on the open side
-        for j in range(len(ys) - 1):
-            ya, yb = ys[j], ys[j + 1]
-            za, zb = zr(ya) + rr + th, zr(yb) + rr + th
-            ha, hb = 2.75 + 0.12 * math.sin(ya * 2.1), 2.75 + 0.12 * math.sin(yb * 2.1)
-            for x0, nx, k in ((xi, -sx, 0.85), (xo, sx, 1.0)):
-                xf = x0 if nx == -sx else x0 + th                                                                          # face plane of the sheet
-                c.poly([sheet(xf, ya, za), sheet(xf, yb, zb), sheet(xf, yb, hb), sheet(xf, ya, ha)], "cp cloth", V((nx, 0, 0)), (k, k, k))
-                c.poly([sheet(x0, ya, ha), sheet(x0, yb, hb), sheet(x0 + th, yb, hb), sheet(x0 + th, ya, ha)], "cp cloth", V((0, 0, -1)), (0.8, 0.8, 0.82))
-            c.poly([sheet(xi, ya, za), sheet(xi, yb, zb), sheet(xo + th, yb, zb), sheet(xo + th, ya, za)], "cp cloth", V((0, 0, 1)))
-        for y, ny, z_, h_ in ((ys[0], -1, zr(ys[0]) + rr + th, 2.75 + 0.12 * math.sin(ys[0] * 2.1)), (ys[-1], 1, zr(ys[-1]) + rr + th, 2.75 + 0.12 * math.sin(ys[-1] * 2.1))):
-            for x0 in (xi, xo):
-                c.poly([sheet(x0, y, z_), sheet(x0 + th, y, z_), sheet(x0 + th, y, h_), sheet(x0, y, h_)], "cp cloth", V((0, ny, 0)), (0.9, 0.9, 0.9))
-    col = [(f"panel {i}", (0.6, 5.4, 4.6), (sx * rx, 0, 4.97)) for i, sx in enumerate((-1, 1))]
-    return [p, c], dict(waive="min Z", col=col, note="one thin Box per side panel (0.6 x 5.4 x 4.6); the rails and the cloth hem do not collide separately; the panels hang outside the market stall posts and float above the stall floor")
+        for sy in (-1, 1):
+            with p.at(Tr(sx * 2.7, sy * 1.475, zc) @ Rx(sy * math.degrees(ang))):
+                bb(p, -hw, hw, -hw, hw, -ln / 2, ln / 2, "cp wood", cc, jit(rng, 0.92, 1.0))
+    rev(p, [(0.0, 0.0), (rr, 0.0), (rr, 6.0), (0.0, 6.0)], 12, "cp wood light", m=Tr(-3.0, 0, zr) @ Ry(90))                    # round top rail along x
+    for sx in (-1, 1):
+        blob(p, sx * 3.0, 0, zr, 0.5, 0.5, 0.5, "cp wood light", 12, 8)                                                        # rounded rail ends
+    bb(p, -2.7, 2.7, 1.1, 1.5, 0.9, 1.3, "cp wood dark", 0.1)                                                                 # low back bar between the frames
+    path = [(-1.1, 1.9), (-0.9, 3.2), (-0.62, 4.1)] + [(0.5 * math.cos(math.radians(a)), zr + 0.5 * math.sin(math.radians(a))) for a in range(170, 9, -20)] + [(0.65, 4.1), (0.8, 3.3)]
+    off = 0.07
+    inner, outer = [], []
+    for i, (u, z) in enumerate(path):
+        u0, z0 = path[max(i - 1, 0)]
+        u1, z1 = path[min(i + 1, len(path) - 1)]
+        tx, tz = u1 - u0, z1 - z0
+        n = math.hypot(tx, tz)
+        nu, nz = -tz / n, tx / n                                                                                              # left normal of the travel direction = outside of the drape
+        inner.append((u - nu * off, z - nz * off))
+        outer.append((u + nu * off, z + nz * off))
+    with c.at(Rz(90)):                                                                                                       # local x = world y, thickness along world -x
+        c.extrude(inner + outer[::-1], -2.3, 2.3, "cp cloth", (1, 1, 1))
+        zt = zr + 0.5 + off
+        c.extrude([(-0.4, zt - 0.03), (0.4, zt - 0.03), (0.4, zt + 0.17), (-0.4, zt + 0.17)], -0.85, 0.85, "cp book navy", (1, 1, 1))   # small dark item on top
+    col = [("rack", (7.0, 5.1, 5.3), (0, 0, 2.65))]
+    return [p, c], dict(col=col, note="one Box around the rack and the drape (7.0 x 5.1 x 5.3); the cloth and the small item on top do not collide separately; a freestanding prop on the floor, not stall-fitted")
 
 
 BUILDERS = {"bed": make_bed, "table": make_table, "chair": make_chair, "fireplace": make_fireplace, "barrel": make_barrel,

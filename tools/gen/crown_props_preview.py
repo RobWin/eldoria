@@ -212,7 +212,7 @@ STALL = "env-crown-prop-market-stall"
 
 
 def stall_fit(name, asset, out, samples):
-    """stall-cover / stall-sides: numeric fit against the market stall (loaded read-only, never saved) and one render of the stall with the part on it (stall awning hidden for the cover)."""
+    """stall-cover: numeric fit of the cloth against the market stall (loaded read-only, never saved) and renders of the stall with the cloth on it (stall awning hidden, the cover's own `posts` mesh hidden: the stall has its own posts)."""
     sc = P.setup()
     cols = P.load([asset])
     CK.patch_colour_materials(cols)
@@ -221,33 +221,28 @@ def stall_fit(name, asset, out, samples):
     objs = [o for o in scols[STALL].objects if o.type == "MESH"]
     awn = [o for o in objs if "awning" in o.name.lower()]
     rest = [o for o in objs if o not in awn]
-    pts = world_pts(cols[asset].objects)
+    posts = [o for o in cols[asset].objects if o.type == "MESH" and "posts" in o.name.lower()]
+    for o in posts:
+        o.hide_render = True
+        o.hide_viewport = True
+    pts = world_pts([o for o in cols[asset].objects if o not in posts])
     sp = world_pts(rest)
     for sx in (-1, 1):
         for sy in (-1, 1):
             foot = [v for v in sp if abs(v.x - sx * 4.2) < 0.46 and abs(v.y - sy * 2.3) < 0.46]
             top = max(v.z for v in foot)
-            if name == "stall-cover":
-                row = lambda y: min(v.z for v in pts if abs(v.x - sx * 4.0) < 0.01 and abs(v.y - y) < 0.01)      # underside of the cloth on the grid line x = +-4.0
-                ya, yb, yf = (-2.9, -1.6, -2.75) if sy < 0 else (2.0, 2.9, 2.75)
-                za, zb = row(ya), row(yb)
-                zu = za + (zb - za) * (yf - ya) / (yb - ya)                                                      # cloth is linear in y between grid lines: underside at the post face
-                print("FIT %s post (%+d,%+d): post top z %.3f, cloth underside z at its outer face (y %.2f) %.3f, gap %.3f" % (name, sx, sy, top, yf, zu, zu - top))
-    if name == "stall-cover":
-        a = world_pts(awn)
-        print("FIT stall-cover: cover bbox x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f; stall awning x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f" % (
-            min(v.x for v in pts), max(v.x for v in pts), min(v.y for v in pts), max(v.y for v in pts), min(v.z for v in pts), max(v.z for v in pts),
-            min(v.x for v in a), max(v.x for v in a), min(v.y for v in a), max(v.y for v in a), min(v.z for v in a), max(v.z for v in a)))
-        raf = [v.z for v in sp if v.z > 5.0]
-        print("FIT stall-cover: highest stall part (rafters) z %.3f, lowest cover z at the posts %.3f" % (max(raf), min(v.z for v in pts if abs(v.y) < 2.4)))
-    else:
-        px = max(v.x for v in sp if v.x > 0 and v.z > 3 and abs(v.y) < 2.8 and abs(v.x - 4.2) < 0.5)
-        
-        cloth = world_pts([o for o in cols[asset].objects if "cloth" in o.name.lower()])
-        counter = max(v.z for v in sp if abs(v.x) < 4.8 and abs(v.y) < 2.8 and v.z < 3)
-        print("FIT stall-sides: post outer face x %.3f, cloth innermost |x| %.3f (gap %.3f); cloth y %.2f..%.2f (posts +-2.75); cloth lowest z %.3f, stall counter top %.3f" % (
-            px, min(abs(v.x) for v in cloth), min(abs(v.x) for v in cloth) - px, min(v.y for v in cloth), max(v.y for v in cloth), min(v.z for v in cloth), counter))
-    for o in awn if name == "stall-cover" else []:
+            row = lambda y: min(v.z for v in pts if abs(v.x - sx * 4.0) < 0.01 and abs(v.y - y) < 0.01)          # underside of the cloth on the grid line x = +-4.0
+            ya, yb, yf = (-2.9, -1.6, -2.75) if sy < 0 else (2.0, 2.9, 2.75)
+            za, zb = row(ya), row(yb)
+            zu = za + (zb - za) * (yf - ya) / (yb - ya)                                                          # cloth is linear in y between grid lines: underside at the post face
+            print("FIT %s post (%+d,%+d): post top z %.3f, cloth underside z at its outer face (y %.2f) %.3f, gap %.3f" % (name, sx, sy, top, yf, zu, zu - top))
+    a_ = world_pts(awn)
+    print("FIT stall-cover: cover bbox x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f; stall awning x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f" % (
+        min(v.x for v in pts), max(v.x for v in pts), min(v.y for v in pts), max(v.y for v in pts), min(v.z for v in pts), max(v.z for v in pts),
+        min(v.x for v in a_), max(v.x for v in a_), min(v.y for v in a_), max(v.y for v in a_), min(v.z for v in a_), max(v.z for v in a_)))
+    raf = [v.z for v in sp if v.z > 5.0]
+    print("FIT stall-cover: highest stall part (rafters) z %.3f, lowest cloth z at the posts %.3f" % (max(raf), min(v.z for v in pts if abs(v.y) < 2.4)))
+    for o in awn:
         o.hide_render = True
         o.hide_viewport = True
     sinst = P.instance(scols, STALL, Matrix.Identity(4))
@@ -324,7 +319,7 @@ def main():
         cmp_ = out / f"{name}-compare.png"
         side_by_side([crop, right], cmp_)
         compare_paths.append(cmp_)
-        if name in ("stall-cover", "stall-sides") and "--with-stall" in argv:
+        if name == "stall-cover" and "--with-stall" in argv:
             stall_fit(name, asset, out, samples)
     if compare_paths and ("--overview" in argv or len(names) == len(DEF.ITEMS)):
         overview(compare_paths, out / opt("--overview", "overview.png"))

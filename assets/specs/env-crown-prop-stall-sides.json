@@ -1,14 +1,14 @@
 {
   "id": "env-crown-prop-stall-sides",
   "category": "environment",
-  "description": "Crown stall sides: two cream cloth side panels, each hung over a round warm-wood rail with rounded ends, outside the posts of the market stall.",
+  "description": "Crown stall sides: freestanding A-frame wooden rack (two frames of splayed legs, a round top rail with rounded ends, a low back bar) with a cream cloth draped over the rail and a small dark item on top.",
   "maxTriangles": 6000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
   "dimensions": [
-    10.5,
-    6.471,
-    4.72
+    7.0,
+    5.064,
+    5.29
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
   "scale": {
@@ -16,14 +16,14 @@
     "scaledByOnSave": 3.571429,
     "sceneUnitScale": 0.28
   },
-  "pivot": "same as env-crown-prop-market-stall: x = y = 0 in the middle of the stall footprint, z = 0 is the stall floor; the part itself floats above z = 0 on purpose (its lowest point is about 2 to 5 studs up); front = -Y in Blender (glTF +Z)",
-  "front": "-Y in Blender (+Z in glTF): two side panels at -X and +X, each hanging over a round rail between the front and back posts; no functional front; static geometry, no animation, anchored",
+  "pivot": "middle of the footprint on the floor (x = y = 0, z = 0 is the lowest point); front = -Y in Blender (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF): the cloth hangs longer on the front side over the round rail between the two A-frames; the back side is shorter; the small dark item sits on top; static geometry, no animation, anchored",
   "streaming": "every module extent < 64 studs (checked at generation)",
   "modules": [
     {
-      "name": "stall-sides-rails",
+      "name": "stall-sides-rack",
       "role": "prop",
-      "triangles": 760,
+      "triangles": 604,
       "cell_origin_m": [
         0,
         0,
@@ -39,15 +39,15 @@
       ],
       "note": "",
       "extentStuds": [
-        10.5,
-        6.47,
-        2.26
+        7.0,
+        5.06,
+        5.05
       ]
     },
     {
       "name": "stall-sides-cloth",
       "role": "prop",
-      "triangles": 256,
+      "triangles": 120,
       "cell_origin_m": [
         0,
         0,
@@ -63,9 +63,9 @@
       ],
       "note": "",
       "extentStuds": [
-        10.44,
-        5.4,
-        4.65
+        4.6,
+        2.04,
+        3.4
       ]
     }
   ],
@@ -74,19 +74,13 @@
     "export": "assets/export/env-crown-prop-stall-sides-collision.glb",
     "proxies": [
       {
-        "name": "COL panel 0",
-        "module": "stall-sides-rails",
-        "fidelity": "Box",
-        "triangles": 12
-      },
-      {
-        "name": "COL panel 1",
-        "module": "stall-sides-rails",
+        "name": "COL rack",
+        "module": "stall-sides-rack",
         "fidelity": "Box",
         "triangles": 12
       }
     ],
-    "note": "one thin Box per side panel (0.6 x 5.4 x 4.6); the rails and the cloth hem do not collide separately; the panels hang outside the market stall posts and float above the stall floor"
+    "note": "one Box around the rack and the drape (7.0 x 5.1 x 5.3); the cloth and the small item on top do not collide separately; a freestanding prop on the floor, not stall-fitted"
   },
   "materials": [
     "Crown | flat colour"
@@ -102,22 +96,24 @@
   "subcategory": "prop",
   "realm": "human",
   "targetSizeStuds": [
-    10.5,
-    6.47,
-    4.72
+    7.0,
+    5.06,
+    5.29
   ],
   "colour": {
     "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
     "material": "Crown | flat colour (white, no texture)",
     "glowMeshes": [],
     "palette": [
+      "cp book navy",
       "cp cloth",
       "cp wood",
+      "cp wood dark",
       "cp wood light"
     ],
     "studioStatus": "built, not uploaded, not placed; never opened in Studio (import colour and collision proxies untested)"
   },
   "exportVertexColor": true,
   "group": "props",
-  "reviewStatus": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)"
+  "reviewStatus": "built, not uploaded, not placed; rebuilt as a freestanding A-frame rack and renders reviewed 2026-12-28: the stall rework agent opened the new front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)"
 }

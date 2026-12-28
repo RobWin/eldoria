@@ -17,8 +17,8 @@ const WALL_PIVOT = /back face against the wall .*glTF min z = 0.*z = 0 is the lo
 const WALL_PROPS = ['wall-lantern', 'banner'];
 const POLE_PIVOT = /foot of the pole on the floor .*z = 0 is the lowest point/;
 const HANG_PIVOT = /middle of the line between the two end hooks .*lowest point is below 0 on purpose/;
-const STALL_PIVOT = /same as env-crown-prop-market-stall: x = y = 0 .*z = 0 is the stall floor; the part itself floats above z = 0 on purpose/;
-const PIVOT = {'wall-lantern': WALL_PIVOT, banner: WALL_PIVOT, pennant: POLE_PIVOT, bunting: HANG_PIVOT, 'stall-cover': STALL_PIVOT, 'stall-sides': STALL_PIVOT};
+const STALL_PIVOT = /same as env-crown-prop-market-stall: x = y = 0 .*z = 0 is the stall floor; the cloth floats above z = 0 on purpose .*while the separate mesh posts reach z = 0/;
+const PIVOT = {'wall-lantern': WALL_PIVOT, banner: WALL_PIVOT, pennant: POLE_PIVOT, bunting: HANG_PIVOT, 'stall-cover': STALL_PIVOT};
 const pivotOf = n => PIVOT[n] ?? /middle of the footprint on the floor/;
 const isBuilt = id => builtNames.some(n => id === `env-crown-prop-${n}`);
 const isFirst = id => placedNames.some(n => id === `env-crown-prop-${n}`);
@@ -29,13 +29,13 @@ const target = {bed: [4.6, 8, 3], table: [6, 4, 2.8], chair: [2.4, 2.4, 4.1], fi
   shelf: [3.4, 1.5, 3.8], bookcase: [3.8, 1.6, 4.6], 'barrel-rack': [5.4, 2.8, 5.2], bench: [6.4, 1.9, 2.1], oven: [7, 5, 6.4], workbench: [7, 3.9, 4.85], 'tool-set': [3.2, 0.4, 5.8], bucket: [2.4, 2.4, 2.45],
   signpost: [3.9, 0.87, 6.4], 'shop-sign': [5, 0.8, 5.3], 'notice-board': [6.3, 0.9, 5], 'hay-bales': [5.7, 3.6, 3.4],
   'market-table': [6, 3.7, 2.55], rope: [2.9, 2.9, 1.2], 'wall-lantern': [1.55, 3.8, 4.4], banner: [5.5, 0.9, 6.5],
-  pennant: [6.45, 0.98, 6.98], bunting: [11.4, 0.38, 4.8], 'stall-cover': [10, 5.92, 2.43], 'stall-sides': [10.5, 6.47, 4.72]};
+  pennant: [6.45, 0.98, 6.98], bunting: [11.4, 0.38, 4.8], 'stall-cover': [10, 5.92, 7.77], 'stall-sides': [7, 5.06, 5.29]};
 // expected front statement of the later group (each prop names its own front)
 const FRONT = {handcart: /long side with a wheel; the drawbar .* -X/, 'street-lantern': /all four sides are identical/, 'crate-stack': /small crate standing in front at the right/, 'goods-crate': /no functional front/, 'grain-sack': /no functional front/,
   shelf: /open shelf side .* closed back faces \+Y/, bookcase: /open side with the books/, 'barrel-rack': /open side with the barrel ends/, bench: /long seat side/, oven: /arched oven opening/, workbench: /anvil stands at the left/, 'tool-set': /D-grip spade at -X/, bucket: /no functional front/,
   signpost: /arrow pointing to \+X/, 'shop-sign': /relief beer mug/, 'notice-board': /board side with the notes/, 'hay-bales': /two-layer stack/,
   'market-table': /pointed cloth end/, rope: /no functional front/, 'wall-lantern': /arm with the hanging lantern points away from the wall/, banner: /golden lion head/,
-  pennant: /pennant tip points to \+X/, bunting: /blue, yellow, blue, yellow, blue/, 'stall-cover': /thick straight lip/, 'stall-sides': /two side panels/};
+  pennant: /pennant tip points to \+X/, bunting: /blue, yellow, blue, yellow, blue/, 'stall-cover': /scalloped edge .* posts/, 'stall-sides': /cloth hangs longer on the front side/};
 const MODEL_IDS = {'env-crown-prop-bed': '92474509391989', 'env-crown-prop-table': '137188061709943', 'env-crown-prop-chair': '70954399715413', 'env-crown-prop-fireplace': '117113786569609', 'env-crown-prop-barrel': '97523117695885', 'env-crown-prop-market-stall': '73308315382660', 'env-crown-prop-well': '120875780891149',
   'env-crown-prop-handcart': '91278565464695', 'env-crown-prop-street-lantern': '114990229756773', 'env-crown-prop-crate-stack': '101009175764765', 'env-crown-prop-goods-crate': '115955219263191', 'env-crown-prop-grain-sack': '70392320597886'};
 const DRAFT = id => isFirst(id) ? 'v137' : 'v141';
@@ -242,15 +242,29 @@ test('the bunting hangs below its pivot (glTF max y near 0, min y below 0, centr
   assert.ok(Math.abs(b.lo[0] + b.hi[0]) / 2 < 0.05, `x not centred (${b.lo[0]}..${b.hi[0]})`);
 });
 
-// stall cover and sides share the market stall pivot, are centred on it and float above the stall floor
-test('the stall cover and stall sides are centred on the stall pivot and float above z = 0', t => {
+// stall cover: the cloth keeps the market stall pivot (centred, floating) and the separate mesh `posts` stands at the stall front post places down to z = 0; the stall sides rack is a freestanding floor prop
+test('the stall cover cloth floats above the stall floor, its posts reach z = 0 and the stall sides rack stands on the floor', t => {
   let checked = 0;
-  for (const n of ['stall-cover', 'stall-sides']) {
-    const b = bounds(n);
-    if (!b) continue;
-    assert.ok(b.lo[1] > 2, `${n}: lowest point ${b.lo[1]} (floats above the stall floor)`);
-    assert.ok(Math.abs(b.lo[0] + b.hi[0]) / 2 < 0.05, `${n}: x not centred (${b.lo[0]}..${b.hi[0]})`);
-    assert.ok(Math.abs(b.lo[2] + b.hi[2]) / 2 < 0.1, `${n}: depth not centred on the stall (${b.lo[2]}..${b.hi[2]})`);
+  const f = path.join(root, 'assets', 'export', 'env-crown-prop-stall-cover.glb');
+  if (fs.existsSync(f)) {
+    const j = readGlb(f);
+    const posts = j.meshes.filter(m => / posts$/.test(m.name));
+    assert.equal(posts.length, 1, 'one mesh named posts');
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const m of j.meshes) {
+      const l = [Infinity, Infinity, Infinity], h = [-Infinity, -Infinity, -Infinity];
+      for (const p of m.primitives) { const a = j.accessors[p.attributes.POSITION]; for (let k = 0; k < 3; k++) { l[k] = Math.min(l[k], a.min[k]); h[k] = Math.max(h[k], a.max[k]); lo[k] = Math.min(lo[k], a.min[k]); hi[k] = Math.max(hi[k], a.max[k]); } }
+      if (/ posts$/.test(m.name)) assert.ok(Math.abs(l[1]) < 0.02, `posts lowest point ${l[1]} (must reach z = 0)`);
+      else assert.ok(l[1] > 2, `${m.name}: lowest point ${l[1]} (the cloth floats above the stall floor)`);
+    }
+    assert.ok(Math.abs(lo[0] + hi[0]) / 2 < 0.05, `x not centred (${lo[0]}..${hi[0]})`);
+    assert.ok(Math.abs(lo[2] + hi[2]) / 2 < 0.1, `depth not centred on the stall (${lo[2]}..${hi[2]})`);
+    checked++;
+  }
+  const b = bounds('stall-sides');
+  if (b) {
+    assert.ok(Math.abs(b.lo[1]) < 0.02, `stall-sides: lowest point ${b.lo[1]} (floor must be 0)`);
+    assert.ok(Math.abs(b.lo[0] + b.hi[0]) / 2 < 0.05, `stall-sides: x not centred (${b.lo[0]}..${b.hi[0]})`);
     checked++;
   }
   if (!checked) return t.skip('no stall part exports on disk');
