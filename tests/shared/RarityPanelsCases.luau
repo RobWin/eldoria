@@ -1308,13 +1308,13 @@ local cases: { Case } = {
 			end
 			w.snapshot({ { LEGACY } })
 			w.grid.setVisible(true)
-			local function bag(id: number, count: number)
+			local function bag(id: number, qty: number)
 				w.rev += 1
 				w.grid.onServerMessage({
 					t = "loot",
 					bagId = id,
 					rev = w.rev,
-					items = { { itemId = "Wood", count = count, w = 1, h = 1 } },
+					items = { { itemId = "Wood", count = qty, w = 1, h = 1 } },
 				})
 			end
 			bag(1, 3)
