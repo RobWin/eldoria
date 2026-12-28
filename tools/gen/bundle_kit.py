@@ -16,6 +16,10 @@ tools/studio/vr_kit_manifest_furniture.luau. Their nodes are Body and Leaf*: FUR
 the script. A leaf row also holds hinge = the leaf origin in module space (hinge in the bundle = pivot + hinge) and motion = "rotate" or
 "slide"; axis, sign, angle and slide distance: tools/studio/vr_furniture_data.luau. Both modes need an --out folder below
 ~/Documents/EldoriaUpload without bundles and stop when a trim sheet has no ids.
+Mode --toydwarf (wave 6): the 31 env-toydwarf-* ids of commit 1f0728bd -> eldoria-kit-toydwarf-1.glb and
+tools/studio/vr_kit_manifest_toydwarf.luau; same rules as --house. No trim sheets: the look is COLOR_0 on a white material. Node names are
+<id>[_door-l|_door-r|_Trim|_Neon]; the last one becomes the part name ...__neon. It KEEPS its vertex colours (manifest neon = false, the
+source has no emission); tools/studio/vr_toydwarf.luau sets Material Neon from the name.
 --verify only re-imports the bundles named in the manifest and compares them with the manifest and the sources.
 
 Every mesh is laid out on its own grid cell (also the parts of one module), with identity node transforms. To
@@ -117,6 +121,17 @@ FURNITURE = {
         for piece in ("barrel", "chest", "crate", "cupboard", "drawers")
     ),
 }
+# Wave 6 toy dwarf mode (--toydwarf): the landscape kit of tools/gen/toy_dwarf_landscape.py as of commit 1f0728bd.
+TOYDWARF_PREFIX = "env-toydwarf-"
+TOYDWARF = {
+    "toydwarf": tuple(TOYDWARF_PREFIX + name for name in (
+        "cliff-cap-snow", "cliff-corner-in", "cliff-corner-out", "cliff-end-l", "cliff-end-r", "cliff-hall-gate", "cliff-mine-gate",
+        "cliff-rune", "cliff-wall-a", "cliff-wall-b", "cliff-wall-c", "cliff-window", "crane", "ore-cart", "ore-crystal-amber",
+        "ore-crystal-blue", "ore-gold", "ore-iron", "rail-curve", "rail-straight", "rock-snow-large", "rock-snow-small", "snow-mound",
+        "stairs-carved", "stairs-landing", "tile-paving", "tile-rock", "tile-snow", "viaduct-end", "viaduct-pier", "viaduct-span",
+    )),
+}
+TOYDWARF_NODES = {"": "body", "_Trim": "trim", "_Neon": "neon", "_door-l": "door l", "_door-r": "door r"}
 # Node name in the GLB -> (part name after " | MOD ", motion of the leaf).
 FURNITURE_NODES = {
     "Body": ("body", None),
@@ -131,6 +146,7 @@ HOUSE_MANIFEST = ROOT / "tools/studio/vr_kit_manifest_house.luau"
 WOOD_MANIFEST = ROOT / "tools/studio/vr_kit_manifest_wood.luau"
 ORC_MANIFEST = ROOT / "tools/studio/vr_kit_manifest_orc.luau"
 FURNITURE_MANIFEST = ROOT / "tools/studio/vr_kit_manifest_furniture.luau"
+TOYDWARF_MANIFEST = ROOT / "tools/studio/vr_kit_manifest_toydwarf.luau"
 MAX_BYTES, SPLIT_BYTES = 20_000_000, 17_000_000
 MAX_MESHES, MARKERS, MAX_STUDS = 250, 4, 2048
 LEAF = re.compile(r"^(leaves|strands|foliage)")
@@ -232,6 +248,11 @@ def furniture_leaf(module, obj):
 def mesh_name(module, node):
     if module.startswith(FURNITURE_PREFIX):
         node = f"{module} | MOD {furniture_node(module, node)[0]}"
+    if module.startswith(TOYDWARF_PREFIX):
+        key = re.sub(r"\.\d{3}$", "", node).removeprefix(module)
+        if key not in TOYDWARF_NODES:
+            fail(f"{module}: unknown toy dwarf node {node}")
+        node = f"{module} | MOD {TOYDWARF_NODES[key]}"
     if " | MOD " not in node:
         fail(f"{module}: unexpected node name {node}")
     part = node.split(" | MOD ", 1)[1]
@@ -269,6 +290,8 @@ def load_kit(prefixes, ids=None):
             mat_name = base_name(source.name)
             neon = mat_name.endswith("_Neon")
             color = tuple(principled(source).inputs["Emission Color"].default_value[:3]) if neon else (1.0, 1.0, 1.0)
+            if module.startswith(TOYDWARF_PREFIX) and mesh.color_attributes.active_color is None:
+                fail(f"{name} has no vertex colours")
             lo, hi = bounds(mesh)
             if max(hi - lo) > MAX_STUDS:
                 fail(f"{name} is larger than {MAX_STUDS} studs")
@@ -664,14 +687,23 @@ if __name__ == "__main__":
     parser.add_argument("--wood", action="store_true", help="wave 4: woodhouse bundles from 23 explicit ids")
     parser.add_argument("--orc", action="store_true", help="wave 5: orchouse bundles from 14 explicit ids")
     parser.add_argument("--furniture", action="store_true", help="wave 5: furniture bundles from 20 explicit ids")
+    parser.add_argument("--toydwarf", action="store_true", help="wave 6: one toydwarf bundle from 31 explicit ids")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     if args.house and args.select:
         fail("--house cannot be combined with --select")
     if args.wood and (args.house or args.select):
         fail("--wood cannot be combined with --house or --select")
-    if args.orc + args.furniture + args.wood + args.house + args.select > 1:
-        fail("--orc and --furniture cannot be combined with another mode")
-    SELECT_MODE = args.select or args.house or args.wood or args.orc or args.furniture
+    if args.orc + args.furniture + args.wood + args.house + args.select + args.toydwarf > 1:
+        fail("--orc, --furniture and --toydwarf cannot be combined with another mode")
+    SELECT_MODE = args.select or args.house or args.wood or args.orc or args.furniture or args.toydwarf
+    if args.toydwarf:
+        if args.manifest == ROOT / "tools/studio/vr_kit_manifest.luau":
+            args.manifest = TOYDWARF_MANIFEST
+        others = (OLD_MANIFEST, OLD_MANIFEST2, HOUSE_MANIFEST, WOOD_MANIFEST, ORC_MANIFEST, FURNITURE_MANIFEST)
+        if args.manifest.resolve() in {p.resolve() for p in others}:
+            fail("refusing the manifest of another mode")
+        if args.out.resolve() == (Path.home() / "Documents/EldoriaUpload").resolve():
+            fail("--toydwarf needs its own --out folder, e.g. assets/export/bundles/toydwarf")
     if args.orc or args.furniture:
         own = ORC_MANIFEST if args.orc else FURNITURE_MANIFEST
         if args.manifest == ROOT / "tools/studio/vr_kit_manifest.luau":
@@ -704,6 +736,8 @@ if __name__ == "__main__":
             build_select(args.manifest, args.out, WOOD)
         elif args.orc or args.furniture:
             build_select(args.manifest, args.out, ORC if args.orc else FURNITURE, need_ids=True)
+        elif args.toydwarf:
+            build_select(args.manifest, args.out, TOYDWARF)
         else:
             (build_select if args.select else build)(args.manifest, args.out)
     verify(args.manifest, args.out)
