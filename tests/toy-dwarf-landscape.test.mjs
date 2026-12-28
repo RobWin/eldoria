@@ -20,6 +20,9 @@ const names = Object.keys(categories);
 const glowing = ['cliff-wall-a', 'cliff-corner-out', 'cliff-hall-gate', 'viaduct-span', 'viaduct-pier', 'stairs-carved', 'ore-cart', 'ore-crystal-blue',
   'cliff-corner-in', 'cliff-end-l', 'cliff-end-r', 'cliff-window', 'cliff-rune', 'cliff-mine-gate', 'viaduct-end', 'stairs-landing', 'ore-crystal-amber',
   'brazier', 'lamp-post', 'face-relief', 'rock-door-frame'];
+// the 31 modules of the uploaded bundle come from the generated manifest, not from a second list
+const uploaded = new Set([...fs.readFileSync(path.join(root, 'tools/studio/vr_kit_manifest_toydwarf.luau'), 'utf8').matchAll(/module = "([^"]+)"/g)].map(m => m[1].slice(P.length)));
+const BUNDLE = '125069674205374';
 const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
 const specs = Object.fromEntries(names.map(n => [n, read(`assets/specs/${P}${n}.json`)]));
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg}: ${a}, expected ${b}`);
@@ -45,6 +48,8 @@ test('all 43 ids are complete: spec, sidecar and source', () => {
   const have = fs.readdirSync(path.join(root, 'assets', 'specs')).filter(f => f.startsWith(P)).map(f => f.slice(P.length, -5)).sort();
   assert.deepEqual(have, [...names].sort());
   assert.equal(names.length, 43);
+  assert.equal(uploaded.size, 31);
+  for (const u of uploaded) assert.ok(names.includes(u), u);
   for (const n of names) {
     const s = specs[n], side = read(`assets/catalog/models/${P}${n}.json`);
     assert.equal(s.id, P + n);
@@ -55,7 +60,16 @@ test('all 43 ids are complete: spec, sidecar and source', () => {
     assert.ok(side.placement?.ground && side.placement.goesWith.length, n);
     for (const other of side.placement.goesWith) assert.ok(fs.existsSync(path.join(root, `assets/catalog/models/${other}.json`)), `${n} goesWith ${other}`);
     assert.doesNotMatch(side.summary, /\bstuds?\b|\bgauge \d|\d x \d|\bz \d/, `${n}: sizes belong in the spec`);
-    assert.match(side.notes, /Not uploaded, not imported/, n);
+    if (uploaded.has(n)) {
+      assert.match(s.textures.studioStatus, /^uploaded in bundle, not placed; vertex-colour use in Studio unverified$/, n);
+      assert.match(s.approval, /^uploaded in bundle, not placed - not checked in Roblox Studio$/, n);
+      assert.match(side.notes, new RegExp(`Uploaded in bundle ${BUNDLE} .*not placed, not verified in Studio`), n);
+      assert.ok(!side.notes.includes('Not uploaded'), n);
+    } else {
+      assert.equal(s.textures.studioStatus, 'not uploaded; vertex-colour use in Studio unverified', n);
+      assert.match(s.approval, /not imported, not uploaded, not checked in Roblox Studio/, n);
+      assert.match(side.notes, /Not uploaded, not imported/, n);
+    }
     assert.ok(fs.existsSync(path.join(root, s.source)), s.source);
   }
 });

@@ -680,13 +680,13 @@
     "alpha": "none",
     "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
     "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
-    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+    "studioStatus": "uploaded in bundle, not placed; vertex-colour use in Studio unverified"
   },
   "source": "assets/source/env-toydwarf-viaduct-span.blend",
   "generator": "tools/gen/toy_dwarf_landscape.py",
   "provenance": "procedural (generated from code; no third-party meshes or textures)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
-  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "approval": "uploaded in bundle, not placed - not checked in Roblox Studio",
   "notes": "For the owner's design review."
 }
