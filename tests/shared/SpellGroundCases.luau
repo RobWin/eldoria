@@ -48,13 +48,26 @@ local function events(s: any, kind: string): (number, number)
 	return sp.params.vines, sp.phases[1].seconds * 0.9 * 0.5
 end
 
+-- validate with the shared own textures (the ground specs use spell_glow, spell_shard, spell_frost_flipbook, ...)
+local function validate(s: any, kind: string, built: any, count: number, window: number): { string }
+	return s.ground.validate(
+		kind,
+		built,
+		s.ember,
+		count,
+		window,
+		s.textures.textures,
+		s.textures.FLIPBOOK_KEYS
+	)
+end
+
 -- Pure data ---------------------------------------------------------------------------------------------------------------------
 
 add("data: both specs are valid, use only ember sprites and stay within their particle caps", function(s)
 	for _, kind in ipairs({ "shard", "thorn" }) do
 		local built = spec(s, kind)
 		local count, window = events(s, kind)
-		local problems = s.ground.validate(kind, built, s.ember, count, window)
+		local problems = validate(s, kind, built, count, window)
 		expect(#problems == 0, kind .. " valid: " .. tostring(problems[1]))
 		local cost = s.catalog.spells[IDS[kind]].budget.cost
 		local worst = s.ground.worstBudget(built, count, window)
@@ -65,10 +78,13 @@ add("data: both specs are valid, use only ember sprites and stay within their pa
 		)
 		expect(s.ground.timelineEnd(kind) <= s.ground.limits[kind].maxEnd, kind .. " timeline within the cap")
 		for _, item in ipairs(built.emitters) do
+			local shared = s.textures.textures[item.spec.texture]
 			local path = s.ember.textures[item.spec.texture]
-			expect(path ~= nil, item.name .. " has a known sprite key")
+			expect(path ~= nil or shared ~= nil, item.name .. " has a known sprite key")
 			expect(
-				table.find(s.ember.ENGINE_TEXTURES, path) ~= nil or path == s.ember.LEGACY_TEXTURE,
+				shared ~= nil
+					or table.find(s.ember.ENGINE_TEXTURES, path) ~= nil
+					or path == s.ember.LEGACY_TEXTURE,
 				item.name .. " uses an allowlisted sprite"
 			)
 		end
@@ -95,7 +111,7 @@ add("data: invalid specs are reported (texture, NaN, lifetime, phase, host, budg
 	local function problems(mutate: (any) -> ()): { string }
 		local copy = deepClone(spec(s, "shard"))
 		mutate(copy)
-		return s.ground.validate("shard", copy, s.ember, count, window)
+		return validate(s, "shard", copy, count, window)
 	end
 	expect(#problems(function(_) end) == 0, "control is valid")
 	expect(#problems(function(c)
@@ -126,7 +142,7 @@ add("data: invalid specs are reported (texture, NaN, lifetime, phase, host, budg
 	expect(#problems(function(c)
 		c.lights.extra = { range = 10, brightness = 1, color = c.lights.cloud.color, flicker = 0 }
 	end) > 0, "more lights than the cap")
-	expect(#s.ground.validate("nowhere", spec(s, "shard"), s.ember, 1, 1) > 0, "unknown kind")
+	expect(#validate(s, "nowhere", spec(s, "shard"), 1, 1) > 0, "unknown kind")
 end)
 
 add("data: the screen numbers are small and the flash list names real emitters", function(s)
@@ -332,7 +348,7 @@ add(
 			"FrostCloud",
 			"ShardField",
 			"ShardImpact",
-			"TelegraphDisc",
+			"ShardRune",
 		}) do
 			expect(findPart(w, name) ~= nil, name .. " exists in the telegraph")
 		end
@@ -391,7 +407,7 @@ add(
 		for _, name in ipairs({
 			"ThornField",
 			"ThornCenter",
-			"RootMark",
+			"ThornRune",
 			"Vine1_1",
 			"Thorn1_2",
 			"Leaf1_1",
@@ -420,8 +436,9 @@ add("world thorn: the first vine is thicker at the foot than at the tip", functi
 	end
 	local foot, tip = findPart(w, "Vine1_1"), findPart(w, "Vine1_5")
 	expect(foot ~= nil and tip ~= nil, "segments exist")
-	expect(foot.Size.X > tip.Size.X * 1.5, "tapered: " .. foot.Size.X .. " vs " .. tip.Size.X)
-	expect(foot.Size.X >= 0.6, "thick at the foot (" .. foot.Size.X .. ")")
+	-- round vines: the cylinder axis is X, its thickness Y
+	expect(foot.Size.Y > tip.Size.Y * 1.5, "tapered: " .. foot.Size.Y .. " vs " .. tip.Size.Y)
+	expect(foot.Size.Y >= 0.6, "thick at the foot (" .. foot.Size.Y .. ")")
 	handle.stop()
 	w.run(1)
 	expectClean(w, "thorn taper")
@@ -481,7 +498,7 @@ add("world: stop, stopAll and eviction in the middle leave no shake or colour be
 		for _, how in ipairs({ "stop", "stopAll" }) do
 			local w = s.makeWorld()
 			local handle = w.Spells.playSpell(id, context(w, id))
-			local limit = if id == "shard_rain" then 1.0 else 0.3
+			local limit = if id == "shard_rain" then 1.0 else 0.9 -- the thorn pulse is at the release (0.7 s)
 			w.run(limit, 1 / 60)
 			expect(w.binds.EldoriaScreenFx ~= nil, id .. ": the shake is running")
 			if how == "stop" then
@@ -512,6 +529,208 @@ add(
 			expect(not handle.isActive(), id .. " ends with its anchor")
 			expectClean(w, id .. " anchor")
 		end
+	end
+)
+
+-- Restyle: pure rules, own textures, rune circles, release timing ------------------------------------------------------------
+
+add("pure: charge, rise, rune size, transparencies and the ground height rule", function(s)
+	local g = s.ground
+	expect(g.chargeProgress(0, 0.9) == 0 and g.chargeProgress(0.45, 0.9) == 0.5, "charge runs 0..1")
+	expect(g.chargeProgress(2, 0.9) == 1 and g.chargeProgress(-1, 0.9) == 0, "charge is clamped")
+	expect(g.chargeProgress(0.1, 0) == 1, "no first phase: already charged")
+	expect(g.riseProgress(0.5, 0.7, 0.63) == 0, "nothing rises before the release")
+	expect(math.abs(g.riseProgress(0.7 + 0.315, 0.7, 0.63) - 0.5) < 1e-9, "half way through the rise")
+	expect(g.riseProgress(9, 0.7, 0.63) == 1, "risen")
+	expect(g.riseProgress(0.8, 0.7, 0) == 1 and g.riseProgress(0.6, 0.7, 0) == 0, "zero window is a step")
+	expect(g.runeHalf("shard", 7) == 7 * g.rune.shard.reach, "the rune covers the radius (x reach)")
+	expect(g.runeHalf("thorn", 0.2) == 1, "never below one stud")
+	local base = g.rune.shard.transparency
+	expect(math.abs(g.runeTransparency(base, 1, 0) - base) < 1e-9, "full charge shows the base")
+	expect(g.runeTransparency(base, 0, 0) > 0.9, "faint at the start of the charge")
+	expect(g.runeTransparency(base, 1, 1) == 1, "gone at the end")
+	expect(
+		g.casterTransparency(base, 1, nil, 0.4) == g.runeTransparency(base, 1, 0),
+		"caster rune while charging"
+	)
+	expect(
+		g.casterTransparency(base, 1, 0.4, 0.4) == 1 and g.casterTransparency(base, 1, 9, 0.4) == 1,
+		"caster rune fades out"
+	)
+	expect(g.casterTransparency(base, 1, 0, 0) == 1, "zero fade is instant")
+	expect(g.groundHeightFor(5, -1) == -1, "groundY wins")
+	expect(g.groundHeightFor(5, nil) == 5, "no groundY: the point's own height")
+	expect(g.groundHeightFor(5, 0 / 0) == 5, "NaN groundY is ignored")
+	expect(g.RISE_FRACTION > 0 and g.RISE_FRACTION <= 1, "rise window fraction")
+end)
+
+add("data: own textures, flipbooks and the frozen first emitter of shard_rain", function(s)
+	local shard, thorn = spec(s, "shard"), spec(s, "thorn")
+	local first = shard.emitters[1]
+	expect(
+		first.name == "FrostSuck"
+			and first.spec.flipbook == nil
+			and s.textures.textures[first.spec.texture] == nil,
+		"emitters[1] of shard_rain stays an engine, non-flipbook emitter"
+	)
+	local books, own = 0, 0
+	for _, built in ipairs({ shard, thorn }) do
+		for _, item in ipairs(built.emitters) do
+			local key = item.spec.texture
+			if s.textures.textures[key] ~= nil then
+				own += 1
+				expect(
+					item.spec.brightness ~= nil and item.spec.rotation ~= nil,
+					item.name .. " brightness and rotation"
+				)
+				expect(
+					(s.textures.FLIPBOOK_KEYS[key] == true) == (item.spec.flipbook ~= nil),
+					item.name .. " flipbook only on a sheet"
+				)
+				if item.spec.flipbook ~= nil then
+					books += 1
+				end
+			end
+		end
+	end
+	expect(
+		books >= 1 and own >= 8,
+		"uses the shared sprites (" .. own .. ") and a flipbook (" .. books .. ")"
+	)
+	local names = {}
+	for _, item in ipairs(shard.emitters) do
+		names[item.name] = item.spec.texture
+	end
+	expect(
+		names.ShardBook == "spell_frost_flipbook" and names.ShardSplinters == "spell_shard",
+		"ice burst textures"
+	)
+	expect(names.ShardChips == "spell_spark", "splinter streaks use the spark")
+	local leaf, vine = false, false
+	for _, item in ipairs(thorn.emitters) do
+		leaf = leaf or item.spec.texture == "spell_leaf"
+		vine = vine or item.spec.texture == "spell_vine"
+	end
+	expect(leaf and vine, "thorn_grasp throws leaves and curls tendrils")
+	for _, kind in ipairs({ "shard", "thorn" }) do
+		expect(
+			s.textures.RUNE_KEYS[s.ground.rune[kind].texture] == true,
+			kind .. " rune circle is a rune texture"
+		)
+		expect(
+			#validate(s, kind, spec(s, kind), events(s, kind)) == 0,
+			kind .. " validates with the shared maps"
+		)
+	end
+	local bad = deepClone(shard)
+	bad.emitters[2].spec.brightness = nil
+	local count, window = events(s, "shard")
+	expect(#validate(s, "shard", bad, count, window) > 0, "an own texture without brightness is reported")
+end)
+
+add("source: SpellFxGround uses the kit helpers for runes, latch, ground frame and tapers", function(s)
+	local code = strip(s.read("src/client/SpellFxGround.luau"))
+	for _, needle in ipairs({
+		"Kit.addDisc",
+		"Kit.newLatch",
+		"Kit.latch",
+		"Kit.groundFrame",
+		"Kit.poseFlat",
+		"Kit.discAlpha",
+		"Kit.addTaper",
+		"Kit.placeTaper",
+		"Kit.hideTaper",
+		"Kit.spriteMap",
+		"groundHeightFor",
+	}) do
+		expect(string.find(code, needle, 1, true) ~= nil, "uses " .. needle)
+	end
+	expect(string.find(code, 'addBeamLine(entry, "CastThread"', 1, true) == nil, "the cast thread is a taper")
+end)
+
+local function runeAt(w: any, name: string): any
+	local part = findPart(w, name)
+	expect(part ~= nil, name .. " exists")
+	return part.CFrame.Position
+end
+
+add(
+	"world shard: the frost rune lies at groundY, stays put and fades out; release at the end of the first phase",
+	function(s)
+		local w = s.makeWorld()
+		local V = w.Vector3
+		local handle = w.Spells.playSpell(
+			"shard_rain",
+			context(w, "shard_rain", { from = V.new(2, 5, -25), groundY = -0.5 })
+		)
+		w.run(0.2, 1 / 60)
+		local first = runeAt(w, "ShardRune")
+		expect(
+			math.abs(first.Y - (-0.5 + 0.15)) < 1e-6,
+			"the target rune lies on groundY (" .. first.Y .. ")"
+		)
+		expect(math.abs(first.X) < 1e-6 and math.abs(first.Z - -30) < 1e-6, "at the target x/z")
+		local feet = runeAt(w, "CasterRune")
+		expect(math.abs(feet.Y - (-0.5 + 0.15)) < 1e-6, "the caster rune lies on groundY too")
+		expect(math.abs(feet.X - 2) < 1e-6 and math.abs(feet.Z - -25) < 1e-6, "under the staff tip")
+		expect(findPart(w, "CastThread") ~= nil, "a tapered thread from the tip")
+		w.run(0.6, 1 / 60) -- t = 0.8: still charging
+		expect(emitsOf(w, "ReleaseFlash", "ShardGather") == 0, "no release before the end of the first phase")
+		expect(emitsOf(w, "ShardChips", "ShardImpact") == 0, "nothing has landed yet")
+		w.run(0.2, 1 / 60) -- t = 1.0: the release at 0.9 has happened
+		expect(emitsOf(w, "ReleaseFlash", "ShardGather") == 1, "one release flash right after 0.9 s")
+		w.run(1.0, 1 / 60)
+		local later = runeAt(w, "ShardRune")
+		expect((later - first).Magnitude < 1e-6, "the rune never travels")
+		expect((runeAt(w, "CasterRune") - feet).Magnitude < 1e-6, "the caster rune never travels")
+		handle.stop()
+		w.run(1)
+		expectClean(w, "shard rune")
+	end
+)
+
+add("world shard: without a groundY the rune lies at the point's own height", function(s)
+	local w = s.makeWorld()
+	local handle = w.Spells.playSpell("shard_rain", context(w, "shard_rain"))
+	w.run(0.2, 1 / 60)
+	expect(math.abs(runeAt(w, "ShardRune").Y - 0.15) < 1e-6, "ground height of the point + the lift")
+	expect(findPart(w, "CasterRune") == nil and findPart(w, "CastThread") == nil, "no caster without a tip")
+	handle.stop()
+	w.run(1)
+	expectClean(w, "shard rune plain")
+end)
+
+add(
+	"world thorn: charge first (rune, cracks, tip), release exactly at 0.7 s, then the vines rise",
+	function(s)
+		local w = s.makeWorld()
+		local V = w.Vector3
+		local handle = w.Spells.playSpell(
+			"thorn_grasp",
+			context(w, "thorn_grasp", { from = V.new(1, 5, -26), groundY = -0.5 })
+		)
+		w.run(0.3, 1 / 60)
+		local rune = runeAt(w, "ThornRune")
+		expect(math.abs(rune.Y - (-0.5 + 0.15)) < 1e-6, "the nature rune lies on groundY (" .. rune.Y .. ")")
+		expect(
+			findPart(w, "CasterRune") ~= nil and findPart(w, "CastThread") ~= nil,
+			"caster rune and thread"
+		)
+		w.run(0.35, 1 / 60) -- t = 0.65
+		expect(emitsOf(w, "ReleaseFlash", "ThornGather") == 0, "no release during the charge")
+		expect(emitsOf(w, "EruptShock", "ThornCenter") == 0, "no eruption during the charge")
+		expect(findPart(w, "Vine1_1").Transparency == 1, "the vines have not risen yet")
+		expect(w.binds.EldoriaScreenFx == nil, "no shake before the release")
+		w.run(0.15, 1 / 60) -- t = 0.8
+		expect(emitsOf(w, "ReleaseFlash", "ThornGather") == 1, "one release flash at 0.7 s")
+		expect(emitsOf(w, "EruptShock", "ThornCenter") == 1, "the green pulse at the release")
+		expect(w.binds.EldoriaScreenFx ~= nil, "the one shake starts at the release")
+		w.run(1.0, 1 / 60) -- t = 1.8: the vines stand
+		expect(findPart(w, "Vine1_1").Transparency < 1, "the vines have risen")
+		expect((runeAt(w, "ThornRune") - rune).Magnitude < 1e-6, "the rune never travels")
+		handle.stop()
+		w.run(1)
+		expectClean(w, "thorn charge")
 	end
 )
 

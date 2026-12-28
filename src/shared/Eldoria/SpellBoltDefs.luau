@@ -65,6 +65,9 @@ BoltDefs.RATE_PHASES = table.freeze({ "cast", "flight" })
 -- Bright flashes that stay off under reduced motion.
 BoltDefs.FLASHES = table.freeze({
 	"ReleaseFlash",
+	"ReleaseArc",
+	"HopArc",
+	"ImpactArc",
 	"HopFlash",
 	"ImpactFlash",
 	"ImpactSprites",
@@ -86,6 +89,11 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 	local h = ember.helpers
 	local e, seq, range, vec = h.e, h.seq, h.range, h.vec
 	local core, glow, accent, deep = pal.core, pal.glow, pal.accent, pal.deep
+	-- Own layers (SpellTextureDefs keys) carry brightness and an explicit rotation; a flipbook key also a Grid4x4 flipbook.
+	local UPRIGHT = range(0, 0)
+	local SPIN = range(0, 360)
+	local SPARK_ROT = range(ember.SPARK_ROTATION, ember.SPARK_ROTATION)
+	local BOOK = { layout = "Grid4x4", mode = "OneShot", framerate = range(1, 1) }
 	if kind == "storm" then
 		local emitters = {
 			{
@@ -113,15 +121,54 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				phase = "cast",
 				host = "gather",
 				spec = e({
-					texture = "glow",
+					texture = "spell_glow",
 					rate = 10,
 					lifetime = range(0.3, 0.4),
 					size0 = 1.2,
 					size1 = 3.6,
 					color0 = glow,
 					color1 = core,
+					rotation = UPRIGHT,
+					brightness = 1.4,
 					sizeKeys = seq(0, 1.2, 1, 3.6),
 					transparencyKeys = seq(0, 0.6, 0.5, 0.45, 1, 1),
+				}),
+			},
+			{
+				-- the charge crackles: a small arc sheet flickers at the tip
+				name = "ChargeArc",
+				phase = "cast",
+				host = "gather",
+				spec = e({
+					texture = "spell_arc_flipbook",
+					rate = 9,
+					lifetime = range(0.2, 0.28),
+					size0 = 2.2,
+					size1 = 3.4,
+					transparency0 = 0.15,
+					color0 = WHITE,
+					color1 = glow,
+					rotation = SPIN,
+					brightness = 1.6,
+					flipbook = BOOK,
+				}),
+			},
+			{
+				name = "ReleaseArc",
+				phase = "release",
+				host = "gather",
+				spec = e({
+					texture = "spell_arc_flipbook",
+					burst = 3,
+					lifetime = range(0.16, 0.24),
+					size0 = 5,
+					size1 = 8,
+					transparency0 = 0.05,
+					color0 = WHITE,
+					color1 = glow,
+					rotation = SPIN,
+					brightness = 1.8,
+					flipbook = BOOK,
 				}),
 			},
 			{
@@ -145,17 +192,21 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				phase = "release",
 				host = "gather",
 				spec = e({
-					texture = "embers",
-					burst = 14,
+					texture = "spell_spark",
+					burst = 12,
 					lifetime = range(0.3, 0.5),
 					speed = range(14, 26),
 					spread = 180,
-					size0 = 0.6,
-					size1 = 0.08,
+					size0 = 1.1,
+					size1 = 0.2,
 					transparency0 = 0,
 					color0 = core,
 					color1 = accent,
 					drag = 1.2,
+					orientation = "VelocityParallel",
+					squash = -1,
+					rotation = SPARK_ROT,
+					brightness = 2,
 				}),
 			},
 			{
@@ -163,17 +214,58 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				phase = "crackle",
 				host = "crackle",
 				spec = e({
-					texture = "embers",
+					texture = "spell_spark",
 					burst = 3,
 					lifetime = range(0.18, 0.32),
 					speed = range(6, 14),
 					spread = 180,
-					size0 = 0.5,
-					size1 = 0.05,
+					size0 = 0.8,
+					size1 = 0.12,
 					transparency0 = 0,
 					color0 = core,
 					color1 = accent,
 					drag = 1.5,
+					orientation = "VelocityParallel",
+					squash = -1,
+					rotation = SPARK_ROT,
+					brightness = 2,
+				}),
+			},
+			{
+				-- a small branching arc where the crackle spark is thrown
+				name = "CrackleArc",
+				phase = "crackle",
+				host = "crackle",
+				spec = e({
+					texture = "spell_arc_flipbook",
+					burst = 1,
+					lifetime = range(0.16, 0.24),
+					size0 = 3.2,
+					size1 = 4.6,
+					transparency0 = 0.1,
+					color0 = WHITE,
+					color1 = glow,
+					rotation = SPIN,
+					brightness = 1.6,
+					flipbook = BOOK,
+				}),
+			},
+			{
+				name = "HopArc",
+				phase = "hop",
+				host = "hop",
+				spec = e({
+					texture = "spell_arc_flipbook",
+					burst = 1,
+					lifetime = range(0.2, 0.3),
+					size0 = 6,
+					size1 = 9,
+					transparency0 = 0.05,
+					color0 = WHITE,
+					color1 = glow,
+					rotation = SPIN,
+					brightness = 1.8,
+					flipbook = BOOK,
 				}),
 			},
 			{
@@ -182,7 +274,7 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				host = "hop",
 				spec = e({
 					texture = "core",
-					burst = 2,
+					burst = 1,
 					lifetime = range(0.08, 0.14),
 					size0 = 6,
 					size1 = 9,
@@ -197,18 +289,22 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				phase = "hop",
 				host = "hop",
 				spec = e({
-					texture = "embers",
-					burst = 7,
+					texture = "spell_spark",
+					burst = 5,
 					lifetime = range(0.3, 0.55),
 					speed = range(10, 22),
 					spread = 180,
-					size0 = 0.55,
-					size1 = 0.06,
+					size0 = 1,
+					size1 = 0.15,
 					transparency0 = 0,
 					color0 = core,
 					color1 = accent,
 					drag = 1.5,
 					accel = vec(0, -12, 0),
+					orientation = "VelocityParallel",
+					squash = -1,
+					rotation = SPARK_ROT,
+					brightness = 2,
 				}),
 			},
 			{
@@ -216,7 +312,7 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				phase = "hop",
 				host = "hop",
 				spec = e({
-					texture = "glow",
+					texture = "spell_glow",
 					rate = 3,
 					burst = 1,
 					lifetime = range(0.6, 0.9),
@@ -225,6 +321,8 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 					transparency0 = 0.5,
 					color0 = glow,
 					color1 = deep,
+					rotation = UPRIGHT,
+					brightness = 1.2,
 					sizeKeys = seq(0, 1.4, 1, 2.6),
 					transparencyKeys = seq(0, 0.5, 0.5, 0.7, 1, 1),
 				}),
@@ -251,7 +349,7 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				phase = "impact",
 				host = "impact",
 				spec = e({
-					texture = "sparkle",
+					texture = "spell_star",
 					burst = 4,
 					lifetime = range(0.12, 0.2),
 					size0 = 8,
@@ -261,6 +359,28 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 					color1 = accent,
 					rotSpeed = range(-90, 90),
 					zOffset = 1.5,
+					rotation = SPIN,
+					brightness = 1.8,
+				}),
+			},
+			{
+				-- the final hit: a branching arc sheet
+				name = "ImpactArc",
+				phase = "impact",
+				host = "impact",
+				spec = e({
+					texture = "spell_arc_flipbook",
+					burst = 2,
+					lifetime = range(0.22, 0.32),
+					size0 = 10,
+					size1 = 15,
+					transparency0 = 0.05,
+					color0 = WHITE,
+					color1 = glow,
+					rotation = SPIN,
+					brightness = 1.8,
+					flipbook = BOOK,
+					zOffset = 1,
 				}),
 			},
 			{
@@ -268,13 +388,13 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				phase = "impact",
 				host = "impact",
 				spec = e({
-					texture = "embers",
-					burst = 28,
+					texture = "spell_spark",
+					burst = 24,
 					lifetime = range(0.4, 0.8),
 					speed = range(24, 48),
 					spread = 180,
-					size0 = 0.9,
-					size1 = 0.12,
+					size0 = 1.7,
+					size1 = 0.3,
 					transparency0 = 0,
 					color0 = core,
 					color1 = accent,
@@ -282,6 +402,8 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 					drag = 0.6,
 					orientation = "VelocityParallel",
 					squash = -1.2,
+					rotation = SPARK_ROT,
+					brightness = 2,
 				}),
 			},
 			{
@@ -289,12 +411,14 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				phase = "impact",
 				host = "impact",
 				spec = e({
-					texture = "shockwave",
+					texture = "spell_ring",
 					burst = 1,
 					lifetime = range(0.35, 0.45),
 					size0 = 3,
 					size1 = 26,
 					transparency0 = 0.1,
+					rotation = UPRIGHT,
+					brightness = 1.4,
 					color0 = core,
 					color1 = glow,
 					sizeKeys = seq(0, 3, 0.2, 12, 1, 26),
@@ -332,9 +456,11 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				phase = "impact",
 				host = "impact",
 				spec = e({
-					texture = "sparkle",
-					rate = 10,
-					burst = 10,
+					texture = "spell_star",
+					rotation = SPIN,
+					brightness = 1.4,
+					rate = 6,
+					burst = 8,
 					lifetime = range(0.8, 1.4),
 					speed = range(4, 14),
 					spread = 180,
@@ -355,7 +481,44 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				impact = { range = 30, brightness = 5, color = accent, flicker = 0 },
 			},
 			-- Branches: short forked beams that leave the main bolt and are re-jittered with it.
-			fork = { perLeg = 2, segments = 2, minLength = 2.2, maxLength = 4.5, width = 0.36 },
+			-- Each fork is ONE tapered beam (thick at the main bolt, pointed at the end).
+			fork = { perLeg = 2, segments = 1, minLength = 2.4, maxLength = 5.5, width = 0.36 },
+			-- The main bolt: one tapered, flickering spindle per jagged segment; each extends `overlap` x its length past both
+			-- ends so the spindles join without gaps. widths = x catalogue width.
+			bolt = {
+				overlap = 0.3,
+				shape = { midFrac = 0.5, tipExtend = 0, flickerWidth = 0.3, flickerAlpha = 0.15 },
+				forkShape = { midFrac = 0.75, tipExtend = 0, flickerWidth = 0.3, flickerAlpha = 0.15 },
+				shellWidth = 1.7,
+				coreWidth = 0.55,
+				glowWidth = 3.6,
+				shellAlpha = 0.35,
+				coreAlpha = 0.03,
+				glowAlpha = 0.65,
+			},
+			-- Rune circle (flat Beam discs, SpellTextureDefs key): `feet` on the ground under the caster (only with a usable
+			-- groundY, latched where the cast began), `tip` small at the staff tip facing the shot.
+			runeDiscs = {
+				feet = {
+					texture = "spell_rune_arcane",
+					diameter = 8,
+					spin = -0.8,
+					color0 = WHITE,
+					color1 = glow,
+					transparency = 0.1,
+				},
+				tip = {
+					texture = "spell_rune_arcane",
+					diameter = 2.6,
+					offset = 0.9,
+					spin = 2.4,
+					color0 = WHITE,
+					color1 = accent,
+					transparency = 0.1,
+				},
+				fade = 0.3, -- seconds after the release until the tip rune is gone
+				afterglow = 0.7, -- seconds after the release until the feet rune has faded out
+			},
 			core = { growSize = 3.2, haloSize = 6.5 }, -- multiples of the catalogue nodeSize at the end of the charge
 			shells = { inner = WHITE, outer = glow, flash = WHITE },
 			shellSizes = { inner0 = 2, inner1 = 8, outer0 = 2.5, outer1 = 10 },
@@ -388,7 +551,9 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 			phase = "cast",
 			host = "body",
 			spec = e({
-				texture = "glow",
+				texture = "spell_glow",
+				rotation = UPRIGHT,
+				brightness = 1.4,
 				rate = 10,
 				lifetime = range(0.3, 0.4),
 				size0 = 1.6,
@@ -437,13 +602,15 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 			phase = "release",
 			host = "body",
 			spec = e({
-				texture = "embers",
-				burst = 10,
+				texture = "spell_star",
+				rotation = SPIN,
+				brightness = 1.5,
+				burst = 8,
 				lifetime = range(0.3, 0.5),
 				speed = range(8, 16),
 				spread = 180,
-				size0 = 0.5,
-				size1 = 0.06,
+				size0 = 1.1,
+				size1 = 0.15,
 				transparency0 = 0,
 				color0 = PALE,
 				color1 = SILVER_BLUE,
@@ -474,17 +641,44 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 			phase = "flight",
 			host = "body",
 			spec = e({
-				texture = "embers",
-				rate = 18,
+				texture = "spell_spark",
+				rotation = SPARK_ROT,
+				brightness = 1.8,
+				orientation = "VelocityParallel",
+				squash = -1,
+				rate = 16,
 				lifetime = range(0.35, 0.6),
 				speed = range(3, 8),
 				spread = 40,
-				size0 = 0.4,
-				size1 = 0.05,
+				size0 = 0.9,
+				size1 = 0.15,
 				transparency0 = 0,
 				color0 = core,
 				color1 = MIST,
 				drag = 1.6,
+				direction = "Back",
+			}),
+		},
+		{
+			-- silver glints shed by the blade
+			name = "MoonGlints",
+			phase = "flight",
+			host = "body",
+			spec = e({
+				texture = "spell_star",
+				rotation = SPIN,
+				brightness = 1.5,
+				rate = 8,
+				lifetime = range(0.4, 0.7),
+				speed = range(1, 4),
+				spread = 70,
+				size0 = 1,
+				size1 = 0.2,
+				transparency0 = 0.05,
+				color0 = PALE,
+				color1 = SILVER_BLUE,
+				rotSpeed = range(-80, 80),
+				drag = 1.2,
 				direction = "Back",
 			}),
 		},
@@ -518,7 +712,9 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 			phase = "flight",
 			host = "body",
 			spec = e({
-				texture = "glow",
+				texture = "spell_glow",
+				rotation = UPRIGHT,
+				brightness = 1.4,
 				rate = 14,
 				lifetime = range(0.1, 0.14),
 				size0 = 4,
@@ -551,7 +747,9 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 			phase = "impact",
 			host = "impact",
 			spec = e({
-				texture = "sparkle",
+				texture = "spell_star",
+				rotation = SPIN,
+				brightness = 1.5,
 				burst = 4,
 				lifetime = range(0.12, 0.2),
 				size0 = 3,
@@ -568,7 +766,9 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 			phase = "impact",
 			host = "impact",
 			spec = e({
-				texture = "shockwave",
+				texture = "spell_ring",
+				rotation = UPRIGHT,
+				brightness = 1.3,
 				burst = 1,
 				lifetime = range(0.35, 0.45),
 				size0 = 2,
@@ -586,13 +786,15 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 			phase = "impact",
 			host = "impact",
 			spec = e({
-				texture = "embers",
-				burst = 26,
+				texture = "spell_spark",
+				rotation = SPARK_ROT,
+				brightness = 1.8,
+				burst = 22,
 				lifetime = range(0.4, 0.75),
 				speed = range(20, 40),
 				spread = 180,
-				size0 = 0.8,
-				size1 = 0.1,
+				size0 = 1.5,
+				size1 = 0.25,
 				transparency0 = 0,
 				color0 = PALE,
 				color1 = SILVER_BLUE,
@@ -600,6 +802,29 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				drag = 0.6,
 				orientation = "VelocityParallel",
 				squash = -1.2,
+			}),
+		},
+		{
+			-- afterglow: silver glints drift up from the hit
+			name = "MoonImpactGlints",
+			phase = "impact",
+			host = "impact",
+			spec = e({
+				texture = "spell_star",
+				rotation = SPIN,
+				brightness = 1.5,
+				burst = 8,
+				lifetime = range(0.7, 1.1),
+				speed = range(3, 9),
+				spread = 180,
+				size0 = 1.1,
+				size1 = 0.2,
+				transparency0 = 0.05,
+				color0 = PALE,
+				color1 = SILVER_BLUE,
+				rotSpeed = range(-60, 60),
+				accel = vec(0, 2.5, 0),
+				drag = 1.4,
 			}),
 		},
 		{
@@ -671,13 +896,61 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 			body = { range = 22, brightness = 3.2, color = SILVER_BLUE, flicker = 0.1 },
 			impact = { range = 14, brightness = 1.6, color = MIST, flicker = 0 },
 		},
-		-- The large crescent: two layers of the catalogue arc (soft outer glow, bright inner edge), scaled up.
+		-- The crescent blade: two flat textured discs in the plane of the flight (a soft wide glow under a sharp bright
+		-- crescent, SpellTextureDefs key spell_crescent) over a thin bright edge of blocks (the arc of the catalogue, kept
+		-- as the visible fallback while the texture loads). `angle` (radians) turns the discs in their plane: the one number
+		-- to change if a Studio check shows the convex edge of the sprite not leading.
 		crescent = {
 			scale = 1.7,
-			thickness = 0.28,
-			outerWidth = 1.9,
-			outerTransparency = 0.72,
-			coreTransparency = 0.25,
+			thickness = 0.12,
+			coreTransparency = 0.3,
+			angle = 0,
+			-- size = half-extent in multiples of the scaled arc radius
+			sharp = {
+				texture = "spell_crescent",
+				size = 1.05,
+				color0 = WHITE,
+				color1 = PALE,
+				transparency = 0.04,
+			},
+			soft = {
+				texture = "spell_crescent",
+				size = 1.55,
+				color0 = SILVER_BLUE,
+				color1 = glow,
+				transparency = 0.5,
+			},
+		},
+		-- Luminous tapered trail behind the blade (tail along +Z of the body).
+		trail = {
+			shape = { midFrac = 0.35, tipExtend = 0.4, flickerWidth = 0.12, flickerAlpha = 0.12 },
+			width = 1.1,
+			chargeLength = 1.5,
+			length = 7,
+			shellWidth = 1.5,
+			coreWidth = 0.5,
+			glowWidth = 2.6,
+		},
+		runeDiscs = {
+			feet = {
+				texture = "spell_rune_moon",
+				diameter = 7.5,
+				spin = -0.7,
+				color0 = WHITE,
+				color1 = SILVER_BLUE,
+				transparency = 0.1,
+			},
+			tip = {
+				texture = "spell_rune_moon",
+				diameter = 2.4,
+				offset = 0.8,
+				spin = 2,
+				color0 = WHITE,
+				color1 = SILVER_BLUE,
+				transparency = 0.1,
+			},
+			fade = 0.25,
+			afterglow = 0.7,
 		},
 		-- Horn ribbons: one trail per tip of the crescent.
 		horns = { lifetime = 0.4, color0 = WHITE, color1 = MIST },
@@ -691,6 +964,38 @@ end
 
 local function finite(value: any): boolean
 	return type(value) == "number" and value == value and value > -math.huge and value < math.huge
+end
+
+-- A ground rune needs a usable ground under the staff tip: finite, below the tip and at most `maxDrop` studs under it
+-- (the caster stands there). Anything else (nil, NaN, above or far below the tip, e.g. a target on a ledge) gives nil: only
+-- the sigil at the tip is shown. The caller's `groundY` is otherwise used unchanged.
+BoltDefs.maxGroundDrop = 10
+
+function BoltDefs.runeGround(groundY: any, tipY: number): number?
+	if not finite(groundY) or not finite(tipY) then
+		return nil
+	end
+	local y: number = groundY
+	if y > tipY or tipY - y > BoltDefs.maxGroundDrop then
+		return nil
+	end
+	return y
+end
+
+-- A copy of a taper shape ({ midFrac, tipExtend, flickerWidth, flickerAlpha }) with another tipExtend (the overlap of a
+-- bolt segment). A non-finite or negative extension counts as 0.
+function BoltDefs.withTipExtend(shape: any, tipExtend: number): any
+	local copy: any = table.clone(shape)
+	copy.tipExtend = if finite(tipExtend) and tipExtend > 0 then tipExtend else 0
+	return copy
+end
+
+-- Phase value of a fade that starts at the release: 0 at the release, 1 after `seconds` (never below 0 or above 1).
+function BoltDefs.fadeSince(since: number, seconds: number): number
+	if not finite(since) or not finite(seconds) or seconds <= 0 then
+		return 1
+	end
+	return math.clamp(since / seconds, 0, 1)
 end
 
 -- Sum over all emitters of rate * longest life + burst: an upper bound of the particles alive at once (hop emitters
@@ -767,6 +1072,21 @@ function BoltDefs.validate(
 			if ember.textures[item.spec.texture] ~= ember.LEGACY_TEXTURE then
 				table.insert(problems, "emitters." .. item.name .. ": texture is not on the allowlist")
 			end
+		end
+	end
+	-- Flat discs (runes, crescent) are Beams, not emitters: their texture must be a shared key.
+	local discs: { [string]: any } = {}
+	for name, disc in pairs(spec.runeDiscs or {}) do
+		discs["runeDiscs." .. name] = disc
+	end
+	for name, disc in
+		pairs(if spec.crescent ~= nil then { sharp = spec.crescent.sharp, soft = spec.crescent.soft } else {})
+	do
+		discs["crescent." .. name] = disc
+	end
+	for name, disc in pairs(discs) do
+		if type(disc) == "table" and (shared == nil or shared[disc.texture] == nil) then
+			table.insert(problems, name .. ": texture is not a shared key")
 		end
 	end
 	if BoltDefs.particleBudget(spec, hopNodes) > limits.maxParticles then

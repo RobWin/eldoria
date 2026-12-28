@@ -40,7 +40,10 @@ local v3, unit, mix = Kit.v3, Kit.unit, Kit.mix
 
 -- storm_thread --------------------------------------------------------------------------------------------------------
 
-type Fork = { lines: { Core.BeamLine }, leg: number }
+-- One tapered beam body on its own part: `length` and `shape.tipExtend` are rewritten at every re-jitter, `hidden` avoids
+-- rewriting a hidden taper every frame.
+type Seg = { part: Part, taper: Kit.Taper, shape: any, length: number, hidden: boolean }
+type Fork = { part: Part, taper: Kit.Taper, shape: any, length: number, hidden: boolean, leg: number }
 
 -- d = { path (path[1] is the caster's tip and is rewritten every frame), current? () -> Vector3?, segs, position }.
 function SpellFxBolts.storm(b: Kit.Build, d: any)
@@ -68,11 +71,14 @@ function SpellFxBolts.storm(b: Kit.Build, d: any)
 	for _, item in ipairs(spec.emitters) do
 		table.insert(if item.host == "hop" then hopItems else mainItems, item)
 	end
+	-- The engine sprite map plus the shared own textures (a copy); the own textures are preloaded (non-blocking).
+	local sprites = Kit.spriteMap(EmberDefs.textures)
+	Kit.preloadShared()
 	local groups = Kit.buildEmitters(
 		b,
 		mainItems,
 		{ gather = host, crackle = crackleHost, impact = impactHost },
-		EmberDefs.textures,
+		sprites,
 		BoltDefs.RATE_PHASES
 	)
 	local cast = groups.rate.cast or {}
@@ -81,7 +87,7 @@ function SpellFxBolts.storm(b: Kit.Build, d: any)
 	for index = 2, nodesCount do
 		local part = Core.addPart(entry, "StormHop" .. index, CFrame.new(v3(path[index])), V3(0.5, 0.5, 0.5))
 		hopParts[index] = part
-		local own = Kit.buildEmitters(b, hopItems, { hop = part }, EmberDefs.textures, BoltDefs.RATE_PHASES)
+		local own = Kit.buildEmitters(b, hopItems, { hop = part }, sprites, BoltDefs.RATE_PHASES)
 		hops[index] = own.late.hop or {}
 	end
 	local _, bodyState = Core.addLight(entry, "SpellLight", spec.lights.body, host, b.pulse, 1, nil)
@@ -93,24 +99,74 @@ function SpellFxBolts.storm(b: Kit.Build, d: any)
 	impactState.light.Brightness = 0
 
 	-- Bolts: outer glow and bright inner line per segment, plus branching forks ----------------------------------------
-	local outer, inner = {}, {}
+	-- Every segment is a tapered, flickering spindle (SpellFxKit.addTaper) on its own invisible part: a soft textured glow
+	-- (hidden until its texture has loaded), a shell and a bright core. Forks are single tapers, thick at the bolt.
+	local bs = spec.bolt
+	local segments: { Seg } = {}
 	for i = 1, count do
-		outer[i] = Core.addBeamLine(entry, "Outer" .. i, host, p.width, b.pal.glow, b.pal.accent, 0.3)
-		inner[i] = Core.addBeamLine(entry, "Inner" .. i, host, p.width * 0.36, b.pal.core, b.pal.core, 0.05)
+		local part = Core.addPart(entry, "StormSeg" .. i, CFrame.new(v3(path[1])), V3(0.3, 0.3, 0.3))
+		local taper = Kit.addTaper(entry, part, "Seg" .. i, {
+			{
+				name = "BoltGlow",
+				mult = bs.glowWidth,
+				texture = sprites.spell_glow,
+				color = b.pal.glow,
+				alpha = bs.glowAlpha,
+			},
+			{
+				name = "BoltShell",
+				mult = bs.shellWidth,
+				texture = "",
+				color = b.pal.accent,
+				alpha = bs.shellAlpha,
+			},
+			{
+				name = "BoltCore",
+				mult = bs.coreWidth,
+				texture = "",
+				color = b.pal.core,
+				alpha = bs.coreAlpha,
+			},
+		})
+		segments[i] = { part = part, taper = taper, shape = bs.shape, length = 1, hidden = true }
 	end
 	local fs = spec.fork
 	local forks: { Fork } = {}
 	local forkCount = math.min(legs * (if calm then 1 else fs.perLeg), BoltDefs.limits.storm.maxForks)
 	for f = 1, forkCount do
-		local lines: { Core.BeamLine } = {}
-		for s = 1, fs.segments do
-			table.insert(
-				lines,
-				Core.addBeamLine(entry, "Fork" .. f .. "_" .. s, host, fs.width, b.pal.glow, b.pal.core, 0.2)
-			)
-		end
-		table.insert(forks, { lines = lines, leg = (f - 1) % legs + 1 })
+		local part = Core.addPart(entry, "Fork" .. f, CFrame.new(v3(path[1])), V3(0.3, 0.3, 0.3))
+		local taper = Kit.addTaper(entry, part, "Fork" .. f, {
+			{ name = "ForkShell", mult = bs.shellWidth, texture = "", color = b.pal.glow, alpha = 0.3 },
+			{ name = "ForkCore", mult = bs.coreWidth, texture = "", color = b.pal.core, alpha = 0.05 },
+		})
+		table.insert(
+			forks,
+			{
+				part = part,
+				taper = taper,
+				shape = bs.forkShape,
+				length = 1,
+				hidden = true,
+				leg = (f - 1) % legs + 1,
+			}
+		)
 	end
+
+	-- Rune circle: a small sigil at the staff tip facing the shot and, with a usable groundY (see BoltDefs.runeGround), a
+	-- circle on the ground that is latched where the cast began and never follows the tip. Flat textured Beam discs.
+	local rd = spec.runeDiscs
+	local groundY: number? = BoltDefs.runeGround(d.groundY, path[1].y)
+	local tipPart = Core.addPart(entry, "StormRuneTip", CFrame.new(v3(path[1])), V3(0.3, 0.3, 0.3))
+	local tipDisc = Kit.addDisc(entry, tipPart, "StormRuneTipDisc", sprites[rd.tip.texture], rd.tip)
+	local feetPart: Part? = nil
+	local feetDisc: Kit.Disc? = nil
+	if groundY ~= nil then
+		local part = Core.addPart(entry, "StormRuneFeet", CFrame.new(v3(path[1])), V3(0.3, 0.3, 0.3))
+		feetPart = part
+		feetDisc = Kit.addDisc(entry, part, "StormRuneFeetDisc", sprites[rd.feet.texture], rd.feet)
+	end
+	local groundLatch = Kit.newLatch()
+	local tipRuneOff, feetRuneOff = false, false
 
 	-- Nodes, tip core and halo ------------------------------------------------------------------------------------------
 	local nodes: { Part } = {}
@@ -146,11 +202,14 @@ function SpellFxBolts.storm(b: Kit.Build, d: any)
 	local function jitter()
 		jag = Layout.jaggedPath(path, segs, p.amplitude, rng)
 		for i = 1, count do
+			-- the spindle ends at the node `c`, its tail runs back to `a`; both ends overlap the neighbours
 			local a, c = v3(jag[i]), v3(jag[i + 1])
-			outer[i].from.WorldPosition = a
-			outer[i].to.WorldPosition = c
-			inner[i].from.WorldPosition = a
-			inner[i].to.WorldPosition = c
+			local seg = segments[i]
+			local length = (c - a).Magnitude
+			local extra = length * bs.overlap
+			seg.part.CFrame = CFrame.lookAt(c, c + unit(c - a, V3(0, 0, -1)))
+			seg.shape = BoltDefs.withTipExtend(bs.shape, extra)
+			seg.length = length + extra
 		end
 		for _, fork in ipairs(forks) do
 			local base = (fork.leg - 1) * segs
@@ -158,19 +217,14 @@ function SpellFxBolts.storm(b: Kit.Build, d: any)
 			local from = v3(jag[math.min(index, #jag)])
 			local direction = unit(V3(rng() - 0.5, rng() - 0.5, rng() - 0.5), V3(0, 1, 0))
 			local length = fs.minLength + rng() * (fs.maxLength - fs.minLength)
-			local at = from
-			for _, line in ipairs(fork.lines) do
-				local nextAt = at
-					+ direction * (length / #fork.lines)
-					+ V3(rng() - 0.5, rng() - 0.5, rng() - 0.5) * 0.7
-				line.from.WorldPosition = at
-				line.to.WorldPosition = nextAt
-				at = nextAt
-			end
+			local at = from + direction * length
+			-- pointed end at `at`, thick end on the bolt
+			fork.part.CFrame = CFrame.lookAt(at, at + direction)
+			fork.length = length
 		end
 	end
 
-	Kit.run(b, function(now: number, _age: number, phase: string, u: number)
+	Kit.run(b, function(now: number, age: number, phase: string, u: number)
 		if d.current ~= nil then
 			local tip = d.current()
 			if tip ~= nil then
@@ -198,15 +252,30 @@ function SpellFxBolts.storm(b: Kit.Build, d: any)
 		-- Beams and forks reach out with the strike and taper out in the fade.
 		local reach = math.ceil(count * shown)
 		for i = 1, count do
-			local width = if i <= reach then p.width * Layout.taper(i, count) * fade else 0
-			outer[i].beam.Width0, outer[i].beam.Width1 = width, width
-			inner[i].beam.Width0, inner[i].beam.Width1 = width * 0.36, width * 0.36
+			local seg = segments[i]
+			if i <= reach and fade > 0.02 then
+				seg.hidden = false
+				Kit.placeTaper(
+					seg.taper,
+					seg.shape,
+					p.width,
+					Layout.taper(i, count) * fade,
+					seg.length,
+					now,
+					calm
+				)
+			elseif not seg.hidden then
+				seg.hidden = true
+				Kit.hideTaper(seg.taper)
+			end
 		end
 		for _, fork in ipairs(forks) do
-			local open = ((fork.leg - 1) * segs + 1) <= reach
-			for s, line in ipairs(fork.lines) do
-				local w = if open then fs.width * fade * (1 - 0.6 * (s - 1) / #fork.lines) else 0
-				line.beam.Width0, line.beam.Width1 = w, w * 0.4
+			if ((fork.leg - 1) * segs + 1) <= reach and fade > 0.02 then
+				fork.hidden = false
+				Kit.placeTaper(fork.taper, fork.shape, fs.width, fade, fork.length, now, calm)
+			elseif not fork.hidden then
+				fork.hidden = true
+				Kit.hideTaper(fork.taper)
 			end
 		end
 
@@ -239,6 +308,43 @@ function SpellFxBolts.storm(b: Kit.Build, d: any)
 				0.9
 			)
 			bodyState.base = spec.lights.body.brightness * shown * fade
+		end
+
+		-- Runes: the sigil at the tip and the ground circle build up during the charge; at the release the tip rune is
+		-- spent quickly, the ground circle (never moved after the first step) glows on and fades out.
+		local grow = if charging then Layout.easeOutBack(math.min(1, u * 1.6)) else 1
+		local tipFade = BoltDefs.fadeSince(sinceRelease, rd.fade)
+		local feetFade = BoltDefs.fadeSince(sinceRelease, rd.afterglow)
+		local built = if charging then Core.lerp(0.9, rd.tip.transparency, u) else rd.tip.transparency
+		if groundY ~= nil and feetPart ~= nil and feetDisc ~= nil then
+			Kit.latch(groundLatch, tipAt)
+			if feetFade < 1 then
+				local spin = age * rd.feet.spin * b.motion
+				feetPart.CFrame = Kit.groundFrame(Kit.latch(groundLatch, tipAt), groundY, spin)
+				Kit.poseFlat(
+					feetDisc,
+					rd.feet.diameter * 0.5 * math.max(0.05, grow) * (1 + 0.15 * feetFade),
+					spin,
+					0.02
+				)
+				Kit.discAlpha(feetDisc, Core.lerp(math.min(1, built + 0.05), 1, feetFade ^ 0.7))
+			elseif not feetRuneOff then
+				feetRuneOff = true
+				Kit.discAlpha(feetDisc, 1)
+			end
+		end
+		if tipFade < 1 then
+			tipPart.CFrame = CFrame.lookAt(tipAt, tipAt + unit(v3(path[2]) - tipAt, V3(0, 0, -1)))
+			Kit.poseFacing(
+				tipDisc,
+				rd.tip.diameter * 0.5 * math.max(0.05, grow) * (1 + 0.8 * tipFade),
+				age * rd.tip.spin * b.motion,
+				rd.tip.offset
+			)
+			Kit.discAlpha(tipDisc, Core.lerp(built, 1, tipFade))
+		elseif not tipRuneOff then
+			tipRuneOff = true
+			Kit.discAlpha(tipDisc, 1)
 		end
 
 		-- Nodes: every hop flashes once when the bolt reaches it, the flare decays quickly, the afterglow lingers.
@@ -314,6 +420,8 @@ function SpellFxBolts.moon(b: Kit.Build, d: any)
 	end)
 
 	-- Hosts, emitters, lights ------------------------------------------------------------------------------------------
+	local sprites = Kit.spriteMap(EmberDefs.textures)
+	Kit.preloadShared()
 	local body = Core.addPart(entry, "SpellBody", CFrame.new(d.start), V3(0.8, 0.8, 0.8))
 	local gatherPart = Core.addPart(entry, "Gather", CFrame.new(d.start), V3(3.6, 3.6, 3.6))
 	local anchor = Core.addPart(entry, "MoonImpact", CFrame.new(goal), V3(2.5, 2.5, 2.5))
@@ -321,7 +429,7 @@ function SpellFxBolts.moon(b: Kit.Build, d: any)
 		b,
 		spec.emitters,
 		{ gather = gatherPart, body = body, impact = anchor },
-		EmberDefs.textures,
+		sprites,
 		BoltDefs.RATE_PHASES
 	)
 	local cast, flight = groups.rate.cast or {}, groups.rate.flight or {}
@@ -338,17 +446,11 @@ function SpellFxBolts.moon(b: Kit.Build, d: any)
 	local blocks = Layout.crescentBlocks(radius, p.arcDegrees, p.blocks, 0.5 * 1.3)
 	local tiny = V3(0.2, 0.2, 0.2)
 	local coreParts: { Part } = {}
-	local outerParts: { Part } = {}
+	-- The blade itself: two flat textured discs (soft wide glow, sharp crescent) in the plane of the flight on the body part;
+	-- they stay invisible until their texture has loaded, the thin block edge below is the fallback.
+	local softDisc = Kit.addDisc(entry, body, "CrescentGlowDisc", sprites[cs.soft.texture], cs.soft)
+	local sharpDisc = Kit.addDisc(entry, body, "CrescentDisc", sprites[cs.sharp.texture], cs.sharp)
 	for i = 1, #blocks do
-		outerParts[i] = Core.addSolid(
-			entry,
-			"CrescentGlow" .. i,
-			BLOCK,
-			NEON,
-			if i % 2 == 0 then colours.edge else colours.mist,
-			CFrame.new(),
-			tiny
-		)
 		coreParts[i] = Core.addSolid(
 			entry,
 			"Crescent" .. i,
@@ -365,21 +467,20 @@ function SpellFxBolts.moon(b: Kit.Build, d: any)
 	for i = 1, (if calm then 2 else spec.orbit.count) do
 		motes[i] = Core.addSolid(entry, "MoonMote" .. i, BALL, NEON, colours.core, CFrame.new(), tiny)
 	end
-	local function placeCrescent(cf: CFrame, grow: number, age: number)
+	-- `built` = 0..1 fade-in of the discs (0 = invisible)
+	local function placeCrescent(cf: CFrame, grow: number, age: number, built: number)
 		local g = math.max(0.1, grow)
+		-- the discs lie in the XZ plane of the body (the plane of the flight), turned by cs.angle
+		Kit.poseFlat(softDisc, radius * cs.soft.size * g, cs.angle, 0)
+		Kit.poseFlat(sharpDisc, radius * cs.sharp.size * g, cs.angle, 0.02)
+		Kit.discAlpha(softDisc, Core.lerp(1, cs.soft.transparency, built))
+		Kit.discAlpha(sharpDisc, Core.lerp(1, cs.sharp.transparency, built))
 		-- local +Y of the layout (the convex centre of the arc) points along the flight (-Z of cf)
 		local turned = cf * CFrame.Angles(-PI / 2, 0, 0)
 		for i, block in ipairs(blocks) do
 			local at = turned
 				* CFrame.new(block.x * g, block.y * g - radius * 0.4 * g, 0)
 				* CFrame.Angles(0, 0, -block.angle)
-			Core.placeSolid(
-				entry,
-				outerParts[i],
-				at,
-				V3(block.length * g, block.width * g * cs.outerWidth, cs.thickness * 1.6 * g),
-				cs.outerTransparency
-			)
 			Core.placeSolid(
 				entry,
 				coreParts[i],
@@ -407,11 +508,73 @@ function SpellFxBolts.moon(b: Kit.Build, d: any)
 		for _, part in ipairs(coreParts) do
 			part.Transparency = 1
 		end
-		for _, part in ipairs(outerParts) do
-			part.Transparency = 1
-		end
+		Kit.discAlpha(softDisc, 1)
+		Kit.discAlpha(sharpDisc, 1)
 		for _, mote in ipairs(motes) do
 			mote.Transparency = 1
+		end
+	end
+
+	-- A luminous tapered trail behind the blade (tail along +Z of the body): textured soft glow, shell and core.
+	local ts = spec.trail
+	local blade = Kit.addTaper(entry, body, "MoonBlade", {
+		{
+			name = "BladeGlow",
+			mult = ts.glowWidth,
+			texture = sprites.spell_glow,
+			color = colours.halo,
+			alpha = 0.6,
+		},
+		{ name = "BladeShell", mult = ts.shellWidth, texture = "", color = colours.edge, alpha = 0.45 },
+		{ name = "BladeCore", mult = ts.coreWidth, texture = "", color = colours.core, alpha = 0.08 },
+	})
+
+	-- Rune circle, like storm_thread: the tip sigil dies at the release, the ground circle (latched, never follows the
+	-- staff) fades out as the blade leaves. The ground circle needs a usable groundY (BoltDefs.runeGround).
+	local rd = spec.runeDiscs
+	local groundY: number? = BoltDefs.runeGround(d.groundY, (d.start :: Vector3).Y)
+	local tipDisc = Kit.addDisc(entry, body, "MoonRuneTipDisc", sprites[rd.tip.texture], rd.tip)
+	local feetPart: Part? = nil
+	local feetDisc: Kit.Disc? = nil
+	if groundY ~= nil then
+		local part = Core.addPart(entry, "MoonRuneFeet", CFrame.new(d.start), V3(0.3, 0.3, 0.3))
+		feetPart = part
+		feetDisc = Kit.addDisc(entry, part, "MoonRuneFeetDisc", sprites[rd.feet.texture], rd.feet)
+	end
+	local groundLatch = Kit.newLatch()
+	local tipRuneOff, feetRuneOff = false, false
+	-- grow = size factor, built = 0..1 build-up before the release, since = seconds after the release (nil before it)
+	local function placeRunes(from: Vector3, age: number, grow: number, built: number, since: number?)
+		local feetFade = if since ~= nil then BoltDefs.fadeSince(since, rd.afterglow) else 0
+		local tipFade = if since ~= nil then BoltDefs.fadeSince(since, rd.fade) else 0
+		local shown = Core.lerp(0.9, rd.tip.transparency, built)
+		if groundY ~= nil and feetPart ~= nil and feetDisc ~= nil then
+			if feetFade < 1 then
+				local spin = age * rd.feet.spin * b.motion
+				feetPart.CFrame = Kit.groundFrame(Kit.latch(groundLatch, from), groundY, spin)
+				Kit.poseFlat(
+					feetDisc,
+					rd.feet.diameter * 0.5 * math.max(0.05, grow) * (1 + 0.15 * feetFade),
+					spin,
+					0.02
+				)
+				Kit.discAlpha(feetDisc, Core.lerp(math.min(1, shown + 0.05), 1, feetFade ^ 0.7))
+			elseif not feetRuneOff then
+				feetRuneOff = true
+				Kit.discAlpha(feetDisc, 1)
+			end
+		end
+		if tipFade < 1 then
+			Kit.poseFacing(
+				tipDisc,
+				rd.tip.diameter * 0.5 * math.max(0.05, grow) * (1 + 0.8 * tipFade),
+				age * rd.tip.spin * b.motion,
+				rd.tip.offset
+			)
+			Kit.discAlpha(tipDisc, Core.lerp(shown, 1, tipFade))
+		elseif since ~= nil and not tipRuneOff then
+			tipRuneOff = true
+			Kit.discAlpha(tipDisc, 1)
 		end
 	end
 
@@ -478,8 +641,13 @@ function SpellFxBolts.moon(b: Kit.Build, d: any)
 			local cf = CFrame.lookAt(from, from + facing)
 			body.CFrame = cf
 			local assemble = Layout.smooth(math.clamp((u - 0.3) / 0.7, 0, 1))
-			placeCrescent(cf, assemble, age)
+			placeCrescent(cf, assemble, age, assemble)
 			placeHorns(assemble)
+			Kit.placeTaper(blade, ts.shape, ts.width, assemble, ts.chargeLength * assemble, now, calm)
+			if groundY ~= nil then
+				Kit.latch(groundLatch, from) -- the ground circle stays where the cast began
+			end
+			placeRunes(from, age, Layout.easeOutBack(math.min(1, u * 1.6)), u, nil)
 			-- the core swells with overshoot, then gives way to the crescent
 			local pop = Layout.easeOutBack(math.min(1, u * 1.4))
 			Core.placeOrb(
@@ -505,14 +673,30 @@ function SpellFxBolts.moon(b: Kit.Build, d: any)
 			entry.position = at
 			local cf = CFrame.lookAt(at, at + facing)
 			body.CFrame = cf
-			placeCrescent(cf, 1, age)
+			placeCrescent(cf, 1, age, 1)
 			placeHorns(1)
+			local travelled = (at - from).Magnitude
+			Kit.placeTaper(
+				blade,
+				ts.shape,
+				ts.width,
+				1,
+				math.min(ts.length, ts.chargeLength + travelled),
+				now,
+				calm
+			)
+			placeRunes(from, age, 1, 1, now - (flightAt :: number))
 			bodyState.base = spec.lights.body.brightness
 		else
 			local first = arrivedAt == nil
 			if first then
 				arrivedAt = now
 				hideCrescent()
+				Kit.hideTaper(blade)
+				Kit.discAlpha(tipDisc, 1)
+				if feetDisc ~= nil then
+					Kit.discAlpha(feetDisc :: Kit.Disc, 1)
+				end
 				for _, trail in ipairs(trails) do
 					trail.Enabled = false
 				end

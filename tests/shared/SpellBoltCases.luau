@@ -43,7 +43,8 @@ end
 add("data: both specs are valid, use only ember sprites and stay within their particle caps", function(s)
 	for _, kind in ipairs({ "storm", "moon" }) do
 		local built = spec(s, kind)
-		local problems = s.bolts.validate(kind, built, s.ember, 6)
+		local problems =
+			s.bolts.validate(kind, built, s.ember, 6, s.textures.textures, s.textures.FLIPBOOK_KEYS)
 		expect(#problems == 0, kind .. " valid: " .. tostring(problems[1]))
 		local id = if kind == "storm" then "storm_thread" else "moon_crescent"
 		local cost = s.catalog.spells[id].budget.cost
@@ -54,10 +55,12 @@ add("data: both specs are valid, use only ember sprites and stay within their pa
 		)
 		expect(s.bolts.timelineEnd(kind) <= s.bolts.limits[kind].maxEnd, kind .. " timeline within the cap")
 		for _, item in ipairs(built.emitters) do
-			local path = s.ember.textures[item.spec.texture]
+			local path = s.ember.textures[item.spec.texture] or s.textures.textures[item.spec.texture]
 			expect(path ~= nil, item.name .. " has a known sprite key")
 			expect(
-				table.find(s.ember.ENGINE_TEXTURES, path) ~= nil or path == s.ember.LEGACY_TEXTURE,
+				table.find(s.ember.ENGINE_TEXTURES, path) ~= nil
+					or path == s.ember.LEGACY_TEXTURE
+					or s.textures.textures[item.spec.texture] ~= nil,
 				item.name .. " uses an allowlisted sprite"
 			)
 		end
@@ -68,7 +71,7 @@ add("data: invalid specs are reported (texture, NaN, lifetime, phase, host, budg
 	local function problems(mutate: (any) -> ()): { string }
 		local copy = deepClone(spec(s, "moon"))
 		mutate(copy)
-		return s.bolts.validate("moon", copy, s.ember, 6)
+		return s.bolts.validate("moon", copy, s.ember, 6, s.textures.textures, s.textures.FLIPBOOK_KEYS)
 	end
 	expect(#problems(function(_) end) == 0, "control is valid")
 	expect(#problems(function(c)
@@ -285,7 +288,7 @@ add("world storm: all four phases, forks, crackle, a flash at every hop, and a c
 		local handle = w.Spells.playSpell("storm_thread", stormContext(w))
 		expect(handle.isActive() and w.connections() == 1, "starts with one frame connection")
 		expect(findPart(w, "StormAnchor") ~= nil and findPart(w, "StormHop2") ~= nil, "anchor and hop hosts")
-		expect(findPart(w, "Fork1_1") ~= nil, "forks exist")
+		expect(findPart(w, "Fork1") ~= nil, "forks exist")
 		expect(findPart(w, "StormHalo") ~= nil and findPart(w, "StormImpact") ~= nil, "halo and impact host")
 		expect(
 			(reduced and (w.created.StormReleaseFlash or 0) == 0 and (w.created.StormFlashOrb or 0) == 0)
@@ -333,7 +336,7 @@ add(
 				expect(suck ~= nil and suck.Rate > 0, "particles gather during the charge")
 				sawSuck = true
 				expect((findPart(w, "StormAnchor").CFrame.Position - tipAt).Magnitude < 1e-6, "at the tip")
-				local beam = findPart(w, "Outer1")
+				local beam = findPart(w, "BoltCoreBack")
 				expect(beam == nil or beam.Width0 == 0, "no bolt before the release")
 				widest = math.max(widest, findPart(w, "Node1").Size.X)
 			end
@@ -457,7 +460,9 @@ add(
 			expect(handle.isActive() and w.connections() == 1, "starts")
 			w.run(0.5, 1 / 60)
 			expect(
-				findPart(w, "Crescent1") ~= nil and findPart(w, "CrescentGlow1") ~= nil,
+				findPart(w, "Crescent1") ~= nil
+					and findPart(w, "CrescentGlowDisc") ~= nil
+					and findPart(w, "CrescentDisc") ~= nil,
 				"two crescent layers"
 			)
 			expect(
@@ -634,5 +639,162 @@ add("world moon: stop and an evicted flight reset the screen effects and still a
 	expect(arrived == 1, "arrival ran once (" .. arrived .. ")")
 	expectClean(w, "moon evicted")
 end)
+
+-- Restyle: pure helpers, own textures, ground rune, release timing ----------------------------------------------------------
+
+add("data: runeGround, withTipExtend and fadeSince are total and bounded", function(s)
+	local b = s.bolts
+	expect(b.runeGround(0, 3) == 0, "ground under the tip is kept")
+	expect(b.runeGround(nil, 3) == nil and b.runeGround(0 / 0, 3) == nil, "nil and NaN give none")
+	expect(b.runeGround(5, 3) == nil, "ground above the tip gives none")
+	expect(b.runeGround(-20, 3) == nil, "ground far below the tip gives none")
+	expect(b.runeGround(0, 0 / 0) == nil, "NaN tip height gives none")
+	local shape = { midFrac = 0.5, tipExtend = 0, flickerWidth = 0.1, flickerAlpha = 0.1 }
+	expect(b.withTipExtend(shape, 2).tipExtend == 2 and shape.tipExtend == 0, "copy with the extension")
+	expect(
+		b.withTipExtend(shape, -1).tipExtend == 0 and b.withTipExtend(shape, 0 / 0).tipExtend == 0,
+		"bad is 0"
+	)
+	expect(b.fadeSince(0, 1) == 0 and b.fadeSince(2, 1) == 1 and b.fadeSince(-1, 1) == 0, "clamped")
+	expect(b.fadeSince(1, 0) == 1 and b.fadeSince(0 / 0, 1) == 1, "degenerate input is finished")
+end)
+
+add(
+	"data: the restyle uses shared textures, flipbook arcs, rune discs and keeps moon emitters[1] plain",
+	function(s)
+		local storm, moon = spec(s, "storm"), spec(s, "moon")
+		local arcs = 0
+		for _, item in ipairs(storm.emitters) do
+			if item.spec.texture == "spell_arc_flipbook" then
+				arcs += 1
+				expect(
+					item.spec.flipbook ~= nil and item.spec.flipbook.layout == "Grid4x4",
+					item.name .. " flipbook"
+				)
+			end
+		end
+		expect(arcs >= 4, "storm has arc flipbooks (" .. arcs .. ")")
+		expect(
+			s.ember.textures[moon.emitters[1].spec.texture] ~= nil and moon.emitters[1].spec.flipbook == nil,
+			"moon emitters[1] stays a plain engine sprite"
+		)
+		expect(
+			s.textures.RUNE_KEYS[storm.runeDiscs.feet.texture]
+				and s.textures.RUNE_KEYS[moon.runeDiscs.feet.texture],
+			"runes"
+		)
+		expect(moon.crescent.sharp.texture == "spell_crescent", "crescent blade texture")
+		local bad = deepClone(moon)
+		bad.runeDiscs.feet.texture = "nope"
+		expect(
+			#s.bolts.validate("moon", bad, s.ember, 6, s.textures.textures, s.textures.FLIPBOOK_KEYS) > 0,
+			"unknown disc texture is reported"
+		)
+	end
+)
+
+local function partCount(w: any, class: string): number
+	local n = 0
+	for _, inst in ipairs(if w.folder() ~= nil then w.folder():GetDescendants() else {}) do
+		if inst.ClassName == class then
+			n += 1
+		end
+	end
+	return n
+end
+
+add(
+	"world storm: the rig receives groundY - the rune circle lies on it, stays where cast and fades out",
+	function(s)
+		local w = s.makeWorld()
+		local V = w.Vector3
+		local tool = w.newTool(V.new(0, 5, -30))
+		local handle = w.Spells.playSpell("storm_thread", stormContext(w, { from = tool, groundY = 1 }))
+		w.run(0.1, 1 / 60)
+		local feet = findPart(w, "StormRuneFeet")
+		expect(feet ~= nil, "ground rune exists with a usable groundY")
+		local first = feet.CFrame.Position
+		expect(math.abs(first.Y - 1) < 0.2, "on the ground height (" .. first.Y .. ")")
+		tool:FindFirstChild("Handle").CFrame = w.CFrame.new(V.new(8, 5, -22))
+		w.run(0.1, 1 / 60)
+		local later = feet.CFrame.Position
+		expect(
+			(V.new(later.X, 0, later.Z) - V.new(first.X, 0, first.Z)).Magnitude < 1e-6,
+			"never follows the tip"
+		)
+		w.run(2, 1 / 60)
+		local beam = findPart(w, "StormRuneFeetDisc")
+		expect(beam == nil or beam.Transparency.Keypoints[1].Value >= 0.999, "faded out")
+		handle.stop()
+		w.run(1)
+		expectClean(w, "storm ground rune")
+		local none = s.makeWorld()
+		none.Spells.playSpell("storm_thread", stormContext(none, { groundY = 40 }))
+		none.run(0.1, 1 / 60)
+		expect(
+			findPart(none, "StormRuneFeet") == nil,
+			"an unusable groundY gives no ground rune, only the tip sigil"
+		)
+		expect(findPart(none, "StormRuneTip") ~= nil, "tip sigil")
+		none.Spells.stopAll()
+	end
+)
+
+add(
+	"world moon: the rig receives groundY - latched rune circle, blade discs, trail taper; none without it",
+	function(s)
+		local w = s.makeWorld()
+		local state = { arrivedAt = nil }
+		w.Spells.playSpell("moon_crescent", moonContext(w, state, { groundY = 1 }))
+		w.run(0.1, 1 / 60)
+		local feet = findPart(w, "MoonRuneFeet")
+		expect(feet ~= nil and math.abs(feet.CFrame.Position.Y - 1) < 0.2, "ground rune on groundY")
+		local at = feet.CFrame.Position
+		w.run(0.1, 1 / 60)
+		expect((feet.CFrame.Position - at).Magnitude < 1e-6 or feet.CFrame.Position.Y == at.Y, "latched")
+		expect(findPart(w, "BladeCoreBack") ~= nil and findPart(w, "CrescentDisc") ~= nil, "blade and trail")
+		expect(runToImpact(w, state), "arrives")
+		w.run(6)
+		expectClean(w, "moon ground rune")
+		local none = s.makeWorld()
+		none.Spells.playSpell("moon_crescent", moonContext(none, { arrivedAt = nil }))
+		none.run(0.1, 1 / 60)
+		expect(
+			findPart(none, "MoonRuneFeet") == nil and findPart(none, "MoonRuneTipDisc") ~= nil,
+			"tip sigil only"
+		)
+		none.Spells.stopAll()
+	end
+)
+
+add(
+	"world: release comes exactly at the first phase of the catalogue (storm 0.3 s, moon 0.3 s), textured beams are gated",
+	function(s)
+		local w = s.makeWorld()
+		w.contentMode = "Pending"
+		w.Spells.playSpell("storm_thread", stormContext(w))
+		local before = s.catalog.spells.storm_thread.phases[1].seconds - 0.05
+		w.run(before, 1 / 60)
+		expect(emitsOf(w, "ReleaseSparks", "StormAnchor") == 0, "no release before the charge ends")
+		w.run(0.12, 1 / 60)
+		expect(emitsOf(w, "ReleaseSparks", "StormAnchor") == 1, "released right after it")
+		local glow = findPart(w, "BoltGlowFront")
+		expect(
+			glow ~= nil and glow.Transparency.Keypoints[1].Value == 1,
+			"textured beam hidden while loading"
+		)
+		w.finishLoads("Success")
+		w.run(0.1, 1 / 60)
+		expect(partCount(w, "Beam") > 0, "beams exist")
+		w.Spells.stopAll()
+		local m = s.makeWorld()
+		m.Spells.playSpell("moon_crescent", moonContext(m, { arrivedAt = nil }))
+		m.run(s.catalog.spells.moon_crescent.phases[1].seconds - 0.05, 1 / 60)
+		expect(emitsOf(m, "MoonRecoil", "SpellBody") == 0, "moon: no release in the windup")
+		m.run(0.12, 1 / 60)
+		expect(emitsOf(m, "MoonRecoil", "SpellBody") == 1, "moon: released at the end of the windup")
+		m.Spells.stopAll()
+	end
+)
 
 return cases

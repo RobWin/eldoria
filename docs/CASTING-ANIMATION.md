@@ -78,7 +78,7 @@ Status: implemented as data, tuned on the offline FK model, NOT seen in Studio. 
   `MeleePoseDriver` as weapon type `spellCast` (step = place of the spell in `SpellPoseData.ids`; `stepFor(spellId)`).
   `MeleePoseDriver.animation()` and `poseRev()` dispatch to it like to `DirectionalPoseData`. `MeleeAnimations.staff`,
   `MeleePoseData.staff`, `MeleeAnimator`, hit timing, server, remotes and cooldowns are not touched.
-- `EldoriaSpellCast.client` passes the spell id of the broadcast to `playPose`; a spell without a clip keeps `staff_cast`.
+- `EldoriaSpellCast.client` passes the spell id of the broadcast to `playPose`; a spell without a clip would keep `staff_cast` (none of the 13 catalogue spells is left without one).
 - `ember_lance` (1.2 s, `POSE_REV` 1; markers TrailOn 0.43, Hit 0.55 = the spell's windup, TrailOff 0.85, End 1.2):
   0 - 0.43 s the caster crouches a little, turns the torso back to the right (head keeps the target), draws the staff
   up behind the shoulder (head leans back past the vertical) and reaches out with the off hand; 0.43 - 0.55 s the torso
@@ -86,6 +86,14 @@ Status: implemented as data, tuned on the offline FK model, NOT seen in Studio. 
   at the target, fastest at the release; 0.55 - 0.7 s recoil (body rocks back, the staff head kicks up), then a hold
   and a smooth recovery to the ready pose. Legs are not keyed; `LowerTorso` is skipped while walking (the torso, arm and
   head keys still read).
+- The other 12 spells (`POSE_REV` 2, steps 2-13 in `SpellPoseData.ids`) are built from six family templates, each with a
+  wind-up key (TrailOn = 0.6 x Hit) and a release key; Hit is exactly the end of the spell's first `SpellCatalog` phase,
+  End = Hit + 0.6 s (at most 1.42 s; `grove_bloom` ends at 1.25 s so End plus fade-out fits 1.33 s). Families: thrust
+  (`storm_thread` Hit 0.3, `light_thread` 0.4), sweep (`moon_crescent` 0.3), raise, both hands overhead (`shard_rain` 0.9,
+  `leaf_wall` 0.9), plant, crouch and staff driven down (`thorn_grasp` 0.7, `rime_ring` 0.7), ward, off hand pushes out
+  palm forward (`prism_ward` 0.6, `bark_mantle` 0.7), offering, arms opened and lifted (`dew_blessing` 0.5, `silver_pool`
+  0.9, `grove_bloom` 0.8). Retimed and scaled per spell by an amplitude. Elbows and wrists bend on one axis only. Only the
+  ember_lance pose has an offline FK check of the staff; the others are NOT checked against the staff or seen in Studio.
 - Tests: `tests/shared/SpellPoseCases.luau` (clip rules, dispatch, staff direction and clearance on the offline model,
   per-frame pop guard, checksum pinned to `POSE_REV`), the `ember_lance` case in `tests/shared/BowClientCases.luau`.
 - Open: how it looks and feels in Studio (crouch with unkeyed legs, lunge distance, wrist angle at the release, other

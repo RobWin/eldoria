@@ -13,6 +13,10 @@
 --   impact     : flash, faint soft shells, one flat ring, stretched sparks, motes, dust, a spray back along the flight (up
 --                when the impact has no direction), residue; ONE shake and ONE colour pulse (none under reduced motion).
 --   aura       : ground ring (two counter-rotating beam rings), a faint ground disc, rising motes, rim sparkle, embers, mist.
+-- Textures: per element its own sprite set (SpellStaffDefs.STYLE: shared SpellTextureDefs sprites, the ember set for fire)
+-- over the engine sprites, flipbooks for impact and mist, a flat rune circle (Beam disc, glowing lines only) at the charge
+-- tip, in the impact plane and on the aura ground, and a tapered flickering beam body behind the bolt head (Kit.addTaper).
+-- Textured beams stay invisible until their texture is loaded (Kit.gate). No extra parts: discs and beams sit on existing ones.
 -- Particles: every legacy emitter reserves its full rate and bursts in SpellFxCore at build time (main layers first), so the
 -- 1500 account holds; Kit scales late bursts and rates by the same factor. Reduced motion: no shake, no pulse, no flash
 -- balls or flash sprites, no orbiting, fewer and smaller particles, a short trail.
@@ -27,6 +31,7 @@ local StaffDefs = require(Eldoria:WaitForChild("SpellStaffDefs"))
 local Core = require(script.Parent:WaitForChild("SpellFxCore"))
 local ScreenFx = require(script.Parent:WaitForChild("ScreenFx"))
 local Kit = require(script.Parent:WaitForChild("SpellFxKit"))
+local Textures = require(script.Parent:WaitForChild("SpellFxTextures"))
 
 export type Handle = Core.Handle
 
@@ -35,12 +40,31 @@ local SpellFxStaff = {}
 local V3 = Vector3.new
 local CYLINDER = Enum.PartType.Cylinder
 local NEON = Enum.Material.Neon
-local TEXTURES = EmberDefs.textures
 
 local INERT = Core.INERT
 local lerp = Core.lerp
 
 local specs: { [string]: { [string]: any } } = {} -- built lazily per element and kind
+local sprites: { [string]: string }? = nil
+
+-- The sprite map of the rig: the built-in engine sprites, the shared own textures (Kit.spriteMap) and the ember set for the
+-- fire element (a copy: the shared maps stay untouched). Built and preloaded on first use (non-blocking, a no-op once loaded).
+local function spriteMap(): { [string]: string }
+	local map = sprites
+	if map == nil then
+		local built = Kit.spriteMap(EmberDefs.textures)
+		local ownIds: { string } = {}
+		for key, id in pairs(EmberDefs.ownTextures) do
+			built[key] = id
+			table.insert(ownIds, id)
+		end
+		Textures.preload(ownIds)
+		Kit.preloadShared()
+		sprites = built
+		map = built
+	end
+	return map :: { [string]: string }
+end
 
 local function specFor(element: string, kind: string): any
 	local byKind = specs[element]
@@ -50,7 +74,7 @@ local function specFor(element: string, kind: string): any
 	end
 	local spec = byKind[kind]
 	if spec == nil then
-		spec = StaffDefs.build(kind, Defs.elements[element], EmberDefs)
+		spec = StaffDefs.build(kind, Defs.elements[element], EmberDefs, element)
 		byKind[kind] = spec
 	end
 	return spec
@@ -127,8 +151,13 @@ function SpellFxStaff.charge(source: any, element: any?): Handle
 			V3(spec.shapeSize, spec.shapeSize, spec.shapeSize)
 		)
 		-- Main particle layers first: they are reserved before the garnish if the account is tight.
-		local groups = Kit.buildEmitters(b, spec.emitters, { tip = host }, TEXTURES, StaffDefs.RATE_PHASES)
+		local map = spriteMap()
+		local groups = Kit.buildEmitters(b, spec.emitters, { tip = host }, map, StaffDefs.RATE_PHASES)
 		local cast = groups.rate.cast or {}
+		-- Two crossing rune circles at the tip: flat lines of light only (Beam discs, gated on the texture preload).
+		local rune = spec.rune
+		local flatRune = Kit.addDisc(entry, host, "RuneFlat", map[rune.key], rune)
+		local standRune = Kit.addDisc(entry, host, "RuneStand", map[rune.key], rune)
 		Kit.emitLate(b, groups.late.start, 1, StaffDefs.FLASHES)
 		local _, light = Core.addLight(entry, "SpellLight", spec.light, host, b.pulse, 1, nil)
 		local ball = Core.addOrb(entry, "CoreBall", start, spec.orb.color)
@@ -150,6 +179,13 @@ function SpellFxStaff.charge(source: any, element: any?): Handle
 				spec.halo.transparency
 			)
 			placeOrbit(entry, motes, spec.orbit, CFrame.new(at), age, b.calm)
+			local half = rune.half * (0.35 + 0.65 * easeOut(u))
+			local turn = if b.calm then 0 else age * rune.speed
+			Kit.poseFlat(flatRune, half, turn, 0)
+			Kit.poseFacing(standRune, half * 0.8, -turn * 1.3, 0)
+			local alpha = lerp(0.85, 0.35, u)
+			Kit.discAlpha(flatRune, alpha)
+			Kit.discAlpha(standRune, alpha + 0.1)
 		end
 		update(entry.startedAt)
 		entry.step = function(now: number): boolean
@@ -199,13 +235,17 @@ function SpellFxStaff.impact(position: any, element: any?, direction: Vector3?):
 			up = (-direction.Unit + V3(0, 0.35, 0)).Unit -- back along the incoming path
 		end
 		local sprayHost = Core.addPart(entry, "SprayHost", sprayFrame(at, up), V3(1, 1, 1))
+		local map = spriteMap()
 		local groups = Kit.buildEmitters(
 			b,
 			spec.emitters,
 			{ burst = burstHost, spray = sprayHost },
-			TEXTURES,
+			map,
 			StaffDefs.RATE_PHASES
 		)
+		-- A rune circle seared into the plane of the hit (faces the shooter; flat for a direction-neutral impact).
+		local rune = spec.rune
+		local runeDisc = Kit.addDisc(entry, sprayHost, "RuneImpact", map[rune.key], rune)
 		Kit.emitLate(b, groups.late.burst, 1, StaffDefs.FLASHES)
 		Kit.emitLate(b, groups.late.spray, 1, StaffDefs.FLASHES)
 		Kit.emitLate(b, groups.late.residue, 1, nil)
@@ -221,6 +261,18 @@ function SpellFxStaff.impact(position: any, element: any?, direction: Vector3?):
 		entry.step = function(now: number): boolean
 			local since = now - entry.startedAt
 			shells.update(since)
+			local ru = math.clamp(since / StaffDefs.runeSeconds, 0, 1)
+			if ru < 1 then
+				Kit.poseFlat(
+					runeDisc,
+					lerp(rune.half0, rune.half1, 1 - (1 - ru) ^ 3),
+					if b.calm then 0 else since * 2.4,
+					0.12
+				)
+				Kit.discAlpha(runeDisc, lerp(0.15, 1, ru ^ 0.7))
+			else
+				Kit.discAlpha(runeDisc, 1)
+			end
 			if not residueOff and since >= tl.residue then
 				residueOff = true
 				for _, late in ipairs(groups.late.residue or {}) do
@@ -302,9 +354,22 @@ function SpellFxStaff.projectile(from: any, to: any, element: any?, onArrive: ((
 		local b = newBuild(entry, name)
 		local head =
 			Core.addPart(entry, "SpellProjectile", CFrame.lookAt(start, start + facing), V3(0.8, 0.8, 0.8))
-		local groups = Kit.buildEmitters(b, spec.emitters, { head = head }, TEXTURES, StaffDefs.RATE_PHASES)
+		local map = spriteMap()
+		local groups = Kit.buildEmitters(b, spec.emitters, { head = head }, map, StaffDefs.RATE_PHASES)
 		Kit.setRate(groups.rate.flight, 1)
 		Kit.emitLate(b, groups.late.launch, 1, StaffDefs.FLASHES)
+		-- Tapered, flickering beam body behind the head (the tail runs back along +Z of the head frame); the textured layer
+		-- stays invisible until its texture is loaded (Kit gates it), the plain layers carry the look alone.
+		local tp = spec.taper
+		local layers: { any } = {}
+		for _, layer in ipairs(tp.layers) do
+			local copy: any = table.clone(layer)
+			if copy.texture ~= "" then
+				copy.texture = map[copy.texture]
+			end
+			table.insert(layers, copy)
+		end
+		local taper = Kit.addTaper(entry, head, "Bolt", layers)
 		Core.newTrail(head, "TrailOuter", spec.trails.outer, 0, b.trail, entry)
 		Core.newTrail(head, "TrailInner", spec.trails.inner, 0, b.trail, entry)
 		Core.newTrail(head, "TrailRibbon", spec.trails.ribbon, 0, b.trail, entry)
@@ -319,6 +384,15 @@ function SpellFxStaff.projectile(from: any, to: any, element: any?, onArrive: ((
 			entry.position = at
 			local frame = CFrame.lookAt(at, at + facing)
 			head.CFrame = frame
+			Kit.placeTaper(
+				taper,
+				tp.shape,
+				tp.width,
+				1,
+				math.min(tp.length, 0.4 + (at - start).Magnitude),
+				now,
+				b.calm
+			)
 			local flicker = Logic.pulse(now, entry.id + 5, spec.ball.pulse * b.pulse)
 			Core.placeOrb(entry, ball, at, spec.ball.size * flicker, 0.15)
 			Core.placeOrb(entry, shell, at, spec.halo.size * flicker, spec.halo.transparency)
@@ -379,6 +453,7 @@ function SpellFxStaff.aura(center: any, radius: any?, element: any?): Handle
 		local b = newBuild(entry, name)
 		local host = Core.addPart(entry, "SpellAura", CFrame.new(origin), V3(r * 2, 0.4, r * 2))
 		local sizeScale = r / area.refRadius
+		local map = spriteMap()
 		-- One build per emitter: each scales its rate with the radius (or the area) and its size with the radius.
 		local lists: { { Kit.RateEmitter } } = {}
 		for _, item in ipairs(spec.emitters) do
@@ -391,13 +466,7 @@ function SpellFxStaff.aura(center: any, radius: any?, element: any?): Handle
 			own.spec = copy
 			local scaled: any = table.clone(b)
 			scaled.rate = b.rate * Logic.areaRateScale(r, area.refRadius, copy.rateScaling)
-			local groups = Kit.buildEmitters(
-				scaled,
-				{ own },
-				{ ground = host },
-				TEXTURES,
-				StaffDefs.RATE_PHASES
-			)
+			local groups = Kit.buildEmitters(scaled, { own }, { ground = host }, map, StaffDefs.RATE_PHASES)
 			table.insert(lists, groups.rate.aura or {})
 		end
 		Core.addLight(entry, "SpellLight", spec.light, host, b.pulse, sizeScale, nil)
@@ -423,6 +492,15 @@ function SpellFxStaff.aura(center: any, radius: any?, element: any?): Handle
 			CFrame.new(origin),
 			V3(spec.disc.height, r * 1.8, r * 1.8)
 		)
+		-- Rune circles lying on the ground, turning against each other (flat Beam discs on the aura host).
+		local runes: { { disc: Kit.Disc, spec: any } } = {}
+		for _, key in ipairs({ "outer", "inner" }) do
+			local runeSpec = spec.runes[key]
+			table.insert(runes, {
+				disc = Kit.addDisc(entry, host, "Rune_" .. key, map[runeSpec.key], runeSpec),
+				spec = runeSpec,
+			})
+		end
 		local rampDone = false
 		entry.step = function(now: number): boolean
 			local followed = part
@@ -438,6 +516,12 @@ function SpellFxStaff.aura(center: any, radius: any?, element: any?): Handle
 					Kit.setRate(list, u)
 				end
 				rampDone = u >= 1
+			end
+			local fadeIn = math.clamp(age / StaffDefs.auraRamp, 0, 1)
+			for _, item in ipairs(runes) do
+				local turn = if b.calm then 0 else age * item.spec.speed
+				Kit.poseFlat(item.disc, r * item.spec.reach, turn, Core.RING_LIFT.Y * 0.6)
+				Kit.discAlpha(item.disc, lerp(1, item.spec.transparency, fadeIn))
 			end
 			for _, item in ipairs(rings) do
 				item.ring.part.CFrame = CFrame.new(entry.position + Core.RING_LIFT)

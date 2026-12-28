@@ -10,8 +10,8 @@ local model = (require("./WeaponGripCases") :: any).model
 local checksum = (require("./MeleePathReportCases") :: any).checksum
 
 -- Pinned pair: when a clip changes, bump SpellPoseData.POSE_REV and update both.
-local PINNED_POSE_REV = 1
-local PINNED_CHECKSUM = "eee619a9"
+local PINNED_POSE_REV = 2
+local PINNED_CHECKSUM = "869e2b10"
 
 local TYPE = "spellCast"
 local FRAME = 1 / 60
@@ -106,8 +106,8 @@ case(
 		assert(s.driver.markers(TYPE, 1).Hit == windup.seconds, "driver Hit")
 		assert(s.driver.markers(TYPE, 1).Hit ~= clip.markers.End, "markers are a copy of the clip")
 		assert(#s.driver.evaluate(TYPE, 1, 0.3) > 0, "driver samples the clip")
-		assert(s.driver.markers(TYPE, 2) == nil and #s.driver.evaluate(TYPE, 2, 0) == 0, "no second clip")
-		assert(s.driver.stepDuration(TYPE, 2) == 0, "no duration without a clip")
+		assert(s.driver.markers(TYPE, 14) == nil and #s.driver.evaluate(TYPE, 14, 0) == 0, "no clip 14")
+		assert(s.driver.stepDuration(TYPE, 14) == 0, "no duration without a clip")
 		assert(s.spell.FADE_OUT == s.driver.FADE_OUT, "the fade-out of the driver")
 		assert(
 			clip.markers.End + s.driver.FADE_OUT <= s.spell.MAX_LENGTH,
@@ -136,16 +136,84 @@ case("dispatch: its own revision, the other weapon types keep theirs and their c
 	assert(s.driver.swingSide(TYPE, 1) == 1 or s.driver.swingSide(TYPE, 1) == -1, "a side")
 end)
 
-case("stepFor: ember_lance only, every other spell and bad input keep the generic staff cast", function(s)
+case("stepFor: every catalogue spell has its own step, ember_lance stays 1, bad input has none", function(s)
+	assert(#s.spell.ids == #s.catalog.IDS and #s.spell.clips == #s.spell.ids, "one clip per catalogue spell")
 	for _, id in ipairs(s.catalog.IDS) do
-		assert((s.spell.stepFor(id) ~= nil) == (id == "ember_lance"), id)
+		assert(s.spell.stepFor(id) ~= nil, id)
 	end
-	local bads: { any } = { 1, true, false, {}, "" }
+	assert(s.spell.stepFor("ember_lance") == 1, "ember_lance is step 1")
+	local bads: { any } = { 1, true, false, {}, "", "nope" }
 	for _, bad in ipairs(bads) do
 		assert(s.spell.stepFor(bad) == nil, "bad id " .. tostring(bad))
 	end
 	assert(s.spell.stepFor(nil) == nil, "nil")
 end)
+
+case(
+	"every spell clip is valid, Hit is the end of its first phase, End plus fade-out fits, grove_bloom is short",
+	function(s)
+		local names: { [string]: boolean } = {}
+		for _, id in ipairs(s.catalog.IDS) do
+			local step = s.spell.stepFor(id)
+			local clip = s.spell.get(step)
+			local first = s.catalog.spells[id].phases[1]
+			assert(first.seconds ~= nil, id .. " first phase has a duration")
+			local errors = s.spell.validate(clip, first.seconds)
+			assert(#errors == 0, id .. ": " .. table.concat(errors, "; "))
+			assert(s.driver.markers(TYPE, step).Hit == first.seconds, id .. " driver Hit")
+			assert(s.driver.stepDuration(TYPE, step) == clip.markers.End, id .. " driver duration")
+			assert(clip.markers.End + s.driver.FADE_OUT <= 1.5 + 1e-9, id .. " over before the next cast")
+			assert(
+				clip.markers.TrailOn < clip.markers.Hit and clip.markers.Hit < clip.markers.TrailOff,
+				id .. " order"
+			)
+			assert(clip.markers.End - clip.markers.TrailOff >= 0.15 - 1e-9, id .. " has a recovery")
+			assert(names[clip.name] == nil and clip.name == "spell_" .. id, id .. " own name")
+			names[clip.name] = true
+			-- Natural arms: the elbows and wrists bend on one axis only (no twisted forearms or hands).
+			for _, keyframe in ipairs(clip.keyframes) do
+				for _, part in ipairs({ "RightLowerArm", "LeftLowerArm", "RightHand", "LeftHand" }) do
+					local pose = keyframe.poses[part]
+					assert(
+						pose == nil or ((pose.ry or 0) == 0 and (pose.rz or 0) == 0),
+						id .. " " .. part .. " twisted"
+					)
+				end
+			end
+		end
+		local grove = s.spell.get(s.spell.stepFor("grove_bloom"))
+		assert(
+			grove.markers.End + s.driver.FADE_OUT <= 1.33 + 1e-9,
+			"grove_bloom fits the 80-frame client test"
+		)
+	end
+)
+
+case(
+	"the families are distinct poses: thrust, sweep, raise, plant, ward and offering differ at the release",
+	function(s)
+		local function release(id: string): any
+			local clip = s.spell.get(s.spell.stepFor(id))
+			for _, keyframe in ipairs(clip.keyframes) do
+				if keyframe.time == clip.markers.Hit then
+					return keyframe.poses
+				end
+			end
+			error("no release key")
+		end
+		local thrust, sweep, raise = release("storm_thread"), release("moon_crescent"), release("shard_rain")
+		local plant, ward, offering = release("thorn_grasp"), release("prism_ward"), release("silver_pool")
+		assert(raise.RightUpperArm.rx >= 120 and raise.LeftUpperArm.rx >= 120, "raise: both arms overhead")
+		assert(plant.LowerTorso.y <= -0.18 and plant.UpperTorso.rx <= -18, "plant: crouch and lean down")
+		assert(ward.LeftHand.rx <= -50 and ward.LeftUpperArm.rx >= 85, "ward: the palm pushes out")
+		assert(sweep.UpperTorso.ry >= 25 and sweep.RightUpperArm.ry >= 20, "sweep: the arm crosses the body")
+		assert(thrust.RightLowerArm.rx <= 10 and thrust.LowerTorso.z <= -0.25, "thrust: straight arm, lunge")
+		assert(offering.RightUpperArm.rz >= 20 and offering.LeftUpperArm.rz >= 20, "offering: arms open")
+		assert(thrust.RightUpperArm.rx < raise.RightUpperArm.rx - 50, "thrust differs from raise")
+		-- The same family is retimed and scaled per spell, not copied.
+		assert(release("light_thread").LowerTorso.z > thrust.LowerTorso.z, "light_thread is a softer thrust")
+	end
+)
 
 case("validate names every broken rule", function(s)
 	local function broken(change: (any) -> ()): string

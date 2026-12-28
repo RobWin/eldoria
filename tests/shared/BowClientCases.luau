@@ -4146,7 +4146,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "spell cast client: ember_lance plays its own clip (spellCast), every other spell keeps the generic staff cast",
+		name = "spell cast client: every spell plays its own clip (spellCast), ember_lance as step 1, storm_thread as step 2",
 		run = function(s)
 			local world, character = casting(s)
 			local writer =
@@ -4164,9 +4164,9 @@ local cases: { Case } = {
 			world.show(1, "storm_thread")
 			run = writer:swing()
 			assert(run ~= nil, "posed")
-			eq(run.weaponType, "staff", "generic cast for the others")
-			eq(run.stepIndex, 1, "generic step")
-			eq(run.duration, 0.5, "generic duration")
+			eq(run.weaponType, "spellCast", "storm_thread has its own clip too")
+			eq(run.stepIndex, 2, "its step")
+			eq(run.duration, 0.9, "its duration (Hit 0.3 s + 0.6 s)")
 		end,
 	},
 	{

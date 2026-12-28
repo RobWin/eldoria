@@ -1,22 +1,22 @@
 --!strict
 -- The shard_rain and thorn_grasp rigs (client presentation only, VISUAL ONLY). Data is in SpellGroundDefs (emitters, caps,
--- timelines), the shared emitter/rate/screen/impact helpers in SpellFxKit, the one registry/folder/Heartbeat in SpellFxCore
--- and the shared shake and colour pulse in ScreenFx. The prepare entry points stay in SpellFxSpells (which passes the rig
--- the Build and the resolved ground point, radius and optional caster tip). This module owns no connection and no folder;
--- every instance it creates is registered in the entry, so every cleanup path destroys it. Nothing runs on require.
+-- timelines, rune and thread numbers), the shared emitter/rate/screen/impact/rune/taper helpers in SpellFxKit, the one
+-- registry/folder/Heartbeat in SpellFxCore and the shared shake and colour pulse in ScreenFx. The prepare entry points stay in
+-- SpellFxSpells (which passes the rig the Build and the resolved ground point, radius, optional caster tip and groundY). This
+-- module owns no connection and no folder; every instance it creates is registered in the entry, so every cleanup path destroys
+-- it. Nothing runs on require.
 --
---   shard  telegraph: flat readable disc and two rings on the ground; a swirling frost cloud forms overhead (vortex, soft
---                     mass, flakes (particles only, no solid parts), light); with a caster tip: sparks gather, a core swells, a thread of
---                     light climbs to the cloud and a flash releases it.
---          fall     : ice shards (frosted wedge + glowing core + trail) fall from the cloud; every landing bursts chips,
---                     frost, mist and a small shock sprite, leaves a frost mark on the ground; ONE shake, ONE colour pulse
---                     at the first landing; ground mist and glints.
---          melt     : shards shrink, marks and cloud fade, residue mist.
---   thorn  erupt   : (tip build-up), cracks of light run to the vine feet, a green pulse (flash, shock, shells, ring,
---                     leaf flecks) at the centre, ONE shake and colour pulse; thick tapered vines (grass segments, thorns,
---                     leaves) rise with overshoot, soil, debris spray and clods fly up at every foot; spores and haze.
---          hold     : the thicket sways.
---          retreat  : the vines sag, shrink and crumble into soil and leaf bits; cracks and light fade, residue dust.
+-- Four phases, the release at exactly the end of the first catalogue phase (the cast pose hits then):
+--   charge   (0 .. phases[1].seconds): a rune circle on the ground at the target area (stays put, glowing lines only) and a small
+--                     one under the caster (with a tip), sparks sucked into the staff tip, a swelling core, a tapered thread of
+--                     light from the tip (shard: up to the frost cloud, thorn: down to the circle).
+--   release           : one flash and a burst of shards / leaves at the tip, the thread fades, the caster circle fades.
+--   shard  fall/impact: ice shards fall from the cloud, every landing bursts a frost flipbook, splinters, chips, frost, mist
+--                     and a shock sprite and leaves a frost mark; ONE shake and ONE colour pulse at the first landing.
+--   thorn  rise/impact: the green pulse at the centre (flash, shock, leaves, shells, ring, ONE shake and colour pulse) and the
+--                     vines rise during `hold` (round tapered vines with thorns and leaf ovals, tendrils and soil at every foot).
+--   afterglow         : shard: shards and marks melt, mist and glints; thorn: the thicket sways, then crumbles into soil and
+--                     leaf bits; the rune circles fade out.
 -- Reduced motion: no shake, no pulse, no flash sprites or flash orbs, slower motion.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -45,15 +45,6 @@ local GROUND_LIFT = Core.RING_LIFT -- ground layers share the one deliberate lif
 local FLAT = CFrame.Angles(0, 0, PI / 2) -- a cylinder lies with its axis up
 local CLOD = { r = 0.42, g = 0.32, b = 0.2 }
 
-local function addDisc(entry: Core.Entry, name: string, color: any): Part
-	return Core.addSolid(entry, name, CYLINDER, NEON, color, CFrame.new(), TINY)
-end
-
-local function placeDisc(entry: Core.Entry, part: Part, at: Vector3, diameter: number, transparency: number)
-	local size = math.max(0.1, diameter)
-	Core.placeSolid(entry, part, CFrame.new(at) * FLAT, V3(0.08, size, size), transparency)
-end
-
 local function position(value: Vector3?, current: (() -> Vector3?)?): Vector3?
 	if current ~= nil then
 		local now = current()
@@ -64,22 +55,100 @@ local function position(value: Vector3?, current: (() -> Vector3?)?): Vector3?
 	return value
 end
 
+-- A rune circle: a flat textured Beam disc on its own host part (Kit.addDisc / poseFlat / discAlpha: gated until the texture
+-- has loaded). The host frame is latched at the FIRST position it is given, so the circle never travels.
+type Rune = { host: Part, disc: Kit.Disc, latch: Kit.Latch }
+
+local function newRune(entry: Core.Entry, name: string, sprites: { [string]: string }, rs: any): Rune
+	local host = Core.addPart(entry, name, CFrame.new(), V3(1, 1, 1))
+	local disc = Kit.addDisc(entry, host, name .. "Disc", sprites[rs.texture] or "", rs)
+	return { host = host, disc = disc, latch = Kit.newLatch() }
+end
+
+local function placeRune(
+	rune: Rune,
+	at: Vector3,
+	groundY: number,
+	half: number,
+	spin: number,
+	transparency: number
+)
+	rune.host.CFrame = Kit.groundFrame(Kit.latch(rune.latch, at), groundY, 0)
+	Kit.poseFlat(rune.disc, math.max(0.05, half), spin, 0)
+	Kit.discAlpha(rune.disc, transparency)
+end
+
+-- A tapered thread of light between two points (Kit.addTaper / placeTaper): the point is at `to`, the tail at `from`.
+type Thread = { host: Part, taper: Kit.Taper, visible: boolean }
+
+local function newThread(
+	entry: Core.Entry,
+	name: string,
+	sprites: { [string]: string },
+	shell: any,
+	core: any
+): Thread
+	local th = GroundDefs.thread
+	local host = Core.addPart(entry, name, CFrame.new(), V3(0.5, 0.5, 0.5))
+	local taper = Kit.addTaper(entry, host, name, {
+		{ name = name .. "Shell", mult = th.shellMult, texture = "", color = shell, alpha = 0.55 },
+		{
+			name = name .. "Soft",
+			mult = th.shellMult * 1.5,
+			texture = sprites.spell_glow,
+			color = shell,
+			alpha = 0.6,
+		},
+		{ name = name .. "Core", mult = th.coreMult, texture = "", color = core, alpha = 0.05 },
+	})
+	return { host = host, taper = taper, visible = false }
+end
+
+local function placeThread(
+	thread: Thread,
+	from: Vector3,
+	to: Vector3,
+	grow: number,
+	now: number,
+	calm: boolean
+)
+	local delta = to - from
+	local length = delta.Magnitude
+	if length < 0.2 or grow <= 0.01 then
+		if thread.visible then
+			thread.visible = false
+			Kit.hideTaper(thread.taper)
+		end
+		return
+	end
+	thread.visible = true
+	local dir = delta / length
+	thread.host.CFrame = CFrame.lookAt(to, to + dir)
+	Kit.placeTaper(thread.taper, GroundDefs.thread.shape, GroundDefs.thread.width, grow, length, now, calm)
+end
+
 -- shard_rain ------------------------------------------------------------------------------------------------------------
 
--- d = { ground, radius, tip? (Vector3), tipCurrent? () -> Vector3? }.
+-- d = { ground, radius, groundY?, tip? (Vector3), tipCurrent? () -> Vector3? }.
 function SpellFxGround.shard(b: Kit.Build, d: any)
 	local entry: Core.Entry = b.entry
 	local spec = GroundDefs.build("shard", b.pal, EmberDefs)
 	local tl = GroundDefs.timeline.shard
+	local rs = GroundDefs.rune.shard
 	local p = b.spell.params
 	local calm: boolean = b.calm
-	local ground: Vector3 = d.ground
+	-- the circles lie at the ground height the caller gave (groundY), else at the point's own height
+	local gy = GroundDefs.groundHeightFor((d.ground :: Vector3).Y, d.groundY)
+	local ground = V3((d.ground :: Vector3).X, gy, (d.ground :: Vector3).Z)
 	local radius: number = d.radius
 	local cs = spec.colours
 	local key = entry
+	local releaseAt = b.spans[1].finish -- the cast pose hits here: the shards start to fall
 	Core.addCleanup(entry, function()
 		ScreenFx.cancel(key) -- shake and colour pulse end on stop, stopAll, expiry, failure and eviction alike
 	end)
+	local sprites = Kit.spriteMap(EmberDefs.textures)
+	Kit.preloadShared()
 
 	-- Hosts, emitters, lights ------------------------------------------------------------------------------------------
 	local cloudAt = ground + V3(0, p.height + 2, 0)
@@ -93,7 +162,7 @@ function SpellFxGround.shard(b: Kit.Build, d: any)
 		b,
 		spec.emitters,
 		{ gather = gather, cloud = cloud, field = field, impact = impactHost },
-		EmberDefs.textures,
+		sprites,
 		GroundDefs.RATE_PHASES
 	)
 	local cast, cloudRate, fieldRate =
@@ -102,17 +171,26 @@ function SpellFxGround.shard(b: Kit.Build, d: any)
 	local cloudLight = Kit.controlLight(b, cloud, spec.lights.cloud, 1)
 	local groundLight = Kit.controlLight(b, field, spec.lights.ground, scale)
 
-	-- Telegraph: a flat disc and two rings, readable from far ----------------------------------------------------------
+	-- Charge: the frost rune circle at the area and two glowing rings (lines only, readable from far) --------------------------
 	local rings = b.el.aura.rings
 	local ring = Core.addRing(entry, "Telegraph", ground + Core.RING_LIFT, radius * 0.3, 0.4, rings.outer)
 	local inner =
 		Core.addRing(entry, "TelegraphInner", ground + Core.RING_LIFT, radius * 0.2, 0.25, rings.inner)
-	local disc = addDisc(entry, "TelegraphDisc", cs.mark)
+	local rune =
+		newRune(entry, "ShardRune", sprites, { texture = rs.texture, color0 = rs.color0, color1 = rs.color1 })
+	local casterRune: Rune? = if tip ~= nil
+		then newRune(
+			entry,
+			"CasterRune",
+			sprites,
+			{ texture = rs.texture, color0 = rs.color0, color1 = rs.color1 }
+		)
+		else nil
 
-	-- Cast at the caster's tip (only with a source Tool/position): a swelling core and a thread up to the cloud -----------
+	-- Cast at the caster's tip (only with a source Tool/position): a swelling core and a tapered thread up to the cloud --------
 	local swell: Part? = if tip ~= nil then Core.addOrb(entry, "CastCore", tip, cs.iceCore) else nil
-	local thread: Core.BeamLine? = if tip ~= nil
-		then Core.addBeamLine(entry, "CastThread", gather, 0.01, cs.iceCore, cs.ice, 0.35)
+	local thread: Thread? = if tip ~= nil
+		then newThread(entry, "CastThread", sprites, cs.ice, cs.iceCore)
 		else nil
 
 	-- Shards: a frosted wedge, a glowing core inside it, a trail; one frost mark each ---------------------------------------
@@ -138,7 +216,11 @@ function SpellFxGround.shard(b: Kit.Build, d: any)
 		cores[i] = Core.addSolid(entry, "ShardCore" .. i, WEDGE, NEON, cs.iceCore, CFrame.new(), TINY)
 		trails[i] = Core.newTrail(ice[i], "ShardTrail" .. i, trailSpec, 0, b.trail, entry)
 		trails[i].Enabled = false
-		marks[i] = addDisc(entry, "FrostMark" .. i, cs.mark)
+		marks[i] = Core.addSolid(entry, "FrostMark" .. i, CYLINDER, NEON, cs.mark, CFrame.new(), TINY)
+	end
+	local function placeMark(part: Part, at: Vector3, diameter: number, transparency: number)
+		local size = math.max(0.1, diameter)
+		Core.placeSolid(entry, part, CFrame.new(at) * FLAT, V3(0.08, size, size), transparency)
 	end
 
 	-- Timeline ----------------------------------------------------------------------------------------------------------------
@@ -149,6 +231,7 @@ function SpellFxGround.shard(b: Kit.Build, d: any)
 	local releasedAt: number? = nil
 	local melting = false
 	Kit.run(b, function(now: number, age: number, phase: string, u: number)
+		local charge = GroundDefs.chargeProgress(age, releaseAt)
 		local telegraph = if phase == "telegraph" then Layout.easeOut(u) else 1
 		local gone = if phase == "melt" then Layout.smooth(u) else 0
 		local r = Core.lerp(0.3, 1, telegraph) * radius
@@ -157,26 +240,28 @@ function SpellFxGround.shard(b: Kit.Build, d: any)
 		Core.setRingTransparency(ring, Core.lerp(0.45 - 0.35 * telegraph, 1, gone))
 		Core.setRingTransparency(inner, Core.lerp(0.6, 1, math.max(gone, 1 - telegraph)))
 		ring.part.CFrame = CFrame.new(ground + Core.RING_LIFT) * CFrame.Angles(0, age * 0.5 * b.motion, 0)
-		placeDisc(
-			entry,
-			disc,
-			ground + V3(0, 0.05, 0),
-			r * 2,
-			Core.lerp(Core.lerp(0.95, 0.86, telegraph), 1, gone)
+		placeRune(
+			rune,
+			ground,
+			gy,
+			GroundDefs.runeHalf("shard", radius) * Core.lerp(0.4, 1, telegraph),
+			age * rs.spin * b.motion,
+			GroundDefs.runeTransparency(rs.transparency, charge, gone)
 		)
 
-		-- The cloud forms during the telegraph, rains during the fall and thins out in the melt.
+		-- The cloud forms during the charge, rains during the fall and thins out in the melt.
 		local cloudK = (if phase == "telegraph" then Layout.smooth(u) else 1) * (1 - gone)
 		Kit.setRate(cloudRate, cloudK)
 		Kit.setRate(fieldRate, (0.3 + 0.7 * telegraph) * (1 - gone))
 		cloudLight.base = spec.lights.cloud.brightness * cloudK
 
-		-- Cast build-up at the tip, then the release when the shards start to fall.
+		-- Cast build-up at the tip, then the release when the shards start to fall (exactly at the end of the first phase).
 		if tip ~= nil then
 			local at = position(tip, d.tipCurrent) or tip
 			gather.CFrame = CFrame.new(at)
 			local flash = swell
 			local line = thread
+			local feet = casterRune
 			if phase == "telegraph" then
 				Kit.setRate(cast, 0.35 + 0.65 * u)
 				if flash ~= nil then
@@ -189,10 +274,7 @@ function SpellFxGround.shard(b: Kit.Build, d: any)
 					)
 				end
 				if line ~= nil then
-					local top = at:Lerp(cloudAt, Layout.easeOut(u))
-					line.from.WorldPosition = at
-					line.to.WorldPosition = top
-					line.beam.Width0, line.beam.Width1 = 0.4 * u, 0.1
+					placeThread(line, at, at:Lerp(cloudAt, Layout.easeOut(u)), 0.3 + 0.7 * u, now, calm)
 				end
 			elseif releasedAt == nil then
 				releasedAt = now
@@ -202,10 +284,20 @@ function SpellFxGround.shard(b: Kit.Build, d: any)
 					flash.Transparency = 1
 				end
 			end
-			if line ~= nil and releasedAt ~= nil then
-				local k = 1 - math.min(1, (now - releasedAt) / 0.3)
-				line.from.WorldPosition = at
-				line.beam.Width0, line.beam.Width1 = 0.4 * k, 0.1 * k
+			local since: number? = if releasedAt ~= nil then now - releasedAt else nil
+			if line ~= nil and since ~= nil then
+				local k = 1 - math.min(1, since / GroundDefs.thread.fade)
+				placeThread(line, at, cloudAt, k, now, calm)
+			end
+			if feet ~= nil then
+				placeRune(
+					feet,
+					V3(at.X, gy, at.Z),
+					gy,
+					rs.casterDiameter * 0.5 * Core.lerp(0.4, 1, Layout.easeOut(charge)),
+					age * rs.casterSpin * b.motion,
+					GroundDefs.casterTransparency(rs.transparency, charge, since, rs.casterFade)
+				)
 			end
 		end
 
@@ -257,8 +349,7 @@ function SpellFxGround.shard(b: Kit.Build, d: any)
 						* (1 + 0.25 * (i % 3))
 						* Layout.easeOutCubic(m)
 						* (1 - 0.5 * gone)
-					placeDisc(
-						entry,
+					placeMark(
 						marks[i],
 						down + V3(0, 0.1, 0),
 						size * 2,
@@ -298,20 +389,28 @@ type Vine = {
 	clodVelocity: Vector3,
 }
 
--- d = { ground, radius, tip? (Vector3), tipCurrent? () -> Vector3? }.
+-- d = { ground, radius, groundY?, tip? (Vector3), tipCurrent? () -> Vector3? }.
 function SpellFxGround.thorn(b: Kit.Build, d: any)
 	local entry: Core.Entry = b.entry
 	local spec = GroundDefs.build("thorn", b.pal, EmberDefs)
 	local tl = GroundDefs.timeline.thorn
+	local rs = GroundDefs.rune.thorn
 	local p = b.spell.params
-	local ground: Vector3 = d.ground
+	local gy = GroundDefs.groundHeightFor((d.ground :: Vector3).Y, d.groundY)
+	local ground = V3((d.ground :: Vector3).X, gy, (d.ground :: Vector3).Z)
 	local radius: number = d.radius
 	local cs = spec.colours
 	local rng = b.rng
 	local key = entry
+	-- The cast pose hits at the end of the first phase: the charge (rune circle, cracks, tip build-up) ends there and the
+	-- vines rise during the following phase.
+	local releaseAt = b.spans[1].finish
+	local riseWindow = releaseAt * GroundDefs.RISE_FRACTION
 	Core.addCleanup(entry, function()
 		ScreenFx.cancel(key)
 	end)
+	local sprites = Kit.spriteMap(EmberDefs.textures)
+	Kit.preloadShared()
 
 	-- Hosts, emitters, light ------------------------------------------------------------------------------------------------
 	local field = Core.addPart(entry, "ThornField", CFrame.new(ground), V3(radius * 2, 0.4, radius * 2))
@@ -323,21 +422,33 @@ function SpellFxGround.thorn(b: Kit.Build, d: any)
 		b,
 		spec.emitters,
 		{ gather = gather, field = field, center = center, vine = vineHost },
-		EmberDefs.textures,
+		sprites,
 		GroundDefs.RATE_PHASES
 	)
 	local cast, fieldRate = groups.rate.cast or {}, groups.rate.field or {}
 	local light = Kit.controlLight(b, field, spec.lights.ground, radius / Defs.area.refRadius)
 	local ring =
 		Core.addRing(entry, "RootRing", ground + Core.RING_LIFT, radius * 0.3, 0.35, b.el.aura.rings.outer)
-	local disc = addDisc(entry, "RootMark", cs.mark)
+	local rune =
+		newRune(entry, "ThornRune", sprites, { texture = rs.texture, color0 = rs.color0, color1 = rs.color1 })
+	local casterRune: Rune? = if tip ~= nil
+		then newRune(
+			entry,
+			"CasterRune",
+			sprites,
+			{ texture = rs.texture, color0 = rs.color0, color1 = rs.color1 }
+		)
+		else nil
 	local ringSpec: any = table.clone(spec.ring)
 	ringSpec.radius1 = radius * 0.95
 	local pulseSpec = { shells = spec.shells, shellSizes = spec.shellSizes, ring = ringSpec }
 	local pulse = Kit.newImpact(b, tl, ground + V3(0, 0.5, 0), pulseSpec, "Thorn")
 	local swell: Part? = if tip ~= nil then Core.addOrb(entry, "CastCore", tip, spec.shells.flash) else nil
+	local thread: Thread? = if tip ~= nil
+		then newThread(entry, "CastThread", sprites, cs.leaf, spec.shells.flash)
+		else nil
 
-	-- Vines: cracks to the foot, thick tapered segments, thorns, leaves, a clod --------------------------------------------
+	-- Vines: cracks to the foot, round tapered segments, thorns, leaf ovals, a clod ----------------------------------------
 	local vs = spec.vine
 	local vines: { Vine } = {}
 	for v = 1, p.vines do
@@ -365,7 +476,7 @@ function SpellFxGround.thorn(b: Kit.Build, d: any)
 				Core.addSolid(
 					entry,
 					"Vine" .. v .. "_" .. s,
-					BLOCK,
+					CYLINDER,
 					Enum.Material.Grass,
 					mix(cs.vine, b.pal.deep, (s - 1) / 6),
 					CFrame.new(),
@@ -393,7 +504,7 @@ function SpellFxGround.thorn(b: Kit.Build, d: any)
 				Core.addSolid(
 					entry,
 					"Leaf" .. v .. "_" .. l,
-					BLOCK,
+					CYLINDER,
 					Enum.Material.Grass,
 					mix(cs.leaf, b.pal.deep, 0.1 * l),
 					CFrame.new(),
@@ -422,39 +533,46 @@ function SpellFxGround.thorn(b: Kit.Build, d: any)
 	local releasedAt: number? = nil
 	local residue = false
 	local count = #vines
-	Kit.run(b, function(now: number, _age: number, phase: string, u: number)
-		local erupting = phase == "erupt"
+	Kit.run(b, function(now: number, age: number, phase: string, u: number)
+		local charge = GroundDefs.chargeProgress(age, releaseAt)
+		local released = age >= releaseAt
 		local retreating = phase == "retreat"
-		local gm = if erupting then u elseif retreating then 1 - Layout.smooth(u) else 1
 		local gone = if retreating then Layout.smooth(u) else 0
+		local gm = if retreating then 1 - gone elseif released then 1 else 0.3 + 0.4 * charge
 		Kit.setRate(fieldRate, gm)
 		light.base = spec.lights.ground.brightness * gm
-		local reach = if erupting then Layout.easeOut(u) else 1
+		local reach = if released then 1 else Layout.easeOut(charge)
 		Core.setRingRadius(ring, Core.lerp(0.3, 1, reach) * radius)
 		Core.setRingTransparency(ring, Core.lerp(0.4 - 0.2 * reach, 1, gone))
-		placeDisc(
-			entry,
-			disc,
-			ground + V3(0, 0.05, 0),
-			Core.lerp(0.3, 1, reach) * radius * 2,
-			Core.lerp(Core.lerp(0.95, 0.87, reach), 1, gone)
+		placeRune(
+			rune,
+			ground,
+			gy,
+			GroundDefs.runeHalf("thorn", radius) * Core.lerp(0.4, 1, reach),
+			age * rs.spin * b.motion,
+			GroundDefs.runeTransparency(rs.transparency, charge, gone)
 		)
 
-		-- Cast build-up at the tip during the first half of the eruption, released once.
+		-- Charge at the tip (sparks, core, a tapered thread down to the circle), released once at the end of the first phase.
 		if tip ~= nil then
 			local at = position(tip, d.tipCurrent) or tip
 			gather.CFrame = CFrame.new(at)
 			local flash = swell
-			if erupting and u < 0.5 then
-				Kit.setRate(cast, 0.35 + 0.65 * u * 2)
+			local line = thread
+			local feet = casterRune
+			if not released then
+				Kit.setRate(cast, 0.35 + 0.65 * charge)
 				if flash ~= nil then
 					Core.placeOrb(
 						entry,
 						flash,
 						at,
-						Core.lerp(0.2, spec.core.swell, Layout.easeOutBack(math.min(1, u * 2))),
+						Core.lerp(0.2, spec.core.swell, Layout.easeOutBack(math.min(1, charge * 1.2))),
 						0.3
 					)
+				end
+				if line ~= nil then
+					placeThread(line, at, ground + V3(0, 0.5, 0), 0.3 + 0.7 * charge, now, b.calm)
 				end
 			elseif releasedAt == nil then
 				releasedAt = now
@@ -464,24 +582,40 @@ function SpellFxGround.thorn(b: Kit.Build, d: any)
 					flash.Transparency = 1
 				end
 			end
+			local since: number? = if releasedAt ~= nil then now - releasedAt else nil
+			if line ~= nil and since ~= nil then
+				local k = 1 - math.min(1, since / GroundDefs.thread.fade)
+				placeThread(line, at, ground + V3(0, 0.5, 0), k, now, b.calm)
+			end
+			if feet ~= nil then
+				placeRune(
+					feet,
+					V3(at.X, gy, at.Z),
+					gy,
+					rs.casterDiameter * 0.5 * Core.lerp(0.4, 1, Layout.easeOut(charge)),
+					age * rs.casterSpin * b.motion,
+					GroundDefs.casterTransparency(rs.transparency, charge, since, rs.casterFade)
+				)
+			end
 		end
 
-		-- The green pulse at the centre: flash, shock, flecks, soft shells and ring, ONE shake and ONE colour pulse.
-		if pulseAt == nil then
+		-- The green pulse at the centre at the release: flash, shock, leaves, soft shells and ring, ONE shake, ONE colour pulse.
+		if released and pulseAt == nil then
 			pulseAt = now
 			Kit.emitLate(b, groups.late.erupt, 1, GroundDefs.FLASHES)
 			Kit.screenImpact(b, key, GroundDefs.shake.thorn, GroundDefs.colour.thorn, ground)
 		end
-		pulse.update(now - (pulseAt :: number))
+		if pulseAt ~= nil then
+			pulse.update(now - pulseAt)
+		end
 
-		local ue = if erupting then math.clamp((u - 0.1) / 0.9, 0, 1) else 1
-		local crackK = if erupting then math.clamp(u / 0.4, 0, 1) else 1 - gone
+		local rise = GroundDefs.riseProgress(age, releaseAt, riseWindow)
+		local crackK = if not released then math.clamp(charge / 0.6, 0, 1) else 1 - gone
 		for v, vine in ipairs(vines) do
-			local g = if erupting
-				then Layout.staggered(ue, v, count, 0.5)
-				elseif retreating then 1 - Layout.staggered(u, v, count, 0.4)
-				else 1
-			local hf = if erupting then Layout.easeOutBack(g) elseif retreating then g else 1
+			local g = if retreating
+				then 1 - Layout.staggered(u, v, count, 0.4)
+				else Layout.staggered(rise, v, count, 0.5)
+			local hf = if retreating then g elseif rise < 1 then Layout.easeOutBack(g) else 1
 			local grow = math.min(1, hf)
 			local over = 1 + vs.overshoot * math.max(0, hf - 1) * 5 -- easeOutBack peaks near 1.1: ~+10% length
 			local crumble = if retreating then 1 - g else 0
@@ -525,11 +659,12 @@ function SpellFxGround.thorn(b: Kit.Build, d: any)
 				if f <= 0.02 then
 					part.Transparency = 1
 				else
+					-- a round vine: the cylinder's long axis (X) runs along the segment
 					Core.placeSolid(
 						entry,
 						part,
-						CFrame.lookAt((p0 + p1) / 2, p1),
-						V3(width, width, math.max(0.05, (p1 - p0).Magnitude + width * 0.4)),
+						CFrame.lookAt((p0 + p1) / 2, p1) * CFrame.Angles(0, PI / 2, 0),
+						V3(math.max(0.05, (p1 - p0).Magnitude + width * 0.4), width, width),
 						0.35 * crumble
 					)
 				end
@@ -559,6 +694,7 @@ function SpellFxGround.thorn(b: Kit.Build, d: any)
 					else
 						local dir = side * (if leafIndex % 2 == 0 then 1 else -1)
 						local k = 1 - crumble
+						-- a flat oval leaf (cylinder lying with its axis up), not a plank
 						Core.placeSolid(
 							entry,
 							leaf,
@@ -567,8 +703,9 @@ function SpellFxGround.thorn(b: Kit.Build, d: any)
 									0,
 									vine.angle + 0.6 * dir.Z,
 									0.5 * (if leafIndex % 2 == 0 then 1 else -1)
-								),
-							V3(1.65 * k, 0.09, 0.9 * k),
+								)
+								* FLAT,
+							V3(0.09, 1.65 * k, 0.9 * k),
 							0.05 + 0.5 * crumble
 						)
 					end
