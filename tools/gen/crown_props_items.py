@@ -903,10 +903,213 @@ def make_hay_bales():
                      note="two Box proxies, one per layer (lower 5.7 x 3.6, upper 3.4 x 2.85 studs, 1.7 high each); the grooves and rounded corners are filled")
 
 
+def make_market_table():
+    """6.0 x 3.7 x 2.55 studs: low market table, thick light top on four square corner legs with dark rails, a cream cloth runner laid across it whose ends hang over the front and the back in a point."""
+    rng = random.Random(81)
+    p = CP("market-table", seed=81)
+    c = CP("cloth", seed=82)
+    bb(p, -3.0, 3.0, -1.62, 1.62, 1.85, 2.5, "cp wood light", 0.09, jit(rng, 0.99, 1.02))                                # thick top
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            bb(p, sx * 2.55 - 0.33, sx * 2.55 + 0.33, sy * 1.2 - 0.33, sy * 1.2 + 0.33, 0.0, 1.9, "cp wood", 0.07, jit(rng, 0.96, 1.05))   # corner legs
+        bb(p, sx * 2.55 - 0.13, sx * 2.55 + 0.13, -1.0, 1.0, 1.3, 1.88, "cp wood dark", 0.05)                            # end rails
+    for sy in (-1, 1):
+        bb(p, -2.4, 2.4, sy * 1.2 - 0.13, sy * 1.2 + 0.13, 1.3, 1.88, "cp wood dark", 0.05)                              # long rails
+    # ---- runner: one sheet per hanging end (folds grow downwards) and the flat part on the top
+    x0, w, t = -1.3, 2.05, 0.05
+    us = (0.0, 0.14, 0.28, 0.42, 0.54, 0.68, 0.82, 1.0)
+    zb = (1.42, 1.36, 1.27, 1.0, 0.68, 1.0, 1.32, 1.42)                                                                  # lower edge with the point right of the middle
+    fold = (0.0, 0.05, 0.0, 0.03, 0.12, 0.02, 0.06, 0.0)
+    yo = 1.65
+    for s in (-1, 1):
+        def q(i, k, d):                                                                                                  # k = 0 upper edge, 1 bend, 2 lower edge; d = distance off the table side
+            z = (2.5 + t, 2.4, zb[i])[k]
+            y = (yo - 0.08, yo + 0.0, yo + 0.02 + fold[i])[k]
+            return V((x0 + w * us[i], s * (y + (d if k else 0.0)), z - (0.0 if k or d else t)))
+        for i in range(len(us) - 1):
+            k_ = 0.95 if i % 2 else 1.02
+            for k in (0, 1):
+                n = V((0, s, 0.8 if k == 0 else 0))
+                c.poly([q(i, k, t), q(i + 1, k, t), q(i + 1, k + 1, t), q(i, k + 1, t)], "cp cloth", n, (k_, k_, k_))
+                c.poly([q(i, k, 0), q(i + 1, k, 0), q(i + 1, k + 1, 0), q(i, k + 1, 0)], "cp cloth", -n, (0.85, 0.85, 0.86))
+            c.poly([q(i, 2, 0), q(i + 1, 2, 0), q(i + 1, 2, t), q(i, 2, t)], "cp cloth", V((0, 0, -1)), (0.9, 0.9, 0.9))
+        for i, sx in ((0, -1), (len(us) - 1, 1)):
+            for k in (0, 1):
+                c.poly([q(i, k, 0), q(i, k + 1, 0), q(i, k + 1, t), q(i, k, t)], "cp cloth", V((sx, 0, 0)), (0.93, 0.93, 0.93))
+    ye = yo - 0.08
+    c.poly([V((x0, -ye, 2.5 + t)), V((x0 + w, -ye, 2.5 + t)), V((x0 + w, ye, 2.5 + t)), V((x0, ye, 2.5 + t))], "cp cloth", V((0, 0, 1)))
+    for x, sx in ((x0, -1), (x0 + w, 1)):
+        c.poly([V((x, -ye, 2.5)), V((x, ye, 2.5)), V((x, ye, 2.5 + t)), V((x, -ye, 2.5 + t))], "cp cloth", V((sx, 0, 0)), (0.93, 0.93, 0.93))
+    col = [("top", (6.0, 3.24, 0.65), (0, 0, 2.175))] + [(f"leg {i}", (0.66, 0.66, 1.85), (sx * 2.55, sy * 1.2, 0.925)) for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)))]
+    return [p, c], dict(col=col, note="Box per body part: the top (6 x 3.24 x 0.65) and four leg boxes (0.66 x 0.66 x 1.85); rails and cloth do not collide")
+
+
+def rope(p, path, r, cell, twist=17.0, sides=9):
+    """Twisted rope of radius r along a 3D path (never vertical): three strands as lobes that wind along the path, darker in the grooves, both ends capped."""
+    path = [V(q) for q in path]
+    n, rings = len(path), []
+    for i, c in enumerate(path):
+        t = (path[min(i + 1, n - 1)] - path[max(i - 1, 0)]).normalized()
+        a = t.cross(V((0, 0, 1))).normalized()
+        b = a.cross(t)
+        ring = []
+        for k in range(sides):
+            f = 2 * math.pi * k / sides + math.radians(twist * i)                                                         # the ring turns with the path: grooves are clean spirals
+            lobe = 0 if k % 3 == 0 else 1                                                                                 # every third point lies in a groove
+            ring.append((c + (a * math.cos(f) + b * math.sin(f)) * r * (0.8 + 0.2 * lobe), lobe))
+        rings.append(ring)
+    ids = [[p.vert(v, tuple((0.7 + 0.33 * l) * w for w in (1, 0.99, 0.97))) for v, l in ring] for ring in rings]           # shared vertices: smooth shading, the strands wind around
+    for i in range(n - 1):
+        for k in range(sides):
+            j = (k + 1) % sides
+            p.face((ids[i][j], ids[i][k], ids[i + 1][k], ids[i + 1][j]), cell, [(0.5, 0.5)] * 4)
+    p.poly([v for v, _l in rings[0]], cell, path[0] - path[1], (0.8, 0.76, 0.7))
+    p.poly([v for v, _l in rings[-1]], cell, path[-1] - path[-2], (0.8, 0.76, 0.7))
+
+
+def make_rope():
+    """2.9 x 2.9 x 1.2 studs: coil of thick twisted rope, three loose loops on top of each other, the inner end turned into the middle, the outer end comes out on the right and lies across the front with its cut end."""
+    p = CP("rope-coil", seed=83)
+    e = CP("rope-end", seed=84)
+    r = 0.21
+    keys = [(0.0, 0.0, 0.0, 1.22, r), (0.7, 0.0, 0.0, 1.22, r), (1.05, 0.0, 0.0, 1.0, 0.58), (1.7, 0.1, 0.02, 1.0, 0.6), (2.05, 0.02, 0.0, 1.12, 0.96), (2.75, -0.08, 0.0, 1.12, 0.985),
+            (3.1, 0.0, 0.0, 0.74, 0.85), (3.6, 0.0, 0.0, 0.7, 0.66)]                                                      # turns, centre x, y, loop radius, height
+
+    def at(t):
+        for (t0, *a), (t1, *b) in zip(keys, keys[1:]):
+            if t <= t1 + 1e-9:
+                f = (t - t0) / (t1 - t0)
+                f = f * f * (3 - 2 * f)
+                x, y, R, z = [u + (v - u) * f for u, v in zip(a, b)]
+                g = math.radians(60 + 360 * t)
+                return (x + R * math.cos(g), y + R * math.sin(g), z)
+    rope(p, [at(3.6 * i / 126) for i in range(127)], r, "cp rope light")
+    end = []
+    for i in range(27):
+        f = i / 26
+        g = math.radians(40 - 114 * f)
+        R = 1.0 + 0.24 * min(1.0, f * 2.0)
+        end.append((R * math.cos(g), R * math.sin(g), 0.6 - 0.03 * f))
+    rope(e, end, r * 0.95, "cp rope light")
+    low = min(v.z for v in p.co)                                                                                         # the lobes do not reach the full radius: set the coil down on z = 0
+    for q in (p, e):
+        q.co = [v - V((0, 0, low)) for v in q.co]
+    pts = [(1.43 * math.cos(math.pi * k / 6), 1.43 * math.sin(math.pi * k / 6), z) for z in (0.0, 1.19) for k in range(12)]
+    return [p, e], dict(hull=[("coil", pts)], note="one 12-gon Hull around the coil (radius 1.43, 1.19 high); the hole in the middle is filled")
+
+
+WALL_WAIVE = "origin off ground centre"      # wall and hanging props: the pivot sits on the back face, not in the middle of the footprint (DEF.PIVOTS)
+
+
+def make_wall_lantern():
+    """1.55 x 3.8 x 4.4 studs: wooden wall post on two pegs, a round metal arm away from the wall with a ball end and a curved brace, a square flared lantern hanging from it. Pivot on the wall (y = 0).
+    Meshes: wall-lantern (wood, metal and the orange rims of the panes) and lantern-glow (Neon core of each pane)."""
+    p = CP("wall-lantern", seed=85)
+    g = CP("lantern-glow", glow="lantern", seed=86)
+    out = Rz(-90)                                                                                                        # local +x = away from the wall (-Y)
+    lx = 2.98                                                                                                            # lantern axis
+    with p.at(out):
+        bb(p, 0.14, 0.72, -0.28, 0.28, 0.75, 4.12, "cp wood", 0.13)                                                      # wall post
+        bb(p, 0.1, 0.76, -0.32, 0.32, 3.98, 4.4, "cp wood light", 0.15)                                                  # its rounded head
+        for z in (1.1, 3.7):
+            rev(p, [(0, 0), (0.2, 0), (0.2, 0.3), (0, 0.3)], 12, "cp lamp", m=Tr(0, 0, z) @ Ry(90))                       # pegs into the wall
+            for s in (-1, 1):
+                blob(p, 0.45, s * 0.28, z, 0.17, 0.1, 0.17, "cp wood light" if z < 2 else "cp lamp light", 10, 6)          # bolt heads on both sides
+        rev(p, [(0.17, 0.5), (0.17, 3.1)], 12, "cp lamp light", m=Tr(0, 0, 3.7) @ Ry(90))                                    # arm
+        for a in (0.78, 2.7):
+            rev(p, [(0.16, a), (0.23, a), (0.23, a + 0.13), (0.16, a + 0.13)], 12, "cp lamp", m=Tr(0, 0, 3.7) @ Ry(90))    # collars
+        blob(p, 3.14, 0, 3.7, 0.27, 0.27, 0.27, "cp lamp light", 14, 8)                                                   # ball end
+        tube(p, round_path([(0.72, 1.85), (0.98, 3.0), (1.95, 3.66)], [0, 0.95, 0], 8), 0.11, "cp lamp warm", 8)          # curved brace
+        blob(p, 0.84, 0, 1.86, 0.17, 0.17, 0.2, "cp wood", 10, 6)                                                        # brace foot
+        rev(p, [(0.07, 2.62), (0.07, 3.45)], 8, "cp lamp", m=Tr(lx, 0, 0))                                                # hanger
+        blob(p, lx, 0, 3.18, 0.14, 0.14, 0.12, "cp lamp light", 10, 6)
+        blob(p, lx, 0, 2.86, 0.19, 0.19, 0.15, "cp lamp light", 10, 6)
+
+    def sq(h, z):
+        return [V((sx * h, sy * h, z)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    with p.at(out @ Tr(lx, 0, 0)):
+        prof = [(0.7, 1.98), (0.77, 2.03), (0.77, 2.13), (0.7, 2.2), (0.15, 2.74)]                                       # hipped roof
+        rs = [sq(*q) for q in prof]
+        p.poly(rs[0], "cp lamp", V((0, 0, -1)))
+        p.poly(rs[-1], "cp lamp light", V((0, 0, 1)))
+        for k, (a, b) in enumerate(zip(rs, rs[1:])):
+            for i in range(4):
+                j = (i + 1) % 4
+                m = (a[i] + a[j]) / 2
+                p.poly([a[i], a[j], b[j], b[i]], "cp lamp light" if k == 3 else "cp lamp", V((m.x, m.y, -0.3 if k == 0 else 0.4)))
+        r0, r1, z0, z1 = 0.47, 0.6, 0.56, 2.0                                                                            # flared body, wider at the top
+        bb(p, -0.57, 0.57, -0.57, 0.57, 0.4, 0.58, "cp lamp warm", 0.06)                                                 # tray
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                p.sweep([(sx * r0, sy * r0, z0 - 0.04), (sx * r1, sy * r1, z1)], 0.14, 0.14, "cp lamp warm", chamfer=0.2)
+        blob(p, 0, 0, 0.27, 0.16, 0.16, 0.16, "cp lamp light", 10, 6)                                                    # finial
+        rev(p, [(0, 0.0), (0.08, 0.05), (0.1, 0.18)], 8, "cp lamp")
+        for i in range(4):                                                                                               # panes: two orange rims (vertex colour) step out to a Neon core
+            rot = Rz(90 * i)
+
+            def pt(u, v, d):
+                h = r0 + (r1 - r0) * v
+                return V((u * h, -h - d, z0 + (z1 - z0) * v))
+            frames = [[pt(*c_) for c_ in ((-m, lo, d), (m, lo, d), (m, hi, d), (-m, hi, d))] for m, lo, hi, d in ((1.0, 0.0, 1.0, -0.06), (0.74, 0.12, 0.88, -0.02), (0.5, 0.24, 0.76, 0.03))]
+            with p.at(rot):
+                for a, b, cell in ((frames[0], frames[1], "cp fire"), (frames[1], frames[2], "cp ember hot")):
+                    for k in range(4):
+                        j = (k + 1) % 4
+                        p.poly([a[k], a[j], b[j], b[k]], cell, V((0, -1, 0)))
+            with g.at(out @ Tr(lx, 0, 0) @ rot):
+                g.poly(frames[2], "sky", V((0, -1, 0)))
+    return [p, g], dict(waive=WALL_WAIVE, col=[("post", (0.72, 0.81, 3.65), (0, -0.405, 2.575)), ("arm", (0.62, 2.7, 0.62), (0, -2.12, 3.7)), ("lamp", (1.54, 1.54, 2.75), (0, -lx, 1.375))],
+                        note="three Box proxies: wall post (0.72 x 0.81 x 3.65), arm (0.62 x 2.7 x 0.62) and lantern (1.54 x 1.54 x 2.75); the brace does not collide; the mesh lantern-glow is Neon only, a light source has to be added in Studio")
+
+
+def make_banner():
+    """5.5 x 0.9 x 6.5 studs: Crownguard wall banner. Round wooden rod on a wooden wall batten at the left, a blue pointed cloth with a gold border, a light sleeve around the rod and a golden lion head. Pivot on the wall (y = 0)."""
+    p = CP("banner", seed=87)
+    c = CP("banner-cloth", seed=88)
+    zr, yr = 6.11, -0.5                                                                                                  # rod axis
+    bb(p, -2.3, -1.56, -0.42, 0.0, 0.12, 6.2, "cp wood dark", 0.09)                                                      # wall batten behind the cloth edge
+    bb(p, 1.2, 1.7, -0.42, 0.0, 5.9, 6.3, "cp wood dark", 0.08)                                                          # short wall block at the right end of the rod
+    with p.at(Tr(0, yr, zr)):
+        tube(p, [(-2.4, 0), (2.4, 0)], 0.3, "cp wood", 14)
+        for s in (-1, 1):
+            blob(p, s * 2.4, 0, 0, 0.36, 0.37, 0.37, "cp wood light", 14, 8)                                              # rounded ends
+    x0, x1, zt, zc, b = -1.6, 2.0, 6.05, 1.8, 0.34
+    xm = (x0 + x1) / 2
+    for a, d, cell, r in ((x0, x0 + 0.42, "cp gold", 0.385), (x0 + 0.42, x1 - 0.42, "cp banner sleeve", 0.365), (x1 - 0.42, x1, "cp gold", 0.385)):
+        rev(c, [(0.28, a), (r, a), (r, d), (0.28, d)], 16, cell, m=Tr(0, yr, zr) @ Ry(90))                                # sleeve and gold loops
+    c.extrude([(x0, zc), (xm, 0.0), (x1, zc), (x1, zt), (x0, zt)], -0.6, -0.46, "cp gold")                              # gold border
+    dz = b * math.hypot(zc, xm - x0) / (xm - x0)                                                                          # vertical offset that keeps the slanted border as wide as the straight one
+    slope = zc / (xm - x0)
+    zi = zc + dz - b * slope
+    c.extrude([(x0 + b, zi), (xm, dz), (x1 - b, zi), (x1 - b, zt), (x0 + b, zt)], -0.645, -0.59, "cp banner blue", skip=("+y",))
+    # ---- lion head: ragged mane with a pointed beard, raised face, brown eyes, nose and mouth
+    with c.at(Tr(xm, 0, 3.55)):
+        mane = []
+        for i in range(48):
+            f = 2 * math.pi * i / 48
+            r = 1.0 + 0.13 * (1 - abs(math.sin(6 * f)))
+            mane.append((r * math.cos(f), r * 1.12 * math.sin(f)))
+        for k in range(48):                                                                                              # fan: the outline is not convex
+            j = (k + 1) % 48
+            a, d = mane[k], mane[j]
+            c.poly([V((0, -0.72, 0)), V((a[0], -0.7, a[1])), V((d[0], -0.7, d[1]))], "cp gold bright", V((0, -1, 0)), (1.0, 0.86, 0.72))
+            c.poly([V((a[0], -0.7, a[1])), V((d[0], -0.7, d[1])), V((d[0], -0.64, d[1])), V((a[0], -0.64, a[1]))], "cp gold", V((a[0] + d[0], 0, a[1] + d[1])), (0.86, 0.8, 0.75))
+        c.extrude([(-0.42, -0.95), (0.0, -1.55), (0.42, -0.95)], -0.7, -0.64, "cp gold", skip=("+y",))                    # beard tip
+        face = [(-0.74, 0.5), (-0.62, -0.25), (-0.36, -0.72), (0.0, -1.0), (0.36, -0.72), (0.62, -0.25), (0.74, 0.5), (0.4, 0.78), (0.0, 0.86), (-0.4, 0.78)]
+        c.extrude([(x * 1.08, z * 1.05) for x, z in face], -0.77, -0.7, "cp gold bright", (1.0, 0.95, 0.95), skip=("+y",))
+        for s in (-1, 1):
+            c.extrude([(s * 0.3, 0.2), (s * 0.42, 0.31), (s * 0.56, 0.3), (s * 0.54, 0.12), (s * 0.4, 0.07)], -0.795, -0.765, "cp wood deep", skip=("+y",))      # eyes
+            c.extrude([(0.0, -0.44), (s * 0.05, -0.5), (s * 0.34, -0.66), (s * 0.3, -0.74), (0.0, -0.56)], -0.79, -0.765, "cp wood deep", skip=("+y",))   # mouth
+        c.extrude([(-0.2, -0.16), (0.2, -0.16), (0.07, -0.4), (-0.07, -0.4)], -0.81, -0.765, "cp wood deep", skip=("+y",))                       # nose
+    return [p, c], dict(waive=WALL_WAIVE, col=[("banner", (5.5, 0.9, 6.5), (0, -0.45, 3.25))],
+                        note="one thin Box around rod, batten and cloth (5.5 x 0.9 x 6.5); hangs on a wall, the cloth is rigid and does not move")
+
+
 BUILDERS = {"bed": make_bed, "table": make_table, "chair": make_chair, "fireplace": make_fireplace, "barrel": make_barrel,
             "market-stall": make_market_stall, "well": make_well,
             "handcart": make_handcart, "street-lantern": make_street_lantern, "crate-stack": make_crate_stack, "goods-crate": make_goods_crate, "grain-sack": make_grain_sack,
             "shelf": make_shelf, "bookcase": make_bookcase, "barrel-rack": make_barrel_rack, "bench": make_bench,
             "oven": make_oven,
             "workbench": make_workbench, "tool-set": make_tool_set, "bucket": make_bucket,
-            "signpost": make_signpost, "shop-sign": make_shop_sign, "notice-board": make_notice_board, "hay-bales": make_hay_bales}
+            "signpost": make_signpost, "shop-sign": make_shop_sign, "notice-board": make_notice_board, "hay-bales": make_hay_bales,
+            "market-table": make_market_table, "rope": make_rope, "wall-lantern": make_wall_lantern, "banner": make_banner}

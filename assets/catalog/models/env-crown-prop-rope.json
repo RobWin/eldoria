@@ -1,0 +1,30 @@
+{
+  "id": "env-crown-prop-rope",
+  "summary": "Crown rope coil: three loose loops of thick golden-tan twisted rope on top of each other around an open middle, the inner end turned inwards and the outer end coming out on the right and lying across the front.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "coil",
+    "crown",
+    "outdoor",
+    "prop",
+    "rope",
+    "storage",
+    "toy",
+    "village",
+    "well"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground or floor, also beside a well or a cart",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0.5,
+    "goesWith": [
+      "env-crown-prop-bucket",
+      "env-crown-prop-barrel"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-rope.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the last geometry change. Differs from the sheet: the three-strand twist is more prominent than drawn, the hole in the middle is partly filled by the inner loop, edges are faceted, duller yellow in the neutral render light; the rear with the cut inner start of the bottom loop is assumed."
+}

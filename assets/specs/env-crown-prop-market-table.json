@@ -1,0 +1,142 @@
+{
+  "id": "env-crown-prop-market-table",
+  "category": "environment",
+  "description": "Crown market table: low warm-wood table with a thick light top on four square corner legs and dark rails, a cream cloth runner laid across it whose folded ends hang over the front and the back in a point.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
+  "dimensions": [
+    6.0,
+    3.68,
+    2.55
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the footprint on the floor (x = y = 0, z = 0 is the lowest point); front = -Y in Blender (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF): long side, the pointed cloth end hangs left of the middle; the rear has the same cloth end; static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "market-table",
+      "role": "prop",
+      "triangles": 396,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        6.0,
+        3.24,
+        2.5
+      ]
+    },
+    {
+      "name": "cloth",
+      "role": "prop",
+      "triangles": 162,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        2.05,
+        3.68,
+        1.87
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-prop-market-table-collision.glb",
+    "proxies": [
+      {
+        "name": "COL top",
+        "module": "market-table",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL leg 0",
+        "module": "market-table",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL leg 1",
+        "module": "market-table",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL leg 2",
+        "module": "market-table",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL leg 3",
+        "module": "market-table",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "Box per body part: the top (6 x 3.24 x 0.65) and four leg boxes (0.66 x 0.66 x 1.85); rails and cloth do not collide"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-prop-market-table.blend",
+  "generator": "tools/gen/crown_props.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - built, not uploaded, not placed; no approval of the design is recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.",
+  "subcategory": "prop",
+  "realm": "human",
+  "targetSizeStuds": [
+    6.0,
+    3.7,
+    2.55
+  ],
+  "colour": {
+    "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "cp cloth",
+      "cp wood",
+      "cp wood dark",
+      "cp wood light"
+    ],
+    "studioStatus": "built, not uploaded, not placed; never opened in Studio (import colour and collision proxies untested)"
+  },
+  "exportVertexColor": true,
+  "group": "props",
+  "reviewStatus": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)"
+}

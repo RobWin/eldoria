@@ -42,6 +42,8 @@ PROPS_PAL = {
     # village signs, notice board and hay bales (sheet row "Stadt-Dekoration & Kleinteile"): bright yellow straw with a darker groove tone, cream notes, dark sign board, beer and foam
     "cp straw": "#FFC622", "cp straw light": "#FFDA3C", "cp straw dark": "#DB9416",
     "cp paper": "#FFEFD2", "cp paper dark": "#F5DDB4", "cp sign board": "#5B4538", "cp foam": "#FFF0D8", "cp beer": "#EF9020", "cp beer dark": "#D1701A",
+    # market table cloth, rope coil, banner
+    "cp cloth": "#FFEFE4", "cp rope light": "#FFC066", "cp banner blue": "#1F45A8", "cp banner sleeve": "#8F98CC",
 }
 
 for _k, _h in PROPS_PAL.items():
