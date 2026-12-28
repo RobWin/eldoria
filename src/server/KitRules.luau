@@ -190,7 +190,7 @@ function KitRules.plan(manifest: any, choice: any): any
 			add(colourway(option, choice.outfit), name)
 		end
 	end
-	add(outfit.meshes)
+	add(outfit.meshes, "outfit")
 	for _, name in { "legs", "shins", "footwear" } do
 		local option = chosen(name)
 		if option then

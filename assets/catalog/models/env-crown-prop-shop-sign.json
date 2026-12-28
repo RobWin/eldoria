@@ -1,0 +1,33 @@
+{
+  "id": "env-crown-prop-shop-sign",
+  "summary": "Crown shop sign: free-standing frame of two warm-wood posts with a top crossbar and foot cross pieces, a dark sign board hanging from two iron straps and a relief beer mug with cream foam and a handle on it.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "outdoor",
+    "prop",
+    "shop",
+    "sign",
+    "street",
+    "tavern",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground in front of an inn or shop, street side",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-crown-prop-market-stall",
+      "env-crown-prop-street-lantern"
+    ],
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-shop-sign.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened. The sheet draws it free-standing on two posts (not wall-bracketed). Differs from the sheet: faceted foam blobs instead of a soft bubbly head, the mug is a flat-shaded cylinder with a D handle, the hanging irons are plain straps, the posts end in chamfered points and the foot cross pieces are blocks. Decoration only."
+}

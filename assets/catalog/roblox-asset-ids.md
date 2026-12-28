@@ -219,7 +219,7 @@ Human modular parts (uploaded 2026-12-26; the look choice of Human players, load
 
 Studio: `LoadAsset` showed all meshes of both. Not placed, not walk-tested; the figures in the game are UNVERIFIED.
 
-Bandit modular parts (2026-12-26; the figures of `Bandit` enemies and the Bandit Captain, loaded by `FigureLibrary.ENEMY_KITS`; own work,
+Bandit modular parts (2026-12-26; no longer loaded since 2026-12-28: `Bandit` enemies and the Bandit Captain wear the Robelior human kit; own work,
 `tools/gen/characters/export_bandit_kit.py`, local export `assets/export/bandit-kit-v1/kit_bandit.glb`; `src/server/KitManifestBandit.luau`):
 
 | Upload | Type | Asset id | Moderation | SHA-256 |
@@ -438,20 +438,22 @@ Same pipeline and approval, new shapes for seven species. These replace their te
 
 ## Race selection preview figure (2026-12-27)
 
-Comic-style Human figure shown only as the Human preview and portrait on the race selection screen (the in-game
-character and the other races are unchanged). Source `robelior_figure_human_m-v2-20261227.glb`, uploaded 2026-12-27 by
-the owner's account (creator userId 12232298137). Published by `src/server/PreviewFigurePublisher.luau`, rules in
+Comic-style Human figure shown only as the Human preview and portrait on the race selection screen (the other races are
+unchanged; the in-game male Human wears the Robelior modular kit since PR 470, a different set of assets). Current: v4,
+source `robelior_figure_human_m-v4-20261227.glb`, creator user Rbrtwnklr (userId 12232298137). v2 (source
+`robelior_figure_human_m-v2-20261227.glb`, uploaded 2026-12-27) is superseded and no longer referenced in `src`. Published by `src/server/PreviewFigurePublisher.luau`, rules in
 `src/shared/Eldoria/PreviewFigures.luau`.
 
 | Upload | Type | Asset id | Moderation |
 |---|---|---|---|
+| `robelior_figure_human_m v4` (name "RobelioR human figure v4", 16 MeshParts: 15 R15-named plus `Head__2`, grey MeshParts without TextureID, imported at 0.28 scale, 1.786 studs imported = 6.38 after factor 1/0.28) | Model | 74985343308308 | Not recorded |
 | `robelior_figure_human_m v2` (15 R15-named MeshParts, vertex colours, imported at 0.28 scale) | Model | 138255623344970 | Approved |
 
-Studio: `LoadAsset` and part names checked on 2026-12-27. The look on the selection screen is UNVERIFIED.
+Studio: v4 `LoadAsset` probe in a local disposable place on 2026-12-28 (name, creator, 16 MeshParts, imported height). v2 `LoadAsset` and part names checked on 2026-12-27. The look on the selection screen is UNVERIFIED.
 
 ## Robelior human kit (male, modular)
 
-Two asset generations. `FigureLibrary` (`ROBELIOR_BASE_ASSET_ID`, `ROBELIOR_KNIGHT_ASSET_ID`) loads the v4 pair; the male Human wears them, falling back to `kit_human_m`.
+Two asset generations. `FigureLibrary` (`ROBELIOR_BASE_ASSET_ID`, `ROBELIOR_KNIGHT_ASSET_ID`) loads the v4 pair; the male Human wears them, falling back to `kit_human_m`. `Bandit` enemies and the Bandit Captain wear the same loaded kit with a dark brown outfit tint, falling back to the `CreatureFactory` figure.
 
 | Upload | Type | Asset id | Moderation | sha256 | Status |
 |---|---|---|---|---|---|

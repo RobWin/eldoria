@@ -804,9 +804,109 @@ def make_bucket():
     return [p], dict(hull=[("body", pts)], note="one 12-gon Hull (radius 0.98 at the foot, 1.2 at the top, 2.44 high); the opening is not carved out")
 
 
+def make_signpost():
+    """3.9 x 0.87 x 6.4 studs: thick square post with a rounded top, an upper arrow board pointing to +X and a shorter lower board with rounded ends, nail heads."""
+    p = CP("signpost", seed=71)
+    bb(p, -0.3, 0.3, -0.3, 0.3, 0, 6.4, "cp wood dark", 0.22, (1.0, 0.99, 0.98))                                          # post, big chamfers read as rounded
+    cut = 0.2
+    arrow = [(-1.95 + cut, 4.3), (1.4, 4.3), (1.95, 4.9), (1.4, 5.5), (-1.95 + cut, 5.5), (-1.95, 5.5 - cut), (-1.95, 4.3 + cut)]
+    p.extrude(arrow, -0.52, -0.16, "cp wood light", (1, 1, 1))                                                          # upper arrow board in front of the post
+    bb(p, -1.95, 1.25, -0.5, -0.14, 3.05, 4.0, "cp wood", 0.17, (1.02, 1.0, 0.99))                                      # lower board, rounded ends
+    for x, z, y in ((-1.45, 4.9, -0.52), (0.95, 4.9, -0.52), (-1.45, 3.52, -0.5), (0.7, 3.52, -0.5)):
+        bb(p, x - 0.12, x + 0.12, y - 0.05, y + 0.02, z - 0.12, z + 0.12, "cp iron", 0.05)                              # nail heads
+    return [p], dict(col=[("post", (0.6, 0.6, 6.4), (0, 0, 3.2)), ("boards", (3.9, 0.4, 2.45), (0, -0.33, 4.28))],
+                     note="Box post (0.6 x 0.6 x 6.4) and one Box for both boards (3.9 x 0.4 x 2.45, the gap between them is filled)")
+
+
+def make_shop_sign():
+    """5.0 x 0.7 x 5.3 studs: free-standing frame of two posts with a top crossbar and small foot crossbars, a dark sign board hanging from two iron loops, a relief beer mug with foam."""
+    p = CP("shop-sign", seed=72)
+    for sx in (-1, 1):
+        x = sx * 2.05
+        bb(p, x - 0.27, x + 0.27, -0.27, 0.27, 0, 5.3, "cp wood", 0.2, jit(random.Random(5 + sx), 0.97, 1.03))              # posts
+        bb(p, x - 0.45, x + 0.45, -0.3, 0.3, 0.5, 1.0, "cp wood light", 0.14)                                              # foot cross piece (the post passes through)
+    bb(p, -2.4, 2.4, -0.25, 0.25, 4.55, 5.05, "cp wood light", 0.17)                                                      # top crossbar, sticks out past the posts
+    bb(p, -1.75, 1.75, -0.1, 0.12, 1.15, 4.1, "cp sign board", 0.12, (1.0, 0.98, 0.97))                                   # hanging board
+    bb(p, -1.8, 1.8, -0.14, 0.14, 1.05, 1.3, "cp wood dark", 0.08)                                                        # board bottom rail
+    for x in (-1.05, 1.05):
+        bb(p, x - 0.09, x + 0.09, -0.07, 0.07, 4.1, 4.56, "cp iron", 0.04)                                                # iron strap from the bar to the board
+    my = -0.22                                                                                                             # mug front plane: the board front face
+    with p.at(Tr(-0.15, my, 0)):
+        rev(p, [(0.0, 1.55), (0.8, 1.55), (0.86, 3.0), (0.0, 3.0)], 18, "cp beer", tints=[(1, 1, 1), (0.93, 0.93, 0.92), (1.05, 1.04, 1.02), (0.97, 0.96, 0.95)], sy=0.32)
+        rev(p, [(0.0, 3.0), (0.86, 3.0), (0.9, 3.12), (0.0, 3.12)], 18, "cp foam", sy=0.32)                                # glass rim
+        for cx, cz, r in ((-0.5, 3.3, 0.42), (0.0, 3.45, 0.5), (0.5, 3.3, 0.42), (0.2, 3.25, 0.4)):
+            blob(p, cx, 0.0, cz, r, r * 0.4, r * 0.8, "cp foam", 10, 5)                                                    # foam
+        tube(p, round_path([(0.82, 2.8), (1.55, 2.8), (1.55, 1.95), (0.82, 1.95)], [0, 0.4, 0.4, 0], 5), 0.17, "cp beer dark", 6)   # D handle
+    return [p], dict(col=[("post-left", (0.9, 0.6, 5.3), (-2.05, 0, 2.65)), ("post-right", (0.9, 0.6, 5.3), (2.05, 0, 2.65)), ("board", (3.6, 0.3, 3.0), (0, 0, 2.6))],
+                     note="two Box posts (0.9 x 0.6 x 5.3 with the foot cross pieces) and a Box for the hanging board; the passage between the posts is open below the board")
+
+
+def make_notice_board():
+    """6.3 x 0.9 x 5.0 studs: two thick posts with a log-like gable roof (rounded ends), a brown board with a bottom ledge and eight cream notes pinned on it."""
+    p = CP("notice-board", seed=73)
+    for sx in (-1, 1):
+        bb(p, sx * 2.75 - 0.3, sx * 2.75 + 0.3, -0.4, 0.4, 0, 4.0, "cp wood", 0.2, jit(random.Random(8 + sx), 0.97, 1.02))
+    p.extrude([(-2.45, 0.95), (2.45, 0.95), (2.45, 3.95), (0, 4.5), (-2.45, 3.95)], -0.05, 0.3, "cp wood dark", (1, 1, 1))     # board with a gable top
+    bb(p, -2.45, 2.45, -0.5, 0.25, 0.85, 1.4, "cp wood light", 0.16)                                                          # ledge
+    bb(p, -2.45, 2.45, -0.1, 0.25, 3.55, 3.9, "cp wood", 0.12)                                                                # inner top rail
+    bb(p, -2.45, -2.1, -0.1, 0.25, 1.3, 3.6, "cp wood", 0.1)                                                                  # inner side rails
+    bb(p, 2.1, 2.45, -0.1, 0.25, 1.3, 3.6, "cp wood", 0.1)
+    path = round_path([(-2.75, 3.75), (0.0, 4.7), (2.75, 3.75)], [0, 1.0, 0], 8)
+    with p.at(Tr(0, 0.0, 0)):
+        tube(p, path, 0.32, "cp wood light", 10)                                                                           # gable roof logs (rounded ends)
+    notes = [(-1.55, 2.95, 0.95, 1.1, -4), (-0.4, 3.1, 0.7, 0.55, 6), (0.75, 2.95, 0.85, 1.15, -3), (1.9, 3.0, 0.8, 0.9, 5),
+             (-1.5, 1.85, 1.05, 1.0, 3), (-0.35, 2.05, 0.9, 1.5, -2), (0.85, 1.8, 0.85, 1.05, 4), (1.65, 1.95, 0.85, 1.3, -5)]
+    rng = random.Random(3)
+    for i, (cx, cz, w, h, a) in enumerate(notes):
+        with p.at(Tr(cx, 0, cz) @ Ry(a)):
+            bb(p, -w / 2, w / 2, -0.19 - 0.012 * i, -0.06, -h / 2, h / 2, "cp paper" if i % 3 else "cp paper dark", 0.04, jit(rng, 0.94, 1.04))
+        with p.at(Tr(cx, 0, cz + h * 0.4) @ Ry(a)):
+            bb(p, -0.08, 0.08, -0.25 - 0.012 * i, -0.17 - 0.012 * i, -0.08, 0.08, "cp fruit red" if i % 2 else "cp iron", 0.03)       # pin
+    return [p], dict(col=[("post-left", (0.6, 0.8, 4.0), (-2.75, 0, 2.0)), ("post-right", (0.6, 0.8, 4.0), (2.75, 0, 2.0)), ("board", (5.0, 0.4, 3.6), (0, 0.05, 2.7))],
+                     note="two Box posts and one Box for the board and notes (5.0 x 0.4 x 3.6); the roof logs are not boxed; decoration only, no quest function")
+
+
+def soft_block(p, lo, hi, cell, r, tint=(1, 1, 1), top=None):
+    """Box lo..hi with rounded edges and corners: 3 x 3 quads per side whose outer rows lie on a radius r (108 triangles)."""
+    inner = [(a + r, b - r) for a, b in zip(lo, hi)]
+    for k in range(3):
+        u, v = [j for j in range(3) if j != k]
+        for s in (-1, 1):
+            def pt(i, j):
+                d, q = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
+                d[k], d[u], d[v] = s, (-1, 0, 0, 1)[i], (-1, 0, 0, 1)[j]
+                q[k], q[u], q[v] = inner[k][s > 0], inner[u][i > 1], inner[v][j > 1]
+                return V(q) + V(d).normalized() * r
+            for i in range(3):
+                for j in range(3):
+                    n = [0.0, 0.0, 0.0]
+                    n[k], n[u], n[v] = s, (i - 1) * 0.5, (j - 1) * 0.5
+                    p.poly([pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)], top if top and k == 2 and s > 0 else cell, V(n), tint)
+
+
+def make_hay_bales():
+    """5.7 x 3.6 x 3.4 studs: two layers of squarish bright yellow bales, two large ones below and two smaller ones on top; the bindings are shallow grooves in the same hue."""
+    p = CP("hay-bales", seed=74)
+    rng = random.Random(11)
+    gap, sink = 0.1, 0.13                                                                       # groove width at its bottom, groove depth
+    # x0, x1, y0, y1, z0, z1, parts in x, parts in y (a groove runs around the bale between two parts)
+    for x0, x1, y0, y1, z0, z1, nx, ny in ((-2.85, 0.01, -1.8, 1.74, 0.0, 1.7, 2, 2), (-0.01, 2.85, -1.72, 1.8, 0.0, 1.68, 2, 2),
+                                           (-1.5, 0.21, -1.3, 1.45, 1.67, 3.35, 1, 2), (0.19, 1.9, -1.2, 1.55, 1.67, 3.4, 1, 2)):
+        t = jit(rng, 0.98, 1.0)
+        bb(p, x0 + sink, x1 - sink, y0 + sink, y1 - sink, z0 + sink, z1 - sink, "cp straw dark", 0.1, t)                     # core: only its strips in the grooves are visible
+        wx, wy = (x1 - x0 - gap * (nx - 1)) / nx, (y1 - y0 - gap * (ny - 1)) / ny
+        for i in range(nx):
+            for j in range(ny):
+                a, b = x0 + i * (wx + gap), y0 + j * (wy + gap)
+                soft_block(p, (a, b, z0), (a + wx, b + wy, z1), "cp straw", 0.2, t, top="cp straw light")
+    return [p], dict(col=[("lower-layer", (5.7, 3.6, 1.7), (0, 0, 0.85)), ("upper-layer", (3.4, 2.85, 1.7), (0.2, 0.125, 2.55))],
+                     note="two Box proxies, one per layer (lower 5.7 x 3.6, upper 3.4 x 2.85 studs, 1.7 high each); the grooves and rounded corners are filled")
+
+
 BUILDERS = {"bed": make_bed, "table": make_table, "chair": make_chair, "fireplace": make_fireplace, "barrel": make_barrel,
             "market-stall": make_market_stall, "well": make_well,
             "handcart": make_handcart, "street-lantern": make_street_lantern, "crate-stack": make_crate_stack, "goods-crate": make_goods_crate, "grain-sack": make_grain_sack,
             "shelf": make_shelf, "bookcase": make_bookcase, "barrel-rack": make_barrel_rack, "bench": make_bench,
             "oven": make_oven,
-            "workbench": make_workbench, "tool-set": make_tool_set, "bucket": make_bucket}
+            "workbench": make_workbench, "tool-set": make_tool_set, "bucket": make_bucket,
+            "signpost": make_signpost, "shop-sign": make_shop_sign, "notice-board": make_notice_board, "hay-bales": make_hay_bales}

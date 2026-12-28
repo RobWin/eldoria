@@ -31,11 +31,23 @@ export type Tracker = {
 
 local FirstSuccessRules = {}
 
--- Localisation keys (Loc) of the objective line per state; done has the banner instead.
+-- Steps the client sees (attribute EldoriaMissionStep): guard and chest are the states above; after the loot the step
+-- is "exit" (the Lantern Bridge stands) or "exit_far" (no free spot for it: the normal extraction points).
+-- Localisation keys (Loc) of the objective line, its sub-line and the hint per input device.
 FirstSuccessRules.OBJECTIVE_KEYS = table.freeze({
 	guard = "mission.first.guard",
 	chest = "mission.first.chest",
+	exit = "mission.first.exit",
+	exit_far = "mission.first.exit_far",
 })
+FirstSuccessRules.SUB_KEYS = table.freeze({
+	guard = "mission.first.guard_sub",
+	chest = "mission.first.chest_sub",
+	exit = "mission.first.exit_sub",
+	exit_far = "mission.first.exit_far_sub",
+})
+local HINTS = table.freeze({ guard = "attack", chest = "open", exit = "extract", exit_far = "extract" })
+local DEVICES = table.freeze({ mouse = true, touch = true, gamepad = true })
 
 local function isTime(value: any): boolean
 	return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
@@ -43,6 +55,40 @@ end
 
 function FirstSuccessRules.objectiveKey(state: any): string?
 	return (FirstSuccessRules.OBJECTIVE_KEYS :: any)[state]
+end
+
+function FirstSuccessRules.subKey(step: any): string?
+	return (FirstSuccessRules.SUB_KEYS :: any)[step]
+end
+
+-- device: "mouse" | "touch" | "gamepad"; anything else counts as mouse.
+function FirstSuccessRules.hintKey(step: any, device: any): string?
+	local action = (HINTS :: any)[step]
+	if action == nil then
+		return nil
+	end
+	local known = if (DEVICES :: any)[device] then device else "mouse"
+	return "mission.first.hint_" .. action .. "_" .. known
+end
+
+-- The step after the loot.
+function FirstSuccessRules.stepAfterLoot(hasExit: boolean): string
+	return if hasExit then "exit" else "exit_far"
+end
+
+-- What the result panel may claim: the reward, only when this run's mission was looted, the run ended "extracted" and
+-- the granted lots ({ { lotId, qty } }) contain it. Worn gear is part of the lots (RunController), so a cap on the
+-- head counts and a cap that was dropped on the way does not.
+function FirstSuccessRules.extractedItem(looted: any, outcome: any, lots: any, itemId: string): string?
+	if looted ~= true or outcome ~= "extracted" or type(lots) ~= "table" then
+		return nil
+	end
+	for _, lot in ipairs(lots) do
+		if type(lot) == "table" and lot.lotId == itemId and type(lot.qty) == "number" and lot.qty >= 1 then
+			return itemId
+		end
+	end
+	return nil
 end
 
 function FirstSuccessRules.new(): Tracker
