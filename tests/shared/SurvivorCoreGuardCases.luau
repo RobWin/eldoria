@@ -2164,7 +2164,7 @@ local cases: { Case } = {
 				["92413348831447"] = true, -- kit_human_m (own work), "Human modular parts" in the catalog
 				["71970169358468"] = true, -- kit_human_f (own work), "Human modular parts" in the catalog
 				["121604607545293"] = true, -- kit_bandit (own work), "Bandit modular parts" in the catalog
-				["138255623344970"] = true, -- Human male comic figure (own work), assets/catalog/models/characters-figure-human-m-v2.json
+				["74985343308308"] = true, -- Human male comic figure v4 (own work), assets/catalog/models/characters-figure-human-m-v4.json
 				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
 				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
 				["135629253292812"] = true, -- hideout-campfire
@@ -2198,11 +2198,14 @@ local cases: { Case } = {
 			local audioCatalog = io.read("assets/catalog/roblox-audio-asset-ids.md")
 			-- Item icon image ids live only in ItemIconImages; each must be a row of the "Item icon images" catalog table.
 			local assetCatalog = io.read("assets/catalog/roblox-asset-ids.md")
+			-- Race UI art ids live only in UiRaceFrameImages; each must be a row `| name | digits | file` of its catalog.
+			local raceCatalog = io.read("assets/catalog/ui-race-asset-ids.md")
 			for _, path in ipairs(files) do
 				seen[path] = true
 				local isSoundDefs = path == "src/shared/Eldoria/SoundDefs.luau"
 				local isItemIconImages = path == "src/shared/Eldoria/ItemIconImages.luau"
 				local isUiFrameImages = path == "src/shared/Eldoria/UiFrameImages.luau"
+				local isUiRaceImages = path == "src/shared/Eldoria/UiRaceFrameImages.luau"
 				for _, id in ipairs(scanAssetIds(io.read(path))) do
 					local catalogued = (
 						isSoundDefs
@@ -2214,15 +2217,15 @@ local cases: { Case } = {
 							1,
 							true
 						) ~= nil)
+						or (isUiFrameImages and string.find(
+							assetCatalog,
+							"| `rbxassetid://" .. id .. "` | `assets/ui/frames/",
+							1,
+							true
+						) ~= nil)
 						or (
-							isUiFrameImages
-							and string.find(
-									assetCatalog,
-									"| `rbxassetid://" .. id .. "` | `assets/ui/frames/",
-									1,
-									true
-								)
-								~= nil
+							isUiRaceImages
+							and string.find(raceCatalog, "| [%a%-]+ | " .. id .. " | %a+/") ~= nil
 						)
 					assert(
 						allowed[id] or catalogued,

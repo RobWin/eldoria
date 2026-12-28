@@ -3584,6 +3584,22 @@ for _, case in ipairs(require("./shared/WeaponBindingCases")) do
 		},
 	})
 end
+-- Race UI art of the inventory, equipment, loot and hideout windows: ids, PNGs, slices and colours.
+for _, case in ipairs(require("./shared/UiRaceFrameCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			race = loadPure("src/shared/Eldoria/UiRaceFrameImages.luau", "UiRaceFrameImages"),
+			frames = loadPure("src/shared/Eldoria/UiFrameImages.luau", "UiFrameImages"),
+			theme = uiTheme,
+			read = fs.readFile,
+			json = function(text: string): any
+				return serde.decode("json", text)
+			end,
+		},
+	})
+end
+
 -- The rarity look of rolled weapons on the character sheet, the loot window and the settlement chest panel.
 local rarityPanelsSubject = {
 	view = weaponConditionViewSubject.view,
@@ -3720,6 +3736,19 @@ for _, case in ipairs(require("./shared/KitManifestBanditCases")) do
 	table.insert(suites, { case = case, subject = { rules = kitRules, manifest = banditManifest } })
 end
 
+-- Low-poly human kit: generated manifest against the human kit it can replace.
+for _, case in ipairs(require("./shared/KitManifestLowpolyCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			rules = kitRules,
+			manifest = loadPure("src/server/KitManifestLowpolyHumanM.luau", "KitManifestLowpolyHumanM"),
+			human = humanKits.human_m.manifest,
+			data = lookData,
+		},
+	})
+end
+
 -- Figure enemies: roster templates on Lune's Roblox Instances with a fake loader, and the data of the three types.
 local rosterManifest = loadPure("src/server/RosterManifest.luau", "RosterManifest")
 local figureSubject = {
@@ -3738,7 +3767,6 @@ local figureSubject = {
 						KitManifest = kitManifest,
 						KitManifestHumanM = humanKits.human_m.manifest,
 						KitManifestHumanF = humanKits.human_f.manifest,
-						KitManifestBandit = banditManifest,
 						KitManifestRobeliorHumanM = robeliorBase,
 						KitManifestRobeliorHumanMKnight = robeliorKnight,
 						KitRules = kitRules,
@@ -3750,7 +3778,6 @@ local figureSubject = {
 							or module == kitManifest
 							or module == humanKits.human_m.manifest
 							or module == humanKits.human_f.manifest
-							or module == banditManifest
 							or module == robeliorBase
 							or module == robeliorKnight
 							or module == kitRules,
@@ -4428,6 +4455,7 @@ end
 local firstSuccessSubject = {
 	rules = loadPure("src/shared/Eldoria/FirstSuccessRules.luau", "FirstSuccessRules"),
 	watch = loadPure("src/server/FirstSuccessGuardWatch.luau", "FirstSuccessGuardWatch"),
+	point = loadPure("src/server/MissionPoint.luau", "MissionPoint"),
 	config = loadPure("src/shared/Eldoria/FirstSuccessConfig.luau", "FirstSuccessConfig"),
 	mood = loadPure("src/client/SampleMood.luau", "SampleMood"),
 	items = catalog,

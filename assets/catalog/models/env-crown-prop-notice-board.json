@@ -1,0 +1,32 @@
+{
+  "id": "env-crown-prop-notice-board",
+  "summary": "Crown notice board: two thick posts carrying a brown board with a gable top under a log-like roof with rounded ends, a bottom ledge, inner rails and eight cream notes pinned at slight angles (decoration, no quest function).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "board",
+    "crown",
+    "notice",
+    "outdoor",
+    "prop",
+    "sign",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground in a village square or at a gate",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-crown-prop-signpost",
+      "env-crown-prop-well"
+    ],
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-notice-board.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened. Decoration only: no quest function, the notes are plain flat slabs with pins (no text). Differs from the sheet: a steeper and rounder gable roof of two tube logs, flatter paper colours, no under-ledge feet, flat shading with chamfers and no wood grain."
+}

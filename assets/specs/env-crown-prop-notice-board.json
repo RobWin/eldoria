@@ -1,0 +1,109 @@
+{
+  "id": "env-crown-prop-notice-board",
+  "category": "environment",
+  "description": "Crown notice board: two thick posts carrying a brown board with a gable top under a log-like roof with rounded ends, a bottom ledge, inner rails and eight cream notes pinned at slight angles (decoration, no quest function).",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
+  "dimensions": [
+    6.138,
+    0.9,
+    4.962
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the footprint on the floor (x = y = 0, z = 0 is the lowest point); front = -Y in Blender (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF): board side with the notes; the rear is the plain back of the board; static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "notice-board",
+      "role": "prop",
+      "triangles": 1280,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        6.14,
+        0.9,
+        4.96
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-prop-notice-board-collision.glb",
+    "proxies": [
+      {
+        "name": "COL post-left",
+        "module": "notice-board",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL post-right",
+        "module": "notice-board",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL board",
+        "module": "notice-board",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "two Box posts and one Box for the board and notes (5.0 x 0.4 x 3.6); the roof logs are not boxed; decoration only, no quest function"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-prop-notice-board.blend",
+  "generator": "tools/gen/crown_props.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - built, not uploaded, not placed; no approval of the design is recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.",
+  "subcategory": "prop",
+  "realm": "human",
+  "targetSizeStuds": [
+    6.3,
+    0.9,
+    5.0
+  ],
+  "colour": {
+    "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "cp fruit red",
+      "cp iron",
+      "cp paper",
+      "cp paper dark",
+      "cp wood",
+      "cp wood dark",
+      "cp wood light"
+    ],
+    "studioStatus": "built, not uploaded, not placed; never opened in Studio (import colour and collision proxies untested)"
+  },
+  "exportVertexColor": true,
+  "group": "props",
+  "reviewStatus": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)"
+}

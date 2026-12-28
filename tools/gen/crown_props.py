@@ -1,12 +1,13 @@
-"""Crown props (env-crown-prop-*): twenty toy-style village and interior props for the Vier Reiche human settlements, built from the owner's
+"""Crown props (env-crown-prop-*): thirty-two toy-style village and interior props for the Vier Reiche human settlements, built from the owner's
 private design sheet (rows "Markt & Handel", "Dekoration & Innenausstattung", "Stadt-Dekoration & Kleinteile") as style reference only:
-bed, table, chair, fireplace, barrel, market stall, well, handcart, street lantern, crate stack, goods crate, grain sack, plus the built-only shelf, bookcase, barrel rack, bench, oven, workbench, tool set and bucket. Notes, commands and the review record: docs/CROWN-PROPS.md.
+bed, table, chair, fireplace, barrel, market stall, well, handcart, street lantern, crate stack, goods crate, grain sack, plus the built-only shelf, bookcase, barrel rack, bench, oven, workbench, tool set and bucket, the four village props signpost, shop sign, notice board and hay bales, market table, rope, wall lantern and banner, and the pennant, bunting, stall cover and stall sides. Notes, commands and the review record: docs/CROWN-PROPS.md.
 
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_props.py -- [--only name,name] [--replace] [--list]
   node tools/assets.mjs prepare env-crown-prop-<name>
 
 Flat-colour toy style like the Crown townhouse kit: no texture, the colour is the vertex attribute Col (sRGB, face cell colour x AO x tint),
-material "Crown | flat colour" (white). Authored in studs, z up, floor z = 0. Pivot = middle of the footprint on the floor, front = -Y.
+material "Crown | flat colour" (white). Authored in studs, z up, floor z = 0. Pivot = middle of the footprint on the floor, front = -Y;
+wall props (DEF.PIVOTS): pivot on the back face, the builder returns info["waive"] for the ground centre check.
 Geometry only from code; nothing is traced or textured from the sheet. crown_kit*.py is imported read-only.
 """
 from __future__ import annotations
@@ -51,6 +52,18 @@ DESC = {
     "workbench": "Crown workbench: smith's workbench with a thick warm-wood top, four thick legs, side rails and a low shelf with a front rail, an iron anvil with a tapered round horn, a wedge heel, a waisted body and a dark splayed foot on the left of the top, a pair of tongs at the back right and a small wooden toolbox on the floor in front",
     "tool-set": "Crown tool set: two upright garden tools side by side, a spade with a rounded D-grip and a square shovel with a rounded U-grip, round warm orange-wood handles and pink-grey steel blades with tapering sockets",
     "bucket": "Crown bucket: stubby warm-wood stave bucket slightly wider at the top, with dark stave seams, two blue-grey hoops, two raised ear staves at the sides and an open top showing the dark inside",
+    "signpost": "Crown signpost: thick square post with a rounded top, an upper arrow board pointing sideways and a shorter lower board with rounded ends, both in light warm wood with iron nail heads",
+    "shop-sign": "Crown shop sign: free-standing frame of two warm-wood posts with a top crossbar and foot cross pieces, a dark sign board hanging from two iron straps and a relief beer mug with cream foam and a handle on it",
+    "notice-board": "Crown notice board: two thick posts carrying a brown board with a gable top under a log-like roof with rounded ends, a bottom ledge, inner rails and eight cream notes pinned at slight angles (decoration, no quest function)",
+    "hay-bales": "Crown hay bales: four squarish bright yellow straw bales in two layers (two large ones below, two smaller ones on top) with soft corners and the bindings as shallow grooves in the same hue",
+    "market-table": "Crown market table: low warm-wood table with a thick light top on four square corner legs and dark rails, a cream cloth runner laid across it whose folded ends hang over the front and the back in a point",
+    "rope": "Crown rope coil: three loose loops of thick golden-tan twisted rope on top of each other around an open middle, the inner end turned inwards and the outer end coming out on the right and lying across the front",
+    "wall-lantern": "Crown wall lantern: wooden wall post with a rounded head on two pegs, a round metal arm with a ball end and a curved brace, and a square flared lantern with a hipped roof hanging from it; its panes have orange rims around a glowing core (separate Neon mesh)",
+    "banner": "Crown banner: Crownguard wall banner with a round wooden rod on a wall batten, a rigid royal-blue pointed cloth with a gold border, a light blue-grey sleeve with gold loops around the rod and a golden lion head with a ragged mane",
+    "pennant": "Crown pennant: warm-wood pole with a flared foot, collars and a ball finial carrying a blue pointed pennant with a gold rim and a small golden lion head, pointing to the right",
+    "bunting": "Crown bunting: light string sagging between two gold end hooks with five hanging triangular pennants in blue, yellow, blue, yellow, blue",
+    "stall-cover": "Crown stall cover: red and white striped two-slope market cloth (five stripes) with a scalloped front edge, fitted to the market stall posts and rafters and replacing its blue awning, plus two front posts with a brace each in the separate mesh posts (omitted when used on the stall)",
+    "stall-sides": "Crown stall sides: freestanding A-frame wooden rack (two frames of splayed legs, a round top rail with rounded ends, a low back bar) with a cream cloth draped over the rail and a small dark item on top",
     "bench": "Crown bench: long warm-wood bench with a thick light top slab, four stubby square legs set in from the ends, a cross brace at each end and a dark stretcher between the ends",
 }
 
@@ -67,7 +80,8 @@ def build(name, replace):
     if total > 6000 or len(parts) > 4:
         raise SystemExit(f"{asset_id}: {total} triangles in {len(parts)} meshes (limit 6000 in 4 meshes)")
     b = L.Build(asset_id, "Crown Prop " + title, max_tris=3000 * len(parts), xy_tol=0.25,
-                props={"eldoria_world": "crown", "eldoria_solid": False, "eldoria_ground_embed": 0.01, "eldoria_kit": "crown props"})
+                props={"eldoria_world": "crown", "eldoria_solid": False, "eldoria_ground_embed": 0.01, "eldoria_kit": "crown props",
+                       "eldoria_waive": info.get("waive", "")})
     occ = occluder_of([q for q in parts if q.name not in NO_OCCLUDER])                                                # flames never cast baked AO
     for q in parts:
         o = q.emit(b.a, occ)
@@ -77,7 +91,7 @@ def build(name, replace):
         b.col_box(nm, [v * S for v in sz], [v * S for v in loc], first)
     for nm, pts in info.get("hull", []):
         b.col_hull(nm, [Vector(v) * S for v in pts], first)
-    extra = dict(description=DESC[name] + ".", generator=GEN, pivot=DEF.PIVOT, max_triangles=3000,
+    extra = dict(description=DESC[name] + ".", generator=GEN, pivot=DEF.pivot(name), max_triangles=3000,
                  notes="Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.")
     rep = L.finalize(b, extra, previews=False, replace=replace, trim=False)
     sp = L.REPO / "assets/specs" / f"{asset_id}.json"
@@ -143,6 +157,18 @@ PLACEMENT = {
     "tool-set": {"ground": "flat floor or soft ground, leaning area near a wall", "maxSlopeDeg": 5, "clearanceStuds": 0.5, "goesWith": ["env-crown-prop-workbench", "env-crown-prop-bucket"]},
     "bucket": {"ground": "flat ground or floor, also beside a well", "maxSlopeDeg": 10, "clearanceStuds": 0.5, "goesWith": ["env-crown-prop-well", "env-crown-prop-tool-set"]},
     "bench": {"ground": "flat floor or ground, indoors or under a roof", "maxSlopeDeg": 5, "clearanceStuds": 1.5, "goesWith": ["env-crown-prop-table"]},
+    "signpost": {"ground": "flat or soft ground at a crossroads, village entrance or square", "maxSlopeDeg": 10, "clearanceStuds": 1, "goesWith": ["env-crown-prop-street-lantern", "env-crown-prop-notice-board"], "density": {"per100x100": 1}},
+    "shop-sign": {"ground": "flat ground in front of an inn or shop, street side", "maxSlopeDeg": 5, "clearanceStuds": 1, "goesWith": ["env-crown-prop-market-stall", "env-crown-prop-street-lantern"], "density": {"per100x100": 1}},
+    "notice-board": {"ground": "flat ground in a village square or at a gate", "maxSlopeDeg": 5, "clearanceStuds": 2, "goesWith": ["env-crown-prop-signpost", "env-crown-prop-well"], "density": {"per100x100": 1}},
+    "hay-bales": {"ground": "flat or soft ground near a farm, stable or market", "maxSlopeDeg": 8, "clearanceStuds": 1, "goesWith": ["env-crown-prop-handcart", "env-crown-prop-grain-sack"], "density": {"per100x100": 2}},
+    "market-table": {"ground": "flat paved ground at a market or a flat floor", "maxSlopeDeg": 5, "clearanceStuds": 2, "goesWith": ["env-crown-prop-market-stall", "env-crown-prop-goods-crate"], "density": {"per100x100": 2}},
+    "rope": {"ground": "flat ground or floor, also beside a well or a cart", "maxSlopeDeg": 10, "clearanceStuds": 0.5, "goesWith": ["env-crown-prop-bucket", "env-crown-prop-barrel"]},
+    "wall-lantern": {"ground": "vertical wall, back face on the wall, lowest point at least 8 studs above the walkway", "clearanceStuds": 1, "goesWith": ["env-crown-prop-street-lantern", "env-crown-prop-banner"]},
+    "banner": {"ground": "vertical wall, back face on the wall, clear of doors and windows", "clearanceStuds": 0.5, "goesWith": ["env-crown-prop-wall-lantern", "env-crown-prop-notice-board"]},
+    "pennant": {"ground": "flat ground at a gate, market or house entrance, pole foot on the ground", "maxSlopeDeg": 8, "clearanceStuds": 1, "goesWith": ["env-crown-prop-banner", "env-crown-prop-bunting"]},
+    "bunting": {"ground": "hung between two posts, roofs or houses about 8 studs above the walkway, end hooks 11 studs apart", "clearanceStuds": 1, "goesWith": ["env-crown-prop-pennant", "env-crown-prop-market-stall"]},
+    "stall-cover": {"ground": "cloth on the market stall: same pivot as env-crown-prop-market-stall, replaces its awning mesh (hide or omit that mesh); omit the mesh posts when used on the stall, use it with the posts alone on the floor at the stall front post places", "clearanceStuds": 0.5, "goesWith": ["env-crown-prop-market-stall"]},
+    "stall-sides": {"ground": "freestanding on flat ground next to a market stall or shop (floor pivot, not stall-fitted)", "maxSlopeDeg": 5, "clearanceStuds": 0.5, "goesWith": ["env-crown-prop-market-stall", "env-crown-prop-market-table"]},
     "bookcase": {"ground": "flat floor indoors against a wall", "maxSlopeDeg": 3, "clearanceStuds": 2, "goesWith": ["env-crown-prop-table", "env-crown-prop-chair"]},
 }
 

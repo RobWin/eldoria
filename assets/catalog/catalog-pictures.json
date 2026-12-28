@@ -687,6 +687,198 @@
    "caption": "Crownguard-Menschen, Eimer (Beispiel)"
   }
  },
+ "env-crown-prop-signpost": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    490,
+    855,
+    550,
+    928
+   ],
+   "caption": "Crownguard-Menschen, Wegweiser (Schild) (Beispiel)"
+  }
+ },
+ "env-crown-prop-shop-sign": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    576,
+    862,
+    646,
+    928
+   ],
+   "caption": "Crownguard-Menschen, Ladenschild (Variante) (Beispiel)"
+  }
+ },
+ "env-crown-prop-notice-board": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    670,
+    855,
+    752,
+    927
+   ],
+   "caption": "Crownguard-Menschen, Anschlagtafel (Quest) (Beispiel)"
+  }
+ },
+ "env-crown-prop-hay-bales": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1005,
+    872,
+    1080,
+    930
+   ],
+   "caption": "Crownguard-Menschen, Heuballen (Beispiel)"
+  }
+ },
+ "env-crown-prop-market-table": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    280,
+    768,
+    354,
+    812
+   ],
+   "caption": "Crownguard-Menschen, Tisch (Markt) (Beispiel)"
+  }
+ },
+ "env-crown-prop-rope": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1300,
+    878,
+    1348,
+    920
+   ],
+   "caption": "Crownguard-Menschen, Seil (Beispiel)"
+  }
+ },
+ "env-crown-prop-wall-lantern": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    400,
+    856,
+    452,
+    915
+   ],
+   "caption": "Crownguard-Menschen, Wandlaterne (gebogen) (Beispiel)"
+  }
+ },
+ "env-crown-prop-banner": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    50,
+    872,
+    102,
+    932
+   ],
+   "caption": "Crownguard-Menschen, Banner (Crownguard) (Beispiel)"
+  }
+ },
+ "env-crown-prop-pennant": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    112,
+    858,
+    192,
+    932
+   ],
+   "caption": "Crownguard-Menschen, Fahne (Variante) (Beispiel)"
+  }
+ },
+ "env-crown-prop-bunting": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    190,
+    868,
+    290,
+    930
+   ],
+   "caption": "Crownguard-Menschen, Wimpelkette (Fest) (Beispiel)"
+  }
+ },
+ "env-crown-prop-stall-cover": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    125,
+    748,
+    208,
+    812
+   ],
+   "caption": "Crownguard-Menschen, Dach (Plane) (Variante) (Beispiel)"
+  }
+ },
+ "env-crown-prop-stall-sides": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    212,
+    748,
+    278,
+    812
+   ],
+   "caption": "Crownguard-Menschen, Seitenteile (Plane) (Beispiel)"
+  }
+ },
  "env-toyorc-ground-ash-a": {
   "design": {
    "file": "robelior-design/buildings-orc.webp",
