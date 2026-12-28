@@ -20,9 +20,9 @@
   "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
   "origin": "grip (hand grip at the Blender origin)",
   "frame": "blade along Blender +Y (tip up), width along Z, thickness along X; Y extents identical to the replaced v3 spec; single-edged: cutting edge on build -Z, spine with the hook on +Z",
-  "triangles": 2690,
+  "triangles": 2990,
   "maxTriangles": 2999,
-  "meshSha256": "f50584e51d70a67ad5a3c6026339ebbf8e6624d9c18a23a3a0c098a3429de8b4",
+  "meshSha256": "8bd57d0ef31fe6b09310677f23a4a574bce178f3231bb6f353fa668c2dc5db82",
   "materials": 1,
   "materialNames": [
     "Toy | painted"
@@ -32,28 +32,28 @@
     "min": [
       -0.038,
       -0.07,
-      -0.1273
+      -0.1593
     ],
     "max": [
       0.038,
       0.658,
-      0.118
+      0.146
     ],
     "sizeM": [
       0.076,
       0.728,
-      0.2453
+      0.3053
     ]
   },
   "dimensionsStuds": [
     0.271,
     2.6,
-    0.876
+    1.09
   ],
   "widthCapM": 0.448,
   "meshSizeStudsAtWiring": {
     "x": 0.271,
-    "y": 0.876,
+    "y": 1.09,
     "z": 2.6
   },
   "wiringNote": "width and thickness differ from v3: meshSizeStuds in WeaponDefs.luau must change at wiring",
@@ -70,12 +70,12 @@
       "path": "assets/export/handoff/eldoria-weapon-toy-goblin-scrap-v3/eldoria-weapon-toy-goblin-scrap-v3.fbx",
       "rawBboxMinCm": [
         -3.8,
-        -12.728,
+        -15.928,
         -7.0
       ],
       "rawBboxMaxCm": [
         3.8,
-        11.8,
+        14.6,
         65.8
       ],
       "models": [
@@ -87,8 +87,8 @@
     }
   },
   "colourGate": {
-    "stopsCompared": 1383,
-    "cornersCompared": 8070,
+    "stopsCompared": 1549,
+    "cornersCompared": 8970,
     "worstSrgbDeviation": 0.00199,
     "tolerance": 0.00588,
     "errors": []
@@ -99,7 +99,7 @@
     "handHalfZ": 0.087,
     "gripHalfWidthLimit": 0.06,
     "gripHalfWidth": 0.026,
-    "widthM": 0.2453,
+    "widthM": 0.3053,
     "zCentred": false,
     "twoHanded": false,
     "pommelIntrusion": {
@@ -110,13 +110,13 @@
       }
     },
     "partVertices": {
-      "blade": 1093,
+      "blade": 1259,
       "guard": 104,
       "grip": 156,
       "pommel": 30
     },
     "gripPosY": {
-      "studs": 0.017,
+      "studs": 0.024,
       "predicted": true,
       "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
     },

@@ -110,8 +110,14 @@ def build(p):
     A.bit(p, right, 1, h, FACE, v_lo, v_hi, 9.0, tones=TONES, name="bitR", lift=0)
     strap_top, strap_bot = v_(rot((410, STRAP[1]))[1]) - 2, v_(rot((380, STRAP[3]))[1])
     with p.part("blade"):  # the gold strap over the middle of the head, a little thicker than the bits
-        B.box(p, -40, 40, strap_bot, strap_top, 36, lambda u, v, side: ramp(GOLD, B.clamp(.55 + .25 * (u / 36) - .12 * (strap_top - v) / 160 + (.08 if side > 0 else 0))),
-              "strap", bevel=8)
+        # tapered strap: a wedge-shaped gap used to open between the left blade and the strap, so the strap widens upwards in steps
+        steps = [(strap_bot, 520.0, 45.0), (518.0, 580.0, 51.0), (578.0, 640.0, 57.0), (638.0, 725.0, 62.0), (723.0, strap_top, 40.0)]
+        for si, (s_lo, s_hi, s_w) in enumerate(steps):
+            s_hi = min(s_hi, strap_top)
+            if s_hi <= s_lo:
+                continue
+            B.box(p, -s_w, s_w, s_lo, s_hi, 36, lambda u, v, side: ramp(GOLD, B.clamp(.55 + .25 * (u / 36) - .12 * (strap_top - v) / 160 + (.08 if side > 0 else 0))),
+                  f"strap{si}", bevel=8)
         for i in range(4):  # the four cream studs of the drawing
             vv = strap_top - 30 - i * (strap_top - strap_bot - 50) / 3
             K.pyramid(p, (0, vv), 9, 9, 36, 42, rgb("#B98022"), rgb("#FFF4D0"), f"stud{i}")

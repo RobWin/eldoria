@@ -22,7 +22,7 @@
   "frame": "haft along Blender +Y (right horn up), width along Z, thickness along X; bearded bit (cutting edge) on build -Z (right in the front view), back crescent on +Z; two-handed: second hand on the plain haft band at y = 0.228 m",
   "triangles": 1252,
   "maxTriangles": 2999,
-  "meshSha256": "3dfb87a777eaf05e6023c8614d63b90dacbe874387457231ee7d8d0f70118681",
+  "meshSha256": "93175fa72d9eb0e91a4d64a31b8aaa263774c75e70b047e15cbd4ec2c844043c",
   "materials": 1,
   "materialNames": [
     "Toy | painted"
@@ -32,28 +32,28 @@
     "min": [
       -0.0495,
       -0.112,
-      -0.23
+      -0.29
     ],
     "max": [
       0.0495,
       0.616,
-      0.23
+      0.29
     ],
     "sizeM": [
       0.099,
       0.728,
-      0.46
+      0.58
     ]
   },
   "dimensionsStuds": [
     0.354,
     2.6,
-    1.643
+    2.071
   ],
   "widthCapM": 1.0,
   "meshSizeStudsAtWiring": {
     "x": 0.354,
-    "y": 1.643,
+    "y": 2.071,
     "z": 2.6
   },
   "wiringNote": "width and thickness differ from v3: meshSizeStuds in WeaponDefs.luau must change at wiring",
@@ -70,12 +70,12 @@
       "path": "assets/export/handoff/eldoria-weapon-toy-dwarf-bearded-axe-v3/eldoria-weapon-toy-dwarf-bearded-axe-v3.fbx",
       "rawBboxMinCm": [
         -4.95,
-        -23.0,
+        -29.0,
         -11.2
       ],
       "rawBboxMaxCm": [
         4.95,
-        23.0,
+        29.0,
         61.6
       ],
       "models": [
@@ -89,7 +89,7 @@
   "colourGate": {
     "stopsCompared": 640,
     "cornersCompared": 3756,
-    "worstSrgbDeviation": 0.00197,
+    "worstSrgbDeviation": 0.00196,
     "tolerance": 0.00588,
     "errors": []
   },
@@ -99,7 +99,7 @@
     "handHalfZ": 0.087,
     "gripHalfWidthLimit": 0.06,
     "gripHalfWidth": 0.0336,
-    "widthM": 0.46,
+    "widthM": 0.58,
     "zCentred": false,
     "twoHanded": false,
     "pommelIntrusion": {
@@ -163,15 +163,15 @@
     "headLowestBladeMm": 320.0,
     "headLengthMm": 296.0,
     "headLengthPct": 40.7,
-    "headWidthMm": 460.0,
-    "headThicknessMm": 59.2,
+    "headWidthMm": 580.0,
+    "headThicknessMm": 74.0,
     "handleYSpanMm": [
-      -230.0,
-      230.0
+      -290.0,
+      290.0
     ],
     "handleYSpanStuds": [
-      -0.821,
-      0.821
+      -1.036,
+      1.036
     ],
     "oldSpansMm": {
       "oneHanded": [

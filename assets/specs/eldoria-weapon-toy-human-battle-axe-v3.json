@@ -18,9 +18,9 @@
   "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
   "origin": "grip (hand grip at the Blender origin)",
   "frame": "haft along Blender +Y (top of the head up), width along Z, thickness along X; length 3.20 studs (arsenal row H10 says 3.80; shortened on the owner's wish \"Die \u00c4xte sehen noch zu lang aus\"; butt end -0.112 m); double-bit head, the left drawn bit on build +Z, the right drawn bit on build -Z; second hand on the plain haft band at y = 0.228 m",
-  "triangles": 1776,
+  "triangles": 1888,
   "maxTriangles": 2999,
-  "meshSha256": "bc841c9c8d814554ba5959f2573faa3367d63433ed883381fe385fe08f9bc934",
+  "meshSha256": "ded5e8b36917faca779685015dd9caf816ca27f414cdf3b117460a8f698283ce",
   "materials": 1,
   "materialNames": [
     "Toy | painted"
@@ -85,8 +85,8 @@
     }
   },
   "colourGate": {
-    "stopsCompared": 916,
-    "cornersCompared": 5328,
+    "stopsCompared": 980,
+    "cornersCompared": 5664,
     "worstSrgbDeviation": 0.002,
     "tolerance": 0.00588,
     "errors": []
@@ -108,7 +108,7 @@
       }
     },
     "partVertices": {
-      "blade": 490,
+      "blade": 554,
       "guard": 40,
       "grip": 336,
       "pommel": 50

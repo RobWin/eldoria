@@ -31,14 +31,14 @@ CONFIG = T.Config(
         "wiringNote": "width and thickness differ from v3: meshSizeStuds in WeaponDefs.luau must change at wiring"})
 
 # ---- outline: (v, u) polylines; u > 0 is the edge side (build -Z)
-SPINE = [(84, -20), (200, -22), (400, -25), (560, -22), (630, -20), (652, -14)]
-EDGE = [(84, 26), (140, 32), (220, 42), (300, 56), (380, 78), (450, 100), (520, 122), (570, 128), (600, 118), (625, 92), (645, 50), (652, 22)]
-NOTCHES = [(270, 12), (415, 16), (520, 14)]  # (v, depth mm): V notches 18 mm wide
-H = 11.0  # half thickness
+SPINE = [(84, -32), (200, -36), (400, -40), (560, -36), (630, -30), (652, -18)]
+EDGE = [(84, 38), (140, 46), (220, 60), (300, 80), (380, 106), (450, 132), (520, 154), (570, 160), (600, 148), (625, 112), (645, 62), (652, 26)]
+NOTCHES = [(236, 16), (306, 20), (372, 22), (440, 22), (505, 20), (555, 16)]  # (v, depth mm): V notches 18 mm wide
+H = 17.0  # half thickness
 COLS = [(0.0, .75), (0.05, 1.0), (0.2, 1.0), (0.5, .9), (0.74, .8), (0.81, .46), (0.865, .32), (0.94, .14), (1.0, .04)]
-DULL = [(0.0, "#161618"), (0.3, "#38383C"), (0.55, "#606064"), (0.8, "#8A8A8E"), (1.0, "#C8C8CA")]
-TONES = [0.22, 0.34, 0.40, 0.42, 0.42, 0.58, 0.72, 0.84, 0.95]
-RUST = ["#2E1A12", "#4E2A18", "#6E4026"]
+DULL = [(0.0, "#2A2A2E"), (0.3, "#5C5C64"), (0.55, "#90909A"), (0.8, "#C0C0CA"), (1.0, "#F0F0F6")]
+TONES = [0.26, 0.40, 0.48, 0.50, 0.50, 0.62, 0.76, 0.88, 0.98]
+RUST = ["#2C1208", "#5C260E", "#86400F"]
 PATCH_C = (190.0, 320.0)  # diagonal band: v - 1.15 u between these values
 
 
@@ -70,18 +70,20 @@ def paint(ci, f, v, u, si):
     if K.hn(ci + 2, si, 8.0) > 0.88:
         col = mix(col, rgb("#101012"), 0.45)  # dark pitting
     d = v - 1.15 * u
-    k = smooth(PATCH_C[0] - 30, PATCH_C[0] + 18, d) * (1 - smooth(PATCH_C[1] - 18, PATCH_C[1] + 30, d))
+    k = smooth(PATCH_C[0] - 10, PATCH_C[0] + 6, d) * (1 - smooth(PATCH_C[1] - 6, PATCH_C[1] + 10, d))
+    d2 = v + 1.3 * u
+    k = max(k, smooth(430, 440, d2) * (1 - smooth(500, 512, d2)), smooth(120, 128, v + 0.9 * u) * (1 - smooth(165, 175, v + 0.9 * u)))
     if k > 0 and f < 0.8:  # one diagonal rust patch on the flat face, never on the ground bevel
         rc = ramp([(0.0, RUST[0]), (0.5, RUST[1]), (1.0, RUST[2])], K.clamp(0.35 + 0.8 * (K.hn(ci, si, 11.0) - .3)))
-        col = mix(col, rc, 0.88 * k)
+        col = mix(col, rc, 0.95 * k)
     return col
 
 
-RIVETS = [(-8, 236), (12, 259), (0, 310), (22, 334)]
+RIVETS = [(-12, 150), (14, 176), (-14, 236), (16, 259), (0, 310), (26, 334), (-10, 420), (34, 452)]
 GUARD_METAL = [(0.0, "#161618"), (0.3, "#38383C"), (0.55, "#5C5C62"), (0.8, "#84848A"), (1.0, "#B4B4B8")]
-ARM_L = [(26, 118, 80, 1.0), (56, 114, 80, 1.0), (80, 108, 78, 0.95), (104, 100, 62, 0.8), (118, 92, 50, 0.5)]  # drooping
-ARM_R = [(26, 118, 80, 1.0), (56, 120, 82, 1.0), (70, 128, 92, 0.9), (78, 138, 104, 0.55)]  # short, kinked up
-ARM_XS = (12, 20, 20, 12)
+ARM_L = [(30, 120, 78, 1.0), (66, 116, 78, 1.0), (98, 110, 74, 0.95), (128, 100, 58, 0.8), (146, 92, 46, 0.5)]  # drooping
+ARM_R = [(30, 120, 78, 1.0), (62, 124, 80, 1.0), (86, 134, 90, 0.9), (102, 146, 104, 0.55)]  # short, kinked up
+ARM_XS = (16, 26, 26, 16)
 ARM_TONES = (0.9, 0.62, 0.40, 0.12)
 
 # dirty rag grip, dull iron bolt pommel
@@ -103,16 +105,16 @@ def build(p):
     with p.part("blade"):
         K.blade(p, STATIONS, COLS, paint, (-8, V_TIP, rgb("#BEBEC2")))
         for u, v in RIVETS:
-            K.pyramid(p, (u, v), 9, 9, 10, 20, rgb("#18181A"), ramp(DULL, 0.92), f"rivet{u}_{v}")
+            K.pyramid(p, (u, v), 13, 13, 16, 28, rgb("#18181A"), ramp(DULL, 0.92), f"rivet{u}_{v}")
         # barbed hook on the spine (convex plate overlapping the spine edge)
-        B.prism(p, [(-18, 352), (-48, 384), (-62, 404), (-18, 426)][::-1], 0.0, 8,
+        B.prism(p, [(-36, 352), (-70, 384), (-88, 404), (-36, 426)][::-1], 0.0, 8,
                 lambda s, vv, side: ramp(DULL, K.clamp(.3 + .3 * (-s - 18) / 44 + (.1 if side > 0 else 0))), "hook")
     with p.part("guard"):
         for sign, arm_rows in ((-1, ARM_L), (1, ARM_R)):
             K.arm(p, sign, arm_rows, ARM_XS, ARM_TONES, GUARD_METAL, f"arm{'LR'[sign > 0]}", shift=0.0)
-        K.slab(p, [[(u, 118), (u, 80)] for u in (-30, 0, 30)], [[20, 20]] * 3,
+        K.slab(p, [[(u, 118), (u, 80)] for u in (-38, 0, 38)], [[26, 26]] * 3,
                lambda i, k: ramp(GUARD_METAL, (0.7, 0.46)[k] - 0.05 * i), "hub")
-        for u, v in ((-70, 98), (58, 100)):
+        for u, v in ((-84, 98), (68, 100)):
             K.pyramid(p, (u, v), 8, 8, 20, 25, rgb("#18181A"), ramp(DULL, 0.9), f"bolt{u}")
     with p.part("grip"):
         T.lathe(p, "grip", GRIP, rag, groove=3, sides=12)

@@ -120,6 +120,7 @@ local function play(character, session)
 		{ id = id, duration = duration, writer = writer, startedAt = os.clock(), samples = {}, weight = 0 }
 	run.layer = writer:addLayer({
 		order = entry.priority,
+		tag = "harvest",
 		joints = joints,
 		step = function()
 			if not isLiving(character) then

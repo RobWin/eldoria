@@ -498,7 +498,23 @@ SpearHalberd, SwordOrcSlab) play their own pose sets with the left hand on the h
 daggers and items without a weaponType are unchanged). Step count, hitDelay, duration, markers and `resetAfter` equal the
 base type (tested), so the send time and the server are untouched. The Tool grip stays `WeaponGrips.byType[base]`.
 
-- **Left hand:** no runtime IK. The left arm is baked so that the fingers sit on the weapon axis 0.8 (axe2h, hammer2h) or
+- **Left hand:** the baked left arm below is the default-body fallback. At runtime `HaftHand` (client layer, order 125,
+  `src/shared/Eldoria/HaftHand.luau`) solves the left arm to the haft of a held axe2h, hammer2h or sword2h on the body the
+  character really wears (BowIK.solveArm for shoulder and elbow, the wrist turned to the haft, measured like the bow fit):
+  from the finished right arm of the frame (`writer:composed`), in the guard and in every swing. The
+  grip slides along the haft within `HaftHand.HAFTS` (min..max) where the nominal point is out of reach; the wanted grip
+  moves at most `HaftHand.SLIDE_RATE` (6 studs/s) from the previous frame's grip (previous grip and dt are optional
+  arguments of `solve`; reset on a new weapon type, a new measurement and when the guard is seen again), and the reach
+  still wins afterwards, so the documented gaps are unchanged (Dwarf/Orc sword2h can still move the grip by up to 0.94
+  studs in one frame where the arm is stretched). The layer has its own eased weight (0.09 s; 0.1 s around a harvest or
+  spear-throw clip, which it yields to via writer tags) advanced once per frame. On unequip, a swap to a one-handed
+  weapon or a yield it fades out holding the arm it showed last (CFrames only, no Tool reference); on a 2h/2h swap, a
+  re-measure, a re-equip mid-fade, a replaced joint (the guard restarts and carries weight and last arm) it crossfades from
+  that arm to the live solution. The cache is dropped at weight 0, on respawn and despawn. It lies under the block (150).
+  spear2h keeps its baked arm. Verified only with Lune tests against fakes (HaftHandCases, "client: haft hand" cases of
+  RaceGuardCases), not in Studio. The idle guard rows (RaceGuard) were re-solved with
+  `lune run tools/anim/guard_solver.luau` so that weapon, forearms and hands stay out of the front view of the face box.
+  Before: no runtime IK. The left arm was baked so that the fingers sit on the weapon axis 0.8 (axe2h, hammer2h) or
   1.1 (spear2h) studs ahead of the right fist, or 0.5 behind it (sword2h). The offsets fit the prototype and the mesh
   length of every row. With the left hand ahead, the torso stays turned about 45 deg to the right in the strike.
 - **Data:** 10 close Linear keys from wind-up to TrailOff, every key lists every part; generated once by an offline solver

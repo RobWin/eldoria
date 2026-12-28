@@ -324,6 +324,12 @@ local bowIK = loadWith(
 	{ PoseSample = poseSample },
 	{ CFrame = roblox.CFrame, Vector3 = roblox.Vector3 }
 )
+local haftHand = loadWith(
+	"src/shared/Eldoria/HaftHand.luau",
+	"HaftHand",
+	{ BowIK = bowIK },
+	{ CFrame = roblox.CFrame, Vector3 = roblox.Vector3 }
+)
 for _, case in ipairs(require("./shared/RangedPoseCases")) do
 	table.insert(suites, {
 		case = case,
@@ -995,6 +1001,7 @@ local raceSubject: any = {
 		MeleePathReport = jointWriterSubject.pathReport,
 		MeleePoseDriver = meleePoseDriver,
 		MovementPose = movementPose,
+		HaftHand = haftHand,
 		RaceGuard = raceGuard,
 		RaceMotion = raceMotion,
 		ShieldDefs = shieldDefs,
@@ -1015,6 +1022,25 @@ local raceSubject: any = {
 }
 for _, case in ipairs(require("./shared/RaceGuardCases")) do
 	table.insert(suites, { case = case, subject = raceSubject })
+end
+-- The left hand on the haft of the two-handed weapons: the solve on five bodies, the guard rows and the real client layer.
+local haftSubject = table.clone(raceSubject)
+haftSubject.haft = haftHand
+haftSubject.ik = bowIK
+haftSubject.decode = function(text: string): any
+	return serde.decode("json", text)
+end
+haftSubject.specs = function(): { any }
+	local list = {}
+	for _, name in ipairs(fs.readDir("assets/specs")) do
+		if string.match(name, "^eldoria%-weapon%-toy%-.*%-axe%-v3%.json$") then
+			table.insert(list, serde.decode("json", fs.readFile("assets/specs/" .. name)))
+		end
+	end
+	return list
+end
+for _, case in ipairs(require("./shared/HaftHandCases")) do
+	table.insert(suites, { case = case, subject = haftSubject })
 end
 -- The race character of the one-handed strikes (sweep of the weapon arm and lean) on the composed pose.
 for _, case in ipairs(require("./shared/RaceStrikeCases")) do

@@ -51,7 +51,7 @@ TONES = [0.30, 0.42, 0.46, 0.85, 0.94, 1.0]
 WOOD = [(0.0, "#2A140A"), (0.3, "#5A3220"), (0.55, "#8A5636"), (0.8, "#B07A4E"), (1.0, "#D8A878")]
 GOLD = [(0.0, "#4A2A08"), (0.25, "#8E5A14"), (0.5, "#CC922C"), (0.75, "#EEC25A"), (1.0, "#FFF0B0")]
 
-K_MM, (SXL, SXR), HEAD_BOT = A.fit_head([LEFT, RIGHT], AX, Y0, Y1, V_TIP, (-230.0, 230.0), v0=320.0, cap=4.0)
+K_MM, (SXL, SXR), HEAD_BOT = A.fit_head([LEFT, RIGHT], AX, Y0, Y1, V_TIP, (-290.0, 290.0), v0=320.0, cap=4.0)
 SXC = (SXL + SXR) / 2
 
 
@@ -64,8 +64,8 @@ def v_(y):
 
 
 def build(p):
-    A.bit(p, A.mm_rows(LEFT, AX, Y0, V_TIP, K_MM, sx=SXL), -1, 40, FACE, HEAD_BOT, V_TIP, 5.0, tones=TONES, name="bitL")
-    A.bit(p, A.mm_rows(RIGHT, AX, Y0, V_TIP, K_MM, sx=SXR), 1, 40, FACE, HEAD_BOT, V_TIP, 6.0, tones=TONES, name="bitR", lift=0)
+    A.bit(p, A.mm_rows(LEFT, AX, Y0, V_TIP, K_MM, sx=SXL), -1, 50, FACE, HEAD_BOT, V_TIP, 5.0, tones=TONES, name="bitL")
+    A.bit(p, A.mm_rows(RIGHT, AX, Y0, V_TIP, K_MM, sx=SXR), 1, 50, FACE, HEAD_BOT, V_TIP, 6.0, tones=TONES, name="bitR", lift=0)
     with p.part("guard"):  # gold-banded centre block with a dark inset plate
         B.box(p, u_(56), u_(65), v_(46), v_(33), 48, lambda u, v, side: ramp(GOLD, B.clamp(.55 + .3 * u / 48 - .2 * (900 - v) / 140 + (.08 if side > 0 else 0))),
               "block", bevel=8)
