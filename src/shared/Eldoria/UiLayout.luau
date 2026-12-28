@@ -1111,6 +1111,36 @@ function UiLayout.fitScale(availW: any, availH: any, panelW: any, panelH: any): 
 	return math.max(0.1, s)
 end
 
+-- Touch: design height h of a button row so that the button is at least minPx tall ON SCREEN after the panel
+-- (panelW wide, baseH + h tall) is scaled by fitScale into the view minus a 16 px margin. h is the fixed point of
+-- h = max(minPx, minPx / fitScale(view - 16, panelW, baseH + h)). Returns nil without a solution: bad input, no
+-- room (available height <= minPx) or no convergence within the iteration limit.
+function UiLayout.touchButtonHeight(viewW: any, viewH: any, panelW: any, baseH: any, minPx: any): number?
+	if not (isNum(viewW) and isNum(viewH) and isNum(panelW) and isNum(baseH) and isNum(minPx)) then
+		return nil
+	end
+	if panelW <= 0 or baseH < 0 or minPx <= 0 then
+		return nil
+	end
+	local availW, availH = viewW - 16, viewH - 16
+	if availW <= 0 or availH <= minPx then
+		return nil
+	end
+	local h = minPx
+	for _ = 1, 60 do
+		local scale = UiLayout.fitScale(availW, availH, panelW, baseH + h)
+		local nextH = math.max(minPx, minPx / scale)
+		if math.abs(nextH - h) < 0.25 then
+			return math.ceil(nextH)
+		end
+		h = nextH
+		if h > 4 * availH then
+			return nil
+		end
+	end
+	return nil
+end
+
 -- Only a hint: the server decides. True when the own inventory holds nothing but starter tools
 -- and at most the bandage ration.
 function UiLayout.lootTakeAllHint(stacks: any): boolean
