@@ -1,0 +1,231 @@
+{
+  "id": "eldoria-weapon-toy-human-hunting-crossbow-v2",
+  "kind": "WEAPON",
+  "name": "Human toy hunting crossbow v2 (traced style, original design)",
+  "category": "weapon",
+  "weaponType": "crossbow",
+  "race": "human",
+  "replacesRow": "HuntingCrossbow",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "source": "assets/source/eldoria-weapon-toy-human-hunting-crossbow-v2.blend",
+  "generator": "tools/gen/traced_ranged/build_traced_ranged.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "original design in the owner-accepted traced toy style (chunky shapes, painted vertex-colour gradients); not redrawn after a sheet drawing of this weapon: the owner's weapons-race-kit sheet was looked at once, only for the general idea of a bow / crossbow silhouette per race; no pixel of it is used and the build never reads it",
+  "blenderVersion": "5.2.5 LTS",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin = raw FBX origin; the Handle centre once wired)",
+  "look": "oiled wooden stock with leather-wrapped wrist, steel prod bent back and lashed with leather, flight groove between two rails, horn roller nut, steel lock plates, trigger and guard, foot stirrup",
+  "frame": "stock along Blender +Y (muzzle +Y = raw FBX +Z), flight groove on Blender +Z (raw +Y), prod along Blender X, grip (wrist) at the origin; the string is modelled (uncocked)",
+  "triangles": 1816,
+  "maxTriangles": 2999,
+  "meshSha256": "b8de9c26fb86fa60042ce46a52918022d38ed5cc8ee247566a88e136bfb9b52c",
+  "materials": 1,
+  "materialNames": [
+    "Toy | painted"
+  ],
+  "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake",
+  "bbox": {
+    "min": [
+      -0.3001,
+      -0.305,
+      -0.0875
+    ],
+    "max": [
+      0.3001,
+      0.5339,
+      0.05
+    ],
+    "sizeM": [
+      0.6002,
+      0.8389,
+      0.1375
+    ]
+  },
+  "dimensionsStuds": [
+    2.144,
+    2.996,
+    0.491
+  ],
+  "wiring": {
+    "entry": "HuntingCrossbow",
+    "size": {
+      "x": 2.1437,
+      "y": 0.4909,
+      "z": 2.9961
+    },
+    "expectedMeshSize": {
+      "x": 60.0236,
+      "y": 13.7465,
+      "z": 83.8897
+    },
+    "gripPosY": 0.067,
+    "gripPosZ": 0.409,
+    "note": "replaces size, expectedMeshSize / expectedMeshSizeAlt, gripPosY and gripPosZ of the CodeWeaponMeshes.luau entry at wiring",
+    "formula": "bows: position = (cx, cz, -cy) of the raw bbox centre in studs, because buildMeshBow sets the mesh CFrame to Handle * fromMatrix(position, (-1,0,0), (0,0,-1), (0,-1,0)) and a MeshPart pivots on its bbox centre; stringZ = -y of the string points, stringLength = 2 * z. crossbows: gripPosY = -cy, gripPosZ = +cz (raw bbox centre, studs)",
+    "status": "computed, not Studio-verified; the v1 control reproduces the shipped numbers"
+  },
+  "orientationAsserted": {
+    "checkedOn": "the written FBX, raw vertices (mm)",
+    "rawBboxMm": {
+      "min": [
+        -300.118,
+        -87.5,
+        -305.0
+      ],
+      "max": [
+        300.118,
+        49.965,
+        533.897
+      ]
+    },
+    "orientation": {
+      "muzzle": "+Z",
+      "prodAxis": "X",
+      "grooveSide": "+Y",
+      "prodVertices": 164,
+      "prodMeanZMm": 335.1,
+      "stirrupZMaxMm": 533.9,
+      "buttZMinMm": -305.0
+    },
+    "groove": {
+      "zMm": 300.0,
+      "floorY": 30.0,
+      "floorVertices": 2,
+      "railTopY": 39.0,
+      "geometryAboveFloorBetweenRails": 0,
+      "rule": "rails rise above the floor on +Y, nothing stands in the channel"
+    },
+    "string": {
+      "vertices": 18,
+      "maxDistToFbxMm": 0.0001,
+      "centreY": 42.0,
+      "centreZ": 334.0,
+      "radiusMm": 2.4,
+      "clearanceAboveRailsMm": 0.6,
+      "xSpanMm": [
+        -288.0,
+        288.0
+      ]
+    },
+    "lengthMm": 838.897,
+    "widthMm": 600.236,
+    "heightMm": 137.465
+  },
+  "orientation": {
+    "status": "asserted on the raw FBX file; the Roblox-rendered axes are PREDICTED from the other weapon sets, not measured",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True (same recipe as the toy swords)"
+  },
+  "control": {
+    "bow": {
+      "mesh": "eldoria-weapon-bow-bandit-shortbow-v1",
+      "formulaResult": {
+        "size": {
+          "x": 0.2201,
+          "y": 0.7169,
+          "z": 4.0
+        },
+        "expectedMeshSize": {
+          "x": 6.1631,
+          "y": 20.074,
+          "z": 112.0
+        },
+        "position": {
+          "x": -0.0079,
+          "y": 0.0,
+          "z": 0.2683
+        },
+        "stringZ": 0.6011,
+        "stringLength": 3.72
+      },
+      "codeWeaponMeshesShortbow": {
+        "position": {
+          "x": -0.008,
+          "y": 0,
+          "z": 0.2683
+        },
+        "stringZ": 0.6012,
+        "stringLength": 3.72
+      },
+      "reproduced": true,
+      "tolerance": "0.0006 studs (the v1 bbox is read from the .blend, the table holds 3-4 decimals)"
+    },
+    "crossbow": {
+      "mesh": "eldoria-weapon-crossbow-human-hunting-v1",
+      "formulaResult": {
+        "size": {
+          "x": 2.0714,
+          "y": 0.482,
+          "z": 3.0
+        },
+        "expectedMeshSize": {
+          "x": 58.0,
+          "y": 13.4954,
+          "z": 84.0
+        },
+        "gripPosY": 0.068,
+        "gripPosZ": 0.41
+      },
+      "codeWeaponMeshesHuntingCrossbow": {
+        "gripPosY": 0.068,
+        "gripPosZ": 0.41
+      },
+      "reproduced": true,
+      "tolerance": "0.0006 studs"
+    }
+  },
+  "partVertices": {
+    "blade": 362,
+    "guard": 194,
+    "grip": 272,
+    "pommel": 112
+  },
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-human-hunting-crossbow-v2/eldoria-weapon-toy-human-hunting-crossbow-v2.fbx",
+      "rawBboxMinCm": [
+        -30.012,
+        -8.75,
+        -30.5
+      ],
+      "rawBboxMaxCm": [
+        30.012,
+        4.996,
+        53.39
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 0.0,
+      "errors": []
+    }
+  },
+  "colourGate": {
+    "stopsCompared": 940,
+    "cornersCompared": 5448,
+    "worstSrgbDeviation": 0.00201,
+    "tolerance": 0.00588,
+    "errors": []
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "grip fit with a hand",
+    "owner approval of the look",
+    "that the wired numbers place the mesh correctly on the Handle"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "src/ changes",
+    "CodeWeaponMeshes.luau wiring",
+    "arsenalId (none assigned)"
+  ],
+  "errors": [],
+  "stringNote": "the string is modelled (uncocked, straight between the prod nocks, above the rails)"
+}

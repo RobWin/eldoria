@@ -287,6 +287,42 @@ carry it. The arrows have ragged vanes and a dark red cock vane. Without the str
 Lineups: `--people dwarf --lineup` and `--people orc --lineup`, written to `assets/previews/eldoria-accessory-quiver-dwarf/`
 and `assets/previews/eldoria-accessory-quiver-orc/`.
 
+## Toy-style v2 replacements (3 bows, 2 crossbows)
+
+Status: candidates built locally, **not uploaded, not imported in Studio, not wired, not walk-tested**. Own driver
+`tools/gen/traced_ranged/build_traced_ranged.py` (geometry kit `rlib.py`, tables `bows.py`, `crossbows.py`, renders
+`render_ranged.py`); it reuses Painter, lathe, build_blend, export_fbx and colour_gate of `tools/gen/traced_lib.py` and
+changes nothing there. Original designs in the accepted traced toy style (chunky, painted vertex-colour gradients); not
+redrawn after a sheet drawing of the weapon (the weapons-race-kit sheet was looked at once for the general idea only).
+No arsenalId. The v1 meshes and sidecars above stay unchanged.
+
+| id | replaces | triangles | size x, y, z (studs, raw FBX axes) | wiring numbers |
+|---|---|---|---|---|
+| `eldoria-weapon-toy-bandit-shortbow-v2` | `Shortbow` | 1848 | 0.2217, 0.7281, 4.0266 | position (-0.0177, 0, 0.264), stringZ 0.6281, stringLength 3.7147 |
+| `eldoria-weapon-toy-elf-yew-bow-v2` | `BowElfYew` | 2032 | 0.192, 0.8037, 5.0312 | position (-0.0219, 0, 0.309), stringZ 0.7096, stringLength 4.2165 |
+| `eldoria-weapon-toy-orc-horn-bow-v2` | `BowOrcHorn` | 1988 | 0.2562, 0.7422, 4.2164 | position (-0.0148, 0, 0.2425), stringZ 0.604, stringLength 3.6109 |
+| `eldoria-weapon-toy-human-hunting-crossbow-v2` | `HuntingCrossbow` | 1816 | 2.1437, 0.4909, 2.9961 | gripPosY 0.067, gripPosZ 0.409 |
+| `eldoria-weapon-toy-dwarf-heavy-crossbow-v2` | `CrossbowDwarfHeavy` | 2152 | 2.3084, 0.5411, 3.1996 | gripPosY 0.063, gripPosZ 0.389 |
+
+Each spec (`assets/specs/<id>.json`, key `wiring`) holds the full replacement of the `CodeWeaponMeshes.luau` entry
+(size, expectedMeshSize in raw cm). Formula, from the raw FBX bbox centre (c, studs): bows `position = (cx, cz, -cy)`
+because `buildMeshBow` sets the mesh CFrame to `Handle * fromMatrix(position, (-1,0,0), (0,0,-1), (0,-1,0))` and a
+MeshPart pivots on its bbox centre; `stringZ = -y` and `stringLength = 2 z` of the string points; crossbows
+`gripPosY = -cy`, `gripPosZ = +cz`. Control (run before every build, stored in the spec): applied to the v1 meshes it gives
+position (-0.0079, 0, 0.2683) against the table's (-0.008, 0, 0.2683), stringZ 0.6011 (0.6012), stringLength 3.72, and
+gripPosY/Z 0.068 / 0.41 for the v1 hunting crossbow, within 0.0006 studs. The v1 elf yew entry in the table
+(position z 0.2721, size y 0.7318) differs from its spec (0.281, 0.749); it was not used as control.
+
+Asserted on the written FBX (raw axes, mm): bows - upper tip +Z, the arrow shelf is the only geometry on -X (above the
+grip), string and belly on -Y; the string points (x = 0, y = -stringZ, z = +/-stringLength/2) are real vertices (within
+0.001 mm) at the nock groove (short bow, horn bow) or the lift-off point (yew), and no vertex lies more than 1 mm behind
+the string line between them (yew: 0.36 mm). There is no string in the bow meshes. Crossbows - muzzle +Z (prod and
+stirrup at the front), flight groove open on +Y between two rails, prod along X; the modelled uncocked string is straight,
+spans the prod nocks and clears the rails by 0.4-0.6 mm. All renders and the 1 mm checks are of the Blender/FBX files;
+Roblox-rendered axes stay PREDICTED. Regenerate: `blender --background --factory-startup --disable-autoexec
+--python-exit-code 1 --python tools/gen/traced_ranged/build_traced_ranged.py -- --only <id> [--force]`; `--hash-only`
+compares the mesh hash, `--control` prints the formula control. Overview: `assets/previews/ranged-overview.png`.
+
 ## Axes of the bows
 
 | Frame | Limbs | String / arrow | Arrow rest | Status |

@@ -1,0 +1,231 @@
+{
+  "id": "eldoria-weapon-toy-dwarf-heavy-crossbow-v2",
+  "kind": "WEAPON",
+  "name": "Dwarf toy heavy crossbow v2 (traced style, original design)",
+  "category": "weapon",
+  "weaponType": "crossbow",
+  "race": "dwarf",
+  "replacesRow": "CrossbowDwarfHeavy",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "source": "assets/source/eldoria-weapon-toy-dwarf-heavy-crossbow-v2.blend",
+  "generator": "tools/gen/traced_ranged/build_traced_ranged.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "original design in the owner-accepted traced toy style (chunky shapes, painted vertex-colour gradients); not redrawn after a sheet drawing of this weapon: the owner's weapons-race-kit sheet was looked at once, only for the general idea of a bow / crossbow silhouette per race; no pixel of it is used and the build never reads it",
+  "blenderVersion": "5.2.5 LTS",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin = raw FBX origin; the Handle centre once wired)",
+  "look": "dark oak stock with four bronze bands, heavy iron prod with bronze lashing, rune plates with amber inlay on both sides, big horn roller nut, trigger guard, broad foot stirrup",
+  "frame": "stock along Blender +Y (muzzle +Y = raw FBX +Z), flight groove on Blender +Z (raw +Y), prod along Blender X, grip (wrist) at the origin; the string is modelled (uncocked)",
+  "triangles": 2152,
+  "maxTriangles": 2999,
+  "meshSha256": "da70646a385fc0282576fec16f9e38045c04c65aeca2e8e70fa95d40c04f2ea1",
+  "materials": 1,
+  "materialNames": [
+    "Toy | painted"
+  ],
+  "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake",
+  "bbox": {
+    "min": [
+      -0.3232,
+      -0.339,
+      -0.0935
+    ],
+    "max": [
+      0.3232,
+      0.5569,
+      0.058
+    ],
+    "sizeM": [
+      0.6463,
+      0.8959,
+      0.1515
+    ]
+  },
+  "dimensionsStuds": [
+    2.308,
+    3.2,
+    0.541
+  ],
+  "wiring": {
+    "entry": "CrossbowDwarfHeavy",
+    "size": {
+      "x": 2.3084,
+      "y": 0.5411,
+      "z": 3.1996
+    },
+    "expectedMeshSize": {
+      "x": 64.6349,
+      "y": 15.1505,
+      "z": 89.5897
+    },
+    "gripPosY": 0.063,
+    "gripPosZ": 0.389,
+    "note": "replaces size, expectedMeshSize / expectedMeshSizeAlt, gripPosY and gripPosZ of the CodeWeaponMeshes.luau entry at wiring",
+    "formula": "bows: position = (cx, cz, -cy) of the raw bbox centre in studs, because buildMeshBow sets the mesh CFrame to Handle * fromMatrix(position, (-1,0,0), (0,0,-1), (0,-1,0)) and a MeshPart pivots on its bbox centre; stringZ = -y of the string points, stringLength = 2 * z. crossbows: gripPosY = -cy, gripPosZ = +cz (raw bbox centre, studs)",
+    "status": "computed, not Studio-verified; the v1 control reproduces the shipped numbers"
+  },
+  "orientationAsserted": {
+    "checkedOn": "the written FBX, raw vertices (mm)",
+    "rawBboxMm": {
+      "min": [
+        -323.175,
+        -93.5,
+        -339.0
+      ],
+      "max": [
+        323.175,
+        58.005,
+        556.897
+      ]
+    },
+    "orientation": {
+      "muzzle": "+Z",
+      "prodAxis": "X",
+      "grooveSide": "+Y",
+      "prodVertices": 168,
+      "prodMeanZMm": 368.1,
+      "stirrupZMaxMm": 556.9,
+      "buttZMinMm": -339.0
+    },
+    "groove": {
+      "zMm": 330.0,
+      "floorY": 34.0,
+      "floorVertices": 2,
+      "railTopY": 45.0,
+      "geometryAboveFloorBetweenRails": 0,
+      "rule": "rails rise above the floor on +Y, nothing stands in the channel"
+    },
+    "string": {
+      "vertices": 18,
+      "maxDistToFbxMm": 0.0001,
+      "centreY": 48.0,
+      "centreZ": 362.0,
+      "radiusMm": 2.6,
+      "clearanceAboveRailsMm": 0.4,
+      "xSpanMm": [
+        -316.0,
+        316.0
+      ]
+    },
+    "lengthMm": 895.897,
+    "widthMm": 646.349,
+    "heightMm": 151.505
+  },
+  "orientation": {
+    "status": "asserted on the raw FBX file; the Roblox-rendered axes are PREDICTED from the other weapon sets, not measured",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True (same recipe as the toy swords)"
+  },
+  "control": {
+    "bow": {
+      "mesh": "eldoria-weapon-bow-bandit-shortbow-v1",
+      "formulaResult": {
+        "size": {
+          "x": 0.2201,
+          "y": 0.7169,
+          "z": 4.0
+        },
+        "expectedMeshSize": {
+          "x": 6.1631,
+          "y": 20.074,
+          "z": 112.0
+        },
+        "position": {
+          "x": -0.0079,
+          "y": 0.0,
+          "z": 0.2683
+        },
+        "stringZ": 0.6011,
+        "stringLength": 3.72
+      },
+      "codeWeaponMeshesShortbow": {
+        "position": {
+          "x": -0.008,
+          "y": 0,
+          "z": 0.2683
+        },
+        "stringZ": 0.6012,
+        "stringLength": 3.72
+      },
+      "reproduced": true,
+      "tolerance": "0.0006 studs (the v1 bbox is read from the .blend, the table holds 3-4 decimals)"
+    },
+    "crossbow": {
+      "mesh": "eldoria-weapon-crossbow-human-hunting-v1",
+      "formulaResult": {
+        "size": {
+          "x": 2.0714,
+          "y": 0.482,
+          "z": 3.0
+        },
+        "expectedMeshSize": {
+          "x": 58.0,
+          "y": 13.4954,
+          "z": 84.0
+        },
+        "gripPosY": 0.068,
+        "gripPosZ": 0.41
+      },
+      "codeWeaponMeshesHuntingCrossbow": {
+        "gripPosY": 0.068,
+        "gripPosZ": 0.41
+      },
+      "reproduced": true,
+      "tolerance": "0.0006 studs"
+    }
+  },
+  "partVertices": {
+    "blade": 362,
+    "guard": 370,
+    "grip": 280,
+    "pommel": 112
+  },
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-dwarf-heavy-crossbow-v2/eldoria-weapon-toy-dwarf-heavy-crossbow-v2.fbx",
+      "rawBboxMinCm": [
+        -32.317,
+        -9.35,
+        -33.9
+      ],
+      "rawBboxMaxCm": [
+        32.317,
+        5.801,
+        55.69
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 0.0,
+      "errors": []
+    }
+  },
+  "colourGate": {
+    "stopsCompared": 1124,
+    "cornersCompared": 6456,
+    "worstSrgbDeviation": 0.00202,
+    "tolerance": 0.00588,
+    "errors": []
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "grip fit with a hand",
+    "owner approval of the look",
+    "that the wired numbers place the mesh correctly on the Handle"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "src/ changes",
+    "CodeWeaponMeshes.luau wiring",
+    "arsenalId (none assigned)"
+  ],
+  "errors": [],
+  "stringNote": "the string is modelled (uncocked, straight between the prod nocks, above the rails)"
+}

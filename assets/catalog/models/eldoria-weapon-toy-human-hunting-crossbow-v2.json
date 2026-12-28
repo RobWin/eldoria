@@ -1,0 +1,17 @@
+{
+  "id": "eldoria-weapon-toy-human-hunting-crossbow-v2",
+  "summary": "Human hunting crossbow: oiled wooden stock, leather-wrapped wrist, flight groove between two rails, steel prod bent back and lashed with leather, modelled uncocked string, horn roller nut, steel lock plates, trigger and guard, foot stirrup. Traced toy style (painted vertex colours), original design. Built in Blender, not uploaded, not in Studio.",
+  "category": "weapon",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "crossbow",
+    "human",
+    "ranged"
+  ],
+  "ids": [],
+  "notes": "Local candidate replacing the Studio row HuntingCrossbow (tools/gen/traced_ranged/build_traced_ranged.py; the v1 mesh and its sidecar stay as they are). No arsenalId. Original design in the traced toy style; the owner's weapons-race-kit sheet was looked at once for the general bow/crossbow idea only, not redrawn after it, no pixel used. At wiring replace the CodeWeaponMeshes entry with size {'x': 2.1437, 'y': 0.4909, 'z': 2.9961}, expectedMeshSize {'x': 60.0236, 'y': 13.7465, 'z': 83.8897}, gripPosY 0.067, gripPosZ 0.409 (formula checked against the v1 numbers, spec 'control'). Raw FBX axes asserted on the written file: muzzle +Z, flight groove +Y, prod along X. Front (profile), side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/eldoria-weapon-toy-human-hunting-crossbow-v2/four-view.png, local only; overview assets/previews/ranged-overview.png) reviewed: size 600 x 839 x 138 mm (X, Y, Z of the Blender frame), 1816 triangles; pivot is the grip at the origin. Collision: none authored, not verified. Not uploaded, not imported, not placed, not walk-tested. Owner has not judged the look."
+}

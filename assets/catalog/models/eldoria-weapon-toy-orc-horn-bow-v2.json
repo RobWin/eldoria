@@ -1,0 +1,17 @@
+{
+  "id": "eldoria-weapon-toy-orc-horn-bow-v2",
+  "summary": "Orc horn bow: thick banded horn limbs with bone spike tips, rusty iron bands, bone nock rings, rawhide grip, bone skull on the riser, bone arrow shelf. No string in the mesh. Traced toy style (painted vertex colours), original design. Built in Blender, not uploaded, not in Studio.",
+  "category": "weapon",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "bow",
+    "orc",
+    "ranged"
+  ],
+  "ids": [],
+  "notes": "Local candidate replacing the Studio row BowOrcHorn (tools/gen/traced_ranged/build_traced_ranged.py; the v1 mesh and its sidecar stay as they are). No arsenalId. Original design in the traced toy style; the owner's weapons-race-kit sheet was looked at once for the general bow/crossbow idea only, not redrawn after it, no pixel used. At wiring replace the CodeWeaponMeshes entry with size {'x': 0.2562, 'y': 0.7422, 'z': 4.2164}, expectedMeshSize {'x': 7.1729, 'y': 20.7804, 'z': 118.06}, bow.position (-0.0148, 0.0, 0.2425), stringZ 0.604, stringLength 3.6109 (formula checked against the v1 numbers, spec 'control'). Raw FBX axes asserted on the written file: string and belly on raw -Y, arrow shelf on raw -X, upper tip +Z. Front (profile), side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/eldoria-weapon-toy-orc-horn-bow-v2/four-view.png, local only; overview assets/previews/ranged-overview.png) reviewed: size 72 x 1181 x 208 mm (X, Y, Z of the Blender frame), 1988 triangles; pivot is the grip at the origin. Collision: none authored, not verified. Not uploaded, not imported, not placed, not walk-tested. Owner has not judged the look."
+}
