@@ -35,7 +35,7 @@ function InputFakes.install(p: any): any
 	local controls: any = { contexts = {} }
 	local deferred: { () -> () } = {}
 	local down: { [any]: boolean } = {} -- pressed InputActions
-	local keysDown: { [any]: boolean } = {}
+	local keysDown: { [any]: boolean? } = {}
 	local counts: { [string]: number } = {}
 
 	local function properties(target: any)
