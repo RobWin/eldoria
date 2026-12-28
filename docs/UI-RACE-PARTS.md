@@ -2,7 +2,9 @@
 
 Flat UI art in `assets/ui-race/human/`: `kit/` (frames, rarity rings, crest pennant, `slices.json`) and `icons/`
 (backpack, chest, lock, scroll, gear, play; 256x256, drawn with a fixed aspect ratio). The images were uploaded
-2026-12-27 (ids in `assets/catalog/ui-race-asset-ids.md`); the kit is not wired into the game.
+2026-12-27 (ids in `assets/catalog/ui-race-asset-ids.md`). The kit is wired into the backpack grid, the equipment
+panel, the loot window and the hideout window (see "In the game"); HUD, hotbar, crafting, shop, quests, character
+sheet and race selection do not use it.
 
 ## Regenerate
 
@@ -42,10 +44,34 @@ excepted), and no grain or texture is baked in.
 `slices.json` uses its keys: part name without `.png`, `left/top/right/bottom/width/height`, `horizontalOnly`
 (plus `glowPad`, which that module does not know). Same names: `button`, `panel`, `slot`, `tab`, `window`.
 Its `banner` corresponds to `header`; its `parchment` has no counterpart (use `panel`). The sizes and margins
-differ from that module's values, so both must be replaced together with the images.
+differ from that module's values. The race kit therefore has its own module, `UiRaceFrameImages.luau` (`IMAGES`,
+`SLICES`, `GLOW_PAD`, unsliced `ICONS`); `UiFrameImages.luau` keeps the older set, which the quest log still uses.
+`UiFrames` takes the race module as an optional `art` source.
 
 `SliceScale = min(0.5, 0.4*w/(left+right), 0.4*h/(top+bottom))`, at least 0.05; width-only parts use
 `min(h/height, 0.8*w/(left+right))`.
+
+## In the game
+
+`src/client/UiRaceSkin.luau` draws the art; the panels create none of it and keep their code-drawn look when the
+module is missing. Every window, button and cell keeps an opaque navy background (`UiTheme.kitPalette`) under its
+image, and a missing or malformed id leaves the code-drawn rings.
+
+- Windows: `window`; `UiKit.panel`'s wood gradient, stroke and ornaments are switched off on that instance only.
+- Cells: `slot`, plus `ring-<rarity>` in place of the pips (a thin code border stays). A selected grid stack shows
+  `slot-selected` and no ring (the pips return). Mixed ("?") and empty cells have no ring. The 28 px own grid of the
+  loot window keeps the plain code styling. Until the ring or slot image has loaded (`IsLoaded`), the code pips,
+  selection ring, border and glow stay.
+- Buttons: `button`; upgrade and purchase use `button-primary`. Hideout tabs swap `tab` and `tab-active`; the title
+  plate is `header`; the cards use `panel`.
+- Legibility on `button-primary` comes from the text outline (cream on `kitPalette.window`: 13.0 for enabled text; disabled
+  text with TextTransparency 0.5 is about 4.4 to 6.6, calculated, not measured in Studio). Cream on the orange-gold
+  fill alone is only 1.9 to 3.5.
+- Not used yet: the icons, `close`, `bracket`, `pennant`, `divider`, `focus`, `quest-card*`,
+  `button-menu-highlighted`.
+
+Studio status: covered by Lune tests with fake instances only. Not playtested in Studio; the moderation state of the
+images is not checked.
 
 ## Mock-up decisions
 

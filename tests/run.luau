@@ -3583,6 +3583,22 @@ for _, case in ipairs(require("./shared/WeaponBindingCases")) do
 		},
 	})
 end
+-- Race UI art of the inventory, equipment, loot and hideout windows: ids, PNGs, slices and colours.
+for _, case in ipairs(require("./shared/UiRaceFrameCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			race = loadPure("src/shared/Eldoria/UiRaceFrameImages.luau", "UiRaceFrameImages"),
+			frames = loadPure("src/shared/Eldoria/UiFrameImages.luau", "UiFrameImages"),
+			theme = uiTheme,
+			read = fs.readFile,
+			json = function(text: string): any
+				return serde.decode("json", text)
+			end,
+		},
+	})
+end
+
 -- The rarity look of rolled weapons on the character sheet, the loot window and the settlement chest panel.
 local rarityPanelsSubject = {
 	view = weaponConditionViewSubject.view,

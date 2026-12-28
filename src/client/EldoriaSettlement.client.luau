@@ -5,7 +5,8 @@
 	Rarity: a rolled weapon in the chest shows "?" (its record is not sent); the inventory list names a rarity only when
 	the records of all carried stacks agree (WeaponConditionView.resolveStacks; without stack ids resolve). No wear bars.
 	Buttons use Activated, so mouse, touch and gamepad selection all work.
-	Look: ornate fantasy window (nine-slice art through UiFrames), banner title and tabs Lager / Werkbank / Versteck.
+	Look: navy and gold race window (UiRaceSkin, optional), else the ornate fantasy window (nine-slice art through
+	UiFrames); title plate and tabs Lager / Werkbank / Versteck.
 	Texts are German first through Loc. Buttons stay TextButtons; their frame image is a sibling behind them (UiFrames.behind).
 	Content.Stash, Content.Depositable and Content.StashGrid are direct children of Content and hold only rows (fill and
 	fillGrid destroy every GuiObject child), so their backdrops are siblings. Tabs only toggle Visible of those siblings.
@@ -35,6 +36,17 @@ local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
 local ShieldDefs = require(Eldoria:WaitForChild("ShieldDefs"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 local UiFrames = require(script.Parent:WaitForChild("UiFrames"))
+local skin = nil -- UiRaceSkin, optional: without it the window keeps the older frame art
+do
+	local ok, result = pcall(function()
+		return require(script.Parent:WaitForChild("UiRaceSkin", 10))
+	end)
+	if ok then
+		skin = result
+	else
+		warn("[EldoriaSettlement] race art unavailable: " .. tostring(result))
+	end
+end
 local remotes = Eldoria:WaitForChild("SettlementRemotes")
 local requestRemote = remotes:WaitForChild("SettlementRequest")
 local updateRemote = remotes:WaitForChild("SettlementUpdate")
@@ -94,7 +106,20 @@ local panel = make("Frame", {
 panel.Active = true -- clicks on the panel do not reach the world
 CollectionService:AddTag(panel, "EldoriaCursorPanel") -- panels that need a free cursor while visible
 
-local windowFrame = UiFrames.image({
+-- A frame image in the race art (on its opaque navy backing), else in the older art under props.kind.
+local function frameImage(props, raceKind, backing)
+	if skin then
+		local raceProps = table.clone(props)
+		raceProps.kind = raceKind or props.kind
+		local image = skin.frame(raceProps, backing)
+		if image then
+			return image
+		end
+	end
+	return UiFrames.image(props)
+end
+
+local windowFrame = frameImage({
 	parent = panel,
 	name = "WindowFrame",
 	kind = "window",
@@ -104,7 +129,7 @@ local windowFrame = UiFrames.image({
 })
 if windowFrame == nil then
 	panel.BackgroundTransparency = 0 -- no art: a plain dark window
-	panel.BackgroundColor3 = color(palette.background)
+	panel.BackgroundColor3 = if skin then skin.color("window") else color(palette.background)
 end
 local content = make("Frame", {
 	Name = "Content",
@@ -146,34 +171,64 @@ local function text(parent, name, position, size, value, textSize, rgb)
 	label.TextWrapped = true
 	label.Text = value
 	label.ZIndex = 3
+	if skin then
+		local role = if rgb == nil or rgb == palette.text
+			then "text"
+			elseif rgb == palette.textDim then "textDim"
+			elseif rgb == palette.accent or rgb == GOLD then "gold"
+			elseif rgb == GOOD then "good"
+			elseif rgb == BAD then "bad"
+			else nil
+		if role then
+			skin.text(label, role)
+		end
+	end
 	label.Parent = parent
 	return label
 end
 
 local function heading(label, rgb)
-	label.Font = Enum.Font.Fondamento
+	label.Font = if skin then Enum.Font.BuilderSansExtraBold else Enum.Font.Fondamento
 	label.TextColor3 = color(rgb or GOLD)
 	return label
 end
 
 local frames = setmetatable({}, { __mode = "k" }) -- button -> its frame image (dimmed while disabled)
+local primaryButtons = setmetatable({}, { __mode = "k" }) -- buttons on the orange-gold race art
+
+-- Cream on orange-gold has too little contrast by itself: a solid dark outline carries the text, also when disabled.
+local function outline(b)
+	if primaryButtons[b] then
+		b.TextColor3 = skin.color("text")
+		b.TextStrokeColor3 = skin.color("window")
+		b.TextStrokeTransparency = 0
+	end
+end
 
 -- A TextButton. frameKind = "button" puts the ornate frame behind it (a sibling image; see UiFrames.behind).
-local function button(parent, name, position, size, value, onClick, frameKind)
+local function button(parent, name, position, size, value, onClick, frameKind, raceKind)
 	local b = Instance.new("TextButton")
 	b.Name = name
 	b.Position = position
 	b.Size = size
 	b.BackgroundColor3 = color(palette.panelLight)
 	b.BorderSizePixel = 0
-	b.Font = Enum.Font.GothamBold
+	b.Font = if skin then Enum.Font.BuilderSansExtraBold else Enum.Font.GothamBold
 	b.TextSize = 14
 	b.TextColor3 = color(if frameKind then BUTTON_TEXT else palette.text)
+	if skin then
+		b.BackgroundColor3 = skin.color("button")
+		b.TextStrokeTransparency = 0.6
+		if raceKind == "button-primary" then
+			primaryButtons[b] = true
+			outline(b)
+		end
+	end
 	b.Text = value
 	b.ZIndex = 5
 	b.Parent = parent
 	if frameKind then
-		frames[b] = UiFrames.behind(b, frameKind)
+		frames[b] = (skin and skin.behind(b, raceKind or frameKind)) or UiFrames.behind(b, frameKind)
 	end
 	if frames[b] == nil then
 		local corner = Instance.new("UICorner")
@@ -189,6 +244,7 @@ local function setUsable(b, usable)
 	b.AutoButtonColor = usable
 	b.TextTransparency = if usable then 0 else 0.5
 	UiFrames.setDim(frames[b], not usable)
+	outline(b)
 end
 
 -- A scrolling list that holds only rows. Its backdrop is a separate sibling in Content (never a child).
@@ -214,7 +270,7 @@ end
 
 -- Dark framed backdrop (panel art) in Content; nil without art.
 local function backdrop(name, x, y, w, h)
-	return UiFrames.image({
+	return frameImage({
 		parent = content,
 		name = name,
 		kind = "panel",
@@ -225,14 +281,14 @@ local function backdrop(name, x, y, w, h)
 end
 
 -- Banner title and tabs (above the window art).
-UiFrames.image({
+frameImage({
 	parent = content,
 	name = "TitleBanner",
 	kind = "banner",
 	size = UDim2.fromOffset(460, 76),
 	position = UDim2.fromOffset((WIDTH - 460) / 2, 0),
 	zIndex = 6,
-})
+}, "header", "button")
 local titleLabel =
 	heading(text(content, "Title", UDim2.fromOffset(300, 6), UDim2.fromOffset(320, 48), "", 28))
 titleLabel.TextXAlignment = Enum.TextXAlignment.Center
@@ -340,7 +396,9 @@ end
 
 local function showMessage(message, good)
 	messageLabel.Text = message or ""
-	messageLabel.TextColor3 = color(if good then palette.success else palette.danger)
+	messageLabel.TextColor3 = if skin
+		then skin.color(if good then "good" else "bad")
+		else color(if good then palette.success else palette.danger)
 end
 
 local function send(kind, itemId, quantity, toStage)
@@ -396,13 +454,24 @@ local function heldRarity(itemId, count, stackIds)
 	return UiKit.shownRarity(itemId)
 end
 
+-- slot.setItem restyles the rings, so the race art is applied again after every call.
+local function showHeld(slot, itemId, rarity)
+	slot.setItem(itemId, rarity)
+	if skin then
+		if rarity == nil then
+			rarity = UiKit.rarityOf(itemId)
+		end
+		skin.kitSlot(slot.frame, rarity)
+	end
+end
+
 -- New condition data: restyle the existing slots. Never render(): it would destroy a button during a click.
 local function refreshHeld()
 	if not panel.Visible then
 		return -- the next open renders
 	end
 	for _, held in ipairs(heldSlots) do
-		held.slot.setItem(held.itemId, heldRarity(held.itemId, held.count, held.stackIds))
+		showHeld(held.slot, held.itemId, heldRarity(held.itemId, held.count, held.stackIds))
 	end
 end
 
@@ -430,13 +499,13 @@ local function fill(frame, entries, actionName, kind, emptyText)
 		local slot =
 			UiKit.slot({ parent = row, size = UDim2.fromOffset(44, 44), position = UDim2.fromOffset(2, 2) })
 		if isHeld then
-			slot.setItem(entry.itemId, heldRarity(entry.itemId, entry.count, entry.stackIds))
+			showHeld(slot, entry.itemId, heldRarity(entry.itemId, entry.count, entry.stackIds))
 			table.insert(
 				heldSlots,
 				{ slot = slot, itemId = entry.itemId, count = entry.count, stackIds = entry.stackIds }
 			)
 		else
-			slot.setItem(entry.itemId, UiKit.shownRarity(entry.itemId))
+			showHeld(slot, entry.itemId, UiKit.shownRarity(entry.itemId))
 		end
 		text(
 			row,
@@ -501,14 +570,14 @@ local function fillGrid(grid)
 			return
 		end
 		-- The slot art is a child under the icon: the button has no text of its own here.
-		local plate = UiFrames.image({
+		local plate = frameImage({
 			parent = b,
 			name = "SlotFrame",
 			kind = "slot",
 			size = UDim2.fromScale(1, 1),
 			pixelSize = Vector2.new(size.X.Offset, size.Y.Offset),
 			zIndex = 4,
-		})
+		}, "slot", "cell")
 		if plate then
 			b.BackgroundTransparency = 1
 		end
@@ -594,14 +663,14 @@ end
 -- One cost chip: slot art with the item icon, the name and the amount. have == nil shows "x3" only; otherwise
 -- a check or cross with have / need (green when enough, red when short).
 local function chip(parent, name, x, y, width, itemId, count, have)
-	UiFrames.image({
+	frameImage({
 		parent = parent,
 		name = name .. "Slot",
 		kind = "slot",
 		size = UDim2.fromOffset(40, 40),
 		position = UDim2.fromOffset(x, y),
 		zIndex = 3,
-	})
+	}, "slot", "cell")
 	local icon = make("Frame", {
 		Name = name .. "Icon",
 		BackgroundTransparency = 1,
@@ -639,7 +708,7 @@ local function chip(parent, name, x, y, width, itemId, count, have)
 	)
 	countLabel.ZIndex = 4
 	countLabel.TextWrapped = false
-	countLabel.Font = Enum.Font.GothamBold
+	countLabel.Font = if skin then Enum.Font.BuilderSansExtraBold else Enum.Font.GothamBold
 end
 
 local function renderBench()
@@ -655,7 +724,7 @@ local function renderBench()
 	for level = 1, maxLevel do
 		local x = 60 + (level - 1) * (cardWidth + gap)
 		local name = "Level" .. level
-		UiFrames.image({
+		frameImage({
 			parent = benchHost,
 			name = name .. "Card",
 			kind = "panel",
@@ -783,7 +852,7 @@ local function renderHideout()
 		local stage = Hideout.STAGES[index + 1]
 		local rowY = 198 + (index - 1) * 104
 		local name = "Stage" .. index
-		UiFrames.image({
+		frameImage({
 			parent = hideoutHost,
 			name = name .. "Card",
 			kind = "panel",
@@ -877,9 +946,12 @@ local function applyTab()
 	show({ hideoutLabel, hideoutCostLabel, hideoutHint, hideoutButton, hideoutHost }, hideout)
 	for id, b in pairs(tabButtons) do
 		local selected = id == tab
-		b.TextColor3 = color(if selected then GOLD else palette.textDim)
+		b.TextColor3 = if skin and not selected
+			then skin.color("textDim")
+			else color(if selected then GOLD else palette.textDim)
 		local image = frames[b]
-		if image then
+		-- The race art swaps the tab image; the older art only dims the one it has.
+		if image and not (skin and skin.tab(image, selected, b.Size.X.Offset, b.Size.Y.Offset)) then
 			image.ImageColor3 = if selected
 				then Color3.fromRGB(255, 255, 255)
 				else Color3.fromRGB(150, 150, 150)
@@ -987,7 +1059,8 @@ upgradeButton = button(
 			send("upgrade")
 		end
 	end,
-	"button"
+	"button",
+	"button-primary"
 )
 hideoutButton = button(
 	content,
@@ -1001,7 +1074,8 @@ hideoutButton = button(
 			send("purchase", nil, nil, nextStage)
 		end
 	end,
-	"button"
+	"button",
+	"button-primary"
 )
 hideoutButton.TextSize = 13
 for index, option in ipairs(AMOUNTS) do
@@ -1037,7 +1111,7 @@ for index, id in ipairs(TAB_ORDER) do
 		"tab"
 	)
 	b.TextSize = 16
-	b.Font = Enum.Font.Fondamento
+	b.Font = if skin then Enum.Font.BuilderSansExtraBold else Enum.Font.Fondamento
 	tabButtons[id] = b
 end
 

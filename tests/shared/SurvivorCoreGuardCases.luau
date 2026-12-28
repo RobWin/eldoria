@@ -2198,11 +2198,14 @@ local cases: { Case } = {
 			local audioCatalog = io.read("assets/catalog/roblox-audio-asset-ids.md")
 			-- Item icon image ids live only in ItemIconImages; each must be a row of the "Item icon images" catalog table.
 			local assetCatalog = io.read("assets/catalog/roblox-asset-ids.md")
+			-- Race UI art ids live only in UiRaceFrameImages; each must be a row `| name | digits | file` of its catalog.
+			local raceCatalog = io.read("assets/catalog/ui-race-asset-ids.md")
 			for _, path in ipairs(files) do
 				seen[path] = true
 				local isSoundDefs = path == "src/shared/Eldoria/SoundDefs.luau"
 				local isItemIconImages = path == "src/shared/Eldoria/ItemIconImages.luau"
 				local isUiFrameImages = path == "src/shared/Eldoria/UiFrameImages.luau"
+				local isUiRaceImages = path == "src/shared/Eldoria/UiRaceFrameImages.luau"
 				for _, id in ipairs(scanAssetIds(io.read(path))) do
 					local catalogued = (
 						isSoundDefs
@@ -2214,15 +2217,15 @@ local cases: { Case } = {
 							1,
 							true
 						) ~= nil)
+						or (isUiFrameImages and string.find(
+							assetCatalog,
+							"| `rbxassetid://" .. id .. "` | `assets/ui/frames/",
+							1,
+							true
+						) ~= nil)
 						or (
-							isUiFrameImages
-							and string.find(
-									assetCatalog,
-									"| `rbxassetid://" .. id .. "` | `assets/ui/frames/",
-									1,
-									true
-								)
-								~= nil
+							isUiRaceImages
+							and string.find(raceCatalog, "| [%a%-]+ | " .. id .. " | %a+/") ~= nil
 						)
 					assert(
 						allowed[id] or catalogued,
