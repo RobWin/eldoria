@@ -473,3 +473,5 @@ Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation 
 | skeleton_warrior_uncommon | 132746075766364 | a0a05fde5f495890 |
 | skeleton_warrior_rare | 130906289356708 | 99a3a47be0db87f9 |
 | skeleton_warrior_legendary | 94095695732453 | 3cb6f9e08e8697ed |
+| minotaur_brute_uncommon | 100216422187464 | f9d1c7042fb1dcb5 |
+| cave_troll_common | 72747322969387 | 39becd3e44affd30 |
