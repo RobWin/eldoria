@@ -1,124 +1,129 @@
-"""The three toy bows (raw frame, mm, see rlib.py): bandit shortbow, elf yew recurve, orc horn bow. Original designs in the
-accepted traced toy style (chunky shapes, painted vertex-colour gradients). One builder, one parameter table per bow.
+"""The three toy bows (raw frame, mm, see rlib.py): bandit shortbow, elf yew bow, orc horn bow. Redrawn after the owner's
+weapons-race-kit sheet (short, thick C-shaped bows, orange-brown painted wood, gold tip knobs and fittings), in the accepted
+traced toy style (chunky shapes, painted vertex-colour gradients). One builder, one parameter table per bow.
 The bow has no string in the mesh: the string points (x = 0, y = -stringZ, z = +/-stringLength/2) are real vertices of the
-limb, the belly pole of the ring at the nock groove (short bow, horn bow) or at the lift-off point of the recurve (yew).
+limb, the belly pole of the ring at the tip knob (the last station of the limb path).
 """
+
+import math
 
 import rlib as R
 from rlib import B, mix, ramp, rgb, shade
 
 HEMP = [(0.0, "#3A2C16"), (0.3, "#7A6234"), (0.6, "#B8A064"), (0.85, "#DCCB8E"), (1.0, "#F2E8BC")]
 GREEN = [(0.0, "#0E2412"), (0.3, "#1E4A22"), (0.6, "#3A7C34"), (0.85, "#6CAA52"), (1.0, "#A8D888")]
-HORN = [(0.0, "#120E0A"), (0.3, "#2C2218"), (0.6, "#584630"), (0.85, "#8A7450"), (1.0, "#C4B088")]
-RUST = [(0.0, "#2A1208"), (0.3, "#5A2A12"), (0.6, "#8A4A22"), (0.85, "#B06E3A"), (1.0, "#D49A64")]
 HIDE = [(0.0, "#2A0E0A"), (0.3, "#5C241A"), (0.6, "#8A3A28"), (0.85, "#B05C40"), (1.0, "#D48A66")]
-DARKWOOD = [(0.0, "#0C0806"), (0.35, "#241810"), (0.7, "#4A3220"), (1.0, "#7A5A3A")]
+GOLD = [(0.0, "#5A3606"), (0.3, "#A86E10"), (0.6, "#E0A424"), (0.85, "#F8D458"), (1.0, "#FFF2B0")]
+SILVER = [(0.0, "#262A30"), (0.3, "#5C636C"), (0.6, "#98A0A8"), (0.85, "#CBD2D8"), (1.0, "#F2F5F7")]
+# painted wood of the sheet: orange-brown, light on the top edge
+ORANGE = [(0.0, "#4A1E08"), (0.3, "#8E4414"), (0.6, "#C8741E"), (0.85, "#E8A040"), (1.0, "#F8D078")]
+BROWN = [(0.0, "#3A1A0A"), (0.3, "#6E3612"), (0.6, "#A25A20"), (0.85, "#CC8638"), (1.0, "#EBB468")]
+AMBER = [(0.0, "#6A3A06"), (0.3, "#B8741A"), (0.6, "#E8A832"), (0.85, "#F8D062"), (1.0, "#FFEEA8")]
+REDWOOD = [(0.0, "#2E0E08"), (0.3, "#6A2412"), (0.6, "#A24A22"), (0.85, "#C8723A"), (1.0, "#E6A068")]
 DX = "#26180C"
 
 
-def edge_dark(col, d, amount=0.8):
-    return mix(col, rgb(DX), amount) if abs(d[0]) > 0.93 else col
+def arc_limb(H, D, prof, k=1.0):
+    """Limb controls (z, y, ra, rn) of a C-shaped bow: circular arc of half chord H and sagitta D (grip y = 0, tips y = -D),
+    prof = [(z, ra, rn)] with the last z = H (the tip knob and nock ring)."""
+    rad = (H * H + D * D) / (2.0 * D)
+    return [(z, -(rad - math.sqrt(rad * rad - z * z)), ra * k, rn * k) for z, ra, rn in prof]
 
 
 # ---------------------------------------------------------------- the three parameter tables
 def shortbow():
-    nock = 520.0
+    H = 455.0
 
     def limb_col(pos, d, si, k):
         z = abs(pos[2])
-        if z > nock + 6:
-            return shade(B.PALE_WOOD, d, 0.55, 0.3, noise=0.05, key=si)
-        if abs(z - nock) < 5:  # nock groove painted darker
-            return shade(B.WOOD, d, 0.25, 0.3)
-        knot = 0.16 if (R.hn(si // 2, k // 2, 2.0) > 0.86) else 0.0
-        return shade(B.WOOD, d, 0.46 - knot, 0.40, along=0.10 * (1 - z / 560), noise=0.07, key=si * 3 + k)
+        if z > H - 17:  # gold tip knob
+            return shade(GOLD, d, 0.55, 0.4, noise=0.03, key=si)
+        knot = 0.12 if (R.hn(si // 2, k // 2, 2.0) > 0.86) else 0.0
+        return shade(BROWN, d, 0.50 - knot, 0.42, along=0.08 * (1 - z / H), noise=0.06, key=si * 3 + k)
 
     return dict(
-        H=560.0, chunk=1.45, nock=nock, sides=8, dens=3, limb_col=limb_col,
-        limb=[(0, 0, 17, 15), (80, -4, 18, 15), (170, -26, 16.5, 12.5), (270, -66, 14.5, 11), (370, -113, 12.5, 9.5),
-              (450, -148, 11, 8.5), (500, -160, 9.8, 8), (nock, -166, 8.8, 6.8), (540, -160, 8, 7.2), (560, -150, 6.5, 5.5)],
-        grip=dict(r=21.0, hi=62.0, lo=-62.0, step=12, leather=B.LEATHER, ring=B.DULL, ring_r=23.0),
-        shelf=dict(box=(-36, -8, -22, 28, 62, 74), pad=(-31, -11, -18, 24, 74, 77), wood=B.WOOD, pad_ramp=B.LEATHER),
-        bindings=[(98, 122, 3.2, HEMP), (150, 160, 2.6, HEMP), (470, 484, 2.8, HEMP), (548, 553, 2.0, HEMP)],
+        H=H, nock=H, sides=12, dens=3, limb_col=limb_col, prov=PROV_HUMAN_BOW,
+        limb=arc_limb(H, 182.0, [(0, 22, 20), (110, 22, 20), (230, 19.5, 18), (340, 17, 15.5), (412, 16, 14.5), (432, 16, 14.5),
+                                 (445, 21, 20), (H, 21, 20)], 1.25),
+        grip=dict(r=31.0, hi=56.0, lo=-56.0, step=12, leather=B.LEATHER, ring=SILVER, ring_r=33.5),
+        shelf=dict(box=(-44, -8, -24, 26, 56, 68), pad=(-38, -12, -20, 22, 68, 71), wood=BROWN, pad_ramp=B.LEATHER),
+        bindings=[(268, 300, 3.2, HEMP), (330, 346, 2.6, SILVER), (150, 168, 2.8, HEMP)],
         extras=None)
 
 
 def yew():
-    nock = 590.0
+    H = 530.0
 
     def limb_col(pos, d, si, k):
         z = abs(pos[2])
-        if z > 694:
-            return shade(B.STEEL, d, 0.6, 0.35)
-        if z > 668:
-            return shade(DARKWOOD, d, 0.55, 0.3, noise=0.03, key=si)
-        col = shade(B.PALE_WOOD, d, 0.60, 0.34, along=0.05 * (1 - z / 700), noise=0.04, key=si * 3 + k)
-        return edge_dark(col, d, 0.75)
+        if z > H - 18:
+            return shade(GOLD, d, 0.55, 0.4, noise=0.03, key=si)
+        return shade(AMBER, d, 0.52, 0.40, along=0.05 * (1 - z / H), noise=0.04, key=si * 3 + k)
 
     return dict(
-        H=700.0, chunk=1.4, nock=nock, sides=8, dens=3, limb_col=limb_col,
-        limb=[(0, 0, 13, 12), (90, -4, 14, 12), (200, -30, 13, 10.5), (310, -78, 11.5, 9), (420, -132, 10.2, 8),
-              (510, -168, 9, 7.2), (570, -187, 8.2, 6.6), (nock, -190, 7.8, 6.2), (620, -185, 7.2, 5.8),
-              (660, -160, 6.2, 5.0), (700, -118, 5.2, 4.2)],
-        grip=dict(r=19.0, hi=60.0, lo=-60.0, step=10, leather=GREEN, ring=B.STEEL, ring_r=20.6),
-        shelf=dict(box=(-33, -8, -18, 26, 60, 70), pad=(-29, -11, -14, 22, 70, 73), wood=B.PALE_WOOD, pad_ramp=GREEN),
-        bindings=[(96, 122, 2.8, B.STEEL), (122, 140, 2.4, GREEN), (535, 552, 2.4, B.STEEL), (632, 640, 1.8, B.STEEL)],
+        H=H, nock=H, sides=12, dens=3, limb_col=limb_col, prov=PROV_ELF_BOW,
+        limb=arc_limb(H, 198.0, [(0, 19, 18), (120, 19, 18), (260, 16, 15), (400, 14, 13), (480, 13.5, 12.5), (506, 13.5, 12.5),
+                                 (519, 18, 17), (H, 18, 17)], 1.15),
+        grip=dict(r=28.0, hi=56.0, lo=-56.0, step=10, leather=GREEN, ring=GOLD, ring_r=30.5),
+        shelf=dict(box=(-41, -8, -22, 24, 56, 68), pad=(-36, -12, -18, 20, 68, 71), wood=AMBER, pad_ramp=GREEN),
+        bindings=[(165, 183, 3.0, GOLD), (330, 345, 2.8, GOLD), (445, 455, 2.6, GREEN)],
         extras=None)
 
 
 def horn():
-    nock = 507.0
+    H = 470.0
 
     def limb_col(pos, d, si, k):
         z = abs(pos[2])
-        if z > 545:
+        if z > H - 20:
             return shade(B.BONE, d, 0.55, 0.38, noise=0.04, key=si)
-        if abs(z - nock) < 5:
-            return shade(HORN, d, 0.25, 0.3)
-        band = 0.12 if int(z // 36) % 2 else -0.04
-        return shade(HORN, d, 0.50 + band, 0.40, along=0.06 * (1 - z / 588), noise=0.06, key=si * 3 + k)
+        return shade(REDWOOD, d, 0.50, 0.42, along=0.06 * (1 - z / H), noise=0.06, key=si * 3 + k)
 
     def extras(p, P, upper):
-        # skull on the riser front (+Y), ember eyes, a bone toggle on the grip end
+        # small bone toggle on the grip end (the sheet shows no further ornament)
         bone = lambda pos, d, i, k: shade(B.BONE, d, 0.55, 0.4, noise=0.04, key=i * 5 + k)  # noqa: E731
-        dark = lambda pos, d, i, k: shade(HORN, d, 0.2, 0.2)  # noqa: E731
-        R.block(p, "skull", -17, 17, 14, 34, 98, 138, bone, ch=5)
-        R.block(p, "jaw", -12, 12, 14, 30, 82, 98, bone, ch=3)
-        for sx in (-1, 1):
-            R.block(p, f"eye{sx}", sx * 9 - 4.5, sx * 9 + 4.5, 33, 36, 114, 126, dark, ch=1.0)
-        R.block(p, "toggle", -5, 5, 12, 30, -88, -74, bone, ch=2)
+        R.block(p, "toggle", -6, 6, 12, 32, -76, -62, bone, ch=2.5)
 
     return dict(
-        H=588.0, chunk=1.18, nock=nock, sides=8, dens=3, limb_col=limb_col,
-        limb=[(0, 0, 24, 18), (90, -3, 25, 18), (190, -24, 22, 15.5), (290, -62, 19, 13), (380, -104, 16.5, 11.5),
-              (450, -136, 14.5, 10), (nock, -158, 12.5, 9.5), (550, -150, 9, 7.8), (572, -138, 5.5, 5), (588, -120, 2.5, 2.5)],
-        grip=dict(r=27.0, hi=66.0, lo=-66.0, step=12, leather=HIDE, ring=RUST, ring_r=29.5),
-        shelf=dict(box=(-40, -8, -24, 28, 66, 80), pad=(-35, -12, -20, 24, 80, 83), wood=B.BONE, pad_ramp=HIDE),
-        bindings=[(140, 166, 4.2, RUST), (322, 338, 3.6, RUST), (488, 498, 3.4, B.BONE), (516, 522, 3.2, B.BONE)],
+        H=H, nock=H, sides=12, dens=3, limb_col=limb_col, prov=PROV_ORC_BOW,
+        limb=arc_limb(H, 198.0, [(0, 26, 23), (100, 26, 23), (230, 22, 20), (350, 19.5, 18), (418, 18.5, 17), (446, 18.5, 17),
+                                 (458, 23, 22), (H, 23, 22)], 1.2),
+        grip=dict(r=34.0, hi=58.0, lo=-58.0, step=12, leather=HIDE, ring=GOLD, ring_r=36.5),
+        shelf=dict(box=(-48, -8, -26, 28, 58, 71), pad=(-42, -12, -22, 24, 71, 74), wood=REDWOOD, pad_ramp=HIDE),
+        bindings=[(262, 318, 3.6, GOLD), (150, 164, 3.4, GOLD), (395, 408, 3.0, GOLD)],
         extras=extras)
+
+
+PROV_HUMAN_BOW = ("redrawn after the owner's weapons-race-kit sheet, row Menschen (the human bow: short thick C-shaped bow, "
+                  "orange-brown wood, silver clamp, gold tip knobs); the sheet has no bandit row, so the bandit shortbow takes "
+                  "the human bow's shape with hemp wraps. Looked at as a crop, no pixel is used and the build never reads it")
+PROV_ELF_BOW = ("redrawn after the owner's weapons-race-kit sheet, row Elfen (the elf bow: all-gold amber C-shaped bow with "
+                "small gold knobs at the tips and the limb joints), proportions only; the build never reads the sheet")
+PROV_ORC_BOW = ("redrawn after the owner's weapons-race-kit sheet, row Orks (the orc bow: thick C-shaped bow, wide gold wrap "
+                "on the upper limb, round knob tips); the sheet shows no skull, so none is built; the build never reads the sheet")
 
 
 FRAME = ("limbs along Blender +Y (upper tip +Y = raw FBX +Z), string and belly on Blender -Z (raw -Y), arrow shelf on Blender +X "
          "(raw -X), grip at the origin; no string in the mesh")
 TABLE = {
-    "eldoria-weapon-toy-bandit-shortbow-v2": dict(make=shortbow, frame=FRAME, parts=("blade", "guard", "grip"), name="Bandit toy shortbow v2 (traced style, original design)",
+    "eldoria-weapon-toy-bandit-shortbow-v2": dict(make=shortbow, frame=FRAME, parts=("blade", "guard", "grip"), name="Bandit toy shortbow v2 (traced style, after the weapons-race-kit sheet)",
                                                   race="bandit", row="Shortbow", label="toy bandit-shortbow v2",
-                                                  look="rough wooden stave, slightly recurved tips, leather-wrapped grip, hemp bindings, nock grooves"),
-    "eldoria-weapon-toy-elf-yew-bow-v2": dict(make=yew, frame=FRAME, parts=("blade", "guard", "grip"), name="Elf toy yew recurve v2 (traced style, original design)",
+                                                  look="short thick C-shaped brown stave, gold tip knobs, silver clamp and hemp wraps, leather grip with silver rings"),
+    "eldoria-weapon-toy-elf-yew-bow-v2": dict(make=yew, frame=FRAME, parts=("blade", "guard", "grip"), name="Elf toy yew bow v2 (traced style, after the weapons-race-kit sheet)",
                                               race="elf", row="BowElfYew", label="toy elf-yew-bow v2",
-                                              look="slender pale yew recurve with dark laminate edges, green leather grip, silver bindings, dark carved nocks with silver tips"),
-    "eldoria-weapon-toy-orc-horn-bow-v2": dict(make=horn, frame=FRAME, parts=("blade", "guard", "grip"), name="Orc toy horn bow v2 (traced style, original design)",
+                                              look="short thick C-shaped amber-gold bow, gold tip knobs and joint rings, green leather grip with gold rings"),
+    "eldoria-weapon-toy-orc-horn-bow-v2": dict(make=horn, frame=FRAME, parts=("blade", "guard", "grip"), name="Orc toy horn bow v2 (traced style, after the weapons-race-kit sheet)",
                                                race="orc", row="BowOrcHorn", label="toy orc-horn-bow v2",
-                                               look="thick banded horn bow with bone spike tips, rusty iron bands, rawhide grip, a bone skull on the riser"),
+                                               look="thick red-brown C-shaped bow, wide gold wrap on the limbs, round bone knobs at the tips, rawhide grip with gold rings, bone toggle"),
 }
+for _d in TABLE.values():
+    _d["prov"] = _d["make"]()["prov"]
 
 
 # ---------------------------------------------------------------- builder
 def build(p, P, meta):
     # control tuples (z, y, ra, rn) -> stations (x, y, z, ra, rn)
-    def fat(z):  # toy style: the limbs are chunkier than the real thing, the riser stays inside the grip wrap
-        return 1.08 + (P["chunk"] - 1.08) * R.clamp(z / 250.0)
-    stations = [(0.0, y, z, ra * fat(z), rn * fat(z)) for z, y, ra, rn in P["limb"]]
+    stations = [(0.0, y, z, ra, rn) for z, y, ra, rn in P["limb"]]
     upper = R.densify(stations, P["dens"])
     path = R.mirror_z(upper)[:-1] + upper
     sides = P["sides"]

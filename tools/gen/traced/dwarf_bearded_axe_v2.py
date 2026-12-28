@@ -1,9 +1,15 @@
 """Dwarf bearded axe, toy style (eldoria-weapon-toy-dwarf-bearded-axe-v2): replaces row AxeDwarfBearded (v3 spec
-eldoria-weapon-dwarf-bearded-axe-v3 gives the Y extents -0.112 / 0.924 m and the envelope u -40 .. 218.5 mm). A two-handed
-dwarf axe: a flat-backed iron head whose lower corner hangs down into a long hooked beard, a straight sharp bit with a
-brass inlay stripe along it, iron langets down the haft, a brass collar and a spiked brass finial; wooden haft wrapped in
-leather at the first hand (-30..150 mm) and the second hand (166..296 mm, v3 gripBandHigh 228 mm). Cutting edge on build -Z
-(right in the front view). Trace units are millimetres about the grip origin.
+eldoria-weapon-dwarf-bearded-axe-v3 gives the Y extents -0.112 / 0.924 m and the envelope u -40 .. 218.5 mm).
+
+Drawing followed: the first axe of the Zwerge row in the "Waffen pro Rasse - Detailansicht" panel of the private sheet
+weapons-race-kit (tiny, about 37 px wide; the same axe stands in the dwarf column of the top row): a double-bit head with a
+gold-banded centre block, a small horned back crescent on the left and a large bearded crescent bit on the right (long lower
+horn, concave inner arc), silver rim round grey faces, brown haft, a gold pommel cap. Trace frame: source pixels of a 7x
+crop rotated 44 degrees upright, haft axis x = 60.5, right horn y = 31 (= the Y tip 0.924 m), 10.6 mm per pixel.
+THE DRAWING DOES NOT FIT THE v3 ENVELOPE: its back crescent reaches 17.5 px = 185 mm left of the haft while the envelope
+allows -65.8 mm; the left bit is therefore squeezed to 0.345 of its width (to -62 mm), the right bit is drawn 1:1
+(+196 mm). The full drawn head needs about u -185 .. +196 mm (width 381 mm, inside the 448 mm width cap).
+Two-handed haft: first hand -30..150 mm, second hand 166..296 mm (v3 gripBandHigh 228 mm).
 """
 
 import sys
@@ -12,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _axe as A  # noqa: E402
 import _bandit as B  # noqa: E402
+import _blade4 as K  # noqa: E402
 import traced_lib as T  # noqa: E402
 from traced_lib import ramp, rgb  # noqa: E402
 
@@ -20,36 +27,45 @@ V_END, V_TIP = -112.0, 924.0
 CONFIG = T.Config(
     asset_id=ASSET_ID, name="Dwarf toy bearded axe v2 (traced style)", weapon_type="axe", race="dwarf",
     v_end=V_END, v_tip=V_TIP, v3_spec="eldoria-weapon-dwarf-bearded-axe-v3", replaces_row="AxeDwarfBearded",
-    provenance=A.PROVENANCE, centre_z=False,
-    frame="haft along Blender +Y (spike up), width along Z, thickness along X; Y extents identical to the replaced v3 spec; cutting edge (bit) on build -Z (right in the front view), flat poll on +Z; two-handed: second hand on the plain haft band at y = 0.228 m",
+    provenance=A.provenance("the first axe of the Zwerge row in the 'Waffen pro Rasse' detail panel of the sheet weapons-race-kit "
+                            "(drawn double-bit; the back crescent is squeezed to fit the v3 envelope)"),
+    centre_z=False,
+    frame="haft along Blender +Y (right horn up), width along Z, thickness along X; Y extents identical to the replaced v3 spec; bearded bit (cutting edge) on build -Z (right in the front view), squeezed back crescent on +Z; two-handed: second hand on the plain haft band at y = 0.228 m",
     label="toy dwarf-bearded-axe v2", extra_spec={
         **A.second_hand_spec(), "envelopeV3": {"uMm": [-40.0, 218.5], "tolerance": 0.10},
+        "drawing": {"sheet": "weapons-race-kit", "item": "Zwerge row, first axe", "followed": True,
+                    "neededExtentMm": {"u": [-185, 196], "widthMm": 381}, "envelopeLimitsMm": {"u": [-65.8, 244.3]},
+                    "deviation": "back crescent squeezed to 0.345 of its drawn width to stay inside the v3 envelope"},
         "wiringNote": "width and thickness differ from v3: meshSizeStuds in WeaponDefs.luau must change at wiring"})
 
-STATIONS = [(430, 120, 150, 9), (460, 90, 190, 14), (500, 50, 212, 17), (550, 0, 204, 19), (610, -36, 190, 20),
-            (670, -36, 184, 20), (720, -36, 200, 20), (762, -36, 214, 20), (800, -36, 218, 19), (826, -36, 196, 16)]
-COLS = [(0.0, 1.0), (0.22, 1.0), (0.5, .72), (0.76, .4), (0.9, .18), (1.0, .04)]
-TONES = [0.25, 0.38, 0.5, 0.62, 0.78, 1.0]
+AX, Y0, K_MM, SQUEEZE = 60.5, 31.0, 10.6, 0.345
+LEFT = [(35, 43.5, 57), (40, 43, 57), (44, 43.5, 57), (47, 44.5, 54), (50, 46, 51.5), (53, 47.5, 50.5), (57, 49.5, 51)]
+RIGHT = [(31, 72, 74), (33, 68, 77), (35, 64, 78.5), (42, 64, 79), (47, 64, 78.5), (51, 70, 77), (55, 72, 75.5), (58, 72.5, 73.5)]
+FACE = [(0.0, "#24222B"), (0.3, "#4A4856"), (0.55, "#757380"), (0.8, "#A9A7B6"), (1.0, "#F0EFF6")]
+TONES = [0.30, 0.42, 0.46, 0.85, 0.94, 1.0]
+WOOD = [(0.0, "#2A140A"), (0.3, "#5A3220"), (0.55, "#8A5636"), (0.8, "#B07A4E"), (1.0, "#D8A878")]
+GOLD = [(0.0, "#4A2A08"), (0.25, "#8E5A14"), (0.5, "#CC922C"), (0.75, "#EEC25A"), (1.0, "#FFF0B0")]
 
 
-def patch(ci, f, v, u, si, col):
-    return B.mix(col, ramp(B.BRASS, 0.55 + 0.2 * (si % 2)), 0.85) if ci == 3 else col
+def u_(x):
+    return (x - AX) * K_MM
+
+
+def v_(y):
+    return V_TIP - (y - Y0) * K_MM
 
 
 def build(p):
-    A.head(p, STATIONS, COLS, TONES, A.IRON, 430, 828, (60, 834, rgb("#E8EEF0")), 5.0, patch=patch)
-    with p.part("blade"):
-        B.box(p, -62, -30, 600, 700, 24, lambda u, v, side: ramp(A.DARK_IRON, B.clamp(.45 + .2 * (v - 600) / 100 + (.1 if side > 0 else 0))), "poll", bevel=9)
-    A.langets(p, 17, 25, 330, 500, 11, A.DARK_IRON, 0.45)
-    A.collar(p, 326, 28, 14, B.BRASS)
-    prof = [(19, 900, 0), (19, 520, 0), (20, 420, 0), (20, 310, 0)] + B.banded(21, 296, 166, 15, r_end=19) + [(19, 158, 0)] + \
-        B.banded(21, 150, -30, 15, r_end=19) + [(19, -40, 0), (22, -66, 0)]
-    A.haft(p, prof, [(-30, 150), (166, 296)], seed=1)
-    with p.part("guard"):
-        T.lathe(p, "ring", [(22, 858, (.4, .4, .4)), (28, 864, (.7, .6, .5)), (28, 874, (.7, .6, .5)), (20, 880, (.4, .4, .4))],
-                lambda u, v, t, k: ramp(B.BRASS, B.clamp(t[1] * .5 + .3 * u + .25)), flat=0.88, smooth=False, sides=10)
-        T.lathe(p, "spike", [(15, 880, (.5, .4, .4)), (13, 892, (.7, .6, .5)), (8, 906, (.7, .6, .5)), (1.5, V_TIP, (.9, .8, .7))],
-                lambda u, v, t, k: ramp(B.BRASS, B.clamp(t[1] * .6 + .3 * u + .2)), flat=0.88, smooth=True, sides=10)
-    A.butt(p, V_END, 20, B.BRASS, [(20, -60, .4), (28, -72, .7), (28, -90, .75), (20, -104, .55)])
+    A.bit(p, A.mm_rows(LEFT, AX, Y0, V_TIP, K_MM, sx=SQUEEZE), -1, 22, FACE, 620, 924, 5.0, tones=TONES, name="bitL")
+    A.bit(p, A.mm_rows(RIGHT, AX, Y0, V_TIP, K_MM), 1, 22, FACE, 620, 924, 6.0, tones=TONES, name="bitR", lift=0)
+    with p.part("guard"):  # gold-banded centre block with a dark inset plate
+        B.box(p, u_(56), u_(65), v_(46), v_(33), 30, lambda u, v, side: ramp(GOLD, B.clamp(.55 + .3 * u / 48 - .2 * (900 - v) / 140 + (.08 if side > 0 else 0))),
+              "block", bevel=8)
+        B.box(p, -20, 20, v_(43), v_(36.5), 31.5, lambda u, v, side: ramp(A.DARK_IRON, B.clamp(.4 + .2 * u / 20)), "inset", bevel=4)
+        A.collar(p, v_(49.5), 27, 30, GOLD, name="flare", tone=0.55)
+    prof = [(21, v_(40), 0), (21, 520, 0), (22, 420, 0), (22, 310, 0)] + B.banded(23, 296, 166, 15, r_end=21) + [(21, 158, 0)] + \
+        B.banded(23, 150, -30, 15, r_end=21) + [(21, -40, 0), (24, -66, 0)]
+    A.haft(p, prof, [(-30, 150), (166, 296)], wood=WOOD, seed=1)
+    A.butt(p, V_END, 23, GOLD, [(22, -60, .4), (30, -72, .75), (31, -90, .8), (22, -104, .55)])
     A.check_envelope(p, -40.0, 218.5)
     A.check_second_hand(p)

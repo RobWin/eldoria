@@ -12,15 +12,15 @@
   "source": "assets/source/eldoria-weapon-toy-orc-war-axe-v2.blend",
   "generator": "tools/gen/build_traced_sword.py",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
-  "provenance": "redrawn in the owner-accepted traced toy style after the owner's RobelioR weapon design kit (sheets weapons-race-kit and weapons-rarity-kit: chunky axe heads on a wooden haft, per-race materials); outlines and gradients traced by eye into numeric tables, no pixel of the private sheets is in the repo",
+  "provenance": "redrawn in the owner-accepted traced toy style after the left axe of the 'Ausruestung (Beispiele)' panel of the sheet sheet-16 (orc character kit); the head outline (both bits, horns, concave inner arcs), the centre block and the colour regions were traced by eye from a zoomed crop into numeric tables (source pixels, converted at a fixed mm per pixel), the private sheet is never read by the build and no pixel of it is in the repo; the long haft with its hand bands, the pommel cap and the Y extents follow the arsenal row, they are not drawn on the sheet at that length",
   "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
   "blenderVersion": "5.2.5 LTS",
   "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
   "origin": "grip (hand grip at the Blender origin)",
-  "frame": "haft along Blender +Y (spike up), width along Z, thickness along X; Y extents identical to the replaced v3 spec; cutting edge (notched bit) on build -Z (right in the front view), poll spike on +Z; two-handed: second hand on the plain haft band at y = 0.228 m",
-  "triangles": 1354,
+  "frame": "haft along Blender +Y (top horn up), width along Z, thickness along X; Y extents identical to the replaced v3 spec; double-bit head, the sharper long-horned bit on build +Z, the squarer bit (the cutting edge of the right-hand view) on build -Z; two-handed: second hand on the plain haft band at y = 0.228 m",
+  "triangles": 1920,
   "maxTriangles": 2999,
-  "meshSha256": "66d05507fa9f7069bf84ac9a3ca8668833ba95bb2591648346f57e969cf04e0b",
+  "meshSha256": "23b31885812eda9a42a72f6d2b38d75dd36c41d50d3c79bcda6e15dc9a94d0a4",
   "materials": 1,
   "materialNames": [
     "Toy | painted"
@@ -28,29 +28,29 @@
   "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
   "bbox": {
     "min": [
-      -0.0264,
+      -0.034,
       -0.112,
-      -0.218
+      -0.1827
     ],
     "max": [
-      0.0264,
+      0.034,
       0.98,
-      0.155
+      0.1904
     ],
     "sizeM": [
-      0.0527,
+      0.068,
       1.092,
-      0.373
+      0.3731
     ]
   },
   "dimensionsStuds": [
-    0.188,
+    0.243,
     3.9,
     1.332
   ],
   "widthCapM": 0.448,
   "meshSizeStudsAtWiring": {
-    "x": 0.188,
+    "x": 0.243,
     "y": 1.332,
     "z": 3.9
   },
@@ -67,27 +67,27 @@
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-toy-orc-war-axe-v2/eldoria-weapon-toy-orc-war-axe-v2.fbx",
       "rawBboxMinCm": [
-        -2.635,
-        -21.8,
+        -3.4,
+        -18.266,
         -11.2
       ],
       "rawBboxMaxCm": [
-        2.635,
-        15.5,
+        3.4,
+        19.04,
         98.0
       ],
       "models": [
         "Handle"
       ],
       "colourLayers": 1,
-      "bboxWorstDeviationCm": 0.0,
+      "bboxWorstDeviationCm": 1e-05,
       "errors": []
     }
   },
   "colourGate": {
-    "stopsCompared": 695,
-    "cornersCompared": 4062,
-    "worstSrgbDeviation": 0.00205,
+    "stopsCompared": 1000,
+    "cornersCompared": 5760,
+    "worstSrgbDeviation": 0.00204,
     "tolerance": 0.00588,
     "errors": []
   },
@@ -96,25 +96,25 @@
     "fistBoxHalfY": 0.077,
     "handHalfZ": 0.087,
     "gripHalfWidthLimit": 0.06,
-    "gripHalfWidth": 0.023,
-    "widthM": 0.373,
+    "gripHalfWidth": 0.025,
+    "widthM": 0.3731,
     "zCentred": false,
     "twoHanded": false,
     "pommelIntrusion": {
       "fist": {
-        "vertices": 16,
+        "vertices": 20,
         "highestY": -0.06,
-        "maxHalfWidth": 0.03
+        "maxHalfWidth": 0.0295
       }
     },
     "partVertices": {
-      "blade": 155,
-      "guard": 140,
+      "blade": 380,
+      "guard": 210,
       "grip": 360,
-      "pommel": 40
+      "pommel": 50
     },
     "gripPosY": {
-      "studs": 0.112,
+      "studs": -0.014,
       "predicted": true,
       "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
     },
@@ -147,5 +147,10 @@
       218.5
     ],
     "tolerance": 0.1
+  },
+  "drawing": {
+    "sheet": "sheet-16",
+    "item": "left axe of the Ausruestung panel",
+    "followed": true
   }
 }

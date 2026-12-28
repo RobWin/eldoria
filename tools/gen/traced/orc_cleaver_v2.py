@@ -21,7 +21,7 @@ V_END, V_TIP = -212.0, 1040.0
 CONFIG = T.Config(
     asset_id=ASSET_ID, name="Orc toy iron cleaver v2 (traced style)", weapon_type="axe", race="orc",
     v_end=V_END, v_tip=V_TIP, v3_spec="eldoria-weapon-cleaver-v3", replaces_row="AxeOrcCleaver",
-    provenance=A.PROVENANCE, centre_z=False, edge_build_axis="+Z",
+    provenance=B.PROVENANCE, centre_z=False, edge_build_axis="+Z",
     frame="haft along Blender +Y (point up), width along Z, thickness along X; Y extents identical to the replaced v3 spec; CUTTING EDGE on build +Z (left in the front view, as in the v3 spec; WeaponGrips gripRollDeg 180 depends on it), thick spine with teeth on build -Z; one-handed",
     label="toy orc-cleaver v2", extra_spec={
         "edgeBuildAxis": "+Z", "edgeNote": "cutting edge on build +Z exactly like eldoria-weapon-cleaver-v3 (WeaponGrips AxeOrcCleaver gripRollDeg = 180 relies on it); the generic dimensionGates.gripPosY note names the same axis through Config.edge_build_axis",

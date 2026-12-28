@@ -1,7 +1,7 @@
 {
   "id": "eldoria-weapon-toy-bandit-shortbow-v2",
   "kind": "WEAPON",
-  "name": "Bandit toy shortbow v2 (traced style, original design)",
+  "name": "Bandit toy shortbow v2 (traced style, after the weapons-race-kit sheet)",
   "category": "weapon",
   "weaponType": "bow",
   "race": "bandit",
@@ -11,15 +11,15 @@
   "source": "assets/source/eldoria-weapon-toy-bandit-shortbow-v2.blend",
   "generator": "tools/gen/traced_ranged/build_traced_ranged.py",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
-  "provenance": "original design in the owner-accepted traced toy style (chunky shapes, painted vertex-colour gradients); not redrawn after a sheet drawing of this weapon: the owner's weapons-race-kit sheet was looked at once, only for the general idea of a bow / crossbow silhouette per race; no pixel of it is used and the build never reads it",
+  "provenance": "redrawn after the owner's weapons-race-kit sheet, row Menschen (the human bow: short thick C-shaped bow, orange-brown wood, silver clamp, gold tip knobs); the sheet has no bandit row, so the bandit shortbow takes the human bow's shape with hemp wraps. Looked at as a crop, no pixel is used and the build never reads it",
   "blenderVersion": "5.2.5 LTS",
   "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
   "origin": "grip (hand grip at the Blender origin = raw FBX origin; the Handle centre once wired)",
-  "look": "rough wooden stave, slightly recurved tips, leather-wrapped grip, hemp bindings, nock grooves",
+  "look": "short thick C-shaped brown stave, gold tip knobs, silver clamp and hemp wraps, leather grip with silver rings",
   "frame": "limbs along Blender +Y (upper tip +Y = raw FBX +Z), string and belly on Blender -Z (raw -Y), arrow shelf on Blender +X (raw -X), grip at the origin; no string in the mesh",
-  "triangles": 1848,
+  "triangles": 1984,
   "maxTriangles": 2999,
-  "meshSha256": "efe390ee8a2d66be722449084221d005600ffa5b72bd08e83095036d812ed127",
+  "meshSha256": "6e9b3eb62566e831aae6f2fe475c765000de6002d6eadc891cf061c623998834",
   "materials": 1,
   "materialNames": [
     "Toy | painted"
@@ -27,45 +27,45 @@
   "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake",
   "bbox": {
     "min": [
-      -0.0261,
-      -0.5637,
-      -0.1759
+      -0.0335,
+      -0.4721,
+      -0.2002
     ],
     "max": [
-      0.036,
-      0.5637,
-      0.028
+      0.044,
+      0.4721,
+      0.0319
     ],
     "sizeM": [
-      0.0621,
-      1.1275,
-      0.2039
+      0.0775,
+      0.9443,
+      0.2321
     ]
   },
   "dimensionsStuds": [
-    0.222,
-    4.027,
-    0.728
+    0.277,
+    3.372,
+    0.829
   ],
   "wiring": {
     "entry": "Shortbow",
     "size": {
-      "x": 0.2217,
-      "y": 0.7281,
-      "z": 4.0266
+      "x": 0.2768,
+      "y": 0.8288,
+      "z": 3.3724
     },
     "expectedMeshSize": {
-      "x": 6.2085,
-      "y": 20.386,
-      "z": 112.7453
+      "x": 7.75,
+      "y": 23.2065,
+      "z": 94.4268
     },
     "position": {
-      "x": -0.0177,
+      "x": -0.0188,
       "y": 0.0,
-      "z": 0.264
+      "z": 0.3006
     },
-    "stringZ": 0.6281,
-    "stringLength": 3.7147,
+    "stringZ": 0.715,
+    "stringLength": 3.1276,
     "note": "replaces the CodeWeaponMeshes.luau entry at wiring: size, expectedMeshSize / expectedMeshSizeAlt, bow.position, bow.stringZ, bow.stringLength; gripPosZ stays 0.2 (not read for bows)",
     "formula": "bows: position = (cx, cz, -cy) of the raw bbox centre in studs, because buildMeshBow sets the mesh CFrame to Handle * fromMatrix(position, (-1,0,0), (0,0,-1), (0,-1,0)) and a MeshPart pivots on its bbox centre; stringZ = -y of the string points, stringLength = 2 * z. crossbows: gripPosY = -cy, gripPosZ = +cz (raw bbox centre, studs)",
     "status": "computed, not Studio-verified; the v1 control reproduces the shipped numbers"
@@ -74,27 +74,27 @@
     "checkedOn": "the written FBX, raw vertices (mm)",
     "rawBboxMm": {
       "min": [
-        -36.0,
-        -175.86,
-        -563.727
+        -44.0,
+        -200.205,
+        -472.134
       ],
       "max": [
-        26.085,
-        28.0,
-        563.727
+        33.5,
+        31.86,
+        472.134
       ]
     },
     "stringPoints": {
       "unit": "mm in the raw FBX frame",
       "upper": [
         0.0,
-        -175.86,
-        520.06
+        -200.205,
+        437.866
       ],
       "lower": [
         0.0,
-        -175.86,
-        -520.06
+        -200.205,
+        -437.866
       ],
       "nearestFbxVertexMm": [
         0.0,
@@ -104,21 +104,21 @@
     },
     "stringClear": {
       "vertexCutsBelowStringLine": 0,
-      "worstMm": 0.825
+      "worstMm": 2.136
     },
     "orientation": {
       "restSide": "-X",
       "shelfVertices": 16,
       "shelfZRangeMm": [
-        62.0,
-        77.0
+        56.0,
+        71.0
       ],
-      "xMinMm": -36.0,
-      "xMaxMm": 26.085,
+      "xMinMm": -44.0,
+      "xMaxMm": 33.5,
       "upperTip": "+Z",
       "stringSide": "-Y"
     },
-    "lengthMm": 1127.453
+    "lengthMm": 944.268
   },
   "orientation": {
     "status": "asserted on the raw FBX file; the Roblox-rendered axes are PREDICTED from the other weapon sets, not measured",
@@ -183,9 +183,9 @@
     }
   },
   "partVertices": {
-    "blade": 440,
+    "blade": 516,
     "guard": 368,
-    "grip": 144,
+    "grip": 132,
     "pommel": 0
   },
   "qa": {
@@ -196,14 +196,14 @@
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-toy-bandit-shortbow-v2/eldoria-weapon-toy-bandit-shortbow-v2.fbx",
       "rawBboxMinCm": [
-        -3.6,
-        -17.586,
-        -56.373
+        -4.4,
+        -20.021,
+        -47.213
       ],
       "rawBboxMaxCm": [
-        2.608,
-        2.8,
-        56.373
+        3.35,
+        3.186,
+        47.213
       ],
       "models": [
         "Handle"
@@ -214,8 +214,8 @@
     }
   },
   "colourGate": {
-    "stopsCompared": 952,
-    "cornersCompared": 5544,
+    "stopsCompared": 1016,
+    "cornersCompared": 5952,
     "worstSrgbDeviation": 0.00199,
     "tolerance": 0.00588,
     "errors": []

@@ -24,9 +24,6 @@ import rlib as R  # noqa: E402
 T = R.T
 REPO = T.REPO
 GENERATOR = "tools/gen/traced_ranged/build_traced_ranged.py"
-PROVENANCE = ("original design in the owner-accepted traced toy style (chunky shapes, painted vertex-colour gradients); "
-              "not redrawn after a sheet drawing of this weapon: the owner's weapons-race-kit sheet was looked at once, only "
-              "for the general idea of a bow / crossbow silhouette per race; no pixel of it is used and the build never reads it")
 SIDES = 4  # decimals of the numbers written for CodeWeaponMeshes
 
 
@@ -212,7 +209,7 @@ def run(asset_id, force):
         "replacesRow": d["row"], "status": "candidate - not uploaded, not in Studio", "approval": "candidate - not uploaded",
         "source": str(out_blend.relative_to(REPO)).replace("\\", "/"), "generator": GENERATOR,
         "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
-        "provenance": PROVENANCE, "blenderVersion": bpy.app.version_string,
+        "provenance": d["prov"], "blenderVersion": bpy.app.version_string,
         "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
         "origin": "grip (hand grip at the Blender origin = raw FBX origin; the Handle centre once wired)",
         "look": d["look"], "frame": d["frame"],

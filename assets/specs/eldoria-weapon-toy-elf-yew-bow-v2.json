@@ -1,7 +1,7 @@
 {
   "id": "eldoria-weapon-toy-elf-yew-bow-v2",
   "kind": "WEAPON",
-  "name": "Elf toy yew recurve v2 (traced style, original design)",
+  "name": "Elf toy yew bow v2 (traced style, after the weapons-race-kit sheet)",
   "category": "weapon",
   "weaponType": "bow",
   "race": "elf",
@@ -11,15 +11,15 @@
   "source": "assets/source/eldoria-weapon-toy-elf-yew-bow-v2.blend",
   "generator": "tools/gen/traced_ranged/build_traced_ranged.py",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
-  "provenance": "original design in the owner-accepted traced toy style (chunky shapes, painted vertex-colour gradients); not redrawn after a sheet drawing of this weapon: the owner's weapons-race-kit sheet was looked at once, only for the general idea of a bow / crossbow silhouette per race; no pixel of it is used and the build never reads it",
+  "provenance": "redrawn after the owner's weapons-race-kit sheet, row Elfen (the elf bow: all-gold amber C-shaped bow with small gold knobs at the tips and the limb joints), proportions only; the build never reads the sheet",
   "blenderVersion": "5.2.5 LTS",
   "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
   "origin": "grip (hand grip at the Blender origin = raw FBX origin; the Handle centre once wired)",
-  "look": "slender pale yew recurve with dark laminate edges, green leather grip, silver bindings, dark carved nocks with silver tips",
+  "look": "short thick C-shaped amber-gold bow, gold tip knobs and joint rings, green leather grip with gold rings",
   "frame": "limbs along Blender +Y (upper tip +Y = raw FBX +Z), string and belly on Blender -Z (raw -Y), arrow shelf on Blender +X (raw -X), grip at the origin; no string in the mesh",
-  "triangles": 2032,
+  "triangles": 1904,
   "maxTriangles": 2999,
-  "meshSha256": "57a292ff91ace9f328fdd59d5aa371b373819b51f57589d9b499581028472e61",
+  "meshSha256": "b8b0f5781afd7dcdcdda1babce084986806d1b7006fd1ce582da6cc3448ea34d",
   "materials": 1,
   "materialNames": [
     "Toy | painted"
@@ -27,45 +27,45 @@
   "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake",
   "bbox": {
     "min": [
-      -0.0208,
-      -0.7044,
-      -0.199
+      -0.0305,
+      -0.5427,
+      -0.2128
     ],
     "max": [
-      0.033,
-      0.7044,
-      0.026
+      0.041,
+      0.5427,
+      0.029
     ],
     "sizeM": [
-      0.0538,
-      1.4087,
-      0.225
+      0.0715,
+      1.0855,
+      0.2418
     ]
   },
   "dimensionsStuds": [
-    0.192,
-    5.031,
-    0.804
+    0.255,
+    3.877,
+    0.864
   ],
   "wiring": {
     "entry": "BowElfYew",
     "size": {
-      "x": 0.192,
-      "y": 0.8037,
-      "z": 5.0312
+      "x": 0.2554,
+      "y": 0.8637,
+      "z": 3.8767
     },
     "expectedMeshSize": {
-      "x": 5.3764,
-      "y": 22.5031,
-      "z": 140.874
+      "x": 7.15,
+      "y": 24.1841,
+      "z": 108.5469
     },
     "position": {
-      "x": -0.0219,
+      "x": -0.0188,
       "y": 0.0,
-      "z": 0.309
+      "z": 0.3283
     },
-    "stringZ": 0.7096,
-    "stringLength": 4.2165,
+    "stringZ": 0.7601,
+    "stringLength": 3.6948,
     "note": "replaces the CodeWeaponMeshes.luau entry at wiring: size, expectedMeshSize / expectedMeshSizeAlt, bow.position, bow.stringZ, bow.stringLength; gripPosZ stays 0.2 (not read for bows)",
     "formula": "bows: position = (cx, cz, -cy) of the raw bbox centre in studs, because buildMeshBow sets the mesh CFrame to Handle * fromMatrix(position, (-1,0,0), (0,0,-1), (0,-1,0)) and a MeshPart pivots on its bbox centre; stringZ = -y of the string points, stringLength = 2 * z. crossbows: gripPosY = -cy, gripPosZ = +cz (raw bbox centre, studs)",
     "status": "computed, not Studio-verified; the v1 control reproduces the shipped numbers"
@@ -74,51 +74,51 @@
     "checkedOn": "the written FBX, raw vertices (mm)",
     "rawBboxMm": {
       "min": [
-        -33.0,
-        -199.031,
-        -704.37
+        -41.0,
+        -212.834,
+        -542.735
       ],
       "max": [
-        20.764,
-        26.0,
-        704.37
+        30.5,
+        29.007,
+        542.735
       ]
     },
     "stringPoints": {
       "unit": "mm in the raw FBX frame",
       "upper": [
         0.0,
-        -198.675,
-        590.304
+        -212.834,
+        517.265
       ],
       "lower": [
         0.0,
-        -198.675,
-        -590.304
+        -212.834,
+        -517.265
       ],
       "nearestFbxVertexMm": [
-        0.0001,
-        0.0001
+        0.0,
+        0.0
       ],
       "rule": "x = 0, y = -stringZ, z = +/-stringLength/2; belly pole of the limb ring at the nock groove / lift-off"
     },
     "stringClear": {
       "vertexCutsBelowStringLine": 0,
-      "worstMm": -0.356
+      "worstMm": 0.0
     },
     "orientation": {
       "restSide": "-X",
       "shelfVertices": 16,
       "shelfZRangeMm": [
-        60.0,
-        73.0
+        56.0,
+        71.0
       ],
-      "xMinMm": -33.0,
-      "xMaxMm": 20.764,
+      "xMinMm": -41.0,
+      "xMaxMm": 30.5,
       "upperTip": "+Z",
       "stringSide": "-Y"
     },
-    "lengthMm": 1408.74
+    "lengthMm": 1085.469
   },
   "orientation": {
     "status": "asserted on the raw FBX file; the Roblox-rendered axes are PREDICTED from the other weapon sets, not measured",
@@ -183,8 +183,8 @@
     }
   },
   "partVertices": {
-    "blade": 488,
-    "guard": 400,
+    "blade": 516,
+    "guard": 304,
     "grip": 156,
     "pommel": 0
   },
@@ -196,14 +196,14 @@
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-toy-elf-yew-bow-v2/eldoria-weapon-toy-elf-yew-bow-v2.fbx",
       "rawBboxMinCm": [
-        -3.3,
-        -19.903,
-        -70.437
+        -4.1,
+        -21.283,
+        -54.273
       ],
       "rawBboxMaxCm": [
-        2.076,
-        2.6,
-        70.437
+        3.05,
+        2.901,
+        54.273
       ],
       "models": [
         "Handle"
@@ -214,8 +214,8 @@
     }
   },
   "colourGate": {
-    "stopsCompared": 1044,
-    "cornersCompared": 6096,
+    "stopsCompared": 976,
+    "cornersCompared": 5712,
     "worstSrgbDeviation": 0.002,
     "tolerance": 0.00588,
     "errors": []

@@ -19,7 +19,7 @@ YMIN, YTIP = B.extent(3.8, 1.5)
 V_END, V_TIP = YMIN * 1000, YTIP * 1000
 CONFIG = T.Config(
     asset_id=ASSET_ID, name="Elf toy glade axe v2 (traced style)", weapon_type="axe", race="elf",
-    v_end=V_END, v_tip=V_TIP, y_extent=(YMIN, YTIP), provenance=A.PROVENANCE, centre_z=False,
+    v_end=V_END, v_tip=V_TIP, y_extent=(YMIN, YTIP), provenance=B.PROVENANCE, centre_z=False,
     frame="haft along Blender +Y (bud up), width along Z, thickness along X; length 3.80 studs of arsenal row E10 (butt end -0.112 m like the two-handed v3 axes); leaf head, cutting edge on build -Z (right in the front view); second hand on the plain haft band at y = 0.228 m",
     label="toy elf-glade-axe v2", extra_spec={
         "arsenalId": "E10", "arsenalLengthStuds": 3.8, **A.second_hand_spec(),

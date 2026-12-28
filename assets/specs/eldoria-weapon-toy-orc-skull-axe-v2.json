@@ -10,7 +10,7 @@
   "source": "assets/source/eldoria-weapon-toy-orc-skull-axe-v2.blend",
   "generator": "tools/gen/build_traced_sword.py",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
-  "provenance": "redrawn in the owner-accepted traced toy style after the owner's RobelioR weapon design kit (sheets weapons-race-kit and weapons-rarity-kit: chunky axe heads on a wooden haft, per-race materials); outlines and gradients traced by eye into numeric tables, no pixel of the private sheets is in the repo",
+  "provenance": "original design in the owner-accepted traced toy style (chunky, painted vertex-colour gradients); not redrawn after any design sheet, no sheet was consulted for its shape",
   "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
   "blenderVersion": "5.2.5 LTS",
   "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",

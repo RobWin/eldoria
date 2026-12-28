@@ -20,7 +20,7 @@ YMIN, YTIP = B.extent(4.3, 1.75)
 V_END, V_TIP = YMIN * 1000, YTIP * 1000
 CONFIG = T.Config(
     asset_id=ASSET_ID, name="Dwarf toy great bearded axe v2 (traced style)", weapon_type="axe", race="dwarf",
-    v_end=V_END, v_tip=V_TIP, y_extent=(YMIN, YTIP), provenance=A.PROVENANCE, centre_z=False,
+    v_end=V_END, v_tip=V_TIP, y_extent=(YMIN, YTIP), provenance=B.PROVENANCE, centre_z=False,
     frame="haft along Blender +Y (spike up), width along Z, thickness along X; length 4.30 studs of arsenal row D10 (butt end -0.112 m like the two-handed v3 axes); cutting edge on build -Z (right in the front view), poll block on +Z; second hand on the plain haft band at y = 0.228 m",
     label="toy dwarf-great-bearded-axe v2", extra_spec={
         "arsenalId": "D10", "arsenalLengthStuds": 4.3, **A.second_hand_spec(),

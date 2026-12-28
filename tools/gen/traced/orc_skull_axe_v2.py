@@ -19,7 +19,7 @@ YMIN, YTIP = B.extent(3.7, 1.45)
 V_END, V_TIP = YMIN * 1000, YTIP * 1000
 CONFIG = T.Config(
     asset_id=ASSET_ID, name="Orc toy skull axe v2 (traced style)", weapon_type="axe", race="orc",
-    v_end=V_END, v_tip=V_TIP, y_extent=(YMIN, YTIP), provenance=A.PROVENANCE, centre_z=False,
+    v_end=V_END, v_tip=V_TIP, y_extent=(YMIN, YTIP), provenance=B.PROVENANCE, centre_z=False,
     frame="haft along Blender +Y (spike up), width along Z, thickness along X; length 3.70 studs of arsenal row O10 (butt end -0.112 m); cutting edge on build -Z (right in the front view), poll spike on +Z; skull relief on both broad faces",
     label="toy orc-skull-axe v2", extra_spec={
         "arsenalId": "O10", "arsenalLengthStuds": 3.7, **A.hands_note(1),

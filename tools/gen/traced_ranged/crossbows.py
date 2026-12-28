@@ -1,66 +1,75 @@
-"""The two toy crossbows (raw frame, mm, see rlib.py): human hunting crossbow and dwarf heavy crossbow. Original designs in
-the accepted traced toy style. One builder, one parameter table per crossbow. Muzzle +Z, flight groove on +Y (between two
-rails), prod along X (bent back toward the butt, tips canted up), modelled uncocked string straight between the prod nocks
-and above the rails, steel lock below a horn roller nut, trigger and guard under the stock, foot stirrup at the muzzle.
+"""The two toy crossbows (raw frame, mm, see rlib.py): human hunting crossbow and dwarf heavy crossbow. Redrawn after the
+owner's weapons-race-kit sheet (compact crossbows: short thick orange-brown stock, thick dark prod with gold end caps, silver
+lock plate and butt cap), in the accepted traced toy style. One builder, one parameter table per crossbow. Muzzle +Z, flight
+groove on +Y (between two rails), prod along X (bent back toward the butt, tips canted up), modelled uncocked string straight
+between the prod nocks and above the rails, steel lock below a horn roller nut, trigger and guard under the stock, foot
+stirrup at the muzzle.
 Parts: blade = prod and string, guard = lock, nut, trigger, rest and lashing, grip = stock, wrap and rails,
 pommel = butt plate and stirrup.
 """
 
+import math
+
 import rlib as R
-from bows import HEMP
+from bows import AMBER, BROWN, GOLD, HEMP, REDWOOD, SILVER
 from rlib import B, mix, ramp, rgb, shade
 
-AMBER = [(0.0, "#4A1C04"), (0.3, "#9A4A0C"), (0.6, "#E08A1C"), (0.85, "#F8C040"), (1.0, "#FFE890")]
-DARKOAK = [(0.0, "#0E0A08"), (0.3, "#2A1C12"), (0.6, "#4E3622"), (0.85, "#7A5A3A"), (1.0, "#A88A5E")]
+AMBER_RUNE = [(0.0, "#4A1C04"), (0.3, "#9A4A0C"), (0.6, "#E08A1C"), (0.85, "#F8C040"), (1.0, "#FFE890")]
 IRON = [(0.0, "#16181A"), (0.3, "#33383C"), (0.6, "#5C646A"), (0.85, "#8E989E"), (1.0, "#C2CCD0")]
+STEELD = [(0.0, "#12161C"), (0.3, "#2C323A"), (0.6, "#525C66"), (0.85, "#8A96A0"), (1.0, "#C6D0D6")]
+
+PROV_HUMAN_XB = ("redrawn after the owner's weapons-race-kit sheet, row Menschen (the human crossbow: short thick orange-brown "
+                 "stock, thick straight dark-steel prod with gold end caps, silver lock plate and butt cap); proportions only, "
+                 "the build never reads the sheet")
+PROV_DWARF_XB = ("redrawn after the owner's weapons-race-kit sheet, row Zwerge (the dwarf crossbow: heavier dark prod with "
+                 "bronze-gold end blocks and frame, orange-brown stock with a bronze butt cap); the rune plates with amber "
+                 "inlay are kept from the first design (not on the sheet); the build never reads the sheet")
 
 
 def human():
     return dict(
-        FL=30.0, RT=39.0, gw=9.0, ro=22.0, rail_zs=[70, 120, 200, 300, 430, 480], gz=300.0,
-        secs=[(-296, -26, 26, -86, 8, 8), (-250, -27, 27, -74, 18, 8), (-150, -25, 25, -52, 28, 8), (-60, -22, 22, -31, 31, 7),
-              (60, -22, 22, -31, 31, 7), (120, -24, 24, -30, 30, 6), (300, -23, 23, -26, 30, 6), (430, -22, 22, -22, 30, 6),
-              (505, -17, 17, -16, 28, 5)],
-        butt=(-305.0, -296.0), wrist=(-50.0, 50.0, 8.0), stock=B.WOOD, wrap=B.LEATHER, metal=B.STEEL, lash=B.LEATHER,
-        prod=[(0, 8, 424, 14, 10), (60, 9, 421, 13.5, 9.5), (120, 13, 409, 12.5, 8.5), (180, 20, 390, 11, 7.5),
-              (240, 30, 362, 9.5, 6.5), (285, 41.5, 334, 8, 5.5), (293, 42.5, 330, 6, 4.5), (299, 43, 327, 3, 2.5)],
-        nock_x=282.0, string=(42.0, 334.0, 2.4, 288.0), lash_z=[(398, 420), (436, 452)], lash_w=58.0,
-        nut=(33.0, 100.0, 11.0), plate=[(-16, 62), (-16, 148), (12, 156), (30, 120), (30, 70)], plate_x=(24.5, 27.5),
-        trigger=[(-28, 48), (-28, 58), (-66, 52), (-66, 43)],
-        guard=[(0, -30, -12), (0, -52, -8), (0, -64, 10), (0, -64, 60), (0, -62, 98), (0, -48, 106), (0, -30, 102)],
-        rest=(468.0, 500.0), stirrup=(-4.0, 497.0, 38.0, 33.0), bands=[], rune=None)
+        FL=30.0, RT=40.0, gw=9.0, ro=36.0, rail_zs=[40, 130, 200, 260, 310, 350], gz=130.0,
+        secs=[(-190, -34, 34, -74, 16, 10), (-120, -36, 36, -64, 28, 10), (-50, -36, 36, -48, 30, 9), (60, -36, 36, -48, 30, 9),
+              (130, -36, 36, -40, 30, 8), (260, -34, 34, -36, 30, 8), (340, -31, 31, -32, 30, 7), (388, -26, 26, -28, 28, 6)],
+        butt=(-204.0, -190.0), wrist=(-50.0, 50.0, 8.0), stock=BROWN, wrap=B.LEATHER, metal=STEELD, lash=SILVER, butt_ramp=SILVER,
+        prod=[(0, 16, 262, 30, 26), (60, 17, 260, 29, 25), (130, 20, 254, 27, 23), (200, 26, 244, 25, 21),
+              (260, 33, 232, 23, 19), (320, 41, 220, 21, 17.5), (360, 44, 213, 19, 16), (372, 45, 211, 17, 14.5)],
+        cap_x=322.0, collar=(34.0, 58.0), nock_x=355.0, string=(45.0, 198.0, 2.6, 358.0), lash_z=[(220, 234), (290, 304)], lash_w=46.0,
+        nut=(34.0, 75.0, 13.0), plate=[(-18, 36), (-18, 120), (14, 130), (30, 96), (30, 48)], plate_x=(36.0, 39.5),
+        trigger=[(-44, 46), (-44, 56), (-78, 50), (-78, 41)],
+        guard=[(0, -48, -14), (0, -68, -8), (0, -80, 10), (0, -80, 56), (0, -76, 92), (0, -60, 100), (0, -44, 96)],
+        rest=(330.0, 368.0), stirrup=(-4.0, 400.0, 36.0, 30.0), bands=[], rune=None, prov=PROV_HUMAN_XB)
 
 
 def dwarf():
     return dict(
-        FL=34.0, RT=45.0, gw=10.0, ro=26.0, rail_zs=[75, 130, 210, 330, 470, 545], gz=330.0,
-        secs=[(-330, -30, 30, -92, 10, 9), (-280, -31, 31, -80, 22, 9), (-170, -29, 29, -56, 32, 9), (-65, -26, 26, -34, 34, 8),
-              (65, -26, 26, -34, 34, 8), (130, -28, 28, -34, 34, 7), (330, -27, 27, -30, 34, 7), (470, -26, 26, -26, 34, 7),
-              (550, -20, 20, -18, 32, 6)],
-        butt=(-339.0, -330.0), wrist=(-55.0, 55.0, 9.0), stock=DARKOAK, wrap=B.LEATHER, metal=IRON, lash=B.BRASS,
-        prod=[(0, 10, 462, 17, 12), (70, 11, 459, 16.5, 11.5), (140, 15, 446, 15, 10.5), (205, 22, 426, 13.5, 9.5),
-              (262, 33, 398, 12, 8.5), (306, 47.5, 366, 10, 7), (315, 48.5, 362, 7.5, 5.5), (322, 49, 359, 3.8, 3)],
-        nock_x=312.0, string=(48.0, 362.0, 2.6, 316.0), lash_z=[(430, 452), (472, 490)], lash_w=66.0,
-        nut=(37.0, 112.0, 13.0), plate=[(-18, 70), (-18, 158), (14, 168), (36, 130), (36, 78)], plate_x=(27.5, 31.0),
-        trigger=[(-30, 54), (-30, 66), (-72, 58), (-72, 48)],
-        guard=[(0, -34, -14), (0, -58, -8), (0, -70, 12), (0, -70, 66), (0, -68, 108), (0, -52, 118), (0, -34, 112)],
-        rest=(520.0, 556.0), stirrup=(-6.0, 523.0, 40.0, 30.0),
-        bands=[-250, -120, 190, 420],
-        rune=dict(outline=[(-12, 190), (-12, 262), (8, 276), (26, 262), (26, 190), (8, 176)],
-                  inlay=[(-4, 200), (-4, 254), (8, 264), (20, 254), (20, 200), (8, 190)]))
+        FL=34.0, RT=46.0, gw=10.0, ro=41.0, rail_zs=[45, 145, 230, 290, 350, 385], gz=145.0,
+        secs=[(-215, -39, 39, -82, 18, 11), (-135, -41, 41, -72, 32, 11), (-55, -41, 41, -54, 34, 10), (65, -41, 41, -54, 34, 10),
+              (145, -41, 41, -46, 34, 9), (290, -39, 39, -40, 34, 9), (375, -35, 35, -36, 34, 8), (432, -29, 29, -30, 32, 7)],
+        butt=(-230.0, -215.0), wrist=(-55.0, 55.0, 9.0), stock=REDWOOD, wrap=B.LEATHER, metal=IRON, lash=B.BRASS, butt_ramp=GOLD,
+        prod=[(0, 19, 286, 36, 31), (70, 20, 284, 35, 30), (145, 24, 277, 32, 27), (225, 31, 265, 29, 25),
+              (295, 39, 252, 26, 22), (360, 47, 238, 24, 20), (405, 51, 230, 21, 18), (420, 52, 228, 19.5, 16.5)],
+        cap_x=362.0, collar=(40.0, 66.0), nock_x=398.0, string=(52.0, 213.0, 2.8, 404.0), lash_z=[(240, 254), (318, 332)], lash_w=50.0,
+        nut=(38.0, 85.0, 14.0), plate=[(-20, 42), (-20, 138), (16, 148), (36, 110), (36, 52)], plate_x=(41.0, 45.0),
+        trigger=[(-34, 56), (-34, 68), (-88, 60), (-88, 50)],
+        guard=[(0, -52, -14), (0, -76, -8), (0, -90, 12), (0, -90, 62), (0, -86, 100), (0, -68, 110), (0, -52, 106)],
+        rest=(385.0, 420.0), stirrup=(-6.0, 450.0, 40.0, 30.0),
+        bands=[-150, 230, 345],
+        rune=dict(outline=[(-10, 60), (-10, 128), (6, 138), (22, 128), (22, 60), (6, 50)],
+                  inlay=[(-3, 70), (-3, 120), (6, 128), (15, 120), (15, 70), (6, 62)]), prov=PROV_DWARF_XB)
 
 
 TABLE = {
     "eldoria-weapon-toy-human-hunting-crossbow-v2": dict(
-        make=human, name="Human toy hunting crossbow v2 (traced style, original design)", race="human", row="HuntingCrossbow",
-        label="toy human-hunting-crossbow v2",
-        look="oiled wooden stock with leather-wrapped wrist, steel prod bent back and lashed with leather, flight groove between two rails, "
-             "horn roller nut, steel lock plates, trigger and guard, foot stirrup"),
+        make=human, name="Human toy hunting crossbow v2 (traced style, after the weapons-race-kit sheet)", race="human", row="HuntingCrossbow",
+        label="toy human-hunting-crossbow v2", prov=PROV_HUMAN_XB,
+        look="compact: short thick orange-brown stock with leather-wrapped wrist, thick straight dark-steel prod with gold end caps and collar, "
+             "silver lashing, lock plates and butt cap, flight groove between two rails, horn roller nut, trigger and guard, foot stirrup"),
     "eldoria-weapon-toy-dwarf-heavy-crossbow-v2": dict(
-        make=dwarf, name="Dwarf toy heavy crossbow v2 (traced style, original design)", race="dwarf", row="CrossbowDwarfHeavy",
-        label="toy dwarf-heavy-crossbow v2",
-        look="dark oak stock with four bronze bands, heavy iron prod with bronze lashing, rune plates with amber inlay on both sides, "
-             "big horn roller nut, trigger guard, broad foot stirrup"),
+        make=dwarf, name="Dwarf toy heavy crossbow v2 (traced style, after the weapons-race-kit sheet)", race="dwarf", row="CrossbowDwarfHeavy",
+        label="toy dwarf-heavy-crossbow v2", prov=PROV_DWARF_XB,
+        look="compact and heavy: short thick red-brown stock with three bronze bands and a gold butt cap, very thick dark iron prod with gold "
+             "end blocks and collar, bronze lashing, rune plates with amber inlay on both sides, big horn roller nut, trigger guard, foot stirrup"),
 }
 FRAME = ("stock along Blender +Y (muzzle +Y = raw FBX +Z), flight groove on Blender +Z (raw +Y), prod along Blender X, grip (wrist) at the "
          "origin; the string is modelled (uncocked)")
@@ -80,6 +89,7 @@ def build(p, P, meta):
     FL, RT, gw, ro = P["FL"], P["RT"], P["gw"], P["ro"]
     wood = lambda pos, d, i, k: shade(P["stock"], d, 0.5, 0.42, along=0.05 * pos[2] / 500, noise=0.06, key=i * 9 + k)  # noqa: E731
     metal = lambda pos, d, i, k: shade(P["metal"], d, 0.5, 0.45, noise=0.04, key=i * 3 + k)  # noqa: E731
+    butt = lambda pos, d, i, k: shade(P["butt_ramp"], d, 0.5, 0.45, noise=0.03, key=i * 3 + k)  # noqa: E731
     dull = lambda pos, d, i, k: shade(B.DULL if P["metal"] is B.STEEL else IRON, d, 0.45, 0.4)  # noqa: E731
     horn = lambda pos, d, i, k: shade(B.BONE, d, 0.55, 0.4, noise=0.04, key=i * 5 + k)  # noqa: E731
     lash = lambda pos, d, i, k: shade(P["lash"], d, 0.5, 0.42, noise=0.04, key=i * 7 + k)  # noqa: E731
@@ -99,7 +109,8 @@ def build(p, P, meta):
     with p.part("blade"):
         half = R.densify(P["prod"][:], 3)
         path = [(-x, y, z, ra, rn) for x, y, z, ra, rn in reversed(half)][:-1] + half
-        R.sweep(p, "prod", path, lambda pos, d, i, k: (shade(B.BONE, d, 0.4, 0.35) if abs(pos[0]) > P["nock_x"] + 9
+        R.sweep(p, "prod", path, lambda pos, d, i, k: (shade(GOLD, d, 0.55, 0.4, noise=0.03, key=i) if (abs(pos[0]) > P["cap_x"]
+                                                                                    or P["collar"][0] < abs(pos[0]) < P["collar"][1])
                                                        else shade(P["metal"], d, 0.5, 0.45, noise=0.04, key=i * 3 + k)),
                 sides=8, axis=(0.0, 1.0, 0.0))
         sy, sz, sr, sx = P["string"]
@@ -134,8 +145,7 @@ def build(p, P, meta):
     with p.part("pommel"):
         b0, b1 = P["butt"]
         x0, x1, y0, y1, ch = P["secs"][0][1:6]
-        R.block(p, "buttplate", x0 - 1.5, x1 + 1.5, y0 - 1.5, y1 + 1.5, b0, b1, metal, ch=ch)
+        R.block(p, "buttplate", x0 - 1.5, x1 + 1.5, y0 - 1.5, y1 + 1.5, b0, b1, butt, ch=ch)
         cy, cz, ry, rz = P["stirrup"]
-        import math
         pts = [(0.0, cy + ry * math.sin(2 * math.pi * i / 16), cz + rz * math.cos(2 * math.pi * i / 16), 5.5, 4.5) for i in range(16)]
         R.sweep(p, "stirrup", pts, metal, sides=6, axis=(1.0, 0.0, 0.0), closed=True, smooth=False)

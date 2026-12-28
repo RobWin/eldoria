@@ -15,15 +15,56 @@ import _blade4 as K  # noqa: E402
 import traced_lib as T  # noqa: E402
 from traced_lib import mix, ramp, rgb  # noqa: E402
 
-PROVENANCE = ("redrawn in the owner-accepted traced toy style after the owner's RobelioR weapon design kit "
-              "(sheets weapons-race-kit and weapons-rarity-kit: chunky axe heads on a wooden haft, per-race materials); "
-              "outlines and gradients traced by eye into numeric tables, no pixel of the private sheets is in the repo")
+def provenance(drawing):
+    """Provenance sentence of an axe redrawn after one drawing of the owner's private RobelioR design sheets."""
+    return (f"redrawn in the owner-accepted traced toy style after {drawing}; the head outline (both bits, horns, concave "
+            "inner arcs), the centre block and the colour regions were traced by eye from a zoomed crop into numeric "
+            "tables (source pixels, converted at a fixed mm per pixel), the private sheet is never read by the build and no "
+            "pixel of it is in the repo; the long haft with its hand bands, the pommel cap and the Y extents follow the "
+            "arsenal row, they are not drawn on the sheet at that length")
+
+
 IRON = [(0.0, "#1C2026"), (0.25, "#454D58"), (0.5, "#76818D"), (0.75, "#A9B4BE"), (1.0, "#EEF3F6")]
 DARK_IRON = [(0.0, "#14161A"), (0.25, "#30343C"), (0.5, "#555B66"), (0.75, "#82899A"), (1.0, "#C9D0DA")]
 SILVER = [(0.0, "#2A3038"), (0.25, "#5C6672"), (0.5, "#9AA6B2"), (0.75, "#D2DCE4"), (1.0, "#FAFDFF")]
 LEAF = [(0.0, "#0E2A12"), (0.3, "#2A6A2A"), (0.6, "#5AA03C"), (0.85, "#9ED05E"), (1.0, "#DCF4A0")]
+BIT_COLS = [(0.0, .62), (0.10, .50), (0.80, .46), (0.86, .74), (0.93, .60), (1.0, .04)]  # inner -> outer edge: (f, thickness factor)
+BIT_TONES = [0.16, 0.30, 0.34, 0.80, 0.92, 1.0]  # tone per column, inner -> outer: dark dished face, bright rim, sharp edge
 SECOND_HAND_Y = 228.0  # v3 buildPoints.gripBandHigh (m 0.228) of the two-handed axes, in mm
 FIST = (T.FIST_HALF_Y * 1000, T.FIST_HALF_Z * 1000)
+
+
+def mm_rows(rows, ax, y0, v0, k, sx=1.0, min_w=3.0):
+    """Trace rows [(y, xa, xb)] in source pixels of the zoomed crop -> stations [(v, ua, ub)] in mm, ascending v.
+    u = (x - ax) * k * sx (sx squeezes the width about the haft axis), v = v0 - (y - y0) * k (y grows downward in the crop);
+    rows narrower than min_w mm are widened about their middle so that no face degenerates."""
+    out = []
+    for y, xa, xb in rows:
+        ua, ub = (xa - ax) * k * sx, (xb - ax) * k * sx
+        if ub - ua < min_w:
+            c = (ua + ub) / 2
+            ua, ub = c - min_w / 2, c + min_w / 2
+        out.append((v0 - (y - y0) * k, ua, ub))
+    return sorted(out)
+
+
+def bit(p, rows, side, h, metal, v0, v1, seed, tones=None, cols=None, patch=None, noise=0.03, grad=0.0, name="bit",
+        tip_colour="#EEF0F2", lift=1.5):
+    """One bit of the head as a pillow solid (part blade). rows = mm_rows(...): the band between the inner arc (toward the
+    haft) and the cutting edge at every height, so horns, concave arcs and sloped top edges come from the rows alone.
+    side +1 = right bit (inner at the left of each row), -1 = left bit. cols/tones are given inner -> outer; patch gets the
+    same logical column index, whatever the side."""
+    cols = list(cols or BIT_COLS)
+    tones = list(tones or BIT_TONES)
+    n = len(cols)
+    if side < 0:
+        cols = [(1 - f, hk) for f, hk in reversed(cols)]
+        tones = tones[::-1]
+    pat = None if patch is None else (lambda ci, f, v, u, si, col: patch(n - 1 - ci if side < 0 else ci, f, v, u, si, col))
+    paint = K.painter(metal, tones, v0, v1, grad=grad, noise=noise, seed=seed, patch=pat)
+    top = rows[-1]
+    with p.part("blade"):
+        K.blade(p, [(v, ua, ub, h) for v, ua, ub in rows], cols, paint, ((top[1] + top[2]) / 2, top[0] + lift, rgb(tip_colour)), name=name)
 
 
 def head(p, stations, cols, tones, metal, v0, v1, tip, seed, grad=0.10, noise=0.06, patch=None, rust=None):
