@@ -45,12 +45,12 @@ Triangles per mesh object (body+Neon+Water), size of the whole asset in studs.
 | `env-elfland-fairy-ring` | 256+380 | 18.5 x 18.5 x 5.5 | 0 | Fairy ring on a moss disc, 19 studs across: eight standing stones with glowing caps, eight glowing mushrooms between them and a big teal mushroom in the middle. |
 | `env-elfland-fern-giant` | 2080 | 22.4 x 17.8 x 3.5 | 0 | Giant fern: ten arching fronds with chunky leaflets, about 20 studs across. |
 | `env-elfland-garden-bed` | 468 | 17.2 x 9.2 x 3.0 | 2 | Raised garden bed frame 16 x 8 studs: wooden boards, ivory capping rail with gold studs, corner posts with gold caps and an empty soil bed (no plants); beds chain end to end. |
-| `env-elfland-gate-arch` | 774+24 | 25.6 x 6.1 x 28.2 | 0 | Ivory and gold pointed gate arch on two pillars, 24 studs wide and 29 high, free passage 15 studs wide and 10 high, two lanterns; replaces ENV-209. |
+| `env-elfland-gate-arch` | 774+24 | 25.6 x 6.1 x 28.2 | 0 | Ivory and gold pointed gate arch on two pillars, 24 studs wide and 28.2 high, free passage 15 studs wide and 10 high, two lanterns; replaces ENV-209. |
 | `env-elfland-ground-leaf-litter` | 226 | 8.0 x 8.0 x 0.5 | 0 | Leaf litter ground tile: 8 x 8 studs, 0.5 thick, brown earth with scattered gold, ochre and green leaves. |
 | `env-elfland-ground-moss` | 158 | 8.0 x 8.0 x 0.5 | 0 | Moss ground tile: 8 x 8 studs, 0.5 thick, patchwork of mossy greens, seamless on the 8-stud grid. |
 | `env-elfland-ground-paving-ivory` | 120 | 8.0 x 8.0 x 0.5 | 0 | Ivory paving tile: 8 x 8 studs, four slabs with a gold border line and a gold leaf in the middle, seamless on the 8-stud grid. |
 | `env-elfland-ground-roots` | 258 | 8.0 x 8.0 x 0.6 | 0 | Root ground tile: 8 x 8 studs, dark earth with low roots crossing the tile, seamless on the 8-stud grid (0.1 relief above the 0.5 slab). |
-| `env-elfland-hanger` | 180 | 23.2 x 6.4 x 11.0 | 4 | Hanging support: a gooseneck arm of bark from a trunk, 29 studs long, with a knee brace, an ivory plate and three gold hooks that hold hanging lanterns. |
+| `env-elfland-hanger` | 180 | 23.2 x 6.4 x 11.0 | 4 | Hanging support: a gooseneck arm of bark that reaches 29 studs from the trunk axis (15 studs visible), with a knee brace, an ivory plate and three gold hooks that hold hanging lanterns. |
 | `env-elfland-hollow-door` | 200+12 | 3.8 x 12.8 x 12.7 | 1 | Trunk door piece: pointed wooden frame with a dark hollow panel, gold studs and a lit leaf window, 6 studs wide and 12 high, to mount on a giant tree trunk at deck height. |
 | `env-elfland-lantern-hanging` | 132+12 | 2.4 x 2.4 x 8.3 | 1 | Hanging gold lantern on a chain, glowing glass, about 8 studs long. |
 | `env-elfland-lantern-post` | 158+12 | 3.2 x 3.2 x 13.5 | 0 | Ivory lantern post with gold collar and a warm glowing lantern, 14 studs high. |
@@ -100,25 +100,77 @@ Sample layout additions (batch 2): a bridge-portal at the free ring edge of tree
 
 ## Old models and their replacements
 
-Nothing is uploaded or swapped in Studio; this table only says which new module could replace an old id once the owner approves. Old models are not deleted. The mapping is by role and not checked piece by piece against Studio.
+Nothing is uploaded or swapped in Studio; this table only says which new module could replace an old id once the owner approves. Old models are not deleted. The mapping is by what the old model is, one row per old id, and not checked piece by piece against Studio.
 
 | Old id | Replacement | Reason / owner |
 | --- | --- | --- |
-| `ENV-209` (gate) | `env-elfland-gate-arch` | same job, pointed arch; landscape kit |
-| `ENV-201` to `ENV-203` (trees, trunks, crowns) | `env-elfland-tree-*` (root-base, trunk-a/b, fork-top, crowns, lobes) | giant tree set; landscape kit |
-| `ENV-204`, `ENV-205`, `ENV-207` (platforms, bridge, stair) | `env-elfland-platform-*`, `bridge-*`, `stair-*`, `walkway-*` | landscape kit |
-| `ENV-206`, `ENV-208` (props) | `env-elfland-lantern-*`, `banner-leaf`, `signpost`, `rune-stone` where the old piece was such a prop, otherwise none | landscape kit |
-| `ENV-210` | none | no real replacement built; vegetation session |
-| `env-elfkit-*` houses, walls | none | buildings session |
-| `env-elfkit-bridge-portal`, `-hanger`, `-mound-*`, `-lantern-*`, `-bracket*`, `-canopy-*` | `bridge-portal`, `hanger`, `mound`, `lantern-*`, `platform-bracket`, `tree-crown-*` | landscape kit |
-| `env-surprise-elf-hollow-tree-door` | `env-elfland-hollow-door` | landscape kit |
-| `env-surprise-elf-canopy-platform`, `-rope-bridge` | `env-elfland-platform-deck-*`, `bridge-rope-32` | landscape kit |
-| `env-surprise-elf-*` houses and furniture | none | buildings session |
-| `env-sharedkit-*` | none | shared kit, not elf landscape; buildings session |
-| `placeholder-elf` moon-pool | `env-elfland-moon-pool`, `moon-shrine` | landscape kit |
-| `placeholder-elf` garden | `env-elfland-garden-bed` (frame only, no plants) | landscape kit; plants: vegetation session |
-| `placeholder-elf` statue | `env-elfland-statue-warden` | landscape kit |
-| `slimtree`, `slimtree-foot`, `root-portal` | none | no real replacement built; vegetation session (trees), mountains session (portal) |
+| `ENV-201` | `env-elfland-tree-trunk-a`, `env-elfland-tree-trunk-b` | giant trunk segment; landscape kit |
+| `ENV-202` | none | house on a platform; buildings session (houses/furniture); the platform under it is `platform-deck-32` |
+| `ENV-203` | `env-elfland-bridge-rope-32` | rope bridge; landscape kit |
+| `ENV-204` | `env-elfland-stair-spiral-quarter` | spiral stair around the trunk; landscape kit |
+| `ENV-205` | `env-elfland-moon-ruin-arch` | moon arch (nearest: `moon-shrine`); landscape kit |
+| `ENV-206` | `env-elfland-mushroom-glow-a`, `env-elfland-mushroom-glow-b` | glowing mushrooms; landscape kit |
+| `ENV-207` | `env-elfland-lantern-hanging` | hanging lantern (`hanger` holds it); landscape kit |
+| `ENV-208` | `env-elfland-ground-moss`, `env-elfland-ground-leaf-litter`, `env-elfland-ground-roots`, `env-elfland-ground-paving-ivory` | floor tile; landscape kit |
+| `ENV-209` | `env-elfland-gate-arch` | same job, pointed arch; landscape kit |
+| `ENV-210` | `env-elfland-tree-root-base`, `env-elfland-tree-trunk-a`, `env-elfland-tree-trunk-b`, `env-elfland-tree-fork-top`, `env-elfland-tree-crown-green` | hero tree is an assembled giant tree; landscape kit |
+| `env-elfkit-bracket` | `env-elfland-platform-bracket` | closest role; landscape kit, size and look differ |
+| `env-elfkit-bracket-low` | `env-elfland-platform-bracket` | closest role; landscape kit, size and look differ |
+| `env-elfkit-bracket-slim` | `env-elfland-platform-bracket` | closest role; landscape kit, size and look differ |
+| `env-elfkit-bridge-half` | `env-elfland-bridge-arched-32` | closest role; landscape kit, size and look differ |
+| `env-elfkit-bridge-portal` | `env-elfland-bridge-portal` | closest role; landscape kit, size and look differ |
+| `env-elfkit-canopy-gold-a` | `env-elfland-tree-crown-gold` | closest role; landscape kit, size and look differ |
+| `env-elfkit-canopy-silver-a` | `env-elfland-tree-crown-green` | closest role; landscape kit, size and look differ |
+| `env-elfkit-canopy-silver-b` | `env-elfland-tree-crown-blossom` | closest role; landscape kit, size and look differ |
+| `env-elfkit-hanger` | `env-elfland-hanger` | closest role; landscape kit, size and look differ |
+| `env-elfkit-house-gable` | none | house; buildings session (houses/furniture) |
+| `env-elfkit-house-spire` | none | house; buildings session (houses/furniture) |
+| `env-elfkit-lantern-hanging` | `env-elfland-lantern-hanging` | closest role; landscape kit, size and look differ |
+| `env-elfkit-lantern-post` | `env-elfland-lantern-post` | closest role; landscape kit, size and look differ |
+| `env-elfkit-mound-l` | `env-elfland-mound` | closest role; landscape kit, size and look differ |
+| `env-elfkit-mound-s` | `env-elfland-mound` | closest role; landscape kit, size and look differ |
+| `env-elfkit-platform-inner-l` | `env-elfland-platform-ring-quarter` | closest role; landscape kit, size and look differ |
+| `env-elfkit-platform-inner-s` | `env-elfland-platform-ring-quarter` | closest role; landscape kit, size and look differ |
+| `env-elfkit-platform-l` | `env-elfland-platform-deck-32` | closest role; landscape kit, size and look differ |
+| `env-elfkit-platform-s` | `env-elfland-platform-deck-16` | closest role; landscape kit, size and look differ |
+| `env-elfkit-platform-slim` | `env-elfland-walkway-straight-16` | closest role; landscape kit, size and look differ |
+| `env-elfkit-railing-l` | `env-elfland-platform-railing-16` | closest role; landscape kit, size and look differ |
+| `env-elfkit-railing-s` | `env-elfland-platform-railing-8` | closest role; landscape kit, size and look differ |
+| `env-elfkit-railing-slim` | `env-elfland-platform-railing-8` | closest role; landscape kit, size and look differ |
+| `env-elfkit-root-door-l` | `env-elfland-hollow-door` | closest role; landscape kit, size and look differ |
+| `env-elfkit-root-door-s` | `env-elfland-hollow-door` | closest role; landscape kit, size and look differ |
+| `env-elfkit-slimtree` | none | living slim tree; vegetation session (living plants) |
+| `env-elfkit-slimtree-foot` | none | living slim tree; vegetation session (living plants) |
+| `env-elfkit-stair-end-l` | `env-elfland-stair-landing-end` | closest role; landscape kit, size and look differ |
+| `env-elfkit-stair-end-s` | `env-elfland-stair-landing-end` | closest role; landscape kit, size and look differ |
+| `env-elfkit-stair-l` | `env-elfland-stair-straight` | closest role; landscape kit, size and look differ |
+| `env-elfkit-stair-s` | `env-elfland-stair-straight` | closest role; landscape kit, size and look differ |
+| `env-elfkit-trunk-l` | `env-elfland-tree-trunk-a` | closest role; landscape kit, size and look differ |
+| `env-elfkit-trunk-s` | `env-elfland-tree-trunk-b` | closest role; landscape kit, size and look differ |
+| `env-elfkit-vine` | `env-elfland-vine-hanging` | closest role; landscape kit, size and look differ |
+| `env-sharedkit-lamp-base` | `env-elfland-lantern-post` | lamp base; landscape kit (the post includes its base) |
+| `env-sharedkit-railing-post` | none | single post part, not a module; buildings session |
+| `env-sharedkit-stair-step` | `env-elfland-stair-straight` | single step; landscape kit (8 risers per module) |
+| `env-surprise-elf-canopy-platform` | `env-elfland-platform-deck-16` | same piece; landscape kit |
+| `env-surprise-elf-carved-chest` | none | furniture; buildings session (houses/furniture) |
+| `env-surprise-elf-crystal-vault-door` | none | crystal vault door; mountains session (caves/crystals) |
+| `env-surprise-elf-fairy-ring` | `env-elfland-fairy-ring` | same piece; landscape kit |
+| `env-surprise-elf-glow-cave-mouth` | none | cave mouth; mountains session (caves/crystals) |
+| `env-surprise-elf-hollow-tree-door` | `env-elfland-hollow-door` | same piece; landscape kit |
+| `env-surprise-elf-leaf-shelf` | none | furniture; buildings session (houses/furniture) |
+| `env-surprise-elf-moon-shrine` | `env-elfland-moon-shrine` | same piece; landscape kit |
+| `env-surprise-elf-root-portal` | none | portal in a cliff; mountains session (caves/crystals) |
+| `env-surprise-elf-root-table` | none | furniture; buildings session (houses/furniture) |
+| `env-surprise-elf-rope-bridge` | `env-elfland-bridge-rope-32` | same piece; landscape kit |
+| `env-surprise-elf-ruined-moon-arch` | `env-elfland-moon-ruin-arch` | same piece; landscape kit |
+| `env-surprise-elf-spirit-totem` | `env-elfland-spirit-totem` | same piece; landscape kit |
+| `env-surprise-elf-talan-bed` | none | furniture (bed); buildings session (houses/furniture) |
+| `placeholder-elf-garden` | `env-elfland-garden-bed` | frame only, no plants (plants: vegetation session); landscape kit |
+| `placeholder-elf-moon-pool` | `env-elfland-moon-pool` | landscape kit |
+| `placeholder-elf-statue` | `env-elfland-statue-warden` | landscape kit |
+| `placeholder-elf-herb-store` | none | house; buildings session (houses/furniture) |
+| `placeholder-elf-star-library` | none | house; buildings session (houses/furniture) |
+| `placeholder-elf-watch-talan` | none | house; buildings session (houses/furniture) |
 
 ## Sample scene
 
