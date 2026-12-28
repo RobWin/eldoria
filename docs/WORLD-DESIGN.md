@@ -25,7 +25,7 @@ Decision recorded: the owner asked for four worlds (human, orc, elf, dwarf). Sha
 
 ## Kit plan per world (candidate IDs, first pass)
 
-Each kit uses one shared grid: the module is **16 studs = 4.48 m** (1 stud = 0.28 m), so pieces snap in Studio. Asset IDs: existing ENV-001..035, GEAR-001..008, ITEM-001..003 keep their IDs and are owned by the upgrade pass; new ones use reserved ranges Greenvale ENV-100.., Silverwood ENV-200.., Ironpeak ENV-300.., Ashlands ENV-400.., Shadowmarsh ENV-500... Emissive accents are named `*_Neon` (Roblox does not import emissive; Neon material is set in Studio). At most 6 materials per asset. Existing ENV assets are reused or upgraded, not duplicated.
+Each kit uses one shared grid: the module is **16 studs = 4.48 m** (1 stud = 0.28 m), so pieces snap in Studio. Asset IDs: existing ENV-001..035, GEAR-001..008, ITEM-001..003 keep their IDs and are owned by the upgrade pass; new ones use reserved ranges Greenvale ENV-100.., Silverwood ENV-200.., Ironpeak ENV-300.., Ashlands ENV-400.., Shadowmarsh ENV-500.., RobelioR rock kit ENV-600... Emissive accents are named `*_Neon` (Roblox does not import emissive; Neon material is set in Studio). At most 6 materials per asset. Existing ENV assets are reused or upgraded, not duplicated.
 
 - **Greenvale:** meadow tile (ENV-001), broadleaf oak (ENV-005, upgrade), bush, hedge, timber cottage (ENV-010), red barn (ENV-024), stone bridge (ENV-006), curtain wall/corner/end cap/stairs (ENV-009/018/019/020), gatehouse (ENV-007), watchtower (ENV-008), blue lion banner, market stall.
 - **Silverwood:** forest floor tile, giant silver tree trunk, treehouse platform + hut, rope bridge, spiral stair around trunk, moon temple arch, glowing mushroom cluster, hanging lantern.

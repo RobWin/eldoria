@@ -1,0 +1,33 @@
+{
+  "id": "ENV-650",
+  "summary": "Volcano cone ring D (r 34..56, 48-degree sector centred 90): lava river sector with the fixed river ports at both ring seams",
+  "category": "terrain",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "volcano",
+    "cone",
+    "sector",
+    "ring-D",
+    "river"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground, one 288 stud wide volcano cone around a single axis point; sector centred 90 degrees (r 34..56); place with Z rotation = centre angle at axis - Rz(centre) * (-44.24, -0.00) studs, origin height = cone foot z + 105.00 studs; identical copies are rotated by multiples of 120 degrees",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-644",
+      "ENV-645",
+      "ENV-646",
+      "ENV-647",
+      "ENV-648",
+      "ENV-649",
+      "ENV-656",
+      "ENV-657",
+      "ENV-658",
+      "ENV-659"
+    ]
+  },
+  "notes": "Built 2026-12-27 by the robelior-mountains session (Claude). Procedural height-field sector of the volcano sample cone; renders reviewed by agent only, no owner sign-off. Collision: flank x22 (Hull), lava-river x5 (Hull); lava-* are hazard volumes, in the .blend. Not imported into Studio, not uploaded, not walk-tested in Roblox."
+}

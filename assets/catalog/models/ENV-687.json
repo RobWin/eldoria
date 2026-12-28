@@ -1,0 +1,26 @@
+{
+  "id": "ENV-687",
+  "summary": "Grey stone: end of a mountain chain that steps down to the ground beside a pass, turned by 180 degrees it is the other side; impassable barrier",
+  "category": "rock",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "mountain",
+    "snow",
+    "ridge",
+    "chain",
+    "pass"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "joint plane at x = -24, foot at x = +28: for a pass of width W put the two feet W studs apart; flat ground or sunk by up to 6 studs on uneven ground",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-684",
+      "ENV-685",
+      "ENV-686"
+    ]
+  },
+  "notes": "Built 2026-12-28 by the robelior-mountains session (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-28 by agent only, no owner sign-off. Chain along X, sides -Y and +Y, pivot = middle of the footprint on the underside. Collision: wall (Box), wall-step (Hull), wall-mid (Box), wall-mid-step (Box), wall-crest (Box); lava-* are hazard volumes, in the .blend. Not imported into Studio, not uploaded, not walk-tested in Roblox."
+}

@@ -1,0 +1,3415 @@
+{
+  "kit": "robelior-rock-kit",
+  "version": 1,
+  "source": "assets/source/eldoria-robelior-rock-kit.blend",
+  "generator": "tools/gen/robelior_rock.py",
+  "validator": "tools/gen/validate_kit.py",
+  "previews": "assets/previews/robelior-rock-kit/<ID>/{front,side,rear,three-quarter}.png (ignored by Git, regenerate with tools/gen/robelior_rock_preview.py)",
+  "libraryCollection": "Eldoria | Umweltbibliothek",
+  "rootPrefix": "ROOT | ",
+  "units": "1 Blender unit = 1 m, Z up, front -Y; module 16 studs = 4.48 m; the saved .blend is in metres, GLB exports are scaled by 1/0.28 (1 GLB unit = 1 stud) and carry per-corner vertex colours (COLOR_0)",
+  "scale": {
+    "sheetUnitStuds": 4,
+    "gridStuds": 16,
+    "studMetres": 0.28,
+    "r15HeightStuds": 5.5,
+    "decision": "docs/maps/ROBELIOR-MOUNTAINS-PLAN.md: 1 sheet unit = 4 studs; the mountain sheet (1 m = 1 stud) and the volcano sheet (1.6 studs per m) contradict each other"
+  },
+  "provenance": "procedural",
+  "styleReference": "owner concept sheets (landscape-mountain, landscape-volcano, landscape-overview) in .local/concept/robelior, gitignored; viewed as private style reference only, not traced, copied or embedded",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (colour, begin_asset, check_asset) and the ironpeak pine_tier for the stand-in pines; no external asset or dependency",
+  "approval": "ENV-601..ENV-683: candidate - sample for owner review by renders; uploaded 2026-12-28 and moderation-approved (ids in assets/catalog/roblox-volcano-asset-ids.md); import checked in Studio only for ENV-664 and ENV-607, not placed, not walk-tested. ENV-684..ENV-691 (mountain chain): candidate, built 2026-12-28, renders reviewed by agent only, not uploaded, not imported into Studio",
+  "meshRoles": {
+    "Rock": "material 'Robelior | stylized' (vertex colours: rock, grass, timber, basalt)",
+    "Water": "material 'Robelior | water'",
+    "Lava_Neon": "material 'Robelior | lava glow_Neon' (orange body)",
+    "LavaCore_Neon": "material 'Robelior | lava core glow_Neon' (yellow-white core)",
+    "LavaEdge_Neon": "material 'Robelior | lava edge glow_Neon' (red-orange rim)",
+    "Crystal_Neon": "material 'Robelior | crystal glow_Neon'",
+    "Lantern_Neon": "material 'Robelior | lantern glow_Neon'"
+  },
+  "idRanges": {
+    "ENV-600..": "robelior mountains and volcano (moved from ENV-500.., which stays reserved for Shadowmarsh)"
+  },
+  "budgets": {
+    "module": [
+      100,
+      1500
+    ],
+    "hero": [
+      100,
+      3000
+    ],
+    "perMeshMax": 3000
+  },
+  "assets": [
+    {
+      "id": "ENV-601",
+      "kind": "ENV",
+      "name": "Robelior rock block",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (concept-sheet size x 4 studs); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 838,
+      "materials": 1,
+      "meshes": {
+        "Rock": 838
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 418,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Chunky faceted grey-blue rock block (sheet: Felsblock 4x4x4)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: block (Hull), flank-front (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-602",
+      "kind": "ENV",
+      "name": "Robelior cliff wall",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 32x16x32 studs (concept-sheet size x 4 studs); measured 32.0, 16.0, 32.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 2444,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2444
+      },
+      "collisionProxies": 4,
+      "lod1Triangles": 1222,
+      "dimensions": [
+        8.96,
+        4.48,
+        8.96
+      ],
+      "dimensionsStuds": [
+        32.0,
+        16.0,
+        32.0
+      ],
+      "xyTol": 0.179,
+      "notes": "Stepped cliff wall with grass terraces (sheet: Felswand 8x4x8)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: base (Box), mid (Box), top (Box), ledge (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-603",
+      "kind": "ENV",
+      "name": "Robelior grass terrace plate",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 32x32x8 studs (concept-sheet size x 4 studs); measured 32.0, 32.0, 8.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 1906,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1906
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 952,
+      "dimensions": [
+        8.96,
+        8.96,
+        2.24
+      ],
+      "dimensionsStuds": [
+        32.0,
+        32.0,
+        8.0
+      ],
+      "xyTol": 0.179,
+      "notes": "Walkable grass terrace plate with rock rim and overhang (sheet: Terrain-Plate 8x8x2)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: plate (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-604",
+      "kind": "ENV",
+      "name": "Robelior rock stairs",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 16x32x16 studs (concept-sheet size x 4 studs); measured 24.6, 35.2, 17.7 studs",
+      "maxTriangles": 6000,
+      "triangles": 2198,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2198
+      },
+      "collisionProxies": 3,
+      "lod1Triangles": 1098,
+      "dimensions": [
+        6.885,
+        9.848,
+        4.945
+      ],
+      "dimensionsStuds": [
+        24.59,
+        35.17,
+        17.66
+      ],
+      "xyTol": 0.197,
+      "notes": "Rock stairs, 13 studs walkable (13.0 clear), 26.6 degrees (sheet: Treppe 4x8x4)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: ramp (Hull), flank-l (Box), flank-r (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-605",
+      "kind": "ENV",
+      "name": "Robelior cave entrance",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 32x24x24 studs (concept-sheet size x 4 studs); measured 35.5, 26.3, 26.8 studs",
+      "maxTriangles": 6000,
+      "triangles": 3018,
+      "materials": 2,
+      "meshes": {
+        "Rock": 2770,
+        "Rock 2": 192,
+        "Lantern_Neon": 56
+      },
+      "collisionProxies": 5,
+      "lod1Triangles": 1508,
+      "dimensions": [
+        9.943,
+        7.365,
+        7.506
+      ],
+      "dimensionsStuds": [
+        35.51,
+        26.3,
+        26.81
+      ],
+      "xyTol": 0.199,
+      "notes": "Cave entrance with timber supports and warm lanterns, 14.6x14.7 studs clear (sheet: Hoehlen-Eingang 8x6x6)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: mass-left (Box), mass-right (Box), roof (Box), back (Box), floor (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-606",
+      "kind": "ENV",
+      "name": "Robelior rock arch",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 32x16x24 studs (concept-sheet size x 4 studs); measured 33.5, 19.5, 26.3 studs",
+      "maxTriangles": 6000,
+      "triangles": 2732,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2732
+      },
+      "collisionProxies": 5,
+      "lod1Triangles": 1366,
+      "dimensions": [
+        9.388,
+        5.467,
+        7.353
+      ],
+      "dimensionsStuds": [
+        33.53,
+        19.52,
+        26.26
+      ],
+      "xyTol": 0.188,
+      "notes": "Natural rock arch of overlapping rock chunks with grass crown, 17 studs wide opening (sheet: Fels-Bogen 8x4x6)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: pier-left (Box), pier-right (Box), shoulder-left (Hull), shoulder-right (Hull), crown (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-607",
+      "kind": "ENV",
+      "name": "Robelior wooden bridge",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 32x16x16 studs (concept-sheet size x 4 studs); measured 34.1, 16.4, 19.8 studs",
+      "maxTriangles": 6000,
+      "triangles": 2826,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2734,
+        "Rock 2": 92
+      },
+      "collisionProxies": 9,
+      "lod1Triangles": 1412,
+      "dimensions": [
+        9.534,
+        4.6,
+        5.54
+      ],
+      "dimensionsStuds": [
+        34.05,
+        16.43,
+        19.79
+      ],
+      "xyTol": 0.191,
+      "notes": "Heavy timber trestle bridge with 12 stud deck and rails (sheet: Bruecke 8x4x4)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: deck (Box), post -13 -6.3 (Box), post -13 6.3 (Box), post 0 -6.3 (Box), post 0 6.3 (Box), post 13 -6.3 (Box), post 13 6.3 (Box), foot-l (Box), foot-r (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-608",
+      "kind": "ENV",
+      "name": "Robelior waterfall piece",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 32x24x32 studs (concept-sheet size x 4 studs); measured 38.3, 27.4, 35.4 studs",
+      "maxTriangles": 6000,
+      "triangles": 3102,
+      "materials": 2,
+      "meshes": {
+        "Rock": 1740,
+        "Water": 1362
+      },
+      "collisionProxies": 4,
+      "lod1Triangles": 1550,
+      "dimensions": [
+        10.729,
+        7.659,
+        9.911
+      ],
+      "dimensionsStuds": [
+        38.32,
+        27.35,
+        35.4
+      ],
+      "xyTol": 0.215,
+      "notes": "Rock cleft with a two-stage blue-white waterfall and splash pool (sheet: Wasserfall-Modul 8x8x8)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank-left (Box), flank-right (Box), back (Box), ledge (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-609",
+      "kind": "ENV",
+      "name": "Robelior basalt rock",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 24x20x18 studs (concept-sheet size x 4 studs); measured 24.0, 20.0, 18.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 2722,
+      "materials": 2,
+      "meshes": {
+        "Rock": 2234,
+        "Lava_Neon": 488
+      },
+      "collisionProxies": 3,
+      "lod1Triangles": 1360,
+      "dimensions": [
+        6.72,
+        5.6,
+        5.04
+      ],
+      "dimensionsStuds": [
+        24.0,
+        20.0,
+        18.0
+      ],
+      "xyTol": 0.134,
+      "notes": "Dark basalt rock cluster with glowing lava seams (sheet: Vulkan basalt rock)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: main (Hull), left (Hull), right (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-610",
+      "kind": "ENV",
+      "name": "Robelior lava channel",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 24x32x8 studs (concept-sheet size x 4 studs); measured 31.1, 35.8, 8.9 studs",
+      "maxTriangles": 6000,
+      "triangles": 5226,
+      "materials": 4,
+      "meshes": {
+        "Rock": 2698,
+        "Rock 2": 1032,
+        "Lava_Neon": 592,
+        "LavaEdge_Neon": 574,
+        "LavaCore_Neon": 330
+      },
+      "collisionProxies": 4,
+      "lod1Triangles": 2610,
+      "dimensions": [
+        8.712,
+        10.018,
+        2.497
+      ],
+      "dimensionsStuds": [
+        31.11,
+        35.78,
+        8.92
+      ],
+      "xyTol": 0.2,
+      "notes": "Basalt-banked braided lava channel with island, side tongue and crust plates (sheet: Lava-Kanal 4x2x1)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: bank-left (Box), bank-right (Box), channel-floor (Box), lava-hazard (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-611",
+      "kind": "ENV",
+      "name": "Robelior lavafall",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 24x24x28 studs (concept-sheet size x 4 studs); measured 33.2, 26.7, 26.6 studs",
+      "maxTriangles": 6000,
+      "triangles": 4846,
+      "materials": 4,
+      "meshes": {
+        "Rock": 2636,
+        "Rock 2": 582,
+        "LavaEdge_Neon": 484,
+        "Lava_Neon": 518,
+        "LavaCore_Neon": 626
+      },
+      "collisionProxies": 6,
+      "lod1Triangles": 2420,
+      "dimensions": [
+        9.308,
+        7.483,
+        7.454
+      ],
+      "dimensionsStuds": [
+        33.24,
+        26.72,
+        26.62
+      ],
+      "xyTol": 0.186,
+      "notes": "Basalt cliff with a two-stage lava fall, splash pools and a lava lake (sheet: Lavafall)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank-left (Box), flank-right (Box), ledge-A (Box), ledge-B (Box), lake-floor (Box), lava-lake (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-612",
+      "kind": "ENV",
+      "name": "Robelior crystal cluster",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 16x16x24 studs (concept-sheet size x 4 studs); measured 16.0, 16.0, 24.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 1790,
+      "materials": 2,
+      "meshes": {
+        "Rock": 1592,
+        "Crystal_Neon": 198
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 894,
+      "dimensions": [
+        4.48,
+        4.48,
+        6.72
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        24.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Red glowing crystal cluster on basalt (sheet: Kristall-Fels 2x2x4)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: base (Hull), crystals (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-613",
+      "kind": "ENV",
+      "name": "Robelior boulder cluster",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 24x20x10 studs (concept-sheet size x 4 studs); measured 24.0, 20.0, 10.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 1036,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1036
+      },
+      "collisionProxies": 3,
+      "lod1Triangles": 518,
+      "dimensions": [
+        6.72,
+        5.6,
+        2.8
+      ],
+      "dimensionsStuds": [
+        24.0,
+        20.0,
+        10.0
+      ],
+      "xyTol": 0.134,
+      "notes": "Grey-blue boulder cluster with a grass-capped top (extra)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: main (Hull), left (Box), right (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-614",
+      "kind": "ENV",
+      "name": "Robelior pine stand",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 24x24x26 studs (concept-sheet size x 4 studs); measured 24.0, 24.0, 26.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 2674,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2674
+      },
+      "collisionProxies": 5,
+      "lod1Triangles": 1336,
+      "dimensions": [
+        6.72,
+        6.72,
+        7.28
+      ],
+      "dimensionsStuds": [
+        24.0,
+        24.0,
+        26.0
+      ],
+      "xyTol": 0.134,
+      "notes": "Five stand-in pines (reuse of ironpeak pine_tier) on a small rock, for scale and renders (extra)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: trunk 0 0 (Box), trunk -8.5 5.5 (Box), trunk 8 4 (Box), trunk -6 -7.5 (Box), trunk 5.5  (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-615",
+      "kind": "ENV",
+      "name": "Robelior terrace tier",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 32x48x16 studs (concept-sheet size x 4 studs); measured 35.4, 51.5, 19.3 studs",
+      "maxTriangles": 6000,
+      "triangles": 1490,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1490
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 744,
+      "dimensions": [
+        9.911,
+        14.431,
+        5.391
+      ],
+      "dimensionsStuds": [
+        35.4,
+        51.54,
+        19.25
+      ],
+      "xyTol": 0.289,
+      "notes": "Stackable grass-capped masonry terrace tier, 32x48 studs, walkable top at 16 studs (stack for a mountain)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: body (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-616",
+      "kind": "ENV",
+      "name": "Robelior basalt tier",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 32x48x16 studs (concept-sheet size x 4 studs); measured 36.3, 52.2, 17.3 studs",
+      "maxTriangles": 6000,
+      "triangles": 3110,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2746,
+        "Rock 2": 364
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 1554,
+      "dimensions": [
+        10.153,
+        14.62,
+        4.832
+      ],
+      "dimensionsStuds": [
+        36.26,
+        52.22,
+        17.26
+      ],
+      "xyTol": 0.292,
+      "notes": "Stackable bare basalt terrace tier, 32x48 studs, walkable top at 16 studs, no grass",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: body (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-617",
+      "kind": "ENV",
+      "name": "Robelior lava tier",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 32x48x16 studs (concept-sheet size x 4 studs); measured 36.4, 61.9, 17.6 studs",
+      "maxTriangles": 6000,
+      "triangles": 5830,
+      "materials": 4,
+      "meshes": {
+        "Rock": 2768,
+        "Rock 2": 150,
+        "Lava_Neon": 1098,
+        "LavaEdge_Neon": 1068,
+        "LavaCore_Neon": 746
+      },
+      "collisionProxies": 7,
+      "lod1Triangles": 2912,
+      "dimensions": [
+        10.189,
+        17.321,
+        4.917
+      ],
+      "dimensionsStuds": [
+        36.39,
+        61.86,
+        17.56
+      ],
+      "xyTol": 0.346,
+      "notes": "Basalt tier with a meandering ~14-17 stud wide lava stream (edge/body/core, crust plates) over the top, rounded lip, three falls, lava lake at the foot (stack for terrace falls); lava hazard hull proxies",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: body-low (Box), apron-back (Box), slab-left (Box), slab-right (Box), lava-stream (Hull), lava-lake (Hull), lava-fall (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-618",
+      "kind": "ENV",
+      "name": "Robelior rock peak",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 54x40x38 studs (concept-sheet size x 4 studs); measured 58.5, 45.7, 38.6 studs",
+      "maxTriangles": 6000,
+      "triangles": 432,
+      "materials": 1,
+      "meshes": {
+        "Rock": 432
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 216,
+      "dimensions": [
+        16.39,
+        12.795,
+        10.821
+      ],
+      "dimensionsStuds": [
+        58.53,
+        45.7,
+        38.65
+      ],
+      "xyTol": 0.328,
+      "notes": "Rocky mountain peak with snow-dusted top, about 58x46x39 studs; not walkable, stack with the peak top",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: peak (Hull), peak-upper (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-619",
+      "kind": "ENV",
+      "name": "Robelior peak top",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 28x24x28 studs (concept-sheet size x 4 studs); measured 23.9, 19.5, 28.3 studs",
+      "maxTriangles": 6000,
+      "triangles": 292,
+      "materials": 1,
+      "meshes": {
+        "Rock": 292
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 146,
+      "dimensions": [
+        6.678,
+        5.46,
+        7.931
+      ],
+      "dimensionsStuds": [
+        23.85,
+        19.5,
+        28.33
+      ],
+      "xyTol": 0.134,
+      "notes": "Snow-capped summit piece to stack on the rock peak",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: top (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-620",
+      "kind": "ENV",
+      "name": "Robelior cone section",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 58x58x30 studs (concept-sheet size x 4 studs); measured 63.2, 61.3, 32.7 studs",
+      "maxTriangles": 6000,
+      "triangles": 5212,
+      "materials": 4,
+      "meshes": {
+        "Rock": 2670,
+        "LavaEdge_Neon": 986,
+        "Lava_Neon": 988,
+        "LavaCore_Neon": 568
+      },
+      "collisionProxies": 4,
+      "lod1Triangles": 2604,
+      "dimensions": [
+        17.691,
+        17.152,
+        9.146
+      ],
+      "dimensionsStuds": [
+        63.18,
+        61.26,
+        32.67
+      ],
+      "xyTol": 0.354,
+      "notes": "True truncated basalt cone (foot radius 29, top 17) of overlapping rough rings with meandering, branching lava rivers that end in lava lakes at the foot",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: cone (Hull), lava-lake 270 (Hull), lava-lake 248 (Hull), lava-lake 293 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-621",
+      "kind": "ENV",
+      "name": "Robelior crater top",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 36x36x33 studs (concept-sheet size x 4 studs); measured 36.2, 42.9, 33.3 studs",
+      "maxTriangles": 6000,
+      "triangles": 2694,
+      "materials": 4,
+      "meshes": {
+        "Rock": 1664,
+        "LavaEdge_Neon": 350,
+        "Lava_Neon": 350,
+        "LavaCore_Neon": 330
+      },
+      "collisionProxies": 15,
+      "lod1Triangles": 1344,
+      "dimensions": [
+        10.123,
+        12.018,
+        9.317
+      ],
+      "dimensionsStuds": [
+        36.15,
+        42.92,
+        33.27
+      ],
+      "xyTol": 0.24,
+      "notes": "Crater rim with a lava lake that overflows through a front gap, nested eruption flames, sits on the cone section",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: base (Hull), rim x12 (Hull), lava-lake (Hull), lava-overflow (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-622",
+      "kind": "ENV",
+      "name": "Robelior rock massif",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 56x50x58 studs (concept-sheet size x 4 studs); measured 57.9, 47.9, 59.3 studs",
+      "maxTriangles": 6000,
+      "triangles": 732,
+      "materials": 1,
+      "meshes": {
+        "Rock": 732
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 366,
+      "dimensions": [
+        16.219,
+        13.413,
+        16.597
+      ],
+      "dimensionsStuds": [
+        57.92,
+        47.9,
+        59.28
+      ],
+      "xyTol": 0.324,
+      "notes": "One massive rocky peak with snow on its ridges (replaces the separate spikes); not walkable",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: massif-base (Hull), massif-upper (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-623",
+      "kind": "ENV",
+      "name": "Robelior organic cliff",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 32x16x32 studs (concept-sheet size x 4 studs); measured 32.0, 16.0, 32.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 4900,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2734,
+        "Rock 2": 2166
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 2448,
+      "dimensions": [
+        8.96,
+        4.48,
+        8.96
+      ],
+      "dimensionsStuds": [
+        32.0,
+        16.0,
+        32.0
+      ],
+      "xyTol": 0.179,
+      "notes": "Irregular tilted cliff chunks with overhangs and moss on the ledges, sloped hull proxy",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: cliff (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-624",
+      "kind": "ENV",
+      "name": "Robelior uneven ground",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 32x32x8 studs (concept-sheet size x 4 studs); measured 32.0, 32.0, 7.3 studs",
+      "maxTriangles": 6000,
+      "triangles": 1276,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1276
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 638,
+      "dimensions": [
+        8.96,
+        8.96,
+        2.044
+      ],
+      "dimensionsStuds": [
+        32.0,
+        32.0,
+        7.3
+      ],
+      "xyTol": 0.179,
+      "notes": "Walkable uneven grass ground plate with low mounds, hull proxies",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: ground (Hull), mound (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-625",
+      "kind": "ENV",
+      "name": "Robelior stream and pool",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "nominal 28x40x8 studs (concept-sheet size x 4 studs); measured 28.4, 41.0, 8.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 4950,
+      "materials": 2,
+      "meshes": {
+        "Rock": 2744,
+        "Rock 2": 1356,
+        "Water Edge": 270,
+        "Water": 272,
+        "Water Foam": 308
+      },
+      "collisionProxies": 3,
+      "lod1Triangles": 2474,
+      "dimensions": [
+        7.94,
+        11.48,
+        2.239
+      ],
+      "dimensionsStuds": [
+        28.36,
+        41.0,
+        8.0
+      ],
+      "xyTol": 0.23,
+      "notes": "Foam-edged stream widening into a pool between mossy banks, to run from the waterfall under the bridge",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: floor (Box), bank-left (Hull), bank-right (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-626",
+      "kind": "ENV",
+      "name": "Robelior cone ring A river",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring A); measured 38.3, 59.9, 48.5 studs",
+      "maxTriangles": 6000,
+      "triangles": 1858,
+      "materials": 4,
+      "meshes": {
+        "Rock": 844,
+        "LavaEdge_Neon": 338,
+        "Lava_Neon": 338,
+        "LavaCore_Neon": 338
+      },
+      "collisionProxies": 32,
+      "lod1Triangles": 926,
+      "dimensions": [
+        10.716,
+        16.766,
+        13.582
+      ],
+      "dimensionsStuds": [
+        38.27,
+        59.88,
+        48.51
+      ],
+      "xyTol": 0.335,
+      "notes": "Volcano cone ring A (r 112..144, 24-degree sector centred 90): lava river sector with the fixed river ports at both ring seams",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x27 (Hull), lava-river x5 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-627",
+      "kind": "ENV",
+      "name": "Robelior cone ring A plain 114",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring A); measured 34.4, 59.9, 49.4 studs",
+      "maxTriangles": 6000,
+      "triangles": 1060,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1060
+      },
+      "collisionProxies": 15,
+      "lod1Triangles": 530,
+      "dimensions": [
+        9.645,
+        16.766,
+        13.82
+      ],
+      "dimensionsStuds": [
+        34.45,
+        59.88,
+        49.36
+      ],
+      "xyTol": 0.335,
+      "notes": "Volcano cone ring A (r 112..144, 24-degree sector centred 114): plain ridged basalt sector",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x15 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-628",
+      "kind": "ENV",
+      "name": "Robelior cone ring A plain 138",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring A); measured 35.1, 59.9, 42.5 studs",
+      "maxTriangles": 6000,
+      "triangles": 1086,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1086
+      },
+      "collisionProxies": 20,
+      "lod1Triangles": 542,
+      "dimensions": [
+        9.822,
+        16.766,
+        11.891
+      ],
+      "dimensionsStuds": [
+        35.08,
+        59.88,
+        42.47
+      ],
+      "xyTol": 0.335,
+      "notes": "Volcano cone ring A (r 112..144, 24-degree sector centred 138): plain ridged basalt sector",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x20 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-629",
+      "kind": "ENV",
+      "name": "Robelior cone ring A plain 162",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring A); measured 34.4, 59.9, 46.6 studs",
+      "maxTriangles": 6000,
+      "triangles": 1028,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1028
+      },
+      "collisionProxies": 14,
+      "lod1Triangles": 514,
+      "dimensions": [
+        9.645,
+        16.766,
+        13.059
+      ],
+      "dimensionsStuds": [
+        34.45,
+        59.88,
+        46.64
+      ],
+      "xyTol": 0.335,
+      "notes": "Volcano cone ring A (r 112..144, 24-degree sector centred 162): plain ridged basalt sector",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x14 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-630",
+      "kind": "ENV",
+      "name": "Robelior cone ring A plain 186",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring A); measured 34.4, 59.9, 43.6 studs",
+      "maxTriangles": 6000,
+      "triangles": 982,
+      "materials": 1,
+      "meshes": {
+        "Rock": 982
+      },
+      "collisionProxies": 26,
+      "lod1Triangles": 490,
+      "dimensions": [
+        9.645,
+        16.766,
+        12.219
+      ],
+      "dimensionsStuds": [
+        34.45,
+        59.88,
+        43.64
+      ],
+      "xyTol": 0.335,
+      "notes": "Volcano cone ring A (r 112..144, 24-degree sector centred 186): plain ridged basalt sector",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x26 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-631",
+      "kind": "ENV",
+      "name": "Robelior cone ring A path 234",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring A); measured 34.4, 59.9, 49.4 studs",
+      "maxTriangles": 6000,
+      "triangles": 1112,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1112
+      },
+      "collisionProxies": 24,
+      "lod1Triangles": 556,
+      "dimensions": [
+        9.645,
+        16.766,
+        13.82
+      ],
+      "dimensionsStuds": [
+        34.45,
+        59.88,
+        49.36
+      ],
+      "xyTol": 0.335,
+      "notes": "Volcano cone ring A (r 112..144, 24-degree sector centred 234): plain ridged basalt sector; with a benched switchback path (cut and retaining walls)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x20 (Hull), path-wall x4 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-632",
+      "kind": "ENV",
+      "name": "Robelior cone ring A path 258",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring A); measured 34.4, 59.9, 43.4 studs",
+      "maxTriangles": 6000,
+      "triangles": 668,
+      "materials": 1,
+      "meshes": {
+        "Rock": 668
+      },
+      "collisionProxies": 185,
+      "lod1Triangles": 334,
+      "dimensions": [
+        9.645,
+        16.766,
+        12.161
+      ],
+      "dimensionsStuds": [
+        34.45,
+        59.88,
+        43.43
+      ],
+      "xyTol": 0.335,
+      "notes": "Volcano cone ring A (r 112..144, 24-degree sector centred 258): plain ridged basalt sector; with a benched switchback path (cut and retaining walls)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x59 (Hull), path-wall x81 (Hull), path-ramp x45 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-633",
+      "kind": "ENV",
+      "name": "Robelior cone ring A path 282",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring A); measured 34.4, 59.9, 43.4 studs",
+      "maxTriangles": 6000,
+      "triangles": 640,
+      "materials": 1,
+      "meshes": {
+        "Rock": 640
+      },
+      "collisionProxies": 105,
+      "lod1Triangles": 320,
+      "dimensions": [
+        9.645,
+        16.766,
+        12.155
+      ],
+      "dimensionsStuds": [
+        34.45,
+        59.88,
+        43.41
+      ],
+      "xyTol": 0.335,
+      "notes": "Volcano cone ring A (r 112..144, 24-degree sector centred 282): plain ridged basalt sector; with a benched switchback path (cut and retaining walls)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x21 (Hull), path-wall x65 (Hull), path-ramp x19 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-634",
+      "kind": "ENV",
+      "name": "Robelior cone ring A path 306",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring A); measured 34.4, 59.9, 41.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 760,
+      "materials": 1,
+      "meshes": {
+        "Rock": 760
+      },
+      "collisionProxies": 180,
+      "lod1Triangles": 380,
+      "dimensions": [
+        9.645,
+        16.766,
+        11.48
+      ],
+      "dimensionsStuds": [
+        34.45,
+        59.88,
+        41.0
+      ],
+      "xyTol": 0.335,
+      "notes": "Volcano cone ring A (r 112..144, 24-degree sector centred 306): plain ridged basalt sector; with a benched switchback path (cut and retaining walls)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x70 (Hull), path-ramp x24 (Hull), path-wall x86 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-635",
+      "kind": "ENV",
+      "name": "Robelior cone ring B river",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring B); measured 33.2, 46.6, 52.9 studs",
+      "maxTriangles": 6000,
+      "triangles": 2446,
+      "materials": 4,
+      "meshes": {
+        "Rock": 820,
+        "LavaEdge_Neon": 542,
+        "Lava_Neon": 542,
+        "LavaCore_Neon": 542
+      },
+      "collisionProxies": 34,
+      "lod1Triangles": 1220,
+      "dimensions": [
+        9.295,
+        13.04,
+        14.823
+      ],
+      "dimensionsStuds": [
+        33.2,
+        46.57,
+        52.94
+      ],
+      "xyTol": 0.261,
+      "notes": "Volcano cone ring B (r 82..112, 24-degree sector centred 90): lava river sector with the fixed river ports at both ring seams",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x27 (Hull), lava-river x7 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-636",
+      "kind": "ENV",
+      "name": "Robelior cone ring B plain 114",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring B); measured 32.4, 46.6, 51.7 studs",
+      "maxTriangles": 6000,
+      "triangles": 1030,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1030
+      },
+      "collisionProxies": 16,
+      "lod1Triangles": 514,
+      "dimensions": [
+        9.075,
+        13.04,
+        14.465
+      ],
+      "dimensionsStuds": [
+        32.41,
+        46.57,
+        51.66
+      ],
+      "xyTol": 0.261,
+      "notes": "Volcano cone ring B (r 82..112, 24-degree sector centred 114): plain ridged basalt sector",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x16 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-637",
+      "kind": "ENV",
+      "name": "Robelior cone ring B plain 138",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring B); measured 31.8, 46.6, 53.7 studs",
+      "maxTriangles": 6000,
+      "triangles": 970,
+      "materials": 1,
+      "meshes": {
+        "Rock": 970
+      },
+      "collisionProxies": 11,
+      "lod1Triangles": 484,
+      "dimensions": [
+        8.902,
+        13.04,
+        15.049
+      ],
+      "dimensionsStuds": [
+        31.79,
+        46.57,
+        53.75
+      ],
+      "xyTol": 0.261,
+      "notes": "Volcano cone ring B (r 82..112, 24-degree sector centred 138): plain ridged basalt sector",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x11 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-638",
+      "kind": "ENV",
+      "name": "Robelior cone ring B plain 162",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring B); measured 31.8, 46.6, 51.2 studs",
+      "maxTriangles": 6000,
+      "triangles": 1070,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1070
+      },
+      "collisionProxies": 11,
+      "lod1Triangles": 534,
+      "dimensions": [
+        8.902,
+        13.04,
+        14.326
+      ],
+      "dimensionsStuds": [
+        31.79,
+        46.57,
+        51.17
+      ],
+      "xyTol": 0.261,
+      "notes": "Volcano cone ring B (r 82..112, 24-degree sector centred 162): plain ridged basalt sector",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x11 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-639",
+      "kind": "ENV",
+      "name": "Robelior cone ring B plain 186",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring B); measured 31.8, 46.6, 51.6 studs",
+      "maxTriangles": 6000,
+      "triangles": 1076,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1076
+      },
+      "collisionProxies": 19,
+      "lod1Triangles": 538,
+      "dimensions": [
+        8.902,
+        13.04,
+        14.443
+      ],
+      "dimensionsStuds": [
+        31.79,
+        46.57,
+        51.58
+      ],
+      "xyTol": 0.261,
+      "notes": "Volcano cone ring B (r 82..112, 24-degree sector centred 186): plain ridged basalt sector",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x19 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-640",
+      "kind": "ENV",
+      "name": "Robelior cone ring B path 234",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring B); measured 31.8, 46.6, 50.7 studs",
+      "maxTriangles": 6000,
+      "triangles": 1092,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1092
+      },
+      "collisionProxies": 39,
+      "lod1Triangles": 546,
+      "dimensions": [
+        8.902,
+        13.04,
+        14.185
+      ],
+      "dimensionsStuds": [
+        31.79,
+        46.57,
+        50.66
+      ],
+      "xyTol": 0.261,
+      "notes": "Volcano cone ring B (r 82..112, 24-degree sector centred 234): plain ridged basalt sector; with a benched switchback path (cut and retaining walls)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x29 (Hull), path-wall x10 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-641",
+      "kind": "ENV",
+      "name": "Robelior cone ring B path 258",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring B); measured 31.8, 46.6, 52.7 studs",
+      "maxTriangles": 6000,
+      "triangles": 710,
+      "materials": 1,
+      "meshes": {
+        "Rock": 710
+      },
+      "collisionProxies": 150,
+      "lod1Triangles": 354,
+      "dimensions": [
+        8.902,
+        13.04,
+        14.743
+      ],
+      "dimensionsStuds": [
+        31.79,
+        46.57,
+        52.65
+      ],
+      "xyTol": 0.261,
+      "notes": "Volcano cone ring B (r 82..112, 24-degree sector centred 258): plain ridged basalt sector; with a benched switchback path (cut and retaining walls)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x36 (Hull), path-wall x68 (Hull), path-ramp x46 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-642",
+      "kind": "ENV",
+      "name": "Robelior cone ring B path 282",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring B); measured 31.8, 46.6, 48.9 studs",
+      "maxTriangles": 6000,
+      "triangles": 718,
+      "materials": 1,
+      "meshes": {
+        "Rock": 718
+      },
+      "collisionProxies": 121,
+      "lod1Triangles": 358,
+      "dimensions": [
+        8.902,
+        13.04,
+        13.686
+      ],
+      "dimensionsStuds": [
+        31.79,
+        46.57,
+        48.88
+      ],
+      "xyTol": 0.261,
+      "notes": "Volcano cone ring B (r 82..112, 24-degree sector centred 282): plain ridged basalt sector; with a benched switchback path (cut and retaining walls)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x21 (Hull), path-wall x85 (Hull), path-ramp x15 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-643",
+      "kind": "ENV",
+      "name": "Robelior cone ring B path 306",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring B); measured 31.8, 46.6, 62.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 682,
+      "materials": 1,
+      "meshes": {
+        "Rock": 682
+      },
+      "collisionProxies": 158,
+      "lod1Triangles": 340,
+      "dimensions": [
+        8.902,
+        13.04,
+        17.356
+      ],
+      "dimensionsStuds": [
+        31.79,
+        46.57,
+        61.99
+      ],
+      "xyTol": 0.261,
+      "notes": "Volcano cone ring B (r 82..112, 24-degree sector centred 306): plain ridged basalt sector; with a benched switchback path (cut and retaining walls)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x95 (Hull), path-wall x48 (Hull), path-ramp x15 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-644",
+      "kind": "ENV",
+      "name": "Robelior cone ring C river",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring C); measured 31.0, 58.8, 49.3 studs",
+      "maxTriangles": 6000,
+      "triangles": 1784,
+      "materials": 4,
+      "meshes": {
+        "Rock": 986,
+        "LavaEdge_Neon": 266,
+        "Lava_Neon": 266,
+        "LavaCore_Neon": 266
+      },
+      "collisionProxies": 39,
+      "lod1Triangles": 888,
+      "dimensions": [
+        8.692,
+        16.456,
+        13.801
+      ],
+      "dimensionsStuds": [
+        31.04,
+        58.77,
+        49.29
+      ],
+      "xyTol": 0.329,
+      "notes": "Volcano cone ring C (r 56..82, 42-degree sector centred 90): lava river sector with the fixed river ports at both ring seams",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x35 (Hull), lava-river x4 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-645",
+      "kind": "ENV",
+      "name": "Robelior cone ring C plain 130",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring C); measured 30.1, 54.7, 46.3 studs",
+      "maxTriangles": 6000,
+      "triangles": 1054,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1054
+      },
+      "collisionProxies": 16,
+      "lod1Triangles": 526,
+      "dimensions": [
+        8.441,
+        15.328,
+        12.959
+      ],
+      "dimensionsStuds": [
+        30.15,
+        54.74,
+        46.28
+      ],
+      "xyTol": 0.307,
+      "notes": "Volcano cone ring C (r 56..82, 39-degree sector centred 130): plain ridged basalt sector",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x16 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-646",
+      "kind": "ENV",
+      "name": "Robelior cone ring C plain 169",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring C); measured 29.2, 54.7, 48.7 studs",
+      "maxTriangles": 6000,
+      "triangles": 1052,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1052
+      },
+      "collisionProxies": 21,
+      "lod1Triangles": 526,
+      "dimensions": [
+        8.179,
+        15.328,
+        13.647
+      ],
+      "dimensionsStuds": [
+        29.21,
+        54.74,
+        48.74
+      ],
+      "xyTol": 0.307,
+      "notes": "Volcano cone ring C (r 56..82, 39-degree sector centred 170): plain ridged basalt sector",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x21 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-647",
+      "kind": "ENV",
+      "name": "Robelior cone ring C path 250",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring C); measured 29.2, 54.7, 62.1 studs",
+      "maxTriangles": 6000,
+      "triangles": 842,
+      "materials": 1,
+      "meshes": {
+        "Rock": 842
+      },
+      "collisionProxies": 138,
+      "lod1Triangles": 420,
+      "dimensions": [
+        8.179,
+        15.328,
+        17.4
+      ],
+      "dimensionsStuds": [
+        29.21,
+        54.74,
+        62.14
+      ],
+      "xyTol": 0.307,
+      "notes": "Volcano cone ring C (r 56..82, 39-degree sector centred 250): plain ridged basalt sector; with a benched switchback path (cut and retaining walls)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x90 (Hull), path-wall x42 (Hull), path-ramp x6 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-648",
+      "kind": "ENV",
+      "name": "Robelior cone ring C path 289",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring C); measured 29.2, 54.7, 59.2 studs",
+      "maxTriangles": 6000,
+      "triangles": 1094,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1094
+      },
+      "collisionProxies": 199,
+      "lod1Triangles": 546,
+      "dimensions": [
+        8.179,
+        15.327,
+        16.577
+      ],
+      "dimensionsStuds": [
+        29.21,
+        54.74,
+        59.2
+      ],
+      "xyTol": 0.307,
+      "notes": "Volcano cone ring C (r 56..82, 39-degree sector centred 290): plain ridged basalt sector; with a benched switchback path (cut and retaining walls)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x67 (Hull), path-wall x94 (Hull), path-ramp x38 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-649",
+      "kind": "ENV",
+      "name": "Robelior cone ring C river 330",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring C); measured 31.0, 58.8, 48.3 studs",
+      "maxTriangles": 6000,
+      "triangles": 1828,
+      "materials": 4,
+      "meshes": {
+        "Rock": 1030,
+        "LavaEdge_Neon": 266,
+        "Lava_Neon": 266,
+        "LavaCore_Neon": 266
+      },
+      "collisionProxies": 81,
+      "lod1Triangles": 910,
+      "dimensions": [
+        8.692,
+        16.456,
+        13.521
+      ],
+      "dimensionsStuds": [
+        31.04,
+        58.77,
+        48.29
+      ],
+      "xyTol": 0.329,
+      "notes": "Volcano cone ring C (r 56..82, 42-degree sector centred 330): lava river sector with the fixed river ports at both ring seams; the edge of the path bench and its walls reaches into this sector",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x38 (Hull), path-ramp x14 (Hull), path-wall x25 (Hull), lava-river x4 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-650",
+      "kind": "ENV",
+      "name": "Robelior cone ring D river",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring D); measured 26.4, 45.6, 40.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 2252,
+      "materials": 4,
+      "meshes": {
+        "Rock": 896,
+        "LavaEdge_Neon": 452,
+        "Lava_Neon": 452,
+        "LavaCore_Neon": 452
+      },
+      "collisionProxies": 27,
+      "lod1Triangles": 1126,
+      "dimensions": [
+        7.383,
+        12.755,
+        11.187
+      ],
+      "dimensionsStuds": [
+        26.37,
+        45.55,
+        39.95
+      ],
+      "xyTol": 0.255,
+      "notes": "Volcano cone ring D (r 34..56, 48-degree sector centred 90): lava river sector with the fixed river ports at both ring seams",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x22 (Hull), lava-river x5 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-651",
+      "kind": "ENV",
+      "name": "Robelior cone ring D plain 132",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring D); measured 24.3, 34.6, 35.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 878,
+      "materials": 1,
+      "meshes": {
+        "Rock": 878
+      },
+      "collisionProxies": 7,
+      "lod1Triangles": 438,
+      "dimensions": [
+        6.802,
+        9.691,
+        9.8
+      ],
+      "dimensionsStuds": [
+        24.29,
+        34.61,
+        35.0
+      ],
+      "xyTol": 0.194,
+      "notes": "Volcano cone ring D (r 34..56, 36-degree sector centred 132): plain ridged basalt sector",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x7 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-652",
+      "kind": "ENV",
+      "name": "Robelior cone ring D plain 168",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring D); measured 23.7, 34.6, 39.9 studs",
+      "maxTriangles": 6000,
+      "triangles": 710,
+      "materials": 1,
+      "meshes": {
+        "Rock": 710
+      },
+      "collisionProxies": 9,
+      "lod1Triangles": 354,
+      "dimensions": [
+        6.626,
+        9.691,
+        11.185
+      ],
+      "dimensionsStuds": [
+        23.66,
+        34.61,
+        39.95
+      ],
+      "xyTol": 0.194,
+      "notes": "Volcano cone ring D (r 34..56, 36-degree sector centred 168): plain ridged basalt sector",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x9 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-653",
+      "kind": "ENV",
+      "name": "Robelior cone ring D path 252",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring D); measured 23.7, 34.6, 34.3 studs",
+      "maxTriangles": 6000,
+      "triangles": 632,
+      "materials": 1,
+      "meshes": {
+        "Rock": 632
+      },
+      "collisionProxies": 113,
+      "lod1Triangles": 316,
+      "dimensions": [
+        6.626,
+        9.691,
+        9.61
+      ],
+      "dimensionsStuds": [
+        23.66,
+        34.61,
+        34.32
+      ],
+      "xyTol": 0.194,
+      "notes": "Volcano cone ring D (r 34..56, 36-degree sector centred 252): plain ridged basalt sector; with a benched switchback path (cut and retaining walls)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x15 (Hull), path-ramp x48 (Hull), path-wall x50 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-654",
+      "kind": "ENV",
+      "name": "Robelior cone ring D path 288",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring D); measured 23.7, 34.6, 46.9 studs",
+      "maxTriangles": 6000,
+      "triangles": 576,
+      "materials": 1,
+      "meshes": {
+        "Rock": 576
+      },
+      "collisionProxies": 65,
+      "lod1Triangles": 288,
+      "dimensions": [
+        6.626,
+        9.691,
+        13.145
+      ],
+      "dimensionsStuds": [
+        23.66,
+        34.61,
+        46.95
+      ],
+      "xyTol": 0.194,
+      "notes": "Volcano cone ring D (r 34..56, 36-degree sector centred 288): plain ridged basalt sector; with a benched switchback path (cut and retaining walls)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x22 (Hull), path-ramp x20 (Hull), path-wall x23 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-655",
+      "kind": "ENV",
+      "name": "Robelior cone ring D river 330",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring D); measured 26.4, 45.6, 48.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 2294,
+      "materials": 4,
+      "meshes": {
+        "Rock": 938,
+        "LavaEdge_Neon": 452,
+        "Lava_Neon": 452,
+        "LavaCore_Neon": 452
+      },
+      "collisionProxies": 56,
+      "lod1Triangles": 1146,
+      "dimensions": [
+        7.383,
+        12.755,
+        13.427
+      ],
+      "dimensionsStuds": [
+        26.37,
+        45.55,
+        47.95
+      ],
+      "xyTol": 0.255,
+      "notes": "Volcano cone ring D (r 34..56, 48-degree sector centred 330): lava river sector with the fixed river ports at both ring seams; the edge of the path bench and its walls reaches into this sector",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x38 (Hull), path-wall x10 (Hull), path-ramp x3 (Hull), lava-river x5 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-656",
+      "kind": "ENV",
+      "name": "Robelior cone crater sector 0",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring crater); measured 34.0, 48.1, 35.4 studs",
+      "maxTriangles": 6000,
+      "triangles": 2568,
+      "materials": 4,
+      "meshes": {
+        "Rock": 1838,
+        "LavaEdge_Neon": 246,
+        "Lava_Neon": 244,
+        "LavaCore_Neon": 240
+      },
+      "collisionProxies": 31,
+      "lod1Triangles": 1282,
+      "dimensions": [
+        9.52,
+        13.463,
+        9.912
+      ],
+      "dimensionsStuds": [
+        34.0,
+        48.08,
+        35.4
+      ],
+      "xyTol": 0.269,
+      "notes": "Crater quarter (90 degrees centred 0): rim, inner wall and bright erupting lava lake; overflow notches at the river angles, rim landing of the path in the sector at 270",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: rim x29 (Hull), lava-lake (Hull), lava-overflow (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-657",
+      "kind": "ENV",
+      "name": "Robelior cone crater sector 90",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring crater); measured 36.0, 48.1, 35.4 studs",
+      "maxTriangles": 6000,
+      "triangles": 2552,
+      "materials": 4,
+      "meshes": {
+        "Rock": 1820,
+        "LavaEdge_Neon": 246,
+        "Lava_Neon": 246,
+        "LavaCore_Neon": 240
+      },
+      "collisionProxies": 27,
+      "lod1Triangles": 1274,
+      "dimensions": [
+        10.089,
+        13.463,
+        9.912
+      ],
+      "dimensionsStuds": [
+        36.03,
+        48.08,
+        35.4
+      ],
+      "xyTol": 0.269,
+      "notes": "Crater quarter (90 degrees centred 90): rim, inner wall and bright erupting lava lake; overflow notches at the river angles, rim landing of the path in the sector at 270",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: rim x25 (Hull), lava-lake (Hull), lava-overflow (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-658",
+      "kind": "ENV",
+      "name": "Robelior cone crater sector 180",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring crater); measured 34.0, 48.1, 35.4 studs",
+      "maxTriangles": 6000,
+      "triangles": 2542,
+      "materials": 4,
+      "meshes": {
+        "Rock": 1810,
+        "LavaEdge_Neon": 246,
+        "Lava_Neon": 246,
+        "LavaCore_Neon": 240
+      },
+      "collisionProxies": 23,
+      "lod1Triangles": 1268,
+      "dimensions": [
+        9.52,
+        13.463,
+        9.912
+      ],
+      "dimensionsStuds": [
+        34.0,
+        48.08,
+        35.4
+      ],
+      "xyTol": 0.269,
+      "notes": "Crater quarter (90 degrees centred 180): rim, inner wall and bright erupting lava lake; overflow notches at the river angles, rim landing of the path in the sector at 270",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: rim x21 (Hull), lava-lake (Hull), lava-overflow (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-659",
+      "kind": "ENV",
+      "name": "Robelior cone crater sector 270",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring crater); measured 34.0, 48.1, 35.4 studs",
+      "maxTriangles": 6000,
+      "triangles": 1966,
+      "materials": 4,
+      "meshes": {
+        "Rock": 1652,
+        "LavaEdge_Neon": 106,
+        "Lava_Neon": 104,
+        "LavaCore_Neon": 104
+      },
+      "collisionProxies": 92,
+      "lod1Triangles": 982,
+      "dimensions": [
+        9.52,
+        13.463,
+        9.912
+      ],
+      "dimensionsStuds": [
+        34.0,
+        48.08,
+        35.4
+      ],
+      "xyTol": 0.269,
+      "notes": "Crater quarter (90 degrees centred 270): rim, inner wall and bright erupting lava lake; overflow notches at the river angles, rim landing of the path in the sector at 270",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: rim x56 (Hull), path-ramp x4 (Hull), path-wall x30 (Hull), path-landing (Hull), lava-lake (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-660",
+      "kind": "ENV",
+      "name": "Robelior cone foot lake",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring foot); measured 31.9, 46.4, 5.6 studs",
+      "maxTriangles": 6000,
+      "triangles": 1230,
+      "materials": 4,
+      "meshes": {
+        "LavaEdge_Neon": 224,
+        "Lava_Neon": 226,
+        "LavaCore_Neon": 322,
+        "Rock": 458
+      },
+      "collisionProxies": 3,
+      "lod1Triangles": 612,
+      "dimensions": [
+        8.925,
+        12.99,
+        1.58
+      ],
+      "dimensionsStuds": [
+        31.87,
+        46.39,
+        5.64
+      ],
+      "xyTol": 0.26,
+      "notes": "Lava foot lake where a cone river ends (reused at 90, 210 and 330 degrees)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: foot-floor (Box), lava-foot-lake (Hull), lava-foot-inflow (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-661",
+      "kind": "ENV",
+      "name": "Robelior cone ring A river 330",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring A); measured 38.3, 59.9, 48.5 studs",
+      "maxTriangles": 6000,
+      "triangles": 1878,
+      "materials": 4,
+      "meshes": {
+        "Rock": 864,
+        "LavaEdge_Neon": 338,
+        "Lava_Neon": 338,
+        "LavaCore_Neon": 338
+      },
+      "collisionProxies": 59,
+      "lod1Triangles": 936,
+      "dimensions": [
+        10.716,
+        16.766,
+        13.582
+      ],
+      "dimensionsStuds": [
+        38.27,
+        59.88,
+        48.51
+      ],
+      "xyTol": 0.335,
+      "notes": "Volcano cone ring A (r 112..144, 24-degree sector centred 330): lava river sector with the fixed river ports at both ring seams; the edge of the path bench and its walls reaches into this sector",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x47 (Hull), path-wall x7 (Hull), lava-river x5 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-662",
+      "kind": "ENV",
+      "name": "Robelior cone ring B river 330",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring B); measured 33.2, 46.6, 52.9 studs",
+      "maxTriangles": 6000,
+      "triangles": 2486,
+      "materials": 4,
+      "meshes": {
+        "Rock": 860,
+        "LavaEdge_Neon": 542,
+        "Lava_Neon": 542,
+        "LavaCore_Neon": 542
+      },
+      "collisionProxies": 43,
+      "lod1Triangles": 1240,
+      "dimensions": [
+        9.295,
+        13.04,
+        14.823
+      ],
+      "dimensionsStuds": [
+        33.2,
+        46.57,
+        52.94
+      ],
+      "xyTol": 0.261,
+      "notes": "Volcano cone ring B (r 82..112, 24-degree sector centred 330): lava river sector with the fixed river ports at both ring seams; the edge of the path bench and its walls reaches into this sector",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x33 (Hull), path-wall x3 (Hull), lava-river x7 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-663",
+      "kind": "ENV",
+      "name": "Robelior cone ring D river 210",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (module with up to 3000 triangles per mesh)",
+      "origin": "ground",
+      "grid": "no nominal size (volcano cone sector, ring D); measured 26.4, 45.6, 40.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 2312,
+      "materials": 4,
+      "meshes": {
+        "Rock": 956,
+        "LavaEdge_Neon": 452,
+        "Lava_Neon": 452,
+        "LavaCore_Neon": 452
+      },
+      "collisionProxies": 52,
+      "lod1Triangles": 1156,
+      "dimensions": [
+        7.383,
+        12.755,
+        11.187
+      ],
+      "dimensionsStuds": [
+        26.37,
+        45.55,
+        39.96
+      ],
+      "xyTol": 0.255,
+      "notes": "Volcano cone ring D (r 34..56, 48-degree sector centred 210): lava river sector with the fixed river ports at both ring seams; the edge of the path bench and its walls reaches into this sector",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: flank x32 (Hull), path-wall x13 (Hull), path-ramp x2 (Hull), lava-river x5 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-664",
+      "kind": "ENV",
+      "name": "Robelior massif face",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x32x32 studs (16 stud raster); measured 32.0, 32.0, 32.5 studs",
+      "maxTriangles": 3000,
+      "triangles": 1450,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1450
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 724,
+      "dimensions": [
+        8.96,
+        8.96,
+        9.098
+      ],
+      "dimensionsStuds": [
+        32.0,
+        32.0,
+        32.49
+      ],
+      "xyTol": 0.179,
+      "notes": "Dark basalt massif piece, 32 studs cube, broken rock blocks on the front, flat top, back and sides (one piece instead of about nine loose blocks)",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: body (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-665",
+      "kind": "ENV",
+      "name": "Robelior massif corner",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x32x32 studs (16 stud raster); measured 32.0, 32.0, 32.5 studs",
+      "maxTriangles": 3000,
+      "triangles": 2908,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2748,
+        "Rock 2": 160
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 1454,
+      "dimensions": [
+        8.96,
+        8.96,
+        9.1
+      ],
+      "dimensionsStuds": [
+        32.0,
+        32.0,
+        32.5
+      ],
+      "xyTol": 0.179,
+      "notes": "Dark basalt massif corner, 32 studs cube, broken blocks on the front and the right side",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: body (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-666",
+      "kind": "ENV",
+      "name": "Robelior massif cap",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x32x26 studs (16 stud raster); measured 32.0, 32.0, 26.1 studs",
+      "maxTriangles": 3000,
+      "triangles": 1886,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1886
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 942,
+      "dimensions": [
+        8.96,
+        8.96,
+        7.319
+      ],
+      "dimensionsStuds": [
+        32.0,
+        32.0,
+        26.14
+      ],
+      "xyTol": 0.179,
+      "notes": "Craggy top piece for a massif column, not walkable",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: crag (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-667",
+      "kind": "ENV",
+      "name": "Robelior massif buttress",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x48 studs (16 stud raster); measured 16.0, 16.0, 48.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1816,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1816
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 908,
+      "dimensions": [
+        4.48,
+        4.48,
+        13.44
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        48.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Tall leaning basalt pillar that breaks up the raster of a cliff",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: pillar (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-668",
+      "kind": "ENV",
+      "name": "Robelior massif terrace ledge",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x32x16 studs (16 stud raster); measured 32.0, 32.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1956,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1956
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 978,
+      "dimensions": [
+        8.96,
+        8.96,
+        4.475
+      ],
+      "dimensionsStuds": [
+        32.0,
+        32.0,
+        15.98
+      ],
+      "xyTol": 0.179,
+      "notes": "Walkable terrace ledge with trodden ash slabs, top at 16 studs, rock on all four sides",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: body (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-669",
+      "kind": "ENV",
+      "name": "Robelior ledge path",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x16x20 studs (16 stud raster); measured 32.0, 15.9, 20.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1706,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1706
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 852,
+      "dimensions": [
+        8.96,
+        4.457,
+        5.6
+      ],
+      "dimensionsStuds": [
+        32.0,
+        15.92,
+        20.0
+      ],
+      "xyTol": 0.179,
+      "notes": "Ledge path segment, top at 16 studs, timber rail on the front, 14.6 studs clear",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: body (Box), rail (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-670",
+      "kind": "ENV",
+      "name": "Robelior basalt stairs",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x32x20 studs (16 stud raster); measured 32.0, 32.0, 19.2 studs",
+      "maxTriangles": 3000,
+      "triangles": 2062,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2062
+      },
+      "collisionProxies": 3,
+      "lod1Triangles": 1030,
+      "dimensions": [
+        8.96,
+        8.96,
+        5.384
+      ],
+      "dimensionsStuds": [
+        32.0,
+        32.0,
+        19.23
+      ],
+      "xyTol": 0.179,
+      "notes": "Dark basalt stairs between rock shoulders, 16 studs rise on 32 studs (26.6 degrees), 13.6 studs clear",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: ramp (Hull), shoulder-l (Hull), shoulder-r (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-671",
+      "kind": "ENV",
+      "name": "Robelior lava cascade",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x32x55 studs (16 stud raster); measured 32.0, 32.6, 54.7 studs",
+      "maxTriangles": 3000,
+      "triangles": 2986,
+      "materials": 4,
+      "meshes": {
+        "Rock": 1564,
+        "LavaEdge_Neon": 434,
+        "Lava_Neon": 434,
+        "LavaCore_Neon": 554
+      },
+      "collisionProxies": 14,
+      "lod1Triangles": 1490,
+      "dimensions": [
+        8.96,
+        9.128,
+        15.314
+      ],
+      "dimensionsStuds": [
+        32.0,
+        32.6,
+        54.69
+      ],
+      "xyTol": 0.183,
+      "notes": "Two-step lava fall over 48 studs with a port at the top back and at the foot front, stackable every 48 studs",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: bed (Box), flank-front-l (Box), flank-mid-l (Box), flank-back-l (Box), flank-front-r (Box), flank-mid-r (Box), flank-back-r (Box), step-top (Box), step-mid (Box), lava-top (Box), lava-fall x2 (Box), lava-mid (Box), lava-foot (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-672",
+      "kind": "ENV",
+      "name": "Robelior lava spring",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x32x31 studs (16 stud raster); measured 32.0, 32.3, 32.4 studs",
+      "maxTriangles": 3000,
+      "triangles": 2534,
+      "materials": 4,
+      "meshes": {
+        "Rock": 1876,
+        "LavaEdge_Neon": 200,
+        "Lava_Neon": 200,
+        "LavaCore_Neon": 258
+      },
+      "collisionProxies": 8,
+      "lod1Triangles": 1266,
+      "dimensions": [
+        8.96,
+        9.044,
+        9.076
+      ],
+      "dimensionsStuds": [
+        32.0,
+        32.3,
+        32.41
+      ],
+      "xyTol": 0.181,
+      "notes": "Rock cleft in which a lava flow starts, port at the front",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: bed (Box), side-l (Box), bank-l (Box), side-r (Box), bank-r (Box), hood (Box), back (Box), lava-spring (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-673",
+      "kind": "ENV",
+      "name": "Robelior lava turn",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x32x11 studs (16 stud raster); measured 32.3, 32.3, 11.6 studs",
+      "maxTriangles": 3000,
+      "triangles": 2158,
+      "materials": 4,
+      "meshes": {
+        "Rock": 1684,
+        "LavaEdge_Neon": 158,
+        "Lava_Neon": 158,
+        "LavaCore_Neon": 158
+      },
+      "collisionProxies": 8,
+      "lod1Triangles": 1076,
+      "dimensions": [
+        9.044,
+        9.044,
+        3.241
+      ],
+      "dimensionsStuds": [
+        32.3,
+        32.3,
+        11.58
+      ],
+      "xyTol": 0.181,
+      "notes": "Lava channel quarter turn, ports at the front and the right side",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: bed (Box), bank-outer x3 (Hull), lava-turn x3 (Hull), bank-inner (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-674",
+      "kind": "ENV",
+      "name": "Robelior lava pool",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x32x9 studs (16 stud raster); measured 32.0, 32.3, 8.4 studs",
+      "maxTriangles": 3000,
+      "triangles": 2714,
+      "materials": 4,
+      "meshes": {
+        "Rock": 2216,
+        "LavaEdge_Neon": 164,
+        "Lava_Neon": 168,
+        "LavaCore_Neon": 166
+      },
+      "collisionProxies": 8,
+      "lod1Triangles": 1356,
+      "dimensions": [
+        8.96,
+        9.044,
+        2.361
+      ],
+      "dimensionsStuds": [
+        32.0,
+        32.3,
+        8.43
+      ],
+      "xyTol": 0.181,
+      "notes": "Round lava pool in which a channel ends, port at the back",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: bed (Box), bank-l (Box), side-l (Box), bank-r (Box), side-r (Box), front (Box), lava-pool (Hull), lava-inflow (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-675",
+      "kind": "ENV",
+      "name": "Robelior lava channel with pier",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x32x9 studs (16 stud raster); measured 32.0, 32.6, 9.4 studs",
+      "maxTriangles": 3000,
+      "triangles": 2868,
+      "materials": 4,
+      "meshes": {
+        "Rock": 2052,
+        "LavaEdge_Neon": 272,
+        "Lava_Neon": 272,
+        "LavaCore_Neon": 272
+      },
+      "collisionProxies": 8,
+      "lod1Triangles": 1434,
+      "dimensions": [
+        8.96,
+        9.128,
+        2.621
+      ],
+      "dimensionsStuds": [
+        32.0,
+        32.6,
+        9.36
+      ],
+      "xyTol": 0.183,
+      "notes": "Straight lava channel with a basalt island for the centre trestle of the wooden bridge ENV-607",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: bed (Box), bank-l (Box), bank-r (Box), pier (Box), lava-left (Box), lava-right (Box), lava-in (Box), lava-out (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-676",
+      "kind": "ENV",
+      "name": "Robelior mine portal",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x16x32 studs (16 stud raster); measured 32.0, 16.0, 30.8 studs",
+      "maxTriangles": 3000,
+      "triangles": 1926,
+      "materials": 2,
+      "meshes": {
+        "Rock": 1898,
+        "Lantern_Neon": 28
+      },
+      "collisionProxies": 7,
+      "lod1Triangles": 962,
+      "dimensions": [
+        8.96,
+        4.48,
+        8.618
+      ],
+      "dimensionsStuds": [
+        32.0,
+        16.0,
+        30.78
+      ],
+      "xyTol": 0.179,
+      "notes": "Open mine mouth with timber frame, lanterns and rails, 13.2 studs clear at the posts",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: floor (Box), wall-l (Box), post-l (Box), wall-r (Box), post-r (Box), roof (Box), lintel (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-677",
+      "kind": "ENV",
+      "name": "Robelior tunnel straight",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x32x24 studs (16 stud raster); measured 32.0, 32.0, 24.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 2556,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2556
+      },
+      "collisionProxies": 4,
+      "lod1Triangles": 1278,
+      "dimensions": [
+        8.96,
+        8.96,
+        6.719
+      ],
+      "dimensionsStuds": [
+        32.0,
+        32.0,
+        24.0
+      ],
+      "xyTol": 0.179,
+      "notes": "Straight tunnel with rails, 16 x 16 studs clear",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: floor (Box), wall-l (Box), wall-r (Box), roof (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-678",
+      "kind": "ENV",
+      "name": "Robelior tunnel turn",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x32x24 studs (16 stud raster); measured 32.0, 32.0, 23.6 studs",
+      "maxTriangles": 3000,
+      "triangles": 2800,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2800
+      },
+      "collisionProxies": 5,
+      "lod1Triangles": 1400,
+      "dimensions": [
+        8.96,
+        8.96,
+        6.622
+      ],
+      "dimensionsStuds": [
+        32.0,
+        32.0,
+        23.65
+      ],
+      "xyTol": 0.179,
+      "notes": "Tunnel quarter turn with rails, ports at the front and the right side",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: floor (Box), wall-l (Box), wall-back (Box), wall-corner (Box), roof (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-679",
+      "kind": "ENV",
+      "name": "Robelior tunnel junction",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x32x24 studs (16 stud raster); measured 32.0, 32.0, 24.1 studs",
+      "maxTriangles": 3000,
+      "triangles": 2620,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2620
+      },
+      "collisionProxies": 5,
+      "lod1Triangles": 1310,
+      "dimensions": [
+        8.96,
+        8.96,
+        6.751
+      ],
+      "dimensionsStuds": [
+        32.0,
+        32.0,
+        24.11
+      ],
+      "xyTol": 0.179,
+      "notes": "Tunnel T junction with rails, ports at the front, the back and the right side",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: floor (Box), corner-front (Box), corner-back (Box), wall-l (Box), roof (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-680",
+      "kind": "ENV",
+      "name": "Robelior mine support",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x4x16 studs (16 stud raster); measured 16.0, 4.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 810,
+      "materials": 2,
+      "meshes": {
+        "Rock": 796,
+        "Lantern_Neon": 14
+      },
+      "collisionProxies": 3,
+      "lod1Triangles": 404,
+      "dimensions": [
+        4.48,
+        1.12,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        4.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Timber set with lantern for the tunnel pieces, 13 studs clear between the posts",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: post-l (Box), post-r (Box), beam (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-681",
+      "kind": "ENV",
+      "name": "Robelior basalt cave",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x24x24 studs (16 stud raster); measured 35.3, 26.8, 24.8 studs",
+      "maxTriangles": 3000,
+      "triangles": 2602,
+      "materials": 2,
+      "meshes": {
+        "Rock": 2546,
+        "Lantern_Neon": 56
+      },
+      "collisionProxies": 5,
+      "lod1Triangles": 1300,
+      "dimensions": [
+        9.871,
+        7.499,
+        6.932
+      ],
+      "dimensionsStuds": [
+        35.25,
+        26.78,
+        24.76
+      ],
+      "xyTol": 0.197,
+      "notes": "Dark basalt variant of the cave entrance ENV-605, closed at the back, no grass",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: mass-left (Box), mass-right (Box), roof (Box), back (Box), floor (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-682",
+      "kind": "ENV",
+      "name": "Robelior house pad",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 48x32x3 studs (16 stud raster); measured 48.0, 32.0, 3.3 studs",
+      "maxTriangles": 3000,
+      "triangles": 1658,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1658
+      },
+      "collisionProxies": 5,
+      "lod1Triangles": 828,
+      "dimensions": [
+        13.44,
+        8.96,
+        0.91
+      ],
+      "dimensionsStuds": [
+        48.0,
+        32.0,
+        3.25
+      ],
+      "xyTol": 0.269,
+      "notes": "Stone pad 48 x 32 studs, 1 stud high, for a house with up to 44 x 22 studs",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: stone++ (Box), stone+- (Box), stone-+ (Box), stone-- (Box), pad (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-683",
+      "kind": "ENV",
+      "name": "Robelior small house pad",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x32x3 studs (16 stud raster); measured 32.0, 32.0, 3.2 studs",
+      "maxTriangles": 3000,
+      "triangles": 1470,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1470
+      },
+      "collisionProxies": 5,
+      "lod1Triangles": 734,
+      "dimensions": [
+        8.96,
+        8.96,
+        0.899
+      ],
+      "dimensionsStuds": [
+        32.0,
+        32.0,
+        3.21
+      ],
+      "xyTol": 0.179,
+      "notes": "Stone pad 32 x 32 studs, 1 stud high, for a hut with up to 22 x 18 studs",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: stone++ (Box), stone+- (Box), stone-+ (Box), stone-- (Box), pad (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-684",
+      "kind": "ENV",
+      "name": "Robelior ridge straight A",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 56x56x57 studs (joint profile 56 wide; joint planes 48 apart); measured 56.0, 56.0, 56.6 studs",
+      "maxTriangles": 3000,
+      "triangles": 2708,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2708
+      },
+      "collisionProxies": 3,
+      "lod1Triangles": 1354,
+      "dimensions": [
+        15.68,
+        15.68,
+        15.854
+      ],
+      "dimensionsStuds": [
+        56.0,
+        56.0,
+        56.62
+      ],
+      "xyTol": 0.314,
+      "notes": "Grey stone: straight piece of a mountain chain, 48 studs pitch, one main summit; impassable barrier",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: wall (Box), wall-mid (Box), wall-crest (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-685",
+      "kind": "ENV",
+      "name": "Robelior ridge straight B",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 56x56x53 studs (joint profile 56 wide; joint planes 48 apart); measured 56.0, 56.0, 52.5 studs",
+      "maxTriangles": 3000,
+      "triangles": 2800,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2800
+      },
+      "collisionProxies": 3,
+      "lod1Triangles": 1400,
+      "dimensions": [
+        15.68,
+        15.68,
+        14.693
+      ],
+      "dimensionsStuds": [
+        56.0,
+        56.0,
+        52.48
+      ],
+      "xyTol": 0.314,
+      "notes": "Grey stone: straight piece of a mountain chain, 48 studs pitch, two blunt summits with a saddle; impassable barrier",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: wall (Box), wall-mid (Box), wall-crest (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-686",
+      "kind": "ENV",
+      "name": "Robelior ridge bend",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 59x58.4x53 studs (joint profile 56 wide; 24 degree arc of 40); measured 59.0, 58.4, 52.6 studs",
+      "maxTriangles": 3000,
+      "triangles": 2478,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2478
+      },
+      "collisionProxies": 6,
+      "lod1Triangles": 1238,
+      "dimensions": [
+        16.52,
+        16.352,
+        14.736
+      ],
+      "dimensionsStuds": [
+        59.0,
+        58.4,
+        52.63
+      ],
+      "xyTol": 0.33,
+      "notes": "Grey stone: bend of a mountain chain, 24 degrees on a 40 stud arc, turned by 180 degrees it bends the other way; impassable barrier",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: wall x2 (Hull), wall-mid x2 (Hull), wall-crest x2 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-687",
+      "kind": "ENV",
+      "name": "Robelior ridge pass flank",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 56x56x40 studs (joint profile 56 wide; joint planes 48 apart); measured 56.0, 56.0, 38.6 studs",
+      "maxTriangles": 3000,
+      "triangles": 2610,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2610
+      },
+      "collisionProxies": 5,
+      "lod1Triangles": 1304,
+      "dimensions": [
+        15.68,
+        15.68,
+        10.802
+      ],
+      "dimensionsStuds": [
+        56.0,
+        56.0,
+        38.58
+      ],
+      "xyTol": 0.314,
+      "notes": "Grey stone: end of a mountain chain that steps down to the ground beside a pass, turned by 180 degrees it is the other side; impassable barrier",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: wall (Box), wall-step (Hull), wall-mid (Box), wall-mid-step (Box), wall-crest (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-688",
+      "kind": "ENV",
+      "name": "Robelior basalt ridge straight A",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 56x56x57 studs (joint profile 56 wide; joint planes 48 apart); measured 56.0, 56.0, 56.6 studs",
+      "maxTriangles": 3000,
+      "triangles": 2560,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2560
+      },
+      "collisionProxies": 3,
+      "lod1Triangles": 1280,
+      "dimensions": [
+        15.68,
+        15.68,
+        15.844
+      ],
+      "dimensionsStuds": [
+        56.0,
+        56.0,
+        56.59
+      ],
+      "xyTol": 0.314,
+      "notes": "Basalt: straight piece of a mountain chain, 48 studs pitch, one main summit; impassable barrier",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: wall (Box), wall-mid (Box), wall-crest (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-689",
+      "kind": "ENV",
+      "name": "Robelior basalt ridge straight B",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 56x56x53 studs (joint profile 56 wide; joint planes 48 apart); measured 56.0, 56.0, 52.6 studs",
+      "maxTriangles": 3000,
+      "triangles": 2636,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2636
+      },
+      "collisionProxies": 3,
+      "lod1Triangles": 1318,
+      "dimensions": [
+        15.68,
+        15.68,
+        14.74
+      ],
+      "dimensionsStuds": [
+        56.0,
+        56.0,
+        52.64
+      ],
+      "xyTol": 0.314,
+      "notes": "Basalt: straight piece of a mountain chain, 48 studs pitch, two blunt summits with a saddle; impassable barrier",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: wall (Box), wall-mid (Box), wall-crest (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-690",
+      "kind": "ENV",
+      "name": "Robelior basalt ridge bend",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 59x58.4x53 studs (joint profile 56 wide; 24 degree arc of 40); measured 59.0, 58.4, 52.6 studs",
+      "maxTriangles": 3000,
+      "triangles": 2366,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2366
+      },
+      "collisionProxies": 6,
+      "lod1Triangles": 1182,
+      "dimensions": [
+        16.52,
+        16.352,
+        14.735
+      ],
+      "dimensionsStuds": [
+        59.0,
+        58.4,
+        52.63
+      ],
+      "xyTol": 0.33,
+      "notes": "Basalt: bend of a mountain chain, 24 degrees on a 40 stud arc, turned by 180 degrees it bends the other way; impassable barrier",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: wall x2 (Hull), wall-mid x2 (Hull), wall-crest x2 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-691",
+      "kind": "ENV",
+      "name": "Robelior basalt ridge pass flank",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 56x56x40 studs (joint profile 56 wide; joint planes 48 apart); measured 56.0, 56.0, 40.9 studs",
+      "maxTriangles": 3000,
+      "triangles": 2300,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2300
+      },
+      "collisionProxies": 5,
+      "lod1Triangles": 1150,
+      "dimensions": [
+        15.68,
+        15.68,
+        11.447
+      ],
+      "dimensionsStuds": [
+        56.0,
+        56.0,
+        40.88
+      ],
+      "xyTol": 0.314,
+      "notes": "Basalt: end of a mountain chain that steps down to the ground beside a pass, turned by 180 degrees it is the other side; impassable barrier",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: wall (Box), wall-step (Hull), wall-mid (Box), wall-mid-step (Box), wall-crest (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    }
+  ]
+}
