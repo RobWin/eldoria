@@ -181,6 +181,24 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "directional combat: gamepad and touch attack with the default direction, not while a panel is open",
+		run = function(s)
+			for _, device in ipairs({ "Gamepad", "Touch" }) do
+				local world, _, tool = fighting(s, "IronSword")
+				local panel = world.instance("Frame", "Panel")
+				panel.Visible = true
+				world.panels = { panel }
+				world.controls.prefer(device)
+				world.frame()
+				tool.Activated:Fire()
+				eq(world.log(), "", device .. ": open panel")
+				panel.Visible = false
+				tool.Activated:Fire()
+				eq(world.log(), "MeleeIntent " .. s.modules.DirectionIntent.INITIAL, device)
+			end
+		end,
+	},
+	{
 		name = "direction input: nothing before start; a locked mouse gives the direction; the first frame after a relock is skipped",
 		run = function(s)
 			local world = newWorld(s)
@@ -225,9 +243,9 @@ local cases: { Case } = {
 				panel.Visible = false
 			end)
 			lost("gamepad", function()
-				world.input.last = s.roblox.Enum.UserInputType.Gamepad1
+				world.controls.prefer("Gamepad")
 			end, function()
-				world.input.last = s.roblox.Enum.UserInputType.MouseMovement
+				world.controls.prefer("KeyboardAndMouse")
 			end)
 			lost("focus", function()
 				world.input.WindowFocusReleased:Fire()

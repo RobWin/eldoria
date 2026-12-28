@@ -33,6 +33,7 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -54,6 +55,7 @@ local GridOwner = require(Eldoria:WaitForChild("GridOwner"))
 local InventoryGate = require(Eldoria:WaitForChild("InventoryGate"))
 local InventoryGrants = require(Eldoria:WaitForChild("InventoryGrants"))
 local InventoryProtocol = require(Eldoria:WaitForChild("InventoryProtocol"))
+local ItemLedger = require(Eldoria:WaitForChild("ItemLedger"))
 local EnemyAttackProfiles = require(Eldoria:WaitForChild("EnemyAttackProfiles"))
 local EquipmentCore = require(Eldoria:WaitForChild("EquipmentCore"))
 local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
@@ -62,16 +64,24 @@ local DodgeRules = require(Eldoria:WaitForChild("DodgeRules"))
 local BlockRules = require(Eldoria:WaitForChild("BlockRules"))
 local DirectionalMeleeConfig = require(Eldoria:WaitForChild("DirectionalMeleeConfig"))
 local DirectionalMeleeRules = require(Eldoria:WaitForChild("DirectionalMeleeRules"))
+local FirstSuccessConfig = require(Eldoria:WaitForChild("FirstSuccessConfig"))
 
 local Port = {}
 
 local started = false
 local Inventory = nil -- vendor systems/Inventory module table after start()
 local capacity = 1
--- [player] = per-player ledgers written ONLY by the load path (replaceBody): the load list of counts
--- that did not fit and the quarantine. A ledger also marks "this player has an inventory".
-local ledgers = {}
-local gate = nil -- InventoryGate (G2b-2b-1): the grid capacity authority, installed in the vendor Inventory
+-- What the last load could not place: [player] = { overflow, quarantine }, written ONLY by the load path
+-- (replaceBody). NOT owned items: a list of leftovers that is handed on once (Port.takeLoadOverflow). The entry
+-- also says "a load has finished for this player".
+local loadRests = {}
+local store = nil -- LedgerStore (ADR 0027): the ONE place that holds carried, worn and stashed items
+local bulk = nil -- its bulk half: a whole stash that arrives or leaves. Only here; the gate never sees it
+local translator = nil -- LedgerGridOps, the one the gate uses
+local equipmentCore = nil -- the EquipmentCore api that both the ledger rules and the EquipmentOwner use
+-- Players who left. Their records never come back, whatever runs late. Weak keys: nobody is kept alive.
+local forgotten = setmetatable({}, { __mode = "k" })
+local gate = nil -- InventoryGate: reads the store as a grid and plans every change; installed in the vendor Inventory
 local grants = nil -- InventoryGrants on the vendor Inventory + gate (all grid-aware grant logic)
 local equipment = nil -- S2b-2b: EquipmentOwner built by Port.startEquipment (only the Port names gate/grants)
 -- Movement 2b: the armor half of the single IncomingDamage hook (installed by Port.startMovement).
@@ -85,7 +95,6 @@ local function noShield(_p)
 	return false
 end
 local wearsShield = noShield
-local shadow = nil -- LedgerShadow (ADR 0027 slice 3a): Studio-only evidence, decides nothing
 local equipmentVisuals = nil -- S5b: EquipmentVisuals controller (display only), started after the owner
 
 -- Display only: tells EldoriaRaceSystem, once per burst of changes, that the worn items changed (it dresses the human kit).
@@ -146,21 +155,31 @@ function Port.isLoaded(player)
 end
 
 --[[
-	ADR 0027 slice 3a: the shadow ledger (src/server/LedgerShadow.luau). Studio only and never an
-	authority: it observes the item changes and warns when its own books differ from the game.
-	Observed: the vendor Inventory (transact, clearAll), the state writes of EquipmentOwner and
-	the hand-over of the load list. Port.replace is not observed, it ends with a new seed.
-	A failure here is warned and leaves the game without a shadow.
+	Lifecycle of the item record (ADR 0027 slice 3b), owned by the Port and independent of the order in which the
+	join and leave handlers of the server run:
+	  * join is the ONLY creation. Port.replace calls it before it writes; it may run again. The vendor's own
+	    per-player setup (capacity attributes) neither creates nor needs a record.
+	  * Port.forget ends it for good, also for a player who never had a record.
+	  * Without a record every read is empty and every write refuses.
 ]]
--- Port functions that name the origin of the changes inside; the number is the position of the player.
-local SHADOWED = {
+local function join(player)
+	if store == nil or forgotten[player] or player.Parent == nil then
+		return false
+	end
+	return store.record(player) ~= nil or store.restore(player, ItemLedger.new())
+end
+
+local function hasInventory(player)
+	return loadRests[player] ~= nil and store ~= nil and store.record(player) ~= nil
+end
+
+-- Port functions that change items; the number is the position of the player.
+local MUTATORS = {
+	replace = 1,
 	add = 1,
 	addBasket = 1,
 	addUpTo = 1,
 	remove = 1,
-	newFind = 1,
-	stashRemove = 1,
-	stashGrant = 1,
 	craft = 1,
 	harvest = 2,
 	drainForDeath = 1,
@@ -172,94 +191,66 @@ local SHADOWED = {
 	unequip = 1,
 	detachWorn = 1,
 	equipArrived = 1,
+	stashDeposit = 1,
+	stashWithdraw = 1,
+	stashPay = 1,
+	stashWorn = 1,
+	stashImport = 1,
+	stashClear = 1,
 }
 
--- What the player holds: the vendor counts and the grid, each plus worn pieces, the load list and the
--- countable part of the quarantine. Pieces in limbo are in none of them.
-local function shadowTotals(player)
-	local vendor, grid = {}, {}
-	local function put(map, itemId, n)
-		map[itemId] = (map[itemId] or 0) + n
-	end
-	for _, slot in ipairs(Inventory.getSlots(player)) do
-		put(vendor, slot.itemId, slot.qty)
-	end
-	for _, stack in ipairs(gate.view(player).stacks) do
-		put(grid, stack.itemId, stack.quantity)
-	end
-	for _, piece in ipairs(Port.wornPieces(player)) do
-		put(vendor, piece.itemId, 1)
-		put(grid, piece.itemId, 1)
-	end
-	for _, list in pairs(ledgers[player] or {}) do
-		for _, entry in ipairs(list) do
-			local n = entry.qty or entry.value
-			if Adapter.isValidId(entry.itemId) and type(n) == "number" and n >= 1 and n % 1 == 0 then
-				put(vendor, entry.itemId, n)
-				put(grid, entry.itemId, n)
-			end
-		end
-	end
-	return { vendor = vendor, grid = grid }
-end
-
-local function startShadow()
+-- Studio only: after each of them the vendor slots must show what the ledger holds. A difference is a bug; it is
+-- warned and repaired from the ledger.
+local function watchParity()
 	if not RunService:IsStudio() then
 		return
 	end
-	local ok, err = pcall(function()
-		local LedgerShadow = require(script.Parent.LedgerShadow)
-		local created = LedgerShadow.new({
-			eldoria = Eldoria,
-			totals = shadowTotals,
-			maxStack = function(itemId)
-				local def = ItemData.Get(itemId)
-				return def and def.maxStack
-			end,
-			playerId = function(player)
-				return player.UserId
-			end,
-			defer = function(fn)
-				task.defer(fn)
-			end,
-			delay = function(seconds, fn)
-				return task.delay(seconds, fn)
-			end,
-			cancel = function(handle)
-				task.cancel(handle)
-			end,
-			log = print,
-			warn = warn,
-		})
-		-- Second containment: whatever the module does, no error of it reaches a caller.
-		for name, fn in pairs(table.clone(created)) do
-			created[name] = function(...)
-				local called, result = pcall(fn, ...)
-				return called and result
+	local function compare(player, name)
+		if store.record(player) == nil then
+			return -- nothing to compare with: refused, or already gone
+		end
+		local shown, held = Adapter.projectSlots(Inventory.getSlots(player)), gate.totals(player)
+		if Adapter.projectionEquals(shown, held) then
+			return
+		end
+		local both = table.clone(shown)
+		for itemId in pairs(held) do
+			both[itemId] = true
+		end
+		for itemId in pairs(both) do
+			if shown[itemId] ~= held[itemId] then
+				warn(
+					string.format(
+						"[ledger-parity] player=%s item=%s ledger=%d projection=%d after=%s",
+						tostring(player.UserId),
+						itemId,
+						held[itemId] or 0,
+						shown[itemId] or 0,
+						name
+					)
+				)
 			end
 		end
-		Inventory.setMutationObserver(created.mutated)
-		for name, position in pairs(SHADOWED) do
-			local body = Port[name]
-			local function done(player, outermost, ...)
-				created.leave(player, outermost)
-				return ...
+		Inventory.reproject(player)
+	end
+	for name, position in pairs(MUTATORS) do
+		local body = Port[name]
+		local function done(player, ...)
+			local ok, err = pcall(compare, player, name)
+			if not ok then
+				warn("[ledger-parity] not compared after " .. name .. ": " .. tostring(err))
 			end
-			Port[name] = function(...)
-				local player = select(position, ...)
-				local outermost = created.enter(player, name)
-				return done(player, outermost, body(...))
-			end
+			return ...
 		end
-		shadow = created
-	end)
-	if not ok then
-		warn("[ledger-shadow] not started: " .. tostring(err))
+		Port[name] = function(...)
+			return done(select(position, ...), body(...))
+		end
 	end
 end
 
--- Boots the vendored Inventory system only. Returns true when ready.
-function Port.start()
+-- Boots the vendored Inventory system only. Returns true when ready. options.idPrefix (tests): the start of every
+-- instance id instead of a GUID, so ids repeat between runs.
+function Port.start(options)
 	if started then
 		return true
 	end
@@ -289,17 +280,54 @@ function Port.start()
 			Registries.Items.register(def)
 		end
 
-		-- G2b-2b-1: the grid gate is created and installed BEFORE inventory.start(), so no vendor
-		-- mutation ever runs without it. 10x6 cells, footprints from ItemData.Get, counter ids.
-		local idCounter = 0
+		-- ADR 0027: the item ledger, the gate on it, and the gate in the vendor BEFORE inventory.start(), so no
+		-- vendor change ever runs without it. 10x6 cells, footprints from ItemData.Get.
+		-- Instance ids: a GUID of this server plus a counter, so an id never comes back on another server.
+		local prefix = if options ~= nil and options.idPrefix ~= nil
+			then options.idPrefix
+			else string.gsub(HttpService:GenerateGUID(false), "-", "") .. "-"
+		assert(type(prefix) == "string" and #prefix <= 40, "bad instance id prefix")
+		local function idSource(kind)
+			local counter = 0
+			return function()
+				counter += 1
+				return prefix .. kind .. counter
+			end
+		end
+		local newId = idSource("")
+		equipmentCore = EquipmentCore.create(nil)
+		local rules = ItemLedger.makeRules({
+			gridInventory = GridInventory,
+			equipmentCore = equipmentCore,
+			itemRules = require(script.Parent.ItemRules),
+			defs = ItemData.Get,
+			containers = {
+				carried = {
+					width = InventoryGate.DEFAULT_WIDTH,
+					height = InventoryGate.DEFAULT_HEIGHT,
+					requirePlaced = true,
+				},
+				-- The hard limit. How much the chest of a player may hold is decided by the settlement rules.
+				stash = { maxEntries = ItemLedger.STASH_MAX_ENTRIES },
+			},
+		})
+		local newStore, newBulk = require(script.Parent.LedgerStore).new({
+			ledger = ItemLedger,
+			rules = rules,
+			bulkRules = ItemLedger.makeStashRules(rules, ItemData.Get),
+			newId = newId,
+		})
+		-- Its ids: stacks that exist only inside one batch, and new stash entries.
+		local newTranslator =
+			require(script.Parent.LedgerGridOps).new({ ledger = ItemLedger, newId = idSource("t") })
 		local newGate = InventoryGate.new({
 			gridOwner = GridOwner,
 			gridInventory = GridInventory,
 			defs = ItemData.Get,
-			newId = function()
-				idCounter += 1
-				return "g" .. idCounter
-			end,
+			newId = newId,
+			store = newStore,
+			ops = newTranslator,
+			warn = warn,
 			width = InventoryGate.DEFAULT_WIDTH,
 			height = InventoryGate.DEFAULT_HEIGHT,
 		})
@@ -312,6 +340,9 @@ function Port.start()
 		inventory.start()
 		assert(inventory.hasCapacityGate(), "SurvivorCore inventory runs without the grid gate")
 		Inventory = inventory
+		store = newStore
+		bulk = newBulk
+		translator = newTranslator
 		gate = newGate
 		grants = InventoryGrants.new({
 			inventory = inventory,
@@ -348,9 +379,21 @@ function Port.start()
 		return false
 	end
 	started = true
-	startShadow()
+	watchParity()
 	print("[Eldoria] SurvivorCore inventory online (Layer 1; saves are off until persistence v2).")
 	return true
+end
+
+-- The mini tutorial (#443) as a pair of multipliers for this player against this mob: damage taken, damage dealt. 1 and 1
+-- unless the mob carries the quest guard attribute and the player's own tutorial is on; both attributes are server-set.
+local function tutorialFactors(player, mob)
+	if typeof(player) ~= "Instance" or typeof(mob) ~= "Instance" then
+		return 1, 1
+	end
+	return FirstSuccessConfig.tutorialFactors(
+		player:GetAttribute(FirstSuccessConfig.TUTORIAL_ATTRIBUTE),
+		mob:GetAttribute(FirstSuccessConfig.GUARD_OWNER_ATTRIBUTE)
+	)
 end
 
 -- Roblox reads/writes behind the pure Mobs.damage wrapper (Adapter.wrapDamage / resolveHit).
@@ -379,6 +422,11 @@ local damageProbe = {
 		return typeof(model) == "Instance" and model:GetAttribute("Defence") or nil
 	end,
 	mitigate = EquipmentCore.mitigate, -- the armor formula of the players, default config
+	-- Every hit of a player on a mob comes through here (melee, bow, throw), so the tutorial counts for all of them.
+	factor = function(model, source)
+		local _, dealt = tutorialFactors(source, model)
+		return dealt
+	end,
 }
 
 -- What the directional guard blocks with (BlockProvider.setDirectional): a worn shield alone decides, even a broken one;
@@ -597,8 +645,8 @@ end
 ]]
 local weaponRecords = nil
 
-function Port.setWeaponRecords(store)
-	weaponRecords = store
+function Port.setWeaponRecords(records)
+	weaponRecords = records
 end
 
 -- A grant from a world source (chest, pickup, enemy loot, craft, quest): its weapons are rolled new.
@@ -609,7 +657,7 @@ function Port.newFind(player, grant)
 	return weaponRecords.found(player, grant)
 end
 
--- Port.remove towards the settlement chest or the extraction stash: the records go along.
+-- Port.remove towards the extraction stash of a run: the records go along.
 function Port.stashRemove(player, itemId, count)
 	local function remove()
 		return Port.remove(player, itemId, count)
@@ -931,6 +979,14 @@ function Port.startProgression(onUnlocked)
 			end
 			return "build", target, 1
 		end)
+		-- site:enemy (Port.siteEnemyDefeated) -> ("clear", "torfestung", 1) -> clears_total / clears_torfestung.
+		progression.map("site:enemy", function(_player, data)
+			local target = Adapter.clearTarget(data.site, data.template)
+			if target == nil then
+				return nil
+			end
+			return "clear", target, 1
+		end)
 		progression.start()
 		achievements.start()
 
@@ -971,6 +1027,17 @@ function Port.buildStage(player, stage)
 	end
 	Hooks.run("build:stage", { player = player, stage = stage })
 	EventBridge.fire("build:stage", player, { stage = stage })
+end
+
+-- Emits site:enemy (Hooks + EventBridge, same shape as Port.buildStage) so Progression counts clears_total /
+-- clears_<site>. Call once per enemy death with the killer, the GuardSite of its camp and its template. A pair
+-- that Adapter.clearTarget does not list emits nothing. mob:died still counts the kill itself, exactly once.
+function Port.siteEnemyDefeated(player, site, template)
+	if not progressionStarted or Adapter.clearTarget(site, template) == nil then
+		return
+	end
+	Hooks.run("site:enemy", { player = player, site = site, template = template })
+	EventBridge.fire("site:enemy", player, { site = site, template = template })
 end
 
 -- Hideout stage source (EldoriaSettlement sets it; a place without a settlement never does, so nothing emits
@@ -1027,9 +1094,9 @@ function Port.harvest(node, player)
 	if not fits then
 		return false, 0, code
 	end
-	local before = Inventory.getQty(player, itemId)
+	local before = gate.totals(player)[itemId] or 0
 	local hit = Harvesting.tryHarvest(node, player, "prompt")
-	local granted = Inventory.getQty(player, itemId) - before
+	local granted = (gate.totals(player)[itemId] or 0) - before
 	if not hit and granted ~= 0 then
 		warn(
 			"[Eldoria] SurvivorCore harvest returned false but changed "
@@ -1108,13 +1175,13 @@ function Port.adoptEnemy(model, config, post)
 	return state ~= nil
 end
 
--- Eldoria itemId -> count projection of the live SurvivorCore inventory.
 local function isStarterTool(itemId)
 	return table.find(Adapter.STARTER_TOOLS, itemId) ~= nil
 end
 
+-- { [itemId] = carried units }, from the item ledger. Empty without a record.
 function Port.projection(player)
-	return Adapter.projectSlots(Inventory.getSlots(player))
+	return if gate == nil then {} else gate.totals(player)
 end
 
 -- Everything the player owns on the body: the projection plus the worn pieces.
@@ -1133,7 +1200,7 @@ end
 -- Eldoria itemId -> stack ids of the live grid (gate.view order); empty without an inventory. For the weapon records.
 function Port.stackIds(player)
 	local out = {}
-	if gate == nil or ledgers[player] == nil then
+	if gate == nil or not hasInventory(player) then
 		return out
 	end
 	for _, stack in ipairs(gate.view(player).stacks) do
@@ -1151,7 +1218,7 @@ end
 	foundation/Hooks.luau Hooks.on). Exactly one listener is registered here; it only marks the
 	player dirty, and one task.defer flush per player (Adapter.newInventorySync) pushes the
 	projection through callback(player, projection). A flush is skipped when the port holds no
-	inventory for the player (no ledger / left the game) or when the projection equals the last
+	inventory for the player (no load yet / left the game) or when the projection equals the last
 	pushed one (Port.notePushed, called by Eldoria's syncInventory). Changes during Port.replace
 	are ignored; Port.replace callers keep their explicit sync. Returns false (the caller halts
 	with error()) when Port.start() has not run, callback is not a function, a listener is already
@@ -1172,7 +1239,7 @@ function Port.onInventoryChanged(callback)
 				task.defer(fn)
 			end,
 			project = function(player)
-				if ledgers[player] == nil or player.Parent == nil then
+				if not hasInventory(player) or player.Parent == nil then
 					return nil
 				end
 				return Port.projection(player)
@@ -1278,7 +1345,7 @@ function Port.startQuests(onRewarded)
 				questId,
 				rewards,
 				function(itemId, count)
-					if ledgers[player] == nil or player.Parent == nil then
+					if not hasInventory(player) or player.Parent == nil then
 						return 0
 					end
 					local placed = Port.newFind(player, function()
@@ -1757,7 +1824,7 @@ function Port.startMovement()
 		end
 		-- The single incoming-damage hook: i-frames, then the shield block, then armor (the last two need
 		-- startEquipment). The second result is the outcome for the attacker's feedback.
-		require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition, direction)
+		require(root.systems.IncomingDamage).set(function(player, raw, _, attackerPosition, direction, mob)
 			if movement.isDodging(player) then
 				tellVictim(player, raw, 0, "dodged", attackerPosition)
 				return 0, "dodged"
@@ -1776,6 +1843,8 @@ function Port.startMovement()
 				return 0, outcome
 			end
 			local dealt = armorMitigation(player, raw)
+			local taken = tutorialFactors(player, mob) -- never above 1: apply clamps to the raw damage
+			dealt *= taken
 			tellVictim(player, raw, dealt, "hit", attackerPosition)
 			return dealt, "hit"
 		end)
@@ -1845,11 +1914,10 @@ function Port.startMovement()
 	return true
 end
 
--- The load path (G2b-2b-1) and the ONLY writer of the load overflow ledger. InventoryGrants.replace:
--- gate.loadSplit(counts) -> (fitting, rest); Inventory.clearAll (resets the gate); one gated
--- Inventory.add per id in gate.addOrder(fitting); an add that fails moves that id to the load
--- overflow; never gate.rebuild here (rebuild plus gated adds would count every item twice); then
--- gate.checkInvariant (warns on a mismatch). The load overflow = the Adapter.fromV1 capacity
+-- The load path (G2b-2b-1) and the ONLY writer of loadRests. A FULL RESEED, not atomic: split the counts, clear
+-- the grid, add one id after the other (InventoryGrants.replace), then take the worn pieces off. Every stack gets a
+-- new id and no attributes. An add that fails moves that id to the load overflow, so units are conserved at every
+-- step; when the clear fails it raises and nothing has changed. The load overflow = the Adapter.fromV1 capacity
 -- overflow plus what the grid could not hold; Port.takeLoadOverflow hands it on (EldoriaServer
 -- spills it into 'spill' ground bags, G2b-2b-3, implemented). Quarantine is kept as before.
 local function replaceBody(player, v1Inventory)
@@ -1863,6 +1931,7 @@ local function replaceBody(player, v1Inventory)
 	for _, entry in ipairs(grants.replace(player, counts)) do
 		table.insert(loadOverflow, entry)
 	end
+	-- Only now, after the reseed: a replace that raised above leaves them worn, neither lost nor doubled.
 	-- S2b-2b: pieces equipped before this replace are not part of the loaded counts; they leave the
 	-- slots and are spilled like the rest of the load list (reason 'equipped'), never silently lost.
 	-- Spill bags hold counts only, so extras are stripped (warned).
@@ -1884,7 +1953,7 @@ local function replaceBody(player, v1Inventory)
 			end
 		end
 	end
-	ledgers[player] = { overflow = loadOverflow, quarantine = snapshot.quarantine }
+	loadRests[player] = { overflow = loadOverflow, quarantine = snapshot.quarantine }
 	if #loadOverflow > 0 then
 		warn(
 			string.format(
@@ -1909,19 +1978,17 @@ local function replaceBody(player, v1Inventory)
 end
 
 -- Replaces the player's SurvivorCore inventory with a v1 itemId -> count table (session start
--- and persistence load). Returns the projection. Layer 4A: inventory:changed hooks fired while
--- replacing are ignored (no half-state push); the caller syncs explicitly afterwards.
+-- and persistence load). Returns the projection, or nil for a player who is not (or no longer) in the game: then
+-- nothing is created. This is where the item record of a player begins (join). Layer 4A: inventory:changed hooks
+-- fired while replacing are ignored (no half-state push); the caller syncs explicitly afterwards.
 function Port.replace(player, v1Inventory)
+	if not join(player) then
+		return nil
+	end
 	if inventorySync then
 		inventorySync.beginReplace(player)
 	end
-	if shadow then
-		shadow.beginReplace(player)
-	end
 	local ok, result = pcall(replaceBody, player, v1Inventory)
-	if shadow then
-		shadow.endReplace(player) -- also after an error: seeds from what is there now
-	end
 	if inventorySync then
 		inventorySync.endReplace(player)
 	end
@@ -1936,7 +2003,7 @@ end
 -- recorded anywhere, the caller keeps the item), "invalid" (unknown/invalid id, count not an
 -- integer >= 1) or "unavailable" (inventory not started, player has no inventory, vendor error).
 function Port.add(player, itemId, count)
-	if not started or grants == nil or ledgers[player] == nil then
+	if not started or grants == nil or not hasInventory(player) then
 		return false, "unavailable"
 	end
 	if Port.grantsClosed(player) then
@@ -1948,11 +2015,10 @@ function Port.add(player, itemId, count)
 	return grants.add(player, itemId, count)
 end
 
--- Whole basket { [itemId] = count } or nothing: gate.canAcceptBasket first, then one add per id in
--- gate.addOrder; any failure removes what was added and restores the grid snapshot. Returns true,
+-- Whole basket { [itemId] = count } or nothing: gate.canAcceptBasket first, then one ledger batch. Returns true,
 -- or false plus "full" | "invalid" | "unavailable". An empty basket returns true.
 function Port.addBasket(player, basket)
-	if not started or grants == nil or ledgers[player] == nil then
+	if not started or grants == nil or not hasInventory(player) then
 		return false, "unavailable"
 	end
 	if Port.grantsClosed(player) then
@@ -1967,7 +2033,7 @@ end
 -- Units of itemId that fit the player's grid right now (0 when unknown, not started or no
 -- inventory). Mutates nothing. For GroundBagService deps.fits (wired in G2b-2b-2).
 function Port.fitCount(player, itemId)
-	if not started or grants == nil or ledgers[player] == nil then
+	if not started or grants == nil or not hasInventory(player) then
 		return 0
 	end
 	return grants.fitCount(player, itemId)
@@ -1981,16 +2047,16 @@ function Port.remove(player, itemId, count)
 	if not Port.isLoaded(player) then
 		return false
 	end
-	return Inventory.remove(player, itemId, n)
+	return (Inventory.remove(player, itemId, n))
 end
 
 -- L7b-1 (ADR 0021): add as many as FIT and return the count actually placed (the vendor asks the
 -- grid gate once, fitCount, then adds that amount all or nothing). It never records a remainder
 -- anywhere: the caller keeps what was not placed (ground bag).
--- Ids failing Adapter.isValidId are refused (getQty cuts ids at 40 chars). If the vendor call
--- errors after some units landed, the real delta of getQty (before/after) is returned, 0..n.
+-- Ids failing Adapter.isValidId are refused (the vendor cuts ids at 40 chars). If the vendor call
+-- errors, the real change of the ledger is returned, 0..n.
 function Port.addUpTo(player, itemId, n)
-	if not started or Inventory == nil or ledgers[player] == nil then
+	if not started or Inventory == nil or not hasInventory(player) then
 		return 0
 	end
 	if Port.grantsClosed(player) then
@@ -2005,19 +2071,12 @@ function Port.addUpTo(player, itemId, n)
 	if n ~= n or n < 1 or n ~= math.floor(n) or n == math.huge then
 		return 0
 	end
-	local okBefore, before = pcall(Inventory.getQty, player, itemId)
-	if not okBefore or type(before) ~= "number" then
-		return 0
-	end
+	local before = gate.totals(player)[itemId] or 0
 	local ok, placed = pcall(Inventory.addUpTo, player, itemId, n)
 	if ok and type(placed) == "number" and placed == placed then
 		return math.clamp(math.floor(placed), 0, n)
 	end
-	local okAfter, after = pcall(Inventory.getQty, player, itemId)
-	if not okAfter or type(after) ~= "number" then
-		return 0
-	end
-	return math.clamp(math.floor(after - before), 0, n)
+	return math.clamp((gate.totals(player)[itemId] or 0) - before, 0, n)
 end
 
 -- The worn part of a death: { [itemId] = count } of the pieces that dropped, whose weapon records leave with them.
@@ -2062,7 +2121,7 @@ end
 -- Only worn pieces have Tools, so what is in the hand is judged with them and protects nothing in the grid. A piece that
 -- stays worn is the kept unit of its item: no second one stays in the grid.
 function Port.drainForDeath(player, starters)
-	if not started or Inventory == nil or ledgers[player] == nil then
+	if not started or Inventory == nil or not hasInventory(player) then
 		return {}
 	end
 	if not Port.isLoaded(player) then
@@ -2107,28 +2166,20 @@ function Port.drainForDeath(player, starters)
 	return drained
 end
 
-function Port.ledger(player)
-	return ledgers[player]
+-- { overflow, quarantine } of the last load, nil before the first. For diagnostics and tests.
+function Port.loadRest(player)
+	return loadRests[player]
 end
 
 -- Returns the load overflow of the last Port.replace (list of { itemId, qty, reason }) and clears it,
 -- so it is handed on exactly once. Empty list when nothing is pending or the player is unknown.
 function Port.takeLoadOverflow(player)
-	local ledger = ledgers[player]
-	if ledger == nil or ledger.overflow == nil then
+	local rest = loadRests[player]
+	if rest == nil or rest.overflow == nil then
 		return {}
 	end
-	local pending = ledger.overflow
-	ledger.overflow = {}
-	if shadow then
-		local outermost = shadow.enter(player, "takeLoad")
-		local taken = {}
-		for _, entry in ipairs(pending) do
-			taken[entry.itemId] = (taken[entry.itemId] or 0) - entry.qty
-		end
-		shadow.moved(player, "handed-on", taken)
-		shadow.leave(player, outermost)
-	end
+	local pending = rest.overflow
+	rest.overflow = {}
 	return pending
 end
 
@@ -2152,7 +2203,7 @@ end
 	      false, "full" when it does not fit.
 ]]
 local function ready(player)
-	return started and gate ~= nil and grants ~= nil and ledgers[player] ~= nil
+	return started and gate ~= nil and grants ~= nil and hasInventory(player)
 end
 
 function Port.revision(player)
@@ -2226,7 +2277,12 @@ function Port.layout(player, op)
 	if not Port.isLoaded(player) then
 		return false, LoadReadiness.refusalCode
 	end
-	return gate.layout(player, op)
+	local called, ok, code = pcall(gate.layout, player, op)
+	if not called then
+		warn("[Eldoria] inventory layout raised: " .. tostring(ok))
+		return false, "unavailable"
+	end
+	return ok, code
 end
 
 function Port.dropStack(player, instanceId, n)
@@ -2279,14 +2335,13 @@ end
 
 --[[
 	S2b-2b equipment wiring. Port.startEquipment(worldDeps) runs after Port.start(): it builds the
-	EquipmentOwner (src/server/EquipmentOwner.luau) on this Port's grants and gate with the default
-	EquipmentCore config and ItemData.Items as defs. worldDeps = { isAlive, heldWeaponId, mode,
+	EquipmentOwner (src/server/EquipmentOwner.luau) on this Port's gate with the EquipmentCore api of the
+	ledger rules and ItemData.Items as defs. worldDeps = { isAlive, heldWeaponId, mode,
 	isStarter, warn, visualMesh? } (EldoriaServer). visualMesh(itemId) -> (mesh clone, entry) goes to EquipmentVisuals.
 	isLoaded is the single load seam (PR #76): ready(player) and the
 	player attribute EldoriaLoadState exactly "Ready" (#12 slice 1b: nil now waits; same rule as
 	Port.isLoaded, LoadReadiness.isReady). Returns true when ready.
-	Port.equip(player, id, slot?) / Port.unequip(player, slot) -> (ok, code, limboBasket): limbo
-	entries are drained (takeLimbo) into { [itemId] = count } for the caller to spill.
+	Port.equip(player, id, slot?) / Port.unequip(player, slot) -> (ok, code): one ledger batch or nothing.
 	Equipped pieces are NOT persisted (release blocker until #12).
 ]]
 function Port.startEquipment(worldDeps)
@@ -2300,10 +2355,10 @@ function Port.startEquipment(worldDeps)
 	local ok, err = pcall(function()
 		assert(type(worldDeps) == "table", "worldDeps required")
 		local EquipmentOwner = require(script.Parent.EquipmentOwner)
-		local core = EquipmentCore.create(nil)
+		local core = equipmentCore
 		equipment = EquipmentOwner.new({
-			grants = grants,
 			gate = gate,
+			commit = Inventory.commitPlanned,
 			defs = ItemData.Items,
 			equipmentCore = core,
 			isLoaded = function(player)
@@ -2324,7 +2379,6 @@ function Port.startEquipment(worldDeps)
 				end
 				announceWorn(p) -- not tied to the visuals: the kit clothes work without them
 			end,
-			observer = shadow and { worn = shadow.worn, limbo = shadow.limbo },
 		})
 		-- S3: armor reduces only damage a player receives (mob hits, PvP). Movement 2b: the single
 		-- incoming-damage hook lives in Port.startMovement (i-frames first); this only fills its armor half.
@@ -2435,35 +2489,11 @@ function Port.refreshWornLook()
 	end
 end
 
--- Limbo entries -> { [itemId] = count } (extras are stripped with a warning: bags hold counts only).
-local function takeLimboBasket(player)
-	local basket = {}
-	local okTake, list = pcall(equipment.takeLimbo, player)
-	if not okTake or type(list) ~= "table" then
-		return basket
-	end
-	for _, entry in ipairs(list) do
-		if type(entry) == "table" and type(entry.itemId) == "string" then
-			basket[entry.itemId] = (basket[entry.itemId] or 0) + 1
-			for key in pairs(entry) do
-				if key ~= "instanceId" and key ~= "itemId" and key ~= "quantity" and key ~= "secured" then
-					warn("[Eldoria] limbo " .. entry.itemId .. " spilled without its extras")
-					break
-				end
-			end
-		else
-			warn("[Eldoria] malformed limbo entry dropped: " .. tostring(entry))
-		end
-	end
-	return basket
-end
-
 function Port.equip(player, instanceId, slot)
 	if not ready(player) or equipment == nil then
-		return false, "unavailable", {}
+		return false, "unavailable"
 	end
-	local ok, code = equipment.equip(player, instanceId, slot)
-	return ok, code, takeLimboBasket(player)
+	return equipment.equip(player, instanceId, slot)
 end
 
 --[[
@@ -2478,7 +2508,7 @@ end
 	      holds a starter tool (which goes into the backpack), also without a living character. On false the unit
 	      stays in the backpack.
 	Port.projection does not show a detached piece, so each change runs the callback of Port.setEquipmentMoved,
-	which forces the client snapshot, lets the Tools follow and spills `limbo` ({ [itemId] = count }, normally empty).
+	which forces the client snapshot and lets the Tools follow.
 ]]
 local equipmentMoved = nil
 
@@ -2486,19 +2516,19 @@ function Port.setEquipmentMoved(fn)
 	equipmentMoved = fn
 end
 
-local function reportMoved(player, limbo)
+local function reportMoved(player)
 	if equipmentMoved == nil then
 		return
 	end
-	local ok, err = pcall(equipmentMoved, player, limbo)
+	local ok, err = pcall(equipmentMoved, player)
 	if not ok then
 		warn("[Eldoria] equipment change not published: " .. tostring(err))
 	end
 end
 
 -- Sends the current inventory and lets the Tools follow, after direct changes (Studio-only weapon picker).
-function Port.publishInventory(player, limbo)
-	reportMoved(player, limbo or {})
+function Port.publishInventory(player)
+	reportMoved(player)
 end
 
 -- Slots of the worn starter units that never travel (see above).
@@ -2532,7 +2562,7 @@ function Port.wornItems(player)
 	return if ok then result else nil
 end
 
-function Port.detachWorn(player)
+local function detachWorn(player, toChest)
 	if equipment == nil or not ready(player) or not Port.isLoaded(player) then
 		return
 	end
@@ -2545,7 +2575,7 @@ function Port.detachWorn(player)
 	end
 	local pieces = nil -- the detached pieces; nil until the owner answered
 	local function detach()
-		local ok, result = pcall(equipment.reconcileReplace, player, staying)
+		local ok, result = pcall(equipment.reconcileReplace, player, staying, toChest)
 		if ok then
 			pieces = result
 		else
@@ -2577,8 +2607,123 @@ function Port.detachWorn(player)
 		end
 	end
 	if #pieces > 0 then
-		reportMoved(player, {})
+		reportMoved(player)
 	end
+end
+
+-- The pieces leave the item ledger; the caller keeps them (the extraction stash of a run).
+function Port.detachWorn(player)
+	detachWorn(player, false)
+end
+
+-- The same pieces go into the settlement chest instead, in one ledger batch (a departure from the hub).
+function Port.stashWorn(player)
+	detachWorn(player, true)
+end
+
+--[[
+	The settlement chest (ADR 0027 slice 4a): its content are the ledger entries with the location "stash". Only
+	SettlementSession decides what may move; `chest` is what happens to the stash entries (LedgerGridOps, StashChange).
+	Every function is one ledger batch without a yield: all or nothing.
+	  stashEntries(player) -> { { instanceId, itemId, quantity } } in the order of the ledger, nil without a record
+	  stashDeposit(player, itemId, count, chest) -> (ok, code)    grid -> chest, with the weapon records
+	  stashWithdraw(player, itemId, count, chest) -> (ok, code)   chest -> grid. Refuses like a grant (also while the
+	      grants are closed). The weapon records are the caller's part (Port.stashGrant around it).
+	  stashPay(player, cost) -> (ok, code)      a price { [itemId] = count } leaves the grid as a whole
+	  stashImport(player, change), stashClear(player) -> (ok, code)   bulk: an arrival, a departure. They touch stash
+	      entries only. Nobody has asked for them by a remote, so neither load state nor grants are checked.
+	Codes: "full", "invalid", "unavailable".
+]]
+function Port.stashEntries(player)
+	local record = store and store.record(player)
+	if record == nil then
+		return nil
+	end
+	local list = {}
+	for _, entry in ipairs(record.entries) do
+		if entry.location == "stash" then
+			table.insert(
+				list,
+				{ instanceId = entry.instanceId, itemId = entry.itemId, quantity = entry.quantity }
+			)
+		end
+	end
+	return list
+end
+
+local function moveStash(player, request)
+	local called, planned, code = pcall(gate.planStash, player, request)
+	if not called then
+		warn("[Eldoria] chest " .. request.kind .. " raised: " .. tostring(planned))
+		return false, "unavailable"
+	elseif planned == nil then
+		return false, if code == "full" then "full" else "unavailable"
+	end
+	return Inventory.commitPlanned(player, planned)
+end
+
+function Port.stashDeposit(player, itemId, count, chest)
+	if not started or not hasInventory(player) or not Port.isLoaded(player) then
+		return false, "unavailable"
+	end
+	local function move()
+		return moveStash(player, { kind = "deposit", itemId = itemId, quantity = count, chest = chest })
+	end
+	if weaponRecords == nil then
+		return move()
+	end
+	return weaponRecords.stashRemoval(player, itemId, move)
+end
+
+function Port.stashWithdraw(player, itemId, count, chest)
+	if not started or not hasInventory(player) or Port.grantsClosed(player) or not Port.isLoaded(player) then
+		return false, "unavailable"
+	end
+	if not Adapter.isValidId(itemId) or type(count) ~= "number" or count < 1 or count % 1 ~= 0 then
+		return false, "invalid"
+	end
+	-- Weight, slots and grid, as for every other way into the inventory.
+	if not Inventory.canAccept(player, { [itemId] = count }) then
+		return false, "full"
+	end
+	return moveStash(player, { kind = "withdraw", itemId = itemId, quantity = count, chest = chest })
+end
+
+function Port.stashPay(player, cost)
+	if not started or not hasInventory(player) or not Port.isLoaded(player) then
+		return false, "unavailable"
+	end
+	return Inventory.exchange(player, cost, {})
+end
+
+local function bulkStash(player, name, ...)
+	local record = store and store.record(player)
+	if record == nil then
+		return false, "unavailable"
+	end
+	local translated = translator[name](record, ...)
+	local ok, code, reason = translated.ok, translated.code, translated.reason
+	if ok and #translated.ops > 0 then
+		local called
+		called, ok, code, reason = pcall(bulk.apply, player, translated.ops)
+		if not called then
+			ok, code, reason = false, "error", ok
+		end
+	end
+	if not ok then
+		warn(string.format("[ledger] %s refused: code=%s reason=%s", name, tostring(code), tostring(reason)))
+		return false, "unavailable"
+	end
+	reportMoved(player) -- the client compares the revision of the record, which has moved
+	return true
+end
+
+function Port.stashImport(player, change)
+	return bulkStash(player, "stashImport", change)
+end
+
+function Port.stashClear(player)
+	return bulkStash(player, "stashClear")
 end
 
 function Port.equipArrived(player, slot, itemId)
@@ -2592,19 +2737,17 @@ function Port.equipArrived(player, slot, itemId)
 			break
 		end
 	end
-	local limbo = takeLimboBasket(player)
-	if ok or next(limbo) ~= nil then
-		reportMoved(player, limbo)
+	if ok then
+		reportMoved(player)
 	end
 	return ok
 end
 
 function Port.unequip(player, slot)
 	if not ready(player) or equipment == nil then
-		return false, "unavailable", {}
+		return false, "unavailable"
 	end
-	local ok, code = equipment.unequip(player, slot)
-	return ok, code, takeLimboBasket(player)
+	return equipment.unequip(player, slot)
 end
 
 -- S2b-2c: true when the held-Tool item may be equipped given the worn offhand piece. Allows when
@@ -2624,16 +2767,15 @@ function Port.weaponAllowed(player, itemId)
 	return true
 end
 
+-- The player left: the record is dropped and can never be created again, also when none existed.
 function Port.forget(player)
-	if shadow then
-		shadow.forget(player) -- first, while the totals can still be read
+	forgotten[player] = true
+	loadRests[player] = nil
+	if store then
+		store.forget(player)
 	end
 	if equipment ~= nil then
 		pcall(equipment.forget, player)
-	end
-	ledgers[player] = nil
-	if gate then
-		gate.forget(player)
 	end
 	if inventorySync then
 		inventorySync.forget(player)

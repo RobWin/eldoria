@@ -72,10 +72,12 @@ local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
 
--- opts: gui (ScreenGui), kit (UiKit), onToast(message, colorName), send(cmd) -> boolean.
+-- opts: gui (ScreenGui), kit (UiKit), onToast(message, colorName), send(cmd) -> boolean,
+-- skin (UiRaceSkin, optional: the race art).
 function Panel.init(opts)
 	local gui = opts.gui
 	local kit = opts.kit
+	local skin = opts.skin
 	local send = opts.send or function()
 		return false
 	end
@@ -137,6 +139,9 @@ function Panel.init(opts)
 		count.TextXAlignment = Enum.TextXAlignment.Right
 		count.Text = text
 		count.ZIndex = 3
+		if skin then
+			skin.text(count)
+		end
 		count.Parent = parent
 	end
 
@@ -147,6 +152,14 @@ function Panel.init(opts)
 			kit.styleMixedCell(f, "normal", { corner = 5 })
 		else
 			kit.styleCell(f, rarity or kit.rarityOf(itemId), "normal", { corner = 5 })
+		end
+		if skin and f.Name == "Entry" then -- the 28 px own grid keeps the plain cell styling
+			skin.cell(f, {
+				rarity = rarity or kit.rarityOf(itemId),
+				mixed = rarity == false,
+				width = f.Size.X.Offset,
+				height = f.Size.Y.Offset,
+			})
 		end
 	end
 
@@ -168,7 +181,7 @@ function Panel.init(opts)
 	end
 
 	local function styleBox(f, itemId, rarity)
-		f.BackgroundColor3 = rgb(palette.panel)
+		f.BackgroundColor3 = if skin then skin.color("cell") else rgb(palette.panel)
 		f.BorderSizePixel = 0
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0, 5)
@@ -178,12 +191,40 @@ function Panel.init(opts)
 
 	-- ----- positioning -----
 
+	local baseZ = 1 -- ZIndex of the root frame outside compact mode
+	local scaleObj = nil -- UIScale child, only while the view is compact (small screens)
+	local curScale = 1
+
+	-- Desktop: centred, clear of the grid. Compact view (small screens): the whole window is fitted into
+	-- the view with a UIScale and centred; the grid is moved away meanwhile, so gridRightEdge is ignored.
 	local function applyPosition()
 		if not rootFrame then
 			return
 		end
+		local view = gui.AbsoluteSize
+		if UiLayout.compactView(view.X, view.Y) then
+			curScale = UiLayout.fitScale(view.X - 16, view.Y - 16, panelW, panelH)
+			if not scaleObj then
+				scaleObj = Instance.new("UIScale")
+				scaleObj.Parent = rootFrame
+			end
+			scaleObj.Scale = curScale
+			rootFrame.ZIndex = 10
+			rootFrame.AnchorPoint = Vector2.new(0, 0)
+			rootFrame.Position = UDim2.fromOffset(
+				math.max(0, (view.X - panelW * curScale) / 2),
+				math.max(0, (view.Y - panelH * curScale) / 2)
+			)
+			return
+		end
+		curScale = 1
+		if scaleObj then
+			scaleObj:Destroy()
+			scaleObj = nil
+		end
+		rootFrame.ZIndex = baseZ
 		local right = if gridRightEdge then gridRightEdge() else nil
-		local x = UiLayout.lootPanelX(gui.AbsoluteSize.X, panelW, right or 0, right ~= nil)
+		local x = UiLayout.lootPanelX(view.X, panelW, right or 0, right ~= nil)
 		rootFrame.AnchorPoint = Vector2.new(0, 0.5)
 		rootFrame.Position = UDim2.new(0, x, 0.5, 0)
 	end
@@ -287,7 +328,7 @@ function Panel.init(opts)
 			for cx = 0, own.cols - 1 do
 				local cell = Instance.new("Frame")
 				cell.Name = "Cell"
-				cell.BackgroundColor3 = rgb(palette.backgroundDeep)
+				cell.BackgroundColor3 = if skin then skin.color("button") else rgb(palette.backgroundDeep)
 				cell.BorderSizePixel = 0
 				local r = UiLayout.footprintRect(cx, cy, 1, 1, OWN_CELL, OWN_GAP)
 				cell.Position = UDim2.fromOffset(r.x, r.y)
@@ -380,6 +421,10 @@ function Panel.init(opts)
 						send(cmd)
 					end
 				end)
+				if skin then
+					skin.text(one)
+					one.BackgroundColor3 = skin.color("button")
+				end
 				one.Parent = boxScroll
 			end
 		end
@@ -401,6 +446,7 @@ function Panel.init(opts)
 		if rootFrame then
 			rootFrame:Destroy()
 		end
+		scaleObj = nil -- went with the old frame
 		local boxW = BOX_COLS * BOX_CELL + (BOX_COLS - 1) * GAP
 		local boxH = BOX_ROWS * BOX_CELL + (BOX_ROWS - 1) * GAP
 		local ownW = own.cols * OWN_CELL + (own.cols - 1) * OWN_GAP
@@ -420,6 +466,7 @@ function Panel.init(opts)
 			visible = model.open,
 		})
 		CollectionService:AddTag(rootFrame, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
+		baseZ = rootFrame.ZIndex
 
 		local function label(text, x, w)
 			local l = Instance.new("TextLabel")
@@ -432,6 +479,9 @@ function Panel.init(opts)
 			l.TextColor3 = rgb(palette.textDim)
 			l.TextXAlignment = Enum.TextXAlignment.Left
 			l.Text = text
+			if skin then
+				skin.text(l, "textDim")
+			end
 			l.Parent = rootFrame
 		end
 		label("Container", PAD, boxW)
@@ -469,6 +519,10 @@ function Panel.init(opts)
 			local c = Instance.new("UICorner")
 			c.CornerRadius = UDim.new(0, 5)
 			c.Parent = b
+			if skin then
+				b.ZIndex = 3 -- above the window art (its frame image goes one below)
+				skin.button(b)
+			end
 			b.MouseButton1Click:Connect(onClick)
 			return b
 		end
@@ -501,6 +555,11 @@ function Panel.init(opts)
 		hint.TextXAlignment = Enum.TextXAlignment.Left
 		hint.Text = UiLayout.LOOT_TAKE_HINT
 		hint.Parent = rootFrame
+		if skin then
+			skin.text(statusLabel, "textDim")
+			skin.text(hint, "textDim")
+			skin.panel(rootFrame, panelW, panelH)
+		end
 
 		builtCols, builtRows = own.cols, own.rows
 		applyPosition()
@@ -592,11 +651,12 @@ function Panel.init(opts)
 		end
 		local pos, anchor = rootFrame.Position, rootFrame.AnchorPoint
 		local view = gui.AbsoluteSize
+		local w, h = panelW * curScale, panelH * curScale
 		return {
-			x = pos.X.Scale * view.X + pos.X.Offset - anchor.X * panelW,
-			y = pos.Y.Scale * view.Y + pos.Y.Offset - anchor.Y * panelH,
-			w = panelW,
-			h = panelH,
+			x = pos.X.Scale * view.X + pos.X.Offset - anchor.X * w,
+			y = pos.Y.Scale * view.Y + pos.Y.Offset - anchor.Y * h,
+			w = w,
+			h = h,
 		}
 	end
 

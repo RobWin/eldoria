@@ -1,0 +1,28 @@
+{
+  "id": "env-toyorc-platform",
+  "summary": "Walkable timber platform, deck at 16: thick rope-bound posts on stone feet, cross braces, plank deck, corner tusks; every side docks to walkways, stairs or the rope bridge.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "landscape",
+    "modular",
+    "orc",
+    "platform",
+    "timber",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground or flattened rock plateau on the 16 stud grid",
+    "maxSlopeDeg": 2,
+    "goesWith": [
+      "env-toyorc-rampart-straight",
+      "env-toyorc-rampart-tower",
+      "env-toyorc-rampart-gatehouse",
+      "env-toyorc-rampart-stairs"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-platform.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed."
+}

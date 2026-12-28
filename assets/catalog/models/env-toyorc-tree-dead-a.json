@@ -1,0 +1,24 @@
+{
+  "id": "env-toyorc-tree-dead-a",
+  "summary": "Leafless dead tree with a twisted thick trunk, root flare and forked pointed branches.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "dead",
+    "landscape",
+    "orc",
+    "toy",
+    "tree"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash or rock ground",
+    "maxSlopeDeg": 20,
+    "density": {
+      "per100x100": 2
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-tree-dead-a.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed."
+}

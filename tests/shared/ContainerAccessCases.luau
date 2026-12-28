@@ -75,6 +75,20 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "container access: an unregistered container is refused again (a removed one-time chest)",
+		run = function(s)
+			local w = setup(s)
+			w.access.register(w.chest, w.site)
+			local player = w.player(1, -2)
+			check(w.access.refusal(player, w.chest, free) == nil, "allowed while registered")
+			w.access.unregister(w.chest)
+			check(
+				w.access.refusal(player, w.chest, free) == w.access.MESSAGES.sight,
+				"fail closed afterwards"
+			)
+		end,
+	},
+	{
 		name = "container access: a wall in between refuses houses and loot chests",
 		run = function(s)
 			local w = setup(s)

@@ -11,6 +11,7 @@ Files: `tools/anim/fetch.py` (sources table, download, checks), `convert.py` (Bl
 ## Fetch
 
     py -I tools/anim/fetch.py kaykit
+    py -I tools/anim/fetch.py quaternius-ual1
     py -I tools/anim/fetch.py quaternius-ual2
     py -I tools/anim/fetch.py quaternius-ual2 --archive PATH/TO/archive.zip   # already downloaded bytes
 
@@ -38,14 +39,116 @@ frame red) from the module as PoseSample reads it; look at them (arms and wrists
 
 1. Make sure the source is in `fetch.SOURCES` and fetched (or add a row after reviewing licence and bytes).
 2. Add a job to `assets/animations/jobs.json`: `source`, `profile`, `file` (relative to the archive root), `clip`,
-   `frameRange` (source frames), `loop: false`, `markers` (`GatheringImpact` and `End`, source frames; `End` = range end).
+   `frameRange` (source frames), `category` (`harvest`, `movement`, `combat` or `shield`), `loop`, `markers` (harvest: `GatheringImpact` and `End`; movement:
+   `End` only; combat: `TrailOn`, `Hit`, `TrailOff`, `End` plus a `grip`, see Combat clips; shield: `End` only, mandatory `weaponType`, no `grip`, no `rmFile`, see Shield clips; source frames, `End` = range end). A loop job (`loop: true`) also needs `rmFile`, see Loop clips.
 3. `--suggest` for the range/impact, convert, preview, then add the id to `AnimationRegistry` (clip module, markers) and
    `harvestIds` if it is a harvest kind, update the notices, and raise `EXPECTED_CACHE_FREE` in `tests/run.py` only if you
    added cache-free tests.
 4. A new skeleton needs a profile (`parts` bone map, `align` rest directions MEASURED from the rest pose, `pelvis.bone`,
    `impactBones`, `r15Rig`). UAL2 rest was measured: T-pose, arms along -X (right) and +X (left), legs straight down.
 
-## Switch it on
+## Loop clips and speed
+
+`jobs.json` holds `loopTolerance` (`degrees` 1.0, `studs` 0.02; asserted in `tests/test_pipeline.py`, never widened to make a clip
+pass). For a `loop: true` job `convert.py` compares the first and last emitted key: the largest rotation difference of any of
+the 15 parts and the LowerTorso position difference must stay inside it. Otherwise the whole run FAILS and nothing is written (all
+modules and the manifest are written only after every selected job passed). The seam is recorded in the manifest
+(`loopSeamDegrees`, `loopSeamStuds`). `rmFile` names the root-motion twin of the same pack (`UAL1_Standard_RM.glb`): the horizontal
+root travel over the job's frame range there, times `positionScale`, divided by the duration is `speedStudsPerSecond` in the manifest
+and the `speed` field of the registry entry (a test asserts both agree). The twin must be the same clip with equal duration and
+action range, else the run fails. The twin is never converted. Source packs with root motion baked into a clip are not used for poses.
+
+Movement clips (`movement.*`, source `quaternius-ual1`, in-place `UAL1_Standard.glb`, profile `quaternius_ual_to_r15.json`): the UAL1
+rest pose was measured with `blender_inspect.py` and is identical to UAL2 (every mapped bone head and tail equal), so the UAL2
+profile is shared.
+
+| id | source clip | loop | speed (studs/s) |
+| --- | --- | --- | --- |
+| movement.idle | Idle_Loop | yes | 0 |
+| movement.walk | Walk_Loop | yes | 2.055 |
+| movement.jog | Jog_Fwd_Loop | yes | 11.293 |
+| movement.sprint | Sprint_Loop | yes | 17.392 |
+| movement.jumpStart | Jump_Start | no | - |
+| movement.fall | Jump_Loop | yes | 0 |
+| movement.land | Jump_Land | no | - |
+
+The speeds are the authored root travel of the source (walk 0.975, jog 5.36, sprint 8.25 m/s) times 2.108 studs per metre; they
+are not tuned to Roblox WalkSpeed; `MovementClips` turns them into playback rates. The registry entries use the lowest joint layer
+(priority 35, under the race guard 40). They play only with the switch below, see Library movement.
+
+## Combat clips
+
+`combat.*` jobs are one-shots without `rmFile`. Their markers are exactly the names `TrailMarkers.luau` listens to, in the order
+TrailOn < Hit < TrailOff <= End (`validate_job`). Melee uses `MeleePoseData`; the sword combo
+plays these clips only with the switch below, see Library sword cuts.
+
+Grip: a combat job names a `grip` of its profile (`grips.sword` in `kaykit_medium_to_r15.json`). KayKit hangs the weapon on its own
+bone, which is animated against the hand (up to 26 degrees), with the blade at 90 degrees to the hand and the leading edge towards
+the fingers. Our Handle rule with the sword pitch of -70 (`WeaponGrips.luau`) tilts the blade 20 degrees (pitch + 90) towards the
+fingers. So for these clips the weapon bone drives `RightHand`, turned by the constant `correctionDeg` Rx(+20) in the hand's own
+frame; no roll is needed. A test ties the correction to the pitch in `WeaponGrips.luau`: changing that pitch means converting
+again. The manifest records the worst error of blade and edge against the source and the largest wrist bend.
+
+Markers come from the retargeted blade (`blade_markers`, printed by `--suggest` in seconds and source frames; a test recomputes them
+from the committed modules): the strike is the run of 30 fps samples around the fastest one in which the tip (4.4 studs from the
+fist) keeps 15% of its peak speed, TrailOn and TrailOff are its ends, Hit is the sample inside it where the blade points most
+forward. `preview.py` draws the blade on both figures (red = forward edge) and adds a top view.
+
+| id | source clip | TrailOn | Hit | TrailOff | End (s) |
+| --- | --- | --- | --- | --- | --- |
+| combat.chop | Melee_1H_Attack_Chop | 0.5333 | 0.6 | 0.6333 | 1.0667 |
+| combat.sliceDiagonal | Melee_1H_Attack_Slice_Diagonal | 0.3333 | 0.4 | 0.4667 | 1 |
+| combat.sliceHorizontal | Melee_1H_Attack_Slice_Horizontal | 0.2 | 0.2667 | 0.3667 | 1.3667 |
+
+## Shield clips
+
+`shield.*` (source `quaternius-ual2`, `UAL2_Standard.glb`, profile `quaternius_ual_to_r15.json`, in place, no `rmFile`): `shield.idle`
+(`Idle_Shield_Loop`, loop, frames 0-60) and `shield.hit` (`Shield_OneShot`, one-shot, frames 0-20). Rules in `validate_job`: loop
+allowed (needs `loopTolerance`; the seam check is unchanged), no `grip`, markers exactly `End` at the range end, `weaponType`
+mandatory. Registry priority `SHIELD_PRIORITY = 90` is PROVISIONAL: the clips are full-body, so a layer over the melee/harvest
+poses would override legs and torso; a left-arm mask or a lower layer is decided when playback is wired in. Nothing plays these
+clips yet (pipeline data only). Measured left arm: idle holds a guard (upper arm ry -74, rz -64, lower arm ry 74, rz 71, nearly
+constant); the one-shot starts from the relaxed arm (ry 0, rz -18), raises the guard to ry -109 at 0.17 s, holds ~0.3 s and lowers
+by 0.83 s, so it reads as raise-and-hold block, not a forward bash, and does not start from the idle guard pose.
+
+## Library sword cuts
+
+Off by default. To switch them on, set the attribute `EldoriaLibraryCombat` (boolean) of ServerStorage to true, in Studio before
+Play or on the server while it runs; false or removing it switches them off from the next swing on.
+`EldoriaLibraryCombat.server.luau` mirrors it to a Workspace attribute of the same name. Set only the ServerStorage one.
+
+On, steps 1, 2 and 3 of the non-directional one-handed sword combo play CombatSliceDiagonal, CombatSliceHorizontal and CombatChop,
+for the own character and for other players. `MeleeAnimator` chooses the clip when a swing starts (variant `library` of
+`MeleePoseDriver`). Unchanged: directional melee, other weapon types, a sneaking character and every step that has a shield clip
+(step 3 with a shield; steps 1 and 2 with a shield do play the library cut, the shield arm lies over it as before).
+
+`CombatClips.luau` retimes each clip to the step it replaces: TrailOn, Hit, TrailOff, End and the duration stay those of
+`MeleePoseData`, so send time, damage, trail and sound do not change. The warp is linear between the markers; the clip starts 0.03 s
+after the swing and ends 0.08 s before its End, with blends from and to the pose below. So the source wind-up of 0.2 to 0.53 s
+passes in 0.03 to 0.06 s. The swing path log shows these cuts as `poseRev=101`. In the combat stance the legs stay those of the
+stance; while walking they stay with the walk cycle.
+
+## Library movement
+
+Off by default. To switch it on, set the attribute `EldoriaLibraryMovement` (boolean) of ServerStorage to true, in Studio before
+Play or on the server while it runs; false or removing it switches it off at once. `EldoriaLibraryMovement.server.luau` mirrors it
+to a Workspace attribute of the same name, because ServerStorage does not replicate. Set only the ServerStorage one. Off, no layer
+exists and the stock Animate pose shows as before.
+
+`EldoriaLibraryMovement.client.luau` poses every player's character (no enemies) on every client, others only within 150 studs of
+the camera, through one `CharacterJointWriter` layer (35). The rules are in `src/shared/Eldoria/MovementClips.luau`:
+
+- idle below 0.5 studs/s, walk below 6 (rate speed / 2.055, 0.5-2), jog (speed / 11.293, 0.7-1.8), sprint (speed / 17.392, 0.7-1.6)
+  above 1.2 times the own base speed (16 x `RaceData` WalkSpeedMult) until below 1.1 times. Cross-fade 0.2 s on one shared phase.
+- `MovementPose.stepAir` decides the air: jumpStart when rising faster than 10 studs/s, then fall, then land. jumpStart and land
+  run at twice the source speed, land ends after 0.12 s while moving. These three numbers are guesses, not seen in Studio.
+- Backward: the clip runs backward while Animate's walk cycle does (`src/client/WalkCycle.luau`, shared with `EldoriaStrafe`).
+- It fades out (0.15 s) while a track plays whose asset id is not in Animate's idle, walk, run, jump, fall or toolnone set, while
+  sneaking, blocking or in a sword guard, during a melee swing, with a bow, crossbow, staff or throwable (one-handed) spear in the
+  hand, and while seated, climbing, swimming or ragdolled. With any Tool the right arm is left to Animate and the weapon guard.
+- Tracks and Tool are looked at every 0.1 s and after `AnimationPlayed` or a Tool change, not in every frame.
+
+## Switch it on (harvest)
 
 The server only announces harvest hits when the ServerStorage switch `EldoriaHarvestAnims` exists and is true (default off).
 The client `EldoriaHarvest.client.luau` then plays the clip on every client: a cue with another harvest id restarts at once,
@@ -55,8 +158,8 @@ the same id is ignored until the run reached 90% of its duration (`AnimationRegi
 ## Licence rule
 
 Only sources whose own licence file inside the archive says CC0 produce committed files. Every source has a section in
-`THIRD-PARTY-NOTICES.md` naming exactly the modules derived from it (KayKit: HarvestMine only; Quaternius UAL2: HarvestChop,
-HarvestGather). The web page of a store is not the licence. Quaternius also publishes a general text at
+`THIRD-PARTY-NOTICES.md` naming exactly the modules derived from it (KayKit: HarvestMine and the three Combat* modules; Quaternius UAL2: HarvestChop,
+HarvestGather; Quaternius UAL1: the seven Movement* modules). The web page of a store is not the licence. Quaternius also publishes a general text at
 quaternius.com/license.html; the file in the archive is what is checked and cited.
 
 ## Tests
@@ -73,6 +176,14 @@ cache-free tests ran.
 - Wrist twist was judged on box renders only; a twist of a few degrees is not visible there.
 - The Quaternius expected upload name `Universal Animation Library 2[Standard].zip` is a guess (the verified bytes came from a
   local archive); the size and sha256 are verified, a download by upload name was not tried.
+- Library movement was tested in Lune with fake characters only (`tests/shared/MovementClipsCases.luau`): look, foot slide, the
+  take-off and landing speeds, the cost with many players and the hand-over to guard, swing and strafe hips were not seen in Studio.
+  The UAL1 upload name `Universal Animation Library[Standard].zip` is taken from the itch page; a download by that
+  name was not tried (verified bytes came from a local archive).
+- Library sword cuts were played in Lune with fake characters only (`tests/shared/CombatClipsCases.luau`): the look, the very short
+  wind-up, blade against floor and body, and the race grips were not seen in Studio.
+- Combat clips: wrist bend reaches 62 to 71 degrees (hand against lower arm); not judged on real avatars. The cuts are 2 to 5
+  samples long, so trails and hit timing were not seen in motion. sliceHorizontal does not end in its start pose.
 - Foot slide/centre drift (0.1-0.2 studs) is measured, not corrected. The mine clip keeps the source hold after the hit.
 - A native AnimationTrack would replicate; these procedural clips are played per client from the counter attribute.
 
@@ -81,9 +192,9 @@ cache-free tests ran.
 | Category | Have | Missing |
 | --- | --- | --- |
 | Harvest | chop wood (UAL2), mine (KayKit), gather from ground (UAL2) | fishing, skinning, digging, drinking |
-| Melee | procedural poses in `MeleePoseData` (not from this pipeline) | converted sword/axe/heavy attacks, blocks, parries |
+| Melee | procedural poses in `MeleePoseData` (not from this pipeline); converted sword chop, diagonal and horizontal slice (KayKit, played with the switch `EldoriaLibraryCombat`, default off) | converted axe/heavy attacks, stab, blocks, parries |
 | Ranged | procedural bow and throw poses | spell casts, crossbow, reload |
-| Movement | procedural `MovementPose` | converted walk/run/crouch/swim/climb/roll/jump |
+| Movement | procedural `MovementPose` (crouch, stance, block, roll); converted idle, walk, jog, sprint, jump start, fall, land (UAL1, played with the switch `EldoriaLibraryMovement`, default off) | crouch, swim, climb, roll, strafe/backward variants |
 | Reactions | none | hit reactions, stagger, death, knockdown |
 | Interaction | none | open door/chest, loot, pick up item, use lever, craft at bench |
 | Social | none | emotes, wave, sit, greet |

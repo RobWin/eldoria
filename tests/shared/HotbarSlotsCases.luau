@@ -156,7 +156,7 @@ local cases: { Case } = {
 		run = function(s)
 			local client = s.read(CLIENT)
 			local hotbar = s.read(HOTBAR)
-			expect(has(client, "QuickHeal.use()") and has(client, "Enum.KeyCode[HealingUse.KEY_NAME]"))
+			expect(has(client, "QuickHeal.use()") and has(client, 'EldoriaInput.on("quickHeal"'))
 			expect(has(client, "QuickHeal.setInventory(inv)"), "the inventory mirror feeds it")
 			expect(not has(client, "HealingUse.pick("), "the pick lives in QuickHeal only")
 			expect(has(hotbar, "QuickHeal.use()") and not has(hotbar, "HealingUse"), "slot 4 reuses it")
@@ -170,8 +170,8 @@ local cases: { Case } = {
 			)
 			expect(has(hotbar, "SlotKinds.hotbarPress(index, kitFailed)"))
 			expect(has(hotbar, "pressSlot(slot)") and has(hotbar, "pressSlot(i)"), "key and tap")
-			-- Keys 1-9 are only bound while the kit works (fallback: the Backpack owns them, key 4 cannot heal).
-			local keys = string.find(hotbar, "if not kitFailed then\n\t\tfor slot, keyCode", 1, true)
+			-- Keys 1-9 only act while the kit works (fallback: the Backpack owns them, key 4 cannot heal).
+			local keys = string.find(hotbar, "if not kitFailed and slot <= current.size then", 1, true)
 			expect(
 				keys ~= nil and string.find(hotbar, "pressSlot(slot)", keys, true) ~= nil,
 				"keys under not kitFailed"
@@ -494,7 +494,7 @@ local cases: { Case } = {
 			expect(wear and reconcile and wear < reconcile, "wear before reconcile")
 			expect(reconcile - wear < 600, "in the same handler")
 			local _, wears = string.gsub(server, "wearStarterKit%(player%)", "")
-			expect(wears == 4, "definition and use sites: " .. wears) -- the definition, the grant, replaceInventory and here
+			expect(wears == 2, "definition and use sites: " .. wears) -- the definition and here (the top-up wears itself)
 		end,
 	},
 	{

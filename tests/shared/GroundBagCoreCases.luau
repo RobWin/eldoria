@@ -535,10 +535,10 @@ local cases: { Case } = {
 				string.find(drain, "Port.drainForDeath(player, starters)", 1, true),
 				"no Tool protects a unit"
 			)
-			local first = string.find(fn, "getQty", 1, true)
+			local first = string.find(fn, "gate.totals(player)", 1, true)
 			check(
-				first ~= nil and string.find(fn, "getQty", (first :: number) + 1, true) ~= nil,
-				"addUpTo reads getQty before and after"
+				first ~= nil and string.find(fn, "gate.totals(player)", (first :: number) + 1, true) ~= nil,
+				"addUpTo reads the ledger before and after"
 			)
 			check(string.find(fn, "isValidId", 1, true), "addUpTo refuses invalid ids")
 			-- no GroundBag source file calls the Port grant path; no persistence write calls anywhere in src

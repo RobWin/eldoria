@@ -821,7 +821,7 @@ return {
 			local client = s.read(CLIENT)
 			ordered(client, {
 				"Remotes.SyncInventory.OnClientEvent:Connect(",
-				"UserInputService.InputBegan:Connect(",
+				'EldoriaInput.on("inventory"',
 				'WaitForChild("EldoriaInventoryGrid", 10)',
 				"task.spawn(function()",
 				'require(script.Parent:WaitForChild("WeaponConditionClient", 10)).start()',

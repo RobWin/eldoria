@@ -219,7 +219,7 @@ Human modular parts (uploaded 2026-12-26; the look choice of Human players, load
 
 Studio: `LoadAsset` showed all meshes of both. Not placed, not walk-tested; the figures in the game are UNVERIFIED.
 
-Bandit modular parts (2026-12-26; the figures of `Bandit` enemies and the Bandit Captain, loaded by `FigureLibrary.ENEMY_KITS`; own work,
+Bandit modular parts (2026-12-26; no longer loaded since 2026-12-28: `Bandit` enemies and the Bandit Captain wear the Robelior human kit; own work,
 `tools/gen/characters/export_bandit_kit.py`, local export `assets/export/bandit-kit-v1/kit_bandit.glb`; `src/server/KitManifestBandit.luau`):
 
 | Upload | Type | Asset id | Moderation | SHA-256 |
@@ -373,6 +373,20 @@ Source: `tools/gen/icons` (Blender), output `assets/ui/item-icons/<Item>.png` (2
 | WoodenSword | `rbxassetid://98226454897875` | `assets/ui/item-icons/WoodenSword.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
 | WyvernScale | `rbxassetid://76265825311873` | `assets/ui/item-icons/WyvernScale.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
 
+## UI frame images (2D nine-slice art, uploaded 2026-12-26)
+
+Source: `tools/gen/ui` (Blender), output `assets/ui/frames/<name>.png`, slice margins in `tools/gen/ui/slices.json`. Uploaded 2026-12-26 by the owner (user 12232298137, Open Cloud, Image); moderation Approved. Licence: Eldoria Source-Available License; AI-assisted own work, ownership not legally reviewed, no commercial release before review. Ids are set in `UiFrameImages.IMAGES`. Seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen.
+
+| Frame | Asset id | Source PNG | Status |
+|---|---|---|---|
+| banner | `rbxassetid://94239398270585` | `assets/ui/frames/banner.png` | Approved (2026-12-26); seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen |
+| button | `rbxassetid://92224905539033` | `assets/ui/frames/button.png` | Approved (2026-12-26); seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen |
+| panel | `rbxassetid://118872566259929` | `assets/ui/frames/panel.png` | Approved (2026-12-26); seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen |
+| parchment | `rbxassetid://123052281979457` | `assets/ui/frames/parchment.png` | Approved (2026-12-26); seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen |
+| slot | `rbxassetid://94606523131904` | `assets/ui/frames/slot.png` | Approved (2026-12-26); seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen |
+| tab | `rbxassetid://105275983457880` | `assets/ui/frames/tab.png` | Approved (2026-12-26); seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen |
+| window | `rbxassetid://72702991762093` | `assets/ui/frames/window.png` | Approved (2026-12-26); seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen |
+
 ## Wildlife models v1 (2026-12-25)
 
 Uploaded as Model assets through Open Cloud under user 12232298137 with the owner's approval. Own work, generated from
@@ -421,3 +435,60 @@ Same pipeline and approval, new shapes for seven species. These replace their te
 | Pig | `creatures-pig-v1-fur2.glb` | 89776767392487 | Approved | `444423c6ee60941d86e71d1e70e972a117402fcd1f88d06e93c02b7c3e79381f` |
 | Cow | `creatures-cow-v1-fur2.glb` | 136164507191009 | Approved | `d672c4e18e1ceb957e8d9d0747e39c3e7221f170e26f85e587f7855e255075c9` |
 | Horse | `creatures-horse-v1-fur2.glb` | 95734697232570 | Approved | `74c36b670b5d67671c4fd85ad5f02333140487e97874db3b3065f5d93b9c113a` |
+
+## Low-poly race concept figures (2026-12-26)
+
+Uploaded as Model assets (owner approved, moderation Approved). Concept drafts, not wired into the game. Imported in a local Studio place at 1/3.57 of stud size; part colour must be set to white.
+
+| File | Asset id | SHA-256 |
+|---|---|---|
+| lowpoly-human-v1.glb | 79570587825184 | 99d86b3df1ba638f245f55407c8b73fddc41b387d7950cc20e01cd9be33f9fac |
+| lowpoly-orc-v1.glb | 81139346325041 | 623bc636ddba216250d31922d7d30a488d42a3151bf8bd3b9a02e45084cd57d3 |
+| lowpoly-elf-v1.glb | 82381522235668 | 45f4931ae8ed9573f22df5db135083f7d85167a3f54a8bf257b6332b0c4997ac |
+| lowpoly-dwarf-v1.glb | 93733323796289 | 346bf9f99ee62f4f3c599361a6b24e7e6d3d2b801137631c92f1672ad06ad777 |
+
+## Race selection preview figure (2026-12-27)
+
+Comic-style Human figure shown only as the Human preview and portrait on the race selection screen (the other races are
+unchanged; the in-game male Human wears the Robelior modular kit since PR 470, a different set of assets). Current: v4,
+source `robelior_figure_human_m-v4-20261227.glb`, creator user Rbrtwnklr (userId 12232298137). v2 (source
+`robelior_figure_human_m-v2-20261227.glb`, uploaded 2026-12-27) is superseded and no longer referenced in `src`. Published by `src/server/PreviewFigurePublisher.luau`, rules in
+`src/shared/Eldoria/PreviewFigures.luau`.
+
+| Upload | Type | Asset id | Moderation |
+|---|---|---|---|
+| `robelior_figure_human_m v4` (name "RobelioR human figure v4", 16 MeshParts: 15 R15-named plus `Head__2`, grey MeshParts without TextureID, imported at 0.28 scale, 1.786 studs imported = 6.38 after factor 1/0.28) | Model | 74985343308308 | Not recorded |
+| `robelior_figure_human_m v2` (15 R15-named MeshParts, vertex colours, imported at 0.28 scale) | Model | 138255623344970 | Approved |
+
+Studio: v4 `LoadAsset` probe in a local disposable place on 2026-12-28 (name, creator, 16 MeshParts, imported height). v2 `LoadAsset` and part names checked on 2026-12-27. The look on the selection screen is UNVERIFIED.
+
+## Robelior human kit (male, modular)
+
+Two asset generations. `FigureLibrary` (`ROBELIOR_BASE_ASSET_ID`, `ROBELIOR_KNIGHT_ASSET_ID`) loads the v4 pair; the male Human wears them, falling back to `kit_human_m`. `Bandit` enemies and the Bandit Captain wear the same loaded kit with a dark brown outfit tint, falling back to the `CreatureFactory` figure.
+
+| Upload | Type | Asset id | Moderation | sha256 | Status |
+|---|---|---|---|---|---|
+| Robelior human m base v4 (`kit_robelior_human_m_base-v4-20261227.glb`) | Model | 125711025222852 | Reported by another session, not verified | `18cb49047f4985791b37802297d6ceb2a8cad2b645304d237287faadcf84fa82` | Current (used in game) |
+| Robelior human m knight v4 (`kit_robelior_human_m_knight-v4-20261227.glb`) | Model | 101360452151432 | Reported by another session, not verified | `94eb5382300ec0f1b95a50eda159c7c627821d854e2707d98647e44a453cc09f` | Current (used in game) |
+| Robelior human m figure v4 (`robelior_figure_human_m-v4-20261227.glb`) | Model | 74985343308308 | Reported by another session, not verified | `c71d790bea7eb7ddf96877b955c0a5536ae9f14fce4b7d7a0d60b5c3996a648e` | Not used in game |
+| Robelior human m base v3 (35 MeshParts) | Model | 121531509350423 | Approved | `49f78e3ca92dfd9fb843ba2cd16b29f84c5aaeb59891c37d452026a1f0915dfd` | Superseded by v4 |
+| Robelior human m knight v3 (29 MeshParts) | Model | 120238810024187 | Approved | `b5d9398fb70a6cafe811fefb0d938c4238fcc8a7e76ecfe75e0cb587e7d5f8a9` | Superseded by v4 |
+
+v3 was uploaded 2026-12-27 and verified (names and sizes against the manifests) in the Vier Reiche Studio draft. The v4 file-to-id match and
+moderation are reported by another session and are NOT yet verified here; nothing was tested in Studio with v4. Not yet verified in game.
+
+## Robelior ready-made figures, elf, dwarf, orc and six bandits (2026-12-28)
+
+Own work (`tools/gen/characters/export_robelior_race_figure.py`, `export_robelior_bandit_figure.py`; the bandit clothing generators come from commit 290972c2 of branch feat/clothing-kits and are not in this tree). Account uploads by creator user id 12232298137 for Studio tests, type Model; moderation Approved as returned by the Open Cloud upload operation response. Inserted and viewed in Studio on 2026-12-28; NOT wired into the game, NOT walk-tested; front, side and rear renders not reviewed for this export; owner acceptance pending (Model Definition of Done still open).
+
+| File | Figure | Type | Asset id | Moderation | SHA-256 |
+|---|---|---|---|---|---|
+| `robelior_figure_elf-v1-20261228.glb` | Elf man, green ranger | Model | 93100436695017 | Approved | `aad580e1f28741ddc4e48f893b3246be260cb6db5e71d7e9642285c50e064244` |
+| `robelior_figure_dwarf-v1-20261228.glb` | Dwarf man, rune leather and steel plate | Model | 82233702386294 | Approved | `2d3ad4ab882ca9707cad24222af4bb7f066b1cdd6e8cc8b13e4f8ca6f8001f80` |
+| `robelior_figure_orc-v1-20261228.glb` | Orc man, spiked fur harness | Model | 88132176182433 | Approved | `4aebd3dfdf7def34b6f138d4be05b24d57befc5328909acd4c5e3e2bafb32233` |
+| `robelior_bandit_a-v1-20261228.glb` | Bandit a, hooded enforcer | Model | 88602491481972 | Approved | `6a1ce91a5638fe5ed9032970282ab452e6984468337ced59eb86c7ec685e7057` |
+| `robelior_bandit_b-v1-20261228.glb` | Bandit b, raider with dreadlocks | Model | 127684222239556 | Approved | `12ff37bdaf9eace0ec65a102b350c067b1a443626d6ea76331850a168944ecf8` |
+| `robelior_bandit_c-v1-20261228.glb` | Bandit c, masked thief | Model | 78838652016443 | Approved | `4e1ac4375b1719d4f84a8681bc0ed36239eba62ce9d37565551efab89af8a81c` |
+| `robelior_bandit_d-v1-20261228.glb` | Bandit d, one-eyed smuggler | Model | 120217995772565 | Approved | `2c2b91d7ac4c1e6686f174158ea95bb74b37937e9bdc742af4ad070897bef8d9` |
+| `robelior_bandit_e-v1-20261228.glb` | Bandit e, scarred cutthroat | Model | 130698752641485 | Approved | `ed1f435fb9c10a8ced8a1a10789df8e538429a92ceababb4ba4ae60d733328e2` |
+| `robelior_bandit_f-v1-20261228.glb` | Bandit f, old wolf | Model | 109278802390473 | Approved | `b226224fa943ff4ff04c9a586991dfb80b580ccd44090c1c417fc439074f8a35` |

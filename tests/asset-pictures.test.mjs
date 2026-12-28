@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pickFromFiles, pickBlender, pickRoblox, sharedIds, duplicateHashes, rejectReason, isPng, matchIngame, ingameSource, ingameKey, scanIngame, NO_MESH, NO_AUDIO, NO_SUPERSEDED, NO_COLLISION, BUNDLE_LABEL} from '../tools/asset-pictures.mjs';
+import {pickFromFiles, pickBlender, pickRoblox, sharedIds, duplicateHashes, rejectReason, isPng, matchIngame, ingameSource, ingameNote, ingameKey, scanIngame, NO_MESH, NO_AUDIO, NO_SUPERSEDED, NO_COLLISION, BUNDLE_LABEL} from '../tools/asset-pictures.mjs';
 
 const f = (name, mtime = 1) => ({name, mtime});
 const dir = (base, files, workbench = [], root = '/r') => ({kind: 'dir', base, abs: `/r/assets/previews/${base}`, files, workbench, root});
@@ -139,4 +139,71 @@ test('ingame: scan tolerates a missing folder and a broken quellen.json', async 
   assert.deepEqual(r.files.map(f => f.name).sort(), ['a.png', 'quellen.json']);
   assert.deepEqual(r.sources, {});
   fs.rmSync(d, {recursive: true});
+});
+
+test('ingame: quellen.json object form uses art; fehlt and junk are unbekannt; tooltip from quelle + hinweis', () => {
+  const q = {a: {art: 'welt', quelle: 'Q', hinweis: 'H'}, b: {art: 'studio'}, c: {art: 'fehlt', quelle: 'x'}, d: {art: 5}, e: 'welt'};
+  assert.deepEqual(['a', 'b', 'c', 'd', 'e'].map(i => ingameSource(q, i)), ['welt', 'studio', 'unbekannt', 'unbekannt', 'welt']);
+  assert.equal(ingameNote(q, 'a'), 'Q - H');
+  assert.equal(ingameNote(q, 'b'), '');
+  assert.equal(ingameNote(q, 'e'), '');
+  assert.equal(ingameNote(q, 'zzz'), '');
+});
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {validateDesignSpec, buildDesign} from '../tools/asset-pictures.mjs';
+
+const spec = (o = {}) => ({file: 'robelior-design/x.webp', sheetSize: [100, 80], crop: [10, 10, 50, 40], caption: 'c', ...o});
+
+test('design spec: valid, relative, inside the sheet', () => {
+  assert.equal(validateDesignSpec(spec()), null);
+  assert.ok(validateDesignSpec(spec({file: ['C:', 'Users', 'x', 'a.webp'].join('\\')})));
+  assert.ok(validateDesignSpec(spec({file: ['', 'home', 'x', 'a.webp'].join('/')})));
+  assert.ok(validateDesignSpec(spec({file: '../a.webp'})));
+  assert.ok(validateDesignSpec(spec({crop: [10, 10, 101, 40]})));
+  assert.ok(validateDesignSpec(spec({crop: [50, 10, 10, 40]})));
+  assert.ok(validateDesignSpec(spec({crop: [1.5, 0, 10, 10]})));
+  assert.ok(validateDesignSpec(spec({sheetSize: [0, 80]})));
+  assert.ok(validateDesignSpec(null));
+});
+
+function designFixture(catalog, {withFile = true} = {}) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'design-test-'));
+  const root = path.join(tmp, 'backup');
+  fs.mkdirSync(path.join(root, 'robelior-design'), {recursive: true});
+  if (withFile) fs.writeFileSync(path.join(root, 'robelior-design', 'x.webp'), 'not really an image');
+  const catalogFile = path.join(tmp, 'cp.json');
+  fs.writeFileSync(catalogFile, JSON.stringify(catalog));
+  return {tmp, opts: {catalogFile, designRoot: root, cacheDir: path.join(tmp, 'cache'), log: () => {}}};
+}
+
+test('design: injected cropper is called once, shared crops once; reasons for bad entries, unknown ids ignored', () => {
+  const fx = designFixture({a: {design: spec()}, b: {design: spec()}, c: {design: spec({file: 'robelior-design/missing.webp'})}, d: {design: spec({crop: [0, 0, 999, 9]})}, zz: {design: spec()}});
+  let calls = 0, seen = [];
+  const cropper = jobs => { calls++; seen = jobs; for (const j of jobs) fs.writeFileSync(j.dst, 'jpg'); return Object.fromEntries(jobs.map(j => [j.id, {ok: true}])); };
+  const r = buildDesign([{id: 'a'}, {id: 'b'}, {id: 'c'}, {id: 'd'}, {id: 'e'}], {...fx.opts, cropper});
+  assert.equal(calls, 1);
+  assert.equal(seen.length, 1, 'a and b share one crop');
+  assert.ok(r.map.get('a').thumb && r.map.get('b').thumb);
+  assert.match(r.map.get('c').reason, /Datei fehlt/);
+  assert.match(r.map.get('d').reason, /crop/);
+  assert.equal(r.map.has('e'), false);
+  assert.deepEqual(r.unknown, ['zz']);
+  // second run: cache hit, cropper not called
+  const r2 = buildDesign([{id: 'a'}, {id: 'b'}], {...fx.opts, cropper: () => { throw new Error('must not run'); }});
+  assert.equal(r2.cached, 2);
+  assert.ok(r2.map.get('a').thumb);
+});
+
+test('design: cropper failure (size mismatch, no Blender) becomes a reason, never a throw', () => {
+  const fx = designFixture({a: {design: spec()}, b: {design: spec()}});
+  const r = buildDesign([{id: 'a'}, {id: 'b'}], {...fx.opts, cropper: jobs => Object.fromEntries(jobs.map(j => [j.id, {ok: false, reason: 'Bildgroesse 1x1, erwartet 100x80'}]))});
+  for (const id of ['a', 'b']) { assert.equal(r.map.get(id).thumb, undefined); assert.match(r.map.get(id).reason, /Bildgroesse/); }
+});
+
+test('design: missing catalog file is no error', () => {
+  const r = buildDesign([{id: 'a'}], {catalogFile: path.join(os.tmpdir(), 'nope-' + Date.now() + '.json'), designRoot: os.tmpdir(), cacheDir: path.join(os.tmpdir(), 'x-cache'), log: () => {}});
+  assert.equal(r.map.size, 0);
 });

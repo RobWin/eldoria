@@ -109,9 +109,9 @@ function TransitWorld.get(): any
 			player:SetAttribute(LoadReadiness.ARRIVAL_PENDING_ATTRIBUTE, pending)
 		end,
 		applyRace = TransitWorld.applyRace,
-		notify = function(player: Player, text: string, color: string)
+		notify = function(player: Player, message: any, color: string)
 			if player.Parent == Players then
-				(Eldoria :: any).Remotes.Notify:FireClient(player, text, color)
+				(Eldoria :: any).Remotes.Notify:FireClient(player, message, color)
 			end
 		end,
 		warn = function(text: string)

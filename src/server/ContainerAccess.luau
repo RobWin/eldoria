@@ -36,6 +36,11 @@ function ContainerAccess.register(container: Instance, site: Site)
 	sites[container] = site
 end
 
+-- A container that is removed from the world (a one-time chest) leaves the registry too.
+function ContainerAccess.unregister(container: Instance)
+	sites[container] = nil
+end
+
 local function worldCast(origin: Vector3, direction: Vector3, ignored: { Instance }): Instance?
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude

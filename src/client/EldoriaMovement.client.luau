@@ -19,7 +19,6 @@
 	sensitivity setting is never written. Runtime UNVERIFIED in Studio.
 ]]
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -27,8 +26,8 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local MouseAim = require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("MouseAim"))
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 
-local CURSOR_TAG = "EldoriaCursorPanel"
 local BIND_NAME = "EldoriaMouseAim"
 -- Runs right after the default camera has updated, so the facing uses this frame's camera.
 local BIND_PRIORITY = Enum.RenderPriority.Camera.Value + 1
@@ -51,24 +50,6 @@ UserInputService.WindowFocusReleased:Connect(function()
 	altHeld = false
 end)
 
-local function panelOpen(): boolean
-	local flags = {}
-	for _, instance in CollectionService:GetTagged(CURSOR_TAG) do
-		if instance:IsA("GuiObject") then
-			table.insert(flags, instance.Visible)
-		end
-	end
-	return MouseAim.anyVisible(flags)
-end
-
-local function usesMouseAim(): boolean
-	local last = UserInputService:GetLastInputType()
-	if last == Enum.UserInputType.Touch or string.find(last.Name, "Gamepad", 1, true) then
-		return false
-	end
-	return UserInputService.MouseEnabled
-end
-
 local lockedByUs = false
 
 local function releaseCursor()
@@ -89,7 +70,7 @@ local function step()
 		return
 	end
 
-	if not MouseAim.shouldLockCursor(usesMouseAim(), altHeld, panelOpen()) then
+	if not MouseAim.shouldLockCursor(EldoriaInput.mode() == "mouse", altHeld, EldoriaInput.panelOpen()) then
 		releaseCursor()
 		humanoid.AutoRotate = true
 		return

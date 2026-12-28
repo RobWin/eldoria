@@ -24,7 +24,7 @@
 --   isLoaded(player) -> boolean                 load state Ready; no departure before that
 --   depart(player) -> (accepted, code)          persistent Transit departure to the hub
 --   delay(seconds, fn) -> cancel
---   tell(player, text, color) -> ()
+--   tell(player, message, color) -> ()          message: a string, or { key, args } of the Loc catalog
 
 export type Stash = { [string]: number }
 
@@ -267,11 +267,7 @@ function RealmReturn.new(ports: any): any
 			return
 		end
 		if not ports.canTravel(player) then
-			ports.tell(
-				player,
-				"Studio: this realm was not reached through the hub, so there is no way back; your stash is kept.",
-				"yellow"
-			)
+			ports.tell(player, { key = "travel.no_way_back" }, "yellow")
 			return
 		end
 		-- Only on a way home that exists, and before `returning` closes the grant gate a rollback needs.
@@ -280,7 +276,7 @@ function RealmReturn.new(ports: any): any
 		end
 		local entry: { cancel: (() -> ())?, told: boolean? } = { cancel = nil }
 		returning[player] = entry
-		ports.tell(player, "Returning to the hub", "green")
+		ports.tell(player, { key = "travel.returning" }, "green")
 		local function go()
 			entry.cancel = nil
 			if returning[player] ~= entry then

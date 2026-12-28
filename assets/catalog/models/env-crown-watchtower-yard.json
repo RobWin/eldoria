@@ -1,0 +1,24 @@
+{
+  "id": "env-crown-watchtower-yard",
+  "summary": "Crown watchtower yard: wooden palisade (pale pointed stakes, two rails) on both sides, the back and as front wings with a 13 wide path to the door, a large boulder, rocks, grass tufts, two torches with lit flames, flagstones before the door.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "kit",
+    "modular",
+    "palisade",
+    "props",
+    "watchtower"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "106377449866331",
+      "state": "current"
+    }
+  ],
+  "notes": "Pivot: base centre of the tower footprint, ground z = 0, door at -Y (glTF +Z); shell, top and yard share this origin and are placed at the identity. Plan, collision data and placement rules: docs/CROWN-KIT.md (Watchtower), tools/studio/crown_tower_data.luau. Uploaded 2026-12-27 (moderation Approved), placed 2026-12-27 in the Vier Reiche draft v114 (village_muehlfurt, b33) and walk-tested: door, ladder up and down, lookout railings; not published. Climb volume (TrussPart z 0.6..35.5) is shorter than the visual ladder (top 38.9); NPCs cannot reach the lookout platform. Reviewed by Claude worker 2026-12-26 on renders (front, side, rear, three-quarter, top cutaway, sheet comparison); see docs/CROWN-KIT.md Watchtower. Front render was black (camera inside a preview tree); re-rendered and reviewed 2026-12-27."
+}

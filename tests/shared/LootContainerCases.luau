@@ -69,6 +69,8 @@ local function setup(s: any, options: any): any
 		guard = options.guard,
 		label = "crate",
 		isOpen = options.isOpen,
+		allowed = options.allowed,
+		noRefill = options.noRefill,
 		roll = function(): any
 			w.rolls += 1
 			return options.roll(w.rolls)
@@ -83,9 +85,14 @@ local function setup(s: any, options: any): any
 	function w.search(player: any?)
 		trigger(player or w.player)
 	end
+	-- What the client shows for a notice: a string as it is, { key, args } through the catalog.
+	function w.text(notice: any, language: string?): string
+		local resolved = s.loc.resolve(notice.text, language or "en-us")
+		return resolved
+	end
 	function w.said(): string
 		local last = w.env.notices[#w.env.notices]
-		return if last then last.text else ""
+		return if last then w.text(last) else ""
 	end
 	return w
 end
@@ -113,6 +120,51 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "loot container: an owner-bound one-time chest refuses others silently, is checked per grant and never refills",
+		run = function(s)
+			local owner = newPlayer(3)
+			local stranger = newPlayer(2)
+			local asked = 0
+			local w = setup(s, {
+				allowed = function(who: any): boolean
+					asked += 1
+					return who == owner
+				end,
+				noRefill = true,
+				roll = function(): any
+					return { { itemId = "LeatherCap", count = 1 } }
+				end,
+			})
+			w.search(stranger)
+			check(
+				#w.asked == 0 and #w.env.notices == 0 and w.rolls == 0,
+				"a stranger learns and gets nothing"
+			)
+			w.search(owner)
+			check(
+				#w.asked == 1 and w.asked[1].player == owner and w.asked[1].itemId == "LeatherCap",
+				"owner granted"
+			)
+			check(asked >= 3, "asked before the content and again before the grant")
+			check(w.emptied == 1 and #w.env.delays == 0, "emptied once, no refill scheduled")
+			w.search(owner)
+			check(#w.asked == 1, "nothing a second time")
+			-- Allowed turns false between the first check and the grant: no grant, the loot stays.
+			local revoked = false
+			local v = setup(s, {
+				allowed = function(): boolean
+					return not revoked
+				end,
+				roll = function(): any
+					revoked = true
+					return { { itemId = "LeatherCap", count = 1 } }
+				end,
+			})
+			v.search()
+			check(#v.asked == 0, "no grant after the permission was lost")
+		end,
+	},
+	{
 		name = "loot container: repeated Search of a looted one grants once",
 		run = function(s)
 			local w = setup(s, {
@@ -124,7 +176,9 @@ local cases: { Case } = {
 			w.search()
 			w.search(newPlayer(2))
 			check(#w.asked == 1 and w.asked[1].player == w.player and w.asked[1].count == 1, "one grant")
-			check(w.env.notices[1].text == "Found 1x Name of Wood!", w.env.notices[1].text)
+			check(w.text(w.env.notices[1]) == "Found 1x Name of Wood!", w.text(w.env.notices[1]))
+			check(w.env.notices[1].text.key == "loot.found", "sent as a catalog key")
+			check(w.text(w.env.notices[1], "de-de") == "Gefunden: 1x Name of Wood!", "German")
 			check(has(w.said(), "is empty"), "empty for the next one")
 			w.env.delays[1].run()
 			w.search()
@@ -267,7 +321,7 @@ local cases: { Case } = {
 			})
 			w.search()
 			check(#w.asked == 1 and w.emptied == 0, "nothing after the player left")
-			check(w.env.notices[1].text == "Found 1x Name of Wood!" and w.said() == "wall", "told both")
+			check(w.text(w.env.notices[1]) == "Found 1x Name of Wood!" and w.said() == "wall", "told both")
 			w.env.refuse = nil
 			w.search()
 			check(#w.asked == 2 and w.asked[2].itemId == "Herb" and w.rolls == 1, "the rest, once")

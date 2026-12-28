@@ -37,6 +37,7 @@ local ELDORIA = {
 	"GridInventory",
 	"GridOwner",
 	"InventoryGate",
+	"ItemLedger",
 	"InventoryGrants",
 	"InventoryProtocol",
 	"EnemyAttackProfiles",
@@ -47,6 +48,7 @@ local ELDORIA = {
 	"DirectionalMeleeConfig",
 	"DirectionalMeleeRules", -- after BlockRules, which it requires
 	"EquipmentCore",
+	"FirstSuccessConfig",
 }
 local HIT_SLOW = 0.7 -- MovementModifiers.DEFAULTS.hitSlowMult
 local RAW = 103 -- LeatherCap armor 3: 103 * (1 - 0.8 * 3 / 103) = 100.6 (EquipmentCore default formula)
@@ -271,7 +273,13 @@ local function harness(s: any, opts: any?): any
 	vendor["systems/Combat"].cancelDraw = function(player: any, reason: any)
 		table.insert(h.cancelledDraws, { player = player, reason = reason })
 	end
-	vendor["systems/Mobs"] = { start = noop, damage = noop }
+	h.mobDamage = {} -- what arrives behind the Port's Mobs.damage wrapper
+	vendor["systems/Mobs"] = {
+		start = noop,
+		damage = function(_model: any, amount: any)
+			table.insert(h.mobDamage, amount)
+		end,
+	}
 	vendor["systems/LoadGate"] = logged("LoadGate", loadVendor("systems/LoadGate"))
 	vendor["systems/SpeedModifier"] = logged("SpeedModifier", loadVendor("systems/SpeedModifier"))
 	vendor["systems/DodgeProvider"] = logged("DodgeProvider", loadVendor("systems/DodgeProvider"))
@@ -341,7 +349,9 @@ local function harness(s: any, opts: any?): any
 	for key, module in pairs(vendor) do
 		map["SurvivorCore/" .. key] = module
 	end
-	map["ServerScriptService/EquipmentOwner"] = load("src/server/EquipmentOwner.luau")
+	for _, name in ipairs({ "EquipmentOwner", "LedgerStore", "LedgerGridOps", "ItemRules" }) do
+		map["ServerScriptService/" .. name] = load("src/server/" .. name .. ".luau")
+	end
 	map["ServerScriptService/HandTools"] = load("src/server/HandTools.luau")
 	map["ServerScriptService/EquipmentVisuals"] = {
 		start = function(): any
@@ -969,13 +979,20 @@ local cases: { Case } = {
 			local p = h.p
 			withTools(s, h)
 			local server = s.read("src/server/EldoriaServer.server.luau")
-			local from = string.find(server, "local function wearStarterKit(player)", 1, true)
-			local to = from and string.find(server, "\nend\n", from, true)
+			local from = string.find(server, "local starterConfig = {", 1, true)
+			local wearDef = string.find(server, "local function wearStarterKit(player)", 1, true)
+			local to = wearDef and string.find(server, "\nend\n", wearDef, true)
 			expect(from and to, "wearStarterKit slice")
-			local wearKit = s.compile(
-				string.sub(server, from :: number, (to :: number) + 4) .. "return wearStarterKit",
-				{ Adapter = h.adapter, SurvivorCorePort = h.port }
-			)
+			local wearKit =
+				s.compile(string.sub(server, from :: number, (to :: number) + 4) .. "return wearStarterKit", {
+					Adapter = h.adapter,
+					SurvivorCorePort = h.port,
+					StarterKit = s.load("src/shared/Eldoria/StarterKit.luau"),
+					addItem = function(player: any, itemId: string, qty: number): (boolean, any)
+						return h.port.add(player, itemId, qty)
+					end,
+					starterRefusalWarned = {},
+				})
 			local function kit(label: string)
 				h.topUp()
 				wearKit(p)
@@ -1006,7 +1023,7 @@ local cases: { Case } = {
 			expect(h.slots() == "weapon1=" .. DAGGER .. " tool=StoneAxe", "kept: " .. h.slots())
 			-- The kit is worn before arrivals are let in.
 			local grant = string.find(server, "local function grantStarterKit(player)", 1, true)
-			local wearAt = grant and string.find(server, "\t\twearStarterKit(player)", grant, true)
+			local wearAt = grant and string.find(server, "\t\ttopUpStarterKit(player)", grant, true)
 			local openAt = grant and string.find(server, "publishStarterKit(player)", grant, true)
 			expect(wearAt and openAt and wearAt < openAt, "order")
 			-- An arriving weapon takes the slot of the starter.
@@ -1125,15 +1142,21 @@ local cases: { Case } = {
 			local function hub(h: any): any
 				local session = sessions.new(settlement, s.items.Get, {
 					projection = h.port.projection,
-					remove = h.port.stashRemove,
-					grant = function(who: any, itemId: string, n: number): any
-						return h.port.stashGrant(who, itemId, n, function(): any
-							return h.port.add(who, itemId, n)
-						end)
-					end,
+					pay = h.port.stashPay,
+					stash = {
+						entries = h.port.stashEntries,
+						deposit = h.port.stashDeposit,
+						withdraw = function(who: any, itemId: string, n: number, change: any): any
+							return h.port.stashGrant(who, itemId, n, function(): any
+								return h.port.stashWithdraw(who, itemId, n, change)
+							end)
+						end,
+						import = h.port.stashImport,
+						clear = h.port.stashClear,
+					},
 					order = h.port.addOrder,
 					worn = h.port.wornItems,
-					detachWorn = h.port.detachWorn,
+					detachWorn = h.port.stashWorn,
 					equipArrived = h.port.equipArrived,
 					exportWeapons = h.port.exportWeapons,
 					importWeapons = h.port.importWeapons,
@@ -1388,6 +1411,38 @@ local cases: { Case } = {
 			expect(h.attackGate(player) == false, "vulnerable, but still unable to attack while recovering")
 			h.clock:advance(0.5) -- 0.86 s: roll 0.45 + recovery 0.4 are over
 			expect(h.attackGate(player) == true, "attacks allowed again")
+		end,
+	},
+	{
+		name = "Tutorial: halves the damage from a quest guard and doubles the damage to it, by the setting of the player hit or hitting",
+		run = function(s: any)
+			local h = started(s)
+			local learner, veteran = h.join("Learner"), h.join("Veteran")
+			learner:SetAttribute("EldoriaTutorial", true)
+			veteran:SetAttribute("EldoriaTutorial", false)
+			local guard = s.fakes.newCharacter(s.fakes.newHumanoid())
+			guard:SetAttribute("EldoriaQuestGuardOwner", 77)
+			local bandit = s.fakes.newCharacter(s.fakes.newHumanoid())
+			local function hurt(player: any, mob: any): number
+				return (h.damage.apply(player, 12, "mob", nil, nil, mob))
+			end
+			expect(hurt(learner, guard) == 6, "guard on a learner")
+			expect(hurt(veteran, guard) == 12, "guard on a player without the tutorial")
+			expect(hurt(learner, bandit) == 12, "any other mob")
+			expect(hurt(learner, nil) == 12, "no mob (PvP)")
+			learner:SetAttribute("EldoriaTutorial", "true")
+			expect(hurt(learner, guard) == 12, "only the boolean counts")
+			learner:SetAttribute("EldoriaTutorial", true)
+			local mobs = h.vendor["systems/Mobs"]
+			for _, hit in ipairs({
+				{ guard, learner },
+				{ guard, veteran },
+				{ bandit, learner },
+				{ guard, nil },
+			}) do
+				mobs.damage(hit[1], 10, hit[2])
+			end
+			expect(table.concat(h.mobDamage, ",") == "20,10,10,10", table.concat(h.mobDamage, ","))
 		end,
 	},
 	{
@@ -2957,6 +3012,82 @@ local cases: { Case } = {
 			zero.startChain()
 			zero.port.buildStage(player, "campfire")
 			expect(#zero.payouts == 0, "no payout without quests events")
+		end,
+	},
+	{
+		name = "site quest: four bandits of the torfestung complete it once; other sites, enemies and players do not count",
+		run = function(s)
+			local h = harness(s, { realQuests = true })
+			local player = s.fakes.newPlayer("raider")
+			h.port.siteEnemyDefeated(player, "torfestung", "Bandit") -- before the start: ignored, no error
+			local seen: { [string]: number } = {}
+			h.startChain()
+			h.vendor["systems/Progression"].onProgress(
+				function(who: any, kind: string, target: string?, n: number)
+					local key = who.Name .. ":" .. kind .. ":" .. tostring(target)
+					seen[key] = (seen[key] or 0) + n
+				end
+			)
+			h.players:join(player)
+			local other = s.fakes.newPlayer("other")
+			h.players:join(other)
+			local quests = h.vendor["systems/Quests"]
+			local bridge = h.vendor["foundation/EventBridge"]
+			-- One death as in the game: the vendor counts the kill, EldoriaServer reports the site.
+			local function defeat(who: any, site: any, template: string)
+				bridge.fire("mob:died", who, { mobType = template })
+				h.port.siteEnemyDefeated(who, site, template)
+			end
+			local function paid(): number
+				local n = 0
+				for _, line in ipairs(h.payouts) do
+					n += if line == "torfestung:paid" or line == "torfestung:partial" then 1 else 0
+				end
+				return n
+			end
+			expect(quests.isActive(player, "torfestung"), "auto-started")
+			for _ = 1, 5 do
+				defeat(player, nil, "Bandit")
+				defeat(player, "Torfestung", "Bandit")
+				defeat(player, "elsewhere", "Bandit")
+				defeat(player, "torfestung", "Wolf")
+			end
+			expect(seen["raider:clear:torfestung"] == nil, "nothing of this counts")
+			for _ = 1, 3 do
+				defeat(player, "torfestung", "Bandit")
+			end
+			defeat(other, "torfestung", "Bandit")
+			expect(not quests.isCompleted(player, "torfestung") and paid() == 0, "three are not enough")
+			defeat(player, "torfestung", "Bandit")
+			expect(quests.isCompleted(player, "torfestung") and paid() == 1, "the fourth completes it")
+			expect(not quests.isCompleted(other, "torfestung"), "progress is per player")
+			for _ = 1, 5 do
+				defeat(player, "torfestung", "Bandit")
+			end
+			expect(paid() == 1, "paid once: " .. table.concat(h.payouts, ","))
+			expect(seen["raider:clear:torfestung"] == 9, "one per bandit of the site")
+			-- 15 bandits elsewhere and 9 here: every death is one kill, never two.
+			expect(seen["raider:kill:Bandit"] == 24, "kills, got " .. tostring(seen["raider:kill:Bandit"]))
+		end,
+	},
+	{
+		name = "site quest: the enemy death reports its site guarded, before the corpse is marked Dead",
+		run = function(s)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			local call = string.find(
+				server,
+				"if post and post%.site then%s+local okSite, siteErr =%s+pcall%(SurvivorCorePort%.siteEnemyDefeated, killer, post%.site, config%.Template%)"
+			)
+			local dead = string.find(server, 'model:SetAttribute("Dead", true)', 1, true)
+			local killer =
+				string.find(server, "local killer = killerId and Players:GetPlayerByUserId", 1, true)
+			expect(call ~= nil and dead ~= nil and killer ~= nil, "the call is there, in a pcall")
+			expect(
+				(killer :: number) < (call :: number) and (call :: number) < (dead :: number),
+				"inside the death handler"
+			)
+			local _, count = string.gsub(server, "siteEnemyDefeated", "")
+			expect(count == 1, "one call site")
 		end,
 	},
 }

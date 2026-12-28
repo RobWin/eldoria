@@ -13,6 +13,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local Adapter = require(ReplicatedStorage.Eldoria.SurvivorCoreAdapter)
+local StarterKit = require(ReplicatedStorage.Eldoria.StarterKit)
 local QuestDefs = require(ReplicatedStorage.Eldoria.QuestDefs)
 local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
 local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
@@ -382,14 +383,20 @@ end
 
 -- G2b-2b-2: all or nothing. Returns Port.add's (ok, code); a refused add ("full") changes nothing,
 -- so the caller keeps the item in the world. Syncs only on success.
-local function addItem(player, itemId, count)
+-- chest (optional): the units come out of the settlement chest; what happens to its entries (Port.stashWithdraw).
+local function addItem(player, itemId, count, chest)
 	if not inventories[player] then
 		return false, "unavailable"
 	end
 	if not ItemData.Get(itemId) then
 		return false, "invalid"
 	end
-	local ok, code = SurvivorCorePort.add(player, itemId, count)
+	local ok, code
+	if chest ~= nil then
+		ok, code = SurvivorCorePort.stashWithdraw(player, itemId, count, chest)
+	else
+		ok, code = SurvivorCorePort.add(player, itemId, count)
+	end
 	if not ok then
 		return false, code
 	end
@@ -1135,11 +1142,8 @@ local function wearFromGrid(player, itemId)
 		end
 		return
 	end
-	local ok, code, limbo = SurvivorCorePort.equip(player, stackId, nil)
-	if next(limbo) ~= nil then
-		queueOrSpill(player, limbo, nil, nil)
-	end
-	if ok or next(limbo) ~= nil then
+	local ok, code = SurvivorCorePort.equip(player, stackId, nil)
+	if ok then
 		inventories[player] = SurvivorCorePort.projection(player)
 		syncInventory(player, true)
 	elseif code == "full" then
@@ -1777,6 +1781,14 @@ local function makeEnemy(config, position, post)
 			if not okSupply then
 				warn("[Eldoria] enemy supply loot failed: " .. tostring(supplyErr))
 			end
+			-- Site quests: only an enemy of a guarded site counts; the port ignores unlisted sites and kinds.
+			if post and post.site then
+				local okSite, siteErr =
+					pcall(SurvivorCorePort.siteEnemyDefeated, killer, post.site, config.Template)
+				if not okSite then
+					warn("[Eldoria] site quest progress failed: " .. tostring(siteErr))
+				end
+			end
 			TelemetryHub.enemyKilled(killer, config.Template or config.Name)
 		end
 		model:SetAttribute("Dead", true)
@@ -2324,36 +2336,63 @@ local function whenLoadAllows(player, decide, apply)
 	)
 end
 
-local function topUpStarterKit(player)
-	for _, entry in ipairs(Adapter.starterTopUp(SurvivorCorePort.owned(player), Adapter.STARTER_TOOLS)) do
-		local ok, code = addItem(player, entry.itemId, entry.qty)
-		if not ok and not starterRefusalWarned[player.UserId] then
-			starterRefusalWarned[player.UserId] = true
-			warn(
-				"[Eldoria] starter kit top-up refused for "
-					.. player.Name
-					.. ": "
-					.. tostring(entry.itemId)
-					.. " ("
-					.. tostring(code)
-					.. ")"
-			)
-		end
-	end
+-- The starter kit goes through one ordered step per tool (StarterKit): add it when missing, wear it at once if it
+-- has a hand slot and the slot is free. Adding all tools first would let a restored grid with room for one more
+-- item take the sword and refuse the axe. The pickaxe has no slot and stays in the grid.
+local starterConfig = {
+	tools = Adapter.STARTER_TOOLS,
+	slots = Adapter.STARTER_SLOTS,
+	topUp = Adapter.starterTopUp,
+}
+
+local function starterPort(player)
+	return {
+		owned = function()
+			return SurvivorCorePort.owned(player)
+		end,
+		add = function(itemId, qty)
+			return addItem(player, itemId, qty)
+		end,
+		isWorn = function(itemId)
+			return SurvivorCorePort.isWorn(player, itemId)
+		end,
+		slotTaken = function(slot)
+			for _, piece in ipairs(SurvivorCorePort.wornPieces(player)) do
+				if piece.slot == slot then
+					return true
+				end
+			end
+			return false
+		end,
+		equip = function(slot, itemId)
+			SurvivorCorePort.equipArrived(player, slot, itemId)
+		end,
+		refused = function(itemId, code)
+			if not starterRefusalWarned[player.UserId] then
+				starterRefusalWarned[player.UserId] = true
+				warn(
+					"[Eldoria] starter kit top-up refused for "
+						.. player.Name
+						.. ": "
+						.. tostring(itemId)
+						.. " ("
+						.. tostring(code)
+						.. ")"
+				)
+			end
+		end,
+	}
 end
 
--- Puts the starter sword and axe on (the pickaxe stays in the grid). Runs after every top-up and before arrivals are let in
+-- Tops the kit up and puts the sword and axe on (the pickaxe stays in the grid). Runs before arrivals are let in
 -- (EldoriaStarterKit): an arriving piece takes the slot of a starter. An occupied slot or a worn unit is left alone.
+local function topUpStarterKit(player)
+	StarterKit.apply(starterPort(player), starterConfig, true)
+end
+
+-- Wear only, without a top-up (a respawn can follow a replaced inventory).
 local function wearStarterKit(player)
-	for slot, itemId in pairs(Adapter.STARTER_SLOTS) do
-		local taken = SurvivorCorePort.isWorn(player, itemId)
-		for _, piece in ipairs(SurvivorCorePort.wornPieces(player)) do
-			taken = taken or piece.slot == slot
-		end
-		if not taken then
-			SurvivorCorePort.equipArrived(player, slot, itemId)
-		end
-	end
+	StarterKit.apply(starterPort(player), starterConfig, false)
 end
 
 task.spawn(function()
@@ -2363,7 +2402,6 @@ task.spawn(function()
 	end
 	local function grantStarterKit(player)
 		topUpStarterKit(player)
-		wearStarterKit(player)
 		starterKitGranted[player.UserId] = true
 		-- Name only the starter tools the player actually owns (a top-up can be refused).
 		local names = {}
@@ -2418,7 +2456,7 @@ end)
 -- before the bridge is parented, so an Invoke can never wait on a missing handler.
 local grantItemFunc = Instance.new("BindableFunction")
 grantItemFunc.Name = "EldoriaGrantItem"
-grantItemFunc.OnInvoke = function(player, itemId, count, source)
+grantItemFunc.OnInvoke = function(player, itemId, count, source, chest)
 	if typeof(player) ~= "Instance" or not player:IsA("Player") then
 		return false, "invalid"
 	end
@@ -2427,8 +2465,12 @@ grantItemFunc.OnInvoke = function(player, itemId, count, source)
 	end
 	local ok, code
 	if source == "stash" then
-		-- The settlement chest hands its own units back (EldoriaSettlement): no new weapon is rolled.
-		ok, code = addItem(player, itemId, count)
+		-- The settlement chest hands its own units back (EldoriaSettlement): no new weapon is rolled, and the units
+		-- leave the chest in the same ledger batch. Without the chest entries nothing would pay for them.
+		if type(chest) ~= "table" then
+			return false, "invalid"
+		end
+		ok, code = addItem(player, itemId, count, chest)
 	else
 		ok, code = SurvivorCorePort.newFind(player, function()
 			return addItem(player, itemId, count)
@@ -2489,6 +2531,9 @@ local loadedInventory = {}
 -- queued until CharacterAdded (hookDeath). Unknown ids in it are reported lost.
 local function replaceInventory(player, v1Inventory)
 	inventories[player] = SurvivorCorePort.replace(player, v1Inventory)
+	if inventories[player] == nil then
+		return -- the player is not (or no longer) in the game: there is no inventory to hand on
+	end
 	local okTake, loadOverflow = pcall(SurvivorCorePort.takeLoadOverflow, player)
 	-- G2b-2b-3b ordering: the overflow just taken is spilled/queued BEFORE topUpStarterKit and
 	-- syncInventory run (queueOrSpill never throws), so a throw there cannot lose it.
@@ -2499,7 +2544,6 @@ local function replaceInventory(player, v1Inventory)
 	end
 	if starterKitGranted[player.UserId] then
 		topUpStarterKit(player)
-		wearStarterKit(player)
 	end
 	-- G3b-2B: forced, so the client always gets the grid of the inventory just replaced.
 	syncInventory(player, true)
@@ -2969,6 +3013,18 @@ expeditionWorld = require(script.Parent.ExpeditionWorld).start({
 	end,
 	notify = notify,
 	transit = if placeBoot.role == "realm" then require(script.Parent.TransitWorld).get() else nil,
+	-- Starter mission "Erster Erfolg" (#443): inert unless FirstSuccessConfig switches it on for this place.
+	firstSuccess = require(script.Parent.FirstSuccessWorld).start({
+		role = placeBoot.role,
+		isStudio = game:GetService("RunService"):IsStudio(),
+		makeEnemy = makeEnemy,
+		isAlive = isAliveEnemy,
+		bandit = BANDIT,
+		figuresSettled = FigureLibrary.settled,
+		equipArrived = SurvivorCorePort.equipArrived,
+		now = os.clock,
+		log = print,
+	}),
 })
 if placeBoot.role == "hub" then
 	require(script.Parent.HubGates).start({
@@ -3031,11 +3087,8 @@ then
 	warn("[Eldoria] equipment unavailable: equip and unequip will answer 'unavailable'.")
 end
 -- Equipment that left for a journey or came back from one: the projection does not show it, so the snapshot is
--- forced. `limbo` is normally empty.
-SurvivorCorePort.setEquipmentMoved(function(p, limbo)
-	if next(limbo) ~= nil then
-		queueOrSpill(p, limbo, nil, nil)
-	end
+-- forced.
+SurvivorCorePort.setEquipmentMoved(function(p)
 	if inventories[p] then
 		inventories[p] = SurvivorCorePort.projection(p)
 		syncInventory(p, true)
@@ -3115,7 +3168,7 @@ local inventoryCommands = InventoryCommands.new({
 	lootClose = function(p, bagId)
 		groundBags:closeViewer(p, bagId)
 	end,
-	-- S2b-2b equipment ops (Port.equip / Port.unequip; limbo basket spilled by the handler).
+	-- S2b-2b equipment ops (Port.equip / Port.unequip).
 	equip = function(p, id, slot)
 		return SurvivorCorePort.equip(p, id, slot)
 	end,

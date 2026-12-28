@@ -197,9 +197,19 @@ export function matchIngame(files, ids) {
 }
 
 // raw: parsed quellen.json (or anything). Returns 'welt' | 'studio' | 'unbekannt'
+// An entry is either the string or an object {art: 'welt'|'studio'|'fehlt', quelle, hinweis}; 'fehlt' (no picture expected) and
+// anything else count as unbekannt.
+const ingameEntry = (raw, id) => raw && typeof raw === 'object' && Object.prototype.hasOwnProperty.call(raw, id) ? raw[id] : null;
 export function ingameSource(raw, id) {
-  const v = raw && typeof raw === 'object' && Object.prototype.hasOwnProperty.call(raw, id) ? raw[id] : null;
+  const e = ingameEntry(raw, id);
+  const v = e && typeof e === 'object' ? e.art : e;
   return v === 'welt' || v === 'studio' ? v : 'unbekannt';
+}
+// tooltip text "quelle - hinweis" from the object form, else ''
+export function ingameNote(raw, id) {
+  const e = ingameEntry(raw, id);
+  if (!e || typeof e !== 'object') return '';
+  return [e.quelle, e.hinweis].filter(x => typeof x === 'string' && x.trim()).join(' - ');
 }
 
 export function scanIngame(dir) {
@@ -303,6 +313,98 @@ export function resizeAll(pairs, {max = 240, quality = 68} = {}) {
   return {done: todo.length - failed, failed, note: failed ? (r.stderr || r.stdout || '').slice(0, 400) : undefined};
 }
 
+// ---------------------------------------------------------------- design pictures (crops of private design sheets)
+// assets/catalog/catalog-pictures.json: {"<entry id>": {design: {file, sheetSize:[w,h], crop:[x0,y0,x1,y1], caption}}}.
+// `file` is relative to <designRoot> (default %USERPROFILE%\Documents\EldoriaBackup); images are never committed.
+// Crops are made by ONE headless Blender run (tools/crop-design.py) and cached; every failure is a reason, never a crash.
+export const NO_DESIGN = 'kein Designbild (nicht zugeordnet)';
+const isInt = v => Number.isInteger(v);
+
+// returns null when the spec is usable, else a short reason
+export function validateDesignSpec(d) {
+  if (!d || typeof d !== 'object') return 'Eintrag ohne design';
+  if (typeof d.file !== 'string' || !d.file) return 'file fehlt';
+  if (path.isAbsolute(d.file) || /^[a-z]:/i.test(d.file) || d.file.split(/[\\/]/).includes('..')) return 'file muss relativ sein (kein absoluter Pfad, kein ..)';
+  if (!Array.isArray(d.sheetSize) || d.sheetSize.length !== 2 || !d.sheetSize.every(v => isInt(v) && v > 0)) return 'sheetSize ungueltig';
+  const [w, h] = d.sheetSize;
+  if (!Array.isArray(d.crop) || d.crop.length !== 4 || !d.crop.every(isInt)) return 'crop ungueltig';
+  const [x0, y0, x1, y1] = d.crop;
+  if (!(x0 >= 0 && y0 >= 0 && x0 < x1 && y0 < y1 && x1 <= w && y1 <= h)) return 'crop ausserhalb des Blatts';
+  return null;
+}
+
+export const designKey = (spec, stat) => sha1(`${spec.file}|${spec.sheetSize}|${spec.crop}|${stat.mtimeMs}|${stat.size}`).slice(0, 16);
+
+function findBlender() {
+  const cands = [[process.env.BLENDER, []], ['blender', []], ['mise', ['exec', '--', 'blender']]];
+  if (process.platform === 'win32') {
+    const base = path.join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Blender Foundation');
+    try { for (const d of fs.readdirSync(base).sort().reverse()) cands.push([path.join(base, d, 'blender.exe'), []]); } catch { /* none */ }
+  }
+  for (const [cmd, pre] of cands) {
+    if (!cmd) continue;
+    const r = spawnSync(cmd, [...pre, '--version'], {encoding: 'utf8'});
+    if (r.status === 0) return [cmd, pre];
+  }
+  return null;
+}
+
+// default cropper: jobs [{id,src,dst,sheetSize,crop,max}] -> {id: {ok, reason?}}; one Blender process for all jobs
+export function blenderCropper(jobs) {
+  const fail = reason => Object.fromEntries(jobs.map(j => [j.id, {ok: false, reason}]));
+  const b = findBlender();
+  if (!b) return fail('Blender nicht gefunden');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crop-design-'));
+  const jf = path.join(tmp, 'jobs.json'), rf = path.join(tmp, 'results.json');
+  try {
+    fs.writeFileSync(jf, JSON.stringify(jobs));
+    const r = spawnSync(b[0], [...b[1], '-b', '--factory-startup', '--disable-autoexec', '-P', path.join(HERE, 'crop-design.py'), '--', jf, rf], {encoding: 'utf8', maxBuffer: 1 << 26, timeout: 120000});
+    if (!fs.existsSync(rf)) return fail(`Blender-Lauf ohne Ergebnis (${r.status}): ${(r.stderr || r.stdout || '').slice(-200)}`);
+    return JSON.parse(fs.readFileSync(rf, 'utf8'));
+  } catch (err) { return fail(String(err.message ?? err)); }
+  finally { try { fs.rmSync(tmp, {recursive: true, force: true}); } catch { /* ignore */ } }
+}
+
+// entries: katalog entries; opts: {catalogFile, designRoot, cacheDir, cropper?, log?}
+// returns {map: Map(id -> {thumb, caption, key, reason}), unknown: [ids not in entries], made, cached}
+export function buildDesign(entries, opts) {
+  const log = opts.log ?? console.log;
+  const map = new Map(), unknown = [];
+  let raw = {};
+  try { raw = JSON.parse(fs.readFileSync(opts.catalogFile, 'utf8')); } catch { return {map, unknown, made: 0, cached: 0}; }
+  const known = new Set(entries.map(e => e.id));
+  const dir = path.join(opts.cacheDir, 'design');
+  fs.mkdirSync(dir, {recursive: true});
+  const jobs = [];
+  let cached = 0;
+  for (const [id, v] of Object.entries(raw)) {
+    if (!known.has(id)) { unknown.push(id); log(`Designbild fuer unbekannte Id (ignoriert): ${id}`); continue; }
+    const spec = v?.design;
+    const bad = validateDesignSpec(spec);
+    if (bad) { map.set(id, {reason: `kein Designbild (${bad})`}); continue; }
+    const src = path.join(opts.designRoot, ...spec.file.split(/[\\/]/));
+    let st;
+    try { st = fs.statSync(src); } catch { map.set(id, {reason: 'kein Designbild (Datei fehlt)'}); continue; }
+    const key = designKey(spec, st), dst = path.join(dir, key + '.jpg');
+    const rec = {thumb: dst, caption: spec.caption ?? '', key};
+    map.set(id, rec);
+    if (fs.existsSync(dst)) cached++;
+    else if (!jobs.some(j => j.dst === dst)) jobs.push({id, src, dst, sheetSize: spec.sheetSize, crop: spec.crop, max: INGAME_MAX});
+  }
+  let made = 0;
+  if (jobs.length) {
+    const res = (opts.cropper ?? blenderCropper)(jobs) ?? {};
+    for (const j of jobs) {
+      const r = res[j.id];
+      if (r?.ok && fs.existsSync(j.dst)) { made++; continue; }
+      // all entries sharing this crop (same cache file) get the same reason
+      for (const [id, rec] of map) if (rec.thumb === j.dst) map.set(id, {reason: `kein Designbild (${r?.reason ?? 'Zuschnitt fehlgeschlagen'})`});
+    }
+  }
+  log(`Designbilder: ${map.size} Eintraege, neu zugeschnitten ${made}, aus Cache ${cached}, ohne Bild ${[...map.values()].filter(x => x.reason).length}`);
+  return {map, unknown, made, cached};
+}
+
 // ---------------------------------------------------------------- build (used by asset-overview.mjs)
 export const INGAME_MAX = 320, INGAME_QUALITY = 64;
 const fmtDate = ms => new Date(ms).toISOString().slice(0, 10);
@@ -336,7 +438,7 @@ export async function buildPictures(entries, opts) {
   // in-game pictures
   const ig = scanIngame(opts.ingameDir ?? path.join(opts.cacheDir, '..', 'ingame'));
   const igm = matchIngame(ig.files, entries.map(e => e.id));
-  for (const [id, f] of igm.picks) picks.get(id).g = {src: f.abs, key: ingameKey(f), quelle: ingameSource(ig.sources, id), date: fmtDate(f.mtime)};
+  for (const [id, f] of igm.picks) picks.get(id).g = {src: f.abs, key: ingameKey(f), quelle: ingameSource(ig.sources, id), note: ingameNote(ig.sources, id), date: fmtDate(f.mtime)};
   for (const n of igm.unmatched) log(`Spielbild ohne passenden Eintrag (ignoriert): ${n}`);
   log(`Spielbilder zugeordnet: ${igm.picks.size}, ohne Eintrag: ${igm.unmatched.length}`);
   const blenderMatched = [...picks.values()].filter(p => p.b).length;
@@ -370,7 +472,11 @@ export async function buildPictures(entries, opts) {
     return index.get(h);
   };
   const reasons = {};
+  const design = opts.designCatalog ? buildDesign(entries, {catalogFile: opts.designCatalog, designRoot: opts.designRoot, cacheDir: opts.cacheDir, cropper: opts.cropper, log}) : {map: new Map(), unknown: []};
   for (const [id, p] of picks) {
+    const d = design.map.get(id);
+    p.di = d?.thumb ? embed(d.thumb) : -1;
+    p.d = d ? {caption: d.caption ?? '', reason: p.di < 0 ? (d.reason ?? 'kein Designbild (Zuschnitt fehlt)') : null} : null;
     p.gi = p.g ? embed(p.g.thumb) : -1;
     if (p.gi < 0) p.g = null;
     p.bi = p.b ? embed(p.b.thumb) : -1;
@@ -383,5 +489,5 @@ export async function buildPictures(entries, opts) {
     }
     if (p.ri < 0) { reasons[p.r.reason] = (reasons[p.r.reason] ?? 0) + 1; }
   }
-  return {picks, b64, stats: {ingame: igm.picks.size, ingameUnmatched: igm.unmatched, blenderMatched, roots: roots.length, candidates: cands.length, noImageReasons: reasons, placeholderGroups: groups, wantIds: wantIds.length, resize: rz}};
+  return {picks, b64, stats: {design: {with: [...picks.values()].filter(x => x.di >= 0).length, unknown: design.unknown}, ingame: igm.picks.size, ingameUnmatched: igm.unmatched, blenderMatched, roots: roots.length, candidates: cands.length, noImageReasons: reasons, placeholderGroups: groups, wantIds: wantIds.length, resize: rz}};
 }

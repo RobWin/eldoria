@@ -5,6 +5,8 @@
 -- bowModules }.
 type Case = { name: string, run: (any) -> () }
 
+local InputFakes = require("./InputFakes") :: any
+
 local kit = (require("./MovementPoseCases") :: any).kit
 local model = (require("./RaceGuardCases") :: any).kit
 local stance = (require("./LegStanceCases") :: any).kit
@@ -77,9 +79,6 @@ local function newWorld(
 	local Enum = s.roblox.Enum
 	local input: any = {
 		MouseEnabled = true,
-		GetLastInputType = function(): any
-			return Enum.UserInputType.MouseMovement
-		end,
 		IsKeyDown = function(): boolean
 			return false
 		end,
@@ -115,6 +114,7 @@ local function newWorld(
 		modules = modules,
 		storage = { remotes },
 		client = {
+			EldoriaInput = InputFakes.stub(),
 			SoundHub = { play = function() end },
 			BowAmmo = {
 				count = function(): any

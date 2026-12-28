@@ -41,14 +41,12 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["picker.unknown_item"] = { en = "Unknown item", de = "Unbekannter Gegenstand" },
 	["picker.unused"] = { en = "(cannot be shot yet)", de = "(noch nicht verschießbar)" },
 
-	["race.title"] = { en = "Choose Your Path", de = "Wähle deinen Weg" },
-	["race.subtitle"] = {
-		en = "Who walks the realms of Eldoria?",
-		de = "Wer durchstreift die Reiche von Eldoria?",
-	},
-	["race.choose"] = { en = "Choose", de = "Wählen" },
-	["race.current"] = { en = "Current", de = "Aktuell" },
-	["race.keep"] = { en = "Keep {name}", de = "{name} behalten" },
+	["race.title"] = { en = "Choose your character", de = "Wähle deine Figur" },
+	["race.continue"] = { en = "Continue", de = "Weiter" },
+	["race.Human.short"] = { en = "Human", de = "Mensch" },
+	["race.Elf.short"] = { en = "Elf", de = "Elf" },
+	["race.Dwarf.short"] = { en = "Dwarf", de = "Zwerg" },
+	["race.Orc.short"] = { en = "Orc", de = "Ork" },
 	["race.preview_loading"] = { en = "Loading preview", de = "Vorschau lädt" },
 	["race.preview_unavailable"] = { en = "Preview unavailable", de = "Keine Vorschau verfügbar" },
 	["race.Elf.name"] = { en = "Elf of Silverwood", de = "Elf aus dem Silberwald" },
@@ -192,6 +190,224 @@ local CATALOG: { [string]: { [string]: string } } = {
 	},
 	["hud.extraction"] = { en = "Extraction", de = "Extraktion" },
 
+	-- Leaving a realm (EldoriaRealmExit dialog).
+	["exit.title"] = { en = "Leave the realm", de = "Das Reich verlassen" },
+	["exit.lost"] = {
+		en = "Lost: all you carry or wear beyond the starter kit, also gear you brought, and this run's loot.",
+		de = "Verloren: Alles, was du trägst oder angelegt hast, außer der Startausrüstung, auch mitgebrachte Ausrüstung und die Beute dieser Expedition.",
+	},
+	["exit.kept"] = {
+		en = "Kept: your settlement chest, with the loot you extracted. It is not saved: leaving the game loses it.",
+		de = "Behalten: Deine Siedlungstruhe samt der extrahierten Beute. Sie wird nicht gespeichert: Wenn du das Spiel verlässt, ist sie verloren.",
+	},
+	["exit.abort"] = { en = "Abort run", de = "Expedition abbrechen" },
+	["exit.return"] = { en = "Return to hub", de = "Zurück ins Zentrum" },
+	["exit.stay"] = { en = "Stay", de = "Bleiben" },
+	["exit.cancel"] = { en = "Cancel [H]", de = "Stoppen [H]" },
+	["exit.rule_run"] = {
+		en = "Takes {seconds} seconds. Damage cancels it, and it cannot start within {lock} seconds after damage.",
+		de = "Dauert {seconds} Sekunden. Schaden unterbricht es, und nach Schaden kann es {lock} Sekunden lang nicht beginnen.",
+	},
+	["exit.rule_idle"] = {
+		en = "No run is active: you travel back right away.",
+		de = "Es läuft keine Expedition: Du reist sofort zurück.",
+	},
+	["exit.countdown"] = {
+		en = "Leaving the run: {seconds}s. Stay unharmed.",
+		de = "Du brichst ab: {seconds} s. Lass dich nicht treffen.",
+	},
+
+	-- Loot containers and travelling between places.
+	-- Starter mission "Erster Erfolg" (#443).
+	["mission.first.guard"] = {
+		en = "Defeat the bandit by the cart",
+		de = "Besiege den Banditen am Wagen",
+	},
+	["mission.first.chest"] = { en = "Open the chest", de = "Öffne die Truhe" },
+	["mission.first.chest_action"] = { en = "Open", de = "Öffnen" },
+	["mission.first.chest_object"] = { en = "Treasure chest", de = "Schatztruhe" },
+	["mission.first.success"] = { en = "Success!", de = "Erfolg!" },
+	["mission.first.success_detail"] = {
+		en = "You defeated the bandit and found your first treasure.",
+		de = "Du hast den Banditen besiegt und deinen ersten Schatz gefunden.",
+	},
+	["mission.first.guard_sub"] = { en = "He guards the chest.", de = "Er bewacht die Truhe." },
+	["mission.first.chest_sub"] = { en = "The bandit is gone.", de = "Der Bandit ist weg." },
+	["mission.first.exit"] = {
+		en = "Bring the cap to Lantern Bridge",
+		de = "Bring die Kappe zur Laternenbrücke",
+	},
+	["mission.first.exit_sub"] = { en = "Follow the lanterns.", de = "Folge den Laternen." },
+	["mission.first.exit_far"] = {
+		en = "Bring the cap to an extraction point",
+		de = "Bring die Kappe zu einem Extraktionspunkt",
+	},
+	["mission.first.exit_far_sub"] = {
+		en = "The run display shows the way.",
+		de = "Die Expeditionsanzeige zeigt den Weg.",
+	},
+	-- Mini tutorial (TutorialRules.locKey; the {names} are filled with the real keys of the device).
+	["mission.tutorial.move_mouse"] = {
+		en = "{keys}: walk, mouse: look around. Follow the orange line.",
+		de = "{keys}: laufen, Maus: umsehen. Folge der orangen Linie.",
+	},
+	["mission.tutorial.move_touch"] = {
+		en = "Left thumb: walk, right thumb: look around. Follow the orange line.",
+		de = "Linker Daumen: laufen, rechter Daumen: umsehen. Folge der orangen Linie.",
+	},
+	["mission.tutorial.move_gamepad"] = {
+		en = "Left stick: walk, right stick: look around. Follow the orange line.",
+		de = "Linker Stick: laufen, rechter Stick: umsehen. Folge der orangen Linie.",
+	},
+	["mission.tutorial.follow"] = {
+		en = "Follow the orange line.",
+		de = "Folge der orangen Linie.",
+	},
+	["mission.tutorial.attack_mouse"] = {
+		en = "Press {weapon} for your weapon, left-click to attack.",
+		de = "Taste {weapon}: Waffe ziehen, Linksklick: Angriff.",
+	},
+	["mission.tutorial.attack_touch"] = {
+		en = "Tap your weapon slot, then tap the screen to attack.",
+		de = "Tippe auf deine Waffe, dann auf den Bildschirm zum Angriff.",
+	},
+	["mission.tutorial.attack_gamepad"] = {
+		en = "{weapon}: draw your weapon, {attack}: attack.",
+		de = "{weapon}: Waffe ziehen, {attack}: Angriff.",
+	},
+	["mission.tutorial.heal_mouse"] = {
+		en = "Low health! Step back, then press {heal} to heal.",
+		de = "Wenig Leben! Geh zurück und heile dich mit {heal}.",
+	},
+	["mission.tutorial.heal_touch"] = {
+		en = "Low health! Step back, then tap slot {slot} to heal.",
+		de = "Wenig Leben! Geh zurück und tippe zum Heilen auf Platz {slot}.",
+	},
+	["mission.tutorial.heal_gamepad"] = {
+		en = "Low health! Step back. {select}, then slot {slot} to heal.",
+		de = "Wenig Leben! Geh zurück. {select}, dann Platz {slot} zum Heilen.",
+	},
+	["mission.tutorial.open_mouse"] = {
+		en = "Hold {use} at the chest.",
+		de = "Halte {use} an der Truhe.",
+	},
+	["mission.tutorial.open_touch"] = {
+		en = "Hold the button at the chest.",
+		de = "Halte die Taste an der Truhe.",
+	},
+	["mission.tutorial.open_gamepad"] = {
+		en = "Hold {use} at the chest.",
+		de = "Halte {use} an der Truhe.",
+	},
+	["mission.tutorial.inventory_mouse"] = {
+		en = "Press {inventory} to see your new cap in the inventory.",
+		de = "Drücke {inventory} und sieh dir deine Kappe im Inventar an.",
+	},
+	["mission.tutorial.inventory_touch"] = {
+		en = 'Tap "Inventory" at the bottom to see your new cap.',
+		de = 'Tippe unten auf "Inventory" und sieh dir deine Kappe an.',
+	},
+	["mission.tutorial.inventory_gamepad"] = {
+		en = '{select}, then "Inventory" at the bottom: see your new cap.',
+		de = '{select}, dann unten "Inventory": sieh dir deine Kappe an.',
+	},
+	["mission.tutorial.bridge"] = {
+		en = "Follow the lanterns to the Lantern Bridge.",
+		de = "Folge den Laternen zur Laternenbrücke.",
+	},
+	["mission.tutorial.exit_far"] = {
+		en = "The arrow at the top right leads to an extraction point.",
+		de = "Der Pfeil oben rechts führt zu einem Extraktionspunkt.",
+	},
+	["mission.tutorial.extract_mouse"] = {
+		en = "Hold {use} here to extract.",
+		de = "Halte hier {use}, um zu extrahieren.",
+	},
+	["mission.tutorial.extract_touch"] = {
+		en = "Hold the button here to extract.",
+		de = "Halte hier die Taste, um zu extrahieren.",
+	},
+	["mission.tutorial.extract_gamepad"] = {
+		en = "Hold {use} here to extract.",
+		de = "Halte hier {use}, um zu extrahieren.",
+	},
+	["mission.tutorial.stay"] = {
+		en = "Stay close until the time is up.",
+		de = "Bleib in der Nähe, bis die Zeit abgelaufen ist.",
+	},
+	["mission.tutorial.switch_on"] = {
+		en = "Tutorial: On",
+		de = "Tutorial: An",
+	},
+	["mission.tutorial.switch_off"] = {
+		en = "Tutorial: Off",
+		de = "Tutorial: Aus",
+	},
+	["mission.tutorial.target_guard"] = {
+		en = "Bandit",
+		de = "Bandit",
+	},
+	["mission.tutorial.target_chest"] = {
+		en = "Chest",
+		de = "Truhe",
+	},
+	["mission.first.exit_name"] = { en = "Lantern Bridge", de = "Laternenbrücke" },
+	["mission.first.exit_action"] = { en = "Extract", de = "Extrahieren" },
+	["mission.first.sign"] = {
+		en = "Bandit at the cart. Follow the lanterns home.",
+		de = "Bandit am Wagen. Folge den Laternen nach Hause.",
+	},
+	["mission.first.result"] = { en = "Extracted: {item}", de = "Extrahiert: {item}" },
+	["mission.first.result_pending"] = {
+		en = "Return to hub pending",
+		de = "Rückkehr ins Zentrum steht noch aus",
+	},
+	["mission.first.result_next"] = {
+		en = "Find out what the bandit camp is guarding.",
+		de = "Finde heraus, was das Banditenlager bewacht.",
+	},
+	["loot.found"] = { en = "Found {items}!", de = "Gefunden: {items}!" },
+	["travel.confirm"] = {
+		en = "Your carried stash and worn gear travel with you. Trigger the gate again within {seconds} seconds to depart",
+		de = "Dein Gepäck und deine getragene Ausrüstung reisen mit dir. Löse das Tor innerhalb von {seconds} Sekunden noch einmal aus, um aufzubrechen",
+	},
+	["travel.no_destination"] = {
+		en = "This gate leads nowhere yet",
+		de = "Dieses Tor führt noch nirgendwohin",
+	},
+	["travel.not_loaded"] = { en = "Your profile is still loading", de = "Dein Profil lädt noch" },
+	["travel.dead"] = { en = "You cannot do that right now", de = "Das geht gerade nicht" },
+	["travel.out_of_range"] = { en = "Move closer to the gate", de = "Geh näher an das Tor heran" },
+	["travel.no_race"] = {
+		en = "Choose your race in front of the gate first",
+		de = "Wähle zuerst vor dem Tor dein Volk",
+	},
+	["travel.not_removed"] = {
+		en = "Your backpack and equipment could not be packed; nothing was sent",
+		de = "Rucksack und Ausrüstung konnten nicht verpackt werden; es wurde nichts gesendet",
+	},
+	["travel.travelling"] = { en = "You are already travelling", de = "Du bist bereits unterwegs" },
+	["travel.arriving"] = {
+		en = "Your settlement chest is still on its way",
+		de = "Deine Siedlungstruhe ist noch unterwegs",
+	},
+	["travel.busy"] = { en = "Please wait a moment", de = "Bitte warte einen Moment" },
+	["travel.cooldown"] = { en = "Please wait a moment", de = "Bitte warte einen Moment" },
+	["travel.studio"] = {
+		en = "This Studio session cannot travel between places; nothing was changed",
+		de = "Diese Studio-Sitzung kann nicht zwischen Orten reisen; es wurde nichts verändert",
+	},
+	["travel.not_ready"] = { en = "The gates are not ready yet", de = "Die Tore sind noch nicht bereit" },
+	["travel.invalid"] = {
+		en = "Your settlement chest cannot travel; nothing was changed",
+		de = "Deine Siedlungstruhe kann nicht reisen; es wurde nichts verändert",
+	},
+	["travel.returning"] = { en = "Returning to the hub", de = "Du kehrst ins Zentrum zurück" },
+	["travel.no_way_back"] = {
+		en = "Studio: this realm was not reached through the hub, so there is no way back; your stash is kept.",
+		de = "Studio: Dieses Reich wurde nicht über das Zentrum betreten, deshalb gibt es keinen Rückweg; dein Lager bleibt erhalten.",
+	},
+
 	["hideout.title"] = { en = "Hideout", de = "Versteck" },
 	["hideout.stage_line"] = {
 		en = "Stage: {stage} - stash grid {width} x {height}",
@@ -228,6 +444,222 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = "Die Truhe fasst höchstens {count} Schilde.",
 	},
 	["hideout.grid_title"] = { en = "Chest grid ({stacks} stacks)", de = "Truhenraster ({stacks} Stapel)" },
+
+	-- Settlement window (EldoriaSettlement, issue #2): tabs, lists, workbench cards, hideout rows.
+	["settle.title"] = { en = "Settlement", de = "Siedlung" },
+	["settle.tab.stash"] = { en = "Chest", de = "Lager" },
+	["settle.tab.bench"] = { en = "Workbench", de = "Werkbank" },
+	["settle.tab.hideout"] = { en = "Hideout", de = "Versteck" },
+	["settle.close"] = { en = "Close", de = "Schließen" },
+	["settle.take"] = { en = "Take", de = "Nehmen" },
+	["settle.store"] = { en = "Store", de = "Einlagern" },
+	["settle.amount"] = { en = "Amount", de = "Menge" },
+	["settle.amount_all"] = { en = "All", de = "Alle" },
+	["settle.chest_title"] = {
+		en = "Chest ({stacks}/{capacity} stacks)",
+		de = "Truhe ({stacks}/{capacity} Stapel)",
+	},
+	["settle.bag_title"] = { en = "Inventory (can be stored)", de = "Inventar (einlagerbar)" },
+	["settle.unavailable"] = { en = "Not available", de = "Nicht verfügbar" },
+	["settle.chest_empty"] = { en = "The chest is empty.", de = "Die Truhe ist leer." },
+	["settle.bag_empty"] = { en = "Nothing to store.", de = "Nichts zum Einlagern." },
+	["settle.store_disabled"] = {
+		en = "Storing is disabled outside Studio.",
+		de = "Einlagern ist außerhalb von Studio gesperrt.",
+	},
+	["settle.no_answer"] = {
+		en = "No answer from the server. Please reopen the chest.",
+		de = "Keine Antwort vom Server. Bitte öffne die Truhe neu.",
+	},
+	["settle.not_loaded"] = {
+		en = "Your inventory is not loaded yet.",
+		de = "Dein Inventar ist noch nicht geladen.",
+	},
+	["settle.level_line"] = { en = "Workbench level {level}/{max}", de = "Werkbank Stufe {level}/{max}" },
+	["settle.level_card"] = { en = "Level {level}", de = "Stufe {level}" },
+	["settle.level_done"] = { en = "unlocked", de = "freigeschaltet" },
+	["settle.level_next"] = { en = "Next", de = "Als Nächstes" },
+	["settle.level_locked"] = { en = "Locked", de = "Gesperrt" },
+	["settle.basic_recipes"] = { en = "Basic recipes", de = "Grundrezepte" },
+	["settle.upgrade_title"] = { en = "Upgrade to level {level}", de = "Ausbau auf Stufe {level}" },
+	["settle.upgrade"] = { en = "Upgrade workbench", de = "Werkbank ausbauen" },
+	["settle.bench_max"] = { en = "Highest level reached.", de = "Höchste Stufe erreicht." },
+	["settle.hideout_header"] = { en = "Your hideout grows", de = "Dein Versteck wächst" },
+	["settle.cells"] = { en = "{count} stash cells", de = "{count} Lagerfelder" },
+	["settle.stage_built"] = { en = "Stands on your plot", de = "Steht auf deinem Grundstück" },
+	["settle.stage_later"] = { en = "Build the previous stage first", de = "Erst die vorige Stufe bauen" },
+	["settle.hideout_hint"] = {
+		en = "Only you can open your hideout chest. Visitors see your camp, not its contents.",
+		de = "Nur du kannst deine Versteck-Truhe öffnen. Besucher sehen dein Lager, aber nicht den Inhalt.",
+	},
+	["settle.missing"] = { en = "Missing: {items}", de = "Es fehlt: {items}" },
+	["settle.msg.deposited"] = { en = "Stored in the chest.", de = "In der Truhe eingelagert." },
+	["settle.msg.withdrawn"] = { en = "Taken from the chest.", de = "Aus der Truhe genommen." },
+	["settle.msg.upgraded"] = { en = "Workbench upgraded!", de = "Werkbank ausgebaut!" },
+	["settle.msg.replayed"] = { en = "Already done.", de = "Schon erledigt." },
+	["settle.msg.busy"] = { en = "Please wait a moment.", de = "Bitte einen Moment warten." },
+	["settle.msg.rate-limited"] = { en = "Please wait a moment.", de = "Bitte einen Moment warten." },
+	["settle.msg.travelling"] = {
+		en = "The chest is locked while you are travelling.",
+		de = "Die Truhe ist auf Reisen gesperrt.",
+	},
+	["settle.msg.not-loaded"] = {
+		en = "Your inventory is not loaded yet.",
+		de = "Dein Inventar ist noch nicht geladen.",
+	},
+	["settle.msg.dead"] = {
+		en = "You cannot do that while dead.",
+		de = "Das geht nicht, solange du tot bist.",
+	},
+	["settle.msg.out-of-range"] = {
+		en = "You are too far away from the chest.",
+		de = "Du bist zu weit von der Truhe entfernt.",
+	},
+	["settle.msg.unknown-item"] = {
+		en = "That item does not exist.",
+		de = "Diesen Gegenstand gibt es nicht.",
+	},
+	["settle.msg.invalid-quantity"] = { en = "Invalid amount.", de = "Ungültige Menge." },
+	["settle.msg.stale-revision"] = {
+		en = "The chest has changed. Please try again.",
+		de = "Die Truhe hat sich geändert. Bitte versuche es noch einmal.",
+	},
+	["settle.msg.deposit-not-enabled"] = {
+		en = "This item cannot be stored (only secured loot is allowed).",
+		de = "Das kann nicht eingelagert werden (nur gesicherte Beute).",
+	},
+	["settle.msg.insufficient-inventory"] = {
+		en = "You do not have enough of that.",
+		de = "Du hast nicht genug davon.",
+	},
+	["settle.msg.insufficient-stash"] = {
+		en = "The chest does not hold that many.",
+		de = "So viele sind nicht in der Truhe.",
+	},
+	["settle.msg.insufficient-material"] = {
+		en = "You lack the materials for that.",
+		de = "Dir fehlen dafür die Materialien.",
+	},
+	["settle.msg.stash-full"] = { en = "The chest is full.", de = "Die Truhe ist voll." },
+	["settle.msg.no-plot"] = {
+		en = "No free plot is available right now.",
+		de = "Gerade ist kein freies Grundstück verfügbar.",
+	},
+	["settle.msg.op-id-reused"] = {
+		en = "That request was already used.",
+		de = "Diese Anfrage wurde schon benutzt.",
+	},
+	["settle.msg.stage-skip"] = {
+		en = "Build the previous stage first.",
+		de = "Baue zuerst die vorige Stufe.",
+	},
+	["settle.msg.stage-duplicate"] = { en = "You already have that.", de = "Das hast du schon." },
+	["settle.msg.invalid-stage"] = { en = "That stage does not exist.", de = "Diese Stufe gibt es nicht." },
+	["settle.msg.max-level"] = {
+		en = "The workbench is already at its highest level.",
+		de = "Die Werkbank hat schon die höchste Stufe.",
+	},
+	["settle.msg.inventory-full"] = {
+		en = "Inventory full. Nothing was taken.",
+		de = "Inventar voll. Es wurde nichts genommen.",
+	},
+	["settle.msg.remove-failed"] = {
+		en = "The items could not be removed. Nothing was changed.",
+		de = "Die Gegenstände konnten nicht entfernt werden. Nichts wurde geändert.",
+	},
+	["settle.msg.grant-failed"] = {
+		en = "The items could not be handed over. Nothing was changed.",
+		de = "Die Gegenstände konnten nicht übergeben werden. Nichts wurde geändert.",
+	},
+	["settle.msg.upgrade-failed"] = {
+		en = "Upgrade failed. Nothing was taken.",
+		de = "Ausbau fehlgeschlagen. Es wurde nichts abgezogen.",
+	},
+	["settle.msg.purchase-failed"] = {
+		en = "Building failed. Nothing was taken.",
+		de = "Bau fehlgeschlagen. Es wurde nichts abgezogen.",
+	},
+	["settle.msg.unverified"] = {
+		en = "The result could not be checked. Please look at your inventory.",
+		de = "Das Ergebnis konnte nicht geprüft werden. Bitte sieh in dein Inventar.",
+	},
+
+	-- Quest log (EldoriaQuests, issue #2).
+	["quests.title"] = { en = "Quests", de = "Aufgaben" },
+	["quests.count"] = { en = "Quests ({done}/{total})", de = "Aufgaben ({done}/{total})" },
+	["quests.close"] = { en = "Close", de = "Schließen" },
+	["quests.empty"] = { en = "No quests yet.", de = "Noch keine Aufgaben." },
+	["quests.reward"] = { en = "Reward", de = "Belohnung" },
+	["quests.hint"] = { en = "L closes this window", de = "L schließt dieses Fenster" },
+	["quests.status.pending"] = { en = "Not started", de = "Nicht begonnen" },
+	["quests.status.active"] = { en = "In progress", de = "Läuft" },
+	["quests.status.ready"] = { en = "Complete", de = "Abgeschlossen" },
+	["quests.status.done"] = { en = "Done", de = "Erledigt" },
+	["quests.verb.kill"] = { en = "Defeat {target}", de = "{target} besiegen" },
+	["quests.verb.craft"] = { en = "Craft {target}", de = "{target} herstellen" },
+	["quests.verb.gather"] = { en = "Gather {target}", de = "{target} sammeln" },
+	["quests.verb.use"] = { en = "Use {target}", de = "{target} benutzen" },
+	["quests.verb.build"] = { en = "Build {target}", de = "{target} bauen" },
+	["quests.verb.clear"] = { en = "Defeat {target}", de = "{target} besiegen" },
+	["quests.verb.other"] = { en = "Do {target}", de = "{target} erledigen" },
+	["quests.target.Goblin"] = { en = "Goblin", de = "Goblins" },
+	["quests.target.Campfire"] = { en = "Campfire", de = "Lagerfeuer" },
+	["quests.target.torfestung"] = { en = "Bandits at the gate fortress", de = "Banditen der Torfestung" },
+	["quests.goblin_trouble.name"] = { en = "Goblin Trouble", de = "Goblin-Ärger" },
+	["quests.goblin_trouble.desc"] = {
+		en = "Goblins raid the Greenvale paths. Defeat three of them.",
+		de = "Goblins überfallen die Wege von Greenvale. Besiege drei von ihnen.",
+	},
+	["quests.gathering_supplies.name"] = { en = "Gathering Supplies", de = "Vorräte sammeln" },
+	["quests.gathering_supplies.desc"] = {
+		en = "Gather wood and stone for the settlement.",
+		de = "Sammle Holz und Stein für die Siedlung.",
+	},
+	["quests.first_blade.name"] = { en = "First Blade", de = "Die erste Klinge" },
+	["quests.first_blade.desc"] = {
+		en = "Craft a wooden sword from four pieces of wood.",
+		de = "Stelle ein Holzschwert aus vier Stück Holz her.",
+	},
+	["quests.leather_cap.name"] = { en = "Leather Cap", de = "Lederkappe" },
+	["quests.leather_cap.desc"] = {
+		en = "Craft a leather cap at the workbench. The recipe needs workbench level 2: upgrade it in the settlement chest first.",
+		de = "Stelle an der Werkbank eine Lederkappe her. Das Rezept braucht Werkbank Stufe 2: Baue sie zuerst in der Siedlung aus.",
+	},
+	["quests.make_camp.name"] = { en = "Make Camp", de = "Lager aufschlagen" },
+	["quests.make_camp.desc"] = {
+		en = "Build a campfire on your hideout plot in the settlement. A tent or a house counts too.",
+		de = "Baue ein Lagerfeuer auf deinem Grundstück in der Siedlung. Ein Zelt oder ein Haus zählt auch.",
+	},
+	["quests.torfestung.name"] = { en = "Gate of Bandits", de = "Die Torfestung" },
+	["quests.torfestung.desc"] = {
+		en = "Bandits hold the gate fortress in Vier Reiche. Travel there and defeat four of them.",
+		de = "Banditen halten die Torfestung in Vier Reiche. Reise dorthin und besiege vier von ihnen.",
+	},
+
+	-- Item names (display only; the id stays the key everywhere else). Without an entry the ItemData name is shown.
+	["item.Wood"] = { en = "Wood", de = "Holz" },
+	["item.Stone"] = { en = "Stone", de = "Stein" },
+	["item.IronOre"] = { en = "Iron Ore", de = "Eisenerz" },
+	["item.Herb"] = { en = "Glowfern", de = "Leuchtfarn" },
+	["item.WolfPelt"] = { en = "Wolf Pelt", de = "Wolfspelz" },
+	["item.Elderwood"] = { en = "Elderwood", de = "Ältestenholz" },
+	["item.Moonpetal"] = { en = "Moonpetal", de = "Mondblüte" },
+	["item.Glowcap"] = { en = "Glowcap", de = "Leuchtkappe" },
+	["item.BanditCoin"] = { en = "Gold", de = "Gold" },
+	["item.WoodenSword"] = { en = "Wooden Sword", de = "Holzschwert" },
+	["item.StoneAxe"] = { en = "Stone Axe", de = "Steinaxt" },
+	["item.WoodenShield"] = { en = "Wooden Shield", de = "Holzschild" },
+	["item.IronSword"] = { en = "Iron Sword", de = "Eisenschwert" },
+	["item.ElderStaff"] = { en = "Elder Staff", de = "Ältestenstab" },
+	["item.Bandage"] = { en = "Bandage", de = "Verband" },
+	["item.HealingSalve"] = { en = "Healing Salve", de = "Heilsalbe" },
+	["item.MoonSalve"] = { en = "Moon Salve", de = "Mondsalbe" },
+	["item.RepairKit"] = { en = "Repair Kit", de = "Reparaturset" },
+	["item.LeatherCap"] = { en = "Leather Cap", de = "Lederkappe" },
+	["item.LeatherJerkin"] = { en = "Leather Jerkin", de = "Lederwams" },
+	["item.IronHelm"] = { en = "Iron Helm", de = "Eisenhelm" },
+	["item.CopperRing"] = { en = "Copper Ring", de = "Kupferring" },
+	["item.WardAmulet"] = { en = "Ward Amulet", de = "Schutzamulett" },
 
 	-- Character look (EldoriaLookPanel, issue #338).
 	["look.button"] = { en = "Look", de = "Aussehen" },
@@ -428,6 +860,18 @@ function Loc.format(key: string, args: any, localeId: any): string?
 		return if value == nil then "?" else tostring(value)
 	end)
 	return text
+end
+
+-- Display name of an item: the "item.<id>" text in the player's language, else `fallback` (the ItemData name), else the id.
+function Loc.itemName(itemId: string, fallback: any, localeId: any): string
+	local text = Loc.format("item." .. itemId, nil, localeId)
+	if text ~= nil then
+		return text
+	end
+	if type(fallback) == "string" and fallback ~= "" then
+		return fallback
+	end
+	return itemId
 end
 
 -- A notification as received: a plain string stays as it is, { key, args } is translated. For anything
