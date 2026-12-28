@@ -1,0 +1,111 @@
+{
+  "id": "env-elfland-platform-railing-16",
+  "category": "environment",
+  "subcategory": "structure",
+  "realm": "elf",
+  "description": "Ivory railing 16 studs long, gold rail and leaf ornament, 4 studs high.",
+  "maxTriangles": 1000,
+  "maxTrianglesPerMesh": 1000,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    17.08,
+    1.08,
+    4.45
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "centre of the panel at the walking surface (x = y = 0, z = 0); runs along X",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "every mesh object extent <= 64 studs per axis (checked at generation)",
+  "modules": [
+    {
+      "name": "body",
+      "object": "env-elfland-platform-railing-16",
+      "triangles": 288,
+      "materials": [
+        "Elf | flat colour"
+      ],
+      "extentStuds": [
+        17.08,
+        1.08,
+        4.45
+      ],
+      "boundsStuds": {
+        "min": [
+          -8.54,
+          -0.54,
+          0.0
+        ],
+        "max": [
+          8.54,
+          0.54,
+          4.45
+        ]
+      }
+    }
+  ],
+  "sockets": [
+    {
+      "name": "mount",
+      "type": "rail-mount-16",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yawDeg": 0.0,
+      "axis": "line"
+    },
+    {
+      "name": "end-l",
+      "type": "rail-end",
+      "position": [
+        -8.0,
+        0.0,
+        0.0
+      ],
+      "yawDeg": 180.0,
+      "axis": "h"
+    },
+    {
+      "name": "end-r",
+      "type": "rail-end",
+      "position": [
+        8.0,
+        0.0,
+        0.0
+      ],
+      "yawDeg": 0.0,
+      "axis": "h"
+    }
+  ],
+  "lights": [],
+  "walkPaths": [],
+  "collision": {
+    "export": null,
+    "proxies": [],
+    "note": "no collision: CanCollide false"
+  },
+  "materials": [
+    "Elf | flat colour"
+  ],
+  "textures": {
+    "convention": "none: one white material per mesh, colour as the vertex attribute Col (sRGB, written as COLOR_0); _Neon material gets the same colour as emission, _Water is meant to be set to a transparent material in Studio",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x AO",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/elfland_kit.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "snapRules": "Sockets carry name, type, position (studs, module space) and yawDeg (direction of the neighbour for horizontal sockets, 0 = +X, CCW). Two modules join when their socket types are mates (trunk-top/trunk-bottom, trunk-deck/trunk-mount, ring-end/ring-start, walk-end/walk-end facing each other, rail-mount-8/-16 with the same type, support-tip/deck-support, crown-mount/crown-base) and the world positions coincide. Vertical stacking is on an 8 stud grid. A module is placed with translate(position) x Rz(yaw).",
+  "source": "assets/source/env-elfland-platform-railing-16.blend",
+  "generator": "tools/gen/elfland_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload."
+}

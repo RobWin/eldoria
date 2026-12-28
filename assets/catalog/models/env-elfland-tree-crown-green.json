@@ -1,0 +1,27 @@
+{
+  "id": "env-elfland-tree-crown-green",
+  "summary": "Giant green crown: stepped layers of leaf blocks about 62 studs wide and 34 high.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "tree",
+    "giant",
+    "crown",
+    "leaves",
+    "green"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "sits on tree-fork-top (crown-mount)",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 40,
+    "goesWith": []
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

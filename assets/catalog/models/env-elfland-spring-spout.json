@@ -1,0 +1,27 @@
+{
+  "id": "env-elfland-spring-spout",
+  "summary": "Ivory and gold spring: pedestal with a leaf spout, a falling water ribbon and a round basin.",
+  "category": "prop",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "spring",
+    "fountain",
+    "water",
+    "ivory",
+    "gold"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground; the basin lies on the -Y side",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 26,
+    "goesWith": []
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

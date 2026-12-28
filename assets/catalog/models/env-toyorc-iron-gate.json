@@ -1,0 +1,34 @@
+{
+  "id": "env-toyorc-iron-gate",
+  "summary": "Landmark gate of two unequal basalt towers with iron bands and spiked crowns, lintel with giant horned skull, raised iron portcullis on chains, stake wings, banners and fire bowls; lane 20 wide and 17 high stays open.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "banner",
+    "basalt",
+    "fire",
+    "gate",
+    "iron",
+    "landmark",
+    "landscape",
+    "orc",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground or road",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 4,
+    "goesWith": [
+      "env-toyorc-ground-path",
+      "env-toyorc-stonework-spiked",
+      "env-toyorc-clan-banner"
+    ],
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-iron-gate.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-surprise-orc-iron-gate (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
+}

@@ -4,6 +4,8 @@ Status 2026-12-24: **candidate, built in Blender only.** Not imported, not uploa
 
 This kit supersedes the blockout models `ENV-2xx` (silverwood-kit) and the part-built look pieces `env-surprise-elf-*` for elf settlements. Direct replacements exist for `ENV-201` to `ENV-205`, `ENV-207`, `ENV-209`, `ENV-210` and for `env-surprise-elf-hollow-tree-door`, `-canopy-platform`, `-rope-bridge`, `-root-portal`. This kit has no counterpart for the mushrooms (`ENV-206`), the floor tile (`ENV-208`) and the elf furniture, shrines and ruins (chest, bed, shelf, table, moon shrine and so on). They stay in the repository and in the catalogue; do not use them for new elf settlements. The part-built look of `tools/studio/vr_strongholds.luau` (cylinder trunk, ball crown, box houses) is meant to be hidden behind these models; its invisible parts stay the collision. The Studio builder does not place the kit yet.
 
+Landscape pieces (gates, arches, shrines, totem, beds, portal, hanger, mound) also have newer toy-style replacements `env-elfland-*`; see docs/ELFLAND-KIT.md, section "Old models and their replacements".
+
 ## Files
 
 - Generator: `tools/gen/elf_kit.py` (modules), `tools/gen/elf_kit_geo.py` (sweeps, leaves, trim-sheet UVs), `tools/gen/elf_kit_preview.py` (assembled renders; its `layout()` holds the placement rules).
@@ -132,3 +134,5 @@ Dimensions taken from `vr_strongholds.luau`:
 - Tints (silver green, grey-green roof, dark furrows) use vertex colour. If Studio ignores it, the leaves turn ivory and green and the roofs a brighter green.
 - No LODs were made. One S settlement with one neighbour tree is about 0.6 million triangles, more than half of it leaves.
 - No model for the ring wall and gate of the main settlement.
+
+Landscape modules for the elf realm (giant tree, platforms, bridges, stairs, roots, ground tiles; this kit has no houses) are in [ELFLAND-KIT.md](ELFLAND-KIT.md).

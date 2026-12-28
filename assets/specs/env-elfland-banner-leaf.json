@@ -1,0 +1,96 @@
+{
+  "id": "env-elfland-banner-leaf",
+  "category": "environment",
+  "subcategory": "prop",
+  "realm": "elf",
+  "description": "Green banner with a gold leaf emblem on a wooden pole with a gold finial, 18.7 studs high.",
+  "maxTriangles": 1000,
+  "maxTrianglesPerMesh": 1000,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    8.3,
+    2.8,
+    18.7
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "pole foot centre at the ground (x = 0, y = 0, z = 0); the banner faces -Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "every mesh object extent <= 64 studs per axis (checked at generation)",
+  "modules": [
+    {
+      "name": "body",
+      "object": "env-elfland-banner-leaf",
+      "triangles": 166,
+      "materials": [
+        "Elf | flat colour"
+      ],
+      "extentStuds": [
+        8.3,
+        2.8,
+        18.7
+      ],
+      "boundsStuds": {
+        "min": [
+          -4.15,
+          -1.4,
+          0.0
+        ],
+        "max": [
+          4.15,
+          1.4,
+          18.7
+        ]
+      }
+    }
+  ],
+  "sockets": [],
+  "lights": [],
+  "walkPaths": [],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL pole",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          2.8,
+          2.8,
+          16.5
+        ],
+        "centerStuds": [
+          0,
+          0,
+          8.25
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": false
+      }
+    ],
+    "note": "pole box only; cloth is NOT collidable"
+  },
+  "materials": [
+    "Elf | flat colour"
+  ],
+  "textures": {
+    "convention": "none: one white material per mesh, colour as the vertex attribute Col (sRGB, written as COLOR_0); _Neon material gets the same colour as emission, _Water is meant to be set to a transparent material in Studio",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x AO",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/elfland_kit.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "snapRules": "Sockets carry name, type, position (studs, module space) and yawDeg (direction of the neighbour for horizontal sockets, 0 = +X, CCW). Two modules join when their socket types are mates (trunk-top/trunk-bottom, trunk-deck/trunk-mount, ring-end/ring-start, walk-end/walk-end facing each other, rail-mount-8/-16 with the same type, support-tip/deck-support, crown-mount/crown-base) and the world positions coincide. Vertical stacking is on an 8 stud grid. A module is placed with translate(position) x Rz(yaw).",
+  "source": "assets/source/env-elfland-banner-leaf.blend",
+  "generator": "tools/gen/elfland_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload."
+}
