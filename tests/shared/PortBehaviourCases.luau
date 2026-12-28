@@ -2225,6 +2225,143 @@ addChest(
 	end
 )
 
+-- A second loaded player with an own item record and an own chest section on the same session.
+local function joinSecond(h: any, contents: { [string]: number }): any
+	local other = h.newPlayer("Other")
+	other.Parent = h.players
+	setState(other, "Loading")
+	h.port.replace(other, contents)
+	expect(h.port.loadRest(other) ~= nil, "the second load finished")
+	setState(other, "Ready")
+	h.session.join(other)
+	return other
+end
+
+-- One request through handle with explicit ids, for a given player.
+local function handleAs(
+	h: any,
+	player: any,
+	opId: string,
+	expectedRevision: number,
+	kind: string,
+	itemId: string?,
+	quantity: number?,
+	toStage: string?
+): any
+	return h.session.handle(player, {
+		kind = kind,
+		opId = opId,
+		expectedRevision = expectedRevision,
+		itemId = itemId,
+		quantity = quantity,
+		toStage = toStage,
+	})
+end
+
+local function chestOf(h: any, player: any): string
+	local totals: { [string]: number } = {}
+	for _, entry in ipairs(h.port.stashEntries(player) or {}) do
+		totals[entry.itemId] = (totals[entry.itemId] or 0) + entry.quantity
+	end
+	return serialize(totals)
+end
+
+addChest("two players: one cannot act on or see the chest of the other", function(s: any)
+	local h = chestWorld(s, { Wood = 10 })
+	local other = joinSecond(h, { Wood = 5 })
+	expect(handleAs(h, h.player, "a1", 0, "deposit", "Wood", 4).code == "deposited", "first deposits")
+	expect(chestOf(h, h.player) == serialize({ Wood = 4 }), "first chest")
+	expect(chestOf(h, other) == serialize({}), "the other chest is empty")
+	local view = h.session.view(other)
+	expect(#view.stash == 0 and view.revision == 0 and view.stacks == 0, "nothing of the first is visible")
+	-- The other cannot take what lies in the first chest, whatever ids or revisions it names.
+	for revision = 0, 1 do
+		local result = handleAs(h, other, "b" .. revision, revision, "withdraw", "Wood", 4)
+		expect(result.ok == false, "withdraw at revision " .. revision .. ": " .. result.code)
+		expect(result.code == "insufficient-stash" or result.code == "stale-revision", result.code)
+	end
+	expect(chestOf(h, h.player) == serialize({ Wood = 4 }), "the first chest is untouched")
+	expect(qty(h, "Wood") == 6 and h.port.projection(other).Wood == 5, "inventories untouched")
+	-- And the other one's own chest works on its own.
+	expect(handleAs(h, other, "b2", 0, "deposit", "Wood", 2).code == "deposited", "other deposits")
+	expect(
+		chestOf(h, h.player) == serialize({ Wood = 4 }) and chestOf(h, other) == serialize({ Wood = 2 }),
+		"apart"
+	)
+	h.session.leave(other)
+	expect(
+		h.session.view(other) == nil and chestOf(h, h.player) == serialize({ Wood = 4 }),
+		"leaving changes nothing"
+	)
+end)
+
+addChest(
+	"two players at the same revision number do not interfere, not even through one request id",
+	function(s: any)
+		local h = chestWorld(s, { Wood = 10 })
+		local other = joinSecond(h, { Wood = 7 })
+		expect(h.session.view(h.player).revision == h.session.view(other).revision, "the same revision")
+		expect(handleAs(h, h.player, "same", 0, "deposit", "Wood", 3).code == "deposited", "first")
+		-- The same id and the same revision, but another player: an own request, not a replay.
+		expect(handleAs(h, other, "same", 0, "deposit", "Wood", 5).code == "deposited", "second")
+		expect(
+			chestOf(h, h.player) == serialize({ Wood = 3 }) and chestOf(h, other) == serialize({ Wood = 5 }),
+			"chests"
+		)
+		expect(qty(h, "Wood") == 7 and h.port.projection(other).Wood == 2, "inventories")
+		expect(
+			h.session.view(h.player).revision == 1 and h.session.view(other).revision == 1,
+			"each rose once"
+		)
+		-- A replay is a replay for its own player only.
+		expect(handleAs(h, h.player, "same", 0, "deposit", "Wood", 3).code == "replayed", "replay")
+		expect(handleAs(h, other, "same", 0, "deposit", "Wood", 3).code == "op-id-reused", "another payload")
+		expect(
+			chestOf(h, h.player) == serialize({ Wood = 3 }) and chestOf(h, other) == serialize({ Wood = 5 }),
+			"same"
+		)
+	end
+)
+
+addChest(
+	"full storage and missing materials through handle change nothing and spend no request id",
+	function(s: any)
+		local h = chestWorld(s, { Herb = 3, Stone = 3, Wood = 5 }, { capacity = 1, hideout = true })
+		expect(handleAs(h, h.player, "d1", 0, "deposit", "Herb", 1).code == "deposited", "fills the chest")
+		local all, revision = owned(h), h.store.record(h.player).revision
+		local view = serialize(h.session.view(h.player))
+		local function expectRefused(result: any, code: string)
+			expect(result.ok == false and result.code == code, code .. ": " .. result.code)
+			expect(
+				owned(h) == all and h.store.record(h.player).revision == revision,
+				code .. ": the ledger moved"
+			)
+			expect(serialize(h.session.view(h.player)) == view, code .. ": the view changed")
+		end
+		expectRefused(handleAs(h, h.player, "full", 1, "deposit", "Stone", 1), "stash-full")
+		expectRefused(handleAs(h, h.player, "more", 1, "deposit", "Herb", 5), "insufficient-inventory")
+		expectRefused(handleAs(h, h.player, "less", 1, "withdraw", "Herb", 2), "insufficient-stash")
+		expectRefused(handleAs(h, h.player, "up", 1, "upgrade"), "insufficient-material")
+		expectRefused(
+			handleAs(h, h.player, "buy", 0, "purchase", nil, nil, "campfire"),
+			"insufficient-material"
+		)
+		-- A refusal records nothing: the same ids work once the cause is gone.
+		h.port.add(h.player, "Stone", 20)
+		h.port.add(h.player, "Wood", 20)
+		h.port.add(h.player, "BanditCoin", 10)
+		expect(
+			handleAs(h, h.player, "buy", 0, "purchase", nil, nil, "campfire").code == "purchased",
+			"bought"
+		)
+		expect(
+			handleAs(h, h.player, "up", h.session.view(h.player).revision, "upgrade").code == "upgraded",
+			"upgraded"
+		)
+		expect(#lines(h.warnings, "session:") == 0, "no warning")
+	end
+)
+
 addChest("guard: the session holds no chest content; the bridge never creates chest units", function(s: any)
 	local session = s.read("src/shared/Eldoria/SettlementSession.luau")
 	for _, needle in ipairs({ "record.section.stash.instances", ".stash.overflow", "takeCost", "refund" }) do
