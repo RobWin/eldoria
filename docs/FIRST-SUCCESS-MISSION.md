@@ -13,7 +13,7 @@ With the mission off, `FirstSuccessWorld.start` returns an inert handle.
    other encounters avoid them; `close` releases them.
 2. Without waiting for figures the cart and the chest are built 30 to 36 studs from the start (the chest locked through
    `CampGuards.hold`, bound to its owner and to a finished UserId via `LootContainerService.attach`). Only then a short wait
-   for the bandit figures (at most `FIGURE_WAIT_SECONDS`); after it the closed check and the character check run again, and
+   for the bandit figures (the Robelior human kit in a dark brown outfit; at most `FIGURE_WAIT_SECONDS`); after it the closed check and the character check run again, and
    the weak bandit guard (sentry, 30 health) is made. Chest prompt texts come from `Loc` (`mission.first.chest_*`, German
    and English by the player's `LocaleId`); the reward item name and general popups are unchanged.
 3. The guard is gone when it dies, is removed, or `FirstSuccessGuardWatch` finds it a husk (check once per second, per
@@ -44,7 +44,7 @@ With the mission off, `FirstSuccessWorld.start` returns an inert handle.
   step "exit_far", the normal extraction points stay the target.
 - Extraction stays the one system of `ExpeditionWorld`/`RunController`. `bind` hands the mission the common request, the
   prompt calls it. The range check accepts the global points or `extractPoint(player)` of that player (`MissionPoint`,
-  pcall; a throw means no point), so nobody else can extract there. `ExpeditionExtractPoints` of the owner contains the
+  pcall; a throw means no point), so nobody else can extract there: the prompt ignores everyone but the owner, without a message. `ExpeditionExtractPoints` of the owner contains the
   point while the bridge stands, so the run display and the map lead there.
 - `onRunEnded(player, outcome, lots)`: only for "extracted", after the loot in this run, and only when the granted lots
   contain the `LeatherCap`, the player attribute `EldoriaMissionResult` is set (cleared at the next run start). The cap

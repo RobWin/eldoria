@@ -102,7 +102,8 @@ local bannerUp = false
 local bannerTurn = 0
 local resultUp = false
 local resultTurn = 0
-local lastStep: any = nil
+-- The step found at the start is no news: a script that runs again (respawn) shows the objective, not the banner again.
+local lastStep: any = player:GetAttribute(STEP_ATTRIBUTE)
 
 local function text(key: string, args: any?): string
 	return (Loc.format(key, args, player.LocaleId) or key)

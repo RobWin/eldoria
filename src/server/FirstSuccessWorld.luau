@@ -621,11 +621,14 @@ function FirstSuccessWorld.start(deps: any): Handle
 			z = found.position.z,
 			radius = RESERVE_EXIT_RADIUS,
 		})
-		-- The same request as every other extraction point; ExpeditionWorld refuses everyone but the owner here.
+		-- The same request as every other extraction point. Only the owner can extract here; for anyone else the prompt does
+		-- nothing, the refusal "Move into the extraction zone" would be wrong for somebody who stands on the bridge.
 		table.insert(
 			encounter.connections,
 			prompt.Triggered:Connect(function(who)
-				expedition.requestExtract(who)
+				if who == player then
+					expedition.requestExtract(who)
+				end
 			end)
 		)
 		model.Parent = folder

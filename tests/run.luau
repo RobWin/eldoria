@@ -3738,7 +3738,6 @@ local figureSubject = {
 						KitManifest = kitManifest,
 						KitManifestHumanM = humanKits.human_m.manifest,
 						KitManifestHumanF = humanKits.human_f.manifest,
-						KitManifestBandit = banditManifest,
 						KitManifestRobeliorHumanM = robeliorBase,
 						KitManifestRobeliorHumanMKnight = robeliorKnight,
 						KitRules = kitRules,
@@ -3750,7 +3749,6 @@ local figureSubject = {
 							or module == kitManifest
 							or module == humanKits.human_m.manifest
 							or module == humanKits.human_f.manifest
-							or module == banditManifest
 							or module == robeliorBase
 							or module == robeliorKnight
 							or module == kitRules,

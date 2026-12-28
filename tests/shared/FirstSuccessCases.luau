@@ -1089,7 +1089,8 @@ local cases: { Case } = {
 			local world = s.read("src/server/FirstSuccessWorld.luau")
 			for _, needle in
 				{
-					"expedition.requestExtract(who)",
+					-- Anyone but the owner is ignored: no "Move into the extraction zone" on the bridge itself.
+					"if who == player then\n\t\t\t\t\texpedition.requestExtract(who)",
 					"FirstSuccessPlacement.exit(origin, heading, probes(), avoid())",
 					"radius = RESERVE_EXIT_RADIUS",
 					"model.Parent = folder",
@@ -1110,6 +1111,11 @@ local cases: { Case } = {
 				"client"
 			)
 			check(not has(client, "FireServer"), "the client sends nothing")
+			check(
+				has(client, "local lastStep: any = player:GetAttribute(STEP_ATTRIBUTE)")
+					and has(client, "if afterLoot and lastStep ~= step then"),
+				"a script that runs again does not replay the success banner"
+			)
 			check(s.config.LIVE_ENABLED == false, "live stays off")
 		end,
 	},
