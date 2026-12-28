@@ -214,6 +214,9 @@ end
 -- queued = server messages already waiting for the InventoryCommand remote: the remote exists from the start and its
 -- OnClientEvent:Connect delivers them synchronously (like the engine does for events queued during a yield).
 -- bare = true: the client has no race art module (UiRaceSkin), as for a client where it failed to load.
+-- Set by a case that needs the grid to build its equipment panel sibling (off by default: it adds listeners).
+local equipSibling = false
+
 local function newWorld(s: any, pause: boolean?, queued: { any }?, bare: boolean?): any
 	-- loaded: IsLoaded of every new ImageLabel; set it to false before building for images still on their way.
 	local w: any = { records = {}, listeners = {}, warnings = {}, sent = {}, fail = false, loaded = true }
@@ -468,6 +471,9 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?, bare: boolean
 	end
 	clientModules.WeaponConditionClient = w.client
 	clientModules.EldoriaLootPanel = w.run(LOOT)
+	if equipSibling then
+		clientModules.EldoriaEquipmentPanel = w.run(EQUIPMENT)
+	end
 	-- Lets the waiting condition load go on.
 	function w.arrive()
 		pause = false
@@ -724,6 +730,52 @@ local cases: { Case } = {
 			eq(gridPanel.Position.X.Offset, 16, "desktop: grid stays")
 			eq(gridPanel.ZIndex, 1, "desktop: grid ZIndex restored")
 			eq(w.gui.DisplayOrder, 3, "desktop: DisplayOrder untouched")
+		end,
+	},
+	{
+		name = "small screens: equipment panel fitted beside the grid via setVisible, restored on desktop",
+		run = function(s)
+			equipSibling = true
+			local w = newLoot(s)
+			equipSibling = false
+			w.gui.AbsoluteSize = { X = 801, Y = 355 }
+			w.snapshot({ { LEGACY } })
+			w.grid.setVisible(true)
+			local gridPanel = w.gui.InventoryGridPanel
+			local equip = w.gui.EquipmentPanel
+			local scale = equip:FindFirstChildOfClass("UIScale")
+			eq(scale ~= nil, true, "equipment panel has a UIScale on a small screen")
+			eq(scale.Scale > 0 and scale.Scale < 1, true, "scale in (0, 1)")
+			eq(equip.ZIndex, 10, "equipment above the sibling buttons")
+			local fullW, fullH = equip.Size.X.Offset, equip.Size.Y.Offset
+			eq(equip.Position.X.Offset, 16 + gridPanel.Size.X.Offset + 12, "right of the grid by the gap")
+			local x, y = equip.Position.X.Offset, equip.Position.Y.Offset
+			local drawnW, drawnH = fullW * scale.Scale, fullH * scale.Scale
+			eq(x >= 0 and y >= 0 and x + drawnW <= 801 and y + drawnH <= 355, true, "inside the view")
+			eq(drawnW < fullW and drawnH < fullH, true, "drawn smaller than the layout size")
+			-- Desktop: no UIScale, ZIndex back to the base.
+			w.gui.AbsoluteSize = { X = 1280, Y = 720 }
+			w.gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			eq(equip:FindFirstChildOfClass("UIScale"), nil, "no UIScale on desktop")
+			eq(equip.ZIndex, 1, "ZIndex back to base")
+			eq(equip.Position.X.Offset, 16 + gridPanel.Size.X.Offset + 12, "desktop: still beside the grid")
+		end,
+	},
+	{
+		name = "small screens: settlement window refits when its own gui is resized",
+		run = function(s)
+			local w = newWorld(s)
+			w.run(SETTLEMENT)
+			local gui = w.playerGui.EldoriaSettlement
+			local scale = gui.SettlementPanel:FindFirstChildOfClass("UIScale")
+			eq(scale ~= nil, true, "settlement panel has a UIScale")
+			gui.AbsoluteSize = { X = 801, Y = 355 }
+			gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			local small = scale.Scale
+			eq(small < 0.6 and small >= 0.4, true, "scaled down for the small screen")
+			gui.AbsoluteSize = { X = 1920, Y = 1080 }
+			gui:GetPropertyChangedSignal("AbsoluteSize").fire()
+			eq(scale.Scale, 1, "back to full size")
 		end,
 	},
 	{
