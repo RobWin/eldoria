@@ -41,7 +41,7 @@ SHEET_VIEW = {"bed": (-38, 19, 85), "table": (-20, 17, 85), "chair": (25, 14, 85
               "barrel": (-8, 13, 85), "market-stall": (-38, 8, 85), "well": (-24, 9, 85),
               "handcart": (-31, 26, 85), "street-lantern": (-36, 6, 85), "crate-stack": (-32, 15, 85), "goods-crate": (-32, 18, 85), "grain-sack": (0, 20, 85),
               "shelf": (-20, 10, 85), "bookcase": (-20, 10, 85), "barrel-rack": (-20, 12, 85), "bench": (-25, 20, 85), "oven": (-20, 12, 85), "workbench": (-20, 14, 85), "tool-set": (-10, 10, 85), "bucket": (-10, 15, 85),
-              "signpost": (0, 6, 85), "shop-sign": (0, 4, 85), "notice-board": (-6, 8, 85), "hay-bales": (-20, 22, 85)}
+              "signpost": (0, 6, 85), "shop-sign": (0, 4, 85), "notice-board": (-6, 8, 85), "hay-bales": (-35, 14, 85)}
 STD_VIEWS = {"front": (0, 12, 50), "side": (90, 12, 50), "rear": (180, 12, 50), "threequarter": (-38, 24, 50)}
 
 

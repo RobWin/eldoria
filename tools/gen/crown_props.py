@@ -54,7 +54,7 @@ DESC = {
     "signpost": "Crown signpost: thick square post with a rounded top, an upper arrow board pointing sideways and a shorter lower board with rounded ends, both in light warm wood with iron nail heads",
     "shop-sign": "Crown shop sign: free-standing frame of two warm-wood posts with a top crossbar and foot cross pieces, a dark sign board hanging from two iron straps and a relief beer mug with cream foam and a handle on it",
     "notice-board": "Crown notice board: two thick posts carrying a brown board with a gable top under a log-like roof with rounded ends, a bottom ledge, inner rails and eight cream notes pinned at slight angles (decoration, no quest function)",
-    "hay-bales": "Crown hay bales: pyramid of twelve rounded orange-gold straw bales (three, two and one wide, two deep) with lighter tops and two darker twine bands on each",
+    "hay-bales": "Crown hay bales: four squarish bright yellow straw bales in two layers (two large ones below, two smaller ones on top) with soft corners and the bindings as shallow grooves in the same hue",
     "bench": "Crown bench: long warm-wood bench with a thick light top slab, four stubby square legs set in from the ends, a cross brace at each end and a dark stretcher between the ends",
 }
 

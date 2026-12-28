@@ -866,28 +866,41 @@ def make_notice_board():
                      note="two Box posts and one Box for the board and notes (5.0 x 0.4 x 3.6); the roof logs are not boxed; decoration only, no quest function")
 
 
+def soft_block(p, lo, hi, cell, r, tint=(1, 1, 1), top=None):
+    """Box lo..hi with rounded edges and corners: 3 x 3 quads per side whose outer rows lie on a radius r (108 triangles)."""
+    inner = [(a + r, b - r) for a, b in zip(lo, hi)]
+    for k in range(3):
+        u, v = [j for j in range(3) if j != k]
+        for s in (-1, 1):
+            def pt(i, j):
+                d, q = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
+                d[k], d[u], d[v] = s, (-1, 0, 0, 1)[i], (-1, 0, 0, 1)[j]
+                q[k], q[u], q[v] = inner[k][s > 0], inner[u][i > 1], inner[v][j > 1]
+                return V(q) + V(d).normalized() * r
+            for i in range(3):
+                for j in range(3):
+                    n = [0.0, 0.0, 0.0]
+                    n[k], n[u], n[v] = s, (i - 1) * 0.5, (j - 1) * 0.5
+                    p.poly([pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)], top if top and k == 2 and s > 0 else cell, V(n), tint)
+
+
 def make_hay_bales():
-    """5.7 x 3.8 x 4.55 studs: a pyramid of twelve straw bales (three rows high: 3, 2 and 1 bales wide, two bales deep), rounded blocks with two twine bands each."""
+    """5.7 x 3.6 x 3.4 studs: two layers of squarish bright yellow bales, two large ones below and two smaller ones on top; the bindings are shallow grooves in the same hue."""
     p = CP("hay-bales", seed=74)
     rng = random.Random(11)
-    bw, bd, bh = 1.9, 1.9, 1.5
-    for layer, n in enumerate((3, 2, 1)):
-        for ix in range(n):
-            for iy in (0, 1):
-                x0 = (ix - n / 2) * bw
-                y0 = (iy - 1) * bd
-                z0 = layer * bh
-                t = jit(rng, 0.86, 1.07)
-                cell = rng.choice(("cp straw", "cp straw", "cp straw light", "cp straw dark"))
-                bb(p, x0 + 0.02, x0 + bw - 0.02, y0 + 0.02, y0 + bd - 0.02, z0, z0 + bh, cell, 0.3, t, top="cp straw light")
-                lo_ = 0.03 if layer == 0 else 0.0                                                                          # the bands must not sink below the floor
-                hy, hz, cc = bd / 2 - 0.02 + 0.03, bh / 2 + 0.03 - lo_ / 2, 0.33
-                oct_ = [(-hy + cc, -hz), (hy - cc, -hz), (hy, -hz + cc), (hy, hz - cc), (hy - cc, hz), (-hy + cc, hz), (-hy, hz - cc), (-hy, -hz + cc)]
-                for bx in (0.5, 1.4):                                                                                      # twine bands wrap the bale (octagon sections extruded along x)
-                    with p.at(Tr(x0 + bx, 0, 0) @ Rz(90)):
-                        p.extrude([(y0 + bd / 2 + u, z0 + bh / 2 + lo_ / 2 + v) for u, v in oct_], -0.06, 0.06, "cp twine", (1, 1, 1))
-    return [p], dict(col=[("row-1", (5.7, 3.8, 1.5), (0, 0, 0.75)), ("row-2", (3.8, 3.8, 1.5), (0, 0, 2.25)), ("row-3", (1.9, 3.8, 1.5), (0, 0, 3.75))],
-                     note="three Box proxies, one per row of the pyramid (5.7 x 3.8, 3.8 x 3.8 and 1.9 x 3.8 studs, 1.5 high each)")
+    gap, sink = 0.1, 0.13                                                                       # groove width at its bottom, groove depth
+    # x0, x1, y0, y1, z0, z1, parts in x, parts in y (a groove runs around the bale between two parts)
+    for x0, x1, y0, y1, z0, z1, nx, ny in ((-2.85, 0.01, -1.8, 1.74, 0.0, 1.7, 2, 2), (-0.01, 2.85, -1.72, 1.8, 0.0, 1.68, 2, 2),
+                                           (-1.5, 0.21, -1.3, 1.45, 1.67, 3.35, 1, 2), (0.19, 1.9, -1.2, 1.55, 1.67, 3.4, 1, 2)):
+        t = jit(rng, 0.98, 1.0)
+        bb(p, x0 + sink, x1 - sink, y0 + sink, y1 - sink, z0 + sink, z1 - sink, "cp straw dark", 0.1, t)                     # core: only its strips in the grooves are visible
+        wx, wy = (x1 - x0 - gap * (nx - 1)) / nx, (y1 - y0 - gap * (ny - 1)) / ny
+        for i in range(nx):
+            for j in range(ny):
+                a, b = x0 + i * (wx + gap), y0 + j * (wy + gap)
+                soft_block(p, (a, b, z0), (a + wx, b + wy, z1), "cp straw", 0.2, t, top="cp straw light")
+    return [p], dict(col=[("lower-layer", (5.7, 3.6, 1.7), (0, 0, 0.85)), ("upper-layer", (3.4, 2.85, 1.7), (0.2, 0.125, 2.55))],
+                     note="two Box proxies, one per layer (lower 5.7 x 3.6, upper 3.4 x 2.85 studs, 1.7 high each); the grooves and rounded corners are filled")
 
 
 BUILDERS = {"bed": make_bed, "table": make_table, "chair": make_chair, "fireplace": make_fireplace, "barrel": make_barrel,

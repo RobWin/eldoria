@@ -91,7 +91,9 @@ Added 2026-12-28 from single drawings of the row "Stadt-Dekoration & Kleinteile"
 | `env-crown-prop-signpost` | Wegweiser (Schild) | board side, arrow pointing to +X | 3.9 x 0.87 x 6.4 | 3.9 x 0.87 x 6.4 | 288 | Box post, Box boards |
 | `env-crown-prop-shop-sign` | Ladenschild (Variante) | sign side with the relief beer mug | 5 x 0.8 x 5.3 | 5.0 x 0.804 x 5.3 | 1072 | 2 Box posts, Box board |
 | `env-crown-prop-notice-board` | Anschlagtafel (Quest) | board side with the eight notes | 6.3 x 0.9 x 5 | 6.138 x 0.9 x 4.962 | 1280 | 2 Box posts, Box board |
-| `env-crown-prop-hay-bales` | Heuballen | pyramid front with the twine bands | 5.7 x 3.8 x 4.55 | 5.66 x 3.82 x 4.53 | 1200 | 3 Box (one per row) |
+| `env-crown-prop-hay-bales` | Heuballen | long side of the two-layer stack, two large bales below and two smaller ones on top | 5.7 x 3.6 x 3.4 | 5.7 x 3.6 x 3.4 | 1472 | 2 Box (one per layer) |
+
+Reshaped 2026-12-28 (building agent): the hay bales follow the sheet drawing now (two layers of bright yellow blocks, bindings as grooves in the same hue) instead of a pyramid with twine bands. I opened the front, side, rear and three-quarter render and the compare image after the last geometry change. No second human review; remaining differences to the sheet are in the sidecar notes.
 
 Overlap with older assets. Nothing is removed or replaced; the older ones stay valid until the owner decides:
 
@@ -99,7 +101,7 @@ Overlap with older assets. Nothing is removed or replaced; the older ones stay v
 | --- | --- | --- |
 | signpost | `ENV-109` (Greenvale signpost with three arms, 6.8 x 5.7 x 10.1) | larger Greenvale kit piece with three arms; the new one is a small two-board post in the Crown style |
 | shop-sign | `env-townkit-sign-hanging` (hanging tavern sign on an oak bracket, wall plane at y = 0) | that one is wall-mounted on a bracket; the new one is a free-standing frame with a relief mug |
-| hay-bales | `env-woodhouse-hay-bale` (3.7 x 2.2 x 2.0) and `env-woodhouse-hay-bales` (five bales with loose straw) | poor-farm kit, textured, other proportions; the new one is a compact toy-style pyramid of twelve rounded bales |
+| hay-bales | `env-woodhouse-hay-bale` (3.7 x 2.2 x 2.0) and `env-woodhouse-hay-bales` (five bales with loose straw) | poor-farm kit, textured, other proportions; the new one is a compact toy-style stack of four bright yellow bales in two layers |
 
 ## Placement (Vier Reiche draft)
 

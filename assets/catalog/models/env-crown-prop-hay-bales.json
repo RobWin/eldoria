@@ -1,6 +1,6 @@
 {
   "id": "env-crown-prop-hay-bales",
-  "summary": "Crown hay bales: pyramid of twelve rounded orange-gold straw bales (three, two and one wide, two deep) with lighter tops and two darker twine bands on each.",
+  "summary": "Crown hay bales: four squarish bright yellow straw bales in two layers (two large ones below, two smaller ones on top) with soft corners and the bindings as shallow grooves in the same hue.",
   "category": "prop",
   "realms": [
     "human"
@@ -29,5 +29,5 @@
       "per100x100": 2
     }
   },
-  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-hay-bales.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened. Differs from the sheet: the bales are chamfered octagonal blocks in several orange-gold tones with dark twine bands (more prominent than drawn) and no fuzzy straw surface; the pyramid is 3-2-1 wide and two deep, the sheet shows a looser heap; narrow gaps between the bales show dark in the side view."
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-hay-bales.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Reshaped 2026-12-28 to follow the sheet drawing (before: a pyramid of twelve small bales with dark twine bands). Review 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the last geometry change. Differs from the sheet: flat colour without the painted straw texture and orange shading, more even and slightly duller yellow in the neutral render light, facetted rounded edges, regular blocks; the sides hidden in the drawing are assumed; the grooves look brown in the shade."
 }
