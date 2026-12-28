@@ -1,11 +1,11 @@
 # Crown props (env-crown-prop-*)
 
-Twenty toy-style props (twelve village and interior props, uploaded and placed, plus eight interior props built only) for the Crown (human) realm, built from code in the flat-colour style of the Crown townhouse (docs/CROWN-KIT.md): no texture,
+Twenty-four toy-style props (twelve village and interior props, uploaded and placed, plus twelve props built only: eight interior and four village props) for the Crown (human) realm, built from code in the flat-colour style of the Crown townhouse (docs/CROWN-KIT.md): no texture,
 colour = vertex attribute `Col` (COLOR_0), material "Crown | flat colour". Style reference is the owner's private design sheet (rows "Markt & Handel", "Dekoration & Innenausstattung",
 "Stadt-Dekoration & Kleinteile"); nothing of it is copied, traced or stored in the repository.
 
 These are intended replacements for the older `env-furniture-human-*`, `env-surprise-hum-*` (cottage bed, table, hearth, old well) and town kit (`env-townkit-*`) items once the owner approves.
-Nothing is removed or changed in those; the new ids sit beside them. There are three groups with different status (the eight interior props are described in "The eight interior props (built only)"):
+Nothing is removed or changed in those; the new ids sit beside them. There are three groups with different status (the eight interior props are described in "The eight interior props (built only)", the four village props in "The four village props (built only)"):
 
 - **Added later** (2026-12-27): handcart, street-lantern, crate-stack, goods-crate, grain-sack. Uploaded 2026-12-27 (moderation Approved) and placed in the Vier Reiche draft v141, not published; checked on screenshots only, no walk test. See "The five later props" below.
 - **First seven**: bed, table, chair, fireplace, barrel, market-stall, well, placed in draft v137 (fireplace changed in v141, see Placement). The rest of this paragraph is about these seven.
@@ -13,7 +13,7 @@ Nothing is removed or changed in those; the new ids sit beside them. There are t
 Status of the seven: uploaded 2026-12-27 by the owner account 12232298137 (all moderation Approved; Model ids in assets/catalog/roblox-model-ids-crown.md and the sidecars), then placed the same day in the Vier Reiche draft (see Placement), not published. In Studio the sizes match the specs, the meshes import grey and unanchored (set MeshPart.Color white, anchor; fire-glow Neon) and the front faces -Z. The uploaded assets contain no collision (the collision GLBs were not uploaded); an earlier walk test with hand-built stand-in parts (not stored in the repo), in a blank local test place only, stopped the character at fireplace, barrel and well and let it climb onto bed, table and chair. In the draft the collision is hand-set invisible stand-in Parts; the spec collision proxies themselves are untested. No walk test in Vier Reiche. No approval of the design is recorded. A rebuild with changed geometry needs a new upload.
 
 ```
-blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_props.py -- --replace --only handcart,grain-sack      # always name the props: without --only all twenty .blend files and specs are rewritten
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_props.py -- --replace --only handcart,grain-sack      # always name the props: without --only all twenty-four .blend files and specs are rewritten
 node tools/assets.mjs prepare env-crown-prop-<name>          # GLB with COLOR_0 (its own renders are plain white: the colour lives in Col)
 node tools/scrub-blend-paths.mjs                             # after saving .blend files
 py -I tools/gen/crown_props_defs.py --check                  # fireplace fits the townhouse main room
@@ -22,7 +22,7 @@ blender --background --factory-startup --python-exit-code 1 --python tools/gen/c
 node --test tests/crown-props.test.mjs
 ```
 
-Files: `crown_props.py` (build, spec and sidecar), `crown_props_items.py` (the twenty builders), `crown_props_pal.py` (palette, registers the `cp ` keys in `crown_kit_geo.LIN` and `EG.CELL` at import), `crown_props_geo.py`
+Files: `crown_props.py` (build, spec and sidecar), `crown_props_items.py` (the twenty-four builders), `crown_props_pal.py` (palette, registers the `cp ` keys in `crown_kit_geo.LIN` and `EG.CELL` at import), `crown_props_geo.py`
 (chamfered box `bb`, revolve `rev`, cloth sheet `cloth`), `crown_props_defs.py` (item table, plan fit, bpy-free), `crown_props_preview.py`. `crown_kit*.py` are only imported, never edited.
 
 Pivot: middle of the footprint on the floor (lowest point z = 0), front = -Y (glTF +Z); what the front shows is in the spec (`FRONT` for the seven, `FRONTS` for the five, in `crown_props_defs.py`). Specs: `assets/specs/<id>.json` (pivot, front, collision proxies and note); sidecars `assets/catalog/models/<id>.json`.
@@ -39,7 +39,7 @@ Pivot: middle of the footprint on the floor (lowest point z = 0), front = -Y (gl
 
 The targets and the 8 percent tolerance are asserted by the test. The targets are the original brief adjusted to the design sheet on 2026-12-27 (fireplace 8.4 x 4 x 7.2, wide and low, market stall height 7.8 for the lower canopy, well ring diameter about 0.9 of its height, table 6 x 4 x 2.8, chair 2.4 x 2.4 x 4.1, barrel 2.8 x 2.8 x 3.1); the barrel's bulge reaches radius 1.40, so the hoops stay inside it.
 
-Fireplace in the townhouse: footprint x -0.7..7.7, y 12..16 against the back wall (where the old hearth stands), top z 7.7 below the ceiling beams (14.2); checked by `crown_props_defs.py --check` (which also compares the status and front strings of all twenty specs with `crown_props_defs.py`, the single source for `MODEL_IDS`, `approval()`, `review_status()`, `front()` and `studio_status()`; a prop is in the uploaded group exactly when it has an entry in `MODEL_IDS`).
+Fireplace in the townhouse: footprint x -0.7..7.7, y 12..16 against the back wall (where the old hearth stands), top z 7.7 below the ceiling beams (14.2); checked by `crown_props_defs.py --check` (which also compares the status and front strings of all twenty-four specs with `crown_props_defs.py`, the single source for `MODEL_IDS`, `approval()`, `review_status()`, `front()` and `studio_status()`; a prop is in the uploaded group exactly when it has an entry in `MODEL_IDS`).
 
 ## The five later props
 
@@ -67,7 +67,7 @@ Overlap with older assets. Nothing is removed or replaced; the older ones stay v
 
 ## The eight interior props (built only)
 
-Added 2026-12-27 from single drawings of the row "Dekoration & Innenausstattung" (shelf, bookcase, barrel rack) and "Dekoration" (bench). Built only: not uploaded, not placed, never opened in Studio, no Roblox ids; their specs and sidecars say so and the test asserts it. Sizes in studs, front -Y.
+Added 2026-12-27 and 2026-12-28 from single drawings of the rows "Dekoration & Innenausstattung" (shelf, bookcase, barrel rack, bench, oven) and "Stadt-Dekoration & Kleinteile" (workbench, tool set, bucket). Built only: not uploaded, not placed, never opened in Studio, no Roblox ids; their specs and sidecars say so and the test asserts it. Sizes in studs, front -Y.
 
 | Id | Sheet drawing | Front (-Y) | Target w x d x h (studs) | Built w x d x h | Triangles | Collision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -82,9 +82,30 @@ Added 2026-12-27 from single drawings of the row "Dekoration & Innenausstattung"
 
 Refined 2026-12-28 (building agent): oven (embers with depth in the lower alcove, in the vertex-coloured mesh `fire`, instead of a flat yellow plane in `fire-glow`), workbench (anvil with tapered horn, heel, waist and dark splayed foot) and tool set (rounded D-grip and U-grip, steel sockets, no black patches). I opened the front, side, rear and three-quarter render and the compare image of each after the last geometry change. No second human review; remaining differences to the sheet are in the sidecar notes.
 
+## The four village props (built only)
+
+Added 2026-12-28 from single drawings of the row "Stadt-Dekoration & Kleinteile". Built only: not uploaded, not placed, never opened in Studio, no Roblox ids; decoration only (the notice board has no quest function although the sheet labels it "Quest"). The shop sign ("Ladenschild (Variante)") is drawn free-standing on two posts, not wall-bracketed, so it was built. Sizes in studs, front -Y, pivot in the middle of the footprint on the floor.
+
+| Id | Sheet drawing | Front (-Y) | Target w x d x h (studs) | Built w x d x h | Triangles | Collision |
+| --- | --- | --- | --- | --- | --- | --- |
+| `env-crown-prop-signpost` | Wegweiser (Schild) | board side, arrow pointing to +X | 3.9 x 0.87 x 6.4 | 3.9 x 0.87 x 6.4 | 288 | Box post, Box boards |
+| `env-crown-prop-shop-sign` | Ladenschild (Variante) | sign side with the relief beer mug | 5 x 0.8 x 5.3 | 5.0 x 0.804 x 5.3 | 1072 | 2 Box posts, Box board |
+| `env-crown-prop-notice-board` | Anschlagtafel (Quest) | board side with the eight notes | 6.3 x 0.9 x 5 | 6.138 x 0.9 x 4.962 | 1280 | 2 Box posts, Box board |
+| `env-crown-prop-hay-bales` | Heuballen | long side of the two-layer stack, two large bales below and two smaller ones on top | 5.7 x 3.6 x 3.4 | 5.7 x 3.6 x 3.4 | 1472 | 2 Box (one per layer) |
+
+Reshaped 2026-12-28 (building agent): the hay bales follow the sheet drawing now (two layers of bright yellow blocks, bindings as grooves in the same hue) instead of a pyramid with twine bands. I opened the front, side, rear and three-quarter render and the compare image after the last geometry change. No second human review; remaining differences to the sheet are in the sidecar notes.
+
+Overlap with older assets. Nothing is removed or replaced; the older ones stay valid until the owner decides:
+
+| New | Older asset | Difference |
+| --- | --- | --- |
+| signpost | `ENV-109` (Greenvale signpost with three arms, 6.8 x 5.7 x 10.1) | larger Greenvale kit piece with three arms; the new one is a small two-board post in the Crown style |
+| shop-sign | `env-townkit-sign-hanging` (hanging tavern sign on an oak bracket, wall plane at y = 0) | that one is wall-mounted on a bracket; the new one is a free-standing frame with a relief mug |
+| hay-bales | `env-woodhouse-hay-bale` (3.7 x 2.2 x 2.0) and `env-woodhouse-hay-bales` (five bales with loose straw) | poor-farm kit, textured, other proportions; the new one is a compact toy-style stack of four bright yellow bales in two layers |
+
 ## Placement (Vier Reiche draft)
 
-All twelve uploaded props are placed, none is published; the eight interior props (shelf, bookcase, barrel rack, bench, oven, workbench, tool set, bucket) are built only and not placed. The first seven in draft v137, the five later ones in draft v141 (below).
+All twelve uploaded props are placed, none is published; the twelve built-only props (shelf, bookcase, barrel rack, bench, oven, workbench, tool set, bucket, signpost, shop sign, notice board, hay bales) are not placed. The first seven in draft v137, the five later ones in draft v141 (below).
 
 Placed 2026-12-27 in the place "Vier Reiche" 76842038277632, draft version 137, not published: village Muehlfurt, models p067..p073 in `village_muehlfurt.Props`. Positions are Studio coordinates relative to the pivot of the town house `b32_env-crown-townhouse` (door side +Z). This frame differs from the Blender plan frame above (+y = north): z = -plan_y.
 

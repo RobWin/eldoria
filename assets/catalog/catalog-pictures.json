@@ -686,5 +686,69 @@
    ],
    "caption": "Crownguard-Menschen, Eimer (Beispiel)"
   }
+ },
+ "env-crown-prop-signpost": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    490,
+    855,
+    550,
+    928
+   ],
+   "caption": "Crownguard-Menschen, Wegweiser (Schild) (Beispiel)"
+  }
+ },
+ "env-crown-prop-shop-sign": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    576,
+    862,
+    646,
+    928
+   ],
+   "caption": "Crownguard-Menschen, Ladenschild (Variante) (Beispiel)"
+  }
+ },
+ "env-crown-prop-notice-board": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    670,
+    855,
+    752,
+    927
+   ],
+   "caption": "Crownguard-Menschen, Anschlagtafel (Quest) (Beispiel)"
+  }
+ },
+ "env-crown-prop-hay-bales": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1005,
+    872,
+    1080,
+    930
+   ],
+   "caption": "Crownguard-Menschen, Heuballen (Beispiel)"
+  }
  }
 }
