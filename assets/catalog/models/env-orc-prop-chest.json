@@ -1,0 +1,34 @@
+{
+  "id": "env-orc-prop-chest",
+  "summary": "Orc chest: dark timber crate with raised boards, corner posts, a diagonal brace on each side, bone grips in iron brackets, iron corner caps and straps, and a separate arched stave lid with iron straps, a hasp tab and a small skull; the open box shows brass nuggets, a red cloth and a bone die.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "bone",
+    "chest",
+    "container",
+    "interior",
+    "iron",
+    "lid",
+    "loot",
+    "openable",
+    "orc",
+    "prop",
+    "searchable",
+    "storage",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors, back to a wall (lid opens up and a little backwards)",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2.5,
+    "goesWith": [
+      "env-orc-prop-barrel",
+      "env-orc-prop-supply-shelf"
+    ]
+  },
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-orc-prop-chest.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Loot container, openable (lid). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+}
