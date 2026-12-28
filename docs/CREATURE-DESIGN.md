@@ -19,7 +19,7 @@ Status: unit tests only; the rigs, their animation, the weapon grip, the death p
 Part-rigged creatures (model attribute `RigStyle = "Parts"`, e.g. the Goblin) are animated on each client by `src/client/EldoriaCreatureAnim.client.luau` using the pure sampler `src/shared/Eldoria/CreaturePose.luau`. The script writes `Motor6D.Transform` locally, because Transform does not replicate; the server only replicates positions, health and attributes.
 
 - Walk and idle derive from the root position delta (XZ), not from AssemblyLinearVelocity.
-- AttackStamp contract: the server sets the model attribute `AttackStamp` to `workspace:GetServerTimeNow()` on each `mob:windup` hook, i.e. when the attack wind-up starts, not at impact (`Port.startCombat` in `EldoriaSurvivorCorePort.luau`, gated on `RigStyle = "Parts"` or `RigStyle = "Body"`). For `Parts` models clients play a swing of `max(0.45, AttackWindup + 0.42)` seconds from that stamp (0.45 s without an `AttackWindup` attribute), so the swing does not end before the hit lands. It is presentation only; damage stays server-authoritative.
+- AttackStamp contract: the server sets the model attribute `AttackStamp` to `workspace:GetServerTimeNow()` on each `mob:windup` hook, i.e. when the attack wind-up starts, not at impact (`Port.startCombat` in `EldoriaSurvivorCorePort.luau`, gated on `RigStyle = "Parts"` or `RigStyle = "Body"`). For `Parts` models clients play a swing from that stamp that does not end before the hit lands: known moves on bipeds last `AttackWindup + 0.42` seconds; quads and unknown moves use `CreaturePose.AttackDuration` (for bipeds `max(0.45, AttackWindup + 0.42)`, 0.45 s without an `AttackWindup` attribute). It is presentation only; damage stays server-authoritative.
 - Joint-name contract: the model must contain Motor6Ds named as in `CreaturePose.Joints` (Root, Neck, Shoulder_L/R, Hip_L/R, Waist, Elbow_L/R, Knee_L/R, Wrist_R, Forearm_L). Missing joints are skipped silently.
 - Creatures farther than 150 studs from the camera are not animated; dead creatures are reset to the rest pose.
 
@@ -66,12 +66,32 @@ The strike pose is held for 0.12 s, then the arm returns to rest in 0.30 s. `Eld
 
 Tested offline only (joint math on the real factory and attachment code). **Not verified in Studio:** the look (including the FireImp swing and the weapons on the two giants), and the ground and body clearance of the long weapons (spears, prototype sword, maul). The enemy prototype sword scales to its row length (the player's stays 5.1 studs); this is by calculation only.
 
+## Looks of the moves
+
+`Mobs` sets the model attribute `AttackMove` (`strike`, `quick`, `heavy`, `sweep`, `charge`) with every wind-up, before the hook that sets `AttackStamp`. A feint is published as `strike`, the fake and the real blow after it, so no client can tell. The client reads `AttackMove` and `AttackWindup` once, when the stamp changes.
+
+`src/shared/Eldoria/CreatureMoves.luau` (pure) holds three key frames per move: drawn back at 60 % of the wind-up, hit at its end, follow-through 0.12 s later; then 0.30 s back to rest.
+
+| Move | Look |
+| --- | --- |
+| strike | Cut from above (`Body` rigs: the cue above, unchanged) |
+| quick | Stab from the hip with a turn of the body, short draw |
+| heavy | Leans back, weapon high (`Parts`: both arms), then down with the whole body |
+| sweep | Turns far to the right and swings level to the left |
+| charge | Head down, body far forward (`Parts`: both arms in front) |
+
+- `Parts` bipeds get joint angles over the walk pose. `Body` rigs get an offset added to `CreatureCue` and a changed weapon arm, which also turns sideways in a sweep.
+- `Parts` quads, unknown moves and a missing attribute keep the one old swing.
+- A blow may begin while the last one still swings out (0.35 s after the hit, the swing lasts 0.42 s). The client blends from what it showed over 0.12 s.
+
+Tested offline only. **Not verified in Studio:** the look of every move, the sign and size of the joint angles on the real models, and weapons passing through body or ground.
+
 ## Attack wind-up
 
 Every enemy attack has a short wind-up before damage resolves. A hostile enemy chooses between several blows, each with its own wind-up, reach, damage factor and recovery (`src/server/EnemyMoves.luau`, [ENEMY-AI.md](ENEMY-AI.md)); the values below are those of its ordinary blow. Values live in `src/shared/Eldoria/EnemyAttackProfiles.luau`; `Port.adoptEnemy` passes `EnemyAttackProfiles.Get(template)` to `Adapter.mobAttributes`, which sets the model attributes `AttackWindup`, `AttackReach` and `AttackArchetype` before `Mobs.adopt`.
 
 - Server flow (`src/shared/SurvivorCore/systems/Mobs.luau`): on attack the mob faces the target, fires the hook `mob:windup` `{ instance, mobType, player, windup, position }` and holds position (no movement, no second attack). After `AttackWindup` seconds (`task.delay` plus a token) the pure rule `src/shared/SurvivorCore/systems/AttackWindup.luau` decides: `land` if mob and target are alive and the target is within `attackRange + AttackReach` studs, which applies damage and fires `mob:attack`; otherwise `mob:whiff` `{ instance, mobType, player, position }`. Mob death or removal cancels a pending wind-up. Mobs without `AttackWindup` attack instantly as before.
-- Attributes: `AttackStamp` (set at `mob:windup`, see above), `AttackWindup` (seconds, set again for every blow), `AttackReach` (studs), `AttackArchetype` (presentation family).
+- Attributes: `AttackStamp` (set at `mob:windup`, see above), `AttackMove` (see above), `AttackWindup` (seconds, set again for every blow), `AttackReach` (studs), `AttackArchetype` (presentation family).
 
 | Archetype | Types | Wind-up (s) | Recover (s) | Reach (studs beyond range 5) |
 | --- | --- | --- | --- | --- |
