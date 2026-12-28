@@ -387,6 +387,11 @@ local approach = action({
 	end,
 })
 
+-- Where a blow comes from. Only in the directional prototype: otherwise nil, and no chance is used up.
+local function chooseDirection(agent: any, move: any): string?
+	return if agent.directional then EnemyMoves.directionOf(move, agent.random()) else nil
+end
+
 local windUp = action({
 	enter = function(agent)
 		local move = agent.move
@@ -396,7 +401,7 @@ local windUp = action({
 		agent.stand()
 		agent.look(agent.aim)
 		if move.feint then
-			agent.feint(move)
+			agent.feint(move, chooseDirection(agent, move)) -- the real blow chooses again
 			agent.windUpEnds = agent.now + move.feint
 		elseif move.tell then
 			agent.say("charge")
@@ -451,7 +456,7 @@ end
 
 -- Every blow of a turn begins here. False when it cannot strike now.
 local function begin(agent: any, move: any): boolean
-	if not agent.strike(move) then
+	if not agent.strike(move, chooseDirection(agent, move)) then
 		return false
 	end
 	agent.turnBlows += 1

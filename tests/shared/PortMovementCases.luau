@@ -1633,7 +1633,7 @@ local cases: { Case } = {
 				end
 				expect(
 					h.strike(5, nil) == 5 and h.hit(s, player, 5, 0) == 5,
-					"no direction, like every mob hit"
+					"no direction, like a mob hit without the prototype"
 				)
 				expect(h.strike(5, attack, 61) == 5 and h.strike(5, attack, 180) == 5, "outside the front")
 				expect(h.damage.apply(player, 5, "melee", nil, attack) == 5, "unknown attacker position")
@@ -1651,6 +1651,38 @@ local cases: { Case } = {
 			humanoid:setMoving(true)
 			h.tick()
 			expect(near(humanoid.WalkSpeed, 8) and h.port.canAct(player) == false, "slow, no other action")
+		end,
+	},
+	{
+		name = "Sword guard: a mob hit with a direction is stopped by the matching guard only; the shield stops all",
+		run = function(s: any)
+			local h, player = duelist(s)
+			local from = s.Vector3.new(0, 9, -5)
+			local stoppedBy = { left = "right", right = "left", middle = "middle" }
+			for _, guard in ipairs({ "left", "right", "middle" }) do
+				h.guard(true, guard)
+				h.clock:advance(0.06)
+				for _, attack in ipairs({ "left", "right", "middle" }) do
+					h.energy[player] = 100
+					local dealt, outcome = h.damage.apply(player, 5, "mob", from, attack)
+					local stops = guard == stoppedBy[attack]
+					expect(dealt == (if stops then 0 else 5), guard .. " against " .. attack)
+					expect(
+						outcome == (if stops then "blocked" else "hit"),
+						guard .. ": " .. tostring(outcome)
+					)
+				end
+				h.guard(false)
+				h.clock:advance(1)
+			end
+			local shield = h.port.stackIds(player).WoodenShield[1]
+			expect(h.port.equip(player, shield, "offhand") == true, "shield worn")
+			h.guard(true, "left")
+			h.clock:advance(1)
+			for _, attack in ipairs({ "left", "right", "middle" }) do
+				h.energy[player] = 100
+				expect(h.damage.apply(player, 5, "mob", from, attack) == 0, "shield against " .. attack)
+			end
 		end,
 	},
 	{
@@ -1681,7 +1713,7 @@ local cases: { Case } = {
 			expect(h.strike(8, nil, 61) == 8 and h.hit(s, player, 8, 180) == 8, "outside the front")
 			expect(h.energy[player] == 100, "for free")
 
-			-- A side guards only its direction, so a mob hit passes it; the next press starts in front again.
+			-- A side guards only its direction, so a mob hit without one passes it; the next press starts in front again.
 			h.guard(true, "left")
 			h.clock:advance(0.1)
 			expect(h.hit(s, player, 8, 0) == 8, "a side does not stop a mob")

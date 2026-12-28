@@ -12,7 +12,7 @@ parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-002-explore-connected-fantasy-regions]]","[[FR-032-communicate-hostile-attacks-and-combat-outcomes]]","[[QR-014-verify-gameplay-changes-with-reproducible-tests]]","[[QR-024-bound-simulation-work-under-load]]"]
 decisions: ["[[DR-020-give-enemies-a-personality-with-utility-decisions-and-small]]","[[DR-011-use-state-machines-before-complex-npc-planners]]"]
 uses: ["[[BB-045-adopted-melee-and-mob-simulation]]"]
-location: "src/server/EnemyBrain.luau; src/server/EnemyHost.luau; src/server/EnemyPersonalities.luau; src/server/EnemySenses.luau; src/server/EnemyUtility.luau; src/server/EnemyTactics.luau; src/server/EnemySquad.luau; src/server/EnemyMoves.luau; src/server/EnemyNavigator.luau; src/server/EnemyGeometry.luau; src/server/BehaviorTree.luau; src/server/KnockbackRules.luau; src/client/EldoriaEnemyBarks.client.luau; tests/shared/EnemyMindCases.luau; tests/shared/EnemyWorld.luau"
+location: "src/server/EnemyBrain.luau; src/server/EnemyHost.luau; src/server/EnemyPersonalities.luau; src/server/EnemySenses.luau; src/server/EnemyUtility.luau; src/server/EnemyTactics.luau; src/server/EnemySquad.luau; src/server/EnemyMoves.luau; src/server/EnemyNavigator.luau; src/server/EnemyGeometry.luau; src/server/BehaviorTree.luau; src/server/KnockbackRules.luau; src/client/EldoriaEnemyBarks.client.luau; src/client/EldoriaAttackDirection.client.luau; tests/shared/EnemyMindCases.luau; tests/shared/EnemyWorld.luau"
 state: current
 superseded-by:
 ---
