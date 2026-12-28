@@ -803,6 +803,33 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "small screens: compactView and fitScale (801x355, 667x317, 1280x720, bad input)",
+		run = function(s)
+			local L = s.layout
+			check(L.compactView(801, 355) == true, "801x355 is compact")
+			check(L.compactView(667, 317) == true, "667x317 is compact")
+			check(L.compactView(1280, 720) == false, "1280x720 is desktop")
+			check(L.compactView(1920, 1080) == false, "1920x1080 is desktop")
+			check(L.compactView(1280, 559) == true, "short view is compact")
+			check(L.compactView(899, 720) == true, "narrow view is compact")
+			check(L.compactView(900, 560) == false, "900x560 is desktop")
+			check(L.compactView(0 / 0, 355) == false, "NaN width")
+			check(L.compactView(801, math.huge) == false, "inf height")
+			check(L.compactView("801" :: any, 355) == false, "string width")
+			check(L.compactView(nil :: any, nil :: any) == false, "nil")
+			local sc = L.fitScale(801 - 16 - 300 - 20, 355 - 16, 560, 420)
+			check(sc > 0 and sc <= 1, "scale in (0, 1]")
+			check(math.abs(sc - (339 / 420)) < 1e-9, "height limits the scale")
+			check(L.fitScale(2000, 2000, 560, 420) == 1, "never enlarges")
+			check(L.fitScale(100, 1000, 500, 100) == 0.2, "width limits the scale")
+			check(L.fitScale(-5, 100, 500, 100) == 0.1, "no room: smallest scale")
+			check(L.fitScale(0 / 0, 100, 500, 100) == 1, "NaN: unchanged")
+			check(L.fitScale(100, 100, 0, 100) == 1, "zero panel: unchanged")
+			check(L.fitScale(100, 100, "x" :: any, 100) == 1, "string: unchanged")
+			check(L.fitScale(math.huge, 100, 500, 100) == 1, "inf: unchanged")
+		end,
+	},
+	{
 		name = "g4b lootPack: entries by footprint, no overlap, clamped",
 		run = function(s)
 			local L = s.layout
@@ -925,6 +952,7 @@ local cases: { Case } = {
 				TextButton = true,
 				ScrollingFrame = true,
 				UICorner = true,
+				UIScale = true, -- small screens: the window is fitted into the view
 			}
 			-- UserInputType: the drag starts and ends on MouseButton1 only (touch stays tap-only)
 			local enums = {

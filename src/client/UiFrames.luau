@@ -47,23 +47,25 @@ local function pixels(size, hint)
 end
 
 -- Applies the image, the slice rectangle and the scale for a control of w x h pixels. Returns false without an image.
-function UiFrames.applySlice(image, kind, width, height)
-	local id = UiFrameImages.imageFor(kind)
-	local x0, y0, x1, y1 = UiFrameImages.centerRect(kind)
+-- art: another art source { IMAGES, SLICES } (UiRaceFrameImages); default the frames of UiFrameImages.
+function UiFrames.applySlice(image, kind, width, height, art)
+	local slices = art and art.SLICES
+	local id = UiFrameImages.imageFor(kind, art and art.IMAGES)
+	local x0, y0, x1, y1 = UiFrameImages.centerRect(kind, slices)
 	if id == nil or x0 == nil then
 		return false
 	end
 	image.Image = id
 	image.ScaleType = Enum.ScaleType.Slice
 	image.SliceCenter = Rect.new(x0, y0, x1, y1)
-	image.SliceScale = UiFrameImages.sliceScale(kind, width, height)
+	image.SliceScale = UiFrameImages.sliceScale(kind, width, height, slices)
 	return true
 end
 
 -- A frame image. props: parent, name, kind, size (UDim2), position, anchorPoint, zIndex, visible, pixelSize (Vector2,
--- for sizes with a scale part), color (Color3), transparency. Returns the ImageLabel, or nil for an unknown kind.
+-- for sizes with a scale part), color (Color3), transparency, art (see applySlice). Returns the ImageLabel, or nil for an unknown kind.
 function UiFrames.image(props)
-	if UiFrameImages.imageFor(props.kind) == nil then
+	if UiFrameImages.imageFor(props.kind, props.art and props.art.IMAGES) == nil then
 		return nil
 	end
 	local image = Instance.new("ImageLabel")
@@ -81,7 +83,7 @@ function UiFrames.image(props)
 	end
 	image.ImageTransparency = props.transparency or 0
 	local width, height = pixels(image.Size, props.pixelSize)
-	UiFrames.applySlice(image, props.kind, width, height)
+	UiFrames.applySlice(image, props.kind, width, height, props.art)
 	image.Parent = props.parent
 	return image
 end
@@ -105,6 +107,7 @@ function UiFrames.behind(object, kind, opts)
 		zIndex = object.ZIndex - 1,
 		visible = object.Visible ~= false,
 		pixelSize = opts.pixelSize,
+		art = opts.art,
 	})
 	if image == nil then
 		return nil
@@ -115,7 +118,7 @@ function UiFrames.behind(object, kind, opts)
 		image.Size = object.Size
 		image.Visible = object.Visible ~= false
 		local width, height = pixels(object.Size, opts.pixelSize)
-		image.SliceScale = UiFrameImages.sliceScale(kind, width, height)
+		image.SliceScale = UiFrameImages.sliceScale(kind, width, height, opts.art and opts.art.SLICES)
 	end
 	object:GetPropertyChangedSignal("Visible"):Connect(sync)
 	object:GetPropertyChangedSignal("Position"):Connect(sync)

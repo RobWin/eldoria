@@ -497,6 +497,8 @@ function MapView.create(parent: Instance, deps)
 		showNoData()
 	end
 
+	self.frame = backdrop -- for EldoriaInput.registerPanel
+
 	function self.isOpen(): boolean
 		return isOpen
 	end

@@ -1,4 +1,4 @@
-"""Crown fence kit (env-crownfence-*): low and high stone wall, L wall corner, low post-and-rail fence, high plank fence, simple arched gate and large arched
+"""Crown fence kit (env-crownfence-*): low and high stone wall, L wall corner, low post-and-rail fence, high plank fence (16 and 8 wide), wooden L corner, simple arched gate and large arched
 double gate on an 8 stud segment grid (half the castle cell). Same flat-colour toy style as the Crown castle wall. Plan, collision and composition rules:
 crown_fence_layout.py (single source) and docs/CROWN-KIT.md.
 
@@ -30,6 +30,7 @@ from crown_kit_geo import CP, WHITE, S, Tr, V, Y, cbeam, cbox, cbox_y, cpost  # 
 
 GEN = "tools/gen/crown_fence.py"
 H = LY.HALF
+RAIL_IN = 0.15                                   # rails of the newer pieces end just inside the post chamfer, so they cannot poke through the post face
 STONES = ("stone light",) * 7 + ("stone",) * 3
 RO = Matrix.Rotation(math.pi / 2, 4, "X")        # lathe axis (+z) turned to -Y: studs and handle plates dome outwards, away from the leaf
 
@@ -132,7 +133,7 @@ def make_fence():
     return [posts, rails], "one solid box 8 x 1.2 x 3.6 for the whole segment (separate rails would be climbable); the rails reach to the segment ends"
 
 
-def board_fence(planks, rails, x0, x1, top, board_t, rail_t, rail_y, rails_z, rng, cell="plank", gap=0.05):
+def board_fence(planks, rails, x0, x1, top, board_t, rail_t, rail_y, rails_z, rng, cell="plank", gap=0.05, over=0.8):
     n = max(1, round((x1 - x0) / 1.05))
     for i in range(n):
         a, b = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n
@@ -140,7 +141,7 @@ def board_fence(planks, rails, x0, x1, top, board_t, rail_t, rail_y, rails_z, rn
     for z0, z1 in rails_z:
         for sy in (-1, 1):
             ya, yb = sorted((sy * rail_y, sy * (rail_y + rail_t)))
-            cbox(rails, x0 - 0.8, x1 + 0.8, ya, yb, z0, z1, "oak", 0.12, wood(rng))
+            cbox(rails, x0 - over, x1 + over, ya, yb, z0, z1, "oak", 0.12, wood(rng))
 
 
 def make_fence_high():
@@ -152,6 +153,35 @@ def make_fence_high():
     inner = f["post_c"] - f["post_w"] / 2
     board_fence(planks, rails, -inner, inner, f["top"], f["board_t"], f["rail_t"], f["board_t"] / 2 - 0.02, f["rails"], rng)
     return [posts, planks, rails], "one solid box 16 x 1.6 x 15 for the whole two segments; the pointed post tips (to 16.6) are visual only"
+
+
+def make_fence_high_half():
+    rng = random.Random(23)
+    posts, planks, rails = CP("posts", seed=23), CP("planks", seed=24), CP("rails", seed=25)
+    f, pc = LY.FENCE_HIGH, LY.FENCE_HALF_POST_C
+    for sx in (-1, 1):
+        pointed_post(posts, sx * pc, 0.0, f["post_w"], f["post_d"], 0.0, f["post_top"], f["tip"], rng)
+    inner = pc - f["post_w"] / 2
+    board_fence(planks, rails, -inner, inner, f["top"], f["board_t"], f["rail_t"], f["board_t"] / 2 - 0.02, f["rails"], rng, over=RAIL_IN)
+    return [posts, planks, rails], "one solid box 8 x 1.6 x 15 for the whole segment; the pointed post tips (to 16.6) are visual only"
+
+
+def make_fence_corner():
+    """Wooden L on the centrelines of the stone corner: arm A y = -4 (to the -X edge), arm B x = +4 (to the +Y edge), outside at -Y / +X."""
+    rng = random.Random(29)
+    posts, planks, rails = CP("posts", seed=29), CP("planks", seed=30), CP("rails", seed=31)
+    f = LY.FENCE_HIGH
+    pc, hw = f["post_c"], f["post_w"] / 2
+    for x, y in ((-pc, -H), (H, -H), (H, pc)):
+        pointed_post(posts, x, y, f["post_w"], f["post_d"], 0.0, f["post_top"], f["tip"], rng)
+    arms = ((-pc + hw, H - hw, Matrix.Translation((0.0, -H, 0.0))), (-H + hw, pc - hw, Matrix.Translation((H, 0.0, 0.0)) @ Matrix.Rotation(math.pi / 2, 4, "Z")))
+    for x0, x1, m in arms:                                                                 # each arm is built along x and then moved to its centreline
+        n = len(planks.co), len(rails.co)
+        board_fence(planks, rails, x0, x1, f["top"], f["board_t"], f["rail_t"], f["board_t"] / 2 - 0.02, f["rails"], rng, over=RAIL_IN)
+        for p, k in zip((planks, rails), n):
+            p.co[k:] = [m @ v for v in p.co[k:]]
+    return [posts, planks, rails], ("two solid boxes 1.6 thick and 15 high forming an L in a 2 x 2 segment footprint (arm A to the -X edge, arm B to the +Y edge, fourth segment empty); "
+                                    "the pointed post tips (to 16.6) are visual only")
 
 
 # ================================================================ gates
@@ -263,6 +293,8 @@ KIT = {
     "fence-high": (make_fence_high, "Crown high plank fence, two 8 stud segments (16 wide): vertical boards on two rails between two pointed posts, 15 high", ("fence", "wood", "plank", "high")),
     "gate": (make_gate, "Crown simple fence gate, two 8 stud segments (16 wide): arched plank leaf with rails, diagonal brace, iron hinge straps and ring handle between two pointed posts, 8 stud opening, closed 15 high", ("gate", "wood", "openable")),
     "gate-arched": (make_gate_arched, "Crown large arched double gate, two 8 stud segments (16 wide): two plank leaves with iron bands under one common arch between two pointed posts, 12 stud opening, closed 15 high", ("gate", "wood", "openable")),
+    "fence-high-half": (make_fence_high_half, "Crown high plank fence, one 8 stud segment (half of the 16 wide piece): vertical boards on two rails between two pointed posts, 15 high", ("fence", "wood", "plank", "high")),
+    "fence-corner": (make_fence_corner, "Crown wooden fence corner, an L of three 8 stud segments in a 2 x 2 footprint (fourth segment empty): the high plank fence turns from -X to +Y between three pointed posts, 15 high, interchangeable with the stone corner", ("fence", "corner", "wood", "plank", "high")),
 }
 
 

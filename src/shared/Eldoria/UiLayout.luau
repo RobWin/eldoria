@@ -1089,6 +1089,28 @@ function UiLayout.lootPanelX(viewW: any, panelW: any, gridRight: any, gridVisibl
 	return math.max(x, 0)
 end
 
+-- Small screens (phone landscape): true when the view is shorter than 560 or narrower than 900.
+-- Bad input (NaN, inf, non-number) is not compact, so desktop behaviour is the fallback.
+function UiLayout.compactView(viewW: any, viewH: any): boolean
+	if not (isNum(viewW) and isNum(viewH)) then
+		return false
+	end
+	return viewH < 560 or viewW < 900
+end
+
+-- UIScale that fits a panel of panelW x panelH into availW x availH, never enlarging: result in (0, 1].
+-- Bad input gives 1 (no change); an area that is not positive gives the smallest scale 0.1.
+function UiLayout.fitScale(availW: any, availH: any, panelW: any, panelH: any): number
+	if not (isNum(availW) and isNum(availH) and isNum(panelW) and isNum(panelH)) then
+		return 1
+	end
+	if panelW <= 0 or panelH <= 0 then
+		return 1
+	end
+	local s = math.min(1, availW / panelW, availH / panelH)
+	return math.max(0.1, s)
+end
+
 -- Only a hint: the server decides. True when the own inventory holds nothing but starter tools
 -- and at most the bandage ration.
 function UiLayout.lootTakeAllHint(stacks: any): boolean
@@ -1496,6 +1518,9 @@ UiLayout.MISSION_TITLE_HEIGHT = 22
 UiLayout.MISSION_TITLE_TEXT = 20
 UiLayout.MISSION_DETAIL_TEXT = 13
 UiLayout.MISSION_CARD_NARROW = 260 -- below this width a card shows its title and one wrapped line
+UiLayout.MISSION_SWITCH_HEIGHT = 44 -- the tutorial switch on the objective card: a finger's size
+UiLayout.MISSION_SWITCH_WIDTH = 76
+UiLayout.MISSION_SWITCH_WIDTH_NARROW = 44
 
 export type MissionLayout = {
 	objective: Rect,
@@ -1541,6 +1566,26 @@ function UiLayout.missionCard(width: any): MissionCard
 		return { title = { y = 1, h = 20 }, sub = { y = 21, h = 15 }, last = { y = 36, h = 15 } }
 	end
 	return { title = { y = 1, h = 25 }, sub = nil, last = { y = 26, h = 25 } }
+end
+
+-- The objective card with the tutorial switch at its right end: the switch and the width left for the text beside it.
+-- With `hints` the tutorial hint takes the room of the two smaller lines, so it can wrap. Relative to the card.
+export type MissionObjective = { rows: MissionCard, switch: Rect, textWidth: number }
+
+function UiLayout.missionObjective(width: any, hints: boolean): MissionObjective
+	local w = if finite(width) then math.max(0, width :: number) else 0
+	local wide = w >= UiLayout.MISSION_CARD_NARROW
+	local switchW = if wide then UiLayout.MISSION_SWITCH_WIDTH else UiLayout.MISSION_SWITCH_WIDTH_NARROW
+	switchW = math.min(switchW, w)
+	local switchH = UiLayout.MISSION_SWITCH_HEIGHT
+	local x = math.max(0, w - switchW - 4)
+	return {
+		rows = if wide and hints
+			then { title = { y = 1, h = 20 }, sub = nil, last = { y = 21, h = 30 } }
+			else UiLayout.missionCard(w),
+		switch = { x = x, y = (UiLayout.RUN_PANEL_HEIGHT - switchH) / 2, w = switchW, h = switchH },
+		textWidth = math.max(0, x - 6 - 4), -- 6 px left of the text, 4 px between the text and the switch
+	}
 end
 
 return UiLayout
