@@ -387,9 +387,13 @@ local function placeTaper(
 	grow: number,
 	length: number,
 	now: number,
-	calm: boolean
+	calm: boolean,
+	lift: number?
 )
 	local g = math.max(0.05, grow)
+	-- shape.endWidth (optional, default 0 = a point): fraction of the width kept at the tail and at the tip.
+	local endFrac: number = math.clamp(shape.endWidth or 0, 0, 1)
+	local brighter = if calm then 0 else lift or 0 -- optional: less transparency for a moment (storm re-jitter)
 	taper.tail.Position = V3(0, 0, length)
 	taper.mid.Position = V3(0, 0, length * shape.midFrac)
 	taper.tip.Position = V3(0, 0, -shape.tipExtend * g)
@@ -400,9 +404,9 @@ local function placeTaper(
 			w *= 1 + shape.flickerWidth * math.sin(now * 41 + index * 1.7)
 			alpha = math.clamp(alpha + shape.flickerAlpha * math.sin(now * 29 + index * 2.3), 0, 1)
 		end
-		item.beam.Width0 = if item.fromTail then 0 else w
-		item.beam.Width1 = if item.fromTail then w else 0
-		item.beam.Transparency = NumberSequence.new(gate(item.texture, alpha))
+		item.beam.Width0 = if item.fromTail then w * endFrac else w
+		item.beam.Width1 = if item.fromTail then w else w * endFrac
+		item.beam.Transparency = NumberSequence.new(gate(item.texture, math.max(0, alpha - brighter)))
 	end
 end
 

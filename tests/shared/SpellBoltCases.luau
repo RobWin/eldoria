@@ -649,7 +649,7 @@ add("data: runeGround, withTipExtend and fadeSince are total and bounded", funct
 	expect(b.runeGround(5, 3) == nil, "ground above the tip gives none")
 	expect(b.runeGround(-20, 3) == nil, "ground far below the tip gives none")
 	expect(b.runeGround(0, 0 / 0) == nil, "NaN tip height gives none")
-	local shape = { midFrac = 0.5, tipExtend = 0, flickerWidth = 0.1, flickerAlpha = 0.1 }
+	local shape: any = { midFrac = 0.5, tipExtend = 0, flickerWidth = 0.1, flickerAlpha = 0.1 }
 	expect(b.withTipExtend(shape, 2).tipExtend == 2 and shape.tipExtend == 0, "copy with the extension")
 	expect(
 		b.withTipExtend(shape, -1).tipExtend == 0 and b.withTipExtend(shape, 0 / 0).tipExtend == 0,
@@ -794,6 +794,375 @@ add(
 		m.run(0.12, 1 / 60)
 		expect(emitsOf(m, "MoonRecoil", "SpellBody") == 1, "moon: released at the end of the windup")
 		m.Spells.stopAll()
+	end
+)
+
+-- Storm upgrade: continuous bolt, sky strike, beam cap ---------------------------------------------------------------------
+
+local function beamsNamed(w: any, prefix: string): { any }
+	local out = {}
+	for _, inst in ipairs(if w.folder() ~= nil then w.folder():GetDescendants() else {}) do
+		if inst.ClassName == "Beam" and string.sub(inst.Name, 1, #prefix) == prefix then
+			table.insert(out, inst)
+		end
+	end
+	return out
+end
+
+local function skyVisible(w: any): boolean
+	for _, beam in ipairs(beamsNamed(w, "SkyCore")) do
+		if beam.Transparency.Keypoints[1].Value < 1 then
+			return true
+		end
+	end
+	return false
+end
+
+local fivePoints = function(w: any): any
+	local V = w.Vector3
+	return {
+		from = V.new(0, 5, -30),
+		points = {
+			V.new(10, 6, -35),
+			V.new(-5, 4, -45),
+			V.new(8, 5, -55),
+			V.new(0, 5, -65),
+			V.new(12, 5, -75),
+		},
+		seed = 9,
+	}
+end
+
+add("data: the sky schedule, widths and caps of the storm upgrade are valid and bounded", function(s)
+	local sky = s.bolts.sky
+	local last = 0
+	for _, at in ipairs(sky.strikes) do
+		last = math.max(last, at)
+	end
+	expect(#sky.strikes == 3 and sky.strikes[1] == 0, "a strike at the final hit and two re-strikes")
+	expect(
+		last <= sky.maxAfterHit and sky.maxAfterHit <= 1.15,
+		"the last re-strike is at most 1.15 s after the hit"
+	)
+	expect(#sky.calmStrikes == 1, "reduced motion: a single strike")
+	expect(sky.show <= 0.2 and sky.segments == 6 and sky.branches == 2, "short, 6 segments, 2 branches")
+	expect(s.bolts.timeline.storm.sky == nil, "the schedule is outside timeline.storm")
+	expect(s.bolts.timelineEnd("storm") <= s.bolts.limits.storm.maxEnd, "timeline unchanged within maxEnd")
+	local built = spec(s, "storm")
+	expect(
+		built.bolt.shape.endWidth > 0 and built.bolt.shape.endWidth < 1,
+		"bolt segments keep width at their ends"
+	)
+	expect(built.bolt.forkShape.endWidth == nil, "forks stay pointed")
+	expect(built.bolt.taperFloor >= 0.7, "along-path floor")
+	expect(s.catalog.spells.storm_thread.params.width >= 1.2, "catalogue width")
+	expect(
+		s.bolts.pathTaper(1, 9, 0.7) >= 0.7 and s.bolts.pathTaper(5, 9, 0.7) == 1,
+		"pathTaper: floor at the ends"
+	)
+	expect(s.bolts.pathTaper(1, 1, 0.7) == 1, "single segment")
+	local flashes = s.bolts.FLASHES
+	expect(
+		table.find(flashes, "SkyFlash") ~= nil and table.find(flashes, "SkyArc") ~= nil,
+		"sky flashes drop in calm"
+	)
+	local skyItems = 0
+	for _, item in ipairs(built.emitters) do
+		if item.phase == "sky" then
+			skyItems += 1
+			expect(
+				item.host == "sky" and item.fires == sky.maxStrikes,
+				item.name .. " counted for every strike"
+			)
+		elseif item.fires ~= nil then
+			expect(false, item.name .. " must not carry fires")
+		end
+		expect(item.name ~= "ImpactSparks" or item.phase == "impact", "impact stays its own phase")
+	end
+	expect(skyItems == 3, "three small sky emitters")
+	-- the budget counts every re-strike burst
+	local without = deepClone(built)
+	for _, item in ipairs(without.emitters) do
+		item.fires = nil
+	end
+	expect(
+		s.bolts.particleBudget(built, 6) - s.bolts.particleBudget(without, 6) == 2 * (1 + 1 + 6),
+		"two extra bursts of each sky emitter are in the budget"
+	)
+	expect(
+		#s.bolts.validate("storm", built, s.ember, 6, s.textures.textures, s.textures.FLIPBOOK_KEYS) == 0,
+		"valid"
+	)
+	local bad = deepClone(built)
+	bad.emitters[#bad.emitters].spec.burst = 400
+	expect(
+		#s.bolts.validate("storm", bad, s.ember, 6, s.textures.textures, s.textures.FLIPBOOK_KEYS) > 0,
+		"a too big sky burst breaks the budget"
+	)
+	expect(s.bolts.stormBeamBudget(5, 4, 8) <= s.bolts.limits.storm.maxBeams, "the beam cap covers five legs")
+end)
+
+add("source: placeTaper keeps points by default and takes an optional end width", function(s)
+	local kit = strip(s.read("src/client/SpellFxKit.luau"))
+	expect(string.find(kit, "shape.endWidth", 1, true) ~= nil, "end width is read from the shape")
+	local shape: any = { midFrac = 0.5, tipExtend = 0, flickerWidth = 0.1, flickerAlpha = 0.1 }
+	expect(
+		s.bolts.withTipExtend({ midFrac = 0.5, tipExtend = 0, endWidth = 0.7 }, 3).endWidth == 0.7,
+		"survives withTipExtend"
+	)
+	expect(shape.endWidth == nil, "default shapes have none")
+	local bolts = strip(s.read("src/client/SpellFxBolts.luau"))
+	expect(string.find(bolts, "Raycast", 1, true) == nil, "the sky strike does not raycast (visual only)")
+end)
+
+add(
+	"world storm: bolt beams keep a non-zero width at both ends; forks and other rigs stay pointed",
+	function(s)
+		for _, reduced in ipairs({ false, true }) do
+			local w = s.makeWorld()
+			w.gui.ReducedMotionEnabled = reduced
+			w.Spells.playSpell("storm_thread", stormContext(w))
+			w.run(0.6, 1 / 60)
+			local back, front = 0, 0
+			for _, beam in ipairs(beamsNamed(w, "Bolt")) do
+				if beam.Transparency.Keypoints[1].Value < 1 then
+					if string.find(beam.Name, "Back", 1, true) then
+						back += 1
+						expect(
+							beam.Width0 > 0 and beam.Width1 > beam.Width0,
+							beam.Name .. " has a tail width"
+						)
+					else
+						front += 1
+						expect(beam.Width1 > 0 and beam.Width0 > beam.Width1, beam.Name .. " has a tip width")
+					end
+				end
+			end
+			expect(back > 0 and front > 0, "visible bolt beams")
+			local core = beamsNamed(w, "BoltCoreFront")[1]
+			expect(core.Width0 >= 0.42 * 1.3 * 0.7 * 0.6, "wide enough (" .. core.Width0 .. ")")
+			for _, beam in ipairs(beamsNamed(w, "ForkCore")) do
+				if beam.Transparency.Keypoints[1].Value < 1 then
+					expect(
+						(string.find(beam.Name, "Back", 1, true) and beam.Width0 == 0) or beam.Width1 == 0,
+						"forks are pointed"
+					)
+				end
+			end
+			w.Spells.stopAll()
+			expectClean(w, "storm widths")
+		end
+	end
+)
+
+add("world storm: re-jitter brightens the bolt briefly, none under reduced motion", function(s)
+	for _, reduced in ipairs({ false, true }) do
+		local w = s.makeWorld()
+		w.gui.ReducedMotionEnabled = reduced
+		w.Spells.playSpell("storm_thread", stormContext(w))
+		w.run(0.5, 1 / 60)
+		local seen: { [number]: boolean } = {}
+		local count = 0
+		local beam = beamsNamed(w, "BoltShellFront")[1]
+		for _ = 1, 40 do
+			w.step(1 / 60)
+			local value = beam.Transparency.Keypoints[1].Value
+			-- the flicker of the engine is a sine of the clock; the lift steps with the jitter
+			local key = math.floor(value * 1000)
+			if not seen[key] then
+				seen[key] = true
+				count += 1
+			end
+			expect(value >= 0 and value <= 0.7, "stays subtle (" .. value .. ")")
+		end
+		if reduced then
+			expect(count == 1, "steady under reduced motion (" .. count .. ")")
+		else
+			expect(count > 3, "varies without it (" .. count .. ")")
+		end
+		w.Spells.stopAll()
+	end
+end)
+
+add(
+	"world storm: sky strike is shown at the final hit, twice again in hold, never in other phases",
+	function(s)
+		local w = s.makeWorld()
+		local sky = s.bolts.sky
+		w.Spells.playSpell("storm_thread", stormContext(w))
+		local startAt = w.clock.now
+		expect(#beamsNamed(w, "SkyCore") == sky.segments * 2, "created once, up front, hidden")
+		expect(not skyVisible(w), "hidden before the hit")
+		local hitAt: number? = nil
+		local shows = 0
+		local wasVisible = false
+		local first, last = 0, 0
+		local skyEmits = 0
+		for _ = 1, 260 do
+			w.step(1 / 60)
+			local age = w.clock.now
+			local visible = skyVisible(w)
+			if visible and hitAt == nil then
+				hitAt = age
+			end
+			if visible and not wasVisible then
+				shows += 1
+				last = age - (hitAt :: number)
+				if shows == 1 then
+					first = last
+				end
+			end
+			if visible then
+				expect(age - (hitAt :: number) <= sky.maxAfterHit + sky.show + 0.05, "never after the cap")
+				local since = age - startAt
+				expect(
+					since < 0.42 + 1.53 + 1e-6 and since >= 0.42 - 1e-6,
+					"only during hold (" .. since .. ")"
+				)
+			end
+			wasVisible = visible
+		end
+		skyEmits = emitsOf(w, "SkySparks", "StormSky")
+		expect(shows == 3, "three strikes (" .. shows .. ")")
+		expect(
+			first == 0 and last <= sky.maxAfterHit + 0.03,
+			"the last strike at most 1.15 s after the hit (" .. last .. ")"
+		)
+		expect(skyEmits == 3, "sky sparks fired per strike (" .. skyEmits .. ")")
+		expect(emitsOf(w, "ImpactSparks", "StormImpact") == 1, "the big impact is not re-fired")
+		expect(emitsOf(w, "ImpactFlash", "StormImpact") == 1, "the big flash is not re-fired")
+		expect(not skyVisible(w), "hidden again")
+
+		w.run(6)
+		expectClean(w, "storm sky")
+	end
+)
+
+add("world storm: the impact light re-pulses per strike, one shake and one pulse stay", function(s)
+	local w = s.makeWorld()
+	local base = w.CFrame.new(w.Vector3.new(0, 10, 0))
+	w.Spells.playSpell("storm_thread", stormContext(w))
+	local peaks, previous, rising = 0, 0, false
+	local pulses = 0
+	local wasColour = false
+	for _ = 1, 160 do
+		w.camera.CFrame = base
+		w.step(1 / 60)
+		local light = findPart(w, "ImpactLight")
+		local value = if light ~= nil then light.Brightness else 0
+		if value > previous + 0.05 then
+			if not rising then
+				peaks += 1
+			end
+			rising = true
+		elseif value < previous - 0.05 then
+			rising = false
+		end
+		previous = value
+		local colour = w.lighting:FindFirstChild("EldoriaScreenFxColor") ~= nil
+		if colour and not wasColour then
+			pulses += 1
+		end
+		wasColour = colour
+	end
+	expect(peaks >= 3, "the light pulses at the hit and again at each re-strike (" .. peaks .. ")")
+	expect(pulses == 1, "exactly one colour pulse (" .. pulses .. ")")
+	w.run(6)
+	expectClean(w, "storm light")
+end)
+
+add("world storm: reduced motion strikes once, no re-strike, no flash sprites", function(s)
+	local w = s.makeWorld()
+	w.gui.ReducedMotionEnabled = true
+	w.Spells.playSpell("storm_thread", stormContext(w))
+	local shows, wasVisible = 0, false
+	for _ = 1, 260 do
+		w.step(1 / 60)
+		local visible = skyVisible(w)
+		if visible and not wasVisible then
+			shows += 1
+		end
+		wasVisible = visible
+	end
+	expect(shows == 1, "one strike (" .. shows .. ")")
+	expect(emitsOf(w, "SkyFlash", "StormSky") == 0 and emitsOf(w, "SkyArc", "StormSky") == 0, "no flash")
+	expect(emitsOf(w, "SkySparks", "StormSky") == 1, "a single small spark burst")
+	w.run(6)
+	expectClean(w, "storm sky reduced")
+end)
+
+add(
+	"world storm: five legs stay within the beam cap, hidden tapers are not rewritten, particle bound holds",
+	function(s)
+		for _, reduced in ipairs({ false, true }) do
+			local w = s.makeWorld()
+			w.gui.ReducedMotionEnabled = reduced
+			local handle = w.Spells.playSpell("storm_thread", fivePoints(w))
+			local peakBeams, peakParticles = 0, 0
+			local names: { string } = {}
+			local cost = s.catalog.spells.storm_thread.budget.cost
+			while handle.isActive() do
+				w.step(1 / 60)
+				local nowBeams = partCount(w, "Beam")
+				if nowBeams > peakBeams then
+					peakBeams = nowBeams
+					local counts: { [string]: number } = {}
+					for _, inst in ipairs(w.folder():GetDescendants()) do
+						if inst.ClassName == "Beam" then
+							local key = string.gsub(inst.Name, "%d+", "")
+							counts[key] = (counts[key] or 0) + 1
+						end
+					end
+					names = {}
+					for key, n in pairs(counts) do
+						table.insert(names, key .. "=" .. n)
+					end
+				end
+				peakParticles = math.max(peakParticles, w.particleBound())
+			end
+			local expected = s.bolts.stormBeamBudget(5, 4, 8)
+			expect(
+				peakBeams > 0 and peakBeams <= s.bolts.limits.storm.maxBeams,
+				"beams "
+					.. peakBeams
+					.. " within the cap "
+					.. s.bolts.limits.storm.maxBeams
+					.. ": "
+					.. table.concat(names, ",")
+			)
+			expect(partCount(w, "Beam") == 0 or not handle.isActive(), "gone at the end")
+			expect(
+				peakParticles <= s.bolts.limits.storm.maxParticles + 28,
+				"particle bound " .. peakParticles .. " (account cap " .. 62 * cost .. ")"
+			)
+			expect(peakParticles <= 62 * cost, "below 62 x cost")
+			expect(expected <= s.bolts.limits.storm.maxBeams, "budget formula within the cap")
+			w.run(4)
+			expectClean(w, "storm beams")
+		end
+		-- the beams really created (before any step) match the formula
+		local w = s.makeWorld()
+		w.Spells.playSpell("storm_thread", fivePoints(w))
+		local created = partCount(w, "Beam")
+		expect(created <= s.bolts.limits.storm.maxBeams, "created count")
+		expect(created >= s.bolts.stormBeamBudget(5, 4, 8) - 8, "the formula is tight (" .. created .. ")")
+		w.Spells.stopAll()
+
+		-- hidden tapers do no per-frame work: no beam of the sky bolt is written outside a strike
+		local h = s.makeWorld()
+		h.Spells.playSpell("storm_thread", stormContext(h))
+		h.run(0.2, 1 / 60)
+		local beam = beamsNamed(h, "SkyCore")[1]
+		local writes = 0
+		local width = beam.Width0
+		for _ = 1, 10 do
+			h.step(1 / 60)
+			if beam.Width0 ~= width or beam.Transparency.Keypoints[1].Value ~= 1 then
+				writes += 1
+			end
+		end
+		expect(writes == 0, "a hidden sky taper keeps its values (" .. writes .. ")")
+		h.Spells.stopAll()
 	end
 )
 

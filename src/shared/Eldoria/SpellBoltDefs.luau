@@ -12,9 +12,55 @@ BoltDefs.KINDS = table.freeze({ "storm", "moon" })
 
 -- Hard caps per cast (tests count the real instances; the particle caps stay below 62 x budget cost: 248 and 186).
 BoltDefs.limits = {
-	storm = { maxParticles = 220, maxLights = 2, maxParticleLife = 2.4, maxEnd = 0.9, maxForks = 8 },
+	-- maxBeams (storm): worst case of 5 legs, see BoltDefs.stormBeamBudget.
+	storm = {
+		maxParticles = 220,
+		maxLights = 2,
+		maxParticleLife = 2.4,
+		maxEnd = 0.9,
+		maxForks = 8,
+		maxBeams = 205,
+	},
 	moon = { maxParticles = 170, maxLights = 2, maxParticleLife = 2.4, maxEnd = 0.65, maxForks = 0 },
 }
+
+-- The sky strike of storm_thread (VISUAL ONLY): a jagged bolt from `height` studs above the final hit down to it, shown
+-- `show` seconds at the final hit and re-struck at the listed seconds after it (only during the phase "hold"; the last one
+-- at most `maxAfterHit` s after the hit). Pure schedule data: it is NOT part of timeline.storm (maxEnd). Reduced motion
+-- uses `calmStrikes`: a single strike. `lightFade` = seconds the impact light re-pulses per strike.
+BoltDefs.sky = {
+	height = 24,
+	segments = 6,
+	branches = 2,
+	branchLength = { min = 3.5, max = 6 },
+	amplitude = 2.4,
+	widthScale = 1.15, -- x the catalogue width
+	show = 0.15,
+	strikes = { 0, 0.5, 1.0 },
+	calmStrikes = { 0 },
+	maxAfterHit = 1.15,
+	lightFade = 0.3,
+	maxStrikes = 3,
+}
+
+-- Worst case of the catalogue (SpellCatalog.limits.maxPoints = 5 path points plus the tip: 5 legs; segmentsPerLeg 4).
+BoltDefs.maxLegs = 5
+BoltDefs.maxSegsPerLeg = 4
+
+-- Beam instances of the worst storm cast: `legs` legs of `segs` segments (3 layers = 6 beams each), `forks` forks (2 layers
+-- = 4 beams), the sky bolt (segments x 6 plus 4 per branch) the two rune discs and the 4 shared arc beams.
+function BoltDefs.stormBeamBudget(legs: number, segs: number, forks: number): number
+	return legs * segs * 6 + forks * 4 + BoltDefs.sky.segments * 6 + BoltDefs.sky.branches * 4 + 6
+end
+
+-- Along-path width of the storm bolt at segment i of n: `floor` at both ends, 1 in the middle (Layout.taper goes down to 0.35).
+function BoltDefs.pathTaper(index: number, count: number, floor: number): number
+	if count <= 1 then
+		return 1
+	end
+	local u = (index - 1) / (count - 1)
+	return floor + (1 - floor) * math.sin(math.pi * u)
+end
 
 -- Seconds after the final hit (storm) or the impact (moon).
 BoltDefs.timeline = {
@@ -53,11 +99,11 @@ BoltDefs.colour = {
 }
 
 BoltDefs.PHASES = table.freeze({
-	storm = table.freeze({ "cast", "release", "crackle", "hop", "impact" }),
+	storm = table.freeze({ "cast", "release", "crackle", "hop", "impact", "sky" }),
 	moon = table.freeze({ "cast", "release", "flight", "impact" }),
 })
 BoltDefs.HOSTS = table.freeze({
-	storm = table.freeze({ "gather", "crackle", "hop", "impact" }),
+	storm = table.freeze({ "gather", "crackle", "hop", "impact", "sky" }),
 	moon = table.freeze({ "gather", "body", "impact" }),
 })
 -- Phases that are rate emitters (switched with setRate); the others are bursts fired once (or per jitter/hop).
@@ -71,6 +117,8 @@ BoltDefs.FLASHES = table.freeze({
 	"HopFlash",
 	"ImpactFlash",
 	"ImpactSprites",
+	"SkyFlash",
+	"SkyArc",
 	"MoonFlash",
 	"MoonRecoilFlash",
 	"MoonImpactFlash",
@@ -473,6 +521,68 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 					drag = 1.6,
 				}),
 			},
+			-- The sky strike (fired `fires` times at most, counted in the particle budget). Small, own phase.
+			{
+				name = "SkyFlash",
+				phase = "sky",
+				host = "sky",
+				fires = 3,
+				spec = e({
+					texture = "core",
+					burst = 1,
+					lifetime = range(0.08, 0.12),
+					size0 = 9,
+					size1 = 13,
+					transparency0 = 0.2,
+					transparency1 = 0.6,
+					color0 = WHITE,
+					color1 = glow,
+					zOffset = 1,
+				}),
+			},
+			{
+				name = "SkyArc",
+				phase = "sky",
+				host = "sky",
+				fires = 3,
+				spec = e({
+					texture = "spell_arc_flipbook",
+					burst = 1,
+					lifetime = range(0.14, 0.2),
+					size0 = 6,
+					size1 = 9,
+					transparency0 = 0.1,
+					color0 = WHITE,
+					color1 = glow,
+					rotation = SPIN,
+					brightness = 1.7,
+					flipbook = BOOK,
+				}),
+			},
+			{
+				name = "SkySparks",
+				phase = "sky",
+				host = "sky",
+				fires = 3,
+				spec = e({
+					texture = "spell_spark",
+					burst = 6,
+					lifetime = range(0.25, 0.45),
+					speed = range(14, 30),
+					spread = 180,
+					size0 = 1.2,
+					size1 = 0.2,
+					transparency0 = 0,
+					color0 = core,
+					color1 = accent,
+					accel = vec(0, -36, 0),
+					drag = 0.8,
+					orientation = "VelocityParallel",
+					squash = -1,
+					rotation = SPARK_ROT,
+					brightness = 2,
+				}),
+			},
 		}
 		return {
 			emitters = emitters,
@@ -482,19 +592,30 @@ function BoltDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 			},
 			-- Branches: short forked beams that leave the main bolt and are re-jittered with it.
 			-- Each fork is ONE tapered beam (thick at the main bolt, pointed at the end).
-			fork = { perLeg = 2, segments = 1, minLength = 2.4, maxLength = 5.5, width = 0.36 },
-			-- The main bolt: one tapered, flickering spindle per jagged segment; each extends `overlap` x its length past both
-			-- ends so the spindles join without gaps. widths = x catalogue width.
+			fork = { perLeg = 2, segments = 1, minLength = 2.4, maxLength = 5.5, width = 0.6 },
+			-- The main bolt: one tapered, flickering segment per jagged segment; each extends `overlap` x its length past both
+			-- ends so the segments join without gaps. widths = x catalogue width. `endWidth` (fraction of the width kept at
+			-- both ends of a segment, SpellFxKit.placeTaper) makes the bolt read continuous instead of a chain of spindles;
+			-- `taperFloor` = along-path width at both ends of the bolt; `lift` = how much brighter (less transparent) every
+			-- layer gets for a moment at each re-jitter (subtle, none under reduced motion).
 			bolt = {
-				overlap = 0.3,
-				shape = { midFrac = 0.5, tipExtend = 0, flickerWidth = 0.3, flickerAlpha = 0.15 },
+				overlap = 0.1,
+				shape = {
+					midFrac = 0.5,
+					tipExtend = 0,
+					flickerWidth = 0.3,
+					flickerAlpha = 0.15,
+					endWidth = 0.55,
+				},
 				forkShape = { midFrac = 0.75, tipExtend = 0, flickerWidth = 0.3, flickerAlpha = 0.15 },
-				shellWidth = 1.7,
-				coreWidth = 0.55,
-				glowWidth = 3.6,
-				shellAlpha = 0.35,
+				taperFloor = 0.7,
+				lift = { min = 0.05, max = 0.13 },
+				shellWidth = 0.95,
+				coreWidth = 0.42,
+				glowWidth = 2.8,
+				shellAlpha = 0.5,
 				coreAlpha = 0.03,
-				glowAlpha = 0.65,
+				glowAlpha = 0.55,
 			},
 			-- Rune circle (flat Beam discs, SpellTextureDefs key): `feet` on the ground under the caster (only with a usable
 			-- groundY, latched where the cast began), `tip` small at the staff tip facing the shot.
@@ -1004,7 +1125,8 @@ function BoltDefs.particleBudget(spec: any, hopNodes: number): number
 	local sum = 0
 	for _, item in ipairs(spec.emitters) do
 		local s = item.spec
-		local each = (s.rate or 0) * s.lifetime.max + (s.burst or 0)
+		-- `fires` = how often a burst can be fired in one cast (the sky strike re-strikes), alive together in the worst case
+		local each = (s.rate or 0) * s.lifetime.max + (s.burst or 0) * (item.fires or 1)
 		sum += each * (if item.host == "hop" then hopNodes else 1)
 	end
 	return sum
@@ -1094,6 +1216,29 @@ function BoltDefs.validate(
 	end
 	if BoltDefs.timelineEnd(kind) > limits.maxEnd then
 		table.insert(problems, "timeline above the cap")
+	end
+	if kind == "storm" then
+		local sky = BoltDefs.sky
+		local last = 0
+		for _, list in ipairs({ sky.strikes, sky.calmStrikes }) do
+			if #list < 1 or #list > sky.maxStrikes then
+				table.insert(problems, "sky strike count is invalid")
+			end
+			for _, at in ipairs(list) do
+				if not finite(at) or at < 0 then
+					table.insert(problems, "sky strike time is invalid")
+				else
+					last = math.max(last, at)
+				end
+			end
+		end
+		if last > sky.maxAfterHit or not finite(sky.show) or sky.show <= 0 or sky.show > 0.2 then
+			table.insert(problems, "sky strike schedule above the cap")
+		end
+		local forks = math.min(BoltDefs.maxLegs * spec.fork.perLeg, limits.maxForks)
+		if BoltDefs.stormBeamBudget(BoltDefs.maxLegs, BoltDefs.maxSegsPerLeg, forks) > limits.maxBeams then
+			table.insert(problems, "beam budget above the cap")
+		end
 	end
 	local shake, colour = BoltDefs.shake[kind], BoltDefs.colour[kind]
 	for _, field in ipairs({ "peak", "duration", "near", "far" }) do

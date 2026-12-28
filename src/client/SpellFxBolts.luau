@@ -9,7 +9,8 @@
 --          release     : flash and a spark burst at the tip, the bolts shoot out.
 --          strike/hold : branching jittered bolts with forks, crackle sparks along the path, a flash and sparks at every
 --                        hop, a lingering afterglow at every node.
---          final hit   : flash, soft expanding shells, a ring, stretched sparks, residue, ONE shake, ONE colour pulse.
+--          final hit   : flash, soft expanding shells, a ring, stretched sparks, residue, ONE shake, ONE colour pulse, and a
+--                        sky strike (a jagged bolt from above, visual only, re-struck twice during "hold", BoltDefs.sky).
 --   moon   cast (windup): sparks gather at the tip, a core swells and turns into the crescent, light ramps.
 --          release     : flash and a small recoil burst.
 --          flight      : a large two-layer crescent facing the flight, silver-blue ribbons from both horns, orbiting
@@ -67,6 +68,7 @@ function SpellFxBolts.storm(b: Kit.Build, d: any)
 	local host = Core.addPart(entry, "StormAnchor", CFrame.new(d.position), V3(0.5, 0.5, 0.5))
 	local crackleHost = Core.addPart(entry, "StormCrackle", CFrame.new(d.position), V3(0.5, 0.5, 0.5))
 	local impactHost = Core.addPart(entry, "StormImpact", CFrame.new(goal), V3(2, 2, 2))
+	local skyHost = Core.addPart(entry, "StormSky", CFrame.new(goal), V3(0.5, 0.5, 0.5))
 	local mainItems, hopItems = {}, {}
 	for _, item in ipairs(spec.emitters) do
 		table.insert(if item.host == "hop" then hopItems else mainItems, item)
@@ -77,7 +79,7 @@ function SpellFxBolts.storm(b: Kit.Build, d: any)
 	local groups = Kit.buildEmitters(
 		b,
 		mainItems,
-		{ gather = host, crackle = crackleHost, impact = impactHost },
+		{ gather = host, crackle = crackleHost, impact = impactHost, sky = skyHost },
 		sprites,
 		BoltDefs.RATE_PHASES
 	)
@@ -149,6 +151,41 @@ function SpellFxBolts.storm(b: Kit.Build, d: any)
 		})
 	end
 
+	-- Sky strike (VISUAL ONLY): a jagged bolt from above the final hit down to it, all instances created once per cast and
+	-- hidden (transparency 1, no per-frame work) while inactive. It is shown at the final hit and re-struck (BoltDefs.sky).
+	local sky = BoltDefs.sky
+	local skySegs: { Seg } = {}
+	for i = 1, sky.segments do
+		local part = Core.addPart(entry, "SkySeg" .. i, CFrame.new(goal), V3(0.3, 0.3, 0.3))
+		local taper = Kit.addTaper(entry, part, "Sky" .. i, {
+			{
+				name = "SkyGlow",
+				mult = bs.glowWidth,
+				texture = sprites.spell_glow,
+				color = b.pal.glow,
+				alpha = bs.glowAlpha,
+			},
+			{
+				name = "SkyShell",
+				mult = bs.shellWidth,
+				texture = "",
+				color = b.pal.accent,
+				alpha = bs.shellAlpha,
+			},
+			{ name = "SkyCore", mult = bs.coreWidth, texture = "", color = b.pal.core, alpha = bs.coreAlpha },
+		})
+		skySegs[i] = { part = part, taper = taper, shape = bs.shape, length = 1, hidden = true }
+	end
+	local skyForks: { Seg } = {}
+	for i = 1, sky.branches do
+		local part = Core.addPart(entry, "SkyFork" .. i, CFrame.new(goal), V3(0.3, 0.3, 0.3))
+		local taper = Kit.addTaper(entry, part, "SkyFork" .. i, {
+			{ name = "SkyForkShell", mult = bs.shellWidth, texture = "", color = b.pal.glow, alpha = 0.3 },
+			{ name = "SkyForkCore", mult = bs.coreWidth, texture = "", color = b.pal.core, alpha = 0.05 },
+		})
+		skyForks[i] = { part = part, taper = taper, shape = bs.forkShape, length = 1, hidden = true }
+	end
+
 	-- Rune circle: a small sigil at the staff tip facing the shot and, with a usable groundY (see BoltDefs.runeGround), a
 	-- circle on the ground that is latched where the cast began and never follows the tip. Flat textured Beam discs.
 	local rd = spec.runeDiscs
@@ -195,9 +232,64 @@ function SpellFxBolts.storm(b: Kit.Build, d: any)
 	local residueOff = false
 	local rng = b.rng
 	local nodeSize: number = p.nodeSize
+	local liftAmount = 0 -- brightness lift of the last re-jitter (decays over one interval; 0 under reduced motion)
+	local skyShownAt: number? = nil
+	local skyDone = 0 -- strikes fired
+	local lastStrikeAt: number? = nil
+	local strikes = if calm then sky.calmStrikes else sky.strikes
+
+	-- Draws a fresh sky bolt and fires the small sky emitters (one strike).
+	local function skyStrike(now: number)
+		local top = { x = goal.X, y = goal.Y + sky.height, z = goal.Z }
+		local pts = Layout.jaggedPath({ top, path[nodesCount] }, sky.segments, sky.amplitude, rng)
+		for i = 1, sky.segments do
+			local a, c = v3(pts[i]), v3(pts[i + 1])
+			local seg = skySegs[i]
+			local length = (c - a).Magnitude
+			local extra = length * bs.overlap
+			seg.part.CFrame = CFrame.lookAt(c, c + unit(c - a, V3(0, -1, 0)))
+			seg.shape = BoltDefs.withTipExtend(bs.shape, extra)
+			seg.length = length + extra
+		end
+		for i, fork in ipairs(skyForks) do
+			local from = v3(pts[math.min(2 + 2 * i, #pts)])
+			local direction = unit(V3(rng() - 0.5, -0.5 - 0.5 * rng(), rng() - 0.5), V3(0, -1, 0))
+			local length = sky.branchLength.min + rng() * (sky.branchLength.max - sky.branchLength.min)
+			local at = from + direction * length
+			fork.part.CFrame = CFrame.lookAt(at, at + direction)
+			fork.length = length
+		end
+		skyShownAt = now
+		lastStrikeAt = now
+		Kit.emitLate(b, groups.late.sky, 1, BoltDefs.FLASHES)
+	end
+	local function skyHide()
+		skyShownAt = nil
+		for _, seg in ipairs(skySegs) do
+			seg.hidden = true
+			Kit.hideTaper(seg.taper)
+		end
+		for _, fork in ipairs(skyForks) do
+			fork.hidden = true
+			Kit.hideTaper(fork.taper)
+		end
+	end
+	local function skyPlace(now: number, elapsed: number)
+		local grow = 1 - 0.25 * math.clamp(elapsed / sky.show, 0, 1)
+		local width = p.width * sky.widthScale
+		for _, seg in ipairs(skySegs) do
+			seg.hidden = false
+			Kit.placeTaper(seg.taper, seg.shape, width, grow, seg.length, now, calm)
+		end
+		for _, fork in ipairs(skyForks) do
+			fork.hidden = false
+			Kit.placeTaper(fork.taper, fork.shape, width * 0.6, grow, fork.length, now, calm)
+		end
+	end
 
 	local function jitter()
 		jag = Layout.jaggedPath(path, segs, p.amplitude, rng)
+		liftAmount = if calm then 0 else bs.lift.min + rng() * (bs.lift.max - bs.lift.min)
 		for i = 1, count do
 			-- the spindle ends at the node `c`, its tail runs back to `a`; both ends overlap the neighbours
 			local a, c = v3(jag[i]), v3(jag[i + 1])
@@ -248,6 +340,7 @@ function SpellFxBolts.storm(b: Kit.Build, d: any)
 
 		-- Beams and forks reach out with the strike and taper out in the fade.
 		local reach = math.ceil(count * shown)
+		local lift = liftAmount * math.clamp(1 - (now - lastJitter) / interval, 0, 1)
 		for i = 1, count do
 			local seg = segments[i]
 			if i <= reach and fade > 0.02 then
@@ -256,10 +349,11 @@ function SpellFxBolts.storm(b: Kit.Build, d: any)
 					seg.taper,
 					seg.shape,
 					p.width,
-					Layout.taper(i, count) * fade,
+					BoltDefs.pathTaper(i, count, bs.taperFloor) * fade,
 					seg.length,
 					now,
-					calm
+					calm,
+					lift
 				)
 			elseif not seg.hidden then
 				seg.hidden = true
@@ -376,7 +470,24 @@ function SpellFxBolts.storm(b: Kit.Build, d: any)
 		if struckAt ~= nil then
 			local since = now - struckAt
 			impact.update(since)
-			impactState.base = spec.lights.impact.brightness * Logic.fadeFactor(since, tl.light)
+			-- The sky strikes re-pulse the impact light (short falloff each); the particles of the impact are not re-fired.
+			local pulse = if lastStrikeAt ~= nil
+				then Logic.fadeFactor(now - lastStrikeAt, sky.lightFade)
+				else 0
+			impactState.base = spec.lights.impact.brightness
+				* math.max(Logic.fadeFactor(since, tl.light), pulse)
+			if skyDone < #strikes and phase == "hold" and since >= strikes[skyDone + 1] then
+				skyDone += 1
+				skyStrike(now)
+			end
+			if skyShownAt ~= nil then
+				local elapsed = now - skyShownAt
+				if elapsed < sky.show and phase == "hold" then
+					skyPlace(now, elapsed)
+				else
+					skyHide()
+				end
+			end
 			if not residueOff and since >= tl.residue then
 				residueOff = true
 				for _, late in ipairs(groups.late.impact or {}) do
