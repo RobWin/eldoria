@@ -303,6 +303,32 @@ def hut(sc, loc, yaw):
         o.matrix_world = m
 
 
+def placeholder_water(spec, loc, yaw):
+    """Scene-only stand-in for the real Studio water of a module: a slab filling the spec water volume and, where the spec has one, the
+    fall as a short ribbon. Never part of a module, never exported, never saved."""
+    w = spec.get("water")
+    if not w:
+        return
+    v, part = w["volume"], G.Part()
+    cx, cy = v["centreStuds"]
+    r = v["circumradiusStuds"] - 0.05
+    K.column(part, cx, cy, v["floorZ"] + 0.05, v["surfaceZ"], r, r, 8, K.WATER, yaw=math.radians(v["yawDeg"]))
+    f = w.get("fall")
+    if f:
+        (x0, y0, z0), (y1, z1), n = f["startStuds"], f["endStuds"][1:], 8
+        for i in range(n):
+            ts = (i / n, (i + 1) / n)
+            ys = [y0 + (y1 - y0) * t for t in ts]
+            zs = [z0 + (z1 - z0) * t ** 1.8 for t in ts]
+            hw = f["halfWidthStartStuds"] + (f["halfWidthEndStuds"] - f["halfWidthStartStuds"]) * ts[1]
+            part.solid([Vector((x0 - hw, ys[0], zs[0] - 0.3)), Vector((x0 + hw, ys[0], zs[0] - 0.3)), Vector((x0 + hw, ys[1], zs[1] - 0.3)), Vector((x0 - hw, ys[1], zs[1] - 0.3))],
+                       [Vector((x0 - hw, ys[0], zs[0])), Vector((x0 + hw, ys[0], zs[0])), Vector((x0 + hw, ys[1], zs[1])), Vector((x0 - hw, ys[1], zs[1]))], K.WATER)
+    o = G._mesh_object("scene-water", part, "scene-water", "water")
+    o.data.materials.clear()
+    o.data.materials.append(R._mat("water"))
+    o.matrix_world = Matrix.Translation(loc) @ Matrix.Rotation(math.radians(yaw), 4, "Z")
+
+
 def build_scene(lay, dusk=False):
     sc = R.reset(SAMPLES)
     sc.view_settings.view_transform = R.TONE
@@ -321,6 +347,7 @@ def build_scene(lay, dusk=False):
             hut(sc, it["pos"], it["yaw"])
             continue
         R.instance(sc, it["id"], it["pos"], it["yaw"])
+        placeholder_water(sp[it["id"]], it["pos"], it["yaw"])
         if dusk:
             for l in sp[it["id"]].get("lights", []):
                 w = Matrix.Translation(it["pos"]) @ Matrix.Rotation(math.radians(it["yaw"]), 4, "Z") @ Vector(l["position"])

@@ -3,13 +3,13 @@
   "category": "environment",
   "subcategory": "vegetation",
   "realm": "elf",
-  "description": "Giant tree fork: the trunk splits into three limbs and a flat crown seat, 24 studs high.",
+  "description": "Giant tree fork: the trunk splits into three grooved limbs with cut branch stubs, buttress ribs and moss, and a flat crown seat, 24 studs high.",
   "maxTriangles": 1200,
   "maxTrianglesPerMesh": 1200,
   "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
   "dimensions": [
-    32.995,
-    33.014,
+    33.706,
+    33.265,
     24.693
   ],
   "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
@@ -24,19 +24,19 @@
     {
       "name": "body",
       "object": "env-elfland-tree-fork-top",
-      "triangles": 412,
+      "triangles": 1024,
       "materials": [
         "Elf | flat colour"
       ],
       "extentStuds": [
-        32.995,
-        33.014,
+        33.706,
+        33.265,
         24.693
       ],
       "boundsStuds": {
         "min": [
-          -15.495,
-          -15.74,
+          -16.206,
+          -15.992,
           0.0
         ],
         "max": [
@@ -115,5 +115,20 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
   "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload."
+  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload.",
+  "envelope": {
+    "limits": {
+      "maxVertexRadius": 17.6,
+      "minZ": 0.0,
+      "maxZ": 24.7,
+      "endRingsCanonical": true
+    },
+    "measured": {
+      "maxVertexRadius": 17.545,
+      "minZ": 0.0,
+      "maxZ": 24.693,
+      "endRingsCanonical": true
+    },
+    "basis": "limits measured on the geometry before the detail pass (2026-12-28), vertex based (part.faces), checked at generation"
+  }
 }
