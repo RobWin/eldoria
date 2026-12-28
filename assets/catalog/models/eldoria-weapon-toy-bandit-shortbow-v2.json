@@ -1,6 +1,6 @@
 {
   "id": "eldoria-weapon-toy-bandit-shortbow-v2",
-  "summary": "Bandit shortbow: short thick C-shaped brown bow with gold tip knobs, silver clamps, hemp wraps and a leather grip with silver rings; arrow shelf on the rest side. Traced toy style (painted vertex colours), redrawn after the weapons-race-kit sheet. Built in Blender, not uploaded, not in Studio.",
+  "summary": "Bandit shortbow: short thick C-shaped brown bow with gold tip knobs, silver clamps, hemp wraps and a leather grip with silver rings; arrow shelf on the rest side. Traced toy style (painted vertex colours), redrawn after the weapons-race-kit sheet. Built in Blender, uploaded to Roblox 2026-12-28 and viewed in Studio, not wired into the game, not walk-tested.",
   "category": "weapon",
   "realms": [],
   "tags": [
@@ -10,6 +10,17 @@
     "bandit",
     "ranged"
   ],
-  "ids": [],
-  "notes": "Local candidate replacing the Studio row Shortbow (tools/gen/traced_ranged/build_traced_ranged.py; the v1 mesh and its sidecar stay as they are). No arsenalId. Redrawn after the owner's weapons-race-kit sheet, row Menschen (human bow; the sheet has no bandit row): chunky, painted gradients, gold fittings; proportions only, the build never reads the sheet. At wiring replace the CodeWeaponMeshes entry with size {'x': 0.2768, 'y': 0.8288, 'z': 3.3724}, expectedMeshSize {'x': 7.75, 'y': 23.2065, 'z': 94.4268}, position {'x': -0.0188, 'y': 0.0, 'z': 0.3006}, stringZ 0.715, stringLength 3.1276 (formula checked against the v1 numbers, spec 'control'). Raw FBX axes asserted on the written file. Front (profile), side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/eldoria-weapon-toy-bandit-shortbow-v2/four-view.png, local only; overview assets/previews/ranged-overview.png) reviewed: size 78 x 944 x 232 mm (X, Y, Z of the Blender frame), 1984 triangles; pivot is the grip at the origin. Collision: none authored, not verified. Not uploaded, not imported, not placed, not walk-tested. Owner has not judged the look."
+  "ids": [
+    {
+      "type": "Model",
+      "id": "132159558719132",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "126748859605488",
+      "state": "current"
+    }
+  ],
+  "notes": "Local candidate replacing the Studio row Shortbow (tools/gen/traced_ranged/build_traced_ranged.py; the v1 mesh and its sidecar stay as they are). No arsenalId. Redrawn after the owner's weapons-race-kit sheet, row Menschen (human bow; the sheet has no bandit row): chunky, painted gradients, gold fittings; proportions only, the build never reads the sheet. At wiring replace the CodeWeaponMeshes entry with size {'x': 0.2768, 'y': 0.8288, 'z': 3.3724}, expectedMeshSize {'x': 7.75, 'y': 23.2065, 'z': 94.4268}, position {'x': -0.0188, 'y': 0.0, 'z': 0.3006}, stringZ 0.715, stringLength 3.1276 (formula checked against the v1 numbers, spec 'control'). Raw FBX axes asserted on the written file. Front (profile), side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/eldoria-weapon-toy-bandit-shortbow-v2/four-view.png, local only; overview assets/previews/ranged-overview.png) reviewed: size 78 x 944 x 232 mm (X, Y, Z of the Blender frame), 1984 triangles; pivot is the grip at the origin. Collision: none authored, not verified. Uploaded 2026-12-28 (moderation Approved, owner approved the upload in chat) and viewed in Studio; not placed, not wired into the game, not walk-tested; orientation, scale and vertex colours in-game not verified beyond that view. Owner has not judged the look."
 }

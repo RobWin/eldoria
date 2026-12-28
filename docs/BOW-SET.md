@@ -1,6 +1,6 @@
 # Bow set (2 bows, 1 crossbow, 3 arrows, 1 bolt, 12 quivers, local only)
 
-Status: candidate models built locally. Nothing is uploaded, imported in Studio or wired into `src/`. Generator:
+Status: candidate models built locally. The v1 models are partly uploaded (see Upload state); nothing is wired into `src/` by this document except where stated. The toy-style v2 replacements were uploaded 2026-12-28 (see that section). Generator:
 `tools/gen/build_bow_set.py` (one parameter table per asset id, one set of hooks per family: builder, file checks,
 render shots, spec texts); the quivers have their own, see [human](#quiver-human--bandit-3-fill-levels) and
 [elf](#elf-quiver-3-fill-levels), [dwarf](#dwarf-quiver-3-fill-levels) and
@@ -289,7 +289,7 @@ and `assets/previews/eldoria-accessory-quiver-orc/`.
 
 ## Toy-style v2 replacements (3 bows, 2 crossbows)
 
-Status: candidates built locally, **not uploaded, not imported in Studio, not wired, not walk-tested**. Own driver
+Status: candidates built locally; the five FBX were uploaded 2026-12-28 (moderation Approved, ids in `assets/catalog/roblox-weapon-toy-ids.md`) and viewed in Studio, **not wired, not walk-tested**. Own driver
 `tools/gen/traced_ranged/build_traced_ranged.py` (geometry kit `rlib.py`, tables `bows.py`, `crossbows.py`, renders
 `render_ranged.py`); it reuses Painter, lathe, build_blend, export_fbx and colour_gate of `tools/gen/traced_lib.py` and
 changes nothing there. Reworked on 2026-12-28 after a review found the first version far from the drawings: now redrawn
@@ -390,12 +390,12 @@ range of every material, the open nock slot and the fit on the weapons. FBX and 
 - The string is part of the single mesh, so it cannot be drawn or animated. The arrows and the bolt are
   separate meshes.
 - The crossbow is one rigid mesh in the uncocked state: nut, trigger and prod do not move.
-- Nothing is verified in Studio: scale, orientation, pivot, attachments, vertex colours and grip fit.
+- Uploaded 2026-12-28 and only viewed in Studio; scale, orientation, pivot, attachments, vertex colours and grip fit are not verified.
 
 ## Next steps (owner)
 
-1. Review the previews. Upload only with the owner's approval, and only into a disposable test place.
-2. For that test, copy the FBX to the owner upload folder `Documents\EldoriaUpload\weapons\bows\` (not done yet).
+1. Review the previews. (The five v2 FBX were uploaded 2026-12-28 with the owner's approval; any other bow-set file still needs it, only into a disposable test place.)
+2. Upload files only from the owner upload folder `Documents\EldoriaUpload\`.
 3. Check in Studio that the size matches the table, for the bows the upper tip points to -Z and the string to -Y,
    for the crossbow the muzzle points to -Z and the groove to +Y, and for arrows and the bolt the tip points to -Z.
    Report a mismatch instead of rotating the part.

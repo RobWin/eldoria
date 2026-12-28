@@ -1,6 +1,6 @@
-# Roblox ids of traced toy-style weapons (swords, bandit weapons, rarity/wear variants)
+# Roblox ids of traced toy-style weapons (swords, bandit weapons, axes, spears, bows, crossbows, rarity/wear variants)
 
-Uploaded 2026-12-27 as Model assets with the owner's yes; all moderation `Approved`, all viewed in Studio. Not wired into the game, not walk-tested. Each FBX sha256 was checked against the local export (`assets/export/handoff/<id>/` for base weapons, `assets/export/variants/<base id>/<Rarity>-<wear>.fbx` for variants). 52 rows: 11 swords, 11 bandit weapons, 30 variants (Common to Legendary, good/used/broken, of the longsword v2 and the elf leaf blade v2). Variant ids are `<base id>--<Rarity>-<wear>`. Variants have no sidecar of their own; see `assets/variants/<base id>.json`.
+Uploaded 2026-12-27 (52 assets) and 2026-12-28 (19 assets: 7 axes, 7 spears, 3 bows, 2 crossbows) as Model assets with the owner's yes (the 2026-12-28 batch: "Dann alle Waffen hochladen", in chat); all moderation `Approved`, all viewed in Studio. Not wired into the game, not walk-tested. Each FBX sha256 was checked against the local export (`assets/export/handoff/<id>/` for base weapons, `assets/export/variants/<base id>/<Rarity>-<wear>.fbx` for variants). 71 rows: 11 swords, 11 bandit weapons, 19 axes/spears/bows/crossbows (uploaded 2026-12-28, listed after the variants), 30 variants (Common to Legendary, good/used/broken, of the longsword v2 and the elf leaf blade v2). Variant ids are `<base id>--<Rarity>-<wear>`. Variants have no sidecar of their own; see `assets/variants/<base id>.json`.
 
 | Kind | Asset id (name) | Model asset id | Mesh id |
 |---|---|---|---|
@@ -56,3 +56,22 @@ Uploaded 2026-12-27 as Model assets with the owner's yes; all moderation `Approv
 | variant | eldoria-weapon-toy-elf-leafblade-v2--Legendary-good | `134891813820483` | `127226100225205` |
 | variant | eldoria-weapon-toy-elf-leafblade-v2--Legendary-used | `135845401968036` | `123708533382205` |
 | variant | eldoria-weapon-toy-elf-leafblade-v2--Legendary-broken | `100158471285710` | `129157492440023` |
+| base | eldoria-weapon-toy-dwarf-bearded-axe-v2 | `110362433064473` | `89177451852020` |
+| base | eldoria-weapon-toy-orc-war-axe-v2 | `84926998417667` | `94692605938802` |
+| base | eldoria-weapon-toy-orc-cleaver-v2 | `123597728671055` | `104501273540087` |
+| base | eldoria-weapon-toy-human-battle-axe-v2 | `105770309838857` | `114625438770616` |
+| base | eldoria-weapon-toy-elf-glade-axe-v2 | `111729443008225` | `132302587826544` |
+| base | eldoria-weapon-toy-dwarf-great-bearded-axe-v2 | `83227299345085` | `129294051281325` |
+| base | eldoria-weapon-toy-orc-skull-axe-v2 | `105282268076966` | `122863122239110` |
+| base | eldoria-weapon-toy-dwarf-spear-v2 | `118009318115935` | `85551577056076` |
+| base | eldoria-weapon-toy-elf-spear-v2 | `70947740917219` | `113604223448285` |
+| base | eldoria-weapon-toy-goblin-bone-spear-v2 | `88564546249142` | `87515535951946` |
+| base | eldoria-weapon-toy-dwarf-halberd-v2 | `127775227062079` | `127916630460852` |
+| base | eldoria-weapon-toy-human-spear-v2 | `72694547739370` | `134042512999666` |
+| base | eldoria-weapon-toy-orc-barbed-spear-v2 | `116055091475193` | `103472668227896` |
+| base | eldoria-weapon-toy-wraith-spear-v2 | `73637113546071` | `126305319718890` |
+| base | eldoria-weapon-toy-bandit-shortbow-v2 | `132159558719132` | `126748859605488` |
+| base | eldoria-weapon-toy-elf-yew-bow-v2 | `74128190269856` | `93324688373121` |
+| base | eldoria-weapon-toy-orc-horn-bow-v2 | `118615900234206` | `76009897685836` |
+| base | eldoria-weapon-toy-human-hunting-crossbow-v2 | `113249148150194` | `85559600990099` |
+| base | eldoria-weapon-toy-dwarf-heavy-crossbow-v2 | `96379487873054` | `85236081743735` |

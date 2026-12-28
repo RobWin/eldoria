@@ -1,6 +1,6 @@
 {
   "id": "eldoria-weapon-toy-human-battle-axe-v2",
-  "summary": "Human battle axe, two-handed knight axe: double-bit steel head (two broad crescents with swept horns, bright silver rim, dark dished faces), a gold strap with four studs over the middle of the head, gold ferrule, brown haft, gold-and-dark-steel butt, two wrapped grip zones. Traced toy style (painted vertex colours, no textures), redrawn after the axe of the Waffen panel of the owner's private sheet-14. Built in Blender, not uploaded, not in Studio.",
+  "summary": "Human battle axe, two-handed knight axe: double-bit steel head (two broad crescents with swept horns, bright silver rim, dark dished faces), a gold strap with four studs over the middle of the head, gold ferrule, brown haft, gold-and-dark-steel butt, two wrapped grip zones. Traced toy style (painted vertex colours, no textures), redrawn after the axe of the Waffen panel of the owner's private sheet-14. Built in Blender, uploaded to Roblox 2026-12-28 and viewed in Studio, not wired into the game, not walk-tested.",
   "category": "weapon",
   "realms": [
     "human"
@@ -12,7 +12,18 @@
     "human",
     "two-handed"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "105770309838857",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "114625438770616",
+      "state": "current"
+    }
+  ],
   "arsenalId": "H10",
-  "notes": "Drawing: Head outline traced by eye from sheet-14 (axe of the Waffen panel) and rotated 10 degrees upright; the haft ridges of the drawing are not reproduced, the long haft, hand bands and extents follow arsenal row H10. Local candidate for arsenal row H10 (docs/WEAPON-ARSENAL.md: battle axe, broad crescent head, banded haft, 3.80 studs). Hands = 2 is PREDICTED (the arsenal table gives no hand count); haft only at the second-hand band y = 0.228 m (v3 gripBandHigh), asserted in the module. No WeaponDefs row yet; this sidecar replaces planned-weapon-h10. Module tools/gen/traced/human_battle_axe_v2.py built with tools/gen/build_traced_sword.py; the old mesh and its sidecar stay as they are. meshSizeStuds must change at wiring (see spec). Not uploaded, not imported, not placed, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/eldoria-weapon-toy-human-battle-axe-v2/four-view.png, local only; four-view image Read, no separate edge view) reviewed: size 60 x 1064 x 412 mm (X thickness, Y length, Z width), 1968 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+  "notes": "Drawing: Head outline traced by eye from sheet-14 (axe of the Waffen panel) and rotated 10 degrees upright; the haft ridges of the drawing are not reproduced, the long haft, hand bands and extents follow arsenal row H10. Local candidate for arsenal row H10 (docs/WEAPON-ARSENAL.md: battle axe, broad crescent head, banded haft, 3.80 studs). Hands = 2 is PREDICTED (the arsenal table gives no hand count); haft only at the second-hand band y = 0.228 m (v3 gripBandHigh), asserted in the module. No WeaponDefs row yet; this sidecar replaces planned-weapon-h10. Module tools/gen/traced/human_battle_axe_v2.py built with tools/gen/build_traced_sword.py; the old mesh and its sidecar stay as they are. meshSizeStuds must change at wiring (see spec). Uploaded 2026-12-28 (moderation Approved, owner approved the upload in chat) and viewed in Studio; not placed, not wired into the game, not walk-tested; orientation, scale and vertex colours in-game not verified beyond that view. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/eldoria-weapon-toy-human-battle-axe-v2/four-view.png, local only; four-view image Read, no separate edge view) reviewed: size 60 x 1064 x 412 mm (X thickness, Y length, Z width), 1968 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Owner has not judged the look."
 }
