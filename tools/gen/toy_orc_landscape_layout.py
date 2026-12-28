@@ -33,6 +33,32 @@ REPO = Path(__file__).resolve().parents[2]
 DATA = REPO / "tools/studio/toy_orc_landscape_data.luau"
 PREFIX = "env-toyorc-"
 GEN = "tools/gen/toy_orc_landscape.py"
+IDS_TABLE = REPO / "assets/catalog/roblox-model-ids-toyorc.md"
+
+
+def uploaded_rows():
+    """{asset id: (Roblox model id, moderation, Studio state)} from the id table; an id without a row counts as not uploaded."""
+    import re
+    rows = {}
+    if IDS_TABLE.exists():
+        for line in IDS_TABLE.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"\| (env-toyorc-[a-z0-9-]+) \| (\d+) \| (\w+) \| (.+?) \|\s*$", line)
+            if m:
+                rows[m[1]] = m.groups()[1:]
+    return rows
+
+
+def status_texts(aid):
+    """(studioStatus, approval, sidecar status sentence, Roblox id or None); always not walk-tested, never an owner approval."""
+    row = uploaded_rows().get(aid)
+    if not row:
+        return ("not uploaded, not imported; vertex colour look in Studio not checked for this kit",
+                "candidate - not uploaded, not imported, not placed, not walk-tested; no owner approval recorded",
+                "Built only: not uploaded, not imported, not placed, not walk-tested.", None)
+    rid, mod, studio = row
+    return (f"uploaded (Model {rid}, moderation {mod}); {studio}; vertex colour look in Studio not checked in detail",
+            f"candidate - uploaded (Model {rid}, moderation {mod}), {studio}, not walk-tested; no owner approval recorded",
+            f"Uploaded (moderation {mod}); {studio}, not walk-tested.", rid)
 PIVOT = "centre of the footprint (16 stud cells or free prop) on the ground, z = 0; front = -Y"
 
 CELL, WALK = 16.0, 16.0
@@ -505,7 +531,7 @@ def parts(key):
 
 F2, F3 = [(0, 0), (1, 0)], [(0, 0), (1, 0), (2, 0)]
 _SHEET1, _SHEET2 = "robelior-design/buildings-orc.webp", "toyorc/orc-mountain-fortress.webp"
-_LAVA_RULE = f"lava ports: bed z = {LAVA_BED}, half width {LAVA_HALF}, middle of a footprint side (same as ENV-610 and ENV-672 to 675 of feat/robelior-mountains)"
+_LAVA_RULE = f"lava ports: bed z = {LAVA_BED}, half width {LAVA_HALF}, middle of a footprint side (same as ENV-610 and ENV-672 to 675 of the mountain kit on main)"
 
 
 def modules():
@@ -750,7 +776,7 @@ MAPPING = [
     ("env-ashlands-fortress-wall-broken", ["rampart-broken"], (24, 16), RELAY, "with rampart-straight at x 8 and 40"),
     ("env-ashlands-fortress-wall-stair", ["rampart-straight", "rampart-stairs"], (24, 16), RELAY, "three wall pieces; the stairs dock from behind and need 32 studs of depth"),
     ("env-ashlands-hide-tent", ["tent-small"], (0, 0), DROP, ""),
-    ("env-ashlands-lava-bank", [], None, EXCL, "mountain kit lava, ENV-610 and 672 to 675, unmerged branch feat/robelior-mountains"),
+    ("env-ashlands-lava-bank", [], None, EXCL, "mountain kit lava, ENV-610 and 672 to 675, on main: assets/catalog/roblox-volcano-asset-ids.md"),
     ("env-ashlands-lava-crust-rock", ["lava-crust-rock"], (0, 0), DROP, ""),
     ("env-ashlands-obsidian-shards", ["obsidian-shards"], (0, 0), DROP, ""),
     ("env-ashlands-obsidian-spire", ["spire-base", "spire-shaft", "spire-crown"], (24.7, 23.7), DROP, "three modules at z 0, 32 and 80 (composition `spire`)"),
@@ -817,7 +843,7 @@ def mapping_text():
     return "\n".join(o)
 
 
-# Modules of the sibling mountain kit (branch feat/robelior-mountains, not in this repository state): only footprint and ports are known here.
+# Modules of the sibling mountain kit (on main, ids in assets/catalog/roblox-volcano-asset-ids.md; their data is not read here): only footprint and ports are known here.
 EXTERNAL = {
     "ENV-610": dict(title="lava channel", cells=(2, 2), sockets=[("lava", 0, -16, 0.6, 270), ("lava", 0, 16, 0.6, 90)]),
     "ENV-672": dict(title="lava spring", cells=(2, 2), sockets=[("lava", 0, -16, 0.6, 270)]),
@@ -1441,8 +1467,9 @@ def data_text():
          "-- leaves: turning parts; leaf CFrame = module CFrame * CFrame.new(hinge) * CFrame.Angles(math.rad(sign * angle), 0, 0) for axis x (angle 0 = lowered, openAngle = raised).",
          "-- states: colliders of the leaf in the module frame, use exactly one state at a time (lowered: walkable, raised: blocks). A leaf module (leaf = true) has its pivot on the hinge.",
          "-- ropes: from anchor (module frame) to leafPoint (leaf frame); draw them in the game, their length changes with the angle.",
-         "-- scene: placements relative to the scene centre; external = true: module of the mountain kit (branch feat/robelior-mountains), not part of this kit.",
-         "-- Status: not uploaded, not imported, not placed.",
+         "-- scene: placements relative to the scene centre; external = true: module of the mountain kit (on main, assets/catalog/roblox-volcano-asset-ids.md), not part of this kit.",
+         "-- Status: all modules are uploaded (assets/catalog/roblox-model-ids-toyorc.md), placed in a local test place, not walk-tested, no owner approval.",
+         "-- Orientation: a visual model (the uploaded MeshParts) needs an extra yaw of 180 degrees on top of the placement yaw; the boxes and sockets below do not.",
          "-- stylua: ignore", "return {", "\tversion = 1,", f"\tgrid = {{ cell = {lua(CELL)}, walkway = {lua(WALK)}, lavaBed = {lua(LAVA_BED)}, lavaHalfWidth = {lua(LAVA_HALF)} }},", "\tmodules = {"]
     for k, m in mods.items():
         o += [f"\t\t[{lua(k)}] = {{", f"\t\t\tasset = {lua(PREFIX + k)},", f"\t\t\tsize = {lua((m['size'][0], m['size'][2], m['size'][1]))},"]

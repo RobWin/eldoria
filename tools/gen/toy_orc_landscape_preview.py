@@ -12,7 +12,7 @@
   Common: --out DIR (default <home>/Documents/EldoriaBackup/toyorc), --samples N, --width N
 
 The design sheets are private: crops are only read from the path given on the command line and only written below --out, outside the repository.
---mountain-blend: the .blend of the sibling mountain kit (eldoria-robelior-rock-kit.blend, branch feat/robelior-mountains, in metres). Without it the scene shows
+--mountain-blend: the .blend of the sibling mountain kit (eldoria-robelior-rock-kit.blend, on main, in metres). Without it the scene shows
 labelled grey placeholders for ENV-610, 672, 673 and 674.
 """
 from __future__ import annotations
