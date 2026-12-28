@@ -135,7 +135,7 @@ case("poses, blocks and clips are valid; the validator sees mistakes; the clips 
 		count += 1
 	end
 	expect(count == 13, "13 attack keys")
-	for _, direction in ipairs(s.rules.DIRECTIONS) do
+	for _, direction in ipairs(s.rules.POSES) do
 		expect(s.orc.blocks[direction], "block " .. direction)
 	end
 	local broken = table.clone(s.orc.poses.guard)
@@ -382,7 +382,7 @@ case(
 			animator:destroy()
 			client.frames(60)
 		end
-		for _, direction in ipairs(s.rules.DIRECTIONS) do
+		for _, direction in ipairs(s.rules.POSES) do
 			character.set("EldoriaGuardDir", direction)
 			client.frames(60)
 			local pose = s.pose.limb(s.directional.guards[direction].RightHand)

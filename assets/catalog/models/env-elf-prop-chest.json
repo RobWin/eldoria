@@ -1,0 +1,34 @@
+{
+  "id": "env-elf-prop-chest",
+  "summary": "Elf chest: pale wood box on a warm plinth with green front panels carrying gold leaves, gold side plates and a gold lock leaf, and a separate gently arched lid with gold bands and green studs.",
+  "category": "prop",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "chest",
+    "container",
+    "elf",
+    "gold",
+    "interior",
+    "leaf",
+    "lid",
+    "loot",
+    "openable",
+    "prop",
+    "searchable",
+    "storage",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors, back to a wall (lid opens up and a little backwards)",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2.5,
+    "goesWith": [
+      "env-elf-prop-cabinet",
+      "env-elf-prop-dresser"
+    ]
+  },
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-elf-prop-chest.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Loot container, openable (lid). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+}

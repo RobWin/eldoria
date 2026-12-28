@@ -1,0 +1,40 @@
+{
+  "id": "env-toy-rock-outcrop-a",
+  "summary": "Toy rock outcrop A: layered warm-grey outcrop of two stacked slabs, about 12 x 7 x 3.3 studs.",
+  "category": "rock",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "rock",
+    "outcrop",
+    "slab",
+    "grey",
+    "faceted",
+    "human"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "97100721619286",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "grass, hillside, river bank",
+    "maxSlopeDeg": 40,
+    "clearanceStuds": 6,
+    "goesWith": [
+      "env-toy-bramble-a",
+      "env-toy-grass-tuft-a"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        2
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 97100721619286, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide true (solid, low rocks may be stepped on); use the Box or Hull proxies of the spec if the default collision is too wide."
+}

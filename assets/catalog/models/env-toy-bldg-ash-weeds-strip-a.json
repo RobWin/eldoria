@@ -1,0 +1,31 @@
+{
+  "id": "env-toy-bldg-ash-weeds-strip-a",
+  "summary": "Toy building ash weeds strip (orc): charcoal soil bank with 16 tufts of dry weeds (64 charcoal and grey blades) and 6 tall dead stalks with seed blocks, a 16-stud strip of about 17.3 x 2.7 studs and 2.1 tall; wall plane y = 0, runs along +X.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy",
+    "building-growth",
+    "weeds",
+    "ash",
+    "dry",
+    "charcoal",
+    "strip",
+    "wall-base",
+    "scatter",
+    "orc"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "orc camps, wall bases in ashlands",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toy-orc-ash-grass-a",
+      "env-toy-orc-ash-scrub-a"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_bldg.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

@@ -1,0 +1,42 @@
+{
+  "id": "env-toy-dwarf-frost-heather-a",
+  "summary": "Toy dwarf frost heather A: dense mound of frosted green leaf blocks with twenty-two thin sprigs, each with three stacked pink-lilac flower buds, about 5 studs wide and 2.3 tall.",
+  "category": "vegetation",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "heather",
+    "shrub",
+    "frost",
+    "purple",
+    "lilac",
+    "low",
+    "scatter",
+    "dwarf"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "101944185228524",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "mountain meadow, rocky slope, cold heath",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-dwarf-frost-heather-b",
+      "env-toy-dwarf-lichen-patch-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_dwarf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 101944185228524, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

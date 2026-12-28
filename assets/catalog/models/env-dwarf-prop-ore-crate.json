@@ -1,0 +1,33 @@
+{
+  "id": "env-dwarf-prop-ore-crate",
+  "summary": "Dwarf ore crate: open timber crate with raised boards, brown corner posts with iron caps on stone feet, two iron straps with gold rivets on the front, heaped with grey ore with a few gold and blue chunks.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "container",
+    "crate",
+    "dwarf",
+    "interior",
+    "iron",
+    "loot",
+    "ore",
+    "prop",
+    "search-only",
+    "searchable",
+    "storage",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor or ground, mine, forge, store room",
+    "maxSlopeDeg": 6,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-dwarf-prop-barrel",
+      "env-dwarf-prop-forged-shelf"
+    ]
+  },
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-dwarf-prop-ore-crate.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Loot container, search-only (no moving part). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+}

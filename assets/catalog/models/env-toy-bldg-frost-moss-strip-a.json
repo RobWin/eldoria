@@ -1,0 +1,31 @@
+{
+  "id": "env-toy-bldg-frost-moss-strip-a",
+  "summary": "Toy building frost moss strip (dwarf): grey-green moss with 11 white rime caps, 6 wall-side mounds (3 of them climbing the wall) and 5 low mounds in front, a 16-stud strip of about 17.1 x 4.5 studs and 3.1 tall; wall plane y = 0, runs along +X.",
+  "category": "vegetation",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "building-growth",
+    "moss",
+    "frost",
+    "rime",
+    "lichen",
+    "creeping",
+    "strip",
+    "scatter",
+    "dwarf"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ironpeak foundations, stairs, forge walls",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toy-dwarf-lichen-patch-a",
+      "env-toy-bldg-moss-strip-b"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_bldg.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

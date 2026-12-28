@@ -475,8 +475,8 @@ local function wornClothes(player, raceId, body)
 	return HumanKitClothes.choice(raceId, body, if type(worn) == "table" then worn else {})
 end
 
--- Wears the player's figure or modular kit of this race (FigureLibrary) on the own R15 character. false: none, or
--- it could not be worn (CharacterKitWear has then put the character back).
+-- Wears the player's figure (Elf, Dwarf, Orc) or modular kit (Human) from FigureLibrary on the own R15 character.
+-- false: none, or it could not be worn (CharacterKitWear has then put the character back).
 local function wearFigure(character, player, raceId)
 	local life = lives[player]
 	life.clothes = nil

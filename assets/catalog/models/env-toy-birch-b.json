@@ -1,0 +1,41 @@
+{
+  "id": "env-toy-birch-b",
+  "summary": "Toy birch B: medium birch with a leaning white marked trunk, two side branches and a broad off-centre crown of yellow-green blocks, about 19 studs tall.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "tree",
+    "birch",
+    "white",
+    "broadleaf",
+    "blocky",
+    "forest",
+    "human"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "138551681945130",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "grass, forest edge, human lands",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 8,
+    "goesWith": [
+      "env-toy-birch-a",
+      "env-toy-hazel-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        3
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 138551681945130, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): mesh CanCollide false; invisible anchored collider Part sized to the trunk proxy of the spec, standing on the ground."
+}

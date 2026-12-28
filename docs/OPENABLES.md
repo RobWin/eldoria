@@ -55,5 +55,36 @@ free. Places without loot chests (hub) get none.
 - Guards: `RealmLayout.guardOfHouse` (GuardSite of the house, its site, or a LootContainer marker in it). Opening is always
   possible, searching only after the fight. Two different guards in one house lock it for good: fix the markers.
 
-Evidence: Lune tests only (`HouseLayoutCases`, `LootContainerCases`, `RealmLayoutCases`,
+## Hand-placed containers
+
+Tag a Model `EldoriaPlacedContainer` and players can search it like a container in a house. Server:
+`src/server/PlacedContainers.luau`, started by `EldoriaLootChests`; `src/server/ContainerUse.luau` holds what both share.
+In places without loot chests (hub) they do nothing, and one with a lid stays shut.
+
+- Attributes: `ContainerLabel` (string, shown to the player; without it "Container") and `ContainerKind` (string, loot).
+- Search-only (sack, shelf, rack): no `Leaf*` parts and no tag `EldoriaOpenable`. The Search prompt is always on.
+- With a lid, doors or a drawer: also the tag `EldoriaOpenable` and `Leaf*` parts with a `Hinge` attachment (contract
+  above). Set `Doorway = false`; the server sets it too. Search works only while it is open. `Label` defaults to
+  `ContainerLabel`. A script that adds the tags to a model in the world adds `EldoriaPlacedContainer` last.
+- Leaf parts without `EldoriaOpenable`, or the tag without Leaf parts: refused with a warning.
+- Front: local -Z of the model pivot. Another direction: Vector3 attribute `ContainerFront` in the frame of the pivot, for
+  example `0, 0, 1`. It must be roughly level in the world. The player must stand on that side, indoors and outdoors, with
+  a free line from the head. The front plane lies on the bounds of all parts of the model.
+- `Range`: studs from the solid part nearest to the middle, default 6 here. Raise it for wide furniture.
+- Colliders: put invisible stand-in colliders inside the container model, otherwise they block the line of sight to it.
+  Never name one `Collider`: `EldoriaDoors` switches off collision and queries of that part while the container is open.
+- Anchor it and do not move it in the running game: the server keeps the place it was found at.
+- Guards: `GuardSite` on the model, the guarded site it is a descendant of, else the guard of the house model it is in.
+  Standing near a camp is not enough, as for the treasure chests.
+- Loot: the table of the house containers. Only the kinds in `HouseLootRules.GEAR_KINDS` (chest, crate, barrel, cupboard,
+  drawers, wardrobe, trunk, rack, weapon_rack, armor_stand) can hold gear; every other kind gets common items only.
+- Cap: 150 containers per server together with the houses, placed ones first. A refused one is named in a warning and is
+  not tried again when a place gets free.
+- Removing the tag or the model ends the use. Models tagged later work; templates outside the workspace do not count.
+
+Evidence: Lune tests only (`PlacedContainerCases`); not run in Studio.
+
+## Evidence for the house containers
+
+Lune tests only (`HouseLayoutCases`, `LootContainerCases`, `RealmLayoutCases`,
 `tests/studio-tools/housecontainers.test.luau`); not run in Studio.

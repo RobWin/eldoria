@@ -713,7 +713,7 @@ local cases: { Case } = {
 			assert(character.posed() and writer:swing().weight < 0.6, "fading")
 			world.frames(4)
 			eq(character.posed(), false, "cancelled in the wind-up")
-			intent(3, "thrust", 0)
+			intent(3, "middle", 0)
 			world.frames(6)
 			character.set("EldoriaGuardDir", "left")
 			world.frames(7)

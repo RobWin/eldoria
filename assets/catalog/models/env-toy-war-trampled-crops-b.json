@@ -1,0 +1,36 @@
+{
+  "id": "env-toy-war-trampled-crops-b",
+  "summary": "Toy war trampled crops B: shorter patch of 3 soil rows with 30 flattened green-brown stalk bundles and 6 bent upright stalks, about 10.1 x 7.8 studs and 1.4 tall.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "crops",
+    "trampled",
+    "flattened",
+    "farm",
+    "war",
+    "rows",
+    "short",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "farmland, human land",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 6,
+    "goesWith": [
+      "env-toy-war-trampled-crops-a",
+      "env-toy-war-burnt-crops-b"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        1
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_orc.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

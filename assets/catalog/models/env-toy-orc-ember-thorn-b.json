@@ -1,0 +1,36 @@
+{
+  "id": "env-toy-orc-ember-thorn-b",
+  "summary": "Toy orc ember thorn B: bigger tangle of 11 dark bent canes with 33 bone thorns, 10 dry leaf blocks, 7 ember pods and 3 orange flowers, about 8.1 x 7.3 studs and 5.2 tall.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy",
+    "thorn",
+    "bush",
+    "shrub",
+    "ember",
+    "dark",
+    "pods",
+    "large",
+    "orc"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash, dirt, ashlands",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 6,
+    "goesWith": [
+      "env-toy-orc-ember-thorn-a",
+      "env-toy-orc-ash-scrub-b"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        3
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_orc.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

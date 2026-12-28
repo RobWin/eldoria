@@ -1,0 +1,23 @@
+{
+  "id": "env-toyorc-door-iron",
+  "summary": "Wide orc store door: planks behind riveted iron plates, cross bar and a small skull.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "door",
+    "openable",
+    "orc",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "only as a leaf of env-toyorc-house-*",
+    "goesWith": [
+      "env-toyorc-house-loot-hut",
+      "env-toyorc-house-hut-scrap"
+    ]
+  },
+  "notes": "Meant to replace env-orchouse-door-iron (same pivot and gameplay contract, meant as a data-only swap); the old files and uploads stay untouched. Pivot, front and collision: assets/specs/env-toyorc-door-iron.json; doors, loot spots and boxes: tools/studio/toy_orc_buildings_data.luau; rules and review record: docs/TOY-ORC-BUILDINGS.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded."
+}

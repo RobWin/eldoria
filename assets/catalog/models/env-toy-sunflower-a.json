@@ -1,0 +1,41 @@
+{
+  "id": "env-toy-sunflower-a",
+  "summary": "Toy sunflower A: tall sunflower on a thick stem with a brown disc tilted 60 degrees toward the front, centred in a closed ring of twelve yellow petals, and two broad leaves.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "flower",
+    "sunflower",
+    "yellow",
+    "tall",
+    "scatter",
+    "human",
+    "farm"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "136483637602157",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "fields, village gardens, farmland",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-wildmix-a",
+      "env-toy-fruit-tree-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        8
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 136483637602157, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

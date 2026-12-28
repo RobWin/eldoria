@@ -69,6 +69,30 @@ function TutorialRules.decide(input: Input): Advice
 	return { hint = hint, target = target, emphasised = input.seconds >= TutorialRules.STUCK_SECONDS }
 end
 
+TutorialRules.ARROW_AHEAD = 3.5 -- studs from the character to the small ground arrow
+
+-- Studs of ground distance within which the pointer gives way to the attack / open hint; the same constants decide()
+-- uses, so "follow" is shown exactly while the arrow is (distance > range). nil for a target kind without a pointer.
+function TutorialRules.hideRange(kind: any): number?
+	if kind == "guard" then
+		return TutorialRules.ATTACK_RANGE
+	elseif kind == "chest" then
+		return TutorialRules.CHEST_RANGE
+	end
+	return nil
+end
+
+-- The small ground arrow for a target at the ground offset (dx, dz): shown only beyond `hideRange`, and then placed
+-- ARROW_AHEAD studs from the character towards the target. A zero, infinite or NaN offset shows nothing. No table.
+function TutorialRules.arrowOffset(dx: number, dz: number, hideRange: number): (boolean, number, number)
+	local length = math.sqrt(dx * dx + dz * dz)
+	if length ~= length or length == math.huge or length < 1e-6 or length <= hideRange then
+		return false, 0, 0
+	end
+	local scale = TutorialRules.ARROW_AHEAD / length
+	return true, dx * scale, dz * scale
+end
+
 -- Hints that name a control differ per device; the others are one text.
 local PER_DEVICE = table.freeze({
 	move = true,

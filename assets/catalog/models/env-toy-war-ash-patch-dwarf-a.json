@@ -1,0 +1,38 @@
+{
+  "id": "env-toy-war-ash-patch-dwarf-a",
+  "summary": "Toy war ash patch (dwarf land) A: flat sooty snow patch with 16 charcoal chips and 6 charred sticks, about 10.9 x 10.9 studs and 0.6 tall.",
+  "category": "vegetation",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "patch",
+    "ash",
+    "snow",
+    "soot",
+    "burnt",
+    "war",
+    "flat",
+    "sticks",
+    "scatter",
+    "dwarf"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "snow, mountain slope, dwarf land",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 4,
+    "goesWith": [
+      "env-toy-dwarf-snow-grass-a",
+      "env-toy-dwarf-pine-litter-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        4
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_orc.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

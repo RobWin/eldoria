@@ -720,7 +720,7 @@ end
 -- the clip cannot run on this body.
 function MeleeAnimator:playDirectional(tool, direction, elapsed, windup, jointWriter, onStrike)
 	self.reported = false
-	local stepIndex = DirectionalSwing.STEPS[direction]
+	local stepIndex = DirectionalSwing.stepFor(direction, "sword") -- only one-handed swords swing this way
 	if self.destroyed or not stepIndex then
 		return false
 	end

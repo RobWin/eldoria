@@ -1,0 +1,158 @@
+{
+  "id": "env-dwarf-prop-barrel",
+  "category": "environment",
+  "description": "Dwarf barrel: banded stave barrel in warm brown timber with four dark iron hoops, an open mouth with a thick rim showing grey ore, gold nuggets and a blue crystal, and a separate round plank lid with an iron rim band, a gold grip on two iron posts and a hasp tab.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (as the Crown props, docs/RACE-PROPS.md)",
+  "dimensions": [
+    3.185,
+    3.185,
+    3.8
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the footprint on the floor, x = y = 0, z = 0 is the lowest point; a Leaf* mesh has its own origin at its hinge (glTF node translation)",
+  "front": "-Y in Blender (+Z in glTF). Studio front after import: -Z UNVERIFIED (recorded for the Crown props, not yet measured on a race prop). all sides alike; the hasp tab of the lid marks the front",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "body",
+      "role": "body",
+      "triangles": 614,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        3.19,
+        3.19,
+        3.2
+      ]
+    },
+    {
+      "name": "Leaf Lid",
+      "role": "leaf",
+      "triangles": 486,
+      "cell_origin_m": [
+        0.0,
+        0.35,
+        0.896
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "origin = hinge (0.0, 1.25, 3.2) (Blender studs); lid, opens 80",
+      "extentStuds": [
+        2.64,
+        2.68,
+        0.74
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-dwarf-prop-barrel-collision.glb",
+    "proxies": [
+      {
+        "name": "COL barrel",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "Box stand-ins named in `wiring.stand` (single source tools/gen/race_props_dwarf.py, Studio data tools/studio/race_props_data.luau); the Leaf* meshes never collide (the server forces CanCollide and CanQuery false on them); the invisible stand-ins are never named Collider"
+  },
+  "materials": [
+    "Toy orc | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-dwarf-prop-barrel.blend",
+  "generator": "tools/gen/race_props.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - built only: not uploaded, not imported into Studio, not placed, not walk-tested; no owner approval of the design is recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Material: material name 'Toy orc | flat colour': the shared white flat-colour toy material of the race kits (an exporter name only; no dwarf material exists, the colour is the vertex attribute Col). Notes and review record: docs/RACE-PROPS.md.",
+  "subcategory": "prop",
+  "realm": "dwarf",
+  "group": "race props",
+  "targetSizeStuds": [
+    3.1,
+    3.1,
+    3.8
+  ],
+  "colour": {
+    "method": "flat palette colour per face x tint x ambient occlusion in the vertex colour attribute Col (sRGB), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "material name 'Toy orc | flat colour': the shared white flat-colour toy material of the race kits (an exporter name only; no dwarf material exists, the colour is the vertex attribute Col)",
+    "glowMeshes": [],
+    "studioStatus": "built only: not uploaded, not imported into Studio, not placed, not walk-tested; the vertex colour imports grey in Studio, set MeshPart.Color white"
+  },
+  "exportVertexColor": true,
+  "reviewStatus": "built only; renders reviewed 2026-12-28 by the building agent: front, side, rear and three-quarter views (closed and open) opened and compared with the private sheet (rows Dekoration & Innenausstattung, Handwerk & Lager); toy block shapes, simpler than the painted sheet, no defect found that was left unfixed",
+  "wiring": {
+    "key": "dwarf-barrel",
+    "dataFile": "tools/studio/race_props_data.luau",
+    "frontStudio": "-Z",
+    "frontStudioStatus": "UNVERIFIED",
+    "openable": true,
+    "kind": "barrel",
+    "label": "Fass",
+    "leaves": [
+      {
+        "name": "LeafLid",
+        "mesh": "Leaf Lid",
+        "mode": "lid",
+        "hinge": [
+          -0.0,
+          3.2,
+          1.25
+        ],
+        "edge": [
+          -0.0,
+          3.2,
+          -1.25
+        ],
+        "axis": "x",
+        "sign": 1,
+        "openAngle": 80.0
+      }
+    ],
+    "backSwingStuds": 0.04,
+    "stand": [
+      {
+        "name": "barrel",
+        "size": [
+          3.0,
+          3.5200000000000005,
+          3.0
+        ],
+        "center": [
+          0,
+          1.7600000000000002,
+          0
+        ]
+      }
+    ],
+    "leafMeshOrigin": "Blender origin of each Leaf mesh = its hinge (Leaf.hinge); the wiring tool recomputes the Hinge attachment from the placed part, so an importer pivot quirk does not move the hinge"
+  }
+}
