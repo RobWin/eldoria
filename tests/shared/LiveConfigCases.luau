@@ -161,10 +161,10 @@ local cases: { Case } = {
 			check(ttl == 600 and lock == 200)
 			for _, pair in { { 100, 100 }, { 100, 101 }, { 50, 400 } } do
 				ttl, lock = T.deathBagWindows(pair[1], pair[2])
-				check(ttl == 300 and lock == 120, "fallback for " .. pair[1] .. "/" .. pair[2])
+				check(ttl == 600 and lock == 300, "fallback for " .. pair[1] .. "/" .. pair[2])
 			end
 			ttl, lock = T.deathBagWindows(nil, nil)
-			check(ttl == 300 and lock == 120)
+			check(ttl == 600 and lock == 300)
 			ttl, lock = T.deathBagWindows(100, 0)
 			check(ttl == 100 and lock == 0, "a zero lock is fine")
 		end,
@@ -195,8 +195,8 @@ local cases: { Case } = {
 			check(#w.global.getCalls == 0, "nothing read before the fetch")
 			w.flush()
 			check(c:getGlobal("stash_capacity") == 24)
-			check(c:getGlobal("death_bag_ttl_seconds") == 300, "out of range 5000 -> default")
-			check(c:getGlobal("death_bag_owner_only_seconds") == 120, "missing -> default")
+			check(c:getGlobal("death_bag_ttl_seconds") == 600, "out of range 5000 -> default")
+			check(c:getGlobal("death_bag_owner_only_seconds") == 300, "missing -> default")
 			check(c:getGlobal("nope") == nil)
 			-- reads happen per call and only for the requested key
 			check(#w.global.getCalls == 4 or #w.global.getCalls == 3, "only asked keys are read")
@@ -325,7 +325,7 @@ local cases: { Case } = {
 			LC.uninstall()
 			check(LC.getGlobal("stash_capacity") == 20 and LC.getPlayer("p", "run_timeout_seconds") == 3600)
 			local ttl, lock = LC.deathBagWindows()
-			check(ttl == 300 and lock == 120)
+			check(ttl == 600 and lock == 300)
 			LC.prefetch("p")
 			LC.release("p")
 			local w = newWorld(

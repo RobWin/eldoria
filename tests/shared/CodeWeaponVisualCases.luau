@@ -54,9 +54,9 @@ end
 
 -- Harness: spawn runs the function as a coroutine (so a fake createMeshPart may yield), delay queues.
 local function harness(subject: any, createMeshPart: (string, any) -> any, data: any?)
-	local h: any = { delays = {}, warnings = {}, parked = nil }
+	local h: any = { delays = {}, warnings = {}, ready = {}, parked = nil }
 	h.visual = subject.visual.new({
-		data = data or subject.data,
+		data = data or { IronSword = subject.data.IronSword },
 		createMeshPart = function(meshId: string)
 			return createMeshPart(meshId, h)
 		end,
@@ -71,6 +71,9 @@ local function harness(subject: any, createMeshPart: (string, any) -> any, data:
 		timeoutSeconds = 15,
 		warn = function(message: string)
 			table.insert(h.warnings, message)
+		end,
+		onReady = function(itemId: string)
+			table.insert(h.ready, itemId)
 		end,
 	})
 	return h
@@ -102,6 +105,99 @@ local cases: { Case } = {
 				check(not string.find(text, needle, 1, true), "data module must not contain " .. needle)
 			end
 			check(string.find(raw, "cb24504", 1, true) and string.find(raw, "INTERIM", 1, true), "provenance")
+		end,
+	},
+	{
+		name = "CodeWeaponMeshes: every entry is valid; raw size is 28x studs; bows hold a string",
+		run = function(s)
+			local bows, shields, ammo = 0, 0, 0
+			for id, entry in s.data do
+				check(
+					s.visual.validateEntry(entry) == nil,
+					id .. ": " .. tostring(s.visual.validateEntry(entry))
+				)
+				for _, axis in ipairs({ "x", "y", "z" }) do
+					local ratio = entry.expectedMeshSize[axis] / entry.size[axis]
+					check(math.abs(ratio / 28 - 1) < 0.01, id .. " raw/28 on " .. axis)
+				end
+				check((entry.weaponType == "bow") == (entry.bow ~= nil), id .. " bow data")
+				bows += if entry.bow then 1 else 0
+				shields += if entry.weaponType == "shield" then 1 else 0
+				ammo += if entry.weaponType == "ammo" then 1 else 0
+				if entry.bow then
+					check(entry.bow.stringLength < entry.size.z, id .. " string shorter than the bow")
+				end
+			end
+			check(bows == 3 and shields == 4 and ammo == 4, "three bows, four shields, four ammunitions")
+			local broken = table.clone(s.data.Shortbow)
+			for _, bow in
+				ipairs(
+					{ {}, { position = { x = 0, y = 0, z = 0 }, stringZ = 0, stringLength = 0 }, 5 } :: { any }
+				)
+			do
+				broken.bow = bow
+				check(s.visual.validateEntry(broken) ~= nil, "bad bow data")
+			end
+		end,
+	},
+	{
+		name = "onReady reports usable meshes only; an error in it changes nothing",
+		run = function(s)
+			local h = harness(s, function()
+				return rawPart(s)
+			end)
+			h.visual.preload()
+			check(table.concat(h.ready, " ") == "IronSword", "reported once")
+			local failing = harness(s, function()
+				return nil
+			end)
+			failing.visual.preload()
+			check(#failing.ready == 0, "a failed mesh is not reported")
+			local loud = s.visual.new({
+				data = { IronSword = s.data.IronSword },
+				createMeshPart = function()
+					return rawPart(s)
+				end,
+				spawn = function(fn: () -> ())
+					fn()
+				end,
+				delay = function() end,
+				timeoutSeconds = 15,
+				onReady = function()
+					error("x")
+				end,
+			})
+			loud.preload()
+			check(loud.get("IronSword") ~= nil, "still usable")
+		end,
+	},
+	{
+		name = "bow and shield wiring: own bow branch first, enemies skip bows, shields share the loader (source pins)",
+		run = function(s)
+			local server = code(s.read(SERVER))
+			local tool = slice(server, "local function makeToolInstance(player, piece)", "\nend\n")
+			local bowAt = string.find(tool, "if codeMesh and codeEntry and codeEntry.bow then", 1, true)
+			local meshAt = string.find(tool, "elseif codeMesh and codeEntry then", 1, true)
+			check(bowAt and meshAt and bowAt < meshAt, "bow branch before the Handle branch")
+			check(
+				string.find(
+					tool,
+					'buildMeshBow(tool, codeMesh, codeEntry, prototypeGrip("bow", itemId))',
+					1,
+					true
+				),
+				"prototype grip"
+			)
+			local build = slice(server, "local function buildMeshBow(", "\nend\n")
+			check(string.find(build, "handle.Transparency = 1", 1, true), "invisible Handle")
+			check(string.find(build, "weld.Part1 = mesh", 1, true), "welded")
+			local enemy = slice(server, "local function buildEnemyWeapon(", "\nend\n")
+			check(
+				string.find(enemy, "if codeEntry and codeEntry.bow then\n\t\treturn nil", 1, true),
+				"enemies"
+			)
+			check(string.find(server, "visualMesh = CodeWeapons.get,", 1, true), "one loader")
+			check(string.find(server, "SurvivorCorePort.refreshWornLook()", 1, true), "refresh when ready")
 		end,
 	},
 	{

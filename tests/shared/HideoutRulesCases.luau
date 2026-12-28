@@ -218,5 +218,24 @@ add("source pins: stash caps use the STASH_ constants, not CARRIED_", function(c
 	assert(not string.find(server, "Settlement.CARRIED_", 1, true), "server has no CARRIED_ cap")
 	assert(not string.find(client, "Settlement.CARRIED_", 1, true), "client has no CARRIED_ cap")
 end)
+add("source pins: the stash prompt carries its owner and the client hides it for others", function(ctx)
+	local builder = ctx.read("src/server/HideoutBuilder.luau")
+	assert(
+		string.find(builder, "prompt:SetAttribute(HideoutBuilder.OWNER_ATTRIBUTE, player.UserId)", 1, true),
+		"owner attribute on the prompt"
+	)
+	assert(
+		string.find(builder, "CollectionService:AddTag(prompt, HideoutBuilder.PROMPT_TAG)", 1, true),
+		"tag"
+	)
+	assert(string.find(builder, "HideoutRules.canUseStash(", 1, true), "server check stays")
+	local client = ctx.read("src/client/EldoriaSettlement.client.luau")
+	assert(string.find(client, 'STASH_PROMPT_TAG = "EldoriaHideoutStashPrompt"', 1, true), "client tag")
+	assert(string.find(client, "== player.UserId", 1, true), "client compares the owner")
+	assert(
+		string.find(builder, 'PROMPT_TAG = "EldoriaHideoutStashPrompt"', 1, true),
+		"same tag on the server"
+	)
+end)
 
 return cases

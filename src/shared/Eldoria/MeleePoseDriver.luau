@@ -19,9 +19,11 @@
 -- - Outside the keyframe range the first/last pose is held (clamped). First and last keyframes are the
 --   neutral pose, so t <= 0 and t >= stepDuration return the neutral pose.
 
+local CombatClips = require(script.Parent.CombatClips)
 local DirectionalPoseData = require(script.Parent.DirectionalPoseData)
 local MeleePoseData = require(script.Parent.MeleePoseData)
 local PoseSample = require(script.Parent.PoseSample)
+local RaceSwordPoses = require(script.Parent.RaceSwordPoses)
 
 export type Pose = PoseSample.Pose
 export type Sample = PoseSample.Sample
@@ -40,6 +42,13 @@ MeleePoseDriver.ease = PoseSample.ease
 
 -- The clip played instead of the normal one while a shield is worn. Every lookup takes the variant as its last argument.
 MeleePoseDriver.SHIELD = "shield"
+-- The Orc's own directional clips with a shield (OrcSwordPoses). They own the whole body: MeleePoseDriver.ownsBody.
+MeleePoseDriver.ORC_SHIELD = "orcShield"
+-- The converted library cuts of the sword combo (CombatClips), only while the Workspace attribute LIBRARY_SWITCH is true.
+MeleePoseDriver.LIBRARY = "library"
+MeleePoseDriver.LIBRARY_SWITCH = CombatClips.SWITCH_ATTRIBUTE
+MeleePoseDriver.OWN_FROM = 0.15 -- such a clip takes over the left arm and the legs between these times ...
+MeleePoseDriver.OWN_FULL = 0.3 -- ... and gives them back between its TrailOff and End markers
 
 local function shieldAnimation(weaponType: string, stepIndex: number): any
 	if weaponType == DirectionalPoseData.WEAPON_TYPE then
@@ -53,7 +62,15 @@ local function animation(weaponType: string?, stepIndex: number?, variant: strin
 	if type(weaponType) ~= "string" or type(stepIndex) ~= "number" then
 		return nil
 	end
-	local data = if variant == MeleePoseDriver.SHIELD then shieldAnimation(weaponType, stepIndex) else nil
+	local data = nil
+	if variant == MeleePoseDriver.SHIELD then
+		data = shieldAnimation(weaponType, stepIndex)
+	elseif variant == MeleePoseDriver.LIBRARY then
+		data = CombatClips.get(weaponType, stepIndex)
+	elseif weaponType == DirectionalPoseData.WEAPON_TYPE then
+		local entry = RaceSwordPoses.byVariant(variant)
+		data = entry and entry.shieldClips and entry.shieldClips[stepIndex]
+	end
 	if data then
 		return data
 	end
@@ -63,19 +80,63 @@ local function animation(weaponType: string?, stepIndex: number?, variant: strin
 	return MeleePoseData.get(weaponType, stepIndex)
 end
 
--- The variant a step plays: SHIELD with a worn shield when the step has a clip for it, else nil (the normal clip).
-function MeleePoseDriver.variant(weaponType: string?, stepIndex: number?, shielded: boolean): string?
+-- The variant a step plays with a worn shield: ORC_SHIELD for a directional swing of an Orc, SHIELD when the step has a
+-- clip for it, else nil (the normal clip). raceId nil: no race clip.
+function MeleePoseDriver.variant(
+	weaponType: string?,
+	stepIndex: number?,
+	shielded: boolean,
+	raceId: any
+): string?
 	if not shielded or type(weaponType) ~= "string" or type(stepIndex) ~= "number" then
 		return nil
 	end
+	local entry = RaceSwordPoses.get(raceId)
+	if
+		entry
+		and weaponType == DirectionalPoseData.WEAPON_TYPE
+		and entry.shieldClips
+		and entry.shieldClips[stepIndex] ~= nil
+	then
+		return entry.variant
+	end
 	return if shieldAnimation(weaponType, stepIndex) then MeleePoseDriver.SHIELD else nil
+end
+
+-- LIBRARY when the step has a converted library clip, else nil. The caller asks only with the switch on, standing upright and
+-- without another variant.
+function MeleePoseDriver.libraryVariant(weaponType: string?, stepIndex: number?): string?
+	return if CombatClips.get(weaponType, stepIndex) then MeleePoseDriver.LIBRARY else nil
+end
+
+-- Whether the clip also owns the left arm, the legs and the pelvis, over the stance and the shield arm.
+function MeleePoseDriver.ownsBody(weaponType: string?, stepIndex: number?, variant: string?): boolean
+	local data = animation(weaponType, stepIndex, variant)
+	return data ~= nil and data.ownsBody == true
+end
+
+-- How far such a clip holds these parts at `elapsed`, 0..1 with smooth ends.
+function MeleePoseDriver.ownShare(elapsed: number, markers: Markers): number
+	local function smooth(from: number, to: number): number
+		local u = math.clamp((PoseSample.finite(elapsed) - from) / (to - from), 0, 1)
+		return u * u * (3 - 2 * u)
+	end
+	return smooth(MeleePoseDriver.OWN_FROM, MeleePoseDriver.OWN_FULL)
+		* (1 - smooth(markers.TrailOff, markers.End))
 end
 
 -- Revision of the pose data a weapon type plays, shown in the swing path log (MeleePathReport).
 function MeleePoseDriver.poseRev(weaponType: string?, variant: string?): number
 	local directional = weaponType == DirectionalPoseData.WEAPON_TYPE
+	local entry = if directional then RaceSwordPoses.byVariant(variant) else nil
+	if entry then
+		return entry.poseRev
+	end
 	if variant == MeleePoseDriver.SHIELD then
 		return if directional then DirectionalPoseData.SHIELD_REV else MeleePoseData.SHIELD_REV
+	end
+	if variant == MeleePoseDriver.LIBRARY and weaponType == CombatClips.WEAPON_TYPE then
+		return CombatClips.REV
 	end
 	return if directional then DirectionalPoseData.POSE_REV else MeleePoseDriver.POSE_REV
 end

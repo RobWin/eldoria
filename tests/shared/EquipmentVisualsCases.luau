@@ -362,6 +362,103 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "S5b apply: a loaded shield mesh replaces the primitives, in studs; without mesh or fit they stay",
+		run = function(s)
+			local char = character(s.roblox)
+			char:SetAttribute("RaceId", "Human")
+			local arm = s.roblox.Instance.new("Part")
+			arm.Name = "LeftLowerArm"
+			arm.Size = s.roblox.Vector3.new(0.6, 0.9, 0.5)
+			arm.Parent = char
+			local asked: { string } = {}
+			local loaded = true
+			local function meshOf(itemId: string): (any, any)
+				table.insert(asked, itemId)
+				if not loaded then
+					return nil, nil
+				end
+				local part = s.roblox.Instance.new("Part")
+				part:SetAttribute("Mesh", itemId)
+				return part, { size = { x = 1.51, y = 1.683, z = 1.429 } }
+			end
+			local list = { worn("offhand", "ShieldHumanHeater"), worn("head", "IronHelm") }
+			local function offhand(): any
+				local folder = s.visuals.apply(char, list, s.defs, s.resolver, nil, meshOf)
+				return folder:FindFirstChild("Armor_offhand")
+			end
+			for _, figure in ipairs({ false, true }) do
+				char:SetAttribute("EldoriaFigure", if figure then "orc_scout_v1" else nil)
+				local model = offhand()
+				expect(#model:GetChildren() == 1, "the mesh only")
+				local part = model:FindFirstChild("ArmorPart1")
+				expect(part:GetAttribute("Mesh") == "ShieldHumanHeater", "the clone")
+				expect(close(part.Size.X, 1.51) and close(part.Size.Z, 1.429), "studs, not limb multiples")
+				expect(part.Massless and not (part.Anchored or part.CanCollide or part.CanQuery), "inert")
+				local weld = part:FindFirstChildOfClass("Weld")
+				local CF = s.roblox.CFrame
+				local wanted = CF.Angles(0, 0, math.rad(-148.7)) * CF.new(0, -0.1565, -0.1276)
+				expect(weld.Part0 == arm and weld.Part1 == part, "on the forearm")
+				expect((weld.C0.Position - wanted.Position).Magnitude < 1e-4, "C0 position")
+				expect((weld.C0.RightVector - wanted.RightVector).Magnitude < 1e-4, "C0 roll")
+			end
+			-- The roll is the wearer's, the offset stays the shield's.
+			local offsets: { [string]: { number } } = {
+				ShieldHumanHeater = { 0, -0.1565, -0.1276 },
+				ShieldElfLeaf = { 0, 0, -0.1965 },
+				ShieldDwarfIronbound = { 0, 0, -0.2125 },
+				ShieldOrcScrapwood = { -0.005, -0.0175, -0.225 },
+			}
+			local rolls: { [string]: number } =
+				{ Human = -148.7, Elf = -121.5, Dwarf = -62.3, Orc = -127.7, None = -148.7 }
+			for itemId, at in offsets do
+				for race, roll in rolls do
+					char:SetAttribute("RaceId", if race == "None" then nil else race)
+					local folder =
+						s.visuals.apply(char, { worn("offhand", itemId) }, s.defs, s.resolver, nil, meshOf)
+					local weld = folder
+						:FindFirstChild("Armor_offhand")
+						:FindFirstChild("ArmorPart1")
+						:FindFirstChildOfClass("Weld")
+					local CF = s.roblox.CFrame
+					local wanted = CF.Angles(0, 0, math.rad(roll)) * CF.new(at[1], at[2], at[3])
+					expect(
+						(weld.C0.Position - wanted.Position).Magnitude < 1e-4,
+						itemId .. " " .. race .. " position"
+					)
+					expect(
+						(weld.C0.RightVector - wanted.RightVector).Magnitude < 1e-4,
+						itemId .. " " .. race .. " roll"
+					)
+				end
+			end
+			char:SetAttribute("RaceId", nil)
+			table.clear(asked)
+			offhand()
+			offhand()
+			expect(
+				table.concat(asked, " ") == "ShieldHumanHeater ShieldHumanHeater",
+				"asked for fitted items only"
+			)
+			char:SetAttribute("EldoriaFigure", nil)
+			loaded = false
+			expect(#offhand():GetChildren() == 2, "primitives while it is not loaded")
+		end,
+	},
+	{
+		name = "S5b start: refresh rebuilds every tracked player",
+		run = function(s)
+			local a, b = fakePlayer(fakeCharacter(true)), fakePlayer(fakeCharacter(true))
+			withStart(s, { a, b }, function(h)
+				h.sched.pump()
+				expect(#h.calls == 2, "first build")
+				h.ctrl.refresh()
+				h.ctrl.refresh()
+				h.sched.pump()
+				expect(#h.calls == 4, "one more each")
+			end)
+		end,
+	},
+	{
 		name = "S5b apply: hides only hideable race pieces via Transparency, restores them on unequip",
 		run = function(s)
 			local char = character(s.roblox)
@@ -851,6 +948,48 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "kit clothes: a human kit keeps its clothes and headgear visible, no item model covers them",
+		run = function(s)
+			local char, kit = kitDwarf(s)
+			for _, figure in { "kit_human_m", "kit_human_f" } do
+				char:SetAttribute("EldoriaFigure", figure)
+				char:SetAttribute("RaceId", "Human")
+				local list =
+					{ worn("head", "IronHelm"), worn("chest", "LeatherJerkin"), worn("feet", "TravelBoots") }
+				local folder = s.visuals.apply(char, list, s.defs, s.resolver, kit)
+				expect(#folder:GetChildren() == 0, "no placeholder")
+				for _, part in char:FindFirstChild("CharacterKitLayers"):GetChildren() do
+					expect(part.Transparency < 1 and part:GetAttribute("EldoriaHiddenBy") == nil, part.Name)
+				end
+			end
+		end,
+	},
+	{
+		name = "kit clothes wiring: only the owner's change hook announces, deferred and apart from the visuals",
+		run = function(s)
+			local port = s.read("src/server/EldoriaSurvivorCorePort.luau")
+			local hook = string.match(port, "onChanged = function%(p%)(.-)\n\t\t\tend,")
+			expect(
+				hook ~= nil and find(hook, "end\n\t\t\t\tannounceWorn(p)") ~= nil,
+				"after the visuals block"
+			)
+			expect(count(port, "announceWorn(") == 2, "one caller")
+			local announce = string.match(port, "local function announceWorn%b()(.-)\nend\n")
+			expect(announce ~= nil and find(announce :: string, "task.defer(") ~= nil, "deferred")
+			expect(
+				find(announce :: string, 'FindFirstChild("EldoriaWornChanged")') ~= nil,
+				"missing bridge is fine"
+			)
+			local handler = find(port, "getWorn.OnInvoke = ")
+			local parented = find(port, "getWorn.Parent = ServerStorage")
+			expect(handler and parented and handler < (parented :: number), "handler before parent")
+			local visuals = s.read("src/server/EquipmentVisuals.luau")
+			expect(find(visuals, "EldoriaWornChanged") == nil, "never from the visuals")
+			local race = s.read("src/server/EldoriaRaceSystem.server.luau")
+			expect(find(race, 'WaitForChild("EldoriaGetWorn"') == nil, "the read never waits")
+		end,
+	},
+	{
 		name = "kit head: a re-worn kit has new visible topknot layers, the next rebuild hides them again",
 		run = function(s)
 			local char, kit = kitDwarf(s)
@@ -913,6 +1052,68 @@ local cases: { Case } = {
 			)
 			expect(folder:FindFirstChild("Armor_chest") == nil, "other slots stay hidden")
 			expect(#folder:GetChildren() == 2, "two slots")
+		end,
+	},
+	{
+		name = "robelior head: a worn cap encloses the skull and hides the hair, taking it off restores the hair",
+		run = function(s)
+			local Instance = s.roblox.Instance
+			local char = Instance.new("Model")
+			char:SetAttribute("RaceId", "Human")
+			char:SetAttribute("EldoriaFigure", "kit_human_m_robelior")
+			local head = Instance.new("Part")
+			head.Name = "Head"
+			head.Size = s.roblox.Vector3.new(1.3039, 1.234, 1.2539) -- KitManifestRobeliorHumanM
+			head.Parent = char
+			local layers = kitLayers(s, char)
+			local topknot, beard = layers:FindFirstChild("topknot"), layers:FindFirstChild("beard")
+			local hair = Instance.new("Part")
+			hair.Name = "hair"
+			hair:SetAttribute("Slot", "hairstyle")
+			hair.Transparency = 0.1
+			hair.Parent = layers
+			local beardBefore = beard.Transparency
+			local function near(a: number, b: number): boolean
+				return math.abs(a - b) < 1e-4
+			end
+			for _, itemId in { "LeatherCap", "IronHelm" } do
+				-- Twice: a rebuild keeps the remembered transparency.
+				for _ = 1, 2 do
+					s.visuals.apply(
+						char,
+						{ worn("head", itemId), worn("chest", "LeatherJerkin") },
+						s.defs,
+						s.resolver
+					)
+				end
+				local folder = char:FindFirstChild("EldoriaArmor")
+				expect(#folder:GetChildren() == 1, itemId .. ": the head slot only")
+				local cap = folder:FindFirstChild("Armor_head"):FindFirstChild("ArmorPart1")
+				local spec = s.defs.get(itemId).parts[1]
+				expect(
+					cap.Size.X > head.Size.X and cap.Size.Z > head.Size.Z,
+					itemId .. ": wider than the skull"
+				)
+				expect(near(cap.Size.X, spec.size.x * head.Size.X), itemId .. ": sized from the real head")
+				local weld = cap:FindFirstChild("ArmorWeld")
+				expect(weld.Part0 == head, itemId .. ": on the head")
+				expect(weld.C0.Position.Y + cap.Size.Y / 2 > head.Size.Y / 2, itemId .. ": over the crown")
+				-- A Ball part would only be as wide as its smallest axis, so inside the skull.
+				local sphere = cap:FindFirstChildOfClass("SpecialMesh")
+				expect(sphere and sphere.MeshType == s.roblox.Enum.MeshType.Sphere, itemId .. ": ellipsoid")
+				expect(hair.Transparency == 1 and topknot.Transparency == 1, itemId .. ": hair hidden")
+				expect(beard.Transparency == beardBefore, itemId .. ": beard stays")
+				s.visuals.apply(char, {}, s.defs, s.resolver)
+				expect(
+					near(hair.Transparency, 0.1) and near(topknot.Transparency, 0.25),
+					itemId .. ": restored"
+				)
+				expect(hair:GetAttribute("EldoriaHiddenBy") == nil, itemId .. ": no mark left")
+			end
+			-- Without a Head nothing is built, so the hair stays.
+			head:Destroy()
+			s.visuals.apply(char, { worn("head", "LeatherCap") }, s.defs, s.resolver)
+			expect(near(hair.Transparency, 0.1), "no cap, no hidden hair")
 		end,
 	},
 	{

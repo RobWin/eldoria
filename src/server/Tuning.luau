@@ -45,8 +45,8 @@ end
 local DEFINITIONS: { [string]: Definition } = table.freeze({
 	run_timeout_seconds = def("run_timeout_seconds", "number", 3600, 60, 14400, "player"),
 	extract_channel_seconds = def("extract_channel_seconds", "number", 5, 1, 60, "player"),
-	death_bag_ttl_seconds = def("death_bag_ttl_seconds", "number", 300, 30, 1800, "global"),
-	death_bag_owner_only_seconds = def("death_bag_owner_only_seconds", "number", 120, 0, 900, "global"),
+	death_bag_ttl_seconds = def("death_bag_ttl_seconds", "number", 600, 30, 1800, "global"),
+	death_bag_owner_only_seconds = def("death_bag_owner_only_seconds", "number", 300, 0, 900, "global"),
 	stash_capacity = def("stash_capacity", "integer", 20, 1, 24, "global"),
 })
 

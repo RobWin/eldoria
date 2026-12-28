@@ -392,6 +392,14 @@ Acceptance notes (3c): the 0.24-stud forearm overlap is the open-ended hold pose
 server also sends `fired` (accepted shot) and `rejected` (refused request, rate limited, sometimes nothing at all), so
 the 3d client must clear a pending press on `rejected` and on a local timeout.
 
+### Bow, crossbow and arrow meshes
+
+Implemented, Lune-tested, **look unverified in Studio**. Ids and sizes: `CodeWeaponMeshes`. A crossbow or staff mesh is the
+`Handle` itself. A bow keeps the prototype `Handle` (invisible) and grip; the mesh is welded to it, and one `String` part stands
+where that model has its string. The clients read place and length of the string from this part, so prototype and mesh bows use
+the same code. Arrow and bolt meshes are copied to `ReplicatedStorage.EldoriaAmmoMeshes`; `BowShot` carries `ammoId`, and without
+a mesh the plain wooden arrow is shown. Enemies carry no bows.
+
 ### Drawn string and nocked arrow
 
 Presentation only: no draw time, server rule or message changed. **The look is unverified in Studio.**

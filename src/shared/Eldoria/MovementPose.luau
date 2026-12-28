@@ -87,6 +87,7 @@ MovementPose.ROOT = "LowerTorso"
 MovementPose.UPPER_ORDER = 50 -- below the melee swing (100)
 MovementPose.LOWER_ORDER = 110 -- over the melee swing: legs blend to the crouch, root keeps twist and lunge
 MovementPose.BLOCK_ORDER = 150 -- over the melee swing and the crouch, under the roll
+MovementPose.FULL_BLOCK_ORDER = 160 -- the Orc's shield block per direction, over the plain one
 MovementPose.ROLL_ORDER = 200
 MovementPose.DROP_FRACTION = 0.446 -- root drop of the full crouch / leg length: 0.78 studs at scale 1
 MovementPose.MAX_DROP = 0.9 -- studs, hard cap for long legs
@@ -783,6 +784,28 @@ function MovementPose.applyBlock(
 		target = target:Lerp(shield, clamp01(share or 1))
 	end
 	return below:Lerp(target, clamp01(weight))
+end
+
+-- below:Lerp(target, weight) that keeps its way round. Lerp takes the shorter one, so near 180 degrees it jumps to the other
+-- side when `below` moves. former: the second result of the last frame (axis * angle), nil = start with the shorter way.
+function MovementPose.steadyLerp(
+	below: CFrame,
+	target: CFrame,
+	weight: number,
+	former: Vector3?
+): (CFrame, Vector3?)
+	local axis, turn = (below.Rotation:Inverse() * target.Rotation):ToAxisAngle()
+	if not (math.abs(turn) > 1e-3) then
+		return below:Lerp(target, weight), nil
+	end
+	local other = if turn > 0 then turn - 2 * math.pi else turn + 2 * math.pi
+	local swap = if former
+			and weight < 1 -- at full weight both ways end in the target: take the shorter one again
+		then (axis * other - former).Magnitude < (axis * turn - former).Magnitude
+		else math.abs(other) < math.abs(turn)
+	local chosen = if swap then other else turn
+	local position = below.Position:Lerp(target.Position, weight)
+	return CFrame.new(position) * below.Rotation * CFrame.fromAxisAngle(axis, chosen * weight), axis * chosen
 end
 
 -- ===== blends of a fixed duration =====

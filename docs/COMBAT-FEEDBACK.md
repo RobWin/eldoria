@@ -115,6 +115,13 @@ A spear plays `arrowHit` where it lands for everybody (`EldoriaSpearThrow`), exc
 Known gap: a dodged spear still plays `arrowHit`, a dodged arrow does not. `blocked` means only a block or a guard break,
 and `SpearShot` does not tell a dodge.
 
+## Knockback of enemies
+
+A melee hit or a thrown spear pushes an enemy back a little; rules and numbers: [ENEMY-AI](ENEMY-AI.md#knockback). It is
+movement on the server, no effect of this client: nothing here waits for it or announces it. Known gap: the push of a thrown
+spear starts at once with the damage, while the visible spear and its effects need their flight time, so the enemy may
+already move before the spear is seen to land. NOT RUN in Studio.
+
 ## Limits and open items
 
 - A shot that stops at a player while friendly fire is off is a "Miss": the server reports no hit.

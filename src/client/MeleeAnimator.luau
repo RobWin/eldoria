@@ -22,6 +22,7 @@
 	   With a worn shield (ShieldWatch) a step may have a clip of its own: run.variant, latched when the swing starts.
 	   Requires R15 joints (AnimationConstraint or Motor6D) for every keyed arm/torso part and a writer; otherwise the procedural swing is not run (soft fail, see swing()).
 	3. Neither -> default "Slash" toolanim (playDefault).
+	With the switch EldoriaLibraryCombat on, the sword combo plays the converted library cuts the same way (variant LIBRARY).
 	With nothing usable for a weapon type, swing() returns false and EldoriaCombat keeps the original behaviour
 	(default "Slash" toolanim, immediate send).
 
@@ -87,6 +88,12 @@ local LOCOMOTION_PARTS = {
 	LeftLowerLeg = true,
 	LeftFoot = true,
 }
+-- A clip that owns the body (MeleePoseDriver.ownsBody) holds these and the locomotion parts with an eased share of its own.
+local LEFT_ARM_PARTS = { LeftUpperArm = true, LeftLowerArm = true, LeftHand = true }
+local OWN_BLEND_TIME = 0.15 -- the legs go to the walk cycle, or all of it to the crouch, in this time, seconds
+local RACE_ATTRIBUTE = "RaceId"
+local SNEAK_ATTRIBUTE = "EldoriaSneaking"
+local GRIP_TURN_ATTRIBUTE = "EldoriaGripTurn" -- of the Tool: extra grip pitch of the race, degrees (RaceToolGrip)
 -- Layer order on the CharacterJointWriter: lower runs first (closer to the Animator baseline).
 local MELEE_LAYER_ORDER = 100
 
@@ -102,6 +109,15 @@ end
 local function poseCFrame(pose)
 	return CFrame.new(pose.x, pose.y, pose.z)
 		* CFrame.fromEulerAnglesYXZ(math.rad(pose.rx), math.rad(pose.ry), math.rad(pose.rz))
+end
+
+-- One step of a linear share towards 0 or 1, and its smooth value.
+local function slide(share, target, dt)
+	local step = math.max(dt, 0) / OWN_BLEND_TIME
+	return if target > share then math.min(share + step, target) else math.max(share - step, target)
+end
+local function smooth(share)
+	return share * share * (3 - 2 * share)
 end
 
 -- Swing path log (docs/MELEE-ANIMATION.md): the default report prints ONE line per character and again only
@@ -258,10 +274,35 @@ end
 
 -- ===== procedural swing =====
 
--- The clip variant of a swing that starts now (MeleePoseDriver.variant).
+-- Whether the server switched the library sword cuts on (mirrored by EldoriaLibraryCombat.server).
+local function libraryOn()
+	return workspace ~= nil
+		and workspace.GetAttribute ~= nil
+		and workspace:GetAttribute(MeleePoseDriver.LIBRARY_SWITCH) == true
+end
+
+-- The clip variant of a swing that starts now: the one of a worn shield, else the library cut when it is switched on. The
+-- library cuts are made for an upright body, so a sneaking one keeps the normal clip.
 function MeleeAnimator:_variant(weaponType, stepIndex)
+	local variant = self:_shieldVariant(weaponType, stepIndex)
+	if variant == nil and libraryOn() and not self:_sneaking() then
+		return MeleePoseDriver.libraryVariant(weaponType, stepIndex)
+	end
+	return variant
+end
+
+function MeleeAnimator:_shieldVariant(weaponType, stepIndex)
 	local shielded = ShieldWatch ~= nil and ShieldWatch.wears(self.character)
-	return MeleePoseDriver.variant(weaponType, stepIndex, shielded)
+	if not shielded then
+		return nil
+	end
+	-- A crouched body has no room for the clips that own the legs.
+	local race = if self:_sneaking() then nil else self.character:GetAttribute(RACE_ATTRIBUTE)
+	return MeleePoseDriver.variant(weaponType, stepIndex, shielded, race)
+end
+
+function MeleeAnimator:_sneaking()
+	return self.character:GetAttribute(SNEAK_ATTRIBUTE) == true
 end
 
 -- Resolves the joints of every part the step keys through the character's joint writer (per swing, no
@@ -357,6 +398,27 @@ function MeleeAnimator:_moving(humanoid)
 	return humanoid ~= nil and humanoid.MoveDirection.Magnitude > 0
 end
 
+-- Shares of a clip that owns the body, after run.weight and run.moving: ownArm for the left arm, ownLegs for the legs and
+-- the pelvis. run.weight carries the fade of a cancelled, blocked or late swing.
+function MeleeAnimator:_ownShares(run, elapsed, now)
+	local dt = now - run.ownAt
+	run.ownAt = now
+	run.upright = slide(run.upright, if self:_sneaking() then 0 else 1, dt)
+	run.planted = slide(run.planted, if run.moving then 0 else 1, dt)
+	run.ownArm = MeleePoseDriver.ownShare(elapsed, run.markers) * run.weight * smooth(run.upright)
+	run.ownLegs = run.ownArm * smooth(run.planted)
+end
+
+-- The share of a part in such a clip; nil = held with run.weight like in every other clip.
+local function ownShareOf(run, part)
+	if not run.ownsBody then
+		return nil
+	elseif LEFT_ARM_PARTS[part] then
+		return run.ownArm
+	end
+	return if LOCOMOTION_PARTS[part] then run.ownLegs else nil
+end
+
 -- Layer step, every PreSimulation (also while the Animator is EvaluationThrottled, then writing = false):
 -- stop checks, trail markers, end; when writing, this frame's weight and per-part targets for apply.
 function MeleeAnimator:_proceduralFrame(run, writing)
@@ -419,12 +481,30 @@ function MeleeAnimator:_proceduralFrame(run, writing)
 	end
 	run.moving = self:_moving(humanoid)
 	run.elapsed = elapsed
+	if run.ownsBody then
+		self:_ownShares(run, elapsed, now)
+	end
 	local targets, blends = {}, {}
 	for _, sample in ipairs(MeleePoseDriver.evaluate(run.weaponType, run.stepIndex, elapsed, run.variant)) do
 		if run.joints[sample.part] then
 			local from, to = poseCFrame(sample.from), poseCFrame(sample.to)
+			if sample.part == "RightHand" and run.gripTurn then
+				-- The keys are made for the grip without the turn; the neutral ends belong to what stands below.
+				from = if sample.fromNeutral then from else from * run.gripTurn
+				to = if sample.toNeutral then to else to * run.gripTurn
+			end
+			local atEnd = sample.fromNeutral or sample.toNeutral
+			if atEnd and ownShareOf(run, sample.part) then
+				-- Its share alone leads from the pose below to the first key and from the last one back.
+				targets[sample.part] = if sample.fromNeutral then to else from
+				continue
+			end
 			targets[sample.part] = from:Lerp(to, sample.alpha)
-			if run.guarded and run.guarded[sample.part] and (sample.fromNeutral or sample.toNeutral) then
+			-- A library cut keys the legs too, whose neutral is a straight leg: all its parts start and end in the pose below.
+			local open = run.ownsBody
+				or run.variant == MeleePoseDriver.LIBRARY
+				or (run.guarded and run.guarded[sample.part])
+			if open and atEnd then
 				-- nil end = the guard below the swing, resolved in apply
 				blends[sample.part] = {
 					from = if sample.fromNeutral then nil else from,
@@ -441,7 +521,7 @@ end
 -- Starts the procedural swing for one step as one writer layer. Returns false (nothing started) when the
 -- step has no pose data, the character lacks a required joint or there is no writer.
 -- directional: nil, or { elapsed, windup, onStrike } of playDirectional. Second result: the variant it chose.
-function MeleeAnimator:_startProcedural(weaponType, stepIndex, directional)
+function MeleeAnimator:_startProcedural(tool, weaponType, stepIndex, directional)
 	local variant = self:_variant(weaponType, stepIndex)
 	local joints = self:_resolveJoints(weaponType, stepIndex, variant)
 	local markers = MeleePoseDriver.markers(weaponType, stepIndex, variant)
@@ -449,6 +529,9 @@ function MeleeAnimator:_startProcedural(weaponType, stepIndex, directional)
 		return false, variant
 	end
 	local now = clock()
+	local ownsBody = MeleePoseDriver.ownsBody(weaponType, stepIndex, variant)
+	local gripTurn = if tool and tool.GetAttribute then tool:GetAttribute(GRIP_TURN_ATTRIBUTE) else nil
+	local moving = self:_moving(self.character:FindFirstChildOfClass("Humanoid"))
 	local run = {
 		weaponType = weaponType,
 		stepIndex = stepIndex,
@@ -463,7 +546,17 @@ function MeleeAnimator:_startProcedural(weaponType, stepIndex, directional)
 		joints = joints,
 		layer = nil,
 		weight = 0,
-		moving = self:_moving(self.character:FindFirstChildOfClass("Humanoid")),
+		moving = moving,
+		ownsBody = ownsBody, -- the clip holds the left arm (ownArm) and legs and pelvis (ownLegs) over the stance layers
+		ownArm = 0,
+		ownLegs = 0,
+		ownAt = now,
+		upright = 1, -- 0 = sneaking
+		planted = if moving then 0 else 1,
+		-- Wrist turn that keeps the blade of a clip made for the normal grip; the clips that own the body need none.
+		gripTurn = if type(gripTurn) == "number" and not ownsBody
+			then CFrame.Angles(math.rad(gripTurn), 0, 0)
+			else nil,
 		targets = {},
 		blends = {},
 		elapsed = 0,
@@ -480,6 +573,10 @@ function MeleeAnimator:_startProcedural(weaponType, stepIndex, directional)
 		end,
 		-- Locomotion joints are left to the walk cycle while the character walks (handed back once).
 		skip = function(part)
+			local share = ownShareOf(run, part)
+			if share then
+				return run.targets[part] == nil or share <= 0
+			end
 			return run.targets[part] == nil or (run.moving and LOCOMOTION_PARTS[part] == true)
 		end,
 		apply = function(part, below)
@@ -488,7 +585,7 @@ function MeleeAnimator:_startProcedural(weaponType, stepIndex, directional)
 			if blend then
 				target = (blend.from or below):Lerp(blend.to or below, blend.alpha)
 			end
-			local weight = run.weight
+			local weight = ownShareOf(run, part) or run.weight
 			return below:Lerp(target, weight)
 		end,
 	})
@@ -518,7 +615,7 @@ function MeleeAnimator:_start(tool, weaponType, config, decision)
 		self.currentTrack = nil
 		local started, variant = false, nil
 		if step.procedural then
-			started, variant = self:_startProcedural(weaponType, decision.step)
+			started, variant = self:_startProcedural(tool, weaponType, decision.step)
 		end
 		if not started then
 			self.playDefault(tool) -- default toolslash when neither a track nor a runnable procedural swing exists
@@ -609,7 +706,7 @@ function MeleeAnimator:playRemote(tool, weaponType, stepIndex, jointWriter)
 	self:_stopProcedural() -- on the writer it was started with
 	self.jointWriter = jointWriter
 	self:_prepareTrail(tool)
-	return (self:_startProcedural(weaponType, stepIndex))
+	return (self:_startProcedural(tool, weaponType, stepIndex))
 end
 
 -- Directional melee prototype: plays the clip of `direction` (DirectionalPoseData, Hit at the end of the wind-up of
@@ -631,6 +728,7 @@ function MeleeAnimator:playDirectional(tool, direction, elapsed, windup, jointWr
 	self:_prepareTrail(tool)
 	local weaponType = DirectionalSwing.WEAPON_TYPE
 	local started, variant = self:_startProcedural(
+		tool,
 		weaponType,
 		stepIndex,
 		{ elapsed = elapsed, windup = windup, onStrike = onStrike }

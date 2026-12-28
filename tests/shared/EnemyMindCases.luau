@@ -1,7 +1,7 @@
 --!strict
 -- The enemy mind (ADR 0026): senses, decisions, tactics, groups and way finding, the real modules in a small fake
 -- world (EnemyWorld). Subject: { brain, tree, geometry, moves, personalities, senses, utility, squad, navigator,
--- world = (options) -> EnemyWorld, templates, bosses, read }. The Roblox side (EnemyHost) is only guarded as source text.
+-- knockback, world = (options) -> EnemyWorld, templates, bosses, read }. The Roblox side (EnemyHost) is only guarded as source text.
 type Case = { name: string, run: (any) -> () }
 
 local function expect(condition: any, message: string?)
@@ -1340,6 +1340,281 @@ local cases: { Case } = {
 			end
 			expect(afterwards(3) == "cover", "soon after, a shot means cover")
 			expect(afterwards(40) == "strike", "40 s later it tries to reach the player again")
+		end,
+	},
+	{
+		name = "knockback: pushed away from the attacker facing it, then it stops and goes on with what it did",
+		run = function(s)
+			local K = s.knockback
+			local world = s.world({ seed = 3 })
+			-- Walks its round along z; the push goes across, to -x.
+			local post =
+				camp(90, { duty = "patrol", round = { { x = 0, y = 0, z = 60 }, { x = 0, y = 0, z = -60 } } })
+			local walker = world.enemy("Bandit", 0, 0, { group = "camp", post = post })
+			world.run(1)
+			local z, halts = walker.z, walker.halts
+			expect(walker.goal ~= nil and math.abs(walker.x) < 0.01 and math.abs(z) > 1, "on its way")
+			expect(world.brain.push(walker, { x = 5, y = 0, z = z }, 3) == true)
+			expect(walker.speed == K.SPEED, "speed")
+			world.run(0.2)
+			expect(
+				math.abs(walker.x + 3) < 0.01 and math.abs(walker.z - z) < 0.01,
+				"3 studs away: " .. walker.x
+			)
+			expect(walker.lookX > 0.99, "slides backwards, facing the attacker")
+			expect(walker.halts == halts, "still being pushed")
+			world.run(0.2)
+			expect(walker.halts == halts + 1, "stops once")
+			expect(walker.lookPoint == nil and walker.speed < K.SPEED, "looks and walks as before")
+			world.run(1)
+			expect(math.abs(walker.z) > math.abs(z) + 2, "goes on with its round")
+			world.run(40)
+			expect(walker.agent.goal == "duty" and world.warps == 0 and dist(walker, post) < 65)
+			-- One that just stands there may turn again afterwards (nil = look where it walks).
+			local idler = world.enemy("Wolf", 200, 0, { post = camp(90, { x = 200 }) })
+			idler.agent.restUntil = math.huge
+			expect(world.brain.push(idler, { x = 205, y = 0, z = 0 }, 3) and idler.lookPoint ~= nil)
+			world.run(0.4)
+			expect(idler.lookPoint == nil and idler.goal == nil, "free to turn, and it stands")
+		end,
+	},
+	{
+		name = "knockback: a wall, a ledge or water behind it halves the way or stops it, with two studs to spare",
+		run = function(s)
+			local K = s.knockback
+			-- Studs it is moved by a push of `studs` when the obstacle begins `gap` studs behind it.
+			local function moved(kind: string, gap: number, studs: number): number
+				local box = { minX = -40, maxX = -gap, minZ = -40, maxZ = 40 }
+				local world = s.world({ [kind] = { box } })
+				local body = world.enemy("Bandit", 0, 0, { post = camp(90, { duty = "sentry" }) })
+				local pushed = world.brain.push(body, { x = 4, y = 0, z = 0 }, studs)
+				world.run(0.2)
+				expect(pushed == (body.x < 0), "the answer fits")
+				expect(-body.x + K.MARGIN < gap or not pushed, "room behind it")
+				if not pushed then
+					expect(body.goal == nil and world.brain.push(body, { x = -4, y = 0, z = 0 }, studs))
+				end
+				return -math.min(body.x, 0)
+			end
+			for _, kind in ipairs({ "walls", "pits" }) do
+				expect(math.abs(moved(kind, 6.5, 4) - 4) < 0.01, kind .. ": room for all of it")
+				expect(math.abs(moved(kind, 5, 4) - 2) < 0.01, kind .. ": half")
+				expect(moved(kind, 3, 4) == 0, kind .. ": none, and no immunity from it")
+				expect(moved(kind, 2.5, 2) == 0, kind .. ": the margin counts")
+				expect(moved(kind, 3, 1.5) == 0, kind .. ": half of a dagger's push is too short")
+			end
+		end,
+	},
+	{
+		name = "knockback: never out of its area, but back towards it",
+		run = function(s)
+			local function moved(x: number, from: number): number
+				local world = s.world()
+				local body = world.enemy("Bandit", x, 0, { post = camp(20, { duty = "sentry" }) })
+				world.brain.push(body, { x = from, y = 0, z = 0 }, 2)
+				world.run(0.2)
+				return body.x - x
+			end
+			local edge = 20 * 1.3
+			expect(math.abs(moved(edge - 3, 0) - 2) < 0.01, "inside")
+			expect(math.abs(moved(edge - 1.5, 0) - 1) < 0.01, "half of it fits")
+			expect(moved(edge - 0.5, 0) == 0, "not over the border")
+			expect(moved(edge + 4, 0) == 0, "not farther out")
+			expect(math.abs(moved(edge + 4, 60) + 2) < 0.01, "back inwards")
+		end,
+	},
+	{
+		name = "knockback: once a second, scaled by the character, never a boss or the forest guardian",
+		run = function(s)
+			local K, P = s.knockback, s.personalities
+			local world = s.world()
+			local body = world.enemy("Bandit", 0, 0, { post = camp(90, { duty = "sentry" }) })
+			local from = { x = 4, y = 0, z = 0 }
+			expect(world.brain.push(body, from, 2) and not world.brain.push(body, from, 2), "no stacking")
+			world.run(0.8)
+			local x = body.x
+			expect(not world.brain.push(body, from, 2), "0.8 s later")
+			world.run(0.2 * 2)
+			expect(math.abs(body.x - x) < 0.01 and world.brain.push(body, from, 2), "1.2 s later")
+			local function moved(template: string, studs: number, boss: string?): number
+				local other = s.world()
+				local enemy =
+					other.enemy(template, 0, 0, { boss = boss, post = camp(90, { duty = "sentry" }) })
+				local pushed = other.brain.push(enemy, from, studs)
+				other.run(0.2)
+				expect(pushed == (enemy.x ~= 0))
+				return -enemy.x
+			end
+			expect(math.abs(moved("Bandit", 50) - K.MAX_STUDS) < 0.01, "cap")
+			expect(
+				moved("Bandit", 0.9) == 0 and moved("Bandit", 0) == 0 and moved("Bandit", -3) == 0,
+				"too short"
+			)
+			expect(
+				math.abs(moved("StoneCreature", 4) - 1.6) < 0.01 and moved("StoneCreature", 2) == 0,
+				"stone"
+			)
+			expect(math.abs(moved("YoungWyvern", 4) - 2) < 0.01, "wyvern")
+			expect(moved("ForestGuardian", 4) == 0, "forest guardian")
+			for name in pairs(s.bosses) do
+				expect(moved("Bandit", 4, name) == 0, name)
+				expect(P.inPhase(P.byBoss[name], 2).boss, name .. " in every phase")
+			end
+			for name, personality in pairs(P.byTemplate) do
+				expect(personality.knock >= 0 and personality.knock <= 1, name)
+			end
+			expect(P.default.knock == 1)
+		end,
+	},
+	{
+		name = "knockback: not while a blow is coming or during a dash, but while it stands open afterwards",
+		run = function(s)
+			-- The moments of a fight in which a push was tried.
+			local function fight(template: string, seed: number, x: number, seen: any)
+				local world = s.world({ seed = seed })
+				local body = world.enemy(template, 0, 0, { post = camp(200) })
+				local player = world.player(x, 0)
+				local ended, wasStriking, openAt = -math.huge, false, nil
+				world.run(12, function()
+					if wasStriking and not body.striking then
+						ended = world.now
+					end
+					wasStriking = body.striking ~= nil
+					local agent = body.agent
+					local dashing = body.goal ~= nil and body.speed == s.moves.byId.charge.dash
+					if body.striking or dashing or (agent.windUpEnds and world.now < agent.windUpEnds) then
+						local goal = body.goal
+						expect(not world.brain.push(body, player, 3), template .. ": a begun blow goes on")
+						expect(body.goal == goal, "nothing changed")
+						local kind = if body.striking then "blow" elseif dashing then "dash" else "tell"
+						seen[kind] = (seen[kind] or 0) + 1
+					elseif agent.committed and world.now - ended < 0.35 and openAt == nil then
+						openAt = world.now
+						expect(world.brain.push(body, player, 3), template .. ": open after the blow")
+						seen.open = (seen.open or 0) + 1
+					end
+				end)
+			end
+			local seen: any = {}
+			for seed = 1, 8 do
+				fight("Bandit", seed, 8, seen)
+				fight("WildBoar", seed, 18, seen)
+			end
+			for _, kind in ipairs({ "blow", "dash", "tell", "open" }) do
+				expect((seen[kind] or 0) >= 3, kind .. ": " .. tostring(seen[kind]))
+			end
+		end,
+	},
+	{
+		name = "knockback: no blow and no decision while it is pushed",
+		run = function(s)
+			for seed = 1, 6 do
+				local world = s.world({ seed = seed })
+				local body = world.enemy("OrcRaider", 0, 0, { post = camp(200) })
+				local player = world.player(5, 0)
+				local pushedAt, count = -math.huge, 0
+				world.run(15, function()
+					if world.brain.push(body, player, 2) then
+						pushedAt = world.now
+						count += 1
+					elseif world.now - pushedAt < s.knockback.SHOVE_SECONDS then
+						expect(not body.striking and body.speed == s.knockback.SPEED, "busy sliding")
+					end
+				end)
+				expect(count >= 5, "pushes: " .. count)
+			end
+		end,
+	},
+	{
+		name = "knockback: at the same place it goes backwards; bad numbers and unknown bodies change nothing",
+		run = function(s)
+			local world = s.world()
+			local body = world.enemy("Bandit", 0, 0, { post = camp(90, { duty = "sentry" }) })
+			local brain = world.brain
+			local nan = 0 / 0
+			for _, from in
+				ipairs({
+					{ x = nan, y = 0, z = 0 },
+					{ x = 0, y = 0, z = nan },
+					{ x = math.huge, y = 0, z = 0 },
+					{ x = 0, y = 0, z = -math.huge },
+					{},
+				} :: { any })
+			do
+				expect(brain.push(body, from, 2) == false, "place")
+			end
+			expect(brain.push(body, nil, 2) == false and brain.push(body, "x", 2) == false)
+			for _, studs in ipairs({ nan, math.huge, -math.huge, "2" } :: { any }) do
+				expect(brain.push(body, { x = 4, y = 0, z = 0 }, studs) == false, "studs")
+			end
+			expect(brain.push(body, { x = 4, y = 0, z = 0 }, nil) == false)
+			expect(brain.push({}, { x = 4, y = 0, z = 0 }, 2) == false, "unknown body")
+			body.lookX, body.lookZ = 0, 0
+			expect(brain.push(body, { x = 0, y = 3, z = 0 }, 2) == false, "no direction at all")
+			expect(body.goal == nil and body.x == 0, "nothing changed")
+			body.lookX, body.lookZ = 0, 1
+			expect(brain.push(body, { x = 0, y = 3, z = 0 }, 2) == true)
+			world.run(0.2)
+			expect(math.abs(body.z + 2) < 0.01 and body.x == 0 and body.lookZ > 0.99, "backwards")
+		end,
+	},
+	{
+		name = "knockback: an enemy hit as fast as the quickest weapons can still lands its blows",
+		run = function(s)
+			for _, template in ipairs({ "Bandit", "OrcRaider", "Skeleton", "Goblin", "Wolf" }) do
+				for _, every in ipairs({ 0.45, 0.6 }) do
+					local landed, pushes = 0, 0
+					for seed = 1, 4 do
+						local world = s.world({ seed = seed * 7 })
+						local body = world.enemy(template, 0, 0, { post = camp(400) })
+						local player = world.player(6, 0)
+						local nextHit = world.now + 1
+						world.run(25, function(dt)
+							-- Stays at it: follows up to sword range.
+							local gap = dist(player, body)
+							if gap > 5 then
+								local step = math.min(16 * dt, gap - 5)
+								player.x += (body.x - player.x) / gap * step
+								player.z += (body.z - player.z) / gap * step
+							end
+							if world.now >= nextHit and gap <= 9 then
+								nextHit += every
+								world.brain.struck(body, player.id)
+								if world.brain.push(body, player, 2) then
+									pushes += 1
+								end
+							end
+						end)
+						for _, blow in ipairs(world.blows) do
+							landed += if blow.lands then 1 else 0
+						end
+					end
+					local label = template .. " hit every " .. every .. " s: " .. landed .. " blows"
+					expect(pushes >= 20, label .. ", pushes " .. pushes)
+					-- Without any push about 40 to 65 land in these 100 s; without the immunity only about 30.
+					expect(landed >= 36, label)
+				end
+			end
+		end,
+	},
+	{
+		name = "knockback: an enemy that dies or is put away while it is pushed leaves nothing behind",
+		run = function(s)
+			for _, died in ipairs({ true, false }) do
+				local world = s.world()
+				local body = world.enemy("Bandit", 0, 0, { group = "camp", post = camp() })
+				local comrade = world.enemy("Bandit", 10, 0, { group = "camp", post = camp() })
+				local from = { x = 4, y = 0, z = 0 }
+				expect(world.brain.push(body, from, 2))
+				world.brain.forget(body, died)
+				world.brain.step(body)
+				expect(not world.brain.push(body, from, 2) and world.brain.agentOf(body) == nil)
+				world.run(1)
+				expect(#comrade.agent.group.members == 1)
+				-- The same body again, e.g. a camp that wakes up: no push and no immunity left over.
+				world.brain.adopt(body, { template = "Bandit", sight = 45, walkSpeed = 12, post = camp() })
+				expect(world.brain.push(body, from, 2))
+			end
 		end,
 	},
 	{

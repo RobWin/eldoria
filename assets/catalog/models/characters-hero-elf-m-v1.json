@@ -31,6 +31,18 @@
       "id": "122467941474376",
       "state": "superseded",
       "name": "hero_elf_m_v1 (draft, 15 meshes, sRGB vertex colours; old proportions)"
+    },
+    {
+      "type": "Model",
+      "id": "112943993004804",
+      "state": "superseded",
+      "name": "roster_elf_m (eight presets, short hands)"
+    },
+    {
+      "type": "Model",
+      "id": "118658669717351",
+      "state": "current",
+      "name": "roster_elf_m (long hands, 2026-12-26, Approved; not Studio verified)"
     }
   ]
 }

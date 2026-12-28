@@ -16,9 +16,16 @@
 	  FigureLibrary.playerPreset(raceId, chosenId?)  -- preset id of a player of that race, nil: none (yet)
 	  FigureLibrary.isBuilt(id)
 	  FigureLibrary.wearPlan(id)                     -- plan, template for CharacterKitWear.wear; nil while not built
-	  FigureLibrary.kitReady(raceId)                 -- the modular kit of that race is built
+	  FigureLibrary.kitId(raceId, body?)             -- KITS id of that race and body (LookData.kitChoice().body), or nil;
+	                                                 -- a male human gets Human_m_robelior (two assets) once it is built
+	  FigureLibrary.kitReady(raceId, body?)          -- that modular kit is built; without a body: any kit of the race;
+	                                                 -- false for a male human while Human_m_robelior is loading
 	  FigureLibrary.kitPlan(raceId, choice)          -- plan, library for CharacterKitWear.wear; nil while not built.
-	                                                 -- choice: LookData.kitChoice
+	                                                 -- choice: LookData.kitChoice,
+	                                                 -- its body picks the kit
+	  FigureLibrary.mix(kitManifest, unit)           -- random allowed kit choice; unit(n) in [0, 1) per slot (pure)
+	  FigureLibrary.enemyModel(template, unit)       -- new unparented figure of ENEMY_KITS; nil: use the
+	                                                 -- CreatureFactory model
 
 	A preset that is not loaded leaves the enemy with its CreatureFactory model. Studio behaviour is UNVERIFIED.
 ]]
@@ -36,15 +43,45 @@ local POLL = 0.1
 
 -- One entry per race of the manifest: the enemy type it belongs to and its uploaded asset.
 FigureLibrary.RACES = {
-	{ race = "orc", template = "OrcRaider", assetId = 109647793131260 },
-	{ race = "dwarf", template = "DwarfOutlaw", assetId = 123326976255521 },
-	{ race = "elf_m", template = "ElfRogue", assetId = 112943993004804 },
-	{ race = "elf_f", template = "ElfRogue", assetId = 136130870064193 },
+	{ race = "orc", template = "OrcRaider", assetId = 79877553203088 },
+	{ race = "dwarf", template = "DwarfOutlaw", assetId = 88036136419175 },
+	{ race = "elf_m", template = "ElfRogue", assetId = 118658669717351 },
+	{ race = "elf_f", template = "ElfRogue", assetId = 100093920669602 },
 }
--- Player races (RaceData ids) and their manifest races; Human has no figures.
+-- Player races (RaceData ids) and their manifest races; Human and Dwarf wear a modular kit instead (RACE_KITS).
 FigureLibrary.PLAYER_RACES = { Elf = { "elf_m", "elf_f" }, Orc = { "orc" } } :: { [string]: { string } }
+-- Modular kits, one entry per figure id; manifest: name of the sibling module with the KitManifest shape.
+-- knightAssetId / knightManifest: a kit of two assets (Robelior); id 0 means not uploaded yet.
+export type Kit = { manifest: string, assetId: number, knightManifest: string?, knightAssetId: number? }
+-- Uploaded assets of the Robelior male human (base body with faces/hair/beards, and the knight pieces). 0 = not
+-- uploaded: the kit is skipped at once, no load, and Human_m (then the legacy body) is worn.
+FigureLibrary.ROBELIOR_BASE_ASSET_ID = 125711025222852
+FigureLibrary.ROBELIOR_KNIGHT_ASSET_ID = 101360452151432
+local ROBELIOR = "Human_m_robelior"
 -- Player races dressed from separately chosen parts.
-FigureLibrary.KITS = { Dwarf = { assetId = 118775841628654 } } :: { [string]: { assetId: number } }
+FigureLibrary.KITS = {
+	Dwarf = { manifest = "KitManifest", assetId = 74918127671778 },
+	Human_m = { manifest = "KitManifestHumanM", assetId = 92413348831447 },
+	Human_f = { manifest = "KitManifestHumanF", assetId = 71970169358468 },
+	-- Not in RACE_KITS: kitId prefers it for a male human once it is built.
+	[ROBELIOR] = {
+		manifest = "KitManifestRobeliorHumanM",
+		assetId = FigureLibrary.ROBELIOR_BASE_ASSET_ID,
+		knightManifest = "KitManifestRobeliorHumanMKnight",
+		knightAssetId = FigureLibrary.ROBELIOR_KNIGHT_ASSET_ID,
+	},
+} :: { [string]: Kit }
+-- Player race (RaceData id) -> body (LookData kitBody) -> KITS id; "default" for a race with a single body.
+FigureLibrary.RACE_KITS = {
+	Dwarf = { default = "Dwarf" },
+	Human = { m = "Human_m", f = "Human_f" },
+} :: { [string]: { [string]: string } }
+-- Enemy types (config.Template) whose figure is built from a kit of KITS, without an asset of their own. outfit: the
+-- one they all wear; outfitTint: RGB multiplied into the outfit layers only, so that a bandit is no lion knight.
+export type EnemyKit = { kit: string, label: string, outfit: string, outfitTint: { number } }
+FigureLibrary.ENEMY_KITS = {
+	Bandit = { kit = ROBELIOR, label = "Bandit", outfit = "knight_lion", outfitTint = { 112, 78, 52 } },
+} :: { [string]: EnemyKit }
 -- spawnModel also takes these.
 local RACE_GROUPS: { [string]: { string } } = { elf = { "elf_m", "elf_f" } }
 
@@ -91,14 +128,17 @@ local JOINTS = {
 
 local manifest: any = nil
 local built: { [string]: any } = {} -- [presetId] = published template
-local kits: { [string]: any } = {} -- [raceId] = { manifest, library, turn }, only complete ones
+local kits: { [string]: any } = {} -- [KITS id] = { manifest, library, turn }, only complete ones
 local started = false
 local pending: { [string]: number } = {} -- [template] = assets that have neither loaded nor failed
 for _, entry in FigureLibrary.RACES do
 	pending[entry.template] = (pending[entry.template] or 0) + 1
 end
-for raceId in FigureLibrary.KITS do
-	pending["kit_" .. raceId] = 1 -- so that librarySettled and awaitSettled include the kit
+for id in FigureLibrary.KITS do
+	pending["kit_" .. id] = 1 -- so that librarySettled and awaitSettled include the kit
+end
+for template in FigureLibrary.ENEMY_KITS do
+	pending[template] = (pending[template] or 0) + 1 -- spawners ask settled(template); settled with its kit
 end
 
 local function getManifest(): any
@@ -371,7 +411,7 @@ local function prepareMesh(source: any, size: Vector3): any
 	return mesh
 end
 
-local function addMesh(source: any, body: any, offset: Vector3, size: Vector3, turn: CFrame)
+local function addMesh(source: any, body: any, offset: Vector3, size: Vector3, turn: CFrame): any
 	local mesh = prepareMesh(source, size)
 	mesh.Name = "Skin_" .. body.Name -- must not be a limb name, the Animator finds limbs by name
 	mesh.CFrame = body.CFrame * CFrame.new(offset) * turn
@@ -382,29 +422,23 @@ local function addMesh(source: any, body: any, offset: Vector3, size: Vector3, t
 	weld.Part1 = mesh
 	weld.C0 = CFrame.new(offset) * turn
 	weld.Parent = mesh
+	return mesh
 end
 
-local function buildPreset(race: any, preset: any, meshes: { [string]: any }): any
-	local found: { [string]: any } = {}
-	for _, partName in FigureLibrary.PARTS do
-		local mesh = meshes[`{preset.id}__{partName}`]
-		assert(mesh, `{preset.id}__{partName}: mesh not found (or twice) in the asset`)
-		found[partName] = mesh
-	end
-	local turn = meshTurn(preset.id, found)
-
+-- The rigid R15 rig of an enemy figure without its meshes: the model and its parts by name.
+local function buildRig(id: string, label: string, bodies: any, hipHeight: number): (any, { [string]: any })
 	local model = Instance.new("Model")
-	model.Name = preset.id
+	model.Name = id
 	local parts: { [string]: any } = {}
 	local rootSize = Vector3.new(2, 2, 1)
 	local root = newPart("HumanoidRootPart", rootSize, false)
-	root.CFrame = CFrame.new(0, preset.hipHeight + rootSize.Y / 2, 0)
+	root.CFrame = CFrame.new(0, hipHeight + rootSize.Y / 2, 0)
 	addAttachment(root, "RootAttachment", Vector3.new(0, 0, 0))
 	addAttachment(root, "RootRigAttachment", Vector3.new(0, -rootSize.Y / 2, 0))
 	root.Parent = model
 	parts.HumanoidRootPart = root
 	for _, partName in FigureLibrary.PARTS do
-		local body = race.body[partName]
+		local body = bodies[partName]
 		local part = newPart(partName, vec(body.size), SOLID[partName] == true)
 		for name, position in body.attachments do
 			addAttachment(part, name, vec(position))
@@ -416,7 +450,7 @@ local function buildPreset(race: any, preset: any, meshes: { [string]: any }): a
 		local name, parent, child = joint[1], parts[joint[2]], parts[joint[3]]
 		local a = parent:FindFirstChild(name .. "RigAttachment")
 		local b = child:FindFirstChild(name .. "RigAttachment")
-		assert(a and b, `{preset.id}: joint {name} has no attachment pair`)
+		assert(a and b, `{id}: joint {name} has no attachment pair`)
 		child.CFrame = parent.CFrame * a.CFrame * b.CFrame:Inverse()
 		local motor = Instance.new("Motor6D")
 		motor.Name = joint[4]
@@ -426,17 +460,13 @@ local function buildPreset(race: any, preset: any, meshes: { [string]: any }): a
 		motor.C1 = b.CFrame
 		motor.Parent = child
 	end
-	for _, partName in FigureLibrary.PARTS do
-		local mesh = preset.mesh[partName]
-		addMesh(found[partName], parts[partName], vec(mesh[1]), vec(mesh[2]), turn)
-	end
 	model.PrimaryPart = root
 
 	local humanoid = Instance.new("Humanoid")
 	humanoid.RigType = Enum.HumanoidRigType.R15
 	humanoid.AutomaticScalingEnabled = false -- otherwise the engine rescales the parts and overwrites HipHeight
-	humanoid.HipHeight = preset.hipHeight
-	humanoid.DisplayName = preset.name
+	humanoid.HipHeight = hipHeight
+	humanoid.DisplayName = label
 	humanoid.BreakJointsOnDeath = false -- the corpse topples as one piece
 	local animator = Instance.new("Animator")
 	animator.Parent = humanoid
@@ -446,6 +476,22 @@ local function buildPreset(race: any, preset: any, meshes: { [string]: any }): a
 	model:SetAttribute("RigKind", "Biped")
 	model:SetAttribute("ReviewStatus", "Approved")
 	model:SetAttribute("Source", FigureLibrary.SOURCE)
+	return model, parts
+end
+
+local function buildPreset(race: any, preset: any, meshes: { [string]: any }): any
+	local found: { [string]: any } = {}
+	for _, partName in FigureLibrary.PARTS do
+		local mesh = meshes[`{preset.id}__{partName}`]
+		assert(mesh, `{preset.id}__{partName}: mesh not found (or twice) in the asset`)
+		found[partName] = mesh
+	end
+	local turn = meshTurn(preset.id, found)
+	local model, parts = buildRig(preset.id, preset.name, race.body, preset.hipHeight)
+	for _, partName in FigureLibrary.PARTS do
+		local mesh = preset.mesh[partName]
+		addMesh(found[partName], parts[partName], vec(mesh[1]), vec(mesh[2]), turn)
+	end
 	return model
 end
 
@@ -506,12 +552,12 @@ end
 
 -- The mesh library of one modular kit: hidden R15 parts with their attachments and every mesh under its own name.
 -- All or nothing: any missing, double or misshapen mesh raises.
-local function buildKit(raceId: string, kitData: any, asset: any): any
-	local meshes = meshesOf(asset)
+local function buildKitFrom(id: string, kitData: any, meshes: { [string]: any }): any
 	for name in kitData.meshes do
 		assert(meshes[name], `{name}: mesh not found (or twice) in the asset`)
 	end
-	local body = `body__{kitData.race}__`
+	-- A kit with bodyVariants names its bare body "base", the others name it after their race.
+	local body = `body__{if kitData.bodyVariants then "base" else kitData.race}__`
 	local turn = meshTurn(`kit {kitData.race}`, {
 		LeftUpperArm = meshes[body .. "LeftUpperArm__skin"],
 		RightUpperArm = meshes[body .. "RightUpperArm__skin"],
@@ -519,7 +565,7 @@ local function buildKit(raceId: string, kitData: any, asset: any): any
 		Head = meshes[`face__{kitData.slots.face.default}__Head__skin`],
 	})
 	local library = Instance.new("Folder")
-	library.Name = "Kit" .. raceId
+	library.Name = "Kit" .. id
 	library:SetAttribute("ReviewStatus", "Approved")
 	local root = newPart("HumanoidRootPart", Vector3.new(2, 2, 1), false)
 	addAttachment(root, "RootAttachment", Vector3.new(0, 0, 0))
@@ -542,27 +588,265 @@ local function buildKit(raceId: string, kitData: any, asset: any): any
 	return { manifest = kitData, library = library, turn = turn }
 end
 
-local function kitModules(): (any, any)
-	local folder = (script :: any).Parent
-	return require(folder.KitManifest) :: any, require(folder.KitRules) :: any
+local function buildKit(id: string, kitData: any, asset: any): any
+	return buildKitFrom(id, kitData, meshesOf(asset))
 end
 
-function FigureLibrary.kitReady(raceId: any): boolean
-	return kits[raceId] ~= nil
+local function sortedKeys(map: any): { string }
+	local keys = {}
+	for key in map do
+		table.insert(keys, key)
+	end
+	table.sort(keys)
+	return keys
+end
+
+-- The Robelior kit as one manifest: the base with the knight pieces folded into outfit option knight_lion, because
+-- KitRules.plan draws only the chosen face, hairstyle, beard, headgear, outfit, legs, shins and footwear and ignores
+-- the colourway of an outfit. Copies only: the required fragments stay as they are.
+local function mergeRobelior(base: any, knight: any): any
+	local meshes: { [string]: any } = table.clone(base.meshes)
+	for key, mesh in knight.meshes do
+		assert(meshes[key] == nil, `{key}: in both Robelior fragments`)
+		meshes[key] = mesh
+	end
+	local option = knight.slots.outfit.options.knight_lion
+	local list: { string } = {}
+	local seen: { [string]: boolean } = {}
+	local function add(keys: { string }?)
+		for _, key in keys or {} do
+			if not seen[key] then
+				seen[key] = true
+				table.insert(list, key)
+			end
+		end
+	end
+	add(option.meshes)
+	for _, slot in sortedKeys(knight.slots) do
+		for _, id in sortedKeys(knight.slots[slot].options) do
+			local piece = knight.slots[slot].options[id]
+			if slot ~= "outfit" then
+				add(piece.meshes)
+				add(piece.colourway)
+			end
+		end
+	end
+	local options: { [string]: any } = table.clone(base.slots.outfit.options)
+	options.knight_lion = {
+		description = option.description,
+		meshes = list,
+		hipHeight = option.hipHeight,
+		replacesBody = option.replacesBody,
+	}
+	local slots: { [string]: any } = table.clone(base.slots)
+	local outfit: { [string]: any } = table.clone(base.slots.outfit)
+	outfit.options = options
+	slots.outfit = outfit
+	local merged: { [string]: any } = table.clone(base)
+	merged.meshes = meshes
+	merged.slots = slots
+	return merged
+end
+FigureLibrary.mergeRobelior = mergeRobelior
+
+-- LookData human-male kit ids -> Robelior ids; an id that is not listed (or not in the manifest) becomes the default.
+local ROBELIOR_IDS: { [string]: { [string]: string } } = {
+	skinTone = {
+		human_fair = "human_fair",
+		human_medium = "human_light",
+		human_tan = "human_tan",
+		human_brown = "human_brown",
+		human_dark = "human_dark",
+	},
+	face = {
+		human_m_plain = "human_m_neutral",
+		human_m_weathered = "human_m_smirk",
+		human_m_scarred = "human_m_scar",
+		human_m_veteran = "human_m_smile",
+	},
+	hairstyle = {
+		["human_m_crop"] = "human_m_tousled",
+		["human_m_side-part"] = "human_m_blond_messy",
+		human_m_swept = "human_m_red_swept",
+		human_m_shoulder = "human_m_black_tied",
+	},
+	beard = {
+		human_m_beard_boxed = "human_m_short_boxed",
+		human_m_beard_full = "human_m_full",
+		human_m_beard_long = "human_m_full",
+		human_m_beard_goatee = "human_m_stubble",
+	},
+}
+
+-- The whole choice of a male human as the Robelior kit wears it. Pure; the knight outfit is forced and headgear, legs,
+-- shins and footwear are "none", so clothes of worn items cannot index a missing option or hide the hair.
+local function robeliorChoice(kitData: any, choice: any): any
+	local function translate(slot: string): string
+		local listed = if slot == "skinTone" then kitData.skinTones else kitData.slots[slot].options
+		local id = choice[slot]
+		local mapped = if type(id) == "string" then (ROBELIOR_IDS[slot][id] or id) else nil
+		if mapped ~= nil and listed[mapped] ~= nil then
+			return mapped
+		end
+		return if slot == "skinTone" then "human_fair" else kitData.slots[slot].default
+	end
+	local fallback = kitData.presets[1].hair
+	local hair = if type(choice.hair) == "table" then choice.hair else fallback
+	return {
+		body = choice.body,
+		skinTone = translate("skinTone"),
+		face = translate("face"),
+		hairstyle = translate("hairstyle"),
+		beard = translate("beard"),
+		headgear = "none",
+		outfit = "knight_lion",
+		legs = "none",
+		shins = "none",
+		footwear = "none",
+		hair = hair,
+		hairSide = if type(choice.hairSide) == "table" then choice.hairSide else hair,
+	}
+end
+
+local function kitRules(): any
+	return require((script :: any).Parent.KitRules) :: any
+end
+
+-- The one place that chooses the kit: the Robelior kit for a male human once it is built, else the KITS id of the
+-- race and body (Human_m stays the fallback), nil for none.
+function FigureLibrary.kitId(raceId: any, body: any?): string?
+	local bodies = FigureLibrary.RACE_KITS[raceId]
+	local id = bodies and bodies[if body == nil then "default" else body]
+	if id == "Human_m" and kits[ROBELIOR] then
+		return ROBELIOR
+	end
+	return id
+end
+
+-- The built kit of that race and body and its id. nil also while the preferred Robelior kit is still loading, although
+-- Human_m is built: wearing the fallback then would keep an early joiner in it until the next respawn.
+local function wearableKit(raceId: any, body: any?): (any, string?)
+	local id = FigureLibrary.kitId(raceId, body)
+	if not id or (id == "Human_m" and not FigureLibrary.settled("kit_" .. ROBELIOR)) then
+		return nil, nil
+	end
+	return kits[id], id
+end
+
+function FigureLibrary.kitReady(raceId: any, body: any?): boolean
+	if body ~= nil then
+		return wearableKit(raceId, body) ~= nil
+	end
+	for bodyName in FigureLibrary.RACE_KITS[raceId] or {} do
+		if wearableKit(raceId, bodyName) then
+			return true
+		end
+	end
+	return false
 end
 
 function FigureLibrary.kitPlan(raceId: any, choice: any): (any, any)
-	local kit = kits[raceId]
+	local kit, id = wearableKit(raceId, choice.body)
 	if not kit then
 		return nil, nil
 	end
-	local _, rules = kitModules()
-	local plan = rules.plan(kit.manifest, choice)
+	local plan =
+		kitRules().plan(kit.manifest, if id == ROBELIOR then robeliorChoice(kit.manifest, choice) else choice)
 	for _, layer in plan.layers do
 		layer.frame = CFrame.new(vec(layer.offset)) * kit.turn
 		layer.color = Color3.fromRGB(layer.rgb[1], layer.rgb[2], layer.rgb[3])
 	end
 	return plan, kit.library
+end
+
+-- Slots of a mix; the position is the number given to unit(). Append only: another order changes every enemy.
+local MIX_SLOTS = { "face", "beard", "hairstyle", "headgear", "outfit", "legs", "shins", "footwear" }
+
+local function pick(list: { any }, u: number): any
+	return list[math.min(#list, math.floor(u * #list) + 1)]
+end
+
+-- True when `choice` wears every option of one entry of the manifest's `conflicts`.
+local function conflicts(kitData: any, choice: any): boolean
+	for _, pair in kitData.conflicts or {} do
+		local all = true
+		for slot, id in pair do
+			all = all and choice[slot] == id
+		end
+		if all then
+			return true
+		end
+	end
+	return false
+end
+
+-- One option per slot from its `order`, without those that conflict with an earlier slot, a skin tone and one of
+-- hairColours. unit(n) gives the roll of slot n of MIX_SLOTS, then of the skin tone and the hair colour.
+function FigureLibrary.mix(kitData: any, unit: (number) -> number): any
+	local choice: any = {}
+	for index, name in MIX_SLOTS do
+		local slot = kitData.slots[name]
+		if not slot then
+			continue
+		end
+		local allowed = {}
+		for _, id in slot.order do
+			choice[name] = id
+			if not conflicts(kitData, choice) then
+				table.insert(allowed, id)
+			end
+		end
+		assert(#allowed > 0, `{name}: every option conflicts`)
+		choice[name] = pick(allowed, unit(index))
+	end
+	choice.skinTone = pick(sortedKeys(kitData.skinTones), unit(#MIX_SLOTS + 1))
+	choice.hair = kitData.hairColours[pick(sortedKeys(kitData.hairColours), unit(#MIX_SLOTS + 2))]
+	choice.hairSide = choice.hair
+	return choice
+end
+
+-- The person of one enemy: face, beard, hairstyle and skin tone from the options of the manifest, the hair colour from
+-- its presets, each with the roll numbers of mix(). The clothes are fixed: this outfit and nothing else.
+local function enemyChoice(kitData: any, outfit: string, unit: (number) -> number): any
+	local choice: any =
+		{ headgear = "none", outfit = outfit, legs = "none", shins = "none", footwear = "none" }
+	for _, name in { "face", "beard", "hairstyle" } do
+		choice[name] = pick(kitData.slots[name].order, unit(table.find(MIX_SLOTS, name) :: number))
+	end
+	choice.skinTone = pick(sortedKeys(kitData.skinTones), unit(#MIX_SLOTS + 1))
+	choice.hair = pick(kitData.presets, unit(#MIX_SLOTS + 2)).hair
+	choice.hairSide = choice.hair
+	return choice
+end
+
+-- Built per spawn and never kept: the caller owns the model, only the mesh library of the kit stays in memory.
+function FigureLibrary.enemyModel(template: any, unit: (number) -> number): any
+	local entry = FigureLibrary.ENEMY_KITS[template]
+	local kit = entry and kits[entry.kit]
+	if not kit then
+		return nil
+	end
+	local ok, result = pcall(function()
+		local plan = kitRules().plan(kit.manifest, enemyChoice(kit.manifest, entry.outfit, unit))
+		local model, parts = buildRig(template, entry.label, kit.manifest.body, plan.hipHeight)
+		for _, layer in plan.layers do
+			local source = kit.library:FindFirstChild(layer.key)
+			local mesh = addMesh(source, parts[layer.part], vec(layer.offset), vec(layer.size), kit.turn)
+			mesh.Name = "Skin_" .. layer.key
+			local rgb = layer.rgb
+			if layer.slot == "outfit" then
+				local tint = entry.outfitTint
+				rgb = { rgb[1] * tint[1] / 255, rgb[2] * tint[2] / 255, rgb[3] * tint[3] / 255 }
+			end
+			mesh.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+		end
+		return model
+	end)
+	if not ok then
+		warn(`[Eldoria] figure of {template} not built: {result}`)
+		return nil
+	end
+	return result
 end
 
 -- One asset with a bounded wait and one retry. Yields; only called from the preload threads.
@@ -655,11 +939,11 @@ function FigureLibrary.start(overrides: any?)
 			settle(entry.template)
 		end)
 	end
-	for raceId, entry in FigureLibrary.KITS do
+	local function startKit(id: string, entry: Kit)
 		deps.spawn(function()
 			local ok, err = pcall(function()
-				local kitData, rules = kitModules()
-				local problems = rules.problems(kitData)
+				local kitData = require((script :: any).Parent[entry.manifest]) :: any
+				local problems = kitRules().problems(kitData)
 				for _, problem in problems do
 					deps.warn("[Eldoria] kit manifest: " .. problem)
 				end
@@ -670,16 +954,95 @@ function FigureLibrary.start(overrides: any?)
 				if not asset then
 					return
 				end
-				local complete, kit = pcall(buildKit, raceId, kitData, asset)
+				local complete, kit = pcall(buildKit, id, kitData, asset)
 				asset:Destroy()
 				assert(complete, kit)
-				kits[raceId] = kit
+				kits[id] = kit
 			end)
 			if not ok then
-				deps.warn(`[Eldoria] kit of {raceId} not built: {err}`)
+				deps.warn(`[Eldoria] kit of {id} not built: {err}`)
 			end
-			settle("kit_" .. raceId)
+			settle("kit_" .. id)
 		end)
+	end
+	-- Two assets, loaded in parallel; built only when both loaded. Id 0: not uploaded, settled at once. However it ends,
+	-- the enemy types that wear this kit are settled with it.
+	local function startRobelior(id: string, entry: Kit)
+		deps.spawn(function()
+			local ok, err = pcall(function()
+				local baseId, knightId = entry.assetId, entry.knightAssetId :: number
+				if baseId == 0 or knightId == 0 then
+					return
+				end
+				local baseData = require((script :: any).Parent[entry.manifest]) :: any
+				local knightData = require((script :: any).Parent[entry.knightManifest :: string]) :: any
+				local merged = mergeRobelior(baseData, knightData)
+				local problems = kitRules().problems(merged)
+				for _, problem in problems do
+					deps.warn("[Eldoria] kit manifest: " .. problem)
+				end
+				if #problems > 0 then
+					return
+				end
+				local assets: { any } = { false, false }
+				local finished, abandoned = 0, false
+				for index, assetId in { baseId, knightId } do
+					deps.spawn(function()
+						local asset = loadAsset(assetId, deps)
+						if abandoned then
+							if asset then
+								asset:Destroy()
+							end
+							return
+						end
+						assets[index] = asset or false
+						finished += 1
+					end)
+				end
+				local waited = 0
+				while finished < 2 and waited < FigureLibrary.SETTLE_TIMEOUT do
+					deps.wait(POLL)
+					waited += POLL
+				end
+				abandoned = true
+				if finished < 2 or not assets[1] or not assets[2] then
+					for _, asset in assets do
+						if asset then
+							asset:Destroy()
+						end
+					end
+					return
+				end
+				local complete, kit = pcall(function()
+					local meshes = meshesOf(assets[1])
+					for name, mesh in meshesOf(assets[2]) do
+						assert(meshes[name] == nil, `{name}: in both Robelior assets`)
+						meshes[name] = mesh
+					end
+					return buildKitFrom(id, merged, meshes)
+				end)
+				assets[1]:Destroy()
+				assets[2]:Destroy()
+				assert(complete, kit)
+				kits[id] = kit
+			end)
+			if not ok then
+				deps.warn(`[Eldoria] kit of {id} not built: {err}`)
+			end
+			settle("kit_" .. id)
+			for template, enemy in FigureLibrary.ENEMY_KITS do
+				if enemy.kit == id then
+					settle(template)
+				end
+			end
+		end)
+	end
+	for id, entry in FigureLibrary.KITS do
+		if entry.knightAssetId ~= nil then
+			startRobelior(id, entry)
+		else
+			startKit(id, entry)
+		end
 	end
 end
 

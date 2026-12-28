@@ -13,6 +13,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local Adapter = require(ReplicatedStorage.Eldoria.SurvivorCoreAdapter)
+local StarterKit = require(ReplicatedStorage.Eldoria.StarterKit)
 local QuestDefs = require(ReplicatedStorage.Eldoria.QuestDefs)
 local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
 local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
@@ -21,6 +22,9 @@ local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
 local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 -- What this place boots (hub, realm or sandbox); the sandbox keeps every system on.
 local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
+-- Studio-only test save of the hub (ADR 0028). False everywhere else: then nothing waits and nothing is handed out.
+local StudioTestSave = require(script.Parent.StudioTestSave)
+local testSaveActive = StudioTestSave.isActive(game:GetService("RunService"):IsStudio(), placeBoot.role)
 -- Figure enemies and people: creates the Creatures folder now, loads the assets in the background.
 local FigureLibrary = require(script.Parent.FigureLibrary)
 FigureLibrary.start()
@@ -35,6 +39,7 @@ local WeaponLoot = require(script.Parent.WeaponLoot)
 local ArmorLoot = require(script.Parent.ArmorLoot)
 local SupplyLoot = require(script.Parent.SupplyLoot)
 local EnemyWeapons = require(script.Parent.EnemyWeapons)
+local KnockbackRules = require(script.Parent.KnockbackRules)
 local EnemyStats = require(script.Parent.EnemyStats)
 local EnemyRankLoot = require(script.Parent.EnemyRankLoot)
 local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
@@ -42,6 +47,7 @@ local RangedWeaponParts = require(ReplicatedStorage.Eldoria.RangedWeaponParts)
 local ItemRules = require(script.Parent.ItemRules)
 local WeaponInstances = require(script.Parent.WeaponInstances)
 local HandTools = require(script.Parent.HandTools)
+local RaceToolGrip = require(script.Parent.RaceToolGrip)
 local EquipmentView = require(ReplicatedStorage.Eldoria.EquipmentView)
 local WeaponConditionProtocol = require(ReplicatedStorage.Eldoria.WeaponConditionProtocol)
 local WeaponConditionOutbox = require(ReplicatedStorage.Eldoria.WeaponConditionOutbox)
@@ -377,14 +383,20 @@ end
 
 -- G2b-2b-2: all or nothing. Returns Port.add's (ok, code); a refused add ("full") changes nothing,
 -- so the caller keeps the item in the world. Syncs only on success.
-local function addItem(player, itemId, count)
+-- chest (optional): the units come out of the settlement chest; what happens to its entries (Port.stashWithdraw).
+local function addItem(player, itemId, count, chest)
 	if not inventories[player] then
 		return false, "unavailable"
 	end
 	if not ItemData.Get(itemId) then
 		return false, "invalid"
 	end
-	local ok, code = SurvivorCorePort.add(player, itemId, count)
+	local ok, code
+	if chest ~= nil then
+		ok, code = SurvivorCorePort.stashWithdraw(player, itemId, count, chest)
+	else
+		ok, code = SurvivorCorePort.add(player, itemId, count)
+	end
 	if not ok then
 		return false, code
 	end
@@ -472,6 +484,25 @@ if
 	end)
 then
 	warn("[Eldoria] weapon wear not installed: weapons do not wear.")
+end
+
+-- Knockback: a melee hit or a thrown spear pushes a surviving enemy away from the attacker. Its own hook, so it does not
+-- depend on the weapon records. No yield. Players are never pushed (Mobs.push knows only enemies).
+if
+	not SurvivorCorePort.onCombatHit(function(ctx)
+		if not (type(ctx.victimHpLeft) == "number" and ctx.victimHpLeft > 0) then
+			return
+		end
+		local item = ItemData.Get(ctx.weapon)
+		local studs = KnockbackRules.studs(item and item.weaponType, ctx.source)
+		local character = ctx.attacker and ctx.attacker.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if studs > 0 and root then
+			SurvivorCorePort.pushEnemy(ctx.victim, root.Position, studs)
+		end
+	end)
+then
+	warn("[Eldoria] knockback not installed: hits do not push enemies.")
 end
 
 -- After every block that wore the worn shield (called by the weapon store); `notice` once per crossed threshold.
@@ -573,7 +604,22 @@ for _, row in ipairs(WeaponDefs.rows) do
 		codeWeaponData[row.id] = meshEntry
 	end
 end
-local CodeWeapons = CodeWeaponVisual.new({
+-- One inert part per ammunition for the clients (BowArrowView); without it they show the plain wooden arrow.
+local ammoMeshes = Instance.new("Folder")
+ammoMeshes.Name = RangedWeapon.AMMO_MESHES
+ammoMeshes.Parent = ReplicatedStorage
+local function publishAmmoMesh(itemId, part, entry)
+	part.Name = itemId
+	part.Size = Vector3.new(entry.size.x, entry.size.y, entry.size.z)
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = false
+	part.Parent = ammoMeshes
+end
+local CodeWeapons
+CodeWeapons = CodeWeaponVisual.new({
 	data = codeWeaponData,
 	createMeshPart = function(meshId)
 		local part = game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(meshId))
@@ -584,6 +630,14 @@ local CodeWeapons = CodeWeaponVisual.new({
 	delay = task.delay,
 	timeoutSeconds = 15,
 	warn = warn,
+	onReady = function(itemId)
+		if codeWeaponData[itemId].weaponType == "ammo" then
+			publishAmmoMesh(itemId, CodeWeapons.get(itemId))
+		end
+		if codeWeaponData[itemId].weaponType == "shield" then
+			SurvivorCorePort.refreshWornLook() -- shields put on before their mesh was there
+		end
+	end,
 })
 CodeWeapons.preload()
 
@@ -690,6 +744,34 @@ local function buildRangedParts(target, parts, grip)
 	target.Grip = grip
 end
 
+-- Bow with an uploaded mesh: Handle (invisible) and String are the prototype parts, the mesh hangs on the Handle.
+local function buildMeshBow(target, mesh, entry, grip)
+	local bow = entry.bow
+	buildRangedParts(target, RangedWeaponParts.forMeshBow(bow.stringZ, bow.stringLength), grip)
+	local handle = target:FindFirstChild("Handle")
+	handle.Transparency = 1
+	mesh.Name = "BowMesh"
+	mesh.Size = Vector3.new(entry.size.x, entry.size.y, entry.size.z)
+	mesh.Anchored = false
+	mesh.Massless = true
+	mesh.CanCollide = false
+	mesh.CanTouch = false
+	mesh.CanQuery = false
+	-- The mesh lies along its Z with the belly to -Y: -Z goes up, -Y forward.
+	mesh.CFrame = handle.CFrame
+		* CFrame.fromMatrix(
+			Vector3.new(bow.position.x, bow.position.y, bow.position.z),
+			Vector3.new(-1, 0, 0),
+			Vector3.new(0, 0, -1),
+			Vector3.new(0, -1, 0)
+		)
+	mesh.Parent = target
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = handle
+	weld.Part1 = mesh
+	weld.Parent = mesh
+end
+
 -- Prototype sword: grip, cross-guard and blade (blade points along -Z, the default tool forward).
 -- Shared by the player Tool and the enemy weapon (`tool` is the container of the parts).
 -- lengthStuds nil = the fixed 5.1 build (player); the enemy weapon passes its row length (WeaponDefs.swordPrototype).
@@ -769,7 +851,9 @@ local function makeToolInstance(player, piece)
 	tool:SetAttribute("HarvestBonus", data.HarvestBonus or 0)
 	tool.ToolTip = data.Description
 
-	if codeMesh and codeEntry then
+	if codeMesh and codeEntry and codeEntry.bow then
+		buildMeshBow(tool, codeMesh, codeEntry, prototypeGrip("bow", itemId))
+	elseif codeMesh and codeEntry then
 		-- Code mesh (exclusive branch): the mesh is the Handle, no Blade/Guard children. Pitch from WeaponGrips.
 		codeMesh.Name = "Handle"
 		codeMesh.Size = Vector3.new(codeEntry.size.x, codeEntry.size.y, codeEntry.size.z)
@@ -833,6 +917,12 @@ local function makeToolInstance(player, piece)
 				* CFrame.Angles(math.rad(turn.pitchDeg), 0, 0)
 			tool:SetAttribute("BladeAlongHandleY", true) -- MeleeAnimator lays the trail along the blade
 		end
+	end
+
+	-- One-handed swords may be held differently by a race. A template that keeps its authored Grip keeps it here too.
+	local ownGrip = not weaponTemplate or tool:GetAttribute("BladeAlongHandleY") == true
+	if ownGrip and data.weaponType == "sword" and data.twoHanded ~= true then
+		RaceToolGrip.remember(tool, player.Character and player.Character:GetAttribute("RaceId"))
 	end
 
 	tool.Parent = player:FindFirstChildOfClass("Backpack")
@@ -1052,11 +1142,8 @@ local function wearFromGrid(player, itemId)
 		end
 		return
 	end
-	local ok, code, limbo = SurvivorCorePort.equip(player, stackId, nil)
-	if next(limbo) ~= nil then
-		queueOrSpill(player, limbo, nil, nil)
-	end
-	if ok or next(limbo) ~= nil then
+	local ok, code = SurvivorCorePort.equip(player, stackId, nil)
+	if ok then
 		inventories[player] = SurvivorCorePort.projection(player)
 		syncInventory(player, true)
 	elseif code == "full" then
@@ -1244,6 +1331,9 @@ local function buildEnemyWeapon(holder, itemId)
 		return handle, grip
 	end
 	local mesh, codeEntry = CodeWeapons.get(itemId)
+	if codeEntry and codeEntry.bow then
+		return nil -- its mesh is not a Handle, and enemies carry no bows
+	end
 	if mesh and codeEntry then
 		mesh.Name = "Handle"
 		mesh.Size = Vector3.new(codeEntry.size.x, codeEntry.size.y, codeEntry.size.z)
@@ -1354,7 +1444,8 @@ end
 local function attachFigureWeapon(model, config, position)
 	local hand = model:FindFirstChild("RightHand")
 	local anchor = hand and hand:FindFirstChild("RightGripAttachment")
-	local itemId = EnemyWeapons.pick(WeaponDefs.byId, config.Template, nil, position.X, position.Z)
+	local bossName = if config.Boss then config.Name else nil
+	local itemId = EnemyWeapons.pick(WeaponDefs.byId, config.Template, bossName, position.X, position.Z)
 	if not anchor or not itemId then
 		return
 	end
@@ -1431,8 +1522,15 @@ local function makeEnemy(config, position, post)
 	-- stats and behavior stay here, fully separate from appearance.
 	local template = VisualAssets.GetCreature(config.Template, config.Variant)
 	local model
+	if not template then
+		-- A figure mixed for this spawn point (bandits): the same point always gives the same look.
+		model = FigureLibrary.enemyModel(config.Template, function(slot)
+			return EnemyStats.unit(seed, EnemyStats.KIT_STREAM + slot)
+		end)
+		template = model
+	end
 	if template then
-		model = template:Clone()
+		model = model or template:Clone()
 		local root = model.HumanoidRootPart
 		local spawnHeight = model:GetAttribute("SpawnHeight")
 			or model:FindFirstChildOfClass("Humanoid").HipHeight + root.Size.Y / 2
@@ -1682,6 +1780,14 @@ local function makeEnemy(config, position, post)
 			end)
 			if not okSupply then
 				warn("[Eldoria] enemy supply loot failed: " .. tostring(supplyErr))
+			end
+			-- Site quests: only an enemy of a guarded site counts; the port ignores unlisted sites and kinds.
+			if post and post.site then
+				local okSite, siteErr =
+					pcall(SurvivorCorePort.siteEnemyDefeated, killer, post.site, config.Template)
+				if not okSite then
+					warn("[Eldoria] site quest progress failed: " .. tostring(siteErr))
+				end
 			end
 			TelemetryHub.enemyKilled(killer, config.Template or config.Name)
 		end
@@ -2037,6 +2143,70 @@ task.spawn(function()
 	end
 end)
 
+-- Studio-only test enemies of the weapon picker (EldoriaTestPicker). A live server has no event and no handler.
+if game:GetService("RunService"):IsStudio() then
+	local MAX_TEST_ENEMIES = 5
+	local DUMMY_HEALTH = 5000 -- set after creation: EnemyStats caps the health of an archetype
+	local dummyConfig = table.clone(BANDIT)
+	dummyConfig.Name = "Training Dummy"
+	dummyConfig.Damage = 0
+	dummyConfig.AggroRange = 0
+	local testEnemies = {}
+	-- A function, not an event: the picker tells the player the answer (a code of TestPicker.CODES).
+	local spawnFunction = Instance.new("BindableFunction")
+	spawnFunction.Name = "EldoriaTestSpawnEnemy"
+	spawnFunction.OnInvoke = function(player, action)
+		for i = #testEnemies, 1, -1 do
+			if action == "clear" then
+				testEnemies[i]:Destroy()
+			end
+			if not isAliveEnemy(testEnemies[i]) then
+				table.remove(testEnemies, i)
+			end
+		end
+		if action ~= "dummy" and action ~= "attacker" then
+			return "requested"
+		end
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not root then
+			return "refused"
+		end
+		if #testEnemies >= MAX_TEST_ENEMIES then
+			notify(player, "At most " .. MAX_TEST_ENEMIES .. " test enemies", "red")
+			return "limit"
+		end
+		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local forward = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
+		local position = root.Position + forward * 12
+		-- The hub stands on built floors, so any surface counts here, not only Terrain.
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		local ignored = { enemiesFolder }
+		for _, other in ipairs(Players:GetPlayers()) do
+			table.insert(ignored, other.Character)
+		end
+		params.FilterDescendantsInstances = ignored
+		local hit = workspace:Raycast(position + Vector3.new(0, 6, 0), Vector3.new(0, -60, 0), params)
+		local config = table.clone(if action == "dummy" then dummyConfig else BANDIT)
+		config.FloorY = hit and hit.Position.Y -- nil = the Terrain below
+		local model = makeEnemy(config, position)
+		if not model then
+			notify(player, "No test enemy: no ground or no model", "red")
+			return "refused"
+		end
+		if action == "dummy" then
+			local humanoid = model:FindFirstChildOfClass("Humanoid")
+			humanoid.MaxHealth = DUMMY_HEALTH
+			humanoid.Health = DUMMY_HEALTH
+			model.HumanoidRootPart.Anchored = true
+		end
+		table.insert(testEnemies, model)
+		return "requested"
+	end
+	spawnFunction.Parent = ServerStorage
+end
+
 -- Realm places: the loot camps of the run layout (RealmLayout) are populated while players are near
 -- (CampDirector). Independent of any run.
 if placeBoot.role == "realm" then
@@ -2144,8 +2314,14 @@ local function whenLoadAllows(player, decide, apply)
 	return LoadReadiness.drive(
 		function(handler)
 			local conn = player:GetAttributeChangedSignal("EldoriaLoadState"):Connect(handler)
+			local restoreConn = if testSaveActive
+				then player:GetAttributeChangedSignal(StudioTestSave.ATTRIBUTE):Connect(handler)
+				else nil
 			return function()
 				conn:Disconnect()
+				if restoreConn then
+					restoreConn:Disconnect()
+				end
 			end
 		end,
 		function()
@@ -2160,36 +2336,63 @@ local function whenLoadAllows(player, decide, apply)
 	)
 end
 
-local function topUpStarterKit(player)
-	for _, entry in ipairs(Adapter.starterTopUp(SurvivorCorePort.owned(player), Adapter.STARTER_TOOLS)) do
-		local ok, code = addItem(player, entry.itemId, entry.qty)
-		if not ok and not starterRefusalWarned[player.UserId] then
-			starterRefusalWarned[player.UserId] = true
-			warn(
-				"[Eldoria] starter kit top-up refused for "
-					.. player.Name
-					.. ": "
-					.. tostring(entry.itemId)
-					.. " ("
-					.. tostring(code)
-					.. ")"
-			)
-		end
-	end
+-- The starter kit goes through one ordered step per tool (StarterKit): add it when missing, wear it at once if it
+-- has a hand slot and the slot is free. Adding all tools first would let a restored grid with room for one more
+-- item take the sword and refuse the axe. The pickaxe has no slot and stays in the grid.
+local starterConfig = {
+	tools = Adapter.STARTER_TOOLS,
+	slots = Adapter.STARTER_SLOTS,
+	topUp = Adapter.starterTopUp,
+}
+
+local function starterPort(player)
+	return {
+		owned = function()
+			return SurvivorCorePort.owned(player)
+		end,
+		add = function(itemId, qty)
+			return addItem(player, itemId, qty)
+		end,
+		isWorn = function(itemId)
+			return SurvivorCorePort.isWorn(player, itemId)
+		end,
+		slotTaken = function(slot)
+			for _, piece in ipairs(SurvivorCorePort.wornPieces(player)) do
+				if piece.slot == slot then
+					return true
+				end
+			end
+			return false
+		end,
+		equip = function(slot, itemId)
+			SurvivorCorePort.equipArrived(player, slot, itemId)
+		end,
+		refused = function(itemId, code)
+			if not starterRefusalWarned[player.UserId] then
+				starterRefusalWarned[player.UserId] = true
+				warn(
+					"[Eldoria] starter kit top-up refused for "
+						.. player.Name
+						.. ": "
+						.. tostring(itemId)
+						.. " ("
+						.. tostring(code)
+						.. ")"
+				)
+			end
+		end,
+	}
 end
 
--- Puts the starter sword and axe on (the pickaxe stays in the grid). Runs after every top-up and before arrivals are let in
+-- Tops the kit up and puts the sword and axe on (the pickaxe stays in the grid). Runs before arrivals are let in
 -- (EldoriaStarterKit): an arriving piece takes the slot of a starter. An occupied slot or a worn unit is left alone.
+local function topUpStarterKit(player)
+	StarterKit.apply(starterPort(player), starterConfig, true)
+end
+
+-- Wear only, without a top-up (a respawn can follow a replaced inventory).
 local function wearStarterKit(player)
-	for slot, itemId in pairs(Adapter.STARTER_SLOTS) do
-		local taken = SurvivorCorePort.isWorn(player, itemId)
-		for _, piece in ipairs(SurvivorCorePort.wornPieces(player)) do
-			taken = taken or piece.slot == slot
-		end
-		if not taken then
-			SurvivorCorePort.equipArrived(player, slot, itemId)
-		end
-	end
+	StarterKit.apply(starterPort(player), starterConfig, false)
 end
 
 task.spawn(function()
@@ -2199,7 +2402,6 @@ task.spawn(function()
 	end
 	local function grantStarterKit(player)
 		topUpStarterKit(player)
-		wearStarterKit(player)
 		starterKitGranted[player.UserId] = true
 		-- Name only the starter tools the player actually owns (a top-up can be refused).
 		local names = {}
@@ -2226,7 +2428,11 @@ task.spawn(function()
 			return
 		end
 		starterKitPending[player] = whenLoadAllows(player, function(state)
-			return LoadReadiness.starterKitAction(state, starterKitGranted[player.UserId] == true)
+			return StudioTestSave.starterKitAction(
+				testSaveActive,
+				player:GetAttribute(StudioTestSave.ATTRIBUTE),
+				LoadReadiness.starterKitAction(state, starterKitGranted[player.UserId] == true)
+			)
 		end, function()
 			grantStarterKit(player)
 		end)
@@ -2250,7 +2456,7 @@ end)
 -- before the bridge is parented, so an Invoke can never wait on a missing handler.
 local grantItemFunc = Instance.new("BindableFunction")
 grantItemFunc.Name = "EldoriaGrantItem"
-grantItemFunc.OnInvoke = function(player, itemId, count, source)
+grantItemFunc.OnInvoke = function(player, itemId, count, source, chest)
 	if typeof(player) ~= "Instance" or not player:IsA("Player") then
 		return false, "invalid"
 	end
@@ -2259,8 +2465,12 @@ grantItemFunc.OnInvoke = function(player, itemId, count, source)
 	end
 	local ok, code
 	if source == "stash" then
-		-- The settlement chest hands its own units back (EldoriaSettlement): no new weapon is rolled.
-		ok, code = addItem(player, itemId, count)
+		-- The settlement chest hands its own units back (EldoriaSettlement): no new weapon is rolled, and the units
+		-- leave the chest in the same ledger batch. Without the chest entries nothing would pay for them.
+		if type(chest) ~= "table" then
+			return false, "invalid"
+		end
+		ok, code = addItem(player, itemId, count, chest)
 	else
 		ok, code = SurvivorCorePort.newFind(player, function()
 			return addItem(player, itemId, count)
@@ -2321,6 +2531,9 @@ local loadedInventory = {}
 -- queued until CharacterAdded (hookDeath). Unknown ids in it are reported lost.
 local function replaceInventory(player, v1Inventory)
 	inventories[player] = SurvivorCorePort.replace(player, v1Inventory)
+	if inventories[player] == nil then
+		return -- the player is not (or no longer) in the game: there is no inventory to hand on
+	end
 	local okTake, loadOverflow = pcall(SurvivorCorePort.takeLoadOverflow, player)
 	-- G2b-2b-3b ordering: the overflow just taken is spilled/queued BEFORE topUpStarterKit and
 	-- syncInventory run (queueOrSpill never throws), so a throw there cannot lose it.
@@ -2331,7 +2544,6 @@ local function replaceInventory(player, v1Inventory)
 	end
 	if starterKitGranted[player.UserId] then
 		topUpStarterKit(player)
-		wearStarterKit(player)
 	end
 	-- G3b-2B: forced, so the client always gets the grid of the inventory just replaced.
 	syncInventory(player, true)
@@ -2348,6 +2560,20 @@ setInvEvent.Event:Connect(function(player, inv)
 		replaceInventory(player, inv or {})
 	end
 end)
+
+-- The test restore uses the same path, but called directly: it needs the result, and no replace may follow it.
+if testSaveActive then
+	StudioTestSave.provide({
+		replace = function(player, counts)
+			loadedInventory[player] = true
+			replaceInventory(player, counts)
+			return SurvivorCorePort.projection(player)
+		end,
+		hasInventory = function(player)
+			return inventories[player] ~= nil
+		end,
+	})
+end
 
 -- Asks for the Tools of the worn pieces again (hotbar). An item id is ignored: the EquippedTools of a saved profile, which
 -- EldoriaPersistence still sends, stay in the grid until the player wears them.
@@ -2787,6 +3013,18 @@ expeditionWorld = require(script.Parent.ExpeditionWorld).start({
 	end,
 	notify = notify,
 	transit = if placeBoot.role == "realm" then require(script.Parent.TransitWorld).get() else nil,
+	-- Starter mission "Erster Erfolg" (#443): inert unless FirstSuccessConfig switches it on for this place.
+	firstSuccess = require(script.Parent.FirstSuccessWorld).start({
+		role = placeBoot.role,
+		isStudio = game:GetService("RunService"):IsStudio(),
+		makeEnemy = makeEnemy,
+		isAlive = isAliveEnemy,
+		bandit = BANDIT,
+		figuresSettled = FigureLibrary.settled,
+		equipArrived = SurvivorCorePort.equipArrived,
+		now = os.clock,
+		log = print,
+	}),
 })
 if placeBoot.role == "hub" then
 	require(script.Parent.HubGates).start({
@@ -2843,16 +3081,14 @@ if
 		warn = function(text)
 			warn(text)
 		end,
+		visualMesh = CodeWeapons.get,
 	})
 then
 	warn("[Eldoria] equipment unavailable: equip and unequip will answer 'unavailable'.")
 end
 -- Equipment that left for a journey or came back from one: the projection does not show it, so the snapshot is
--- forced. `limbo` is normally empty.
-SurvivorCorePort.setEquipmentMoved(function(p, limbo)
-	if next(limbo) ~= nil then
-		queueOrSpill(p, limbo, nil, nil)
-	end
+-- forced.
+SurvivorCorePort.setEquipmentMoved(function(p)
 	if inventories[p] then
 		inventories[p] = SurvivorCorePort.projection(p)
 		syncInventory(p, true)
@@ -2932,7 +3168,7 @@ local inventoryCommands = InventoryCommands.new({
 	lootClose = function(p, bagId)
 		groundBags:closeViewer(p, bagId)
 	end,
-	-- S2b-2b equipment ops (Port.equip / Port.unequip; limbo basket spilled by the handler).
+	-- S2b-2b equipment ops (Port.equip / Port.unequip).
 	equip = function(p, id, slot)
 		return SurvivorCorePort.equip(p, id, slot)
 	end,
@@ -3111,7 +3347,13 @@ local function onPlayerAdded(player)
 		replaceInventory(player, table.clone(JOIN_DEFAULT_INVENTORY))
 	end)
 	-- L7b-2: death drop hook; also covers a character that already exists.
+	local function watchRaceGrip(character)
+		RaceToolGrip.watch(character, function()
+			return if player.Character == character then handToolDeps.tools(player) else {}
+		end)
+	end
 	player.CharacterAdded:Connect(function(character)
+		watchRaceGrip(character)
 		-- G3b-2B: forced grid push for the new character, before hookDeath can yield.
 		if inventories[player] then
 			pushGridSnapshot(player, true)
@@ -3126,6 +3368,7 @@ local function onPlayerAdded(player)
 		hookDeath(player, character)
 	end)
 	if player.Character then
+		watchRaceGrip(player.Character)
 		guardWeapons(player, player.Character)
 		task.spawn(hookDeath, player, player.Character)
 	end

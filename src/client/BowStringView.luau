@@ -3,16 +3,17 @@
 	says when a string is held, nothing here is reported back and the server knows nothing of it.
 
 	Requiring the module does nothing. BowStringView.start() returns a view:
-	  view.show(character, tool, lift, bare)  the left hand holds the string of this Tool; may be called every frame. lift: how
+	  view.show(character, tool, lift, bare, ammoId?)  the left hand holds the string of this Tool; may be called every
+	                              frame. lift: how
 	                              far the arrow passes above the Handle centre, over the bow hand (BowIK, Rig.arrow; nil = 0).
-	                              bare: the string without an arrow (empty quiver)
+	                              bare: the string without an arrow (empty quiver). ammoId: which arrow
 	  view.hide(character)        the string snaps back to its rest and the arrow goes; nothing shown = nothing to do
 	  view.nocked(character)      CFrame of the arrow on the string now, or nil
 	  view.takeNearest(position, reach, except)  CFrame of the arrow nearest to `position` that is on a string or left one within
 	                              RECENT_SECONDS, once per arrow; nil without one within `reach`. except: a character to leave out
 	  view.forget(character)      its arrow that just left the string is not found any more
 
-	While shown, the rigid String part of the prototype bow is transparent and two thin parts run from the limb tips to the
+	While shown, the rigid String part of the bow is transparent and two thin parts run from the limb tips to the
 	LeftGripAttachment of the left hand. They are parts and not Beams because a Beam has no material: it showed the plain
 	colour of the string, bright white beside the textured, shaded Fabric of the String part. Parts with the material of
 	the String part look like it in every light. Parts are looked up at every show; a bow or body without them keeps its
@@ -22,23 +23,19 @@
 	Not run in Studio.
 ]]
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
-local RangedWeaponParts = require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("RangedWeaponParts"))
 local BowArrowView = require(script.Parent:WaitForChild("BowArrowView"))
 
 local BowStringView = {}
 
 BowStringView.RECENT_SECONDS = 0.5 -- the end of a draw and the shot reach other players in either order
 
--- The rest string of the prototype: its ends are the limb tips, in the Handle frame.
-local STRING = nil
-for _, spec in ipairs(RangedWeaponParts.get("bow")) do
-	if spec.name == "String" then
-		STRING = spec
-	end
+local function newArrow(ammoId)
+	local arrow = BowArrowView.newPart(ammoId)
+	arrow.Name = "EldoriaNockedArrow"
+	return arrow
 end
 
 function BowStringView.start()
@@ -69,7 +66,7 @@ function BowStringView.start()
 			local tip = frame * half.tip
 			local length = (fingers - tip).Magnitude
 			if length > 0.01 then
-				local size = Vector3.new(STRING.size.x, STRING.size.z, length)
+				local size = Vector3.new(entry.rest.Size.X, entry.rest.Size.Z, length)
 				if (half.part.Size - size).Magnitude > 0.001 then
 					half.part.Size = size
 				end
@@ -153,11 +150,15 @@ function BowStringView.start()
 		end
 	end
 
-	function view.show(character, tool, lift, bare)
+	function view.show(character, tool, lift, bare, ammoId)
 		local shown = active[character]
 		if shown then
 			if shown.tool == tool and not isStale(character, shown) then
 				shown.lift, shown.bare = lift or 0, bare == true
+				if shown.ammo ~= ammoId then
+					shown.arrow:Destroy()
+					shown.ammo, shown.arrow = ammoId, newArrow(ammoId)
+				end
 				return
 			end
 			view.hide(character)
@@ -171,6 +172,8 @@ function BowStringView.start()
 		if not handle or not rest or not grip then
 			return
 		end
+		-- Its ends are the limb tips; the String part is upright in the Handle frame (prototype and mesh bows).
+		local middle = handle.CFrame:ToObjectSpace(rest.CFrame).Position
 		local halves = {}
 		for _, side in ipairs({ 1, -1 }) do
 			local part = Instance.new("Part")
@@ -185,18 +188,13 @@ function BowStringView.start()
 			part.MaterialVariant = rest.MaterialVariant
 			part.Reflectance = rest.Reflectance
 			part.Transparency = rest.Transparency
-			part.Size = Vector3.new(STRING.size.x, STRING.size.z, 0.05)
+			part.Size = Vector3.new(rest.Size.X, rest.Size.Z, 0.05)
 			table.insert(halves, {
 				part = part, -- enters the Workspace when it is first placed, as the arrow
-				tip = Vector3.new(
-					STRING.position.x,
-					side * STRING.size.y / 2 + STRING.position.y,
-					STRING.position.z
-				),
+				tip = middle + Vector3.new(0, side * rest.Size.Y / 2, 0),
 			})
 		end
-		local arrow = BowArrowView.newPart()
-		arrow.Name = "EldoriaNockedArrow"
+		local arrow = newArrow(ammoId)
 		active[character] = {
 			tool = tool,
 			handle = handle,
@@ -206,6 +204,7 @@ function BowStringView.start()
 			transparency = rest.Transparency,
 			grip = grip,
 			halves = halves,
+			ammo = ammoId,
 			arrow = arrow, -- enters the Workspace when it is first placed
 		}
 		rest.Transparency = 1

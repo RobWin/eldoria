@@ -4,5 +4,12 @@
   "category": "character-kit",
   "realms": [],
   "tags": [],
-  "ids": []
+  "ids": [
+    {
+      "type": "Model",
+      "id": "121604607545293",
+      "state": "current",
+      "name": "kit_bandit (110 modular parts, Bandit enemy figures; not Studio verified in the game)"
+    }
+  ]
 }

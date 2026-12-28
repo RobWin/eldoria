@@ -1,9 +1,141 @@
 --!strict
 -- src/server/KitRules.luau over the generated KitManifest, and the kit slots of LookData against it.
--- Subject: { rules, manifest, data, loc, headgear }.
+-- Subject: { rules, manifest, humans = { [race] = { manifest, spec } }, data, loc, headgear }.
 type Case = { name: string, run: (any) -> () }
 
 local WHITE = { 255, 255, 255 }
+local GOLDEN = require("./KitRulesGolden")
+
+-- Same digest as the generator of KitRulesGolden used on the dwarf plans before the human-kit extension.
+local function planLines(plan: any): { string }
+	local out = { `hip {plan.hipHeight} hide {tostring(plan.hideBody)}` }
+	for _, l in plan.layers do
+		-- Outfit layers carried no slot when the golden lines were made; that they do now has its own case.
+		local slot = if l.slot == nil or l.slot == "outfit" then "-" else l.slot
+		table.insert(
+			out,
+			`{slot}|{l.key}|{table.concat(l.rgb, ",")}|{table.concat(l.offset, ",")}|{table.concat(
+				l.size,
+				","
+			)}`
+		)
+	end
+	return out
+end
+
+local function sortedKeys(t: any): { string }
+	local out = {}
+	for k in t do
+		table.insert(out, k)
+	end
+	table.sort(out)
+	return out
+end
+
+-- A hand-written human-shaped manifest: bodyVariants, canonical colourways, optional slots, hairstyle, footwear.
+local function humanManifest(): any
+	local function mesh(part: string, tint: string?): any
+		return { part = part, tint = tint, offset = { 0, 0.5, 0 }, size = { 1, 1, 1 } }
+	end
+	return {
+		race = "human",
+		body = {
+			Head = { size = { 1, 1, 1 }, attachments = {} },
+			UpperTorso = { size = { 1, 1, 1 }, attachments = {} },
+			LowerTorso = { size = { 1, 1, 1 }, attachments = {} },
+			LeftFoot = { size = { 1, 1, 1 }, attachments = {} },
+		},
+		skinTones = { fair = { skin = { 240, 200, 180 }, skinShade = { 200, 160, 140 } } },
+		meshes = {
+			underwear_torso = mesh("UpperTorso", "skin"),
+			underwear_hips = mesh("LowerTorso", "skin"),
+			skin_torso = mesh("UpperTorso", "skin"),
+			skin_hips = mesh("LowerTorso", "skin"),
+			skin_foot = mesh("LeftFoot", "skin"),
+			skin_torso_bare = mesh("UpperTorso", "skin"),
+			face_a = mesh("Head", "skin"),
+			hair_short = mesh("Head", "hair"),
+			hair_long = mesh("Head", "hair"),
+			beard_stubble = mesh("Head", "hair"),
+			helm_pot = mesh("Head"),
+			shirt_linen = mesh("UpperTorso"),
+			shirt_cuff = mesh("UpperTorso"),
+			trousers_wool = mesh("LowerTorso"),
+			trousers_patch = mesh("LowerTorso"),
+			greaves_steel = mesh("LeftFoot"),
+			boots_leather = mesh("LeftFoot"),
+			boots_leather_sole = mesh("LeftFoot"),
+			boots_riding = mesh("LeftFoot"),
+		},
+		bodyVariants = {
+			base = { "underwear_torso", "underwear_hips", "skin_foot" },
+			shirt = { "skin_torso", "underwear_hips", "skin_foot" },
+			trousers = { "underwear_torso", "skin_hips", "skin_foot" },
+			shirt_trousers = { "skin_torso", "skin_hips", "skin_foot" },
+		},
+		slots = {
+			face = { options = { a = { meshes = { "face_a" } } } },
+			headgear = { options = { none = { meshes = {} }, pot = { meshes = { "helm_pot" } } } },
+			hairstyle = {
+				options = {
+					none = { meshes = {} },
+					short = { meshes = { "hair_short" } },
+					long = { meshes = { "hair_long" } },
+				},
+			},
+			beard = { options = { none = { meshes = {} }, stubble = { meshes = { "beard_stubble" } } } },
+			outfit = {
+				options = {
+					none = { meshes = {}, hipHeight = 2.0 },
+					linen = {
+						meshes = { "shirt_linen", "shirt_cuff" },
+						replacesBody = { "skin_torso" },
+						hipHeight = 2.1,
+					},
+				},
+			},
+			legs = {
+				options = {
+					none = { meshes = {} },
+					wool = { meshes = { "trousers_wool" }, colourway = { "trousers_patch" } },
+				},
+			},
+			shins = { options = { none = { meshes = {} }, steel = { meshes = { "greaves_steel" } } } },
+			footwear = {
+				options = {
+					none = { meshes = {} },
+					boots = {
+						meshes = { "boots_leather" },
+						colourway = { "boots_leather_sole" },
+						hipHeight = 2.3,
+					},
+					riding = { meshes = { "boots_riding" } },
+				},
+			},
+		},
+	}
+end
+
+local function humanChoice(extra: any): any
+	local choice: any = { skinTone = "fair", face = "a", hair = { 90, 60, 30 }, hairSide = { 80, 50, 20 } }
+	for k, v in extra or {} do
+		choice[k] = v
+	end
+	return choice
+end
+
+local function keysOf(plan: any): string
+	local out = {}
+	for _, layer in plan.layers do
+		table.insert(out, layer.key)
+	end
+	return table.concat(out, " ")
+end
+
+local function hasProblem(rules: any, manifest: any, needle: string)
+	local text = table.concat(rules.problems(manifest), "\n")
+	assert(string.find(text, needle, 1, true), `{needle} not in: {text}`)
+end
 
 local function same(a: { number }, b: { number }): boolean
 	return a[1] == b[1] and a[2] == b[2] and a[3] == b[3]
@@ -107,6 +239,217 @@ local cases: { Case } = {
 			do
 				assert(string.find(text, needle, 1, true), needle)
 			end
+		end,
+	},
+	{
+		name = "kit rules: the dwarf plans are identical to the golden ones captured before the human-kit extension",
+		run = function(s)
+			local manifest, rules = s.manifest, s.rules
+			for _, preset in manifest.presets do
+				local want = GOLDEN.presets[preset.id]
+				local got = planLines(rules.plan(manifest, preset))
+				assert(#got == #want, `{preset.id}: {#got} lines, {#want} golden`)
+				for i, line in got do
+					assert(line == want[i], `{preset.id} line {i}: {line} ~= {want[i]}`)
+				end
+			end
+			local first, count, h = manifest.presets[1], 0, 5381
+			for _, tone in sortedKeys(manifest.skinTones) do
+				for _, face in sortedKeys(manifest.slots.face.options) do
+					for _, beard in sortedKeys(manifest.slots.beard.options) do
+						for _, head in sortedKeys(manifest.slots.headgear.options) do
+							for _, outfit in sortedKeys(manifest.slots.outfit.options) do
+								local plan = rules.plan(manifest, {
+									skinTone = tone,
+									face = face,
+									beard = beard,
+									headgear = head,
+									outfit = outfit,
+									hair = first.hair,
+									hairSide = first.hairSide,
+								})
+								local all = { `{tone}/{face}/{beard}/{head}/{outfit}` }
+								table.move(planLines(plan), 1, #plan.layers + 1, 2, all)
+								for _, line in all do
+									for i = 1, #line do
+										h = (h * 33 + string.byte(line, i)) % 4294967296
+									end
+									h = (h * 33 + 10) % 4294967296
+								end
+								count += 1
+							end
+						end
+					end
+				end
+			end
+			assert(count == GOLDEN.combos.count, "combination count " .. count)
+			assert(h == GOLDEN.combos.digest, "digest of all dwarf plans changed: " .. h)
+		end,
+	},
+	{
+		name = "kit rules: a human manifest is usable; each new problem is reported",
+		run = function(s)
+			local rules = s.rules
+			assert(#rules.problems(humanManifest()) == 0, table.concat(rules.problems(humanManifest()), "\n"))
+			local noBeard = humanManifest()
+			noBeard.slots.beard, noBeard.slots.legs, noBeard.slots.shins, noBeard.slots.footwear =
+				nil, nil, nil, nil
+			noBeard.slots.hairstyle = nil
+			assert(#rules.problems(noBeard) == 0, "optional slots may be absent")
+			local noBody = humanManifest()
+			noBody.bodyVariants = nil
+			hasProblem(rules, noBody, "slot body is missing")
+			local m = humanManifest()
+			m.bodyVariants.trousers = nil
+			hasProblem(rules, m, "bodyVariants: variant trousers is missing")
+			m = humanManifest()
+			m.bodyVariants.shirt = { "ghost_a" }
+			hasProblem(rules, m, "mesh ghost_a is missing")
+			m = humanManifest()
+			m.slots.hairstyle.options.short.meshes = { "ghost_hair" }
+			hasProblem(rules, m, "mesh ghost_hair is missing")
+			m = humanManifest()
+			m.slots.legs.options.wool.colourway = { "ghost_col" }
+			hasProblem(rules, m, "mesh ghost_col is missing")
+			m = humanManifest()
+			m.slots.shins.options.steel.meshes = { "ghost_shin" }
+			hasProblem(rules, m, "mesh ghost_shin is missing")
+			m = humanManifest()
+			m.slots.beard.options.stubble.meshes = { "ghost_beard" }
+			hasProblem(rules, m, "mesh ghost_beard is missing")
+			m = humanManifest()
+			m.slots.footwear.options.boots.meshes = { "ghost_boot" }
+			hasProblem(rules, m, "mesh ghost_boot is missing")
+			for _, bad: any in { 0, 25, "tall" } :: { any } do
+				m = humanManifest()
+				m.slots.footwear.options.boots.hipHeight = bad
+				hasProblem(rules, m, "boots: bad hipHeight")
+			end
+			m = humanManifest()
+			m.slots.outfit.options.none = nil
+			hasProblem(rules, m, "bodyVariants needs an outfit option none")
+			m = humanManifest()
+			m.slots.legs = {}
+			hasProblem(rules, m, "slot legs has no options")
+		end,
+	},
+	{
+		name = "kit rules: the body variant follows outfit and legs; replacesBody filters it",
+		run = function(s)
+			local manifest, rules = humanManifest(), s.rules
+			local function plan(extra: any): string
+				return keysOf(rules.plan(manifest, humanChoice(extra)))
+			end
+			assert(plan({ outfit = "none" }):find("^underwear_torso underwear_hips skin_foot face_a"), "base")
+			assert(plan({}):find("^underwear_torso underwear_hips skin_foot"), "nil outfit and legs are none")
+			assert(
+				plan({ outfit = "none", legs = "none" }):find("^underwear_torso underwear_hips"),
+				"none legs"
+			)
+			assert(
+				plan({ outfit = "none", legs = "wool" }):find("^underwear_torso skin_hips skin_foot"),
+				"trousers"
+			)
+			-- shirt: replacesBody removes skin_torso that the shirt variant lists
+			local shirt = plan({ outfit = "linen" })
+			assert(shirt:find("^underwear_hips skin_foot face_a"), "shirt variant minus replaced: " .. shirt)
+			assert(not shirt:find("skin_torso", 1, true), "replaced")
+			local both = plan({ outfit = "linen", legs = "wool" })
+			assert(both:find("^skin_hips skin_foot face_a shirt_linen"), "shirt_trousers: " .. both)
+			assert(both:find("shirt_cuff trousers_wool", 1, true), "outfit then legs")
+		end,
+	},
+	{
+		name = "kit rules: optional slots wear nothing for nil or none; layers keep slot and canonical colourway",
+		run = function(s)
+			local manifest, rules = humanManifest(), s.rules
+			local bare = rules.plan(manifest, humanChoice({ outfit = "none" }))
+			for _, layer in bare.layers do
+				assert(layer.slot == nil or layer.slot == "hairstyle", "no slot layers: " .. layer.key)
+			end
+			local plan = rules.plan(
+				manifest,
+				humanChoice({
+					outfit = "none",
+					beard = "stubble",
+					legs = "wool",
+					shins = "steel",
+					footwear = "boots",
+					hairstyle = "short",
+				})
+			)
+			local slotOf = {}
+			for _, layer in plan.layers do
+				slotOf[layer.key] = layer.slot
+			end
+			assert(slotOf.beard_stubble == "beard" and slotOf.trousers_wool == "legs", "slot beard and legs")
+			assert(
+				slotOf.greaves_steel == "shins" and slotOf.boots_leather == "footwear",
+				"slot shins and footwear"
+			)
+			assert(slotOf.hair_short == "hairstyle", "slot hairstyle")
+			assert(slotOf.trousers_patch == "legs" and slotOf.boots_leather_sole == "footwear", "colourway")
+			-- order: face, hairstyle, beard, headgear, outfit, legs, shins, footwear
+			local text = keysOf(plan)
+			assert(
+				text:find(
+					"face_a hair_short beard_stubble trousers_wool trousers_patch greaves_steel boots_leather",
+					1,
+					true
+				),
+				text
+			)
+			for _, layer in plan.layers do
+				if layer.key == "hair_short" then
+					assert(same(layer.rgb, { 90, 60, 30 }), "hairstyle takes the hair colour")
+				end
+			end
+			assert(
+				not keysOf(rules.plan(manifest, humanChoice({ footwear = "none", legs = "none" }))):find(
+					"boots"
+				),
+				"none"
+			)
+		end,
+	},
+	{
+		name = "kit rules: a hairstyle is dropped while headgear is worn; slots.hair and choice.hair stay separate",
+		run = function(s)
+			local manifest, rules = humanManifest(), s.rules
+			local open = keysOf(rules.plan(manifest, humanChoice({ hairstyle = "long", headgear = "none" })))
+			assert(open:find("hair_long", 1, true), "bare head shows it")
+			assert(
+				keysOf(rules.plan(manifest, humanChoice({ hairstyle = "long" }))):find("hair_long", 1, true),
+				"nil headgear"
+			)
+			local capped = keysOf(rules.plan(manifest, humanChoice({ hairstyle = "long", headgear = "pot" })))
+			assert(
+				capped:find("helm_pot", 1, true) and not capped:find("hair_long", 1, true),
+				"dropped under the pot"
+			)
+			local plan = rules.plan(manifest, humanChoice({ hairstyle = "short", headgear = "pot" }))
+			for _, layer in plan.layers do
+				assert(layer.slot ~= "hair", "no slot called hair")
+			end
+		end,
+	},
+	{
+		name = "kit rules: footwear hipHeight overrides the outfit's, else the outfit's applies",
+		run = function(s)
+			local manifest, rules = humanManifest(), s.rules
+			assert(rules.plan(manifest, humanChoice({ outfit = "linen" })).hipHeight == 2.1, "outfit")
+			assert(
+				rules.plan(manifest, humanChoice({ outfit = "linen", footwear = "none" })).hipHeight == 2.1,
+				"none"
+			)
+			assert(
+				rules.plan(manifest, humanChoice({ outfit = "linen", footwear = "riding" })).hipHeight == 2.1,
+				"no own"
+			)
+			assert(
+				rules.plan(manifest, humanChoice({ outfit = "linen", footwear = "boots" })).hipHeight == 2.3,
+				"boots"
+			)
 		end,
 	},
 	{
@@ -271,6 +614,18 @@ local cases: { Case } = {
 				end
 			end
 			assert(heads >= 1 and other == 0, `headgear layers {heads}, unmarked {other}`)
+			-- The outfit layers are exactly the meshes of the outfit option.
+			for _, id in sortedKeys(s.manifest.slots.outfit.options) do
+				local wanted = s.manifest.slots.outfit.options[id].meshes
+				choice.outfit = id
+				local outfit = {}
+				for _, layer in s.rules.plan(s.manifest, choice).layers do
+					if layer.slot == "outfit" then
+						table.insert(outfit, layer.key)
+					end
+				end
+				assert(table.concat(outfit, " ") == table.concat(wanted, " "), id .. ": outfit layers")
+			end
 		end,
 	},
 	{
@@ -342,6 +697,260 @@ local cases: { Case } = {
 			end
 			assert(same(default.hair, forge.hair) and same(default.hairSide, forge.hairSide), "hair")
 			assert(data.kitChoice("Orc", nil) == nil, "no orc kit")
+		end,
+	},
+	{
+		name = "human clothes: every worn item is an armor item of its slot and plans on both bodies; the rest is underwear",
+		run = function(s)
+			local data, clothes = s.data, s.clothes
+			local none = { headgear = "none", outfit = "none", legs = "none", footwear = "none" }
+			assert(clothes.choice("Dwarf", nil, { head = "IronHelm" }) == nil, "dwarf")
+			assert(clothes.choice("Orc", nil, {}) == nil, "orc")
+			for body, manifest in { m = s.humans.human_m.manifest, f = s.humans.human_f.manifest } :: any do
+				-- The layers of a plan for these worn items; raises when KitRules rejects an id.
+				local function plan(worn: any): (any, any)
+					local choice = data.kitChoice("Human", { kitBody = body })
+					local wear = clothes.choice("Human", body, worn)
+					for slot, option in wear do
+						assert(manifest.slots[slot].options[option], `{body} {slot}: no option {option}`)
+						choice[slot] = option
+					end
+					local keys = {}
+					for _, layer in s.rules.plan(manifest, choice).layers do
+						assert(#layer.rgb == 3, layer.key)
+						keys[layer.key] = true
+					end
+					return wear, keys
+				end
+				assert(clothes.same(plan({}), none), "nothing worn")
+				local other = { hands = "LeatherGloves", offhand = "WoodenShield", chest = "Nope", head = 5 }
+				assert(clothes.same(plan(other), none), "items without clothes")
+				local full = {}
+				for slot, items in clothes.BY_SLOT do
+					local kitSlot = clothes.KIT_SLOTS[slot]
+					for itemId in items do
+						assert(s.items[itemId].equipSlot == slot, itemId .. ": slot")
+						local wear, keys = plan({ [slot] = itemId })
+						assert(wear[kitSlot] ~= "none", itemId .. ": shows")
+						for _, key in manifest.slots[kitSlot].options[wear[kitSlot]].meshes do
+							assert(keys[key], `{body} {itemId}: mesh {key}`)
+						end
+						full[slot] = itemId
+					end
+				end
+				plan(full)
+			end
+			-- Every head, chest, legs and feet armor of the game shows on the figure.
+			for itemId, item in s.items do
+				local items = item.Type == "Armor" and clothes.BY_SLOT[item.equipSlot]
+				assert(not items or items[itemId], itemId .. " has no clothes")
+			end
+			assert(
+				clothes.BY_SLOT.head.LeatherCap == "cap" and clothes.BY_SLOT.head.IronHelm == "kettle",
+				"head"
+			)
+		end,
+	},
+	{
+		name = "human looks: every option is an id of its body's manifest, translated, and plans without clothes",
+		run = function(s)
+			local data, slots = s.data, s.data.RACES.Human
+			local bodies: any = { m = s.humans.human_m.manifest, f = s.humans.human_f.manifest }
+			local wantedOf: any = { kitFace = "face", kitHair = "hairstyle", kitBeard = "beard" }
+			local keyOf: any =
+				{ kitSkin = "skinTone", kitFace = "face", kitHair = "hairstyle", kitBeard = "beard" }
+			for slot, entry in slots do
+				if not data.ON_FIGURE[slot] then
+					continue
+				end
+				for _, option in entry.options do
+					assert(option.kit == "Human" and #option.pieces == 0, option.id)
+					assert(option.body == nil or bodies[option.body], option.id .. ": body")
+					local text = s.loc.CATALOG[option.locKey]
+					for _, name in { text.en, text.de } do
+						assert(name ~= "" and (utf8.len(name) :: number) * 7 <= 136, "text: " .. name)
+					end
+				end
+			end
+			for body, manifest in bodies do
+				for slot, name in wantedOf do
+					local options, wanted = data.optionsFor("Human", slot, body), manifest.slots[name]
+					local count = 0
+					for _ in if wanted then wanted.options else {} do
+						count += 1
+					end
+					assert(#options == count, `{body} {slot}: {#options} of {count}`)
+					for _, option in options do
+						assert(wanted.options[option.id], `{body} {slot}: unknown {option.id}`)
+					end
+					assert(wanted == nil or options[1].id == wanted.default, `{body} {slot}: default first`)
+				end
+				local tones = 0
+				for _ in manifest.skinTones do
+					tones += 1
+				end
+				assert(#slots.kitSkin.options == tones, body .. ": tones")
+				for slot in slots do
+					if not data.ON_FIGURE[slot] or slot == "kitBody" then
+						continue
+					end
+					for _, option in data.optionsFor("Human", slot, body) do
+						local choice = data.kitChoice("Human", { kitBody = body, [slot] = option.id })
+						assert(choice.body == body, "body")
+						assert(keyOf[slot] == nil or choice[keyOf[slot]] == option.id, option.id .. " chosen")
+						assert(manifest.skinTones[choice.skinTone], choice.skinTone)
+						for _, name in { "headgear", "outfit", "legs", "shins", "footwear" } do
+							assert(choice[name] == "none" and manifest.slots[name].options.none, name)
+						end
+						local worn = {}
+						for _, layer in s.rules.plan(manifest, choice).layers do
+							worn[layer.key] = true
+							assert(#layer.rgb == 3, layer.key)
+						end
+						for _, key in manifest.bodyVariants.base do
+							assert(worn[key], "underwear base: " .. key)
+						end
+						for _, key in manifest.slots.hairstyle.options[choice.hairstyle].meshes do
+							assert(worn[key], "hair: " .. key)
+						end
+					end
+				end
+			end
+			for _, option in slots.kitHairColor.options do
+				local found = false
+				for _, manifest in bodies do
+					for _, preset in manifest.presets do
+						found = found
+							or (same(preset.hair, option.hair) and same(preset.hairSide, option.hairSide))
+					end
+				end
+				assert(found, "hair colour of " .. option.id)
+			end
+		end,
+	},
+	{
+		name = "human looks: ids of the other body fall back to the default of the worn one; unknown ones too",
+		run = function(s)
+			local data = s.data
+			local man: any =
+				{ kitFace = "human_m_veteran", kitHair = "human_m_swept", kitBeard = "human_m_beard_long" }
+			local woman: any = { kitBody = "f", kitFace = "human_f_browcut", kitHair = "human_f_bun" }
+			local own: any = data.kitChoice("Human", man)
+			assert(
+				own.body == "m" and own.face == "human_m_veteran" and own.beard == "human_m_beard_long",
+				"man"
+			)
+			man.kitBody = "f"
+			local choice: any = data.kitChoice("Human", man)
+			assert(
+				choice.face == "human_f_plain" and choice.hairstyle == "human_f_braids",
+				"woman's defaults"
+			)
+			assert(choice.beard == nil and data.current("Human", "kitBeard", man) == nil, "no beard")
+			assert(#data.optionsFor("Human", "kitBeard", "f") == 0, "no beard slot")
+			s.rules.plan(s.humans.human_f.manifest, choice)
+			assert(data.kitChoice("Human", woman).face == "human_f_browcut", "woman")
+			woman.kitBody = "m"
+			local back: any = data.kitChoice("Human", woman)
+			assert(back.face == "human_m_plain" and back.beard == "human_m_beard_boxed", "man's defaults")
+			s.rules.plan(s.humans.human_m.manifest, back)
+			local odd: any =
+				data.kitChoice("Human", { kitBody = "x", kitSkin = "dwarf_tan", kitHairColor = "nope" })
+			assert(odd.body == "m" and odd.skinTone == "human_fair" and odd.hair[1] == 78, "unknown")
+			assert(data.body("Dwarf", { kitBody = "f" }) == nil, "dwarfs have one body")
+			assert(data.kitChoice("Dwarf", { kitBody = "f" }).body == nil, "dwarf choice")
+		end,
+	},
+	{
+		name = "kit rules: the generated human manifests are usable",
+		run = function(s)
+			for race, human in s.humans do
+				local manifest = human.manifest
+				assert(manifest.race == race, "race of " .. race)
+				local problems = s.rules.problems(manifest)
+				assert(#problems == 0, `{race}: {table.concat(problems, "; ")}`)
+				assert(
+					(manifest.slots.beard ~= nil) == (race == "human_m"),
+					race .. ": only men have a beard slot"
+				)
+				-- plan() reads only meshes of face and outfit: a colourway there would never be worn
+				for _, slot in { "face", "outfit" } do
+					for id, option in manifest.slots[slot].options do
+						assert(option.colourway == nil, `{race}: {slot} {id} has a colourway`)
+					end
+				end
+				for name, slot in manifest.slots do
+					assert(slot.options[slot.default] ~= nil, `{race}: default of {name}`)
+					for _, id in slot.order do
+						assert(slot.options[id] ~= nil, `{race}: {name} lists {id}`)
+					end
+				end
+			end
+		end,
+	},
+	{
+		name = "kit rules: every human preset plans to the figure of its spec recipe",
+		run = function(s)
+			for race, human in s.humans do
+				local manifest = human.manifest
+				local recipes = {}
+				for _, recipe in human.spec.recipes do
+					recipes[recipe.id] = recipe
+				end
+				assert(#manifest.presets == #human.spec.recipes, race .. ": all presets")
+				local used: { [string]: boolean } = {}
+				for _, preset in manifest.presets do
+					for name in manifest.slots do
+						assert(
+							manifest.slots[name].options[preset[name]],
+							`{preset.id}: {name} {preset[name]}`
+						)
+					end
+					local plan = s.rules.plan(manifest, preset)
+					local tone = manifest.skinTones[preset.skinTone]
+					local tints = {
+						skin = tone.skin,
+						skinShade = tone.skinShade,
+						hair = preset.hair,
+						hairSide = preset.hairSide,
+					}
+					local triangles: { [string]: number } = {}
+					local seen: { [string]: boolean } = {}
+					for _, layer in plan.layers do
+						assert(not seen[layer.key], `{preset.id}: {layer.key} twice`)
+						seen[layer.key], used[layer.key] = true, true
+						local mesh = manifest.meshes[layer.key]
+						triangles[layer.part] = (triangles[layer.part] or 0) + mesh.triangles
+						local want = if mesh.tint then tints[mesh.tint] else WHITE
+						assert(table.concat(layer.rgb, ",") == table.concat(want, ","), `{layer.key}: colour`)
+					end
+					-- the exporter compared the same parts with the baked preset, triangle by triangle
+					for part, count in recipes[preset.id].trianglesByPart do
+						assert(triangles[part] == count, `{preset.id} {part}: {triangles[part]} of {count}`)
+					end
+					assert(
+						plan.hipHeight == manifest.slots.footwear.options[preset.footwear].hipHeight,
+						preset.id .. ": hip height"
+					)
+				end
+				-- what no preset shows still has to be reachable: shirt or trousers alone, hair under no hat
+				local bare = table.clone(manifest.presets[1])
+				for _, pair in { { "wayfarer", "none" }, { "none", "trousers" } } do
+					bare.outfit, bare.legs = pair[1], pair[2]
+					for _, layer in s.rules.plan(manifest, bare).layers do
+						used[layer.key] = true
+					end
+				end
+				for id in manifest.slots.hairstyle.options do
+					bare.hairstyle, bare.headgear = id, "none"
+					for _, layer in s.rules.plan(manifest, bare).layers do
+						used[layer.key] = true
+					end
+				end
+				for key in manifest.meshes do
+					assert(used[key], `{race}: {key} is never worn`)
+				end
+			end
 		end,
 	},
 }

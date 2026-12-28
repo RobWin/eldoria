@@ -1,0 +1,41 @@
+{
+  "id": "env-crown-prop-grain-sack",
+  "summary": "Crown grain sack: squat plump light tan cloth sack, widest near the foot, with a pinched folded neck, a thick rolled rim, golden grain inside and two pinched corners at the foot.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "grain",
+    "market",
+    "prop",
+    "sack",
+    "storage",
+    "toy",
+    "village"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "70392320597886",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground or floor",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0.5,
+    "goesWith": [
+      "env-crown-prop-market-stall",
+      "env-crown-prop-handcart",
+      "env-crown-prop-crate-stack"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-grain-sack.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Uploaded 2026-12-27 by the owner account 12232298137 (Model id 70392320597886, moderation Approved). Placed 2026-12-27 in the Vier Reiche draft (place 76842038277632, v141, not published), village_muehlfurt.Props, as p078: outdoors near the town house b32_env-crown-townhouse, house-local (x, z) = (-14, 19), yaw 0 (Studio coordinates relative to the house pivot, door side +Z). No approval of the design is recorded. In the place: MeshPart.Color white; collision is hand-set invisible stand-in Parts in a Collision folder, not the spec collision proxies (the uploaded asset has no collision). Checked on screenshots from a Studio playtest; no walk test in Vier Reiche. Not published. Review 2026-12-27 (building agent, second round): rebuilt closer to the design sheet drawing; the front, side, rear and three-quarter renders were opened and compared with it. Differs from the sheet: softer and fewer folds, thicker and smoother rim; not a loot container.",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v141, not published), village_muehlfurt.Props",
+    "date": "2026-12-27",
+    "evidence": "Placed as p078 in village_muehlfurt.Props, outdoors near the town house b32_env-crown-townhouse, house-local (x, z) = (-14, 19), yaw 0. Checked on screenshots from a Studio playtest; no walk test in Vier Reiche; collision is hand-set invisible stand-in Parts in a Collision folder."
+  }
+}

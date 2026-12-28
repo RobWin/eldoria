@@ -180,13 +180,13 @@ are UNVERIFIED in Studio.
 
 | Item | Model asset ID | MeshPart mesh ID | Source | Moderation | Date |
 |---|---|---|---|---|---|
-| - | `78728751057302` | not recorded (re-uploaded without string; resolve again) | `eldoria-weapon-bow-bandit-shortbow-v1` | Approved | 2026-12-25 |
-| - | `132430305361208` | not recorded (re-uploaded without string; resolve again) | `eldoria-weapon-bow-elf-yewrecurve-v1` | Approved | 2026-12-25 |
-| - | `85439719682911` | `91762939093934` | `eldoria-weapon-crossbow-human-hunting-v1` | Approved | 2026-12-25 |
-| - | `97148988188529` | `97355501430310` | `eldoria-weapon-arrow-fire-v1` | Approved | 2026-12-25 |
-| - | `121833990677322` | `114388364841356` | `eldoria-weapon-arrow-plain-v1` | Approved | 2026-12-25 |
-| - | `110225511997039` | `94655217487646` | `eldoria-weapon-arrow-war-v1` | Approved | 2026-12-25 |
-| - | `70807684824046` | `109647526589690` | `eldoria-weapon-bolt-crossbow-v1` | Approved | 2026-12-25 |
+| Shortbow | `78728751057302` | `81862012182523` | `eldoria-weapon-bow-bandit-shortbow-v1` | Approved | 2026-12-25 |
+| BowElfYew | `132430305361208` | `79387176799266` | `eldoria-weapon-bow-elf-yewrecurve-v1` | Approved | 2026-12-25 |
+| HuntingCrossbow | `85439719682911` | `91762939093934` | `eldoria-weapon-crossbow-human-hunting-v1` | Approved | 2026-12-25 |
+| FireArrow | `97148988188529` | `97355501430310` | `eldoria-weapon-arrow-fire-v1` | Approved | 2026-12-25 |
+| Arrow | `121833990677322` | `114388364841356` | `eldoria-weapon-arrow-plain-v1` | Approved | 2026-12-25 |
+| WarArrow | `110225511997039` | `94655217487646` | `eldoria-weapon-arrow-war-v1` | Approved | 2026-12-25 |
+| CrossbowBolt | `70807684824046` | `109647526589690` | `eldoria-weapon-bolt-crossbow-v1` | Approved | 2026-12-25 |
 | - | `78327113737270` | `111066616764777` | `eldoria-accessory-quiver-human-empty-v1` | Approved | 2026-12-25 |
 | - | `110748064612037` | `94355843891145` | `eldoria-accessory-quiver-human-few-v1` | Approved | 2026-12-25 |
 | - | `90422254655156` | `139192126407252` | `eldoria-accessory-quiver-human-full-v1` | Approved | 2026-12-25 |
@@ -234,16 +234,21 @@ are UNVERIFIED in Studio.
 | HammerHumanFlangedmace | `71807722152438` | `110247298172859` | `eldoria-weapon-hammer-human-flangedmace-v1` | Approved | 2026-12-25 |
 | HammerHumanWarhammer | `107952394358575` | `120626317635649` | `eldoria-weapon-hammer-human-warhammer-v1` | Approved | 2026-12-25 |
 | HammerOrcMaul | `138336314146771` | `110026710425634` | `eldoria-weapon-hammer-orc-maul-v1` | Approved | 2026-12-25 |
-| - | `101202720204262` | `130355314152836` | `eldoria-weapon-staff-elf-moonwood-v1` | Approved | 2026-12-25 |
-| - | `113892982777874` | `121975932516852` | `eldoria-weapon-staff-human-archmage-v1` | Approved | 2026-12-25 |
-| - | `109048531393483` | `85699438476338` | `eldoria-weapon-shield-human-heater-v1` | Approved | 2026-12-25 |
-| - | `126577497533563` | `87291644006150` | `eldoria-weapon-shield-elf-leaf-v1` | Approved | 2026-12-25 |
-| - | `80964342659642` | `94363567886959` | `eldoria-weapon-shield-dwarf-ironbound-v1` | Approved | 2026-12-25 |
-| - | `92532635493721` | `126032445661332` | `eldoria-weapon-shield-orc-scrapwood-v1` | Approved | 2026-12-25 |
-| - | `131663803093201` | not recorded | `eldoria-weapon-bow-orc-hornbow-v1` | Approved | 2026-12-25 |
-| - | `124062969224953` | not recorded | `eldoria-weapon-crossbow-dwarf-heavy-v1` | Approved | 2026-12-25 |
+| StaffElfMoonwood | `101202720204262` | `130355314152836` | `eldoria-weapon-staff-elf-moonwood-v1` | Approved | 2026-12-25 |
+| StaffHumanArchmage | `113892982777874` | `121975932516852` | `eldoria-weapon-staff-human-archmage-v1` | Approved | 2026-12-25 |
+| ShieldHumanHeater | `109048531393483` | `85699438476338` | `eldoria-weapon-shield-human-heater-v1` | Approved | 2026-12-25 |
+| ShieldElfLeaf | `126577497533563` | `87291644006150` | `eldoria-weapon-shield-elf-leaf-v1` | Approved | 2026-12-25 |
+| ShieldDwarfIronbound | `80964342659642` | `94363567886959` | `eldoria-weapon-shield-dwarf-ironbound-v1` | Approved | 2026-12-25 |
+| ShieldOrcScrapwood | `92532635493721` | `126032445661332` | `eldoria-weapon-shield-orc-scrapwood-v1` | Approved | 2026-12-25 |
+| BowOrcHorn | `131663803093201` | `72098035248399` | `eldoria-weapon-bow-orc-hornbow-v1` | Approved | 2026-12-25 |
+| CrossbowDwarfHeavy | `124062969224953` | `86473700567982` | `eldoria-weapon-crossbow-dwarf-heavy-v1` | Approved | 2026-12-25 |
 
-The orc hornbow and the dwarf heavy crossbow are uploaded, but their model files are not yet in the repository (deferred).
+The orc hornbow and the dwarf heavy crossbow are uploaded, but their model files are not yet in this branch: source, spec and
+sidecar are on branch `claude/weapon-orcbow-dwarfcrossbow` (commits `8f0735f1` and `d83a9e51`; the latter also holds the export
+of the three bows without string).
+
+Ranged weapons, ammunition, staffs and shields are wired in `src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau` (ids and
+sizes, not in `WeaponDefs`); where a shield sits is in `src/shared/Eldoria/EquipmentVisualDefs.luau`.
 
 ## Greenvale follow-up uploads (2026-12-23)
 

@@ -8,6 +8,7 @@ type Case = { name: string, run: (any) -> () }
 local HUB = 139294693100935 -- PlaceConfig.HUB_PLACE_ID; the old hub 88476492267325 also resolves to "hub"
 local ELVES = 125591122962083
 local USER = 7
+local StashPort = require("./StashPortFixture")
 
 local SALT = 1234567
 
@@ -244,11 +245,11 @@ local function newHub(ctx: any, w: any, serverId: string?): any
 			return USER
 		end,
 	})
-	s.session = ctx.Session.new(ctx.Settlement, ctx.items.Get, {
-		projection = function()
-			return table.clone(s.inv)
+	s.chest = StashPort.new({
+		inventory = function()
+			return s.inv
 		end,
-		remove = function(player: any, id: string, n: number)
+		take = function(player: any, id: string, n: number)
 			return s.store.stashRemoval(player, id, function()
 				if s.stuck == id then
 					return false
@@ -258,19 +259,7 @@ local function newHub(ctx: any, w: any, serverId: string?): any
 				return true
 			end)
 		end,
-		worn = function()
-			return if s.slots then table.clone(s.slots) else nil
-		end,
-		equipArrived = function(_: any, slot: string, id: string)
-			equipFake(s, slot, id)
-		end,
-		detachWorn = function()
-			s.slots = {}
-		end,
-		order = function(basket: any)
-			return harnessOrder(s, basket)
-		end,
-		grant = function(player: any, id: string, n: number)
+		give = function(player: any, id: string, n: number)
 			return s.store.stashGrant(player, id, n, function()
 				-- EldoriaServer's grant gate: closed while the player travels.
 				if s.transit.isTravelling(player) then
@@ -293,6 +282,29 @@ local function newHub(ctx: any, w: any, serverId: string?): any
 				s.inv[id] = (s.inv[id] or 0) + fits
 				return true, "ok"
 			end)
+		end,
+	})
+	s.session = ctx.Session.new(ctx.Settlement, ctx.items.Get, {
+		projection = function()
+			return table.clone(s.inv)
+		end,
+		stash = s.chest.port,
+		pay = s.chest.pay,
+		worn = function()
+			return if s.slots then table.clone(s.slots) else nil
+		end,
+		equipArrived = function(_: any, slot: string, id: string)
+			equipFake(s, slot, id)
+		end,
+		detachWorn = function(player: any)
+			s.chest.worn(player, function()
+				return if s.slots then table.clone(s.slots) else nil
+			end, function()
+				s.slots = {}
+			end)
+		end,
+		order = function(basket: any)
+			return harnessOrder(s, basket)
 		end,
 		exportWeapons = function(player: any)
 			return s.store.exportStash(player)
@@ -359,6 +371,7 @@ local function newHub(ctx: any, w: any, serverId: string?): any
 		s.present[player] = nil
 		s.transit.leave(player)
 		s.session.leave(player)
+		s.chest.forget(player)
 		s.store.releasePlayer(player) -- as EldoriaServer does on PlayerRemoving
 	end
 	local ops = 0
@@ -497,8 +510,8 @@ local function newRealm(ctx: any, w: any, serverId: string?): any
 				w.spawn(fn)
 			end)
 		end,
-		tell = function(_player: any, text: string)
-			table.insert(s.notes, text)
+		tell = function(_player: any, text: any)
+			table.insert(s.notes, if type(text) == "table" then ctx.Loc.resolve(text, "en-us") else text)
 		end,
 	})
 	s.holder = s.returns
@@ -1514,7 +1527,10 @@ local cases: { Case } = {
 			assert(T.canTeleport(true, true, nil), "Studio hub")
 			assert(T.canTeleport(true, false, "nonce"), "Studio realm after an arrival")
 			assert(not T.canTeleport(true, false, nil), "Studio realm opened directly")
-			assert(not has(T.MESSAGES.studio, "does not work in Studio"), "Studio can travel now")
+			local studio = ctx.Loc.CATALOG[T.MESSAGES.studio.key]
+			assert(studio ~= nil, "the Studio message is in the catalog")
+			assert(not has(studio.en, "does not work in Studio"), "Studio can travel now")
+			assert(not has(studio.de, "funktioniert nicht im Studio"), "Studio can travel now (de)")
 		end,
 	},
 	{
@@ -2818,7 +2834,17 @@ local cases: { Case } = {
 				local bad: any = table.clone(facts)
 				bad[change[1]] = change[2]
 				eq(T.departureRefusal(bad), code, code)
-				assert(T.MESSAGES[code], code .. " has a message")
+				local message = T.MESSAGES[code]
+				assert(
+					message ~= nil and ctx.Loc.CATALOG[message.key] ~= nil,
+					code .. " has a catalog message"
+				)
+				local en = ctx.Loc.format(message.key, message.args, "en-us")
+				local de = ctx.Loc.format(message.key, message.args, "de-de")
+				assert(
+					en ~= nil and en ~= "" and de ~= nil and de ~= "" and de ~= en,
+					code .. " in two languages"
+				)
 			end
 			local broken: any = table.clone(facts)
 			broken.distance = 0 / 0

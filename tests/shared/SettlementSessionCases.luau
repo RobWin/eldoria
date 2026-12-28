@@ -1,6 +1,7 @@
 --!strict
 -- Tests for src/shared/Eldoria/SettlementSession.luau (session-only settlement chest, issue #2).
--- Subject: { sessionModule, settlement, getItem, read }.
+-- Subject: { sessionModule, settlement, getItem, read }. The chest is StashPortFixture: one commit per change.
+local StashPort = require("./StashPortFixture")
 type Case = { name: string, run: (any) -> () }
 
 local PLAYER = "player-1"
@@ -32,39 +33,52 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 		local count = (w.inv[id] or 0) + n
 		w.inv[id] = if count == 0 then nil else count
 	end
+	local function take(_: any, id: string, n: number): any
+		w.removes += 1
+		if w.hooks.remove then
+			return w.hooks.remove(id, n, w.removes)
+		end
+		w.add(id, -n)
+		return true
+	end
+	local function give(_: any, id: string, n: number): (any, any)
+		w.grants += 1
+		if w.hooks.grant then
+			return w.hooks.grant(id, n, w.grants)
+		end
+		w.add(id, n)
+		return true, nil
+	end
+	w.chest = StashPort.new({
+		inventory = function()
+			return w.inv
+		end,
+		take = take,
+		give = give,
+	})
 	local port = {
+		stash = w.chest.port,
+		pay = w.chest.pay,
 		projection = function()
 			if w.projectionFails then
 				error("projection down")
 			end
 			return table.clone(w.inv)
 		end,
-		remove = function(_, id: string, n: number): any
-			w.removes += 1
-			if w.hooks.remove then
-				return w.hooks.remove(id, n, w.removes)
-			end
-			w.add(id, -n)
-			return true
-		end,
-		grant = function(_, id: string, n: number): (any, any)
-			w.grants += 1
-			if w.hooks.grant then
-				return w.hooks.grant(id, n, w.grants)
-			end
-			w.add(id, n)
-			return true, nil
-		end,
 		worn = function()
 			return if w.slots then table.clone(w.slots) else nil
 		end,
 		detachWorn = function()
 			w.removesAtDetach = w.removes
-			if w.hooks.detach then
-				w.hooks.detach()
-			else
-				w.slots = {}
-			end
+			w.chest.worn(PLAYER, function()
+				return if w.slots then table.clone(w.slots) else nil
+			end, function()
+				if w.hooks.detach then
+					w.hooks.detach()
+				else
+					w.slots = {}
+				end
+			end)
 		end,
 		-- The caller must check the slot itself: this fake would lose the old piece.
 		equipArrived = function(_, slot: string, id: string)
@@ -117,6 +131,11 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 	end
 	w.session = ctx.sessionModule.new(settlement or ctx.settlement, ctx.getItem, port)
 	w.session.join(PLAYER)
+	-- The player leaves: the section and, in the game by Port.forget, the item record end.
+	function w.leave()
+		w.session.leave(PLAYER)
+		w.chest.forget(PLAYER)
+	end
 	function w.raw(request: any): any
 		w.now += 1
 		return w.session.handle(PLAYER, request)
@@ -268,35 +287,30 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "settlement session: a partial removal stores exactly what disappeared",
+		name = "settlement session: a removal that falls short moves nothing: the commit is all or nothing",
 		run = function(ctx)
 			local w = world(ctx, { Wood = 30 })
 			w.hooks.remove = function(id)
 				w.add(id, -4)
 				return false
 			end
-			expect(w, w.send("deposit", "Wood", 10), true, "partial", 26, 4)
+			expect(w, w.send("deposit", "Wood", 10), false, "remove-failed", 30, 0)
 		end,
 	},
 	{
-		name = "settlement session: a partial removal is credited without any capacity or cap check",
+		name = "settlement session: a departure packs the backpack without any capacity or cap check",
 		run = function(ctx)
-			-- A wrapper that refuses every deposit that is not a credit-back (a full stash after the plan).
+			-- A wrapper that refuses every deposit that is not a credit (a full chest).
 			local wrapped = table.clone(ctx.settlement)
-			local calls = 0
 			wrapped.deposit = function(inv: any, section: any, req: any, catalog: any, rules: any): any
-				calls += 1
-				if calls > 1 and not (rules and rules.credit == true) then
+				if not (rules and rules.credit == true) then
 					return { ok = false, reason = "stash-full" }
 				end
 				return ctx.settlement.deposit(inv, section, req, catalog, rules)
 			end
 			local w = world(ctx, { Wood = 30 }, wrapped)
-			w.hooks.remove = function(id)
-				w.add(id, -4)
-				return false
-			end
-			expect(w, w.send("deposit", "Wood", 10), true, "partial", 26, 4)
+			expect(w, w.send("deposit", "Wood", 10), false, "stash-full", 30, 0)
+			assert(w.session.freeze(PLAYER).Wood == 30, "packed")
 			eq(#w.warnings, 0, "nothing lost, no warning")
 		end,
 	},
@@ -348,7 +362,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "settlement session: a partial grant debits only what arrived",
+		name = "settlement session: a grant that falls short moves nothing: the commit is all or nothing",
 		run = function(ctx)
 			local w = world(ctx, { Wood = 30 })
 			w.send("deposit", "Wood", 20)
@@ -356,7 +370,7 @@ local cases: { Case } = {
 				w.add(id, 7)
 				return false, "full"
 			end
-			expect(w, w.send("withdraw", "Wood", 20), true, "partial", 17, 13)
+			expect(w, w.send("withdraw", "Wood", 20), false, "inventory-full", 10, 20)
 		end,
 	},
 	{
@@ -366,18 +380,18 @@ local cases: { Case } = {
 			w.send("deposit", "Wood", 20)
 			w.hooks.grant = function(id, n)
 				w.add(id, n)
-				w.projectionFails = true
+				w.chest.missing = true -- the chest cannot be read any more
 				return true
 			end
 			eq(w.send("withdraw", "Wood", 20).code, "unverified", "withdraw code")
-			w.projectionFails = false
-			eq(w.stash("Wood"), 0, "stash stays debited")
+			w.chest.missing = false
+			eq(w.stash("Wood"), 0, "the chest is what the ledger says")
 			w.hooks.remove = function()
-				w.projectionFails = true
+				w.chest.missing = true
 				return true
 			end
 			eq(w.send("deposit", "Wood", 5).code, "unverified", "deposit code")
-			w.projectionFails = false
+			w.chest.missing = false
 			eq(w.stash("Wood"), 0, "nothing credited")
 			eq(#w.warnings, 2, "two warnings")
 		end,
@@ -392,7 +406,7 @@ local cases: { Case } = {
 			eq(w.inv.BanditCoin, 1, "gold paid")
 			eq(result.state.workbenchLevel, 2, "level")
 			eq(w.send("upgrade").code, "insufficient-material", "next level needs materials")
-			eq(w.removes, 3, "three removals")
+			eq(w.chest.pays, 1, "one payment for the whole price")
 		end,
 	},
 	{
@@ -419,7 +433,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "settlement session: a failed second removal returns the first material",
+		name = "settlement session: a price that cannot be paid as a whole costs nothing",
 		run = function(ctx)
 			local w = world(ctx, { Wood = 25, Stone = 12, BanditCoin = 3 })
 			w.hooks.remove = function(id, n, call)
@@ -432,40 +446,28 @@ local cases: { Case } = {
 			end
 			local result = w.send("upgrade")
 			expect(w, result, false, "upgrade-failed", 25, 0)
-			eq(w.inv.Stone, 12, "stone returned")
-			eq(w.inv.BanditCoin, 3, "gold returned")
+			eq(w.inv.Stone, 12, "stone kept")
+			eq(w.inv.BanditCoin, 3, "gold kept")
 			eq(result.state.workbenchLevel, 1, "level unchanged")
 			eq(result.state.revision, 0, "revision unchanged")
 			eq(#w.warnings, 0, "nothing lost")
 		end,
 	},
 	{
-		name = "settlement session: a failed refund is warned, reported and never raises the level",
+		name = "settlement session: an unreadable payment is warned about and never raises the level",
 		run = function(ctx)
 			local w = world(ctx, { Wood = 25, Stone = 12, BanditCoin = 3 })
-			local first: any = nil
-			w.hooks.remove = function(id, n, call)
-				if call == 1 then
-					first = { id = id, n = n }
-					w.add(id, -n)
-					return true
-				end
-				return false
-			end
-			w.hooks.grant = function()
-				return true -- claims success, nothing arrived
+			w.hooks.remove = function(id, n)
+				w.add(id, -n)
+				w.projectionFails = true
+				return true
 			end
 			local result = w.send("upgrade")
-			eq(result.code, "materials-lost", "code")
+			w.projectionFails = false
+			eq(result.code, "unverified", "code")
 			eq(result.ok, false, "ok")
-			eq(result.state.workbenchLevel, 1, "level unchanged")
-			eq(#result.lost, 1, "one lost entry")
-			eq(result.lost[1].itemId, first.id, "lost item")
-			eq(result.lost[1].count, first.n, "lost count")
-			local what = first.n .. "x " .. first.id
-			local shown = first.n .. "x " .. ctx.getItem(first.id).Name
-			assert(string.find(w.warnings[1], what, 1, true), "warning names item and count")
-			assert(string.find(result.message, shown, 1, true), "message names item and count")
+			eq(w.session.workbenchLevel(PLAYER), 1, "level unchanged")
+			eq(#w.warnings, 1, "warned")
 		end,
 	},
 	{
@@ -507,14 +509,14 @@ local cases: { Case } = {
 		run = function(ctx)
 			local w = world(ctx, { Wood = 30 })
 			w.send("deposit", "Wood", 10)
-			w.session.leave(PLAYER)
+			w.leave()
 			eq(w.session.view(PLAYER), nil, "no view after leave")
 			eq(w.raw({ kind = "refresh" }).code, "unavailable", "no late request")
 			w.session.join(PLAYER)
 			eq(w.stash("Wood"), 0, "empty after rejoin")
 
 			w.hooks.remove = function(id, n)
-				w.session.leave(PLAYER)
+				w.leave()
 				w.add(id, -n)
 				return true
 			end
@@ -883,6 +885,69 @@ local cases: { Case } = {
 			end
 			capacityAnswer = nil
 			eq(world(ctx, {}).session.view(PLAYER).capacity, 20, "no port keeps the default")
+		end,
+	},
+	{
+		name = "settlement session: two players see and change only their own chest section; stage is per player",
+		run = function(ctx)
+			local invs: { [any]: { [string]: number } } = { a = { Wood = 10 }, b = {} }
+			local chest = StashPort.new({
+				inventory = function(p: any)
+					return invs[p]
+				end,
+				take = function(p: any, id: string, n: number): any
+					invs[p][id] = (invs[p][id] or 0) - n
+					return true
+				end,
+				give = function(p: any, id: string, n: number): any
+					invs[p][id] = (invs[p][id] or 0) + n
+					return true
+				end,
+			})
+			local port = {
+				projection = function(p: any)
+					return table.clone(invs[p])
+				end,
+				stash = chest.port,
+				pay = chest.pay,
+				worn = function()
+					return {}
+				end,
+				detachWorn = function() end,
+				equipArrived = function() end,
+				isLoaded = function()
+					return true
+				end,
+				alive = function()
+					return true
+				end,
+				inRange = function()
+					return true
+				end,
+				isStudio = function()
+					return true
+				end,
+				clock = function()
+					return 0
+				end,
+				warn = function() end,
+			}
+			local session = ctx.sessionModule.new(ctx.settlement, ctx.getItem, port)
+			session.join("a")
+			session.join("b")
+			local result = session.handle("a", {
+				kind = "deposit",
+				opId = "o1",
+				expectedRevision = session.view("a").revision,
+				itemId = "Wood",
+				quantity = 4,
+			})
+			eq(result.ok, true, "a deposits")
+			eq(#session.view("a").stash, 1, "a sees the wood")
+			eq(#session.view("b").stash, 0, "b sees an empty chest")
+			eq(session.view("b").revision, 0, "b revision untouched")
+			eq(session.stage("a"), "none", "no stage yet")
+			eq(session.stage("nobody"), nil, "no record")
 		end,
 	},
 }

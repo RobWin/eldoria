@@ -263,6 +263,51 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "rangedparts: a bow with a mesh keeps Handle and String only, the string at its own place",
+		run = function(s)
+			local parts = s.parts.forMeshBow(0.6, 3.7)
+			assert(
+				#parts == 2 and parts[1].name == "Handle" and parts[2].name == "String",
+				"two parts, Handle first"
+			)
+			assert(parts[2].position.z == 0.6 and parts[2].size.y == 3.7, "string of the mesh")
+			local rest = s.parts.get("bow")[6]
+			assert(
+				rest.name == "String" and rest.position.z == 0.45 and rest.size.y == 3.9,
+				"prototype unchanged"
+			)
+		end,
+	},
+	{
+		name = "ranged ammo: a choice counts only for the weapon type it is made for",
+		run = function(s)
+			local function of(weapon: string, chosen: any): any
+				return s.ranged.ammoOf(s.items, s.items[weapon], chosen)
+			end
+			for _, id in ipairs({ "Arrow", "WarArrow", "FireArrow" }) do
+				assert(of("BowElfYew", id) == id, id .. " for a bow")
+				assert(of("HuntingCrossbow", id) == "CrossbowBolt", id .. " not for a crossbow")
+			end
+			assert(of("Shortbow", "CrossbowBolt") == "Arrow", "no bolt on a bow")
+			for _, bad in ipairs({ "Wood", "", "Nothing", 5, {}, true } :: { any }) do
+				assert(of("Shortbow", bad) == "Arrow", tostring(bad))
+			end
+			assert(of("Shortbow", nil) == "Arrow", "no choice")
+			assert(
+				of("IronSword", "WarArrow") == nil and s.ranged.ammoOf(s.items, nil, "Arrow") == nil,
+				"no ammo"
+			)
+			for id, item in pairs(s.items) do
+				if item.weaponAmmo then
+					assert(
+						s.items[item.weaponAmmo].ammoFor == item.weaponType,
+						id .. " and its own ammo agree"
+					)
+				end
+			end
+		end,
+	},
+	{
 		name = "rangedparts server: ranged branch needs no template, comes after the code mesh, melee branches kept",
 		run = function(s)
 			local server = s.read(SERVER)
@@ -290,7 +335,10 @@ local cases: { Case } = {
 			-- Every Grip write of the server script, whatever the variable is called: code mesh, sword,
 			-- spear/hammer/dagger, generic, the sword template turn (pinned in MeleeDriverCases) and the ranged builder.
 			assert(select(2, string.gsub(server, "%.Grip%s*=[^=]", "")) == 6, "exactly six Grip writes")
-			assert(select(2, string.gsub(server, "buildRangedParts%(", "")) == 2, "builder called only once")
+			assert(
+				select(2, string.gsub(server, "buildRangedParts%(", "")) == 3,
+				"builder: prototype and mesh bow"
+			)
 		end,
 	},
 }

@@ -655,7 +655,7 @@ local cases: { Case } = {
 			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1 }, "drop", 1)
 			w.advance(121)
 			check(w.service:count() == 1 and w.service:contents(1) ~= nil, "drop expired, death alive")
-			w.advance(180)
+			w.advance(480)
 			check(w.service:count() == 0 and liveVisuals(w) == 0)
 		end,
 	},
@@ -1247,7 +1247,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "owner window: onDeath bag is owner-only for 120 s on every path, refusals change nothing",
+		name = "owner window: onDeath bag is owner-only for 300 s on every path, refusals change nothing",
 		run = function(s)
 			local w = world(s, { withLoot = true })
 			local owner = w.addPlayer({ Wood = 3, Herb = 2 })
@@ -1267,11 +1267,11 @@ local cases: { Case } = {
 			-- the owner is allowed inside the window
 			check(w.service:openViewer(owner, 1) == "ok")
 			check(w.service:takeEntry(owner, 1, "Wood", 1) == "ok" and owner.inv.Wood == 1)
-			-- 119 s after creation: still locked; exactly 120 s: open to anyone
-			w.clock = 50 + 119
+			-- 299 s after creation: still locked; exactly 300 s: open to anyone
+			w.clock = 50 + 299
 			check(w.service:openViewer(other, 1) == "not_allowed")
-			w.clock = 50 + 120
-			check(w.service:openViewer(other, 1) == "ok", "open at 120 s")
+			w.clock = 50 + 300
+			check(w.service:openViewer(other, 1) == "ok", "open at 300 s")
 			check(w.service:takeEntry(other, 1, "Herb") == "ok" and other.inv.Herb == 2)
 		end,
 	},
@@ -1300,8 +1300,8 @@ local cases: { Case } = {
 				w.clock += 30
 				w.service:trigger(other, 1)
 				check(
-					#w.notes == 1 and string.find(w.notes[1], "90", 1, true) ~= nil,
-					"notice with 90 s left"
+					#w.notes == 1 and string.find(w.notes[1], "270", 1, true) ~= nil,
+					"notice with 270 s left"
 				)
 				check(w.service:contents(1).Wood == 3 and w.total(other) == 1, "nothing taken")
 				-- the owner gets no notice
@@ -1310,7 +1310,7 @@ local cases: { Case } = {
 					check(#w.notes == 1, "owner not notified")
 				end
 				-- after the window the prompt works for the other player
-				w.clock += 90
+				w.clock += 270
 				w.service:trigger(other, 1)
 				check(#w.notes == 1, "no notice after the window")
 				if viaPrompt then
@@ -1365,14 +1365,14 @@ local cases: { Case } = {
 				local owner = w.addPlayer({ Wood = 1 })
 				local other = w.addPlayer({})
 				w.service:onDeath(owner, { x = 0, y = 0, z = 0 })
-				w.advance(119)
-				check(w.service:openViewer(other, 1) == "not_allowed", "default 120 s lock")
+				w.advance(299)
+				check(w.service:openViewer(other, 1) == "not_allowed", "default 300 s lock")
 				w.advance(1)
-				check(w.service:openViewer(other, 1) == "ok", "open at 120 s")
-				w.advance(179)
-				check(w.service:contents(1) ~= nil, "alive at 299 s")
+				check(w.service:openViewer(other, 1) == "ok", "open at 300 s")
+				w.advance(299)
+				check(w.service:contents(1) ~= nil, "alive at 599 s")
 				w.advance(1)
-				check(w.service:contents(1) == nil, "default 300 s TTL")
+				check(w.service:contents(1) == nil, "default 600 s TTL")
 			end
 			local w = world(s, { withLoot = true, windows = { 30, 10 } })
 			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1 }, "drop", 1)

@@ -1,0 +1,24 @@
+{
+  "id": "env-crown-watchtower-door",
+  "summary": "Crown watchtower door: single arched plank leaf with iron straps and ring handle, opens outward, 9 x 12.2 studs.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "door",
+    "kit",
+    "modular",
+    "openable",
+    "watchtower"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "138416260148182",
+      "state": "current"
+    }
+  ],
+  "notes": "Pivot: at the hinge: the hinge axis foot (x = 0, y = 0, z = 0 at the leaf bottom); the leaf extends +X (and 0.4 behind the axis), the outer face looks to -Y; mount at (-3.95, -7.5, 0.6) of the tower. Plan, collision data and placement rules: docs/CROWN-KIT.md (Watchtower), tools/studio/crown_tower_data.luau. Uploaded 2026-12-27 (moderation Approved), placed 2026-12-27 in the Vier Reiche draft v114 (village_muehlfurt, b33) and walk-tested: door, ladder up and down, lookout railings; not published. Climb volume (TrussPart z 0.6..35.5) is shorter than the visual ladder (top 38.9); NPCs cannot reach the lookout platform. Reviewed by Claude worker 2026-12-26 on renders (front, side, rear, three-quarter, top cutaway, sheet comparison); see docs/CROWN-KIT.md Watchtower. Front render was black (camera inside a preview tree); re-rendered and reviewed 2026-12-27."
+}

@@ -1,0 +1,34 @@
+{
+  "id": "env-crown-prop-oven",
+  "summary": "Crown oven: light grey stone baking oven on two block pillars with a lower alcove holding a heap of dark red to orange embers in front of a dark back, a thick slab, a barrel-vault dome with a rounded back and a ring of separate voussoirs around the arched opening, warm lining, flames over coal and logs (separate fire meshes) and a square chimney at the back.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "fire",
+    "furniture",
+    "hearth",
+    "interior",
+    "oven",
+    "prop",
+    "stone",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors (kitchen, inn, bakery), back to a wall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-crown-prop-table",
+      "env-crown-prop-fireplace"
+    ],
+    "avoidWith": [
+      "env-crown-prop-bed"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-oven.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Refined and reviewed 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened after the last geometry change; no second human review. Changed: the flat yellow glow plane of the lower alcove is gone; the alcove now has a dark back with a red shimmer and a heap of ember lumps in five shades, all in the mesh fire (vertex colour, not self-lit); fire-glow holds only the plane behind the upper flames. Differs from the sheet: flat shading with chamfers instead of painted soft stone, the vault is a barrel vault with a rounded back cap (the sheet shows a rounder dome), the pillars are two courses of two blocks, the chimney is plainer and stands a little further back, the upper flames are separate pointed tongues in front of a glow plane that renders flat yellow until it gets the game fire kit, and the embers are single faceted lumps instead of a soft glow. Seen from behind, small slits of light show in the joints of the slab."
+}

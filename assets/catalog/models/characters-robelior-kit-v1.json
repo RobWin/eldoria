@@ -1,0 +1,26 @@
+{
+  "id": "characters-robelior-kit-v1",
+  "summary": "Robelior character kit for the four races on Roblox R15: bodies, heads, faces, hair, beards, ears, clothing, armour, weapons and shields, one entry per item on the design sheets, with Blender, upload and usable states.",
+  "category": "character-kit",
+  "realms": [
+    "human",
+    "elf",
+    "dwarf",
+    "orc"
+  ],
+  "tags": [
+    "robelior",
+    "r15",
+    "modular",
+    "player-kit"
+  ],
+  "usage": {
+    "characters": [
+      "male Human and Bandit figures (in game); other races and parts planned"
+    ]
+  },
+  "notes": "Plan and checklist: docs/CHARACTER-KIT-PLAN.md. Per-part upload states stay none on purpose: only the whole-kit v4 GLBs of the human man (kit_base, kit_knight) are uploaded and used in game (ids and status in robelior-human-m-v1.json); v3 is superseded; moderation reported by another session, not verified here; the other races and parts are not usable yet; the toy human figure (tools/gen/characters/toy_*.py) is in progress. Clothing and armour belong to the clothing session, weapons and shields to the weapons session.",
+  "ids": [],
+  "specMissing": true,
+  "parts": "assets/characters/robelior-kit.parts.json"
+}

@@ -81,7 +81,8 @@ local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
 
--- opts: gui (ScreenGui), kit (UiKit), send(cmd) -> boolean, onToast(message, colorName).
+-- opts: gui (ScreenGui), kit (UiKit), send(cmd) -> boolean, onToast(message, colorName),
+-- skin (UiRaceSkin, optional: the race art; it draws every image, this panel creates none).
 function Panel.init(opts)
 	local gui = opts.gui
 	local kit = opts.kit
@@ -89,6 +90,12 @@ function Panel.init(opts)
 		return false
 	end
 	local onToast = opts.onToast or function() end
+	local skin = opts.skin
+
+	-- The kit colour of the race art, else the theme colour.
+	local function tone(kitName, fallback)
+		return if skin then skin.color(kitName) else rgb(fallback)
+	end
 
 	local core = EquipmentCore.create(nil)
 	-- The ONE layout used by build(), redraw(), place() and rect(): EquipmentView decides which slot sits in
@@ -282,7 +289,7 @@ function Panel.init(opts)
 		if not delta or delta == 0 then
 			return ""
 		end
-		local color = rgb(if delta > 0 then palette.success else palette.danger):ToHex()
+		local color = (if delta > 0 then tone("good", palette.success) else tone("bad", palette.danger)):ToHex()
 		return string.format(
 			' <font color="#%s">%s%s</font>',
 			color,
@@ -340,11 +347,23 @@ function Panel.init(opts)
 				-- Empty cells keep their slot label as text; an item is drawn like in the inventory grid (icon plus a
 				-- small name label), so the button text stays empty.
 				b.Text = if v.empty or v.itemId == nil then v.label else ""
+				b.ZIndex = 1
+				if skin then
+					skin.text(b, if v.empty then "textDim" else "text")
+				end
 				local corner = Instance.new("UICorner")
 				corner.CornerRadius = UDim.new(0, 5)
 				corner.Parent = b
 				-- Empty cells use 'normal' (white, plain); only the blocked offhand is 'locked' (faint, thin).
 				local cellState = if dim then "locked" else "normal"
+				local art = {
+					behind = true, -- the art sits behind the button, so the slot label stays readable
+					state = cellState,
+					empty = v.empty or v.itemId == nil,
+					dim = dim,
+					width = c.w,
+					height = c.h,
+				}
 				if v.empty or v.itemId == nil then
 					kit.styleCell(b, "Common", cellState, { corner = 5 })
 				else
@@ -354,6 +373,8 @@ function Panel.init(opts)
 					end
 					local view =
 						ConditionView.resolve({}, 1, ShieldDefs.isConditioned(v.itemId), perStack, own)
+					art.mixed = view.mixed
+					art.rarity = view.rarity or kit.rarityOf(v.itemId)
 					if view.mixed then
 						kit.styleMixedCell(b, cellState, { corner = 5 })
 					else
@@ -396,6 +417,9 @@ function Panel.init(opts)
 					nameLabel.TextTransparency = if dim then 0.6 else 0
 					nameLabel.Text = v.name or v.itemId
 					nameLabel.ZIndex = 5
+					if skin then
+						skin.text(nameLabel)
+					end
 					nameLabel.Parent = b
 				end
 				local slot = v.slot
@@ -404,6 +428,9 @@ function Panel.init(opts)
 					controller.clickSlot(slot)
 				end)
 				b.Parent = cellLayer
+				if skin then
+					skin.cell(b, art)
+				end
 			end
 		end
 		statsLabel.Text = statsText()
@@ -425,7 +452,8 @@ function Panel.init(opts)
 		corner.Parent = backdrop
 		local fill = Instance.new("UIGradient")
 		fill.Name = "Fill"
-		fill.Color = ColorSequence.new(rgb(palette.panelLight), rgb(palette.backgroundDeep))
+		fill.Color =
+			ColorSequence.new(tone("button", palette.panelLight), tone("window", palette.backgroundDeep))
 		fill.Rotation = 90 -- top to bottom
 		fill.Parent = backdrop
 		-- name, position, size, gradient rotation (0 = left to right, 90 = top to bottom; the edge is the dark end)
@@ -440,7 +468,7 @@ function Panel.init(opts)
 			edge.Name = e[1]
 			edge.Position = e[2]
 			edge.Size = e[3]
-			edge.BackgroundColor3 = rgb(palette.backgroundDeep)
+			edge.BackgroundColor3 = tone("window", palette.backgroundDeep)
 			edge.BorderSizePixel = 0
 			local fade = Instance.new("UIGradient")
 			fade.Transparency = NumberSequence.new(VIGNETTE_ALPHA, 1)
@@ -493,7 +521,13 @@ function Panel.init(opts)
 		statsLabel.TextXAlignment = Enum.TextXAlignment.Center
 		statsLabel.Text = ""
 		statsLabel.RichText = true
+		if skin then
+			skin.text(statsLabel, "textDim")
+		end
 		statsLabel.Parent = rootFrame
+		if skin then
+			skin.panel(rootFrame, layout.w, layout.h)
+		end
 	end
 
 	build()

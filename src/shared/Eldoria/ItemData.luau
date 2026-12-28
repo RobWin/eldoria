@@ -7,7 +7,7 @@ local ItemData = {}
 
 -- Item type: "Material" | "Tool" | "Consumable" | "Armor" | "Ammo" (Armor: equipSlot category + armor number)
 -- Optional Tool field weaponType: "sword" | "axe" | "hammer" | "spear" | "dagger" (all five also come from
---   WeaponDefs rows at the end of the Items definition) | "staff" (ElderStaff, set in this table, generic staff cast pose)
+--   WeaponDefs rows at the end of the Items definition) | "staff" (three staffs, set in this table, generic staff cast pose)
 --   (client melee animation selection only, see MeleeAnimations)
 --   | "bow" | "crossbow" (ranged, RangedWeapon.isRanged: SurvivorCoreAdapter.weaponFields registers weaponKind "bow"
 --   for both, never melee). Bow fields, all
@@ -15,7 +15,8 @@ local ItemData = {}
 --   (studs, <= 300), weaponCooldown (s), weaponAmmo (ONE id of a Type "Ammo" item).
 --   Melee Tools from WeaponDefs carry weaponRange (studs) and weaponCooldown (s); a hand-made melee Tool has neither
 --   and keeps the SurvivorCoreAdapter defaults (9 studs, 0.6 s).
--- Ammo fields: ammoDamage and ammoDrop (multipliers, > 0, required), ammoSpeed (multiplier) and ammoRange (studs,
+-- Ammo fields: ammoFor (the weaponType that can shoot it, required),
+--   ammoDamage and ammoDrop (multipliers, > 0, required), ammoSpeed (multiplier) and ammoRange (studs,
 --   <= 300); the last two are optional, absent or 0 = use the bow's own value. ammoDrag (quadratic drag in 1/stud,
 --   0 to 0.01) is optional, absent or 0 = no drag.
 -- Healing Consumables carry healFraction (share of MaxHealth) and healSeconds (channel) instead of HealAmount
@@ -236,13 +237,82 @@ ItemData.Items = {
 		Description = "A sturdy hunting crossbow. Slow to span. Needs bolts.",
 	},
 
-	-- Ammunition: ALL values are placeholders pending owner decisions, granted only like the bow. WarArrow and
-	-- FireArrow cannot be fired yet: a bow names ONE ammo id and none names them (ammo selection is a later
-	-- slice). FireArrow has no burn effect.
+	-- Weapons of the peoples: placeholder values copied from the Shortbow, HuntingCrossbow and ElderStaff, pending
+	-- owner decisions. No recipe, loot, starter or shop entry; only the Studio-only weapon picker grants them.
+	BowElfYew = {
+		Name = "Elven Yew Bow",
+		Type = "Tool",
+		equipSlot = "weapon",
+		weaponType = "bow",
+		Color = Color3.fromRGB(120, 130, 75),
+		Damage = 10,
+		weaponDrawTime = 1,
+		weaponProjectileSpeed = 180,
+		weaponMaxRange = 300,
+		weaponCooldown = 0.35,
+		weaponAmmo = "Arrow",
+		twoHanded = true,
+		Description = "A slender elven bow of yew. Needs arrows.",
+	},
+	BowOrcHorn = {
+		Name = "Orcish Horn Bow",
+		Type = "Tool",
+		equipSlot = "weapon",
+		weaponType = "bow",
+		Color = Color3.fromRGB(95, 80, 65),
+		Damage = 10,
+		weaponDrawTime = 1,
+		weaponProjectileSpeed = 180,
+		weaponMaxRange = 300,
+		weaponCooldown = 0.35,
+		weaponAmmo = "Arrow",
+		twoHanded = true,
+		Description = "A short bow of horn and sinew. Needs arrows.",
+	},
+	CrossbowDwarfHeavy = {
+		Name = "Dwarven Heavy Crossbow",
+		Type = "Tool",
+		equipSlot = "weapon",
+		weaponType = "crossbow",
+		Color = Color3.fromRGB(125, 110, 95),
+		Damage = 18,
+		weaponDrawTime = 2,
+		weaponProjectileSpeed = 240,
+		weaponMaxRange = 300,
+		weaponCooldown = 1,
+		weaponAmmo = "CrossbowBolt",
+		twoHanded = true,
+		Description = "A heavy dwarven crossbow. Slow to span. Needs bolts.",
+	},
+	StaffElfMoonwood = {
+		Name = "Moonwood Staff",
+		Type = "Tool",
+		weaponType = "staff",
+		equipSlot = "weapon",
+		Color = Color3.fromRGB(170, 185, 200),
+		Damage = 26,
+		twoHanded = true,
+		Description = "An elven staff of pale moonwood.",
+	},
+	StaffHumanArchmage = {
+		Name = "Archmage Staff",
+		Type = "Tool",
+		weaponType = "staff",
+		equipSlot = "weapon",
+		Color = Color3.fromRGB(95, 95, 105),
+		Damage = 26,
+		twoHanded = true,
+		Description = "The tall staff of a human archmage.",
+	},
+
+	-- Ammunition: ALL values are placeholders pending owner decisions, granted only like the bow. A bow names ONE
+	-- ammo id; WarArrow and FireArrow are shot only after a choice in the Studio-only weapon picker
+	-- (RangedWeapon.ammoOf). FireArrow has no burn effect.
 	Arrow = {
 		Name = "Arrow",
 		Type = "Ammo",
 		Color = Color3.fromRGB(190, 160, 110),
+		ammoFor = "bow",
 		ammoDamage = 1,
 		ammoDrop = 1,
 		ammoDrag = 0, -- placeholder
@@ -252,6 +322,7 @@ ItemData.Items = {
 		Name = "War Arrow",
 		Type = "Ammo",
 		Color = Color3.fromRGB(150, 150, 160),
+		ammoFor = "bow",
 		ammoDamage = 1.5, -- placeholder
 		ammoDrop = 1, -- placeholder
 		ammoDrag = 0, -- placeholder
@@ -261,6 +332,7 @@ ItemData.Items = {
 		Name = "Fire Arrow",
 		Type = "Ammo",
 		Color = Color3.fromRGB(230, 120, 50),
+		ammoFor = "bow",
 		ammoDamage = 1.25, -- placeholder
 		ammoDrop = 1, -- placeholder
 		ammoDrag = 0, -- placeholder
@@ -270,6 +342,7 @@ ItemData.Items = {
 		Name = "Crossbow Bolt",
 		Type = "Ammo",
 		Color = Color3.fromRGB(170, 140, 95),
+		ammoFor = "crossbow",
 		ammoDamage = 1, -- placeholder
 		ammoDrop = 1, -- placeholder
 		ammoDrag = 0, -- placeholder
@@ -413,6 +486,43 @@ ItemData.Items = {
 		Color = Color3.fromRGB(150, 110, 65),
 		Description = "A round shield of braced planks.",
 	},
+	-- Shields of the peoples: placeholder values copied from the WoodenShield. No recipe, loot or shop entry.
+	ShieldHumanHeater = {
+		Name = "Heater Shield",
+		Type = "Armor",
+		equipSlot = "offhand",
+		armor = 8,
+		canBlock = true,
+		Color = Color3.fromRGB(150, 155, 165),
+		Description = "A pointed human shield faced with steel.",
+	},
+	ShieldElfLeaf = {
+		Name = "Leaf Shield",
+		Type = "Armor",
+		equipSlot = "offhand",
+		armor = 8,
+		canBlock = true,
+		Color = Color3.fromRGB(95, 135, 80),
+		Description = "A slim elven shield shaped like a leaf.",
+	},
+	ShieldDwarfIronbound = {
+		Name = "Ironbound Shield",
+		Type = "Armor",
+		equipSlot = "offhand",
+		armor = 8,
+		canBlock = true,
+		Color = Color3.fromRGB(140, 125, 110),
+		Description = "A round dwarven shield bound with iron.",
+	},
+	ShieldOrcScrapwood = {
+		Name = "Scrapwood Shield",
+		Type = "Armor",
+		equipSlot = "offhand",
+		armor = 8,
+		canBlock = true,
+		Color = Color3.fromRGB(110, 85, 60),
+		Description = "Rough planks held together by orcish spikes.",
+	},
 }
 
 -- Recipes: product id -> { Ingredients = { itemId = count }, workbenchLevel = 2 | 3 or absent }. With workbenchLevel the
@@ -460,6 +570,11 @@ ItemData.Placement = {
 	ElderStaff = { width = 1, height = 4 },
 	Shortbow = { width = 2, height = 4 }, -- placeholder size pending the bow model's real dimensions
 	HuntingCrossbow = { width = 3, height = 2 }, -- placeholder size, like the Shortbow
+	BowElfYew = { width = 2, height = 4 }, -- placeholder sizes, copied like the values
+	BowOrcHorn = { width = 2, height = 4 },
+	CrossbowDwarfHeavy = { width = 3, height = 2 },
+	StaffElfMoonwood = { width = 1, height = 4 },
+	StaffHumanArchmage = { width = 1, height = 4 },
 	Bandage = { maxStack = 5 },
 	HealingSalve = { maxStack = 5 },
 	MoonSalve = { maxStack = 5 },

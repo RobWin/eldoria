@@ -28,11 +28,13 @@ local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local MovementPose = require(Eldoria:WaitForChild("MovementPose"))
 local StrafeYaw = require(Eldoria:WaitForChild("StrafeYaw"))
 local writerModule = script.Parent:WaitForChild("CharacterJointWriter", 10)
-if not writerModule then
-	warn("[Eldoria] CharacterJointWriter not found; strafe hips disabled")
+local cycleModule = script.Parent:WaitForChild("WalkCycle", 10)
+if not (writerModule and cycleModule) then
+	warn("[Eldoria] CharacterJointWriter or WalkCycle not found; strafe hips disabled")
 	return
 end
 local CharacterJointWriter = require(writerModule)
+local WalkCycle = require(cycleModule)
 
 local RETRY_DELAY = 0.25
 local REQUESTS = {
@@ -51,52 +53,11 @@ local NO_WALK = {
 	FallingDown = true,
 }
 local AIRBORNE = { Jumping = true, Freefall = true }
-local CYCLES = { walk = "WalkAnim", run = "RunAnim" } -- the animations of the walk cycle in the stock Animate script
 
 local sessions = {} -- [player] = session of the current character
 local playerConnections = {} -- [player] = { RBXScriptConnection }
 
 -- ========================= Walk cycle =========================
-
-local function assetId(animation)
-	return string.match(animation.AnimationId, "%d+$")
-end
-
--- The playing walk and run tracks. By the asset too: a replicated track need not keep the name of its Animation.
-local function cycleTracks(character, humanoid)
-	local animator = humanoid:FindFirstChildOfClass("Animator")
-	if not animator then
-		return {}
-	end
-	local animate = character:FindFirstChild("Animate")
-	local wanted = {}
-	for set, name in pairs(CYCLES) do
-		wanted[name] = true
-		local folder = animate and animate:FindFirstChild(set)
-		local animation = folder and folder:FindFirstChild(name)
-		local id = animation and assetId(animation)
-		if id then
-			wanted[id] = true
-		end
-	end
-	local tracks = {}
-	for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
-		local animation = track.Animation
-		if animation and (wanted[animation.Name] or wanted[assetId(animation) or ""]) then
-			table.insert(tracks, track)
-		end
-	end
-	return tracks
-end
-
-local function cycleReversed(character, humanoid)
-	for _, track in ipairs(cycleTracks(character, humanoid)) do
-		if track.Speed < 0 then
-			return true
-		end
-	end
-	return false
-end
 
 -- Every track this script turned plays forward again: Animate reuses its tracks and only sets their speed when the walking
 -- speed changes.
@@ -116,7 +77,7 @@ local function driveCycle(session, hips)
 		restoreCycle(hips)
 		return
 	end
-	for _, track in ipairs(cycleTracks(session.character, humanoid)) do
+	for _, track in ipairs(WalkCycle.tracks(session.character, humanoid)) do
 		if track.Speed > 0 then
 			hips.reversed[track] = true
 			track:AdjustSpeed(-math.abs(track.Speed))
@@ -222,7 +183,7 @@ local function hipsFrame(session, hips)
 	hips.air = MovementPose.stepAir(hips.air, move.x, velocity.Y, move.z, dt)
 	local free = if walking(session, humanoid, hips.air) then 1 - hips.writer:legs() else 0
 	local reversed = StrafeYaw.backward(hips.state, move.x, move.z, free)
-		and cycleReversed(character, humanoid)
+		and WalkCycle.reversed(character, humanoid)
 	StrafeYaw.step(hips.state, move.x, move.z, dt, free, hips.chest, reversed)
 	hips.back = StrafeYaw.backward(hips.state, move.x, move.z, free)
 end

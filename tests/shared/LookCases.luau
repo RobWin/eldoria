@@ -229,6 +229,11 @@ local cases: { Case } = {
 			assert(has(panel, 'GetAttribute("EldoriaFigure") == option.id'), "marks the worn figure")
 			assert(has(panel, "(index - 1) // COLUMNS"), "wraps")
 			assert(has(panel, '{ "RaceId", "EldoriaFigure" }'), "redraws")
+			assert(
+				has(panel, "LookData.optionsFor(raceId, slot, body)"),
+				"only the options of the chosen body"
+			)
+			assert(has(panel, "LookData.current(raceId, slot, chosen)"), "marks what the kit wears")
 		end,
 	},
 	{

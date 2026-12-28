@@ -8,6 +8,8 @@ Upstream was copied byte-identically (since Adoption S2 it is Eldoria code in `s
 ## Layer 1: inventory port (implemented, permanent; playtested with the former flag ON, flag removal not yet run in Studio)
 Owner decision (2026-12-20): SurvivorCore inventory is the only inventory authority. There is no switch and no table-inventory fallback.
 
+Amended by [ADR 0027](../adr/0027-keep-every-owned-item-in-one-ledger.md) slice 3b (2026-12-27): the item ledger is the authority for carried and worn items. The SurvivorCore inventory is a count projection of it; crafting, harvesting, combat and quests still call the vendor API, which plans every change through the grid gate and the ledger.
+
 **Failure policy.** If `Port.start()` returns false, `EldoriaServer` calls `error()` and the server script stops (no fallback).
 
 **Boot.** There is no separate boot Script, so nothing races `EldoriaServer.server.luau`. `EldoriaServer` requires the ModuleScript `src/server/EldoriaSurvivorCorePort.luau` unconditionally and calls `Port.start()`. The root `SurvivorCore.start()` (`init.luau:113`) is never called and the root module is never required, because it would boot Movement (overwrites race WalkSpeed), LootBags (clears inventory on death, `systems/LootBags.luau:194`), Consequences and Combat. The port boots only the Inventory system through its own entry points:
@@ -125,6 +127,7 @@ Mitigation: the persistence write path is deleted entirely (no guard constant). 
   The quest-giver component and `root.components` are never loaded, because no quest NPCs exist. The port re-emits no quest event. The vendor publishes a read-only `SurvivorCoreQuestData` StringValue.
 - **Counters.** `quest:completed` now feeds `quests_total` / `quests_<id>` via vendor Progression. These counters are deliberately not in `counterVocabulary` (no achievement uses them). The achievement test keeps them rejected.
 - **Client.** `src/client/EldoriaQuests.client.luau` toggles a read-only panel with **L** (J is achievements). It reads the `QuestLog` attribute (`{ v = 1, active = { [id] = { p = {...} } }, ready, done }`, vendor `QuestData.LOG_ATTR`) through pure `QuestDefs.view`. A missing or malformed attribute shows every quest as not started. No remotes.
+- **Site quest (Lune tests only; not run in Studio).** The objective kind `clear` counts defeated enemies of one guarded camp: `Port.siteEnemyDefeated` emits `site:enemy`, and `Progression.map` turns it into `clears_total` / `clears_torfestung` (`Adapter.CLEAR_SITES`). The kill still counts once in `kills_*`. See [QUEST-TORFESTUNG.md](../QUEST-TORFESTUNG.md).
 - **#12 gate.** Quest state is session-only and saves are off. A rejoin on **another** server restarts every quest and **pays its reward again**. Persistence v2 (#12) must persist completed quest ids (or the reward guard) before release.
 - **Studio-only checks.**
   - The server prints the Layer 4B line, and `SurvivorCoreRemotes` has no `QuestAccept`, `QuestTurnIn` or `Notify`.

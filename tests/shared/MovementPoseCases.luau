@@ -181,6 +181,11 @@ local function newInstance(className: string, name: string): any
 	function inst.WaitForChild(_: any, childName: string): any
 		return inst:FindFirstChild(childName)
 	end
+	local changed: any = {}
+	function inst.GetAttributeChangedSignal(_: any, attribute: string): any
+		changed[attribute] = changed[attribute] or newSignal()
+		return changed[attribute]
+	end
 	function inst.FindFirstChildOfClass(_: any, class: string): any
 		for _, child in ipairs(inst.children) do
 			if child.ClassName == class then
@@ -288,7 +293,12 @@ local function loadWriter(s: any, signal: any): any
 end
 
 local function newPlayer(character: any): any
-	return { CharacterAdded = newSignal(), CharacterRemoving = newSignal(), Character = character }
+	return {
+		CharacterAdded = newSignal(),
+		CharacterRemoving = newSignal(),
+		Character = character,
+		GetAttribute = function() end,
+	}
 end
 
 -- Runs the real client script. The fake modules ARE their own require result. extra: { modules = { [name] = module },
@@ -311,6 +321,9 @@ local function newClient(s: any, players: { any }, extra: any?): any
 		{ Name = "ShieldDefs", module = s.shieldDefs },
 		{ Name = "DirectionalMeleeRules", module = s.rules },
 		{ Name = "DirectionalPoseData", module = s.directional },
+		{ Name = "OrcSwordPoses", module = s.orc },
+		{ Name = "HumanSwordPoses", module = s.human },
+		{ Name = "RaceSwordPoses", module = s.raceSword },
 		{ Name = "ItemData", module = s.items },
 	}
 	local replicated = newInstance("ReplicatedStorage", "ReplicatedStorage")
@@ -319,6 +332,14 @@ local function newClient(s: any, players: { any }, extra: any?): any
 		LocalPlayer = players[1],
 		PlayerAdded = newSignal(),
 		PlayerRemoving = newSignal(),
+		GetPlayerFromCharacter = function(_: any, character: any): any
+			for _, player in ipairs(players) do
+				if player.Character == character then
+					return player
+				end
+			end
+			return nil
+		end,
 		GetPlayers = function()
 			return players
 		end,
@@ -349,6 +370,9 @@ local function newClient(s: any, players: { any }, extra: any?): any
 					local module = if extra and extra.client then extra.client[name] else nil
 					if module then
 						return { module = module }
+					end
+					if name == "WalkCycle" then
+						return { module = client.walkCycle }
 					end
 					return { module = if name == "ShieldWatch" then client.shieldWatch else client.writers }
 				end,
@@ -381,6 +405,7 @@ local function newClient(s: any, players: { any }, extra: any?): any
 		environment[name] = value
 	end
 	client.shieldWatch = s.load("src/client/ShieldWatch.luau", environment)
+	client.walkCycle = s.load("src/client/WalkCycle.luau", environment)
 	s.load("src/client/EldoriaMovementPose.client.luau", environment)
 	for _, path in ipairs(if extra then extra.scripts else {}) do
 		s.load(path, environment)
@@ -1324,6 +1349,87 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "EldoriaMovementPose client: the Human's sword block without a shield shows HumanSwordPoses.blocks on the whole body, own and remote, and ends cleanly",
+		run = function(s)
+			local function armed(raceId: string?, shielded: boolean): any
+				local character = newCharacter(s)
+				character.attributes.RaceId = raceId
+				character.humanoid.Sit = false
+				character.humanoid.FloorMaterial = { Name = "Grass" }
+				function character.humanoid.GetState(): any
+					return { Name = "Running" }
+				end
+				local tool = attach(newInstance("Tool", "Sword"), character)
+				function tool.GetAttribute(_: any, name: string): any
+					return if name == "_ItemId" then "IronSword" else nil
+				end
+				if shielded then
+					local folder = attach(newInstance("Folder", "EldoriaArmor"), character)
+					folder.ChildAdded, folder.ChildRemoved = newSignal(), newSignal()
+					local shown = attach(newInstance("Model", "Armor_offhand"), folder)
+					function shown.GetAttribute(_: any, name: string): any
+						return if name == "ItemId" then "WoodenShield" else nil
+					end
+				end
+				return character
+			end
+			local chestKeys = { "UpperTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand" }
+			local own, other = armed("Human", false), armed("Human", false)
+			local client = newClient(s, { newPlayer(own), newPlayer(other) })
+			for _, direction in ipairs(s.rules.DIRECTIONS) do
+				for _, character in ipairs({ own, other }) do
+					character.set("EldoriaGuardDir", direction)
+					expect(character.attributes.EldoriaBlocking == nil, "no shield block attribute")
+				end
+				client.frames(60)
+				for _, character in ipairs({ own, other }) do
+					for _, key in ipairs(chestKeys) do
+						local wanted = s.pose.limb(s.human.blocks[direction][key])
+						local shown = character.joints[key].Transform
+						expect(sameFrame(shown, wanted, 1e-3), direction .. " " .. key)
+						if key ~= "LeftHand" then
+							expect(shown ~= s.CFrame.identity, direction .. " " .. key .. " moved")
+						end
+					end
+				end
+			end
+			for _, character in ipairs({ own, other }) do
+				character.set("EldoriaGuardDir", nil)
+			end
+			client.frames(90)
+			for _, character in ipairs({ own, other }) do
+				for _, key in ipairs(chestKeys) do
+					expect(character.joints[key].Transform == s.CFrame.identity, "restored " .. key)
+				end
+			end
+			expect(#client.signal.connections == 0, "nothing left running")
+			-- Today's behaviour: a worn shield, no race, or sneaking keeps the plain guard and its own pose.
+			local shielded, raceless = armed("Human", true), armed(nil, false)
+			local sneaker, control = armed("Human", false), armed(nil, false)
+			local second = newClient(
+				s,
+				{ newPlayer(shielded), newPlayer(raceless), newPlayer(sneaker), newPlayer(control) }
+			)
+			for _, character in ipairs({ shielded, raceless, sneaker, control }) do
+				character.set("EldoriaGuardDir", "left")
+			end
+			sneaker.set("EldoriaSneaking", true)
+			control.set("EldoriaSneaking", true)
+			second.frames(60)
+			for _, character in ipairs({ shielded, raceless }) do
+				for _, key in ipairs(chestKeys) do
+					expect(
+						character.joints[key].Transform == s.CFrame.identity,
+						"no whole-body block: " .. key
+					)
+				end
+			end
+			for key, joint in pairs(sneaker.joints) do
+				expect(sameFrame(joint.Transform, control.joints[key].Transform, 1e-4), "sneaking: " .. key)
+			end
+		end,
+	},
+	{
 		name = "EldoriaMovementPose client: a block waits for the arm, survives replaced joints and shares the wait with the crouch",
 		run = function(s)
 			local character = newCharacter(s)
@@ -1553,6 +1659,7 @@ local cases: { Case } = {
 				'"EldoriaSneaking"',
 				'"EldoriaBlocking"',
 				'"EldoriaGuardDir"',
+				'"EldoriaBlockDir"',
 				'"EldoriaDodgeSeq"',
 				"DodgeDash.DEFAULTS.staleWindow",
 				"Players.PlayerRemoving:Connect",

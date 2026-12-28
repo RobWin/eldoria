@@ -295,7 +295,8 @@ local cases: { Case } = {
 			)
 			local server = s.read("src/server/EldoriaServer.server.luau")
 			local _, binds = string.gsub(server, 'Instance.new%("BindableFunction"%)', "")
-			expect(binds == 3, "three BindableFunctions")
+			-- The fourth is the Studio-only test enemy spawn of the weapon picker.
+			expect(binds == 4, "four BindableFunctions")
 			for _, text in { mod, s.read(MOBS), s.read(COMBAT), port } do
 				for _, banned in { "SetAsync", "UpdateAsync", "RemoveAsync" } do
 					expect(not string.find(text, banned, 1, true), "save write " .. banned)

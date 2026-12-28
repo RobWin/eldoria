@@ -771,8 +771,10 @@ local function armed(s: any, world: any, rig: any)
 	weld.C0, weld.C1 = gripOf(s, rig, -1), toolGrip
 	kit.attach(weld, character:FindFirstChild("RightHand"))
 	local tool = character:FindFirstChildOfClass("Tool")
-	kit.attach(kit.newInstance("Part", "Handle"), tool)
-	kit.attach(kit.newInstance("Part", "String"), tool)
+	local handle, rest = kit.newInstance("Part", "Handle"), kit.newInstance("Part", "String")
+	handle.CFrame, rest.CFrame = s.CFrame.new(), s.CFrame.new(0, 0, 0.45) -- String of RangedWeaponParts.byType.bow
+	kit.attach(handle, tool)
+	kit.attach(rest, tool)
 end
 
 -- Miss of the cheek anchor (studs) and angle between the arrow, over the bow hand, and the aim: straight ahead of the

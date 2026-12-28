@@ -41,7 +41,7 @@ export type Quest = {
 	turnIn: boolean,
 }
 
-local OBJECTIVE_TYPES = { gather = true, craft = true, kill = true, use = true }
+local OBJECTIVE_TYPES = { gather = true, craft = true, kill = true, use = true, build = true, clear = true }
 
 -- Normalize a registered def (nested OR flat no-code fields) into the canonical Quest shape.
 -- Returns nil (with a warn) for defs missing the essentials, so a bad authored quest can't
@@ -80,7 +80,10 @@ function QuestData.normalize(def: any): Quest?
 	if typeof(def.rewards) == "table" then
 		for _, r in def.rewards do
 			if typeof(r) == "table" and typeof(r.item) == "string" and r.item ~= "" then
-				table.insert(rewards, { item = r.item, count = math.max(1, math.floor(tonumber(r.count) or 1)) })
+				table.insert(
+					rewards,
+					{ item = r.item, count = math.max(1, math.floor(tonumber(r.count) or 1)) }
+				)
 			end
 		end
 	elseif typeof(def.rewardItem) == "string" and def.rewardItem ~= "" then
@@ -95,7 +98,9 @@ function QuestData.normalize(def: any): Quest?
 	return {
 		id = def.id,
 		name = if typeof(def.name) == "string" and def.name ~= "" then def.name else def.id,
-		description = if typeof(def.description) == "string" and def.description ~= "" then def.description else nil,
+		description = if typeof(def.description) == "string" and def.description ~= ""
+			then def.description
+			else nil,
 		objectives = objectives,
 		rewards = rewards,
 		autoStart = def.autoStart == true,

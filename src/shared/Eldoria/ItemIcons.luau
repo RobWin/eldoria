@@ -66,6 +66,11 @@ ItemIcons.specs = {
 	ElderStaff = spec("staff", { 115, 90, 165 }, { 190, 150, 255 }),
 	Shortbow = spec("generic", { 150, 105, 60 }, { 215, 200, 165 }), -- generic until a bow icon exists
 	HuntingCrossbow = spec("generic", { 120, 85, 55 }, { 200, 205, 215 }), -- generic, like the bow
+	BowElfYew = spec("generic", { 120, 130, 75 }, { 200, 225, 160 }),
+	BowOrcHorn = spec("generic", { 95, 80, 65 }, { 220, 210, 185 }),
+	CrossbowDwarfHeavy = spec("generic", { 125, 110, 95 }, { 215, 175, 120 }),
+	StaffElfMoonwood = spec("staff", { 170, 185, 200 }, { 225, 240, 255 }),
+	StaffHumanArchmage = spec("staff", { 95, 95, 105 }, { 190, 210, 240 }),
 
 	-- Ammunition (generic until an arrow icon exists)
 	Arrow = spec("generic", { 190, 160, 110 }, { 200, 205, 215 }),
@@ -92,6 +97,10 @@ ItemIcons.specs = {
 	CopperRing = spec("generic", { 200, 125, 80 }, { 240, 190, 140 }),
 	WardAmulet = spec("generic", { 120, 200, 230 }, { 200, 240, 255 }),
 	WoodenShield = spec("generic", { 150, 110, 65 }, { 210, 170, 110 }),
+	ShieldHumanHeater = spec("generic", { 150, 155, 165 }, { 215, 220, 230 }),
+	ShieldElfLeaf = spec("generic", { 95, 135, 80 }, { 185, 220, 160 }),
+	ShieldDwarfIronbound = spec("generic", { 140, 125, 110 }, { 215, 190, 150 }),
+	ShieldOrcScrapwood = spec("generic", { 110, 85, 60 }, { 175, 170, 160 }),
 
 	-- WeaponDefs rows (axes, daggers, hammers, spears, swords): archetype by class, tint by people
 	AxeDwarfBearded = spec("axe", { 170, 130, 90 }, { 230, 190, 150 }),

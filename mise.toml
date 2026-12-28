@@ -41,6 +41,10 @@ run = "node tools/assets.mjs doctor"
 description = "Run asset CLI unit tests"
 run = "node --test tests/*.test.mjs"
 
+[tasks."test:anim"]
+description = "Run the animation pipeline tests (cache-free ones always; real-source ones need .cache/anim)"
+run = "py -I tools/anim/tests/run.py"
+
 [tasks.assets]
 description = "Run asset CLI (build, prepare, export, render, open, validate)"
 run = "node tools/assets.mjs"

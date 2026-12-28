@@ -261,8 +261,9 @@ local cases: { Case } = {
 			check(lastBoot > 0 and created and created > lastBoot, "bridge after the boot checks")
 			-- EldoriaGetInventory, EldoriaGrantItem and EldoriaGetWeaponTooltip.
 			check(
-				count(server, 'Instance.new("BindableFunction")') == 3,
-				"server creates three BindableFunctions"
+				-- The fourth is the Studio-only test enemy spawn of the weapon picker (it answers "limit").
+				count(server, 'Instance.new("BindableFunction")') == 4,
+				"server creates four BindableFunctions"
 			)
 			check(not string.find(server, "CooldownGate", 1, true), "CooldownGate stays out of EldoriaServer")
 		end,
@@ -297,10 +298,10 @@ local cases: { Case } = {
 			-- removed with the weather state attributes; #2 added the one creation helper in EldoriaSettlement;
 			-- the realm exit added its one intent remote in ExpeditionWorld (it grants nothing). WeaponCondition in
 			-- EldoriaServer only sends display data to the owner. The two of EldoriaSpellCast exist only in Studio
-			-- and only show effects (SpellCastCases). The ninth is the look choice in EldoriaRaceSystem (#338, grants nothing). The tenth is the Studio-only test shop RemoteFunction (EldoriaDevShop).
+			-- and only show effects (SpellCastCases). The ninth is the look choice in EldoriaRaceSystem (#338, grants nothing). The tenth is the Studio-only test shop RemoteFunction (EldoriaDevShop). The eleventh is the Studio-only weapon picker (EldoriaTestPicker, TestPickerCases).
 			check(
-				remotes == 10,
-				"remote creation count is 10 (4 + settlement helper + realm exit + 2 spell preview + look + Studio test shop), got "
+				remotes == 11,
+				"remote creation count is 11 (4 + settlement helper + realm exit + 2 spell preview + look + Studio test shop + picker), got "
 					.. remotes
 			)
 			for _, path in ipairs({ PICKUPS, SERVICE }) do
@@ -373,7 +374,7 @@ local cases: { Case } = {
 		run = function(s)
 			local service = s.read(SERVICE)
 			local invoke = string.find(service, "pcall(grantBridge.Invoke", 1, true)
-			local found = string.find(service, '"Found "', 1, true)
+			local found = string.find(service, '"loot.found"', 1, true)
 			check(invoke and found and invoke < found, "Found after Invoke")
 			for _, path in ipairs({ CHESTS, SERVICE }) do
 				check(
@@ -419,7 +420,7 @@ local cases: { Case } = {
 				),
 				"GroundBagService fits wired to Port.fitCount"
 			)
-			local add = slice(server, "local function addItem(player, itemId, count)", "\nend\n")
+			local add = slice(server, "local function addItem(player, itemId, count, chest)", "\nend\n")
 			local portAdd = string.find(add, "SurvivorCorePort.add(player, itemId, count)", 1, true)
 			local sync = string.find(add, "syncInventory(player)", 1, true)
 			local refuse = string.find(add, "return false, code", 1, true)

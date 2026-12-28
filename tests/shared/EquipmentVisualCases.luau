@@ -52,7 +52,7 @@ local cases: { Case } = {
 					expect(spec.template == nil, "no template yet " .. id)
 				end
 			end
-			expect(count == 9, "nine armor items")
+			expect(count == 13, "thirteen armor items")
 			local n = 0
 			for id in s.defs.all() do
 				n += 1

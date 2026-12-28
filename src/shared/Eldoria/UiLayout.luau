@@ -1478,4 +1478,69 @@ function UiLayout.notificationTop(runActive: boolean, aborting: boolean): number
 	return UiLayout.NOTIFY_TOP
 end
 
+---------------------------------------------------------------------------------------------------
+-- Starter mission lines (EldoriaFirstSuccess): objective line and success banner share the run panel's free
+-- band (RUN_PANEL_TOP, RUN_PANEL_HEIGHT; the gated run HUD is a chip at the right edge instead). The mission GUI
+-- uses default screen insets, the run chip (EldoriaExpedition) DeviceSafeInsets, so on touch devices the chip's
+-- left edge is converted into mission coordinates: viewW + rightExtra - chip width, where rightExtra is how far the
+-- device-safe right edge lies beyond the mission GUI's right edge (0 when unknown: that only reserves more).
+---------------------------------------------------------------------------------------------------
+UiLayout.MISSION_MAX_WIDTH = 340
+UiLayout.MISSION_MIN_WIDTH = 120
+UiLayout.MISSION_MARGIN = 8
+UiLayout.RUN_CHIP_RESERVE = 206 -- the chip is 190 wide at 16 px from the right edge
+UiLayout.RUN_CHIP_GAP = 8
+UiLayout.MISSION_OBJECTIVE_HEIGHT = 36
+UiLayout.MISSION_OBJECTIVE_TEXT = 18
+UiLayout.MISSION_TITLE_HEIGHT = 22
+UiLayout.MISSION_TITLE_TEXT = 20
+UiLayout.MISSION_DETAIL_TEXT = 13
+UiLayout.MISSION_CARD_NARROW = 260 -- below this width a card shows its title and one wrapped line
+
+export type MissionLayout = {
+	objective: Rect,
+	banner: Rect,
+	titleHeight: number, -- the banner's first line; the detail text takes the rest, wrapped and scaled down
+}
+
+function UiLayout.missionLayout(viewW: any, touch: any, rightExtra: any): MissionLayout
+	local w = if finite(viewW) then math.max(0, viewW :: number) else 0
+	local extra = if finite(rightExtra) then math.max(0, rightExtra :: number) else 0
+	local margin = UiLayout.MISSION_MARGIN
+	local rightLimit = w - margin
+	if touch == true then
+		rightLimit = math.min(rightLimit, w + extra - UiLayout.RUN_CHIP_RESERVE - UiLayout.RUN_CHIP_GAP)
+	end
+	local width = math.min(UiLayout.MISSION_MAX_WIDTH, math.max(0, rightLimit - margin))
+	width = math.max(width, math.min(UiLayout.MISSION_MIN_WIDTH, math.max(0, w - 2 * margin)))
+	local x = math.min((w - width) / 2, rightLimit - width)
+	x = math.max(margin, x)
+	if x + width > w then -- a tiny view: never leave it
+		x = math.max(0, w - width)
+	end
+	local top = UiLayout.RUN_PANEL_TOP
+	local height = UiLayout.RUN_PANEL_HEIGHT
+	local objectiveH = math.min(UiLayout.MISSION_OBJECTIVE_HEIGHT, height)
+	return {
+		objective = { x = x, y = top + (height - objectiveH) / 2, w = width, h = objectiveH },
+		banner = { x = x, y = top, w = width, h = height },
+		titleHeight = UiLayout.MISSION_TITLE_HEIGHT,
+	}
+end
+
+-- Rows of a mission card (objective and result) inside the full band: a title and two lines. A narrow card has no
+-- room for three rows, so `sub` is nil there and the last line may wrap. y and h are relative to the card.
+export type MissionCard = {
+	title: { y: number, h: number },
+	sub: { y: number, h: number }?,
+	last: { y: number, h: number },
+}
+
+function UiLayout.missionCard(width: any): MissionCard
+	if finite(width) and (width :: number) >= UiLayout.MISSION_CARD_NARROW then
+		return { title = { y = 1, h = 20 }, sub = { y = 21, h = 15 }, last = { y = 36, h = 15 } }
+	end
+	return { title = { y = 1, h = 25 }, sub = nil, last = { y = 26, h = 25 } }
+end
+
 return UiLayout

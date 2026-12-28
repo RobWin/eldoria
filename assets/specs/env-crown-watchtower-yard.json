@@ -1,0 +1,268 @@
+{
+  "id": "env-crown-watchtower-yard",
+  "category": "environment",
+  "description": "Crown watchtower yard: wooden palisade (pale pointed stakes, two rails) on both sides, the back and as front wings with a 13 wide path to the door, a large boulder, rocks, grass tufts, two torches with lit flames, flagstones before the door.",
+  "maxTriangles": 21000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 7 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    42.157,
+    35.595,
+    13.749
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "base centre of the tower footprint, ground z = 0, door at -Y (glTF +Z); shell, top and yard share this origin and are placed at the identity",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "palisade",
+      "role": "tower",
+      "triangles": 1800,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        33.23,
+        29.11,
+        12.39
+      ]
+    },
+    {
+      "name": "palisade-front",
+      "role": "tower",
+      "triangles": 784,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        42.16,
+        2.72,
+        12.51
+      ]
+    },
+    {
+      "name": "rocks",
+      "role": "tower",
+      "triangles": 1280,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        29.96,
+        32.75,
+        6.86
+      ]
+    },
+    {
+      "name": "torches",
+      "role": "tower",
+      "triangles": 272,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        22.99,
+        3.38,
+        11.05
+      ]
+    },
+    {
+      "name": "torch-fire",
+      "role": "glow",
+      "triangles": 96,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | glow amber_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        22.07,
+        2.02,
+        5.09
+      ]
+    },
+    {
+      "name": "paving",
+      "role": "tower",
+      "triangles": 336,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        11.08,
+        4.66,
+        0.73
+      ]
+    },
+    {
+      "name": "tufts",
+      "role": "tower",
+      "triangles": 360,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        34.52,
+        11.94,
+        1.7
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-watchtower-yard-collision.glb",
+    "proxies": [
+      {
+        "name": "COL palisade left",
+        "module": "palisade",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL palisade right",
+        "module": "palisade",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL palisade front left",
+        "module": "palisade",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL palisade front right",
+        "module": "palisade",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL palisade back",
+        "module": "palisade",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "five palisade boxes (left, right, back and two front wings; a 13 wide path to the door stays open) 9 high; rocks, torches, tufts and paving never collide"
+  },
+  "materials": [
+    "Crown | flat colour",
+    "Crown | glow amber_Neon"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-watchtower-yard.blend",
+  "generator": "tools/gen/crown_tower.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Plan and collision data: docs/CROWN-KIT.md, tools/studio/crown_tower_data.luau.",
+  "colour": {
+    "method": "flat palette colour per face cell name in tools/gen/crown_kit_geo.py (PAL); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [
+      "torch-fire"
+    ],
+    "palette": [
+      "bark",
+      "flower orange",
+      "iron",
+      "leaf",
+      "leaf light",
+      "moss",
+      "oak",
+      "oak dark",
+      "oak light",
+      "rock",
+      "stone",
+      "stone dark",
+      "stone light",
+      "thatch"
+    ],
+    "studioStatus": "not uploaded; vertex colours were confirmed in Studio for the sibling townhouse kit only (MeshPart.Color must be white)"
+  },
+  "exportVertexColor": true,
+  "group": "tower",
+  "collisionData": "tools/studio/crown_tower_data.luau (generated by tools/gen/crown_tower_layout.py): named boxes with flags, the 2 x 2 TrussPart ladder, door collider and leaf hinge"
+}

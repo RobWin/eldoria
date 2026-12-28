@@ -23,6 +23,9 @@ local TransitWorld = if PlaceConfig.boot(game.PlaceId, game.GameId).transit
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
 local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
+-- Hub: the kit waits for the test restore and is skipped when a restored inventory holds it already (ADR 0028).
+local StudioTestSave = require(script.Parent.StudioTestSave)
+local testSaveActive = StudioTestSave.isActive(RunService:IsStudio(), role)
 
 local grantBridge = ServerStorage:WaitForChild("EldoriaGrantItem", 30)
 if not grantBridge then
@@ -34,14 +37,24 @@ local granter = BowTestKit.newGranter({
 	drive = function(player, apply)
 		return LoadReadiness.drive(function(handler)
 			local connection = player:GetAttributeChangedSignal(LoadReadiness.ATTRIBUTE):Connect(handler)
+			local restoreConnection = if testSaveActive
+				then player:GetAttributeChangedSignal(StudioTestSave.ATTRIBUTE):Connect(handler)
+				else nil
 			return function()
 				connection:Disconnect()
+				if restoreConnection then
+					restoreConnection:Disconnect()
+				end
 			end
 		end, function()
 			return player:GetAttribute(LoadReadiness.ATTRIBUTE)
 		end, function(state)
 			-- The once-per-player flag is the granter's own session entry.
-			return LoadReadiness.starterKitAction(state, false)
+			return StudioTestSave.joinGrantAction(
+				testSaveActive,
+				player:GetAttribute(StudioTestSave.ATTRIBUTE),
+				LoadReadiness.starterKitAction(state, false)
+			)
 		end, apply)
 	end,
 	grant = function(player, itemId, count)

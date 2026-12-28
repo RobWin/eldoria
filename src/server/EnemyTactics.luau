@@ -390,6 +390,7 @@ local windUp = action({
 	enter = function(agent)
 		local move = agent.move
 		agent.committed = true
+		agent.recovering = false
 		agent.stand()
 		agent.look(agent.aim)
 		if move.feint then
@@ -463,6 +464,7 @@ local blow = action({
 -- Open after the blow, or straight on into another one.
 local recover = action({
 	enter = function(agent)
+		agent.recovering = true -- the blow is over: from here on a hit may push it (EnemyBrain.push)
 		agent.openUntil = agent.now + agent.move.recover
 		local again = agent.target ~= nil
 			and agent.combo < 2

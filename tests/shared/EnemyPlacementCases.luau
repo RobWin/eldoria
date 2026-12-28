@@ -90,9 +90,9 @@ local cases: { Case } = {
 		run = function(io)
 			local server = io.read(SERVER)
 			local _, calls = string.gsub(server, "makeEnemy%(", "")
-			-- Definition, Greenvale spawner and realm camp director.
+			-- Definition, Greenvale spawner and realm camp director, Studio-only test enemies (TestPickerCases).
 			assert(
-				calls == 3,
+				calls == 4,
 				"every enemy must be created through makeEnemy (found " .. calls .. " occurrences)"
 			)
 			local makeAt = find(server, "local function makeEnemy(config, position, post)", 1)

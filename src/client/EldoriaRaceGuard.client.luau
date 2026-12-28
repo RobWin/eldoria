@@ -42,6 +42,7 @@ local ShieldWatch = require(shieldModule)
 local RACE_ATTRIBUTE = "RaceId"
 local SNEAK_ATTRIBUTE = "EldoriaSneaking"
 local ITEM_ATTRIBUTE = "_ItemId"
+local GRIP_TURN_ATTRIBUTE = "EldoriaGripTurn" -- of the Tool: extra grip pitch of the race, degrees (RaceToolGrip)
 local WEIGHT_TIME = 0.09 -- smoothing time constants, seconds
 local MOVE_TIME = 0.12
 local FOLD_TIME = 0.15 -- the whole way of the left arm from the shield pose to the next weapon, seconds (a fixed duration)
@@ -106,8 +107,13 @@ local function stanceOf(character, shielded)
 		return nil
 	end
 	local arm = if shielded then RaceGuard.shield(race, weaponType) else nil
+	local targets = jointTargets(guard)
+	local gripTurn = tool:GetAttribute(GRIP_TURN_ATTRIBUTE)
+	if gripTurn and targets.RightHand then
+		targets.RightHand *= CFrame.Angles(math.rad(gripTurn), 0, 0) -- the blade stays where the guard was made for
+	end
 	return {
-		targets = jointTargets(guard),
+		targets = targets,
 		shield = if arm then jointTargets(arm) else nil,
 		race = race,
 		free = if RaceGuard.TWO_HANDED[weaponType] then 0 else RaceGuard.BOWS[weaponType] or 1,
@@ -264,8 +270,8 @@ end
 local function characterFrame(guard)
 	guard.lean = nil
 	local swing = guard.writer:swing()
-	if not guard.visible or not swing or not swing.markers then
-		return
+	if not guard.visible or not swing or not swing.markers or swing.ownsBody then
+		return -- a clip that owns the body has its own lean
 	end
 	local side = MeleePoseDriver.swingSide(swing.weaponType, swing.stepIndex, swing.variant)
 	local lean, twist = RaceMotion.swingOffset(guard.stance.race, swing.markers, swing.elapsed, side)
@@ -357,7 +363,12 @@ local function startGuard(session, weight)
 			return not guard.visible or guard.weight * guard.shieldWeight <= 0
 		end,
 		apply = function(key, below)
-			return below:Lerp(shieldOf(guard, key), guard.weight * guard.shieldWeight)
+			local shown = below:Lerp(shieldOf(guard, key), guard.weight * guard.shieldWeight)
+			local swing = guard.writer:swing()
+			if swing and swing.ownsBody and swing.ownArm > 0 and swing.targets[key] then
+				return shown:Lerp(swing.targets[key], swing.ownArm)
+			end
+			return shown
 		end,
 	})
 end
@@ -410,6 +421,22 @@ end
 
 -- ========================= Lifecycle =========================
 
+-- Follows the grip turn of the held Tool: the server sets it when the race arrives after the Tool.
+local function watchGrip(session)
+	local tool = session.character:FindFirstChildOfClass("Tool")
+	if session.gripTool == tool then
+		return
+	end
+	if session.gripConnection then
+		session.gripConnection:Disconnect()
+	end
+	session.gripTool = tool
+	session.gripConnection = tool
+		and tool:GetAttributeChangedSignal(GRIP_TURN_ATTRIBUTE):Connect(function()
+			refresh(session)
+		end)
+end
+
 local function endSession(player)
 	local session = sessions[player]
 	if not session then
@@ -420,6 +447,10 @@ local function endSession(player)
 		connection:Disconnect()
 	end
 	table.clear(session.connections)
+	if session.gripConnection then
+		session.gripConnection:Disconnect()
+		session.gripConnection, session.gripTool = nil, nil
+	end
 	session.shield.disconnect()
 	stopRetry(session)
 	stopGuard(session)
@@ -438,6 +469,7 @@ local function onCharacter(player, character)
 	end)
 	local function onTool(child)
 		if child:IsA("Tool") then
+			watchGrip(session)
 			refresh(session)
 		end
 	end
@@ -460,6 +492,7 @@ local function onCharacter(player, character)
 			end
 		end),
 	}
+	watchGrip(session)
 	refresh(session)
 end
 

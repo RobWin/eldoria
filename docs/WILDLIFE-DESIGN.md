@@ -104,7 +104,21 @@ damaged and give no loot. What a place gets depends on its role (`WildlifeRules.
 | sandbox | The same showcase plus the ambient deer, roe deer and rabbits around players |
 | realm | Ambient deer, roe deer and rabbits; tame farm animals near the villages of the realm's map data |
 
-- Ambient animals: states idle / graze / walk / alert / flee.
+- Ambient animals: states idle / graze / rest / walk / alert / flee (the replicated attribute `WildlifeState`). Idle lasts
+  2-5 s; a graze lasts at least as long as the species' longest graze clip (deer 9 s) and a rest longer than its longest
+  rest clip (deer: one 14 s lie, then standing clips; per-species numbers in `WildlifeBrain.SPECIES/TAME`, checked against
+  `WildlifeClips` by a test). A threat or alarm ends graze and rest at once (alert, then flee) for wild animals; tame
+  animals never react. Birds never rest (idle / graze = peck / flap / walk).
+- Variety (client only, presentation): `EldoriaWildlifeAnim` picks a clip with `WildlifeClips.Pick` on every state change and
+  again whenever a clip has played to its end, from a client-local random generator: idle plays the base clip or a short
+  variation (deer shake; wolf lookaround/shake; tail swish, head shake for the farm animals), graze plays the graze clip,
+  rest plays ONE lying clip first (deer lie, rabbit loaf, quadruped rest; the horse dozes standing) and standing clips
+  after it (deer lookback and drink, rabbit sit and groom, the idle variations).
+- Clips are authored in `tools/gen/creatures` (`wildlife_motion.py`, `quad_motion.py` for wolf, pig, sheep, goat, cow and
+  horse, `bird_motion.py`), ported to `WildlifeClips.luau` and compared by generated parity rows. The motions are modelled
+  on general knowledge of the animals (documented per species in `quad_motion.py`); no footage was analysed. The ground
+  offsets of the manifest hold 64 samples per clip; the export fails if a standing clip lets the head instead of a foot be
+  the lowest point, a lying clip lets head or tail be, or the interpolated offsets sink the body into the ground.
 - Tame animals keep a fixed home, wander 6 studs (showcase) or 9 studs (farm) and never flee. The showcase wolf is tame
   and cannot be hit; in realms the wolf stays the hostile enemy and only takes its model (`Creatures.Wolf_Default`).
 - Showcase animals stand on any solid floor (`FloorProbe`: roofs, walls, steps and water are respected).

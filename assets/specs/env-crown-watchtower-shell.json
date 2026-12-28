@@ -1,0 +1,423 @@
+{
+  "id": "env-crown-watchtower-shell",
+  "category": "environment",
+  "description": "Crown watchtower shell: square grey stone-block tower (18 x 18 at the foot, tapering, 34 high) on a rocky footing, arched plank-door opening with stone arch, arrow slit, lit window on the right side, large blue lion banner, enterable 14 x 14 room with a ladder up to the lookout hatch.",
+  "maxTriangles": 36000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 12 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    20.4,
+    20.288,
+    38.966
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "base centre of the tower footprint, ground z = 0, door at -Y (glTF +Z); shell, top and yard share this origin and are placed at the identity",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "core",
+      "role": "tower",
+      "triangles": 85,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        14.9,
+        14.9,
+        34.0
+      ]
+    },
+    {
+      "name": "stone-front",
+      "role": "tower",
+      "triangles": 616,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        17.77,
+        1.91,
+        29.99
+      ]
+    },
+    {
+      "name": "stone-back",
+      "role": "tower",
+      "triangles": 700,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        17.77,
+        1.97,
+        30.03
+      ]
+    },
+    {
+      "name": "stone-left",
+      "role": "tower",
+      "triangles": 784,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        1.97,
+        17.51,
+        30.01
+      ]
+    },
+    {
+      "name": "stone-right",
+      "role": "tower",
+      "triangles": 672,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        1.96,
+        17.51,
+        29.95
+      ]
+    },
+    {
+      "name": "footing",
+      "role": "tower",
+      "triangles": 1260,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        20.4,
+        20.29,
+        4.47
+      ]
+    },
+    {
+      "name": "door-frame",
+      "role": "tower",
+      "triangles": 468,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        11.2,
+        1.12,
+        13.9
+      ]
+    },
+    {
+      "name": "window-timber",
+      "role": "tower",
+      "triangles": 84,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        12.9,
+        10.45,
+        5.0
+      ]
+    },
+    {
+      "name": "window",
+      "role": "glow",
+      "triangles": 4,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | glow amber_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        0.0,
+        2.8,
+        2.2
+      ]
+    },
+    {
+      "name": "banner",
+      "role": "tower",
+      "triangles": 390,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        10.0,
+        1.65,
+        14.72
+      ]
+    },
+    {
+      "name": "interior",
+      "role": "tower",
+      "triangles": 196,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        14.0,
+        14.0,
+        33.4
+      ]
+    },
+    {
+      "name": "ladder",
+      "role": "tower",
+      "triangles": 672,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        2.6,
+        0.63,
+        38.3
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-watchtower-shell-collision.glb",
+    "proxies": [
+      {
+        "name": "COL floor",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall left",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall right",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front left",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front right",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL lintel front",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL nocontainer_ladder",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "one floor box, four wall sides (front in two pieces) named wall ..., lintel over the door, 'nocontainer_ladder' marker (CanCollide and CanQuery false); the climbable 2 x 2 TrussPart sits half sunk into the back wall (tools/studio/crown_tower_data.luau, ladders); facing stones, footing, door frame, window and banner never collide"
+  },
+  "materials": [
+    "Crown | flat colour",
+    "Crown | glow amber_Neon"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-watchtower-shell.blend",
+  "generator": "tools/gen/crown_tower.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Plan and collision data: docs/CROWN-KIT.md, tools/studio/crown_tower_data.luau.",
+  "colour": {
+    "method": "flat palette colour per face cell name in tools/gen/crown_kit_geo.py (PAL); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [
+      "window"
+    ],
+    "palette": [
+      "banner blue",
+      "floor",
+      "gold",
+      "gold dark",
+      "iron",
+      "oak",
+      "oak dark",
+      "sky",
+      "stone",
+      "stone dark",
+      "stone light"
+    ],
+    "studioStatus": "not uploaded; vertex colours were confirmed in Studio for the sibling townhouse kit only (MeshPart.Color must be white)"
+  },
+  "exportVertexColor": true,
+  "group": "tower",
+  "collisionData": "tools/studio/crown_tower_data.luau (generated by tools/gen/crown_tower_layout.py): named boxes with flags, the 2 x 2 TrussPart ladder, door collider and leaf hinge",
+  "doorway": {
+    "widthStuds": 9.0,
+    "clearHeightStuds": 12.2,
+    "r15Clearance": "8 x 11 studs required"
+  },
+  "climb": {
+    "trussPart": {
+      "size": [
+        2,
+        2,
+        34.9
+      ],
+      "centre": [
+        0.0,
+        7.0
+      ],
+      "note": "half sunk into the back wall, floor to 0.5 above the deck (visual ladder is taller)"
+    },
+    "status": "walk-tested in Studio 2026-12-27 (Vier Reiche draft v114, not published); NPCs cannot reach the platform"
+  }
+}

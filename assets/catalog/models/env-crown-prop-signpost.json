@@ -1,0 +1,32 @@
+{
+  "id": "env-crown-prop-signpost",
+  "summary": "Crown signpost: thick square post with a rounded top, an upper arrow board pointing sideways and a shorter lower board with rounded ends, both in light warm wood with iron nail heads.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "outdoor",
+    "prop",
+    "sign",
+    "signpost",
+    "street",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat or soft ground at a crossroads, village entrance or square",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-crown-prop-street-lantern",
+      "env-crown-prop-notice-board"
+    ],
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-signpost.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-28 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened. Differs from the sheet: flat shading with chamfers, no wood grain, the post top is a chamfered point instead of a soft round cap, nail heads are blue-grey squares, only the front boards carry nails. Decoration only."
+}

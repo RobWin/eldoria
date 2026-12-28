@@ -29,14 +29,26 @@
     {
       "type": "Model",
       "id": "123326976255521",
-      "state": "current",
+      "state": "superseded",
       "name": "roster_dwarf_v2 (eight kit presets, test place only)"
     },
     {
       "type": "Model",
       "id": "118775841628654",
-      "state": "current",
+      "state": "superseded",
       "name": "kit_dwarf (138 modular parts, Dwarf player look; not Studio verified in the game)"
+    },
+    {
+      "type": "Model",
+      "id": "88036136419175",
+      "state": "current",
+      "name": "roster_dwarf (long hands, 2026-12-26, Approved; not Studio verified)"
+    },
+    {
+      "type": "Model",
+      "id": "74918127671778",
+      "state": "current",
+      "name": "kit_dwarf (138 modular parts) (long hands, 2026-12-26, Approved; not Studio verified)"
     }
   ]
 }

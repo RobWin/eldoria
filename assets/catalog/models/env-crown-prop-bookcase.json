@@ -1,0 +1,30 @@
+{
+  "id": "env-crown-prop-bookcase",
+  "summary": "Crown bookcase: tall open warm-wood bookcase with a thick top board, light front posts, darker side panels, a front base plank, three rows divided by shelf boards with short dividers, a dark back and rows of coloured books.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "bookcase",
+    "books",
+    "crown",
+    "furniture",
+    "interior",
+    "prop",
+    "storage",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors against a wall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-crown-prop-table",
+      "env-crown-prop-chair"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-bookcase.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-27 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened. Differs from the sheet: flat shading with chamfers instead of painted soft shapes and no wood grain; the books are plain boxes without spines or lettering, the front posts and the top board are chunkier than drawn, and the book arrangement is simplified."
+}

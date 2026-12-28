@@ -137,7 +137,8 @@ local cases: { Case } = {
 		name = "shield rows: real canBlock items without damage, outside the 52 weapon rows; durability grows with rarity",
 		run = function(s)
 			eq(#s.weaponDefs.rows, 52, "weapon rows")
-			check(#s.shieldDefs.rows >= 1 and s.shieldDefs.byId[SHIELD], "WoodenShield")
+			eq(#s.shieldDefs.rows, 5, "shield rows")
+			check(s.shieldDefs.byId[SHIELD], "WoodenShield")
 			for _, row in ipairs(s.shieldDefs.rows) do
 				local def = s.items.Get(row.id)
 				check(def and def.canBlock and def.equipSlot == "offhand", row.id .. " is a shield item")

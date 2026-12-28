@@ -56,6 +56,8 @@
 	Energy, rate limit and guard break apply; BlockIntent then also carries the guard direction and may repeat while held.
 	A guard belongs to one worn piece: any other piece lowers it. The sword guard publishes the CHARACTER attribute
 	EldoriaGuardDir instead of EldoriaBlocking. Nothing installed = shield block only.
+	A shield still stops every direction. Its direction (same throttle and latch) is only shown: the CHARACTER attribute
+	EldoriaBlockDir while the shield is up, nil without the prototype.
 ]]
 
 local Players = game:GetService("Players")
@@ -86,6 +88,7 @@ local DODGE_DURATION_ATTRIBUTE = "EldoriaDodgeDuration" -- character attribute: 
 local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil" -- character attribute: server time attacks are refused until
 local BLOCKING_ATTRIBUTE = "EldoriaBlocking" -- character attribute: the shield is up
 local GUARD_DIRECTION_ATTRIBUTE = "EldoriaGuardDir" -- character attribute: direction of a raised sword guard, else nil
+local BLOCK_DIRECTION_ATTRIBUTE = "EldoriaBlockDir" -- character attribute: direction of a raised shield, display only
 local ACTION_SPEED_FLOOR = 0.35 -- roll recovery and blocking never slow below this factor (MovementModifiers floorMult)
 
 local started = false
@@ -184,6 +187,14 @@ local function publishGuardDirection(state: State, direction: string?)
 	end
 end
 
+-- The only EldoriaBlockDir writer.
+local function publishBlockDirection(state: State, direction: string?)
+	local character = state.character
+	if character and character:GetAttribute(BLOCK_DIRECTION_ATTRIBUTE) ~= direction then
+		character:SetAttribute(BLOCK_DIRECTION_ATTRIBUTE, direction)
+	end
+end
+
 -- The only EldoriaBlocking writer.
 local function publishBlocking(state: State, blocking: boolean)
 	local character = state.character
@@ -246,6 +257,7 @@ local function setupCharacter(player: Player, character: Model)
 	state.guard, state.guardKind, state.guardKey = nil, nil, nil
 	publishBlocking(state, false)
 	publishGuardDirection(state, nil)
+	publishBlockDirection(state, nil)
 	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
 	if not humanoid or not humanoid:IsA("Humanoid") then
 		return
@@ -387,6 +399,19 @@ local function lowerBlock(state: State)
 	state.guardKind, state.guardKey = nil, nil
 	publishBlocking(state, false)
 	publishGuardDirection(state, nil)
+	publishBlockDirection(state, nil)
+end
+
+-- Publishes the direction of the raised guard: it guards with a sword and is only shown with a shield.
+local function publishDirection(state: State)
+	local direction = if BlockProvider.directionalRules() ~= nil and state.guard
+		then state.guard.direction
+		else nil
+	if state.guardKind == "sword" then
+		publishGuardDirection(state, direction)
+	elseif state.guardKind == "shield" then
+		publishBlockDirection(state, direction)
+	end
 end
 
 -- What an alive, loaded player can block with now: "shield" or "sword" (prototype only) and the key of the worn piece;
@@ -424,10 +449,11 @@ local function updateBlock(player: Player, state: State, now: number)
 	if isBlocking(state) then
 		local kind, key = usableGuard(player, state)
 		if kind ~= nil and key == state.guardKey then
-			if kind == "sword" then
-				BlockProvider.directionalRules().settle(state.guard, now)
-				publishGuardDirection(state, state.guard.direction)
+			local directional = BlockProvider.directionalRules()
+			if directional ~= nil and state.guard ~= nil then
+				directional.settle(state.guard, now)
 			end
+			publishDirection(state)
 			return
 		end
 		lowerBlock(state)
@@ -451,14 +477,15 @@ local function updateBlock(player: Player, state: State, now: number)
 	elseif energyOf(player) >= blockCfg.minRaiseEnergy then -- else the held request waits
 		rules.raise(state.block, now, blockCfg)
 		state.guardKind, state.guardKey = kind, key
-		if kind == "sword" then
-			local directional = BlockProvider.directionalRules()
+		local directional = BlockProvider.directionalRules()
+		if directional ~= nil then
 			local guard = state.guard or directional.newState()
 			state.guard = guard
 			-- The latched direction, not the current one: raising with the current one would clear the latch.
 			directional.raise(guard, now, guard.pending or guard.direction)
-			publishGuardDirection(state, guard.direction)
-		else
+		end
+		publishDirection(state)
+		if kind == "shield" then
 			publishBlocking(state, true)
 		end
 		if blockListener then
@@ -659,8 +686,8 @@ function Movement.start(_options: { [string]: any }?)
 		if state.blockRequested ~= wantsToBlock then
 			state.blockRequested = wantsToBlock
 			updateBlock(player, state, now)
-		elseif state.guardKind == "sword" then
-			publishGuardDirection(state, state.guard.direction)
+		else
+			publishDirection(state)
 		end
 	end)
 

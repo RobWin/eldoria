@@ -95,7 +95,7 @@ local cases: { Case } = {
 					seenSlots[def.equipSlot] = true
 				end
 			end
-			check(n == 9, "nine armor items, got " .. n)
+			check(n == 13, "thirteen armor items, got " .. n)
 			check(count(seenSlots) == 8, "all eight categories covered")
 			local fp = s.catalog.FootprintDefaults
 			local function dims(id: string): string

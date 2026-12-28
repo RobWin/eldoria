@@ -14,6 +14,8 @@
 -- Handle +Y and the width along Handle X. These mesh axes are inferred from the Grip and size, NOT verified in Studio.
 -- MeleePoseData's RightHand keys are compensated for these pitches (see docs/MELEE-ANIMATION.md).
 
+local RaceSwordPoses = require(script.Parent.RaceSwordPoses)
+
 export type Grip = { gripPitchDeg: number, gripPosX: number, gripPosY: number, gripPosZ: number }
 export type ItemGrip = {
 	gripPitchDeg: number,
@@ -106,6 +108,25 @@ end
 function WeaponGrips.enemyLook(weaponType: any, itemId: any): NpcLook?
 	local short = weaponType == "dagger" or (type(itemId) == "string" and ENEMY_SHORT_ITEMS[itemId] == true)
 	return if short then table.clone(ENEMY_SHORT) else nil
+end
+
+-- Hold of a race for its one-handed swords (players only, RaceToolGrip): turnDeg on top of the item's own pitch, and
+-- gripPosZ when given, also over the one of a code mesh. The Orc's sword poses (OrcSwordPoses) are made for it.
+export type RaceLook = { gripPitchDeg: number, turnDeg: number, gripPosZ: number? }
+
+-- nil = keep the grip. Ask only for one-handed swords. The data is the grip of the race's RaceSwordPoses entry.
+function WeaponGrips.raceOverride(raceId: any, itemId: any): RaceLook?
+	local entry = RaceSwordPoses.get(raceId)
+	local grip = if entry then entry.grip else nil
+	if not grip then -- no entry, or a race that keeps the shared grip (the Human)
+		return nil
+	end
+	local pitch = grip.gripPitchDeg
+	return {
+		gripPitchDeg = pitch,
+		turnDeg = pitch - WeaponGrips.getForItem("sword", itemId).gripPitchDeg,
+		gripPosZ = if type(itemId) == "string" then grip.gripPosZByItem[itemId] else nil,
+	}
 end
 
 -- Item ids whose Studio-authored template may get its Grip rotation replaced.

@@ -40,7 +40,7 @@ end
 
 local function objectiveText(obj: any, have: number): string
 	local target = if obj.target ~= "" then itemName(obj.target) else "any"
-	local verb = ({ gather = "Gather", craft = "Craft", kill = "Slay", use = "Use" })[obj.type] or obj.type
+	local verb = ({ gather = "Gather", craft = "Craft", kill = "Slay", use = "Use", build = "Build" })[obj.type] or obj.type
 	return `{verb} {target} — {math.min(have, obj.count)}/{obj.count}`
 end
 

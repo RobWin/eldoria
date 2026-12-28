@@ -27,6 +27,34 @@ ShieldDefs.rows = {
 		baseValue = 20,
 		statsStatus = "placeholder-playtest-pending",
 	},
+	{
+		id = "ShieldHumanHeater",
+		weaponType = "shield",
+		baseDurability = 100,
+		baseValue = 20,
+		statsStatus = "placeholder-playtest-pending",
+	},
+	{
+		id = "ShieldElfLeaf",
+		weaponType = "shield",
+		baseDurability = 100,
+		baseValue = 20,
+		statsStatus = "placeholder-playtest-pending",
+	},
+	{
+		id = "ShieldDwarfIronbound",
+		weaponType = "shield",
+		baseDurability = 100,
+		baseValue = 20,
+		statsStatus = "placeholder-playtest-pending",
+	},
+	{
+		id = "ShieldOrcScrapwood",
+		weaponType = "shield",
+		baseDurability = 100,
+		baseValue = 20,
+		statsStatus = "placeholder-playtest-pending",
+	},
 } :: { Row }
 
 ShieldDefs.byId = {} :: { [string]: Row }

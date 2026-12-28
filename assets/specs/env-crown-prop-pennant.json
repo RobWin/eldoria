@@ -1,0 +1,127 @@
+{
+  "id": "env-crown-prop-pennant",
+  "category": "environment",
+  "description": "Crown pennant: warm-wood pole with a flared foot, collars and a ball finial carrying a blue pointed pennant with a gold rim and a small golden lion head, pointing to the right.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
+  "dimensions": [
+    6.45,
+    0.975,
+    6.98
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "foot of the pole on the floor (x = y = 0, z = 0 is the lowest point); the pennant points to +X, so the pivot is off the middle of the bounding box on purpose; front = -Y in Blender (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF): cloth side with the golden lion head; the pole stands at the left (-X) and the pennant tip points to +X; static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "pennant-pole",
+      "role": "prop",
+      "triangles": 476,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        1.0,
+        0.97,
+        6.98
+      ]
+    },
+    {
+      "name": "pennant-cloth",
+      "role": "prop",
+      "triangles": 213,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        5.65,
+        0.32,
+        3.0
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-prop-pennant-collision.glb",
+    "proxies": [
+      {
+        "name": "COL pole",
+        "module": "pennant-pole",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flag",
+        "module": "pennant-pole",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "two Box proxies: pole (1.0 x 1.0 x 7.0) and flag (5.7 x 0.3 x 2.9); the pivot is the pole foot, so the flag is off centre (+X) on purpose"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-prop-pennant.blend",
+  "generator": "tools/gen/crown_props.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - built, not uploaded, not placed; no approval of the design is recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.",
+  "subcategory": "prop",
+  "realm": "human",
+  "targetSizeStuds": [
+    6.45,
+    0.98,
+    6.98
+  ],
+  "colour": {
+    "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "cp banner blue",
+      "cp gold",
+      "cp gold bright",
+      "cp wood",
+      "cp wood dark",
+      "cp wood deep",
+      "cp wood light"
+    ],
+    "studioStatus": "built, not uploaded, not placed; never opened in Studio (import colour and collision proxies untested)"
+  },
+  "exportVertexColor": true,
+  "group": "props",
+  "reviewStatus": "built, not uploaded, not placed; renders reviewed 2026-12-28: the orchestrating session opened the front, side and compare renders of the current model; the stall rework agent (same day) opened the rear and three-quarter renders; no defect found, the rear is the plain gold back of the cloth (docs/CROWN-PROPS.md)"
+}

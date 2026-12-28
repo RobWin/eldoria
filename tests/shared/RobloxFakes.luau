@@ -459,6 +459,24 @@ function RobloxFakes.newEnvironment(
 		return RobloxFakes.newSignal()
 	end
 	local serverStorage = withAttributes({ ClassName = "ServerStorage", Name = "ServerStorage" })
+	-- Instance.new for bridges only: plain tables, found in ServerStorage by name once their Parent is set.
+	local created: { any } = {}
+	function serverStorage.FindFirstChild(self: any, name: string): any
+		for _, inst in ipairs(created) do
+			if inst.Parent == self and inst.Name == name then
+				return inst
+			end
+		end
+		return nil
+	end
+	local instance = {
+		new = function(className: string): any
+			assert(className == "BindableFunction", "fake Instance.new knows no " .. className)
+			local inst: any = { ClassName = className, Name = className }
+			table.insert(created, inst)
+			return inst
+		end,
+	}
 	local services: { [string]: any } = {
 		Players = players,
 		RunService = runService,
@@ -466,6 +484,11 @@ function RobloxFakes.newEnvironment(
 		ReplicatedStorage = replicatedStorage,
 		CollectionService = collectionService,
 		ServerStorage = serverStorage,
+		HttpService = {
+			GenerateGUID = function(): string
+				return "00000000-1111-2222-3333-444444444444"
+			end,
+		},
 	}
 	local game: any = {}
 	function game.GetService(_self: any, name: string): any
@@ -490,6 +513,7 @@ function RobloxFakes.newEnvironment(
 		game = game,
 		workspace = workspace,
 		Enum = RobloxFakes.Enum,
+		Instance = instance,
 		task = task,
 		typeof = function(value: any): string
 			if RobloxFakes.isInstance(value) then

@@ -38,6 +38,7 @@ Read docs/GAME-ARCHITECTURE-PATTERNS.md and the relevant ADRs (0004–0015) befo
 
 - Run `stylua --check src tests scripts`, `selene src tests/shared tests/engine`, `lune run scripts/compile-source.luau`, `luau-lsp analyze --platform=standard tests/shared` and `lune run tests/run.luau`. Extend tests with each behavior change.
 - Run `rojo build default.project.json --output builds/code-snapshot.rbxl` and `lune run scripts/validate-source-inventory.luau`.
+- Run `py -I tools/anim/tests/run.py` (CI: `python3 -I`; mise task `test:anim`) for the animation pipeline; it fails if too few cache-free tests ran. See docs/ANIMATION-PIPELINE.md.
 - Build `rojo build tests.project.json --output builds/engine-tests.rbxl` and run the native tests in a disposable Studio place for relevant changes; record limitations. Never claim an artifact build is execution. Read docs/TEST-STRATEGY.md.
 - Never test against production player data and never publish a production place automatically.
 - Do not claim the game is fully tested based only on static checks.

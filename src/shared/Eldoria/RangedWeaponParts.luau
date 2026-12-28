@@ -126,4 +126,21 @@ function RangedWeaponParts.get(weaponType: any): { Part }?
 	return if type(weaponType) == "string" then RangedWeaponParts.byType[weaponType] else nil
 end
 
+-- Handle and String of a bow with a mesh: the prototype parts with the string at stringZ, stringLength long. The mesh
+-- replaces the limbs (EldoriaServer.buildMeshBow).
+function RangedWeaponParts.forMeshBow(stringZ: number, stringLength: number): { Part }
+	local parts = {}
+	for _, spec in ipairs(RangedWeaponParts.byType.bow) do
+		if spec.name == "Handle" then
+			table.insert(parts, spec)
+		elseif spec.name == "String" then
+			local rest = table.clone(spec)
+			rest.size = { x = spec.size.x, y = stringLength, z = spec.size.z }
+			rest.position = { x = spec.position.x, y = spec.position.y, z = stringZ }
+			table.insert(parts, rest)
+		end
+	end
+	return parts
+end
+
 return RangedWeaponParts

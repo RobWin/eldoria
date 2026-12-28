@@ -1,8 +1,9 @@
 --[[
 	Eldoria - Settlement chest (server wiring, issue #2). SESSION-ONLY test slice: nothing is saved.
 	All rules live in ReplicatedStorage.Eldoria.SettlementSession; this script supplies the world
-	reads, the chest with its ProximityPrompt and the remotes. Items leave the inventory through the
-	SurvivorCore port and return through the one world grant bridge (ServerStorage.EldoriaGrantItem).
+	reads, the chest with its ProximityPrompt and the remotes. What lies in the chest are entries of the item
+	ledger (ADR 0027 slice 4a), reached through the SurvivorCore port; a withdrawal runs through the one world grant
+	bridge (ServerStorage.EldoriaGrantItem), which tells telemetry and the client.
 	See docs/evaluation/SETTLEMENT-PLAYTEST.md.
 ]]
 
@@ -173,24 +174,33 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 	changed = function(player, stage, plot)
 		builder.changed(player, stage, plot) -- direct and non-yielding; it pcalls and warns its own errors
 		hideoutChanged:Fire(player, stage, plot)
+		-- State based quest objective (build a campfire): emitted for every announced stage of campfire or
+		-- higher, also an import; nothing is remembered here. Below campfire the port emits nothing.
+		Port.buildStage(player, stage)
 	end,
 	-- Live tuning (epic #1): capacity of a NEW section, from the GLOBAL snapshot. setStage later sets W*H.
 	stashCapacity = function()
 		return LiveConfig.getGlobal(Tuning.KEYS.STASH_CAPACITY)
 	end,
 	projection = Port.projection,
-	-- The weapon records move with the units (Port.stashRemove / Port.stashGrant).
-	remove = Port.stashRemove,
-	grant = function(player, itemId, count)
-		if not grantBridge then
-			return false, "unavailable"
-		end
-		return Port.stashGrant(player, itemId, count, function()
-			return WorldGrantRules.normalize(
-				pcall(grantBridge.Invoke, grantBridge, player, itemId, count, "stash")
-			)
-		end)
-	end,
+	pay = Port.stashPay,
+	stash = {
+		entries = Port.stashEntries,
+		-- The weapon records move with the units (inside Port.stashDeposit, and Port.stashGrant).
+		deposit = Port.stashDeposit,
+		withdraw = function(player, itemId, count, change)
+			if not grantBridge then
+				return false, "unavailable"
+			end
+			return Port.stashGrant(player, itemId, count, function()
+				return WorldGrantRules.normalize(
+					pcall(grantBridge.Invoke, grantBridge, player, itemId, count, "stash", change)
+				)
+			end)
+		end,
+		import = Port.stashImport,
+		clear = Port.stashClear,
+	},
 	-- Only items with a rolled record, so that moving other stacks does not redraw the panel.
 	stackIds = function(player)
 		local ids = Port.stackIds(player)
@@ -203,7 +213,7 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 	end,
 	order = Port.addOrder,
 	worn = Port.wornItems,
-	detachWorn = Port.detachWorn,
+	detachWorn = Port.stashWorn,
 	equipArrived = Port.equipArrived,
 	exportWeapons = Port.exportWeapons,
 	importWeapons = Port.importWeapons,
@@ -262,6 +272,14 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 
 -- Recipes with a workbenchLevel. Without this (a realm, or an early stop of this script) they stay refused.
 Port.setWorkbenchLevel(session.workbenchLevel)
+-- The stage a quest with a build objective reads when it starts (a realm never gets here, so it never emits).
+Port.setBuildStage(session.stage)
+
+-- Studio-only test save of the hub (ADR 0028); no other place hands the session out.
+local StudioTestSave = require(script.Parent.StudioTestSave)
+if StudioTestSave.isActive(RunService:IsStudio(), placeBoot.role) then
+	StudioTestSave.provide({ session = session })
+end
 
 -- [player] = { view = last state sent, queued }; created only by the prompt.
 local watched = {}

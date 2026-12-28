@@ -269,7 +269,18 @@ local cases: { Case } = {
 			eq(rules.refusal(noAim), "bad_aim", "nil aim")
 			eq(rules.refusal(good(s, { lockUntil = 99 })), nil, "an old lock")
 			eq(rules.refusal(good(s, { aim = V.new(0, 3, -129) })), nil, "inside the slack")
-			assert(s.items[rules.ITEM_ID].weaponType == "staff", "the staff exists")
+			local staffs = 0
+			for id, item in pairs(s.items) do
+				local staff = item.weaponType == "staff"
+				eq(rules.isStaff(id), staff, id)
+				if staff then
+					staffs += 1
+					eq(rules.refusal(good(s, { itemId = id })), nil, id .. " casts")
+				end
+			end
+			eq(staffs, 3, "staffs")
+			eq(rules.isStaff(nil), false, "no item")
+			assert(table.isfrozen(rules.STAFFS), "frozen")
 		end,
 	},
 	{

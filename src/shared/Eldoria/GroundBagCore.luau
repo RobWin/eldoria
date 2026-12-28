@@ -11,13 +11,13 @@ local GroundBagCore = {}
 
 GroundBagCore.MAX_BAGS = 40
 GroundBagCore.MAX_ENTRIES = 64
-GroundBagCore.TTL_DEATH = 300
+GroundBagCore.TTL_DEATH = 600 -- assumption of the orchestrator (2026-12-25), not an owner decision
 GroundBagCore.TTL_DROP = 120
 GroundBagCore.TTL_SPILL = 120
 GroundBagCore.TTL_THROWN = 300 -- a thrown spear (owner decision: it must not be lost)
--- Owner-only window of a DEATH bag (owner decision 2026-12-23, "Erst nur ich"): from creation only
+-- Owner-only window of a DEATH bag (owner decision 2026-12-23, "Erst nur ich"; 120 s -> 300 s by owner decision 2026-12-25): from creation only
 -- the fallen player may loot it, then anyone. Must stay shorter than TTL_DEATH.
-GroundBagCore.OWNER_ONLY_SECONDS = 120
+GroundBagCore.OWNER_ONLY_SECONDS = 300
 
 type Basket = { [string]: number }
 

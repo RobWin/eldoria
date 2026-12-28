@@ -31,6 +31,18 @@
       "id": "118555624790828",
       "state": "superseded",
       "name": "hero_orc_v1 (draft, sRGB vertex colours, kit-slice preset, 28952 tris; old proportions)"
+    },
+    {
+      "type": "Model",
+      "id": "109647793131260",
+      "state": "superseded",
+      "name": "roster_orc (eight presets, short hands)"
+    },
+    {
+      "type": "Model",
+      "id": "79877553203088",
+      "state": "current",
+      "name": "roster_orc (long hands, 2026-12-26, Approved; not Studio verified)"
     }
   ]
 }
