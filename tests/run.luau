@@ -3735,6 +3735,7 @@ end
 
 -- Figure enemies: roster templates on Lune's Roblox Instances with a fake loader, and the data of the three types.
 local rosterManifest = loadPure("src/server/RosterManifest.luau", "RosterManifest")
+local banditFigures = loadPure("src/server/BanditFigureManifest.luau", "BanditFigureManifest")
 local figureSubject = {
 	load = function(): any
 		return luau.load(fs.readFile("src/server/FigureLibrary.luau"), {
@@ -3748,6 +3749,7 @@ local figureSubject = {
 				script = {
 					Parent = {
 						RosterManifest = rosterManifest,
+						BanditFigureManifest = banditFigures,
 						KitManifest = kitManifest,
 						KitManifestHumanM = humanKits.human_m.manifest,
 						KitManifestHumanF = humanKits.human_f.manifest,
@@ -3759,6 +3761,7 @@ local figureSubject = {
 				require = function(module: any): any
 					assert(
 						module == rosterManifest
+							or module == banditFigures
 							or module == kitManifest
 							or module == humanKits.human_m.manifest
 							or module == humanKits.human_f.manifest
@@ -3774,6 +3777,7 @@ local figureSubject = {
 		})()
 	end,
 	manifest = rosterManifest,
+	banditFigures = banditFigures,
 	kitManifest = kitManifest,
 	banditManifest = banditManifest,
 	robeliorBase = robeliorBase,

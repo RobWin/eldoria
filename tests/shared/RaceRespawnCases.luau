@@ -163,7 +163,7 @@ local function figureFakes(s: any, world: any, config: any): (any, any)
 	function library.librarySettled(): boolean
 		return settled
 	end
-	function library.awaitSettled()
+	function library.awaitLibrarySettled()
 		while not settled do
 			table.insert(waiting, coroutine.running())
 			coroutine.yield()
