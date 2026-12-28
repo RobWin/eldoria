@@ -4,7 +4,7 @@
 dark red cloth with a pale skull emblem, layered fire and lava. Built from code, no texture: the colour is the vertex attribute `Col` (exported as COLOR_0).
 The style follows two private design sheets of the owner; nothing of them is copied, traced or stored in the repository.
 
-**Status (2026-12-28): 59 of the 95 modules uploaded (ids in assets/catalog/roblox-model-ids-toyorc.md), loaded and placed in a local test place. The other modules are built and rendered only. Not walk-tested, not in any published place. No owner approval of the design is recorded.**
+**Status (2026-12-28): all 95 modules uploaded (ids in assets/catalog/roblox-model-ids-toyorc.md), loaded and placed in a local test place. Not walk-tested, not in any published place. No owner approval of the design is recorded.**
 In Studio the imported visuals need an extra yaw of 180 degrees, Anchored, CanCollide false and a white MeshPart Color.
 The kit is meant to replace the look of the trim-textured `env-ashlands-*` and `env-surprise-orc-*` models later (table "Old models and their replacements"); old files, uploads and game code are untouched.
 
@@ -303,6 +303,6 @@ Known limits:
 - The skulls are built from more, smaller blocks than the smooth sheet skull. War props (wagon, catapult, debris), skeleton, spike barriers and lava pieces have no direct model on the sheets; they follow the style only.
 - `palisade-end` is one-handed: turned by 180 degrees for the other end it shows its rail side to the front.
 - Rear sides of gate and towers are plainer than the front.
-- Studio check of the 59 uploaded modules covers load, bounding box, facing and screenshots; walking and lava damage are untested. The sample scene has no terrain under it.
+- Studio check of the 95 uploaded modules covers load, bounding box, facing and screenshots; walking and lava damage are untested. The sample scene has no terrain under it.
 - Second round: the sheets show no spire, ram, cage, altar, cave or giant skull; the design crops named in the catalogue only give material and style. The rear of the cave and the sides of the giant skull are plain.
 - `iron-gate` and `spiked-tower` are heavy for single props (see the table); there are no LODs.

@@ -16,7 +16,13 @@
     "spire",
     "toy"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "109354876577546",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat rock or ash ground; the three spire modules stand on one another",
     "maxSlopeDeg": 8,
@@ -29,5 +35,5 @@
       "env-toyorc-spire-shaft"
     ]
   },
-  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-spire-crown.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-ashlands-obsidian-spire (drop-in); pivot = old position + (24.7, 23.7) in the Blender frame of the old model. Old files and uploads stay untouched."
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-spire-crown.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-ashlands-obsidian-spire (drop-in); pivot = old position + (24.7, 23.7) in the Blender frame of the old model. Old files and uploads stay untouched."
 }
