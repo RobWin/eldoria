@@ -1,0 +1,26 @@
+{
+  "id": "lowpoly-elf-v1",
+  "summary": null,
+  "category": "character-body",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "concept",
+    "low-poly",
+    "faceted",
+    "male",
+    "r15",
+    "woodland",
+    "leaves",
+    "cloak",
+    "bow"
+  ],
+  "ids": [],
+  "usage": {
+    "characters": [
+      "Selectable elf look (concept)"
+    ]
+  },
+  "notes": "Own work, procedural (tools/gen/characters/lowpoly_build.py --race elf); no third-party mesh or texture. Two owner-supplied pictures were looked at for style only, rights unclear, not in the repository. Collision: none defined (visual parts only). Front -Y in Blender, each part's origin is the R15 part centre; the weapon is a separate mesh. Generator QA (triangles, closed solids, outward normals) and assets prepare ran. Front, side, rear, three-quarter and bent-pose renders reviewed by the building agent (Claude) on 2026-12-26, no human review. Not exported to Roblox, not uploaded, not imported into Studio, not placed, not walk-tested."
+}
