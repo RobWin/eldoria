@@ -1,0 +1,41 @@
+{
+  "id": "env-toy-holly-b",
+  "summary": "Toy holly B: lower rounder holly with lighter variegated leaf blocks, pointed spikes and eighteen red berries, about 6.7 x 6.9 studs and 5.4 tall.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "shrub",
+    "bush",
+    "holly",
+    "red",
+    "berries",
+    "spiky",
+    "blocky",
+    "human"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "115352364684263",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "grass, forest edge, village gardens",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-holly-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        3
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 115352364684263, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): mesh CanCollide false; invisible collider Part about the mesh footprint and height from the spec dimensions."
+}

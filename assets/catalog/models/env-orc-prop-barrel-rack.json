@@ -1,0 +1,32 @@
+{
+  "id": "env-orc-prop-barrel-rack",
+  "summary": "Orc barrel rack: two-tier timber rack of six iron-footed posts with a beam under every barrel, rails, top rails and side diagonals, holding four banded stave barrels that lie with their plank heads to the front.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "barrel",
+    "container",
+    "interior",
+    "loot",
+    "orc",
+    "prop",
+    "rack",
+    "search-only",
+    "searchable",
+    "storage",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors against a wall (store room, cellar, hall)",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2.5,
+    "goesWith": [
+      "env-orc-prop-barrel",
+      "env-orc-prop-supply-shelf"
+    ]
+  },
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-orc-prop-barrel-rack.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Loot container, search-only (no moving part). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+}

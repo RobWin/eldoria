@@ -180,11 +180,11 @@ Walk-tested in a local test place only.
 ## Race roster for the disposable test place (2026-12-24, all Approved)
 
 Supersedes the four single hero uploads above. Scripts: `tools/roblox/test-roster/`.
-In the game since the figure enemies: `src/server/FigureLibrary.luau` loads roster_orc, roster_dwarf, roster_elf_m and
-roster_elf_f at server start (sizes from `src/server/RosterManifest.luau`). `InsertService:LoadAsset` was verified in Studio
-only; a published place and the runtime rigs are not verified.
-The elf and orc assets are also the player figures of those races (`CharacterKitWear`, loaded in every place, also the
-hub); Dwarf and Human players wear the modular parts below. Studio UNVERIFIED for players.
+In the game only roster_elf_f is still loaded: `src/server/FigureLibrary.luau` loads it at server start (sizes from
+`src/server/RosterManifest.luau`) as the eight female figures that Elf players can choose; no enemy wears them.
+roster_orc, roster_dwarf and roster_elf_m are replaced by the Robelior figures ("Robelior ready-made figures" below); their
+uploads and manifest entries stay. `InsertService:LoadAsset` was verified in Studio only; a published place and the
+runtime rigs are not verified. Studio UNVERIFIED for players.
 
 | Upload | Asset id |
 |---|---|
@@ -200,7 +200,7 @@ hub); Dwarf and Human players wear the modular parts below. Studio UNVERIFIED fo
 | roster_kit_v1.rbxm (scripts, superseded) | 135508611434008 |
 | roster_kit_v2.rbxm (scripts, all 4 races) | 125081306355326 |
 
-Dwarf modular parts (the look choice of Dwarf players, loaded by `FigureLibrary.KITS`; `src/server/KitManifest.luau`):
+Dwarf modular parts (no longer loaded by the game since Dwarf players wear the Robelior dwarf; `src/server/KitManifest.luau` stays):
 
 | Upload | Asset id |
 |---|---|
@@ -479,7 +479,7 @@ moderation are reported by another session and are NOT yet verified here; nothin
 
 ## Robelior ready-made figures, elf, dwarf, orc and six bandits (2026-12-28)
 
-Own work (`tools/gen/characters/export_robelior_race_figure.py`, `export_robelior_bandit_figure.py`; the bandit clothing generators come from commit 290972c2 of branch feat/clothing-kits and are not in this tree). Account uploads by creator user id 12232298137 for Studio tests, type Model; moderation Approved as returned by the Open Cloud upload operation response. Inserted and viewed in Studio on 2026-12-28; The six bandits are wired in code, not walk-tested: every `Bandit` enemy, the Bandit Captain included, wears one of them per spawn (`FigureLibrary.RACES`, `src/server/BanditFigureManifest.luau`). Elf, dwarf and orc are NOT wired into the game and NOT walk-tested. Front, side and rear renders not reviewed for this export; owner acceptance pending (Model Definition of Done still open).
+Own work (`tools/gen/characters/export_robelior_race_figure.py`, `export_robelior_bandit_figure.py`; the bandit clothing generators come from commit 290972c2 of branch feat/clothing-kits and are not in this tree). Account uploads by creator user id 12232298137 for Studio tests, type Model; moderation Approved as returned by the Open Cloud upload operation response. Inserted and viewed in Studio on 2026-12-28; The six bandits are wired in code, not walk-tested: every `Bandit` enemy, the Bandit Captain included, wears one of them per spawn (`FigureLibrary.RACES`, `src/server/BanditFigureManifest.luau`). Elf, dwarf and orc are wired in code, not walk-tested: `ElfRogue`, `DwarfOutlaw` and `OrcRaider` enemies and Elf (male, the default), Dwarf and Orc players wear them (`FigureLibrary.RACES`, `src/server/RobeliorRaceFigureManifest.luau`). Front, side and rear renders not reviewed for this export; owner acceptance pending (Model Definition of Done still open).
 
 | File | Figure | Type | Asset id | Moderation | SHA-256 |
 |---|---|---|---|---|---|
@@ -492,3 +492,19 @@ Own work (`tools/gen/characters/export_robelior_race_figure.py`, `export_robelio
 | `robelior_bandit_d-v1-20261228.glb` | Bandit d, one-eyed smuggler | Model | 120217995772565 | Approved | `2c2b91d7ac4c1e6686f174158ea95bb74b37937e9bdc742af4ad070897bef8d9` |
 | `robelior_bandit_e-v1-20261228.glb` | Bandit e, scarred cutthroat | Model | 130698752641485 | Approved | `ed1f435fb9c10a8ced8a1a10789df8e538429a92ceababb4ba4ae60d733328e2` |
 | `robelior_bandit_f-v1-20261228.glb` | Bandit f, old wolf | Model | 109278802390473 | Approved | `b226224fa943ff4ff04c9a586991dfb80b580ccd44090c1c417fc439074f8a35` |
+
+## Enemy models v1 (2026-12-28)
+
+Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation Approved). Exporter: `tools/gen/characters/export_enemy_glb.py` at commit 99e17bc6. No joints or animation yet.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| orc_warrior_common | 101740304507239 | 33cca745b533b77e |
+| orc_warrior_rare | 97349662982492 | 49ffb3d9653a0016 |
+| orc_raider_light | 138826422996702 | ee5b0e23ba6526e2 |
+| skeleton_warrior_common | 71987929023874 | 62a92c83d1176732 |
+| skeleton_warrior_uncommon | 132746075766364 | a0a05fde5f495890 |
+| skeleton_warrior_rare | 130906289356708 | 99a3a47be0db87f9 |
+| skeleton_warrior_legendary | 94095695732453 | 3cb6f9e08e8697ed |
+| minotaur_brute_uncommon | 100216422187464 | f9d1c7042fb1dcb5 |
+| cave_troll_common | 72747322969387 | 39becd3e44affd30 |

@@ -11,6 +11,9 @@
 	dash      runs this far at a spot fixed when the dash begins, so stepping aside avoids it
 	tell      seconds of standing still before a dash
 	feint     starts a blow, breaks it off, then makes a real one with its own full wind-up
+	directions  where the blow may come from, as the ENEMY sees it (attack directions of DirectionalMeleeRules). Used only
+	          in the Studio-only directional prototype (docs/DIRECTIONAL-MELEE.md). The rows are shared by all enemies:
+	          the chosen direction is passed on with the blow and never written here.
 
 	A combo is a list of moves that may follow a blow, each with its own wind-up and at least MIN_RECOVER seconds after
 	the one before. One turn has at most MAX_BLOWS blows, the first one included, and at most MAX_TURN_DAMAGE as the sum
@@ -31,6 +34,7 @@ export type Move = {
 	dash: number?,
 	tell: number?,
 	feint: number?,
+	directions: { string },
 }
 
 export type Combo = { weight: number, moves: { string } }
@@ -42,10 +46,30 @@ EnemyMoves.MIN_RECOVER = 0.35
 EnemyMoves.MAX_BLOWS = 3
 EnemyMoves.MAX_TURN_DAMAGE = 2.5
 
+local ANY = { "left", "right", "middle" }
+
 EnemyMoves.byId = {
-	strike = { id = "strike", damage = 1, recover = 0.7, from = 0, to = 7 },
-	quick = { id = "quick", windup = 0.3, reach = 1.5, damage = 0.7, recover = 0.45, from = 0, to = 6 },
-	heavy = { id = "heavy", windup = 0.8, reach = 2.5, damage = 1.5, recover = 1, from = 0, to = 7 },
+	strike = { id = "strike", damage = 1, recover = 0.7, from = 0, to = 7, directions = ANY },
+	quick = {
+		id = "quick",
+		windup = 0.3,
+		reach = 1.5,
+		damage = 0.7,
+		recover = 0.45,
+		from = 0,
+		to = 6,
+		directions = ANY,
+	},
+	heavy = {
+		id = "heavy",
+		windup = 0.8,
+		reach = 2.5,
+		damage = 1.5,
+		recover = 1,
+		from = 0,
+		to = 7,
+		directions = ANY,
+	},
 	sweep = {
 		id = "sweep",
 		windup = 0.95,
@@ -55,6 +79,7 @@ EnemyMoves.byId = {
 		from = 0,
 		to = 8,
 		sweep = true,
+		directions = { "left", "right" },
 	},
 	charge = {
 		id = "charge",
@@ -66,6 +91,7 @@ EnemyMoves.byId = {
 		to = 24,
 		tell = 0.5,
 		dash = 26,
+		directions = { "middle" },
 	},
 	feint = {
 		id = "feint",
@@ -76,6 +102,7 @@ EnemyMoves.byId = {
 		from = 0,
 		to = 7,
 		feint = 0.3,
+		directions = ANY,
 	},
 } :: { [string]: Move }
 
@@ -99,6 +126,12 @@ function EnemyMoves.pick(weights: { [string]: number }, distance: number, roll: 
 		end
 	end
 	return nil
+end
+
+-- One of the directions of a move. `roll` is 0..1.
+function EnemyMoves.directionOf(move: Move, roll: number): string
+	local list = move.directions
+	return list[math.min(math.floor(math.clamp(roll, 0, 1) * #list) + 1, #list)]
 end
 
 -- One of the combos by weight. `roll` is 0..1.

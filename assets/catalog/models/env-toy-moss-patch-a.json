@@ -1,0 +1,40 @@
+{
+  "id": "env-toy-moss-patch-a",
+  "summary": "Toy moss patch A: seven overlapping rounded moss mounds in three greens, about 10 x 9 studs and under one stud high.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "moss",
+    "ground-cover",
+    "green",
+    "scatter",
+    "human",
+    "forest"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "91367354310692",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "forest floor, stones, tree roots",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-fern-b",
+      "env-toy-rock-boulder-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 91367354310692, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

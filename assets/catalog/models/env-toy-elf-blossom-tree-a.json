@@ -1,0 +1,42 @@
+{
+  "id": "env-toy-elf-blossom-tree-a",
+  "summary": "Toy elf blossom tree A: cherry-like tree with a round crown of pink-lilac blocks on a slim brown trunk, about 15 studs tall (Natur row of the elf kit sheet).",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "tree",
+    "blossom",
+    "cherry",
+    "pink",
+    "elf",
+    "blocky",
+    "forest"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "125992314847866",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "grass, forest floor, elf settlements",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 10,
+    "goesWith": [
+      "env-toy-elf-flower-a",
+      "env-toy-elf-bush-a",
+      "env-toy-grass-tuft-a"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        2
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_nature_races.py; look and layout in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded 2026-12-28: Roblox asset 125992314847866, moderation Approved; loads in Studio as one mesh at the expected size (scale 1); not placed in a game place by this session. Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision (local test 2026-12-28, unsaved baseplate, 12 R15 rig runs): mesh CanCollide false (mesh made with PreciseConvexDecomposition); invisible anchored collider Part 3.8x12x3.7, offset x0 z+0.1. Walk test with this setting: passed 8, stopped 4."
+}

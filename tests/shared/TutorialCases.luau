@@ -325,6 +325,13 @@ local function newWorld(s: any): any
 		Color3 = R.Color3,
 		ColorSequence = R.ColorSequence,
 		NumberSequence = R.NumberSequence,
+		-- Only what TutorialGuide calls: the fake keeps the two points. It proves WHAT is passed, not how the engine turns the
+		-- Part or where the Top-face canvas points on screen (not verified in Studio).
+		CFrame = {
+			lookAt = function(at: any, towards: any): any
+				return { Position = at, Target = towards }
+			end,
+		},
 	}
 	modules.TutorialGuide = s.load("src/client/TutorialGuide.luau", env)
 
@@ -380,8 +387,8 @@ local function newWorld(s: any): any
 		eq(world.playerGui:FindFirstChild("EldoriaTutorial"), nil, message .. ": arrow")
 		eq(run.RenderStepped:connectionCount(), 0, message .. ": frames")
 		for _, inst in ipairs(world.made) do
-			if inst.Name == "EldoriaTutorialBeam" then
-				check(inst.Destroyed, message .. ": attachment")
+			if inst.Name == "GroundArrow" then
+				check(inst.Destroyed, message .. ": ground arrow")
 			end
 		end
 	end
@@ -396,6 +403,51 @@ local function newWorld(s: any): any
 end
 
 local cases: { Case } = {
+	{
+		name = "tutorial rules: ground arrow only beyond the hint range, on the same ground distance; zero length shows nothing",
+		run = function(s)
+			local r = rulesOf(s)
+			eq(r.hideRange("guard"), r.ATTACK_RANGE, "guard")
+			eq(r.hideRange("chest"), r.CHEST_RANGE, "chest")
+			eq(r.hideRange("exit"), nil, "no pointer")
+			local shown, x, z = r.arrowOffset(30, 0, 16)
+			check(shown and x == r.ARROW_AHEAD and z == 0, "towards +X")
+			shown, x, z = r.arrowOffset(0, -40, 16)
+			check(shown and x == 0 and z == -r.ARROW_AHEAD, "towards -Z")
+			shown, x, z = r.arrowOffset(3, 4, 4)
+			check(
+				shown
+					and math.abs(x - 0.6 * r.ARROW_AHEAD) < 1e-9
+					and math.abs(z - 0.8 * r.ARROW_AHEAD) < 1e-9,
+				"unit"
+			)
+			for _, row in
+				ipairs({ { 16, 0 }, { 0, 10 }, { 0, 0 }, { 0 / 0, 1 }, { math.huge, 0 } } :: { { number } })
+			do
+				local range = if row[1] == 0 and row[2] == 10 then r.CHEST_RANGE else r.ATTACK_RANGE
+				shown, x, z = r.arrowOffset(row[1], row[2], range)
+				check(
+					not shown and x == 0 and z == 0,
+					"hidden at " .. tostring(row[1]) .. "," .. tostring(row[2])
+				)
+			end
+			-- Same boundary as the hints: follow exactly while the arrow shows.
+			for _, row in
+				ipairs({
+					{ "guard", 15.9 },
+					{ "guard", 16 },
+					{ "guard", 16.1 },
+					{ "chest", 10 },
+					{ "chest", 10.1 },
+				} :: { { any } })
+			do
+				local kind, distance = row[1], row[2]
+				local advice = decide(r, { step = kind, distance = distance })
+				local visible = r.arrowOffset(distance, 0, r.hideRange(kind))
+				eq(advice.hint == "follow", visible, kind .. " " .. tostring(distance))
+			end
+		end,
+	},
 	{
 		name = "tutorial rules: one hint per situation; off or without a step nothing at all",
 		run = function(s)
@@ -733,7 +785,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "tutorial client: move, follow, attack with the real keys; beam, highlight and edge arrow for the own guard",
+		name = "tutorial client: move, follow, attack with the real keys; ground arrow, highlight and edge arrow for the own guard",
 		run = function(s)
 			local w = newWorld(s)
 			local V = s.roblox.Vector3
@@ -742,7 +794,7 @@ local cases: { Case } = {
 			w.start()
 			w.clean("no mission")
 			w.step("guard", V.new(30, 3, 0))
-			eq(w.hint(), "WASD: walk, mouse: look around. Follow the orange line.", "move")
+			eq(w.hint(), "WASD: walk, mouse: look around. Follow the small orange arrow.", "move")
 			eq(w.card():FindFirstChild("TutorialSwitch").Text, "Tutorial: On\n[Z]", "key of the layout")
 			check(w.aids() and w.highlighted() == nil, "not streamed in: the position alone")
 			local arrow = w.playerGui:FindFirstChild("EldoriaTutorial")
@@ -762,9 +814,25 @@ local cases: { Case } = {
 			w.advance(0.3)
 			eq(w.highlighted(), guard, "streamed in")
 			eq(#guard:GetChildren(), 1, "the model is not touched")
+			local ground = w.aids():FindFirstChild("GroundArrow")
+			local gui = ground:FindFirstChildOfClass("SurfaceGui")
+			check(gui.Enabled, "far away: the arrow")
+			eq(ground.CFrame.Position.X, 3.5, "a few studs ahead, towards the guard")
+			eq(ground.CFrame.Position.Y, 1.5, "knee height: root 3 - 1.5")
+			eq(ground.CFrame.Position.Z, 0, "on the line to him")
+			eq(ground.CFrame.Target.X, 28, "looks at him")
+			eq(ground.CFrame.Target.Y, 1.5, "at the same height")
+			eq(gui.Face.Name, "Top", "Top face")
+			check(
+				gui.AlwaysOnTop and not ground.CanCollide and not ground.CanQuery and not ground.CanTouch,
+				"inert"
+			)
+			eq(ground.Anchored, true, "anchored")
+			eq(w.aids():FindFirstChild("Beam"), nil, "no beam")
+			eq(w.aids():FindFirstChildOfClass("Attachment"), nil, "no attachment")
 			guard:FindFirstChild("HumanoidRootPart").Position = V.new(15, 3, 0)
 			w.advance(0.01)
-			eq(w.aids():FindFirstChild("Target").Position.X, 15, "the beam follows him")
+			check(not gui.Enabled, "within 16 studs of him: no arrow, the attack hint")
 
 			w.advance(0.3)
 			eq(w.hint(), "Press 1 for your weapon, left-click to attack.", "in range")
@@ -778,11 +846,12 @@ local cases: { Case } = {
 			guard:FindFirstChild("HumanoidRootPart").Position = V.new(40, 3, 0)
 			character:FindFirstChild("HumanoidRootPart").Position = V.new(5, 3, 0)
 			w.advance(0.3)
-			eq(w.hint(), "Follow the orange line.", "walked")
+			eq(w.hint(), "Follow the small orange arrow.", "walked")
+			check(gui.Enabled, "far again: the arrow is back with the follow hint")
 			guard:Destroy()
 			w.advance(0.3)
 			eq(w.highlighted(), nil, "streamed out")
-			eq(w.aids():FindFirstChild("Target").Position.X, 30, "back to the post")
+			eq(ground.CFrame.Target.X, 30, "back to the post")
 		end,
 	},
 	{
@@ -809,7 +878,12 @@ local cases: { Case } = {
 			w.advance(0.3)
 			eq(w.hint(), "Hold E at the chest.", "open")
 			w.advance(20)
-			check(w.aids():FindFirstChild("Beam").Width0 > 0.5, "emphasised after 20 s")
+			local chestGround = w.aids():FindFirstChild("GroundArrow")
+			check(chestGround.Size.X > 3, "emphasised after 20 s: larger")
+			check(
+				not chestGround:FindFirstChildOfClass("SurfaceGui").Enabled,
+				"within 10 studs of the chest: no arrow"
+			)
 
 			w.player:SetAttribute("ExpeditionExtractPoints", "[[15,0,90]]")
 			w.step("exit", nil)
@@ -867,20 +941,16 @@ local cases: { Case } = {
 			w.player:SetAttribute("EldoriaTutorial", true)
 			check(w.aids(), "on again")
 
-			-- Respawn: nothing stays on the old character, the new one gets its own beam.
+			-- Respawn: nothing stays on the old character, the new one gets its own arrow.
 			w.player.CharacterRemoving:Fire(first)
 			eq(w.aids(), nil, "character gone")
 			first:Destroy()
 			w.player.Character = nil
 			w.advance(0.3)
 			eq(w.aids(), nil, "nobody to guide")
-			local second = w.spawn(0, 0)
+			w.spawn(0, 0)
 			w.advance(0.3)
-			eq(
-				w.aids():FindFirstChild("Beam").Attachment0.Parent,
-				second:FindFirstChild("HumanoidRootPart"),
-				"the new character"
-			)
+			eq(w.aids():FindFirstChild("GroundArrow").CFrame.Position.X, 3.5, "the new character")
 
 			w.preferred = "Gamepad"
 			w.input:GetPropertyChangedSignal("PreferredInput"):Fire()

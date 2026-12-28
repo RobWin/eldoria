@@ -1,0 +1,34 @@
+{
+  "id": "env-toy-rock-stepping-a",
+  "summary": "Toy rock stepping stones A: four flat warm-grey stepping stones along a gentle curve, about 12 x 3 x 0.7 studs, walkable.",
+  "category": "rock",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "rock",
+    "stepping-stones",
+    "path",
+    "water",
+    "flat",
+    "human"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "82973277868611",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "stream, pond edge, wet meadow",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-reeds-a",
+      "env-toy-cattails-a"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 82973277868611, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide true (solid, low rocks may be stepped on); use the Box or Hull proxies of the spec if the default collision is too wide."
+}

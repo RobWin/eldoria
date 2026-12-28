@@ -1,0 +1,41 @@
+{
+  "id": "env-toy-elf-glow-moss-a",
+  "summary": "Toy elf glow moss A: eight overlapping teal moss mounds under 0.6 studs high with eleven pale glow-coloured spore cubes on them, about 12 x 10 studs, 0.64 tall.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "moss",
+    "ground-cover",
+    "glow",
+    "teal",
+    "flat",
+    "scatter",
+    "elf"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "75925140392281",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "forest floor, stones, tree roots",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-elf-glow-fern-a",
+      "env-toy-elf-moonbell-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_elf.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 75925140392281, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

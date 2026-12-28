@@ -4,7 +4,7 @@ type: "building-block"
 title: "Race application"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-26"
+updated: "2026-12-28"
 sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
 related: []
 tags: ["building-block","character","current-architecture"]
@@ -25,11 +25,11 @@ SelectRace and character respawn handling apply race stats, prefer approved Huma
 
 It also owns the chosen look per player and race (issue #338, slice 1): hair, face/beard and skin tone from the catalogue in src/shared/Eldoria/LookData.luau, kept by src/server/PlayerLooks.luau. SelectLook is accepted in every place; applyRace draws the stored choice after the outfit, and a change redraws only the look and bumps EldoriaAppearanceRev. Equipment and inventory are not touched. The choice is not persisted (#12), so it is lost when the player leaves the game. The choice for the selected race crosses realm gates in the transit record ([[BB-072-stash-transit-between-places]]): the bridges EldoriaGetLook and EldoriaSetLook read it and take it over, filling only unchosen slots; looks of other races do not travel.
 
-Elf and Orc players wear a roster figure on their own R15 character: src/server/FigureLibrary.luau gives the plan of the chosen preset (else the first loaded one), src/server/CharacterKitWear.luau hides the body parts, gives them the figure's sizes and attachment positions and welds the figure meshes on. The character attribute EldoriaFigure holds the preset id. Without a loaded figure, or if wearing fails, the race look above applies; a figure that loads later replaces it once without touching health or speed. On a figure only the offhand armour is shown, and hair, face and skin choices are stored but not drawn.
+Elf, Dwarf and Orc players wear a ready-made figure on their own R15 character: the Robelior elf man (default), dwarf and orc (src/server/RobeliorRaceFigureManifest.luau) or one of eight roster elf women (src/server/RosterManifest.luau). src/server/FigureLibrary.luau gives the plan of the chosen preset (else the first loaded one), src/server/CharacterKitWear.luau hides the body parts, gives them the figure's sizes and attachment positions and welds the figure meshes on. The character attribute EldoriaFigure holds the preset id. Without a loaded figure, or if wearing fails, the race look above applies; a figure that loads later replaces it once without touching health or speed. On a figure only the offhand armour is shown, and hair, face and skin choices are stored but not drawn.
 
-Dwarf players wear a modular kit instead (uploaded asset 74918127671778) and choose skin, face, headgear or hair, hair colour, beard and outfit separately: src/server/KitRules.luau picks meshes and colours from src/server/KitManifest.luau, src/server/FigureLibrary.luau builds the private mesh library (all meshes or none) and the same src/server/CharacterKitWear.luau wears it (EldoriaFigure = kit_dwarf). While the kit is not loaded the earlier dwarf hair, face and skin choices apply. The choice is session-only (#12) and is UNVERIFIED in Studio. Dwarf enemies still use the roster figures.
+The modular Dwarf kit (uploaded asset 74918127671778, src/server/KitManifest.luau) is no longer loaded; a look that arrives with its options or with an old figure preset falls back to the default figure.
 
-Human players wear a modular kit per body (uploaded assets 92413348831447 man and 71970169358468 woman; src/server/KitManifestHumanM.luau and KitManifestHumanF.luau; EldoriaFigure = kit_human_m or kit_human_f) and choose body, skin, face, hairstyle, hair colour and, as a man, beard. FigureLibrary.RACE_KITS maps race and body to the kit; LookData.kitChoice replaces a choice of the other body with the default. The kit is worn in underwear: clothes from worn items are not mapped yet. While the kit of the chosen body is not loaded the earlier human look applies. UNVERIFIED in Studio beyond loading the assets.
+Human players wear a modular kit per body: src/server/KitRules.luau picks meshes and colours, FigureLibrary builds the private mesh library (all meshes or none) and CharacterKitWear wears it (uploaded assets 92413348831447 man and 71970169358468 woman; src/server/KitManifestHumanM.luau and KitManifestHumanF.luau; EldoriaFigure = kit_human_m or kit_human_f) and choose body, skin, face, hairstyle, hair colour and, as a man, beard. FigureLibrary.RACE_KITS maps race and body to the kit; LookData.kitChoice replaces a choice of the other body with the default. The kit is worn in underwear: clothes from worn items are not mapped yet. While the kit of the chosen body is not loaded the earlier human look applies. UNVERIFIED in Studio beyond loading the assets.
 
 ## Interfaces
 

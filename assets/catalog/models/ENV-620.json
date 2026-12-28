@@ -1,0 +1,23 @@
+{
+  "id": "ENV-620",
+  "summary": "Truncated basalt cone of five stacked rings (14 segments each) with glowing lava ribbons down the front",
+  "category": "rock",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "volcano",
+    "cone",
+    "lava"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground, back of the lava tiers",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-621",
+      "ENV-617"
+    ]
+  },
+  "notes": "Built 2026-12-26 by the robelior-mountains session (Claude); front, side, rear and three-quarter renders and the assembled corners reviewed 2026-12-26 by agent review only, no owner sign-off. Procedural, vertex colours, _Neon meshes for lava/crystal/lantern. Collision proxies are in the .blend (see spec); not imported into Studio, not uploaded, not walk-tested in Roblox."
+}

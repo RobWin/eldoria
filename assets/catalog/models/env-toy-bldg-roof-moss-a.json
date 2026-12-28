@@ -1,0 +1,29 @@
+{
+  "id": "env-toy-bldg-roof-moss-a",
+  "summary": "Toy building roof moss A (human): flat moss patch with 4 low mounds and 2 grass tufts, about 6.0 x 4.8 studs and 1.2 tall; lies flat, tilt to the roof pitch.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "building-growth",
+    "moss",
+    "roof",
+    "patch",
+    "flat",
+    "scatter",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "old thatch and shingle roofs, barns, ruins",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toy-bldg-roof-moss-b",
+      "env-toy-bldg-moss-strip-a"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_bldg.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

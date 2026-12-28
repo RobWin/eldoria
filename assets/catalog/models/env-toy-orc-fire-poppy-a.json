@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-orc-fire-poppy-a",
+  "summary": "Toy orc fire poppy A: patch of 7 red cups with dark-red insides and orange centres on dark stems over a ring of dry yellow-brown leaves, about 6.5 x 6.5 studs and 2.8 tall.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy",
+    "flower",
+    "poppy",
+    "red",
+    "fire",
+    "burnt",
+    "scatter",
+    "orc"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash, dirt, ashlands",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-orc-ember-bloom-a",
+      "env-toy-orc-ash-grass-b"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_orc.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

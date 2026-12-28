@@ -4,7 +4,7 @@
 	the slim vitals panel at the bottom centre that this script draws (offsets from UiLayout). Reads Humanoid.Health/MaxHealth of the local character (the race system owns
 	the maximum, EldoriaRegen the regeneration in the hub); rebinds on every CharacterAdded and disconnects the old
 	humanoid signals. Low health (<= HudRules lowPercent) turns the bar red AND prefixes "!" so colour is
-	not the only signal. Disables the engine health bar (SetCoreGuiEnabled, retried because the call can
+	not the only signal. With touch the heart is the one of the icon atlas once that has loaded. Disables the engine health bar (SetCoreGuiEnabled, retried because the call can
 	fail early in startup). Runtime behaviour is UNVERIFIED in Studio.
 ]]
 
@@ -29,6 +29,8 @@ end)
 local function build()
 	local UiKit = require(script.Parent:WaitForChild("UiKit", 10))
 	local HudIcons = require(script.Parent:WaitForChild("HudIcons", 10))
+	local HudIconAtlas = require(Eldoria:WaitForChild("HudIconAtlas", 10))
+	local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness", 10))
 	local UiTheme = require(Eldoria:WaitForChild("UiTheme", 10))
 	local UiLayout = require(Eldoria:WaitForChild("UiLayout", 10))
 	local HudRules = require(Eldoria:WaitForChild("HudRules", 10))
@@ -63,6 +65,16 @@ local function build()
 
 	local icon = HudIcons.heart(row, 16, palette.health)
 	icon.Position = UDim2.fromOffset(0, 0)
+	local skin = HudIcons.skin(icon, {
+		atlas = HudIconAtlas,
+		owner = player,
+		raceAttribute = LoadReadiness.RACE_ATTRIBUTE,
+		icon = "icon-heart",
+		scale = 1.35, -- the glyph has a margin in its tile
+		onShown = function(shown)
+			HudIcons.setTransparency(icon, if shown then 1 else 0)
+		end,
+	})
 	local bar = UiKit.bar({
 		parent = row,
 		name = "Health",
@@ -79,6 +91,7 @@ local function build()
 		local column = if touch then UiLayout.TOUCH_ICON_COL else UiLayout.ICON_COL
 		gui.DisplayOrder = if touch then -1 else 0 -- the panel stays behind the stamina bar of the other GUI
 		panel.Visible = touch
+		skin.enable(touch)
 		icon.Size = if touch then UDim2.fromOffset(12, 12) else UDim2.fromOffset(16, 16)
 		bar.setValueOnly(if touch then 10 else nil)
 		if touch then

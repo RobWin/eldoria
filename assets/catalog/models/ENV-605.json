@@ -1,0 +1,18 @@
+{
+  "id": "ENV-605",
+  "summary": "Cave entrance with timber supports and warm lanterns, 14.6x14.7 studs clear (sheet: Hoehlen-Eingang 8x6x6)",
+  "category": "structure",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "mountain",
+    "cave",
+    "timber"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground; mountain slope or terrace edge",
+    "clearanceStuds": 12
+  },
+  "notes": "Built 2026-12-26 by the robelior-mountains session (Claude); front, side, rear and three-quarter renders and the assembled corners reviewed 2026-12-26 by agent review only, no owner sign-off. Procedural, vertex colours, _Neon meshes for lava/crystal/lantern. Collision proxies are in the .blend (see spec); not imported into Studio, not uploaded, not walk-tested in Roblox."
+}

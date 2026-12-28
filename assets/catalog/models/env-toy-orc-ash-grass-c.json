@@ -1,0 +1,36 @@
+{
+  "id": "env-toy-orc-ash-grass-c",
+  "summary": "Toy orc ash grass C: long lazy tuft of 17 leaning grey-brown blades, about 7.1 x 8.4 studs and 2.6 tall.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy",
+    "grass",
+    "ash",
+    "tuft",
+    "long",
+    "lazy",
+    "burnt",
+    "scatter",
+    "orc"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash, dirt, ashlands",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-orc-ash-grass-a",
+      "env-toy-orc-ember-reeds-a"
+    ],
+    "density": {
+      "per100x100": [
+        3,
+        10
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_orc.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

@@ -1,0 +1,34 @@
+{
+  "id": "env-dwarf-prop-chest",
+  "summary": "Dwarf chest: warm brown timber crate with iron corner posts on stone feet, iron straps with gold rivets, gold side handles and a gold lock plate, and a separate arched stave lid with iron straps and a gold boss; the open box shows gold nuggets, a blue crystal and a gold ingot.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "chest",
+    "container",
+    "dwarf",
+    "gold",
+    "interior",
+    "iron",
+    "lid",
+    "loot",
+    "openable",
+    "prop",
+    "searchable",
+    "storage",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors, back to a wall (lid opens up and a little backwards)",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2.5,
+    "goesWith": [
+      "env-dwarf-prop-barrel",
+      "env-dwarf-prop-cupboard"
+    ]
+  },
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-dwarf-prop-chest.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Loot container, openable (lid). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+}

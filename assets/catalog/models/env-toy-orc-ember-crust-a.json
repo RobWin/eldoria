@@ -1,0 +1,36 @@
+{
+  "id": "env-toy-orc-ember-crust-a",
+  "summary": "Toy orc ember crust A: 6 low charcoal crust plates on a red-orange slab with 8 orange crack strips on the plates, about 13.9 x 13.1 studs and 0.6 tall (glow-coloured, gives no light).",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy",
+    "crust",
+    "ember",
+    "lava",
+    "cracks",
+    "ground-cover",
+    "flat",
+    "scatter",
+    "orc"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash, lava margins",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 6,
+    "goesWith": [
+      "env-toy-orc-ember-reeds-a",
+      "env-toy-orc-cinder-litter-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        3
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_orc.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

@@ -1,0 +1,36 @@
+{
+  "id": "env-toy-orc-ash-scrub-b",
+  "summary": "Toy orc ash scrub B: bigger scrub of 11 grey bent stems with 22 dry yellow-brown leaf blocks, about 10.1 x 11.2 studs and 8.1 tall.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy",
+    "scrub",
+    "bush",
+    "shrub",
+    "ash",
+    "dry",
+    "burnt",
+    "large",
+    "orc"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash, dirt, ashlands",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 7,
+    "goesWith": [
+      "env-toy-orc-ash-scrub-a",
+      "env-toy-orc-ember-thorn-b"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        3
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_orc.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

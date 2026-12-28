@@ -68,7 +68,7 @@ export function adaptSpec(name, j) {
         spec: `assets/specs/${name}.json`, nameText: a.name, summary: a.notes ? `${a.name}. ${a.notes}` : a.name, summarySource: a.notes ? 'spec name+notes' : 'spec name',
         realms: KIT_REALMS[name] ? [KIT_REALMS[name]] : [], tags: [...a.kind === 'ENV' ? [] : [a.kind.toLowerCase()], name],
         size: fromMetres(a.dimensions, 'kit dimensions, Blender Z-up'),
-        front: /front -Y/.test(j.units) ? '-Y in Blender' : 'unknown', pivot: a.origin ?? 'unknown', collision: 'unknown',
+        front: /front -Y/.test(j.units) ? '-Y in Blender' : 'unknown', pivot: a.origin ?? 'unknown', collision: a.collision ?? 'unknown',
         modules: module ? {gridModule: module} : 'unknown',
       }];
     }));

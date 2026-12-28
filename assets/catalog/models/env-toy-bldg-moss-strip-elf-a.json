@@ -1,0 +1,31 @@
+{
+  "id": "env-toy-bldg-moss-strip-elf-a",
+  "summary": "Toy building silver moss strip (elf): silver-teal moss climbing the wall in 3 lumpy columns with 6 wall-side mounds, 5 low mounds in front and 9 pale blossoms, a 16-stud strip of about 17.1 x 4.8 studs and 3.6 tall; wall plane y = 0, runs along +X.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy",
+    "building-growth",
+    "moss",
+    "silver",
+    "teal",
+    "creeping",
+    "blossoms",
+    "strip",
+    "scatter",
+    "elf"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "silverwood foundations and wall bases",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toy-elf-glow-moss-a",
+      "env-toy-bldg-moss-strip-b"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_bldg.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

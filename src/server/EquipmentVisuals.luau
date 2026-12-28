@@ -37,7 +37,8 @@
 	Head on a figure: two figures also show the head slot. The Robelior man (EldoriaFigure == "kit_human_m_robelior") wears
 	the armor primitives of the item, sized from his real Head and with rounded balls (a Ball part is only as wide as its
 	smallest axis and would vanish in the skull); while it is worn his hairstyle layers are hidden like the topknot below.
-	Kit head: the other one is the head slot of a dwarf in the uploaded kit (EldoriaFigure == "kit_dwarf") with a
+	Kit head: the other one is the head slot of a dwarf in the uploaded kit (EldoriaFigure == "kit_dwarf"; no player wears
+	it now, Dwarf players have a figure, on which worn head items stay hidden) with a
 	kit passed in: kit.headgear(itemId) gives the kit headgear layers of that item (IronHelm = dwarf_helm, LeatherCap =
 	miner_cap; KitHeadgear), built by CharacterKitWear.buildLayer and welded to the kit's Head inside Model Armor_head
 	(Slot, ItemId, EldoriaArmorVisual like every armor visual, so the inventory portrait picks it up). An unmapped head
@@ -72,7 +73,7 @@ local REMOVABLE_PARTS: { [string]: boolean } = {
 local SHAPES: { [string]: boolean } = { Block = true, Ball = true, Cylinder = true }
 
 local FOLDER_NAME = "EldoriaArmor"
-local KIT_FIGURE = "kit_dwarf" -- EldoriaFigure of a dwarf in the uploaded kit (EldoriaRaceSystem wearFigure)
+local KIT_FIGURE = "kit_dwarf" -- EldoriaFigure of a dwarf in the uploaded kit (not worn by players now)
 local ROBELIOR_FIGURE = "kit_human_m_robelior" -- EldoriaFigure of the Robelior male human
 local KIT_LAYERS = "CharacterKitLayers" -- Folder of CharacterKitWear
 -- [EldoriaFigure] = attribute Slot of the kit layers that a worn head item hides.

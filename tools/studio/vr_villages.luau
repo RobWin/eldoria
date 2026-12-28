@@ -41,6 +41,7 @@ local AMBIENCE = "Ambiente_VierReiche"
 local SURROUND = "Umgebung_"
 local LOCK = "VR_VillagesLock"
 local SWAP_STORE = "VR_WoodSwap" -- records of vr_woodswap.luau, which uses M.shared
+local CROWN_STORE, CROWN_LIB = "VR_CrownSwap", "VR_CrownLib" -- the same for vr_crownswap.luau
 local WOOD_LIB, WOOD_SOURCE = "VR_WoodLib", "KitWoodhouse1" -- names of vr_woodhouses.luau
 
 -- road: the last pieces of the real road in vr_landscape.ROADS, from the village outwards.
@@ -1666,6 +1667,19 @@ local function newFolder(name, parent)
 	return folder
 end
 
+-- Old houses wait in the record of vr_crownswap.luau: nobody else may build or clear until it is restored.
+local function crownRefusal(name)
+	if recordOf(name, CROWN_STORE) then
+		return name
+			.. " has crown houses (record "
+			.. CROWN_STORE
+			.. '): restore("'
+			.. name
+			.. '") with vr_crownswap.luau first'
+	end
+	return nil
+end
+
 -- Every old position and material. Complete before anything changes. L.store: another root than VR_Villages.
 local function writeRecord(L, runs)
 	local record = Instance.new("Folder")
@@ -1774,9 +1788,13 @@ local function dropWoodLibrary(name)
 	return lib ~= nil
 end
 
--- swap (vr_woodswap.luau only): { store = root of its records, remove = function(village) -> number }.
+-- swap (vr_woodswap.luau and vr_crownswap.luau): { store = root of its records, remove = function(village) -> number }.
 local function restore(name, swap)
 	local storeName = if swap then swap.store else STORE
+	local crowned = if storeName ~= CROWN_STORE then crownRefusal(name) else nil
+	if crowned then
+		return fail(crowned)
+	end
 	local result = { ok = true, removed = 0, restored = 0, returned = 0, lost = 0, voxels = 0 }
 	local root = workspace:FindFirstChild(ROOT)
 	local village = root and root:FindFirstChild(name)
@@ -2026,16 +2044,16 @@ local function megabytes(inst)
 	end)
 end
 
--- MB of everything that is saved with the map, the undo data and the wooden kit (bundle and library) included.
+-- MB of everything that is saved with the map, the undo data, the wooden kit (bundle and library) and the crown library included.
 function M.size()
-	local out = { ok = true, total = 0, parts = 0, terrain = 0, undo = 0, wood = 0 }
+	local out = { ok = true, total = 0, parts = 0, terrain = 0, undo = 0, wood = 0, crown = 0 }
 	local list = { { "terrain", workspace.Terrain } }
 	for _, root in workspace:GetChildren() do
 		if string.sub(root.Name, 1, 10) == ROOT or root.Name == AMBIENCE then
 			table.insert(list, { "parts", root })
 		end
 	end
-	for _, storeName in { STORE, SWAP_STORE } do
+	for _, storeName in { STORE, SWAP_STORE, CROWN_STORE } do
 		local records = ServerStorage:FindFirstChild(storeName)
 		if records then
 			table.insert(list, { "undo", records })
@@ -2046,6 +2064,10 @@ function M.size()
 		if found then
 			table.insert(list, { "wood", found })
 		end
+	end
+	local crownLib = ServerStorage:FindFirstChild(CROWN_LIB)
+	if crownLib then
+		table.insert(list, { "crown", crownLib })
 	end
 	for _, entry in list do
 		local ok, result = megabytes(entry[2])
@@ -2161,6 +2183,8 @@ function M.plan(name, opts)
 	local problem = guardRun()
 	if problem then
 		return fail(problem)
+	elseif crownRefusal(name) then
+		return fail(crownRefusal(name))
 	elseif recordOf(name) then
 		return fail(name .. ' is built or half built: clear("' .. name .. '") first')
 	end
@@ -2169,7 +2193,9 @@ function M.plan(name, opts)
 end
 
 local function buildLocked(name, opts)
-	if recordOf(name) then
+	if crownRefusal(name) then
+		return fail(crownRefusal(name))
+	elseif recordOf(name) then
 		return fail(name .. ' is built or half built: clear("' .. name .. '") first')
 	end
 	local L, report, reason = prepare(name, opts)
@@ -2324,11 +2350,13 @@ function M.clear(name)
 	return withLock(restore, name)
 end
 
--- For vr_woodswap.luau: the same door side, fit checks, record, lock and size limit.
+-- For vr_woodswap.luau and vr_crownswap.luau: the same door side, fit checks, record, lock and size limit.
 M.shared = {
 	ROOT = ROOT,
 	OUT = OUT,
 	SWAP_STORE = SWAP_STORE,
+	CROWN_STORE = CROWN_STORE,
+	crownRefusal = crownRefusal,
 	WOOD_LIB = WOOD_LIB,
 	HARD_STOP_MB = HARD_STOP_MB,
 	BYTES_PER_INSTANCE = BYTES_PER_INSTANCE,

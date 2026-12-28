@@ -1324,7 +1324,7 @@ local cases: { Case } = {
 				own.joints.RightHand.Transform ~= s.CFrame.identity,
 				"the sword arrived after the direction"
 			)
-			for _, direction in ipairs(s.rules.DIRECTIONS) do
+			for _, direction in ipairs(s.rules.POSES) do
 				for _, character in ipairs({ own, other }) do
 					character.set("EldoriaGuardDir", direction)
 				end
@@ -1376,7 +1376,7 @@ local cases: { Case } = {
 			local chestKeys = { "UpperTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand" }
 			local own, other = armed("Human", false), armed("Human", false)
 			local client = newClient(s, { newPlayer(own), newPlayer(other) })
-			for _, direction in ipairs(s.rules.DIRECTIONS) do
+			for _, direction in ipairs(s.rules.POSES) do
 				for _, character in ipairs({ own, other }) do
 					character.set("EldoriaGuardDir", direction)
 					expect(character.attributes.EldoriaBlocking == nil, "no shield block attribute")

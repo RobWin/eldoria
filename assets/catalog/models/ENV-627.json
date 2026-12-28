@@ -1,0 +1,34 @@
+{
+  "id": "ENV-627",
+  "summary": "Volcano cone ring A (r 112..144, 24-degree sector centred 114): plain ridged basalt sector",
+  "category": "terrain",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "volcano",
+    "cone",
+    "sector",
+    "ring-A",
+    "plain"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground, one 288 stud wide volcano cone around a single axis point; sector centred 114 degrees (r 112..144); place with Z rotation = centre angle at axis - Rz(centre) * (-126.78, -0.00) studs, origin height = cone foot z + 0.00 studs; identical copies are rotated by multiples of 120 degrees",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-635",
+      "ENV-636",
+      "ENV-637",
+      "ENV-638",
+      "ENV-639",
+      "ENV-640",
+      "ENV-641",
+      "ENV-642",
+      "ENV-643",
+      "ENV-662",
+      "ENV-660"
+    ]
+  },
+  "notes": "Built 2026-12-27 by the robelior-mountains session (Claude). Procedural height-field sector of the volcano sample cone; renders reviewed by agent only, no owner sign-off. Collision: flank x15 (Hull); lava-* are hazard volumes, in the .blend. Not imported into Studio, not uploaded, not walk-tested in Roblox."
+}

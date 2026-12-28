@@ -385,6 +385,137 @@
       "characterTypes": [
         "humanoid"
       ]
+    },
+    {
+      "id": "enemy.zombieIdle",
+      "module": "EnemyZombieIdle",
+      "displayName": "Enemy: zombie idle",
+      "weaponType": "none",
+      "clip": "Zombie_Idle_Loop",
+      "description": "swaying undead idle",
+      "frameRange": [
+        0,
+        32
+      ],
+      "markers": {
+        "End": 32
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "enemy",
+      "loop": true,
+      "priority": "Movement",
+      "characterTypes": [
+        "humanoid"
+      ],
+      "rmFile": "Unreal-Godot/UAL2_Standard_RM.glb"
+    },
+    {
+      "id": "enemy.zombieWalk",
+      "module": "EnemyZombieWalk",
+      "displayName": "Enemy: zombie walk",
+      "weaponType": "none",
+      "clip": "Zombie_Walk_Fwd_Loop",
+      "description": "shambling undead walk (forward)",
+      "frameRange": [
+        0,
+        32
+      ],
+      "markers": {
+        "End": 32
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "enemy",
+      "loop": true,
+      "priority": "Movement",
+      "characterTypes": [
+        "humanoid"
+      ],
+      "rmFile": "Unreal-Godot/UAL2_Standard_RM.glb"
+    },
+    {
+      "id": "enemy.zombieAttack",
+      "module": "EnemyZombieAttack",
+      "displayName": "Enemy: zombie attack",
+      "weaponType": "none",
+      "clip": "Zombie_Scratch",
+      "description": "undead claw swipe",
+      "frameRange": [
+        0,
+        43.2
+      ],
+      "markers": {
+        "Impact": 14.4,
+        "End": 43.2
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "enemy",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "enemy.attack",
+      "module": "EnemyAttack",
+      "displayName": "Enemy: attack",
+      "weaponType": "none",
+      "clip": "Sword_Regular_A",
+      "description": "one-handed weapon swing with recovery",
+      "frameRange": [
+        0,
+        10.4
+      ],
+      "markers": {
+        "Impact": 5.6,
+        "End": 10.4
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "enemy",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ],
+      "recovery": {
+        "clip": "Sword_Regular_A_Rec",
+        "frameRange": [
+          0,
+          23.2
+        ]
+      }
+    },
+    {
+      "id": "enemy.hit",
+      "module": "EnemyHit",
+      "displayName": "Enemy: hit reaction",
+      "weaponType": "none",
+      "clip": "Hit_Chest",
+      "description": "flinch after a hit to the chest",
+      "frameRange": [
+        0,
+        8
+      ],
+      "markers": {
+        "End": 8
+      },
+      "source": "quaternius-ual1",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL1_Standard.glb",
+      "category": "enemy",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
     }
   ],
   "sources": {

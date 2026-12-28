@@ -1,0 +1,42 @@
+{
+  "id": "env-toy-foxglove-a",
+  "summary": "Toy foxglove A: basal leaf rosette and one tall stem with eleven pink-purple hanging bells, about 3.4 studs wide and 6.4 tall.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "flower",
+    "foxglove",
+    "pink",
+    "purple",
+    "tall",
+    "bells",
+    "scatter",
+    "human"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "93390789037988",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "forest edge, clearings, hedgerow",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-fern-a",
+      "env-toy-hazel-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        5
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 93390789037988, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

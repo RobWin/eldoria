@@ -1,0 +1,30 @@
+{
+  "id": "env-toy-bldg-roof-moss-b",
+  "summary": "Toy building roof moss B (human): large flat moss patch with 9 low mounds and 5 raised lumps, about 9.4 x 9.3 studs and 0.7 tall; lies flat, tilt to the roof pitch.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "building-growth",
+    "moss",
+    "roof",
+    "patch",
+    "flat",
+    "large",
+    "scatter",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "old roofs, wall tops, ruin crowns",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toy-bldg-roof-moss-a",
+      "env-toy-bldg-moss-strip-b"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_bldg.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

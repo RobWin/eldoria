@@ -1,0 +1,40 @@
+{
+  "id": "env-toy-bluebell-a",
+  "summary": "Toy bluebell A: three arching stems with five separate blue hanging bells each and four long basal leaves, about 3.6 x 3.2 x 2.1 studs.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "flower",
+    "bluebell",
+    "blue",
+    "bells",
+    "scatter",
+    "human"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "114079701935761",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "forest floor, shaded meadow",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-toy-birch-a",
+      "env-toy-fern-a"
+    ],
+    "density": {
+      "per100x100": [
+        4,
+        14
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) reviewed in a Claude acceptance review, 2026-12-28; owner review pending. Uploaded 2026-12-28 with the owner's approval: Roblox asset 114079701935761, moderation Approved; not loaded or checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision by kind (from the collision test of the first 38 assets, not tested on this asset): CanCollide false (walk-through)."
+}

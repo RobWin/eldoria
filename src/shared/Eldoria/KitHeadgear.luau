@@ -1,7 +1,7 @@
 --!strict
--- Which worn head item shows which headgear of the modular character kit (dwarf kit, docs/CHARACTER-VARIANTS.md).
--- Pure and frozen: no services, no requires. The ids are manifest ids of KitManifest headgear; a test keeps them
--- equal to the cosmetic options of LookData (kitHeadgear) plus these. Helmets appear only through items.
+-- Which worn head item shows which headgear of the modular dwarf kit (docs/CHARACTER-VARIANTS.md). No player wears that
+-- kit now, so this has no effect in the game.
+-- Pure and frozen: no services, no requires. The ids are manifest ids of KitManifest headgear (tested).
 
 local KitHeadgear = {}
 

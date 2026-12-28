@@ -24,7 +24,7 @@ export type Entry = {
 	swordBlocks: any,
 	grip: Grip?,
 }
--- What the pose layer knows of a character; every field as the client reads it (any type is tolerated).
+-- What the pose layer knows of a character (directions as pose keys, DirectionalMeleeRules.guardClipFor); every field as the client reads it (any type is tolerated).
 export type BlockState = {
 	blockDirection: any, -- EldoriaBlockDir: the shield block
 	shielding: any, -- EldoriaBlocking

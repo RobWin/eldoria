@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-war-burnt-crops-a",
+  "summary": "Toy war burnt crops A: 4 soil rows with 44 charred broken stalks, 7 ending in an orange ember cube, about 11.1 x 9.8 studs and 1.6 tall.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "crops",
+    "burnt",
+    "stubble",
+    "farm",
+    "war",
+    "rows",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "farmland, human land",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 6,
+    "goesWith": [
+      "env-toy-war-burnt-crops-b",
+      "env-toy-war-trampled-crops-a"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        1
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_orc.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

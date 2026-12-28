@@ -274,28 +274,34 @@ proposed visual mapping. Every slot draws from its own random substream (`recipe
 Game-side code so R15 characters can wear composed people and orcs. **The kit plans (`CharacterKit`, `dressNpc`) are
 still not called**: spawner and race preview are unchanged, and no kit mesh library exists.
 
-`CharacterKitWear.wear` is wired for two other plans: the player figures of Elf and Orc (below, "Player figures") and
-the modular Dwarf parts ("Dwarf modular parts export").
+`CharacterKitWear.wear` is wired for two other plans: the player figures of Elf, Dwarf and Orc (below, "Player figures")
+and the modular Human parts ("Human player look").
 
 #### Player figures (Studio UNVERIFIED)
 
 - The player keeps the own R15 character (Humanoid, joints, Animate, scripts, HumanoidRootPart). The 15 body parts turn
   invisible and take the figure's part sizes and full attachment CFrames (rotation included, also in the joints'
-  C0/C1); the root joint takes the figure's rotation at the avatar's position. The figure's 15 `Skin_*` meshes are
-  welded on.
+  C0/C1); the root joint takes the figure's rotation at the avatar's position. The figure's `Skin_*` meshes (at least one
+  per part) are welded on.
   `player.Character` is not replaced and `ReplaceBodyPartR15` is not used.
 - `FigureLibrary.wearPlan(id)` gives the plan (`hideBody = true`, `layer.frame` = the template's `SkinWeld.C0`) and the
   template, which is passed to `wear` as the library (`ReviewStatus = "Approved"`).
 - `EldoriaRaceSystem` wears the chosen preset when built. Else it waits until the race's figures are settled (Elf: both
-  assets) and wears the first built one (male elf presets, then female). If that fails
+  assets) and wears the first built one (the elf man, then the women). If that fails
   or nothing is built, the look is today's. If the figure assets are still loading, the look is applied once more when
   they are there, without touching health or speed. Accessories, Shirt, Pants, ShirtGraphic and CharacterMesh are
   destroyed; the character attribute `EldoriaFigure` holds the preset id.
 - On a figure, worn armour is invisible except the offhand shield, and hair, face and skin choices are stored but not
   drawn. The figure choice is a session choice; it crosses realm gates (ADR 0024).
-- Dwarf players do not wear a figure preset but the modular parts (below); the roster dwarfs remain the DwarfOutlaw
-  enemies.
-- `InsertService:LoadAsset` for the four roster assets was verified in Studio only, not in a published place.
+- The figures: Robelior elf man (`robelior_elf_m_v1`, the default), dwarf (`robelior_dwarf_v1`) and orc (`robelior_orc_v1`),
+  and the eight female presets of the elf roster. `src/server/RobeliorRaceFigureManifest.luau` holds the three Robelior ones;
+  `tools/gen/characters/export_race_figure_manifest.py <JSON folder>` writes it: the joints are the reference R15 rig times
+  the part scales of each figure (dwarf: neck joint 0.3 studs lower), checked against the part centres of the JSON.
+- The old orc, dwarf and male elf presets of `RosterManifest` are no longer loaded or offered. A look that arrives with
+  one of their ids, or with parts of the Dwarf kit, falls back to the default figure (`PlayerLooks.seed` drops them).
+- Enemies: `OrcRaider`, `DwarfOutlaw` and `ElfRogue` wear the same three figures. The elf women are loaded with
+  `playerOnly`, so no enemy wears them, also not while the man is missing (then the `CreatureFactory` model is used).
+- `InsertService:LoadAsset` was verified in Studio only, not in a published place.
 
 | File | Role |
 |---|---|
@@ -384,8 +390,12 @@ them). Rules are in `tools/gen/characters/kit_split.py`, tests in `test_kit_spli
   inward; garments are fitted on the default head.
 - The export fails unless every preset, rebuilt from the parts, has the triangles and colours of its baked roster meshes.
 
-In the game: the upload is asset 74918127671778 and `src/server/KitManifest.luau` is a copy of the exported manifest.
-`FigureLibrary` loads it into a private mesh library (all 138 meshes or none; names, proportions within 3 %), `KitRules`
+**No longer loaded by the game since 2026-12-28:** Dwarf players wear the Robelior dwarf ("Player figures"). The upload, the
+manifest, the generators and the rules stay; the text below describes the wiring as it was (`FigureLibrary.KITS`/`RACE_KITS`
+entry `Dwarf` and the `kit*` slots of Dwarf in `LookData`).
+
+The upload is asset 74918127671778 and `src/server/KitManifest.luau` is a copy of the exported manifest.
+`FigureLibrary` loaded it into a private mesh library (all 138 meshes or none; names, proportions within 3 %), `KitRules`
 picks meshes and colours, `CharacterKitWear` wears them on the player's R15 character (`EldoriaFigure = "kit_dwarf"`).
 Players choose skin, face, hair or topknot (headgear: none or `dwarf_topknot`), hair colour, beard and outfit separately;
 the default is the forgemaster. Helmets are not a cosmetic choice: a worn `IronHelm` shows the kit headgear `dwarf_helm`,
@@ -804,7 +814,7 @@ Export: `blender --background --factory-startup --disable-autoexec --python-exit
 A Human player wears the kit (assets 92413348831447 man, 71970169358468 woman) and picks body, skin tone, face, hairstyle, hair colour and, as
 a man, beard: character sheet (K), then Look.
 
-- `FigureLibrary.RACE_KITS` maps race and body to a `KITS` entry (`Human_m`, `Human_f`; `Dwarf` has one body). The worn figure is named in the
+- `FigureLibrary.RACE_KITS` maps race and body to a `KITS` entry (`Human_m`, `Human_f`). The worn figure is named in the
   attribute `EldoriaFigure` (`kit_human_m`, `kit_human_f`).
 - `KITS.Human_m_robelior` (two assets: `KitManifestRobeliorHumanM` base and `KitManifestRobeliorHumanMKnight`, ids `FigureLibrary.ROBELIOR_BASE_ASSET_ID` / `ROBELIOR_KNIGHT_ASSET_ID`) is not in `RACE_KITS`: `kitId` returns it for a male human once both assets built, else `Human_m`, else the legacy body (id 0 skips the load). While it is still loading, `kitReady` and `kitPlan` give nothing for a male human even if `Human_m` is built, so an early joiner waits (`awaitFigures`) and then gets the final kit. The knight pieces are folded into outfit `knight_lion` of a merged copy; `kitPlan` translates the whole look to Robelior ids, forces the knight outfit and sets headgear, legs, shins and footwear to `none`. UNVERIFIED in Studio.
 - `LookData` options with `body` exist for that body only. A stored choice of the other body stays stored and counts as unchosen, so

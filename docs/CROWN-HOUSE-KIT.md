@@ -70,6 +70,33 @@ The smithy is not a closed room, so `HouseLayout.room` gives nil and it gets no 
 - A house has exactly ONE floor box and one box per closed side wall, because `HouseLayout.room` shrinks the room to any floor box round the chest spot and skips side walls that meet at its depth.
 - `doors`, `windows`, `leaves` (leaf in the open position) and `reserved` feed `HouseLayout`; `openables` holds the door record; `placements` lists the modules.
 
+## Replacing the old houses (tools/studio/vr_crownswap.luau)
+
+**Not run in Studio yet.** Only tested in Lune with stand-in uploads and a made-up village (`tests/studio-tools/crownswap.test.luau`).
+
+| Old house | New house |
+| --- | --- |
+| `env-hum-village-cottage`, `env-hum-log-house`, `env-hum-stone-cottage` | hut |
+| `env-hum-long-house`, `env-hum-village-storehouse`, `env-hum-village-farmhouse` | barn |
+| `placeholder-hum-smithy` | smithy (attributes `House` and `ChestSpot` left out: no room, no containers) |
+
+- A house of `vr_woodswap.luau` counts as the house it replaced (attribute `WoodSwap`). The wooden houses are at most 26.7 wide, so one that replaced a long house, storehouse or farmhouse stays: the barn (33.6) does not fit.
+- Also stays, with the reason in `report.skipped`: a new house larger than the old footprint; a loot, camp, start, spawn or extraction marker in the house or in a prop in it; no known front; wet ground or more than 3 studs of slope. Every other building (inn, mill, walkable house, houses assembled directly by `vr_villages.luau`, castle) is not touched.
+- Props and effects in a swapped house wait in the record together with it. Things in front of a new door are only listed in `report.warnings`.
+- Mount in `ServerStorage._VR_Tools`: `CrownSwap`, `CrownHouseData` (`crown_house_data.luau`) and the current `Villages` and `WoodSwap`. Save a copy of the place first. In Edit mode:
+
+```
+local C = require(game.ServerStorage._VR_Tools.CrownSwap)
+C.report("village_muehlfurt")    -- dry run
+C.apply("village_muehlfurt")     -- loads the modules by asset id, or takes ServerStorage.VR_CrownLib when it exists
+C.restore("village_muehlfurt")   -- the old houses come back from ServerStorage.VR_CrownSwap
+```
+
+- The map with all undo records must stay below the hard stop of `vr_villages.luau` (99 MB). The old houses stay in the place file, so a swap makes it larger, never smaller.
+- While a village has a crown record, `vr_villages.luau` and `vr_woodswap.luau` refuse to plan, build and clear it: restore first.
+- `restore` removes the new houses with everything inside them: whatever was placed by hand into a new house after the swap is lost.
+- Not known to `HouseLayout`: the windows (they are no shutters), so a container may stand in front of one.
+
 ## Checked automatically
 
 Module rules (door at least 9 x 12, walls reach 14, two pane tones, box names), every grid place filled once, no gap at six heights with the door shut (hut, barn), chest reachable on foot
