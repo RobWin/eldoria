@@ -316,7 +316,7 @@ def compact_model(cur, f, R):
              z=lake_shore(wd, math.radians(250))[1] - 60, kind="reserve", type="harbour", race="human", r=150.0, est=True, new=True, lake=wd["id"]),
     ]
     S.extend(res)
-    pinned = {r["id"] for r in res}
+    pinned = {r["id"] for r in res} | set(cur.get("pinned", ()))
     relax(m, pinned)
     # displacement of every original site -> warp field for roads, rivers, regions
     disp = []
@@ -379,7 +379,7 @@ def compact_model(cur, f, R):
     m["starts"] = [dict(s, x=s["x"] * f, z=s["z"] * f) for s in cur["starts"]]
     connect_reserve(m)
     place_starts(m, regs)
-    place_exits(m)
+    seed_exits(m)
     repair_exits(m)
     add_authored_exits(m)
     return m
@@ -526,8 +526,8 @@ def place_starts(m, regs):
             s["x"], s["z"] = bp
 
 
-def place_exits(m):
-    """Move the exits (outer band only, <=1500 from the scaled original) so the starts get closer exits, while every exit keeps
+def seed_exits(m):
+    """Provisional exits of the planning drawing only; compact_generator.py replaces them with place_exits. Move the exits (outer band only, <=1500 from the scaled original) so the starts get closer exits, while every exit keeps
     >= EXIT_MIN_START + 100 from every start and clear of footprints and lakes."""
     rnd = random.Random(11)
     ext = m["ext"]
@@ -568,6 +568,142 @@ def place_exits(m):
                     base, bp = c, p
                 e["x"], e["z"] = keep
             e["x"], e["z"] = bp
+
+
+# Start -> exit rule (owner: adventures must lie between start and extraction). A site is passed when the path comes within its
+# radius + ROUTE_PASS. The two nearest camps within ROUTE_CAMPS of a start only count for the first third of its road.
+ROUTE_PASS, ROUTE_SITES, ROUTE_MIN, ROUTE_CAMPS = 200.0, 3, 2500.0, 900.0
+ROUTE_WEAK = 30  # search only: value of a pair whose dry path passes no big site
+
+
+def route_site(s):
+    return s["kind"] != "reserve"
+
+
+def route_big(s):
+    """Village, castle, fortress or landmark. Burnt villages, special places and the small tree settlements do not count."""
+    return s["kind"] in ("castle", "village", "landmark")
+
+
+def near_camps(sites, p):
+    c = sorted((d2(p, (s["x"], s["z"])), s["id"]) for s in sites if s["kind"] == "camp")
+    return {i for d, i in c[:2] if d <= ROUTE_CAMPS}
+
+
+def passed(pts, sites):
+    """(length, {site id: position 0..1 of the closest point}) of a path."""
+    cum = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        cum.append(cum[-1] + d2(a, b))
+    out = {}
+    for s in sites:
+        q, best, at = (s["x"], s["z"]), 1e18, 0.0
+        for i, (a, b) in enumerate(zip(pts, pts[1:])):
+            dd = seg_dist(q, a, b)
+            if dd < best - 1e-6:
+                l2 = max(d2(a, b) ** 2, 1e-9)
+                k = max(0.0, min(1.0, ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / l2))
+                best, at = dd, cum[i] + k * d2(a, b)
+        if best <= s["r"] + ROUTE_PASS:
+            out[s["id"]] = at / max(cum[-1], 1e-9)
+    return cum[-1], out
+
+
+def route_gaps(road, walk, big, own):
+    """What is missing on one start-exit pair. road, walk = results of passed() (None = no way), own = near_camps of the start."""
+    if road is None or walk is None:
+        return ["no road" if road is None else "no dry path"]
+    gaps = []
+    if road[0] < ROUTE_MIN:
+        gaps.append("road short")
+    thirds = {min(2, int(f * 3)) for i, f in road[1].items() if i not in own or f < 1 / 3}
+    for name, ids in (("road", road[1]), ("dry", walk[1])):
+        if not big & set(ids):
+            gaps.append(name + " big")
+        if len(set(ids) - own) < ROUTE_SITES:
+            gaps.append(name + " sites")
+    return gaps + ["road third %d" % (k + 1) for k in range(3) if k not in thirds]
+
+
+def two_nearest(keys):
+    """Exits that count for a start: its two nearest by straight line and its two nearest by road. keys: {exit: (line, road)}."""
+    return set(sorted(keys, key=lambda e: keys[e][0])[:2]) | set(sorted(keys, key=lambda e: keys[e][1])[:2])
+
+
+def place_exits(spots, table, seed, steps=60000):
+    """Search of the exits. table[start][spot] = (straight line, road length, missing small sites or None when the pair breaks
+    a rule that camps cannot repair). The cost no longer rewards short ways: it counts broken pairs among the two nearest exits,
+    exits outside AUTH_MIN..AUTH_MAX, neighbours closer than EXTRACT_SPACING, then missing sites, very long roads and exits.
+    State = one pair of exits per start; annealing, then greedy removal, addition and replacement. Returns (cost, spot numbers)."""
+    rnd = random.Random(seed)
+    n = len(table)
+    ok = [c for c in range(len(spots)) if all(c in row for row in table)]
+    per = [[c for c in ok if row[c][2] is not None and row[c][0] <= AUTH_MAX] for row in table]
+    for i, row in enumerate(table):  # spots that only miss the big site on the dry path stay in play where nothing better exists
+        best = [e for e in per[i] if row[e][2] < ROUTE_WEAK]
+        if any(d2(spots[a], spots[b]) >= EXTRACT_SPACING for a in best for b in best):
+            per[i] = best
+    use = [i for i in range(n) if len(per[i]) > 1]
+
+    def cost(E):
+        c = 4.0 * len(E)
+        for i, row in enumerate(table):
+            keys = {e: row[e] for e in E}
+            c += 200 * sum(row[e][0] > AUTH_MAX for e in sorted(E, key=lambda e: row[e][0])[:2])
+            for e in two_nearest(keys):
+                c += 100 if row[e][2] is None else 2.5 * row[e][2]
+            c += sum(max(0.0, row[e][1] - 5000) / 1000 for e in sorted(E, key=lambda e: row[e][1])[:2])
+        for i, a in enumerate(E):
+            for b in E[:i]:
+                q = d2(spots[a], spots[b])
+                c += 300 if q < EXTRACT_SPACING else max(0.0, 900 - q) / 20
+        return c
+
+    def pair(i, E):
+        own = [e for e in E if table[i][e][2] is not None and table[i][e][0] <= AUTH_MAX]
+        for _ in range(60):
+            p, q = [rnd.choice(own) if own and rnd.random() < 0.55 else rnd.choice(per[i]) for _ in (0, 1)]
+            if d2(spots[p], spots[q]) >= EXTRACT_SPACING:
+                return (p, q)
+        return (p, p)
+
+    def union(P):
+        return sorted({e for p in P.values() for e in p})
+    P = {i: pair(i, []) for i in use}
+    cur = cost(union(P))
+    best = (cur, union(P))
+    for it in range(steps):
+        t = 60.0 * 0.01 ** (it / steps)
+        if rnd.random() < 0.25:
+            e = rnd.choice(union(P))
+            z = [q for q in rnd.sample(ok, min(80, len(ok))) if d2(spots[q], spots[e]) < 500]
+            if not z:
+                continue
+            Q = {i: tuple(z[0] if x == e else x for x in p) for i, p in P.items()}
+        else:
+            i = rnd.choice(use)
+            Q = dict(P)
+            Q[i] = pair(i, union(P))
+        c = cost(union(Q))
+        if c < cur or rnd.random() < math.exp((cur - c) / t):
+            P, cur = Q, c
+        if cur < best[0]:
+            best = (cur, union(P))
+    cur, E = best
+    pool = sorted({c for p in per for c in p})
+    better = True
+    while better:
+        better = False
+        for k in range(len(E) - 1, -1, -1):
+            c = cost(E[:k] + E[k + 1:])
+            if c < cur - 1e-9:
+                E, cur, better = E[:k] + E[k + 1:], c, True
+        for k in range(len(E) + 1):
+            rest = E[:k] + E[k + 1:]
+            c, q = min((cost(rest + [q]), q) for q in pool if q not in rest)
+            if c < cur - 1e-9:
+                E, cur, better = rest + [q], c, True
+    return cur, E
 
 
 def repair_exits(m):

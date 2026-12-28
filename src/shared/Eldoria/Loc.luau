@@ -284,35 +284,114 @@ local CATALOG: { [string]: { [string]: string } } = {
 		en = "The run display shows the way.",
 		de = "Die Expeditionsanzeige zeigt den Weg.",
 	},
-	["mission.first.hint_attack_mouse"] = {
-		en = "Press 1 for your weapon, left-click to attack",
-		de = "Taste 1: Waffe, Linksklick: Angriff",
+	-- Mini tutorial (TutorialRules.locKey; the {names} are filled with the real keys of the device).
+	["mission.tutorial.move_mouse"] = {
+		en = "{keys}: walk, mouse: look around. Follow the orange line.",
+		de = "{keys}: laufen, Maus: umsehen. Folge der orangen Linie.",
 	},
-	["mission.first.hint_attack_touch"] = {
-		en = "Tap your weapon slot, then tap to attack",
-		de = "Tippe auf deine Waffe, dann zum Angriff",
+	["mission.tutorial.move_touch"] = {
+		en = "Left thumb: walk, right thumb: look around. Follow the orange line.",
+		de = "Linker Daumen: laufen, rechter Daumen: umsehen. Folge der orangen Linie.",
 	},
-	["mission.first.hint_attack_gamepad"] = {
-		en = "RB: draw weapon, RT: attack",
-		de = "RB: Waffe ziehen, RT: Angriff",
+	["mission.tutorial.move_gamepad"] = {
+		en = "Left stick: walk, right stick: look around. Follow the orange line.",
+		de = "Linker Stick: laufen, rechter Stick: umsehen. Folge der orangen Linie.",
 	},
-	["mission.first.hint_open_mouse"] = { en = "Hold E at the chest", de = "Halte E an der Truhe" },
-	["mission.first.hint_open_touch"] = {
-		en = "Hold the button at the chest",
-		de = "Halte die Taste an der Truhe",
+	["mission.tutorial.follow"] = {
+		en = "Follow the orange line.",
+		de = "Folge der orangen Linie.",
 	},
-	["mission.first.hint_open_gamepad"] = { en = "Hold X at the chest", de = "Halte X an der Truhe" },
-	["mission.first.hint_extract_mouse"] = {
-		en = "Hold E there, then stay close",
-		de = "Halte dort E, dann bleib in der Nähe",
+	["mission.tutorial.attack_mouse"] = {
+		en = "Press {weapon} for your weapon, left-click to attack.",
+		de = "Taste {weapon}: Waffe ziehen, Linksklick: Angriff.",
 	},
-	["mission.first.hint_extract_touch"] = {
-		en = "Hold the button there, then stay close",
-		de = "Halte dort die Taste, dann bleib nah",
+	["mission.tutorial.attack_touch"] = {
+		en = "Tap your weapon slot, then tap the screen to attack.",
+		de = "Tippe auf deine Waffe, dann auf den Bildschirm zum Angriff.",
 	},
-	["mission.first.hint_extract_gamepad"] = {
-		en = "Hold X there, then stay close",
-		de = "Halte dort X, dann bleib in der Nähe",
+	["mission.tutorial.attack_gamepad"] = {
+		en = "{weapon}: draw your weapon, {attack}: attack.",
+		de = "{weapon}: Waffe ziehen, {attack}: Angriff.",
+	},
+	["mission.tutorial.heal_mouse"] = {
+		en = "Low health! Step back, then press {heal} to heal.",
+		de = "Wenig Leben! Geh zurück und heile dich mit {heal}.",
+	},
+	["mission.tutorial.heal_touch"] = {
+		en = "Low health! Step back, then tap slot {slot} to heal.",
+		de = "Wenig Leben! Geh zurück und tippe zum Heilen auf Platz {slot}.",
+	},
+	["mission.tutorial.heal_gamepad"] = {
+		en = "Low health! Step back, then press {heal} to heal (no button selected).",
+		de = "Wenig Leben! Geh zurück und drücke {heal} zum Heilen (keine Taste ausgewählt).",
+	},
+	["mission.tutorial.open_mouse"] = {
+		en = "Hold {use} at the chest.",
+		de = "Halte {use} an der Truhe.",
+	},
+	["mission.tutorial.open_touch"] = {
+		en = "Hold the button at the chest.",
+		de = "Halte die Taste an der Truhe.",
+	},
+	["mission.tutorial.open_gamepad"] = {
+		en = "Hold {use} at the chest.",
+		de = "Halte {use} an der Truhe.",
+	},
+	["mission.tutorial.inventory_mouse"] = {
+		en = "Press {inventory} to see your new cap in the inventory.",
+		de = "Drücke {inventory} und sieh dir deine Kappe im Inventar an.",
+	},
+	["mission.tutorial.inventory_touch"] = {
+		en = 'Tap "Inventory" at the bottom to see your new cap.',
+		de = 'Tippe unten auf "Inventory" und sieh dir deine Kappe an.',
+	},
+	["mission.tutorial.inventory_gamepad"] = {
+		en = "Press {inventory} to see your new cap in the inventory (no button selected).",
+		de = "Drücke {inventory} und sieh dir deine Kappe im Inventar an (keine Taste ausgewählt).",
+	},
+	["mission.tutorial.bridge"] = {
+		en = "Follow the lanterns to the Lantern Bridge.",
+		de = "Folge den Laternen zur Laternenbrücke.",
+	},
+	["mission.tutorial.exit_far"] = {
+		en = "The arrow at the top right leads to an extraction point.",
+		de = "Der Pfeil oben rechts führt zu einem Extraktionspunkt.",
+	},
+	["mission.tutorial.extract_mouse"] = {
+		en = "Hold {use} here to extract.",
+		de = "Halte hier {use}, um zu extrahieren.",
+	},
+	["mission.tutorial.extract_touch"] = {
+		en = "Hold the button here to extract.",
+		de = "Halte hier die Taste, um zu extrahieren.",
+	},
+	["mission.tutorial.extract_gamepad"] = {
+		en = "Hold {use} here to extract.",
+		de = "Halte hier {use}, um zu extrahieren.",
+	},
+	["mission.tutorial.stay"] = {
+		en = "Stay close until the time is up.",
+		de = "Bleib in der Nähe, bis die Zeit abgelaufen ist.",
+	},
+	["mission.tutorial.switch_on"] = {
+		en = "Tutorial: On",
+		de = "Tutorial: An",
+	},
+	["mission.tutorial.switch_off"] = {
+		en = "Tutorial: Off",
+		de = "Tutorial: Aus",
+	},
+	["mission.tutorial.switch_gamepad"] = {
+		en = "[{select}, then A]",
+		de = "[{select}, dann A]",
+	},
+	["mission.tutorial.target_guard"] = {
+		en = "Bandit",
+		de = "Bandit",
+	},
+	["mission.tutorial.target_chest"] = {
+		en = "Chest",
+		de = "Truhe",
 	},
 	["mission.first.exit_name"] = { en = "Lantern Bridge", de = "Laternenbrücke" },
 	["mission.first.exit_action"] = { en = "Extract", de = "Extrahieren" },

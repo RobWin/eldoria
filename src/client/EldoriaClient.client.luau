@@ -46,6 +46,7 @@ notifyFrame.AnchorPoint = Vector2.new(0.5, 0)
 notifyFrame.Position = UDim2.new(0.5, 0, 0, 12)
 notifyFrame.Size = UDim2.fromOffset(600, 200)
 notifyFrame.BackgroundTransparency = 1
+notifyFrame.ZIndex = 20 -- above the inventory windows (ZIndex 10 on small screens)
 notifyFrame.Parent = gui
 local notifyLayout = Instance.new("UIListLayout")
 notifyLayout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -168,6 +169,7 @@ end
 -- ========================= INVENTORY PANEL =========================
 
 local invPanel, invClose = makePanel("Inventory", Vector2.new(0, 0.5), UDim2.new(0, 16, 0.5, -150))
+invPanel.Name = "InventoryListPanel" -- read by the tutorial (EldoriaFirstSuccess), like InventoryGridPanel
 
 local invGrid = Instance.new("Frame")
 invGrid.Position = UDim2.fromOffset(8, 44)

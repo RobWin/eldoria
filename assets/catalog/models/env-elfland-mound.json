@@ -1,0 +1,26 @@
+{
+  "id": "env-elfland-mound",
+  "summary": "Low grassy mound, 27 studs across and 2.8 high, slopes about 20 degrees with a flat top, rocks at the foot, a small standing stone and two glowing mushrooms.",
+  "category": "rock",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "mound",
+    "hill",
+    "landscape",
+    "walkable"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground, forest floor; sits on the ground and is walkable",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 20,
+    "goesWith": []
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

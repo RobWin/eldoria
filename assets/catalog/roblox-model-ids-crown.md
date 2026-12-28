@@ -33,10 +33,10 @@ Import notes: MeshPart.Color must be white for the vertex colours; module positi
 | env-crownwall-tower-crown | 121278465452980 |
 | env-crownwall-tower-roof | 85272304693235 |
 
-## Props (uploaded 2026-12-27, moderation Approved; owner account 12232298137, at the owner's request; placed in the Vier Reiche draft (village_muehlfurt, not published; first seven v137, last five v141), no walk test in Vier Reiche)
+## Props (uploaded 2026-12-27 (first twelve) and 2026-12-28 (last twenty), moderation Approved; owner account 12232298137, at the owner's request; placed in the Vier Reiche draft (village_muehlfurt, not published; first seven v137, next five v141, last twenty v161), no walk test in Vier Reiche)
 
 Import notes: the meshes import grey and unanchored (set MeshPart.Color to white, anchor; the fire-glow part is dark SmoothPlastic since draft v141 (the fire comes from the game fire kit)); sizes match the specs (1 unit = 1 stud); the front faces -Z in Studio after import.
-The uploaded assets contain NO collision (assets/export/*-collision.glb was not uploaded). Placed 2026-12-27 in the Vier Reiche draft (place 76842038277632, v137, not published) as models p067..p073 in village_muehlfurt.Props: MeshPart.Color white, fire-glow Neon (v137), collision as hand-set invisible stand-in Parts (not the spec collision proxies). Checked on screenshots of a Studio playtest; no walk test in Vier Reiche (an earlier walk test with hand-built stand-in parts, not stored in the repo, was done in a blank local test place only). The five later props (handcart, street-lantern, crate-stack, goods-crate, grain-sack) were placed the same day in draft v141 as p074..p078 in the same folder, outdoors near b32, with hand-set invisible stand-in collision Parts; no walk test. The fireplace changed in v141 (PointLight removed, fire from the fire kit). Positions and loot note: docs/CROWN-PROPS.md.
+The uploaded assets contain NO collision (assets/export/*-collision.glb was not uploaded). Placed 2026-12-27 in the Vier Reiche draft (place 76842038277632, v137, not published) as models p067..p073 in village_muehlfurt.Props: MeshPart.Color white, fire-glow Neon (v137), collision as hand-set invisible stand-in Parts (not the spec collision proxies). Checked on screenshots of a Studio playtest; no walk test in Vier Reiche (an earlier walk test with hand-built stand-in parts, not stored in the repo, was done in a blank local test place only). The five later props (handcart, street-lantern, crate-stack, goods-crate, grain-sack) were placed the same day in draft v141 as p074..p078 in the same folder, outdoors near b32, with hand-set invisible stand-in collision Parts; no walk test. The fireplace changed in v141 (PointLight removed, fire from the fire kit). The other twenty (shelf to stall-sides, rows from env-crown-prop-shelf down) were uploaded 2026-12-28 with the owner's yes, checked in a blank local test place (sizes match the specs, MeshPart.Color must be set white) and placed 2026-12-28 in draft v161 as p079..p098 in the same folder, in and around b32; collision is hand-set invisible stand-in Parts in a Collision folder except for the wall-hung tool-set, wall-lantern, banner and bunting (none) and the stall-cover (its two front posts only); screenshots from the Studio edit view, no walk test. Positions and loot note: docs/CROWN-PROPS.md.
 
 | Prop | Asset id |
 | --- | --- |
@@ -52,6 +52,26 @@ The uploaded assets contain NO collision (assets/export/*-collision.glb was not 
 | env-crown-prop-crate-stack | 101009175764765 |
 | env-crown-prop-goods-crate | 115955219263191 |
 | env-crown-prop-grain-sack | 70392320597886 |
+| env-crown-prop-shelf | 91637303201644 |
+| env-crown-prop-bookcase | 93203728274180 |
+| env-crown-prop-barrel-rack | 128970423981262 |
+| env-crown-prop-bench | 140408527497165 |
+| env-crown-prop-oven | 120299067839936 |
+| env-crown-prop-workbench | 127058968216312 |
+| env-crown-prop-tool-set | 81902581686095 |
+| env-crown-prop-bucket | 125709106580775 |
+| env-crown-prop-signpost | 93009385832670 |
+| env-crown-prop-shop-sign | 97631960628216 |
+| env-crown-prop-notice-board | 101742378230898 |
+| env-crown-prop-hay-bales | 108794627691496 |
+| env-crown-prop-market-table | 91302648990062 |
+| env-crown-prop-rope | 104323577613906 |
+| env-crown-prop-wall-lantern | 125392120468955 |
+| env-crown-prop-banner | 130353706558051 |
+| env-crown-prop-pennant | 83181466708703 |
+| env-crown-prop-bunting | 115626928955955 |
+| env-crown-prop-stall-cover | 83831715204342 |
+| env-crown-prop-stall-sides | 97733162388231 |
 
 ## Fences, walls and fence gates (uploaded 2026-12-27, moderation Approved; only viewed in a blank Studio place, not placed or walk-tested)
 

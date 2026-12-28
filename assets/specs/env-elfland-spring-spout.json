@@ -1,0 +1,182 @@
+{
+  "id": "env-elfland-spring-spout",
+  "category": "environment",
+  "subcategory": "prop",
+  "realm": "elf",
+  "description": "Ivory and gold spring: pedestal with a leaf spout, a falling water ribbon and a round basin.",
+  "maxTriangles": 1200,
+  "maxTrianglesPerMesh": 1200,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    11.826,
+    24.287,
+    11.162
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "pedestal centre at the ground (x = 0, y = 0, z = 0); the basin centre is at y = -12.6",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "every mesh object extent <= 64 studs per axis (checked at generation)",
+  "modules": [
+    {
+      "name": "body",
+      "object": "env-elfland-spring-spout",
+      "triangles": 380,
+      "materials": [
+        "Elf | flat colour"
+      ],
+      "extentStuds": [
+        11.826,
+        24.287,
+        11.162
+      ],
+      "boundsStuds": {
+        "min": [
+          -5.913,
+          -18.374,
+          0.0
+        ],
+        "max": [
+          5.913,
+          5.913,
+          11.162
+        ]
+      }
+    },
+    {
+      "name": "neon",
+      "object": "env-elfland-spring-spout_Neon",
+      "triangles": 12,
+      "materials": [
+        "Elf | glow_Neon"
+      ],
+      "extentStuds": [
+        1.2,
+        1.2,
+        1.0
+      ],
+      "boundsStuds": {
+        "min": [
+          -0.6,
+          -2.4,
+          9.8
+        ],
+        "max": [
+          0.6,
+          -1.2,
+          10.8
+        ]
+      }
+    },
+    {
+      "name": "water",
+      "object": "env-elfland-spring-spout_Water",
+      "triangles": 102,
+      "materials": [
+        "Elf | water_Water"
+      ],
+      "extentStuds": [
+        9.146,
+        12.973,
+        6.1
+      ],
+      "boundsStuds": {
+        "min": [
+          -4.573,
+          -17.173,
+          1.3
+        ],
+        "max": [
+          4.573,
+          -4.2,
+          7.4
+        ]
+      }
+    }
+  ],
+  "sockets": [],
+  "lights": [
+    {
+      "name": "gem",
+      "position": [
+        0.0,
+        -1.8,
+        10.3
+      ],
+      "color": [
+        1.0,
+        0.85,
+        0.5
+      ],
+      "rangeStuds": 18,
+      "brightness": 0.6
+    }
+  ],
+  "walkPaths": [],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL pedestal",
+        "module": "proxy",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          12.4,
+          12.4,
+          8.0
+        ],
+        "centerStuds": [
+          0,
+          0,
+          4.0
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL basin",
+        "module": "proxy",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          12.2,
+          12.2,
+          2.2
+        ],
+        "centerStuds": [
+          0,
+          -12.6,
+          1.1
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": false
+      }
+    ],
+    "note": "collision proxies are spec only (Box/Wedge parts to build in Studio, no mesh exported); everything not listed is CanCollide false"
+  },
+  "materials": [
+    "Elf | flat colour",
+    "Elf | glow_Neon",
+    "Elf | water_Water"
+  ],
+  "textures": {
+    "convention": "none: one white material per mesh, colour as the vertex attribute Col (sRGB, written as COLOR_0); _Neon material gets the same colour as emission, _Water is meant to be set to a transparent material in Studio",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x AO",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/elfland_kit.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "snapRules": "Sockets carry name, type, position (studs, module space) and yawDeg (direction of the neighbour for horizontal sockets, 0 = +X, CCW). Two modules join when their socket types are mates (trunk-top/trunk-bottom, trunk-deck/trunk-mount, ring-end/ring-start, walk-end/walk-end facing each other, rail-mount-8/-16 with the same type, support-tip/deck-support, crown-mount/crown-base) and the world positions coincide. Vertical stacking is on an 8 stud grid. A module is placed with translate(position) x Rz(yaw).",
+  "source": "assets/source/env-elfland-spring-spout.blend",
+  "generator": "tools/gen/elfland_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload."
+}

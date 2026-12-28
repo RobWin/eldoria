@@ -1,0 +1,27 @@
+{
+  "id": "env-elfland-hollow-door",
+  "summary": "Trunk door piece: pointed wooden frame with a dark hollow panel, gold studs and a lit leaf window, 6 studs wide and 12 high, to mount on a giant tree trunk at deck height.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "door",
+    "trunk",
+    "hollow",
+    "tree",
+    "decor"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "mounts on a trunk at a mount socket (8 stud grid), usually at deck level of a ring platform",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 14,
+    "goesWith": []
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

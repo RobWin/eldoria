@@ -13,10 +13,19 @@ local FirstSuccessConfig = {
 	-- Horizontal distance from the start point to the chest.
 	MIN_DISTANCE = 30,
 	MAX_DISTANCE = 36,
-	-- The weak guard: a reduced health value on the Bandit archetype (rank Normal, no random rank).
-	GUARD_HEALTH = 30,
-	GUARD_DAMAGE = 6,
+	-- The guard: the values of a normal bandit (rank Normal, no random rank). The mini tutorial makes the fight easier per
+	-- player (tutorialFactors); without it nothing is softened.
+	GUARD_HEALTH = 60,
+	GUARD_DAMAGE = 12,
 	GUARD_AGGRO_RANGE = 20,
+	-- Mini tutorial (docs/FIRST-SUCCESS-MISSION.md). All attributes are written by the server only.
+	TUTORIAL_ATTRIBUTE = "EldoriaTutorial", -- player: boolean, true on join
+	TARGET_ATTRIBUTE = "EldoriaMissionTarget", -- player: Vector3 of the guard post or of the own chest, else nil
+	GUARD_OWNER_ATTRIBUTE = "EldoriaQuestGuardOwner", -- guard model: UserId of the player whose mission it belongs to
+	TUTORIAL_REMOTE = "SetTutorial", -- RemoteEvent in ReplicatedStorage.Eldoria, payload: one boolean
+	TUTORIAL_INTERVAL = 0.3, -- seconds between two accepted switches of one player
+	TUTORIAL_DAMAGE_TAKEN = 0.5, -- from a quest guard; at most 1 (IncomingDamage clamps to the raw damage)
+	TUTORIAL_DAMAGE_DEALT = 2, -- to a quest guard
 	-- Fixed reward: no roll. One per player and server session.
 	REWARD_ITEM = "LeatherCap",
 	REWARD_COUNT = 1,
@@ -41,6 +50,15 @@ function FirstSuccessConfig.sampleUsable(startY: any, chestY: any, banditY: any)
 		end
 	end
 	return true
+end
+
+-- Multipliers for the damage a player takes from and deals to a mob: the player's tutorial attribute and the mob's
+-- guard owner attribute (any values). Anything but a quest guard met with the tutorial on is 1, 1.
+function FirstSuccessConfig.tutorialFactors(tutorial: any, guardOwner: any): (number, number)
+	if tutorial == true and type(guardOwner) == "number" then
+		return FirstSuccessConfig.TUTORIAL_DAMAGE_TAKEN, FirstSuccessConfig.TUTORIAL_DAMAGE_DEALT
+	end
+	return 1, 1
 end
 
 -- The effective switch: only in a realm place, and in Studio or on a live server by its own flag.

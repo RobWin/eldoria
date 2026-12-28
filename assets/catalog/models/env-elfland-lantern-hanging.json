@@ -1,0 +1,26 @@
+{
+  "id": "env-elfland-lantern-hanging",
+  "summary": "Hanging gold lantern on a chain, glowing glass, about 8 studs long.",
+  "category": "prop",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "lantern",
+    "light",
+    "hanging",
+    "glow"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "hangs from limbs, bridges and railings",
+    "maxSlopeDeg": 90,
+    "clearanceStuds": 4,
+    "goesWith": []
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

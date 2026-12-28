@@ -1,0 +1,29 @@
+{
+  "id": "env-toyorc-prison-cage",
+  "summary": "Square prison cage: thick iron bars in a rope-bound timber frame, padlocked door at the front, spiked top, bones and a skull inside.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "bones",
+    "cage",
+    "iron",
+    "landscape",
+    "orc",
+    "prison",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "camp ground",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toyorc-tent-small",
+      "env-toyorc-campfire",
+      "env-toyorc-clan-banner"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-prison-cage.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-surprise-orc-prison-cage (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
+}

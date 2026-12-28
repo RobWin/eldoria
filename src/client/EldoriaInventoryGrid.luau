@@ -128,6 +128,8 @@ function Grid.init(opts)
 	local builtCols, builtRows = 0, 0
 	local hoverCx, hoverCy = nil, nil
 	local rootFrame, content, gridFrame, hitLayer, hoverFrame, stackLayer, infoLabel, capBar, useBtn, rotateBtn, dropBtn
+	local gridBaseZ = 1 -- ZIndex of the grid frame outside compact mode (small screens)
+	local savedDisplayOrder = nil -- DisplayOrder of the gui while it is raised for a small screen
 
 	local controller = {}
 	local destroyed = false -- set by controller.destroy(); stops a condition load that is still waiting
@@ -295,6 +297,9 @@ function Grid.init(opts)
 		end
 		if host then
 			portrait.setTarget({ host = host, w = figureW, h = figureH })
+		elseif UiLayout.compactView(view.X, view.Y) then
+			portrait.setActive(false) -- small screens: no standalone portrait, only the docked one
+			return
 		else
 			portrait.setTarget({
 				rect = UiLayout.portraitRect(
@@ -321,17 +326,38 @@ function Grid.init(opts)
 	end
 
 	-- The equipment panel follows the grid frame, but yields to an open loot window.
+	-- Small screens (UiLayout.compactView): while the loot window is open the grid frame stays Visible (the state
+	-- logic reads it) but sits right of the view; the gui is raised above other screens while the grid or loot is
+	-- up; the grid is drawn above the sibling buttons. Everything is restored when the view is not compact.
 	local function syncEquip()
+		local view = gui.AbsoluteSize
+		local compact = UiLayout.compactView(view.X, view.Y)
+		if rootFrame then
+			rootFrame.Position = UDim2.new(0, 16, 0.5, 0) -- the real spot first: place() and the loot window read it
+			rootFrame.ZIndex = if compact then 10 else gridBaseZ
+		end
 		if lootPanel then
 			lootPanel.onLayoutChanged() -- the loot window keeps clear of the visible grid
 		end
+		local gridVisible = rootFrame ~= nil and rootFrame.Visible
+		local lootOpen = lootPanel ~= nil and lootPanel.isOpen()
 		if equipPanel then
 			if rootFrame then
 				equipPanel.place(rootFrame) -- re-clamp into the (possibly resized) view; place() is pure maths
 			end
-			local gridVisible = rootFrame ~= nil and rootFrame.Visible
-			local lootOpen = lootPanel ~= nil and lootPanel.isOpen()
 			equipPanel.setShown(gridVisible and not lootOpen)
+		end
+		if rootFrame and compact and lootOpen then
+			rootFrame.Position = UDim2.new(0, view.X + 16, 0.5, 0)
+		end
+		if compact and (gridVisible or lootOpen) then
+			if savedDisplayOrder == nil then
+				savedDisplayOrder = gui.DisplayOrder
+			end
+			gui.DisplayOrder = 27
+		elseif savedDisplayOrder ~= nil then
+			gui.DisplayOrder = savedDisplayOrder
+			savedDisplayOrder = nil
 		end
 		syncPortrait()
 	end
@@ -607,6 +633,7 @@ function Grid.init(opts)
 			visible = visible,
 		})
 		CollectionService:AddTag(rootFrame, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
+		gridBaseZ = rootFrame.ZIndex
 
 		gridFrame = Instance.new("Frame")
 		gridFrame.Name = "Grid"
@@ -1003,6 +1030,10 @@ function Grid.init(opts)
 
 	function controller.destroy()
 		destroyed = true
+		if savedDisplayOrder ~= nil then
+			gui.DisplayOrder = savedDisplayOrder
+			savedDisplayOrder = nil
+		end
 		for _, c in ipairs(connections) do
 			c:Disconnect()
 		end

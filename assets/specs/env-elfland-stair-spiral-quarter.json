@@ -1,0 +1,984 @@
+{
+  "id": "env-elfland-stair-spiral-quarter",
+  "category": "environment",
+  "subcategory": "structure",
+  "realm": "elf",
+  "description": "Quarter turn of a spiral stair around the trunk: 8 risers of 1 stud, 12 wide, outer railing; four make one full turn (32 studs).",
+  "maxTriangles": 1800,
+  "maxTrianglesPerMesh": 1800,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    26.29,
+    26.29,
+    14.55
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "walking surface level at z = 0 (deck bottom at z = -1.5); x = y = 0 at the tree axis or the module centre",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "every mesh object extent <= 64 studs per axis (checked at generation)",
+  "modules": [
+    {
+      "name": "body",
+      "object": "env-elfland-stair-spiral-quarter",
+      "triangles": 776,
+      "materials": [
+        "Elf | flat colour"
+      ],
+      "extentStuds": [
+        26.29,
+        26.29,
+        14.55
+      ],
+      "boundsStuds": {
+        "min": [
+          -0.54,
+          -0.54,
+          -2.1
+        ],
+        "max": [
+          25.75,
+          25.75,
+          12.45
+        ]
+      }
+    }
+  ],
+  "sockets": [
+    {
+      "name": "start",
+      "type": "ring-start",
+      "position": [
+        19.5,
+        0.0,
+        0.0
+      ],
+      "yawDeg": 270.0,
+      "axis": "h"
+    },
+    {
+      "name": "end",
+      "type": "ring-end",
+      "position": [
+        0.0,
+        19.5,
+        8.0
+      ],
+      "yawDeg": 180.0,
+      "axis": "h"
+    },
+    {
+      "name": "mount",
+      "type": "trunk-mount",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yawDeg": 0.0,
+      "axis": "z"
+    }
+  ],
+  "lights": [],
+  "walkPaths": [
+    {
+      "name": "spiral",
+      "kind": "stair",
+      "points": [
+        [
+          19.497,
+          0.34
+        ],
+        [
+          19.493,
+          0.51
+        ],
+        [
+          19.488,
+          0.681
+        ],
+        [
+          19.481,
+          0.851
+        ],
+        [
+          19.473,
+          1.021
+        ],
+        [
+          19.464,
+          1.19
+        ],
+        [
+          19.452,
+          1.36
+        ],
+        [
+          19.44,
+          1.53
+        ],
+        [
+          19.426,
+          1.7
+        ],
+        [
+          19.41,
+          1.869
+        ],
+        [
+          19.393,
+          2.038
+        ],
+        [
+          19.375,
+          2.207
+        ],
+        [
+          19.355,
+          2.376
+        ],
+        [
+          19.333,
+          2.545
+        ],
+        [
+          19.31,
+          2.714
+        ],
+        [
+          19.286,
+          2.882
+        ],
+        [
+          19.26,
+          3.05
+        ],
+        [
+          19.233,
+          3.218
+        ],
+        [
+          19.204,
+          3.386
+        ],
+        [
+          19.173,
+          3.554
+        ],
+        [
+          19.142,
+          3.721
+        ],
+        [
+          19.109,
+          3.888
+        ],
+        [
+          19.074,
+          4.054
+        ],
+        [
+          19.038,
+          4.221
+        ],
+        [
+          19.0,
+          4.387
+        ],
+        [
+          18.961,
+          4.552
+        ],
+        [
+          18.921,
+          4.717
+        ],
+        [
+          18.879,
+          4.882
+        ],
+        [
+          18.836,
+          5.047
+        ],
+        [
+          18.791,
+          5.211
+        ],
+        [
+          18.745,
+          5.375
+        ],
+        [
+          18.697,
+          5.538
+        ],
+        [
+          18.648,
+          5.701
+        ],
+        [
+          18.597,
+          5.864
+        ],
+        [
+          18.546,
+          6.026
+        ],
+        [
+          18.492,
+          6.187
+        ],
+        [
+          18.438,
+          6.349
+        ],
+        [
+          18.382,
+          6.509
+        ],
+        [
+          18.324,
+          6.669
+        ],
+        [
+          18.265,
+          6.829
+        ],
+        [
+          18.205,
+          6.988
+        ],
+        [
+          18.143,
+          7.147
+        ],
+        [
+          18.08,
+          7.305
+        ],
+        [
+          18.016,
+          7.462
+        ],
+        [
+          17.95,
+          7.619
+        ],
+        [
+          17.883,
+          7.776
+        ],
+        [
+          17.814,
+          7.931
+        ],
+        [
+          17.744,
+          8.087
+        ],
+        [
+          17.673,
+          8.241
+        ],
+        [
+          17.6,
+          8.395
+        ],
+        [
+          17.526,
+          8.548
+        ],
+        [
+          17.451,
+          8.701
+        ],
+        [
+          17.375,
+          8.853
+        ],
+        [
+          17.297,
+          9.004
+        ],
+        [
+          17.217,
+          9.155
+        ],
+        [
+          17.137,
+          9.305
+        ],
+        [
+          17.055,
+          9.454
+        ],
+        [
+          16.972,
+          9.602
+        ],
+        [
+          16.887,
+          9.75
+        ],
+        [
+          16.802,
+          9.897
+        ],
+        [
+          16.715,
+          10.043
+        ],
+        [
+          16.626,
+          10.189
+        ],
+        [
+          16.537,
+          10.333
+        ],
+        [
+          16.446,
+          10.477
+        ],
+        [
+          16.354,
+          10.62
+        ],
+        [
+          16.261,
+          10.763
+        ],
+        [
+          16.166,
+          10.904
+        ],
+        [
+          16.07,
+          11.045
+        ],
+        [
+          15.973,
+          11.185
+        ],
+        [
+          15.875,
+          11.324
+        ],
+        [
+          15.776,
+          11.462
+        ],
+        [
+          15.675,
+          11.599
+        ],
+        [
+          15.573,
+          11.735
+        ],
+        [
+          15.47,
+          11.871
+        ],
+        [
+          15.366,
+          12.005
+        ],
+        [
+          15.261,
+          12.139
+        ],
+        [
+          15.154,
+          12.272
+        ],
+        [
+          15.047,
+          12.404
+        ],
+        [
+          14.938,
+          12.534
+        ],
+        [
+          14.828,
+          12.664
+        ],
+        [
+          14.717,
+          12.793
+        ],
+        [
+          14.605,
+          12.921
+        ],
+        [
+          14.491,
+          13.048
+        ],
+        [
+          14.377,
+          13.174
+        ],
+        [
+          14.261,
+          13.299
+        ],
+        [
+          14.145,
+          13.423
+        ],
+        [
+          14.027,
+          13.546
+        ],
+        [
+          13.908,
+          13.668
+        ],
+        [
+          13.789,
+          13.789
+        ],
+        [
+          13.668,
+          13.908
+        ],
+        [
+          13.546,
+          14.027
+        ],
+        [
+          13.423,
+          14.145
+        ],
+        [
+          13.299,
+          14.261
+        ],
+        [
+          13.174,
+          14.377
+        ],
+        [
+          13.048,
+          14.491
+        ],
+        [
+          12.921,
+          14.605
+        ],
+        [
+          12.793,
+          14.717
+        ],
+        [
+          12.664,
+          14.828
+        ],
+        [
+          12.534,
+          14.938
+        ],
+        [
+          12.404,
+          15.047
+        ],
+        [
+          12.272,
+          15.154
+        ],
+        [
+          12.139,
+          15.261
+        ],
+        [
+          12.005,
+          15.366
+        ],
+        [
+          11.871,
+          15.47
+        ],
+        [
+          11.735,
+          15.573
+        ],
+        [
+          11.599,
+          15.675
+        ],
+        [
+          11.462,
+          15.776
+        ],
+        [
+          11.324,
+          15.875
+        ],
+        [
+          11.185,
+          15.973
+        ],
+        [
+          11.045,
+          16.07
+        ],
+        [
+          10.904,
+          16.166
+        ],
+        [
+          10.763,
+          16.261
+        ],
+        [
+          10.62,
+          16.354
+        ],
+        [
+          10.477,
+          16.446
+        ],
+        [
+          10.333,
+          16.537
+        ],
+        [
+          10.189,
+          16.626
+        ],
+        [
+          10.043,
+          16.715
+        ],
+        [
+          9.897,
+          16.802
+        ],
+        [
+          9.75,
+          16.887
+        ],
+        [
+          9.602,
+          16.972
+        ],
+        [
+          9.454,
+          17.055
+        ],
+        [
+          9.305,
+          17.137
+        ],
+        [
+          9.155,
+          17.217
+        ],
+        [
+          9.004,
+          17.297
+        ],
+        [
+          8.853,
+          17.375
+        ],
+        [
+          8.701,
+          17.451
+        ],
+        [
+          8.548,
+          17.526
+        ],
+        [
+          8.395,
+          17.6
+        ],
+        [
+          8.241,
+          17.673
+        ],
+        [
+          8.087,
+          17.744
+        ],
+        [
+          7.931,
+          17.814
+        ],
+        [
+          7.776,
+          17.883
+        ],
+        [
+          7.619,
+          17.95
+        ],
+        [
+          7.462,
+          18.016
+        ],
+        [
+          7.305,
+          18.08
+        ],
+        [
+          7.147,
+          18.143
+        ],
+        [
+          6.988,
+          18.205
+        ],
+        [
+          6.829,
+          18.265
+        ],
+        [
+          6.669,
+          18.324
+        ],
+        [
+          6.509,
+          18.382
+        ],
+        [
+          6.349,
+          18.438
+        ],
+        [
+          6.187,
+          18.492
+        ],
+        [
+          6.026,
+          18.546
+        ],
+        [
+          5.864,
+          18.597
+        ],
+        [
+          5.701,
+          18.648
+        ],
+        [
+          5.538,
+          18.697
+        ],
+        [
+          5.375,
+          18.745
+        ],
+        [
+          5.211,
+          18.791
+        ],
+        [
+          5.047,
+          18.836
+        ],
+        [
+          4.882,
+          18.879
+        ],
+        [
+          4.717,
+          18.921
+        ],
+        [
+          4.552,
+          18.961
+        ],
+        [
+          4.387,
+          19.0
+        ],
+        [
+          4.221,
+          19.038
+        ],
+        [
+          4.054,
+          19.074
+        ],
+        [
+          3.888,
+          19.109
+        ],
+        [
+          3.721,
+          19.142
+        ],
+        [
+          3.554,
+          19.173
+        ],
+        [
+          3.386,
+          19.204
+        ],
+        [
+          3.218,
+          19.233
+        ],
+        [
+          3.05,
+          19.26
+        ],
+        [
+          2.882,
+          19.286
+        ],
+        [
+          2.714,
+          19.31
+        ],
+        [
+          2.545,
+          19.333
+        ],
+        [
+          2.376,
+          19.355
+        ],
+        [
+          2.207,
+          19.375
+        ],
+        [
+          2.038,
+          19.393
+        ],
+        [
+          1.869,
+          19.41
+        ],
+        [
+          1.7,
+          19.426
+        ],
+        [
+          1.53,
+          19.44
+        ],
+        [
+          1.36,
+          19.452
+        ],
+        [
+          1.19,
+          19.464
+        ],
+        [
+          1.021,
+          19.473
+        ],
+        [
+          0.851,
+          19.481
+        ],
+        [
+          0.681,
+          19.488
+        ],
+        [
+          0.51,
+          19.493
+        ],
+        [
+          0.34,
+          19.497
+        ]
+      ],
+      "widthStuds": 9.0,
+      "maxRise": 1.0,
+      "steps": 8,
+      "z0": 1.0
+    }
+  ],
+  "stair": {
+    "steps": 8,
+    "riseStuds": 1.0,
+    "treadDepthStuds": 2.454,
+    "widthStuds": 12.0,
+    "slopeDeg": 22.17,
+    "totalRiseStuds": 8.0,
+    "note": "tread depth and slope are given at the inner edge (steepest); at the walking line they are 3.83 studs and 14.6 degrees"
+  },
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL step-0",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          13.0,
+          4.999,
+          2.4
+        ],
+        "centerStuds": [
+          18.909,
+          1.862,
+          -0.2
+        ],
+        "yawDeg": 5.625,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL step-1",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          13.0,
+          4.999,
+          2.4
+        ],
+        "centerStuds": [
+          18.182,
+          5.515,
+          0.8
+        ],
+        "yawDeg": 16.875,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL step-2",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          13.0,
+          4.999,
+          2.4
+        ],
+        "centerStuds": [
+          16.757,
+          8.957,
+          1.8
+        ],
+        "yawDeg": 28.125,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL step-3",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          13.0,
+          4.999,
+          2.4
+        ],
+        "centerStuds": [
+          14.687,
+          12.053,
+          2.8
+        ],
+        "yawDeg": 39.375,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL step-4",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          13.0,
+          4.999,
+          2.4
+        ],
+        "centerStuds": [
+          12.053,
+          14.687,
+          3.8
+        ],
+        "yawDeg": 50.625,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL step-5",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          13.0,
+          4.999,
+          2.4
+        ],
+        "centerStuds": [
+          8.957,
+          16.757,
+          4.8
+        ],
+        "yawDeg": 61.875,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL step-6",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          13.0,
+          4.999,
+          2.4
+        ],
+        "centerStuds": [
+          5.515,
+          18.182,
+          5.8
+        ],
+        "yawDeg": 73.125,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL step-7",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          13.0,
+          4.999,
+          2.4
+        ],
+        "centerStuds": [
+          1.862,
+          18.909,
+          6.8
+        ],
+        "yawDeg": 84.375,
+        "rotXDeg": 0.0,
+        "walkable": true
+      }
+    ],
+    "note": "eight box proxies, one per step (stepped, walkable); railings are NOT collidable"
+  },
+  "materials": [
+    "Elf | flat colour"
+  ],
+  "textures": {
+    "convention": "none: one white material per mesh, colour as the vertex attribute Col (sRGB, written as COLOR_0); _Neon material gets the same colour as emission, _Water is meant to be set to a transparent material in Studio",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x AO",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/elfland_kit.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "snapRules": "Sockets carry name, type, position (studs, module space) and yawDeg (direction of the neighbour for horizontal sockets, 0 = +X, CCW). Two modules join when their socket types are mates (trunk-top/trunk-bottom, trunk-deck/trunk-mount, ring-end/ring-start, walk-end/walk-end facing each other, rail-mount-8/-16 with the same type, support-tip/deck-support, crown-mount/crown-base) and the world positions coincide. Vertical stacking is on an 8 stud grid. A module is placed with translate(position) x Rz(yaw).",
+  "source": "assets/source/env-elfland-stair-spiral-quarter.blend",
+  "generator": "tools/gen/elfland_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Preview set for the owner's design review; compare with the design sheet before any upload."
+}

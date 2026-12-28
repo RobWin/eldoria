@@ -42,6 +42,7 @@ local KEYBOARD = {
 	character = "K",
 	achievements = "J",
 	realmExit = "H",
+	tutorial = "Y",
 	map = "M",
 }
 local GAMEPAD = {
@@ -166,7 +167,7 @@ local cases: { Case } = {
 				eq(s.map.get(action.name), action, "get")
 				seen += 1
 			end
-			eq(seen, 30, "actions")
+			eq(seen, 31, "actions")
 			eq(s.map.get("attack").touch, true, "attack is for the touch button only")
 			eq(s.map.get("nothing"), nil, "unknown")
 			eq(
