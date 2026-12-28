@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-birch-a",
+  "summary": "Toy birch A: tall slim birch with a white trunk, dark horizontal bark marks and a narrow stepped crown of yellow-green blocks, about 28 studs tall.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "tree",
+    "birch",
+    "white",
+    "broadleaf",
+    "blocky",
+    "forest",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest edge, human lands",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 8,
+    "goesWith": [
+      "env-toy-fern-a",
+      "env-toy-bluebell-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        4
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

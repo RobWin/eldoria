@@ -1,0 +1,28 @@
+{
+  "id": "env-toy-rock-stepping-a",
+  "summary": "Toy rock stepping stones A: four flat warm-grey stepping stones along a gentle curve, about 12 x 3 x 0.7 studs, walkable.",
+  "category": "rock",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "rock",
+    "stepping-stones",
+    "path",
+    "water",
+    "flat",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "stream, pond edge, wet meadow",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-reeds-a",
+      "env-toy-cattails-a"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

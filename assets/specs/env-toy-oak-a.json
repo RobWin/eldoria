@@ -75,13 +75,13 @@
     "alpha": "none",
     "provenance": "procedural: tools/gen/toy_nature.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
     "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
-    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+    "studioStatus": "uploaded by another session (Roblox asset 93750386902869, Approved, recorded 2026-12-28); not walk-tested here. Imports grey until MeshPart.Color = white; needs Anchored = true and a yaw; the default collision is about 15 studs wide under the crown, use box proxies"
   },
   "source": "assets/source/env-toy-oak-a.blend",
   "generator": "tools/gen/toy_nature.py",
   "provenance": "procedural (generated from code; no third-party meshes or textures)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "own small generator on bmesh; follows the flat-vertex-colour technique of crown_kit_geo.py without importing the house-kit stack; no external asset or dependency",
-  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "approval": "uploaded and Approved by moderation (asset 93750386902869, by another session); owner review of the look pending; not placed or walk-tested by this session",
   "notes": "Preview set for the owner's design review; compare with the in-game design pictures before any upload."
 }

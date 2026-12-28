@@ -1,0 +1,34 @@
+{
+  "id": "env-toy-rock-standing-a",
+  "summary": "Toy rock standing stone A: tall slightly leaning blue-grey faceted pillar about 9 studs high with a rubble ring at its foot.",
+  "category": "rock",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "rock",
+    "standing-stone",
+    "menhir",
+    "grey",
+    "faceted",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, hilltop, meadow",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 8,
+    "goesWith": [
+      "env-toy-grass-tuft-a",
+      "env-toy-moss-patch-a"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        1
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

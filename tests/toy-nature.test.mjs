@@ -46,9 +46,10 @@ test('toy nature kit: spec, sidecar and source exist, triangles within cap, size
     const tris = spec.modules[0].triangles;
     assert.ok(tris > 0 && tris <= Math.min(cap, spec.maxTriangles), `${id} ${tris}`);
     assert.equal(side.category, category, id);
-    assert.deepEqual(side.ids, [], `${id} must not claim a Roblox id`);
+    // env-toy-oak-a was uploaded by another session (recorded 2026-12-28); every other asset must not claim a Roblox id
+    assert.deepEqual(side.ids, id === 'env-toy-oak-a' ? [{type: 'Model', id: '93750386902869', state: 'current'}] : [], `${id}: Roblox ids`);
     // review state is per asset data: either not reviewed yet, or reviewed by the implementing agent on the stated date
-    assert.ok(/not uploaded, not imported/i.test(side.notes), id);
+    assert.ok(id === 'env-toy-oak-a' ? /Uploaded by another session.*93750386902869.*Approved/.test(side.notes) : /not uploaded, not imported/i.test(side.notes), id);
     assert.ok(new RegExp(`not reviewed yet; owner review pending|reviewed by the implementing agent on ${raceRealm(id) ? '2026-12-28' : '2026-12-27'}; owner review pending`).test(side.notes), `${id}: review state missing`);
     assert.deepEqual(side.realms, raceRealm(id) ? [raceRealm(id)] : [], `${id}: realms`);
     assert.ok(!/pivot|front -Y|authored in studs/i.test(side.notes), `${id}: no spec facts in sidecar notes`);

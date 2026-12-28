@@ -1,0 +1,36 @@
+{
+  "id": "env-toy-foxglove-a",
+  "summary": "Toy foxglove A: basal leaf rosette and one tall stem with eleven pink-purple hanging bells, about 3.4 studs wide and 6.4 tall.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "flower",
+    "foxglove",
+    "pink",
+    "purple",
+    "tall",
+    "bells",
+    "scatter",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "forest edge, clearings, hedgerow",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-fern-a",
+      "env-toy-hazel-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        5
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

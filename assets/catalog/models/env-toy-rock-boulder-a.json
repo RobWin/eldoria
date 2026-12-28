@@ -1,0 +1,34 @@
+{
+  "id": "env-toy-rock-boulder-a",
+  "summary": "Toy rock boulder A: big rounded boulder with a mossy green top and two small satellite rocks, about 14 x 9 x 5 studs.",
+  "category": "rock",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "rock",
+    "boulder",
+    "mossy",
+    "grey",
+    "faceted",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest floor, meadow",
+    "maxSlopeDeg": 35,
+    "clearanceStuds": 6,
+    "goesWith": [
+      "env-toy-moss-patch-a",
+      "env-toy-fern-b"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        3
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

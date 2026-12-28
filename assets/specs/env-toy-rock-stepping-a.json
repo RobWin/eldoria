@@ -1,0 +1,132 @@
+{
+  "id": "env-toy-rock-stepping-a",
+  "category": "environment",
+  "subcategory": "rock",
+  "description": "Toy rock stepping stones A: four flat warm-grey stepping stones along a gentle curve, about 12 x 3 x 0.7 studs, walkable.",
+  "maxTriangles": 400,
+  "maxTrianglesPerMesh": 400,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring; chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    13.204,
+    3.818,
+    0.699
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "ground at the object centre (x = 0, y = 0, z = 0 at the ground)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored; any yaw is valid",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "scatter-piece",
+      "triangles": 96,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "single mesh object, ground pivot",
+      "extentStuds": [
+        13.204,
+        3.818,
+        0.699
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL step 1",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          3.4,
+          2.8,
+          0.7
+        ],
+        "centerStuds": [
+          -5.0,
+          0.4,
+          0.35
+        ]
+      },
+      {
+        "name": "COL step 2",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          3.2,
+          2.6,
+          0.62
+        ],
+        "centerStuds": [
+          -1.7,
+          -0.7,
+          0.31
+        ]
+      },
+      {
+        "name": "COL step 3",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          3.4,
+          2.8,
+          0.68
+        ],
+        "centerStuds": [
+          1.8,
+          0.5,
+          0.34
+        ]
+      },
+      {
+        "name": "COL step 4",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          3.0,
+          2.5,
+          0.6
+        ],
+        "centerStuds": [
+          5.2,
+          -0.3,
+          0.3
+        ]
+      }
+    ],
+    "note": "four Box proxies, one per stepping stone (about 0.6 to 0.7 studs high, walkable); the gaps between the stones are not collidable"
+  },
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: one white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x ground AO; the material wires it into Base Color",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_veg_human.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toy-rock-stepping-a.blend",
+  "generator": "tools/gen/toy_veg_human.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own small generator on bmesh; follows the flat-vertex-colour technique of crown_kit_geo.py without importing the house-kit stack; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Preview set for the owner's design review; compare with the in-game design pictures before any upload."
+}

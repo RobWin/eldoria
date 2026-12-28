@@ -27,7 +27,17 @@ IDS = ["env-toy-oak-small-a", "env-toy-oak-a", "env-toy-oak-large-a", "env-toy-o
        "env-toy-ground-edge-straight", "env-toy-ground-edge-outer-corner", "env-toy-ground-edge-inner-corner",
        "env-toy-elf-blossom-tree-a", "env-toy-elf-flower-a", "env-toy-elf-bush-a", "env-toy-dwarf-snow-spruce-a", "env-toy-dwarf-heather-a",
        "env-toy-dwarf-berry-bush-a", "env-toy-orc-crooked-tree-a", "env-toy-orc-thorn-bush-a", "env-toy-orc-rough-tuft-a", "env-toy-orc-flower-robust-a"]
+# batch A, human realm (tools/gen/toy_veg_human.py): rendered with --set human-b into separate files (uebersicht-human-b.png)
+IDS_HUMAN_B = ["env-toy-birch-a", "env-toy-birch-b", "env-toy-birch-small-a", "env-toy-willow-a", "env-toy-fruit-tree-a",
+               "env-toy-hazel-a", "env-toy-hazel-b", "env-toy-holly-a", "env-toy-holly-b", "env-toy-berry-bush-a", "env-toy-berry-bush-b",
+               "env-toy-bramble-a", "env-toy-bramble-b", "env-toy-bluebell-a", "env-toy-buttercup-a", "env-toy-daisy-a", "env-toy-foxglove-a",
+               "env-toy-lavender-a", "env-toy-poppy-a", "env-toy-sunflower-a", "env-toy-wildmix-a", "env-toy-wildmix-b",
+               "env-toy-fern-a", "env-toy-fern-b", "env-toy-tall-grass-a", "env-toy-clover-a", "env-toy-moss-patch-a", "env-toy-leaf-litter-a",
+               "env-toy-leaf-litter-b", "env-toy-reeds-a", "env-toy-cattails-a", "env-toy-lily-pads-a",
+               "env-toy-rock-boulder-a", "env-toy-rock-outcrop-a", "env-toy-rock-standing-a", "env-toy-rock-stepping-a"]
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+SET = argv[argv.index("--set") + 1] if "--set" in argv else None
+ACTIVE = IDS_HUMAN_B if SET == "human-b" else IDS
 OUT = Path(argv[argv.index("--out") + 1]) if "--out" in argv else Path(os.path.expanduser("~/Documents/EldoriaBackup/toy-nature-preview"))
 REF = argv[argv.index("--reference") + 1] if "--reference" in argv else os.path.expanduser("~/Documents/EldoriaBackup/robelior-design/ingame-wald-ruine.webp")
 SAMPLES = int(argv[argv.index("--samples") + 1]) if "--samples" in argv else 40
@@ -163,7 +173,7 @@ def render(sc, path, w, h):
 
 
 def render_parts():
-    for aid in (ONLY or IDS):
+    for aid in (ONLY or ACTIVE):
         sc = reset()
         world(sc, BACKDROP, 1.0)
         sun(sc, 2.4)
@@ -372,14 +382,14 @@ def board(files_labels, cols, cell, out, bg=(0.12, 0.14, 0.2), title=None):
 
 
 def render_sheets():
-    for a in (ONLY or IDS):
+    for a in (ONLY or ACTIVE):
         board([(OUT / f"{a}-{v}.png", v) for v in ("front", "side", "rear", "three-quarter")], 2, 512, OUT / f"{a}-sheet.png")
     print("sheets done")
 
 
 def render_overview():
-    files = [(OUT / f"{a}-three-quarter.png", a.replace("env-toy-", "")) for a in IDS]
-    board(files, 6, 420, OUT / "uebersicht.png", bg=(0.30, 0.36, 0.44))
+    files = [(OUT / f"{a}-three-quarter.png", a.replace("env-toy-", "")) for a in ACTIVE]
+    board(files, 6, 420, OUT / ("uebersicht-human-b.png" if SET == "human-b" else "uebersicht.png"), bg=(0.30, 0.36, 0.44))
     print("overview done")
 
 
@@ -431,10 +441,12 @@ def render_voelker():
 def main():
     flags = [a for a in argv if a.startswith("--")]
     everything = not any(f in flags for f in ("--parts", "--scene", "--overview", "--compare", "--sheets", "--voelker"))
-    if "--sheets" in flags:
-        render_sheets()
+    if SET == "human-b" and everything:                    # never touch szene.png, vergleich.png or voelker.png of the existing kit
+        flags, everything = ["--parts", "--sheets", "--overview"], False
     if everything or "--parts" in flags:
         render_parts()
+    if "--sheets" in flags:
+        render_sheets()
     if everything or "--scene" in flags:
         render_scene()
     if everything or "--overview" in flags:

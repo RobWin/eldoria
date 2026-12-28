@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-hazel-a",
+  "summary": "Toy hazel A: seven arching brown stems from one root with broad light-green leaf blocks and nine yellow catkins hanging below, about 8 studs tall.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "shrub",
+    "bush",
+    "hazel",
+    "catkins",
+    "green",
+    "blocky",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, hedgerow, forest edge",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 4,
+    "goesWith": [
+      "env-toy-birch-b",
+      "env-toy-fern-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        3
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

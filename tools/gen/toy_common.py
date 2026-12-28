@@ -337,14 +337,14 @@ def spec_for(aid, cfg, tris, lo, hi, generator):
             "alpha": "none",
             "provenance": f"procedural: {generator} from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
             "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
-            "studioStatus": "not uploaded; vertex-colour use in Studio unverified",
+            "studioStatus": cfg.get("studio_status", "not uploaded; vertex-colour use in Studio unverified"),
         },
         "source": f"assets/source/{aid}.blend",
         "generator": generator,
         "provenance": "procedural (generated from code; no third-party meshes or textures)",
         "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
         "reuseDecision": "own small generator on bmesh; follows the flat-vertex-colour technique of crown_kit_geo.py without importing the house-kit stack; no external asset or dependency",
-        "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+        "approval": cfg.get("approval", "preview candidate - not imported, not uploaded, not checked in Roblox Studio"),
         "notes": "Preview set for the owner's design review; compare with the in-game design pictures before any upload.",
     }
 
@@ -366,9 +366,9 @@ def sidecar_for(aid, cfg, generator, realms=()):
     if cfg["density"]:
         placement["density"] = {"per100x100": cfg["density"]}
     return {
-        "id": aid, "summary": cfg["summary"], "category": cfg["cat"], "realms": list(realms), "tags": cfg["tags"], "ids": [],
+        "id": aid, "summary": cfg["summary"], "category": cfg["cat"], "realms": list(realms), "tags": cfg["tags"], "ids": [dict(i) for i in cfg.get("roblox_ids", [])],           # optional: uploaded ids recorded in cfg
         "placement": placement,
-        "notes": f"Own work (procedural, {generator}; look and layout in the spec). {review_note(cfg)} Not uploaded, not imported, not verified in Studio.",
+        "notes": f"Own work (procedural, {generator}; look and layout in the spec). {review_note(cfg)} {cfg.get('status_note', 'Not uploaded, not imported, not verified in Studio.')}",
     }
 
 

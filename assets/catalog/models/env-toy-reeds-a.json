@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-reeds-a",
+  "summary": "Toy reeds A: clump of sixteen tall narrow blades and three stems with brown plumed heads, about 8 studs high.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "reeds",
+    "water",
+    "plant",
+    "tall",
+    "scatter",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "river bank, pond edge, wet meadow",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-cattails-a",
+      "env-toy-lily-pads-a",
+      "env-toy-willow-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        8
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

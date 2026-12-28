@@ -1,0 +1,36 @@
+{
+  "id": "env-toy-holly-a",
+  "summary": "Toy holly A: dense dark-green conical bush of stacked leaf blocks with pointed leaf spikes under each tier and thirteen red berries, about 6 studs tall.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "shrub",
+    "bush",
+    "holly",
+    "red",
+    "berries",
+    "spiky",
+    "blocky",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest edge, village gardens",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-fern-b",
+      "env-toy-hazel-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        3
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

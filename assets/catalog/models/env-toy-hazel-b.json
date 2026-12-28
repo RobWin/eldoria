@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-hazel-b",
+  "summary": "Toy hazel B: eight arching stems with yellow-olive autumn leaf blocks and seven brown hazelnuts, about 8 studs tall.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "shrub",
+    "bush",
+    "hazel",
+    "nuts",
+    "autumn",
+    "blocky",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, hedgerow, forest edge",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 4,
+    "goesWith": [
+      "env-toy-hazel-a",
+      "env-toy-leaf-litter-b"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        3
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

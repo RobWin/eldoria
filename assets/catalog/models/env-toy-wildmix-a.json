@@ -1,0 +1,34 @@
+{
+  "id": "env-toy-wildmix-a",
+  "summary": "Toy wild mix A: patch of nine small mixed flowers (white, pink, blue, yellow, lilac) with leaves and grass blades, about 10 x 8 studs.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "flower",
+    "meadow",
+    "mix",
+    "colourful",
+    "scatter",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, meadow",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-grass-tuft-a",
+      "env-toy-daisy-a"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        4
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

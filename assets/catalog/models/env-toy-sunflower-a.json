@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-sunflower-a",
+  "summary": "Toy sunflower A: tall sunflower on a thick stem with a brown disc tilted 60 degrees toward the front, centred in a closed ring of twelve yellow petals, and two broad leaves.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "flower",
+    "sunflower",
+    "yellow",
+    "tall",
+    "scatter",
+    "human",
+    "farm"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "fields, village gardens, farmland",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-toy-wildmix-a",
+      "env-toy-fruit-tree-a"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        8
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

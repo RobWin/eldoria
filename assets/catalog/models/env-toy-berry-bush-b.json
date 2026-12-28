@@ -1,0 +1,35 @@
+{
+  "id": "env-toy-berry-bush-b",
+  "summary": "Toy berry bush B: round bright-green stepped bush of 14 blocks with fourteen blue-violet berry cubes, about 6 x 6 x 3.5 studs.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "shrub",
+    "bush",
+    "berries",
+    "blue",
+    "blocky",
+    "human",
+    "forage"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest edge, village gardens",
+    "maxSlopeDeg": 30,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toy-berry-bush-a",
+      "env-toy-fern-b"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        3
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

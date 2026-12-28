@@ -206,3 +206,11 @@ Used by `tools/studio/vr_ambience.luau` in the combined place. Model uploads via
 | env-veg-sunflower | 125439262122275 | 8c3cd6ad-8a0c-4cee-8811-e6b7a867f360 | Approved |
 | env-veg-wildmix-a | 87078053123836 | 7fb672ea-fc5a-47a3-adc9-3f5484de1ad4 | Approved |
 | env-veg-wildmix-b | 87426705489970 | 7b55ec95-b97e-4b63-bd72-70a7d90c318a | Approved |
+
+## Toy nature kit (env-toy-*)
+
+Uploaded by another session, recorded 2026-12-28; the upload date and operation id are not known to this session. Imports grey until MeshPart.Color = white; needs Anchored = true and a yaw; Roblox default collision is far too wide under the crown (about 15 studs), use the box proxies of the spec.
+
+| name | assetId | moderation | status |
+|---|---|---|---|
+| env-toy-oak-a | 93750386902869 | Approved | uploaded, not placed |

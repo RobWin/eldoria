@@ -1,0 +1,260 @@
+# Toy vegetation replacements
+
+The game's vegetation is rebuilt in the blocky toy style (flat vertex colours, one white material, one mesh per asset, ground-centre pivot,
+ids `env-toy-*`; see [MODEL-CATALOG.md](MODEL-CATALOG.md) and the generators under `tools/gen/toy_*.py`). This page says which new asset replaces
+which old one, so a realm session can swap them without guessing. A new asset exists as a spec, a sidecar and a source .blend; it is
+**not uploaded, not imported and not walk-tested in Studio** unless its sidecar lists a Roblox id (only `env-toy-oak-a` does, from another session).
+
+How to read the replacement column:
+
+- `env-toy-...`: the new asset (batch A, human realm, `tools/gen/toy_veg_human.py`, or an existing toy asset that already fits).
+- `owned elsewhere (session)`: another session builds it (orc landscape: dead and burnt trees, stumps, fallen logs, snapped and charred trees; dwarf: crystals and snow piles;
+  elf: giant trees, heart tree, ancient oak, roots, giant mushrooms and mushrooms, ivy, vines, creeper and rose walls; mountains: cliffs and boulders).
+- `not yet (batch X)`: planned, no asset yet. Batch B dwarf, C elf, D orc and burnt plants, E building growth.
+
+Several old variants map to one new asset (for example three hazel bushes to two). Sizes follow the old assets only roughly; the toy kit is chunkier.
+Collision of the trees is a trunk-only proxy, see the spec of each asset.
+
+## Old vegetation ids (186)
+
+| old id | replacement |
+|---|---|
+| env-veg-alpine-cushion | not yet (batch B dwarf) |
+| env-veg-alpine-willow-a | not yet (batch B dwarf) |
+| env-veg-alpine-willow-a-snow | not yet (batch B dwarf) |
+| env-veg-alpine-willow-b | not yet (batch B dwarf) |
+| env-veg-alpine-willow-b-snow | not yet (batch B dwarf) |
+| env-veg-ash-fern | not yet (batch D orc and burnt plants) |
+| env-veg-ash-grass-a | not yet (batch D orc and burnt plants) |
+| env-veg-ash-grass-b | not yet (batch D orc and burnt plants) |
+| env-veg-ash-grass-c | not yet (batch D orc and burnt plants) |
+| env-veg-ash-scrub-a | not yet (batch D orc and burnt plants) |
+| env-veg-ash-scrub-b | not yet (batch D orc and burnt plants) |
+| env-veg-berry-bush-a | `env-toy-berry-bush-a` |
+| env-veg-berry-bush-b | `env-toy-berry-bush-b` |
+| env-veg-berry-bush-c | `env-toy-berry-bush-a` |
+| env-veg-birch-a | `env-toy-birch-a` |
+| env-veg-birch-b | `env-toy-birch-b` |
+| env-veg-bldg-ash-creeper-wall | owned elsewhere (session) |
+| env-veg-bldg-ash-weeds-strip | not yet (batch E building growth) |
+| env-veg-bldg-frost-creeper-wall | owned elsewhere (session) |
+| env-veg-bldg-frost-moss-strip | not yet (batch E building growth) |
+| env-veg-bldg-grass-fringe | not yet (batch E building growth) |
+| env-veg-bldg-ivy-wall-a | owned elsewhere (session): elf |
+| env-veg-bldg-ivy-wall-b | owned elsewhere (session): elf |
+| env-veg-bldg-moss-strip-a | not yet (batch E building growth) |
+| env-veg-bldg-moss-strip-b | not yet (batch E building growth) |
+| env-veg-bldg-moss-strip-elf | not yet (batch E building growth) |
+| env-veg-bldg-roof-moss-a | not yet (batch E building growth) |
+| env-veg-bldg-roof-moss-b | not yet (batch E building growth) |
+| env-veg-bldg-rose-wall | owned elsewhere (session): elf |
+| env-veg-bldg-shrub-row | not yet (batch E building growth) |
+| env-veg-bldg-starvine-wall-large | owned elsewhere (session): elf |
+| env-veg-bldg-vine-curtain | owned elsewhere (session): elf |
+| env-veg-bldg-wall-weeds | not yet (batch E building growth) |
+| env-veg-blossom-tree | `env-toy-elf-blossom-tree-a` |
+| env-veg-bluebell | `env-toy-bluebell-a` |
+| env-veg-bone-thorns | not yet (batch D orc and burnt plants) |
+| env-veg-bramble-a | `env-toy-bramble-a` |
+| env-veg-bramble-b | `env-toy-bramble-b` |
+| env-veg-bramble-c | `env-toy-bramble-a` |
+| env-veg-buttercup | `env-toy-buttercup-a` |
+| env-veg-cattails | `env-toy-cattails-a` |
+| env-veg-charred-roots | owned elsewhere (session) |
+| env-veg-charred-tree-a | owned elsewhere (session) |
+| env-veg-charred-tree-b | owned elsewhere (session) |
+| env-veg-cinder-litter | not yet (batch D orc and burnt plants) |
+| env-veg-clover-patch | `env-toy-clover-a` |
+| env-veg-daisy | `env-toy-daisy-a` |
+| env-veg-dead-tree-a | owned elsewhere (session) |
+| env-veg-dead-tree-b | owned elsewhere (session) |
+| env-veg-edelweiss | not yet (batch B dwarf) |
+| env-veg-ember-bloom | not yet (batch D orc and burnt plants) |
+| env-veg-ember-crust | not yet (batch D orc and burnt plants) |
+| env-veg-ember-crystal | owned elsewhere (session) |
+| env-veg-ember-reeds | not yet (batch D orc and burnt plants) |
+| env-veg-ember-thorn-a | not yet (batch D orc and burnt plants) |
+| env-veg-ember-thorn-b | not yet (batch D orc and burnt plants) |
+| env-veg-ember-thorn-c | not yet (batch D orc and burnt plants) |
+| env-veg-fern-a | `env-toy-fern-a` |
+| env-veg-fern-b | `env-toy-fern-b` |
+| env-veg-fern-c | `env-toy-fern-a` |
+| env-veg-fire-cap-a | owned elsewhere (session) |
+| env-veg-fire-cap-b | owned elsewhere (session) |
+| env-veg-fire-poppy | not yet (batch D orc and burnt plants) |
+| env-veg-foxglove | `env-toy-foxglove-a` |
+| env-veg-frost-birch | not yet (batch B dwarf) |
+| env-veg-frost-birch-snow | not yet (batch B dwarf) |
+| env-veg-frost-fern | not yet (batch B dwarf) |
+| env-veg-frost-heather-a | not yet (batch B dwarf) |
+| env-veg-frost-heather-b | not yet (batch B dwarf) |
+| env-veg-fruit-tree | `env-toy-fruit-tree-a` |
+| env-veg-gentian | not yet (batch B dwarf) |
+| env-veg-giant-lumen-tree | owned elsewhere (session) |
+| env-veg-giant-mushroom-a | owned elsewhere (session) |
+| env-veg-giant-mushroom-b | owned elsewhere (session) |
+| env-veg-giant-mushroom-stone | owned elsewhere (session) |
+| env-veg-glow-fern | not yet (batch C elf) |
+| env-veg-glow-moss | not yet (batch C elf) |
+| env-veg-grass-tuft-a | `env-toy-grass-tuft-a` |
+| env-veg-grass-tuft-b | `env-toy-grass-tuft-a` |
+| env-veg-grass-tuft-c | `env-toy-grass-tuft-a` |
+| env-veg-hazel-a | `env-toy-hazel-a` |
+| env-veg-hazel-b | `env-toy-hazel-b` |
+| env-veg-hazel-c | `env-toy-hazel-b` |
+| env-veg-heart-tree | owned elsewhere (session) |
+| env-veg-heather-a | `env-toy-dwarf-heather-a` |
+| env-veg-heather-b | `env-toy-dwarf-heather-a` |
+| env-veg-heather-c | `env-toy-dwarf-heather-a` |
+| env-veg-holly-a | `env-toy-holly-a` |
+| env-veg-holly-b | `env-toy-holly-b` |
+| env-veg-holly-c | `env-toy-holly-b` |
+| env-veg-ice-crystal-a | owned elsewhere (session) |
+| env-veg-ice-crystal-b | owned elsewhere (session) |
+| env-veg-ivy-a | owned elsewhere (session): elf |
+| env-veg-ivy-b | owned elsewhere (session): elf |
+| env-veg-lavender | `env-toy-lavender-a` |
+| env-veg-leaf-litter-a | `env-toy-leaf-litter-a` |
+| env-veg-leaf-litter-b | `env-toy-leaf-litter-b` |
+| env-veg-lichen-patch | not yet (batch B dwarf) |
+| env-veg-lily-pads | `env-toy-lily-pads-a` |
+| env-veg-lumen-blossom-tree | not yet (batch C elf) |
+| env-veg-lumen-hazel | not yet (batch C elf) |
+| env-veg-maple-autumn-a | `env-toy-autumn-oak-a` |
+| env-veg-maple-autumn-b | `env-toy-autumn-oak-a` |
+| env-veg-moon-lily-pads | not yet (batch C elf) |
+| env-veg-moon-willow | not yet (batch C elf) |
+| env-veg-moonbell | not yet (batch C elf) |
+| env-veg-moonstone-crystal | owned elsewhere (session) |
+| env-veg-moss-patch | `env-toy-moss-patch-a` |
+| env-veg-mountain-pine-a | not yet (batch B dwarf) |
+| env-veg-mountain-pine-a-snow | not yet (batch B dwarf) |
+| env-veg-mountain-pine-b | not yet (batch B dwarf) |
+| env-veg-mountain-pine-b-snow | not yet (batch B dwarf) |
+| env-veg-mushroom-brown | owned elsewhere (session) |
+| env-veg-mushroom-cluster | owned elsewhere (session) |
+| env-veg-mushroom-glow | owned elsewhere (session) |
+| env-veg-mushroom-red | owned elsewhere (session) |
+| env-veg-oak-a | `env-toy-oak-a` |
+| env-veg-oak-ancient | owned elsewhere (session) |
+| env-veg-oak-b | `env-toy-oak-b` |
+| env-veg-oak-c | `env-toy-oak-large-a` |
+| env-veg-petal-litter | not yet (batch C elf) |
+| env-veg-pine-litter | not yet (batch B dwarf) |
+| env-veg-poppy | `env-toy-poppy-a` |
+| env-veg-reeds | `env-toy-reeds-a` |
+| env-veg-root-patch | owned elsewhere (session) |
+| env-veg-sapling-birch | `env-toy-birch-small-a` |
+| env-veg-sapling-oak | `env-toy-oak-small-a` |
+| env-veg-sapling-pine | `env-toy-spruce-small-a` |
+| env-veg-sapling-silver | not yet (batch C elf) |
+| env-veg-sapling-spruce | `env-toy-spruce-small-a` |
+| env-veg-scorched-oak | owned elsewhere (session) |
+| env-veg-silver-grass-a | not yet (batch C elf) |
+| env-veg-silver-grass-b | not yet (batch C elf) |
+| env-veg-silver-reeds | not yet (batch C elf) |
+| env-veg-silver-roots | owned elsewhere (session) |
+| env-veg-silverleaf-tree-a | not yet (batch C elf) |
+| env-veg-silverleaf-tree-b | not yet (batch C elf) |
+| env-veg-snow-grass-a | not yet (batch B dwarf) |
+| env-veg-snow-grass-b | not yet (batch B dwarf) |
+| env-veg-snow-pile-a | owned elsewhere (session) |
+| env-veg-snow-pile-b | owned elsewhere (session) |
+| env-veg-spirit-lily | not yet (batch C elf) |
+| env-veg-spore-cap-a | owned elsewhere (session) |
+| env-veg-spore-cap-b | owned elsewhere (session) |
+| env-veg-spruce-large | `env-toy-spruce-a` |
+| env-veg-spruce-large-snow | `env-toy-dwarf-snow-spruce-a` |
+| env-veg-spruce-small | `env-toy-spruce-small-a` |
+| env-veg-spruce-small-snow | `env-toy-dwarf-snow-spruce-a` |
+| env-veg-starberry-bush-a | not yet (batch C elf) |
+| env-veg-starberry-bush-b | not yet (batch C elf) |
+| env-veg-starflower | not yet (batch C elf) |
+| env-veg-starlight-vine-a | owned elsewhere (session): elf |
+| env-veg-starlight-vine-b | owned elsewhere (session): elf |
+| env-veg-stone-cap | owned elsewhere (session) |
+| env-veg-sunflower | `env-toy-sunflower-a` |
+| env-veg-tall-grass | `env-toy-tall-grass-a` |
+| env-veg-thorn-tree | not yet (batch D orc and burnt plants) |
+| env-veg-war-ash-patch | not yet (batch D orc and burnt plants) |
+| env-veg-war-ash-patch-dwarf | not yet (batch D orc and burnt plants) |
+| env-veg-war-ash-patch-elf | not yet (batch D orc and burnt plants) |
+| env-veg-war-branch-pile | not yet (batch D orc and burnt plants) |
+| env-veg-war-burnt-bush | not yet (batch D orc and burnt plants) |
+| env-veg-war-burnt-crops | not yet (batch D orc and burnt plants) |
+| env-veg-war-burnt-crops-b | not yet (batch D orc and burnt plants) |
+| env-veg-war-burnt-hedge | not yet (batch D orc and burnt plants) |
+| env-veg-war-charred-sapling | owned elsewhere (session) |
+| env-veg-war-charred-sapling-b | owned elsewhere (session) |
+| env-veg-war-fallen-log-a | owned elsewhere (session) |
+| env-veg-war-fallen-log-b | owned elsewhere (session) |
+| env-veg-war-fallen-log-c | owned elsewhere (session) |
+| env-veg-war-fallen-log-dwarf | owned elsewhere (session) |
+| env-veg-war-fallen-log-elf | owned elsewhere (session) |
+| env-veg-war-scorched-grass | not yet (batch D orc and burnt plants) |
+| env-veg-war-snapped-silverleaf | owned elsewhere (session) |
+| env-veg-war-snapped-spruce | owned elsewhere (session) |
+| env-veg-war-snapped-tree-a | owned elsewhere (session) |
+| env-veg-war-snapped-tree-b | owned elsewhere (session) |
+| env-veg-war-stump-a | owned elsewhere (session) |
+| env-veg-war-stump-b | owned elsewhere (session) |
+| env-veg-war-stump-dwarf | owned elsewhere (session) |
+| env-veg-war-stump-elf | owned elsewhere (session) |
+| env-veg-war-trampled-crops | not yet (batch D orc and burnt plants) |
+| env-veg-war-trampled-crops-b | not yet (batch D orc and burnt plants) |
+| env-veg-wildmix-a | `env-toy-wildmix-a` |
+| env-veg-wildmix-b | `env-toy-wildmix-b` |
+| env-veg-willow | `env-toy-willow-a` |
+
+## Greenvale rocks, bush and fern (9)
+
+| old id | replacement |
+|---|---|
+| env-greenvale-rock-a | `env-toy-rock-boulder-a` |
+| env-greenvale-rock-b | `env-toy-rock-outcrop-a` |
+| env-greenvale-rock-c | `env-toy-rock-standing-a` |
+| env-greenvale-rock-d | `env-toy-rock-group-a` |
+| env-greenvale-rock-e | owned elsewhere (session): cliff slab, mountains |
+| env-greenvale-rock-f | `env-toy-rock-chunk-a` |
+| env-greenvale-rock-g | `env-toy-rock-stepping-a` |
+| env-greenvale-bush | `env-toy-berry-bush-a` |
+| env-greenvale-fern | `env-toy-fern-a` |
+
+## New batch A assets (36)
+
+- `env-toy-berry-bush-a`
+- `env-toy-berry-bush-b`
+- `env-toy-birch-a`
+- `env-toy-birch-b`
+- `env-toy-birch-small-a`
+- `env-toy-bluebell-a`
+- `env-toy-bramble-a`
+- `env-toy-bramble-b`
+- `env-toy-buttercup-a`
+- `env-toy-cattails-a`
+- `env-toy-clover-a`
+- `env-toy-daisy-a`
+- `env-toy-fern-a`
+- `env-toy-fern-b`
+- `env-toy-foxglove-a`
+- `env-toy-fruit-tree-a`
+- `env-toy-hazel-a`
+- `env-toy-hazel-b`
+- `env-toy-holly-a`
+- `env-toy-holly-b`
+- `env-toy-lavender-a`
+- `env-toy-leaf-litter-a`
+- `env-toy-leaf-litter-b`
+- `env-toy-lily-pads-a`
+- `env-toy-moss-patch-a`
+- `env-toy-poppy-a`
+- `env-toy-reeds-a`
+- `env-toy-rock-boulder-a`
+- `env-toy-rock-outcrop-a`
+- `env-toy-rock-standing-a`
+- `env-toy-rock-stepping-a`
+- `env-toy-sunflower-a`
+- `env-toy-tall-grass-a`
+- `env-toy-wildmix-a`
+- `env-toy-wildmix-b`
+- `env-toy-willow-a`

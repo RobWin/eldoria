@@ -1,0 +1,34 @@
+{
+  "id": "env-toy-rock-outcrop-a",
+  "summary": "Toy rock outcrop A: layered warm-grey outcrop of two stacked slabs, about 12 x 7 x 3.3 studs.",
+  "category": "rock",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "rock",
+    "outcrop",
+    "slab",
+    "grey",
+    "faceted",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, hillside, river bank",
+    "maxSlopeDeg": 40,
+    "clearanceStuds": 6,
+    "goesWith": [
+      "env-toy-bramble-a",
+      "env-toy-grass-tuft-a"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        2
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

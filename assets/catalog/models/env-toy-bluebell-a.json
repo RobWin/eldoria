@@ -1,0 +1,34 @@
+{
+  "id": "env-toy-bluebell-a",
+  "summary": "Toy bluebell A: three arching stems with five separate blue hanging bells each and four long basal leaves, about 2.5 x 2.5 x 2 studs.",
+  "category": "vegetation",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "flower",
+    "bluebell",
+    "blue",
+    "bells",
+    "scatter",
+    "human"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "forest floor, shaded meadow",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-toy-birch-a",
+      "env-toy-fern-a"
+    ],
+    "density": {
+      "per100x100": [
+        4,
+        14
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_veg_human.py; look and layout in the spec). Four-view renders not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}
