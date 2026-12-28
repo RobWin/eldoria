@@ -565,6 +565,112 @@ def build_hall(rng):
     return k
 
 
+# ------------------------------------------------------------------ mountain rock: irregular faceted modules, snow part of the same mesh
+class RockKit(Kit):
+    col = None
+
+
+def rock_mass(rng, w, d, h, prof, lean=(0.0, 0.0), n=15, spurs=2, jag=0.13, zjag=0.06, snow=0.5, crest=0.04, pal=0, spur_amp=0.4, drop=0.0, snow_nz=0.44):
+    """Closed, flat-based, star-shaped rock body in rings: prof = [(t, radius scale)], t = 0 is the flat base (z = 0 exactly), the last ring is the crest.
+    Spurs push ridges outwards and lower them, lean moves the upper rings sideways (an overhang where it points out of the base), faces are triangles
+    with alternating diagonals so every face has its own tilt. Snow (same mesh, white vertex colours) lies on faces that look up above module height
+    `snow`; the crest is capped with snow. Final x and y are scaled to exactly w and d and centred, z to exactly h."""
+    k = RockKit()
+    p = k.body
+    ang = [2 * math.pi * (i + rng.uniform(-0.28, 0.28)) / n for i in range(n)]
+    sp = [rng.uniform(0, 2 * math.pi) for _ in range(spurs)]
+    base_r = [rng.uniform(0.80, 1.0) for _ in range(n)]
+    boost = [sum(spur_amp * math.exp(-(((a - s + math.pi) % (2 * math.pi) - math.pi) / 0.5) ** 2) for s in sp) for a in ang]
+    rings = []
+    for t, sc in prof:
+        ring = []
+        cx, cy = lean[0] * t ** 1.4 * w * 0.5, lean[1] * t ** 1.4 * d * 0.5
+        for i, a in enumerate(ang):
+            r = sc * (base_r[i] + boost[i] * (1 - t) ** 0.6) * (1 + rng.uniform(-jag, jag) * (0.4 if t == 0 else 1))
+            z = 0.0 if t == 0 else t * h * (1 + rng.uniform(-zjag, zjag)) * (1 - drop * boost[i] * t)
+            ring.append(Vector((cx + math.cos(a) * r * w * 0.5, cy + math.sin(a) * r * d * 0.5, z)))
+        rings.append(ring)
+    top = rings[-1]
+    apex = Vector((sum(q.x for q in top) / n, sum(q.y for q in top) / n, max(q.z for q in top) + crest * h))
+    allp = [q for r in rings for q in r] + [apex]
+    x0, x1 = min(q.x for q in allp), max(q.x for q in allp)
+    y0, y1 = min(q.y for q in allp), max(q.y for q in allp)
+    z1 = max(q.z for q in allp)
+    for q in allp:
+        q.x, q.y, q.z = (q.x - (x0 + x1) / 2) * w / (x1 - x0), (q.y - (y0 + y1) / 2) * d / (y1 - y0), q.z * h / z1
+    pcol = ROCKS[pal % len(ROCKS)]
+
+    def face(pts):
+        nv = Vector()
+        for a, b in zip(pts, pts[1:] + pts[:1]):
+            nv += Vector(((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y)))
+        if nv.length < 1e-6:
+            return
+        nv.normalize()
+        c = sum(pts, Vector()) / len(pts)
+        zr = c.z / h
+        line = snow + rng.uniform(-0.07, 0.07)
+        if (nv.z > snow_nz and zr > line) or (nv.z > 0.22 and zr > 0.93):
+            col, tint = (SNOW[1] if nv.z > 0.45 else SNOW[0]), rng.uniform(0.97, 1.03)
+        else:
+            col = pcol[1] if nv.z > 0.5 else (pcol[2] if nv.z < -0.35 else pcol[0])
+            tint = rng.uniform(0.90, 1.10) * (0.9 + 0.2 * zr)
+        p.poly(pts, col, c - nv * 0.5, tint=tint)
+    for j in range(len(rings) - 1):
+        for i in range(n):
+            m = (i + 1) % n
+            a, b, c, e = rings[j][i], rings[j][m], rings[j + 1][m], rings[j + 1][i]
+            if (i + j) % 2:
+                face([a, b, c]), face([a, c, e])
+            else:
+                face([a, b, e]), face([b, c, e])
+    face(list(reversed(rings[0])))
+    for i in range(n):
+        face([top[i], top[(i + 1) % n], apex])
+    # collision: stacked boxes inside the rings (80 percent of the ring size)
+    k.col = []
+    bb = [(min(q.x for q in r), max(q.x for q in r), min(q.y for q in r), max(q.y for q in r), min(q.z for q in r)) for r in rings]
+    r_ = len(rings) - 1
+    cuts = [0, max(1, r_ // 3), max(2, 2 * r_ // 3), r_]
+    for lo, hi in zip(cuts, cuts[1:]):
+        a, b = bb[lo], bb[hi]
+        xa, xb, ya, yb = max(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), min(a[3], b[3])
+        za, zb = (0.0 if lo == 0 else a[4]), b[4]
+        if xb - xa > 2 and yb - ya > 2 and zb - za > 1:
+            k.col.append(box(f"rock {len(k.col) + 1}", [round((xb - xa) * 0.8, 2), round((yb - ya) * 0.8, 2), round(zb - za, 2)],
+                             [round((xa + xb) / 2, 2), round((ya + yb) / 2, 2), round((za + zb) / 2, 2)]))
+    return k
+
+
+def build_massif_a(rng):
+    """Broad foundation block with a wide, ridged shelf on top (other pieces sit on it)."""
+    return rock_mass(rng, 48, 48, 48, [(0, 0.93), (0.14, 1.0), (0.4, 0.96), (0.66, 0.88), (0.86, 0.76), (1.0, 0.62)], lean=(0.08, -0.05), spurs=3, snow=0.5, pal=0, n=10, jag=0.17, zjag=0.09)
+
+
+def build_massif_b(rng):
+    """Rugged tapering block, leaning and jagged."""
+    return rock_mass(rng, 48, 48, 48, [(0, 0.92), (0.18, 1.0), (0.46, 0.88), (0.74, 0.62), (1.0, 0.36)], lean=(-0.3, 0.14), spurs=3, jag=0.24, snow=0.42, pal=1, spur_amp=0.5, n=9, zjag=0.09)
+
+
+def build_peak_a(rng):
+    return rock_mass(rng, 48, 48, 48, [(0, 0.55), (0.14, 0.9), (0.38, 0.78), (0.6, 0.55), (0.82, 0.32), (1.0, 0.1)], lean=(0.1, 0.06), spurs=3, jag=0.14, zjag=0.05, snow=0.34, crest=0.0, pal=2, spur_amp=0.35, n=8)
+
+
+def build_flank_a(rng):
+    """Steep on the -x side (lean), a long gentle slope towards +x; broad base, flat-ish shelf on top."""
+    return rock_mass(rng, 48, 48, 48, [(0, 0.96), (0.12, 1.02), (0.34, 0.9), (0.56, 0.78), (0.78, 0.62), (1.0, 0.46)], lean=(-0.5, 0.05), spurs=2, jag=0.16, snow=0.5, pal=0, drop=0.25, n=11, zjag=0.08)
+
+
+def build_flank_b(rng):
+    """Its own shape: broad shoulder with a terrace, ridge running front to back, steep rear face (not a mirror of flank-a)."""
+    return rock_mass(rng, 48, 48, 48, [(0, 0.9), (0.1, 1.0), (0.26, 0.96), (0.4, 0.8), (0.56, 0.84), (0.78, 0.62), (1.0, 0.42)], lean=(0.1, 0.42), spurs=4, jag=0.18, snow=0.45, pal=1, drop=0.3, spur_amp=0.3, n=11, zjag=0.08)
+
+
+def build_brow_a(rng):
+    """Overhang: narrow base on rock, leans out to -y (towards the castle) so the upper rings hang over the base."""
+    return rock_mass(rng, 48, 32, 32, [(0, 0.62), (0.2, 0.96), (0.45, 1.0), (0.7, 0.94), (0.9, 0.82), (1.0, 0.64)], lean=(0.0, -0.8), spurs=2, jag=0.14, snow=0.7, pal=2, snow_nz=0.5, n=10)
+
+
 # ------------------------------------------------------------------ catalogue
 def box(name, size, centre):
     return {"name": f"COL {name}", "module": "mesh", "fidelity": "Box", "sizeStuds": size, "centerStuds": centre}
@@ -609,6 +715,29 @@ ASSETS = {
         col=HALL_COL, colnote="floor, back wall, ceiling, three boxes per side wall around the doorway and four column boxes; the doorway and the open front stay free; braziers, banners and beams are not collidable",
         bounds=((-16, -16, -1.0), (16, 16, 24.2))),
 }
+def rock_cfg(fn, seed, w, d, h, summary, tags, ground):
+    return dict(fn=fn, seed=seed, cat="rock", sub="mountain", grid="16-stud grid", summary=summary, tags=["rock", "mountain", "snow", "modular", *tags], ground=ground,
+                with_=["env-toypeak-castle-wall-a", "env-toypeak-gate-slot-a"],
+                fit={"W": w, "H": h, "depth": d, "baseFlat": True, "embedMinStuds": 2,
+                     "note": "flat base at z = 0: sink it at least 2 studs into the ground or into the piece below (the sample asserts it); snow is part of the mesh"},
+                col=[], colnote="three stacked boxes inside the body (80 percent of the ring size), computed by the generator; snow and ridges are not collidable",
+                bounds=((-w / 2, -d / 2, 0), (w / 2, d / 2, h)))
+
+
+ASSETS.update({
+    "massif-a": rock_cfg(build_massif_a, 1311, 48, 48, 48, "Toy peak massif A: 48 x 48 x 48 stud irregular faceted rock body with spurs, angled faces and a snow cap on its upward faces, flat base.",
+                         ["massif"], "ground or the top of another rock piece; flat base"),
+    "massif-b": rock_cfg(build_massif_b, 1312, 48, 48, 48, "Toy peak massif B: 48 x 48 x 48 stud rugged rock body, narrower and leaning, with jagged ridges and snow on its upward faces, flat base.",
+                         ["massif"], "ground or the top of another rock piece; flat base"),
+    "peak-a": rock_cfg(build_peak_a, 1313, 48, 48, 48, "Toy peak summit A: 48 x 48 x 48 stud pointed rock summit with three ridges and a snow cap that is part of the mesh, flat base.",
+                       ["peak", "summit"], "top of massifs; flat base"),
+    "flank-a": rock_cfg(build_flank_a, 1314, 48, 48, 48, "Toy peak flank A: 48 x 48 x 48 stud rock shoulder, steep on one side and sloping away on the other, snow on the upper faces, flat base.",
+                        ["flank"], "ground beside the castle, steep side towards the castle; flat base"),
+    "flank-b": rock_cfg(build_flank_b, 1315, 48, 48, 48, "Toy peak flank B: 48 x 48 x 48 stud rock shoulder with a terrace and a ridge running front to back; its own mesh, not a mirror of flank A, flat base.",
+                        ["flank"], "ground beside the castle; flat base"),
+    "brow-a": rock_cfg(build_brow_a, 1316, 48, 32, 32, "Toy peak brow A: 48 x 32 x 32 stud rock overhang that leans out to the front over a flat base, snow on top.",
+                       ["brow", "overhang"], "rests on flanks or is embedded sideways, above the upper castle tier; the overhang points to -Y"),
+})
 ASSETS = {f"env-toypeak-{key}": cfg for key, cfg in ASSETS.items()}
 
 
@@ -710,7 +839,7 @@ def spec_for(aid, cfg, kit, objs):
         "pivot": "x = 0, y = 0 at the walking level z = 0; the floor slab hangs below it" if "contactZ" in cfg["fit"] else "bottom centre of the footprint (x = 0, y = 0, z = 0)",
         "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
         "streaming": "extent <= 64 studs (checked at generation); the gate slot is exactly 64 wide by design",
-        "fit": fit, "modules": modules, "collision": {"export": None, "proxies": cfg["col"], "note": cfg["colnote"] + "; proxies are to be built in Studio, no collision GLB is exported"},
+        "fit": fit, "modules": modules, "collision": {"export": None, "proxies": getattr(kit, "col", None) or cfg["col"], "note": cfg["colnote"] + "; proxies are to be built in Studio, no collision GLB is exported"},
         "lights": kit.lights, "materials": sorted({m for q in modules for m in q["materials"]}),
         "textures": {"convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
                      "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",

@@ -1,4 +1,4 @@
-# Dwarf peak castle: castle built into a mountain (first slice)
+# Dwarf peak castle: castle built into a mountain (second slice)
 
 Status: preview candidate. Not uploaded, not imported, not walk-tested in Studio. Owner review pending.
 
@@ -22,6 +22,32 @@ Castle row in the sample: tower, wall, gate slot, wall, tower at x = -64 .. 64 o
 x = -32, 0, 32, y centre 24 (behind the facade from y = +8), floor top at the platform height. The gate slot and the hall bays use multi-box
 collision proxies (see the specs); proxies are to be built in Studio.
 
+## Mountain modules (own, slice 2)
+
+Irregular faceted rock, flat base at z = 0, snow as white faces of the same mesh, every mesh 48 (brow 48 x 32 x 32) studs, 88 to 152 triangles,
+three stacked collision boxes each, same grey/snow colour ramp. Generator: `rock_mass` in `tools/gen/toy_peak_landscape.py`.
+
+| Module | Size | Notes |
+| --- | --- | --- |
+| `env-toypeak-massif-a` | 48 x 48 x 48 | broad block with a ridged shelf, 3 spurs |
+| `env-toypeak-massif-b` | 48 x 48 x 48 | tapering, leaning, jagged |
+| `env-toypeak-peak-a` | 48 x 48 x 48 | pointed summit, snow from 1/3 height |
+| `env-toypeak-flank-a` | 48 x 48 x 48 | steep on one side, long slope on the other |
+| `env-toypeak-flank-b` | 48 x 48 x 48 | own mesh (not a mirror): terrace, front-to-back ridge |
+| `env-toypeak-brow-a` | 48 x 32 x 32 | overhang leaning to -Y over the upper tier |
+
+Sample rules (asserted by `--check`, with negative controls): every rock piece (own and reused kit ledges/stairs, backdrop included) has base sample
+points that lie inside the ground or another piece 2 studs above the base (control: a piece lifted by 6 studs fails). No visual rock mesh inside the hall
+levels, castle tier 2, gate passage, front of the facade or the route corridor (control: a massif dropped into the halls is caught). The brow rests on
+the rock column behind tier 2 (not on the flanks) and leans out over it.
+
+Layout: platform z = 27.8 (kit ledges sunk 2 studs, route heights 0 / 14 / 27.8). Hall level 1 (walkable, in the walk route) at z 27.8, hall level 2
+(decor only, no walk route, collision off) at z 52.8, castle tier 2 (3 towers, 3 walls, decor) on the roofs at z 76.8, y = 14. The gate stand-in has a
+stepped gold arch and a warm light; sky is darker blue, sun stronger.
+
+Castle-to-mountain ratio (castle 128 wide, top at 125 now / 80 before; mountain without backdrop): before 0.414 width, 0.282 height; after
+0.43 width, 0.69 height (mountain 299 wide, 181 high). The width ratio barely moved: the mountain got lower and broader flanks, the castle got taller.
+
 ## Interface to the dwarf landscape kit (`env-toydwarf-*`, other branch)
 
 Both kits use the 16 stud grid and a facade back face at y = +8. The dwarf kit's hall gate (32 x 32, passage 14 wide x 18 high, round arch, into a
@@ -35,7 +61,8 @@ The sample uses a non-exported stand-in gate made of boxes (opening 14 x 18) ins
 | --- | --- | --- |
 | `toy_nature.py` (Part, hull_part, obox, ring, material, JSON writer) | reused, imported unchanged | same vertex-colour technique |
 | masonry, banner, window, snow, lantern, brazier builders | adapted copies in `toy_peak_landscape.py` | the dwarf kit file lives in another branch; palettes are equal |
-| RobelioR rock kit: massif face / corner / cap / buttress / terrace ledge / rock stairs / rock peak / peak top / massif (ENV-664..668, 604, 618, 619, 622) | reused in the sample only, recoloured to grey rock and snow, scaled by 1/0.28 | proven modules, ledge and stairs proxies |
+| RobelioR rock kit: terrace ledge and rock stairs | reused in the sample only (platform, hall foundation, approach), scaled by 1/0.28 | proven modules with ramp proxies |
+| RobelioR massif face / corner / cap / peak / peak top / massif | no longer used | cube stacks read as a symmetric stepped pile and the snow tips floated: replaced by the own massif, peak, flank and brow modules |
 | castle wall, tower, gate slot, hall bay | new | no existing module fits |
 | gate stand-in, doorway plugs, ground, spruces (`env-toy-spruce-a` builder) | scene dressing in the sample, not exported | render and walk check only |
 
@@ -57,7 +84,7 @@ probes instead of a swept capsule, no jumping, thin proxies below 0.2 stud can b
 
 - Not uploaded, not imported, not walk-tested in Studio; the 1 unit = 1 stud import is assumed.
 - The gate slot is exactly 64 studs wide (the toy kit streams below 64): check in Studio.
-- One hall level only; the concept shows many levels, a statue pair, waterfalls and bridges. Hall side doorways of the end bays are plugged by a stand-in.
-- The mountain blocks are the rock kit's; a few of its modules have small black cave pits that are inherited.
+- Two hall levels (upper one decor only, not walkable); the concept shows many levels, a statue pair, waterfalls and bridges. Hall side doorways of the end bays are plugged by a stand-in.
+- Mountain is piles of rounded lumps: the rear and side read as stacked boulders, no cliff faces, waterfalls, bridges or statues. Distant mountains are small clusters of the same pieces.
 - Wall and tower tops are not walkable (solid boxes); stairs inside the towers are not modelled.
 - Concept images are private and not committed. Catalog "design" pictures are not set (see below).

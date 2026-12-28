@@ -1,0 +1,140 @@
+{
+  "id": "env-toypeak-brow-a",
+  "category": "environment",
+  "subcategory": "mountain",
+  "realm": "dwarf",
+  "description": "Toy peak brow A: 48 x 32 x 32 stud rock overhang that leans out to the front over a flat base, snow on top.",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    48.0,
+    32.0,
+    32.0
+  ],
+  "boundsStuds": {
+    "min": [
+      -24.0,
+      -16.0,
+      0.0
+    ],
+    "max": [
+      24.0,
+      16.0,
+      32.0
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the footprint (x = 0, y = 0, z = 0)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent <= 64 studs (checked at generation); the gate slot is exactly 64 wide by design",
+  "fit": {
+    "W": 48,
+    "H": 32,
+    "depth": 32,
+    "baseFlat": true,
+    "embedMinStuds": 2,
+    "note": "flat base at z = 0: sink it at least 2 studs into the ground or into the piece below (the sample asserts it); snow is part of the mesh",
+    "grid": "16-stud grid"
+  },
+  "modules": [
+    {
+      "name": "env-toypeak-brow-a",
+      "role": "visual",
+      "triangles": 118,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        48.0,
+        32.0,
+        32.0
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL rock 1",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          22.12,
+          14.34,
+          5.61
+        ],
+        "centerStuds": [
+          0.43,
+          3.62,
+          2.8
+        ]
+      },
+      {
+        "name": "COL rock 2",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          30.73,
+          17.07,
+          13.81
+        ],
+        "centerStuds": [
+          0.67,
+          -0.63,
+          12.51
+        ]
+      },
+      {
+        "name": "COL rock 3",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          19.8,
+          12.82,
+          8.39
+        ],
+        "centerStuds": [
+          1.84,
+          -6.33,
+          23.61
+        ]
+      }
+    ],
+    "note": "three stacked boxes inside the body (80 percent of the ring size), computed by the generator; snow and ridges are not collidable; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [],
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_peak_landscape.py from fixed seeds; the private concept pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toypeak-brow-a.blend",
+  "generator": "tools/gen/toy_peak_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_nature.py are imported; masonry, banner, window and snow builders adapted from the toy dwarf landscape kit; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "First slice of the castle in the mountain, for the owner's design review; see docs/maps/DWARF-PEAK-CASTLE.md."
+}

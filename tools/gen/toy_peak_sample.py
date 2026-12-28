@@ -146,7 +146,11 @@ def material(kind, colour=None):
     nt = m.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     bsdf.inputs["Roughness"].default_value = 0.92
-    if kind in ("solid", "neon"):
+    if kind == "glow":
+        bsdf.inputs["Base Color"].default_value = (0, 0, 0, 1)
+        bsdf.inputs["Emission Color"].default_value = (1.0, 0.62, 0.2, 1)
+        bsdf.inputs["Emission Strength"].default_value = 5.0
+    elif kind in ("solid", "neon"):
         attr, gamma = nt.nodes.new("ShaderNodeAttribute"), nt.nodes.new("ShaderNodeGamma")
         attr.attribute_name, gamma.inputs["Gamma"].default_value = "Col", 2.2
         nt.links.new(attr.outputs["Color"], gamma.inputs["Color"])
@@ -249,7 +253,9 @@ def put_rock(key, x, y, z=0.0, deg=0.0, snow_bias=0.0, seed=0, scale=1.0, grow=1
         link_mesh(me, f"{key} {x},{y},{z}", None, "solid")
     if scale == 1.0:
         mp = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(deg), 4, "Z")
-        PLACED.append((key, mp, [(n, [mp @ v for v in vs]) for n, vs in MODS[key]["proxies"]]))
+        prox = [(n, [mp @ v for v in vs]) for n, vs in MODS[key]["proxies"]]
+        PLACED.append((key, mp, prox))
+        register_kit(key, x, y, z, prox)
 
 
 def own_module(aid):
@@ -293,7 +299,7 @@ def stand_in_box(name, x0, x1, y0, y1, z0, z1, colour, collide=True, mat="flat")
         v.co = Vector(((x0 + x1) / 2 + v.co.x * (x1 - x0), (y0 + y1) / 2 + v.co.y * (y1 - y0), (z0 + z1) / 2 + v.co.z * (z1 - z0)))
     bm.to_mesh(me)
     bm.free()
-    me.materials.append(material("flat", tuple(v ** 2.2 for v in tn.hx(colour))))
+    me.materials.append(material(mat, tuple(v ** 2.2 for v in tn.hx(colour))) if mat == "flat" else material(mat))
     o = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(o)
     if collide:
@@ -341,7 +347,7 @@ def ground_plane(sc, size, colour, z=0.0):
 
 def parts_views():
     """Front, three-quarter, side and rear of every new module, and a sheet of the reused rock modules."""
-    ids = [P + k for k in ("castle-wall-a", "castle-tower-a", "gate-slot-a", "hall-bay-a")]
+    ids = [P + k for k in ("castle-wall-a", "castle-tower-a", "gate-slot-a", "hall-bay-a", "massif-a", "massif-b", "peak-a", "flank-a", "flank-b", "brow-a")]
     views = {"front": (0.0, -1.0, 0.28), "three-quarter": (0.8, -1.0, 0.5), "side": (1.0, 0.0, 0.28), "rear": (0.0, 1.0, 0.28)}
     for aid in ids:
         if ONLY and aid not in ONLY and aid.replace(P, "") not in ONLY:
@@ -380,9 +386,14 @@ def rock_sheet():
 
 # ------------------------------------------------------------------ the sample scene
 SLOT_X = 0.0
-PLATFORM_Z = 32.0
-ROUTE = [(0, -150, 0.0), (0, -121, 0.0), (0, -88, 16.0), (0, -56, 16.0), (0, -24, 32.0), (0, 0, 32.0), (0, 24, 32.0), (16, 24, 32.0), (32, 24, 32.0)]
+PLATFORM_Z = 27.8                       # castle row 1 and lower hall floor (walkable)
+UPPER_Z = PLATFORM_Z + 25.0             # upper hall floor top (decor only, not in the walk route)
+ROW2_Z, ROW2_Y = UPPER_Z + 24.0, 14.0   # second castle tier on the roof of the upper halls
+ROUTE = [(0, -150, 0.0), (0, -116, 0.0), (0, -88, 14.0), (0, -52, 14.0), (0, -24, 27.8), (0, 0, 27.8), (0, 24, 27.8), (16, 24, 27.8), (32, 24, 27.8)]
 ROUTE_NOTE = "ground -> stairs 1 -> landing -> stairs 2 -> platform -> gate (14 x 18 stand-in) -> central hall -> doorway -> right hall bay"
+EMBED = 2.0
+SAMPLE_R = 0.6                            # base sample points: the flat base's corners pulled to 60 percent towards its centre, plus the centre
+PIECES = []                              # every placed rock piece: own massifs and reused kit ledges/stairs, with base samples for the support check
 
 
 def ramp_ends(key):
@@ -398,125 +409,287 @@ def stairs_up(x, y_top, z_base):
     return yc
 
 
-def gate_stand_in(x, y, z):
-    """Non-exported stand-in for the gate of the dwarf landscape kit: 32 wide, 32 high, opening 14 x 18, 8 deep."""
+def arch_stand_in(x, y, z):
+    """Gate stand-in, non-exported: 32 wide, 32 high, opening 14 x 18 with a stepped arch, 8 deep, warm glow inside."""
     st, gold = "#8E8BA0", "#DE9C2C"
     stand_in_box("gate left", x - 16, x - 7, y - 4, y + 4, z, z + 18, st)          # boxes do not overlap: no coplanar faces
     stand_in_box("gate right", x + 7, x + 16, y - 4, y + 4, z, z + 18, st)
     stand_in_box("gate lintel", x - 16, x + 16, y - 4, y + 4, z + 18, z + 32, st)
-    stand_in_box("gate trim", x - 7.4, x + 7.4, y - 4.4, y - 3.9, z + 17.2, z + 18.0, gold, collide=False)
+    for s in (-1, 1):                                                                # arch: three steps that round the top corners, gold on their lower edges
+        for a, b, h in ((7.0, 5.4, 14.8), (5.4, 3.8, 16.2), (3.8, 2.2, 17.2)):
+            stand_in_box("gate arch", *sorted((x + s * a, x + s * b)), y - 4.0, y + 4.0, z + h, z + 18, st, collide=False)
+            stand_in_box("gate arch gold", *sorted((x + s * a, x + s * b)), y - 4.5, y - 3.9, z + h - 0.5, z + h, gold, collide=False)
+    stand_in_box("gate arch gold", x - 2.2, x + 2.2, y - 4.5, y - 3.9, z + 17.5, z + 18.0, gold, collide=False)
     for s in (-1, 1):
-        stand_in_box("gate door", x + s * 6.7, x + s * 7.0, y - 4.6, y + 1.0, z, z + 17.2, "#7A4A22", collide=False)
+        stand_in_box("gate door", x + s * 6.7, x + s * 7.0, y - 4.6, y + 1.0, z, z + 14.8, "#7A4A22", collide=False)
+        stand_in_box("gate jamb gold", *sorted((x + s * 7.0, x + s * 7.5)), y - 4.5, y - 3.9, z, z + 14.8, gold, collide=False)
+    stand_in_box("gate glow", x - 2.2, x + 2.2, y - 3.0, y + 3.0, z + 17.55, z + 17.9, "#FFC247", collide=False, mat="glow")
+    LIGHTS.append((Vector((x, y - 1.0, z + 9.0)), 50.0))
+
+
+def kit_samples(proxies):
+    """Base sample points of a reused kit piece from its proxy hulls: lowest vertices pulled 20 percent towards their centre, plus the centre."""
+    pts = [v for _n, vs in proxies for v in vs]
+    zmin = min(v.z for v in pts)
+    low = [v for v in pts if v.z < zmin + 0.05]
+    cen = sum(low, Vector()) / len(low)
+    return [cen] + [cen + (v - cen) * 0.8 for v in low]
+
+
+def register_kit(key, x, y, z, proxies):
+    PIECES.append({"kind": "kit", "aid": key, "x": x, "y": y, "z0": z, "proxies": proxies, "samples": kit_samples(proxies), "group": "kit"})
+
+
+def top_at(px, py):
+    best = 0.0
+    for pc in PIECES:
+        if pc["kind"] == "own":
+            h = pc["bvh"].ray_cast(Vector((px, py, 900.0)), Vector((0, 0, -1)))
+            if h[0] is not None:
+                best = max(best, h[0].z)
+    return best
+
+
+def rock_piece(name, x, y, deg=0.0, z=None, group="mountain", snap=0):
+    """Place an own mountain module with a flat base. z=None: sink it so that its lowest base sample point lies EMBED + 0.3 studs below the highest surface
+    under that point (ground z = 0 or a piece below), i.e. every base sample is embedded at least 2 studs. snap > 0 first searches +-snap studs around (x, y) for
+    the spot with the best support (highest z), but not inside the zone in front of / above the halls; z given: placed as is (checked afterwards)."""
+    aid = name if name.startswith("env-") else P + name
+    mod = own_module(aid)
+    d = mod["parts"][0][1]
+    base = d["co"][d["co"][:, 2] < 1e-4]
+    cen = base.mean(axis=0)
+    rot = Matrix.Rotation(math.radians(deg), 3, "Z")
+    loc = [Vector(cen)] + [Vector(cen + (b - cen) * SAMPLE_R) for b in base]
+    rl = [rot @ q for q in loc]
+
+    def zat(cx, cy):
+        """Highest z whose base samples all lie inside the ground or inside a piece below at EMBED studs above the base (searched downwards from the lowest top)."""
+        zz = min(top_at(cx + q.x, cy + q.y) for q in rl) - EMBED - 0.3
+        for _ in range(90):
+            if all(zz + EMBED <= 1e-6 or any(inside_piece(o, Vector((cx + q.x, cy + q.y, zz + EMBED))) for o in PIECES if o["kind"] == "own") for q in rl):
+                return zz
+            zz -= 1.0
+        return None
+    if z is None:
+        best = (zat(x, y), x, y)
+        if snap:
+            best = None
+            for dx in range(-snap, snap + 1, 3):
+                for dy in range(-snap, snap + 1, 3):
+                    cx, cy = x + dx, y + dy
+                    zc = zat(cx, cy)
+                    if zc is None or (abs(cx) < 70 and cy < 58 and zc < ROW2_Z + 40):
+                        continue
+                    sc_ = zc - 0.06 * math.hypot(dx, dy)
+                    if best is None or sc_ > best[0]:
+                        best = (sc_, cx, cy)
+            if best is None:
+                return None
+            z = zat(best[1], best[2])
+            x, y = best[1], best[2]
+        else:
+            z = best[0]
+        if z is None:
+            return None
+    xy = [(x + q.x, y + q.y) for q in rl]
+    m = put_own(aid, x, y, z, deg, lights=False, collide=True)
+    mm = np.array(m)
+    co = d["co"] @ mm[:3, :3].T + mm[:3, 3]
+    tris, i = [], 0
+    for n in d["lt"]:
+        f = d["vi"][i:i + n].tolist()
+        tris += [(f[0], f[j], f[j + 1]) for j in range(1, n - 1)]
+        i += n
+    PIECES.append({"kind": "own", "aid": aid, "x": x, "y": y, "z0": z, "deg": deg, "group": group, "bvh": BVHTree.FromPolygons([tuple(v) for v in co.tolist()], tris),
+                   "co": co, "tris": tris, "samples": [Vector((a, b, z)) for a, b in xy], "lo": Vector(co.min(axis=0)), "hi": Vector(co.max(axis=0))})
+    return z
+
+
+def inside_bvh(bvh, p):
+    d = Vector((0, 0, 1))
+    for ox, oy in ((0.0137, 0.0071), (-0.0113, 0.0089), (0.0041, -0.0127)):
+        q, n = Vector((p.x + ox, p.y + oy, p.z)), 0
+        while n < 60:
+            h = bvh.ray_cast(q, d)
+            if h[0] is None:
+                break
+            n += 1
+            q = h[0] + d * 1e-4
+        if n % 2 == 1:
+            return True
+    return False
+
+
+def hulls_of(pc):
+    if "hulls" not in pc:
+        pc["hulls"] = [hull_planes(vs)[0] for _n, vs in pc["proxies"]] if pc["kind"] == "kit" else []
+    return pc["hulls"]
+
+
+def inside_piece(pc, p):
+    if pc["kind"] == "own":
+        return all(pc["lo"][i] <= p[i] <= pc["hi"][i] for i in range(3)) and inside_bvh(pc["bvh"], p)
+    return any(all(n.dot(p - v) < -1e-4 for n, v in planes) for planes in hulls_of(pc))
+
+
+def support_failures(lift=None):
+    """Every base sample point of every rock piece must lie inside the ground (z <= 0) or inside another piece at 2 studs above the base. lift = (piece index, dz)."""
+    bad, n = [], 0
+    for i, pc in enumerate(PIECES):
+        dz = lift[1] if lift and lift[0] == i else 0.0
+        for s in pc["samples"]:
+            n += 1
+            probe = Vector((s.x, s.y, pc["z0"] + dz + EMBED))
+            if probe.z <= 1e-6 or any(inside_piece(o, probe) for j, o in enumerate(PIECES) if j != i):
+                continue
+            bad.append((pc["aid"].replace(P, ""), round(pc["x"]), round(pc["y"]), round(pc["z0"], 1), round(s.x, 1), round(s.y, 1), round(top_at(s.x, s.y), 1)))
+            break
+    return bad, n
+
+
+def keep_boxes():
+    hall_lo = PLATFORM_Z - 0.6
+    boxes = {"hall levels": ((-48, 8, hall_lo), (48, 40, ROW2_Z - 2.4)), "castle tier 2": ((-48, 6.2, ROW2_Z), (48, 22, ROW2_Z + 49.0)),
+             "gate passage": ((-16, -8, PLATFORM_Z), (16, 8, PLATFORM_Z + 32)), "facade front": ((-64, -32, PLATFORM_Z + 0.4), (64, 8, PLATFORM_Z + 60))}
+    for (ax, ay, az), (bx, by, bz) in zip(ROUTE, ROUTE[1:]):
+        L = max(math.dist((ax, ay), (bx, by)), 1e-6)
+        for i in range(int(L // 4) + 1):
+            t = min(1.0, i * 4 / L)
+            cx, cy, cz = ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t
+            boxes[f"route {len(boxes)}"] = ((cx - 4, cy - 4, cz + 1.6), (cx + 4, cy + 4, cz + 8.0))
+    return boxes
+
+
+def keepout_hits(extra=None):
+    """Visual rock meshes (vertices, edge midpoints, face centres; and a 3 stud grid inside the box for closed own meshes) against the keep-out boxes."""
+    hits, tested, probes = [], 0, 0
+    pcs = PIECES + (extra or [])
+    for bn, (lo, hi) in keep_boxes().items():
+        for pc in pcs:
+            if pc["kind"] != "own":
+                continue
+            if any(pc["hi"][i] < lo[i] or pc["lo"][i] > hi[i] for i in range(3)):
+                continue
+            tested += 1
+            co = pc["co"]
+            pts = [Vector(v) for v in co.tolist()] + [Vector((co[a] + co[b]) / 2) for a, b, c in pc["tris"] for a, b in ((a, b), (b, c), (c, a))]
+            pts += [Vector((co[a] + co[b] + co[c]) / 3) for a, b, c in pc["tris"]]
+            if any(all(lo[i] + 0.3 < v[i] < hi[i] - 0.3 for i in range(3)) for v in pts):
+                hits.append((bn, pc["aid"].replace(P, ""), round(pc["x"]), round(pc["y"])))
+                continue
+            grid = [Vector((gx, gy, gz)) for gx in np.arange(lo[0] + 0.3, hi[0], 3.0) for gy in np.arange(lo[1] + 0.3, hi[1], 3.0) for gz in np.arange(lo[2] + 0.3, hi[2], 3.0)]
+            probes += len(grid)
+            if any(inside_piece(pc, g) for g in grid):
+                hits.append((bn, pc["aid"].replace(P, ""), round(pc["x"]), round(pc["y"])))
+    return hits, tested, probes
+
+
+# own mountain layout: (module, x, y, deg); z follows from the support. Irregular on purpose: main summit right of the castle axis, a lower right ridge,
+# a broad left shoulder, no mirrored pairs and no rows at equal height.
+def allowed(x, y):
+    """Where rock may stand: behind the halls, or beside the castle clear of the towers (the keep-out assertion checks the meshes)."""
+    return y >= 66 or (abs(x) >= 76 and y >= 32) or abs(x) >= 94
+
+
+def height_at(x, y):
+    """Target mountain height: main summit right of the axis, a second one far left, a lower right ridge, shoulders beside the castle."""
+    bumps = ((40, 104, 236, 150), (-72, 96, 190, 120), (104, 52, 150, 100), (-104, 28, 138, 100), (-10, 132, 168, 110), (0, 78, 142, 90), (98, -2, 98, 60), (-96, 2, 120, 70))
+    return max(h * max(0.0, 1 - math.hypot(x - cx, y - cy) / r) ** 0.75 for cx, cy, h, r in bumps)
+
+
+def grow(pts, rng, group="mountain", passes=9, slack=22, peaks=True):
+    """Greedy build-up: every pass puts one more piece on each spot (x, y, target height) that is still below its target; z comes from the support."""
+    for k in range(passes):
+        n = 0
+        for x, y, h in pts:
+            top = top_at(x, y)
+            if top >= h - slack:
+                continue
+            if k == 0:
+                name = rng.choice(("massif-a", "massif-a", "flank-b", "flank-a"))
+            elif peaks and h - top < 62 and h > 150:
+                name = "peak-a"
+            else:
+                name = rng.choice(("massif-b", "massif-b", "massif-a", "flank-b", "flank-a"))
+            if rock_piece(name, x + rng.uniform(-9, 9), y + rng.uniform(-9, 9), rng.uniform(0, 360), group=group) is not None:
+                n += 1
+        if not n:
+            break
 
 
 def mountain(cut):
-    """Stepped massif behind and around the castle from 32 stud rock blocks, then caps, peaks and a massif on top."""
-    rows = (24, 56, 88, 120, 152)
-    cols = range(-128, 129, 32)
-
-    def top_h(x, y):
-        return min(214 - 0.95 * max(abs(x) - 16, 0), 98 + (y - 8) * 0.95)
-    count = 0
-    noise = random.Random(5)
-    for r, y in enumerate(rows):
-        present = {}
-        for cx in cols:
-            h = top_h(cx, y) + noise.uniform(-22, 22)
-            zs = (0, 56, 88, 120, 152) if (r == 0 and abs(cx) <= 32) else (0, 32, 64, 96, 128, 160)
-            present[cx] = [z for z in zs if z + 20 < h]
-        xs = [cx for cx in cols if present[cx] and not ((abs(cx) >= 96 and r == 0) or (abs(cx) >= 128 and r <= 1))]   # recess: the castle sits in a bowl of the cliff
-        for cx in xs:
-            zl = present[cx]
-            for i, z0 in enumerate(zl):
-                edge_r, edge_l = cx == max(xs), cx == min(xs)
-                last = r == len(rows) - 1
-                deg = 0.0
-                key = "face"
-                if r == 0 and edge_r:
-                    key, deg = "corner", 0.0
-                elif r == 0 and edge_l:
-                    key, deg = "corner", 270.0
-                elif edge_r:
-                    deg = 90.0
-                elif edge_l:
-                    deg = 270.0
-                elif last:
-                    deg = 180.0
-                if cut and y < 8:
-                    continue
-                put_rock(key, cx, y, z0, deg, snow_bias=0.12, seed=count, grow=1.016)
-                count += 1
-            ztop = zl[-1] + 32.0 if zl else 0
-            if zl and (r > 1 or abs(cx) >= 64):
-                put_rock("cap", cx, y, ztop - 1.0, (r * 90 + (cx // 32) * 90) % 360, snow_bias=0.12, seed=count, grow=1.016)
-    return count
-
-
-def peaks():
-    put_rock("massif", 0, 132, 176, 0, seed=11, grow=1.016)
-    put_rock("massif", -70, 150, 120, 90, seed=19, grow=1.016)
-    put_rock("peak", -20, 140, 224, 0, seed=12)
-    put_rock("peaktop", -20, 140, 255, 20, seed=13)
-    put_rock("peak", 70, 120, 172, 40, seed=14)
-    put_rock("peaktop", 70, 120, 206, 0, seed=15)
-    put_rock("peak", -92, 106, 150, 330, seed=16)
-    put_rock("peak", 118, 168, 90, 10, seed=17)
-    put_rock("peak", -130, 176, 80, 200, seed=18)
-    for x, y, z, r in ((-72, 12, 64, 0), (72, 12, 64, 0), (-110, 8, 0, 0), (110, 8, 0, 0), (-92, 40, 70, 20), (96, 44, 60, 300)):
-        put_rock("buttress", x, y, z, r, seed=21)
-    for x, y, sc_, d in ((-420, 520, 3.2, 0), (-180, 640, 3.8, 90), (120, 700, 4.2, 200), (380, 560, 3.4, 40), (560, 380, 3.0, 300), (-560, 300, 3.0, 150)):
-        put_rock("peak", x, y, -4, d, seed=30, scale=sc_)             # backdrop only
-        put_rock("peaktop", x, y, 38.6 * sc_ - 8, d + 20, seed=31, scale=sc_)
+    rng = random.Random(41)
+    pts = []
+    for gx in (-110, -66, -22, 22, 66, 110):
+        for gy in (-8, 32, 72, 112):
+            x, y = gx + rng.uniform(-8, 8), gy + rng.uniform(-8, 8)
+            if allowed(x, y) and height_at(x, y) > 40 and not (cut and y < 8):
+                pts.append((x, y, height_at(x, y) + rng.uniform(-14, 14)))
+    for x, y, h in ((-92, 0, 130), (94, 0, 100), (-86, 38, 146), (88, 36, 122)):     # shoulders right beside the castle towers
+        if not (cut and y < 8):
+            pts.append((x + rng.uniform(-3, 3), y + rng.uniform(-3, 3), h))
+    grow(pts, rng, passes=12)
+    rock_piece("brow-a", 0, 54, 0, snap=14)
+    for cx, cy, h in ((-420, 540, 150), (380, 570, 130), (560, 380, 100)):             # distant mountains from the same pieces
+        grow([(cx + dx, cy + dy, h * f) for dx, dy, f in ((0, 0, 1.0), (36, 10, 0.75), (-30, 22, 0.6))], rng, group="backdrop", slack=20, passes=6)
 
 
 def build_scene(cut=False):
     sc = reset()
     PLACED.clear()
     LIGHTS.clear()
-    sky(sc, (0.30, 0.50, 0.88), (0.80, 0.88, 0.98), 1.15)
-    sun(sc, 3.4, 42, -38, (1.0, 0.94, 0.82))
-    ground_plane(sc, 2600, "#CBD6E6")
+    PIECES.clear()
+    sky(sc, (0.07, 0.20, 0.55), (0.46, 0.62, 0.88), 0.75)
+    sun(sc, 5.4, 34, -52, (1.0, 0.92, 0.78))
+    ground_plane(sc, 2600, "#BCC8DC")
     PLACED.append(("ground", Matrix.Identity(4), [("ground", box_verts((800.0, 800.0, 1.0), (0, 0, -0.5), Matrix.Identity(4)))]))
     if not cut:
-        for x in (-48, -16, 16, 48):                                  # platform: two ledge levels, y -24 .. +8
-            put_rock("ledge", x, -8, 0, snow_bias=0.55, seed=x)
-            put_rock("ledge", x, -8, 16, snow_bias=0.55, seed=x + 1)
-            put_rock("ledge", x, -40, 0, snow_bias=0.55, seed=x + 2)
+        for x in (-48, -16, 16, 48):                                  # platform: two ledge levels (the upper one sunk 2 studs into the lower), y -24 .. +8
+            put_rock("ledge", x, -8, -2.0, snow_bias=0.55, seed=x)
+            put_rock("ledge", x, -8, PLATFORM_Z - 16.0, snow_bias=0.55, seed=x + 1)
+            put_rock("ledge", x, -40, -2.0, snow_bias=0.55, seed=x + 2)
         for x in (-16, 16):
-            put_rock("ledge", x, -72, 0, snow_bias=0.55, seed=x + 3)
-        stairs_up(0, -88, 0.0)
-        stairs_up(0, -24, 16.0)
+            put_rock("ledge", x, -72, -2.0, snow_bias=0.55, seed=x + 3)
+        stairs_up(0, -88, -2.0)
+        stairs_up(0, -24, PLATFORM_Z - 16.0)
         for x, w in ((-56, "castle-tower-a"), (-40, "castle-wall-a"), (0, "gate-slot-a"), (40, "castle-wall-a"), (56, "castle-tower-a")):
             put_own(w, x, 0, PLATFORM_Z)
-        gate_stand_in(0, 0, PLATFORM_Z)
+        arch_stand_in(0, 0, PLATFORM_Z)
+        stand_in_box("upper hall front plug", -48, -32, 7.0, 8.0, PLATFORM_Z + 32, UPPER_Z + 24.4, "#8E8BA0", collide=False)
+        stand_in_box("upper hall front plug", 32, 48, 7.0, 8.0, PLATFORM_Z + 32, UPPER_Z + 24.4, "#8E8BA0", collide=False)
+    for x in (-48, -16, 16, 48):                                       # foundation of the halls: two kit ledges, the top one flush with the hall slab bottom (z 27)
+        put_rock("ledge", x, 24, -2.0, snow_bias=0.3, seed=x + 5)
+        put_rock("ledge", x, 24, PLATFORM_Z - 17.0, snow_bias=0.3, seed=x + 6)
     for x in (-32, 0, 32):
         put_own("hall-bay-a", x, 24, PLATFORM_Z)
-    for s in (-1, 1):                                                  # outer doorways of the end bays: stand-in plugs
-        stand_in_box("doorway plug", s * 47.0, s * 48.2, 19.6, 28.4, 31.5, 44.4, "#8E8BA0")
-    count = mountain(cut)
-    peaks()
+        put_own("hall-bay-a", x, 24, UPPER_Z, collide=False)
+    for s in (-1, 1):                                                  # outer doorways of the end bays: stand-in plugs, both levels
+        for z0 in (PLATFORM_Z, UPPER_Z):
+            stand_in_box("doorway plug", s * 47.0, s * 48.2, 19.6, 28.4, z0 - 0.5, z0 + 12.4, "#8E8BA0")
+    if not cut:                                                        # tier 2: terrace with towers and walls on the roofs of the upper halls
+        for x, w in ((-40, "castle-tower-a"), (-24, "castle-wall-a"), (-8, "castle-wall-a"), (8, "castle-tower-a"), (24, "castle-wall-a"), (40, "castle-tower-a")):
+            put_own(w, x, ROW2_Y, ROW2_Z, collide=False)
+    mountain(cut)
     rng = random.Random(7)
     for _ in range(46):                                                # spruces around the foot, not on terraces or the approach
-        x, y = rng.uniform(-260, 260), rng.uniform(-260, -12)
-        if (abs(x) < 78 and y > -96) or abs(x) < 20 and y > -170 or (abs(x) < 80 and y > -135 and cut is False and y > -100):
+        x, y = rng.uniform(-300, 300), rng.uniform(-300, -12)
+        if abs(x) < 80 and y > -160 or abs(x) < 24 and y > -200:
             continue
         if cut and y > -30:
             continue
         put_spruce(x, y, 0, rng, rng.uniform(0.9, 1.5))
-    for _ in range(24):                                                # spruces on the lower mountain flanks
-        s = rng.choice((-1, 1))
-        put_spruce(s * rng.uniform(150, 215), rng.uniform(10, 150), 0, rng, rng.uniform(1.0, 1.6))
-    lights_in_scene(1.6)
-    return sc, count
+    lights_in_scene(3.6 if cut else 1.6)
+    return sc, len(PIECES)
 
 
 VIEWS = {
-    "front": ((0, -600, 200), (0, 0, 118), 36.0),
-    "gate-close": ((0, -110, 52), (0, 0, 52), 35.0),
-    "three-quarter": ((-250, -250, 150), (0, 10, 66), 36.0),
-    "side": ((400, -30, 120), (0, 20, 70), 34.0),
-    "rear": ((90, 420, 190), (0, 40, 80), 34.0),
-    "cutaway": ((0, -150, 56), (0, 24, 46), 36.0),
+    "front": ((14, -470, 150), (0, 24, 112), 30.0),
+    "gate-close": ((0, -96, PLATFORM_Z + 16), (0, 0, PLATFORM_Z + 18), 35.0),
+    "three-quarter": ((-330, -310, 150), (0, 20, 104), 30.0),
+    "side": ((500, -40, 140), (0, 40, 100), 30.0),
+    "rear": ((130, 500, 230), (0, 30, 110), 30.0),
+    "cutaway": ((0, -190, 64), (0, 24, 52), 36.0),
 }
 
 
@@ -534,7 +707,35 @@ def save_scene():
     sc, n = build_scene()
     f = option("--save")
     bpy.ops.wm.save_as_mainfile(filepath=str(f))
-    print("saved", f, "rock blocks", n)
+    print("saved", f, "rock pieces", n)
+
+
+def check_scene():
+    """Support, keep-out and ratio assertions on the full scene, each with a negative control."""
+    build_scene()
+    mt = [p for p in PIECES if p["kind"] == "own" and p["group"] == "mountain"]
+    for p in PIECES:
+        if p["kind"] == "own":
+            print("PIECE", p["group"], p["aid"].replace(P, ""), round(p["x"]), round(p["y"]), "base z", round(p["z0"], 1), "top z", round(p["hi"].z, 1))
+    bad, n = support_failures()
+    print("SUPPORT pieces", len(PIECES), "own", sum(p["kind"] == "own" for p in PIECES), "kit", sum(p["kind"] == "kit" for p in PIECES), "backdrop", sum(p["group"] == "backdrop" for p in PIECES),
+          "sample points", n, "failures", len(bad), bad[:6], flush=True)
+    top = max((i for i, p in enumerate(PIECES) if p["kind"] == "own" and p["group"] == "mountain"), key=lambda i: PIECES[i]["z0"])
+    bl, _ = support_failures(lift=(top, 6.0))
+    print("SUPPORT control: piece", PIECES[top]["aid"].replace(P, ""), "lifted by 6 studs fails:", bool(bl), flush=True)
+    hits, tested, probes = keepout_hits()
+    print("KEEPOUT boxes", len(keep_boxes()), "piece/box overlaps tested", tested, "grid probes", probes, "intersections", len(hits), hits[:6], flush=True)
+    rock_piece("massif-a", 0, 24, 0, z=PLATFORM_Z - 1.0, group="control")   # a massif dropped into the hall must be caught
+    ctl = PIECES.pop()
+    ch, _, _ = keepout_hits([ctl])
+    print("KEEPOUT control: massif inside the halls detected:", bool([h for h in ch if h[2] == 0 and h[3] == 24]), flush=True)
+    lo = Vector((min(p["lo"].x for p in mt), min(p["lo"].y for p in mt), 0.0))
+    hi = Vector((max(p["hi"].x for p in mt), max(p["hi"].y for p in mt), max(p["hi"].z for p in mt)))
+    cw, ch_ = 128.0, ROW2_Z + 48.2
+    print("RATIO castle width", cw, "height", round(ch_, 1), "mountain x", round(lo.x), round(hi.x), "width", round(hi.x - lo.x), "top z", round(hi.z),
+          "width ratio", round(cw / (hi.x - lo.x), 3), "height ratio", round(ch_ / hi.z, 3), flush=True)
+    if bad or not bl or hits or not [h for h in ch if h[2] == 0 and h[3] == 24]:
+        raise SystemExit(4)
 
 
 # ------------------------------------------------------------------ walk check
@@ -657,11 +858,11 @@ def walk_only():
     w = World(PLACED)
     ok = walk(w, ROUTE, ROUTE_NOTE)["ok"]
     # negative controls: the same route must fail when a flight is missing or the gate is closed
-    no_stairs = [q for q in PLACED if not (q[0] == "stairs" and q[1].translation.z == 16.0)]
+    no_stairs = [q for q in PLACED if not (q[0] == "stairs" and abs(q[1].translation.z - (PLATFORM_Z - 16.0)) < 0.01)]
     c1 = walk(World(no_stairs), ROUTE, "CONTROL stairs 2 removed (must fail)")
-    closed = PLACED + [("closed gate", Matrix.Identity(4), [("closed gate", box_verts((14.0, 8.0, 18.0), (0, 0, 41.0), Matrix.Identity(4)))])]
+    closed = PLACED + [("closed gate", Matrix.Identity(4), [("closed gate", box_verts((14.0, 8.0, 18.0), (0, 0, PLATFORM_Z + 9.0), Matrix.Identity(4)))])]
     c2 = walk(World(closed), ROUTE, "CONTROL gate opening closed (must fail)")
-    plug = PLACED + [("plug", Matrix.Identity(4), [("plug", box_verts((1.4, 8.0, 12.0), (16.0, 24.0, 38.0), Matrix.Identity(4)))])]
+    plug = PLACED + [("plug", Matrix.Identity(4), [("plug", box_verts((1.4, 8.0, 12.0), (16.0, 24.0, PLATFORM_Z + 6.0), Matrix.Identity(4)))])]
     c3 = walk(World(plug), ROUTE, "CONTROL hall doorway plugged (must fail)")
     controls = (not c1["ok"]) and (not c2["ok"]) and (not c3["ok"])
     print("WALK SUMMARY route ok:", ok, "controls reject:", controls)
@@ -682,6 +883,8 @@ def main():
         scene_views()
     if "--save" in argv:
         save_scene()
+    if "--check" in argv:
+        check_scene()
     if "--walk" in argv:
         walk_only()
 
