@@ -2,7 +2,8 @@
 
   py -I tools/gen/crown_props_defs.py --check     fireplace fits the Crown townhouse main room (exit 1 on error)
 
-Units: studs; x east, y north, z up. Every prop has its pivot at the middle of its footprint on the floor and its front at -Y.
+Units: studs; x east, y north, z up. Every prop has its front at -Y and its pivot at the middle of its
+footprint on the floor, except the wall props in PIVOTS (pivot on the back face).
 The generator (crown_props.py), the tests (tests/crown-props.test.mjs) and this check share these numbers.
 """
 from __future__ import annotations
@@ -17,6 +18,9 @@ import crown_kit_layout as LY  # noqa: E402  (bpy-free, read-only)
 PREFIX = "env-crown-prop-"
 FRONT_SUFFIX = "; static geometry, no animation, anchored"
 PIVOT = "middle of the footprint on the floor (x = y = 0, z = 0 is the lowest point); front = -Y in Blender (glTF +Z)"
+WALL_PIVOT = "on the back face against the wall (y = 0 in Blender, glTF min z = 0), x = 0 in the middle, z = 0 is the lowest point; front = -Y in Blender (glTF +Z), away from the wall"
+# props with another pivot than PIVOT; their builder has to waive the ground centre check (info["waive"], see WALL_WAIVE in crown_props_items.py)
+PIVOTS = {"wall-lantern": WALL_PIVOT, "banner": WALL_PIVOT}
 FRONT = "-Y in Blender (+Z in glTF): bed foot, chair seat front, fireplace opening, market stall counter, well gable side faces +/-X"
 
 # name: (title, target size w x d x h in studs, sheet label, tags, goesWith)
@@ -44,6 +48,10 @@ ITEMS = {
     "shop-sign": ("Shop sign", (5.0, 0.8, 5.3), "Ladenschild (Variante)", ("sign", "shop", "tavern", "street", "village", "outdoor"), ("env-crown-prop-market-stall", "env-crown-prop-street-lantern")),
     "notice-board": ("Notice board", (6.3, 0.9, 5.0), "Anschlagtafel (Quest)", ("notice", "board", "sign", "village", "outdoor"), ("env-crown-prop-well", "env-crown-prop-signpost")),
     "hay-bales": ("Hay bales", (5.7, 3.6, 3.4), "Heuballen", ("hay", "straw", "farm", "market", "village", "outdoor"), ("env-crown-prop-handcart", "env-crown-prop-grain-sack")),
+    "market-table": ("Market table", (6.0, 3.7, 2.55), "Tisch (Markt)", ("furniture", "table", "market", "trade", "outdoor"), ("env-crown-prop-market-stall", "env-crown-prop-goods-crate")),
+    "rope": ("Rope coil", (2.9, 2.9, 1.2), "Seil", ("rope", "coil", "storage", "well", "outdoor"), ("env-crown-prop-bucket", "env-crown-prop-barrel")),
+    "wall-lantern": ("Wall lantern", (1.55, 3.8, 4.4), "Wandlaterne (gebogen)", ("lantern", "lamp", "light", "wall", "street", "outdoor"), ("env-crown-prop-street-lantern", "env-crown-prop-banner")),
+    "banner": ("Banner", (5.5, 0.9, 6.5), "Banner (Crownguard)", ("banner", "crownguard", "lion", "wall", "outdoor"), ("env-crown-prop-wall-lantern", "env-crown-prop-notice-board")),
     "bookcase": ("Bookcase", (3.8, 1.6, 4.6), "Bücherregal", ("furniture", "bookcase", "books", "storage", "interior"), ("env-crown-prop-table", "env-crown-prop-chair")),
 }
 
@@ -65,6 +73,10 @@ FRONTS = {
     "shop-sign": "-Y in Blender (+Z in glTF): sign side with the relief beer mug; the rear is the plain board",
     "notice-board": "-Y in Blender (+Z in glTF): board side with the notes; the rear is the plain back of the board",
     "hay-bales": "-Y in Blender (+Z in glTF): long side of the two-layer stack, two large bales below and two smaller ones on top; no functional front",
+    "market-table": "-Y in Blender (+Z in glTF): long side, the pointed cloth end hangs left of the middle; the rear has the same cloth end",
+    "rope": "-Y in Blender (+Z in glTF): side with the cut outer rope end, which comes around from the right; no functional front",
+    "wall-lantern": "-Y in Blender (+Z in glTF): the arm with the hanging lantern points away from the wall; the wall pegs are at the back",
+    "banner": "-Y in Blender (+Z in glTF): cloth side with the golden lion head, wall batten at the left (-X); the back lies on the wall",
     "bookcase": "-Y in Blender (+Z in glTF): open side with the books; the closed back faces +Y and stands against a wall",
 }
 
@@ -91,6 +103,10 @@ REVIEW_STATUS_BUILT_BY = {
     "shop-sign": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)",
     "notice-board": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)",
     "hay-bales": "built, not uploaded, not placed; reshaped and renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)",
+    "market-table": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)",
+    "rope": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)",
+    "wall-lantern": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)",
+    "banner": "built, not uploaded, not placed; renders reviewed 2026-12-28: the building agent opened the front, side, rear and three-quarter renders and the compare image, no defect found (docs/CROWN-PROPS.md)",
 }
 STUDIO_STATUS_BUILT = "built, not uploaded, not placed; never opened in Studio (import colour and collision proxies untested)"
 
@@ -125,6 +141,10 @@ def front(name):
     return FRONTS.get(name, FRONT)
 
 
+def pivot(name):
+    return PIVOTS.get(name, PIVOT)
+
+
 def studio_status(name):
     if not uploaded(name):
         return STUDIO_STATUS_BUILT
@@ -152,6 +172,7 @@ def check_specs():
         sp = json.loads(f.read_text(encoding="utf-8"))
         for label, got, want in (("approval", sp.get("approval"), approval(n)), ("reviewStatus", sp.get("reviewStatus"), review_status(n)),
                                  ("colour.studioStatus", sp.get("colour", {}).get("studioStatus"), studio_status(n)),
+                                 ("pivot", sp.get("pivot"), pivot(n)),
                                  ("front", sp.get("front"), front(n) + FRONT_SUFFIX)):
             if got != want:
                 errs.append(f"{f.name}: {label} differs from tools/gen/crown_props_defs.py")

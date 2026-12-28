@@ -750,5 +750,69 @@
    ],
    "caption": "Crownguard-Menschen, Heuballen (Beispiel)"
   }
+ },
+ "env-crown-prop-market-table": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    280,
+    768,
+    354,
+    812
+   ],
+   "caption": "Crownguard-Menschen, Tisch (Markt) (Beispiel)"
+  }
+ },
+ "env-crown-prop-rope": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1300,
+    878,
+    1348,
+    920
+   ],
+   "caption": "Crownguard-Menschen, Seil (Beispiel)"
+  }
+ },
+ "env-crown-prop-wall-lantern": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    400,
+    856,
+    452,
+    915
+   ],
+   "caption": "Crownguard-Menschen, Wandlaterne (gebogen) (Beispiel)"
+  }
+ },
+ "env-crown-prop-banner": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    50,
+    872,
+    102,
+    932
+   ],
+   "caption": "Crownguard-Menschen, Banner (Crownguard) (Beispiel)"
+  }
  }
 }
