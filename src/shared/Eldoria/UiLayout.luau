@@ -1616,6 +1616,11 @@ function UiLayout.touchHud(viewW: any, viewH: any): TouchHud
 		spellName = above(vitalsY - 4 - 18 - 4 - 24, 24),
 		objective = { x = 8, y = UiLayout.TOUCH_TOP, w = math.max(120, math.min(230, thumbW - 16)), h = 46 },
 		menu = { x = w - 8 - menuW, y = 8, w = menuW, h = least },
+		-- Studio test shop buttons (DevShopView): a row under the compass, right of the Menu button's column.
+		devShop = { x = w - 8 - 2 * 84 - 6, y = 72, w = 84, h = 38 },
+		devTools = { x = w - 8 - 84, y = 72, w = 84, h = 38 },
+		-- Run chip (EldoriaExpedition) on touch: right under that row and shorter, clear of the sneak button.
+		runChip = { x = w - 16 - 190, y = 114, w = 190, h = 44 },
 	}
 end
 

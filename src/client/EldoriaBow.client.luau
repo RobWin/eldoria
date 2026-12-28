@@ -689,8 +689,12 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		if intent.phase ~= "idle" then
 			startWatch()
 		end
-		if state == "cancelled" or state == "rejected" then
+		-- One rule for the touch latch: it stays on exactly while the intent still holds a draw. A "rejected" during
+		-- an open draw keeps it; once the request is over (or the draw can no longer be kept) the latch is ended.
+		if EldoriaInput.isHeld("bowDraw") and (not intent.held or intent.phase == "idle") then
 			EldoriaInput.interrupt("bowDraw")
+		end
+		if state == "cancelled" or state == "rejected" then
 			dropPrediction()
 		end
 		if state == "cancelled" then

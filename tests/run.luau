@@ -1192,9 +1192,18 @@ end
 -- Touch HUD: layout, texts and source guards, and the real script in the fake client world.
 local touchWorldSubject = table.clone(clientWorldSubject)
 touchWorldSubject.modules = table.clone(clientWorldSubject.modules)
-for _, name in ipairs({ "HealingUse", "QuestDefs", "SlotKinds", "UiTheme" }) do
+for _, name in ipairs({
+	"GameMode",
+	"HealingUse",
+	"HudRules",
+	"QuestDefs",
+	"SlotKinds",
+	"UiLayout",
+	"UiTheme",
+}) do
 	touchWorldSubject.modules[name] = loadPure("src/shared/Eldoria/" .. name .. ".luau", name)
 end
+touchWorldSubject.modules.SurvivorCoreAdapter = survivorCoreAdapter
 for _, case in ipairs(require("./shared/TouchHudCases")) do
 	table.insert(suites, {
 		case = case,

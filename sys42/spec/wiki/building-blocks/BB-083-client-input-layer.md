@@ -35,4 +35,4 @@ Roblox's Input Action System (`InputContext`, `InputAction`, `InputBinding`) and
 
 ## Quality / Performance
 
-No per-frame work: contexts are switched by signals, and the state is asked once more when a key arrives. Tested in Lune with the real module on fake contexts. Smoke-tested in Studio with the keyboard (menus, Back, map, sprint, sneak); a real gamepad, touch and the touch HUD are UNVERIFIED.
+No per-frame work: contexts are switched by signals, and the state is asked once more when a key arrives. Tested in Lune with the real module on fake contexts. Smoke-tested in Studio with the keyboard (menus, Back, map, sprint, sneak); the touch HUD was only smoke-run in Studio's device emulator (iPhone 14, landscape: HUD shown, a tap latches sprint, the menu opens); a real gamepad and a real touch device are UNVERIFIED.

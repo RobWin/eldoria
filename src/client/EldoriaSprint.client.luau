@@ -124,12 +124,18 @@ local function buildStaminaBar()
 		end
 	end
 
+	local lastPercent: number? = nil
+	local function paint()
+		bar.setColor(if lastPercent ~= nil and lastPercent <= LOW_PERCENT then palette.danger else fillColor)
+	end
+
 	local function render()
 		local value = player:GetAttribute("Energy")
 		if type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
 			bar.setMissing(true)
 			bar.setFraction(0, "--")
 			lastFraction = nil
+			lastPercent = nil
 			applyVisibility()
 			return
 		end
@@ -137,20 +143,25 @@ local function buildStaminaBar()
 		lastFraction = fraction
 		lastChange = os.clock()
 		local percent = math.floor(fraction * 100 + 0.5)
+		lastPercent = percent
 		bar.setMissing(false)
-		bar.setColor(if percent <= LOW_PERCENT then palette.danger else fillColor)
+		paint()
 		bar.setFraction(fraction, percent .. "%")
 		applyVisibility()
 	end
 
 	player:GetAttributeChangedSignal("Energy"):Connect(render)
+	-- An input mode or window change only re-places, re-colours and re-checks the visibility of what is already
+	-- known: it is not an energy change, so it must not restart the auto-hide timer (a full bar stays hidden).
 	local function refresh()
 		place()
-		render()
+		paint()
+		applyVisibility()
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 	EldoriaInput.onChanged(refresh)
-	refresh()
+	place()
+	render()
 end
 
 local built, buildError = pcall(buildStaminaBar)

@@ -1,7 +1,7 @@
 # Controls and the input layer
 
 Status: keyboard, mouse, gamepad and touch, 2026-12-28. Checked with Lune tests on fake input contexts. The keyboard was smoke-tested in
-Studio (menus, Back, map, sprint, sneak). **No real gamepad and no touch screen was tried**, and the touch HUD was not run at all yet.
+Studio (menus, Back, map, sprint, sneak). **No real gamepad and no real touch screen was tried**; the touch HUD was only smoke-run in Studio's device emulator (iPhone 14, landscape: HUD shown, a tap latches sprint, the menu opens).
 
 ## Key map
 

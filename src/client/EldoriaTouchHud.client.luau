@@ -11,7 +11,7 @@
 	  sprint   tap on, tap off (latch). block: as long as the finger is on it.
 	  special  only with a staff (cast; with the button for the next spell) or a throwable spear (throw)
 	Changing the Tool ends the bow draw; death and respawn end every held button.
-	Texts are German for every player (LOCALE). Not run on a device or in the Studio emulator.
+	Texts are German for every player (LOCALE). Smoke-run in Studio's device emulator (iPhone 14, landscape: HUD shown, a tap latches sprint, the menu opens); not run on a real phone.
 ]]
 
 local CollectionService = game:GetService("CollectionService")

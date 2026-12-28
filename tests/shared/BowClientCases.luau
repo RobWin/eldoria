@@ -1282,6 +1282,48 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "bow client: the touch latch follows one rule: on exactly while the intent holds a draw",
+		run = function(s)
+			local world = equipped(s, "Shortbow")
+			world.controls.prefer("Touch")
+			world.frame(5)
+			local input = world.controls.module
+			local shown = s.fakes.newSignal()
+			local button = {
+				Visible = true,
+				Activated = s.fakes.newSignal(),
+				GetPropertyChangedSignal = function()
+					return shown
+				end,
+			}
+			input.latch("bowDraw", button)
+			button.Activated:Fire()
+			eq(world.take(), "BowDraw", "tap draws")
+			world.state("drawing")
+			world.state("rejected", "cooldown")
+			assert(input.isHeld("bowDraw"), "a rejected during an open draw keeps it")
+			world.state("fired")
+			assert(not input.isHeld("bowDraw"), "never on after fired")
+			settle(world)
+			world.frame(5)
+			world.take()
+			button.Activated:Fire()
+			eq(world.take(), "BowDraw", "again")
+			world.player.Character:SetAttribute("EldoriaBlocking", true)
+			world.state("drawing")
+			assert(not input.isHeld("bowDraw"), "drawing while it can no longer shoot ends the latch")
+			eq(world.take(), "abort", "and aborts")
+			world.state("cancelled")
+			world.player.Character:SetAttribute("EldoriaBlocking", nil)
+			settle(world)
+			world.frame(5)
+			button.Activated:Fire()
+			eq(world.take(), "BowDraw", "requested")
+			world.state("rejected")
+			assert(not input.isHeld("bowDraw"), "a rejected that ends the request ends the latch")
+		end,
+	},
+	{
 		name = "bow client: a release while the cursor is free or a press handled by the UI never shoots",
 		run = function(s)
 			local world = drawing(s)

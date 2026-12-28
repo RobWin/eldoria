@@ -92,7 +92,76 @@ local function newHud(s: any): (any, any)
 	return hud, world
 end
 
+-- The real stamina bar in the fake client world: mouse and keyboard, 844x390, full energy. Time is a fake clock.
+local function newSprint(s: any): (any, any, any)
+	local world = kit.newWorld(s.world)
+	local env = world.environment
+	local now = 0
+	env.os = {
+		clock = function(): number
+			return now
+		end,
+	}
+	local new = env.Instance.new
+	env.Instance.new = function(class: string): any
+		local inst = new(class)
+		if class == "ScreenGui" then
+			inst.AbsoluteSize = { X = 844, Y = 390 }
+		elseif inst.Visible == nil then
+			inst.Visible = true
+		end
+		return inst
+	end
+	world.addRemotes({ "SprintIntent" })
+	world.loadScript("UiKit", "src/client/UiKit.luau")
+	world.loadScript("HudIcons", "src/client/HudIcons.luau")
+	world.spawn(world.player)
+	world.controls.prefer("KeyboardAndMouse")
+	world.player:SetAttribute("Energy", s.world.modules.SurvivorCoreAdapter.ENERGY_MAX)
+	world.run("src/client/EldoriaSprint.client.luau")
+	local gui = world.player:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaSprint")
+	local bar = gui:FindFirstChild("Energy")
+	local function wait(seconds: number)
+		now += seconds
+		world.frame(seconds)
+	end
+	return world, bar, wait
+end
+
+local function fillColor(bar: any): string
+	return tostring(bar:FindFirstChild("Fill").BackgroundColor3)
+end
+
 local cases: { Case } = {
+	{
+		name = "stamina bar: a mode or window change re-places, re-colours and keeps a full hidden bar hidden",
+		run = function(s)
+			local world, bar, wait = newSprint(s)
+			assert(bar.Visible, "shown for a while after the first value")
+			wait(30)
+			assert(not bar.Visible, "full: hidden")
+			local energy = fillColor(bar)
+			world.controls.prefer("Touch")
+			assert(bar.Visible, "touch: always shown")
+			local rect = s.layout.touchHud(844, 390).stamina
+			assert(
+				bar.Position.X.Offset == rect.x + s.layout.ICON_COL and bar.Position.Y.Offset == rect.y,
+				"touch place"
+			)
+			assert(fillColor(bar) ~= energy, "touch: blue")
+			world.controls.prefer("KeyboardAndMouse")
+			assert(not bar.Visible, "back to the mouse: still hidden, not re-shown by the mode change")
+			assert(fillColor(bar) == energy, "mouse colour again")
+			assert(bar.Position.X.Offset == s.layout.HUD_LEFT + s.layout.ICON_COL, "mouse place")
+			world.player:SetAttribute("Energy", 10)
+			assert(bar.Visible, "an energy change shows it")
+			local low = fillColor(bar)
+			world.controls.prefer("Touch")
+			assert(fillColor(bar) == low, "low stays red on touch")
+			world.controls.prefer("KeyboardAndMouse")
+			assert(fillColor(bar) == low, "and on the mouse")
+		end,
+	},
 	{
 		name = "touch hud client: attack activates the held Tool, a ranged Tool swaps in the draw button",
 		run = function(s)
@@ -224,6 +293,27 @@ local cases: { Case } = {
 					end
 				end
 			end
+		end,
+	},
+	{
+		name = "touch hud: the Studio shop buttons and the run chip sit under the Menu button and stay off every control",
+		run = function(s)
+			for _, size in ipairs(PHONES) do
+				local v = s.layout.touchHud(size[1], size[2])
+				for _, name in ipairs({ "devShop", "devTools", "runChip" }) do
+					assert(v[name], name)
+					assert(
+						not overlap(v[name], v.menu) and v[name].y >= v.menu.y + v.menu.h,
+						name .. " below Menu"
+					)
+				end
+				assert(not overlap(v.devShop, v.devTools) and not overlap(v.devTools, v.runChip), "stacked")
+				assert(v.devShop.y >= COMPASS_BOTTOM, "below the compass")
+			end
+			local view = s.read("src/client/DevShopView.luau")
+			assert(has(view, 'input.mode() == "touch"') and has(view, "options.input.onChanged(fit)"), "view")
+			assert(has(s.read("src/client/EldoriaDevShop.client.luau"), "input = require("), "consumer")
+			assert(has(s.read("src/client/EldoriaExpedition.client.luau"), ".runChip"), "chip")
 		end,
 	},
 	{
