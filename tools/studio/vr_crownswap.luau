@@ -119,7 +119,7 @@ local ASSETS = {
 		},
 	},
 	["env-crownhouse-wall-window"] = {
-		id = 120449618281396, -- still the upload with the old panes, readModule refuses it: put the id of the new upload here
+		id = 127525579970807, -- upload of 2026-12-29 (clear panes); 120449618281396 had amber panes and is refused
 		glass = 1, -- index of the panes in meshes
 		oldGlass = { 0, 7.4, 0, 4, 5.2, 0.24 }, -- the panes of the upload before 2026-12-29: opaque amber
 		meshes = {

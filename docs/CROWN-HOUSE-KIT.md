@@ -5,8 +5,8 @@ colour = vertex attribute `Col` (COLOR_0). Fourteen modules on an 8 stud grid, w
 
 Status of the first eleven modules: uploaded 2026-12-28 (ids: assets/catalog/roblox-model-ids-crown.md) and placed as hut, smithy and barn in the Vier Reiche draft (not published). **Not walk-tested; door, collision and loot containers not checked in play.** The small barn (`barn_small`, same modules, no new upload) is **not placed anywhere and not run in Studio**. No approval of the design is recorded.
 
-**Window panes changed 2026-12-29** (clear glass instead of amber): the new `wall-window` is built but **not uploaded and not seen in Studio**; the recorded asset id is still the old amber version. `vr_crownswap.luau`
-refuses that old version until its table holds the id of the new upload. There is no migration code: the swap was never applied, and the old test hamlet (hut, smithy, barn) keeps its amber panes until it is placed again.
+**Window panes changed 2026-12-29** (clear glass instead of amber): the new `wall-window` is uploaded as 127525579970807 (moderation Approved); seen once on a single module in a scratch Studio scene by day and night (glass properties set by hand as the tool sets them; not placed in the game, the tool itself not run in Studio). `vr_crownswap.luau`
+refuses the old version 120449618281396. There is no migration code: the swap was never applied, and the old test hamlet (hut, smithy, barn) keeps its amber panes until it is placed again.
 
 Status of `roof-corner`, `dormer`, `podest` and the L-house (`lhouse`), built 2026-12-29: **not uploaded, no asset ids, not placed, not run in Studio.** `vr_crownswap.luau` does not know them.
 

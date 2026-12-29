@@ -16,9 +16,14 @@
   "ids": [
     {
       "type": "Model",
-      "id": "120449618281396",
+      "id": "127525579970807",
       "state": "current"
+    },
+    {
+      "type": "Model",
+      "id": "120449618281396",
+      "state": "superseded"
     }
   ],
-  "notes": "Pivot: middle of the 8 stud wall line (wall centred on the grid line), ground z = 0; outside at -Y (glTF +Z). Grid, collision data and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau. The current id is the upload of 2026-12-28 (moderation Approved) with opaque amber panes; the version with clear panes (2026-12-29: separate mesh panes, set to Glass with transparency 0.6 when placed) is not uploaded and not tested in Studio. The old version is placed in the unpublished Vier Reiche draft as part of hut, smithy or barn; not walk-tested. Reviewed by Claude worker 2026-12-27 on renders; see docs/CROWN-HOUSE-KIT.md."
+  "notes": "Pivot: middle of the 8 stud wall line (wall centred on the grid line), ground z = 0; outside at -Y (glTF +Z). Grid, collision data and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau. The current id is the upload of 2026-12-29 (moderation Approved) with clear panes (separate mesh, set to Glass with transparency 0.6 when placed). The superseded upload with opaque amber panes is placed in the unpublished Vier Reiche draft as part of hut, smithy or barn; not walk-tested. Reviewed by Claude worker 2026-12-27 on renders; see docs/CROWN-HOUSE-KIT.md."
 }

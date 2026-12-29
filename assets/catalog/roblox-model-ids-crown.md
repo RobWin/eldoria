@@ -101,4 +101,4 @@ The uploaded assets contain NO collision (assets/export/*-collision.glb was not 
 | env-crownhouse-wall-stone | 120867865858240 |
 | env-crownhouse-wall-timber-brace | 122939851389148 |
 | env-crownhouse-wall-timber | 110413479514199 |
-| env-crownhouse-wall-window | 120449618281396 |
+| env-crownhouse-wall-window | 127525579970807 (2026-12-29, clear panes, moderation Approved; supersedes 120449618281396) |
