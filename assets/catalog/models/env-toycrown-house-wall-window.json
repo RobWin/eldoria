@@ -1,6 +1,6 @@
 {
   "id": "env-toycrown-house-wall-window",
-  "summary": "Crownguard stone wall bay with a lattice window: stone frame with gold sill, iron bars, glowing amber pane behind.",
+  "summary": "Crownguard stone wall bay with a lattice window: stone frame with gold sill, iron bars, clear see-through glass pane (not glowing).",
   "category": "structure",
   "realms": [
     "human"
@@ -12,8 +12,7 @@
     "wall",
     "modular",
     "stone",
-    "window",
-    "glow"
+    "window"
   ],
   "ids": [],
   "placement": {

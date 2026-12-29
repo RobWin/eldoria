@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "house-structure",
   "realm": "human",
-  "description": "Crownguard gable wall 24 wide under the roof: stone courses with a timber cross frame, a gold diamond and a round warm vent",
+  "description": "Crownguard gable wall 24 wide under the roof: stone courses with a timber cross frame, a gold diamond and a dark round ornament (not glowing)",
   "maxTriangles": 3000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh; larger assets are split into meshes with one common origin",

@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "house-structure",
   "realm": "human",
-  "description": "Crownguard upper-storey timber wall bay with a warm lattice window, gold sill and shutters",
+  "description": "Crownguard upper-storey timber wall bay with a lattice window of clear see-through glass (not glowing), gold sill and shutters",
   "maxTriangles": 6000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh; larger assets are split into meshes with one common origin",

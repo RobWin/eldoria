@@ -196,7 +196,7 @@ Openable pieces follow `docs/OPENABLES.md`: meshes named `Leaf*` with the origin
 The window walls (`wall-window`, `wall-timber-window`) have a thin see-through pane as its own mesh `<id>_Glass` (not Neon, no glow). The wall is cut open; lattice bars, sill and surround stay. Vertex colour (`COLOR_0`) is the pale tint `#AACDE1`; documented alpha about 0.4 (Roblox Transparency 0.6). Intended Roblox material: SmoothPlastic, not Glass, so that things behind the window stay visible; CanCollide false. The pane has no light of its own: warm light inside comes from lamps or fire placed later. In the timber wall the centre post, the mid rail and the gold studs no longer cross the opening on either face. The round gable ornament is solid masonry behind, so it is a dark non-glowing ornament, not glass.
 The wall collider of a window module is solid and not walkable, so it also blocks shots through the window (no arrow or spell passes a window).
 
-Follow-up (not done here, outside this change): `tools/studio/vr_toydwarf.luau` (lines 207-211) forces Transparency 0 on every part, and `tools/studio/bundle_kit.py` (line 134) does not list `_Glass`; the Studio placement must set Transparency 0.6, SmoothPlastic and CanCollide false for `_Glass` meshes.
+Follow-up (not done here, outside this change): `tools/studio/vr_toydwarf.luau` (lines 207-211) forces Transparency 0 on every part, and `tools/gen/bundle_kit.py` (line 134) does not list `_Glass`; the Studio placement must set Transparency 0.6, SmoothPlastic and CanCollide false for `_Glass` meshes.
 
 Limits: at most 3000 triangles per mesh, every axis below 64 studs (checked at generation and in the test).
 

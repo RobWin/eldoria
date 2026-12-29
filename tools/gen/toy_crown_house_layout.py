@@ -243,10 +243,10 @@ def modules():
     def add(mod):
         m[mod.key] = mod
     add(_wall("wall-stone", "stone wall", "Crownguard stone wall bay: plinth of big blocks, dressed granite courses, gold string course and cornice; plain face inside", ["stone", "ground-floor"]))
-    add(_wall("wall-window", "stone wall with window", "Crownguard stone wall bay with a lattice window: stone frame with gold sill, iron bars, glowing amber pane behind", ["stone", "window", "glow"]))
+    add(_wall("wall-window", "stone wall with window", "Crownguard stone wall bay with a lattice window: stone frame with gold sill, iron bars, clear see-through glass pane (not glowing)", ["stone", "window"]))
     add(_wall("wall-door", "stone wall with door", "Crownguard stone wall bay with a 9 x 12 door opening: heavy lintel with gold keystone and a gold diamond, stone jambs; the door leaves are a separate module", ["stone", "door", "entrance"], door=True))
     add(_wall("wall-timber", "timber-framed wall", "Crownguard upper-storey wall bay: dark timber frame with braces over pale stone infill, gold pegs; plain face inside", ["timber", "upper-floor"]))
-    add(_wall("wall-timber-window", "timber-framed wall with window", "Crownguard upper-storey timber wall bay with a warm lattice window, gold sill and shutters", ["timber", "upper-floor", "window", "glow"]))
+    add(_wall("wall-timber-window", "timber-framed wall with window", "Crownguard upper-storey timber wall bay with a lattice window of clear see-through glass (not glowing), gold sill and shutters", ["timber", "upper-floor", "window"]))
     add(Mod("corner-post", "corner post", "Crownguard corner post: stacked granite quoins with a gold band and a carved cap, two stories tall when stacked", "structure", ["building", "corner", "stone", "modular"],
             [B("post", "post", -CORNER / 2, CORNER / 2, -CORNER / 2, CORNER / 2, 0, STOREY)], (CORNER, CORNER, STOREY), place={"ground": "at the crossing of two wall lines", "maxSlopeDeg": 2}))
     add(Mod("floor", "plank floor", "Crownguard floor cell 12 x 12: dark planks with iron nails and a stone edge; ground floor and upper floor alike (the upper one is the ceiling below)", "structure",
@@ -263,7 +263,7 @@ def modules():
             (BAY, PART_T, STOREY), place={"ground": "on the 12 stud grid between rooms; leaves open towards +Y", "maxSlopeDeg": 2}))
     add(Mod("door-leaf", "door leaf", "Crownguard door leaf 4.1 wide and 11.8 high: vertical planks, iron straps with studs, gold plate boss and ring handle; use two per door, the right one turned by 180 degrees", "prop",
             ["door", "openable", "wood", "iron"], [], (LEAF_W, LEAF_T, LEAF_H), leaves=[_leaf_meta("Leaf", (0, 0, 0), "z", 1, 90)], place={"ground": "only as leaf of wall-door and partition-door; hinge on the jamb", "maxSlopeDeg": 0}))
-    add(Mod("gable-end", "gable end", "Crownguard gable wall 24 wide under the roof: stone courses with a timber cross frame, a gold diamond and a round warm vent", "structure",
+    add(Mod("gable-end", "gable end", "Crownguard gable wall 24 wide under the roof: stone courses with a timber cross frame, a gold diamond and a dark round ornament (not glowing)", "structure",
             ["building", "gable", "roof", "modular"], gable_solids(), (24.0, WALL_T, RISE), place={"ground": "on the top of the end walls, ridge along the long axis", "maxSlopeDeg": 2}))
     add(Mod("roof-slope", "roof slope", "Crownguard roof panel 12 long: slate tiles in staggered rows, gold ridge trim and eave edge, visible rafters below", "structure",
             ["building", "roof", "slate", "modular"], [roof_solid()], (BAY, EAVE, RISE + ROOF_T), place={"ground": "on the wall tops; yaw 0 is the front slope, yaw 180 the rear slope; ridge on y = 0", "maxSlopeDeg": 2}))

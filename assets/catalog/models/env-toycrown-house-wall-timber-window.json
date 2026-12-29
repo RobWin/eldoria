@@ -1,6 +1,6 @@
 {
   "id": "env-toycrown-house-wall-timber-window",
-  "summary": "Crownguard upper-storey timber wall bay with a warm lattice window, gold sill and shutters.",
+  "summary": "Crownguard upper-storey timber wall bay with a lattice window of clear see-through glass (not glowing), gold sill and shutters.",
   "category": "structure",
   "realms": [
     "human"
@@ -13,8 +13,7 @@
     "modular",
     "timber",
     "upper-floor",
-    "window",
-    "glow"
+    "window"
   ],
   "ids": [],
   "placement": {
