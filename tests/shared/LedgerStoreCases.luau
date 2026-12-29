@@ -364,8 +364,13 @@ add(
 			count(gate, "store.restore(") == 0 and count(gate, "store.forget(") == 0,
 			"the gate creates nothing"
 		)
-		-- State per player: the gate has only a cache by record, the owner has none.
-		expect(count(gate, "setmetatable({}") == 1 and count(gate, '__mode = "k"') == 1, "one weak cache")
+		-- State per player: the gate has only two weak tables by record (what it means, and the attribute batches the
+		-- client revision left out), the owner has none.
+		expect(count(gate, "setmetatable({}") == 2 and count(gate, '__mode = "k"') == 2, "two weak tables")
+		expect(
+			count(gate, "derived[record] =") == 1 and count(gate, "skipped[token.next] =") == 1,
+			"by record"
+		)
 		local owner = s.read("src/server/EquipmentOwner.luau")
 		expect(count(owner, "[player] =") == 0 and count(gate, "[player] =") == 0, "no table by player")
 		-- The Port keeps tables by player, none of them an owned item. loadRests is the named exception: what the last
