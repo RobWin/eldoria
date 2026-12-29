@@ -1,5 +1,5 @@
 name: Model catalogue
-# docs/MODEL-CATALOG.md is generated here after a merge, never in a pull request: it lists every model, so
+# docs/MODEL-CATALOG.md and docs/ORC-KIT.md are generated here after a merge, never in a pull request: it lists every model, so
 # concurrent model branches would conflict in it. The asset tests validate its sources on every pull request.
 on:
   push:
@@ -10,6 +10,8 @@ on:
       - assets/characters/**
       - tools/model-catalog*.mjs
       - docs/MODEL-CATALOG.md
+      - docs/ORC-KIT.md
+      - docs/images/orc-kit/**
       - .github/workflows/model-catalog.yml
   workflow_dispatch:
 
@@ -49,7 +51,7 @@ jobs:
             git fetch --quiet --depth=1 "$REMOTE" main
             git checkout --quiet --force --detach FETCH_HEAD
             node tools/model-catalog.mjs generate
-            git add docs/MODEL-CATALOG.md
+            git add docs/MODEL-CATALOG.md docs/ORC-KIT.md
             if git diff --cached --quiet; then echo 'Already current.'; exit 0; fi
             git commit --quiet -m 'docs: regenerate model catalogue'
             if git push "$REMOTE" HEAD:refs/heads/main; then exit 0; fi

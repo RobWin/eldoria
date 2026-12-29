@@ -81,6 +81,7 @@ text (Recover reports are exempt).
 - The validation documented for that kind has run (kits: `tools/gen/validate_kit.py`, not `assets prepare`); collision and front/pivot are stated.
 - Front, side, rear and three-quarter renders were reviewed; record who and when.
 - `node --test tests/model-catalog.test.mjs` passes (find existing models with `node tools/model-catalog.mjs find`, see docs/MODEL-CATALOG.md). Do not commit docs/MODEL-CATALOG.md: a workflow regenerates it on main after the merge.
+- Do not commit docs/ORC-KIT.md either (orc kit overview, same workflow); its pictures docs/images/orc-kit/<id>.jpg are committed.
 - Studio status is stated honestly: not imported, uploaded, placed or walk-tested are different claims.
 
 

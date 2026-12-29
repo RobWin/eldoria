@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT, REALMS, TAG_ALIASES, EXCLUDED_SPECS, adaptSpec, buildCatalog, find, isCurrent, loadBacklog, loadSidecars, loadSpecs, renderMarkdown, statusOf, validateSidecar} from '../tools/model-catalog.mjs';
+import {ROOT, REALMS, TAG_ALIASES, EXCLUDED_SPECS, adaptSpec, buildCatalog, find, isCurrent, loadBacklog, loadSidecars, loadSpecs, renderMarkdown, renderOrcKit, statusOf, validateSidecar} from '../tools/model-catalog.mjs';
 import {seed, BUILT_WITHOUT_ARSENAL_ID} from '../tools/model-catalog-seed.mjs';
 
 // Two kinds of test. Live data is only checked for structural invariants, so that editing sidecars, tables or
@@ -213,8 +213,15 @@ test('the live catalogue renders every model once, and --check ignores line endi
   try {
     for (const dir of ['assets/specs', 'assets/catalog', 'docs']) fs.cpSync(path.join(ROOT, dir), path.join(tmp, dir), {recursive: true});
     const file = path.join(tmp, 'docs', 'MODEL-CATALOG.md');
+    const kitFile = path.join(tmp, 'docs', 'ORC-KIT.md');
+    const kit = () => renderOrcKit(catalog, id => fs.existsSync(path.join(tmp, 'docs', 'images', 'orc-kit', `${id}.jpg`)));
     fs.writeFileSync(file, renderMarkdown(catalog).replace(/\n/g, '\r\n'));
+    assert.ok(!isCurrent(tmp), 'ORC-KIT.md missing');
+    fs.writeFileSync(kitFile, kit().replace(/\n/g, '\r\n'));
     assert.ok(isCurrent(tmp));
+    fs.appendFileSync(kitFile, 'stale\n');
+    assert.ok(!isCurrent(tmp), 'stale ORC-KIT.md');
+    fs.writeFileSync(kitFile, kit());
     fs.appendFileSync(file, 'stale\n');
     assert.ok(!isCurrent(tmp));
   } finally {
@@ -306,4 +313,31 @@ test('invalid filter values list the valid ones; a valid empty combination retur
 
 test('the legend says what "placed" rests on', () => {
   assert.match(renderMarkdown(catalog), /"placed" rests on catalogue text, not on a Studio check/);
+});
+
+test('the orc kit is derived from env- ids, the orc realm and the toy tag', () => {
+  const kit = catalog.filter(r => r.tags.includes('orc-kit'));
+  assert.ok(kit.length > 0);
+  for (const r of kit) assert.ok(r.id.startsWith('env-') && r.realms.includes('orc') && r.tags.includes('toy'), r.id);
+  for (const r of catalog.filter(r => !kit.includes(r))) assert.ok(!(r.id.startsWith('env-') && r.realms.includes('orc') && r.tags.includes('toy')), r.id);
+  const families = ['env-toyorc-', 'env-toy-orc-', 'env-orc-prop-', 'env-toy-bldg-'];
+  for (const f of families) assert.ok(kit.some(r => r.id.startsWith(f)), f);
+  for (const f of ['env-ashlands-', 'env-surprise-orc-', 'env-orchouse-', 'env-furniture-orc-']) assert.ok(!kit.some(r => r.id.startsWith(f)), f);
+  assert.ok(sidecars.every(s => !s.tags.includes('orc-kit')), 'the tag is derived, not written into sidecars');
+});
+
+test('the orc kit overview lists every piece once, uploaded first, and tolerates missing pictures', () => {
+  const kit = catalog.filter(r => r.tags.includes('orc-kit'));
+  const withPictures = renderOrcKit(catalog, () => true), without = renderOrcKit(catalog);
+  for (const text of [withPictures, without]) {
+    const listed = [...text.matchAll(/^\| [^|]+ \| `([^`]+)` \| /gm)].map(m => m[1]).sort();
+    assert.deepEqual(listed, kit.map(r => r.id).sort());
+    assert.ok(text.includes('docs/TOY-ORC-LANDSCAPE.md') || text.includes('(TOY-ORC-LANDSCAPE.md)'));
+    assert.ok(text.includes('(TOY-ORC-BUILDINGS.md)'));
+    assert.ok(text.indexOf('## Uploaded pieces') < text.indexOf('## Not uploaded yet'));
+  }
+  assert.ok(withPictures.includes('![env-toyorc-gate-tusk](images/orc-kit/env-toyorc-gate-tusk.jpg)'));
+  assert.ok(without.includes('no picture') && !without.includes('!['));
+  const uploaded = without.slice(without.indexOf('## Uploaded pieces'), without.indexOf('## Not uploaded yet'));
+  for (const r of kit) assert.equal(uploaded.includes(`\`${r.id}\``), r.ids.some(i => i.state === 'current' && i.type === 'Model'), r.id);
 });
