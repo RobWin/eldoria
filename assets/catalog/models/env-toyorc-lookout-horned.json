@@ -1,0 +1,33 @@
+{
+  "id": "env-toyorc-lookout-horned",
+  "summary": "Slim timber lookout on four stone-footed posts: iron-banded deck with rail, plank hip roof with four horns and a centre spike, a lit lantern under the roof and a ladder at the rear.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "horn",
+    "lantern",
+    "lookout",
+    "orc",
+    "outer-zone",
+    "tower",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "132286543901805",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground or rock top",
+    "maxSlopeDeg": 4,
+    "goesWith": [
+      "env-toyorc-gate-flank",
+      "env-toyorc-gate-tusk"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-lookout-horned.json. Kit rules, compositions and review record: docs/TOY-ORC-GATE.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone set; replaces no old model."
+}

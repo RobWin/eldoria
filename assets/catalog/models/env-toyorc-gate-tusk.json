@@ -1,0 +1,38 @@
+{
+  "id": "env-toyorc-gate-tusk",
+  "summary": "Great orc gate, two cells wide: round arch of big bevelled voussoirs, two giant ivory tusks in riveted iron collars, timber beam with iron straps, horned skull banner over the arch and two stone pillars with side banners; passage 12.4 wide, 12.2 high.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "arch",
+    "banner",
+    "gate",
+    "modular",
+    "orc",
+    "outer-zone",
+    "stone",
+    "toy",
+    "tusk"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "93434678144253",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground on the 16 stud grid",
+    "maxSlopeDeg": 3,
+    "goesWith": [
+      "env-toyorc-gate-ramp",
+      "env-toyorc-gate-flank",
+      "env-toyorc-fire-plinth-tall",
+      "env-toyorc-lookout-horned",
+      "env-toyorc-stonework-high"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-gate-tusk.json. Kit rules, compositions and review record: docs/TOY-ORC-GATE.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone set; replaces no old model."
+}

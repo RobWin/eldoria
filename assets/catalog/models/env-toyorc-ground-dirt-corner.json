@@ -1,0 +1,34 @@
+{
+  "id": "env-toyorc-ground-dirt-corner",
+  "summary": "16 stud tile: olive green ground with red-brown earth only in the -X -Y quarter, closes a path bend between two edge tiles.",
+  "category": "terrain",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "dirt",
+    "grass",
+    "ground",
+    "orc",
+    "outer-zone",
+    "tile",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "109417825507252",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat terrain, top 0.6 above the ground plane",
+    "maxSlopeDeg": 2,
+    "goesWith": [
+      "env-toyorc-ground-dirt",
+      "env-toyorc-ground-dirt-edge",
+      "env-toyorc-ground-green"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-ground-dirt-corner.json. Kit rules, compositions and review record: docs/TOY-ORC-GATE.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone set; replaces no old model."
+}

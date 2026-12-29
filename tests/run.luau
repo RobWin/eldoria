@@ -3308,6 +3308,7 @@ local itemLedgerSubject = {
 	getItem = catalog.Get,
 	items = catalog.Items,
 	core = transactionCore,
+	LS = profileEnvelopeSubject.LS,
 	envelope = profileEnvelopeSubject.PE,
 	encode = profileEnvelopeSubject.encode,
 	read = fs.readFile,
@@ -3358,6 +3359,40 @@ local transactionJournalItemsSubject = {
 }
 for _, case in ipairs(require("./shared/TransactionJournalItemsCases")) do
 	table.insert(suites, { case = case, subject = transactionJournalItemsSubject })
+end
+
+-- #12 T04: the unwired journal port on the real vendored store module under a fake store and scheduler.
+local journalProfilePortSubject = {
+	loadStore = function(environment: any): any
+		return luau.load(fs.readFile("src/server/ProfileStore.luau"), {
+			debugName = "ProfileStore",
+			environment = environment,
+			injectGlobals = true,
+		})()
+	end,
+	port = loadPure("src/server/JournalProfilePort.luau", "JournalProfilePort"),
+	journal = transactionJournal,
+	core = transactionCore,
+	reconciler = transactionReconciler,
+	IL = ledgerStoreSubject.IL,
+	GridInventory = ledgerStoreSubject.GridInventory,
+	EquipmentCore = ledgerStoreSubject.EquipmentCore,
+	ItemRules = itemRules,
+	getItem = catalog.Get,
+	read = fs.readFile,
+	listAll = listAll,
+}
+for _, case in ipairs(require("./shared/JournalProfilePortCases")) do
+	table.insert(suites, { case = case, subject = journalProfilePortSubject })
+end
+
+-- #12: the mandatory pre-save guard of the store module (ADR 0019 patch 4), with the real envelope.
+local profileStoreSaveGuardSubject = {
+	loadStore = journalProfilePortSubject.loadStore,
+	envelope = profileEnvelopeSubject,
+}
+for _, case in ipairs(require("./shared/ProfileStoreSaveGuardCases")) do
+	table.insert(suites, { case = case, subject = profileStoreSaveGuardSubject })
 end
 
 -- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
@@ -3703,7 +3738,12 @@ for _, case in ipairs(require("./shared/WeaponInstancesCases")) do
 			instances = weaponInstances,
 			rules = itemRules,
 			defs = weaponDefs,
+			shields = shieldDefs,
+			ledger = itemLedgerSubject,
 			items = catalog,
+			gate = inventoryGate,
+			owner = gridOwner,
+			grid = gridInventoryForOwner,
 			newCombat = newCombat,
 			Vector3 = roblox.Vector3,
 			read = fs.readFile,
@@ -4116,6 +4156,29 @@ local figureSubject = {
 	items = catalog,
 	read = fs.readFile,
 }
+-- Mouth movement: loudness and prepared tracks, the mouth packs on a worn figure, the client view.
+local mouthSubject = {
+	motion = loadPure("src/shared/Eldoria/MouthMotion.luau", "MouthMotion"),
+	tracks = loadPure("src/shared/Eldoria/MouthTracks.luau", "MouthTracks"),
+	manifest = loadPure("src/server/MouthManifest.luau", "MouthManifest"),
+	view = loadPure("src/client/MouthView.luau", "MouthView"),
+	newLibrary = function(): any
+		return luau.load(fs.readFile("src/server/MouthLibrary.luau"), {
+			debugName = "MouthLibrary",
+			environment = { Vector3 = roblox.Vector3, CFrame = roblox.CFrame },
+			injectGlobals = true,
+		})()
+	end,
+	figures = figureSubject.load(),
+	wear = figureSubject.wear,
+	human = robeliorBase,
+	raceFigures = raceFigures,
+	roblox = roblox,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/MouthCases")) do
+	table.insert(suites, { case = case, subject = mouthSubject })
+end
 for _, case in ipairs(require("./shared/FigureLibraryCases")) do
 	table.insert(suites, { case = case, subject = figureSubject })
 end
@@ -4325,7 +4388,7 @@ for _, case in ipairs(require("./shared/CrownFenceCases")) do
 	table.insert(suites, { case = case, subject = crownFenceSubject })
 end
 
--- The Crown house kit: generated modules and four houses (tools/studio/crown_house_data.luau) against the pure layout. Own subject key.
+-- The Crown house kit: generated modules, four houses and the L-house (tools/studio/crown_house_data.luau) against the pure layout. Own subject key.
 local crownHouseSubject = {
 	layout = houseLayoutSubject.layout,
 	houseKit = loadPure("tools/studio/crown_house_data.luau", "CrownHouseData"),

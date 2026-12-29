@@ -1,0 +1,36 @@
+{
+  "id": "env-toyorc-pod-plant-a",
+  "summary": "Plant with three upright pods on bent stems: dark split shell plates, behind the slits an ember body in deep red and orange; hooked red leaves.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "ember",
+    "glow",
+    "orc",
+    "plant",
+    "plants",
+    "pod",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "107295871036365",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "ash or rock ground, also in caves",
+    "maxSlopeDeg": 15,
+    "goesWith": [
+      "env-toyorc-pod-plant-b",
+      "env-toyorc-fungus-ember-a"
+    ],
+    "density": {
+      "per100x100": 2
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-pod-plant-a.json. Kit rules, sample scene and review record: docs/TOY-ORC-PLANTS.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. New piece; replaces no old model."
+}

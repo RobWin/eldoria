@@ -1,0 +1,35 @@
+{
+  "id": "env-toyorc-mushroom-farm-a",
+  "summary": "Orc mushroom rack: rotten logs leaning on a timber frame with rope bindings, rows of ember and ash mushrooms growing on them, basket with the harvest.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "camp",
+    "farm",
+    "mushroom",
+    "orc",
+    "plants",
+    "rack",
+    "toy",
+    "wood"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "137173357263163",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "camp ground beside a hut or in a cave",
+    "maxSlopeDeg": 4,
+    "goesWith": [
+      "env-toyorc-mushroom-farm-b",
+      "env-toyorc-barrel",
+      "env-toyorc-sacks"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-mushroom-farm-a.json. Kit rules, sample scene and review record: docs/TOY-ORC-PLANTS.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. New piece; replaces no old model."
+}

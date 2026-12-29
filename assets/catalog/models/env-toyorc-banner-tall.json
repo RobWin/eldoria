@@ -1,0 +1,32 @@
+{
+  "id": "env-toyorc-banner-tall",
+  "summary": "Tall square timber post on a braced foot with an iron-capped cross arm and a large ragged red banner with the pale skull.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "banner",
+    "orc",
+    "outer-zone",
+    "post",
+    "skull",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "105640519937692",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "path or gate side",
+    "maxSlopeDeg": 8,
+    "goesWith": [
+      "env-toyorc-fire-plinth",
+      "env-toyorc-gate-tusk"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-banner-tall.json. Kit rules, compositions and review record: docs/TOY-ORC-GATE.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone set; replaces no old model."
+}

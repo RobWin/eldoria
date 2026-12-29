@@ -1,7 +1,8 @@
 --!strict
 -- Tests for src/server/WeaponInstances.luau (session-only weapon instances), the damage hook in the REAL vendor
 -- Combat.luau (fake environment) and source pins of the server wiring. Fake ids and salts; Lune only, no Studio.
--- subject = { instances, rules (ItemRules), defs (WeaponDefs), items (ItemData), newCombat, Vector3, read, listAll }.
+-- subject = { instances, rules (ItemRules), defs (WeaponDefs), shields (ShieldDefs), ledger (the ItemLedgerCases subject),
+-- items (ItemData), newCombat, Vector3, read, listAll }.
 type Case = { name: string, run: (any) -> () }
 
 local SERVER = "src/server/EldoriaServer.server.luau"
@@ -137,6 +138,92 @@ local function custom(s: any, itemId: string, rarity: string, damageRoll: number
 	}
 end
 
+-- ADR 0027 slice 4b-1: records as ledger attributes ----------------------------------------------------------------
+
+local function copyOf(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for key, child in pairs(value) do
+		copy[key] = copyOf(child)
+	end
+	return copy
+end
+
+-- The api over weapon and shield rows, as EldoriaServer builds it, and those rows.
+local function fullApi(s: any): (any, { any })
+	local rows = table.clone(s.defs.rows)
+	for _, row in ipairs(s.shields.rows) do
+		table.insert(rows, row)
+	end
+	local api, problems = s.instances.new({ itemRules = s.rules, rows = rows })
+	check(api, "api: " .. table.concat(problems, "; "))
+	return api, rows
+end
+
+local function newUid(itemId: string): string
+	return "wi-77-" .. itemId .. "-9"
+end
+
+local function recordOf(s: any, row: any, rarity: string, damageRoll: number): any
+	return {
+		uid = "wi-" .. USER .. "-" .. row.id .. "-1",
+		itemId = row.id,
+		rarity = rarity,
+		damageRoll = damageRoll,
+		condition = (s.rules.newCondition(rarity, row.baseDurability)),
+		rev = 1,
+		schemaVersion = 1,
+	}
+end
+
+-- Record -> attributes -> ledger entry -> record; inputs unchanged, only the uid and the operation list differ.
+local function roundTrip(s: any, api: any, rules: any, record: any): any
+	local IL, def = s.ledger.IL, s.items.Get(record.itemId)
+	local before = copyOf(record)
+	local attributes, code = api.toAttributes(record, def)
+	check(attributes, record.itemId .. " to: " .. tostring(code))
+	check(deepEqual(record, before), "record changed")
+	check(attributes.enchant == nil or attributes.enchant ~= record.condition.enchant, "shared enchant")
+	eq(attributes.rev, record.condition.rev, "rev is that of the condition")
+	eq(attributes.ops, nil, "no operation list")
+	local result = IL.apply(IL.new(), {
+		{
+			op = "grant",
+			instanceId = "e1",
+			itemId = record.itemId,
+			quantity = 1,
+			secured = false,
+			location = "stash",
+			attributes = attributes,
+		},
+	}, rules)
+	check(result.ok, record.itemId .. " ledger: " .. tostring(result.code) .. "/" .. tostring(result.reason))
+	local stored = result.record.entries[1].attributes
+	local storedBefore = copyOf(stored)
+	local back, backCode = api.fromAttributes(record.itemId, stored, def, newUid(record.itemId))
+	check(back, record.itemId .. " from: " .. tostring(backCode))
+	check(deepEqual(stored, storedBefore), "attributes changed")
+	check(back.condition.enchant == nil or back.condition.enchant ~= stored.enchant, "shared enchant back")
+	local expected = copyOf(record)
+	expected.uid = newUid(record.itemId)
+	expected.condition.ops = {}
+	check(deepEqual(back, expected), record.itemId .. " differs")
+	return attributes
+end
+
+local function ledgerRules(s: any, api: any): any
+	return s.ledger.IL.makeRules({
+		gridInventory = s.ledger.GridInventory,
+		equipmentCore = s.ledger.EquipmentCore,
+		itemRules = s.rules,
+		defs = s.items.Get,
+		containers = { stash = {} },
+		attributeRules = if api then api.attributeRules() else nil,
+	})
+end
+
 -- One swing of a living player at an adjacent mob with the real Combat.luau; returns the damage the mob took.
 local function swing(s: any, resolver: any, seen: { any }?): any
 	local V3 = s.Vector3
@@ -184,6 +271,264 @@ local function swing(s: any, resolver: any, seen: { any }?): any
 end
 
 local cases: { Case } = {
+	{
+		name = "weapon attributes: every weapon and shield row in every rarity survives the ledger",
+		run = function(s)
+			local api, rows = fullApi(s)
+			local rules = ledgerRules(s, api)
+			eq(#rows, 57, "52 weapons and 5 shields")
+			for _, row in ipairs(rows) do
+				local low, high = 1, 1
+				if row.damage ~= nil then
+					low, high = s.instances.rollRange(s.items.Get(row.id).Damage)
+				end
+				for _, rarity in ipairs(s.rules.Rarities) do
+					for _, roll in ipairs({ low, high }) do
+						local attributes = roundTrip(s, api, rules, recordOf(s, row, rarity.name, roll))
+						eq(attributes.damageRoll, roll, "roll")
+						eq(attributes.rarity, rarity.name, "rarity")
+					end
+				end
+			end
+		end,
+	},
+	{
+		name = "weapon attributes: wear, broken, repairs and an enchantment survive; the operation list does not",
+		run = function(s)
+			local api = fullApi(s)
+			local rules = ledgerRules(s, api)
+			for _, row in ipairs({ s.defs.byId[DAGGER], s.shields.byId.WoodenShield }) do
+				local roll = if row.damage then s.items.Get(row.id).Damage else 1
+				local record = recordOf(s, row, "Rare", roll)
+				record.condition = (s.rules.applyWear(record.condition, 7))
+				eq(roundTrip(s, api, rules, record).rev, 1, "worn")
+				-- More repairs than the operation list keeps.
+				for i = 1, 20 do
+					record.condition = (s.rules.applyWear(record.condition, 1))
+					local c = record.condition
+					local quote = s.rules.repairQuote(c, "kit", row.baseValue)
+					local op = { id = "repair-" .. i, rev = c.rev }
+					local repaired, ok = s.rules.applyRepair(c, quote, row.baseValue, op)
+					check(ok, "repaired")
+					record.condition = repaired
+				end
+				eq(#record.condition.ops, s.rules.OPS_CAP, "the list is full")
+				eq(roundTrip(s, api, rules, record).rev, 41, "repaired")
+				local enchanted, ok =
+					s.rules.enchant(record.condition, "Frost", 4, { id = "e", rev = record.condition.rev })
+				check(ok, "enchanted")
+				record.condition = enchanted
+				local attributes = roundTrip(s, api, rules, record)
+				check(
+					deepEqual(attributes.enchant, { element = "Frost", charges = 4, maxCharges = 10 }),
+					"enchantment"
+				)
+				while record.condition.durability > 0 do
+					record.condition = (s.rules.applyWear(record.condition, 100))
+				end
+				eq(roundTrip(s, api, rules, record).durability, 0, "broken")
+			end
+		end,
+	},
+	{
+		name = "weapon attributes: a record that cannot be represented is refused with its reason",
+		run = function(s)
+			local api = fullApi(s)
+			local row, def = s.defs.byId[DAGGER], s.items.Get(DAGGER)
+			local low, high = s.instances.rollRange(def.Damage)
+			local function refused(code: string, mutate: (any) -> ())
+				local record = recordOf(s, row, "Rare", low)
+				record.condition.enchant = { element = "Fire", charges = 1, maxCharges = 5 }
+				check(api.toAttributes(record, def), "baseline")
+				mutate(record)
+				local before = copyOf(record)
+				local attributes, got = api.toAttributes(record, def)
+				eq(attributes, nil, code)
+				eq(got, code, "code")
+				check(deepEqual(record, before), "input changed")
+			end
+			refused("unsupported-rev", function(r)
+				r.rev = 2
+			end)
+			refused("unrepresentable", function(r)
+				r.owner = "someone"
+			end)
+			refused("unrepresentable", function(r)
+				r.condition.sockets = 1
+			end)
+			refused("unrepresentable", function(r)
+				r.condition.enchant.level = 2
+			end)
+			refused("unrepresentable", function(r)
+				setmetatable(r, {})
+			end)
+			for _, mutate in
+				ipairs({
+					function(r)
+						r.rarity = "Epic" -- the condition says Rare
+					end,
+					function(r)
+						r.damageRoll = high + 1
+					end,
+					function(r)
+						r.schemaVersion = 2
+					end,
+					function(r)
+						r.condition.maxDurability -= 1
+						r.condition.durability -= 1
+					end,
+					function(r)
+						r.condition.enchant.charges = 6
+					end,
+					function(r)
+						r.condition = nil
+					end,
+					function(r)
+						r.uid = "other"
+					end,
+				} :: { (any) -> () })
+			do
+				refused("invalid-record", mutate)
+			end
+			refused("unknown-definition", function(r)
+				r.itemId = "IronSword"
+			end)
+			eq(select(2, api.toAttributes(nil, def)), "invalid-record", "no record")
+			eq(
+				select(2, api.toAttributes(recordOf(s, row, "Rare", low), nil)),
+				"unknown-definition",
+				"no definition"
+			)
+		end,
+	},
+	{
+		name = "weapon attributes: missing, legacy and bad attributes never become a record",
+		run = function(s)
+			local api = fullApi(s)
+			local def = s.items.Get(DAGGER)
+			local low, high = s.instances.rollRange(def.Damage)
+			local good = api.toAttributes(recordOf(s, s.defs.byId[DAGGER], "Rare", low), def)
+			local uid = newUid(DAGGER)
+			check(api.fromAttributes(DAGGER, good, def, uid), "baseline")
+			eq(select(2, api.fromAttributes(DAGGER, nil, def, uid)), "no-attributes", "missing")
+			eq(select(2, api.fromAttributes(DAGGER, good, nil, uid)), "unknown-definition", "no definition")
+			eq(
+				select(
+					2,
+					api.fromAttributes("IronSword", good, s.items.Get("IronSword"), newUid("IronSword"))
+				),
+				"unknown-definition",
+				"legacy"
+			)
+			eq(select(2, api.fromAttributes(nil, good, def, uid)), "unknown-definition", "no item")
+			for _, badUid in ipairs({ "e1", newUid("SpearHuman"), 5 } :: { any }) do
+				eq(select(2, api.fromAttributes(DAGGER, good, def, badUid)), "invalid-record", "uid")
+			end
+			eq(select(2, api.fromAttributes(DAGGER, good, def, nil)), "invalid-record", "no uid")
+			-- Exact catalog ranges: legal for the rule of the ledger, refused here.
+			local rule = api.attributeRules()[DAGGER]
+			for key: string, value in
+				pairs(
+					{ damageRoll = high + 1, maxDurability = good.maxDurability + 1 } :: { [string]: number }
+				)
+			do
+				local off = copyOf(good)
+				off[key] = value
+				eq(rule(off), true, key .. " passes the rule")
+				eq(select(2, api.fromAttributes(DAGGER, off, def, uid)), "invalid-record", key)
+			end
+			for key, value in
+				pairs(
+					{ rarity = "Mythic", durability = -1, ops = {}, extra = 1, damageRoll = low + 0.5 } :: any
+				)
+			do
+				local off = copyOf(good)
+				off[key] = value
+				eq(select(2, api.fromAttributes(DAGGER, off, def, uid)), "invalid-attributes", key)
+			end
+			local shield = s.shields.byId.WoodenShield
+			local shieldDef = s.items.Get(shield.id)
+			local worn = api.toAttributes(recordOf(s, shield, "Rare", 1), shieldDef)
+			worn.damageRoll = 2
+			eq(
+				select(2, api.fromAttributes(shield.id, worn, shieldDef, newUid(shield.id))),
+				"invalid-attributes",
+				"a shield has the fixed roll 1"
+			)
+		end,
+	},
+	{
+		name = "weapon attributes: the ledger rule wants the fixed keys and bounds, only for its rows",
+		run = function(s)
+			local api, rows = fullApi(s)
+			local IL, rules = s.ledger.IL, ledgerRules(s, api)
+			local attributeRules = api.attributeRules()
+			local n = 0
+			for _ in pairs(attributeRules) do
+				n += 1
+			end
+			eq(n, #rows, "one rule per row")
+			eq(attributeRules.IronSword, nil, "none for legacy tools")
+			local function grant(itemId: string, attributes: any, with: any?): any
+				return IL.apply(IL.new(), {
+					{
+						op = "grant",
+						instanceId = "e1",
+						itemId = itemId,
+						quantity = 1,
+						secured = false,
+						location = "stash",
+						attributes = attributes,
+					},
+				}, with or rules)
+			end
+			local good = { rarity = "Rare", damageRoll = 14, durability = 5, maxDurability = 100, rev = 3 }
+			check(grant(DAGGER, good).ok, "baseline")
+			check(grant(DAGGER, nil).ok, "attributes stay optional")
+			check(grant("IronSword", { mark = 1 }).ok, "legacy tools have no rule")
+			check(grant(DAGGER, { mark = 1 }, ledgerRules(s, nil)).ok, "structural without the rule")
+			local function refused(itemId: string, reason: string, key: string, value: any)
+				local off: any = copyOf(good)
+				off[key] = value
+				local before = copyOf(off)
+				local result = grant(itemId, off)
+				check(not result.ok, key .. " accepted")
+				eq(result.reason, reason, key)
+				check(deepEqual(off, before), "input changed")
+				-- The same through set-attributes.
+				local base = grant(itemId, nil).record
+				local set = { { op = "set-attributes", instanceId = "e1", attributes = off } }
+				eq(IL.apply(base, set, rules).reason, reason, key .. " set")
+			end
+			refused(DAGGER, "unknown-attribute", "mark", 1)
+			refused(DAGGER, "unknown-attribute", "schemaVersion", 1)
+			for _, roll in ipairs({ 0, -3, 1.5, "14", s.instances.MAX_DAMAGE_ROLL + 1 } :: { any }) do
+				refused(DAGGER, "bad-damage-roll", "damageRoll", roll)
+			end
+			refused(DAGGER, "bad-damage-roll", "damageRoll", nil)
+			for _, key in ipairs({ "rarity", "durability", "maxDurability", "rev" }) do
+				refused(DAGGER, "bad-condition", key, nil)
+			end
+			refused(DAGGER, "bad-condition", "durability", 101)
+			refused(DAGGER, "bad-condition", "maxDurability", s.instances.MAX_DURABILITY + 1)
+			refused(DAGGER, "bad-condition", "enchant", { element = "Fire", charges = 1, maxCharges = 11 })
+			refused(
+				DAGGER,
+				"unknown-attribute",
+				"enchant",
+				{ element = "Fire", charges = 1, maxCharges = 10, level = 1 }
+			)
+			refused("WoodenShield", "bad-damage-roll", "damageRoll", 14)
+			local shield = copyOf(good)
+			shield.damageRoll = 1
+			check(grant("WoodenShield", shield).ok, "shield roll 1")
+			local set = { { op = "set-attributes", instanceId = "e1", attributes = shield } }
+			check(IL.apply(grant("WoodenShield", nil).record, set, rules).ok, "shield set")
+			-- A whole chest that arrives is judged by the same rule.
+			local stash = IL.makeStashRules(rules, s.items.Get)
+			check(not grant(DAGGER, { mark = 1 }, stash).ok, "arrival")
+		end,
+	},
 	{
 		name = "weapon records travel: another server with another salt gets the same rarity, roll and durability",
 		run = function(s)
@@ -868,6 +1213,196 @@ local cases: { Case } = {
 					)
 				end
 			end
+		end,
+	},
+	{
+		name = "api.worse: strict removal order over grid entries, consistent with the worst-record rule",
+		run = function(s)
+			local api = fullApi(s)
+			local def = s.items.Get(DAGGER)
+			local lowest, highest = nil, nil
+			for k = 1, 200 do
+				local roll = derive(s, api, DAGGER, k).damageRoll
+				lowest = if lowest == nil or roll < lowest then roll else lowest
+				highest = if highest == nil or roll > highest then roll else highest
+			end
+			check(lowest ~= highest, "the sample needs two rolls")
+			local function entryOf(record: any?, id: string): any
+				local entry: any = { instanceId = id, itemId = DAGGER, quantity = 1, secured = false }
+				if record ~= nil then
+					for key, value in pairs(api.toAttributes(record, def)) do
+						entry[key] = value
+					end
+				end
+				return entry
+			end
+			local broken = custom(s, DAGGER, "Epic", highest, 1)
+			broken.condition.durability = 0
+			local garbage = entryOf(custom(s, DAGGER, "Common", lowest, 2), "x")
+			garbage.rarity = "Mythic"
+			-- Worst first: no or bad attributes (one class), broken, lower rarity, lower roll, better last.
+			local order = {
+				entryOf(nil, "none"),
+				entryOf(broken, "broken"),
+				entryOf(custom(s, DAGGER, "Common", lowest, 3), "c-low"),
+				entryOf(custom(s, DAGGER, "Common", highest, 4), "c-high"),
+				entryOf(custom(s, DAGGER, "Rare", lowest, 5), "rare"),
+				entryOf(custom(s, DAGGER, "Epic", lowest, 6), "epic"),
+			}
+			for i, a in ipairs(order) do
+				eq(api.worse(a, a), false, a.instanceId .. " is not worse than itself")
+				for j, b in ipairs(order) do
+					eq(api.worse(a, b), i < j, a.instanceId .. " vs " .. b.instanceId)
+				end
+			end
+			eq(api.worse(garbage, order[1]), false, "bad attributes equal none")
+			eq(api.worse(order[1], garbage), false, "none equals bad attributes")
+			eq(api.worse(garbage, order[3]), true, "bad attributes before any valid unit")
+			eq(api.worse(order[3], garbage), false, "and never after")
+			-- A rule-less item compares equal to everything; so does bad input.
+			local wood = { instanceId = "w", itemId = "Wood", quantity = 1, secured = false }
+			for _, other in ipairs({ order[1], order[6], wood } :: { any }) do
+				eq(api.worse(wood, other), false, "no row left")
+				eq(api.worse(other, wood), false, "no row right")
+			end
+			eq(api.worse(nil, order[1]), false, "nil")
+			eq(api.worse(order[1], 5), false, "not a table")
+			-- Pure: the entries are untouched.
+			check(
+				deepEqual(order[3], entryOf(custom(s, DAGGER, "Common", lowest, 3), "c-low")),
+				"entry changed"
+			)
+		end,
+	},
+	{
+		name = "api.worse through the real gate: remove, exchange and deposit take the worst unit; no comparator = old order",
+		run = function(s)
+			local api = fullApi(s)
+			local def = s.items.Get(DAGGER)
+			local roll = derive(s, api, DAGGER, 1).damageRoll
+			local function attrs(rarity: string, k: number): any
+				return (api.toAttributes(custom(s, DAGGER, rarity, roll, k), def))
+			end
+			local function build(specs: { any }, withWorse: boolean): (any, any)
+				local n = 0
+				local gate = s.gate.new({
+					gridOwner = s.owner,
+					gridInventory = s.grid,
+					defs = function(itemId: string): any
+						return s.items.Items[itemId]
+					end,
+					newId = function(): string
+						n += 1
+						return "g" .. n
+					end,
+					worse = if withWorse then api.worse else nil,
+				})
+				local player = {}
+				local size = s.items.Items[DAGGER]
+				local per = math.floor(10 / size.width)
+				local entries = {}
+				for i, spec in ipairs(specs) do
+					table.insert(entries, {
+						instanceId = spec.id,
+						itemId = DAGGER,
+						quantity = 1,
+						secured = false,
+						x = ((i - 1) % per) * size.width + 1,
+						y = math.floor((i - 1) / per) * size.height + 1,
+						rotated = false,
+						attributes = spec.attributes,
+					})
+				end
+				gate.seed(player, entries)
+				return gate, player
+			end
+			local function commit(gate: any, player: any, planned: any, label: string)
+				check(planned, label .. ": planned")
+				check(gate.commit(player, planned), label .. ": committed")
+			end
+			local function carried(gate: any, player: any): { [string]: any }
+				local out = {}
+				for _, entry in ipairs(gate.store.record(player).entries) do
+					if entry.location == "carried" then
+						out[entry.instanceId] = entry.attributes or false
+					end
+				end
+				return out
+			end
+			local function stashed(gate: any, player: any): { [string]: any }
+				local out = {}
+				for _, entry in ipairs(gate.store.record(player).entries) do
+					if entry.location == "stash" then
+						out[entry.instanceId] = entry.attributes or false
+					end
+				end
+				return out
+			end
+			local function ids(map: { [string]: any }): string
+				local list = {}
+				for id in pairs(map) do
+					table.insert(list, id)
+				end
+				table.sort(list)
+				return table.concat(list, ",")
+			end
+			local mixed = {
+				{ id = "u1", attributes = attrs("Rare", 1) },
+				{ id = "u2" },
+				{ id = "u3", attributes = attrs("Common", 2) },
+				{ id = "u4", attributes = attrs("Epic", 3) },
+			}
+			local all = {
+				{ id = "u1", attributes = attrs("Rare", 1) },
+				{ id = "u2", attributes = attrs("Common", 2) },
+				{ id = "u3", attributes = attrs("Epic", 3) },
+			}
+			local remove = { kind = "remove", itemId = DAGGER, n = 1 }
+			-- Without the comparator: the highest id goes, as before.
+			local gate, player = build(mixed, false)
+			commit(gate, player, gate.plan(player, remove), "plain remove")
+			eq(ids(carried(gate, player)), "u1,u2,u3", "plain: highest id")
+			-- With it: no attributes first, then the lower rarity; survivors keep id and attributes.
+			gate, player = build(mixed, true)
+			commit(gate, player, gate.plan(player, { kind = "remove", itemId = DAGGER, n = 2 }), "remove two")
+			local left = carried(gate, player)
+			eq(ids(left), "u1,u4", "worst two gone")
+			check(deepEqual(left.u1, mixed[1].attributes), "u1 keeps its attributes")
+			check(deepEqual(left.u4, mixed[4].attributes), "u4 keeps its attributes")
+			-- Exchange (a craft or basket) takes the same unit.
+			gate, player = build(all, true)
+			commit(gate, player, gate.planExchange(player, { [DAGGER] = 1 }, {}), "exchange")
+			eq(ids(carried(gate, player)), "u1,u3", "exchange takes the Common unit")
+			gate, player = build(all, false)
+			commit(gate, player, gate.planExchange(player, { [DAGGER] = 1 }, {}), "plain exchange")
+			eq(ids(carried(gate, player)), "u1,u2", "plain exchange takes the highest id")
+			-- Deposit: one `new` line per unit; the worst unit moves with its attributes.
+			local request = {
+				kind = "deposit",
+				itemId = DAGGER,
+				quantity = 1,
+				chest = { new = { { itemId = DAGGER, quantity = 1 } } },
+			}
+			gate, player = build(all, true)
+			commit(gate, player, gate.planStash(player, request), "deposit")
+			local inStash = stashed(gate, player)
+			eq(ids(inStash), "u2", "the Common unit is deposited")
+			check(deepEqual(inStash.u2, all[2].attributes), "deposited attributes")
+			eq(ids(carried(gate, player)), "u1,u3", "the others stay")
+			gate, player = build(all, false)
+			commit(gate, player, gate.planStash(player, request), "plain deposit")
+			eq(ids(stashed(gate, player)), "u3", "plain deposit takes the highest id")
+			-- A worn unit is not in the grid and stays.
+			gate, player = build(all, true)
+			commit(
+				gate,
+				player,
+				gate.planEquipment(player, { equip = { instanceId = "u2", slot = "weapon1" } }),
+				"equip"
+			)
+			commit(gate, player, gate.plan(player, remove), "remove with one worn")
+			eq(ids(carried(gate, player)), "u3", "the Rare unit went, the Epic stays")
+			eq(gate.worn(player).weapon1.instanceId, "u2", "the worn unit is untouched")
 		end,
 	},
 }

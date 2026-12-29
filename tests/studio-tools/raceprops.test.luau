@@ -63,11 +63,24 @@ local frames = {
 	CFrame.new(310, 12, -80) * CFrame.Angles(0, math.rad(137), 0),
 }
 local seen = 0
+local decoration: { [string]: boolean } = {}
 for key, row in pairs(data.pieces) do
-	check(
-		key .. ": label, kind, stand-ins",
-		type(row.label) == "string" and row.label ~= "" and type(row.kind) == "string" and #row.stand >= 1
-	)
+	if row.container == false then
+		decoration[key] = true
+		check(
+			key .. ": decoration has no kind, label or leaves",
+			row.kind == nil and row.label == nil and #row.leaves == 0 and #row.stand >= 1
+		)
+	else
+		check(
+			key .. ": label, kind, stand-ins",
+			row.container == true
+				and type(row.label) == "string"
+				and row.label ~= ""
+				and type(row.kind) == "string"
+				and #row.stand >= 1
+		)
+	end
 	check(key .. ": openable only with leaves", row.openable == (#row.leaves > 0))
 	for _, frame in ipairs(frames) do
 		local cframes, leafByName = {}, {}
@@ -79,13 +92,20 @@ for key, row in pairs(data.pieces) do
 			leafByName[leaf.name] = leaf
 		end
 		local plan = wire.plan(row, frame, cframes)
-		check(
-			key .. ": container attributes and tag",
-			plan.attributes.Doorway == false
-				and plan.attributes.ContainerKind == row.kind
-				and table.find(plan.tags, "EldoriaPlacedContainer") ~= nil
-				and (table.find(plan.tags, "EldoriaOpenable") ~= nil) == row.openable
-		)
+		if row.container == false then
+			check(
+				key .. ": decoration plan has no attribute and no tag",
+				next(plan.attributes) == nil and #plan.tags == 0 and #plan.stands >= 1
+			)
+		else
+			check(
+				key .. ": container attributes and tag",
+				plan.attributes.Doorway == false
+					and plan.attributes.ContainerKind == row.kind
+					and table.find(plan.tags, "EldoriaPlacedContainer") ~= nil
+					and (table.find(plan.tags, "EldoriaOpenable") ~= nil) == row.openable
+			)
+		end
 		for _, stand in ipairs(plan.stands) do
 			check(
 				key .. ": stand-in is not a Collider",
@@ -140,6 +160,27 @@ for key, row in pairs(data.pieces) do
 	end
 end
 check("lids and doors are covered", seen >= 2 * 4)
+-- exactly the table, the chair and the oven are decoration; every other row (also the beds and the rack) is a container
+local expectedDecoration = { ["dwarf-table"] = true, ["dwarf-chair"] = true, ["dwarf-oven"] = true }
+for key in pairs(expectedDecoration) do
+	check(key .. " exists and is decoration", data.pieces[key] ~= nil and decoration[key] == true)
+end
+for key in pairs(decoration) do
+	check(key .. " is an expected decoration", expectedDecoration[key] == true)
+end
+for _, key in { "dwarf-bed", "dwarf-bunk-bed", "dwarf-storage-rack" } do
+	local r = data.pieces[key]
+	check(
+		key .. " is a search-only container",
+		r ~= nil and r.container == true and r.openable == false and r.label ~= nil
+	)
+end
+check(
+	"bed and bunk bed use kind trunk, the rack kind rack",
+	data.pieces["dwarf-bed"].kind == "trunk"
+		and data.pieces["dwarf-bunk-bed"].kind == "trunk"
+		and data.pieces["dwarf-storage-rack"].kind == "rack"
+)
 
 -- the generated data equals the specs of the built props (same hinge numbers as the mesh)
 for key, row in pairs(data.pieces) do
@@ -334,6 +375,54 @@ local okShelf = wire.apply(shelf, "orc-supply-shelf", services)
 check(
 	"search-only shelf wired without EldoriaOpenable",
 	okShelf and tags[shelf].EldoriaPlacedContainer == true and tags[shelf].EldoriaOpenable == nil
+)
+
+-- re-wire: a model that was wired as a container becomes decoration (clears attributes, front and both tags, keeps only stand-ins)
+local decoRow = data.pieces["dwarf-table"]
+local reModel = Instance.new("Model")
+box[1], box[2] = CFrame.new(0, 3, 0), v3(data.pieces["orc-chest"].bounds.size)
+local reLid = Instance.new("MeshPart")
+reLid.Name = "env-orc-prop-chest | MOD Leaf Lid"
+reLid.Parent = reModel
+check("re-wire: wired as container first", (wire.apply(reModel, "orc-chest", services)))
+check(
+	"re-wire: container state present",
+	reModel:GetAttribute("ContainerKind") == "chest"
+		and reModel:GetAttribute("ContainerFront") ~= nil
+		and reModel:GetAttribute("OpenAngle") ~= nil
+		and tags[reModel].EldoriaPlacedContainer == true
+		and tags[reModel].EldoriaOpenable == true
+)
+for _, d in ipairs(reModel:GetChildren()) do
+	if string.sub(d.Name, 1, 6) == "Stand " then
+		d:Destroy()
+	end
+end
+box[2] = v3(decoRow.bounds.size)
+local okRe, errRe = wire.apply(reModel, "dwarf-table", services)
+check("re-wire as decoration ok " .. tostring(errRe), okRe)
+check(
+	"re-wire: container attributes and both tags are cleared",
+	reModel:GetAttribute("ContainerKind") == nil
+		and reModel:GetAttribute("ContainerLabel") == nil
+		and reModel:GetAttribute("Doorway") == nil
+		and reModel:GetAttribute("OpenAngle") == nil
+		and reModel:GetAttribute("ContainerFront") == nil
+		and tags[reModel].EldoriaPlacedContainer == nil
+		and tags[reModel].EldoriaOpenable == nil
+)
+check("re-wire: stand-in is there", reModel:FindFirstChild("Stand body") ~= nil)
+-- a decoration wired fresh gets stand-ins only
+local fresh = Instance.new("Model")
+box[2] = v3(data.pieces["dwarf-oven"].bounds.size)
+check("oven (decoration) apply ok", (wire.apply(fresh, "dwarf-oven", services)))
+check(
+	"fresh decoration: no attribute, no tag, one stand-in",
+	fresh:GetAttribute("ContainerKind") == nil
+		and fresh:GetAttribute("ContainerFront") == nil
+		and fresh:GetAttribute("Doorway") == nil
+		and (tags[fresh] == nil or (tags[fresh].EldoriaPlacedContainer == nil and tags[fresh].EldoriaOpenable == nil))
+		and fresh:FindFirstChild("Stand body") ~= nil
 )
 
 finish()

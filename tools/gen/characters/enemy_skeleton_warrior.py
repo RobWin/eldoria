@@ -8,7 +8,7 @@
 
 Design sheet: owner's "Skelettkrieger (Untote)" sheet (read from a path on the command line, never copied into the repository). Own proportions: the SCALES table below is fed to the pinned rig R.Rig(...)
 (no post-scaling of any mesh): long thin legs (hip joint about 44 % of the height), slim arms, narrow torso, small head; total about 5.7 studs at the helmet top (HELMET_TARGET), the Head part top about 5.5.
-All meshes are built in final studs on the Frame of that rig (the head is built at the old size and scaled by HS about the neck pivot). The bones are rigid "fixed" meshes per R15 part (skull with jaw and teeth, rib cage and spine, pelvis, arm and leg bones with joint knobs, bony hands); the armour
+All meshes are built in final studs on the Frame of that rig (the head is built at the old size and scaled by HS about the neck pivot). The bones are rigid "fixed" meshes per R15 part (skull with jaw and teeth, rib cage and spine, pelvis, arm and leg bones with joint knobs, bony block fists); the armour
 is separate parts per slot (ridged helmet, breastplate, layered pauldrons, bracers, gauntlets, belt, torn loincloth, neck cowl, torn cape, greaves, boots). The eye glow is its own part (off in Common: dark sockets).
 Units: kit coordinates are studs (Blender axes, front -Y, left +X, feet z = 0); the .blend holds metres (1 stud = 0.28 m), every mesh origin at its R15 part centre. Mesh names: <slot>__<option>__<Part>__fixed.
 Reuses the pinned generator of commit aceea9a9 through enemy_common.py (rig, kit baking, toy helpers); nothing of the orc enemy is imported or changed. Own procedural work, deterministic.
@@ -25,7 +25,7 @@ import enemy_common as EC  # noqa: E402
 ARGV = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 D = EC.load_deps(ARGV)
 np, bpy, R, X, T, H, lb = D.np, D.bpy, D.R, D.X, D.T, D.H, D.lb
-from toy_lib import A, Block, ball, mirror, mix, plate, sheet, sweep, unit  # noqa: E402
+from toy_lib import A, Block, ball, box, mirror, mix, plate, sheet, sweep, unit  # noqa: E402
 
 REPO = EC.REPO
 ID = "enemy-skeleton-warrior-v1"
@@ -128,6 +128,16 @@ def tilt(comps, px, pz, ang):
     return comps
 
 
+# ---------------------------------------------------------------- hands
+def fist(f, col_palm, col, grow=0.0):
+    """Plain block fist like the playable races (left hand): palm block, slightly tapered fist block, one blocky thumb on the inner front side."""
+    x, wr, g = f.xa, f.wr, grow
+    taper = lambda v: v * (1 - .09 * np.clip(-v[:, 2:] / .16, -1, 1)) ** [1, 1, 0]  # noqa: E731
+    return flat([box((x, 0, wr - .10), (.11 + g, .12 + g, .09), .035, col_palm, seg=1),
+                 box((x, -.01, wr - .31), (.15 + g, .16 + g, .16 + g), .045, col, seg=2, shape=taper),
+                 box((x - .16 - g, -.10 - g, wr - .28), (.055 + g * .5, .065 + g * .5, .11 + g * .5), .025, col, T.frame((.06, -.22, 1), (0, 1, 0)), 1)])
+
+
 # ---------------------------------------------------------------- bones (all rigid, "fixed"); everything is built in final studs on the final rig (Frame of R.Rig(SCALES))
 def bones(kit, f, slot, opt):
     B, Bd = P["bone"], P["bone_dk"]
@@ -161,11 +171,7 @@ def bones(kit, f, slot, opt):
     la = [knob((xa, .02, el - .04), .085, B, 7, 5), tube((xa + .04, -.02, el - .08), (xa + .06, -.02, wr + .08), .042, B, 5, 5), tube((xa - .04, .03, el - .08), (xa - .06, .03, wr + .08), .038, Bd, 5, 5),
           knob((xa + .06, -.02, wr + .05), .065, B, 6, 4)]
     kit.lr(slot, opt, "LowerArm", "fixed", la)
-    hand = [ball((xa, 0, wr - .08), (.12, .09, .07), B, 7, 5, 2.2), ball((xa, 0, wr - .19), (.13, .05, .10), Bd, 7, 5, 2.2)]
-    for xo, ln in ((-.09, .24), (-.03, .28), (.04, .26), (.10, .21)):
-        hand.append(tube((xa + xo, 0, wr - .22), (xa + xo * 1.1, -.08, wr - .22 - ln), .026, B, 4, 4, .1))
-    hand.append(tube((xa - .13, -.03, wr - .13), (xa - .18, -.16, wr - .30), .028, B, 4, 4, .1))
-    kit.lr(slot, opt, "Hand", "fixed", hand)
+    kit.lr(slot, opt, "Hand", "fixed", fist(f, P["bone_dk"], B))
     # legs: bare thigh bone, bare knee, shin bones (the boot covers the lower part)
     ul = [knob((xl, 0, hp - .02), .18, B, 8, 6), tube((xl, -.02, hp - .08), (xl, -.02, kn + .10), .115, B, 6, 5, .12), knob((xl, -.03, kn + .06), .16, B, 8, 6)]
     kit.lr(slot, opt, "UpperLeg", "fixed", ul)
@@ -292,9 +298,8 @@ def bracers(kit, f, slot, opt):
 
 def gauntlets(kit, f, slot, opt):
     xa, wr, sd, st = f.xa, f.wr, P["steel_dk"], P["steel"]
-    cuff = Block([(wr - .24, xa, 0, .18, .19, .08), (wr + .04, xa, 0, .21, .22, .08)])
-    out = [cuff.solid(sd, wr - .24, wr + .04, 0, .03, m=2, arc=3, flat=1, seg=2),
-           ball((xa + .13, -.01, wr - .32), (.055, .13, .16), st, 7, 5, 2.4), ball((xa + .10, -.03, wr - .44), (.04, .10, .05), sd, 6, 4, 2.4)]
+    cuff = Block([(wr - .14, xa, 0, .19, .20, .08), (wr + .04, xa, 0, .21, .22, .08)])
+    out = [cuff.solid(sd, wr - .14, wr + .04, 0, .03, m=2, arc=3, flat=1, seg=2)] + fist(f, sd, st, .025)[1:]                  # the cuff covers the palm block
     kit.lr(slot, opt, "Hand", "fixed", flat(out))
 
 
@@ -385,14 +390,14 @@ BUILDERS = {
     "legs.skel_greaves": (greaves, "skel_greaves"), "boots.skel_boots": (boots, "skel_boots"),
 }
 PART_NOTES = {
-    "body.skel_bones": "Bare skeleton bones, rigid per R15 part: pelvis, lumbar and thoracic spine, five rib pairs with sternum and collar bones (spine and lower ribs bare between belt and breastplate), thin bare upper arms, thigh bones, knees and shin bones, bony hands.",
+    "body.skel_bones": "Bare skeleton bones, rigid per R15 part: pelvis, lumbar and thoracic spine, five rib pairs with sternum and collar bones (spine and lower ribs bare between belt and breastplate), thin bare upper arms, thigh bones, knees and shin bones, bony block fists.",
     "face.skel_skull": "Skull: cranium, mid face, cheek bones, dark eye sockets, nose hole, upper teeth and three neck vertebrae (built at the old head size, scaled to the small head).",
     "jaw.skel_jaw": "Mandible with lower teeth and chin, closed.", "eyes.skel_glow": "Bright blue eye glow (own part; the Common tier 'Verfallen' has dark sockets only). Neon material is a later import step.",
     "helmet.skel_ridged": "Ridged helm: dome, brim ring, tall centre ridge and two flutes, long cheek guards, brow plate, neck guard, rivets.",
     "helmet_trim.skel_crown": "Gold brow band and crown-like spikes on the helm (Legendary).", "cowl.skel_red": "Red neck cowl ring and torn drape over the front of the breastplate.",
     "cape.skel_torn": "Heavily torn cape from the shoulders down the back.", "torso.skel_breastplate": "Two shaped chest plates with a centre ridge, gorget, rim lines, rivets and a lower lame; the lower ribs and spine show below it.",
     "shoulders.skel_layered": "Layered pauldrons seated on the shoulders: domed cap with rim and rivets over two lames, both sides.", "bracers.skel_vambrace": "Leather vambraces with a steel band and an outer plate.",
-    "gloves.skel_gauntlet": "Steel gauntlet cuffs and back-of-hand plates; the bony fingers stay free.", "belt.skel_buckle": "Narrow leather belt with a rectangular buckle, a pouch.",
+    "gloves.skel_gauntlet": "Steel block gauntlets: cuff and block glove with thumb.", "belt.skel_buckle": "Narrow leather belt with a rectangular buckle, a pouch.",
     "accessory.skel_loincloth": "Long torn loincloth in front with a jagged hem.", "legs.skel_greaves": "Front shin plate above the boot; thighs and knees stay bare bone.", "boots.skel_boots": "Tall leather boots to the calf with a steel cuff and toe cap.",
 }
 SLOT_ORDER = ["body", "face", "jaw", "eyes", "helmet", "helmet_trim", "cowl", "cape", "torso", "shoulders", "bracers", "gloves", "belt", "accessory", "legs", "boots"]
@@ -512,10 +517,10 @@ def write_spec(rig, meshes, preset, summaries, path):
     spec = {
         "id": ID, "category": "character-body",
         "description": "Enemy Skeleton warrior (undead), default Uncommon tier 'Verstaerkt' (the base view of the owner's design sheet 'Skelettkrieger (Untote)': helmet, glowing blue eyes), own tall slim proportions (long legs, hip joint about 44 % of the height, slim arms, small head, about 5.7 studs at the helmet top), "
-                       "bare bones (skull with jaw and teeth, thin bare upper arms, thighs, knees and shins, spine and lower ribs bare at the waist, pelvis, bony hands) under armour: ridged helm with cheek guards, two-plate silver breastplate with ridge, pauldrons seated on the shoulders, vambraces, gauntlets, narrow belt with rectangular buckle, torn loincloth, red neck cowl, torn cape, tall boots. "
+                       "bare bones (skull with jaw and teeth, thin bare upper arms, thighs, knees and shins, spine and lower ribs bare at the waist, pelvis, bony block fists) under armour: ridged helm with cheek guards, two-plate silver breastplate with ridge, pauldrons seated on the shoulders, vambraces, gauntlets, narrow belt with rectangular buckle, torn loincloth, red neck cowl, torn cape, tall boots. "
                        "Tiers: Common 'Verfallen' (no helmet, dark sockets, weathered), Uncommon 'Verstaerkt' (default), Rare (blue cloth), Legendary (gold/dark, crown). "
                        "15 rigid R15 parts plus separate gear meshes per part; hands empty. Toy / low-poly style of the Robelior figures.",
-        "status": "built in Blender, rendered and compared with the design sheet; not exported, not uploaded, not imported into Studio, not walk-tested, no animation test",
+        "status": "built in Blender, rendered and compared with the design sheet; uploaded 2026-12-29, not inserted or tested in Studio; not walk-tested, no animation test",
         "source": BLEND_REL, "generator": "tools/gen/characters/enemy_skeleton_warrior.py (shared helpers: tools/gen/characters/enemy_common.py)",
         "provenance": "procedural, own work: generated by the script above on top of the pinned generator of commit " + EC.DEPS_COMMIT + "; the owner's design sheet was looked at for proportions, colours and gear only. Nothing was traced, projected or copied from it, and the sheet is not part of the repository.",
         "license": "project licence (see LICENSE); no third-party content",

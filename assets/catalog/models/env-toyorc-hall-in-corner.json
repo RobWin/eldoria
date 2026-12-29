@@ -1,0 +1,30 @@
+{
+  "id": "env-toyorc-hall-in-corner",
+  "summary": "Inside corner of the great hall: two arms of dark masonry meeting at a heavy iron-banded corner post with a bracket and a hanging lantern; pivot on the crossing of both centre lines, the arms run to -X and -Y.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "corner",
+    "hall",
+    "interior",
+    "modular",
+    "orc",
+    "outer-zone",
+    "stone",
+    "timber",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat paving of the hall, panels stand on its top",
+    "maxSlopeDeg": 2,
+    "goesWith": [
+      "env-toyorc-hall-in-panel-stone",
+      "env-toyorc-hall-in-panel-banner",
+      "env-toyorc-hall-in-panel-shields"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-hall-in-corner.json. Kit rules, composition and review record: docs/TOY-ORC-HALL.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Interior of the great hall, part of the outer orc zone set; replaces no old model."
+}

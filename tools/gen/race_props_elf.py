@@ -19,6 +19,8 @@ from race_props_core import Box, Built, Item, Leaf  # noqa: E402
 
 RACE = "elf"
 PREFIX = "env-elf-prop-"
+# upload record per item (read by race_props.py, so a rebuild keeps it; docs/RACE-PROPS.md): asset id, upload and test date, what was tested
+UPLOADS = {"chest": {"assetId": "73616364889652", "date": "2026-12-29", "moderation": "Approved by Roblox 2026-12-29"}}
 REALM = "elf"
 MATERIAL_NOTE = ("material name 'Toy orc | flat colour': the shared white flat-colour toy material of the race kits (an exporter name only; no elf material exists, "
                  "the colour is the vertex attribute Col)")

@@ -1,0 +1,19 @@
+{
+  "id": "env-crownhouse-dormer",
+  "summary": "Crown house dormer for the front slope of a roof bay: small cream gable with a four pane dark blue-grey window, dark frame and its own blue shingle roof.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "dormer",
+    "house",
+    "kit",
+    "modular",
+    "roof",
+    "window"
+  ],
+  "ids": [],
+  "notes": "Pivot: same as roof-bay (middle of the 8 x 16 bay, place at 14); window at -Y (glTF +Z), yaw 180 for the other slope. Grid, collision data and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau. Not uploaded, not placed, not tested in Studio. Used by the L-house (lhouse). Reviewed by Claude worker 2026-12-29 on renders (front, side, rear, three-quarter); no owner review. Collision: none, visual only."
+}

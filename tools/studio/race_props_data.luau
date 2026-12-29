@@ -6,7 +6,7 @@
 -- Vector3.yAxis, Vector3.xAxis). sign = HingeSign, computed so a lid lifts its front edge and a door swings to the front. drawer: SlideDistance = slide
 -- (negative = towards a front at -Z). edge = the free edge of the leaf. mesh = the token in the node name of the leaf mesh (`Leaf Lid`).
 -- stand: invisible collision stand-in boxes inside the model (piece frame): size, center. backSwing: how far the open lid reaches behind the closed body.
--- A piece without leaves is search-only (no EldoriaOpenable).
+-- A piece without leaves is search-only (no EldoriaOpenable). container = false: decoration only, the tool adds stand-ins and nothing else (no tag, no attribute).
 -- stylua: ignore
 return {
 	version = 1,
@@ -14,7 +14,7 @@ return {
 	frontVector = { 0, 0, -1 },
 	pieces = {
 		["dwarf-chest"] = {
-			asset = "env-dwarf-prop-chest", race = "dwarf", kind = "chest", label = "Truhe", openable = true,
+			asset = "env-dwarf-prop-chest", race = "dwarf", container = true, kind = "chest", label = "Truhe", openable = true,
 			bounds = { size = { 3.98, 2.474, 2.822 }, center = { 0, 1.227, -0.086 } }, backSwing = 0.56,
 			leaves = {
 				{ name = "LeafLid", mesh = "Leaf Lid", mode = "lid", hinge = { 0, 1.5, 1.1 }, edge = { 0, 1.5, -1.15 }, axis = "x", sign = 1, openAngle = 80 },
@@ -24,7 +24,7 @@ return {
 			},
 		},
 		["dwarf-barrel"] = {
-			asset = "env-dwarf-prop-barrel", race = "dwarf", kind = "barrel", label = "Fass", openable = true,
+			asset = "env-dwarf-prop-barrel", race = "dwarf", container = true, kind = "barrel", label = "Fass", openable = true,
 			bounds = { size = { 3.185, 3.8, 3.185 }, center = { 0, 1.9, 0 } }, backSwing = 0.04,
 			leaves = {
 				{ name = "LeafLid", mesh = "Leaf Lid", mode = "lid", hinge = { 0, 3.2, 1.25 }, edge = { 0, 3.2, -1.25 }, axis = "x", sign = 1, openAngle = 80 },
@@ -34,7 +34,7 @@ return {
 			},
 		},
 		["dwarf-cupboard"] = {
-			asset = "env-dwarf-prop-cupboard", race = "dwarf", kind = "cupboard", label = "Schrank", openable = true,
+			asset = "env-dwarf-prop-cupboard", race = "dwarf", container = true, kind = "cupboard", label = "Schrank", openable = true,
 			bounds = { size = { 4.1, 5.05, 2.554 }, center = { 0, 2.525, -0.177 } }, backSwing = 0,
 			leaves = {
 				{ name = "LeafDoorLeft", mesh = "Leaf Door Left", mode = "door", hinge = { 2.02, 2.75, -1.1 }, edge = { 0.03, 2.75, -1.1 }, axis = "y", sign = -1, openAngle = 100 },
@@ -45,7 +45,7 @@ return {
 			},
 		},
 		["dwarf-forged-shelf"] = {
-			asset = "env-dwarf-prop-forged-shelf", race = "dwarf", kind = "shelf", label = "Schmiederegal", openable = false,
+			asset = "env-dwarf-prop-forged-shelf", race = "dwarf", container = true, kind = "shelf", label = "Schmiederegal", openable = false,
 			bounds = { size = { 4.7, 4.8, 2.2 }, center = { 0, 2.4, 0 } }, backSwing = 0,
 			leaves = { },
 			stand = {
@@ -53,15 +53,63 @@ return {
 			},
 		},
 		["dwarf-ore-crate"] = {
-			asset = "env-dwarf-prop-ore-crate", race = "dwarf", kind = "crate", label = "Erzkiste", openable = false,
+			asset = "env-dwarf-prop-ore-crate", race = "dwarf", container = true, kind = "crate", label = "Erzkiste", openable = false,
 			bounds = { size = { 3.272, 1.75, 2.769 }, center = { -0.016, 0.865, -0.036 } }, backSwing = 0,
 			leaves = { },
 			stand = {
 				{ name = "crate", size = { 3, 2, 2.4 }, center = { 0, 1, 0 } },
 			},
 		},
+		["dwarf-bed"] = {
+			asset = "env-dwarf-prop-bed", race = "dwarf", container = true, kind = "trunk", label = "Bett", openable = false,
+			bounds = { size = { 6.58, 2.97, 3.57 }, center = { 0.02, 1.485, -0.015 } }, backSwing = 0,
+			leaves = { },
+			stand = {
+				{ name = "body", size = { 6.4, 2.9, 3.4 }, center = { 0, 1.45, 0 } },
+			},
+		},
+		["dwarf-bunk-bed"] = {
+			asset = "env-dwarf-prop-bunk-bed", race = "dwarf", container = true, kind = "trunk", label = "Etagenbett", openable = false,
+			bounds = { size = { 6.6, 6.22, 3.66 }, center = { 0, 3.11, -0.03 } }, backSwing = 0,
+			leaves = { },
+			stand = {
+				{ name = "body", size = { 6.4, 6.2, 3.4 }, center = { 0, 3.1, 0 } },
+			},
+		},
+		["dwarf-table"] = {
+			asset = "env-dwarf-prop-table", race = "dwarf", container = false, openable = false,
+			bounds = { size = { 4.6, 3.25, 2.775 }, center = { 0, 1.625, -0.052 } }, backSwing = 0,
+			leaves = { },
+			stand = {
+				{ name = "body", size = { 4.6, 2.5, 2.7 }, center = { 0, 1.25, 0 } },
+			},
+		},
+		["dwarf-chair"] = {
+			asset = "env-dwarf-prop-chair", race = "dwarf", container = false, openable = false,
+			bounds = { size = { 2.02, 3.54, 2.02 }, center = { 0, 1.77, 0 } }, backSwing = 0,
+			leaves = { },
+			stand = {
+				{ name = "body", size = { 1.9, 3.4, 1.9 }, center = { 0, 1.7, 0 } },
+			},
+		},
+		["dwarf-storage-rack"] = {
+			asset = "env-dwarf-prop-storage-rack", race = "dwarf", container = true, kind = "rack", label = "Lagerregal", openable = false,
+			bounds = { size = { 5.04, 5.31, 2.34 }, center = { 0, 2.655, 0 } }, backSwing = 0,
+			leaves = { },
+			stand = {
+				{ name = "body", size = { 4.8, 5.3, 2.1 }, center = { 0, 2.65, 0 } },
+			},
+		},
+		["dwarf-oven"] = {
+			asset = "env-dwarf-prop-oven", race = "dwarf", container = false, openable = false,
+			bounds = { size = { 4.6, 5, 3.377 }, center = { 0, 2.5, -0.039 } }, backSwing = 0,
+			leaves = { },
+			stand = {
+				{ name = "body", size = { 4.6, 5, 3.3 }, center = { 0, 2.5, 0 } },
+			},
+		},
 		["elf-chest"] = {
-			asset = "env-elf-prop-chest", race = "elf", kind = "chest", label = "Truhe", openable = true,
+			asset = "env-elf-prop-chest", race = "elf", container = true, kind = "chest", label = "Truhe", openable = true,
 			bounds = { size = { 3.9, 2.175, 2.44 }, center = { 0, 1.087, -0.07 } }, backSwing = 0.51,
 			leaves = {
 				{ name = "LeafLid", mesh = "Leaf Lid", mode = "lid", hinge = { 0, 1.4, 1.05 }, edge = { 0, 1.4, -1.1 }, axis = "x", sign = 1, openAngle = 80 },
@@ -71,7 +119,7 @@ return {
 			},
 		},
 		["elf-cabinet"] = {
-			asset = "env-elf-prop-cabinet", race = "elf", kind = "cupboard", label = "Schrank", openable = true,
+			asset = "env-elf-prop-cabinet", race = "elf", container = true, kind = "cupboard", label = "Schrank", openable = true,
 			bounds = { size = { 3.9, 6, 2.35 }, center = { 0, 3, -0.125 } }, backSwing = 0,
 			leaves = {
 				{ name = "LeafDoorLeft", mesh = "Leaf Door Left", mode = "door", hinge = { 1.9, 2.575, -1.02 }, edge = { 0.03, 2.575, -1.02 }, axis = "y", sign = -1, openAngle = 100 },
@@ -82,7 +130,7 @@ return {
 			},
 		},
 		["elf-dresser"] = {
-			asset = "env-elf-prop-dresser", race = "elf", kind = "drawers", label = "Kommode", openable = true,
+			asset = "env-elf-prop-dresser", race = "elf", container = true, kind = "drawers", label = "Kommode", openable = true,
 			bounds = { size = { 3.9, 4.3, 2.2 }, center = { 0, 2.15, -0.05 } }, backSwing = 0,
 			leaves = {
 				{ name = "LeafDrawer1", mesh = "Leaf Drawer 1", mode = "drawer", hinge = { 0, 0.95, -1 }, slide = -1 },
@@ -94,7 +142,7 @@ return {
 			},
 		},
 		["elf-bookshelf"] = {
-			asset = "env-elf-prop-bookshelf", race = "elf", kind = "shelf", label = "Bücherregal", openable = false,
+			asset = "env-elf-prop-bookshelf", race = "elf", container = true, kind = "shelf", label = "Bücherregal", openable = false,
 			bounds = { size = { 4.1, 6.2, 1.4 }, center = { 0, 3.1, 0 } }, backSwing = 0,
 			leaves = { },
 			stand = {
@@ -102,7 +150,7 @@ return {
 			},
 		},
 		["elf-herb-shelf"] = {
-			asset = "env-elf-prop-herb-shelf", race = "elf", kind = "shelf", label = "Kräuterregal", openable = false,
+			asset = "env-elf-prop-herb-shelf", race = "elf", container = true, kind = "shelf", label = "Kräuterregal", openable = false,
 			bounds = { size = { 3.9, 5.24, 1.8 }, center = { 0, 2.62, 0 } }, backSwing = 0,
 			leaves = { },
 			stand = {
@@ -110,7 +158,7 @@ return {
 			},
 		},
 		["orc-chest"] = {
-			asset = "env-orc-prop-chest", race = "orc", kind = "chest", label = "Truhe", openable = true,
+			asset = "env-orc-prop-chest", race = "orc", container = true, kind = "chest", label = "Truhe", openable = true,
 			bounds = { size = { 4.2, 2.602, 2.84 }, center = { 0, 1.291, -0.145 } }, backSwing = 0.7,
 			leaves = {
 				{ name = "LeafLid", mesh = "Leaf Lid", mode = "lid", hinge = { 0, 1.5, 1.05 }, edge = { 0, 1.5, -1.1 }, axis = "x", sign = 1, openAngle = 80 },
@@ -120,7 +168,7 @@ return {
 			},
 		},
 		["orc-barrel"] = {
-			asset = "env-orc-prop-barrel", race = "orc", kind = "barrel", label = "Fass", openable = true,
+			asset = "env-orc-prop-barrel", race = "orc", container = true, kind = "barrel", label = "Fass", openable = true,
 			bounds = { size = { 3.282, 3.932, 3.282 }, center = { 0, 1.966, 0 } }, backSwing = 0.08,
 			leaves = {
 				{ name = "LeafLid", mesh = "Leaf Lid", mode = "lid", hinge = { 0, 3.3, 1.3 }, edge = { 0, 3.3, -1.3 }, axis = "x", sign = 1, openAngle = 80 },
@@ -130,7 +178,7 @@ return {
 			},
 		},
 		["orc-supply-shelf"] = {
-			asset = "env-orc-prop-supply-shelf", race = "orc", kind = "shelf", label = "Vorratsregal", openable = false,
+			asset = "env-orc-prop-supply-shelf", race = "orc", container = true, kind = "shelf", label = "Vorratsregal", openable = false,
 			bounds = { size = { 4.64, 5.055, 2.319 }, center = { 0, 2.498, -0.039 } }, backSwing = 0,
 			leaves = { },
 			stand = {
@@ -138,7 +186,7 @@ return {
 			},
 		},
 		["orc-barrel-rack"] = {
-			asset = "env-orc-prop-barrel-rack", race = "orc", kind = "rack", label = "Fassregal", openable = false,
+			asset = "env-orc-prop-barrel-rack", race = "orc", container = true, kind = "rack", label = "Fassregal", openable = false,
 			bounds = { size = { 6.6, 5.8, 3.7 }, center = { 0, 2.9, 0 } }, backSwing = 0,
 			leaves = { },
 			stand = {
@@ -146,7 +194,7 @@ return {
 			},
 		},
 		["orc-sacks"] = {
-			asset = "env-toyorc-sacks", race = "orc", kind = "sacks", label = "Säcke", openable = false,
+			asset = "env-toyorc-sacks", race = "orc", container = true, kind = "sacks", label = "Säcke", openable = false,
 			bounds = { size = { 6, 4.2, 4.4 }, center = { 0, 2.1, 0 } }, backSwing = 0,
 			leaves = { },
 			stand = {

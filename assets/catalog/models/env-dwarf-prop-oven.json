@@ -1,0 +1,35 @@
+{
+  "id": "env-dwarf-prop-oven",
+  "summary": "Dwarf oven: grey stone hearth on a plinth with a lintel course, iron bands and gold rivets, a tapering chimney stack with an iron cap and a firebox with two logs and coals; the embers and flame tongues are a separate glowing mesh.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "decoration",
+    "dwarf",
+    "fire",
+    "fireplace",
+    "furniture",
+    "glow",
+    "gold",
+    "hearth",
+    "interior",
+    "iron",
+    "oven",
+    "prop",
+    "stone",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor in a dwarf dwelling, back to a wall, keep the front free",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-dwarf-prop-table",
+      "env-dwarf-prop-chair"
+    ]
+  },
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-dwarf-prop-oven.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Decoration only (no container, no loot, stand-in collision only). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+}
