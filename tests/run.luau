@@ -2734,6 +2734,22 @@ for _, case in ipairs(require("./shared/FallDamageCases")) do
 		},
 	})
 end
+-- Steep ground, ladders and falling water: the pure rules, and the client guard on a fake world.
+for _, case in ipairs(require("./shared/ClimbCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			rules = loadPure("src/shared/Eldoria/ClimbRules.luau", "ClimbRules"),
+			load = function(path: string, environment: any): any
+				return luau.load(fs.readFile(path), {
+					debugName = path,
+					environment = environment,
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
+end
 local realmRules = loadPure("src/server/RealmRules.luau", "RealmRules")
 for _, case in ipairs(require("./shared/RealmRulesCases")) do
 	table.insert(suites, { case = case, subject = realmRules })
