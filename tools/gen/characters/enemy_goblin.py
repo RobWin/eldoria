@@ -124,7 +124,7 @@ MODEL = TC.Model(D, dict(
     presets=PRESETS, default=DEFAULT_PRESET, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("ears",),
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without pouches; Rare and Legendary add shoulder pads.",
     description="Enemy Goblin in the blocky toy style of the owner's enemy overview sheet: green head shaped like the player head with long side ears, angry brows and smirk, brown leather jerkin with a diagonal front strap and crossed straps on the back, belt with square gold buckle and pouches, split leather skirt, bracers, green block fists, dark trousers, big brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.0 studs; hands empty.",
-    weapon_note="hands stay empty, no dagger is baked; the game attaches weapons at runtime (src/server/EnemyWeapons.luau, template Goblin). This model is not wired into the game.",
+    weapon_note="hands stay empty, no dagger is baked; the game attaches weapons at runtime (src/server/EnemyWeapons.luau, template Goblin). This model is wired behind the switch EldoriaEnemyRigs (default off); not Studio-tested.", wired=True,
 ))
 build_meshes, check = MODEL.build_meshes, MODEL.check
 

@@ -187,7 +187,7 @@ MODEL = TC.Model(D, dict(
     presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=13000, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("ears", "goggles"),
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull; Rare and Legendary add shoulder pads.",
     description="Enemy Kobold in the blocky toy style of the owner's enemy overview sheet: orange head shaped like the player head with wide pointed ears, headband with side flaps and goggles on the forehead, brown leather vest with diagonal strap, belt with square gold buckle, two pouches and a wrench, split leather skirt, bracers, orange block fists, dark trousers, big brown boots and a backpack with a bedroll. 15 rigid R15 parts plus separate gear meshes; head part top 5.0 studs; hands empty.",
-    weapon_note="hands stay empty, no weapon is baked; the game attaches weapons at runtime (src/server/EnemyWeapons.luau, template Kobold). The backpack and belt wrench are worn gear. This model is not wired into the game.",
+    weapon_note="hands stay empty, no weapon is baked; the game attaches weapons at runtime (src/server/EnemyWeapons.luau, template Kobold). The backpack and belt wrench are worn gear. This model is wired behind the switch EldoriaEnemyRigs (default off); not Studio-tested.", wired=True,
 ))
 build_meshes, check = MODEL.build_meshes, MODEL.check
 

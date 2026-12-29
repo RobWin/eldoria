@@ -88,7 +88,8 @@ for (const {slug, script: name, top, cap = 10000} of FAMILIES) {
     for (const p of parts.parts) {
       assert.equal(p.owner, 'enemies');
       assert.deepEqual(p.fits, [race]);
-      assert.equal(p.states.uploaded.state, 'none');
+      const used = presets.presets.some(pre => picked(pre).includes(p.id));
+      assert.equal(p.states.uploaded.state, used ? 'done' : 'none', p.id);
       assert.equal(p.states.usable.state, 'none');
       for (const n of p.meshes) assert.ok(n.endsWith('__fixed'), n);
       if (p.states.blender.blend) for (const n of p.meshes) assert.ok(meshNames.has(n), `${p.id}: ${n}`);
@@ -116,13 +117,22 @@ for (const {slug, script: name, top, cap = 10000} of FAMILIES) {
     assert.match(script, new RegExp(`DEFAULT_PRESET = "${race}_uncommon"`));
   });
 
-  test(`${slug}: sidecar states Blender only`, () => {
+  const wired = slug === 'goblin' || slug === 'kobold';
+  test(`${slug}: sidecar, spec and catalog state the upload and the wiring honestly`, () => {
     const side = json(`assets/catalog/models/${id}.json`);
-    assert.deepEqual(side.ids, []);
+    assert.deepEqual(side.ids.map(i => [i.name, i.type, i.state]), presets.presets.map(p => [p.id, 'Model', 'current']));
+    const catalog = read('assets/catalog/roblox-asset-ids.md');
+    const wiredData = read('src/server/EnemyRigData.luau');
+    for (const {name, id: assetId} of side.ids) {
+      assert.match(catalog, new RegExp(`\\| ${name} \\| ${assetId} \\| [0-9a-f]{16} \\|`));
+      assert.equal(wiredData.includes(`assetId = ${assetId},`), wired, name);
+    }
     assert.deepEqual(side.realms, []);
     assert.equal(side.category, 'character-body');
     assert.equal(side.parts, `assets/characters/robelior-${slug}.parts.json`);
-    assert.match(side.notes, /not uploaded, not in game, no rig or animation/);
+    assert.match(side.notes, /Uploaded 2026-12-29/);
+    assert.match(side.notes, wired ? /EldoriaEnemyRigs \(default off\).*not Studio-tested/ : /Uploaded only: not wired into the game/);
+    assert.match(spec.status, wired ? /EldoriaEnemyRigs \(default off\)/ : /not wired into the game/);
     assert.match(side.notes, /Claude worker, 2026-12-29/);
     assert.ok(json('assets/catalog/catalog-pictures.json')[id].design.crop.length === 4);
   });
