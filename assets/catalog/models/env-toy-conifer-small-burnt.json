@@ -1,0 +1,36 @@
+{
+  "id": "env-toy-conifer-small-burnt",
+  "summary": "Toy burnt conifer (small): charred trunk about 2.0 studs wide at the ground, five tattered tiers of 22 surviving charred sector wedges, 10 broken bare limbs, 23 splintered break tips (snag top included) and 8 orange ember paint spots (colour only, no light), about 7.6 x 6.7 studs and 14.0 tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "conifer",
+    "small",
+    "burnt",
+    "forest",
+    "scatter",
+    "charred",
+    "ember",
+    "war"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash, dirt, ashlands",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 4.2,
+    "goesWith": [
+      "env-toy-conifer-small-summer",
+      "env-toy-conifer-small-spring",
+      "env-toy-broadleaf-small-burnt"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_trees.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

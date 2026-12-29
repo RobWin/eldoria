@@ -1,0 +1,34 @@
+{
+  "id": "env-toy-broadleaf-small-spring",
+  "summary": "Toy spring broadleaf tree (small): faceted forked trunk about 3.7 studs wide at the ground with four root blocks, 5 limbs and 21 hexagonal pink and green leaf lumps and 51 white and pink blossom blocks in clusters, about 13.3 x 11.3 studs and 13.4 tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "broadleaf",
+    "small",
+    "spring",
+    "forest",
+    "scatter",
+    "blossom"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest floor",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 6.0,
+    "goesWith": [
+      "env-toy-broadleaf-small-summer",
+      "env-toy-broadleaf-small-autumn",
+      "env-toy-conifer-small-spring"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_trees.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

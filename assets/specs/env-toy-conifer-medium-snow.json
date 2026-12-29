@@ -1,0 +1,87 @@
+{
+  "id": "env-toy-conifer-medium-snow",
+  "category": "environment",
+  "subcategory": "vegetation",
+  "description": "Toy snow conifer (medium): 5 stacked seven-sided tiers (green tiers with white snow lips and a snow-capped tip) with white snow lips and a seven-sided apex cone on a trunk about 3.7 studs wide at the ground, about 15.8 x 14.8 studs and 26.0 tall.",
+  "maxTriangles": 500,
+  "maxTrianglesPerMesh": 500,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring; chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    15.76,
+    14.845,
+    26.0
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "ground at the object centre (x = 0, y = 0, z = 0 at the ground)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored; any yaw is valid",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "scatter-piece",
+      "triangles": 328,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "single mesh object, ground pivot",
+      "extentStuds": [
+        15.76,
+        14.845,
+        26.0
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL trunk",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          3.71,
+          3.71,
+          5.76
+        ],
+        "centerStuds": [
+          0,
+          0,
+          2.88
+        ]
+      }
+    ],
+    "note": "trunk-only hull proxy sized to the main trunk (3.71x3.71x5.76 studs); the root blocks, limbs, leaf lumps and tiers are visible but NOT collidable (CanCollide false)"
+  },
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: one white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x ground AO; the material wires it into Base Color",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_trees.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toy-conifer-medium-snow.blend",
+  "generator": "tools/gen/toy_trees.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own small generator on bmesh; follows the flat-vertex-colour technique of crown_kit_geo.py without importing the house-kit stack; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Preview set for the owner's design review; compare with the in-game design pictures before any upload."
+}

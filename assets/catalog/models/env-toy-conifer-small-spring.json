@@ -1,0 +1,34 @@
+{
+  "id": "env-toy-conifer-small-spring",
+  "summary": "Toy spring conifer (small): 5 stacked seven-sided tiers (fresh light-green tiers with pink blossom clusters) with 20 blossom blocks and a seven-sided apex cone on a trunk about 2.0 studs wide at the ground, about 8.7 x 8.1 studs and 14.0 tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "conifer",
+    "small",
+    "spring",
+    "forest",
+    "scatter",
+    "blossom"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest floor",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 4.2,
+    "goesWith": [
+      "env-toy-conifer-small-summer",
+      "env-toy-conifer-small-autumn",
+      "env-toy-broadleaf-small-spring"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_trees.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

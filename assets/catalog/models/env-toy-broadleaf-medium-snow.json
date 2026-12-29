@@ -1,0 +1,34 @@
+{
+  "id": "env-toy-broadleaf-medium-snow",
+  "summary": "Toy snow broadleaf tree (medium): faceted forked trunk about 7.7 studs wide at the ground with four root blocks, 5 limbs and 21 hexagonal dull green leaf lumps with white snow caps, about 26.1 x 22.2 studs and 27.0 tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "broadleaf",
+    "medium",
+    "snow",
+    "forest",
+    "scatter",
+    "winter"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "snow, ice",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 11.0,
+    "goesWith": [
+      "env-toy-broadleaf-medium-summer",
+      "env-toy-broadleaf-medium-spring",
+      "env-toy-conifer-medium-snow"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        4
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_trees.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

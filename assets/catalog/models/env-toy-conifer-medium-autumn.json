@@ -1,0 +1,33 @@
+{
+  "id": "env-toy-conifer-medium-autumn",
+  "summary": "Toy autumn conifer (medium): 5 stacked seven-sided tiers (gold, orange and olive tiers) and a seven-sided apex cone on a trunk about 3.7 studs wide at the ground, about 16.0 x 15.1 studs and 26.0 tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "conifer",
+    "medium",
+    "autumn",
+    "forest",
+    "scatter"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest floor",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 7.7,
+    "goesWith": [
+      "env-toy-conifer-medium-summer",
+      "env-toy-conifer-medium-spring",
+      "env-toy-broadleaf-medium-autumn"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        4
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_trees.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

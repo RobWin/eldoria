@@ -1,0 +1,33 @@
+{
+  "id": "env-toy-broadleaf-small-summer",
+  "summary": "Toy summer broadleaf tree (small): faceted forked trunk about 3.7 studs wide at the ground with four root blocks, 5 limbs and 21 hexagonal green leaf lumps, about 13.3 x 11.3 studs and 13.0 tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "broadleaf",
+    "small",
+    "summer",
+    "forest",
+    "scatter"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest floor",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 6.0,
+    "goesWith": [
+      "env-toy-broadleaf-small-spring",
+      "env-toy-broadleaf-small-autumn",
+      "env-toy-conifer-small-summer"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_trees.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

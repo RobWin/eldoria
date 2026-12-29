@@ -1,0 +1,87 @@
+{
+  "id": "env-toy-broadleaf-small-snow",
+  "category": "environment",
+  "subcategory": "vegetation",
+  "description": "Toy snow broadleaf tree (small): faceted forked trunk about 3.7 studs wide at the ground with four root blocks, 5 limbs and 21 hexagonal dull green leaf lumps with white snow caps, about 12.6 x 10.7 studs and 13.0 tall.",
+  "maxTriangles": 2100,
+  "maxTrianglesPerMesh": 2100,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring; chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    12.58,
+    10.711,
+    13.0
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "ground at the object centre (x = 0, y = 0, z = 0 at the ground)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored; any yaw is valid",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "scatter-piece",
+      "triangles": 1752,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "single mesh object, ground pivot",
+      "extentStuds": [
+        12.58,
+        10.711,
+        13.0
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL trunk",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          3.72,
+          3.72,
+          4.53
+        ],
+        "centerStuds": [
+          0,
+          0,
+          2.27
+        ]
+      }
+    ],
+    "note": "trunk-only hull proxy sized to the main trunk (3.72x3.72x4.53 studs); the root blocks, limbs, leaf lumps and tiers are visible but NOT collidable (CanCollide false)"
+  },
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: one white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x ground AO; the material wires it into Base Color",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_trees.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toy-broadleaf-small-snow.blend",
+  "generator": "tools/gen/toy_trees.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own small generator on bmesh; follows the flat-vertex-colour technique of crown_kit_geo.py without importing the house-kit stack; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Preview set for the owner's design review; compare with the in-game design pictures before any upload."
+}

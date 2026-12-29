@@ -1,0 +1,33 @@
+{
+  "id": "env-toy-conifer-large-summer",
+  "summary": "Toy summer conifer (large): 5 stacked seven-sided tiers (dark green tiers) and a seven-sided apex cone on a trunk about 6.4 studs wide at the ground, about 27.7 x 26.1 studs and 45.0 tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "conifer",
+    "large",
+    "summer",
+    "forest",
+    "scatter"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "grass, forest floor",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 11.2,
+    "goesWith": [
+      "env-toy-conifer-large-spring",
+      "env-toy-conifer-large-autumn",
+      "env-toy-broadleaf-large-summer"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        2
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_trees.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

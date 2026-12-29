@@ -1,0 +1,36 @@
+{
+  "id": "env-toy-broadleaf-medium-burnt",
+  "summary": "Toy burnt broadleaf tree (medium): charred forked trunk about 7.7 studs wide at the ground with 13 broken limbs (forks included) and 5 stubs, 39 splintered break tips, 4 small charred leaf remnants and 9 orange ember paint spots (colour only, no light), about 24.1 x 21.8 studs and 27.0 tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "broadleaf",
+    "medium",
+    "burnt",
+    "forest",
+    "scatter",
+    "charred",
+    "ember",
+    "war"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash, dirt, ashlands",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 11.0,
+    "goesWith": [
+      "env-toy-broadleaf-medium-summer",
+      "env-toy-broadleaf-medium-spring",
+      "env-toy-conifer-medium-burnt"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        4
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_trees.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+}
