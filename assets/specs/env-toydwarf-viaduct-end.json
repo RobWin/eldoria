@@ -1,0 +1,308 @@
+{
+  "id": "env-toydwarf-viaduct-end",
+  "category": "environment",
+  "subcategory": "bridge",
+  "realm": "dwarf",
+  "description": "Toy dwarf viaduct end: short abutment that carries the deck from the last viaduct piece to the top edge of a cliff wall, with gold-banded end posts and two lanterns.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    2.0,
+    17.5,
+    23.215
+  ],
+  "boundsStuds": {
+    "min": [
+      -1.0,
+      -8.75,
+      0.0
+    ],
+    "max": [
+      1.0,
+      8.75,
+      23.215
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the footprint (x = 0, y = 0, z = 0)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "L": 2,
+    "deckWidth": 16,
+    "deckTopZ": 16,
+    "parapetHeight": 3,
+    "endFaces": [
+      "x-"
+    ],
+    "cliffEdge": {
+      "x": 1.0,
+      "z": 16.0,
+      "meets": "top edge of a cliff piece (y = -6, z = 16)",
+      "verticesStuds": [
+        [
+          1.0,
+          -6.75,
+          16.0
+        ],
+        [
+          1.0,
+          -4.11,
+          16.0
+        ],
+        [
+          1.0,
+          -3.99,
+          16.0
+        ],
+        [
+          1.0,
+          -1.41,
+          16.0
+        ],
+        [
+          1.0,
+          -1.29,
+          16.0
+        ],
+        [
+          1.0,
+          1.29,
+          16.0
+        ],
+        [
+          1.0,
+          1.41,
+          16.0
+        ],
+        [
+          1.0,
+          3.99,
+          16.0
+        ],
+        [
+          1.0,
+          4.11,
+          16.0
+        ],
+        [
+          1.0,
+          6.75,
+          16.0
+        ]
+      ]
+    },
+    "placement": "in front of an unturned cliff piece at (x, y, z): put it at (x, y - 7, z), turned by +90 degrees; the viaduct cell ends at y - 8",
+    "noSnowCapBehind": "leave out cliff-cap-snow on the cells behind the bridge head: the walkway is the cliff top at z = 16; lay paving there only outside the deck, flush at z = 16",
+    "grid": "2 studs long, between a viaduct cell and a cliff cell",
+    "joiningFaceVertices": {
+      "x-": [
+        [
+          -1.0,
+          -7.2,
+          0.0
+        ],
+        [
+          -1.0,
+          7.2,
+          0.0
+        ],
+        [
+          -1.0,
+          -7.2,
+          13.6
+        ],
+        [
+          -1.0,
+          7.2,
+          13.6
+        ],
+        [
+          -1.0,
+          -8.0,
+          14.4
+        ],
+        [
+          -1.0,
+          8.0,
+          14.4
+        ],
+        [
+          -1.0,
+          -6.8,
+          15.86
+        ],
+        [
+          -1.0,
+          6.8,
+          15.86
+        ],
+        [
+          -1.0,
+          -8.0,
+          18.5
+        ],
+        [
+          -1.0,
+          -6.8,
+          18.5
+        ],
+        [
+          -1.0,
+          6.8,
+          18.5
+        ],
+        [
+          -1.0,
+          8.0,
+          18.5
+        ]
+      ]
+    }
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-viaduct-end",
+      "role": "visual",
+      "triangles": 826,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        2.0,
+        17.5,
+        23.215
+      ]
+    },
+    {
+      "name": "env-toydwarf-viaduct-end_Neon",
+      "role": "neon",
+      "triangles": 24,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | neon colour"
+      ],
+      "note": "glowing parts; set the Neon material and add the lights below in Studio",
+      "extentStuds": [
+        0.85,
+        15.65,
+        1.275
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL abutment",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          2.0,
+          17.2,
+          16.0
+        ],
+        "centerStuds": [
+          0,
+          0,
+          8.0
+        ]
+      },
+      {
+        "name": "COL post front",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          1.9,
+          2.4,
+          4.75
+        ],
+        "centerStuds": [
+          0,
+          -7.45,
+          18.375
+        ]
+      },
+      {
+        "name": "COL post rear",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          1.9,
+          2.4,
+          4.75
+        ],
+        "centerStuds": [
+          0,
+          7.45,
+          18.375
+        ]
+      }
+    ],
+    "note": "lanterns are not collidable; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [
+    {
+      "positionStuds": [
+        0.0,
+        -7.4,
+        21.6
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 12.5
+    },
+    {
+      "positionStuds": [
+        0.0,
+        7.4,
+        21.6
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 12.5
+    }
+  ],
+  "materials": [
+    "Toy | flat colour",
+    "Toy | neon colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "uploaded in bundle, not placed; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toydwarf-viaduct-end.blend",
+  "generator": "tools/gen/toy_dwarf_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
+  "approval": "uploaded in bundle, not placed - not checked in Roblox Studio",
+  "notes": "For the owner's design review."
+}

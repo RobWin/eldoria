@@ -1,0 +1,29 @@
+{
+  "id": "env-toydwarf-parapet-corner",
+  "summary": "Toy dwarf parapet, outer corner: breast wall that turns by 90 degrees around a gold-banded corner post; stands on the outer cliff corner.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "parapet",
+    "railing",
+    "corner",
+    "terrace",
+    "granite",
+    "modular"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "top of the outer cliff corner without snow caps, same place and turn",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-parapet-straight",
+      "env-toydwarf-cliff-corner-out"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded 2026-12-29 in bundle eldoria-kit-toydwarf3-1 (asset 93305345857058); loaded and looked at in a local scratch place only, not in Vier Reiche, no collision in Roblox, not walk-tested."
+}

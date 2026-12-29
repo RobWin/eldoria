@@ -1,0 +1,29 @@
+{
+  "id": "env-toydwarf-tile-snow",
+  "summary": "Toy snow ground tile: softly faceted snow; continues in any rotation.",
+  "category": "terrain",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "ground",
+    "tile",
+    "snow",
+    "winter",
+    "modular"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat; tile on the 8-stud grid",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-tile-rock",
+      "env-toydwarf-snow-mound",
+      "env-toydwarf-rock-snow-large"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded in bundle 125069674205374 (2026-12-28, approved), not placed, not verified in Studio."
+}

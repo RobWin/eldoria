@@ -1,0 +1,222 @@
+{
+  "id": "env-toydwarf-stairs-landing",
+  "category": "environment",
+  "subcategory": "stairs",
+  "realm": "dwarf",
+  "description": "Toy dwarf stairs landing: platform one cliff level high, paved top, open at the front and the right, stone parapets on the other two sides, one lantern.",
+  "maxTriangles": 9000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    16.0,
+    16.0,
+    23.355
+  ],
+  "boundsStuds": {
+    "min": [
+      -8.0,
+      -8.0,
+      0.0
+    ],
+    "max": [
+      8.0,
+      8.0,
+      23.355
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the footprint (x = 0, y = 0, z = 0)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "W": 16,
+    "depth": 16,
+    "H": 16,
+    "topZ": 16,
+    "openSides": [
+      "y-",
+      "x+"
+    ],
+    "parapetSides": [
+      "x-",
+      "y+"
+    ],
+    "parapetHeight": 3,
+    "placement": "a flight arrives at y = -8 (stairs centre 24 studs in front); turned by -90 degrees the open sides are x- and y-",
+    "grid": "16-stud grid"
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-stairs-landing",
+      "role": "visual",
+      "triangles": 2510,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        16.0,
+        16.0,
+        23.355
+      ]
+    },
+    {
+      "name": "env-toydwarf-stairs-landing_Trim",
+      "role": "visual",
+      "triangles": 1408,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        16.0,
+        16.0,
+        14.95
+      ]
+    },
+    {
+      "name": "env-toydwarf-stairs-landing_Neon",
+      "role": "neon",
+      "triangles": 12,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | neon colour"
+      ],
+      "note": "glowing parts; set the Neon material and add the lights below in Studio",
+      "extentStuds": [
+        0.95,
+        0.95,
+        1.425
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL platform",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          16.0,
+          16.0,
+          16.0
+        ],
+        "centerStuds": [
+          0,
+          0,
+          8.0
+        ]
+      },
+      {
+        "name": "COL parapet left",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          1.5,
+          16.0,
+          3.0
+        ],
+        "centerStuds": [
+          -7.25,
+          0,
+          17.5
+        ]
+      },
+      {
+        "name": "COL parapet rear",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          16.0,
+          1.5,
+          3.0
+        ],
+        "centerStuds": [
+          0,
+          7.25,
+          17.5
+        ]
+      },
+      {
+        "name": "COL corner post",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          1.5,
+          1.5,
+          2.4
+        ],
+        "centerStuds": [
+          7.25,
+          -7.25,
+          17.2
+        ]
+      }
+    ],
+    "note": "the lantern is not collidable; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [
+    {
+      "positionStuds": [
+        -7.1,
+        7.1,
+        21.4
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 15.0
+    }
+  ],
+  "materials": [
+    "Toy | flat colour",
+    "Toy | neon colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "uploaded in bundle, not placed; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toydwarf-stairs-landing.blend",
+  "generator": "tools/gen/toy_dwarf_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
+  "approval": "uploaded in bundle, not placed - not checked in Roblox Studio",
+  "notes": "For the owner's design review."
+}

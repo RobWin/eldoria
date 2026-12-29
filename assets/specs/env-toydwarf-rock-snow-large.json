@@ -1,0 +1,260 @@
+{
+  "id": "env-toydwarf-rock-snow-large",
+  "category": "environment",
+  "subcategory": "rock",
+  "realm": "dwarf",
+  "description": "Toy large snowy rock group: three high granite blocks with fallen pieces and thick snow blankets.",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    15.442,
+    10.587,
+    12.006
+  ],
+  "boundsStuds": {
+    "min": [
+      -7.744,
+      -5.244,
+      0.0
+    ],
+    "max": [
+      7.698,
+      5.343,
+      12.006
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the footprint (x = 0, y = 0, z = 0)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "grid": "free placement"
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-rock-snow-large",
+      "role": "visual",
+      "triangles": 1160,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        15.442,
+        10.587,
+        12.006
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL main block",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          7.4,
+          6.6,
+          9.8
+        ],
+        "centerStuds": [
+          -0.7,
+          0.7,
+          4.9
+        ],
+        "verticesStuds": [
+          [
+            -4.4,
+            -2.4,
+            0
+          ],
+          [
+            3.0,
+            -2.6,
+            0
+          ],
+          [
+            3.0,
+            4.0,
+            0
+          ],
+          [
+            -4.4,
+            4.0,
+            0
+          ],
+          [
+            -3.4,
+            -1.4,
+            9.8
+          ],
+          [
+            1.8,
+            -1.4,
+            9.8
+          ],
+          [
+            1.8,
+            3.0,
+            9.8
+          ],
+          [
+            -3.4,
+            3.0,
+            9.8
+          ]
+        ]
+      },
+      {
+        "name": "COL right block",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          6.2,
+          6.2,
+          7.0
+        ],
+        "centerStuds": [
+          3.5,
+          0.5,
+          3.5
+        ],
+        "verticesStuds": [
+          [
+            0.4,
+            -2.6,
+            0
+          ],
+          [
+            6.6,
+            -2.4,
+            0
+          ],
+          [
+            6.4,
+            3.0,
+            0
+          ],
+          [
+            1.0,
+            3.6,
+            0
+          ],
+          [
+            1.4,
+            -1.6,
+            7.0
+          ],
+          [
+            5.4,
+            -1.6,
+            7.0
+          ],
+          [
+            5.4,
+            2.0,
+            7.0
+          ],
+          [
+            1.4,
+            2.0,
+            7.0
+          ]
+        ]
+      },
+      {
+        "name": "COL left block",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          5.4,
+          5.8,
+          5.8
+        ],
+        "centerStuds": [
+          -4.5,
+          0.3,
+          2.9
+        ],
+        "verticesStuds": [
+          [
+            -7.2,
+            -2.0,
+            0
+          ],
+          [
+            -1.8,
+            -2.6,
+            0
+          ],
+          [
+            -2.0,
+            3.2,
+            0
+          ],
+          [
+            -6.4,
+            2.4,
+            0
+          ],
+          [
+            -6.2,
+            -1.4,
+            5.8
+          ],
+          [
+            -2.8,
+            -1.4,
+            5.8
+          ],
+          [
+            -2.8,
+            1.6,
+            5.8
+          ],
+          [
+            -6.2,
+            1.6,
+            5.8
+          ]
+        ]
+      }
+    ],
+    "note": "three hulls; small pieces at the foot are not collidable; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [],
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "uploaded in bundle, not placed; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toydwarf-rock-snow-large.blend",
+  "generator": "tools/gen/toy_dwarf_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
+  "approval": "uploaded in bundle, not placed - not checked in Roblox Studio",
+  "notes": "For the owner's design review."
+}

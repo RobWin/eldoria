@@ -1,0 +1,197 @@
+{
+  "id": "env-toydwarf-parapet-corner",
+  "category": "environment",
+  "subcategory": "parapet",
+  "realm": "dwarf",
+  "description": "Toy dwarf parapet, outer corner: breast wall that turns by 90 degrees around a gold-banded corner post; stands on the outer cliff corner.",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    14.75,
+    14.75,
+    4.961
+  ],
+  "boundsStuds": {
+    "min": [
+      -8.0,
+      -6.75,
+      0.0
+    ],
+    "max": [
+      6.75,
+      8.0,
+      4.961
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "centre of the 16-stud cliff cell at the contact plane z = 0, same place and turn as cliff-corner-out below",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "W": 16,
+    "depth": 16,
+    "parapetHeight": 3,
+    "parapetFaces": [
+      "x-",
+      "y+"
+    ],
+    "line": {
+      "outerFaceY": -6.0,
+      "outerFaceX": 6.0,
+      "innerFaceY": -4.7,
+      "innerFaceX": 4.7,
+      "meets": "top edges of cliff-corner-out"
+    },
+    "sitsOnLevelZ": 16,
+    "turn": "outer corner only: the next parapet is turned by +90 degrees and stands 16 studs behind; at the left end of a row turn the corner by -90 degrees. Inner corner: lamp-post, see its spec",
+    "snowCaps": "none on the same cell",
+    "grid": "16-stud grid",
+    "joiningFaceVertices": {
+      "x-": [
+        [
+          -8.0,
+          -6.0,
+          0.0
+        ],
+        [
+          -8.0,
+          -4.7,
+          0.0
+        ],
+        [
+          -8.0,
+          -6.0,
+          2.6
+        ],
+        [
+          -8.0,
+          -4.7,
+          2.6
+        ]
+      ],
+      "y+": [
+        [
+          4.7,
+          8.0,
+          0.0
+        ],
+        [
+          6.0,
+          8.0,
+          0.0
+        ],
+        [
+          4.7,
+          8.0,
+          2.6
+        ],
+        [
+          6.0,
+          8.0,
+          2.6
+        ]
+      ]
+    }
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-parapet-corner",
+      "role": "visual",
+      "triangles": 920,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        14.75,
+        14.75,
+        4.961
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL front",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          14.8,
+          1.6,
+          3.0
+        ],
+        "centerStuds": [
+          -0.6,
+          -5.35,
+          1.5
+        ]
+      },
+      {
+        "name": "COL side",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          1.6,
+          14.8,
+          3.0
+        ],
+        "centerStuds": [
+          5.35,
+          0.6,
+          1.5
+        ]
+      },
+      {
+        "name": "COL post",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          2.8,
+          2.8,
+          4.4
+        ],
+        "centerStuds": [
+          5.35,
+          -5.35,
+          2.2
+        ]
+      }
+    ],
+    "note": "two walls and the corner post; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [],
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "uploaded in bundle 3, loaded in a local scratch place only; no systematic colour check in Studio"
+  },
+  "source": "assets/source/env-toydwarf-parapet-corner.blend",
+  "generator": "tools/gen/toy_dwarf_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
+  "approval": "uploaded in bundle 3, loaded in a local scratch place only - no collision in Roblox, not walk-tested",
+  "notes": "For the owner's design review."
+}
