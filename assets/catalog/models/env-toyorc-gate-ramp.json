@@ -1,0 +1,28 @@
+{
+  "id": "env-toyorc-gate-ramp",
+  "summary": "Fixed plank ramp with riveted iron cross bands and two heavy chains that hang from the arch; rises 2.4 studs over 16, with two timber bollards at the lower end.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "bridge",
+    "chain",
+    "gate",
+    "modular",
+    "orc",
+    "outer-zone",
+    "ramp",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground on the 16 stud grid",
+    "maxSlopeDeg": 3,
+    "goesWith": [
+      "env-toyorc-gate-tusk",
+      "env-toyorc-ground-dirt"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-gate-ramp.json. Kit rules, compositions and review record: docs/TOY-ORC-GATE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone set; replaces no old model."
+}
