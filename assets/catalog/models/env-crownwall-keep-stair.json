@@ -14,6 +14,12 @@
     "modular",
     "stairs"
   ],
-  "ids": [],
-  "notes": "Pivot: centre of the two cells in front of the portal, ground z = 0; the keep is at +Y, the foot of the stair and the outside at -Y (glTF +Z). Grid, collision data and composition rules: docs/CROWN-KIT.md (Raised front), tools/studio/crown_wall_data.luau. Not uploaded, not placed, not tested in Studio. Reviewed by Claude worker 2026-12-29 on offline renders (front, side, rear, three-quarter, assembled raised keep and castle)."
+  "ids": [
+    {
+      "type": "Model",
+      "id": "82356516014898",
+      "state": "current"
+    }
+  ],
+  "notes": "Pivot: centre of the two cells in front of the portal, ground z = 0; the keep is at +Y, the foot of the stair and the outside at -Y (glTF +Z). Grid, collision data and composition rules: docs/CROWN-KIT.md (Raised front), tools/studio/crown_wall_data.luau. Uploaded 2026-12-29 (moderation Approved); tried in a scratch scene, walked on the stair and the podium; not placed in a real map. Reviewed by Claude worker 2026-12-29 on offline renders (front, side, rear, three-quarter, assembled raised keep and castle)."
 }

@@ -201,7 +201,7 @@ Open: door swing through the game's openable system, loot in Studio (only the Lu
 #### Raised front (keep-plinth, keep-stair, keep-front-turret)
 
 Podium, outer stair and central turret for the same keep, after the private courtyard picture (nothing copied). The four keep modules above are unchanged; a keep without these parts is valid as before.
-**State: built and checked offline 2026-12-29. Not uploaded, not placed, not tried in Studio.**
+**State: built and checked offline 2026-12-29, uploaded 2026-12-29 (moderation Approved). Tried in a scratch Studio scene 2026-12-29 with the default R15 avatar and the generated collision boxes: walked on foot from the courtyard up the front stair through the portal (leaves posed open by the test script) into the hall, up the first hall flight, and from the hall back down to the courtyard, without jumping; the roof deck was not walked on the raised keep. Not placed in a real map.**
 
 | Id | Cells | Content |
 | --- | --- | --- |
@@ -219,7 +219,7 @@ Podium, outer stair and central turret for the same keep, after the private cour
 - **House.** `CrownWallCases` runs the container layout of the hall a second time with the podium and stair boxes of the `castle` example around it: three containers for all 24 seeds.
 
 Review record: Claude worker, 2026-12-29, on offline renders (kept outside git): front, side, rear and three-quarter of the three modules and of the assembled raised keep, stair close-up, roof, and the castle courtyard. Differences to the picture: the keep keeps its narrow square body (no wide wings and no stepped upper block), the lanterns are unlit and stand only on the foot piers, no ivy, planters or trees.
-Open: upload, import yaw, walk test and door swing in Studio, Orc size, camera on the landing, a real map.
+Open: door swing via the openable system, loot in Studio, roof walk on the raised keep, Orc size, camera, real map. Visual parts need a 180 degree turn at placement.
 
 ## Fences and walls (env-crownfence-*)
 

@@ -122,3 +122,11 @@ The uploaded assets contain NO collision (assets/export/*-collision.glb was not 
 | env-crownwall-keep-mid | 84277756013822 |
 | env-crownwall-keep-crown | 131290702288142 |
 | env-crownwall-keep-turret | 101080655197726 |
+
+## Raised keep front (uploaded 2026-12-29, account 12232298137, owner's standing yes for building assets, moderation Approved; uploaded assets carry no collision, the boxes come from tools/studio/crown_wall_data.luau; tried in a scratch Studio scene, not in a real map)
+
+| Module | Asset id |
+| --- | --- |
+| env-crownwall-keep-plinth | 85763307087922 |
+| env-crownwall-keep-stair | 82356516014898 |
+| env-crownwall-keep-front-turret | 135912547312717 |
