@@ -2413,6 +2413,397 @@
         "export": null,
         "proxies": []
       }
+    },
+    {
+      "id": "ENV-799",
+      "kind": "ENV",
+      "name": "Robelior basalt peaks",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 10x8.2x11 studs (target size, not on a grid); measured 10.0, 8.2, 11.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 938,
+      "materials": 1,
+      "meshes": {
+        "Rock": 938
+      },
+      "collisionProxies": 8,
+      "lod1Triangles": 468,
+      "dimensions": [
+        2.8,
+        2.296,
+        3.08
+      ],
+      "dimensionsStuds": [
+        10.0,
+        8.2,
+        11.0
+      ],
+      "xyTol": 0.056,
+      "notes": "Small ridge of eight tall blunt basalt peaks grown together, the outer ones leaning outwards; natural obstacle",
+      "realm": "orc",
+      "replaces": [
+        "env-toyorc-rock-spikes"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-799-successor_basalt_peaks-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "peak-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.8,
+              -1.1,
+              0.0
+            ],
+            "maxStuds": [
+              2.25,
+              2.68,
+              11.0
+            ]
+          },
+          {
+            "name": "peak-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -3.86,
+              -1.27,
+              0.0
+            ],
+            "maxStuds": [
+              -0.53,
+              2.16,
+              7.77
+            ]
+          },
+          {
+            "name": "peak-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.66,
+              -1.25,
+              0.0
+            ],
+            "maxStuds": [
+              4.11,
+              2.37,
+              8.73
+            ]
+          },
+          {
+            "name": "peak-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.56,
+              -3.33,
+              0.0
+            ],
+            "maxStuds": [
+              2.49,
+              -0.45,
+              5.76
+            ]
+          },
+          {
+            "name": "peak-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.0,
+              -1.94,
+              0.0
+            ],
+            "maxStuds": [
+              -2.22,
+              0.44,
+              4.67
+            ]
+          },
+          {
+            "name": "peak-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              2.63,
+              -2.4,
+              0.0
+            ],
+            "maxStuds": [
+              5.0,
+              0.24,
+              4.16
+            ]
+          },
+          {
+            "name": "peak-7",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.37,
+              -3.32,
+              0.0
+            ],
+            "maxStuds": [
+              -0.09,
+              -0.99,
+              3.05
+            ]
+          },
+          {
+            "name": "peak-8",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.81,
+              1.91,
+              0.0
+            ],
+            "maxStuds": [
+              2.29,
+              4.1,
+              4.97
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-800",
+      "kind": "ENV",
+      "name": "Robelior obsidian peaks",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 17x19.2x18.4 studs (target size, not on a grid); measured 17.0, 19.2, 18.4 studs",
+      "maxTriangles": 3000,
+      "triangles": 1798,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1798
+      },
+      "collisionProxies": 14,
+      "lod1Triangles": 898,
+      "dimensions": [
+        4.76,
+        5.376,
+        5.152
+      ],
+      "dimensionsStuds": [
+        17.0,
+        19.2,
+        18.4
+      ],
+      "xyTol": 0.108,
+      "notes": "Group of eight slim black obsidian peaks grown together, ringed by low basalt rocks",
+      "realm": "orc",
+      "replaces": [
+        "env-ashlands-obsidian-shards",
+        "env-toyorc-obsidian-shards"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-800-successor_obsidian_peaks-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "peak-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.72,
+              -2.18,
+              0.0
+            ],
+            "maxStuds": [
+              2.88,
+              3.49,
+              18.4
+            ]
+          },
+          {
+            "name": "peak-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -6.14,
+              -1.86,
+              0.0
+            ],
+            "maxStuds": [
+              -0.58,
+              3.48,
+              14.31
+            ]
+          },
+          {
+            "name": "peak-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.21,
+              -1.58,
+              0.0
+            ],
+            "maxStuds": [
+              6.48,
+              3.99,
+              12.7
+            ]
+          },
+          {
+            "name": "peak-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.47,
+              2.03,
+              0.0
+            ],
+            "maxStuds": [
+              2.97,
+              7.13,
+              11.7
+            ]
+          },
+          {
+            "name": "peak-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.72,
+              -5.62,
+              0.0
+            ],
+            "maxStuds": [
+              3.7,
+              -0.91,
+              10.07
+            ]
+          },
+          {
+            "name": "peak-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              -4.66,
+              -5.46,
+              0.0
+            ],
+            "maxStuds": [
+              -0.1,
+              -0.95,
+              7.87
+            ]
+          },
+          {
+            "name": "peak-7",
+            "fidelity": "Hull",
+            "minStuds": [
+              3.28,
+              -4.3,
+              0.0
+            ],
+            "maxStuds": [
+              7.67,
+              -0.55,
+              6.78
+            ]
+          },
+          {
+            "name": "peak-8",
+            "fidelity": "Hull",
+            "minStuds": [
+              -8.03,
+              1.24,
+              0.0
+            ],
+            "maxStuds": [
+              -3.67,
+              5.18,
+              6.65
+            ]
+          },
+          {
+            "name": "foot-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -8.5,
+              -3.1,
+              0.0
+            ],
+            "maxStuds": [
+              -4.75,
+              0.26,
+              3.19
+            ]
+          },
+          {
+            "name": "foot-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              2.6,
+              -7.67,
+              0.0
+            ],
+            "maxStuds": [
+              6.2,
+              -4.6,
+              2.56
+            ]
+          },
+          {
+            "name": "foot-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -3.78,
+              -8.65,
+              0.0
+            ],
+            "maxStuds": [
+              0.49,
+              -4.98,
+              3.37
+            ]
+          },
+          {
+            "name": "foot-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              5.25,
+              1.29,
+              0.0
+            ],
+            "maxStuds": [
+              8.49,
+              4.34,
+              2.83
+            ]
+          },
+          {
+            "name": "foot-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.63,
+              5.26,
+              0.0
+            ],
+            "maxStuds": [
+              5.6,
+              8.85,
+              3.18
+            ]
+          },
+          {
+            "name": "foot-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.77,
+              5.24,
+              0.0
+            ],
+            "maxStuds": [
+              -2.21,
+              8.56,
+              2.69
+            ]
+          }
+        ]
+      }
     }
   ]
 }

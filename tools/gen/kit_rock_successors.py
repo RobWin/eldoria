@@ -1,7 +1,7 @@
-"""Successors of the old rock modules in the style of the modular rock kit, ENV-770..ENV-798 (Blender headless).
+"""Successors of the old rock modules in the style of the modular rock kit, ENV-770..ENV-800 (Blender headless).
 
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
-    --python tools/gen/kit_rock_successors.py -- [--dry] [--no-write] [--previews] [--sheets DIR [--sheet cliff,small]] [--only KEY,KEY]
+    --python tools/gen/kit_rock_successors.py -- [--dry] [--no-write] [--previews] [--sheets DIR [--sheet cliff,small,peaks]] [--only KEY,KEY]
 
 --dry checks only; --no-write skips the source, spec, sidecars and exports but still renders; --previews writes the four views
 of each module (Git-ignored); --sheets DIR writes the comparison sheets (old beside new) and the assembled cliff row to DIR, --sheet picks some of them.
@@ -51,7 +51,7 @@ JOINT_GAP = 0.12                         # own rocks of a module keep this dista
 TOP_SINK = 0.7                           # the visible top may lie this far below the walkable collision top
 
 # The only place where colours are chosen; everything is taken from the kit, so a new kit basalt arrives here by itself.
-PAL = {"grey": RK.STONE, "basalt": RK.DARK}
+PAL = {"grey": RK.STONE, "basalt": RK.DARK, "obsidian": {"dark": "#060709", "mid": "#17191F", "light": "#858EA2"}}      # obsidian (not in the kit): near black with a light sheen on the slopes
 
 
 # ------------------------------------------------------------------ pieces on a scratch part, then cut into the cell
@@ -480,14 +480,14 @@ class Prop(Scratch):
         self.m, self.up, self.glow, self.solids = m, up, RR.Part(), []
         m.tri_limit = RR.TRI_LIMIT_MESH
 
-    def rock(self, x, y, rx, ry, h, name=None, yaw=0.0, bevel=0.16, lean=0.0, z0=0.0, **k):
+    def rock(self, x, y, rx, ry, h, name=None, yaw=0.0, bevel=0.16, lean=0.0, z0=0.0, pal=None, **k):
         up, k0, a = self.up, len(self.P.chunks), math.radians(yaw)
         c, sn = math.cos(a), math.sin(a)
 
         def F(s, t):                                            # plan turned about the middle of the rock
             s, t = s - x * up, t - y * up
             return x * up + s * c - t * sn, y * up + s * sn + t * c, yaw
-        RK.crag(self, F, x * up, y * up, rx * up, ry * up, h * up, lean=lean * up, bevel=bevel * up, z0=z0 * up, pal=self.stone, **k)
+        RK.crag(self, F, x * up, y * up, rx * up, ry * up, h * up, lean=lean * up, bevel=bevel * up, z0=z0 * up, pal=pal or self.stone, **k)
         if name:
             self.solids.append((name, [k0]))
 
@@ -711,6 +711,36 @@ def m_ember_crust(m, n, gap):
     p.done()
 
 
+def m_rock_peaks(m):
+    """Ridge in small: tall blunt peaks grown together, lower ones in front; the outer ones lean outwards a little."""
+    p = Prop(m, "basalt")
+    p.rock(0.2, 0.7, 2.0, 1.9, 11.0, "peak-1", top=0.42, tilt=0.16, bevel=0.2, lean=0.2)
+    p.rock(-2.1, 0.5, 1.7, 1.7, 7.9, "peak-2", top=0.46, tilt=0.2, bevel=0.2, lean=0.5, yaw=75)
+    p.rock(2.4, 0.5, 1.75, 1.7, 8.8, "peak-3", top=0.44, tilt=0.2, bevel=0.2, lean=0.5, yaw=-80)
+    p.rock(0.9, -1.7, 1.5, 1.4, 5.8, "peak-4", top=0.5, tilt=0.2, bevel=0.18, lean=0.3, yaw=190)
+    p.rock(-3.6, -0.7, 1.2, 1.4, 4.7, "peak-5", top=0.52, tilt=0.24, bevel=0.16, lean=0.3, yaw=100)
+    p.rock(3.7, -1.0, 1.2, 1.3, 4.2, "peak-6", top=0.52, tilt=0.24, bevel=0.16, lean=0.3, yaw=-110)
+    p.rock(-1.2, -2.0, 1.25, 1.1, 3.1, "peak-7", top=0.56, tilt=0.24, bevel=0.15)
+    p.rock(0.7, 2.9, 1.6, 1.1, 5.0, "peak-8", top=0.52, tilt=0.24, bevel=0.16)
+    p.rock(-2.9, -2.8, 0.7, 0.6, 0.9, top=0.62, tilt=0.35, bevel=0.08)
+    p.rock(2.4, -3.1, 0.8, 0.7, 1.1, top=0.62, tilt=0.35, bevel=0.08)
+    p.done()
+
+
+def m_obsidian_peaks(m):
+    """The same grouping in black glass: slimmer peaks with sharp edges, ringed by low basalt rocks."""
+    p = Prop(m, "obsidian", 1.6)
+    for i, (x, y, rx, ry, h, top, lean, yaw) in enumerate((
+            (0.4, 0.6, 3.0, 2.8, 18.4, 0.32, 0.4, 0), (-3.1, 0.8, 2.6, 2.6, 14.2, 0.34, 0.9, 80), (3.7, 1.1, 2.6, 2.5, 12.6, 0.34, 0.9, -80), (0.2, 4.4, 2.7, 2.3, 11.6, 0.36, 0.8, 5),
+            (1.6, -3.0, 2.4, 2.2, 10.0, 0.36, 0.7, 195), (-2.3, -3.2, 2.2, 2.2, 7.8, 0.38, 0.6, 160), (5.4, -2.4, 1.9, 2.0, 6.8, 0.4, 0.5, -110), (-5.6, 3.1, 1.9, 2.0, 6.6, 0.4, 0.5, 60))):
+        p.rock(x, y, rx, ry, h, f"peak-{i + 1}", top=top, tilt=0.12, bevel=0.1, lean=lean, yaw=yaw)
+    for i, (x, y, r, h) in enumerate(((-6.4, -1.4, 1.9, 3.2), (4.3, -6.0, 1.8, 2.6), (-1.6, -6.6, 2.1, 3.4), (6.7, 2.7, 1.7, 2.9), (3.5, 6.9, 2.0, 3.2), (-3.9, 6.7, 1.9, 2.7))):
+        p.rock(x, y, r, r * 0.9, h, f"foot-{i + 1}", top=0.66, tilt=0.28, bevel=0.2, pal=PAL["basalt"])
+    for x, y, r, h in ((-5.0, -5.0, 1.0, 1.1), (1.6, -8.5, 0.9, 1.0), (0.2, 8.6, 0.9, 1.1), (7.6, -0.4, 0.8, 0.9)):
+        p.rock(x, y, r, r * 0.9, h, top=0.64, tilt=0.35, bevel=0.12, pal=PAL["basalt"])
+    p.done()
+
+
 # ------------------------------------------------------------------ table
 _CLIFF = "flat ground, on top of another module of the set, or sunk; 16 stud grid, back (y = +8) against the mountain, walkable top at 16 studs"
 _SET = [f"ENV-{i}" for i in range(773, 780)]
@@ -775,6 +805,12 @@ MODULES += [
      ["volcano", "ember", "crust", "decoration"], lambda m: m_ember_crust(m, 9, 0.42), "orc", "flat ash or rock ground beside lava", ["env-veg-ember-crust"], 5, ["ENV-609", "ENV-789"]),
     ("ENV-798", "successor_ember_crust_large", "Robelior ember crust large", (13.9, 13.1, 0.6), "Flat patch of fourteen dark crust plates with narrow glowing cracks, without collision",
      ["volcano", "ember", "crust", "decoration"], lambda m: m_ember_crust(m, 14, 0.3), "orc", "flat ash or rock ground beside lava", ["env-toy-orc-ember-crust-a"], 5, ["ENV-609", "ENV-789"]),
+]
+MODULES += [
+    ("ENV-799", "successor_basalt_peaks", "Robelior basalt peaks", (10, 8.2, 11), "Small ridge of eight tall blunt basalt peaks grown together, the outer ones leaning outwards; natural obstacle",
+     ["volcano", "basalt", "peaks", "obstacle"], m_rock_peaks, "orc", "any ground, may be sunk by up to 2 studs", ["env-toyorc-rock-spikes"], 15, ["ENV-609", "ENV-787", "ENV-800"]),
+    ("ENV-800", "successor_obsidian_peaks", "Robelior obsidian peaks", (17, 19.2, 18.4), "Group of eight slim black obsidian peaks grown together, ringed by low basalt rocks",
+     ["volcano", "obsidian", "peaks", "obstacle"], m_obsidian_peaks, "orc", "any ground, may be sunk by up to 2 studs", ["env-ashlands-obsidian-shards", "env-toyorc-obsidian-shards"], 12, ["ENV-609", "ENV-799"]),
 ]
 KEYS = [t[1] for t in MODULES]
 RR.NO_FIT.update(KEYS)
@@ -1088,7 +1124,7 @@ def pairs(out, items, view, dist, size=(2400, 1100), figure_at=(0, 0), text=1.0,
     new = {t[0]: build(t) for t in MODULES if t[0] in {i[1] for i in items}}
     sc, co = PV.new_scene(*size)
     PV.ground(sc, 900)
-    depth = max(m.size.y for m in new.values()) + 6 * text
+    depth = max(m.size.y + 0.9 * max(0.0, m.size.z - 5) for m in new.values()) + 6 * text
     x = -sum(new[i].size.x + gap for _o, i in items) / 2
     for oid, i in items:
         m = new[i]
@@ -1107,6 +1143,10 @@ def sheet_small(outdir):
     pairs(Path(outdir) / "muster-klein.png", [("env-toy-pebbles-a", "ENV-796"), ("env-toy-rock-group-a", "ENV-793"), ("env-toy-rock-chunk-a", "ENV-792"), ("env-toydwarf-rock-snow-small", "ENV-790"), ("env-toyorc-rock-small", "ENV-787"),
                                                 ("env-toy-rock-boulder-a", "ENV-791"), ("env-toy-rock-outcrop-a", "ENV-794"), ("env-toy-rock-stepping-a", "ENV-795"), ("env-toyorc-sulfur-vent", "ENV-788")], (0, -1, 0.75), 155, (2600, 900), (-53, -10), 1.2)
     pairs(Path(outdir) / "muster-klein-krusten.png", [("env-toyorc-lava-crust-rock", "ENV-789"), ("env-veg-ember-crust", "ENV-797"), ("env-toy-orc-ember-crust-a", "ENV-798")], (0, -1, 0.85), 115, (2000, 1200), (-32, -14), 1.2)
+
+
+def sheet_peaks(outdir):
+    pairs(Path(outdir) / "muster-spitzen.png", [("env-toyorc-rock-spikes", "ENV-799"), ("env-toyorc-obsidian-shards", "ENV-800")], (-0.15, -1, 0.7), 130, (2000, 1400), (-24, -18), 1.3, 6.0)
 
 
 def main():
@@ -1131,9 +1171,9 @@ def main():
     if "--previews" in argv:
         previews(mods)
     if "--sheets" in argv:
-        names = argv[argv.index("--sheet") + 1].split(",") if "--sheet" in argv else ["cliff", "small"]
+        names = argv[argv.index("--sheet") + 1].split(",") if "--sheet" in argv else ["cliff", "small", "peaks"]
         for nm in names:
-            {"cliff": sheets, "small": sheet_small}[nm](argv[argv.index("--sheets") + 1])
+            {"cliff": sheets, "small": sheet_small, "peaks": sheet_peaks}[nm](argv[argv.index("--sheets") + 1])
 
 
 if __name__ == "__main__":

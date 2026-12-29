@@ -144,7 +144,7 @@ Die env-veg-Sidecars haben leere `realms`; das Volk ergibt sich aus Name und Spe
 
 ### Gebaute Teile (2026-12-29)
 
-Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..798 sind vergeben, weitere ab ENV-799. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: nur in Blender gebaut, nicht hochgeladen, nicht in Studio geprueft; die alten Module sind weiter im Einsatz.
+Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..800 sind vergeben, weitere ab ENV-801. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: nur in Blender gebaut, nicht hochgeladen, nicht in Studio geprueft; die alten Module sind weiter im Einsatz.
 
 | Form | gebaute ID | Teil | offen |
 | --- | --- | --- | --- |
@@ -176,6 +176,8 @@ Einzelteile (alte ID -> neue ID). Masse und Funktion wie das alte Modul, Drehpun
 | Form C | `env-toy-pebbles-a` | ENV-796 | keine, wie bisher |
 | Form C | `env-veg-ember-crust` | ENV-797 | keine, wie bisher; Glut als eigenes Neon-Netz |
 | Form C | `env-toy-orc-ember-crust-a` | ENV-798 | keine, wie bisher; Glut als eigenes Neon-Netz |
+| Form B | `env-toyorc-rock-spikes` | ENV-799 Basalt | fest, Hindernis; zusammengewachsene stumpfe Gipfel statt einzelner Dornen |
+| Form B | `env-ashlands-obsidian-shards`, `env-toyorc-obsidian-shards` | ENV-800 Obsidian (ein Teil fuer beide, die alten Masse weichen um hoechstens 2 Studs ab) | fest, Hindernis |
 
 Die Schneefassungen haben dasselbe Netz und dieselbe Kollision wie ihr Grasteil (ID + 7), nur die Kappenfarbe ist anders.
 

@@ -23,6 +23,8 @@ const PROPS = {
   'ENV-796': ['dwarf', [3.3, 2.9, 0.35], ['env-toy-pebbles-a'], 0, false],
   'ENV-797': ['orc', [10.9, 10.3, 0.6], ['env-veg-ember-crust'], 0, true],
   'ENV-798': ['orc', [13.9, 13.1, 0.6], ['env-toy-orc-ember-crust-a'], 0, true],
+  'ENV-799': ['orc', [10, 8.2, 11], ['env-toyorc-rock-spikes'], 8, false],
+  'ENV-800': ['orc', [17, 19.2, 18.4], ['env-ashlands-obsidian-shards', 'env-toyorc-obsidian-shards'], 14, false],
 };
 const IDS = [...CLIFF_IDS, ...Object.keys(PROPS)];
 const ORC = ['ENV-770', 'ENV-772', ...Object.keys(PROPS).filter(id => PROPS[id][0] === 'orc')];

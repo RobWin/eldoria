@@ -1,0 +1,28 @@
+{
+  "id": "ENV-799",
+  "summary": "Small ridge of eight tall blunt basalt peaks grown together, the outer ones leaning outwards; natural obstacle",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "robelior",
+    "rock-successor",
+    "volcano",
+    "basalt",
+    "peaks",
+    "obstacle"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "any ground, may be sunk by up to 2 studs",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-609",
+      "ENV-787",
+      "ENV-800"
+    ]
+  },
+  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: peak x8 (Hull). Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
+}
