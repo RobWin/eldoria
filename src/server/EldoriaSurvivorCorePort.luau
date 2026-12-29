@@ -2718,7 +2718,8 @@ end
 	The settlement chest (ADR 0027 slice 4a): its content are the ledger entries with the location "stash". Only
 	SettlementSession decides what may move; `chest` is what happens to the stash entries (LedgerGridOps, StashChange).
 	Every function is one ledger batch without a yield: all or nothing.
-	  stashEntries(player) -> { { instanceId, itemId, quantity } } in the order of the ledger, nil without a record
+	  stashEntries(player) -> { { instanceId, itemId, quantity, attributes? } } in the order of the ledger, as copies;
+	      nil without a record
 	  stashDeposit(player, itemId, count, chest) -> (ok, code)    grid -> chest, with the weapon records
 	  stashWithdraw(player, itemId, count, chest) -> (ok, code)   chest -> grid. Refuses like a grant (also while the
 	      grants are closed). The weapon records are the caller's part (Port.stashGrant around it).
@@ -2735,10 +2736,19 @@ function Port.stashEntries(player)
 	local list = {}
 	for _, entry in ipairs(record.entries) do
 		if entry.location == "stash" then
-			table.insert(
-				list,
-				{ instanceId = entry.instanceId, itemId = entry.itemId, quantity = entry.quantity }
-			)
+			local attributes = nil
+			if entry.attributes ~= nil then
+				attributes = {}
+				for key, value in pairs(entry.attributes) do -- scalars, or one more map of scalars (ItemLedger)
+					attributes[key] = if type(value) == "table" then table.clone(value) else value
+				end
+			end
+			table.insert(list, {
+				instanceId = entry.instanceId,
+				itemId = entry.itemId,
+				quantity = entry.quantity,
+				attributes = attributes,
+			})
 		end
 	end
 	return list

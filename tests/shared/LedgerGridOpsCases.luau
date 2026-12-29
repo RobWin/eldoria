@@ -1230,6 +1230,41 @@ add("stash import and clear: growth, folding, new stacks; only stash entries are
 	expect(clear.ok and #clear.record.entries == 1 and clear.record.entries[1].instanceId == "w1", "cleared")
 end)
 
+add("stash import: a new unit is granted with its attributes; a deposit may not name any", function(s)
+	local record, translator, rules = stashWorld(s, { row("w1", "Wood", 8, "carried", 1) } :: { any })
+	local attributes = { roll = 3 }
+	local answer = translator.stashImport(record, {
+		new = {
+			{ itemId = "IronSword", quantity = 1, attributes = attributes },
+			{ itemId = "IronSword", quantity = 1 },
+		} :: { any },
+	})
+	expect(answer.ok, tostring(answer.code))
+	local result = s.IL.apply(record, answer.ops, s.IL.makeStashRules(rules, s.getItem), 2048)
+	expect(result.ok, tostring(result.code) .. " " .. tostring(result.reason))
+	local first, second = result.record.entries[2], result.record.entries[3]
+	expect(first.location == "stash" and first.attributes.roll == 3, "with attributes")
+	expect(first.attributes ~= attributes, "a copy")
+	expect(second.location == "stash" and second.attributes == nil, "without")
+	for _, line in
+		ipairs({
+			{ itemId = "IronSword", quantity = 2, attributes = { roll = 3 } },
+			{ itemId = "IronSword", quantity = 1, attributes = {} },
+			{ itemId = "IronSword", quantity = 1, attributes = 5 },
+		} :: { any })
+	do
+		expect(translator.stashImport(record, { new = { line } }).code == "bad-attributes", "refused")
+	end
+	local state = stashGrid(translator, record)
+	state.grid.items.w1 = deepCopy(state.grid.items.w1)
+	state.grid.items.w1.entry.quantity -= 1
+	local line: any = { itemId = "Wood", quantity = 1 }
+	local request = { kind = "deposit", itemId = "Wood", quantity = 1, chest = { new = { line } } }
+	expect(translator.planStash(record, state, request).ok, "control")
+	line.attributes = { roll = 3 }
+	expect(translator.planStash(record, state, request).code == "bad-declaration", "deposit")
+end)
+
 add("stash: the gate takes 256 operations and refuses 257, and cannot reach the bulk half", function(s)
 	for _, count in ipairs({ 256, 257 }) do
 		local ids = 0

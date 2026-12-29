@@ -81,6 +81,13 @@
 	    never plans more. An import stays below it: from IMPORT_STACKS on the rest of an item goes on top of a stack
 	    the chest already has, so at most one stack per item is added, and if that is still too much the stacks of
 	    the items with the most stacks are folded together. So an arrival is never refused for lack of room.
+	  * MARKED STACKS (ADR 0027 slice 4b-2): a ledger entry with attributes is one unit that is not like the others. In a
+	    section it is an instance with unique = true. Nothing grows it and nothing folds it, so its attributes survive
+	    an import and makeRoom. import takes new ones as `units` = { [itemId] = { attributes, ... } }, only for items
+	    with maxStack 1 and at most one per arriving unit. They are created before everything else, also above
+	    IMPORT_STACKS, and carry their attributes until changeOf hands them on. How many arrive is the caller's part.
+	    withdraw takes marked units first (newest first), then plain stacks (newest first), so a recorded unit is what
+	    leaves; without marked units the order is unchanged.
 	  * An item whose definition has no usable maxStack is stored with the fallback (99, tools 1). The grid takes no
 	    such item, so it stays in the chest until the catalog is repaired; it can still travel.
 
@@ -115,6 +122,7 @@ Settlement.MAX_LEVEL = 3
 Settlement.MAX_OP_ID_LENGTH = 64
 Settlement.IMPORT_STACKS = 500
 Settlement.MAX_STACKS = 896 -- the stash limit of the item ledger (mirrored; a test pins it)
+Settlement.MAX_IMPORT_UNITS = 128 -- WeaponInstances.MAX_IMPORT_PER_PLAYER (mirrored; a test pins it)
 
 -- Grid-mode record caps for the stash (derived from the per-player record budgets of WeaponInstances; the values are
 -- mirrored here because this module requires nothing; a test pins them against the server source).
@@ -306,8 +314,9 @@ function Settlement.unplaced(section: any, grid: any): { any }
 	return unplaced
 end
 
--- `section` plus the stash entries of the item ledger ({ instanceId, itemId, quantity }), as a fresh section. What
--- lies in the chest counts as secured here; the ledger keeps its own flag until slice 4 defines it.
+-- `section` plus the stash entries of the item ledger ({ instanceId, itemId, quantity, attributes? }), as a fresh
+-- section. What lies in the chest counts as secured here; the ledger keeps its own flag until slice 4 defines it. An
+-- entry with attributes is only marked (unique): the attributes themselves would eat the budget of the bounded walk.
 function Settlement.withContent(section: any, entries: { any }): any
 	local out = deepCopy(section)
 	local instances = table.create(#entries)
@@ -317,6 +326,7 @@ function Settlement.withContent(section: any, entries: { any }): any
 			itemId = entry.itemId,
 			quantity = entry.quantity,
 			secured = true,
+			unique = if entry.attributes ~= nil then true else nil,
 		}
 	end
 	out.stash.instances = instances
@@ -333,8 +343,8 @@ function Settlement.withoutContent(section: any): any
 	return out
 end
 
--- What turns the content `before` into `after`: { grow = { { instanceId, quantity } }, new = { { itemId, quantity } },
--- take = { { instanceId, quantity } } }. A new instance has no id here: the ledger names it.
+-- What turns the content `before` into `after`: { grow = { { instanceId, quantity } }, new = { { itemId, quantity,
+-- attributes? } }, take = { { instanceId, quantity } } }. A new instance has no id here: the ledger names it.
 function Settlement.changeOf(before: { any }, after: { any }): any
 	local old: { [string]: any } = {}
 	local kept: { [string]: boolean } = {}
@@ -345,7 +355,10 @@ function Settlement.changeOf(before: { any }, after: { any }): any
 	for _, inst in ipairs(after) do
 		local prev = old[inst.instanceId]
 		if prev == nil then
-			table.insert(change.new, { itemId = inst.itemId, quantity = inst.quantity })
+			table.insert(
+				change.new,
+				{ itemId = inst.itemId, quantity = inst.quantity, attributes = inst.attributes }
+			)
 		else
 			kept[inst.instanceId] = true
 			local delta = inst.quantity - prev.quantity
@@ -681,7 +694,7 @@ function Settlement.deposit(inv: any, section: any, req: any, catalog: any, poli
 			if remaining == 0 then
 				break
 			end
-			if inst.itemId == req.itemId then
+			if inst.itemId == req.itemId and not inst.unique then
 				local space = (maxStack :: number) - inst.quantity
 				if space > 0 then
 					local take = math.min(space, remaining)
@@ -772,17 +785,21 @@ function Settlement.withdraw(inv: any, section: any, req: any, catalog: any): an
 			return fail("quantity-overflow")
 		end
 		local remaining: number = req.quantity
-		for i = #instances, 1, -1 do
-			if remaining == 0 then
-				break
-			end
-			local inst = instances[i]
-			if inst.itemId == req.itemId then
-				local take = math.min(inst.quantity, remaining)
-				inst.quantity -= take
-				remaining -= take
-				if inst.quantity == 0 then
-					table.remove(instances, i)
+		-- Marked units leave first (newest first), then plain stacks (newest first). Without marked units this is
+		-- the single backward pass it always was.
+		for _, markedPass in { true, false } do
+			for i = #instances, 1, -1 do
+				if remaining == 0 then
+					break
+				end
+				local inst = instances[i]
+				if inst.itemId == req.itemId and (inst.unique == true) == markedPass then
+					local take = math.min(inst.quantity, remaining)
+					inst.quantity -= take
+					remaining -= take
+					if inst.quantity == 0 then
+						table.remove(instances, i)
+					end
 				end
 			end
 		end
@@ -800,23 +817,27 @@ function Settlement.withdraw(inv: any, section: any, req: any, catalog: any): an
 end
 
 -- Folds stacks of the items with the most stacks into the first one of that item until at most `limit` are left.
+-- Marked stacks count towards the limit, but they are neither folded nor folded into.
 local function foldStacks(instances: { any }, limit: number)
 	while #instances > limit do
 		local stacks: { [string]: number } = {}
 		local most: string? = nil
 		for _, inst in ipairs(instances) do
+			if inst.unique then
+				continue
+			end
 			local n = (stacks[inst.itemId] or 0) + 1
 			stacks[inst.itemId] = n
 			if most == nil or n > stacks[most :: string] then
 				most = inst.itemId
 			end
 		end
-		if stacks[most :: string] < 2 then
-			return -- as many different items as entries: nothing left to fold
+		if most == nil or stacks[most :: string] < 2 then
+			return -- only marked stacks, or as many different items as other entries: nothing left to fold
 		end
 		local first: any = nil
 		for _, inst in ipairs(instances) do
-			if inst.itemId == most then
+			if inst.itemId == most and not inst.unique then
 				first = inst
 				break
 			end
@@ -825,7 +846,7 @@ local function foldStacks(instances: { any }, limit: number)
 			local inst = instances[i]
 			if #instances <= limit then
 				break
-			elseif inst.itemId == most and inst ~= first then
+			elseif inst.itemId == most and inst ~= first and not inst.unique then
 				first.quantity += inst.quantity
 				table.remove(instances, i)
 			end
@@ -841,8 +862,9 @@ function Settlement.makeRoom(section: any, room: number): any
 end
 
 -- Adds items = { [itemId] = count } that arrived from another place. Returns { ok, section, replayed } or
--- { ok = false, reason }; may exceed the capacity (see the header).
-function Settlement.import(section: any, items: any, opId: any, catalog: any): any
+-- { ok = false, reason }; may exceed the capacity (see the header). `units` (optional) = { [itemId] = { attributes } }:
+-- which of the arriving units become marked stacks. They are part of `items`, not extra.
+function Settlement.import(section: any, items: any, opId: any, catalog: any, units: any?): any
 	return safe(function()
 		if type(opId) ~= "string" or opId == "" or #opId > Settlement.MAX_OP_ID_LENGTH then
 			return fail("invalid-op-id")
@@ -868,15 +890,41 @@ function Settlement.import(section: any, items: any, opId: any, catalog: any): a
 
 		local instances: { any } = deepCopy(section.stash.instances)
 		local n = 0
+		local marked: { [string]: number } = {}
+		for itemId, list in pairs(units or {}) do
+			if not isList(list) or #list > (items[itemId] or 0) then
+				return fail("malformed-units")
+			end
+			marked[itemId] = #list
+		end
+		for _, itemId in ipairs(ids) do
+			if (marked[itemId] or 0) > 0 then
+				local limit, why = maxStackOf(catalog, itemId)
+				if limit ~= 1 then
+					return fail(why or "malformed-units")
+				end
+				for _, attributes in ipairs((units :: any)[itemId]) do
+					n += 1
+					table.insert(instances, {
+						instanceId = "import-" .. opId .. "-" .. n,
+						itemId = itemId,
+						quantity = 1,
+						secured = true,
+						unique = true,
+						attributes = deepCopy(attributes),
+					})
+				end
+			end
+		end
 		for _, itemId in ipairs(ids) do
 			local limit, why = maxStackOf(catalog, itemId)
 			if limit == nil then
 				return fail(why :: string)
 			end
 			local maxStack = limit :: number
-			local remaining: number = items[itemId]
+			local remaining: number = items[itemId] - (marked[itemId] or 0)
 			for _, inst in ipairs(instances) do
-				if inst.itemId == itemId and inst.quantity < maxStack then
+				if inst.itemId == itemId and not inst.unique and inst.quantity < maxStack then
 					local take = math.min(maxStack - inst.quantity, remaining)
 					inst.quantity += take
 					remaining -= take
@@ -887,7 +935,7 @@ function Settlement.import(section: any, items: any, opId: any, catalog: any): a
 			end
 			if remaining > 0 and #instances >= Settlement.IMPORT_STACKS then
 				for _, inst in ipairs(instances) do
-					if inst.itemId == itemId then
+					if inst.itemId == itemId and not inst.unique then
 						inst.quantity += remaining
 						remaining = 0
 						break
