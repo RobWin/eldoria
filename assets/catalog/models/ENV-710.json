@@ -1,0 +1,27 @@
+{
+  "id": "ENV-710",
+  "summary": "Tall stepped rock face left of the dwarf gate: narrow tower in three tiers with a low outer step, snow lips on the ledges; impassable",
+  "category": "rock",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "mountain",
+    "snow",
+    "cliff",
+    "gate"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "against the dwarf gate; positions in assets/placements/robelior-gate-cliffs.json (studs, Y up, front +Z)",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-711",
+      "ENV-712",
+      "ENV-713",
+      "ENV-714",
+      "ENV-715"
+    ]
+  },
+  "notes": "Built 2026-12-29 by the robelior-mountains session (Claude). Front, side, rear and game-camera renders reviewed 2026-12-29 by agent only, no owner sign-off. Pivot = middle of the footprint on the underside, front = -Y (Roblox +Z). Collision: body-low (Box), step (Box), body-mid (Box), body-top (Box) (boxes). Placements of the whole gate: assets/placements/robelior-gate-cliffs.json. Not imported into Studio, not uploaded, not placed, not walk-tested in Roblox."
+}

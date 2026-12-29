@@ -1,0 +1,27 @@
+{
+  "id": "ENV-715",
+  "summary": "Rock bridge over the tunnel mouth of the dwarf gate: flat underside, rugged top with a snow lip, sits on the two backfills; impassable",
+  "category": "rock",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "mountain",
+    "snow",
+    "cliff",
+    "gate"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "against the dwarf gate; positions in assets/placements/robelior-gate-cliffs.json (studs, Y up, front +Z)",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-710",
+      "ENV-711",
+      "ENV-712",
+      "ENV-713",
+      "ENV-714"
+    ]
+  },
+  "notes": "Built 2026-12-29 by the robelior-mountains session (Claude). Front, side, rear and game-camera renders reviewed 2026-12-29 by agent only, no owner sign-off. Pivot = middle of the footprint on the underside, front = -Y (Roblox +Z). Collision: body (Box) (boxes). Placements of the whole gate: assets/placements/robelior-gate-cliffs.json. Not imported into Studio, not uploaded, not placed, not walk-tested in Roblox."
+}

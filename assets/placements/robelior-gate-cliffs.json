@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "kit": "robelior-gate-cliffs",
+  "frame": "Roblox studs, Y up, front +Z. position = module pivot (middle of the footprint, on the underside); yaw = degrees about Y",
+  "camera": {"position": [12, 15, 24], "lookAt": [-12, 14, -60], "fovDeg": 60},
+  "scene": {
+    "groundTop": 3,
+    "gate": {"lo": [-26, 3, -77.5], "hi": [38, 51, -61.5], "opening": {"lo": [-1, 3, -77.5], "hi": [13, 16, -61.5]}},
+    "tunnel": {"lo": [-1, 0, -135], "hi": [13, 16, -61]},
+    "road": {"lo": [-18, 0, -62], "hi": [30, 3, 60]},
+    "statues": [{"lo": [-17, 3, -60], "hi": [-9, 22, -52]}, {"lo": [21, 3, -60], "hi": [29, 22, -52]}],
+    "river": {"lo": [-42, 0, -52], "hi": [-20, 4, 60]},
+    "castleWall": {"lo": [-68, 3, -150], "hi": [-64, 36, -30], "visibleY": [24, 36], "visibleZ": [-100, -30]}
+  },
+  "keepFree": [
+    {"name": "tunnel clearance", "lo": [-1, 0, -135], "hi": [13, 16, -61]},
+    {"name": "road and statues", "lo": [-18, 0, -62], "hi": [30, 40, 60]},
+    {"name": "river", "lo": [-42, 0, -52], "hi": [-20, 4, 60]},
+    {"name": "nothing in front of z -62", "lo": [-300, 0, -62], "hi": [300, 300, 300]},
+    {"name": "castle wall", "lo": [-68, 24, -150], "hi": [-64, 36, -30]}
+  ],
+  "modules": {
+    "gate_cliff_left": {"id": "ENV-710", "size": [20, 28, 60]},
+    "gate_cliff_right": {"id": "ENV-711", "size": [40, 26, 60]},
+    "gate_crown": {"id": "ENV-712", "size": [60, 28, 40]},
+    "gate_summit": {"id": "ENV-713", "size": [28, 18, 36]},
+    "gate_backfill": {"id": "ENV-714", "size": [40, 32, 51]},
+    "gate_lintel": {"id": "ENV-715", "size": [24, 32, 35]}
+  },
+  "placements": [
+    {"module": "gate_cliff_left", "position": [-33.5, 0, -76], "yaw": 0},
+    {"module": "gate_cliff_right", "position": [54, 0, -75], "yaw": 0},
+    {"module": "gate_backfill", "position": [-21, 0, -94], "yaw": 0},
+    {"module": "gate_backfill", "position": [33, 0, -94], "yaw": 180},
+    {"module": "gate_lintel", "position": [6, 16, -78], "yaw": 0, "supportMin": 0.2, "note": "bridge over the tunnel: only its two ends rest on the backfills"},
+    {"module": "gate_crown", "position": [5, 50, -76], "yaw": 0},
+    {"module": "gate_summit", "position": [5, 89, -79], "yaw": 0}
+  ]
+}

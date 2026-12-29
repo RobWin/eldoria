@@ -1,0 +1,27 @@
+{
+  "id": "ENV-713",
+  "summary": "Smaller stepped summit that stands on the gate crown (set back, no overhang), snow lips on the ledges; impassable",
+  "category": "rock",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "mountain",
+    "snow",
+    "cliff",
+    "gate"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "against the dwarf gate; positions in assets/placements/robelior-gate-cliffs.json (studs, Y up, front +Z)",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-710",
+      "ENV-711",
+      "ENV-712",
+      "ENV-714",
+      "ENV-715"
+    ]
+  },
+  "notes": "Built 2026-12-29 by the robelior-mountains session (Claude). Front, side, rear and game-camera renders reviewed 2026-12-29 by agent only, no owner sign-off. Pivot = middle of the footprint on the underside, front = -Y (Roblox +Z). Collision: base (Box), mid (Box), top (Box) (boxes). Placements of the whole gate: assets/placements/robelior-gate-cliffs.json. Not imported into Studio, not uploaded, not placed, not walk-tested in Roblox."
+}

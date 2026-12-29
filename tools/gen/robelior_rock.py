@@ -1525,6 +1525,8 @@ import robelior_volcano_kit  # noqa: E402  (sibling file; volcano adventure modu
 MODULES += robelior_volcano_kit.entries(sys.modules[__name__])
 import robelior_ridge_kit  # noqa: E402  (sibling file; mountain chain modules, ids from ENV-684)
 MODULES += robelior_ridge_kit.entries(sys.modules[__name__])
+import robelior_cliff_kit  # noqa: E402  (sibling file; gate cliff modules, ids from ENV-710)
+MODULES += robelior_cliff_kit.entries(sys.modules[__name__])
 
 
 def build_module(entry, **kw):
