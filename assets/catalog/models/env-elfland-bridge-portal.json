@@ -16,12 +16,23 @@
     "gate",
     "walkable"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Mesh",
+      "id": "118912918734020",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "120488585605516",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "at the edge of a ring or deck, between a platform and a walkway or bridge",
     "maxSlopeDeg": 20,
     "clearanceStuds": 0,
     "goesWith": []
   },
-  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded 2026-12-29 in the elf pack Model 106184607872081 (moderation Approved); MeshIds listed here; loaded in the Vier Reiche draft test; owner review pending."
 }

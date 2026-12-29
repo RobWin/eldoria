@@ -12,6 +12,8 @@
 	           Armed humanoids also swing the weapon arm: Motor6Ds "WeaponArm" (shoulder) and "WeaponWrist"
 	           (item weapon in the fist), angles from CreatureCue.SampleArm, one write each per frame.
 	Both show the move of the enemy (AttackMove: CreatureMoves); wind-up and move are read once, when the stamp changes.
+	A new EldoriaReaction (Studio-only prototype) adds a HitImpulse flinch on torso and head ("Parts": Waist, Quad: Root,
+	and Neck; "Body": into the Root write); it never changes the pose kept for the blows.
 	AttackCancelStamp (Mobs.interrupt) at or after the stamp ends the blow; its pose fades out.
 	Motor6D.Transform does not replicate, so every client drives it locally from the replicated state.
 	One RunService.PreSimulation connection writes the Transforms (the Animator also writes them).
@@ -25,6 +27,8 @@ local CreaturePose = require(ReplicatedStorage.Eldoria.CreaturePose)
 local CreatureCue = require(ReplicatedStorage.Eldoria.CreatureCue)
 local CreatureMotion = require(ReplicatedStorage.Eldoria.CreatureMotion)
 local CreatureMoves = require(ReplicatedStorage.Eldoria.CreatureMoves)
+local HitReaction = require(ReplicatedStorage.Eldoria.HitReaction)
+local HitImpulse = require(ReplicatedStorage.Eldoria.HitImpulse)
 
 local RIG_PARTS = "Parts"
 local RIG_BODY = "Body"
@@ -69,6 +73,8 @@ type State = {
 	motion: CreatureMotion.State,
 	motionKind: string,
 	motionOut: CreatureMotion.Cue,
+	reaction: any, -- the EldoriaReaction text looked at last
+	impulse: HitImpulse.State,
 	-- The blow it shows, as it was when AttackStamp changed, and what was shown just before (CreatureMoves.Mix).
 	stamp: number?,
 	cancelled: boolean, -- this blow was broken off (AttackCancelStamp)
@@ -279,6 +285,8 @@ local function track(child: Instance)
 			child:GetAttribute("AttackArchetype")
 		),
 		motionOut = { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0 },
+		reaction = nil,
+		impulse = HitImpulse.newState(),
 		stamp = nil,
 		cancelled = false,
 		stampSeen = -math.huge,
@@ -350,6 +358,18 @@ local function latchBlow(state: State, now: number): (number?, number)
 		return nil, CreatureMoves.RestartWeight(now - state.stampSeen)
 	end
 	return now - stamp, CreatureMoves.RestartWeight(now - state.stampSeen)
+end
+
+-- Notices a new hit reaction. True when a flinch starts now.
+local function latchReaction(state: State, root: BasePart, now: number): boolean
+	local text = state.model:GetAttribute(HitReaction.ATTRIBUTE)
+	if text == state.reaction then
+		return false
+	end
+	state.reaction = text
+	local look = root.CFrame.LookVector
+	local scale = if state.style == RIG_PARTS and state.kind == "Quad" then HitImpulse.QUAD_SCALE else 1
+	return HitImpulse.observe(state.impulse, HitReaction.unpack(text), look.X, look.Z, now, scale)
 end
 
 -- "Body" rig: idle, walk, hit and death (CreatureMotion) composed with the attack cue (CreatureCue)
@@ -424,8 +444,20 @@ local function stepBody(state: State, root: BasePart, cameraPos: Vector3?, now: 
 	else
 		CreatureMoves.Mix(state.cue :: any, {}, 0)
 	end
-	local c =
-		CreatureMotion.Step(state.motion, state.motionKind, dt, speed, health, attackCue, state.motionOut)
+	if latchReaction(state, root, now) then
+		CreatureMotion.Reacted(state.motion)
+	end
+	local torso, _, flinching = HitImpulse.sample(state.impulse, now)
+	local c = CreatureMotion.Step(
+		state.motion,
+		state.motionKind,
+		dt,
+		speed,
+		health,
+		attackCue,
+		state.motionOut,
+		if flinching then torso else nil
+	)
 	motor.Transform = CFrame.new(c.x, c.y, c.z)
 		* CFrame.Angles(math.rad(c.rx), math.rad(c.ry), math.rad(c.rz))
 	if armMotor then
@@ -490,12 +522,20 @@ local function stepParts(state: State, root: BasePart, cameraPos: Vector3?, now:
 	if share < 1 then
 		CreatureMoves.MixPose(state.pose, state.fromPose, share)
 	end
+	-- Added at the write only: keepShown copies state.pose, the offset in it would count twice.
+	latchReaction(state, root, now)
+	local torso, head, flinching = HitImpulse.sample(state.impulse, now)
+	local torsoJoint = if state.kind == "Quad" then "Root" else "Waist"
 	local joints = state.joints
 	for i = 1, #joints do
 		local motor = state.motors[i]
 		local angles = state.pose[joints[i]]
 		if motor and motor.Parent and angles then
 			local rotation = CFrame.Angles(math.rad(angles.x), math.rad(angles.y), math.rad(angles.z))
+			if flinching and (joints[i] == torsoJoint or joints[i] == "Neck") then
+				local add = if joints[i] == "Neck" then head else torso
+				rotation *= CFrame.Angles(math.rad(add.x), math.rad(add.y), math.rad(add.z))
+			end
 			if i == 1 then
 				motor.Transform = CFrame.new(0, offsetY, 0) * rotation
 			else

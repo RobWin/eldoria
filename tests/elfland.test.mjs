@@ -21,8 +21,13 @@ test('elfland kit: exactly 55 modules, each with spec, sidecar and source', () =
     assert.equal(s.id, id);
     assert.equal(side.id, id);
     assert.deepEqual(side.realms, ['elf']);
-    assert.deepEqual(side.ids, [], `${id} must not claim a Roblox id`);
-    assert.ok(/not uploaded, not imported/i.test(side.notes) && /reviewed by the implementing agent on 2026-12-28; owner review pending/.test(side.notes), id);
+    // every claimed MeshId must be the one recorded for this module in the id table
+    const row = fs.readFileSync(path.join(root, 'assets/catalog/roblox-elfland-asset-ids.md'), 'utf8').split('\n').find(l => l.startsWith(`| ${id} |`));
+    assert.ok(row, `${id} has no row in the id table`);
+    const table = row.split('|').slice(2, 4).map(c => c.trim()).filter(Boolean);
+    assert.deepEqual(side.ids.map(i => i.id), table, id);
+    assert.ok(side.ids.every(i => i.type === 'Mesh' && i.state === 'current'), id);
+    assert.ok(/Uploaded 2026-12-29 in the elf pack/.test(side.notes) && /reviewed by the implementing agent on 2026-12-28; owner review pending/.test(side.notes), id);
     assert.ok(side.summary && side.tags.includes('elfland'), id);
     assert.ok(fs.existsSync(path.join(root, `assets/source/${id}.blend`)), id);
   }

@@ -68,8 +68,8 @@ What other games do, and what is used here:
 | Practice | Here |
 |---|---|
 | Valve's [response system](https://developer.valvesoftware.com/wiki/Response_System) has odds of silence, a delay before a line repeats, and plays all variants before one repeats | `chance` and `minGap` per cue; never the same variant twice in a row |
-| Darktide picks lines [by context](https://forums.fatsharkgames.com/t/darktide-101-voice-over-recording-rules-dev-blog/97582), such as intense combat and the time since the last line | taunt only after an own kill, and only when the fight is over or calm for 4 s |
-| [Suggested pauses](https://pulsegeek.com/articles/dialogue-barks-timing-and-cooldown-best-practices/): 4 to 8 s for combat status, 12 to 20 s for flavour lines | bump 6 s, taunt 25 s; the cry of a hit is feedback, not flavour, and comes every time |
+| Darktide picks lines [by context](https://forums.fatsharkgames.com/t/darktide-101-voice-over-recording-rules-dev-blog/97582), such as intense combat and the time since the last line | taunt only after a special own kill, and only when the fight is over or calm for 4 s |
+| [Suggested pauses](https://pulsegeek.com/articles/dialogue-barks-timing-and-cooldown-best-practices/): 4 to 8 s for combat status, 12 to 20 s for flavour lines | bump 6 s, taunt 60 s; the cry of a hit is feedback, not flavour, and comes every time |
 
 | Cue | When | Chance |
 |---|---|---|
@@ -77,7 +77,7 @@ What other games do, and what is used here:
 | `heroRoll` | the server accepted a dodge | always |
 | `heroBump` | runs into something, or lands from about 9 studs or more | 80 % |
 | `heroHurt` | the server reports a landed hit with damage (`IncomingHit`); silent for a block, a dodge, starvation and a lower maximum health | always |
-| `heroTaunt`, `heroTaunt<Race><Language>` | own kill, 0.7 s later: a spoken line in the voice of the race and the player's language; a laugh while there are no recordings | 35 %, at most every 25 s |
+| `heroTaunt`, `heroTaunt<Race><Language>` | a boss, a leader or a cleared camp, see [When it speaks](#when-it-speaks): a spoken line in the voice of the race and the player's language; a laugh while there are no recordings | boss always, else 1 in 3; at most once a minute |
 
 Only the player hears the own character. All voices are male, whatever the avatar.
 
@@ -98,6 +98,24 @@ grunt down to 0.35 s, the fastest weapon. More attackers at once can exceed that
 
 A killing hit has no grunt when the enemy has a death voice; wolf and rat have none and grunt instead. All grunts have volume
 0.9, except `ratHurt` with 1.8: its clips were barely audible in Studio.
+
+### When it speaks
+
+Owner decision (2026-12-29); the rule is `SoundDirector.tauntChance` and `tauntStep`.
+
+| Own kill | Taunt |
+|---|---|
+| Boss (`Rank` Boss) | always |
+| Leader (`Rank` Elite), or the last living enemy of a camp or patrol (`CampCleared`) | 1 in 3 |
+| Any other enemy | never |
+
+It waits until no enemy attacks (none within 60 studs, or no attack for 4 s) and until a minute has passed since the last
+taunt. After 20 s without such a moment, or when the player dies, it is dropped; this also holds for a boss. The same
+line never comes twice in a row. The server sets `CampCleared` on a dying enemy; it is for presentation only.
+
+Later, once the game is more mature (owner, 2026-12-29): enemies speak more often than the player, also ordinary road
+bandits when somebody comes near, with new lines that fit the situation. Until then they only have their idle, attack and
+death sounds.
 
 ### Spoken taunts
 

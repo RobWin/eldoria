@@ -16,12 +16,18 @@
     "moss",
     "vines"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Mesh",
+      "id": "102303281386858",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "against a cliff face (cliff on the +Y side)",
     "maxSlopeDeg": 20,
     "clearanceStuds": 34,
     "goesWith": []
   },
-  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded 2026-12-29 in the elf pack Model 106184607872081 (moderation Approved); MeshIds listed here; loaded in the Vier Reiche draft test; owner review pending."
 }

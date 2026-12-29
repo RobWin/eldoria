@@ -118,24 +118,40 @@ SoundDirector.BUMP_TO = 3
 SoundDirector.HARD_FALL = 60 -- studs per second at touchdown, about 9 studs of height at default gravity
 SoundDirector.CALM_SECONDS = 4
 SoundDirector.CLASH_SECONDS = 0.8
-SoundDirector.TAUNT_GAP = 25 -- seconds between two taunts, spoken or laughed
+SoundDirector.TAUNT_GAP = 60 -- seconds between two taunts, spoken or laughed
+SoundDirector.TAUNT_DELAY = 0.7 -- the enemy falls first
+SoundDirector.TAUNT_WAIT = 20 -- a taunt that found no quiet moment for so long is dropped
+SoundDirector.TAUNT_SOMETIMES = 1 / 3
 
 -- Ran into something: still pushing forward, but the speed of the last sample is gone.
 function SoundDirector.bumped(lastSpeed: number, speed: number, pushing: boolean, grounded: boolean): boolean
 	return pushing and grounded and lastSpeed >= SoundDirector.BUMP_FROM and speed <= SoundDirector.BUMP_TO
 end
 
--- Mocks only an own kill that ended the fight: with another enemy near, it must be quiet for a while.
-function SoundDirector.mayTaunt(
-	ownKill: boolean,
+-- Chance that an own kill is worth a taunt (owner decision, 2026-12-29): a boss always, a leader (rank Elite) or the
+-- last enemy of a camp sometimes, any other enemy never.
+function SoundDirector.tauntChance(rank: any, campCleared: any): number
+	if rank == "Boss" then
+		return 1
+	end
+	return if rank == "Elite" or campCleared == true then SoundDirector.TAUNT_SOMETIMES else 0
+end
+
+-- What to do now with the taunt for a kill at killedAt. It waits until no enemy attacks: with another one near, it
+-- must be quiet for a while.
+function SoundDirector.tauntStep(
 	now: number,
+	killedAt: number,
 	lastThreat: number?,
 	enemiesNear: number,
 	lastTaunt: number?
-): boolean
-	return ownKill
-		and (lastTaunt == nil or now - lastTaunt >= SoundDirector.TAUNT_GAP)
-		and (enemiesNear == 0 or lastThreat == nil or now - lastThreat >= SoundDirector.CALM_SECONDS)
+): "speak" | "wait" | "drop"
+	if now - killedAt > SoundDirector.TAUNT_WAIT then
+		return "drop"
+	end
+	local calm = enemiesNear == 0 or lastThreat == nil or now - lastThreat >= SoundDirector.CALM_SECONDS
+	local rested = lastTaunt == nil or now - lastTaunt >= SoundDirector.TAUNT_GAP
+	return if now - killedAt >= SoundDirector.TAUNT_DELAY and calm and rested then "speak" else "wait"
 end
 
 local TAUNT_RACES = table.freeze({ Human = true, Elf = true, Dwarf = true, Orc = true })

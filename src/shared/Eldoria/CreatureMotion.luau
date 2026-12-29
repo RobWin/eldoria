@@ -4,7 +4,7 @@
 	No Instances, no clock, no requires: the caller owns a State and passes dt, speed, health and the
 	already sampled attack cue (CreatureCue.Sample, unchanged).
 
-	Step(state, kind, dt, speed, health, attackCue, out) fills and returns `out` = { x, y, z, rx, ry, rz },
+	Step(state, kind, dt, speed, health, attackCue, out, impulse) fills and returns `out` = { x, y, z, rx, ry, rz },
 	the offset of the single Motor6D "Root" in the same frame as CreatureCue (ground pivot, front = -Z,
 	+rx pitches the nose up, studs and degrees); the caller writes exactly one Root.Transform.
 
@@ -12,6 +12,7 @@
 	  idle   breathing (y >= 0) and a slow sway roll, fading out while walking
 	  walk   bob (|sin|), forward lean and side roll; phase advances with distance travelled
 	  hit    additive flinch (pitch back, small push back) after a health drop; repeated hits stay continuous
+	         a melee hit shows the HitImpulse offset instead (`impulse`, degrees; Reacted skips the flinch of that hit)
 	  attack the CreatureCue offset, added on top while the base motion is damped (cue is zero at its borders)
 	  death  health <= 0 latches: base, hit and attack fade out while the body topples over about 1 s
 	         (biped: forward pitch; quad: side roll) and stays down; y never goes below 0
@@ -29,6 +30,7 @@ export type State = {
 	lastHealth: number?,
 	hitEnergy: number,
 	hitValue: number,
+	skipHit: number, -- seconds in which one health drop belongs to a reaction already shown
 	dead: boolean,
 	deathTime: number,
 }
@@ -57,6 +59,7 @@ CreatureMotion.MoveBlendRate = 8
 CreatureMotion.AttackBlendRate = 14
 CreatureMotion.AttackDamping = 0.7
 CreatureMotion.HitFollowRate = 15
+CreatureMotion.ReactionDropSeconds = 0.3 -- how long the health of a reaction may replicate after it
 CreatureMotion.QuadTypes = { Wolf = true, GiantRat = true, WildBoar = true }
 
 local PROFILES: { [string]: Profile } = {
@@ -117,9 +120,18 @@ function CreatureMotion.NewState(seed: number?): State
 		lastHealth = nil,
 		hitEnergy = 0,
 		hitValue = 0,
+		skipHit = 0,
 		dead = false,
 		deathTime = 0,
 	}
+end
+
+-- A hit reaction starts (HitImpulse): the health flinch of the same hit must not show too. Health may arrive first (the
+-- started flinch is cleared) or later (the next drop is skipped). Hits without a reaction, as spells, keep the flinch.
+function CreatureMotion.Reacted(state: State)
+	state.skipHit = if state.hitEnergy > 0 then 0 else CreatureMotion.ReactionDropSeconds
+	state.hitEnergy = 0
+	state.hitValue = 0
 end
 
 function CreatureMotion.Step(
@@ -129,7 +141,8 @@ function CreatureMotion.Step(
 	speed: any,
 	health: any,
 	attackCue: Cue?,
-	out: Cue
+	out: Cue,
+	impulse: { x: number, y: number, z: number }?
 ): Cue
 	local profile = PROFILES[kind] or PROFILES.biped
 	local step = if isFinite(dt) and dt > 0 then math.min(dt :: number, CreatureMotion.MaxDt) else 0
@@ -140,13 +153,19 @@ function CreatureMotion.Step(
 		local h = health :: number
 		local last = state.lastHealth
 		if last ~= nil and h < last and h > 0 then
-			state.hitEnergy = 1
+			if state.skipHit > 0 then
+				state.skipHit = 0
+			else
+				state.hitEnergy = 1
+			end
 		end
 		state.lastHealth = h
 		if h <= 0 then
 			state.dead = true
 		end
 	end
+
+	state.skipHit = math.max(0, state.skipHit - step)
 
 	if state.dead then
 		v = 0
@@ -194,6 +213,11 @@ function CreatureMotion.Step(
 	else
 		out.x = 0
 		out.ry = 0
+	end
+	if impulse then
+		rx += impulse.x
+		out.ry += impulse.y
+		rz += impulse.z
 	end
 
 	-- Death overrides everything: fade the alive pose out while the body topples and stays down.

@@ -1499,6 +1499,8 @@ local function attachFigureWeapon(model, config, position)
 	holder.Parent = model
 end
 
+local campGroupOf: { [Model]: number } = {} -- the camp enemies in the world; entries end with the model
+
 -- post: the camp post of a realm enemy (RealmEnemies.roster); nil = it guards its own spawn point.
 local function makeEnemy(config, position, post)
 	-- No Terrain under the spawn: skip this round (third result) instead of dropping the enemy
@@ -1806,6 +1808,16 @@ local function makeEnemy(config, position, post)
 			end
 			TelemetryHub.enemyKilled(killer, config.Template or config.Name)
 		end
+		-- Before Dead: the client reads both together (taunt of the own character, presentation only).
+		local livingGroups = {}
+		for other, group in campGroupOf do
+			local otherHumanoid = other ~= model and other.Parent and other:FindFirstChildOfClass("Humanoid")
+			if otherHumanoid and otherHumanoid.Health > 0 then
+				table.insert(livingGroups, group)
+			end
+		end
+		local RealmEnemies = require(script.Parent.RealmEnemies)
+		model:SetAttribute("CampCleared", RealmEnemies.campCleared(post, livingGroups))
 		model:SetAttribute("Dead", true)
 		task.delay(3, function()
 			model:Destroy()
@@ -1820,6 +1832,12 @@ local function makeEnemy(config, position, post)
 	if not SurvivorCorePort.adoptEnemy(model, config, post) then
 		model:Destroy()
 		return nil, true
+	end
+	if post then
+		campGroupOf[model] = post.group
+		model.Destroying:Once(function()
+			campGroupOf[model] = nil
+		end)
 	end
 	return model
 end
