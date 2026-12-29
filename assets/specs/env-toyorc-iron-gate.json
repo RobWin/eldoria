@@ -246,6 +246,84 @@
         "module": "body-1",
         "fidelity": "Box",
         "triangles": 12
+      },
+      {
+        "name": "COL footing 1",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 2",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 3",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 4",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 5",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 6",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 7",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 8",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 9",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 10",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 11",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 12",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL footing 13",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
       }
     ],
     "note": "boxes only, single source tools/gen/toy_orc_landscape_layout.py, Roblox data tools/studio/toy_orc_landscape_data.luau; barrier: tops <= 3.8 or >= 15 studs, one box per fence segment"

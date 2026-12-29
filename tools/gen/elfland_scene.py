@@ -4,11 +4,15 @@ except tools/gen/elfland_layout.json (with --write-layout); the scene .blend is 
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
       --python tools/gen/elfland_scene.py -- [--write-layout] [--render hero,ground,top,dusk] [--compare] \
       [--mountains DIR] [--toy DIR] [--out DIR] [--samples N]     (or env ELFLAND_MOUNTAINS, ELFLAND_TOY)
+  ... elfland_scene.py -- --layout tools/gen/elfland_city_baum1.json --render top,oblique,ground,canopy     (tree cities)
 
 The layout (module id, position in studs, yaw in degrees, joints between sockets) is data in tools/gen/elfland_layout.json.
 External pieces (`external: true`) come from other worktrees' exported GLBs given as --mountains (ENV-602 cliff wall,
 ENV-608 waterfall, already in studs) and --toy (env-toy-oak-a, env-toy-spruce-a); without a folder, or when a
 file is missing, they are skipped with a warning.
+--layout renders another layout file (default: the sample). A tree city (it has a `city` key, see elfland_city.py) gets its cameras
+from its bounds and markers, a stepped ground proxy from its planned heights and pads, and stand-ins for huts and forest; its
+pictures are called city-<name>-<view>.png. --write-layout only ever writes the sample.
 """
 from __future__ import annotations
 
@@ -23,6 +27,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import elfland_city as C  # noqa: E402
 import elfland_geo as G  # noqa: E402
 import elfland_kit as K  # noqa: E402
 import elfland_render as R  # noqa: E402
@@ -37,6 +42,7 @@ MOUNT = arg("--mountains", os.environ.get("ELFLAND_MOUNTAINS"))       # folder w
 TOY = arg("--toy", os.environ.get("ELFLAND_TOY"))                     # folder with the exported GLBs of the toy nature kit
 OUT = Path(arg("--out", str(R.OUT_DEFAULT)))
 SAMPLES = int(arg("--samples", "28"))
+SOURCE = Path(arg("--layout", str(LAYOUT)))                         # layout to render
 
 
 def rzm(deg):
@@ -329,6 +335,46 @@ def placeholder_water(spec, loc, yaw):
     o.matrix_world = Matrix.Translation(loc) @ Matrix.Rotation(math.radians(yaw), 4, "Z")
 
 
+def scene_mesh(name, part, kind="body", m=None):
+    o = G._mesh_object("scene-" + name, part, "scene-" + name, kind)
+    o.data.materials.clear()
+    o.data.materials.append(R._mat(kind))
+    if m is not None:
+        o.matrix_world = m
+    return o
+
+
+def ground_proxy(lay):
+    """Scene-only stepped ground of a tree city: one block per 8 stud cell, top at the requested ground (pads flat, 1 stud steps)."""
+    t, part = lay["terrain"], G.Part()
+    c, o, n = t["cellStuds"], t["originStuds"], t["count"]
+    greens = ("#4E9A2E", "#5AAB36", "#468C2A")
+    for j in range(n):
+        for i in range(n):
+            x, y = o + c * i, o + c * j
+            flat = any(math.hypot(x - p["pos"][0], y - p["pos"][1]) <= p["radius"] + 3 for p in lay["pads"])
+            g = C.ground_at(lay, x, y)
+            z = g - 0.04 if flat else math.floor(g)
+            G.box(part, x - c / 2, y - c / 2, z - 14, x + c / 2, y + c / 2, z, greens[(i * 7 + j * 13 + i * j) % 3])
+    scene_mesh("ground", part)
+
+
+def forest_proxy(lay):
+    """Scene-only blocky stand-ins for the forest trees of the vegetation kit (not part of any module)."""
+    part = G.Part()
+    for f in lay["forest"]:
+        (x, y, z), h = f["pos"], f["heightStuds"]
+        G.box(part, x - 1.6, y - 1.6, z - 3, x + 1.6, y + 1.6, z + h * 0.5, "#7A4A28")
+        if f["kind"] == "spruce":
+            for k in range(5):
+                w = 9.0 - 1.7 * k
+                G.box(part, x - w, y - w, z + h * (0.2 + 0.16 * k), x + w, y + w, z + h * (0.33 + 0.16 * k), ("#2C7A2C", "#37902F")[k % 2])
+        else:
+            for dx, dy, dz, w, col in ((0, 0, 0.42, 8.5, "#4FA52C"), (4, 3, 0.55, 6.0, "#6AB835"), (-4, -2, 0.6, 5.5, "#58B52A"), (0, 0, 0.72, 5.5, "#74CC38")):
+                G.box(part, x + dx - w, y + dy - w, z + h * dz, x + dx + w, y + dy + w, z + h * (dz + 0.26), col)
+    scene_mesh("forest", part)
+
+
 def build_scene(lay, dusk=False):
     sc = R.reset(SAMPLES)
     sc.view_settings.view_transform = R.TONE
@@ -340,7 +386,14 @@ def build_scene(lay, dusk=False):
         R.world(sc, (0.50, 0.74, 1.0), 1.15)
         R.sun(sc, 5.0, (math.radians(42), 0, math.radians(-32)), (1.0, 0.93, 0.78))
         R.sun(sc, 1.3, (math.radians(78), 0, math.radians(14)), (1.0, 0.96, 0.9), shadow=False)      # soft fill below the canopy
-    R.floor(sc, 3000, (0.07, 0.24, 0.04), -0.05)
+    if "terrain" in lay:
+        ground_proxy(lay)
+        forest_proxy(lay)
+        R.floor(sc, 3000, (0.07, 0.24, 0.04), min(map(min, lay["terrain"]["plannedZ"])) - 6)
+    else:
+        R.floor(sc, 3000, (0.07, 0.24, 0.04), -0.05)
+    for h in lay.get("huts", []):
+        hut(sc, h["pos"], h["yaw"])
     sp = specs()
     for it in lay["items"]:
         if it["id"] == "scene-placeholder-hut":
@@ -365,7 +418,35 @@ def build_scene(lay, dusk=False):
     return sc
 
 
+def city_views(lay, which):
+    """Cameras of a tree city: top from zone and bounds, oblique from the bounds, two views at player height (5 studs above ground or deck)."""
+    lo, hi = lay["bounds"]["min"], lay["bounds"]["max"]
+    cx, cy, half = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, max(hi[0] - lo[0], hi[1] - lo[1]) / 2
+    lv = lay["levels"]
+    eye = lay["playerViews"]
+    for v in which:
+        sc = build_scene(lay, v == "dusk")
+        cut = v in ("top", "plan")
+        if v == "plan":                                       # canopy hidden, so the platforms can be read
+            for o in list(sc.objects):
+                if not o.hide_render and any(k in o.name for k in ("crown", "limb-b", "tree-fork")):
+                    o.hide_render = True
+        if cut:
+            R.camera(sc, (0, 0, hi[2] + 400), (0, 0, 0), ortho=1.06 * max(lay["zone"]["w"], lay["zone"]["d"], hi[0] * 2, hi[1] * 2, -lo[0] * 2, -lo[1] * 2))
+            sc.camera.rotation_euler = (0, 0, 0)
+        elif v == "oblique":
+            R.camera(sc, (cx + 0.55 * half, cy - 2.5 * half, lv[-1] + 1.15 * half), (cx, cy, lv[-1] - 10), lens=34)
+        else:
+            e = eye["ground" if v == "dusk" else v]
+            R.camera(sc, e["eye"], e["target"], lens=22)
+        w, h = (1400, 1400) if cut else (1600, 900)
+        R.render(sc, OUT / f"city-{lay['city']}-{v}.png", w, h)
+        print("view", lay["city"], v)
+
+
 def views(lay, which):
+    if "city" in lay:
+        return city_views(lay, which)
     cams = {"hero": ((-12, -240, 76), (0, 40, 52), 27), "ground": ((-1, -89, 8), (-1, 0, 31), 21), "top": ((0, 60, 560), (0, 60, 0), 30), "dusk": ((-1, -89, 8), (-1, 0, 31), 21)}
     for v in which:
         sc = build_scene(lay, v == "dusk")
@@ -395,7 +476,7 @@ if __name__ == "__main__":
         print("layout written:", len(lay["items"]), "items,", len(lay["joints"]), "joints,", len(lay["external"]), "external")
     if "--render" in argv or "--compare" in argv:
         OUT.mkdir(parents=True, exist_ok=True)
-        lay = json.loads(LAYOUT.read_text(encoding="utf-8"))
+        lay = json.loads(SOURCE.read_text(encoding="utf-8"))
         if "--render" in argv:
             views(lay, arg("--render").split(","))
         if "--compare" in argv:

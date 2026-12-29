@@ -85,6 +85,11 @@ function GroundDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 	local h = ember.helpers
 	local e, seq, range, vec = h.e, h.seq, h.range, h.vec
 	local core, glow, deep = pal.core, pal.glow, pal.deep
+	-- Own (shared) textures need an explicit rotation and a brightness; flipbooks play once over the particle's life.
+	local ZERO = range(0, 0)
+	local ANY = range(0, 360)
+	local SPARK_ROT = range(ember.SPARK_ROTATION, ember.SPARK_ROTATION)
+	local BOOK = { layout = "Grid4x4", mode = "OneShot", framerate = range(1, 1) }
 	if kind == "shard" then
 		local emitters = {
 			{
@@ -112,13 +117,15 @@ function GroundDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				phase = "cast",
 				host = "gather",
 				spec = e({
-					texture = "glow",
+					texture = "spell_glow",
 					rate = 8,
 					lifetime = range(0.3, 0.4),
 					size0 = 1.2,
 					size1 = 3.4,
 					color0 = glow,
 					color1 = ICE_PALE,
+					rotation = ZERO,
+					brightness = 1.4,
 					sizeKeys = seq(0, 1.2, 1, 3.4),
 					transparencyKeys = seq(0, 0.6, 0.5, 0.45, 1, 1),
 				}),
@@ -144,17 +151,20 @@ function GroundDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				phase = "release",
 				host = "gather",
 				spec = e({
-					texture = "embers",
+					texture = "spell_shard",
 					burst = 10,
 					lifetime = range(0.3, 0.5),
 					speed = range(8, 16),
 					spread = 180,
-					size0 = 0.5,
-					size1 = 0.06,
+					size0 = 0.9,
+					size1 = 0.12,
 					transparency0 = 0,
 					color0 = ICE_PALE,
 					color1 = ICE,
 					drag = 1.2,
+					rotation = ANY,
+					rotSpeed = range(-240, 240),
+					brightness = 1.3,
 				}),
 			},
 			-- The cloud: a slow vortex, soft grey-blue mass and a drizzle of frost motes (all wide, low and soft).
@@ -249,18 +259,21 @@ function GroundDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				phase = "field",
 				host = "field",
 				spec = e({
-					texture = "sparkle",
+					texture = "spell_star",
 					rate = 8,
 					lifetime = range(0.9, 1.3),
 					speed = range(0.5, 2.5),
 					spread = 60,
-					size0 = 0.35,
-					size1 = 0.05,
+					size0 = 0.8,
+					size1 = 0.1,
 					transparency0 = 0,
 					color0 = WHITE,
 					color1 = ICE,
 					accel = vec(0, 1.5, 0),
 					drag = 1,
+					rotation = ANY,
+					rotSpeed = range(-90, 90),
+					brightness = 1.6,
 				}),
 			},
 			-- One set per landing shard (moved to the landing point before every burst).
@@ -285,20 +298,67 @@ function GroundDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				phase = "impact",
 				host = "impact",
 				spec = e({
-					texture = "embers",
-					burst = 7,
+					texture = "spell_spark",
+					burst = 5,
 					lifetime = range(0.35, 0.6),
 					speed = range(10, 22),
 					spread = 70,
-					size0 = 0.6,
-					size1 = 0.08,
+					size0 = 1.4,
+					size1 = 0.3,
 					transparency0 = 0,
 					color0 = ICE_PALE,
 					color1 = ICE_DEEP,
 					accel = vec(0, -30, 0),
 					drag = 0.5,
 					orientation = "VelocityParallel",
-					squash = -1,
+					rotation = SPARK_ROT,
+					brightness = 1.8,
+				}),
+			},
+			{
+				-- Frost crystals flowering at the landing point (flipbook, one per landing).
+				name = "ShardBook",
+				phase = "impact",
+				host = "impact",
+				spec = e({
+					texture = "spell_frost_flipbook",
+					burst = 1,
+					lifetime = range(0.55, 0.75),
+					speed = range(0, 0.6),
+					size0 = 3.5,
+					size1 = 7,
+					transparency0 = 0.05,
+					color0 = WHITE,
+					color1 = ICE,
+					rotation = range(-15, 15),
+					brightness = 1.3,
+					flipbook = BOOK,
+					sizeKeys = seq(0, 3, 0.4, 6.5, 1, 7),
+					transparencyKeys = seq(0, 0.1, 0.6, 0.15, 1, 1),
+					zOffset = 0.5,
+				}),
+			},
+			{
+				-- Splinters of ice thrown out of the landing point.
+				name = "ShardSplinters",
+				phase = "impact",
+				host = "impact",
+				spec = e({
+					texture = "spell_shard",
+					burst = 4,
+					lifetime = range(0.4, 0.6),
+					speed = range(8, 18),
+					spread = 80,
+					size0 = 0.9,
+					size1 = 0.2,
+					transparency0 = 0,
+					color0 = ICE_PALE,
+					color1 = ICE,
+					accel = vec(0, -30, 0),
+					drag = 0.6,
+					rotation = ANY,
+					rotSpeed = range(-300, 300),
+					brightness = 1.3,
 				}),
 			},
 			{
@@ -307,7 +367,7 @@ function GroundDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				host = "impact",
 				spec = e({
 					texture = "sparkle",
-					burst = 3,
+					burst = 2,
 					lifetime = range(0.5, 0.8),
 					speed = range(2, 7),
 					spread = 180,
@@ -326,7 +386,7 @@ function GroundDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				host = "impact",
 				spec = e({
 					texture = "boom",
-					burst = 2,
+					burst = 1,
 					lifetime = range(0.6, 0.9),
 					speed = range(0.5, 2),
 					spread = 40,
@@ -424,13 +484,15 @@ function GroundDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 			phase = "cast",
 			host = "gather",
 			spec = e({
-				texture = "glow",
+				texture = "spell_glow",
 				rate = 8,
 				lifetime = range(0.3, 0.4),
 				size0 = 1.2,
 				size1 = 3.4,
 				color0 = glow,
 				color1 = LEAF,
+				rotation = ZERO,
+				brightness = 1.4,
 				sizeKeys = seq(0, 1.2, 1, 3.4),
 				transparencyKeys = seq(0, 0.6, 0.5, 0.45, 1, 1),
 			}),
@@ -456,17 +518,20 @@ function GroundDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 			phase = "release",
 			host = "gather",
 			spec = e({
-				texture = "embers",
+				texture = "spell_leaf",
 				burst = 10,
 				lifetime = range(0.3, 0.5),
 				speed = range(8, 16),
 				spread = 180,
-				size0 = 0.5,
-				size1 = 0.08,
+				size0 = 0.9,
+				size1 = 0.15,
 				transparency0 = 0,
 				color0 = LEAF,
 				color1 = LEAF_DARK,
 				drag = 1.2,
+				rotation = ANY,
+				rotSpeed = range(-200, 200),
+				brightness = 1.1,
 			}),
 		},
 		-- Ground: drifting spores, a low green haze and glowing motes while the thicket stands.
@@ -553,19 +618,21 @@ function GroundDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 			phase = "erupt",
 			host = "center",
 			spec = e({
-				texture = "embers",
+				texture = "spell_leaf",
 				burst = 14,
 				lifetime = range(0.6, 1),
 				speed = range(8, 18),
 				spread = 60,
-				size0 = 0.6,
-				size1 = 0.1,
+				size0 = 1.1,
+				size1 = 0.2,
 				transparency0 = 0,
 				color0 = LEAF,
 				color1 = LEAF_DARK,
 				accel = vec(0, -14, 0),
 				drag = 0.8,
 				rotSpeed = range(-180, 180),
+				rotation = ANY,
+				brightness = 1.1,
 			}),
 		},
 		-- One set per vine, moved to the vine's foot before every burst.
@@ -620,13 +687,13 @@ function GroundDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 			phase = "vine",
 			host = "vine",
 			spec = e({
-				texture = "embers",
-				burst = 4,
+				texture = "spell_leaf",
+				burst = 3,
 				lifetime = range(0.6, 1),
 				speed = range(4, 9),
 				spread = 80,
-				size0 = 0.75,
-				size1 = 0.15,
+				size0 = 1.2,
+				size1 = 0.25,
 				transparency0 = 0,
 				color0 = LEAF,
 				color1 = LEAF_DARK,
@@ -634,6 +701,33 @@ function GroundDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				accel = vec(0, -9, 0),
 				drag = 1,
 				rotSpeed = range(-200, 200),
+				rotation = ANY,
+				brightness = 1.1,
+			}),
+		},
+		{
+			-- Tendrils curling up out of the soil at every foot.
+			name = "VineCurl",
+			phase = "vine",
+			host = "vine",
+			spec = e({
+				texture = "spell_vine",
+				burst = 2,
+				lifetime = range(0.7, 1),
+				speed = range(1, 3),
+				spread = 25,
+				size0 = 1.8,
+				size1 = 4.2,
+				transparency0 = 0.1,
+				color0 = LEAF,
+				color1 = LEAF_DARK,
+				lightEmission = 0.3,
+				rotation = range(-30, 30),
+				brightness = 1.1,
+				sizeKeys = seq(0, 1.8, 0.5, 4, 1, 4.2),
+				transparencyKeys = seq(0, 0.1, 0.6, 0.2, 1, 1),
+				accel = vec(0, 2, 0),
+				drag = 1,
 			}),
 		},
 		-- Retreat: every vine crumbles into soil and dry leaf bits.
@@ -726,6 +820,93 @@ function GroundDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 	}
 end
 
+-- Ground rune circles (flat textured Beam discs: glowing lines only, they stay where the cast began and fade out). `target`
+-- lies at the area (diameter = 2 x radius x reach), `caster` under the staff tip (small, only during the charge).
+-- `texture` is a key of SpellTextureDefs.textures.
+GroundDefs.rune = {
+	shard = {
+		texture = "spell_rune_frost",
+		reach = 1.15,
+		spin = 0.3,
+		color0 = WHITE,
+		color1 = ICE,
+		transparency = 0.1,
+		casterDiameter = 5.5,
+		casterSpin = -0.8,
+		casterFade = 0.4, -- seconds after the release
+	},
+	thorn = {
+		texture = "spell_rune_nature",
+		reach = 1.15,
+		spin = -0.25,
+		color0 = SPORE,
+		color1 = LEAF,
+		transparency = 0.1,
+		casterDiameter = 4.5,
+		casterSpin = 0.7,
+		casterFade = 0.4,
+	},
+}
+
+-- The tapered thread of light from the staff tip (charge): shape of SpellFxKit.placeTaper plus widths (x width).
+GroundDefs.thread = {
+	shape = { midFrac = 0.3, tipExtend = 0.4, flickerWidth = 0.12, flickerAlpha = 0.1 },
+	width = 0.55,
+	shellMult = 2.2,
+	coreMult = 0.8,
+	fade = 0.3, -- seconds after the release
+}
+
+-- The vines rise during this fraction of the first phase length, counted from the release (the stagger window).
+GroundDefs.RISE_FRACTION = 0.9
+
+-- Charge progress 0..1 over the first phase (the cast pose hits at `releaseAt` = phases[1].seconds).
+function GroundDefs.chargeProgress(age: number, releaseAt: number): number
+	if releaseAt <= 0 then
+		return 1
+	end
+	return math.clamp(age / releaseAt, 0, 1)
+end
+
+-- Rise progress 0..1 of the thorn vines: nothing before the release, `window` seconds after it.
+function GroundDefs.riseProgress(age: number, releaseAt: number, window: number): number
+	if window <= 0 then
+		return if age >= releaseAt then 1 else 0
+	end
+	return math.clamp((age - releaseAt) / window, 0, 1)
+end
+
+-- Half the diameter of the target rune disc for a cast radius (never below 1 stud).
+function GroundDefs.runeHalf(kind: string, radius: number): number
+	return math.max(1, GroundDefs.rune[kind].reach * radius)
+end
+
+-- Transparency of the target rune: faint at the start of the charge, `base` at the release, gone with `gone` (0..1).
+function GroundDefs.runeTransparency(base: number, charge: number, gone: number): number
+	local shown = 0.95 + (base - 0.95) * math.clamp(charge, 0, 1)
+	return shown + (1 - shown) * math.clamp(gone, 0, 1)
+end
+
+-- Transparency of the small caster rune: like the target rune while charging, then it fades `fade` seconds after the
+-- release (`since` = seconds since the release, nil before it).
+function GroundDefs.casterTransparency(base: number, charge: number, since: number?, fade: number): number
+	local shown = 0.95 + (base - 0.95) * math.clamp(charge, 0, 1)
+	if since == nil then
+		return shown
+	end
+	local k = if fade <= 0 then 1 else math.clamp(since / fade, 0, 1)
+	return shown + (1 - shown) * k
+end
+
+-- The world position of a ground circle: the cast's x/z on the ground height (`groundY` when the caller gave one, else the
+-- point's own height).
+function GroundDefs.groundHeightFor(pointY: number, groundY: number?): number
+	if groundY ~= nil and groundY == groundY and math.abs(groundY) < math.huge then
+		return groundY
+	end
+	return pointY
+end
+
 local function finite(value: any): boolean
 	return type(value) == "number" and value == value and value > -math.huge and value < math.huge
 end
@@ -782,11 +963,29 @@ function GroundDefs.timelineEnd(kind: string): number
 end
 
 -- Returns a list of problems (empty when valid). `ember` = SpellEmberDefs; `count`/`window` as in worstBudget.
-function GroundDefs.validate(kind: string, spec: any, ember: any, count: number, window: number): { string }
+function GroundDefs.validate(
+	kind: string,
+	spec: any,
+	ember: any,
+	count: number,
+	window: number,
+	shared: { [string]: string }?,
+	sharedFlipbooks: { [string]: boolean }?
+): { string }
 	local problems: { string } = {}
+	if shared ~= nil then
+		ember.sharedProblems(shared, sharedFlipbooks or {}, problems)
+	end
 	local limits = GroundDefs.limits[kind]
 	if limits == nil then
 		return { "unknown kind" }
+	end
+	local rune = GroundDefs.rune[kind]
+	if shared ~= nil and shared[rune.texture] == nil then
+		table.insert(problems, "rune texture is not a shared texture")
+	end
+	if not finite(rune.reach) or rune.reach <= 0 or rune.reach > 2 or not finite(rune.casterDiameter) then
+		table.insert(problems, "rune numbers are invalid")
 	end
 	local lightCount = 0
 	for name, light in pairs(spec.lights) do
@@ -806,9 +1005,19 @@ function GroundDefs.validate(kind: string, spec: any, ember: any, count: number,
 		table.insert(problems, "more lights than the cap")
 	end
 	for _, item in ipairs(spec.emitters) do
-		ember.emitterProblems(item, GroundDefs.PHASES[kind], GroundDefs.HOSTS[kind], limits, problems)
+		ember.emitterProblems(
+			item,
+			GroundDefs.PHASES[kind],
+			GroundDefs.HOSTS[kind],
+			limits,
+			problems,
+			nil,
+			shared,
+			sharedFlipbooks
+		)
 		if
 			item.spec.texture ~= nil
+			and not (shared ~= nil and shared[item.spec.texture] ~= nil)
 			and not table.find(ember.ENGINE_TEXTURES, ember.textures[item.spec.texture])
 		then
 			if ember.textures[item.spec.texture] ~= ember.LEGACY_TEXTURE then

@@ -4,7 +4,7 @@ type: "building-block"
 title: "Race application"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-28"
+updated: "2026-12-29"
 sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
 related: []
 tags: ["building-block","character","current-architecture"]
@@ -30,6 +30,8 @@ Elf, Dwarf and Orc players wear a ready-made figure on their own R15 character: 
 The modular Dwarf kit (uploaded asset 74918127671778, src/server/KitManifest.luau) is no longer loaded; a look that arrives with its options or with an old figure preset falls back to the default figure.
 
 Human players wear a modular kit per body: src/server/KitRules.luau picks meshes and colours, FigureLibrary builds the private mesh library (all meshes or none) and CharacterKitWear wears it (uploaded assets 92413348831447 man and 71970169358468 woman; src/server/KitManifestHumanM.luau and KitManifestHumanF.luau; EldoriaFigure = kit_human_m or kit_human_f) and choose body, skin, face, hairstyle, hair colour and, as a man, beard. FigureLibrary.RACE_KITS maps race and body to the kit; LookData.kitChoice replaces a choice of the other body with the default. The kit is worn in underwear: clothes from worn items are not mapped yet. While the kit of the chosen body is not loaded the earlier human look applies. UNVERIFIED in Studio beyond loading the assets.
+
+After a figure is worn, src/server/MouthLibrary.luau replaces the head mesh that holds the mouth by the same mesh without it and adds exchangeable mouths (src/server/MouthManifest.luau); [[BB-074-client-audio]] shows one of them while the character speaks. Uploaded packs: the Robelior man, elf man, dwarf and orc; other figures keep their fixed mouth.
 
 ## Interfaces
 

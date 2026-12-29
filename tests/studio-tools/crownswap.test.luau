@@ -450,7 +450,8 @@ running = true
 check("nothing in a playtest", says(swap.apply(NAME), "playtest") and says(swap.restore(NAME), "playtest"))
 running = false
 
--- The ids of the tool are the ids of the catalogue, and every module of the data is known.
+-- The ids of the tool are the ids of the catalogue, and every module placed by a house of the tool is one of them
+-- (the kit has more modules: the L-house is not a swap target).
 local catalogue, wrongId, modules = fs.readFile("assets/catalog/roblox-model-ids-crown.md"), nil, 0
 for asset, entry in swap.assets do
 	modules += 1
@@ -461,8 +462,11 @@ for asset, entry in swap.assets do
 	end
 end
 check("asset ids match the catalogue", wrongId == nil and modules == 11, wrongId)
-for name, entry in data.modules do
-	check("module " .. name, swap.assets[entry.asset] ~= nil)
+for _, kind in { "hut", "smithy", "barn_small", "barn" } do
+	for _, placement in data.houses[kind].placements do
+		local name = placement.module
+		check(kind .. " module " .. name, swap.assets[data.modules[name].asset] ~= nil)
+	end
 end
 
 -- ---------------------------------------------------------------------------------------------- report

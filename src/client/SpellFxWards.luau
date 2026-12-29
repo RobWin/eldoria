@@ -1,24 +1,28 @@
 --!strict
 -- The prism_ward, bark_mantle, rime_ring and leaf_wall rigs (client presentation only, VISUAL ONLY). Data is in
--- SpellWardDefs (emitters, caps, timelines, layers), the shared emitter/rate/screen/impact helpers in SpellFxKit, the one
--- registry/folder/Heartbeat in SpellFxCore and the shared shake and colour pulse in ScreenFx. The prepare entry points stay in
--- SpellFxSpells (which passes the rig the Build and `d`, see below). This module owns no connection and no folder; every
--- instance it creates is registered in the entry, so every cleanup path destroys it. Nothing runs on require.
+-- SpellWardDefs (emitters, caps, timelines, layers, runes), the shared emitter/rate/screen/impact/disc/taper helpers in
+-- SpellFxKit, the one registry/folder/Heartbeat in SpellFxCore and the shared shake and colour pulse in ScreenFx. The prepare
+-- entry points stay in SpellFxSpells (which passes the rig the Build and `d`, see below). This module owns no connection and
+-- no folder; every instance it creates is registered in the entry, so every cleanup path destroys it. Nothing runs on require.
 --
--- d = { position, where? () -> Vector3 (followed centre, also moves entry.position), radius, tip? (Vector3),
+-- d = { position, groundY?, where? () -> Vector3 (followed centre, also moves entry.position), radius, tip? (Vector3),
 --       tipCurrent? () -> Vector3? }. `tip` is the optional caster tip (context field `from`: Tool, CFrame or Vector3).
 --
--- Every ward: cast build-up (sparks sucked in at the tip, or at the ward when there is no tip; with a tip also a swelling
--- core and a thread of light to the ward) -> ONE formation moment (flash, shock, bursts, soft shells and a flat ring, ONE
--- gentle colour pulse; rime_ring also ONE shake) -> sustained layers -> a shatter or fade ending.
---   prism  : hexagonal panes with glowing rims orbit the target, two tilted rings, orbiting motes, a faint breathing veil
---            (never opaque); hit() answers with a flash of the panes, a ripple ring and sparks at the struck point.
---   bark   : bark plates with sap, orbiting leaf flecks and fireflies, a leaf ring, a faint green veil; hit() jolts the plates
---            and throws leaves and chips. Both shields follow their target (hosts, lights, motes).
---   rime   : frost disc, rotating rings and a travelling pulse, spikes with glowing cores and side shards rising one after
---            another with a burst at every base, chasing glints; fixed at its ground point.
---   leaf   : swirling wall of leaves and flecks, stems at the rim, fireflies, a faint veil and a rising pulse ring.
--- Reduced motion: no shake, no pulse, no flash sprites or flash orbs, fewer motes, slower orbits.
+-- Phases of every ward: CHARGE (the whole first catalogue phase: sparks sucked in at the tip, a swelling core, a thread of
+-- light to the ward, a small rune at the tip, the ground rune circle fading in and growing) -> RELEASE exactly at the end
+-- of that phase (flash, formation burst, ONE gentle colour pulse; rime_ring also ONE shake; an edge ring runs out over the
+-- ground) -> HOLD / IMPACT (sustained layers, hit reactions) -> AFTERGLOW (the last phase: break or fade, rune fades, residue).
+-- The ground rune circle is a flat textured Beam disc (glowing lines only) on the groundY of the caster (without it: under
+-- the anchor); it stays where the cast began and only the followed shields carry it along after the release.
+--   prism  : faceted translucent panes with glowing rims and a star glint each orbit the target, two tilted rings, motes, a
+--            faint breathing veil; hit() answers with a flash of the panes, a ripple ring, a kick of the rune edge and sparks.
+--   bark   : bark plates with a bark-chip texture and sap, orbiting leaf discs and fireflies, a leaf ring, a faint green
+--            veil; hit() jolts the plates and throws leaves and chips. Both shields follow their target.
+--   rime   : frost rune and an expanding ring, ice spikes with tapered glowing cores and side shards rising one after
+--            another with a frost flipbook burst at every base, chasing glints; fixed at its ground point.
+--   leaf   : a dense swirling wall of textured leaf discs, tapered vines at the rim, fireflies, a faint veil and a rising
+--            pulse ring.
+-- Reduced motion: no shake, no pulse, no flash sprites or flash orbs, fewer motes, slower orbits, steady glints.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -43,7 +47,6 @@ local SpellFxWards = {}
 
 local TINY = V3(0.2, 0.2, 0.2)
 local GROUND_LIFT = Core.RING_LIFT
-local FLAT = CFrame.Angles(0, 0, PI / 2) -- a cylinder lies with its axis up
 
 -- Shared helpers ------------------------------------------------------------------------------------------------------------
 
@@ -57,14 +60,18 @@ local function position(value: Vector3?, current: (() -> Vector3?)?): Vector3?
 	return value
 end
 
--- Progress of a ward: build-up 0..1 before the formation, q 0..1 linear after it, gone 0..1 in the last phase.
-local function stages(b: Kit.Build, fa: number, phase: string, u: number): (number, number, number, number)
-	local first, last = b.spans[1].name, b.spans[#b.spans].name
-	local p = if phase == first then u else 1
-	local build = math.min(1, p / fa)
-	local q = math.clamp((p - fa) / (1 - fa), 0, 1)
-	local gone = if phase == last then Layout.smooth(u) else 0
-	return build, q, gone, p
+-- Progress of a ward (WardDefs.progress): build 0..1 over the charge, q 0..1 over the growth after the release, gone 0..1 in
+-- the last phase.
+local function stages(
+	b: Kit.Build,
+	phase: string,
+	u: number,
+	since: number?,
+	growTime: number
+): (number, number, number)
+	local build, q = WardDefs.progress(phase == b.spans[1].name, u, since, growTime)
+	local gone = if phase == b.spans[#b.spans].name then Layout.smooth(u) else 0
+	return build, q, gone
 end
 
 -- ONE gentle colour pulse (none under reduced motion); rime_ring adds its ONE shake through the Kit.
@@ -112,10 +119,85 @@ local function formationImpact(
 	return Kit.newImpact(b, WardDefs.timeline[kind], at, pulseSpec, name)
 end
 
+-- Beam discs are not parts: they ignore the entry's visibility, so a hidden entry gets transparency 1.
+local function shown(entry: Core.Entry, transparency: number): number
+	return if entry.visible then transparency else 1
+end
+
+-- The ground rune circle: a textured Beam disc (glowing lines) plus an edge ring disc that runs out at the release and
+-- kicks at a hit. The circle stays where the cast began (latched); `follow` carries it along after the release.
+type GroundRune = {
+	place: (
+		centre: Vector3,
+		follow: boolean,
+		radius: number,
+		age: number,
+		size: number,
+		alpha: number,
+		q: number?,
+		kick: number,
+		gone: number
+	) -> (),
+	hide: () -> (),
+}
+
+local function newGroundRune(
+	b: Kit.Build,
+	name: string,
+	spec: any,
+	sprites: { [string]: string },
+	groundY: number
+): GroundRune
+	local entry = b.entry
+	local host = Core.addPart(entry, name, CFrame.new(), TINY)
+	local circle = Kit.addDisc(entry, host, name .. "Circle", sprites[spec.texture], spec)
+	local edge = Kit.addDisc(
+		entry,
+		host,
+		name .. "Edge",
+		sprites.spell_ring,
+		{ color0 = spec.color1, color1 = spec.color0 }
+	)
+	local latched = Kit.newLatch()
+	Kit.discAlpha(circle, 1)
+	Kit.discAlpha(edge, 1)
+	return {
+		place = function(centre, follow, radius, age, size, alpha, q, kick, gone)
+			local at = if follow then centre else Kit.latch(latched, centre)
+			host.CFrame = Kit.groundFrame(at, groundY, 0)
+			local full = radius * spec.scale * 0.5
+			Kit.poseFlat(circle, math.max(0.05, full * size), age * spec.spin * b.motion, 0.02)
+			Kit.discAlpha(circle, shown(entry, alpha))
+			local edgeHalf, edgeAlpha = full, 1
+			if q ~= nil and q < 1 then
+				edgeHalf = full * (0.4 + 0.65 * q)
+				edgeAlpha = Core.lerp(0.25, 1, q ^ 0.6)
+			elseif kick > 0 then
+				edgeHalf = full * size * (1 + 0.2 * (1 - kick))
+				edgeAlpha = Core.lerp(1, 0.3, kick)
+			end
+			Kit.poseFlat(edge, math.max(0.05, edgeHalf), 0, 0.03)
+			Kit.discAlpha(edge, shown(entry, edgeAlpha * (1 - gone) + gone))
+		end,
+		hide = function()
+			Kit.discAlpha(circle, 1)
+			Kit.discAlpha(edge, 1)
+		end,
+	}
+end
+
 type Cast = (now: number, buildU: number, centre: Vector3) -> ()
 
--- The build-up at the tip (sparks sucked in, a swelling core and a thread of light to the ward), released once.
-local function newCast(b: Kit.Build, d: any, spec: any, groups: Kit.Groups, gather: Part): Cast
+-- The build-up at the tip (sparks sucked in, a swelling core, a small rune and a thread of light to the ward), released once
+-- when the charge phase ends.
+local function newCast(
+	b: Kit.Build,
+	d: any,
+	spec: any,
+	groups: Kit.Groups,
+	gather: Part,
+	sprites: { [string]: string }
+): Cast
 	local entry = b.entry
 	local tip: Vector3? = d.tip
 	local cast = groups.rate.cast or {}
@@ -123,14 +205,18 @@ local function newCast(b: Kit.Build, d: any, spec: any, groups: Kit.Groups, gath
 	local thread: Core.BeamLine? = if tip ~= nil
 		then Core.addBeamLine(entry, "CastThread", gather, 0.01, spec.shells.flash, spec.shells.inner, 0.35)
 		else nil
+	local tipSpec = spec.runes.tip
+	local tipRune: Kit.Disc? = if tip ~= nil
+		then Kit.addDisc(entry, gather, "TipRune", sprites[tipSpec.texture], tipSpec)
+		else nil
 	local releasedAt: number? = nil
 	return function(now: number, buildU: number, centre: Vector3)
 		local at = centre
 		if tip ~= nil then
 			at = position(tip, d.tipCurrent) or tip
 		end
-		gather.CFrame = CFrame.new(at)
-		local flash, line = swell, thread
+		gather.CFrame = if (centre - at).Magnitude > 0.05 then CFrame.lookAt(at, centre) else CFrame.new(at)
+		local flash, line, rune = swell, thread, tipRune
 		if buildU < 1 then
 			Kit.setRate(cast, 0.35 + 0.65 * buildU)
 			if flash ~= nil then
@@ -147,12 +233,24 @@ local function newCast(b: Kit.Build, d: any, spec: any, groups: Kit.Groups, gath
 				line.to.WorldPosition = at:Lerp(centre, Layout.easeOut(buildU))
 				line.beam.Width0, line.beam.Width1 = 0.4 * buildU, 0.1
 			end
+			if rune ~= nil then
+				Kit.poseFacing(
+					rune,
+					tipSpec.diameter * 0.5 * math.max(0.05, Layout.easeOut(buildU)),
+					now * tipSpec.spin * b.motion,
+					tipSpec.offset
+				)
+				Kit.discAlpha(rune, shown(entry, Core.lerp(1, tipSpec.transparency, math.min(1, buildU * 3))))
+			end
 		elseif releasedAt == nil then
 			releasedAt = now
 			Kit.setRate(cast, 0)
 			Kit.emitLate(b, groups.late.release, 1, WardDefs.FLASHES)
 			if flash ~= nil then
 				flash.Transparency = 1
+			end
+			if rune ~= nil then
+				Kit.discAlpha(rune, 1)
 			end
 		end
 		if line ~= nil and releasedAt ~= nil then
@@ -163,17 +261,34 @@ local function newCast(b: Kit.Build, d: any, spec: any, groups: Kit.Groups, gath
 	end
 end
 
-local function addDisc(entry: Core.Entry, name: string, color: any): Part
-	return Core.addSolid(entry, name, CYLINDER, NEON, color, CFrame.new(), TINY)
-end
-
-local function placeDisc(entry: Core.Entry, part: Part, at: Vector3, diameter: number, transparency: number)
-	local size = math.max(0.1, diameter)
-	Core.placeSolid(entry, part, CFrame.new(at) * FLAT, V3(0.08, size, size), transparency)
-end
-
 local function ringSpec(c0: any, c1: any): any
 	return { color0 = c0, color1 = c1, transparency = 0 }
+end
+
+-- A hidden block that carries a textured flat disc (a leaf or a petal): placed by a frame, shown by the disc.
+local function addLeafDisc(
+	entry: Core.Entry,
+	name: string,
+	textureId: string,
+	c0: any,
+	c1: any
+): (Part, Kit.Disc)
+	local host = Core.addSolid(entry, name, BLOCK, Enum.Material.SmoothPlastic, c0, CFrame.new(), TINY)
+	local disc = Kit.addDisc(entry, host, name .. "Tex", textureId, { color0 = c0, color1 = c1 })
+	return host, disc
+end
+
+local function placeLeafDisc(
+	entry: Core.Entry,
+	host: Part,
+	disc: Kit.Disc,
+	frame: CFrame,
+	half: number,
+	transparency: number
+)
+	Core.placeSolid(entry, host, frame, TINY, 1)
+	Kit.poseFlat(disc, math.max(0.05, half), 0, 0)
+	Kit.discAlpha(disc, shown(entry, transparency))
 end
 
 -- A reaction of the shield at a struck point: the hit host moves there and the bursts of the hit emitters fire, at most
@@ -212,7 +327,9 @@ function SpellFxWards.prism(b: Kit.Build, d: any)
 	local radius: number = d.radius
 	local cs = spec.colours
 	local where: () -> Vector3 = d.where
-	local fa = WardDefs.formAt.prism
+	local growTime = WardDefs.grow.prism
+	local sprites = Kit.spriteMap(EmberDefs.textures)
+	local groundY = WardDefs.groundLevel(d.groundY, d.position.Y, WardDefs.groundDrop.prism)
 	local key = entry
 	Core.addCleanup(entry, function()
 		ScreenFx.cancel(key)
@@ -228,23 +345,33 @@ function SpellFxWards.prism(b: Kit.Build, d: any)
 		b,
 		spec.emitters,
 		{ gather = gather, body = body, hit = hitHost },
-		EmberDefs.textures,
+		sprites,
 		WardDefs.RATE_PHASES
 	)
 	local auraRate, residueRate = groups.rate.aura or {}, groups.rate.residue or {}
 	local light = Kit.controlLight(b, body, spec.lights.body, 1)
-	local cast = newCast(b, d, spec, groups, gather)
+	local cast = newCast(b, d, spec, groups, gather, sprites)
 	local hits = newHits(b, groups, hitHost, WardDefs.hit.prism.minInterval)
 	local impact = formationImpact(b, "prism", spec, start, radius, radius / 3, "Ward")
+	local rune = newGroundRune(b, "WardRune", spec.runes.ground, sprites, groundY)
 
-	-- Layers: panes with rims, a faint veil, two tilted rings, a ripple, orbiting motes -----------------------------------
+	-- Layers: translucent panes with rims and a star glint each, a faint veil, two tilted rings, a ripple, motes --------------
 	local count = p.panes
 	local panes: { Part } = {}
 	local rims: { Part } = {}
+	local facets: { Kit.Disc } = {}
 	for i = 1, count do
 		local colour = if i % 2 == 0 then b.pal.glow else b.pal.accent
 		panes[i] = Core.addSolid(entry, "Pane" .. i, BLOCK, NEON, colour, CFrame.new(), TINY)
 		rims[i] = Core.addSolid(entry, "PaneRim" .. i, BLOCK, NEON, cs.edge, CFrame.new(), TINY)
+		facets[i] = Kit.addDisc(
+			entry,
+			panes[i],
+			"PaneFacet" .. i,
+			sprites.spell_star,
+			{ color0 = cs.mote, color1 = cs.edge }
+		)
+		Kit.discAlpha(facets[i], 1)
 	end
 	local veil = Core.addSolid(entry, "WardVeil", BALL, NEON, cs.bubble, CFrame.new(), TINY)
 	local ringA =
@@ -264,19 +391,24 @@ function SpellFxWards.prism(b: Kit.Build, d: any)
 	local ended = false
 	local rippleAt: number? = nil
 	Kit.run(b, function(now: number, age: number, phase: string, u: number)
-		local build, q, gone, progress = stages(b, fa, phase, u)
+		local justFormed = false
+		if formedAt == nil and phase ~= b.spans[1].name then
+			formedAt = now
+			justFormed = true
+		end
+		local since = if formedAt ~= nil then now - formedAt else nil
+		local build, q, gone = stages(b, phase, u, since, growTime)
 		local grow = Layout.smooth(q)
 		local centre = where()
 		body.CFrame = CFrame.new(centre)
 		cast(now, build, centre)
 
-		if formedAt == nil and progress >= fa then
-			formedAt = now
+		if justFormed then
 			Kit.emitLate(b, groups.late.form, 1, WardDefs.FLASHES)
 			formationScreen(b, key, "prism", centre)
 		end
-		if formedAt ~= nil then
-			impact.update(now - formedAt)
+		if since ~= nil then
+			impact.update(since)
 		end
 		if gone > 0 and not ended then
 			ended = true
@@ -296,6 +428,20 @@ function SpellFxWards.prism(b: Kit.Build, d: any)
 		light.base = spec.lights.body.brightness
 			* (0.45 * grow * (1 - gone) + 0.9 * flash + 0.25 * pulse * grow)
 
+		-- The ground rune circle: grows during the charge, runs its edge out at the release, kicks at a blow.
+		local runeSpec = spec.runes.ground
+		rune.place(
+			centre,
+			formedAt ~= nil,
+			radius,
+			age,
+			WardDefs.runeScale(build, q, runeSpec.share),
+			WardDefs.runeAlpha(build, math.max(0, runeSpec.transparency - 0.2 * flash + 0.05 * pulse), gone),
+			if formedAt ~= nil then q else nil,
+			flash,
+			gone
+		)
+
 		for i, pane in ipairs(panes) do
 			local offset, angle = Layout.orbitPane(i, count, time, radius, p.speed, grow)
 			local motion, spin, fade = Vector3.zero, 0, 0
@@ -307,7 +453,10 @@ function SpellFxWards.prism(b: Kit.Build, d: any)
 			local facing = CFrame.lookAt(pos, pos + V3(math.cos(angle), 0, math.sin(angle)))
 			local tilt = (if i % 2 == 0 then 0.28 else -0.22) + spin
 			local size = (0.35 + 0.65 * Layout.easeOut(grow)) * (1 + 0.1 * flash + 0.05 * pulse)
-			local transparency = Core.lerp(1, Core.lerp(0.58 - 0.28 * flash - 0.05 * pulse, 1, fade), grow)
+			-- translucent, shimmering facets: each pane breathes on its own phase
+			local shimmer = if b.calm then 0 else 0.1 * math.sin(age * 2.2 + i * 1.7)
+			local transparency =
+				Core.lerp(1, Core.lerp(0.62 + shimmer - 0.3 * flash - 0.05 * pulse, 1, fade), grow)
 			local cf = facing * CFrame.Angles(tilt, 0, tilt * 0.5)
 			Core.placeSolid(entry, pane, cf, V3(1.5 * size, 2.1 * size, 0.08), transparency)
 			Core.placeSolid(
@@ -316,6 +465,12 @@ function SpellFxWards.prism(b: Kit.Build, d: any)
 				cf,
 				V3(1.7 * size, 2.3 * size, 0.04),
 				math.min(1, transparency + 0.22)
+			)
+			local glint = if b.calm then 0.4 else 0.2 + 0.3 * (0.5 + 0.5 * math.sin(age * 3.1 + i * 2.1))
+			Kit.poseFacing(facets[i], 0.6 * size, age * 0.6 * b.motion + i, 0.07)
+			Kit.discAlpha(
+				facets[i],
+				shown(entry, Core.lerp(1, math.clamp(glint - 0.25 * flash, 0, 1), grow) * (1 - fade) + fade)
 			)
 		end
 
@@ -372,7 +527,9 @@ function SpellFxWards.bark(b: Kit.Build, d: any)
 	local radius: number = d.radius
 	local cs = spec.colours
 	local where: () -> Vector3 = d.where
-	local fa = WardDefs.formAt.bark
+	local growTime = WardDefs.grow.bark
+	local sprites = Kit.spriteMap(EmberDefs.textures)
+	local groundY = WardDefs.groundLevel(d.groundY, d.position.Y, WardDefs.groundDrop.bark)
 	local key = entry
 	Core.addCleanup(entry, function()
 		ScreenFx.cancel(key)
@@ -387,42 +544,45 @@ function SpellFxWards.bark(b: Kit.Build, d: any)
 		b,
 		spec.emitters,
 		{ gather = gather, body = body, hit = hitHost },
-		EmberDefs.textures,
+		sprites,
 		WardDefs.RATE_PHASES
 	)
 	local auraRate, residueRate = groups.rate.aura or {}, groups.rate.residue or {}
 	local light = Kit.controlLight(b, body, spec.lights.body, 1)
-	local cast = newCast(b, d, spec, groups, gather)
+	local cast = newCast(b, d, spec, groups, gather, sprites)
 	local hits = newHits(b, groups, hitHost, WardDefs.hit.bark.minInterval)
 	local impact = formationImpact(b, "bark", spec, start, radius, radius / 2.6, "Mantle")
+	local rune = newGroundRune(b, "MantleRune", spec.runes.ground, sprites, groundY)
 
-	-- Layers: plates with sap, leaf flecks, fireflies, a leaf ring, a ripple and a faint veil ------------------------------
+	-- Layers: plates with a bark texture and sap, leaf discs, fireflies, a leaf ring, a ripple and a faint veil ------------
 	local count = p.plates
 	local plates: { Part } = {}
 	local sap: { Part } = {}
+	local grain: { Kit.Disc } = {}
 	for i = 1, count do
-		plates[i] = Core.addSolid(
+		local colour = if i % 3 == 0 then cs.moss elseif i % 2 == 0 then cs.bark else cs.barkDark
+		plates[i] = Core.addSolid(entry, "Plate" .. i, BLOCK, Enum.Material.Wood, colour, CFrame.new(), TINY)
+		grain[i] = Kit.addDisc(
 			entry,
-			"Plate" .. i,
-			BLOCK,
-			Enum.Material.Wood,
-			if i % 3 == 0 then cs.moss elseif i % 2 == 0 then cs.bark else cs.barkDark,
-			CFrame.new(),
-			TINY
+			plates[i],
+			"PlateGrain" .. i,
+			sprites.spell_bark,
+			{ color0 = cs.bark, color1 = cs.moss }
 		)
+		Kit.discAlpha(grain[i], 1)
 		sap[i] = Core.addOrb(entry, "Sap" .. i, start, cs.sap)
 	end
 	local flecks: { Part } = {}
+	local fleckDiscs: { Kit.Disc } = {}
 	for i = 1, (if b.calm then 4 else spec.layers.leafFlecks) do
-		flecks[i] = Core.addSolid(
+		flecks[i], fleckDiscs[i] = addLeafDisc(
 			entry,
 			"Fleck" .. i,
-			CYLINDER,
-			Enum.Material.Grass,
+			sprites.spell_leaf,
 			if i % 2 == 0 then cs.leaf else cs.moss,
-			CFrame.new(),
-			TINY
+			cs.mote
 		)
+		Kit.discAlpha(fleckDiscs[i], 1)
 	end
 	local motes: { Part } = {}
 	for i = 1, (if b.calm then 3 else spec.layers.motes) do
@@ -438,19 +598,24 @@ function SpellFxWards.bark(b: Kit.Build, d: any)
 	local ended = false
 	local rippleAt: number? = nil
 	Kit.run(b, function(now: number, age: number, phase: string, u: number)
-		local build, q, gone, progress = stages(b, fa, phase, u)
+		local justFormed = false
+		if formedAt == nil and phase ~= b.spans[1].name then
+			formedAt = now
+			justFormed = true
+		end
+		local since = if formedAt ~= nil then now - formedAt else nil
+		local build, q, gone = stages(b, phase, u, since, growTime)
 		local grow = Layout.smooth(q)
 		local centre = where() + V3(0, 0.9, 0)
 		body.CFrame = CFrame.new(centre)
 		cast(now, build, centre)
 
-		if formedAt == nil and progress >= fa then
-			formedAt = now
+		if justFormed then
 			Kit.emitLate(b, groups.late.form, 1, WardDefs.FLASHES)
 			formationScreen(b, key, "bark", centre)
 		end
-		if formedAt ~= nil then
-			impact.update(now - formedAt)
+		if since ~= nil then
+			impact.update(since)
 		end
 		if gone > 0 and not ended then
 			ended = true
@@ -468,6 +633,19 @@ function SpellFxWards.bark(b: Kit.Build, d: any)
 		light.base = spec.lights.body.brightness
 			* (0.4 * grow * (1 - gone) + 0.8 * flash + 0.15 * pulse * grow)
 
+		local runeSpec = spec.runes.ground
+		rune.place(
+			centre,
+			formedAt ~= nil,
+			radius,
+			age,
+			WardDefs.runeScale(build, q, runeSpec.share),
+			WardDefs.runeAlpha(build, math.max(0, runeSpec.transparency - 0.2 * flash + 0.05 * pulse), gone),
+			if formedAt ~= nil then q else nil,
+			flash,
+			gone
+		)
+
 		for i = 1, count do
 			local offset, angle =
 				Layout.orbitPane(i, count, time, radius * (0.3 + 0.7 * grow) + 0.35 * flash, p.speed, 1)
@@ -482,14 +660,12 @@ function SpellFxWards.bark(b: Kit.Build, d: any)
 			local roll = (if i % 2 == 0 then 0.2 else -0.15)
 				+ fade * 1.4
 				+ flash * 0.25 * (if i % 2 == 0 then 1 else -1)
-			local transparency = Core.lerp(1, fade, grow)
-			Core.placeSolid(
-				entry,
-				plates[i],
-				face * CFrame.Angles(0.12, 0, roll),
-				V3(1.15, 1.6, 0.36),
-				transparency
-			)
+			-- translucent wood under a bark-chip texture
+			local transparency = Core.lerp(1, Core.lerp(0.3, 1, fade), grow)
+			local cf = face * CFrame.Angles(0.12, 0, roll)
+			Core.placeSolid(entry, plates[i], cf, V3(1.15, 1.6, 0.36), transparency)
+			Kit.poseFacing(grain[i], 0.62, 0, 0.22)
+			Kit.discAlpha(grain[i], shown(entry, Core.lerp(1, Core.lerp(0.15, 1, fade), grow)))
 			Core.placeOrb(
 				entry,
 				sap[i],
@@ -508,11 +684,12 @@ function SpellFxWards.bark(b: Kit.Build, d: any)
 					math.sin(a * 0.9 + i) * radius * 0.45 - gone * gone * 2,
 					math.sin(a) * r
 				)
-			Core.placeSolid(
+			placeLeafDisc(
 				entry,
 				fleck,
-				CFrame.new(pos) * CFrame.Angles(age * 1.4 + i, a, 0.6 * math.sin(age * 2 + i)) * FLAT,
-				V3(0.05, 0.4, 0.7),
+				fleckDiscs[i],
+				CFrame.new(pos) * CFrame.Angles(age * 1.4 + i, a, 0.6 * math.sin(age * 2 + i)),
+				0.42,
 				Core.lerp(1, 0.1, grow) * (1 - gone) + gone
 			)
 		end
@@ -551,7 +728,9 @@ function SpellFxWards.rime(b: Kit.Build, d: any)
 	local radius: number = d.radius
 	local cs = spec.colours
 	local ground: Vector3 = d.position
-	local fa = WardDefs.formAt.rime
+	local growTime = WardDefs.grow.rime
+	local sprites = Kit.spriteMap(EmberDefs.textures)
+	local groundY = WardDefs.groundLevel(d.groundY, ground.Y, WardDefs.groundDrop.rime)
 	local key = entry
 	Core.addCleanup(entry, function()
 		ScreenFx.cancel(key)
@@ -566,15 +745,17 @@ function SpellFxWards.rime(b: Kit.Build, d: any)
 		b,
 		spec.emitters,
 		{ gather = gather, field = field, center = center, edge = edge },
-		EmberDefs.textures,
+		sprites,
 		WardDefs.RATE_PHASES
 	)
 	local auraRate, residueRate = groups.rate.aura or {}, groups.rate.residue or {}
 	local light = Kit.controlLight(b, field, spec.lights.field, radius / 8)
-	local cast = newCast(b, d, spec, groups, gather)
+	local cast = newCast(b, d, spec, groups, gather, sprites)
 	local impact = formationImpact(b, "rime", spec, ground + V3(0, 0.5, 0), radius, radius / 7, "Rime")
+	-- the frost rune circle lies on the ground; its part is the host of the textured discs (no plate, only glowing lines)
+	local rune = newGroundRune(b, "RimeDisc", spec.runes.ground, sprites, groundY)
 
-	-- Layers: frost disc, rings, a travelling pulse, spikes with cores and side shards -----------------------------------------
+	-- Layers: rings, a travelling pulse, spikes with tapered glowing cores and side shards ------------------------------------
 	local rings = b.el.aura.rings
 	local ring = Core.addRing(entry, "RimeRing", ground + Core.RING_LIFT, radius * 0.1, 0.55, rings.outer)
 	local inner = Core.addRing(entry, "RimeInner", ground + Core.RING_LIFT, radius * 0.1, 0.3, rings.inner)
@@ -589,10 +770,10 @@ function SpellFxWards.rime(b: Kit.Build, d: any)
 	Core.setRingTransparency(ring, 1)
 	Core.setRingTransparency(inner, 1)
 	Core.setRingTransparency(pulseRing, 1)
-	local disc = addDisc(entry, "RimeDisc", cs.disc)
 	local count = p.spikes
 	local spikes: { Part } = {}
 	local cores: { Part } = {}
+	local tapers: { Kit.Taper } = {}
 	local shards: { Part } = {}
 	for i = 1, count do
 		spikes[i] = Core.addSolid(
@@ -604,7 +785,21 @@ function SpellFxWards.rime(b: Kit.Build, d: any)
 			CFrame.new(),
 			TINY
 		)
-		cores[i] = Core.addSolid(entry, "SpikeCore" .. i, WEDGE, NEON, cs.core, CFrame.new(), TINY)
+		-- the glowing core is a tapered camera-facing beam on an invisible host (the tip is at the host, the base runs +Z)
+		cores[i] = Core.addSolid(
+			entry,
+			"SpikeCore" .. i,
+			BLOCK,
+			Enum.Material.SmoothPlastic,
+			cs.core,
+			CFrame.new(),
+			TINY
+		)
+		tapers[i] = Kit.addTaper(entry, cores[i], "Core" .. i, {
+			{ name = "SpikeGlow", mult = 1, texture = "", color = cs.core, alpha = 0.2 },
+			{ name = "SpikeHalo", mult = 2.2, texture = sprites.spell_glow, color = cs.spike, alpha = 0.6 },
+		})
+		Kit.hideTaper(tapers[i])
 		shards[i] =
 			Core.addSolid(entry, "SpikeShard" .. i, WEDGE, Enum.Material.Ice, cs.shard, CFrame.new(), TINY)
 	end
@@ -613,17 +808,22 @@ function SpellFxWards.rime(b: Kit.Build, d: any)
 	local ended = false
 	local erupted: { [number]: boolean } = {}
 	Kit.run(b, function(now: number, age: number, phase: string, u: number)
-		local build, q, gone, progress = stages(b, fa, phase, u)
+		local justFormed = false
+		if formedAt == nil and phase ~= b.spans[1].name then
+			formedAt = now
+			justFormed = true
+		end
+		local since = if formedAt ~= nil then now - formedAt else nil
+		local build, q, gone = stages(b, phase, u, since, growTime)
 		local grow = Layout.easeOut(q)
 		cast(now, build, ground + V3(0, 1, 0))
 
-		if formedAt == nil and progress >= fa then
-			formedAt = now
+		if justFormed then
 			Kit.emitLate(b, groups.late.form, 1, WardDefs.FLASHES)
 			formationScreen(b, key, "rime", ground)
 		end
-		if formedAt ~= nil then
-			impact.update(now - formedAt)
+		if since ~= nil then
+			impact.update(since)
 		end
 		if gone > 0 and not ended then
 			ended = true
@@ -642,7 +842,20 @@ function SpellFxWards.rime(b: Kit.Build, d: any)
 		Core.setRingTransparency(inner, Core.lerp(1, 0.3, math.min(1, grow * 3)) * (1 - gone) + gone)
 		ring.part.CFrame = CFrame.new(ground + Core.RING_LIFT) * CFrame.Angles(0, spin * 0.2, 0)
 		inner.part.CFrame = CFrame.new(ground + Core.RING_LIFT) * CFrame.Angles(0, -spin * 0.35, 0)
-		placeDisc(entry, disc, ground + V3(0, 0.05, 0), r * 2, Core.lerp(1, 0.9, grow) * (1 - gone) + gone)
+
+		-- the frost rune: a small circle during the charge, then it grows with the ring (its edge ring runs out with it)
+		local runeSpec = spec.runes.ground
+		rune.place(
+			ground,
+			false,
+			radius,
+			age,
+			math.max(WardDefs.runeScale(build, 0, runeSpec.share), grow),
+			WardDefs.runeAlpha(build, runeSpec.transparency + 0.05 * pulse, gone),
+			if formedAt ~= nil then q else nil,
+			0,
+			gone
+		)
 
 		-- A pulse runs from the middle to the rim every pulsePeriod and fades (parts only, no particles).
 		local cycle = (age / spec.layers.pulsePeriod) % 1
@@ -667,7 +880,10 @@ function SpellFxWards.rime(b: Kit.Build, d: any)
 			local height = (1.3 + 1.1 * ((i * 0.47) % 1)) * rise * (1 - 0.88 * gone)
 			local tall = math.max(0.1, height)
 			local lean = CFrame.Angles(0, -angle, 0) * CFrame.Angles(0, 0, -0.18)
-			local transparency = if g <= 0.05 then 1 else Core.lerp(0.2, 1, gone)
+			-- the up direction of the leaning spike (the lean turned into world space)
+			local up = V3(math.sin(0.18) * math.cos(angle), math.cos(0.18), math.sin(0.18) * math.sin(angle))
+			-- translucent ice (the glow shows through it)
+			local transparency = if g <= 0.05 then 1 else Core.lerp(0.3, 1, gone)
 			Core.placeSolid(
 				entry,
 				spikes[i],
@@ -675,16 +891,24 @@ function SpellFxWards.rime(b: Kit.Build, d: any)
 				V3(0.4, tall, 0.3),
 				transparency
 			)
-			-- a glowing core that a glint chases round the rim
+			-- a tapered glowing core that a glint chases round the rim
 			local chase = (age * spec.layers.glintSpeed * b.motion - (i - 1) / count) % 1
 			local glint = if b.calm then 0.5 else 0.5 + 0.5 * math.sin(chase * TAU)
-			Core.placeSolid(
-				entry,
-				cores[i],
-				CFrame.new(base + V3(0, height / 2, 0)) * lean,
-				V3(0.14, tall * 0.92, 0.12),
-				if g <= 0.05 then 1 else Core.lerp(0.55 - 0.35 * glint, 1, gone)
-			)
+			local top = base + up * (height * 0.96)
+			Core.placeSolid(entry, cores[i], CFrame.lookAt(top, top + up), TINY, 1)
+			if g <= 0.05 or gone >= 0.99 then
+				Kit.hideTaper(tapers[i])
+			else
+				Kit.placeTaper(
+					tapers[i],
+					WardDefs.taper.core,
+					0.26 * (0.7 + 0.5 * glint) * (1 - gone),
+					1,
+					math.max(0.1, height * 0.9),
+					now,
+					b.calm
+				)
+			end
 			-- a small shard leaning the other way at the foot
 			local small = math.max(0.1, height * 0.5)
 			local side = CFrame.Angles(0, -angle + 0.7, 0) * CFrame.Angles(0, 0, 0.32)
@@ -709,7 +933,9 @@ function SpellFxWards.leaf(b: Kit.Build, d: any)
 	local radius: number = d.radius
 	local cs = spec.colours
 	local where: () -> Vector3 = d.where
-	local fa = WardDefs.formAt.leaf
+	local growTime = WardDefs.grow.leaf
+	local sprites = Kit.spriteMap(EmberDefs.textures)
+	local groundY = WardDefs.groundLevel(d.groundY, d.position.Y, WardDefs.groundDrop.leaf)
 	local key = entry
 	Core.addCleanup(entry, function()
 		ScreenFx.cancel(key)
@@ -729,43 +955,46 @@ function SpellFxWards.leaf(b: Kit.Build, d: any)
 		b,
 		spec.emitters,
 		{ gather = gather, wall = wall, field = field, center = center },
-		EmberDefs.textures,
+		sprites,
 		WardDefs.RATE_PHASES
 	)
 	local auraRate, residueRate = groups.rate.aura or {}, groups.rate.residue or {}
 	local light = Kit.controlLight(b, wall, spec.lights.wall, radius / 8)
-	local cast = newCast(b, d, spec, groups, gather)
+	local cast = newCast(b, d, spec, groups, gather, sprites)
 	local impact = formationImpact(b, "leaf", spec, start + V3(0, 0.5, 0), radius, radius / 7, "Leaf")
+	local rune = newGroundRune(b, "WallRune", spec.runes.ground, sprites, groundY)
 
-	-- Layers: leaves and flecks wrapping the wall, stems at the rim, fireflies, a faint veil, base rings, a rising pulse ------
+	-- Layers: leaf discs wrapping the wall, small leaf discs, tapered vines at the rim, fireflies, a faint veil, a pulse ----
 	local leaves: { Part } = {}
+	local leafDiscs: { Kit.Disc } = {}
 	for i = 1, p.leaves do
 		local colour = Kit.mix(b.pal.glow, b.pal.accent, (i * 0.31) % 1)
-		leaves[i] = Core.addSolid(
-			entry,
-			"Leaf" .. i,
-			CYLINDER,
-			NEON,
-			Kit.mix(colour, b.pal.deep, 0.25),
-			CFrame.new(),
-			TINY
-		)
+		local tint = Kit.mix(colour, b.pal.deep, 0.25)
+		leaves[i], leafDiscs[i] = addLeafDisc(entry, "Leaf" .. i, sprites.spell_leaf, tint, colour)
+		Kit.discAlpha(leafDiscs[i], 1)
 	end
 	local flecks: { Part } = {}
+	local fleckDiscs: { Kit.Disc } = {}
 	for i = 1, (if b.calm then 6 else math.clamp(math.floor(radius * 1.2), 8, 16)) do
-		flecks[i] = Core.addSolid(
+		flecks[i], fleckDiscs[i] = addLeafDisc(
 			entry,
 			"Fleck" .. i,
-			CYLINDER,
-			Enum.Material.Grass,
+			sprites.spell_leaf,
 			if i % 2 == 0 then cs.leaf else cs.leafDark,
-			CFrame.new(),
-			TINY
+			cs.mote
 		)
+		Kit.discAlpha(fleckDiscs[i], 1)
 	end
 	local stems: { Part } = {}
+	local vines: { Kit.Taper } = {}
 	for i = 1, spec.layers.stems do
-		stems[i] = Core.addSolid(entry, "Stem" .. i, BLOCK, Enum.Material.Grass, cs.stem, CFrame.new(), TINY)
+		stems[i] =
+			Core.addSolid(entry, "Stem" .. i, BLOCK, Enum.Material.SmoothPlastic, cs.stem, CFrame.new(), TINY)
+		vines[i] = Kit.addTaper(entry, stems[i], "Vine" .. i, {
+			{ name = "VineBody", mult = 1, texture = sprites.spell_vine, color = cs.leaf, alpha = 0.1 },
+			{ name = "VineCore", mult = 0.3, texture = "", color = cs.stem, alpha = 0.35 },
+		})
+		Kit.hideTaper(vines[i])
 	end
 	local motes: { Part } = {}
 	for i = 1, (if b.calm then 3 else spec.layers.motes) do
@@ -783,7 +1012,13 @@ function SpellFxWards.leaf(b: Kit.Build, d: any)
 	local formedAt: number? = nil
 	local ended = false
 	Kit.run(b, function(now: number, age: number, phase: string, u: number)
-		local build, q, gone, progress = stages(b, fa, phase, u)
+		local justFormed = false
+		if formedAt == nil and phase ~= b.spans[1].name then
+			formedAt = now
+			justFormed = true
+		end
+		local since = if formedAt ~= nil then now - formedAt else nil
+		local build, q, gone = stages(b, phase, u, since, growTime)
 		local grow = Layout.easeOut(q)
 		local centre = where()
 		wall.CFrame = CFrame.new(centre + V3(0, p.height / 2, 0))
@@ -791,13 +1026,12 @@ function SpellFxWards.leaf(b: Kit.Build, d: any)
 		center.CFrame = CFrame.new(centre + V3(0, 0.5, 0))
 		cast(now, build, centre + V3(0, 1.2, 0))
 
-		if formedAt == nil and progress >= fa then
-			formedAt = now
+		if justFormed then
 			Kit.emitLate(b, groups.late.form, 1, WardDefs.FLASHES)
 			formationScreen(b, key, "leaf", centre)
 		end
-		if formedAt ~= nil then
-			impact.update(now - formedAt)
+		if since ~= nil then
+			impact.update(since)
 		end
 		if gone > 0 and not ended then
 			ended = true
@@ -809,6 +1043,19 @@ function SpellFxWards.leaf(b: Kit.Build, d: any)
 		light.base = spec.lights.wall.brightness * 0.5 * (1 - gone) * grow * (0.9 + 0.2 * pulse)
 		local time = age * p.speed * b.motion
 
+		local runeSpec = spec.runes.ground
+		rune.place(
+			centre,
+			formedAt ~= nil,
+			radius,
+			age,
+			WardDefs.runeScale(build, q, runeSpec.share),
+			WardDefs.runeAlpha(build, runeSpec.transparency + 0.05 * pulse, gone),
+			if formedAt ~= nil then q else nil,
+			0,
+			gone
+		)
+
 		for i, leaf in ipairs(leaves) do
 			local pos, angle, roll =
 				Layout.leafState(i, #leaves, age, radius, p.height, p.speed * b.motion, grow)
@@ -817,12 +1064,13 @@ function SpellFxWards.leaf(b: Kit.Build, d: any)
 			local cf = CFrame.new(at)
 				* CFrame.Angles(0, -angle + PI / 2, 0)
 				* CFrame.Angles(roll * 0.4 * b.motion, 0, 0.5 * math.sin(roll * b.motion))
-			Core.placeSolid(
+			placeLeafDisc(
 				entry,
 				leaf,
-				cf * FLAT,
-				V3(0.05, 0.55, 1.0),
-				Core.lerp(Core.lerp(1, 0.3, grow), 1, gone)
+				leafDiscs[i],
+				cf,
+				0.5 * (0.5 + 0.5 * grow),
+				Core.lerp(Core.lerp(1, 0.12, grow), 1, gone)
 			)
 		end
 		for i, fleck in ipairs(flecks) do
@@ -830,36 +1078,35 @@ function SpellFxWards.leaf(b: Kit.Build, d: any)
 			local y = ((lane * 3.7 + age * 0.3) % 1) * p.height * grow
 			local a = -time * 0.8 + lane * TAU * 2 + y * 0.3
 			local r = radius * (0.88 + 0.08 * math.sin(age * 1.5 + i)) + gone * 1.2
-			Core.placeSolid(
+			placeLeafDisc(
 				entry,
 				fleck,
+				fleckDiscs[i],
 				CFrame.new(centre + V3(math.cos(a) * r, y - gone * gone * 1.5, math.sin(a) * r))
-					* CFrame.Angles(age + i, a, 0.4)
-					* FLAT,
-				V3(0.05, 0.4, 0.7),
+					* CFrame.Angles(age + i, a, 0.4),
+				0.32,
 				Core.lerp(Core.lerp(1, 0.15, grow), 1, gone)
 			)
 		end
 		for i, stem in ipairs(stems) do
 			local g = Layout.staggered(q, i, #stems, 0.5)
-			local height = p.height
-				* (0.45 + 0.4 * ((i * 0.53) % 1))
-				* Layout.easeOutBack(g)
-				* (1 - 0.9 * gone)
+			local rising = Layout.easeOutBack(g)
+			local height = p.height * (0.45 + 0.4 * ((i * 0.53) % 1)) * rising * (1 - 0.9 * gone)
 			local tall = math.max(0.1, height)
 			local a = (i - 1) * TAU / #stems + 0.3
 			local sway = if b.calm then 0 else math.sin(age * 1.6 + i) * 0.12
-			Core.placeSolid(
-				entry,
-				stem,
-				CFrame.new(
-					centre
-						+ GROUND_LIFT
-						+ V3(math.cos(a) * radius * 0.98, tall / 2, math.sin(a) * radius * 0.98)
-				) * CFrame.Angles(sway, -a, sway),
-				V3(0.3, tall, 0.3),
-				if g <= 0.05 then 1 else gone
-			)
+			-- a tapered vine from the ground up: the host sits at the tip, the beam runs back down to the foot
+			local dir = V3(sway, 1, -sway).Unit
+			local foot = centre
+				+ GROUND_LIFT
+				+ V3(math.cos(a) * radius * 0.98, 0, math.sin(a) * radius * 0.98)
+			local top = foot + dir * tall
+			Core.placeSolid(entry, stem, CFrame.lookAt(top, top + dir), TINY, 1)
+			if g <= 0.05 or gone >= 0.99 then
+				Kit.hideTaper(vines[i])
+			else
+				Kit.placeTaper(vines[i], WardDefs.taper.vine, 0.7 * (1 - gone), 1, tall, now, b.calm)
+			end
 		end
 		for i, mote in ipairs(motes) do
 			local a = time * (0.5 + 0.15 * i) + i * 2.6
@@ -878,7 +1125,7 @@ function SpellFxWards.leaf(b: Kit.Build, d: any)
 		Core.placeSolid(
 			entry,
 			veil,
-			CFrame.new(centre + V3(0, p.height / 2, 0)) * FLAT,
+			CFrame.new(centre + V3(0, p.height / 2, 0)) * CFrame.Angles(0, 0, PI / 2),
 			V3(math.max(0.1, p.height * grow), radius * 2, radius * 2),
 			if ended then Core.lerp(0.9, 1, gone) else Core.lerp(1, spec.layers.veil - 0.02 * pulse, grow)
 		)

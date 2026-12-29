@@ -54,6 +54,12 @@
         "module": "body",
         "fidelity": "Box",
         "triangles": 12
+      },
+      {
+        "name": "COL crystal 1",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
       }
     ],
     "note": "boxes only, single source tools/gen/toy_orc_landscape_layout.py, Roblox data tools/studio/toy_orc_landscape_data.luau"
