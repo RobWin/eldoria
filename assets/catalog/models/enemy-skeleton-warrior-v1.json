@@ -12,26 +12,50 @@
   "ids": [
     {
       "type": "Model",
-      "id": "71987929023874",
+      "id": "113034952722734",
       "state": "current",
       "name": "skeleton_warrior_common"
     },
     {
       "type": "Model",
-      "id": "132746075766364",
+      "id": "115128357887852",
       "state": "current",
       "name": "skeleton_warrior_uncommon"
     },
     {
       "type": "Model",
-      "id": "130906289356708",
+      "id": "73386239428231",
       "state": "current",
       "name": "skeleton_warrior_rare"
     },
     {
       "type": "Model",
-      "id": "94095695732453",
+      "id": "88850982380041",
       "state": "current",
+      "name": "skeleton_warrior_legendary"
+    },
+    {
+      "type": "Model",
+      "id": "71987929023874",
+      "state": "superseded",
+      "name": "skeleton_warrior_common"
+    },
+    {
+      "type": "Model",
+      "id": "132746075766364",
+      "state": "superseded",
+      "name": "skeleton_warrior_uncommon"
+    },
+    {
+      "type": "Model",
+      "id": "130906289356708",
+      "state": "superseded",
+      "name": "skeleton_warrior_rare"
+    },
+    {
+      "type": "Model",
+      "id": "94095695732453",
+      "state": "superseded",
       "name": "skeleton_warrior_legendary"
     }
   ],
@@ -40,6 +64,6 @@
       "enemy-skeleton-warrior"
     ]
   },
-  "notes": "PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 fed with an own part-scales table (SCALES in the generator, no post-scaling; front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). Shared helpers in tools/gen/characters/enemy_common.py. `assets prepare` was NOT run; replaced by the generator asserts (15 R15 parts, feet at z = 0, head top 5.3-5.7, helmet top 5.45-5.85, hip joint 43-50 % of the height, caps, no absolute paths) and node --test tests/enemy-skeleton-warrior.test.mjs. Triangles: Common 8746, Uncommon 9662, Rare 9662, Legendary 9958 against a cap of 10000 (the sheet asks for 6000 or less: deviation recorded in the spec, LOD is a later slice). Weapon: the intended sword is eldoria-weapon-toy-undead-grave-v2 (built on another branch, not uploaded); the shield of the sheet is missing. Only the default Uncommon preset is in the .blend. Known gaps against the sheet: blockier toy forms and flat colours, no wear texture, bones thinner than painted, torso shows ribs where the sheet has a dark jerkin, simpler pauldron shapes, no skeleton-specific animation. Reviewed by the build agent on front, left, right, back, three-quarter renders on 2026-12-27 (two rounds), not by the owner. Not uploaded, not imported into Studio, not walk-tested. Upload 2026-12-28 (owner approved): each preset is one static Model asset (ids), exported by tools/gen/characters/export_enemy_glb.py at commit 99e17bc6 and inserted only into a local, unpublished test place. No joints, animation, collision tuning or game wiring yet; this supersedes earlier \"not exported / not uploaded\" statements. GEOMETRY CHANGED after that upload (2026-12-28): hands and gauntlets are now plain block fists. The new geometry was not render-reviewed in this final regeneration step. The regenerated geometry (specs, parts data, .blend) is NOT yet uploaded; the Roblox ids above still show the old geometry. The rig data (enemy_rig_data.mjs) was not regenerated. Not reviewed by the owner.",
+  "notes": "PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 fed with an own part-scales table (SCALES in the generator, no post-scaling; front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). Shared helpers in tools/gen/characters/enemy_common.py. `assets prepare` was NOT run; replaced by the generator asserts (15 R15 parts, feet at z = 0, head top 5.3-5.7, helmet top 5.45-5.85, hip joint 43-50 % of the height, caps, no absolute paths) and node --test tests/enemy-skeleton-warrior.test.mjs. Triangles: Common 8746, Uncommon 9662, Rare 9662, Legendary 9958 against a cap of 10000 (the sheet asks for 6000 or less: deviation recorded in the spec, LOD is a later slice). Weapon: the intended sword is eldoria-weapon-toy-undead-grave-v2 (built on another branch, not uploaded); the shield of the sheet is missing. Only the default Uncommon preset is in the .blend. Known gaps against the sheet: blockier toy forms and flat colours, no wear texture, bones thinner than painted, torso shows ribs where the sheet has a dark jerkin, simpler pauldron shapes, no skeleton-specific animation. Reviewed by the build agent on front, left, right, back, three-quarter renders on 2026-12-27 (two rounds), not by the owner. Not uploaded, not imported into Studio, not walk-tested. Upload 2026-12-28 (owner approved): each preset is one static Model asset (superseded ids), exported by tools/gen/characters/export_enemy_glb.py at commit 99e17bc6 and inserted only into a local, unpublished test place. No joints, animation, collision tuning or game wiring yet; this supersedes earlier \"not exported / not uploaded\" statements. GEOMETRY CHANGED after that upload (2026-12-28): hands and gauntlets are now plain block fists. The new geometry was not render-reviewed in this final regeneration step. Not reviewed by the owner. Upload 2026-12-29 (owner approved): the current ids are v3 static Model assets of the present geometry, exported by tools/gen/characters/export_enemy_glb.py at commit 5810872c, moderation Approved; uploaded 2026-12-29, not inserted or tested in Studio. The 2026-12-28 ids are superseded.",
   "parts": "assets/characters/robelior-skeleton.parts.json"
 }
