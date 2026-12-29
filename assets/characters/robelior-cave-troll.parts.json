@@ -163,7 +163,7 @@
     "troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."
    },
    "sheet": "enemy-hoehlentroll-a",
-   "note": "Dark brown mane: a low, narrow swept-back crest of pointed locks, a clump behind each ear and a wedge of clumps hanging from the neck to the middle of the back.",
+   "note": "Near-black swept-back mane of flat pointed locks: a closed cap from the brow over the crown, layered spiky locks on top, locks flaring over and behind the ears and a leaf-shaped mane lying on the hump, narrowing to a point at mid-back.",
    "owner": "enemies",
    "meshes": [
     "hair__troll_mane__Head__fixed",
@@ -193,7 +193,7 @@
     "troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."
    },
    "sheet": "enemy-hoehlentroll-a",
-   "note": "Dark jaw beard with one short thick braid hanging from the chin, tied with a leather cord.",
+   "note": "Near-black full beard of pointed locks: sideburns joining the mane, cheek and jaw locks framing mouth and tusks, chin locks and one short thick braid tied with a leather cord.",
    "owner": "enemies",
    "meshes": [
     "beard__troll_goatee__Head__fixed"
@@ -222,7 +222,7 @@
     "troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."
    },
    "sheet": "enemy-hoehlentroll-a",
-   "note": "Flat, subtle darker and lighter rock-like blotches on chest, belly, shoulders, arms, legs and head, plus a few warts.",
+   "note": "Flat, subtle darker and lighter rock-like blotches on chest, belly, shoulders, arms and legs, plus a few warts (also on the head).",
    "owner": "enemies",
    "meshes": [
     "spots__troll_blotches__Head__fixed",
@@ -348,7 +348,7 @@
     "troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."
    },
    "sheet": "enemy-hoehlentroll-a",
-   "note": "Leather wrist bands on both arms; the right arm has a heavy steel-plated spiked bracer.",
+   "note": "Leather wrist bands on both arms; the right arm has a heavy steel-plated bracer with short spikes.",
    "owner": "enemies",
    "meshes": [
     "bracers__troll_wrist__LeftLowerArm__fixed",

@@ -130,6 +130,8 @@ import toy_human as H  # noqa: E402
 import toy_lib as T  # noqa: E402
 from lowpoly_body import PARTS  # noqa: E402
 from toy_lib import A, Block, ball, mirror, mix, plate, sheet, sweep, unit  # noqa: E402
+from mathutils import Vector  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
 import lowpoly_body as LB  # noqa: E402
 
 
@@ -196,7 +198,7 @@ def use_tier(name):
 
 use_tier("Common")
 STAND_POSE = dict(O.STAND_POSE)
-VIEWS = {"front": (0, 5), "left": (90, 5), "right": (-90, 5), "back": (180, 5), "three-quarter": (-36, 8)}
+VIEWS = {"front": (0, 5), "left": (90, 5), "right": (-90, 5), "back": (180, 5), "three-quarter": (-36, 8), "top": (0, 89)}
 
 
 # ---------------------------------------------------------------- helpers on top of theirs
@@ -424,16 +426,114 @@ def braid(f, s, col_a, col_b, anchor=None):
     return from_rig("Head", hairs), from_rig("Head", bands)
 
 
-def hair(kit, f, opt, anchor=None):
+# Hairline of the shared head: height over the neck joint (form units) by azimuth (0 = front, 180 = back): widow's peak, temples, sideburn, over the ear, down to the nape.
+HAIRLINE_AZ = (0, 14, 34, 52, 66, 74, 80, 88, 100, 112, 126, 146, 180)
+HAIRLINE_H = (.98, 1.14, 1.18, 1.08, .92, .56, .56, .94, .96, .62, .32, .18, .14)
+
+
+class Scalp:
+    """Points on the skin of the shared head (rays from its middle), used to seat the hair cap and the combed-back locks on it."""
+
+    def __init__(self, hd):
+        skull = hd.solid(SKIN_N, m=12, arc=5, flat=5, seg=5)          # the very mesh of face_shared
+        self.bvh = BVHTree.FromPolygons([tuple(v) for v in skull.v], [list(q) for q in skull.f])
+        self.z0, self.c = hd.z0, A([0, 0, hd.z0 + .565], float)
+
+    def hit(self, d, off):
+        d = unit(A(d, float))
+        loc, n, _, _ = self.bvh.ray_cast(Vector(tuple(self.c)), Vector(tuple(d)))
+        n = A(n[:], float)
+        n = unit(n if n @ d > 0 else -n)
+        n = unit(n + d)                                               # smoothed over the low-poly facets
+        return A(loc[:], float) + n * off, n
+
+    def at(self, az, h, off):
+        """Point at azimuth az (degrees) and height h over the neck joint, off stud outside the skin."""
+        a = math.radians(az)
+        flat_ = A([math.sin(a), -math.cos(a), 0], float)
+        lo, hi = -1.2, math.pi / 2
+        for _ in range(24):
+            m = (lo + hi) / 2
+            z = self.hit(flat_ * math.cos(m) + (0, 0, math.sin(m)), 0)[0][2]
+            lo, hi = (m, hi) if z - self.z0 < h else (lo, m)
+        return self.hit(flat_ * math.cos(lo) + (0, 0, math.sin(lo)), off), lo
+
+    def cap(self, col):
+        """Closed hair cap from the hairline over the crown to the nape; its border lies on the skin."""
+        half = [0, 7, 14, 24, 34, 43, 52, 59, 66, 70, 74, 80, 84, 88, 94, 100, 112, 126, 146, 163]
+        azs = half + [180] + [-a for a in half[:0:-1]]
+        rows = ((0.0, .015), (.06, .12), (.24, .17), (.50, .17), (.78, .15))        # full over the forehead: the hair has volume, not a thin rim
+        v = []
+        for az in azs:
+            el0 = self.at(az, float(np.interp(abs(az), HAIRLINE_AZ, HAIRLINE_H)), 0)[1]
+            a = math.radians(az)
+            for t, off in rows:
+                el = el0 + (math.pi / 2 - el0) * t
+                v.append(self.hit((math.sin(a) * math.cos(el), -math.cos(a) * math.cos(el), math.sin(el)), off)[0])
+        v.append(self.hit((0, 0, 1), .15)[0])
+        n, m, top = len(azs), len(rows), len(v) - 1
+        faces = []
+        for j in range(n):
+            k = (j + 1) % n
+            faces += [[j * m + i, k * m + i, k * m + i + 1, j * m + i + 1] for i in range(m - 1)]
+            faces.append([j * m + m - 1, k * m + m - 1, top])
+        return T.Comp(np.array(v), faces, col).outward()
+
+    def comb(self, beta, phi, off):
+        """Point and normal on the comb line at lateral angle beta: phi runs from the forehead (0) over the crown (90) to the back of the head (180)."""
+        b, p = math.radians(beta), math.radians(phi)
+        return self.hit((math.sin(b), -math.cos(b) * math.cos(p), math.cos(b) * math.sin(p)), off)
+
+    def hairline_phi(self, beta):
+        for phi in range(0, 91, 2):
+            q = self.comb(beta, phi, 0)[0] - self.c
+            az = abs(math.degrees(math.atan2(q[0], -q[1])))
+            if q[2] + self.c[2] - self.z0 >= np.interp(az, HAIRLINE_AZ, HAIRLINE_H):
+                return phi
+        return 90
+
+
+def combed_hair(hd, an, rng):
+    """Shared head: the cap, long locks combed back from the hairline over the crown into the mane, and locks sweeping over the ears down behind them."""
+    sc = Scalp(hd)
+    out = [sc.cap("#1b1a22")]
+    for i, beta in enumerate(np.linspace(-52, 52, 7)):                  # broad flat ridges combed back; their roots are sunk in the cap, so no tips stand along the hairline
+        xs = .62 * beta / 52
+        ax = abs(xs) / .62
+        j = rng.uniform(-.04, .04)
+        p0 = sc.hairline_phi(beta)
+        d = .012 * (i % 2)
+        pts = [sc.comb(beta * .50, p0 + 7, .05), sc.comb(beta * .80, p0 + (100 - p0) * .28, .18 + .04 * (1 - ax) + d), sc.comb(beta * .84, 92, .18 + .03 * (1 - ax) + d), sc.comb(beta * .86, 132, .17 + d)]
+        tail = [(xs * .99 + j, .92, hd.z0 + .10 - .20 * ax), (xs * .96, 1.00, hd.z0 - .62 - .25 * rng.uniform(0, 1)), (xs * .90, .98, hd.z0 - 1.16 - .30 * rng.uniform(0, 1))]
+        tail = [an((x, y, z - HD.OLD_CHIN + HD.CHIN)) for x, y, z in tail]
+        path = [p for p, _ in pts] + tail
+        nrm = [n for _, n in pts] + [(0, 1, 0)] * len(tail)
+        out.append(sweep(path, lambda k: .03 + .21 * np.minimum(1.0, k * 3.0) * (1 - .88 * np.clip((k - .55) / .45, 0, 1) ** 1.4), lambda k: .012 + .055 * np.minimum(1.0, k * 4), nrm,
+                         mix("#1b1a22", "#55525f", (.08, .42, .22)[i % 3]), 4, 11, 2.2))
+    for s in (-1, 1):
+        for az0, h0, h1, h2, end, w in ((46, 1.14, 1.13, .80, (.74, .50, -.30), .19), (60, 1.04, 1.04, .46, (.80, .34, -.48), .18)):
+            pts = [sc.at(s * az0, h0, .03)[0], sc.at(s * 84, h1, .17)[0], sc.at(s * 116, h2, .17)[0]]
+            path = [p for p, _ in pts] + [(s * end[0], end[1], hd.z0 + end[2])]
+            nrm = [n for _, n in pts] + [(s, .5, 0)]
+            out.append(sweep(path, lambda k, w=w: .03 + w * np.minimum(1.0, k * 5) * (1 - .75 * k ** 3), lambda k: .02 + .04 * np.minimum(1.0, k * 4) * (1 - .5 * k), nrm,
+                             mix("#1b1a22", "#4a4856", rng.uniform()), 4, 9, 2.2))
+    return out
+
+
+def hair(kit, f, opt, anchor=None, scalp=None):
     """Long black hair combed back as a broad mane to the upper back, a thick high ponytail falling close to the back of the head, two plaited braids on the chest.
-    anchor (shared head only): maps every point modelled on the old head block (waypoints, ball centres) onto the shared head; the sizes and thicknesses stay."""
+    anchor (shared head only): maps every point modelled on the old head block (waypoints, ball centres) onto the shared head; the sizes and thicknesses stay.
+    scalp (shared head only, its Form): replaces the two layers of old-block locks (which stood off like a hat brim and left the sides bare) by combed_hair."""
     z0 = f.z0
     an = anchor or (lambda p: p)
     ap = lambda pts: [tuple(an(q)) for q in pts]  # noqa: E731
     rng = np.random.default_rng(31)
     out, ties = [], []
     nrm = [(0, -.5, .9), (0, 0, 1), (0, .25, 1), (0, 1, .35), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
-    for off, n, wid in ((0.0, 9, .24), (.07, 8, .22)):                                         # broad overlapping locks (the tips stay wide: a mane, not rods)
+    if scalp is not None:
+        out += combed_hair(scalp, an, rng)
+    layers = () if scalp is not None else ((0.0, 9, .24), (.07, 8, .22))
+    for off, n, wid in layers:                                                                  # broad overlapping locks (the tips stay wide: a mane, not rods)
         for xs in np.linspace(-.62, .62, n):
             ax = abs(xs) / .62
             j = rng.uniform(-.04, .04)
@@ -443,8 +543,8 @@ def hair(kit, f, opt, anchor=None):
             out.append(sweep(ap(pth), lambda k, w=wid: w * (1 - .30 * k ** 2) + .03, .06, nrm, mix("#1b1a22", "#4a4856", rng.uniform()), 4, 9, 2.2))
     out.append(ball(an((0, .32, z0 + 1.72)), (.34, .30, .28), "#1a1920", 10, 7, 2.4))             # topknot, the root of the ponytail
     for x in np.linspace(-.24, .24, 4):                                                         # ponytail: four thick overlapping strands, short rise, then falling close along the back of the head
-        pth = [(x * .5, .34, z0 + 1.72), (x * .8, .56, z0 + 1.88), (x * 1.0, .90, z0 + 1.66), (x * 1.1, 1.14, z0 + 1.10), (x * 1.2, 1.24, z0 + .40), (x * 1.1, 1.22, z0 - .30)]
-        out.append(sweep(ap(pth), lambda k: .21 * (1 - .40 * k) + .03, lambda k: .26 * (1 - .30 * k) + .04, [(0, 0, 1), (0, -.2, 1), (0, .8, .6), (0, 1, .1), (0, 1, 0), (0, 1, 0)], mix("#1b1a22", "#4a4856", rng.uniform()), 5, 14, 2.2))
+        pth = [(x * .5, .34, z0 + 1.72), (x * .8, .56, z0 + 1.88), (x * 1.0, .90, z0 + 1.66), (x * 1.1, 1.14, z0 + 1.10), (x * 1.2, 1.24, z0 + .40 - (0 if scalp is None else .12 * abs(x) / .24)), (x * 1.1, 1.22, z0 - .30 - (0 if scalp is None else .5 * (abs(x) < .1) - .1 * (x > 0)))]
+        out.append(sweep(ap(pth), lambda k: (.21 * (1 - .40 * k) + .03) * (1 if scalp is None else 1 - .88 * np.clip((k - .6) / .4, 0, 1)), lambda k: (.26 * (1 - .30 * k) + .04) * (1 if scalp is None else 1 - .80 * np.clip((k - .6) / .4, 0, 1)), [(0, 0, 1), (0, -.2, 1), (0, .8, .6), (0, 1, .1), (0, 1, 0), (0, 1, 0)], mix("#1b1a22", "#4a4856", rng.uniform()), 5, 14, 2.2))
     for s in (-1, 1):
         h, b = braid(f, s, "#17161b", "#34323d", anchor)
         out += h
@@ -526,7 +626,8 @@ def ears_shared(kit, f, opt):
 
 
 def hair_shared(kit, f, opt):
-    hair(kit, f, opt, head_anchor(shared_form()))
+    hd = shared_form()
+    hair(kit, f, opt, head_anchor(hd), hd)
 
 
 # ---------------------------------------------------------------- outfit
@@ -1196,7 +1297,7 @@ def write_spec(rig, meshes, preset, summaries, path):
     spec = {
         "id": ID, "category": "character-body", "race": "Orc",
         "description": "Enemy Orc warrior, base rarity, after the owner's design sheet 'Ork-Krieger (R15)' variant a: R15 body at 1.33 x human size (whole figure scaled uniformly), broader and heavier than the player orc, darker warm olive skin, the owner-approved shared head of all races "
-                       "(rounder, no nose, flat features, black oval eyes with glint) with heavy brows and two big triangular tusks, pointed ears, long black layered hair with a high topknot/ponytail and two plaited braids, asymmetric pauldrons (flat-shaded faceted steel plates with a lighter rim and rivets: on the right a wide shallow cap with three big cream spikes and two lames stepping down the outer upper arm, on the left a smaller smooth cap with one lame; widths about 1.2 x the upper arm), "
+                       "(rounder, no nose, flat features, black oval eyes with glint) with heavy brows and two big triangular tusks, pointed ears, black hair combed back from a widow's peak over a closed cap (crown, temples and nape covered) with locks swept over the ears, a long mane, a high topknot/ponytail and two plaited braids, asymmetric pauldrons (flat-shaded faceted steel plates with a lighter rim and rivets: on the right a wide shallow cap with three big cream spikes and two lames stepping down the outer upper arm, on the left a smaller smooth cap with one lame; widths about 1.2 x the upper arm), "
                        "large shaggy fur mantle, leather X chest straps with a steel ring, chunky belt with a big skull plate, long torn red loincloth, studded stacked-strap bracers at the wrists, heavy boots, white war-paint slashes flat on the skin. Chest open between the X straps, bare upper arms. "
                        "15 rigid R15 body parts (torso and arm skin are own muscle meshes with deltoid caps, biceps/triceps bellies, pinched elbows, tapering forearms, pectorals, abdominal blocks and trapezius, narrow waist; hands, legs, feet and head from the player-orc body; the pauldrons wrap over the deltoids) plus separate gear meshes per part; hands empty. Toy / low-poly style of the Robelior orc.",
         "status": "built in Blender, rendered and compared with the design sheet; not exported, not uploaded, not imported into Studio, not walk-tested, no animation test",
@@ -1210,7 +1311,7 @@ def write_spec(rig, meshes, preset, summaries, path):
             "sourceCommit": DEPS_COMMIT, "sourceBranch": "feat/robelior-characters",
             "reused": ["body head, hands, legs, feet and LowerTorso skin (robelior_human.body) with their part scale overrides; its UpperTorso and arm skin is replaced by own muscle meshes", "(ears: own ears fitted to the shared head; the old reuse of robelior_orc.orc_ears is kept only for the old ears part)", "fur strand, spike helpers (robelior_orc.fur_rows, spike)",
                        "Skull, Frame, Kit, place (robelior_human)", "bake_kit, dress, shot_figure (export_robelior_kit)"],
-            "newlyBuilt": ["muscle skin meshes for UpperTorso, UpperArm, LowerArm (lobe displacement on the rounded block, vertex-colour grooves/highs)", "face option enemy_orc_shared (shared head Form + eyes from robelior_head, own heavy brows, mouth and triangular tusks); the old face enemy_orc_angry stays selectable but is not in the .blend", "hair with layered strands, topknot/ponytail and two bead braids", "chest harness", "fur mantle and collar",
+            "newlyBuilt": ["muscle skin meshes for UpperTorso, UpperArm, LowerArm (lobe displacement on the rounded block, vertex-colour grooves/highs)", "face option enemy_orc_shared (shared head Form + eyes from robelior_head, own heavy brows, mouth and triangular tusks); the old face enemy_orc_angry stays selectable but is not in the .blend", "hair cap seated on the shared head with combed-back locks, side locks, mane, topknot/ponytail and two bead braids", "chest harness", "fur mantle and collar",
                            "asymmetric domed pauldrons", "belt with skull plate", "loincloth", "trousers with thigh plates", "bracers", "boots", "war paint", "uniform figure scale"],
             "scaleOverrides": {"applied": APPLY_SCALE_OVERRIDES, "table": {k: list(v) for k, v in O.SCALE_OVERRIDES.items()}, "note": "shared player-orc overrides; the enemy table below is applied on top, then one uniform scale of the whole figure (see heightRatio.scaleFactor)"},
             "enemyScales": {"table": {k: list(v) for k, v in ENEMY_SCALES.items()}, "note": "enemy-only multipliers (w, h, d) on top of the shared orc scales, fitted to the design sheet ratios (sheetRatios), no blanket width factor: chest and shoulders broad, arms and legs clearly narrower than the first version and longer, fists big, head relatively larger; ARM_X / LEG_X place the limb chains (owner feedback 2026-12-27)"},
@@ -1226,7 +1327,7 @@ def write_spec(rig, meshes, preset, summaries, path):
             "form": {"lower": SHARED_LOWER, "upper": SHARED_UPPER, "fromFit": HD.FORM},
             "headSize": {"widthStuds": head_size(rig, meshes)["width"], "heightStuds": head_size(rig, meshes)["height"], "oldBlockWidthStuds": OLD_HEAD_WIDTH, "oldBlockHeightStuds": head_size(rig, meshes)["oldHeight"],
                          "note": "Form divides the Head part's width and depth out, so ENEMY_SCALES Head x/z no longer widen the head: its width follows the height scale. Measured on the skull skin without neck: not smaller than the old block (see numbers)."},
-            "hair": "mane, ponytail and braid head waypoints are re-anchored on the new crown, chin and width by head_anchor (no carry()); the old hair part is unchanged",
+            "hair": "cap and combed-back locks are seated on the shared skull by rays (Scalp); mane tails, ponytail and braid head waypoints are re-anchored on the new crown, chin and width by head_anchor (no carry()); the old hair part is unchanged",
             "parts": ["face.enemy_orc_shared", "hair.enemy_orc_topknot_braids_shared", "ears.enemy_orc_shared"],
         },
         "tierPalette": {"tier": preset["tier"], "tiers": {k: v for k, v in TIERS.items()}},

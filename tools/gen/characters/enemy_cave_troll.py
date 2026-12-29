@@ -45,7 +45,7 @@ SHEET_TRIANGLES = 6000                # design sheet: LOD0 4500 - 6000 triangles
 STAND_POSE = {**X.BASE_POSE, "LeftUpperArm": (2, -3, 0), "RightUpperArm": (2, -3, 0)}
 
 BASE = dict(leg="#4d4a58", leg_dk="#37343f", leg_hi="#615e6e", skin="#767b8b", skin_dk="#555b6b", skin_hi="#8b90a1", blotch="#69728c", blotch_lt="#858a9b", belly="#8c909f", wart="#666b79", nail="#2c2a30", socket="#15111a",
-            ear_in="#c88a86", tusk="#efe3c0", tusk_dk="#b9a982", tooth="#e8dcb8", mane="#2e2118", mane_lt="#4b3626", beard="#1d1511", eye="#ffb320", eye_core="#fff1a8",
+            ear_in="#c88a86", tusk="#efe3c0", tusk_dk="#b9a982", tooth="#e8dcb8", mane="#17110e", mane_lt="#2d211a", beard="#17110e", eye="#ffb320", eye_core="#fff1a8",
             leather="#6a4426", leather_dk="#40281a", hide="#8e5c2e", hide_dk="#5e3b1c", fur="#4e3320", steel="#767a84", steel_dk="#4b4e57", steel_hi="#a4a8b2", stud="#cfd0d4",
             brass="#b58a3c", bone="#eadfc0", cord="#3c2a1c")
 TIERS = {"Common": dict(BASE)}        # "Gewoehnlich": the hero view of the sheet (grey-blue skin)
@@ -149,10 +149,10 @@ def upper_arm(f):
     return uarm
 
 
-def body(kit, f, slot, opt):
-    w, hp, kn, an, sh, el, wr, xa, xl = f.w, f.hp, f.kn, f.an, f.sh, f.el, f.wr, f.xa, f.xl
+def torso_skin(f):
+    """Skin of the UpperTorso; the mane is seated on it."""
+    w = f.w
     SK, SD, SH = P["skin"], P["skin_dk"], P["skin_hi"]
-    put = lambda part, comps: kit.put(slot, opt, part, "fixed", comps)  # noqa: E731
     t = tb(f)
     up = [t.solid(SK, w - .4, w + 3.35, 0, .08, m=5, top=.3)]
     for s in (-1, 1):
@@ -163,7 +163,14 @@ def body(kit, f, slot, opt):
         up.append(blob((s * 1.0, .45, w + 3.2), (1.15, .8, .6), SD, 8, 6, 2.2))                          # traps, lift the neck
     up.append(blob((0, .95, w + 2.9), (2.0, 1.25, 1.25), SK, 10, 7, 2.3))                                # hump on the back
     up.append(blob((0, -.55, w + 3.55), (1.1, .9, .55), SK, 8, 6, 2.2))                                  # neck base
-    put("UpperTorso", up)
+    return up
+
+
+def body(kit, f, slot, opt):
+    w, hp, kn, an, sh, el, wr, xa, xl = f.w, f.hp, f.kn, f.an, f.sh, f.el, f.wr, f.xa, f.xl
+    SK, SD, SH = P["skin"], P["skin_dk"], P["skin_hi"]
+    put = lambda part, comps: kit.put(slot, opt, part, "fixed", comps)  # noqa: E731
+    put("UpperTorso", torso_skin(f))
     lo = [pelvis(f).solid(SK, hp - .3, w + .4, 0, .08, m=3), blob((0, -.95, hp + 1.0), (1.65, .95, 1.0), P["belly"], 10, 7, 2.3), blob((0, .85, hp + .6), (1.5, .7, .9), SD, 8, 6, 2.2)]
     put("LowerTorso", lo)
     # arms (left; mirrored): thick, leaning slightly forward
@@ -251,43 +258,164 @@ def eyes(kit, f, slot, opt):
     head_put(kit, f, slot, opt, out)
 
 
-# ---------------------------------------------------------------- hair (dark shaggy mane, beard)
+# ---------------------------------------------------------------- hair (near-black swept-back mane and beard of flat pointed locks)
+def lock(base, mid, tip, wd, nrm, col, th=.11):
+    """One flat pointed lock (14 triangles): diamond root, wider diamond in the middle, point. nrm: the surface it lies on (the lock is flat along it)."""
+    base, mid, tip = A(base, float), A(mid, float), A(tip, float)
+    d = unit(tip - base)
+    n = A(nrm, float)
+    n = unit(n - d * (n @ d))
+    side = np.cross(d, n)
+    v = [base + side * wd * .7, base + n * th, base - side * wd * .7, base - n * th * .5,
+         mid + side * wd, mid + n * th * 1.2, mid - side * wd, mid - n * th * .5, tip]
+    f = [[i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4] for i in range(4)] + [[4 + i, 4 + (i + 1) % 4, 8] for i in range(4)] + [[3, 2, 1, 0]]
+    c = T.Comp(np.array(v), f, col).outward()
+    c.sharp = 1
+    return c
+
+
+def strand(b, d, ln, wd, nrm, col, lift=.18, droop=0.0, th=.11):
+    """Lock from b along d (length ln), bulging off the surface by lift, the point sagging by droop."""
+    b, d, nrm = A(b, float), unit(A(d, float)), unit(A(nrm, float))
+    return lock(b, b + d * ln * .45 + nrm * lift, b + d * ln - A([0, 0, droop]), wd, nrm, col, th)
+
+
+SKULL_C, SKULL_R = (0.0, -1.35, .55), (1.12, 1.09, .88)          # hair cap just outside the cranium of face() (heights over the neck joint)
+HAIRLINE_AZ, HAIRLINE_Z = (0, 22, 45, 65, 90, 120, 150, 180), (1.06, 1.22, 1.17, .98, .90, .42, .18, .10)
+
+
+def skull_point(z0, az, z):
+    """Point and normal on the hair cap at azimuth az (degrees, 0 = front) and height z over the neck joint."""
+    a = math.radians(az)
+    sz = float(np.clip((z - SKULL_C[2]) / SKULL_R[2], -1, 1))
+    sz = math.copysign(abs(sz) ** 1.1, sz)
+    u = np.array((math.sin(a) * math.sqrt(1 - sz * sz), -math.cos(a) * math.sqrt(1 - sz * sz), sz))
+    q = np.sign(u) * np.abs(u) ** (2 / 2.2)
+    c = np.array((SKULL_C[0], SKULL_C[1], z0 + SKULL_C[2]))
+    return c + q * SKULL_R, unit(u / SKULL_R)
+
+
+def hair_cap(z0, col):
+    """Closed cap from the hairline (widow's peak, above the ears, down to the nape) over the crown."""
+    azs = (0, 22, 45, 65, 90, 120, 150, 180, -150, -120, -90, -65, -45, -22)
+    v = []
+    for az in azs:
+        lo = float(np.interp(abs(az), HAIRLINE_AZ, HAIRLINE_Z))
+        el0 = math.asin(float(np.clip((lo - SKULL_C[2]) / SKULL_R[2], -1, 1)))
+        for t in (0.0, .33, .70):
+            el = el0 + (math.pi / 2 - el0) * t
+            v.append(skull_point(z0, az, SKULL_C[2] + SKULL_R[2] * math.sin(el))[0])
+    v.append(np.array((0.0, SKULL_C[1], z0 + SKULL_C[2] + SKULL_R[2])))
+    n, m, top = len(azs), 3, len(v) - 1
+    faces = []
+    for j in range(n):
+        k = (j + 1) % n
+        faces += [[j * m + i, k * m + i, k * m + i + 1, j * m + i + 1] for i in range(m - 1)]
+        faces.append([j * m + 2, k * m + 2, top])
+    return T.Comp(np.array(v), faces, col).outward()
+
+
+def crown_z(x, y):
+    q = 1 - abs(x / SKULL_R[0]) ** 2.2 - abs((y - SKULL_C[1]) / SKULL_R[1]) ** 2.2
+    return SKULL_C[2] + SKULL_R[2] * max(q, 0.0) ** (1 / 2.2)
+
+
 def mane(kit, f, slot, opt):
-    """Shaggy dark mane of big rounded faceted clumps: swept back over the crown (the face stays free), clumps behind the ears and overlapping rows hanging down the back to the hips."""
+    """Full, shaggy, near-black mane swept back: a closed cap from the brow over the crown, layers of pointed locks standing up and back, locks flaring over and behind the ears,
+    and a leaf-shaped mane lying on the hump that narrows to a point at mid-back."""
     z0, w = f.z0, f.w
     rng = np.random.default_rng(5)
     c1, c2 = P["mane"], P["mane_lt"]
-    pick = lambda: c2 if rng.random() < .35 else c1  # noqa: E731
-    hd = [blob((0, -1.05, z0 + 1.0), (.82, .90, .40), c1, 9, 6, 2.2)]                    # low base on the crown
-    for i, x in enumerate((-.45, 0, .45)):                                               # front locks over the brow, swept back
-        hd.append(tuft((x, -1.95 + .15 * abs(x), z0 + 1.3 - .08 * abs(x)), (x * .3, 1, .38), 1.3, .44, c1, pick(), (0, .1, -.12)))
-    for i in range(3):                                                                   # one narrow swept-back crest along the midline, falling towards the nape
-        hd.append(tuft((0, -1.35 + .5 * i, z0 + 1.2 - .08 * i), (0, 1, 1.05 - .4 * i), 1.6, .46, c1, pick(), (0, .15, -.2)))
-    for s in (-1, 1):
-        hd.append(tuft((s * .5, -1.1, z0 + 1.1), (s * .3, 1, .2), 1.3, .36, c1, pick(), (0, 0, -.3)))
-        hd.append(clump((s * .82, -.55, z0 + .55), (s * .2, 1, -.8), .72, .36, pick()))   # behind the ears
-    head_put(kit, f, slot, opt, hd)
-    ut = []
-    rows = ((w + 3.75, 1.45, (-.8, 0, .8), 1.0), (w + 3.0, 2.1, (-.9, 0, .9), 1.05), (w + 2.25, 2.3, (-.45, .45), 1.0), (w + 1.55, 2.15, (0,), .85))
-    for r, (z, y, xs, ln) in enumerate(rows):                # a wedge from the neck to the middle of the back, narrowing downwards
+    pick = lambda: mix(c1, c2, rng.random())  # noqa: E731
+    jit = lambda a: a * (rng.random() - .5)  # noqa: E731
+    hd = [hair_cap(z0, c1)]
+    for y, xs, up, ln, wd in ((-2.12, (-.56, -.28, 0, .28, .56), .78, 1.05, .27),      # rising from the brow
+                              (-1.72, (-.82, -.42, 0, .42, .82), .58, 1.30, .34),
+                              (-1.20, (-.72, -.25, .25, .72), .40, 1.40, .36),
+                              (-.72, (-.48, 0, .48), .10, 1.35, .36)):
         for x in xs:
-            ut.append(clump((x, y + .05 * r, z - ln * .45), (x * .06, .2, -1), ln * (.9 + .2 * rng.random()), .62 - .04 * r, pick()))
+            yy = y + .12 * abs(x)
+            b = (x, yy, z0 + crown_z(x, yy) - .04)
+            nrm = (x * .8, (yy - SKULL_C[1]) * .5, 1.0)
+            hd.append(strand(b, (x * .55 + jit(.15), 1.0, up + jit(.2) - .12 * abs(x)), ln * (.9 + .25 * rng.random()), wd, nrm, pick(), .20, .08))
+    for s in (-1, 1):
+        for az, z, d, ln, wd in ((55, 1.08, (.55, .9, .42), 1.15, .28), (82, 1.00, (.82, .85, .18), 1.45, .34), (105, .90, (.72, .75, -.12), 1.50, .34),
+                                 (122, .62, (.55, .65, -.55), 1.25, .34), (100, .55, (.38, .35, -.9), .95, .26)):
+            b, nrm = skull_point(z0, s * az, z)
+            hd.append(strand(b, (s * d[0], d[1], d[2] + jit(.15)), ln, wd, nrm, pick(), .16))
+    for az in (-152, 180, 152):
+        b, nrm = skull_point(z0, az, .66)
+        hd.append(strand(b, (nrm[0] * .5, .45, -1.0), 1.30, .42, nrm, pick(), .20))
+    head_put(kit, f, slot, opt, hd)
+
+    skin = torso_skin(f)
+    start = np.cumsum([0] + [len(c.v) for c in skin])
+    bvh = BVHTree.FromPolygons([tuple(v) for c in skin for v in c.v], [[int(i + o) for i in q] for c, o in zip(skin, start) for q in c.f])
+
+    def on_back(x, z, lift):
+        """lift stud behind the back skin at x, z (the highest skin within .2, so the facets do not poke through)."""
+        ys = []
+        for dx, dz in ((0, 0), (.2, 0), (-.2, 0), (0, .2), (0, -.2)):
+            hit = bvh.ray_cast(Vector((x + dx, 9.0, z + dz)), Vector((0, -1, 0)))[0]
+            if hit is not None:
+                ys.append(hit.y)
+        y = max(ys) if ys else bvh.find_nearest(Vector((x, 2.0, z)))[0].y
+        return np.array((x, y + lift, z))
+
+    rows = ((4.05, .95, .10), (3.55, 1.45, .24), (2.90, 1.35, .28), (2.30, .90, .26), (1.68, .48, .18), (1.02, 0.0, .08))     # z over the waist joint, half width, lift of the middle
+    def on_top(x, y, lift):
+        """lift stud above the hump at x, y (ray from above): the back rays alone leave the top of the hump bare."""
+        zs = [hit.z for dx, dy in ((0, 0), (.2, 0), (-.2, 0), (0, .2), (0, -.2)) if (hit := bvh.ray_cast(Vector((x + dx, y + dy, w + 9.0)), Vector((0, 0, -1)))[0]) is not None]
+        return np.array((x, y, (max(zs) if zs else w + 4.0) + lift))
+
+    crest = ((-.2, .75), (.7, 1.15), (1.5, 1.35))                                # y behind the neck, half width: the mane runs over the hump without a gap
+    v = [on_top(u * hw, y, .20 * (1 - .6 * u * u)) for y, hw in crest for u in (-1, -.55, 0, .55, 1)]
+    v += [on_back(u * hw, w + z, lift * (1 - .9 * u * u)) for z, hw, lift in rows[1:-1] for u in (-1, -.55, 0, .55, 1)]
+    v.append(on_back(0.0, w + rows[-1][0], rows[-1][2]))
+    n = (len(v) - 1) // 5
+    faces = [[i * 5 + j, i * 5 + j + 1, i * 5 + j + 6, i * 5 + j + 5] for i in range(n - 1) for j in range(4)] + [[5 * (n - 1) + j, 5 * (n - 1) + j + 1, 5 * n] for j in range(4)]
+    leaf = T.Comp(np.array(v), faces, c1)
+    a0, a1, a2 = (leaf.v[i] for i in faces[4 * len(crest) + 5][:3])
+    if np.cross(a1 - a0, a2 - a0)[1] < 0:
+        leaf.flip()
+    leaf.sharp = 1
+    ut = [leaf]
+    for zb, zt, xs, wd in ((4.15, 2.75, (-.85, -.43, 0, .43, .85), .34), (3.55, 2.15, (-1.05, -.55, 0, .55, 1.05), .34), (2.90, 1.65, (-.66, -.22, .22, .66), .30),
+                           (2.35, 1.14, (-.28, .28), .28), (1.85, .58, (0.0,), .28)):
+        for x in xs:
+            z1 = w + zt + jit(.3)
+            zm = w + zb + (z1 - w - zb) * .45
+            ut.append(lock(on_back(x, w + zb, .16), on_back(x * 1.02, zm, .46), on_back(x * .80 + jit(.15), z1, .30), wd, (x * .35, 1, .2), pick()))
+    for s in (-1, 1):                                                            # flaring locks at the sides of the neck
+        for x, zb, xt, zt in ((.85, 3.85, 1.95, 3.05), (1.0, 3.25, 1.75, 2.30)):
+            ut.append(lock(on_back(s * x, w + zb, .15), on_back(s * (x + xt) / 2, w + (zb + zt) / 2 + .08, .42), on_back(s * xt, w + zt, .24), .30, (s * .5, 1, .3), pick()))
     kit.put(slot, opt, "UpperTorso", "fixed", ut)
 
 
 def beard(kit, f, slot, opt):
-    """Dark beard around the jaw with one short thick braid hanging from the chin (braided link by link, tied with a leather cord); short so the tooth necklace stays visible."""
+    """Full near-black beard of pointed locks: sideburns that join the hair, cheek and jaw locks framing mouth and tusks, chin locks and one short thick braid tied with a leather cord."""
     z0 = f.z0
-    out = []
-    for i in range(5):                                       # jaw beard, short and kept low so the mouth and tusks stay visible
-        a = math.radians(-60 + 30 * i)
-        x, y = 1.0 * math.sin(a) * .8, -2.1 - .35 * math.cos(a)
-        out.append(blob((x, y, z0 - .62 - .05 * abs(i - 2)), (.30, .24, .34), P["beard"], 6, 5, 2.2))
-    for k in range(3):                                       # braid: stacked links, slight S shape, tapering
-        z = z0 - .82 - .28 * k
-        out.append(blob((.10 * math.sin(k * 1.6), -2.40 - .05 * k, z), (.36 - .025 * k, .26, .24), P["beard"] if k % 2 else P["mane"], 7, 5, 2.2))
-    out.append(blob((0, -2.52, z0 - 1.66), (.26, .2, .15), P["leather"], 6, 4, 2.2))
-    out.append(tuft((0, -2.52, z0 - 1.74), (0, -.05, -1), .28, .2, P["beard"], P["beard"]))
+    rng = np.random.default_rng(9)
+    c1, c2 = P["beard"], P["mane_lt"]
+    pick = lambda: mix(c1, c2, .7 * rng.random())  # noqa: E731
+    at = lambda p, s=1: (s * p[0], p[1], z0 + p[2])  # noqa: E731
+    out = [blob((0, -2.28, z0 - .70), (.90, .48, .28), c1, 9, 6, 2.2)]
+    for s in (-1, 1):
+        for b, m, t, wd in (((.98, -1.62, .92), (1.22, -1.90, .42), (1.22, -2.05, -.20), .25),        # sideburns
+                            ((.95, -1.80, .50), (1.20, -2.20, -.02), (1.12, -2.35, -.62), .30),
+                            ((.82, -2.25, .05), (1.08, -2.58, -.42), (1.05, -2.62, -.96), .28),      # cheek and jaw
+                            ((.74, -2.50, -.34), (.82, -2.82, -.70), (.82, -2.80, -1.10), .27),
+                            ((.52, -2.68, -.46), (.52, -2.92, -.80), (.50, -2.90, -1.22), .25),
+                            ((.62, -2.25, -.55), (.68, -2.55, -.90), (.62, -2.55, -1.24), .28)):
+            out.append(lock(at(b, s), at(m, s), at(t, s), wd, (s * .5, -1, 0), pick()))
+    for x in (-.24, .24, 0.0):                                                                        # chin
+        out.append(lock(at((x, -2.66, -.58)), at((x * 1.25, -2.96, -.92)), at((x * 1.1, -2.86, -1.30 - (.06 if x == 0 else 0))), .24, (0, -1, 0), pick()))
+    for k in range(2):                                       # short braid: two stacked links, slight S shape, tapering
+        z = z0 - 1.00 - .24 * k
+        out.append(blob((.08 * math.sin(k * 1.6), -2.90 + .02 * k, z), (.30 - .04 * k, .22, .19), P["mane_lt"] if k % 2 else P["mane"], 7, 5, 2.2))
+    out.append(blob((0, -2.89, z0 - 1.43), (.20, .17, .11), P["leather"], 6, 4, 2.2))
+    for x in (-.12, 0.0, .12):
+        out.append(lock(at((x * .5, -2.89, -1.46)), at((x, -2.92, -1.57)), at((x * 1.6, -2.89, -1.76)), .09, (0, -1, 0), pick(), .06))
     head_put(kit, f, slot, opt, out)
 
 
@@ -316,8 +444,7 @@ def blotches(kit, f, slot, opt):
     ut += [spot((-2.0, -.1, w + 1.2), (-1, -.1, .1), .55, .5, B), spot((2.05, .2, w + 2.7), (1, .1, .1), .55, .5, BL), spot((-1.1, 1.9, w + 1.7), (-.2, 1, .1), .7, .5, BL), spot((1.4, 1.75, w + 1.2), (.3, 1, .1), .6, .45, B),
            spot((-.2, -1.7, w + 2.9), (0, -1, .3), .45, .38, B), spot((-1.8, 1.2, w + 2.8), (-.5, .8, .5), .5, .4, B)]
     kit.put(slot, opt, "UpperTorso", "fixed", ut[-6:])
-    hd = [blob((1.00, -1.55, z0 + .80), (.11, .11, .1), W, 5, 4, 2.2), blob((-1.00, -1.30, z0 + .75), (.1, .1, .09), W, 5, 4, 2.2), blob((.55, -1.0, z0 + 1.18), (.13, .12, .1), W, 5, 4, 2.2),
-          spot((-.45, -1.55, z0 + 1.15), (-.2, -.4, 1), .38, .3, B, .1), spot((.5, -.85, z0 + 1.1), (.2, 0, 1), .35, .28, B, .1)]
+    hd = [blob((1.00, -1.55, z0 + .80), (.11, .11, .1), W, 5, 4, 2.2), blob((-1.00, -1.30, z0 + .75), (.1, .1, .09), W, 5, 4, 2.2)]                  # nothing on the crown: the mane covers it
     head_put(kit, f, slot, opt, hd)
 
 
@@ -411,7 +538,7 @@ def bracers(kit, f, slot, opt):
     big = Block([(z0, xa + .10, -.85, 1.0, .96, .30), (z2, xa + .08, -.70, 1.20, 1.15, .36)])
     right = [big.solid(P["leather"], z0, z2, .10, .05, m=3, top=.05), big.solid(P["steel_dk"], z0 + .55, z2 - .2, .22, .06, m=2, top=.05)]
     right += [ring((xa + .10, -.80), 1.28, 1.22, z0 + .3, .09, .10, P["leather_dk"], 10, 3)]
-    right += [tuft((xa + .1 + 1.2 * math.cos(a), -.78 + 1.15 * math.sin(a), z0 + .95 + .55 * k), (math.cos(a), math.sin(a), .25), .75, .2, P["steel"], P["steel_hi"], n=5)
+    right += [tuft((xa + .1 + 1.2 * math.cos(a), -.78 + 1.15 * math.sin(a), z0 + .95 + .55 * k), (math.cos(a), math.sin(a), .25), .46, .2, P["steel"], P["steel_hi"], n=5)
               for k, a in enumerate(np.radians((-20, 0, 20)))]
     right += [stud((xa + .1 + 1.38 * math.cos(a), -.78 + 1.3 * math.sin(a), z0 + 1.0 + .0 * k), (math.cos(a), math.sin(a), 0), .1, P["stud"]) for k, a in enumerate(np.radians((-50, -75)))]
     kit.put(slot, opt, "RightLowerArm", "fixed", mirror(flat(right[1:2]) + right[:1] + right[2:]))
@@ -462,10 +589,10 @@ PART_NOTES = {
     "body.troll_hunched": "Hunched muscular grey-blue body, rigid per R15 part: chest leaning forward with pecs, lats, traps and a hump on the back, round belly, thick long arms with big plain block fists (palm block, tapered fist block, one thumb on the inner side), short thick legs and broad bare feet with four toes and nails (legs and feet in darker grey-brown); sculpted arms with deltoid, biceps and triceps masses and tapered forearms.",
     "face.troll_brute": "Forward head (a little bigger than before): cranium, angry heavy brow ridges (inner ends low), broad nose, underbite jaw with lower teeth, cheeks, large pointed ears with pink inner side.",
     "tusks.troll_ivory": "Two short, thick ivory tusks growing up from the lower jaw at both sides of the mouth.", "eyes.troll_glow": "Amber eye glow (own part). Neon material is a later import step.",
-    "hair.troll_mane": "Dark brown mane: a low, narrow swept-back crest of pointed locks, a clump behind each ear and a wedge of clumps hanging from the neck to the middle of the back.", "beard.troll_goatee": "Dark jaw beard with one short thick braid hanging from the chin, tied with a leather cord.",
-    "spots.troll_blotches": "Flat, subtle darker and lighter rock-like blotches on chest, belly, shoulders, arms, legs and head, plus a few warts.", "necklace.troll_fangs": "Cord from the shoulders across the chest with six large fangs beside the beard braid.",
+    "hair.troll_mane": "Near-black swept-back mane of flat pointed locks: a closed cap from the brow over the crown, layered spiky locks on top, locks flaring over and behind the ears and a leaf-shaped mane lying on the hump, narrowing to a point at mid-back.", "beard.troll_goatee": "Near-black full beard of pointed locks: sideburns joining the mane, cheek and jaw locks framing mouth and tusks, chin locks and one short thick braid tied with a leather cord.",
+    "spots.troll_blotches": "Flat, subtle darker and lighter rock-like blotches on chest, belly, shoulders, arms and legs, plus a few warts (also on the head).", "necklace.troll_fangs": "Cord from the shoulders across the chest with six large fangs beside the beard braid.",
     "torso.troll_bandolier": "Leather bandolier across chest and back with a brass buckle.", "shoulders.troll_spiked": "Flat layered leather shoulder plates with a strap and brass rivets on the right shoulder (viewer's left).",
-    "bracers.troll_wrist": "Leather wrist bands on both arms; the right arm has a heavy steel-plated spiked bracer.", "belt.troll_skull": "Wide leather belt with a large skull buckle in front of the loincloth.",
+    "bracers.troll_wrist": "Leather wrist bands on both arms; the right arm has a heavy steel-plated bracer with short spikes.", "belt.troll_skull": "Wide leather belt with a large skull buckle in front of the loincloth.",
     "accessory.troll_loincloth": "Long hide loincloth down to the knees with a ragged hem, fur tufts and a longer back flap.",
 }
 SLOT_ORDER = ["body", "face", "tusks", "eyes", "hair", "beard", "spots", "necklace", "torso", "shoulders", "bracers", "belt", "accessory"]
@@ -574,7 +701,7 @@ def write_spec(rig, meshes, preset, summaries, path):
         "id": ID, "category": "character-body",
         "description": "Enemy Cave troll (monster), default Common tier 'Gewoehnlich' (the hero view of the owner's design sheet 'Hoehlentroll (klein)'): heavy hunched brute, mane top about 11 studs (head top about 9.6, about twice a player), "
                        "very broad chest with a hump on the back, round belly, long thick arms with big fists, short thick legs and bare feet, head pushed forward between the shoulders with angry heavy brow, underbite, two short thick ivory tusks, pointed ears, "
-                       "glowing amber eyes, dark mane with a low swept-back crest and a wedge of clumps down the upper back, short braided beard, blue rock-like blotches and warts, darker legs and feet, sculpted arms, tooth necklace, leather bandolier, flat leather shoulder plates, wrist bands with a spiked steel bracer on the right arm, skull belt with a large skull in front and long hide loincloth with a back flap. "
+                       "glowing amber eyes, full near-black swept-back mane of pointed locks, narrowing to a point at mid-back, pointed-lock beard with sideburns and a short braid, blue rock-like blotches and warts, darker legs and feet, sculpted arms, tooth necklace, leather bandolier, flat leather shoulder plates, wrist bands with a spiked steel bracer on the right arm, skull belt with a large skull in front and long hide loincloth with a back flap. "
                        "13 parts, rigid R15 meshes; hands empty. Toy / low-poly style of the Robelior figures. Static: no rig, no animation yet.",
         "status": "built in Blender, rendered and compared with the design sheet; not exported, not uploaded, not imported into Studio, not walk-tested, no rig, no animation",
         "source": BLEND_REL, "generator": "tools/gen/characters/enemy_cave_troll.py (shared helpers: tools/gen/characters/enemy_common.py)",

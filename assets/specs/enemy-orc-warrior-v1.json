@@ -2,7 +2,7 @@
   "id": "enemy-orc-warrior-v1",
   "category": "character-body",
   "race": "Orc",
-  "description": "Enemy Orc warrior, base rarity, after the owner's design sheet 'Ork-Krieger (R15)' variant a: R15 body at 1.33 x human size (whole figure scaled uniformly), broader and heavier than the player orc, darker warm olive skin, the owner-approved shared head of all races (rounder, no nose, flat features, black oval eyes with glint) with heavy brows and two big triangular tusks, pointed ears, long black layered hair with a high topknot/ponytail and two plaited braids, asymmetric pauldrons (flat-shaded faceted steel plates with a lighter rim and rivets: on the right a wide shallow cap with three big cream spikes and two lames stepping down the outer upper arm, on the left a smaller smooth cap with one lame; widths about 1.2 x the upper arm), large shaggy fur mantle, leather X chest straps with a steel ring, chunky belt with a big skull plate, long torn red loincloth, studded stacked-strap bracers at the wrists, heavy boots, white war-paint slashes flat on the skin. Chest open between the X straps, bare upper arms. 15 rigid R15 body parts (torso and arm skin are own muscle meshes with deltoid caps, biceps/triceps bellies, pinched elbows, tapering forearms, pectorals, abdominal blocks and trapezius, narrow waist; hands, legs, feet and head from the player-orc body; the pauldrons wrap over the deltoids) plus separate gear meshes per part; hands empty. Toy / low-poly style of the Robelior orc.",
+  "description": "Enemy Orc warrior, base rarity, after the owner's design sheet 'Ork-Krieger (R15)' variant a: R15 body at 1.33 x human size (whole figure scaled uniformly), broader and heavier than the player orc, darker warm olive skin, the owner-approved shared head of all races (rounder, no nose, flat features, black oval eyes with glint) with heavy brows and two big triangular tusks, pointed ears, black hair combed back from a widow's peak over a closed cap (crown, temples and nape covered) with locks swept over the ears, a long mane, a high topknot/ponytail and two plaited braids, asymmetric pauldrons (flat-shaded faceted steel plates with a lighter rim and rivets: on the right a wide shallow cap with three big cream spikes and two lames stepping down the outer upper arm, on the left a smaller smooth cap with one lame; widths about 1.2 x the upper arm), large shaggy fur mantle, leather X chest straps with a steel ring, chunky belt with a big skull plate, long torn red loincloth, studded stacked-strap bracers at the wrists, heavy boots, white war-paint slashes flat on the skin. Chest open between the X straps, bare upper arms. 15 rigid R15 body parts (torso and arm skin are own muscle meshes with deltoid caps, biceps/triceps bellies, pinched elbows, tapering forearms, pectorals, abdominal blocks and trapezius, narrow waist; hands, legs, feet and head from the player-orc body; the pauldrons wrap over the deltoids) plus separate gear meshes per part; hands empty. Toy / low-poly style of the Robelior orc.",
   "status": "built in Blender, rendered and compared with the design sheet; not exported, not uploaded, not imported into Studio, not walk-tested, no animation test",
   "source": "assets/source/enemy-orc-warrior-v1.blend",
   "generator": "tools/gen/characters/enemy_orc_warrior.py (reuses the player-orc generator of commit aceea9a9)",
@@ -22,7 +22,7 @@
     "newlyBuilt": [
       "muscle skin meshes for UpperTorso, UpperArm, LowerArm (lobe displacement on the rounded block, vertex-colour grooves/highs)",
       "face option enemy_orc_shared (shared head Form + eyes from robelior_head, own heavy brows, mouth and triangular tusks); the old face enemy_orc_angry stays selectable but is not in the .blend",
-      "hair with layered strands, topknot/ponytail and two bead braids",
+      "hair cap seated on the shared head with combed-back locks, side locks, mane, topknot/ponytail and two bead braids",
       "chest harness",
       "fur mantle and collar",
       "asymmetric domed pauldrons",
@@ -172,7 +172,7 @@
       "oldBlockHeightStuds": 1.4,
       "note": "Form divides the Head part's width and depth out, so ENEMY_SCALES Head x/z no longer widen the head: its width follows the height scale. Measured on the skull skin without neck: not smaller than the old block (see numbers)."
     },
-    "hair": "mane, ponytail and braid head waypoints are re-anchored on the new crown, chin and width by head_anchor (no carry()); the old hair part is unchanged",
+    "hair": "cap and combed-back locks are seated on the shared skull by rays (Scalp); mane tails, ponytail and braid head waypoints are re-anchored on the new crown, chin and width by head_anchor (no carry()); the old hair part is unchanged",
     "parts": [
       "face.enemy_orc_shared",
       "hair.enemy_orc_topknot_braids_shared",
@@ -244,7 +244,7 @@
       "id": "orc_warrior_common",
       "role": "warrior",
       "tier": "Common",
-      "triangles": 42504,
+      "triangles": 42544,
       "meshCount": 38,
       "maxTriangles": 45000,
       "parts": [
@@ -267,7 +267,7 @@
       "id": "orc_warrior_rare",
       "role": "warrior",
       "tier": "Rare",
-      "triangles": 42504,
+      "triangles": 42544,
       "meshCount": 38,
       "maxTriangles": 45000,
       "parts": [
@@ -290,7 +290,7 @@
       "id": "orc_raider_light",
       "role": "raider",
       "tier": "Common",
-      "triangles": 39720,
+      "triangles": 39760,
       "meshCount": 37,
       "maxTriangles": 40000,
       "parts": [
@@ -319,18 +319,18 @@
   "meshOrigin": "R15 part centre (rest pose) of the part the mesh belongs to; the objects sit under ROOT at the part centres",
   "colouring": "per-corner vertex colours (sRGB numbers, attribute EldoriaBake; 'Color' holds the linear render colour); skin meshes store ratios to the neutral tint and are rendered with the orc green [122, 134, 52], hair meshes ratios to #3a363c, fixed meshes keep their colour; soft occlusion baked in",
   "heightStuds": 7.085,
-  "figureHeightStuds": 7.48,
+  "figureHeightStuds": 7.485,
   "humanHeightStuds": 5.327,
   "heightRatio": {
     "headTop": 1.33,
-    "figure": 1.404,
+    "figure": 1.405,
     "required": [
       1.15,
       1.35
     ],
     "scaleFactor": 1.1131377822568675,
     "headTopBeforeScale": 6.365,
-    "figureTopBeforeScale": 6.719,
+    "figureTopBeforeScale": 6.724,
     "headTopExact": 7.084910127220152,
     "ratioHeadTopExact": 1.3300000238821386,
     "note": "owner: enemies are R15 bodies at another size, bigger than the players. The whole finished figure (body and gear) is scaled uniformly by scaleFactor, feet at z = 0, so that headTop = 1.33 x 5.327 (asserted within required); figure = highest vertex of any mesh incl. hair, ponytail and spikes at rest (informational)"
@@ -342,7 +342,7 @@
   ],
   "figureExtentStuds": [
     5.706,
-    7.48,
+    7.485,
     3.245
   ],
   "triangleBudget": {
@@ -354,7 +354,7 @@
   },
   "maxTrianglesPerMesh": 19000,
   "maxTriangles": 45000,
-  "triangles": 42504,
+  "triangles": 42544,
   "meshCount": 38,
   "partScales": {
     "Head": [
@@ -1118,13 +1118,13 @@
       "slot": "hairstyle",
       "option": "enemy_orc_topknot_braids_shared",
       "kind": "hair",
-      "triangles": 5340,
+      "triangles": 5380,
       "sizeStuds": [
         2.4279,
-        3.4824,
-        2.9749
+        3.7378,
+        2.9356
       ],
-      "nonManifoldEdges": 0
+      "nonManifoldEdges": 40
     },
     {
       "name": "legs__enemy_orc_trousers__LeftLowerLeg__fixed",
