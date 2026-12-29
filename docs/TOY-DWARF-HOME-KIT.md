@@ -37,7 +37,7 @@ free over the chasm with a gap of 16 to the north gallery; the west and east gal
   falls straight down. It lands on the highest surface at or under it; every landing height is judged on its own: floors, the bridge deck, ceiling tops (for example the roof of the south passage at z 16),
   rock and floors hidden under the same x/y. Allowed: a reachable walkable surface at the take-off height or higher, a flight, the cavern floor of the kill zone. Everything else is an error
   (lower terrace, roof, unreachable surface, nothing below).
-- What closes the survivable landings: a closure wall along the south rim of level 1 (the diagonal from the balconies onto the south passage roof) and walls with see-through windows (`wall-window`) along
+- What closes the survivable landings: a closure wall along the south rim of level 1 (the diagonal from the balconies onto the south passage roof) and arcades with see-through grilles (`arcade`) along
   the whole level 0 rim under the galleries (south, north, east, west). A rail cannot stop an arc that passes under the gallery edge above the rail; the wall reaches up to the slab. The balcony south rail
   stays an 11 high rail.
 - Bridge: the existing `env-toydwarf-viaduct-span` colliders are read from `assets/specs/env-toydwarf-viaduct-span.json` (deck 12.7..16 and 15.4 wide, parapets 3 high, 13.5 clear between them, feet 3 x 15 x 12.7 at x +-13..16,
@@ -53,7 +53,7 @@ One flight (rise 16 over run 32, 16 wide, stone rails both sides) in the west st
 The check walks the real flight step by step (0.5 studs, three lanes): the collider must exist, the surface must be continuous (no step above 1), nothing may block the lanes up to the orc height plus margin,
 both sides must be guarded by a wall or rail of at least 3 over the whole run, and foot and top need a floor. Only a flight that passes links the two levels for the reachability search.
 
-## Modules (31 ids, 21 structure and 10 furniture; the existing viaduct span is reused, not counted)
+## Modules (32 ids, 22 structure and 10 furniture; the existing viaduct span is reused, not counted)
 
 | id | title | size (studs) | colliders | summary |
 |---|---|---|---|---|
@@ -63,6 +63,7 @@ both sides must be guarded by a wall or rail of at least 3 over the whole run, a
 | `env-toydwarf-home-vault-tile-16` | vaulted ceiling tile 16 x 16 | 16x16x4 | 3 | Vaulted ceiling tile 16 x 16 with stone haunches along both long sides; the collider is a flat slab under 15.5 plus the haunches above 12 |
 | `env-toydwarf-home-wall-plain` | plain wall | 8x2x16 | 1 | Plain rock wall strip 8 x 2 |
 | `env-toydwarf-home-wall-window` | window wall | 16x2x16 | 1 | Wall strip 16 x 2 with see-through glass windows (clear pane, not glowing) facing a corridor or the cavern; the collider is solid |
+| `env-toydwarf-home-arcade` | open arcade | 16x2x16 | 1 | Open arcade strip 16 x 2 on the level 0 rim facing the cavern: stone pillars, a low rail look and a see-through iron grille up to the slab above; the collider is solid and identical to the window wall |
 | `env-toydwarf-home-wall-niche` | niche wall | 16x2x16 | 1 | Wall strip 16 x 2 with a carved niche for a lantern or banner |
 | `env-toydwarf-home-pillar` | stone pillar | 2x2x16 | 1 | Stone pillar 2 x 2 carrying the upper terrace at the cavern edge |
 | `env-toydwarf-home-gallery-railing` | gallery railing | 8x0.5x4.2 | 1 | Low railing section 8 long, 4.2 high (can be jumped: only where the fall lands in the abyss); stone posts and iron bars |
@@ -345,7 +346,7 @@ strip, a hidden floor in the chasm, a 64 deep cavern, a missing cavern roof and 
 ## Missing
 
 No meshes, no specs, no catalog entries, no Studio test, no real kill-zone script (data only), no collision proxies built, no review of the look against the design sheets. The cavern shell is layout only: rock
-walls, floor and roof are plain boxes with no art and no module of their own (the roof reuses `ceiling-tile-16`, the south closure `wall-plain`, the level 0 rim `wall-window`). The void check sees no gap
+walls, floor and roof are plain boxes with no art and no module of their own (the roof reuses `ceiling-tile-16`, the south closure `wall-plain`, the level 0 rim `arcade`). The void check sees no gap
 smaller than 2 studs and does not look at the outside of the quarter (the outer flanks of the dwellings, other levels, terrain). The jump model is a parabola, not a Studio measurement of this place: reach,
 rail contact and the stand-on-a-rail-top case are not walk-tested, and jumps from the flight rails and from furniture are not tested. The flight side towards the cavern keeps its 4.2 stair rail; arcs
 from level 1 onto the flight are accepted as landing on a walkable stair. The cavern floor is not walkable and no kill-zone script exists.

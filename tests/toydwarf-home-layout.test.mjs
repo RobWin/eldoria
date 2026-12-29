@@ -27,14 +27,14 @@ test('the layout is pure Python: no bpy, no import of project modules', () => {
   assert.doesNotMatch(src, /^\s*(import|from)\s+(?!__future__|json|math|sys|pathlib)\w+/m);
 });
 
-test('the kit has 31 unique env-toydwarf-home ids: 21 structure and 10 furniture, ceilings are tiles, no thresholds', () => {
-  assert.equal(ids.length, 31);
-  assert.equal(new Set(ids).size, 31);
-  const want = ['walkway-16', 'ceiling-tile-16', 'ceiling-tile-8x16', 'vault-tile-16', 'wall-plain', 'wall-window', 'wall-niche', 'pillar', 'gallery-railing', 'gallery-railing-high',
+test('the kit has 32 unique env-toydwarf-home ids: 22 structure and 10 furniture, ceilings are tiles, no thresholds', () => {
+  assert.equal(ids.length, 32);
+  assert.equal(new Set(ids).size, 32);
+  const want = ['walkway-16', 'ceiling-tile-16', 'ceiling-tile-8x16', 'vault-tile-16', 'wall-plain', 'wall-window', 'arcade', 'wall-niche', 'pillar', 'gallery-railing', 'gallery-railing-high',
     'balcony', 'stairs-flight', 'front-simple', 'front-wide', 'room-16x16', 'room-24x16', 'door-leaf', 'wall-lantern', 'banner-navy', 'floor-rune', 'floor-grate',
     'bed', 'bunk-bed', 'table', 'chair', 'cupboard', 'shelf', 'chest', 'storage-rack', 'oven', 'rug'];
   for (const k of want) assert.ok(ids.includes(`env-toydwarf-home-${k}`), k);
-  assert.equal(want.length, 31);
+  assert.equal(want.length, 32);
   const src = read(LAYOUT);
   assert.doesNotMatch(src, /threshold|drop=/);
 });
@@ -71,7 +71,7 @@ test('contracts, doorways, leaf sweeps, flight walk, jumps, kill zone, headroom 
   const r = runLayout('--check');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /quarter: \d+ placements, \d+ colliders, 30 leaves swept, \d+ container fronts free, 30 rooms reachable, 1 flight walked, kill zone recorded \(not active\)/);
-  assert.match(r.stdout, /toy dwarf home layout OK: 31 ids/);
+  assert.match(r.stdout, /toy dwarf home layout OK: 32 ids/);
 });
 
 test('the check reports every broken variant with its own error (negative test)', () => {

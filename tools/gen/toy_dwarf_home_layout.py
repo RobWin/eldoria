@@ -279,6 +279,8 @@ def modules():
            ["ceiling", "vault"], [ce("ceiling", -8, 8, -8, 8), B("haunch W", "vault", -8, -6, -8, 8, 12.0, CLEAR), B("haunch E", "vault", 6, 8, -8, 8, 12.0, CLEAR)], (16, 16, SLAB + 3.5))
     struct("wall-plain", "plain wall", "Plain rock wall strip 8 x 2", ["wall"], wall_line(8), (8, 2, LEVEL))
     struct("wall-window", "window wall", "Wall strip 16 x 2 with see-through glass windows (clear pane, not glowing) facing a corridor or the cavern; the collider is solid", ["wall", "window"], wall_line(16), (16, 2, LEVEL))
+    struct("arcade", "open arcade", "Open arcade strip 16 x 2 on the level 0 rim facing the cavern: stone pillars, a low rail look and a see-through iron grille up to the slab above; the collider is solid and identical to the window wall",
+           ["wall", "arcade", "railing"], wall_line(16), (16, 2, LEVEL))
     struct("wall-niche", "niche wall", "Wall strip 16 x 2 with a carved niche for a lantern or banner", ["wall", "niche"], wall_line(16), (16, 2, LEVEL))
     struct("pillar", "stone pillar", "Stone pillar 2 x 2 carrying the upper terrace at the cavern edge", ["pillar", "support"], [B("pillar", "pier", -1, 1, -1, 1, 0.0, CLEAR)], (2, 2, LEVEL))
     struct("gallery-railing", "gallery railing", f"Low railing section 8 long, {RAIL_H} high (can be jumped: only where the fall lands in the abyss); stone posts and iron bars", ["railing", "gallery"],
@@ -460,14 +462,14 @@ def quarter():
     q.pl.append(Pl("viaduct-span", 0, 16, 0, 0, 0, "bridge"))
     # ---- level 0 rim: walls with see-through windows from the floor to the slab above (a jump from level 1 can pass under the gallery edge and land beyond any rail), corner pillars
     for x in (-8, 8):
-        add("wall-window", x, -25, 0, 180, tag="south rim of the cavern")
-        add("wall-window", x, NORTH_Y - 7, 0, 0, tag="north rim under the north gallery")
+        add("arcade", x, -25, 0, 180, tag="south rim of the cavern")
+        add("arcade", x, NORTH_Y - 7, 0, 0, tag="north rim under the north gallery")
     for x in (-12, -4, 4, 12):
         add("gallery-railing", x, NORTH_Y - 7.75, 1, tag="north gallery edge (the bridge no longer touches it)")
     for y in (-16, 0, 16, 32):
-        add("wall-window", 17, y, 0, 270, tag="east rim under the east gallery")
+        add("arcade", 17, y, 0, 270, tag="east rim under the east gallery")
     for y in (16, 32):
-        add("wall-window", -17, y, 0, 90, tag="west rim under the west gallery")
+        add("arcade", -17, y, 0, 90, tag="west rim under the west gallery")
     for y in (28, 36):
         add("gallery-railing", 16.25, y, 1, 90, tag="east gallery edge")
         add("gallery-railing", -16.25, y, 1, 90, tag="west gallery edge")
@@ -662,10 +664,10 @@ def leaf_poly(hx, hy, yaw, side, ang, w=LEAF_W, t=LEAF_T):
 
 def check_module_contracts():
     e = []
-    if len(set(ids())) != len(ids()) or len(ids()) != 31:
-        e.append(f"{len(ids())} ids, expected 31 distinct")
-    if len(STRUCT) != 21 or len(FURNI) != 10:
-        e.append(f"{len(STRUCT)} structure modules and {len(FURNI)} furniture pieces, expected 21 and 10")
+    if len(set(ids())) != len(ids()) or len(ids()) != 32:
+        e.append(f"{len(ids())} ids, expected 32 distinct")
+    if len(STRUCT) != 22 or len(FURNI) != 10:
+        e.append(f"{len(STRUCT)} structure modules and {len(FURNI)} furniture pieces, expected 22 and 10")
     for k, m in MODS.items():
         if max(m.size) >= MAX_DIM + 1e-6:
             e.append(f"{k}: size {m.size}")
@@ -1042,7 +1044,7 @@ def check_quarter(q, solids=None, deep=False):
             bad(f"{p.tag}: opened leaf narrows the doorway to {2 * min(lxs):g} (needs {DOOR_W:g} clear)")
     # windows face a corridor or the cavern, never a void
     for p in q.pl:
-        if p.mod in ("front-wide", "wall-window"):
+        if p.mod in ("front-wide", "wall-window", "arcade"):
             wx, wy = p.world(0, -3.0)
             if not W.standable(p.level, round(wx / STEP), round(wy / STEP)) and not in_cavern(q.cavern, wx, wy):
                 bad(f"window {p.mod} at ({p.x:g}, {p.y:g}) level {p.level} faces void at ({wx:g}, {wy:g})")
@@ -1218,7 +1220,7 @@ def selftest_cases():
 
     def north_low_rails(q):
         for x in (-8, 8):
-            drop(q, "wall-window", lambda p: abs(p.y - 41) < 0.01 and p.level == 0 and abs(p.x - x) < 0.01)
+            drop(q, "arcade", lambda p: abs(p.y - 41) < 0.01 and p.level == 0 and abs(p.x - x) < 0.01)
         for x in (-12, -4, 4, 12):
             add(q, Pl("gallery-railing", x, 40.25, 0, 0, 0))
 
@@ -1240,9 +1242,9 @@ def selftest_cases():
         q.kill = None
 
     return [
-        ("south rim wall removed", run(lambda q: drop(q, "wall-window", lambda p: at(p, 8, -25, 0))), "fall edge"),
+        ("south rim wall removed", run(lambda q: drop(q, "arcade", lambda p: at(p, 8, -25, 0))), "fall edge"),
         ("balcony side rail removed", run(lambda q: drop(q, "gallery-railing", lambda p: at(p, 12, -0.25))), "fall edge"),
-        ("east rim wall removed", run(lambda q: drop(q, "wall-window", lambda p: at(p, 17, -16, 0))), "fall edge"),
+        ("east rim wall removed", run(lambda q: drop(q, "arcade", lambda p: at(p, 17, -16, 0))), "fall edge"),
         ("balcony south rail 4.2 high, closure wall missing: diagonal jump onto the passage roof", run(lambda q: balcony_rail(q, RAIL_H)), "jump over the low rail"),
         ("balcony south rail only 9 high, elf jumps 9.59, closure wall missing", run(lambda q: balcony_rail(q, 9.0)), "jump over the low rail"),
         ("north rim under the gallery replaced by low rails: jump over the bridge parapet onto the level 0 strip", run(north_low_rails), "lands on a lower terrace"),
