@@ -2,7 +2,8 @@
 MODIFICATION NOTICE (Apache-2.0 section 4(b)): This file is derived from MadStudioRoblox ProfileStore
 v1.0.3 (upstream commit 45c9847cbcf1fc260369c50eb335aba7c35aecdd) and was modified by Eldoria
 (explicit Start lifecycle: the import-time bootstrap moved into ProfileStore.Start(), and
-ProfileStore.New requires Start). License: LICENSES/ProfileStore-Apache-2.0.txt.
+ProfileStore.New requires Start; added ProfileStore:ReadRecordAsync, a single uncached read of the
+raw stored record). License: LICENSES/ProfileStore-Apache-2.0.txt.
 ]]
 
 --[[
@@ -87,6 +88,12 @@ MAD STUDIO (by loleris)
 			-- Reads a profile without starting a session - will not autosave
 			profile_key   [string] -- DataStore key
 			version       nil or [string] -- DataStore key version
+
+		ProfileStore:ReadRecordAsync(profile_key) --> record, error_message -- (Yields)
+			-- Eldoria: exactly one attempt to read the raw stored record (the whole saved profile structure),
+			bypassing the DataStore cache. No template, no retry, no write, no session. Waits behind the
+			saves of the same key that are already queued on this server.
+			Success: record, nil (record = nil for an empty key). Failure: nil, error_message.
 
 		ProfileStore:VersionQuery(profile_key, sort_direction?, min_date?, max_date?) --> [VersionQuery]
 			profile_key      [string]
@@ -1018,7 +1025,8 @@ type ProfileStoreStandard<T> = {
 	StartSessionAsync: (self: any, profile_key: string, params: {Steal: boolean?}) -> (Profile<T>?),
 	MessageAsync: (self: any, profile_key: string, message: JSONAcceptable) -> (boolean),
 	GetAsync: (self: any, profile_key: string, version: string?) -> (Profile<T>?),
-	VersionQuery: (self: any, profile_key: string, sort_direction: Enum.SortDirection?, min_date: DateTime | number | nil, max_date: DateTime | number | nil) -> (VersionQuery<T>),
+	ReadRecordAsync: (self: any, profile_key: string) -> (any, string?),
+	VersionQuery:(self: any, profile_key: string, sort_direction: Enum.SortDirection?, min_date: DateTime | number | nil, max_date: DateTime | number | nil) -> (VersionQuery<T>),
 	RemoveAsync: (self: any, profile_key: string) -> (boolean),
 }
 
@@ -1300,7 +1308,11 @@ function ProfileStore.New(store_name, template)
 				MockFlag = true
 				return self:GetAsync(profile_key, version)
 			end,
-			VersionQuery = function(_, profile_key, sort_direction, min_date, max_date)
+			ReadRecordAsync = function(_, profile_key)
+				MockFlag = true
+				return self:ReadRecordAsync(profile_key)
+			end,
+			VersionQuery =function(_, profile_key, sort_direction, min_date, max_date)
 				MockFlag = true
 				return self:VersionQuery(profile_key, sort_direction, min_date, max_date)
 			end,
@@ -1822,6 +1834,68 @@ function ProfileStore:GetAsync(profile_key, version)
 	end
 
 	return nil -- Game started shutting down - don't return the profile
+
+end
+
+-- Eldoria: one uncached read of the raw stored record, for verifying a write (issue #12). It shares the
+-- update queue of the key with the saves (same session token), so it runs after the saves that are
+-- already queued on this server. It does not write and does not touch session locking.
+function ProfileStore:ReadRecordAsync(profile_key)
+
+	local is_mock = ReadMockFlag()
+
+	if type(profile_key) ~= "string" then
+		error(`[{script.Name}]: profile_key must be a string`)
+	elseif string.len(profile_key) == 0 then
+		error(`[{script.Name}]: Invalid profile_key`)
+	elseif string.len(profile_key) > 50 then
+		error(`[{script.Name}]: profile_key is too long`)
+	end
+
+	if ProfileStore.IsClosing == true then
+		return nil, "ProfileStore is closing"
+	end
+
+	WaitForStoreReady(self)
+
+	local next_in_queue = WaitInUpdateQueue(SessionToken(self.Name, profile_key, is_mock))
+
+	if ProfileStore.IsClosing == true then -- Shutdown may have begun while waiting in the queue
+		next_in_queue()
+		return nil, "ProfileStore is closing"
+	end
+
+	local record
+
+	local success, error_message = pcall(function()
+
+		if is_mock == true or DataStoreState ~= "Access" then
+
+			local mock_data_store = if is_mock == true then UserMockStore else MockStore
+			local mock_entry = mock_data_store[self.Name] and mock_data_store[self.Name][profile_key]
+			local data = mock_entry and mock_entry.Data
+			record = if type(data) == "table" then DeepCopyTable(data) else data
+			task.wait() -- Simulate API call yield
+
+		else
+
+			local options = Instance.new("DataStoreGetOptions")
+			options.UseCache = false
+			record = self.data_store:GetAsync(profile_key, options)
+
+		end
+
+	end)
+
+	next_in_queue()
+
+	if success == true then
+		return record, nil
+	end
+
+	-- A failed API call counts towards the critical state like any other one:
+	RegisterError(error_message or "Undefined error", self.Name, profile_key)
+	return nil, tostring(error_message or "Undefined error")
 
 end
 
