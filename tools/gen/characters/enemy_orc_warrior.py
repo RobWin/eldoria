@@ -429,13 +429,11 @@ def braid(f, s, col_a, col_b, anchor=None):
 
 
 def braid_obstacles(f):
-    """What a braid hanging from the head must stay in front of, as finished geometry on the enemy rig (before the uniform figure scale): chest muscle skin, fur mantle, chest straps, pauldrons.
-    Built from the same builders as the figure (all deterministic); the fur is included for every preset, so the hair part is one and the same mesh in all of them."""
+    """What a braid hanging from the head must stay in front of, as finished geometry on the enemy rig (before the uniform figure scale): chest muscle skin and chest straps, which every preset wears.
+    Gear that only some presets wear is left out on purpose: all presets share one hair mesh, so a braid draped over it would float where the gear is missing."""
     tmp = R.Kit()
     tmp.put("body", "base", "UpperTorso", "skin", [muscle_solid(f.torso, torso_lobes(f), SKIN_OFF, bevel=.05, top=.16, m=20, arc=5, flat=7)])
-    fur(tmp, f, "fur")
     harness(tmp, f, "harness")
-    shoulders(tmp, f, "shoulders")
     verts, polys = [], []
     for key, comps in tmp.rows.items():
         for c in comps:
@@ -452,11 +450,12 @@ def drape(path, radius, bvh, z_free):
         if p[2] > z_free:
             continue
         for dx in (-.9, -.45, 0, .45, .9):
-            for dz in (-1.0, 0, 1.0):
+            for dz in (-.6, 0, .6):
                 loc = bvh.ray_cast(Vector((float(p[0] + dx * r), -6.0, float(p[2] + dz * r))), Vector((0, 1, 0)))[0]
                 if loc is not None:
-                    need[i] = min(need[i], loc.y - r * .85 - .02)
-    n, k = len(path), 3
+                    depth = r * .85 * math.sqrt(1 - .65 * dx * dx - .35 * dz * dz)                       # round section: less depth needed off the middle
+                    need[i] = min(need[i], loc.y - depth)
+    n, k = len(path), 2
     low = np.array([need[max(i - k, 0):i + k + 1].min() for i in range(n)])
     out = path.copy()
     out[:, 1] = [low[max(i - k, 0):i + k + 1].mean() for i in range(n)]
@@ -465,11 +464,11 @@ def drape(path, radius, bvh, z_free):
 
 def braid_shared(f, s, col_a, col_b, anchor):
     """Braid of the shared-head hair, after the design sheet: plaited from the temple over jaw line and fur collar down to a red tie at collar height, below it one long smooth strand
-    that tapers to a point on the lower chest, above the belt. Draped in front of skin, fur, straps and pauldrons (drape); returns (hair comps, fixed comps) in Head base coordinates."""
+    that tapers to a point on the lower chest, above the belt. Draped close over chest skin and straps (drape), inside the front opening of the fur collar; returns (hair comps, fixed comps) in Head base coordinates."""
     z0, w = f.z0, f.w
     head = [to_rig("Head", anchor((s * .64, -.22, z0 + .78))), to_rig("Head", anchor((s * .72, -.20, z0 + .20)))]
     chest = lambda x, z: to_rig("UpperTorso", (s * x, float(f.torso.y(x, z)) - .06, z))  # noqa: E731
-    wp = head + [chest(.50, w + 1.64), chest(.53, w + 1.32), chest(.53, w + 1.00), chest(.49, w + .70), chest(.53, w + .40)]     # inside the front opening of the fur collar, a slight wave at the end
+    wp = head + [chest(.46, w + 1.60), chest(.51, w + 1.32), chest(.53, w + 1.00), chest(.48, w + .70), chest(.52, w + .40)]     # inside the front opening of the fur collar, a slight wave at the end
     path = spline(wp, 96)
     tie = int(np.argmin(np.abs(path[:, 2] - chest(.53, w + 1.32)[2])))
     cum = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
@@ -1404,7 +1403,7 @@ def write_spec(rig, meshes, preset, summaries, path):
             "form": {"lower": SHARED_LOWER, "upper": SHARED_UPPER, "fromFit": HD.FORM},
             "headSize": {"widthStuds": head_size(rig, meshes)["width"], "heightStuds": head_size(rig, meshes)["height"], "oldBlockWidthStuds": OLD_HEAD_WIDTH, "oldBlockHeightStuds": head_size(rig, meshes)["oldHeight"],
                          "note": "Form divides the Head part's width and depth out, so ENEMY_SCALES Head x/z no longer widen the head: its width follows the height scale. Measured on the skull skin without neck: not smaller than the old block (see numbers)."},
-            "hair": "cap and combed-back locks are seated on the shared skull by rays (Scalp); mane tails, ponytail and braid head waypoints are re-anchored on the new crown, chin and width by head_anchor (no carry()); the front braids are draped in front of the finished chest skin, fur mantle, straps and pauldrons (braid_shared, drape); the old hair part is unchanged",
+            "hair": "cap and combed-back locks are seated on the shared skull by rays (Scalp); mane tails, ponytail and braid head waypoints are re-anchored on the new crown, chin and width by head_anchor (no carry()); the front braids lie close on the finished chest skin and straps, inside the front opening of the fur collar (braid_shared, drape); the old hair part is unchanged",
             "parts": ["face.enemy_orc_shared", "hair.enemy_orc_topknot_braids_shared", "ears.enemy_orc_shared"],
         },
         "tierPalette": {"tier": preset["tier"], "tiers": {k: v for k, v in TIERS.items()}},

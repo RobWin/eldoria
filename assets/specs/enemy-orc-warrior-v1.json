@@ -172,7 +172,7 @@
       "oldBlockHeightStuds": 1.4,
       "note": "Form divides the Head part's width and depth out, so ENEMY_SCALES Head x/z no longer widen the head: its width follows the height scale. Measured on the skull skin without neck: not smaller than the old block (see numbers)."
     },
-    "hair": "cap and combed-back locks are seated on the shared skull by rays (Scalp); mane tails, ponytail and braid head waypoints are re-anchored on the new crown, chin and width by head_anchor (no carry()); the front braids are draped in front of the finished chest skin, fur mantle, straps and pauldrons (braid_shared, drape); the old hair part is unchanged",
+    "hair": "cap and combed-back locks are seated on the shared skull by rays (Scalp); mane tails, ponytail and braid head waypoints are re-anchored on the new crown, chin and width by head_anchor (no carry()); the front braids lie close on the finished chest skin and straps, inside the front opening of the fur collar (braid_shared, drape); the old hair part is unchanged",
     "parts": [
       "face.enemy_orc_shared",
       "hair.enemy_orc_topknot_braids_shared",
@@ -1106,9 +1106,9 @@
       "kind": "fixed",
       "triangles": 320,
       "sizeStuds": [
-        1.8898,
-        2.1786,
-        2.8202
+        1.8706,
+        2.1995,
+        2.7197
       ],
       "nonManifoldEdges": 0
     },
@@ -1120,9 +1120,9 @@
       "kind": "hair",
       "triangles": 4660,
       "sizeStuds": [
-        2.0094,
+        2.038,
         3.7378,
-        2.9774
+        2.9064
       ],
       "nonManifoldEdges": 40
     },
