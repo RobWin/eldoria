@@ -207,6 +207,7 @@ local function arrivalWorld(rules)
 		stage = "campfire" :: any,
 		travelling = false,
 		pos = 0,
+		char = nil :: any,
 		moved = 0,
 		notices = 0,
 		streamed = 0,
@@ -257,6 +258,9 @@ local function arrivalWorld(rules)
 		end,
 		position = function()
 			return w.pos
+		end,
+		character = function()
+			return w.char
 		end,
 		walked = function(_, origin)
 			return math.abs(w.pos - origin) > 30
@@ -335,6 +339,145 @@ add("arrival: an import buffered before the character exists waits for it", func
 	advance(w, 20)
 	w.arrival.characterReady(p) -- the window starts here, not at the import
 	eq(w.arrival.poke(p), "going", "inside the window")
+end)
+
+add("arrival: armed in the respawn gap, then the new character is ready", function(ctx)
+	local w, p = arrivalWorld(ctx.rules), {}
+	w.plot = true
+	w.char = "old"
+	w.arrival.characterReady(p)
+	w.char, w.pos = "new", 500 -- respawned far from the old origin, not ready yet
+	w.arrival.arm(p)
+	eq(w.arrival.armed(p), true, "armed despite the old record")
+	eq(w.arrival.poke(p), "waiting", "old record is not used")
+	w.arrival.characterReady(p)
+	eq(w.arrival.poke(p), "going", "new character ready")
+	eq(w.moved, 1, "moved")
+end)
+
+-- A fake player/character for awaitPlaced: drive it by hand.
+local function placedWorld(rules)
+	local w = {
+		parented = false,
+		current = true,
+		alive = true,
+		pos = 0,
+		deferred = {} :: { any },
+		onParented = nil :: any,
+		onGone = nil :: any,
+		live = 0,
+		timer = nil :: any,
+		warned = 0,
+		readyCount = 0,
+		origin = nil :: any,
+	}
+	function w.start()
+		rules.awaitPlaced({
+			parented = function()
+				return w.parented
+			end,
+			onParented = function(fn)
+				w.onParented = fn
+				w.live += 1
+				return function()
+					w.onParented = nil
+					w.live -= 1
+				end
+			end,
+			current = function()
+				return w.current
+			end,
+			onGone = function(fn)
+				w.onGone = fn
+				w.live += 1
+				return function()
+					w.onGone = nil
+					w.live -= 1
+				end
+			end,
+			defer = function(fn)
+				table.insert(w.deferred, fn)
+			end,
+			ready = function()
+				return w.alive
+			end,
+			delay = function(_, fn)
+				w.timer = fn
+				w.live += 1
+				return function()
+					w.timer = nil
+					w.live -= 1
+				end
+			end,
+			cap = 60,
+			warn = function()
+				w.warned += 1
+			end,
+		}, function()
+			w.readyCount += 1
+			w.origin = w.pos
+		end)
+	end
+	function w.step()
+		local list = w.deferred
+		w.deferred = {}
+		for _, fn in ipairs(list) do
+			fn()
+		end
+	end
+	return w
+end
+
+add("awaitPlaced: unparented at CharacterAdded, then placed at the spawn", function(ctx)
+	local w = placedWorld(ctx.rules)
+	w.start()
+	eq(w.readyCount, 0, "not yet")
+	w.parented = true
+	w.onParented()
+	eq(w.readyCount, 0, "waits one step for the spawn placement")
+	w.pos = 77 -- the spawn placement
+	w.step()
+	eq(w.readyCount, 1, "ready once")
+	eq(w.origin, 77, "origin is the spawn position")
+	eq(w.live, 0, "every connection and the timer are gone")
+end)
+
+add("awaitPlaced: already parented, replaced or left, and the cap", function(ctx)
+	local w = placedWorld(ctx.rules)
+	w.parented = true
+	w.start()
+	w.step()
+	eq(w.readyCount, 1, "already parented")
+	eq(w.live, 0, "clean")
+
+	local r = placedWorld(ctx.rules)
+	r.start()
+	r.current = false
+	r.onGone()
+	r.parented = true
+	eq(r.onParented, nil, "disconnected on replacement")
+	eq(r.readyCount, 0, "no record for the replaced character")
+	eq(r.live, 0, "clean")
+
+	local s = placedWorld(ctx.rules)
+	s.parented = true
+	s.start()
+	s.current = false -- replaced during the spawn step
+	s.step()
+	eq(s.readyCount, 0, "recheck after the step")
+	eq(s.live, 0, "clean")
+
+	local c = placedWorld(ctx.rules)
+	c.start()
+	c.timer()
+	eq(c.warned, 1, "cap warns")
+	eq(c.readyCount, 0, "no arrival")
+	eq(c.live, 0, "clean")
+
+	local d = placedWorld(ctx.rules)
+	d.current = false
+	d.start()
+	eq(d.live, 0, "not current from the start")
 end)
 
 add("arrival: no hideout gives a notice, disarms, and a later campfire does not move", function(ctx)

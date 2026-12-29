@@ -389,15 +389,65 @@ local function hookCharacter(player, character)
 	hooked[player] = character
 	task.spawn(function()
 		local humanoid = character:WaitForChild("Humanoid", 10)
-		local root = character:WaitForChild("HumanoidRootPart", 10)
-		if humanoid == nil or root == nil or player.Character ~= character then
+		if humanoid == nil or player.Character ~= character then
 			return
 		end
 		humanoid.Died:Connect(function()
 			arrival.cancel(player)
 		end)
-		arrival.characterReady(player)
-		arrival.poke(player)
+		-- CharacterAdded fires before the character is parented and placed at its spawn.
+		HideoutRules.awaitPlaced({
+			parented = function()
+				return character:IsDescendantOf(workspace)
+			end,
+			onParented = function(fn)
+				local connection = character.AncestryChanged:Connect(fn)
+				return function()
+					connection:Disconnect()
+				end
+			end,
+			current = function()
+				return player.Character == character and player.Parent == Players
+			end,
+			onGone = function(fn)
+				local connections = {
+					player.CharacterAdded:Connect(fn),
+					player.CharacterRemoving:Connect(fn),
+					Players.PlayerRemoving:Connect(function(leaving)
+						if leaving == player then
+							fn()
+						end
+					end),
+				}
+				return function()
+					for _, connection in ipairs(connections) do
+						connection:Disconnect()
+					end
+				end
+			end,
+			defer = function(fn)
+				task.spawn(function()
+					task.wait() -- one step for the spawn placement
+					fn()
+				end)
+			end,
+			ready = function()
+				return humanoid.Health > 0 and character:WaitForChild("HumanoidRootPart", 10) ~= nil
+			end,
+			delay = function(seconds, fn)
+				local thread = task.delay(seconds, fn)
+				return function()
+					pcall(task.cancel, thread)
+				end
+			end,
+			cap = 60,
+			warn = function(text)
+				warn(text)
+			end,
+		}, function()
+			arrival.characterReady(player)
+			arrival.poke(player)
+		end)
 	end)
 end
 

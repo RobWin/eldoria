@@ -139,6 +139,68 @@ end
 --   deps.stage(player) -> string?, deps.hasPlot(player), deps.go(player, guard) -> string (may yield),
 --   deps.noHideout(player) (notice), deps.spawn(fn) (starts fn without blocking the caller),
 --   deps.delay(seconds, fn) -> cancel function (optional)
+--
+-- The wait before characterReady: a character is announced (CharacterAdded) before it is parented and placed at its
+-- spawn. Callback style so tests drive it without a scheduler. Ends only when parented (then one deferred step for
+-- the spawn placement, a recheck, then onReady), when gone, or at the safety cap (warn). Every exit disconnects.
+--   deps.parented() -> boolean, deps.onParented(fn) -> disconnect, deps.current() -> boolean (still this player's
+--   character and the player is present), deps.onGone(fn) -> disconnect (replaced, removed or player left),
+--   deps.defer(fn) (runs fn after one step), deps.ready() -> boolean (alive with a root part; may yield),
+--   deps.delay(seconds, fn) -> cancel, deps.cap (seconds), deps.warn(text)
+function HideoutRules.awaitPlaced(deps: any, onReady: () -> ())
+	local finished = false
+	local disconnects: { () -> () } = {}
+	local function finish()
+		if finished then
+			return
+		end
+		finished = true
+		for _, disconnect in ipairs(disconnects) do
+			pcall(disconnect)
+		end
+		table.clear(disconnects)
+	end
+	local function place()
+		deps.defer(function()
+			if finished then
+				return
+			end
+			local ok = deps.current() and deps.ready() and deps.current() and not finished
+			finish()
+			if ok then
+				onReady()
+			end
+		end)
+	end
+	local placing = false
+	local function check()
+		if finished or placing or not deps.parented() then
+			return
+		end
+		placing = true
+		place()
+	end
+	table.insert(
+		disconnects,
+		deps.onGone(function()
+			finish()
+		end)
+	)
+	table.insert(disconnects, deps.onParented(check))
+	local cancel = deps.delay(deps.cap, function()
+		if not finished then
+			finish()
+			deps.warn("character was not parented in time; hideout arrival skipped")
+		end
+	end)
+	table.insert(disconnects, cancel)
+	if not deps.current() then
+		finish()
+		return
+	end
+	check() -- the connection came after the first possible change
+end
+
 function HideoutRules.newArrival(deps: any)
 	-- records: lasting per player, written also while unarmed; only `forget` erases it.
 	--   { since = clock of the first character-ready, origin = where the current character spawned, character }
@@ -161,6 +223,13 @@ function HideoutRules.newArrival(deps: any)
 		return deps.clock() - record.since <= deps.window
 	end
 
+	local function currentCharacter(player: any): any
+		if deps.character ~= nil then
+			return deps.character(player)
+		end
+		return nil
+	end
+
 	function self.poke(player: any): string
 		local state = states[player]
 		local record = records[player]
@@ -176,6 +245,8 @@ function HideoutRules.newArrival(deps: any)
 		elseif deps.travelling(player) == true then
 			drop(player, state)
 			return "cancelled"
+		elseif record.character ~= currentCharacter(player) then
+			return "waiting" -- respawn gap: the record still describes the old character
 		elseif not deps.alive(player) then
 			return "waiting"
 		end
@@ -200,6 +271,7 @@ function HideoutRules.newArrival(deps: any)
 				return states[player] == state
 					and now ~= nil
 					and inWindow(now)
+					and now.character == currentCharacter(player)
 					and not deps.walked(player, now.origin)
 					and deps.travelling(player) ~= true
 			end)
@@ -236,7 +308,12 @@ function HideoutRules.newArrival(deps: any)
 			if not inWindow(record) then
 				return
 			end
-			if deps.position(player) ~= nil and deps.walked(player, record.origin) == true then
+			-- A record of an older character (respawn gap) has nothing to compare the new position with.
+			if
+				record.character == currentCharacter(player)
+				and deps.position(player) ~= nil
+				and deps.walked(player, record.origin) == true
+			then
 				return
 			end
 		end
