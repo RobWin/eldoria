@@ -62,7 +62,7 @@ return {
 		},
 		["dwarf-bed"] = {
 			asset = "env-dwarf-prop-bed", race = "dwarf", container = true, kind = "trunk", label = "Bett", openable = false,
-			bounds = { size = { 6.6, 2.97, 3.67 }, center = { 0.01, 1.485, -0.045 } }, backSwing = 0,
+			bounds = { size = { 6.58, 2.97, 3.57 }, center = { 0.02, 1.485, -0.015 } }, backSwing = 0,
 			leaves = { },
 			stand = {
 				{ name = "body", size = { 6.4, 2.9, 3.4 }, center = { 0, 1.45, 0 } },
@@ -70,7 +70,7 @@ return {
 		},
 		["dwarf-bunk-bed"] = {
 			asset = "env-dwarf-prop-bunk-bed", race = "dwarf", container = true, kind = "trunk", label = "Etagenbett", openable = false,
-			bounds = { size = { 6.6, 6.22, 3.78 }, center = { 0, 3.11, -0.09 } }, backSwing = 0,
+			bounds = { size = { 6.6, 6.22, 3.66 }, center = { 0, 3.11, -0.03 } }, backSwing = 0,
 			leaves = { },
 			stand = {
 				{ name = "body", size = { 6.4, 6.2, 3.4 }, center = { 0, 3.1, 0 } },
@@ -86,7 +86,7 @@ return {
 		},
 		["dwarf-chair"] = {
 			asset = "env-dwarf-prop-chair", race = "dwarf", container = false, openable = false,
-			bounds = { size = { 2.04, 3.54, 2.04 }, center = { 0, 1.77, 0 } }, backSwing = 0,
+			bounds = { size = { 2.02, 3.54, 2.02 }, center = { 0, 1.77, 0 } }, backSwing = 0,
 			leaves = { },
 			stand = {
 				{ name = "body", size = { 1.9, 3.4, 1.9 }, center = { 0, 1.7, 0 } },

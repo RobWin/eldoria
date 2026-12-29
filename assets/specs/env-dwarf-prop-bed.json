@@ -6,8 +6,8 @@
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (as the Crown props, docs/RACE-PROPS.md)",
   "dimensions": [
-    6.6,
-    3.67,
+    6.58,
+    3.57,
     2.97
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
@@ -39,8 +39,8 @@
       ],
       "note": "",
       "extentStuds": [
-        6.6,
-        3.67,
+        6.58,
+        3.57,
         2.97
       ]
     }
@@ -84,7 +84,7 @@
     "studioStatus": "built only: not uploaded, not imported into Studio, not placed, not walk-tested; the vertex colour imports grey in Studio, set MeshPart.Color white"
   },
   "exportVertexColor": true,
-  "reviewStatus": "built only; renders not reviewed by the owner: only the three-quarter views and the oven front were opened by agents 2026-12-29 and compared with the private sheet (row Wohn- & Innenraummodule); toy block shapes, cloth is blue instead of the red of the sheet",
+  "reviewStatus": "built only; renders not reviewed by the owner: front, side, rear and three-quarter views of all six were opened and reviewed by the building agent on 2026-12-29 and compared with the private sheet (row Wohn- & Innenraummodule); toy block shapes, cloth is blue instead of the red of the sheet",
   "wiring": {
     "key": "dwarf-bed",
     "dataFile": "tools/studio/race_props_data.luau",

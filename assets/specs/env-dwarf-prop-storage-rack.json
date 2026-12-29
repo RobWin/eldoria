@@ -1,7 +1,7 @@
 {
   "id": "env-dwarf-prop-storage-rack",
   "category": "environment",
-  "description": "Dwarf storage rack: open timber rack on stone feet with three shelf boards, cross braces on the ends and back boards, holding barrels and grain sacks below, a crate, ore, a crystal and gold ingots in the middle and jars with a folded blue cloth on top.",
+  "description": "Dwarf storage rack: open timber rack on stone feet with three shelf boards, one diagonal brace on each end and back boards, holding barrels and grain sacks below, a crate, ore, a crystal and gold ingots in the middle and jars with a folded blue cloth on top.",
   "maxTriangles": 6000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (as the Crown props, docs/RACE-PROPS.md)",
@@ -84,7 +84,7 @@
     "studioStatus": "built only: not uploaded, not imported into Studio, not placed, not walk-tested; the vertex colour imports grey in Studio, set MeshPart.Color white"
   },
   "exportVertexColor": true,
-  "reviewStatus": "built only; renders not reviewed by the owner: only the three-quarter views and the oven front were opened by agents 2026-12-29 and compared with the private sheet (row Wohn- & Innenraummodule); toy block shapes, cloth is blue instead of the red of the sheet",
+  "reviewStatus": "built only; renders not reviewed by the owner: front, side, rear and three-quarter views of all six were opened and reviewed by the building agent on 2026-12-29 and compared with the private sheet (row Wohn- & Innenraummodule); toy block shapes, cloth is blue instead of the red of the sheet",
   "wiring": {
     "key": "dwarf-storage-rack",
     "dataFile": "tools/studio/race_props_data.luau",

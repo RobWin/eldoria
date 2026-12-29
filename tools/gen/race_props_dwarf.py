@@ -22,6 +22,8 @@ from race_props_core import Box, Built, Item, Leaf  # noqa: E402
 
 RACE = "dwarf"
 PREFIX = "env-dwarf-prop-"
+# upload record per item (read by race_props.py, so a rebuild keeps it; docs/RACE-PROPS.md): asset id, upload and test date, what was tested
+UPLOADS = {"chest": {"assetId": "102474064947313", "date": "2026-12-29", "moderation": "Approved by Roblox 2026-12-29"}}
 REALM = "dwarf"
 MATERIAL_NOTE = ("material name 'Toy orc | flat colour': the shared white flat-colour toy material of the race kits (an exporter name only; no dwarf material exists, "
                  "the colour is the vertex attribute Col)")
@@ -278,8 +280,8 @@ BED_W, BED_D, BED_H = 6.4, 3.4, 2.9
 
 def _bed_level(p, z, w, d, blanket, x0=0.0):
     """One sleeping level: side rails, slat deck, linen mattress, a blue blanket over the foot part with a gold-edged turn-down, a linen pillow at the head (x < 0)."""
-    p.cb((x0, -d / 2 + 0.12, z), (w, 0.24, 0.5), WOOD, b=0.05, grain=True)                                                         # rails (front -Y and back +Y)
-    p.cb((x0, d / 2 - 0.12, z), (w, 0.24, 0.5), WOOD, b=0.05, grain=True)
+    p.cb((x0, -d / 2 + 0.14, z), (w - 0.14, 0.24, 0.5), WOOD, b=0.05, grain=True)                                                         # rails (front -Y and back +Y)
+    p.cb((x0, d / 2 - 0.14, z), (w - 0.14, 0.24, 0.5), WOOD, b=0.05, grain=True)
     p.cb((x0, 0, z - 0.1), (w - 0.4, d - 0.4, 0.2), WOODD, b=0.04)                                                                  # deck
     p.cb((x0, 0, z + 0.42), (w - 0.5, d - 0.5, 0.5), [PAGE], b=0.15, var=0.03)                                                      # mattress
     p.cb((x0 + 0.55, 0, z + 0.78), (w - 1.8, d - 0.42, 0.24), blanket, b=0.1, var=0.03)                                             # blanket
@@ -294,19 +296,19 @@ def build_bed(item):
     z = 0.95
     for sx in (-1, 1):
         for sy in (-1, 1):
-            p.cb((sx * (W / 2 - 0.22), sy * (D / 2 - 0.22), z / 2), (0.44, 0.44, z), WOODD, b=0.06, grain=True)                         # legs
-            p.cb((sx * (W / 2 - 0.22), sy * (D / 2 - 0.22), 0.14), (0.62, 0.62, 0.28), STONE, b=0.06)                                  # stone feet
+            p.cb((sx * (W / 2 - 0.24), sy * (D / 2 - 0.24), (z + 0.12) / 2), (0.40, 0.40, z + 0.12), WOODD, b=0.06, grain=True)                         # legs
+            p.cb((sx * (W / 2 - 0.24), sy * (D / 2 - 0.24), 0.14), (0.62, 0.62, 0.28), STONE, b=0.06)                                  # stone feet
     _bed_level(p, z, W, D, BLUE)
     p.cb((-W / 2 + 0.2, 0, 1.45), (0.4, D, 2.9), WOOD, b=0.06, grain=True)                                                          # tall headboard
     p.cb((-W / 2 + 0.2, 0, H - 0.1), (0.5, D + 0.12, 0.26), WOODD, b=0.05)
     for y in (-D / 2 + 0.3, D / 2 - 0.3):
         p.cb((-W / 2 + 0.2, y, H - 0.1), (0.62, 0.34, 0.34), [GOLD], b=0.06)                                                         # gold finials
     p.cb((-W / 2 + 0.0, 0, 1.85), (0.1, 1.5, 0.5), [GOLD, GOLDD], b=0.04)                                                           # gold plate on the headboard
-    p.cb((W / 2 - 0.2, 0, 1.2), (0.4, D, 1.3), WOOD, b=0.06, grain=True)                                                            # low footboard
-    p.cb((W / 2 - 0.2, 0, 1.9), (0.5, D + 0.1, 0.22), WOODD, b=0.05)
-    p.cb((0, -D / 2 - 0.07, z), (W - 1.0, 0.1, 0.16), [IRONL], b=0.03)                                                              # iron band along the front rail
+    p.cb((W / 2 - 0.2, 0, 1.25), (0.4, D, 1.4), WOOD, b=0.06, grain=True)                                                            # low footboard
+    p.cb((W / 2 - 0.2, 0, 2.0), (0.5, D + 0.1, 0.22), WOODD, b=0.05)
+    p.cb((0, -D / 2 - 0.01, z), (W - 1.0, 0.1, 0.16), [IRONL], b=0.03)                                                              # iron band along the front rail
     for x in (-1.6, 0.0, 1.6):
-        p.cb((x, -D / 2 - 0.14, z), (0.16, 0.08, 0.16), [GOLD], b=0.03)
+        p.cb((x, -D / 2 - 0.06, z), (0.16, 0.08, 0.14), [GOLD], b=0.03)
     return Built([p])
 
 
@@ -332,12 +334,12 @@ def build_bunk_bed(item):
     p.cb((-W / 2 + 0.25, 0, 2.0), (0.2, D - 0.6, 1.0), WOOD, b=0.05, grain=True)                                                     # headboard panel of the lower level
     lx = W / 2 - 1.5
     for x in (lx - 0.45, lx + 0.45):
-        p.cb((x, -D / 2 - 0.12, (z2 + 0.4) / 2), (0.2, 0.2, z2 + 0.4), WOODL, b=0.04)
+        p.cb((x, -D / 2 - 0.0, (z2 + 0.4) / 2), (0.2, 0.2, z2 + 0.4), WOODL, b=0.04)
     for z in (0.9, 1.6, 2.3, 3.0):
-        p.cb((lx, -D / 2 - 0.12, z), (1.0, 0.18, 0.16), WOODL, b=0.04)
+        p.cb((lx, -D / 2 - 0.02, z), (1.0, 0.14, 0.16), WOODL, b=0.04)
         for x in (lx - 0.45, lx + 0.45):
-            p.cb((x, -D / 2 - 0.24, z), (0.12, 0.08, 0.12), [GOLD], b=0.02)
-    p.cb((0, -D / 2 - 0.05, z1 + 0.05), (W - 1.4, 0.1, 0.16), [IRONL], b=0.03)
+            p.cb((x, -D / 2 - 0.12, z), (0.12, 0.08, 0.12), [GOLD], b=0.02)
+    p.cb((0, -D / 2 - 0.02, z1 + 0.05), (W - 1.4, 0.1, 0.16), [IRONL], b=0.03)
     return Built([p])
 
 
@@ -384,16 +386,16 @@ def build_chair(item):
     sz = 1.35
     for sx in (-1, 1):
         for sy in (-1, 1):
-            x, y = sx * (W / 2 - 0.18), sy * (D / 2 - 0.18)
-            p.cb((x, y, sz / 2 - 0.1), (0.36, 0.36, sz - 0.2), WOODD, b=0.06, grain=True)                                           # legs
+            x, y = sx * (W / 2 - 0.19), sy * (D / 2 - 0.19)
+            p.cb((x, y, sz / 2), (0.34, 0.34, sz), WOODD, b=0.06, grain=True)                                           # legs
             p.cb((x, y, 0.12), (0.5, 0.5, 0.24), STONE, b=0.05)
     for sy in (-1, 1):
         p.cb((0, sy * (D / 2 - 0.18), 0.6), (W - 0.3, 0.16, 0.18), WOOD, b=0.04)                                                    # stretchers
     p.cb((0, 0, sz), (W, D, 0.26), WOODL, b=0.06, grain=True)                                                                         # seat board
     p.cb((0, -0.05, sz + 0.22), (W - 0.3, D - 0.4, 0.22), BLUE, b=0.1, var=0.03)                                                    # blue cushion
     for sx in (-1, 1):
-        p.cb((sx * (W / 2 - 0.18), D / 2 - 0.18, (sz + H) / 2), (0.36, 0.36, H - sz), WOODD, b=0.06, grain=True)                    # back posts
-        p.cb((sx * (W / 2 - 0.18), D / 2 - 0.18, H + 0.04), (0.46, 0.46, 0.2), [GOLD], b=0.05)
+        p.cb((sx * (W / 2 - 0.19), D / 2 - 0.19, (sz + H) / 2), (0.34, 0.34, H - sz), WOODD, b=0.06, grain=True)                    # back posts
+        p.cb((sx * (W / 2 - 0.19), D / 2 - 0.19, H + 0.04), (0.46, 0.46, 0.2), [GOLD], b=0.05)
     for z in (sz + 0.7, sz + 1.25, sz + 1.8):
         p.cb((0, D / 2 - 0.18, z), (W - 0.5, 0.16, 0.34), WOOD, b=0.04, grain=True)                                                 # back slats
     p.cb((0, D / 2 - 0.18, H - 0.05), (W, 0.22, 0.3), WOODD, b=0.05)                                                                  # top rail
@@ -417,11 +419,11 @@ def build_storage_rack(item):
     tops = (0.7, 2.35, 4.0)
     for z in tops:
         p.cb((0, 0, z - 0.14), (W - 0.4, D - 0.2, 0.28), WOODL, b=0.05, grain=True)                                                 # shelf boards
-        p.cb((0, -D / 2 + 0.1, z - 0.14), (W - 0.2, 0.2, 0.34), WOOD, b=0.04)
+        p.cb((0, -D / 2 + 0.07, z - 0.14), (W - 0.2, 0.2, 0.34), WOOD, b=0.04)
         for x in (-1.4, 1.4):
-            p.cb((x, -D / 2 - 0.02, z - 0.14), (0.16, 0.08, 0.16), [GOLD], b=0.03)
-    for sx in (-1, 1):                                                                                                               # diagonal cross braces on the ends
-        p.beam((sx * (W / 2 + 0.02), -D / 2 + 0.5, 0.9), (sx * (W / 2 + 0.02), D / 2 - 0.5, H - 0.6), 0.3, 0.1, WOOD, up=V((sx, 0, 0)))
+            p.cb((x, -D / 2 - 0.04, z - 0.14), (0.16, 0.08, 0.16), [GOLD], b=0.03)
+    for sx in (-1, 1):                                                                                                               # one diagonal brace on each end
+        p.beam((sx * (W / 2 + 0.02), -D / 2 + 0.4, 0.9), (sx * (W / 2 + 0.02), D / 2 - 0.4, H - 0.6), 0.3, 0.1, WOOD, up=V((sx, 0, 0)))
     p.cb((0, D / 2 - 0.1, H / 2), (W - 0.6, 0.12, H - 0.6), WOODD, b=0.03)                                                           # back boards
     # bottom: barrels and sacks, middle: crates and ore, top: jars, a rolled blue cloth and ingots
     for x, r in ((-1.45, 0.62), (-0.3, 0.52)):
@@ -456,11 +458,14 @@ def build_oven(item):
         for i, (z0, z1) in enumerate(((0.6, 1.5), (1.5, 2.3), (2.3, 3.2))):
             p.cb((sx * (ow / 2 + (W / 2 - ow / 2) / 2), 0.0, (z0 + z1) / 2), ((W - ow) / 2 - 0.04, D - 0.2, z1 - z0 - 0.05), STONE, b=0.09, var=0.07)
     for i, x in enumerate((-1.3, -0.45, 0.45, 1.3)):                                                                                   # lintel course
-        p.cb((x, -0.0, 3.1 + 0.15), (0.84, D - 0.2, 0.62), STONE if i % 2 else [hx("#A8A5B5")], b=0.09, var=0.07)
+        p.cb((x, -0.0, 3.1 + 0.15), (0.84, D - 0.1, 0.62), STONE if i % 2 else [hx("#A8A5B5")], b=0.09, var=0.07)
     p.cb((0, -D / 2 + 0.08, oz1 + 0.15), (ow + 0.5, 0.16, 0.34), [IRONL], b=0.05)                                                     # iron lintel band at the mouth
     for sx in (-1, 1):
-        p.cb((sx * (ow / 2 + 0.12), -D / 2 + 0.08, 1.7), (0.26, 0.16, 2.1), [IRON], b=0.04)
+        p.cb((sx * (ow / 2 + 0.1), -D / 2 + 0.06, 1.6), (0.26, 0.16, 1.9), [IRON], b=0.04)
     p.cb((0, -D / 2 + 0.05, oz1 + 0.15), (0.34, 0.1, 0.34), [GOLD], m=Rz(45), b=0.04)
+    for sx in (-1, 1):                                                                                                                 # dark side liners behind the jamb joints
+        p.cb((sx * (ow / 2 + 0.08), 0.0, 1.775), (0.2, D - 0.4, 2.35), [IROND], b=0.02)
+    p.cb((0, D / 2 - 0.17, oz0 + 1.25), (W - 0.3, 0.2, 2.5), STONE, b=0.04)                                                           # closed stone rear wall: no light slit
     p.cb((0, 0.45, oz0 + 1.05), (ow, 1.0, 2.1), [IROND], b=0.03)                                                                       # dark back of the firebox
     p.cb((0, 0.0, oz0 + 0.05), (ow, D - 0.4, 0.1), IROND, b=0.02)                                                                      # firebox floor
     p.cb((0, 0, oz1 + 0.25), (ow, D - 0.5, 0.2), IROND, b=0.03)                                                                        # firebox roof
@@ -471,7 +476,7 @@ def build_oven(item):
         p.cb((x, y, oz0 + 0.3), (1.2, 0.34, 0.34), WOODD, m=Rz(14 * (c * 2 - 1)), b=0.1)
     p.cb((0, -0.1, oz0 + 0.18), (1.6, 1.2, 0.2), COAL, b=0.06)
     for x in (-ow / 2 - 0.75, ow / 2 + 0.75):                                                                                          # a small gold rivet on each jamb block
-        p.cb((x, -D / 2 - 0.02, 1.5), (0.14, 0.08, 0.14), [GOLD], b=0.03)
+        p.cb((x, -D / 2 + 0.1, 1.5), (0.14, 0.08, 0.14), [GOLD], b=0.03)
     # embers and flame tongues: the separate glow mesh (flat colour, Neon)
     for i, (x, y, w) in enumerate(((-0.55, -0.2, 0.5), (0.1, -0.25, 0.7), (0.65, -0.1, 0.45), (-0.1, 0.25, 0.5))):
         g.cb((x, y, oz0 + 0.42), (w, w * 0.8, 0.2), [EMBER[i % 3]], m=Rz(20 * i), b=0.05, var=0.0)
@@ -490,8 +495,8 @@ _R = ("built only; renders reviewed 2026-12-28 by the building agent: front, sid
       "(rows Dekoration & Innenausstattung, Handwerk & Lager); toy block shapes, simpler than the painted sheet, no defect found that was left unfixed")
 REVIEW = {"chest": _R.format("closed and open"), "barrel": _R.format("closed and open"), "cupboard": _R.format("closed and open"),
           "forged-shelf": _R.format("closed"), "ore-crate": _R.format("closed")}
-_F = ("built only; renders not reviewed by the owner: only the three-quarter views and the oven front were opened by agents 2026-12-29 and compared with the private sheet "
-      "(row Wohn- & Innenraummodule); toy block shapes, cloth is blue instead of the red of the sheet")
+_F = ("built only; renders not reviewed by the owner: front, side, rear and three-quarter views of all six were opened and reviewed by the building agent on 2026-12-29 "
+      "and compared with the private sheet (row Wohn- & Innenraummodule); toy block shapes, cloth is blue instead of the red of the sheet")
 REVIEW.update({n: _F for n in ("bed", "bunk-bed", "table", "chair", "storage-rack", "oven")})
 
 ITEMS = {
@@ -601,7 +606,7 @@ ITEMS = {
     ),
     "storage-rack": Item(
         "storage-rack", "storage rack", "Lagerregal", "rack", (5.04, 2.34, 5.31),
-        "Dwarf storage rack: open timber rack on stone feet with three shelf boards, cross braces on the ends and back boards, holding barrels and grain sacks below, "
+        "Dwarf storage rack: open timber rack on stone feet with three shelf boards, one diagonal brace on each end and back boards, holding barrels and grain sacks below, "
         "a crate, ore, a crystal and gold ingots in the middle and jars with a folded blue cloth on top",
         "open shelf side (-Y) with gold rivets on the front edge boards",
         ("rack", "storage", "furniture", "container", "loot", "searchable", "search-only", "wood", "gold", "jars"),
