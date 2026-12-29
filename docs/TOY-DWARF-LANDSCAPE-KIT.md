@@ -1,6 +1,6 @@
 # Toy dwarf landscape kit (`env-toydwarf-*`)
 
-Status 2026-12-28: 43 modules (12 pilot, 19 in wave 2, 12 in wave 3), built and validated in Blender. The first 31 are in an uploaded bundle that is not placed yet (see `docs/TOY-DWARF-ROBLOX.md`); **of the 12 modules of wave 3, seven are uploaded (statue-guardian, pillar-base, pillar-shaft, pillar-capital, rockwall-a, rockwall-b, rock-door-frame), five are not uploaded; none is checked in Studio.** Renders were reviewed only by the agent that built the kit; the owner review is open.
+Status 2026-12-29: 43 modules (12 pilot, 19 in wave 2, 12 in wave 3), built and validated in Blender. The first 31 are in an uploaded bundle that is not placed yet (see `docs/TOY-DWARF-ROBLOX.md`); **of the 12 modules of wave 3, seven are uploaded in bundle 2 (statue-guardian, pillar-base, pillar-shaft, pillar-capital, rockwall-a, rockwall-b, rock-door-frame) and five in bundle 3 (brazier, face-relief, lamp-post, parapet-straight, parapet-corner). Bundles 2 and 3 were only placed in local test places; the five modules of bundle 3 have no collision in Roblox and are not walk-tested.** Renders were reviewed only by the agent that built the kit; the owner review is open.
 
 Modular mountain-fortress landscape for the dwarf realm in the blocky toy style of the `env-toy-*` nature kit: lavender-grey granite with chamfered stones, living rock between dressed masonry, gold rune bands, navy hammer banners, amber lanterns, snow. The private concept sheets were looked at only; nothing from them is in the repository.
 
@@ -170,6 +170,15 @@ mise exec -- node --test tests/toy-dwarf-landscape.test.mjs tests/model-catalog.
 ```
 
 The generator uses fixed seeds and no clock. `--json-only` rewrites specs and sidecars without touching the `.blend` files; use it only when no geometry changed. The renderer accepts `--parts`, `--overview`, `--scene`, `--hall` (second assembly: hall with pillars, statues and parapets), `--compare`, `--samples N` and `--reference "FILE|x0,y0,x1,y1"`.
+
+## Kit library and gate scene in Studio (test place only)
+
+- `tools/studio/vr_dwarf_kit_library.luau` builds `ServerStorage.ZwergenBaukasten`: the modules of all three bundles, the castle modules `env-toypeak-*` (`assets/catalog/roblox-model-ids-toypeak-castle.md`) and four snow ridges, sorted into folders, each with its pivot at the floor centre and its front at +Z. It names missing sources, swaps the folder only when everything worked and replaces a folder it did not create only with `replace = true`.
+- `tools/studio/vr_dwarf_gate_scene.luau` builds the gate scene from that library. Without the library parapets, lamps, brazier, gate slot and castle are left out and only listed as fallbacks in the report.
+- Water, fire and smoke move: the falls, the beacon and the gate fires are particle emitters, the river is Terrain water. The still flame mesh of the brazier is invisible in the library, so add particle fire wherever a brazier is placed.
+- The ridges are the snow ridges ENV-706..709 of the rock session (branch `fix/rock-colour-snow`); their ids are in the script headers and are recorded there, not here.
+- **What was checked:** the scene was looked at in a local scratch place, with an earlier version of the script and a kit library made by hand. The two script files as committed have not run in Studio. Bundle 3, the castle modules and the ridges have no collision here; nothing was walk-tested, nothing is in Vier Reiche.
+- **What the tests prove:** `tests/studio-tools/dwarf-kit-library.test.luau` and `dwarf-gate-scene.test.luau` use stubs. They check the offsets against the bundle manifest, the fallbacks and the clean-up. They cannot prove `LoadAsset`, its 180 degree turn, or the look.
 
 ## Limits
 

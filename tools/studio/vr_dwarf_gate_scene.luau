@@ -3,10 +3,17 @@
 -- X=3000, Z=0 as one Model Workspace.DwarfGateScene. Everything anchored. Run in the command bar of the saved test place:
 --   local T = loadstring(<this file>)() ; print(T.build()) ; T.mood() ; T.shot()      -- later: T.unmood() ; T.remove()
 -- Kit pieces come from ServerStorage.VR_ToyDwarfLib (bundle 1), statue and rock walls are searched by name in
--- Workspace.ToyDwarfLandscape (bundle 2, no manifest), everything else is Parts. Missing pieces fall back to Parts and are
--- listed in the build report. Terrain (snow ground, river) lives only in REGION (4 stud grid); remove() clears exactly that
--- box, and only with proof of ownership: the marker ServerStorage.DwarfGateTerrainMarker (set before the first fill) or the
--- legacy model Workspace.DwarfGateScene. build() refuses, without any fill, when the box holds terrain and neither exists.
+-- Workspace.ToyDwarfLandscape (bundle 2, no manifest). Parapets, lamp posts, brazier, gate slot and castle come from
+-- ServerStorage.ZwergenBaukasten (vr_dwarf_kit_library.luau): without it they are left out and only recorded as fallbacks.
+-- The mountains are the RobelioR snow ridges ENV-706..709, loaded with InsertService and cached in ServerStorage.RidgeLib,
+-- which remove() keeps. Their ids come from the rock session (robelior-ridge-c2-asset-ids.md in the shared upload folder,
+-- branch fix/rock-colour-snow) and are recorded there, not in this branch. The meshes carry colour and snow themselves.
+-- Water, fire and smoke are particle emitters. Layout, light and effects were checked by eye in a local scratch place
+-- with an earlier version of this script, not with this file. Other missing pieces fall back to Parts. Fallbacks and errors are
+-- listed in the build report. The new modules and ridges have no collision here, nothing was walk-tested. Terrain (snow
+-- ground, river) lives only in REGION (4 stud grid); remove() clears exactly that box, and only with proof of ownership:
+-- the marker ServerStorage.DwarfGateTerrainMarker (set before the first fill) or the legacy model Workspace.DwarfGateScene.
+-- build() refuses, without any fill, when the box holds terrain and neither exists.
 local M = {}
 
 local ServerStorage = game:GetService("ServerStorage")
@@ -19,9 +26,9 @@ local OX = 3000
 local PINES = { 116196814404331, 93009795501826, 110407609743758 }
 local REGION = { x0 = OX - 240, x1 = OX + 240, y0 = -16, y1 = 48, z0 = -280, z1 = 92 }
 
-local STONE = Color3.fromRGB(138, 140, 158)
-local STONE_D = Color3.fromRGB(106, 108, 128)
-local STONE_L = Color3.fromRGB(160, 162, 178)
+local STONE = Color3.fromRGB(96, 98, 116)
+local STONE_D = Color3.fromRGB(72, 74, 92)
+local STONE_L = Color3.fromRGB(118, 120, 138)
 local SNOW = Color3.fromRGB(240, 245, 252)
 local GOLD = Color3.fromRGB(240, 178, 60)
 local NAVY = Color3.fromRGB(32, 50, 112)
@@ -296,6 +303,107 @@ local function rock(x, z, size, parent, y)
 	end)
 end
 
+-- ---------------------------------------------------------------------------------------------- moving water, fire, smoke
+
+-- Invisible carrier of an effect. Water, fire and smoke are particles, never still plates.
+local function fxPart(parent, name, cx, cy, cz, sx, sy, sz)
+	return new("Part", {
+		Name = name,
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		Transparency = 1,
+		Size = Vector3.new(sx, sy, sz),
+		CFrame = CFrame.new(OX + cx, cy, cz),
+	}, parent)
+end
+
+local function seq(points)
+	local keys = {}
+	for _, p in points do
+		table.insert(keys, NumberSequenceKeypoint.new(p[1], p[2]))
+	end
+	return NumberSequence.new(keys)
+end
+
+local SMOKE_TEX = "rbxasset://textures/particles/smoke_main.dds"
+
+-- falling water over one step: streaks dropping from the edge and spray where they land
+local function waterfall(parent, cx, topY, bottomY, cz, width)
+	local edge = fxPart(parent, "FallFx", cx, topY, cz, width, 0.4, 1)
+	new("ParticleEmitter", {
+		Texture = SMOKE_TEX,
+		Rate = 70,
+		Lifetime = NumberRange.new(
+			math.sqrt(math.max(topY - bottomY, 1) / 15),
+			math.sqrt(math.max(topY - bottomY, 1) / 15) + 0.1
+		),
+		Speed = NumberRange.new(2, 3),
+		EmissionDirection = Enum.NormalId.Back,
+		Acceleration = Vector3.new(0, -30, 0),
+		Orientation = Enum.ParticleOrientation.VelocityParallel,
+		Size = seq({ { 0, 2.2 }, { 1, 3.2 } }),
+		Squash = seq({ { 0, 0.8 }, { 1, 1.4 } }),
+		Transparency = seq({ { 0, 0.25 }, { 0.8, 0.4 }, { 1, 1 } }),
+		Color = ColorSequence.new(Color3.fromRGB(196, 232, 255)),
+		LightEmission = 0.25,
+		Shape = Enum.ParticleEmitterShape.Box,
+		ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+	}, edge)
+	local foot = fxPart(parent, "SplashFx", cx, bottomY + 0.3, cz + 2, width, 0.4, 2.5)
+	new("ParticleEmitter", {
+		Texture = SMOKE_TEX,
+		Rate = 30,
+		Lifetime = NumberRange.new(0.6, 1.1),
+		Speed = NumberRange.new(2, 5),
+		SpreadAngle = Vector2.new(55, 55),
+		Acceleration = Vector3.new(0, -8, 0),
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-40, 40),
+		Size = seq({ { 0, 0.8 }, { 1, 3 } }),
+		Transparency = seq({ { 0, 0.35 }, { 1, 1 } }),
+		Color = ColorSequence.new(Color3.fromRGB(236, 248, 255)),
+		Shape = Enum.ParticleEmitterShape.Box,
+		ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+	}, foot)
+end
+
+local function flames(parent, cx, cy, cz, size, smoke)
+	local seat = fxPart(parent, "FireFx", cx, cy, cz, size, 0.3, size)
+	new("ParticleEmitter", {
+		Texture = "rbxasset://textures/particles/fire_main.dds",
+		Rate = 28,
+		Lifetime = NumberRange.new(0.5, 0.9),
+		Speed = NumberRange.new(size * 1.2, size * 2),
+		SpreadAngle = Vector2.new(12, 12),
+		Rotation = NumberRange.new(-20, 20),
+		RotSpeed = NumberRange.new(-60, 60),
+		Size = seq({ { 0, size * 1.1 }, { 0.6, size * 0.7 }, { 1, 0.1 } }),
+		Transparency = seq({ { 0, 0.1 }, { 0.7, 0.35 }, { 1, 1 } }),
+		Color = ColorSequence.new(Color3.fromRGB(255, 214, 90), Color3.fromRGB(232, 84, 24)),
+		LightEmission = 0.8,
+		Shape = Enum.ParticleEmitterShape.Box,
+		ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+	}, seat)
+	if smoke then
+		new("ParticleEmitter", {
+			Texture = SMOKE_TEX,
+			Rate = 7,
+			Lifetime = NumberRange.new(4, 6),
+			Speed = NumberRange.new(3, 4.5),
+			SpreadAngle = Vector2.new(10, 10),
+			Acceleration = Vector3.new(0.6, 0.4, 0),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-20, 20),
+			Size = seq({ { 0, size }, { 1, size * 4 } }),
+			Transparency = seq({ { 0, 1 }, { 0.15, 0.55 }, { 1, 1 } }),
+			Color = ColorSequence.new(Color3.fromRGB(92, 92, 108), Color3.fromRGB(170, 170, 186)),
+		}, seat)
+	end
+	light(seat, Color3.fromRGB(255, 160, 70), size * 10, 2)
+end
+
 -- ---------------------------------------------------------------------------------------------- terrain
 
 local function terrainBlock(material, x0, x1, y0, y1, z0, z1)
@@ -327,38 +435,17 @@ local function terrain()
 			terrainBlock(Enum.Material.Snow, RIVER.x0 - 5, RIVER.x0, 0, floor + 1.5, z0, z1)
 			terrainBlock(Enum.Material.Snow, RIVER.x1, RIVER.x1 + 5, 0, floor + 1.5, z0, z1)
 		end
+		if floor + 4 > 1 then
+			-- rock banks hold the raised water
+			terrainBlock(Enum.Material.Slate, RIVER.x0 - 6, RIVER.x0, 0, floor + 3, z0, z1)
+			terrainBlock(Enum.Material.Slate, RIVER.x1, RIVER.x1 + 6, 0, floor + 3, z0, z1)
+		end
 		terrainBlock(Enum.Material.Water, RIVER.x0, RIVER.x1, floor, floor + 4, z0, z1)
 		S.report.terrainBlocks += 1
 		-- the small fall at the upstream edge of every step below the highest
 		if index < #STEPS then
-			local top, drop = floor + 4, STEPS[index + 1][3] - floor
-			local sheet = box(
-				S.root,
-				"Fall" .. index,
-				(RIVER.x0 + RIVER.x1) / 2,
-				top - 0.5 + drop / 2 + 1,
-				z0 - 0.6,
-				RIVER.x1 - RIVER.x0 - 1,
-				drop + 3,
-				1.4,
-				Color3.fromRGB(150, 208, 242),
-				Enum.Material.Glass
-			)
-			sheet.Transparency = 0.35
-			sheet.CanCollide = false
-			box(
-				S.root,
-				"Foam" .. index,
-				(RIVER.x0 + RIVER.x1) / 2,
-				top + 0.2,
-				z0 + 1.2,
-				RIVER.x1 - RIVER.x0 - 2,
-				0.5,
-				2.2,
-				SNOW,
-				Enum.Material.Snow
-			).CanCollide =
-				false
+			local top, bottom = STEPS[index + 1][3] + 4, floor + 4
+			waterfall(S.root, (RIVER.x0 + RIVER.x1) / 2, top, bottom, z0 + 0.6, RIVER.x1 - RIVER.x0 - 2)
 		end
 	end
 end
@@ -481,23 +568,6 @@ local function lantern(parent, x, y, z, range)
 	light(core, WARM, range or 26, 2.6)
 end
 
-local function pillar(parent, x, z, w, h, lamp)
-	box(parent, "Pillar", x, h / 2, z, w, h, w, STONE, Enum.Material.Concrete)
-	box(parent, "PillarCap", x, h + 0.25, z, w + 0.8, 0.6, w + 0.8, STONE_L, Enum.Material.Concrete)
-	box(parent, "PillarSnow", x, h + 0.8, z, w + 0.4, 0.6, w + 0.4, SNOW, Enum.Material.Snow)
-	if lamp then
-		lantern(parent, x, h + 1.1, z)
-	end
-end
-
-local function wallRun(parent, x, z0, z1, height, thick)
-	local len = math.abs(z1 - z0)
-	local mid = (z0 + z1) / 2
-	box(parent, "LowWall", x, height / 2, mid, thick, height, len, STONE, Enum.Material.Concrete)
-	box(parent, "LowWallCap", x, height + 0.25, mid, thick + 0.5, 0.5, len, STONE_L, Enum.Material.Concrete)
-	box(parent, "LowWallSnow", x, height + 0.7, mid, thick + 0.2, 0.5, len - 0.5, SNOW, Enum.Material.Snow)
-end
-
 local function dwarf(parent, x, y, z, yaw, hero)
 	local m = new("Model", { Name = if hero then "HeroDwarf" else "GateGuard" }, parent)
 	local c = CFrame.new(OX + x, y, z) * CFrame.Angles(0, yaw, 0) -- front is local -Z
@@ -555,11 +625,11 @@ end
 
 local function ground(root)
 	-- snow floor with top at y 0, river channel left open
-	local FLOOR = Color3.fromRGB(206, 220, 242)
+	local FLOOR = Color3.fromRGB(112, 116, 136)
 	for _, span in { { -200, RIVER.x0 - 5 }, { RIVER.x1 + 5, 220 } } do
 		box(
 			root,
-			"SnowFloor",
+			"RockFloor",
 			(span[1] + span[2]) / 2,
 			-2,
 			-95,
@@ -567,76 +637,214 @@ local function ground(root)
 			4,
 			310,
 			FLOOR,
-			Enum.Material.Snow
+			Enum.Material.Slate
 		)
 	end
-	for _ = 1, 70 do
-		local x, z = rnd(-120, 130), rnd(-70, 36)
-		if not (x > -4 and x < 16) and not (x > RIVER.x0 - 6 and x < RIVER.x1 + 6) then
-			box(root, "Drift", x, 0.25, z, rnd(5, 14), 0.6, rnd(4, 9), SNOW, Enum.Material.Snow, rnd(0, 3)).CanCollide =
+	for z = 34, -46, -5 do
+		for _, x in { -5.6, 17.8 } do
+			box(
+				root,
+				"EdgeSnow",
+				x + rnd(-0.3, 0.3),
+				0.45,
+				z,
+				rnd(1, 2.2),
+				rnd(0.4, 0.8),
+				rnd(3, 5.5),
+				SNOW,
+				Enum.Material.Snow,
+				rnd(-0.2, 0.2)
+			).CanCollide =
 				false
 		end
 	end
-	for _ = 1, 22 do
-		local x, z = rnd(-110, 130), rnd(-70, 30)
-		if not (x > -6 and x < 18) and not (x > RIVER.x0 - 8 and x < RIVER.x1 + 8) then
-			rock(x, z, rnd(5, 12), root)
+	for _ = 1, 16 do
+		local x, z = rnd(-120, 130), rnd(-70, 36)
+		if not (x > -12 and x < 24) and not (x > RIVER.x0 - 6 and x < RIVER.x1 + 6) then
+			box(root, "Drift", x, 0.2, z, rnd(5, 11), 0.5, rnd(4, 8), SNOW, Enum.Material.Snow, rnd(0, 3)).CanCollide =
+				false
 		end
 	end
+	for _ = 1, 44 do
+		local x, z = rnd(-110, 130), rnd(-70, 30)
+		if not (x > -15 and x < 27) and not (x > RIVER.x0 - 8 and x < RIVER.x1 + 8) then
+			rock(x, z, rnd(5, 13), root)
+		end
+	end
+end
+
+-- ENV-706..709: snow ridge straight A, straight B, bend, pass flank
+local RIDGE_IDS = { 72058334050157, 87289802036224, 91997393184823, 139353437960604 }
+
+local function failed(name: string, err: any)
+	S.errors[name] = string.sub(tostring(err), 1, 120)
+end
+
+-- Ridge n from ServerStorage.RidgeLib, loaded into it on first use; a failed load is tried once per build.
+local function ridgeSource(n: number): any
+	local name = "ENV" .. (705 + n)
+	local cache = ServerStorage:FindFirstChild("RidgeLib")
+	local found = cache and cache:FindFirstChild(name)
+	if found or S.errors[name] then
+		return found
+	end
+	local ok, result = pcall(function()
+		return InsertService:LoadAsset(RIDGE_IDS[n])
+	end)
+	if not ok or result == nil then
+		failed(name, if ok then "LoadAsset returned nothing" else result)
+		return nil
+	end
+	result.Name = name
+	result.Parent = cache or new("Folder", { Name = "RidgeLib" }, ServerStorage)
+	return result
+end
+
+local function ridge(root, n, x, z, base, scale, yaw)
+	local source = ridgeSource(n)
+	if source then
+		local made
+		local ok, err = pcall(function()
+			local m = source:Clone()
+			made = m
+			m.Parent = root
+			m:ScaleTo(scale)
+			local height = m:GetExtentsSize().Y
+			m:PivotTo(CFrame.new(OX + x, base + height / 2, z) * CFrame.Angles(0, yaw, 0))
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.Color = Color3.fromRGB(255, 255, 255)
+					p.CanCollide = false
+					p.Anchored = true
+				end
+			end
+		end)
+		if ok then
+			return
+		end
+		if made then
+			made:Destroy()
+		end
+		failed("ridge ENV" .. (705 + n), err)
+	end
+	fallback("ridge")
+	box(
+		root,
+		"Ridge",
+		x,
+		base + 20 * scale,
+		z,
+		40 * scale,
+		40 * scale,
+		40 * scale,
+		STONE_D,
+		Enum.Material.Slate,
+		yaw
+	)
 end
 
 local function road(root)
-	-- stone slab road x -1..13, z 40 .. -50, staggered rows
-	local z = 40
+	-- 24 studs of stone: env-toydwarf-tile-paving modules in staggered rows
 	local row = 0
-	while z > -50 do
-		local depth = rnd(4.2, 6.4)
-		local x = -1
-		local cols = if row % 2 == 0 then { 4.6, 5, 4.4 } else { 3, 5.2, 5.8 }
-		for _, width in cols do
-			local tone = rnd(0.9, 1.08)
-			local color = Color3.fromRGB(
-				math.min(255, 126 * tone),
-				math.min(255, 134 * tone),
-				math.min(255, 160 * tone)
-			)
-			box(
+	for z = 36, -44, -8 do
+		for _, x in { -2, 6, 14 } do
+			kit(
+				"env-toydwarf-tile-paving",
+				x,
+				0.35,
+				z,
+				if row % 2 == 0 then 0 else math.pi,
+				1,
 				root,
-				"Slab",
-				x + width / 2,
-				0.6,
-				z - depth / 2,
-				width - 0.25,
-				0.3,
-				depth - 0.25,
-				color,
-				Enum.Material.Cobblestone
+				function()
+					box(root, "Slab", x, 0.5, z, 7.8, 0.4, 7.8, STONE, Enum.Material.Slate)
+				end
 			)
-			x += width
+			row += 1
 		end
-		z -= depth
 		row += 1
 	end
-	box(root, "RoadBed", 6, 0.05, -5, 14, 0.2, 100, STONE_D, Enum.Material.Slate)
+	for _, child in root:GetChildren() do
+		if child.Name == "env-toydwarf-tile-paving" then
+			for _, p in child:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.Color = Color3.fromRGB(148, 150, 170)
+				end
+			end
+		end
+	end
+	box(root, "RoadBed", 6, 0.05, -5, 24, 0.3, 100, STONE_D, Enum.Material.Slate)
+end
+
+local function gateSteps(root)
+	for step = 1, 4 do
+		local z = -46 - step * 2.6
+		box(
+			root,
+			"GateStep",
+			6,
+			0.6 + step * 0.22,
+			z,
+			22 - step * 0.4,
+			0.45 + step * 0.44,
+			2.6,
+			Color3.fromRGB(146, 150, 170),
+			Enum.Material.Slate
+		)
+	end
+end
+
+-- A module of the dwarf kit library, front +Z at yaw 0, pivot = floor centre. Nil (recorded, no Part stand-in) when missing.
+local function zk(name, x, y, z, yaw, scale, parent): any
+	local library = ServerStorage:FindFirstChild("ZwergenBaukasten")
+	local source = library and library:FindFirstChild(name, true)
+	if source then
+		local made
+		local ok, err = pcall(function()
+			made = source:Clone()
+			made.Parent = parent
+			if scale and scale ~= 1 then
+				made:ScaleTo(scale)
+			end
+			made:PivotTo(CFrame.new(OX + x, y, z) * CFrame.Angles(0, yaw or 0, 0))
+		end)
+		if ok then
+			return made
+		end
+		if made then
+			made:Destroy()
+		end
+		failed(name, err)
+	end
+	fallback(name)
+	return nil
+end
+
+local function lampPost(x, y, z, parent)
+	local made = zk("env-toydwarf-lamp-post", x, y, z, 0, 0.75, parent)
+	if made then
+		local holder = new("Part", {
+			Name = "LampLight",
+			Anchored = true,
+			CanCollide = false,
+			Transparency = 1,
+			Size = Vector3.one,
+			CFrame = CFrame.new(OX + x, y + 7.5, z),
+		}, parent)
+		light(holder, WARM, 18, 1.6)
+	end
 end
 
 local function parapets(root)
-	-- low walls with snow caps on both sides of the road and corner lantern pillars
-	wallRun(root, -3, 34, -48, 3, 2.6)
-	wallRun(root, 15, 34, -40, 3, 2.6)
-	for _, z in { 30, 12, -6, -24, -40 } do
-		pillar(root, -3, z, 3.6, 4.6, z == 12 or z == -24)
+	-- parapet modules on both sides of the road, lamp posts between them
+	for z = 26, -38, -16 do
+		zk("env-toydwarf-parapet-straight", -7.4, 0, z, math.pi / 2, 1, root)
+		zk("env-toydwarf-parapet-straight", 19.4, 0, z, math.pi / 2, 1, root)
 	end
-	for _, z in { 30, 12, -6, -24 } do
-		pillar(root, 15, z, 3.6, 4.6, false)
+	for _, z in { 34, 18, -14, -46 } do
+		lampPost(-7.4, 0, z, root)
+		lampPost(19.4, 0, z, root)
 	end
-	pillar(root, -3, -48, 4, 5, true)
-	pillar(root, 15, -48, 4, 5, true)
-	-- bigger snowy blocks in front of the camera, as in the target
-	box(root, "FrontBlockL", -4.5, 3, 36, 6, 6, 5, STONE, Enum.Material.Concrete)
-	box(root, "FrontBlockLSnow", -4.5, 6.3, 36, 6.4, 0.9, 5.4, SNOW, Enum.Material.Snow)
-	box(root, "FrontBlockR", 16.5, 2.4, 36, 5, 4.8, 5, STONE, Enum.Material.Concrete)
-	box(root, "FrontBlockRSnow", 16.5, 5.1, 36, 5.4, 0.9, 5.4, SNOW, Enum.Material.Snow)
 end
 
 local function gateFallbackBody(root)
@@ -655,6 +863,30 @@ local function stripDoors(model)
 	end
 end
 
+local function ridgeRange(root)
+	-- near wall: flanks frame the gate, the centre sits higher so the tunnel stays open
+	for _, r in
+		{
+			{ 4, -56, -100, -4, 1.45, 0.2 },
+			{ 1, 76, -108, -4, 1.55, -0.3 },
+			{ 2, 6, -118, 28, 1.6, 0 },
+			{ 2, -104, -82, -4, 1.3, 0.9 },
+			{ 4, 112, -70, -4, 1.3, -1.1 },
+			{ 3, 128, -10, -4, 1.0, -1.6 },
+			{ 4, -124, -20, -6, 1.0, 1.5 },
+			-- far range: tall peaks
+			{ 1, -170, -200, -8, 2.3, 0.4 },
+			{ 3, -60, -225, -8, 2.7, 0 },
+			{ 2, 55, -215, -8, 2.4, -0.5 },
+			{ 1, 165, -190, -8, 2.5, 3.0 },
+			{ 3, -250, -110, -8, 2.0, 1.4 },
+			{ 2, 240, -80, -8, 2.0, -1.4 },
+		}
+	do
+		ridge(root, r[1], r[2], r[3], r[4], r[5], r[6])
+	end
+end
+
 local function gate(root)
 	local PY = 3 -- platform top
 	-- platform, steps and snowy slopes up to it
@@ -666,17 +898,17 @@ local function gate(root)
 			6,
 			PY * (4 - i) / 4 - 0.1 + 0.1,
 			-50.5 - i * 1.6,
-			14,
+			22,
 			PY * (4 - i) / 4 + 0.1,
 			1.6,
 			STONE_L,
 			Enum.Material.Concrete
 		)
 	end
-	box(root, "StepSideL", -3, 1.5, -54, 4, 3, 10, STONE, Enum.Material.Concrete)
-	box(root, "StepSideR", 15.5, 1.5, -54, 5, 3, 10, STONE, Enum.Material.Concrete)
-	box(root, "StepSideRSnow", 15.5, 3.2, -54, 5.4, 0.6, 10.4, SNOW, Enum.Material.Snow)
-	-- gate and flanking cliff modules, three high
+	box(root, "StepSideL", -7.6, 1.5, -54, 4, 3, 10, STONE, Enum.Material.Concrete)
+	box(root, "StepSideR", 19.6, 1.5, -54, 5, 3, 10, STONE, Enum.Material.Concrete)
+	box(root, "StepSideRSnow", 19.6, 3.2, -54, 5.4, 0.6, 10.4, SNOW, Enum.Material.Snow)
+	-- hall gate behind the gate slot front, flanking cliff modules two high
 	local placed = kit("env-toydwarf-cliff-hall-gate", 6, PY, -70, 0, 1, root, function()
 		gateFallbackBody(root)
 	end)
@@ -687,7 +919,7 @@ local function gate(root)
 			end
 		end
 	end
-	for _, cx in { -26, 38, 70 } do
+	for _, cx in { -42, 54, 86 } do
 		for level = 0, 1 do
 			local name = if level == 0 then "env-toydwarf-cliff-wall-a" else "env-toydwarf-cliff-wall-b"
 			kit(name, cx, PY + level * 16, -70, 0, 1, root, function()
@@ -695,79 +927,14 @@ local function gate(root)
 			end)
 		end
 	end
-	for _, cx in { -26, 38, 70 } do
+	for _, cx in { -42, 54, 86 } do
 		kit("env-toydwarf-cliff-cap-snow", cx, PY + 32, -70, 0, 1.4, root, function()
 			box(root, "CliffSnow", cx, PY + 34, -70, 32, 3, 16, SNOW, Enum.Material.Snow)
 		end)
 	end
-	kit("env-toydwarf-cliff-cap-snow", 6, PY + 32, -70, 0, 1.4, root, function()
-		box(root, "GateSnow", 6, PY + 34, -70, 32, 3, 16, SNOW, Enum.Material.Snow)
-	end)
-	-- mountain body behind the gate: side blocks leave the tunnel open, the block above closes it at y 16
-	local ROCK =
-		{ Color3.fromRGB(112, 114, 126), Color3.fromRGB(128, 130, 142), Color3.fromRGB(98, 100, 114) }
-	local function crag(x, baseY, z, w, h, d)
-		box(
-			root,
-			"Crag",
-			x,
-			baseY + h / 2,
-			z,
-			w,
-			h,
-			d,
-			ROCK[1 + math.floor(rnd(0, 2.99))],
-			Enum.Material.Slate,
-			rnd(-0.12, 0.12)
-		)
-		box(root, "CragSnow", x, baseY + h + 0.8, z, w * 0.9, 1.8, d * 0.9, SNOW, Enum.Material.Snow, 0)
-	end
-	-- stepped mountain: three terraces of irregular crags, tunnel (x -1..13, up to y 16) stays open
-	for x = -86, 110, 12 do
-		if x < -10 or x > 22 then
-			crag(x + rnd(-3, 3), 0, -90 + rnd(-6, 4), rnd(13, 19), rnd(30, 50), rnd(18, 26))
-		end
-		crag(
-			x + rnd(-4, 4),
-			if x > -16 and x < 28 then 36 else 26,
-			-108 + rnd(-6, 4),
-			rnd(14, 22),
-			rnd(24, 44),
-			rnd(18, 26)
-		)
-		crag(x + rnd(-4, 4), 40, -128 + rnd(-8, 6), rnd(18, 28), rnd(38, 72), 22)
-	end
-	box(root, "TunnelLintel", 6, 26, -88, 34, 20, 14, ROCK[3], Enum.Material.Slate)
-	for i = 1, 8 do
-		local x = -50 + i * 16
-		local h = rnd(14, 34)
-		box(
-			root,
-			"RidgeRock",
-			x,
-			96 + h / 2,
-			rnd(-86, -72),
-			rnd(14, 24),
-			h,
-			rnd(12, 20),
-			STONE_D,
-			Enum.Material.Slate,
-			rnd(0, 3)
-		)
-		box(
-			root,
-			"RidgeSnow",
-			x,
-			96 + h + 0.8,
-			rnd(-86, -72),
-			rnd(11, 20),
-			2.4,
-			rnd(10, 16),
-			SNOW,
-			Enum.Material.Snow,
-			rnd(0, 3)
-		)
-	end
+	-- mountain range behind the gate: ridge modules, visual only here; the tunnel stays open
+	ridgeRange(root)
+	zk("env-toypeak-gate-slot-a", 6, PY, -69.5, 0, 1, root)
 	-- raised golden portcullis in the arch
 	for i = -4, 4 do
 		box(root, "PortBar", 6 + i * 1.45, PY + 15.5, -66.2, 0.5, 5.6, 0.5, GOLD, Enum.Material.Metal)
@@ -809,10 +976,9 @@ local function gate(root)
 	banner(root, 6, PY + 8, -88, 0, 3.6, 7.5)
 	-- guardians on plinths, flanking
 	for _, side in { -1, 1 } do
-		local x = 6 + side * 18.5
+		local x = 6 + side * 22.5
 		box(root, "PlinthBase", x, PY + 2.2, -57.5, 10, 4.4, 7, STONE, Enum.Material.Concrete)
 		box(root, "PlinthSnow", x, PY + 4.7, -57.5, 10.4, 0.6, 7.4, SNOW, Enum.Material.Snow)
-		glowPart(root, "PlinthGem", x, PY + 2.4, -54, 3, 3, 0.4, GOLD, 0, math.rad(45))
 		wave({ "statue" }, x, PY + 5, -57.5, 0, 0.5, root, function()
 			box(root, "StatueBody", x, PY + 11, -57.5, 7, 12, 5, STONE_L, Enum.Material.Slate)
 			box(root, "StatueHead", x, PY + 18.5, -57.5, 4.4, 4.2, 4.4, STONE_L, Enum.Material.Slate)
@@ -821,44 +987,7 @@ local function gate(root)
 			box(root, "StatueSnow", x, PY + 22, -57.5, 4.6, 0.7, 4.6, SNOW, Enum.Material.Snow)
 		end)
 	end
-	-- gold rune pillars on the gate piers (Neon sparingly)
-	for _, side in { -1, 1 } do
-		local x = 6 + side * 11.2
-		for i, y in { 14, 20, 26 } do
-			glowPart(root, "RuneBar", x, PY + y - 1, -61.3, 0.5, 4.2, 0.3, GOLD)
-			glowPart(
-				root,
-				"RuneArm",
-				x + side * 0.9,
-				PY + y,
-				-61.3,
-				0.5,
-				2.4,
-				0.3,
-				GOLD,
-				0,
-				math.rad(40 * (if i == 2 then -1 else 1))
-			)
-		end
-	end
-	glowPart(root, "KeystoneEmblem", 6, PY + 29, -61.6, 4.4, 4.4, 0.3, GOLD, 0, math.rad(45))
-	box(
-		root,
-		"KeystoneBack",
-		6,
-		PY + 29,
-		-61.8,
-		6.4,
-		6.4,
-		0.5,
-		STONE_L,
-		Enum.Material.Concrete,
-		0,
-		math.rad(45)
-	)
-	-- banners and fence, crates
-	banner(root, -33, PY + 22, -61.4, 0, 8, 19)
-	banner(root, 45, PY + 22, -61.4, 0, 8, 19)
+	-- fence and guard
 	for i = 0, 4 do
 		box(root, "FencePost", 14 + i * 3.2, PY + 1.6, -52, 0.7, 3.2, 0.7, WOOD, Enum.Material.Wood)
 	end
@@ -871,16 +1000,16 @@ end
 
 local function props(root)
 	-- crates, barrel, sack, pickaxe (right of the road)
-	local c1 = box(root, "CrateA", 24, 2.6, -14, 5.4, 5.2, 5.4, WOOD, Enum.Material.WoodPlanks, 0.3)
-	box(root, "CrateABand", 24, 2.6, -14, 5.6, 0.5, 5.6, WOOD_D, Enum.Material.Wood, 0.3)
-	box(root, "CrateB", 24.6, 7.5, -13.6, 5, 4.8, 5, WOOD, Enum.Material.WoodPlanks, 0.15)
-	box(root, "CrateBSnow", 24.6, 10, -13.6, 5.2, 0.7, 5.2, SNOW, Enum.Material.Snow, 0.15)
-	box(root, "CrateC", 29, 2.2, -10.5, 4.6, 4.4, 4.6, WOOD, Enum.Material.WoodPlanks, -0.2)
-	box(root, "Barrel", 19.5, 2.4, -10, 4.2, 4.8, 4.2, WOOD, Enum.Material.Wood, 0.8)
+	local c1 = box(root, "CrateA", 31, 2.6, -14, 5.4, 5.2, 5.4, WOOD, Enum.Material.WoodPlanks, 0.3)
+	box(root, "CrateABand", 31, 2.6, -14, 5.6, 0.5, 5.6, WOOD_D, Enum.Material.Wood, 0.3)
+	box(root, "CrateB", 31.6, 7.5, -13.6, 5, 4.8, 5, WOOD, Enum.Material.WoodPlanks, 0.15)
+	box(root, "CrateBSnow", 31.6, 10, -13.6, 5.2, 0.7, 5.2, SNOW, Enum.Material.Snow, 0.15)
+	box(root, "CrateC", 36, 2.2, -10.5, 4.6, 4.4, 4.6, WOOD, Enum.Material.WoodPlanks, -0.2)
+	box(root, "Barrel", 26.5, 2.4, -10, 4.2, 4.8, 4.2, WOOD, Enum.Material.Wood, 0.8)
 	box(
 		root,
 		"BarrelBand1",
-		19.5,
+		26.5,
 		1.2,
 		-10,
 		4.5,
@@ -893,7 +1022,7 @@ local function props(root)
 	box(
 		root,
 		"BarrelBand2",
-		19.5,
+		26.5,
 		3.6,
 		-10,
 		4.5,
@@ -903,12 +1032,12 @@ local function props(root)
 		Enum.Material.Metal,
 		0.8
 	)
-	box(root, "BarrelSnow", 19.5, 4.9, -10, 3.6, 0.5, 3.6, SNOW, Enum.Material.Snow, 0.8)
-	box(root, "Sack", 31.5, 2, -16, 3.6, 4, 3.4, Color3.fromRGB(196, 168, 118), Enum.Material.Fabric, 0.4)
+	box(root, "BarrelSnow", 26.5, 4.9, -10, 3.6, 0.5, 3.6, SNOW, Enum.Material.Snow, 0.8)
+	box(root, "Sack", 38.5, 2, -16, 3.6, 4, 3.4, Color3.fromRGB(196, 168, 118), Enum.Material.Fabric, 0.4)
 	box(
 		root,
 		"SackTop",
-		31.5,
+		38.5,
 		4.4,
 		-16,
 		1.6,
@@ -918,11 +1047,11 @@ local function props(root)
 		Enum.Material.Fabric,
 		0.4
 	)
-	box(root, "PickHandle", 28, 3.4, -8, 0.5, 6.4, 0.5, WOOD, Enum.Material.Wood, 0, math.rad(-20))
+	box(root, "PickHandle", 35, 3.4, -8, 0.5, 6.4, 0.5, WOOD, Enum.Material.Wood, 0, math.rad(-20))
 	box(
 		root,
 		"PickHead",
-		28.5,
+		35.5,
 		6.4,
 		-8,
 		3.6,
@@ -943,208 +1072,49 @@ local function riverBanks(root)
 		rock(RIVER.x0 - rnd(2, 7), z, rnd(5, 11), root, 0)
 		rock(RIVER.x1 + rnd(2, 5), z + rnd(-2, 2), rnd(4, 9), root, 0)
 	end
+	-- boulders along the raised banks
 	for _, step in STEPS do
 		local top = step[3] + 4
 		if top > 1 then
-			box(
-				root,
-				"BankL",
-				RIVER.x0 - 3,
-				(top + 1) / 2,
-				(step[1] + step[2]) / 2,
-				5,
-				top + 1,
-				step[2] - step[1],
-				STONE,
-				Enum.Material.Slate
-			)
-			box(
-				root,
-				"BankR",
-				RIVER.x1 + 3,
-				(top + 1) / 2,
-				(step[1] + step[2]) / 2,
-				5,
-				top + 1,
-				step[2] - step[1],
-				STONE,
-				Enum.Material.Slate
-			)
-			box(
-				root,
-				"BankLSnow",
-				RIVER.x0 - 3,
-				top + 1.3,
-				(step[1] + step[2]) / 2,
-				5.4,
-				0.7,
-				step[2] - step[1],
-				SNOW,
-				Enum.Material.Snow
-			)
-			box(
-				root,
-				"BankRSnow",
-				RIVER.x1 + 3,
-				top + 1.3,
-				(step[1] + step[2]) / 2,
-				5.4,
-				0.7,
-				step[2] - step[1],
-				SNOW,
-				Enum.Material.Snow
-			)
+			for z = step[1] + 2, step[2], 5 do
+				rock(RIVER.x0 - 3, z, rnd(5, 8), root, top - 2)
+				rock(RIVER.x1 + 3, z + 2, rnd(4, 7), root, top - 2)
+			end
 		end
 	end
-	-- rocky spring at the river head: staggered snow-capped crags
-	for n = -2, 2 do
-		local cx = (RIVER.x0 + RIVER.x1) / 2 + n * 8
-		local cz = -60 + (n % 2) * 3
-		local h = 10 + math.abs(n) * 5 + rnd(0, 3)
-		box(
-			root,
-			"SourceCrag",
-			cx,
-			h / 2,
-			cz,
-			9,
-			h,
-			10,
-			Color3.fromRGB(112, 118, 134),
-			Enum.Material.Slate,
-			n * 0.17
-		)
-		box(root, "SourceCragSnow", cx, h + 0.8, cz, 8, 1.6, 9, SNOW, Enum.Material.Snow, n * 0.17)
-	end
-	-- stones in the water
-	for _ = 1, 10 do
-		local x, z = rnd(RIVER.x0 + 3, RIVER.x1 - 3), rnd(-30, 80)
+	-- rocky spring at the river head: small ridge modules
+	ridge(root, 4, RIVER.x0 + 4, -66, -2, 0.55, 0.4)
+	ridge(root, 1, RIVER.x1 - 6, -68, -2, 0.45, -0.3)
+	-- boulders in the water
+	for _ = 1, 9 do
+		local x, z = rnd(RIVER.x0 + 3, RIVER.x1 - 3), rnd(-30, 40)
 		local floor = 4
 		for _, step in STEPS do
 			if z >= step[1] and z <= step[2] then
 				floor = step[3]
 			end
 		end
-		box(
-			root,
-			"RiverStone",
-			x,
-			floor + 3.5,
-			z,
-			rnd(3, 5),
-			1.8,
-			rnd(3, 4),
-			STONE,
-			Enum.Material.Slate,
-			rnd(0, 3)
-		)
-		box(root, "RiverStoneSnow", x, floor + 4.5, z, 2.4, 0.4, 2.4, SNOW, Enum.Material.Snow)
+		rock(x, z, rnd(3, 5), root, floor + 2)
 	end
 end
 
 local function fortress(root)
-	local X, H = -66, 20
-	box(root, "FortWall", X, H / 2, -95, 6, H, 130, STONE, Enum.Material.Concrete)
-	box(root, "FortWalkway", X + 1.2, H + 0.4, -95, 3.4, 0.8, 130, STONE_L, Enum.Material.Concrete)
-	for z = -30, -160, -5 do
-		box(root, "Merlon", X + 2.6, H + 1.8, z, 1.6, 3.2, 3, STONE_L, Enum.Material.Concrete)
-		box(root, "MerlonSnow", X + 2.6, H + 3.6, z, 1.8, 0.5, 3.2, SNOW, Enum.Material.Snow)
-	end
-	for z = -36, -156, -12 do
-		glowPart(root, "WallWindow", X + 3.05, 12 + rnd(-1, 1), z, 0.3, 2.6, 1.6, WARM)
-	end
-	for i, z in { -42, -88, -132, -168 } do
-		local th = if i == 3 then 34 else 28
-		box(root, "Tower", X, th / 2, z, 12, th, 12, STONE_D, Enum.Material.Concrete)
-		box(root, "TowerLedge", X, th + 0.6, z, 14.4, 1.2, 14.4, STONE_L, Enum.Material.Concrete)
-		for _, dx in { -5.6, 0, 5.6 } do
-			for _, dz in { -5.6, 5.6 } do
-				box(
-					root,
-					"TowerMerlon",
-					X + dx,
-					th + 2.6,
-					z + dz,
-					2.6,
-					2.6,
-					2.6,
-					STONE_L,
-					Enum.Material.Concrete
-				)
-			end
-		end
-		for _, dz in { -2.8, 2.8 } do
-			box(
-				root,
-				"TowerMerlonS",
-				X + 5.6,
-				th + 2.6,
-				z + dz,
-				2.6,
-				2.6,
-				2.6,
-				STONE_L,
-				Enum.Material.Concrete
-			)
-			box(
-				root,
-				"TowerMerlonN",
-				X - 5.6,
-				th + 2.6,
-				z + dz,
-				2.6,
-				2.6,
-				2.6,
-				STONE_L,
-				Enum.Material.Concrete
-			)
-		end
-		box(root, "TowerSnow", X, th + 1.4, z, 12, 0.5, 12, SNOW, Enum.Material.Snow)
-		glowPart(root, "TowerWindow", X + 6.05, th - 8, z, 0.3, 3.2, 1.8, WARM)
-		glowPart(root, "TowerWindow2", X + 6.05, th - 14, z, 0.3, 3.2, 1.8, WARM)
-		if i == 3 then
-			box(root, "BeaconBowl", X, th + 3, z, 5, 1.2, 5, WOOD_D, Enum.Material.Metal)
-			local fire =
-				glowPart(root, "BeaconFire", X, th + 5.2, z, 3.6, 4, 3.6, Color3.fromRGB(255, 150, 40))
-			glowPart(root, "BeaconCore", X, th + 6.2, z, 2, 3, 2, Color3.fromRGB(255, 220, 110))
-			light(fire, Color3.fromRGB(255, 160, 70), 60, 3.5)
+	-- castle wall on the left, facing the road (+X): wall and tower modules, a fire on the middle tower
+	local X, SCALE = -66, 0.75
+	for i = 0, 10 do
+		local z = -30 - i * 12
+		if i % 5 == 0 then
+			zk("env-toypeak-castle-tower-a", X, 0, z, math.pi / 2, SCALE, root)
+		else
+			zk("env-toypeak-castle-wall-a", X, 0, z, math.pi / 2, SCALE, root)
 		end
 	end
-	banner(root, X + 3.3, 13, -66, math.pi / 2, 5, 11)
-	banner(root, X + 3.3, 13, -110, math.pi / 2, 5, 11)
-	banner(root, X + 6.4, 16, -88, math.pi / 2, 4, 9)
-end
-
-local function peaks(root)
-	local function peak(x, z, h, w)
-		local yaw = rnd(0, 3)
-		for tier = 0, 3 do
-			local k = 1 - tier * 0.22
-			local th = h / 4
-			local color = if tier < 2 then Color3.fromRGB(104, 112, 142) else SNOW
-			box(
-				root,
-				"Peak",
-				x,
-				th * tier + th / 2,
-				z,
-				w * k,
-				th + 0.2,
-				w * k,
-				color,
-				if tier < 2 then Enum.Material.Slate else Enum.Material.Snow,
-				yaw + tier * 0.3
-			)
-		end
+	zk("env-toypeak-turret-a", X - 10, 0, -96, math.pi / 2, 0.7, root)
+	if zk("env-toydwarf-brazier", X, 23, -54, 0, 1.3, root) then
+		flames(root, X, 29, -54, 4.5, true)
 	end
-	for i = 0, 12 do
-		peak(-300 + i * 55 + rnd(-10, 10), rnd(-250, -200), rnd(120, 190), rnd(70, 110))
-	end
-	for i = 0, 5 do
-		peak(-190 + i * 40, rnd(-190, -170), rnd(70, 120), rnd(50, 70))
-	end
-	for i = 1, 6 do
-		peak(100 + i * 25, rnd(-150, -120), rnd(60, 100), rnd(40, 60))
+	for _, side in { -1, 1 } do
+		flames(root, 6 + side * 10.5, 8.2, -61, 1.1, false)
 	end
 end
 
@@ -1251,13 +1221,13 @@ function M.build()
 		ground(root)
 		road(root)
 		parapets(root)
+		gateSteps(root)
 		gate(root)
 		props(root)
 		riverBanks(root)
 		fortress(root)
-		peaks(root)
 		forestNear(root)
-		dwarf(root, 4.5, 0, 18, 0, true)
+		dwarf(root, 3, 0.5, -6, 0, true)
 		banner(root, 33, 9, -14, 0, 5, 11) -- on the right snow bank, quiet corner
 	end)
 	for _, d in root:GetDescendants() do
@@ -1295,19 +1265,19 @@ function M.shot()
 		new("CFrameValue", { Name = "CFrame", Value = cam.CFrame }, saved)
 	end
 	cam.CameraType = Enum.CameraType.Scriptable
-	cam.FieldOfView = 68
-	cam.CFrame = CFrame.lookAt(Vector3.new(OX + 1, 14, 36), Vector3.new(OX - 7, 9, -40))
+	cam.FieldOfView = 60
+	cam.CFrame = CFrame.lookAt(Vector3.new(OX + 12, 15, 24), Vector3.new(OX - 12, 14, -60))
 	return true
 end
 
 -- cold blue evening with warm lantern lights; saves what it changes --------------------------------------------------
 local LIGHT = {
-	ClockTime = 16.4,
-	Brightness = 1.6,
-	Ambient = Color3.fromRGB(96, 94, 108),
-	OutdoorAmbient = Color3.fromRGB(128, 128, 144),
-	ColorShift_Top = Color3.fromRGB(255, 206, 150),
-	ExposureCompensation = -0.15,
+	ClockTime = 17.1,
+	Brightness = 1.05,
+	Ambient = Color3.fromRGB(86, 94, 132),
+	OutdoorAmbient = Color3.fromRGB(122, 134, 178),
+	ColorShift_Top = Color3.fromRGB(226, 190, 196),
+	ExposureCompensation = -0.55,
 	EnvironmentDiffuseScale = 1,
 	EnvironmentSpecularScale = 0.5,
 }
@@ -1317,8 +1287,8 @@ local EFFECTS = {
 		{
 			Density = 0.26,
 			Offset = 0.1,
-			Color = Color3.fromRGB(184, 196, 224),
-			Decay = Color3.fromRGB(150, 130, 160),
+			Color = Color3.fromRGB(176, 180, 232),
+			Decay = Color3.fromRGB(122, 112, 176),
 			Glare = 0.2,
 			Haze = 1,
 		},
@@ -1326,7 +1296,7 @@ local EFFECTS = {
 	{ "Sky", { CelestialBodiesShown = true } },
 	{
 		"ColorCorrectionEffect",
-		{ Brightness = 0.02, Contrast = 0.1, Saturation = 0.12, TintColor = Color3.fromRGB(255, 244, 232) },
+		{ Brightness = 0.02, Contrast = 0.1, Saturation = 0.12, TintColor = Color3.fromRGB(236, 238, 255) },
 	},
 	{ "ColorGradingEffect", {} },
 	{ "BloomEffect", { Intensity = 0.4, Size = 24, Threshold = 1.8 } },

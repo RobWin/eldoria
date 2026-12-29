@@ -2838,14 +2838,21 @@ BUNDLE2_NAME, BUNDLE2_ID = "eldoria-kit-toydwarf2-1", "80912143831897"
 BUNDLE2_MODULES = frozenset(f"env-toydwarf-{n}" for n in ("statue-guardian", "pillar-base", "pillar-shaft", "pillar-capital", "rockwall-a", "rockwall-b", "rock-door-frame"))
 
 
-def uploaded_ids():
-    """Module ids of the uploaded first bundle, read from the generated manifest (no second list)."""
-    text = (REPO / "tools" / "studio" / "vr_kit_manifest_toydwarf.luau").read_text(encoding="utf-8")
+BUNDLE3_NAME, BUNDLE3_ID = "eldoria-kit-toydwarf3-1", "93305345857058"
+
+
+def uploaded_ids(manifest="vr_kit_manifest_toydwarf.luau"):
+    """Module ids of an uploaded bundle (default: the first), read from its generated manifest (no second list)."""
+    text = (REPO / "tools" / "studio" / manifest).read_text(encoding="utf-8")
     return set(re.findall(r'module = "([^"]+)"', text))
 
 
 def kind_of(aid):
-    return "bundle2" if aid in BUNDLE2_MODULES else "bundle1" if aid in uploaded_ids() else "none"
+    if aid in BUNDLE2_MODULES:
+        return "bundle2"
+    if aid in uploaded_ids("vr_kit_manifest_toydwarf3.luau"):
+        return "bundle3"
+    return "bundle1" if aid in uploaded_ids() else "none"
 
 
 STATUS = {   # (spec studioStatus, spec approval, sidecar notes ending)
@@ -2853,6 +2860,8 @@ STATUS = {   # (spec studioStatus, spec approval, sidecar notes ending)
                 f"Uploaded in bundle {BUNDLE_ID} (2026-12-28, approved), not placed, not verified in Studio."),
     "bundle2": ("uploaded in bundle 2, placed in a local test place only; vertex-colour use in Studio unverified", "uploaded in bundle 2, placed by hand in a local test place only - collision only spot-checked",
                 f"Uploaded 2026-12-28 in bundle {BUNDLE2_NAME} (asset {BUNDLE2_ID}); placed by hand in a local test place only, not in Vier Reiche, collision only spot-checked."),
+    "bundle3": ("uploaded in bundle 3, loaded in a local scratch place only; no systematic colour check in Studio", "uploaded in bundle 3, loaded in a local scratch place only - no collision in Roblox, not walk-tested",
+                f"Uploaded 2026-12-29 in bundle {BUNDLE3_NAME} (asset {BUNDLE3_ID}); loaded and looked at in a local scratch place only, not in Vier Reiche, no collision in Roblox, not walk-tested."),
     "none": ("not uploaded; vertex-colour use in Studio unverified", "preview candidate - not imported, not uploaded, not checked in Roblox Studio", "Not uploaded, not imported, not verified in Studio."),
 }
 

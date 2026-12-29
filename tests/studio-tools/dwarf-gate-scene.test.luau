@@ -1,6 +1,7 @@
 -- Run: lune run tests/studio-tools/dwarf-gate-scene.test.luau
 -- Dry run of tools/studio/vr_dwarf_gate_scene.luau on lune instances with a fake Terrain that only records its fills.
--- Not covered: real Terrain voxels, the look, the real kit meshes and uploads (LoadAsset), a missing camera, Studio.
+-- Not covered: real Terrain voxels, the look, the real kit meshes and uploads (LoadAsset is a stub), scale and orientation of
+-- the loaded modules, a missing camera, Studio.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -17,8 +18,42 @@ roblox.implementMethod("Instance", "Destroy", function(self)
 end)
 
 -- Model placement is not in lune: the test only records that it was asked for.
-roblox.implementMethod("Model", "PivotTo", function() end)
-roblox.implementMethod("Model", "ScaleTo", function() end)
+local pivots, scaleFails = {}, nil
+roblox.implementMethod("Model", "PivotTo", function(self, cf)
+	table.insert(pivots, { name = self.Name, cf = cf })
+end)
+roblox.implementMethod("Model", "ScaleTo", function(self)
+	if self.Name == scaleFails then
+		error("cannot scale " .. self.Name)
+	end
+end)
+roblox.implementMethod("Model", "GetExtentsSize", function()
+	return Vector3.new(56, 40, 56)
+end)
+
+-- Uploads: only the four snow ridges can load, everything else (the pines) fails like a missing permission.
+local RIDGES = {
+	[72058334050157] = "ENV706",
+	[87289802036224] = "ENV707",
+	[91997393184823] = "ENV708",
+	[139353437960604] = "ENV709",
+}
+local ridgesOnline, ridgeLoads = false, {}
+roblox.implementMethod("InsertService", "LoadAsset", function(_, id)
+	local name = RIDGES[id]
+	if name then
+		ridgeLoads[name] = (ridgeLoads[name] or 0) + 1
+	end
+	if name == nil or not ridgesOnline then
+		error("asset " .. id .. " is not available", 0)
+	end
+	local model, part = Instance.new("Model"), Instance.new("MeshPart")
+	part.Name = "Rock.001"
+	part.CanCollide = true
+	part.Color = Color3.new(0.6, 0.6, 0.6)
+	part.Parent = model
+	return model
+end)
 
 -- Fake Terrain: one material per 4 stud cell, FillBlock exact on the cells it touches, ReadVoxels like the engine.
 local fills, cells, blocks, failAfter, markerAtFirstFill = {}, {}, 0, nil, nil
@@ -85,6 +120,11 @@ local T = luau.load(fs.readFile("tools/studio/vr_dwarf_gate_scene.luau"), {
 		Vector3 = Vector3,
 		Enum = Enum,
 		Color3 = Color3,
+		Vector2 = roblox.Vector2,
+		NumberRange = roblox.NumberRange,
+		NumberSequence = roblox.NumberSequence,
+		NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
+		ColorSequence = roblox.ColorSequence,
 		Region3 = {
 			new = function(a, b)
 				return { min = a, max = b }
@@ -172,7 +212,51 @@ check(
 	report.fallbacks["wave3:statue"] == 2 and report.fallbacks.pine ~= nil
 )
 
+check(
+	"no kit library: parapets, lamps, brazier and castle are left out and recorded",
+	report.fallbacks["env-toydwarf-parapet-straight"] == 10
+		and report.fallbacks["env-toydwarf-lamp-post"] == 8
+		and report.fallbacks["env-toypeak-castle-wall-a"] == 8
+		and report.fallbacks["env-toypeak-castle-tower-a"] == 3
+		and report.fallbacks["env-toydwarf-brazier"] == 1
+		and report.fallbacks["env-toypeak-gate-slot-a"] == 1
+)
+check(
+	"ridges that do not load: Parts instead, one try per id and build, error recorded by name",
+	report.fallbacks.ridge == 15
+		and ridgeLoads.ENV706 == 1
+		and ridgeLoads.ENV709 == 1
+		and string.find(report.errors.ENV706, "not available", 1, true) ~= nil
+		and storage:FindFirstChild("RidgeLib") == nil,
+	`{report.fallbacks.ridge} {ridgeLoads.ENV706} {ridgeLoads.ENV709} {report.errors.ENV706}`
+)
+
 local root = world.DwarfGateScene
+local function at(name: string): any
+	return root:FindFirstChild(name).CFrame.Position
+end
+check(
+	"sack and pickaxe stay together",
+	at("SackTop").X == at("Sack").X and math.abs(at("PickHead").X - at("PickHandle").X) < 1
+)
+local emitters, still = {}, nil
+for _, d in root:GetDescendants() do
+	if d:IsA("ParticleEmitter") then
+		emitters[d.Parent.Name] = (emitters[d.Parent.Name] or 0) + 1
+		if not (d.Rate > 0 and d.Parent.Transparency == 1 and not d.Parent.CanCollide) then
+			still = d.Parent.Name
+		end
+	elseif d:IsA("BasePart") then
+		for _, word in { "Fall%d", "Foam", "Bank[LR]", "RiverStone" } do
+			still = if string.find(d.Name, word) then d.Name else still
+		end
+	end
+end
+check(
+	"three falls and two gate fires are particles, no water or bank plates are left",
+	emitters.FallFx == 3 and emitters.SplashFx == 3 and emitters.FireFx == 2 and still == nil,
+	still
+)
 local bad, doors, anchoredAll = nil, 0, true
 for _, d in root:GetDescendants() do
 	if d:IsA("BasePart") then
@@ -190,13 +274,15 @@ check("door leaves and collider stripped from the gate", doors == 0)
 local gateModel = root:FindFirstChild("env-toydwarf-cliff-hall-gate")
 check("gate kept its body", gateModel ~= nil and gateModel:FindFirstChild("gate_body") ~= nil)
 
-local water, snow = 0, 0
+local water, snow, slate = 0, 0, 0
 local X0, X1, Y0, Y1, Z0, Z1 = 2760, 3240, -16, 48, -280, 92
 for _, fill in fills do
 	if fill.material == Enum.Material.Water then
 		water += 1
 	elseif fill.material == Enum.Material.Snow then
 		snow += 1
+	elseif fill.material == Enum.Material.Slate then
+		slate += 1
 	end
 	-- every fill, Air included, with its whole extent, stays in the box
 	local lo, hi = fill.cf.Position - fill.size / 2, fill.cf.Position + fill.size / 2
@@ -211,7 +297,11 @@ for _, fill in fills do
 		tostring(fill.cf.Position) .. tostring(fill.size)
 	)
 end
-check("river water in four steps and a snow ground", water == 4 and snow == 5, water .. "/" .. snow)
+check(
+	"river water in four steps, a snow ground, two raised beds and three pairs of rock banks",
+	water == 4 and snow == 5 and slate == 8,
+	water .. "/" .. snow .. "/" .. slate
+)
 
 -- idempotent
 local firstParts = report.parts
@@ -221,6 +311,98 @@ check(
 	again.ok and modelCount() == 1 and again.parts == firstParts,
 	again.parts
 )
+
+-- ridges load, kit library present
+local FRONT = { "env-toydwarf-parapet-straight", "env-toydwarf-lamp-post", "env-toydwarf-brazier" }
+local CASTLE = {
+	"env-toypeak-castle-wall-a",
+	"env-toypeak-castle-tower-a",
+	"env-toypeak-gate-slot-a",
+	"env-toypeak-turret-a",
+}
+local baukasten = Instance.new("Folder")
+baukasten.Name = "ZwergenBaukasten"
+for _, list in { FRONT, CASTLE } do
+	local group = Instance.new("Folder")
+	group.Parent = baukasten
+	for _, name in list do
+		local model = Instance.new("Model")
+		model.Name = name
+		Instance.new("MeshPart").Parent = model
+		model.Parent = group
+	end
+end
+baukasten.Parent = storage
+local function count(name: string): number
+	local n = 0
+	for _, child in world.DwarfGateScene:GetChildren() do
+		n += if child.Name == name then 1 else 0
+	end
+	return n
+end
+ridgesOnline, ridgeLoads, pivots = true, {}, {}
+local full = T.build()
+check("build with ridges and kit library: no errors", full.ok and next(full.errors) == nil, full.error)
+check(
+	"kit modules are cloned, nothing of them is a fallback",
+	count("env-toydwarf-parapet-straight") == 10
+		and count("env-toydwarf-lamp-post") == 8
+		and count("LampLight") == 8
+		and count("env-toypeak-castle-wall-a") == 8
+		and count("env-toypeak-castle-tower-a") == 3
+		and count("env-toypeak-gate-slot-a") == 1
+		and count("env-toydwarf-brazier") == 1
+		and count("FireFx") == 3 -- beacon and two gate fires
+		and full.fallbacks["env-toydwarf-lamp-post"] == nil
+		and full.fallbacks.ridge == nil
+)
+local ridgeLib = storage:FindFirstChild("RidgeLib")
+check(
+	"15 ridges from four loads, cached as ENV706..709",
+	count("ENV706") + count("ENV707") + count("ENV708") + count("ENV709") == 15
+		and ridgeLoads.ENV706 == 1
+		and ridgeLoads.ENV707 == 1
+		and ridgeLoads.ENV708 == 1
+		and ridgeLoads.ENV709 == 1
+		and #ridgeLib:GetChildren() == 4
+)
+local rock = world.DwarfGateScene.ENV709:FindFirstChildWhichIsA("MeshPart", true)
+check(
+	"ridge meshes: white, anchored, no collision; the cached source is untouched",
+	rock.Color == Color3.new(1, 1, 1)
+		and rock.Anchored
+		and not rock.CanCollide
+		and ridgeLib.ENV709:FindFirstChildWhichIsA("MeshPart", true).CanCollide
+)
+local gateSlot = nil
+for _, pivot in pivots do
+	gateSlot = if pivot.name == "env-toypeak-gate-slot-a" then pivot.cf.Position else gateSlot
+end
+check("gate slot stands on the platform in front of the hall gate", gateSlot == Vector3.new(3006, 3, -69.5))
+
+-- a module that breaks while it is placed is recorded, cleaned up and does not stop the build
+scaleFails = "ENV708"
+local broken = T.build()
+check(
+	"broken ridge: Part instead, error by name, cache used without a new load",
+	broken.ok
+		and broken.fallbacks.ridge > 0
+		and count("ENV708") == 0
+		and count("Ridge") == broken.fallbacks.ridge
+		and broken.errors["ridge ENV708"] ~= nil
+		and ridgeLoads.ENV708 == 1
+)
+scaleFails = "env-toydwarf-lamp-post"
+broken = T.build()
+check(
+	"broken kit module: recorded, no half lamp, no light without a lamp",
+	broken.ok
+		and broken.fallbacks["env-toydwarf-lamp-post"] == 8
+		and broken.errors["env-toydwarf-lamp-post"] ~= nil
+		and count("env-toydwarf-lamp-post") == 0
+		and count("LampLight") == 0
+)
+scaleFails = nil
 
 -- remove
 fills = {}
@@ -236,6 +418,10 @@ check(
 		and last.cf.Position == Vector3.new(3000, 16, -94)
 		and cellCount() == 0
 		and marker() == nil
+)
+check(
+	"remove keeps RidgeLib and the kit library",
+	storage:FindFirstChild("RidgeLib") == ridgeLib and storage:FindFirstChild("ZwergenBaukasten") == baukasten
 )
 fills = {}
 check("remove twice is fine, no fill", T.remove().removed == false and #fills == 0)
@@ -279,18 +465,19 @@ oldBloom.Parent = lighting
 lighting.ClockTime = 9
 lighting.Brightness = 3
 check("mood", T.mood() == "mood set" and lighting.ClockTime ~= 9 and lighting:FindFirstChild("OldSky") == nil)
-check("mood twice keeps one backup", T.mood() == "mood set" and #storage:GetChildren() == 2)
+-- VR_ToyDwarfLib, ZwergenBaukasten, RidgeLib and the one mood backup
+check("mood twice keeps one backup", T.mood() == "mood set" and #storage:GetChildren() == 4)
 check(
 	"unmood restores lighting and effects",
 	T.unmood() == "mood undone" and lighting.ClockTime == 9 and lighting.Brightness == 3
 )
-local count = #lighting:GetChildren()
+local lightCount = #lighting:GetChildren()
 check(
 	"unmood restores the old Sky and Bloom, removes ours",
 	lighting:FindFirstChild("OldSky") == oldSky
 		and lighting:FindFirstChild("OldBloom") == oldBloom
-		and count == 2,
-	count
+		and lightCount == 2,
+	lightCount
 )
 check("unmood twice", T.unmood() == "no mood to undo")
 
@@ -302,7 +489,7 @@ cam.FieldOfView = 70
 cam.CFrame = CFrame.new(1, 2, 3)
 check(
 	"shot works",
-	T.shot() == true and cam.CameraType == Enum.CameraType.Scriptable and cam.FieldOfView == 68
+	T.shot() == true and cam.CameraType == Enum.CameraType.Scriptable and cam.FieldOfView == 60
 )
 local savedCount = #storage:GetChildren()
 cam.FieldOfView = 55

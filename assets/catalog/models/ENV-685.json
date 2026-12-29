@@ -10,7 +10,14 @@
     "ridge",
     "chain"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "75584223755877",
+      "state": "current",
+      "name": "visual"
+    }
+  ],
   "placement": {
     "ground": "flat ground or sunk by up to 6 studs on uneven ground; joint planes 48 studs apart along the chain line (down to 42 to fit a length), any joint may turn by up to 8 degrees either way",
     "maxSlopeDeg": 10,
@@ -22,5 +29,5 @@
       "ENV-622"
     ]
   },
-  "notes": "Built 2026-12-28 by the robelior-mountains session (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-28 by agent only, no owner sign-off. Chain along X, sides -Y and +Y, pivot = middle of the footprint on the underside. Collision: wall (Box), wall-mid (Box), wall-crest (Box); lava-* are hazard volumes, in the .blend. Not imported into Studio, not uploaded, not walk-tested in Roblox."
+  "notes": "Built 2026-12-28 by the robelior-mountains session (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-28 by agent only, no owner sign-off. Chain along X, sides -Y and +Y, pivot = middle of the footprint on the underside. Collision: wall (Box), wall-mid (Box), wall-crest (Box); lava-* are hazard volumes, in the .blend. Visual model uploaded 2026-12-29 and moderation-approved; no collision asset is recorded here. Loaded and looked at in a local scratch place only (repainted there), not placed in any live place, not walk-tested in Roblox."
 }

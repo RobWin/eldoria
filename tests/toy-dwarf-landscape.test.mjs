@@ -26,6 +26,9 @@ const BUNDLE = '125069674205374';
 // the second bundle has no manifest in the repo (assets/catalog/roblox-kit-bundle-ids.md); the seven modules are named here on purpose
 const BUNDLE2 = '80912143831897';
 const uploaded2 = new Set(['statue-guardian', 'pillar-base', 'pillar-shaft', 'pillar-capital', 'rockwall-a', 'rockwall-b', 'rock-door-frame']);
+// bundle 3 has a generated manifest again
+const uploaded3 = new Set([...fs.readFileSync(path.join(root, 'tools/studio/vr_kit_manifest_toydwarf3.luau'), 'utf8').matchAll(/module = "([^"]+)"/g)].map(m => m[1].slice(P.length)));
+const BUNDLE3 = '93305345857058';
 const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
 const specs = Object.fromEntries(names.map(n => [n, read(`assets/specs/${P}${n}.json`)]));
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg}: ${a}, expected ${b}`);
@@ -52,7 +55,9 @@ test('all 43 ids are complete: spec, sidecar and source', () => {
   assert.deepEqual(have, [...names].sort());
   assert.equal(names.length, 43);
   assert.equal(uploaded.size, 31);
+  assert.deepEqual([...uploaded3].sort(), ['brazier', 'face-relief', 'lamp-post', 'parapet-corner', 'parapet-straight']);
   for (const u of uploaded) assert.ok(names.includes(u), u);
+  assert.ok(fs.readFileSync(path.join(root, 'assets/catalog/roblox-kit-bundle-ids.md'), 'utf8').includes(`| ${BUNDLE3} |`), 'bundle 3 is in the id table');
   for (const n of names) {
     const s = specs[n], side = read(`assets/catalog/models/${P}${n}.json`);
     assert.equal(s.id, P + n);
@@ -63,7 +68,7 @@ test('all 43 ids are complete: spec, sidecar and source', () => {
     assert.ok(side.placement?.ground && side.placement.goesWith.length, n);
     for (const other of side.placement.goesWith) assert.ok(fs.existsSync(path.join(root, `assets/catalog/models/${other}.json`)), `${n} goesWith ${other}`);
     assert.doesNotMatch(side.summary, /\bstuds?\b|\bgauge \d|\d x \d|\bz \d/, `${n}: sizes belong in the spec`);
-    assert.ok(!(uploaded.has(n) && uploaded2.has(n)), `${n} is in one bundle only`);
+    assert.equal([uploaded, uploaded2, uploaded3].filter(b => b.has(n)).length, 1, `${n} is in exactly one bundle`);
     if (uploaded2.has(n)) {
       assert.match(s.textures.studioStatus, /^uploaded in bundle 2, placed in a local test place only; vertex-colour use in Studio unverified$/, n);
       assert.match(s.approval, /^uploaded in bundle 2, placed by hand in a local test place only - collision only spot-checked$/, n);
@@ -75,9 +80,10 @@ test('all 43 ids are complete: spec, sidecar and source', () => {
       assert.match(side.notes, new RegExp(`Uploaded in bundle ${BUNDLE} .*not placed, not verified in Studio`), n);
       assert.ok(!side.notes.includes('Not uploaded'), n);
     } else {
-      assert.equal(s.textures.studioStatus, 'not uploaded; vertex-colour use in Studio unverified', n);
-      assert.match(s.approval, /not imported, not uploaded, not checked in Roblox Studio/, n);
-      assert.match(side.notes, /Not uploaded, not imported/, n);
+      assert.equal(s.textures.studioStatus, 'uploaded in bundle 3, loaded in a local scratch place only; no systematic colour check in Studio', n);
+      assert.equal(s.approval, 'uploaded in bundle 3, loaded in a local scratch place only - no collision in Roblox, not walk-tested', n);
+      assert.match(side.notes, new RegExp(`Uploaded 2026-12-29 in bundle eldoria-kit-toydwarf3-1 \\(asset ${BUNDLE3}\\); .*no collision in Roblox, not walk-tested`), n);
+      assert.ok(!side.notes.includes('Not uploaded'), n);
     }
     assert.ok(fs.existsSync(path.join(root, s.source)), s.source);
   }

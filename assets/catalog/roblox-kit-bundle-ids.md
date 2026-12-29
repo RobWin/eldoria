@@ -42,3 +42,6 @@ Manifest: `tools/studio/vr_kit_manifest_toydwarf.luau`. Import as `ServerStorage
 | --- | --- |
 | eldoria-kit-toydwarf-1 | 125069674205374 |
 | eldoria-kit-toydwarf2-1 (statue, pillar parts, rock walls, rock door frame; no generated manifest in the repo, not handled by vr_toydwarf.luau) | 80912143831897 |
+| eldoria-kit-toydwarf3-1 (uploaded 2026-12-29: brazier, face relief, lamp post, straight and corner parapet) | 93305345857058 |
+
+Bundle 3: manifest `tools/studio/vr_kit_manifest_toydwarf3.luau`, assembled by `tools/studio/vr_dwarf_kit_library.luau`. Every mesh, neon and trim too, lies in its own grid cell and must be moved by minus its own pivot. The modules have no collision, are not walk-tested and were only looked at in a local scratch place; they are not in Vier Reiche.
