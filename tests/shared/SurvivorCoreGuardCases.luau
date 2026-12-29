@@ -2216,6 +2216,14 @@ local cases: { Case } = {
 				["88850982380041"] = true, -- skeleton_warrior_legendary
 				["118553456968865"] = true, -- minotaur_brute_uncommon
 				["86169978859342"] = true, -- cave_troll_common
+				["95744244694459"] = true, -- goblin_common
+				["130083377113143"] = true, -- goblin_uncommon
+				["131669437214177"] = true, -- goblin_rare
+				["74377981577928"] = true, -- goblin_legendary
+				["123646921859503"] = true, -- kobold_common
+				["133165049341989"] = true, -- kobold_uncommon
+				["78124868527148"] = true, -- kobold_rare
+				["114753523716323"] = true, -- kobold_legendary
 				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
 				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
 				["135629253292812"] = true, -- hideout-campfire

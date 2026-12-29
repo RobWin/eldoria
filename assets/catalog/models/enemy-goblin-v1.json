@@ -1,0 +1,44 @@
+{
+  "id": "enemy-goblin-v1",
+  "summary": "Enemy Goblin in the blocky toy style of the owner's enemy overview sheet: green head shaped like the player head with long side ears, angry brows and smirk, brown leather jerkin with a diagonal front strap and crossed straps on the back, belt with square gold buckle and pouches, split leather skirt, bracers, green block fists, dark trousers, big brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.0 studs; hands empty.",
+  "category": "character-body",
+  "realms": [],
+  "tags": [
+    "enemy",
+    "goblin",
+    "r15"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "95744244694459",
+      "state": "current",
+      "name": "goblin_common"
+    },
+    {
+      "type": "Model",
+      "id": "130083377113143",
+      "state": "current",
+      "name": "goblin_uncommon"
+    },
+    {
+      "type": "Model",
+      "id": "131669437214177",
+      "state": "current",
+      "name": "goblin_rare"
+    },
+    {
+      "type": "Model",
+      "id": "74377981577928",
+      "state": "current",
+      "name": "goblin_legendary"
+    }
+  ],
+  "usage": {
+    "characters": [
+      "enemy-goblin"
+    ]
+  },
+  "notes": "Uploaded 2026-12-29 (moderation Approved) as static v2 Models, loaded in a Studio edit view (static). Wired behind switch EldoriaEnemyRigs (default off) through src/server/EnemyRigData.luau; rig, clips and weapon grip not Studio-tested. PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-toy.test.mjs. Head part top 5.0 studs; figure top 5.0 studs. Triangles: common 8708, uncommon 9180, rare 9612, legendary 9612 against a cap of 10000. Head: the common head of the player races (robelior_head.Form of commit f27af97b, plain widths) with the player brows and smirk; lighter eyes and neck than the player head.  Only the default preset is in the .blend. Hands empty: the game attaches weapons at runtime (src/server/EnemyWeapons.luau, template Goblin); attached to the rig at runtime (not Studio-tested). Gaps against the sheet: ears are flat leaves with a simpler curve; the raised edge the sheet shows over his right shoulder is read as the neckline edge and not built as a strap; no dagger (hands empty). Flat vertex colours, no wear texture. Body, hands and gear stay as before (rounded blocks, block fists, as on the player figures). Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-29 (not reviewed by the owner).",
+  "parts": "assets/characters/robelior-goblin.parts.json"
+}

@@ -99,7 +99,7 @@ local cases: { Case } = {
 		run = function(s)
 			local _, creatures, warnings = start(s, loadAll(s))
 			check(#warnings == 0, tostring(warnings[1]))
-			check(#creatures:GetChildren() == 9, "nine templates")
+			check(#creatures:GetChildren() == 17, "seventeen templates")
 			local parents = { Root = "HumanoidRootPart", Waist = "LowerTorso", Neck = "UpperTorso" }
 			local children = { Root = "LowerTorso", Waist = "UpperTorso", Neck = "Head" }
 			for _, side in { "Left", "Right" } do
@@ -235,7 +235,9 @@ local cases: { Case } = {
 				end
 				return fakeAsset(s, rig, preset)
 			end)
-			for template, want in { OrcRaider = 3, Skeleton = 3, Minotaur = 1, CaveTroll = 1 } do
+			for template, want in
+				{ OrcRaider = 3, Skeleton = 3, Minotaur = 1, CaveTroll = 1, Goblin = 4, Kobold = 4 }
+			do
 				local seen, count = {}, 0
 				for step = 0, 99 do
 					local id = builder.variantFor(template, step / 100)
@@ -271,7 +273,7 @@ local cases: { Case } = {
 					return fakeAsset(s, rig, preset, mode)
 				end)
 				check(builder.variantFor("OrcRaider", 0) == nil, mode .. ": no orc")
-				check(#creatures:GetChildren() == 6, mode .. ": the others are built")
+				check(#creatures:GetChildren() == 14, mode .. ": the others are built")
 				check(#warnings == 3, `{mode}: one warning per preset, got {#warnings}`)
 				check(
 					builder.settled("OrcRaider") and builder.awaitSettled(function() end),
@@ -300,7 +302,7 @@ local cases: { Case } = {
 				end,
 				warn = error,
 			})
-			check(#threads == 9 and not builder.settled("Skeleton"), "loading in the background")
+			check(#threads == 17 and not builder.settled("Skeleton"), "loading in the background")
 			check(builder.settled("Bandit"), "other types do not wait")
 			local waited = 0
 			check(not builder.awaitSettled(function(seconds)
