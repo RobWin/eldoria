@@ -806,14 +806,24 @@ MAPPING = [
     ("env-surprise-orc-spiked-tower", ["spiked-tower"], (0, 0), DROP, ""),
     ("env-surprise-orc-war-brazier", ["fire-basket"], (0, 0), DROP, "smaller, 8.4 instead of 11.7 high"),
     ("env-surprise-orc-war-table", ["war-table"], (0, 0), DROP, ""),
+    ("env-veg-bldg-ash-creeper-wall", ["vine-wall-a"], (0, 0), DROP, "4 narrower: one 16 stud cell; no collider, hangs on the piece behind it; variant vine-wall-b"),
+    ("env-veg-charred-roots", ["root-arch"], (0, 0), RELAY, "a 17 high arch as a landmark instead of a flat root patch: not for scattering, place single ones by hand"),
     ("env-veg-ember-crystal", ["crystal-red-a"], (0, 0), DROP, "red and not glowing instead of orange-gold; variants crystal-red-b and crystal-red-c"),
+    ("env-veg-fire-cap-a", ["fungus-ember-a"], (0, 0), DROP, "1 higher"),
+    ("env-veg-fire-cap-b", ["fungus-ember-b"], (0, 0), DROP, ""),
     ("env-veg-war-scorched-grass", ["grass-scorched"], (0, 0), DROP, "adds tufts up to 1.9"),
     ("env-veg-war-snapped-tree-a", ["tree-burnt"], (0, 0), DROP, "slimmer, 7 lower"),
     ("env-veg-war-snapped-tree-b", ["tree-burnt"], (0, 0), DROP, ""),
 ] + [("env-veg-" + k, [], None, NONE, VEG) for k in (
-    "ash-fern", "ash-grass-a", "ash-grass-b", "ash-grass-c", "ash-scrub-a", "ash-scrub-b", "bldg-ash-creeper-wall", "bldg-ash-weeds-strip", "charred-roots", "charred-tree-a", "charred-tree-b", "cinder-litter", "ember-bloom", "ember-crust", "ember-reeds", "ember-thorn-a", "ember-thorn-b", "ember-thorn-c", "fire-cap-a", "scorched-oak", "thorn-tree",
+    "ash-fern", "ash-grass-a", "ash-grass-b", "ash-grass-c", "ash-scrub-a", "ash-scrub-b", "bldg-ash-weeds-strip", "charred-tree-a", "charred-tree-b", "cinder-litter", "ember-bloom", "ember-crust", "ember-reeds", "ember-thorn-a", "ember-thorn-b", "ember-thorn-c", "scorched-oak", "thorn-tree",
     "war-ash-patch", "war-ash-patch-dwarf", "war-ash-patch-elf", "war-branch-pile", "war-burnt-bush", "war-burnt-crops", "war-burnt-crops-b", "war-burnt-hedge", "war-charred-sapling", "war-charred-sapling-b",
     "war-fallen-log-a", "war-fallen-log-b", "war-fallen-log-c", "war-fallen-log-dwarf", "war-fallen-log-elf", "war-snapped-silverleaf", "war-snapped-spruce", "war-stump-a", "war-stump-b", "war-stump-dwarf", "war-stump-elf")]
+
+
+def mapping_modules():
+    """Modules a row may name: this kit and the plant kit (toy_orc_plants_layout.py, imported late because it reads this file)."""
+    import toy_orc_plants_layout
+    return {**modules(), **toy_orc_plants_layout.modules()}
 
 
 def check_mapping(mods, rows=None):
@@ -833,7 +843,7 @@ def check_mapping(mods, rows=None):
 def mapping_text():
     """Markdown table of the document; old sizes from the specs, new sizes from the layout."""
     import json
-    mods = modules()
+    mods = mapping_modules()
     o = ["| Old id | Old size | New id | New size | Pivot offset (x, y) | Status | Note |", "| --- | --- | --- | --- | --- | --- | --- |"]
     for old, new, off, status, note in sorted(MAPPING):
         d = json.loads((REPO / "assets/specs" / f"{old}.json").read_text(encoding="utf-8"))["dimensions"]
@@ -1340,7 +1350,7 @@ def check_composition(ps, mods, open_ends, half=SCENE_HALF, size_only=False):
 
 def check():
     mods = modules()
-    e = check_modules(mods) + check_mapping(mods)
+    e = check_modules(mods) + check_mapping(mapping_modules())
     infos = {}
     for name, (fn, ends) in COMPOSITIONS.items():
         ps = fn()
