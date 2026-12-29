@@ -154,6 +154,8 @@ Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV
 | Form I | ENV-774 / ENV-775 | Ende links / rechts, 16x16x16 | Schneekappe |
 | Form I | ENV-776 / ENV-777 | Ecke innen / aussen, 16x16x16 | Schneekappe |
 
+Der neue Klippensatz ENV-773..777 schliesst nicht an die alten Module `env-toydwarf-cliff-*` und `env-toydwarf-rockwall-*` an: Raster, Zellmass und Kollisionskaesten sind gleich, aber Felsflucht, Graskante und Fugenbild passen nicht zusammen. Deshalb nur ganze Klippenzuege ersetzen, nie einzelne Module in einem alten Zug. Solange die kurze Wand 16x16x16 (cliff-wall-c) fehlt, bleiben Zuege, die sie brauchen, ganz beim alten Satz.
+
 ## Farbvarianten, die die Kit-Sitzung bauen muss
 
 - ENV-613 Felsbrocken in Basalt ohne Gras (Aschefelsen); ENV-613/601 in grau mit Schneekappe (rock-snow-large, Talus).

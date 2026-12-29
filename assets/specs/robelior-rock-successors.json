@@ -282,14 +282,13 @@
       "origin": "ground",
       "grid": "nominal 32x16x16 studs (16 stud grid, joins the other modules of the set); measured 32.0, 16.0, 16.0 studs",
       "maxTriangles": 3000,
-      "triangles": 2966,
+      "triangles": 2764,
       "materials": 1,
       "meshes": {
-        "Rock": 2792,
-        "Rock 2": 174
+        "Rock": 2764
       },
       "collisionProxies": 1,
-      "lod1Triangles": 1482,
+      "lod1Triangles": 1382,
       "dimensions": [
         8.96,
         4.48,
@@ -339,7 +338,24 @@
           "x+"
         ],
         "walkableTopStuds": 16.0,
-        "visibleTopLowestStuds": 15.37
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -16.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            16.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.0,
+          5.0
+        ],
+        "largestFlatTopShare": 0.108
       }
     },
     {
@@ -354,13 +370,13 @@
       "origin": "ground",
       "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
       "maxTriangles": 3000,
-      "triangles": 1680,
+      "triangles": 2216,
       "materials": 1,
       "meshes": {
-        "Rock": 1680
+        "Rock": 2216
       },
       "collisionProxies": 1,
-      "lod1Triangles": 840,
+      "lod1Triangles": 1108,
       "dimensions": [
         4.48,
         4.48,
@@ -406,7 +422,23 @@
           "x+"
         ],
         "walkableTopStuds": 16.0,
-        "visibleTopLowestStuds": 15.84
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          5.0
+        ],
+        "largestFlatTopShare": 0.082
       }
     },
     {
@@ -421,13 +453,13 @@
       "origin": "ground",
       "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
       "maxTriangles": 3000,
-      "triangles": 1572,
+      "triangles": 2190,
       "materials": 1,
       "meshes": {
-        "Rock": 1572
+        "Rock": 2190
       },
       "collisionProxies": 1,
-      "lod1Triangles": 786,
+      "lod1Triangles": 1094,
       "dimensions": [
         4.48,
         4.48,
@@ -473,7 +505,23 @@
           "x-"
         ],
         "walkableTopStuds": 16.0,
-        "visibleTopLowestStuds": 15.34
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          4.0
+        ],
+        "largestFlatTopShare": 0.128
       }
     },
     {
@@ -488,13 +536,13 @@
       "origin": "ground",
       "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
       "maxTriangles": 3000,
-      "triangles": 1886,
+      "triangles": 2370,
       "materials": 1,
       "meshes": {
-        "Rock": 1886
+        "Rock": 2370
       },
       "collisionProxies": 2,
-      "lod1Triangles": 942,
+      "lod1Triangles": 1184,
       "dimensions": [
         4.48,
         4.48,
@@ -555,7 +603,23 @@
           "y-"
         ],
         "walkableTopStuds": 16.0,
-        "visibleTopLowestStuds": 15.74
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          5.0
+        ],
+        "largestFlatTopShare": 0.129
       }
     },
     {
@@ -570,13 +634,13 @@
       "origin": "ground",
       "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
       "maxTriangles": 3000,
-      "triangles": 2058,
+      "triangles": 2284,
       "materials": 1,
       "meshes": {
-        "Rock": 2058
+        "Rock": 2284
       },
       "collisionProxies": 1,
-      "lod1Triangles": 1028,
+      "lod1Triangles": 1142,
       "dimensions": [
         4.48,
         4.48,
@@ -623,7 +687,23 @@
           "y+"
         ],
         "walkableTopStuds": 16.0,
-        "visibleTopLowestStuds": 15.93
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          5.0
+        ],
+        "largestFlatTopShare": 0.099
       }
     }
   ]

@@ -54,9 +54,23 @@ test('the cliff set joins like the old cliff and keeps its walkable top and coll
   }
 });
 
+test('cliff modules fill their cell exactly and have a lumpy grass top, no flat slab', () => {
+  for (const id of CLIFF) {
+    const {boundsStuds: b, capLumpsPerCell: lumps, largestFlatTopShare: flat, cellStuds} = asset(id).fit;
+    const half = cellStuds[0] / 2;
+    assert.deepEqual(b, {min: [-half, -8, 0], max: [half, 8, 16]}, id);
+    assert.equal(b.max[2], 16, `${id}: top height`);
+    assert.equal(lumps.length, cellStuds[0] / 16, id);
+    // counted on the mesh; a lump shared with the neighbour module counts half
+    for (const n of lumps) assert.ok(n >= 3 && n <= 5, `${id}: ${n} grass lumps in a cell`);
+    assert.ok(flat > 0 && flat <= 0.2, `${id}: one flat face covers ${flat} of the top`);
+  }
+});
+
 test('the replacement list uses form names and maps the built forms', () => {
   const doc = text('docs/maps/ROCK-REPLACEMENTS.md');
   const built = doc.slice(doc.indexOf('### Gebaute Teile'), doc.indexOf('## Farbvarianten'));
   for (const id of IDS) assert.ok(built.includes(id), id);
+  assert.match(built, /schliesst nicht an die alten Module `env-toydwarf-cliff-\*`.*nur ganze Klippenzuege ersetzen/);
   assert.doesNotMatch(doc.replace(built, ''), /ENV-7(7\d|80)/);
 });
