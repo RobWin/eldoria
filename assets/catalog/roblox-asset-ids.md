@@ -559,6 +559,8 @@ and triangle counts matched the files. Seen on a figure there: only the dwarf, a
 
 ## Enemy models v1 (2026-12-28)
 
+Superseded by "Enemy models v3 (2026-12-29)" below; kept for provenance.
+
 Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation Approved). Exporter: `tools/gen/characters/export_enemy_glb.py` at commit 99e17bc6. No joints or animation yet.
 
 | Preset | Model id | GLB sha256 (first 16) |
@@ -572,3 +574,19 @@ Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation 
 | skeleton_warrior_legendary | 94095695732453 | 3cb6f9e08e8697ed |
 | minotaur_brute_uncommon | 100216422187464 | f9d1c7042fb1dcb5 |
 | cave_troll_common | 72747322969387 | 39becd3e44affd30 |
+
+## Enemy models v3 (2026-12-29)
+
+Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation Approved). Exporter: `tools/gen/characters/export_enemy_glb.py` at commit 5810872c. No joints or animation in the assets; not inserted or tested in Studio.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| orc_warrior_common | 73949395468578 | 143b146a415954db |
+| orc_warrior_rare | 137211204509314 | acd6040dc1c61e1e |
+| orc_raider_light | 99857538161772 | b39aed82d70bb1ec |
+| skeleton_warrior_common | 113034952722734 | 3d301d611aab7e47 |
+| skeleton_warrior_uncommon | 115128357887852 | 5e15d4689930ef4a |
+| skeleton_warrior_rare | 73386239428231 | edb0161092b56885 |
+| skeleton_warrior_legendary | 88850982380041 | 9b1e6714649049d7 |
+| minotaur_brute_uncommon | 118553456968865 | ebb32bdc0bfb5ddd |
+| cave_troll_common | 86169978859342 | 91911970c77163d5 |
