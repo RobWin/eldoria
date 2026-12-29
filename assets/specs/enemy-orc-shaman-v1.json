@@ -164,7 +164,7 @@
       "id": "orc_shaman_common",
       "role": "caster",
       "tier": "Common",
-      "triangles": 12260,
+      "triangles": 12748,
       "meshCount": 35,
       "maxTriangles": 15000,
       "parts": [
@@ -186,7 +186,7 @@
       "id": "orc_shaman_uncommon",
       "role": "caster",
       "tier": "Uncommon",
-      "triangles": 14144,
+      "triangles": 14632,
       "meshCount": 38,
       "maxTriangles": 15000,
       "parts": [
@@ -210,7 +210,7 @@
       "id": "orc_shaman_rare",
       "role": "caster",
       "tier": "Rare",
-      "triangles": 14144,
+      "triangles": 14632,
       "meshCount": 38,
       "maxTriangles": 15000,
       "parts": [
@@ -234,7 +234,7 @@
       "id": "orc_shaman_legendary",
       "role": "caster",
       "tier": "Legendary",
-      "triangles": 14144,
+      "triangles": 14632,
       "meshCount": 38,
       "maxTriangles": 15000,
       "parts": [
@@ -284,7 +284,7 @@
   },
   "maxTrianglesPerMesh": 2500,
   "maxTriangles": 15000,
-  "triangles": 14144,
+  "triangles": 14632,
   "meshCount": 38,
   "partScales": {
     "Head": [
@@ -918,11 +918,11 @@
       "slot": "hair",
       "option": "shaman_bob",
       "kind": "fixed",
-      "triangles": 1344,
+      "triangles": 1600,
       "sizeStuds": [
-        1.7863,
+        1.8179,
         1.4283,
-        1.56
+        1.5387
       ],
       "nonManifoldEdges": 0
     },
@@ -946,11 +946,11 @@
       "slot": "mantle",
       "option": "shaman_collar",
       "kind": "fixed",
-      "triangles": 664,
+      "triangles": 696,
       "sizeStuds": [
-        1.8383,
-        0.7293,
-        1.309
+        1.8378,
+        0.7156,
+        1.22
       ],
       "nonManifoldEdges": 0
     },
@@ -1058,11 +1058,11 @@
       "slot": "torso",
       "option": "shaman_robe",
       "kind": "fixed",
-      "triangles": 420,
+      "triangles": 620,
       "sizeStuds": [
         1.7865,
         1.7553,
-        1.2496
+        1.1751
       ],
       "nonManifoldEdges": 0
     }

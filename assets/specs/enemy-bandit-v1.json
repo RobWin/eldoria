@@ -1,7 +1,7 @@
 {
   "id": "enemy-bandit-v1",
   "category": "character-body",
-  "description": "Enemy Bandit in the blocky toy style of the owner's enemy overview sheet: tan head shaped like the player head with brows and smirk under a brown hood, red scarf, dark jacket with straps, shoulder pads, bracers, belt with pouch, split skirt, dark gloved fists and brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",
+  "description": "Enemy Bandit in the blocky toy style of the owner's enemy overview sheet: tan head shaped like the player head with brows and smirk under a slate hood, red scarf, dark jacket with straps, shoulder pads, bracers, belt with pouch, split skirt, dark gloved fists and brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",
   "status": "built in Blender, rendered and compared with the owner's sheet; not uploaded, not imported or tested in Studio; not wired into the game, no rig or animation",
   "source": "assets/source/enemy-bandit-v1.blend",
   "generator": "tools/gen/characters/enemy_bandit.py (shared body: tools/gen/characters/enemy_toy_common.py; helpers: enemy_toy_robe.py, enemy_common.py)",
@@ -65,8 +65,8 @@
       "Uncommon": {
         "skin": "#DE9345",
         "ink": "#22150c",
-        "hood": "#5A3D31",
-        "hood_in": "#2C1D18",
+        "hood": "#4F4652",
+        "hood_in": "#241F28",
         "trim": "#7A5540",
         "scarf": "#B42A28",
         "scarf_dk": "#8C1E20",
@@ -86,8 +86,8 @@
       "Common": {
         "skin": "#C98C54",
         "ink": "#22150c",
-        "hood": "#55463A",
-        "hood_in": "#2A231D",
+        "hood": "#55525A",
+        "hood_in": "#29272D",
         "trim": "#6B5A4A",
         "scarf": "#8E4A3C",
         "scarf_dk": "#6E382E",
@@ -156,7 +156,7 @@
       "id": "bandit_common",
       "role": "raider",
       "tier": "Common",
-      "triangles": 10633,
+      "triangles": 11213,
       "meshCount": 31,
       "maxTriangles": 15000,
       "parts": [
@@ -177,7 +177,7 @@
       "id": "bandit_uncommon",
       "role": "raider",
       "tier": "Uncommon",
-      "triangles": 11065,
+      "triangles": 11645,
       "meshCount": 33,
       "maxTriangles": 15000,
       "parts": [
@@ -199,7 +199,7 @@
       "id": "bandit_rare",
       "role": "raider",
       "tier": "Rare",
-      "triangles": 11065,
+      "triangles": 11645,
       "meshCount": 33,
       "maxTriangles": 15000,
       "parts": [
@@ -221,7 +221,7 @@
       "id": "bandit_legendary",
       "role": "raider",
       "tier": "Legendary",
-      "triangles": 11065,
+      "triangles": 11645,
       "meshCount": 33,
       "maxTriangles": 15000,
       "parts": [
@@ -253,14 +253,14 @@
   "headMeshTopStuds": 5.3,
   "targetHeadTopStuds": 5.3,
   "gearTopsStuds": {
-    "hood": 5.584
+    "hood": 5.563
   },
-  "figureHeightStuds": 5.584,
+  "figureHeightStuds": 5.563,
   "hipJointStuds": 1.775,
   "restExtentStuds": [
     3.524,
-    5.584,
-    1.811
+    5.563,
+    1.79
   ],
   "triangleBudget": {
     "maxPerMesh": 2500,
@@ -268,7 +268,7 @@
   },
   "maxTrianglesPerMesh": 2500,
   "maxTriangles": 15000,
-  "triangles": 11065,
+  "triangles": 11645,
   "meshCount": 33,
   "partScales": {
     "Head": [
@@ -860,11 +860,11 @@
       "slot": "hood",
       "option": "bandit_hood",
       "kind": "fixed",
-      "triangles": 1009,
+      "triangles": 1161,
       "sizeStuds": [
         1.9176,
-        1.7384,
-        1.7231
+        1.7173,
+        1.7012
       ],
       "nonManifoldEdges": 13
     },
@@ -874,7 +874,7 @@
       "slot": "mantle",
       "option": "bandit_scarf",
       "kind": "fixed",
-      "triangles": 1100,
+      "triangles": 1136,
       "sizeStuds": [
         2.0585,
         1.0902,
@@ -972,11 +972,11 @@
       "slot": "torso",
       "option": "bandit_jacket",
       "kind": "fixed",
-      "triangles": 528,
+      "triangles": 920,
       "sizeStuds": [
         1.7765,
         1.7053,
-        1.332
+        1.2563
       ],
       "nonManifoldEdges": 0
     }

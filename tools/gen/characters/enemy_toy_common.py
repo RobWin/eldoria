@@ -275,10 +275,49 @@ def ears(kit, g, slot, opt, col, inner, tip_x, tip_h, root_h=.62, width=.27):
     kit.put(slot, opt, "Head", "fixed", out)
 
 
+# ---------------------------------------------------------------- the meshed chest (for straps and trims that must not stand clear of it)
+def chest(g, off=.045, z0=None, z1=None):
+    """Surface of the meshed torso and the jacket over it (jacket(g, col, z0, z1, off)) as surf(x, z, add, side) -> y, add studs outside it. Figure.fy follows all rows
+    of the torso block, but the meshes have only two straight rows and rounded rims: what is placed with fy stands clear of them."""
+    meshes = ((g.w - .05, g.z0 + .02, 0.0), (g.w - .04 if z0 is None else z0, g.z0 - .05 if z1 is None else z1, off))
+    k = 1 - math.cos(math.pi / 4)
+
+    def depth(x, z, o):
+        _cx, _cy, hx, hy, r = g.torso.at(z)
+        hx, hy = hx + o, hy + o
+        r = min(max(r + o, .02), hx, hy)
+        q = min(max(abs(x) - (hx - r), 0.0), r)
+        return hy - r + math.sqrt(r * r - q * q)
+
+    def surf(x, z, add=0.0, side=-1):
+        best = []
+        for a, b, o in meshes:
+            rows = ((a, o - .08), (a + .08 * k, o - .08 * k), (a + .08, o), (b - .14, o), (b - .14 * k, o - .14 * k), (b, o - .14))
+            if a <= z <= b:
+                best.append(float(np.interp(z, [r[0] for r in rows], [depth(x, zr, orr) for zr, orr in rows])))
+        return side * ((max(best) if best else depth(x, float(np.clip(z, g.w - .05, g.z0 + .02)), -.14)) + add)
+
+    return surf
+
+
+def lay(surf, path, add, side=-1, step=.08):
+    """The polyline path of (x, z) points, sampled every step studs and laid add studs outside surf."""
+    out = []
+    for (x0, z0), (x1, z1) in zip(path, path[1:]):
+        for t in np.linspace(0, 1, max(2, int(math.hypot(x1 - x0, z1 - z0) / step) + 1))[:-1]:
+            out.append((x0 + (x1 - x0) * t, z0 + (z1 - z0) * t))
+    out.append(tuple(path[-1]))
+    return [(x, surf(x, z, add, side), z) for x, z in out]
+
+
 # ---------------------------------------------------------------- gear
-def strap(g, p0, p1, col, side=-1, width=.085, off=.07, n=7, over=False, over_z=.045, over_off=None, back_z=None):
+def strap(g, p0, p1, col, side=-1, width=.085, off=.07, n=7, over=False, over_z=.045, over_off=None, back_z=None, surf=None):
     """Flat strap on the torso surface from (x, z) p0 to p1. over (front straps, p0 at the shoulder): the strap runs on over the top of the shoulder to the back
-    of the torso top, at height z0 + over_z and (just below the top) over_off instead of off from the surface, and with back_z further down the back to that height (to meet a rear strap)."""
+    of the torso top, at height z0 + over_z and (just below the top) over_off instead of off from the surface, and with back_z further down the back to that height (to meet a rear strap).
+    surf (chest(g, ...)): lie on the meshed chest, off studs outside it, instead of on the torso block (not with over)."""
+    if surf is not None:
+        pts = lay(surf, (p0, p1), off, side)
+        return sweep(pts, width, .035, (0, side, 0), col, 4, len(pts) + 3, 4.0)
     pts, normals = [], []
     if over:
         x, top = math.copysign(min(abs(p0[0]), .63), p0[0]), g.z0 + over_z
@@ -444,15 +483,34 @@ def hood_shell(g, col, col_in):
     return c, outer, inner
 
 
-def hood(kit, g, slot, opt, col, col_in, trim, seam_col=None, collar=True):
-    """Hood shell with a trim round the face opening and a seam over the back (seam_col, default the trim), plus its collar on the chest (collar)."""
+def flush_seam(g, col):
+    """Seam lying on the hood shell at x = 0, from the face opening over the top and down the back to the hem (it stands .012 out, no fin)."""
+    z0 = g.z0
+    zc = z0 + .55
+    low = zc + (z0 - .02 - zc) * (1 - (1 - HOOD_ROWS[-1][1]) * .3)
+    line = np.array([(y, zc + (g.top + .23 - zc) * k) for y, k in HOOD_ROWS] + [(.95, zc + .08), (.90, low)])
+    run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+    s = np.linspace(0, run[-1], 44)
+    y, z = np.interp(s, run, line[:, 0]), np.interp(s, run, line[:, 1])
+    t = np.stack([np.gradient(y), np.gradient(z)], 1)
+    t /= np.linalg.norm(t, axis=1)[:, None]
+    normals = np.stack([0 * s, -t[:, 1], t[:, 0]], 1)
+    return sweep(np.stack([0 * s, y, z], 1) - normals * .010, .028, .022, normals, col, 4, len(s), 2.4)
+
+
+def hood(kit, g, slot, opt, col, col_in, trim, seam_col=None, collar=True, flush=False):
+    """Hood shell with a trim round the face opening and a seam over the back (seam_col, default the trim), plus its collar on the chest (collar). flush: flush_seam()
+    instead of the raised seam of the skeleton archer."""
     z0, top = g.z0, g.top
     shell, outer, inner = hood_shell(g, col, col_in)
     mid = (outer + inner) / 2
     out = [shell, sweep([(x * pinch(z, z0), -.71, z) for x, z in mid], .040, .035, (0, -1, 0), trim, 6, 30, 2.4)]
     zc = z0 + .55
     seam = [(0, y, zc + (top + .23 - zc) * k + .008) for y, k in HOOD_ROWS] + [(0, .96, zc + .08), (0, .91, z0 + .28)]
-    out.append(sweep(seam, .028, .022, [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, .3, 1), (0, .6, 1), (0, 1, .8), (0, 1, .4), (0, 1, 0), (0, 1, -.2)], seam_col or trim, 5, 20, 2.4))
+    if flush:
+        out.append(flush_seam(g, seam_col or trim))
+    else:
+        out.append(sweep(seam, .028, .022, [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, .3, 1), (0, .6, 1), (0, 1, .8), (0, 1, .4), (0, 1, 0), (0, 1, -.2)], seam_col or trim, 5, 20, 2.4))
     kit.put(slot, opt, "Head", "fixed", out)
     if collar:
         t = np.radians(np.linspace(0, 360, 20, endpoint=False))

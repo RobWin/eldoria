@@ -4,7 +4,7 @@
     --python tools/gen/characters/enemy_bandit.py -- [--stats] [--list] [--preset ID] [--render DIR] [--views all|front,left,...] [--res N] [--samples N] [--save] [--write-data]
   ... -- --render-presets DIR     (front view of every preset into DIR/<preset>/front.png)
 
-Tan head (the shared player head) with angry brows and smirk under a brown hood, red scarf (mantle slot), dark leather jacket with a diagonal front strap and crossed
+Tan head (the shared player head) with angry brows and smirk under a slate hood, red scarf (mantle slot), dark leather jacket with a diagonal front strap and crossed
 straps on the back, shoulder pads, bracers with gold bands, belt with pouch, ragged skirt, dark gloved block fists and brown boots. Hands stay empty (no daggers).
 Head part top 5.3 studs; the hood reaches higher. Shared body and gear: enemy_toy_common.py. Own procedural work, deterministic.
 """
@@ -30,10 +30,10 @@ DEFAULT_PRESET = "bandit_uncommon"      # the colours of the owner's sheet
 TARGET_TOP = 5.3
 SCALES = TC.fit_scales(TARGET_TOP)
 
-BASE = dict(skin="#DE9345", ink="#22150c", hood="#5A3D31", hood_in="#2C1D18", trim="#7A5540", scarf="#B42A28", scarf_dk="#8C1E20", cloth="#46342F", cloth_dk="#322521",
+BASE = dict(skin="#DE9345", ink="#22150c", hood="#4F4652", hood_in="#241F28", trim="#7A5540", scarf="#B42A28", scarf_dk="#8C1E20", cloth="#46342F", cloth_dk="#322521",
             glove="#3D2C28", trousers="#362B29", leather="#6E4530", leather_dk="#4A2D20", strap="#553423", boot="#75492F", cuff="#53362A", sole="#35231B", gold="#D9A23C", rim="#9A6E3C")
 TIERS = {"Uncommon": dict(BASE)}
-TIERS["Common"] = dict(BASE, skin="#C98C54", hood="#55463A", hood_in="#2A231D", trim="#6B5A4A", scarf="#8E4A3C", scarf_dk="#6E382E", leather="#5E4838", leather_dk="#3F3025", gold="#998159", rim="#6E5A44", boot="#634C3A")
+TIERS["Common"] = dict(BASE, skin="#C98C54", hood="#55525A", hood_in="#29272D", trim="#6B5A4A", scarf="#8E4A3C", scarf_dk="#6E382E", leather="#5E4838", leather_dk="#3F3025", gold="#998159", rim="#6E5A44", boot="#634C3A")
 TIERS["Rare"] = dict(BASE, hood="#36503A", hood_in="#1B2A1F", trim="#4E6E50", scarf="#2F6A52", scarf_dk="#22503E", cloth="#3A3A30", cloth_dk="#29291F")
 TIERS["Legendary"] = dict(BASE, hood="#2E2A30", hood_in="#141116", trim="#B98A3C", scarf="#C4161E", scarf_dk="#8E0E16", cloth="#2E272B", cloth_dk="#1F1A1D", leather="#3C2C2C", leather_dk="#281D1E", gold="#F2C34C", rim="#D8A83E", boot="#43343A", cuff="#2C2227")
 P = {}
@@ -56,7 +56,7 @@ def face(kit, g, slot, opt):
 
 
 def hood(kit, g, slot, opt):
-    TC.hood(kit, g, slot, opt, P["hood"], P["hood_in"], P["trim"], collar=False)
+    TC.hood(kit, g, slot, opt, P["hood"], P["hood_in"], P["trim"], collar=False, flush=True)
 
 
 def scarf(kit, g, slot, opt):
@@ -68,11 +68,13 @@ def scarf(kit, g, slot, opt):
     out = [sweep(ring, .19, .17, (0, 0, 1), P["scarf"], 10, 24, 2.3, True)]
     low = np.stack([.86 * np.sin(t), -(.66 + .05 * back) * np.cos(t), z0 - .26 - .12 * np.clip(np.cos(t), 0, 1) ** 2 - .18 * back], 1)
     out.append(sweep(low, .09, .08, (0, 0, 1), P["scarf_dk"], 8, 24, 2.3, True))
-    rows = [(z0 - .10, .76), (z0 - .42, .58), (z0 - .72, .31), (z0 - 1.00, .02)]
-    pts = lambda o: [[(x, g.fy(x, z, o), z) for x in np.linspace(-hw, hw, 7)] for z, hw in rows]  # noqa: E731
-    out.append(RB.slab(pts(.20), pts(.09), P["scarf"]))
+    surf = TC.chest(g)
+    rows = [(z0 - .10, .76), (z0 - .19, .71), (z0 - .42, .58), (z0 - .72, .31), (z0 - 1.00, .02)]
+    pts = lambda o: [[(x, surf(x, z, o), z) for x in np.linspace(-hw, hw, 9)] for z, hw in rows]  # noqa: E731
+    out.append(RB.slab(pts(.10), pts(-.01), P["scarf"]))
     for x0, x1, z1 in ((-.50, -.07, z0 - .82), (.42, .06, z0 - .70)):
-        out.append(sweep([(x, g.fy(x, z, .205), z) for x, z in ((x0, z0 - .30), ((x0 + x1) / 2, (z0 - .30 + z1) / 2 - .03), (x1, z1))], .030, .02, (0, -1, 0), P["scarf_dk"], 4, 8, 3.0))
+        fold = TC.lay(surf, ((x0, z0 - .30), ((x0 + x1) / 2, (z0 - .30 + z1) / 2 - .03), (x1, z1)), .105, step=.10)
+        out.append(sweep(fold, .030, .02, (0, -1, 0), P["scarf_dk"], 4, len(fold), 3.0))
     kit.put(slot, opt, "UpperTorso", "fixed", out)
 
 
@@ -80,13 +82,14 @@ def jacket(kit, g, slot, opt):
     w, z0 = g.w, g.z0
     out = [TC.jacket(g, P["cloth"])]
     left, right = (.68, z0 - .36), (-.60, w + .12)
-    out.append(TC.strap(g, left, right, P["strap"], -1, off=.085))
+    surf = TC.chest(g)
+    out.append(TC.strap(g, left, right, P["strap"], -1, off=.025, surf=surf))
     x, z = .06, w + .42
-    out += [TC.diamond((x, g.fy(x, z, .12), z), .17, .17, P["gold"]), TC.diamond((x, g.fy(x, z, .17), z), .075, .075, P["leather_dk"], depth=.025)]
-    out.append(TC.strap(g, (-.68, z0 - .22), (.60, w + .12), P["strap"], 1))
-    out.append(TC.strap(g, left, right, P["strap"], 1, off=.082))
+    out += [TC.diamond((x, surf(x, z, .05), z), .17, .17, P["gold"]), TC.diamond((x, surf(x, z, .10), z), .075, .075, P["leather_dk"], depth=.025)]
+    out.append(TC.strap(g, (-.68, z0 - .22), (.60, w + .12), P["strap"], 1, off=.022, surf=surf))
+    out.append(TC.strap(g, left, right, P["strap"], 1, off=.032, surf=surf))
     z = w + .66
-    out += [TC.diamond((0, g.fy(0, z, .12, 1), z), .15, .15, P["gold"], (0, 1, 0)), TC.diamond((0, g.fy(0, z, .165, 1), z), .065, .065, P["leather_dk"], (0, 1, 0), .025)]
+    out += [TC.diamond((0, surf(0, z, .055, 1), z), .15, .15, P["gold"], (0, 1, 0)), TC.diamond((0, surf(0, z, .10, 1), z), .065, .065, P["leather_dk"], (0, 1, 0), .025)]
     kit.put(slot, opt, "UpperTorso", "fixed", out)
     xa, sh = g.xa, g.sh                                           # short sleeves: only a strip of the arm stays bare above the bracers
     kit.lr(slot, opt, "UpperArm", "fixed", [TC.blk([(sh - .42, xa, 0, .385, .385, .16), (sh + .23, xa, 0, .39, .39, .18)], P["cloth"], bevel=.12)])
@@ -120,7 +123,7 @@ BUILDERS = {
 }
 NOTES = {
     "body.bandit_body": "Blocky R15 body: tan upper arms, dark gloved block fists, dark trousers.", "head.bandit_head": "Tan head in the shape of the player head (shared Robelior form).",
-    "eyes.bandit_ink": "Black oval eyes.", "face.bandit_smirk": "Angry slanted brows and a smirk.", "hood.bandit_hood": "Brown hood with face trim and back seam.",
+    "eyes.bandit_ink": "Black oval eyes.", "face.bandit_smirk": "Angry slanted brows and a smirk.", "hood.bandit_hood": "Slate hood with face trim and a flush back seam.",
     "mantle.bandit_scarf": "Red scarf: rolled cowl and pointed cloth over the chest (mantle slot).", "torso.bandit_jacket": "Dark jacket with a diagonal front strap and crossed back straps with gold buckles.",
     "shoulders.bandit_pads": "Dark leather shoulder pads with rims.", "bracers.bandit_bands": "Leather bracers with gold bands.", "belt.bandit_pouch": "Broad belt with square gold buckle and a pouch.",
     "tasset.bandit_leather": "Split dark skirt with a leather hem.", "boots.bandit_boots": "Big brown boots with cuffs and dark soles.",
@@ -135,7 +138,7 @@ MODEL = TC.Model(D, dict(
     presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=15000, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hood",),
     uploaded=False, helpers="enemy_toy_robe.py, enemy_common.py",
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without shoulder pads.",
-    description="Enemy Bandit in the blocky toy style of the owner's enemy overview sheet: tan head shaped like the player head with brows and smirk under a brown hood, red scarf, dark jacket with straps, shoulder pads, bracers, belt with pouch, split skirt, dark gloved fists and brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",
+    description="Enemy Bandit in the blocky toy style of the owner's enemy overview sheet: tan head shaped like the player head with brows and smirk under a slate hood, red scarf, dark jacket with straps, shoulder pads, bracers, belt with pouch, split skirt, dark gloved fists and brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",
     weapon_note="hands stay empty, the daggers of the sheet are not baked and nothing attaches them to this model. This model is not wired into the game.",
 ))
 build_meshes, check = MODEL.build_meshes, MODEL.check

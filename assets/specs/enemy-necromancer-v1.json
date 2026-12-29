@@ -1,7 +1,7 @@
 {
   "id": "enemy-necromancer-v1",
   "category": "character-body",
-  "description": "Enemy Necromancer in the blocky toy style of the owner's enemy overview sheet: pale face with brows and smirk under a dark purple hood with gold trim, pointed collar capelet with gems, layered shoulder pads, wide sleeves, long robe with tabard and skull emblem, gold belt, dark gloved fists and dark boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",
+  "description": "Enemy Necromancer in the blocky toy style of the owner's enemy overview sheet: pale face with brows and smirk under a dark purple hood with gold trim, pointed collar capelet with gems, flared cape wings, layered shoulder pads, wide sleeves, long robe with tabard and skull emblem, gold belt, dark gloved fists and dark boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",
   "status": "built in Blender, rendered and compared with the owner's sheet; not uploaded, not imported or tested in Studio; not wired into the game, no rig or animation",
   "source": "assets/source/enemy-necromancer-v1.blend",
   "generator": "tools/gen/characters/enemy_necromancer.py (shared body: tools/gen/characters/enemy_toy_common.py; helpers: enemy_toy_robe.py, enemy_common.py)",
@@ -156,8 +156,8 @@
       "id": "necromancer_common",
       "role": "summoner",
       "tier": "Common",
-      "triangles": 11669,
-      "meshCount": 35,
+      "triangles": 12429,
+      "meshCount": 36,
       "maxTriangles": 15000,
       "parts": [
         "body.necro_body",
@@ -167,6 +167,7 @@
         "hood.necro_hood",
         "torso.necro_robe",
         "mantle.necro_capelet",
+        "cape.necro_cape",
         "bracers.necro_sleeves",
         "belt.necro_gem",
         "tasset.necro_skirt",
@@ -177,8 +178,8 @@
       "id": "necromancer_uncommon",
       "role": "summoner",
       "tier": "Uncommon",
-      "triangles": 12549,
-      "meshCount": 37,
+      "triangles": 13309,
+      "meshCount": 38,
       "maxTriangles": 15000,
       "parts": [
         "body.necro_body",
@@ -188,6 +189,7 @@
         "hood.necro_hood",
         "torso.necro_robe",
         "mantle.necro_capelet",
+        "cape.necro_cape",
         "shoulders.necro_pads",
         "bracers.necro_sleeves",
         "belt.necro_gem",
@@ -199,8 +201,8 @@
       "id": "necromancer_rare",
       "role": "summoner",
       "tier": "Rare",
-      "triangles": 12549,
-      "meshCount": 37,
+      "triangles": 13309,
+      "meshCount": 38,
       "maxTriangles": 15000,
       "parts": [
         "body.necro_body",
@@ -210,6 +212,7 @@
         "hood.necro_hood",
         "torso.necro_robe",
         "mantle.necro_capelet",
+        "cape.necro_cape",
         "shoulders.necro_pads",
         "bracers.necro_sleeves",
         "belt.necro_gem",
@@ -221,8 +224,8 @@
       "id": "necromancer_legendary",
       "role": "summoner",
       "tier": "Legendary",
-      "triangles": 12549,
-      "meshCount": 37,
+      "triangles": 13309,
+      "meshCount": 38,
       "maxTriangles": 15000,
       "parts": [
         "body.necro_body",
@@ -232,6 +235,7 @@
         "hood.necro_hood",
         "torso.necro_robe",
         "mantle.necro_capelet",
+        "cape.necro_cape",
         "shoulders.necro_pads",
         "bracers.necro_sleeves",
         "belt.necro_gem",
@@ -253,14 +257,14 @@
   "headMeshTopStuds": 5.3,
   "targetHeadTopStuds": 5.3,
   "gearTopsStuds": {
-    "hood": 5.584
+    "hood": 5.563
   },
-  "figureHeightStuds": 5.584,
+  "figureHeightStuds": 5.563,
   "hipJointStuds": 1.775,
   "restExtentStuds": [
     3.524,
-    5.584,
-    1.771
+    5.563,
+    1.75
   ],
   "triangleBudget": {
     "maxPerMesh": 2500,
@@ -268,8 +272,8 @@
   },
   "maxTrianglesPerMesh": 2500,
   "maxTriangles": 15000,
-  "triangles": 12549,
-  "meshCount": 37,
+  "triangles": 13309,
+  "meshCount": 38,
   "partScales": {
     "Head": [
       1.15,
@@ -841,6 +845,20 @@
       "nonManifoldEdges": 0
     },
     {
+      "name": "cape__necro_cape__UpperTorso__fixed",
+      "r15Part": "UpperTorso",
+      "slot": "cape",
+      "option": "necro_cape",
+      "kind": "fixed",
+      "triangles": 376,
+      "sizeStuds": [
+        2.72,
+        2.8443,
+        0.4568
+      ],
+      "nonManifoldEdges": 0
+    },
+    {
       "name": "eyes__necro_ink__Head__fixed",
       "r15Part": "Head",
       "slot": "eyes",
@@ -888,11 +906,11 @@
       "slot": "hood",
       "option": "necro_hood",
       "kind": "fixed",
-      "triangles": 1009,
+      "triangles": 1161,
       "sizeStuds": [
         1.9176,
-        1.7384,
-        1.7231
+        1.7173,
+        1.7012
       ],
       "nonManifoldEdges": 13
     },
@@ -916,11 +934,11 @@
       "slot": "mantle",
       "option": "necro_capelet",
       "kind": "fixed",
-      "triangles": 664,
+      "triangles": 856,
       "sizeStuds": [
-        1.7096,
-        0.7717,
-        1.4965
+        1.7071,
+        0.7691,
+        1.3668
       ],
       "nonManifoldEdges": 0
     },
@@ -958,11 +976,11 @@
       "slot": "tasset",
       "option": "necro_skirt",
       "kind": "fixed",
-      "triangles": 424,
+      "triangles": 412,
       "sizeStuds": [
         1.1765,
         0.8067,
-        1.2644
+        1.2586
       ],
       "nonManifoldEdges": 0
     },
@@ -976,7 +994,7 @@
       "sizeStuds": [
         1.0367,
         0.8959,
-        1.1618
+        1.1122
       ],
       "nonManifoldEdges": 0
     },
@@ -989,8 +1007,8 @@
       "triangles": 1200,
       "sizeStuds": [
         0.69,
-        0.6351,
-        1.346
+        0.6384,
+        1.4084
       ],
       "nonManifoldEdges": 0
     },
@@ -1000,11 +1018,11 @@
       "slot": "tasset",
       "option": "necro_skirt",
       "kind": "fixed",
-      "triangles": 424,
+      "triangles": 412,
       "sizeStuds": [
         1.1765,
         0.8067,
-        1.2644
+        1.2586
       ],
       "nonManifoldEdges": 0
     },
@@ -1018,7 +1036,7 @@
       "sizeStuds": [
         1.0367,
         0.8959,
-        1.1618
+        1.1122
       ],
       "nonManifoldEdges": 0
     },
@@ -1028,11 +1046,11 @@
       "slot": "torso",
       "option": "necro_robe",
       "kind": "fixed",
-      "triangles": 320,
+      "triangles": 384,
       "sizeStuds": [
         1.7865,
         1.7553,
-        1.1603
+        1.1189
       ],
       "nonManifoldEdges": 0
     }

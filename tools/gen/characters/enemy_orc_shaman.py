@@ -89,12 +89,24 @@ def hair(kit, g, slot, opt):
     outer = [[g.ring(h, o)[i] for i in idx] for h, o in zip(heights, (.07, .13, .15, .15, .12))]
     inner = [[g.ring(h, .005)[i] for i in idx] for h in heights]
     out = [cap, RB.slab(outer, inner, P["hair"])]
+    rows = np.array(outer)[::-1]                                # the meshed curtain, hem first: strands and locks lie on it
+    zs = rows[:, 0, 2]
+
+    def curtain(u, z, axis, keep):
+        """Coordinate 1 - axis of the curtain where coordinate axis is u, at height z; keep picks one side of the ring."""
+        vals = []
+        for row in rows:
+            p = row[keep(row)]
+            p = p[np.argsort(p[:, axis])]
+            vals.append(np.interp(u, p[:, axis], p[:, 1 - axis]))
+        return float(np.interp(z, zs, vals))
+
     for s in (-1, 1):
-        lock = [(s * g.hx(y, g.hz(h), o), y, g.hz(h)) for h, y, o in ((1.10, -.34, .07), (.80, -.42, .08), (.50, -.40, .09), (.22, -.34, .06))]
-        out.append(sweep(lock, lambda t: .13 * (1 - t ** 2) + .03, .075, (s, -.3, 0), P["hair_hi"], 6, 9, 2.6))
-    for x in (-.30, 0, .30):                                    # parting strands down the back of the head
-        pts = [(x, g.hy(x, g.hz(h), .16, 1), g.hz(h)) for h in (.95, .62, .34, .06)]
-        out.append(sweep(pts, .035, .02, (0, 1, 0), P["hair_hi"], 4, 8, 3.0))
+        lock = [(curtain(y, g.hz(h), 1, lambda r, s=s: s * r[:, 0] > .3), y, g.hz(h)) for h, y in ((.92, -.34), (.70, -.38), (.48, -.37), (.26, -.33), (.04, -.30))]
+        out.append(sweep(lock, lambda t: .11 * (1 - t ** 2) + .025, .032, (s, -.3, 0), P["hair_hi"], 6, 11, 2.6))
+    for x in (-.40, -.20, 0, .20, .40):                         # parting strands down the back of the head, sunk halfway into the curtain
+        pts = [(x, curtain(x, z, 0, lambda r: r[:, 1] > 0) - .004, z) for z in np.linspace(g.hz(.92), g.hz(.02), 10)]
+        out.append(sweep(pts, lambda t: .045 * np.sin(np.pi * np.clip(t, .08, .92)) + .006, .018, (0, 1, 0), P["hair_hi"], 4, 10, 2.0))
     kit.put(slot, opt, "Head", "fixed", out)
 
 
@@ -124,23 +136,30 @@ def goggles(kit, g, slot, opt):
 # ---------------------------------------------------------------- clothes
 def robe(kit, g, slot, opt):
     w, z0 = g.w, g.z0
-    out = [RB.top(g, P["robe"])] + TC.neckline(g, P["under"], .66, .30) + [TC.collar_edge(g, P["gold"], .66, .30, .04)]
-    out.append(TC.strap(g, (.66, z0 - .20), (-.62, w + .12), P["strap"], -1, off=.13))
+    surf = RB.robe_chest(g)
+    top, depth, half = z0 - .10, .66, .30
+    v_rows = [(z, half * (z - (top - depth)) / depth) for z in (top, z0 - .19, top - depth * .5, top - depth + .02)]      # the V opening, row by row on the chest
+    pts = lambda o: [[(x, surf(x, z, o), z) for x in np.linspace(-hw, hw, 3)] for z, hw in v_rows]  # noqa: E731
+    out = [RB.top(g, P["robe"]), RB.slab(pts(.012), pts(-.03), P["under"])]
+    edge = TC.lay(surf, ((-half * .87, top - .08), (-half * .5, top - depth * .55), (0, top - depth - .01), (half * .5, top - depth * .55), (half * .87, top - .08)), .024)      # from below the collar ring
+    out.append(sweep(edge, .04, .03, (0, -1, 0), P["gold"], 4, len(edge), 3.0))
+    out.append(TC.strap(g, (.66, z0 - .20), (-.62, w + .12), P["strap"], -1, off=.028, surf=surf))
     x, z = .06, w + .72
-    out += [TC.diamond((x, g.fy(x, z, .16), z), .18, .18, P["gold"]), TC.diamond((x, g.fy(x, z, .21), z), .08, .08, P["leather_dk"], depth=.025)]
+    out += [TC.diamond((x, surf(x, z, .055), z), .18, .18, P["gold"]), TC.diamond((x, surf(x, z, .105), z), .08, .08, P["leather_dk"], depth=.025)]
     kit.put(slot, opt, "UpperTorso", "fixed", out)
 
 
 def mantle(kit, g, slot, opt):
     """Two pointed lapels of the shoulder collar, gold edged, and the collar ring."""
-    z0 = g.z0
+    z0, surf = g.z0, RB.robe_chest(g)
     out = []
     for s in (-1, 1):
-        rows = [(z0 - .02, .22, .82), (z0 - .24, .34, .86), (z0 - .50, .58, .80), (z0 - .66, .68, .70)]
-        pts = lambda o: [[(s * x, g.fy(s * x, z, o), z) for x in np.linspace(a, b, 4)] for z, a, b in rows]  # noqa: E731
-        out.append(RB.slab(pts(.15), pts(.07), P["robe_dk"]))
-        edge = [(.22, z0 - .02), (.34, z0 - .24), (.58, z0 - .50), (.69, z0 - .66), (.81, z0 - .50), (.87, z0 - .22)]
-        out.append(sweep([(s * x, g.fy(s * x, z, .165), z) for x, z in edge], .05, .035, (0, -1, 0), P["gold"], 4, 16, 4.0))
+        rows = [(z0 - .02, .22, .82), (z0 - .12, .27, .84), (z0 - .19, .31, .85), (z0 - .24, .34, .86), (z0 - .50, .58, .80), (z0 - .66, .68, .70)]
+        pts = lambda o: [[(s * x, surf(s * x, z, o), z) for x in np.linspace(a, b, 6)] for z, a, b in rows]  # noqa: E731
+        out.append(RB.slab(pts(.045), pts(-.02), P["robe_dk"]))
+        edge = [(.31, z0 - .20), (.42, z0 - .34), (.58, z0 - .50), (.69, z0 - .66), (.81, z0 - .50), (.87, z0 - .22)]
+        line = TC.lay(surf, [(s * x, z) for x, z in edge], .025, step=.11)
+        out.append(sweep(line, .05, .03, (0, -1, 0), P["gold"], 4, len(line), 4.0))
     t = np.radians(np.linspace(0, 360, 18, endpoint=False))
     ring = np.stack([.74 * np.sin(t), -.50 * np.cos(t), z0 - .08 - .10 * np.clip(np.cos(t), 0, 1) ** 2], 1)
     out.append(sweep(ring, .11, .10, (0, 0, 1), P["robe_dk"], 8, 18, 2.4, True))

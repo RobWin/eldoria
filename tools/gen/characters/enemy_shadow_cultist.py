@@ -67,7 +67,7 @@ def eyes(kit, g, slot, opt):
 
 
 def hood(kit, g, slot, opt):
-    TC.hood(kit, g, slot, opt, P["hood"], P["hood_in"], P["gold"], seam_col=P["seam"])
+    TC.hood(kit, g, slot, opt, P["hood"], P["hood_in"], P["gold"], seam_col=P["seam"], flush=True)
 
 
 def robe(kit, g, slot, opt):
@@ -77,7 +77,7 @@ def robe(kit, g, slot, opt):
 
 def mantle(kit, g, slot, opt):
     out = RB.capelet(g, P["robe_dk"], P["gold"], -1, .66) + RB.capelet(g, P["robe_dk"], P["gold"], 1, .88)
-    out += RB.gem(g, g.z0 - .58, P["gem"], P["gold"], size=.19, off=.16)
+    out += RB.gem(g, g.z0 - .58, P["gem"], P["gold"], size=.19)
     kit.put(slot, opt, "UpperTorso", "fixed", out)
 
 
@@ -98,7 +98,7 @@ def belt(kit, g, slot, opt):
 def skirt(kit, g, slot, opt):
     RB.skirt(kit, g, slot, opt, P["robe"], P["panel"], P["gold"])
     z = RB.emblem_z(g)
-    kit.put(slot, opt, "LowerTorso", "fixed", RB.flaps(g, P["panel"], P["gold"]) + RB.flame(-.625, z, P["flame"], s=1.2) + RB.flame(.625, z, P["flame"], 1, 1.2))
+    kit.put(slot, opt, "LowerTorso", "fixed", RB.flaps(g, P["panel"], P["gold"]) + RB.flame(-.625, z, P["flame"], s=1.2) + RB.on_rear(g, RB.flame(.625, RB.rear_z(g), P["flame"], 1, 1.1)))
 
 
 def boots(kit, g, slot, opt):

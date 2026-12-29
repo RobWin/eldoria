@@ -163,7 +163,7 @@
     "bandit": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-bandit-v1.json."
    },
    "sheet": "enemy-humanoids-20261229",
-   "note": "Brown hood with face trim and back seam.",
+   "note": "Slate hood with face trim and a flush back seam.",
    "owner": "enemies",
    "meshes": [
     "hood__bandit_hood__Head__fixed"
