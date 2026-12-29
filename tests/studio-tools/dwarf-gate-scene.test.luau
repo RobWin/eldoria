@@ -31,7 +31,7 @@ roblox.implementMethod("Model", "GetExtentsSize", function()
 	return Vector3.new(56, 40, 56)
 end)
 
--- Uploads: only the four snow ridges and the six gate rock modules can load, everything else (the pines) fails like a missing permission.
+-- Uploads: only the four snow ridges and the six gate rock modules (visual and collision) can load, everything else (the pines) fails like a missing permission.
 local RIDGES = {
 	[72058334050157] = "ENV706",
 	[87289802036224] = "ENV707",
@@ -43,17 +43,27 @@ local RIDGES = {
 	[133986453894361] = "ENV713",
 	[75672342232156] = "ENV714",
 	[136743908321484] = "ENV715",
+	[94337464046665] = "ENV710Collision",
+	[139715761856790] = "ENV711Collision",
+	[108667552959176] = "ENV712Collision",
+	[114153190516811] = "ENV713Collision",
+	[100246175744615] = "ENV714Collision",
+	[80464705052982] = "ENV715Collision",
 }
 local ridgesOnline, ridgeLoads = false, {}
+local offline, hollow = {}, {} -- by name: does not load / loads as a model without a part
 roblox.implementMethod("InsertService", "LoadAsset", function(_, id)
 	local name = RIDGES[id]
 	if name then
 		ridgeLoads[name] = (ridgeLoads[name] or 0) + 1
 	end
-	if name == nil or not ridgesOnline then
+	if name == nil or not ridgesOnline or offline[name] then
 		error("asset " .. id .. " is not available", 0)
 	end
 	local model, part = Instance.new("Model"), Instance.new("MeshPart")
+	if hollow[name] then
+		return model
+	end
 	part.Name = "Rock.001"
 	part.CanCollide = true
 	part.Color = Color3.new(0.6, 0.6, 0.6)
@@ -214,14 +224,25 @@ check(
 	"falls back for missing kit pieces and reports it",
 	report.fallbacks["env-toydwarf-brazier"] ~= nil and report.fallbacks["env-toydwarf-cliff-wall-a"] == nil
 )
-local rockBoxes = {}
+local rockBoxes, solidBoxes, solidBad = {}, 0, nil
 for _, d in world.DwarfGateScene:GetChildren() do
 	if string.find(d.Name, "^ENV71%dBox$") then
 		table.insert(rockBoxes, d)
+	elseif string.find(d.Name, "^ENV71%dCollisionBox$") then
+		solidBoxes += 1
+		local shown
+		for _, other in world.DwarfGateScene:GetChildren() do
+			if other.Name == string.gsub(d.Name, "Collision", "") and other.CFrame == d.CFrame then
+				shown = other
+			end
+		end
+		if not (shown and shown.Size == d.Size and d.CanCollide and d.Transparency == 1 and d.Anchored) then
+			solidBad = d.Name
+		end
 	end
 end
 check(
-	"gate rock that does not load: one box of the listed size per placement, no collision, fallback and error recorded",
+	"gate rock that does not load: one visible box of the listed size per placement, fallback and error recorded",
 	#rockBoxes == 7
 		and report.fallbacks["gate-rock:ENV714"] == 2
 		and report.fallbacks["gate-rock:ENV710"] == 1
@@ -233,7 +254,18 @@ check(
 		and world.DwarfGateScene.ENV713Box.CFrame.Position == Vector3.new(3015, 79 + 6, -79)
 		and world.DwarfGateScene.ENV712Box.Size == Vector3.new(63, 30, 28)
 		and world.DwarfGateScene.ENV715Box.Size == Vector3.new(30, 35, 32)
+		and world.DwarfGateScene.ENV712Box.Transparency == 0
 		and not world.DwarfGateScene.ENV712Box.CanCollide
+)
+check(
+	"collision that does not load: an invisible solid box of the same size and place, own fallback and error name",
+	solidBoxes == 7
+		and solidBad == nil
+		and report.fallbacks["gate-rock:ENV714Collision"] == 2
+		and string.find(report.errors.ENV710Collision, "not available", 1, true) ~= nil
+		and ridgeLoads.ENV710Collision == 1
+		and ridgeLoads.ENV714Collision == 1,
+	solidBad
 )
 check(
 	"statue and pine fall back to Parts",
@@ -392,7 +424,7 @@ check(
 		and ridgeLoads.ENV707 == 1
 		and ridgeLoads.ENV708 == 1
 		and ridgeLoads.ENV709 == 1
-		and #ridgeLib:GetChildren() == 10 -- four ridges and six gate rock modules share the cache
+		and #ridgeLib:GetChildren() == 16 -- four ridges, six gate rock modules and their six collision models
 )
 local lintel, leftCliff =
 	world.DwarfGateScene:FindFirstChild("ENV715"), world.DwarfGateScene:FindFirstChild("ENV710")
@@ -405,7 +437,7 @@ for _, child in flip do
 end
 local turned = CFrame.new(3000 + 6, 16, -90) * CFrame.Angles(0, math.pi, 0) * CFrame.new(1, 2, 3)
 check(
-	"gate rock: loaded once each, placed with at * part.CFrame (yaw plus 180 degrees), white, anchored, no collision",
+	"gate rock: loaded once each, placed with at * part.CFrame (yaw plus 180 degrees), white, anchored, the visual without collision",
 	lintel ~= nil
 		and leftCliff ~= nil
 		and ridgeLoads.ENV710 == 1
@@ -429,6 +461,33 @@ check(
 		)
 		and count("ENV710Box") == 0
 		and full.fallbacks["gate-rock:ENV710"] == nil
+)
+local solidCount, unmatched = 0, nil
+for _, child in world.DwarfGateScene:GetChildren() do
+	if string.find(child.Name, "^ENV71%dCollision$") then
+		solidCount += 1
+		local part = child:FindFirstChildWhichIsA("MeshPart")
+		local twin = false
+		for _, other in world.DwarfGateScene:GetChildren() do
+			if other.Name .. "Collision" == child.Name then
+				twin = twin or other:FindFirstChildWhichIsA("MeshPart").CFrame == part.CFrame
+			end
+		end
+		if not (twin and part.CanCollide and part.Transparency == 1 and part.Anchored) then
+			unmatched = child.Name
+		end
+	end
+end
+check(
+	"collision models: loaded once each, same transform as the visual, invisible, solid, anchored, no fallback box",
+	solidCount == 7
+		and unmatched == nil
+		and ridgeLoads.ENV714Collision == 1
+		and ridgeLib:FindFirstChild("ENV714Collision_100246175744615") ~= nil
+		and ridgeLib["ENV714Collision_100246175744615"]:FindFirstChildWhichIsA("MeshPart").Transparency == 0
+		and count("ENV714CollisionBox") == 0
+		and full.fallbacks["gate-rock:ENV714Collision"] == nil,
+	unmatched
 )
 local rock = world.DwarfGateScene.ENV709:FindFirstChildWhichIsA("MeshPart", true)
 check(
@@ -467,6 +526,35 @@ check(
 		and stale.fallbacks["gate-rock:ENV710"] == nil
 )
 oldEntry:Destroy()
+
+-- visual and collision fail independently of each other; a collision model without a part counts as failed
+ridgeLib["ENV710_101208276334443"]:Destroy()
+ridgeLib["ENV711Collision_139715761856790"]:Destroy()
+ridgeLib["ENV712Collision_108667552959176"]:Destroy()
+offline = { ENV710 = true, ENV711Collision = true }
+hollow = { ENV712Collision = true }
+local mixed = T.build()
+check(
+	"only the visual fails: visible box without collision, the collision model still stands",
+	mixed.ok
+		and mixed.errors.ENV710 ~= nil
+		and count("ENV710Box") == 1
+		and count("ENV710Collision") == 1
+		and count("ENV710CollisionBox") == 0
+)
+check(
+	"only the collision fails (no load, or no part in it): the rock stands, solid invisible box of the listed size",
+	count("ENV711") == 1
+		and count("ENV711Box") == 0
+		and count("ENV711Collision") == 0
+		and world.DwarfGateScene.ENV711CollisionBox.Size == Vector3.new(40, 60, 26)
+		and world.DwarfGateScene.ENV711CollisionBox.CanCollide
+		and count("ENV712") == 1
+		and count("ENV712Collision") == 0
+		and count("ENV712CollisionBox") == 1
+		and mixed.errors["gate rock ENV712Collision"] ~= nil
+)
+offline, hollow = {}, {}
 
 -- a module that breaks while it is placed is recorded, cleaned up and does not stop the build
 scaleFails = "ENV708"

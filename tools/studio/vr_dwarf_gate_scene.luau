@@ -11,11 +11,13 @@
 -- assets/catalog/roblox-volcano-asset-ids.md (gate rock: v3). The v3 ids come from the upload record, not from a commit; the
 -- commit f2b6036f on the local, unpushed branch feat/gate-cliffs-match holds geometry only. Sidecars and sources are on that
 -- branch and on fix/rock-colour-snow, not in this one. The meshes carry colour and snow themselves.
--- The collision ids of ENV-710..715 are NOT wired: the gate rock has CanCollide false, so players would walk through the flanks.
--- Water, fire and smoke are particle emitters. An earlier version of this tool (commit e1cc5d95) was built in a local scratch
--- place; the v3 ids were only tried there through the previous script, not this edit. Not walk-tested. Other missing pieces
--- fall back to Parts. Fallbacks and errors are listed in the build report. The new modules and ridges have no collision
--- here. Terrain (snow
+-- Every gate rock gets its uploaded collision model at the same place, invisible and solid; when that does not load, an
+-- invisible solid box of the listed size (coarser than the rock). The visual gate rock and the ridges have CanCollide false.
+-- Status 2026-12-29 (throwaway scratch place, deleted afterwards): the cc1c49e9 version built with ok=true, no errors or
+-- fallbacks; 17 gate collision MeshParts were present; a blockcast through the tunnel z -60..-130 hit no rock. Not
+-- walk-tested; the newest edit was not run in Studio.
+-- Water, fire and smoke are particle emitters. Other missing pieces fall back to Parts. Fallbacks and errors are listed in
+-- the build report. The bundle 3 modules and the ridges have no collision here. Terrain (snow
 -- ground, river) lives only in REGION (4 stud grid); remove() clears exactly that box, and only with proof of ownership:
 -- the marker ServerStorage.DwarfGateTerrainMarker, set before the first fill. A Workspace.DwarfGateScene without the marker is
 -- not ours: build() and remove() refuse and change nothing. build() also refuses when the box holds terrain without the marker.
@@ -710,19 +712,56 @@ local function ridgeSource(n: number): any
 	return cachedSource("ENV" .. (705 + n), RIDGE_IDS[n])
 end
 
--- Gate rock modules ENV-710..715, v3 (visual ids; their collision ids are in the catalog, not wired here). Their cache key
--- carries the id, so an older cached version (plain ENV710 etc.) is never reused; ridges keep ENV706..709.
+-- Gate rock modules ENV-710..715, v3: visual and collision id. The cache key carries the id, so an older cached version
+-- (plain ENV710 etc.) is never reused; ridges keep ENV706..709.
 local GATE_IDS = {
-	ENV710 = 101208276334443,
-	ENV711 = 93737300522578,
-	ENV712 = 82937033451029,
-	ENV713 = 133986453894361,
-	ENV714 = 75672342232156,
-	ENV715 = 136743908321484,
+	ENV710 = { 101208276334443, 94337464046665 },
+	ENV711 = { 93737300522578, 139715761856790 },
+	ENV712 = { 82937033451029, 108667552959176 },
+	ENV713 = { 133986453894361, 114153190516811 },
+	ENV714 = { 75672342232156, 100246175744615 },
+	ENV715 = { 136743908321484, 80464705052982 },
 }
 
+-- Clone of gate rock model `id` with its pivot at `at`: visible without collision, or (solid) invisible with collision.
+-- False when it does not load or holds no part; the error is recorded, a failed load under `name`.
+local function gateModel(root, name: string, id: number, at: any, solid: boolean): boolean
+	local source = cachedSource(name, id, name .. "_" .. id)
+	if source == nil then
+		return false
+	end
+	local made
+	local ok, err = pcall(function()
+		made = source:Clone()
+		made.Name = name
+		local parts = 0
+		for _, p in made:GetDescendants() do
+			if p:IsA("BasePart") then
+				parts += 1
+				p.CFrame = at * p.CFrame
+				p.Color = Color3.fromRGB(255, 255, 255)
+				p.Anchored = true
+				p.CanCollide = solid
+				if solid then
+					p.Transparency = 1
+				end
+			end
+		end
+		assert(parts > 0, "the model holds no part")
+		made.Parent = root
+	end)
+	if not ok then
+		if made then
+			made:Destroy()
+		end
+		failed("gate rock " .. name, err)
+	end
+	return ok
+end
+
 -- Module `name` at (x, y, z) with its pivot (footprint centre, underside) there, turned by yaw degrees (plus the 180 degrees
--- LoadAsset needs). Without the asset a box of the listed width x depth x height stands there. No collision either way.
+-- LoadAsset needs), and its collision model at the same place. Without an asset a box of the listed width x depth x height
+-- stands in: a visible one without collision for the rock, an invisible solid one for the collision model.
 local function gateRock(
 	root,
 	name: string,
@@ -734,35 +773,29 @@ local function gateRock(
 	d: number,
 	h: number
 )
-	local source = cachedSource(name, GATE_IDS[name], name .. "_" .. GATE_IDS[name])
-	if source then
-		local made
-		local ok, err = pcall(function()
-			local at = CFrame.new(OX + x, y, z) * CFrame.Angles(0, math.rad(yaw) + math.pi, 0)
-			made = source:Clone()
-			made.Name = name
-			for _, p in made:GetDescendants() do
-				if p:IsA("BasePart") then
-					p.CFrame = at * p.CFrame
-					p.Color = Color3.fromRGB(255, 255, 255)
-					p.Anchored = true
-					p.CanCollide = false
-				end
-			end
-			made.Parent = root
-		end)
-		if ok then
-			return
+	local at = CFrame.new(OX + x, y, z) * CFrame.Angles(0, math.rad(yaw) + math.pi, 0)
+	for index, id in GATE_IDS[name] do
+		local solid = index == 2
+		local model = if solid then name .. "Collision" else name
+		if not gateModel(root, model, id, at, solid) then
+			fallback("gate-rock:" .. model)
+			local stand = box(
+				root,
+				model .. "Box",
+				x,
+				y + h / 2,
+				z,
+				w,
+				h,
+				d,
+				STONE_D,
+				Enum.Material.Slate,
+				math.rad(yaw)
+			)
+			stand.CanCollide = solid
+			stand.Transparency = if solid then 1 else 0
 		end
-		if made then
-			made:Destroy()
-		end
-		failed("gate rock " .. name, err)
 	end
-	fallback("gate-rock:" .. name)
-	local stand =
-		box(root, name .. "Box", x, y + h / 2, z, w, h, d, STONE_D, Enum.Material.Slate, math.rad(yaw))
-	stand.CanCollide = false
 end
 
 local function ridge(root, n, x, z, base, scale, yaw)
@@ -1002,7 +1035,7 @@ local function gate(root)
 			{ "ENV713", 15, 79, -79, 0, 24, 20, 12 },
 		}
 	do
-		gateRock(root, c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9])
+		gateRock(root, c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8])
 	end
 	-- mountain range behind the gate: ridge modules, visual only here; the tunnel stays open
 	ridgeRange(root)
