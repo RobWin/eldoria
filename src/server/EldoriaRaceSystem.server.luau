@@ -19,6 +19,7 @@ local Remotes = ReplicatedStorage.Eldoria.Remotes
 local VisualAssets = require(ServerStorage.EldoriaAssets.AssetLibrary)
 local PlayerLooks = require(script.Parent.PlayerLooks)
 local FigureLibrary = require(script.Parent.FigureLibrary)
+local MouthLibrary = require(script.Parent.MouthLibrary)
 local CharacterKitWear = require(script.Parent.CharacterKitWear)
 
 local selectedRaces = {} -- [player] = raceId
@@ -121,8 +122,8 @@ local function resolveRemovals(raceId, pieceName, folderName, replaces)
 	return names, unknown
 end
 
--- Uploaded comic-style Human figure for the race-selection screen only. The folder exists at once, the asset loads in
--- the background; never stops this script.
+-- The figures the players wear, as finished models for the race-selection screen. The folder exists at once, each race
+-- follows in the background when FigureLibrary has built it; never stops this script.
 do
 	local ok, err = pcall(function()
 		require(script.Parent.PreviewFigurePublisher).start()
@@ -517,6 +518,7 @@ local function wearFigure(character, player, raceId)
 			end
 		end
 		character:SetAttribute("EldoriaFigure", id)
+		MouthLibrary.dress(character)
 		character:SetAttribute("EldoriaCustomBody", false)
 		character:SetAttribute("EldoriaVisualStatus", "Approved")
 		return true, nil

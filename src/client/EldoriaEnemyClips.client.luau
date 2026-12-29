@@ -2,7 +2,7 @@
 --[[
 	Eldoria - client animation of the enemies with RigStyle "Clips" (R15 part names and joints) in Workspace.Enemies.
 	Motor6D.Transform does not replicate, so every client writes it from the replicated attributes "EnemyType",
-	"AttackStamp", "AttackWindup", the Humanoid health and the root movement. Clip choice: EnemyClipSelector. One
+	"AttackStamp", "AttackWindup", "AttackCancelStamp", the Humanoid health and the root movement. Clip choice: EnemyClipSelector. One
 	PreSimulation connection; enemies beyond CULL_DISTANCE rest; dead ones are not written (the server topples them).
 	Presentation only. Runtime behaviour is UNVERIFIED in Studio.
 ]]
@@ -144,6 +144,7 @@ local function step(state: any, clips: { [string]: any }, cameraPos: Vector3?, n
 		enemyType = model:GetAttribute("EnemyType"),
 		attackStamp = model:GetAttribute("AttackStamp"),
 		attackWindup = model:GetAttribute("AttackWindup"),
+		attackCancel = model:GetAttribute("AttackCancelStamp"),
 	})
 	if choice.dead then
 		return

@@ -14,7 +14,7 @@ game:GetService("ServerStorage"):SetAttribute("EldoriaDirectionalMelee", true)
 ```
 
 Only the boolean `true` counts. The server reads it once, in `Port.startCombat`. Remove the attribute to go back; without
-it there is no `MeleeIntent` remote and combat is unchanged.
+it there is no `MeleeIntent` and no `ComboIntent` remote and combat is unchanged.
 
 ## Directions
 
@@ -49,6 +49,42 @@ unequipping and leaving cancel the swing. The swing time stays spent.
 
 `IncomingDamage` passes the source (`melee`, `bow`, `throw`, `mob`) to its hook as the third argument and the direction as
 the fifth.
+
+## Combo
+
+Z or gamepad X (square) with a one-handed sword starts three blows. All numbers are placeholders in `ComboRules`.
+
+| Blow | Time | Direction | Share of a normal swing | On the target |
+| --- | --- | --- | --- | --- |
+| 1 | 0.35 s | `right` | 0.4 | flinch, no push |
+| 2 | 0.85 s | `left` | 0.4 | flinch, no push |
+| 3 | 1.6 s | `middle` | 0.7 | enemy: pushed, also inside the 1 s immunity after a push; player: `heavy` stagger |
+
+1. The client sends `ComboIntent` without an argument. The remote exists only with the switch; the Port refuses to start
+   if remote and switch do not match.
+2. The server checks at most every 0.2 s: life, loaded profile, one-handed sword as a worn piece, no swing, combo or swing
+   time left, 10 s since the start of the last combo, 15 Energy, and last the attack gate, which ends a healing use. Then
+   it takes the Energy once. A refusal costs nothing.
+3. Every blow checks life, Tool, worn piece and gate again. The first target hit is the target of the rest, with 2 studs of
+   extra range and the same front cone. A blow that misses or is guarded does not end the combo. Guard and dodge of the
+   target count for each blow with its direction. Each blow resolves damage and weapon wear like a swing, so a
+   combo wears the sword up to three times.
+4. The combo ends early with the death of the target, a block press, a raised guard, a dodge, a healing use, a stagger (a
+   heavy hit on the attacker), death, another Tool, respawn and leaving. The Energy and the 10 s stay spent, and the normal swing
+   time starts at the end, whatever ended it. No other melee swing or spear throw starts during the combo.
+5. The attribute `EldoriaCombo` on the attacker holds `sequence|step|stamp` (server time). Step 1 to 3 is the blow that is
+   on its way, 0 means ended.
+
+**Enemies.** A blow of the combo interrupts the target before its damage: `Mobs.interrupt` asks the mind
+(`EnemyBrain.interrupt`), which drops its plan and stands still until just after the next blow (0.6 s after the last one). The
+begun blow never lands. `AttackWindup`, `AttackMove`, `AttackDirection` and `AttackDirectionStamp` are cleared and
+`AttackCancelStamp` is set; the creature animation, the clips and the arrow drop every blow with a stamp up to it. `AttackStamp`
+stays, because a change would play the attack sound again. Only hostile enemies are held or pushed, never bosses, animals
+or neutral ones. Players are never pushed or held.
+
+**Client.** `EldoriaCombo` sends the intent and moves the own character 1.5, 2 and 2.5 studs forward in 0.2 s, once per step. The server moves
+no player and does not check this way. While the attribute shows a combo, `EldoriaCombat` neither sends nor plays a click, and
+records the swing time at its end.
 
 ## Attacks of enemies
 
@@ -108,6 +144,44 @@ attacker's swing bounces back ([COMBAT-FEEDBACK](COMBAT-FEEDBACK.md#outcome-of-a
 "Partly blocked" for the victim (with kick and direction indicator; the number comes from the health drop) and "Enemy partly
 blocked" with the damage number for the attacker, whose swing cuts through instead of bouncing back. A `guardBreak` with
 damage keeps its text and recoil and shows the number too.
+
+## Hit reactions
+
+While the switch is on, the server writes the attribute `EldoriaReaction` on the model that was hit:
+`sequence|kind|dirX|dirZ|stamp|seconds` (`HitReaction.unpack`). `dirX, dirZ` is the horizontal unit vector in world space
+from the attacker to the victim (0, 0 when unknown), `stamp` the server time of the hit. While it is off the attribute does
+not exist and nobody is staggered. All seconds are placeholders.
+
+| Kind | On a player | On an enemy | Seconds |
+| --- | --- | --- | --- |
+| `flinch` | any hit that does damage | any hit that does damage | 0.25 |
+| `heavy` | an unblocked blow with `tier = "heavy"` in `EnemyMoves` (`heavy`, `charge`) or the last blow of a combo | never | 0.5 |
+| `knockback` | reserved: no attack sends this tier yet, and players are never pushed | the push was accepted | 0.6 / 0.3 |
+| `guardbreak` | the hit broke the guard | never | `BlockRules.breakSeconds` (1) |
+
+- **Stagger of a player:** `heavy` and `knockback` refuse attacks for their seconds (`Movement.stagger`: `Movement.canAttack`
+  and `EldoriaActionLockUntil`, which spells and clients read) and end a bow draw or a pending swing. Guarding and dodging stay
+  allowed. A guard break has its own lock in `Movement.tryBlock` and gets no second one. A flinch takes nothing.
+- **Immunity:** 2 s from the start of a stagger or guard break a strong blow is only a flinch. A new life starts without it.
+- A dodged or blocked hit (also the half that the guard `front` lets through), a killing hit and a ForceField show nothing.
+- **Enemies:** `EnemyBrain.push` stays the only owner of holding and moving them, with its immunity and its rules for bosses
+  and begun blows. Its answer comes back through `EnemyHost`, `Mobs.push` and `Port.pushEnemy` into `ctx.shoved` of the hook
+  `combat:hit`; only `true` shows `knockback`. A flinch may appear while an enemy winds up: the blow goes on, so the client
+  must not stop its animation; only `AttackCancelStamp` ([Combo](#combo)) does. Spells do not go through this path and show no reaction.
+- A flinch never replaces a stronger reaction that still runs.
+
+- **What an enemy shows:** `HitImpulse` (pure) turns kind and hit direction, seen from the facing of the enemy, into small
+  rotations of torso and head: it leans away from the blow, a side hit also twists it, `knockback` is the strongest and it stays
+  standing. 0.08 s in, 0.3 to 0.7 s in total, counted from the client's first sight of a new sequence; a reaction older than
+  1 s is ignored; a new one starts from what is shown. `EldoriaCreatureAnim` adds it on top of walk, wind-up and swing and stops
+  none of them: "Parts" rigs on `Waist` (Quad: `Root`, weaker) and `Neck`, "Body" rigs in their one `Root` write, faded out by
+  death. It replaces the health-drop flinch of a "Body" rig for that hit; a hit without a reaction (spells) keeps that flinch.
+  Strengths and times are placeholders.
+
+Known: no client shows the reaction of a player, and R15 clip rigs (`EldoriaEnemyClips`, shipped off) show none either. The
+last blow of a combo is the only `heavy` player attack, and nothing of this ran in Studio.
+
+On the goblin figure the torso does not lean: its `Waist` joint moves the rags, so only head and loincloth jolt.
 
 ## Client
 
@@ -234,13 +308,21 @@ swing that was already running when a character is first seen is not shown.
 
 ## Known limits
 
+- The combo has no animation of its own yet (next slice), no touch button, and was not seen in Studio. A click between the key press and
+  the answer of the server still plays a swing that the server refuses. Spells are not gated during a combo.
+
 - The guard `front`, the partial block and the three directions were not seen in Studio either.
 - The four clips, the overhead clip with a shield, the four guard poses and the chevron ring were checked in Lune only (offline body model), not seen in
   Studio.
 - The guard poses do not turn the torso or the head. On wide bodies the forearm of guard `left` touches the chest.
 - A blocked hit does not move the guard.
-- Gamepad and touch cannot choose a direction: every attack with a one-handed sword goes to `DirectionIntent.INITIAL`
-  (`right`), and only while no panel is open. When they block, the guard is always `front`.
+- Gamepad and touch (only with this switch on, the whole path unverified on real devices): the left stick (deflection beyond
+  0.5: left, right, up = `middle`; kept 0.4 s after centring, `DirectionInput` reads
+  `GetGamepadState` every frame) and a swipe of 20 px on the touch attack
+  and block buttons choose the direction (`DirectionIntent.stick`, `swipe`, `set`; independent of the cursor lock). Without
+  one, the attack goes `middle` and the guard is `front`. Touch with a one-handed sword fires the attack on release or
+  after 120 ms of holding; an interrupted release does not swing; world taps and other weapons fire on press. Attacks
+  stay blocked while a panel is open.
 - The animation starts before the server answers. If the server refuses the swing, it still plays to the end.
 - The mode turns `FriendlyFire` on for everything, so bows, spears, axes and hammers hit players too.
 - Spell casts during the wind-up or behind the sword guard are not gated.
@@ -254,12 +336,12 @@ swing that was already running when a character is first seen is not shown.
 
 ## Code
 
-`src/shared/Eldoria/DirectionalMeleeConfig.luau` (switch), `DirectionalMeleeRules.luau` (rules), `DirectionIntent.luau`
+`src/shared/Eldoria/DirectionalMeleeConfig.luau` (switch), `DirectionalMeleeRules.luau` (rules), `ComboRules.luau` and `src/client/EldoriaCombo.client.luau` (combo), `HitReaction.luau` and `HitImpulse.luau` (hit reactions), `DirectionIntent.luau`
 (mouse direction), `DirectionalSwing.luau` (clip per direction, attribute), `OrcSwordPoses.luau` (the Orc's clips and shield blocks), `DirectionalPoseData.luau` (the clips and guards), `src/client/DirectionInput.luau` (sampler and marker),
 `EldoriaCombat`, `EldoriaBlock`, `EldoriaSwingObserver`, `EldoriaMovementPose` and `MeleeAnimator` in the same folder,
 `src/shared/SurvivorCore/systems/Combat.luau` (attack), `Movement.luau` and `BlockProvider.luau` in the same folder (guard), `src/server/EldoriaSurvivorCorePort.luau` (wiring),
 `src/server/EldoriaServer.server.luau` (a raised guard ends a healing use). Enemies: `EnemyMoves`, `EnemyTactics`, `EnemyBrain` and
-`EnemyHost` in `src/server`, `Mobs.luau` beside `Combat.luau`, `src/client/EldoriaAttackDirection.client.luau`. Tests: `DirectionalMeleeCases`, `DirectionalMobCases`,
+`EnemyHost` in `src/server`, `Mobs.luau` beside `Combat.luau`, `src/client/EldoriaAttackDirection.client.luau`. Tests: `DirectionalMeleeCases`, `ComboCases`, `HitReactionCases`, `HitImpulseCases`, `DirectionalMobCases`,
 `OrcSwordPoseCases`, `OrcBlockPoseCases`, `DirectionalClientCases`, `DirectionalPoseCases`, `ShieldStrikeCases`, `SwordGuardCases`, `SwingObserverCases`, `MovementPoseCases`, `DirectionalSwingCases`, `MovementBehaviourCases`,
 `PortMovementCases`, `BlockRulesCases` and `HealingCases` in `tests/shared`.
 

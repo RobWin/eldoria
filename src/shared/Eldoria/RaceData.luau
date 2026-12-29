@@ -3,6 +3,7 @@
 	Each race grants unique stats and a distinct look.
 	JumpMult scales the base JumpPower (server writes it via the Humanoid attribute EldoriaJumpMult,
 	see SurvivorCoreAdapter.raceJumpFactor); standing jump heights matched JumpPower^2 ratios in a scratch Studio place (commit 0ae9524); values remain tuning guesses.
+	FallMult scales the height of a fall before FallDamageRules judges it (a game decision, not a measurement).
 ]]
 
 local RaceData = {}
@@ -14,6 +15,7 @@ RaceData.Races = {
 		MaxHealth = 80,
 		WalkSpeedMult = 1.25,
 		JumpMult = 1.15,
+		FallMult = 0.75,
 		DamageMult = 1.0,
 		HarvestBonus = 0,
 		SkinColor = Color3.fromRGB(240, 220, 200),
@@ -25,6 +27,7 @@ RaceData.Races = {
 		MaxHealth = 150,
 		WalkSpeedMult = 0.9,
 		JumpMult = 0.85,
+		FallMult = 0.9,
 		DamageMult = 1.0,
 		HarvestBonus = 1,
 		SkinColor = Color3.fromRGB(235, 195, 160),
@@ -36,6 +39,7 @@ RaceData.Races = {
 		MaxHealth = 100,
 		WalkSpeedMult = 1.0,
 		JumpMult = 1.0,
+		FallMult = 1.0,
 		DamageMult = 1.0,
 		HarvestBonus = 0,
 		SkinColor = Color3.fromRGB(232, 197, 166),
@@ -47,6 +51,7 @@ RaceData.Races = {
 		MaxHealth = 100,
 		WalkSpeedMult = 1.0,
 		JumpMult = 0.95,
+		FallMult = 1.1,
 		DamageMult = 1.25,
 		HarvestBonus = 0,
 		SkinColor = Color3.fromRGB(110, 140, 85),

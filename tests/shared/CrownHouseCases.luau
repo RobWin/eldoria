@@ -1,11 +1,12 @@
 --!strict
--- Tests for the generated Crown house kit data (tools/studio/crown_house_data.luau) against the pure HouseLayout: the room of the hut and the barn spans
--- the whole interior and gets containers for every seed, the smithy with its open bay is no closed room. No Studio execution.
+-- Tests for the generated Crown house kit data (tools/studio/crown_house_data.luau) against the pure HouseLayout: the room of the hut and both barns spans
+-- the whole interior and gets containers for every seed, the smithy with its open bay is no closed room. The L-house: its main wing is the room and
+-- the open junction between the wings stays free. No Studio execution.
 type Case = { name: string, run: (any) -> () }
 
 local SEEDS = 12
-local SEGMENTS: { [string]: number } = { hut = 2, smithy = 3, barn = 4 }
-local CLOSED = { "hut", "barn" }
+local SEGMENTS: { [string]: number } = { hut = 2, smithy = 3, barn_small = 3, barn = 4 }
+local CLOSED = { "hut", "barn_small", "barn" }
 local MODULES = {
 	"floor",
 	"wall-stone",
@@ -18,7 +19,11 @@ local MODULES = {
 	"corner-post",
 	"roof-bay",
 	"gable-end",
+	"roof-corner",
+	"dormer",
+	"podest",
 }
+local ROOFS = { ["roof-bay"] = true, ["gable-end"] = true, ["roof-corner"] = true, dormer = true }
 
 local function check(condition: any, message: string)
 	if not condition then
@@ -78,21 +83,20 @@ end
 
 local cases: { Case } = {
 	{
-		name = "crown house: eleven modules with their own asset ids, three houses built from known modules on the grid",
+		name = "crown house: fourteen modules with their own asset ids, four houses and the L-house built from known modules on the grid",
 		run = function(s)
 			local kit = s.houseKit
 			local count = 0
 			for _ in pairs(kit.modules) do
 				count += 1
 			end
-			check(count == #MODULES, "eleven modules, got " .. count)
+			check(count == #MODULES, "fourteen modules, got " .. count)
 			for _, name in ipairs(MODULES) do
 				check(kit.modules[name], "missing module " .. name)
 				check(kit.modules[name].asset == "env-crownhouse-" .. name, name .. ": asset id")
 			end
-			for id, segments in pairs(SEGMENTS) do
-				local house = kit.houses[id]
-				check(house, "missing house " .. id)
+			for id, house in pairs(kit.houses) do
+				check(SEGMENTS[id] or house.shape == "L", "house " .. id .. " is not covered by these tests")
 				local bays = 0
 				for _, placement in ipairs(house.placements) do
 					check(kit.modules[placement.module], id .. ": unknown module " .. placement.module)
@@ -101,14 +105,20 @@ local cases: { Case } = {
 						near(placement.position[1] % 4, 0) and near(placement.position[3] % 4, 0),
 						id .. ": " .. placement.module .. " is off the grid"
 					)
-					local roof = placement.module == "roof-bay" or placement.module == "gable-end"
-					check(near(placement.position[2], if roof then kit.grid.storey else 0), id .. ": level")
+					check(
+						near(placement.position[2], if ROOFS[placement.module] then kit.grid.storey else 0),
+						id .. ": level"
+					)
 					if placement.module == "roof-bay" then
 						bays += 1
 					end
 				end
-				check(bays == segments, id .. ": one roof bay per segment")
+				check(house.shape == "L" or bays == SEGMENTS[id], id .. ": one roof bay per segment")
 			end
+			for id in pairs(SEGMENTS) do
+				check(kit.houses[id], "missing house " .. id)
+			end
+			check(kit.houses.lhouse, "missing house lhouse")
 		end,
 	},
 	{
@@ -140,7 +150,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "crown house: one merged floor box, and the room of hut and barn spans the whole interior",
+		name = "crown house: one merged floor box, and the room of hut and both barns spans the whole interior",
 		run = function(s)
 			for id, segments in pairs(SEGMENTS) do
 				local floors = 0
@@ -160,7 +170,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "crown house: hut and barn get containers inside the room and clear of the chest for every seed",
+		name = "crown house: hut and both barns get containers inside the room and clear of the chest for every seed",
 		run = function(s)
 			for _, id in ipairs(CLOSED) do
 				local input = inputOf(s.houseKit.houses[id])
@@ -196,6 +206,75 @@ local cases: { Case } = {
 			local input = inputOf(house)
 			check(s.layout.room(input) == nil, "the open smithy must not be a room")
 			check(#s.layout.plan(input, 1, 3) == 0, "no pieces in the open smithy")
+		end,
+	},
+	{
+		name = "crown house: the L-house has one openable door, one passage and one floor box, and its main wing is the room",
+		run = function(s)
+			local kit = s.houseKit
+			local house = kit.houses.lhouse
+			check(#house.openables == 1 and #house.leaves == 1, "exactly one openable door")
+			local passages, step, floors = 0, nil, 0
+			for _, door in ipairs(house.doors) do
+				passages += if door.passage then 1 else 0
+			end
+			check(
+				#house.doors == 2 and passages == 1 and not house.doors[1].passage,
+				"door leaf, then passage"
+			)
+			local record, leaf = house.openables[1].collider, house.doors[1]
+			for i = 1, 3 do
+				check(
+					near(record.position[i], leaf.position[i]) and near(record.size[i], leaf.size[i]),
+					"leaf"
+				)
+			end
+			local way = boxOf(leaf)
+			way.hz = 3
+			for _, box in ipairs(boxesOf(house.boxes)) do
+				floors += if box.name == "floor" then 1 else 0
+				step = if box.name == "entry step" then box else step
+				check(
+					box.y1 <= kit.grid.floor + 0.01 or box.y0 >= way.y1 - 0.01 or not overlap(box, way),
+					box.name .. " stands in the doorway"
+				)
+			end
+			check(floors == 1, "one floor box, got " .. floors)
+			check(step and step.y1 <= kit.grid.floor and step.hx * 2 >= 9, "entrance step")
+			check(step.z + step.hz <= house.bounds[2] / 2 + 0.01, "the step stays under the roof edge")
+			local room = s.layout.room(inputOf(house))
+			check(room, "no room")
+			check(near(room.x0, -15.5) and near(room.x1, 15.5), "room width")
+			check(near(room.z0, -11.5) and near(room.z1, 3.5), "room depth")
+		end,
+	},
+	{
+		name = "crown house: no container of the L-house stands in the passage between the wings, for every seed",
+		run = function(s)
+			local input = inputOf(s.houseKit.houses.lhouse)
+			local room = s.layout.room(input)
+			local passage = table.clone(input.doors[2])
+			passage.hz = 0.5 + s.layout.DOOR_DEPTH -- the wall line and the free floor behind it
+			local blocked = 0
+			local open = table.clone(input)
+			open.doors = { input.doors[1] }
+			for seed = 1, SEEDS * 4 do
+				local containers = 0
+				for _, piece in ipairs(s.layout.plan(input, seed, 3)) do
+					local label = string.format("lhouse seed %d: %s", seed, piece.kind)
+					check(not overlap(piece, passage), label .. " stands in the passage")
+					check(piece.z + piece.hz <= room.z1 + 0.001, label .. " leaves the main wing")
+					if piece.container then
+						containers += 1
+						check(not overlap(piece, input.reserved[1]), label .. " stands in the chest")
+					end
+				end
+				check(containers == 3, string.format("lhouse seed %d: %d containers", seed, containers))
+				for _, piece in ipairs(s.layout.plan(open, seed, 3)) do
+					blocked += if overlap(piece, passage) then 1 else 0
+				end
+			end
+			check(blocked > 0, "without the passage entry nothing would block it: the test proves nothing")
 		end,
 	},
 }

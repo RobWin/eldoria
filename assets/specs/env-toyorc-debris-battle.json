@@ -72,8 +72,117 @@
   "lods": {},
   "collision": {
     "export": null,
-    "proxies": [],
-    "note": "no collision (scattered dressing)"
+    "proxies": [
+      {
+        "name": "COL debris 1",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL debris 5",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL debris 6",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL debris 7",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL debris 8",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL debris 9",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL debris 12",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL debris 13",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL debris 14",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL debris 15",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL debris 16",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL debris 17",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL debris 18",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL debris 2",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL debris 3",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL debris 4",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL debris 10",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL debris 11",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "boxes only, single source tools/gen/toy_orc_landscape_layout.py, Roblox data tools/studio/toy_orc_landscape_data.luau; no collision GLB built yet"
   },
   "materials": [
     "Toy orc | flat colour"
@@ -84,7 +193,7 @@
   "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheets were used as private style reference only, nothing copied, traced or embedded)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
-  "approval": "candidate - not uploaded, not imported, not placed, not walk-tested; no owner approval recorded",
+  "approval": "candidate - uploaded (Model 101940846202157, moderation Approved), placed in test place, not walk-tested; no owner approval recorded",
   "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Module list, rules and review record: docs/TOY-ORC-LANDSCAPE.md.",
   "subcategory": "prop",
   "realm": "orc",
@@ -95,6 +204,6 @@
     "material": "Toy orc | flat colour (white, no texture)",
     "glowMeshes": [],
     "glowNote": null,
-    "studioStatus": "not uploaded, not imported; vertex colour look in Studio not checked for this kit"
+    "studioStatus": "uploaded (Model 101940846202157, moderation Approved); placed in test place; vertex colour look in Studio not checked in detail"
   }
 }

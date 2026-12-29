@@ -153,6 +153,7 @@ function RealmEnemies.roster(
 			enemy.post = {
 				group = index,
 				index = n, -- its duty follows from it (EnemyHost)
+				size = count,
 				site = camp.guard, -- GuardSite, for site quests (Port.siteEnemyDefeated); nil without one
 				x = camp.x,
 				y = camp.y,
@@ -200,6 +201,12 @@ function RealmEnemies.config(archetypes: { [string]: any }, enemy: any): any
 	config.Damage = enemy.boss.Damage
 	config.Boss = true
 	return config
+end
+
+-- Whether the death of one enemy cleared its camp: a camp of two or more, and none of the others lives.
+-- post: its camp post, nil outside camps; livingGroups: post.group of every other living camp enemy.
+function RealmEnemies.campCleared(post: any, livingGroups: { number }): boolean
+	return post ~= nil and post.size > 1 and table.find(livingGroups, post.group) == nil
 end
 
 -- The spawn port of CampDirector. ports:

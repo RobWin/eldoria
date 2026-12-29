@@ -40,6 +40,12 @@ local function spec(s: any, kind: string): any
 	return s.heals.build(kind, s.defs.elements[s.catalog.spells[IDS[kind]].element], s.ember)
 end
 
+-- validate against the shared own textures too (the restyled emitters use them)
+local function problemsOf(s: any, kind: string, built: any): { string }
+	local count = if kind == "bloom" then s.catalog.limits.maxTargets else 1
+	return s.heals.validate(kind, built, s.ember, count, s.textures.textures, s.textures.FLIPBOOK_KEYS)
+end
+
 local function allies(s: any, kind: string): number
 	return if kind == "bloom" then s.catalog.limits.maxTargets else 1
 end
@@ -54,7 +60,7 @@ end
 add("data: all four specs are valid, use only ember sprites and stay within their particle caps", function(s)
 	for _, kind in ipairs(KINDS) do
 		local built = spec(s, kind)
-		local problems = s.heals.validate(kind, built, s.ember, allies(s, kind))
+		local problems = problemsOf(s, kind, built)
 		expect(#problems == 0, kind .. " valid: " .. tostring(problems[1]))
 		local cost = s.catalog.spells[IDS[kind]].budget.cost
 		local worst = s.heals.worstBudget(built, interval(s, kind), allies(s, kind))
@@ -65,11 +71,14 @@ add("data: all four specs are valid, use only ember sprites and stay within thei
 		)
 		expect(s.heals.timelineEnd(kind) <= s.heals.limits[kind].maxEnd, kind .. " timeline within the cap")
 		for _, item in ipairs(built.emitters) do
-			local path = s.ember.textures[item.spec.texture]
+			local shared = s.textures.textures[item.spec.texture]
+			local path = s.ember.textures[item.spec.texture] or shared
 			expect(path ~= nil, item.name .. " has a known sprite key")
 			expect(
-				table.find(s.ember.ENGINE_TEXTURES, path) ~= nil or path == s.ember.LEGACY_TEXTURE,
-				item.name .. " uses an allowlisted sprite"
+				shared ~= nil
+					or table.find(s.ember.ENGINE_TEXTURES, path) ~= nil
+					or path == s.ember.LEGACY_TEXTURE,
+				item.name .. " uses an allowlisted or shared sprite"
 			)
 		end
 	end
@@ -132,7 +141,7 @@ add(
 		local function problems(kind: string, mutate: (any) -> ()): { string }
 			local copy = deepClone(spec(s, kind))
 			mutate(copy)
-			return s.heals.validate(kind, copy, s.ember, allies(s, kind))
+			return problemsOf(s, kind, copy)
 		end
 		expect(#problems("pool", function(_) end) == 0, "control is valid")
 		expect(#problems("pool", function(c)
@@ -174,20 +183,20 @@ add(
 		expect(#problems("pool", function(c)
 			c.lights.extra = { range = 10, brightness = 1, color = c.lights.field.color, flicker = 0 }
 		end) > 0, "more lights than the cap")
-		expect(#s.heals.validate("nowhere", spec(s, "pool"), s.ember, 1) > 0, "unknown kind")
+		expect(#problemsOf(s, "nowhere", spec(s, "pool")) > 0, "unknown kind")
 		local saved = s.heals.hit.pool.minInterval
 		s.heals.hit.pool.minInterval = 0.01
-		local tooFast = s.heals.validate("pool", spec(s, "pool"), s.ember, 1)
+		local tooFast = problemsOf(s, "pool", spec(s, "pool"))
 		s.heals.hit.pool.minInterval = saved
 		expect(#tooFast > 0, "a minimum hit interval below 0.15 s is reported")
 		local colour = s.heals.colour.pool
 		local peak = colour.peak
 		colour.peak = 0.9
-		local loud = s.heals.validate("pool", spec(s, "pool"), s.ember, 1)
+		local loud = problemsOf(s, "pool", spec(s, "pool"))
 		colour.peak = peak
 		expect(#loud > 0, "a loud colour pulse is reported");
 		(s.heals :: any).shake = { pool = { peak = 0.3 } }
-		local shaken = s.heals.validate("pool", spec(s, "pool"), s.ember, 1);
+		local shaken = problemsOf(s, "pool", spec(s, "pool"));
 		(s.heals :: any).shake = nil
 		expect(#shaken > 0, "a shake on a heal is reported")
 	end
@@ -449,7 +458,14 @@ add(
 		}) do
 			expect(findPart(w, name) ~= nil, name .. " exists")
 		end
-		for _, name in ipairs({ "Halo", "StrandA", "StrandB", "Core" }) do
+		for _, name in ipairs({
+			"ThreadHaloBack",
+			"ThreadCoreFront",
+			"StrandA",
+			"StrandB",
+			"ThreadBody",
+			"ThreadRune",
+		}) do
 			expect(w.folder():FindFirstChild(name, true) ~= nil, "beam " .. name .. " exists")
 		end
 		seen = playThrough(w, handle, 12, nil, seen)
@@ -497,7 +513,7 @@ add(
 			"DewCrown",
 			"Drop1",
 			"Drop10",
-			"DewDisc",
+			"DewRune",
 			"DewRing",
 			"DewRise",
 			"DewMote1",
@@ -552,8 +568,8 @@ add("world pool: disc, core, rim, ripples, petals and motes; hit() reacts; the p
 		"PoolField",
 		"PoolHit",
 		"CastCore",
-		"PoolDisc",
-		"PoolCore",
+		"PoolRune",
+		"PoolWater",
 		"PoolRim",
 		"RippleA",
 		"RippleB",
@@ -648,7 +664,7 @@ add("world bloom: a flower per ally, one colour pulse, pollen, a gentle ending",
 		"Pistil1",
 		"BloomLeaf1_1",
 		"BloomMote1_1",
-		"BloomRing3",
+		"BloomRune3",
 		"BloomRipple2",
 	}) do
 		expect(findPart(w, name) ~= nil, name .. " exists")
@@ -853,6 +869,192 @@ add(
 			expect(not handle.isActive(), id .. " ends with its anchor")
 			expectClean(w, id .. " anchor")
 		end
+	end
+)
+
+-- Restyle: pure rules, texture skins, ground circles, release timing ------------------------------------------------------
+
+add("pure: ground circle alpha, size, groundOf, flight and bolt tail rules", function(s)
+	local h = s.heals
+	expect(h.runeAlpha(0, 0) == 1, "hidden before the charge")
+	expect(math.abs(h.runeAlpha(1, 0) - h.RUNE_ALPHA) < 1e-9, "fully shown after the charge")
+	expect(h.runeAlpha(1, 1) == 1 and h.runeAlpha(0.5, 1) == 1, "gone with the close")
+	expect(h.runeAlpha(0.5, 0) < h.runeAlpha(0.2, 0), "it grows more visible with the charge")
+	expect(h.runeAlpha(5, -3) == h.runeAlpha(1, 0) and h.runeAlpha(-2, 0) == 1, "inputs are clamped")
+	expect(
+		h.runeHalf(6, 1) == 3 and h.runeHalf(6, 0) < h.runeHalf(6, 1),
+		"the circle opens during the charge"
+	)
+	expect(h.runeHalf(0, 0) > 0, "never a zero size")
+	expect(
+		h.runeDiameter("thread", 9) == 6 and h.runeDiameter("pool", 10) == 10 * h.runes.pool.scale,
+		"diameter"
+	)
+	expect(h.groundOf(-1, 0) == -1, "a fitting groundY is used")
+	expect(
+		h.groundOf(nil, 3) == 3 and h.groundOf(0 / 0, 3) == 3 and h.groundOf(math.huge, 3) == 3,
+		"else the own height"
+	)
+	expect(h.groundOf(-40, 0) == 0 and h.groundOf(30, 0) == 0, "a groundY far from the point is ignored")
+	expect(h.flight(0, 0.2) == 0 and h.flight(0.1, 0.2) == 0.5 and h.flight(9, 0.2) == 1, "flight progress")
+	expect(h.flight(0, 0) == 1, "no flight: arrived at once")
+	expect(h.boltTail(1) == 1 and h.boltTail(50) == h.BOLT_TAIL and h.boltTail(-1) == 0, "bolt tail")
+	for _, kind in ipairs(KINDS) do
+		expect(h.travel[kind] > 0 and h.travel[kind] <= 0.25, kind .. " flight is short")
+		expect(s.textures.RUNE_KEYS[h.runes[kind].texture] == true, kind .. " uses a rune circle texture")
+	end
+end)
+
+add(
+	"data: skins use shared textures only, sheets have flipbooks, the first pool emitter stays a plain sprite",
+	function(s)
+		for _, kind in ipairs(KINDS) do
+			local named: { [string]: boolean } = {}
+			for _, item in ipairs(spec(s, kind).emitters) do
+				named[item.name] = true
+				local texture = item.spec.texture
+				if s.textures.textures[texture] ~= nil then
+					expect(
+						item.spec.brightness ~= nil and item.spec.rotation ~= nil,
+						item.name .. " sets brightness and rotation"
+					)
+					expect(
+						(item.spec.flipbook ~= nil) == (s.textures.FLIPBOOK_KEYS[texture] == true),
+						item.name .. " flipbook only on a sheet"
+					)
+				end
+			end
+			for name in pairs(s.heals.skins[kind]) do
+				expect(named[name], kind .. " skin names an existing emitter: " .. name)
+			end
+		end
+		local first = spec(s, "pool").emitters[1]
+		expect(
+			first.spec.flipbook == nil and s.ember.textures[first.spec.texture] ~= nil,
+			"emitters[1] of the pool is plain"
+		)
+		local own = 0
+		for _, kind in ipairs(KINDS) do
+			for _, item in ipairs(spec(s, kind).emitters) do
+				if s.textures.textures[item.spec.texture] ~= nil then
+					own += 1
+				end
+			end
+		end
+		expect(own >= 30, "most layers are the own textures (" .. own .. ")")
+	end
+)
+
+local GATHER = {
+	light_thread = "ThreadAnchor",
+	dew_blessing = "DewGather",
+	silver_pool = "PoolGather",
+	grove_bloom = "BloomGather",
+}
+local FORM_AT = {
+	light_thread = "AllyGlow",
+	dew_blessing = "DewCenter",
+	silver_pool = "PoolField",
+	grove_bloom = "BloomAlly1",
+}
+
+add(
+	"world: the release leaves the tip exactly at the end of the first phase, the landing follows the flight",
+	function(s)
+		for _, id in ipairs({ "light_thread", "dew_blessing", "silver_pool", "grove_bloom" }) do
+			for _, withTip in ipairs({ true, false }) do
+				if id ~= "light_thread" or withTip then
+					local w = s.makeWorld()
+					local first = s.catalog.spells[id].phases[1].seconds
+					local kind = if id == "light_thread"
+						then "thread"
+						elseif id == "dew_blessing" then "dew"
+						elseif id == "silver_pool" then "pool"
+						else "bloom"
+					local ctx = context(w, id, if withTip then { from = w.Vector3.new(0, 5, -26) } else nil)
+					local handle = w.Spells.playSpell(id, ctx)
+					local released, landed: number? = nil, nil
+					local t = 0
+					while t < first + 0.6 and handle.isActive() do
+						w.step(1 / 120)
+						t += 1 / 120
+						if released == nil and emitsOf(w, "ReleaseFlash", GATHER[id]) > 0 then
+							released = t
+						end
+						if landed == nil and emitsOf(w, "FormShock", FORM_AT[id]) > 0 then
+							landed = t
+						end
+					end
+					local label = id .. (if withTip then " with" else " without") .. " a tip"
+					expect(
+						released ~= nil and math.abs((released :: number) - first) < 0.04,
+						label .. ": released at " .. tostring(released) .. " not " .. first
+					)
+					local flight = if withTip then s.heals.travel[kind] else 0
+					expect(
+						landed ~= nil and math.abs((landed :: number) - (first + flight)) < 0.05,
+						label .. ": lands " .. tostring(landed) .. " expected " .. (first + flight)
+					)
+					handle.stop()
+					w.run(3)
+					expectClean(w, label)
+				end
+			end
+		end
+	end
+)
+
+local RUNE_HOST = {
+	light_thread = "ThreadRune",
+	dew_blessing = "DewRune",
+	silver_pool = "PoolRune",
+	grove_bloom = "BloomRune1",
+}
+
+add(
+	"world: the ground circle sits at groundY, stays put when the target moves, and is gone at the end",
+	function(s)
+		for _, id in ipairs({ "light_thread", "dew_blessing", "silver_pool", "grove_bloom" }) do
+			local w = s.makeWorld()
+			local V = w.Vector3
+			local part = w.newPart(V.new(0, 4, -30))
+			local ctx: any = { seed = 4, groundY = 2.5 }
+			if id == "light_thread" then
+				ctx.from = V.new(0, 5, -26)
+				ctx.target = part
+			elseif id == "dew_blessing" then
+				ctx.target = part
+			elseif id == "silver_pool" then
+				ctx.center = part
+			else
+				ctx.targets = { part }
+			end
+			local handle = w.Spells.playSpell(id, ctx)
+			w.run(0.3, 1 / 60)
+			local host = findPart(w, RUNE_HOST[id])
+			expect(host ~= nil, id .. " has a circle host")
+			local at = host.CFrame.Position
+			expect(math.abs(at.Y - (2.5 + 0.15)) < 1e-3, id .. " the circle lies at groundY (" .. at.Y .. ")")
+			part.Position = V.new(14, 4, -30)
+			w.run(1.2, 1 / 60)
+			local later = findPart(w, RUNE_HOST[id]).CFrame.Position
+			expect((later - at).Magnitude < 1e-3, id .. " the circle stays where the cast began")
+			expect(math.abs(later.X) < 1, id .. " and does not follow the target (" .. later.X .. ")")
+			handle.stop()
+			w.run(2)
+			expectClean(w, id .. " circle")
+		end
+		-- without a usable groundY the circle uses the target's own height
+		local w = s.makeWorld()
+		local handle = w.Spells.playSpell("silver_pool", context(w, "silver_pool", { groundY = 90 }))
+		w.run(0.3, 1 / 60)
+		expect(
+			math.abs(findPart(w, "PoolRune").CFrame.Position.Y - 0.15) < 1e-3,
+			"an absurd groundY is ignored"
+		)
+		handle.stop()
+		w.run(2)
+		expectClean(w, "circle without groundY")
 	end
 )
 

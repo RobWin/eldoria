@@ -14,6 +14,9 @@
 	           The hostile wolf (EnemyType "Wolf") also plays the WildlifeClips run, pounce and death clips
 	           (choice: EnemyWolfClip); its corpse stays tracked and posed. Without those modules: gait only.
 	Both show the move of the enemy (AttackMove: CreatureMoves); wind-up and move are read once, when the stamp changes.
+	A new EldoriaReaction (Studio-only prototype) adds a HitImpulse flinch on torso and head ("Parts": Waist, Quad: Root,
+	and Neck; "Body": into the Root write); it never changes the pose kept for the blows.
+	AttackCancelStamp (Mobs.interrupt) at or after the stamp ends the blow; its pose fades out.
 	Motor6D.Transform does not replicate, so every client drives it locally from the replicated state.
 	One RunService.PreSimulation connection writes the Transforms (the Animator also writes them).
 	Presentation only; the server stays authoritative. Runtime behaviour is UNVERIFIED in Studio.
@@ -26,6 +29,8 @@ local CreaturePose = require(ReplicatedStorage.Eldoria.CreaturePose)
 local CreatureCue = require(ReplicatedStorage.Eldoria.CreatureCue)
 local CreatureMotion = require(ReplicatedStorage.Eldoria.CreatureMotion)
 local CreatureMoves = require(ReplicatedStorage.Eldoria.CreatureMoves)
+local HitReaction = require(ReplicatedStorage.Eldoria.HitReaction)
+local HitImpulse = require(ReplicatedStorage.Eldoria.HitImpulse)
 
 -- Clips of the hostile wolf; nil (a module or clip is missing) keeps the CreaturePose gait.
 local function loadWolf(): any
@@ -114,8 +119,11 @@ type State = {
 	clipKey: string?,
 	blend: number,
 	from: { [number]: CFrame },
+	reaction: any, -- the EldoriaReaction text looked at last
+	impulse: HitImpulse.State,
 	-- The blow it shows, as it was when AttackStamp changed, and what was shown just before (CreatureMoves.Mix).
 	stamp: number?,
+	cancelled: boolean, -- this blow was broken off (AttackCancelStamp)
 	stampSeen: number,
 	windup: any,
 	move: any,
@@ -335,7 +343,10 @@ local function track(child: Instance)
 		clipKey = nil,
 		blend = 1,
 		from = {},
+		reaction = nil,
+		impulse = HitImpulse.newState(),
 		stamp = nil,
+		cancelled = false,
 		stampSeen = -math.huge,
 		windup = nil,
 		move = nil,
@@ -388,7 +399,7 @@ end
 
 -- Poses the wolf from a clip and returns true; false leaves the frame to the gait.
 -- elapsed: seconds since the blow began (latchBlow has run before and keeps its stamp and wind-up).
-local function stepWolf(state: State, culled: boolean, elapsed: number?, dt: number): boolean
+local function stepWolf(state: State, culled: boolean, elapsed: number?, now: number, dt: number): boolean
 	local choice = wolf.choice
 	local humanoid = state.humanoid
 	local dead = humanoid ~= nil and humanoid.Health <= 0
@@ -444,24 +455,42 @@ local function stepWolf(state: State, culled: boolean, elapsed: number?, dt: num
 		state.runTime = choice.RunTime(state.runTime, state.runSpeed, dt, clip.duration, clip.travel)
 		time = state.runTime
 	end
-	local pose, root = clip.sample(time)
+	local pose, rootPose = clip.sample(time)
 	local ground = wolf.ground[name]
 	local lift = wolf.offset(ground.offsets, time / ground.duration) * weight
+	-- hit reaction on Root and Neck; none for a corpse
+	local torso, head, flinching = HitImpulse.sample(state.impulse, now)
+	if dead then
+		flinching = false
+	end
 	for i, joint in state.joints do
 		local motor = state.motors[i]
 		if not motor or motor.Parent == nil then
 			continue
 		end
 		if joint == "Root" then
-			writeJoint(
-				state,
-				i,
-				motor,
-				CFrame.new(0, lift, 0)
-					* CFrame.Angles(0, 0, math.rad(root.roll))
-					* CFrame.Angles(0, math.rad(root.yaw), 0)
-					* CFrame.Angles(math.rad(root.pitch), 0, 0)
-			)
+			local target = CFrame.new(0, lift, 0)
+				* CFrame.Angles(0, 0, math.rad(rootPose.roll))
+				* CFrame.Angles(0, math.rad(rootPose.yaw), 0)
+				* CFrame.Angles(math.rad(rootPose.pitch), 0, 0)
+			if flinching then
+				target *= CFrame.Angles(math.rad(torso.x), math.rad(torso.y), math.rad(torso.z))
+			end
+			writeJoint(state, i, motor, target)
+		elseif joint == "Neck" then
+			-- written every frame (zero plus offset) so no offset stays on the motor
+			local a = pose.Neck
+			local target = if a
+				then CFrame.Angles(0, 0, math.rad(a[3])) * CFrame.Angles(0, math.rad(a[2]), 0) * CFrame.Angles(
+					math.rad(a[1]),
+					0,
+					0
+				)
+				else CFrame.identity
+			if flinching then
+				target *= CFrame.Angles(math.rad(head.x), math.rad(head.y), math.rad(head.z))
+			end
+			writeJoint(state, i, motor, target)
 		else
 			local a = pose[joint]
 			if a then
@@ -479,8 +508,20 @@ local function stepWolf(state: State, culled: boolean, elapsed: number?, dt: num
 	return true
 end
 
+-- What is shown now, for the change to something else without a jump.
+local function keepShown(state: State, now: number)
+	state.stampSeen = now
+	for key, value in pairs(state.cue :: any) do
+		state.fromCue[key] = value
+	end
+	for key, value in pairs(state.arm) do
+		state.fromArm[key] = value
+	end
+	CreatureMoves.CopyPose(state.pose, state.fromPose)
+end
+
 -- Notices a new blow and keeps what is shown now, so the new one takes over without a jump. Returns the seconds since
--- the blow began (nil = never) and the share of the new blow.
+-- the blow began (nil = never, or it was broken off) and the share of the new blow or of the pose without one.
 local function latchBlow(state: State, now: number): (number?, number)
 	local model = state.model
 	local stamp = model:GetAttribute("AttackStamp")
@@ -489,18 +530,33 @@ local function latchBlow(state: State, now: number): (number?, number)
 	end
 	if stamp ~= state.stamp then
 		state.stamp = stamp
-		state.stampSeen = now
+		state.cancelled = false
 		state.windup = model:GetAttribute("AttackWindup")
 		state.move = model:GetAttribute("AttackMove")
-		for key, value in pairs(state.cue :: any) do
-			state.fromCue[key] = value
+		keepShown(state, now)
+	end
+	local cancel = model:GetAttribute("AttackCancelStamp")
+	if type(cancel) == "number" and cancel >= stamp then
+		if not state.cancelled then
+			state.cancelled = true
+			state.windup, state.move = nil, nil
+			keepShown(state, now)
 		end
-		for key, value in pairs(state.arm) do
-			state.fromArm[key] = value
-		end
-		CreatureMoves.CopyPose(state.pose, state.fromPose)
+		return nil, CreatureMoves.RestartWeight(now - state.stampSeen)
 	end
 	return now - stamp, CreatureMoves.RestartWeight(now - state.stampSeen)
+end
+
+-- Notices a new hit reaction. True when a flinch starts now.
+local function latchReaction(state: State, root: BasePart, now: number): boolean
+	local text = state.model:GetAttribute(HitReaction.ATTRIBUTE)
+	if text == state.reaction then
+		return false
+	end
+	state.reaction = text
+	local look = root.CFrame.LookVector
+	local scale = if state.style == RIG_PARTS and state.kind == "Quad" then HitImpulse.QUAD_SCALE else 1
+	return HitImpulse.observe(state.impulse, HitReaction.unpack(text), look.X, look.Z, now, scale)
 end
 
 -- "Body" rig: idle, walk, hit and death (CreatureMotion) composed with the attack cue (CreatureCue)
@@ -566,11 +622,29 @@ local function stepBody(state: State, root: BasePart, cameraPos: Vector3?, now: 
 	arm.shoulder, arm.wrist, arm.yaw = shoulder, wrist, yaw
 	if attackCue then
 		CreatureMoves.Mix(arm, state.fromArm, share)
+	elseif state.cancelled and share < 1 then
+		-- Broken off: what was shown fades out. `arm` holds zeros here, the cue is set to them first.
+		CreatureMoves.Mix(state.cue :: any, {}, 0)
+		CreatureMoves.Mix(state.cue :: any, state.fromCue, share)
+		CreatureMoves.Mix(arm, state.fromArm, share)
+		attackCue = state.cue
 	else
 		CreatureMoves.Mix(state.cue :: any, {}, 0)
 	end
-	local c =
-		CreatureMotion.Step(state.motion, state.motionKind, dt, speed, health, attackCue, state.motionOut)
+	if latchReaction(state, root, now) then
+		CreatureMotion.Reacted(state.motion)
+	end
+	local torso, _, flinching = HitImpulse.sample(state.impulse, now)
+	local c = CreatureMotion.Step(
+		state.motion,
+		state.motionKind,
+		dt,
+		speed,
+		health,
+		attackCue,
+		state.motionOut,
+		if flinching then torso else nil
+	)
 	motor.Transform = CFrame.new(c.x, c.y, c.z)
 		* CFrame.Angles(math.rad(c.rx), math.rad(c.ry), math.rad(c.rz))
 	if armMotor then
@@ -626,7 +700,9 @@ local function stepParts(state: State, root: BasePart, cameraPos: Vector3?, now:
 		end
 	end
 
-	if wolfEnemy and (stepWolf(state, culled, elapsed, dt) or culled) then
+	-- before the wolf return: the wolf shows the reaction as well
+	latchReaction(state, root, now)
+	if wolfEnemy and (stepWolf(state, culled, elapsed, now, dt) or culled) then
 		return
 	end
 
@@ -644,12 +720,19 @@ local function stepParts(state: State, root: BasePart, cameraPos: Vector3?, now:
 	if share < 1 then
 		CreatureMoves.MixPose(state.pose, state.fromPose, share)
 	end
+	-- Added at the write only: keepShown copies state.pose, the offset in it would count twice.
+	local torso, head, flinching = HitImpulse.sample(state.impulse, now)
+	local torsoJoint = if state.kind == "Quad" then "Root" else "Waist"
 	local joints = state.joints
 	for i = 1, #joints do
 		local motor = state.motors[i]
 		local angles = state.pose[joints[i]]
 		if motor and motor.Parent and angles then
 			local rotation = CFrame.Angles(math.rad(angles.x), math.rad(angles.y), math.rad(angles.z))
+			if flinching and (joints[i] == torsoJoint or joints[i] == "Neck") then
+				local add = if joints[i] == "Neck" then head else torso
+				rotation *= CFrame.Angles(math.rad(add.x), math.rad(add.y), math.rad(add.z))
+			end
 			writeJoint(state, i, motor, if i == 1 then CFrame.new(0, offsetY, 0) * rotation else rotation)
 		end
 	end

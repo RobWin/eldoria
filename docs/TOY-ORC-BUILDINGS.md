@@ -4,7 +4,7 @@
 containers and the broken gatehouse. Dark beams tied with rope, grey stone feet, blood-red cloth roofs with ragged edges, big tusks and skulls. Same palette, primitives, vertex colours and export rules as the landscape kit.
 The style follows private design sheets of the owner; nothing of them is copied, traced or stored in the repository.
 
-**Status: built and rendered only. Not uploaded, not imported into Studio, not placed, not walk-tested. No owner approval is recorded.** Old models, uploads and game code are untouched.
+**Status (2026-12-28): all 20 models uploaded (ids in assets/catalog/roblox-model-ids-toyorc.md), loaded and placed in a local test place. Not walk-tested, not in any published place. No owner approval is recorded.** In Studio the imported visuals need an extra yaw of 180 degrees, Anchored, CanCollide false and a white MeshPart Color. Old models, uploads and game code are untouched.
 
 ## Files and commands
 
@@ -77,18 +77,18 @@ Sizes are width x depth x height in studs, from the specs of both models.
 | `env-furniture-orc-chest` | 2.6 x 1.7 x 1.6 | `env-toyorc-furn-chest` | 2.6 x 1.6 x 1.6 | 3131 (2 meshes) | data-only swap | same envelope, leaf names, hinges, angles and slides |
 | `env-furniture-orc-crate` | 1.8 x 1.9 x 1.8 | `env-toyorc-furn-crate` | 1.8 x 1.8 x 1.8 | 2088 (2 meshes) | data-only swap | same envelope, leaf names, hinges, angles and slides |
 | `env-furniture-orc-barrel` | 1.7 x 1.8 x 2.4 | `env-toyorc-furn-barrel` | 1.7 x 1.7 x 2.4 | 1044 (2 meshes) | data-only swap | same envelope, leaf names, hinges, angles and slides |
-| `env-furniture-orc-drawers` | 2.8 x 1.7 x 2.6 | `env-toyorc-furn-drawers` | 2.8 x 1.7 x 2.6 | 3752 (4 meshes) | data-only swap | same envelope, leaf names, hinges, angles and slides |
+| `env-furniture-orc-drawers` | 2.8 x 1.7 x 2.6 | `env-toyorc-furn-drawers` | 2.8 x 1.7 x 2.6 | 3884 (4 meshes) | data-only swap | same envelope, leaf names, hinges, angles and slides |
 | `env-ashlands-fortress-gatehouse-broken` | 53.1 x 32.2 x 61.3 | `env-toyorc-rampart-gatehouse-broken` | 50.7 x 25.1 x 35.7 | 14622 (7 meshes) | needs re-layout | 3 cells of 16, walkway 16 instead of 30, pivot in the middle instead of the corner (offset 24, 16) |
 
 ## Review record
 
 2026-12-28, building agent, renders only (no Studio): front, side, rear and three-quarter views of all 20 models, houses without roof, cut open and from the door, containers open and closed, a composed village, old beside new,
-the chief hall beside the private sheet. Corrected on the way: roof cloth looked like clay tiles, posts pierced the eaves, light showed through door joints, tusks stood in the door sweep. The owner has not reviewed them.
+the chief hall beside the private sheet. Corrected on the way: roof cloth looked like clay tiles, posts pierced the eaves, light showed through door joints, tusks stood in the door sweep. The owner has not reviewed them. Later corrected: see-through gap between the top drawer and the top of the drawers and light through the rear board joints (new deck board, front rail and backing in `Body`).
 
 ## Known limits
 
 - The plots are kept, so the houses are narrower and steeper than the clan house of the sheet, and the doorway is square instead of an arch.
 - The loot hut has no hearth and is dark inside; it needs a light in Studio.
-- Vertex colours, Neon on `fire`, collision and door movement have not been tried in Studio.
+- In Studio, vertex colours and Neon on `fire` were checked by screenshot. Collision boxes were placed but not walked; door and container movement has not been tried.
 - Two layers of `cloth` may be walked through where the ragged edge hangs lower than the eaves box.
 - The village of the preview is a composition for judging the style, not a placement plan.

@@ -113,7 +113,7 @@ Every statement carries one tag:
 
 1. [proposal] The coordinator validates the intent (type, bounds, ownership, rate limit, `expectedRevision`), builds terms, plans (section 3.5) and applies effect plus op record to the in-memory profile in one non-yielding step (local acceptance, state COMMITTING).
 2. [proposal] It requests a save and then confirms with an own uncached read that the op record is stored (durable confirmation, COMMITTED). ProfileStore reads `profile.Data` inside the save transform (DFM section 3.2, PS:805), so effect and op record reach the store together.
-3. [proposal] The item ledger (ADR 0027) becomes the canonical inventory and lives in `profile.Data` itself, so nothing is mirrored: the ledger batch and the op record are applied in the same step. `Value` is derived from it (`revision`, and `counts` over all locations) and is never stored beside it. [code] The live port changes carried, worn and stashed items only through the ledger (`src/shared/Eldoria/ItemLedger.luau`, ADR 0027 slices 3b and 4a); a Lune test runs its deltas through `applyAtomic` and gets the same revision and counts. [open] The running game saves no profile, and the journal does not use the ledger yet (ADR 0027 slices 4 and 5).
+3. [proposal] The item ledger (ADR 0027) becomes the canonical inventory and lives in `profile.Data` itself, so nothing is mirrored: the ledger batch and the op record are applied in the same step. `Value` is derived from it (`revision`, and `counts` over all locations) and is never stored beside it. [code] The live port changes carried, worn and stashed items only through the ledger (`src/shared/Eldoria/ItemLedger.luau`, ADR 0027 slices 3b and 4a); a Lune test runs its deltas through `applyAtomic` and gets the same revision and counts. [open] The running game saves no profile. The journal takes the ledger only through an injected items adapter (section 7.3), and it is not wired (ADR 0027 slices 4 and 5).
 4. [proposal] A client that re-sends the same intent after a crash or reconnect carries the old revision and is rejected `stale-revision`; this, not the txId, protects against client re-sends.
 
 **(b) Platform receipt grant.**
@@ -460,7 +460,7 @@ DEFERRED (not implemented by T03):
 | --- | --- | --- |
 | TX-17 .. TX-28 | T06: fault injection with a fresh process after each fault and a fake store/messaging harness | [proposal] |
 | TX-38 | T06: needs a restart after a death/timeout accepted in memory and after its write landed; the fixture models session loss in-process only | [proposal] |
-| Durable adapter, uncached read, epoch read, `Tx` section in the profile | T04, partial: unwired journal on an injected port (section 7.3); real port, uncached read and wiring still open | [proposal] |
+| Durable adapter, uncached read, epoch read, `Tx` section in the profile | T04, partial: unwired journal and unwired session port with an uncached read, Lune only (section 7.3); wiring and Studio evidence still open | [proposal] |
 | Reconciler, retry/backoff, stuck-tx reporting | T05; pure planner prepared, wiring and executor still open (section 7.2) | [proposal] |
 | Kind (c) and (d) in `src/` | after #3 (Q14) and a follow-up spec for (d) (section 3.7) | [proposal] |
 | Hash algorithm, H, S, M, limits, retention | owner decisions (section 8.3); defaults only | [open] |
@@ -511,7 +511,7 @@ Remaining gaps: the `fresh` flag of a read is self-reported by the injected read
 
 ### 7.3 T04 status (partial)
 
-[code] Date 2026-12-22, branch `feat/12-journal`. `src/server/TransactionJournal.luau` is the session-bound logic of the section 6.1 durable adapter for one held session, with core, config, clock and profile port injected. It is UNWIRED: nothing under `src/` names it (guard test), no real port exists, saves stay OFF. Evidence is Lune only, against a fake store that imitates the session fence and a save that lands later. T04 stays open, BB-032 stays `target`, SC-01/SC-07 stay open.
+[code] Date 2026-12-22, branch `feat/12-journal`. `src/server/TransactionJournal.luau` is the session-bound logic of the section 6.1 durable adapter for one held session, with core, config, clock and profile port injected. It is UNWIRED: nothing under `src/` names it (guard test), saves stay OFF. Evidence is Lune only, against a fake store that imitates the session fence and a save that lands later, and, for the port below, against the vendored store module under a fake DataStore. T04 stays open, BB-032 stays `target`, SC-01/SC-07 stay open.
 
 - [code] `bind` requires Ready, `canSave` and an active session, captures the epoch and is the only place that creates an absent `Tx` section; it is one-shot per journal and per captured epoch. A malformed section is rejected. During operation an absent or invalid live section rejects.
 - [code] Operations: `applyAtomic` (kind (a)) and `applyReceipt` (kind (b)). Each does the uncached pre-decision read of section 4.5, then one synchronous step: re-check of gate, session, epoch and fence latch, comparison of the stored data with live, core on deep copies, gate and identity re-check, swap of section and value together, save request. `accepted` is local acceptance only. A fence (owner or load count differs, session inactive, epoch moved) latches for the life of the journal.
@@ -521,14 +521,26 @@ Remaining gaps: the `fresh` flag of a read is self-reported by the injected read
 - [proposal] Addition for owner review: if the injected `config.hash` or clock yields and the live data table, section, value or value revision changed meanwhile, the operation is rejected `concurrent-change` and swaps nothing.
 - [proposal] Addition for owner review: the confirmation inside a first `applyReceipt` does not request a second save.
 
-Tests: `tests/shared/TransactionJournalCases.luau` (`TJ-...`). TX-22 and TX-23 are covered at FAKE LEVEL only; the real session fence and a real uncached read are not tested.
+Tests: `tests/shared/TransactionJournalCases.luau` (`TJ-...`). TX-22 and TX-23 are covered at FAKE LEVEL only there.
+
+Session port (date 2026-12-29, branch `feat/12-profilestore-port`):
+
+- [code] `src/server/JournalProfilePort.luau` implements the journal's port for one held session of the adopted store module, with profile, record read, load gate answers, closing and critical state injected. It is UNWIRED (guard test), nothing calls `ProfileStore.Start()` in `src/`, saves stay OFF.
+- [code] `ProfileStore:ReadRecordAsync` (ADR 0019 patches 2 and 3) is the uncached read: one attempt, `UseCache = false`, queued behind the saves of the key on this server. The queued part runs on its own thread, so a cancelled caller cannot block later saves of the key. `ownerMatches` compares `MetaData.ActiveSession` with the held PlaceId and JobId; `sessionLoadCount` is the stored one.
+- [code] A failed read is classed `shutdown` (closing, 401, 402), `budget-exhausted` (301 to 306), `non-retryable` (1xx, 403, empty key, corrupt record) or `retryable` (502 and unknown); the critical state turns `retryable` into `outage`. No failure fences. The code is read from the start of the error text; the real Roblox error text is UNVERIFIED.
+- [code] `requestSave` raises unless `canSave`, not closing, the session is active and the data is a table.
+- [code] Lune-only evidence: `tests/shared/JournalProfilePortCases.luau` (`JPP ...`) runs the vendored module in items mode with the real journal, core, ledger and reconciler under a fake DataStore (read cache, `UpdateAsync`, deep copies), a fake scheduler and clock, and two server loads. It covers the session fence after a steal and after a rejoin, lost and unanswered writes, the failure classes, a cancelled or foreign-resumed reader and the mock mode. Nothing was run in Studio.
+- [open] Mock mode (the `.Mock` table, or no DataStore API access) requires `canSave` false. The read then answers from server memory, so `confirm` would otherwise report durability that does not exist. The port does not detect mock mode itself; the wiring has to ensure it.
+- [open] The port cannot keep saves off. A started store module auto-saves and releases profiles without asking `canSave`; only not calling `Start()` keeps saves off.
 
 Gaps (all open):
 
-- [open] Real port on the adopted store module and the uncached-read patch in it (no such read exists there today); until then `ownerMatches`, the load count and "uncached" are claims of the port.
+- [open] The port and the uncached read are Lune only: that Roblox honours `UseCache = false`, the queue order under real `task` scheduling and the error texts have no Studio evidence.
+- [open] `checkSave` is not called before a save. The port does not call it, and the store module's autosave and release write the live data without passing the port, so a call in the port alone would not cover them.
 - [open] No save-completion trigger: nobody calls `confirm` again by itself after a save landed; kind (a) needs a caller or the T05 executor.
 - [open] ADR 0019 decision 4 and its write-guard tests must be changed before a real port can be wired (section 8.2).
-- [open] The journal still reads and swaps a stored `Value`. ADR 0027 settles the mapping: `Value` is derived from the item ledger, and the journal must swap the ledger record together with the section (section 3.6 (a) step 3). The envelope holds that record as `Items` and refuses a stored `Value` (section 7.4); the journal does not know `Items` yet. Not built. For kind (c), `reserve` takes units out of `Value.counts`; the same step must mark the matching ledger entries as reserved, and marked entries do not count (ADR 0027, owner decision 2026-12-25).
+- [code] Optional items mode (ADR 0027, section 3.6 (a) step 3), still UNWIRED: with an injected `items = { counts, apply }` adapter the journal derives `Value` from the envelope's `Items` record, takes a `batch` in `applyAtomic` and `applyReceipt`, accepts it only when the resulting counts and revision equal the core's, and swaps `Items` and `Tx` together. A replay returns before the batch is looked at. Every apply, confirm re-save and bind rejects an absent `Tx`, a `Value`, a malformed record and pending reservations; applies and `confirm` reject stored data with only one of `Tx` and `Items`; a higher stored `Items.revision` is `live-behind-store`. Tests: `tests/shared/TransactionJournalItemsCases.luau` (`TJ-items ...`), real core and ledger against the fake store. When the stored section is structurally valid (`checkSection` without a clock), `readForReconcile` also fails closed on a `Value`, a missing or malformed stored record and pending reservations: it answers a `non-retryable` failure without a section. It passes an invalid or absent section on unchanged, so the reconciler refuses it (`invalid-section`); the clock check stays with the reconciler.
+- [open] Items mode has no real port and no live `LedgerStore` behind it: the running game's records are not synced with a profile. `reserve` is not supported (kind (c) must mark the matching ledger entries, and marked entries do not count; ADR 0027, owner decision 2026-12-25). Weapon attributes are not carried into `Items`. The mode without `items`, which reads and swaps a stored `Value`, is still there and has to be removed.
 - [open] Request budget (INV-08, FM-02): one read per operation, one more per confirmation or replay, one save per acceptance and per `not-yet`; nothing is limited or coalesced here.
 - [open] Size check before a save (FM-18, section 5.2): exists as an unwired function (section 7.4); the journal does not call it.
 - [open] A stored profile without a `Tx` section is passed to the reconciler as a missing section, which it treats as undecided; before the first landed save only `confirm` re-saves.
@@ -555,9 +567,9 @@ Gaps (all open):
 
 Not done (all open):
 
-- [open] The journal on `Items` (ADR 0027 slice 3, section 7.3). Until then it binds on a profile, but its item and receipt operations are rejected, because there is no `Value`.
+- [open] The journal on `Items` exists only as an unwired optional mode (section 7.3). No runtime code constructs a journal with the item adapter; without it the journal binds on a profile, but its item and receipt operations are rejected, because there is no `Value`.
 - [open] A real id source that never repeats an id, and a player notice or cleanup for oversized stacks and inflated starter tools.
-- [open] The port on the adopted store module, including the uncached read, a call of `checkSave` before each save, a size check of the whole stored value, and the backup of a quarantined record (INV-05).
+- [open] The port and the uncached read exist unwired and with Lune evidence only (section 7.3). Still open: a call of `checkSave` before each save (the store module's autosave and release do not pass the port, so the port cannot cover them), a size check of the whole stored value, and the backup of a quarantined record (INV-05).
 - [open] The import run itself: separate store, import marker, legacy key never written (FM-16, INV-09).
 - [open] Fault matrix and fresh-process restart tests (T06), and tests in a disposable Studio place.
 - [open] Wiring behind a flag that is off by default, with the ADR 0019 decision 4 guard change (section 8.2).

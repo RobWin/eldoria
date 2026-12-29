@@ -516,6 +516,273 @@
       "characterTypes": [
         "humanoid"
       ]
+    },
+    {
+      "id": "reaction.hitChest",
+      "module": "ReactionHitChest",
+      "displayName": "Reaction: hit to the chest",
+      "weaponType": "none",
+      "clip": "Hit_Chest",
+      "description": "flinch after a hit to the chest (player twin of enemy.hit)",
+      "frameRange": [
+        0,
+        8
+      ],
+      "markers": {
+        "End": 8
+      },
+      "source": "quaternius-ual1",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL1_Standard.glb",
+      "category": "reaction",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "reaction.hitHead",
+      "module": "ReactionHitHead",
+      "displayName": "Reaction: hit to the head",
+      "weaponType": "none",
+      "clip": "Hit_Head",
+      "description": "head snaps back after a hit to the head",
+      "frameRange": [
+        0,
+        10.4
+      ],
+      "markers": {
+        "End": 10.4
+      },
+      "source": "quaternius-ual1",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL1_Standard.glb",
+      "category": "reaction",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "reaction.knockback",
+      "module": "ReactionKnockback",
+      "displayName": "Reaction: knockback",
+      "weaponType": "none",
+      "clip": "Hit_Knockback",
+      "description": "stumble back after a heavy hit (in place)",
+      "frameRange": [
+        0,
+        20
+      ],
+      "markers": {
+        "End": 20
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "reaction",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "reaction.getUp",
+      "module": "ReactionGetUp",
+      "displayName": "Reaction: get up",
+      "weaponType": "none",
+      "clip": "LayToIdle",
+      "description": "get up from lying on the ground",
+      "frameRange": [
+        0,
+        36.8
+      ],
+      "markers": {
+        "End": 36.8
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "reaction",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "reaction.shieldBreak",
+      "module": "ReactionShieldBreak",
+      "displayName": "Reaction: shield break",
+      "weaponType": "shield",
+      "clip": "Idle_Shield_Break",
+      "description": "guard broken, shield arm flung open",
+      "frameRange": [
+        0,
+        25.6
+      ],
+      "markers": {
+        "End": 25.6
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "reaction",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "reaction.swordBlock",
+      "module": "ReactionSwordBlock",
+      "displayName": "Reaction: sword block",
+      "weaponType": "sword",
+      "clip": "Sword_Block",
+      "description": "one-handed sword block (no weapon bone in the source, grip not verified)",
+      "frameRange": [
+        0,
+        29.6
+      ],
+      "markers": {
+        "End": 29.6
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "reaction",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "attack.swordA",
+      "module": "AttackSwordA",
+      "displayName": "Attack: sword A",
+      "weaponType": "sword",
+      "clip": "Sword_Regular_A",
+      "description": "first cut of the three-cut sword combo",
+      "frameRange": [
+        0,
+        10.4
+      ],
+      "markers": {
+        "Impact": 5.6,
+        "End": 10.4
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "attack",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "attack.swordARec",
+      "module": "AttackSwordARec",
+      "displayName": "Attack: sword A recovery",
+      "weaponType": "sword",
+      "clip": "Sword_Regular_A_Rec",
+      "description": "recovery after cut A",
+      "frameRange": [
+        0,
+        23.2
+      ],
+      "markers": {
+        "End": 23.2
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "attack",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "attack.swordB",
+      "module": "AttackSwordB",
+      "displayName": "Attack: sword B",
+      "weaponType": "sword",
+      "clip": "Sword_Regular_B",
+      "description": "second cut of the three-cut sword combo",
+      "frameRange": [
+        0,
+        12.8
+      ],
+      "markers": {
+        "Impact": 5.6,
+        "End": 12.8
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "attack",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "attack.swordBRec",
+      "module": "AttackSwordBRec",
+      "displayName": "Attack: sword B recovery",
+      "weaponType": "sword",
+      "clip": "Sword_Regular_B_Rec",
+      "description": "recovery after cut B",
+      "frameRange": [
+        0,
+        24.8
+      ],
+      "markers": {
+        "End": 24.8
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "attack",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "attack.swordC",
+      "module": "AttackSwordC",
+      "displayName": "Attack: sword C",
+      "weaponType": "sword",
+      "clip": "Sword_Regular_C",
+      "description": "third (finishing) cut of the combo, with its own wind-down",
+      "frameRange": [
+        0,
+        48
+      ],
+      "markers": {
+        "Impact": 16,
+        "End": 48
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "attack",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
     }
   ],
   "sources": {

@@ -6,6 +6,7 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local FallDamage = require(script.Parent.FallDamage)
 local GroundProbe = require(script.Parent.GroundProbe)
 local RealmRules = require(script.Parent.RealmRules)
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
@@ -168,6 +169,7 @@ function RealmWorld.place(character: any, point: RealmRules.Point)
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local standing = if humanoid then humanoid.HipHeight + root.Size.Y / 2 else 0
+	FallDamage.moved(character)
 	character:PivotTo(CFrame.new(point.x, point.y + math.max(standing, 3) + 1, point.z))
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.Anchored = false

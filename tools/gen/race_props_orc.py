@@ -25,6 +25,8 @@ from race_props_core import Box, Built, Item, Leaf  # noqa: E402
 
 RACE = "orc"
 PREFIX = "env-orc-prop-"
+# upload record per item (read by race_props.py, so a rebuild keeps it; docs/RACE-PROPS.md): asset id, upload and test date, what was tested
+UPLOADS = {"chest": {"assetId": "83893316704635", "date": "2026-12-29", "moderation": "Approved by Roblox 2026-12-29"}}
 REALM = "orc"
 MATERIAL_NOTE = "material name 'Toy orc | flat colour' (the orc kit material, white; colour in the vertex attribute Col)"
 _R = "built only; renders reviewed 2026-12-28 by the building agent: front, side, rear and three-quarter views ({}) opened, no defect found that was left unfixed; the shelf and the rack are flat-shaded toy shapes without the painted softness of the sheet"

@@ -20,6 +20,7 @@ export type Boot = {
 	transit: boolean, -- the stash travels between places (ADR 0024)
 	openDeposits: boolean, -- the settlement chest takes every item except starter tools
 	healthRegen: boolean, -- health refills by itself (EldoriaRegen); elsewhere only items heal
+	fallDamage: boolean, -- a deep fall hurts (EldoriaFallDamage)
 }
 
 local PlaceConfig = {}
@@ -49,6 +50,7 @@ local BOOT: { [Role]: Boot } = {
 		transit = false,
 		openDeposits = false,
 		healthRegen = false,
+		fallDamage = true,
 	}),
 	hub = table.freeze({
 		role = "hub" :: Role,
@@ -63,6 +65,7 @@ local BOOT: { [Role]: Boot } = {
 		transit = true,
 		openDeposits = true,
 		healthRegen = true,
+		fallDamage = false,
 	}),
 	realm = table.freeze({
 		role = "realm" :: Role,
@@ -77,6 +80,7 @@ local BOOT: { [Role]: Boot } = {
 		transit = true,
 		openDeposits = false,
 		healthRegen = false,
+		fallDamage = true,
 	}),
 }
 

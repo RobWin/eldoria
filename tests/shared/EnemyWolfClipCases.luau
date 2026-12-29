@@ -71,6 +71,30 @@ local cases: { Case } = {
 			assert(not string.find(client, "if not manifestModule then return", 1, true), "no early return")
 		end,
 	},
+	{
+		name = "enemy wolf: the hit reaction is latched before the wolf return and added to Root and Neck",
+		run = function(s)
+			local client = s.read(CLIENT)
+			local from = string.find(client, "local function stepParts(", 1, true) :: number
+			local parts = string.sub(client, from, string.find(client, "\nend\n", from, true) :: number)
+			local latch = string.find(parts, "latchReaction(state, root, now)", 1, true) :: number
+			local wolfReturn = string.find(parts, "stepWolf(", 1, true) :: number
+			assert(latch < wolfReturn, "latched before the wolf early return")
+			assert(select(2, string.gsub(parts, "latchReaction%(", "")) == 1, "latched once")
+			local at = string.find(client, "local function stepWolf(", 1, true) :: number
+			local wolfBody = string.sub(client, at, string.find(client, "\nend\n", at, true) :: number)
+			assert(
+				string.find(wolfBody, "HitImpulse.sample(state.impulse, now)", 1, true),
+				"sampled in stepWolf"
+			)
+			assert(string.find(wolfBody, 'joint == "Neck"', 1, true), "Neck written every frame")
+			assert(string.find(wolfBody, "flinching = false", 1, true), "no flinch for a corpse")
+			assert(
+				select(2, string.gsub(client, 'GetAttribute%("AttackStamp"%)', "")) == 1,
+				"AttackStamp read once"
+			)
+		end,
+	},
 }
 
 return cases

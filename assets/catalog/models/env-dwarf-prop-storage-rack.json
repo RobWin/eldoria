@@ -1,0 +1,35 @@
+{
+  "id": "env-dwarf-prop-storage-rack",
+  "summary": "Dwarf storage rack: open timber rack on stone feet with three shelf boards, one diagonal brace on each end and back boards, holding barrels and grain sacks below, a crate, ore, a crystal and gold ingots in the middle and jars with a folded blue cloth on top.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "container",
+    "dwarf",
+    "furniture",
+    "gold",
+    "interior",
+    "jars",
+    "loot",
+    "prop",
+    "rack",
+    "search-only",
+    "searchable",
+    "storage",
+    "toy",
+    "wood"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors against a wall (store room, dwelling)",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-dwarf-prop-bunk-bed",
+      "env-dwarf-prop-barrel"
+    ]
+  },
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-dwarf-prop-storage-rack.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Loot container, search-only (no moving part). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+}

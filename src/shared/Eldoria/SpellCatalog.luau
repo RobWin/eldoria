@@ -104,7 +104,7 @@ SpellCatalog.spells = {
 		"storm",
 		2.3,
 		{ phase("charge", 0.3), phase("strike", 0.12), phase("hold"), phase("fade", 0.35) },
-		{ segmentsPerLeg = 4, amplitude = 0.9, interval = 0.07, width = 0.6, nodeSize = 0.5, reach = 120 },
+		{ segmentsPerLeg = 4, amplitude = 0.9, interval = 0.07, width = 1.3, nodeSize = 0.5, reach = 120 },
 		"beam",
 		4
 	),

@@ -1,0 +1,29 @@
+{
+  "id": "env-toyorc-mushroom-farm-b",
+  "summary": "Stepped mushroom bed in plank frames filled with ash soil, rows of small caps, corner stakes with a skull and a bone hoe.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "bed",
+    "camp",
+    "farm",
+    "mushroom",
+    "orc",
+    "plants",
+    "toy",
+    "wood"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "camp ground beside a hut or in a cave",
+    "maxSlopeDeg": 4,
+    "goesWith": [
+      "env-toyorc-mushroom-farm-a",
+      "env-toyorc-barrel",
+      "env-toyorc-sacks"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-mushroom-farm-b.json. Kit rules, sample scene and review record: docs/TOY-ORC-PLANTS.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. New piece; replaces no old model."
+}

@@ -5,7 +5,7 @@
 --   cues, buses, pick (SoundDirector.pick),
 --   now    = () -> number
 --   random = () -> number in [0, 1)
---   spawn  = (request) -> Voice?   request = { assetId, volume, speed, loop, fadeIn, position?, range?, onDone }
+--   spawn  = (request) -> Voice?   request = { cueId, assetId, volume, speed, loop, fadeIn, position?, range?, onDone }
 -- }
 -- Voice = { fadeOut = (seconds) -> () }   onDone fires exactly once, when a one-shot voice is gone.
 export type SoundPlayer = {
@@ -32,6 +32,7 @@ function SoundPlayer.new(deps: any): SoundPlayer
 		end
 		lastVariant[cue.id] = index
 		return deps.spawn({
+			cueId = cue.id,
 			assetId = cue.ids[index],
 			volume = cue.volume * deps.buses[cue.bus],
 			speed = 1 + (deps.random() * 2 - 1) * cue.pitchSpread,
