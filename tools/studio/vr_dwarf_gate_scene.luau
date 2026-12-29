@@ -5,9 +5,12 @@
 -- Kit pieces come from ServerStorage.VR_ToyDwarfLib (bundle 1), statue and rock walls are searched by name in
 -- Workspace.ToyDwarfLandscape (bundle 2, no manifest). Parapets, lamp posts, brazier, gate slot and castle come from
 -- ServerStorage.ZwergenBaukasten (vr_dwarf_kit_library.luau): without it they are left out and only recorded as fallbacks.
--- The mountains are the RobelioR snow ridges ENV-706..709, loaded with InsertService and cached in ServerStorage.RidgeLib,
--- which remove() keeps. Their ids (c2 visuals) are recorded in assets/catalog/roblox-volcano-asset-ids.md; their sidecars and
--- sources are on the branch fix/rock-colour-snow, not in this one. The meshes carry colour and snow themselves.
+-- The mountains are the RobelioR snow ridges ENV-706..709 (19 placements) and the gate rock ENV-710..715 (7 placements),
+-- loaded with InsertService and cached in ServerStorage.RidgeLib, which remove() keeps. A module that does not load is a
+-- box (ridges) or a box of the listed size (gate rock) and a fallback entry. Ids (visual and collision) are recorded in
+-- assets/catalog/roblox-volcano-asset-ids.md; sidecars and sources are on the branches fix/rock-colour-snow and
+-- feat/gate-cliffs (ids and sizes from its commit 659735a7), not in this one. The meshes carry colour and snow themselves.
+-- The collision ids of ENV-710..715 are NOT wired: the gate rock has CanCollide false, nothing was walk-tested.
 -- Water, fire and smoke are particle emitters. Layout, light and effects were checked by eye in a local scratch place
 -- with an earlier version of this script, not with this file. Other missing pieces fall back to Parts. Fallbacks and errors are
 -- listed in the build report. The new modules and ridges have no collision here, nothing was walk-tested. Terrain (snow
@@ -680,16 +683,15 @@ local function failed(name: string, err: any)
 	S.errors[name] = string.sub(tostring(err), 1, 120)
 end
 
--- Ridge n from ServerStorage.RidgeLib, loaded into it on first use; a failed load is tried once per build.
-local function ridgeSource(n: number): any
-	local name = "ENV" .. (705 + n)
+-- Module `name` from ServerStorage.RidgeLib, loaded into it on first use; a failed load is tried once per build.
+local function cachedSource(name: string, id: number): any
 	local cache = ServerStorage:FindFirstChild("RidgeLib")
 	local found = cache and cache:FindFirstChild(name)
 	if found or S.errors[name] then
 		return found
 	end
 	local ok, result = pcall(function()
-		return InsertService:LoadAsset(RIDGE_IDS[n])
+		return InsertService:LoadAsset(id)
 	end)
 	if not ok or result == nil then
 		failed(name, if ok then "LoadAsset returned nothing" else result)
@@ -698,6 +700,63 @@ local function ridgeSource(n: number): any
 	result.Name = name
 	result.Parent = cache or new("Folder", { Name = "RidgeLib" }, ServerStorage)
 	return result
+end
+
+local function ridgeSource(n: number): any
+	return cachedSource("ENV" .. (705 + n), RIDGE_IDS[n])
+end
+
+-- Gate rock modules ENV-710..715 (visual ids; their collision ids are in the catalog, not wired here)
+local GATE_IDS = {
+	ENV710 = 108564073568343,
+	ENV711 = 119113314385764,
+	ENV712 = 95912898370090,
+	ENV713 = 88499950644487,
+	ENV714 = 114362264943627,
+	ENV715 = 80552546115796,
+}
+
+-- Module `name` at (x, y, z) with its pivot (footprint centre, underside) there, turned by yaw degrees (plus the 180 degrees
+-- LoadAsset needs). Without the asset a box of the listed width x depth x height stands there. No collision either way.
+local function gateRock(
+	root,
+	name: string,
+	x: number,
+	y: number,
+	z: number,
+	yaw: number,
+	w: number,
+	d: number,
+	h: number
+)
+	local source = cachedSource(name, GATE_IDS[name])
+	if source then
+		local made
+		local ok, err = pcall(function()
+			local at = CFrame.new(OX + x, y, z) * CFrame.Angles(0, math.rad(yaw) + math.pi, 0)
+			made = source:Clone()
+			for _, p in made:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.CFrame = at * p.CFrame
+					p.Color = Color3.fromRGB(255, 255, 255)
+					p.Anchored = true
+					p.CanCollide = false
+				end
+			end
+			made.Parent = root
+		end)
+		if ok then
+			return
+		end
+		if made then
+			made:Destroy()
+		end
+		failed("gate rock " .. name, err)
+	end
+	fallback("gate-rock:" .. name)
+	local stand =
+		box(root, name .. "Box", x, y + h / 2, z, w, h, d, STONE_D, Enum.Material.Slate, math.rad(yaw))
+	stand.CanCollide = false
 end
 
 local function ridge(root, n, x, z, base, scale, yaw)
@@ -867,6 +926,12 @@ local function ridgeRange(root)
 	-- near wall: flanks frame the gate, the centre sits higher so the tunnel stays open
 	for _, r in
 		{
+			{ 1, -66, -146, -6, 1.7, 0.3 },
+			{ 3, -106, -128, -6, 2.3, -0.2 },
+			{ 4, 92, -96, -6, 1.8, -0.4 },
+			{ 2, 80, -134, -6, 2.3, 0.2 },
+			{ 1, 14, -208, -6, 2.5, 3.1 },
+			{ 3, 72, -124, -6, 1.6, 1.2 },
 			{ 4, -56, -100, -4, 1.45, 0.2 },
 			{ 1, 76, -108, -4, 1.55, -0.3 },
 			{ 2, 6, -118, 28, 1.6, 0 },
@@ -908,7 +973,7 @@ local function gate(root)
 	box(root, "StepSideL", -7.6, 1.5, -54, 4, 3, 10, STONE, Enum.Material.Concrete)
 	box(root, "StepSideR", 19.6, 1.5, -54, 5, 3, 10, STONE, Enum.Material.Concrete)
 	box(root, "StepSideRSnow", 19.6, 3.2, -54, 5.4, 0.6, 10.4, SNOW, Enum.Material.Snow)
-	-- hall gate behind the gate slot front, flanking cliff modules two high
+	-- hall gate behind the gate slot front
 	local placed = kit("env-toydwarf-cliff-hall-gate", 6, PY, -70, 0, 1, root, function()
 		gateFallbackBody(root)
 	end)
@@ -919,18 +984,19 @@ local function gate(root)
 			end
 		end
 	end
-	for _, cx in { -42, 54, 86 } do
-		for level = 0, 1 do
-			local name = if level == 0 then "env-toydwarf-cliff-wall-a" else "env-toydwarf-cliff-wall-b"
-			kit(name, cx, PY + level * 16, -70, 0, 1, root, function()
-				box(root, "CliffFace", cx, PY + level * 16 + 8, -70, 32, 16, 16, STONE, Enum.Material.Slate)
-			end)
-		end
-	end
-	for _, cx in { -42, 54, 86 } do
-		kit("env-toydwarf-cliff-cap-snow", cx, PY + 32, -70, 0, 1.4, root, function()
-			box(root, "CliffSnow", cx, PY + 34, -70, 32, 3, 16, SNOW, Enum.Material.Snow)
-		end)
+	-- gate rock modules (pivot = footprint centre, underside); the lintel ENV-715 is at z -90, y 16
+	for _, c in
+		{
+			{ "ENV710", -33.5, 0, -76, 0, 20, 28, 60 },
+			{ "ENV711", 54, 0, -75, 0, 40, 26, 60 },
+			{ "ENV714", -21, 0, -94, 0, 40, 32, 51 },
+			{ "ENV714", 33, 0, -94, 180, 40, 32, 51 },
+			{ "ENV715", 6, 16, -90, 0, 24, 32, 35 },
+			{ "ENV712", 5, 50, -76, 0, 60, 28, 40 },
+			{ "ENV713", 5, 89, -79, 0, 28, 18, 36 },
+		}
+	do
+		gateRock(root, c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9])
 	end
 	-- mountain range behind the gate: ridge modules, visual only here; the tunnel stays open
 	ridgeRange(root)

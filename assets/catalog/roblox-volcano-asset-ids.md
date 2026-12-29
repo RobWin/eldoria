@@ -49,6 +49,19 @@ Uploaded 2026-12-29, moderation approved. The c2 visuals replace the rim1 visual
 
 The sidecars of ENV-706..709 and the sources of the c2 modules are on the branch `fix/rock-colour-snow` (commit b37768a1), which is not pushed yet; this branch has no sidecars for them.
 
+## Gate cliffs ENV-710..715
+
+Uploaded 2026-12-29, moderation Approved (creator 12232298137); ids and sizes from commit 659735a7 on the branch `feat/gate-cliffs`, which also holds the sidecars and sources (none on this branch). Pivot = middle of the footprint on the underside. Not placed in any live place, not walk-tested; the collision ids are not wired into `tools/studio/vr_dwarf_gate_scene.luau`. Size is width x depth x height in studs.
+
+| Model | Visual asset ID | Collision asset ID | Size |
+|---|---|---|---|
+| ENV-710 left cliff | 108564073568343 | 107673974782580 | 20x28x60 |
+| ENV-711 right cliff | 119113314385764 | 93961745822622 | 40x26x60 |
+| ENV-712 crown | 95912898370090 | 83485818515862 | 60x28x40 |
+| ENV-713 summit | 88499950644487 | 89386943730600 | 28x18x36 |
+| ENV-714 backfill | 114362264943627 | 83514841002173 | 40x32x51 |
+| ENV-715 lintel | 80552546115796 | 110058920415509 | 24x32x35 |
+
 ## Evidence
 
 LoadAsset check of ENV-664 and ENV-607 only: 2026-12-28, place 139294693100935 (nothing saved there), `InsertService:LoadAsset` on ids 92921938740894, 77164228387566 (ENV-664 visual, collision), 119670025234967, 103093152467821 (ENV-607 visual, collision).

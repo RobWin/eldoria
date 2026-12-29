@@ -31,12 +31,18 @@ roblox.implementMethod("Model", "GetExtentsSize", function()
 	return Vector3.new(56, 40, 56)
 end)
 
--- Uploads: only the four snow ridges can load, everything else (the pines) fails like a missing permission.
+-- Uploads: only the four snow ridges and the six gate rock modules can load, everything else (the pines) fails like a missing permission.
 local RIDGES = {
 	[72058334050157] = "ENV706",
 	[87289802036224] = "ENV707",
 	[91997393184823] = "ENV708",
 	[139353437960604] = "ENV709",
+	[108564073568343] = "ENV710",
+	[119113314385764] = "ENV711",
+	[95912898370090] = "ENV712",
+	[88499950644487] = "ENV713",
+	[114362264943627] = "ENV714",
+	[80552546115796] = "ENV715",
 }
 local ridgesOnline, ridgeLoads = false, {}
 roblox.implementMethod("InsertService", "LoadAsset", function(_, id)
@@ -51,6 +57,7 @@ roblox.implementMethod("InsertService", "LoadAsset", function(_, id)
 	part.Name = "Rock.001"
 	part.CanCollide = true
 	part.Color = Color3.new(0.6, 0.6, 0.6)
+	part.CFrame = CFrame.new(1, 2, 3)
 	part.Parent = model
 	return model
 end)
@@ -205,7 +212,25 @@ check("one model, many parts", modelCount() == 1 and report.parts > 600, report.
 check("uses the library gate", report.fallbacks["env-toydwarf-cliff-hall-gate"] == nil)
 check(
 	"falls back for missing kit pieces and reports it",
-	report.fallbacks["env-toydwarf-cliff-wall-a"] ~= nil
+	report.fallbacks["env-toydwarf-brazier"] ~= nil and report.fallbacks["env-toydwarf-cliff-wall-a"] == nil
+)
+local rockBoxes = {}
+for _, d in world.DwarfGateScene:GetChildren() do
+	if string.find(d.Name, "^ENV71%dBox$") then
+		table.insert(rockBoxes, d)
+	end
+end
+check(
+	"gate rock that does not load: one box of the listed size per placement, no collision, fallback and error recorded",
+	#rockBoxes == 7
+		and report.fallbacks["gate-rock:ENV714"] == 2
+		and report.fallbacks["gate-rock:ENV710"] == 1
+		and string.find(report.errors.ENV710, "not available", 1, true) ~= nil
+		and world.DwarfGateScene.ENV710Box.Size == Vector3.new(20, 60, 28)
+		and world.DwarfGateScene.ENV710Box.CFrame.Position == Vector3.new(2966.5, 30, -76)
+		and world.DwarfGateScene.ENV715Box.CFrame.Position == Vector3.new(3006, 16 + 17.5, -90)
+		and world.DwarfGateScene.ENV713Box.Size == Vector3.new(28, 36, 18)
+		and not world.DwarfGateScene.ENV712Box.CanCollide
 )
 check(
 	"statue and pine fall back to Parts",
@@ -223,7 +248,7 @@ check(
 )
 check(
 	"ridges that do not load: Parts instead, one try per id and build, error recorded by name",
-	report.fallbacks.ridge == 15
+	report.fallbacks.ridge == 21
 		and ridgeLoads.ENV706 == 1
 		and ridgeLoads.ENV709 == 1
 		and string.find(report.errors.ENV706, "not available", 1, true) ~= nil
@@ -358,13 +383,45 @@ check(
 )
 local ridgeLib = storage:FindFirstChild("RidgeLib")
 check(
-	"15 ridges from four loads, cached as ENV706..709",
-	count("ENV706") + count("ENV707") + count("ENV708") + count("ENV709") == 15
+	"21 ridges from four loads, cached as ENV706..709",
+	count("ENV706") + count("ENV707") + count("ENV708") + count("ENV709") == 21
 		and ridgeLoads.ENV706 == 1
 		and ridgeLoads.ENV707 == 1
 		and ridgeLoads.ENV708 == 1
 		and ridgeLoads.ENV709 == 1
-		and #ridgeLib:GetChildren() == 4
+		and #ridgeLib:GetChildren() == 10 -- four ridges and six gate rock modules share the cache
+)
+local lintel, leftCliff =
+	world.DwarfGateScene:FindFirstChild("ENV715"), world.DwarfGateScene:FindFirstChild("ENV710")
+local flip = world.DwarfGateScene:GetChildren()
+local backfills = {}
+for _, child in flip do
+	if child.Name == "ENV714" then
+		table.insert(backfills, child:FindFirstChildWhichIsA("MeshPart").CFrame)
+	end
+end
+local turned = CFrame.new(3000 + 6, 16, -90) * CFrame.Angles(0, math.pi, 0) * CFrame.new(1, 2, 3)
+check(
+	"gate rock: loaded once each, placed with at * part.CFrame (yaw plus 180 degrees), white, anchored, no collision",
+	lintel ~= nil
+		and leftCliff ~= nil
+		and ridgeLoads.ENV710 == 1
+		and ridgeLoads.ENV714 == 1
+		and ridgeLoads.ENV715 == 1
+		and #backfills == 2
+		and (lintel:FindFirstChildWhichIsA("MeshPart").CFrame.Position - turned.Position).Magnitude < 1e-3
+		and (leftCliff:FindFirstChildWhichIsA("MeshPart").CFrame.Position - Vector3.new(
+			2966.5 - 1,
+			2,
+			-76 - 3
+		)).Magnitude < 1e-3
+		and (backfills[1].Position - backfills[2].Position).Magnitude > 50
+		and lintel:FindFirstChildWhichIsA("MeshPart").Color == Color3.new(1, 1, 1)
+		and lintel:FindFirstChildWhichIsA("MeshPart").Anchored
+		and not lintel:FindFirstChildWhichIsA("MeshPart").CanCollide
+		and ridgeLib.ENV715:FindFirstChildWhichIsA("MeshPart").CFrame == CFrame.new(1, 2, 3)
+		and count("ENV710Box") == 0
+		and full.fallbacks["gate-rock:ENV710"] == nil
 )
 local rock = world.DwarfGateScene.ENV709:FindFirstChildWhichIsA("MeshPart", true)
 check(
