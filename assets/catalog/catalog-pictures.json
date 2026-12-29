@@ -4351,9 +4351,345 @@
    "caption": "Zwerge / Ironpeak: Durchgang (Fels/Mine), naechstes Vorbild"
   }
  },
- "env-toydwarf-house-wall-stone": {
+ "env-toycrown-house-wall-stone": {
   "design": {
-   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    12,
+    350,
+    90,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Steinwand"
+  }
+ },
+ "env-toycrown-house-wall-window": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    565,
+    350,
+    640,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Wand mit Fenster"
+  }
+ },
+ "env-toycrown-house-wall-door": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    642,
+    350,
+    718,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Wand mit Tuer"
+  }
+ },
+ "env-toycrown-house-wall-timber": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    262,
+    350,
+    338,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Fachwerk"
+  }
+ },
+ "env-toycrown-house-wall-timber-window": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    340,
+    350,
+    415,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Fachwerk (mit Strebe), Fenster nicht im Ausschnitt"
+  }
+ },
+ "env-toycrown-house-corner-post": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    418,
+    350,
+    492,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Eckwand"
+  }
+ },
+ "env-toycrown-house-floor": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    188,
+    96,
+    505,
+    283
+   ],
+   "caption": "Crownguard-Menschen, Stadthaus (Beispiel), ganzes Gebaeude"
+  }
+ },
+ "env-toycrown-house-floor-stairwell": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    188,
+    96,
+    505,
+    283
+   ],
+   "caption": "Crownguard-Menschen, Stadthaus (Beispiel), ganzes Gebaeude"
+  }
+ },
+ "env-toycrown-house-stair": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    15,
+    625,
+    372,
+    714
+   ],
+   "caption": "Crownguard-Menschen, Treppen"
+  }
+ },
+ "env-toycrown-house-partition": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    180,
+    350,
+    260,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Putzwand (Innenwand)"
+  }
+ },
+ "env-toycrown-house-partition-door": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    642,
+    350,
+    718,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Wand mit Tuer (Innenwand)"
+  }
+ },
+ "env-toycrown-house-door-leaf": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    642,
+    350,
+    718,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Wand mit Tuer (Tuerblatt)"
+  }
+ },
+ "env-toycrown-house-gable-end": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    350,
+    495,
+    440,
+    585
+   ],
+   "caption": "Crownguard-Menschen, Dach (Endstueck)"
+  }
+ },
+ "env-toycrown-house-roof-slope": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    12,
+    495,
+    105,
+    585
+   ],
+   "caption": "Crownguard-Menschen, Dach (gerade)"
+  }
+ },
+ "env-toycrown-house-chimney": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    188,
+    96,
+    505,
+    283
+   ],
+   "caption": "Crownguard-Menschen, Stadthaus (Beispiel), ganzes Gebaeude"
+  }
+ },
+ "env-toycrown-house-porch": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    368,
+    625,
+    435,
+    722
+   ],
+   "caption": "Crownguard-Menschen, Veranda"
+  }
+ },
+ "env-toycrown-house-bed": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1080,
+    740,
+    1190,
+    812
+   ],
+   "caption": "Crownguard-Menschen, Bett (Beispiel)"
+  }
+ },
+ "env-toycrown-house-chest": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    426,
+    757,
+    490,
+    810
+   ],
+   "caption": "Crownguard-Menschen, Warenkiste (offen) (Beispiel)"
+  }
+ },
+ "env-toycrown-house-barrel-rack": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    915,
+    742,
+    988,
+    815
+   ],
+   "caption": "Crownguard-Menschen, Lagerregal (Faesser) (Beispiel)"
+  }
+ },
+ "env-toycrown-house-forged-shelf": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    830,
+    745,
+    895,
+    815
+   ],
+   "caption": "Crownguard-Menschen, Regal (Beispiel)"
+  }
+ },
+ "env-toycrown-house-bookshelf": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1000,
+    742,
+    1068,
+    815
+   ],
+   "caption": "Crownguard-Menschen, Buecherregal (Beispiel)"
+  }
+ },
+ "env-toycrown-house-weapon-rack": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
    "sheetSize": [
     1448,
     1086
@@ -4364,503 +4700,167 @@
     1448,
     1086
    ],
-   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+   "caption": "Crownguard-Menschen: Gesamtbogen als Stilvorbild; kein Ausschnitt pro Teil"
   }
  },
- "env-toydwarf-house-wall-window": {
+ "env-toycrown-house-table": {
   "design": {
-   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "file": "robelior-design/buildings-human.webp",
    "sheetSize": [
     1448,
     1086
    ],
    "crop": [
-    0,
-    0,
-    1448,
-    1086
+    1190,
+    750,
+    1290,
+    810
    ],
-   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+   "caption": "Crownguard-Menschen, Tisch (Beispiel)"
   }
  },
- "env-toydwarf-house-wall-door": {
+ "env-toycrown-house-bench": {
   "design": {
-   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "file": "robelior-design/buildings-human.webp",
    "sheetSize": [
     1448,
     1086
    ],
    "crop": [
-    0,
-    0,
-    1448,
-    1086
+    1338,
+    758,
+    1428,
+    802
    ],
-   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+   "caption": "Crownguard-Menschen, Bank (Beispiel)"
   }
  },
- "env-toydwarf-house-wall-timber": {
+ "env-toycrown-house-chair": {
   "design": {
-   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "file": "robelior-design/buildings-human.webp",
    "sheetSize": [
     1448,
     1086
    ],
    "crop": [
-    0,
-    0,
-    1448,
-    1086
+    1280,
+    740,
+    1340,
+    810
    ],
-   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+   "caption": "Crownguard-Menschen, Stuhl (Beispiel)"
   }
  },
- "env-toydwarf-house-wall-timber-window": {
+ "env-toycrown-house-fireplace": {
   "design": {
-   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "file": "robelior-design/buildings-human.webp",
    "sheetSize": [
     1448,
     1086
    ],
    "crop": [
-    0,
-    0,
-    1448,
-    1086
+    640,
+    745,
+    730,
+    820
    ],
-   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+   "caption": "Crownguard-Menschen, Kamin (Beispiel)"
   }
  },
- "env-toydwarf-house-corner-post": {
+ "env-toycrown-house-forge": {
   "design": {
-   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "file": "robelior-design/buildings-human.webp",
    "sheetSize": [
     1448,
     1086
    ],
    "crop": [
-    0,
-    0,
-    1448,
-    1086
+    735,
+    745,
+    835,
+    832
    ],
-   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+   "caption": "Crownguard-Menschen, Ofen (Backofen), Esse nur als Vorbild"
   }
  },
- "env-toydwarf-house-floor": {
+ "env-toycrown-house-anvil": {
   "design": {
-   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "file": "robelior-design/buildings-human.webp",
    "sheetSize": [
     1448,
     1086
    ],
    "crop": [
-    0,
-    0,
-    1448,
-    1086
+    1082,
+    858,
+    1190,
+    940
    ],
-   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+   "caption": "Crownguard-Menschen, Werkbank (Schmied) (Beispiel), Amboss nicht eigens gezeigt"
   }
  },
- "env-toydwarf-house-floor-stairwell": {
+ "env-toycrown-house-workbench": {
   "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-stair": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-partition": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-partition-door": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-door-leaf": {
-  "design": {
-   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "file": "robelior-design/buildings-human.webp",
    "sheetSize": [
     1448,
     1086
    ],
    "crop": [
-    0,
-    0,
-    1448,
-    1086
+    1082,
+    858,
+    1190,
+    940
    ],
-   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+   "caption": "Crownguard-Menschen, Werkbank (Schmied) (Beispiel)"
   }
  },
- "env-toydwarf-house-gable-end": {
+ "env-toycrown-house-crate": {
   "design": {
-   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "file": "robelior-design/buildings-human.webp",
    "sheetSize": [
     1448,
     1086
    ],
    "crop": [
-    0,
-    0,
-    1448,
-    1086
+    426,
+    757,
+    490,
+    810
    ],
-   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+   "caption": "Crownguard-Menschen, Warenkiste (offen) (Beispiel)"
   }
  },
- "env-toydwarf-house-roof-slope": {
+ "env-toycrown-house-cupboard": {
   "design": {
-   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "file": "robelior-design/buildings-human.webp",
    "sheetSize": [
     1448,
     1086
    ],
    "crop": [
-    0,
-    0,
-    1448,
-    1086
+    830,
+    745,
+    895,
+    815
    ],
-   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
+   "caption": "Crownguard-Menschen, Regal (Beispiel), Schrank nicht eigens gezeigt"
   }
  },
- "env-toydwarf-house-chimney": {
+ "env-toycrown-house-drawers": {
   "design": {
-   "file": "robelior-design/kit-dwarf-ironpeak.webp",
+   "file": "robelior-design/buildings-human.webp",
    "sheetSize": [
     1448,
     1086
    ],
    "crop": [
-    0,
-    0,
-    1448,
-    1086
+    830,
+    745,
+    895,
+    815
    ],
-   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-porch": {
-  "design": {
-   "file": "robelior-design/kit-dwarf-ironpeak.webp",
-   "sheetSize": [
-    1448,
-    1086
-   ],
-   "crop": [
-    0,
-    0,
-    1448,
-    1086
-   ],
-   "caption": "Zwerge / Ironpeak: Gesamtbogen als Stilvorbild fuer Haus-Bauteile (Steinsockel, Fachwerk, Schieferdach, Gold); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-bed": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-chest": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-barrel-rack": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-forged-shelf": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-bookshelf": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-weapon-rack": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-table": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-bench": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-chair": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-fireplace": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-forge": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-anvil": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-workbench": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-crate": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-cupboard": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
-  }
- },
- "env-toydwarf-house-drawers": {
-  "design": {
-   "file": "robelior-design/dwarf-realm-blueprints.webp",
-   "sheetSize": [
-    1536,
-    1024
-   ],
-   "crop": [
-    0,
-    0,
-    1536,
-    1024
-   ],
-   "caption": "Zwerge: Gesamtbogen als Stilvorbild fuer Moebel (Metallbaender, klobige Beine, Runen); kein Ausschnitt pro Teil"
+   "caption": "Crownguard-Menschen, Regal (Beispiel), Kommode nicht eigens gezeigt"
   }
  }
 }

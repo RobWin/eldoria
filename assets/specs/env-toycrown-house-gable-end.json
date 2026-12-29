@@ -1,0 +1,195 @@
+{
+  "id": "env-toycrown-house-gable-end",
+  "category": "environment",
+  "subcategory": "house-structure",
+  "realm": "human",
+  "description": "Crownguard gable wall 24 wide under the roof: stone courses with a timber cross frame, a gold gold diamond and a round warm vent",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh; larger assets are split into meshes with one common origin",
+  "dimensions": [
+    24.0,
+    2.69,
+    9.0
+  ],
+  "boundsStuds": {
+    "min": [
+      -12.0,
+      -1.55,
+      0.0
+    ],
+    "max": [
+      12.0,
+      1.14,
+      9.0
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the module on the wall or grid line (x = 0, y = 0, z = 0); outside = -Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "grid": "12 stud bays between wall centre lines, storey height 14, floor boards 0.6 above the storey origin; plan and rules: docs/TOY-CROWN-HOUSE-KIT.md",
+    "kind": "structure",
+    "doorClear": {
+      "width": 9.0,
+      "height": 12.0,
+      "fromZ": 0.6
+    },
+    "layout": "tools/gen/toy_crown_house_layout.py"
+  },
+  "modules": [
+    {
+      "name": "env-toycrown-house-gable-end",
+      "role": "visual",
+      "triangles": 420,
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "extentStuds": [
+        24.0,
+        2.69,
+        9.0
+      ],
+      "note": "static mesh, origin of the asset"
+    },
+    {
+      "name": "env-toycrown-house-gable-end_Neon",
+      "role": "neon",
+      "triangles": 44,
+      "materials": [
+        "Toy | neon colour"
+      ],
+      "extentStuds": [
+        2.2,
+        0.41,
+        2.2
+      ],
+      "note": "glowing parts: set the Neon material in Studio"
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL gable left",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          12,
+          2,
+          9.0
+        ],
+        "centerStuds": [
+          -6.0,
+          0.0,
+          4.5
+        ],
+        "verticesStuds": [
+          [
+            -12.0,
+            -1.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            9.0
+          ],
+          [
+            -12.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            9.0
+          ]
+        ]
+      },
+      {
+        "name": "COL gable right",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          12,
+          2,
+          9.0
+        ],
+        "centerStuds": [
+          6.0,
+          0.0,
+          4.5
+        ],
+        "verticesStuds": [
+          [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          [
+            12.0,
+            -1.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            9.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            12.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            9.0
+          ]
+        ]
+      }
+    ],
+    "note": "boxes and convex prisms from tools/gen/toy_crown_house_layout.py (single source); proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [],
+  "materials": [
+    "Toy | flat colour",
+    "Toy | neon colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_crown_house.py; the private design sheets (buildings-human.webp) were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toycrown-house-gable-end.blend",
+  "generator": "tools/gen/toy_crown_house.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of toy_dwarf_landscape.py and toy_common.py are imported; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Own 12-stud grid; coexists with the uploaded 8-stud env-crownhouse-* kit, which stays untouched."
+}

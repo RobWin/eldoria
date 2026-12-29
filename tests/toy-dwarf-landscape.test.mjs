@@ -48,7 +48,7 @@ const face = (name, id) => {
 };
 
 test('all 43 ids are complete: spec, sidecar and source', () => {
-  const have = fs.readdirSync(path.join(root, 'assets', 'specs')).filter(f => f.startsWith(P) && !f.startsWith(`${P}house-`)).map(f => f.slice(P.length, -5)).sort();
+  const have = fs.readdirSync(path.join(root, 'assets', 'specs')).filter(f => f.startsWith(P)).map(f => f.slice(P.length, -5)).sort();
   assert.deepEqual(have, [...names].sort());
   assert.equal(names.length, 43);
   assert.equal(uploaded.size, 31);
