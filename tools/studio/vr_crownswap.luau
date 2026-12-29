@@ -906,5 +906,7 @@ function M.size()
 end
 
 M.assets = ASSETS -- for the test
+M.readModule = readModule -- for tools/studio/vr_human_village_scene.luau
+M.assemble = assemble
 
 return M
