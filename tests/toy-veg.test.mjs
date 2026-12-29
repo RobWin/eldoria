@@ -732,6 +732,17 @@ for (const kind of ['broadleaf', 'conifer']) for (const size of SIZES_T) for (co
   batchT[`env-toy-${kind}-${size}-${season}`] = [TREE_CAPS[kind][season], kind, size, season];
 }
 const treeIds = Object.keys(batchT);
+const TREE_ASSET = {                                                       // uploaded 2026-12-29, moderation Approved (owner message); order: summer spring autumn snow burnt
+  'broadleaf-small': [117646703447961, 118568242567718, 114425171866629, 118236776007518, 128374277707741],
+  'broadleaf-medium': [92840385172876, 106163257698803, 73657250449639, 122096183260288, 123458378188426],
+  'broadleaf-large': [109101832934232, 119843834202508, 138744011810306, 82497250608285, 117205901877070],
+  'conifer-small': [129378339947176, 125127149288527, 80530226189041, 107197374636731, 104527902152663],
+  'conifer-medium': [139392688595491, 84578152339192, 129399075695046, 78281215813676, 72352015421035],
+  'conifer-large': [121777590513324, 83171990763864, 119742932762735, 123427803701903, 94699245236990],
+};
+for (const [kz, ids] of Object.entries(TREE_ASSET)) ids.forEach((a, i) => { TREE_ASSET[`env-toy-${kz}-${SEASONS_T[i]}`] = String(a); });
+const treesAbsent = () => treeIds.filter(id => !loadGlb(id));            // assets/export is git-ignored: CI has no GLBs, GLB-dependent tree tests skip then
+const SKIP_T = 'exports missing (assets/export is git-ignored), run assets prepare';
 const num = (text, re) => Number((text.match(re) ?? [])[1]);
 
 test('trees: 30 assets with spec, sidecar and source blend, ids spelled in full, generator guarded', () => {
@@ -766,23 +777,27 @@ test('trees: spec within the explicit cap, extent below the streaming limit, gro
   }
 });
 
-test('trees: sidecar complete, ids empty, realms empty, not reviewed, no upload claim, goesWith exists, summary equals the spec description', () => {
+test('trees: sidecar complete, Roblox id recorded, realms empty, not reviewed, truthful upload claim (uploaded, not placed, not checked in Studio), goesWith exists, summary equals the spec description', () => {
   for (const id of treeIds) {
     const c = read(`assets/catalog/models/${id}.json`), s = read(`assets/specs/${id}.json`);
     assert.equal(c.id, id);
     assert.equal(c.category, 'vegetation');
-    assert.deepEqual(c.ids, [], id);
+    assert.deepEqual(c.ids, [{type: 'Model', id: TREE_ASSET[id], state: 'current'}], id);
+    assert.ok(new RegExp(`Roblox asset ${TREE_ASSET[id]}, moderation Approved`).test(c.notes) && new RegExp(TREE_ASSET[id]).test(s.approval) && new RegExp(TREE_ASSET[id]).test(JSON.stringify(s)), `${id}: spec records the id`);
+    assert.ok(/not placed in a game place/.test(s.approval) && /owner review of the look pending/.test(s.approval) && /not checked in Studio/.test(JSON.stringify(s)) && !/not uploaded/i.test(JSON.stringify(s)), `${id}: spec status is truthful`);
+    assert.ok(fs.readFileSync(path.join(root, 'assets/catalog/roblox-vegetation-asset-ids.md'), 'utf8').split('\n').includes(`| ${id} | ${TREE_ASSET[id]} | Approved | uploaded, not placed |`), `${id}: id table row`);
     assert.deepEqual(c.realms, [], id);
     assert.equal(c.summary, s.description, id);
     assert.ok(c.tags.includes('tree') && c.tags.includes('toy'), id);
     assert.equal(new Set(c.tags).size, c.tags.length, `${id}: duplicate tags ${c.tags}`);
     assert.ok(/Four-view renders .*not reviewed yet; owner review pending/.test(c.notes), id);
-    assert.ok(/Not uploaded, not imported, not verified in Studio/.test(c.notes) && !/uploaded to Roblox|Approved/.test(c.notes), id);
+    assert.ok(/Uploaded 2026-12-29/.test(c.notes) && /not placed in a game place, not checked in Studio/.test(c.notes) && !/Not uploaded/.test(c.notes), id);
     assert.ok(c.placement.goesWith.length >= 2 && c.placement.goesWith.every(g => exists(`assets/specs/${g}.json`)), id);
   }
 });
 
-test('trees: one trunk box proxy per tree, identical across all five seasons of one size, as wide as the built trunk base, says NOT collidable', () => {
+test('trees: one trunk box proxy per tree, identical across all five seasons of one size, as wide as the built trunk base, says NOT collidable', t => {
+  const haveGlb = treesAbsent().length === 0;
   for (const kind of ['broadleaf', 'conifer']) for (const size of SIZES_T) {
     const proxies = SEASONS_T.map(season => {
       const c = read(`assets/specs/env-toy-${kind}-${size}-${season}.json`).collision;
@@ -792,7 +807,7 @@ test('trees: one trunk box proxy per tree, identical across all five seasons of 
       return c.proxies[0];
     });
     for (const px of proxies) assert.deepEqual(px, proxies[0], `${kind} ${size}: trunk proxies differ between seasons`);
-    const foot = SEASONS_T.map(season => {                                  // measured trunk base (everything on the ground) of every season's mesh
+    const foot = !haveGlb ? [] : SEASONS_T.map(season => {                                  // measured trunk base (everything on the ground) of every season's mesh
       const pos = accessor(loadGlb(`env-toy-${kind}-${size}-${season}`), loadGlb(`env-toy-${kind}-${size}-${season}`).g.meshes[0].primitives[0].attributes.POSITION);
       let lo = [1e9, 1e9], hi = [-1e9, -1e9];
       for (let i = 0; i < pos.length; i += 3) if (pos[i + 1] <= 0.02) { lo = [Math.min(lo[0], pos[i]), Math.min(lo[1], pos[i + 2])]; hi = [Math.max(hi[0], pos[i]), Math.max(hi[1], pos[i + 2])]; }
@@ -801,16 +816,18 @@ test('trees: one trunk box proxy per tree, identical across all five seasons of 
     foot.forEach((f, i) => assert.ok(Math.abs(f[0] - foot[0][0]) < 0.02 && Math.abs(f[1] - foot[0][1]) < 0.02, `${kind} ${size}: trunk base ${f} in ${SEASONS_T[i]} vs ${foot[0]} in summer`));
     const [w, d, h] = proxies[0].sizeStuds;
     assert.deepEqual(proxies[0].centerStuds, [0, 0, Math.round(h / 2 * 100) / 100]);
-    const glb = loadGlb(`env-toy-${kind}-${size}-summer`);
-    assert.ok(glb, 'run assets prepare first');
-    const pos = accessor(glb, glb.g.meshes[0].primitives[0].attributes.POSITION);
-    let lo = [1e9, 1e9], hi = [-1e9, -1e9];
-    for (let i = 0; i < pos.length; i += 3) if (pos[i + 1] <= 0.02) { lo = [Math.min(lo[0], pos[i]), Math.min(lo[1], pos[i + 2])]; hi = [Math.max(hi[0], pos[i]), Math.max(hi[1], pos[i + 2])]; }
-    const gw = hi[0] - lo[0], gd = hi[1] - lo[1];                      // footprint of everything resting on the ground (trunk base and, for broadleaf, the root blocks)
-    if (kind === 'conifer') assert.ok(Math.abs(w - gw) < 0.06 && Math.abs(d - gd) < 0.06, `${size}: proxy ${w}x${d} vs trunk base ${gw}x${gd}`);
-    else assert.ok(w <= gw && d <= gd && w >= 0.5 * gw && d >= 0.5 * gd, `${size}: proxy ${w}x${d} vs ground footprint ${gw}x${gd}`);
+    if (haveGlb) {
+      const glb = loadGlb(`env-toy-${kind}-${size}-summer`);
+      const pos = accessor(glb, glb.g.meshes[0].primitives[0].attributes.POSITION);
+      let lo = [1e9, 1e9], hi = [-1e9, -1e9];
+      for (let i = 0; i < pos.length; i += 3) if (pos[i + 1] <= 0.02) { lo = [Math.min(lo[0], pos[i]), Math.min(lo[1], pos[i + 2])]; hi = [Math.max(hi[0], pos[i]), Math.max(hi[1], pos[i + 2])]; }
+      const gw = hi[0] - lo[0], gd = hi[1] - lo[1];                      // footprint of everything resting on the ground (trunk base and, for broadleaf, the root blocks)
+      if (kind === 'conifer') assert.ok(Math.abs(w - gw) < 0.06 && Math.abs(d - gd) < 0.06, `${size}: proxy ${w}x${d} vs trunk base ${gw}x${gd}`);
+      else assert.ok(w <= gw && d <= gd && w >= 0.5 * gw && d >= 0.5 * gd, `${size}: proxy ${w}x${d} vs ground footprint ${gw}x${gd}`);
+    }
     assert.ok(h >= 3 && h < TREE_HEIGHT[kind][size] * 0.5, `${kind} ${size}: proxy height ${h}`);
   }
+  if (!haveGlb) t.skip(SKIP_T);
 });
 
 function triangles(glb) {
@@ -837,7 +854,8 @@ function clipArea(A, B) {                                                  // in
   return out.length >= 3 ? Math.abs(area(out)) : 0;
 }
 
-test('trees GLB: one mesh, COLOR_0, triangles equal the spec and stay within the cap, nothing below the ground, a part rests on z = 0, winding consistent', () => {
+test('trees GLB: one mesh, COLOR_0, triangles equal the spec and stay within the cap, nothing below the ground, a part rests on z = 0, winding consistent', t => {
+  if (treesAbsent().length) return t.skip(SKIP_T);
   for (const [id, [cap]] of Object.entries(batchT)) {
     const glb = loadGlb(id);
     assert.ok(glb, `${id}: no export, run "assets prepare ${id}"`);
@@ -860,7 +878,8 @@ test('trees GLB: one mesh, COLOR_0, triangles equal the spec and stay within the
   }
 });
 
-test('trees GLB: no two overlapping faces are coplanar (parallel normals closer than 0.04 studs)', () => {
+test('trees GLB: no two overlapping faces are coplanar (parallel normals closer than 0.04 studs)', t => {
+  if (treesAbsent().length) return t.skip(SKIP_T);
   for (const id of treeIds) {
     const glb = loadGlb(id);
     assert.ok(glb, `${id}: no export`);
@@ -880,7 +899,8 @@ test('trees GLB: no two overlapping faces are coplanar (parallel normals closer 
   }
 });
 
-test('trees GLB attachment: every solid touches the ground or a solid that does (real mesh distance: a vertex inside another solid or within 0.03 of it)', () => {
+test('trees GLB attachment: every solid touches the ground or a solid that does (real mesh distance: a vertex inside another solid or within 0.03 of it)', t => {
+  if (treesAbsent().length) return t.skip(SKIP_T);
   const tol = 0.03;
   for (const id of treeIds) {
     const glb = loadGlb(id);
@@ -904,7 +924,8 @@ test('trees GLB: seasons of one size share the same crown within a small toleran
   }
 });
 
-test('trees: conifer tiers end in seven-sided caps (five triangles each) at five or more levels; broadleaf lumps are hexagons', () => {
+test('trees: conifer tiers end in seven-sided caps (five triangles each) at five or more levels', t => {
+  if (treesAbsent().length) return t.skip(SKIP_T);
   for (const size of SIZES_T) {
     const ts = triangles(loadGlb(`env-toy-conifer-${size}-summer`)), levels = new Map();
     for (const t of ts) {
@@ -916,8 +937,9 @@ test('trees: conifer tiers end in seven-sided caps (five triangles each) at five
   }
 });
 
-test('trees: burnt trees are stronger than the concept (broken limbs, stubs, splintered tips, ember paint spots counted and present in the built mesh), no glow claim', () => {
+test('trees: burnt trees are stronger than the concept (broken limbs, stubs, splintered tips, ember paint spots counted and present in the built mesh), no glow claim', t => {
   const ember = c => c[0] > 0.5 && c[1] < 0.75 * c[0] && c[2] < 0.3 * c[0];
+  let skipped = false;
   for (const kind of ['broadleaf', 'conifer']) for (const size of SIZES_T) {
     const id = `env-toy-${kind}-${size}-burnt`, d = read(`assets/specs/${id}.json`).description;
     assert.ok(/paint spots \(colour only, no light\)/.test(d), id);
@@ -926,7 +948,9 @@ test('trees: burnt trees are stronger than the concept (broken limbs, stubs, spl
     assert.ok(spl >= 20 && emb >= 8, `${id}: ${spl} splintered tips, ${emb} embers`);
     if (kind === 'broadleaf') assert.ok(num(d, /with (\d+) broken limbs/) >= 12 && num(d, /and (\d+) stubs/) >= 4 && num(d, /(\d+) small charred leaf remnants/) >= 3, id);
     else assert.ok(num(d, /of (\d+) surviving charred sector/) >= 15 && num(d, /(\d+) broken bare limbs/) >= 6, id);
-    const glb = loadGlb(id), pr = glb.g.meshes[0].primitives[0], idx = accessor(glb, pr.indices), col = accessor(glb, pr.attributes.COLOR_0);
+    const glb = loadGlb(id);
+    if (!glb) { skipped = true; continue; }                              // spec assertions above still ran
+    const pr = glb.g.meshes[0].primitives[0], idx = accessor(glb, pr.indices), col = accessor(glb, pr.attributes.COLOR_0);
     const nc = glb.g.accessors[pr.attributes.COLOR_0].type === 'VEC4' ? 4 : 3;
     const emberVerts = new Set();
     for (const i of new Set(idx)) if (ember([col[i * nc], col[i * nc + 1], col[i * nc + 2]])) emberVerts.add(i);
@@ -934,9 +958,10 @@ test('trees: burnt trees are stronger than the concept (broken limbs, stubs, spl
     const ps = meshesOf(glb);
     assert.ok(ps.length >= 40, `${id}: ${ps.length} solids, a burnt tree is built from many broken pieces`);
   }
+  if (skipped) t.skip(SKIP_T);
 });
 
-test('trees: no other season claims embers, and the non-burnt summaries state real counts (lumps, blossoms, tiers) that appear in the mesh', () => {
+test('trees: no other season claims embers, and the non-burnt summaries state real counts (lumps, blossoms, tiers) that appear in the mesh', t => {
   for (const kind of ['broadleaf', 'conifer']) for (const size of SIZES_T) {
     for (const season of ['summer', 'spring', 'autumn', 'snow']) {
       const d = read(`assets/specs/env-toy-${kind}-${size}-${season}.json`).description;
@@ -949,11 +974,14 @@ test('trees: no other season claims embers, and the non-burnt summaries state re
   assert.equal(num(b, /(\d+) hexagonal/), 21);
   const c = read('assets/specs/env-toy-conifer-medium-summer.json').description;
   assert.equal(num(c, /(\d+) stacked seven-sided tiers/), 5);
-  const solidsSummer = meshesOf(loadGlb('env-toy-broadleaf-medium-summer')).length, lumps = 21;
+  const g = loadGlb('env-toy-broadleaf-medium-summer');
+  if (!g) return t.skip(SKIP_T);                                           // the spec-text assertions above ran
+  const solidsSummer = meshesOf(g).length, lumps = 21;
   assert.ok(solidsSummer >= lumps + num(b, /(\d+) limbs/), `solids ${solidsSummer}`);        // was lumps + 13: hidden limbs are pruned now, so the claimed limb count is the measure
 });
 
-test('trees GLB: no counted part is buried (every solid shows at least 15% of its non-underside surface outside all other solids)', () => {
+test('trees GLB: no counted part is buried (every solid shows at least 15% of its non-underside surface outside all other solids)', t => {
+  if (treesAbsent().length) return t.skip(SKIP_T);
   for (const id of treeIds) {
     const ps = meshesOf(loadGlb(id)), bad = [];
     ps.forEach((S, si) => {
@@ -975,7 +1003,8 @@ test('trees GLB: no counted part is buried (every solid shows at least 15% of it
   }
 });
 
-test('trees: no open (boundary) edges: every mesh edge is used by at least two faces, so no solid has an open underside (non-manifold edges where solids overlap are allowed)', () => {
+test('trees: no open (boundary) edges: every mesh edge is used by at least two faces, so no solid has an open underside (non-manifold edges where solids overlap are allowed)', t => {
+  if (treesAbsent().length) return t.skip(SKIP_T);
   for (const id of treeIds) {
     const glb = loadGlb(id), pr = glb.g.meshes[0].primitives[0], pos = accessor(glb, pr.attributes.POSITION), idx = accessor(glb, pr.indices);
     const key = i => [0, 1, 2].map(c => pos[i * 3 + c].toFixed(3)).join(','), edges = new Map();
@@ -992,7 +1021,7 @@ test('trees: replacement doc lists all 30 ids written in full as the future repl
   assert.ok(/## New tree set/.test(doc));
   const section = doc.slice(doc.indexOf('## New tree set'));
   for (const id of treeIds) assert.equal(count(section, id), 1, `${id}: once in the tree section`);
-  assert.ok(/future replacement set/.test(section) && /not uploaded/i.test(section));
+  assert.ok(/future replacement set/.test(section) && /uploaded on 2026-12-29/.test(section) && /not placed in a game place and not checked in Studio/.test(section) && !/not uploaded/i.test(section.split('\n')[0]));
   const render = fs.readFileSync(path.join(root, 'tools/gen/toy_nature_render.py'), 'utf8');
   assert.ok(/IDS_TREES/.test(render) && /uebersicht-trees\.png/.test(render));
 });

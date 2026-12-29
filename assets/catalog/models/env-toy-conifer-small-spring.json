@@ -13,7 +13,13 @@
     "scatter",
     "blossom"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "125127149288527",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "grass, forest floor",
     "maxSlopeDeg": 25,
@@ -30,5 +36,5 @@
       ]
     }
   },
-  "notes": "Own work (procedural, tools/gen/toy_trees.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Not uploaded, not imported, not verified in Studio."
+  "notes": "Own work (procedural, tools/gen/toy_trees.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Uploaded 2026-12-29 with the owner's approval: Roblox asset 125127149288527, moderation Approved; not placed in a game place, not checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision: mesh CanCollide false; invisible anchored collider Part sized to the trunk proxy of the spec, standing on the ground (the visual mesh is NOT collidable)."
 }

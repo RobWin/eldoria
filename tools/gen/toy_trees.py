@@ -4,7 +4,7 @@
       --python tools/gen/toy_trees.py -- [--only id,id] [--list] [--sidecars-only]
   node tools/assets.mjs prepare <id>          (never `assets build`)
 
-Ids: env-toy-{broadleaf|conifer}-{small|medium|large}-{summer|spring|autumn|snow|burnt}. Not uploaded (ids []), see docs/TOY-VEGETATION-REPLACEMENTS.md.
+Ids: env-toy-{broadleaf|conifer}-{small|medium|large}-{summer|spring|autumn|snow|burnt}. Uploaded 2026-12-29 (ids from tools/gen/toy_upload_records.py TREES), see docs/TOY-VEGETATION-REPLACEMENTS.md.
 Shapes (looked at and ported, nothing traced): broadleaf = forked faceted trunk with four root blocks, five main and three upward limbs with side
 twigs, hexagonal rounded leaf lumps (one jitter per lump shared by all seasons); conifer = seven-sided stacked tiers on a tall trunk with an apex cone.
 One skeleton per kind: the three sizes are the same geometry scaled to the brief heights (broadleaf 13 / 27 / 38, conifer 14 / 26 / 45 studs), the
@@ -693,6 +693,10 @@ def asset(kind, size, season):
 
 ASSETS = {f"{P}{kind}-{size}-{season}": asset(kind, size, season) for kind in ("broadleaf", "conifer") for size in SIZES for season in SEASONS}
 apply_records(ASSETS)
+import toy_upload_records as _rec  # noqa: E402
+for _aid, _cfg in ASSETS.items():                                # uploaded ids survive every regeneration (like the other toy generators)
+    _cfg["roblox_ids"] = [{"type": "Model", "id": _rec.TREES[_aid], "state": "current"}]
+    _cfg["status_note"], _cfg["studio_status"], _cfg["approval"] = _rec.tree_status_note(_aid), _rec.tree_studio_status(_aid), _rec.tree_approval(_aid)
 
 
 if __name__ == "__main__":
