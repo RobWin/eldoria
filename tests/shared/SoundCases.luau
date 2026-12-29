@@ -265,22 +265,27 @@ add("taunt follows an own kill after the fight", function(s)
 	assert(not may(true, 100, nil, 0, 80) and may(true, 105, nil, 0, 80), "one gap for all kinds of taunts")
 end)
 
-add("taunt speaks the player's language and laughs without recordings", function(s)
+add("taunt has one voice per race, speaks the player's language and laughs without recordings", function(s)
 	local function all(): boolean
 		return true
 	end
 	local cue = s.Director.tauntCue
-	assert(cue("de-de", 0.5, all) == "heroTauntGerman" and cue("DE", 0.5, all) == "heroTauntGerman", "German")
-	assert(cue("en-us", 0.5, all) == "heroTauntEnglish", "English")
-	assert(cue("fr-fr", 0.5, all) == "heroTauntEnglish", "everything else is English")
-	assert(cue("de-de", 0.1, all) == "heroTaunt", "sometimes a laugh")
-	assert(cue("de-de", 0.9, function()
-		return false
-	end) == "heroTaunt", "no recordings yet")
 	local cues = s.SD.build(s.DR)
-	for _, id in ipairs({ "heroTaunt", "heroTauntGerman", "heroTauntEnglish" }) do
-		assert(cues[id] ~= nil and not cues[id].loop, id)
+	for _, race in ipairs({ "Human", "Elf", "Dwarf", "Orc" }) do
+		assert(cue(race, "de-de", all) == "heroTaunt" .. race .. "German", race .. " German")
+		assert(cue(race, "en-us", all) == "heroTaunt" .. race .. "English", race .. " English")
+		for _, language in ipairs({ "German", "English" }) do
+			local id = "heroTaunt" .. race .. language
+			assert(cues[id] ~= nil and not cues[id].loop, id)
+		end
 	end
+	assert(cue("Orc", "DE", all) == "heroTauntOrcGerman", "locale case")
+	assert(cue("Orc", "fr-fr", all) == "heroTauntOrcEnglish", "everything else is English")
+	assert(cue(nil, "de-de", all) == "heroTauntHumanGerman", "no race yet")
+	assert(cue("Goblin", "de-de", all) == "heroTauntHumanGerman", "unknown race")
+	assert(cue("Elf", "de-de", function()
+		return false
+	end) == "heroTaunt" and cues.heroTaunt ~= nil, "no recordings yet")
 end)
 
 add("weapons clash only against an armed enemy that is swinging", function(s)
