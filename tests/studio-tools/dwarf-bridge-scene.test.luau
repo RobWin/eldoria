@@ -241,7 +241,7 @@ check(
 	report.fallbacks["env-toydwarf-viaduct-span"] == 10
 		and report.fallbacks["env-toydwarf-viaduct-pier"] == 10
 		and report.fallbacks["env-toydwarf-tile-paving"] == 80
-		and report.fallbacks["env-toydwarf-parapet-straight"] == 20
+		and report.fallbacks["env-toydwarf-parapet-straight"] == 18
 		and report.fallbacks["env-toydwarf-lamp-post"] == 14
 		and report.fallbacks["env-toydwarf-brazier"] == 1
 		and report.fallbacks["env-toypeak-gate-slot-a"] == 2
@@ -337,6 +337,76 @@ check(
 	#slots == 2
 		and (slots[1] - Vector3.new(4959, 28.8, -34)).Magnitude < 1e-3
 		and (slots[2] - Vector3.new(5000, 22, -116)).Magnitude < 1e-3
+)
+
+-- shrine opening: landing, six steps, seven equal rises, nothing buried in the floor
+local sceneModel = world.DwarfBridgeScene
+local landing, floor, steps = nil, nil, {}
+for _, d in sceneModel:GetChildren() do
+	if d.Name == "ShrineLanding" then
+		landing = d
+	elseif d.Name == "ShrineFloor" then
+		floor = d
+	elseif d.Name == "ShrineStep" then
+		table.insert(steps, d)
+	end
+end
+table.sort(steps, function(a, b)
+	return a.CFrame.Position.X > b.CFrame.Position.X
+end)
+local function topOf(part: any): number
+	return part.CFrame.Position.Y + part.Size.Y / 2
+end
+local function minX(part: any): number
+	return part.CFrame.Position.X - part.Size.X / 2
+end
+local function maxX(part: any): number
+	return part.CFrame.Position.X + part.Size.X / 2
+end
+local rises, previous = {}, landing and topOf(landing)
+if landing and floor and #steps == 6 then
+	for _, step in steps do
+		table.insert(rises, topOf(step) - previous)
+		previous = topOf(step)
+	end
+	table.insert(rises, topOf(floor) - previous)
+end
+local risesOk = #rises == 7
+for _, r in rises do
+	risesOk = risesOk and math.abs(r - 6.7 / 7) < 0.001
+end
+check(
+	"shrine landing: x -16..-19.5, z -49..-15, top at the deck base top",
+	landing ~= nil
+		and math.abs(minX(landing) - 4980.5) < 1e-6
+		and math.abs(maxX(landing) - 4984) < 1e-6
+		and math.abs(landing.CFrame.Position.Z + 32) < 1e-6
+		and math.abs(landing.Size.Z - 34) < 1e-6
+		and math.abs(topOf(landing) - 22.1) < 1e-4
+)
+check(
+	"shrine: six steps, seven rises of about 0.96 from landing top 22.1 to floor top 28.8",
+	risesOk,
+	table.concat(rises, ",")
+)
+-- the floor starts at scene x -25 (world 4975): the steps stay between it and the landing edge (4980.5), none inside it
+local between = #steps == 6
+for _, step in steps do
+	between = between and minX(step) >= 4975 - 1e-6 and maxX(step) <= 4980.5 + 1e-6
+end
+check(
+	"shrine steps lie between landing and floor, none inside ShrineFloor",
+	between and floor ~= nil and minX(floor) >= 4975 - 1e-6 - 22
+)
+local merlons = {}
+for _, d in sceneModel:GetChildren() do
+	if d.Name == "Merlon" and math.abs(d.CFrame.Position.X - 4983.4) < 1e-2 then
+		merlons[math.floor(d.CFrame.Position.Z + 0.5)] = true
+	end
+end
+check(
+	"left merlon at z -32 is gone, the one at z -48 (deck lamp) stays",
+	merlons[-32] == nil and merlons[-48] == true
 )
 
 -- moving water, fire and smoke only: emitters on invisible carriers, no Part that plays water, foam or flame

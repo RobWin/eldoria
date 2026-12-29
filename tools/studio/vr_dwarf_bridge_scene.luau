@@ -8,8 +8,9 @@
 -- is left out), snow rocks from ServerStorage.VR_ToyDwarfLib, pines and the snow ridges ENV-706..709 with InsertService
 -- (missing: Parts instead). Ridges are cached in ServerStorage.RidgeLib, shared with the gate scene; remove() keeps it.
 -- Fallbacks and errors are listed in the build report.
--- Status: a prototype of this scene was built and photographed in a local scratch place. This file is its port: tested on
--- lune stubs only, not run in Studio, not walk-tested. The ridges have no collision.
+-- Status: 2026-12-29, throwaway scratch place (deleted afterwards): the cc1c49e9 version built with ok=true, no errors or
+-- fallbacks. Not walk-tested; the newest edit (shrine landing, six steps, parapet opening, hero yaw) was not run in Studio.
+-- Also tested on lune stubs. The ridges have no collision.
 -- Water is Terrain water plus particle emitters, fire and smoke are emitters. Terrain lives only in REGION (4 stud grid,
 -- clear of the gate scene at X=3000); remove() clears exactly that box, and only with proof of ownership: the marker
 -- ServerStorage.DwarfBridgeTerrainMarker, set before the first fill. A Workspace.DwarfBridgeScene without the marker is not
@@ -526,6 +527,8 @@ local function deck(root)
 		end
 	end
 	box(root, "DeckBase", 0, DECK - 0.3, -32, 33, 0.8, 164, STONE, Enum.Material.Slate)
+	-- landing in the parapet opening to the shrine steps: x -16..-19.5, z -49..-15, top at DECK + 0.1 like the deck base
+	box(root, "ShrineLanding", -17.75, DECK - 0.3, -32, 3.5, 0.8, 34, STONE, Enum.Material.Slate)
 	local row = 0
 	for z = 46, -110, -8 do
 		for _, x in { -12, -4, 4, 12 } do
@@ -544,10 +547,16 @@ local function deck(root)
 	for _, side in { -1, 1 } do
 		local x = side * 16.6
 		for z = 40, -104, -16 do
-			place("env-toydwarf-parapet-straight", x, DECK, z, math.pi / 2, 1.15, root)
-			box(root, "Merlon", x, DECK + 2.8, z - 8, 3.2, 5.6, 3.2, STONE_L, Enum.Material.Slate)
-			box(root, "MerlonSnow", x, DECK + 5.9, z - 8, 3.5, 0.7, 3.5, SNOW, Enum.Material.Snow)
-			banner(root, side * 14.9, DECK + 0.6, z, -side * math.pi / 2, 3, 6)
+			-- left side: the shrine steps (z -42..-26) open the parapet at z -24 and -40; the landing replaces it
+			if not (side == -1 and (z == -24 or z == -40)) then
+				place("env-toydwarf-parapet-straight", x, DECK, z, math.pi / 2, 1.15, root)
+				banner(root, side * 14.9, DECK + 0.6, z, -side * math.pi / 2, 3, 6)
+			end
+			-- the merlon at z-8 stays except in the opening (z -32); the one at z -48 carries a deck lamp
+			if not (side == -1 and z == -24) then
+				box(root, "Merlon", x, DECK + 2.8, z - 8, 3.2, 5.6, 3.2, STONE_L, Enum.Material.Slate)
+				box(root, "MerlonSnow", x, DECK + 5.9, z - 8, 3.5, 0.7, 3.5, SNOW, Enum.Material.Snow)
+			end
 		end
 		for z = 24, -104, -32 do
 			if place("env-toydwarf-lamp-post", x, DECK + 5.6, z - 8, 0, 0.4, root) then
@@ -577,11 +586,27 @@ local function shrine(root)
 	-- rune shrine with brazier, left of the deck, up a flight of steps
 	local X, Z = -34, -34
 	box(root, "ShrineBase", X, DECK / 2 - 0.5, Z, 30, DECK - 1, 30, STONE_D, Enum.Material.Slate)
-	for i = 0, 6 do
-		local x, y = -18.5 - i * 1.6, DECK + 0.5 + i * 0.9
-		box(root, "ShrineStep", x, y, Z, 1.8, 1, 16, STONE_L, Enum.Material.Concrete)
-	end
+	-- six steps between the landing edge (x -19.5) and the floor edge (x -25) make seven equal rises from the landing top
+	-- (DECK + 0.1) to the floor top (DECK + 6.8); each step is a block from below the landing up to its tread
 	local top = DECK + 6.8
+	local rise = (top - (DECK + 0.1)) / 7
+	local depth = 5.5 / 6
+	for i = 1, 6 do
+		local tread = DECK + 0.1 + i * rise
+		local bottom = DECK - 0.7
+		box(
+			root,
+			"ShrineStep",
+			-19.5 - (i - 0.5) * depth,
+			(tread + bottom) / 2,
+			Z,
+			depth,
+			tread - bottom,
+			16,
+			STONE_L,
+			Enum.Material.Concrete
+		)
+	end
 	box(root, "ShrineFloor", X - 2, top - 3.4, Z, 22, 6.8, 26, STONE, Enum.Material.Concrete)
 	place("env-toypeak-gate-slot-a", X - 7, top, Z, math.pi / 2, 0.55, root)
 	if place("env-toydwarf-brazier", X + 1, top, Z, 0, 1, root) then
@@ -778,7 +803,7 @@ function M.build()
 		farGate(root)
 		crag(root)
 		cliffs(root)
-		dwarf(root, -2, DECK + 0.6, 18, math.pi)
+		dwarf(root, -2, DECK + 0.6, 18, 0)
 	end)
 	for _, d in root:GetDescendants() do
 		if d:IsA("BasePart") then

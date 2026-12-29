@@ -13,8 +13,9 @@
 -- branch and on fix/rock-colour-snow, not in this one. The meshes carry colour and snow themselves.
 -- Every gate rock gets its uploaded collision model at the same place, invisible and solid; when that does not load, an
 -- invisible solid box of the listed size (coarser than the rock). The visual gate rock and the ridges have CanCollide false.
--- Status of ENV-710..715: the v3 visuals were built in a local scratch place; the collision models were never loaded in
--- Roblox; not walk-tested.
+-- Status 2026-12-29 (throwaway scratch place, deleted afterwards): the cc1c49e9 version built with ok=true, no errors or
+-- fallbacks; 17 gate collision MeshParts were present; a blockcast through the tunnel z -60..-130 hit no rock. Not
+-- walk-tested; the newest edit was not run in Studio.
 -- Water, fire and smoke are particle emitters. Other missing pieces fall back to Parts. Fallbacks and errors are listed in
 -- the build report. The bundle 3 modules and the ridges have no collision here. Terrain (snow
 -- ground, river) lives only in REGION (4 stud grid); remove() clears exactly that box, and only with proof of ownership:
