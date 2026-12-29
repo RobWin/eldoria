@@ -287,7 +287,7 @@ function SoundDefs.content(): any
 				{ "rbxassetid://9125652466", "rbxassetid://9125652956", "rbxassetid://9125652133" },
 				3
 			),
-			hero("heroTaunt", 0.6, 25, 0.35, {
+			hero("heroTaunt", 0.6, 60, 1, {
 				"rbxassetid://9116452494",
 				"rbxassetid://9116452672",
 				"rbxassetid://9116452512",
@@ -295,9 +295,16 @@ function SoundDefs.content(): any
 				"rbxassetid://9116452741",
 				"rbxassetid://9116452853",
 			}),
-			-- Spoken taunts, silent until the owner uploaded the recordings (docs/AUDIO.md); a laugh plays instead.
-			hero("heroTauntEnglish", 0.7, 25, 0.35, {}),
-			hero("heroTauntGerman", 0.7, 25, 0.35, {}),
+			-- Spoken taunts, one voice per race. Silent until the owner uploaded the recordings (docs/AUDIO.md); a laugh
+			-- plays instead.
+			hero("heroTauntHumanEnglish", 0.7, 60, 1, {}),
+			hero("heroTauntHumanGerman", 0.7, 60, 1, {}),
+			hero("heroTauntElfEnglish", 0.7, 60, 1, {}),
+			hero("heroTauntElfGerman", 0.7, 60, 1, {}),
+			hero("heroTauntDwarfEnglish", 0.7, 60, 1, {}),
+			hero("heroTauntDwarfGerman", 0.7, 60, 1, {}),
+			hero("heroTauntOrcEnglish", 0.7, 60, 1, {}),
+			hero("heroTauntOrcGerman", 0.7, 60, 1, {}),
 			nature("raven", 1.2, {
 				"rbxassetid://9118065645",
 				"rbxassetid://9118067222",

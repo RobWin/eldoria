@@ -256,31 +256,57 @@ add("bump needs speed, push and ground", function(s)
 	assert(not bumped(16, 10, true, true), "slides along")
 end)
 
-add("taunt follows an own kill after the fight", function(s)
-	local may = s.Director.mayTaunt
-	assert(may(true, 100, 99, 0), "last enemy down")
-	assert(not may(true, 100, 99, 1), "still fighting another one")
-	assert(may(true, 100, 95, 1), "the other one is calm")
-	assert(not may(false, 100, nil, 0), "someone else's kill")
-	assert(not may(true, 100, nil, 0, 80) and may(true, 105, nil, 0, 80), "one gap for all kinds of taunts")
+add("taunt is for a boss always, for a leader or a cleared camp sometimes, for others never", function(s)
+	local chance, sometimes = s.Director.tauntChance, s.Director.TAUNT_SOMETIMES
+	assert(sometimes > 0.3 and sometimes < 0.4, "about every third time")
+	assert(chance("Boss", false) == 1 and chance("Boss", true) == 1, "boss")
+	assert(chance("Elite", false) == sometimes and chance("Elite", true) == sometimes, "leader")
+	assert(chance("Normal", true) == sometimes and chance("Veteran", true) == sometimes, "camp cleared")
+	for _, rank in ipairs({ "Normal", "Veteran", "Unknown" }) do
+		assert(chance(rank, false) == 0, rank)
+	end
+	assert(chance(nil, nil) == 0, "no rank")
+	local cues = s.SD.build(s.DR)
+	assert(cues.heroTaunt.chance == 1 and cues.heroTauntOrcGerman.chance == 1, "the cue does not roll again")
 end)
 
-add("taunt speaks the player's language and laughs without recordings", function(s)
+add(
+	"taunt waits until no enemy attacks, keeps a minute between two and is dropped when it comes too late",
+	function(s)
+		local step = s.Director.tauntStep
+		assert(step(100.5, 100, nil, 0) == "wait", "the enemy falls first")
+		assert(step(101, 100, 99, 0) == "speak", "last enemy down")
+		assert(step(101, 100, 99, 1) == "wait", "still fighting another one")
+		assert(step(104, 100, 99, 1) == "speak", "the other one is calm")
+		assert(
+			step(101, 100, nil, 0, 50) == "wait" and step(110, 100, nil, 0, 50) == "speak",
+			"a minute of pause"
+		)
+		assert(step(121, 100, nil, 0) == "drop", "too late")
+	end
+)
+
+add("taunt has one voice per race, speaks the player's language and laughs without recordings", function(s)
 	local function all(): boolean
 		return true
 	end
 	local cue = s.Director.tauntCue
-	assert(cue("de-de", 0.5, all) == "heroTauntGerman" and cue("DE", 0.5, all) == "heroTauntGerman", "German")
-	assert(cue("en-us", 0.5, all) == "heroTauntEnglish", "English")
-	assert(cue("fr-fr", 0.5, all) == "heroTauntEnglish", "everything else is English")
-	assert(cue("de-de", 0.1, all) == "heroTaunt", "sometimes a laugh")
-	assert(cue("de-de", 0.9, function()
-		return false
-	end) == "heroTaunt", "no recordings yet")
 	local cues = s.SD.build(s.DR)
-	for _, id in ipairs({ "heroTaunt", "heroTauntGerman", "heroTauntEnglish" }) do
-		assert(cues[id] ~= nil and not cues[id].loop, id)
+	for _, race in ipairs({ "Human", "Elf", "Dwarf", "Orc" }) do
+		assert(cue(race, "de-de", all) == "heroTaunt" .. race .. "German", race .. " German")
+		assert(cue(race, "en-us", all) == "heroTaunt" .. race .. "English", race .. " English")
+		for _, language in ipairs({ "German", "English" }) do
+			local id = "heroTaunt" .. race .. language
+			assert(cues[id] ~= nil and not cues[id].loop, id)
+		end
 	end
+	assert(cue("Orc", "DE", all) == "heroTauntOrcGerman", "locale case")
+	assert(cue("Orc", "fr-fr", all) == "heroTauntOrcEnglish", "everything else is English")
+	assert(cue(nil, "de-de", all) == "heroTauntHumanGerman", "no race yet")
+	assert(cue("Goblin", "de-de", all) == "heroTauntHumanGerman", "unknown race")
+	assert(cue("Elf", "de-de", function()
+		return false
+	end) == "heroTaunt" and cues.heroTaunt ~= nil, "no recordings yet")
 end)
 
 add("weapons clash only against an armed enemy that is swinging", function(s)

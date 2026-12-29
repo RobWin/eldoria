@@ -540,7 +540,7 @@ add("the journal uses the same keys and binds on a profile; item operations stay
 	})
 	local bound = journal.bind()
 	expect(bound.ok and bound.created == false, "binds on the stored section")
-	-- Documented gap: Value is derived from Items and the journal does not know Items yet (slice 3).
+	-- No items adapter is injected here, so this journal reads `Value`, which the envelope never stores.
 	local result = journal.applyReceipt({ purchaseKey = "p1", grant = { Gold = 1 } })
 	expect(result == "rejected" and saves == 0, "no item operation yet")
 	expect(deepEqual(profile, before), "profile unchanged")

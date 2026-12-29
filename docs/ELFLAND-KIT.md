@@ -1,6 +1,6 @@
 # Elf realm landscape kit (`env-elfland-*`)
 
-Status 2026-12-28: **Blender only. Not uploaded, not imported, not placed, not walk-tested in Studio; nothing is swapped in Studio.** 55 modules: the 43 of batch 1 plus 12 of batch 2 (gate-arch, hollow-door, moon-ruin-arch, moon-shrine, spirit-totem, fairy-ring, statue-warden, garden-bed, bridge-portal, stair-landing-end, hanger, mound). The renders were reviewed by the implementing agent; owner review is pending.
+Status 2026-12-28: **Uploaded and test-placed 2026-12-29 (see "Studio pack and test city"); nothing is swapped or published.** 55 modules: the 43 of batch 1 plus 12 of batch 2 (gate-arch, hollow-door, moon-ruin-arch, moon-shrine, spirit-totem, fairy-ring, statue-warden, garden-bed, bridge-portal, stair-landing-end, hanger, mound). The renders were reviewed by the implementing agent; owner review is pending.
 
 Chunky blocky toy look (flat bright vertex colours, no texture), the elf counterpart of the human toy nature kit. Elves live only in giant trees: this kit has the trees, the platforms, walkways, stairs, roots, water and glow plants of an elf settlement, and no houses, walls, fences, furniture or normal trees (other teams). Mood: lively sunlit giant-tree forest; no film or book assets or names.
 
@@ -119,7 +119,7 @@ Triangle budgets are unchanged (trunks 836/900, fork 1024/1200, limbs 386 and 37
 
 ## Old models and their replacements
 
-Nothing is uploaded or swapped in Studio; this table only says which new module could replace an old id once the owner approves. Old models are not deleted. The mapping is by what the old model is, one row per old id, and not checked piece by piece against Studio.
+The modules are uploaded (2026-12-29) but nothing is swapped in Studio; this table only says which new module could replace an old id once the owner approves. Old models are not deleted. The mapping is by what the old model is, one row per old id, and not checked piece by piece against Studio.
 
 | Old id | Replacement | Reason / owner |
 | --- | --- | --- |
@@ -206,7 +206,7 @@ Without a folder or file the script prints a warning and skips those pieces; all
 
 ## Tree cities
 
-Status 2026-12-28: **two layouts as data plus Blender previews. Not placed, not imported, not walk-tested in Studio.** They use only the 55 existing modules; elves have no ground houses here. `tools/gen/elfland_city.py` (plain Python, deterministic) writes them for the zones `z_elf_baum1` and `z_elf_baum2` of the [master plan](maps/masterplan/README.md); position, size and reserve are read from `overlay.json`.
+Status 2026-12-28: **two layouts as data plus Blender previews.** City `baum2` was placed once on a test stage on 2026-12-29 and one stair walked (see below); `baum1` is not placed; neither is placed on real terrain or published. They use only the 55 existing modules; elves have no ground houses here. `tools/gen/elfland_city.py` (plain Python, deterministic) writes them for the zones `z_elf_baum1` and `z_elf_baum2` of the [master plan](maps/masterplan/README.md); position, size and reserve are read from `overlay.json`.
 
 | | `elfland_city_baum1.json` | `elfland_city_baum2.json` |
 | --- | --- | --- |
@@ -232,6 +232,22 @@ Previews: `elfland_scene.py --layout FILE --render top,plan,oblique,ground,canop
 
 Weak points: ring platforms open only every 90 degrees, so both cities follow a rectangular grid in plan; junction decks (`deck-16`) between trees hang without a support module; the lanes from the entries to the stairs follow the planned slope and are not checked for steepness; the walk check does not cover the ground between the trees; three trees of city 1 (heart, east, west) are about 242 studs tall, above the 150 to 220 of a normal giant tree, because they carry the top level; and there is no exit marker, the exits belong to the master plan.
 
+## Studio pack and test city
+
+Status 2026-12-29: uploaded as pack 106184607872081 and placed once on a test stage (Y 230, `ground="stage"`, `anchorY=230`) in the Vier Reiche draft v191, because the terrain there spans 87 to 210 studs; one spiral stair walked in Play. Not published. Ids: [roblox-elfland-asset-ids.md](../assets/catalog/roblox-elfland-asset-ids.md). `tools/gen/elfland_pack.py` joins the 55 exported GLBs into one pack without re-encoding them (all 73 meshes at the origin) and writes the numbers for `tools/studio/elfland_place.luau`: city `baum2`, plus one row with the 16 modules that city does not use. Everything goes to `builds/elfland-pack/` (ignored by Git); the format and the axes are described at the top of the script.
+
+```powershell
+py -I tools/gen/elfland_pack.py                # pack, manifest.json, data.txt, chunks/ (--data-only: without the GLBs)
+node --test tests/elfland-pack.test.mjs        # the pack test needs the GLBs, the Studio tool test needs lune; both skip without
+```
+
+Run the snippets `chunks/01` to `11-install` in Studio in that order (or `http.luau`, only where HttpEnabled is already on), then one step per call: `probe`, `prepare(assetId)`, `test`, `place`, `remove`. Calls and options are at the top of the Luau file. The city stands at layout z = 0 on the highest measured ground; every pad gets a solid round plinth down to its lowest ground.
+
+- **Collision** comes from the proxies in the specs. Round hulls are cylinders; the walkable mound is four flat cylinders. Railings have no collision, so a player can walk off every platform and bridge. Ground tiles have none either: feet sink 0.5 stud into them.
+- **Water**: the basins stay dry; terrain water is a separate step (see [Water rule](#water-rule)).
+- **Access**: the plinths of `a1` and `b1` are 16 and 8 studs high in the draft and have no way up, so the stair of `a4` is the only access from the ground. Its plinth is level with the highest ground and can stand above lower ground around it: compare the pad lines of `probe`.
+- `elfland_walkcheck.py` walks on the visible meshes and does not check these collision shapes.
+
 ## Checks
 
 - `elfland_walkcheck.py` casts rays on the walking surfaces of every module and, with `--layout`, of the assembled settlement: gaps, rise per step, ramp slope, deck flatness, headroom, walk-under clearance. All rays use one merged tree in world space. `--self-test` must reject a too high riser, a missing tread, low ceilings and a moved stair whose world matrix is ignored.
@@ -245,7 +261,7 @@ UNVERIFIED in Studio: whether Terrain water fits (voxels are 4 studs, the pool i
 
 ## Pending and decisions
 
-- Pending: upload, Studio import, vertex-colour check in Studio (COLOR_0), placement, walk test, collision parts built in Studio, owner review of renders. Nothing here is uploaded; every upload still needs the owner's yes.
+- Done 2026-12-29: upload (pack), import, one test placement with colliders, one stair walked. Pending: a full walk test, placement on real terrain, water, railing collision, owner review. Every further upload needs the owner's yes.
 - Assigned draft area: Vier Reiche draft, X = -6000, Z = 1500. At placement time the new modules replace the old `env-elfkit-*` pieces (see ELF-KIT.md) in that area.
 - Reuse decision: own bmesh generator with the toy_nature technique (no new dependency). The mountains kit supplies cliffs and waterfalls (this kit has none); `elfland_geo.py` is to be replaced by `toy_common` once the toy nature kit is merged.
 
@@ -259,4 +275,4 @@ UNVERIFIED in Studio: whether Terrain water fits (voxels are 4 studs, the pool i
 - Ring platforms stay open between 30 and 60 degrees. Openings without a bridge or walkway need `platform-railing-gate`, which is an OPEN gate and does not stop a fall.
 - Leaf masses, roots and bark are plain blocks; the design sheet shows rounder leaves and finer ornaments (curved arches, crescent moon).
 - The forest between the giant trees uses only two normal tree models, and both come from another kit. The huts are placeholders.
-- Vertex colours, `_Neon` materials and scale are unverified in Studio.
+- Vertex colours, `_Neon` materials and scale looked right in the one test placement; no systematic check of every module.

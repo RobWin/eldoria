@@ -271,6 +271,9 @@ local function withBow(s: any): any
 		ambience = nothing,
 		wind = nothing,
 		bumped = nothing,
+		tauntChance = function(): number
+			return 0
+		end,
 		HARD_FALL = 1,
 		newSpots = function(): any
 			return function(): any
