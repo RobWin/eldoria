@@ -1,0 +1,31 @@
+{
+  "id": "env-toyorc-hall-in-panel-banner",
+  "summary": "Inside panel of the great hall like hall-in-panel-stone with a long ragged red banner with the pale horned skull hanging from the tie beam.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "banner",
+    "hall",
+    "interior",
+    "modular",
+    "orc",
+    "outer-zone",
+    "panel",
+    "skull",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat paving of the hall, panels stand on its top",
+    "maxSlopeDeg": 2,
+    "goesWith": [
+      "env-toyorc-hall-in-panel-stone",
+      "env-toyorc-hall-in-panel-shields",
+      "env-toyorc-hall-in-corner",
+      "env-toyorc-hall-in-door-frame"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-hall-in-panel-banner.json. Kit rules, composition and review record: docs/TOY-ORC-HALL.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Interior of the great hall, part of the outer orc zone set; replaces no old model."
+}
