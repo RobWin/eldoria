@@ -165,10 +165,7 @@ add("manifest: every face and figure that players wear has a complete pack of th
 		for _, preset in race.presets do
 			for key, face in s.manifest[preset.id].faces do
 				local mesh = assert(preset.mesh[string.gsub(key, "^Skin_", "")], key)
-				-- The dwarf's beard was reshaped after the upload of the figure: its pack waits for the new one.
-				if preset.id ~= "robelior_dwarf_v1" then
-					assert(near(face.size, mesh[2], 2e-4), preset.id .. ": size of " .. key)
-				end
+				assert(near(face.size, mesh[2], 2e-4), preset.id .. ": size of " .. key)
 			end
 		end
 	end

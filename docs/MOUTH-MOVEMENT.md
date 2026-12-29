@@ -1,8 +1,8 @@
 # Mouth movement
 
 The own character moves its mouth while it speaks. Maps to FR-002 and FR-001, building blocks BB-014 (figures) and BB-074 (client
-audio), ADR-0006, ADR-0010, ADR-0012. Presentation only: no remote, no server decision. **Nothing has run in Studio yet, and no mouth
-pack is uploaded, so in the game nothing moves so far.**
+audio), ADR-0006, ADR-0010, ADR-0012. Presentation only: no remote, no server decision. The packs are uploaded (2026-12-29). **The
+movement itself has not run in Studio yet.**
 
 ## Reuse decision
 
@@ -43,12 +43,12 @@ mesh with the manifest; a figure of another version keeps its fixed mouth.
 | `kit_human_m_robelior` | `robelior_mouths_human.glb` | by the offsets and sizes of the kit manifest |
 | `robelior_elf_m_v1` | `robelior_mouthpack_elf.glb` | yes, same size and place |
 | `robelior_orc_v1` | `robelior_mouthpack_orc.glb` | yes, same size and place |
-| `robelior_dwarf_v1` | `robelior_mouthpack_dwarf.glb` | no: needs the figure with the reshaped beard (v2) first |
+| `robelior_dwarf_v1` | `robelior_mouthpack_dwarf.glb` | yes, with the reshaped beard (figure v2) |
 
-## After an upload (owner's yes needed)
+## A new pack or voice (upload needs the owner's yes)
 
 1. Catalog rows in `assets/catalog/roblox-asset-ids.md`, ids into `MouthLibrary.ASSETS`. An id of 0 loads nothing.
-2. Dwarf: upload `robelior_figure_dwarf` v2, then its id in `FigureLibrary.RACES` and its head sizes in `RobeliorRaceFigureManifest`.
+2. A changed head needs a new figure and a new pack together: id in `FigureLibrary.RACES`, sizes in `RobeliorRaceFigureManifest`.
 3. Voices: ids into `MouthTracks.CLIPS`, for example `["rbxassetid://123"] = "elf_de_1"`.
 4. Studio: does `TimePosition` advance every frame, does the mouth sit on the face, is the seam around it invisible?
 

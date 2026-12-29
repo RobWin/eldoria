@@ -50,7 +50,7 @@ local POLL = 0.1
 export type Race = { race: string, template: string, assetId: number, playerOnly: boolean? }
 FigureLibrary.RACES = {
 	{ race = "robelior_orc", template = "OrcRaider", assetId = 88132176182433 },
-	{ race = "robelior_dwarf", template = "DwarfOutlaw", assetId = 82233702386294 },
+	{ race = "robelior_dwarf", template = "DwarfOutlaw", assetId = 72825286555710 },
 	{ race = "robelior_elf_m", template = "ElfRogue", assetId = 93100436695017 },
 	{ race = "elf_f", template = "ElfRogue", assetId = 100093920669602, playerOnly = true },
 	{ race = "bandit_a", template = "Bandit", assetId = 88602491481972 },

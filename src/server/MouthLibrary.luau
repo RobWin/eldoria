@@ -12,12 +12,12 @@
 
 local MouthLibrary = {}
 
--- EldoriaFigure id -> uploaded mouth pack (assets/catalog/roblox-asset-ids.md); 0 = not uploaded yet, nothing is loaded.
+-- EldoriaFigure id -> uploaded mouth pack (assets/catalog/roblox-asset-ids.md); 0 = none, nothing is loaded.
 MouthLibrary.ASSETS = {
-	kit_human_m_robelior = 0,
-	robelior_elf_m_v1 = 0,
-	robelior_dwarf_v1 = 0,
-	robelior_orc_v1 = 0,
+	kit_human_m_robelior = 109627192944807,
+	robelior_elf_m_v1 = 78595629256002,
+	robelior_dwarf_v1 = 117780680219008,
+	robelior_orc_v1 = 99368682887136,
 } :: { [string]: number }
 
 local FOLDER = "CharacterKitLayers" -- of CharacterKitWear; its restore and the next wear remove the mouths with it
