@@ -1,0 +1,35 @@
+{
+  "id": "env-elfland-bridge-wood-arched-32",
+  "summary": "Arched bridge of brown timber, 32 studs long and 10 wide: plank deck, two thick curved parapet humps on each side with gold-capped knots, arch beams below.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "bridge",
+    "arch",
+    "wood",
+    "walkable"
+  ],
+  "ids": [
+    {
+      "type": "Mesh",
+      "id": "92524445816735",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "over a stream or gorge between banks at the same height; joins flagstone paths",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-elfland-path-straight-16",
+      "env-elfland-lantern-post-wood"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-29; owner review pending. Uploaded 2026-12-29 in the elf scene pack Model 95194269317258 (moderation Approved); MeshIds listed here; checked in a local Studio test place. Walked in Play without jumping in that place. Not placed in a game map."
+}

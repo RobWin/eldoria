@@ -1,0 +1,36 @@
+{
+  "id": "env-elfland-path-straight-16",
+  "summary": "Straight flagstone path, 16 long and 12 wide: irregular pale grey slabs on a dark joint bed.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "path",
+    "paving",
+    "flagstone",
+    "ground",
+    "walkable"
+  ],
+  "ids": [
+    {
+      "type": "Mesh",
+      "id": "117784226455996",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "on flat ground; cut the ground out under the piece or lift it about 0.08 studs (ground coplanar with the surface hides the path)",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-elfland-bridge-wood-arched-32",
+      "env-elfland-shrine-stone"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-29; owner review pending. Uploaded 2026-12-29 in the elf scene pack Model 95194269317258 (moderation Approved); MeshIds listed here; checked in a local Studio test place. Not placed in a game map."
+}

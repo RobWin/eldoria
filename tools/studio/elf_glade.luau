@@ -3,6 +3,7 @@
 	a mood study, not game evidence). Composition: a broad flagstone path to a giant elf tree with spiral decks, a stream with
 	waterfalls and a bridge on the left, blossom trees, closed forest all round. Behind the bridge a root arch leads to a
 	second clearing: moon pool, moon shrine, statues, rune stones and a treasure spot. Far snowy mountains stand outside.
+	Shrine station (+Z end of the path): a gorge with water, falls and a wooden bridge, a shrine stone, lantern posts.
 
 	Use it in an own local place, as a ModuleScript (for example ServerStorage.ElfGlade):
 	  local G = require(game.ServerStorage.ElfGlade:Clone())
@@ -12,8 +13,9 @@
 	  return G.remove()         deletes the scene and puts the terrain back that was there before build
 	  return G.unmood()         restores the global settings that mood changed
 	  return G.camera()         puts the edit camera on the hero viewpoint
-	BE CAREFUL IN A REAL MAP: build OVERWRITES all terrain in the box X -220..220, Y -20..100, Z -260..160 around the origin
-	(440 x 120 x 420 studs) and adds a neutral, invisible SpawnLocation on the path. It first copies that box to
+	  return G.camera(nil, "shrine")   the same for the shrine station, looking back towards the glade
+	BE CAREFUL IN A REAL MAP: build OVERWRITES all terrain in the box X -220..220, Y -20..100, Z -260..240 around the origin
+	(440 x 120 x 500 studs) and adds a neutral, invisible SpawnLocation on the path. It first copies that box to
 	ServerStorage.ElfGlade_TerrainBackup; remove pastes the copy back, so every terrain edit made in the box after build is
 	LOST. If a copy from another origin is still there, build stops before it changes anything.
 	build and remove never touch global settings; mood never touches the scene. Needs the Studio login of the asset owner.
@@ -357,6 +359,8 @@ local KIT = {
 
 -- layout --------------------------------------------------------------------------------------------------------------
 local X0, X1, Z0, Z1, Y0, Y1 = -220, 220, -260, 160, -20, 100
+-- Z1 stays the end of the glade (cliffs, forest and their random sequence depend on it); the shrine station lies beyond
+local BOX_Z1 = 240
 local WATER = -1.4
 local PATH = { { 2, 64 }, { -2, 40 }, { 0, 20 }, { 0, 0 }, { 3, -16 }, { 9, -36 } }
 local SIDE_PATH = { { 2, -30 }, { -8, -46 }, { -13, -66 }, { -17, -88 } }
@@ -674,45 +678,63 @@ local function boxCorner(o)
 	return Vector3int16.new((o.X + X0) / 4, (o.Y + Y0) / 4, (o.Z + Z0) / 4)
 end
 
--- A copy from another origin must never be pasted back here, nor be reused for this box.
+local function boxSize()
+	return Vector3.new((X1 - X0) / 4, (Y1 - Y0) / 4, (BOX_Z1 - Z0) / 4)
+end
+
+-- A copy from another origin or of another box must never be pasted back here, nor be reused for this box.
 local function checkBackup(o)
 	local old = ServerStorage:FindFirstChild(BACKUP)
 	local c = boxCorner(o)
-	if old and old:GetAttribute("corner") ~= Vector3.new(c.X, c.Y, c.Z) then
+	if
+		old
+		and (
+			old:GetAttribute("corner") ~= Vector3.new(c.X, c.Y, c.Z)
+			or old:GetAttribute("size") ~= boxSize()
+		)
+	then
 		error(
 			string.format(
-				"%s belongs to corner %s (cells), this build needs %d, %d, %d: run remove first. Nothing was changed.",
+				"%s belongs to corner %s size %s (cells), this build needs %d, %d, %d size %s: run remove first. Nothing was changed.",
 				BACKUP,
 				tostring(old:GetAttribute("corner")),
+				tostring(old:GetAttribute("size")),
 				c.X,
 				c.Y,
-				c.Z
+				c.Z,
+				tostring(boxSize())
 			),
 			0
 		)
 	end
 end
 
-local function terrain()
-	local o, t = ctx.origin, workspace.Terrain
+local function backup()
+	local o = ctx.origin
 	if not ServerStorage:FindFirstChild(BACKUP) then
 		local corner = boxCorner(o)
-		local far = Vector3int16.new((o.X + X1) / 4 - 1, (o.Y + Y1) / 4 - 1, (o.Z + Z1) / 4 - 1)
-		local old = t:CopyRegion(Region3int16.new(corner, far))
+		local far = Vector3int16.new((o.X + X1) / 4 - 1, (o.Y + Y1) / 4 - 1, (o.Z + BOX_Z1) / 4 - 1)
+		local old = workspace.Terrain:CopyRegion(Region3int16.new(corner, far))
 		old.Name = BACKUP
 		old:SetAttribute("corner", Vector3.new(corner.X, corner.Y, corner.Z))
+		old:SetAttribute("size", boxSize())
 		old.Parent = ServerStorage
 	end
+end
+
+-- writes the ground of the rectangle from the height function
+local function paint(xa, xb, za, zb, height)
+	local o, t = ctx.origin, workspace.Terrain
 	local ny = (Y1 - Y0) / 4
-	for bx = X0, X1 - 1, 40 do
-		local width = math.min(40, X1 - bx)
-		local nx, nz = width / 4, (Z1 - Z0) / 4
+	for bx = xa, xb - 1, 40 do
+		local width = math.min(40, xb - bx)
+		local nx, nz = width / 4, (zb - za) / 4
 		local mat, solid, liquid = {}, {}, {}
 		local h, level = {}, {}
 		for i = 0, nx + 1 do
 			h[i], level[i] = {}, {}
 			for k = 0, nz + 1 do
-				h[i][k], level[i][k] = shape(bx + i * 4 - 2, Z0 + k * 4 - 2)
+				h[i][k], level[i][k] = height(bx + i * 4 - 2, za + k * 4 - 2)
 			end
 		end
 		for i = 1, nx do
@@ -742,7 +764,7 @@ local function terrain()
 				mat[i][j], solid[i][j], liquid[i][j] = mj, sj, lj
 			end
 		end
-		local region = Region3.new(o + Vector3.new(bx, Y0, Z0), o + Vector3.new(bx + width, Y1, Z1))
+		local region = Region3.new(o + Vector3.new(bx, Y0, za), o + Vector3.new(bx + width, Y1, zb))
 		t:WriteVoxelChannels(
 			region,
 			4,
@@ -1933,6 +1955,634 @@ local function mountains()
 	end
 end
 
+-- shrine station ------------------------------------------------------------------------------------------------------
+-- The path leaves the glade towards +Z, crosses a gorge on a wooden bridge and ends at a shrine stone. It is seen from
+-- the shrine side looking back (-Z), so the sun is behind the viewer. Built after the glade with its own random
+-- sequence and terrain pass; only what stands inside the station footprint is taken away again.
+local WOODS = { Color3.fromRGB(128, 82, 52), Color3.fromRGB(116, 72, 46), Color3.fromRGB(140, 92, 60) }
+local BEAM, TIMBER = Color3.fromRGB(98, 58, 38), Color3.fromRGB(78, 48, 34)
+local ROCKS = {
+	Color3.fromRGB(112, 108, 118),
+	Color3.fromRGB(96, 93, 106),
+	Color3.fromRGB(128, 122, 130),
+}
+local PALE, BRIGHT, TEAL =
+	Color3.fromRGB(148, 142, 148), Color3.fromRGB(214, 160, 64), Color3.fromRGB(30, 100, 106)
+-- gorge: banks at z 98 and 126, water surface and bed
+local BANK0, BANK1, DEEP, LEVEL = 98, 126, -14, -5.5
+
+-- 1 inside the station, 0 where the glade stays as it was
+local function stationWeight(x, z)
+	local dx, dz = math.max(-54 - x, x - 48, 0), math.max(76 - z, z - 196, 0)
+	local w = 1 - smooth(0, 10, math.sqrt(dx * dx + dz * dz))
+	if z >= 60 and z <= 196 then
+		w = math.max(w, 1 - smooth(11, 18, math.abs(x - 1)))
+	end
+	return w
+end
+
+local function stationShape(x, z)
+	local h0, level0 = shape(x, z)
+	local w = stationWeight(x, z)
+	if w <= 0 then
+		return h0, level0
+	end
+	local h, level = 0, nil
+	if z < BANK0 then
+		if x < -13 then
+			h = if x < -30 then 17 else 14
+			-- two pools above the gorge: the steps of the falls
+			if x > -27 and z > 86 then
+				h, level = 0, 3.4
+			elseif x > -27 and z > 72 then
+				h, level = 7, 10.4
+			end
+		elseif x > 16 then
+			h = if x > 30 then 14 else 7
+		end
+	elseif z > BANK1 then
+		if z < BANK1 + 11 and math.abs(x) > 14 and x > -52 and x < 44 then
+			h, level = DEEP, LEVEL
+		elseif x < -23 then
+			h = if x < -40 then 16 else 9
+		elseif x > 25 then
+			h = if x > 38 then 14 else 7
+		end
+	elseif x > -52 and x < 44 then
+		h, level = DEEP, LEVEL
+	else
+		h = 11
+	end
+	h = h0 + (h - h0) * w
+	return h, if w > 0.6 then level else level0
+end
+
+local function block(name, size, cf, colour, parent, o)
+	o = o or {}
+	return part({
+		Class = o.class,
+		Name = name,
+		Size = size,
+		CFrame = ctx.at * cf,
+		Color = colour,
+		Material = o.material or Enum.Material.SmoothPlastic,
+		CanCollide = o.open ~= true,
+		CastShadow = o.shadow ~= false,
+	}, parent)
+end
+
+-- square beam from a to b
+local function bar(name, a, b, wide, tall, colour, parent, o)
+	local cf = CFrame.lookAt((a + b) / 2, b)
+	return block(name, Vector3.new(wide, tall, (b - a).Magnitude), cf, colour, parent, o)
+end
+
+-- grey blocks in front of a terrain step, with a moss cap
+local function rockRow(x0, z0, x1, z1, bottom, top, parent)
+	local from, to = Vector3.new(x0, 0, z0), Vector3.new(x1, 0, z1)
+	local length = (to - from).Magnitude
+	local ahead = (to - from).Unit
+	local at = 0
+	while at < length - 1 do
+		local wide = math.min(r(4.5, 8), length - at)
+		local p = from + ahead * (at + wide / 2)
+		local yaw = math.atan2(-ahead.Z, ahead.X)
+		local crest = top + r(-0.5, 0.9)
+		local split = bottom + (crest - bottom) * r(0.45, 0.65)
+		for _, step in { { bottom, split, 5.6 }, { split, crest, 4.4 } } do
+			block(
+				"Rock",
+				Vector3.new(wide + 0.3, step[2] - step[1], step[3] + r(-0.6, 0.8)),
+				CFrame.new(p.X + r(-0.5, 0.5), (step[1] + step[2]) / 2, p.Z + r(-0.5, 0.5))
+					* CFrame.Angles(r(-0.06, 0.06), yaw + r(-0.14, 0.14), r(-0.06, 0.06)),
+				pick(ROCKS),
+				parent
+			)
+		end
+		if top > 0.6 and rng:NextNumber() < 0.9 then
+			block(
+				"Moss",
+				Vector3.new(wide * r(0.6, 0.95), 0.7, r(3, 4.6)),
+				CFrame.new(p.X, crest + 0.15, p.Z) * CFrame.Angles(0, yaw + r(-0.2, 0.2), 0),
+				Color3.fromRGB(104, 158, 62),
+				parent,
+				{ material = Enum.Material.Grass }
+			)
+			if rng:NextNumber() < 0.3 then
+				toy("bush-a", p.X, p.Z, r(0.7, 1.1), r(0, 360), parent, { y = crest + 0.3 })
+			end
+		end
+		at += wide
+	end
+end
+
+local function boulder(x, y, z, size, parent)
+	block(
+		"Rock",
+		size,
+		CFrame.new(x, y + size.Y * 0.36, z) * CFrame.Angles(r(-0.16, 0.16), r(0, 6), r(-0.16, 0.16)),
+		pick(ROCKS),
+		parent
+	)
+end
+
+-- deck height of the bridge, t 0 at the glade bank and 1 at the shrine bank
+local BRIDGE0, BRIDGE1 = 93, 131
+local function deck(t)
+	return 0.45 + 4.6 * (1 - (2 * t - 1) ^ 2)
+end
+
+local function woodBridge(f)
+	local n = 20
+	local function point(x, t, lift)
+		return Vector3.new(x, deck(t) + lift, BRIDGE0 + (BRIDGE1 - BRIDGE0) * t)
+	end
+	for k = 1, n do
+		local a, b = point(0, (k - 1) / n, -0.5), point(0, k / n, -0.5)
+		bar("Plank", a, b + (b - a).Unit * 0.12, 16, 1, WOODS[k % 3 + 1], f)
+	end
+	for _, side in { -1, 1 } do
+		local x = side * 8.7
+		-- two humps of thick curved timber on each side, closed below so that nobody slips through
+		for _, hump in { { 0.02, 0.5 }, { 0.5, 0.98 } } do
+			local steps = 8
+			local function top(k)
+				local t = hump[1] + (hump[2] - hump[1]) * k / steps
+				return point(x, t, 1.1 + 2.3 * math.sin(math.pi * k / steps) ^ 0.7)
+			end
+			for k = 1, steps do
+				local a, b = top(k - 1), top(k)
+				bar("Parapet", a, b + (b - a).Unit * 0.45, 2, 1.5, BEAM, f)
+				local t = hump[1] + (hump[2] - hump[1]) * (k - 0.5) / steps
+				local high = (a.Y + b.Y) / 2 - deck(t)
+				block(
+					"ParapetBoard",
+					Vector3.new(1, high + 0.6, (b - a).Magnitude),
+					CFrame.new(x, deck(t) + high / 2 - 0.4, (a.Z + b.Z) / 2),
+					if k % 2 == 0 then TIMBER else Color3.fromRGB(88, 54, 36),
+					f
+				)
+			end
+			for _, k in { 0, steps } do
+				local base = top(k)
+				block("ParapetKnot", Vector3.new(2.4, 2.1, 1.6), CFrame.new(x, base.Y - 0.2, base.Z), BEAM, f)
+			end
+		end
+		-- the arch under the deck
+		for k = 1, n do
+			local function under(j)
+				local t = j / n
+				return Vector3.new(side * 7.8, deck(t) * 1.25 - 1.7, BRIDGE0 + (BRIDGE1 - BRIDGE0) * t)
+			end
+			bar("Arch", under(k - 1), under(k), 1.6, 1.8, TIMBER, f)
+		end
+	end
+	-- stone abutments under both ends
+	for _, z in { BANK0 - 1.6, BANK1 + 1.6 } do
+		block("Abutment", Vector3.new(20, 12, 4.4), CFrame.new(0, -6.1, z), ROCKS[1], f)
+	end
+end
+
+local function lantern(x, y, z, parent)
+	bar(
+		"Chain",
+		Vector3.new(x, y + 1.9, z),
+		Vector3.new(x, y + 1, z),
+		0.18,
+		0.18,
+		TIMBER,
+		parent,
+		{ open = true }
+	)
+	local open = { open = true }
+	for k, s in { { 2.1, 1.25 }, { 1.4, 1.6 } } do
+		block(
+			"LanternRoof",
+			Vector3.new(s[1], 0.3, s[1]),
+			CFrame.new(x, s[2] - 0.45 + y, z),
+			BEAM,
+			parent,
+			open
+		)
+		if k == 1 then
+			block("LanternBase", Vector3.new(1.8, 0.3, 1.8), CFrame.new(x, y - 1.15, z), BEAM, parent, open)
+		end
+	end
+	for _, dx in { -0.72, 0.72 } do
+		for _, dz in { -0.72, 0.72 } do
+			block(
+				"LanternFrame",
+				Vector3.new(0.22, 1.8, 0.22),
+				CFrame.new(x + dx, y - 0.2, z + dz),
+				BEAM,
+				parent,
+				open
+			)
+		end
+	end
+	local glass =
+		block("Lantern_Neon", Vector3.new(1.3, 1.6, 1.3), CFrame.new(x, y - 0.2, z), BRIGHT, parent, open)
+	glass.CanQuery = false
+	lanternLight({ glass }, 18)
+end
+
+-- wooden post on a stone foot, the lantern hangs towards the path
+local function lanternPost(x, z, parent)
+	local towards = if x > 0 then -1 else 1
+	block("PostFoot", Vector3.new(3, 3.4, 3), CFrame.new(x, 1.7, z), PALE, parent)
+	block("PostFootCap", Vector3.new(3.5, 0.6, 3.5), CFrame.new(x, 3.5, z), PALE, parent)
+	block("PostBand", Vector3.new(2.1, 0.9, 2.1), CFrame.new(x, 4.2, z), BRIGHT, parent)
+	block("Post", Vector3.new(1.4, 8, 1.4), CFrame.new(x, 8.5, z), BEAM, parent)
+	block("PostBand", Vector3.new(1.8, 0.5, 1.8), CFrame.new(x, 12.4, z), BRIGHT, parent)
+	block(
+		"PostTip",
+		Vector3.new(0.8, 0.8, 0.8),
+		CFrame.new(x, 13.1, z) * CFrame.Angles(0, math.pi / 4, 0),
+		BRIGHT,
+		parent
+	)
+	bar("Arm", Vector3.new(x, 11.4, z), Vector3.new(x + towards * 3.9, 11.4, z), 0.7, 0.7, BEAM, parent)
+	bar("Brace", Vector3.new(x, 8.8, z), Vector3.new(x + towards * 2.3, 11.3, z), 0.5, 0.5, TIMBER, parent)
+	lantern(x + towards * 3.3, 9.2, z, parent)
+end
+
+local function fence(x, z0, z1, parent)
+	local n = math.max(1, math.floor((z1 - z0) / 7 + 0.5))
+	for k = 1, n do
+		local z = z0 + (z1 - z0) * k / n
+		block("FencePost", Vector3.new(1.3, 4.6, 1.3), CFrame.new(x, 2.3, z), BEAM, parent)
+		block("FenceCap", Vector3.new(1.7, 0.7, 1.7), CFrame.new(x, 4.9, z), BRIGHT, parent)
+	end
+	for _, y in { 1.7, 3.5 } do
+		bar("Rail", Vector3.new(x, y, z0), Vector3.new(x, y, z1), 0.6, 0.85, WOODS[2], parent)
+	end
+end
+
+-- shrine stone: pale pointed slab, gold leaf emblem over a blue gem, two side stones with teal banners
+local function shrineStone(x, z, yaw, parent)
+	local frame = CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(yaw), 0)
+	local k0 = 0.86
+	local function box(name, size, at, colour, o)
+		return block(name, size * k0, frame * CFrame.new(at.Position * k0) * at.Rotation, colour, parent, o)
+	end
+	local function line(a, b, thick)
+		bar(
+			"ShrineGold",
+			frame:PointToWorldSpace(a * k0),
+			frame:PointToWorldSpace(b * k0),
+			thick * k0,
+			thick * k0,
+			BRIGHT,
+			parent,
+			{ open = true }
+		)
+	end
+	box("ShrineStep", Vector3.new(13.6, 1.2, 5.4), CFrame.new(0, 0.6, 0.4), PALE)
+	box("ShrineSlab", Vector3.new(7.6, 7, 2.2), CFrame.new(0, 4.7, -0.3), PALE)
+	-- gable of two wedges, rising towards the middle
+	for _, side in { -1, 1 } do
+		box(
+			"ShrineGable",
+			Vector3.new(2.2, 3.8, 3.8),
+			CFrame.new(side * 1.9, 10.1, -0.3) * CFrame.Angles(0, -side * math.pi / 2, 0),
+			PALE,
+			{ class = "WedgePart" }
+		)
+	end
+	local outline = {
+		Vector3.new(-3.5, 4.4, 0.95),
+		Vector3.new(-3.5, 8.3, 0.95),
+		Vector3.new(0, 11.8, 0.95),
+		Vector3.new(3.5, 8.3, 0.95),
+		Vector3.new(3.5, 4.4, 0.95),
+		Vector3.new(0, 1.6, 0.95),
+		Vector3.new(-3.5, 4.4, 0.95),
+	}
+	for k = 1, #outline - 1 do
+		line(outline[k], outline[k + 1], 0.55)
+	end
+	local heart = Vector3.new(0, 4.6, 0.95)
+	for k = 1, 16 do
+		local a, b = math.pi * 2 * k / 16, math.pi * 2 * (k + 1) / 16
+		line(
+			heart + Vector3.new(math.cos(a), math.sin(a), 0) * 1.6,
+			heart + Vector3.new(math.cos(b), math.sin(b), 0) * 1.6,
+			0.42
+		)
+	end
+	local gem = box("ShrineGem", Vector3.one * 2.8, CFrame.new(0, 4.6, 0.45), Color3.fromRGB(70, 150, 236), {
+		material = Enum.Material.Glass,
+		open = true,
+	})
+	gem.Shape = Enum.PartType.Ball
+	gem.Transparency = 0.15
+	local core =
+		box("ShrineGemCore", Vector3.one * 1.3, CFrame.new(0, 4.6, 0.55), Color3.fromRGB(150, 208, 255), {
+			material = Enum.Material.Neon,
+			open = true,
+			shadow = false,
+		})
+	core.Shape = Enum.PartType.Ball
+	make(
+		"PointLight",
+		{ Color = Color3.fromRGB(110, 180, 255), Brightness = 0.6, Range = 10, Shadows = false },
+		core
+	)
+	-- emblem: three leaves on a stem
+	line(Vector3.new(0, 6.3, 0.95), Vector3.new(0, 7.6, 0.95), 0.36)
+	for _, leaf in { { 0, 8.9, 0, 3 }, { -1.3, 7.9, 40, 2.4 }, { 1.3, 7.9, -40, 2.4 } } do
+		local p = box(
+			"ShrineLeaf",
+			Vector3.new(leaf[4] * 0.42, leaf[4], 0.5),
+			CFrame.new(leaf[1], leaf[2], 0.85) * CFrame.Angles(0, 0, math.rad(leaf[3])),
+			BRIGHT,
+			{ open = true }
+		)
+		make("SpecialMesh", { MeshType = Enum.MeshType.Sphere }, p)
+	end
+	for _, side in { -1, 1 } do
+		local px = side * 5.1
+		box("ShrinePillar", Vector3.new(2.8, 5, 3), CFrame.new(px, 3.7, 0), PALE)
+		box("ShrinePillarCap", Vector3.new(3.4, 0.7, 3.6), CFrame.new(px, 6.55, 0), PALE)
+		box("ShrinePillarTop", Vector3.new(2, 1, 2.2), CFrame.new(px, 7.4, 0), PALE)
+		box("ShrineTrim", Vector3.new(3, 0.3, 3.2), CFrame.new(px, 6.05, 0), BRIGHT, { open = true })
+		box("BannerRim", Vector3.new(2, 3, 0.2), CFrame.new(px, 4.3, 1.55), BRIGHT, { open = true })
+		box("Banner", Vector3.new(1.5, 2.8, 0.2), CFrame.new(px, 4.4, 1.64), TEAL, { open = true })
+		local turned = CFrame.Angles(0, 0, math.pi / 4)
+		box(
+			"BannerRim",
+			Vector3.new(1.4, 1.4, 0.19),
+			CFrame.new(px, 2.8, 1.55) * turned,
+			BRIGHT,
+			{ open = true }
+		)
+		box(
+			"Banner",
+			Vector3.new(1.05, 1.05, 0.19),
+			CFrame.new(px, 2.9, 1.64) * turned,
+			TEAL,
+			{ open = true }
+		)
+	end
+end
+
+-- stone steps from below the water up to the shrine bank: the way out for a swimmer
+local function gorgeStairs(f)
+	for k = 0, 9 do
+		local top = 0.4 - k * 1
+		block(
+			"GorgeStep",
+			Vector3.new(2.4, top - DEEP, 6),
+			CFrame.new(11 + k * 2.2, (top + DEEP) / 2, BANK1 + 3.4),
+			if k % 2 == 0 then PALE else Color3.fromRGB(166, 160, 168),
+			f
+		)
+	end
+end
+
+local function shrineFalls(f)
+	for _, spec in
+		{
+			{ -20, 86.5, 10.4, -20, 90, 3.4, 8 },
+			{ -19.5, 98, 3.4, -19.5, 102, LEVEL, 9 },
+			{ -40, 98, 16, -40, 101, LEVEL, 6 },
+		}
+	do
+		fall(spec, f)
+	end
+	-- stone lips that hold the pools
+	for _, lip in { { -20, 3.4, 98.4 }, { -20, 10.4, 86.6 } } do
+		block("FallLip", Vector3.new(14, 2.6, 2), CFrame.new(lip[1], lip[2] - 1.6, lip[3] - 0.6), ROCKS[2], f)
+	end
+end
+
+local function shrinePlanting(f)
+	local crown = { balls = 13, patches = 18, size = 0.2, flowers = 6, flower = 1.7 }
+	-- x, z, scale
+	for _, t in { { -32, 134, 1.15 }, { 31, 139, 0.85 }, { 24, 84, 0.85 }, { -36, 78, 0.9 } } do
+		blossomTree(t[1], t[2], t[3], crown, f)
+		for _, p in f:GetChildren() do
+			if p.Name == "elfland_tree_fork_top" then
+				p.Color = Color3.fromRGB(176, 128, 108)
+			end
+		end
+	end
+	for _, b in { { 5, 184, 1.2 }, { -12, 182, 1 }, { 17, 156, 1 }, { -24, 158, 1.1 }, { 30, 142, 0.8 } } do
+		blossomBush(b[1], b[2], b[3], f)
+	end
+	-- flowers and petals beside the path
+	for _, s in
+		{
+			{ -11.5, 156 },
+			{ -13, 154.5 },
+			{ -11, 144 },
+			{ 11.5, 157 },
+			{ 13, 155 },
+			{ 12, 160 },
+			{ -12, 160 },
+			{ 14, 150 },
+			{ 14.5, 143 },
+			{ 13.8, 152 },
+			{ -12.5, 150 },
+			{ -22, 141 },
+			{ 15, 141 },
+		}
+	do
+		toy("flower-pink-a", s[1], s[2], r(1.5, 2.1), r(0, 360), f)
+		toy("grass-tuft-a", s[1] + r(-1.5, 1.5), s[2] + r(-1.5, 1.5), r(1.4, 2), r(0, 360), f)
+	end
+	for _ = 1, 34 do
+		local x, z = r(-13, -5), r(138, 160)
+		block(
+			"Petal",
+			Vector3.new(r(0.4, 0.8), 0.08, r(0.3, 0.55)),
+			CFrame.new(x, 0.55, z) * CFrame.Angles(0, r(0, 6), 0),
+			pick({ Color3.fromRGB(246, 160, 204), Color3.fromRGB(252, 190, 220) }),
+			f,
+			{ open = true, shadow = false }
+		)
+	end
+	-- meadow
+	for _ = 1, 500 do
+		local x, z = r(-50, 46), r(68, 194)
+		local h, level = stationShape(x, z)
+		local free = math.abs(x) > (if z > BANK1 then 12.5 else 10)
+			and (z < BANK0 - 3 or z > BANK1 + 13 or (z > BANK1 + 1 and math.abs(x) < 13.5))
+			and not (x > -28 and x < -12 and z < BANK0 and z > 70)
+			and (x < -26 or x > -8 or z < 142 or z > 155)
+		if free and not level and h > -1 then
+			local dice = rng:NextNumber()
+			local name = if dice < 0.5
+				then "grass-tuft-a"
+				elseif dice < 0.6 then "flower-pink-a"
+				elseif dice < 0.68 then "flower-white-a"
+				elseif dice < 0.77 then "fern-b"
+				elseif dice < 0.86 then "clover-a"
+				elseif dice < 0.93 then "bush-a"
+				else "moss-patch-a"
+			toy(name, x, z, r(0.8, 1.5) * (if name == "fern-b" then 0.6 else 1), r(0, 360), f)
+		end
+	end
+	-- spruces on the terraces and the forest that closes the new ground behind the shrine
+	for _, s in
+		{
+			{ -46, 150 },
+			{ -44, 170 },
+			{ -31, 172 },
+			{ 44, 134 },
+			{ 46, 164 },
+			{ 34, 176 },
+			{ 36, 78 },
+			{ 42, 90 },
+			{ -46, 90 },
+			{ -20, 189 },
+			{ -8, 192 },
+			{ 7, 188 },
+			{ 19, 192 },
+			{ -40, 70 },
+			{ 26, 68 },
+		}
+	do
+		toy("spruce-a", s[1], s[2], r(0.9, 1.3), r(0, 360), f, { sink = 0.6, trunk = 1.4 })
+	end
+	for gx = -150, 150, 15 do
+		for gz = 164, BOX_Z1 - 12, 14 do
+			local x, z = gx + r(-4, 4), gz + r(-4, 4)
+			if stationWeight(x, z) < 0.3 then
+				toy(pick({ "spruce-a", "spruce-b", "oak-b", "birch-a" }), x, z, r(1.1, 1.6), r(0, 360), f, {
+					sink = 0.8,
+					trunk = 1.4,
+					shadow = math.abs(x) < 70,
+				})
+			end
+		end
+	end
+end
+
+-- Returns the number of instances of the station and of old parts taken out of its footprint.
+local function shrineStation()
+	rng = Random.new(20261230)
+	paint(-80, 80, 56, Z1, stationShape)
+	paint(X0, X1, Z1, BOX_Z1, stationShape)
+
+	local cleared = 0
+	local model = ctx.model
+	for _, name in { "Colliders", "Cliffs", "Forest", "Plants", "Hero" } do
+		for _, p in model:FindFirstChild(name):GetDescendants() do
+			if p:IsA("BasePart") then
+				local at = p.Position - ctx.origin
+				if
+					math.max(
+						stationWeight(at.X, at.Z),
+						stationWeight(at.X - 5, at.Z),
+						stationWeight(at.X + 5, at.Z)
+					) > 0.05
+				then
+					p:Destroy()
+					cleared += 1
+				end
+			end
+		end
+	end
+
+	local f = folder("ShrineStation")
+	local function sub(name)
+		return make("Folder", { Name = name }, f)
+	end
+	local old = ctx.colliders
+	ctx.colliders = sub("Colliders")
+
+	local paths = sub("Flagstones")
+	flagstones({ { 2, 64 }, { 0, 80 }, { 0, BRIDGE0 + 0.5 } }, 15, paths)
+	flagstones({ { 0, BRIDGE1 - 0.5 }, { 0, 150 }, { 0, 168 }, { 0, 180 } }, 21, paths)
+	for _, p in paths:GetChildren() do
+		if p.Name == "Flagstone" then
+			p.Color = p.Color:Lerp(Color3.fromRGB(190, 180, 172), 0.45)
+		end
+	end
+	woodBridge(sub("Bridge"))
+	gorgeStairs(sub("GorgeStairs"))
+
+	local rocks = sub("Rocks")
+	-- shrine bank, glade bank, both ends of the gorge
+	rockRow(-14, BANK1 + 0.8, -9.5, BANK1 + 0.8, DEEP, -0.6, rocks)
+	for _, x in { -13.6, 13.6 } do
+		rockRow(x, BANK1 + 1, x, BANK1 + 11, DEEP, -0.6, rocks)
+	end
+	rockRow(-23, BANK1 + 11.6, -14, BANK1 + 11.6, DEEP, -0.4, rocks)
+	rockRow(14, BANK1 + 11.6, 25, BANK1 + 11.6, DEEP, -0.4, rocks)
+	rockRow(25, BANK1 + 11.6, 44, BANK1 + 11.6, DEEP, 7.4, rocks)
+	rockRow(-52, BANK1 + 11.6, -23, BANK1 + 11.6, DEEP, 9, rocks)
+	rockRow(-52, BANK0 - 0.6, -27, BANK0 - 0.6, DEEP, 15, rocks)
+	rockRow(-27, BANK0 - 1, -8.5, BANK0 - 1, DEEP, 0.4, rocks)
+	rockRow(8.5, BANK0 - 0.6, 17, BANK0 - 0.6, DEEP, -0.4, rocks)
+	rockRow(17, BANK0 - 0.6, 31, BANK0 - 0.6, DEEP, 7, rocks)
+	rockRow(31, BANK0 - 0.6, 44, BANK0 - 0.6, DEEP, 13, rocks)
+	rockRow(-52, BANK0, -52, BANK1 + 11, DEEP, 11, rocks)
+	rockRow(44, BANK0, 44, BANK1 + 11, DEEP, 11, rocks)
+	-- terraces
+	rockRow(-23.5, 139, -23.5, 180, -1, 9, rocks)
+	rockRow(-40, 140, -40, 180, 8, 16, rocks)
+	rockRow(25.5, 139, 25.5, 186, -1, 7, rocks)
+	rockRow(38.5, 140, 38.5, 186, 6, 14, rocks)
+	rockRow(-12.6, 74, -12.6, 95, -1, 13.6, rocks)
+	rockRow(-28, 74, -28, 95, 2, 15.5, rocks)
+	rockRow(-27, 72, -13, 72, 6, 14, rocks)
+	rockRow(16.5, 68, 16.5, 95, -1, 7, rocks)
+	rockRow(31, 74, 31, 95, 6, 14, rocks)
+	-- the hill that ends the station behind the shrine
+	rockRow(-44, 197, 44, 197, -1, 11, rocks)
+	rockRow(-44, 202, 44, 202, 9, 22, rocks)
+	-- loose blocks: in the water and beside the path
+	for _, s in
+		{
+			{ 15, 103 },
+			{ 22, 108 },
+			{ -13, 104 },
+			{ -30, 110 },
+			{ 12, 100 },
+			{ -34, 120 },
+			{ -18, 132 },
+		}
+	do
+		boulder(s[1], LEVEL - 1.8, s[2], Vector3.new(r(3, 6), r(2.4, 4), r(3, 5)), rocks)
+	end
+	for _, s in
+		{
+			{ -15.5, 160, 5, 3.6 },
+			{ -20, 155, 6, 4.6 },
+			{ 16, 161, 6, 4 },
+			{ 19, 150, 4.5, 3 },
+			{ -21, 150, 5, 4 },
+			{ 16.5, 146, 4.6, 3 },
+			{ -14.6, 152.5, 4.4, 2.8 },
+		}
+	do
+		boulder(s[1], 0, s[2], Vector3.new(s[3], s[4], s[3] * 0.85), rocks)
+	end
+
+	shrineFalls(sub("Water"))
+	shrineStone(-15.6, 142, 22, sub("Shrine"))
+	local posts = sub("Posts")
+	for _, x in { -12.4, 12.4 } do
+		lanternPost(x, 135, posts)
+		lanternPost(x * 0.84, 89, posts)
+	end
+	-- no rail between the bridge and the right post: the stairs out of the gorge arrive there
+	fence(-12.4, 127.5, 134, posts)
+	fence(12.4, 135, 151, posts)
+	shrinePlanting(sub("Planting"))
+	petals(-20, 26, 138, Vector3.new(34, 4, 40), 7, f)
+
+	ctx.colliders = old
+	return #f:GetDescendants() + 1, cleared
+end
+
+-- true where the station changed the ground or took old parts away (for comparisons with a build without it)
+function M.inStation(x, z)
+	return math.max(stationWeight(x, z), stationWeight(x - 5, z), stationWeight(x + 5, z)) > 0.05
+end
+
 function M.build(origin)
 	origin = origin or Vector3.zero
 	assert(
@@ -1948,7 +2598,8 @@ function M.build(origin)
 	ctx.colliders = folder("Colliders")
 	GROUND.FilterDescendantsInstances = { workspace.Terrain }
 	model.Parent = workspace
-	terrain()
+	backup()
+	paint(X0, X1, Z0, Z1, shape)
 
 	local back = { x = -78, z = -196, y = 34, facing = 285, foot = 285 }
 	local right = { x = 104, z = -150, y = 0, facing = 215, foot = 215 }
@@ -2086,12 +2737,15 @@ function M.build(origin)
 		Duration = 0,
 		Enabled = true,
 	}, model)
+	local station, cleared = shrineStation()
 	return string.format(
-		"built: %d cliff rocks, %d forest trees, %d plants, %d instances",
+		"built: %d cliff rocks, %d forest trees, %d plants, %d instances (shrine station %d, %d old parts cleared)",
 		rocks,
 		trees,
 		plants,
-		#model:GetDescendants()
+		#model:GetDescendants(),
+		station,
+		cleared
 	)
 end
 
@@ -2247,11 +2901,15 @@ function M.unmood()
 	return "mood undone"
 end
 
-function M.camera(origin)
+function M.camera(origin, view)
 	local cam = workspace.CurrentCamera
 	origin = origin or Vector3.zero
 	cam.FieldOfView = 70
-	cam.CFrame = CFrame.lookAt(origin + Vector3.new(-1, 10.5, 13), origin + Vector3.new(3, 12.5, -40))
+	local from, to = Vector3.new(-1, 10.5, 13), Vector3.new(3, 12.5, -40)
+	if view == "shrine" then
+		from, to = Vector3.new(0.5, 13.5, 162), Vector3.new(-0.5, 3, 124)
+	end
+	cam.CFrame = CFrame.lookAt(origin + from, origin + to)
 	return "camera set"
 end
 

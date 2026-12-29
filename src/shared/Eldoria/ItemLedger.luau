@@ -15,7 +15,8 @@
 	  x, y, rotated   all three or none, never on an equipped entry
 	  secured     independent of the location. Set by grant, copied by split, changed by no operation.
 	  attributes  only on a single unit (quantity 1): bounded plain data, for example
-	              { rarity, durability, maxDurability, rev, enchant = { ... } }. Never empty.
+	              { rarity, durability, maxDurability, rev, enchant = { ... } }. Never empty. Set by grant,
+	              replaced as a whole by set-attributes, changed by no other operation.
 	Unknown fields are refused, not dropped.
 
 	Counts are always derived from the entries of ALL locations and are never stored. `revision` and
@@ -36,6 +37,9 @@
 	    { op = "unequip", instanceId, location, x?, y?, rotated? }
 	    { op = "split", instanceId, newInstanceId, quantity, location, x?, y?, rotated? }
 	    { op = "merge", instanceId, intoInstanceId }          as much as fits, the rest stays
+	    { op = "set-attributes", instanceId, attributes }     all attributes of one unit, wherever it is. It cannot
+	                                                          remove them, and it knows no expected revision:
+	                                                          LedgerStore refuses a stale plan
 	  Positions, slots and stack sizes are judged on the END state of the batch, so two entries can swap.
 	  A new id must differ from every id in the record and from every id used earlier in the batch. An id
 	  that was consumed in an older batch is unknown here: callers must never generate one twice.
@@ -123,6 +127,7 @@ local OP_KEYS: { [string]: { [string]: boolean } } = {
 	unequip = keys("instanceId", "location", "x", "y", "rotated"),
 	split = keys("instanceId", "newInstanceId", "quantity", "location", "x", "y", "rotated"),
 	merge = keys("instanceId", "intoInstanceId"),
+	["set-attributes"] = keys("instanceId", "attributes"),
 }
 
 -- Internal refusal: carried by error() inside `guarded`, never seen by a caller.
@@ -471,7 +476,7 @@ end
 
 -- `state`: byId (working entries), used (every id seen), order (ids, new ones last; an id that went to the end is
 -- in it twice), last (id -> the index in order that counts), changed (ids whose
--- stack rule must hold at the end), touched (locations that received something).
+-- entry rule must hold at the end), touched (locations that received something).
 local function find(state: any, id: any): any
 	if not isId(id) then
 		refuse("bad-id")
@@ -596,6 +601,17 @@ local HANDLERS: { [string]: (any, any, any) -> () } = {
 			state.byId[from.instanceId] = nil
 		end
 	end,
+	["set-attributes"] = function(state, op)
+		local entry = find(state, op.instanceId)
+		if entry.quantity ~= 1 then
+			refuse("bad-quantity")
+		end
+		if not attributesValid(op.attributes) then
+			refuse("bad-attributes")
+		end
+		entry.attributes = copyAttributes(op.attributes)
+		state.changed[entry.instanceId] = true
+	end,
 }
 
 -- API ---------------------------------------------------------------------------------------------
@@ -714,12 +730,16 @@ end
 	                  position. maxEntries only stops growth: a stash that is already overfull stays legal.
 	                  Without requirePlaced or maxEntries, entries without a position have no limit.
 	  itemRules?      ItemRules; without it, attributes with a rarity, durability or enchantment are refused
+	  attributeRules? { [itemId] = rule }, rule(attributes) -> true | false, code. An extra rule for the attributes
+	                  of single items (the weapon and shield rows, WeaponInstances api.attributeRules). It is asked only
+	                  when an entry has attributes; an item without a rule keeps the general checks
 	  equipContext?() the ctx of planEquip, for example { heldWeaponId }
 	Asserts on wrong deps: they are fixed when the game starts. ]]
 function ItemLedger.makeRules(deps: any): any
 	assert(type(deps) == "table", "deps required")
 	local grids, equipment, defs = deps.gridInventory, deps.equipmentCore, deps.defs
 	local containers, itemRules, equipContext = deps.containers, deps.itemRules, deps.equipContext
+	local attributeRules = deps.attributeRules
 	assert(type(grids) == "table" and type(grids.place) == "function", "deps.gridInventory required")
 	assert(
 		type(equipment) == "table" and type(equipment.planEquip) == "function",
@@ -729,6 +749,10 @@ function ItemLedger.makeRules(deps: any): any
 	assert(type(containers) == "table", "deps.containers required")
 	assert(itemRules == nil or type(itemRules.validate) == "function", "deps.itemRules must have validate")
 	assert(equipContext == nil or type(equipContext) == "function", "deps.equipContext must be a function")
+	assert(attributeRules == nil or type(attributeRules) == "table", "deps.attributeRules must be a table")
+	for _, rule in pairs(attributeRules or {}) do
+		assert(type(rule) == "function", "deps.attributeRules must hold functions")
+	end
 	local ctx = { defs = defs }
 
 	-- GridInventory compares every field it does not know when it merges, so it must never see the
@@ -782,6 +806,10 @@ function ItemLedger.makeRules(deps: any): any
 			if itemRules == nil or not itemRules.validate(condition) then
 				return false, "bad-condition"
 			end
+		end
+		local rule = if attributeRules ~= nil then attributeRules[entry.itemId] else nil
+		if rule ~= nil then
+			return rule(attributes)
 		end
 		return true
 	end

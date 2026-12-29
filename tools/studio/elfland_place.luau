@@ -479,6 +479,11 @@ function M.prepare(pack, opts)
 end
 
 -- test placement ------------------------------------------------------------------------------------------------------
+-- One set per pack; the first module is ray checked: it must be higher at module +y = far than at y = near.
+local TESTS = {
+	{ "stair-straight", "platform-ring-quarter", "bridge-portal", what = "stair", x = 0, near = 2, far = 14 },
+	{ "waterfall-rim", "bridge-wood-arched-32", "path-curve-90", what = "waterfall rim", x = 1.6, near = -8.6, far = 7.2 },
+}
 function M.test(opts)
 	local o, data = options(opts), loadData()
 	local templates = findTemplates(data)
@@ -487,8 +492,16 @@ function M.test(opts)
 	assert(o.anchorY or area.hits > 0, "no ground at the test spot")
 	local root = CFrame.new(o.x, (o.anchorY or area.high) + 1, o.z)
 	local model = newModel(TEST, root)
-	local stair
-	for k, name in { "stair-straight", "platform-ring-quarter", "bridge-portal" } do
+	local stair, set
+	for _, candidate in TESTS do
+		for _, module in data.modules do
+			if module.name == candidate[1] then
+				set = candidate
+			end
+		end
+	end
+	assert(set, "this pack holds no module to test")
+	for k, name in ipairs(set) do
 		for _, module in data.modules do
 			if module.name == name then
 				local frame = root * CFrame.new((k - 2) * 40, 2, 0)
@@ -506,16 +519,16 @@ function M.test(opts)
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { stair.part }
 	local function height(along)
-		local from = stair.frame * Vector3.new(0, 30, -along)
+		local from = stair.frame * Vector3.new(set.x, 30, -along)
 		local hit = workspace:Raycast(from, Vector3.new(0, -60, 0), params)
 		return hit and hit.Position.Y - stair.frame.Position.Y or nil
 	end
-	local low, high = height(2), height(14)
-	local verdict = "NO RAY HIT, look at it: the stair must rise with its transparent wedge"
+	local low, high = height(set.near), height(set.far)
+	local verdict = "NO RAY HIT, look at it: the " .. set.what .. " must rise like its transparent colliders"
 	if low and high then
-		verdict = if high > low + 3 then "OK: the stair rises the right way" else "WRONG WAY: change the yaw"
+		verdict = if high > low + 3 then "OK: the " .. set.what .. " rises the right way" else "WRONG WAY: change the yaw"
 	end
-	return string.format("%s placed at Y %.2f; stair height %s near the low end, %s near the high end. %s", TEST, root.Position.Y, tostring(low), tostring(high), verdict)
+	return string.format("%s placed at Y %.2f; %s height %s near the low end, %s near the high end. %s", TEST, root.Position.Y, set.what, tostring(low), tostring(high), verdict)
 end
 
 -- c) place ------------------------------------------------------------------------------------------------------------
