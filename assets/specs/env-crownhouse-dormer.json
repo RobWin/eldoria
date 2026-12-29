@@ -1,7 +1,7 @@
 {
   "id": "env-crownhouse-dormer",
   "category": "environment",
-  "description": "Crown house dormer for the front slope of a roof bay: small cream gable with a four pane amber window, dark frame and its own blue shingle roof.",
+  "description": "Crown house dormer for the front slope of a roof bay: small cream gable with a four pane dark blue-grey window, dark frame and its own blue shingle roof.",
   "maxTriangles": 12000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "hero budget 3000 per module x 4 modules (docs/WORLD-DESIGN.md)",
@@ -139,8 +139,8 @@
     "material": "Crown | flat colour (white, no texture)",
     "glowMeshes": [],
     "palette": [
-      "amber deep",
-      "amber light",
+      "glass dark",
+      "glass deep",
       "oak",
       "oak dark",
       "oak light",

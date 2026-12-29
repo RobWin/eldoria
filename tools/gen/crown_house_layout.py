@@ -39,7 +39,7 @@ T2 = 0.5                                  # half wall thickness (collider)
 POST = 1.6                                # corner post, square
 NEED_W, NEED_H = 9.0, 12.0                # smallest clear doorway
 DOOR = dict(w=9.0, h=12.0, hinge_x=-4.5, hinge_y=-0.35, leaf_t=0.6, len=8.95, back=0.0, angle=100, seconds=1.0, sign=-1)
-WINDOW = dict(x=2.0, z0=4.8, z1=10.0, cols=2, rows=3, frame=0.6, bar=0.3, tones=("amber light", "amber deep"))
+WINDOW = dict(x=2.0, z0=4.8, z1=10.0, cols=2, rows=3, frame=0.6, bar=0.3, lap=0.2, tones=("glass light", "glass shade"))      # lap: hidden edge of the pane sheet
 OPEN = dict(post=0.8, beam=12.6)          # posts at both segment ends, beam from here to the wall top
 SLOPE, EAVE, ROOF_T, VERGE = 0.9, 9.6, 0.5, 1.6
 PLATE = 8.5                               # |y| of the outer wall face, where the roof underside is 0.1 above the wall top
@@ -50,7 +50,7 @@ GABLE_STEPS = 4
 CHEST_HX, CHEST_HZ = 2.35, 1.6
 CORNER_ROWS = 4                           # collision strips per slope of the roof corner
 PODEST = dict(w=10.4, y0=-1.6, y1=-T2, top=FLOOR)                        # in front of the door wall line; the door leaf bottom is at FLOOR + 0.08
-DORMER = dict(x=2.1, face=-6.7, eave=5.0, over=0.65, front=0.75, wx=1.15, wz0=3.05, wz1=4.75)      # wall half width, front plane, wall top, roof overhangs, window
+DORMER = dict(x=2.1, face=-6.7, eave=5.0, over=0.65, front=0.75, wx=1.15, wz0=3.05, wz1=4.75, tones=("glass dark", "glass deep"))      # wall half width, front plane, wall top, roof overhangs, window
 WALLS = ("wall-stone", "wall-plaster", "wall-timber", "wall-timber-brace", "wall-window", "wall-door", "wall-open")
 NAMES = ("floor",) + WALLS + ("corner-post", "roof-bay", "gable-end", "roof-corner", "dormer", "podest")
 ROOFS = ("roof-bay", "gable-end", "roof-corner", "dormer")               # placed at the wall top
@@ -176,7 +176,7 @@ def check_modules(mods):
         if (m["openable"] is not None) != (name == "wall-door"):
             errs.append(f"{name}: exactly the door module carries one openable record")
         if name == "wall-window" and len(set(m["tones"])) < 2:
-            errs.append(f"{name}: the panes need two amber tones")
+            errs.append(f"{name}: the panes need two glass tones")
     errs += door_errors(mods["wall-door"])
     o = mods["wall-open"]["boxes"]
     if min(b.aabb()[2] for b in o if abs(b.c[0]) < 1) < FLOOR + NEED_H - TOL:
@@ -731,7 +731,7 @@ def selftest_cases():
             ("wall too low", mod_case(lambda m: m["wall-stone"].update(boxes=[A("wall body", -HALF, HALF, -T2, T2, 0, 12)]))),
             ("collider leaves its segment", mod_case(lambda m: m["wall-stone"].update(boxes=[A("wall body", -HALF - 1, HALF, -T2, T2, 0, STOREY)]))),
             ("open bay beam named wall", mod_case(lambda m: setattr(m["wall-open"]["boxes"][2], "name", "wall beam"))),
-            ("window in one tone", mod_case(lambda m: m["wall-window"].update(tones=("amber light",)))),
+            ("window in one tone", mod_case(lambda m: m["wall-window"].update(tones=("glass light",)))),
             ("yaw 45", comp("hut", yaw45)), ("wall segment missing", comp("hut", drop("wall-plaster"))), ("wall segment twice", comp("barn", twice)),
             ("corner post missing", comp("hut", drop("corner-post"))), ("roof bay missing", comp("barn", drop("roof-bay", 1))), ("gable missing", comp("hut", drop("gable-end"))),
             ("floor segment missing", comp("barn", drop("floor", 2))), ("gap in a wall", comp("hut", mfn=thin)), ("roof without overhang", comp("hut", mfn=small_roof)),
