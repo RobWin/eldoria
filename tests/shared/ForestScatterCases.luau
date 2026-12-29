@@ -1064,7 +1064,11 @@ add("the client script is presentation only", function(s)
 	do
 		expect(string.find(source, "part." .. flag, 1, true), flag)
 	end
-	-- The only solid thing is the trunk, and no raycast may stop at it.
+	-- Solid are only the trunk and fallen logs, and no raycast may stop at them.
+	expect(
+		string.find(source, 'plant.CanCollide = Rules.SPECIES[id].lie == "log"', 1, true),
+		"logs are obstacles, plants are not"
+	)
 	local _, solid = string.gsub(source, "CanCollide = true", "")
 	expect(solid == 1 and string.find(source, "trunk.CanCollide = true", 1, true), "trunk collision")
 	expect(string.find(source, "trunk.CanQuery = false", 1, true), "trunk query")

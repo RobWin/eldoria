@@ -62,6 +62,19 @@ A fall costs a part of MaxHealth. Its height is the last ground the character st
   - Walking down more than 45 studs inside one gap is still billed as a fall.
   - A face steeper than 60 degrees counts as ground below 60 studs per second, so a slide of any length at that speed costs nothing.
 
+## Steep ground and falling water
+
+Mountains, cliffs and walls steer the route, so nobody walks, hops or swims up them ([#589](https://github.com/RobWin/eldoria/issues/589)). The numbers are in `ClimbRules`; `EldoriaClimbGuard.client` applies them to the player's own character. Tested in Lune only, not verified in Studio.
+
+- Ground steeper than 50 degrees (`MAX_SLOPE`) does not carry a character: it slides down. Intended ways reach at most 44.3 degrees; new stairs, ramps and paths must stay below 50.
+- With only such ground under the feet there is no jump. One flat spot under the feet is enough to jump. Jumping out of the water, off a ladder and out of a seat always works.
+- Climbing works only at a `TrussPart`. Stacks of thin parts that look like a ladder to the engine cannot be climbed; a new ladder needs a `TrussPart`.
+- Terrain water that drops by 4 studs or more to a neighbouring terrain cell, or by 8 studs into open air, is falling water. It carries a swimmer down with 14 studs per second (`CARRY_SPEED`). Lakes, calm rivers and the pool below a fall are not affected.
+- Known limits:
+  - The client owns the physics of its character, so a cheating client can switch this off.
+  - Small flat spots on a rough cliff still allow a jump each.
+  - A raised pool with a rim of parts 8 studs or more above the ground around it counts as falling water at its edge.
+
 ## Design work still needed
 
 Define the loss/recovery rules for death, resource respawn economy, race balance, crafting progression, enemy encounter pacing, tutorial/onboarding, multiplayer cooperation, and endgame goals. Add measurable acceptance criteria before implementation.

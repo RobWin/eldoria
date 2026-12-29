@@ -1,8 +1,8 @@
 --[[
 	Eldoria - dense forest around the camera (client presentation only, combined place "four"). Three layers: the
 	floor (litter, ferns, shrubs, fallen trunks, bluebell carpet), with a longer range trees between the saved ones, and
-	with the longest range the giant trees of the elf forest, also between the trees of the elf city. All of it exists on this client only, so neither the server nor enemies know it. Floor and crowns have no collision; a tree
-	has an invisible trunk that stops this player's own character. Trees keep out of the reach of every enemy camp, since
+	with the longest range the giant trees of the elf forest, also between the trees of the elf city. All of it exists on this client only, so neither the server nor enemies know it. Plants and crowns have no collision; a fallen log
+	and the invisible trunk of a tree stop this player's own character. Trees keep out of the reach of every enemy camp, since
 	enemies would walk through them. Plants and triangles are capped per layer; a low frame rate lowers the caps. What grows where is ForestScatterRules, the work per frame and the pool are
 	ForestScatter.
 
@@ -230,7 +230,9 @@ local scatter = ForestScatter.start({
 	ground = ground,
 	obstacles = obstacles,
 	create = function(id)
-		return newPlant(id, false)
+		local plant = newPlant(id, false)
+		plant.CanCollide = Rules.SPECIES[id].lie == "log"
+		return plant
 	end,
 	place = function(part, id, placement)
 		part.Size = templates[id].Size * placement.scale

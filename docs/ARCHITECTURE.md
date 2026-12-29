@@ -188,4 +188,6 @@ Swinging cloaks (no building block ID yet, client presentation only): `src/share
 
 Fall damage (no building block ID yet): `src/shared/Eldoria/FallDamageRules.luau` (pure rule and tracker), `src/server/FallDamage.luau` (watched characters, `moved` for server teleports) and `src/server/EldoriaFallDamage.server.luau` (20 Hz server rays, `Humanoid:TakeDamage`), switched by `PlaceConfig` `fallDamage`. Rules and limits: [game design](GAME-DESIGN.md#fall-damage). Lune-tested, unverified in Studio.
 
+Steep ground and falling water (no building block ID yet, client physics of the own character): `src/shared/Eldoria/ClimbRules.luau` (pure rules) and `src/client/EldoriaClimbGuard.client.luau` (one `PreSimulation` connection; the only writer of `MaxSlopeAngle` and of the client's Jumping and Climbing states). Rules and limits: [game design](GAME-DESIGN.md#steep-ground-and-falling-water). Lune-tested, unverified in Studio.
+
 Ground bags (ADR 0021) are two code components: `src/shared/Eldoria/GroundBagCore.luau` (pure rules) and `src/server/GroundBagService.luau` (server service with injected effects, wired in `EldoriaServer.server.luau`; tests `tests/shared/GroundBagCoreCases.luau`, `GroundBagServiceCases.luau`). Typed ID: BB-061.

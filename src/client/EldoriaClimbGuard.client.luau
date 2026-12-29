@@ -1,0 +1,137 @@
+--[[
+	Eldoria - steep ground, false ladders and falling water (this player's own character). The rules are ClimbRules.
+
+	  slope   MaxSlopeAngle, and no jump while only steep ground is under the feet: a sliding character could
+	          otherwise hop up any mountain side
+	  climb   the Climbing state only near a TrussPart; Roblox also climbs stacks of thin parts that look like a ladder
+	  water   a swimmer in falling terrain water is carried down
+
+	This client simulates its own character, so the rules act here and a cheating client can switch them off.
+	Runtime behaviour is UNVERIFIED in Studio.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Rules = require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("ClimbRules"))
+
+local State = Enum.HumanoidStateType
+local LOOK_SECONDS = 0.1 -- ladder and water; the ground is probed before every physics step
+local LADDER_BOX = Vector3.new(8, 10, 8) -- wide enough to notice a ladder before the character touches it
+-- On a steep face the ground under the middle of the body is this much lower than the feet.
+local REACH = 2.5
+local CELL = 4 -- studs, terrain voxel
+local CELLS_BELOW, CELLS_ABOVE = 4, 3
+local PROBES = {
+	Vector3.zero,
+	Vector3.new(0.9, 0, 0),
+	Vector3.new(-0.9, 0, 0),
+	Vector3.new(0, 0, 0.9),
+	Vector3.new(0, 0, -0.9),
+}
+-- In these states a jump is no jump off the ground: out of the water, off a ladder, out of a seat.
+local FREE = { [State.Swimming] = true, [State.Climbing] = true, [State.Seated] = true }
+
+local player = Players.LocalPlayer
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Exclude
+groundParams.RespectCanCollide = true
+groundParams.IgnoreWater = true
+local ladderParams = OverlapParams.new()
+ladderParams.FilterType = Enum.RaycastFilterType.Exclude
+
+local body = nil -- { humanoid, root, jump, climb, falling, lookAt }
+
+local function bodyOf(character)
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid == nil or root == nil or humanoid.Health <= 0 then
+		body = nil
+	elseif body == nil or body.humanoid ~= humanoid or body.root ~= root then
+		groundParams.FilterDescendantsInstances = { character }
+		ladderParams.FilterDescendantsInstances = { character }
+		humanoid.MaxSlopeAngle = Rules.MAX_SLOPE
+		body = { humanoid = humanoid, root = root, jump = true, climb = true, falling = false, lookAt = 0 }
+	end
+	return body
+end
+
+local function allow(state, key, humanoidState, allowed)
+	if state[key] ~= allowed then
+		state[key] = allowed
+		state.humanoid:SetStateEnabled(humanoidState, allowed)
+	end
+end
+
+local function normalsUnder(state)
+	local down = Vector3.new(0, -(state.root.Size.Y / 2 + state.humanoid.HipHeight + REACH), 0)
+	local normals = {}
+	for _, offset in ipairs(PROBES) do
+		local hit = workspace:Raycast(state.root.Position + offset, down, groundParams)
+		if hit then
+			table.insert(normals, hit.Normal.Y)
+		end
+	end
+	return normals
+end
+
+local function ladderNear(root)
+	for _, part in ipairs(workspace:GetPartBoundsInBox(root.CFrame, LADDER_BOX, ladderParams)) do
+		if part:IsA("TrussPart") then
+			return true
+		end
+	end
+	return false
+end
+
+local function inFallingWater(position)
+	local x, y, z = position.X // CELL - 1, position.Y // CELL - CELLS_BELOW, position.Z // CELL - 1
+	local height = CELLS_BELOW + 1 + CELLS_ABOVE
+	local low = Vector3.new(x * CELL, y * CELL, z * CELL)
+	local region = Region3.new(low, low + Vector3.new(3 * CELL, height * CELL, 3 * CELL))
+	local read = workspace.Terrain:ReadVoxelChannels(region, CELL, { "LiquidOccupancy", "SolidOccupancy" })
+	local own, around = nil, {}
+	for ix = 1, 3 do
+		for iz = 1, 3 do
+			local column = {}
+			for iy = 1, height do
+				column[iy] = {
+					low = (y + iy - 1) * CELL,
+					water = read.LiquidOccupancy[ix][iy][iz],
+					solid = read.SolidOccupancy[ix][iy][iz],
+				}
+			end
+			if ix == 2 and iz == 2 then
+				own = column
+			else
+				table.insert(around, column)
+			end
+		end
+	end
+	return Rules.fallingWater({ own = own, around = around }, position.Y)
+end
+
+local connection = RunService.PreSimulation:Connect(function()
+	local state = bodyOf(player.Character)
+	if state == nil then
+		return
+	end
+	local now, doing = os.clock(), state.humanoid:GetState()
+	if now >= state.lookAt then
+		state.lookAt = now + LOOK_SECONDS
+		allow(state, "climb", State.Climbing, ladderNear(state.root))
+		state.falling = doing == State.Swimming and inFallingWater(state.root.Position)
+	end
+	allow(state, "jump", State.Jumping, FREE[doing] == true or Rules.mayJump(normalsUnder(state)))
+	if state.falling and doing == State.Swimming then
+		local velocity = state.root.AssemblyLinearVelocity
+		if velocity.Y > -Rules.CARRY_SPEED then
+			state.root.AssemblyLinearVelocity = Vector3.new(velocity.X, -Rules.CARRY_SPEED, velocity.Z)
+		end
+	end
+end)
+
+script.Destroying:Once(function()
+	connection:Disconnect()
+end)
