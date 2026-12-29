@@ -144,7 +144,7 @@ Die env-veg-Sidecars haben leere `realms`; das Volk ergibt sich aus Name und Spe
 
 ### Gebaute Teile (2026-12-29)
 
-Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..800 sind vergeben, weitere ab ENV-801. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: nur in Blender gebaut, nicht hochgeladen, nicht in Studio geprueft; die alten Module sind weiter im Einsatz.
+Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..803 sind vergeben, weitere ab ENV-804. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: nur in Blender gebaut, nicht hochgeladen, nicht in Studio geprueft; die alten Module sind weiter im Einsatz.
 
 | Form | gebaute ID | Teil | offen |
 | --- | --- | --- | --- |
@@ -178,6 +178,11 @@ Einzelteile (alte ID -> neue ID). Masse und Funktion wie das alte Modul, Drehpun
 | Form C | `env-toy-orc-ember-crust-a` | ENV-798 | keine, wie bisher; Glut als eigenes Neon-Netz |
 | Form B | `env-toyorc-rock-spikes` | ENV-799 Basalt | fest, Hindernis; zusammengewachsene stumpfe Gipfel statt einzelner Dornen |
 | Form B | `env-ashlands-obsidian-shards`, `env-toyorc-obsidian-shards` | ENV-800 Obsidian (ein Teil fuer beide, die alten Masse weichen um hoechstens 2 Studs ab) | fest, Hindernis |
+| Form D | `env-ashlands-obsidian-spire` | ENV-801 + ENV-802 + ENV-803 | fest; Sockel, Schaft und Spitze gestapelt, zusammen 116 hoch (alt 117,5) |
+| Form D | `env-toyorc-spire-base` | ENV-801 | fest; ebener Sitz auf 32, Lava-Adern als eigenes Neon-Netz |
+| Form D | `env-toyorc-spire-shaft` | ENV-802 | fest; ebener Sitz auf 48, traegt ENV-803 oder die alte Schmiedekrone `env-toyorc-spire-crown` (Hals 7,2) |
+
+Felsnadel: alle Teile auf derselben Achse (0, 0) mit gleicher Drehung setzen, Fusshoehen 0 / 32 / 80 wie bisher. Der Generator prueft Achse, Sitze, Standflaeche und dass kein Netz in das naechste ragt. Verloren gegenueber den alten Modulen: Schmiedeherd mit Feuer, Schaedelpfosten, Eisenbaender und Ketten; das sind Props, keine Felsformen, und es gibt dafuer noch keinen Nachfolger.
 
 Die Schneefassungen haben dasselbe Netz und dieselbe Kollision wie ihr Grasteil (ID + 7), nur die Kappenfarbe ist anders.
 

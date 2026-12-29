@@ -1,0 +1,29 @@
+{
+  "id": "ENV-802",
+  "summary": "Middle of the tall rock needle: slender basalt columns around a cracked core, flat seat at 48 studs for the pointed top or the old forge crown",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "robelior",
+    "rock-successor",
+    "volcano",
+    "basalt",
+    "lava",
+    "needle",
+    "landmark",
+    "modular"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "on the seat of ENV-801 (32 studs above its foot), same axis",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-801",
+      "ENV-803"
+    ]
+  },
+  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: core x2 (Hull), side x11 (Hull). Stacked on the axis 0, 0, same yaw: seat 48 studs above its foot, carries ENV-803 or env-toyorc-spire-crown. The glowing cracks are a separate mesh, material Neon. Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
+}

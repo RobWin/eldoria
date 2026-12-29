@@ -1,0 +1,29 @@
+{
+  "id": "ENV-803",
+  "summary": "Pointed top of the tall rock needle: basalt columns that close in on an obsidian peak",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "robelior",
+    "rock-successor",
+    "volcano",
+    "basalt",
+    "obsidian",
+    "needle",
+    "landmark",
+    "modular"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "on the seat of ENV-802 (48 studs above its foot), same axis",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-801",
+      "ENV-802"
+    ]
+  },
+  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: core x2 (Hull), tip (Hull), side x7 (Hull). Stacked on the axis 0, 0, same yaw: stands on ENV-802. Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
+}

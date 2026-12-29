@@ -26,8 +26,9 @@ const PROPS = {
   'ENV-799': ['orc', [10, 8.2, 11], ['env-toyorc-rock-spikes'], 8, false],
   'ENV-800': ['orc', [17, 19.2, 18.4], ['env-ashlands-obsidian-shards', 'env-toyorc-obsidian-shards'], 14, false],
 };
-const IDS = [...CLIFF_IDS, ...Object.keys(PROPS)];
-const ORC = ['ENV-770', 'ENV-772', ...Object.keys(PROPS).filter(id => PROPS[id][0] === 'orc')];
+const NEEDLE = ['ENV-801', 'ENV-802', 'ENV-803'];
+const IDS = [...CLIFF_IDS, ...Object.keys(PROPS), ...NEEDLE];
+const ORC = ['ENV-770', 'ENV-772', ...NEEDLE, ...Object.keys(PROPS).filter(id => PROPS[id][0] === 'orc')];
 const GRASS = CLIFF.slice(0, 7);
 const SNOW = CLIFF.slice(7);
 const LONG = ['ENV-773', 'ENV-778', 'ENV-780', 'ENV-785'];
@@ -72,6 +73,24 @@ test('props keep the size, function and collision of the module they replace', (
     for (const p of a.collision.proxies) for (let i = 0; i < 3; i++)
       assert.ok(p.minStuds[i] >= (i < 2 ? -size[i] / 2 : 0) - 0.02 && p.maxStuds[i] <= (i < 2 ? size[i] / 2 : size[2]) + 0.02, `${id}: ${p.name} leaves the visible rock`);
   }
+});
+
+test('the needle stacks on the seats of the old spire and still carries the forge crown', () => {
+  const [base, shaft, top] = NEEDLE.map(asset);
+  assert.deepEqual([base, shaft, top].map(a => a.stack.seatStuds), [32, 48, null]);
+  assert.deepEqual(base.stack.carries, ['ENV-802']);
+  assert.deepEqual(shaft.stack.carries, ['ENV-803', 'env-toyorc-spire-crown']);
+  assert.deepEqual([shaft, top].map(a => a.stack.standsOn), ['ENV-801', 'ENV-802']);
+  assert.ok('forge crown' in shaft.stack.fits && 'ENV-802' in base.stack.fits);
+  // old sizes: base 39 x 42 x 36, shaft 17 x 16 x 48, whole spire 117.5
+  base.dimensionsStuds.forEach((v, i) => assert.ok(Math.abs(v - [40, 42, 36][i]) <= 1, `base ${v}`));
+  shaft.dimensionsStuds.forEach((v, i) => assert.ok(Math.abs(v - [16, 16, 48][i]) <= 0.02, `shaft ${v}`));
+  const height = 32 + 48 + top.dimensionsStuds[2];
+  assert.ok(Math.abs(height - 117.5) / 117.5 < 0.05, `stack ${height}`);
+  for (const a of [base, shaft]) for (const p of a.collision.proxies) assert.ok(p.maxStuds[2] <= a.stack.seatStuds + 0.01, `${a.id}: ${p.name} above the seat`);
+  assert.ok('Lava_Neon' in base.meshes && 'Lava_Neon' in shaft.meshes);
+  const built = text('docs/maps/ROCK-REPLACEMENTS.md').split('### Gebaute Teile')[1].split('## Farbvarianten')[0];
+  for (const o of ['env-ashlands-obsidian-spire', 'env-toyorc-spire-base', 'env-toyorc-spire-shaft']) assert.ok(built.includes(`\`${o}\``), o);
 });
 
 test('the vent has a smoke anchor over its hole, the stepping stones are flat and walkable', () => {

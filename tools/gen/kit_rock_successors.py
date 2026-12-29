@@ -1,7 +1,7 @@
-"""Successors of the old rock modules in the style of the modular rock kit, ENV-770..ENV-800 (Blender headless).
+"""Successors of the old rock modules in the style of the modular rock kit, ENV-770..ENV-803 (Blender headless).
 
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
-    --python tools/gen/kit_rock_successors.py -- [--dry] [--no-write] [--previews] [--sheets DIR [--sheet cliff,small,peaks]] [--only KEY,KEY]
+    --python tools/gen/kit_rock_successors.py -- [--dry] [--no-write] [--previews] [--sheets DIR [--sheet cliff,small,peaks,needle]] [--only KEY,KEY]
 
 --dry checks only; --no-write skips the source, spec, sidecars and exports but still renders; --previews writes the four views
 of each module (Git-ignored); --sheets DIR writes the comparison sheets (old beside new) and the assembled cliff row to DIR, --sheet picks some of them.
@@ -741,6 +741,96 @@ def m_obsidian_peaks(m):
     p.done()
 
 
+# tall needle: base (seat 32) + shaft (seat 48) + pointed top or the old forge crown; every module stands on the axis 0, 0
+SEAT_BASE, SEAT_SHAFT, NECK = 32.0, 48.0, 7.2                    # the seats of env-toyorc-spire-base / -shaft and the neck box of env-toyorc-spire-crown
+
+
+def upright(rng, x, y, rx, ry, h, z0=0.0, top=0.8, tilt=0.12, foot=1.0, n=7):
+    """The three rings of a crag() as points, for pieces that are cracked or start inside another rock (foot < 1: narrow underside)."""
+    a0, ta, pts = rng.uniform(0, math.tau), rng.uniform(0, math.tau), []
+    for i in range(n):
+        a = a0 + math.tau * (i + rng.uniform(-0.18, 0.18)) / n
+        c, d = math.cos(a), math.sin(a)
+        r = (abs(c) ** 3.2 + abs(d) ** 3.2) ** (-1 / 3.2)
+        for k, (q, z) in enumerate(((foot, 0.0), (0.97, 0.2 if foot < 1 else rng.uniform(0.6, 0.78)), (top, 1.0))):
+            q *= rng.uniform(0.96, 1.04)
+            zz = h * z * (1 - tilt * (0.5 + 0.5 * math.cos(a - ta)) if k == 2 else 1.0)
+            pts.append(Vector((x + rx * r * c * q, y + ry * r * d * q, z0 + zz)))
+    return pts
+
+
+def square_ring(a, b, z):
+    """Rounded square: eight corners, so that a square neck finds room on it."""
+    return [Vector((x, y, z)) for s in (-1, 1) for t in (-1, 1) for x, y in ((s * a, t * b), (s * b, t * a))]
+
+
+def cracked(p, pts, cuts, gap, name, bevel=0.4):
+    """Rock split by upright planes (angle, offset from its middle) with a glowing core in the gap, as RS() of the kit does it for ENV-609."""
+    mid = sum(pts, Vector()) / len(pts)
+    pieces, cores, ks = [pts], [], []
+    for ang, off in cuts:
+        n = Vector((math.cos(math.radians(ang)), math.sin(math.radians(ang)), 0.0))              # upright, so foot and seat stay level
+        o, nxt = n * (n.dot(mid) + off), []
+        for pc in pieces:
+            a, b, core = RR.split_pts([v - o for v in pc], n, gap)
+            nxt += [[v + o for v in a], [v + o for v in b]]
+            cores.append([v + o for v in core])
+        pieces = nxt
+    for pc in pieces:
+        ks.append(p.solid(pc, bevel=bevel))
+    for co in cores:
+        c = sum(co, Vector()) / len(co)
+        p.solid([Vector((c.x + (v.x - c.x) * 0.97, c.y + (v.y - c.y) * 0.97, v.z if v.z < 0.01 else v.z - 0.25)) for v in co], RR.lava_colfn(p.rng), part=p.glow)
+    p.solids.append((name, ks))
+
+
+def m_needle_base(m):
+    p, g = Prop(m, "basalt", 1.0), m.rng
+    cracked(p, upright(g, 0, 0, 10.6, 10.6, SEAT_BASE - 8, 8.0, top=0.88, tilt=0.0, n=8), ((62, 0.6), (-28, 1.0)), 0.9, "seat")
+    for i, (x, y, rx, ry, h, cut) in enumerate((                      # columns around it, high behind, stepping down to the front
+            (-9.6, 5.2, 5.0, 5.2, 27.0, None), (0.6, 11.0, 5.6, 5.0, 24.5, 80), (10.2, 5.4, 4.8, 5.4, 28.5, None), (-10.6, -4.8, 4.8, 5.0, 23.5, 12), (10.8, -4.8, 4.9, 4.8, 21.0, -20),
+            (-4.8, -10.2, 4.9, 4.6, 18.0, -70), (4.6, -9.6, 4.8, 4.6, 26.0, 100), (-7.6, 14.0, 4.4, 4.2, 14.0, None), (9.0, 14.0, 4.2, 4.2, 11.5, 40))):
+        if cut is None:
+            p.rock(x, y, rx, ry, h, f"column-{i + 1}", top=0.7, tilt=0.14, bevel=0.45)
+        else:
+            cracked(p, upright(g, x, y, rx, ry, h, top=0.7, tilt=0.16), ((cut, 0.3),), 0.8, f"column-{i + 1}")
+    for i, (x, y, rx, ry, h) in enumerate(((-15.6, 2.6, 3.8, 4.2, 14.5), (15.8, 2.4, 3.6, 4.4, 12.0), (-12.6, -11.0, 4.2, 4.0, 11.0), (12.6, -11.4, 4.0, 4.0, 13.0), (0.4, -16.2, 4.2, 3.8, 9.0), (1.0, 17.2, 4.4, 3.4, 7.0))):
+        p.rock(x, y, rx, ry, h, f"foot-{i + 1}", top=0.7, tilt=0.2, bevel=0.35)
+    for i, (x, y, r, h) in enumerate(((-12.3, 1.2, 2.9, 35.6), (-6.4, 11.6, 3.0, 36.0), (12.2, 1.8, 2.8, 34.0))):       # shoulders that rise past the seat, behind and beside the shaft
+        p.rock(x, y, r, r, h, f"shoulder-{i + 1}", top=0.6, tilt=0.14, bevel=0.35)
+    for x, y, r, h in ((-6.6, -17.2, 2.0, 2.8), (8.0, -17.0, 2.2, 3.4), (-17.6, -5.4, 2.0, 2.6), (17.4, -5.0, 1.9, 2.4), (-13.0, 12.6, 2.2, 3.6)):
+        p.rock(x, y, r, r * 0.9, h, top=0.64, tilt=0.3, bevel=0.0)
+    p.done(height=False)
+    m.proxies = [(n, [Vector((v.x, v.y, min(v.z, SEAT_BASE))) for v in pts], k) for n, pts, k in m.proxies]             # no collider above the seat, as before
+    m.stack = {"seatStuds": SEAT_BASE, "standsOn": None, "carries": ["ENV-802"]}
+
+
+def m_needle_shaft(m):
+    p, g = Prop(m, "basalt", 1.0), m.rng
+    p.solid(upright(g, 0, 0, 5.6, 5.6, 30.0, top=0.9, tilt=0.0, n=8), bevel=0.35, name="core-1")
+    p.solid(square_ring(5.0, 3.4, 26.0) + square_ring(4.75, 3.3, SEAT_SHAFT), bevel=0.25, name="core-2")
+    for i, (x, y, r, h, cut) in enumerate((                             # columns from the foot, high behind; they hide the core up to the seat
+            (0.5, 4.8, 2.6, 46.0, None), (-4.5, 2.3, 2.6, 41.5, None), (4.7, 1.9, 2.6, 37.0, 5), (-1.6, -4.5, 2.6, 43.5, 85), (-4.7, -2.4, 2.4, 29.5, None),
+            (2.6, -4.6, 2.5, 33.0, None), (5.2, -2.4, 2.1, 22.0, None), (0.5, -5.9, 1.7, 17.5, None), (-3.4, -5.2, 1.8, 11.0, None), (-5.7, 0.2, 1.8, 19.0, None), (3.8, 5.0, 2.0, 25.0, None))):
+        if cut is None:
+            p.rock(x, y, r, r, h, f"side-{i + 1}", top=0.6, tilt=0.1, bevel=0.28)
+        else:
+            cracked(p, upright(g, x, y, r, r, h, top=0.66, tilt=0.1), ((cut, 0.1),), 0.55, f"side-{i + 1}", 0.2)
+    p.done(height=False)
+    m.stack = {"seatStuds": SEAT_SHAFT, "standsOn": "ENV-801", "carries": ["ENV-803", "env-toyorc-spire-crown"]}
+
+
+def m_needle_top(m):
+    p, g = Prop(m, "basalt", 1.0), m.rng
+    p.solid(square_ring(4.2, 2.8, 0.0) + upright(g, 0, 0, 4.9, 4.9, 13.0, 1.5, top=0.86, n=7), bevel=0.3, name="core-1")
+    p.solid(upright(g, 0.2, 0.1, 4.0, 4.0, 15.0, 11.0, top=0.78, n=7), bevel=0.3, name="core-2")
+    p.solid(upright(g, 0.0, 0.0, 3.2, 3.2, 14.0, 22.0, top=0.26, n=6), RK._colour(g, PAL["obsidian"], None), 0.15, "tip")
+    for i, (x, y, r, h, glass) in enumerate(((0.4, 2.9, 2.2, 28.5, 1), (-2.9, 1.0, 2.2, 24.0, 0), (3.0, 0.4, 2.1, 20.0, 0), (-1.6, -2.7, 2.1, 17.0, 1), (1.5, -2.9, 2.0, 12.0, 0), (-3.1, -1.6, 1.7, 9.0, 0), (3.0, 2.6, 1.7, 14.0, 0))):
+        p.solid(upright(g, x, y, r, r, h, 0.4, top=0.46, foot=0.7), RK._colour(g, PAL["obsidian" if glass else "basalt"], None), 0.22, f"side-{i + 1}")
+    p.done(height=False)
+    m.stack = {"seatStuds": None, "standsOn": "ENV-802", "carries": []}
+
+
 # ------------------------------------------------------------------ table
 _CLIFF = "flat ground, on top of another module of the set, or sunk; 16 stud grid, back (y = +8) against the mountain, walkable top at 16 studs"
 _SET = [f"ENV-{i}" for i in range(773, 780)]
@@ -812,6 +902,15 @@ MODULES += [
     ("ENV-800", "successor_obsidian_peaks", "Robelior obsidian peaks", (17, 19.2, 18.4), "Group of eight slim black obsidian peaks grown together, ringed by low basalt rocks",
      ["volcano", "obsidian", "peaks", "obstacle"], m_obsidian_peaks, "orc", "any ground, may be sunk by up to 2 studs", ["env-ashlands-obsidian-shards", "env-toyorc-obsidian-shards"], 12, ["ENV-609", "ENV-799"]),
 ]
+_NEEDLE = ["env-ashlands-obsidian-spire"]
+MODULES += [
+    ("ENV-801", "successor_needle_base", "Robelior rock needle base", (40, 42, 36), "Foot of the tall rock needle: grouped basalt columns that step up to a flat seat at 32 studs, glowing lava veins in the cracks",
+     ["volcano", "basalt", "lava", "needle", "landmark", "modular"], m_needle_base, "orc", "flat ash or rock ground, may be sunk by up to 2 studs (the seat sinks with it)", _NEEDLE + ["env-toyorc-spire-base"], 3, ["ENV-802", "ENV-803", "ENV-799", "ENV-800"]),
+    ("ENV-802", "successor_needle_shaft", "Robelior rock needle shaft", (16, 16, 48), "Middle of the tall rock needle: slender basalt columns around a cracked core, flat seat at 48 studs for the pointed top or the old forge crown",
+     ["volcano", "basalt", "lava", "needle", "landmark", "modular"], m_needle_shaft, "orc", "on the seat of ENV-801 (32 studs above its foot), same axis", _NEEDLE + ["env-toyorc-spire-shaft"], 0, ["ENV-801", "ENV-803"]),
+    ("ENV-803", "successor_needle_top", "Robelior rock needle top", (10.4, 10.4, 36), "Pointed top of the tall rock needle: basalt columns that close in on an obsidian peak",
+     ["volcano", "basalt", "obsidian", "needle", "landmark", "modular"], m_needle_top, "orc", "on the seat of ENV-802 (48 studs above its foot), same axis", _NEEDLE, 0, ["ENV-801", "ENV-802"]),
+]
 KEYS = [t[1] for t in MODULES]
 RR.NO_FIT.update(KEYS)
 RR.FIXED_XY.update(k for k in KEYS if "cliff16" in k)                    # keep the cell pivot
@@ -882,6 +981,42 @@ def check_seams(mods):
             RR.req(own >= JOINT_GAP - 0.03, f"{m.id} {sd}: own shell only {own:.3f} studs from the joint plane")
 
 
+def _flat(m, z):
+    """Corner points of the module on the height z."""
+    return [(v.x, v.y) for part in m.parts.values() for v in part.V if abs(v.z - z) < 0.02]
+
+
+def check_stack(mods):
+    """Needle: seats at 32 and 48, every module on the axis, the foot of the next module (and the neck of the kept forge crown) stands
+    completely on the flat seat below it, and nothing of the lower module reaches into the upper one."""
+    by = {m.id: m for m in mods if hasattr(m, "stack")}
+    for m in by.values():
+        lo, hi = bounds(m)["min"], bounds(m)["max"]
+        RR.req(all(abs(lo[i] + hi[i]) < 0.02 for i in (0, 1)) and m.shift.length < 0.01, f"{m.id}: not on the axis 0, 0 ({lo} {hi}, shift {m.shift})")
+        seat = m.stack["seatStuds"]
+        RR.req(seat is None or max(v.z for _n, pts, _k in m.proxies for v in pts) <= seat + 0.01, f"{m.id}: collider above the seat")
+    square = [(x * NECK / 2, y * NECK / 2) for x in (-1, 1) for y in (-1, 1)]
+    for low, up in (("ENV-801", "ENV-802"), ("ENV-802", "ENV-803"), ("ENV-802", None)):
+        if low not in by or (up and up not in by):
+            continue
+        m, seat = by[low], by[low].stack["seatStuds"]
+        top, foot = _flat(m, seat), _flat(by[up], 0.0) if up else square
+        who = up or "forge crown"
+        RR.req(len(top) > 3 and len(foot) > 3, f"{low}: no flat seat at {seat}")
+        out = [q for q in foot if len(top) < 4 or not _inside(q, top, 0.0)]
+        RR.req(not out, f"{who} does not stand on the seat of {low}: {[tuple(round(v, 2) for v in q) for q in out]}")
+        m.stack.setdefault("fits", {})[who] = round(min((min(math.dist(q, c) for q in foot) for c in top), default=0.0), 2)
+        if up:
+            high = [(v.x, v.y, v.z - seat) for part in m.parts.values() for v in part.V if v.z > seat + 0.02]
+            if high:                                                    # parts beside the shaft: no edge or corner of one mesh lies inside the other
+                a = BVHTree.FromPolygons([v - Vector((0, 0, seat)) for v in m.part().V], m.part().T)
+                b = BVHTree.FromPolygons(by[up].part().V, by[up].part().T)
+                hit = [(i, j) for i, j in a.overlap(b) if max(m.part().V[k].z for k in m.part().T[i]) > seat + 0.05]
+                RR.req(not hit, f"{low} reaches into {up}: {len(hit)} triangle pairs")
+        else:
+            RR.req(not [1 for part in m.parts.values() for v in part.V if v.z > seat + 0.02], f"{low}: something stands above the seat of the crown")
+
+
 def check_top(m, visual, loc):
     """Visible top against the walkable collision top on a 1 stud grid, and how much of it is one flat face."""
     bv, low, n, planes = RR.bvh_of(visual), 0.0, 0, {}
@@ -945,6 +1080,7 @@ def run(rows):
         m._root, m._visual, m._col, m.res = a.root, visual, cobjs, res
         mods.append(m)
     check_seams(mods)
+    check_stack(mods)
     bpy.context.view_layer.update()
     qa = [C.check_asset(c) for c in lib.children]
     for q in qa:
@@ -979,6 +1115,8 @@ def write(mods, report, qa):
              "notes": m.summary, "realm": realm, "replaces": replaces,
              "collision": {"export": f"assets/export/{KIT}/{m.id}-{m.key}-collision.glb (ignored by Git) and the .blend collection '{KIT} | collision'" if m.proxies else None,
                            "proxies": [{"name": n, "fidelity": k, "minStuds": [round(min(p[i] for p in pts), 2) for i in range(3)], "maxStuds": [round(max(p[i] for p in pts), 2) for i in range(3)]} for n, pts, k in m.proxies]}}
+        if hasattr(m, "stack"):
+            a["stack"] = m.stack
         if hasattr(m, "anchors"):
             a["anchors"] = m.anchors
         if hasattr(m, "seams"):
@@ -1005,6 +1143,7 @@ def write(mods, report, qa):
             "notes": f"Built {BUILT} (Claude). Front, side, rear and three-quarter renders reviewed {BUILT} by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the "
                      + ("cell" if hasattr(m, "seams") else "footprint") + " on the underside. Collision: " + (RR._proxy_summary(m) or "none (CanCollide off), as the old module") + ". "
                      + "".join(f"Anchor {k['name']} at {k['positionStuds']} studs (x, y, z up): {k['use']}. " for k in getattr(m, "anchors", ()))
+                     + (("Stacked on the axis 0, 0, same yaw: " + (f"seat {m.stack['seatStuds']:g} studs above its foot, carries {' or '.join(m.stack['carries'])}. " if m.stack["carries"] else f"stands on {m.stack['standsOn']}. ")) if hasattr(m, "stack") else "")
                      + ("The glowing cracks are a separate mesh, material Neon. " if "Lava_Neon" in m.parts else "")
                      + (f"{'Snow' if m.snow else 'Grass'} lumps and front lip have no collision; the walkable top is flat at 16 studs, the visible {'snow' if m.snow else 'grass'} lies up to "
                         f"{m.top_gap} studs lower. Does not join the old env-toydwarf-cliff modules: replace whole runs only. "
@@ -1149,6 +1288,33 @@ def sheet_peaks(outdir):
     pairs(Path(outdir) / "muster-spitzen.png", [("env-toyorc-rock-spikes", "ENV-799"), ("env-toyorc-obsidian-shards", "ENV-800")], (-0.15, -1, 0.7), 130, (2000, 1400), (-24, -18), 1.3, 6.0)
 
 
+def sheet_needle(outdir):
+    """The stack with the pointed top, with the kept forge crown, and the old spire; then the seat from close by."""
+    import robelior_rock_preview as PV
+    new = {t[0]: build(t) for t in MODULES if t[0] in ("ENV-801", "ENV-802", "ENV-803")}
+    kit = RR.build_module(next(e for e in RR.MODULES if e[0] == "ENV-688"))
+    for nm, d, tgt, dist, size in (("muster-nadel", (-0.25, -1, 0.22), (0, 0, 50), 350, (2400, 1700)), ("muster-nadel-sitz-32", (-0.5, -1, 0.35), (-28, 0, 33), 85, (1400, 1100)), ("muster-nadel-sitz-80", (-0.5, -1, 0.35), (28, 0, 82), 65, (1400, 1100)),
+                                   ("muster-nadel-hinten", (0.4, 1, 0.25), (0, 0, 50), 330, (2000, 1700))):
+        sc, co = PV.new_scene(*size)
+        PV.ground(sc, 900)
+        for x, crown in ((-28, False), (28, True)):
+            PV.place(sc, new["ENV-801"], (x, 0, 0))
+            PV.place(sc, new["ENV-802"], (x, 0, SEAT_BASE))
+            if crown:
+                old_model(sc, "env-toyorc-spire-crown", (x, 0, SEAT_BASE + SEAT_SHAFT))
+            else:
+                PV.place(sc, new["ENV-803"], (x, 0, SEAT_BASE + SEAT_SHAFT))
+        if nm == "muster-nadel":
+            for z, k in ((0, "base"), (SEAT_BASE, "shaft"), (SEAT_BASE + SEAT_SHAFT, "crown")):
+                old_model(sc, f"env-toyorc-spire-{k}", (84, 0, z))
+            PV.place(sc, kit, (-84, 0, 0))
+            for x, t in ((-84, "Kit ENV-688"), (-28, "NEU 801 + 802 + 803"), (28, "NEU 801 + 802 + alte Krone"), (84, "ALT")):
+                label(sc, t, (x, -34, 0.1), 3.6)
+        PV.figure(sc, (0, -20, 0))
+        PV.frame(co, Vector(tgt) * S, d, dist * S, 50)
+        PV.render(sc, Path(outdir) / f"{nm}.png")
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     only = argv[argv.index("--only") + 1].split(",") if "--only" in argv else None
@@ -1171,9 +1337,9 @@ def main():
     if "--previews" in argv:
         previews(mods)
     if "--sheets" in argv:
-        names = argv[argv.index("--sheet") + 1].split(",") if "--sheet" in argv else ["cliff", "small", "peaks"]
+        names = argv[argv.index("--sheet") + 1].split(",") if "--sheet" in argv else ["cliff", "small", "peaks", "needle"]
         for nm in names:
-            {"cliff": sheets, "small": sheet_small, "peaks": sheet_peaks}[nm](argv[argv.index("--sheets") + 1])
+            {"cliff": sheets, "small": sheet_small, "peaks": sheet_peaks, "needle": sheet_needle}[nm](argv[argv.index("--sheets") + 1])
 
 
 if __name__ == "__main__":
