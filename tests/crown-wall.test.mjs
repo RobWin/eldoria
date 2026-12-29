@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dir = path.join(root, 'assets', 'export');
-const names = ['wall', 'corner', 'gate', 'stair', 'tower-base', 'tower-mid', 'tower-crown', 'tower-roof', 'round-base', 'round-mid', 'round-crown', 'round-roof'];
+const names = ['wall', 'corner', 'gate', 'stair', 'tower-base', 'tower-mid', 'tower-crown', 'tower-roof', 'round-base', 'round-mid', 'round-crown', 'round-roof', 'keep-base', 'keep-mid', 'keep-crown', 'keep-turret'];
 const ids = names.map(k => `env-crownwall-${k}`);
 
 function readGlb(file) {
@@ -41,7 +41,7 @@ test('each env-crownwall spec keeps every mesh at 3000 triangles or less and nam
     const spec = JSON.parse(fs.readFileSync(path.join(root, 'assets/specs', `${id}.json`), 'utf8'));
     for (const m of spec.modules) assert.ok(m.triangles <= 3000, `${id}: ${m.name} ${m.triangles}`);
     assert.equal(spec.grid.cellStuds, 16);
-    assert.equal(spec.grid.cells.length, /gate|stair/.test(id) ? 2 : 1);
+    assert.equal(spec.grid.cells.length, /keep-(base|mid|crown)/.test(id) ? 4 : /gate|stair/.test(id) ? 2 : 1);
   }
 });
 
@@ -58,12 +58,15 @@ function runLayout(flag) {
   return spawnSync(py[0], [...py.slice(1), 'tools/gen/crown_wall_layout.py', flag], {encoding: 'utf8', cwd: root});
 }
 
-test('castle wall check passes for the modules, the gate line, the closed ring and the ring with round towers', () => {
+test('castle wall check passes for the modules, the gate line, the closed ring, the ring with round towers and the castle with the keep', () => {
   const r = runLayout('--check');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /gate_line: 5 walkway modules, 4 links, 2 open ends, access ladder/);
   assert.match(r.stdout, /ring: 15 walkway modules, 15 links, 0 open ends, access ladder\+stair/);
   assert.match(r.stdout, /round_ring: 21 walkway modules, 21 links, 0 open ends, access round stair\+stair/);
+  assert.match(r.stdout, /castle: \d+ walkway modules, \d+ links, 0 open ends, access round stair\+stair/);
+  const keep = r.stdout.match(/keep: slope ([\d.]+) degrees, flight 4 wide, headroom ([\d.]+) /);
+  assert.ok(keep && Number(keep[1]) <= 45 && Number(keep[2]) >= 7, r.stdout);
   const slope = r.stdout.match(/round tower: slope ([\d.]+) degrees on the centre line/);
   assert.ok(slope && Number(slope[1]) <= 45, r.stdout);
   assert.match(r.stdout, /crown wall plan OK/);
@@ -78,7 +81,12 @@ test('castle wall check reports every broken variant (negative test)', () => {
     'corner turned the wrong way', 'hatch in the walk lane', 'post in the walk lane', 'opening too narrow', 'slab overlaps the walls below', 'door cell occupied', 'no way up',
     'oriented boxes', 'round flight too steep', 'round flight without headroom', 'beam over the round flight', 'round flight ends too early', 'round flight with a high step',
     'round flight runs into the doorway', 'beam in the round doorway', 'round deck without lane bars', 'tilted beam in the round lane', 'round door zone blocked', 'round shell too small',
-    'yawed buttress in the wall', 'shell meets a wall without the flag', 'wall flag without a wall', 'round door opens into a wall', 'round flags differ', 'round tower without crown']) {
+    'yawed buttress in the wall', 'shell meets a wall without the flag', 'wall flag without a wall', 'round door opens into a wall', 'round flags differ', 'round tower without crown',
+    'keep flight too steep', 'keep flight without headroom', 'beam over the keep flight', 'keep flight ends too early', 'keep flight without arrival', 'keep crown without arrival', 'keep stairwell lane blocked',
+    'keep stair foot blocked', 'keep doorway blocked', 'keep with solid stair supports', 'keep without an openable door', 'keep door with a fixed leaf', 'keep door opens inward', 'keep door does not close',
+    'keep door with another name', 'keep hall without the stair marker', 'keep hall with a wall missing', 'keep mid with a wall box', 'keep with a ladder', 'keep storey turned', 'keep without crown', 'keep turret missing',
+    'keep turret turned', 'keep turret alone', 'keep on an occupied cell', 'two keeps overlap', 'walkway meets the keep', 'keep door cell occupied', 'round tower side flagged towards the keep',
+    'keep turret inside the parapet']) {
     assert.match(r.stdout, new RegExp(`negative check \\(${label}\\): [1-9]\\d* errors`));
   }
   assert.match(r.stdout, /selftest OK/);
@@ -98,6 +106,19 @@ test('round tower specs name the parts of every opening that the data file adds 
     }
     assert.ok(parts.includes('panes'));
     assert.deepEqual(spec.colour.glowMeshes, [], `${name}: clear panes, no glow`);
+  }
+});
+
+test('the keep portal is one openable with two leaf meshes that pivot at their hinge, and the keep windows are clear panes', () => {
+  const spec = JSON.parse(fs.readFileSync(path.join(root, 'assets/specs/env-crownwall-keep-base.json'), 'utf8'));
+  assert.deepEqual(spec.openable.leaves.map(l => l.name), ['Leaf1', 'Leaf2']);
+  assert.ok(spec.openable.id.startsWith('door'));
+  for (const leaf of spec.openable.leaves) assert.ok(spec.modules.some(m => m.name === leaf.name), leaf.name);
+  for (const name of ['keep-base', 'keep-mid']) {
+    const s = JSON.parse(fs.readFileSync(path.join(root, `assets/specs/env-crownwall-${name}.json`), 'utf8'));
+    assert.ok(s.modules.some(m => m.name === 'panes'));
+    assert.deepEqual(s.glassParts, ['panes']);
+    assert.deepEqual(s.colour.glowMeshes, [], `${name}: clear panes, no glow`);
   }
 });
 

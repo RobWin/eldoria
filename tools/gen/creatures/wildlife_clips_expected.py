@@ -16,9 +16,10 @@ import quad_motion as qm  # noqa: E402
 import wildlife_motion as wm  # noqa: E402
 
 REPO = HERE.parents[2]
-# game species -> (wildlife_motion species, clips the game plays); the roe deer shares the deer set
+# game species -> (wildlife_motion species, clips the game plays); the roe deer is the deer set with its own lie
 SETS = {
     "Deer": ("deer", ["idle", "alert", "graze", "walk4", "flee", "drink", "lookback", "shake", "lie"]),
+    "RoeDeer": ("roedeer", ["idle", "alert", "graze", "walk4", "flee", "drink", "lookback", "shake", "lie"]),
     "Rabbit": ("rabbit", ["idle", "nibble", "startle", "hop", "dash", "sit", "groom", "loaf"]),
 }
 SETS.update(qm.GAME_SETS)

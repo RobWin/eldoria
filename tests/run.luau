@@ -739,7 +739,7 @@ local function loadSpellCast(name: string): any
 end
 local spellCastRules = loadSpellCast("SpellCastRules")
 local spellCastContexts = loadSpellCast("SpellCastContexts")
--- Directional melee prototype, slice 1 (pure): config switch, rules with the real BlockRules, direction sampler.
+-- Directional melee prototype, slice 1 (pure): config switch, rules with the real BlockRules, direction rules (WASD keys, stick, swipe).
 local directionalSwing = jointWriterSubject.load("src/shared/Eldoria/DirectionalSwing.luau", {
 	script = { Parent = { DirectionalMeleeRules = directionalMeleeRules } },
 	require = function(module: any): any

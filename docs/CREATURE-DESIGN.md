@@ -10,7 +10,7 @@ Each production creature needs a documented role, silhouette, biome, behavior, h
 
 ## Toy enemies (Goblin, Kobold)
 
-With `EldoriaEnemyRigs` on, every `Goblin` and `Kobold` (the Goblin Warlord too, as it uses the `Goblin` template) takes one of four uploaded toy models per type from `EnemyRigBuilder`, chosen from the spawn seed; the weapon from `EnemyWeapons` is welded to the right hand. Off (as shipped) or while a model is not built, the `CreatureFactory` model stays. Stats are unchanged, so the model size does not follow the old `RootSize`. Not Studio-tested as rigs. The toy zombie and skeleton archer are uploaded only.
+With `EldoriaEnemyRigs` on, every `Goblin` and `Kobold` (the Goblin Warlord too, as it uses the `Goblin` template) takes one of four uploaded toy models per type from `EnemyRigBuilder`, chosen from the spawn seed; the weapon from `EnemyWeapons` is welded to the right hand. Off (as shipped) or while a model is not built, the `CreatureFactory` model stays. Stats are unchanged, so the model size does not follow the old `RootSize`. Studio playtest in a throwaway place 2026-12-29: 4 goblins and 2 kobolds spawned rigged with weapons, walked and attacked (not all presets, not the Warlord). The toy zombie and skeleton archer are uploaded only.
 
 ## Figure enemies (orc, dwarf, elf, bandit)
 

@@ -10,8 +10,8 @@
 	be pressed again then. Runtime behaviour is UNVERIFIED in Studio.
 
 	Directional melee prototype (docs/DIRECTIONAL-MELEE.md): only when the server created the MeleeIntent remote, true also
-	carries the guard direction (DirectionInput.guardDirection: "front" until the mouse moves) and is
-	repeated while held when the direction changed, at most every 0.1 s. The held frame loop compares with the last sent direction, so the last change always goes out and a release leaves nothing pending.
+	carries the guard direction (DirectionInput.guardDirection: WASD held now, "front" without a direction key, with a free cursor or a focused text box) and is
+	repeated while held when the direction (keys) changed, at most every 0.1 s. The held frame loop compares with the last sent direction, so the last change always goes out and a release leaves nothing pending.
 ]]
 
 local Players = game:GetService("Players")

@@ -30,6 +30,8 @@ DEFAULT_PRESET = "kobold_uncommon"      # the colours of the owner's sheet
 TARGET_TOP = 5.0
 SCALES = TC.fit_scales(TARGET_TOP)
 
+PLAYED = "Studio playtest in a throwaway place 2026-12-29: 4 goblins and 2 kobolds spawned rigged with weapons, walked and attacked (not all presets, not the Warlord)"
+
 BASE = dict(skin="#E8821F", skin_dk="#B55A14", ink="#241509", shirt="#4A3027", leather="#70462F", leather_dk="#4A2E20", strap="#573522", trousers="#48342B",
             boot="#7D5238", cuff="#5B3A28", sole="#3A281F", gold="#E2A93C", brass="#B5813A", lens="#5CA9E2", lens_hi="#D5F0FF", steel="#B9BDC6", roll="#B98957", roll_dk="#8A603A")
 TIERS = {"Uncommon": dict(BASE)}
@@ -184,10 +186,10 @@ PRESETS = {"kobold_common": ("Common", _common), "kobold_uncommon": ("Uncommon",
 
 MODEL = TC.Model(D, dict(
     name="KOBOLD", id=ID, script="enemy_kobold.py", race="kobold", role="scavenger", target=TARGET_TOP, scales=SCALES, tiers=TIERS, palette=P, builders=BUILDERS, notes=NOTES,
-    presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=13000, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("ears", "goggles"),
+    presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=19000, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("ears", "goggles"),
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull; Rare and Legendary add shoulder pads.",
     description="Enemy Kobold in the blocky toy style of the owner's enemy overview sheet: orange head shaped like the player head with wide pointed ears, headband with side flaps and goggles on the forehead, brown leather vest with diagonal strap, belt with square gold buckle, two pouches and a wrench, split leather skirt, bracers, orange block fists, dark trousers, big brown boots and a backpack with a bedroll. 15 rigid R15 parts plus separate gear meshes; head part top 5.0 studs; hands empty.",
-    weapon_note="hands stay empty, no weapon is baked; the game attaches weapons at runtime (src/server/EnemyWeapons.luau, template Kobold). The backpack and belt wrench are worn gear. This model is wired behind the switch EldoriaEnemyRigs (default off); not Studio-tested.", wired=True,
+    weapon_note="hands stay empty, no weapon is baked; the game attaches weapons at runtime (src/server/EnemyWeapons.luau, template Kobold). The backpack and belt wrench are worn gear. This model is wired behind the switch EldoriaEnemyRigs (default off). Studio playtest in a throwaway place 2026-12-29: 4 goblins and 2 kobolds spawned rigged with weapons, walked and attacked (not all presets, not the Warlord).", wired=True, played=PLAYED,
 ))
 build_meshes, check = MODEL.build_meshes, MODEL.check
 

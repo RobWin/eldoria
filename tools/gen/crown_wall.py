@@ -1,5 +1,5 @@
-"""Crown castle wall kit (env-crownwall-*): crenellated wall, corner, double-cell gate, stair and stackable towers, square and round (base, mid, crown, roof), on
-a 16 stud grid. Same flat-colour toy style as the Crown townhouse and watchtower. Plan, collision and composition rules: crown_wall_layout.py
+"""Crown castle wall kit (env-crownwall-*): crenellated wall, corner, double-cell gate, stair and stackable towers, square and round (base, mid, crown, roof), and a
+2 x 2 cell keep, on a 16 stud grid. Same flat-colour toy style as the Crown townhouse and watchtower. Plan, collision and composition rules: crown_wall_layout.py
 (single source) and docs/CROWN-KIT.md.
 
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_wall.py -- [--only id,id] [--replace] [--list]
@@ -769,6 +769,267 @@ def make_round_roof():
     return [tiles, trim, gold, ban], "twelve roof faces with three tilted slabs each and six posts standing on merlons; eave 9 above the deck; trim, finial and pennant never collide"
 
 
+# ================================================================ keep (plan numbers: crown_wall_layout.py, "keep")
+KH, KI = LY.KH, LY.KI
+
+
+def keep_walls(parts, rng, name, door=False):
+    """Four walls of a storey with real arched openings. parts: core, openings, panes and one stone mesh per side."""
+    core, op, panes, st = parts
+    wn, ar = LY.KWIN, LY.KDOOR
+    for side in ("front", "back", "left", "right"):
+        p, full = st[side], side in ("front", "back")
+        us = LY.KWINDOWS[side].get(name, ())
+        us = [-u for u in us] if side == "left" else us                    # local x of the left face runs against y
+        holes = [(u, wn["w"], wn["z0"], wn["side"], wn["rise"], wn["ztop"], 0.75) for u in us]
+        if door and side == "front":
+            holes.append((0.0, ar["w"], 0.0, ar["side"], ar["rise"], 5 * ROW, 1.15))
+        with core.at(FACE[side]), p.at(FACE[side]), op.at(FACE[side]), panes.at(FACE[side]):
+            half = KH - 0.6 if full else KI
+            for r in range(6):
+                za, zb = r * ROW, (r + 1) * ROW
+                gaps = [(u - w / 2, u + w / 2) for u, w, z0, _s, _r, zt, _t in holes if z0 < zb - 0.01 and zt > za + 0.01]
+                for a, b in subtract((-half, half), gaps):
+                    core.box(a, b, -KH + 0.6, -KI, za, min(zb, LY.SEG - 0.42), "stone" if r % 2 else "stone light", (0.95, 0.95, 0.95))
+            for k, (u, w, z0, sd, rise, zt, t) in enumerate(holes):
+                isdoor = w > 5
+                arch_fill(core, u, w, sd, rise, zt, -KH + 0.08, -KI + 0.02, "stone", border=t)
+                arch_ring(op, u, w, sd, rise, LY.FLOOR if isdoor else z0, -KH - (0.4 if isdoor else 0.28), -KH + 0.9, rng, t=t, n=13 if isdoor else 7)
+                if isdoor:
+                    cbox(op, -0.95, 0.95, -KH - 0.75, -KH + 0.6, sd + rise - 0.1, sd + rise + 1.7, "stone light", 0.2)
+                    continue
+                cbox(op, u - w / 2 - 1.0, u + w / 2 + 1.0, -KH - 0.5, -KH + 0.9, z0 - 0.7, z0, "stone light", 0.18)
+                arc, y = arc_pts(u, w - 0.02, sd, rise)[0], -KH + 1.25
+                pane(panes, u - w / 2 + 0.01, u + w / 2 - 0.01, z0, sd, y)
+                for sy in (-1, 1):
+                    panes.poly([V((x, y, z)) for x, z in arc], "glass light", Y * sy)
+                op.box(u - 0.13, u + 0.13, y - 0.16, y + 0.16, z0, sd + rise - 0.03, "oak dark")
+                for z in (z0 + 1.75, sd - 0.1):
+                    op.box(u - w / 2, u + w / 2, y - 0.15, y + 0.15, z - 0.12, z + 0.12, "oak dark")
+            ashlar(p, -KH, KH, -KH, -KH + 0.7, rng, [(u - w / 2 - t, u + w / 2 + t, z0 - (0.0 if w > 5 else 0.05), zt) for u, w, z0, _s, _r, zt, t in holes], inset=0 if full else 1)
+
+
+def quoins(p, rng):
+    """Raised corner stones, long and short side in turn."""
+    for k in range(4):
+        with p.at(Rz(90 * k)):
+            for r in range(6):
+                a, b = (3.0, 1.9) if r % 2 else (1.9, 3.0)
+                z0, z1 = r * ROW + 0.05, (r + 1) * ROW - 0.05
+                p.prism([(-KH - 0.3, -KH - 0.3), (-KH + a, -KH - 0.3), (-KH + a, -KH + 0.4), (-KH + 0.4, -KH + 0.4), (-KH + 0.4, -KH + b), (-KH - 0.3, -KH + b)], z0, z1, "stone light" if r % 2 else "stone", gray(rng, 0.96, 1.08))
+
+
+def keep_band(p, rng):
+    for side in FACE:
+        with p.at(FACE[side]):
+            band(p, -KH + 0.4, KH - 0.4, -KH - 0.3, -KH + 0.4, rng, LY.SEG - 0.85, LY.SEG - 0.1)
+
+
+def keep_steps(seed, rng, foot):
+    """Thin treads on the ramp collider, stone stringer and banister on the open side, no body below."""
+    p, r, f, n = CP("steps", seed=seed), CP("banister", seed=seed + 1), LY.KFLIGHT, 20
+    run = f["y1"] - f["y0"]
+    for k in range(n):
+        z = (k + 0.5) * LY.SEG / n
+        if z > foot + 0.05:
+            cbox(p, f["x0"] - 0.1, f["x1"] - 0.02, f["y0"] + run * k / n - 0.02, f["y0"] + run * (k + 1) / n + (0.25 if k < n - 1 else 0.0), max(foot - 0.1, z - 1.15), z, "stone light" if k % 2 else "stone", 0.1, gray(rng, 0.96, 1.07))
+    xm = (LY.KHOLE["x0"] + f["x0"]) / 2
+
+    def at(y, up):
+        return V((xm, y, LY.SEG * (y - f["y0"]) / run + up))
+    y0, y1 = f["y0"] + 1.0, f["y1"] - 0.25
+    cbeam(p, at(y0, -0.35), at(y1, -0.35), 0.4, 1.2, "stone dark", 0.08)
+    for k in range(7):
+        q = at(y0 + (y1 - y0) * k / 6, 0.0)
+        cpost(r, xm, q.y, q.z, q.z + 3.0, 0.4, 0.4, "oak dark", 0.08)
+    for up, d in ((2.85, 0.4), (1.5, 0.26)):
+        cbeam(r, at(y0 - 0.2, up), at(y1 + 0.2, up), 0.36, d, "oak", 0.06)
+    return p, r
+
+
+def keep_rail(seed, crown):
+    p, q, f = CP("rail", seed=seed), LY.KRAIL, LY.KFLIGHT
+    xm, h = q["x0"] + q["t"] / 2, q["h"]
+    ya, yb = (LY.KHOLE["y0"] - q["t"] / 2 if crown else q["y0"] + 0.2), f["y1"] - 0.2
+    runs = [((xm, ya), (xm, yb))] + ([((xm, ya), (KI - 0.2, ya))] if crown else [])
+    for (xa, a), (xb, b) in runs:
+        n = max(2, round((abs(xb - xa) + abs(b - a)) / 2.4))
+        for i in range(1 if xb != xa else 0, n + 1):                       # the corner post belongs to the long run
+            cpost(p, xa + (xb - xa) * i / n, a + (b - a) * i / n, 0.0, h + 0.2, 0.42, 0.42, "oak dark", 0.08)
+        for z, w in ((h - 0.12, 0.4), (h * 0.52, 0.24)):
+            cbeam(p, V((xa, a, z)), V((xb, b, z)), w, 0.24, "oak", 0.06)
+    return p
+
+
+def keep_floor(p, rng, x0, x1, y0, y1, nx, ny, z0, z1, cells):
+    for i in range(nx):
+        for j in range(ny):
+            a, b, c, d = x0 + (x1 - x0) * i / nx, x0 + (x1 - x0) * (i + 1) / nx, y0 + (y1 - y0) * j / ny, y0 + (y1 - y0) * (j + 1) / ny
+            p.box(a + 0.03, b - 0.03, c + 0.03, d - 0.03, z0, z1, cells[(i + j) % len(cells)], gray(rng, 0.92, 1.04), skip=("-z",))
+
+
+def keep_deck(p, rng, cells, ny):
+    """Deck beside the stairwell, joists and the frame of the stairwell below it (the ceiling of the storey underneath)."""
+    f, ho = LY.KFLIGHT, LY.KHOLE
+    x, y, yt = ho["x0"], ho["y0"], f["y1"]
+    keep_floor(p, rng, -KI, x, -KI, KI, 7 if ny < 10 else 3, ny, -0.55, 0.0, cells)
+    keep_floor(p, rng, x, KI, -KI, y, 2, ny // 2, -0.55, 0.0, cells)
+    keep_floor(p, rng, x, KI, yt, KI, 2, max(2, ny // 4), -0.55, 0.0, cells)
+    p.box(-KI, x, -KI, KI, -0.75, -0.5, "plank")
+    p.box(x, KI, -KI, y, -0.75, -0.5, "plank")
+    p.box(x, KI, yt, KI, -0.75, -0.5, "plank")
+    for k in range(6):
+        u = -11.6 + 4.0 * k
+        cbox_y(p, u - 0.45, u + 0.45, -KI, KI, -1.75, -0.7, "oak dark", 0.12)
+    for yy in (y - 0.4, yt + 0.4):
+        cbox(p, x - 0.2, KI, yy - 0.4, yy + 0.4, -1.0, -0.5, "oak dark", 0.08)
+
+
+def keep_leaf(lf, rng):
+    """One leaf of the portal, closed, in the module frame (the mesh pivot moves to the hinge foot in build)."""
+    k = LY.KDOOR
+    p, run, hx, y, t = CP(lf["name"], seed=130 + lf["run"]), lf["run"], lf["hinge_x"], k["mount_y"], k["t"]
+    _p, R, zc, _a, _b = arc_pts(0.0, k["w"], k["side"], k["rise"])
+    xa, xb = sorted((hx - run * k["back"], hx + run * k["len"]))
+
+    def top(x):
+        return zc + math.sqrt(R * R - x * x) - 0.12
+    z0, n = LY.FLOOR + 0.05, 5
+    for i in range(n):
+        a, b = xa + (xb - xa) * i / n + 0.03, xa + (xb - xa) * (i + 1) / n - 0.03
+        q = rng.uniform(0.9, 1.12)
+        p.extrude([(a, z0), (b, z0), (b, top(b)), ((a + b) / 2, top((a + b) / 2)), (a, top(a))], y - t / 2 + 0.08, y + t / 2 - 0.08, "door wood", (q, q, q))
+    for za, zb in ((2.2, 3.0), (6.0, 6.7), (9.0, 9.7)):
+        cbox(p, xa, xb, y - t / 2, y + t / 2, za, zb, "iron", 0.08)
+        for u in (0.7, 2.2, 3.7):
+            for sy in (-1, 1):
+                p.lathe([(0, 0), (0.2, 0), (0.16, 0.16), (0, 0.2)], 6, "gold dark", WHITE, Tr(hx + run * u, y + sy * t / 2, (za + zb) / 2) @ Matrix.Rotation(math.radians(90 if sy < 0 else -90), 4, "X"))
+    for sy in (-1, 1):
+        m = Tr(hx + run * (k["len"] - 0.75), y + sy * (t / 2 + 0.12), 5.0)
+        for j in range(10):
+            a0, a1 = 2 * math.pi * j / 10, 2 * math.pi * (j + 1) / 10
+            with p.at(m):
+                cbeam(p, V((0.5 * math.cos(a0), 0, 0.5 * math.sin(a0))), V((0.5 * math.cos(a1), 0, 0.5 * math.sin(a1))), 0.16, 0.16, "gold dark", 0.03)
+    return p
+
+
+def keep_parts(seed):
+    core, op, panes = CP("core", seed=seed), CP("openings", seed=seed + 1), CP("panes", seed=seed + 2)
+    panes.ao = False
+    return core, op, panes, {s_: CP(f"stones-{s_}", seed=seed + 3 + i) for i, s_ in enumerate(("front", "back", "left", "right"))}
+
+
+def make_keep_base():
+    rng = random.Random(121)
+    parts = core, op, panes, st = keep_parts(121)
+    trim, foot, inn, ban = CP("trim", seed=128), CP("footing", seed=129), CP("floor", seed=130), CP("banners", seed=131)
+    keep_walls(parts, rng, "keep-base", door=True)
+    quoins(trim, rng)
+    keep_band(trim, rng)
+    dw = LY.KDOOR["w"] / 2 + 1.2
+    for side in FACE:
+        with foot.at(FACE[side]):
+            for a, b in ([(-KH - 0.6, -dw), (dw, KH + 0.6)] if side == "front" else [(-KH - 0.6, KH + 0.6)] if side == "back" else [(-KH + 0.4, KH - 0.4)]):
+                plinth(foot, a, b, -KH - 0.6, -KH + 0.4, rng, 2.5)
+    cbox(foot, -dw + 0.2, dw - 0.2, -KH - 0.6, -KI, 0.0, LY.FLOOR - 0.02, "stone light", 0.1)
+    keep_floor(inn, rng, -KI, KI, -KI, KI, 8, 8, 0.0, LY.FLOOR, ("stone", "stone light"))
+    inn.box(-2.6, 2.6, -KI + 0.3, 9.0, LY.FLOOR, LY.FLOOR + 0.07, "gold", skip=("-z",))
+    inn.box(-2.2, 2.2, -KI + 0.7, 8.6, LY.FLOOR, LY.FLOOR + 0.1, "banner blue", skip=("-z",))
+    for sx in (-1, 1):
+        banner(ban, sx * 10.6, -KH - 0.12, 5.0, 10.4, 2.4, 14.2, 1.0, 4.3)
+    with ban.at(Tr(0, KI - 0.12, 0) @ Rz(180)):                              # hall side of the back wall, opposite the portal (cloth looks to -Y)
+        lion_banner(ban, 5.2, 10.4, 2.4, 13.4, zc_off=4.3, lion_k=1.05)
+    steps, bs = keep_steps(132, rng, LY.FLOOR)
+    leaves = [keep_leaf(lf, rng) for lf in LY.KDOOR_LEAVES]
+    return [core, *st.values(), op, panes, trim, foot, inn, ban, steps, bs, *leaves], ("House boxes: one 'floor', the four sides named wall* (front in two pieces), lintel, 'nocontainer_stair' marker without collision; one thin tilted flight with banister; "
+                                                                                 "ONE openable record: closed-leaf collider in the doorway, meshes Leaf1 / Leaf2 with their pivot at the hinge foot")
+
+
+def make_keep_mid():
+    rng = random.Random(141)
+    parts = core, op, panes, st = keep_parts(141)
+    trim, slab, ban = CP("trim", seed=148), CP("slab", seed=149), CP("banners", seed=150)
+    keep_walls(parts, rng, "keep-mid")
+    quoins(trim, rng)
+    keep_band(trim, rng)
+    keep_deck(slab, rng, ("plank", "floor", "plank"), 12)
+    for side in ("front", "back"):
+        with ban.at(FACE[side]):
+            banner(ban, 0.0, -KH - 0.12, 6.6, 11.2, 2.8, 12.2, 1.2, 4.7)
+    steps, bs = keep_steps(151, rng, 0.0)
+    return [core, *st.values(), op, panes, trim, slab, ban, steps, bs, keep_rail(153, False)], "deck in three boxes around the stairwell at the +X wall, four ring walls, rail beside the stairwell, one thin tilted flight with banister (same side in every storey)"
+
+
+def make_keep_crown():
+    rng = random.Random(161)
+    cor, par, mer, slab = CP("corbels", seed=161), CP("parapet", seed=162), CP("merlons", seed=163), CP("slab", seed=164)
+    k = LY.KCROWN
+    c, t = k["half"], k["t"]
+    for i, side in enumerate(FACE):
+        with cor.at(FACE[side]), par.at(FACE[side]), mer.at(FACE[side]), slab.at(FACE[side]):
+            for j in range(9):
+                u = -12.0 + 3.0 * j
+                cbox_y(cor, u - 0.75, u + 0.75, -c + 0.12, -KH + 0.2, -2.0, -0.75, "stone", 0.22, gray(rng))
+                cbox_y(cor, u - 0.6, u + 0.6, -KH - 0.75, -KH + 0.2, -3.1, -2.0, "stone dark", 0.22, gray(rng))
+            for a, b in split(-13.4, 13.4, rng):
+                cbox(cor, a + 0.04, b - 0.04, -c - 0.08, -c + t, -0.78, 0.0, "stone light", 0.2, gray(rng, 0.95, 1.05))
+            par.box(-13.3, 13.3, -c + 0.25, -c + t - 0.25, 0.0, k["rail"] - 0.3, "stone dark", skip=("-z",))
+            for z0, z1 in ((0.0, 1.5), (1.5, k["rail"])):
+                for a, b in split(-13.4, 13.4, rng):
+                    cbox(par, a + 0.04, b - 0.04, -c, -c + t, z0, z1, rng.choice(STONES), 0.2, gray(rng))
+            for u in LY.keep_merlons():
+                a, b = u - k["mw"] / 2, u + k["mw"] / 2
+                cbox(mer, a, b, -c - 0.04, -c + t + 0.04, k["rail"], k["merlon"] - 0.5, rng.choice(STONES), 0.25, gray(rng))
+                cbox(mer, a - 0.12, b + 0.12, -c - 0.16, -c + t + 0.14, k["merlon"] - 0.5, k["merlon"], "stone light", 0.18, gray(rng, 1.0, 1.08))
+            e = c - t + 0.05 if i % 2 == 0 else KI                       # walk on the wall tops, up to the parapet
+            keep_floor(slab, rng, -e, e, -c + t - 0.05, -KI, 10, 1, -0.4, 0.0, ("stone light", "stone"))
+    keep_deck(slab, rng, ("stone", "stone light"), 8)
+    return [cor, par, mer, slab, keep_rail(165, True)], "flat roof in three boxes around the stairwell, overhanging ring, parapet 3 high with merlons to 5.6 on every side, rail around the stairwell; the four corners stay open for keep-turret; corbels never collide"
+
+
+def make_keep_turret():
+    rng = random.Random(171)
+    st, trim, tiles, gold, ban = CP("stones", seed=171), CP("trim", seed=172), CP("tiles", seed=173), CP("finial", seed=174), CP("pennant", seed=175)
+    q = LY.KTURRET
+    move, n, rb = Tr(q["c"], q["c"], 0), 12, 3.15
+    tn = math.tan(math.pi / n)
+    with st.at(move), trim.at(move), tiles.at(move), gold.at(move), ban.at(move):
+        for i in range(n):
+            a = 15 + 30 * i
+            fr = around(a)
+            inside = a in (15, 45, 75)                                    # towards the room below: no corbel there
+            with st.at(fr), trim.at(fr):
+                for r in range(4):
+                    z0, z1, hw = r * q["h"] / 4, (r + 1) * q["h"] / 4, rb * tn
+                    if a == 225 and r == 2:                              # small arched slit, dark, looks out over the corner
+                        st.box(-hw, hw, -rb + 0.25, -1.0, z0, z1, "iron")
+                        for sx in (-1, 1):
+                            lo, hi = sorted((sx * 0.36, sx * hw))
+                            st.box(lo, hi, -rb - 0.1, -1.0, z0, z1, "stone light")
+                        continue
+                    cbox(st, -hw + 0.03, hw - 0.03, -rb, -1.0, z0 + 0.03, z1 - 0.03, rng.choice(STONES), 0.18, gray(rng))
+                st.box(-(rb - 0.2) * tn, (rb - 0.2) * tn, -rb + 0.2, -1.0, 0.0, q["h"], "stone dark", skip=("-z", "+z"))
+                for z0, z1, rr in ((-0.1 if inside else -0.9, 0.35, rb + 0.35), (q["h"] - 0.7, q["h"] + 0.1, rb + 0.3)):
+                    cbox(trim, -rr * tn, rr * tn, -rr, -1.0, z0, z1, "stone light", 0.16, gray(rng, 0.98, 1.06))
+                if not inside:
+                    for z0, z1, rr, cell in ((-2.2, -0.9, rb, "stone"), (-3.5, -2.2, rb - 0.7, "stone dark"), (-4.6, -3.5, rb - 1.35, "stone")):
+                        cbox(trim, -rr * tn, rr * tn, -rr, -0.6, z0, z1, cell, 0.2, gray(rng))
+        m, E, ze, zp, tt = 10, q["eave"], q["h"] - 0.1, q["z1"], 0.35
+        zt = ze + (zp - ze) * (E - tt) / E
+        nrm, tm = V((0, -(zp - ze), E)).normalized(), math.tan(math.pi / m)
+        for k in range(m):
+            with tiles.at(around(360 / m * k)), trim.at(around(360 / m * k)):
+                h, t = E * tm, tt * tm
+                tile_slab(tiles, V((-h, -E, ze)), V((h, -E, ze)), V((t, -tt, zt)), V((-t, -tt, zt)), 5, 1, nrm, rng, lip=0.42)
+                cbeam(trim, V((-h, -E, ze - 0.05)), V((h, -E, ze - 0.05)), 0.45, 0.45, "oak dark", 0.1, nrm)
+                trim.poly([V((-h, -E + 0.05, ze - 0.1)), V((h, -E + 0.05, ze - 0.1)), V((t, -tt, ze - 0.05)), V((-t, -tt, ze - 0.05))], "plank", -Z)
+                cbeam(trim, V((h, -E - 0.02, ze + 0.1)), V((t, -tt, zt + 0.2)), 0.42, 0.42, "roof blue dark", 0.1, Z)
+        top = Tr(0, 0, zt - 0.15) @ Rz(225) @ Matrix.Scale(0.55, 4)
+        with gold.at(top), ban.at(top):
+            finial(gold, ban, 0.0, tt)
+    return [st, trim, tiles, gold, ban], "octagonal body of four crossed boxes and two smaller stacks inside the cone; not enterable; corbel, finial and pennant never collide"
+
+
 # ================================================================ registry
 KIT = {
     "wall": (make_wall, "Crown castle wall, one 16 stud cell: light grey stone blocks, plinth, arrow slit, crenellated front parapet, 9 wide walkway at 16 studs, low rear parapet", ("wall", "battlement")),
@@ -782,11 +1043,19 @@ KIT = {
     "round-mid": (make_round_mid, "Crown castle round tower middle, 16 high: deck with stairwell and rail, stone stair along the wall, up to three walkway doorways, clear slit windows, lion banner", ("tower", "enterable", "round", "stairs", "window")),
     "round-crown": (make_round_crown, "Crown castle round tower crown: overhanging lookout on corbels with a parapet and twelve merlons, open to the sky or under the cone roof", ("tower", "battlement", "round")),
     "round-roof": (make_round_roof, "Crown castle round tower roof: blue twelve-sided cone roof on six oak posts, gold finial and blue pennant", ("tower", "roof", "round")),
+    "keep-base": (make_keep_base, "Crown castle keep hall, 2 x 2 cells (32 x 32), 16 high: enterable 28 x 28 hall with a large arched double portal (two opening oak leaves), stone stair along the side wall, arched windows with clear panes, lion banners", ("keep", "enterable", "stairs", "window", "openable")),
+    "keep-mid": (make_keep_mid, "Crown castle keep middle storey, 2 x 2 cells, 16 high: plank floor with stairwell and rail, stone stair on the same side in every storey, arched windows with clear panes, two large lion banners", ("keep", "enterable", "stairs", "window")),
+    "keep-crown": (make_keep_crown, "Crown castle keep crown: flat walkable stone roof on corbels with parapet and merlons, reached by the stair; the four corners carry keep-turret", ("keep", "battlement")),
+    "keep-turret": (make_keep_turret, "Crown castle keep corner turret: small round decorative turret with a blue cone roof, gold finial and blue pennant, one on each corner of the keep crown", ("keep", "turret", "roof", "round")),
     "tower-roof": (make_roof, "Crown castle tower roof: steep blue pyramid roof with chunky tiles, gold finial, blue pennant and two hanging lion banners", ("tower", "roof")),
 }
 
 
 def pivot_text(name):
+    if name in LY.KEEP:
+        return {"keep-base": "centre of the 2 x 2 occupied cells, ground z = 0; portal and outside at -Y (glTF +Z); the meshes Leaf1 and Leaf2 pivot at their hinge foot",
+                "keep-turret": "centre of the 16 x 16 corner cell of the crown, z = 0 is the deck of the crown; the turret stands over the corner (-X, -Y), so its yaw picks the corner"}.get(
+            name, "centre of the 2 x 2 occupied cells, z = 0 is the top of the own floor slab; stack at multiples of 16 studs with the yaw of the base; front at -Y (glTF +Z)")
     if name in LY.TOWERS and not name.endswith("base"):
         return "centre of the 16 x 16 cell, z = 0 is the top of the own floor slab (" + ("round-roof: 16 above the deck of the crown" if name in LY.ROUND else "tower-roof: the top of the crown") + "); stack at multiples of 16 studs with the yaw of the base"
     return {"gate": "centre of the two occupied cells (between them), ground z = 0", "stair": "centre of the two occupied cells (wall cell in front, stair cell behind), ground z = 0"}.get(
@@ -804,9 +1073,10 @@ def build(name, replace):
     b = L.Build(aid, aid.replace("env-", "").replace("-", " ").title(), max_tris=3000 * len(parts), xy_tol=100.0,
                 props={"eldoria_world": "crown", "eldoria_solid": False, "eldoria_ground_embed": 100.0, "eldoria_kit": "crown wall", "eldoria_waive": "min Z"})
     occ = occluder_of(parts)
-    for p in parts:
-        b.module(p.name, [p.emit(b.a, occ)], (0, 0, 0), (1, 1, 1), "glow" if p.glow else "wall")
     mod = LY.modules()[name]
+    hinge = {lf["name"]: (lf["hinge_x"] * S, LY.KDOOR["mount_y"] * S, LY.FLOOR * S) for lf in mod["openable"]["leaves"]} if mod.get("openable") else {}
+    for p in parts:
+        b.module(p.name, [p.emit(b.a, occ)], hinge.get(p.name, (0, 0, 0)), (1, 1, 1), "glow" if p.glow else "wall")
     for bx in mod["boxes"]:
         if bx.tilted:
             b.col_hull(bx.name, [Vector(q) * S for q in bx.corners()], parts[0].name)
@@ -837,6 +1107,12 @@ def build(name, replace):
         if name in LY.GLASS_PARTS:
             spec["glassParts"] = LY.GLASS_PARTS[name]
             spec["openingAnglesDeg"] = list(LY.ROUND_OPEN)
+    if name in LY.KEEP and name in LY.GLASS_PARTS:
+        spec["glassParts"] = LY.GLASS_PARTS[name]
+    if mod.get("openable"):
+        op, k = mod["openable"], LY.KDOOR
+        spec["openable"] = {"record": "exactly one", "id": op["id"], "clearWidthStuds": k["w"], "clearHeightStuds": round(LY.KDOOR_ZTOP - LY.FLOOR, 2), "leaves": [dict(name=lf["name"], hingeX=lf["hinge_x"], runsX=lf["run"], hingeSign=lf["sign"], length=k["len"], back=k["back"]) for lf in op["leaves"]],
+                            "pivot": "each Leaf module pivots at the hinge foot", "swing": "outward", "doc": "docs/OPENABLES.md"}
     sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return rep["dimensions_studs"], [(p.name, p.tris()) for p in parts]
 

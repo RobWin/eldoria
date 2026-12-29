@@ -32,8 +32,16 @@ test('sidecars match the schema', () => {
 
 test('model ids and Roblox ids are unique', () => {
   assert.equal(new Set(sidecars.map(s => s.id.toLowerCase())).size, sidecars.length);
-  const roblox = sidecars.flatMap(s => s.ids.map(i => i.id));
-  assert.deepEqual(roblox.filter((id, i) => roblox.indexOf(id) !== i), []);
+  // Only the snow ridge modules ENV-706..709 share the collision asset of ENV-684..687 (same geometry), by design.
+  const reuse = new Map([['ENV-706', 'ENV-684'], ['ENV-707', 'ENV-685'], ['ENV-708', 'ENV-686'], ['ENV-709', 'ENV-687']]);
+  const owner = new Map();
+  const dup = [];
+  for (const s of sidecars) for (const i of s.ids) {
+    const first = owner.get(i.id);
+    if (first === undefined) owner.set(i.id, s.id);
+    else if (!(i.name === 'collision' && (reuse.get(s.id) === first || reuse.get(first) === s.id))) dup.push(`${i.id} ${first} ${s.id}`);
+  }
+  assert.deepEqual(dup, []);
 });
 
 test('every current Roblox id appears in an assets/catalog table', () => {

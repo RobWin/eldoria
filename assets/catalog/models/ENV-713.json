@@ -1,0 +1,52 @@
+{
+  "id": "ENV-713",
+  "summary": "Low broad summit on the gate crown (set off the gate centre, no overhang), snow lips on the ledges; impassable",
+  "category": "rock",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "mountain",
+    "snow",
+    "cliff",
+    "gate"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "133986453894361",
+      "state": "current",
+      "name": "visual (v3)"
+    },
+    {
+      "type": "Model",
+      "id": "114153190516811",
+      "state": "current",
+      "name": "collision (v3)"
+    },
+    {
+      "type": "Model",
+      "id": "88499950644487",
+      "state": "superseded",
+      "name": "visual (v2)"
+    },
+    {
+      "type": "Model",
+      "id": "89386943730600",
+      "state": "superseded",
+      "name": "collision (v2)"
+    }
+  ],
+  "placement": {
+    "ground": "against the dwarf gate; positions in assets/placements/robelior-gate-cliffs.json (studs, Y up, front +Z)",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-710",
+      "ENV-711",
+      "ENV-712",
+      "ENV-714",
+      "ENV-715"
+    ]
+  },
+  "notes": "Built 2026-12-29 by the robelior-mountains session (Claude). Front, side, rear and game-camera renders reviewed 2026-12-29 by agent only, no owner sign-off. Pivot = middle of the footprint on the underside, front = -Y (Roblox +Z). Collision: base (Box), top (Box) (boxes). Placements of the whole gate: assets/placements/robelior-gate-cliffs.json. Colours match the snow ridge modules ENV-706..709 (v3). Uploaded 2026-12-29 as v3 (current, Approved, rock colour matched to ENV-706..709) and v2 (superseded; v1 was never uploaded). Placed in a local test scene, not a published place; 2026-12-29 local, uncommitted scene screenshots tor-szene-v11 / tor-szene-v11-weit showed rock colour matching the neighbouring rock and the owner accepted the shown scene look (not an approval of single assets, collision or production); modules not checked one by one; collision not placed; not walk-tested. Set MeshPart.Color to white."
+}

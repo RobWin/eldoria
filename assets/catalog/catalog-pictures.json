@@ -127,6 +127,70 @@
    "caption": "Crownguard-Menschen, Wachturm (Beispiel), ganzes Gebaeude"
   }
  },
+ "env-crownwall-keep-base": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    852,
+    484,
+    932,
+    574
+   ],
+   "caption": "Crownguard-Menschen, Tueren, Fenster & Boegen: Doppeltuer (Burg/City)"
+  }
+ },
+ "env-crownwall-keep-crown": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    892,
+    612,
+    970,
+    714
+   ],
+   "caption": "Crownguard-Menschen, Tuerme & Burgmodule: Turm-Aufsatz (mit Zinnen)"
+  }
+ },
+ "env-crownwall-keep-mid": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    804,
+    612,
+    880,
+    714
+   ],
+   "caption": "Crownguard-Menschen, Tuerme & Burgmodule: Turm-Mittelteil (mit Fenster)"
+  }
+ },
+ "env-crownwall-keep-turret": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    466,
+    468,
+    548,
+    578
+   ],
+   "caption": "Crownguard-Menschen, Daecher & Dachbauteile: Turmdach (kegelfoermig)"
+  }
+ },
  "env-crownwall-wall": {
   "design": {
    "file": "robelior-design/buildings-human.webp",
@@ -5453,6 +5517,70 @@
     452
    ],
    "caption": "Kobold, Uebersichtsblatt Gegner (Vorderansicht)"
+  }
+ },
+ "enemy-bandit-v1": {
+  "design": {
+   "file": "enemy-sheets/uebersicht-20261229/humanoide-vorne.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    310,
+    70,
+    612,
+    452
+   ],
+   "caption": "Bandit, Uebersichtsblatt Gegner (Vorderansicht)"
+  }
+ },
+ "enemy-orc-shaman-v1": {
+  "design": {
+   "file": "enemy-sheets/uebersicht-20261229/humanoide-vorne.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    948,
+    70,
+    1222,
+    452
+   ],
+   "caption": "Ork-Schamane, Uebersichtsblatt Gegner (Vorderansicht)"
+  }
+ },
+ "enemy-shadow-cultist-v1": {
+  "design": {
+   "file": "enemy-sheets/uebersicht-20261229/humanoide-vorne.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    950,
+    540,
+    1205,
+    950
+   ],
+   "caption": "Schattenkultist, Uebersichtsblatt Gegner (Vorderansicht)"
+  }
+ },
+ "enemy-necromancer-v1": {
+  "design": {
+   "file": "enemy-sheets/uebersicht-20261229/humanoide-vorne.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1210,
+    540,
+    1500,
+    950
+   ],
+   "caption": "Nekromant, Uebersichtsblatt Gegner (Vorderansicht)"
   }
  },
  "enemy-zombie-v1": {

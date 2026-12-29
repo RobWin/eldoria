@@ -1,0 +1,90 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_shadow_cultist.py --write-data; presets of assets/characters/robelior-shadow-cultist.parts.json",
+ "kit": "robelior-enemies",
+ "tiers": "names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without shoulder pads.",
+ "presets": [
+  {
+   "id": "shadow_cultist_common",
+   "race": "shadow_cultist",
+   "role": "caster",
+   "tier": "Common",
+   "maxTriangles": 21000,
+   "picks": {
+    "body": "body.cultist_body",
+    "head": "head.cultist_head",
+    "eyes": "eyes.cultist_glow",
+    "face": "face.cultist_void",
+    "hood": "hood.cultist_hood",
+    "torso": "torso.cultist_robe",
+    "mantle": "mantle.cultist_capelet",
+    "bracers": "bracers.cultist_sleeves",
+    "belt": "belt.cultist_gem",
+    "tasset": "tasset.cultist_skirt",
+    "boots": "boots.cultist_boots"
+   }
+  },
+  {
+   "id": "shadow_cultist_uncommon",
+   "race": "shadow_cultist",
+   "role": "caster",
+   "tier": "Uncommon",
+   "maxTriangles": 21000,
+   "picks": {
+    "body": "body.cultist_body",
+    "head": "head.cultist_head",
+    "eyes": "eyes.cultist_glow",
+    "face": "face.cultist_void",
+    "hood": "hood.cultist_hood",
+    "torso": "torso.cultist_robe",
+    "mantle": "mantle.cultist_capelet",
+    "shoulders": "shoulders.cultist_pads",
+    "bracers": "bracers.cultist_sleeves",
+    "belt": "belt.cultist_gem",
+    "tasset": "tasset.cultist_skirt",
+    "boots": "boots.cultist_boots"
+   }
+  },
+  {
+   "id": "shadow_cultist_rare",
+   "race": "shadow_cultist",
+   "role": "caster",
+   "tier": "Rare",
+   "maxTriangles": 21000,
+   "picks": {
+    "body": "body.cultist_body",
+    "head": "head.cultist_head",
+    "eyes": "eyes.cultist_glow",
+    "face": "face.cultist_void",
+    "hood": "hood.cultist_hood",
+    "torso": "torso.cultist_robe",
+    "mantle": "mantle.cultist_capelet",
+    "shoulders": "shoulders.cultist_pads",
+    "bracers": "bracers.cultist_sleeves",
+    "belt": "belt.cultist_gem",
+    "tasset": "tasset.cultist_skirt",
+    "boots": "boots.cultist_boots"
+   }
+  },
+  {
+   "id": "shadow_cultist_legendary",
+   "race": "shadow_cultist",
+   "role": "caster",
+   "tier": "Legendary",
+   "maxTriangles": 21000,
+   "picks": {
+    "body": "body.cultist_body",
+    "head": "head.cultist_head",
+    "eyes": "eyes.cultist_glow",
+    "face": "face.cultist_void",
+    "hood": "hood.cultist_hood",
+    "torso": "torso.cultist_robe",
+    "mantle": "mantle.cultist_capelet",
+    "shoulders": "shoulders.cultist_pads",
+    "bracers": "bracers.cultist_sleeves",
+    "belt": "belt.cultist_gem",
+    "tasset": "tasset.cultist_skirt",
+    "boots": "boots.cultist_boots"
+   }
+  }
+ ]
+}

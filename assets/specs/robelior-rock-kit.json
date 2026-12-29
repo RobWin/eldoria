@@ -19,7 +19,7 @@
   "styleReference": "owner concept sheets (landscape-mountain, landscape-volcano, landscape-overview) in .local/concept/robelior, gitignored; viewed as private style reference only, not traced, copied or embedded",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (colour, begin_asset, check_asset) and the ironpeak pine_tier for the stand-in pines; no external asset or dependency",
-  "approval": "ENV-601..ENV-683: candidate - sample for owner review by renders; uploaded 2026-12-28 and moderation-approved (ids in assets/catalog/roblox-volcano-asset-ids.md); import checked in Studio only for ENV-664 and ENV-607, not placed, not walk-tested. ENV-684..ENV-691 (mountain chain): candidate, built 2026-12-28, renders reviewed by agent only; c2 visual models (colour fix, rim1 visuals superseded) and collision models uploaded 2026-12-29 and moderation-approved (same id table); in Roblox only the vertex colours of ENV-684 c2 were checked, no c2 model visually; none placed in a live place, none walk-tested",
+  "approval": "ENV-601..ENV-683: candidate - sample for owner review by renders; uploaded 2026-12-28 and moderation-approved (ids in assets/catalog/roblox-volcano-asset-ids.md); import checked in Studio only for ENV-664 and ENV-607, not placed, not walk-tested. ENV-684..ENV-691 (mountain chain): candidate, built 2026-12-28, renders reviewed by agent only; c2 visual models (colour fix, rim1 visuals superseded) and collision models uploaded 2026-12-29 and moderation-approved (ids in assets/catalog/roblox-ridge-asset-ids.md); in Roblox only the vertex colours of ENV-684 c2 were checked, no c2 model visually; not placed in a live place, not walk-tested. ENV-706..ENV-709 (snow-ledge variants of ENV-684..687): candidate, built 2026-12-29, renders reviewed by agent only, c2 visuals uploaded 2026-12-29 (collision reuses ENV-684..687); visuals placed only in a local test scene, collision not placed, not walk-tested",
   "meshRoles": {
     "Rock": "material 'Robelior | stylized' (vertex colours: rock, grass, timber, basalt)",
     "Water": "material 'Robelior | water'",
@@ -3406,6 +3406,150 @@
       ],
       "xyTol": 0.314,
       "notes": "Basalt: end of a mountain chain that steps down to the ground beside a pass, turned by 180 degrees it is the other side; impassable barrier",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: wall (Box), wall-step (Hull), wall-mid (Box), wall-mid-step (Box), wall-crest (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-706",
+      "kind": "ENV",
+      "name": "Robelior snow ridge straight A",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 56x56x57 studs (joint profile 56 wide; joint planes 48 apart); measured 56.0, 56.0, 56.6 studs",
+      "maxTriangles": 3000,
+      "triangles": 2708,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2708
+      },
+      "collisionProxies": 3,
+      "lod1Triangles": 1354,
+      "dimensions": [
+        15.68,
+        15.68,
+        15.854
+      ],
+      "dimensionsStuds": [
+        56.0,
+        56.0,
+        56.62
+      ],
+      "xyTol": 0.314,
+      "notes": "Grey stone with snow on the ledges instead of grass: straight piece of a mountain chain, 48 studs pitch, one main summit; impassable barrier",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: wall (Box), wall-mid (Box), wall-crest (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-707",
+      "kind": "ENV",
+      "name": "Robelior snow ridge straight B",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 56x56x53 studs (joint profile 56 wide; joint planes 48 apart); measured 56.0, 56.0, 52.5 studs",
+      "maxTriangles": 3000,
+      "triangles": 2800,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2800
+      },
+      "collisionProxies": 3,
+      "lod1Triangles": 1400,
+      "dimensions": [
+        15.68,
+        15.68,
+        14.693
+      ],
+      "dimensionsStuds": [
+        56.0,
+        56.0,
+        52.48
+      ],
+      "xyTol": 0.314,
+      "notes": "Grey stone with snow on the ledges instead of grass: straight piece of a mountain chain, 48 studs pitch, two blunt summits with a saddle; impassable barrier",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: wall (Box), wall-mid (Box), wall-crest (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-708",
+      "kind": "ENV",
+      "name": "Robelior snow ridge bend",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 59x58.4x53 studs (joint profile 56 wide; 24 degree arc of 40); measured 59.0, 58.4, 52.6 studs",
+      "maxTriangles": 3000,
+      "triangles": 2478,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2478
+      },
+      "collisionProxies": 6,
+      "lod1Triangles": 1238,
+      "dimensions": [
+        16.52,
+        16.352,
+        14.736
+      ],
+      "dimensionsStuds": [
+        59.0,
+        58.4,
+        52.63
+      ],
+      "xyTol": 0.33,
+      "notes": "Grey stone with snow on the ledges instead of grass: bend of a mountain chain, 24 degrees on a 40 stud arc, turned by 180 degrees it bends the other way; impassable barrier",
+      "collision": {
+        "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
+        "note": "proxies: wall x2 (Hull), wall-mid x2 (Hull), wall-crest x2 (Hull); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"
+      }
+    },
+    {
+      "id": "ENV-709",
+      "kind": "ENV",
+      "name": "Robelior snow ridge pass flank",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_rock.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 56x56x40 studs (joint profile 56 wide; joint planes 48 apart); measured 56.0, 56.0, 38.6 studs",
+      "maxTriangles": 3000,
+      "triangles": 2610,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2610
+      },
+      "collisionProxies": 5,
+      "lod1Triangles": 1304,
+      "dimensions": [
+        15.68,
+        15.68,
+        10.802
+      ],
+      "dimensionsStuds": [
+        56.0,
+        56.0,
+        38.58
+      ],
+      "xyTol": 0.314,
+      "notes": "Grey stone with snow on the ledges instead of grass: end of a mountain chain that steps down to the ground beside a pass, turned by 180 degrees it is the other side; impassable barrier",
       "collision": {
         "export": "proxy hulls/boxes in the .blend collection 'robelior-rock-kit | collision' (not in the GLB)",
         "note": "proxies: wall (Box), wall-step (Hull), wall-mid (Box), wall-mid-step (Box), wall-crest (Box); proxies named lava-* are hazard volumes (damage is server-side, not decided here); water has no proxy"

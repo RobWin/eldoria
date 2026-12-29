@@ -1,0 +1,226 @@
+{
+  "kit": "robelior-gate-cliffs",
+  "version": 1,
+  "source": "assets/source/eldoria-robelior-gate-cliffs.blend",
+  "generator": "tools/gen/robelior_cliff_kit.py (modules, registered in robelior_rock.py), tools/gen/robelior_cliff_scene.py (tests, renders, export)",
+  "validator": "tools/gen/validate_kit.py",
+  "libraryCollection": "Eldoria | Umweltbibliothek",
+  "rootPrefix": "ROOT | ",
+  "provenance": "procedural",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "units": "1 Blender unit = 1 m, Z up, front -Y; the saved .blend is in metres, GLB exports are scaled by 1/0.28 (1 GLB unit = 1 stud)",
+  "placements": "assets/placements/robelior-gate-cliffs.json",
+  "approval": "candidate: built 2026-12-29, renders reviewed by agent only; uploaded 2026-12-29 (v3 current, v2 superseded; ids in assets/catalog/roblox-ridge-asset-ids.md); visuals placed only in a local test scene, collision not placed, not walk-tested",
+  "assets": [
+    {
+      "id": "ENV-710",
+      "kind": "ENV",
+      "name": "Robelior gate cliff left",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_cliff_kit.py)",
+      "provenance": "procedural",
+      "budget": "module with up to 3000 triangles per mesh",
+      "origin": "ground",
+      "grid": "nominal 20x28x60 studs, exact; measured 20.0, 28.0, 60.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 1070,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1070
+      },
+      "collisionProxies": 4,
+      "dimensions": [
+        5.6,
+        7.84,
+        16.8
+      ],
+      "dimensionsStuds": [
+        20.0,
+        28.0,
+        60.0
+      ],
+      "xyTol": 0.157,
+      "notes": "Tall stepped rock face left of the dwarf gate: narrow tower in three tiers with a low outer step, snow lips on the ledges; impassable",
+      "collision": {
+        "export": "visual and collision GLB (boxes), also proxy boxes in the .blend collection 'robelior-gate-cliffs | collision'",
+        "note": "proxies: body-low (Box), step (Box), body-mid (Box), body-top (Box)"
+      }
+    },
+    {
+      "id": "ENV-711",
+      "kind": "ENV",
+      "name": "Robelior gate cliff right",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_cliff_kit.py)",
+      "provenance": "procedural",
+      "budget": "module with up to 3000 triangles per mesh",
+      "origin": "ground",
+      "grid": "nominal 40x26x60 studs, exact; measured 40.0, 26.0, 60.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 1066,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1066
+      },
+      "collisionProxies": 4,
+      "dimensions": [
+        11.2,
+        7.28,
+        16.8
+      ],
+      "dimensionsStuds": [
+        40.0,
+        26.0,
+        60.0
+      ],
+      "xyTol": 0.224,
+      "notes": "Broad rock face right of the dwarf gate, tallest next to the gate and stepping down away from it, snow lips on the ledges; impassable",
+      "collision": {
+        "export": "visual and collision GLB (boxes), also proxy boxes in the .blend collection 'robelior-gate-cliffs | collision'",
+        "note": "proxies: body-low (Box), shoulder (Box), body-mid (Box), body-top (Box)"
+      }
+    },
+    {
+      "id": "ENV-712",
+      "kind": "ENV",
+      "name": "Robelior gate crown",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_cliff_kit.py)",
+      "provenance": "procedural",
+      "budget": "module with up to 3000 triangles per mesh",
+      "origin": "ground",
+      "grid": "nominal 63x28x30 studs, exact; measured 63.0, 28.0, 30.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 892,
+      "materials": 1,
+      "meshes": {
+        "Rock": 892
+      },
+      "collisionProxies": 3,
+      "dimensions": [
+        17.64,
+        7.84,
+        8.4
+      ],
+      "dimensionsStuds": [
+        63.0,
+        28.0,
+        30.0
+      ],
+      "xyTol": 0.353,
+      "notes": "Wide, low rock crown that rests on the dwarf gate: two broad tiers and a level plateau for the off-centre summit, snow lips on the ledges; impassable",
+      "collision": {
+        "export": "visual and collision GLB (boxes), also proxy boxes in the .blend collection 'robelior-gate-cliffs | collision'",
+        "note": "proxies: base (Box), mid (Box), plateau (Box)"
+      }
+    },
+    {
+      "id": "ENV-713",
+      "kind": "ENV",
+      "name": "Robelior gate summit",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_cliff_kit.py)",
+      "provenance": "procedural",
+      "budget": "module with up to 3000 triangles per mesh",
+      "origin": "ground",
+      "grid": "nominal 24x20x12 studs, exact; measured 24.0, 20.0, 12.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 296,
+      "materials": 1,
+      "meshes": {
+        "Rock": 296
+      },
+      "collisionProxies": 2,
+      "dimensions": [
+        6.72,
+        5.6,
+        3.36
+      ],
+      "dimensionsStuds": [
+        24.0,
+        20.0,
+        12.0
+      ],
+      "xyTol": 0.134,
+      "notes": "Low broad summit on the gate crown (set off the gate centre, no overhang), snow lips on the ledges; impassable",
+      "collision": {
+        "export": "visual and collision GLB (boxes), also proxy boxes in the .blend collection 'robelior-gate-cliffs | collision'",
+        "note": "proxies: base (Box), top (Box)"
+      }
+    },
+    {
+      "id": "ENV-714",
+      "kind": "ENV",
+      "name": "Robelior gate backfill",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_cliff_kit.py)",
+      "provenance": "procedural",
+      "budget": "module with up to 3000 triangles per mesh",
+      "origin": "ground",
+      "grid": "nominal 40x32x51 studs, exact; measured 40.0, 32.0, 51.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 612,
+      "materials": 1,
+      "meshes": {
+        "Rock": 612
+      },
+      "collisionProxies": 2,
+      "dimensions": [
+        11.2,
+        8.96,
+        14.28
+      ],
+      "dimensionsStuds": [
+        40.0,
+        32.0,
+        51.0
+      ],
+      "xyTol": 0.224,
+      "notes": "Rock mass behind the dwarf gate front that closes the mountain on both sides of the tunnel (use twice), snow lips on the ledges; impassable",
+      "collision": {
+        "export": "visual and collision GLB (boxes), also proxy boxes in the .blend collection 'robelior-gate-cliffs | collision'",
+        "note": "proxies: body (Box), top (Box)"
+      }
+    },
+    {
+      "id": "ENV-715",
+      "kind": "ENV",
+      "name": "Robelior gate lintel",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "robelior (tools/gen/robelior_cliff_kit.py)",
+      "provenance": "procedural",
+      "budget": "module with up to 3000 triangles per mesh",
+      "origin": "ground",
+      "grid": "nominal 30x32x35 studs, exact; measured 30.0, 32.0, 35.0 studs",
+      "maxTriangles": 6000,
+      "triangles": 368,
+      "materials": 1,
+      "meshes": {
+        "Rock": 368
+      },
+      "collisionProxies": 1,
+      "dimensions": [
+        8.4,
+        8.96,
+        9.8
+      ],
+      "dimensionsStuds": [
+        30.0,
+        32.0,
+        35.0
+      ],
+      "xyTol": 0.179,
+      "notes": "Rock bridge over the tunnel mouth of the dwarf gate: flat underside, rugged top with a snow lip, sits on the two backfills; impassable",
+      "collision": {
+        "export": "visual and collision GLB (boxes), also proxy boxes in the .blend collection 'robelior-gate-cliffs | collision'",
+        "note": "proxies: body (Box)"
+      }
+    }
+  ]
+}
