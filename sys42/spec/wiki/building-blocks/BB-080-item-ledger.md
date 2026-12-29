@@ -4,7 +4,7 @@ type: building-block
 title: Item ledger
 status: draft
 created: 2026-12-25
-updated: 2026-12-27
+updated: 2026-12-29
 sources: ["[[SRC-002-github-delivery-backlog-baseline]]"]
 related: ["[[BB-032-persistent-profile-and-transaction-boundary]]", "[[BB-059-grid-inventory-and-capacity-gate]]", "[[BB-076-camp-record-and-settlement-migration]]"]
 tags: ["building-block","inventory","persistence","current-architecture"]
@@ -37,4 +37,4 @@ No function changes its input or throws on bad data. Limits: 1024 entries, of th
 
 ## Open issues
 
-Slices 3b and 4a are tested in Lune only; the Studio play evidence is open. Weapon records and ground bags are not in the live ledger yet (rest of slice 4). No operation changes `secured` or attributes yet. The unwired profile envelope (`src/server/ProfileEnvelope.luau`) holds the record as `Items`, its only item authority, and imports old inventories and stashes into it (slice 2); the journal does not use it yet. An imported stack may be larger than the catalog allows; it can only shrink. An id that was consumed earlier is not recognised, so the caller's id source must never repeat one. Reservations for a run (#3) will mark entries instead of removing them (owner decision, see the decision record); not built.
+Slices 3b and 4a are tested in Lune only; the Studio play evidence is open. Weapon records and ground bags are not in the live ledger yet (rest of slice 4). No operation changes `secured` or attributes yet. The unwired profile envelope (`src/server/ProfileEnvelope.luau`) holds the record as `Items`, its only item authority, and imports old inventories and stashes into it (slice 2); the unwired journal ([[BB-032-persistent-profile-and-transaction-boundary]]) can take it through an injected items adapter (Lune tests only); nothing wires the two. An imported stack may be larger than the catalog allows; it can only shrink. An id that was consumed earlier is not recognised, so the caller's id source must never repeat one. Reservations for a run (#3) will mark entries instead of removing them (owner decision, see the decision record); not built.

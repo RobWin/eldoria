@@ -1,8 +1,9 @@
 --!strict
 -- Tests for the optional items mode of src/server/TransactionJournal.luau (issue #12; NOT wired). The
 -- real TransactionCore and the real item ledger with its real rules run against the FAKE session store
--- of TransactionTestHelpers. FAKE-LEVEL evidence only.
--- Subject: { journal, core, IL, GridInventory, EquipmentCore, ItemRules, getItem }.
+-- of TransactionTestHelpers; the real TransactionReconciler plans on the journal's reads. FAKE-LEVEL
+-- evidence only.
+-- Subject: { journal, core, reconciler, IL, GridInventory, EquipmentCore, ItemRules, getItem }.
 type Case = { name: string, run: (any) -> () }
 
 local Helpers = require("./TransactionTestHelpers")
@@ -541,6 +542,161 @@ add("late gate: a live Items revision that moves during the apply rejects", func
 	expect(wood(s, session.live.Items), 3, "not swapped")
 	expect(#session.live.Tx.applied, 0, "no op record")
 	expect(session.requests, 0, "no save")
+end)
+
+add("an accepted debit swaps the consumed Items and a sink op record together", function(s)
+	local store, session, journal = opened(s)
+	local args = op(s, 1, 1, { { op = "consume", instanceId = "start", quantity = 1 } })
+	args.terms.participants = { p1 = { role = "debit", deltas = { Wood = -1 } } }
+	args.terms.mint = nil
+	args.terms.sink = { authority = "upgrade", amounts = { Wood = 1 } }
+	local result = journal.applyAtomic(args)
+	assert(result.ok and result.state == "accepted", tostring(result.reason))
+	expect(wood(s, session.live.Items), 2, "wood")
+	expect(session.live.Items.revision, 2, "revision")
+	expect(#session.live.Tx.applied, 1, "op record")
+	expect(session.live.Value, nil, "no value")
+	assert(land(store, session), "landed")
+	expect((journal.confirm({ opKey = result.opKey })), "confirmed", "confirm")
+end)
+
+-- A store whose live data holds receipt r1; `stored` decides whether the save of it landed.
+local function withReceipt(s: any, stored: boolean): (any, any, any)
+	local store, session, journal = opened(s)
+	expect(journal.applyReceipt(receiptArgs("r1", { grant("a", 2, 2) })), "unknown", "accepted")
+	if stored then
+		assert(land(store, session), "landed")
+	end
+	return store, session, journal
+end
+
+-- The real reconciler on one read, for the in-doubt receipt r1.
+local function planFor(s: any, session: any, read: any): any
+	return s.reconciler.plan(s.core, {
+		now = T0,
+		rng = function(_n: number): number
+			return 1
+		end,
+		epoch = session.epoch,
+		heldEpoch = session.epoch,
+		read = read,
+		descriptors = {
+			{ kind = "b", purchaseKey = "r1", state = "IN_DOUBT", heldValue = session.live.Tx },
+		},
+	}, nil)
+end
+
+local WRITES =
+	{ ["apply-entry"] = true, ["release-entry"] = true, ["abort-entry"] = true, ["re-save-and-read"] = true }
+
+-- Status "unknown", stuck for `reason`, no write action.
+local function expectUndecided(planned: any, reason: string, label: string)
+	expect(planned.ok, true, label .. " plan")
+	expect(planned.statuses[1].status, "unknown", label .. " status")
+	local stuck = false
+	for _, action in planned.actions do
+		assert(not WRITES[action.type], label .. " plans " .. action.type)
+		if action.type == "mark-stuck" and action.report.reason == reason then
+			stuck = true
+		end
+	end
+	assert(stuck, label .. ": not stuck for " .. reason)
+end
+
+local function expectFailedClosed(s: any, label: string, change: (any) -> ())
+	for _, stored in { true, false } do
+		local name = label .. (if stored then " stored" else " not stored")
+		local store, session, journal = withReceipt(s, stored)
+		change(store.data)
+		local before, requests = snapshot(session.live), session.requests
+		local read = journal.readForReconcile()
+		expect(read.fresh, false, name .. " fresh")
+		expect(read.ok, false, name .. " ok")
+		expect(read.failure.class, "non-retryable", name .. " class")
+		expect(read.section, nil, name .. " section")
+		expectUndecided(planFor(s, session, read), "read-failed", name)
+		expect(snapshot(session.live), before, name .. " unchanged")
+		expect(session.requests, requests, name .. " no save")
+	end
+end
+
+add("readForReconcile fails closed on incoherent stored items data next to a valid section", function(s)
+	local changes: { [string]: (any) -> () } = {
+		["items missing"] = function(data)
+			data.Items = nil
+		end,
+		["items not a table"] = function(data)
+			data.Items = "junk"
+		end,
+		["items malformed"] = function(data)
+			data.Items.entries = 7
+		end,
+		["value present"] = function(data)
+			data.Value = { revision = 2, counts = {} }
+		end,
+		["pending reservations"] = function(data)
+			local section = pendingSection(s)
+			section.receipts = deepCopy(data.Tx.receipts)
+			data.Tx = section
+		end,
+	}
+	for label, change in changes do
+		expectFailedClosed(s, label, change)
+	end
+end)
+
+add("readForReconcile leaves the clock check to the planner: broken Items still fail closed", function(s)
+	expectFailedClosed(s, "record from the future", function(data)
+		table.insert(data.Tx.receipts, { purchaseKey = "late", at = T0 + 10000000, epoch = 1 })
+		expect(s.core.checkSection(data.Tx, T0).reason, "record-from-future", "clock rejects")
+		expect(s.core.checkSection(data.Tx, nil).ok, true, "structure is fine")
+		data.Items = nil
+	end)
+end)
+
+add("readForReconcile passes an invalid or absent section on for the planner to refuse", function(s)
+	local changes: { [string]: (any) -> () } = {
+		["section without lists"] = function(data)
+			data.Tx = { SchemaVersion = 1 }
+		end,
+		["section and items broken"] = function(data)
+			data.Tx = "junk"
+			data.Items = nil
+		end,
+		["section missing, items present"] = function(data)
+			data.Tx = nil
+		end,
+	}
+	for label, change in changes do
+		local store, session, journal = withReceipt(s, true)
+		change(store.data)
+		local read = journal.readForReconcile()
+		expect(read.fresh, true, label .. " fresh")
+		expect(read.ok, true, label .. " ok")
+		expect(snapshot(read.section), snapshot(store.data.Tx), label .. " section")
+		expectUndecided(planFor(s, session, read), "invalid-section", label)
+	end
+end)
+
+add("readForReconcile of healthy stored data is trusted by the planner", function(s)
+	local _, session, journal = withReceipt(s, true)
+	local read = journal.readForReconcile()
+	expect(read.fresh and read.ok, true, "stored read")
+	expect(planFor(s, session, read).statuses[1].status, "confirmed", "stored")
+
+	local _, session2, journal2 = withReceipt(s, false)
+	local read2 = journal2.readForReconcile()
+	expect(read2.fresh and read2.ok, true, "unlanded read")
+	expect(planFor(s, session2, read2).statuses[1].status, "not-recorded", "not stored")
+end)
+
+add("readForReconcile with neither section nor Items stored is a good read that decides nothing", function(s)
+	local store, session, journal = withReceipt(s, false)
+	store.data = {}
+	local read = journal.readForReconcile()
+	expect(read.fresh and read.ok, true, "read")
+	expect(read.section, nil, "section")
+	expectUndecided(planFor(s, session, read), "invalid-section", "both absent")
 end)
 
 return cases
