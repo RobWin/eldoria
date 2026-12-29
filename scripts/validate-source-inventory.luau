@@ -482,6 +482,8 @@ local expected = {
 	"tests/shared/TransactionJournalItemsCases.luau",
 	"src/server/JournalProfilePort.luau",
 	"tests/shared/JournalProfilePortCases.luau",
+	"tests/shared/ProfileStoreFixture.luau",
+	"tests/shared/ProfileStoreSaveGuardCases.luau",
 	"tests/shared/TransactionTestHelpers.luau",
 	"tests/shared/TransactionFaultCases.luau",
 	"src/server/CampDefs.luau",
