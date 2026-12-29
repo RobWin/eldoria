@@ -29,7 +29,8 @@ import crown_house_layout as LY  # noqa: E402
 from crown_kit_geo import CP, WHITE, S, Tr, V, X, Y, Z, cbeam, cbox, cbox_y, cpost, tile_slab  # noqa: E402
 
 GEN = "tools/gen/crown_house.py"
-KIT_PAL = {"amber light": "#FFD873", "amber deep": "#DE8420"}       # the two pane tones; vertex colour, not Neon (one glowing face reads as a flat yellow sheet)
+# Pane tones (vertex colour, no glow): glass light/shade tint the transparent window panes; the dark pair is for the dormer, whose opaque panes have only the roof behind them.
+KIT_PAL = {"glass light": "#CBD8DF", "glass shade": "#BCCBD4", "glass dark": "#52636F", "glass deep": "#465661"}
 for _n, _h in KIT_PAL.items():
     CELL.setdefault(_n, len(CELL))
     KG.LIN[_n] = tuple(KG.s2l(c) for c in KG._rgb(_h))
@@ -169,10 +170,11 @@ def make_window():
         v = z0 + (z1 - z0) * k / nr
         rail(tim, -x, x, v - bar / 2, v + bar / 2, rng, "oak dark", 0.26)
     light, deep = w["tones"]
+    lap = w["lap"]                                                                                  # the sheet ends inside frame and plaster: no slit at its edge
     for i in range(nc):
         for k in range(nr):
-            a0, a1 = -x + 2 * x * i / nc, -x + 2 * x * (i + 1) / nc
-            b0, b1 = z0 + (z1 - z0) * k / nr, z0 + (z1 - z0) * (k + 1) / nr
+            a0, a1 = -x + 2 * x * i / nc - lap * (i == 0), -x + 2 * x * (i + 1) / nc + lap * (i == nc - 1)
+            b0, b1 = z0 + (z1 - z0) * k / nr - lap * (k == 0), z0 + (z1 - z0) * (k + 1) / nr + lap * (k == nr - 1)
             hi, lo = (light, deep) if (i + k) % 2 == 0 else (deep, light)
             for sy in (-1, 1):                                                                      # every pane is split along its diagonal, both sides
                 y = sy * 0.12
@@ -377,7 +379,7 @@ def make_dormer():
     cbox(tim, -wx, wx, f - 0.12, f + 0.3, (z0 + z1) / 2 - 0.09, (z0 + z1) / 2 + 0.09, "oak dark", 0.04, wood(rng))
     cpost(tim, 0, f + 0.09, z0, z1, 0.2, 0.44, "oak dark", 0.04, wood(rng))
     cpost(tim, 0, f + 0.05, z1 + 0.4, top - 0.2, 0.45, 0.5, "oak dark", 0.08, wood(rng))
-    light, deep = LY.WINDOW["tones"]
+    light, deep = d["tones"]
     for i in range(2):
         for k in range(2):
             a0, a1 = -wx + wx * i, -wx + wx * (i + 1)
@@ -418,14 +420,14 @@ KIT = {
     "wall-plaster": (make_plaster, "Crown house wall, 8 stud segment, 14 high: cream plaster field with one mid rail, dark timber frame, stone foot", ("wall", "plaster")),
     "wall-timber": (make_timber, "Crown house wall, 8 stud segment, 14 high: boarded lower half, two studs in cream plaster above, stone foot", ("wall", "wood")),
     "wall-timber-brace": (make_brace, "Crown house wall, 8 stud segment, 14 high: cream plaster with a large crossed timber brace, stone foot", ("wall", "wood", "brace")),
-    "wall-window": (make_window, "Crown house wall with window, 8 stud segment, 14 high: six panes split into two amber tones behind dark mullions, deep dark frame", ("wall", "window")),
+    "wall-window": (make_window, "Crown house wall with window, 8 stud segment, 14 high: six clear panes in two pale blue-grey tones behind dark mullions, deep dark frame", ("wall", "window")),
     "wall-door": (make_door, "Crown house wall with door, two 8 stud segments (16 wide), 14 high: 9 x 12 stud doorway, one plank leaf with iron straps that opens outwards", ("wall", "door", "openable")),
     "wall-open": (make_open, "Crown house open bay, 8 stud segment, 14 high: two posts on stone feet with a braced beam, for a smithy or shed", ("wall", "open", "wood")),
     "corner-post": (make_post, "Crown house corner post, 1.6 stud square and 14 high: dark oak on a stone foot", ("corner", "post", "wood")),
     "roof-bay": (make_roof, "Crown house roof bay, 8 studs long and 16 deep: both slopes with royal blue shingles, rafters, tie beam and a light ridge beam", ("roof", "shingles")),
     "gable-end": (make_gable, "Crown house gable end for the 16 stud deep roof: half-timbered cream triangle with the blue shingle overhang and dark barge boards", ("roof", "gable")),
     "roof-corner": (make_roof_corner, "Crown house roof corner for L-shaped houses: one mitred piece over the 16 x 16 corner and the first 8 stud bay of both wings, hip with a light oak cap outside, valley inside, royal blue shingles", ("roof", "corner", "shingles")),
-    "dormer": (make_dormer, "Crown house dormer for the front slope of a roof bay: small cream gable with a four pane amber window, dark frame and its own blue shingle roof", ("roof", "dormer", "window")),
+    "dormer": (make_dormer, "Crown house dormer for the front slope of a roof bay: small cream gable with a four pane dark blue-grey window, dark frame and its own blue shingle roof", ("roof", "dormer", "window")),
     "podest": (make_podest, "Crown house entrance step, 10.4 studs wide and 0.6 high: four chunky light stone blocks in front of a door wall", ("step", "entrance", "stone")),
 }
 PIVOTS = {"floor": "middle of the 8 x 8 segment, ground z = 0", "corner-post": "middle of the post (a grid corner), ground z = 0",
