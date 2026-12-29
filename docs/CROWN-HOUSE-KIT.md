@@ -151,6 +151,46 @@ C.restore("village_muehlfurt")   -- the old houses come back from ServerStorage.
 - `restore` removes the new houses with everything inside them: whatever was placed by hand into a new house after the swap is lost.
 - Not known to `HouseLayout`: the windows (they are no shutters), so a container may stand in front of one.
 
+## Houses for the villages of the new small map (tools/studio/vr_crownsites.luau)
+
+**Not placed in the real map.** Tried once in a scratch Studio scene on a flat baseplate (2026-12-29: Muehlfurt, 43 houses with the uploaded modules, `clear` removed them again; no real terrain, nothing walked or opened). Tested in Lune with stand-in uploads and stand-in ground (`tests/studio-tools/crownsites.test.luau`) and in Python against the planned height map.
+
+The compact map (docs/maps/masterplan) has empty village pads. `tools/design/crown_sites.py` turns the plan `kirchdorf` of `settlement_plans.py` so that its entry looks to the gate of each village
+(a turn, never a mirror) and writes `tools/studio/crown_sites_data.luau`. All three villages therefore have the same layout, turned.
+
+| Village | Turn | Houses | Empty slots |
+| --- | --- | --- | --- |
+| `village_koenigsbruecke` | 124.59 | 51: 47 hut, 3 barn, 1 smithy | 8 |
+| `village_muehlfurt` | 164.05 | 43: 40 hut, 2 barn, 1 smithy | 16 |
+| `village_aehrenfeld` | 212.94 | 51: 47 hut, 3 barn, 1 smithy | 8 |
+
+- Empty everywhere, because the kit has nothing for them: church, inn, tithe barn, parsonage, mill, three fisher huts. In Muehlfurt eight more slots stay empty for the mission `m_torfestung`.
+- Mission clearance: every house keeps 80 studs (`MISSION_CLEAR`) from a mission point, measured to the edge of the house: 48 for half the gate line of the Torfestung, 32 for the bandits and the fight.
+- Which old kit becomes which house comes from `KITS` and `SMALLER` in `vr_crownswap.luau`. No slot needs `barn_small` at the moment. Lanes, square, stream, walls, props and gardens of the plan are not built.
+- The list has no height. The pads are flat, `padY` is their planned height; the tool finds the ground with rays, keeps a house out when it differs by more than 3 studs and warns when it is more than 3 studs from `padY`.
+
+```
+py -I tools/design/crown_sites.py [--check]     # write the list, or exit 1 when it is stale
+py -I tools/design/test_crown_sites.py          # by hand, not in CI
+lune run tests/studio-tools/crownsites.test.luau
+```
+
+Mount in `ServerStorage._VR_Tools`: `CrownSites` (`vr_crownsites.luau`), `CrownSitesData` (`crown_sites_data.luau`), `CrownSwap`, `CrownHouseData` and `Villages` (the current files). Save a copy of the place first. In Edit mode:
+
+```
+local S = require(game.ServerStorage._VR_Tools.CrownSites)
+S.report("village_muehlfurt")    -- dry run: buildings, skipped, warnings, estimatedMB
+S.apply("village_muehlfurt")
+S.clear("village_muehlfurt")
+-- trial in a separate scene with a baseplate whose top is at 0; the village then stands around the origin
+S.apply("village_muehlfurt", { flat = 0, offset = Vector3.new(1248, 0, -2080) })
+```
+
+- Everything goes into `workspace.VR_CrownSites.<village>`. `clear` removes only that folder (and the empty parent). No terrain or other instance is changed.
+- A house stays out when a part stands in its place; parts lower than 1 stud above the ground do not count. Invisible parts do count.
+- The coordinates are those of the compact map. In the old 16000 map they are wrong.
+- The place limit of 100 MB is not checked, only `report.estimatedMB` (without the shared meshes).
+
 ## Checked automatically
 
 Module rules (door at least 9 x 12, walls reach 14, two glass tones, box names), every grid place filled once, no gap at six heights with the door shut (hut, both barns), chest reachable on foot

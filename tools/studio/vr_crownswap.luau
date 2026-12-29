@@ -907,4 +907,8 @@ end
 
 M.assets = ASSETS -- for the test
 
+-- For vr_crownsites.luau. L.data = crown_house_data.luau, L.eaves = EAVES of vr_villages.luau, L.swaps = houses { kind, frame }.
+M.readLibrary = readLibrary -- (L) -> modules, drop; an error when a module cannot be loaded
+M.assemble = assemble -- (L, modules, house) -> Model without a parent
+
 return M
