@@ -1,0 +1,26 @@
+{
+  "id": "ENV-706",
+  "summary": "Grey stone with snow on the ledges instead of grass: straight piece of a mountain chain, 48 studs pitch, one main summit; impassable barrier",
+  "category": "rock",
+  "realms": [],
+  "tags": [
+    "robelior",
+    "mountain",
+    "snow",
+    "ridge",
+    "chain"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground or sunk by up to 6 studs on uneven ground; joint planes 48 studs apart along the chain line (down to 42 to fit a length), any joint may turn by up to 8 degrees either way",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-707",
+      "ENV-708",
+      "ENV-709",
+      "ENV-622"
+    ]
+  },
+  "notes": "Built 2026-12-29 by the robelior-mountains session (Claude). Snow-ledge variant of ENV-684 (same geometry and collision, white snow instead of grass on the ledges). Front, side, rear and three-quarter renders reviewed 2026-12-29 by agent only, no owner sign-off. Chain along X, sides -Y and +Y, pivot = middle of the footprint on the underside. Collision: wall (Box), wall-mid (Box), wall-crest (Box); lava-* are hazard volumes, in the .blend. Not imported into Studio, not uploaded, not walk-tested in Roblox."
+}
