@@ -1,6 +1,6 @@
 # Elf realm landscape kit (`env-elfland-*`)
 
-Status 2026-12-28: **Uploaded and test-placed 2026-12-29 (see "Studio pack and test city"); nothing is swapped or published.** 55 uploaded modules (the frozen list `UPLOADED`): the 43 of batch 1 plus 12 of batch 2 (gate-arch, hollow-door, moon-ruin-arch, moon-shrine, spirit-totem, fairy-ring, statue-warden, garden-bed, bridge-portal, stair-landing-end, hanger, mound). The renders were reviewed by the implementing agent; owner review is pending. Added 2026-12-29: 10 [scene modules](#scene-modules), built, **not uploaded**, not in the pack, not seen in Studio.
+Status 2026-12-28: **Uploaded and test-placed 2026-12-29 (see "Studio pack and test city"); nothing is swapped or published.** 55 uploaded modules (the frozen list `UPLOADED`): the 43 of batch 1 plus 12 of batch 2 (gate-arch, hollow-door, moon-ruin-arch, moon-shrine, spirit-totem, fairy-ring, statue-warden, garden-bed, bridge-portal, stair-landing-end, hanger, mound). The renders were reviewed by the implementing agent; owner review is pending. Added 2026-12-29: 10 [scene modules](#scene-modules), uploaded as a second pack (95194269317258) and checked in a local Studio test place; not in a game map.
 
 Chunky blocky toy look (flat bright vertex colours, no texture), the elf counterpart of the human toy nature kit. Elves live only in giant trees: this kit has the trees, the platforms, walkways, stairs, roots, water and glow plants of an elf settlement, and since the scene modules also a ground path, a wooden bridge, a rail fence, a shrine stone, two blossom trees and a waterfall rim. It has no houses, walls, furniture or other normal trees (other teams). Mood: lively sunlit giant-tree forest; no film or book assets or names.
 
@@ -119,7 +119,7 @@ Triangle budgets are unchanged (trunks 836/900, fork 1024/1200, limbs 386 and 37
 
 ## Scene modules
 
-Added 2026-12-29 for a path-bridge-shrine scene (look reference: private atmosphere mockups, nothing traced or committed; shapes follow the Part builders of a look-dev scene). **Built and checked in Blender only: not uploaded, no MeshId, not in `elfland_pack.py`, not imported or walk-tested in Studio.** Owner review is pending.
+Added 2026-12-29 for a path-bridge-shrine scene (look reference: private atmosphere mockups, nothing traced or committed; shapes follow the Part builders of a look-dev scene). **Uploaded 2026-12-29 as the scene pack 95194269317258** (moderation Approved; `elfland_pack.py --pack scene`; ids in [roblox-elfland-asset-ids.md](../assets/catalog/roblox-elfland-asset-ids.md)). Checked in a local throwaway place: 12 meshes, offsets and 180 degree yaw, a composed scene, and a walk in Play without jumping over the bridge (deck about 3.7 studs above its ends), across the plaza and along the path bend. Not placed in a game map, not published; water, falls and phones not checked. Owner review is pending.
 
 | Id | Triangles | Size x, y, z | Sockets | What |
 | --- | --- | --- | ---: | --- |
@@ -130,8 +130,8 @@ Added 2026-12-29 for a path-bridge-shrine scene (look reference: private atmosph
 | `env-elfland-path-plaza-24` | 488 | 24.0 x 24.0 x 0.6 | 4 | Square flagstone plaza, 24 x 24, with an ivory diamond and a gold leaf sprig in the middle; path ends on all four sides. |
 | `env-elfland-path-straight-16` | 192 | 12.5 x 16.0 x 0.6 | 2 | Straight flagstone path, 16 long and 12 wide: irregular pale grey slabs on a dark joint bed. |
 | `env-elfland-shrine-stone` | 612+36 | 13.6 x 5.4 x 13.3 | 0 | Wayside shrine stone, 13 studs high: pale pointed slab with a gold outline, a gold three-leaf emblem over a faceted blue gem, two side pillars with teal banners on a low step. |
-| `env-elfland-tree-blossom-a` | 3964 | 24.0 x 18.7 x 22.8 | 0 | Broad pink blossom tree, about 23 studs high: leaning gnarled trunk, four branches and clouds of five-petal flowers. |
-| `env-elfland-tree-blossom-b` | 2942 | 15.7 x 10.8 x 18.9 | 0 | Smaller lilac-pink blossom tree, about 18 studs high: two twisting stems under a tall flower crown. |
+| `env-elfland-tree-blossom-a` | 3964 | 22.4 x 17.6 x 22.2 | 0 | Broad pink blossom tree, about 22 studs high: leaning gnarled trunk, four branches and clouds of five-petal flowers. |
+| `env-elfland-tree-blossom-b` | 2942 | 14.7 x 10.1 x 18.2 | 0 | Smaller lilac-pink blossom tree, about 18 studs high: two twisting stems under a tall flower crown. |
 | `env-elfland-waterfall-rim` | 588 | 28.4 x 21.3 x 14.7 | 0 | Stepped grey rock frame for a two-step waterfall with mossy flanks and a low pool kerb; rim only, no water. |
 
 - **Joining**: path pieces, plaza and wooden bridge use `walk-end` sockets, walking surface z = 0; path pieces are sunk flush into the ground. `fence-rail-8` has two `fence-end` sockets (new type, mates itself); its half posts make one whole post between neighbours, a run ends at a `lantern-post-wood`.
@@ -261,6 +261,7 @@ Status 2026-12-29: uploaded as pack 106184607872081 and placed once on a test st
 
 ```powershell
 py -I tools/gen/elfland_pack.py                # pack, manifest.json, data.txt, chunks/ (--data-only: without the GLBs)
+py -I tools/gen/elfland_pack.py --pack scene   # the ten scene modules in one row, no city -> builds/elfland-scene-pack/
 node --test tests/elfland-pack.test.mjs        # the pack test needs the GLBs, the Studio tool test needs lune; both skip without
 ```
 

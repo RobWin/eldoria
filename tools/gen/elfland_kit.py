@@ -2616,9 +2616,11 @@ add("mound", build_mound, 312, "rock", 2000, "Low grassy mound, 27 studs across 
 
 
 
-# scene modules (2026-12-29), not uploaded
+# scene modules (2026-12-29), uploaded as the scene pack
 def scene(aid, *a, **kw):
-    add(aid, *a, reviewDate="2026-12-29", specNotes="Scene modules of 2026-12-29: not uploaded; owner review pending.", **kw)
+    add(aid, *a, reviewDate="2026-12-29", specNotes="Scene modules of 2026-12-29: uploaded as the scene pack; owner review pending.",
+        studioStatus="uploaded 2026-12-29; loaded and placed in a local Studio test place, vertex colours seen",
+        approval="preview candidate - uploaded and checked in a local test place; owner review pending", **kw)
 
 
 scene("shrine-stone", build_shrine_stone, 401, "prop", 1200, "Wayside shrine stone, 13 studs high: pale pointed slab with a gold outline, a gold three-leaf emblem over a faceted blue gem, two side pillars with teal banners on a low step.",

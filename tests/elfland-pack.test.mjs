@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
-import {UPLOADED, NOT_UPLOADED} from './elfland-uploaded.mjs';
+import {UPLOADED, UPLOADED_SCENE} from './elfland-uploaded.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
@@ -31,7 +31,7 @@ let shared;
 const data = () => shared ??= build('--data-only');
 const files = dir => fs.readdirSync(dir, {recursive: true, withFileTypes: true}).filter(e => e.isFile()).map(e => path.join(e.parentPath, e.name)).sort();
 
-const scene = [...NOT_UPLOADED].sort();
+const scene = [...UPLOADED_SCENE].sort();
 const sceneSpecs = Object.fromEntries(scene.map(id => [id, read(`assets/specs/${id}.json`)]));
 const noSceneGlb = noPy || (scene.every(id => fs.existsSync(path.join(root, `assets/export/${id}.glb`))) ? false : 'assets/export is not tracked: GLBs are missing');
 let sceneShared;
@@ -87,7 +87,7 @@ test('elfland pack manifest: 55 modules, unique names, every proxy present, roun
   const manifest = JSON.parse(fs.readFileSync(path.join(data(), 'manifest.json'), 'utf8'));
   assert.deepEqual(manifest.modules.map(m => m.id), ids);
   assert.equal(ids.length, 55);
-  assert.ok(NOT_UPLOADED.every(id => !manifest.modules.some(m => m.id === id)), 'a module that is not uploaded is in the pack');
+  assert.ok(UPLOADED_SCENE.every(id => !manifest.modules.some(m => m.id === id)), 'a module of the scene pack is in the kit pack');
   assert.equal(new Set(manifest.meshes.map(m => m.name)).size, ids.reduce((n, id) => n + specs[id].modules.length, 0));
   for (const m of manifest.modules) {
     for (const p of specs[m.id].collision.proxies) {

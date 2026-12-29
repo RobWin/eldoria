@@ -16,7 +16,13 @@
     "ground",
     "walkable"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Mesh",
+      "id": "117784226455996",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "on flat ground, sunk so that the surface is flush",
     "maxSlopeDeg": 10,
@@ -26,5 +32,5 @@
       "env-elfland-shrine-stone"
     ]
   },
-  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-29; owner review pending. Not uploaded, not imported, not verified in Studio."
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-29; owner review pending. Uploaded 2026-12-29 in the elf scene pack Model 95194269317258 (moderation Approved); MeshIds listed here; checked in a local Studio test place. Walked in Play without jumping in that place. Not placed in a game map."
 }

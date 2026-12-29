@@ -4,7 +4,7 @@
   py -I tools/gen/elfland_pack.py [--pack kit|scene] [--out DIR] [--data-only] [--chunk BYTES]      (CI: python3 -I)
 
 Packs (PACKS): "kit" (default, builds/elfland-pack) = the 55 uploaded modules (frozen list UPLOADED) and the test city;
-"scene" (builds/elfland-scene-pack) = the ten scene modules (frozen list SCENE), no city: only the row of modules.
+"scene" (builds/elfland-scene-pack) = the ten scene modules (frozen list SCENE, uploaded), no city: only the row of modules.
 The names below are those of the kit pack; the scene pack writes env-elfland-scene-pack.glb.
 
 Why not bundle_kit.py: that script needs Blender, re-encodes every mesh, lays the meshes out on a grid, splits by budget and
@@ -46,7 +46,7 @@ UPLOADED = tuple(P + n for n in """
     tree-crown-blossom tree-crown-gold tree-crown-green tree-crown-lobe-blossom tree-crown-lobe-gold tree-crown-lobe-green
     tree-fork-top tree-limb-a tree-limb-b tree-root-base tree-trunk-a tree-trunk-b vine-hanging walkway-straight-16
 """.split())
-# The second pack: the scene modules of 2026-12-29. Its row stands west of the row of the kit pack.
+# Frozen: the second uploaded pack, the scene modules of 2026-12-29. Its row stands west of the row of the kit pack.
 SCENE = tuple(P + n for n in """
     bridge-wood-arched-32 fence-rail-8 lantern-post-wood path-curve-90 path-plaza-24 path-straight-16 shrine-stone
     tree-blossom-a tree-blossom-b waterfall-rim
