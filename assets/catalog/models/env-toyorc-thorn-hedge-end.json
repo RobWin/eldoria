@@ -1,0 +1,35 @@
+{
+  "id": "env-toyorc-thorn-hedge-end",
+  "summary": "End piece of the thorn hedge: the briars wind down round a bone-hung stake, open end at +X.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "fence",
+    "hedge",
+    "modular",
+    "orc",
+    "plants",
+    "thorn",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "112131780593150",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground, fence line on the 16 stud grid",
+    "maxSlopeDeg": 4,
+    "goesWith": [
+      "env-toyorc-thorn-hedge-straight",
+      "env-toyorc-thorn-hedge-corner",
+      "env-toyorc-thorn-hedge-arch",
+      "env-toyorc-palisade-straight"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-thorn-hedge-end.json. Kit rules, sample scene and review record: docs/TOY-ORC-PLANTS.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. New piece; replaces no old model."
+}

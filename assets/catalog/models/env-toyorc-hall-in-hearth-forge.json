@@ -1,0 +1,30 @@
+{
+  "id": "env-toyorc-hall-in-hearth-forge",
+  "summary": "Great forge hearth of dark stone: wide firebox with iron grate and glowing coals (separate glow mesh), tapering stone hood with a skull banner and a chimney stack that reaches the roof; the firebox is a recess in a solid collision block.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "chimney",
+    "fire",
+    "forge",
+    "hall",
+    "hearth",
+    "interior",
+    "orc",
+    "outer-zone",
+    "stone",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat paving, back against a hall panel (pivot 5 studs in front of the inner face)",
+    "maxSlopeDeg": 2,
+    "goesWith": [
+      "env-toyorc-anvil",
+      "env-toyorc-hall-in-table-small"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-hall-in-hearth-forge.json. Kit rules, composition and review record: docs/TOY-ORC-HALL.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Interior of the great hall, part of the outer orc zone set; replaces no old model."
+}

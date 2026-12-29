@@ -248,6 +248,19 @@ Run the snippets `chunks/01` to `11-install` in Studio in that order (or `http.l
 - **Access**: the plinths of `a1` and `b1` are 16 and 8 studs high in the draft and have no way up, so the stair of `a4` is the only access from the ground. Its plinth is level with the highest ground and can stand above lower ground around it: compare the pad lines of `probe`.
 - `elfland_walkcheck.py` walks on the visible meshes and does not check these collision shapes.
 
+## Look-dev scene "elf glade"
+
+Status 2026-12-29: **look development only, not game evidence.** Built in a local, unpublished place to study mood (light, water, blossoms, stone path). The owner liked the first version ("keep building in this style"); the second version below has no owner review yet, and nothing is placed in a game map. `tools/studio/elf_glade.luau` rebuilds it in any empty place from uploaded models (this pack and `env-toy-*`): `build(origin)`, `remove()`, and separately `mood()` / `unmood()` for the global settings (Lighting, Atmosphere, Sky, effects, clouds, terrain colours, water look). Usage is at the top of the file.
+
+- **First clearing**: flagstone path of Parts to a giant tree with a ring at 8, spiral stairs and decks up to 32, stream and pond of terrain water, arched bridge, three waterfalls (Beams with the `water_streaks` texture plus foam particles), 17 blossom trees, closed forest, two more giant trees. No ground houses.
+- **Second clearing** behind the root arch: moon pool with terrain water, ring path, `moon-shrine`, two `statue-warden`, `spirit-totem`, `fairy-ring`, five `rune-stone`, a fourth waterfall with a pond, lilac blossom trees, glowing mushrooms and a treasure spot. The chest is made of Parts and is look only: it does not open and holds nothing.
+- **Far mountains**: wedge pyramids roughly 850 to 1,100 studs away (main peaks 860 to 1,000), outside the terrain box, without collision.
+- **In a real map**: `build` overwrites all terrain in a box of 440 x 120 x 420 studs and adds a neutral SpawnLocation. `remove` pastes the saved copy back, so terrain edits made in the box after `build` are lost; it also deletes the loaded templates. `build` stops before any change when a saved copy from another origin exists.
+- **Moon pool**: `env-elfland-moon-pool` is NOT used, because its floor is part of the mesh, 1.1 studs below the water line, so nobody could swim in it. The scene has its own rim of Parts (inner radius about 12) around a carved terrain basin, with two ramps; without a ramp a swimmer did not get over the rim.
+- **Reuse notes**: loaded pack meshes need 180 degrees of yaw; terrain shows a full voxel half a voxel above its top, so solid heights are written 2 studs lower (water is not); a Beam without FaceCamera is wide along the Y axis of its attachments; `platform-*` and `stair-*` are tinted darker here to read as wood; blossom crowns are balls covered with tinted `elf-petal-litter-a` patches.
+- **Checked** in one local Play test of this version, by script and without a jump: path, bridge, root arch, ring path, shrine, chest dais, back again and up the spiral to the 32 deck; into the pool and out over both ramps. 13,471 instances, 50 to 60 frames per second on the development PC. In Edit mode: `remove` restored the terrain cell count, and `build` refused a saved copy from another origin.
+- **Open**: no performance budget, no test on phones, railings still have no collision, the decks of the other two trees were not walked, the plunge pond of the fourth waterfall was not swum.
+
 ## Checks
 
 - `elfland_walkcheck.py` casts rays on the walking surfaces of every module and, with `--layout`, of the assembled settlement: gaps, rise per step, ramp slope, deck flatness, headroom, walk-under clearance. All rays use one merged tree in world space. `--self-test` must reject a too high riser, a missing tread, low ceilings and a moved stair whose world matrix is ignored.
@@ -257,7 +270,7 @@ Run the snippets `chunks/01` to `11-install` in Studio in that order (or `http.l
 
 Owner rule: ponds and falls must be real, enterable, animated water; no solid water plates. `env-elfland-moon-pool` and `env-elfland-spring-spout` therefore have no `_Water` mesh and no stream mesh: rim and basin floor only. Their spec field `water` holds the basin volume (octagon: centre, circumradius, yaw, floor z, surface z, depth; z relative to the pivot) and, for the spout, the fall (start and end point, half widths); the sidecar only points to it. Collision is the floor (0.3 high) plus eight rim boxes, so the basin interior is open. `elfland_scene.py` draws a scene-only placeholder slab from the spec volume (not part of any module, not exported). Building the real water in Studio is not done; the `_Water` convention stays in `elfland_geo.py` for future modules.
 
-UNVERIFIED in Studio: whether Terrain water fits (voxels are 4 studs, the pool is about 1.1 studs deep, the basin 1.2 studs and the spout rim 1.2 studs wide). It may need a water part, a deeper basin or a different approach.
+The look-dev scene (above) solves it with its own rim and a deeper basin instead of this module. UNVERIFIED in Studio for the modules themselves: whether Terrain water fits (voxels are 4 studs, the pool is about 1.1 studs deep, the basin 1.2 studs and the spout rim 1.2 studs wide). It may need a water part, a deeper basin or a different approach.
 
 ## Pending and decisions
 

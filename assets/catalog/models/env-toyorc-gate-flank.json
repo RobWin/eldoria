@@ -1,0 +1,36 @@
+{
+  "id": "env-toyorc-gate-flank",
+  "summary": "Flanking piece of the tusk gate: dark block masonry with two battered buttresses, a timber frame with iron plates and an open palisade on top.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "fence",
+    "modular",
+    "orc",
+    "outer-zone",
+    "palisade",
+    "stone",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "123008641364468",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground on the 16 stud grid",
+    "maxSlopeDeg": 3,
+    "goesWith": [
+      "env-toyorc-gate-tusk",
+      "env-toyorc-gate-ramp",
+      "env-toyorc-fire-plinth-tall",
+      "env-toyorc-lookout-horned",
+      "env-toyorc-stonework-high"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-gate-flank.json. Kit rules, compositions and review record: docs/TOY-ORC-GATE.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone set; replaces no old model."
+}

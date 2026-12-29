@@ -1,0 +1,34 @@
+{
+  "id": "env-toyorc-ground-dirt-edge",
+  "summary": "16 stud tile: red-brown earth, olive green strip along the +X side with a ragged border.",
+  "category": "terrain",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "dirt",
+    "grass",
+    "ground",
+    "orc",
+    "outer-zone",
+    "tile",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "138708194250648",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat terrain, top 0.6 above the ground plane",
+    "maxSlopeDeg": 2,
+    "goesWith": [
+      "env-toyorc-ground-dirt",
+      "env-toyorc-ground-dirt-corner",
+      "env-toyorc-ground-green"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-ground-dirt-edge.json. Kit rules, compositions and review record: docs/TOY-ORC-GATE.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone set; replaces no old model."
+}

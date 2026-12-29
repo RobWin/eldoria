@@ -34,7 +34,7 @@
     "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
    },
    "sheet": "enemy-minotaurus",
-   "note": "Muscular bare body, rigid per R15 part: V-shaped torso with shaped pecs, abs, obliques, lats and traps, neck hump, deltoids, biceps/triceps, forearms, fists with knuckles and thumb, quads, hamstrings, calves, fur fetlocks.",
+   "note": "Muscular bare body, rigid per R15 part: V-shaped torso with shaped pecs, abs, obliques, lats and traps, neck hump, deltoids, biceps/triceps, forearms, plain block fists with one thumb, quads, hamstrings, calves, fur fetlocks.",
    "owner": "enemies",
    "meshes": [
     "body__mino_muscle__LeftFoot__fixed",
@@ -192,7 +192,7 @@
     "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
    },
    "sheet": "enemy-minotaurus",
-   "note": "One flowing mane from the crown over the nape and down the back as a few big faceted clumps with a tapered tail, plus cheeks, chin tuft, beard braid, chest tufts and trapezius fur (no tufts on arms or legs).",
+   "note": "Shaggy mane of tapering locks around the head, over the neck and down the upper back to a point, forelock, jaw and collar locks, chin tuft, beard braid and chest locks (no tufts on arms or legs).",
    "owner": "enemies",
    "meshes": [
     "fur__mino_shaggy__Head__fixed",
@@ -222,7 +222,7 @@
     "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
    },
    "sheet": "enemy-minotaurus",
-   "note": "Sloping angular steel pauldrons (three faceted plates fanning down the outer arm, short spikes, rivets), plus leather biceps strap (both sides).",
+   "note": "Steel pauldrons seated on the shoulders (domed cap with rim, pointed ridge, one lame, short spikes, rivets), plus leather biceps strap (both sides).",
    "owner": "enemies",
    "meshes": [
     "shoulders__mino_layered__LeftUpperArm__fixed",
@@ -252,7 +252,7 @@
     "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
    },
    "sheet": "enemy-minotaurus",
-   "note": "Leather strap diagonally across the chest with steel buckle and a second strap over the shoulder.",
+   "note": "Broad leather strap diagonally across the chest with steel buckle and studs, and a shorter counter strap.",
    "owner": "enemies",
    "meshes": [
     "torso__mino_harness__UpperTorso__fixed"
@@ -311,7 +311,7 @@
     "minotaur": "Own proportions: R15 rig R.Rig(SCALES) of the generator (huge brute, broad chest, long heavy legs, small bull head, horn tips about 11.4 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-minotaur-v1.json."
    },
    "sheet": "enemy-minotaurus",
-   "note": "Leather wrist wraps and steel knuckle studs; the fists stay free.",
+   "note": "Leather wrist wraps (two rings); the fists stay bare.",
    "owner": "enemies",
    "meshes": [
     "gloves__mino_wraps__LeftHand__fixed",

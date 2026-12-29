@@ -86,9 +86,9 @@ return {
 			},
 		},
 		presets = {
-			{ id = "orc_warrior_common", assetId = 101740304507239, meshCount = 38 },
-			{ id = "orc_warrior_rare", assetId = 97349662982492, meshCount = 38 },
-			{ id = "orc_raider_light", assetId = 138826422996702, meshCount = 37 },
+			{ id = "orc_warrior_common", assetId = 73949395468578, meshCount = 38 },
+			{ id = "orc_warrior_rare", assetId = 137211204509314, meshCount = 38 },
+			{ id = "orc_raider_light", assetId = 99857538161772, meshCount = 37 },
 		},
 	},
 	{
@@ -175,10 +175,10 @@ return {
 			},
 		},
 		presets = {
-			{ id = "skeleton_warrior_common", assetId = 71987929023874, meshCount = 33 },
-			{ id = "skeleton_warrior_uncommon", assetId = 132746075766364, meshCount = 35 },
-			{ id = "skeleton_warrior_rare", assetId = 130906289356708, meshCount = 35 },
-			{ id = "skeleton_warrior_legendary", assetId = 94095695732453, meshCount = 36 },
+			{ id = "skeleton_warrior_common", assetId = 113034952722734, meshCount = 33 },
+			{ id = "skeleton_warrior_uncommon", assetId = 115128357887852, meshCount = 35 },
+			{ id = "skeleton_warrior_rare", assetId = 73386239428231, meshCount = 35 },
+			{ id = "skeleton_warrior_legendary", assetId = 88850982380041, meshCount = 36 },
 		},
 	},
 	{
@@ -265,7 +265,7 @@ return {
 			},
 		},
 		presets = {
-			{ id = "minotaur_brute_uncommon", assetId = 100216422187464, meshCount = 37 },
+			{ id = "minotaur_brute_uncommon", assetId = 118553456968865, meshCount = 37 },
 		},
 	},
 	{
@@ -352,7 +352,7 @@ return {
 			},
 		},
 		presets = {
-			{ id = "cave_troll_common", assetId = 72747322969387, meshCount = 38 },
+			{ id = "cave_troll_common", assetId = 86169978859342, meshCount = 38 },
 		},
 	},
 }

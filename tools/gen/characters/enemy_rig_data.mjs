@@ -1,7 +1,7 @@
 // Writes src/server/EnemyRigData.luau: the rest pose, joint pivots, hit box sizes and asset ids of the jointed enemy models.
 //   node tools/gen/characters/enemy_rig_data.mjs
 // Sources: assets/specs/enemy-*-v1.json (pivots, centres, part scales, mesh counts), assets/specs/r15-reference-rig.json (part sizes and
-// grips, multiplied by the part scales) and the table "Enemy models v1" of assets/catalog/roblox-asset-ids.md.
+// grips, multiplied by the part scales) and the table "Enemy models v3" of assets/catalog/roblox-asset-ids.md.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -18,8 +18,8 @@ export const FAMILIES = [
 ];
 
 export function assetIds() {
-  const section = read('assets/catalog/roblox-asset-ids.md').split(/^## /m).find((part) => part.startsWith('Enemy models v1'));
-  if (!section) throw new Error('roblox-asset-ids.md: no section "Enemy models v1"');
+  const section = read('assets/catalog/roblox-asset-ids.md').split(/^## /m).find((part) => part.startsWith('Enemy models v3'));
+  if (!section) throw new Error('roblox-asset-ids.md: no section "Enemy models v3"');
   return new Map([...section.matchAll(/^\| (\w+) \| (\d{10,}) \|/gm)].map((row) => [row[1], row[2]]));
 }
 

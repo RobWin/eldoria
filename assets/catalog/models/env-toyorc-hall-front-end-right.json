@@ -1,0 +1,31 @@
+{
+  "id": "env-toyorc-hall-front-end-right",
+  "summary": "Right end of the hall front: corner tower of block masonry with timber cap, horns, a skull banner and a lit fire basket on top, the wall piece joins on the inner side.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "banner",
+    "fire",
+    "hall",
+    "market",
+    "modular",
+    "orc",
+    "outer-zone",
+    "stone",
+    "tower",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground on the 16 stud grid",
+    "maxSlopeDeg": 3,
+    "goesWith": [
+      "env-toyorc-hall-front-door",
+      "env-toyorc-hall-front-end-left",
+      "env-toyorc-stonework-high"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-hall-front-end-right.json. Kit rules, composition and review record: docs/TOY-ORC-MARKET.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone market square; replaces no old model."
+}

@@ -1,0 +1,36 @@
+{
+  "id": "env-toyorc-fungus-ember-b",
+  "summary": "Low spreading group of seven flat ember mushrooms in burnt orange, brown and ash grey, two of them glowing, on a crust of cinders; no collision.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "ember",
+    "fungus",
+    "glow",
+    "mushroom",
+    "orc",
+    "plants",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "88107157081981",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "ash or rock ground, also in caves",
+    "maxSlopeDeg": 15,
+    "goesWith": [
+      "env-toyorc-fungus-ember-a",
+      "env-toyorc-fungus-ash-cluster"
+    ],
+    "density": {
+      "per100x100": 6
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-fungus-ember-b.json. Kit rules, sample scene and review record: docs/TOY-ORC-PLANTS.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-veg-fire-cap-b (drop-in)."
+}
