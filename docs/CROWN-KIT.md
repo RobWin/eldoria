@@ -176,7 +176,7 @@ Open: Orc size and camera inside the room not tested, no tool applies `sides` ye
 ### Keep (env-crownwall-keep-*)
 
 Free-standing main tower (Bergfried) on 2 x 2 cells of the same grid: `keep-base`, `keep-mid`, `keep-crown`, `keep-turret`. Same generator, layout file, preview and data file as above. Modelled on the keep front of the private courtyard picture (nothing copied).
-**State: built and checked offline 2026-12-29. Not uploaded, not placed, not opened in Studio, not walk-tested.**
+**State: built and checked offline 2026-12-29, uploaded 2026-12-29 (moderation Approved). Tried in a scratch Studio scene 2026-12-29 with the default R15 avatar and the generated collision boxes: walked from outside through the portal (leaves posed open by the test script, door collider left out) up three flights through two mids to the roof deck at 48 studs without jumping; glass panes looked clear on screenshots; the visual parts need a 180 degree turn at placement. Not placed in a real map.**
 
 | Id | Cells | Content |
 | --- | --- | --- |
@@ -195,7 +195,7 @@ Free-standing main tower (Bergfried) on 2 x 2 cells of the same grid: `keep-base
 - **Example** `castle`: the ring with round towers, 8 x 8 cells, with a keep of two mids (roof deck at 48) on the axis of the gate.
 
 Review record: Claude worker, 2026-12-29, two passes on offline renders (kept outside git). Opened and looked at: front, side, rear and three-quarter of all four modules, the assembled keep from the same four sides, portal, hall, stair in the middle storey, roof, and the castle from the front, outside, behind and the courtyard. Fixed on the way: black strips on the wall tops of the roof (faces in one plane), a black rail post, the upper banner behind the corbels, gaps between the closed leaves and the arch. The interior views have a fill light. Differences to the picture: one square body instead of a stepped front with a central turret, no outer stair, no ivy, no lanterns, windows clear instead of lit.
-Open: upload, import scale and part yaw, leaf pivots and swing, glass look, walk and Orc size, camera in the hall, streaming, light in the closed hall (a render without fill light would be dark), placement in a real map.
+Open: door swing through the game's openable system, loot in Studio (only the Lune test), Orc size, camera, streaming, hall light (dark without fill light in Blender; in Studio it was readable in daylight), placement in a real map.
 
 ## Fences and walls (env-crownfence-*)
 

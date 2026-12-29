@@ -16,6 +16,12 @@
     "stairs",
     "window"
   ],
-  "ids": [],
-  "notes": "Pivot: centre of the 2 x 2 occupied cells, ground z = 0; portal and outside at -Y (glTF +Z); the meshes Leaf1 and Leaf2 pivot at their hinge foot. Grid, collision data and composition rules: docs/CROWN-KIT.md (Keep), tools/studio/crown_wall_data.luau. Not uploaded, not placed, not tested in Studio. Reviewed by Claude worker 2026-12-29 on offline renders (front, side, rear, three-quarter, assembled keep and castle)."
+  "ids": [
+    {
+      "type": "Model",
+      "id": "78595596394766",
+      "state": "current"
+    }
+  ],
+  "notes": "Pivot: centre of the 2 x 2 occupied cells, ground z = 0; portal and outside at -Y (glTF +Z); the meshes Leaf1 and Leaf2 pivot at their hinge foot. Grid, collision data and composition rules: docs/CROWN-KIT.md (Keep), tools/studio/crown_wall_data.luau. Uploaded 2026-12-29 (moderation Approved); tried in a scratch Studio scene, walked with the generated collision boxes, not placed in a real map. Reviewed by Claude worker 2026-12-29 on offline renders (front, side, rear, three-quarter, assembled keep and castle)."
 }
