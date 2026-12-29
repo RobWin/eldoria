@@ -2165,7 +2165,8 @@ local cases: { Case } = {
 				["100093920669602"] = true, -- roster_elf_f
 				-- Race and bandit figures (own work), "Robelior ready-made figures" in the catalog; the race ones are
 				-- in src/server/RobeliorRaceFigureManifest.luau.
-				["93100436695017"] = true, -- robelior_figure_elf
+				["129003685619999"] = true, -- robelior_figure_elf v2 (no rigid cape)
+				["132502298747002"] = true, -- robelior_cloak_elf (skinned)
 				["72825286555710"] = true, -- robelior_figure_dwarf v2
 				["109627192944807"] = true, -- robelior_mouths_human
 				["78595629256002"] = true, -- robelior_mouthpack_elf

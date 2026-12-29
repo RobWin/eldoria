@@ -533,7 +533,7 @@ Own work (`tools/gen/characters/export_robelior_race_figure.py`, `export_robelio
 
 | File | Figure | Type | Asset id | Moderation | SHA-256 |
 |---|---|---|---|---|---|
-| `robelior_figure_elf-v1-20261228.glb` | Elf man, green ranger | Model | 93100436695017 | Approved | `aad580e1f28741ddc4e48f893b3246be260cb6db5e71d7e9642285c50e064244` |
+| `robelior_figure_elf-v1-20261228.glb` | Elf man, green ranger | Model | 93100436695017 (superseded by 129003685619999) | Approved | `aad580e1f28741ddc4e48f893b3246be260cb6db5e71d7e9642285c50e064244` |
 | `robelior_figure_dwarf-v1-20261228.glb` | Dwarf man, rune leather and steel plate (superseded by v2: closed beard) | Model | 82233702386294 | Approved | `2d3ad4ab882ca9707cad24222af4bb7f066b1cdd6e8cc8b13e4f8ca6f8001f80` |
 | `robelior_figure_orc-v1-20261228.glb` | Orc man, spiked fur harness | Model | 88132176182433 | Approved | `4aebd3dfdf7def34b6f138d4be05b24d57befc5328909acd4c5e3e2bafb32233` |
 | `robelior_bandit_a-v1-20261228.glb` | Bandit a, hooded enforcer | Model | 88602491481972 | Approved | `6a1ce91a5638fe5ed9032970282ab452e6984468337ced59eb86c7ec685e7057` |
@@ -589,10 +589,10 @@ walking, attacks and player avatars not tested.
 
 ## Test assets: flexible elf cloak (spike, 2026-12-29)
 
-Own work, not loaded by the game yet. Skinned one-mesh cloak (10 bones) from `tools/gen/characters/spike_flex_cloak.py`, since then
+Own work, loaded as the elf cloak by `RobeliorRaceFigureManifest.luau`. Skinned one-mesh cloak (10 bones) from `tools/gen/characters/spike_flex_cloak.py`, since then
 `tools/gen/characters/export_robelior_cloak.py`. Its export `robelior_cloak_elf-v1-20261229.glb` is byte for byte the file of
 132502298747002 (same SHA-256), so that asset can be used as it is. The figure for it, `robelior_figure_elf-v2-20261229.glb`
-(without the rigid cape, SHA-256 `2020060faf4706e10ee52e4ce1b7d634b50e39e13da111787b37313190669cce`), is exported and NOT uploaded.
+(without the rigid cape, SHA-256 `2020060faf4706e10ee52e4ce1b7d634b50e39e13da111787b37313190669cce`), is uploaded as **129003685619999** (2026-12-29, moderation Approved) and named in the figure manifest.
 Creator 12232298137, moderation Approved. Open Cloud kept bones and skin weights (GLB and FBX). Resizing the
 imported MeshPart does not move its bones, so export 1 unit = 1 stud. Tested in a Play session of the hub place
 (cloak attached at runtime, client-side spring drive, one client; walk, jump, dodge, wind), nothing saved.

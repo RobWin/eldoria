@@ -4,7 +4,8 @@
 	src/server/FigureLibrary.luau) is moved by its bones, for players and enemies alike; the angles come from ClothSim.
 	Bone.Transform does not replicate, so every client does this for itself. One PreRender connection, after the joints;
 	cloth outside Workspace or without its bones is left alone, and only the MAX_ACTIVE nearest within CULL_DISTANCE move.
-	Runtime behaviour is UNVERIFIED in Studio.
+	Seen swinging in Play on 2026-12-29 (one player, loaded at runtime); boot through a synced place and many
+	cloaks at once are UNVERIFIED.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
