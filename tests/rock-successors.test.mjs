@@ -7,14 +7,31 @@ const text = file => fs.readFileSync(new URL(`../${file}`, import.meta.url), 'ut
 const spec = JSON.parse(text('assets/specs/robelior-rock-successors.json'));
 const kit = JSON.parse(text('assets/specs/robelior-rock-kit.json'));
 const asset = id => spec.assets.find(a => a.id === id);
-const IDS = Array.from({length: 17}, (_, i) => `ENV-${770 + i}`);
-const CLIFF = IDS.slice(3);
+const CLIFF_IDS = Array.from({length: 17}, (_, i) => `ENV-${770 + i}`);
+const CLIFF = CLIFF_IDS.slice(3);
+// grouped props: realm, nominal size, replaced modules, collision hulls, own Neon mesh
+const PROPS = {
+  'ENV-787': ['orc', [7.9, 6.4, 3.6], ['env-toyorc-rock-small'], 3, false],
+  'ENV-788': ['orc', [10.1, 8.7, 3.8], ['env-toyorc-sulfur-vent'], 1, false],
+  'ENV-789': ['orc', [22.5, 17, 4], ['env-ashlands-lava-crust-rock', 'env-toyorc-lava-crust-rock'], 7, true],
+  'ENV-790': ['dwarf', [6.1, 4.4, 4], ['env-toydwarf-rock-snow-small'], 2, false],
+  'ENV-791': ['dwarf', [11.7, 7.5, 4.5], ['env-toy-rock-boulder-a'], 4, false],
+  'ENV-792': ['dwarf', [5.1, 4, 3], ['env-toy-rock-chunk-a'], 2, false],
+  'ENV-793': ['dwarf', [4.3, 2.9, 1.3], ['env-toy-rock-group-a'], 0, false],
+  'ENV-794': ['dwarf', [10.8, 6.8, 3.2], ['env-toy-rock-outcrop-a'], 4, false],
+  'ENV-795': ['dwarf', [13.2, 3.8, 0.7], ['env-toy-rock-stepping-a'], 4, false],
+  'ENV-796': ['dwarf', [3.3, 2.9, 0.35], ['env-toy-pebbles-a'], 0, false],
+  'ENV-797': ['orc', [10.9, 10.3, 0.6], ['env-veg-ember-crust'], 0, true],
+  'ENV-798': ['orc', [13.9, 13.1, 0.6], ['env-toy-orc-ember-crust-a'], 0, true],
+};
+const IDS = [...CLIFF_IDS, ...Object.keys(PROPS)];
+const ORC = ['ENV-770', 'ENV-772', ...Object.keys(PROPS).filter(id => PROPS[id][0] === 'orc')];
 const GRASS = CLIFF.slice(0, 7);
 const SNOW = CLIFF.slice(7);
 const LONG = ['ENV-773', 'ENV-778', 'ENV-780', 'ENV-785'];
 const sibling = id => SNOW.includes(id) ? GRASS[SNOW.indexOf(id)] : id;
 
-test('the successors have their seventeen own ids, outside of the rock kit', () => {
+test('the successors have their own ids, outside of the rock kit', () => {
   assert.deepEqual(spec.assets.map(a => a.id), IDS);
   assert.equal(new Set(spec.assets.map(a => a.name)).size, IDS.length);
   for (const a of kit.assets) assert.ok(!IDS.includes(a.id), a.id);
@@ -26,7 +43,7 @@ test('sidecars are valid, name the people and claim no upload', () => {
     const s = JSON.parse(text(`assets/catalog/models/${id}.json`));
     assert.deepEqual(validateSidecar(s, `${id}.json`), []);
     assert.deepEqual(s.realms, [asset(id).realm]);
-    assert.equal(s.realms[0], ['ENV-770', 'ENV-772'].includes(id) ? 'orc' : 'dwarf');
+    assert.equal(s.realms[0], ORC.includes(id) ? 'orc' : 'dwarf');
     assert.deepEqual(s.ids, []);
     assert.match(s.notes, /not uploaded, not imported into Studio/);
     assert.ok(s.summary && s.placement.ground && s.tags.length);
@@ -38,6 +55,31 @@ test('sizes and triangles stay in their limits', () => {
   for (const [id, want] of [['ENV-770', [28, 30, 22]], ['ENV-771', [8, 6, 9]], ['ENV-772', [8, 6, 9]]])
     asset(id).dimensionsStuds.forEach((v, i) => assert.ok(Math.abs(v - want[i]) <= 2, `${id}: ${v} instead of about ${want[i]}`));
   for (const id of CLIFF) assert.deepEqual(asset(id).dimensionsStuds, [LONG.includes(id) ? 32 : 16, 16, 16]);
+});
+
+test('props keep the size, function and collision of the module they replace', () => {
+  const built = text('docs/maps/ROCK-REPLACEMENTS.md').split('### Gebaute Teile')[1].split('## Farbvarianten')[0];
+  for (const [id, [, size, old, hulls, neon]] of Object.entries(PROPS)) {
+    const a = asset(id);
+    a.dimensionsStuds.forEach((v, i) => assert.ok(Math.abs(v - size[i]) <= 0.02, `${id}: ${v} instead of ${size[i]}`));
+    assert.deepEqual(a.replaces, old, id);
+    for (const o of old) assert.ok(built.split('\n').some(l => l.includes(`\`${o}\``) && l.includes(id)), `${o} -> ${id} is not in the list`);
+    assert.equal(a.collision.proxies.length, hulls, id);
+    assert.equal(a.collision.export === null, hulls === 0, id);
+    assert.equal('Lava_Neon' in a.meshes, neon, id);
+    for (const p of a.collision.proxies) for (let i = 0; i < 3; i++)
+      assert.ok(p.minStuds[i] >= (i < 2 ? -size[i] / 2 : 0) - 0.02 && p.maxStuds[i] <= (i < 2 ? size[i] / 2 : size[2]) + 0.02, `${id}: ${p.name} leaves the visible rock`);
+  }
+});
+
+test('the vent has a smoke anchor over its hole, the stepping stones are flat and walkable', () => {
+  const [smoke] = asset('ENV-788').anchors;
+  assert.equal(smoke.name, 'smoke');
+  assert.deepEqual(smoke.positionStuds.slice(0, 2), [0, 0]);
+  assert.match(JSON.parse(text('assets/catalog/models/ENV-788.json')).notes, /Anchor smoke at \[0\.0, 0\.0, 3\.0\]/);
+  const steps = asset('ENV-795').collision.proxies;
+  assert.deepEqual(steps.map(p => p.name), ['step-1', 'step-2', 'step-3', 'step-4']);
+  for (const p of steps) assert.ok(p.minStuds[2] < 0.01 && p.maxStuds[2] >= 0.55 && p.maxStuds[2] <= 0.71, p.name);
 });
 
 test('the cliff set joins like the old cliff and keeps its walkable top and collision boxes', () => {
@@ -94,5 +136,5 @@ test('the replacement list uses form names and maps the built forms', () => {
   const built = doc.slice(doc.indexOf('### Gebaute Teile'), doc.indexOf('## Farbvarianten'));
   for (const id of IDS) assert.ok(built.includes(id), id);
   assert.match(built, /schliesst nicht an die alten Module `env-toydwarf-cliff-\*`.*nur ganze Klippenzuege ersetzen/);
-  assert.doesNotMatch(doc.replace(built, ''), /ENV-7(7\d|8[0-6])/);
+  assert.doesNotMatch(doc.replace(built, ''), /ENV-(7[789]\d|80\d)/);
 });

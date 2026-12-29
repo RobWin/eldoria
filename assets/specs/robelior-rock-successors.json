@@ -1532,6 +1532,887 @@
         "snowTriangles": 512,
         "grassSibling": "ENV-779"
       }
+    },
+    {
+      "id": "ENV-787",
+      "kind": "ENV",
+      "name": "Robelior small basalt rocks",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 7.9x6.4x3.6 studs (target size, not on a grid); measured 7.9, 6.4, 3.6 studs",
+      "maxTriangles": 3000,
+      "triangles": 722,
+      "materials": 1,
+      "meshes": {
+        "Rock": 722
+      },
+      "collisionProxies": 3,
+      "lod1Triangles": 360,
+      "dimensions": [
+        2.212,
+        1.792,
+        1.008
+      ],
+      "dimensionsStuds": [
+        7.9,
+        6.4,
+        3.6
+      ],
+      "xyTol": 0.044,
+      "notes": "Small group of upright basalt rocks, three grown together and four stones at the foot",
+      "realm": "orc",
+      "replaces": [
+        "env-toyorc-rock-small"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-787-successor_rock_small-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "rock-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.75,
+              -1.2,
+              0.0
+            ],
+            "maxStuds": [
+              0.75,
+              2.28,
+              3.6
+            ]
+          },
+          {
+            "name": "rock-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.11,
+              -1.13,
+              0.0
+            ],
+            "maxStuds": [
+              3.08,
+              2.09,
+              2.47
+            ]
+          },
+          {
+            "name": "rock-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.94,
+              -2.71,
+              0.0
+            ],
+            "maxStuds": [
+              1.72,
+              -0.37,
+              1.56
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-788",
+      "kind": "ENV",
+      "name": "Robelior sulfur vent",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 10.1x8.7x3.8 studs (target size, not on a grid); measured 10.1, 8.7, 3.8 studs",
+      "maxTriangles": 3000,
+      "triangles": 1440,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1440
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 720,
+      "dimensions": [
+        2.828,
+        2.436,
+        1.064
+      ],
+      "dimensionsStuds": [
+        10.1,
+        8.7,
+        3.8
+      ],
+      "xyTol": 0.057,
+      "notes": "Ring of basalt rocks around an open dark vent hole, thick yellow sulfur crust on the rim and on the ground; smoke anchor over the hole",
+      "realm": "orc",
+      "replaces": [
+        "env-toyorc-sulfur-vent"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-788-successor_sulfur_vent-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "vent",
+            "fidelity": "Hull",
+            "minStuds": [
+              -4.07,
+              -3.22,
+              0.0
+            ],
+            "maxStuds": [
+              3.92,
+              4.35,
+              3.46
+            ]
+          }
+        ]
+      },
+      "anchors": [
+        {
+          "name": "smoke",
+          "positionStuds": [
+            0.0,
+            0.0,
+            3.0
+          ],
+          "use": "sulfur smoke or steam emitter, upwards, over the open hole"
+        }
+      ]
+    },
+    {
+      "id": "ENV-789",
+      "kind": "ENV",
+      "name": "Robelior lava crust hump",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 22.5x17x4 studs (target size, not on a grid); measured 22.5, 17.0, 4.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1268,
+      "materials": 2,
+      "meshes": {
+        "Rock": 1168,
+        "Lava_Neon": 100
+      },
+      "collisionProxies": 7,
+      "lod1Triangles": 634,
+      "dimensions": [
+        6.3,
+        4.76,
+        1.12
+      ],
+      "dimensionsStuds": [
+        22.5,
+        17.0,
+        4.0
+      ],
+      "xyTol": 0.126,
+      "notes": "Low hump of broken basalt crust plates over glowing seams, upright basalt rocks at the edge; walkable",
+      "realm": "orc",
+      "replaces": [
+        "env-ashlands-lava-crust-rock",
+        "env-toyorc-lava-crust-rock"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-789-successor_lava_crust_hump-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "crust",
+            "fidelity": "Hull",
+            "minStuds": [
+              -8.52,
+              -5.82,
+              0.0
+            ],
+            "maxStuds": [
+              8.73,
+              6.55,
+              3.45
+            ]
+          },
+          {
+            "name": "edge-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -10.75,
+              -5.54,
+              0.0
+            ],
+            "maxStuds": [
+              -6.18,
+              -1.59,
+              4.0
+            ]
+          },
+          {
+            "name": "edge-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -11.25,
+              -1.49,
+              0.0
+            ],
+            "maxStuds": [
+              -8.09,
+              2.14,
+              2.38
+            ]
+          },
+          {
+            "name": "edge-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              5.55,
+              1.96,
+              0.0
+            ],
+            "maxStuds": [
+              10.66,
+              6.21,
+              3.57
+            ]
+          },
+          {
+            "name": "edge-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              8.13,
+              -0.77,
+              0.0
+            ],
+            "maxStuds": [
+              11.25,
+              2.54,
+              2.09
+            ]
+          },
+          {
+            "name": "edge-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.58,
+              -8.5,
+              0.0
+            ],
+            "maxStuds": [
+              4.99,
+              -5.73,
+              1.88
+            ]
+          },
+          {
+            "name": "edge-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.46,
+              5.76,
+              0.0
+            ],
+            "maxStuds": [
+              -1.78,
+              8.5,
+              2.17
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-790",
+      "kind": "ENV",
+      "name": "Robelior small snow rock",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 6.1x4.4x4 studs (target size, not on a grid); measured 6.1, 4.4, 4.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 458,
+      "materials": 1,
+      "meshes": {
+        "Rock": 458
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 228,
+      "dimensions": [
+        1.708,
+        1.232,
+        1.12
+      ],
+      "dimensionsStuds": [
+        6.1,
+        4.4,
+        4.0
+      ],
+      "xyTol": 0.034,
+      "notes": "Small group of upright grey rocks with snow caps",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-rock-snow-small"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-790-successor_rock_snow_small-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "rock-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.18,
+              -1.19,
+              0.0
+            ],
+            "maxStuds": [
+              1.54,
+              2.2,
+              3.38
+            ]
+          },
+          {
+            "name": "rock-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.35,
+              -1.28,
+              0.0
+            ],
+            "maxStuds": [
+              3.05,
+              1.81,
+              2.14
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-791",
+      "kind": "ENV",
+      "name": "Robelior boulder",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 11.7x7.5x4.5 studs (target size, not on a grid); measured 11.7, 7.5, 4.5 studs",
+      "maxTriangles": 3000,
+      "triangles": 726,
+      "materials": 1,
+      "meshes": {
+        "Rock": 726
+      },
+      "collisionProxies": 4,
+      "lod1Triangles": 362,
+      "dimensions": [
+        3.276,
+        2.1,
+        1.26
+      ],
+      "dimensionsStuds": [
+        11.7,
+        7.5,
+        4.5
+      ],
+      "xyTol": 0.066,
+      "notes": "Boulder of grown together upright grey rocks with a grass cap and two satellite stones",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toy-rock-boulder-a"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-791-successor_rock_boulder-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "boulder-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -3.97,
+              -2.42,
+              0.0
+            ],
+            "maxStuds": [
+              2.2,
+              3.75,
+              3.89
+            ]
+          },
+          {
+            "name": "boulder-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.29,
+              -2.15,
+              0.0
+            ],
+            "maxStuds": [
+              4.73,
+              2.68,
+              2.49
+            ]
+          },
+          {
+            "name": "boulder-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.99,
+              -3.75,
+              0.0
+            ],
+            "maxStuds": [
+              2.56,
+              -0.72,
+              1.85
+            ]
+          },
+          {
+            "name": "boulder-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.05,
+              -2.68,
+              0.0
+            ],
+            "maxStuds": [
+              -2.18,
+              0.32,
+              2.03
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-792",
+      "kind": "ENV",
+      "name": "Robelior rock chunk",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 5.1x4x3 studs (target size, not on a grid); measured 5.1, 4.0, 3.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 216,
+      "materials": 1,
+      "meshes": {
+        "Rock": 216
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 108,
+      "dimensions": [
+        1.428,
+        1.12,
+        0.84
+      ],
+      "dimensionsStuds": [
+        5.1,
+        4.0,
+        3.0
+      ],
+      "xyTol": 0.029,
+      "notes": "Single broad grey rock with a lower shoulder",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toy-rock-chunk-a"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-792-successor_rock_chunk-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "chunk-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.55,
+              -1.51,
+              0.0
+            ],
+            "maxStuds": [
+              1.94,
+              2.0,
+              3.0
+            ]
+          },
+          {
+            "name": "chunk-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.1,
+              -2.0,
+              0.0
+            ],
+            "maxStuds": [
+              2.55,
+              0.55,
+              1.7
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-793",
+      "kind": "ENV",
+      "name": "Robelior small rock group",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 4.3x2.9x1.3 studs (target size, not on a grid); measured 4.3, 2.9, 1.3 studs",
+      "maxTriangles": 3000,
+      "triangles": 358,
+      "materials": 1,
+      "meshes": {
+        "Rock": 358
+      },
+      "collisionProxies": 0,
+      "lod1Triangles": 178,
+      "dimensions": [
+        1.204,
+        0.812,
+        0.364
+      ],
+      "dimensionsStuds": [
+        4.3,
+        2.9,
+        1.3
+      ],
+      "xyTol": 0.024,
+      "notes": "Three small grey rocks grown together and two pebbles, ground decoration without collision",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toy-rock-group-a"
+      ],
+      "collision": {
+        "export": null,
+        "proxies": []
+      }
+    },
+    {
+      "id": "ENV-794",
+      "kind": "ENV",
+      "name": "Robelior rock outcrop",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 10.8x6.8x3.2 studs (target size, not on a grid); measured 10.8, 6.8, 3.2 studs",
+      "maxTriangles": 3000,
+      "triangles": 446,
+      "materials": 1,
+      "meshes": {
+        "Rock": 446
+      },
+      "collisionProxies": 4,
+      "lod1Triangles": 222,
+      "dimensions": [
+        3.024,
+        1.904,
+        0.896
+      ],
+      "dimensionsStuds": [
+        10.8,
+        6.8,
+        3.2
+      ],
+      "xyTol": 0.06,
+      "notes": "Layered grey outcrop of two broad ledges with rocks at the corners",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toy-rock-outcrop-a"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-794-successor_rock_outcrop-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "ledge-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.36,
+              -2.69,
+              0.0
+            ],
+            "maxStuds": [
+              4.35,
+              3.4,
+              1.69
+            ]
+          },
+          {
+            "name": "ledge-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.44,
+              -1.61,
+              1.39
+            ],
+            "maxStuds": [
+              4.24,
+              3.04,
+              3.2
+            ]
+          },
+          {
+            "name": "ledge-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.4,
+              -2.58,
+              0.0
+            ],
+            "maxStuds": [
+              -2.44,
+              -0.05,
+              2.07
+            ]
+          },
+          {
+            "name": "ledge-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              2.87,
+              -2.54,
+              0.0
+            ],
+            "maxStuds": [
+              5.4,
+              0.13,
+              1.37
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-795",
+      "kind": "ENV",
+      "name": "Robelior stepping stones",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 13.2x3.8x0.7 studs (target size, not on a grid); measured 13.2, 3.8, 0.7 studs",
+      "maxTriangles": 3000,
+      "triangles": 310,
+      "materials": 1,
+      "meshes": {
+        "Rock": 310
+      },
+      "collisionProxies": 4,
+      "lod1Triangles": 154,
+      "dimensions": [
+        3.696,
+        1.064,
+        0.196
+      ],
+      "dimensionsStuds": [
+        13.2,
+        3.8,
+        0.7
+      ],
+      "xyTol": 0.074,
+      "notes": "Four flat grey stepping stones along a gentle curve, walkable",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toy-rock-stepping-a"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-795-successor_stepping_stones-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "step-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -6.6,
+              -0.94,
+              0.0
+            ],
+            "maxStuds": [
+              -3.6,
+              1.74,
+              0.7
+            ]
+          },
+          {
+            "name": "step-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -3.16,
+              -1.9,
+              0.0
+            ],
+            "maxStuds": [
+              -0.21,
+              0.57,
+              0.62
+            ]
+          },
+          {
+            "name": "step-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.25,
+              -0.98,
+              0.0
+            ],
+            "maxStuds": [
+              3.29,
+              1.9,
+              0.68
+            ]
+          },
+          {
+            "name": "step-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              3.74,
+              -1.53,
+              0.0
+            ],
+            "maxStuds": [
+              6.6,
+              0.88,
+              0.6
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-796",
+      "kind": "ENV",
+      "name": "Robelior pebbles",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 3.3x2.9x0.35 studs (target size, not on a grid); measured 3.3, 2.9, 0.3 studs",
+      "maxTriangles": 3000,
+      "triangles": 164,
+      "materials": 1,
+      "meshes": {
+        "Rock": 164
+      },
+      "collisionProxies": 0,
+      "lod1Triangles": 82,
+      "dimensions": [
+        0.924,
+        0.812,
+        0.098
+      ],
+      "dimensionsStuds": [
+        3.3,
+        2.9,
+        0.35
+      ],
+      "xyTol": 0.018,
+      "notes": "Six small grey pebbles, ground decoration without collision",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toy-pebbles-a"
+      ],
+      "collision": {
+        "export": null,
+        "proxies": []
+      }
+    },
+    {
+      "id": "ENV-797",
+      "kind": "ENV",
+      "name": "Robelior ember crust small",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 10.9x10.3x0.6 studs (target size, not on a grid); measured 10.9, 10.3, 0.6 studs",
+      "maxTriangles": 3000,
+      "triangles": 322,
+      "materials": 2,
+      "meshes": {
+        "Rock": 272,
+        "Lava_Neon": 50
+      },
+      "collisionProxies": 0,
+      "lod1Triangles": 160,
+      "dimensions": [
+        3.052,
+        2.884,
+        0.168
+      ],
+      "dimensionsStuds": [
+        10.9,
+        10.3,
+        0.6
+      ],
+      "xyTol": 0.061,
+      "notes": "Flat patch of nine dark crust plates with wide glowing cracks, without collision",
+      "realm": "orc",
+      "replaces": [
+        "env-veg-ember-crust"
+      ],
+      "collision": {
+        "export": null,
+        "proxies": []
+      }
+    },
+    {
+      "id": "ENV-798",
+      "kind": "ENV",
+      "name": "Robelior ember crust large",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 13.9x13.1x0.6 studs (target size, not on a grid); measured 13.9, 13.1, 0.6 studs",
+      "maxTriangles": 3000,
+      "triangles": 436,
+      "materials": 2,
+      "meshes": {
+        "Rock": 392,
+        "Lava_Neon": 44
+      },
+      "collisionProxies": 0,
+      "lod1Triangles": 218,
+      "dimensions": [
+        3.892,
+        3.668,
+        0.168
+      ],
+      "dimensionsStuds": [
+        13.9,
+        13.1,
+        0.6
+      ],
+      "xyTol": 0.078,
+      "notes": "Flat patch of fourteen dark crust plates with narrow glowing cracks, without collision",
+      "realm": "orc",
+      "replaces": [
+        "env-toy-orc-ember-crust-a"
+      ],
+      "collision": {
+        "export": null,
+        "proxies": []
+      }
     }
   ]
 }

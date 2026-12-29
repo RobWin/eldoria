@@ -144,7 +144,7 @@ Die env-veg-Sidecars haben leere `realms`; das Volk ergibt sich aus Name und Spe
 
 ### Gebaute Teile (2026-12-29)
 
-Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..786 sind vergeben, weitere ab ENV-787. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: nur in Blender gebaut, nicht hochgeladen, nicht in Studio geprueft; die alten Module sind weiter im Einsatz.
+Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..798 sind vergeben, weitere ab ENV-799. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: nur in Blender gebaut, nicht hochgeladen, nicht in Studio geprueft; die alten Module sind weiter im Einsatz.
 
 | Form | gebaute ID | Teil | offen |
 | --- | --- | --- | --- |
@@ -158,6 +158,24 @@ Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV
 | Form I | ENV-786 | kurze Wand mit Schnee (wie ENV-779) | - |
 | Form I | ENV-781 / ENV-782 | Ende links / rechts mit Schnee (wie ENV-774 / ENV-775) | - |
 | Form I | ENV-783 / ENV-784 | Ecke innen / aussen mit Schnee (wie ENV-776 / ENV-777) | - |
+
+Einzelteile (alte ID -> neue ID). Masse und Funktion wie das alte Modul, Drehpunkt Mitte unten, Kollision als Huellen genau um die sichtbaren Felsen; Form nach dem Vorbild der Gebirgsketten ENV-684..691 (gruppierte, aufrechte Facettenfelsen):
+
+| Form | alte ID | neue ID | Kollision / Funktion |
+| --- | --- | --- | --- |
+| Form F | `env-toy-rock-standing-a` | ENV-771 grau, ENV-772 Basalt | fest |
+| Form C | `env-toyorc-rock-small` | ENV-787 | fest |
+| Form C | `env-toyorc-sulfur-vent` | ENV-788 | fest; offenes Loch, Rauch-Anker bei (0, 0, 3), im Spiel dort den Partikel-Emitter setzen |
+| Form C | `env-ashlands-lava-crust-rock`, `env-toyorc-lava-crust-rock` | ENV-789 (ein Teil fuer beide, die alten Masse weichen nur um 1 Stud ab) | fest, begehbar; Glut als eigenes Neon-Netz |
+| Form C | `env-toydwarf-rock-snow-small` | ENV-790 | fest |
+| Form C | `env-toy-rock-boulder-a` | ENV-791 | fest |
+| Form C | `env-toy-rock-chunk-a` | ENV-792 | fest |
+| Form C | `env-toy-rock-group-a` | ENV-793 | keine, wie bisher |
+| Form C | `env-toy-rock-outcrop-a` | ENV-794 | fest |
+| Form C | `env-toy-rock-stepping-a` | ENV-795 | fest, vier Trittsteine einzeln begehbar |
+| Form C | `env-toy-pebbles-a` | ENV-796 | keine, wie bisher |
+| Form C | `env-veg-ember-crust` | ENV-797 | keine, wie bisher; Glut als eigenes Neon-Netz |
+| Form C | `env-toy-orc-ember-crust-a` | ENV-798 | keine, wie bisher; Glut als eigenes Neon-Netz |
 
 Die Schneefassungen haben dasselbe Netz und dieselbe Kollision wie ihr Grasteil (ID + 7), nur die Kappenfarbe ist anders.
 

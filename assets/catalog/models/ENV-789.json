@@ -1,0 +1,27 @@
+{
+  "id": "ENV-789",
+  "summary": "Low hump of broken basalt crust plates over glowing seams, upright basalt rocks at the edge; walkable",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "robelior",
+    "rock-successor",
+    "volcano",
+    "basalt",
+    "lava",
+    "crust"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ash or rock ground, may be sunk by up to 0.5 studs",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-609",
+      "ENV-798"
+    ]
+  },
+  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: crust (Hull), edge x6 (Hull). The glowing cracks are a separate mesh, material Neon. Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
+}

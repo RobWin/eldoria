@@ -1,10 +1,10 @@
-"""Successors of the old rock modules in the style of the modular rock kit, ENV-770..ENV-786 (Blender headless).
+"""Successors of the old rock modules in the style of the modular rock kit, ENV-770..ENV-798 (Blender headless).
 
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
-    --python tools/gen/kit_rock_successors.py -- [--dry] [--no-write] [--previews] [--sheets DIR] [--only KEY,KEY]
+    --python tools/gen/kit_rock_successors.py -- [--dry] [--no-write] [--previews] [--sheets DIR [--sheet cliff,small]] [--only KEY,KEY]
 
 --dry checks only; --no-write skips the source, spec, sidecars and exports but still renders; --previews writes the four views
-of each module (Git-ignored); --sheets DIR writes the comparison sheet and the assembled cliff row to DIR.
+of each module (Git-ignored); --sheets DIR writes the comparison sheets (old beside new) and the assembled cliff row to DIR, --sheet picks some of them.
 
 Own build and write step: assets/source/eldoria-robelior-rock-successors.blend, assets/specs/robelior-rock-successors.json, the
 sidecars ENV-7xx.json and, Git-ignored, the visual and collision GLBs. robelior_rock.py and robelior_ridge_kit.py are imported
@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import math
 import random
+import re
 import sys
 import zlib
 from pathlib import Path
@@ -469,6 +470,247 @@ def m_standing_stone(m, kind):
     m.box("foot", (-3.4, -1.5, 0), (-0.6, 1.7, 4.2))
 
 
+# ------------------------------------------------------------------ grouped props: small rocks, peaks, needle
+class Prop(Scratch):
+    """Group of upright faceted rocks in the manner of the ridge modules, built `up` times larger (see m_standing_stone) and
+    settled on the nominal size at the end. Pieces with a name become collision hulls of exactly their own shape."""
+
+    def __init__(self, m, pal, up=2.5):
+        super().__init__(m.id, m.rng, PAL[pal])
+        self.m, self.up, self.glow, self.solids = m, up, RR.Part(), []
+        m.tri_limit = RR.TRI_LIMIT_MESH
+
+    def rock(self, x, y, rx, ry, h, name=None, yaw=0.0, bevel=0.16, lean=0.0, z0=0.0, **k):
+        up, k0, a = self.up, len(self.P.chunks), math.radians(yaw)
+        c, sn = math.cos(a), math.sin(a)
+
+        def F(s, t):                                            # plan turned about the middle of the rock
+            s, t = s - x * up, t - y * up
+            return x * up + s * c - t * sn, y * up + s * sn + t * c, yaw
+        RK.crag(self, F, x * up, y * up, rx * up, ry * up, h * up, lean=lean * up, bevel=bevel * up, z0=z0 * up, pal=self.stone, **k)
+        if name:
+            self.solids.append((name, [k0]))
+
+    def solid(self, pts, fn=None, bevel=0.0, name=None, part=None):
+        """Convex piece from points in studs; a bevel that folds is tried smaller."""
+        P = part or self.P
+        for b in (bevel, bevel * 0.5, 0.0):
+            bm, k = RR.hull_bm([Vector(p) * self.up for p in pts]), len(P.chunks)
+            RR.bevel_bm(bm, b * self.up)
+            P.add_bm(bm, fn or RK._colour(self.rng, self.stone, None))
+            if len(P.chunks) == k:
+                P.skipped -= 1
+            elif RK.VK._closed(P):
+                break
+            else:
+                t0, _t1, v0, _v1 = P.chunks.pop()
+                del P.T[t0:], P.col[t0:], P.V[v0:]
+        else:
+            raise RuntimeError(f"{self.id}: no closed piece {name}")
+        if name and part is None:
+            self.solids.append((name, [k]))
+        return k
+
+    def done(self, height=True):
+        """Each side of the middle is stretched by a few percent onto the nominal half size, so the middle stays on the pivot."""
+        m, parts = self.m, [p for p in (self.P, self.glow) if p.V]
+        vs = [v for p in parts for v in p.V]
+        n, up = m.nominal, self.up
+        f = {(ax, sg): n[ax] / 2 / max(sg * v[ax] for v in vs) for ax in (0, 1) for sg in (-1, 1)}
+        lo, hi = min(v.z for v in vs), max(v.z for v in vs)
+        fz = n[2] / (hi - lo) if height else 1 / up
+        m.fit_xy = {f"{'xy'[ax]}{'-+'[sg > 0]}": round(v * up, 3) for (ax, sg), v in f.items()} | {"z": round(fz * up, 3)}
+        RR.req(all(0.84 <= v <= 1.19 for v in m.fit_xy.values()), f"{m.id}: far from nominal {m.fit_xy}")
+        for p in parts:
+            p.V = [Vector((v.x * f[0, 1 if v.x > 0 else -1], v.y * f[1, 1 if v.y > 0 else -1], (v.z - lo) * fz)) for v in p.V]
+        P = m.part()
+        graft(P, self.P)
+        RR.req(len(P.chunks) == len(self.P.chunks) and not getattr(self.P, "skipped", 0), f"{m.id}: a piece got lost")
+        if self.glow.V:
+            graft(m.part("Lava_Neon"), self.glow)
+        for name, ks in self.solids:
+            m.hull(name, [v for k in ks for v in P.V[P.chunks[k][2]:P.chunks[k][3]]])
+
+
+def dark(pal, k=1.0):
+    """Facet colours for plates, lit from above only like the rocks."""
+    return lambda rng: lambda n, _c: tuple(v * k for v in RR.ramp(pal, RK._lum(n, rng, 0.16)))
+
+
+def m_rock_small(m):
+    p = Prop(m, "basalt")
+    p.rock(-0.9, 0.5, 1.9, 1.7, 3.6, "rock-1", top=0.62, tilt=0.3, yaw=12)
+    p.rock(1.5, 0.5, 1.5, 1.6, 2.5, "rock-2", top=0.66, tilt=0.3, yaw=-14)
+    p.rock(0.4, -1.5, 1.4, 1.1, 1.6, "rock-3", top=0.7, tilt=0.3, yaw=8)
+    p.rock(-2.7, -0.7, 1.0, 1.1, 1.4, top=0.66, tilt=0.35, bevel=0.1)
+    p.rock(3.2, -0.8, 0.7, 0.7, 0.9, top=0.66, tilt=0.35, bevel=0.08)
+    p.rock(-1.3, -2.5, 0.65, 0.6, 0.7, top=0.66, tilt=0.35, bevel=0.08)
+    p.rock(1.0, 2.5, 0.8, 0.65, 0.9, top=0.66, tilt=0.35, bevel=0.08)
+    p.done()
+
+
+def m_rock_chunk(m):
+    p = Prop(m, "grey")
+    p.rock(-0.25, 0.25, 2.2, 1.7, 3.0, "chunk-1", top=0.74, tilt=0.22, bevel=0.2)
+    p.rock(1.2, -0.7, 1.3, 1.2, 1.7, "chunk-2", top=0.74, tilt=0.25, bevel=0.16, yaw=-10)
+    p.done()
+
+
+def m_rock_group(m):
+    p = Prop(m, "grey", 6.0)
+    p.rock(-0.6, 0.35, 1.0, 0.9, 1.3, top=0.66, tilt=0.3, bevel=0.07, yaw=10)
+    p.rock(0.6, 0.2, 0.8, 0.8, 0.85, top=0.68, tilt=0.3, bevel=0.06, yaw=-15)
+    p.rock(0.0, -0.75, 0.7, 0.55, 0.55, top=0.7, tilt=0.3, bevel=0.05)
+    p.rock(1.75, -0.35, 0.36, 0.32, 0.3, top=0.7, tilt=0.3, bevel=0.0)
+    p.rock(-1.75, -0.6, 0.38, 0.34, 0.34, top=0.7, tilt=0.3, bevel=0.0)
+    p.done()
+
+
+def m_pebbles(m):
+    p = Prop(m, "grey", 10.0)
+    for x, y, r, h, yaw in ((-1.05, 0.75, 0.52, 0.35, 10), (0.15, 0.3, 0.42, 0.28, 40), (1.2, 0.95, 0.38, 0.24, 75), (-0.7, -0.75, 0.40, 0.26, 20), (0.6, -1.0, 0.46, 0.30, 55), (1.35, -0.15, 0.30, 0.2, 5)):
+        p.rock(x, y, r, r * 0.8, h, yaw=yaw, top=0.68, tilt=0.25, bevel=0.0)
+    p.done()
+
+
+def m_rock_boulder(m):
+    p = Prop(m, "grey")
+    p.rock(-0.8, 0.7, 3.1, 3.0, 3.9, "boulder-1", top=0.76, tilt=0.06, bevel=0.3, cover="grass")
+    p.rock(2.5, 0.2, 2.2, 2.4, 2.5, "boulder-2", top=0.76, tilt=0.06, bevel=0.24, yaw=-12, cover="grass")
+    p.rock(0.7, -2.2, 1.9, 1.5, 1.9, "boulder-3", top=0.72, tilt=0.28, bevel=0.2, yaw=9)
+    p.rock(-3.6, -1.1, 1.5, 1.5, 2.1, "boulder-4", top=0.68, tilt=0.3, bevel=0.18)
+    p.rock(-4.9, -2.4, 0.9, 0.8, 0.9, top=0.68, tilt=0.35, bevel=0.1)
+    p.rock(4.9, -1.7, 0.95, 0.9, 1.1, top=0.68, tilt=0.35, bevel=0.1)
+    p.done()
+
+
+def m_rock_outcrop(m):
+    p = Prop(m, "grey")
+    p.rock(-0.3, 0.1, 4.7, 2.9, 1.6, "ledge-1", top=0.9, tilt=0.1, bevel=0.2, yaw=3)
+    p.rock(0.9, 0.6, 3.4, 2.2, 1.7, "ledge-2", z0=1.3, top=0.86, tilt=0.1, bevel=0.2, yaw=-6)
+    p.rock(-3.6, -1.3, 1.4, 1.3, 2.0, "ledge-3", top=0.72, tilt=0.25, bevel=0.16)
+    p.rock(4.1, -1.2, 1.3, 1.4, 1.3, "ledge-4", top=0.74, tilt=0.25, bevel=0.16)
+    p.rock(1.1, -2.7, 1.1, 0.7, 0.8, top=0.7, tilt=0.3, bevel=0.1)
+    p.done()
+
+
+def m_stepping_stones(m):
+    p = Prop(m, "grey", 4.0)
+    for i, (x, y, rx, ry, h, yaw) in enumerate(((-5.0, 0.4, 1.6, 1.35, 0.7, 6), (-1.7, -0.65, 1.5, 1.25, 0.62, -9), (1.8, 0.5, 1.6, 1.35, 0.68, 12), (5.2, -0.35, 1.45, 1.25, 0.6, -5))):
+        p.rock(x, y, rx, ry, h, f"step-{i + 1}", yaw=yaw, top=0.9, tilt=0.03, bevel=0.1)
+    p.done()
+
+
+def m_rock_snow_small(m):
+    p = Prop(m, "grey")
+    p.rock(-0.3, 0.45, 1.8, 1.65, 3.3, "rock-1", top=0.74, tilt=0.06, cover="grass")
+    p.rock(1.6, 0.2, 1.3, 1.45, 2.1, "rock-2", top=0.72, tilt=0.06, cover="grass", yaw=-10)
+    p.rock(0.3, -1.3, 1.2, 0.85, 1.4, top=0.7, tilt=0.3, yaw=8)
+    p.rock(-2.1, -0.7, 0.9, 0.95, 1.3, top=0.68, tilt=0.3, bevel=0.1)
+    p.done()
+    to_snow(m)
+
+
+SULFUR = {"dark": "#A87F0C", "mid": "#DDAE16", "light": "#F6D648"}                 # not in the kit: the yellow of env-toyorc-sulfur-vent
+
+
+def m_sulfur_vent(m):
+    """Ring of basalt rocks around an open hole; the smoke effect is anchored over the hole."""
+    p = Prop(m, "basalt")
+    rng, yellow = p.rng, dark(SULFUR)(p.rng)
+    n, k0 = 8, len(p.P.chunks)
+    for i in range(n):                                                      # wedge rocks: outer foot, shoulder, rim, hole side
+        a, h = math.tau * i / n + 0.2, 3.1 + 0.35 * (i % 2)
+        pts = []
+        for r, z, w in ((3.9, 0.0, 0.46), (3.5, 1.4, 0.45), (2.6, h, 0.42), (1.35, h - 0.1, 0.44), (1.2, 0.0, 0.44)):
+            pts += [(r * j * math.cos(a + s), r * j * 0.94 * math.sin(a + s), z * rng.uniform(0.93, 1.0)) for s in (-w, w) for j in (rng.uniform(0.94, 1.06),)]
+        p.solid(pts, bevel=0.14)
+        crust = [(r * math.cos(a + s), r * 0.94 * math.sin(a + s), z) for s in (-0.42, 0.42) for r, z in ((1.3, h - 0.5), (1.45, h + 0.32), (2.5, h + 0.28), (2.95, h - 0.45))]
+        drop = rng.uniform(1.0, 2.2) if i % 3 else 0.7                      # the crust runs down the outside in a tongue
+        p.solid(crust + [((2.95 + 0.38 * drop) * math.cos(a + 0.1), (2.95 + 0.38 * drop) * 0.94 * math.sin(a + 0.1), h - 0.5 - drop * 0.8)], yellow, 0.08)
+    p.solid([(1.5 * math.cos(k * math.tau / 8), 1.45 * math.sin(k * math.tau / 8), z) for k in range(8) for z in (0.0, 1.5)], dark(RR.CRUST, 0.6)(rng))
+    p.solids.append(("vent", list(range(k0, k0 + 2 * n, 2))))
+    for x, y, r, h in ((4.0, -1.5, 0.95, 1.3), (-3.7, -2.0, 1.1, 1.6), (0.3, -3.7, 0.9, 0.9), (3.3, 2.6, 1.0, 1.2), (-3.4, 2.5, 0.8, 0.8)):
+        p.rock(x, y, r, r * 0.9, h, top=0.66, tilt=0.35, bevel=0.1)
+    for x, y, r in ((2.3, -3.2, 1.0), (-1.7, -3.5, 0.9), (4.0, 0.7, 0.9), (-4.1, 0.5, 0.8)):              # crust on the ground
+        p.solid([(x + r * q * rng.uniform(0.85, 1.1) * math.cos(k * math.tau / 7), y + 0.8 * r * q * math.sin(k * math.tau / 7), z) for k in range(7) for q, z in ((1.0, 0.0), (0.8, 0.28))], yellow)
+    p.done()
+    m.anchors = [{"name": "smoke", "positionStuds": [0.0, 0.0, 3.0], "use": "sulfur smoke or steam emitter, upwards, over the open hole"}]
+    bv, hole = BVHTree.FromPolygons(m.part().V, m.part().T), []
+    for x, y in ((0, 0), (0.6, 0), (-0.6, 0), (0, 0.6), (0, -0.6)):
+        hole.append(bv.ray_cast(Vector((x, y, 9.0)), Vector((0, 0, -1)))[0].z)
+    RR.req(max(hole) < 2.0, f"{m.id}: the vent hole is closed at the smoke anchor ({hole})")
+
+
+def clip(poly, no, d):
+    """Convex polygon cut by the half plane no.p <= d."""
+    out = []
+    for a, b in zip(poly, poly[1:] + poly[:1]):
+        da, db = no.dot(a) - d, no.dot(b) - d
+        if da <= 0:
+            out.append(a)
+        if da * db < 0:
+            out.append(a + (b - a) * (da / (da - db)))
+    return out
+
+
+def crust_cells(rng, n, rx, ry, gap):
+    """n broken plates inside an ellipse: relaxed Voronoi cells with a gap between them, on the ground plan."""
+    rim = [Vector((rx * q * math.cos(k * math.tau / 13), ry * q * math.sin(k * math.tau / 13))) for k in range(13) for q in (rng.uniform(0.80, 1.0),)]
+    pts = [Vector((rx * r * math.cos(a), ry * r * math.sin(a))) for r, a in ((math.sqrt((i + 0.5) / n) * 0.9, i * 2.4 + rng.uniform(-0.35, 0.35)) for i in range(n))]
+
+    def cells(g):
+        out = []
+        for i, p in enumerate(pts):
+            poly = rim
+            for j, q in enumerate(pts):
+                if i != j:
+                    no = (q - p).normalized()
+                    poly = clip(poly, no, no.dot((p + q) / 2) - g / 2)
+            out.append(poly)
+        return out
+    for _ in range(2):
+        pts = [sum(c, Vector((0, 0))) / len(c) for c in cells(0.0)]
+    return cells(gap), rim
+
+
+def crusts(p, n, rx, ry, gap, top, glow, inset, name=None, low=0.0):
+    """Plates of cooled crust that follow the height top(x, y) over one glowing body (own Neon mesh) that lies `glow` lower."""
+    rng, ks = p.rng, []
+    cells, rim = crust_cells(rng, n, rx, ry, gap)
+    for poly in cells:
+        mid, dz = sum(poly, Vector((0, 0))) / len(poly), rng.uniform(-1.0, 0.0) * low
+        poly = [a for a, b in zip(poly, poly[1:] + poly[:1]) if (a - b).length > 0.25]
+        pts = []
+        for q in poly:
+            t = mid + (q - mid) * max(0.5, 1 - inset / max(0.1, (q - mid).length))
+            pts += [(q.x, q.y, 0.0), (q.x, q.y, max(0.08, (top(q) + dz) - inset * 0.7)), (t.x, t.y, top(t) + dz)]
+        pts.append((*mid, top(mid) + dz + inset * 0.25))
+        ks.append(p.solid(pts, RK._colour(rng, PAL["basalt"], None), 0.0))
+    if name:
+        p.solids.append((name, ks))
+    ring = [q * 0.86 for q in rim]                            # ends inside the plates, so the cracks run out dark at the edge
+    body = [(q.x * k, q.y * k, z) for q in ring for k in (1.0, 0.75, 0.4) for z in (0.0, max(0.12, top(q * k) - glow))]
+    p.solid(body + [(0, 0, max(0.12, top(Vector((0, 0))) - glow))], RR.lava_colfn(rng), part=p.glow)
+
+
+def m_crust_hump(m):
+    p = Prop(m, "basalt", 2.0)
+    crusts(p, 12, 9.6, 7.0, 0.6, lambda q: 0.9 + 2.5 * max(0.0, 1 - (q.x / 10.5) ** 2 - (q.y / 8.0) ** 2), 0.55, 0.4, "crust", 0.35)
+    for i, (x, y, rx, ry, h, yaw) in enumerate(((-8.3, -3.6, 2.4, 2.1, 3.9, 14), (-9.6, 0.3, 1.6, 1.8, 2.3, 0), (8.0, 4.0, 2.5, 2.2, 3.4, -10), (9.5, 0.9, 1.6, 1.6, 2.0, 8), (3.2, -7.0, 1.8, 1.4, 1.8, 0), (-3.6, 7.0, 1.9, 1.4, 2.1, 10))):
+        p.rock(x, y, rx, ry, h, f"edge-{i + 1}", yaw=yaw, top=0.68, tilt=0.28, bevel=0.2)
+    p.rock(-5.9, -6.1, 1.0, 0.9, 1.1, top=0.66, tilt=0.35, bevel=0.1)
+    p.rock(6.2, 6.5, 1.1, 0.9, 1.1, top=0.66, tilt=0.35, bevel=0.1)
+    p.done()
+
+
+def m_ember_crust(m, n, gap):
+    """Flat: every plate stays under 0.65 studs, so it needs no collision."""
+    p, (rx, ry) = Prop(m, "basalt", 6.0), (m.nominal[0] * 0.55, m.nominal[1] * 0.55)      # the broken outline stays inside the ellipse
+    crusts(p, n, rx, ry, gap, lambda q: 0.3 + 0.3 * max(0.0, 1 - (q.x / rx) ** 2 - (q.y / ry) ** 2), 0.2, 0.16, None, 0.08)
+    p.done()
+
+
 # ------------------------------------------------------------------ table
 _CLIFF = "flat ground, on top of another module of the set, or sunk; 16 stud grid, back (y = +8) against the mountain, walkable top at 16 studs"
 _SET = [f"ENV-{i}" for i in range(773, 780)]
@@ -507,6 +749,33 @@ _SNOW_SET = [f"ENV-{i}" for i in range(780, 787)]
 BASE = {t[1] + "_snow": t[1] for t in MODULES if t[0] in _SET}
 MODULES += [(f"ENV-{int(t[0][4:]) + 7}", t[1] + "_snow", t[2] + " snow", t[3], t[4].replace("grass", "snow"), t[5] + ["snow", "winter"], snowy(t[6]), t[7], t[8],
              t[9] + ["env-toydwarf-cliff-cap-snow"], t[10], _SNOW_SET) for t in MODULES if t[0] in _SET]
+_SMALL = "any ground, may be sunk by up to a quarter of its height"
+MODULES += [
+    ("ENV-787", "successor_rock_small", "Robelior small basalt rocks", (7.9, 6.4, 3.6), "Small group of upright basalt rocks, three grown together and four stones at the foot",
+     ["volcano", "basalt", "small-rock"], m_rock_small, "orc", _SMALL, ["env-toyorc-rock-small"], 20, ["ENV-609", "ENV-772"]),
+    ("ENV-788", "successor_sulfur_vent", "Robelior sulfur vent", (10.1, 8.7, 3.8), "Ring of basalt rocks around an open dark vent hole, thick yellow sulfur crust on the rim and on the ground; smoke anchor over the hole",
+     ["volcano", "basalt", "sulfur", "vent"], m_sulfur_vent, "orc", "flat ash or rock ground, not sunk (the hole must stay open)", ["env-toyorc-sulfur-vent"], 5, ["ENV-609", "ENV-787"]),
+    ("ENV-789", "successor_lava_crust_hump", "Robelior lava crust hump", (22.5, 17, 4), "Low hump of broken basalt crust plates over glowing seams, upright basalt rocks at the edge; walkable",
+     ["volcano", "basalt", "lava", "crust"], m_crust_hump, "orc", "flat ash or rock ground, may be sunk by up to 0.5 studs", ["env-ashlands-lava-crust-rock", "env-toyorc-lava-crust-rock"], 8, ["ENV-609", "ENV-798"]),
+    ("ENV-790", "successor_rock_snow_small", "Robelior small snow rock", (6.1, 4.4, 4), "Small group of upright grey rocks with snow caps",
+     ["mountain", "small-rock", "snow", "winter"], m_rock_snow_small, "dwarf", _SMALL, ["env-toydwarf-rock-snow-small"], 20, ["ENV-780"]),
+    ("ENV-791", "successor_rock_boulder", "Robelior boulder", (11.7, 7.5, 4.5), "Boulder of grown together upright grey rocks with a grass cap and two satellite stones",
+     ["mountain", "boulder"], m_rock_boulder, "dwarf", _SMALL, ["env-toy-rock-boulder-a"], 15, ["ENV-613", "ENV-771"]),
+    ("ENV-792", "successor_rock_chunk", "Robelior rock chunk", (5.1, 4, 3), "Single broad grey rock with a lower shoulder",
+     ["mountain", "small-rock"], m_rock_chunk, "dwarf", _SMALL, ["env-toy-rock-chunk-a"], 25, ["ENV-791", "ENV-793"]),
+    ("ENV-793", "successor_rock_group", "Robelior small rock group", (4.3, 2.9, 1.3), "Three small grey rocks grown together and two pebbles, ground decoration without collision",
+     ["mountain", "small-rock", "decoration"], m_rock_group, "dwarf", _SMALL, ["env-toy-rock-group-a"], 25, ["ENV-792", "ENV-796"]),
+    ("ENV-794", "successor_rock_outcrop", "Robelior rock outcrop", (10.8, 6.8, 3.2), "Layered grey outcrop of two broad ledges with rocks at the corners",
+     ["mountain", "outcrop"], m_rock_outcrop, "dwarf", _SMALL, ["env-toy-rock-outcrop-a"], 15, ["ENV-791", "ENV-792"]),
+    ("ENV-795", "successor_stepping_stones", "Robelior stepping stones", (13.2, 3.8, 0.7), "Four flat grey stepping stones along a gentle curve, walkable",
+     ["mountain", "stepping-stones", "path", "walkable"], m_stepping_stones, "dwarf", "flat ground or shallow water, may be sunk by up to 0.3 studs", ["env-toy-rock-stepping-a"], 8, ["ENV-796"]),
+    ("ENV-796", "successor_pebbles", "Robelior pebbles", (3.3, 2.9, 0.35), "Six small grey pebbles, ground decoration without collision",
+     ["mountain", "pebbles", "decoration"], m_pebbles, "dwarf", "any ground", ["env-toy-pebbles-a"], 30, ["ENV-793", "ENV-795"]),
+    ("ENV-797", "successor_ember_crust_small", "Robelior ember crust small", (10.9, 10.3, 0.6), "Flat patch of nine dark crust plates with wide glowing cracks, without collision",
+     ["volcano", "ember", "crust", "decoration"], lambda m: m_ember_crust(m, 9, 0.42), "orc", "flat ash or rock ground beside lava", ["env-veg-ember-crust"], 5, ["ENV-609", "ENV-789"]),
+    ("ENV-798", "successor_ember_crust_large", "Robelior ember crust large", (13.9, 13.1, 0.6), "Flat patch of fourteen dark crust plates with narrow glowing cracks, without collision",
+     ["volcano", "ember", "crust", "decoration"], lambda m: m_ember_crust(m, 14, 0.3), "orc", "flat ash or rock ground beside lava", ["env-toy-orc-ember-crust-a"], 5, ["ENV-609", "ENV-789"]),
+]
 KEYS = [t[1] for t in MODULES]
 RR.NO_FIT.update(KEYS)
 RR.FIXED_XY.update(k for k in KEYS if "cliff16" in k)                    # keep the cell pivot
@@ -672,8 +941,10 @@ def write(mods, report, qa):
              "meshes": {k: v["triangles"] for k, v in m.res["meshes"].items()}, "collisionProxies": len(m.proxies), "lod1Triangles": m.res["lod1_triangles"],
              "dimensions": [round(v * S, 3) for v in m.size], "dimensionsStuds": [round(v, 2) for v in m.size], "xyTol": round(0.02 * S * max(m.size[:2]), 3),
              "notes": m.summary, "realm": realm, "replaces": replaces,
-             "collision": {"export": f"assets/export/{KIT}/{m.id}-{m.key}-collision.glb (ignored by Git) and the .blend collection '{KIT} | collision'",
+             "collision": {"export": f"assets/export/{KIT}/{m.id}-{m.key}-collision.glb (ignored by Git) and the .blend collection '{KIT} | collision'" if m.proxies else None,
                            "proxies": [{"name": n, "fidelity": k, "minStuds": [round(min(p[i] for p in pts), 2) for i in range(3)], "maxStuds": [round(max(p[i] for p in pts), 2) for i in range(3)]} for n, pts, k in m.proxies]}}
+        if hasattr(m, "anchors"):
+            a["anchors"] = m.anchors
         if hasattr(m, "seams"):
             a["fit"] = {"cellStuds": list(m.nominal), "seamFaces": list(m.seams), "walkableTopStuds": H, "visibleTopLowestStuds": round(H - m.top_gap, 2),
                         "boundsStuds": bounds(m), "capLumpsPerCell": m.lumps, "largestFlatTopShare": m.flat_share,
@@ -696,7 +967,9 @@ def write(mods, report, qa):
             "id": m.id, "summary": m.summary, "category": "rock", "realms": [realm], "tags": ["robelior", "rock-successor"] + m.tags, "ids": [],
             "placement": {"ground": ground, "maxSlopeDeg": slope, "clearanceStuds": 0, "goesWith": [i for i in near if i != m.id]},
             "notes": f"Built {BUILT} (Claude). Front, side, rear and three-quarter renders reviewed {BUILT} by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the "
-                     + ("cell" if hasattr(m, "seams") else "footprint") + " on the underside. Collision: " + RR._proxy_summary(m) + ". "
+                     + ("cell" if hasattr(m, "seams") else "footprint") + " on the underside. Collision: " + (RR._proxy_summary(m) or "none (CanCollide off), as the old module") + ". "
+                     + "".join(f"Anchor {k['name']} at {k['positionStuds']} studs (x, y, z up): {k['use']}. " for k in getattr(m, "anchors", ()))
+                     + ("The glowing cracks are a separate mesh, material Neon. " if "Lava_Neon" in m.parts else "")
                      + (f"{'Snow' if m.snow else 'Grass'} lumps and front lip have no collision; the walkable top is flat at 16 studs, the visible {'snow' if m.snow else 'grass'} lies up to "
                         f"{m.top_gap} studs lower. Does not join the old env-toydwarf-cliff modules: replace whole runs only. "
                         + ("Same mesh as its grass sibling " + f"ENV-{int(m.id[4:]) - 7}, only the cap colour differs. " if m.snow else "") if hasattr(m, "seams") else "") + STATUS})
@@ -706,7 +979,8 @@ def write(mods, report, qa):
         assert g["with_COLOR_0"] == g["primitives"], f"vertex colours lost in {m.id}"
         m.res["glb"] = g
         lo, hi, _n = RR.glb_bounds_and_nodes(out / f"{m.id}-{m.key}.glb")
-        RR.export_collision_glb(m, m._root, m._col, out / f"{m.id}-{m.key}-collision.glb", (lo, hi))
+        if m._col:
+            RR.export_collision_glb(m, m._root, m._col, out / f"{m.id}-{m.key}-collision.glb", (lo, hi))
     blend = REPO / "assets/source" / BLEND
     C.save_blend(blend)
     hits = C.scan_blend_for_absolute_paths(blend)
@@ -727,8 +1001,8 @@ def previews(mods):
             PV.ground(sc, 300)
             PV.place(sc, m, (0, 0, 0))
             fx = m.size.x / 2 + 3.5
-            PV.figure(sc, (fx if view != "rear" else -fx, -m.size.y / 2 - 3 if view in ("front", "three-quarter") else 0, 0))
-            PV.frame(co, Vector((0, 0, m.size.z / 2)) * S, d, m.size.length / 2 * S * 3.0 + 3.0, 50)
+            PV.figure(sc, {"front": (fx, 0, 0), "side": (0, m.size.y / 2 + 3.5, 0), "rear": (-fx, 0, 0), "three-quarter": (-fx, 0, 0)}[view])      # never in front of the module
+            PV.frame(co, Vector((0, 0, m.size.z / 2)) * S, d, m.size.length / 2 * S * 3.0 + min(3.0, 0.3 + 0.05 * m.size.length), 50)
             PV.render(sc, REPO / "assets/previews" / KIT / "modules" / m.id / f"{view}.png")
 
 
@@ -784,6 +1058,57 @@ def sheets(outdir):
         PV.render(sc, Path(outdir) / f"{nm}.png")
 
 
+def old_model(sc, oid, loc):
+    """The old module from its own .blend beside the new one (render only). The files use studs, this scene metres. Returns False if it is not in this branch."""
+    path = REPO / "assets/source" / f"{oid}.blend"
+    if not path.exists():
+        return False
+    with bpy.data.libraries.load(str(path)) as (src, dst):
+        dst.objects = list(src.objects)
+    obs = [o for o in dst.objects if o and o.type == "MESH" and not re.search(r"COL|collision|LOD|lod\d", o.name) and not any(re.search(r"collision|LOD", c.name, re.I) for c in o.users_collection)]
+    dims = json.loads((REPO / "assets/specs" / f"{oid}.json").read_text(encoding="utf-8"))["dimensions"]
+    bpy.context.view_layer.update()
+    def world(o):
+        return o.matrix_basis if o.parent is None else world(o.parent) @ o.matrix_parent_inverse @ o.matrix_basis
+    pts = [world(o) @ v.co for o in obs for v in o.data.vertices]
+    ext = max(max(v[i] for v in pts) - min(v[i] for v in pts) for i in range(3))
+    k = max(dims) / ext * S
+    for o in obs:
+        w = world(o)
+        o.parent = None
+        o.matrix_world = Matrix.Translation(Vector(loc) * S) @ Matrix.Scale(k, 4) @ w
+        o.hide_render = False
+        sc.collection.objects.link(o)
+    return True
+
+
+def pairs(out, items, view, dist, size=(2400, 1100), figure_at=(0, 0), text=1.0, gap=3.0):
+    """Upper row: old modules; lower row: the new ones at the same place."""
+    import robelior_rock_preview as PV
+    new = {t[0]: build(t) for t in MODULES if t[0] in {i[1] for i in items}}
+    sc, co = PV.new_scene(*size)
+    PV.ground(sc, 900)
+    depth = max(m.size.y for m in new.values()) + 6 * text
+    x = -sum(new[i].size.x + gap for _o, i in items) / 2
+    for oid, i in items:
+        m = new[i]
+        cx = x + (m.size.x + gap) / 2
+        PV.place(sc, m, (cx, -depth / 2, 0))
+        label(sc, "NEU " + i, (cx, -depth / 2 - m.size.y / 2 - 1.6 * text, 0.05), text)
+        ok = old_model(sc, oid, (cx, depth / 2, 0))
+        label(sc, "ALT" if ok else "ALT nicht im Zweig", (cx, depth / 2 - m.size.y / 2 - 1.6 * text, 0.05), text)
+        x += m.size.x + gap
+    PV.figure(sc, (*figure_at, 0))
+    PV.frame(co, Vector((0, 0, 0)) * S, view, dist * S, 50)
+    PV.render(sc, out)
+
+
+def sheet_small(outdir):
+    pairs(Path(outdir) / "muster-klein.png", [("env-toy-pebbles-a", "ENV-796"), ("env-toy-rock-group-a", "ENV-793"), ("env-toy-rock-chunk-a", "ENV-792"), ("env-toydwarf-rock-snow-small", "ENV-790"), ("env-toyorc-rock-small", "ENV-787"),
+                                                ("env-toy-rock-boulder-a", "ENV-791"), ("env-toy-rock-outcrop-a", "ENV-794"), ("env-toy-rock-stepping-a", "ENV-795"), ("env-toyorc-sulfur-vent", "ENV-788")], (0, -1, 0.75), 155, (2600, 900), (-53, -10), 1.2)
+    pairs(Path(outdir) / "muster-klein-krusten.png", [("env-toyorc-lava-crust-rock", "ENV-789"), ("env-veg-ember-crust", "ENV-797"), ("env-toy-orc-ember-crust-a", "ENV-798")], (0, -1, 0.85), 115, (2000, 1200), (-32, -14), 1.2)
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     only = argv[argv.index("--only") + 1].split(",") if "--only" in argv else None
@@ -806,7 +1131,9 @@ def main():
     if "--previews" in argv:
         previews(mods)
     if "--sheets" in argv:
-        sheets(argv[argv.index("--sheets") + 1])
+        names = argv[argv.index("--sheet") + 1].split(",") if "--sheet" in argv else ["cliff", "small"]
+        for nm in names:
+            {"cliff": sheets, "small": sheet_small}[nm](argv[argv.index("--sheets") + 1])
 
 
 if __name__ == "__main__":
