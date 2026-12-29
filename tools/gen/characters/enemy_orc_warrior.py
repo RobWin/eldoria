@@ -623,6 +623,7 @@ def hair(kit, f, opt, anchor=None, scalp=None):
         out.append(sweep(ap(pth), lambda k: (.21 * (1 - .40 * k) + .03) * (1 if scalp is None else 1 - .88 * np.clip((k - .6) / .4, 0, 1)), lambda k: (.26 * (1 - .30 * k) + .04) * (1 if scalp is None else 1 - .80 * np.clip((k - .6) / .4, 0, 1)), [(0, 0, 1), (0, -.2, 1), (0, .8, .6), (0, 1, .1), (0, 1, 0), (0, 1, 0)], mix("#1b1a22", "#4a4856", rng.uniform()), 5, 14, 2.2))
     for s in (-1, 1):
         h, b = braid(f, s, "#17161b", "#34323d", anchor)
+        CTX.setdefault("braids", []).extend((to_rig("Head", c.v), c.f) for c in h + b)     # the fur mantle keeps clear of them (open_fur)
         out += h
         ties += b
     ties.append(ball(an((0, .50, z0 + 1.88)), (.26, .24, .11), P["tie"], 8, 5, 2.4))              # red-brown ties around the ponytail root and below it
@@ -742,6 +743,59 @@ def harness(kit, f, opt):
     kit.put("outfit", opt, "UpperTorso", "fixed", out)
 
 
+# The mantle opens where the braids run: a piece that hides them in one of these views (azimuth, elevation as in VIEWS; 36 is the left braid's three-quarter) is narrowed, shortened or moved.
+FUR_VIEWS = ((0, 5), (-36, 8), (36, 8), (90, 5), (-90, 5))
+FUR_HIDDEN_OK = 12                                      # braid points (of all views together) one strand may still hide
+# (cost, back, outward, width, length); studs on the enemy rig. Narrowing is cheapest and moving back dearest (a strand pushed back leaves the shoulder bare).
+FUR_FITS = sorted((2 * dy + dx + .6 * (1 - w) + .8 * (1 - ln), dy, dx, w, ln) for dy in (0, .1, .2, .3, .4, .5) for dx in (0, .1, .2, .3, .4) for w in (1, .75, .55) for ln in (1, .8, .6))
+
+
+def open_fur(f, strands, base_ball):
+    """Keep the built braids visible: a strand hiding them takes the cheapest FUR_FITS entry that frees them, the dark base ball is drawn back behind the braids. Only braid points count that
+    chest, straps, braid and pauldrons do not hide anyway. Components that hide nothing keep their vertices; no random numbers are drawn and nothing is added."""
+    braids = CTX["braids"]
+    pts = np.vstack([v for v, _ in braids])
+
+    def tree(parts):
+        verts, polys = [], []
+        for v, faces in parts:
+            polys += [[len(verts) + i for i in q] for q in faces]
+            verts += [tuple(q) for q in v]
+        return BVHTree.FromPolygons(verts, polys)
+
+    gear = [(to_rig("RightUpperArm", c.v), c.f) for c in mirror(big_pauldron(f))] + [(to_rig("LeftUpperArm", c.v), c.f) for c in small_pauldron(f)]
+    blockers = (braid_obstacles(f), tree(braids), tree(gear))
+    views = [Vector((math.sin(math.radians(az)) * math.cos(math.radians(el)), -math.cos(math.radians(az)) * math.cos(math.radians(el)), math.sin(math.radians(el)))) for az, el in FUR_VIEWS]
+    rays = [(o, d) for d in views for o in (Vector(tuple(p)) + d * .02 for p in pts) if all(b.ray_cast(o, d)[0] is None for b in blockers)]
+    k = part_k("UpperTorso")
+
+    def hidden(v, faces):
+        bvh = tree([(v, faces)])
+        return sum(bvh.ray_cast(o, d)[0] is not None for o, d in rays)
+
+    for c in strands:
+        v = to_rig("UpperTorso", c.v)
+        if hidden(v, c.f) <= FUR_HIDDEN_OK:
+            continue
+        rings = v[:20].reshape(5, 4, 3)                              # the strand sweep: five rings of four points from root to tip, then the two end points
+        mid = rings.mean(1)
+        centre = np.vstack([np.repeat(mid, 4, 0), mid[[0, -1]]])
+        root, out = mid[0], 1.0 if v[:, 0].mean() > 0 else -1.0
+        best = None
+        for _, dy, dx, w, ln in FUR_FITS:
+            new = root + (centre - root) * ln + (v - centre) * w + [out * dx, dy, 0]
+            n = hidden(new, c.f)
+            if best is None or n < best[0]:
+                best = n, new
+            if n <= FUR_HIDDEN_OK:
+                break
+        c.v = c.v + (best[1] - v) / k
+    v = to_rig("UpperTorso", base_ball.v)
+    side = np.abs(v[:, 0]) > np.abs(pts[:, 0]).min() - .15           # beside the neck, where the braids come down
+    pull = side & (v[:, 1] < pts[:, 1].max() + .14)
+    base_ball.v[pull, 1] += (pts[:, 1].max() + .14 - v[pull, 1]) / k[1]
+
+
 def fur(kit, f, opt):
     """Large shaggy layered mantle: a collar framing the neck, rows rising over the shoulders and covering the upper back; darker weathered brown with light tips."""
     w = f.w
@@ -751,6 +805,7 @@ def fur(kit, f, opt):
     comps += O.fur_rows((0, .08, w + 1.86), .94, .62, 2, 16, .18, .40, .30, rng, out=.70, down=1.0, skip=collar, dec=.04)
     back = lambda a, r: math.sin(a) < -.10  # noqa: E731
     comps += O.fur_rows((0, .16, w + 1.78), 1.20, .66, 3, 18, .22, .50, .34, rng, out=.75, down=1.0, skip=back, dec=.05)
+    open_fur(f, comps[1:], comps[0])
     kit.put("outfit", opt, "UpperTorso", "fixed", regradient(comps, "#a5865a", "#f1e7ca", P["fur_root"], P["fur_tip"]))
 
 
@@ -1098,7 +1153,7 @@ def build_meshes(preset_id=DEFAULT_PRESET):
     use_tier(preset["tier"])
     base, rig = R.base_rig(), R.Rig(orc_scales())
     place_chains(rig)
-    CTX.update(base=base, rig=rig)
+    CTX.update(base=base, rig=rig, braids=[])
     kit = build_kit(R.Frame(base), picked)
     meshes = X.bake_kit(kit, base, rig)
     rig.before = figure_extent(meshes)[1][2], rig.centre["Head"].z + rig.size("Head")[1] / 2
