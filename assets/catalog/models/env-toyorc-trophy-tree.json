@@ -15,7 +15,13 @@
     "tree",
     "trophy"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "121148158534420",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "ash ground at a camp or a crossroads",
     "maxSlopeDeg": 10,
@@ -29,5 +35,5 @@
       "per100x100": 0.3
     }
   },
-  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-trophy-tree.json. Kit rules, sample scene and review record: docs/TOY-ORC-PLANTS.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. New piece; replaces no old model."
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-trophy-tree.json. Kit rules, sample scene and review record: docs/TOY-ORC-PLANTS.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. New piece; replaces no old model."
 }
