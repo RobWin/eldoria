@@ -4,7 +4,11 @@
 `human-scene-village-mill-bridge-2026-12-29` (kept outside the repo): winding path, wheat field behind a fence, big oak,
 cottages with the Crown house kit, signpost with banner, stream with an arched bridge, waterwheel mill with flume
 waterfall, hay cart, barrels, lanterns, sheep, pines, far castle with a waterfall, sunny mood.
-It is a mood study, **not game evidence**, and has not been run in Studio yet.
+It is a mood study, **not game evidence**. The first version ran in Studio (look-dev only); the composition was then
+retuned from its screenshots (near and large: left cottage about (-30,-40), mill with turning wheel about (52,-55), bridge at
+z -35, stream between; small boulders on the banks only; dense golden wheat with a fence in the foreground left; ancient oak
+scaled to 62 studs framing the top left; smithy, hut and barns with windows to the camera; hill ring with pines; second castle
+waterfall; the retuned version still has to be run in Studio).
 
 ## Reuse decision
 - Terrain backup/restore, real terrain water, Beam waterfalls and mood/unmood follow `elf_glade.luau` (main branch).
@@ -25,5 +29,11 @@ Every entry point refuses unless `game.PlaceId == 0`. Mount `vr_human_village_sc
 
 ## Placeholders
 Villagers (block figures), wheat (stalk Parts, CanCollide off), signpost and bridge (plain Parts), block clouds, house roofs
-(Crown kit colours, not verified as blue). The wheel turns through a HingeConstraint motor in Play mode only.
+(Crown kit colours, not verified as blue). The wheel disc is turned 20 degrees towards the camera (`T.wheel.yaw`). The wheel turns through a HingeConstraint motor in Play mode only.
 All tunables live in table `T` at the top of the script.
+
+## Terrain box
+`T.box` is X -260..260, Y -24..96, Z -300..132 around the origin. The backup stores corner and size; a backup of another
+corner or size (for example from the first, smaller version) stops `build`: run `V.clear()` first (it restores from the stored
+corner), then build again. Hills (`hillAmount`) are masked around path, pads, stream, spawn and the sight lines to mill,
+bridge and castle (`VIEW`); only unit tests check that, the look has not been verified in Studio.

@@ -2,7 +2,7 @@
 	Eldoria - look-development scene "human village": a cottage village with wheat field, signpost banner, arched bridge, stream and
 	waterwheel mill, a far castle on a hill with a waterfall. Target picture: human-scene-village-mill-bridge-2026-12-29 (design
 	sheet, not in the repo). Studio tool for Edit mode, NOT shipped, not mapped in any project file. A mood study, not game evidence.
-	Not run in Studio yet. See docs/HUMAN-VILLAGE-SCENE.md.
+	Has run in Studio (look-dev only, composition tuned after the first screenshots). See docs/HUMAN-VILLAGE-SCENE.md.
 
 	ONLY in a disposable LOCAL, UNPUBLISHED place (game.PlaceId == 0). Every entry point refuses first in any other place.
 
@@ -16,9 +16,9 @@
 
 	MOUNT for the houses: ServerStorage._VR_Tools.CrownSwap = vr_crownswap.luau, ServerStorage._VR_Tools.CrownHouseData =
 	crown_house_data.luau. Needs the Studio login of the asset owner (LoadAsset).
-	BUILD OVERWRITES all terrain in the box X -172..172, Y -24..72, Z -276..100 around the origin; it first copies the box to
+	BUILD OVERWRITES all terrain in the box X -260..260, Y -24..96, Z -300..132 around the origin (T.box); it first copies the box to
 	ServerStorage.HumanVillage_TerrainBackup and clear pastes it back (terrain edits made after build are lost). A copy from
-	another origin stops build before it changes anything. Axes: X right, Z towards the camera, the path runs along -Z.
+	another origin or of another box size stops build before it changes anything (run clear first). Axes: X right, Z towards the camera, the path runs along -Z.
 ]]
 
 local M = {}
@@ -28,20 +28,25 @@ local TAG = "HumanVillage"
 
 -- ------------------------------------------------------------------------------------------------ tunables
 local T = {
-	box = { -172, -24, -276, 172, 72, 100 }, -- x0 y0 z0 x1 y1 z1 around the origin, 4 stud grid
+	box = { -260, -24, -300, 260, 96, 132 }, -- x0 y0 z0 x1 y1 z1 around the origin, 4 stud grid
 	seed = 20261229,
 	waterLevel = -0.7,
 	bedDepth = -3.6,
 	streamHalf = 8,
 	pathWidth = 13,
-	wheat = { x0 = -78, z0 = -52, x1 = -26, z1 = -8, spacing = 3.4, maxStalks = 900 },
+	wheat = { x0 = -62, z0 = -25, x1 = -14, z1 = 20, spacing = 1.6, maxStalks = 1100, height = 3.5 },
+	oak = { x = -46, z = -4, height = 62, trunkClear = 8 }, -- 62 = 0.65 x the 95 stud ancient oak,
+	hillHeight = 34,
+	hillPines = 150,
+	rockScale = { 0.3, 0.68 }, -- boulder modules are about 13.5 studs wide at scale 1
 	pines = 70,
 	oaks = 12,
 	rocks = 26,
 	tufts = 110,
 	flowers = 40,
 	clouds = 7,
-	bridge = { from = { 56, -60 }, to = { 86, -57 }, rise = 4.2, width = 7, segments = 10 },
+	bridge = { from = { 8, -36 }, to = { 44, -33 }, rise = 4.2, width = 7, segments = 10 },
+	wheel = { x = 28, z = -57, yaw = 20 }, -- yaw turns the disc from facing -X towards the camera (+Z)
 	camera = { eye = { 0, 6.5, 34 }, look = { 16, 11, -60 }, fov = 70 },
 	wheelSize = { 8.6, 14.9, 14.9 },
 	wheelTolerance = 1.4,
@@ -85,48 +90,60 @@ M.waterwheelId = 125789794255765 -- env-greenvale-willowmill, only wheel / flume
 
 local PATH = {
 	{ 2, 40 },
-	{ 0, 8 },
-	{ -8, -24 },
-	{ -16, -50 },
-	{ -10, -80 },
-	{ 6, -112 },
+	{ 2, 10 },
+	{ 4, -20 },
+	{ 6, -50 },
+	{ 8, -80 },
+	{ 10, -112 },
 	{ 8, -146 },
 	{ -2, -182 },
 	{ -6, -206 },
 }
-local BRANCH =
-	{ { -12, -52 }, { 18, -58 }, { 40, -62 }, { 58, -60 }, { 86, -57 }, { 102, -66 }, { 112, -80 } }
+local BRANCH = { { 4, -38 }, { 8, -36 }, { 26, -35 }, { 44, -33 }, { 58, -40 } }
 local STREAM = {
-	{ 88, -150 },
-	{ 88, -125 },
-	{ 88, -96 },
-	{ 84, -76 },
-	{ 71, -58 },
-	{ 66, -40 },
-	{ 76, -18 },
-	{ 104, 0 },
-	{ 140, 14 },
-	{ 176, 24 },
+	{ 28, -170 },
+	{ 28, -130 },
+	{ 28, -100 },
+	{ 28, -72 },
+	{ 27, -56 },
+	{ 26, -44 },
+	{ 26, -34 },
+	{ 31, -20 },
+	{ 50, -4 },
+	{ 86, 10 },
+	{ 124, 22 },
+	{ 170, 32 },
+	{ 220, 40 },
+	{ 260, 44 },
 }
 local CASTLE = { x = 20, z = -238 }
+local SPAWN = { 0, 34 } -- camera position (x, z)
+-- sight lines from the spawn camera that trees and boulders keep clear: mill, bridge, castle
+local VIEW = { { SPAWN, { 52, -50 } }, { SPAWN, { 26, -36 } }, { SPAWN, { CASTLE.x, CASTLE.z + 10 } } }
 -- flat pads for the buildings: x, z, radius
 local PADS = {
-	{ x = -46, z = -74, r = 15 }, -- cottage with the blue roof
-	{ x = 30, z = -122, r = 13 }, -- second cottage
-	{ x = 112, z = -96, r = 24 }, -- mill
+	{ x = -30, z = -40, r = 15 }, -- cottage with the blue roof
+	{ x = -66, z = -84, r = 16 }, -- smithy
+	{ x = -30, z = -118, r = 14 }, -- small barn
+	{ x = 52, z = -55, r = 24 }, -- mill
+	{ x = 84, z = -96, r = 15 }, -- cottage beyond the stream
 	{ x = CASTLE.x, z = CASTLE.z, r = 40 },
 }
 -- house kinds are keys of crown_house_data.houses; yaw: degrees about +Y, the front (door) is +Z at yaw 0
+-- (a -X window faces the camera at yaw 90, a +X window at yaw -90, the back window at yaw 180)
 local HOUSES = {
-	{ kind = "hut", x = -46, z = -74, yaw = 62, name = "CottageLeft" },
-	{ kind = "barn_small", x = 30, z = -122, yaw = -58, name = "CottageFar" },
-	{ kind = "barn", x = 112, z = -96, yaw = 0, name = "MillHouse" },
+	{ kind = "hut", x = -30, z = -40, yaw = 80, name = "CottageLeft" },
+	{ kind = "smithy", x = -66, z = -84, yaw = 100, name = "Smithy" },
+	{ kind = "barn_small", x = -30, z = -118, yaw = 180, name = "CottageFar" },
+	{ kind = "barn", x = 52, z = -55, yaw = 180, name = "MillHouse" },
+	{ kind = "hut", x = 84, z = -96, yaw = 180, name = "CottageRight" },
 }
 M.data = {
 	path = PATH,
 	branch = BRANCH,
 	stream = STREAM,
 	pads = PADS,
+	view = VIEW,
 	houses = HOUSES,
 	castle = CASTLE,
 	assets = ASSETS,
@@ -163,10 +180,33 @@ local function baseHeight(x, z)
 	local hill = 24 * (1 - smooth(0.55, 1, math.sqrt(dx * dx + dz * dz)))
 	return rise * rise * 18 + side * side * 20 + hill
 end
+-- Rolling hills: a ring of ridges towards the box edge (crest about 60 studs inside, lower at the very edge so the cut face
+-- stays behind the crest) plus low swells farther from the village. Masked around path, pads, stream, spawn and sight lines.
+local function hillAmount(x, z)
+	local b = T.box
+	local d = math.min(x - b[1], b[4] - x, z - b[3], b[6] - z)
+	local ring = smooth(0, 50, d) * (1 - smooth(70, 170, d))
+	local swell = 0.5 + 0.5 * math.sin(x * 0.028 + 0.5) * math.sin(z * 0.024 + 1.1)
+	local amount = T.hillHeight * ring * (0.7 + 0.3 * math.sin(x * 0.031 - z * 0.027 + 0.8))
+		+ 12 * swell * swell
+	local gap = math.huge
+	for _, pad in PADS do
+		gap = math.min(gap, math.sqrt((x - pad.x) ^ 2 + (z - pad.z) ^ 2) - pad.r)
+	end
+	local core = math.min(segDistance(PATH, x, z), segDistance(BRANCH, x, z), gap + 8)
+	local mask = smooth(30, 75, core) * smooth(14, 36, segDistance(STREAM, x, z))
+	mask = math.min(mask, smooth(35, 80, math.sqrt((x - SPAWN[1]) ^ 2 + (z - SPAWN[2]) ^ 2)))
+	for _, line in VIEW do
+		mask = math.min(mask, smooth(14, 45, segDistance(line, x, z)))
+	end
+	return amount * mask
+end
+M.hill = hillAmount
+
 -- height of the ground, water level (nil on dry land), path weight 0..1
 local function shape(x, z)
 	local rise = clamp((-z - 90) / 150, 0, 1)
-	local h = baseHeight(x, z) + noise(x, z) * (1.5 + 5 * rise)
+	local h = baseHeight(x, z) + noise(x, z) * (1.5 + 5 * rise) + hillAmount(x, z)
 	for _, pad in PADS do
 		local t = 1 - smooth(pad.r, pad.r + 10, math.sqrt((x - pad.x) ^ 2 + (z - pad.z) ^ 2))
 		if t > 0 then
@@ -363,11 +403,19 @@ local function boxCorner()
 	return Vector3int16.new((o.X + b[1]) / 4, (o.Y + b[2]) / 4, (o.Z + b[3]) / 4)
 end
 
+local function boxSize()
+	local b = T.box
+	return Vector3.new(b[4] - b[1], b[5] - b[2], b[6] - b[3])
+end
+
 local function checkBackup()
 	local old = svc("ServerStorage"):FindFirstChild(BACKUP)
 	local c = boxCorner()
 	if old and old:GetAttribute("corner") ~= Vector3.new(c.X, c.Y, c.Z) then
 		error(BACKUP .. " belongs to another corner: run clear there first. Nothing was changed.", 0)
+	end
+	if old and old:GetAttribute("size") ~= boxSize() then
+		error(BACKUP .. " belongs to another box size: run clear first. Nothing was changed.", 0)
 	end
 end
 
@@ -380,6 +428,7 @@ local function terrain()
 		local old = t:CopyRegion(Region3int16.new(corner, far))
 		old.Name = BACKUP
 		old:SetAttribute("corner", Vector3.new(corner.X, corner.Y, corner.Z))
+		old:SetAttribute("size", boxSize())
 		old.Parent = storage
 	end
 	local X0, Y0, Z0, X1, Y1, Z1 = b[1], b[2], b[3], b[4], b[5], b[6]
@@ -562,39 +611,40 @@ local function wheat(parent)
 	local w = T.wheat
 	local rng = ctx.rng
 	local count = 0
-	local gold, ear = Color3.fromRGB(226, 170, 36), Color3.fromRGB(246, 204, 64)
+	local gold, ear = Color3.fromRGB(212, 156, 40), Color3.fromRGB(246, 200, 62)
+	local function loose(props)
+		props.Material = Enum.Material.SmoothPlastic
+		props.CanCollide = false
+		props.CanQuery = false
+		props.CastShadow = false
+		return part(props, parent)
+	end
 	local x = w.x0
 	while x <= w.x1 do
 		local z = w.z0
 		while z <= w.z1 do
-			if count >= w.maxStalks then
-				return count
+			local px, pz = x + rng:NextNumber(-0.6, 0.6), z + rng:NextNumber(-0.6, 0.6)
+			-- the oak trunk and the fence line stay free of stalks
+			local clear = (px - T.oak.x) ^ 2 + (pz - T.oak.z) ^ 2 > T.oak.trunkClear ^ 2
+			if clear and count < w.maxStalks then
+				local base = CFrame.new(world(px, ground(px, pz), pz))
+					* CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
+					* CFrame.Angles(rng:NextNumber(-0.12, 0.12), 0, rng:NextNumber(-0.12, 0.12))
+				local tall = w.height * rng:NextNumber(0.85, 1.1)
+				loose({
+					Name = "Stalk",
+					Size = Vector3.new(0.2, tall - 1, 0.2),
+					CFrame = base * CFrame.new(0, (tall - 1) / 2 - 0.3, 0),
+					Color = gold,
+				})
+				loose({
+					Name = "Ear",
+					Size = Vector3.new(0.55, 1.5, 0.55),
+					CFrame = base * CFrame.new(0, tall - 1.3, 0),
+					Color = ear,
+				})
+				count += 1
 			end
-			local px, pz = x + rng:NextNumber(-1, 1), z + rng:NextNumber(-1, 1)
-			local base = CFrame.new(world(px, ground(px, pz), pz))
-				* CFrame.Angles(0, rng:NextNumber(0, 6.28), rng:NextNumber(-0.1, 0.1))
-			local tall = rng:NextNumber(3.6, 4.8)
-			part({
-				Name = "Stalk",
-				Size = Vector3.new(0.5, tall, 0.5),
-				CFrame = base * CFrame.new(0, tall / 2 - 0.3, 0),
-				Color = gold,
-				Material = Enum.Material.SmoothPlastic,
-				CanCollide = false,
-				CanQuery = false,
-				CastShadow = false,
-			}, parent)
-			part({
-				Name = "Ear",
-				Size = Vector3.new(1, 2.2, 1),
-				CFrame = base * CFrame.new(0, tall + 0.2, 0),
-				Color = ear,
-				Material = Enum.Material.SmoothPlastic,
-				CanCollide = false,
-				CanQuery = false,
-				CastShadow = false,
-			}, parent)
-			count += 1
 			z += w.spacing
 		end
 		x += w.spacing
@@ -739,7 +789,8 @@ local function near(size, want)
 end
 
 -- Keeps only wheel, headrace flume and tail race of the willowmill upload; the wheel is found by its size.
-local function waterwheel(x, z, parent)
+local function waterwheel(parent)
+	local x, z = T.wheel.x, T.wheel.z
 	local source = fetch(M.waterwheelId)
 	local wheels, flumes, tails = {}, {}, {}
 	for _, p in source:GetDescendants() do
@@ -771,7 +822,8 @@ local function waterwheel(x, z, parent)
 	end
 	local main = wheels[1]
 	local centre = world(x, T.waterLevel + 4.2, z)
-	local frame = CFrame.new(centre) * CFrame.Angles(0, math.pi, 0) -- axis along X, half turn like every import
+	local turn = CFrame.Angles(0, math.rad(T.wheel.yaw), 0)
+	local frame = CFrame.new(centre) * turn * CFrame.Angles(0, math.pi, 0) -- axis along X, half turn like every import
 	local m = make("Model", { Name = "Waterwheel" }, parent)
 	local function copy(p, kind)
 		local c = p:Clone()
@@ -808,8 +860,8 @@ local function waterwheel(x, z, parent)
 		MotorMaxTorque = 1e6,
 	}, axle)
 	source:Destroy()
-	local lip = centre + Vector3.new(0, 8.4, 3)
-	waterfall("FlumeFall", lip, centre + Vector3.new(0, 0.6, 3), 3, parent)
+	local lip = centre + turn:VectorToWorldSpace(Vector3.new(0, 8.4, 3))
+	waterfall("FlumeFall", lip, centre + turn:VectorToWorldSpace(Vector3.new(0, 0.6, 3)), 3, parent)
 	m:SetAttribute(
 		"Warnings",
 		string.format("wheel %d, flume %d, tail race %d meshes", #wheels, #flumes, #tails)
@@ -864,6 +916,15 @@ local function free(x, z, margin)
 	return not (x > w.x0 - 6 and x < w.x1 + 6 and z > w.z0 - 6 and z < w.z1 + 6)
 end
 
+local function inView(x, z, radius)
+	for _, line in VIEW do
+		if segDistance(line, x, z) < radius then
+			return true
+		end
+	end
+	return false
+end
+
 local function scatter()
 	local rng = ctx.rng
 	local f = folder("Nature")
@@ -877,7 +938,11 @@ local function scatter()
 		while done < count and tries < 20000 do
 			tries += 1
 			local x, z = random(zmin, zmax, xmax)
-			if free(x, z, margin) and (not opts.dry or shape(x, z) > 0.5) then
+			if
+				free(x, z, margin)
+				and (not opts.dry or shape(x, z) > 0.5)
+				and not (opts.view and inView(x, z, opts.view))
+			then
 				local o = {
 					height = opts.h and rng:NextNumber(opts.h[1], opts.h[2]) or nil,
 					scale = opts.s and rng:NextNumber(opts.s[1], opts.s[2]) or nil,
@@ -889,26 +954,91 @@ local function scatter()
 			end
 		end
 	end
-	spread(T.pines, "spruceLarge", -250, -60, 165, 6, { h = { 26, 44 }, dry = true })
+	spread(T.pines, "spruceLarge", -250, -60, 165, 6, { h = { 26, 44 }, dry = true, view = 14 })
 	spread(T.pines // 2, "spruce", -230, -90, 165, 6, { h = { 18, 30 }, collide = false })
-	spread(T.oaks, "oakA", -150, -20, 150, 10, { h = { 22, 34 } })
+	spread(T.oaks, "oakA", -150, -20, 150, 10, { h = { 22, 34 }, view = 16 })
 	spread(T.tufts, "grass", -150, 60, 150, 0, { s = { 1.2, 2.2 }, collide = false })
 	spread(T.flowers, "daisy", -110, 50, 100, 0, { s = { 1.2, 1.8 }, collide = false })
-	-- rocks and reeds along the stream
-	for _ = 1, T.rocks do
+	-- pines on the hills around the village, never in the sight lines or on the sunny meadow
+	local b = T.box
+	local pines = 0
+	for _ = 1, 9000 do
+		if pines >= T.hillPines then
+			break
+		end
+		local x = rng:NextNumber(b[1] + 14, b[4] - 14)
+		local z = rng:NextNumber(b[3] + 14, 50)
+		if hillAmount(x, z) > 7 and free(x, z, 4) and not inView(x, z, 16) then
+			local big = rng:NextNumber() < 0.65
+			place(
+				if big then "spruceLarge" else "spruceSmall",
+				x,
+				z,
+				rng:NextNumber(0, 360),
+				f,
+				{ height = rng:NextNumber(26, 46), collide = if big then nil else false }
+			)
+			pines += 1
+			n += 1
+		end
+	end
+	-- small boulders on the stream banks only, none in the sight lines to mill and bridge, none at the pads
+	local span = { T.bridge.from, T.bridge.to }
+	local rocks = 0
+	for _ = 1, T.rocks * 12 do
+		if rocks >= T.rocks then
+			break
+		end
 		local p = STREAM[rng:NextInteger(1, #STREAM - 1)]
-		local x = p[1] + rng:NextNumber(-1, 1) * (T.streamHalf + 5)
-		local z = p[2] + rng:NextNumber(-8, 8)
-		if segDistance(STREAM, x, z) > T.streamHalf - 1 and segDistance(PATH, x, z) > T.pathWidth / 2 + 2 then
+		local x = p[1] + rng:NextNumber(-1, 1) * (T.streamHalf + 8)
+		local z = p[2] + rng:NextNumber(-10, 10)
+		local ds = segDistance(STREAM, x, z)
+		local clearOfPads = true
+		for _, pad in PADS do
+			clearOfPads = clearOfPads and (x - pad.x) ^ 2 + (z - pad.z) ^ 2 > (pad.r + 3) ^ 2
+		end
+		if
+			ds > T.streamHalf + 0.5
+			and ds < T.streamHalf + 5
+			and clearOfPads
+			and segDistance(PATH, x, z) > T.pathWidth / 2 + 2
+			and segDistance(span, x, z) > 14
+			and not inView(x, z, 10)
+		then
 			place(
 				rng:NextNumber() < 0.5 and "boulder" or "rockGroup",
 				x,
 				z,
 				rng:NextNumber(0, 360),
 				f,
-				{ scale = rng:NextNumber(1.6, 3.4) }
+				{ scale = rng:NextNumber(T.rockScale[1], T.rockScale[2]) }
 			)
+			rocks += 1
 			n += 1
+		end
+	end
+	-- flowers, grass, bushes, barrels and hay close to every house
+	for _, house in HOUSES do
+		for i = 1, 9 do
+			local a = rng:NextNumber(0, 6.28)
+			local r = rng:NextNumber(12, 18)
+			local x, z = house.x + math.cos(a) * r, house.z + math.sin(a) * r
+			if
+				segDistance(PATH, x, z) > T.pathWidth / 2 + 2
+				and segDistance(BRANCH, x, z) > T.pathWidth / 2 + 2
+				and segDistance(STREAM, x, z) > T.streamHalf + 3
+			then
+				local key = ({ "daisy", "flowerWhite", "tallGrass", "bushFlowering" })[i % 4 + 1]
+				place(
+					key,
+					x,
+					z,
+					rng:NextNumber(0, 360),
+					f,
+					{ scale = rng:NextNumber(1.2, 1.8), collide = false }
+				)
+				n += 1
+			end
 		end
 	end
 	return n
@@ -972,47 +1102,65 @@ function M.build(origin)
 		model.Parent = workspace
 		local props = folder("Props")
 		houses(folder("Houses"))
-		local wheelModel = waterwheel(89, -96, folder("Mill"))
+		local wheelModel = waterwheel(folder("Mill"))
 		local n = scatter()
 		local stalks = wheat(folder("WheatField"))
-		along("fence", { { -26, -4 }, { -26, -56 }, { -80, -56 } }, folder("Fences"))
-		place("oakAncient", -70, 8, 0, props)
-		signpost(-12, -40, props)
-		place("handcart", 16, -50, 25, props)
-		place("hayBales", 16, -50, 25, props, { y = ground(16, -50) + 2.6, scale = 0.7, collide = false })
-		place("hayBales", -30, -62, 70, props)
-		place("barrel", -62, -52, 0, props)
-		place("barrel", 96, -72, 0, props)
-		place("lantern", -14, -62, 0, props)
-		place("lantern", 12, -90, 0, props)
-		for i, s in { { 52, -112 }, { 62, -124 }, { -34, -140 } } do
+		along("fence", { { -9, 22 }, { -9, -22 } }, folder("Fences"))
+		place("oakAncient", T.oak.x, T.oak.z, 0, props, { height = T.oak.height })
+		signpost(-8, -32, props)
+		place("handcart", 14, -58, 25, props)
+		place("hayBales", 14, -58, 25, props, { y = ground(14, -58) + 2.6, scale = 0.7, collide = false })
+		place("hayBales", -14, -45, 70, props)
+		place("hayBales", 62, -42, 20, props, { scale = 0.8 })
+		for _, at in { { -17, -31 }, { -52, -70 }, { 68, -44 }, { 74, -47 }, { 84, -80 }, { -20, -108 } } do
+			place("barrel", at[1], at[2], (at[1] * 7 + at[2] * 3) % 360, props)
+		end
+		for _, at in
+			{
+				{ -12, -56 },
+				{ 12, -96 },
+				{ -3, -42 },
+				{ 56, -38 },
+				{ -50, -76 },
+				{ 14, -128 },
+				{ 6, -22 },
+				{ 74, -80 },
+			}
+		do
+			place("lantern", at[1], at[2], 0, props)
+		end
+		for i, s in { { -16, -98 }, { -8, -104 }, { 58, -128 }, { -48, -130 }, { 66, -120 } } do
 			place("sheep", s[1], s[2], 40 * i, props)
 		end
 		bridge(folder("BridgeGroup"))
+		place("banner", 44, -44.4, 0, props, { y = ground(44, -44.4) + 5, height = 12, collide = false })
 		person(
 			"Farmer",
-			-6,
-			-20,
+			-2,
+			-14,
 			200,
 			{ Color3.fromRGB(110, 78, 52), Color3.fromRGB(216, 184, 96), Color3.fromRGB(76, 60, 44) },
 			props
 		)
 		person(
 			"Villager",
-			44,
-			-54,
+			12,
+			-48,
 			90,
 			{ Color3.fromRGB(60, 90, 160), Color3.fromRGB(240, 236, 224), Color3.fromRGB(150, 70, 60) },
 			props
 		)
 		castle(folder("FarCastle"))
-		waterfall(
-			"CastleFall",
-			world(46, ground(46, -214) + 2, -214),
-			world(46, ground(46, -214) - 14, -206),
-			7,
-			folder("Water")
-		)
+		local falls = folder("Water")
+		for _, f in { { 46, -214, 7 }, { -6, -214, 5 } } do
+			waterfall(
+				"CastleFall",
+				world(f[1], ground(f[1], f[2]) + 2, f[2]),
+				world(f[1], ground(f[1], f[2]) - 14, f[2] + 8),
+				f[3],
+				falls
+			)
+		end
 		clouds(folder("Sky"))
 		make("SpawnLocation", {
 			Name = "Spawn",
