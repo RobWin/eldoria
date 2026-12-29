@@ -2165,7 +2165,11 @@ local cases: { Case } = {
 				["100093920669602"] = true, -- roster_elf_f
 				-- Race and bandit figures (own work), "Robelior ready-made figures" in the catalog.
 				["93100436695017"] = true, -- robelior_figure_elf
-				["82233702386294"] = true, -- robelior_figure_dwarf
+				["72825286555710"] = true, -- robelior_figure_dwarf v2
+				["109627192944807"] = true, -- robelior_mouths_human
+				["78595629256002"] = true, -- robelior_mouthpack_elf
+				["117780680219008"] = true, -- robelior_mouthpack_dwarf
+				["99368682887136"] = true, -- robelior_mouthpack_orc
 				["88132176182433"] = true, -- robelior_figure_orc
 				["88602491481972"] = true, -- robelior_bandit_a
 				["127684222239556"] = true, -- robelior_bandit_b

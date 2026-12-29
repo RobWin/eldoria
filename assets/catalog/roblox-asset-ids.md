@@ -534,7 +534,7 @@ Own work (`tools/gen/characters/export_robelior_race_figure.py`, `export_robelio
 | File | Figure | Type | Asset id | Moderation | SHA-256 |
 |---|---|---|---|---|---|
 | `robelior_figure_elf-v1-20261228.glb` | Elf man, green ranger | Model | 93100436695017 | Approved | `aad580e1f28741ddc4e48f893b3246be260cb6db5e71d7e9642285c50e064244` |
-| `robelior_figure_dwarf-v1-20261228.glb` | Dwarf man, rune leather and steel plate | Model | 82233702386294 | Approved | `2d3ad4ab882ca9707cad24222af4bb7f066b1cdd6e8cc8b13e4f8ca6f8001f80` |
+| `robelior_figure_dwarf-v1-20261228.glb` | Dwarf man, rune leather and steel plate (superseded by v2: closed beard) | Model | 82233702386294 | Approved | `2d3ad4ab882ca9707cad24222af4bb7f066b1cdd6e8cc8b13e4f8ca6f8001f80` |
 | `robelior_figure_orc-v1-20261228.glb` | Orc man, spiked fur harness | Model | 88132176182433 | Approved | `4aebd3dfdf7def34b6f138d4be05b24d57befc5328909acd4c5e3e2bafb32233` |
 | `robelior_bandit_a-v1-20261228.glb` | Bandit a, hooded enforcer | Model | 88602491481972 | Approved | `6a1ce91a5638fe5ed9032970282ab452e6984468337ced59eb86c7ec685e7057` |
 | `robelior_bandit_b-v1-20261228.glb` | Bandit b, raider with dreadlocks | Model | 127684222239556 | Approved | `12ff37bdaf9eace0ec65a102b350c067b1a443626d6ea76331850a168944ecf8` |
@@ -542,6 +542,20 @@ Own work (`tools/gen/characters/export_robelior_race_figure.py`, `export_robelio
 | `robelior_bandit_d-v1-20261228.glb` | Bandit d, one-eyed smuggler | Model | 120217995772565 | Approved | `2c2b91d7ac4c1e6686f174158ea95bb74b37937e9bdc742af4ad070897bef8d9` |
 | `robelior_bandit_e-v1-20261228.glb` | Bandit e, scarred cutthroat | Model | 130698752641485 | Approved | `ed1f435fb9c10a8ced8a1a10789df8e538429a92ceababb4ba4ae60d733328e2` |
 | `robelior_bandit_f-v1-20261228.glb` | Bandit f, old wolf | Model | 109278802390473 | Approved | `b226224fa943ff4ff04c9a586991dfb80b580ccd44090c1c417fc439074f8a35` |
+| `robelior_figure_dwarf-v2-20261228.glb` | Dwarf man, beard reshaped so that the mouth is visible (2026-12-29, current) | Model | 72825286555710 | Approved | `b4fc4eac2d0c1e18f1f4844e4b27dfd8fb7e41e0ed4be8df8caeb32dec28ffa4` |
+
+### Mouth packs (2026-12-29)
+
+Own work (`tools/gen/characters/export_robelior_mouths.py --pack`), uploaded by creator user id 12232298137, loaded by `src/server/MouthLibrary.luau`
+([MOUTH-MOVEMENT](../../docs/MOUTH-MOVEMENT.md)). In a disposable Studio place on 2026-12-29 all meshes loaded with their vertex colours, and names, sizes
+and triangle counts matched the files. Seen on a figure there: only the dwarf, at rest and wide open, from the front. Not run in the game.
+
+| File | Pack | Type | Asset id | Moderation | SHA-256 |
+|---|---|---|---|---|---|
+| `robelior_mouths_human.glb` | Human man, 5 faces, 15 meshes | Model | 109627192944807 | Approved | `ef2389dc5d3a436f400191e1db5d25067802f696f0abefafafdd1821fb473d9b` |
+| `robelior_mouthpack_elf.glb` | Elf man, 7 meshes | Model | 78595629256002 | Approved | `0bb525f794a1ac9ab78db1546658531773b07785cb3e89428bf6b44ca87fbf2c` |
+| `robelior_mouthpack_dwarf.glb` | Dwarf man v2, 7 meshes | Model | 117780680219008 | Approved | `6b8216b1e3a5cc026f07167091380f5f9d556e90f9f424ad5bfc129335c8fc0c` |
+| `robelior_mouthpack_orc.glb` | Orc man, 7 meshes | Model | 99368682887136 | Approved | `db82383e705fac31f6aea78346fbf167c05c30047e20590e3cf67123a62546e6` |
 
 ## Enemy models v1 (2026-12-28)
 
