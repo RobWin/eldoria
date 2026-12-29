@@ -589,7 +589,10 @@ walking, attacks and player avatars not tested.
 
 ## Test assets: flexible elf cloak (spike, 2026-12-29)
 
-Own work, not loaded by the game. Skinned one-mesh cloak (10 bones) from `tools/gen/characters/spike_flex_cloak.py`.
+Own work, not loaded by the game yet. Skinned one-mesh cloak (10 bones) from `tools/gen/characters/spike_flex_cloak.py`, since then
+`tools/gen/characters/export_robelior_cloak.py`. Its export `robelior_cloak_elf-v1-20261229.glb` is byte for byte the file of
+132502298747002 (same SHA-256), so that asset can be used as it is. The figure for it, `robelior_figure_elf-v2-20261229.glb`
+(without the rigid cape, SHA-256 `2020060faf4706e10ee52e4ce1b7d634b50e39e13da111787b37313190669cce`), is exported and NOT uploaded.
 Creator 12232298137, moderation Approved. Open Cloud kept bones and skin weights (GLB and FBX). Resizing the
 imported MeshPart does not move its bones, so export 1 unit = 1 stud. Tested in a Play session of the hub place
 (cloak attached at runtime, client-side spring drive, one client; walk, jump, dodge, wind), nothing saved.

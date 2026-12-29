@@ -2163,7 +2163,8 @@ local cases: { Case } = {
 				-- Figure roster models (own work), only in src/server/FigureLibrary.luau; recorded in
 				-- assets/catalog/roblox-asset-ids.md, "Race roster".
 				["100093920669602"] = true, -- roster_elf_f
-				-- Race and bandit figures (own work), "Robelior ready-made figures" in the catalog.
+				-- Race and bandit figures (own work), "Robelior ready-made figures" in the catalog; the race ones are
+				-- in src/server/RobeliorRaceFigureManifest.luau.
 				["93100436695017"] = true, -- robelior_figure_elf
 				["72825286555710"] = true, -- robelior_figure_dwarf v2
 				["109627192944807"] = true, -- robelior_mouths_human

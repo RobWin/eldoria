@@ -1,11 +1,15 @@
-"""THROWAWAY SPIKE: the elf cape as ONE skinned mesh (flex_cloak) on a small bone chain, exported as GLB and FBX.
+"""The cape of a race figure as ONE skinned mesh (flex_cloak) on a small bone chain, as GLB + JSON at stud scale (elf man only).
 
-  mise exec -- blender --background --factory-startup --python tools/gen/characters/spike_flex_cloak.py -- --out DIR
+  mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \\
+    --python tools/gen/characters/export_robelior_cloak.py -- --out DIR [--preview DIR] [--version vN] [--date YYYYMMDD] [--res N] [--samples N]
 
-Reuses the elf generator like spike_one_piece_torso.py. Every mesh of slot "cape" (cloth, gold border, emblem, hem leaves; UpperTorso and LowerTorso
-pieces) is joined into one mesh named flex_cloak with its vertex colours. Bones: CloakRoot at the shoulder line, Cloak_{L,M,R}{1,2,3} chains
-(L = character's left = +x Blender = -X Roblox). Weights are a function of (x, z) only, so the emblem and leaves follow the cloth under them.
-Writes spike_flexcloak_elf-20261229.glb/.fbx/.json (new files only) and PNG previews (rest back/side, bent pose back/side).
+Every mesh of slot "cape" (cloth, gold border, emblem, hem leaves; UpperTorso and LowerTorso pieces) is joined into one mesh named flex_cloak
+with its vertex colours, so nothing splits at the waist. The figure to wear it on: export_robelior_race_figure.py --without-cape.
+Bones: CloakRoot at the shoulder line, Cloak_{L,M,R}{1,2,3} chains (L = character's left = +x Blender = -X Roblox). Weights are a function of
+(x, z) only, so the emblem and leaves follow the cloth under them.
+STUD SCALE: 1 exported unit = 1 stud. Resizing an imported skinned MeshPart does not move its bones, so the game never resizes it.
+The JSON is an input of export_race_figure_manifest.py. Pictures: the caped figure (front, side, back, three-quarter) and the cloak alone at rest
+and bent. Output files are created exclusively. Until 2026-12-29 this was the spike spike_flex_cloak.py (test asset spike_flexcloak_elf_v3).
 """
 import argparse
 import json
@@ -26,7 +30,7 @@ import lowpoly_build as lb  # noqa: E402
 from export_lowpoly_kit import linear  # noqa: E402
 
 STUD = 1.0  # exported 1 unit = 1 stud: resizing an imported skinned mesh does not rescale its bones
-STEM = "spike_flexcloak_elf_v3-20261229"
+DATE = "20261229"
 COLS = (("L", 1.0), ("M", 0.0), ("R", -1.0))     # name, sign of x in Blender axes (+x = character's left)
 XC = 0.9                                         # column centre distance (studs)
 BEND = 25.0
@@ -147,9 +151,8 @@ def pose(ao, deg):
     bpy.context.view_layer.update()
 
 
-def export_files(o, ao, glb, fbx):
-    for p in (glb, fbx):
-        assert not p.exists(), f"{p} exists; never overwrite"
+def export_glb(o, ao, glb):
+    assert not glb.exists(), f"{glb} exists; never overwrite"
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True)
     ao.select_set(True)
@@ -157,9 +160,6 @@ def export_files(o, ao, glb, fbx):
     bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", use_selection=True, export_apply=False, export_yup=True, export_normals=True,
                               export_materials="NONE", export_vertex_color="ACTIVE", export_active_vertex_color_when_no_material=True,
                               export_animations=False, export_skins=True, export_cameras=False, export_lights=False)
-    bpy.ops.export_scene.fbx(filepath=str(fbx), use_selection=True, object_types={"ARMATURE", "MESH"}, add_leaf_bones=False, bake_anim=False,
-                             use_mesh_modifiers=False, mesh_smooth_type="OFF", colors_type="LINEAR", axis_forward="-Z", axis_up="Y",
-                             primary_bone_axis="Y", secondary_bone_axis="X", use_armature_deform_only=True, path_mode="AUTO")
 
 
 def glb_summary(path):
@@ -174,13 +174,18 @@ def glb_summary(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--res", type=int, default=700)
-    ap.add_argument("--samples", type=int, default=24)
+    ap.add_argument("--preview", help="default: assets/previews/characters-robelior-elf-cloak-<version> (ignored by git)")
+    ap.add_argument("--version", default="v1")
+    ap.add_argument("--date", default=DATE)
+    ap.add_argument("--res", type=int, default=800)
+    ap.add_argument("--samples", type=int, default=40)
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    glb, fbx, js = out / f"{STEM}.glb", out / f"{STEM}.fbx", out / f"{STEM}.json"
-    for p in (glb, fbx, js):
+    stem = f"robelior_cloak_elf-{a.version}-{a.date}"
+    preview = Path(a.preview or X.PREVIEWS / f"characters-robelior-elf-cloak-{a.version}").resolve()
+    glb, js = out / f"{stem}.glb", out / f"{stem}.json"
+    for p in (glb, js):
         assert not p.exists(), f"{p} exists; never overwrite"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     q = X.RACES["elf"]()
@@ -205,25 +210,33 @@ def main():
     o = make_mesh_object(m)
     ao, names, heads = build_rig(m, ztop, zhem)
     apply_weights(o, ao, names, w)
-    export_files(o, ao, glb, fbx)
+    export_glb(o, ao, glb)
     summ = glb_summary(glb)
     log.append(f"GLB {summ}")
     rel = lambda p: [round(float(c1 - c2), 4) for c1, c2 in zip(F.rob(np.array(p)), centre)]  # noqa: E731
     relu = lambda p: [round(float(c1 - c2), 4) for c1, c2 in zip(F.rob(np.array(p)), ut)]  # noqa: E731
     doc = {
-        "id": STEM, "race": "elf_m", "glb": glb.name, "fbx": fbx.name, "spike": True, "meshName": "flex_cloak", "triangles": tris, "vertices": int(len(v)),
-        "units": "studs; Roblox axes (X wide, character-left = -X, Y up, Z depth) in figure space, Y=0 on the floor of the full figure; same convention as spike_onepiece_<race>",
+        "id": stem, "race": "elf_m", "kind": "cloak", "hostPart": "UpperTorso", "glb": glb.name, "meshName": "flex_cloak", "triangles": tris, "vertices": int(len(v)),
+        "units": "studs; Roblox axes (X wide, character-left = -X, Y up, Z depth) in figure space, Y=0 on the floor of the full figure",
         "sizeStuds": [round(float(q_), 4) for q_ in (mx - mn)[[0, 2, 1]]], "centreStuds": centre,
         "offsetFromUpperTorsoCentreStuds": [round(a_ - b_, 4) for a_, b_ in zip(centre, ut)],
         "boneHeadsRelativeToMeshCentreStuds": {n: rel(h) for n, h in heads.items()},
         "boneHeadsRelativeToUpperTorsoCentreStuds": {n: relu(h) for n, h in heads.items()},
         "bones": {"root": "CloakRoot", "chains": {c: [f"Cloak_{c}{r}" for r in (1, 2, 3)] for c, _ in COLS}, "left": "L = character's left = -X Roblox = +x Blender"},
         "weights": "smooth in (x, z); max 4 influences; top edge fully CloakRoot", "glbCheck": summ,
-        "glbAxes": "glTF Y up, metres (1 stud = 0.28 m), front +Z, vertex positions in figure space",
-        "fbx": "axis_forward -Z, axis_up Y, default scale (metres, apply unit), no leaf bones, vertex colours raw (LINEAR)",
+        "glbAxes": "glTF Y up, 1 unit = 1 stud (not metres), front +Z, vertex positions in figure space; never resize the imported part",
+        "fileBytes": glb.stat().st_size,
     }
     with open(js, "x", encoding="utf-8", newline="\n") as fh:
         fh.write(json.dumps(doc, indent=1) + "\n")
+    # ---- the figure without its rigid cape, with the cloak at rest in its place
+    worn = X.without_cape({n: dict(mm, v=mm["v"] - np.array([0, 0, floor])) for n, mm in baked.items()})
+    assert abs(min(mm["v"][:, 2].min() for mm in worn.values())) < 1e-6, "the figure without the cape stands lower"
+    merged = F.merge(worn, None)
+    top_z = float(max(mm["v"][:, 2].max() for mm in merged.values()))
+    o.hide_render = True
+    F.render({**merged, "flex_cloak": m}, top_z, preview, a.res, a.samples)
+    o.hide_render = False
     # ---- previews (after export; adds a linear "Color" layer and a material for the render only)
     me = o.data
     lin = np.vectorize(linear)(m["c"])
@@ -231,17 +244,20 @@ def main():
     col[:, :3] = lin[m["f"].reshape(-1)]
     me.color_attributes.new("Color", "FLOAT_COLOR", "CORNER").data.foreach_set("color", col.reshape(-1))
     me.materials.append(lb.material())
+    for other in list(bpy.data.objects):                          # the stage of the figure pictures
+        if other not in (o, ao):
+            bpy.data.objects.remove(other)
+    ao.scale = (eh.STUD,) * 3                                     # the stage is built for metres
     cam, tt = lb.stage(1, a.samples)
-    ctr = ((mn + mx) / 2 * STUD).tolist()
-    ext = float((mx - mn).max() * STUD)
+    ctr = ((mn + mx) / 2 * eh.STUD).tolist()
+    ext = float((mx - mn).max() * eh.STUD)
     for label, deg in (("rest", 0), ("bent", BEND)):
         pose(ao, deg)
         for view, az in (("back", 180), ("side", 90)):
-            path = out / f"{STEM}_{label}_{view}.png"
-            assert not path.exists(), path
+            path = preview / f"cloak_{label}_{view}.png"
             lb.shot(cam, tt, path, ctr, (ext + .1) * 3.0, az, 5, 85, (int(a.res * .84), a.res))
     print("\n".join(log))
-    print(f"SPIKE {STEM}: triangles {tris}, bones {len(names)}")
+    print(f"CLOAK {stem}: triangles {tris}, bones {len(names)}")
 
 
 if __name__ == "__main__":

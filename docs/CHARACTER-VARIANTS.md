@@ -295,10 +295,16 @@ and the modular Human parts ("Human player look").
   drawn. The figure choice is a session choice; it crosses realm gates (ADR 0024).
 - The figures: Robelior elf man (`robelior_elf_m_v1`, the default), dwarf (`robelior_dwarf_v1`) and orc (`robelior_orc_v1`),
   and the eight female presets of the elf roster. `src/server/RobeliorRaceFigureManifest.luau` holds the three Robelior ones;
-  `tools/gen/characters/export_race_figure_manifest.py <JSON folder>` writes it: the joints are the reference R15 rig times
+  `tools/gen/characters/export_race_figure_manifest.py` writes it from the JSONs and `releases.json` (figure and asset id per
+  race) in `assets/characters/race-figures/`, `--race elf --figure NAME ID [--cloth NAME ID]` records a new release: the joints are the reference R15 rig times
   the part scales of each figure (dwarf: neck joint 0.3 studs lower), checked against the part centres of the JSON.
 - The old orc, dwarf and male elf presets of `RosterManifest` are no longer loaded or offered. A look that arrives with
   one of their ids, or with parts of the Dwarf kit, falls back to the default figure (`PlayerLooks.seed` drops them).
+- A preset may have a `cloth` entry: a skinned cloak (one mesh, ten bones) from its own asset, loaded beside the figure and
+  worn as one more layer `Skin_Cloak`, never resized, because that would not move its bones. If it does not load, the figure
+  has no cloak. The tag `EldoriaCloth` tells `src/client/EldoriaCloth.client.luau` to swing it (`ClothSim`). The race selection
+  shows it without bones. The code and the exports for the elf man exist; until his figure without the rigid cape (v2) is
+  uploaded, the manifest keeps v1 and no `cloth`.
 - Enemies: `OrcRaider`, `DwarfOutlaw` and `ElfRogue` wear the same three figures. The elf women are loaded with
   `playerOnly`, so no enemy wears them, also not while the man is missing (then the `CreatureFactory` model is used).
 - `InsertService:LoadAsset` was verified in Studio only, not in a published place.
