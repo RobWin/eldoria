@@ -4,7 +4,9 @@
 --   local T = loadstring(<this file>)() ; print(T.build()) ; T.mood() ; T.shot()      -- later: T.unmood() ; T.remove()
 -- Kit pieces come from ServerStorage.VR_ToyDwarfLib (bundle 1), statue and rock walls are searched by name in
 -- Workspace.ToyDwarfLandscape (bundle 2, no manifest), everything else is Parts. Missing pieces fall back to Parts and are
--- listed in the build report. Terrain (snow ground, river) lives only in REGION; remove() clears exactly that box.
+-- listed in the build report. Terrain (snow ground, river) lives only in REGION (4 stud grid); remove() clears exactly that
+-- box, and only with proof of ownership: the marker ServerStorage.DwarfGateTerrainMarker (set before the first fill) or the
+-- legacy model Workspace.DwarfGateScene. build() refuses, without any fill, when the box holds terrain and neither exists.
 local M = {}
 
 local ServerStorage = game:GetService("ServerStorage")
@@ -12,9 +14,10 @@ local Lighting = game:GetService("Lighting")
 local InsertService = game:GetService("InsertService")
 
 local SCENE, LIB, BACKUP, TAG = "DwarfGateScene", "VR_ToyDwarfLib", "DwarfGateMoodBackup", "DwarfGateMood"
+local MARKER, CAMERA_BACKUP = "DwarfGateTerrainMarker", "DwarfGateCameraBackup"
 local OX = 3000
 local PINES = { 116196814404331, 93009795501826, 110407609743758 }
-local REGION = { x0 = OX - 240, x1 = OX + 240, y0 = -16, y1 = 48, z0 = -280, z1 = 90 }
+local REGION = { x0 = OX - 240, x1 = OX + 240, y0 = -16, y1 = 48, z0 = -280, z1 = 92 }
 
 local STONE = Color3.fromRGB(138, 140, 158)
 local STONE_D = Color3.fromRGB(106, 108, 128)
@@ -358,6 +361,33 @@ local function terrain()
 				false
 		end
 	end
+end
+
+-- First non-air terrain cell in REGION as text, or nil when the whole box is empty.
+local function terrainBusy(): string?
+	local r = REGION
+	local grid = workspace.Terrain:ReadVoxels(
+		Region3.new(Vector3.new(r.x0, r.y0, r.z0), Vector3.new(r.x1, r.y1, r.z1)),
+		4
+	)
+	local size = grid.Size
+	for ix = 1, size.X do
+		for iy = 1, size.Y do
+			local row = grid[ix][iy]
+			for iz = 1, size.Z do
+				if row[iz] ~= Enum.Material.Air then
+					return string.format(
+						"%s at x %d, y %d, z %d",
+						tostring(row[iz]),
+						r.x0 + (ix - 1) * 4,
+						r.y0 + (iy - 1) * 4,
+						r.z0 + (iz - 1) * 4
+					)
+				end
+			end
+		end
+	end
+	return nil
 end
 
 local function clearTerrain()
@@ -1150,18 +1180,62 @@ end
 
 -- ---------------------------------------------------------------------------------------------- API
 
-function M.remove()
-	local model = workspace:FindFirstChild(SCENE)
-	local had = model ~= nil
+-- Clears the terrain first, then the model, the marker last: a failed clear keeps the proof of ownership.
+local function cleanup(): boolean
+	local model, marker = workspace:FindFirstChild(SCENE), ServerStorage:FindFirstChild(MARKER)
+	if model == nil and marker == nil then
+		return false
+	end
+	clearTerrain()
 	if model then
 		model:Destroy()
 	end
-	clearTerrain()
-	return { ok = true, removed = had }
+	if marker then
+		marker:Destroy()
+	end
+	return model ~= nil
+end
+
+function M.remove()
+	local model, marker = workspace:FindFirstChild(SCENE), ServerStorage:FindFirstChild(MARKER)
+	if model == nil and marker == nil then
+		return {
+			ok = true,
+			removed = false,
+			cleared = false,
+			note = "no marker and no scene: terrain left alone",
+		}
+	end
+	return { ok = true, removed = cleanup(), cleared = true }
 end
 
 function M.build()
-	M.remove()
+	local own = workspace:FindFirstChild(SCENE) ~= nil or ServerStorage:FindFirstChild(MARKER) ~= nil
+	if not own then
+		local busy = terrainBusy()
+		if busy then
+			return {
+				ok = false,
+				error = "the terrain box x "
+					.. REGION.x0
+					.. ".."
+					.. REGION.x1
+					.. ", z "
+					.. REGION.z0
+					.. ".."
+					.. REGION.z1
+					.. " is not empty ("
+					.. busy
+					.. ") and there is no own scene: nothing changed",
+			}
+		end
+	end
+	cleanup()
+	-- ownership proof before the first fill; lives in ServerStorage, not on the scene model
+	new("Folder", { Name = MARKER }, ServerStorage):SetAttribute(
+		"Region",
+		string.format("%d,%d,%d,%d,%d,%d", REGION.x0, REGION.y0, REGION.z0, REGION.x1, REGION.y1, REGION.z1)
+	)
 	local root = new("Model", { Name = SCENE }, workspace)
 	S = {
 		root = root,
@@ -1200,7 +1274,10 @@ function M.build()
 	report.usedLibrary = lib() ~= nil
 	S = nil
 	if not ok then
-		M.remove()
+		local cleaned, cleanErr = pcall(cleanup)
+		if not cleaned then
+			report.cleanupError = tostring(cleanErr) -- the marker stays, so remove() can retry
+		end
 	end
 	return report
 end
@@ -1210,6 +1287,12 @@ function M.shot()
 	local cam = workspace.CurrentCamera
 	if cam == nil then
 		return false
+	end
+	if ServerStorage:FindFirstChild(CAMERA_BACKUP) == nil then
+		local saved = new("Folder", { Name = CAMERA_BACKUP }, ServerStorage)
+		new("StringValue", { Name = "Type", Value = cam.CameraType.Name }, saved)
+		new("NumberValue", { Name = "FieldOfView", Value = cam.FieldOfView }, saved)
+		new("CFrameValue", { Name = "CFrame", Value = cam.CFrame }, saved)
 	end
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 68
@@ -1280,10 +1363,23 @@ function M.mood()
 	return "mood set"
 end
 
+local function restoreCamera(): boolean
+	local saved, cam = ServerStorage:FindFirstChild(CAMERA_BACKUP), workspace.CurrentCamera
+	if saved == nil or cam == nil then
+		return false
+	end
+	cam.CFrame = saved.CFrame.Value
+	cam.FieldOfView = saved.FieldOfView.Value
+	cam.CameraType = Enum.CameraType[saved.Type.Value]
+	saved:Destroy()
+	return true
+end
+
 function M.unmood()
+	local cameraBack = restoreCamera()
 	local backup = ServerStorage:FindFirstChild(BACKUP)
 	if backup == nil then
-		return "no mood to undo"
+		return if cameraBack then "camera restored" else "no mood to undo"
 	end
 	for _, child in Lighting:GetChildren() do
 		if child:GetAttribute(TAG) then
