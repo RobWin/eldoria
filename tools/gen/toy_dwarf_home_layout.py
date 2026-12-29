@@ -25,6 +25,7 @@ sys.dont_write_bytecode = True
 REPO = Path(__file__).resolve().parents[2]
 PREFIX = "env-toydwarf-home-"
 BRIDGE_ID = "env-toydwarf-viaduct-span"
+NORTH_Y = 48.0                                  # centre line of the north strip and gallery (its south edge is the cavern north rim at y 40)
 
 LEVEL, SLAB, CLEAR, GRID, WALL_T = 16.0, 0.5, 15.5, 8.0, 2.0
 DOOR_W, DOOR_H = 9.0, 12.0
@@ -33,17 +34,19 @@ AVATAR_H, ORC_H, AVATAR_R = 5.5, 8.0, 1.25      # orc: tallest race, widest body
 HEAD_MARGIN = 0.6
 DOOR_DEPTH, STEP_UP = 3.0, 1.0
 LEAF_W, LEAF_H, LEAF_T, HINGE_X = 4.6, 11.8, 0.5, 4.75
-RAIL_H, RAIL_HIGH_H, RAIL_MIN = 4.2, 9.0, 3.0   # low rail, high rail (jump proof), minimum rail height of any rail
-HIGH_RAIL = 8.0                                 # a rail this high cannot be jumped (jump height 7.2)
-JUMP_REACH = 12.0                               # horizontal reach of a jump over a low rail (straight outward only, see docs)
-FALL_DAMAGE, FALL_DEATH = 10.0, 48.0            # fall damage starts at 10 studs, death at 48 (elves survive 48 studs, so the depth must exceed it)
+RAIL_H, RAIL_HIGH_H, RAIL_MIN = 4.2, 11.0, 3.0  # low rail, high rail (jump proof), minimum rail height of any rail
+HIGH_RAIL = 11.0                                # a rail or wall this high cannot be jumped (the elf jump was measured at 9.59, docs/RACE-MOTION.md)
+ELF_JUMP, JUMP_REACH, JUMP_REACH_16, REACH_CAP, JUMP_LEAD = 9.59, 18.0, 24.0, 30.0, 3.0   # elf jump peak (measured), reach of a sprinting elf (30 studs/s, JumpPower 57.5): level landing, landing 16 lower, cap
+HEADINGS = 16                                   # jump directions per start point (22.5 degree steps, diagonals included)
+FALL_DAMAGE, FALL_DEATH = 10.0, 64.0            # fall damage starts at 10 studs; elves (FallMult 0.75) die at 64 studs, so the cavern floor must lie deeper than that
 STAIR = dict(rise=16.0, run=32.0, w=16.0)
 STEP = 0.5
 MAX_DIM = 64.0
 DOOR_PARTS = ("frame", "corbel", "lintel", "haunch")   # door head and recess parts: free z span, no grid straddle rule
 
-CAVERN = dict(lo=(-16.0, -24.0), hi=(16.0, 24.0), floor=-64.0)   # plan of the open cavern (the abyss) and the z of its floor
+CAVERN = dict(lo=(-16.0, -24.0), hi=(16.0, 40.0), floor=-96.0)   # plan of the open cavern (the abyss) and the z of its floor
 KILL_TOP = 12.0                                                    # the kill zone ends below the bridge deck (12.7) and the balconies (15.5)
+CAVERN_ROOF = 1                                                    # cavern roof: ceiling tiles of level 1 (underside z 31.5)
 
 
 # ------------------------------------------------------------------ solids
@@ -370,6 +373,8 @@ L16_SIMPLE = [("bed", -3.1, 1.2, 0), ("cupboard", 3.6, 4.9, 0), ("chest", 4.6, -
 L16_BUNK = [("bunk-bed", -3.2, 1.2, 0), ("shelf", 2.8, 5.1, 0), ("chest", 4.6, -1.2, 270), ("rug", 0.5, -1.5, 0)]
 L24_A = [("bed", -7.1, 1.2, 0), ("cupboard", -1.0, 4.9, 0), ("shelf", 5.5, 5.1, 0), ("table", 3.0, -2.0, 0), ("chest", 8.6, -5.5, 270), ("rug", -4.0, -4.0, 0)]
 L24_B = [("bunk-bed", -7.1, 1.2, 0)] + L24_A[1:]
+L24_C = [("bed", -7.1, 1.2, 0), ("cupboard", -1.0, 4.9, 0), ("oven", 6.5, 4.2, 0), ("table", 3.0, -2.0, 0), ("chair", 8.4, -1.0, 90), ("chest", 8.6, -5.5, 270), ("rug", -4.0, -4.0, 0)]
+L24_D = [("bunk-bed", -7.1, 1.2, 0), ("cupboard", -1.0, 4.9, 0), ("storage-rack", 5.5, 4.3, 0), ("chair", -1.5, -0.6, 0), ("chest", 8.6, -5.5, 270), ("rug", -4.0, -4.0, 0)]
 
 
 def dwelling(q, level, sx, sy, yaw, width, layout, name, roof):
@@ -417,19 +422,24 @@ def quarter():
     for x in (-24, -8, 8, 24):
         add("walkway-16", x, -32, tag="south strip")
         add("vault-tile-16", x, -32, tag="vaulted passage")
-        add("walkway-16", x, 32, tag="north strip")
-    for y in (-16, 0, 16):
+        add("walkway-16", x, NORTH_Y, tag="north strip")
+    for y in (-16, 0, 16, 32):
         add("walkway-16", 24, y, tag="east strip")
-    add("walkway-16", -24, 16, tag="west strip")
+    for y in (16, 32):
+        add("walkway-16", -24, y, tag="west strip")
     add("stairs-flight", -24, -8, tag="flight")
     for x in (-24, -8, 8, 24):
-        add("walkway-16", x, 32, 1, tag="north gallery")
-        add("ceiling-tile-16", x, 32, 1)
-    for y in (-16, 0, 16):
+        add("walkway-16", x, NORTH_Y, 1, tag="north gallery")
+        add("ceiling-tile-16", x, NORTH_Y, 1)
+    for y in (-16, 0, 16, 32):
         add("walkway-16", 24, y, 1, tag="east gallery")
         add("ceiling-tile-16", 24, y, 1)
-    add("walkway-16", -24, 16, 1, tag="west gallery")
-    add("ceiling-tile-16", -24, 16, 1)
+    for y in (16, 32):
+        add("walkway-16", -24, y, 1, tag="west gallery")
+        add("ceiling-tile-16", -24, y, 1)
+    for x in (-8, 8):
+        for y in (-16, 0, 16, 32):
+            add("ceiling-tile-16", x, y, CAVERN_ROOF, tag="cavern roof")
     add("ceiling-tile-16", -24, -16, 1, tag="shaft roof")
     add("ceiling-tile-16", -24, 0, 1, tag="shaft roof")
     add("floor-rune", 8, -32)
@@ -445,14 +455,23 @@ def quarter():
         add("gallery-railing", 16.25, y, 1, 90, tag="east gallery edge")
     add("wall-plain", 20, -23, 1)
     add("wall-plain", 28, -23, 1)
+    for x in (-28, -20, -12, -4, 4, 12):
+        add("wall-plain", x, -25, 1, tag="south closure of the cavern above the passage roof")
     q.pl.append(Pl("viaduct-span", 0, 16, 0, 0, 0, "bridge"))
-    # ---- level 0 edges: low rails (the fall lands in the abyss) and pillars under the upper terrace
+    # ---- level 0 rim: walls with see-through windows from the floor to the slab above (a jump from level 1 can pass under the gallery edge and land beyond any rail), corner pillars
+    for x in (-8, 8):
+        add("wall-window", x, -25, 0, 180, tag="south rim of the cavern")
+        add("wall-window", x, NORTH_Y - 7, 0, 0, tag="north rim under the north gallery")
     for x in (-12, -4, 4, 12):
-        add("gallery-railing", x, -24.25, tag="south edge")
-        add("gallery-railing", x, 24.25, tag="north edge")
-    for y in (-20, -12, -4, 4):
-        add("gallery-railing", 16.25, y, 0, 90, tag="east edge (the bridge foot guards y 8..24; the west edge is guarded by the other foot)")
-    for x, y in ((17, -7), (17, 7), (-7, 25), (7, 25)):
+        add("gallery-railing", x, NORTH_Y - 7.75, 1, tag="north gallery edge (the bridge no longer touches it)")
+    for y in (-16, 0, 16, 32):
+        add("wall-window", 17, y, 0, 270, tag="east rim under the east gallery")
+    for y in (16, 32):
+        add("wall-window", -17, y, 0, 90, tag="west rim under the west gallery")
+    for y in (28, 36):
+        add("gallery-railing", 16.25, y, 1, 90, tag="east gallery edge")
+        add("gallery-railing", -16.25, y, 1, 90, tag="west gallery edge")
+    for x, y in ((17, NORTH_Y - 7), (-17, NORTH_Y - 7), (17, -25), (-17, -25)):
         add("pillar", x, y)
     # ---- outer flanks that carry no dwelling
     for y in (-20, -12, -4, 4):
@@ -463,22 +482,34 @@ def quarter():
     for lv in (0, 1):
         add("wall-window", -31, 32, lv, 90, tag="window to the corridor")
         add("wall-window", 31, 32, lv, 270, tag="window to the corridor")
+        add("wall-niche", -31, NORTH_Y, lv, 90, tag="end of the north corridor")
+        add("wall-niche", 31, NORTH_Y, lv, 270, tag="end of the north corridor")
     add("banner-navy", -29.7, 22, 1, 90)
     add("wall-lantern", -29.7, 28, 1, 90)
     # ---- dwellings: north (levels 0 and 1), east (0 and 1), west (0 and 1), south (level 0)
     for lv in (0, 1):
-        for cx, w, lay in ((-20, 24, L24_A if lv == 0 else L24_B), (0, 16, L16_SIMPLE if lv == 0 else L16_BUNK), (20, 24, L24_B if lv == 0 else L24_A)):
-            dwelling(q, lv, cx, 48, 0, w, lay, f"dwelling N{lv}{cx:+d}", roof=lv == 1)
-        for cy, lay in ((-12, L24_A if lv == 0 else L24_B), (12, L24_B if lv == 0 else L24_A)):
+        for cx, w, lay in ((-20, 24, L24_C if lv == 0 else L24_B), (0, 16, L16_SIMPLE if lv == 0 else L16_BUNK), (20, 24, L24_D if lv == 0 else L24_A)):
+            dwelling(q, lv, cx, NORTH_Y + 16, 0, w, lay, f"dwelling N{lv}{cx:+d}", roof=lv == 1)
+        for cy, lay in ((-12, L24_A if lv == 0 else L24_C), (12, L24_D if lv == 0 else L24_A)):
             dwelling(q, lv, 40, cy, 270, 24, lay, f"dwelling E{lv}{cy:+d}", roof=lv == 1)
         dwelling(q, lv, -40, 16, 90, 16, L16_SIMPLE if lv == 0 else L16_BUNK, f"dwelling W{lv}", roof=lv == 1)
-    for cx, w, lay in ((-20, 24, L24_A), (0, 16, L16_BUNK), (20, 24, L24_B)):
+    for cx, w, lay in ((-20, 24, L24_D), (0, 16, L16_BUNK), (20, 24, L24_C)):
         dwelling(q, 0, cx, -48, 180, w, lay, f"dwelling S{cx:+d}", roof=True)
     q.pl += _doors(q.pl)
-    q.rooms += [("south strip", 0, 0, -31), ("west strip", 0, -24, 16), ("north strip", 0, 0, 31), ("east strip", 0, 24, 0), ("flight foot", 0, -24, -25.5), ("north gallery", 1, 0, 31),
-                ("east gallery", 1, 24, 0), ("west gallery", 1, -24, 16), ("bridge", 1, 0, 16), ("balcony A", 1, 12, -20), ("balcony B", 1, 12, -4)]
-    q.extra.append(B("cavern floor", "rock", CAVERN["lo"][0], CAVERN["hi"][0], CAVERN["lo"][1], CAVERN["hi"][1], CAVERN["floor"] - 2.0, CAVERN["floor"]))
+    q.rooms += [("south strip", 0, 0, -31), ("west strip", 0, -24, 16), ("west strip N", 0, -24, 32), ("north strip", 0, 0, NORTH_Y - 1), ("east strip", 0, 24, 0), ("east strip N", 0, 24, 32),
+                ("flight foot", 0, -24, -25.5), ("north gallery", 1, 0, NORTH_Y - 1), ("east gallery", 1, 24, 0), ("east gallery N", 1, 24, 32), ("west gallery", 1, -24, 16), ("west gallery N", 1, -24, 32), ("bridge", 1, 0, 16), ("balcony A", 1, 12, -20), ("balcony B", 1, 12, -4)]
+    q.extra += cavern_shell()
     return q
+
+
+def cavern_shell():
+    """Rock shell of the cavern: floor, and side walls below z 0 (west, east, south, north, 2 thick, outside the cavern plan, ending under the floor slabs of the rim). Above z 0 the cavern
+    is open to the rings on purpose; the south side above the level 1 rim is closed by wall-plain placements, the roof by ceiling tiles of level 1."""
+    (x0, y0), (x1, y1), f = CAVERN["lo"], CAVERN["hi"], CAVERN["floor"]
+    z1 = -SLAB
+    return [B("cavern floor", "rock", x0, x1, y0, y1, f - 2.0, f),
+            B("cavern wall W", "rock", x0 - 2, x0, y0 - 2, y1 + 2, f - 2.0, z1), B("cavern wall E", "rock", x1, x1 + 2, y0 - 2, y1 + 2, f - 2.0, z1),
+            B("cavern wall S", "rock", x0, x1, y0 - 2, y0, f - 2.0, z1), B("cavern wall N", "rock", x0, x1, y1, y1 + 2, f - 2.0, z1)]
 
 
 def leaves_of(q):
@@ -504,6 +535,8 @@ class World:
         self.hang = {n: [s for s in self.sol if s.kind not in skip and not s.removable and LEVEL * n + AVATAR_H <= s.z0 < LEVEL * n + ORC_H] for n in self.levels}
         self.slab = Idx([s for s in self.sol if s.kind in ("ceiling", "floor")])
         self.rail_idx = Idx([s for s in self.sol if s.kind == "rail" and s.box])
+        self.land = Idx([s for s in self.sol if s.kind in ("floor", "deck", "ceiling", "rock", "foot", "stair")])
+        self.hit = Idx([s for s in self.sol if s.kind in ("wall", "pier", "foot", "rail", "floor", "deck", "ceiling", "rock", "stair") and not s.removable])
         self.stairs = [s for s in self.sol if s.kind == "stair"]
         self._ok, self._st = {}, {}
         self.lk, self.flights, self.flight_err = {}, [], []
@@ -668,9 +701,16 @@ def check_module_contracts():
     for nm in ("left foot", "right foot"):
         if nm not in bs or any(abs(a - b) > 1e-6 for a, b in zip((bs[nm].hi[0] - bs[nm].lo[0], bs[nm].hi[1] - bs[nm].lo[1], bs[nm].hi[2]), (3.0, 15.0, 12.7))):
             e.append(f"viaduct span: {nm} is not 3 x 15 x 12.7")
+    for s in MODS["gallery-railing-high"].solids:
+        if s.height() < HIGH_RAIL - 1e-6:
+            e.append(f"gallery-railing-high: {s.height():g} high, a high rail needs {HIGH_RAIL:g} (the elf jump was measured at {ELF_JUMP:g})")
+    if abs(arc_alt(0.0, JUMP_REACH)) > 0.01 or abs(arc_alt(0.0, JUMP_REACH_16) + 16.0) > 2.0 or arc_alt(0.0, JUMP_LEAD) < RAIL_H:
+        e.append("jump arc model: not back at take-off height after 18 studs, not about 16 lower at 24, or lower than a low rail at its start")
+    if FALL_DEATH != 64.0 or CAVERN["floor"] > -(FALL_DEATH + 16.0 + 16.0):
+        e.append("fall death of the elf is 64 studs; the cavern floor must lie more than 64 under level 0 and under the level 1 rim")
     if sum(1 for s in MODS["viaduct-span"].solids if s.kind == "arch") != 6 or any(s.rh is not None and s.rh < RAIL_MIN for s in bs.values()):
         e.append("viaduct span: expected six arch wedges and parapets of at least 3")
-    return e
+    return list(dict.fromkeys(e))
 
 
 def check_solids(sol):
@@ -753,39 +793,160 @@ def front_access(W, cells, p):
     return False
 
 
+def arc_alt(z0, d):
+    """Altitude of the elf's jump arc d studs after take-off: a parabola of height ELF_JUMP whose take-off lies JUMP_LEAD (3) before the rail face, back at take-off height after JUMP_REACH (18) and
+    16 lower at about 24.7 (contract-checked against 24), so a longer flight means a deeper landing. Measured from the far face of the rail."""
+    t = (d + JUMP_LEAD) / (JUMP_REACH + JUMP_LEAD)
+    return z0 + ELF_JUMP * 4.0 * t * (1.0 - t)
+
+
+def landing_surfaces(W, x, y):
+    """Every surface top at the point, each a landing height of its own (floors, bridge deck, ceiling tops, rock, bridge feet, stairs), highest first."""
+    out = []
+    for s in W.land.near(x, x, y, y):
+        if dist_s(s, x, y) < 1e-6:
+            out.append((s.top_at(x, y) if s.top2 is not None else s.z1, s))
+    return sorted(out, key=lambda t: -t[0])
+
+
+def hits_side(W, qx, qy, a):
+    """The arc, at altitude a, runs into the side of a solid at the point: its bottom is under the arc and its top more than a step above it (walls, piers, rails of any height, bridge feet,
+    flights, rock, slabs above). A rail of HIGH_RAIL or more therefore stops every arc, a rail of 9 does not (the elf peak is 9.59)."""
+    for b in W.hit.near(qx, qx, qy, qy):
+        if b.z0 < a + 0.01 and dist_s(b, qx, qy) < 1e-6 and (b.top_at(qx, qy) if b.top2 is not None else b.z1) > a + (STEP_UP if b.kind in ("floor", "deck", "stair") else 0.0) + 1e-6:
+            return True
+    return False
+
+
+def classify_landing(W, cells, kill, z0, qx, qy, top, s):
+    """None if the landing is acceptable (a reachable walkable surface of the take-off level or higher, a flight, or the recorded kill zone), else the reason."""
+    if s.kind == "stair":
+        return None
+    if kill is not None and s.kind == "rock" and in_cavern(dict(lo=kill["lo"][:2], hi=kill["hi"][:2]), qx, qy) and top <= kill["lo"][2] + 2.1:
+        return None
+    if s.kind in FLOORS:
+        m = round(top / LEVEL)
+        if abs(top - LEVEL * m) < 1e-6 and near(cells, m, qx, qy, 2.0):
+            return None if top >= z0 - STEP_UP - 1e-6 else f"a lower terrace (floor z {top:g})"
+        return f"a walkable surface that cannot be reached on foot ({s.kind} {s.owner.mod}, z {top:g})"
+    return f"{s.kind} {s.owner.mod} {s.name} at z {top:g}, which is no walkable floor"
+
+
 def jump_checks(W, cells, kill):
-    """Every low rail next to a reachable cell can be jumped over: the straight outward line (up to JUMP_REACH) must end on a floor of the same level, be blocked by a wall,
-    or fall into the kill zone; landing on a lower terrace or in an unrecorded void is an error. A rail of 8 or more (a high rail) or a wall cannot be jumped."""
+    """Every low rail (under HIGH_RAIL) next to a reachable cell: from the far face of the rail an elf jumps in HEADINGS directions (diagonals included) that lead away from the rail.
+    The arc (arc_alt, 0.5 steps, up to REACH_CAP) stops at the side of any solid that rises more than a step above it (walls, rails of 11 or more, feet, flights, rock) and then falls straight
+    down from its previous point; it lands on the highest surface top at or under it (floor, bridge deck, ceiling top, rock, foot, flight: every height on its own, so a roof over the same x/y
+    or a floor hidden below another is judged separately). Allowed landings: a reachable walkable surface at the take-off height or higher, a flight, or the cavern floor of the kill zone."""
     e, seen = [], set()
     for (n, i, j) in cells:
         x, y, z0 = i * STEP, j * STEP, LEVEL * n
         for s in W.rail_idx.near(x - 2.2, x + 2.2, y - 2.2, y + 2.2):
-            if dist_s(s, x, y) > AVATAR_R + 0.6 or s.z1 - z0 >= HIGH_RAIL or s.z1 - z0 <= 0 or s.z0 > z0 + 1.0 + 1e-6 and n != round(s.z0 / LEVEL):
+            if dist_s(s, x, y) > AVATAR_R + 0.6 or s.z1 - z0 >= HIGH_RAIL - 1e-6 or s.z1 - z0 <= 0 or s.z0 > z0 + 1.0 + 1e-6 and n != round(s.z0 / LEVEL):
                 continue
             px, py = min(max(x, s.lo[0]), s.hi[0]), min(max(y, s.lo[1]), s.hi[1])
             dx, dy = px - x, py - y
-            ux, uy = (1 if dx > 0 else -1, 0) if abs(dx) >= abs(dy) else (0, 1 if dy > 0 else -1)
-            key = (n, id(s), ux, uy)
-            if key in seen:
-                continue
-            seen.add(key)
-            for k in range(1, int(JUMP_REACH / 0.5) + 1):
-                qx, qy = px + ux * (0.25 + k * 0.5), py + uy * (0.25 + k * 0.5)
-                if any(b.kind in ("wall", "pier") and b.z1 > z0 + HIGH_RAIL and dist_s(b, qx, qy) < 1e-6 for b in W.bl[n].near(qx, qx, qy, qy)):
-                    break
-                lands = [f for m in W.levels for f in W.fl[m].near(qx, qx, qy, qy) if dist_s(f, qx, qy) < 1e-6]
-                if lands:
-                    low = [f for f in lands if f.z1 < z0 - STEP_UP]
-                    if low and not any(f.z1 >= z0 - STEP_UP for f in lands):
-                        e.append(f"jump over the low rail {s.owner.mod} {s.name} at ({px:g}, {py:g}) level {n} lands on a lower terrace at ({qx:g}, {qy:g}): use a high rail or a wall")
-                    break
-                if kill is None or not in_cavern(dict(lo=kill["lo"][:2], hi=kill["hi"][:2]), qx, qy):
-                    e.append(f"jump landing not in kill zone: over the low rail {s.owner.mod} {s.name} at ({px:g}, {py:g}) level {n}, point ({qx:g}, {qy:g}) has no floor and is not recorded as kill zone")
-                    break
+            nx, ny = (1 if dx > 0 else -1, 0) if abs(dx) >= abs(dy) else (0, 1 if dy > 0 else -1)
+            px, py = (s.hi[0] if nx > 0 else s.lo[0], py) if nx else (px, s.hi[1] if ny > 0 else s.lo[1])   # take-off over the far face of the rail
+            for h in range(HEADINGS):
+                hx, hy = math.cos(2 * math.pi * h / HEADINGS), math.sin(2 * math.pi * h / HEADINGS)
+                if hx * nx + hy * ny < 0.2:
+                    continue
+                key = (n, id(s), round(px / 2), round(py / 2), h)
+                if key in seen:
+                    continue
+                seen.add(key)
+                qx, qy, a, land = px, py, z0, None
+                for k in range(1, int(REACH_CAP / 0.5) + 1):
+                    d = k * 0.5
+                    cx, cy, ca = px + hx * d, py + hy * d, arc_alt(z0, d)
+                    if hits_side(W, cx, cy, max(ca, a) if ca <= a else a):
+                        break
+                    cand = [(t, f) for t, f in landing_surfaces(W, cx, cy) if ca - 1e-6 <= t <= a + 1e-6 and d > JUMP_REACH / 2]
+                    qx, qy, a = cx, cy, ca
+                    if cand:
+                        land = cand[0]
+                        break
+                else:
+                    pass
+                if land is None:   # blocked or out of reach: it falls straight down from the last free point
+                    cand = landing_surfaces(W, qx, qy)
+                    cand = [(t, f) for t, f in cand if t <= a + STEP_UP + 1e-6]
+                    land = cand[0] if cand else None
+                why = "nothing (no floor, not recorded as kill zone)" if land is None else classify_landing(W, cells, kill, z0, qx, qy, land[0], land[1])
+                if why is not None:
+                    e.append(f"jump over the low rail {s.owner.mod} {s.name} at ({px:g}, {py:g}) level {n}, heading {h * 360 // HEADINGS} degrees, lands on {why} at ({qx:.1f}, {qy:.1f}): use a wall or a high rail")
     return e
 
 
-def check_quarter(q, solids=None):
+def check_bridge(W, cells):
+    """The bridge stands free over the chasm: its north side keeps a gap of at least 8 studs to the north gallery, both ends meet a gallery of level 1 at deck height."""
+    e = []
+    for p in W.q.pl:
+        if p.mod != "viaduct-span":
+            continue
+        sol = [s for s in W.sol if s.owner is p and s.kind in ("deck", "rail")]
+        by0, by1 = min(s.lo[1] for s in sol), max(s.hi[1] for s in sol)
+        bx0, bx1 = min(s.lo[0] for s in sol), max(s.hi[0] for s in sol)
+        north = [f.lo[1] for f in W.sol if f.kind in FLOORS and f.owner is not p and abs(f.z1 - p.z - LEVEL) < 1e-6 and f.lo[1] >= by1 - 1e-6 and f.hi[0] > bx0 + 0.5 and f.lo[0] < bx1 - 0.5]
+        if not north or min(north) - by1 < 8.0 - 1e-6:
+            e.append(f"bridge not free: its north side ends at y {by1:g}, the next level 1 floor to the north starts at y {min(north) if north else 'none'} (needs a gap of 8)")
+        for sg, nm in ((-1, "west"), (1, "east")):
+            ex = sg * (bx1 if sg > 0 else -bx0)
+            cy = (by0 + by1) / 2
+            if not (near(cells, 1, ex + sg * 1.5, cy, 0.3) and near(cells, 1, ex - sg * 1.5, cy, 0.3)):
+                e.append(f"bridge end {nm} is not connected: no walkable cell on both sides of the {nm} end at x {ex:g}")
+    return e
+
+
+SEAL = ("wall", "pier", "floor", "deck", "ceiling", "vault", "rock", "foot", "arch", "stair", "beam")
+
+
+def check_shell(W, cells):
+    """No void is visible from any walkable cell: the air of the model (2 stud voxels, a voxel that touches a wall, floor, ceiling, rock, foot, arch or stair is solid; rails, furniture and
+    closed doors are air or ignored) reached from every reachable cell must stay inside the shell. A gap smaller than 2 studs is not seen."""
+    V = 2.0
+    solid = set()
+    lo, hi = [1e9] * 3, [-1e9] * 3
+    for s in W.sol:
+        if s.kind not in SEAL:
+            continue
+        for a in range(3):
+            lo[a], hi[a] = min(lo[a], s.lo[a]), max(hi[a], s.hi[a])
+        for ix in range(math.floor(s.lo[0] / V), math.floor((s.hi[0] - 1e-6) / V) + 1):
+            for iy in range(math.floor(s.lo[1] / V), math.floor((s.hi[1] - 1e-6) / V) + 1):
+                for iz in range(math.floor(s.lo[2] / V), math.floor((s.hi[2] - 1e-6) / V) + 1):
+                    solid.add((ix, iy, iz))
+    mn = tuple(math.floor(lo[a] / V) - 1 for a in range(3))
+    mx = tuple(math.floor(hi[a] / V) + 1 for a in range(3))
+    seen, todo = set(), []
+    for (n, i, j) in cells:
+        if i % 4 == 0 and j % 4 == 0:
+            todo.append((math.floor(i * STEP / V), math.floor(j * STEP / V), math.floor((LEVEL * n + 1.0) / V)))
+    for c in todo:
+        if c in solid:
+            continue
+    start = [c for c in todo if c not in solid]
+    stack = start[:]
+    while stack:
+        c = stack.pop()
+        if c in seen or c in solid:
+            continue
+        seen.add(c)
+        for a in range(3):
+            for d in (-1, 1):
+                nb = list(c)
+                nb[a] += d
+                nb = tuple(nb)
+                if nb in seen or nb in solid:
+                    continue
+                if nb[a] < mn[a] or nb[a] > mx[a]:
+                    return [f"void visible: the air of the walkable space is open to the outside near ({c[0] * V:g}, {c[1] * V:g}, {c[2] * V:g}); the shell has a hole ({len(seen)} air voxels reached)"]
+                stack.append(nb)
+    return []
+
+
+def check_quarter(q, solids=None, deep=False):
+    """deep adds the airtight shell check (slow: a voxel flood); selftest cases run it only where they break the shell."""
     e = []
     bad = e.append
     for p in q.pl:
@@ -915,6 +1076,11 @@ def check_quarter(q, solids=None):
         bad(f"fall edge: walkable ground ends at ({x:g}, {y:g}) level {n} with no wall or rail ({len(edges)} cells)")
     for t in jump_checks(W, cells, kz)[:6]:
         bad(t)
+    for t in check_bridge(W, cells):
+        bad(t)
+    if deep:
+        for t in check_shell(W, cells):
+            bad(t)
     # roof over every walkable cell outside the cavern plan (every 2 studs), head room
     miss = [(n, i * STEP, j * STEP) for (n, i, j) in cells if i % 4 == 0 and j % 4 == 0 and not in_cavern(q.cavern, i * STEP, j * STEP) and not W.has_roof(n, i * STEP, j * STEP)]
     if miss:
@@ -935,7 +1101,7 @@ def check_quarter(q, solids=None):
 
 
 def check(q=None):
-    return check_module_contracts() + check_quarter(q or quarter())
+    return check_module_contracts() + check_quarter(q or quarter(), deep=True)
 
 
 # ------------------------------------------------------------------ plans (ASCII)
@@ -1024,9 +1190,11 @@ def selftest_cases():
             drop(q, m, lambda p: abs(p.x - 0) < 6 and abs(p.y + 39) < 2 and p.level == 0)
         add(q, Pl("wall-plain", -4, -39, 0, 180), Pl("wall-plain", 4, -39, 0, 180))
 
-    def high_to_low(q):
+    def balcony_rail(q, h):
+        """The balcony south rail is lower (4.2 or 9) and the closure wall behind it is missing: arcs land on the passage roof and on the south strip."""
         drop(q, "gallery-railing-high")
-        add(q, Pl("gallery-railing", 12, -23.75, LEVEL, 0, 1))
+        drop(q, "wall-plain", lambda p: abs(p.y + 25) < 0.01 and p.level == 1 and p.x > 0)
+        return q.solids() + [B("rail 9", "rail", 8, 16, -24.0, -23.5, LEVEL, LEVEL + h)]
 
     def no_flight_collider(q):
         return [s for s in q.solids() if s.kind != "stair"]
@@ -1037,7 +1205,7 @@ def selftest_cases():
 
     def narrow_hinge(q):
         for p in q.pl:
-            if p.mod == "door-leaf" and abs(p.x - 15.25) < 0.01 and abs(p.y - 39) < 0.01:
+            if p.mod == "door-leaf" and abs(p.x - 15.25) < 0.01 and abs(p.y - 55) < 0.01:
                 p.x += 0.61
 
     def small_zone(q):
@@ -1045,7 +1213,25 @@ def selftest_cases():
         q.kill = dict(q.kill, lo=(-16.0, -24.0, CAVERN["floor"]), hi=(0.0, 24.0, KILL_TOP))
 
     def shallow(q):
-        q.kill = dict(q.kill, lo=(-16.0, -24.0, -32.0))
+        q.cavern = dict(q.cavern, floor=-64.0)
+        q.kill = dict(q.kill, lo=(CAVERN["lo"][0], CAVERN["lo"][1], -64.0))
+
+    def north_low_rails(q):
+        for x in (-8, 8):
+            drop(q, "wall-window", lambda p: abs(p.y - 41) < 0.01 and p.level == 0 and abs(p.x - x) < 0.01)
+        for x in (-12, -4, 4, 12):
+            add(q, Pl("gallery-railing", x, 40.25, 0, 0, 0))
+
+    def hidden_terrace(q):
+        return q.solids() + [B("hidden terrace", "floor", -12, -4, -16, -8, -16.5, -16.0)]
+
+    def link_gallery(q):
+        return q.solids() + [B("link", "floor", -8, 8, 24.5, 40, 15.5, 16.0)]
+
+    def deep(fn):
+        q = quarter()
+        r = fn(q)
+        return check_quarter(q, r if isinstance(r, list) and r and isinstance(r[0], Solid) else None, deep=True)
 
     def narrow_cover(q):
         q.kill = dict(q.kill, hi=(0.0, 24.0, KILL_TOP))
@@ -1054,22 +1240,29 @@ def selftest_cases():
         q.kill = None
 
     return [
-        ("south edge rail removed", run(lambda q: drop(q, "gallery-railing", lambda p: at(p, -4, -24.25))), "fall edge"),
+        ("south rim wall removed", run(lambda q: drop(q, "wall-window", lambda p: at(p, 8, -25, 0))), "fall edge"),
         ("balcony side rail removed", run(lambda q: drop(q, "gallery-railing", lambda p: at(p, 12, -0.25))), "fall edge"),
-        ("east edge rail removed", run(lambda q: drop(q, "gallery-railing", lambda p: at(p, 16.25, -12, 0))), "fall edge"),
-        ("high rail replaced by a low rail over a lower terrace", run(high_to_low), "lands on a lower terrace"),
+        ("east rim wall removed", run(lambda q: drop(q, "wall-window", lambda p: at(p, 17, -16, 0))), "fall edge"),
+        ("balcony south rail 4.2 high, closure wall missing: diagonal jump onto the passage roof", run(lambda q: balcony_rail(q, RAIL_H)), "jump over the low rail"),
+        ("balcony south rail only 9 high, elf jumps 9.59, closure wall missing", run(lambda q: balcony_rail(q, 9.0)), "jump over the low rail"),
+        ("north rim under the gallery replaced by low rails: jump over the bridge parapet onto the level 0 strip", run(north_low_rails), "lands on a lower terrace"),
+        ("hidden floor in the chasm under the same x/y", run(hidden_terrace), "jump over the low rail"),
+        ("closure wall of the cavern south side missing", deep(lambda q: drop(q, "wall-plain", lambda p: at(p, -4, -25, 1))), "void visible"),
+        ("cavern roof missing", deep(lambda q: setattr(q, "pl", [p for p in q.pl if p.tag != "cavern roof"])), "void visible"),
+        ("north gallery linked to the bridge, so it is not free", run(link_gallery), "bridge not free"),
+        ("east gallery tile at the bridge end missing", run(lambda q: drop(q, "walkway-16", lambda p: at(p, 24, 16, 1))), "bridge end east"),
         ("rail only 2 high", run(lambda q: extra(q, B("rail low", "rail", -10, -2, 24, 24.5, 0.0, 2.0))), "too-low rail"),
         ("kill zone missing", run(no_zone), "missing kill zone"),
         ("kill zone smaller than the cavern plan", run(narrow_cover), "does not cover the cavern plan"),
-        ("kill zone and cavern too small for the jump", run(small_zone), "jump landing not in kill zone"),
-        ("cavern too shallow to kill", run(shallow), "kill zone depth"),
+        ("kill zone and cavern too small for the jump", run(small_zone), "jump over the low rail"),
+        ("cavern only 64 deep, elves survive 64", run(shallow), "kill zone depth"),
         ("flight removed", run(lambda q: drop(q, "stairs-flight")), "cannot be reached"),
         ("wall across the flight", run(lambda q: extra(q, B("wall across", "wall", -30, -18, -9, -7, 0.0, CLEAR))), "flight blocked"),
         ("flight collider missing", run(no_flight_collider), "no flight collider"),
         ("flight side walls missing", run(open_sides), "flight side open"),
         ("foot of the flight blocked", run(lambda q: extra(q, B("block", "furn", -30, -18, -27, -25, 0.0, 3.6))), "stair foot"),
         ("top of the flight sealed", run(lambda q: extra(q, B("block", "furn", -30, -18, 9, 11, 16.0, 19.6))), "stair top"),
-        ("ceiling tile over an upper floor", run(lambda q: add(q, Pl("ceiling-tile-16", -8, 32, 0, 0, 0))), "slabs overlap"),
+        ("ceiling tile over an upper floor", run(lambda q: add(q, Pl("ceiling-tile-16", -8, 48, 0, 0, 0))), "slabs overlap"),
         ("two walkway tiles overlap", run(lambda q: add(q, Pl("walkway-16", -16, -32, 0, 0, 0))), "slabs overlap"),
         ("vaulted passage tile left out", run(lambda q: drop(q, "vault-tile-16", lambda p: at(p, 8, -32))), "no ceiling"),
         ("ceiling with its underside at 16", run(lambda q: extra(q, B("ceiling", "ceiling", -24, -8, -40, -24, 16.0, 16.5))), "underside"),
@@ -1078,17 +1271,17 @@ def selftest_cases():
         ("floor off the 16 n grid", run(lambda q: extra(q, B("floor off", "floor", -24, -16, -4, 4, -0.4, 0.1))), "not on the 16 n grid"),
         ("wall taller than 15.5", run(lambda q: extra(q, B("wall tall", "wall", -24, -16, 8, 10, 0.0, 16.0))), "z span"),
         ("dwelling door walled up", run(walled_up), "cannot be reached"),
-        ("dwelling without front", run(lambda q: drop(q, "front-simple", lambda p: at(p, 0, 39, 0))), "has no front"),
+        ("dwelling without front", run(lambda q: drop(q, "front-simple", lambda p: at(p, 0, 55, 0))), "has no front"),
         ("dwelling without door leaves", run(lambda q: drop(q, "door-leaf", lambda p: at(p, -4.75 + 0, -39, 0) or (abs(p.x - 4.75) < 0.01 and abs(p.y + 39) < 0.01))), "no door leaves"),
-        ("16 wide shell with a wide front", run(lambda q: [setattr(p, "mod", "front-wide") for p in q.pl if p.mod == "front-simple" and at(p, 0, 39, 0)] and None), "expected front-simple"),
+        ("16 wide shell with a wide front", run(lambda q: [setattr(p, "mod", "front-wide") for p in q.pl if p.mod == "front-simple" and at(p, 0, 55, 0)] and None), "expected front-simple"),
         ("duplicate placement", run(lambda q: add(q, Pl("wall-plain", -31, -20, 0, 90, 0))), "duplicate placement"),
-        ("crate in front of the chest and cupboard", run(lambda q: extra(q, B("crate", "furn", -0.2, 3.1, 42.4, 50.0, 0.0, 3.6))), "no free standing cell"),
-        ("table in the doorway", run(lambda q: add(q, Pl("table", 20, 41.5, 0, 0, 0))), "doorway"),
-        ("lintel lowered to 9.5", run(lambda q: extra(q, B("lintel low", "wall", 16, 24, 38, 40, 9.5, CLEAR))), "doorway"),
-        ("chair in the leaf sweep", run(lambda q: add(q, Pl("chair", 17.5, 41.5, 0, 0, 0))), "door leaf hits"),
+        ("crate in front of the chest and cupboard", run(lambda q: extra(q, B("crate", "furn", -0.2, 3.1, 58.4, 66.0, 0.0, 3.6))), "no free standing cell"),
+        ("table in the doorway", run(lambda q: add(q, Pl("table", 20, 57.5, 0, 0, 0))), "doorway"),
+        ("lintel lowered to 9.5", run(lambda q: extra(q, B("lintel low", "wall", 16, 24, 54, 56, 9.5, CLEAR))), "doorway"),
+        ("chair in the leaf sweep", run(lambda q: add(q, Pl("chair", 17.5, 57.5, 0, 0, 0))), "door leaf hits"),
         ("hinge too close to the opening", run(narrow_hinge), "opened leaf narrows"),
-        ("chair inside a wall", run(lambda q: add(q, Pl("chair", -31.0, 45.0, 0, 0, 0))), "overlaps"),
-        ("two beds overlap", run(lambda q: add(q, Pl("bed", -3.1, 50.2, 0, 0, 0))), "overlaps"),
+        ("chair inside a wall", run(lambda q: add(q, Pl("chair", -31.0, 61.0, 0, 0, 0))), "overlaps"),
+        ("two beds overlap", run(lambda q: add(q, Pl("bed", -3.1, 66.2, 0, 0, 0))), "overlaps"),
         ("bridge foot on a terrace", run(lambda q: extra(q, B("terrace", "floor", -16, -8, 10, 22, -0.5, 0.0))), "bridge foot"),
         ("window facing void", run(lambda q: add(q, Pl("wall-window", 60, 0, 0, 90, 0))), "faces void"),
         ("unknown module", run(lambda q: add(q, Pl("dwarf-throne", 0, 0))), "unknown module"),

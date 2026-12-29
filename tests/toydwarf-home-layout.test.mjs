@@ -49,6 +49,16 @@ test('the bridge is the existing viaduct span read from its spec', () => {
   assert.match(read(LAYOUT), /assets.*specs.*env-toydwarf-viaduct-span\.json/s);
 });
 
+test('rails, fall death and cavern depth follow the elf measurements', () => {
+  const src = read(LAYOUT);
+  assert.match(src, /RAIL_H, RAIL_HIGH_H, RAIL_MIN = 4\.2, 11\.0, 3\.0/);
+  assert.match(src, /^HIGH_RAIL = 11\.0/m);
+  assert.match(src, /FALL_DAMAGE, FALL_DEATH = 10\.0, 64\.0/);
+  assert.match(src, /floor=-96\.0/);
+  assert.match(src, /ELF_JUMP, JUMP_REACH, JUMP_REACH_16, REACH_CAP, JUMP_LEAD = 9\.59, 18\.0, 24\.0, 30\.0/);
+  assert.match(src, /HEADINGS = 16/);
+});
+
 test('the grid matches the toy dwarf landscape kit', () => {
   const land = read('tools/gen/toy_dwarf_landscape.py');
   assert.match(land, /^LEVEL = 16\.0/m);
@@ -60,7 +70,7 @@ test('the grid matches the toy dwarf landscape kit', () => {
 test('contracts, doorways, leaf sweeps, flight walk, jumps, kill zone, headroom and reachability hold', () => {
   const r = runLayout('--check');
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /quarter: \d+ placements, \d+ colliders, 30 leaves swept, \d+ container fronts free, 26 rooms reachable, 1 flight walked, kill zone recorded \(not active\)/);
+  assert.match(r.stdout, /quarter: \d+ placements, \d+ colliders, 30 leaves swept, \d+ container fronts free, 30 rooms reachable, 1 flight walked, kill zone recorded \(not active\)/);
   assert.match(r.stdout, /toy dwarf home layout OK: 31 ids/);
 });
 
@@ -68,7 +78,9 @@ test('the check reports every broken variant with its own error (negative test)'
   const r = runLayout('--selftest');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const n = [...r.stdout.matchAll(/negative check \(([^)]+)\): (\d+) errors/g)];
-  assert.equal(n.length, 38, `${n.length} negative checks`);
+  assert.equal(n.length, 45, `${n.length} negative checks`);
+  for (const want of ['9 high', 'diagonal jump onto the passage roof', 'onto the level 0 strip', 'hidden floor in the chasm', 'only 64 deep', 'cavern roof missing', 'closure wall of the cavern south side missing', 'not free', 'bridge end'])
+    assert.ok(n.some(([, label]) => label.includes(want)), `negative case for ${want}`);
   for (const [, label, errors] of n) assert.ok(Number(errors) > 0, label);
   assert.doesNotMatch(r.stdout, /expected an error containing/);
   assert.match(r.stdout, /selftest OK/);
