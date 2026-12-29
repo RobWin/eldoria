@@ -1,0 +1,20 @@
+{
+  "id": "env-crownwall-keep-turret",
+  "summary": "Crown castle keep corner turret: small round decorative turret with a blue cone roof, gold finial and blue pennant, one on each corner of the keep crown.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "castle",
+    "crown",
+    "keep",
+    "kit",
+    "modular",
+    "roof",
+    "round",
+    "turret"
+  ],
+  "ids": [],
+  "notes": "Pivot: centre of the 16 x 16 corner cell of the crown, z = 0 is the deck of the crown; the turret stands over the corner (-X, -Y), so its yaw picks the corner. Grid, collision data and composition rules: docs/CROWN-KIT.md (Keep), tools/studio/crown_wall_data.luau. Not uploaded, not placed, not tested in Studio. Reviewed by Claude worker 2026-12-29 on offline renders (front, side, rear, three-quarter, assembled keep and castle)."
+}

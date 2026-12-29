@@ -1,0 +1,401 @@
+{
+  "id": "env-crownwall-keep-crown",
+  "category": "environment",
+  "description": "Crown castle keep crown: flat walkable stone roof on corbels with parapet and merlons, reached by the stair; the four corners carry keep-turret.",
+  "maxTriangles": 15000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 5 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    35.43,
+    35.43,
+    8.821
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "centre of the 2 x 2 occupied cells, z = 0 is the top of the own floor slab; stack at multiples of 16 studs with the yaw of the base; front at -Y (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "corbels",
+      "role": "wall",
+      "triangles": 2520,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        35.29,
+        35.28,
+        3.23
+      ]
+    },
+    {
+      "name": "parapet",
+      "role": "wall",
+      "triangles": 1188,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        35.12,
+        35.13,
+        3.13
+      ]
+    },
+    {
+      "name": "merlons",
+      "role": "wall",
+      "triangles": 1120,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        35.43,
+        35.43,
+        2.71
+      ]
+    },
+    {
+      "name": "slab",
+      "role": "wall",
+      "triangles": 1340,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        32.64,
+        32.64,
+        1.81
+      ]
+    },
+    {
+      "name": "rail",
+      "role": "wall",
+      "triangles": 308,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        4.91,
+        9.51,
+        3.2
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crownwall-keep-crown-collision.glb",
+    "proxies": [
+      {
+        "name": "COL deck main",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck front",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck back",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rail side",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rail end",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL corbel front",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL corbel back",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL corbel left",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL corbel right",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL parapet front",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon front 1",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon front 2",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon front 3",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon front 4",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon front 5",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL parapet back",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon back 1",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon back 2",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon back 3",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon back 4",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon back 5",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL parapet left",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon left 1",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon left 2",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon left 3",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon left 4",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon left 5",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL parapet right",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon right 1",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon right 2",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon right 3",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon right 4",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL merlon right 5",
+        "module": "corbels",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "flat roof in three boxes around the stairwell, overhanging ring, parapet 3 high with merlons to 5.6 on every side, rail around the stairwell; the four corners stay open for keep-turret; corbels never collide"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crownwall-keep-crown.blend",
+  "generator": "tools/gen/crown_wall.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Grid, collision and composition rules: docs/CROWN-KIT.md (Castle walls), tools/studio/crown_wall_data.luau.",
+  "colour": {
+    "method": "flat palette colour per face cell name in tools/gen/crown_kit_geo.py (PAL); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "oak",
+      "oak dark",
+      "plank",
+      "stone",
+      "stone dark",
+      "stone light"
+    ],
+    "studioStatus": "not uploaded; vertex colours were confirmed in Studio for the sibling townhouse kit only (MeshPart.Color must be white)"
+  },
+  "exportVertexColor": true,
+  "group": "castle",
+  "collisionData": "tools/studio/crown_wall_data.luau (generated by tools/gen/crown_wall_layout.py)",
+  "grid": {
+    "cellStuds": 16.0,
+    "storeyStuds": 16.0,
+    "walkwayStuds": 16.0,
+    "cells": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "yaw": "multiples of 90 degrees"
+  }
+}

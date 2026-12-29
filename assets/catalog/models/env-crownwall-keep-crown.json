@@ -1,0 +1,18 @@
+{
+  "id": "env-crownwall-keep-crown",
+  "summary": "Crown castle keep crown: flat walkable stone roof on corbels with parapet and merlons, reached by the stair; the four corners carry keep-turret.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "battlement",
+    "castle",
+    "crown",
+    "keep",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: centre of the 2 x 2 occupied cells, z = 0 is the top of the own floor slab; stack at multiples of 16 studs with the yaw of the base; front at -Y (glTF +Z). Grid, collision data and composition rules: docs/CROWN-KIT.md (Keep), tools/studio/crown_wall_data.luau. Not uploaded, not placed, not tested in Studio. Reviewed by Claude worker 2026-12-29 on offline renders (front, side, rear, three-quarter, assembled keep and castle)."
+}

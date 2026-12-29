@@ -1,0 +1,20 @@
+{
+  "id": "env-crownwall-keep-mid",
+  "summary": "Crown castle keep middle storey, 2 x 2 cells, 16 high: plank floor with stairwell and rail, stone stair on the same side in every storey, arched windows with clear panes, two large lion banners.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "castle",
+    "crown",
+    "enterable",
+    "keep",
+    "kit",
+    "modular",
+    "stairs",
+    "window"
+  ],
+  "ids": [],
+  "notes": "Pivot: centre of the 2 x 2 occupied cells, z = 0 is the top of the own floor slab; stack at multiples of 16 studs with the yaw of the base; front at -Y (glTF +Z). Grid, collision data and composition rules: docs/CROWN-KIT.md (Keep), tools/studio/crown_wall_data.luau. Not uploaded, not placed, not tested in Studio. Reviewed by Claude worker 2026-12-29 on offline renders (front, side, rear, three-quarter, assembled keep and castle)."
+}
