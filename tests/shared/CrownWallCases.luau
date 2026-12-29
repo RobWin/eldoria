@@ -54,7 +54,7 @@ end
 
 local cases: { Case } = {
 	{
-		name = "crown wall: only the tower base is a House; no other module has a box named wall or floor",
+		name = "crown wall: only the square tower base is a House; no other module has a box named wall or floor",
 		run = function(s)
 			local count = 0
 			for name, module in pairs(s.wallKit.modules) do
@@ -81,7 +81,7 @@ local cases: { Case } = {
 					)
 				end
 			end
-			check(count == 8, "eight modules, got " .. count)
+			check(count == 12, "twelve modules, got " .. count)
 		end,
 	},
 	{
@@ -126,6 +126,72 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "crown wall: every opening of a round tower can be closed, only the base has doors, and its stair stays below 45 degrees",
+		run = function(s)
+			local modules = s.wallKit.modules
+			for _, name in ipairs({ "round-base", "round-mid" }) do
+				local module = modules[name]
+				check(#module.sides == 3, name .. " has three possible openings")
+				for index, side in ipairs(module.sides) do
+					check(side.angle == (index - 1) * 90, name .. " side angle")
+					check(#side.plugParts == 2 and #side.plugBoxes == 1, name .. " plug")
+					check((side.doorParts ~= nil) == (name == "round-base"), name .. " door parts")
+					check((side.doorBoxes ~= nil) == (name == "round-base"), name .. " door boxes")
+				end
+				local flights = 0
+				for _, box in ipairs(module.boxes) do
+					if string.sub(box.name, 1, 6) == "flight" then
+						flights += 1
+						check(
+							box.yAxis[2] >= math.cos(math.rad(45)),
+							name .. ": " .. box.name .. " is too steep"
+						)
+					end
+				end
+				check(flights == 12, name .. ": flight boxes")
+				check(module.ladders == nil, name .. " has no ladder")
+			end
+		end,
+	},
+	{
+		name = "crown wall: the side flags of a round tower agree through the stack and match its neighbours",
+		run = function(s)
+			local step = { [0] = { 1, 0 }, [90] = { 0, -1 }, [180] = { -1, 0 }, [270] = { 0, 1 } }
+			local placements = s.wallKit.compositions.round_ring.placements
+			local walls: { [string]: boolean } = {}
+			for _, placement in ipairs(placements) do
+				if not string.match(placement.module, "^round%-") then
+					local x, z = placement.position[1], placement.position[3]
+					for dx = -8, 8, 16 do
+						for dz = -8, 8, 16 do
+							walls[math.floor((x + dx * 0.9) / 16) .. "," .. math.floor((z + dz * 0.9) / 16)] =
+								true
+						end
+					end
+				end
+			end
+			local flags: { [string]: string } = {}
+			local checked = 0
+			for _, placement in ipairs(placements) do
+				if placement.sides then
+					local key = placement.cell[1] .. "," .. placement.cell[2]
+					local text = ""
+					for _, side in ipairs(placement.sides) do
+						text ..= side.use .. ";"
+						local d = step[(side.angle + placement.yaw) % 360]
+						local x, z = placement.position[1] + d[1] * 12, placement.position[3] + d[2] * 12
+						local neighbour = walls[math.floor(x / 16) .. "," .. math.floor(z / 16)] == true
+						check(neighbour == (side.use == "wall"), key .. ": side " .. side.angle)
+						checked += 1
+					end
+					check(flags[key] == nil or flags[key] == text, key .. ": flags differ")
+					flags[key] = text
+				end
+			end
+			check(checked == 39, "39 sides checked, got " .. checked)
+		end,
+	},
+	{
 		name = "crown wall: every placement of the examples is on the grid, with a known module and complete towers",
 		run = function(s)
 			local grid, modules = s.wallKit.grid, s.wallKit.modules
@@ -150,7 +216,10 @@ local cases: { Case } = {
 						near(placement.position[3] % grid.cell, if deep then 0 else grid.cell / 2),
 						label .. ": z"
 					)
-					if string.sub(placement.module, 1, 6) == "tower-" then
+					if
+						string.match(placement.module, "^tower%-")
+						or string.match(placement.module, "^round%-")
+					then
 						local key = placement.cell[1] .. "," .. placement.cell[2]
 						stacks[key] = stacks[key] or {}
 						table.insert(stacks[key], placement)
@@ -159,16 +228,26 @@ local cases: { Case } = {
 				local towers = 0
 				for _, stack in pairs(stacks) do
 					towers += 1
+					local kind = string.match(stack[1].module, "^(%a+)%-base$") or ""
 					check(
-						#stack == 4
-							and stack[1].module == "tower-base"
-							and stack[2].first == true
-							and stack[3].module == "tower-crown"
-							and stack[4].module == "tower-roof",
-						label .. ": tower grammar"
+						kind == (if label == "round_ring" then "round" else "tower"),
+						label .. ": tower kind"
 					)
+					local last = #stack
+					local roofed = stack[last].module == kind .. "-roof"
+					check(roofed or kind == "round", label .. ": only a round tower may end with its crown")
+					local crown = if roofed then last - 1 else last
+					check(crown >= 3 and stack[crown].module == kind .. "-crown", label .. ": crown")
+					for index = 2, crown - 1 do
+						check(stack[index].module == kind .. "-mid", label .. ": mid")
+						check(
+							stack[index].first == (index == 2),
+							label .. ": only the lowest mid is the first one"
+						)
+					end
 				end
-				check(towers == (if label == "gate_line" then 2 else 1), label .. ": towers")
+				local wanted = { gate_line = 2, ring = 1, round_ring = 6 }
+				check(towers == wanted[label], label .. ": towers")
 				check(#composition.endcaps == (if label == "gate_line" then 2 else 0), label .. ": endcaps")
 			end
 		end,

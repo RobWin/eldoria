@@ -513,7 +513,7 @@ end
 	  require(shared.MobsConfig / shared.CombatConfig)   -- define the "Mobs" / "Combat" sections
 	  Mobs.damage wrapped (see below)                    -- Combat applyDamage resolves it per call
 	  Mobs.start()                                       -- systems/Mobs.luau Mobs.start (scheduler)
-	  Combat.start({ bow = ..., owns = ..., throw = ... })  -- systems/Combat.luau Combat.start: CombatSwing and
+	  Combat.start({ bow = ..., owns = ..., throw = ..., inFrontCone = ... })  -- systems/Combat.luau: CombatSwing and
 	                                                        CombatResult; the bow and throw remotes only in Studio
 	                                                        (BowConfig, SC-03), never in a live server; MeleeIntent
 	                                                        and ComboIntent only with the prototype switch (directionalCombat)
@@ -573,6 +573,8 @@ function Port.startCombat()
 			end,
 			throw = bowEnabled, -- thrown spears share the release gate of the bow
 			directional = directionalDeps,
+			-- Every melee weapon hits only in front, also in live servers and with the prototype off.
+			inFrontCone = DirectionalMeleeRules.inFrontCone,
 		})
 		if bowEnabled and RunService:IsStudio() then
 			-- The ammunition last taken from the Studio-only weapon picker, the only writer of the attribute.

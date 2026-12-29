@@ -118,6 +118,134 @@ local function deepEq(a: any, b: any): boolean
 	return true
 end
 
+-- A fake source and sink of attributes behind ctx.instances: every weapon unit that is claimed takes the next entry of
+-- `source`, everything that departs lands in `sink`. Only settle writes; `asked` logs every question.
+local function newPool(subject: any, durabilities: { number }): any
+	local pool: any = { serial = 0, source = {}, sink = {}, asked = {}, opened = {}, settles = 0, hooks = {} }
+	for _, durability in durabilities do
+		table.insert(pool.source, condition(durability))
+	end
+	function pool.open(player: any, origin: string): any
+		table.insert(pool.opened, origin)
+		local serial, taken, departed = pool.serial, 0, {}
+		return {
+			claim = function(itemId: string, instanceId: string): any?
+				table.insert(pool.asked, "claim " .. itemId)
+				if pool.hooks.claim ~= nil then
+					return pool.hooks.claim(player, instanceId)
+				end
+				if subject.items[itemId].weaponType == nil or pool.source[taken + 1] == nil then
+					return nil
+				end
+				taken += 1
+				return pool.source[taken]
+			end,
+			depart = function(entry: any): boolean
+				table.insert(pool.asked, "depart " .. entry.instanceId)
+				table.insert(departed, entry)
+				return pool.hooks.depart == nil or pool.hooks.depart(entry)
+			end,
+			check = function(): boolean
+				if pool.hooks.check ~= nil then
+					return pool.hooks.check()
+				end
+				return pool.serial == serial
+			end,
+			settle = function()
+				pool.settles += 1
+				pool.serial += 1
+				if pool.hooks.settle ~= nil then
+					pool.hooks.settle()
+				end
+				for _ = 1, taken do
+					table.remove(pool.source, 1)
+				end
+				for _, entry in departed do
+					table.insert(pool.sink, entry.instanceId)
+				end
+			end,
+		}
+	end
+	-- Everything a plan must not touch.
+	function pool.mark(): string
+		local parts = { tostring(pool.serial), tostring(pool.settles) }
+		for _, one in pool.source do
+			table.insert(parts, "s" .. one.durability)
+		end
+		for _, id in pool.sink do
+			table.insert(parts, id)
+		end
+		return table.concat(parts, " ")
+	end
+	return pool
+end
+
+local function pooledGate(subject: any, pool: any?): (any, any, { string })
+	local warnings: { string } = {}
+	local counter = 0
+	local gate = subject.gate.new({
+		gridOwner = subject.owner,
+		gridInventory = subject.grid,
+		defs = function(itemId: string)
+			return subject.items[itemId]
+		end,
+		newId = function(): string
+			counter += 1
+			return "g" .. counter
+		end,
+		warn = function(text: string)
+			table.insert(warnings, text)
+		end,
+		instances = pool,
+	})
+	return gate, {}, warnings
+end
+
+local function mustPlan(planned: any, code: string?): any
+	if planned == nil then
+		error("plan refused: " .. tostring(code), 2)
+	end
+	return planned
+end
+
+-- "location:durability" of every unit of an item, "-" without attributes, in record order.
+local function unitsOf(gate: any, p: any, itemId: string): string
+	local parts = {}
+	for _, entry in gate.store.record(p).entries do
+		if entry.itemId == itemId then
+			local attributes = entry.attributes
+			local text = if attributes == nil then "-" else tostring(attributes.durability)
+			table.insert(parts, entry.location .. ":" .. text)
+		end
+	end
+	return table.concat(parts, " ")
+end
+
+local function intoChest(gate: any, p: any, id: string, itemId: string, quantity: number, attributes: any?)
+	gate.join(p)
+	local ok, code, reason = gate.bulk.apply(p, {
+		{
+			op = "grant",
+			instanceId = id,
+			itemId = itemId,
+			quantity = quantity,
+			secured = false,
+			location = "stash",
+			attributes = attributes,
+		},
+	})
+	expect(ok, "chest: " .. tostring(code) .. " " .. tostring(reason))
+end
+
+local function withdraw(gate: any, p: any, id: string, itemId: string, quantity: number): any
+	return mustPlan(gate.planStash(p, {
+		kind = "withdraw",
+		itemId = itemId,
+		quantity = quantity,
+		chest = { take = { { instanceId = id, quantity = quantity } } },
+	}))
+end
+
 local PLAYER_IDS = { "OldSword", "StoneAxe", "ElderStaff", "Wood", "WolfPelt", "Herb", "BanditCoin" }
 
 local cases: { Case } = {
@@ -1260,6 +1388,317 @@ local cases: { Case } = {
 				expect(gate.revision(p) == gate.store.record(p).revision, "same number")
 			end
 			expect(accepted > 50, "enough accepted changes: " .. accepted)
+		end,
+	},
+	{
+		name = "instances: an add claims, a removal departs, and only the commit writes the pools",
+		run = function(s)
+			local pool = newPool(s, { 50, 60 })
+			local gate, p, warnings = pooledGate(s, pool)
+			local before = pool.mark()
+			local planned = mustPlan(gate.plan(p, { kind = "add", itemId = "OldSword", n = 1 }))
+			mustPlan(gate.plan(p, { kind = "add", itemId = "OldSword", n = 2 })) -- thrown away
+			expect(pool.mark() == before, "a plan leaves the pools alone")
+			expect(deepEq(planned.changes, { { itemId = "OldSword", delta = 1 } }), "changes")
+			expect(gate.commit(p, planned), "commit")
+			expect(unitsOf(gate, p, "OldSword") == "carried:50", unitsOf(gate, p, "OldSword"))
+			expect(
+				gate.revision(p) == 1 and gate.store.record(p).revision == 1,
+				"one batch, seen by the client"
+			)
+			expect(pool.mark() == "1 1 s60", pool.mark())
+			local ok, code = gate.commit(p, planned)
+			expect(ok == false and code == "stale" and pool.settles == 1, "settles once")
+			local id = gate.view(p).stacks[1].instanceId
+			local gone = mustPlan(gate.plan(p, { kind = "remove", itemId = "OldSword", n = 1 }))
+			expect(pool.mark() == "1 1 s60", "still only a plan")
+			expect(gate.commit(p, gone), "commit the removal")
+			expect(pool.mark() == "2 2 s60 " .. id, pool.mark())
+			expect(deepEq(pool.opened, { "grant", "grant", "grant" }) and #warnings == 0, "origin, no fault")
+		end,
+	},
+	{
+		name = "instances: a refused plan and a failed or raising check leave record and pools alone",
+		run = function(s)
+			local pool = newPool(s, { 50 })
+			local gate, p, warnings = pooledGate(s, pool)
+			local before = pool.mark()
+			local none, code = gate.plan(p, { kind = "add", itemId = "OldSword", n = 9 })
+			expect(none == nil and code == "full" and #pool.opened == 0, "full: the hook is not asked")
+			pool.hooks.claim = function()
+				return condition(0 / 0)
+			end
+			none, code = gate.plan(p, { kind = "add", itemId = "OldSword", n = 1 })
+			expect(
+				none == nil and code == "unavailable" and #warnings == 1,
+				"the ledger refuses the attributes"
+			)
+			pool.hooks.claim = function()
+				error("claim broke")
+			end
+			none, code = gate.plan(p, { kind = "add", itemId = "OldSword", n = 1 })
+			expect(none == nil and code == "unavailable" and #warnings == 2, "a raising claim is a fault")
+			pool.hooks.claim = nil
+			local planned = mustPlan(gate.plan(p, { kind = "add", itemId = "OldSword", n = 1 }))
+			local record = gate.store.record(p)
+			local ok
+			for index, check in
+				{
+					function(): any
+						return false
+					end,
+					function(): any
+						error("check broke")
+					end,
+				} :: { any }
+			do
+				pool.hooks.check = check
+				ok, code = gate.commit(p, planned)
+				expect(ok == false and code == "stale", "check " .. index .. ": " .. tostring(code))
+				expect(#warnings == 1 + index, "only the raise is warned")
+			end
+			expect(gate.store.record(p) == record and pool.mark() == before, "nothing changed")
+			pool.hooks.check = nil
+			expect(gate.commit(p, planned) and pool.settles == 1, "the plan itself was good")
+		end,
+	},
+	{
+		name = "instances: a stale plan is refused before check; the first of two competing plans wins",
+		run = function(s)
+			local pool = newPool(s, { 50, 60 })
+			local gate, p = pooledGate(s, pool)
+			local q = {}
+			local op = { kind = "add", itemId = "OldSword", n = 1 }
+			local first, second = mustPlan(gate.plan(p, op)), mustPlan(gate.plan(p, op))
+			local other = mustPlan(gate.plan(q, op)) -- another player, the same source
+			expect(gate.commit(p, first), "first")
+			local mark, checks = pool.mark(), 0
+			pool.hooks.check = function()
+				checks += 1
+				return true
+			end
+			local ok, code = gate.commit(p, second)
+			expect(ok == false and code == "stale" and checks == 0, "same player: stale by the record")
+			ok, code = gate.commit(q, first)
+			expect(ok == false and code == "stale" and checks == 0, "a plan of another player")
+			pool.hooks.check = nil
+			ok, code = gate.commit(q, other)
+			expect(ok == false and code == "stale", "other player: stale by the pool")
+			expect(pool.mark() == mark and unitsOf(gate, q, "OldSword") == "", "nothing else happened")
+			expect(gate.commit(q, mustPlan(gate.plan(q, op))), "a fresh plan")
+			expect(unitsOf(gate, q, "OldSword") == "carried:60", "the next one of the source")
+		end,
+	},
+	{
+		name = "instances: a raising settle is warned, the commit stands and counts once",
+		run = function(s)
+			local pool = newPool(s, { 50 })
+			local gate, p, warnings = pooledGate(s, pool)
+			pool.hooks.settle = function()
+				error("settle broke")
+			end
+			local op = { kind = "add", itemId = "OldSword", n = 1 }
+			local planned, rival = mustPlan(gate.plan(p, op)), mustPlan(gate.plan({}, op))
+			local ok, code = gate.commit(p, planned)
+			expect(ok == true and code == nil, "committed")
+			expect(#warnings == 1 and string.find(warnings[1], "settle broke", 1, true) ~= nil, "warned")
+			ok, code = gate.commit(p, planned)
+			expect(ok == false and code == "stale" and pool.settles == 1, "exactly once")
+			expect(gate.totals(p).OldSword == 1 and gate.revision(p) == 1, "one unit")
+			expect(gate.commit(rival.player, rival) == false, "the serial went first: a rival is stale")
+		end,
+	},
+	{
+		name = "instances: a basket gets distinct attributes, stacks are not asked, nil never refuses",
+		run = function(s)
+			local pool = newPool(s, { 10, 20, 30 })
+			local gate, p, warnings = pooledGate(s, pool)
+			local planned = mustPlan(gate.planExchange(p, {}, { OldSword = 2, StoneAxe = 1, Wood = 5 }))
+			expect(gate.commit(p, planned), "commit")
+			local seen: { [any]: boolean } = {}
+			for _, entry in gate.store.record(p).entries do
+				if entry.itemId ~= "Wood" then
+					expect(not seen[entry.attributes.durability], "distinct")
+					seen[entry.attributes.durability] = true
+				end
+			end
+			expect(seen[10] and seen[20] and seen[30] and #pool.source == 0, "all three")
+			expect(#pool.asked == 3, "a stack of wood is no single unit: " .. #pool.asked)
+			-- The source is empty now: everything that fits still goes in.
+			local fits = gate.fitCount(p, "OldSword", 99)
+			expect(fits > 0 and fits < 99, "some fit: " .. fits)
+			expect(add(gate, p, "OldSword", fits), "fitCount units always plan")
+			expect(gate.fitCount(p, "OldSword", 1) == 0 and #warnings == 0, "full, no fault")
+			-- Old units without attributes do not block anything else, and are not asked again.
+			local asked = #pool.asked
+			expect(add(gate, p, "Wood", 2) and #pool.asked == asked, "more wood on the old stack")
+		end,
+	},
+	{
+		name = "instances: withdrawing claims for a whole and for a split unit; kept attributes are kept",
+		run = function(s)
+			local pool = newPool(s, { 10, 20, 30 })
+			local gate, p = pooledGate(s, pool)
+			intoChest(gate, p, "whole", "OldSword", 1)
+			intoChest(gate, p, "pile", "OldSword", 3)
+			intoChest(gate, p, "own", "OldSword", 1, condition(77))
+			expect(gate.commit(p, withdraw(gate, p, "whole", "OldSword", 1)), "whole")
+			expect(gate.stackOf(p, "whole").extras.durability == 10, "same id, claimed attributes")
+			expect(gate.commit(p, withdraw(gate, p, "pile", "OldSword", 2)), "split")
+			expect(#pool.source == 0 and pool.settles == 2 and #pool.sink == 0, pool.mark())
+			local seen: { [any]: number } = {}
+			for _, stack in gate.view(p).stacks do
+				local durability = gate.stackOf(p, stack.instanceId).extras.durability
+				seen[durability] = (seen[durability] or 0) + 1
+			end
+			expect(deepEq(seen, { [10] = 1, [20] = 1, [30] = 1 }), "one each")
+			expect(deepEq(pool.opened, { "stash", "stash" }), "origin")
+			expect(gate.commit(p, withdraw(gate, p, "own", "OldSword", 1)), "own")
+			expect(gate.stackOf(p, "own").extras.durability == 77 and pool.settles == 2, "not asked, kept")
+		end,
+	},
+	{
+		name = "instances: equip, unequip, deposit and stash-worn neither claim nor depart",
+		run = function(s)
+			local pool = newPool(s, { 50 })
+			local gate, p = pooledGate(s, pool)
+			expect(add(gate, p, "OldSword", 1), "add")
+			local id = gate.view(p).stacks[1].instanceId
+			local asked, mark = #pool.asked, pool.mark()
+			local function equipment(change: any)
+				expect(gate.commit(p, mustPlan(gate.planEquipment(p, change))), "equipment")
+			end
+			equipment({ equip = { instanceId = id, slot = "weapon1" } })
+			equipment({ unequip = { id } })
+			expect(
+				gate.commit(
+					p,
+					mustPlan(gate.planStash(p, {
+						kind = "deposit",
+						itemId = "OldSword",
+						quantity = 1,
+						chest = { new = { { itemId = "OldSword", quantity = 1 } } },
+					}))
+				),
+				"deposit"
+			)
+			expect(unitsOf(gate, p, "OldSword") == "stash:50", "deposited with its attributes")
+			expect(gate.commit(p, withdraw(gate, p, id, "OldSword", 1)), "back")
+			equipment({ equip = { instanceId = id, slot = "weapon1" } })
+			equipment({ stash = { id } })
+			expect(unitsOf(gate, p, "OldSword") == "stash:50", "and so is a worn piece")
+			expect(#pool.asked == asked and pool.mark() == mark, "nobody was asked")
+		end,
+	},
+	{
+		name = "instances: clear and remove-worn depart, also without attributes; a refused departure refuses",
+		run = function(s)
+			local pool = newPool(s, { 50 })
+			local gate, p, warnings = pooledGate(s, pool)
+			gate.seed(p, {
+				{
+					instanceId = "old",
+					itemId = "OldSword",
+					quantity = 1,
+					secured = false,
+					x = 1,
+					y = 1,
+					rotated = false,
+				},
+				{
+					instanceId = "worn",
+					itemId = "OldSword",
+					quantity = 1,
+					secured = false,
+					x = 3,
+					y = 1,
+					rotated = false,
+				},
+				{
+					instanceId = "wood",
+					itemId = "Wood",
+					quantity = 4,
+					secured = false,
+					x = 5,
+					y = 1,
+					rotated = false,
+				},
+			})
+			local equip =
+				mustPlan(gate.planEquipment(p, { equip = { instanceId = "worn", slot = "weapon1" } }))
+			expect(gate.commit(p, equip) and #pool.opened == 0, "equip")
+			local record, mark = gate.store.record(p), pool.mark()
+			pool.hooks.depart = function(entry: any): boolean
+				return entry.instanceId ~= "old"
+			end
+			local none, code = gate.planClear(p)
+			expect(none == nil and code == "unavailable" and #warnings == 1, "refused: " .. tostring(code))
+			expect(gate.store.record(p) == record and pool.mark() == mark, "nothing changed")
+			pool.hooks.depart = nil
+			expect(gate.commit(p, mustPlan(gate.planClear(p))), "clear")
+			table.sort(pool.sink)
+			expect(deepEq(pool.sink, { "old", "wood" }), "both carried entries: " .. pool.mark())
+			expect(gate.commit(p, mustPlan(gate.planEquipment(p, { remove = { "worn" } }))), "remove")
+			expect(pool.sink[3] == "worn" and #gate.store.record(p).entries == 0, "the worn one too")
+		end,
+	},
+	{
+		name = "instances: move, rotate, split, merge and attribute changes do not ask",
+		run = function(s)
+			local pool = newPool(s, { 50 })
+			local gate, p = pooledGate(s, pool)
+			expect(add(gate, p, "OldSword", 1) and add(gate, p, "Herb", 3), "add")
+			local herbs, sword
+			for _, stack in gate.view(p).stacks do
+				if stack.itemId == "Herb" then
+					herbs = stack
+				else
+					sword = stack
+				end
+			end
+			local asked, opened, mark = #pool.asked, #pool.opened, pool.mark()
+			local ops: { any } = {
+				{ kind = "split", id = herbs.instanceId, n = 1, x = 9, y = 5, rot = 0 },
+				{ kind = "merge", id = herbs.instanceId, x = 9, y = 5 },
+				{ kind = "move", id = sword.instanceId, x = 5, y = 1, rot = 0 },
+				{ kind = "rotate", id = sword.instanceId },
+			}
+			for _, op in ops do
+				local ok, code = gate.layout(p, op)
+				expect(ok, op.kind .. ": " .. tostring(code))
+			end
+			local set = gate.planAttributes(p, { set = setTo(sword.instanceId, 5) })
+			expect(gate.commit(p, mustPlan(set)), "attributes")
+			expect(
+				#pool.asked == asked and #pool.opened == opened and pool.mark() == mark,
+				"nobody was asked"
+			)
+			expect(gate.stackOf(p, sword.instanceId).extras.durability == 5, "the change itself")
+		end,
+	},
+	{
+		name = "instances: a hook without an answer gives the same records as no hook, step by step",
+		run = function(s)
+			local pool = newPool(s, {})
+			local with, p = pooledGate(s, pool)
+			local without, q = pooledGate(s, nil)
+			local rng = newRng(23)
+			local accepted = 0
+			for step = 1, 200 do
+				local id = PLAYER_IDS[rng(#PLAYER_IDS)]
+				local op = { kind = if rng(3) == 1 then "remove" else "add", itemId = id, n = rng(4) }
+				local a, codeA = with.plan(p, op)
+				local b, codeB = without.plan(q, op)
+				expect(codeA == codeB and (a == nil) == (b == nil), "same answer at " .. step)
+				if a ~= nil and b ~= nil then
+					expect(b.draft == nil and deepEq(a.changes, b.changes), "same changes at " .. step)
+					expect(with.commit(p, a) and without.commit(q, b), "commit")
+					accepted += 1
+				end
+				expect(deepEq(with.store.record(p), without.store.record(q)), "same record at " .. step)
+				expect(with.revision(p) == without.revision(q), "same revision at " .. step)
+			end
+			expect(accepted > 50 and pool.settles > 0, "enough accepted changes: " .. accepted)
 		end,
 	},
 }

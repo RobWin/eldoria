@@ -1,0 +1,45 @@
+{
+  "id": "enemy-zombie-v1",
+  "summary": "Enemy Zombie in the blocky toy style of the owner's enemy overview sheet: pale green head shaped like the player head with stitched scars, torn hide shoulder mantle, brown vest with diagonal strap, belt with square gold buckle, ragged tunic skirt with red stains, bare stitched arms with block fists, bare green legs, brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs; hands empty.",
+  "category": "character-body",
+  "realms": [],
+  "tags": [
+    "enemy",
+    "undead",
+    "zombie",
+    "r15"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "81716981538091",
+      "state": "current",
+      "name": "zombie_common"
+    },
+    {
+      "type": "Model",
+      "id": "97816003284733",
+      "state": "current",
+      "name": "zombie_uncommon"
+    },
+    {
+      "type": "Model",
+      "id": "105811620024786",
+      "state": "current",
+      "name": "zombie_rare"
+    },
+    {
+      "type": "Model",
+      "id": "92004651791255",
+      "state": "current",
+      "name": "zombie_legendary"
+    }
+  ],
+  "usage": {
+    "characters": [
+      "enemy-zombie"
+    ]
+  },
+  "notes": "Uploaded 2026-12-29 (moderation Approved) as static v3 Models, not loaded or tested in Studio. Uploaded only: not wired into the game, no rig or animation. PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-toy.test.mjs. Head part top 5.3 studs; figure top 5.3 studs. Triangles: common 7902, uncommon 8794, rare 8794, legendary 8794 against a cap of 10000. Head: the common head of the player races (robelior_head.Form of commit f27af97b, plain widths) with the player brows and smirk; lighter eyes and neck than the player head.  Only the default preset is in the .blend. Hands empty: there is no weapon entry for this enemy in the game. Gaps against the sheet: the stitched scars lie flush on the head (not cut into it, a groove needs a mesh over the cap); the red stains and torn hem are flat shapes, the mantle is simpler than painted; the cross stitch on the back of the skirt sits just beside the centre (on the right flap, so it moves with that leg) instead of on a centre seam, and no centre seams or belt rivets are modelled; the bare legs are one flat green without the darker shading. Flat vertex colours, no wear texture. Body, hands and gear stay as before (rounded blocks, block fists, as on the player figures). Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-29 (not reviewed by the owner).",
+  "parts": "assets/characters/robelior-zombie.parts.json"
+}

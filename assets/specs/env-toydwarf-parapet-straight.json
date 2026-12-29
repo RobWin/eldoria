@@ -1,0 +1,164 @@
+{
+  "id": "env-toydwarf-parapet-straight",
+  "category": "environment",
+  "subcategory": "parapet",
+  "realm": "dwarf",
+  "description": "Toy dwarf parapet, straight: low closed breast wall with a coping in the rhythm of the viaduct, gold rhombs and a little snow; stands on the top edge of a cliff row.",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    16.0,
+    1.84,
+    3.5
+  ],
+  "boundsStuds": {
+    "min": [
+      -8.0,
+      -6.34,
+      0.0
+    ],
+    "max": [
+      8.0,
+      -4.5,
+      3.5
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "centre of the 16-stud cliff cell at the contact plane z = 0, not the centre of the wall: put it at the same x and y and with the same turn as the cliff cell below",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "W": 16,
+    "H": 3,
+    "parapetHeight": 3,
+    "parapetFaces": [
+      "x-",
+      "x+"
+    ],
+    "line": {
+      "outerFaceY": -6.0,
+      "innerFaceY": -4.7,
+      "meets": "top edge of a cliff piece (y = -6)"
+    },
+    "sitsOnLevelZ": 16,
+    "snowCaps": "never on the same cell: cliff-cap-snow would bury the wall and its front lip would hang out below it; the parapet has its own snow. Beside a capped cell the side lip of the cap overlaps the end of the parapet by less than 1.1 studs",
+    "grid": "16-stud grid",
+    "joiningFaceVertices": {
+      "x-": [
+        [
+          -8.0,
+          -6.0,
+          0.0
+        ],
+        [
+          -8.0,
+          -4.7,
+          0.0
+        ],
+        [
+          -8.0,
+          -6.0,
+          2.6
+        ],
+        [
+          -8.0,
+          -4.7,
+          2.6
+        ]
+      ],
+      "x+": [
+        [
+          8.0,
+          -6.0,
+          0.0
+        ],
+        [
+          8.0,
+          -4.7,
+          0.0
+        ],
+        [
+          8.0,
+          -6.0,
+          2.6
+        ],
+        [
+          8.0,
+          -4.7,
+          2.6
+        ]
+      ]
+    }
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-parapet-straight",
+      "role": "visual",
+      "triangles": 654,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        16.0,
+        1.84,
+        3.5
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL parapet",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          16.0,
+          1.6,
+          3.0
+        ],
+        "centerStuds": [
+          0,
+          -5.35,
+          1.5
+        ]
+      }
+    ],
+    "note": "one box; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [],
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "uploaded in bundle 3, loaded in a local scratch place only; no systematic colour check in Studio"
+  },
+  "source": "assets/source/env-toydwarf-parapet-straight.blend",
+  "generator": "tools/gen/toy_dwarf_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
+  "approval": "uploaded in bundle 3, loaded in a local scratch place only - no collision in Roblox, not walk-tested",
+  "notes": "For the owner's design review."
+}

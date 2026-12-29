@@ -333,3 +333,40 @@ Each loads in Studio as one mesh at the expected size (scale 1). Imports grey un
 | env-toy-wildmix-a | 91637030121706 | Approved | uploaded, not placed |
 | env-toy-wildmix-b | 92435161424957 | Approved | uploaded, not placed |
 | env-toy-willow-a | 92670139865077 | Approved | uploaded, not placed |
+
+## New tree set (env-toy-*, uploaded 2026-12-29)
+
+30 toy trees (broadleaf and conifer, small, medium, large, five seasons; see `docs/TOY-VEGETATION-REPLACEMENTS.md`, section "New tree set") uploaded with the owner's approval, moderation `Approved`, test place only. Not placed in a game place and not checked in Studio by this session: size, colours and collision are unverified; owner review of the look pending. Imports grey until `MeshPart.Color` = white; set `Anchored` = true. The source of the ids is `tools/gen/toy_upload_records.py` (TREES).
+
+| name | assetId | moderation | status |
+|---|---|---|---|
+| env-toy-broadleaf-small-summer | 117646703447961 | Approved | uploaded, not placed |
+| env-toy-broadleaf-small-spring | 118568242567718 | Approved | uploaded, not placed |
+| env-toy-broadleaf-small-autumn | 114425171866629 | Approved | uploaded, not placed |
+| env-toy-broadleaf-small-snow | 118236776007518 | Approved | uploaded, not placed |
+| env-toy-broadleaf-small-burnt | 128374277707741 | Approved | uploaded, not placed |
+| env-toy-broadleaf-medium-summer | 92840385172876 | Approved | uploaded, not placed |
+| env-toy-broadleaf-medium-spring | 106163257698803 | Approved | uploaded, not placed |
+| env-toy-broadleaf-medium-autumn | 73657250449639 | Approved | uploaded, not placed |
+| env-toy-broadleaf-medium-snow | 122096183260288 | Approved | uploaded, not placed |
+| env-toy-broadleaf-medium-burnt | 123458378188426 | Approved | uploaded, not placed |
+| env-toy-broadleaf-large-summer | 109101832934232 | Approved | uploaded, not placed |
+| env-toy-broadleaf-large-spring | 119843834202508 | Approved | uploaded, not placed |
+| env-toy-broadleaf-large-autumn | 138744011810306 | Approved | uploaded, not placed |
+| env-toy-broadleaf-large-snow | 82497250608285 | Approved | uploaded, not placed |
+| env-toy-broadleaf-large-burnt | 117205901877070 | Approved | uploaded, not placed |
+| env-toy-conifer-small-summer | 129378339947176 | Approved | uploaded, not placed |
+| env-toy-conifer-small-spring | 125127149288527 | Approved | uploaded, not placed |
+| env-toy-conifer-small-autumn | 80530226189041 | Approved | uploaded, not placed |
+| env-toy-conifer-small-snow | 107197374636731 | Approved | uploaded, not placed |
+| env-toy-conifer-small-burnt | 104527902152663 | Approved | uploaded, not placed |
+| env-toy-conifer-medium-summer | 139392688595491 | Approved | uploaded, not placed |
+| env-toy-conifer-medium-spring | 84578152339192 | Approved | uploaded, not placed |
+| env-toy-conifer-medium-autumn | 129399075695046 | Approved | uploaded, not placed |
+| env-toy-conifer-medium-snow | 78281215813676 | Approved | uploaded, not placed |
+| env-toy-conifer-medium-burnt | 72352015421035 | Approved | uploaded, not placed |
+| env-toy-conifer-large-summer | 121777590513324 | Approved | uploaded, not placed |
+| env-toy-conifer-large-spring | 83171990763864 | Approved | uploaded, not placed |
+| env-toy-conifer-large-autumn | 119742932762735 | Approved | uploaded, not placed |
+| env-toy-conifer-large-snow | 123427803701903 | Approved | uploaded, not placed |
+| env-toy-conifer-large-burnt | 94699245236990 | Approved | uploaded, not placed |

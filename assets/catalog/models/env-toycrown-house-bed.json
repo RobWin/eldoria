@@ -1,0 +1,27 @@
+{
+  "id": "env-toycrown-house-bed",
+  "summary": "Crownguard bed: chunky carved posts with gold caps, plank frame, plain royal blue blanket, white pillow, gold-studded headboard.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "crownguard",
+    "furniture",
+    "interior",
+    "bed",
+    "sleep"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "bedroom floor, head to a wall",
+    "maxSlopeDeg": 2,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toycrown-house-wall-stone",
+      "env-toycrown-house-floor"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_crown_house.py; sizes, colliders and house plans in tools/gen/toy_crown_house_layout.py, rules in docs/TOY-CROWN-HOUSE-KIT.md). Renders reviewed by the implementing agent (an AI coding agent, not the owner) on 2026-12-28; owner review pending. Not uploaded, not imported, not placed, not walk-tested in Studio."
+}

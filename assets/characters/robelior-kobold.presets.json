@@ -1,0 +1,93 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_kobold.py --write-data; presets of assets/characters/robelior-kobold.parts.json",
+ "kit": "robelior-enemies",
+ "tiers": "names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull; Rare and Legendary add shoulder pads.",
+ "presets": [
+  {
+   "id": "kobold_common",
+   "race": "kobold",
+   "role": "scavenger",
+   "tier": "Common",
+   "maxTriangles": 13000,
+   "picks": {
+    "body": "body.kobold_body",
+    "head": "head.kobold_head",
+    "ears": "ears.kobold_tall",
+    "eyes": "eyes.kobold_ink",
+    "face": "face.kobold_smirk",
+    "goggles": "goggles.kobold_goggles",
+    "torso": "torso.kobold_vest",
+    "bracers": "bracers.kobold_leather",
+    "belt": "belt.kobold_wrench",
+    "tasset": "tasset.kobold_leather",
+    "accessory": "accessory.kobold_backpack",
+    "boots": "boots.kobold_boots"
+   }
+  },
+  {
+   "id": "kobold_uncommon",
+   "race": "kobold",
+   "role": "scavenger",
+   "tier": "Uncommon",
+   "maxTriangles": 13000,
+   "picks": {
+    "body": "body.kobold_body",
+    "head": "head.kobold_head",
+    "ears": "ears.kobold_tall",
+    "eyes": "eyes.kobold_ink",
+    "face": "face.kobold_smirk",
+    "goggles": "goggles.kobold_goggles",
+    "torso": "torso.kobold_vest",
+    "bracers": "bracers.kobold_leather",
+    "belt": "belt.kobold_wrench",
+    "tasset": "tasset.kobold_leather",
+    "accessory": "accessory.kobold_backpack",
+    "boots": "boots.kobold_boots"
+   }
+  },
+  {
+   "id": "kobold_rare",
+   "race": "kobold",
+   "role": "scavenger",
+   "tier": "Rare",
+   "maxTriangles": 13000,
+   "picks": {
+    "body": "body.kobold_body",
+    "head": "head.kobold_head",
+    "ears": "ears.kobold_tall",
+    "eyes": "eyes.kobold_ink",
+    "face": "face.kobold_smirk",
+    "goggles": "goggles.kobold_goggles",
+    "torso": "torso.kobold_vest",
+    "shoulders": "shoulders.kobold_pads",
+    "bracers": "bracers.kobold_leather",
+    "belt": "belt.kobold_wrench",
+    "tasset": "tasset.kobold_leather",
+    "accessory": "accessory.kobold_backpack",
+    "boots": "boots.kobold_boots"
+   }
+  },
+  {
+   "id": "kobold_legendary",
+   "race": "kobold",
+   "role": "scavenger",
+   "tier": "Legendary",
+   "maxTriangles": 13000,
+   "picks": {
+    "body": "body.kobold_body",
+    "head": "head.kobold_head",
+    "ears": "ears.kobold_tall",
+    "eyes": "eyes.kobold_ink",
+    "face": "face.kobold_smirk",
+    "goggles": "goggles.kobold_goggles",
+    "torso": "torso.kobold_vest",
+    "shoulders": "shoulders.kobold_pads",
+    "bracers": "bracers.kobold_leather",
+    "belt": "belt.kobold_wrench",
+    "tasset": "tasset.kobold_leather",
+    "accessory": "accessory.kobold_backpack",
+    "boots": "boots.kobold_boots"
+   }
+  }
+ ]
+}

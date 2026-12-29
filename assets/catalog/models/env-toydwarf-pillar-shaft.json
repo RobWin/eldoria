@@ -1,0 +1,29 @@
+{
+  "id": "env-toydwarf-pillar-shaft",
+  "summary": "Toy dwarf hall pillar, shaft: one drum with dressed stones and a gold rhomb panel on four sides; stack as many as needed.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "pillar",
+    "shaft",
+    "hall",
+    "granite",
+    "gold",
+    "modular"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "on a pillar base or on another shaft",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-pillar-base",
+      "env-toydwarf-pillar-capital"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded 2026-12-28 in bundle eldoria-kit-toydwarf2-1 (asset 80912143831897); placed by hand in a local test place only, not in Vier Reiche, collision only spot-checked."
+}
