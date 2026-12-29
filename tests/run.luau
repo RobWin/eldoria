@@ -3338,6 +3338,7 @@ end
 local transactionJournalItemsSubject = {
 	journal = transactionJournal,
 	core = transactionCore,
+	reconciler = transactionReconciler,
 	IL = ledgerStoreSubject.IL,
 	GridInventory = ledgerStoreSubject.GridInventory,
 	EquipmentCore = ledgerStoreSubject.EquipmentCore,
