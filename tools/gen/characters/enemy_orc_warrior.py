@@ -392,8 +392,10 @@ def spline(pts, n):
 def braid(f, s, col_a, col_b, anchor=None):
     """Plaited braid: one continuous core tube from the temple in front of the ear, down over the jaw line and the shoulder, lying on the chest above the pectoral
     surface, with overlapping alternating plait lobes along it, leather bands and a loose tip. Modelled on the enemy rig; returns (hair comps, fixed comps) in Head base coordinates."""
+    if anchor is not None:
+        return braid_shared(f, s, col_a, col_b, anchor)
     z0, w, tor = f.z0, f.w, f.torso
-    an = anchor or (lambda p: p)                  # re-anchors the two head waypoints on another head (shared head); the chest waypoints below never move
+    an = lambda p: p  # noqa: E731
     wp = [to_rig("Head", an((s * .64, -.22, z0 + .78))), to_rig("Head", an((s * .72, -.20, z0 + .20)))]
     r_end = .105
     for zc, xc in ((w + 1.60, .66), (w + 1.30, .64), (w + .98, .62), (w + .66, .60)):        # chest points: front surface incl. the pectoral lobe, centre lying just above it
@@ -423,6 +425,81 @@ def braid(f, s, col_a, col_b, anchor=None):
     end, tan = path[-1], unit(path[-1] - path[-4])
     hairs.append(ball(tuple(end + tan * .15), (.075, .065, .22), col_b, 6, 5, 2.2, T.frame(tuple(tan), (0, -1, 0))))
     bands.append(ball(tuple(end - tan * .02), (.115, .105, .05), P["tie"], 8, 4, 2.2, T.frame(tuple(tan), (0, -1, 0))))
+    return from_rig("Head", hairs), from_rig("Head", bands)
+
+
+def braid_obstacles(f):
+    """What a braid hanging from the head must stay in front of, as finished geometry on the enemy rig (before the uniform figure scale): chest muscle skin, fur mantle, chest straps, pauldrons.
+    Built from the same builders as the figure (all deterministic); the fur is included for every preset, so the hair part is one and the same mesh in all of them."""
+    tmp = R.Kit()
+    tmp.put("body", "base", "UpperTorso", "skin", [muscle_solid(f.torso, torso_lobes(f), SKIN_OFF, bevel=.05, top=.16, m=20, arc=5, flat=7)])
+    fur(tmp, f, "fur")
+    harness(tmp, f, "harness")
+    shoulders(tmp, f, "shoulders")
+    verts, polys = [], []
+    for key, comps in tmp.rows.items():
+        for c in comps:
+            polys += [[len(verts) + i for i in q] for q in c.f]
+            verts += [tuple(to_rig(key[2], q)) for q in c.v]
+    return BVHTree.FromPolygons(verts, polys)
+
+
+def drape(path, radius, bvh, z_free):
+    """Push the path forward (-Y) until a strand of the given radius (one per sample) lies in front of the obstacles; samples above z_free (beside the face) stay.
+    Running minimum, then mean over the same window: smooth, and never behind the required depth."""
+    need = path[:, 1].copy()
+    for i, (p, r) in enumerate(zip(path, radius)):
+        if p[2] > z_free:
+            continue
+        for dx in (-.9, -.45, 0, .45, .9):
+            for dz in (-1.0, 0, 1.0):
+                loc = bvh.ray_cast(Vector((float(p[0] + dx * r), -6.0, float(p[2] + dz * r))), Vector((0, 1, 0)))[0]
+                if loc is not None:
+                    need[i] = min(need[i], loc.y - r * .85 - .02)
+    n, k = len(path), 3
+    low = np.array([need[max(i - k, 0):i + k + 1].min() for i in range(n)])
+    out = path.copy()
+    out[:, 1] = [low[max(i - k, 0):i + k + 1].mean() for i in range(n)]
+    return out
+
+
+def braid_shared(f, s, col_a, col_b, anchor):
+    """Braid of the shared-head hair, after the design sheet: plaited from the temple over jaw line and fur collar down to a red tie at collar height, below it one long smooth strand
+    that tapers to a point on the lower chest, above the belt. Draped in front of skin, fur, straps and pauldrons (drape); returns (hair comps, fixed comps) in Head base coordinates."""
+    z0, w = f.z0, f.w
+    head = [to_rig("Head", anchor((s * .64, -.22, z0 + .78))), to_rig("Head", anchor((s * .72, -.20, z0 + .20)))]
+    chest = lambda x, z: to_rig("UpperTorso", (s * x, float(f.torso.y(x, z)) - .06, z))  # noqa: E731
+    wp = head + [chest(.50, w + 1.64), chest(.53, w + 1.32), chest(.53, w + 1.00), chest(.49, w + .70), chest(.53, w + .40)]     # inside the front opening of the fur collar, a slight wave at the end
+    path = spline(wp, 96)
+    tie = int(np.argmin(np.abs(path[:, 2] - chest(.53, w + 1.32)[2])))
+    cum = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+    t_tie = cum[tie] / cum[-1]
+    u = cum / cum[-1]
+    plait_r = lambda t: .160 - .035 * np.clip(t / t_tie, 0, 1)  # noqa: E731
+    tail_q = lambda t: np.clip((t - t_tie) / (1 - t_tie), 0, 1)  # noqa: E731
+    rad = np.where(u <= t_tie, plait_r(u), .115 * (1 - .9 * tail_q(u) ** 1.3))
+    path = drape(path, rad, braid_obstacles(f), head[1][2])
+    cum = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+    fr = lambda i: T.frame(tuple(unit(path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)])), (0, -1, 0))  # noqa: E731
+    upper = path[:tie + 1:2] if tie % 2 == 0 else np.vstack([path[:tie:2], path[tie]])
+    hairs = [sweep(upper, lambda k: .135 - .035 * k, lambda k: .125 - .030 * k, (0, -1, 0), col_a, 6, len(upper), 2.2)]
+    bands = []
+    nb = 12
+    for i in range(nb):
+        t = (i + .5) / nb
+        idx = min(max(int(np.searchsorted(cum, t * cum[tie])), 1), tie - 1)
+        pos, tan = path[idx], unit(path[idx + 1] - path[idx - 1])
+        side = np.cross(tan, (0, -1, 0))
+        side = unit(side) if np.linalg.norm(side) > 1e-6 else A([1, 0, 0], float)
+        sgn = 1 if i % 2 else -1
+        r = .160 - .035 * t
+        hairs.append(ball(tuple(pos + side * sgn * r * .35), (r * .95, r * .80, r * 1.35), mix(col_a, col_b, (i % 3) / 2), 8, 6, 2.4, T.frame(tuple(unit(tan + side * sgn * .55)), (0, -1, 0))))
+        if i % 4 == 3 and i < nb - 1:
+            bands.append(ball(tuple(pos), (r * 1.05, r * 1.0, .05), P["leather"], 8, 4, 2.2, T.frame(tuple(tan), (0, -1, 0))))
+    tail = path[tie::2] if (len(path) - 1 - tie) % 2 == 0 else np.vstack([path[tie::2], path[-1]])
+    belly = lambda k: (1 + .10 * np.sin(np.pi * np.clip(k / .45, 0, 1))) * (1 - np.clip(k, 0, 1) ** 1.5)  # noqa: E731
+    hairs.append(sweep(tail, lambda k: .115 * belly(k) + .004, lambda k: .085 * belly(k) + .004, (0, -1, 0), mix(col_a, col_b, .5), 6, len(tail), 2.2))
+    bands.append(ball(tuple(path[tie]), (.138, .128, .062), P["tie"], 8, 5, 2.2, fr(tie)))
     return from_rig("Head", hairs), from_rig("Head", bands)
 
 
@@ -1297,7 +1374,7 @@ def write_spec(rig, meshes, preset, summaries, path):
     spec = {
         "id": ID, "category": "character-body", "race": "Orc",
         "description": "Enemy Orc warrior, base rarity, after the owner's design sheet 'Ork-Krieger (R15)' variant a: R15 body at 1.33 x human size (whole figure scaled uniformly), broader and heavier than the player orc, darker warm olive skin, the owner-approved shared head of all races "
-                       "(rounder, no nose, flat features, black oval eyes with glint) with heavy brows and two big triangular tusks, pointed ears, black hair combed back from a widow's peak over a closed cap (crown, temples and nape covered) with locks swept over the ears, a long mane, a high topknot/ponytail and two plaited braids, asymmetric pauldrons (flat-shaded faceted steel plates with a lighter rim and rivets: on the right a wide shallow cap with three big cream spikes and two lames stepping down the outer upper arm, on the left a smaller smooth cap with one lame; widths about 1.2 x the upper arm), "
+                       "(rounder, no nose, flat features, black oval eyes with glint) with heavy brows and two big triangular tusks, pointed ears, black hair combed back from a widow's peak over a closed cap (crown, temples and nape covered) with locks swept over the ears, a long mane, a high topknot/ponytail and two braids in front (plaited to a red tie at collar height, below it a long smooth strand tapering to a point on the lower chest), asymmetric pauldrons (flat-shaded faceted steel plates with a lighter rim and rivets: on the right a wide shallow cap with three big cream spikes and two lames stepping down the outer upper arm, on the left a smaller smooth cap with one lame; widths about 1.2 x the upper arm), "
                        "large shaggy fur mantle, leather X chest straps with a steel ring, chunky belt with a big skull plate, long torn red loincloth, studded stacked-strap bracers at the wrists, heavy boots, white war-paint slashes flat on the skin. Chest open between the X straps, bare upper arms. "
                        "15 rigid R15 body parts (torso and arm skin are own muscle meshes with deltoid caps, biceps/triceps bellies, pinched elbows, tapering forearms, pectorals, abdominal blocks and trapezius, narrow waist; hands, legs, feet and head from the player-orc body; the pauldrons wrap over the deltoids) plus separate gear meshes per part; hands empty. Toy / low-poly style of the Robelior orc.",
         "status": "built in Blender, rendered and compared with the design sheet; not exported, not uploaded, not imported into Studio, not walk-tested, no animation test",
@@ -1311,7 +1388,7 @@ def write_spec(rig, meshes, preset, summaries, path):
             "sourceCommit": DEPS_COMMIT, "sourceBranch": "feat/robelior-characters",
             "reused": ["body head, hands, legs, feet and LowerTorso skin (robelior_human.body) with their part scale overrides; its UpperTorso and arm skin is replaced by own muscle meshes", "(ears: own ears fitted to the shared head; the old reuse of robelior_orc.orc_ears is kept only for the old ears part)", "fur strand, spike helpers (robelior_orc.fur_rows, spike)",
                        "Skull, Frame, Kit, place (robelior_human)", "bake_kit, dress, shot_figure (export_robelior_kit)"],
-            "newlyBuilt": ["muscle skin meshes for UpperTorso, UpperArm, LowerArm (lobe displacement on the rounded block, vertex-colour grooves/highs)", "face option enemy_orc_shared (shared head Form + eyes from robelior_head, own heavy brows, mouth and triangular tusks); the old face enemy_orc_angry stays selectable but is not in the .blend", "hair cap seated on the shared head with combed-back locks, side locks, mane, topknot/ponytail and two bead braids", "chest harness", "fur mantle and collar",
+            "newlyBuilt": ["muscle skin meshes for UpperTorso, UpperArm, LowerArm (lobe displacement on the rounded block, vertex-colour grooves/highs)", "face option enemy_orc_shared (shared head Form + eyes from robelior_head, own heavy brows, mouth and triangular tusks); the old face enemy_orc_angry stays selectable but is not in the .blend", "hair cap seated on the shared head with combed-back locks, side locks, mane, topknot/ponytail and two front braids (plait lobes and leather bands above a red tie, one smooth pointed strand below)", "chest harness", "fur mantle and collar",
                            "asymmetric domed pauldrons", "belt with skull plate", "loincloth", "trousers with thigh plates", "bracers", "boots", "war paint", "uniform figure scale"],
             "scaleOverrides": {"applied": APPLY_SCALE_OVERRIDES, "table": {k: list(v) for k, v in O.SCALE_OVERRIDES.items()}, "note": "shared player-orc overrides; the enemy table below is applied on top, then one uniform scale of the whole figure (see heightRatio.scaleFactor)"},
             "enemyScales": {"table": {k: list(v) for k, v in ENEMY_SCALES.items()}, "note": "enemy-only multipliers (w, h, d) on top of the shared orc scales, fitted to the design sheet ratios (sheetRatios), no blanket width factor: chest and shoulders broad, arms and legs clearly narrower than the first version and longer, fists big, head relatively larger; ARM_X / LEG_X place the limb chains (owner feedback 2026-12-27)"},
@@ -1327,7 +1404,7 @@ def write_spec(rig, meshes, preset, summaries, path):
             "form": {"lower": SHARED_LOWER, "upper": SHARED_UPPER, "fromFit": HD.FORM},
             "headSize": {"widthStuds": head_size(rig, meshes)["width"], "heightStuds": head_size(rig, meshes)["height"], "oldBlockWidthStuds": OLD_HEAD_WIDTH, "oldBlockHeightStuds": head_size(rig, meshes)["oldHeight"],
                          "note": "Form divides the Head part's width and depth out, so ENEMY_SCALES Head x/z no longer widen the head: its width follows the height scale. Measured on the skull skin without neck: not smaller than the old block (see numbers)."},
-            "hair": "cap and combed-back locks are seated on the shared skull by rays (Scalp); mane tails, ponytail and braid head waypoints are re-anchored on the new crown, chin and width by head_anchor (no carry()); the old hair part is unchanged",
+            "hair": "cap and combed-back locks are seated on the shared skull by rays (Scalp); mane tails, ponytail and braid head waypoints are re-anchored on the new crown, chin and width by head_anchor (no carry()); the front braids are draped in front of the finished chest skin, fur mantle, straps and pauldrons (braid_shared, drape); the old hair part is unchanged",
             "parts": ["face.enemy_orc_shared", "hair.enemy_orc_topknot_braids_shared", "ears.enemy_orc_shared"],
         },
         "tierPalette": {"tier": preset["tier"], "tiers": {k: v for k, v in TIERS.items()}},
