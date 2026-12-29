@@ -21,6 +21,7 @@ import sys
 from pathlib import Path
 
 from mathutils import Matrix, Vector
+from mathutils.geometry import intersect_ray_tri
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import elfland_geo as G  # noqa: E402
@@ -2261,10 +2262,12 @@ def build_path_curve(rng):
     b.socket("s", "walk-end", (0, -8, 0), yaw=270)
     b.socket("e", "walk-end", (16, 8, 0), yaw=0)
     b.walkpath("path", "flat", [pt(CURVE_R, a) for a in range(0, 91, 3)], 10.0)
-    for k in range(3):
-        a = 15.0 + 30 * k
-        c = pt(CURVE_R * math.cos(math.radians(15)) + 0.2, a)
-        b.proxy("Box", f"path-{k}", [12.0, 2 * 19.0 * math.sin(math.radians(15)), 0.6], [c[0], c[1], -0.3], yaw=-a, walkable=True)
+    half = math.radians(5)                                     # nine tangential boxes that cover the whole slab ring 10..22
+    inner, outer = 10.0 * math.cos(half), 22.0
+    for k in range(9):
+        a = 5.0 + 10 * k
+        c = pt((inner + outer) / 2, a)
+        b.proxy("Box", f"path-{k}", [outer - inner, 2 * outer * math.sin(half), 0.6], [c[0], c[1], -0.3], yaw=-a, walkable=True)
     return b
 
 
@@ -2317,6 +2320,20 @@ def flower(p, at, normal, size, rng, pal):
     obox(p, Vector(at) + n * 0.15, (size * 0.17, size * 0.17, 0.16), Matrix((u, v, n)).transposed(), ("#FFE9A8", "#FFF3C8", "#E0C070"))
 
 
+def seat_on(faces, centre, at, lift):
+    """`at` pulled in along the ray from `centre` so that it sits at most `lift` above the convex surface `faces`."""
+    ray = (at - centre).normalized()
+    far = 0.0
+    for f in faces:
+        for a, b in zip(f[1:], f[2:]):
+            hit = intersect_ray_tri(f[0], a, b, ray, centre, True)
+            if hit is not None:
+                far = max(far, (hit - centre).length)
+    if far and (at - centre).length > far + lift:
+        return centre + ray * (far + lift)
+    return at
+
+
 def blossom_cloud(p, centre, radii, count, size, rng, pal):
     """Leafy core of jittered blocks with flowers spread evenly over its upper surface."""
     c = Vector(centre)
@@ -2327,7 +2344,9 @@ def blossom_cloud(p, centre, radii, count, size, rng, pal):
         flat = math.sqrt(1 - up * up)
         r = rng.uniform(0.8, 0.95)
         lump.append(c + Vector((flat * math.cos(k * 2.39996) * rx * r, flat * math.sin(k * 2.39996) * ry * r, max(up, -0.7) * rz_ * r)))
+    first = len(p.faces)
     hull_part(p, lump, pal[0], rng, noise=0.05)
+    mass = [f for f, _ in p.faces[first:]]
     turn = rng.uniform(0, 6)
     for k in range(count):
         up = 0.98 - 1.3 * (k + 0.5) / count
@@ -2335,6 +2354,7 @@ def blossom_cloud(p, centre, radii, count, size, rng, pal):
         a = turn + k * 2.39996
         d = Vector((flat * math.cos(a), flat * math.sin(a), up))
         at = c + Vector((d.x * rx, d.y * ry, d.z * rz_)) * rng.uniform(0.97, 1.06)
+        at = seat_on(mass, c, at, 0.05)                    # the leaf mass is smaller than the ellipsoid: no floating flowers
         flower(p, at, Vector((d.x / rx, d.y / ry, d.z / rz_ + 0.25 / rz_)), size * rng.uniform(0.85, 1.15), rng, pal)
 
 
@@ -2596,9 +2616,11 @@ add("mound", build_mound, 312, "rock", 2000, "Low grassy mound, 27 studs across 
 
 
 
-# scene modules (2026-12-29), not uploaded
+# scene modules (2026-12-29), uploaded as the scene pack
 def scene(aid, *a, **kw):
-    add(aid, *a, reviewDate="2026-12-29", specNotes="Scene modules of 2026-12-29: not uploaded; owner review pending.", **kw)
+    add(aid, *a, reviewDate="2026-12-29", specNotes="Scene modules of 2026-12-29: uploaded as the scene pack; owner review pending.",
+        studioStatus="uploaded 2026-12-29; loaded and placed in a local Studio test place, vertex colours seen",
+        approval="preview candidate - uploaded and checked in a local test place; owner review pending", **kw)
 
 
 scene("shrine-stone", build_shrine_stone, 401, "prop", 1200, "Wayside shrine stone, 13 studs high: pale pointed slab with a gold outline, a gold three-leaf emblem over a faceted blue gem, two side pillars with teal banners on a low step.",
@@ -2609,17 +2631,18 @@ scene("bridge-wood-arched-32", build_bridge_wood, 402, "structure", 2000, "Arche
       front="-Y in Blender: walk-end sockets at -Y and +Y", with_=["env-elfland-path-straight-16", "env-elfland-lantern-post-wood"])
 scene("fence-rail-8", build_fence_rail, 403, "structure", 200, "Wooden rail fence segment, 8 studs long: two rails between a half post at each end, gold caps; two neighbours make one whole post.",
       ["fence", "rail", "wood"], "flat ground, along paths and banks", "centre of the segment at the ground (x = 0, y = 0, z = 0); runs along X", spacing=0,
+      snap=SNAP_RULES + " Fence segments: fence-end/fence-end facing each other with coinciding positions; the two half posts make one whole post.",
       with_=["env-elfland-lantern-post-wood"])
 scene("lantern-post-wood", build_lantern_post_wood, 404, "prop", 400, "Wooden post on a pale stone foot with a braced arm and a hanging warm lantern, 14 studs high.",
       ["lantern", "light", "post", "wood", "glow", "hanging"], "beside paths, bridge heads and fences", "post axis at the ground (x = 0, y = 0, z = 0); the arm points to +X", spacing=10,
       front="+X in Blender: the arm and the lantern point to +X", with_=["env-elfland-fence-rail-8"])
 PATH_WITH = ["env-elfland-bridge-wood-arched-32", "env-elfland-shrine-stone"]
 scene("path-straight-16", build_path_straight, 405, "structure", 500, "Straight flagstone path, 16 long and 12 wide: irregular pale grey slabs on a dark joint bed.",
-      ["path", "paving", "flagstone", "ground", "walkable"], "on flat ground, sunk so that the surface is flush", "walking surface at z = 0 (bed down to z = -0.6), centre of the piece", spacing=0, slope=10, with_=PATH_WITH)
+      ["path", "paving", "flagstone", "ground", "walkable"], "on flat ground; cut the ground out under the piece or lift it about 0.08 studs (ground coplanar with the surface hides the path)", "walking surface at z = 0 (bed down to z = -0.6), centre of the piece", spacing=0, slope=10, with_=PATH_WITH)
 scene("path-curve-90", build_path_curve, 406, "structure", 800, "Flagstone path bend of 90 degrees, 12 wide, centre line radius 16.",
-      ["path", "paving", "flagstone", "curve", "ground", "walkable"], "on flat ground, sunk so that the surface is flush", "walking surface at z = 0; the entry end is centred at x = 0, y = -8, the exit at x = 16, y = 8", spacing=0, slope=10, with_=PATH_WITH)
+      ["path", "paving", "flagstone", "curve", "ground", "walkable"], "on flat ground; cut the ground out under the piece or lift it about 0.08 studs (ground coplanar with the surface hides the path)", "walking surface at z = 0; the entry end is centred at x = 0, y = -8, the exit at x = 16, y = 8", spacing=0, slope=10, with_=PATH_WITH)
 scene("path-plaza-24", build_path_plaza, 407, "structure", 900, "Square flagstone plaza, 24 x 24, with an ivory diamond and a gold leaf sprig in the middle; path ends on all four sides.",
-      ["path", "plaza", "paving", "flagstone", "gold", "ground", "walkable"], "on flat ground, sunk so that the surface is flush", "walking surface at z = 0, centre of the square", spacing=0, slope=10, with_=PATH_WITH)
+      ["path", "plaza", "paving", "flagstone", "gold", "ground", "walkable"], "on flat ground; cut the ground out under the piece or lift it about 0.08 studs (ground coplanar with the surface hides the path)", "walking surface at z = 0, centre of the square", spacing=0, slope=10, with_=PATH_WITH)
 scene("tree-blossom-a", build_blossom_a, 408, "vegetation", 4000, "Broad pink blossom tree, about 23 studs high: leaning gnarled trunk, four branches and clouds of five-petal flowers.",
       ["tree", "blossom", "pink", "flowers"], "grass, banks and settlements, clear of paths", "trunk foot at the ground (x = 0, y = 0, z = 0)", spacing=20, slope=25, density=[0, 2], with_=["env-elfland-tree-blossom-b"])
 scene("tree-blossom-b", build_blossom_b, 409, "vegetation", 3200, "Smaller lilac-pink blossom tree, about 18 studs high: two twisting stems under a tall flower crown.",

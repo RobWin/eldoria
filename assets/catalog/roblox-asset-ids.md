@@ -533,7 +533,7 @@ Own work (`tools/gen/characters/export_robelior_race_figure.py`, `export_robelio
 
 | File | Figure | Type | Asset id | Moderation | SHA-256 |
 |---|---|---|---|---|---|
-| `robelior_figure_elf-v1-20261228.glb` | Elf man, green ranger | Model | 93100436695017 | Approved | `aad580e1f28741ddc4e48f893b3246be260cb6db5e71d7e9642285c50e064244` |
+| `robelior_figure_elf-v1-20261228.glb` | Elf man, green ranger | Model | 93100436695017 (superseded by 129003685619999) | Approved | `aad580e1f28741ddc4e48f893b3246be260cb6db5e71d7e9642285c50e064244` |
 | `robelior_figure_dwarf-v1-20261228.glb` | Dwarf man, rune leather and steel plate (superseded by v2: closed beard) | Model | 82233702386294 | Approved | `2d3ad4ab882ca9707cad24222af4bb7f066b1cdd6e8cc8b13e4f8ca6f8001f80` |
 | `robelior_figure_orc-v1-20261228.glb` | Orc man, spiked fur harness | Model | 88132176182433 | Approved | `4aebd3dfdf7def34b6f138d4be05b24d57befc5328909acd4c5e3e2bafb32233` |
 | `robelior_bandit_a-v1-20261228.glb` | Bandit a, hooded enforcer | Model | 88602491481972 | Approved | `6a1ce91a5638fe5ed9032970282ab452e6984468337ced59eb86c7ec685e7057` |
@@ -574,6 +574,37 @@ Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation 
 | skeleton_warrior_legendary | 94095695732453 | 3cb6f9e08e8697ed |
 | minotaur_brute_uncommon | 100216422187464 | f9d1c7042fb1dcb5 |
 | cave_troll_common | 72747322969387 | 39becd3e44affd30 |
+
+## Test assets: one-piece torso garment (spike, 2026-12-29)
+
+Own work, not loaded by the game; only for comparing a rigid one-piece torso garment. Source:
+`tools/gen/characters/spike_one_piece_torso.py` (generators of the race figures; file stems carry their
+date 20261228, built 2026-12-29). Creator 12232298137, moderation Approved. Studio: built temporarily in
+edit mode in the Orc realm place (waist turned 55 degrees, bent 30 degrees), nothing saved or published;
+walking, attacks and player avatars not tested.
+
+| Asset | Id | GLB SHA-256 |
+|---|---|---|
+| spike_onepiece_dwarf-20261228 | 87911089267847 | 9b0880ae883ab24debd0a74e03a0063f42d049072940b1dde97c7a9ba63da0cb |
+| spike_onepiece_orc-20261228 | 83638846928674 | 0da50910d089a0ffed10d7046dd45e7b8c09cb9d63e839604917ff874c456a50 |
+| spike_onepiece_elf-20261228 | 70556196268545 | e292598ea77d23b8b3e8036c668edaba00a3c8b3fb0202da4cfa76d58e68ae16 |
+
+## Test assets: flexible elf cloak (spike, 2026-12-29)
+
+Own work, loaded as the elf cloak by `RobeliorRaceFigureManifest.luau`. Skinned one-mesh cloak (10 bones) from `tools/gen/characters/spike_flex_cloak.py`, since then
+`tools/gen/characters/export_robelior_cloak.py`. Its export `robelior_cloak_elf-v1-20261229.glb` is byte for byte the file of
+132502298747002 (same SHA-256), so that asset can be used as it is. The figure for it, `robelior_figure_elf-v2-20261229.glb`
+(without the rigid cape, SHA-256 `2020060faf4706e10ee52e4ce1b7d634b50e39e13da111787b37313190669cce`), is uploaded as **129003685619999** (2026-12-29, moderation Approved) and named in the figure manifest.
+Creator 12232298137, moderation Approved. Open Cloud kept bones and skin weights (GLB and FBX). Resizing the
+imported MeshPart does not move its bones, so export 1 unit = 1 stud. Tested in a Play session of the hub place
+(cloak attached at runtime, client-side spring drive, one client; walk, jump, dodge, wind), nothing saved.
+
+| Asset | Id | Note | SHA-256 |
+|---|---|---|---|
+| spike_flexcloak_elf glb | 98828734367975 | superseded (metre scale) | bb4ab4d685e9dbd40ee507d609f00291a423e7be1435c6b2288395be0de7bbb1 |
+| spike_flexcloak_elf fbx | 98993388416342 | superseded (cm scale) | 35b2d6e2be687a9ce9dda3b17087365235c0e7a7f86e7b1c2be9e621c8614c18 |
+| spike_flexcloak_elf_studs glb | 124875844856472 | superseded (still metre scale) | ede6b5432c4b93de9971b459dac278f522780a3f84ac9b3e030554eab9fb95ba |
+| spike_flexcloak_elf_v3 glb | 132502298747002 | stud scale, tested | 616ecd0eb147f8aeee70321526efd340a973a00598f6210c35c08f349183a254 |
 
 ## Enemy models v3 (2026-12-29)
 

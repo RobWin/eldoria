@@ -1,12 +1,13 @@
 """One ready-made full-colour Robelior figure for the elf, dwarf or orc man as one GLB + JSON (Roblox Studio tests, character selection).
 
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \\
-    --python tools/gen/characters/export_robelior_race_figure.py -- --race elf|dwarf|orc --out DIR [--preview DIR] [--version vN] [--res N] [--samples N]
+    --python tools/gen/characters/export_robelior_race_figure.py -- --race elf|dwarf|orc --out DIR [--preview DIR] [--version vN] [--date YYYYMMDD] [--without-cape] [--res N] [--samples N]
   ... export_robelior_race_figure.py -- --check SHEET.png FILE.glb [FILE.glb ...]
 
 Same conventions as export_robelior_figure.py, whose merge, checks and render are reused read-only: one mesh per R15 part named after it (a part over
 the triangle budget continues as <Part>__2, ...), COLOR_0 = sRGB numbers of stored colour x tint, MeshPart.Color stays white, front +Z.
 The look is the default look of the race draft (robelior_elf / robelior_dwarf / robelior_orc), one face, hair and beard each.
+--without-cape leaves out every mesh of slot "cape" (UpperTorso and LowerTorso): the cape is then the skinned mesh of export_robelior_cloak.py.
 One race per Blender process: importing or building a draft changes shared module globals (tints, occlusion, hair palettes).
 --check imports finished GLBs again, compares them with their JSON and renders all of them, at one scale, into one picture.
 Output files are created exclusively (an existing file aborts the run). export_robelior_bandit_figure.py uses finish() and bake_colours() too.
@@ -78,6 +79,12 @@ def pick(meshes, look, worn):
     have = {m["key"][1] for m in out.values()}
     missing = (set(look.values()) | set(worn)) - have
     assert not missing, ("options not built", sorted(missing))
+    return out
+
+
+def without_cape(meshes):
+    out = {n: m for n, m in meshes.items() if m["key"][0] != "cape"}
+    assert len(out) < len(meshes), "this figure has no cape"
     return out
 
 
@@ -228,6 +235,8 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--preview", help="default: assets/previews/characters-robelior-<race>-<version> (ignored by git)")
     ap.add_argument("--version", default="v1")
+    ap.add_argument("--date", default=DATE, help="date in the file stem")
+    ap.add_argument("--without-cape", action="store_true")
     ap.add_argument("--check", nargs="+", metavar=("SHEET.png", "FILE.glb"))
     ap.add_argument("--res", type=int, default=800)
     ap.add_argument("--samples", type=int, default=40)
@@ -242,7 +251,10 @@ def main():
     ref = lambda slot, option: (T.rgb(q["hairs"][option][2]),) * 2  # noqa: E731  (every style keeps its own colour)
     meshes = bake_colours(pick(q["meshes"], q["look"], q["worn"]), q["skin"], ref)
     contents = "base body; " + ", ".join(f"{k} {v}" for k, v in q["look"].items()) + "; worn: " + ", ".join(sorted(q["worn"]))
-    finish(f"robelior_figure_{a.race}-{a.version}-{DATE}", f"{a.race}_m", q["label"], contents, q["rig"], meshes, q["colours"], a.out,
+    if a.without_cape:
+        meshes = without_cape(meshes)
+        contents += "; without the cape (separate skinned mesh, export_robelior_cloak.py)"
+    finish(f"robelior_figure_{a.race}-{a.version}-{a.date}", f"{a.race}_m", q["label"], contents, q["rig"], meshes, q["colours"], a.out,
            a.preview or PREVIEWS / f"characters-robelior-{a.race}-{a.version}", a.res, a.samples, q.get("extra"))
 
 

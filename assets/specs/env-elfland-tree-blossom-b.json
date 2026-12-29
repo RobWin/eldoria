@@ -8,9 +8,9 @@
   "maxTrianglesPerMesh": 3200,
   "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
   "dimensions": [
-    15.709,
-    10.777,
-    18.895
+    14.739,
+    10.111,
+    18.202
   ],
   "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
   "scale": {
@@ -29,20 +29,20 @@
         "Elf | flat colour"
       ],
       "extentStuds": [
-        15.709,
-        10.777,
-        18.895
+        14.739,
+        10.111,
+        18.202
       ],
       "boundsStuds": {
         "min": [
-          -7.772,
-          -5.46,
+          -6.991,
+          -5.187,
           -0.395
         ],
         "max": [
-          7.937,
-          5.317,
-          18.5
+          7.748,
+          4.924,
+          17.808
         ]
       }
     }
@@ -83,7 +83,7 @@
     "alpha": "none",
     "provenance": "procedural: tools/gen/elfland_kit.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
     "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
-    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+    "studioStatus": "uploaded 2026-12-29; loaded and placed in a local Studio test place, vertex colours seen"
   },
   "snapRules": "Sockets carry name, type, position (studs, module space) and yawDeg (direction of the neighbour for horizontal sockets, 0 = +X, CCW). Two modules join when their socket types are mates (trunk-top/trunk-bottom, trunk-deck/trunk-mount, ring-end/ring-start, walk-end/walk-end facing each other, rail-mount-8/-16 with the same type, support-tip/deck-support, crown-mount/crown-base) and the world positions coincide. Vertical stacking is on an 8 stud grid. A module is placed with translate(position) x Rz(yaw).",
   "source": "assets/source/env-elfland-tree-blossom-b.blend",
@@ -91,6 +91,6 @@
   "provenance": "procedural (generated from code; no third-party meshes or textures)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
   "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
-  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
-  "notes": "Scene modules of 2026-12-29: not uploaded; owner review pending."
+  "approval": "preview candidate - uploaded and checked in a local test place; owner review pending",
+  "notes": "Scene modules of 2026-12-29: uploaded as the scene pack; owner review pending."
 }
