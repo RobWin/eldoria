@@ -203,6 +203,16 @@ def surface_errors(key, m):
     return e
 
 
+def base_z(p, surfaces):
+    """Height of the raised surface a point stands above (0 on the ground): a barrier is measured LOW above it, not LOW above the ground."""
+    best = 0.0
+    for f in surfaces:
+        z = surface_z(f, p[0], p[1])
+        if z is not None and p[2] - z >= BODY[0]:
+            best = max(best, z)
+    return best
+
+
 def measure(tris, boxes, clear=(), soft=(), barrier=False, surfaces=()):
     """dict(out=[(distance, point)], air=[(distance, point, box name)], clear={volume number: [(distance, point)]}), sorted, worst first. Points in a free volume are in `clear` only."""
     solids = [b for b in boxes if not b.hazard]
@@ -212,7 +222,7 @@ def measure(tris, boxes, clear=(), soft=(), barrier=False, surfaces=()):
     for p in pts:
         if p[3] or not at_body(p, tops) or any(in_volume(p, v) for _why, v in soft):
             continue
-        q = (p[0], p[1], min(p[2], LOW)) if barrier else p
+        q = (p[0], p[1], min(p[2], LOW + base_z(p, tops))) if barrier else p
         d = min((box_dist(q, f) for f in frames), default=99.0)
         n = next((i for i, v in enumerate(clear, 1) if in_volume(p, v)), None)
         (out if n is None else free.setdefault(n, [])).append((d, p[:3]))

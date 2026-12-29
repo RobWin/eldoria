@@ -1,0 +1,28 @@
+{
+  "id": "env-toyorc-hall-in-post-beam",
+  "summary": "Free-standing red-brown timber post on a stone foot with iron bands, four knee braces carrying beam stubs under the roof and a hanging iron lantern.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "beam",
+    "hall",
+    "interior",
+    "lantern",
+    "orc",
+    "outer-zone",
+    "post",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat paving",
+    "maxSlopeDeg": 2,
+    "goesWith": [
+      "env-toyorc-hall-in-panel-stone",
+      "env-toyorc-hall-in-table-feast"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-hall-in-post-beam.json. Kit rules, composition and review record: docs/TOY-ORC-HALL.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Interior of the great hall, part of the outer orc zone set; replaces no old model."
+}

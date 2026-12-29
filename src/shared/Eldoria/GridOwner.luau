@@ -37,6 +37,8 @@ export type Ctx = {
 	-- Optional size for fromCounts; defaults to DEFAULT_WIDTH x DEFAULT_HEIGHT.
 	width: number?,
 	height: number?,
+	-- Optional removal comparator, worse(a, b) on grid entries (see GridInventory.removeQuantity).
+	worse: ((a: any, b: any) -> boolean)?,
 }
 export type State = { grid: any, ctx: Ctx }
 export type Ledger = { [string]: number }
@@ -59,7 +61,7 @@ local function checkCtx(ctx: Ctx)
 end
 
 local function gridCtx(ctx: Ctx): any
-	return { defs = ctx.defs, newId = ctx.newId, width = ctx.width, height = ctx.height }
+	return { defs = ctx.defs, newId = ctx.newId, width = ctx.width, height = ctx.height, worse = ctx.worse }
 end
 
 local function wrap(grid: any, ctx: Ctx): State
@@ -278,7 +280,7 @@ function GridOwner.addUpTo(state: State, itemId: string, amount: number): (State
 end
 
 -- All or nothing removal through GridInventory.removeQuantity (smallest stack first, ties the
--- highest instanceId). Returns (newState, removed, code); fewer than `amount` held means the
+-- highest instanceId; an optional ctx.worse comparator ranks first). Returns (newState, removed, code); fewer than `amount` held means the
 -- ORIGINAL state, removed 0 and code "insufficient".
 function GridOwner.remove(state: State, itemId: string, amount: number): (State, number, string?)
 	if type(itemId) ~= "string" or not isInt(amount) or amount < 1 then
@@ -290,7 +292,8 @@ function GridOwner.remove(state: State, itemId: string, amount: number): (State,
 	if (GridOwner.totals(state)[itemId] or 0) < amount then
 		return state, 0, "insufficient"
 	end
-	local newGrid, removed, code = state.ctx.gridInventory.removeQuantity(state.grid, itemId, amount)
+	local newGrid, removed, code =
+		state.ctx.gridInventory.removeQuantity(state.grid, itemId, amount, state.ctx.worse)
 	if removed ~= amount then
 		return state, 0, code or "insufficient"
 	end

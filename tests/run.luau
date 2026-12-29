@@ -3317,6 +3317,7 @@ local itemLedgerSubject = {
 	getItem = catalog.Get,
 	items = catalog.Items,
 	core = transactionCore,
+	LS = profileEnvelopeSubject.LS,
 	envelope = profileEnvelopeSubject.PE,
 	encode = profileEnvelopeSubject.encode,
 	read = fs.readFile,
@@ -3392,6 +3393,15 @@ local journalProfilePortSubject = {
 }
 for _, case in ipairs(require("./shared/JournalProfilePortCases")) do
 	table.insert(suites, { case = case, subject = journalProfilePortSubject })
+end
+
+-- #12: the mandatory pre-save guard of the store module (ADR 0019 patch 4), with the real envelope.
+local profileStoreSaveGuardSubject = {
+	loadStore = journalProfilePortSubject.loadStore,
+	envelope = profileEnvelopeSubject,
+}
+for _, case in ipairs(require("./shared/ProfileStoreSaveGuardCases")) do
+	table.insert(suites, { case = case, subject = profileStoreSaveGuardSubject })
 end
 
 -- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
@@ -3737,7 +3747,12 @@ for _, case in ipairs(require("./shared/WeaponInstancesCases")) do
 			instances = weaponInstances,
 			rules = itemRules,
 			defs = weaponDefs,
+			shields = shieldDefs,
+			ledger = itemLedgerSubject,
 			items = catalog,
+			gate = inventoryGate,
+			owner = gridOwner,
+			grid = gridInventoryForOwner,
 			newCombat = newCombat,
 			Vector3 = roblox.Vector3,
 			read = fs.readFile,

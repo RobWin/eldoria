@@ -1,0 +1,28 @@
+{
+  "id": "env-toyorc-goods-barrels",
+  "summary": "Three iron-hooped stave barrels and a sack, tightly grouped.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "barrel",
+    "goods",
+    "market",
+    "orc",
+    "outer-zone",
+    "storage",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground, beside stalls and walls",
+    "maxSlopeDeg": 6,
+    "goesWith": [
+      "env-toyorc-stall-awning-red",
+      "env-toyorc-smithy-wagon",
+      "env-toyorc-forge-stall"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-goods-barrels.json. Kit rules, composition and review record: docs/TOY-ORC-MARKET.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone market square; replaces no old model."
+}
