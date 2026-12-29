@@ -45,35 +45,35 @@
       {
         "name": "LeafL",
         "hinge": [
-          -2.2,
+          -1.7,
           -1.1,
-          0.4
+          0.55
         ],
         "axis": "z",
-        "sign": 1,
+        "sign": -1,
         "openAngle": 100,
         "mesh": "LeafL",
         "hingeStuds": [
-          -2.2,
+          -1.7,
           -1.1,
-          0.4
+          0.55
         ]
       },
       {
         "name": "LeafR",
         "hinge": [
-          2.2,
+          1.7,
           -1.1,
-          0.4
+          0.55
         ],
         "axis": "z",
-        "sign": -1,
+        "sign": 1,
         "openAngle": 100,
         "mesh": "LeafR",
         "hingeStuds": [
-          2.2,
+          1.7,
           -1.1,
-          0.4
+          0.55
         ]
       }
     ],
@@ -110,11 +110,11 @@
         "Toy | flat colour"
       ],
       "extentStuds": [
-        2.17,
+        1.67,
         0.64,
-        6.0
+        5.8
       ],
-      "note": "origin and child empty Hinge at [-2.2, -1.1, 0.4]; closed position"
+      "note": "origin and child empty Hinge at [-1.7, -1.1, 0.55]; closed position"
     },
     {
       "name": "LeafR",
@@ -124,11 +124,11 @@
         "Toy | flat colour"
       ],
       "extentStuds": [
-        2.17,
+        1.67,
         0.64,
-        6.0
+        5.8
       ],
-      "note": "origin and child empty Hinge at [2.2, -1.1, 0.4]; closed position"
+      "note": "origin and child empty Hinge at [1.7, -1.1, 0.55]; closed position"
     }
   ],
   "collision": {

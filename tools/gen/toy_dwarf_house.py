@@ -106,11 +106,15 @@ def world_faces(k, pl, which=("body", "neon")):
 
 
 def bvh(faces):
-    vs, fs = [], []
-    for pts in faces:
-        fs.append(tuple(range(len(vs), len(vs) + len(pts))))
+    """Tree over the fan-triangulated faces and the face index of every triangle."""
+    vs, fs, owner = [], [], []
+    for n, pts in enumerate(faces):
+        base = len(vs)
         vs += pts
-    return BVHTree.FromPolygons(vs, fs)
+        for i in range(1, len(pts) - 1):
+            fs.append((base, base + i, base + i + 1))
+            owner.append(n)
+    return BVHTree.FromPolygons(vs, fs), owner
 
 
 def tri_samples(faces, step, zlo, zhi):
@@ -156,25 +160,30 @@ def house_checks(h, kits, tol=0.8):
     msg = []
     solids = [s for s in h.solids() if not s.removable]
     hulls = [Hull(s) for s in solids]
-    static, leaves = [], []
-    for pl in h.pl:
+    static, leaves, tags = [], [], []
+    for ip, pl in enumerate(h.pl):
         k = kits[pl.mod]
         f, M = world_faces(k, pl)
         if pl.mod == "door-leaf":
             leaves.append((pl, k))
             continue
-        for name, (m, hinge) in k.leaves.items():                      # lids, doors and drawers closed
-            f += [[M @ v for v in pts] for pts, _ in m.faces]
         static += [(pl.mod, p) for p in f]
+        tags += [(ip, None)] * len(f)
+        for name, (m, hinge) in k.leaves.items():                      # lids, doors and drawers closed
+            lf = [[M @ v for v in pts] for pts, _ in m.faces]
+            static += [(pl.mod, p) for p in lf]
+            tags += [(ip, name)] * len(lf)
     sfaces = [p for _, p in static]
-    tree = bvh(sfaces)
-    # a) solid mesh that an avatar can touch must be within tol of a collider, per storey up to the wall tops
+    tree, tri_face = bvh(sfaces)
+    # a) solid mesh that an avatar can touch must be within tol of a collider, over the full height of both storeys (roof and chimney excluded)
     worst = {}
     for mod in sorted({m for m, _ in static}):
-        if mod in ("roof-slope", "chimney") or mod in LAY.FURNI and False:
+        if mod in ("roof-slope", "chimney"):
             continue
         reach = [p for m, p in static if m == mod]
-        for q in (v for lo_, hi_ in ((0.7, 8.6), (14.7, 22.6)) for v in tri_samples(reach, 1.2, lo_, hi_) if lo_ <= v.z <= hi_):
+        for q in (v for lo_, hi_ in ((0.7, LAY.STOREY), (LAY.STOREY + 0.7, 2 * LAY.STOREY)) for v in tri_samples(reach, 1.2, lo_, hi_) if lo_ <= v.z <= hi_):
+            if mod == "porch" and q.z >= LAY.ORC_H + 1.0 and any(abs(q.x - pp.x) < 7.0 and -7.5 < q.y - pp.y < -3.4 for pp in h.pl if pp.mod == "porch"):
+                continue                                                   # the porch banners and lanterns hang under the pent roof from z 9.0 up, above the tallest avatar (8.0): no collider by design
             d = min((hl.dist(q) for hl in hulls if hl.s.zspan()[0] - tol < q.z < hl.s.zspan()[1] + tol), default=9.9)
             if d > tol and d > worst.get(mod, (0,))[0]:
                 worst[mod] = (d, tuple(round(v, 1) for v in q))
@@ -199,7 +208,6 @@ def house_checks(h, kits, tol=0.8):
                 continue
             if s.box is False and any(n.dot(q) - d > 0.05 for n, d in hl.planes):
                 continue
-            ex = [q + Vector((0.4 if i == ax else 0, 0.4 if i != ax and False else 0, 0)) for i in range(1)]
             near = tree.find_nearest(q)
             dd = near[3] if near and near[3] is not None else 99.0
             by_face.setdefault((ax, round(q[ax], 2)), []).append(dd)
@@ -208,11 +216,10 @@ def house_checks(h, kits, tol=0.8):
     # c) every doorway free of mesh
     for pl in h.pl:
         if pl.mod in ("wall-door", "partition-door"):
-            ex, ey = LAY._rot(0, 0, pl.yaw)
             half = LAY.DOOR_W / 2 - 0.04
             for q in tri_samples(sfaces, 0.5, pl.z + LAY.FLOOR + 0.12, pl.z + LAY.FLOOR + LAY.DOOR_H - 0.4):
                 lx, ly = LAY._rot(q.x - pl.x, q.y - pl.y, -pl.yaw)
-                if abs(lx) < half and abs(ly) < 1.2 and pl.z + LAY.FLOOR + 0.12 < q.z < pl.z + LAY.FLOOR + LAY.DOOR_H - 0.4:
+                if abs(lx) < half and abs(ly) < LAY.DOOR_DEPTH and pl.z + LAY.FLOOR + 0.12 < q.z < pl.z + LAY.FLOOR + LAY.DOOR_H - 0.4:
                     msg.append(f"{h.key}: doorway {pl.mod} at ({pl.x:g}, {pl.y:g}) has mesh at {tuple(round(v, 2) for v in q)}")
                     break
     # d) leaf sweep against all static mesh
@@ -232,6 +239,53 @@ def house_checks(h, kits, tol=0.8):
             if hit:
                 msg.append(f"{h.key}: {pl.tag} at ({pl.x:g}, {pl.y:g}) cuts mesh at {ang} degrees ({len(hit)} pairs)")
                 break
+    # e) every Leaf* of every piece (lids, cupboard doors, drawers): opening moves it up or to the front, and its whole sweep is free of everything
+    #    except the faces of its own body that it already intersects when closed (cupboard leaves and the chest lock sit inside their body)
+    for ip, pl in enumerate(h.pl):
+        mod = LAY.MODS[pl.mod]
+        if pl.mod == "door-leaf" or not mod.leaves:
+            continue
+        k = kits[pl.mod]
+        _, M = world_faces(k, pl)
+        for lm in mod.leaves:
+            mesh, hinge = k.leaves[lm["name"]]
+            hv = Vector(hinge)
+            if (hv - Vector(lm["hinge"])).length > 1e-6:
+                msg.append(f"{h.key}: {pl.mod} {lm['name']} hinge {tuple(hinge)} differs from the layout {tuple(lm['hinge'])}")
+                continue
+            local = [[Vector(v) for v in pts] for pts, _ in mesh.faces]
+            vs, fs = [], []
+            for pts in local:
+                fs.append(tuple(range(len(vs), len(vs) + len(pts))))
+                vs += pts
+
+            def pose(t, lm=lm, hv=hv):
+                if lm.get("slide"):
+                    return Matrix.Translation(Vector({"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}[lm["axis"]]) * (lm["sign"] * lm["slide"] * t))
+                return Matrix.Translation(hv) @ Matrix.Rotation(math.radians(lm["sign"] * lm["openAngle"] * t), 4, lm["axis"].upper()) @ Matrix.Translation(-hv)
+            cen = sum((v for v in vs), Vector()) / len(vs)
+            half = [max((max(v[i] for v in vs) - min(v[i] for v in vs)) / 2, 0.25) for i in range(3)]
+            shrink = [max(0.0, 1.0 - 0.05 / hf) for hf in half]            # the swept copy is 0.05 stud smaller per side: hinge edges and coplanar contact are not collisions
+            svs = [cen + Vector(((v[i] - cen[i]) * shrink[i] for i in range(3))) for v in vs]
+            c1 = pose(1.0) @ cen
+            if not (c1.z - cen.z > 0.5 or cen.y - c1.y > 0.5):
+                msg.append(f"{h.key}: {pl.mod} {lm['name']} at ({pl.x:g}, {pl.y:g}) opens the wrong way: centroid moves {tuple(round(x, 2) for x in (c1 - cen))} (needs up or to the front, -Y)")
+                continue
+            own = {i for i, t in enumerate(tags) if t[0] == ip and t[1] is None}
+            own_closed = set()
+            for step in range(0, 21):
+                t = step / 20
+                T = M @ pose(t)
+                lt = BVHTree.FromPolygons([T @ v for v in svs], fs)
+                hit = {tri_face[a] for a, b in tree.overlap(lt) if tags[tri_face[a]] != (ip, lm["name"])}
+                if step == 0:
+                    own_closed = hit & own
+                bad_hits = hit - own_closed
+                if bad_hits:
+                    who = sorted({(static[b][0], b) for b in bad_hits})[0]
+                    cf = sum(sfaces[who[1]], Vector()) / len(sfaces[who[1]])
+                    msg.append(f"{h.key}: {pl.mod} {lm['name']} at ({pl.x:g}, {pl.y:g}) cuts {who[0]} mesh near ({cf.x:.1f}, {cf.y:.1f}, {cf.z:.1f}) at {round(t * 100)} percent of its opening ({len(bad_hits)} faces)")
+                    break
     return msg
 
 
@@ -290,7 +344,7 @@ def sidecar_for(mod, k):
     place = {"ground": mod.place.get("ground", "flat floor"), "maxSlopeDeg": mod.place.get("maxSlopeDeg", 2), "clearanceStuds": 0,
              "goesWith": [LAY.PREFIX + w for w in (mod.with_ or ["wall-stone", "floor", "roof-slope"] if mod.cat == "structure" else mod.with_ or ["wall-stone", "floor"])]}
     return {"id": mod.id, "summary": mod.summary + ".", "category": mod.cat, "realms": ["dwarf"], "tags": ["toy", "dwarf", *mod.tags], "ids": [], "placement": place,
-            "notes": f"Own work (procedural, {LAY.GEN}; sizes, colliders and house plans in tools/gen/toy_dwarf_house_layout.py, rules in docs/TOY-DWARF-HOUSE-KIT.md). Renders reviewed by the implementing agent only; owner review pending. "
+            "notes": f"Own work (procedural, {LAY.GEN}; sizes, colliders and house plans in tools/gen/toy_dwarf_house_layout.py, rules in docs/TOY-DWARF-HOUSE-KIT.md). Renders reviewed by the implementing agent (an AI coding agent, not the owner) on 2026-12-28; owner review pending. "
                      "Not uploaded, not imported, not placed, not walk-tested in Studio."}
 
 

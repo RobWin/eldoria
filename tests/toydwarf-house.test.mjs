@@ -39,7 +39,7 @@ test('the check reports every broken variant (negative test)', () => {
   const r = runLayout('--selftest');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const n = [...r.stdout.matchAll(/negative check \(([^)]+)\): (\d+) errors/g)];
-  assert.ok(n.length >= 15, `${n.length} negative checks`);
+  assert.equal(n.length, 26, `${n.length} negative checks`);
   for (const [, label, errors] of n) assert.ok(Number(errors) > 0, label);
   assert.match(r.stdout, /selftest OK/);
 });
@@ -74,6 +74,15 @@ test('openable pieces follow docs/OPENABLES.md: Leaf* meshes with a hinge', () =
     const leaves = s.modules.filter(m => m.role === 'leaf').map(m => m.name);
     assert.deepEqual(leaves, names, k);
     assert.deepEqual((s.fit.leaves || []).map(l => l.name).sort(), [...names].sort(), `${k}: fit.leaves`);
+  }
+  // front = -Y: lids lift their front (sign -1 about x), cupboard doors swing to the front, drawers slide to the front (-Y)
+  const sign = (k, n) => spec(`env-toydwarf-house-${k}`).fit.leaves.find(l => l.name === n).sign;
+  for (const k of ['chest', 'crate', 'barrel-rack']) assert.equal(sign(k, 'LeafLid'), -1, k);
+  assert.equal(sign('cupboard', 'LeafL'), -1);
+  assert.equal(sign('cupboard', 'LeafR'), 1);
+  for (const n of ['LeafA', 'LeafB', 'LeafC']) {
+    assert.equal(sign('drawers', n), -1, n);
+    assert.equal(spec('env-toydwarf-house-drawers').fit.leaves.find(l => l.name === n).slide, 1.6, n);
   }
   for (const k of ['bookshelf', 'weapon-rack', 'forged-shelf', 'bed', 'table']) assert.ok(!spec(`env-toydwarf-house-${k}`).modules.some(m => m.role === 'leaf'), k);
 });

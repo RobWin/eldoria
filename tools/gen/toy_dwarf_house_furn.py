@@ -53,7 +53,6 @@ def build_bed(rng):
     cb(p, -2.6, 2.6, -4.7, 4.7, 1.2, 2.0, WOOD[2], 0.08)                                  # frame
     cb(p, -2.35, 2.35, -4.5, 4.5, 2.0, 2.8, LINEN, 0.3)                                   # mattress
     cb(p, -2.45, 2.45, -4.6, 1.4, 2.7, 3.15, NAVY, 0.18)                                  # blanket
-    L.stroke(p, (-2.2, -4.58), (2.2, -4.58), 0, 0, GOLD) if False else None
     raw(p, -2.5, 2.5, -4.65, -4.3, 2.0, 3.05, GOLD)
     raw(p, -2.5, 2.5, 0.9, 1.3, 2.75, 3.2, GOLD)
     cb(p, -1.9, 1.9, 2.6, 4.0, 2.8, 3.6, LINEN, 0.35)                                     # pillow
@@ -113,14 +112,13 @@ def build_barrel_rack(rng):
         cb(p, sx * 3.2 - 0.3, sx * 3.2 + 0.3, -1.6, 1.6, 0, 5.4, DWOOD, 0.06)
         cb(p, sx * 3.2 - 0.4, sx * 3.2 + 0.4, -1.7, 1.7, 5.2, 5.6, GOLD, 0.06)
     cb(p, -3.4, 3.4, -1.6, 1.6, 0, 0.35, DWOOD, 0.06)
-    for x in (-2.1, 2.1):
-        barrel(p, x, -0.4, 0.3, 1.4, 2.25, rng, lid=(x > 0))
-        cb(p, x - 0.15, x + 0.15, -1.7, 1.7, 0, 0.2, IRON, 0.03) if False else None
-    barrel(p, 0, -0.4, 2.65, 1.25, 2.55, rng)
-    raw(p, -3.0, 3.0, -1.7, -1.5, 2.45, 2.75, DWOOD)
-    m = k.leaf("LeafLid", (-2.1, -0.4, 2.55))
-    ring_h(m, -2.1, -0.4, 2.55, 2.75, 1.3, 1.25, 10, WOOD[0], caps=True, yaw=0.15)
-    raw(m, -2.4, -1.8, -0.55, -0.25, 2.75, 2.95, IRON)
+    for x in (-1.5, 1.5):
+        barrel(p, x, -0.4, 0.3, 1.2, 2.25, rng, lid=(x > 0))
+    barrel(p, 1.5, -0.4, 2.65, 1.0, 2.3, rng)                                             # upper barrel stands over the closed one, clear of the lid's swing
+    raw(p, -3.0, 3.0, -1.7, -1.58, 2.45, 2.75, DWOOD)
+    m = k.leaf("LeafLid", (-1.5, 0.72, 2.55))                                             # hinged at the back rim of the open barrel
+    ring_h(m, -1.5, -0.4, 2.55, 2.75, 1.12, 1.08, 10, WOOD[0], caps=True, yaw=0.15)
+    raw(m, -1.8, -1.2, -0.55, -0.25, 2.75, 2.95, IRON)
     return k
 
 
@@ -146,7 +144,6 @@ def build_forged_shelf(rng):
     cb(p, -2.8, -1.8, -0.3, 0.3, 5.5, 6.2, IRON, 0.08)
     for x in (0.3, 1.2, 2.2):
         raw(p, x - 0.2, x + 0.2, -0.3, 0.3, 5.5, 5.5 + rng.uniform(0.8, 1.5), G.BOOKS[rng.randrange(6)])
-    cb(p, 1.0, 2.6, -0.4, 0.4, 7.7, 8.5, IRON, 0.08) if False else None
     return k
 
 
@@ -162,11 +159,8 @@ def build_bookshelf(rng):
         book_row(p, -2.7, 2.7, 0.0, z, 1.8, rng)
     book_row(p, -2.7, 0.5, 0.0, 7.2, 0.9, rng)
     for x in (1.4, 2.0):                                                                  # scrolls
-        ring_h(p, x, 0, 7.2, 7.2 + 0.7, 0.28, 0.28, 6, LINEN) if False else raw(p, x - 0.25, x + 0.25, -0.4, 0.4, 7.2, 7.9, LINEN)
+        raw(p, x - 0.25, x + 0.25, -0.4, 0.4, 7.2, 7.9, LINEN)
     cb(p, -3.4, 3.4, -1.0, 1.0, 8.0, 8.4, WOOD[0], 0.1)
-    cb(p, -3.1, 3.1, -1.05, 0.9, 7.55, 8.0, GOLD, 0.06) if False else None
-    for i in range(3):
-        L.rune(p, (i - 1) * 1.3, 8.05, 0.28, -1.0, i, GOLD) if False else None
     L.diamond(p, 0, 8.2, 0.16, -1.0)
     return k
 
@@ -189,7 +183,6 @@ def build_weapon_rack(rng):
         else:
             tn.obox(p, (x, -0.55, 4.9), (0.6, 0.35, 0.45), Matrix.Identity(3), IRON, tint=1.1)
             tn.obox(p, (x, -0.55, 4.9), (0.65, 0.2, 0.15), Matrix.Identity(3), GOLD)
-    ring_h(p, 0.2, -0.75, 2.4, 2.4, 1, 1, 3, IRON) if False else None
     sh = [Vector((0.2 + math.cos(a) * 1.15, -0.8, 3.9 + math.sin(a) * 1.15)) for a in [i * math.pi / 4 for i in range(8)]]
     L.plate(p, [(v.x, v.z) for v in sh], -0.6, -0.95, NAVY, 0.1)
     L.plate(p, [(0.2 + math.cos(a) * 0.5, 3.9 + math.sin(a) * 0.5) for a in [i * math.pi / 4 for i in range(8)]], -0.9, -1.1, GOLD, 0.06)
@@ -211,8 +204,6 @@ def build_table(rng):
             cb(p, x - 0.7, x + 0.7, y - 0.7, y + 0.7, 2.4, 3.0, GOLD, 0.1)
             cb(p, x - 0.75, x + 0.75, y - 0.75, y + 0.75, 0, 0.35, DWOOD, 0.08)
     cb(p, -3.2, 3.2, -0.2, 0.2, 0.9, 1.4, DWOOD, 0.06)
-    for i in range(3):
-        L.diamond(p, (i - 1) * 2.4, 3.4, 0.28, -2.15) if False else None
     for i in range(4):
         L.rune(p, (i - 1.5) * 1.5, 3.1, 0.55, -2.12, i, GOLD)
     return k
@@ -255,7 +246,6 @@ def build_fireplace(rng):
             cb(p, sx * 3.05 - 0.75 + (0 if sx > 0 else 0), sx * 3.05 + 0.75, -1.5, 1.2, a, b, STONES[(i + sx) % 5], 0.14)
     raw(p, -2.3, 2.3, 1.0, 1.6, 0.7, 6.9, SOOT)
     cb(p, -3.8, 3.8, -1.5, 1.2, 6.9, 7.6, STONES[2], 0.15)
-    G.prism(p, [(-2.3, 6.9), (-1.9, 7.4), (1.9, 7.4), (2.3, 6.9)], -2.4, 2.4, STONES[3]) if False else None
     cb(p, -4.0, 4.0, -1.75, 1.4, 7.6, 8.1, GOLD, 0.1)
     cb(p, -2.4, 2.4, -1.2, 1.4, 8.1, 9.6, STONES[3], 0.12)
     for z in (8.6,):
@@ -283,7 +273,6 @@ def build_forge(rng):
     cb(p, -3.2, 3.2, -2.5, 1.0, 3.6, 4.0, IRON, 0.08)
     for x in (-2.0, -0.7, 0.7, 2.0):
         n.solid(tn.ring(x, -0.8, 4.0, 0.7, 0.7, 5, x), Vector((x, -0.8, 4.0 + 0.7)), (EMBER, FLAME, AMBER), apex=True, caps=False)
-    G.prism(p, [(-2.5, 4.0), (1.2, 4.0), (1.2, 12.8), (0.0, 12.8), (-1.6, 6.5)], -3.1, 3.1, IRON) if False else None
     hood = [Vector((x, y, z)) for z, (hx, y0, y1) in ((4.1, (3.2, -2.5, 1.2)), (7.0, (2.6, -1.6, 1.2)))
             for x, y in ((-hx, y0), (hx, y0), (hx, y1), (-hx, y1))]
     p.solid(hood[:4], hood[4:], IRON, tint=1.0)
@@ -292,14 +281,9 @@ def build_forge(rng):
     cb(p, -2.0, 2.0, 1.1, 2.55, 12.0, 12.8, STONES[2], 0.12)
     for sx in (-1, 1):
         cb(p, sx * 3.0 - 0.2, sx * 3.0 + 0.2, -2.55, -2.35, 4.1, 4.7, GOLD, 0.03)
-    cb(p, 3.2, 4.2, -1.2, 1.0, 0.0, 1.2, WOOD[0], 0.1) if False else None
     tn.obox(p, (-3.5, -0.5, 1.4), (0.3, 1.4, 0.8), Matrix.Identity(3), LEATHER)               # bellows
     L.beam(p, (-3.5, -0.5, 1.5), (-3.3, -1.5, 1.6), 0.3, 0.3, WOOD[1])
     cb(p, 3.2, 3.6, -2.0, 0.0, 0.0, 1.8, WOOD[2], 0.08)
-    raw(p, 3.25, 3.4, -1.9, -0.1, 0.9, 1.6, (AMBER,) * 3) if False else None
-    for z in (6.0, 8.0):
-        for sy in (-1, 1):
-            pass
     k.body.glows.append((Vector((0, -3.2, 1.8)), 7.0, 0.8))
     return k
 
@@ -309,7 +293,6 @@ def build_anvil(rng):
     p = k.body
     ring_h(p, 0, 0, 0, 1.5, 1.05, 0.95, 8, WOOD[2])
     for z in (0.3, 1.2):
-        ring_h(p, 0, 0, z - 0.1, z + 0.1, 1.12, 1.12, 8, IRON, caps=False) if False else None
         ring_h(p, 0, 0, z - 0.12, z + 0.12, 1.1, 1.1, 8, IRON, caps=False)
     cb(p, -1.0, 1.0, -1.1, 1.1, 1.5, 2.0, IRON, 0.08)
     cb(p, -0.55, 0.55, -0.7, 0.7, 2.0, 2.6, IRON, 0.06)
@@ -336,7 +319,6 @@ def build_workbench(rng):
     tn.obox(p, (0.5, 0.95, 3.3), (0.5, 0.15, 0.2), Matrix.Identity(3), IRON)
     L.beam(p, (-1.0, -0.2, 3.35), (0.0, -0.2, 3.5), 0.18, 0.5, WOOD[0])
     L.beam(p, (1.8, -0.5, 3.35), (2.9, -0.5, 3.5), 0.12, 0.7, IRON)
-    cb(p, 1.8, 3.2, -1.2, -0.3, 3.3, 3.8, GOLD, 0.06) if False else None
     return k
 
 
@@ -344,21 +326,20 @@ def build_cupboard(rng):
     k = HKit()
     p = k.body
     cb(p, -2.4, 2.4, -0.7, 1.1, 0.3, 6.6, WOOD[0], 0.08)
-    raw(p, -2.3, 2.3, -1.1, -0.7, 0.4, 0.4, DWOOD) if False else None
     for sx in (-1, 1):
         cb(p, sx * 2.1 - 0.4, sx * 2.1 + 0.4, -1.1, -0.8, 0.4, 6.4, DWOOD, 0.06)
         cb(p, sx * 2.0 - 0.45, sx * 2.0 + 0.45, -1.0, 1.0, 0, 0.5, DWOOD, 0.08)
     cb(p, -2.6, 2.6, -1.1, 1.1, 6.6, 7.0, GOLD, 0.1)
     cb(p, -2.45, 2.45, -1.0, 1.0, 6.4, 6.6, DWOOD, 0.06)
     for sgn, nm in ((-1, "LeafL"), (1, "LeafR")):
-        m = k.leaf(nm, (sgn * 2.2, -1.1, 0.4))
-        a, b = sorted((sgn * 2.2, 0.03 * sgn))
-        cb(m, a, b, -1.1, -0.8, 0.4, 6.4, WOOD[1 if sgn < 0 else 2], 0.08)
+        m = k.leaf(nm, (sgn * 1.7, -1.1, 0.55))                                           # hinge on the inner face of the front pilaster, door leaf clear of it
+        a, b = sorted((sgn * 1.7, 0.03 * sgn))
+        cb(m, a, b, -1.1, -0.8, 0.55, 6.35, WOOD[1 if sgn < 0 else 2], 0.08)
         raw(m, a + 0.15 if sgn < 0 else a + 0.1, b - 0.1 if sgn < 0 else b - 0.15, -1.2, -1.1, 0.8, 6.0, DWOOD)
         L.diamond(m, sgn * 1.1, 3.4, 0.6, -1.2)
         for z in (1.2, 5.4):
             cb(m, a, b, -1.25, -1.1, z, z + 0.3, IRON, 0.04)
-        raw(m, -sgn * 0.2 - 0.12 + sgn * 0.0, -sgn * 0.2 + 0.12, -1.25, -1.1, 3.0, 3.8, GOLD) if False else raw(m, sgn * 0.45 - 0.12, sgn * 0.45 + 0.12, -1.3, -1.1, 3.0, 3.8, GOLD)
+        raw(m, sgn * 0.45 - 0.12, sgn * 0.45 + 0.12, -1.3, -1.1, 3.0, 3.8, GOLD)
     return k
 
 

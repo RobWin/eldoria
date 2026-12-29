@@ -1,6 +1,6 @@
 # Toy dwarf landscape kit (`env-toydwarf-*`)
 
-Status 2026-12-28: 43 modules (12 pilot, 19 in wave 2, 12 in wave 3), built and validated in Blender. The first 31 are in an uploaded bundle that is not placed yet (see `docs/TOY-DWARF-ROBLOX.md`); **the 12 modules of wave 3 are not uploaded, not imported, not in Studio.** Renders were reviewed only by the agent that built the kit; the owner review is open.
+Status 2026-12-28: 43 modules (12 pilot, 19 in wave 2, 12 in wave 3), built and validated in Blender. The first 31 are in an uploaded bundle that is not placed yet (see `docs/TOY-DWARF-ROBLOX.md`); **of the 12 modules of wave 3, seven are uploaded (statue-guardian, pillar-base, pillar-shaft, pillar-capital, rockwall-a, rockwall-b, rock-door-frame), five are not uploaded; none is checked in Studio.** Renders were reviewed only by the agent that built the kit; the owner review is open.
 
 Modular mountain-fortress landscape for the dwarf realm in the blocky toy style of the `env-toy-*` nature kit: lavender-grey granite with chamfered stones, living rock between dressed masonry, gold rune bands, navy hammer banners, amber lanterns, snow. The private concept sheets were looked at only; nothing from them is in the repository.
 

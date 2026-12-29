@@ -22,5 +22,5 @@
       "env-toydwarf-house-floor"
     ]
   },
-  "notes": "Own work (procedural, tools/gen/toy_dwarf_house.py; sizes, colliders and house plans in tools/gen/toy_dwarf_house_layout.py, rules in docs/TOY-DWARF-HOUSE-KIT.md). Renders reviewed by the implementing agent only; owner review pending. Not uploaded, not imported, not placed, not walk-tested in Studio."
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_house.py; sizes, colliders and house plans in tools/gen/toy_dwarf_house_layout.py, rules in docs/TOY-DWARF-HOUSE-KIT.md). Renders reviewed by the implementing agent (an AI coding agent, not the owner) on 2026-12-28; owner review pending. Not uploaded, not imported, not placed, not walk-tested in Studio."
 }

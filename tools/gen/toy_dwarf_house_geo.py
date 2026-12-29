@@ -305,9 +305,6 @@ def partition_face(p, rng, door, yy):
     xs = [(-6, -4.5), (4.5, 6)] if door else [(-6, 6)]
     for a, b in xs:
         L.plate(p, rect_o(a + 0.2, b - 0.2, 0.9, 12.9), yy, yy - 0.1 * (1 if yy < 0 else -1), PLASTER, 0.04, rng.uniform(0.95, 1.05))
-    s = -1 if yy < 0 else 1
-    for a, b in xs:
-        cb(p, a, a + 0.5, min(yy, yy + s * 0.2), max(yy, yy + s * 0.2), 0.6, 13.4, DWOOD, 0.04) if False else None
 
 
 def build_partition(rng, door=False):
@@ -343,7 +340,7 @@ def build_partition(rng, door=False):
 
 def build_door_leaf(rng):
     k = HKit()
-    p = k.leaf("Leaf")[0] if False else k.leaf("Leaf")
+    p = k.leaf("Leaf")
     w, h, t = LAY.LEAF_W, LAY.LEAF_H, LAY.LEAF_T / 2
     n = 5
     for i in range(n):
@@ -368,8 +365,6 @@ def build_gable(rng):
     k = HKit()
     p, H = k.body, LAY.RISE
     tri_o = [(-12, 0), (12, 0), (0, H)]
-    for sgn, yb, yf in ((-1, -1.0, -1.0), (1, 1.0, 1.0)):
-        pass
     raw_tri = [Vector((x, y, z)) for y in (-1.0, 1.0) for x, z in tri_o]
     p.solid(raw_tri[:3], raw_tri[3:], STONES[3], tint=0.9)
     lim = lambda a, b, z0, z1: z1 > H * (1 - max(abs(a), abs(b)) / 12) + 0.15  # noqa: E731
@@ -383,7 +378,6 @@ def build_gable(rng):
     L.beam(p, (-11.0, -1.3, 0.6), (11.0, -1.3, 0.6), 0.5, 0.4, DWOOD)
     L.beam(p, (0, -1.3, 0.6), (0, -1.3, H - 0.9), 0.5, 0.4, DWOOD)
     L.diamond(p, 0, 2.9, 1.5, -1.2)
-    ring_h(k.neon, 0, -1.1, 0, 0, 1, 1, 3, GOLD, caps=False) if False else None
     vent = [Vector((math.cos(a) * 1.1, -1.12, 5.2 + math.sin(a) * 1.1)) for a in [i * math.pi / 4 for i in range(8)]]
     L.plate(k.neon, [(v.x, v.z) for v in vent], -1.0, -1.14, (AMBER, FLAME, EMBER), 0.0)
     L.plate(p, [(math.cos(a) * 1.55, 5.2 + math.sin(a) * 1.55) for a in [i * math.pi / 4 for i in range(8)]], -0.95, -1.3, GOLD, 0.1)
@@ -441,7 +435,6 @@ def build_chimney(rng):
     for s in (-1, 1):
         raw(p, s * 1.55 - 0.2, s * 1.55 + 0.2, -1.6, 1.6, 10.2, 11.0, SHELL)
         raw(p, -1.6, 1.6, s * 1.55 - 0.2, s * 1.55 + 0.2, 10.2, 11.0, SHELL)
-    cb(p, -2.15, 2.15, -2.15, 2.15, 11.0, 11.0 + 0.001, SHELL, 0.01) if False else None
     return k
 
 
@@ -449,7 +442,6 @@ def build_porch(rng):
     k = HKit()
     p, pz = k.body, 13.0
     cb(p, -6, 6, -7.5, -5.2, 0, 0.3, STONES[4], 0.1)
-    L.ashlar(p, -6, 6, [0, 0.3], -5.2, -7.5, rng) if False else None
     cb(p, -6, 6, -5.2, -0.9, 0, 0.6, STONES[2], 0.12)
     cb(p, -6.1, 6.1, -5.25, -5.0, 0.55, 0.62, GOLD, 0.03)
     for sx in (-1, 1):
@@ -458,7 +450,6 @@ def build_porch(rng):
         cb(p, x - 0.42, x + 0.42, -5.92, -5.08, 1.4, pz - 1.4, WOOD[sx], 0.1)
         cb(p, x - 0.55, x + 0.55, -6.05, -4.95, 6.0, 6.3, GOLD, 0.05)
         cb(p, x - 0.6, x + 0.6, -6.1, -4.9, pz - 1.4, pz - 1.0, GOLD, 0.08)
-        L.beam(p, (x, -5.6, pz - 2.4), (x - sx * 1.4, -5.6, pz - 1.0), 0.4, 0.4, DWOOD) if False else None
         L.beam(p, (x, -5.6, pz - 3.2), (x - sx * 2.0, -5.6, pz - 1.0), 0.5, 0.45, DWOOD)
     raw(p, -6.2, 6.2, -6.2, -4.8, pz - 1.0, pz - 0.2, DWOOD)
     sec = [(-7.4, pz - 0.2), (-1, pz + 1.6), (-1, pz + 2.0), (-7.4, pz + 0.2)]
@@ -468,9 +459,6 @@ def build_porch(rng):
     raw(p, -6.5, 6.5, -7.6, -7.25, pz - 1.7, pz - 0.0, GOLD)
     for sx in (-1, 1):
         L.banner(p, sx * 5.45, 3.0, 10.0, 2.0, -6.3)
-    L.lantern(k, 0, -5.8, 10.8, 0.8) if False else None
-    for sx in (-1, 1):
-        L.lantern(k, sx * 2.9, -5.8, pz - 2.2 - 2.9 * 0.55, 0.55) if False else None
     k.neon.faces  # lanterns hang from the beam
     for sx in (-1, 1):
         x, y, z = sx * 2.9, -4.2, pz - 3.8

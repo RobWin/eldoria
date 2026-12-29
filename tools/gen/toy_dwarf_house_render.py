@@ -3,7 +3,7 @@
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/toy_dwarf_house_render.py -- [--only lager,wohnhaus,schmiede] [--samples N] [--out DIR] [--sheet]
 
 Nothing is written into the repository; default output %USERPROFILE%/Documents/EldoriaBackup/toy-dwarf-house-preview. Views per house: front, side, rear, three-quarter, cutaway (roof and
-front wall removed, seen from above) and furniture contact sheets. Ground plane and sky are scene stand-ins, not part of the kit.
+front wall removed, seen from above) and furniture contact sheets. `--modules` renders front, side, rear and three-quarter of every one of the 32 modules into <out>/modules/<key>/. Ground plane and sky are scene stand-ins, not part of the kit.
 """
 from __future__ import annotations
 
@@ -148,6 +148,28 @@ def house_views(key, h, kits):
     shoot(d / "cutaway-ground-top.png", (0, -30, 72), (0, 0, 2), 34)
 
 
+def module_views(kits, keys):
+    for key in keys:
+        k = kits[key]
+        pts = [q for part in [k.body, k.neon, *[m for m, _ in k.leaves.values()]] for f, _ in part.faces for q in f]
+        lo = Vector(map(min, *[tuple(q) for q in pts]))
+        hi = Vector(map(max, *[tuple(q) for q in pts]))
+        c, r = (lo + hi) / 2, max((hi - lo).length / 2, 2.0)
+        d = OUT / "modules" / key
+        d.mkdir(parents=True, exist_ok=True)
+        setup()
+        bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = 800, 600
+        ground(60)
+        add(key, k.body, Matrix.Identity(4))
+        if k.neon.faces:
+            add(key + "_n", k.neon, Matrix.Identity(4), "neon")
+        for _, (m, hinge) in k.leaves.items():
+            add(key + "_l", m, Matrix.Identity(4))
+        dist = r * 3.0
+        for name, off in (("front", (0, -1, 0.35)), ("side", (1, 0, 0.35)), ("rear", (0, 1, 0.35)), ("three-quarter", (0.7, -0.7, 0.5))):
+            shoot(d / f"{name}.png", c + Vector(off).normalized() * dist, c, 40)
+
+
 def sheet(kits, keys, name, cols=6):
     setup()
     ground(200)
@@ -170,6 +192,9 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     kits = {k: H.build(k) for k in LAY.MODS}
     houses = LAY.houses()
+    if "--modules" in argv:
+        module_views(kits, list(LAY.MODS))
+        return
     for key in option("--only", ",".join(houses)).split(","):
         house_views(key, houses[key], kits)
     if "--sheet" in argv or "--only" not in argv:

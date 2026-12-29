@@ -8,18 +8,18 @@
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh; larger assets are split into meshes with one common origin",
   "dimensions": [
-    7.248,
-    3.62,
+    7.2,
+    3.925,
     5.6
   ],
   "boundsStuds": {
     "min": [
-      -3.624,
-      -1.92,
+      -3.6,
+      -2.225,
       0.0
     ],
     "max": [
-      3.624,
+      3.6,
       1.7,
       5.6
     ]
@@ -45,17 +45,17 @@
       {
         "name": "LeafLid",
         "hinge": [
-          -2.1,
-          -0.4,
+          -1.5,
+          0.72,
           2.55
         ],
         "axis": "x",
-        "sign": 1,
+        "sign": -1,
         "openAngle": 95,
         "mesh": "LeafLid",
         "hingeStuds": [
-          -2.1,
-          -0.4,
+          -1.5,
+          0.72,
           2.55
         ]
       }
@@ -79,8 +79,8 @@
         "Toy | flat colour"
       ],
       "extentStuds": [
-        7.248,
-        3.62,
+        7.2,
+        3.417,
         5.6
       ],
       "note": "static mesh, origin of the asset"
@@ -93,11 +93,11 @@
         "Toy | flat colour"
       ],
       "extentStuds": [
-        2.571,
-        2.565,
+        2.215,
+        2.21,
         0.4
       ],
-      "note": "origin and child empty Hinge at [-2.1, -0.4, 2.55]; closed position"
+      "note": "origin and child empty Hinge at [-1.5, 0.72, 2.55]; closed position"
     }
   ],
   "collision": {

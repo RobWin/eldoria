@@ -22,7 +22,7 @@ Openable pieces follow `docs/OPENABLES.md`: meshes named `Leaf*` with the origin
 
 ## Houses
 
-- **lager** (storage hall, 36 x 24, one storey): porch door, chests, crates, barrel racks, a shelf and a rack.
+- **lager** (storage hall, 24 x 24, one storey): porch door, chests, crates, barrel racks, a shelf and a rack.
 - **wohnhaus** (dwelling, 36 x 24, two storeys): kitchen/hall with table, hearth and stair along the north wall; bedrooms upstairs.
 - **schmiede** (smithy, 36 x 24, one storey): forge room with forge, anvil and workbench, storage room, back door.
 
@@ -193,9 +193,10 @@ Limits: at most 3000 triangles per mesh, every axis below 64 studs (checked at g
 
 ## Checks that ran
 
-- Layout (`--check`): closed walls, roofs, floor coverage, furniture overlaps, door clearance, leaf sweeps (0 to 90 degrees), reachability on a 0.25 stud grid with an avatar of radius 1, headroom (8 studs), container fronts, stair headroom, hole guard rails, upstairs reachability. `--selftest` proves 19 broken variants are reported.
-- Mesh versus collider (`toy_dwarf_house.py`, `--strict`): per storey, up to the wall tops, prisms included; every collider needs visible mesh; every doorway free of mesh (the upper 0.4 studs under the lintel are excluded because the lintel stones are jittered); every leaf swept against the assembled mesh.
-- `assets prepare` ran for chest, cupboard, wall-door only (GLB export, validation, previews); the other 29 were not exported.
+- Layout (`--check`): closed walls, roofs, floor coverage, furniture overlaps, door clearance, leaf sweeps (0 to 90 degrees), reachability on a 0.25 stud grid with an avatar of radius 1.25 (orc width scale) for every house, headroom (8 studs), container fronts, stair headroom, hole guard rails, upstairs reachability. Every ground-floor door except the entrance is also plugged for one flood (the rooms and container fronts must be reachable through the front door alone), and every such back door is flooded from outside. Doorways are kept free 3 studs to both sides of the wall (the leaf sweep included). `--selftest` proves 26 broken variants are reported (the last five must name their cause: radius 1.25 passage, sealed kitchen, drawers over a door, crate inside the doorway depth, back door blocked from outside).
+- Mesh versus collider (`toy_dwarf_house.py`, `--strict`): sampled at 1.2 stud spacing over the full height of both storeys (z 0.7 to 14 and 14.7 to 28; roof slopes and chimneys excluded; the porch banners and lanterns above z 9 are exempt, they hang above the tallest avatar and have no collider by design), prisms included; every collider needs visible mesh; every doorway free of mesh 3 studs to both sides (the upper 0.4 studs under the lintel are excluded because the lintel stones are jittered); every door leaf swept against the assembled mesh.
+- Leaf sweep (every `Leaf*`: lids, cupboard doors, drawers): opening must move the leaf centroid up or to the front (-Y), and the whole opening (20 steps; the swept copy is 0.05 stud smaller per side so hinge edges and coplanar contact are not collisions) must not cut any house mesh, except the faces of its own body that it already cuts when closed (cupboard leaves and the chest lock sit inside their body). Hinge signs: lids -1 about x, cupboard `LeafL` -1 and `LeafR` +1 about z, drawers slide -1 along y (towards the front); the barrel lid is hinged at its back rim. Opened lids and doors therefore do not enter walls, partitions or other furniture; lid pieces stand 0.5 to 1.0 stud off the wall for that reason.
+- `assets prepare` ran for all 32 modules (GLB export, validation, previews).
 
 ## Not verified
 

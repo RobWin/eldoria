@@ -26,7 +26,8 @@ BAY, STOREY, FLOOR = 12.0, 14.0, 0.6
 WALL_T, PART_T, CORNER = 2.0, 1.2, 2.8
 DOOR_W, DOOR_H = 9.0, 12.0                  # clear opening for every race, measured from the floor boards
 JAMB = (BAY - DOOR_W) / 2
-AVATAR_H, ORC_H, AVATAR_R = 5.5, 8.0, 1.0   # ORC_H: head room that the tallest race needs
+AVATAR_H, ORC_H, AVATAR_R = 5.5, 8.0, 1.25  # ORC_H: head room that the tallest race needs; AVATAR_R: body radius at the orc width scale
+DOOR_DEPTH = 3.0                            # a doorway is kept free this far to both sides of the wall (leaf sweep included)
 STEP_UP = 1.0                               # lower solids do not stop the avatar
 LEAF_W, LEAF_H, LEAF_T, HINGE_X = 4.1, 11.8, 0.5, 4.14
 RISE, EAVE, ROOF_T = 9.0, 13.6, 1.3         # roof: rise over half span 12, eave edge at +-13.6, vertical thickness
@@ -279,9 +280,9 @@ def modules():
     add(furn("bed", "bed", "Dwarf bed: chunky carved posts with gold caps, plank frame, navy blanket with a gold hammer, white pillow, rune headboard", 5.6, 9.6, 5.6,
              [("mattress", -2.8, 2.8, -4.8, 4.8, 0, 3.2), ("headboard", -2.8, 2.8, 4.1, 4.8, 3.2, 5.6)], tags=["bed", "sleep"], place={"ground": "bedroom floor, head to a wall", "maxSlopeDeg": 2}))
     add(furn("chest", "chest", "Dwarf chest to search: planks with iron bands, gold corners and a lock plate, rounded lid on a hinge", 4.6, 2.8, 3.4, _fb(4.6, 2.8, 3.4),
-             search=dict(kind="chest", label="Chest"), leaves=[_leaf_meta("LeafLid", (0, 1.4, 2.4), "x", 1, 100)], tags=["chest", "searchable", "loot"]))
+             search=dict(kind="chest", label="Chest"), leaves=[_leaf_meta("LeafLid", (0, 1.4, 2.4), "x", -1, 90)], tags=["chest", "searchable", "loot"]))
     add(furn("barrel-rack", "barrel rack", "Dwarf barrel rack to search: timber frame holding three iron-hooped barrels, one with a hinged lid", 7.0, 3.4, 5.6, _fb(7.0, 3.4, 5.6),
-             search=dict(kind="barrel", label="Barrels"), leaves=[_leaf_meta("LeafLid", (-2.1, -0.4, 2.55), "x", 1, 95)], tags=["barrel", "rack", "searchable", "loot"]))
+             search=dict(kind="barrel", label="Barrels"), leaves=[_leaf_meta("LeafLid", (-1.5, 0.72, 2.55), "x", -1, 95)], tags=["barrel", "rack", "searchable", "loot"]))
     add(furn("forged-shelf", "forged shelf", "Dwarf forged shelf to search: black iron frame with gold rivets and plank shelves holding ingots, jars and tools", 6.4, 1.8, 8.0, _fb(6.4, 1.8, 8.0),
              search=dict(kind="shelf", label="Shelf"), tags=["shelf", "iron", "searchable", "loot"]))
     add(furn("bookshelf", "bookshelf", "Dwarf bookshelf to search: carved oak frame with gold runes, shelves of coloured books, scrolls and a small skull", 6.4, 1.8, 8.4, _fb(6.4, 1.8, 8.4),
@@ -299,11 +300,11 @@ def modules():
     add(furn("anvil", "anvil", "Dwarf anvil: black iron anvil with a gold stripe on a stump base bound with iron", 2.6, 4.6, 3.6, _fb(2.6, 4.6, 3.6), tags=["anvil", "smith"]))
     add(furn("workbench", "workbench", "Dwarf workbench: thick top with a vise, tools hanging on a rack behind, drawers below", 7.0, 2.8, 3.8, _fb(7.0, 2.8, 3.8), tags=["workbench", "smith"]))
     add(furn("crate", "crate", "Dwarf crate to search: framed planks with iron corners and a gold stripe, hinged plank lid", 3.6, 3.6, 3.6, _fb(3.6, 3.6, 3.6),
-             search=dict(kind="crate", label="Crate"), leaves=[_leaf_meta("LeafLid", (0, 1.8, 3.2), "x", 1, 95)], tags=["crate", "searchable", "loot"]))
+             search=dict(kind="crate", label="Crate"), leaves=[_leaf_meta("LeafLid", (0, 1.8, 3.2), "x", -1, 90)], tags=["crate", "searchable", "loot"]))
     add(furn("cupboard", "cupboard", "Dwarf cupboard to search: tall carved cabinet with two doors with iron hinges and a gold rhomb, crown moulding", 4.8, 2.2, 7.0, _fb(4.8, 2.2, 7.0),
-             search=dict(kind="cupboard", label="Cupboard"), leaves=[_leaf_meta("LeafL", (-2.2, -1.1, 0.4), "z", 1, 100), _leaf_meta("LeafR", (2.2, -1.1, 0.4), "z", -1, 100)], tags=["cupboard", "searchable", "loot"]))
+             search=dict(kind="cupboard", label="Cupboard"), leaves=[_leaf_meta("LeafL", (-1.7, -1.1, 0.55), "z", -1, 100), _leaf_meta("LeafR", (1.7, -1.1, 0.55), "z", 1, 100)], tags=["cupboard", "searchable", "loot"]))
     add(furn("drawers", "chest of drawers", "Dwarf chest of drawers to search: three plank drawers with iron pulls, gold corners and a rune top", 5.2, 2.2, 3.8, _fb(5.2, 2.2, 3.8),
-             search=dict(kind="drawers", label="Drawers"), leaves=[_leaf_meta(f"Leaf{i}", (0, -1.1, 0.4), "y", 1, 0, slide=1.6) for i in "ABC"], tags=["drawers", "searchable", "loot"]))
+             search=dict(kind="drawers", label="Drawers"), leaves=[_leaf_meta(f"Leaf{i}", (0, -1.1, 0.4), "y", -1, 0, slide=1.6) for i in "ABC"], tags=["drawers", "searchable", "loot"]))
     return m
 
 
@@ -410,9 +411,9 @@ def house_lager():
     _floors(pl, 24, 24, 0, 0)
     _roof(pl, 24, STOREY)
     f = FLOOR
-    pl += [Pl("barrel-rack", -7.0, 9.3, f, 0, 0), Pl("crate", -1.7, 9.2, f, 0, 0), Pl("crate", 2.0, 9.2, f, 0, 0), Pl("forged-shelf", 7.2, 10.1, f, 0, 0),
-           Pl("cupboard", 9.9, 2.0, f, 270, 0), Pl("drawers", 9.9, -3.6, f, 270, 0), Pl("crate", 8.0, -9.2, f, 180, 0),
-           Pl("chest", -9.6, 5.0, f, 90, 0), Pl("weapon-rack", -10.1, -0.5, f, 90, 0), Pl("barrel-rack", 3.0, -1.0, f, 0, 0)]
+    pl += [Pl("barrel-rack", -7.05, 9.3, f, 0, 0), Pl("crate", -1.55, 8.3, f, 0, 0), Pl("crate", 2.15, 8.3, f, 0, 0), Pl("forged-shelf", 7.3, 10.1, f, 0, 0),
+           Pl("cupboard", 9.9, 2.0, f, 270, 0), Pl("drawers", 9.9, -3.6, f, 270, 0), Pl("crate", 6.4, -8.0, f, 180, 0),
+           Pl("chest", -8.2, 2.6, f, 90, 0), Pl("weapon-rack", -10.1, -3.5, f, 90, 0), Pl("barrel-rack", 3.0, -1.0, f, 0, 0)]
     pl += _doors(pl)
     h.rooms = [("storeroom", 0, -4.0, -1.0), ("door hall", 0, -6.0, -8.5), ("east side", 0, 6.0, -5.0), ("north west", 0, -6.0, 5.0)]
     h.entrance = (-6.0, -16.0, 0)
@@ -437,10 +438,10 @@ def house_wohnhaus():
     f, g = FLOOR, STOREY + FLOOR
     pl += [Pl("fireplace", 15.4, -4.4, f, 270, 0), Pl("table", -11.5, -7.2, f, 0, 0), Pl("bench", -11.5, -10.1, f, 0, 0), Pl("chair", -6.2, -7.2, f, 270, 0),
            Pl("bookshelf", -12.0, -1.5, f, 0, 0), Pl("weapon-rack", 9.5, -1.5, f, 0, 0), Pl("drawers", 7.8, -9.9, f, 180, 0),
-           Pl("crate", 10.8, 2.4, f, 180, 0), Pl("cupboard", 15.9, 3.5, f, 270, 0)]
+           Pl("cupboard", 15.9, 5.0, f, 270, 0)]
     pl += [Pl("bed", -11.6, -8.2, g, 90, 1), Pl("bed", -2.2, -5.4, g, 0, 1), Pl("bed", 3.8, -5.4, g, 0, 1),
-           Pl("cupboard", 9.5, -9.9, g, 180, 1), Pl("chest", 14.2, -9.6, g, 180, 1),
-           Pl("bookshelf", 9.2, 10.1, g, 0, 1), Pl("crate", 14.6, 9.2, g, 0, 1), Pl("chest", -13.5, 9.6, g, 0, 1), Pl("drawers", 14.0, 2.4, g, 180, 1)]
+           Pl("cupboard", 9.3, -9.9, g, 180, 1), Pl("chest", 14.3, -7.8, g, 180, 1),
+           Pl("bookshelf", 9.2, 10.1, g, 0, 1), Pl("chest", -13.5, 7.8, g, 0, 1), Pl("drawers", 15.7, 6.0, g, 270, 1)]
     pl += _doors(pl)
     h.rooms = [("living room", 0, 0.0, -9.0), ("kitchen", 0, 12.0, 7.5), ("back hall", 0, 0.0, 3.0), ("stair foot", 0, -15.0, 3.0),
                ("landing", 1, 5.0, 8.0), ("hall east", 1, 12.0, 5.0), ("bedroom west", 1, -12.0, -3.0), ("bedroom east", 1, 10.0, -5.0)]
@@ -458,8 +459,8 @@ def house_schmiede():
     _roof(pl, 36, STOREY, ridge_chimney=[14.0, -12.0])
     f = FLOOR
     pl += [Pl("forge", 14.5, 0.0, f, 270, 0), Pl("anvil", 8.6, 0.0, f, 90, 0), Pl("workbench", 3.5, 9.6, f, 0, 0), Pl("weapon-rack", -4.5, -3.2, f, 90, 0),
-           Pl("barrel-rack", 9.2, -9.3, f, 180, 0), Pl("forged-shelf", 16.1, -7.0, f, 270, 0),
-           Pl("forged-shelf", -13.3, 10.1, f, 0, 0), Pl("barrel-rack", -12.5, -9.3, f, 180, 0), Pl("drawers", -15.9, 2.0, f, 90, 0), Pl("chest", -8.0, -3.0, f, 270, 0)]
+           Pl("barrel-rack", 9.2, -8.8, f, 180, 0), Pl("forged-shelf", 16.1, -7.0, f, 270, 0),
+           Pl("forged-shelf", -13.3, 10.1, f, 0, 0), Pl("barrel-rack", -12.5, -8.8, f, 180, 0), Pl("drawers", -15.9, 2.0, f, 90, 0), Pl("chest", -9.8, -3.0, f, 270, 0)]
     pl += _doors(pl)
     h.rooms = [("forge room", 0, 3.0, 0.0), ("front hall", 0, 0.0, -8.0), ("back door area", 0, 12.0, 7.0), ("storage room", 0, -12.0, 0.0)]
     h.entrance = (0.0, -17.0, 0)
@@ -490,7 +491,7 @@ class World:
         return [s for s in self.solids if s.kind == "floor" and abs(s.zspan()[1] - top) < 0.02]
 
     def standable(self, storey, x, y):
-        if storey == 0 and (abs(x) > self.h.W / 2 + 1.5 or abs(y) > self.h.D / 2 + 1.5):
+        if storey == 0 and (abs(x) > self.h.W / 2 + 1.0 or abs(y) > self.h.D / 2 + 1.0):
             return True                                                   # open ground outside
         for s in self.floors(storey):
             lo, hi = s.lo(), s.hi()
@@ -507,7 +508,8 @@ class World:
                 return True
         return False
 
-    def reach(self, storey, start, r=AVATAR_R, band_extra=()):
+    def reach(self, storey, start, r=None, band_extra=()):
+        r = AVATAR_R if r is None else r
         z0 = storey * STOREY + FLOOR
         band = self.band(z0 + STEP_UP, z0 + AVATAR_H) + list(band_extra)
         cache = {}
@@ -631,8 +633,8 @@ def check_house(h, solids=None):
             break
     for p in h.pl:
         if p.mod in ("wall-door", "partition-door"):
-            ex, ey = _rot(-DOOR_W / 2 + 0.05, -1.2, p.yaw)
-            c, d = _rot(DOOR_W / 2 - 0.05, 1.2, p.yaw)
+            ex, ey = _rot(-DOOR_W / 2 + 0.05, -DOOR_DEPTH, p.yaw)
+            c, d = _rot(DOOR_W / 2 - 0.05, DOOR_DEPTH, p.yaw)
             vol = [(min(p.x + ex, p.x + c), min(p.y + ey, p.y + d)), (max(p.x + ex, p.x + c), min(p.y + ey, p.y + d)), (max(p.x + ex, p.x + c), max(p.y + ey, p.y + d)), (min(p.x + ex, p.x + c), max(p.y + ey, p.y + d))]
             for s in W.band(p.z + FLOOR + STEP_UP, p.z + FLOOR + DOOR_H - 0.05):
                 if s.kind != "roof" and sat(vol, s.plan(), 0.02):
@@ -642,9 +644,21 @@ def check_house(h, solids=None):
     ground, ok0 = W.reach(0, (ex, ey))
     if not ground:
         bad("the entrance cell is blocked")
+    # every other ground-floor door is plugged: the rooms and container fronts must be reachable through the front door alone
+    backs = [p for p in h.pl if p.mod == "wall-door" and p.storey == 0 and math.hypot(p.x - ex, p.y - ey) > 8.0]
+    plugs = [B("plug", "wall", -DOOR_W / 2, DOOR_W / 2, -1, 1, 0, FLOOR + DOOR_H).moved(p.x, p.y, p.z, p.yaw) for p in backs]
+    plugged, _ = W.reach(0, (ex, ey), band_extra=plugs) if plugs else (ground, ok0)
     for nm, st, x, y in h.rooms:
-        if st == 0 and not near(ground, x, y, 1.6):
-            bad(f"room {nm} cannot be reached from the entrance")
+        if st == 0 and not near(plugged, x, y, 1.6):
+            bad(f"room {nm} cannot be reached from the entrance with the back door plugged")
+    for p in backs:                                                        # and the back door must work from outside
+        ox, oy = _rot(0.0, -3.0, p.yaw)
+        out, _ = W.reach(0, (p.x + ox, p.y + oy))
+        if not near(out, ex, ey, 0.8):
+            bad(f"the door at ({p.x:g}, {p.y:g}) cannot be walked through from outside")
+        for nm, st, x, y in h.rooms:
+            if st == 0 and not near(out, x, y, 1.6):
+                bad(f"room {nm} cannot be reached from outside the door at ({p.x:g}, {p.y:g})")
     # headroom at every reachable cell
     for st, cells in ((0, ground),):
         z0 = st * STOREY + FLOOR
@@ -669,10 +683,10 @@ def check_house(h, solids=None):
             continue                                                       # upstairs fronts are checked with the stair
         w, d, _ = m.size
         fx, fy = _rot(0.0, -(d / 2 + 1.4), p.yaw)
-        if not near(ground, p.x + fx, p.y + fy, 0.8):
+        if not near(plugged, p.x + fx, p.y + fy, 0.8):
             bad(f"{p.mod} at ({p.x:g}, {p.y:g}) has no free standing cell in front of it")
     if h.storeys > 1:
-        e += check_stairs(h, W, ground)
+        e += check_stairs(h, W, plugged)
     return e
 
 
@@ -829,6 +843,12 @@ def selftest_cases():
         ("hanging beam over the stair", mod("wohnhaus", lambda h: extra(h, B("beam", "wall", -11, -10, 5, 11, 6.5, 7.5)))),
         ("bed across the landing", mod("wohnhaus", lambda h: add(h, Pl("bed", 5.0, 5.0, STOREY + FLOOR, 90, 1), Pl("bed", 5.0, 5.0, STOREY + FLOOR, 0, 1)))),
         ("door leaf hits the forge", mod("schmiede", lambda h: add(h, Pl("anvil", 3.0, -8.7, FLOOR, 0, 0)))),
+        # each of these must be reported with the named cause (third element)
+        ("kitchen passage only 2.0 wide fits radius 1.0 but not 1.25", mod("wohnhaus", lambda h: add(h, Pl("crate", 10.8, 2.4, FLOOR, 180, 0))), "plugged"),
+        ("kitchen sealed, only the back door leads in", mod("wohnhaus", lambda h: add(h, Pl("crate", 9.0, 2.4, FLOOR, 180, 0), Pl("crate", 12.7, 2.4, FLOOR, 180, 0))), "back door plugged"),
+        ("drawers cover the east bedroom door", mod("wohnhaus", lambda h: add(h, Pl("drawers", 14.0, 2.4, STOREY + FLOOR, 180, 1))), "doorway"),
+        ("crate 2.5 studs inside the front door", mod("lager", lambda h: add(h, Pl("crate", -6.0, -8.0, FLOOR, 0, 0))), "doorway"),
+        ("back door blocked from outside", mod("schmiede", lambda h: add(h, Pl("crate", 12.0, 15.0, 0, 0, 0))), "from outside"),
     ]
 
 
@@ -846,11 +866,14 @@ def main(argv):
         ok = check()
         print(f"positive check: {len(ok)} errors")
         bad = bool(ok)
-        for label, e in selftest_cases():
+        for label, e, *want in selftest_cases():
             print(f"negative check ({label}): {len(e)} errors")
             for x in e[:2]:
                 print("   ", x)
             bad = bad or not e
+            if want and not any(want[0] in x for x in e):
+                print(f"    expected an error containing '{want[0]}'")
+                bad = True
         print("selftest FAILED" if bad else "selftest OK")
         return 1 if bad else 0
     if "--check" in argv:

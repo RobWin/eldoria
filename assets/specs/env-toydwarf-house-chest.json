@@ -50,8 +50,8 @@
           2.4
         ],
         "axis": "x",
-        "sign": 1,
-        "openAngle": 100,
+        "sign": -1,
+        "openAngle": 90,
         "mesh": "LeafLid",
         "hingeStuds": [
           0,
