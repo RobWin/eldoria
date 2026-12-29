@@ -521,6 +521,14 @@ for name, spec in tool.ASSETS do
 			and math.abs(proxy[3] - spec[5]) < 0.02
 	)
 end
+check(
+	"garden beds and meadows are no obstacles",
+	tool.isPlant("Crop furrow")
+		and tool.isPlant("Garden flowers")
+		and tool.isPlant("Meadow patch")
+		and tool.isPlant("Wildflower | MOD mesh")
+		and not tool.isPlant("Meadow house wall")
+)
 local function box(x: number, size: number, turn: number): any
 	return { cf = CFrame.new(x, 0, 0) * CFrame.Angles(0, turn, 0), size = Vector3.new(size, size, size) }
 end

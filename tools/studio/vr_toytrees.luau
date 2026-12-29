@@ -201,7 +201,8 @@ local NO_TREE_WORDS = set("bush bushes shrub stump stumps litter log logs root r
 local PLANT_WORDS = set(
 	"tree trees sapling bush bushes shrub stump litter roots root branch hazel holly fern grass heather bramble ivy vine "
 		.. "moss lily reeds cattails flower daisy poppy bluebell buttercup foxglove lavender clover sunflower mushroom "
-		.. "mushrooms thorns thorn scrub edelweiss gentian lichen moonbell starflower crops rock rocks boulder pebbles"
+		.. "mushrooms thorns thorn scrub edelweiss gentian lichen moonbell starflower crops rock rocks boulder pebbles "
+		.. "crop furrow flowers meadow wildflower"
 )
 local BUILT_WORDS = set(
 	"wall house hall hut roof tower gate fence door beam plank stair stairs bridge floor palisade platform deck"
