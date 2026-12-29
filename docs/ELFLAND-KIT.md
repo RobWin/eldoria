@@ -6,7 +6,7 @@ Chunky blocky toy look (flat bright vertex colours, no texture), the elf counter
 
 ## Files
 
-- `tools/gen/elfland_geo.py` primitives and writers (adapted from `toy_nature.py` of `origin/claude/toy-nature-kit` ba51198c; replace with `toy_common` once merged), `tools/gen/elfland_kit.py` builders, constants and the `ASSETS` table, `tools/gen/elfland_walkcheck.py` (walking surfaces), `tools/gen/elfland_facecheck.py` (flipped and overlapping faces), `tools/gen/elfland_scene.py` (sample settlement), `tools/gen/elfland_render.py` and `elfland_preview.py` (coloured previews), `tools/gen/elfland_layout.json` (the sample layout as data), `tests/elfland.test.mjs`.
+- `tools/gen/elfland_geo.py` primitives and writers (adapted from `toy_nature.py` of `origin/claude/toy-nature-kit` ba51198c; replace with `toy_common` once merged), `tools/gen/elfland_kit.py` builders, constants and the `ASSETS` table, `tools/gen/elfland_walkcheck.py` (walking surfaces), `tools/gen/elfland_facecheck.py` (flipped and overlapping faces), `tools/gen/elfland_scene.py` (sample settlement), `tools/gen/elfland_render.py` and `elfland_preview.py` (coloured previews), `tools/gen/elfland_layout.json` (the sample layout as data), `tools/gen/elfland_city.py` with `elfland_city_baum1.json` and `elfland_city_baum2.json` (two tree cities, see [Tree cities](#tree-cities)), `tests/elfland.test.mjs`.
 - Per id: `assets/source/<id>.blend`, `assets/specs/<id>.json` (sockets, light sockets, walk paths, collision proxies), `assets/catalog/models/<id>.json`; ignored by Git: `assets/export/<id>.glb`, `assets/previews/<id>/`.
 - Design picture crops: `assets/catalog/catalog-pictures.json` (`design` entries; the sheet itself stays private in `Documents\EldoriaBackup\robelior-design\kit-elf-silverwood.webp`).
 
@@ -16,6 +16,8 @@ mise run assets prepare <id>                      # GLB export, validation, plai
 mise exec -- blender --background --factory-startup --python tools/gen/elfland_walkcheck.py -- [--layout tools/gen/elfland_layout.json] [--self-test]
 mise exec -- blender --background --factory-startup --python-exit-code 1 --python tools/gen/elfland_facecheck.py -- [--only id,id] [--self-test]
 mise exec -- blender --background --factory-startup --python tools/gen/elfland_scene.py -- [--write-layout] [--render hero,ground,top,dusk] [--compare] [--mountains DIR] [--toy DIR]
+py -I tools/gen/elfland_city.py                    # writes both tree cities (CI: python3 -I); same input, same bytes
+mise exec -- blender --background --factory-startup --python tools/gen/elfland_scene.py -- --layout tools/gen/elfland_city_baum1.json --render top,plan,oblique,ground,canopy
 mise exec -- blender --background --factory-startup --python tools/gen/elfland_preview.py -- [--parts] [--overview] [--contact] [--tree]
 node --test tests/elfland.test.mjs
 ```
@@ -201,6 +203,34 @@ The scene also uses pieces of two kits that are not in this repository state. Th
 | Toy nature kit | branch `claude/toy-nature-kit`, not merged | `env-toy-oak-a.glb`, `env-toy-spruce-a.glb` | the normal trees between the giant trees; only the far giant trees remain |
 
 Without a folder or file the script prints a warning and skips those pieces; all `env-elfland-*` modules, the walk check and the tests work without them.
+
+## Tree cities
+
+Status 2026-12-28: **two layouts as data plus Blender previews. Not placed, not imported, not walk-tested in Studio.** They use only the 55 existing modules; elves have no ground houses here. `tools/gen/elfland_city.py` (plain Python, deterministic) writes them for the zones `z_elf_baum1` and `z_elf_baum2` of the [master plan](maps/masterplan/README.md); position, size and reserve are read from `overlay.json`.
+
+| | `elfland_city_baum1.json` | `elfland_city_baum2.json` |
+| --- | --- | --- |
+| Shape | eight giant trees in a ring around a heart tree | chain of seven giant trees in two rows over a glade with four moon pools (rim only, no water plate) |
+| Platform levels (layout z) | 48.5 low, 80.5 main, 112.5 top | 48.5 main, 80.5 top |
+| Items / joints | 1207 / 692 | 881 / 457 |
+| House pads with hut placeholder | 10 | 7 |
+| Ground stairs | 3 (`sw`, `se` to the low level, `ne` to the main level) | 3 (`a1`, `a4`, `b1` to the main level) |
+| Districts (tree levels + junction decks) | 15 + 14 | 9 + 7 |
+| Forest placeholders | 426 | 483 |
+| Markers: loot / enemy groups / entries | 25 / 17 (52 enemies) / 3 | 21 / 16 (44 enemies) / 3 |
+| Flattest window: turn, shift, planned height spread over the core | 0 degrees, (-48, -48), 39 studs | 90 degrees, (48, -8), 14 studs |
+
+**Heights are planned.** The compact map is not built in Studio. The generator samples its height map (`load_heights` in `tools/design/masterplan.py`), puts the core on the window with the smallest height spread that keeps every crown inside the zone, and sets every tree base on an 8 stud step. `pads` are the grading requests for the next terrain build: position, radius, wanted height `z`, planned height, delta at the centre and the largest cut and fill inside the pad. Tree deltas are at most 4 studs at the centre, but slopes under the 34 to 40 stud pads need up to 10.8 studs of cut and 10.3 of fill in city 1 and 11.6 / 7.6 in city 2. When the terrain plan changes, run the generator again.
+
+**Coordinates.** Layout: studs, x east, y north, z up, origin = zone centre. Map: x east, y up, z south. `transform` records the origin and the axes: map = (origin.x + x, origin.y + z, origin.z - y), yaw keeps its value (counter clockwise seen from above). It is a proper rotation (determinant 1) and no piece is mirrored or scaled.
+
+**File keys.** `items` and `joints` as in the sample layout, kit modules only. Everything that belongs to other work is separate: `huts` (on `housePad` sockets), `forest` (the vegetation kit replaces it), `markers` (`loot`, `enemies`, `entries`), `paths` (lanes kept free of forest). Markers are proposals; no game code reads them yet. `districts` lists the platform districts for the tests, `terrain` the planned height grid, `playerViews` the preview cameras. The JSON is generated; change the generator instead.
+
+**Checks** (`tests/elfland.test.mjs`): joints meet and mate, nothing floats, every ground item stands on its pad or on the planned ground, all pieces inside the zone, only existing ids, transform, byte-identical regeneration. A graph test over walking joints only (no trunk mounts, limbs, rails) proves two item-disjoint routes from the ground to the top level, and for every district at least two exits and two item-disjoint routes to the ground. House decks and closed balconies count as part of the district of their tree: they are dead ends by design. `elfland_walkcheck.py --layout` reports 0 failures for both files.
+
+Previews: `elfland_scene.py --layout FILE --render top,plan,oblique,ground,canopy` writes `city-<name>-<view>.png` to the preview folder (`plan` hides the crowns). The stepped ground, forest, huts and pool water in the pictures are stand-ins.
+
+Weak points: ring platforms open only every 90 degrees, so both cities follow a rectangular grid in plan; junction decks (`deck-16`) between trees hang without a support module; the lanes from the entries to the stairs follow the planned slope and are not checked for steepness; the walk check does not cover the ground between the trees; three trees of city 1 (heart, east, west) are about 242 studs tall, above the 150 to 220 of a normal giant tree, because they carry the top level; and there is no exit marker, the exits belong to the master plan.
 
 ## Checks
 
