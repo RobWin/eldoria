@@ -27,7 +27,6 @@ local BODY_SECONDS = 0.1 -- sample time of the own character's movement
 local THREAT_STUDS = 60
 local IDLE_STUDS = 70
 local CLASH_STUDS = 14
-local TAUNT_DELAY = 0.7 -- the enemy falls first
 
 local cues, problems = SoundDefs.build(DefinitionRegistry)
 if cues == nil then
@@ -95,6 +94,7 @@ connect(player:GetAttributeChangedSignal("ExpeditionChannelEndsAt"), onRunChange
 -- ---------- enemies and chests ----------
 local lastThreat = nil
 local lastTaunt = nil
+local tauntFor = nil -- os.clock() of the own kill that still waits for its taunt
 local attackedAt = setmetatable({}, { __mode = "k" }) -- [enemy] = os.clock() of its last attack start
 
 local function voice(enemy, kind)
@@ -148,20 +148,43 @@ eachChild("Enemies", function(enemy)
 	enemy:GetAttributeChangedSignal("Dead"):Connect(function()
 		local ownKill = enemy:GetAttribute("LastDamagerUserId") == player.UserId
 		sounds:play(voice(enemy, "Death"), rootPosition(enemy), if ownKill then SoundDefs.OWN_RANGE else nil)
-		task.delay(TAUNT_DELAY, function()
-			local now = os.clock()
-			if SoundDirector.mayTaunt(ownKill, now, lastThreat, #livingEnemies(THREAT_STUDS), lastTaunt) then
-				local raceId = player.Character and player.Character:GetAttribute("RaceId")
-				local cue = SoundDirector.tauntCue(raceId, player.LocaleId, function(id)
-					return #cues[id].ids > 0
-				end)
-				if sounds:play(cue) then
-					lastTaunt = now
-				end
-			end
-		end)
+		local chance =
+			SoundDirector.tauntChance(enemy:GetAttribute("Rank"), enemy:GetAttribute("CampCleared"))
+		if ownKill and random:NextNumber() < chance then
+			tauntFor = os.clock()
+		end
 	end)
 end)
+
+-- Runs with the scene loop: speaks once the fight is over.
+local function stepTaunt()
+	if tauntFor == nil then
+		return
+	end
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid == nil or humanoid.Health <= 0 then
+		tauntFor = nil
+		return
+	end
+	local now = os.clock()
+	local step = SoundDirector.tauntStep(now, tauntFor, lastThreat, #livingEnemies(THREAT_STUDS), lastTaunt)
+	if step == "wait" then
+		return
+	end
+	tauntFor = nil
+	if step == "speak" then
+		local cue = SoundDirector.tauntCue(
+			player.Character:GetAttribute("RaceId"),
+			player.LocaleId,
+			function(id)
+				return #cues[id].ids > 0
+			end
+		)
+		if sounds:play(cue) then
+			lastTaunt = now
+		end
+	end
+end
 
 -- The server only moves the lid (chests publish no attributes): a tilted lid is an open chest.
 eachChild("LootChests", function(chest)
@@ -299,6 +322,7 @@ task.spawn(function()
 		for _, spot in ipairs(dueSpots(os.clock(), scene)) do
 			playSpot(spot)
 		end
+		stepTaunt()
 		task.wait(SCENE_SECONDS)
 	end
 end)

@@ -256,14 +256,35 @@ add("bump needs speed, push and ground", function(s)
 	assert(not bumped(16, 10, true, true), "slides along")
 end)
 
-add("taunt follows an own kill after the fight", function(s)
-	local may = s.Director.mayTaunt
-	assert(may(true, 100, 99, 0), "last enemy down")
-	assert(not may(true, 100, 99, 1), "still fighting another one")
-	assert(may(true, 100, 95, 1), "the other one is calm")
-	assert(not may(false, 100, nil, 0), "someone else's kill")
-	assert(not may(true, 100, nil, 0, 80) and may(true, 105, nil, 0, 80), "one gap for all kinds of taunts")
+add("taunt is for a boss always, for a leader or a cleared camp sometimes, for others never", function(s)
+	local chance, sometimes = s.Director.tauntChance, s.Director.TAUNT_SOMETIMES
+	assert(sometimes > 0.3 and sometimes < 0.4, "about every third time")
+	assert(chance("Boss", false) == 1 and chance("Boss", true) == 1, "boss")
+	assert(chance("Elite", false) == sometimes and chance("Elite", true) == sometimes, "leader")
+	assert(chance("Normal", true) == sometimes and chance("Veteran", true) == sometimes, "camp cleared")
+	for _, rank in ipairs({ "Normal", "Veteran", "Unknown" }) do
+		assert(chance(rank, false) == 0, rank)
+	end
+	assert(chance(nil, nil) == 0, "no rank")
+	local cues = s.SD.build(s.DR)
+	assert(cues.heroTaunt.chance == 1 and cues.heroTauntOrcGerman.chance == 1, "the cue does not roll again")
 end)
+
+add(
+	"taunt waits until no enemy attacks, keeps a minute between two and is dropped when it comes too late",
+	function(s)
+		local step = s.Director.tauntStep
+		assert(step(100.5, 100, nil, 0) == "wait", "the enemy falls first")
+		assert(step(101, 100, 99, 0) == "speak", "last enemy down")
+		assert(step(101, 100, 99, 1) == "wait", "still fighting another one")
+		assert(step(104, 100, 99, 1) == "speak", "the other one is calm")
+		assert(
+			step(101, 100, nil, 0, 50) == "wait" and step(110, 100, nil, 0, 50) == "speak",
+			"a minute of pause"
+		)
+		assert(step(121, 100, nil, 0) == "drop", "too late")
+	end
+)
 
 add("taunt has one voice per race, speaks the player's language and laughs without recordings", function(s)
 	local function all(): boolean
