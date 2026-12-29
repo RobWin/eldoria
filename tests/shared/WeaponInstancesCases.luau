@@ -1215,6 +1215,196 @@ local cases: { Case } = {
 			end
 		end,
 	},
+	{
+		name = "api.worse: strict removal order over grid entries, consistent with the worst-record rule",
+		run = function(s)
+			local api = fullApi(s)
+			local def = s.items.Get(DAGGER)
+			local lowest, highest = nil, nil
+			for k = 1, 200 do
+				local roll = derive(s, api, DAGGER, k).damageRoll
+				lowest = if lowest == nil or roll < lowest then roll else lowest
+				highest = if highest == nil or roll > highest then roll else highest
+			end
+			check(lowest ~= highest, "the sample needs two rolls")
+			local function entryOf(record: any?, id: string): any
+				local entry: any = { instanceId = id, itemId = DAGGER, quantity = 1, secured = false }
+				if record ~= nil then
+					for key, value in pairs(api.toAttributes(record, def)) do
+						entry[key] = value
+					end
+				end
+				return entry
+			end
+			local broken = custom(s, DAGGER, "Epic", highest, 1)
+			broken.condition.durability = 0
+			local garbage = entryOf(custom(s, DAGGER, "Common", lowest, 2), "x")
+			garbage.rarity = "Mythic"
+			-- Worst first: no or bad attributes (one class), broken, lower rarity, lower roll, better last.
+			local order = {
+				entryOf(nil, "none"),
+				entryOf(broken, "broken"),
+				entryOf(custom(s, DAGGER, "Common", lowest, 3), "c-low"),
+				entryOf(custom(s, DAGGER, "Common", highest, 4), "c-high"),
+				entryOf(custom(s, DAGGER, "Rare", lowest, 5), "rare"),
+				entryOf(custom(s, DAGGER, "Epic", lowest, 6), "epic"),
+			}
+			for i, a in ipairs(order) do
+				eq(api.worse(a, a), false, a.instanceId .. " is not worse than itself")
+				for j, b in ipairs(order) do
+					eq(api.worse(a, b), i < j, a.instanceId .. " vs " .. b.instanceId)
+				end
+			end
+			eq(api.worse(garbage, order[1]), false, "bad attributes equal none")
+			eq(api.worse(order[1], garbage), false, "none equals bad attributes")
+			eq(api.worse(garbage, order[3]), true, "bad attributes before any valid unit")
+			eq(api.worse(order[3], garbage), false, "and never after")
+			-- A rule-less item compares equal to everything; so does bad input.
+			local wood = { instanceId = "w", itemId = "Wood", quantity = 1, secured = false }
+			for _, other in ipairs({ order[1], order[6], wood } :: { any }) do
+				eq(api.worse(wood, other), false, "no row left")
+				eq(api.worse(other, wood), false, "no row right")
+			end
+			eq(api.worse(nil, order[1]), false, "nil")
+			eq(api.worse(order[1], 5), false, "not a table")
+			-- Pure: the entries are untouched.
+			check(
+				deepEqual(order[3], entryOf(custom(s, DAGGER, "Common", lowest, 3), "c-low")),
+				"entry changed"
+			)
+		end,
+	},
+	{
+		name = "api.worse through the real gate: remove, exchange and deposit take the worst unit; no comparator = old order",
+		run = function(s)
+			local api = fullApi(s)
+			local def = s.items.Get(DAGGER)
+			local roll = derive(s, api, DAGGER, 1).damageRoll
+			local function attrs(rarity: string, k: number): any
+				return (api.toAttributes(custom(s, DAGGER, rarity, roll, k), def))
+			end
+			local function build(specs: { any }, withWorse: boolean): (any, any)
+				local n = 0
+				local gate = s.gate.new({
+					gridOwner = s.owner,
+					gridInventory = s.grid,
+					defs = function(itemId: string): any
+						return s.items.Items[itemId]
+					end,
+					newId = function(): string
+						n += 1
+						return "g" .. n
+					end,
+					worse = if withWorse then api.worse else nil,
+				})
+				local player = {}
+				local size = s.items.Items[DAGGER]
+				local per = math.floor(10 / size.width)
+				local entries = {}
+				for i, spec in ipairs(specs) do
+					table.insert(entries, {
+						instanceId = spec.id,
+						itemId = DAGGER,
+						quantity = 1,
+						secured = false,
+						x = ((i - 1) % per) * size.width + 1,
+						y = math.floor((i - 1) / per) * size.height + 1,
+						rotated = false,
+						attributes = spec.attributes,
+					})
+				end
+				gate.seed(player, entries)
+				return gate, player
+			end
+			local function commit(gate: any, player: any, planned: any, label: string)
+				check(planned, label .. ": planned")
+				check(gate.commit(player, planned), label .. ": committed")
+			end
+			local function carried(gate: any, player: any): { [string]: any }
+				local out = {}
+				for _, entry in ipairs(gate.store.record(player).entries) do
+					if entry.location == "carried" then
+						out[entry.instanceId] = entry.attributes or false
+					end
+				end
+				return out
+			end
+			local function stashed(gate: any, player: any): { [string]: any }
+				local out = {}
+				for _, entry in ipairs(gate.store.record(player).entries) do
+					if entry.location == "stash" then
+						out[entry.instanceId] = entry.attributes or false
+					end
+				end
+				return out
+			end
+			local function ids(map: { [string]: any }): string
+				local list = {}
+				for id in pairs(map) do
+					table.insert(list, id)
+				end
+				table.sort(list)
+				return table.concat(list, ",")
+			end
+			local mixed = {
+				{ id = "u1", attributes = attrs("Rare", 1) },
+				{ id = "u2" },
+				{ id = "u3", attributes = attrs("Common", 2) },
+				{ id = "u4", attributes = attrs("Epic", 3) },
+			}
+			local all = {
+				{ id = "u1", attributes = attrs("Rare", 1) },
+				{ id = "u2", attributes = attrs("Common", 2) },
+				{ id = "u3", attributes = attrs("Epic", 3) },
+			}
+			local remove = { kind = "remove", itemId = DAGGER, n = 1 }
+			-- Without the comparator: the highest id goes, as before.
+			local gate, player = build(mixed, false)
+			commit(gate, player, gate.plan(player, remove), "plain remove")
+			eq(ids(carried(gate, player)), "u1,u2,u3", "plain: highest id")
+			-- With it: no attributes first, then the lower rarity; survivors keep id and attributes.
+			gate, player = build(mixed, true)
+			commit(gate, player, gate.plan(player, { kind = "remove", itemId = DAGGER, n = 2 }), "remove two")
+			local left = carried(gate, player)
+			eq(ids(left), "u1,u4", "worst two gone")
+			check(deepEqual(left.u1, mixed[1].attributes), "u1 keeps its attributes")
+			check(deepEqual(left.u4, mixed[4].attributes), "u4 keeps its attributes")
+			-- Exchange (a craft or basket) takes the same unit.
+			gate, player = build(all, true)
+			commit(gate, player, gate.planExchange(player, { [DAGGER] = 1 }, {}), "exchange")
+			eq(ids(carried(gate, player)), "u1,u3", "exchange takes the Common unit")
+			gate, player = build(all, false)
+			commit(gate, player, gate.planExchange(player, { [DAGGER] = 1 }, {}), "plain exchange")
+			eq(ids(carried(gate, player)), "u1,u2", "plain exchange takes the highest id")
+			-- Deposit: one `new` line per unit; the worst unit moves with its attributes.
+			local request = {
+				kind = "deposit",
+				itemId = DAGGER,
+				quantity = 1,
+				chest = { new = { { itemId = DAGGER, quantity = 1 } } },
+			}
+			gate, player = build(all, true)
+			commit(gate, player, gate.planStash(player, request), "deposit")
+			local inStash = stashed(gate, player)
+			eq(ids(inStash), "u2", "the Common unit is deposited")
+			check(deepEqual(inStash.u2, all[2].attributes), "deposited attributes")
+			eq(ids(carried(gate, player)), "u1,u3", "the others stay")
+			gate, player = build(all, false)
+			commit(gate, player, gate.planStash(player, request), "plain deposit")
+			eq(ids(stashed(gate, player)), "u3", "plain deposit takes the highest id")
+			-- A worn unit is not in the grid and stays.
+			gate, player = build(all, true)
+			commit(
+				gate,
+				player,
+				gate.planEquipment(player, { equip = { instanceId = "u2", slot = "weapon1" } }),
+				"equip"
+			)
+			commit(gate, player, gate.plan(player, remove), "remove with one worn")
+			eq(ids(carried(gate, player)), "u3", "the Rare unit went, the Epic stays")
+			eq(gate.worn(player).weapon1.instanceId, "u2", "the worn unit is untouched")
+		end,
+	},
 }
 
 return cases

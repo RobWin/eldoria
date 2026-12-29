@@ -479,6 +479,56 @@ function WeaponInstances.new(deps: any): (any, { string })
 		return a.damageRoll > b.damageRoll
 	end
 
+	-- Removal comparator for grid entries (flat attribute fields, see the grid translator): true when `a` goes
+	-- before `b`. Strict. Consistent with takeWorst's `better`: a unit without valid attributes forms one class that
+	-- goes first (the cap leaves such units, see ensureForOwned); entries of an item without a weapon row are equal.
+	-- Ties are left to the caller (quantity, then highest instanceId). Unwired: nothing passes it yet.
+	local function unitOf(entry: any): Record?
+		if type(entry) ~= "table" then
+			return nil
+		end
+		local rule = ruleById[entry.itemId]
+		if rule == nil then
+			return nil
+		end
+		local attributes: any = {}
+		for key in pairs(ATTRIBUTE_KEYS) do
+			attributes[key] = entry[key]
+		end
+		if attributes.enchant ~= nil and type(attributes.enchant) ~= "table" then
+			return nil
+		end
+		local ok, fits = pcall(rule, attributes)
+		if not ok or not fits then
+			return nil
+		end
+		return {
+			uid = "",
+			itemId = entry.itemId,
+			rarity = attributes.rarity,
+			damageRoll = attributes.damageRoll,
+			condition = conditionOf(attributes),
+			rev = 1,
+			schemaVersion = WeaponInstances.SCHEMA_VERSION,
+		}
+	end
+
+	function api.worse(a: any, b: any): boolean
+		if
+			type(a) ~= "table"
+			or type(b) ~= "table"
+			or ruleById[a.itemId] == nil
+			or ruleById[b.itemId] == nil
+		then
+			return false
+		end
+		local ua, ub = unitOf(a), unitOf(b)
+		if ua == nil or ub == nil then
+			return ua == nil and ub ~= nil
+		end
+		return a.itemId == b.itemId and better(ub, ua)
+	end
+
 	-- The first of equals wins, so a k-ordered array prefers the lower k.
 	function api.best(records: { Record }): Record?
 		local best: Record? = nil
