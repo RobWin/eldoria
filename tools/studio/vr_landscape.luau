@@ -2077,6 +2077,8 @@ function M.repair(target)
 	for _, part in root:GetDescendants() do
 		if not part:IsA("MeshPart") or part:GetAttribute("Repaired") == 2 then
 			continue
+		elseif part:GetAttribute("Spielzeug") == true then
+			continue -- vr_toytrees
 		end
 		local model = part.Parent
 		while model ~= nil and model ~= root and GOOD_MESH[speciesOf(model.Name)] == nil do
@@ -2228,6 +2230,9 @@ function M.grow()
 			+ Vector3.new(part.Position.X, low + height * factor / 2, part.Position.Z)
 	end
 	for _, part in elves:GetDescendants() do
+		if part:GetAttribute("Spielzeug") == true then
+			continue -- vr_toytrees
+		end
 		if part:IsA("MeshPart") and part:GetAttribute("Repaired") == 2 and not part:GetAttribute("Grown") then
 			local factor = if math.floor(math.abs(part.Position.X * 3 + part.Position.Z * 5)) % 10 < 7
 				then 2.3

@@ -1898,7 +1898,11 @@ local cases: { Case } = {
 			local settlement = ctx.read("src/server/EldoriaSettlement.server.luau")
 			assert(has(settlement, 'player:GetAttribute("EldoriaStarterKit") == true'), "kit first")
 			assert(has(settlement, "session.deliverLoot(player)"), "listens")
-			assert(has(settlement, "return session.import(player, stash, id, extras)"), "loot handed on")
+			assert(
+				has(settlement, "local stored = session.import(player, stash, id, extras)"),
+				"loot handed on"
+			)
+			assert(has(settlement, "return stored"), "the import answer is passed on")
 		end,
 	},
 	{

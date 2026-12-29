@@ -1,0 +1,42 @@
+{
+  "id": "env-toy-conifer-medium-burnt",
+  "summary": "Toy burnt conifer (medium): charred trunk about 3.7 studs wide at the ground, five tattered tiers of 22 surviving charred sector wedges, 10 broken bare limbs, 23 splintered break tips (snag top included) and 8 orange ember paint spots (colour only, no light), about 14.0 x 12.5 studs and 26.0 tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "conifer",
+    "medium",
+    "burnt",
+    "forest",
+    "scatter",
+    "charred",
+    "ember",
+    "war"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "72352015421035",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "ash, dirt, ashlands",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 7.7,
+    "goesWith": [
+      "env-toy-conifer-medium-summer",
+      "env-toy-conifer-medium-spring",
+      "env-toy-broadleaf-medium-burnt"
+    ],
+    "density": {
+      "per100x100": [
+        1,
+        4
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_trees.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Uploaded 2026-12-29 with the owner's approval: Roblox asset 72352015421035, moderation Approved; not placed in a game place, not checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision: mesh CanCollide false; invisible anchored collider Part sized to the trunk proxy of the spec, standing on the ground (the visual mesh is NOT collidable)."
+}

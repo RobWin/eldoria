@@ -15,6 +15,8 @@ export const FAMILIES = [
   { spec: 'enemy-skeleton-warrior-v1', template: 'Skeleton', label: 'Skeleton' },
   { spec: 'enemy-minotaur-v1', template: 'Minotaur', label: 'Minotaur' },
   { spec: 'enemy-cave-troll-v1', template: 'CaveTroll', label: 'Cave Troll' },
+  { spec: 'enemy-goblin-v1', template: 'Goblin', label: 'Goblin' },
+  { spec: 'enemy-kobold-v1', template: 'Kobold', label: 'Kobold' },
 ];
 
 export function assetIds() {
