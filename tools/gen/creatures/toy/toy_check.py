@@ -4,8 +4,9 @@
     --python tools/gen/creatures/toy/toy_check.py -- --species deer --blend FILE.blend [--spec FILE.json] [--clips lie,idle]
 
 --species is the clip set of export_wildlife.SPECIES (deer, roedeer, rabbit, wolf, pig, ..., hen, goose). --blend is the toy
-blend (parts named <Creature>_<Part> as in the spec, like the fur blends of export_wildlife.py). --spec defaults to
-assets/specs/creatures-<species>-v1.json; a draft spec in a scratch folder works too (same joints).
+blend (parts named <Creature>_<Part> as in the spec); the committed toy blends are the export sources of export_wildlife.py
+("source" in the specs). --spec defaults to assets/specs/creatures-<species>-v1.json; a draft spec in a scratch folder works
+too (same joints).
 
 For every clip it runs what export_wildlife.export_species runs, but does not stop at the first failing assertion:
 (1) the standing / lying ground checks of ground_offsets (lowest point, sinking between two stored offsets),

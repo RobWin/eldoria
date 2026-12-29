@@ -94,8 +94,9 @@ a recolour plus small accessory (antlers, glow) of the common model. Uploads onl
 
 ## Current slice: ambient, showcase and farm animals (implemented; spawning and textures seen in a local Studio play test, hub and realm places not yet verified)
 
-Twelve species with fur or feather textures: deer, roe deer, rabbit, wolf, pig, sheep, goat, cow, horse (rig `Quad`, 12
-parts) and hen, rooster, goose (rig `Bird`, 10 parts). All live in `workspace.Wildlife`, are server-owned, cannot be
+Twelve species: deer, roe deer, rabbit, wolf, pig, sheep, goat, cow, horse (rig `Quad`, 12 parts) and hen, rooster, goose
+(rig `Bird`, 10 parts). The export source is the faceted toy mesh of each species; the uploaded assets still hold the
+earlier fur and feather meshes (see the release order below). All live in `workspace.Wildlife`, are server-owned, cannot be
 damaged and give no loot. What a place gets depends on its role (`WildlifeRules.MODES`):
 
 | Role | Animals |
@@ -132,8 +133,19 @@ Code: `Wildlife.server`, `WildlifeBrain`, `WildlifeRules`, `WildlifeTame`, `Floo
 generated `WildlifeManifest`. A species with `assetId = 0` (not uploaded yet) is left out silently, a failed load with a
 warning.
 
-`export_wildlife.py` writes the upload GLBs from the `*-fur.blend` files with the colour, normal and roughness map
-embedded. The manifest holds the fur-textured uploads of 2026-12-26 (assets/catalog/roblox-asset-ids.md).
+`export_wildlife.py` writes the upload GLBs from the toy blends `assets/source/eldoria-creatures-<species>-toy-v1.blend`
+(named by `source` in `assets/specs/creatures-<species>-v1.json`), with one material and three embedded palette maps (colour,
+normal, roughness). The part centres and ground offsets of the manifest already belong to the toy meshes, but its asset ids
+still hold the fur-textured uploads of 2026-12-26 (assets/catalog/roblox-asset-ids.md). With a manifest and an asset from
+different meshes `WildlifeLibrary` rejects the layout (the animal is missing) or places the parts slightly off.
+
+Release order (the toy GLBs are not yet uploaded): no merge and no Studio sync until all 12 toy GLBs are uploaded over the
+existing asset ids.
+
+1. Goose as canary: upload it over its existing id and check it from the unmerged branch.
+2. Upload the other 11 GLBs over their existing ids.
+3. Then merge and sync the places immediately, because a place with the old manifest does not fit the new meshes (animals missing
+   or slightly misplaced).
 
 Interim deviations from the plan above:
 

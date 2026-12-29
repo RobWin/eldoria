@@ -14,5 +14,5 @@
       "state": "current"
     }
   ],
-  "notes": "Own work (procedural, tools/gen/creatures/sheep.py). Lumpy-fleece sheep, quad rig. Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
+  "notes": "Current export source: the toy mesh assets/source/eldoria-creatures-sheep-toy-v1.blend (tools/gen/creatures/toy/sheep.py, own work), not yet uploaded. The listed asset id 128274815488680 still holds the earlier fur mesh. About that fur mesh: Own work (procedural, tools/gen/creatures/sheep.py). Lumpy-fleece sheep, quad rig. Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
 }

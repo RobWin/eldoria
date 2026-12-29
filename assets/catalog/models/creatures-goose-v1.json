@@ -14,5 +14,5 @@
       "state": "current"
     }
   ],
-  "notes": "Own work (procedural, tools/gen/creatures/goose.py). Greylag goose, 10-part bird rig (game clips idle, walk, peck, flap in WildlifeClips.luau). Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
+  "notes": "Current export source: the toy mesh assets/source/eldoria-creatures-goose-toy-v1.blend (tools/gen/creatures/toy/goose.py, own work), not yet uploaded. The listed asset id 123707382048571 still holds the earlier fur mesh. About that fur mesh: Own work (procedural, tools/gen/creatures/goose.py). Greylag goose, 10-part bird rig (game clips idle, walk, peck, flap in WildlifeClips.luau). Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
 }
