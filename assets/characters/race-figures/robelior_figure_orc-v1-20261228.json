@@ -1,0 +1,575 @@
+{
+ "id": "robelior_figure_orc-v1-20261228",
+ "race": "orc_m",
+ "label": "Robelior orc (man), spiked fur harness",
+ "glb": "robelior_figure_orc-v1-20261228.glb",
+ "contents": "base body; face orc_m_angry, ears orc_pointed, hairstyle orc_m_topknot; worn: orc_buckle, orc_fur_boots, orc_harness, orc_leather, orc_spiked_fur, orc_studded",
+ "units": "studs unless named otherwise; Roblox axes (X wide with character-left = -X, Y up, Z depth, front -Z) in figure space: X=0 and Z=0 on the body axis, Y=0 on the floor (lowest vertex)",
+ "glbAxes": "glTF Y up, metres (1 stud = 0.28 m), front +Z, rest pose, nodes at identity, vertex positions already in figure space",
+ "frontAxis": "+Z in the GLB (glTF); -Z in Roblox after the importer/Studio turns it: derive the turn from the measured result",
+ "scaleNote": "Roblox importers may scale the file by about 1/3.57 (1/0.28): measure the imported size and derive scale and turn from it (compare with meshes[*].sizeStuds and heightStuds)",
+ "colour": "COLOR_0 holds sRGB numbers: stored colour x tint (skin and hair included); MeshPart.Color stays white",
+ "heightStuds": 7.3597,
+ "bodyHeightStuds": 6.71,
+ "hipHeightStuds": 2.9331,
+ "hipHeightNote": "Root joint height above the floor (lowest boot vertex)",
+ "partScales": {
+  "Head": [
+   1.21,
+   1.18,
+   1.2
+  ],
+  "UpperTorso": [
+   1.3,
+   1.06,
+   1.5
+  ],
+  "LowerTorso": [
+   1.5,
+   1.5,
+   1.5
+  ],
+  "LeftUpperArm": [
+   1.39,
+   1.1,
+   1.39
+  ],
+  "LeftLowerArm": [
+   1.45,
+   1.05,
+   1.45
+  ],
+  "LeftHand": [
+   1.25,
+   2.4,
+   1.22
+  ],
+  "RightUpperArm": [
+   1.39,
+   1.1,
+   1.39
+  ],
+  "RightLowerArm": [
+   1.45,
+   1.05,
+   1.45
+  ],
+  "RightHand": [
+   1.25,
+   2.4,
+   1.22
+  ],
+  "LeftUpperLeg": [
+   1.42,
+   1.32,
+   1.5
+  ],
+  "LeftLowerLeg": [
+   1.42,
+   1.21,
+   1.5
+  ],
+  "LeftFoot": [
+   1.5,
+   1.9,
+   2.1
+  ],
+  "RightUpperLeg": [
+   1.42,
+   1.32,
+   1.5
+  ],
+  "RightLowerLeg": [
+   1.42,
+   1.21,
+   1.5
+  ],
+  "RightFoot": [
+   1.5,
+   1.9,
+   2.1
+  ]
+ },
+ "r15PartSizesStuds": {
+  "Head": [
+   1.4024,
+   1.3948,
+   1.3932
+  ],
+  "UpperTorso": [
+   2.5259,
+   1.7999,
+   1.506
+  ],
+  "LowerTorso": [
+   2.9865,
+   0.6015,
+   1.506
+  ],
+  "LeftUpperArm": [
+   1.3914,
+   1.3662,
+   1.3928
+  ],
+  "LeftLowerArm": [
+   1.4514,
+   1.1739,
+   1.4529
+  ],
+  "LeftHand": [
+   1.23,
+   0.7584,
+   1.2542
+  ],
+  "RightUpperArm": [
+   1.3914,
+   1.3662,
+   1.3928
+  ],
+  "RightLowerArm": [
+   1.4514,
+   1.1739,
+   1.4529
+  ],
+  "RightHand": [
+   1.23,
+   0.7584,
+   1.2542
+  ],
+  "LeftUpperLeg": [
+   1.4101,
+   1.7992,
+   1.4595
+  ],
+  "LeftLowerLeg": [
+   1.4101,
+   1.5742,
+   1.4595
+  ],
+  "LeftFoot": [
+   1.5135,
+   0.5928,
+   2.1021
+  ],
+  "RightUpperLeg": [
+   1.4101,
+   1.7992,
+   1.4595
+  ],
+  "RightLowerLeg": [
+   1.4101,
+   1.5742,
+   1.4595
+  ],
+  "RightFoot": [
+   1.5135,
+   0.5928,
+   2.1021
+  ]
+ },
+ "r15PartCentresStuds": {
+  "Head": [
+   -0.0,
+   6.0127,
+   0.0
+  ],
+  "UpperTorso": [
+   -0.0,
+   4.433,
+   0.0
+  ],
+  "LowerTorso": [
+   -0.0,
+   3.2331,
+   0.0
+  ],
+  "LeftUpperArm": [
+   -1.96,
+   4.606,
+   0.0
+  ],
+  "LeftLowerArm": [
+   -1.96,
+   3.9268,
+   0.0
+  ],
+  "LeftHand": [
+   -1.96,
+   3.0514,
+   0.0
+  ],
+  "RightUpperArm": [
+   1.96,
+   4.606,
+   0.0
+  ],
+  "RightLowerArm": [
+   1.96,
+   3.9268,
+   0.0
+  ],
+  "RightHand": [
+   1.96,
+   3.0514,
+   0.0
+  ],
+  "LeftUpperLeg": [
+   -0.747,
+   2.3114,
+   0.0
+  ],
+  "LeftLowerLeg": [
+   -0.747,
+   1.219,
+   0.0
+  ],
+  "LeftFoot": [
+   -0.747,
+   0.2964,
+   0.0
+  ],
+  "RightUpperLeg": [
+   0.747,
+   2.3114,
+   0.0
+  ],
+  "RightLowerLeg": [
+   0.747,
+   1.219,
+   0.0
+  ],
+  "RightFoot": [
+   0.747,
+   0.2964,
+   0.0
+  ]
+ },
+ "triangles": 135392,
+ "meshCount": 17,
+ "fileBytes": 4042428,
+ "meshes": {
+  "Head": {
+   "part": "Head",
+   "triangles": 10790,
+   "sizeStuds": [
+    2.2031,
+    2.0758,
+    2.5533
+   ],
+   "centreStuds": [
+    -0.0,
+    6.0338,
+    0.5413
+   ],
+   "offsetFromPartCentreStuds": [
+    0.0,
+    0.0211,
+    0.5413
+   ]
+  },
+  "Head__2": {
+   "part": "Head",
+   "triangles": 10790,
+   "sizeStuds": [
+    2.0691,
+    2.5453,
+    2.6762
+   ],
+   "centreStuds": [
+    0.0,
+    6.0871,
+    0.6317
+   ],
+   "offsetFromPartCentreStuds": [
+    0.0,
+    0.0744,
+    0.6317
+   ]
+  },
+  "UpperTorso": {
+   "part": "UpperTorso",
+   "triangles": 11965,
+   "sizeStuds": [
+    2.5675,
+    4.3625,
+    2.7915
+   ],
+   "centreStuds": [
+    -0.0,
+    3.4543,
+    0.121
+   ],
+   "offsetFromPartCentreStuds": [
+    0.0,
+    -0.9787,
+    0.121
+   ]
+  },
+  "UpperTorso__2": {
+   "part": "UpperTorso",
+   "triangles": 11965,
+   "sizeStuds": [
+    3.3655,
+    3.391,
+    2.3989
+   ],
+   "centreStuds": [
+    -0.0163,
+    3.9366,
+    0.2873
+   ],
+   "offsetFromPartCentreStuds": [
+    -0.0163,
+    -0.4964,
+    0.2873
+   ]
+  },
+  "LowerTorso": {
+   "part": "LowerTorso",
+   "triangles": 10454,
+   "sizeStuds": [
+    2.97,
+    2.425,
+    2.5007
+   ],
+   "centreStuds": [
+    -0.0,
+    2.6256,
+    -0.2306
+   ],
+   "offsetFromPartCentreStuds": [
+    0.0,
+    -0.6075,
+    -0.2306
+   ]
+  },
+  "LeftUpperArm": {
+   "part": "LeftUpperArm",
+   "triangles": 11896,
+   "sizeStuds": [
+    2.4754,
+    1.8698,
+    2.5654
+   ],
+   "centreStuds": [
+    -1.8211,
+    4.8644,
+    0.0357
+   ],
+   "offsetFromPartCentreStuds": [
+    0.1389,
+    0.2584,
+    0.0357
+   ]
+  },
+  "LeftLowerArm": {
+   "part": "LeftLowerArm",
+   "triangles": 7856,
+   "sizeStuds": [
+    1.5814,
+    1.2326,
+    1.6475
+   ],
+   "centreStuds": [
+    -1.9608,
+    3.8645,
+    -0.0022
+   ],
+   "offsetFromPartCentreStuds": [
+    -0.0008,
+    -0.0623,
+    -0.0022
+   ]
+  },
+  "LeftHand": {
+   "part": "LeftHand",
+   "triangles": 1028,
+   "sizeStuds": [
+    1.4186,
+    1.33,
+    1.4826
+   ],
+   "centreStuds": [
+    -1.9504,
+    2.8832,
+    -0.0353
+   ],
+   "offsetFromPartCentreStuds": [
+    0.0096,
+    -0.1682,
+    -0.0353
+   ]
+  },
+  "RightUpperArm": {
+   "part": "RightUpperArm",
+   "triangles": 11884,
+   "sizeStuds": [
+    2.3664,
+    2.5884,
+    2.3012
+   ],
+   "centreStuds": [
+    2.1071,
+    5.2237,
+    0.0
+   ],
+   "offsetFromPartCentreStuds": [
+    0.1471,
+    0.6177,
+    0.0
+   ]
+  },
+  "RightLowerArm": {
+   "part": "RightLowerArm",
+   "triangles": 7856,
+   "sizeStuds": [
+    1.5814,
+    1.2326,
+    1.6475
+   ],
+   "centreStuds": [
+    1.9608,
+    3.8645,
+    -0.0022
+   ],
+   "offsetFromPartCentreStuds": [
+    0.0008,
+    -0.0623,
+    -0.0022
+   ]
+  },
+  "RightHand": {
+   "part": "RightHand",
+   "triangles": 1028,
+   "sizeStuds": [
+    1.4186,
+    1.33,
+    1.4826
+   ],
+   "centreStuds": [
+    1.9504,
+    2.8832,
+    -0.0353
+   ],
+   "offsetFromPartCentreStuds": [
+    -0.0096,
+    -0.1682,
+    -0.0353
+   ]
+  },
+  "LeftUpperLeg": {
+   "part": "LeftUpperLeg",
+   "triangles": 8076,
+   "sizeStuds": [
+    1.8053,
+    1.9544,
+    2.3815
+   ],
+   "centreStuds": [
+    -0.9115,
+    2.2559,
+    0.0004
+   ],
+   "offsetFromPartCentreStuds": [
+    -0.1645,
+    -0.0555,
+    0.0004
+   ]
+  },
+  "LeftLowerLeg": {
+   "part": "LeftLowerLeg",
+   "triangles": 5168,
+   "sizeStuds": [
+    1.656,
+    1.7909,
+    1.7738
+   ],
+   "centreStuds": [
+    -0.845,
+    1.2332,
+    -0.0069
+   ],
+   "offsetFromPartCentreStuds": [
+    -0.098,
+    0.0142,
+    -0.0069
+   ]
+  },
+  "LeftFoot": {
+   "part": "LeftFoot",
+   "triangles": 5696,
+   "sizeStuds": [
+    1.7502,
+    0.9996,
+    2.3396
+   ],
+   "centreStuds": [
+    -0.857,
+    0.4998,
+    -0.3628
+   ],
+   "offsetFromPartCentreStuds": [
+    -0.11,
+    0.2034,
+    -0.3628
+   ]
+  },
+  "RightUpperLeg": {
+   "part": "RightUpperLeg",
+   "triangles": 8076,
+   "sizeStuds": [
+    1.8053,
+    1.9544,
+    2.3815
+   ],
+   "centreStuds": [
+    0.9115,
+    2.2559,
+    0.0004
+   ],
+   "offsetFromPartCentreStuds": [
+    0.1645,
+    -0.0555,
+    0.0004
+   ]
+  },
+  "RightLowerLeg": {
+   "part": "RightLowerLeg",
+   "triangles": 5168,
+   "sizeStuds": [
+    1.656,
+    1.7909,
+    1.7738
+   ],
+   "centreStuds": [
+    0.845,
+    1.2332,
+    -0.0069
+   ],
+   "offsetFromPartCentreStuds": [
+    0.098,
+    0.0142,
+    -0.0069
+   ]
+  },
+  "RightFoot": {
+   "part": "RightFoot",
+   "triangles": 5696,
+   "sizeStuds": [
+    1.7502,
+    0.9996,
+    2.3396
+   ],
+   "centreStuds": [
+    0.857,
+    0.4998,
+    -0.3628
+   ],
+   "offsetFromPartCentreStuds": [
+    0.11,
+    0.2034,
+    -0.3628
+   ]
+  }
+ }
+}

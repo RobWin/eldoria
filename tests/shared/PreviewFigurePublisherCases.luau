@@ -42,6 +42,14 @@ local function fakeAsset(ctx: any, library: any, assetId: number): any
 		end
 		return asset
 	end
+	for _, race in figures.raceFigures.races do
+		local cloth = race.presets[1].cloth
+		if cloth and cloth.assetId == assetId then
+			addMesh(cloth.mesh, { cloth.size[1] * 2, cloth.size[2] * 2, cloth.size[3] * 2 }) -- a cloak has its true size
+			roblox.Instance.new("Bone").Parent = asset:FindFirstChild(cloth.mesh)
+			return asset
+		end
+	end
 	for _, entry in library.RACES do
 		if entry.assetId == assetId then
 			for _, data in { figures.raceFigures, figures.manifest } do

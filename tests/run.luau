@@ -4091,7 +4091,9 @@ local rosterManifest = loadPure("src/server/RosterManifest.luau", "RosterManifes
 local raceFigures = loadPure("src/server/RobeliorRaceFigureManifest.luau", "RobeliorRaceFigureManifest")
 local banditFigures = loadPure("src/server/BanditFigureManifest.luau", "BanditFigureManifest")
 local figureSubject = {
-	load = function(): any
+	-- races: another manifest in place of RobeliorRaceFigureManifest
+	load = function(races: any?): any
+		local raceManifest = races or raceFigures
 		return luau.load(fs.readFile("src/server/FigureLibrary.luau"), {
 			debugName = "FigureLibrary",
 			environment = {
@@ -4103,7 +4105,7 @@ local figureSubject = {
 				script = {
 					Parent = {
 						RosterManifest = rosterManifest,
-						RobeliorRaceFigureManifest = raceFigures,
+						RobeliorRaceFigureManifest = raceManifest,
 						BanditFigureManifest = banditFigures,
 						KitManifestHumanM = humanKits.human_m.manifest,
 						KitManifestHumanF = humanKits.human_f.manifest,
@@ -4115,7 +4117,7 @@ local figureSubject = {
 				require = function(module: any): any
 					assert(
 						module == rosterManifest
-							or module == raceFigures
+							or module == raceManifest
 							or module == banditFigures
 							or module == humanKits.human_m.manifest
 							or module == humanKits.human_f.manifest
@@ -4181,6 +4183,57 @@ for _, case in ipairs(require("./shared/MouthCases")) do
 end
 for _, case in ipairs(require("./shared/FigureLibraryCases")) do
 	table.insert(suites, { case = case, subject = figureSubject })
+end
+
+-- The swinging cloak: ClothSim, the cloak in FigureLibrary and CharacterKitWear, the client script.
+local clothSim = loadPure("src/shared/Eldoria/ClothSim.luau", "ClothSim")
+for _, case in ipairs(require("./shared/ClothCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			sim = clothSim,
+			figures = figureSubject,
+			roblox = roblox,
+			runClient = function(services: any, world: any, camera: any)
+				local eldoria = {
+					WaitForChild = function(_self: any, name: string): any
+						assert(name == "ClothSim", name)
+						return clothSim
+					end,
+				}
+				services.ReplicatedStorage = {
+					WaitForChild = function(_self: any, name: string): any
+						assert(name == "Eldoria", name)
+						return eldoria
+					end,
+				}
+				-- A Lune Instance has no CurrentCamera: reads of it go to `camera`.
+				local source = string.gsub(
+					fs.readFile("src/client/EldoriaCloth.client.luau"),
+					"workspace%.CurrentCamera",
+					"currentCamera"
+				)
+				luau.load(source, {
+					debugName = "EldoriaCloth",
+					environment = {
+						game = {
+							GetService = function(_self: any, name: string): any
+								return services[name]
+							end,
+						},
+						workspace = world,
+						currentCamera = camera,
+						CFrame = roblox.CFrame,
+						Vector3 = roblox.Vector3,
+						require = function(module: any): any
+							return module
+						end,
+					},
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
 end
 
 -- Jointed enemy models: EnemyRigBuilder on Lune Instances with a fake loader, over the real EnemyRigData and AssetLibrary.
