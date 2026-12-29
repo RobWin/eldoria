@@ -115,9 +115,10 @@ Walk test (Claude buildings session, 2026-12-27, default-size character): tower 
 
 ```
 mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_wall.py -- --replace
-mise exec -- node tools/assets.mjs prepare env-crownwall-<wall|corner|gate|stair|tower-base|tower-mid|tower-crown|tower-roof>
+mise exec -- node tools/assets.mjs prepare env-crownwall-<wall|corner|gate|stair|tower-base|tower-mid|tower-crown|tower-roof|round-base|round-mid|round-crown|round-roof>
 py -I tools/gen/crown_wall_layout.py --check | --selftest | --write | --check-data
 mise exec -- blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_wall_preview.py -- --views front,threequarter,rear,ring,inside,gate,walk,parts --out DIR
+                                                                 (round towers: --views round,round-front,round-inside,round-corner,round-gate,round-room,round-deck,round-top,round-parts)
 mise exec -- blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_wall_preview.py -- --modules   # after prepare: coloured views per module (the prepare renders ignore the vertex colour)
 ```
 
@@ -147,11 +148,30 @@ Rules (all enforced by `check_composition`, every rule has a negative selftest):
 - These modules do **not** join the `env-greenvale-crownkeep-*` modules: those have a walk height of 7.0 m, this kit has 16 studs. Do not mix them in one wall.
 - Default Roblox jump height (7.2 studs) clears the merlons; the battlement is not a barrier against jumping off.
 
-`tools/studio/crown_wall_data.luau` (generated) holds per module the boxes, ladders and openables and two placement lists (`position`, `yaw`, `cell`, `level`): `gate_line` (tower, wall, gate, wall, tower) and `ring` (5 x 5 cells, gate in the east side, inline tower, stair). The `yaw` is only the module yaw; a GLB import can carry its own part yaw (townhouse: 180 degrees).
+`tools/studio/crown_wall_data.luau` (generated) holds per module the boxes, ladders and openables and three placement lists (`position`, `yaw`, `cell`, `level`): `round_ring` (see Round towers), `gate_line` (tower, wall, gate, wall, tower) and `ring` (5 x 5 cells, gate in the east side, inline tower, stair). The `yaw` is only the module yaw; a GLB import can carry its own part yaw (townhouse: 180 degrees).
 Tests: `tests/crown-wall.test.mjs`, `tests/shared/CrownWallCases.luau`.
 
 Review record: Claude worker, 2026-12-27, two passes. Opened and looked at: front, side, rear and three-quarter of all eight modules; the gate line from the front, three-quarter, rear, gate close-up and side doorway; the ring from outside and inside (kept outside git). Pass 2 fixed hidden arrow slits, daylight through parapet joints, holes in the doorway plugs, open post tops, floating roof banners and gate banners behind the braziers.
 Remaining differences to the sheet: the example "Burgtor" has round towers without roofs, ours are square with the blue lantern roof; its corbels are larger; the portcullis lattice hangs in the arch like the sheet, tips at 9 studs, visual only (a jump in the passage, 14 clear, clips it; `PORTCULLIS_TIP_MIN` 8.5 in `crown_wall_layout.py` guards the lowest tip); braziers burn orange (own glow material); flat toy shading instead of painted texture. Open in Studio: stair ramp, hatch step-off (defect above), tower B door, containers, Orc body size, ring composition, import scale and part yaw, look of the glow parts. Walked 2026-12-27: tower A door swing, ladder, walkway via jump, gate walkway into tower B, front parapet, passage under the gate.
+
+### Round towers (env-crownwall-round-*)
+
+Round enterable towers for the same grid, walls and gate: `round-base`, `round-mid`, `round-crown`, `round-roof`. Same generator, layout file, preview and data file as above.
+**State: built and checked offline 2026-12-29; uploaded 2026-12-29 (ids in assets/catalog/roblox-model-ids-crown.md); tried in a scratch Studio scene 2026-12-29, not placed in any real map.** Claude walked it with a default R15 player avatar and the generated collision boxes, from the ground door up both flights to the crown deck and along the wall walk both ways, without jumping. Visual parts need a 180 degree turn at placement (GLB import yaw).
+
+- **Body.** Centred on one cell, outer radius 11 (3 more than the cell), clear inner radius 8, 24 facets of 15 degrees, storey 16. A wall ends at 8 studs from the tower centre, inside the shell, so it never reaches into the room.
+- **Sides.** Openings (6 wide, 12 high) exist only at the module angles 0 (+X), 90 (+Y) and 180 (-X); 270 (-Y, outside of the castle at yaw 0) is the stair side. Every placement of `round-base` / `round-mid` carries `sides`: `wall`, `door` or `closed` per angle, the same for the whole tower. Straight tower: walls 0 and 180, door 90 (into the castle). Corner tower: walls 90 and 180, turned by the yaw; the free side looks out of the castle, so it is closed and the tower is entered from the wall walk.
+- **Openings in the asset.** `plug-<angle>` + `plug-panes-<angle>` wall an opening up (blind arch with a slit window); `door-<angle>` (base only) is the sill with an oak leaf that stands open. The placing tool removes the parts a side does not use and adds `plugBoxes` or `doorBoxes` (rules in the header of the data file). A fresh import shows all plugs **and** all three doors. The leaf is fixed: it is no openable. In the first mid (`first = true`) a `wall` side is the walkway doorway; all other sides and all higher mids stay walled up.
+- **Stair.** No ladder. One flight per storey at the same place, 197.5 to 342.5 degrees counter-clockwise, 3 wide (radius 5 to 8), twelve tilted boxes. Slope 44.3 degrees measured on the centre line (radius 6.46); along the inner edge the height gain corresponds to 51.6 degrees, there the boxes form steps of 0.3. The top box ends about 0.55 below the deck (one small step up). The deck opening runs from 262.5 to 342.5 degrees; from the arrival you walk past the sides 0, 90 and 180 to the next flight. A 3 high rail (with collision) guards the opening; the open side of the flight itself has no rail.
+- **Lane.** The straight way 0 to 180 is 6 wide (module y -1.5 to 4.5) with solid deck; in front of a doorway the shell narrows the 9 wide walkway to those 6.
+- **Crown and roof.** Crown: overhanging deck, parapet 3, twelve merlons to 5.6; it is a complete open lookout, a round tower may end with it. `round-roof` (pivot 16 above the crown deck, as in the square tower) brings its own six posts, which stand on merlons; eave 9 above the deck, cone 15 high, gold finial, pennant.
+- **Windows.** Slits 1.4 wide are real openings with panes in the two glass tones of the crown house kit; the placing tool sets the meshes in `glassParts` to Glass, colour 170/205/225, transparency 0.6, no light. The GLB itself is opaque. The panes are solid (shell box).
+- **Not a House.** `HouseLayout.room` reads a rectangle from boxes named `wall*`; a round room with a stair along the wall is none, so `round-base` has no containers and no box is named `wall*` or `floor*`. Loot in round towers needs its own rule.
+- **Checks** (each with a negative selftest): slope, headroom 7 over the whole flight and the way to the next one, steps and gaps of the flight, doorways free, solid deck and free lane (now over yawed and tilted boxes, for all modules), door zone free of neighbour boxes, no gap between wall end and shell, side flags. Overlaps use an oriented-box test. A wall may enter the shell only at a side flagged `wall`, and only boxes named `shell ...` are exempt.
+- **Example** `round_ring`: 8 x 5 cells, four corner towers (one without a roof), two straight towers beside the gate (one with two mids), stair in the north side.
+
+Review record: Claude worker, 2026-12-29, three passes. Opened and looked at: front, side, rear and three-quarter of all four modules, the round ring from outside, inside, corner, gate, crown without a roof, the ground room and the view through the walkway doorways (kept outside git; the two interior views have a fill light, without it the closed room is almost black). Fixed on the way: planks showing between the roof tiles, black deck tiles from faces in one plane, a dark slot under the walled-up doorways. Compared with the reference picture, the roof stands on posts with an open gap above the merlons, and the towers are wider.
+Open: Orc size and camera inside the room not tested, no tool applies `sides` yet, glass look, streaming, placement in a real map, loot.
 
 ## Fences and walls (env-crownfence-*)
 

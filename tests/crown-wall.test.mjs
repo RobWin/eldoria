@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dir = path.join(root, 'assets', 'export');
-const names = ['wall', 'corner', 'gate', 'stair', 'tower-base', 'tower-mid', 'tower-crown', 'tower-roof'];
+const names = ['wall', 'corner', 'gate', 'stair', 'tower-base', 'tower-mid', 'tower-crown', 'tower-roof', 'round-base', 'round-mid', 'round-crown', 'round-roof'];
 const ids = names.map(k => `env-crownwall-${k}`);
 
 function readGlb(file) {
@@ -58,11 +58,14 @@ function runLayout(flag) {
   return spawnSync(py[0], [...py.slice(1), 'tools/gen/crown_wall_layout.py', flag], {encoding: 'utf8', cwd: root});
 }
 
-test('castle wall check passes for the modules, the gate line and the closed ring', () => {
+test('castle wall check passes for the modules, the gate line, the closed ring and the ring with round towers', () => {
   const r = runLayout('--check');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /gate_line: 5 walkway modules, 4 links, 2 open ends, access ladder/);
   assert.match(r.stdout, /ring: 15 walkway modules, 15 links, 0 open ends, access ladder\+stair/);
+  assert.match(r.stdout, /round_ring: 21 walkway modules, 21 links, 0 open ends, access round stair\+stair/);
+  const slope = r.stdout.match(/round tower: slope ([\d.]+) degrees on the centre line/);
+  assert.ok(slope && Number(slope[1]) <= 45, r.stdout);
   assert.match(r.stdout, /crown wall plan OK/);
 });
 
@@ -72,10 +75,30 @@ test('castle wall check reports every broken variant (negative test)', () => {
   assert.match(r.stdout, /positive check: 0 errors/);
   for (const label of ['mid box named wall', 'second floor box', 'truss reaches the railing', 'truss moved', 'collider in the climb column', 'beam in the gate passage', 'portcullis hangs too low', 'yaw 45', 'cells overlap',
     'pivot at the first cell', 'tower base and roof only', 'tower without crown', 'tower segment turned', 'walkway meets a closed tower face', 'missing wall in the ring', 'too many open ends',
-    'corner turned the wrong way', 'hatch in the walk lane', 'post in the walk lane', 'opening too narrow', 'slab overlaps the walls below', 'door cell occupied', 'no way up']) {
+    'corner turned the wrong way', 'hatch in the walk lane', 'post in the walk lane', 'opening too narrow', 'slab overlaps the walls below', 'door cell occupied', 'no way up',
+    'oriented boxes', 'round flight too steep', 'round flight without headroom', 'beam over the round flight', 'round flight ends too early', 'round flight with a high step',
+    'round flight runs into the doorway', 'beam in the round doorway', 'round deck without lane bars', 'tilted beam in the round lane', 'round door zone blocked', 'round shell too small',
+    'yawed buttress in the wall', 'shell meets a wall without the flag', 'wall flag without a wall', 'round door opens into a wall', 'round flags differ', 'round tower without crown']) {
     assert.match(r.stdout, new RegExp(`negative check \\(${label}\\): [1-9]\\d* errors`));
   }
   assert.match(r.stdout, /selftest OK/);
+});
+
+test('round tower specs name the parts of every opening that the data file adds or removes', () => {
+  const text = fs.readFileSync(path.join(root, 'tools/studio/crown_wall_data.luau'), 'utf8');
+  for (const [name, doors] of [['round-base', true], ['round-mid', false]]) {
+    const spec = JSON.parse(fs.readFileSync(path.join(root, 'assets/specs', `env-crownwall-${name}.json`), 'utf8'));
+    const parts = spec.modules.map(m => m.name);
+    for (const angle of [0, 90, 180]) {
+      const want = [`plug-${angle}`, `plug-panes-${angle}`, ...(doors ? [`door-${angle}`] : [])];
+      for (const part of want) {
+        assert.ok(parts.includes(part), `${name}: mesh ${part}`);
+        assert.ok(text.includes(`"${part}"`), `data: ${part}`);
+      }
+    }
+    assert.ok(parts.includes('panes'));
+    assert.deepEqual(spec.colour.glowMeshes, [], `${name}: clear panes, no glow`);
+  }
 });
 
 test('tools/studio/crown_wall_data.luau is current (regenerate: py -I tools/gen/crown_wall_layout.py --write)', () => {

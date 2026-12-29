@@ -104,3 +104,12 @@ The uploaded assets contain NO collision (assets/export/*-collision.glb was not 
 | env-crownhouse-wall-window | 127525579970807 |
 
 `env-crownhouse-wall-window`: the current id is the upload of 2026-12-29 (clear panes, moderation Approved); it supersedes 120449618281396.
+
+## Round tower kit (uploaded 2026-12-29, account 12232298137, owner's standing yes for building assets, moderation Approved; uploaded assets carry no collision, the boxes come from tools/studio/crown_wall_data.luau; tried in a scratch Studio scene, not placed in a real map)
+
+| Module | Asset id |
+| --- | --- |
+| env-crownwall-round-base | 130433406076006 |
+| env-crownwall-round-mid | 93773972715908 |
+| env-crownwall-round-crown | 77338665551655 |
+| env-crownwall-round-roof | 87459132726264 |
