@@ -1,0 +1,28 @@
+{
+  "id": "env-toyorc-vine-wall-b",
+  "summary": "Curtain of hanging vines from a rope with bone hooks, strands of different length with dark seed pods, two of them reaching the ground; no collision.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "creeper",
+    "fence",
+    "hanging",
+    "orc",
+    "plants",
+    "toy",
+    "vine"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "against the front of a palisade or rampart cell, same x and yaw; pivot y in the frame of that piece: palisade-straight -2.1, palisade-tall -2.9, rampart-straight -7",
+    "maxSlopeDeg": 5,
+    "goesWith": [
+      "env-toyorc-palisade-straight",
+      "env-toyorc-palisade-tall",
+      "env-toyorc-rampart-straight"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-vine-wall-b.json. Kit rules, sample scene and review record: docs/TOY-ORC-PLANTS.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. New piece; replaces no old model."
+}

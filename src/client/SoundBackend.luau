@@ -24,7 +24,10 @@ local function wire(source: Instance, target: Instance, parent: Instance): Insta
 end
 
 -- cues = result of SoundDefs.build
-function SoundBackend.start(cues: any): any
+-- onVoice(request, meter) -> stop?   optional, called for every one-shot sound that starts; stop runs once when it ends.
+--   meter.time()  -> seconds of the clip that have played, 0 while it still loads
+--   meter.level() -> loudness (RMS) and volume of the clip; the first call creates its AudioAnalyzer
+function SoundBackend.start(cues: any, onVoice: ((any, any) -> (() -> ())?)?): any
 	local folder = Instance.new("Folder")
 	folder.Name = "EldoriaAudio"
 	local output = Instance.new("AudioDeviceOutput")
@@ -117,6 +120,9 @@ function SoundBackend.start(cues: any): any
 		-- Ends this use only: once done, its timer and its Ended cannot reach the next use of the player.
 		local done = false
 		local ended: any = nil
+		local analyzer: any = nil
+		local analyzerWire: any = nil
+		local stopListener: (() -> ())? = nil
 		local function finish()
 			if done then
 				return
@@ -130,6 +136,13 @@ function SoundBackend.start(cues: any): any
 				fade:Cancel()
 			end
 			link:Destroy()
+			if stopListener ~= nil then
+				stopListener()
+			end
+			if analyzer ~= nil then
+				analyzerWire:Destroy()
+				analyzer:Destroy()
+			end
 			if request.loop then
 				source:Destroy()
 			else
@@ -143,6 +156,21 @@ function SoundBackend.start(cues: any): any
 			task.delay(ONE_SHOT_LIMIT, finish)
 		end
 		source:Play()
+		if onVoice ~= nil and not request.loop then
+			stopListener = onVoice(request, {
+				time = function(): number
+					return source.TimePosition
+				end,
+				level = function(): (number, number)
+					if analyzer == nil then
+						analyzer = Instance.new("AudioAnalyzer")
+						analyzer.Parent = folder
+						analyzerWire = wire(source, analyzer, folder)
+					end
+					return analyzer.RmsLevel, source.Volume
+				end,
+			})
+		end
 		if request.fadeIn > 0 then
 			fadeTo(request.volume, request.fadeIn)
 		end

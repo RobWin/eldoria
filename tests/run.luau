@@ -4116,6 +4116,29 @@ local figureSubject = {
 	items = catalog,
 	read = fs.readFile,
 }
+-- Mouth movement: loudness and prepared tracks, the mouth packs on a worn figure, the client view.
+local mouthSubject = {
+	motion = loadPure("src/shared/Eldoria/MouthMotion.luau", "MouthMotion"),
+	tracks = loadPure("src/shared/Eldoria/MouthTracks.luau", "MouthTracks"),
+	manifest = loadPure("src/server/MouthManifest.luau", "MouthManifest"),
+	view = loadPure("src/client/MouthView.luau", "MouthView"),
+	newLibrary = function(): any
+		return luau.load(fs.readFile("src/server/MouthLibrary.luau"), {
+			debugName = "MouthLibrary",
+			environment = { Vector3 = roblox.Vector3, CFrame = roblox.CFrame },
+			injectGlobals = true,
+		})()
+	end,
+	figures = figureSubject.load(),
+	wear = figureSubject.wear,
+	human = robeliorBase,
+	raceFigures = raceFigures,
+	roblox = roblox,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/MouthCases")) do
+	table.insert(suites, { case = case, subject = mouthSubject })
+end
 for _, case in ipairs(require("./shared/FigureLibraryCases")) do
 	table.insert(suites, { case = case, subject = figureSubject })
 end
@@ -4325,7 +4348,7 @@ for _, case in ipairs(require("./shared/CrownFenceCases")) do
 	table.insert(suites, { case = case, subject = crownFenceSubject })
 end
 
--- The Crown house kit: generated modules and four houses (tools/studio/crown_house_data.luau) against the pure layout. Own subject key.
+-- The Crown house kit: generated modules, four houses and the L-house (tools/studio/crown_house_data.luau) against the pure layout. Own subject key.
 local crownHouseSubject = {
 	layout = houseLayoutSubject.layout,
 	houseKit = loadPure("tools/studio/crown_house_data.luau", "CrownHouseData"),

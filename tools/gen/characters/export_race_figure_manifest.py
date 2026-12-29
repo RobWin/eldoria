@@ -1,6 +1,6 @@
 """Writes src/server/RobeliorRaceFigureManifest.luau from the figure JSONs of export_robelior_race_figure.py.
 
-    py -I tools/gen/characters/export_race_figure_manifest.py <folder with robelior_figure_<elf|dwarf|orc>-v1-20261228.json>
+    py -I tools/gen/characters/export_race_figure_manifest.py <folder with robelior_figure_<elf|orc>-v1-20261228.json and robelior_figure_dwarf-v2-20261228.json>
 
 Plain Python, no Blender. The JSONs hold no joints: the attachments are those of assets/specs/r15-reference-rig.json times
 the part scales of the figure, except two:
@@ -21,6 +21,7 @@ RIG = ROOT / "assets/specs/r15-reference-rig.json"
 FIT = ROOT / "assets/characters/robelior-fit.json"
 OUT = ROOT / "src/server/RobeliorRaceFigureManifest.luau"
 # JSON race name -> manifest race id; the preset id is the race id with _v1.
+RELEASES = {"dwarf": "v2-20261228"}  # the others are of RELEASE
 RACES = {"orc": "robelior_orc", "dwarf": "robelior_dwarf", "elf": "robelior_elf_m"}
 MAX_ID = 32  # PlayerLooks.MAX_LENGTH: a longer preset id could not be chosen
 # joint, parent, child: the ones of FigureLibrary, parents first; HumanoidRootPart is not in the JSON
@@ -117,7 +118,7 @@ def main(folder):
     rig, fit = (json.loads(path.read_text(encoding="utf-8")) for path in (RIG, FIT))
     lines = []
     for race in RACES:
-        path = folder / f"robelior_figure_{race}-{RELEASE}.json"
+        path = folder / f"robelior_figure_{race}-{RELEASES.get(race, RELEASE)}.json"
         lines += race_lines(race, json.loads(path.read_text(encoding="utf-8")), rig, fit)
     OUT.write_text(
         "--!strict\n"

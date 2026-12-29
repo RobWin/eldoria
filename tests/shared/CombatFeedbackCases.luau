@@ -281,6 +281,13 @@ local function withBow(s: any): any
 			end
 		end,
 	})
+	stub(eldoria, "MouthTracks", { of = nothing })
+	stub(eldoria, "MouthMotion", {
+		driver = function(): any
+			return { listen = nothing, step = nothing }
+		end,
+	})
+	stub(world.scripts, "MouthView", { show = nothing })
 	stub(eldoria, "WeatherDefs", { STATE_INSTANCE = "EldoriaWeather", ATTR = {} })
 	stub(world.scripts, "SoundBackend", {
 		start = function(): any

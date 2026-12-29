@@ -28,6 +28,8 @@ local testSaveActive = StudioTestSave.isActive(game:GetService("RunService"):IsS
 -- Figure enemies and people: creates the Creatures folder now, loads the assets in the background.
 local FigureLibrary = require(script.Parent.FigureLibrary)
 FigureLibrary.start()
+-- Exchangeable mouths of the player figures, loaded in the background.
+require(script.Parent.MouthLibrary).start()
 local EnemyRigBuilder = require(script.Parent.EnemyRigBuilder)
 -- Switch of the jointed enemy models and the camps that use them (default off), read once at boot.
 local enemyRigs = ServerStorage:GetAttribute("EldoriaEnemyRigs") == true

@@ -253,9 +253,8 @@ def slope_tiles(p, s, a, b, along, rng, cols):
     return pt, n
 
 
-def make_roof():
-    rng = random.Random(31)
-    tiles, tim = CP("tiles", seed=31), CP("timber", seed=32)
+def roof_parts(tiles, tim, rng, tie=True):
+    """One plain bay, ridge along x; make_roof is exactly this, the roof corner repeats it up to the mitre plane."""
     for s in (-1, 1):
         pt, n = slope_tiles(tiles, s, -H, H, "x", rng, 3)
         cbeam(tim, pt(0, -H, 0.12), pt(0, H, 0.12), 0.7, 0.5, "oak dark", 0.12, n, wood(rng))         # eave board
@@ -263,8 +262,15 @@ def make_roof():
             cbeam(tim, pt(0.03, x, -0.15), pt(0.97, x, -0.15), 0.5, 0.4, "oak", 0.08, X, wood(rng))
     zr = LY.RIDGE_TOP - 0.5
     cbox(tim, -H, H, -0.95, 0.95, zr - 0.45, zr + 0.45, "oak light", 0.25, wood(rng, 1.0, 1.05))
-    cbox_y(tim, -0.45, 0.45, -LY.SEG, LY.SEG, 0.15, 0.95, "oak dark", 0.12, wood(rng))                   # tie beam and king post
-    cpost(tim, 0, 0, 0.9, LY.RIDGE_Z - 0.2, 0.7, 0.7, "oak", 0.12, wood(rng))
+    if tie:
+        cbox_y(tim, -0.45, 0.45, -LY.SEG, LY.SEG, 0.15, 0.95, "oak dark", 0.12, wood(rng))               # tie beam and king post
+        cpost(tim, 0, 0, 0.9, LY.RIDGE_Z - 0.2, 0.7, 0.7, "oak", 0.12, wood(rng))
+
+
+def make_roof():
+    rng = random.Random(31)
+    tiles, tim = CP("tiles", seed=31), CP("timber", seed=32)
+    roof_parts(tiles, tim, rng)
     return [tiles, tim], "two tilted slabs (one per slope, ridge along x); rafters, tie beam (14.2 above the ground) and ridge are visual only"
 
 
@@ -288,6 +294,123 @@ def make_gable():
     return [pl, tim, tiles], "four stacked boxes for the triangle (none named wall) and two tilted slabs for the roof overhang"
 
 
+class Cut(CP):
+    """CP whose faces are cut at planes (keep n * p >= c, frame of the module) and optionally moved by `after` (the mirror of the mitre)."""
+
+    def __init__(self, name, seed, planes=(), after=None):
+        super().__init__(name, seed=seed)
+        self.planes, self.after = [(V(n), c) for n, c in planes], after
+
+    def poly(self, pts, cell, out=None, tint=WHITE, vdir=None, dens=1.0):
+        q = [self.M @ V(p) for p in pts]
+        out = self.M.to_3x3() @ V(out) if out is not None else None
+        for n, c in self.planes:
+            new_, dist = [], [n.dot(p) - c for p in q]
+            for i, p in enumerate(q):
+                j = (i + 1) % len(q)
+                if dist[i] >= -1e-6:
+                    new_.append(p)
+                if (dist[i] > 1e-6 and dist[j] < -1e-6) or (dist[i] < -1e-6 and dist[j] > 1e-6):
+                    new_.append(p.lerp(q[j], dist[i] / (dist[i] - dist[j])))
+            q = new_
+        q = [p for i, p in enumerate(q) if (p - q[i - 1]).length > 1e-3]
+        if len(q) < 3 or sum(((q[i] - q[0]).cross(q[i + 1] - q[0]) for i in range(1, len(q) - 1)), V((0, 0, 0))).length < 2e-3:
+            return
+        if self.after:
+            q, out = [self.after(p) for p in q], self.after(out) if out is not None else None
+        keep, self.M = self.M, Matrix.Identity(4)
+        try:
+            super().poly(q, cell, out, tint)
+        finally:
+            self.M = keep
+
+
+def mitre_mirror(p):
+    return V((-p.y, -p.x, p.z))
+
+
+def make_roof_corner():
+    """Two wings of plain roof bays (same mesh as roof-bay, so the open ends fit), cut in the mitre plane x + y = 0; the second is the mirror image of the first."""
+    parts = []
+    for name, seed, after in (("main", 41, None), ("wing", 43, mitre_mirror)):
+        rng, cut = random.Random(seed), [((1, 1, 0), 0.0)]
+        tiles, tim = Cut(f"tiles {name}", seed, cut, after), Cut(f"timber {name}", seed + 1, cut, after)
+        for k in (12, 4, -4, -12):
+            with tiles.at(Tr(k, 0, 0)), tim.at(Tr(k, 0, 0)):
+                roof_parts(tiles, tim, rng, tie=k == 12)
+        parts += [tiles, tim]
+    rng, tim = random.Random(45), parts[1]
+    tim.planes = []
+    e = LY.EAVE + 0.35
+    n = V((-1, 1, 2 / LY.SLOPE)).normalized()
+    zr = LY.RIDGE_Z + 0.62
+    cbeam(tim, V((-0.4, 0.4, zr - 0.4 * LY.SLOPE)), V((-e, e, zr - e * LY.SLOPE)), 1.25, 0.95, "oak light", 0.25, n, wood(rng, 1.0, 1.05))                 # hip cap over the shingles
+    v0, v1 = 0.6, LY.EAVE + 0.1
+    vn = V((1, -1, 2 / LY.SLOPE)).normalized()
+    cbeam(parts[0], V((v0, -v0, LY.RIDGE_Z + 0.42 - v0 * LY.SLOPE)), V((v1, -v1, LY.RIDGE_Z + 0.42 - v1 * LY.SLOPE)), 1.1, 0.3, "roof blue dark", 0.08, vn)   # valley gutter
+    a = LY.SEG - 0.4
+    cbeam(tim, V((-a, a, 0.55)), V((a, -a, 0.55)), 0.9, 0.8, "oak dark", 0.12, Z, wood(rng))                                                               # diagonal tie beam, king post
+    cpost(tim, 0, 0, 0.9, LY.RIDGE_Z - 0.2, 0.7, 0.7, "oak", 0.12, wood(rng))
+    return parts, "stepped rows of tilted slabs on the surface of the roof-bay slabs that end before the hip and the valley, one low flat box per row closes the mitre line; shingles, beams and hip cap are visual only"
+
+
+def make_dormer():
+    """Dormer on the front slope of a roof-bay. Everything is cut a little above the sheathing, so nothing hangs into the attic."""
+    d, rng = LY.DORMER, random.Random(47)
+    ln = math.hypot(1.0, LY.SLOPE)
+    skin = [((0, -LY.SLOPE, 1), LY.RIDGE_Z + 0.1 * ln)]                                              # z >= RIDGE_Z - SLOPE * |y| + 0.1 along the slope normal, y < 0
+    pl, tim, tiles, panes = Cut("plaster", 47, skin), Cut("timber", 48, skin), Cut("tiles", 49, skin), CP("panes", seed=50)
+    panes.ao = False
+    x, f, e, sl = d["x"], d["face"], d["eave"], LY.SLOPE
+    top = e + sl * x
+    wx, z0, z1 = d["wx"], d["wz0"], d["wz1"]
+    for a, b, c0, c1 in ((-x, -wx, 0.5, e), (wx, x, 0.5, e), (-wx, wx, 0.5, z0), (-wx, wx, z1, e)):
+        pl.box(a, b, f, f + 0.4, c0, c1, "plaster")
+    pl.extrude([(-x, e), (x, e), (0.0, top)], f, f + 0.4, "plaster")
+    for s in (-1, 1):
+        pl.box(*sorted((s * x, s * (x - 0.3))), f + 0.4, 0.0, 0.5, e, "plaster")
+        cpost(tim, s * (x - 0.15), f + 0.1, 0.5, e, 0.55, 0.75, "oak dark", 0.1, wood(rng))
+        cpost(tim, s * (wx + 0.14), f + 0.05, z0 - 0.1, z1 + 0.1, 0.3, 0.6, "oak dark", 0.06, wood(rng))
+    cbox(tim, -wx - 0.6, wx + 0.6, f - 0.5, f + 0.3, z0 - 0.35, z0, "oak", 0.1, wood(rng))
+    tim.box(-x + 0.1, x - 0.1, f - 0.06, f + 0.2, 0.5, z0 - 0.3, "oak dark", wood(rng))                                     # apron: no light plaster between the shingle edges
+    cbox(tim, -x, x, f - 0.28, f + 0.4, z1, z1 + 0.4, "oak dark", 0.1, wood(rng))
+    cbox(tim, -wx, wx, f - 0.12, f + 0.3, (z0 + z1) / 2 - 0.09, (z0 + z1) / 2 + 0.09, "oak dark", 0.04, wood(rng))
+    cpost(tim, 0, f + 0.09, z0, z1, 0.2, 0.44, "oak dark", 0.04, wood(rng))
+    cpost(tim, 0, f + 0.05, z1 + 0.4, top - 0.2, 0.45, 0.5, "oak dark", 0.08, wood(rng))
+    light, deep = LY.WINDOW["tones"]
+    for i in range(2):
+        for k in range(2):
+            a0, a1 = -wx + wx * i, -wx + wx * (i + 1)
+            b0, b1 = z0 + (z1 - z0) * k / 2, z0 + (z1 - z0) * (k + 1) / 2
+            hi, lo = (light, deep) if (i + k) % 2 == 0 else (deep, light)
+            panes.poly([V((a0, f + 0.12, b0)), V((a0, f + 0.12, b1)), V((a1, f + 0.12, b1))], hi, -Y)
+            panes.poly([V((a0, f + 0.12, b0)), V((a1, f + 0.12, b1)), V((a1, f + 0.12, b0))], lo, -Y)
+    w = x + d["over"]
+    y0, y1 = f - d["front"], -0.3
+    for s in (-1, 1):
+        n = V((s * sl, 0, 1)).normalized()
+
+        def pt(t, y, off, s=s, n=n):
+            return V((s * w * (1 - t), y, top + 0.06 - sl * w * (1 - t))) + n * off
+        tile_slab(tiles, pt(0, y0, 0.15), pt(0, y1, 0.15), pt(1, y1, 0.15), pt(1, y0, 0.15), 3, 4, n, rng, lip=0.36)
+        tiles.poly([pt(0, y0, 0), pt(0, y1, 0), pt(1, y1, 0), pt(1, y0, 0)], "plank", -n)
+        cbeam(tim, pt(-0.02, y0 - 0.02, 0.05), pt(1.0, y0 - 0.02, 0.05), 0.35, 0.65, "oak dark", 0.08, n, wood(rng))          # barge board and eave board
+        cbeam(tim, pt(0, y0, 0.08), pt(0, y1, 0.08), 0.4, 0.3, "oak dark", 0.07, n, wood(rng))
+    cbox_y(tim, -0.45, 0.45, y0 - 0.3, y1, top + 0.12, top + 0.68, "oak light", 0.14, wood(rng, 1.0, 1.05))
+    return [pl, tim, tiles, panes], "none: visual only, the roof-bay below it carries the collision"
+
+
+def make_podest():
+    rng, st, q = random.Random(51), CP("stones", seed=51), LY.PODEST
+    h, y0 = q["w"] / 2, q["y0"]
+    st.box(-h + 0.15, h - 0.15, y0 + 0.2, -0.7, 0.0, 0.4, "stone dark")
+    n = 4
+    for i in range(n):
+        a, b = -h + 0.03 + (2 * h - 0.06) * i / n, -h + 0.03 + (2 * h - 0.06) * (i + 1) / n
+        cbox(st, a + 0.04, b - 0.04, y0 + 0.08, -0.86, 0.0, LY.FLOOR - 0.09, rng.choice(("stone light", "stone light", "stone")), 0.12, gray(rng))
+    return [st], "one box 10.4 x 1.1 x 0.6 named entry step (never floor: HouseLayout.room takes one floor box only)"
+
+
 # ================================================================ registry
 KIT = {
     "floor": (make_floor, "Crown house floor, one 8 x 8 stud segment: warm brown boards on a dark base, 0.6 high", ("floor", "wood")),
@@ -301,11 +424,17 @@ KIT = {
     "corner-post": (make_post, "Crown house corner post, 1.6 stud square and 14 high: dark oak on a stone foot", ("corner", "post", "wood")),
     "roof-bay": (make_roof, "Crown house roof bay, 8 studs long and 16 deep: both slopes with royal blue shingles, rafters, tie beam and a light ridge beam", ("roof", "shingles")),
     "gable-end": (make_gable, "Crown house gable end for the 16 stud deep roof: half-timbered cream triangle with the blue shingle overhang and dark barge boards", ("roof", "gable")),
+    "roof-corner": (make_roof_corner, "Crown house roof corner for L-shaped houses: one mitred piece over the 16 x 16 corner and the first 8 stud bay of both wings, hip with a light oak cap outside, valley inside, royal blue shingles", ("roof", "corner", "shingles")),
+    "dormer": (make_dormer, "Crown house dormer for the front slope of a roof bay: small cream gable with a four pane amber window, dark frame and its own blue shingle roof", ("roof", "dormer", "window")),
+    "podest": (make_podest, "Crown house entrance step, 10.4 studs wide and 0.6 high: four chunky light stone blocks in front of a door wall", ("step", "entrance", "stone")),
 }
 PIVOTS = {"floor": "middle of the 8 x 8 segment, ground z = 0", "corner-post": "middle of the post (a grid corner), ground z = 0",
           "roof-bay": "middle of the 8 x 16 bay; z = 0 is the wall top (place at 14); eaves hang below it",
           "gable-end": "middle of the end line of the house; z = 0 is the wall top (place at 14); outside at -Y (glTF +Z)",
-          "wall-door": "middle of the 16 stud wall line, ground z = 0; outside at -Y (glTF +Z); Leaf1 has its own pivot at the hinge foot"}
+          "wall-door": "middle of the 16 stud wall line, ground z = 0; outside at -Y (glTF +Z); Leaf1 has its own pivot at the hinge foot",
+          "roof-corner": "middle of the 16 x 16 corner cell; z = 0 is the wall top (place at 14); the wings leave to +X and -Y (glTF +Z), open ends 16 from the pivot",
+          "dormer": "same as roof-bay (middle of the 8 x 16 bay, place at 14); window at -Y (glTF +Z), yaw 180 for the other slope",
+          "podest": "same as wall-door: middle of the 16 stud wall line, ground z = 0; the step lies at -Y (glTF +Z)"}
 
 
 def pivot_text(name):
@@ -328,7 +457,7 @@ def build(name, replace):
     for p in parts:
         b.module(p.name, [p.emit(b.a, occ)], hinge.get(p.name, (0, 0, 0)), (1, 1, 1), "wall")
     for k, bx in enumerate(mod["boxes"]):
-        if bx.tilted:
+        if bx.tilted or name == "roof-corner":                                  # boxes of the same name need a number
             b.col_hull(f"{bx.name} {k + 1}", [[v * S for v in c] for c in bx.corners()], parts[0].name)
         else:
             b.col_box(bx.name, [v * S for v in bx.size], [v * S for v in bx.c], parts[0].name)

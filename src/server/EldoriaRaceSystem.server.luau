@@ -19,6 +19,7 @@ local Remotes = ReplicatedStorage.Eldoria.Remotes
 local VisualAssets = require(ServerStorage.EldoriaAssets.AssetLibrary)
 local PlayerLooks = require(script.Parent.PlayerLooks)
 local FigureLibrary = require(script.Parent.FigureLibrary)
+local MouthLibrary = require(script.Parent.MouthLibrary)
 local CharacterKitWear = require(script.Parent.CharacterKitWear)
 
 local selectedRaces = {} -- [player] = raceId
@@ -517,6 +518,7 @@ local function wearFigure(character, player, raceId)
 			end
 		end
 		character:SetAttribute("EldoriaFigure", id)
+		MouthLibrary.dress(character)
 		character:SetAttribute("EldoriaCustomBody", false)
 		character:SetAttribute("EldoriaVisualStatus", "Approved")
 		return true, nil
