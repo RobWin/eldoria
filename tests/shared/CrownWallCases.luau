@@ -58,6 +58,31 @@ local function overlaps(a: any, b: any): boolean
 	return math.abs(a.x - b.x) < a.hx + b.hx and math.abs(a.z - b.z) < a.hz + b.hz
 end
 
+-- Adds the boxes of keep-plinth and keep-stair to the input of the hall, at the offsets of the castle example.
+local function addRaisedFront(s: any, input: any)
+	local hall: any, parts = nil, {}
+	for _, placement in ipairs(s.wallKit.compositions.castle.placements) do
+		if placement.module == "keep-base" then
+			hall = placement
+		elseif placement.module == "keep-plinth" or placement.module == "keep-stair" then
+			table.insert(parts, placement)
+		end
+	end
+	check(hall and #parts == 2, "the castle has a raised keep")
+	check(near(hall.lift, hall.position[2]) and hall.lift > 0, "the hall stands on the podium")
+	for _, placement in ipairs(parts) do
+		check(placement.yaw == 0 and hall.yaw == 0, "the example keep is not turned")
+		for _, raw in ipairs(s.wallKit.modules[placement.module].boxes) do
+			local box = boxOf(raw)
+			box.x += placement.position[1] - hall.position[1]
+			box.z += placement.position[3] - hall.position[3]
+			box.y0 += placement.position[2] - hall.position[2]
+			box.y1 += placement.position[2] - hall.position[2]
+			table.insert(input.boxes, box)
+		end
+	end
+end
+
 local cases: { Case } = {
 	{
 		name = "crown wall: only the square tower base and the keep hall are Houses; no other module has a box named wall or floor",
@@ -87,7 +112,7 @@ local cases: { Case } = {
 					)
 				end
 			end
-			check(count == 16, "sixteen modules, got " .. count)
+			check(count == 19, "nineteen modules, got " .. count)
 		end,
 	},
 	{
@@ -116,69 +141,80 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "crown wall: the keep hall is a House with a real double door, and HouseLayout places containers clear of the stair and the portal",
+		name = "crown wall: the keep hall is a House with a real double door, and HouseLayout places containers clear of the stair and the portal, on the ground and raised",
 		run = function(s)
-			local base = s.wallKit.modules["keep-base"]
-			check(#base.openables == 1, "one openable record")
-			local portal = base.openables[1]
-			check(
-				string.sub(portal.id, 1, 4) == "door",
-				"HouseContainers reads only openables named door* as doors"
-			)
-			check(#portal.leaves == 2, "two leaves")
-			local input = inputOf(base)
-			for index, leaf in ipairs(portal.leaves) do
-				check(leaf.name == "Leaf" .. index and leaf.mesh == leaf.name, "leaf " .. index)
-				check(leaf.asset == "env-crownwall-keep-base", "the leaf is a mesh of the hall")
-				-- Open position as HouseContainers.openLeaf turns it: about +Y by openAngle * hingeSign.
-				local turn = math.rad(portal.openAngle * leaf.hingeSign)
-				local tipZ = leaf.position[3] - math.sin(turn) * leaf.runsX * leaf.leafLength
-				check(tipZ > leaf.position[3] + 4, "leaf " .. index .. " opens outward")
-				table.insert(input.leaves, {
-					name = "leaf",
-					x = leaf.position[1],
-					z = (leaf.position[3] + tipZ) / 2,
-					hx = leaf.leafThickness / 2,
-					hz = (tipZ - leaf.position[3]) / 2,
-					y0 = leaf.position[2],
-					y1 = leaf.position[2] + portal.collider.size[2],
-				})
-			end
-			local room = s.layout.room(input)
-			check(room, "the keep hall has no readable room")
-			check(near(room.x1 - room.x0, 28) and near(room.z1 - room.z0, 28), "interior is 28 x 28")
-			-- Roblox frame: front = +Z, stair along the +X wall with its foot at the front.
-			local stair = { x = 12, z = 1.25, hx = 2, hz = 8.25 }
-			local foot = { x = 10.5, z = 11.75, hx = 3.5, hz = 2.25 }
-			local entry = { x = 0, z = 12, hx = 5, hz = 2 }
-			local marks = {}
-			for _, box in ipairs(input.boxes) do
-				if string.match(box.name, "^nocontainer_window") or box.name == "nocontainer_banner" then
-					table.insert(marks, box)
+			for _, raised in ipairs({ false, true }) do
+				local base = s.wallKit.modules["keep-base"]
+				check(#base.openables == 1, "one openable record")
+				local portal = base.openables[1]
+				check(
+					string.sub(portal.id, 1, 4) == "door",
+					"HouseContainers reads only openables named door* as doors"
+				)
+				check(#portal.leaves == 2, "two leaves")
+				local input = inputOf(base)
+				if raised then -- the podium and the outer stair of the castle example, seen from the hall
+					addRaisedFront(s, input)
 				end
-			end
-			check(#marks == 7, "six windows and the banner are kept free")
-			for seed = 1, SEEDS do
-				local containers = 0
-				for _, piece in ipairs(s.layout.plan(input, seed, 3)) do
-					containers += if piece.container then 1 else 0
-					check(piece.x - piece.hx >= room.x0 and piece.x + piece.hx <= room.x1, piece.kind .. " x")
-					check(piece.z - piece.hz >= room.z0 and piece.z + piece.hz <= room.z1, piece.kind .. " z")
-					for _, zone in ipairs({ stair, foot, entry }) do
-						check(not overlaps(piece, zone), piece.kind .. " blocks the stair or the portal")
+				for index, leaf in ipairs(portal.leaves) do
+					check(leaf.name == "Leaf" .. index and leaf.mesh == leaf.name, "leaf " .. index)
+					check(leaf.asset == "env-crownwall-keep-base", "the leaf is a mesh of the hall")
+					-- Open position as HouseContainers.openLeaf turns it: about +Y by openAngle * hingeSign.
+					local turn = math.rad(portal.openAngle * leaf.hingeSign)
+					local tipZ = leaf.position[3] - math.sin(turn) * leaf.runsX * leaf.leafLength
+					check(tipZ > leaf.position[3] + 4, "leaf " .. index .. " opens outward")
+					table.insert(input.leaves, {
+						name = "leaf",
+						x = leaf.position[1],
+						z = (leaf.position[3] + tipZ) / 2,
+						hx = leaf.leafThickness / 2,
+						hz = (tipZ - leaf.position[3]) / 2,
+						y0 = leaf.position[2],
+						y1 = leaf.position[2] + portal.collider.size[2],
+					})
+				end
+				local room = s.layout.room(input)
+				check(room, "the keep hall has no readable room")
+				check(near(room.x1 - room.x0, 28) and near(room.z1 - room.z0, 28), "interior is 28 x 28")
+				-- Roblox frame: front = +Z, stair along the +X wall with its foot at the front.
+				local stair = { x = 12, z = 1.25, hx = 2, hz = 8.25 }
+				local foot = { x = 10.5, z = 11.75, hx = 3.5, hz = 2.25 }
+				local entry = { x = 0, z = 12, hx = 5, hz = 2 }
+				local marks = {}
+				for _, box in ipairs(input.boxes) do
+					if string.match(box.name, "^nocontainer_window") or box.name == "nocontainer_banner" then
+						table.insert(marks, box)
 					end
-					for _, mark in ipairs(marks) do
-						local clear = piece.y1 <= mark.y0 + 0.05 or piece.y >= mark.y1 - 0.05
+				end
+				check(#marks == 7, "six windows and the banner are kept free")
+				for seed = 1, SEEDS do
+					local containers = 0
+					for _, piece in ipairs(s.layout.plan(input, seed, 3)) do
+						containers += if piece.container then 1 else 0
 						check(
-							clear or not overlaps(piece, mark),
-							piece.kind .. " covers a window or the banner"
+							piece.x - piece.hx >= room.x0 and piece.x + piece.hx <= room.x1,
+							piece.kind .. " x"
 						)
+						check(
+							piece.z - piece.hz >= room.z0 and piece.z + piece.hz <= room.z1,
+							piece.kind .. " z"
+						)
+						for _, zone in ipairs({ stair, foot, entry }) do
+							check(not overlaps(piece, zone), piece.kind .. " blocks the stair or the portal")
+						end
+						for _, mark in ipairs(marks) do
+							local clear = piece.y1 <= mark.y0 + 0.05 or piece.y >= mark.y1 - 0.05
+							check(
+								clear or not overlaps(piece, mark),
+								piece.kind .. " covers a window or the banner"
+							)
+						end
 					end
+					check(containers == 3, "seed " .. seed .. ": three containers, got " .. containers)
 				end
-				check(containers == 3, "seed " .. seed .. ": three containers, got " .. containers)
+				input.doors = {}
+				check(#s.layout.plan(input, 1, 3) == 0, "without a door the hall gets no containers")
 			end
-			input.doors = {}
-			check(#s.layout.plan(input, 1, 3) == 0, "without a door the hall gets no containers")
 		end,
 	},
 	{
@@ -297,11 +333,26 @@ local cases: { Case } = {
 					local module = modules[placement.module]
 					check(module, label .. ": unknown module " .. placement.module)
 					check(placement.yaw % 90 == 0, label .. ": yaw")
-					check(near(placement.position[2], placement.level * grid.storey), label .. ": height")
+					-- lift: podium height under every storey and turret of a raised keep; plinth and stair stand on the ground.
+					local raised = label == "castle"
+						and string.match(placement.module, "^keep%-") ~= nil
+						and placement.module ~= "keep-plinth"
+						and placement.module ~= "keep-stair"
+					local lift = placement.lift or 0
+					local podium = modules["keep-plinth"].boxes[1].size[2]
+					check(near(lift, if raised then podium else 0), label .. ": lift of " .. placement.module)
+					check(
+						near(placement.position[2], placement.level * grid.storey + lift),
+						label .. ": height"
+					)
 					-- The pivot is the middle of the footprint: on a half cell along an odd axis, on a cell line along the axis of a pair.
 					local deep = placement.module == "stair"
-					local wide = placement.module == "gate"
-					if string.match(placement.module, "^keep%-") and placement.module ~= "keep-turret" then
+					local wide = placement.module == "gate" or placement.module == "keep-stair"
+					if
+						string.match(placement.module, "^keep%-")
+						and placement.module ~= "keep-turret"
+						and placement.module ~= "keep-stair"
+					then
 						deep, wide = true, true
 					end
 					if placement.yaw % 180 ~= 0 then

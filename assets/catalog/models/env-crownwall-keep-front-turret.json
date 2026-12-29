@@ -1,0 +1,20 @@
+{
+  "id": "env-crownwall-keep-front-turret",
+  "summary": "Crown castle keep central turret: tall round decorative turret above the front of the keep crown with a blue cone roof, lion banner, gold finial and blue pennant.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "castle",
+    "crown",
+    "keep",
+    "kit",
+    "modular",
+    "roof",
+    "round",
+    "turret"
+  ],
+  "ids": [],
+  "notes": "Pivot: centre of the 2 x 2 cells of the keep, z = 0 is the deck of the crown; the turret stands over the front parapet (-Y, glTF +Z), same yaw as the keep. Grid, collision data and composition rules: docs/CROWN-KIT.md (Raised front), tools/studio/crown_wall_data.luau. Not uploaded, not placed, not tested in Studio. Reviewed by Claude worker 2026-12-29 on offline renders (front, side, rear, three-quarter, assembled raised keep and castle)."
+}

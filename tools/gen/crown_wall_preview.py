@@ -2,7 +2,7 @@
 
   blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_wall_preview.py -- \
       [--views front,threequarter,rear,ring,inside,parts,round,round-front,round-inside,round-corner,round-room,round-deck,round-top,round-parts,
-       castle,castle-front,keep,keep-side,keep-rear,keep-hall,keep-stair,keep-top,keep-parts] [--out DIR] [--samples 32] [--res 1284x764]
+       castle,castle-front,court,court-side,raised,raised-front,raised-side,raised-rear,raised-stair,raised-eye,raised-top,raised-roof,keep,keep-side,keep-rear,keep-hall,keep-stair,keep-top,keep-parts] [--out DIR] [--samples 32] [--res 1284x764]
   blender ... --python tools/gen/crown_wall_preview.py -- --modules [--samples 24]
       (coloured front, side, back and three-quarter of every module into assets/previews/<id>/; run it after `tools/assets.mjs prepare`, whose renders are white)
   blender ... --python tools/gen/crown_wall_preview.py -- --compare SHEET x0,y0,x1,y1 RENDER OUT      (crop of the private sheet left, render right)
@@ -33,6 +33,9 @@ VIEWS = {   # composition, azimuth, elevation, distance, target, lens
     "castle-court": ("castle", -10, 1.5, 58, (64, 64, 21), 26),
     "keep": ("keep", -34, 12, 150, (0, 0, 33), 36), "keep-front": ("keep", 0, 5, 150, (0, 0, 33), 36), "keep-side": ("keep", 90, 6, 150, (0, 0, 33), 36), "keep-rear": ("keep", 180, 6, 150, (0, 0, 33), 36),
     "keep-door": ("keep", -20, 4, 52, (0, -14, 8.5), 34), "keep-hall": ("keep", -12, 6, 22, (1.5, 3, 6.5), 18), "keep-stair": ("keep", -68, 10, 20, (7, 1, 22), 18), "keep-top": ("keep", -40, 42, 62, (0, 0, 49), 34),
+    "raised": ("raised", -34, 12, 175, (0, -4, 37), 36), "raised-front": ("raised", 0, 4, 175, (0, 0, 38), 36), "raised-side": ("raised", 90, 5, 175, (0, -6, 38), 36), "raised-rear": ("raised", 180, 6, 175, (0, 0, 38), 36),
+    "raised-stair": ("raised", -26, 11, 62, (0, -20, 10), 34), "raised-eye": ("raised", 0, 3, 50, (0, -14, 13), 28), "raised-top": ("raised", -28, 30, 78, (0, -8, 62), 34), "raised-roof": ("raised", 150, 40, 62, (0, -4, 58), 34),
+    "court": ("castle", 0, 1, 40, (64, 62, 17), 16), "court-side": ("castle", -38, 3, 44, (64, 58, 24), 18),
     "keep-parts": ("keep_parts", -30, 14, 205, (0, 0, 6), 50),
     "round-parts": ("round_parts", -30, 14, 170, (0, 0, 9), 50),
 }
@@ -171,7 +174,8 @@ def main():
             o.rotation_euler.z += math.radians(lf["sign"] * LY.KDOOR["angle"])
         wide.objects.link(o)
     placed["keep"] = [P.instance(cols, LY.PREFIX + p.mod, P.Tr(*(Vector(LY.pivot(p, mods)) - Vector((16, 16, 0)))) @ P.Rz(p.yaw)) for p in LY.keep((0, 0), 0, 2)]
-    for o in placed["keep"] + placed["castle"]:
+    placed["raised"] = [P.instance(cols, LY.PREFIX + p.mod, P.Tr(*(Vector(LY.pivot(p, mods)) - Vector((16, 16, 0)))) @ P.Rz(p.yaw)) for p in LY.keep((0, 0), 0, 2, True, True)]
+    for o in placed["keep"] + placed["raised"] + placed["castle"]:
         if o.instance_collection == shut:
             o.instance_collection = wide
     for z in (13.5, 29.5, 45.5):                                       # fill light in the closed storeys (render only)
@@ -181,6 +185,10 @@ def main():
         lo.location = (-3.0, -3.0, z)
         sc.collection.objects.link(lo)
         placed["keep"].append(lo)
+        lo = bpy.data.objects.new("hall", li)
+        lo.location = (-3.0, -3.0, z + LY.KLIFT)
+        sc.collection.objects.link(lo)
+        placed["raised"].append(lo)
     placed["keep_parts"] = [P.instance(cols, LY.PREFIX + n, P.Tr(x, 0, z)) for n, x, z in (("keep-base", -68, 0.0), ("keep-mid", -24, 1.8), ("keep-crown", 21, 3.2), ("keep-turret", 58, 4.8))]
     placed["parts"] = [P.instance(cols, LY.PREFIX + n, P.Tr(x, y, 1.2 if n in LY.TOWER else 0.0)) for n, x, y in (
         ("tower-base", -66, 0), ("tower-mid", -42, 0), ("tower-crown", -17, 0), ("tower-roof", 8, 0), ("wall", 30, 0), ("corner", 52, 0), ("gate", -30, -46), ("stair", 12, -46))]
@@ -200,6 +208,9 @@ def main():
     for f in [(-1.5, 5.0, LY.FLOOR), (12.0, 9.0, 16.0), (7.0, -22.0, 0.0), (-6.0, 4.0, 48.0)]:
         P.figure(f, 5.5, 1.0)
     figs3 = set(sc.collection.objects) - before - figs - figs2
+    for f in [(3.0, -36.0, 0.0), (-4.5, -27.0, LY.kstair_z(-3.0)), (2.0, -20.5, LY.KLIFT), (-7.0, 6.0, 48.0 + LY.KLIFT)]:
+        P.figure(f, 5.5, 1.0)
+    figs4 = set(sc.collection.objects) - before - figs - figs2 - figs3
     for v in opt("--views", "front,threequarter,rear,ring,inside").split(","):
         comp, az, el, dist, target, lens = VIEWS[v]
         for n, objs in placed.items():
@@ -211,6 +222,8 @@ def main():
             o.hide_render = comp not in ("round_ring", "castle")
         for o in figs3:
             o.hide_render = comp != "keep"
+        for o in figs4:
+            o.hide_render = comp != "raised"
         a, b, lens = KP.view_cam(az, el, dist, target, lens)
         front = comp == "gate_line" and a.y < 0                        # trees stand only behind the wall line and only in views from the front: never around a camera
         for t in trees:

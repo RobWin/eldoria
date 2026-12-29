@@ -1,0 +1,18 @@
+{
+  "id": "env-crownwall-keep-plinth",
+  "summary": "Crown castle keep podium, 2 x 2 cells (32 x 32), 6 high: solid stone plinth that raises the whole keep, only together with keep-stair.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "castle",
+    "crown",
+    "keep",
+    "kit",
+    "modular",
+    "plinth"
+  ],
+  "ids": [],
+  "notes": "Pivot: centre of the 2 x 2 cells of the keep, ground z = 0; its top (z = 6) carries the ground of keep-base. Grid, collision data and composition rules: docs/CROWN-KIT.md (Raised front), tools/studio/crown_wall_data.luau. Not uploaded, not placed, not tested in Studio. Reviewed by Claude worker 2026-12-29 on offline renders (front, side, rear, three-quarter, assembled raised keep and castle)."
+}

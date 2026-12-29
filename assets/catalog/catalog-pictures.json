@@ -159,6 +159,22 @@
    "caption": "Crownguard-Menschen, Tuerme & Burgmodule: Turm-Aufsatz (mit Zinnen)"
   }
  },
+ "env-crownwall-keep-front-turret": {
+  "design": {
+   "file": "robelior-design/human-scene-castle-courtyard-2026-12-29.webp",
+   "sheetSize": [
+    1846,
+    852
+   ],
+   "crop": [
+    860,
+    4,
+    1140,
+    250
+   ],
+   "caption": "Crownguard-Menschen, Szene Burghof: zentraler Turm ueber dem Bergfried"
+  }
+ },
  "env-crownwall-keep-mid": {
   "design": {
    "file": "robelior-design/buildings-human.webp",
@@ -173,6 +189,38 @@
     714
    ],
    "caption": "Crownguard-Menschen, Tuerme & Burgmodule: Turm-Mittelteil (mit Fenster)"
+  }
+ },
+ "env-crownwall-keep-plinth": {
+  "design": {
+   "file": "robelior-design/human-scene-castle-courtyard-2026-12-29.webp",
+   "sheetSize": [
+    1846,
+    852
+   ],
+   "crop": [
+    590,
+    420,
+    850,
+    584
+   ],
+   "caption": "Crownguard-Menschen, Szene Burghof: Sockel des Bergfrieds"
+  }
+ },
+ "env-crownwall-keep-stair": {
+  "design": {
+   "file": "robelior-design/human-scene-castle-courtyard-2026-12-29.webp",
+   "sheetSize": [
+    1846,
+    852
+   ],
+   "crop": [
+    786,
+    415,
+    1222,
+    590
+   ],
+   "caption": "Crownguard-Menschen, Szene Burghof: Freitreppe mit Wangenmauern"
   }
  },
  "env-crownwall-keep-turret": {
