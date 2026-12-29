@@ -17,9 +17,9 @@ const otherParts = ['enemies', 'skeleton', 'minotaur', 'cave-troll'].flatMap(k =
 
 const FAMILIES = [
   {slug: 'goblin', script: 'enemy_goblin', top: 5.0},
-  {slug: 'kobold', script: 'enemy_kobold', top: 5.0, cap: 12000},
+  {slug: 'kobold', script: 'enemy_kobold', top: 5.0, cap: 13000},
   {slug: 'zombie', script: 'enemy_zombie', top: 5.3},
-  {slug: 'skeleton-archer', script: 'enemy_skeleton_archer', top: 5.3},
+  {slug: 'skeleton-archer', script: 'enemy_skeleton_archer', top: 5.3, cap: 12000},
 ];
 
 test('shared toy module: rig fitted to the target, asserted on rig and head mesh, no tinted mesh kinds', () => {
@@ -49,6 +49,8 @@ for (const {slug, script: name, top, cap = 10000} of FAMILIES) {
     assert.equal(spec.category, 'character-body');
     assert.equal(spec.forwardAxisBlender, '-Y');
     assert.deepEqual(spec.base.blobHashes, Object.fromEntries(Object.entries(blobs).sort()));
+    assert.equal(spec.sharedHead.sourceCommit, 'f27af97b');
+    assert.equal(Object.keys(spec.sharedHead.blobHashes).length, 2);
     assert.equal(spec.meshCount, spec.meshes.length);
     assert.equal(spec.triangles, spec.meshes.reduce((a, m) => a + m.triangles, 0));
     assert.ok(fs.existsSync(path.join(root, spec.source)));

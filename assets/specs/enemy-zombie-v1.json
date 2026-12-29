@@ -1,7 +1,7 @@
 {
   "id": "enemy-zombie-v1",
   "category": "character-body",
-  "description": "Enemy Zombie in the blocky toy style of the owner's enemy overview sheet: pale green block head with stitched scars, torn hide shoulder mantle, brown vest with diagonal strap, belt with square gold buckle, ragged tunic skirt with red stains, bare stitched arms with block fists, bare green legs, brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs; hands empty.",
+  "description": "Enemy Zombie in the blocky toy style of the owner's enemy overview sheet: pale green head shaped like the player head with stitched scars, torn hide shoulder mantle, brown vest with diagonal strap, belt with square gold buckle, ragged tunic skirt with red stains, bare stitched arms with block fists, bare green legs, brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs; hands empty.",
   "status": "built in Blender, rendered and compared with the owner's sheet; not exported for upload, not uploaded, not in game, no rig or animation",
   "source": "assets/source/enemy-zombie-v1.blend",
   "generator": "tools/gen/characters/enemy_zombie.py (shared body: tools/gen/characters/enemy_toy_common.py; helpers: enemy_common.py)",
@@ -41,6 +41,23 @@
     "newlyBuilt": [
       "all other meshes"
     ]
+  },
+  "sharedHead": {
+    "sourceCommit": "f27af97b",
+    "blobHashes": {
+      "assets/characters/robelior-fit.json": "d1d98821b98e0b912869b9314e6b5d77c86024a9",
+      "tools/gen/characters/robelior_head.py": "70230c478613080a56de514e848886a0f65c57ab"
+    },
+    "module": "robelior_head.Form (widths lower = upper = 1)",
+    "reused": [
+      "head form, brows, smirk mouth, front laying (on)"
+    ],
+    "lighter": [
+      "head mesh",
+      "eyes",
+      "neck"
+    ],
+    "crownLiftStuds": 0.1199
   },
   "tierPalette": {
     "tier": "Uncommon",
@@ -119,7 +136,7 @@
       "id": "zombie_common",
       "role": "shambler",
       "tier": "Common",
-      "triangles": 6294,
+      "triangles": 7902,
       "meshCount": 29,
       "maxTriangles": 10000,
       "parts": [
@@ -138,7 +155,7 @@
       "id": "zombie_uncommon",
       "role": "shambler",
       "tier": "Uncommon",
-      "triangles": 7186,
+      "triangles": 8794,
       "meshCount": 32,
       "maxTriangles": 10000,
       "parts": [
@@ -158,7 +175,7 @@
       "id": "zombie_rare",
       "role": "shambler",
       "tier": "Rare",
-      "triangles": 7186,
+      "triangles": 8794,
       "meshCount": 32,
       "maxTriangles": 10000,
       "parts": [
@@ -178,7 +195,7 @@
       "id": "zombie_legendary",
       "role": "shambler",
       "tier": "Legendary",
-      "triangles": 7186,
+      "triangles": 8794,
       "meshCount": 32,
       "maxTriangles": 10000,
       "parts": [
@@ -213,7 +230,7 @@
   "restExtentStuds": [
     3.404,
     5.3,
-    1.438
+    1.473
   ],
   "triangleBudget": {
     "maxPerMesh": 2500,
@@ -221,7 +238,7 @@
   },
   "maxTrianglesPerMesh": 2500,
   "maxTriangles": 10000,
-  "triangles": 7186,
+  "triangles": 8794,
   "meshCount": 32,
   "partScales": {
     "Head": [
@@ -479,7 +496,7 @@
       "kind": "fixed",
       "triangles": 72,
       "sizeStuds": [
-        0.0312,
+        0.0156,
         0.2167,
         0.3678
       ],
@@ -493,9 +510,9 @@
       "kind": "fixed",
       "triangles": 234,
       "sizeStuds": [
-        0.6137,
+        0.606,
         0.3973,
-        0.7812
+        0.7656
       ],
       "nonManifoldEdges": 0
     },
@@ -507,7 +524,7 @@
       "kind": "fixed",
       "triangles": 72,
       "sizeStuds": [
-        0.0312,
+        0.0156,
         0.2167,
         0.3678
       ],
@@ -521,9 +538,9 @@
       "kind": "fixed",
       "triangles": 234,
       "sizeStuds": [
-        0.6169,
+        0.6091,
         0.2805,
-        0.7812
+        0.7656
       ],
       "nonManifoldEdges": 0
     },
@@ -799,11 +816,11 @@
       "slot": "eyes",
       "option": "zombie_ink",
       "kind": "fixed",
-      "triangles": 128,
+      "triangles": 496,
       "sizeStuds": [
-        0.6433,
-        0.24,
-        0.0669
+        0.6662,
+        0.2783,
+        0.0531
       ],
       "nonManifoldEdges": 0
     },
@@ -813,11 +830,11 @@
       "slot": "face",
       "option": "zombie_scarred",
       "kind": "fixed",
-      "triangles": 390,
+      "triangles": 734,
       "sizeStuds": [
-        1.0016,
-        0.7676,
-        1.3003
+        1.0981,
+        0.8258,
+        1.3873
       ],
       "nonManifoldEdges": 0
     },
@@ -827,11 +844,11 @@
       "slot": "head",
       "option": "zombie_head",
       "kind": "fixed",
-      "triangles": 384,
+      "triangles": 1280,
       "sizeStuds": [
-        1.4,
-        1.4771,
-        1.24
+        1.486,
+        1.5391,
+        1.349
       ],
       "nonManifoldEdges": 0
     },

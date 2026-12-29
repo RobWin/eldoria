@@ -3,16 +3,24 @@
 Import only AFTER EC.load_deps(argv) (it puts the pinned modules of commit aceea9a9 on sys.path). Everything is built in final studs on the Frame of the
 own rig R.Rig(SCALES); no mesh is scaled afterwards. All meshes are kind "fixed" (the exporter accepts no tinted kind for these families), rigid per R15 part,
 slot__option__Part__fixed. The pinned robelior_human.body() is therefore not used (it emits "skin"); Frame, Kit and fist() are. Own procedural work, deterministic.
+
+Head: the common head of the player races (commit f27af97b, robelior_head.Form, no nose, flat features) from the second pinned root builds/robelior-deps/f27af97b-head, as
+enemy_orc_warrior.py does it (own copy of HEAD_BLOBS and import_shared_head; recorded as spec field sharedHead). It is modelled on R.base_rig(), moved onto the own rig
+with R.place and then lifted so that its crown is the head-top target. Head features and gear follow its surface (Figure.hy / hx / hz / ring / normal).
 """
 import argparse
+import copy
+import importlib.util
 import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
 import robelior_human as R
+import lowpoly_body as LB
 import toy_lib as T
-from toy_lib import A, Block, ball, box, sweep
+from toy_lib import A, Block, ball, box, plate, sweep
 
 import enemy_common as EC
 
@@ -23,6 +31,40 @@ MANDATORY = ("body", "head", "face")
 BASE_SCALES = {"Head": (1.15, 1.15, 1.1), "UpperTorso": (.85, .95, .9), "LowerTorso": (.9, .9, .9), "UpperArm": (.85, .9, .85), "LowerArm": (.85, .85, .85),
                "Hand": (.85, 1.6, .85), "UpperLeg": (.9, .65, .9), "LowerLeg": (.9, .75, .9), "Foot": (.95, 1.2, 1.0)}
 STAND_POSE_ARMS = (3, -3, 0)
+
+# Second pinned root: the common head of the races session (local commit f27af97b); copy of the table and loader in enemy_orc_warrior.py.
+HEAD_COMMIT = "f27af97b"
+HEAD_DEFAULT = EC.REPO / "builds" / "robelior-deps" / (HEAD_COMMIT + "-head")
+HEAD_HOWTO = (f"git archive {HEAD_COMMIT} -- tools/gen/characters/robelior_head.py assets/characters/robelior-fit.json"
+              f" | tar -x -C builds/robelior-deps/{HEAD_COMMIT}-head")
+HEAD_BLOBS = {
+    "tools/gen/characters/robelior_head.py": "70230c478613080a56de514e848886a0f65c57ab",
+    "assets/characters/robelior-fit.json": "d1d98821b98e0b912869b9314e6b5d77c86024a9",
+}
+HEAD_MESH = dict(m=6, arc=5, flat=3, seg=5)      # coarser than the human default (mesh cap)
+
+
+def import_shared_head(root):
+    """Import robelior_head from the second pinned root. It reads head.form from lowpoly_body.REPO / assets/characters/robelior-fit.json AT IMPORT, so lowpoly_body.REPO is redirected for
+    that one import only and restored; the body data (R.FIT, the fit scales) must stay exactly as it was."""
+    fit0, scales0, repo0 = copy.deepcopy(R.FIT), {r: R.fit_scales(r) for r in ("human", "orc")}, LB.REPO
+    LB.REPO = root
+    try:
+        sp = importlib.util.spec_from_file_location("robelior_head", root / EC.CHAR_DIR / "robelior_head.py")
+        mod = importlib.util.module_from_spec(sp)
+        sys.modules["robelior_head"] = mod
+        sp.loader.exec_module(mod)
+    finally:
+        LB.REPO = repo0
+    assert LB.REPO == repo0 and R.FIT == fit0, "importing the shared head changed the body fit data"
+    assert {r: R.fit_scales(r) for r in ("human", "orc")} == scales0, "importing the shared head changed the fit scales"
+    assert "form" in mod.HEAD, "shared head fit file has no head.form"
+    return mod
+
+
+HEAD_DEPS = Path(sys.argv[sys.argv.index("--head-deps") + 1]).resolve() if "--head-deps" in sys.argv else HEAD_DEFAULT
+EC.verify_deps(HEAD_DEPS, HEAD_BLOBS, HEAD_COMMIT, HEAD_HOWTO)
+HD = import_shared_head(HEAD_DEPS)
 
 
 def fit_scales(target):
@@ -51,15 +93,15 @@ def prism(z0, z1, cx, cy, hw, hd, r, col, **k):
 
 
 def stitch(p0, p1, n, col, out=(0, -1, 0), length=.07):
-    """A sewn scar: a line with n cross bars, lying on the surface."""
+    """A sewn scar: a line with n cross bars, lying flat on the surface."""
     p0, p1, out = A(p0, float), A(p1, float), A(out, float)
     d = p1 - p0
     side = np.cross(d, out)
     side /= np.linalg.norm(side)
-    res = [sweep([p0, (p0 + p1) / 2, p1], .024, .018, out, col, 3, 3, 2.0)]
+    res = [sweep([p0, (p0 + p1) / 2, p1], .024, .009, out, col, 3, 3, 2.0)]
     for i in range(n):
         c = p0 + d * ((i + .5) / n)
-        res.append(sweep([c - side * length, c, c + side * length], .022, .018, out, col, 3, 3, 2.0))
+        res.append(sweep([c - side * length, c, c + side * length], .022, .009, out, col, 3, 3, 2.0))
     return res
 
 
@@ -101,15 +143,60 @@ class Figure:
         self.top = EC.head_top(rig)                       # top of the bare head mesh
         w, z0 = self.w, self.z0
         self.torso = Block([(w - .05, 0, 0, .74, .44, .17), (w + .45, 0, 0, .77, .47, .19), (z0 - .55, 0, 0, .86, .50, .20), (z0 - .12, 0, 0, .84, .48, .20), (z0 + .02, 0, 0, .70, .40, .20)])
-        self.head = Block([(z0 - .05, 0, 0, .70, .62, .30), (self.top, 0, 0, .70, .62, .30)])
+        # shared head: form on the base rig; k = studs per form unit on this rig (the part proportion is divided out, so the same in x, y, z)
+        self.base = R.base_rig()
+        self.hd = HD.Form(R.Frame(self.base).z0, HD.proportion(self.base, rig))
+        self.k = rig.s["Head"][1] / self.base.s["Head"][1]
+        crown = float(rig.centre["Head"].z) + (self.hd.crown - float(self.base.centre["Head"].z)) * self.k
+        self.lift = self.top - crown                      # the crown of the form lands on the head-top target
 
     def fy(self, x, z, off=0.0, side=-1):
         """Front (side -1) or back (+1) surface of the torso block at x, z, moved out by off."""
         z = float(np.clip(z, self.w - .05, self.z0))
         return float(self.torso.y(x, z, side)) + side * off
 
+    # ---- shared head, final studs. h: height over the neck joint of the base rig in form units (chin HD.CHIN, eyes HD.EYE, crown HD.CROWN)
+    def hz(self, h):
+        return self.top - (HD.CROWN - h) * self.k
+
+    def hh(self, z):
+        return HD.CROWN - (self.top - z) / self.k
+
     def hy(self, x, z, off=0.0, side=-1):
-        return float(self.head.y(x, z, side)) + side * off
+        """Front (side -1) or back (+1) of the head at x, z, moved out by off."""
+        return side * (-float(self.hd.y(x / self.k, self.hd.z0 + self.hh(z))) * self.k + off)
+
+    def hx(self, y, z, off=0.0):
+        """Half width of the head at depth y and height z, moved out by off."""
+        hd, h = self.hd, self.hh(z)
+        r = max(hd.r - float(hd.inset(h - hd.mid)), .02)
+        q = min(max(abs(y / self.k) - (hd.d - hd.r), 0.0), r)
+        return (hd.w - hd.r + math.sqrt(r * r - q * q)) * float(hd.widen(h)) * self.k + off
+
+    def ring(self, h, off=0.0):
+        """Outline of the head at form height h: the same 40 points (by index) at every height."""
+        hd = self.hd
+        i = float(hd.inset(h - hd.mid))
+        p = Block([(0, 0, 0, hd.w, hd.d, hd.r)]).section(0, off=-i, arc=6, flat=3)
+        out = np.hypot(p[:, 0], p[:, 1])[:, None]
+        p = p * self.k * [float(hd.widen(h)), 1, 1]
+        p[:, :2] += p[:, :2] / (out * self.k) * off
+        p[:, 2] = self.hz(h)
+        return p
+
+    def normal(self, x, z, e=.02):
+        """Outward normal of the front of the head at x, z."""
+        dx = (self.hy(x + e, z) - self.hy(x - e, z)) / (2 * e)
+        dz = (self.hy(x, z + e) - self.hy(x, z - e)) / (2 * e)
+        n = A((dx, -1.0, dz))
+        return n / np.linalg.norm(n)
+
+    def on_head(self, comps):
+        """Components modelled in the base frame of the form -> this rig."""
+        R.place(comps, "Head", self.base, self.rig)
+        for c in comps:
+            c.v[:, 2] += self.lift
+        return comps
 
 
 def block_fist(f, col):
@@ -137,34 +224,50 @@ def body(kit, g, slot, opt, col):
     kit.lr(slot, opt, "Foot", "fixed", [prism(.06, an + .10, f.fx, -.04, .30, .34, .12, col["leg"])])
 
 
-def head(kit, g, slot, opt, col, extra=()):
-    """Soft rounded head block; its mesh top is the head-top target of the rig."""
-    kit.put(slot, opt, "Head", "fixed", [g.head.solid(col, bevel=.27, top=.27, m=2, arc=5, flat=0, seg=3)] + list(extra))
+def head(kit, g, slot, opt, col):
+    """The shared player head (plain widths) and a short neck stub inside collar and chin; the crown is the head-top target of the rig."""
+    hd = g.hd
+    neck = Block([(hd.z0 - .22, 0, .02, .40, .38, .14), (hd.chin + .24, 0, .02, .40, .38, .14)]).solid(col, bevel=.02, m=2, arc=3, flat=0, seg=1)
+    kit.put(slot, opt, "Head", "fixed", g.on_head([hd.solid(col, **HEAD_MESH), neck]))
 
 
-def eyes(kit, g, slot, opt, ink, dx=.25, dz=.62, rx=.075, rz=.12):
-    out = [ball((s * dx, g.hy(s * dx, g.z0 + dz, -.005), g.z0 + dz), (rx, .035, rz), ink, 8, 6, 2.2) for s in (-1, 1)]
-    kit.put(slot, opt, "Head", "fixed", out)
+def eyes(kit, g, slot, opt, ink, drop=0.0):
+    """The black oval eyes with glint of the player head, with far fewer segments than robelior_head.eyes (triangle budget). drop lowers the eye line."""
+    eye = g.hd.eye - drop
+    t, a = (np.linspace(0, 2 * math.pi, n, endpoint=False) for n in (16, 8))
+    p = lambda q: np.sign(q) * np.abs(q) ** .86  # noqa: E731
+    out = [plate([np.stack([s * .238 + .078 * p(np.cos(t)), eye + .132 * p(np.sin(t))], 1)], .016, .010, ink, 1) for s in (-1, 1)]
+    out += [plate([np.stack([s * .238 + .024 + .024 * np.cos(a), eye + .058 + .030 * np.sin(a)], 1)], .024, .006, HD.WHITE, 0) for s in (-1, 1)]
+    kit.put(slot, opt, "Head", "fixed", g.on_head(g.hd.on(out)))
 
 
-def brows_mouth(g, ink, brow_z=.88):
-    """Angry slanted brows (inner end low) and a small mouth."""
-    z0 = g.z0
+def brows_mouth(g, ink, drop=0.0, lift=0.0):
+    """Angry brows and the smirk of the player head (robelior_head), in the colour ink; drop moves the whole face down, lift the brows."""
+    hd = g.hd
+    eye = hd.eye - drop
+    out = [HD.brow(s, eye, 1.0, lift, ink) for s in (-1, 1)]
+    mouth = HD.mouth(eye, HD.EXPRESSIONS["smirk"]["mouth"])
+    mouth.c[:] = T.rgb(ink)
+    return g.on_head(hd.on(out + [mouth]))
+
+
+def head_stitch(g, a, b, n, col, back=False, length=.07):
+    """A stitched scar lying flush on the front or back of the head; a, b: (x, h) in form units."""
+    hd = g.hd
+    s = -1 if back else 1                                  # the back is the front turned by 180 degrees
+    comps = hd.on(stitch((s * a[0], 0, hd.z0 + a[1]), (s * b[0], 0, hd.z0 + b[1]), n, col, length=length))
+    if back:
+        for c in comps:
+            c.v[:, :2] *= -1
+    return g.on_head(comps)
+
+
+def ears(kit, g, slot, opt, col, inner, tip_x, tip_h, root_h=.62, width=.27):
+    """Long pointed ears from the sides of the head to (tip_x, height tip_h); heights in form units of the head. A darker inner leaf on the front."""
     out = []
     for s in (-1, 1):
-        pts = [(s * x, g.hy(s * x, z0 + z, .012), z0 + z) for x, z in ((.40, brow_z + .07), (.25, brow_z + .01), (.11, brow_z - .08))]
-        out.append(sweep(pts, .048, .022, (0, -1, 0), ink, 6, 5, 3.0))
-    curve = ((-.17, .34), (.0, .30), (.19, .40))
-    out.append(sweep([(x, g.hy(x, z0 + z, .006), z0 + z) for x, z in curve], .030, .016, (0, -1, 0), ink, 6, 6, 2.0))
-    return out
-
-
-def ears(kit, g, slot, opt, col, inner, tip_x, tip_z, root_z=.70, width=.27):
-    """Long pointed ears from the sides of the head to (tip_x, z0 + tip_z); a darker inner leaf on the front."""
-    z0 = g.z0
-    out = []
-    for s in (-1, 1):
-        a, b = A((s * .62, .06, z0 + root_z)), A((s * tip_x, .10, z0 + tip_z))
+        root = g.hz(root_h)
+        a, b = A((s * (g.hx(.06, root) - .10), .06, root)), A((s * tip_x, .10, g.hz(tip_h)))
         mid = a + (b - a) * .5 + A((0, 0, -.07))
         out.append(sweep([a, mid, b], lambda t: width * (1 - t) ** .8 + .015, lambda t: .10 * (1 - t) + .02, (0, -1, 0), col, 8, 9, 2.4))
         lift = A((0, -.085, .01))
@@ -391,6 +494,8 @@ class Model:
             "license": "project licence (see LICENSE); no third-party content",
             "base": {"status": "PROVISIONAL", "sourceCommit": EC.DEPS_COMMIT, "sourceBranch": "feat/robelior-characters", "blobHashes": dict(sorted(EC.EXPECTED_BLOBS.items())),
                      "reused": ["R15 rig and frame (robelior_human.Rig with the own SCALES, Frame, Kit, fist)", "bake_kit (export_robelior_kit)", "toy helpers (toy_lib)"], "newlyBuilt": ["all other meshes"]},
+            "sharedHead": {"sourceCommit": HEAD_COMMIT, "blobHashes": dict(sorted(HEAD_BLOBS.items())), "module": "robelior_head.Form (widths lower = upper = 1)",
+                           "reused": ["head form, brows, smirk mouth, front laying (on)"], "lighter": ["head mesh", "eyes", "neck"], "crownLiftStuds": round(Figure(rig).lift, 4)},
             "tierPalette": {"tier": preset["tier"], "tiers": c["tiers"]},
             "partsFile": c["parts_rel"], "presetsFile": c["presets_rel"], "preset": preset["id"], "presets": summaries,
             "referenceRig": "assets/specs/r15-reference-rig.json (joint pivots = its *RigAttachment positions multiplied by partScales)",
@@ -416,7 +521,7 @@ class Model:
     def main(self, argv):
         c, D = self.c, self.D
         ap = argparse.ArgumentParser(prog=c["script"])
-        for k in ("--render", "--views", "--preset", "--render-presets", "--deps"):
+        for k in ("--render", "--views", "--preset", "--render-presets", "--deps", "--head-deps"):
             ap.add_argument(k)
         ap.add_argument("--res", type=int, default=800)
         ap.add_argument("--samples", type=int, default=40)

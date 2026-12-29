@@ -1,7 +1,7 @@
 {
  "generatedBy": "tools/gen/characters/enemy_skeleton_archer.py --write-data (tables NOTES / BUILDERS there)",
  "kit": "robelior-enemies",
- "maxTriangles": 10000,
+ "maxTriangles": 12000,
  "owners": [
   "enemies"
  ],
@@ -76,7 +76,7 @@
     "skeleton_archer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-archer-v1.json."
    },
    "sheet": "enemy-humanoids-20261229",
-   "note": "Smooth ivory block head.",
+   "note": "Smooth ivory head in the shape of the player head (shared Robelior form).",
    "owner": "enemies",
    "meshes": [
     "head__archer_head__Head__fixed"

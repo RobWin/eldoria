@@ -8,7 +8,7 @@
    "race": "kobold",
    "role": "scavenger",
    "tier": "Common",
-   "maxTriangles": 12000,
+   "maxTriangles": 13000,
    "picks": {
     "body": "body.kobold_body",
     "head": "head.kobold_head",
@@ -29,7 +29,7 @@
    "race": "kobold",
    "role": "scavenger",
    "tier": "Uncommon",
-   "maxTriangles": 12000,
+   "maxTriangles": 13000,
    "picks": {
     "body": "body.kobold_body",
     "head": "head.kobold_head",
@@ -50,7 +50,7 @@
    "race": "kobold",
    "role": "scavenger",
    "tier": "Rare",
-   "maxTriangles": 12000,
+   "maxTriangles": 13000,
    "picks": {
     "body": "body.kobold_body",
     "head": "head.kobold_head",
@@ -72,7 +72,7 @@
    "race": "kobold",
    "role": "scavenger",
    "tier": "Legendary",
-   "maxTriangles": 12000,
+   "maxTriangles": 13000,
    "picks": {
     "body": "body.kobold_body",
     "head": "head.kobold_head",

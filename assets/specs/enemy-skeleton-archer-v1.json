@@ -1,7 +1,7 @@
 {
   "id": "enemy-skeleton-archer-v1",
   "category": "character-body",
-  "description": "Enemy Skeleton archer in the blocky toy style of the owner's enemy overview sheet: ivory block head with a drawn face under a dark hood with gold trim, dark jacket with diagonal strap, shoulder pads and bracers with gold bands, ivory forearms, ragged skirt, belt with pouch, brown boots and a quiver with arrows. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",
+  "description": "Enemy Skeleton archer in the blocky toy style of the owner's enemy overview sheet: ivory head shaped like the player head with a drawn face under a dark hood with gold trim, dark jacket with diagonal strap, shoulder pads and bracers with gold bands, ivory forearms, ragged skirt, belt with pouch, brown boots and a quiver with arrows. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",
   "status": "built in Blender, rendered and compared with the owner's sheet; not exported for upload, not uploaded, not in game, no rig or animation",
   "source": "assets/source/enemy-skeleton-archer-v1.blend",
   "generator": "tools/gen/characters/enemy_skeleton_archer.py (shared body: tools/gen/characters/enemy_toy_common.py; helpers: enemy_common.py)",
@@ -41,6 +41,23 @@
     "newlyBuilt": [
       "all other meshes"
     ]
+  },
+  "sharedHead": {
+    "sourceCommit": "f27af97b",
+    "blobHashes": {
+      "assets/characters/robelior-fit.json": "d1d98821b98e0b912869b9314e6b5d77c86024a9",
+      "tools/gen/characters/robelior_head.py": "70230c478613080a56de514e848886a0f65c57ab"
+    },
+    "module": "robelior_head.Form (widths lower = upper = 1)",
+    "reused": [
+      "head form, brows, smirk mouth, front laying (on)"
+    ],
+    "lighter": [
+      "head mesh",
+      "eyes",
+      "neck"
+    ],
+    "crownLiftStuds": 0.1199
   },
   "tierPalette": {
     "tier": "Uncommon",
@@ -131,9 +148,9 @@
       "id": "skeleton_archer_common",
       "role": "archer",
       "tier": "Common",
-      "triangles": 8799,
+      "triangles": 10481,
       "meshCount": 30,
-      "maxTriangles": 10000,
+      "maxTriangles": 12000,
       "parts": [
         "body.archer_body",
         "head.archer_head",
@@ -152,9 +169,9 @@
       "id": "skeleton_archer_uncommon",
       "role": "archer",
       "tier": "Uncommon",
-      "triangles": 9231,
+      "triangles": 10913,
       "meshCount": 32,
-      "maxTriangles": 10000,
+      "maxTriangles": 12000,
       "parts": [
         "body.archer_body",
         "head.archer_head",
@@ -174,9 +191,9 @@
       "id": "skeleton_archer_rare",
       "role": "archer",
       "tier": "Rare",
-      "triangles": 9231,
+      "triangles": 10913,
       "meshCount": 32,
-      "maxTriangles": 10000,
+      "maxTriangles": 12000,
       "parts": [
         "body.archer_body",
         "head.archer_head",
@@ -196,9 +213,9 @@
       "id": "skeleton_archer_legendary",
       "role": "archer",
       "tier": "Legendary",
-      "triangles": 9231,
+      "triangles": 10913,
       "meshCount": 32,
-      "maxTriangles": 10000,
+      "maxTriangles": 12000,
       "parts": [
         "body.archer_body",
         "head.archer_head",
@@ -228,22 +245,22 @@
   "headMeshTopStuds": 5.3,
   "targetHeadTopStuds": 5.3,
   "gearTopsStuds": {
-    "hood": 5.583
+    "hood": 5.584
   },
-  "figureHeightStuds": 5.583,
+  "figureHeightStuds": 5.584,
   "hipJointStuds": 1.775,
   "restExtentStuds": [
     3.584,
-    5.583,
+    5.584,
     1.847
   ],
   "triangleBudget": {
     "maxPerMesh": 2500,
-    "maxTotal": 10000
+    "maxTotal": 12000
   },
   "maxTrianglesPerMesh": 2500,
-  "maxTriangles": 10000,
-  "triangles": 9231,
+  "maxTriangles": 12000,
+  "triangles": 10913,
   "meshCount": 32,
   "partScales": {
     "Head": [
@@ -807,11 +824,11 @@
       "slot": "eyes",
       "option": "archer_ink",
       "kind": "fixed",
-      "triangles": 128,
+      "triangles": 496,
       "sizeStuds": [
-        0.6433,
-        0.24,
-        0.0669
+        0.6662,
+        0.2783,
+        0.0531
       ],
       "nonManifoldEdges": 0
     },
@@ -821,11 +838,11 @@
       "slot": "face",
       "option": "archer_smirk",
       "kind": "fixed",
-      "triangles": 192,
+      "triangles": 536,
       "sizeStuds": [
-        0.8335,
-        0.7267,
-        0.0415
+        0.9951,
+        0.7113,
+        0.1342
       ],
       "nonManifoldEdges": 0
     },
@@ -835,11 +852,11 @@
       "slot": "head",
       "option": "archer_head",
       "kind": "fixed",
-      "triangles": 384,
+      "triangles": 1280,
       "sizeStuds": [
-        1.4,
-        1.4771,
-        1.24
+        1.486,
+        1.5391,
+        1.349
       ],
       "nonManifoldEdges": 0
     },
@@ -849,13 +866,13 @@
       "slot": "hood",
       "option": "archer_hood",
       "kind": "fixed",
-      "triangles": 935,
+      "triangles": 1009,
       "sizeStuds": [
-        1.8156,
-        1.7417,
-        1.6933
+        1.9176,
+        1.7384,
+        1.7231
       ],
-      "nonManifoldEdges": 11
+      "nonManifoldEdges": 13
     },
     {
       "name": "hood__archer_hood__UpperTorso__fixed",

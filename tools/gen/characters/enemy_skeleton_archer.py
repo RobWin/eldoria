@@ -4,7 +4,7 @@
     --python tools/gen/characters/enemy_skeleton_archer.py -- [--stats] [--list] [--preset ID] [--render DIR] [--views all|front,left,...] [--res N] [--samples N] [--save] [--write-data]
   ... -- --render-presets DIR     (front view of every preset into DIR/<preset>/front.png)
 
-Smooth ivory block head (the sheet draws a face, no skull holes) under a dark hood with a gold seam, dark jacket with a diagonal strap, shoulder pads and
+Smooth ivory head, the shared player head (the sheet draws a face, no skull holes) under a dark hood with a gold seam, dark jacket with a diagonal strap, shoulder pads and
 bracers with gold bands, ivory forearms, ragged skirt, belt with pouch, brown boots and a quiver with arrows on the back. Hands stay empty (no bow).
 Head part top 5.3 studs; the hood reaches higher. Shared body and gear: enemy_toy_common.py. Own procedural work, deterministic.
 """
@@ -67,21 +67,29 @@ def arch(half, z_low, z_top, radius, n=7):
     return np.array(pts)
 
 
+HOOD_ROWS = ((-.70, .99), (-.45, 1.015), (.10, 1.02), (.42, .975), (.64, .89), (.80, .76), (.90, .59))   # (y, scale): a rounded back
+
+
+def pinch(z, z0):
+    """The hood draws in towards its hem (it is not a box)."""
+    return 1 - .10 * float(np.clip((z0 + .60 - z) / .62, 0, 1)) ** 2
+
+
 def hood_shell(g):
     """Thick hood: arch cross sections swept from the face opening to a rounded, closed back. Returns (component, outer rim, inner rim at the front)."""
     z0, top = g.z0, g.top
-    outer = arch(.89, z0 - .02, top + .23, .64, 8)
-    inner = arch(.73, z0 - .02, top + .065, .42, 8)
+    outer = arch(.94, z0 - .02, top + .23, .66, 8)
+    inner = arch(.79, z0 - .02, top + .065, .40, 8)
     zc = z0 + .55
     n = len(outer)
     verts, cols = [], []
-    o_rows = ((-.70, .99), (-.45, 1.015), (.20, 1.02), (.52, .99), (.72, .91), (.85, .76))
-    i_rows = ((-.70, .99), (-.45, 1.0), (.25, 1.0), (.66, .95))
+    o_rows = HOOD_ROWS
+    i_rows = ((-.70, .99), (-.45, 1.0), (.20, 1.0), (.50, .89), (.69, .75))
 
     def ring(pts, y, k, col):
         start = len(verts)
         for x, z in pts:
-            verts.append((x * k, y, zc + (z - zc) * k))
+            verts.append((x * k * pinch(z, z0), y, zc + (z - zc) * (k if z > zc else 1 - (1 - k) * .3)))   # the hem stays low at the back
             cols.append(col)
         return list(range(start, start + n))
 
@@ -97,11 +105,11 @@ def hood_shell(g):
     faces += [[front_o[j + 1], front_o[j], front_i[j], front_i[j + 1]] for j in range(n - 1)]
     faces += [[front_o[0], o[1][0], i[1][0], front_i[0]], [front_o[-1], front_i[-1], i[1][-1], o[1][-1]]]
     back = len(verts)
-    verts.append((0, .92, zc + .08))
+    verts.append((0, .95, zc + .08))
     cols.append(P["hood"])
     faces += [[o[-1][j], o[-1][j + 1], back] for j in range(n - 1)] + [[o[-1][-1], o[-1][0], back]]
     inback = len(verts)
-    verts.append((0, .68, zc + .1))
+    verts.append((0, .74, zc + .1))
     cols.append(P["hood_in"])
     faces += [[i[-1][j + 1], i[-1][j], inback] for j in range(n - 1)]
     c = Comp(np.array(verts), faces, "#000000")
@@ -114,10 +122,10 @@ def hood(kit, g, slot, opt):
     z0, top = g.z0, g.top
     shell, outer, inner = hood_shell(g)
     mid = (outer + inner) / 2
-    out = [shell, sweep([(x, -.71, z) for x, z in mid], .040, .035, (0, -1, 0), P["gold"], 6, 30, 2.4)]
+    out = [shell, sweep([(x * pinch(z, z0), -.71, z) for x, z in mid], .040, .035, (0, -1, 0), P["gold"], 6, 30, 2.4)]
     zc = z0 + .55
-    seam = [(0, y, zc + (top + .23 - zc) * k + .008) for y, k in ((-.70, .99), (-.45, 1.015), (.20, 1.02), (.52, .99), (.72, .91), (.85, .76))] + [(0, .93, zc + .08), (0, .88, z0 + .28)]
-    out.append(sweep(seam, .028, .022, [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, .3, 1), (0, .7, 1), (0, 1, .7), (0, 1, 0), (0, 1, -.2)], P["gold"], 5, 20, 2.4))
+    seam = [(0, y, zc + (top + .23 - zc) * k + .008) for y, k in HOOD_ROWS] + [(0, .96, zc + .08), (0, .91, z0 + .28)]
+    out.append(sweep(seam, .028, .022, [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, .3, 1), (0, .6, 1), (0, 1, .8), (0, 1, .4), (0, 1, 0), (0, 1, -.2)], P["gold"], 5, 20, 2.4))
     kit.put(slot, opt, "Head", "fixed", out)
     t = np.radians(np.linspace(0, 360, 20, endpoint=False))
     ring = np.stack([.78 * np.sin(t), -.56 * np.cos(t), z0 - .04 - .14 * np.clip(np.cos(t), 0, 1) ** 2], 1)
@@ -227,7 +235,7 @@ BUILDERS = {
     "accessory.archer_quiver": (quiver, "archer_quiver"), "boots.archer_boots": (boots, "archer_boots"),
 }
 NOTES = {
-    "body.archer_body": "Blocky R15 body: dark sleeves, ivory forearms, ivory left and dark gloved right block fist, dark trousers.", "head.archer_head": "Smooth ivory block head.",
+    "body.archer_body": "Blocky R15 body: dark sleeves, ivory forearms, ivory left and dark gloved right block fist, dark trousers.", "head.archer_head": "Smooth ivory head in the shape of the player head (shared Robelior form).",
     "eyes.archer_ink": "Black oval eyes.", "face.archer_smirk": "Angry slanted brows and a smirk.", "hood.archer_hood": "Dark hood with gold face trim and back seam, and its collar.",
     "torso.archer_jacket": "Dark jacket with gold V trim, diagonal strap from the left shoulder with a gold buckle, back strap.", "shoulders.archer_pads": "Dark shoulder pads with gold rims.",
     "bracers.archer_bands": "Short dark bracers with gold bands.", "belt.archer_pouch": "Broad belt with square gold buckle and a pouch.",
@@ -241,9 +249,9 @@ PRESETS = {"skeleton_archer_common": ("Common", [p for p in _all if not p.starts
 
 MODEL = TC.Model(D, dict(
     name="SKELETON ARCHER", id=ID, script="enemy_skeleton_archer.py", race="skeleton_archer", role="archer", target=TARGET_TOP, scales=SCALES, tiers=TIERS, palette=P, builders=BUILDERS, notes=NOTES,
-    presets=PRESETS, default=DEFAULT_PRESET, extra_check=quiver_clear, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hood",),
+    presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=12000, extra_check=quiver_clear, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hood",),
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without shoulder pads.",
-    description="Enemy Skeleton archer in the blocky toy style of the owner's enemy overview sheet: ivory block head with a drawn face under a dark hood with gold trim, dark jacket with diagonal strap, shoulder pads and bracers with gold bands, ivory forearms, ragged skirt, belt with pouch, brown boots and a quiver with arrows. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",
+    description="Enemy Skeleton archer in the blocky toy style of the owner's enemy overview sheet: ivory head shaped like the player head with a drawn face under a dark hood with gold trim, dark jacket with diagonal strap, shoulder pads and bracers with gold bands, ivory forearms, ragged skirt, belt with pouch, brown boots and a quiver with arrows. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",
     weapon_note="hands stay empty, no bow is baked. The game has no bows and no weapon entry for an archer; nothing is attached. The quiver is worn gear. This model is not wired into the game.",
 ))
 build_meshes, check = MODEL.build_meshes, MODEL.check

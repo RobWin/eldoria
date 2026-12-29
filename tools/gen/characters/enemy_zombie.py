@@ -4,7 +4,7 @@
     --python tools/gen/characters/enemy_zombie.py -- [--stats] [--list] [--preset ID] [--render DIR] [--views all|front,left,...] [--res N] [--samples N] [--save] [--write-data]
   ... -- --render-presets DIR     (front view of every preset into DIR/<preset>/front.png)
 
-Pale green block head with stitched scars, angry brows, a torn shoulder mantle, a brown vest with a diagonal strap and back stitches, belt with a square
+Pale green head (the shared player head) with stitched scars, angry brows, a torn shoulder mantle, a brown vest with a diagonal strap and back stitches, belt with a square
 buckle, a ragged tunic skirt with red stains, bare green arms with stitches and block fists, bare green legs and brown boots. Hands stay empty.
 Head part top 5.3 studs. Shared body and gear: enemy_toy_common.py. Own procedural work, deterministic.
 """
@@ -50,13 +50,10 @@ def eyes(kit, g, slot, opt):
 
 
 def face(kit, g, slot, opt):
-    """Brows, a smirk and two stitched scars: cheek in front (his right side), one across the back of the head (high end on his right)."""
-    z0 = g.z0
+    """Brows, a smirk and two stitched scars lying flush on the head: cheek in front (his right side), one across the back of the head (high end on his right)."""
     out = TC.brows_mouth(g, P["ink"])
-    a, b = (-.54, z0 + .62), (-.33, z0 + .28)
-    out += TC.stitch((a[0], g.hy(a[0], a[1], .012), a[1]), (b[0], g.hy(b[0], b[1], .012), b[1]), 4, P["stitch"])
-    a, b = (.30, z0 + .62), (-.28, z0 + 1.00)
-    out += TC.stitch((a[0], g.hy(a[0], a[1], .012, 1), a[1]), (b[0], g.hy(b[0], b[1], .012, 1), b[1]), 5, P["stitch"], (0, 1, 0), .08)
+    out += TC.head_stitch(g, (-.52, .56), (-.34, .22), 4, P["stitch"])
+    out += TC.head_stitch(g, (.30, .56), (-.28, .96), 5, P["stitch"], back=True, length=.08)
     kit.put(slot, opt, "Head", "fixed", out)
 
 
@@ -128,7 +125,7 @@ BUILDERS = {
     "belt.zombie_buckle": (belt, "zombie_buckle"), "tasset.zombie_torn": (tasset, "zombie_torn"), "boots.zombie_boots": (boots, "zombie_boots"),
 }
 NOTES = {
-    "body.zombie_body": "Blocky R15 body: dark under layer, bare pale green arms, block fists and legs, olive hips.", "head.zombie_head": "Soft rounded pale green block head.",
+    "body.zombie_body": "Blocky R15 body: dark under layer, bare pale green arms, block fists and legs, olive hips.", "head.zombie_head": "Pale green head in the shape of the player head (shared Robelior form).",
     "eyes.zombie_ink": "Black oval eyes.", "face.zombie_scarred": "Angry brows, smirk, stitched scar on the cheek and on the back of the head.",
     "torso.zombie_rags": "Brown vest with a strap from the left shoulder to the right hip and cross stitches down the back.", "mantle.zombie_hide": "Torn hide mantle over the shoulders with ragged edges.",
     "accessory.zombie_stitches": "Stitched scars on both arms.", "belt.zombie_buckle": "Broad belt with square gold buckle.",
@@ -143,7 +140,7 @@ MODEL = TC.Model(D, dict(
     name="ZOMBIE", id=ID, script="enemy_zombie.py", race="zombie", role="shambler", target=TARGET_TOP, scales=SCALES, tiers=TIERS, palette=P, builders=BUILDERS, notes=NOTES,
     presets=PRESETS, default=DEFAULT_PRESET, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=(),
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without the mantle.",
-    description="Enemy Zombie in the blocky toy style of the owner's enemy overview sheet: pale green block head with stitched scars, torn hide shoulder mantle, brown vest with diagonal strap, belt with square gold buckle, ragged tunic skirt with red stains, bare stitched arms with block fists, bare green legs, brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs; hands empty.",
+    description="Enemy Zombie in the blocky toy style of the owner's enemy overview sheet: pale green head shaped like the player head with stitched scars, torn hide shoulder mantle, brown vest with diagonal strap, belt with square gold buckle, ragged tunic skirt with red stains, bare stitched arms with block fists, bare green legs, brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs; hands empty.",
     weapon_note="hands stay empty, no weapon is baked; there is no weapon entry for this enemy in the game. This model is not wired into the game.",
 ))
 build_meshes, check = MODEL.build_meshes, MODEL.check

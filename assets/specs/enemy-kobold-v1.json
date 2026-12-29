@@ -1,7 +1,7 @@
 {
   "id": "enemy-kobold-v1",
   "category": "character-body",
-  "description": "Enemy Kobold in the blocky toy style of the owner's enemy overview sheet: orange block head with wide pointed ears, headband with side flaps and goggles on the forehead, brown leather vest with diagonal strap, belt with square gold buckle, two pouches and a wrench, split leather skirt, bracers, orange block fists, dark trousers, big brown boots and a backpack with a bedroll. 15 rigid R15 parts plus separate gear meshes; head part top 5.0 studs; hands empty.",
+  "description": "Enemy Kobold in the blocky toy style of the owner's enemy overview sheet: orange head shaped like the player head with wide pointed ears, headband with side flaps and goggles on the forehead, brown leather vest with diagonal strap, belt with square gold buckle, two pouches and a wrench, split leather skirt, bracers, orange block fists, dark trousers, big brown boots and a backpack with a bedroll. 15 rigid R15 parts plus separate gear meshes; head part top 5.0 studs; hands empty.",
   "status": "built in Blender, rendered and compared with the owner's sheet; not exported for upload, not uploaded, not in game, no rig or animation",
   "source": "assets/source/enemy-kobold-v1.blend",
   "generator": "tools/gen/characters/enemy_kobold.py (shared body: tools/gen/characters/enemy_toy_common.py; helpers: enemy_common.py)",
@@ -41,6 +41,23 @@
     "newlyBuilt": [
       "all other meshes"
     ]
+  },
+  "sharedHead": {
+    "sourceCommit": "f27af97b",
+    "blobHashes": {
+      "assets/characters/robelior-fit.json": "d1d98821b98e0b912869b9314e6b5d77c86024a9",
+      "tools/gen/characters/robelior_head.py": "70230c478613080a56de514e848886a0f65c57ab"
+    },
+    "module": "robelior_head.Form (widths lower = upper = 1)",
+    "reused": [
+      "head form, brows, smirk mouth, front laying (on)"
+    ],
+    "lighter": [
+      "head mesh",
+      "eyes",
+      "neck"
+    ],
+    "crownLiftStuds": 0.1131
   },
   "tierPalette": {
     "tier": "Uncommon",
@@ -135,9 +152,9 @@
       "id": "kobold_common",
       "role": "scavenger",
       "tier": "Common",
-      "triangles": 10356,
+      "triangles": 12044,
       "meshCount": 30,
-      "maxTriangles": 12000,
+      "maxTriangles": 13000,
       "parts": [
         "body.kobold_body",
         "head.kobold_head",
@@ -157,9 +174,9 @@
       "id": "kobold_uncommon",
       "role": "scavenger",
       "tier": "Uncommon",
-      "triangles": 10356,
+      "triangles": 12044,
       "meshCount": 30,
-      "maxTriangles": 12000,
+      "maxTriangles": 13000,
       "parts": [
         "body.kobold_body",
         "head.kobold_head",
@@ -179,9 +196,9 @@
       "id": "kobold_rare",
       "role": "scavenger",
       "tier": "Rare",
-      "triangles": 10788,
+      "triangles": 12476,
       "meshCount": 32,
-      "maxTriangles": 12000,
+      "maxTriangles": 13000,
       "parts": [
         "body.kobold_body",
         "head.kobold_head",
@@ -202,9 +219,9 @@
       "id": "kobold_legendary",
       "role": "scavenger",
       "tier": "Legendary",
-      "triangles": 10788,
+      "triangles": 12476,
       "meshCount": 32,
-      "maxTriangles": 12000,
+      "maxTriangles": 13000,
       "parts": [
         "body.kobold_body",
         "head.kobold_head",
@@ -235,23 +252,23 @@
   "headMeshTopStuds": 5.0,
   "targetHeadTopStuds": 5.0,
   "gearTopsStuds": {
-    "ears": 4.807,
-    "goggles": 5.039
+    "ears": 4.874,
+    "goggles": 5.058
   },
-  "figureHeightStuds": 5.039,
+  "figureHeightStuds": 5.058,
   "hipJointStuds": 1.674,
   "restExtentStuds": [
     3.415,
-    5.039,
+    5.058,
     2.037
   ],
   "triangleBudget": {
     "maxPerMesh": 2500,
-    "maxTotal": 12000
+    "maxTotal": 13000
   },
   "maxTrianglesPerMesh": 2500,
-  "maxTriangles": 12000,
-  "triangles": 10356,
+  "maxTriangles": 13000,
+  "triangles": 12044,
   "meshCount": 30,
   "partScales": {
     "Head": [
@@ -817,9 +834,9 @@
       "kind": "fixed",
       "triangles": 480,
       "sizeStuds": [
-        3.415,
-        0.806,
-        0.2398
+        3.4151,
+        0.8223,
+        0.2399
       ],
       "nonManifoldEdges": 0
     },
@@ -829,11 +846,11 @@
       "slot": "eyes",
       "option": "kobold_ink",
       "kind": "fixed",
-      "triangles": 128,
+      "triangles": 496,
       "sizeStuds": [
-        0.6433,
-        0.22,
-        0.0669
+        0.6285,
+        0.2625,
+        0.0499
       ],
       "nonManifoldEdges": 0
     },
@@ -843,11 +860,11 @@
       "slot": "face",
       "option": "kobold_smirk",
       "kind": "fixed",
-      "triangles": 192,
+      "triangles": 536,
       "sizeStuds": [
-        0.8335,
-        0.6267,
-        0.0415
+        0.9388,
+        0.6213,
+        0.1185
       ],
       "nonManifoldEdges": 0
     },
@@ -857,11 +874,11 @@
       "slot": "goggles",
       "option": "kobold_goggles",
       "kind": "fixed",
-      "triangles": 964,
+      "triangles": 1044,
       "sizeStuds": [
-        1.5522,
-        1.2321,
-        1.485
+        1.4764,
+        1.157,
+        1.5038
       ],
       "nonManifoldEdges": 0
     },
@@ -871,11 +888,11 @@
       "slot": "head",
       "option": "kobold_head",
       "kind": "fixed",
-      "triangles": 384,
+      "triangles": 1280,
       "sizeStuds": [
-        1.4,
-        1.3963,
-        1.24
+        1.4019,
+        1.452,
+        1.2726
       ],
       "nonManifoldEdges": 0
     },

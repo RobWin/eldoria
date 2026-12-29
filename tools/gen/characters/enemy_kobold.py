@@ -4,7 +4,7 @@
     --python tools/gen/characters/enemy_kobold.py -- [--stats] [--list] [--preset ID] [--render DIR] [--views all|front,left,...] [--res N] [--samples N] [--save] [--write-data]
   ... -- --render-presets DIR     (front view of every preset into DIR/<preset>/front.png)
 
-Orange block head with wide pointed side ears, an open leather headband with side flaps and brass goggles on the forehead, brown leather vest with a diagonal strap, belt with a square buckle and a wrench,
+Orange head (the shared player head) with wide pointed side ears, an open leather headband with side flaps and brass goggles on the forehead, brown leather vest with a diagonal strap, belt with a square buckle and a wrench,
 split leather skirt, bracers, orange block fists, dark trousers, big boots and a backpack with a bedroll on top. Hands stay empty. Head part top 5.0 studs.
 Shared body and gear: enemy_toy_common.py. Own procedural work, deterministic.
 """
@@ -37,6 +37,7 @@ TIERS["Common"] = dict(BASE, skin="#C87A33", skin_dk="#97561F", leather="#5F4536
 TIERS["Rare"] = dict(BASE, leather="#4F4A38", leather_dk="#35321F", strap="#3D3522", roll="#7C8C5A", roll_dk="#55633C", lens="#62D08A")
 TIERS["Legendary"] = dict(BASE, skin="#F08C1C", leather="#3B2F36", leather_dk="#261D23", strap="#2E232A", gold="#F0C04A", brass="#E0B048", lens="#E0524A", roll="#7A2C34", roll_dk="#4E1A22", boot="#45353A", cuff="#2D2227")
 P = {}
+DROP = .07                               # the face sits a little lower than on the player: the goggles cover the forehead
 
 
 def body(kit, g, slot, opt):
@@ -48,42 +49,42 @@ def head(kit, g, slot, opt):
 
 
 def ears(kit, g, slot, opt):
-    TC.ears(kit, g, slot, opt, P["skin"], P["skin_dk"], 1.70, 1.14, root_z=.68, width=.33)     # wide, tips below the head top
+    TC.ears(kit, g, slot, opt, P["skin"], P["skin_dk"], 1.70, 1.10, root_h=.62, width=.33)     # wide, tips below the head top
 
 
 def eyes(kit, g, slot, opt):
-    TC.eyes(kit, g, slot, opt, P["ink"], dz=.56, rz=.11)
+    TC.eyes(kit, g, slot, opt, P["ink"], drop=DROP)
 
 
 def face(kit, g, slot, opt):
-    kit.put(slot, opt, "Head", "fixed", TC.brows_mouth(g, P["ink"], brow_z=.78))
+    kit.put(slot, opt, "Head", "fixed", TC.brows_mouth(g, P["ink"], drop=DROP, lift=-.05))
 
 
 def goggles(kit, g, slot, opt):
     """Open leather headband dipping at the back (the orange crown stays bare), side flaps down to the jaw in front of the ears, and two brass rims with blue
-    lenses on the forehead."""
-    z0 = g.z0
-    zc, dip = z0 + 1.12, .52
-    ring = np.asarray(g.head.section(zc, .03, 3, 1), float)
-    closed = np.vstack([ring, ring[:1]])
-    run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(closed, axis=0), axis=1))])
-    at = np.linspace(0, run[-1], 33)[:-1]
-    band = np.stack([np.interp(at, run, closed[:, k]) for k in range(3)], 1)
-    back = np.clip(band[:, 1] / np.hypot(band[:, 0], band[:, 1]), 0, 1)        # 1 at the middle of the back, 0 at the sides and in front
-    band[:, 2] -= dip * back ** 1.6
-    out = [sweep(band, .045, .085, (0, 0, 1), P["leather_dk"], 4, len(band), 4.0, True)]
+    lenses on the forehead. Everything follows the curved surface of the head."""
+    hc, dip = 1.05, .50                                    # form height of the band in front, studs it drops at the back
+    zc = g.hz(hc)
+    flatring = g.ring(hc)
+    back = np.clip(flatring[:, 1] / np.hypot(flatring[:, 0], flatring[:, 1]), 0, 1)   # 1 at the middle of the back, 0 at the sides and in front
+    band = np.array([g.ring(hc - dip * b ** 1.6 / g.k, .025)[i] for i, b in enumerate(back)])
+    out = [sweep(band, .04, .075, (0, 0, 1), P["leather_dk"], 4, len(band), 4.0, True)]
     for s in (-1, 1):
-        flap = [(s * .715, -.36, zc), (s * .72, -.37, z0 + .62), (s * .70, -.42, z0 + .16)]
-        out.append(sweep(flap, lambda t: .12 - .06 * t, .035, (s, 0, 0), P["leather_dk"], 4, 8, 4.0))
-        out.append(box((s * .27, float(band[:, 1].max()) + .045, zc - dip + .03), (.05, .025, .06), .015, P["brass"], seg=1))     # rivet tabs
+        flap = [(s * g.hx(y, z, .015), y, z) for y, z in ((-.30, zc), (-.32, g.hz(.84)), (-.32, g.hz(.60)), (-.30, g.hz(.36)), (-.28, g.hz(.14)))]
+        out.append(sweep(flap, lambda t: .11 - .055 * t, .025, (s, 0, 0), P["leather_dk"], 4, 9, 4.0))
+        z = zc - dip + .03
+        out.append(box((s * .24, g.hy(s * .24, z, .06, 1), z), (.05, .025, .055), .015, P["brass"], seg=1))     # rivet tabs
     for s in (-1, 1):
-        cx, y = s * .28, -.69
+        x = s * .27
+        n = g.normal(x, zc)
+        fr = D.T.frame(tuple(n), (0, 0, 1))
+        c = np.array((x, g.hy(x, zc), zc)) + n * .06
         t = np.radians(np.linspace(0, 360, 12, endpoint=False))
-        rim = np.stack([cx + .20 * np.cos(t), y + 0 * t, zc + .20 * np.sin(t)], 1)
-        out.append(sweep(rim, .065, .07, (0, -1, 0), P["brass"], 4, 12, 3.0, True))
-        out.append(ball((cx, y + .01, zc), (.18, .07, .18), P["lens"], 10, 6, 2.2))
-        out.append(ball((cx - .06, y - .06, zc + .06), (.05, .015, .05), P["lens_hi"], 8, 5, 2.0))
-    out.append(box((0, -.68, zc), (.09, .04, .045), .02, P["brass"], seg=1))
+        rim = c + .19 * (np.cos(t)[:, None] * fr[0] + np.sin(t)[:, None] * fr[1])
+        out.append(sweep(rim, .062, .065, tuple(n), P["brass"], 4, 12, 3.0, True))
+        out.append(ball(tuple(c), (.17, .17, .065), P["lens"], 10, 6, 2.2, fr))
+        out.append(ball(tuple(c - fr[0] * .06 + fr[1] * .06 + n * .065), (.048, .048, .014), P["lens_hi"], 8, 5, 2.0, fr))
+    out.append(box((0, g.hy(0, zc, .06), zc), (.085, .04, .045), .02, P["brass"], seg=1))
     kit.put(slot, opt, "Head", "fixed", out)
 
 
@@ -169,7 +170,7 @@ BUILDERS = {
     "shoulders.kobold_pads": (pads, "kobold_pads"), "accessory.kobold_backpack": (backpack, "kobold_backpack"), "boots.kobold_boots": (boots, "kobold_boots"),
 }
 NOTES = {
-    "body.kobold_body": "Blocky R15 body: dark shirt, orange arms and block fists, dark trousers.", "head.kobold_head": "Soft rounded orange block head.",
+    "body.kobold_body": "Blocky R15 body: dark shirt, orange arms and block fists, dark trousers.", "head.kobold_head": "Orange head in the shape of the player head (shared Robelior form).",
     "ears.kobold_tall": "Wide pointed ears, sideways, tips below the head top.", "eyes.kobold_ink": "Black oval eyes.", "face.kobold_smirk": "Angry slanted brows and a smirk.",
     "goggles.kobold_goggles": "Goggles on the forehead: open headband dipping at the back, side flaps to the jaw, brass rims, blue lenses.", "torso.kobold_vest": "Brown leather vest with a diagonal strap and square gold buckle.",
     "bracers.kobold_leather": "Leather bracers with two dark bands.", "belt.kobold_wrench": "Broad belt with square gold buckle, a pouch at the left and a pouch with the wrench at the right.",
@@ -183,9 +184,9 @@ PRESETS = {"kobold_common": ("Common", _common), "kobold_uncommon": ("Uncommon",
 
 MODEL = TC.Model(D, dict(
     name="KOBOLD", id=ID, script="enemy_kobold.py", race="kobold", role="scavenger", target=TARGET_TOP, scales=SCALES, tiers=TIERS, palette=P, builders=BUILDERS, notes=NOTES,
-    presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=12000, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("ears", "goggles"),
+    presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=13000, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("ears", "goggles"),
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull; Rare and Legendary add shoulder pads.",
-    description="Enemy Kobold in the blocky toy style of the owner's enemy overview sheet: orange block head with wide pointed ears, headband with side flaps and goggles on the forehead, brown leather vest with diagonal strap, belt with square gold buckle, two pouches and a wrench, split leather skirt, bracers, orange block fists, dark trousers, big brown boots and a backpack with a bedroll. 15 rigid R15 parts plus separate gear meshes; head part top 5.0 studs; hands empty.",
+    description="Enemy Kobold in the blocky toy style of the owner's enemy overview sheet: orange head shaped like the player head with wide pointed ears, headband with side flaps and goggles on the forehead, brown leather vest with diagonal strap, belt with square gold buckle, two pouches and a wrench, split leather skirt, bracers, orange block fists, dark trousers, big brown boots and a backpack with a bedroll. 15 rigid R15 parts plus separate gear meshes; head part top 5.0 studs; hands empty.",
     weapon_note="hands stay empty, no weapon is baked; the game attaches weapons at runtime (src/server/EnemyWeapons.luau, template Kobold). The backpack and belt wrench are worn gear. This model is not wired into the game.",
 ))
 build_meshes, check = MODEL.build_meshes, MODEL.check

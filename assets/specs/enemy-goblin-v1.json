@@ -1,7 +1,7 @@
 {
   "id": "enemy-goblin-v1",
   "category": "character-body",
-  "description": "Enemy Goblin in the blocky toy style of the owner's enemy overview sheet: green block head with long side ears, angry brows and smirk, brown leather jerkin with a diagonal front strap and crossed straps on the back, belt with square gold buckle and pouches, split leather skirt, bracers, green block fists, dark trousers, big brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.0 studs; hands empty.",
+  "description": "Enemy Goblin in the blocky toy style of the owner's enemy overview sheet: green head shaped like the player head with long side ears, angry brows and smirk, brown leather jerkin with a diagonal front strap and crossed straps on the back, belt with square gold buckle and pouches, split leather skirt, bracers, green block fists, dark trousers, big brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.0 studs; hands empty.",
   "status": "built in Blender, rendered and compared with the owner's sheet; not exported for upload, not uploaded, not in game, no rig or animation",
   "source": "assets/source/enemy-goblin-v1.blend",
   "generator": "tools/gen/characters/enemy_goblin.py (shared body: tools/gen/characters/enemy_toy_common.py; helpers: enemy_common.py)",
@@ -41,6 +41,23 @@
     "newlyBuilt": [
       "all other meshes"
     ]
+  },
+  "sharedHead": {
+    "sourceCommit": "f27af97b",
+    "blobHashes": {
+      "assets/characters/robelior-fit.json": "d1d98821b98e0b912869b9314e6b5d77c86024a9",
+      "tools/gen/characters/robelior_head.py": "70230c478613080a56de514e848886a0f65c57ab"
+    },
+    "module": "robelior_head.Form (widths lower = upper = 1)",
+    "reused": [
+      "head form, brows, smirk mouth, front laying (on)"
+    ],
+    "lighter": [
+      "head mesh",
+      "eyes",
+      "neck"
+    ],
+    "crownLiftStuds": 0.1131
   },
   "tierPalette": {
     "tier": "Uncommon",
@@ -111,7 +128,7 @@
       "id": "goblin_common",
       "role": "raider",
       "tier": "Common",
-      "triangles": 7100,
+      "triangles": 8708,
       "meshCount": 28,
       "maxTriangles": 10000,
       "parts": [
@@ -131,7 +148,7 @@
       "id": "goblin_uncommon",
       "role": "raider",
       "tier": "Uncommon",
-      "triangles": 7572,
+      "triangles": 9180,
       "meshCount": 28,
       "maxTriangles": 10000,
       "parts": [
@@ -151,7 +168,7 @@
       "id": "goblin_rare",
       "role": "raider",
       "tier": "Rare",
-      "triangles": 8004,
+      "triangles": 9612,
       "meshCount": 30,
       "maxTriangles": 10000,
       "parts": [
@@ -172,7 +189,7 @@
       "id": "goblin_legendary",
       "role": "raider",
       "tier": "Legendary",
-      "triangles": 8004,
+      "triangles": 9612,
       "meshCount": 30,
       "maxTriangles": 10000,
       "parts": [
@@ -203,7 +220,7 @@
   "headMeshTopStuds": 5.0,
   "targetHeadTopStuds": 5.0,
   "gearTopsStuds": {
-    "ears": 4.727
+    "ears": 4.814
   },
   "figureHeightStuds": 5.0,
   "hipJointStuds": 1.674,
@@ -218,7 +235,7 @@
   },
   "maxTrianglesPerMesh": 2500,
   "maxTriangles": 10000,
-  "triangles": 7572,
+  "triangles": 9180,
   "meshCount": 28,
   "partScales": {
     "Head": [
@@ -770,8 +787,8 @@
       "kind": "fixed",
       "triangles": 480,
       "sizeStuds": [
-        3.3343,
-        0.7498,
+        3.3345,
+        0.7666,
         0.2398
       ],
       "nonManifoldEdges": 0
@@ -782,11 +799,11 @@
       "slot": "eyes",
       "option": "goblin_ink",
       "kind": "fixed",
-      "triangles": 128,
+      "triangles": 496,
       "sizeStuds": [
-        0.6433,
-        0.24,
-        0.0669
+        0.6285,
+        0.2625,
+        0.0501
       ],
       "nonManifoldEdges": 0
     },
@@ -796,11 +813,11 @@
       "slot": "face",
       "option": "goblin_smirk",
       "kind": "fixed",
-      "triangles": 192,
+      "triangles": 536,
       "sizeStuds": [
-        0.8335,
-        0.7267,
-        0.0415
+        0.9388,
+        0.671,
+        0.1266
       ],
       "nonManifoldEdges": 0
     },
@@ -810,11 +827,11 @@
       "slot": "head",
       "option": "goblin_head",
       "kind": "fixed",
-      "triangles": 384,
+      "triangles": 1280,
       "sizeStuds": [
-        1.4,
-        1.3963,
-        1.24
+        1.4019,
+        1.452,
+        1.2726
       ],
       "nonManifoldEdges": 0
     },

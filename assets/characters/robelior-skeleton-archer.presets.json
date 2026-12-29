@@ -8,7 +8,7 @@
    "race": "skeleton_archer",
    "role": "archer",
    "tier": "Common",
-   "maxTriangles": 10000,
+   "maxTriangles": 12000,
    "picks": {
     "body": "body.archer_body",
     "head": "head.archer_head",
@@ -28,7 +28,7 @@
    "race": "skeleton_archer",
    "role": "archer",
    "tier": "Uncommon",
-   "maxTriangles": 10000,
+   "maxTriangles": 12000,
    "picks": {
     "body": "body.archer_body",
     "head": "head.archer_head",
@@ -49,7 +49,7 @@
    "race": "skeleton_archer",
    "role": "archer",
    "tier": "Rare",
-   "maxTriangles": 10000,
+   "maxTriangles": 12000,
    "picks": {
     "body": "body.archer_body",
     "head": "head.archer_head",
@@ -70,7 +70,7 @@
    "race": "skeleton_archer",
    "role": "archer",
    "tier": "Legendary",
-   "maxTriangles": 10000,
+   "maxTriangles": 12000,
    "picks": {
     "body": "body.archer_body",
     "head": "head.archer_head",

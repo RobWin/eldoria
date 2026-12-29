@@ -76,7 +76,7 @@
     "goblin": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-goblin-v1.json."
    },
    "sheet": "enemy-humanoids-20261229",
-   "note": "Soft rounded green block head.",
+   "note": "Green head in the shape of the player head (shared Robelior form).",
    "owner": "enemies",
    "meshes": [
     "head__goblin_head__Head__fixed"
