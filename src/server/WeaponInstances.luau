@@ -61,6 +61,7 @@ WeaponInstances.SCHEMA_VERSION = 1
 WeaponInstances.MAX_RECORDS_PER_PLAYER = 64 -- held plus stashed; beyond it no NEW record is rolled
 WeaponInstances.MAX_LOOSE_PER_PLAYER = 64 -- oldest out first
 WeaponInstances.MAX_IMPORT_PER_PLAYER = 128 -- records that already exist elsewhere may exceed the cap
+-- Note: Settlement.MAX_IMPORT_UNITS (shared) mirrors this value as the same cap on marked units entering the chest.
 -- Shields have their own budget for each of the three limits above, so weapons can never use it up: 7 in the grid, 1
 -- worn, 20 in the settlement chest (Settlement.STASH_CAPACITY), plus a margin.
 WeaponInstances.MAX_SHIELD_RECORDS = 32

@@ -26,9 +26,13 @@ function Fixture.new(deps: any): any
 		return chest
 	end
 
-	local function append(chest: { any }, itemId: string, quantity: number)
+	local function append(chest: { any }, itemId: string, quantity: number, attributes: any?)
+		assert(attributes == nil or quantity == 1, "attributes on a stack")
 		ids += 1
-		table.insert(chest, { instanceId = "s" .. ids, itemId = itemId, quantity = quantity })
+		table.insert(
+			chest,
+			{ instanceId = "s" .. ids, itemId = itemId, quantity = quantity, attributes = attributes }
+		)
 	end
 
 	-- Applies a StashChange and returns the sum of its units (taken ones negative).
@@ -57,7 +61,7 @@ function Fixture.new(deps: any): any
 		end
 		for _, line in ipairs(change.new) do
 			assert(itemId == nil or line.itemId == itemId, "another item in the change")
-			append(chest, line.itemId, line.quantity)
+			append(chest, line.itemId, line.quantity, line.attributes)
 			sum += line.quantity
 		end
 		return sum

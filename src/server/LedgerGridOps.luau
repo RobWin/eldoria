@@ -44,7 +44,8 @@
 	StashChange, what happens to the stash entries, as Settlement.changeOf answers it (absent lists are empty):
 	  { grow = { { instanceId, quantity } }, new = { { itemId, quantity } }, take = { { instanceId, quantity } } }
 	stashImport(record, change) -> the same shape. Bulk operations of an arrival: `grow` and `new` come from outside;
-	  a `take` must be a whole entry and is folded into the grown entry of its item.
+	  a `take` must be a whole entry and is folded into the grown entry of its item. Only here a line of `new` may
+	  carry `attributes` (quantity 1): the unit is granted with them.
 	stashClear(record) -> operations that consume every stash entry.
 
 	The translator judges identity and quantities only. Whether the end state is allowed (cells, slots, stack
@@ -619,6 +620,11 @@ function LedgerGridOps.new(deps: any): Translator
 			if type(line) ~= "table" or type(line.itemId) ~= "string" or not isCount(line.quantity) then
 				refuse("bad-declaration")
 			end
+			if
+				line.attributes ~= nil and (line.quantity ~= 1 or not ledger.attributesValid(line.attributes))
+			then
+				refuse("bad-attributes", line.itemId)
+			end
 		end
 		return list or {}
 	end
@@ -708,7 +714,7 @@ function LedgerGridOps.new(deps: any): Translator
 			end
 		end
 		for _, line in ipairs(readNew(if deposit then chest.new else nil)) do
-			if line.itemId ~= itemId then
+			if line.itemId ~= itemId or line.attributes ~= nil then -- a deposited unit brings its own attributes
 				refuse("bad-declaration", line.itemId)
 			end
 			table.insert(sinks, { need = line.quantity, unborn = true, place = { location = "stash" } })
@@ -800,7 +806,7 @@ function LedgerGridOps.new(deps: any): Translator
 			need[into] -= old.quantity
 			table.insert(ops, { op = "merge", instanceId = old.instanceId, intoInstanceId = into })
 		end
-		local function grant(itemId: string, quantity: number, secured: boolean): string
+		local function grant(itemId: string, quantity: number, secured: boolean, attributes: any?): string
 			local id = tempId()
 			table.insert(ops, {
 				op = "grant",
@@ -809,6 +815,7 @@ function LedgerGridOps.new(deps: any): Translator
 				quantity = quantity,
 				secured = secured,
 				location = "stash",
+				attributes = attributes,
 			})
 			return id
 		end
@@ -820,7 +827,7 @@ function LedgerGridOps.new(deps: any): Translator
 			end
 		end
 		for _, line in ipairs(readNew(change.new)) do
-			grant(line.itemId, line.quantity, false)
+			grant(line.itemId, line.quantity, false, line.attributes)
 		end
 		return ops
 	end
