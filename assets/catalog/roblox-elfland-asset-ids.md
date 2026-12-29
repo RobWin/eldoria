@@ -61,3 +61,22 @@ Studio status: loaded and placed (test city baum2 plus the unused modules) on a 
 | env-elfland-tree-trunk-b | 94450060719757 |  |
 | env-elfland-vine-hanging | 137296357230187 |  |
 | env-elfland-walkway-straight-16 | 84357020836420 |  |
+
+## Scene pack
+
+Uploaded 2026-12-29 as a second pack Model, **95194269317258** (`env-elfland-scene-pack.glb`, 10 modules, 12 meshes, owner account, moderation Approved). Same rules as above (white Color, Neon material, 180 degrees of import yaw). Build the data with `tools/gen/elfland_pack.py --pack scene`. Both packs use the same `ElflandPack_*` Studio names: run `remove({ data = true })` before switching packs.
+
+Studio status: loaded in a local throwaway place (180 degrees of yaw fit all 12 meshes within 0.001 studs), composed as a small scene, bridge, plaza and path bend walked in Play; not placed in a game map, not published.
+
+| Module | MeshId | Neon MeshId |
+|---|---|---|
+| env-elfland-bridge-wood-arched-32 | 92524445816735 |  |
+| env-elfland-fence-rail-8 | 78258552138861 |  |
+| env-elfland-lantern-post-wood | 108255796525738 | 76469274146738 |
+| env-elfland-path-curve-90 | 98198732505528 |  |
+| env-elfland-path-plaza-24 | 108777141341505 |  |
+| env-elfland-path-straight-16 | 117784226455996 |  |
+| env-elfland-shrine-stone | 103408933905143 | 111486520866763 |
+| env-elfland-tree-blossom-a | 132366273469284 |  |
+| env-elfland-tree-blossom-b | 99718946175723 |  |
+| env-elfland-waterfall-rim | 114486934471890 |  |

@@ -1,5 +1,5 @@
 // Frozen list of the env-elfland-* modules in the uploaded pack (the same list as UPLOADED in tools/gen/elfland_pack.py),
-// and the newer modules that are built but NOT uploaded. Every elfland spec belongs to exactly one of the two.
+// and UPLOADED_SCENE, the second pack (SCENE there). Every elfland spec belongs to exactly one of the two.
 const full = names => names.trim().split(/\s+/).map(n => `env-elfland-${n}`);
 
 export const UPLOADED = full(`
@@ -12,7 +12,7 @@ export const UPLOADED = full(`
     tree-fork-top tree-limb-a tree-limb-b tree-root-base tree-trunk-a tree-trunk-b vine-hanging walkway-straight-16
 `);
 
-export const NOT_UPLOADED = full(`
+export const UPLOADED_SCENE = full(`
     bridge-wood-arched-32 fence-rail-8 lantern-post-wood path-curve-90 path-plaza-24 path-straight-16 shrine-stone
     tree-blossom-a tree-blossom-b waterfall-rim
 `);

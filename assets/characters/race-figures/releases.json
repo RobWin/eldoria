@@ -1,0 +1,16 @@
+{
+  "orc": {
+    "figure": "robelior_figure_orc-v1-20261228",
+    "assetId": 88132176182433
+  },
+  "dwarf": {
+    "figure": "robelior_figure_dwarf-v2-20261228",
+    "assetId": 72825286555710
+  },
+  "elf": {
+    "figure": "robelior_figure_elf-v2-20261229",
+    "assetId": 129003685619999,
+    "cloth": "robelior_cloak_elf-v1-20261229",
+    "clothAssetId": 132502298747002
+  }
+}

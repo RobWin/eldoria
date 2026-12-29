@@ -15,7 +15,13 @@
     "wood",
     "walkable"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Mesh",
+      "id": "92524445816735",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "over a stream or gorge between banks at the same height; joins flagstone paths",
     "maxSlopeDeg": 20,
@@ -25,5 +31,5 @@
       "env-elfland-lantern-post-wood"
     ]
   },
-  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-29; owner review pending. Not uploaded, not imported, not verified in Studio."
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-29; owner review pending. Uploaded 2026-12-29 in the elf scene pack Model 95194269317258 (moderation Approved); MeshIds listed here; checked in a local Studio test place. Walked in Play without jumping in that place. Not placed in a game map."
 }

@@ -95,6 +95,8 @@ export type Ctx = {
 	warn: ((text: string) -> ())?,
 	width: number?,
 	height: number?,
+	-- Optional removal comparator worse(a, b) on grid entries; unwired (ADR 0027 slice 4b-2).
+	worse: ((a: any, b: any) -> boolean)?,
 }
 type Units = { [string]: number }
 
@@ -193,6 +195,7 @@ function InventoryGate.new(ctx: Ctx): Gate
 		gridInventory = ctx.gridInventory,
 		width = ctx.width,
 		height = ctx.height,
+		worse = ctx.worse,
 	}
 	local width = ctx.width or owner.DEFAULT_WIDTH or InventoryGate.DEFAULT_WIDTH
 	local height = ctx.height or owner.DEFAULT_HEIGHT or InventoryGate.DEFAULT_HEIGHT

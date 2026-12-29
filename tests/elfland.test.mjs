@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
-import {UPLOADED, NOT_UPLOADED} from './elfland-uploaded.mjs';
+import {UPLOADED, UPLOADED_SCENE} from './elfland-uploaded.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
@@ -17,7 +17,7 @@ const WALKABLE = id => (specs[id].walkPaths ?? []).some(p => ['flat', 'ramp', 's
 
 test('elfland kit: the 55 uploaded modules keep their MeshIds, spec, sidecar and source', () => {
   assert.equal(UPLOADED.length, 55);
-  assert.deepEqual(ids, [...UPLOADED, ...NOT_UPLOADED].sort(), 'every spec is either uploaded or listed as not uploaded');
+  assert.deepEqual(ids, [...UPLOADED, ...UPLOADED_SCENE].sort(), 'every spec belongs to one of the two uploaded packs');
   const pack = fs.readFileSync(path.join(root, 'tools/gen/elfland_pack.py'), 'utf8').match(/UPLOADED = tuple\(P \+ n for n in """([\s\S]*?)"""/)[1];
   assert.deepEqual(pack.trim().split(/\s+/).map(n => `env-elfland-${n}`), UPLOADED, 'elfland_pack.py and the tests freeze the same list');
   for (const id of UPLOADED) {
@@ -92,16 +92,22 @@ test('ground tiles are 8 x 8, closed and seamless', () => {
   }
 });
 
-test('elfland kit: the newer modules are built but not uploaded: no MeshId, no upload note, no row in the id table', () => {
-  const table = fs.readFileSync(path.join(root, 'assets/catalog/roblox-elfland-asset-ids.md'), 'utf8');
-  for (const id of NOT_UPLOADED) {
+test('elfland kit: the ten scene modules keep the MeshIds of the scene pack', () => {
+  assert.equal(UPLOADED_SCENE.length, 10);
+  const pack = fs.readFileSync(path.join(root, 'tools/gen/elfland_pack.py'), 'utf8').match(/SCENE = tuple\(P \+ n for n in """([\s\S]*?)"""/)[1];
+  assert.deepEqual(pack.trim().split(/\s+/).map(n => `env-elfland-${n}`), UPLOADED_SCENE, 'elfland_pack.py and the tests freeze the same list');
+  const table = fs.readFileSync(path.join(root, 'assets/catalog/roblox-elfland-asset-ids.md'), 'utf8').split('\n');
+  for (const id of UPLOADED_SCENE) {
     assert.ok(!UPLOADED.includes(id), id);
     const s = specs[id], side = read(`assets/catalog/models/${id}.json`);
     assert.deepEqual([s.id, side.id, side.realms], [id, id, ['elf']]);
-    assert.deepEqual(side.ids, [], id);
-    assert.ok(!/Uploaded/.test(side.notes) && /Not uploaded/.test(side.notes) && /owner review pending/.test(side.notes), id);
+    const row = table.find(l => l.startsWith(`| ${id} |`));
+    assert.ok(row, `${id} has no row in the id table`);
+    assert.deepEqual(side.ids.map(i => i.id), row.split('|').slice(2, 4).map(c => c.trim()).filter(Boolean), id);
+    assert.equal(side.ids.length, s.modules.length, id);
+    assert.ok(side.ids.every(i => i.type === 'Mesh' && i.state === 'current'), id);
+    assert.ok(/Uploaded 2026-12-29 in the elf scene pack/.test(side.notes) && /owner review pending/.test(side.notes), id);
     assert.ok(side.summary && side.tags.includes('elfland') && side.placement, id);
-    assert.ok(!table.includes(`| ${id} |`), id);
     assert.ok(fs.existsSync(path.join(root, `assets/source/${id}.blend`)), id);
   }
 });
@@ -443,4 +449,23 @@ test('tree cities: the generator reproduces the committed files byte for byte', 
       assert.ok(text(path.join(dir, `elfland_city_${t}.json`)) === text(path.join(root, cityFile(t))), `${t}: run tools/gen/elfland_city.py again`);
     }
   } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+});
+
+test('path-curve-90: the collision boxes cover every point of the slab ring, without wedge gaps', () => {
+  const boxes = specs['env-elfland-path-curve-90'].collision.proxies;
+  const covered = (x, y) => boxes.some(p => {
+    const a = p.yawDeg * Math.PI / 180, dx = x - p.centerStuds[0], dy = y - p.centerStuds[1];
+    return Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) <= p.sizeStuds[0] / 2 + 1e-3 && Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) <= p.sizeStuds[1] / 2 + 1e-3;
+  });
+  let missed = 0;
+  for (let r = 10; r <= 22.0001; r += 0.05) for (let deg = 0; deg <= 90.0001; deg += 0.25) {
+    const t = deg * Math.PI / 180;
+    if (!covered(16 - r * Math.cos(t), -8 + r * Math.sin(t))) missed++;
+  }
+  assert.equal(missed, 0);
+});
+
+test('fence-rail-8: the snap rules name its own socket type', () => {
+  const s = specs['env-elfland-fence-rail-8'];
+  for (const k of s.sockets) assert.ok(s.snapRules.includes(`${k.type}/${k.type}`), k.type);
 });

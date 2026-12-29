@@ -906,5 +906,11 @@ function M.size()
 end
 
 M.assets = ASSETS -- for the test
+M.readModule = readModule -- for tools/studio/vr_human_village_scene.luau
+M.assemble = assemble
+
+-- For vr_crownsites.luau. L.data = crown_house_data.luau, L.eaves = EAVES of vr_villages.luau, L.swaps = houses { kind, frame }.
+M.readLibrary = readLibrary -- (L) -> modules, drop; an error when a module cannot be loaded
+M.assemble = assemble -- (L, modules, house) -> Model without a parent
 
 return M
