@@ -14,7 +14,13 @@
     "tile",
     "toy"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "109417825507252",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat terrain, top 0.6 above the ground plane",
     "maxSlopeDeg": 2,
@@ -24,5 +30,5 @@
       "env-toyorc-ground-green"
     ]
   },
-  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-ground-dirt-corner.json. Kit rules, compositions and review record: docs/TOY-ORC-GATE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone set; replaces no old model."
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-ground-dirt-corner.json. Kit rules, compositions and review record: docs/TOY-ORC-GATE.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone set; replaces no old model."
 }
