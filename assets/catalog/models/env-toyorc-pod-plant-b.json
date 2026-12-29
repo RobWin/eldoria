@@ -1,0 +1,30 @@
+{
+  "id": "env-toyorc-pod-plant-b",
+  "summary": "Low clump of five fat pods close to the ground, one burst open with an ember core, between broad hooked leaves.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "ember",
+    "glow",
+    "orc",
+    "plant",
+    "plants",
+    "pod",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash or rock ground, also in caves",
+    "maxSlopeDeg": 15,
+    "goesWith": [
+      "env-toyorc-pod-plant-a",
+      "env-toyorc-fungus-ember-b"
+    ],
+    "density": {
+      "per100x100": 3
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-pod-plant-b.json. Kit rules, sample scene and review record: docs/TOY-ORC-PLANTS.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. New piece; replaces no old model."
+}
