@@ -184,12 +184,14 @@ local swap = load("tools/studio/vr_crownswap.luau")
 local woodswap = load("tools/studio/vr_woodswap.luau")
 
 -- The uploads: meshes with other names and another origin, looking to -Z.
-local loads, brokenAsset, unturned = 0, "", false
+local loads, brokenAsset, unturned, oldPanes = 0, "", false, false
 local function upload(asset: string): any
 	local model = Instance.new("Model")
 	model.Name = asset
 	local base = CFrame.new(7, -3, 11) * CFrame.Angles(0, if unturned then 0 else math.pi, 0)
-	for index, mesh in swap.assets[asset].meshes do
+	local spec = swap.assets[asset]
+	for index, new in spec.meshes do
+		local mesh = if oldPanes and index == spec.glass then spec.oldGlass else new
 		local copy = Instance.new("MeshPart")
 		copy.Name = "Mesh" .. index
 		copy.Size = Vector3.new(mesh[4], mesh[5], mesh[6])
@@ -661,15 +663,35 @@ for id, kind in KIND do
 			bad = "box " .. box.Name
 		end
 	end
+	local panes = 0
 	for _, mesh in model:GetDescendants() do
+		local glass = string.find(mesh.Name, "^wall%-window_") ~= nil
+			and math.abs(mesh.Size.X - 4.4) < 0.01
+			and math.abs(mesh.Size.Y - 5.6) < 0.01
+		if glass then
+			panes += 1
+			if
+				mesh.Color ~= roblox.Color3.fromRGB(170, 205, 225)
+				or mesh.Material ~= Enum.Material.Glass
+				or math.abs(mesh.Transparency - 0.6) > 0.001
+				or mesh.CastShadow
+			then
+				bad = "pane that is no clear glass"
+			end
+		elseif mesh:IsA("MeshPart") and (mesh.Transparency ~= 0 or mesh.Material == Enum.Material.Glass) then
+			bad = "glass mesh " .. mesh.Name
+		end
 		if mesh:IsA("BasePart") and not mesh.Anchored then
 			bad = "loose part"
 		elseif
 			mesh:IsA("MeshPart")
-			and (mesh.CanCollide or mesh.CanQuery or mesh.Color ~= roblox.Color3.new(1, 1, 1))
+			and (mesh.CanCollide or mesh.CanQuery or (not glass and mesh.Color ~= roblox.Color3.new(1, 1, 1)))
 		then
 			bad = "mesh " .. mesh.Name
 		end
+	end
+	if panes ~= #spec.windows then
+		bad = panes .. " panes for " .. #spec.windows .. " windows"
 	end
 	-- The door as EldoriaDoors reads it; the leaf only sits here when the module was turned.
 	local door = model.Openables:FindFirstChild("door-1")
@@ -799,6 +821,31 @@ brokenAsset, unturned = "", true
 check("a module that looks the wrong way", says(swap.apply(NAME), "is not where the kit has it"))
 unturned = false
 untouched("nothing is left without modules")
+local function refusesOldPanes(label: string)
+	local result = swap.apply(NAME)
+	check(
+		label,
+		says(result, "env-crownhouse-wall-window is the old upload")
+			and says(result, "new asset id")
+			and says(result, "delete the old library ServerStorage.VR_CrownLib"),
+		result.error
+	)
+end
+oldPanes = true
+refusesOldPanes("the old window upload is refused")
+untouched("nothing is left of the old window upload")
+do
+	local oldLib = folder("VR_CrownLib", storage)
+	for asset in swap.assets do
+		upload(asset).Parent = oldLib
+	end
+	loads = 0
+	refusesOldPanes("a library with the old window is refused")
+	check("without loading an upload", loads == 0, loads)
+	oldLib.Parent = nil
+end
+oldPanes = false
+untouched("nothing is left of the old library")
 
 swapsLeft = 3
 local stopped = swap.apply(NAME)

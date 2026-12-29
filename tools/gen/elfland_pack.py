@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""One upload pack of the 55 env-elfland-* modules plus the data that places the test city (plain Python, no Blender).
+"""One upload pack of env-elfland-* modules plus the data that places them in Studio (plain Python, no Blender).
 
-  py -I tools/gen/elfland_pack.py [--out DIR] [--data-only] [--chunk BYTES]      (CI: python3 -I; default builds/elfland-pack)
+  py -I tools/gen/elfland_pack.py [--pack kit|scene] [--out DIR] [--data-only] [--chunk BYTES]      (CI: python3 -I)
+
+Packs (PACKS): "kit" (default, builds/elfland-pack) = the 55 uploaded modules (frozen list UPLOADED) and the test city;
+"scene" (builds/elfland-scene-pack) = the ten scene modules (frozen list SCENE, uploaded), no city: only the row of modules.
+The names below are those of the kit pack; the scene pack writes env-elfland-scene-pack.glb.
 
 Why not bundle_kit.py: that script needs Blender, re-encodes every mesh, lays the meshes out on a grid, splits by budget and
 writes a tracked manifest per kit. Here the exported GLB buffers are copied unchanged, so the pack is the same bytes every time
@@ -32,7 +36,21 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 P = "env-elfland-"
-COUNT = 55
+# Frozen: the modules of the uploaded pack (roblox-elfland-asset-ids.md). Newer modules stay out until a new upload is approved.
+UPLOADED = tuple(P + n for n in """
+    banner-leaf bridge-arched-32 bridge-portal bridge-rope-32 fairy-ring fern-giant garden-bed gate-arch ground-leaf-litter
+    ground-moss ground-paving-ivory ground-roots hanger hollow-door lantern-hanging lantern-post moon-pool moon-ruin-arch
+    moon-shrine mound mushroom-glow-a mushroom-glow-b platform-bracket platform-deck-16 platform-deck-32 platform-railing-16
+    platform-railing-8 platform-railing-gate platform-ring-quarter root-arch root-curtain root-ground-a root-ground-b
+    rune-stone signpost spirit-totem spring-spout stair-landing-end stair-spiral-quarter stair-straight statue-warden
+    tree-crown-blossom tree-crown-gold tree-crown-green tree-crown-lobe-blossom tree-crown-lobe-gold tree-crown-lobe-green
+    tree-fork-top tree-limb-a tree-limb-b tree-root-base tree-trunk-a tree-trunk-b vine-hanging walkway-straight-16
+""".split())
+# Frozen: the second uploaded pack, the scene modules of 2026-12-29. Its row stands west of the row of the kit pack.
+SCENE = tuple(P + n for n in """
+    bridge-wood-arched-32 fence-rail-8 lantern-post-wood path-curve-90 path-plaza-24 path-straight-16 shrine-stone
+    tree-blossom-a tree-blossom-b waterfall-rim
+""".split())
 CITY = REPO / "tools/gen/elfland_city_baum2.json"
 TOOL = REPO / "tools/studio/elfland_place.luau"
 SUFFIXES = ("", "_Neon", "_Water")
@@ -41,6 +59,9 @@ ALPHABET = "".join(chr(c) for c in range(33, 127) if chr(c) not in "\"'\\[]`")
 BASE = 44
 MOUND_RINGS = ((0.0, 13.5), (1.1, 10.3), (2.2, 7.4), (2.8, 5.8))      # (z, radius), build_mound() in elfland_kit.py
 ROW_X, ROW_GAP = -170.0, 8.0                                           # row of unused modules, west of the city
+# pack name -> modules, city layout (or none: every module stands in the row), x of the row
+PACKS = {"kit": {"name": "env-elfland-pack", "modules": UPLOADED, "city": True, "row_x": ROW_X},
+         "scene": {"name": "env-elfland-scene-pack", "modules": SCENE, "city": False, "row_x": -240.0}}
 FIXED, LOOSE, ROW = 0, 1, 2
 
 
@@ -52,12 +73,13 @@ def r3(v):
     return round(v, 3) + 0.0
 
 
-def load_specs():
+def load_specs(modules):
     specs = {}
-    for f in sorted((REPO / "assets/specs").glob(P + "*.json")):
-        specs[f.stem] = json.loads(f.read_text(encoding="utf-8"))
-    if len(specs) != COUNT:
-        fail(f"{len(specs)} specs, expected {COUNT}")
+    for module in sorted(modules):
+        f = REPO / "assets/specs" / f"{module}.json"
+        if not f.exists():
+            fail(f"{module}: spec is missing")
+        specs[module] = json.loads(f.read_text(encoding="utf-8"))
     return specs
 
 
@@ -104,9 +126,9 @@ def check_glb(module, spec, doc):
             fail(f"{module}: {n['name']} differs from the spec, export it again")
 
 
-def build_pack(specs):
+def build_pack(specs, pack_id):
     out = {"asset": {"generator": "eldoria elfland_pack.py", "version": "2.0"}, "scene": 0,
-           "scenes": [{"name": "env-elfland-pack", "nodes": []}], "nodes": [], "materials": [], "meshes": [],
+           "scenes": [{"name": pack_id, "nodes": []}], "nodes": [], "materials": [], "meshes": [],
            "accessors": [], "bufferViews": [], "buffers": []}
     blob = bytearray()
     for module, spec in specs.items():
@@ -182,7 +204,7 @@ def shapes(module, proxy):
     return ends + [shape("block", name, middle, centre)]
 
 
-def build_manifest(specs):
+def build_manifest(specs, pack_id):
     meshes, modules = [], []
     for module, spec in specs.items():
         own = []
@@ -196,7 +218,7 @@ def build_manifest(specs):
                         "colliders": [s for p in spec["collision"]["proxies"] for s in shapes(module, p)]})
     if len({m["name"] for m in meshes}) != len(meshes):
         fail("mesh names are not unique")
-    return {"version": 1, "pack": "env-elfland-pack.glb", "units": "studs",
+    return {"version": 1, "pack": pack_id + ".glb", "units": "studs",
             "axes": "Roblox axes; (X, Y, Z) = (x, z, -y) of the Blender module, yaw about +Y unchanged. offset = centre of the bounding box "
                     "from the module origin. The imported mesh is expected turned by 180 degrees about Y (toy orc finding): the place "
                     "tool turns the mesh about its own centre, the offsets here need no change.",
@@ -210,22 +232,26 @@ def footprint(spec):
     return lo, hi
 
 
-def build_layout(specs):
+def build_layout(specs, with_city, row_x):
     """[(module id, flag, x, y, z, yaw)] in layout coordinates, plus pads and the footprint of city and row."""
-    city = json.loads(CITY.read_text(encoding="utf-8"))
-    items = [(it["id"], LOOSE if it.get("grounded") and "pad" not in it else FIXED, *it["pos"], it["yaw"] % 360) for it in city["items"]]
+    city = json.loads(CITY.read_text(encoding="utf-8")) if with_city else None
+    items = [(it["id"], LOOSE if it.get("grounded") and "pad" not in it else FIXED, *it["pos"], it["yaw"] % 360)
+             for it in (city["items"] if city else [])]
     unused = [i for i in specs if i not in {it[0] for it in items}]
     spans = [footprint(specs[i]) for i in unused]
     y = -(sum(hi[1] - lo[1] for lo, hi in spans) + ROW_GAP * (len(unused) - 1)) / 2
+    start = y
     row = []
     for i, (lo, hi) in zip(unused, spans):
-        row.append((i, ROW, r3(ROW_X - (lo[0] + hi[0]) / 2), r3(y - lo[1]), 0, 0))       # z comes from the ground in Studio
+        row.append((i, ROW, r3(row_x - (lo[0] + hi[0]) / 2), r3(y - lo[1]), 0, 0))       # z comes from the ground in Studio
         y += hi[1] - lo[1] + ROW_GAP
     half = max(hi[0] - lo[0] for lo, hi in spans) / 2
-    if ROW_X + half > city["bounds"]["min"][0]:
+    if not city:
+        return row, [], [r3(row_x - half), r3(start), r3(row_x + half), r3(y - ROW_GAP)]
+    if row_x + half > city["bounds"]["min"][0]:
         fail("the row of unused modules touches the city")
     lo, hi = city["bounds"]["min"], city["bounds"]["max"]
-    rect = [r3(min(lo[0], ROW_X - half)), r3(min(lo[1], y * -1 + ROW_GAP)), r3(hi[0]), r3(max(hi[1], y - ROW_GAP))]
+    rect = [r3(min(lo[0], row_x - half)), r3(min(lo[1], y * -1 + ROW_GAP)), r3(hi[0]), r3(max(hi[1], y - ROW_GAP))]
     return items + row, city["pads"], rect
 
 
@@ -384,31 +410,36 @@ def snippets(texts, limit):
 
 def main():
     args = sys.argv[1:]
-    out, limit, data_only = REPO / "builds/elfland-pack", 4096, False
+    out, limit, data_only, which = None, 4096, False, "kit"
     while args:
         a = args.pop(0)
         if a == "--data-only":
             data_only = True
+        elif a == "--pack" and args and args[0] in PACKS:
+            which = args.pop(0)
         elif a == "--out" and args:
             out = Path(args.pop(0))
         elif a == "--chunk" and args:
             limit = int(args.pop(0))
         else:
             fail(f"unknown argument {a}")
-    specs = load_specs()
-    manifest = build_manifest(specs)
-    items, pads, rect = build_layout(specs)
+    cfg = PACKS[which]
+    pack_id = cfg["name"]
+    out = out or REPO / "builds" / pack_id.removeprefix("env-")
+    specs = load_specs(cfg["modules"])
+    manifest = build_manifest(specs, pack_id)
+    items, pads, rect = build_layout(specs, cfg["city"], cfg["row_x"])
     texts = {"tool": strip_tool(TOOL.read_text(encoding="utf-8")), "data": encode(manifest, items, pads, rect)}
     files = {"manifest.json": json.dumps(manifest, indent=1) + "\n", "data.txt": texts["data"], "tool.luau": texts["tool"]}
     files.update({"chunks/" + k: v for k, v in snippets(texts, limit).items()})
-    pack = None if data_only else build_pack(specs)
+    pack = None if data_only else build_pack(specs, pack_id)
     (out / "chunks").mkdir(parents=True, exist_ok=True)
     for old in (out / "chunks").glob("*.luau"):
         old.unlink()
     for name, text in files.items():
         (out / name).write_bytes(text.encode("ascii"))
     if pack:
-        (out / "env-elfland-pack.glb").write_bytes(pack)
+        (out / f"{pack_id}.glb").write_bytes(pack)
     print(f"{len(manifest['modules'])} modules, {len(manifest['meshes'])} meshes, {manifest['triangles']} triangles, "
           f"{sum(len(m['colliders']) for m in manifest['modules'])} collision shapes, {len(items)} placements, "
           f"{sum(1 for i in items if i[1] == ROW)} in the row of unused modules")

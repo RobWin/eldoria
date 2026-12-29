@@ -1,6 +1,6 @@
 --!strict
 -- Tests for src/shared/Eldoria/ItemLedger.luau (issue #12, ADR 0027; pure, UNWIRED, no save write). Subject:
--- { IL, GridInventory, EquipmentCore, ItemRules, getItem, items, core, envelope, encode, read, listAll }.
+-- { IL, LS, GridInventory, EquipmentCore, ItemRules, getItem, items, core, envelope, encode, read, listAll }.
 type Case = { name: string, run: (any) -> () }
 
 local function expect(condition: any, message: string)
@@ -629,6 +629,155 @@ add("broken rules refuse the batch and cannot change the record", function(s)
 	end
 end)
 
+add("set-attributes replaces the attributes of one unit and nothing else", function(s)
+	local rules = realRules(s)
+	local record = sample(s, rules)
+	for _, id in ipairs({ "cap1", "cap2" }) do -- worn without attributes, carried with some
+		local changed = condition(12)
+		changed.enchant = { element = "Fire", charges = 2, maxCharges = 10 }
+		local after, deltas = accept(s, record, {
+			{ op = "set-attributes", instanceId = id, attributes = changed },
+		}, rules)
+		expect(next(deltas) == nil, "no count changes")
+		local expected = deepCopy(record)
+		expected.revision += 1
+		get(expected, id).attributes = deepCopy(changed)
+		expect(deepEqual(after, expected), "only the attributes of " .. id)
+	end
+	-- The whole map is replaced, not merged; the last write of a batch counts.
+	local twice = accept(s, record, {
+		{ op = "set-attributes", instanceId = "cap2", attributes = condition(7) },
+		{ op = "set-attributes", instanceId = "cap2", attributes = { mark = 1 } },
+	}, rules)
+	expect(deepEqual(get(twice, "cap2").attributes, { mark = 1 }), "replaced")
+	-- It works with other operations on the same entry, and on one that this batch creates.
+	local mixed = accept(s, record, {
+		{ op = "unequip", instanceId = "cap1", location = "stash" },
+		{ op = "set-attributes", instanceId = "cap1", attributes = condition(3) } :: any,
+		grant("cap3", "LeatherCap", 1),
+		{ op = "set-attributes", instanceId = "cap3", attributes = condition(4) } :: any,
+	}, rules)
+	expect(get(mixed, "cap1").attributes.durability == 3, "after unequip")
+	expect(get(mixed, "cap3").attributes.durability == 4, "after grant")
+	-- Nothing moves, so no container is judged: these rules know no carried grid.
+	local none = realRules(s, { containers = { stash = {} } })
+	accept(s, record, { { op = "set-attributes", instanceId = "cap2", attributes = condition(1) } }, none)
+end)
+
+add("set-attributes refuses unknown entries, stacks and bad attributes without a change", function(s)
+	local rules = realRules(s)
+	local record = accept(s, sample(s, rules), { grant("one", "Wood", 1) }, rules)
+	local function set(id: any, attributes: any, more: any?): any
+		local op: any = { op = "set-attributes", instanceId = id, attributes = attributes }
+		for k, v in pairs(more or {}) do
+			op[k] = v
+		end
+		return op
+	end
+	local withOps = condition(5)
+	withOps.ops = "repair:1"
+	for _, row in
+		ipairs({
+			{ set("none", condition(1)), "unknown-instance" },
+			{ set(5, condition(1)), "bad-id" },
+			{ set(nil, condition(1)), "bad-id" },
+			{ set("wood1", condition(1)), "bad-quantity" },
+			{ set("cap2", nil), "bad-attributes" },
+			{ set("cap2", {}), "bad-attributes" },
+			{ set("cap2", "text"), "bad-attributes" },
+			{ set("cap2", { a = 0 / 0 }), "bad-attributes" },
+			{ set("cap2", { a = { b = { c = 1 } } }), "bad-attributes" },
+			{ set("cap2", setmetatable({ a = 1 }, {})), "bad-attributes" },
+			{ set("cap2", condition(1), { quantity = 1 }), "bad-op" },
+			{ set("cap2", condition(1), { revision = 1 }), "bad-op" },
+			-- The injected rule runs, so state.changed is set.
+			{ set("cap2", condition(101)), "entry-refused", "bad-condition" },
+			{ set("cap2", withOps), "entry-refused", "ops-not-stored" },
+			{ set("one", { mark = 1 }), "entry-refused", "stackable-item" },
+		} :: { any })
+	do
+		reject(s, record, { row[1] }, rules, row[2], row[3])
+		reject(s, record, { grant("first", "Bread", 1), row[1] }, rules, row[2], row[3])
+	end
+	-- An entry that is gone, and one that is unique now.
+	reject(s, record, {
+		{ op = "consume", instanceId = "cap2", quantity = 1 },
+		set("cap2", condition(1)),
+	}, rules, "unknown-instance")
+	reject(s, record, {
+		grant("plain", "LeatherCap", 1),
+		set("cap2", condition(1)),
+		{ op = "merge", instanceId = "plain", intoInstanceId = "cap2" },
+	}, rules, "unique-instance")
+end)
+
+add("set-attributes through the store: a second plan is stale, the bulk half refuses it", function(s)
+	local rules = realRules(s)
+	local store, bulk = s.LS.new({
+		ledger = s.IL,
+		rules = rules,
+		bulkRules = s.IL.makeStashRules(rules, s.getItem),
+		newId = function(): string
+			return "unused"
+		end,
+	})
+	local cap = grant("cap3", "LeatherCap", 1, { attributes = condition(9) })
+	expect(store.restore("p", accept(s, sample(s, rules), { cap }, rules)), "restored")
+	local function set(id: string, durability: number): any
+		return { { op = "set-attributes", instanceId = id, attributes = condition(durability) } }
+	end
+	local first, second = store.plan("p", set("cap2", 30)), store.plan("p", set("cap2", 20))
+	expect(first ~= nil and second ~= nil, "both planned")
+	expect(get(store.record("p"), "cap2").attributes.durability == 40, "a plan stores nothing")
+	expect(store.commit("p", first) == true, "first")
+	local after = store.record("p")
+	local ok, code = store.commit("p", second)
+	expect(ok == false and code == "stale" and store.record("p") == after, "second is stale")
+	expect(get(after, "cap2").attributes.durability == 30, "the first write stays")
+	expect(table.isfrozen(get(after, "cap2").attributes), "frozen like the rest")
+	for _, id in ipairs({ "cap1", "cap2", "cap3" }) do -- worn, carried, stashed
+		local done, refusal, _, opIndex = bulk.apply("p", set(id, 5))
+		expect(done == false and refusal == "not-stash" and opIndex == 1, "bulk refuses " .. id)
+	end
+	expect(store.record("p") == after, "bulk changed nothing")
+end)
+
+add("an attribute rule applies only to its own item; without one attributes stay structural", function(s)
+	local function capRule(attributes: any): (boolean, string?)
+		if attributes.damageRoll ~= nil then
+			attributes.damageRoll = 999 -- reaches only a copy
+			return false, "no-roll"
+		end
+		return true
+	end
+	local rules = realRules(s, { attributeRules = { LeatherCap = capRule } })
+	local rolled = condition(5)
+	rolled.damageRoll = 14
+	local function granted(id: string, attributes: any?): any
+		return { grant("n", id, 1, { attributes = attributes }) }
+	end
+	reject(s, s.IL.new(), granted("LeatherCap", rolled), rules, "entry-refused", "no-roll")
+	accept(s, s.IL.new(), granted("IronSword", rolled), rules)
+	accept(s, s.IL.new(), granted("LeatherCap", rolled), realRules(s))
+	-- Attributes stay optional: the rule is not asked without them.
+	local plain = accept(s, s.IL.new(), granted("LeatherCap"), rules)
+	reject(
+		s,
+		plain,
+		{ { op = "set-attributes", instanceId = "n", attributes = rolled } },
+		rules,
+		"entry-refused",
+		"no-roll"
+	)
+	-- check asks it too, reading alone does not.
+	local stored = accept(s, s.IL.new(), granted("LeatherCap", rolled), realRules(s))
+	expect(s.IL.check(stored, rules).reason == "no-roll", "check")
+	expect(s.IL.counts(stored) ~= nil, "counts stay structural")
+	for _, bad in ipairs({ 5, { LeatherCap = true } } :: { any }) do
+		expect(not pcall(realRules, s, { attributeRules = bad }), "wrong deps assert")
+	end
+end)
+
 add("batch limits and ids that are used twice", function(s)
 	local rules = openRules()
 	local record = s.IL.new()
@@ -887,7 +1036,7 @@ add("random batches conserve items: only grant and consume change a count (seede
 		containers = { carried = { width = 10, height = 6 }, stash = { maxEntries = 30 } },
 	})
 	local items = { "Wood", "Bread", "BanditCoin", "LeatherCap", "WolfPelt" }
-	local kinds = { "grant", "consume", "move", "equip", "unequip", "split", "merge" }
+	local kinds = { "grant", "consume", "move", "equip", "unequip", "split", "merge", "set-attributes" }
 	local accepted, refused = 0, 0
 	local seenKinds: { [string]: number } = {}
 	for seed = 1, 12 do
@@ -909,6 +1058,7 @@ add("random batches conserve items: only grant and consume change a count (seede
 				return if #ids > 0 then ids[random(#ids)] else "none"
 			end
 			local batch, expected, securedDelta = {}, {} :: { [string]: number }, 0
+			local written: { [string]: any } = {}
 			for i = 1, random(4) do
 				local kind = kinds[random(#kinds)]
 				serial += 1
@@ -937,6 +1087,9 @@ add("random batches conserve items: only grant and consume change a count (seede
 					op.quantity = random(3)
 				elseif kind == "merge" then
 					op.intoInstanceId = any()
+				elseif kind == "set-attributes" then
+					op.attributes = condition(random(100))
+					written[op.instanceId] = op.attributes
 				end
 				if kind == "grant" or kind == "move" or kind == "unequip" or kind == "split" then
 					op.location = if random(2) == 1 then "stash" else "carried"
@@ -971,7 +1124,10 @@ add("random batches conserve items: only grant and consume change a count (seede
 					local old = before[entry.instanceId]
 					if old ~= nil then
 						expect(old.itemId == entry.itemId and old.secured == entry.secured, "identity")
-						expect(deepEqual(old.attributes, entry.attributes), "attributes")
+						expect(
+							deepEqual(written[entry.instanceId] or old.attributes, entry.attributes),
+							"attributes"
+						)
 					end
 				end
 				expect(securedChange == securedDelta, "secured units conserved")

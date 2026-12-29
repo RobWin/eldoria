@@ -30,7 +30,7 @@ Without any marker the realm computes its camps as before. Their enemies now gua
 | `beast` | Wolves and a wild boar | in turn |
 | `orc_raiders`, `dwarf_outlaws`, `elf_rogues`, `raiders` | That people, or all three mixed | in turn |
 
-**Switch `EldoriaEnemyRigs`** (boolean attribute on `ServerStorage`, **ships off**, read once at server start): on, the jointed enemy models and their clips are used, `troll` camps hold Cave Trolls and the `GuardSite` overrides of the combined place apply ([CREATURE-DESIGN.md](CREATURE-DESIGN.md)). Visibility in a published place is **not yet verified**.
+**Switch `EldoriaEnemyRigs`** (boolean attribute on `ServerStorage`, **ships off**, read once at server start): on, the jointed enemy models (Orc Raider, Skeleton, Minotaur, Cave Troll, Goblin, Kobold) and their clips are used, `troll` camps hold Cave Trolls and the `GuardSite` overrides of the combined place apply ([CREATURE-DESIGN.md](CREATURE-DESIGN.md)). Visibility in a published place is **not yet verified**.
 
 One `EnemyCamp` without `GuardSite` replaces **all** computed camps. Whoever sets one sets all of them.
 

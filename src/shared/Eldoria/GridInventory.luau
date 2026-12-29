@@ -20,6 +20,9 @@ export type Context = {
 	-- Optional, used by rebuild only.
 	width: number?,
 	height: number?,
+	-- Optional removal comparator: worse(a, b) is true when entry a must be removed before entry b
+	-- (strict; see removeQuantity). Nothing in production passes it yet.
+	worse: ((a: any, b: any) -> boolean)?,
 }
 
 local GridInventory = {}
@@ -645,7 +648,15 @@ end
 -- than `amount`. When `removed < amount` the removable part is still taken and the code is
 -- "insufficient"; when nothing was removed the ORIGINAL grid is returned. Bad input returns the
 -- original grid, 0 and "bad-amount"/"bad-entry".
-function GridInventory.removeQuantity(grid: Grid, itemId: string, amount: number): (Grid, number, string?)
+-- OPTIONAL `worse(a, b)` (entries; true = a goes before b, strict and deterministic): when given it is
+-- compared FIRST, and only entries it ranks equal fall back to the order above. Without it the
+-- behaviour is exactly the one above. Unwired: no production caller passes it yet (ADR 0027 slice 4b-2).
+function GridInventory.removeQuantity(
+	grid: Grid,
+	itemId: string,
+	amount: number,
+	worse: ((a: any, b: any) -> boolean)?
+): (Grid, number, string?)
 	if type(itemId) ~= "string" then
 		return grid, 0, "bad-entry"
 	end
@@ -659,7 +670,16 @@ function GridInventory.removeQuantity(grid: Grid, itemId: string, amount: number
 		end
 	end
 	table.sort(candidates, function(a: string, b: string): boolean
-		local qa, qb = grid.items[a].entry.quantity, grid.items[b].entry.quantity
+		local ea, eb = grid.items[a].entry, grid.items[b].entry
+		if worse ~= nil then
+			if worse(ea, eb) then
+				return true
+			end
+			if worse(eb, ea) then
+				return false
+			end
+		end
+		local qa, qb = ea.quantity, eb.quantity
 		if qa ~= qb then
 			return qa < qb
 		end
@@ -803,7 +823,7 @@ function GridInventory.simulate(
 		table.sort(removeIds)
 		for _, itemId in removeIds do
 			local want = alsoRemoving[itemId]
-			local nextGrid, removed = GridInventory.removeQuantity(current, itemId, want)
+			local nextGrid, removed = GridInventory.removeQuantity(current, itemId, want, ctx.worse)
 			current = nextGrid
 			if removed < want then
 				report.notRemoved[itemId] = want - removed

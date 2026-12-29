@@ -1,0 +1,395 @@
+{
+  "id": "env-elfland-path-curve-90",
+  "category": "environment",
+  "subcategory": "structure",
+  "realm": "elf",
+  "description": "Flagstone path bend of 90 degrees, 12 wide, centre line radius 16.",
+  "maxTriangles": 800,
+  "maxTrianglesPerMesh": 800,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    22.0,
+    22.0,
+    0.6
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "walking surface at z = 0; the entry end is centred at x = 0, y = -8, the exit at x = 16, y = 8",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "every mesh object extent <= 64 studs per axis (checked at generation)",
+  "modules": [
+    {
+      "name": "body",
+      "object": "env-elfland-path-curve-90",
+      "triangles": 312,
+      "materials": [
+        "Elf | flat colour"
+      ],
+      "extentStuds": [
+        22.0,
+        22.0,
+        0.6
+      ],
+      "boundsStuds": {
+        "min": [
+          -6.0,
+          -8.0,
+          -0.6
+        ],
+        "max": [
+          16.0,
+          14.0,
+          0.0
+        ]
+      }
+    }
+  ],
+  "sockets": [
+    {
+      "name": "s",
+      "type": "walk-end",
+      "position": [
+        0.0,
+        -8.0,
+        0.0
+      ],
+      "yawDeg": 270.0,
+      "axis": "h"
+    },
+    {
+      "name": "e",
+      "type": "walk-end",
+      "position": [
+        16.0,
+        8.0,
+        0.0
+      ],
+      "yawDeg": 0.0,
+      "axis": "h"
+    }
+  ],
+  "lights": [],
+  "walkPaths": [
+    {
+      "name": "path",
+      "kind": "flat",
+      "points": [
+        [
+          0.0,
+          -8.0
+        ],
+        [
+          0.022,
+          -7.163
+        ],
+        [
+          0.088,
+          -6.328
+        ],
+        [
+          0.197,
+          -5.497
+        ],
+        [
+          0.35,
+          -4.673
+        ],
+        [
+          0.545,
+          -3.859
+        ],
+        [
+          0.783,
+          -3.056
+        ],
+        [
+          1.063,
+          -2.266
+        ],
+        [
+          1.383,
+          -1.492
+        ],
+        [
+          1.744,
+          -0.736
+        ],
+        [
+          2.144,
+          -0.0
+        ],
+        [
+          2.581,
+          0.714
+        ],
+        [
+          3.056,
+          1.405
+        ],
+        [
+          3.566,
+          2.069
+        ],
+        [
+          4.11,
+          2.706
+        ],
+        [
+          4.686,
+          3.314
+        ],
+        [
+          5.294,
+          3.89
+        ],
+        [
+          5.931,
+          4.434
+        ],
+        [
+          6.595,
+          4.944
+        ],
+        [
+          7.286,
+          5.419
+        ],
+        [
+          8.0,
+          5.856
+        ],
+        [
+          8.736,
+          6.256
+        ],
+        [
+          9.492,
+          6.617
+        ],
+        [
+          10.266,
+          6.937
+        ],
+        [
+          11.056,
+          7.217
+        ],
+        [
+          11.859,
+          7.455
+        ],
+        [
+          12.673,
+          7.65
+        ],
+        [
+          13.497,
+          7.803
+        ],
+        [
+          14.328,
+          7.912
+        ],
+        [
+          15.163,
+          7.978
+        ],
+        [
+          16.0,
+          8.0
+        ]
+      ],
+      "widthStuds": 10.0
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL path-0",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          12.038,
+          3.835,
+          0.6
+        ],
+        "centerStuds": [
+          0.08,
+          -6.607,
+          -0.3
+        ],
+        "yawDeg": -5.0,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL path-1",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          12.038,
+          3.835,
+          0.6
+        ],
+        "centerStuds": [
+          0.564,
+          -3.864,
+          -0.3
+        ],
+        "yawDeg": -15.0,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL path-2",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          12.038,
+          3.835,
+          0.6
+        ],
+        "centerStuds": [
+          1.516,
+          -1.246,
+          -0.3
+        ],
+        "yawDeg": -25.0,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL path-3",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          12.038,
+          3.835,
+          0.6
+        ],
+        "centerStuds": [
+          2.909,
+          1.166,
+          -0.3
+        ],
+        "yawDeg": -35.0,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL path-4",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          12.038,
+          3.835,
+          0.6
+        ],
+        "centerStuds": [
+          4.7,
+          3.3,
+          -0.3
+        ],
+        "yawDeg": -45.0,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL path-5",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          12.038,
+          3.835,
+          0.6
+        ],
+        "centerStuds": [
+          6.834,
+          5.091,
+          -0.3
+        ],
+        "yawDeg": -55.0,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL path-6",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          12.038,
+          3.835,
+          0.6
+        ],
+        "centerStuds": [
+          9.246,
+          6.484,
+          -0.3
+        ],
+        "yawDeg": -65.0,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL path-7",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          12.038,
+          3.835,
+          0.6
+        ],
+        "centerStuds": [
+          11.864,
+          7.436,
+          -0.3
+        ],
+        "yawDeg": -75.0,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL path-8",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          12.038,
+          3.835,
+          0.6
+        ],
+        "centerStuds": [
+          14.607,
+          7.92,
+          -0.3
+        ],
+        "yawDeg": -85.0,
+        "rotXDeg": 0.0,
+        "walkable": true
+      }
+    ],
+    "note": "collision proxies are spec only (Box/Wedge parts to build in Studio, no mesh exported); everything not listed is CanCollide false"
+  },
+  "materials": [
+    "Elf | flat colour"
+  ],
+  "textures": {
+    "convention": "none: one white material per mesh, colour as the vertex attribute Col (sRGB, written as COLOR_0); _Neon material gets the same colour as emission, _Water is meant to be set to a transparent material in Studio",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x AO",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/elfland_kit.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "uploaded 2026-12-29; loaded and placed in a local Studio test place, vertex colours seen"
+  },
+  "snapRules": "Sockets carry name, type, position (studs, module space) and yawDeg (direction of the neighbour for horizontal sockets, 0 = +X, CCW). Two modules join when their socket types are mates (trunk-top/trunk-bottom, trunk-deck/trunk-mount, ring-end/ring-start, walk-end/walk-end facing each other, rail-mount-8/-16 with the same type, support-tip/deck-support, crown-mount/crown-base) and the world positions coincide. Vertical stacking is on an 8 stud grid. A module is placed with translate(position) x Rz(yaw).",
+  "source": "assets/source/env-elfland-path-curve-90.blend",
+  "generator": "tools/gen/elfland_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
+  "approval": "preview candidate - uploaded and checked in a local test place; owner review pending",
+  "notes": "Scene modules of 2026-12-29: uploaded as the scene pack; owner review pending."
+}

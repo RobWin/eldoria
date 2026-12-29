@@ -533,7 +533,7 @@ Own work (`tools/gen/characters/export_robelior_race_figure.py`, `export_robelio
 
 | File | Figure | Type | Asset id | Moderation | SHA-256 |
 |---|---|---|---|---|---|
-| `robelior_figure_elf-v1-20261228.glb` | Elf man, green ranger | Model | 93100436695017 | Approved | `aad580e1f28741ddc4e48f893b3246be260cb6db5e71d7e9642285c50e064244` |
+| `robelior_figure_elf-v1-20261228.glb` | Elf man, green ranger | Model | 93100436695017 (superseded by 129003685619999) | Approved | `aad580e1f28741ddc4e48f893b3246be260cb6db5e71d7e9642285c50e064244` |
 | `robelior_figure_dwarf-v1-20261228.glb` | Dwarf man, rune leather and steel plate (superseded by v2: closed beard) | Model | 82233702386294 | Approved | `2d3ad4ab882ca9707cad24222af4bb7f066b1cdd6e8cc8b13e4f8ca6f8001f80` |
 | `robelior_figure_orc-v1-20261228.glb` | Orc man, spiked fur harness | Model | 88132176182433 | Approved | `4aebd3dfdf7def34b6f138d4be05b24d57befc5328909acd4c5e3e2bafb32233` |
 | `robelior_bandit_a-v1-20261228.glb` | Bandit a, hooded enforcer | Model | 88602491481972 | Approved | `6a1ce91a5638fe5ed9032970282ab452e6984468337ced59eb86c7ec685e7057` |
@@ -559,6 +559,8 @@ and triangle counts matched the files. Seen on a figure there: only the dwarf, a
 
 ## Enemy models v1 (2026-12-28)
 
+Superseded by "Enemy models v3 (2026-12-29)" below; kept for provenance.
+
 Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation Approved). Exporter: `tools/gen/characters/export_enemy_glb.py` at commit 99e17bc6. No joints or animation yet.
 
 | Preset | Model id | GLB sha256 (first 16) |
@@ -572,3 +574,80 @@ Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation 
 | skeleton_warrior_legendary | 94095695732453 | 3cb6f9e08e8697ed |
 | minotaur_brute_uncommon | 100216422187464 | f9d1c7042fb1dcb5 |
 | cave_troll_common | 72747322969387 | 39becd3e44affd30 |
+
+## Test assets: one-piece torso garment (spike, 2026-12-29)
+
+Own work, not loaded by the game; only for comparing a rigid one-piece torso garment. Source:
+`tools/gen/characters/spike_one_piece_torso.py` (generators of the race figures; file stems carry their
+date 20261228, built 2026-12-29). Creator 12232298137, moderation Approved. Studio: built temporarily in
+edit mode in the Orc realm place (waist turned 55 degrees, bent 30 degrees), nothing saved or published;
+walking, attacks and player avatars not tested.
+
+| Asset | Id | GLB SHA-256 |
+|---|---|---|
+| spike_onepiece_dwarf-20261228 | 87911089267847 | 9b0880ae883ab24debd0a74e03a0063f42d049072940b1dde97c7a9ba63da0cb |
+| spike_onepiece_orc-20261228 | 83638846928674 | 0da50910d089a0ffed10d7046dd45e7b8c09cb9d63e839604917ff874c456a50 |
+| spike_onepiece_elf-20261228 | 70556196268545 | e292598ea77d23b8b3e8036c668edaba00a3c8b3fb0202da4cfa76d58e68ae16 |
+
+## Test assets: flexible elf cloak (spike, 2026-12-29)
+
+Own work, loaded as the elf cloak by `RobeliorRaceFigureManifest.luau`. Skinned one-mesh cloak (10 bones) from `tools/gen/characters/spike_flex_cloak.py`, since then
+`tools/gen/characters/export_robelior_cloak.py`. Its export `robelior_cloak_elf-v1-20261229.glb` is byte for byte the file of
+132502298747002 (same SHA-256), so that asset can be used as it is. The figure for it, `robelior_figure_elf-v2-20261229.glb`
+(without the rigid cape, SHA-256 `2020060faf4706e10ee52e4ce1b7d634b50e39e13da111787b37313190669cce`), is uploaded as **129003685619999** (2026-12-29, moderation Approved) and named in the figure manifest.
+Creator 12232298137, moderation Approved. Open Cloud kept bones and skin weights (GLB and FBX). Resizing the
+imported MeshPart does not move its bones, so export 1 unit = 1 stud. Tested in a Play session of the hub place
+(cloak attached at runtime, client-side spring drive, one client; walk, jump, dodge, wind), nothing saved.
+
+| Asset | Id | Note | SHA-256 |
+|---|---|---|---|
+| spike_flexcloak_elf glb | 98828734367975 | superseded (metre scale) | bb4ab4d685e9dbd40ee507d609f00291a423e7be1435c6b2288395be0de7bbb1 |
+| spike_flexcloak_elf fbx | 98993388416342 | superseded (cm scale) | 35b2d6e2be687a9ce9dda3b17087365235c0e7a7f86e7b1c2be9e621c8614c18 |
+| spike_flexcloak_elf_studs glb | 124875844856472 | superseded (still metre scale) | ede6b5432c4b93de9971b459dac278f522780a3f84ac9b3e030554eab9fb95ba |
+| spike_flexcloak_elf_v3 glb | 132502298747002 | stud scale, tested | 616ecd0eb147f8aeee70321526efd340a973a00598f6210c35c08f349183a254 |
+
+## Enemy models v3 (2026-12-29)
+
+Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation Approved). Exporter: `tools/gen/characters/export_enemy_glb.py` at commit 5810872c. No joints or animation in the assets; not inserted or tested in Studio.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| orc_warrior_common | 73949395468578 | 143b146a415954db |
+| orc_warrior_rare | 137211204509314 | acd6040dc1c61e1e |
+| orc_raider_light | 99857538161772 | b39aed82d70bb1ec |
+| skeleton_warrior_common | 113034952722734 | 3d301d611aab7e47 |
+| skeleton_warrior_uncommon | 115128357887852 | 5e15d4689930ef4a |
+| skeleton_warrior_rare | 73386239428231 | edb0161092b56885 |
+| skeleton_warrior_legendary | 88850982380041 | 9b1e6714649049d7 |
+| minotaur_brute_uncommon | 118553456968865 | ebb32bdc0bfb5ddd |
+| cave_troll_common | 86169978859342 | 91911970c77163d5 |
+
+### Toy goblin and kobold (2026-12-29, GLB v2)
+
+Part of this section because `enemy_rig_data.mjs` reads it; the exporter commit above does not apply. Exported with `export_enemy_glb.py` from the branch state of commit 5b05aea0. All moderation Approved (creator 12232298137). Loaded in a Studio edit view (static). Wired behind switch `EldoriaEnemyRigs` (default off); not Studio-tested as rigs.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| goblin_common | 95744244694459 | c68c77c3d2122929 |
+| goblin_uncommon | 130083377113143 | 411e699c9319385e |
+| goblin_rare | 131669437214177 | 543ecfe814e135fb |
+| goblin_legendary | 74377981577928 | febb5a0d4ba8a0d2 |
+| kobold_common | 123646921859503 | 8c5cf8a1c005f1d3 |
+| kobold_uncommon | 133165049341989 | 8340c82bc73adac3 |
+| kobold_rare | 78124868527148 | 628c006ab0019188 |
+| kobold_legendary | 114753523716323 | eaf106f2a8cd33ab |
+
+## Toy zombie and skeleton archer (2026-12-29)
+
+Uploaded only, not wired into the game. Static Models, all moderation Approved (creator 12232298137). Exported with `export_enemy_glb.py`: skeleton archer (GLB v2) from the branch state of commit 5b05aea0, loaded in a Studio edit view (static); zombie (GLB v3) from the branch state of commit eb858129, not loaded or tested in Studio.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| skeleton_archer_common | 113753272991524 | 53c6d737650b6002 |
+| skeleton_archer_uncommon | 72113063888670 | c2fb0d674baa1cb1 |
+| skeleton_archer_rare | 74963091481333 | 7cf1c7bb41ccb8be |
+| skeleton_archer_legendary | 93374587583771 | 976096cffe76986f |
+| zombie_common | 81716981538091 | 6a17c9616978184c |
+| zombie_uncommon | 97816003284733 | b06b885b358f36a3 |
+| zombie_rare | 105811620024786 | 83f92fdd21bd9a44 |
+| zombie_legendary | 92004651791255 | 66dbeffb0879087d |

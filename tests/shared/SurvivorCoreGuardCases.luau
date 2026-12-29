@@ -2163,8 +2163,10 @@ local cases: { Case } = {
 				-- Figure roster models (own work), only in src/server/FigureLibrary.luau; recorded in
 				-- assets/catalog/roblox-asset-ids.md, "Race roster".
 				["100093920669602"] = true, -- roster_elf_f
-				-- Race and bandit figures (own work), "Robelior ready-made figures" in the catalog.
-				["93100436695017"] = true, -- robelior_figure_elf
+				-- Race and bandit figures (own work), "Robelior ready-made figures" in the catalog; the race ones are
+				-- in src/server/RobeliorRaceFigureManifest.luau.
+				["129003685619999"] = true, -- robelior_figure_elf v2 (no rigid cape)
+				["132502298747002"] = true, -- robelior_cloak_elf (skinned)
 				["72825286555710"] = true, -- robelior_figure_dwarf v2
 				["109627192944807"] = true, -- robelior_mouths_human
 				["78595629256002"] = true, -- robelior_mouthpack_elf
@@ -2204,16 +2206,25 @@ local cases: { Case } = {
 				["71970169358468"] = true, -- kit_human_f (own work), "Human modular parts" in the catalog
 				["121604607545293"] = true, -- kit_bandit (own work), "Bandit modular parts" in the catalog
 				-- Enemy models (own work), only in src/server/EnemyRigData.luau; recorded in
-				-- assets/catalog/roblox-asset-ids.md, "Enemy models v1".
-				["101740304507239"] = true, -- orc_warrior_common
-				["97349662982492"] = true, -- orc_warrior_rare
-				["138826422996702"] = true, -- orc_raider_light
-				["71987929023874"] = true, -- skeleton_warrior_common
-				["132746075766364"] = true, -- skeleton_warrior_uncommon
-				["130906289356708"] = true, -- skeleton_warrior_rare
-				["94095695732453"] = true, -- skeleton_warrior_legendary
-				["100216422187464"] = true, -- minotaur_brute_uncommon
-				["72747322969387"] = true, -- cave_troll_common				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
+				-- assets/catalog/roblox-asset-ids.md, "Enemy models v3".
+				["73949395468578"] = true, -- orc_warrior_common
+				["137211204509314"] = true, -- orc_warrior_rare
+				["99857538161772"] = true, -- orc_raider_light
+				["113034952722734"] = true, -- skeleton_warrior_common
+				["115128357887852"] = true, -- skeleton_warrior_uncommon
+				["73386239428231"] = true, -- skeleton_warrior_rare
+				["88850982380041"] = true, -- skeleton_warrior_legendary
+				["118553456968865"] = true, -- minotaur_brute_uncommon
+				["86169978859342"] = true, -- cave_troll_common
+				["95744244694459"] = true, -- goblin_common
+				["130083377113143"] = true, -- goblin_uncommon
+				["131669437214177"] = true, -- goblin_rare
+				["74377981577928"] = true, -- goblin_legendary
+				["123646921859503"] = true, -- kobold_common
+				["133165049341989"] = true, -- kobold_uncommon
+				["78124868527148"] = true, -- kobold_rare
+				["114753523716323"] = true, -- kobold_legendary
+				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
 				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
 				["135629253292812"] = true, -- hideout-campfire
 				["88964058392033"] = true, -- hideout-tent

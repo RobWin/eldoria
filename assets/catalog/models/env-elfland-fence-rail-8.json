@@ -1,0 +1,33 @@
+{
+  "id": "env-elfland-fence-rail-8",
+  "summary": "Wooden rail fence segment, 8 studs long: two rails between a half post at each end, gold caps; two neighbours make one whole post.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "fence",
+    "rail",
+    "wood"
+  ],
+  "ids": [
+    {
+      "type": "Mesh",
+      "id": "78258552138861",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground, along paths and banks",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-elfland-lantern-post-wood"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-29; owner review pending. Uploaded 2026-12-29 in the elf scene pack Model 95194269317258 (moderation Approved); MeshIds listed here; checked in a local Studio test place. Collision was not tested by walking into it. Not placed in a game map."
+}

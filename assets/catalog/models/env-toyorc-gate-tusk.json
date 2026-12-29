@@ -16,7 +16,13 @@
     "toy",
     "tusk"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "93434678144253",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat ground on the 16 stud grid",
     "maxSlopeDeg": 3,
@@ -28,5 +34,5 @@
       "env-toyorc-stonework-high"
     ]
   },
-  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-gate-tusk.json. Kit rules, compositions and review record: docs/TOY-ORC-GATE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone set; replaces no old model."
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-gate-tusk.json. Kit rules, compositions and review record: docs/TOY-ORC-GATE.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone set; replaces no old model."
 }

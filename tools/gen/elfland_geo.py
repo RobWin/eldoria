@@ -419,7 +419,7 @@ def spec_for(aid, cfg, build, measured):
             "alpha": "none",
             "provenance": f"procedural: tools/gen/elfland_kit.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
             "license": LICENSE,
-            "studioStatus": "not uploaded; vertex-colour use in Studio unverified",
+            "studioStatus": cfg.get("studioStatus", "not uploaded; vertex-colour use in Studio unverified"),
         },
         "snapRules": cfg.get("snap", "see docs/ELFLAND-KIT.md: sockets are matched by type pairs and position"),
         "source": f"assets/source/{aid}.blend",
@@ -427,7 +427,7 @@ def spec_for(aid, cfg, build, measured):
         "provenance": "procedural (generated from code; no third-party meshes or textures)",
         "license": LICENSE,
         "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
-        "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+        "approval": cfg.get("approval", "preview candidate - not imported, not uploaded, not checked in Roblox Studio"),
         "notes": cfg.get("specNotes", "Preview set for the owner's design review; compare with the design sheet before any upload."),
     }
 
@@ -439,5 +439,5 @@ def sidecar_for(aid, cfg):
     return {
         "id": aid, "summary": cfg["summary"], "category": cfg["cat"], "realms": ["elf"], "tags": cfg["tags"], "ids": [],
         "placement": placement,
-        "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio." + (" " + cfg["sidecarNote"] if cfg.get("sidecarNote") else ""),
+        "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on " + cfg.get("reviewDate", "2026-12-28") + "; owner review pending. Not uploaded, not imported, not verified in Studio." + (" " + cfg["sidecarNote"] if cfg.get("sidecarNote") else ""),
     }

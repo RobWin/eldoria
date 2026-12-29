@@ -1,0 +1,40 @@
+{
+  "id": "env-toy-conifer-small-snow",
+  "summary": "Toy snow conifer (small): 5 stacked seven-sided tiers (green tiers with white snow lips and a snow-capped tip) with white snow lips and a seven-sided apex cone on a trunk about 2.0 studs wide at the ground, about 8.5 x 8.0 studs and 14.0 tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "conifer",
+    "small",
+    "snow",
+    "forest",
+    "scatter",
+    "winter"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "107197374636731",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "snow, ice",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 4.2,
+    "goesWith": [
+      "env-toy-conifer-small-summer",
+      "env-toy-conifer-small-spring",
+      "env-toy-broadleaf-small-snow"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_trees.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Uploaded 2026-12-29 with the owner's approval: Roblox asset 107197374636731, moderation Approved; not placed in a game place, not checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision: mesh CanCollide false; invisible anchored collider Part sized to the trunk proxy of the spec, standing on the ground (the visual mesh is NOT collidable)."
+}

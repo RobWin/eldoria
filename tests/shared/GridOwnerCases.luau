@@ -217,6 +217,56 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "optional ctx.worse ranks removal and canAcceptBasket frees the same cells; without it nothing changes",
+		run = function(s)
+			local defs = table.clone(synthetic)
+			defs.plank = { width = 2, height = 1, canRotate = false, maxStack = 1 }
+			local function worse(a: any, b: any): boolean
+				return (a.score or 0) < (b.score or 0)
+			end
+			local function world(withWorse: boolean): any
+				local ctx = makeCtx(s, defs, nil)
+				if withWorse then
+					ctx.worse = worse
+				end
+				local grid = s.grid.new(3, 2)
+				local specs: { { any } } = {
+					{ "g1", 1, 1, false, 1 },
+					{ "g2", 2, 1, true, 5 },
+					{ "g3", 2, 2, true, 9 },
+				}
+				for _, p in specs do
+					local placed, ok, code = s.grid.place(
+						grid,
+						{ instanceId = p[1], itemId = "gem", quantity = 1, secured = false, score = p[5] },
+						p[2],
+						p[3],
+						p[4],
+						ctx
+					)
+					expect(ok, "setup " .. tostring(code))
+					grid = placed
+				end
+				local state, code = s.owner.fromGrid(grid, ctx)
+				expect(state ~= nil, "fromGrid " .. tostring(code))
+				return state
+			end
+			local plain, ranked = world(false), world(true)
+			-- Without the comparator: highest id first, exactly as before.
+			local a = s.owner.remove(plain, "gem", 1)
+			expect(a.grid.items.g3 == nil and a.grid.items.g1 ~= nil, "plain order")
+			expect(s.owner.canAccept(plain, "plank", 1, { gem = 1 }), "plain: g3 frees a plank slot")
+			-- With it: the worst unit first; survivors keep id and fields.
+			local b = s.owner.remove(ranked, "gem", 1)
+			expect(b.grid.items.g1 == nil and b.grid.items.g2.entry.score == 5, "worst first")
+			expect(not s.owner.canAccept(ranked, "plank", 1, { gem = 1 }), "ranked: g1 frees no plank slot")
+			expect(s.owner.canAccept(ranked, "plank", 1, { gem = 2 }), "ranked: g1 and g2 free one")
+			local c = s.owner.remove(ranked, "gem", 2)
+			expect(c.grid.items.g3 ~= nil and c.grid.items.g3.entry.score == 9, "two worst gone")
+			expect(c.grid.items.g1 == nil and c.grid.items.g2 == nil, "g1 and g2 removed")
+		end,
+	},
+	{
 		name = "canAccept matches really applying add (60+ seeds, fragmented grids)",
 		run = function(s)
 			local ids = { "pebble", "sword", "bar", "gem" }

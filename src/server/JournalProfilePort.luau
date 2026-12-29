@@ -29,7 +29,9 @@
 	Mock mode (the store module keeps the records in server memory) requires canSave false: otherwise
 	confirm reports durability that does not exist. The port cannot detect this; the wiring must.
 
-	Open: nothing here checks the size or shape of the data before a save (checkSave).
+	Size and shape before a save: the port checks neither. The store module runs its injected pre-save
+	guard on every save; a refused save stores no data, so confirm does not report it. The port is not
+	told about a refusal. Open: the wiring has to inject the envelope's checkSave as that guard.
 ]]
 
 local JournalProfilePort = {}

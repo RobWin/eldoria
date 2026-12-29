@@ -7,9 +7,12 @@
 --   EquipmentCore, ItemRules, getItem, read, listAll }.
 type Case = { name: string, run: (any) -> () }
 
+local Fixture = require("./ProfileStoreFixture")
 local Helpers = require("./TransactionTestHelpers")
 
-local T0 = 1800000000
+local T0 = Fixture.T0
+local newScheduler = Fixture.newScheduler
+local newServer = Fixture.newServer
 local KEY = "p_1"
 local PORT_PATH = "src/server/JournalProfilePort.luau"
 local deepCopy = Helpers.deepCopy
@@ -24,215 +27,6 @@ local function expect(got: any, want: any, label: string)
 	if got ~= want then
 		error(label .. ": expected " .. tostring(want) .. ", got " .. tostring(got), 2)
 	end
-end
-
--- Coroutine scheduler with a fake clock -------------------------------------------------------
-
-local function newScheduler(): any
-	local sched: any = { now = 0, waiting = {}, errors = {} }
-	local function resume(thread: thread, ...: any)
-		local ok, err = coroutine.resume(thread, ...)
-		if not ok then
-			table.insert(sched.errors, tostring(err))
-		end
-	end
-	sched.resume = resume
-	sched.task = {
-		spawn = function(f: any, ...: any): thread
-			local thread = if type(f) == "thread" then f else coroutine.create(f)
-			resume(thread, ...)
-			return thread
-		end,
-		wait = function(seconds: number?): number
-			local due = sched.now + math.max(seconds or 0, 0.1)
-			table.insert(sched.waiting, { due = due, thread = coroutine.running() })
-			coroutine.yield()
-			return 0
-		end,
-	}
-	local function step(): boolean
-		local first: number? = nil
-		for i, item in ipairs(sched.waiting) do
-			if first == nil or item.due < sched.waiting[first].due then
-				first = i
-			end
-		end
-		if first == nil then
-			return false
-		end
-		local item = table.remove(sched.waiting, first) :: any
-		sched.now = math.max(sched.now, item.due)
-		-- A cancelled thread is never resumed again (as with task.cancel).
-		if coroutine.status(item.thread) ~= "dead" then
-			resume(item.thread)
-		end
-		return true
-	end
-	local function check()
-		if #sched.errors > 0 then
-			error(table.concat(sched.errors, "\n"), 0)
-		end
-	end
-	-- Runs everything that waits for time. A held write does not wait for time.
-	sched.drain = function()
-		local steps = 0
-		while step() do
-			steps += 1
-			assert(steps < 5000, "scheduler does not settle")
-		end
-		check()
-	end
-	-- Calls a yielding function and drives the scheduler until it returned.
-	sched.run = function(fn: () -> ...any): ...any
-		local results: any = nil
-		resume(coroutine.create(function()
-			results = table.pack(fn())
-		end))
-		local steps = 0
-		while results == nil do
-			check()
-			assert(step(), "deadlock: the call waits for something that never happens")
-			steps += 1
-			assert(steps < 5000, "scheduler does not settle")
-		end
-		check()
-		return table.unpack(results, 1, results.n)
-	end
-	return sched
-end
-
--- One game server: its own module load, JobId and DataStore object (with its own read cache) ----
-
-local function newServer(
-	s: any,
-	sched: any,
-	backend: any,
-	jobId: string,
-	template: any,
-	studioNoAccess: boolean?
-): any
-	local server: any = { reads = {}, updates = 0, cache = {}, held = {}, holdWrites = false }
-	local function keyInfo(): any
-		return { Version = "1" }
-	end
-	local dataStore = {
-		GetAsync = function(_: any, key: string, options: any): (any, any)
-			table.insert(server.reads, { key = key, useCache = if options then options.UseCache else nil })
-			if server.onRead then
-				server.onRead()
-			end
-			if not server.syncRead then
-				sched.task.wait()
-			end
-			if server.readError then
-				error(server.readError, 0)
-			end
-			local cached = server.cache[key]
-			if not (options and options.UseCache == false) and cached and sched.now - cached.at < 4 then
-				return deepCopy(cached.value), keyInfo()
-			end
-			local value = deepCopy(backend[key])
-			server.cache[key] = { value = deepCopy(value), at = sched.now }
-			return value, if value ~= nil then keyInfo() else nil
-		end,
-		UpdateAsync = function(_: any, key: string, transform: any): (any, any)
-			server.updates += 1
-			sched.task.wait()
-			if server.holdWrites then
-				table.insert(server.held, coroutine.running())
-				coroutine.yield()
-			end
-			local fault = server.writeFault
-			server.writeFault = nil
-			if fault == "before" then
-				error("502: write rejected", 0)
-			end
-			local out = transform(deepCopy(backend[key]), keyInfo())
-			if out == nil then
-				return nil, nil
-			end
-			backend[key] = deepCopy(out)
-			if fault == "after" then
-				error("502: answer lost", 0)
-			end
-			return deepCopy(out), keyInfo()
-		end,
-	}
-	local guid = 0
-	local services: { [string]: any } = {
-		DataStoreService = {
-			GetDataStore = function(_: any, name: string): any
-				if name == "____PS" then
-					return {
-						SetAsync = function()
-							error("403: API access is off", 0)
-						end,
-					}
-				end
-				return dataStore
-			end,
-		},
-		MessagingService = {
-			SubscribeAsync = function(): any
-				return { Disconnect = function() end }
-			end,
-			PublishAsync = function() end,
-		},
-		HttpService = {
-			GenerateGUID = function(): string
-				guid += 1
-				return jobId .. "-" .. guid
-			end,
-		},
-		RunService = {
-			IsStudio = function(): boolean
-				return studioNoAccess == true
-			end,
-			Heartbeat = {
-				Connect = function(_: any, fn: any)
-					server.heartbeat = fn
-				end,
-			},
-		},
-	}
-	server.module = s.loadStore({
-		game = {
-			PlaceId = 1,
-			JobId = jobId,
-			GetService = function(_: any, name: string): any
-				return services[name]
-			end,
-			BindToClose = function() end,
-		},
-		script = { Name = "Store" },
-		task = sched.task,
-		os = {
-			clock = function(): number
-				return 1000 + sched.now
-			end,
-			time = function(): number
-				return T0 + math.floor(sched.now)
-			end,
-		},
-		Instance = {
-			new = function(): any
-				return { SetExperimentalFeatures = function() end }
-			end,
-		},
-		warn = function() end,
-	})
-	server.module.Start()
-	server.store = server.module.New("Profiles", template)
-	server.releaseWrites = function()
-		server.holdWrites = false
-		local held = server.held
-		server.held = {}
-		for _, thread in ipairs(held) do
-			sched.resume(thread)
-		end
-		sched.drain()
-	end
-	return server
 end
 
 -- Items, journal and port ----------------------------------------------------------------------
@@ -772,7 +566,7 @@ add("a reader cancelled during GetAsync releases the queue", function(s)
 	local reads = #server.reads
 	sched.resume(reader)
 	expect(#server.reads, reads + 1, "inside GetAsync")
-	coroutine.close(reader)
+	sched.cancel(reader)
 	sched.drain()
 	expectQueueFree(sched, backend, server, a)
 end)
@@ -788,7 +582,7 @@ add("a reader cancelled during the queue wait releases the queue", function(s)
 	local reads = #server.reads
 	sched.resume(reader)
 	expect(#server.reads, reads, "waiting in the queue")
-	coroutine.close(reader)
+	sched.cancel(reader)
 	server.releaseWrites()
 	expectQueueFree(sched, backend, server, a)
 end)
@@ -854,6 +648,44 @@ add("ownerMatches is false when only PlaceId or only JobId differs", function(s)
 		expect(other.ownerMatches, false, label)
 		expect(other.sessionLoadCount, own.sessionLoadCount, label .. " load count")
 	end
+end)
+
+add("a refused save is never reported as durable; it is confirmed after the data is repaired", function(s)
+	local sched, backend, server, a = world(s)
+	server.guard = function(): any
+		return { ok = false, code = "too-large", detail = "test" }
+	end
+	local stored = snapshot(backend[KEY].Data)
+	local args = op(s, 2, 1, 2)
+	local result = apply(sched, a, args)
+	assert(result.ok, tostring(result.reason))
+	sched.drain()
+	for _ = 1, 2 do
+		local status = confirm(sched, a, { opKey = result.opKey })
+		expect(status, "not-yet", "confirm of a refused save")
+		sched.drain()
+	end
+	expect(apply(sched, a, args).state, "not-yet", "replay")
+	local receipt = { purchaseKey = "r1", grant = { Wood = 2 }, batch = { grant("r", 2, 3) } }
+	local function deliver(): string
+		return (sched.run(function(): any
+			return a.journal.applyReceipt(receipt)
+		end))
+	end
+	expect(deliver(), "unknown", "receipt")
+	expect(deliver(), "unknown", "redelivery")
+	sched.drain()
+	expect(snapshot(backend[KEY].Data), stored, "stored data unchanged")
+	assert(#server.warnings > 0, "the refusals were warned")
+
+	server.guard = function(): any
+		return { ok = true }
+	end
+	expect((confirm(sched, a, { opKey = result.opKey })), "not-yet", "asks for the save again")
+	sched.drain()
+	expect((confirm(sched, a, { opKey = result.opKey })), "confirmed", "confirmed")
+	expect(deliver(), "duplicate", "receipt stored")
+	expect(wood(s, backend[KEY].Data), 7, "one effect each")
 end)
 
 add("guard: nothing under src names the port (unwired)", function(s)

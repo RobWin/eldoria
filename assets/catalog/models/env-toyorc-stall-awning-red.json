@@ -1,0 +1,30 @@
+{
+  "id": "env-toyorc-stall-awning-red",
+  "summary": "Open market stall: four dark timber posts on stone feet with iron cap plates, counter with boards, shelf with clay pots, brick-red ragged awning on rafters and a hanging lantern; roof out of reach, 13 wide.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "awning",
+    "lantern",
+    "market",
+    "orc",
+    "outer-zone",
+    "stall",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground on the square, open side (-Y) to the walkers",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toyorc-stall-awning-tan",
+      "env-toyorc-goods-table-pots",
+      "env-toyorc-lantern-hook-post",
+      "env-toyorc-goods-barrels"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-stall-awning-red.json. Kit rules, composition and review record: docs/TOY-ORC-MARKET.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone market square; replaces no old model."
+}

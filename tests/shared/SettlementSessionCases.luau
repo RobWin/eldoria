@@ -663,7 +663,8 @@ local cases: { Case } = {
 				"loot queues"
 			)
 			at("session.release(player, travelled)\n\t\t\tqueueView(player)")
-			local importAt = at("session.join(player)\n\t\t\tqueueView(player)\n\t\t\treturn session.import(")
+			local importAt =
+				at("session.join(player)\n\t\t\tqueueView(player)\n\t\t\tlocal stored = session.import(")
 			assert(importAt > at(".setHolder({"), "import queues inside the holder")
 
 			-- A departure before the holder is set answers not_ready, so it must not wait 30 s.

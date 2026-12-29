@@ -36,7 +36,7 @@ test('env-crownhouse GLBs: COLOR_0 on every primitive, at most 3000 triangles pe
   if (!checked) return t.skip('no env-crownhouse exports on disk');
 });
 
-test('env-crownhouse specs: mesh budget, 8 stud grid, two amber pane tones, one door record of 9 x 12 or more', () => {
+test('env-crownhouse specs: mesh budget, 8 stud grid, two pale pane tones and no amber, one door record of 9 x 12 or more', () => {
   for (const id of ids) {
     const spec = json('assets/specs', `${id}.json`);
     for (const m of spec.modules) assert.ok(m.triangles <= 3000, `${id}: ${m.name} ${m.triangles}`);
@@ -44,7 +44,10 @@ test('env-crownhouse specs: mesh budget, 8 stud grid, two amber pane tones, one 
     assert.equal(spec.grid.houseDepthStuds, 16);
   }
   const palette = json('assets/specs/env-crownhouse-wall-window.json').colour.palette;
-  assert.ok(palette.includes('amber light') && palette.includes('amber deep') && palette.includes('oak dark'));
+  assert.ok(palette.includes('glass light') && palette.includes('glass shade') && palette.includes('oak dark'));
+  const dormer = json('assets/specs/env-crownhouse-dormer.json').colour.palette;
+  assert.ok(dormer.includes('glass dark') && dormer.includes('glass deep'));
+  for (const tone of [...palette, ...dormer]) assert.doesNotMatch(tone, /amber/);
   const door = json('assets/specs/env-crownhouse-wall-door.json');
   assert.deepEqual(door.grid.segments, [2, 1]);
   assert.ok(door.openable.clearWidthStuds >= 9 && door.openable.clearHeightStuds >= 12);
