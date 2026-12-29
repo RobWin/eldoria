@@ -34,9 +34,8 @@ local function registryDefs(s: any): { [string]: any }
 	return byId
 end
 
-local function model(position: any, toolOf: () -> any): any
+local function model(root: any, toolOf: () -> any): any
 	local hum = { Health = 100 }
-	local root = { Position = position }
 	return {
 		PrimaryPart = root,
 		GetAttribute = function(): any
@@ -55,13 +54,13 @@ end
 -- The real Combat with the registry defs of the real ItemData and one player at the origin.
 local function newArena(s: any): any
 	local rec = s.newCombat(registryDefs(s))
-	rec.module.start({ bow = false })
+	rec.start({ bow = false })
 	local held: any = nil
 	local function toolOf(): any
 		return held
 	end
 	local arena: any = { rec = rec }
-	local player = { Name = "Tester", Character = model(s.Vector3.new(0, 3, 0), toolOf) }
+	local player = { Name = "Tester", Character = model(rec.newRoot(s.Vector3.new(0, 3, 0)), toolOf) }
 	arena.player = player
 	function arena.hold(itemId: string)
 		held = {
@@ -73,13 +72,13 @@ local function newArena(s: any): any
 	end
 	function arena.mobAt(distance: number)
 		rec.mobs = {
-			model(s.Vector3.new(0, 3, -distance), function(): any
+			model(rec.newRoot(s.Vector3.new(0, 3, -distance)), function(): any
 				return nil
 			end),
 		}
 	end
 	function arena.respawn()
-		player.Character = model(s.Vector3.new(0, 3, 0), toolOf)
+		player.Character = model(rec.newRoot(s.Vector3.new(0, 3, 0)), toolOf)
 	end
 	-- One CombatSwing at `at` seconds; true when the server accepted it (it answers every accepted swing).
 	local start = rec.now

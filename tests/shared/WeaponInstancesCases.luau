@@ -230,13 +230,13 @@ local function swing(s: any, resolver: any, seen: { any }?): any
 	local def =
 		{ id = DAGGER, weaponKind = "melee", weaponDamage = 13, weaponRange = 9, weaponCooldown = 0.6 }
 	local rec = s.newCombat({ [DAGGER] = def })
-	rec.module.start({ bow = false })
+	rec.start({ bow = false })
 	if resolver ~= nil then
 		rec.module.setWeaponResolver(resolver)
 	end
 	local function model(position: any, tool: any): any
 		local hum = { Health = 100 }
-		local root = { Position = position }
+		local root = rec.newRoot(position)
 		return {
 			PrimaryPart = root,
 			GetAttribute = function(): any
