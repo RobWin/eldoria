@@ -6,7 +6,7 @@
 
 Design sheet: owner's "Hoehlentroll (klein)" sheet (read from a path on the command line, never copied into the repository). Own proportions: the SCALES table below is fed to the pinned rig
 R.Rig(...) (no post-scaling of any mesh): a heavy hunched brute, hip joint about 33 % of the height, very broad chest and shoulders, a hump on the back, long thick arms with big fists
-that hang to the knees, short thick legs, small head pushed forward and low between the shoulders; Head part top about 9.6 studs, mane tips about 11 (sheet: 2.2 m = 11 studs).
+that hang to the knees, short thick legs, small head pushed forward and low between the shoulders; Head part top about 9.6 studs, mane tips about 10.6 (sheet: 2.2 m = 11 studs).
 All meshes are built in final studs on the Frame of that rig. The hunch is modelled in the blocks (chest and head forward of the hips), the rig itself stays upright.
 The body is sculpted from rounded blocks and ellipsoids; blotches and warts, mane, beard, tusks, eyes, tooth necklace, bandolier, bracers, shoulder plates, skull belt and loincloth are separate parts.
 Static model: no rig and no animation yet (explicitly a later slice). Moss and rocks: the sheet shows none on the body (only blotches that look like rock), so none are built.
@@ -296,15 +296,19 @@ def skull_point(z0, az, z):
 
 
 def hair_cap(z0, col):
-    """Closed cap from the hairline (widow's peak, above the ears, down to the nape) over the crown."""
-    azs = (0, 22, 45, 65, 90, 120, 150, 180, -150, -120, -90, -65, -45, -22)
+    """Closed cap from the hairline (widow's peak, above the ears, down to the nape) over the crown.
+    The rear has extra columns and stands a little further out: otherwise the faceted cranium pokes through between the locks."""
+    azs = (0, 22, 45, 65, 90, 120, 150, 165, 180, -165, -150, -120, -90, -65, -45, -22)
     v = []
     for az in azs:
         lo = float(np.interp(abs(az), HAIRLINE_AZ, HAIRLINE_Z))
         el0 = math.asin(float(np.clip((lo - SKULL_C[2]) / SKULL_R[2], -1, 1)))
+        out = 1 + .05 * float(np.clip((abs(az) - 120) / 30, 0, 1))
         for t in (0.0, .33, .70):
             el = el0 + (math.pi / 2 - el0) * t
-            v.append(skull_point(z0, az, SKULL_C[2] + SKULL_R[2] * math.sin(el))[0])
+            p = skull_point(z0, az, SKULL_C[2] + SKULL_R[2] * math.sin(el))[0]
+            c = np.array((SKULL_C[0], SKULL_C[1], z0 + SKULL_C[2]))
+            v.append(c + (p - c) * out)
     v.append(np.array((0.0, SKULL_C[1], z0 + SKULL_C[2] + SKULL_R[2])))
     n, m, top = len(azs), 3, len(v) - 1
     faces = []
@@ -674,13 +678,13 @@ def summarise(pid):
 def write_data():
     """parts and presets files from the tables here and the meshes the builders really make."""
     names = part_mesh_names()
-    evidence = "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-28 (not by the owner); part of the default Common preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
+    evidence = "Built in Blender and reviewed on front, left, right, back and three-quarter renders against the design sheet by the build agent on 2026-12-29, after the rework of the mane and the closing of a gap in the hair cap (not by the owner; the face close-ups render blank and were not reviewed); part of the default Common preset whose meshes are in the .blend. Not exported, not uploaded, not imported into Studio."
     picks = {part_slot(pid): pid for pid in BUILDERS}
     parts = []
     for pid, (fn, opt) in BUILDERS.items():
         st = {"blender": {"state": "done", "blend": BLEND_REL, "evidence": evidence}, "uploaded": {"state": "none"}, "usable": {"state": "none"}}
         parts.append({"id": pid, "slot": part_slot(pid), "fits": ["troll"],
-                      "fitting": {"troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 11 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."},
+                      "fitting": {"troll": "Own proportions: R15 rig R.Rig(SCALES) of the generator (hunched, very broad chest, long thick arms, short thick legs, small forward head, mane tips about 10.6 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-cave-troll-v1.json."},
                       "sheet": "enemy-hoehlentroll-a", "note": PART_NOTES[pid], "owner": "enemies", "meshes": names[pid], "states": st})
     head = {"generatedBy": "tools/gen/characters/enemy_cave_troll.py --write-data (tables PART_NOTES / BUILDERS there)", "kit": "robelior-enemies", "maxTriangles": MAX_TOTAL_TRIANGLES, "owners": ["enemies"],
             "ownerSessions": {"enemies": "enemy session (tools/gen/characters/enemy_cave_troll.py, preset file assets/characters/robelior-cave-troll.presets.json)"},
@@ -699,7 +703,7 @@ def write_spec(rig, meshes, preset, summaries, path):
     top = figure_top(meshes)
     spec = {
         "id": ID, "category": "character-body",
-        "description": "Enemy Cave troll (monster), default Common tier 'Gewoehnlich' (the hero view of the owner's design sheet 'Hoehlentroll (klein)'): heavy hunched brute, mane top about 11 studs (head top about 9.6, about twice a player), "
+        "description": "Enemy Cave troll (monster), default Common tier 'Gewoehnlich' (the hero view of the owner's design sheet 'Hoehlentroll (klein)'): heavy hunched brute, mane top about 10.6 studs (head top about 9.6, about twice a player), "
                        "very broad chest with a hump on the back, round belly, long thick arms with big fists, short thick legs and bare feet, head pushed forward between the shoulders with angry heavy brow, underbite, two short thick ivory tusks, pointed ears, "
                        "glowing amber eyes, full near-black swept-back mane of pointed locks, narrowing to a point at mid-back, pointed-lock beard with sideburns and a short braid, blue rock-like blotches and warts, darker legs and feet, sculpted arms, tooth necklace, leather bandolier, flat leather shoulder plates, wrist bands with a spiked steel bracer on the right arm, skull belt with a large skull in front and long hide loincloth with a back flap. "
                        "13 parts, rigid R15 meshes; hands empty. Toy / low-poly style of the Robelior figures. Static: no rig, no animation yet.",

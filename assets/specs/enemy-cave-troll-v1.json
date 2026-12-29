@@ -1,7 +1,7 @@
 {
   "id": "enemy-cave-troll-v1",
   "category": "character-body",
-  "description": "Enemy Cave troll (monster), default Common tier 'Gewoehnlich' (the hero view of the owner's design sheet 'Hoehlentroll (klein)'): heavy hunched brute, mane top about 11 studs (head top about 9.6, about twice a player), very broad chest with a hump on the back, round belly, long thick arms with big fists, short thick legs and bare feet, head pushed forward between the shoulders with angry heavy brow, underbite, two short thick ivory tusks, pointed ears, glowing amber eyes, full near-black swept-back mane of pointed locks, narrowing to a point at mid-back, pointed-lock beard with sideburns and a short braid, blue rock-like blotches and warts, darker legs and feet, sculpted arms, tooth necklace, leather bandolier, flat leather shoulder plates, wrist bands with a spiked steel bracer on the right arm, skull belt with a large skull in front and long hide loincloth with a back flap. 13 parts, rigid R15 meshes; hands empty. Toy / low-poly style of the Robelior figures. Static: no rig, no animation yet.",
+  "description": "Enemy Cave troll (monster), default Common tier 'Gewoehnlich' (the hero view of the owner's design sheet 'Hoehlentroll (klein)'): heavy hunched brute, mane top about 10.6 studs (head top about 9.6, about twice a player), very broad chest with a hump on the back, round belly, long thick arms with big fists, short thick legs and bare feet, head pushed forward between the shoulders with angry heavy brow, underbite, two short thick ivory tusks, pointed ears, glowing amber eyes, full near-black swept-back mane of pointed locks, narrowing to a point at mid-back, pointed-lock beard with sideburns and a short braid, blue rock-like blotches and warts, darker legs and feet, sculpted arms, tooth necklace, leather bandolier, flat leather shoulder plates, wrist bands with a spiked steel bracer on the right arm, skull belt with a large skull in front and long hide loincloth with a back flap. 13 parts, rigid R15 meshes; hands empty. Toy / low-poly style of the Robelior figures. Static: no rig, no animation yet.",
   "status": "built in Blender, rendered and compared with the design sheet; not exported, not uploaded, not imported into Studio, not walk-tested, no rig, no animation",
   "source": "assets/source/enemy-cave-troll-v1.blend",
   "generator": "tools/gen/characters/enemy_cave_troll.py (shared helpers: tools/gen/characters/enemy_common.py)",
@@ -90,7 +90,7 @@
       "id": "cave_troll_common",
       "role": "brute",
       "tier": "Common",
-      "triangles": 12700,
+      "triangles": 12710,
       "meshCount": 38,
       "maxTriangles": 13000,
       "parts": [
@@ -204,11 +204,11 @@
     "maxPerMesh": 4500,
     "maxTotal": 13000,
     "sheetTarget": 6000,
-    "deviation": "the design sheet asks for LOD0 4500 - 6000 triangles (LOD1 2000-3000, LOD2 800-1200); the cap here is 13000 by the generator; this build has 12700 in the default Common preset; the per-mesh cap of 4500 is respected; LOD is a later slice"
+    "deviation": "the design sheet asks for LOD0 4500 - 6000 triangles (LOD1 2000-3000, LOD2 800-1200); the cap here is 13000 by the generator; this build has 12710 in the default Common preset; the per-mesh cap of 4500 is respected; LOD is a later slice"
   },
   "maxTrianglesPerMesh": 4500,
   "maxTriangles": 13000,
-  "triangles": 12700,
+  "triangles": 12710,
   "meshCount": 38,
   "partScales": {
     "Head": [
@@ -758,13 +758,13 @@
       "slot": "hair",
       "option": "troll_mane",
       "kind": "fixed",
-      "triangles": 490,
+      "triangles": 500,
       "sizeStuds": [
         5.4882,
         3.3094,
         4.0646
       ],
-      "nonManifoldEdges": 14
+      "nonManifoldEdges": 16
     },
     {
       "name": "hair__troll_mane__UpperTorso__fixed",
