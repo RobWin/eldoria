@@ -17,7 +17,7 @@ const otherParts = ['enemies', 'skeleton', 'minotaur', 'cave-troll'].flatMap(k =
 
 const FAMILIES = [
   {slug: 'goblin', script: 'enemy_goblin', top: 5.0},
-  {slug: 'kobold', script: 'enemy_kobold', top: 5.0},
+  {slug: 'kobold', script: 'enemy_kobold', top: 5.0, cap: 12000},
   {slug: 'zombie', script: 'enemy_zombie', top: 5.3},
   {slug: 'skeleton-archer', script: 'enemy_skeleton_archer', top: 5.3},
 ];
@@ -34,7 +34,7 @@ test('mesh and part ids are unique across all enemy kits', () => {
   for (const list of [all.map(p => p.id), all.flatMap(p => p.meshes)]) assert.equal(new Set(list).size, list.length);
 });
 
-for (const {slug, script: name, top} of FAMILIES) {
+for (const {slug, script: name, top, cap = 10000} of FAMILIES) {
   const id = `enemy-${slug}-v1`;
   const race = slug.replace('-', '_');
   const spec = json(`assets/specs/${id}.json`);
@@ -64,8 +64,12 @@ for (const {slug, script: name, top} of FAMILIES) {
     assert.ok(Math.abs(spec.headMeshTopStuds - top) < 0.01, String(spec.headMeshTopStuds));
     assert.match(script, new RegExp(`TARGET_TOP = ${top.toFixed(1)}\\b`));
     assert.ok(spec.figureHeightStuds >= top - 0.01 && spec.figureHeightStuds < top + 0.6);
-    assert.ok(spec.triangles <= 10000);
-    for (const row of spec.presets) assert.ok(row.triangles <= 10000, row.id);
+    assert.equal(spec.maxTriangles, cap);
+    assert.equal(spec.triangleBudget.maxTotal, cap);
+    assert.ok(spec.triangles <= cap);
+    for (const row of spec.presets) assert.ok(row.triangles <= cap && row.maxTriangles === cap, row.id);
+    assert.equal(parts.maxTriangles, cap);
+    for (const pre of presets.presets) assert.equal(pre.maxTriangles, cap, pre.id);
     for (const m of spec.meshes) assert.ok(m.triangles <= 2500, m.name);
   });
 

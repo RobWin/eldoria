@@ -4,7 +4,7 @@
     --python tools/gen/characters/enemy_goblin.py -- [--stats] [--list] [--preset ID] [--render DIR] [--views all|front,left,...] [--res N] [--samples N] [--save] [--write-data]
   ... -- --render-presets DIR     (front view of every preset into DIR/<preset>/front.png)
 
-Green block head with long side ears, angry brows and a smirk, brown leather jerkin with crossed straps over a dark shirt, belt with a square buckle and
+Green block head with long side ears, angry brows and a smirk, brown leather jerkin with one diagonal front strap (crossed straps on the back) over a dark shirt, belt with a square buckle and
 pouches, split leather skirt, bracers, green block fists, dark trousers and big brown boots. Hands stay empty (no dagger). Head part top 5.0 studs.
 Shared body and gear: enemy_toy_common.py. Own procedural work, deterministic.
 """
@@ -58,11 +58,19 @@ def face(kit, g, slot, opt):
 def jerkin(kit, g, slot, opt):
     w, z0 = g.w, g.z0
     out = [TC.jacket(g, P["leather"])] + TC.neckline(g, P["shirt"]) + [TC.collar_edge(g, P["leather_dk"], r=.05)]
-    for side in (-1, 1):
-        out.append(TC.strap(g, (-.68, z0 - .18), (.60, w + .12), P["strap"], side))
-        out.append(TC.strap(g, (.68, z0 - .18), (-.60, w + .12), P["strap"], side, off=.082))
-        z = w + .62
-        out += [TC.diamond((0, g.fy(0, z, .11, side), z), .19, .19, P["gold"], (0, side, 0)), TC.diamond((0, g.fy(0, z, .155, side), z), .085, .085, P["leather_dk"], (0, side, 0), .025)]
+    left, right = (.68, z0 - .18), (-.60, w + .12)
+    cross = lambda x: left[1] + (right[1] - left[1]) * (left[0] - x) / (left[0] - right[0])  # noqa: E731
+
+    def buckle(x, z, side):
+        return [TC.diamond((x, g.fy(x, z, .11, side), z), .19, .19, P["gold"], (0, side, 0)), TC.diamond((x, g.fy(x, z, .155, side), z), .085, .085, P["leather_dk"], (0, side, 0), .025)]
+
+    # front: one strap from his left shoulder to his right hip, running over the shoulder to the rear cross
+    out.append(TC.strap(g, left, right, P["strap"], -1, off=.082, over=True, back_z=z0 - .24))
+    out += buckle(.12, cross(.12), -1)
+    # back: crossed straps
+    out.append(TC.strap(g, (-.68, z0 - .18), (.60, w + .12), P["strap"], 1))
+    out.append(TC.strap(g, left, right, P["strap"], 1, off=.082))
+    out += buckle(0, w + .62, 1)
     kit.put(slot, opt, "UpperTorso", "fixed", out)
 
 
@@ -99,7 +107,7 @@ BUILDERS = {
 NOTES = {
     "body.goblin_body": "Blocky R15 body: dark shirt, green arms and block fists, dark trousers.", "head.goblin_head": "Soft rounded green block head.",
     "ears.goblin_long": "Long pointed side ears with a darker inner leaf.", "eyes.goblin_ink": "Black oval eyes.", "face.goblin_smirk": "Angry slanted brows and a smirk.",
-    "torso.goblin_jerkin": "Brown leather jerkin with a V neckline and crossed straps with square gold buckles, front and back.",
+    "torso.goblin_jerkin": "Brown leather jerkin with a V neckline, one front strap from the left shoulder over to the right hip and crossed straps on the back, square gold buckles.",
     "bracers.goblin_leather": "Leather bracers with two dark bands.", "belt.goblin_pouches": "Broad belt with square gold buckle, front and back pouch.",
     "belt.goblin_plain": "Broad belt with square gold buckle, no pouches (Common).", "tasset.goblin_leather": "Split leather skirt with a dark hem over the thighs.",
     "shoulders.goblin_pads": "Leather shoulder pads with a gold rim (Rare, Legendary).", "boots.goblin_boots": "Big brown boots with cuffs and dark soles.",
@@ -115,7 +123,7 @@ MODEL = TC.Model(D, dict(
     name="GOBLIN", id=ID, script="enemy_goblin.py", race="goblin", role="raider", target=TARGET_TOP, scales=SCALES, tiers=TIERS, palette=P, builders=BUILDERS, notes=NOTES,
     presets=PRESETS, default=DEFAULT_PRESET, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("ears",),
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without pouches; Rare and Legendary add shoulder pads.",
-    description="Enemy Goblin in the blocky toy style of the owner's enemy overview sheet: green block head with long side ears, angry brows and smirk, brown leather jerkin with crossed straps, belt with square gold buckle and pouches, split leather skirt, bracers, green block fists, dark trousers, big brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.0 studs; hands empty.",
+    description="Enemy Goblin in the blocky toy style of the owner's enemy overview sheet: green block head with long side ears, angry brows and smirk, brown leather jerkin with a diagonal front strap and crossed straps on the back, belt with square gold buckle and pouches, split leather skirt, bracers, green block fists, dark trousers, big brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.0 studs; hands empty.",
     weapon_note="hands stay empty, no dagger is baked; the game attaches weapons at runtime (src/server/EnemyWeapons.luau, template Goblin). This model is not wired into the game.",
 ))
 build_meshes, check = MODEL.build_meshes, MODEL.check

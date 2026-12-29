@@ -5,7 +5,7 @@
   ... -- --render-presets DIR     (front view of every preset into DIR/<preset>/front.png)
 
 Pale green block head with stitched scars, angry brows, a torn shoulder mantle, a brown vest with a diagonal strap and back stitches, belt with a square
-buckle, a ragged tunic skirt with a red stain, bare green arms with stitches and block fists, olive trousers and brown boots. Hands stay empty.
+buckle, a ragged tunic skirt with red stains, bare green arms with stitches and block fists, bare green legs and brown boots. Hands stay empty.
 Head part top 5.3 studs. Shared body and gear: enemy_toy_common.py. Own procedural work, deterministic.
 """
 import sys
@@ -38,7 +38,7 @@ P = {}
 
 
 def body(kit, g, slot, opt):
-    TC.body(kit, g, slot, opt, dict(torso=P["leather_dk"], pelvis=P["trousers"], upper_arm=P["skin"], lower_arm=P["skin"], hand=P["skin"], leg=P["trousers"]))
+    TC.body(kit, g, slot, opt, dict(torso=P["leather_dk"], pelvis=P["trousers"], upper_arm=P["skin"], lower_arm=P["skin"], hand=P["skin"], leg=P["skin"]))
 
 
 def head(kit, g, slot, opt):
@@ -50,22 +50,21 @@ def eyes(kit, g, slot, opt):
 
 
 def face(kit, g, slot, opt):
-    """Brows, a flat mouth and two stitched scars: cheek in front (his right side), one across the back of the head."""
+    """Brows, a smirk and two stitched scars: cheek in front (his right side), one across the back of the head (high end on his right)."""
     z0 = g.z0
-    out = TC.brows_mouth(g, P["ink"], smirk=False)
+    out = TC.brows_mouth(g, P["ink"])
     a, b = (-.54, z0 + .62), (-.33, z0 + .28)
     out += TC.stitch((a[0], g.hy(a[0], a[1], .012), a[1]), (b[0], g.hy(b[0], b[1], .012), b[1]), 4, P["stitch"])
-    a, b = (-.30, z0 + .62), (.28, z0 + 1.00)
+    a, b = (.30, z0 + .62), (-.28, z0 + 1.00)
     out += TC.stitch((a[0], g.hy(a[0], a[1], .012, 1), a[1]), (b[0], g.hy(b[0], b[1], .012, 1), b[1]), 5, P["stitch"], (0, 1, 0), .08)
     kit.put(slot, opt, "Head", "fixed", out)
 
 
 def rags(kit, g, slot, opt):
-    """Ragged vest with a diagonal strap; stitches down the back."""
+    """Ragged vest with a front strap from his left shoulder to his right hip; stitches down the back."""
     w, z0 = g.w, g.z0
     out = [TC.jacket(g, P["leather"])] + TC.neckline(g, P["leather_dk"], .55, .26)
-    for side in (-1, 1):
-        out.append(TC.strap(g, (-.66, z0 - .22), (.60, w + .10), P["strap"], side, off=.085))
+    out.append(TC.strap(g, (.66, z0 - .22), (-.60, w + .10), P["strap"], -1, off=.085, over=True, over_z=-.02, over_off=.02))     # over the shoulder, under the mantle
     for z in (w + .22, w + .55):
         for p0, p1 in (((-.09, z - .09), (.09, z + .09)), ((-.09, z + .09), (.09, z - .09))):
             out.append(sweep([(p0[0], g.fy(*p0, .075, 1), p0[1]), (p1[0], g.fy(*p1, .075, 1), p1[1])], .028, .02, (0, 1, 0), P["stitch"], 4, 5, 2.0))
@@ -111,7 +110,12 @@ def belt(kit, g, slot, opt):
 
 
 def tasset(kit, g, slot, opt):
-    TC.tasset(kit, g, slot, opt, P["leather"], P["leather_dk"], depth=.42, jag=.34, stain=P["stain"])
+    depth = .42
+    TC.tasset(kit, g, slot, opt, P["leather"], P["leather_dk"], depth=depth, jag=.34, stain=P["stain"])
+    # cross stitch on the back of the skirt: beside the centre seam on the right flap, so that it moves with that leg
+    x, z = -.13, g.hp - depth + .50
+    for p0, p1 in (((x - .09, z - .09), (x + .09, z + .09)), ((x - .09, z + .09), (x + .09, z - .09))):
+        kit.put(slot, opt, "RightUpperLeg", "fixed", [sweep([(p0[0], .53, p0[1]), (p1[0], .53, p1[1])], .028, .02, (0, 1, 0), P["stitch"], 4, 5, 2.0)])
 
 
 def boots(kit, g, slot, opt):
@@ -124,11 +128,11 @@ BUILDERS = {
     "belt.zombie_buckle": (belt, "zombie_buckle"), "tasset.zombie_torn": (tasset, "zombie_torn"), "boots.zombie_boots": (boots, "zombie_boots"),
 }
 NOTES = {
-    "body.zombie_body": "Blocky R15 body: dark under layer, bare pale green arms and block fists, olive trousers.", "head.zombie_head": "Soft rounded pale green block head.",
-    "eyes.zombie_ink": "Black oval eyes.", "face.zombie_scarred": "Angry brows, small mouth, stitched scar on the cheek and on the back of the head.",
-    "torso.zombie_rags": "Brown vest with a diagonal strap and cross stitches down the back.", "mantle.zombie_hide": "Torn hide mantle over the shoulders with ragged edges.",
+    "body.zombie_body": "Blocky R15 body: dark under layer, bare pale green arms, block fists and legs, olive hips.", "head.zombie_head": "Soft rounded pale green block head.",
+    "eyes.zombie_ink": "Black oval eyes.", "face.zombie_scarred": "Angry brows, smirk, stitched scar on the cheek and on the back of the head.",
+    "torso.zombie_rags": "Brown vest with a strap from the left shoulder to the right hip and cross stitches down the back.", "mantle.zombie_hide": "Torn hide mantle over the shoulders with ragged edges.",
     "accessory.zombie_stitches": "Stitched scars on both arms.", "belt.zombie_buckle": "Broad belt with square gold buckle.",
-    "tasset.zombie_torn": "Ragged tunic skirt over the thighs with a red stain.", "boots.zombie_boots": "Big brown boots with cuffs and dark soles.",
+    "tasset.zombie_torn": "Ragged tunic skirt over the thighs with red stains (front left, rear right) and a cross stitch on the back.", "boots.zombie_boots": "Big brown boots with cuffs and dark soles.",
 }
 _all = ["body.zombie_body", "head.zombie_head", "eyes.zombie_ink", "face.zombie_scarred", "torso.zombie_rags", "mantle.zombie_hide", "accessory.zombie_stitches",
         "belt.zombie_buckle", "tasset.zombie_torn", "boots.zombie_boots"]
@@ -139,7 +143,7 @@ MODEL = TC.Model(D, dict(
     name="ZOMBIE", id=ID, script="enemy_zombie.py", race="zombie", role="shambler", target=TARGET_TOP, scales=SCALES, tiers=TIERS, palette=P, builders=BUILDERS, notes=NOTES,
     presets=PRESETS, default=DEFAULT_PRESET, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=(),
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without the mantle.",
-    description="Enemy Zombie in the blocky toy style of the owner's enemy overview sheet: pale green block head with stitched scars, torn hide shoulder mantle, brown vest with diagonal strap, belt with square gold buckle, ragged tunic skirt with a red stain, bare stitched arms with block fists, olive trousers, brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs; hands empty.",
+    description="Enemy Zombie in the blocky toy style of the owner's enemy overview sheet: pale green block head with stitched scars, torn hide shoulder mantle, brown vest with diagonal strap, belt with square gold buckle, ragged tunic skirt with red stains, bare stitched arms with block fists, bare green legs, brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs; hands empty.",
     weapon_note="hands stay empty, no weapon is baked; there is no weapon entry for this enemy in the game. This model is not wired into the game.",
 ))
 build_meshes, check = MODEL.build_meshes, MODEL.check

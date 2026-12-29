@@ -29,6 +29,7 @@ PARTS_REL, PRESETS_REL = "assets/characters/robelior-skeleton-archer.parts.json"
 DEFAULT_PRESET = "skeleton_archer_uncommon"      # the colours of the owner's sheet
 TARGET_TOP = 5.3
 SCALES = TC.fit_scales(TARGET_TOP)
+HEAD_YAW, CLEARANCE = 45, .02           # quiver_clear(): head turn in degrees both ways, free space in studs
 
 BASE = dict(bone="#EBDCBF", ink="#22180f", hood="#5A4C48", hood_in="#2E2624", cloth="#4C403C", cloth_dk="#352C2A", glove="#3A3034", trousers="#383136", leather="#6F4731",
             leather_dk="#4A2F21", strap="#573825", boot="#73492F", cuff="#543624", sole="#35251D", gold="#DCA53D", shaft="#80582F", fletch="#EDE2CA")
@@ -126,9 +127,10 @@ def hood(kit, g, slot, opt):
 def jacket(kit, g, slot, opt):
     w, z0 = g.w, g.z0
     out = [TC.jacket(g, P["cloth"])] + TC.neckline(g, P["cloth_dk"], .50, .28) + [TC.collar_edge(g, P["gold"], .50, .28, .032)]
-    out.append(TC.strap(g, (-.68, z0 - .22), (.60, w + .12), P["strap"], -1, off=.085))
+    # front strap from his left shoulder over to his right hip; the rear strap meets it on that shoulder
+    out.append(TC.strap(g, (.68, z0 - .22), (-.60, w + .12), P["strap"], -1, off=.085, over=True, back_z=z0 - .26))
     z = w + .78
-    x = -.10
+    x = .10
     out += [TC.diamond((x, g.fy(x, z, .12), z), .17, .17, P["gold"]), TC.diamond((x, g.fy(x, z, .17), z), .075, .075, P["leather_dk"], depth=.025)]
     out.append(TC.strap(g, (.68, z0 - .22), (-.60, w + .12), P["strap"], 1, off=.075))
     kit.put(slot, opt, "UpperTorso", "fixed", out)
@@ -157,7 +159,7 @@ def tasset(kit, g, slot, opt):
 def quiver(kit, g, slot, opt):
     """Leather quiver slung diagonally on the back, mouth over his right shoulder, with arrows sticking out."""
     w, z0 = g.w, g.z0
-    a, b = np.array((.48, .73, w - .02)), np.array((-.74, .80, z0 - .10))
+    a, b = np.array((.34, .73, w - .02)), np.array((-1.16, .82, z0 - .16))      # the mouth sits outside the sweep of the turning hood
     d = (b - a) / np.linalg.norm(b - a)
     side = np.cross(d, (0, 1, 0))
     out = [sweep([a, (a + b) / 2, b], lambda t: .20 + .05 * t, .19, (0, 1, 0), P["leather"], 12, 8, 3.0, ends=.04)]
@@ -179,6 +181,41 @@ def quiver(kit, g, slot, opt):
     kit.put(slot, opt, "UpperTorso", "fixed", out)
 
 
+def quiver_clear(rig, meshes):
+    """Quiver and arrows stay outside the hood, also with the head turned up to HEAD_YAW degrees to either side. The hood is taken as its convex hull (that
+    includes its cavity): no surface of the quiver meshes may cross the hull and no vertex may lie inside it or closer than CLEARANCE to it."""
+    import bmesh
+    from mathutils import Matrix, Vector
+    from mathutils.bvhtree import BVHTree
+    hood_v = [v for m in meshes.values() if m["key"][0] == "hood" and m["key"][2] == "Head" for v in m["v"]]
+    quiver_meshes = [m for m in meshes.values() if m["key"][0] == "accessory"]
+    assert hood_v and quiver_meshes, "no hood or quiver to check"
+    bm = bmesh.new()
+    for v in hood_v:
+        bm.verts.new(v)
+    res = bmesh.ops.convex_hull(bm, input=list(bm.verts))
+    bmesh.ops.delete(bm, geom=[e for e in res["geom_interior"] if isinstance(e, bmesh.types.BMVert)], context="VERTS")
+    bmesh.ops.triangulate(bm, faces=list(bm.faces))
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    bm.verts.index_update()
+    hull_v = [v.co.copy() for v in bm.verts]
+    hull_f = [[v.index for v in f.verts] for f in bm.faces]
+    planes = [(f.normal.copy(), f.normal.dot(f.verts[0].co)) for f in bm.faces]
+    bm.free()
+    neck = Vector(rig.pivot["Head"][:])
+    for yaw in range(-HEAD_YAW, HEAD_YAW + 1, 5):
+        turn = Matrix.Rotation(math.radians(yaw), 3, "Z")
+        hull = BVHTree.FromPolygons([turn @ (v - neck) + neck for v in hull_v], hull_f)
+        back = turn.inverted()
+        for m in quiver_meshes:
+            pts = [Vector(v) for v in m["v"].tolist()]
+            assert not hull.overlap(BVHTree.FromPolygons(pts, m["f"].tolist())), f"quiver crosses the hood at head yaw {yaw}"
+            for q in pts:
+                local = back @ (q - neck) + neck
+                gap = max(n.dot(local) - d for n, d in planes)
+                assert gap > CLEARANCE, f"quiver inside or within {CLEARANCE} of the hood at head yaw {yaw}: {tuple(round(c, 3) for c in q)} (gap {gap:.3f})"
+
+
 def boots(kit, g, slot, opt):
     TC.boots(kit, g, slot, opt, P["boot"], P["cuff"], P["sole"])
 
@@ -192,7 +229,7 @@ BUILDERS = {
 NOTES = {
     "body.archer_body": "Blocky R15 body: dark sleeves, ivory forearms, ivory left and dark gloved right block fist, dark trousers.", "head.archer_head": "Smooth ivory block head.",
     "eyes.archer_ink": "Black oval eyes.", "face.archer_smirk": "Angry slanted brows and a smirk.", "hood.archer_hood": "Dark hood with gold face trim and back seam, and its collar.",
-    "torso.archer_jacket": "Dark jacket with gold V trim, diagonal strap with a gold buckle, back strap.", "shoulders.archer_pads": "Dark shoulder pads with gold rims.",
+    "torso.archer_jacket": "Dark jacket with gold V trim, diagonal strap from the left shoulder with a gold buckle, back strap.", "shoulders.archer_pads": "Dark shoulder pads with gold rims.",
     "bracers.archer_bands": "Short dark bracers with gold bands.", "belt.archer_pouch": "Broad belt with square gold buckle and a pouch.",
     "tasset.archer_torn": "Ragged dark skirt over the thighs.", "accessory.archer_quiver": "Leather quiver with arrows on the back (worn gear, no bow).",
     "boots.archer_boots": "Big brown boots with cuffs and dark soles.",
@@ -204,7 +241,7 @@ PRESETS = {"skeleton_archer_common": ("Common", [p for p in _all if not p.starts
 
 MODEL = TC.Model(D, dict(
     name="SKELETON ARCHER", id=ID, script="enemy_skeleton_archer.py", race="skeleton_archer", role="archer", target=TARGET_TOP, scales=SCALES, tiers=TIERS, palette=P, builders=BUILDERS, notes=NOTES,
-    presets=PRESETS, default=DEFAULT_PRESET, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hood",),
+    presets=PRESETS, default=DEFAULT_PRESET, extra_check=quiver_clear, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hood",),
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without shoulder pads.",
     description="Enemy Skeleton archer in the blocky toy style of the owner's enemy overview sheet: ivory block head with a drawn face under a dark hood with gold trim, dark jacket with diagonal strap, shoulder pads and bracers with gold bands, ivory forearms, ragged skirt, belt with pouch, brown boots and a quiver with arrows. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",
     weapon_note="hands stay empty, no bow is baked. The game has no bows and no weapon entry for an archer; nothing is attached. The quiver is worn gear. This model is not wired into the game.",

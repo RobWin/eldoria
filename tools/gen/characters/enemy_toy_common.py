@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import robelior_human as R
 import toy_lib as T
-from toy_lib import A, Block, ball, box, sheet, sweep
+from toy_lib import A, Block, ball, box, sweep
 
 import enemy_common as EC
 
@@ -63,12 +63,14 @@ def stitch(p0, p1, n, col, out=(0, -1, 0), length=.07):
     return res
 
 
-def jagged(x0, x1, teeth, z_top, depth, jag, pt, thick, col):
-    """Flat torn flap with a saw-tooth hem (cheap: one quad column per half tooth). pt(x, z, t) places a point, t = 0 the back face and t = thick the front."""
+def jagged(x0, x1, teeth, z_top, depth, jag, pt, thick, col, top=None):
+    """Flat torn flap with a saw-tooth hem (cheap: one quad column per half tooth). pt(x, z, t) places a point, t = 0 the back face and t = thick the front.
+    top: optional heights of the upper edge (2 * teeth + 1 values) instead of the straight z_top."""
     xs = np.linspace(x0, x1, 2 * teeth + 1)
     low = [z_top - depth - (jag if i % 2 else 0.0) for i in range(len(xs))]
     n = len(xs)
-    v = [pt(x, z_top, t) for t in (thick, 0.0) for x in xs] + [pt(x, z, t) for t in (thick, 0.0) for x, z in zip(xs, low)]
+    up = [z_top] * n if top is None else top
+    v = [pt(x, z, t) for t in (thick, 0.0) for x, z in zip(xs, up)] + [pt(x, z, t) for t in (thick, 0.0) for x, z in zip(xs, low)]
     top_f, top_b, low_f, low_b = 0, n, 2 * n, 3 * n
     f = []
     for i in range(n - 1):
@@ -145,14 +147,14 @@ def eyes(kit, g, slot, opt, ink, dx=.25, dz=.62, rx=.075, rz=.12):
     kit.put(slot, opt, "Head", "fixed", out)
 
 
-def brows_mouth(g, ink, smirk=True, brow_z=.88):
+def brows_mouth(g, ink, brow_z=.88):
     """Angry slanted brows (inner end low) and a small mouth."""
     z0 = g.z0
     out = []
     for s in (-1, 1):
         pts = [(s * x, g.hy(s * x, z0 + z, .012), z0 + z) for x, z in ((.40, brow_z + .07), (.25, brow_z + .01), (.11, brow_z - .08))]
         out.append(sweep(pts, .048, .022, (0, -1, 0), ink, 6, 5, 3.0))
-    curve = ((-.17, .34), (.0, .30), (.19, .40)) if smirk else ((-.17, .30), (.0, .34), (.17, .30))
+    curve = ((-.17, .34), (.0, .30), (.19, .40))
     out.append(sweep([(x, g.hy(x, z0 + z, .006), z0 + z) for x, z in curve], .030, .016, (0, -1, 0), ink, 6, 6, 2.0))
     return out
 
@@ -171,13 +173,22 @@ def ears(kit, g, slot, opt, col, inner, tip_x, tip_z, root_z=.70, width=.27):
 
 
 # ---------------------------------------------------------------- gear
-def strap(g, p0, p1, col, side=-1, width=.085, off=.07, n=7):
-    """Flat strap on the torso surface from (x, z) p0 to p1."""
-    pts = []
+def strap(g, p0, p1, col, side=-1, width=.085, off=.07, n=7, over=False, over_z=.045, over_off=None, back_z=None):
+    """Flat strap on the torso surface from (x, z) p0 to p1. over (front straps, p0 at the shoulder): the strap runs on over the top of the shoulder to the back
+    of the torso top, at height z0 + over_z and (just below the top) over_off instead of off from the surface, and with back_z further down the back to that height (to meet a rear strap)."""
+    pts, normals = [], []
+    if over:
+        x, top = math.copysign(min(abs(p0[0]), .63), p0[0]), g.z0 + over_z
+        if back_z is not None:
+            pts += [(x, g.fy(x, back_z, off, 1), back_z), (x, g.fy(x, g.z0 - .09, off, 1), g.z0 - .09)]
+            normals += [(0, 1, 0), (0, 1, .4)]
+        pts += [(x, .36, top), (x, 0, top + .008), (x, -.36, top), (x, g.fy(x, g.z0 - .09, off if over_off is None else over_off), g.z0 - .09)]
+        normals += [(0, .3, 1), (0, 0, 1), (0, -.3, 1), (0, -1, .4)]
     for t in np.linspace(0, 1, n):
         x, z = p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t
         pts.append((x, g.fy(x, z, off, side), z))
-    return sweep(pts, width, .035, (0, side, 0), col, 4, n + 3, 4.0)
+        normals.append((0, side, 0))
+    return sweep(pts, width, .035, normals if over else (0, side, 0), col, 4, n + (15 if over else 3), 4.0)
 
 
 def jacket(g, col, z0=None, z1=None, off=.045):
@@ -226,13 +237,16 @@ def tasset(kit, g, slot, opt, col, edge, depth=.55, jag=0.0, stain=None):
             for side in (-1, 1):
                 z1 = bot + .22
 
-                out.append(jagged(cx - .42, cx + .42, 3 if side < 0 else 2, z1, .14, jag, lambda x, z, t, side=side: (x, side * (.50 + t), z), .05, col))
+                pt = lambda x, z, t, side=side: (x, side * (.50 + t), z)  # noqa: E731
+                out.append(jagged(cx - .42, cx + .42, 3 if side < 0 else 2, z1, .14, jag, pt, .05, col))
+                if stain and (s, side) in ((1, -1), (-1, 1)):
+                    # covers the hem teeth it lies on (same sample points); uneven upper edge
+                    x1, tops = (cx + .14, (.58, .49, .55, .36, .22)) if side < 0 else (cx + .42, (.44, .38, .40, .28, .25))
+                    out.append(jagged(cx - .42, x1, 2, z1, .14, jag, pt, .066, stain, top=[bot + h for h in tops]))
         else:
             out.append(blk(rows, edge, bot - .005, bot + .09, off=.02, bevel=.02, m=1))
             for side in (-1, 1):
                 out.append(prism(bot + .02, top - .10, s * .075, side * .50, .05, .035, .02, edge, bevel=.015, m=1, seg=1))
-        if stain and s == 1:
-            out.append(sheet(lambda u, v: np.stack([cx - .28 + .50 * u, -.575 + 0 * u, bot + .06 + (.22 + .20 * np.abs((u * 2) % 1 - .5)) * v], -1), .02, stain, (0, -1, 0), .02, 4, 1, -.02))
         kit.put(slot, opt, part, "fixed", out)
 
 
@@ -267,10 +281,12 @@ def boots(kit, g, slot, opt, leather, cuff, sole, toe=None):
 # ---------------------------------------------------------------- model (kit assembly, data files, spec, command line)
 class Model:
     """One enemy family. cfg: name, asset id, parts/presets paths, SCALES, TIERS, P (the live palette dict), BUILDERS, NOTES, PICKS (preset id -> (tier, part ids)),
-    weapon_note, description, script (file name), target (head top), extra_tops (slot names whose tops are reported)."""
+    weapon_note, description, script (file name), target (head top), extra_tops (slot names whose tops are reported); optional maxTriangles (total cap of this model,
+    default MAX_TOTAL_TRIANGLES) and extra_check(rig, meshes), run on every checked preset."""
 
     def __init__(self, D, cfg):
         self.D, self.c = D, cfg
+        self.cap = cfg.get("maxTriangles", MAX_TOTAL_TRIANGLES)
         self.preset_ids = list(cfg["presets"])
 
     def build_kit(self, rig, picked):
@@ -315,12 +331,14 @@ class Model:
         return res
 
     def check(self, rig, meshes, preset):
-        EC.check(self.D, meshes, preset, MAX_MESH_TRIANGLES, MAX_TOTAL_TRIANGLES)
+        EC.check(self.D, meshes, preset, MAX_MESH_TRIANGLES, self.cap)
         target = self.c["target"]
         assert abs(EC.head_top(rig) - target) < 1e-3, f"rig head top {EC.head_top(rig)} != {target}"
         top = self.tops(meshes)["head"]
         assert abs(top - target) < .01, f"head mesh top {top} != {target}"
         assert not [n for n in meshes if not n.endswith("__fixed")], "a mesh with a tint kind"
+        if "extra_check" in self.c:
+            self.c["extra_check"](rig, meshes)
 
     def summarise(self, pid):
         rig, meshes, preset = self.build_meshes(pid)
@@ -333,7 +351,7 @@ class Model:
         c = self.c
         names = self.part_mesh_names()
         default = set(c["presets"][c["default"]][1])
-        head = {"generatedBy": f"tools/gen/characters/{c['script']} --write-data (tables NOTES / BUILDERS there)", "kit": "robelior-enemies", "maxTriangles": MAX_TOTAL_TRIANGLES, "owners": ["enemies"],
+        head = {"generatedBy": f"tools/gen/characters/{c['script']} --write-data (tables NOTES / BUILDERS there)", "kit": "robelior-enemies", "maxTriangles": self.cap, "owners": ["enemies"],
                 "ownerSessions": {"enemies": f"enemy session (tools/gen/characters/{c['script']}, preset file {c['presets_rel']})"},
                 "states": {"blender": ["none", "in-progress", "done"], "uploaded": ["none", "done"], "usable": ["none", "done"]}}
         parts = []
@@ -351,7 +369,7 @@ class Model:
         for pid, (tier, ids) in c["presets"].items():
             picks = {i.split(".")[0]: i for i in sorted(ids, key=lambda i: SLOT_ORDER.index(i.split(".")[0]))}
             assert len(picks) == len(ids), f"{pid}: two parts in one slot"
-            pres.append({"id": pid, "race": c["race"], "role": c["role"], "tier": tier, "maxTriangles": MAX_TOTAL_TRIANGLES, "picks": picks})
+            pres.append({"id": pid, "race": c["race"], "role": c["role"], "tier": tier, "maxTriangles": self.cap, "picks": picks})
         self._dump(c["presets_rel"], {"generatedBy": f"tools/gen/characters/{c['script']} --write-data; presets of {c['parts_rel']}", "kit": "robelior-enemies",
                                       "tiers": c["tier_note"], "presets": pres})
 
@@ -382,8 +400,8 @@ class Model:
             "heightStuds": round(EC.head_top(rig), 3), "headMeshTopStuds": tops["head"], "targetHeadTopStuds": c["target"], "gearTopsStuds": {k: v for k, v in tops.items() if k != "head"},
             "figureHeightStuds": round(float(hi[2]), 3), "hipJointStuds": round(float(rig.pivot["LeftUpperLeg"].z), 3),
             "restExtentStuds": [round(float(q), 3) for q in (hi - lo)[[0, 2, 1]]],
-            "triangleBudget": {"maxPerMesh": MAX_MESH_TRIANGLES, "maxTotal": MAX_TOTAL_TRIANGLES},
-            "maxTrianglesPerMesh": MAX_MESH_TRIANGLES, "maxTriangles": MAX_TOTAL_TRIANGLES, "triangles": sum(tri.values()), "meshCount": len(meshes),
+            "triangleBudget": {"maxPerMesh": MAX_MESH_TRIANGLES, "maxTotal": self.cap},
+            "maxTrianglesPerMesh": MAX_MESH_TRIANGLES, "maxTriangles": self.cap, "triangles": sum(tri.values()), "meshCount": len(meshes),
             "partScales": {p: [round(x, 6) for x in rig.s[p]] for p in D.PARTS},
             "jointPivotsStuds": {p: rob(v) for p, v in rig.pivot.items()}, "partCentresStuds": {p: rob(v) for p, v in rig.centre.items()},
             "r15Parts": list(D.PARTS), "weapons": [], "weaponNote": c["weapon_note"],

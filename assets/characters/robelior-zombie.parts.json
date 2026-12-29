@@ -34,7 +34,7 @@
     "zombie": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-zombie-v1.json."
    },
    "sheet": "enemy-humanoids-20261229",
-   "note": "Blocky R15 body: dark under layer, bare pale green arms and block fists, olive trousers.",
+   "note": "Blocky R15 body: dark under layer, bare pale green arms, block fists and legs, olive hips.",
    "owner": "enemies",
    "meshes": [
     "body__zombie_body__LeftFoot__fixed",
@@ -134,7 +134,7 @@
     "zombie": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-zombie-v1.json."
    },
    "sheet": "enemy-humanoids-20261229",
-   "note": "Angry brows, small mouth, stitched scar on the cheek and on the back of the head.",
+   "note": "Angry brows, smirk, stitched scar on the cheek and on the back of the head.",
    "owner": "enemies",
    "meshes": [
     "face__zombie_scarred__Head__fixed"
@@ -163,7 +163,7 @@
     "zombie": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-zombie-v1.json."
    },
    "sheet": "enemy-humanoids-20261229",
-   "note": "Brown vest with a diagonal strap and cross stitches down the back.",
+   "note": "Brown vest with a strap from the left shoulder to the right hip and cross stitches down the back.",
    "owner": "enemies",
    "meshes": [
     "torso__zombie_rags__UpperTorso__fixed"
@@ -284,7 +284,7 @@
     "zombie": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-zombie-v1.json."
    },
    "sheet": "enemy-humanoids-20261229",
-   "note": "Ragged tunic skirt over the thighs with a red stain.",
+   "note": "Ragged tunic skirt over the thighs with red stains (front left, rear right) and a cross stitch on the back.",
    "owner": "enemies",
    "meshes": [
     "tasset__zombie_torn__LeftUpperLeg__fixed",

@@ -192,7 +192,7 @@
     "goblin": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-goblin-v1.json."
    },
    "sheet": "enemy-humanoids-20261229",
-   "note": "Brown leather jerkin with a V neckline and crossed straps with square gold buckles, front and back.",
+   "note": "Brown leather jerkin with a V neckline, one front strap from the left shoulder over to the right hip and crossed straps on the back, square gold buckles.",
    "owner": "enemies",
    "meshes": [
     "torso__goblin_jerkin__UpperTorso__fixed"

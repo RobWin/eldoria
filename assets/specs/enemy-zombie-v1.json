@@ -1,7 +1,7 @@
 {
   "id": "enemy-zombie-v1",
   "category": "character-body",
-  "description": "Enemy Zombie in the blocky toy style of the owner's enemy overview sheet: pale green block head with stitched scars, torn hide shoulder mantle, brown vest with diagonal strap, belt with square gold buckle, ragged tunic skirt with a red stain, bare stitched arms with block fists, olive trousers, brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs; hands empty.",
+  "description": "Enemy Zombie in the blocky toy style of the owner's enemy overview sheet: pale green block head with stitched scars, torn hide shoulder mantle, brown vest with diagonal strap, belt with square gold buckle, ragged tunic skirt with red stains, bare stitched arms with block fists, bare green legs, brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs; hands empty.",
   "status": "built in Blender, rendered and compared with the owner's sheet; not exported for upload, not uploaded, not in game, no rig or animation",
   "source": "assets/source/enemy-zombie-v1.blend",
   "generator": "tools/gen/characters/enemy_zombie.py (shared body: tools/gen/characters/enemy_toy_common.py; helpers: enemy_common.py)",
@@ -119,7 +119,7 @@
       "id": "zombie_common",
       "role": "shambler",
       "tier": "Common",
-      "triangles": 6300,
+      "triangles": 6294,
       "meshCount": 29,
       "maxTriangles": 10000,
       "parts": [
@@ -138,7 +138,7 @@
       "id": "zombie_uncommon",
       "role": "shambler",
       "tier": "Uncommon",
-      "triangles": 7192,
+      "triangles": 7186,
       "meshCount": 32,
       "maxTriangles": 10000,
       "parts": [
@@ -158,7 +158,7 @@
       "id": "zombie_rare",
       "role": "shambler",
       "tier": "Rare",
-      "triangles": 7192,
+      "triangles": 7186,
       "meshCount": 32,
       "maxTriangles": 10000,
       "parts": [
@@ -178,7 +178,7 @@
       "id": "zombie_legendary",
       "role": "shambler",
       "tier": "Legendary",
-      "triangles": 7192,
+      "triangles": 7186,
       "meshCount": 32,
       "maxTriangles": 10000,
       "parts": [
@@ -221,7 +221,7 @@
   },
   "maxTrianglesPerMesh": 2500,
   "maxTriangles": 10000,
-  "triangles": 7192,
+  "triangles": 7186,
   "meshCount": 32,
   "partScales": {
     "Head": [
@@ -883,11 +883,11 @@
       "slot": "tasset",
       "option": "zombie_torn",
       "kind": "fixed",
-      "triangles": 390,
+      "triangles": 252,
       "sizeStuds": [
         0.8685,
         0.92,
-        1.145
+        1.116
       ],
       "nonManifoldEdges": 0
     },
@@ -897,11 +897,11 @@
       "slot": "tasset",
       "option": "zombie_torn",
       "kind": "fixed",
-      "triangles": 216,
+      "triangles": 332,
       "sizeStuds": [
-        0.8685,
+        0.8878,
         0.92,
-        1.1
+        1.116
       ],
       "nonManifoldEdges": 0
     },
@@ -911,11 +911,11 @@
       "slot": "torso",
       "option": "zombie_rags",
       "kind": "fixed",
-      "triangles": 524,
+      "triangles": 540,
       "sizeStuds": [
         1.7765,
-        1.7053,
-        1.2327
+        1.779,
+        1.1892
       ],
       "nonManifoldEdges": 0
     }

@@ -1,7 +1,7 @@
 {
   "id": "enemy-goblin-v1",
   "category": "character-body",
-  "description": "Enemy Goblin in the blocky toy style of the owner's enemy overview sheet: green block head with long side ears, angry brows and smirk, brown leather jerkin with crossed straps, belt with square gold buckle and pouches, split leather skirt, bracers, green block fists, dark trousers, big brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.0 studs; hands empty.",
+  "description": "Enemy Goblin in the blocky toy style of the owner's enemy overview sheet: green block head with long side ears, angry brows and smirk, brown leather jerkin with a diagonal front strap and crossed straps on the back, belt with square gold buckle and pouches, split leather skirt, bracers, green block fists, dark trousers, big brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.0 studs; hands empty.",
   "status": "built in Blender, rendered and compared with the owner's sheet; not exported for upload, not uploaded, not in game, no rig or animation",
   "source": "assets/source/enemy-goblin-v1.blend",
   "generator": "tools/gen/characters/enemy_goblin.py (shared body: tools/gen/characters/enemy_toy_common.py; helpers: enemy_common.py)",
@@ -111,7 +111,7 @@
       "id": "goblin_common",
       "role": "raider",
       "tier": "Common",
-      "triangles": 7084,
+      "triangles": 7100,
       "meshCount": 28,
       "maxTriangles": 10000,
       "parts": [
@@ -131,7 +131,7 @@
       "id": "goblin_uncommon",
       "role": "raider",
       "tier": "Uncommon",
-      "triangles": 7556,
+      "triangles": 7572,
       "meshCount": 28,
       "maxTriangles": 10000,
       "parts": [
@@ -151,7 +151,7 @@
       "id": "goblin_rare",
       "role": "raider",
       "tier": "Rare",
-      "triangles": 7988,
+      "triangles": 8004,
       "meshCount": 30,
       "maxTriangles": 10000,
       "parts": [
@@ -172,7 +172,7 @@
       "id": "goblin_legendary",
       "role": "raider",
       "tier": "Legendary",
-      "triangles": 7988,
+      "triangles": 8004,
       "meshCount": 30,
       "maxTriangles": 10000,
       "parts": [
@@ -218,7 +218,7 @@
   },
   "maxTrianglesPerMesh": 2500,
   "maxTriangles": 10000,
-  "triangles": 7556,
+  "triangles": 7572,
   "meshCount": 28,
   "partScales": {
     "Head": [
@@ -852,11 +852,11 @@
       "slot": "torso",
       "option": "goblin_jerkin",
       "kind": "fixed",
-      "triangles": 708,
+      "triangles": 724,
       "sizeStuds": [
         1.7765,
-        1.6082,
-        1.3165
+        1.7512,
+        1.3282
       ],
       "nonManifoldEdges": 0
     }

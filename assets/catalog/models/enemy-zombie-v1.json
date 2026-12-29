@@ -1,6 +1,6 @@
 {
   "id": "enemy-zombie-v1",
-  "summary": "Enemy Zombie in the blocky toy style of the owner's enemy overview sheet: pale green block head with stitched scars, torn hide shoulder mantle, brown vest with diagonal strap, belt with square gold buckle, ragged tunic skirt with a red stain, bare stitched arms with block fists, olive trousers, brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs; hands empty.",
+  "summary": "Enemy Zombie in the blocky toy style of the owner's enemy overview sheet: pale green block head with stitched scars, torn hide shoulder mantle, brown vest with diagonal strap, belt with square gold buckle, ragged tunic skirt with red stains, bare stitched arms with block fists, bare green legs, brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs; hands empty.",
   "category": "character-body",
   "realms": [],
   "tags": [
@@ -15,6 +15,6 @@
       "enemy-zombie"
     ]
   },
-  "notes": "Blender only: not exported for upload, not uploaded, not in game, no rig or animation, not imported into Studio. PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-toy.test.mjs. Head part top 5.3 studs; figure top 5.3 studs. Triangles: common 6300, uncommon 7192, rare 7192, legendary 7192 against a cap of 10000. Only the default preset is in the .blend. Hands empty: there is no weapon entry for this enemy in the game. Gaps against the sheet: the red stain and torn hem are flat shapes, the mantle is simpler than painted. Flat vertex colours, no wear texture. Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-29 (not reviewed by the owner).",
+  "notes": "Blender only: not exported for upload, not uploaded, not in game, no rig or animation, not imported into Studio. PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-toy.test.mjs. Head part top 5.3 studs; figure top 5.3 studs. Triangles: common 6294, uncommon 7186, rare 7186, legendary 7186 against a cap of 10000. Only the default preset is in the .blend. Hands empty: there is no weapon entry for this enemy in the game. Gaps against the sheet: the red stains and torn hem are flat shapes, the mantle is simpler than painted; the cross stitch on the back of the skirt sits just beside the centre (on the right flap, so it moves with that leg) instead of on a centre seam, and no centre seams or belt rivets are modelled; the bare legs are one flat green without the darker shading. Flat vertex colours, no wear texture. Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-29 (not reviewed by the owner).",
   "parts": "assets/characters/robelior-zombie.parts.json"
 }

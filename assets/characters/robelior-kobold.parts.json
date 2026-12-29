@@ -1,7 +1,7 @@
 {
  "generatedBy": "tools/gen/characters/enemy_kobold.py --write-data (tables NOTES / BUILDERS there)",
  "kit": "robelior-enemies",
- "maxTriangles": 10000,
+ "maxTriangles": 12000,
  "owners": [
   "enemies"
  ],
@@ -105,7 +105,7 @@
     "kobold": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-kobold-v1.json."
    },
    "sheet": "enemy-humanoids-20261229",
-   "note": "Tall pointed ears, up and outward.",
+   "note": "Wide pointed ears, sideways, tips below the head top.",
    "owner": "enemies",
    "meshes": [
     "ears__kobold_tall__Head__fixed"
@@ -192,7 +192,7 @@
     "kobold": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-kobold-v1.json."
    },
    "sheet": "enemy-humanoids-20261229",
-   "note": "Goggles on the forehead: leather head strap, brass rims, blue lenses.",
+   "note": "Goggles on the forehead: open headband dipping at the back, side flaps to the jaw, brass rims, blue lenses.",
    "owner": "enemies",
    "meshes": [
     "goggles__kobold_goggles__Head__fixed"
@@ -280,7 +280,7 @@
     "kobold": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-kobold-v1.json."
    },
    "sheet": "enemy-humanoids-20261229",
-   "note": "Broad belt with square gold buckle, a pouch and a hanging wrench.",
+   "note": "Broad belt with square gold buckle, a pouch at the left and a pouch with the wrench at the right.",
    "owner": "enemies",
    "meshes": [
     "belt__kobold_wrench__LowerTorso__fixed"

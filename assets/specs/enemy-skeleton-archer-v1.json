@@ -131,7 +131,7 @@
       "id": "skeleton_archer_common",
       "role": "archer",
       "tier": "Common",
-      "triangles": 8703,
+      "triangles": 8799,
       "meshCount": 30,
       "maxTriangles": 10000,
       "parts": [
@@ -152,7 +152,7 @@
       "id": "skeleton_archer_uncommon",
       "role": "archer",
       "tier": "Uncommon",
-      "triangles": 9135,
+      "triangles": 9231,
       "meshCount": 32,
       "maxTriangles": 10000,
       "parts": [
@@ -174,7 +174,7 @@
       "id": "skeleton_archer_rare",
       "role": "archer",
       "tier": "Rare",
-      "triangles": 9135,
+      "triangles": 9231,
       "meshCount": 32,
       "maxTriangles": 10000,
       "parts": [
@@ -196,7 +196,7 @@
       "id": "skeleton_archer_legendary",
       "role": "archer",
       "tier": "Legendary",
-      "triangles": 9135,
+      "triangles": 9231,
       "meshCount": 32,
       "maxTriangles": 10000,
       "parts": [
@@ -233,9 +233,9 @@
   "figureHeightStuds": 5.583,
   "hipJointStuds": 1.775,
   "restExtentStuds": [
-    3.524,
+    3.584,
     5.583,
-    1.822
+    1.847
   ],
   "triangleBudget": {
     "maxPerMesh": 2500,
@@ -243,7 +243,7 @@
   },
   "maxTrianglesPerMesh": 2500,
   "maxTriangles": 10000,
-  "triangles": 9135,
+  "triangles": 9231,
   "meshCount": 32,
   "partScales": {
     "Head": [
@@ -501,9 +501,9 @@
       "kind": "fixed",
       "triangles": 1280,
       "sizeStuds": [
-        1.963,
-        2.5415,
-        0.5133
+        2.2599,
+        2.4596,
+        0.5368
       ],
       "nonManifoldEdges": 0
     },
@@ -933,10 +933,10 @@
       "slot": "torso",
       "option": "archer_jacket",
       "kind": "fixed",
-      "triangles": 500,
+      "triangles": 596,
       "sizeStuds": [
         1.7765,
-        1.7053,
+        1.8484,
         1.2853
       ],
       "nonManifoldEdges": 0

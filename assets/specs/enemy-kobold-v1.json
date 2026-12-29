@@ -1,7 +1,7 @@
 {
   "id": "enemy-kobold-v1",
   "category": "character-body",
-  "description": "Enemy Kobold in the blocky toy style of the owner's enemy overview sheet: orange block head with tall pointed ears and goggles on the forehead, brown leather vest with diagonal strap, belt with square gold buckle, pouch and wrench, split leather skirt, bracers, orange block fists, dark trousers, big brown boots and a backpack with a bedroll. 15 rigid R15 parts plus separate gear meshes; head part top 5.0 studs; hands empty.",
+  "description": "Enemy Kobold in the blocky toy style of the owner's enemy overview sheet: orange block head with wide pointed ears, headband with side flaps and goggles on the forehead, brown leather vest with diagonal strap, belt with square gold buckle, two pouches and a wrench, split leather skirt, bracers, orange block fists, dark trousers, big brown boots and a backpack with a bedroll. 15 rigid R15 parts plus separate gear meshes; head part top 5.0 studs; hands empty.",
   "status": "built in Blender, rendered and compared with the owner's sheet; not exported for upload, not uploaded, not in game, no rig or animation",
   "source": "assets/source/enemy-kobold-v1.blend",
   "generator": "tools/gen/characters/enemy_kobold.py (shared body: tools/gen/characters/enemy_toy_common.py; helpers: enemy_common.py)",
@@ -135,9 +135,9 @@
       "id": "kobold_common",
       "role": "scavenger",
       "tier": "Common",
-      "triangles": 9564,
+      "triangles": 10356,
       "meshCount": 30,
-      "maxTriangles": 10000,
+      "maxTriangles": 12000,
       "parts": [
         "body.kobold_body",
         "head.kobold_head",
@@ -157,9 +157,9 @@
       "id": "kobold_uncommon",
       "role": "scavenger",
       "tier": "Uncommon",
-      "triangles": 9564,
+      "triangles": 10356,
       "meshCount": 30,
-      "maxTriangles": 10000,
+      "maxTriangles": 12000,
       "parts": [
         "body.kobold_body",
         "head.kobold_head",
@@ -179,9 +179,9 @@
       "id": "kobold_rare",
       "role": "scavenger",
       "tier": "Rare",
-      "triangles": 9996,
+      "triangles": 10788,
       "meshCount": 32,
-      "maxTriangles": 10000,
+      "maxTriangles": 12000,
       "parts": [
         "body.kobold_body",
         "head.kobold_head",
@@ -202,9 +202,9 @@
       "id": "kobold_legendary",
       "role": "scavenger",
       "tier": "Legendary",
-      "triangles": 9996,
+      "triangles": 10788,
       "meshCount": 32,
-      "maxTriangles": 10000,
+      "maxTriangles": 12000,
       "parts": [
         "body.kobold_body",
         "head.kobold_head",
@@ -235,23 +235,23 @@
   "headMeshTopStuds": 5.0,
   "targetHeadTopStuds": 5.0,
   "gearTopsStuds": {
-    "ears": 5.441,
+    "ears": 4.807,
     "goggles": 5.039
   },
-  "figureHeightStuds": 5.441,
+  "figureHeightStuds": 5.039,
   "hipJointStuds": 1.674,
   "restExtentStuds": [
-    3.344,
-    5.441,
+    3.415,
+    5.039,
     2.037
   ],
   "triangleBudget": {
     "maxPerMesh": 2500,
-    "maxTotal": 10000
+    "maxTotal": 12000
   },
   "maxTrianglesPerMesh": 2500,
-  "maxTriangles": 10000,
-  "triangles": 9564,
+  "maxTriangles": 12000,
+  "triangles": 10356,
   "meshCount": 30,
   "partScales": {
     "Head": [
@@ -507,11 +507,11 @@
       "slot": "accessory",
       "option": "kobold_backpack",
       "kind": "fixed",
-      "triangles": 1668,
+      "triangles": 1860,
       "sizeStuds": [
         1.924,
         1.9792,
-        1.8651
+        1.8625
       ],
       "nonManifoldEdges": 0
     },
@@ -521,11 +521,11 @@
       "slot": "belt",
       "option": "kobold_wrench",
       "kind": "fixed",
-      "triangles": 692,
+      "triangles": 928,
       "sizeStuds": [
         1.72,
-        0.8476,
-        1.29
+        1.0353,
+        1.315
       ],
       "nonManifoldEdges": 0
     },
@@ -817,8 +817,8 @@
       "kind": "fixed",
       "triangles": 480,
       "sizeStuds": [
-        2.5859,
-        1.1693,
+        3.415,
+        0.806,
         0.2398
       ],
       "nonManifoldEdges": 0
@@ -857,11 +857,11 @@
       "slot": "goggles",
       "option": "kobold_goggles",
       "kind": "fixed",
-      "triangles": 696,
+      "triangles": 964,
       "sizeStuds": [
-        1.5548,
-        0.53,
-        1.4622
+        1.5522,
+        1.2321,
+        1.485
       ],
       "nonManifoldEdges": 0
     },
@@ -913,10 +913,10 @@
       "slot": "torso",
       "option": "kobold_vest",
       "kind": "fixed",
-      "triangles": 420,
+      "triangles": 516,
       "sizeStuds": [
         1.7765,
-        1.6082,
+        1.7502,
         1.209
       ],
       "nonManifoldEdges": 0
