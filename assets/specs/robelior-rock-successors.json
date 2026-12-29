@@ -282,13 +282,13 @@
       "origin": "ground",
       "grid": "nominal 32x16x16 studs (16 stud grid, joins the other modules of the set); measured 32.0, 16.0, 16.0 studs",
       "maxTriangles": 3000,
-      "triangles": 2764,
+      "triangles": 2630,
       "materials": 1,
       "meshes": {
-        "Rock": 2764
+        "Rock": 2630
       },
       "collisionProxies": 1,
-      "lod1Triangles": 1382,
+      "lod1Triangles": 1314,
       "dimensions": [
         8.96,
         4.48,
@@ -305,8 +305,7 @@
       "replaces": [
         "env-toydwarf-cliff-wall-a",
         "env-toydwarf-cliff-wall-b",
-        "env-toydwarf-rockwall-a",
-        "env-toydwarf-rockwall-b"
+        "env-toydwarf-rockwall-a"
       ],
       "collision": {
         "export": "assets/export/robelior-rock-successors/ENV-773-successor_cliff16_wall-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
@@ -352,10 +351,12 @@
           ]
         },
         "capLumpsPerCell": [
-          3.0,
-          5.0
+          3.5,
+          3.5
         ],
-        "largestFlatTopShare": 0.108
+        "largestFlatTopShare": 0.06,
+        "capMaterial": "grass",
+        "ownRockToJointStuds": 0.12
       }
     },
     {
@@ -370,13 +371,13 @@
       "origin": "ground",
       "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
       "maxTriangles": 3000,
-      "triangles": 2216,
+      "triangles": 2010,
       "materials": 1,
       "meshes": {
-        "Rock": 2216
+        "Rock": 2010
       },
       "collisionProxies": 1,
-      "lod1Triangles": 1108,
+      "lod1Triangles": 1004,
       "dimensions": [
         4.48,
         4.48,
@@ -436,9 +437,11 @@
           ]
         },
         "capLumpsPerCell": [
-          5.0
+          3.5
         ],
-        "largestFlatTopShare": 0.082
+        "largestFlatTopShare": 0.112,
+        "capMaterial": "grass",
+        "ownRockToJointStuds": 0.12
       }
     },
     {
@@ -453,13 +456,13 @@
       "origin": "ground",
       "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
       "maxTriangles": 3000,
-      "triangles": 2190,
+      "triangles": 2000,
       "materials": 1,
       "meshes": {
-        "Rock": 2190
+        "Rock": 2000
       },
       "collisionProxies": 1,
-      "lod1Triangles": 1094,
+      "lod1Triangles": 1000,
       "dimensions": [
         4.48,
         4.48,
@@ -519,9 +522,11 @@
           ]
         },
         "capLumpsPerCell": [
-          4.0
+          3.5
         ],
-        "largestFlatTopShare": 0.128
+        "largestFlatTopShare": 0.071,
+        "capMaterial": "grass",
+        "ownRockToJointStuds": 0.12
       }
     },
     {
@@ -536,13 +541,13 @@
       "origin": "ground",
       "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
       "maxTriangles": 3000,
-      "triangles": 2370,
+      "triangles": 1726,
       "materials": 1,
       "meshes": {
-        "Rock": 2370
+        "Rock": 1726
       },
       "collisionProxies": 2,
-      "lod1Triangles": 1184,
+      "lod1Triangles": 862,
       "dimensions": [
         4.48,
         4.48,
@@ -617,9 +622,11 @@
           ]
         },
         "capLumpsPerCell": [
-          5.0
+          3.0
         ],
-        "largestFlatTopShare": 0.129
+        "largestFlatTopShare": 0.11,
+        "capMaterial": "grass",
+        "ownRockToJointStuds": 0.12
       }
     },
     {
@@ -634,13 +641,13 @@
       "origin": "ground",
       "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
       "maxTriangles": 3000,
-      "triangles": 2284,
+      "triangles": 2040,
       "materials": 1,
       "meshes": {
-        "Rock": 2284
+        "Rock": 2040
       },
       "collisionProxies": 1,
-      "lod1Triangles": 1142,
+      "lod1Triangles": 1020,
       "dimensions": [
         4.48,
         4.48,
@@ -701,9 +708,829 @@
           ]
         },
         "capLumpsPerCell": [
-          5.0
+          3.0
         ],
-        "largestFlatTopShare": 0.099
+        "largestFlatTopShare": 0.126,
+        "capMaterial": "grass",
+        "ownRockToJointStuds": 0.12
+      }
+    },
+    {
+      "id": "ENV-778",
+      "kind": "ENV",
+      "name": "Robelior low cliff wall B",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x16x16 studs (16 stud grid, joins the other modules of the set); measured 32.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 2728,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2728
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 1364,
+      "dimensions": [
+        8.96,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        32.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.179,
+      "notes": "Second low cliff wall, 16 studs high, two high buttresses beside a low step, grass top; takes turns with the first wall in long runs",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-wall-a",
+        "env-toydwarf-cliff-wall-b",
+        "env-toydwarf-rockwall-a"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-778-successor_cliff16_wall_b-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff",
+            "fidelity": "Box",
+            "minStuds": [
+              -16.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              16.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          32,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "x+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -16.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            16.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.5,
+          3.5
+        ],
+        "largestFlatTopShare": 0.09,
+        "capMaterial": "grass",
+        "ownRockToJointStuds": 0.12
+      }
+    },
+    {
+      "id": "ENV-779",
+      "kind": "ENV",
+      "name": "Robelior low cliff wall short",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1496,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1496
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 748,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Short low cliff wall, 16 studs wide and high, three rock ledges and a grass top; fills 16 stud gaps in a run, joins on both sides",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-wall-c",
+        "env-toydwarf-rockwall-b"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-779-successor_cliff16_wall_short-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff",
+            "fidelity": "Box",
+            "minStuds": [
+              -8.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "x+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.0
+        ],
+        "largestFlatTopShare": 0.11,
+        "capMaterial": "grass",
+        "ownRockToJointStuds": 0.12
+      }
+    },
+    {
+      "id": "ENV-780",
+      "kind": "ENV",
+      "name": "Robelior low cliff wall snow",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x16x16 studs (16 stud grid, joins the other modules of the set); measured 32.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 2630,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2630
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 1314,
+      "dimensions": [
+        8.96,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        32.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.179,
+      "notes": "Low cliff wall, 16 studs high, upright grey rocks with snow ledges and a walkable snow top; joins on both sides",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-wall-a",
+        "env-toydwarf-cliff-wall-b",
+        "env-toydwarf-rockwall-a",
+        "env-toydwarf-cliff-cap-snow"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-780-successor_cliff16_wall_snow-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff",
+            "fidelity": "Box",
+            "minStuds": [
+              -16.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              16.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          32,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "x+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -16.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            16.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.5,
+          3.5
+        ],
+        "largestFlatTopShare": 0.06,
+        "capMaterial": "snow",
+        "ownRockToJointStuds": 0.12,
+        "snowTriangles": 1100,
+        "grassSibling": "ENV-773"
+      }
+    },
+    {
+      "id": "ENV-781",
+      "kind": "ENV",
+      "name": "Robelior low cliff end left snow",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 2010,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2010
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 1004,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Left end of the low cliff, the rocks step down at the free side; joins on its right side",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-end-l",
+        "env-toydwarf-cliff-cap-snow"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-781-successor_cliff16_end_l_snow-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff-end",
+            "fidelity": "Box",
+            "minStuds": [
+              -7.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.5
+        ],
+        "largestFlatTopShare": 0.112,
+        "capMaterial": "snow",
+        "ownRockToJointStuds": 0.12,
+        "snowTriangles": 652,
+        "grassSibling": "ENV-774"
+      }
+    },
+    {
+      "id": "ENV-782",
+      "kind": "ENV",
+      "name": "Robelior low cliff end right snow",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 2000,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2000
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 1000,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Right end of the low cliff, the rocks step down at the free side; joins on its left side",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-end-r",
+        "env-toydwarf-cliff-cap-snow"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-782-successor_cliff16_end_r_snow-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff-end",
+            "fidelity": "Box",
+            "minStuds": [
+              -8.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              7.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.5
+        ],
+        "largestFlatTopShare": 0.071,
+        "capMaterial": "snow",
+        "ownRockToJointStuds": 0.12,
+        "snowTriangles": 640,
+        "grassSibling": "ENV-775"
+      }
+    },
+    {
+      "id": "ENV-783",
+      "kind": "ENV",
+      "name": "Robelior low cliff corner inner snow",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1726,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1726
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 862,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Inner corner of the low cliff; joins a wall on its left (x-) and a wall turned by -90 degrees in front of it (y-)",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-corner-in",
+        "env-toydwarf-cliff-cap-snow"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-783-successor_cliff16_corner_in_snow-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff-rear",
+            "fidelity": "Box",
+            "minStuds": [
+              -8.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              8.0,
+              16.0
+            ]
+          },
+          {
+            "name": "cliff-side",
+            "fidelity": "Box",
+            "minStuds": [
+              -6.6,
+              -8.0,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              -6.6,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "y-"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.0
+        ],
+        "largestFlatTopShare": 0.11,
+        "capMaterial": "snow",
+        "ownRockToJointStuds": 0.12,
+        "snowTriangles": 504,
+        "grassSibling": "ENV-776"
+      }
+    },
+    {
+      "id": "ENV-784",
+      "kind": "ENV",
+      "name": "Robelior low cliff corner outer snow",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 2040,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2040
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 1020,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Outer corner of the low cliff; joins a wall on its left (x-) and a wall turned by 90 degrees behind it (y+)",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-corner-out",
+        "env-toydwarf-cliff-cap-snow"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-784-successor_cliff16_corner_out_snow-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff-corner",
+            "fidelity": "Box",
+            "minStuds": [
+              -8.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              6.6,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "y+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.0
+        ],
+        "largestFlatTopShare": 0.126,
+        "capMaterial": "snow",
+        "ownRockToJointStuds": 0.12,
+        "snowTriangles": 546,
+        "grassSibling": "ENV-777"
+      }
+    },
+    {
+      "id": "ENV-785",
+      "kind": "ENV",
+      "name": "Robelior low cliff wall B snow",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x16x16 studs (16 stud grid, joins the other modules of the set); measured 32.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 2728,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2728
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 1364,
+      "dimensions": [
+        8.96,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        32.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.179,
+      "notes": "Second low cliff wall, 16 studs high, two high buttresses beside a low step, snow top; takes turns with the first wall in long runs",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-wall-a",
+        "env-toydwarf-cliff-wall-b",
+        "env-toydwarf-rockwall-a",
+        "env-toydwarf-cliff-cap-snow"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-785-successor_cliff16_wall_b_snow-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff",
+            "fidelity": "Box",
+            "minStuds": [
+              -16.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              16.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          32,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "x+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -16.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            16.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.5,
+          3.5
+        ],
+        "largestFlatTopShare": 0.09,
+        "capMaterial": "snow",
+        "ownRockToJointStuds": 0.12,
+        "snowTriangles": 1114,
+        "grassSibling": "ENV-778"
+      }
+    },
+    {
+      "id": "ENV-786",
+      "kind": "ENV",
+      "name": "Robelior low cliff wall short snow",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1496,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1496
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 748,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Short low cliff wall, 16 studs wide and high, three rock ledges and a snow top; fills 16 stud gaps in a run, joins on both sides",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-wall-c",
+        "env-toydwarf-rockwall-b",
+        "env-toydwarf-cliff-cap-snow"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-786-successor_cliff16_wall_short_snow-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff",
+            "fidelity": "Box",
+            "minStuds": [
+              -8.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "x+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.0
+        ],
+        "largestFlatTopShare": 0.11,
+        "capMaterial": "snow",
+        "ownRockToJointStuds": 0.12,
+        "snowTriangles": 512,
+        "grassSibling": "ENV-779"
       }
     }
   ]

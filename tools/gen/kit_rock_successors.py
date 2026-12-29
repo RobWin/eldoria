@@ -1,4 +1,4 @@
-"""Successors of the old rock modules in the style of the modular rock kit, pilot ENV-770..ENV-777 (Blender headless).
+"""Successors of the old rock modules in the style of the modular rock kit, ENV-770..ENV-786 (Blender headless).
 
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
     --python tools/gen/kit_rock_successors.py -- [--dry] [--no-write] [--previews] [--sheets DIR] [--only KEY,KEY]
@@ -7,14 +7,16 @@
 of each module (Git-ignored); --sheets DIR writes the comparison sheet and the assembled cliff row to DIR.
 
 Own build and write step: assets/source/eldoria-robelior-rock-successors.blend, assets/specs/robelior-rock-successors.json, the
-sidecars ENV-77x.json and, Git-ignored, the visual and collision GLBs. robelior_rock.py and robelior_ridge_kit.py are imported
+sidecars ENV-7xx.json and, Git-ignored, the visual and collision GLBs. robelior_rock.py and robelior_ridge_kit.py are imported
 only (crag, cap, palettes, make_objects, checks, exporters); their run/write_outputs are never called.
 
 Frame: studs (make_objects applies 0.28), front -Y, pivot = middle of the cell on the underside.
-Cliff set (ENV-773..777): cell depth 16, height 16, back flat at y = +8, same cells, joining faces and collision boxes as the
-  env-toydwarf-cliff modules, but not the same rock surface: replace whole runs. The grass top is made of single faceted lumps.
-  On every joining face the same group (seam_group, one fixed seed: two lumps, one filling rock, one foot stone) stands half in
-  each module; it is cut on the joint plane, so the two halves are one piece again. The other rocks only lean against the plane.
+Cliff set (ENV-773..779, with snow ENV-780..786): cell depth 16, height 16, back flat at y = +8, same cells, joining faces and
+  collision boxes as the env-toydwarf-cliff modules, but not the same rock surface: replace whole runs.
+  On every joining face the same group (seam_group, one fixed seed: one broad lump, one foot stone, two rock wedges that close the
+  gap behind the front rocks) stands half in each module. Nothing else touches the joint plane: the rocks of a module are moved
+  back from it (JOINT_GAP), so there are no cut faces of its own that could lie open or flicker against the neighbour.
+  Snow modules are the grass sibling (same seeds, same mesh) with the green triangles recoloured to the snow of the kit.
   Colours are lit from above only (robelior_ridge_kit._lum), because corners and walls are turned by 90 degrees.
 """
 from __future__ import annotations
@@ -29,6 +31,7 @@ from pathlib import Path
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C  # noqa: E402
@@ -43,6 +46,7 @@ H, HALF = 16.0, 8.0                      # cell height, half cell depth
 FRONT = -6.6                             # front face of the collision box
 UP = 1.8
 BED = H - 0.66                           # flat green filling under the lumps, only seen in the creases between them
+JOINT_GAP = 0.12                         # own rocks of a module keep this distance from a joint plane
 TOP_SINK = 0.7                           # the visible top may lie this far below the walkable collision top
 
 # The only place where colours are chosen; everything is taken from the kit, so a new kit basalt arrives here by itself.
@@ -61,16 +65,16 @@ class Scratch:
 
 
 def lump(P, rng, x, y, w, d, rot=0.0, peak=H - 0.05, th=2.9, front=False):
-    """One chunky grass lump: chunk_points() of the kit with cut corners and a wide chamfer, so that it reads as a single piece;
+    """One broad grass lump: chunk_points() of the kit with cut corners and a wide chamfer, so that it reads as a single piece;
     front = the lower edge hangs down unevenly as a lip."""
     turn = math.radians(rot)
     c, sn = math.cos(turn), math.sin(turn)
     for _ in range(12):
-        pts = RR.chunk_points(rng, (w, d, th), jag=0.045, cuts=4, bulge=0.05)
+        pts = RR.chunk_points(rng, (w, d, th), jag=0.03, cuts=2, bulge=0.04)
         tx, ty = rng.uniform(-0.035, 0.035), rng.uniform(-0.035, 0.035)         # each lump leans its own way
         for p in pts:
             if p.z > th * 0.6:
-                p.z += tx * p.x + ty * p.y
+                p.z += tx * p.x + ty * p.y - 0.3 * ((2 * p.x / w) ** 2 + (2 * p.y / d) ** 2)        # low dome: a few broad facets instead of one plate
             elif p.z < th * 0.3:
                 p.z += rng.uniform(-0.1, 0.4) - (rng.uniform(0.0, 0.9) if front and p.y < 0 else 0.0)
                 p.x, p.y = p.x * 0.94, p.y * 0.94
@@ -82,9 +86,14 @@ def lump(P, rng, x, y, w, d, rot=0.0, peak=H - 0.05, th=2.9, front=False):
             v.co.z += dz
         k = len(P.chunks)
         P.add_bm(bm, RK._grass(rng))
-        if len(P.chunks) > k:
+        if len(P.chunks) == k:
+            P.skipped -= 1
+            continue
+        t0, _t1, v0, _v1 = P.chunks[-1]
+        if len({frozenset(t) for t in P.T[t0:]}) == len(P.T) - t0:
             return
-        P.skipped -= 1
+        P.chunks.pop()                                                          # two triangles on the same corners: the chamfer folded, try again
+        del P.T[t0:], P.col[t0:], P.V[v0:]
     raise RuntimeError(f"no closed lump at {x, y}")
 
 
@@ -94,7 +103,7 @@ def bed(P, rng, lo, hi, top):
 
 def graft(dst, src, frame=None, cell=None):
     """Copy the closed shells of src into dst, turned by frame and cut at the planes of cell (lo, hi). Triangle colours are
-    kept, a cut face gets the mean colour of its shell."""
+    kept; a cut face gets the mean colour of its shell in facet shades."""
     frame = frame or Matrix.Identity(4)
     planes = []
     if cell:
@@ -102,7 +111,7 @@ def graft(dst, src, frame=None, cell=None):
             e = Vector([float(i == ax) for i in range(3)])
             planes += [(cell[0], -e), (cell[1], e)]
     for t0, t1, v0, v1 in src.chunks:
-        cut = tuple(0.85 * sum(c[i] for c in src.col[t0:t1]) / (t1 - t0) for i in range(3))
+        cut = tuple(sum(c[i] for c in src.col[t0:t1]) / (t1 - t0) for i in range(3))
         bm = bmesh.new()
         lay = bm.faces.layers.int.new("tri")
         vs = [bm.verts.new(frame @ v) for v in src.V[v0:v1]]
@@ -141,7 +150,8 @@ def graft(dst, src, frame=None, cell=None):
         dst.V += [v.co.copy() for v in bm.verts]
         for f in bm.faces:
             dst.T.append(tuple(base + v.index for v in f.verts))
-            dst.col.append(src.col[f[lay] - 1] if f[lay] else cut)
+            shade = 0.86 + 0.2 * (zlib.crc32(repr([round(v, 1) for v in f.calc_center_median()]).encode()) % 97) / 96
+            dst.col.append(src.col[f[lay] - 1] if f[lay] else tuple(min(1.0, v * shade) for v in cut))
         dst.chunks.append((first, len(dst.T), base, len(dst.V)))
         bm.free()
 
@@ -151,31 +161,59 @@ def frame(x, y, deg):
     return Matrix.Translation((x, y, 0.0)) @ Matrix.Rotation(math.radians(deg), 4, "Z")
 
 
-def rocks(sc, items, bevel=0.4):
+def rocks(m, deg, items, planes):
     """items: (s, t, rs, rt, h, grass on top). Lower rocks stand before higher ones, so ledges appear.
-    Built UP times larger and shrunk: the grass slab of crag() has a fixed thickness made for rocks of ridge size."""
-    big = Scratch(sc.id, sc.rng, sc.stone)
+    Built UP times larger and shrunk: the grass slab of crag() has a fixed thickness made for rocks of ridge size.
+    planes: (point, outward normal) of the joints and of the back; a rock that would touch one is moved back whole, never cut."""
+    out = RR.Part()
     for s, t, rs, rt, h, cov in items:
-        RK.crag(big, RK._line, s * UP, t * UP, rs * UP, rt * UP, h * UP, top=0.82, lean=0.4 * UP, bevel=bevel * UP if h > 3 else 0.0,
-                cover="grass" if cov else None, tilt=0.1)
-    graft(sc.P, big.P, Matrix.Diagonal((1 / UP, 1 / UP, 1 / UP, 1.0)))
+        big = Scratch(m.id, m.rng, PAL["grey"])
+        RK.crag(big, RK._line, s * UP, t * UP, rs * UP, rt * UP, h * UP, top=0.82, lean=0.4 * UP, bevel=0.4 * UP if h > 3 and deg != 180 else 0.0,      # the back stands against the mountain: no chamfers there
+               
+                cover="grass" if cov else None, tilt=0.03 if cov else 0.1)       # level ledges: a steep one leaves only a spike in front of a higher rock
+        one = RR.Part()
+        graft(one, big.P, frame(0, 0, deg) @ Matrix.Diagonal((1 / UP, 1 / UP, 1 / UP, 1.0)))
+        for co, no in planes:
+            over = max(no.dot(v - co) for v in one.V) + JOINT_GAP
+            if over > 0:
+                one.V = [v - no * over for v in one.V]
+        graft(out, one)
+    return out
+
+
+def wedge(P, rng, side, t, under):
+    """One half of the closing rock behind the front rocks: broad inside the module, only a narrow ridge reaches the joint plane."""
+    pts = [Vector((0, t + d, z)) for d in (-0.22, 0.22) for z in (0.0, under(t + d))]
+    for z, w in ((0.0, 1.5), (5.0, 1.7), (10.0, 1.6), (13.8, 1.3)):
+        for x, k in ((1.5, 0.75), (2.9, 1.0)):
+            pts += [Vector((side * (x + rng.uniform(-0.15, 0.15)), t + sg * w * k * rng.uniform(0.85, 1.1), z)) for sg in (-1, 1)]
+    P.add_bm(RR.hull_bm(pts), RK._colour(rng, PAL["grey"], None))
 
 
 def seam_group():
     """What stands on every joint of the set, centred on s = 0. Always the same, whatever the module."""
-    sc = Scratch("seam", random.Random(zlib.crc32(f"{KIT}:seam".encode())), PAL["grey"])
+    rng = random.Random(zlib.crc32(f"{KIT}:seam".encode()))
+    sc = Scratch("seam", rng, PAL["grey"])
     P = sc.P
-    RK.crag(sc, RK._line, 0.0, 0.2, 2.6, 0.9, 13.2, top=0.9, bevel=0.0, tilt=0.05)      # closes the view between the rocks of both modules
     RK.crag(sc, RK._line, -0.3, -7.1, 1.4, 1.3, 1.9, top=0.6, bevel=0.2, tilt=0.35)
-    v0 = P.chunks[-1][2]
-    tip = min(P.V[v0:], key=lambda v: v.y).copy()           # its foremost point lies on the joint and is the front of every cell
-    P.V[v0:] = [v + Vector((-tip.x, -HALF - tip.y, 0)) for v in P.V[v0:]]
-    bed(P, sc.rng, (-4.2, -6.0), (4.2, 9.0), BED)
-    lump(P, sc.rng, 0.2, -3.5, 8.8, 8.6, 4, H - 0.1, 3.1, front=True)
-    lump(P, sc.rng, -0.2, 4.0, 9.4, 8.6, -4, H)
-    v0 = P.chunks[-1][2]                                    # its peak lies on the joint: the top of every cell is exactly H
-    top = max(P.V[v0:], key=lambda v: v.z).copy()
-    P.V[v0:] = [v - Vector((top.x, 0, 0)) for v in P.V[v0:]]
+    tip = min(P.V, key=lambda v: v.y).copy()                # its foremost point lies on the joint and is the front of every cell
+    P.V = [v + Vector((-tip.x, -HALF - tip.y, 0)) for v in P.V]
+    k, v0 = P.chunks[-1][1], P.chunks[-1][3]
+    lump(P, rng, 0.0, 0.5, 8.2, 17.4, 9, H, 3.1, front=True)
+    top = max(P.V[v0:], key=lambda v: v.z).copy()           # its peak lies on the joint: the top of every cell is exactly H
+    front = min(v.y for v in P.V[v0:])
+    P.V[v0:] = [v - Vector((top.x, front + HALF - 0.1, 0)) for v in P.V[v0:]]
+    RR.req(max(v.y for v in P.V[v0:]) > HALF, "seam group: the lump does not reach the back")
+    bv = BVHTree.FromPolygons(P.V, P.T[k:])
+
+    def under(t):                                           # the ridge ends at the lump, no overlap on the plane
+        return bv.ray_cast(Vector((0.0, t, 5.0)), Vector((0, 0, 1)))[0].z
+    for t in (-3.0, 3.6):
+        state = rng.getstate()
+        for side in (-1, 1):
+            rng.setstate(state)
+            wedge(P, rng, side, t, under)
+    RR.req(not getattr(P, "skipped", 0) and len(P.chunks) == 6, "seam group: a piece is missing")
     return P
 
 
@@ -214,26 +252,82 @@ def cliff(m, seams, core, groups, lumps, boxes):
     pts = [Vector((x, y, z)) for x in (core[0][0], core[1][0]) for y in (core[0][1], core[1][1]) for z in (0.0, 13.8)]
     fill.add_bm(RR.hull_bm(pts), RK._colour(m.rng, PAL["grey"], None))
     graft(P, fill, None, cell)
+    planes = [(SEAM[sd](w).translation, (SEAM[sd](w).translation * Vector((1, 1, 0))).normalized()) for sd in seams]
+    if "y+" not in seams:
+        planes.append((Vector((0, HALF, 0)), Vector((0, 1, 0))))                    # the back: no ledge is cut into a sliver
     for deg, items in groups:
-        sc = Scratch(m.id, m.rng, PAL["grey"])
-        rocks(sc, items, 0.0 if deg == 180 else 0.4)                     # the back stands against the mountain: no chamfers there
-        graft(P, sc.P, frame(0, 0, deg), cell)
+        graft(P, rocks(m, deg, items, planes), None, cell)
     top = RR.Part()
     edge = {sd: 0.4 if sd in seams else 2.0 if sd == "y-" else 0.8 if "y-" in seams else 1.6 for sd in ("x-", "x+", "y-")}
     bed(top, m.rng, (-w + edge["x-"], -HALF + edge["y-"]), (w - edge["x+"], HALF - 0.4), BED - 0.03)
     for i, (x, y, lw, ld, rot, front) in enumerate(lumps):
-        rng = random.Random(zlib.crc32(f"{KIT}:{m.key}:lump:{int((x + w) // 16)}:{i}".encode()))      # own seed per cell and lump
+        rng = random.Random(zlib.crc32(f"{KIT}:{m.base}:lump:{int((x + w) // 16)}:{i}".encode()))      # own seed per cell and lump
         lump(top, rng, x, y, lw, ld, rot, H - rng.uniform(0.03, 0.22), rng.uniform(2.6, 3.2), front)
     graft(P, top, None, cell)
+    m.own_shells = len(P.chunks)
     for i, sd in enumerate(seams):
         grp = seam_group()
         if i and len(seams) == 2 and "x+" not in seams:             # corners: the lumps of both joints cross, so the second one dips away from its joint
             grp.V = [Vector((v.x, v.y, v.z - 0.05 * min(1.0, abs(v.x)))) if v.z > 13.0 else v for v in grp.V]
-        graft(P, grp, SEAM[sd](w), cell)
+        # in a corner the end of the lump would lie on the other joint plane: it stops short of it, inside the other lump
+        lo, hi = cell[0].copy(), cell[1].copy()
+        for other in seams:
+            if other != sd and "x+" not in seams:
+                ax = "xy".index(other[0])
+                (lo if other[1] == "-" else hi)[ax] += 0.03 * (1 if other[1] == "-" else -1)
+        foot, rest = RR.Part(), RR.Part()
+        for k, (t0, t1, v0, v1) in enumerate(grp.chunks):
+            q = rest if k else foot
+            b, f = len(q.V), len(q.T)
+            q.V += grp.V[v0:v1]
+            q.T += [tuple(i - v0 + b for i in t) for t in grp.T[t0:t1]]
+            q.col += grp.col[t0:t1]
+            q.chunks.append((f, len(q.T), b, len(q.V)))
+        graft(P, foot, SEAM[sd](w), cell)
+        graft(P, rest, SEAM[sd](w), (lo, hi))
     fit(m, seams)
+    count_lumps(m)
+    if m.snow:
+        to_snow(m)
     for nm, lo, hi in boxes:
         m.box(nm, lo, hi)
     RR.req(not getattr(P, "skipped", 0), f"{m.id}: chunk skipped")
+
+
+def green(c):
+    return c[1] > 1.2 * max(c[0], c[2])
+
+
+def count_lumps(m):
+    """Lumps counted on the finished mesh: green shells that rise above the filling; one that is cut on a joint counts half.
+    Runs before to_snow(), so grass and snow siblings are measured by the same rule."""
+    w, cells = m.nominal[0] / 2, [0.0] * (m.nominal[0] // 16)
+    for part in m.parts.values():
+        for t0, t1, v0, v1 in part.chunks:
+            vs = part.V[v0:v1]
+            if max(v.z for v in vs) < BED + 0.2 or not all(green(c) for c in part.col[t0:t1]):
+                continue
+            joint = any(abs(q.x) < 2e-3 for sd in m.seams for q in (SEAM[sd](w).inverted() @ v for v in vs))
+            mid = (min(v.x for v in vs) + max(v.x for v in vs)) / 2
+            cells[min(len(cells) - 1, int((mid + w) // 16))] += 0.5 if joint else 1.0
+    m.lumps = cells
+
+
+def to_snow(m):
+    """Every green triangle gets the snow of the kit. The shade depends only on the old colour and the slope, so the two halves of a
+    lump on a joint keep the same facets in both modules."""
+    n_snow = 0
+    for part in m.parts.values():
+        for i, (tri, c) in enumerate(zip(part.T, part.col)):
+            if not green(c):
+                continue
+            a, b, d = (part.V[k] for k in tri)
+            nz = (b - a).cross(d - a).normalized().z
+            noise = (zlib.crc32(repr([round(v, 3) for v in c]).encode()) % 1009) / 1008 - 0.5
+            part.col[i] = RR.ramp(RR.SNOW, 0.42 + 0.36 * nz + 0.34 * noise)
+            n_snow += 1
+    RR.req(n_snow and not any(green(c) for part in m.parts.values() for c in part.col), f"{m.id}: green left on a snow module")
+    m.snow_tris = n_snow
 
 
 FULL = 15.2
@@ -242,38 +336,59 @@ FULL = 15.2
 def m_cliff_wall(m):
     cliff(m, ("x-", "x+"), ((-15, -4.0), (15, 4.6)), [
         (0, [(-12.5, -2.6, 3.7, 3.5, FULL, 0), (-6.2, -2.2, 3.5, 3.7, FULL, 0), (0.4, -3.0, 3.6, 3.7, FULL, 0), (6.6, -2.2, 3.4, 3.6, FULL, 0), (12.6, -2.8, 3.6, 3.5, FULL, 0),
-             (-13.6, -5.0, 2.3, 2.6, 7.4, 1), (-8.9, -5.2, 2.5, 2.4, 4.8, 1), (-4.0, -5.0, 2.6, 2.7, 9.8, 1), (5.4, -5.0, 2.7, 2.7, 11.0, 1), (9.7, -5.3, 2.3, 2.4, 6.2, 1),
-             (13.9, -5.0, 2.0, 2.4, 9.0, 1), (1.6, -6.9, 1.4, 0.9, 1.8, 0)]),
-        (180, [(-12.6, -4.6, 3.6, 3.1, FULL, 0), (-6.4, -3.9, 3.3, 3.2, FULL, 0), (-0.4, -4.7, 3.3, 3.1, FULL, 0), (6.0, -4.0, 3.4, 3.2, FULL, 0), (12.4, -4.6, 3.8, 3.1, FULL, 0),
-               (-8.8, -5.8, 2.5, 2.1, 8.4, 1), (3.4, -5.8, 2.4, 2.1, 5.6, 1), (8.4, -5.8, 2.3, 2.1, 10.4, 1)])],
-          [(-8.2, -3.3, 9.6, 8.8, -5, 1), (0.3, -3.6, 9.2, 8.2, 6, 1), (8.4, -3.4, 9.4, 8.8, -3, 1), (-8.0, 3.8, 10.4, 8.4, 5, 0), (0.6, 3.6, 9.4, 8.8, -5, 0), (8.6, 3.9, 9.6, 8.2, 4, 0)],
+             (-13.4, -5.0, 2.3, 2.6, 7.4, 1), (-8.9, -5.2, 2.5, 2.4, 4.8, 1), (-4.0, -5.0, 2.6, 2.7, 9.8, 1), (5.4, -5.0, 2.7, 2.7, 11.0, 1), (9.7, -5.3, 2.3, 2.4, 6.2, 1),
+             (13.7, -5.0, 2.0, 2.4, 9.0, 1), (1.6, -6.9, 1.4, 0.9, 1.8, 0)]),
+        (180, [(-12.6, -3.6, 3.6, 3.1, FULL, 0), (-6.4, -2.9, 3.3, 3.2, FULL, 0), (-0.4, -3.7, 3.3, 3.1, FULL, 0), (6.0, -3.0, 3.4, 3.2, FULL, 0), (12.4, -3.6, 3.8, 3.1, FULL, 0),
+               (-8.8, -5.6, 2.5, 2.1, 8.4, 1), (3.4, -5.6, 2.4, 2.1, 5.6, 1), (8.4, -5.6, 2.3, 2.1, 10.4, 1)])],
+          [(-7.4, -3.4, 9.6, 9.0, -4, 1), (-7.8, 4.4, 9.0, 8.0, 3, 0), (-1.2, 0.3, 6.8, 15.8, 8, 1), (5.2, -3.8, 8.6, 8.2, 4, 1), (5.4, 4.0, 8.2, 8.8, -4, 0), (10.6, 0.2, 6.2, 15.8, 6, 1)],
           [("cliff", (-16, FRONT, 0), (16, HALF, H))])
 
 
-def ring(front=5.0, x0=-5.2, x1=5.2):
+def m_cliff_wall_b(m):
+    """Second long wall: two high buttresses beside a low step in the middle, other lumps; only the joints are the same as in m_cliff_wall."""
+    cliff(m, ("x-", "x+"), ((-15, -3.6), (15, 4.6)), [
+        (0, [(-12.8, -2.2, 3.4, 3.7, FULL, 0), (-7.0, -3.2, 3.9, 3.7, FULL, 0), (-0.6, -1.7, 3.6, 3.6, FULL, 0), (5.2, -2.0, 3.2, 3.5, FULL, 0), (11.4, -3.2, 4.4, 3.7, FULL, 0),
+             (-12.6, -5.2, 2.7, 2.5, 5.2, 1), (-6.4, -5.3, 2.9, 2.4, 11.4, 1), (-1.6, -4.7, 2.6, 2.7, 4.2, 1), (2.8, -4.6, 2.7, 2.8, 7.6, 1), (8.6, -5.5, 2.3, 2.2, 3.4, 1),
+             (12.9, -5.3, 2.7, 2.4, 10.4, 1), (-9.6, -6.8, 1.3, 1.0, 2.0, 0), (5.6, -6.6, 1.5, 1.1, 1.8, 0)]),
+        (180, [(-12.0, -3.2, 4.0, 3.3, FULL, 0), (-5.2, -3.6, 3.6, 3.1, FULL, 0), (1.2, -3.0, 3.4, 3.2, FULL, 0), (6.8, -3.7, 3.3, 3.0, FULL, 0), (12.8, -3.1, 3.4, 3.2, FULL, 0),
+               (-9.0, -5.6, 2.6, 2.1, 6.0, 1), (-1.6, -5.6, 2.3, 2.1, 9.6, 1), (9.8, -5.6, 2.5, 2.1, 7.2, 1)])],
+          [(-10.4, 0.2, 6.6, 15.8, -7, 1), (-4.0, -4.2, 8.6, 8.0, -4, 1), (-3.6, 3.8, 9.0, 9.0, 4, 0), (3.2, 0.2, 7.4, 15.8, 8, 1), (9.2, -3.2, 8.4, 9.6, 3, 1), (9.4, 4.8, 8.6, 7.4, -3, 0)],
+          [("cliff", (-16, FRONT, 0), (16, HALF, H))])
+
+
+def m_cliff_wall_short(m):
+    cliff(m, ("x-", "x+"), ((-7, -4.0), (7, 4.6)), [
+        (0, [(-5.0, -2.2, 3.0, 3.6, FULL, 0), (0.4, -3.1, 3.4, 3.6, FULL, 0), (5.2, -2.4, 2.9, 3.6, FULL, 0),
+             (-4.6, -5.0, 2.7, 2.6, 6.0, 1), (0.6, -5.4, 2.4, 2.3, 10.6, 1), (5.2, -5.1, 2.5, 2.5, 4.4, 1), (2.9, -6.9, 1.2, 1.0, 1.7, 0)]),
+        (180, [(-5.0, -3.6, 3.0, 3.1, FULL, 0), (0.2, -3.0, 3.2, 3.2, FULL, 0), (5.0, -3.6, 3.0, 3.1, FULL, 0), (2.6, -5.6, 2.4, 2.1, 7.4, 1)])],
+          [(0.2, -3.6, 8.8, 8.8, 4, 1), (-0.2, 4.2, 9.0, 8.6, -4, 0)],
+          [("cliff", (-8, FRONT, 0), (8, HALF, H))])
+
+
+def ring(front=5.0, x0=-5.2, x1=5.2, back=5.0):
     """Eight upright rocks around a 16 stud cell, so that no side is a plain face."""
     return [(x0, -front, 2.9, 2.8, FULL, 0), (0.2, -front + 0.7, 2.8, 2.9, FULL, 0), (x1, -front, 2.8, 2.8, FULL, 0), (x0, 0.2, 2.8, 2.7, FULL, 0), (x1, 0.4, 2.8, 2.8, FULL, 0),
-            (x0, 5.0, 2.9, 2.9, FULL, 0), (0.0, 4.3, 2.9, 2.9, FULL, 0), (x1, 5.1, 2.8, 2.8, FULL, 0)]
+            (x0, back, 2.9, 2.9, FULL, 0), (0.0, back - 0.7, 2.9, 2.9, FULL, 0), (x1, back + 0.1, 2.8, 2.8, FULL, 0)]
 
 
 def m_cliff_end(m, sg):
     """sg = -1: closes a row on its left side (joins at x+), +1: on its right side."""
     turn = sg * 90                                                          # the free side
-    lumps = [(0.0, -3.5, 7.4, 8.4, sg * 5, 1), (sg * 4.7, -3.7, 6.6, 8.0, -sg * 6, 1), (-sg * 0.2, 3.8, 7.6, 8.6, -sg * 4, 0), (sg * 4.6, 3.7, 6.8, 8.6, sg * 5, 0)] if sg < 0 else [
-        (0.6, -3.6, 8.6, 8.2, 7, 1), (5.0, -2.4, 5.8, 10.6, -5, 1), (2.6, 4.0, 10.8, 8.2, -4, 0)]
+    lumps = [(-3.8, -3.6, 8.6, 8.8, -4, 1), (-4.2, 4.2, 7.8, 8.4, 4, 0), (1.4, 0.2, 6.4, 15.8, 7, 1)] if sg < 0 else [
+        (0.2, -4.0, 8.8, 8.2, 4, 1), (0.6, 3.8, 9.4, 8.8, -4, 0), (5.2, 0.2, 5.8, 15.6, -5, 1)]
     cliff(m, ("x+" if sg < 0 else "x-",), ((min(sg * 4.6, -sg * 7), -4.0), (max(sg * 4.6, -sg * 7), 4.6)), [
-        (0, ring(3.6, *sorted((-sg * 5.2, sg * 4.3))) + [(-sg * 4.6, -5.2, 2.4, 2.4, 7.0, 1), (sg * 0.6, -5.4, 2.4, 2.3, 4.6, 1), (sg * 5.0, -4.8, 2.6, 2.7, 10.2, 1), (sg * 2.8, -6.9, 1.2, 1.0, 1.8, 0)]),
+        (0, ring(3.6, *sorted((-sg * 5.2, sg * 3.5)), 4.1) + [(-sg * 4.6, -5.2, 2.4, 2.4, 7.0, 1), (sg * 0.6, -5.4, 2.4, 2.3, 4.6, 1), (sg * 5.0, -4.8, 2.6, 2.7, 10.2, 1), (sg * 2.8, -6.9, 1.2, 1.0, 1.8, 0)]),
         (turn, [(-0.6 * sg, -5.8, 2.6, 1.9, 6.4, 1), (4.2 * sg, -5.6, 2.3, 2.0, 9.2, 1)]),
-        (180, [(sg * 1.8, -5.8, 2.4, 2.0, 8.0, 1)])],
+        (180, [(sg * 1.8, -5.6, 2.4, 2.0, 8.0, 1)])],
           lumps, [("cliff-end", (min(sg * 7, -sg * 8), FRONT, 0), (max(sg * 7, -sg * 8), HALF, H))])
 
 
 def m_cliff_corner_in(m):
     cliff(m, ("x-", "y-"), ((-4.6, -4.6), (4.6, 4.6)), [
-        (0, ring() + [(-2.8, -5.9, 2.2, 1.9, 8.6, 1), (3.0, -5.9, 2.3, 1.9, 5.4, 1), (-6.2, -6.2, 1.4, 1.4, 4.0, 1)]),
-        (90, [(2.6, -5.9, 2.3, 1.9, 9.4, 1)]),
-        (180, [(-2.6, -5.9, 2.3, 1.9, 6.2, 1), (3.2, -5.9, 2.2, 1.9, 10.2, 1)])],
-          [(3.8, -0.8, 8.6, 8.2, 5, 0), (4.4, 4.6, 7.2, 7.0, -5, 0), (-1.2, 3.7, 8.6, 8.8, 5, 0)],
+        (0, ring(5.0, -5.2, 4.4, 4.1)),                     # x- and y- are joints and never seen: no ledges there
+        (90, [(-3.0, -5.6, 2.2, 2.1, 5.0, 1), (2.6, -5.6, 2.3, 2.1, 9.4, 1)]),
+        (180, [(-2.6, -5.6, 2.3, 2.1, 6.2, 1), (3.2, -5.6, 2.2, 2.1, 10.2, 1)])],
+          [(-0.2, 2.4, 8.0, 12.2, 3, 0), (5.0, 2.2, 6.6, 12.4, -3, 0)],
           [("cliff-rear", (-8, FRONT, 0), (8, HALF, H)), ("cliff-side", (FRONT, -8, 0), (8, FRONT, H))])
 
 
@@ -281,7 +396,7 @@ def m_cliff_corner_out(m):
     cliff(m, ("x-", "y+"), ((-4.6, -4.0), (4.0, 4.6)), [
         (0, ring(3.8, -5.2, 3.8) + [(-4.8, -5.3, 2.4, 2.3, 6.6, 1), (0.4, -5.3, 2.3, 2.4, 4.4, 1), (4.9, -4.9, 2.8, 2.8, 9.8, 1), (2.4, -6.9, 1.4, 1.0, 1.6, 0)]),
         (90, [(0.4, -5.4, 2.4, 2.2, 7.4, 1), (4.8, -5.4, 2.4, 2.2, 10.6, 1), (-2.2, -6.8, 1.1, 1.0, 2.2, 0)])],
-          [(0.0, -3.4, 8.2, 8.8, -5, 1), (4.6, -3.0, 6.8, 9.6, 6, 1), (0.6, 2.2, 9.4, 8.4, -6, 0)],
+          [(-0.4, -2.0, 8.4, 12.2, -3, 1), (5.0, -2.0, 6.4, 12.0, 3, 1)],
           [("cliff-corner", (-8, FRONT, 0), (-FRONT, HALF, H))])
 
 
@@ -356,7 +471,7 @@ def m_standing_stone(m, kind):
 
 # ------------------------------------------------------------------ table
 _CLIFF = "flat ground, on top of another module of the set, or sunk; 16 stud grid, back (y = +8) against the mountain, walkable top at 16 studs"
-_SET = ["ENV-773", "ENV-774", "ENV-775", "ENV-776", "ENV-777"]
+_SET = [f"ENV-{i}" for i in range(773, 780)]
 MODULES = [  # id, key, name, nominal, summary, category, tags, fn, realm, ground, replaces, slope, goesWith
     ("ENV-770", "successor_basalt_columns", "Robelior basalt column bundle", (28, 30, 22), "Bundle of six-sided basalt columns with obliquely cut tops, highest behind the middle, two fallen drums at the foot",
      ["volcano", "basalt", "columns"], m_basalt_columns, "orc", "flat or ash ground, may be sunk by up to 2 studs", ["env-ashlands-basalt-columns", "env-toyorc-basalt-columns"], 10, ["ENV-609", "ENV-613", "ENV-772"]),
@@ -365,7 +480,7 @@ MODULES = [  # id, key, name, nominal, summary, category, tags, fn, realm, groun
     ("ENV-772", "successor_standing_stone_basalt", "Robelior standing stone basalt", (8, 6, 9), "Dark basalt standing stone with a leaning companion and foot stones, bare",
      ["volcano", "basalt", "standing-stone", "menhir"], lambda m: m_standing_stone(m, "basalt"), "orc", "any ground, may be sunk by up to 1 stud", ["env-toy-rock-standing-a"], 20, ["ENV-609", "ENV-770"]),
     ("ENV-773", "successor_cliff16_wall", "Robelior low cliff wall", (32, 16, 16), "Low cliff wall, 16 studs high, upright grey rocks with grass ledges and a walkable grass top; joins on both sides",
-     ["mountain", "cliff", "wall", "modular"], m_cliff_wall, "dwarf", _CLIFF, ["env-toydwarf-cliff-wall-a", "env-toydwarf-cliff-wall-b", "env-toydwarf-rockwall-a", "env-toydwarf-rockwall-b"], 0, _SET),
+     ["mountain", "cliff", "wall", "modular"], m_cliff_wall, "dwarf", _CLIFF, ["env-toydwarf-cliff-wall-a", "env-toydwarf-cliff-wall-b", "env-toydwarf-rockwall-a"], 0, _SET),
     ("ENV-774", "successor_cliff16_end_l", "Robelior low cliff end left", (16, 16, 16), "Left end of the low cliff, the rocks step down at the free side; joins on its right side",
      ["mountain", "cliff", "end", "modular"], lambda m: m_cliff_end(m, -1), "dwarf", _CLIFF, ["env-toydwarf-cliff-end-l"], 0, _SET),
     ("ENV-775", "successor_cliff16_end_r", "Robelior low cliff end right", (16, 16, 16), "Right end of the low cliff, the rocks step down at the free side; joins on its left side",
@@ -374,7 +489,24 @@ MODULES = [  # id, key, name, nominal, summary, category, tags, fn, realm, groun
      ["mountain", "cliff", "corner", "modular"], m_cliff_corner_in, "dwarf", _CLIFF, ["env-toydwarf-cliff-corner-in"], 0, _SET),
     ("ENV-777", "successor_cliff16_corner_out", "Robelior low cliff corner outer", (16, 16, 16), "Outer corner of the low cliff; joins a wall on its left (x-) and a wall turned by 90 degrees behind it (y+)",
      ["mountain", "cliff", "corner", "modular"], m_cliff_corner_out, "dwarf", _CLIFF, ["env-toydwarf-cliff-corner-out"], 0, _SET),
+    ("ENV-778", "successor_cliff16_wall_b", "Robelior low cliff wall B", (32, 16, 16), "Second low cliff wall, 16 studs high, two high buttresses beside a low step, grass top; takes turns with the first wall in long runs",
+     ["mountain", "cliff", "wall", "modular"], m_cliff_wall_b, "dwarf", _CLIFF, ["env-toydwarf-cliff-wall-a", "env-toydwarf-cliff-wall-b", "env-toydwarf-rockwall-a"], 0, _SET),
+    ("ENV-779", "successor_cliff16_wall_short", "Robelior low cliff wall short", (16, 16, 16), "Short low cliff wall, 16 studs wide and high, three rock ledges and a grass top; fills 16 stud gaps in a run, joins on both sides",
+     ["mountain", "cliff", "wall", "short", "modular"], m_cliff_wall_short, "dwarf", _CLIFF, ["env-toydwarf-cliff-wall-c", "env-toydwarf-rockwall-b"], 0, _SET),
 ]
+
+
+def snowy(fn):
+    def f(m):
+        m.snow = True
+        fn(m)
+    return f
+
+
+_SNOW_SET = [f"ENV-{i}" for i in range(780, 787)]
+BASE = {t[1] + "_snow": t[1] for t in MODULES if t[0] in _SET}
+MODULES += [(f"ENV-{int(t[0][4:]) + 7}", t[1] + "_snow", t[2] + " snow", t[3], t[4].replace("grass", "snow"), t[5] + ["snow", "winter"], snowy(t[6]), t[7], t[8],
+             t[9] + ["env-toydwarf-cliff-cap-snow"], t[10], _SNOW_SET) for t in MODULES if t[0] in _SET]
 KEYS = [t[1] for t in MODULES]
 RR.NO_FIT.update(KEYS)
 RR.FIXED_XY.update(k for k in KEYS if "cliff16" in k)                    # keep the cell pivot
@@ -382,7 +514,12 @@ RR.FIXED_XY.update(k for k in KEYS if "cliff16" in k)                    # keep 
 
 def build(row):
     mid, key, name, nominal, summary, tags, fn = row[:7]
-    m = RR.build_module((mid, key, name, nominal, summary, "rock", tags, fn))
+
+    def start(m):
+        m.base, m.snow = BASE.get(key, key), False
+        m.rng = random.Random(zlib.crc32(f"{RR.KIT}:{m.base}".encode()))        # as in RR.Module, but a snow module draws the numbers of its sibling
+        fn(m)
+    m = RR.build_module((mid, key, name, nominal, summary, "rock", tags, start))
     m.row = row
     return m
 
@@ -408,22 +545,36 @@ def _inside(p, poly, eps=0.06):
     return all(cross(a, b, p) >= -eps * math.dist(a, b) for a, b in zip(ring, ring[1:] + ring[:1]))
 
 
+def _overlap(p, q):
+    """Two convex outlines on the plane share more than their edges (a point of one lies clearly inside the other;
+    the chamfered lump is up to 0.04 studs hollow against its convex outline)."""
+    return any(_inside(a, o, -0.06) for x, o in ((p, q), (q, p)) for a in x + [(sum(v[0] for v in x) / len(x), sum(v[1] for v in x) / len(x))])
+
+
 def check_seams(mods):
-    """On the joint plane every module shows the whole outline of the seam group. In the grass zone it shows nothing of its own outside of
-    it; below, the rocks of both modules only lean against the plane."""
+    """On the joint plane every module shows exactly the pieces of the seam group, from the ground to the top: the whole outline and nothing of
+    its own. So no cut face of a module can lie open beside its neighbour or flicker against it. Own shells also keep a distance."""
     whole = RR.Part()
     graft(whole, seam_group(), None, (Vector((0, -HALF, 0)), Vector((99, HALF, H))))
     ref = _plane(whole, Matrix.Identity(4))
-    ref = [[a for a in p if a[1] > 0.05] for p in ref]
+    RR.req(len(ref) == 4, f"joint outline: {len(ref)} pieces instead of 4")
+    RR.req(not any(_overlap(p, q) for i, p in enumerate(ref) for q in ref[:i]), f"joint outline: pieces overlap on the plane {[[tuple(round(v, 2) for v in q) for q in p] for p in ref]}")
     for m in mods:
         for sd in getattr(m, "seams", ()):
-            got = [p for part in m.parts.values() for p in _plane(part, SEAM[sd](m.nominal[0] / 2).inverted())]
+            inv = SEAM[sd](m.nominal[0] / 2).inverted()
+            shells = [[inv @ v for v in part.V[v0:v1]] for part in m.parts.values() for _a, _b, v0, v1 in part.chunks]
+            got = [p for part in m.parts.values() for p in _plane(part, inv)]
             pts = [q for p in got for q in p]
+            RR.req(pts, f"{m.id} {sd}: nothing on the joint plane")
             gap = max(min(math.dist(a, b) for b in pts) for p in ref for a in p)
-            out = [q for q in pts if q[1] > 13.0 and not any(_inside(q, p) for p in ref)]
+            out = [q for q in pts if not any(_inside(q, p) for p in ref)]
+            own = min(min(abs(q.x) for q in vs) for vs in shells[:m.own_shells])
             m.seam_gap = max(getattr(m, "seam_gap", 0.0), gap)
+            m.own_gap = min(getattr(m, "own_gap", 99.0), own)
             RR.req(gap < 0.06, f"{m.id} {sd}: joint outline off by {gap:.2f} studs")
             RR.req(not out, f"{m.id} {sd}: own points outside of the joint outline {[tuple(round(v, 2) for v in q) for q in out]}")
+            RR.req(len(got) == len(ref), f"{m.id} {sd}: {len(got)} cut faces on the joint plane, not only the {len(ref)} of the seam group {[[tuple(round(v, 2) for v in q) for q in p] for p in got]}")
+            RR.req(own >= JOINT_GAP - 0.03, f"{m.id} {sd}: own shell only {own:.3f} studs from the joint plane")
 
 
 def check_top(m, visual, loc):
@@ -444,18 +595,9 @@ def check_top(m, visual, loc):
             x += 1.0
     m.top_gap = round(low, 2)
     m.flat_share = round(max(planes.values()) / n, 3)
+    m.flat_z = max(planes, key=planes.get)[2:]
     RR.req(n and low <= TOP_SINK, f"{m.id}: visible top up to {low:.2f} studs under the walkable top ({n} rays)")
-    # lumps counted on the finished mesh: green shells that rise above the filling; one that is cut on a joint counts half
-    w, cells = m.nominal[0] / 2, [0.0] * (m.nominal[0] // 16)
-    for part in m.parts.values():
-        for t0, t1, v0, v1 in part.chunks:
-            vs = part.V[v0:v1]
-            if max(v.z for v in vs) < BED + 0.2 or not all(c[1] > 1.2 * max(c[0], c[2]) for c in part.col[t0:t1]):
-                continue
-            joint = any(abs(q.x) < 2e-3 for sd in m.seams for q in (SEAM[sd](w).inverted() @ v for v in vs))
-            mid = (min(v.x for v in vs) + max(v.x for v in vs)) / 2
-            cells[min(len(cells) - 1, int((mid + w) // 16))] += 0.5 if joint else 1.0
-    m.lumps = cells
+    cells = m.lumps
     RR.req(m.flat_share <= 0.2, f"{m.id}: one flat face covers {m.flat_share:.0%} of the top")
     RR.req(all(3 <= c <= 5 for c in cells), f"{m.id}: grass lumps per cell {cells}, not 3 to 5")
 
@@ -534,7 +676,10 @@ def write(mods, report, qa):
                            "proxies": [{"name": n, "fidelity": k, "minStuds": [round(min(p[i] for p in pts), 2) for i in range(3)], "maxStuds": [round(max(p[i] for p in pts), 2) for i in range(3)]} for n, pts, k in m.proxies]}}
         if hasattr(m, "seams"):
             a["fit"] = {"cellStuds": list(m.nominal), "seamFaces": list(m.seams), "walkableTopStuds": H, "visibleTopLowestStuds": round(H - m.top_gap, 2),
-                        "boundsStuds": bounds(m), "capLumpsPerCell": m.lumps, "largestFlatTopShare": m.flat_share}
+                        "boundsStuds": bounds(m), "capLumpsPerCell": m.lumps, "largestFlatTopShare": m.flat_share,
+                        "capMaterial": "snow" if m.snow else "grass", "ownRockToJointStuds": round(m.own_gap, 2)}
+            if m.snow:
+                a["fit"]["snowTriangles"], a["fit"]["grassSibling"] = m.snow_tris, f"ENV-{int(m.id[4:]) - 7}"
         assets.append(a)
     _dump(REPO / "assets/specs" / f"{KIT}.json", {
         "kit": KIT, "version": 1, "source": f"assets/source/{BLEND}", "generator": "tools/gen/kit_rock_successors.py", "validator": "tools/gen/validate_kit.py",
@@ -552,8 +697,9 @@ def write(mods, report, qa):
             "placement": {"ground": ground, "maxSlopeDeg": slope, "clearanceStuds": 0, "goesWith": [i for i in near if i != m.id]},
             "notes": f"Built {BUILT} (Claude). Front, side, rear and three-quarter renders reviewed {BUILT} by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the "
                      + ("cell" if hasattr(m, "seams") else "footprint") + " on the underside. Collision: " + RR._proxy_summary(m) + ". "
-                     + ("Grass lumps and front lip have no collision; the walkable top is flat at 16 studs, the visible grass lies up to "
-                        f"{m.top_gap} studs lower. Does not join the old env-toydwarf-cliff modules: replace whole runs only. " if hasattr(m, "seams") else "") + STATUS})
+                     + (f"{'Snow' if m.snow else 'Grass'} lumps and front lip have no collision; the walkable top is flat at 16 studs, the visible {'snow' if m.snow else 'grass'} lies up to "
+                        f"{m.top_gap} studs lower. Does not join the old env-toydwarf-cliff modules: replace whole runs only. "
+                        + ("Same mesh as its grass sibling " + f"ENV-{int(m.id[4:]) - 7}, only the cap colour differs. " if m.snow else "") if hasattr(m, "seams") else "") + STATUS})
     out = REPO / "assets/export" / KIT
     for m in mods:
         g = RR.export_glb(m, m._root, m._visual, out / f"{m.id}-{m.key}.glb")
@@ -569,7 +715,8 @@ def write(mods, report, qa):
 
 
 # ------------------------------------------------------------------ renders
-ROW = [("end_l", -24, 0, 0), ("wall", 0, 0, 0), ("corner_in", 24, 0, 0), ("wall", 24, -24, -90), ("corner_out", 24, -48, -90), ("wall", 48, -48, 0), ("end_r", 72, -48, 0)]
+ROW = [("end_l", -72, 0, 0), ("wall_short", -56, 0, 0), ("wall_b", -32, 0, 0), ("wall", 0, 0, 0), ("corner_in", 24, 0, 0), ("wall_b", 24, -24, -90), ("corner_out", 24, -48, -90),
+       ("wall", 48, -48, 0), ("wall_short", 72, -48, 0), ("end_r", 88, -48, 0)]
 
 
 def previews(mods):
@@ -601,11 +748,13 @@ def sheets(outdir):
     import robelior_rock_preview as PV
     new = {t[1]: build(t) for t in MODULES}
     kit = {e[1]: RR.build_module(e) for e in RR.MODULES if e[0] in ("ENV-602", "ENV-623", "ENV-613", "ENV-609", "ENV-684", "ENV-688")}
-    sc, co = PV.new_scene(2200, 1300)
+    c16 = "successor_cliff16_"
+    sc, co = PV.new_scene(2400, 1500)
     PV.ground(sc, 900)
-    rows = [(74, [("ridge_straight_a", 56), ("cliff_wall", 34), ("organic_cliff", 34), ("basalt_ridge_straight_a", 56)]),
-            (0, [("boulder_cluster", 26), ("successor_cliff16_end_l", 20), ("successor_cliff16_wall", 36), ("successor_cliff16_end_r", 20), ("successor_cliff16_corner_in", 20), ("successor_cliff16_corner_out", 20)]),
-            (-52, [("successor_standing_stone_grey", 14), ("successor_standing_stone_basalt", 14), ("successor_basalt_columns", 32), ("basalt_rock", 28)])]
+    rows = [(80, [("ridge_straight_a", 56), ("cliff_wall", 34), ("organic_cliff", 34), ("basalt_ridge_straight_a", 56)]),
+            (14, [(c16 + k, w) for k, w in (("end_l", 20), ("wall_short", 20), ("wall", 36), ("wall_b", 36), ("end_r", 20), ("corner_in", 20), ("corner_out", 20))]),
+            (-34, [(c16 + k + "_snow", w) for k, w in (("end_l", 20), ("wall_short", 20), ("wall", 36), ("wall_b", 36), ("end_r", 20), ("corner_in", 20), ("corner_out", 20))]),
+            (-88, [("boulder_cluster", 26), ("successor_standing_stone_grey", 14), ("successor_standing_stone_basalt", 14), ("successor_basalt_columns", 32), ("basalt_rock", 28)])]
     for y, items in rows:
         x = -sum(w + 5 for _k, w in items) / 2
         for key, w in items:
@@ -613,16 +762,24 @@ def sheets(outdir):
             PV.place(sc, m, (x + w / 2, y, 0))
             label(sc, ("Kit " if key in kit else "NEU ") + m.id, (x + w / 2, y - m.size.y / 2 - 6, 0.1))
             x += w + 5
-    PV.figure(sc, (-62, -56, 0))
-    PV.frame(co, Vector((0, 18, 6)) * S, (0.0, -1.0, 0.8), 350 * S, 50)
+    PV.figure(sc, (-76, -92, 0))
+    PV.frame(co, Vector((0, 0, 6)) * S, (0.0, -1.0, 0.85), 430 * S, 50)
     PV.render(sc, Path(outdir) / "muster-vergleich.png")
-    for nm, d, tgt, dist in (("muster-reihe", (-0.55, -1.0, 0.62), (22, -20, 5), 165), ("muster-reihe-nah", (-0.62, -1.0, 0.30), (10, -14, 7), 85), ("muster-reihe-oben", (0.35, -0.5, 1.0), (22, -24, 8), 170)):
-        sc, co = PV.new_scene(2000, 1100)
+    joint = (-0.25, -1.0, 0.22)
+    shots = [("muster-reihe", "", (-0.45, -1.0, 0.62), (10, -20, 4), 250), ("muster-reihe-nah", "", (-0.62, -1.0, 0.30), (10, -14, 7), 85), ("muster-reihe-oben", "", (0.35, -0.6, 1.0), (10, -22, 8), 240),
+             ("muster-reihe-hinten", "", (0.4, 1.0, 0.5), (-24, 0, 6), 130), ("muster-schnee", "_snow", (-0.45, -1.0, 0.62), (10, -20, 4), 250), ("muster-schnee-nah", "_snow", (-0.62, -1.0, 0.30), (10, -14, 7), 85),
+             ("muster-schnee-oben", "_snow", (0.35, -0.6, 1.0), (10, -22, 8), 240),
+             ("muster-fuge-779-778", "", joint, (-48, -7, 8), 34), ("muster-fuge-778-773", "", joint, (-16, -7, 8), 34), ("muster-fuge-773-776", "", joint, (16, -7, 8), 34),
+             ("muster-fuge-776-778", "", (-1.0, -0.25, 0.22), (17, -8, 8), 34), ("muster-fuge-778-777", "", (-1.0, 0.1, 0.3), (17, -40, 8), 34), ("muster-fuge-773-779", "", joint, (64, -55, 8), 34),
+             ("muster-fuge-oben", "", (0.1, -0.5, 1.0), (-16, 0, 15), 40), ("muster-fuge-hinten", "", (0.2, 1.0, 0.25), (-16, 8, 8), 34),
+             ("muster-fuge-schnee-785-780", "_snow", joint, (-16, -7, 8), 34)]
+    for nm, suffix, d, tgt, dist in shots:
+        sc, co = PV.new_scene(2000, 1100) if "fuge" not in nm else PV.new_scene(1400, 1000)
         PV.ground(sc, 900)
         for key, x, y, yaw in ROW:
-            PV.place(sc, new["successor_cliff16_" + key], (x, y, 0), yaw)
+            PV.place(sc, new[c16 + key + suffix], (x, y, 0), yaw)
         PV.figure(sc, (-4, -14, 0))
-        PV.figure(sc, (40, -46, H))
+        PV.figure(sc, (48, -46, H))
         PV.frame(co, Vector(tgt) * S, d, dist * S, 50)
         PV.render(sc, Path(outdir) / f"{nm}.png")
 
@@ -636,8 +793,8 @@ def main():
     mods, report, qa = run(rows)
     C.print_qa_table(qa)
     for m, q in zip(mods, qa):
-        print(m.id, m.key, "size", [round(v, 2) for v in m.size], "tris", q["tris"], "fit", getattr(m, "fit_xy", "-"), "top gap", getattr(m, "top_gap", "-"), "lumps", getattr(m, "lumps", "-"), "flat", getattr(m, "flat_share", "-"),
-              "seam", round(getattr(m, "seam_gap", 0.0), 3), "hash", m.geom_hash)
+        print(m.id, m.key, "size", [round(v, 2) for v in m.size], "tris", q["tris"], "fit", getattr(m, "fit_xy", "-"), "top gap", getattr(m, "top_gap", "-"), "lumps", getattr(m, "lumps", "-"), "flat", getattr(m, "flat_share", "-"), getattr(m, "flat_z", "-"),
+              "seam", round(getattr(m, "seam_gap", 0.0), 3), "own gap", round(getattr(m, "own_gap", 0.0), 3), "hash", m.geom_hash)
     if RR.PROBLEMS:
         print("PROBLEMS:", *RR.PROBLEMS, sep="\n  ")
         sys.exit(1)

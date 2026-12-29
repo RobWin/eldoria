@@ -22,7 +22,9 @@
       "ENV-774",
       "ENV-775",
       "ENV-776",
-      "ENV-777"
+      "ENV-777",
+      "ENV-778",
+      "ENV-779"
     ]
   },
   "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the cell on the underside. Collision: cliff (Box). Grass lumps and front lip have no collision; the walkable top is flat at 16 studs, the visible grass lies up to 0.69 studs lower. Does not join the old env-toydwarf-cliff modules: replace whole runs only. Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."

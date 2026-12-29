@@ -75,8 +75,8 @@ Kit-Eckdaten zum Pruefen: ENV-601 Block 16^3; 602 Klippe 32x16x32; 605 Hoehlenei
 
 | alte ID | Studs (x y z) | Urteil | Hinweis | Quelle |
 | --- | --- | --- | --- | --- |
-| `env-toydwarf-cliff-wall-a / -b / rockwall-a / -b` | 32x16x16 | fehlt: neu zu bauen | Kit-Klippen sind 32 hoch (ENV-602, 623) oder 16 tief gestuft (ENV-615 ist 32x48x16, Tiefe passt nicht). Neu: Form I (Wand 32x16x16). | claude/dwarf-landscape-kit (78a92d05) |
-| `env-toydwarf-cliff-wall-c, cliff-end-l / -r, cliff-corner-in / -out` | 16x16x16 | fehlt: neu zu bauen | Ende/Ecken zur 16er-Klippe. ENV-601 (16er Block) nur als Fuellung. Form I. | claude/dwarf-landscape-kit (78a92d05) |
+| `env-toydwarf-cliff-wall-a / -b / rockwall-a` | 32x16x16 | fehlt: neu zu bauen | Kit-Klippen sind 32 hoch (ENV-602, 623) oder 16 tief gestuft (ENV-615 ist 32x48x16, Tiefe passt nicht). Neu: Form I (Wand 32x16x16). | claude/dwarf-landscape-kit (78a92d05) |
+| `env-toydwarf-cliff-wall-c, rockwall-b, cliff-end-l / -r, cliff-corner-in / -out` | 16x16x16 | fehlt: neu zu bauen | Kurze Wand und Ende/Ecken zur 16er-Klippe. ENV-601 (16er Block) nur als Fuellung. Form I. | claude/dwarf-landscape-kit (78a92d05) |
 | `env-toydwarf-cliff-mine-gate` | 32x16x32 | ersetzt durch ENV-676 | ENV-676 Minenportal (32x16x31, 13,2 frei). Gleiche Grundflaeche. Farbe: Zwergenstein pruefen. | claude/dwarf-landscape-kit (78a92d05) |
 | `env-toydwarf-cliff-hall-gate, -rune, -window, -face-relief, rockwall door` | 32x16x32 u. a. | bleibt | Gehauene Tore, Reliefs, Fenster. | claude/dwarf-landscape-kit (78a92d05) |
 | `env-toydwarf-rock-door-frame` | 16x16x32 | bleibt | Gehauener Tuerrahmen, Funktion Durchgang. | claude/dwarf-landscape-kit (78a92d05) |
@@ -142,19 +142,32 @@ Die env-veg-Sidecars haben leere `realms`; das Volk ergibt sich aus Name und Spe
 | Form J | Felsueberhang (Reihung fuer Fassaden) | 48x32x32 | grau | dwarfkit/toypeak brow |
 | Form K | Klippe mit Seitentuer-Durchgang 10x12 | 48x26x62 | grau | dwarfkit/toypeak postern |
 
-### Gebaute Teile (Pilot, 2026-12-29)
+### Gebaute Teile (2026-12-29)
 
-Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..777 sind vergeben, weitere ab ENV-778. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: nur in Blender gebaut, nicht hochgeladen, nicht in Studio geprueft; die alten Module sind weiter im Einsatz.
+Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..786 sind vergeben, weitere ab ENV-787. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: nur in Blender gebaut, nicht hochgeladen, nicht in Studio geprueft; die alten Module sind weiter im Einsatz.
 
 | Form | gebaute ID | Teil | offen |
 | --- | --- | --- | --- |
 | Form A | ENV-770 | Basaltsaeulen-Buendel | - |
 | Form F | ENV-771 / ENV-772 | Standstein grau / Basalt | - |
-| Form I | ENV-773 | Klippe 16 hoch, Wand 32x16x16 | kurze Wand 16x16x16 (toydwarf cliff-wall-c), Schneekappe |
-| Form I | ENV-774 / ENV-775 | Ende links / rechts, 16x16x16 | Schneekappe |
-| Form I | ENV-776 / ENV-777 | Ecke innen / aussen, 16x16x16 | Schneekappe |
+| Form I | ENV-773 / ENV-778 | Klippe 16 hoch, Wand A / Wand B, 32x16x16; im Wechsel setzen, damit sich lange Zuege nicht wiederholen | - |
+| Form I | ENV-779 | kurze Wand 16x16x16 fuer 16er-Luecken (toydwarf cliff-wall-c, rockwall-b) | - |
+| Form I | ENV-774 / ENV-775 | Ende links / rechts, 16x16x16 | - |
+| Form I | ENV-776 / ENV-777 | Ecke innen / aussen, 16x16x16 | - |
+| Form I | ENV-780 / ENV-785 | Wand A / Wand B mit Schnee (wie ENV-773 / ENV-778) | - |
+| Form I | ENV-786 | kurze Wand mit Schnee (wie ENV-779) | - |
+| Form I | ENV-781 / ENV-782 | Ende links / rechts mit Schnee (wie ENV-774 / ENV-775) | - |
+| Form I | ENV-783 / ENV-784 | Ecke innen / aussen mit Schnee (wie ENV-776 / ENV-777) | - |
 
-Der neue Klippensatz ENV-773..777 schliesst nicht an die alten Module `env-toydwarf-cliff-*` und `env-toydwarf-rockwall-*` an: Raster, Zellmass und Kollisionskaesten sind gleich, aber Felsflucht, Graskante und Fugenbild passen nicht zusammen. Deshalb nur ganze Klippenzuege ersetzen, nie einzelne Module in einem alten Zug. Solange die kurze Wand 16x16x16 (cliff-wall-c) fehlt, bleiben Zuege, die sie brauchen, ganz beim alten Satz.
+Die Schneefassungen haben dasselbe Netz und dieselbe Kollision wie ihr Grasteil (ID + 7), nur die Kappenfarbe ist anders.
+
+Der neue Klippensatz ENV-773..786 schliesst nicht an die alten Module `env-toydwarf-cliff-*` und `env-toydwarf-rockwall-*` an: Raster, Zellmass und Kollisionskaesten sind gleich, aber Felsflucht, Graskante und Fugenbild passen nicht zusammen. Deshalb nur ganze Klippenzuege ersetzen, nie einzelne Module in einem alten Zug. Mit der kurzen Wand ENV-779 sind alle geraden Laengen im 16er-Raster und beide Ecken gedeckt.
+
+Fugen: Auf jeder Fugenebene liegt in allen Modulen dieselbe Gruppe (ein Kappenstueck, ein Fussstein, zwei Felskeile), sonst nichts; eigene Felsen halten 0,12 Studs Abstand. Der Generator prueft das vom Boden bis zur Oberkante. Ein einzeln stehendes Modul zeigt an der Fugenseite die gerade Schnittflaeche des Kappenstuecks; offene Zugenden deshalb immer mit ENV-774/775 (Schnee ENV-781/782) schliessen.
+
+Gras und Schnee mischen: Die Fugen passen geometrisch zusammen, aber das Kappenstueck auf der Fuge waere halb gruen und halb weiss mit gerader Farbkante. Deshalb innerhalb eines Zugs nicht mischen. Verschiedene Zuege oder Stufen uebereinander duerfen verschieden sein.
+
+Verloren gegenueber den alten Modulen: Mauerwerk mit goldenem Runenband (cliff-wall-a, -c, Ecken), Strebepfeiler und blaues Hammerbanner (cliff-wall-c), geschnitzte Fassade mit Pilastern und Goldraute (cliff-wall-b), Laternen (cliff-wall-a, Ende links, Ecken), Runentafel (Ecke innen), Eiszapfen (rockwall-b, cliff-cap-snow). Die neuen Module sind reiner Fels; wer den Zwergenschmuck braucht, stellt ihn als eigenes Prop davor (Laternen auch als Lichtquelle). Dafuer gibt es noch keinen Nachfolger im neuen Stil. Die Schneefassungen haben die Kappe schon; `env-toydwarf-cliff-cap-snow` entfaellt auf ihnen.
 
 ## Farbvarianten, die die Kit-Sitzung bauen muss
 
