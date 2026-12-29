@@ -312,17 +312,17 @@ local STEPS = { -- z range, channel floor
 }
 
 local function terrain()
-	terrainBlock(Enum.Material.Snow, -200, 220, -12, 0, -250, 60)
+	terrainBlock(Enum.Material.Snow, -200, 220, -16, -4, -250, 60)
 	for index, step in STEPS do
 		local z0, z1, floor = step[1], step[2], step[3]
 		if floor < 0 then
 			terrainBlock(Enum.Material.Air, RIVER.x0, RIVER.x1, floor, 0.5, z0, z1)
 		else
-			terrainBlock(Enum.Material.Rock, RIVER.x0 - 4, RIVER.x1 + 4, 0, floor, z0, z1)
+			terrainBlock(Enum.Material.Slate, RIVER.x0 - 4, RIVER.x1 + 4, 0, floor, z0, z1)
 		end
-		if floor + 5 > 0 then
-			terrainBlock(Enum.Material.Rock, RIVER.x0 - 5, RIVER.x0, 0, floor + 5.5, z0, z1)
-			terrainBlock(Enum.Material.Rock, RIVER.x1, RIVER.x1 + 5, 0, floor + 5.5, z0, z1)
+		if floor + 1.5 > 0 then
+			terrainBlock(Enum.Material.Snow, RIVER.x0 - 5, RIVER.x0, 0, floor + 1.5, z0, z1)
+			terrainBlock(Enum.Material.Snow, RIVER.x1, RIVER.x1 + 5, 0, floor + 1.5, z0, z1)
 		end
 		terrainBlock(Enum.Material.Water, RIVER.x0, RIVER.x1, floor, floor + 4, z0, z1)
 		S.report.terrainBlocks += 1
@@ -524,7 +524,22 @@ end
 -- ---------------------------------------------------------------------------------------------- scene parts
 
 local function ground(root)
-	-- extra snow drifts and flat ice-blue shading so no area is plain
+	-- snow floor with top at y 0, river channel left open
+	local FLOOR = Color3.fromRGB(206, 220, 242)
+	for _, span in { { -200, RIVER.x0 - 5 }, { RIVER.x1 + 5, 220 } } do
+		box(
+			root,
+			"SnowFloor",
+			(span[1] + span[2]) / 2,
+			-2,
+			-95,
+			span[2] - span[1],
+			4,
+			310,
+			FLOOR,
+			Enum.Material.Snow
+		)
+	end
 	for _ = 1, 70 do
 		local x, z = rnd(-120, 130), rnd(-70, 36)
 		if not (x > -4 and x < 16) and not (x > RIVER.x0 - 6 and x < RIVER.x1 + 6) then
@@ -551,15 +566,15 @@ local function road(root)
 		for _, width in cols do
 			local tone = rnd(0.9, 1.08)
 			local color = Color3.fromRGB(
-				math.min(255, 150 * tone),
-				math.min(255, 152 * tone),
-				math.min(255, 168 * tone)
+				math.min(255, 126 * tone),
+				math.min(255, 134 * tone),
+				math.min(255, 160 * tone)
 			)
 			box(
 				root,
 				"Slab",
 				x + width / 2,
-				0.15,
+				0.6,
 				z - depth / 2,
 				width - 0.25,
 				0.3,
@@ -659,11 +674,40 @@ local function gate(root)
 		box(root, "GateSnow", 6, PY + 34, -70, 32, 3, 16, SNOW, Enum.Material.Snow)
 	end)
 	-- mountain body behind the gate: side blocks leave the tunnel open, the block above closes it at y 16
-	box(root, "MountainL", -30, 40, -102, 80, 80, 48, STONE_D, Enum.Material.Slate)
-	box(root, "MountainR", 62, 40, -102, 100, 80, 48, STONE_D, Enum.Material.Slate)
-	box(root, "MountainTop", 6, 48, -102, 14, 64, 48, STONE_D, Enum.Material.Slate)
-	box(root, "MountainUpper", 6, 66, -80, 132, 60, 36, STONE, Enum.Material.Slate)
-	box(root, "MountainUpperSnow", 6, 96.5, -80, 134, 3, 38, SNOW, Enum.Material.Snow)
+	local ROCK =
+		{ Color3.fromRGB(112, 114, 126), Color3.fromRGB(128, 130, 142), Color3.fromRGB(98, 100, 114) }
+	local function crag(x, baseY, z, w, h, d)
+		box(
+			root,
+			"Crag",
+			x,
+			baseY + h / 2,
+			z,
+			w,
+			h,
+			d,
+			ROCK[1 + math.floor(rnd(0, 2.99))],
+			Enum.Material.Slate,
+			rnd(-0.12, 0.12)
+		)
+		box(root, "CragSnow", x, baseY + h + 0.8, z, w * 0.9, 1.8, d * 0.9, SNOW, Enum.Material.Snow, 0)
+	end
+	-- stepped mountain: three terraces of irregular crags, tunnel (x -1..13, up to y 16) stays open
+	for x = -86, 110, 12 do
+		if x < -10 or x > 22 then
+			crag(x + rnd(-3, 3), 0, -90 + rnd(-6, 4), rnd(13, 19), rnd(30, 50), rnd(18, 26))
+		end
+		crag(
+			x + rnd(-4, 4),
+			if x > -16 and x < 28 then 36 else 26,
+			-108 + rnd(-6, 4),
+			rnd(14, 22),
+			rnd(24, 44),
+			rnd(18, 26)
+		)
+		crag(x + rnd(-4, 4), 40, -128 + rnd(-8, 6), rnd(18, 28), rnd(38, 72), 22)
+	end
+	box(root, "TunnelLintel", 6, 26, -88, 34, 20, 14, ROCK[3], Enum.Material.Slate)
 	for i = 1, 8 do
 		local x = -50 + i * 16
 		local h = rnd(14, 34)
@@ -922,19 +966,26 @@ local function riverBanks(root)
 			)
 		end
 	end
-	box(root, "RiverSource", (RIVER.x0 + RIVER.x1) / 2, 11, -60, 36, 22, 10, STONE_D, Enum.Material.Slate)
-	box(
-		root,
-		"RiverSourceSnow",
-		(RIVER.x0 + RIVER.x1) / 2,
-		22.5,
-		-60,
-		36.4,
-		1.4,
-		10.4,
-		SNOW,
-		Enum.Material.Snow
-	)
+	-- rocky spring at the river head: staggered snow-capped crags
+	for n = -2, 2 do
+		local cx = (RIVER.x0 + RIVER.x1) / 2 + n * 8
+		local cz = -60 + (n % 2) * 3
+		local h = 10 + math.abs(n) * 5 + rnd(0, 3)
+		box(
+			root,
+			"SourceCrag",
+			cx,
+			h / 2,
+			cz,
+			9,
+			h,
+			10,
+			Color3.fromRGB(112, 118, 134),
+			Enum.Material.Slate,
+			n * 0.17
+		)
+		box(root, "SourceCragSnow", cx, h + 0.8, cz, 8, 1.6, 9, SNOW, Enum.Material.Snow, n * 0.17)
+	end
 	-- stones in the water
 	for _ = 1, 10 do
 		local x, z = rnd(RIVER.x0 + 3, RIVER.x1 - 3), rnd(-30, 80)
@@ -1069,13 +1120,13 @@ end
 
 local function forestNear(root)
 	local spots = {
-		{ -14, 22, 20 },
-		{ -12, 4, 17 },
+		{ -46, 24, 20 },
+		{ -54, -8, 17 },
 		{ -58, 30, 26 },
 		{ -52, 6, 22 },
 		{ -60, -20, 24 },
 		{ -52, -34, 18 },
-		{ 36, 20, 24 },
+		{ 46, 24, 24 },
 		{ 44, 2, 20 },
 		{ 58, -10, 26 },
 		{ 40, -30, 22 },
@@ -1161,19 +1212,19 @@ function M.shot()
 		return false
 	end
 	cam.CameraType = Enum.CameraType.Scriptable
-	cam.FieldOfView = 70
-	cam.CFrame = CFrame.lookAt(Vector3.new(OX - 0.5, 10.5, 32), Vector3.new(OX - 8, 13, -60))
+	cam.FieldOfView = 68
+	cam.CFrame = CFrame.lookAt(Vector3.new(OX + 1, 14, 36), Vector3.new(OX - 7, 9, -40))
 	return true
 end
 
 -- cold blue evening with warm lantern lights; saves what it changes --------------------------------------------------
 local LIGHT = {
-	ClockTime = 17.6,
-	Brightness = 1.7,
-	Ambient = Color3.fromRGB(92, 108, 150),
-	OutdoorAmbient = Color3.fromRGB(110, 128, 176),
-	ColorShift_Top = Color3.fromRGB(255, 214, 170),
-	ExposureCompensation = 0.1,
+	ClockTime = 16.4,
+	Brightness = 1.6,
+	Ambient = Color3.fromRGB(96, 94, 108),
+	OutdoorAmbient = Color3.fromRGB(128, 128, 144),
+	ColorShift_Top = Color3.fromRGB(255, 206, 150),
+	ExposureCompensation = -0.15,
 	EnvironmentDiffuseScale = 1,
 	EnvironmentSpecularScale = 0.5,
 }
@@ -1181,21 +1232,21 @@ local EFFECTS = {
 	{
 		"Atmosphere",
 		{
-			Density = 0.33,
+			Density = 0.26,
 			Offset = 0.1,
-			Color = Color3.fromRGB(150, 178, 226),
-			Decay = Color3.fromRGB(70, 90, 150),
+			Color = Color3.fromRGB(184, 196, 224),
+			Decay = Color3.fromRGB(150, 130, 160),
 			Glare = 0.2,
-			Haze = 1.6,
+			Haze = 1,
 		},
 	},
 	{ "Sky", { CelestialBodiesShown = true } },
 	{
 		"ColorCorrectionEffect",
-		{ Brightness = 0.02, Contrast = 0.1, Saturation = 0.12, TintColor = Color3.fromRGB(226, 234, 255) },
+		{ Brightness = 0.02, Contrast = 0.1, Saturation = 0.12, TintColor = Color3.fromRGB(255, 244, 232) },
 	},
 	{ "ColorGradingEffect", {} },
-	{ "BloomEffect", { Intensity = 0.55, Size = 28, Threshold = 1.3 } },
+	{ "BloomEffect", { Intensity = 0.4, Size = 24, Threshold = 1.8 } },
 }
 
 function M.mood()

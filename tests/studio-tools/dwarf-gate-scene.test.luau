@@ -109,7 +109,7 @@ for _, fill in fills do
 		)
 	end
 end
-check("river water in four steps and a snow ground", water == 4 and snow == 1, water .. "/" .. snow)
+check("river water in four steps and a snow ground", water == 4 and snow == 5, water .. "/" .. snow)
 
 -- idempotent
 local firstParts = report.parts
