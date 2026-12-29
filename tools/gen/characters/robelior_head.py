@@ -24,7 +24,7 @@ from toy_lib import A, Block, plate, sweep
 HEAD = json.loads((REPO / "assets/characters/robelior-fit.json").read_text(encoding="utf-8"))["head"]
 FORM = HEAD["form"]
 CHIN, CROWN, EYE = FORM["chin"], FORM["crown"], FORM["eye"]
-INK, BROW, WHITE = "#17100e", "#3a1e13", "#f2ece0"
+INK, BROW, WHITE, MOUTH_INSIDE = "#17100e", "#3a1e13", "#f2ece0", "#2a0d12"
 OLD_CHIN, OLD_CROWN, OLD_HALF_DEPTH = .07, 1.40, .650     # the squarer block hair, beards and headgear were modelled on (robelior_human.Skull)
 
 
@@ -109,18 +109,50 @@ def brow(s, eye, tilt=1.0, lift=0.0, col=BROW):
     return plate([[(x, eye + z) for x, z in (q if s > 0 else q[::-1])]], .030, .014, col)
 
 
+def _mouth(comps):
+    for c in comps:
+        c.mouth = True                                       # split_mouth() finds them by it
+    return comps
+
+
+def split_mouth(features):
+    """(eyes, brows and the rest, mouth) of the feature components of a face."""
+    return [c for c in features if not hasattr(c, "mouth")], [c for c in features if hasattr(c, "mouth")]
+
+
 def mouth(eye, pts):
     """The one mouth line; pts: (x, z below the eye line)."""
-    return sweep([(x, 0, eye + z) for x, z in pts], .0155, .013, (0, -1, 0), INK, 8, 22, 2.4, ends=.04)
+    return _mouth([sweep([(x, 0, eye + z) for x, z in pts], .0155, .013, (0, -1, 0), INK, 8, 22, 2.4, ends=.04)])[0]
 
 
 def mouth_open(eye, w, depth, teeth=True):
     top = eye - .245
     m = [(-w, top), (w, top), (w * .86, top - depth * .55), (w * .55, top - depth * .9), (0, top - depth), (-w * .55, top - depth * .9), (-w * .86, top - depth * .55)]
-    out = [plate([m], .030, .012, "#2a0d12", 1)]
+    out = [plate([m], .030, .012, MOUTH_INSIDE, 1)]
     if teeth:
         out.append(plate([[(-w * .94, top), (w * .94, top), (w * .88, top - depth * .30), (-w * .88, top - depth * .30)]], .046, .010, WHITE, 1))
-    return out
+    return _mouth(out)
+
+
+def mouth_round(eye, w, depth):
+    """Pursed opening for o, u and sch: an upright oval without teeth."""
+    t = np.linspace(0, 2 * math.pi, 20, endpoint=False)
+    return _mouth([plate([np.stack([w * np.cos(t), eye - .315 + depth / 2 * np.sin(t)], 1)], .030, .012, MOUTH_INSIDE, 1)])
+
+
+# mouths of a speaking head, the same for every race: at rest the face keeps its own mouth, "closed" is for m, b, p of a face that rests with an open one
+TALK = {
+    "closed": lambda eye: [mouth(eye, [(-.15, -.300), (-.05, -.306), (.05, -.306), (.15, -.300)])],
+    "small": lambda eye: mouth_open(eye, .130, .065),
+    "mid": lambda eye: mouth_open(eye, .175, .130),
+    "wide": lambda eye: mouth_open(eye, .215, .210),
+    "round": lambda eye: mouth_round(eye, .085, .150),
+}
+
+
+def talk(hd):
+    """name -> components of every mouth in TALK, laid on the front of the head."""
+    return {name: hd.on(fn(hd.eye)) for name, fn in TALK.items()}
 
 
 # brows: (tilt, lift) for both, or (his right, his left); mouth: line points, or open (half width, depth); closed: laughing eyes; scar: grooves cut into the skin

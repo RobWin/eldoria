@@ -126,16 +126,22 @@ BROW_COL = "#5a2a14"
 MOUTH_DROP = .12      # the mouths sit lower than on the other races: the moustache hangs lower under the eyes and covers them
 
 
+def drop_mouth(hd, comps, out=0.0):
+    """Lower a mouth that lies on the front by MOUTH_DROP and keep it on the surface; out: extra studs forward."""
+    for c in comps:
+        q = c.v * hd.scale
+        c.v[:, 1] += (hd.y(q[:, 0], q[:, 2] - MOUTH_DROP) - hd.y(q[:, 0], q[:, 2])) / hd.scale[1] - out
+        c.v[:, 2] -= MOUTH_DROP
+    return comps
+
+
 def face(kit, f, option):
     hd = head_form(f)
     hd.solid = lambda col, **k: HD.Form.solid(hd, col, **{**k, "m": min(k.get("m", 16), 36)})      # scarred skull and neck together stay under MAX_TRIANGLES
     skull, feat = HD.face(hd, SKIN, EXPRESSION[option], BROW_COL, "#b9604a")
-    MOUTH[option] = feat[6:]                            # after four eye plates and two brows: the mouth comps (same objects the kit bakes), for the visibility proof
+    MOUTH[option] = HD.split_mouth(feat)[1]             # the same objects the kit bakes, for the visibility proof
     EYES[option] = feat[:4]
-    for c in MOUTH[option]:
-        q = c.v * hd.scale
-        c.v[:, 1] += (hd.y(q[:, 0], q[:, 2] - MOUTH_DROP) - hd.y(q[:, 0], q[:, 2])) / hd.scale[1] - (.015 if option == "dwarf_m_grin" else 0)
-        c.v[:, 2] -= MOUTH_DROP
+    drop_mouth(hd, MOUTH[option], .015 if option == "dwarf_m_grin" else 0)
     kit.put("face", option, "Head", "skin", [skull, HD.neck(hd, SKIN)])
     kit.put("face", option, "Head", "fixed", feat)
 

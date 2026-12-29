@@ -84,6 +84,11 @@ One file that every race and every garment is built against (it is not under `as
   (corner radius 0.47, chin and crown edge 0.37) without a nose; black oval eyes with a white glint, one brow shape, one mouth line. The chin lies
   0.11 below the neck joint so it sits in the scarf; the joint did not move. Built for the human; elf, dwarf and orc follow and may widen the jaw mildly
   (`Form(lower=, upper=)`). The old block (`head.corner`) stays only as the form that hair, beards and headgear are modelled on before `carry()`.
+- **Speaking mouths** (`robelior_head.TALK`, `tools/gen/characters/export_robelior_mouths.py --race human|elf|dwarf|orc`): the heads have no jaw, so
+  a speaking face swaps flat mouth pieces: rest, closed (m, b, p), small, mid, wide and round (o, u, sch), at most 124 triangles for an open one. The
+  exporter splits the `fixed` mesh of a face into `features__*` and `mouth__*` (same points as the kit mesh) and adds the five shapes per race. The
+  dwarf beards cover the mouth: a bearded dwarf sinks the whole beard by `beardDropStuds` instead. Built and rendered only: not uploaded, no
+  runtime code, Studio UNVERIFIED.
 - **Headgear envelope.** The cavity (`headgearEnvelope.cavity`) is a block with corner radius 0.25 around the rounded head with 0.05 standoff; it was
   moved down with the head (top 1.29, bottom -0.16 over the neck joint). `tests/robelior-kit-fit.test.mjs` checks that the head lies inside.
 - **Grip and fist.** Grip attachment from the hand centre: right `[-0.03, -0.211, 0]`, left mirrored; closed smooth fist
