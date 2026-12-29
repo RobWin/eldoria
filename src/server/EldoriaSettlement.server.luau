@@ -113,6 +113,75 @@ local builder = require(script.Parent.HideoutBuilder).new({
 
 hideoutModels.start()
 
+-- ===== Arrival at the hideout (one-time, after a transit import only) =====
+-- The state object exists before the transit holder is set and before the session: an import can run before the goto
+-- rules below exist. `goHome` is filled in with them; until then the arrival waits (hasPlot is false).
+local ARRIVAL_WINDOW = 60 -- seconds from character-ready in which the arrival may still fire
+local ARRIVAL_MAX_WALK = 30 -- studs the player may have moved from where they spawned
+local ARRIVAL_STREAM_TIMEOUT = 8 -- seconds to wait for streaming around the hideout
+local transitWorld = if placeBoot.transit then require(script.Parent.TransitWorld).get() else nil
+local goHome = nil
+local session = nil
+
+local function travelling(player)
+	-- isTravelling may be absent (older transit object): then nothing is travelling.
+	local check = if transitWorld ~= nil then transitWorld.isTravelling else nil
+	return type(check) == "function" and check(player) == true
+end
+
+-- The same alive test as the session uses.
+local function isAlive(player)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return player.Parent == Players
+		and character ~= nil
+		and character.Parent ~= nil
+		and humanoid ~= nil
+		and humanoid.Health > 0
+end
+
+local function rootPosition(player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root.Position else nil
+end
+
+local arrival = HideoutRules.newArrival({
+	clock = os.clock,
+	window = ARRIVAL_WINDOW,
+	alive = isAlive,
+	travelling = travelling,
+	position = rootPosition,
+	walked = function(player, origin)
+		local now = rootPosition(player)
+		return now == nil or origin == nil or (now - origin).Magnitude > ARRIVAL_MAX_WALK
+	end,
+	stage = function(player)
+		return if session ~= nil then session.stage(player) else nil
+	end,
+	hasPlot = function(player)
+		return goHome ~= nil and builder.plotOf(player) ~= nil
+	end,
+	go = function(player, guard)
+		return goHome(player, guard)
+	end,
+	noHideout = function(player)
+		local text = Loc.format("hideout.arrive_none", nil, player.LocaleId)
+		Eldoria.Remotes.Notify:FireClient(
+			player,
+			text or "You have no hideout yet. Build a campfire to get one.",
+			"yellow"
+		)
+	end,
+	spawn = task.spawn,
+	delay = function(seconds, fn)
+		local thread = task.delay(seconds, fn)
+		return function()
+			task.cancel(thread)
+		end
+	end,
+})
+
 -- Others listen: (player, stage, plot id or nil). Fires for every stage or plot change, also silent imports, and
 -- announces a removal (stage, nil) before the plot is given on.
 local hideoutChanged = ServerStorage:FindFirstChild("EldoriaHideoutChanged")
@@ -145,7 +214,7 @@ end
 local LiveConfig = require(script.Parent.LiveConfig)
 local Tuning = require(script.Parent.Tuning)
 
-local session = SettlementSession.new(Settlement, ItemData.Get, {
+session = SettlementSession.new(Settlement, ItemData.Get, {
 	hideout = Hideout,
 	plots = plotFacade,
 	userId = function(player)
@@ -175,6 +244,7 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 	changed = function(player, stage, plot)
 		builder.changed(player, stage, plot) -- direct and non-yielding; it pcalls and warns its own errors
 		hideoutChanged:Fire(player, stage, plot)
+		pcall(arrival.poke, player) -- a plot may now exist for a waiting arrival
 		-- State based quest objective (build a campfire): emitted for every announced stage of campfire or
 		-- higher, also an import; nothing is remembered here. Below campfire the port emits nothing.
 		Port.buildStage(player, stage)
@@ -307,8 +377,27 @@ local function queueView(player)
 	end)
 end
 
+-- Character-ready starts the arrival window; a death cancels it. Both are no-ops for a player who is not armed.
+local function hookCharacter(player, character)
+	task.spawn(function()
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		local root = character:WaitForChild("HumanoidRootPart", 10)
+		if humanoid == nil or root == nil or player.Character ~= character then
+			return
+		end
+		humanoid.Died:Connect(function()
+			arrival.cancel(player)
+		end)
+		arrival.characterReady(player)
+		arrival.poke(player)
+	end)
+end
+
 local function watch(player)
 	session.join(player)
+	player.CharacterAdded:Connect(function(character)
+		hookCharacter(player, character)
+	end)
 	for _, attribute in ipairs({ "EldoriaStarterKit", "EldoriaLoadState" }) do
 		player:GetAttributeChangedSignal(attribute):Connect(function()
 			session.deliverLoot(player)
@@ -320,6 +409,7 @@ Players.PlayerRemoving:Connect(session.leave)
 Players.PlayerRemoving:Connect(function(player)
 	watched[player] = nil
 end)
+Players.PlayerRemoving:Connect(arrival.forget)
 Players.PlayerAdded:Connect(watch)
 for _, player in ipairs(Players:GetPlayers()) do
 	watch(player)
@@ -339,7 +429,15 @@ if placeBoot.transit then
 			end
 			session.join(player)
 			queueView(player)
-			return session.import(player, stash, id, extras)
+			local stored = session.import(player, stash, id, extras)
+			if stored then
+				-- Only a transit arrival arms the one-time go home; a fresh join never does.
+				arrival.arm(player)
+				if player.Character ~= nil then
+					hookCharacter(player, player.Character)
+				end
+			end
+			return stored
 		end,
 	})
 end
@@ -491,25 +589,6 @@ session.refreshPlots()
 
 -- ===== "Go to my hideout" (client button; the server decides) =====
 local GOTO_INTERVAL = 3 -- seconds between two uses per player
-local transitWorld = if placeBoot.transit then require(script.Parent.TransitWorld).get() else nil
-
-local function travelling(player)
-	-- isTravelling may be absent (older transit object): then nothing is travelling.
-	local check = if transitWorld ~= nil then transitWorld.isTravelling else nil
-	return type(check) == "function" and check(player) == true
-end
-
--- The same alive test as the session uses.
-local function isAlive(player)
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	return player.Parent == Players
-		and character ~= nil
-		and character.Parent ~= nil
-		and humanoid ~= nil
-		and humanoid.Health > 0
-end
-
 local gotoRules = HideoutRules.newGoto({
 	interval = GOTO_INTERVAL,
 	clock = os.clock,
@@ -533,6 +612,28 @@ local gotoRules = HideoutRules.newGoto({
 	stream = function(player, target)
 		player:RequestStreamAroundAsync(target.Position)
 	end,
+	-- The arrival waits for streaming at most ARRIVAL_STREAM_TIMEOUT seconds, then goes on (the teleport still checks).
+	streamQuiet = function(player, target)
+		local thread = coroutine.running()
+		local done, waiting = false, false
+		local function finish()
+			if not done then
+				done = true
+				if waiting then
+					task.spawn(thread)
+				end
+			end
+		end
+		task.spawn(function()
+			pcall(player.RequestStreamAroundAsync, player, target.Position)
+			finish()
+		end)
+		task.delay(ARRIVAL_STREAM_TIMEOUT, finish)
+		if not done then
+			waiting = true
+			coroutine.yield()
+		end
+	end,
 	teleport = function(player, landing)
 		local character = player.Character
 		if character ~= nil then
@@ -543,6 +644,12 @@ local gotoRules = HideoutRules.newGoto({
 })
 
 Players.PlayerRemoving:Connect(gotoRules.forget)
+
+-- From here the arrival can move a player; anybody who waited for the goto rules gets one more look.
+goHome = gotoRules.silent
+for _, player in ipairs(Players:GetPlayers()) do
+	arrival.poke(player)
+end
 
 gotoRemote.OnServerEvent:Connect(function(player)
 	-- The decisions (rate limit, plot, alive, travel, re-check after streaming) live in HideoutRules.

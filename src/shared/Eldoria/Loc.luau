@@ -237,8 +237,8 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = "Verloren: Alles, was du trägst oder angelegt hast, außer der Startausrüstung, auch mitgebrachte Ausrüstung und die Beute dieser Expedition.",
 	},
 	["exit.kept"] = {
-		en = "Kept: your settlement chest, with the loot you extracted. It is not saved: leaving the game loses it.",
-		de = "Behalten: Deine Siedlungstruhe samt der extrahierten Beute. Sie wird nicht gespeichert: Wenn du das Spiel verlässt, ist sie verloren.",
+		en = "Kept: the loot you extracted comes back in your backpack at your hideout. Only what does not fit stays in the settlement chest. Nothing is saved: leaving the game loses it.",
+		de = "Behalten: Die extrahierte Beute kommt in deinem Rucksack zurück zu deinem Versteck. Nur was nicht passt, bleibt in der Siedlungstruhe. Nichts wird gespeichert: Wenn du das Spiel verlässt, ist es verloren.",
 	},
 	["exit.abort"] = { en = "Abort run", de = "Expedition abbrechen" },
 	["exit.return"] = { en = "Return to hub", de = "Zurück ins Zentrum" },
@@ -478,6 +478,10 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["hideout.go_refused"] = {
 		en = "You cannot go to your hideout right now.",
 		de = "Du kannst gerade nicht zu deinem Versteck.",
+	},
+	["hideout.arrive_none"] = {
+		en = "You have no hideout yet. Build a campfire to get one: from then on you arrive there.",
+		de = "Du hast noch kein Versteck. Baue ein Lagerfeuer, dann kommst du künftig dort an.",
 	},
 	["hideout.stash_weapon_cap"] = {
 		en = "The chest holds at most {count} weapons.",
