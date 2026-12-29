@@ -127,7 +127,7 @@ PRESETS = {"shadow_cultist_common": ("Common", [p for p in _all if not p.startsw
 MODEL = TC.Model(D, dict(
     name="SHADOW CULTIST", id=ID, script="enemy_shadow_cultist.py", race="shadow_cultist", role="caster", target=TARGET_TOP, scales=SCALES, tiers=TIERS, palette=P, builders=BUILDERS,
     notes=NOTES, presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=21000, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hood",),
-    uploaded=False, helpers="enemy_toy_robe.py, enemy_common.py",
+    current_ids=True, helpers="enemy_toy_robe.py, enemy_common.py",
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without shoulder pads.",
     description="Enemy Shadow cultist in the blocky toy style of the owner's enemy overview sheet: black face with glowing purple eyes under a purple hood with gold trim, pointed collar capelet with a gem, layered shoulder pads, wide sleeves, long purple robe with tabard and flame emblem, gold belt, dark gloved fists and dark boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",
     weapon_note="hands stay empty, the flame of the sheet is not baked and nothing attaches one. This model is not wired into the game.",
