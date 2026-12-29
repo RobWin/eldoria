@@ -2,7 +2,7 @@
 
 Thirteen modules in the toy style of [TOY-ORC-GATE.md](TOY-ORC-GATE.md) and [TOY-ORC-LANDSCAPE.md](TOY-ORC-LANDSCAPE.md): the walkable inside of the orc great hall. Dark stone panels, red-brown timber with iron bands and plates, a tusk door frame, a forge hearth with chimney hood, hanging lanterns, round shields, skull banners, a feast table with benches, a red rug and flagstone paving. The exterior front is a separate kit (`hall-front-door`, `-wing`, `-end-left`, `-end-right`, `hall-steps`); this kit only has the inside.
 
-Status: built only. Not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded.
+Status: uploaded 2026-12-29 (great hall interior (13 models), moderation Approved; ids in assets/catalog/roblox-model-ids-toyorc.md) and loaded by id into a disposable local test place only. Not placed in the Vier Reiche game, not walk-tested. No owner approval of the design is recorded.
 
 ## Modules
 

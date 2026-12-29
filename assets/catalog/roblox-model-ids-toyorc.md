@@ -1,8 +1,8 @@
 # Toy orc asset ids
 
-Uploaded 2026-12-28 and 2026-12-29 by the owner account (12232298137) at the owner's request. Sources: tools/gen/toy_orc_landscape.py (95 modules) and tools/gen/toy_orc_buildings.py (20 models), tools/gen/toy_orc_gate.py (15 gate village modules) and tools/gen/toy_orc_plants.py (16 plant modules).
+Uploaded 2026-12-28 and 2026-12-29 by the owner account (12232298137) at the owner's request. Sources: tools/gen/toy_orc_landscape.py (95 modules) and tools/gen/toy_orc_buildings.py (20 models), tools/gen/toy_orc_gate.py (15 gate village modules) and tools/gen/toy_orc_plants.py (16 plant modules), tools/gen/toy_orc_market.py (14 market modules) and tools/gen/toy_orc_hall.py (13 great hall interior modules).
 
-State: all 146 models uploaded in three batches (59, 56, then 31: gate village 15 and plants 16, 2026-12-29); moderation Approved for each.
+State: all 173 models uploaded in five batches (59, 56, 31: gate village 15 and plants 16, then 14 market and 13 great hall interior, all 2026-12-29); moderation Approved for each.
 
 Studio check in a local test place (orc-testszene.rbxl, outside the repository, never published):
 - The 115 models of the first two batches loaded here (the third batch was checked in a scratch test place, see below). Their bounding boxes match the GLB files within 0.06 studs, turned by 180 degrees about Y: place the visual model with an extra yaw of 180 degrees on top of the layout data. Pivot = module pivot.
@@ -11,6 +11,7 @@ Studio check in a local test place (orc-testszene.rbxl, outside the repository, 
 - First batch: 218 placements of the sample scene and 473 invisible collision boxes.
 - Second batch: a village (8 houses with closed door leaves, 5 containers, the broken gatehouse), the gorge group with the lowered drawbridge, and the 24 replacements in rows, with 437 collision boxes. The lava channel is continued by plain placeholder parts that are not kit pieces.
 - Third batch (31): all placed in a separate scratch test place; bounding boxes were not measured. Only the gate passage was walked. Hut doors, fire plinths, hedges and mushroom farms are not tried.
+- Fourth and fifth batch (14 market and 13 great hall interior models, 2026-12-29): moderation Approved for each. Source of this entry: the Studio screenshots of the session that uploaded them (the id files record only "Approved"). Each was only loaded by id into a disposable local test place; not placed in the Vier Reiche game, not walk-tested. No bounds measurement was made for these 27.
 - Apart from that gate passage, nothing is walk-tested. Doors, containers, drawbridge movement and lava damage are not tried.
 
 | Module | Asset id | Moderation | Studio |
@@ -161,3 +162,30 @@ Studio check in a local test place (orc-testszene.rbxl, outside the repository, 
 | env-toyorc-pod-plant-b | 139706717161649 | Approved | placed in test place |
 | env-toyorc-mushroom-farm-a | 137173357263163 | Approved | placed in test place |
 | env-toyorc-mushroom-farm-b | 76248928190439 | Approved | placed in test place |
+| env-toyorc-stall-awning-red | 138867307249778 | Approved | loaded in test place |
+| env-toyorc-stall-awning-tan | 104905905037095 | Approved | loaded in test place |
+| env-toyorc-smithy-wagon | 79607199077707 | Approved | loaded in test place |
+| env-toyorc-forge-stall | 109330364818927 | Approved | loaded in test place |
+| env-toyorc-hall-front-door | 124601186140264 | Approved | loaded in test place |
+| env-toyorc-hall-front-wing | 118778641900222 | Approved | loaded in test place |
+| env-toyorc-hall-front-end-left | 76736230167628 | Approved | loaded in test place |
+| env-toyorc-hall-front-end-right | 95170629426818 | Approved | loaded in test place |
+| env-toyorc-hall-steps | 113891638101807 | Approved | loaded in test place |
+| env-toyorc-lantern-hook-post | 106931428956230 | Approved | loaded in test place |
+| env-toyorc-goods-table-pots | 132475647288351 | Approved | loaded in test place |
+| env-toyorc-goods-barrels | 107244832213337 | Approved | loaded in test place |
+| env-toyorc-goods-crates | 116299418938623 | Approved | loaded in test place |
+| env-toyorc-anvil-stone-block | 72517808117342 | Approved | loaded in test place |
+| env-toyorc-hall-in-panel-stone | 136652430465718 | Approved | loaded in test place |
+| env-toyorc-hall-in-panel-shields | 117044577235310 | Approved | loaded in test place |
+| env-toyorc-hall-in-panel-banner | 112169370543026 | Approved | loaded in test place |
+| env-toyorc-hall-in-corner | 73722228153460 | Approved | loaded in test place |
+| env-toyorc-hall-in-door-frame | 83874303475833 | Approved | loaded in test place |
+| env-toyorc-hall-in-hearth-forge | 98771805271248 | Approved | loaded in test place |
+| env-toyorc-hall-in-table-feast | 115686619991083 | Approved | loaded in test place |
+| env-toyorc-hall-in-bench-long | 112427326009581 | Approved | loaded in test place |
+| env-toyorc-hall-in-table-small | 82324442141466 | Approved | loaded in test place |
+| env-toyorc-hall-in-rug-red | 139736859653990 | Approved | loaded in test place |
+| env-toyorc-hall-in-post-beam | 88779987781550 | Approved | loaded in test place |
+| env-toyorc-hall-in-paving-a | 107728814106833 | Approved | loaded in test place |
+| env-toyorc-hall-in-paving-b | 80196075230697 | Approved | loaded in test place |

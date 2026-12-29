@@ -2,7 +2,7 @@
 
 Fourteen modules in the toy style of [TOY-ORC-GATE.md](TOY-ORC-GATE.md) for a village square in front of a great hall: brick-red and sandy awnings, dark red-brown timber with iron bands, ivory horns, skull banners, warm amber lights. The square reuses the ground tiles, fire plinths, tall banner and tufts of the gate kit and the horned lookout.
 
-Status: built only. Not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded.
+Status: uploaded 2026-12-29 (market (14 models), moderation Approved; ids in assets/catalog/roblox-model-ids-toyorc.md) and loaded by id into a disposable local test place only. Not placed in the Vier Reiche game, not walk-tested. No owner approval of the design is recorded.
 
 ## Modules
 

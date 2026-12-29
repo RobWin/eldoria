@@ -15,7 +15,13 @@
     "tile",
     "toy"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "107728814106833",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat; tile on the 16 stud grid",
     "maxSlopeDeg": 2,
@@ -25,5 +31,5 @@
       "env-toyorc-hall-in-corner"
     ]
   },
-  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-hall-in-paving-a.json. Kit rules, composition and review record: docs/TOY-ORC-HALL.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Interior of the great hall, part of the outer orc zone set; replaces no old model."
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-hall-in-paving-a.json. Kit rules, composition and review record: docs/TOY-ORC-HALL.md. Uploaded 2026-12-29 (moderation Approved); loaded by id into a disposable local test place only, not placed in the Vier Reiche game, not walk-tested. No owner approval of the design is recorded. Interior of the great hall, part of the outer orc zone set; replaces no old model."
 }

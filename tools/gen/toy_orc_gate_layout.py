@@ -285,7 +285,7 @@ def data_text():
          "-- Toy orc gate village kit (outer orc zone). Same frame and rules as toy_orc_landscape_data.luau: x right, y up, front = +Z, studs, pivot = centre of the footprint at y = 0.",
          "-- Place a module: CFrame.new(position) * CFrame.Angles(0, math.rad(yaw), 0); boxes are the collision parts, the visual meshes never collide.",
          "-- terrace: the ground tiles of group terrace stand on solid terrain filled up to this height. dressing: rocks and trees of other kits (own colliders); tint = MeshPart.Color.",
-         f"-- Status: built only; not uploaded, not placed, not walk-tested, no owner approval ({DOC}).",
+         f"-- Status: uploaded 2026-12-29, placed in a test place, only the gate passage walked in a scratch place, no owner approval ({DOC}).",
          "-- stylua: ignore", "return {", "\tversion = 1,", f"\tgrid = {{ cell = {lua(CELL)}, rampRise = {lua(RISE)} }},", "\tmodules = {"]
     for k, m in modules().items():
         o += [f"\t\t[{lua(k)}] = {{", f"\t\t\tasset = {lua(PREFIX + k)},", f"\t\t\tsize = {lua((m['size'][0], m['size'][2], m['size'][1]))},"]

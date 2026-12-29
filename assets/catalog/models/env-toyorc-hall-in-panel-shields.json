@@ -16,7 +16,13 @@
     "shield",
     "toy"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "117044577235310",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat paving of the hall, panels stand on its top",
     "maxSlopeDeg": 2,
@@ -27,5 +33,5 @@
       "env-toyorc-hall-in-door-frame"
     ]
   },
-  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-hall-in-panel-shields.json. Kit rules, composition and review record: docs/TOY-ORC-HALL.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Interior of the great hall, part of the outer orc zone set; replaces no old model."
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-hall-in-panel-shields.json. Kit rules, composition and review record: docs/TOY-ORC-HALL.md. Uploaded 2026-12-29 (moderation Approved); loaded by id into a disposable local test place only, not placed in the Vier Reiche game, not walk-tested. No owner approval of the design is recorded. Interior of the great hall, part of the outer orc zone set; replaces no old model."
 }

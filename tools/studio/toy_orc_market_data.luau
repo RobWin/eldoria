@@ -2,7 +2,7 @@
 -- Toy orc market square kit (outer orc zone). Same frame and rules as toy_orc_landscape_data.luau: x right, y up, front = +Z, studs, pivot = centre of the footprint at y = 0.
 -- Place a module: CFrame.new(position) * CFrame.Angles(0, math.rad(yaw), 0); boxes are the collision parts, the visual meshes never collide.
 -- Ground tiles, braziers, banner and tufts of the composition belong to toy_orc_gate_data.luau; dressing: rocks and trees of other kits (own colliders); tint = MeshPart.Color.
--- Status: built only; not uploaded, not placed, not walk-tested, no owner approval (docs/TOY-ORC-MARKET.md).
+-- Status: uploaded 2026-12-29, loaded in a disposable test place only, not placed in the game, not walk-tested, no owner approval (docs/TOY-ORC-MARKET.md).
 -- stylua: ignore
 return {
 	version = 1,

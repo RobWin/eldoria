@@ -14,7 +14,13 @@
     "stall",
     "toy"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "104905905037095",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat ground on the square, open side (-Y) to the walkers",
     "maxSlopeDeg": 3,
@@ -25,5 +31,5 @@
       "env-toyorc-goods-barrels"
     ]
   },
-  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-stall-awning-tan.json. Kit rules, composition and review record: docs/TOY-ORC-MARKET.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone market square; replaces no old model."
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-stall-awning-tan.json. Kit rules, composition and review record: docs/TOY-ORC-MARKET.md. Uploaded 2026-12-29 (moderation Approved); loaded by id into a disposable local test place only, not placed in the Vier Reiche game, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone market square; replaces no old model."
 }

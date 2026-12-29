@@ -67,7 +67,7 @@
   "provenance": "procedural (generated from code; no third-party meshes or textures)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
-  "approval": "candidate - not uploaded, not imported, not placed, not walk-tested; no owner approval recorded",
+  "approval": "candidate - uploaded (Model 132475647288351, moderation Approved), loaded in a disposable test place only, not placed in the game, not walk-tested; no owner approval recorded",
   "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Module list, rules and review record: docs/TOY-ORC-MARKET.md.",
   "subcategory": "prop",
   "realm": "orc",
@@ -78,6 +78,6 @@
     "material": "Toy orc | flat colour (white, no texture)",
     "glowMeshes": [],
     "glowNote": null,
-    "studioStatus": "not uploaded, not imported; vertex colour look in Studio not checked for this kit"
+    "studioStatus": "uploaded (Model 132475647288351, moderation Approved); loaded in a disposable test place only; vertex colour look in Studio not checked in detail"
   }
 }
