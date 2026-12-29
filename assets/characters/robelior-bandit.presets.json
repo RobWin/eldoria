@@ -1,0 +1,90 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_bandit.py --write-data; presets of assets/characters/robelior-bandit.parts.json",
+ "kit": "robelior-enemies",
+ "tiers": "names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without shoulder pads.",
+ "presets": [
+  {
+   "id": "bandit_common",
+   "race": "bandit",
+   "role": "raider",
+   "tier": "Common",
+   "maxTriangles": 19000,
+   "picks": {
+    "body": "body.bandit_body",
+    "head": "head.bandit_head",
+    "eyes": "eyes.bandit_ink",
+    "face": "face.bandit_smirk",
+    "hood": "hood.bandit_hood",
+    "torso": "torso.bandit_jacket",
+    "mantle": "mantle.bandit_scarf",
+    "bracers": "bracers.bandit_bands",
+    "belt": "belt.bandit_pouch",
+    "tasset": "tasset.bandit_leather",
+    "boots": "boots.bandit_boots"
+   }
+  },
+  {
+   "id": "bandit_uncommon",
+   "race": "bandit",
+   "role": "raider",
+   "tier": "Uncommon",
+   "maxTriangles": 19000,
+   "picks": {
+    "body": "body.bandit_body",
+    "head": "head.bandit_head",
+    "eyes": "eyes.bandit_ink",
+    "face": "face.bandit_smirk",
+    "hood": "hood.bandit_hood",
+    "torso": "torso.bandit_jacket",
+    "mantle": "mantle.bandit_scarf",
+    "shoulders": "shoulders.bandit_pads",
+    "bracers": "bracers.bandit_bands",
+    "belt": "belt.bandit_pouch",
+    "tasset": "tasset.bandit_leather",
+    "boots": "boots.bandit_boots"
+   }
+  },
+  {
+   "id": "bandit_rare",
+   "race": "bandit",
+   "role": "raider",
+   "tier": "Rare",
+   "maxTriangles": 19000,
+   "picks": {
+    "body": "body.bandit_body",
+    "head": "head.bandit_head",
+    "eyes": "eyes.bandit_ink",
+    "face": "face.bandit_smirk",
+    "hood": "hood.bandit_hood",
+    "torso": "torso.bandit_jacket",
+    "mantle": "mantle.bandit_scarf",
+    "shoulders": "shoulders.bandit_pads",
+    "bracers": "bracers.bandit_bands",
+    "belt": "belt.bandit_pouch",
+    "tasset": "tasset.bandit_leather",
+    "boots": "boots.bandit_boots"
+   }
+  },
+  {
+   "id": "bandit_legendary",
+   "race": "bandit",
+   "role": "raider",
+   "tier": "Legendary",
+   "maxTriangles": 19000,
+   "picks": {
+    "body": "body.bandit_body",
+    "head": "head.bandit_head",
+    "eyes": "eyes.bandit_ink",
+    "face": "face.bandit_smirk",
+    "hood": "hood.bandit_hood",
+    "torso": "torso.bandit_jacket",
+    "mantle": "mantle.bandit_scarf",
+    "shoulders": "shoulders.bandit_pads",
+    "bracers": "bracers.bandit_bands",
+    "belt": "belt.bandit_pouch",
+    "tasset": "tasset.bandit_leather",
+    "boots": "boots.bandit_boots"
+   }
+  }
+ ]
+}

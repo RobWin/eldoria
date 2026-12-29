@@ -1,7 +1,7 @@
 {
  "generatedBy": "tools/gen/characters/enemy_kobold.py --write-data (tables NOTES / BUILDERS there)",
  "kit": "robelior-enemies",
- "maxTriangles": 13000,
+ "maxTriangles": 19000,
  "owners": [
   "enemies"
  ],
