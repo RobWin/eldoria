@@ -1,0 +1,28 @@
+{
+  "id": "env-toyorc-goods-table-pots",
+  "summary": "Low timber table with clay pots and jugs, a basket of red fruit and a stack of small bowls.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "goods",
+    "market",
+    "orc",
+    "outer-zone",
+    "pots",
+    "table",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground, beside stalls and walls",
+    "maxSlopeDeg": 6,
+    "goesWith": [
+      "env-toyorc-stall-awning-red",
+      "env-toyorc-smithy-wagon",
+      "env-toyorc-forge-stall"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-goods-table-pots.json. Kit rules, composition and review record: docs/TOY-ORC-MARKET.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone market square; replaces no old model."
+}

@@ -1,0 +1,30 @@
+{
+  "id": "env-toyorc-smithy-wagon",
+  "summary": "Timber wagon on four spoked wheels with a lit forge box, an iron anvil, tools hanging under a brick-red awning on four posts, a barrel and an iron-cornered crate beside it.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "anvil",
+    "forge",
+    "market",
+    "orc",
+    "outer-zone",
+    "smith",
+    "toy",
+    "wagon"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground, working side (-Y) to the square",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toyorc-anvil-stone-block",
+      "env-toyorc-forge-stall",
+      "env-toyorc-goods-barrels"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-smithy-wagon.json. Kit rules, composition and review record: docs/TOY-ORC-MARKET.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone market square; replaces no old model."
+}

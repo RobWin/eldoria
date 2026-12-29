@@ -1,0 +1,30 @@
+{
+  "id": "env-toyorc-forge-stall",
+  "summary": "Open smithy shed on four heavy posts with iron plates and ivory horns on the front corners, brick-red plank roof, stone furnace with a glowing arched mouth and a tall chimney, hanging lantern, wood stack and quench barrel.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "forge",
+    "furnace",
+    "horn",
+    "market",
+    "orc",
+    "outer-zone",
+    "smith",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground, open side (-Y) to the square",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-toyorc-anvil-stone-block",
+      "env-toyorc-smithy-wagon",
+      "env-toyorc-goods-crates"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-forge-stall.json. Kit rules, composition and review record: docs/TOY-ORC-MARKET.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone market square; replaces no old model."
+}
