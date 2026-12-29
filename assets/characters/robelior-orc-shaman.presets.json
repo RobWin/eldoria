@@ -8,7 +8,7 @@
    "race": "orc_shaman",
    "role": "caster",
    "tier": "Common",
-   "maxTriangles": 15000,
+   "maxTriangles": 24000,
    "picks": {
     "body": "body.shaman_body",
     "head": "head.shaman_head",
@@ -29,7 +29,7 @@
    "race": "orc_shaman",
    "role": "caster",
    "tier": "Uncommon",
-   "maxTriangles": 15000,
+   "maxTriangles": 24000,
    "picks": {
     "body": "body.shaman_body",
     "head": "head.shaman_head",
@@ -52,7 +52,7 @@
    "race": "orc_shaman",
    "role": "caster",
    "tier": "Rare",
-   "maxTriangles": 15000,
+   "maxTriangles": 24000,
    "picks": {
     "body": "body.shaman_body",
     "head": "head.shaman_head",
@@ -75,7 +75,7 @@
    "race": "orc_shaman",
    "role": "caster",
    "tier": "Legendary",
-   "maxTriangles": 15000,
+   "maxTriangles": 24000,
    "picks": {
     "body": "body.shaman_body",
     "head": "head.shaman_head",

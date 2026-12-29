@@ -152,9 +152,9 @@
       "id": "shadow_cultist_common",
       "role": "caster",
       "tier": "Common",
-      "triangles": 10917,
+      "triangles": 17740,
       "meshCount": 35,
-      "maxTriangles": 15000,
+      "maxTriangles": 21000,
       "parts": [
         "body.cultist_body",
         "head.cultist_head",
@@ -173,9 +173,9 @@
       "id": "shadow_cultist_uncommon",
       "role": "caster",
       "tier": "Uncommon",
-      "triangles": 11797,
+      "triangles": 18620,
       "meshCount": 37,
-      "maxTriangles": 15000,
+      "maxTriangles": 21000,
       "parts": [
         "body.cultist_body",
         "head.cultist_head",
@@ -195,9 +195,9 @@
       "id": "shadow_cultist_rare",
       "role": "caster",
       "tier": "Rare",
-      "triangles": 11797,
+      "triangles": 18620,
       "meshCount": 37,
-      "maxTriangles": 15000,
+      "maxTriangles": 21000,
       "parts": [
         "body.cultist_body",
         "head.cultist_head",
@@ -217,9 +217,9 @@
       "id": "shadow_cultist_legendary",
       "role": "caster",
       "tier": "Legendary",
-      "triangles": 11797,
+      "triangles": 18620,
       "meshCount": 37,
-      "maxTriangles": 15000,
+      "maxTriangles": 21000,
       "parts": [
         "body.cultist_body",
         "head.cultist_head",
@@ -249,22 +249,22 @@
   "headMeshTopStuds": 5.3,
   "targetHeadTopStuds": 5.3,
   "gearTopsStuds": {
-    "hood": 5.563
+    "hood": 5.744
   },
-  "figureHeightStuds": 5.563,
+  "figureHeightStuds": 5.744,
   "hipJointStuds": 1.775,
   "restExtentStuds": [
     3.524,
-    5.563,
-    1.75
+    5.744,
+    1.941
   ],
   "triangleBudget": {
-    "maxPerMesh": 2500,
-    "maxTotal": 15000
+    "maxPerMesh": 8000,
+    "maxTotal": 21000
   },
-  "maxTrianglesPerMesh": 2500,
-  "maxTriangles": 15000,
-  "triangles": 11797,
+  "maxTrianglesPerMesh": 8000,
+  "maxTriangles": 21000,
+  "triangles": 18620,
   "meshCount": 37,
   "partScales": {
     "Head": [
@@ -870,11 +870,11 @@
       "slot": "head",
       "option": "cultist_head",
       "kind": "fixed",
-      "triangles": 1280,
+      "triangles": 6384,
       "sizeStuds": [
-        1.486,
+        1.4863,
         1.5391,
-        1.349
+        1.3493
       ],
       "nonManifoldEdges": 0
     },
@@ -884,13 +884,13 @@
       "slot": "hood",
       "option": "cultist_hood",
       "kind": "fixed",
-      "triangles": 1161,
+      "triangles": 1776,
       "sizeStuds": [
-        1.9176,
-        1.7173,
-        1.7012
+        2.2018,
+        2.2114,
+        1.9411
       ],
-      "nonManifoldEdges": 13
+      "nonManifoldEdges": 0
     },
     {
       "name": "hood__cultist_hood__UpperTorso__fixed",
@@ -898,11 +898,11 @@
       "slot": "hood",
       "option": "cultist_hood",
       "kind": "fixed",
-      "triangles": 320,
+      "triangles": 448,
       "sizeStuds": [
-        1.7997,
+        1.8398,
         0.36,
-        1.36
+        1.4
       ],
       "nonManifoldEdges": 0
     },
@@ -954,11 +954,11 @@
       "slot": "tasset",
       "option": "cultist_skirt",
       "kind": "fixed",
-      "triangles": 412,
+      "triangles": 584,
       "sizeStuds": [
-        1.1765,
-        0.8067,
-        1.2586
+        1.3838,
+        0.7867,
+        1.481
       ],
       "nonManifoldEdges": 0
     },
@@ -968,11 +968,11 @@
       "slot": "tasset",
       "option": "cultist_skirt",
       "kind": "fixed",
-      "triangles": 176,
+      "triangles": 240,
       "sizeStuds": [
-        1.0367,
-        0.8959,
-        1.1122
+        1.1939,
+        0.7759,
+        1.329
       ],
       "nonManifoldEdges": 0
     },
@@ -982,11 +982,11 @@
       "slot": "tasset",
       "option": "cultist_skirt",
       "kind": "fixed",
-      "triangles": 784,
+      "triangles": 1288,
       "sizeStuds": [
-        0.69,
-        0.6384,
-        1.3974
+        1.9618,
+        0.8276,
+        1.5339
       ],
       "nonManifoldEdges": 0
     },
@@ -996,11 +996,11 @@
       "slot": "tasset",
       "option": "cultist_skirt",
       "kind": "fixed",
-      "triangles": 412,
+      "triangles": 584,
       "sizeStuds": [
-        1.1765,
-        0.8067,
-        1.2586
+        1.3838,
+        0.7867,
+        1.481
       ],
       "nonManifoldEdges": 0
     },
@@ -1010,11 +1010,11 @@
       "slot": "tasset",
       "option": "cultist_skirt",
       "kind": "fixed",
-      "triangles": 176,
+      "triangles": 240,
       "sizeStuds": [
-        1.0367,
-        0.8959,
-        1.1122
+        1.1939,
+        0.7759,
+        1.329
       ],
       "nonManifoldEdges": 0
     },

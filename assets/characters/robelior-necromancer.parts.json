@@ -1,7 +1,7 @@
 {
  "generatedBy": "tools/gen/characters/enemy_necromancer.py --write-data (tables NOTES / BUILDERS there)",
  "kit": "robelior-enemies",
- "maxTriangles": 15000,
+ "maxTriangles": 22000,
  "owners": [
   "enemies"
  ],
@@ -371,7 +371,7 @@
     "necromancer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-necromancer-v1.json."
    },
    "sheet": "enemy-humanoids-20261229",
-   "note": "Long robe split per leg part so it moves with the legs, tabard with gold edge and skull emblem front and back.",
+   "note": "Long flared robe: a hip piece and one shell per leg part, so it moves with the legs, tabard with gold edge and skull emblem front and back.",
    "owner": "enemies",
    "meshes": [
     "tasset__necro_skirt__LeftLowerLeg__fixed",

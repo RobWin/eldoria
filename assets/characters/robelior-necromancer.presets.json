@@ -8,7 +8,7 @@
    "race": "necromancer",
    "role": "summoner",
    "tier": "Common",
-   "maxTriangles": 15000,
+   "maxTriangles": 22000,
    "picks": {
     "body": "body.necro_body",
     "head": "head.necro_head",
@@ -29,7 +29,7 @@
    "race": "necromancer",
    "role": "summoner",
    "tier": "Uncommon",
-   "maxTriangles": 15000,
+   "maxTriangles": 22000,
    "picks": {
     "body": "body.necro_body",
     "head": "head.necro_head",
@@ -51,7 +51,7 @@
    "race": "necromancer",
    "role": "summoner",
    "tier": "Rare",
-   "maxTriangles": 15000,
+   "maxTriangles": 22000,
    "picks": {
     "body": "body.necro_body",
     "head": "head.necro_head",
@@ -73,7 +73,7 @@
    "race": "necromancer",
    "role": "summoner",
    "tier": "Legendary",
-   "maxTriangles": 15000,
+   "maxTriangles": 22000,
    "picks": {
     "body": "body.necro_body",
     "head": "head.necro_head",

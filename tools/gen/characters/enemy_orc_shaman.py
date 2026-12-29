@@ -78,15 +78,15 @@ def hair(kit, g, slot, opt):
     """Black bob: a cap over the crown, a curtain over back and sides down to the neck and two locks in front of the ears."""
     crown = g.hd.crown - g.hd.z0
     line = crown - .24
-    cap_rows = [g.ring(h, o) for h, o in ((line, .06), (crown - .12, .09), (crown - .03, .085))]
+    cap_rows = [g.ring(h, o) for h, o in ((line, .06), (crown - .17, .09), (crown - .10, .092), (crown - .045, .088), (crown - .012, .083))]
     last = cap_rows[-1].copy()
     last[:, :2] *= .62
     last[:, 2] = g.top + .10
     cap = D.T.grid(np.array(cap_rows + [last]), P["hair"])
     cap.sharp = 45
-    heights = (line + .03, .92, .60, .28, -.02)
+    heights = (line + .03, 1.02, .92, .76, .60, .44, .28, .13, -.02)
     idx = back_part(g.ring(.8), g.k)
-    outer = [[g.ring(h, o)[i] for i in idx] for h, o in zip(heights, (.07, .13, .15, .15, .12))]
+    outer = [[g.ring(h, o)[i] for i in idx] for h, o in zip(heights, (.07, .11, .13, .145, .15, .152, .15, .138, .12))]
     inner = [[g.ring(h, .005)[i] for i in idx] for h in heights]
     out = [cap, RB.slab(outer, inner, P["hair"])]
     rows = np.array(outer)[::-1]                                # the meshed curtain, hem first: strands and locks lie on it
@@ -156,9 +156,9 @@ def mantle(kit, g, slot, opt):
     for s in (-1, 1):
         rows = [(z0 - .02, .22, .82), (z0 - .12, .27, .84), (z0 - .19, .31, .85), (z0 - .24, .34, .86), (z0 - .50, .58, .80), (z0 - .66, .68, .70)]
         pts = lambda o: [[(s * x, surf(s * x, z, o), z) for x in np.linspace(a, b, 6)] for z, a, b in rows]  # noqa: E731
-        out.append(RB.slab(pts(.045), pts(-.02), P["robe_dk"]))
+        out.append(RB.slab(pts(.072), pts(-.02), P["robe_dk"]))           # over the strap end
         edge = [(.31, z0 - .20), (.42, z0 - .34), (.58, z0 - .50), (.69, z0 - .66), (.81, z0 - .50), (.87, z0 - .22)]
-        line = TC.lay(surf, [(s * x, z) for x, z in edge], .025, step=.11)
+        line = TC.lay(surf, [(s * x, z) for x, z in edge], .056, step=.07)
         out.append(sweep(line, .05, .03, (0, -1, 0), P["gold"], 4, len(line), 4.0))
     t = np.radians(np.linspace(0, 360, 18, endpoint=False))
     ring = np.stack([.74 * np.sin(t), -.50 * np.cos(t), z0 - .08 - .10 * np.clip(np.cos(t), 0, 1) ** 2], 1)
@@ -223,7 +223,7 @@ def belt(kit, g, slot, opt):
 def skirt(kit, g, slot, opt):
     RB.skirt(kit, g, slot, opt, P["robe_dk"], P["panel"], P["gold"], back=False)        # the cape covers the back
     z = RB.emblem_z(g)
-    kit.put(slot, opt, "LowerTorso", "fixed", RB.flaps(g, P["panel"], P["gold"], back=False) + RB.trident(-.625, z, P["gold"], s=1.15))
+    kit.put(slot, opt, "LowerTorso", "fixed", RB.flaps(g, P["robe_dk"], P["panel"], P["gold"], back=False) + RB.on_flap(g, RB.trident(-.625, z, P["gold"], s=1.15)))
 
 
 def boots(kit, g, slot, opt):
@@ -243,7 +243,7 @@ NOTES = {
     "goggles.shaman_goggles": "Brass goggles with blue lenses on the forehead, strap with a gold buckle at the back.", "torso.shaman_robe": "Purple robe top with V opening and a diagonal strap with a buckle.",
     "mantle.shaman_collar": "Pointed gold edged lapels and collar.", "cape.shaman_cape": "Long cape with gold edge and emblem on the back.", "shoulders.shaman_pads": "Layered shoulder pads with gold rims.",
     "bracers.shaman_sleeves": "Upper sleeves and gold banded bracers.", "belt.shaman_potions": "Broad belt with square gold buckle, a pouch and two vials.",
-    "tasset.shaman_skirt": "Long robe split per leg part so it moves with the legs, front tabard with gold edge and emblem.", "boots.shaman_boots": "Big dark boots with gold cuffs.",
+    "tasset.shaman_skirt": "Long flared robe: a hip piece and one shell per leg part, so it moves with the legs, front tabard with gold edge and emblem.", "boots.shaman_boots": "Big dark boots with gold cuffs.",
 }
 _all = ["body.shaman_body", "head.shaman_head", "hair.shaman_bob", "eyes.shaman_ink", "face.shaman_tusks", "goggles.shaman_goggles", "torso.shaman_robe", "mantle.shaman_collar",
         "cape.shaman_cape", "shoulders.shaman_pads", "bracers.shaman_sleeves", "belt.shaman_potions", "tasset.shaman_skirt", "boots.shaman_boots"]
@@ -252,7 +252,7 @@ PRESETS = {"orc_shaman_common": ("Common", [p for p in _all if not p.startswith(
 
 MODEL = TC.Model(D, dict(
     name="ORC SHAMAN", id=ID, script="enemy_orc_shaman.py", race="orc_shaman", role="caster", target=TARGET_TOP, scales=SCALES, tiers=TIERS, palette=P, builders=BUILDERS, notes=NOTES,
-    presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=15000, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hair", "goggles"),
+    presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=24000, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hair", "goggles"),
     uploaded=False, helpers="enemy_toy_robe.py, enemy_common.py",
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without goggles and shoulder pads.",
     description="Enemy Orc shaman in the blocky toy style of the owner's enemy overview sheet: green head shaped like the player head with brows, smirk and tusks, black hair, goggles on the forehead, purple robe with gold trim and pointed collar, layered pads, belt with pouch and vials, long skirt with tabard, cape with emblem, dark boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, hair and goggles reach higher; hands empty.",

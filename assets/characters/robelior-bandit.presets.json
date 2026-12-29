@@ -8,7 +8,7 @@
    "race": "bandit",
    "role": "raider",
    "tier": "Common",
-   "maxTriangles": 15000,
+   "maxTriangles": 19000,
    "picks": {
     "body": "body.bandit_body",
     "head": "head.bandit_head",
@@ -28,7 +28,7 @@
    "race": "bandit",
    "role": "raider",
    "tier": "Uncommon",
-   "maxTriangles": 15000,
+   "maxTriangles": 19000,
    "picks": {
     "body": "body.bandit_body",
     "head": "head.bandit_head",
@@ -49,7 +49,7 @@
    "race": "bandit",
    "role": "raider",
    "tier": "Rare",
-   "maxTriangles": 15000,
+   "maxTriangles": 19000,
    "picks": {
     "body": "body.bandit_body",
     "head": "head.bandit_head",
@@ -70,7 +70,7 @@
    "race": "bandit",
    "role": "raider",
    "tier": "Legendary",
-   "maxTriangles": 15000,
+   "maxTriangles": 19000,
    "picks": {
     "body": "body.bandit_body",
     "head": "head.bandit_head",

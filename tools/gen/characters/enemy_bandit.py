@@ -56,7 +56,7 @@ def face(kit, g, slot, opt):
 
 
 def hood(kit, g, slot, opt):
-    TC.hood(kit, g, slot, opt, P["hood"], P["hood_in"], P["trim"], collar=False, flush=True)
+    TC.hood(kit, g, slot, opt, P["hood"], P["hood_in"], P["trim"], collar=False)
 
 
 def scarf(kit, g, slot, opt):
@@ -84,7 +84,8 @@ def jacket(kit, g, slot, opt):
     left, right = (.68, z0 - .36), (-.60, w + .12)
     surf = TC.chest(g)
     out.append(TC.strap(g, left, right, P["strap"], -1, off=.025, surf=surf))
-    x, z = .06, w + .42
+    x = .06
+    z = left[1] + (right[1] - left[1]) * (left[0] - x) / (left[0] - right[0])      # on the strap
     out += [TC.diamond((x, surf(x, z, .05), z), .17, .17, P["gold"]), TC.diamond((x, surf(x, z, .10), z), .075, .075, P["leather_dk"], depth=.025)]
     out.append(TC.strap(g, (-.68, z0 - .22), (.60, w + .12), P["strap"], 1, off=.022, surf=surf))
     out.append(TC.strap(g, left, right, P["strap"], 1, off=.032, surf=surf))
@@ -135,7 +136,7 @@ PRESETS = {"bandit_common": ("Common", [p for p in _all if not p.startswith("sho
 
 MODEL = TC.Model(D, dict(
     name="BANDIT", id=ID, script="enemy_bandit.py", race="bandit", role="raider", target=TARGET_TOP, scales=SCALES, tiers=TIERS, palette=P, builders=BUILDERS, notes=NOTES,
-    presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=15000, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hood",),
+    presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=19000, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hood",),
     uploaded=False, helpers="enemy_toy_robe.py, enemy_common.py",
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without shoulder pads.",
     description="Enemy Bandit in the blocky toy style of the owner's enemy overview sheet: tan head shaped like the player head with brows and smirk under a slate hood, red scarf, dark jacket with straps, shoulder pads, bracers, belt with pouch, split skirt, dark gloved fists and brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",

@@ -56,7 +56,7 @@ def face(kit, g, slot, opt):
 
 
 def hood(kit, g, slot, opt):
-    TC.hood(kit, g, slot, opt, P["hood"], P["hood_in"], P["gold"], seam_col=P["seam"], flush=True)
+    TC.hood(kit, g, slot, opt, P["hood"], P["hood_in"], P["gold"], seam_col=P["seam"])
 
 
 def robe(kit, g, slot, opt):
@@ -104,7 +104,7 @@ def belt(kit, g, slot, opt):
 def skirt(kit, g, slot, opt):
     RB.skirt(kit, g, slot, opt, P["robe"], P["panel"], P["gold"])
     z = RB.emblem_z(g)
-    kit.put(slot, opt, "LowerTorso", "fixed", RB.flaps(g, P["panel"], P["gold"]) + RB.skull(-.625, z, P["emblem"], P["emblem_dk"], s=1.25) + RB.on_rear(g, RB.skull(.625, RB.rear_z(g), P["emblem"], P["emblem_dk"], 1, 1.15)))
+    kit.put(slot, opt, "LowerTorso", "fixed", RB.flaps(g, P["robe"], P["panel"], P["gold"]) + RB.on_flap(g, RB.skull(-.625, z, P["emblem"], P["emblem_dk"], s=1.25)) + RB.on_flap(g, RB.skull(.625, RB.rear_z(g), P["emblem"], P["emblem_dk"], 1, 1.15), 1))
 
 
 def boots(kit, g, slot, opt):
@@ -123,7 +123,7 @@ NOTES = {
     "eyes.necro_ink": "Black oval eyes.", "face.necro_smirk": "Angry slanted brows and a smirk.", "hood.necro_hood": "Dark purple hood with gold face trim, back seam and collar.",
     "torso.necro_robe": "Robe top with two gold stripes.", "mantle.necro_capelet": "Pointed collar capelet front and back with a gem on chest and back.", "cape.necro_cape": "Two flared cape wings behind the arms, open in the middle.",
     "shoulders.necro_pads": "Layered shoulder pads with gold rims.", "bracers.necro_sleeves": "Wide sleeves with gold cuffs.", "belt.necro_gem": "Broad belt with a gold buckle, a gem and a pouch.",
-    "tasset.necro_skirt": "Long robe split per leg part so it moves with the legs, tabard with gold edge and skull emblem front and back.", "boots.necro_boots": "Dark boots with cuffs.",
+    "tasset.necro_skirt": "Long flared robe: a hip piece and one shell per leg part, so it moves with the legs, tabard with gold edge and skull emblem front and back.", "boots.necro_boots": "Dark boots with cuffs.",
 }
 _all = ["body.necro_body", "head.necro_head", "eyes.necro_ink", "face.necro_smirk", "hood.necro_hood", "torso.necro_robe", "mantle.necro_capelet", "cape.necro_cape",
         "shoulders.necro_pads", "bracers.necro_sleeves", "belt.necro_gem", "tasset.necro_skirt", "boots.necro_boots"]
@@ -132,7 +132,7 @@ PRESETS = {"necromancer_common": ("Common", [p for p in _all if not p.startswith
 
 MODEL = TC.Model(D, dict(
     name="NECROMANCER", id=ID, script="enemy_necromancer.py", race="necromancer", role="summoner", target=TARGET_TOP, scales=SCALES, tiers=TIERS, palette=P, builders=BUILDERS,
-    notes=NOTES, presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=15000, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hood",),
+    notes=NOTES, presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=22000, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hood",),
     uploaded=False, helpers="enemy_toy_robe.py, enemy_common.py",
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without shoulder pads.",
     description="Enemy Necromancer in the blocky toy style of the owner's enemy overview sheet: pale face with brows and smirk under a dark purple hood with gold trim, pointed collar capelet with gems, flared cape wings, layered shoulder pads, wide sleeves, long robe with tabard and skull emblem, gold belt, dark gloved fists and dark boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",

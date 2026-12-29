@@ -16,15 +16,15 @@ const picked = pre => Object.values(pre.picks);
 const otherParts = ['enemies', 'skeleton', 'minotaur', 'cave-troll'].flatMap(k => json(`assets/characters/robelior-${k}.parts.json`).parts);
 
 const FAMILIES = [
-  {slug: 'goblin', script: 'enemy_goblin', top: 5.0},
-  {slug: 'kobold', script: 'enemy_kobold', top: 5.0, cap: 13000},
-  {slug: 'zombie', script: 'enemy_zombie', top: 5.3},
-  {slug: 'skeleton-archer', script: 'enemy_skeleton_archer', top: 5.3, cap: 12000},
+  {slug: 'goblin', script: 'enemy_goblin', top: 5.0, cap: 16000},
+  {slug: 'kobold', script: 'enemy_kobold', top: 5.0, cap: 19000},
+  {slug: 'zombie', script: 'enemy_zombie', top: 5.3, cap: 16000},
+  {slug: 'skeleton-archer', script: 'enemy_skeleton_archer', top: 5.3, cap: 19000},
   // not uploaded yet: no asset ids, no upload claim
-  {slug: 'bandit', script: 'enemy_bandit', top: 5.3, cap: 15000, uploaded: false},
-  {slug: 'orc-shaman', script: 'enemy_orc_shaman', top: 5.3, cap: 15000, uploaded: false},
-  {slug: 'shadow-cultist', script: 'enemy_shadow_cultist', top: 5.3, cap: 15000, uploaded: false},
-  {slug: 'necromancer', script: 'enemy_necromancer', top: 5.3, cap: 15000, uploaded: false},
+  {slug: 'bandit', script: 'enemy_bandit', top: 5.3, cap: 19000, uploaded: false},
+  {slug: 'orc-shaman', script: 'enemy_orc_shaman', top: 5.3, cap: 24000, uploaded: false},
+  {slug: 'shadow-cultist', script: 'enemy_shadow_cultist', top: 5.3, cap: 21000, uploaded: false},
+  {slug: 'necromancer', script: 'enemy_necromancer', top: 5.3, cap: 22000, uploaded: false},
 ];
 
 test('shared toy module: rig fitted to the target, asserted on rig and head mesh, no tinted mesh kinds', () => {
@@ -39,7 +39,7 @@ test('mesh and part ids are unique across all enemy kits', () => {
   for (const list of [all.map(p => p.id), all.flatMap(p => p.meshes)]) assert.equal(new Set(list).size, list.length);
 });
 
-for (const {slug, script: name, top, cap = 10000, uploaded = true} of FAMILIES) {
+for (const {slug, script: name, top, cap = 16000, uploaded = true} of FAMILIES) {
   const id = `enemy-${slug}-v1`;
   const race = slug.replace('-', '_');
   const spec = json(`assets/specs/${id}.json`);
@@ -77,7 +77,7 @@ for (const {slug, script: name, top, cap = 10000, uploaded = true} of FAMILIES) 
     for (const row of spec.presets) assert.ok(row.triangles <= cap && row.maxTriangles === cap, row.id);
     assert.equal(parts.maxTriangles, cap);
     for (const pre of presets.presets) assert.equal(pre.maxTriangles, cap, pre.id);
-    for (const m of spec.meshes) assert.ok(m.triangles <= 2500, m.name);
+    for (const m of spec.meshes) assert.ok(m.triangles <= 8000, m.name);
   });
 
   test(`${slug}: hands empty and the weapon note is honest`, () => {

@@ -67,7 +67,7 @@ def eyes(kit, g, slot, opt):
 
 
 def hood(kit, g, slot, opt):
-    TC.hood(kit, g, slot, opt, P["hood"], P["hood_in"], P["gold"], seam_col=P["seam"], flush=True)
+    TC.hood(kit, g, slot, opt, P["hood"], P["hood_in"], P["gold"], seam_col=P["seam"])
 
 
 def robe(kit, g, slot, opt):
@@ -98,7 +98,7 @@ def belt(kit, g, slot, opt):
 def skirt(kit, g, slot, opt):
     RB.skirt(kit, g, slot, opt, P["robe"], P["panel"], P["gold"])
     z = RB.emblem_z(g)
-    kit.put(slot, opt, "LowerTorso", "fixed", RB.flaps(g, P["panel"], P["gold"]) + RB.flame(-.625, z, P["flame"], s=1.2) + RB.on_rear(g, RB.flame(.625, RB.rear_z(g), P["flame"], 1, 1.1)))
+    kit.put(slot, opt, "LowerTorso", "fixed", RB.flaps(g, P["robe"], P["panel"], P["gold"]) + RB.on_flap(g, RB.flame(-.625, z, P["flame"], s=1.2)) + RB.on_flap(g, RB.flame(.625, RB.rear_z(g), P["flame"], 1, 1.1), 1))
 
 
 def boots(kit, g, slot, opt):
@@ -117,7 +117,7 @@ NOTES = {
     "hood.cultist_hood": "Purple hood with gold face trim, back seam and collar.", "torso.cultist_robe": "Purple robe top with two gold stripes.",
     "mantle.cultist_capelet": "Pointed collar capelet front and back with gold edge and a gem on the chest.", "shoulders.cultist_pads": "Layered shoulder pads with gold rims.",
     "bracers.cultist_sleeves": "Wide sleeves with gold cuffs.", "belt.cultist_gem": "Broad belt with a gold buckle and a gem.",
-    "tasset.cultist_skirt": "Long robe split per leg part so it moves with the legs, tabard with gold edge and flame emblem front and back.", "boots.cultist_boots": "Dark boots with cuffs.",
+    "tasset.cultist_skirt": "Long flared robe: a hip piece and one shell per leg part, so it moves with the legs, tabard with gold edge and flame emblem front and back.", "boots.cultist_boots": "Dark boots with cuffs.",
 }
 _all = ["body.cultist_body", "head.cultist_head", "eyes.cultist_glow", "face.cultist_void", "hood.cultist_hood", "torso.cultist_robe", "mantle.cultist_capelet",
         "shoulders.cultist_pads", "bracers.cultist_sleeves", "belt.cultist_gem", "tasset.cultist_skirt", "boots.cultist_boots"]
@@ -126,7 +126,7 @@ PRESETS = {"shadow_cultist_common": ("Common", [p for p in _all if not p.startsw
 
 MODEL = TC.Model(D, dict(
     name="SHADOW CULTIST", id=ID, script="enemy_shadow_cultist.py", race="shadow_cultist", role="caster", target=TARGET_TOP, scales=SCALES, tiers=TIERS, palette=P, builders=BUILDERS,
-    notes=NOTES, presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=15000, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hood",),
+    notes=NOTES, presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=21000, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hood",),
     uploaded=False, helpers="enemy_toy_robe.py, enemy_common.py",
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without shoulder pads.",
     description="Enemy Shadow cultist in the blocky toy style of the owner's enemy overview sheet: black face with glowing purple eyes under a purple hood with gold trim, pointed collar capelet with a gem, layered shoulder pads, wide sleeves, long purple robe with tabard and flame emblem, gold belt, dark gloved fists and dark boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",

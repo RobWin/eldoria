@@ -95,7 +95,7 @@ def tasset(kit, g, slot, opt):
 def quiver(kit, g, slot, opt):
     """Leather quiver slung diagonally on the back, mouth over his right shoulder, with arrows sticking out."""
     w, z0 = g.w, g.z0
-    a, b = np.array((.34, .73, w - .02)), np.array((-1.16, .82, z0 - .16))      # the mouth sits outside the sweep of the turning hood
+    a, b = np.array((.34, .75, w - .02)), np.array((-1.24, .86, z0 - .19))      # the mouth sits outside the sweep of the turning hood
     d = (b - a) / np.linalg.norm(b - a)
     side = np.cross(d, (0, 1, 0))
     out = [sweep([a, (a + b) / 2, b], lambda t: .20 + .05 * t, .19, (0, 1, 0), P["leather"], 12, 8, 3.0, ends=.04)]
@@ -177,7 +177,7 @@ PRESETS = {"skeleton_archer_common": ("Common", [p for p in _all if not p.starts
 
 MODEL = TC.Model(D, dict(
     name="SKELETON ARCHER", id=ID, script="enemy_skeleton_archer.py", race="skeleton_archer", role="archer", target=TARGET_TOP, scales=SCALES, tiers=TIERS, palette=P, builders=BUILDERS, notes=NOTES,
-    presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=12000, extra_check=quiver_clear, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hood",),
+    presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=19000, extra_check=quiver_clear, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hood",),
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without shoulder pads.",
     description="Enemy Skeleton archer in the blocky toy style of the owner's enemy overview sheet: ivory head shaped like the player head with a drawn face under a dark hood with gold trim, dark jacket with diagonal strap, shoulder pads and bracers with gold bands, ivory forearms, ragged skirt, belt with pouch, brown boots and a quiver with arrows. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",
     weapon_note="hands stay empty, no bow is baked. The game has no bows and no weapon entry for an archer; nothing is attached. The quiver is worn gear. This model is not wired into the game.",

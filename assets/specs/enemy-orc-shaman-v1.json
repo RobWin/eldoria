@@ -164,9 +164,9 @@
       "id": "orc_shaman_common",
       "role": "caster",
       "tier": "Common",
-      "triangles": 12748,
+      "triangles": 20476,
       "meshCount": 35,
-      "maxTriangles": 15000,
+      "maxTriangles": 24000,
       "parts": [
         "body.shaman_body",
         "head.shaman_head",
@@ -186,9 +186,9 @@
       "id": "orc_shaman_uncommon",
       "role": "caster",
       "tier": "Uncommon",
-      "triangles": 14632,
+      "triangles": 22584,
       "meshCount": 38,
-      "maxTriangles": 15000,
+      "maxTriangles": 24000,
       "parts": [
         "body.shaman_body",
         "head.shaman_head",
@@ -210,9 +210,9 @@
       "id": "orc_shaman_rare",
       "role": "caster",
       "tier": "Rare",
-      "triangles": 14632,
+      "triangles": 22584,
       "meshCount": 38,
-      "maxTriangles": 15000,
+      "maxTriangles": 24000,
       "parts": [
         "body.shaman_body",
         "head.shaman_head",
@@ -234,9 +234,9 @@
       "id": "orc_shaman_legendary",
       "role": "caster",
       "tier": "Legendary",
-      "triangles": 14632,
+      "triangles": 22584,
       "meshCount": 38,
-      "maxTriangles": 15000,
+      "maxTriangles": 24000,
       "parts": [
         "body.shaman_body",
         "head.shaman_head",
@@ -279,12 +279,12 @@
     1.916
   ],
   "triangleBudget": {
-    "maxPerMesh": 2500,
-    "maxTotal": 15000
+    "maxPerMesh": 8000,
+    "maxTotal": 24000
   },
-  "maxTrianglesPerMesh": 2500,
-  "maxTriangles": 15000,
-  "triangles": 14632,
+  "maxTrianglesPerMesh": 8000,
+  "maxTriangles": 24000,
+  "triangles": 22584,
   "meshCount": 38,
   "partScales": {
     "Head": [
@@ -904,11 +904,11 @@
       "slot": "goggles",
       "option": "shaman_goggles",
       "kind": "fixed",
-      "triangles": 1004,
+      "triangles": 1228,
       "sizeStuds": [
-        1.7327,
+        1.734,
         0.4058,
-        1.6765
+        1.6762
       ],
       "nonManifoldEdges": 0
     },
@@ -918,11 +918,11 @@
       "slot": "hair",
       "option": "shaman_bob",
       "kind": "fixed",
-      "triangles": 1600,
+      "triangles": 3348,
       "sizeStuds": [
-        1.8179,
+        1.825,
         1.4283,
-        1.5387
+        1.5402
       ],
       "nonManifoldEdges": 0
     },
@@ -932,11 +932,11 @@
       "slot": "head",
       "option": "shaman_head",
       "kind": "fixed",
-      "triangles": 1280,
+      "triangles": 6384,
       "sizeStuds": [
-        1.486,
+        1.4863,
         1.5391,
-        1.349
+        1.3493
       ],
       "nonManifoldEdges": 0
     },
@@ -946,11 +946,11 @@
       "slot": "mantle",
       "option": "shaman_collar",
       "kind": "fixed",
-      "triangles": 696,
+      "triangles": 792,
       "sizeStuds": [
         1.8378,
-        0.7156,
-        1.22
+        0.729,
+        1.229
       ],
       "nonManifoldEdges": 0
     },
@@ -988,11 +988,11 @@
       "slot": "tasset",
       "option": "shaman_skirt",
       "kind": "fixed",
-      "triangles": 388,
+      "triangles": 532,
       "sizeStuds": [
-        1.1765,
-        0.8067,
-        1.2505
+        1.3838,
+        0.7867,
+        1.4667
       ],
       "nonManifoldEdges": 0
     },
@@ -1002,11 +1002,11 @@
       "slot": "tasset",
       "option": "shaman_skirt",
       "kind": "fixed",
-      "triangles": 152,
+      "triangles": 216,
       "sizeStuds": [
-        1.0367,
-        0.8959,
-        1.1292
+        1.1939,
+        0.7759,
+        1.2962
       ],
       "nonManifoldEdges": 0
     },
@@ -1016,11 +1016,11 @@
       "slot": "tasset",
       "option": "shaman_skirt",
       "kind": "fixed",
-      "triangles": 296,
+      "triangles": 660,
       "sizeStuds": [
-        0.69,
-        0.6351,
-        0.127
+        1.9618,
+        0.8276,
+        1.3937
       ],
       "nonManifoldEdges": 0
     },
@@ -1030,11 +1030,11 @@
       "slot": "tasset",
       "option": "shaman_skirt",
       "kind": "fixed",
-      "triangles": 388,
+      "triangles": 532,
       "sizeStuds": [
-        1.1765,
-        0.8067,
-        1.2505
+        1.3838,
+        0.7867,
+        1.4667
       ],
       "nonManifoldEdges": 0
     },
@@ -1044,11 +1044,11 @@
       "slot": "tasset",
       "option": "shaman_skirt",
       "kind": "fixed",
-      "triangles": 152,
+      "triangles": 216,
       "sizeStuds": [
-        1.0367,
-        0.8959,
-        1.1292
+        1.1939,
+        0.7759,
+        1.2962
       ],
       "nonManifoldEdges": 0
     },

@@ -8,7 +8,7 @@
    "race": "zombie",
    "role": "shambler",
    "tier": "Common",
-   "maxTriangles": 10000,
+   "maxTriangles": 16000,
    "picks": {
     "body": "body.zombie_body",
     "head": "head.zombie_head",
@@ -26,7 +26,7 @@
    "race": "zombie",
    "role": "shambler",
    "tier": "Uncommon",
-   "maxTriangles": 10000,
+   "maxTriangles": 16000,
    "picks": {
     "body": "body.zombie_body",
     "head": "head.zombie_head",
@@ -45,7 +45,7 @@
    "race": "zombie",
    "role": "shambler",
    "tier": "Rare",
-   "maxTriangles": 10000,
+   "maxTriangles": 16000,
    "picks": {
     "body": "body.zombie_body",
     "head": "head.zombie_head",
@@ -64,7 +64,7 @@
    "race": "zombie",
    "role": "shambler",
    "tier": "Legendary",
-   "maxTriangles": 10000,
+   "maxTriangles": 16000,
    "picks": {
     "body": "body.zombie_body",
     "head": "head.zombie_head",

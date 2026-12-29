@@ -1,7 +1,7 @@
 {
  "generatedBy": "tools/gen/characters/enemy_orc_shaman.py --write-data (tables NOTES / BUILDERS there)",
  "kit": "robelior-enemies",
- "maxTriangles": 15000,
+ "maxTriangles": 24000,
  "owners": [
   "enemies"
  ],
@@ -399,7 +399,7 @@
     "orc_shaman": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-orc-shaman-v1.json."
    },
    "sheet": "enemy-humanoids-20261229",
-   "note": "Long robe split per leg part so it moves with the legs, front tabard with gold edge and emblem.",
+   "note": "Long flared robe: a hip piece and one shell per leg part, so it moves with the legs, front tabard with gold edge and emblem.",
    "owner": "enemies",
    "meshes": [
     "tasset__shaman_skirt__LeftLowerLeg__fixed",

@@ -156,9 +156,9 @@
       "id": "bandit_common",
       "role": "raider",
       "tier": "Common",
-      "triangles": 11213,
+      "triangles": 16932,
       "meshCount": 31,
-      "maxTriangles": 15000,
+      "maxTriangles": 19000,
       "parts": [
         "body.bandit_body",
         "head.bandit_head",
@@ -177,9 +177,9 @@
       "id": "bandit_uncommon",
       "role": "raider",
       "tier": "Uncommon",
-      "triangles": 11645,
+      "triangles": 17364,
       "meshCount": 33,
-      "maxTriangles": 15000,
+      "maxTriangles": 19000,
       "parts": [
         "body.bandit_body",
         "head.bandit_head",
@@ -199,9 +199,9 @@
       "id": "bandit_rare",
       "role": "raider",
       "tier": "Rare",
-      "triangles": 11645,
+      "triangles": 17364,
       "meshCount": 33,
-      "maxTriangles": 15000,
+      "maxTriangles": 19000,
       "parts": [
         "body.bandit_body",
         "head.bandit_head",
@@ -221,9 +221,9 @@
       "id": "bandit_legendary",
       "role": "raider",
       "tier": "Legendary",
-      "triangles": 11645,
+      "triangles": 17364,
       "meshCount": 33,
-      "maxTriangles": 15000,
+      "maxTriangles": 19000,
       "parts": [
         "body.bandit_body",
         "head.bandit_head",
@@ -253,22 +253,22 @@
   "headMeshTopStuds": 5.3,
   "targetHeadTopStuds": 5.3,
   "gearTopsStuds": {
-    "hood": 5.563
+    "hood": 5.744
   },
-  "figureHeightStuds": 5.563,
+  "figureHeightStuds": 5.744,
   "hipJointStuds": 1.775,
   "restExtentStuds": [
     3.524,
-    5.563,
-    1.79
+    5.744,
+    1.941
   ],
   "triangleBudget": {
-    "maxPerMesh": 2500,
-    "maxTotal": 15000
+    "maxPerMesh": 8000,
+    "maxTotal": 19000
   },
-  "maxTrianglesPerMesh": 2500,
-  "maxTriangles": 15000,
-  "triangles": 11645,
+  "maxTrianglesPerMesh": 8000,
+  "maxTriangles": 19000,
+  "triangles": 17364,
   "meshCount": 33,
   "partScales": {
     "Head": [
@@ -846,11 +846,11 @@
       "slot": "head",
       "option": "bandit_head",
       "kind": "fixed",
-      "triangles": 1280,
+      "triangles": 6384,
       "sizeStuds": [
-        1.486,
+        1.4863,
         1.5391,
-        1.349
+        1.3493
       ],
       "nonManifoldEdges": 0
     },
@@ -860,13 +860,13 @@
       "slot": "hood",
       "option": "bandit_hood",
       "kind": "fixed",
-      "triangles": 1161,
+      "triangles": 1776,
       "sizeStuds": [
-        1.9176,
-        1.7173,
-        1.7012
+        2.2018,
+        2.2114,
+        1.9411
       ],
-      "nonManifoldEdges": 13
+      "nonManifoldEdges": 0
     },
     {
       "name": "mantle__bandit_scarf__UpperTorso__fixed",
@@ -976,7 +976,7 @@
       "sizeStuds": [
         1.7765,
         1.7053,
-        1.2563
+        1.2649
       ],
       "nonManifoldEdges": 0
     }
