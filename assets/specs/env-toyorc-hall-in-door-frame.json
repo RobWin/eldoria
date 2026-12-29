@@ -1,0 +1,239 @@
+{
+  "id": "env-toyorc-hall-in-door-frame",
+  "category": "environment",
+  "description": "Inside face of the great hall entrance, two cells wide: round stone arch of big voussoirs in a timber frame with iron plates, two curved ivory horns over the beam, sloped stone footings and two lanterns on brackets; passage 12.4 wide, 12.2 high.",
+  "maxTriangles": 15000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hard limit 3000 triangles per mesh x 5 meshes (docs/TOY-ORC-HALL.md)",
+  "dimensions": [
+    32.104,
+    14.086,
+    24.128
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "centre of the footprint (16 stud cells or free prop) on the ground, z = 0; front = -Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "body-1",
+      "role": "body",
+      "triangles": 2664,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        32.1,
+        8.16,
+        24.1
+      ]
+    },
+    {
+      "name": "body-2",
+      "role": "body",
+      "triangles": 2664,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        31.9,
+        9.63,
+        24.06
+      ]
+    },
+    {
+      "name": "body-3",
+      "role": "body",
+      "triangles": 2664,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        30.69,
+        13.89,
+        24.1
+      ]
+    },
+    {
+      "name": "body-4",
+      "role": "body",
+      "triangles": 2504,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        28.51,
+        6.24,
+        12.48
+      ]
+    },
+    {
+      "name": "fire",
+      "role": "glow",
+      "triangles": 32,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | glow_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        25.2,
+        1.4,
+        1.85
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-toyorc-hall-in-door-frame-collision.glb",
+    "proxies": [
+      {
+        "name": "COL arch middle",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL door pier left",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL door shoulder left",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL door pier right",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL door shoulder right",
+        "module": "body-1",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "boxes only, single source tools/gen/toy_orc_hall_layout.py, Roblox data tools/studio/toy_orc_hall_data.luau; barrier: tops <= 3.8 or >= 15 studs"
+  },
+  "materials": [
+    "Toy orc | flat colour",
+    "Toy orc | glow_Neon"
+  ],
+  "textures": null,
+  "source": "assets/source/env-toyorc-hall-in-door-frame.blend",
+  "generator": "tools/gen/toy_orc_hall.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the arrangement follows a private owner reference; no picture is stored in the repo)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not uploaded, not imported, not placed, not walk-tested; no owner approval recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Module list, rules and review record: docs/TOY-ORC-HALL.md.",
+  "subcategory": "structure",
+  "realm": "orc",
+  "group": "toy orc great hall interior",
+  "exportVertexColor": true,
+  "grid": {
+    "cellStuds": 16.0,
+    "cells": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "sockets": [
+      {
+        "type": "panel",
+        "position": [
+          -16,
+          0,
+          0
+        ],
+        "directionDeg": 180
+      },
+      {
+        "type": "panel",
+        "position": [
+          16,
+          0,
+          0
+        ],
+        "directionDeg": 0
+      }
+    ]
+  },
+  "colour": {
+    "method": "flat palette colour per face x tint x ambient occlusion in the vertex colour attribute Col (sRGB), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Toy orc | flat colour (white, no texture)",
+    "glowMeshes": [
+      "fire"
+    ],
+    "glowNote": "Toy orc | glow_Neon: white material, amber tones in the vertex colour; set the MeshPart material to Neon in Studio",
+    "studioStatus": "not uploaded, not imported; vertex colour look in Studio not checked for this kit"
+  }
+}

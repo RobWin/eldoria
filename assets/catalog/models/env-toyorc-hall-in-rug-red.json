@@ -1,0 +1,26 @@
+{
+  "id": "env-toyorc-hall-in-rug-red",
+  "summary": "Flat red rug 16 x 12 with a cream border, a pale skull panel in the middle and short fringes at both ends; no collision.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "cloth",
+    "hall",
+    "interior",
+    "orc",
+    "outer-zone",
+    "rug",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat paving",
+    "maxSlopeDeg": 2,
+    "goesWith": [
+      "env-toyorc-hall-in-table-feast"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-hall-in-rug-red.json. Kit rules, composition and review record: docs/TOY-ORC-HALL.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Interior of the great hall, part of the outer orc zone set; replaces no old model."
+}
