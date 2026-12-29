@@ -14,5 +14,5 @@
       "state": "current"
     }
   ],
-  "notes": "Current export source: the toy mesh assets/source/eldoria-creatures-pig-toy-v1.blend (tools/gen/creatures/toy/pig.py, own work), not yet uploaded. The listed asset id 89776767392487 still holds the earlier fur mesh. About that fur mesh: Own work (procedural, tools/gen/creatures/pig.py). Tamworth-style farm pig, quad rig. Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
+  "notes": "Current export source: the toy mesh assets/source/eldoria-creatures-pig-toy-v1.blend (tools/gen/creatures/toy/pig.py, own work). Uploaded 2026-12-29 over the listed asset id 89776767392487 (asset version 2, moderation Approved, GLB creatures-pig-v1-toy2.glb, SHA-256 ade9ecb921e8128032faff08f99b509b8f6f0a3eda2257390aa9197498a8fb1a); version 1 is the earlier fur mesh, kept for rollback. Built from main code in a throwaway local Studio place and animates; no real place (hub, Vier Reiche) synced yet. About that fur mesh: Own work (procedural, tools/gen/creatures/pig.py). Tamworth-style farm pig, quad rig. Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
 }

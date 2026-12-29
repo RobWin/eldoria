@@ -95,8 +95,8 @@ a recolour plus small accessory (antlers, glow) of the common model. Uploads onl
 ## Current slice: ambient, showcase and farm animals (implemented; spawning and textures seen in a local Studio play test, hub and realm places not yet verified)
 
 Twelve species: deer, roe deer, rabbit, wolf, pig, sheep, goat, cow, horse (rig `Quad`, 12 parts) and hen, rooster, goose
-(rig `Bird`, 10 parts). The export source is the faceted toy mesh of each species; the uploaded assets still hold the
-earlier fur and feather meshes (see the release order below). All live in `workspace.Wildlife`, are server-owned, cannot be
+(rig `Bird`, 10 parts). The export source is the faceted toy mesh of each species, and since 2026-12-29 the uploaded
+assets hold it too (version 2 of each id; the earlier fur and feather meshes are version 1, see the release order below). All live in `workspace.Wildlife`, are server-owned, cannot be
 damaged and give no loot. What a place gets depends on its role (`WildlifeRules.MODES`):
 
 | Role | Animals |
@@ -135,14 +135,16 @@ warning.
 
 `export_wildlife.py` writes the upload GLBs from the toy blends `assets/source/eldoria-creatures-<species>-toy-v1.blend`
 (named by `source` in `assets/specs/creatures-<species>-v1.json`), with one material and three embedded palette maps (colour,
-normal, roughness). The part centres and ground offsets of the manifest already belong to the toy meshes, but its asset ids
-still hold the fur-textured uploads of 2026-12-26 (assets/catalog/roblox-asset-ids.md). With a manifest and an asset from
-different meshes `WildlifeLibrary` rejects the layout (the animal is missing) or places the parts slightly off.
+normal, roughness). The part centres and ground offsets of the manifest belong to the toy meshes, and the asset ids now hold
+the toy uploads of 2026-12-29 (assets/catalog/roblox-asset-ids.md). With a manifest and an asset from different meshes
+`WildlifeLibrary` rejects the layout (the animal is missing) or places the parts slightly off.
 
-Release order (agreed 2026-12-29): the goose was uploaded first as a canary (asset 123707382048571, revision 2) and
-fits the new manifest in Studio. Merge next, then upload the other 11 GLBs over their existing ids straight away, then
-sync the places from main. Until both are done for a place, a species whose asset and manifest differ is missing or
-slightly misplaced there.
+Release order (agreed 2026-12-29), done except the place sync: the goose was uploaded first as a canary (revision 2) and
+fit the new manifest in Studio. PR 572 was merged (530401ce), then the other 11 GLBs were uploaded over their existing ids
+(all 12 now version 2, moderation Approved). Checked: all 12 built from main code in a throwaway local Studio place and
+animate; lie/rest poses seen for deer, roe deer, goat and wolf. Still open: no real place (hub, Vier Reiche) is synced
+yet; until a place runs the new manifest, a species whose asset and manifest differ is missing or slightly misplaced
+there. Rollback needs both asset version 1 of the ids and the `WildlifeManifest.luau` from before commit c996a68e.
 
 Interim deviations from the plan above:
 
