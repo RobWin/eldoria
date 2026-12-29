@@ -166,4 +166,4 @@ Small barn, reviewed by Claude on 2026-12-28: front, rear and three-quarter rend
 
 New modules and L-house, reviewed by a Claude worker on 2026-12-29 (front, side, rear and three-quarter of each, plus valley, hip, top and underside): no visible gap or mitre error. No owner review.
 
-Clear panes, reviewed by a Claude worker on 2026-12-29 (`wall-window` front, side, rear, three-quarter; hut; L-house front; dormer front), with the glass look imitated in Blender: a figure behind the window is visible, no gap at the pane edge. 1548 rays through the six panes hit no wall part. Not seen in Studio, no owner review.
+Clear panes, reviewed by a Claude worker on 2026-12-29 (`wall-window` front, side, rear, three-quarter; hut; L-house front; dormer front), with the glass look imitated in Blender: a figure behind the window is visible, no gap at the pane edge. 1548 rays through the six panes hit no wall part. In Studio only one uploaded module was seen, in a scratch scene by day and night, no owner review.
