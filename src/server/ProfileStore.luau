@@ -3,7 +3,8 @@ MODIFICATION NOTICE (Apache-2.0 section 4(b)): This file is derived from MadStud
 v1.0.3 (upstream commit 45c9847cbcf1fc260369c50eb335aba7c35aecdd) and was modified by Eldoria
 (explicit Start lifecycle: the import-time bootstrap moved into ProfileStore.Start(), and
 ProfileStore.New requires Start; added ProfileStore:ReadRecordAsync, a single uncached read of the
-raw stored record). License: LICENSES/ProfileStore-Apache-2.0.txt.
+raw stored record; added a mandatory pre-save guard: ProfileStore.New requires check_save, every save
+runs it and a refused save keeps the stored data; added Profile.OnSaveRefused). License: LICENSES/ProfileStore-Apache-2.0.txt.
 ]]
 
 --[[
@@ -52,9 +53,15 @@ MAD STUDIO (by loleris)
 			Heartbeat loop and the BindToClose release hook. Idempotent. Must be called once before
 			ProfileStore.New; requiring the module alone does nothing.
 
-		ProfileStore.New(store_name, template?) --> [ProfileStore]
+		ProfileStore.New(store_name, template?, check_save) --> [ProfileStore]
 			store_name   [string] -- DataStore name
 			template     [table] or nil -- Profiles will default to given table (hard-copy) when no data was saved previously
+			check_save   [function] (data) -> {ok = true} or {ok = false, code, detail}
+				-- Eldoria: mandatory pre-save guard for "Profile.Data". Must not yield or change the data. Only
+				result.ok == true passes; raising, yielding or any other answer refuses. A refused save keeps the
+				stored data, RobloxMetaData, UserIds and message queue; session lock handling is unchanged, so a
+				refused release drops the changes made since the last landed save. The template a new key is
+				created with is not checked.
 			
 		ProfileStore.SetConstant(name, value)
 			name    [string]
@@ -130,6 +137,10 @@ MAD STUDIO (by loleris)
 
 		Profile.KeyInfo            [DataStoreKeyInfo] -- Changes before OnAfterSave signal
 		
+		Profile.OnSaveRefused      [Signal] (code [string], detail [string])
+			-- Eldoria: triggered once for every save call that reached the DataStore without the data because
+			check_save refused it (:SetAsync() raises instead)
+
 		Profile.OnSave             [Signal] ()
 			-- Triggered right before changes to Profile.Data are saved to the DataStore
 			
@@ -727,11 +738,39 @@ local function RemoveProfileFromAutoSave(profile)
 
 end
 
-local function SaveProfileAsync(profile, is_ending_session, is_overwriting, last_save_reason)
+-- Eldoria: runs the pre-save guard of the store. Never raises and never yields (it is called inside
+-- the UpdateAsync transform): the guard runs in its own coroutine.
+local function RunSaveGuard(check_save, data) --> is_ok, code, detail
 
-	if type(profile.Data) ~= "table" then
-		error(`[{script.Name}]: Developer code likely set "Profile.Data" to a non-table value! (STORE:{profile.ProfileStore.Name}; KEY:{profile.Key})`)
+	if type(data) ~= "table" then
+		return false, "not-a-table", `"Profile.Data" is a {type(data)} value`
 	end
+
+	local guard_thread = coroutine.create(function()
+		local result = check_save(data)
+		if type(result) ~= "table" then
+			return false, "guard-bad-answer", "the guard did not return a result table"
+		elseif result.ok == true then
+			return true
+		end
+		return false, tostring(result.code or "guard-refused"), tostring(result.detail or "no detail")
+	end)
+
+	local resumed, is_ok, code, detail = coroutine.resume(guard_thread)
+
+	if coroutine.status(guard_thread) ~= "dead" then
+		coroutine.close(guard_thread)
+		return false, "guard-yielded", "the guard yielded"
+	elseif resumed == false then
+		local _, error_text = pcall(tostring, is_ok)
+		return false, "guard-error", error_text
+	end
+
+	return is_ok, code, detail
+
+end
+
+local function SaveProfileAsync(profile, is_ending_session, is_overwriting, last_save_reason)
 
 	profile.OnSave:Fire()
 	if is_ending_session == true then
@@ -744,6 +783,17 @@ local function SaveProfileAsync(profile, is_ending_session, is_overwriting, last
 		end
 		RemoveProfileFromAutoSave(profile)
 		profile.OnSessionEnd:Fire()
+	end
+
+	-- Eldoria: an overwrite (:SetAsync()) is checked here and writes a private copy of the checked data.
+	-- A refusal raises before the save job is counted, so shutdown does not wait for it.
+	local overwrite_data = nil
+	if is_overwriting == true then
+		local is_ok, code, detail = RunSaveGuard(profile.ProfileStore.check_save, profile.Data)
+		if is_ok ~= true then
+			error(`[{script.Name}]: Save refused: {code} - {detail} (STORE:{profile.ProfileStore.Name}; KEY:{profile.Key})`)
+		end
+		overwrite_data = DeepCopyTable(profile.Data)
 	end
 
 	ActiveProfileSaveJobs = ActiveProfileSaveJobs + 1
@@ -759,6 +809,8 @@ local function SaveProfileAsync(profile, is_ending_session, is_overwriting, last
 			repeat_save_flag = false
 		end
 
+		local refused_code, refused_detail = nil, nil -- Eldoria: what the last transform run refused
+
 		local loaded_data, key_info = UpdateAsync(
 			profile.ProfileStore,
 			profile.Key,
@@ -766,6 +818,8 @@ local function SaveProfileAsync(profile, is_ending_session, is_overwriting, last
 				ExistingProfileHandle = nil,
 				MissingProfileHandle = nil,
 				EditProfile = function(latest_data)
+
+					refused_code, refused_detail = nil, nil
 					
 					-- Check if this session still owns the profile:
 
@@ -788,30 +842,45 @@ local function SaveProfileAsync(profile, is_ending_session, is_overwriting, last
 
 					if session_owns_profile == true then
 
-						-- Clear processed updates (messages):
-
-						local locked_updates = profile.locked_global_updates -- [index] = true, ...
-						local active_updates = latest_data.GlobalUpdates[2]
-						-- ProfileService module format: {{update_id, version_id, update_locked, update_data}, ...}
-						-- ProfileStore module format: {{update_id, update_data}, ...}
-
-						if next(locked_updates) ~= nil then
-							local i = 1
-							while i <= #active_updates do
-								local update = active_updates[i]
-								if locked_updates[update[1]] == true then
-									table.remove(active_updates, i)
-								else
-									i += 1
-								end
+						-- Eldoria: a refused save leaves Data, RobloxMetaData, UserIds and the message queue as
+						-- stored. The lock handling below is the same either way.
+						local is_ok = true
+						if is_overwriting ~= true then
+							local code, detail
+							is_ok, code, detail = RunSaveGuard(profile.ProfileStore.check_save, profile.Data)
+							if is_ok ~= true then
+								refused_code, refused_detail = code, detail
 							end
 						end
 
-						-- Save profile data:
+						if is_ok == true then
 
-						latest_data.Data = profile.Data
-						latest_data.RobloxMetaData = profile.RobloxMetaData
-						latest_data.UserIds = profile.UserIds
+							-- Clear processed updates (messages):
+
+							local locked_updates = profile.locked_global_updates -- [index] = true, ...
+							local active_updates = latest_data.GlobalUpdates[2]
+							-- ProfileService module format: {{update_id, version_id, update_locked, update_data}, ...}
+							-- ProfileStore module format: {{update_id, update_data}, ...}
+
+							if next(locked_updates) ~= nil then
+								local i = 1
+								while i <= #active_updates do
+									local update = active_updates[i]
+									if locked_updates[update[1]] == true then
+										table.remove(active_updates, i)
+									else
+										i += 1
+									end
+								end
+							end
+
+							-- Save profile data:
+
+							latest_data.Data = if is_overwriting == true then overwrite_data else profile.Data
+							latest_data.RobloxMetaData = profile.RobloxMetaData
+							latest_data.UserIds = profile.UserIds
+
+						end
 
 						if is_overwriting ~= true then
 
@@ -836,6 +905,11 @@ local function SaveProfileAsync(profile, is_ending_session, is_overwriting, last
 		)
 
 		if loaded_data ~= nil and key_info ~= nil then
+
+			if refused_code ~= nil then -- Before the branches below, some of which leave the loop
+				warn(`[{script.Name}]: Save refused, stored data kept: {refused_code} - {refused_detail} (STORE:{profile.ProfileStore.Name}; KEY:{profile.Key})`)
+				profile.OnSaveRefused:Fire(refused_code, refused_detail)
+			end
 
 			if is_overwriting == true then
 				break
@@ -1003,6 +1077,7 @@ export type Profile<T> = {
 	OnLastSave: {Connect: (self: any, listener: (reason: "Manual" | "External" | "Shutdown") -> ()) -> ({Disconnect: (self: any) -> ()})},
 	OnSessionEnd: {Connect: (self: any, listener: () -> ()) -> ({Disconnect: (self: any) -> ()})},
 	OnAfterSave: {Connect: (self: any, listener: (last_saved_data: T & JSONAcceptable) -> ()) -> ({Disconnect: (self: any) -> ()})},
+	OnSaveRefused: {Connect: (self: any, listener: (code: string, detail: string) -> ()) -> ({Disconnect: (self: any) -> ()})},
 	ProfileStore: JSONAcceptable,
 	Key: string,
 
@@ -1045,7 +1120,7 @@ export type ProfileStoreModule = {
 	OnOverwrite: {Connect: (self: any, listener: (store_name: string, profile_key: string) -> ()) -> ({Disconnect: (self: any) -> ()})},
 	OnCriticalToggle: {Connect: (self: any, listener: (is_critical: boolean) -> ()) -> ({Disconnect: (self: any) -> ()})},
 	DataStoreState: "NotReady" | "NoInternet" | "NoAccess" | "Access",
-	New: <T>(store_name: string, template: (T & JSONAcceptable)?) -> (ProfileStore<T>),
+	New: <T>(store_name: string, template: (T & JSONAcceptable)?, check_save: (data: any) -> any) -> (ProfileStore<T>),
 	Start: () -> (),
 	SetConstant: (name: ConstantName, value: number) -> ()
 }
@@ -1082,6 +1157,7 @@ function Profile.New(raw_data, key_info, profile_store, key, is_mock, session_to
 		OnSave = Signal.New(),
 		OnLastSave = Signal.New(),
 		OnSessionEnd = Signal.New(),
+		OnSaveRefused = Signal.New(), -- Eldoria
 
 		ProfileStore = profile_store,
 		Key = key,
@@ -1269,7 +1345,7 @@ function ProfileStore.Test()
 	}
 end
 
-function ProfileStore.New(store_name, template)
+function ProfileStore.New(store_name, template, check_save)
 
 	if started ~= true then
 		error("ProfileStore.Start() must be called before ProfileStore.New")
@@ -1287,6 +1363,10 @@ function ProfileStore.New(store_name, template)
 
 	if type(template) ~= "table" then
 		error(`[{script.Name}]: Invalid template argument`)
+	end
+
+	if type(check_save) ~= "function" then
+		error(`[{script.Name}]: Invalid or missing "check_save"`)
 	end
 
 	local self
@@ -1325,6 +1405,7 @@ function ProfileStore.New(store_name, template)
 		Name = store_name,
 
 		template = template,
+		check_save = check_save,
 		data_store = nil,
 		load_jobs = {},
 		mock_load_jobs = {},

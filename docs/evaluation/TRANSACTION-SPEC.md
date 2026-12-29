@@ -536,13 +536,15 @@ Session port (date 2026-12-29, branch `feat/12-profilestore-port`):
 Gaps (all open):
 
 - [open] The port and the uncached read are Lune only: that Roblox honours `UseCache = false`, the queue order under real `task` scheduling and the error texts have no Studio evidence.
-- [open] `checkSave` is not called before a save. The port does not call it, and the store module's autosave and release write the live data without passing the port, so a call in the port alone would not cover them.
+- [code] The store module runs a mandatory, injected pre-save guard on every save, autosave, release, shutdown and `SetAsync` (ADR 0019 patch 4). A refused save stores no data, so `confirm` never reports it as durable (`tests/shared/JournalProfilePortCases.luau`, `tests/shared/ProfileStoreSaveGuardCases.luau`, Lune only). The port is not told about a refusal.
+- [open] Nothing is wired, so nothing injects `checkSave` as that guard yet.
+- [proposal] A refused release drops the changes made since the last landed save; an acceptance that the journal had not confirmed is lost with them.
 - [open] No save-completion trigger: nobody calls `confirm` again by itself after a save landed; kind (a) needs a caller or the T05 executor.
 - [open] ADR 0019 decision 4 and its write-guard tests must be changed before a real port can be wired (section 8.2).
 - [code] Optional items mode (ADR 0027, section 3.6 (a) step 3), still UNWIRED: with an injected `items = { counts, apply }` adapter the journal derives `Value` from the envelope's `Items` record, takes a `batch` in `applyAtomic` and `applyReceipt`, accepts it only when the resulting counts and revision equal the core's, and swaps `Items` and `Tx` together. A replay returns before the batch is looked at. Every apply, confirm re-save and bind rejects an absent `Tx`, a `Value`, a malformed record and pending reservations; applies and `confirm` reject stored data with only one of `Tx` and `Items`; a higher stored `Items.revision` is `live-behind-store`. Tests: `tests/shared/TransactionJournalItemsCases.luau` (`TJ-items ...`), real core and ledger against the fake store. When the stored section is structurally valid (`checkSection` without a clock), `readForReconcile` also fails closed on a `Value`, a missing or malformed stored record and pending reservations: it answers a `non-retryable` failure without a section. It passes an invalid or absent section on unchanged, so the reconciler refuses it (`invalid-section`); the clock check stays with the reconciler.
 - [open] Items mode has no real port and no live `LedgerStore` behind it: the running game's records are not synced with a profile. `reserve` is not supported (kind (c) must mark the matching ledger entries, and marked entries do not count; ADR 0027, owner decision 2026-12-25). Weapon attributes are not carried into `Items`. The mode without `items`, which reads and swaps a stored `Value`, is still there and has to be removed.
 - [open] Request budget (INV-08, FM-02): one read per operation, one more per confirmation or replay, one save per acceptance and per `not-yet`; nothing is limited or coalesced here.
-- [open] Size check before a save (FM-18, section 5.2): exists as an unwired function (section 7.4); the journal does not call it.
+- [open] Size check before a save (FM-18, section 5.2): exists as an unwired function (section 7.4). The store guard can run it; the journal does not call it before it accepts an operation.
 - [open] A stored profile without a `Tx` section is passed to the reconciler as a missing section, which it treats as undecided; before the first landed save only `confirm` re-saves.
 - [open] No Studio evidence and no fresh-process fault injection (T06).
 - [proposal] `reserve`, `settlePending` and `resolvePending` are not exposed; deferred to #3.
@@ -569,7 +571,13 @@ Not done (all open):
 
 - [open] The journal on `Items` exists only as an unwired optional mode (section 7.3). No runtime code constructs a journal with the item adapter; without it the journal binds on a profile, but its item and receipt operations are rejected, because there is no `Value`.
 - [open] A real id source that never repeats an id, and a player notice or cleanup for oversized stacks and inflated starter tools.
-- [open] The port and the uncached read exist unwired and with Lune evidence only (section 7.3). Still open: a call of `checkSave` before each save (the store module's autosave and release do not pass the port, so the port cannot cover them), a size check of the whole stored value, and the backup of a quarantined record (INV-05).
+- [open] The port, the uncached read and the pre-save guard of the store exist unwired and with Lune evidence only (section 7.3); `checkSave` has run as that guard in tests only. Still open:
+  - the wiring passes `checkSave` as `check_save` to `ProfileStore.New`;
+  - a new key is stored with the raw template, unchecked, so the wiring must install the profile of `envelope.create()` as the template (with ids that do not repeat);
+  - a size check of the whole stored value (the guard sees `Data` only);
+  - the backup of a refused or corrupt record (INV-05);
+  - the release loop still retries forever on codes 103 to 105;
+  - the cost of the guard on a large profile and its no-yield rule have no Studio evidence.
 - [open] The import run itself: separate store, import marker, legacy key never written (FM-16, INV-09).
 - [open] Fault matrix and fresh-process restart tests (T06), and tests in a disposable Studio place.
 - [open] Wiring behind a flag that is off by default, with the ADR 0019 decision 4 guard change (section 8.2).
