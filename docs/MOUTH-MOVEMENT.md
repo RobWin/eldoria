@@ -43,7 +43,7 @@ mesh with the manifest; a figure of another version keeps its fixed mouth.
 | `kit_human_m_robelior` | `robelior_mouths_human.glb` | by the offsets and sizes of the kit manifest |
 | `robelior_elf_m_v1` | `robelior_mouthpack_elf.glb` | yes, same size and place |
 | `robelior_orc_v1` | `robelior_mouthpack_orc.glb` | yes, same size and place |
-| `kit_robelior_orc` | `robelior_mouths_orc-v1-20261229.glb`, three faces | by the offsets and sizes of the kit manifest; not uploaded yet |
+| `kit_robelior_orc` | `robelior_mouths_orc-v1-20261229.glb`, three faces | by the offsets and sizes of the kit manifest; uploaded 2026-12-29 |
 | `robelior_dwarf_v1` | `robelior_mouthpack_dwarf.glb` | yes, with the reshaped beard (figure v2) |
 
 ## A new pack or voice (upload needs the owner's yes)

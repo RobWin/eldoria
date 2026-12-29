@@ -3,8 +3,8 @@
 -- Format: header of KitRules.luau; offset = mesh centre relative to the body part. presets[1] is the ready-made figure.
 -- assetId, mouthAssetId: the uploaded kit and its mouths (assets/catalog/roblox-asset-ids.md); 0 = not uploaded.
 return {
-	assetId = 0,
-	mouthAssetId = 0,
+	assetId = 105746221831927,
+	mouthAssetId = 71893974077487,
 	triangleMax = {
 		mesh = "face__orc_m_tusk_grin__Head__skin",
 		triangles = 17568,

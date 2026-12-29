@@ -1,6 +1,6 @@
 {
   "id": "characters-robelior-orc-kit-v1",
-  "summary": "Robelior orc man as a modular kit: body, three faces with ears, three hairstyles, three beards and one garment each for outfit, legs, footwear, shoulders, belt and bracers. The first preset is the ready-made orc figure. Exported, not uploaded.",
+  "summary": "Robelior orc man as a modular kit: body, three faces with ears, three hairstyles, three beards and one garment each for outfit, legs, footwear, shoulders, belt and bracers. The first preset is the ready-made orc figure. Uploaded 2026-12-29.",
   "category": "character-body",
   "realms": [
     "orc"
@@ -14,10 +14,23 @@
     "player-kit",
     "orc"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "105746221831927",
+      "state": "current",
+      "name": "kit_robelior_orc-v1-20261229"
+    },
+    {
+      "type": "Model",
+      "id": "71893974077487",
+      "state": "current",
+      "name": "robelior_mouths_orc-v1-20261229"
+    }
+  ],
   "usage": {
     "characters": [
-      "Orc players (KITS.robelior_orc in src/server/FigureLibrary.luau) as soon as the asset ids are set; until then they keep the ready-made figure (characters-robelior-orc-v1). OrcRaider enemies keep that figure"
+      "Orc players (KITS.robelior_orc in src/server/FigureLibrary.luau) ; if the kit cannot be loaded they keep the ready-made figure (characters-robelior-orc-v1). OrcRaider enemies keep that figure"
     ]
   },
   "specMissing": true,

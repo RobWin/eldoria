@@ -298,7 +298,7 @@ and the modular Human parts ("Human player look").
   `tools/gen/characters/export_race_figure_manifest.py` writes it from the JSONs and `releases.json` (figure and asset id per
   race) in `assets/characters/race-figures/`, `--race elf --figure NAME ID [--cloth NAME ID]` records a new release: the joints are the reference R15 rig times
   the part scales of each figure (dwarf: neck joint 0.3 studs lower), checked against the part centres of the JSON.
-- **Orc as a modular kit** (exported 2026-12-29, not uploaded yet, never run in Studio): `KITS.robelior_orc`, manifest
+- **Orc as a modular kit** (exported and uploaded 2026-12-29): `KITS.robelior_orc`, manifest
   `src/server/KitManifestRobeliorOrc.luau`. The ready-made orc in swappable parts: body, three faces (with the ears), three hairstyles,
   three beards, and one garment each for outfit, legs, footwear, shoulders, belt and bracers. The first preset of the kit has the triangles, places
   and colours of the ready-made figure; it is what every orc player wears, because the look panel offers no parts yet
