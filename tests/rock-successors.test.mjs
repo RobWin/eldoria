@@ -35,7 +35,9 @@ const PROPS = {
 const CRYSTALS = ['ENV-805', 'ENV-806', 'ENV-807', 'ENV-808', 'ENV-809', 'ENV-810'];
 const NEEDLE = ['ENV-801', 'ENV-802', 'ENV-803'];
 const TEE = 'ENV-804';
-const IDS = [...CLIFF_IDS, ...Object.keys(PROPS), ...NEEDLE, TEE].sort();
+const BROWS = ['ENV-811', 'ENV-812'];
+const POSTERN = 'ENV-813';
+const IDS = [...CLIFF_IDS, ...Object.keys(PROPS), ...NEEDLE, TEE, ...BROWS, POSTERN].sort();
 const ORC = ['ENV-770', 'ENV-772', ...NEEDLE, TEE, ...Object.keys(PROPS).filter(id => PROPS[id][0] === 'orc')];
 const GRASS = CLIFF.slice(0, 7);
 const SNOW = CLIFF.slice(7);
@@ -135,6 +137,38 @@ test('the lava junction has the ports of the old one and of the kit channel', ()
   for (const b of a.collision.proxies.filter(p => p.name.startsWith('bank-')))
     for (const h of hazards) assert.ok([0, 1].some(i => b.minStuds[i] >= h.maxStuds[i] || b.maxStuds[i] <= h.minStuds[i]), `${b.name} in ${h.name}`);
   assert.ok(text('docs/maps/ROCK-REPLACEMENTS.md').includes(`\`${old.id}\` | ${TEE}`));
+});
+
+test('the brow run covers the old width without an end piece', () => {
+  const old = JSON.parse(text('assets/specs/env-dwarfkit-rock-brow.json'));
+  for (const id of BROWS) {
+    const a = asset(id);
+    assert.ok(a.replaces.includes(old.id) && a.replaces.includes('env-toypeak-brow-a'), id);
+    assert.deepEqual(a.dimensionsStuds, [56, 32, 32], id);
+    assert.equal(a.run.pitchStuds, 48);
+    assert.equal(a.run.pastJointStuds, 4);
+    assert.ok(a.run.overhangStuds >= 8, `${id}: overhang ${a.run.overhangStuds}`);
+    assert.ok(a.collision.proxies.length > 0, id);
+    assert.match(JSON.parse(text(`assets/catalog/models/${id}.json`)).notes, /48 studs apart/);
+  }
+  assert.ok(3 * 48 + 2 * 4 >= 150);
+});
+
+test('the postern keeps the door of the old one clear', () => {
+  const a = asset(POSTERN);
+  const old = JSON.parse(text('assets/specs/env-dwarfkit-rock-postern.json'));
+  assert.ok(a.replaces.includes(old.id));
+  const [door] = a.passable, [was] = old.collisionSpec.passable;
+  assert.deepEqual([door.sizeStuds, door.centerStuds], [was.sizeStuds, was.centerStuds]);
+  const [right, left, top] = door.clearRightLeftTopStuds;
+  assert.ok(right >= 5 && left >= 5 && top >= 12, `${door.clearRightLeftTopStuds}`);
+  assert.ok(right + left <= 16 && top <= 16, 'the opening is still a door');
+  a.dimensionsStuds.forEach((v, i) => assert.ok(Math.abs(v - old.dimensions[i]) <= 1, `${v}`));
+  const lo = door.centerStuds.map((c, i) => c - door.sizeStuds[i] / 2), hi = door.centerStuds.map((c, i) => c + door.sizeStuds[i] / 2);
+  for (const side of ['left', 'right', 'above']) assert.ok(a.collision.proxies.some(p => p.name.startsWith(side)), side);
+  // hull bounds apart from the door volume on at least one axis
+  for (const p of a.collision.proxies) assert.ok([0, 1, 2].some(i => p.minStuds[i] >= hi[i] - 0.01 || p.maxStuds[i] <= lo[i] + 0.01), `${p.name} in the door`);
+  assert.match(JSON.parse(text(`assets/catalog/models/${POSTERN}.json`)).notes, /frame .* is lost/);
 });
 
 test('the vent has a smoke anchor over its hole, the stepping stones are flat and walkable', () => {

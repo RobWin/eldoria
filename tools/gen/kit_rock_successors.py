@@ -1,4 +1,4 @@
-"""Successors of the old rock modules in the style of the modular rock kit, ENV-770..ENV-810 (Blender headless).
+"""Successors of the old rock modules in the style of the modular rock kit, ENV-770..ENV-813 (Blender headless).
 
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
     --python tools/gen/kit_rock_successors.py -- [--dry] [--no-write] [--previews] [--sheets DIR [--sheet cliff,small,peaks,needle,rest]] [--only KEY,KEY]
@@ -1028,6 +1028,123 @@ def m_crystal_ember(m):
              ((0.0, 0.1, 4.0, 0.85, -2, 2, "orange"), (1.2, 0.3, 3.0, 0.68, 20, 4, "gold"), (-1.2, 0.0, 2.8, 0.66, -22, 0, "amber"), (0.4, -1.3, 2.2, 0.55, 8, -24, "gold"), (-0.3, 1.4, 2.3, 0.55, -5, 22, "orange"), (-1.3, -1.3, 1.7, 0.45, -22, -24, "orange")), False)
 
 
+# ------------------------------------------------------------------ rock overhang and cliff with a side door
+BROW_PITCH = 48.0                                                       # joint planes of a brow run; the rocks reach 4 studs past them into the neighbour, as in the ridge ENV-684..691
+
+
+def brow_rock(p, x, y, rx, ry, z0, z1, lead, name):
+    """Rock of an overhang: the narrow underside lies `lead` studs further back than the belly, so the lower face slopes forward."""
+    g, n = p.rng, p.rng.choice((6, 7))
+    a0, ta, pts = g.uniform(0, math.tau), g.uniform(0, math.tau), []
+    for i in range(n):
+        a = a0 + math.tau * (i + g.uniform(-0.2, 0.2)) / n
+        c, d = math.cos(a), math.sin(a)
+        r = (abs(c) ** 3.2 + abs(d) ** 3.2) ** (-1 / 3.2)
+        for q, z, dy in ((0.62, 0.0, 1.0), (0.97, g.uniform(0.46, 0.56), 0.08), (0.98, g.uniform(0.72, 0.8), 0.0), (0.72, 1.0, 0.25)):
+            q *= g.uniform(0.96, 1.04)
+            pts.append((x + rx * r * c * q, y + lead * dy + ry * r * d * q, z0 + (z1 - z0) * z * (1 - (0.14 * (0.5 + 0.5 * math.cos(a - ta)) if z == 1.0 else 0.0))))
+    p.solid(pts, RK._colour(g, p.stone, BROW_SNOW), 0.5, name)
+
+
+BROW_SNOW = 24.5
+
+
+def m_brow(m, back, belly, crest):
+    """Low rocks behind carry the belly rocks, these carry the crest that leans out furthest. The outer rocks of every row stand near the joint plane."""
+    p = Prop(m, "grey", 1.0)
+    for i, (x, y, rx, ry, h) in enumerate(back):
+        p.rock(x, y, rx, ry, h, f"back-{i + 1}", top=0.76, tilt=0.14, bevel=0.5, zsnow=BROW_SNOW)
+    for nm, row in (("belly", belly), ("crest", crest)):
+        for i, (x, y, rx, ry, z0, z1, lead) in enumerate(row):
+            brow_rock(p, x, y, rx, ry, z0, z1, lead, f"{nm}-{i + 1}")
+    p.done()
+    m.grid_note = "pitch 48 in a run, 4 studs of rock past each joint plane"
+    m.brow = True
+    m.place_note = ("Run: set the modules 48 studs apart (x), same height, same yaw; ENV-811 and ENV-812 in turn. The rocks reach 4 studs past the joint plane and stand in the neighbour, so three modules are 152 studs wide "
+                    "and a free end needs no end piece. Flat base: sink it 2 studs into the ground or the piece below. ")
+
+
+def m_brow_a(m):
+    m_brow(m, ((-20.5, 7.5, 7.2, 7.6, 21), (-7.5, 8.0, 7.6, 7.6, 28.5), (7.0, 7.6, 7.8, 7.8, 25), (20.5, 7.8, 7.4, 7.6, 27)),
+           ((-24.0, -0.4, 4.2, 6.8, 0.0, 19.0, 4.0), (-11.0, -2.6, 5.4, 7.2, 1.0, 21.0, 4.5), (4.5, -2.2, 5.0, 7.0, 0.0, 17.5, 4.0), (16.6, -2.8, 4.8, 7.2, 1.0, 22.0, 4.5), (25.0, -0.6, 3.6, 6.4, 0.0, 16.0, 3.5)),
+           ((-18.8, -5.6, 8.0, 8.4, 5.0, 28.0, 8.5), (-3.0, -7.4, 9.8, 8.6, 6.0, 32.0, 9.5), (11.6, -5.8, 7.2, 8.2, 4.0, 26.0, 8.5), (21.4, -6.6, 6.8, 8.2, 7.0, 30.0, 9.0)))
+
+
+def m_brow_b(m):
+    m_brow(m, ((-21.0, 7.8, 7.0, 7.6, 26), (-7.4, 7.6, 8.8, 7.8, 24), (8.5, 8.2, 7.6, 7.4, 29), (21.0, 7.4, 7.0, 7.8, 22)),
+           ((-24.4, -0.8, 3.8, 6.6, 0.0, 17.0, 4.0), (-16.0, -2.4, 5.0, 7.0, 1.0, 22.5, 4.5), (-3.0, -2.0, 5.0, 7.2, 0.0, 18.0, 4.0), (12.8, -2.8, 5.2, 7.2, 1.0, 20.0, 4.5), (24.6, -0.4, 4.0, 6.6, 0.0, 18.0, 4.0)),
+           ((-21.0, -5.8, 7.0, 8.2, 6.0, 26.5, 8.5), (-9.4, -6.8, 8.0, 8.4, 4.0, 30.5, 9.0), (5.4, -7.4, 9.4, 8.6, 6.0, 32.0, 9.5), (19.6, -5.8, 8.2, 8.4, 5.0, 27.5, 8.5)))
+
+
+def check_brows(mods):
+    """Every order of two brows: no hole at the joint seen from the front or from above; the foot lies back under the crest."""
+    brows = [m for m in mods if hasattr(m, "brow")]
+    for m in brows:
+        P = m.part()
+        m.overhang = round(min(v.y for v in P.V if v.z < 1.0) - min(v.y for v in P.V), 2)
+        RR.req(m.overhang >= 8.0, f"{m.id}: overhang only {m.overhang} studs")
+        RR.req(len(_flat(m, 0.0)) > 12, f"{m.id}: no flat base")
+        for q in brows:
+            a, b, holes, shift = BVHTree.FromPolygons(P.V, P.T), BVHTree.FromPolygons(q.part().V, q.part().T), [], Vector((BROW_PITCH, 0, 0))
+
+            def hit(o, d):
+                return a.ray_cast(o, d)[0] is not None or b.ray_cast(o - shift, d)[0] is not None
+            for i in range(41):
+                x = BROW_PITCH / 2 - 10 + i * 0.5
+                holes += [("front", x, z) for z in range(1, 25) if not hit(Vector((x, -40, z)), Vector((0, 1, 0)))]
+                holes += [("top", x, y) for y in range(-8, 10) if not hit(Vector((x, y, 60)), Vector((0, 0, -1)))]
+            RR.req(not holes, f"{m.id} beside {q.id}: {len(holes)} open places at the joint {holes[:4]}")
+
+
+DOOR = (Vector((-5.0, -14.0, 0.0)), Vector((5.0, 0.0, 12.0)))              # the passable volume of env-dwarfkit-rock-postern: 10 x 14 x 12 at (0, -7, 6)
+
+
+def m_postern(m):
+    """Cliff around a side door: rock groups left and right step up, a lintel rock and the peaks lie over the opening."""
+    p = Prop(m, "grey", 1.0)
+    sides = {"left": ((-17.6, -7.0, 6.2, 5.6, 0, 15.5, 1), (-10.8, -6.0, 4.0, 6.4, 0, 24.0, 0), (-20.0, 3.4, 4.2, 8.8, 0, 34.0, 1), (-12.6, 3.8, 5.8, 8.8, 0, 41.0, 0), (-15.2, 5.0, 7.6, 7.4, 0, 53.0, 0), (-9.4, -11.6, 2.2, 1.4, 0, 3.6, 0)),
+             "right": ((18.0, -6.6, 5.8, 5.8, 0, 20.0, 1), (10.9, -6.6, 4.1, 6.0, 0, 18.5, 1), (20.0, 3.8, 4.2, 8.6, 0, 29.0, 1), (12.7, 3.4, 5.9, 9.0, 0, 37.0, 0), (15.4, 5.4, 7.8, 7.0, 0, 46.5, 0), (14.6, -12.0, 2.4, 1.3, 0, 4.2, 0)),
+             "above": ((0.2, -4.0, 12.8, 6.6, 13.4, 24.0, 0), (-3.6, -1.6, 7.0, 6.4, 18.0, 31.0, 1), (-5.4, 2.4, 9.0, 8.8, 13.4, 47.0, 0), (6.6, 3.4, 9.0, 8.6, 13.4, 42.0, 0), (0.6, 4.6, 8.8, 7.8, 15, 62.0, 0))}
+    for side, row in sides.items():
+        for i, (x, y, rx, ry, z0, z1, grass) in enumerate(row):
+            p.rock(x, y, rx, ry, z1 - z0, f"{side}-{i + 1}", z0=z0, top=0.72 if z1 < 60 else 0.55, tilt=0.08 if grass else 0.16, bevel=0.5, cover="grass" if grass else None, zsnow=38.0)
+    p.done()
+    m.passages.append({"name": "side door", "lo": Vector((-5.0, -14.0, 0.05)), "hi": Vector((5.0, 13.5, 12.0)), "axis": "y"})
+    m.door = True
+    m.place_note = ("The pivot is also the centre of the side door on the wall face (x = 0, y = 0, floor): put it on the door, front half before the wall, rear half in it. Passable: 10 x 14 x 12 studs at (0, -7, 6), open through the whole depth. "
+                    "Rock only: the masonry frame with the gold band and diamond of env-dwarfkit-rock-postern is lost. ")
+
+
+def check_door(mods):
+    """Clear passage: no triangle of the mesh and no collision hull reaches into the door volume; and the opening stays a door, not a gap."""
+    lo, hi = DOOR
+    for m in mods:
+        if not hasattr(m, "door"):
+            continue
+        RR.req(m.shift.length < 0.01, f"{m.id}: the pivot is not on the door centre (shift {tuple(m.shift)})")
+
+        def tree(pts):
+            bm = RR.hull_bm(pts)
+            bmesh.ops.triangulate(bm, faces=list(bm.faces))
+            bm.verts.ensure_lookup_table()
+            bm.verts.index_update()
+            t = BVHTree.FromPolygons([v.co.copy() for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces])
+            bm.free()
+            return t
+        box = tree([Vector((x, y, z)) for x in (lo.x, hi.x) for y in (lo.y, hi.y) for z in (lo.z + 0.05, hi.z)])
+
+        def within(v):
+            return all(lo[i] < v[i] < hi[i] for i in range(3))
+        for part in m.parts.values():
+            RR.req(not box.overlap(BVHTree.FromPolygons(part.V, part.T)) and not any(within(v) for v in part.V), f"{m.id}: rock in the door passage")
+        for name, pts, _k in m.proxies:
+            RR.req(not box.overlap(tree(pts)) and not any(within(v) for v in pts), f"{m.id}: collision {name} in the door passage")
+        for side in ("left", "right", "above"):
+            RR.req(any(n.startswith(side) for n, _p, _k in m.proxies), f"{m.id}: no collision {side}")
+        V = [v for part in m.parts.values() for v in part.V]
+        m.door_clear = [round(min(v.x for v in V if v.x > 0 and v.z < 11), 2), round(-max(v.x for v in V if v.x < 0 and v.z < 11), 2), round(min(v.z for v in V if abs(v.x) < 5 and v.z > 1), 2)]
+
+
 # ------------------------------------------------------------------ table
 _CLIFF = "flat ground, on top of another module of the set, or sunk; 16 stud grid, back (y = +8) against the mountain, walkable top at 16 studs"
 _SET = [f"ENV-{i}" for i in range(773, 780)]
@@ -1120,6 +1237,13 @@ MODULES += [(f"ENV-{805 + i}", f"successor_crystal_{k}", f"Robelior small crysta
     ("ice_a", (7.0, 6.44, 4.09), "Cluster of six pale ice blue and sky blue crystals on grey rocks; not glowing, without collision", ["mountain", "ice", "winter"], m_crystal_ice_a, "dwarf", "env-veg-ice-crystal-a", ["ENV-790", "ENV-809"]),
     ("ice_b", (6.79, 6.25, 4.35), "Cluster of seven sky blue, deep blue and ice white crystals on grey rocks; not glowing, without collision", ["mountain", "ice", "winter"], m_crystal_ice_b, "dwarf", "env-veg-ice-crystal-b", ["ENV-790", "ENV-808"]),
     ("ember", (6.6, 6.53, 4.74), "Cluster of six orange, gold and amber crystals on dark rocks; not glowing, without collision", ["volcano", "ember"], m_crystal_ember, "orc", "env-veg-ember-crystal", ["ENV-797", "ENV-787"])))]
+_BROW = "flat base sunk 2 studs into the ground or the piece below, on a facade edge or cliff top; the front leans out over it"
+MODULES += [(f"ENV-{811 + i}", f"successor_brow_{k}", f"Robelior rock brow {k}", (56, 32, 32), f"Rock overhang, variant {k.upper()}: upright grey rocks carry a crest with snow that leans out to the front; modules 48 studs apart form one closed run",
+             ["mountain", "brow", "overhang", "snow", "modular"], fn, "dwarf", _BROW, ["env-toypeak-brow-a", "env-toypeak-crag-brow", "env-dwarfkit-rock-brow"], 0, ["ENV-811", "ENV-812", "ENV-622", "ENV-684"]) for i, (k, fn) in enumerate((("a", m_brow_a), ("b", m_brow_b)))]
+MODULES += [
+    ("ENV-813", "successor_postern", "Robelior postern cliff", (48, 26, 62), "Cliff of stepped grey rocks with grass ledges and snow on the peaks around an open 10 x 12 side door",
+     ["mountain", "cliff", "door", "passage", "modular"], m_postern, "dwarf", "flat ground in front of a wall, the pivot on the door centre; not sunk (the floor of the door)", ["env-dwarfkit-rock-postern", "env-toypeak-crag-postern"], 0, ["ENV-622", "ENV-684", "ENV-811"]),
+]
 KEYS = [t[1] for t in MODULES]
 RR.NO_FIT.update(KEYS)
 RR.FIXED_XY.update(k for k in KEYS if "cliff16" in k or "lava_tee" in k)                    # keep the cell pivot
@@ -1291,6 +1415,8 @@ def run(rows):
     check_seams(mods)
     check_stack(mods)
     check_ports(mods)
+    check_brows(mods)
+    check_door(mods)
     bpy.context.view_layer.update()
     qa = [C.check_asset(c) for c in lib.children]
     for q in qa:
@@ -1327,6 +1453,10 @@ def write(mods, report, qa):
                            "proxies": [{"name": n, "fidelity": k, "minStuds": [round(min(p[i] for p in pts), 2) for i in range(3)], "maxStuds": [round(max(p[i] for p in pts), 2) for i in range(3)]} for n, pts, k in m.proxies]}}
         if hasattr(m, "stack"):
             a["stack"] = m.stack
+        if hasattr(m, "brow"):
+            a["run"] = {"pitchStuds": BROW_PITCH, "pastJointStuds": m.nominal[0] / 2 - BROW_PITCH / 2, "overhangStuds": m.overhang}
+        if hasattr(m, "door"):
+            a["passable"] = [{"name": "side door", "sizeStuds": [DOOR[1][i] - DOOR[0][i] for i in range(3)], "centerStuds": [(DOOR[1][i] + DOOR[0][i]) / 2 for i in range(3)], "clearRightLeftTopStuds": m.door_clear}]
         if hasattr(m, "ports"):
             a["lavaPorts"] = [{"name": n, "positionStuds": [16 * d[0], 16 * d[1], PORT_Z], "halfWidthStuds": PORT} for n, d in m.ports]
             a["portOutlineOffStuds"] = m.port_off
@@ -1517,6 +1647,27 @@ def sheet_rest(outdir):
     """Lava junction in a channel run beside its kit neighbours, and the small crystals old beside new."""
     import robelior_rock_preview as PV
     pairs(Path(outdir) / "muster-rest-kristalle.png", CRYSTALS, (0, -1, 0.6), 84, (2400, 1000), (-29, -8), 0.9, 2.0)
+    pairs(Path(outdir) / "muster-rest.png", [("env-toyorc-lava-tee", "ENV-804")] + CRYSTALS + [("env-dwarfkit-rock-postern", "ENV-813"), ("env-toypeak-brow-a", "ENV-811"), ("env-toypeak-brow-a", "ENV-812")], (0, -1, 0.8), 480, (2800, 1500), (-100, -72), 1.7, 8.0)
+    new = {t[0]: build(t) for t in MODULES if t[0] in ("ENV-811", "ENV-812")}
+    for nm, d, tgt, dist, size in (("muster-brow-reihe", (0, -1, 0.28), (0, 0, 20), 640, (2800, 900)), ("muster-brow-fuge", (-0.25, -1, 0.1), (71, 0, 15), 110, (1600, 1000)), ("muster-brow-schraeg", (-0.8, -1, 0.35), (95, 0, 15), 300, (2000, 1100)), ("muster-brow-seite", (1, -0.15, 0.1), (170, 0, 15), 110, (1400, 1000))):
+        sc, co = PV.new_scene(*size)
+        PV.ground(sc, 1600)
+        for x, y, z, i in ((47, 0, 0, "ENV-811"), (95, 0, 0, "ENV-812"), (143, 0, 0, "ENV-811")):
+            PV.place(sc, new[i], (x, y, z))
+        if nm == "muster-brow-reihe":
+            old_model(sc, "env-dwarfkit-rock-brow", (-95, 0, 0))
+            label(sc, "ALT env-dwarfkit-rock-brow", (-95, -34, 0.1), 7)
+            label(sc, "NEU ENV-811 + 812 + 811", (95, -34, 0.1), 7)
+        PV.figure(sc, (4, -14, 0))
+        PV.figure(sc, (71, -20, 0))
+        PV.frame(co, Vector(tgt) * S, d, dist * S, 50)
+        PV.render(sc, Path(outdir) / f"{nm}.png")
+    sc, co = PV.new_scene(1400, 1300)
+    PV.ground(sc, 900)
+    PV.place(sc, build(next(t for t in MODULES if t[0] == "ENV-813")), (0, 0, 0))
+    PV.figure(sc, (0, -7, 0))
+    PV.frame(co, Vector((0, 0, 26)) * S, (0.3, -1, 0.15), 140 * S, 50)
+    PV.render(sc, Path(outdir) / "muster-rest-tuer.png")
     kit = {i: RR.build_module(next(e for e in RR.MODULES if e[0] == i)) for i in ("ENV-610", "ENV-673", "ENV-674")}
     tee = build(next(t for t in MODULES if t[0] == "ENV-804"))
     for nm, d, dist in (("muster-rest-lava", (-0.35, -1, 0.75), 190), ("muster-rest-lava-nah", (0.6, -1, 0.5), 85)):

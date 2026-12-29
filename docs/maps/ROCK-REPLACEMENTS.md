@@ -144,7 +144,7 @@ Die env-veg-Sidecars haben leere `realms`; das Volk ergibt sich aus Name und Spe
 
 ### Gebaute Teile (2026-12-29)
 
-Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..810 sind vergeben, weitere ab ENV-811. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: nur in Blender gebaut, nicht hochgeladen, nicht in Studio geprueft; die alten Module sind weiter im Einsatz.
+Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..813 sind vergeben, weitere ab ENV-814. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: nur in Blender gebaut, nicht hochgeladen, nicht in Studio geprueft; die alten Module sind weiter im Einsatz.
 
 | Form | gebaute ID | Teil | offen |
 | --- | --- | --- | --- |
@@ -188,6 +188,12 @@ Einzelteile (alte ID -> neue ID). Masse und Funktion wie das alte Modul, Drehpun
 | Form H | `env-veg-ice-crystal-a` | ENV-808 | keine, nicht leuchtend, wie bisher |
 | Form H | `env-veg-ice-crystal-b` | ENV-809 | keine, nicht leuchtend, wie bisher |
 | Form H | `env-veg-ember-crystal` | ENV-810 | keine, nicht leuchtend, wie bisher |
+| Form J | `env-toypeak-brow-a`, `env-toypeak-crag-brow`, `env-dwarfkit-rock-brow` | ENV-811 (Variante A) + ENV-812 (Variante B) | fest; Reihe im 48er-Schritt |
+| Form K | `env-dwarfkit-rock-postern`, `env-toypeak-crag-postern` | ENV-813 | fest links, rechts und darueber; Durchgang 10x14x12 frei |
+
+Felsueberhang (Form J): Teile im Abstand 48 nebeneinander setzen, gleiche Hoehe und Drehung, ENV-811 und ENV-812 im Wechsel. Die Felsen reichen auf jeder Seite 4 Studs ueber die Fugenebene in den Nachbarn (Teilbreite 56 statt 48), wie bei der Gebirgskette ENV-684..691. Drei Teile sind damit 152 breit (alt etwa 150 ohne Auslaeufer), freie Enden brauchen kein Endstueck. Ebener Fuss, 2 Studs einsenken. Der Generator prueft jede Reihenfolge beider Varianten auf Loecher an der Fuge. Abweichung: ein Zug ist 32 hoch, `env-dwarfkit-rock-brow` war 59 hoch und 70 tief; wer die alte Hoehe braucht, setzt eine zweite Reihe dahinter und darueber (nicht erprobt).
+
+Klippe mit Seitentuer (Form K): Der Drehpunkt ist die Tuermitte auf der Wandflaeche (x = 0, y = 0, Boden) und zugleich die Mitte der Grundflaeche. Frei ist 10x14x12 bei (0, -7, 6); die Oeffnung geht durch die ganze Tiefe. Ragt ein Fels oder eine Kollisionshuelle hinein, bricht der Generator ab. Der gemauerte Tuerrahmen mit Goldband und Raute ist verloren; ENV-813 ist reiner Fels. Wer den Rahmen braucht, stellt ihn als eigenes Prop in die Oeffnung, einen Nachfolger dafuer gibt es noch nicht.
 
 Lava-T: Anschluesse vorn (0, -16), hinten (0, 16) und rechts (16, 0), Bett auf 0,6, halbe Breite 6,2. Der Generator vergleicht den Lavaquerschnitt jedes Anschlusses mit dem Kit-Kanal ENV-673 und bricht bei Abweichung ab. Die alten Krustenplatten hatten eigene Kollisionskaesten (Trittsteine ueber die Lava); die neuen Platten sind nur Bild, das T-Stueck ist also nicht mehr ueberquerbar.
 
@@ -220,7 +226,20 @@ Verloren gegenueber den alten Modulen: Mauerwerk mit goldenem Runenband (cliff-w
 
 ## Zusammenfassung
 
-Zeilen je Urteil (Gruppenzeilen zaehlen einmal, 78 Zeilen in den Tabellen A bis F): ersetzt durch ENV-nnn 9, ersetzt durch Montage 12, fehlt: neu zu bauen 33, Farbvariante vom Kit noetig 5, bleibt 16, zurueckgestellt 3. Neu zu bauende Formen: Form A..K (11 Formen).
+Stand 2026-12-29, kurz fuer den Eigentuemer. Welche neue ID welches alte Modul ersetzt, steht oben unter "Gebaute Teile".
+
+| Thema | Stand |
+| --- | --- |
+| Formen A, B, C, D, E, F, H, I, J, K | gebaut, nur in Blender; damit hat jede Zeile "fehlt: neu zu bauen" einen Nachfolger |
+| Form G (Hoehlenwand-Platte 22x57) | zurueckgestellt bis zum Ironpeak-Redesign, ebenso die drei Zeilen dwarfhouse-rock* |
+| Farbvarianten vom Kit | offen, Aufgabe der Kit-Sitzung: Aschefels (613 in Basalt), grosser Schneefels, graue Massivteile, Hoehle in Schnee/Eis; Liste im Abschnitt davor |
+| Montagen aus Kit-Teilen (Kulissen, Flanken, Schulter, Talus) | offen, kein Testaufbau gemacht |
+| Freigabe der neuen Teile durch den Eigentuemer | offen |
+| Hochladen nach Roblox | offen, nichts hochgeladen |
+| Tausch in den Places und in den Studio-Listen | offen, die alten Module sind weiter im Einsatz |
+| Schmuck an den alten Modulen (Mauerwerk, Runen, Laternen, Tuerrahmen, Schmiedeherd, Ketten) | faellt weg, noch kein Nachfolger als eigenes Prop |
+
+Zeilen je Urteil aus der Zuordnung vor dem Bau (Gruppenzeilen zaehlen einmal, 78 Zeilen in den Tabellen A bis F): ersetzt durch ENV-nnn 9, ersetzt durch Montage 12, fehlt: neu zu bauen 33, Farbvariante vom Kit noetig 5, bleibt 16, zurueckgestellt 3. Neu zu bauende Formen: Form A..K (11 Formen).
 
 Ersetzt: 1:1 in der Grundflaeche passt nur ENV-676 (Minenportal) zum toydwarf-Minentor; bei Hoehlen, Gipfeln und Kulissen weichen die Masse ab (Montage, nicht 1:1); die Spalte Hinweis nennt jeweils die Abweichung.
 
