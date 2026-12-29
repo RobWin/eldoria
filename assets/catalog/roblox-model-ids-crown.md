@@ -113,3 +113,12 @@ The uploaded assets contain NO collision (assets/export/*-collision.glb was not 
 | env-crownwall-round-mid | 93773972715908 |
 | env-crownwall-round-crown | 77338665551655 |
 | env-crownwall-round-roof | 87459132726264 |
+
+## Keep kit (uploaded 2026-12-29, account 12232298137, owner's standing yes for building assets, moderation Approved; uploaded assets carry no collision, the boxes come from tools/studio/crown_wall_data.luau; tried in a scratch Studio scene, not in a real map)
+
+| Module | Asset id |
+| --- | --- |
+| env-crownwall-keep-base | 78595596394766 |
+| env-crownwall-keep-mid | 84277756013822 |
+| env-crownwall-keep-crown | 131290702288142 |
+| env-crownwall-keep-turret | 101080655197726 |

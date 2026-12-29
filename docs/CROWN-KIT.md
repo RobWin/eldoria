@@ -115,10 +115,10 @@ Walk test (Claude buildings session, 2026-12-27, default-size character): tower 
 
 ```
 mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_wall.py -- --replace
-mise exec -- node tools/assets.mjs prepare env-crownwall-<wall|corner|gate|stair|tower-base|tower-mid|tower-crown|tower-roof|round-base|round-mid|round-crown|round-roof>
+mise exec -- node tools/assets.mjs prepare env-crownwall-<wall|corner|gate|stair|tower-base|tower-mid|tower-crown|tower-roof|round-base|round-mid|round-crown|round-roof|keep-base|keep-mid|keep-crown|keep-turret>
 py -I tools/gen/crown_wall_layout.py --check | --selftest | --write | --check-data
 mise exec -- blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_wall_preview.py -- --views front,threequarter,rear,ring,inside,gate,walk,parts --out DIR
-                                                                 (round towers: --views round,round-front,round-inside,round-corner,round-gate,round-room,round-deck,round-top,round-parts)
+                                                                 (round towers: --views round,round-front,round-inside,round-corner,round-gate,round-room,round-deck,round-top,round-parts; keep: --views castle,castle-front,castle-rear,castle-court,keep,keep-front,keep-side,keep-rear,keep-door,keep-hall,keep-stair,keep-top,keep-parts)
 mise exec -- blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_wall_preview.py -- --modules   # after prepare: coloured views per module (the prepare renders ignore the vertex colour)
 ```
 
@@ -144,11 +144,11 @@ Rules (all enforced by `check_composition`, every rule has a negative selftest):
 - Climb column: one 2 x 2 TrussPart per segment at the same place, half sunk into the back wall, ending 0.5 above the deck it serves. At the walkway storey the next truss continues, so a climber must step or jump off sideways. Studio walk test 2026-12-27: stepping off needs a jump and walking away climbs down (open defect).
 - The cell in front of the tower door, both sides of the gate passage and the cell at the stair foot must stay empty.
 - Open walkway ends are counted. The ring example has none; the gate line has two, and `endcaps` in the data gives the position and size of a plain stone Part (4 high) for each. There is no mesh for it.
-- Only `tower-base` is a House (one box `floor`, five boxes `wall*`, `nocontainer_ladder`, `chestSpot`, `footprint`). Boxes of all other modules never start with `wall` or `floor`, so `HouseLayout` cannot read them as a room.
+- Only `tower-base` and `keep-base` are Houses (one box `floor`, five boxes `wall*`, `nocontainer_ladder` or `nocontainer_stair`, `chestSpot`, `footprint`). Boxes of all other modules never start with `wall` or `floor`, so `HouseLayout` cannot read them as a room.
 - These modules do **not** join the `env-greenvale-crownkeep-*` modules: those have a walk height of 7.0 m, this kit has 16 studs. Do not mix them in one wall.
 - Default Roblox jump height (7.2 studs) clears the merlons; the battlement is not a barrier against jumping off.
 
-`tools/studio/crown_wall_data.luau` (generated) holds per module the boxes, ladders and openables and three placement lists (`position`, `yaw`, `cell`, `level`): `round_ring` (see Round towers), `gate_line` (tower, wall, gate, wall, tower) and `ring` (5 x 5 cells, gate in the east side, inline tower, stair). The `yaw` is only the module yaw; a GLB import can carry its own part yaw (townhouse: 180 degrees).
+`tools/studio/crown_wall_data.luau` (generated) holds per module the boxes, ladders and openables and four placement lists (`position`, `yaw`, `cell`, `level`): `round_ring` (see Round towers), `castle` (see Keep), `gate_line` (tower, wall, gate, wall, tower) and `ring` (5 x 5 cells, gate in the east side, inline tower, stair). The `yaw` is only the module yaw; a GLB import can carry its own part yaw (townhouse: 180 degrees).
 Tests: `tests/crown-wall.test.mjs`, `tests/shared/CrownWallCases.luau`.
 
 Review record: Claude worker, 2026-12-27, two passes. Opened and looked at: front, side, rear and three-quarter of all eight modules; the gate line from the front, three-quarter, rear, gate close-up and side doorway; the ring from outside and inside (kept outside git). Pass 2 fixed hidden arrow slits, daylight through parapet joints, holes in the doorway plugs, open post tops, floating roof banners and gate banners behind the braziers.
@@ -172,6 +172,30 @@ Round enterable towers for the same grid, walls and gate: `round-base`, `round-m
 
 Review record: Claude worker, 2026-12-29, three passes. Opened and looked at: front, side, rear and three-quarter of all four modules, the round ring from outside, inside, corner, gate, crown without a roof, the ground room and the view through the walkway doorways (kept outside git; the two interior views have a fill light, without it the closed room is almost black). Fixed on the way: planks showing between the roof tiles, black deck tiles from faces in one plane, a dark slot under the walled-up doorways. Compared with the reference picture, the roof stands on posts with an open gap above the merlons, and the towers are wider.
 Open: Orc size and camera inside the room not tested, no tool applies `sides` yet, glass look, streaming, placement in a real map, loot.
+
+### Keep (env-crownwall-keep-*)
+
+Free-standing main tower (Bergfried) on 2 x 2 cells of the same grid: `keep-base`, `keep-mid`, `keep-crown`, `keep-turret`. Same generator, layout file, preview and data file as above. Modelled on the keep front of the private courtyard picture (nothing copied).
+**State: built and checked offline 2026-12-29, uploaded 2026-12-29 (moderation Approved). Tried in a scratch Studio scene 2026-12-29 with the default R15 avatar and the generated collision boxes: walked from outside through the portal (leaves posed open by the test script, door collider left out) up three flights through two mids to the roof deck at 48 studs without jumping; glass panes looked clear on screenshots; the visual parts need a 180 degree turn at placement. Not placed in a real map.**
+
+| Id | Cells | Content |
+| --- | --- | --- |
+| `env-crownwall-keep-base` | 2 x 2 | 0..16, outer 32 x 32, hall 28 x 28 (clear height 15, 14.2 under the joists), portal 10 wide and 12.6 clear in front (-Y), stair, six arched windows, three lion banners |
+| `env-crownwall-keep-mid` | 2 x 2 | 16 high, own deck with stairwell, stair, eight arched windows, a large banner in front and at the back; may be repeated |
+| `env-crownwall-keep-crown` | 2 x 2 | flat roof, overhang 1.5 on corbels, parapet 3, five merlons to 5.6 per side, rail around the stairwell |
+| `env-crownwall-keep-turret` | 1 | round corner turret (about 6.3 wide), body 9 high, blue cone to 17.5, finial and pennant to about 22; decorative, not enterable |
+
+- **Stack.** base + 1 or more mids + crown + four turrets, one yaw for base, mids and crown. The turrets stand on the four cells of the crown level; the yaw of a turret picks its corner (cell offset 0,0 = 0; 1,0 = 90; 1,1 = 180; 0,1 = 270, whatever the yaw of the keep). The parapet ends at the turrets, so a crown without all four is rejected. The pennants therefore point away from the keep in four directions.
+- **Portal.** One openable record `door-1` with the meshes `Leaf1` / `Leaf2` of the asset (pivot at the hinge foot, both open outward by 90 degrees, 8.5 clear between the open leaves). It must be a tagged openable named `door*`: `HouseContainers` finds houses only through their openables, and `HouseLayout` places nothing without a door. The two cells in front must stay empty.
+- **House.** `keep-base` is a House (`floor`, five `wall*` boxes, `chestSpot`). `CrownWallCases` runs `HouseLayout.plan` over 24 seeds: three containers every time, none on the stair, at its foot (`nocontainer_stair`) or in the entrance, no shelf or cupboard in front of a window or the hall banner (`nocontainer_window ...`, `nocontainer_banner`; markers without collision). The upper storeys are no Houses and get no containers.
+- **Stair.** No ladder. One straight flight per storey against the +X wall, 4 wide, from y -9.5 (foot, front) to 7.5, slope 43.3 degrees, one thin tilted box (0.5) without supports, so the flight below stays open. It is on the same side in every storey: you arrive at the back, walk forward beside the stairwell and turn into the next flight. The box ends about 0.5 below the deck (one small step). Lowest headroom 7.47, at the edge of the stairwell. Banister and deck rail have collision.
+- **Windows.** Arched, 2.8 wide, real openings with clear panes in the two glass tones, no glow; `glassParts` as for the round towers. Collision is the solid wall box.
+- **Free-standing.** The keep has no walkway edges; a wall walk or a round tower side flagged `wall` that meets it is an error. There is no podium and no outer stair yet.
+- **Checks** (`keep_door_errors`, `keep_walk_errors`, `keep_stack_errors`; each with a negative selftest): slope, headroom 7, gaps and steps of every flight, arrival, lane beside the stairwell and way to the next foot solid and free (with the turrets in place), doorway, leaves (names, outward, fill the opening, no fixed leaf), chest spot, marker, box names, no ladder, stack grammar, turret corners, neighbours. One, two and three mids at all four yaws are checked.
+- **Example** `castle`: the ring with round towers, 8 x 8 cells, with a keep of two mids (roof deck at 48) on the axis of the gate.
+
+Review record: Claude worker, 2026-12-29, two passes on offline renders (kept outside git). Opened and looked at: front, side, rear and three-quarter of all four modules, the assembled keep from the same four sides, portal, hall, stair in the middle storey, roof, and the castle from the front, outside, behind and the courtyard. Fixed on the way: black strips on the wall tops of the roof (faces in one plane), a black rail post, the upper banner behind the corbels, gaps between the closed leaves and the arch. The interior views have a fill light. Differences to the picture: one square body instead of a stepped front with a central turret, no outer stair, no ivy, no lanterns, windows clear instead of lit.
+Open: door swing through the game's openable system, loot in Studio (only the Lune test), Orc size, camera, streaming, hall light (dark without fill light in Blender; in Studio it was readable in daylight), placement in a real map.
 
 ## Fences and walls (env-crownfence-*)
 

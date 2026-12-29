@@ -1,11 +1,13 @@
 """Composed renders of the Crown castle wall kit: the example compositions of crown_wall_layout.py (reads assets/source/env-crownwall-*.blend, writes only images).
 
   blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_wall_preview.py -- \
-      [--views front,threequarter,rear,ring,inside,parts,round,round-front,round-inside,round-corner,round-room,round-deck,round-top,round-parts] [--out DIR] [--samples 32] [--res 1284x764]
+      [--views front,threequarter,rear,ring,inside,parts,round,round-front,round-inside,round-corner,round-room,round-deck,round-top,round-parts,
+       castle,castle-front,keep,keep-side,keep-rear,keep-hall,keep-stair,keep-top,keep-parts] [--out DIR] [--samples 32] [--res 1284x764]
   blender ... --python tools/gen/crown_wall_preview.py -- --modules [--samples 24]
       (coloured front, side, back and three-quarter of every module into assets/previews/<id>/; run it after `tools/assets.mjs prepare`, whose renders are white)
   blender ... --python tools/gen/crown_wall_preview.py -- --compare SHEET x0,y0,x1,y1 RENDER OUT      (crop of the private sheet left, render right)
 """
+import math
 import random
 import sys
 from pathlib import Path
@@ -27,6 +29,11 @@ VIEWS = {   # composition, azimuth, elevation, distance, target, lens
     "round": ("round_ring", -30, 24, 205, (*RING, 14), 36), "round-front": ("round_ring", 0, 5, 175, (64, 8, 27), 34), "round-inside": ("round_ring", 160, 22, 175, (*RING, 18), 36),
     "round-corner": ("round_ring", -38, 14, 92, (12, 6, 27), 34), "round-gate": ("round_ring", -20, 6, 88, (54, 6, 26), 34),
     "round-room": ("round_ring", 172, 10, 11.0, (39.0, 4.5, 5.5), 15), "round-deck": ("round_ring", -86, 6, 17, (36, 9.5, 21), 20), "round-top": ("round_ring", -145, 48, 46, (8, 72, 33), 34),
+    "castle": ("castle", -28, 26, 235, (64, 60, 22), 36), "castle-front": ("castle", 0, 9, 215, (64, 40, 32), 36), "castle-rear": ("castle", 155, 24, 235, (64, 64, 22), 36),
+    "castle-court": ("castle", -10, 1.5, 58, (64, 64, 21), 26),
+    "keep": ("keep", -34, 12, 150, (0, 0, 33), 36), "keep-front": ("keep", 0, 5, 150, (0, 0, 33), 36), "keep-side": ("keep", 90, 6, 150, (0, 0, 33), 36), "keep-rear": ("keep", 180, 6, 150, (0, 0, 33), 36),
+    "keep-door": ("keep", -20, 4, 52, (0, -14, 8.5), 34), "keep-hall": ("keep", -12, 6, 22, (1.5, 3, 6.5), 18), "keep-stair": ("keep", -68, 10, 20, (7, 1, 22), 18), "keep-top": ("keep", -40, 42, 62, (0, 0, 49), 34),
+    "keep-parts": ("keep_parts", -30, 14, 205, (0, 0, 6), 50),
     "round-parts": ("round_parts", -30, 14, 170, (0, 0, 9), 50),
 }
 
@@ -151,6 +158,30 @@ def main():
         lo.location = (40.0, 9.5, z)
         sc.collection.objects.link(lo)
         placed["round_ring"].append(lo)
+    leaves = {}
+    for lf in LY.KDOOR_LEAVES:                                         # the portal stands open in the composed views (the module views show it closed)
+        leaves[lf["name"]] = lf
+    shut = cols[LY.PREFIX + "keep-base"]
+    wide = bpy.data.collections.new("keep-base (open)")
+    for o in shut.objects:
+        lf = next((v for k, v in leaves.items() if o.name.endswith(k)), None)
+        if lf:
+            o = o.copy()
+            o.rotation_mode = "XYZ"
+            o.rotation_euler.z += math.radians(lf["sign"] * LY.KDOOR["angle"])
+        wide.objects.link(o)
+    placed["keep"] = [P.instance(cols, LY.PREFIX + p.mod, P.Tr(*(Vector(LY.pivot(p, mods)) - Vector((16, 16, 0)))) @ P.Rz(p.yaw)) for p in LY.keep((0, 0), 0, 2)]
+    for o in placed["keep"] + placed["castle"]:
+        if o.instance_collection == shut:
+            o.instance_collection = wide
+    for z in (13.5, 29.5, 45.5):                                       # fill light in the closed storeys (render only)
+        li = bpy.data.lights.new("hall", "POINT")
+        li.energy, li.shadow_soft_size = 9000.0, 2.0
+        lo = bpy.data.objects.new("hall", li)
+        lo.location = (-3.0, -3.0, z)
+        sc.collection.objects.link(lo)
+        placed["keep"].append(lo)
+    placed["keep_parts"] = [P.instance(cols, LY.PREFIX + n, P.Tr(x, 0, z)) for n, x, z in (("keep-base", -68, 0.0), ("keep-mid", -24, 1.8), ("keep-crown", 21, 3.2), ("keep-turret", 58, 4.8))]
     placed["parts"] = [P.instance(cols, LY.PREFIX + n, P.Tr(x, y, 1.2 if n in LY.TOWER else 0.0)) for n, x, y in (
         ("tower-base", -66, 0), ("tower-mid", -42, 0), ("tower-crown", -17, 0), ("tower-roof", 8, 0), ("wall", 30, 0), ("corner", 52, 0), ("gate", -30, -46), ("stair", 12, -46))]
     rp = [LY.P("round-base", (0, 0), 0, 0, {180: "door"}), LY.P("round-mid", (0, 0), 0, 1, {180: "wall"}), LY.P("round-crown", (0, 0)), LY.P("round-roof", (0, 0))]
@@ -166,6 +197,9 @@ def main():
     for f in fig2:
         P.figure(f, 5.5, 1.0)
     figs2 = set(sc.collection.objects) - before - figs
+    for f in [(-1.5, 5.0, LY.FLOOR), (12.0, 9.0, 16.0), (7.0, -22.0, 0.0), (-6.0, 4.0, 48.0)]:
+        P.figure(f, 5.5, 1.0)
+    figs3 = set(sc.collection.objects) - before - figs - figs2
     for v in opt("--views", "front,threequarter,rear,ring,inside").split(","):
         comp, az, el, dist, target, lens = VIEWS[v]
         for n, objs in placed.items():
@@ -174,7 +208,9 @@ def main():
         for o in figs:
             o.hide_render = comp != "gate_line"
         for o in figs2:
-            o.hide_render = comp != "round_ring"
+            o.hide_render = comp not in ("round_ring", "castle")
+        for o in figs3:
+            o.hide_render = comp != "keep"
         a, b, lens = KP.view_cam(az, el, dist, target, lens)
         front = comp == "gate_line" and a.y < 0                        # trees stand only behind the wall line and only in views from the front: never around a camera
         for t in trees:

@@ -1,0 +1,268 @@
+{
+  "id": "env-crownwall-keep-turret",
+  "category": "environment",
+  "description": "Crown castle keep corner turret: small round decorative turret with a blue cone roof, gold finial and blue pennant, one on each corner of the keep crown.",
+  "maxTriangles": 15000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 5 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    8.802,
+    9.194,
+    26.727
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "centre of the 16 x 16 corner cell of the crown, z = 0 is the deck of the crown; the turret stands over the corner (-X, -Y), so its yaw picks the corner",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "stones",
+      "role": "wall",
+      "triangles": 1448,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        6.64,
+        6.64,
+        9.0
+      ]
+    },
+    {
+      "name": "trim",
+      "role": "wall",
+      "triangles": 2008,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        8.8,
+        9.19,
+        21.74
+      ]
+    },
+    {
+      "name": "tiles",
+      "role": "wall",
+      "triangles": 580,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        8.55,
+        8.66,
+        7.91
+      ]
+    },
+    {
+      "name": "finial",
+      "role": "wall",
+      "triangles": 236,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        1.41,
+        1.41,
+        5.22
+      ]
+    },
+    {
+      "name": "pennant",
+      "role": "wall",
+      "triangles": 32,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        2.52,
+        2.52,
+        1.65
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crownwall-keep-turret-collision.glb",
+    "proxies": [
+      {
+        "name": "COL turret 1",
+        "module": "stones",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL turret 2",
+        "module": "stones",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL turret 3",
+        "module": "stones",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL turret 4",
+        "module": "stones",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL cone low 1",
+        "module": "stones",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL cone low 2",
+        "module": "stones",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL cone low 3",
+        "module": "stones",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL cone low 4",
+        "module": "stones",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL cone high 1",
+        "module": "stones",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL cone high 2",
+        "module": "stones",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL cone high 3",
+        "module": "stones",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL cone high 4",
+        "module": "stones",
+        "fidelity": "Hull",
+        "triangles": 12
+      }
+    ],
+    "note": "octagonal body of four crossed boxes and two smaller stacks inside the cone; not enterable; corbel, finial and pennant never collide"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crownwall-keep-turret.blend",
+  "generator": "tools/gen/crown_wall.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Grid, collision and composition rules: docs/CROWN-KIT.md (Castle walls), tools/studio/crown_wall_data.luau.",
+  "colour": {
+    "method": "flat palette colour per face cell name in tools/gen/crown_kit_geo.py (PAL); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "banner blue",
+      "gold",
+      "gold dark",
+      "iron",
+      "oak dark",
+      "plank",
+      "roof blue",
+      "roof blue dark",
+      "stone",
+      "stone dark",
+      "stone light"
+    ],
+    "studioStatus": "not uploaded; vertex colours were confirmed in Studio for the sibling townhouse kit only (MeshPart.Color must be white)"
+  },
+  "exportVertexColor": true,
+  "group": "castle",
+  "collisionData": "tools/studio/crown_wall_data.luau (generated by tools/gen/crown_wall_layout.py)",
+  "grid": {
+    "cellStuds": 16.0,
+    "storeyStuds": 16.0,
+    "walkwayStuds": 16.0,
+    "cells": [
+      [
+        0,
+        0
+      ]
+    ],
+    "yaw": "multiples of 90 degrees"
+  }
+}
