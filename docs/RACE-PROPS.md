@@ -1,7 +1,7 @@
 # Race props (env-<race>-prop-*)
 
-Loot containers for the race interiors, built from code in the flat-colour toy style of the race kits. Status of every prop here: **built only**: not uploaded, not
-imported into Studio, not placed, not walk-tested; no owner approval of any design is recorded. The Studio front direction is **UNVERIFIED** (see below).
+Loot containers and interior furniture for the race interiors, built from code in the flat-colour toy style of the race kits. Status: the orc, dwarf and elf **chests** are uploaded and tested in an unpublished local test place (ids in `assets/catalog/roblox-model-ids-race-props.md`);
+every other prop is **built only**: not uploaded, not imported into Studio. Nothing is placed in a live place or walk-tested; no owner approval of any design is recorded.
 Style reference is the owner's private design sheet of each race (orc: rows "Handel & Vorräte", "Dekoration & Innenausstattung"; dwarf: "Dekoration & Innenausstattung", "Handwerk & Lager"); nothing of it is stored here.
 
 ## Orc set (race_props_orc.py)
@@ -29,6 +29,16 @@ Palette: the side colours of `toy_dwarf_landscape.py` (branch claude/dwarf-lands
 | `env-dwarf-prop-cupboard` | 4.1 x 2.55 x 5.05 | `LeafDoorLeft`, `LeafDoorRight`, 100 degrees each, swing to the front | open the doors, then search |
 | `env-dwarf-prop-forged-shelf` | 4.7 x 2.2 x 4.8 | none | search only |
 | `env-dwarf-prop-ore-crate` | 3.27 x 2.77 x 1.75 | none | search only |
+| `env-dwarf-prop-bed` | 6.6 x 3.57 x 2.97 | none | search only (hiding place under the frame, kind `trunk`, "Bett") |
+| `env-dwarf-prop-bunk-bed` | 6.6 x 3.66 x 6.22 | none | search only (under the lower bed, kind `trunk`, "Etagenbett") |
+| `env-dwarf-prop-storage-rack` | 5.04 x 2.34 x 5.31 | none | search only (kind `rack`, "Lagerregal") |
+| `env-dwarf-prop-table` | 4.6 x 2.78 x 3.25 | none | decoration (stand-in collision only) |
+| `env-dwarf-prop-chair` | 2.02 x 2.02 x 3.54 | none | decoration |
+| `env-dwarf-prop-oven` | 4.6 x 3.38 x 5.0 | none | decoration; embers and flames are the separate glow mesh `fire-glow` (Neon) |
+
+Furniture row (bed, bunk bed, table, chair, storage rack, oven) after the private sheet "zwerge-wohnungen-im-berg" (row "Wohn- & Innenraummodule"); the cloth is blue/navy, not the red of the sheet.
+Triangles: bed 1196, bunk bed 2120, table 1414, chair 924, storage rack 2196, oven 1672. On the bed and the bunk bed the long side (Blender -Y) is the front: the
+search prompt only works from there. The Neon glow mesh has no light source; add a PointLight in Studio if wanted.
 
 ## Elf set (race_props_elf.py)
 
@@ -44,6 +54,14 @@ Palette: hex values sampled from the private sheet row "Dekoration & Innenaussta
 
 Status as above: built only. The dresser has one body mesh and three drawer meshes (4-mesh cap, no glow mesh).
 
+## Loot containers and decoration
+
+`Item.kind` is a string for a loot container (`ContainerKind`, `ContainerLabel`, `container = true` in the data) and `None` for decoration (`container = false`, no kind and no label in the data).
+A decoration gets stand-in collision boxes only: the wiring tool sets no `ContainerFront`, no `ContainerKind`/`ContainerLabel`/`Doorway`/`OpenAngle` and no tag, and `check_leaves` rejects a decoration with
+leaves. Every (re-)wire first clears `ContainerFront`, `ContainerKind`, `ContainerLabel`, `Doorway`, `OpenAngle` and both tags, so a model wired earlier as a container ends clean as decoration.
+The catalogue sidecar is written by `race_props.py`: a container gets the text "Loot container, ...", a decoration "Decoration only ..."; an existing sidecar is overwritten only while it is
+still the generated one (`ids` empty and `notes` identical to the generated text), otherwise it is left alone.
+
 ## Moving parts: rules for every race
 
 - A model has one mode (`lid`, `door` or `drawer`) and its turning leaves share one angle: the wiring tool takes `OpenAngle` once, from the first leaf. `race_props_core.check_leaves` enforces this.
@@ -58,7 +76,7 @@ Status as above: built only. The dresser has one body mesh and three drawer mesh
 - `tools/gen/race_props_geo.py`: stave barrel, plank lid disc, arched chest lid, jar (palette passed in).
 - `tools/gen/race_props_orc.py`: the orc items. The dwarf set is `race_props_dwarf.py`; an elf worker adds `race_props_elf.py` with `RACE`, `PREFIX`, `REALM`, `MATERIAL_NOTE`, `REVIEW`, `ITEMS`
   and builders only; `race_props.py` finds every `race_props_<race>.py`.
-- `tools/gen/race_props.py`: build, spec, sidecar (once) and the data file. `tools/gen/race_props_preview.py`: closed and open renders.
+- `tools/gen/race_props.py`: build, spec, sidecar (see "Loot containers and decoration") and the data file; `glowMeshes` of the spec are derived from the glow parts. `tools/gen/race_props_preview.py`: closed and open renders.
 - `tools/studio/race_props_data.luau` (generated, from the same hinge points as the mesh) and `tools/studio/wire_race_props.luau` (Studio tool, not shipped).
 - `tests/studio-tools/raceprops.test.luau`: Lune dry run with the client's `openedCFrame` formula (its text is pinned against `src/client/EldoriaDoors.client.luau`).
 
@@ -72,17 +90,17 @@ blender --background --factory-startup --python-exit-code 1 --python tools/gen/r
 ## Wiring in Studio (after an upload and an insert)
 
 `Wire.apply(model, "orc-chest")` names the leaf `LeafLid`, adds the `Hinge` attachment, `HingeSign`, `SlideDistance`, sets `ContainerKind`, `ContainerLabel` (German),
-`Doorway = false`, `ContainerFront` (the front vector in the frame of the model pivot, always set, also for -Z), tags `EldoriaPlacedContainer` (and `EldoriaOpenable` only when there is a leaf) and adds invisible stand-in boxes inside the model (never named `Collider`).
+`Doorway = false`, `ContainerFront` (the front vector in the frame of the model pivot, always set for a container, also for -Z), tags `EldoriaPlacedContainer` (and `EldoriaOpenable` only when there is a leaf) and adds invisible stand-in boxes inside the model (never named `Collider`).
 The piece frame comes from the model's bounding box and the data bounds, so an importer pivot offset does not move the hinge. The server picks up the tagged model and registers it itself
 (`src/server/PlacedContainers.luau`, docs/OPENABLES.md); this has not been run in Studio with these props.
 
-## Front direction: UNVERIFIED
+## Front direction: -Z, measured on the three chests
 
-The meshes are authored with the front at Blender -Y. The data assumes the front faces Studio -Z after import (recorded for the Crown props in
-`assets/catalog/roblox-model-ids-crown.md`). No race prop has been imported: measure one (front face, hinge position) before use. A different result: change
-`FRONT_STUDIO` in `race_props_core.py` and regenerate the data; every position and sign is recomputed.
+The meshes are authored with the front at Blender -Y. Measured 2026-12-29 on the imported orc, dwarf and elf chests in an unpublished test place: the front faces Studio -Z,
+the size in studs matches without rescaling, the lid opens backwards and search works in play. The other props have not been imported; the code and specs still mark
+`FRONT_STUDIO` as UNVERIFIED for them.
 
 ## Known limits
 
-Not checked: upload, Studio import (vertex colour imports grey: set MeshPart.Color white), the stand-in collision, any walk test. Known limit: wire before turning the model, and the orientation of `GetBoundingBox` is unverified. The
+Not checked for the props other than the three chests: upload, Studio import (vertex colour imports grey: set MeshPart.Color white), the stand-in collision, any walk test. Known limit: wire before turning the model, and the orientation of `GetBoundingBox` is unverified. The
 shelf and the rack are flat-shaded toy shapes; the black corner patches on chamfered blocks are shading of the kit's `cb` corners (not fixed; the dwarf props use lighter iron so they show less). The sacks keep their own collision from the kit layout.

@@ -1,0 +1,29 @@
+{
+  "id": "env-toyorc-thorn-hedge-straight",
+  "summary": "High hedge segment of thick interwoven black briars with long pale thorns, dry red leaves and a few ember buds; blocks like a palisade.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "fence",
+    "hedge",
+    "modular",
+    "orc",
+    "plants",
+    "thorn",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground, fence line on the 16 stud grid",
+    "maxSlopeDeg": 4,
+    "goesWith": [
+      "env-toyorc-thorn-hedge-corner",
+      "env-toyorc-thorn-hedge-end",
+      "env-toyorc-thorn-hedge-arch",
+      "env-toyorc-palisade-straight"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-thorn-hedge-straight.json. Kit rules, sample scene and review record: docs/TOY-ORC-PLANTS.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. New piece; replaces no old model."
+}

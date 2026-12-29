@@ -1,0 +1,19 @@
+{
+  "id": "env-crownhouse-roof-corner",
+  "summary": "Crown house roof corner for L-shaped houses: one mitred piece over the 16 x 16 corner and the first 8 stud bay of both wings, hip with a light oak cap outside, valley inside, royal blue shingles.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "corner",
+    "crown",
+    "house",
+    "kit",
+    "modular",
+    "roof",
+    "shingles"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the 16 x 16 corner cell; z = 0 is the wall top (place at 14); the wings leave to +X and -Y (glTF +Z), open ends 16 from the pivot. Grid, collision data and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau. Not uploaded, not placed, not tested in Studio. Used by the L-house (lhouse). Reviewed by Claude worker 2026-12-29 on renders (front, side, rear, three-quarter); no owner review. Collision: stepped roof slabs, up to 2.2 studs too low on the hip and in the valley."
+}

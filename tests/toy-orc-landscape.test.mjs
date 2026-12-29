@@ -157,7 +157,7 @@ test('every old ashlands, orc surprise and burnt vegetation model has one row in
   const old = fs.readdirSync(path.join(root, 'assets/catalog/models')).map(f => f.replace(/\.json$/, '')).filter(id => {
     if (/^env-(ashlands|surprise-orc)-/.test(id) || /^env-bldg-ash/.test(id)) return true;
     if (!id.startsWith('env-veg-')) return false;
-    return /charred|scorched|burnt|\bash\b|ashen|cinder|sooty|ember/i.test(`${id} ${spec(id).description ?? ''}`);
+    return /charred|scorched|burnt|\bash\b|ashen|cinder|sooty|ember|fire-cap/i.test(`${id} ${spec(id).description ?? ''}`);
   });
   assert.deepEqual([...rows].sort(), old.sort());
   for (const line of table.split('\n').slice(2)) assert.match(line, /\| (drop-in|needs re-layout|no replacement yet \(.+\)|excluded \(.+\)) \|/);
