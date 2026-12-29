@@ -134,7 +134,7 @@ Added 2026-12-29 for a path-bridge-shrine scene (look reference: private atmosph
 | `env-elfland-tree-blossom-b` | 2942 | 14.7 x 10.1 x 18.2 | 0 | Smaller lilac-pink blossom tree, about 18 studs high: two twisting stems under a tall flower crown. |
 | `env-elfland-waterfall-rim` | 588 | 28.4 x 21.3 x 14.7 | 0 | Stepped grey rock frame for a two-step waterfall with mossy flanks and a low pool kerb; rim only, no water. |
 
-- **Joining**: path pieces, plaza and wooden bridge use `walk-end` sockets, walking surface z = 0; path pieces are sunk flush into the ground. `fence-rail-8` has two `fence-end` sockets (new type, mates itself); its half posts make one whole post between neighbours, a run ends at a `lantern-post-wood`.
+- **Joining**: path pieces, plaza and wooden bridge use `walk-end` sockets, walking surface z = 0; under a path piece, cut the ground out or lift the piece about 0.08 studs (ground coplanar with z = 0 hides the path). `fence-rail-8` has two `fence-end` sockets (new type, mates itself); its half posts make one whole post between neighbours, a run ends at a `lantern-post-wood`.
 - **Composed test**: `tools/gen/elfland_layout_shrine.json` (walk check with `--layout`), rendered by `tools/gen/elfland_glade.py` to `modules-*.png` in the preview folder. Grass, gorge, water and falls in those pictures are render stand-ins.
 - **Water**: `waterfall-rim` is rim only; lips, feet and pool are in the spec field `water`.
 - **Reuse check** (model catalogue, 2026-12-29): `env-elfland-bridge-arched-32` (ivory, not brown timber), `env-elfland-lantern-post` (ivory, lantern on top, not hanging), `env-toy-elf-blossom-tree-a` and `env-toy-elf-lumen-blossom-tree-a` (block crowns on straight trunks, no flowers), `env-toy-paving-flagstone` (8 x 8 tile, no sockets, no bend; it can still fill large areas), `ENV-608`/`ENV-625` (have their own water meshes) and the Greenvale and crown fences (picket fences and walls of other realms) did not fit. The shrine stone is a different piece from `env-elfland-moon-shrine`.
@@ -315,3 +315,4 @@ The look-dev scene (above) solves it with its own rim and a deeper basin instead
 - Leaf masses, roots and bark are plain blocks; the design sheet shows rounder leaves and finer ornaments (curved arches, crescent moon).
 - The forest between the giant trees uses only two normal tree models, and both come from another kit. The huts are placeholders.
 - Vertex colours, `_Neon` materials and scale looked right in the one test placement; no systematic check of every module.
+- The collision of the fence, the lantern post, the shrine stone and the blossom trees was not tested in Studio by walking into them.

@@ -25,7 +25,7 @@
     }
   ],
   "placement": {
-    "ground": "on flat ground, sunk so that the surface is flush",
+    "ground": "on flat ground; cut the ground out under the piece or lift it about 0.08 studs (ground coplanar with the surface hides the path)",
     "maxSlopeDeg": 10,
     "clearanceStuds": 0,
     "goesWith": [
