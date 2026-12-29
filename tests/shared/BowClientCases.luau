@@ -624,6 +624,14 @@ local function casting(s: any, withRemotes: boolean?): (any, any, any)
 			return tip
 		end,
 	})
+	world.preloaded = {}
+	addScript("SpellFxTextures", {
+		preload = function(ids: { string })
+			for _, id in ipairs(ids) do
+				table.insert(world.preloaded, id)
+			end
+		end,
+	})
 	addScript("SpellFxSpells", {
 		playSpell = function(id: string, context: any)
 			table.insert(world.effects, { id = id, context = context })
@@ -4143,6 +4151,28 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "spell cast client: start preloads exactly the ember_lance own texture ids and the shared spell texture ids",
+		run = function(s)
+			local world = casting(s)
+			local wanted = {}
+			for _, id in pairs(s.modules.SpellEmberDefs.ownTextures) do
+				table.insert(wanted, id)
+			end
+			assert(#wanted > 0, "own textures exist")
+			for _, id in pairs(s.modules.SpellTextureDefs.textures) do
+				table.insert(wanted, id)
+			end
+			assert(#wanted == 7 + 19, "7 ember ids and 19 shared ids")
+			local got = table.clone(world.preloaded)
+			table.sort(wanted)
+			table.sort(got)
+			eq(#got, #wanted, "same count")
+			for index, id in ipairs(wanted) do
+				eq(got[index], id, "preloaded id " .. index)
+			end
+		end,
+	},
+	{
 		name = "spell cast client: T selects and names the next spell; ground spells land on the floor, wards on the caster",
 		run = function(s)
 			local world, character = casting(s)
@@ -4262,13 +4292,37 @@ local cases: { Case } = {
 			eq(theirs.owner, 2, "other owner")
 			eq(theirs.from, staff, "other staff")
 			eq(#theirs.targets, 2, "the caster and the near own player")
-			world.frames(60)
+			world.frames(80) -- the ember_lance clip is 1.2 s plus its fade-out
 			assert(not world.casts(character) and not world.casts(body), "both released")
 			eq(#world.sent, 0, "a pose sends nothing")
 			eq(#world.sounds, 0, "and makes no sound")
 			world.shown.OnClientEvent:Fire(nil)
 			world.show(1, "nope")
 			eq(#world.effects, 2, "malformed")
+		end,
+	},
+	{
+		name = "spell cast client: every spell plays its own clip (spellCast), ember_lance as step 1, storm_thread as step 2",
+		run = function(s)
+			local world, character = casting(s)
+			local writer =
+				world.moduleOf[world.scripts:FindFirstChild("CharacterJointWriter")].forCharacter(character)
+			world.show(1)
+			local run = writer:swing()
+			assert(run ~= nil, "posed")
+			eq(run.weaponType, "spellCast", "ember_lance clip")
+			eq(run.stepIndex, 1, "its step")
+			world.frames(40) -- 0.67 s: past the release at 0.55 s, the clip still runs (the generic cast is over at 0.5 s)
+			assert(world.casts(character), "still casting")
+			world.frames(60)
+			assert(not world.casts(character), "over")
+			eq(writer:swing(), nil, "no layer left")
+			world.show(1, "storm_thread")
+			run = writer:swing()
+			assert(run ~= nil, "posed")
+			eq(run.weaponType, "spellCast", "storm_thread has its own clip too")
+			eq(run.stepIndex, 2, "its step")
+			eq(run.duration, 0.9, "its duration (Hit 0.3 s + 0.6 s)")
 		end,
 	},
 	{

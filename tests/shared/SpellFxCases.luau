@@ -653,8 +653,8 @@ add("source: rings are flat beams and every new part lives in the effect's conta
 	)
 	expect(count(code, "addPart%(") >= 3, "balls and rings are made by addPart (FxCommon.newPart)")
 	expect(
-		count(code, "Instance%.new%(") == 9,
-		"only folder, ring attachment/beam, beam-line attachments/beam, trail attachments and trail"
+		count(code, "Instance%.new%(") == 12,
+		"only folder, ring attachment/beam, beam-line attachments/beam, trail attachments and trail, the shared attachment helper, disc beam and taper beam"
 	)
 end)
 

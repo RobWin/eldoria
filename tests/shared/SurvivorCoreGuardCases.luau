@@ -2121,6 +2121,36 @@ local cases: { Case } = {
 				-- recorded in assets/catalog/roblox-asset-ids.md and THIRD-PARTY-NOTICES.md.
 				["130784236609312"] = true, -- water_streaks
 				["124667894175275"] = true, -- lava_flow
+				-- ember_lance spell textures (own procedural work, tools/gen/fx_spell_textures.py), only in
+				-- SpellEmberDefs.luau; recorded in assets/catalog/roblox-asset-ids.md and THIRD-PARTY-NOTICES.md.
+				["90638186830010"] = true, -- ember_flame_flipbook
+				["97887309341318"] = true, -- ember_fireball_flipbook
+				["128878440204294"] = true, -- ember_smoke_flipbook
+				["108504562238966"] = true, -- ember_glow
+				["103036689939279"] = true, -- ember_spark
+				["81489707657787"] = true, -- ember_ring
+				["104382067859695"] = true, -- ember_rune (superseded)
+				["89916287911667"] = true, -- ember_rune_v2
+				-- shared spell textures (same generator), only in SpellTextureDefs.luau; same catalog and notices.
+				["104261109070072"] = true, -- spell_glow
+				["117663143517098"] = true, -- spell_arc_flipbook
+				["98250511985517"] = true, -- spell_frost_flipbook
+				["130439470089137"] = true, -- spell_wisp_flipbook
+				["70382506966022"] = true, -- spell_splash_flipbook
+				["92551373401512"] = true, -- spell_shard
+				["72023924449861"] = true, -- spell_leaf
+				["107704404242979"] = true, -- spell_petal
+				["139341518724764"] = true, -- spell_droplet
+				["88475850071797"] = true, -- spell_crescent
+				["89663575461649"] = true, -- spell_star
+				["88619817988073"] = true, -- spell_spark
+				["119412576234431"] = true, -- spell_ring
+				["101498965267773"] = true, -- spell_vine
+				["74984069640230"] = true, -- spell_bark
+				["135935489300307"] = true, -- spell_rune_frost
+				["97279089847276"] = true, -- spell_rune_nature
+				["102087744933743"] = true, -- spell_rune_moon
+				["133528178697349"] = true, -- spell_rune_arcane
 				-- Store fire textures (Creator Store model 12136850996), only in FxDefs.luau. Origin unverifiable;
 				-- release-blocking exceptions in assets/catalog/license-exceptions.json (checked below).
 				["11414939890"] = true,

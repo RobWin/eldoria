@@ -45,7 +45,7 @@ end
 local function events(s: any, kind: string): (number, number)
 	if kind == "rime" then
 		local sp = s.catalog.spells.rime_ring
-		return sp.params.spikes, sp.phases[1].seconds * (1 - s.wards.formAt.rime) * 0.6
+		return sp.params.spikes, s.wards.grow.rime * 0.6
 	end
 	return 1, 1
 end
@@ -61,7 +61,15 @@ add("data: all four specs are valid, use only ember sprites and stay within thei
 	for _, kind in ipairs(KINDS) do
 		local built = spec(s, kind)
 		local count, window = events(s, kind)
-		local problems = s.wards.validate(kind, built, s.ember, count, window)
+		local problems = s.wards.validate(
+			kind,
+			built,
+			s.ember,
+			count,
+			window,
+			s.textures.textures,
+			s.textures.FLIPBOOK_KEYS
+		)
 		expect(#problems == 0, kind .. " valid: " .. tostring(problems[1]))
 		local cost = s.catalog.spells[IDS[kind]].budget.cost
 		local worst = s.wards.worstBudget(built, interval(s, kind), count, window)
@@ -72,11 +80,23 @@ add("data: all four specs are valid, use only ember sprites and stay within thei
 		)
 		expect(s.wards.timelineEnd(kind) <= s.wards.limits[kind].maxEnd, kind .. " timeline within the cap")
 		for _, item in ipairs(built.emitters) do
+			local shared = s.textures.textures[item.spec.texture]
 			local path = s.ember.textures[item.spec.texture]
-			expect(path ~= nil, item.name .. " has a known sprite key")
+			expect(path ~= nil or shared ~= nil, item.name .. " has a known sprite key")
 			expect(
-				table.find(s.ember.ENGINE_TEXTURES, path) ~= nil or path == s.ember.LEGACY_TEXTURE,
-				item.name .. " uses an allowlisted sprite"
+				shared ~= nil
+					or table.find(s.ember.ENGINE_TEXTURES, path) ~= nil
+					or path == s.ember.LEGACY_TEXTURE,
+				item.name .. " uses an allowlisted or shared sprite"
+			)
+			-- a shared layer carries brightness; only the flipbook sheets carry a flipbook
+			expect(
+				(shared ~= nil) == (item.spec.brightness ~= nil),
+				item.name .. " brightness only on shared layers"
+			)
+			expect(
+				(s.textures.FLIPBOOK_KEYS[item.spec.texture] == true) == (item.spec.flipbook ~= nil),
+				item.name .. " flipbook only on flipbook sheets"
 			)
 		end
 		expect(built.layers.bubble == nil or built.layers.bubble >= 0.85, kind .. " veil stays faint")
@@ -155,7 +175,15 @@ add(
 			local copy = deepClone(spec(s, kind))
 			mutate(copy)
 			local count, window = events(s, kind)
-			return s.wards.validate(kind, copy, s.ember, count, window)
+			return s.wards.validate(
+				kind,
+				copy,
+				s.ember,
+				count,
+				window,
+				s.textures.textures,
+				s.textures.FLIPBOOK_KEYS
+			)
 		end
 		expect(#problems("prism", function(_) end) == 0, "control is valid")
 		expect(#problems("prism", function(c)
@@ -201,6 +229,16 @@ add(
 			c.layers.bubble = 0.3
 		end) > 0, "a near-opaque veil is reported")
 		expect(#s.wards.validate("nowhere", spec(s, "prism"), s.ember, 1, 1) > 0, "unknown kind")
+		-- the shared textures and the runes are checked too
+		expect(#problems("rime", function(c)
+			c.emitters[1].spec.texture = "spell_frost_flipbook"
+		end) > 0, "a shared texture without its brightness, rotation or flipbook is reported")
+		expect(#problems("prism", function(c)
+			c.runes.ground.texture = "nowhere"
+		end) > 0, "an unknown rune texture is reported")
+		expect(#problems("prism", function(c)
+			c.runes.ground.scale = 0 / 0
+		end) > 0, "a NaN rune size is reported")
 		-- the module-level numbers are checked too
 		local saved = s.wards.hit.prism.minInterval
 		s.wards.hit.prism.minInterval = 0.01
@@ -771,7 +809,7 @@ add("world: stop, stopAll and eviction in the middle leave no shake or colour be
 		for _, how in ipairs({ "stop", "stopAll" }) do
 			local w = s.makeWorld()
 			local handle = w.Spells.playSpell(id, context(w, id))
-			w.run(0.7, 1 / 60)
+			w.run(s.catalog.spells[id].phases[1].seconds + 0.2, 1 / 60) -- the colour pulse starts with the release
 			expect(
 				w.lighting:FindFirstChild("EldoriaScreenFxColor") ~= nil,
 				id .. ": the colour pulse is running"
@@ -809,5 +847,249 @@ add(
 		end
 	end
 )
+
+-- Restyle: phases, textures, ground rune ----------------------------------------------------------------------------------------
+
+add(
+	"data: the shared-texture layers replace engine layers; emitters[1] of prism_ward stays a plain sprite",
+	function(s)
+		local first = spec(s, "prism").emitters[1]
+		expect(
+			s.textures.textures[first.spec.texture] == nil and first.spec.flipbook == nil,
+			"the first emitter of prism_ward is not retextured and not a flipbook"
+		)
+		local want = {
+			prism = "spell_star",
+			rime = "spell_frost_flipbook",
+			bark = "spell_leaf",
+			leaf = "spell_leaf",
+		}
+		for _, kind in ipairs(KINDS) do
+			local found = false
+			for _, item in ipairs(spec(s, kind).emitters) do
+				found = found or item.spec.texture == want[kind]
+			end
+			expect(found, kind .. " uses " .. want[kind])
+		end
+		local runes = {
+			prism = "spell_rune_arcane",
+			rime = "spell_rune_frost",
+			bark = "spell_rune_nature",
+			leaf = "spell_rune_nature",
+		}
+		for _, kind in ipairs(KINDS) do
+			local r = spec(s, kind).runes
+			expect(
+				r.ground.texture == runes[kind] and s.textures.RUNE_KEYS[r.ground.texture],
+				kind .. " ground rune texture"
+			)
+			expect(r.tip.texture == runes[kind], kind .. " tip rune texture")
+			expect(r.ground.share > 0 and r.ground.share < 1, kind .. " rune share")
+		end
+	end
+)
+
+add("data: pure rules - ground level, charge and growth progress, rune size and alpha", function(s)
+	local w = s.wards
+	expect(w.groundLevel(2, 10, 3) == 2, "a finite groundY wins")
+	expect(w.groundLevel(nil, 10, 3) == 7, "without groundY the rune sits `drop` under the anchor")
+	expect(w.groundLevel(0 / 0, 10, 3) == 7, "NaN groundY falls back")
+	expect(w.groundLevel(math.huge, 10, 3) == 7, "infinite groundY falls back")
+	local b0, q0 = w.progress(true, 0.4, nil, 0.5)
+	expect(b0 == 0.4 and q0 == 0, "charge: build follows the phase, no growth")
+	local b1, q1 = w.progress(false, 0.2, nil, 0.5)
+	expect(b1 == 1 and q1 == 0, "after the phase but before the release moment: full charge, no growth")
+	local _, q2 = w.progress(false, 0, 0.25, 0.5)
+	local _, q3 = w.progress(false, 0, 9, 0.5)
+	expect(math.abs(q2 - 0.5) < 1e-9 and q3 == 1, "growth runs over `grow` seconds and clamps")
+	local _, q4 = w.progress(false, 0, 1, 0)
+	expect(q4 == 1, "a zero grow time does not divide by zero")
+	local last = 0
+	for i = 0, 10 do
+		local size = w.runeScale(i / 10, 0, 0.85)
+		expect(
+			size >= last and size <= 0.85 + 1e-9,
+			"the rune grows during the charge and stays below its share"
+		)
+		last = size
+	end
+	expect(w.runeScale(1, 1, 0.3) == 1 and w.runeScale(0, 0, 0.3) == 0.08, "full at the end, never zero")
+	expect(w.runeAlpha(0, 0.1, 0) == 1, "the rune starts invisible")
+	expect(math.abs(w.runeAlpha(1, 0.1, 0) - 0.1) < 1e-9, "then it shows at its base transparency")
+	expect(w.runeAlpha(1, 0.1, 1) == 1, "and fades out in the last phase")
+	for _, kind in ipairs(KINDS) do
+		expect(w.grow[kind] > 0 and w.grow[kind] <= 1, kind .. " growth time")
+	end
+end)
+
+add(
+	"source: the rig builds the rune from the Kit (disc, latch, groundFrame), spriteMap and tapers; no plates",
+	function(s)
+		local code = strip(s.read("src/client/SpellFxWards.luau"))
+		for _, needle in ipairs({
+			"Kit.addDisc",
+			"Kit.newLatch",
+			"Kit.latch",
+			"Kit.groundFrame",
+			"Kit.poseFlat",
+			"Kit.addTaper",
+			"Kit.placeTaper",
+			"Kit.spriteMap(EmberDefs.textures)",
+			"WardDefs.groundLevel",
+		}) do
+			expect(string.find(code, needle, 1, true) ~= nil, "uses " .. needle)
+		end
+		expect(string.find(code, "local function addDisc", 1, true) == nil, "no private plate disc any more")
+		expect(string.find(code, "FLAT", 1, true) == nil, "no flat cylinder plates")
+	end
+)
+
+-- The first host named `name` in the effect folder with a CFrame; its position.
+local function hostAt(w: any, name: string): any
+	local part = findPart(w, name)
+	expect(part ~= nil, name .. " exists")
+	return part.CFrame.Position
+end
+
+add("world: the release comes exactly at the end of the first phase, never before", function(s)
+	for _, id in ipairs({ "prism_ward", "rime_ring", "bark_mantle", "leaf_wall" }) do
+		local w = s.makeWorld()
+		local seconds = s.catalog.spells[id].phases[1].seconds
+		local formHost = if id == "prism_ward"
+			then "WardCenter"
+			elseif id == "rime_ring" then "RimeCenter"
+			elseif id == "bark_mantle" then "MantleCenter"
+			else "LeafCenter"
+		local gatherHost = if id == "prism_ward"
+			then "WardGather"
+			elseif id == "rime_ring" then "RimeGather"
+			elseif id == "bark_mantle" then "MantleGather"
+			else "LeafGather"
+		local handle = w.Spells.playSpell(id, context(w, id, { from = w.Vector3.new(2, 5, -25) }))
+		w.run(seconds - 0.1, 1 / 60)
+		expect(findPart(w, "CastCore") ~= nil, id .. ": the charge swells a core at the tip")
+		expect(emitsOf(w, "ReleaseSparks", gatherHost) == 0, id .. ": no release before the phase ends")
+		expect(emitsOf(w, "FormShock", formHost) == 0, id .. ": no formation before the phase ends")
+		w.run(0.2, 1 / 60)
+		expect(
+			emitsOf(w, "ReleaseSparks", gatherHost) == 1,
+			id .. ": released with the end of the first phase"
+		)
+		expect(emitsOf(w, "FormShock", formHost) == 1, id .. ": formed with the release")
+		handle.stop()
+		w.run(1)
+		expectClean(w, id .. " release timing")
+	end
+end)
+
+add(
+	"world: the ground rune circle lies on groundY (or under the anchor), glows only and fades out",
+	function(s)
+		local names = {
+			prism_ward = "WardRune",
+			rime_ring = "RimeDisc",
+			bark_mantle = "MantleRune",
+			leaf_wall = "WallRune",
+		}
+		for _, id in ipairs({ "prism_ward", "rime_ring", "bark_mantle", "leaf_wall" }) do
+			local lift = s.makeWorld().Core.RING_LIFT.Y
+			local w = s.makeWorld()
+			local handle = w.Spells.playSpell(id, context(w, id, { groundY = 0.5 }))
+			w.run(0.3, 1 / 60)
+			local at = hostAt(w, names[id])
+			expect(math.abs(at.Y - (0.5 + lift)) < 1e-6, id .. ": the rune lies on groundY (" .. at.Y .. ")")
+			local part = findPart(w, names[id])
+			expect(
+				part.Transparency == 1 and part.CanCollide == false,
+				id .. ": the host is invisible and not solid"
+			)
+			expect(countClass(w, "Beam") >= 2, id .. ": the circle and its edge are Beam discs")
+			handle.stop()
+			w.run(1)
+			expectClean(w, id .. " rune")
+			-- without groundY: under the anchor for the followed shields, at the anchor for the ground spells
+			local plain = s.makeWorld()
+			local ctx = context(plain, id)
+			local drop = s.wards.groundDrop[if id == "prism_ward"
+				then "prism"
+				elseif id == "rime_ring" then "rime"
+				elseif id == "bark_mantle" then "bark"
+				else "leaf"]
+			local anchorY = if id == "prism_ward" or id == "bark_mantle" then ctx.target.Y else ctx.center.Y
+			local h2 = plain.Spells.playSpell(id, ctx)
+			plain.run(0.3, 1 / 60)
+			local y = hostAt(plain, names[id]).Y
+			expect(
+				math.abs(y - (anchorY - drop + lift)) < 1e-6,
+				id .. ": no groundY, the rune sits " .. drop .. " under the anchor"
+			)
+			h2.stop()
+			plain.run(1)
+			expectClean(plain, id .. " rune without groundY")
+		end
+	end
+)
+
+add(
+	"world: the rune stays where the cast began; only the followed wards carry it after the release",
+	function(s)
+		for _, id in ipairs({ "rime_ring", "leaf_wall", "prism_ward" }) do
+			local w = s.makeWorld()
+			local V = w.Vector3
+			local part = w.newPart(V.new(0, 3, -30))
+			local ctx = if id == "prism_ward"
+				then { target = part, groundY = 0 }
+				else { center = part, groundY = 0 }
+			local name = if id == "prism_ward"
+				then "WardRune"
+				elseif id == "rime_ring" then "RimeDisc"
+				else "WallRune"
+			local handle = w.Spells.playSpell(id, ctx)
+			w.run(0.2, 1 / 60)
+			local x0 = hostAt(w, name).X
+			part.Position = V.new(20, 3, -30)
+			w.run(0.2, 1 / 60)
+			expect(math.abs(hostAt(w, name).X - x0) < 1e-6, id .. ": the rune stays put while charging")
+			w.run(s.catalog.spells[id].phases[1].seconds + 0.5, 1 / 60)
+			local x1 = hostAt(w, name).X
+			if id == "rime_ring" then
+				expect(math.abs(x1 - x0) < 1e-6, id .. ": a fixed ring never moves")
+			else
+				expect(
+					x1 > x0 + 15,
+					id .. ": the followed ward carries its rune after the release (" .. x1 .. ")"
+				)
+			end
+			handle.stop()
+			w.run(1)
+			expectClean(w, id .. " rune latch")
+		end
+	end
+)
+
+add("world: rime spikes and leaf vines are tapered beams, leaf_wall leaves are textured discs", function(s)
+	local w = s.makeWorld()
+	local handle = w.Spells.playSpell("rime_ring", context(w, "rime_ring"))
+	w.run(2.2, 1 / 60)
+	local spikes = s.catalog.spells.rime_ring.params.spikes
+	expect(
+		countClass(w, "Beam") >= spikes * 4,
+		"every spike core has tapered beams (" .. countClass(w, "Beam") .. ")"
+	)
+	handle.stop()
+	w.run(1)
+	expectClean(w, "rime taper")
+	local leaf = s.makeWorld()
+	local h2 = leaf.Spells.playSpell("leaf_wall", context(leaf, "leaf_wall"))
+	leaf.run(2.2, 1 / 60)
+	local leaves = s.catalog.spells.leaf_wall.params.leaves
+	expect(
+		countClass(leaf, "Beam") >= leaves + 8 * 2,
+		"leaf discs and vines are beams (" .. countClass(leaf, "Beam") .. ")"
+	)
+	h2.stop()
+	leaf.run(1)
+	expectClean(leaf, "leaf taper")
+end)
 
 return cases

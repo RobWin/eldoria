@@ -151,9 +151,22 @@ local directionalPoseData = luau.load(fs.readFile("src/shared/Eldoria/Directiona
 	injectGlobals = true,
 })()
 
--- Procedural melee driver: MeleePoseDriver samples the real MeleePoseData and DirectionalPoseData (its requires are
--- served from the environment), plus MeleeAnimations rules and source guards. The require allow-list of the driver is
--- exact.
+-- Per-spell cast clips (procedural, played as the weapon type spellCast): pure data on MeleePoseData.
+local spellPoseData = luau.load(fs.readFile("src/shared/Eldoria/SpellPoseData.luau"), {
+	debugName = "SpellPoseData",
+	environment = {
+		script = { Parent = { MeleePoseData = meleePoseSubject.poses } },
+		require = function(module: any): any
+			assert(module == meleePoseSubject.poses, "SpellPoseData may only require MeleePoseData")
+			return module
+		end,
+	},
+	injectGlobals = true,
+})()
+
+-- Procedural melee driver: MeleePoseDriver samples the real MeleePoseData, DirectionalPoseData and SpellPoseData (its
+-- requires are served from the environment), plus MeleeAnimations rules and source guards. The require allow-list of the
+-- driver is exact.
 local poseDataMarker = {}
 local poseSampleMarker = {}
 local poseSample = loadPure("src/shared/Eldoria/PoseSample.luau", "PoseSample")
@@ -250,6 +263,7 @@ local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDrive
 				RaceMotion = raceMotion,
 				RaceSwordPoses = raceSwordPoses,
 				PoseSample = poseSampleMarker,
+				SpellPoseData = spellPoseData,
 			},
 		},
 		require = function(target: any): any
@@ -260,12 +274,13 @@ local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDrive
 				or target == directionalPoseData
 				or target == raceSwordPoses
 				or target == raceMotion
+				or target == spellPoseData
 			then
 				return target
 			end
 			assert(
 				target == poseDataMarker,
-				"MeleePoseDriver may only require CombatClips, MeleePoseData, DirectionalPoseData, RaceMotion, RaceSwordPoses and PoseSample"
+				"MeleePoseDriver may only require CombatClips, MeleePoseData, DirectionalPoseData, RaceMotion, RaceSwordPoses, PoseSample and SpellPoseData"
 			)
 			return meleePoseSubject.poses
 		end,
@@ -710,7 +725,12 @@ local shotPath = loadPure("src/shared/Eldoria/ShotPath.luau", "ShotPath")
 local spellCatalog = loadPure("src/shared/Eldoria/SpellCatalog.luau", "SpellCatalog")
 local function loadSpellCast(name: string): any
 	return jointWriterSubject.load("src/shared/Eldoria/" .. name .. ".luau", {
-		script = { Parent = { SpellCatalog = spellCatalog } },
+		script = {
+			Parent = {
+				SpellCatalog = spellCatalog,
+				SpellFxLogic = loadPure("src/shared/Eldoria/SpellFxLogic.luau", "SpellFxLogic"),
+			},
+		},
 		require = function(module: any): any
 			return module
 		end,
@@ -782,8 +802,11 @@ local clientWorldSubject = {
 		SoundDefs = loadPure("src/shared/Eldoria/SoundDefs.luau", "SoundDefs"),
 		SpearThrow = loadPure("src/shared/Eldoria/SpearThrow.luau", "SpearThrow"),
 		SpellCastContexts = spellCastContexts,
+		SpellEmberDefs = loadPure("src/shared/Eldoria/SpellEmberDefs.luau", "SpellEmberDefs"),
+		SpellTextureDefs = loadPure("src/shared/Eldoria/SpellTextureDefs.luau", "SpellTextureDefs"),
 		SpellCastRules = spellCastRules,
 		SpellCatalog = spellCatalog,
+		SpellPoseData = spellPoseData,
 		UiLayout = loadPure("src/shared/Eldoria/UiLayout.luau", "UiLayout"),
 		SwingObserver = { -- only the counter name and the distance rule are used
 			SEQ_ATTRIBUTE = "EldoriaSwingSeq",
@@ -1032,6 +1055,20 @@ directionalPoseSubject.rules = directionalMeleeRules
 directionalPoseSubject.swing = directionalSwing
 for _, case in ipairs(require("./shared/DirectionalPoseCases")) do
 	table.insert(suites, { case = case, subject = directionalPoseSubject })
+end
+-- The per-spell cast clips (ember_lance) through the real driver, on the same offline model.
+for _, case in ipairs(require("./shared/SpellPoseCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			spell = spellPoseData,
+			driver = meleePoseDriver,
+			poses = meleePoseSubject.poses,
+			grips = weaponGrips,
+			catalog = spellCatalog,
+			read = fs.readFile,
+		},
+	})
 end
 -- The bow draw fitted to five measured bodies.
 for _, case in ipairs(require("./shared/BowIKCases")) do
@@ -2586,6 +2623,10 @@ local emberSubject = {
 	wards = loadPure("src/shared/Eldoria/SpellWardDefs.luau", "SpellWardDefs"),
 	heals = loadPure("src/shared/Eldoria/SpellHealDefs.luau", "SpellHealDefs"),
 	staff = loadPure("src/shared/Eldoria/SpellStaffDefs.luau", "SpellStaffDefs"),
+	textures = loadPure("src/shared/Eldoria/SpellTextureDefs.luau", "SpellTextureDefs"),
+	logic = spellFxSubject.logic,
+	contexts = spellCastContexts,
+	roblox = roblox,
 
 	screen = loadPure("src/shared/Eldoria/ScreenFxLogic.luau", "ScreenFxLogic"),
 	hitFeedback = hitFeedback,
@@ -2610,6 +2651,9 @@ for _, case in ipairs(require("./shared/SpellStaffCases")) do
 	table.insert(suites, { case = case, subject = emberSubject })
 end
 for _, case in ipairs(require("./shared/SpellBoltCases")) do
+	table.insert(suites, { case = case, subject = emberSubject })
+end
+for _, case in ipairs(require("./shared/SpellTextureCases")) do
 	table.insert(suites, { case = case, subject = emberSubject })
 end
 

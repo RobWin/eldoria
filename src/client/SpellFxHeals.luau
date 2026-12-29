@@ -185,24 +185,60 @@ local function stages(b: Kit.Build, phase: string, u: number): (number, boolean,
 end
 
 type Cast = (now: number, buildU: number, centre: Vector3) -> ()
+type Status = { releasedAt: number?, arrivedAt: number? }
 
--- The build-up at the tip (sparks sucked in, a swelling core and, when `line`, a thread of light to the target), released once.
-local function newCast(b: Kit.Build, d: any, spec: any, groups: Kit.Groups, gather: Part, line: boolean): Cast
+-- The build-up at the tip (sparks sucked in, a swelling core and a small rune turning at the staff tip), released ONCE at
+-- the end of the first catalogue phase: a flash, and (with a tip, `bolt`) a tapered bolt of light that flies to the target.
+-- status.arrivedAt is when the light has landed (at once without a tip): the rigs fire their formation moment then.
+local function newCast(
+	b: Kit.Build,
+	d: any,
+	spec: any,
+	groups: Kit.Groups,
+	gather: Part,
+	kind: string,
+	sprites: { [string]: string },
+	bolt: boolean
+): (Cast, Status)
 	local entry = b.entry
 	local tip: Vector3? = d.tip
 	local cast = groups.rate.cast or {}
+	local rune = HealDefs.runes[kind]
+	local travel = if tip ~= nil then HealDefs.travel[kind] else 0
 	local swell: Part? = if tip ~= nil then Core.addOrb(entry, "CastCore", tip, spec.cast.flash) else nil
-	local thread: Core.BeamLine? = if tip ~= nil and line
-		then Core.addBeamLine(entry, "CastThread", gather, 0.01, spec.cast.flash, spec.colours.ring, 0.4)
+	local face: Part? = if tip ~= nil then Core.addPart(entry, "CastFace", CFrame.new(tip), TINY) else nil
+	local tipRune: Kit.Disc? = nil
+	if face ~= nil then
+		tipRune = Kit.addDisc(
+			entry,
+			face,
+			"CastRune",
+			sprites[rune.texture],
+			{ color0 = rune.c0, color1 = rune.c1 }
+		)
+	end
+	local boltPart: Part? = if tip ~= nil and bolt
+		then Core.addPart(entry, "CastBolt", CFrame.new(tip), TINY)
 		else nil
-	local releasedAt: number? = nil
+	local taper: Kit.Taper? = nil
+	if boltPart ~= nil then
+		taper = Kit.addTaper(entry, boltPart, "Bolt", {
+			{ name = "BoltGlow", mult = 3.2, texture = sprites.spell_glow, color = rune.c0, alpha = 0.45 },
+			{ name = "BoltCore", mult = 1, texture = "", color = spec.cast.flash, alpha = 0.05 },
+		})
+	end
+	local status: Status = { releasedAt = nil, arrivedAt = nil }
 	return function(now: number, buildU: number, centre: Vector3)
 		local at = centre
 		if tip ~= nil then
 			at = position(tip, d.tipCurrent) or tip
 		end
 		gather.CFrame = CFrame.new(at)
-		local orb, beam = swell, thread
+		local dir = centre - at
+		if face ~= nil and dir.Magnitude > 1e-3 then
+			face.CFrame = CFrame.lookAt(at, centre)
+		end
+		local orb, ring = swell, tipRune
 		if buildU < 1 then
 			Kit.setRate(cast, 0.35 + 0.65 * buildU)
 			if orb ~= nil then
@@ -214,25 +250,105 @@ local function newCast(b: Kit.Build, d: any, spec: any, groups: Kit.Groups, gath
 					0.35
 				)
 			end
-			if beam ~= nil then
-				beam.from.WorldPosition = at
-				beam.to.WorldPosition = at:Lerp(centre, Layout.easeOut(buildU))
-				beam.beam.Width0, beam.beam.Width1 = 0.3 * buildU, 0.08
+			if ring ~= nil then
+				Kit.poseFacing(ring, HealDefs.runeHalf(rune.tip, buildU), now * 3 * b.motion, 0.6)
+				Kit.discAlpha(ring, Core.lerp(0.9, 0.1, buildU))
 			end
-		elseif releasedAt == nil then
-			releasedAt = now
+		elseif status.releasedAt == nil then
+			status.releasedAt = now
 			Kit.setRate(cast, 0)
 			Kit.emitLate(b, groups.late.release, 1, HealDefs.FLASHES)
 			if orb ~= nil then
 				orb.Transparency = 1
 			end
+			if ring ~= nil then
+				Kit.discAlpha(ring, 1) -- the tip rune is gone at the release
+			end
+			if travel <= 0 then
+				status.arrivedAt = now
+			end
 		end
-		if beam ~= nil and releasedAt ~= nil then
-			local k = 1 - math.min(1, (now - releasedAt) / 0.3)
-			beam.from.WorldPosition = at
-			beam.beam.Width0, beam.beam.Width1 = 0.3 * k, 0.08 * k
+		local released = status.releasedAt
+		if released ~= nil and status.arrivedAt == nil then
+			local k = HealDefs.flight(now - released, travel)
+			if k >= 1 then
+				status.arrivedAt = now
+			end
+			local line = boltPart
+			if line ~= nil and taper ~= nil and dir.Magnitude > 1e-3 then
+				local head = at:Lerp(centre, Layout.easeOut(k))
+				line.CFrame = CFrame.lookAt(head, head + dir) -- the tip leads, the tail runs back toward the caster
+				Kit.placeTaper(
+					taper,
+					HealDefs.shape,
+					0.5,
+					1,
+					HealDefs.boltTail((head - at).Magnitude),
+					now,
+					b.calm
+				)
+			end
+		elseif taper ~= nil and released ~= nil then
+			Kit.hideTaper(taper)
 		end
-	end
+	end,
+		status
+end
+
+-- The ground rune circle of a heal: a rune and a soft disc (flat textured Beam discs on one part) LATCHED at the ground point
+-- of the first step. It stays put when the target walks on; only glowing lines, it opens during the charge and fades out.
+type Circle = { host: Part, rune: Kit.Disc, soft: Kit.Disc, latch: Kit.Latch, diameter: number, spin: number }
+
+local function addCircle(
+	entry: Core.Entry,
+	kind: string,
+	name: string,
+	diameter: number,
+	sprites: { [string]: string },
+	at: Vector3
+): Circle
+	local rune = HealDefs.runes[kind]
+	local host = Core.addPart(entry, name, CFrame.new(at), TINY)
+	return {
+		host = host,
+		rune = Kit.addDisc(
+			entry,
+			host,
+			name .. "Rune",
+			sprites[rune.texture],
+			{ color0 = rune.c0, color1 = rune.c1 }
+		),
+		soft = Kit.addDisc(
+			entry,
+			host,
+			name .. "Soft",
+			sprites.spell_glow,
+			{ color0 = rune.c1, color1 = rune.c0 }
+		),
+		latch = Kit.newLatch(),
+		diameter = diameter,
+		spin = rune.spin,
+	}
+end
+
+-- build 0..1 (the charge), close 0..1 (the ending); `ground` is the caller's groundY (used when it fits `centre`).
+local function placeCircle(
+	c: Circle,
+	groundY: number?,
+	centre: Vector3,
+	age: number,
+	motion: number,
+	build: number,
+	close: number
+)
+	local at = Kit.latch(c.latch, centre)
+	c.host.CFrame = Kit.groundFrame(at, HealDefs.groundOf(groundY, at.Y), 0)
+	local half = HealDefs.runeHalf(c.diameter, build) * (1 + 0.12 * close)
+	local alpha = HealDefs.runeAlpha(build, close)
+	Kit.poseFlat(c.rune, half, age * c.spin * motion, 0.02)
+	Kit.discAlpha(c.rune, alpha)
+	Kit.poseFlat(c.soft, half * 1.1, -age * 0.3 * motion, 0.01)
+	Kit.discAlpha(c.soft, math.min(1, alpha + 0.4))
 end
 
 -- A ring that expands and fades once, started by `start(now)`; update(now, at) places it (hidden otherwise).
@@ -277,7 +393,7 @@ end
 
 -- light_thread -----------------------------------------------------------------------------------------------------------------
 
--- d = { position (the tip), target (Vector3), a () -> Vector3, c () -> Vector3, maxRange }
+-- d = { position (the tip), target (Vector3), groundY?, a () -> Vector3, c () -> Vector3, maxRange }
 function SpellFxHeals.thread(b: Kit.Build, d: any)
 	local entry: Core.Entry = b.entry
 	local spec = HealDefs.build("thread", b.pal, EmberDefs)
@@ -286,28 +402,38 @@ function SpellFxHeals.thread(b: Kit.Build, d: any)
 	local a: () -> Vector3, c: () -> Vector3 = d.a, d.c
 	local key = entry
 	armScreen(entry, key)
+	Kit.preloadShared()
+	local sprites = Kit.spriteMap(EmberDefs.textures)
 
 	local start: Vector3 = d.position
 	local host = Core.addPart(entry, "ThreadAnchor", CFrame.new(start), V3(0.5, 0.5, 0.5))
 	local mid = Core.addPart(entry, "ThreadMid", CFrame.new(start), V3(0.5, 0.5, 0.5))
 	local ally = Core.addPart(entry, "AllyGlow", CFrame.new(d.target), V3(2, 0.4, 2))
+	local body = Core.addPart(entry, "ThreadBody", CFrame.new(start), V3(0.5, 0.5, 0.5))
 	local groups = Kit.buildEmitters(
 		b,
 		spec.emitters,
 		{ gather = host, mid = mid, ally = ally },
-		EmberDefs.textures,
+		sprites,
 		HealDefs.RATE_PHASES
 	)
-	local castRig = newCast(b, { tip = start, tipCurrent = a }, spec, groups, host, false)
+	local castRig, status =
+		newCast(b, { tip = start, tipCurrent = a }, spec, groups, host, "thread", sprites, false)
 	local auraRate, residueRate = groups.rate.aura or {}, groups.rate.residue or {}
 	local light = Kit.controlLight(b, ally, spec.lights.ally, 0.5)
+	local circle =
+		addCircle(entry, "thread", "ThreadRune", HealDefs.runeDiameter("thread", 0), sprites, d.target)
 
-	-- Layers: a braid of soft halo, two crossing strands and a core; motes riding it; a landing ripple; a rising ring -----
-	local halo = Core.addBeamLine(entry, "Halo", host, p.width * 3.4, cs.halo, cs.core, 0.82)
-	local strandA = Core.addBeamLine(entry, "StrandA", host, p.width * 0.8, cs.strand, cs.core, 0.2)
-	local strandB = Core.addBeamLine(entry, "StrandB", host, p.width * 0.8, cs.core, cs.strand, 0.2)
-	local core = Core.addBeamLine(entry, "Core", host, p.width * 0.65, cs.core, cs.strand, 0.05)
-	local lines = { halo, strandA, strandB, core }
+	-- Layers: a tapered, flickering braid (soft halo, shell, bright core) with two crossing golden strands; motes riding it;
+	-- a landing ripple; a rising ring ------------------------------------------------------------------------------------
+	local taper = Kit.addTaper(entry, body, "Thread", {
+		{ name = "ThreadHalo", mult = 3.6, texture = sprites.spell_glow, color = cs.halo, alpha = 0.5 },
+		{ name = "ThreadShell", mult = 1.5, texture = "", color = cs.strand, alpha = 0.35 },
+		{ name = "ThreadCore", mult = 0.55, texture = "", color = cs.core, alpha = 0.05 },
+	})
+	local strandA = Core.addBeamLine(entry, "StrandA", host, p.width * 0.5, cs.strand, cs.core, 0.2)
+	local strandB = Core.addBeamLine(entry, "StrandB", host, p.width * 0.5, cs.core, cs.strand, 0.2)
+	local lines = { strandA, strandB }
 	for _, line in ipairs(lines) do
 		line.beam.Segments = 14
 	end
@@ -330,14 +456,20 @@ function SpellFxHeals.thread(b: Kit.Build, d: any)
 			over = true
 			entry.expiresAt = math.min(entry.expiresAt, now + 0.2)
 		end
-		local build, formed, _close = stages(b, phase, u)
-		local reach = if phase == b.spans[1].name then Layout.easeOut(u) else 1
-		local retreat = if phase == b.spans[#b.spans].name then Layout.smooth(u) else 0
+		local build, formedPhase, _close = stages(b, phase, u)
 		local feet = p1 - V3(0, 1.2, 0)
 		host.CFrame = CFrame.new(p0)
 		mid.CFrame = CFrame.new(p0:Lerp(p1, 0.5))
 		ally.CFrame = CFrame.new(feet)
 		castRig(now, build, p1)
+		-- release: the braid flies from the tip to the ally in HealDefs.travel.thread seconds, then it lands (formation)
+		local released = status.releasedAt
+		local reach = if released ~= nil
+			then Layout.easeOut(HealDefs.flight(now - released, HealDefs.travel.thread))
+			else 0
+		local formed = formedPhase and status.arrivedAt ~= nil
+		local retreat = if phase == b.spans[#b.spans].name then Layout.smooth(u) else 0
+		placeCircle(circle, d.groundY, feet, age, b.motion, build, retreat)
 
 		if formedAt == nil and formed then
 			formedAt = now
@@ -353,23 +485,27 @@ function SpellFxHeals.thread(b: Kit.Build, d: any)
 		Kit.setRate(auraRate, if ended or formedAt == nil then 0 else 1)
 
 		local s, e = p0:Lerp(p1, retreat), p0:Lerp(p1, reach)
+		local dir = e - s
+		local flying = released ~= nil and dir.Magnitude > 1e-3
+		local width = (1 + 0.12 * math.sin(age * 5 * b.motion)) * (1 - retreat)
+		if flying then
+			body.CFrame = CFrame.lookAt(e, e + dir) -- tip at the ally end, the tail runs back toward the caster
+			Kit.placeTaper(taper, HealDefs.shape, p.width, width, dir.Magnitude, now, b.calm)
+		else
+			Kit.hideTaper(taper)
+		end
 		for _, line in ipairs(lines) do
 			line.from.WorldPosition, line.to.WorldPosition = s, e
 		end
 		local sway = (if b.calm then 0.3 else 0.9 + 0.4 * math.sin(age * 2.1)) * (1 - retreat)
 		local swing = (if b.calm then 0.2 else 0.6 * math.sin(age * 3.1)) * (1 - retreat)
-		halo.beam.CurveSize0, halo.beam.CurveSize1 = sway * 0.4, -sway * 0.4
 		strandA.beam.CurveSize0, strandA.beam.CurveSize1 = sway + swing, -sway - swing
 		strandB.beam.CurveSize0, strandB.beam.CurveSize1 = -sway - swing, sway + swing
-		core.beam.CurveSize0, core.beam.CurveSize1 = 0, 0
-		local width = (1 + 0.12 * math.sin(age * 5 * b.motion)) * (1 - retreat) * math.min(1, 0.3 + build)
-		halo.beam.Width0, halo.beam.Width1 = p.width * 3.4 * width, p.width * 3.4 * width
-		strandA.beam.Width0, strandA.beam.Width1 = p.width * 0.8 * width, p.width * 0.8 * width
-		strandB.beam.Width0, strandB.beam.Width1 = p.width * 0.8 * width, p.width * 0.8 * width
-		core.beam.Width0, core.beam.Width1 = p.width * 0.65 * width, p.width * 0.65 * width
+		local strandWidth = if flying then p.width * 0.5 * width else 0
+		strandA.beam.Width0, strandA.beam.Width1 = strandWidth, strandWidth * 0.4
+		strandB.beam.Width0, strandB.beam.Width1 = strandWidth, strandWidth * 0.4
 
 		-- motes ride the beam on a gentle spiral
-		local dir = e - s
 		local side = V3(0, 1, 0)
 		if dir.Magnitude > 1e-3 then
 			side = dir.Unit:Cross(V3(0, 1, 0))
@@ -418,7 +554,6 @@ function SpellFxHeals.thread(b: Kit.Build, d: any)
 			* (if formedAt ~= nil then 1 else 0.3)
 	end)
 end
-
 -- dew_blessing -----------------------------------------------------------------------------------------------------------------
 
 -- d = { position, where () -> Vector3, radius, height, tip?, tipCurrent? }
@@ -431,6 +566,8 @@ function SpellFxHeals.dew(b: Kit.Build, d: any)
 	local where: () -> Vector3 = d.where
 	local key = entry
 	armScreen(entry, key)
+	Kit.preloadShared()
+	local sprites = Kit.spriteMap(EmberDefs.textures)
 
 	local start: Vector3 = d.position
 	local body = Core.addPart(entry, "DewCenter", CFrame.new(start), V3(radius * 2, 0.4, radius * 2))
@@ -441,12 +578,12 @@ function SpellFxHeals.dew(b: Kit.Build, d: any)
 		b,
 		spec.emitters,
 		{ gather = gather, body = body, crown = crown },
-		EmberDefs.textures,
+		sprites,
 		HealDefs.RATE_PHASES
 	)
 	local auraRate, residueRate = groups.rate.aura or {}, groups.rate.residue or {}
 	local light = Kit.controlLight(b, body, spec.lights.body, 0.5)
-	local castRig = newCast(b, d, spec, groups, gather, true)
+	local castRig, status = newCast(b, d, spec, groups, gather, "dew", sprites, true)
 	local formRing = newRipple(b, "DewForm", start, radius * 0.6, radius * 3.4, 0.8, cs)
 
 	-- Layers: drops with a bright heart, a soft disc, two rings, a rising ring, motes and slow leaves ----------------------
@@ -478,7 +615,7 @@ function SpellFxHeals.dew(b: Kit.Build, d: any)
 			TINY
 		)
 	end
-	local disc = Core.addSolid(entry, "DewDisc", CYLINDER, NEON, cs.halo, CFrame.new(), TINY)
+	local circle = addCircle(entry, "dew", "DewRune", HealDefs.runeDiameter("dew", radius), sprites, start)
 	local pillar = addPillar(entry, "DewPillar", body, math.max(3, radius * 1.5), PILLAR_DEW, cs.ring)
 	local ribbons = addRibbons(b, entry, "DewRibbon", 3, PILLAR_DEW, cs.mote, 0.45)
 	local bodyCore = Core.addOrb(entry, "DewCore", start, cs.halo)
@@ -490,11 +627,12 @@ function SpellFxHeals.dew(b: Kit.Build, d: any)
 	local formedAt: number? = nil
 	local ended = false
 	Kit.run(b, function(now: number, age: number, phase: string, u: number)
-		local build, formed, close = stages(b, phase, u)
+		local build, formedPhase, close = stages(b, phase, u)
 		local centre = where()
 		body.CFrame = CFrame.new(centre)
 		crown.CFrame = CFrame.new(centre + V3(0, height, 0))
 		castRig(now, build, centre + V3(0, 1, 0))
+		local formed = formedPhase and status.arrivedAt ~= nil
 		if formedAt == nil and formed then
 			formedAt = now
 			Kit.emitLate(b, groups.late.form, 1, HealDefs.FLASHES)
@@ -509,7 +647,6 @@ function SpellFxHeals.dew(b: Kit.Build, d: any)
 		Kit.setRate(auraRate, if ended or formedAt == nil then 0 else 1)
 		local active = (if formedAt ~= nil then 1 else Layout.smooth(build)) * (1 - close)
 		local settle = Layout.easeOut(math.min(1, build))
-		local ground = centre + V3(0, 0, 0)
 
 		for i, drop in ipairs(drops) do
 			if (i - 1) / #drops > active then
@@ -551,13 +688,7 @@ function SpellFxHeals.dew(b: Kit.Build, d: any)
 				Core.lerp(1, 0.2, active)
 			)
 		end
-		Core.placeSolid(
-			entry,
-			disc,
-			CFrame.new(ground + V3(0, LIFT.Y - 0.05, 0)) * FLAT,
-			V3(0.08, math.max(0.1, radius * 2.2 * settle), math.max(0.1, radius * 2.2 * settle)),
-			Core.lerp(1, 0.72, active)
-		)
+		placeCircle(circle, d.groundY, centre, age, b.motion, build, close)
 		ring.part.CFrame = CFrame.new(centre + LIFT) * CFrame.Angles(0, age * 0.6 * b.motion, 0)
 		Core.setRingRadius(ring, radius * (0.4 + 0.6 * settle) * (1 + 0.25 * close))
 		Core.setRingTransparency(ring, Core.lerp(1, 0.5, active))
@@ -606,6 +737,8 @@ function SpellFxHeals.pool(b: Kit.Build, d: any)
 	local where: () -> Vector3 = d.where
 	local key = entry
 	armScreen(entry, key)
+	Kit.preloadShared()
+	local sprites = Kit.spriteMap(EmberDefs.textures)
 
 	local ground: Vector3 = d.position
 	local field = Core.addPart(entry, "PoolField", CFrame.new(ground), V3(radius * 2, 0.4, radius * 2))
@@ -616,40 +749,38 @@ function SpellFxHeals.pool(b: Kit.Build, d: any)
 		b,
 		spec.emitters,
 		{ gather = gather, field = field, center = center, hit = hitHost },
-		EmberDefs.textures,
+		sprites,
 		HealDefs.RATE_PHASES
 	)
 	local auraRate, residueRate = groups.rate.aura or {}, groups.rate.residue or {}
 	local light = Kit.controlLight(b, field, spec.lights.field, radius / 8)
-	local castRig = newCast(b, d, spec, groups, gather, true)
+	local castRig, status = newCast(b, d, spec, groups, gather, "pool", sprites, true)
 	local formRing = newRipple(b, "PoolForm", ground, radius * 0.2, radius * 1.3, 0.8, cs)
 	local interval: number = HealDefs.hit.pool.minInterval
 
 	-- Layers: a glassy disc and core, a soft rim, two ripples, a hit ripple, floating moon petals, rising motes ---------------
-	local water = NEON -- a faint glowing silver-blue water disc (transparency 0.9 and above, never a white blowout)
-	local disc = Core.addSolid(
+	-- the ground circle (moon rune on a soft disc), a moonlit water disc and ripple rings, all flat textured discs on one part
+	local circle =
+		addCircle(entry, "pool", "PoolRune", HealDefs.runeDiameter("pool", radius), sprites, ground)
+	local water = Kit.addDisc(
 		entry,
-		"PoolDisc",
-		CYLINDER,
-		water,
-		Kit.mix(Kit.mix(b.pal.glow, cs.water, 0.6), SILVER_BLUE, 0.6),
-		CFrame.new(),
-		TINY
+		circle.host,
+		"PoolWater",
+		sprites.spell_glow,
+		{ color0 = Kit.mix(cs.water, SILVER_BLUE, 0.5), color1 = cs.waterDeep }
 	)
-	local pit = Core.addSolid(
-		entry,
-		"PoolCore",
-		CYLINDER,
-		water,
-		Kit.mix(Kit.mix(b.pal.core, cs.water, 0.6), SILVER_BLUE, 0.6),
-		CFrame.new(),
-		TINY
-	)
+	local waves: { Kit.Disc } = {}
+	for i, name in ipairs({ "RippleA", "RippleB", "RippleC" }) do
+		waves[i] = Kit.addDisc(
+			entry,
+			circle.host,
+			name,
+			sprites.spell_ring,
+			{ color0 = cs.mote, color1 = if i == 3 then cs.ripple else cs.water }
+		)
+	end
 	local pillar = addPillar(entry, "PoolPillar", field, math.max(3.5, radius * 0.9), SILVER_BLUE, cs.water)
 	local rim = Core.addRing(entry, "PoolRim", ground + LIFT, radius, 0.35, b.el.aura.rings.outer)
-	local rippleA = Core.addRing(entry, "RippleA", ground + LIFT, radius * 0.2, 0.22, b.el.aura.rings.inner)
-	local rippleB = Core.addRing(entry, "RippleB", ground + LIFT, radius * 0.2, 0.22, b.el.aura.rings.inner)
-	local rippleC = Core.addRing(entry, "RippleC", ground + LIFT, radius * 0.2, 0.22, b.el.aura.rings.outer)
 	local hitRing =
 		Core.addRing(entry, "HitRipple", ground + LIFT, radius * 0.1, 0.3, ringSpec(cs.mote, cs.ripple))
 	Core.setRingTransparency(hitRing, 1)
@@ -679,11 +810,12 @@ function SpellFxHeals.pool(b: Kit.Build, d: any)
 	local hitAt = -1e9
 	local hitPoint = ground
 	Kit.run(b, function(now: number, age: number, phase: string, u: number)
-		local build, formed, drain = stages(b, phase, u)
+		local build, formedPhase, drain = stages(b, phase, u)
 		local centre = where()
 		field.CFrame = CFrame.new(centre)
 		center.CFrame = CFrame.new(centre + V3(0, 0.5, 0))
 		castRig(now, build, centre + V3(0, 0.6, 0))
+		local formed = formedPhase and status.arrivedAt ~= nil
 		if formedAt == nil and formed then
 			formedAt = now
 			Kit.emitLate(b, groups.late.form, 1, HealDefs.FLASHES)
@@ -714,29 +846,22 @@ function SpellFxHeals.pool(b: Kit.Build, d: any)
 		local visible = if formedAt ~= nil then 1 else 0
 		local lift = centre + LIFT
 		local size = radius * 2 * math.max(0.02, fill * (1 - 0.6 * drain))
-		Core.placeSolid(
-			entry,
-			disc,
-			CFrame.new(centre + V3(0, LIFT.Y - 0.05, 0)) * FLAT,
-			V3(0.1, size, size),
-			Core.lerp(0.93 - 0.03 * flash + 0.02 * math.sin(age * 2.2 * b.motion), 1, drain)
-		)
-		Core.placeSolid(
-			entry,
-			pit,
-			CFrame.new(centre + V3(0, LIFT.Y - 0.01, 0)) * FLAT,
-			V3(0.1, size * 0.6, size * 0.6),
-			Core.lerp(0.95 - 0.03 * flash + 0.02 * math.sin(age * 3.1 * b.motion + 1), 1, drain)
+		placeCircle(circle, d.groundY, centre, age, b.motion, build, drain)
+		Kit.poseFlat(water, size * 0.5, age * 0.1 * b.motion, 0.03)
+		Kit.discAlpha(
+			water,
+			if formedAt == nil
+				then 1
+				else Core.lerp(0.5 - 0.12 * flash + 0.05 * math.sin(age * 2.2 * b.motion), 1, drain)
 		)
 		rim.part.CFrame = CFrame.new(lift)
 		Core.setRingRadius(rim, math.max(0.2, radius * fill * (1 - 0.6 * drain)))
 		Core.setRingTransparency(rim, Core.lerp(0.5, 1, drain))
 		local first, second = Layout.ripples(age * b.motion, p.ripplePeriod)
-		for i, ripple in ipairs({ rippleA, rippleB, rippleC }) do
+		for i, wave in ipairs(waves) do
 			local t = if i == 1 then first elseif i == 2 then second else (first + 0.5) % 1
-			ripple.part.CFrame = CFrame.new(lift)
-			Core.setRingRadius(ripple, math.max(0.2, radius * (0.15 + 0.8 * t) * fill))
-			Core.setRingTransparency(ripple, Core.lerp(0.55, 1, math.max(t, drain)))
+			Kit.poseFlat(wave, math.max(0.2, radius * (0.15 + 0.8 * t) * fill), 0, 0.05)
+			Kit.discAlpha(wave, Core.lerp(0.4, 1, math.max(t, drain, 1 - visible)))
 		end
 		local k = (now - hitAt) / HealDefs.timeline.pool.hitRipple
 		if k >= 0 and k < 1 then
@@ -809,6 +934,8 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 	local radius: number = d.radius
 	local key = entry
 	armScreen(entry, key)
+	Kit.preloadShared()
+	local sprites = Kit.spriteMap(EmberDefs.textures)
 
 	local first: Vector3 = d.allies[1].position
 	local gather = Core.addPart(entry, "BloomGather", CFrame.new(d.tip or first), V3(3, 3, 3))
@@ -816,27 +943,24 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 	for _, item in ipairs(spec.emitters) do
 		table.insert(if item.host == "ally" then allyItems else sharedItems, item)
 	end
-	local shared =
-		Kit.buildEmitters(b, sharedItems, { gather = gather }, EmberDefs.textures, HealDefs.RATE_PHASES)
+	local shared = Kit.buildEmitters(b, sharedItems, { gather = gather }, sprites, HealDefs.RATE_PHASES)
 	local lightHost = Core.addPart(entry, "BloomLight", CFrame.new(first), V3(0.5, 0.5, 0.5))
 	local light = Kit.controlLight(b, lightHost, spec.lights.body, 0.6)
-	local castRig = newCast(b, d, spec, shared, gather, true)
+	local castRig, status = newCast(b, d, spec, shared, gather, "bloom", sprites, true)
 
 	-- One flower per ally: a host for the emitters, two petal layers, a pistil, leaves, a ring, a ripple and rising motes.
 	local allies: { any } = {}
 	for index, anchor in ipairs(d.allies) do
 		local host = Core.addPart(entry, "BloomAlly" .. index, CFrame.new(anchor.position), V3(2, 0.4, 2))
-		local groups =
-			Kit.buildEmitters(b, allyItems, { ally = host }, EmberDefs.textures, HealDefs.RATE_PHASES)
-		local ring = Core.addRing(
+		local groups = Kit.buildEmitters(b, allyItems, { ally = host }, sprites, HealDefs.RATE_PHASES)
+		local circle = addCircle(
 			entry,
-			"BloomRing" .. index,
-			anchor.position + LIFT,
-			radius * 0.3,
-			0.28,
-			b.el.aura.rings.outer
+			"bloom",
+			"BloomRune" .. index,
+			HealDefs.runeDiameter("bloom", radius),
+			sprites,
+			anchor.position
 		)
-		Core.setRingTransparency(ring, 1)
 		local pillar =
 			addPillar(entry, "BloomPillar" .. index, host, math.max(2.5, radius * 0.7), PILLAR_BLOOM, GOLDEN)
 		local ripple =
@@ -887,7 +1011,7 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 			anchor = anchor,
 			host = host,
 			groups = groups,
-			ring = ring,
+			circle = circle,
 			pillar = pillar,
 			ripple = ripple,
 			petals = petals,
@@ -903,7 +1027,7 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 
 	local formedAt: number? = nil
 	Kit.run(b, function(now: number, age: number, phase: string, u: number)
-		local build, formed, close = stages(b, phase, u)
+		local build, formedPhase, close = stages(b, phase, u)
 		local open = Layout.easeOut(build)
 		local livingSum, living = V3(0, 0, 0), 0
 		for _, ally in ipairs(allies) do
@@ -922,6 +1046,7 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 		entry.position = centroid
 		lightHost.CFrame = CFrame.new(centroid + V3(0, 1, 0))
 		castRig(now, build, centroid + V3(0, 1, 0))
+		local formed = formedPhase and status.arrivedAt ~= nil
 
 		local fire = formedAt == nil and formed
 		if fire then
@@ -949,9 +1074,7 @@ function SpellFxHeals.bloom(b: Kit.Build, d: any)
 					Kit.setRate(ally.groups.rate.aura, 1)
 				end
 			end
-			ally.ring.part.CFrame = CFrame.new(center + LIFT) * CFrame.Angles(0, age * 0.5 * b.motion, 0)
-			Core.setRingRadius(ally.ring, math.max(0.2, radius * (0.3 + 0.7 * open) * (1 - 0.5 * closing)))
-			Core.setRingTransparency(ally.ring, Core.lerp(Core.lerp(1, 0.25, open), 1, closing))
+			placeCircle(ally.circle, d.groundY, center, age, b.motion, build, closing)
 			ally.ripple.update(now, center)
 			placePillar(ally.pillar, center, 6, if formedAt ~= nil then open * (1 - closing) else 0)
 			placeRibbons(
