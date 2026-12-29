@@ -3334,6 +3334,7 @@ local ledgerStoreSubject = {
 	IL = itemLedgerSubject.IL,
 	LS = loadPure("src/server/LedgerStore.luau", "LedgerStore"),
 	GO = loadPure("src/server/LedgerGridOps.luau", "LedgerGridOps"),
+	Settlement = settlement,
 	GridInventory = itemLedgerSubject.GridInventory,
 	EquipmentCore = itemLedgerSubject.EquipmentCore,
 	ItemRules = itemRules,
