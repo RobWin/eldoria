@@ -102,6 +102,66 @@
         "module": "body",
         "fidelity": "Box",
         "triangles": 12
+      },
+      {
+        "name": "COL crust plate 1",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL crust plate 2",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL crust plate 3",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL crust plate 4",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL crust plate 5",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL crust plate 6",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL crust plate 7",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL crust plate 8",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL crust plate 9",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL crust plate 10",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
       }
     ],
     "note": "boxes only, single source tools/gen/toy_orc_landscape_layout.py, Roblox data tools/studio/toy_orc_landscape_data.luau; non-solid hazard volumes: lava inflow"

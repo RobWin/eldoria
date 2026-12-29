@@ -50,7 +50,127 @@
     "export": "assets/export/env-toyorc-obsidian-shards-collision.glb",
     "proxies": [
       {
-        "name": "COL shards",
+        "name": "COL shards 1",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shards 2",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 1",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 2",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 3",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 4",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 5",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 6",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 7",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 8",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 9",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 10",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 11",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 12",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 13",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 14",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 15",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 16",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 17",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 18",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shard 19",
         "module": "body",
         "fidelity": "Box",
         "triangles": 12

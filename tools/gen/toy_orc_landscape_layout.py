@@ -4,6 +4,8 @@
   py -I tools/gen/toy_orc_landscape_layout.py --selftest     broken variants: every one must be reported (exit 1 if one passes)
   py -I tools/gen/toy_orc_landscape_layout.py --write        write tools/studio/toy_orc_landscape_data.luau (Roblox frame)
   py -I tools/gen/toy_orc_landscape_layout.py --check-data   exit 1 when that file is stale
+  py -I tools/gen/toy_orc_landscape_layout.py --check-mesh   colliders against the exported meshes at body height, both directions (needs assets/export/*.glb; missing ones are listed as SKIP)
+  py -I tools/gen/toy_orc_landscape_layout.py --check-mesh --require-glb   the same, a missing GLB is an error (use it before a delivery) [ids]
   py -I tools/gen/toy_orc_landscape_layout.py --list         ids
 
 Units: studs, 1 Blender unit = 1 stud. Blender frame: x east, y north, z up, front = -Y. PIVOT of every module = centre of its footprint (the bounding
@@ -24,6 +26,9 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import toy_orc_landscape_mesh as MESH  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[2]
 DATA = REPO / "tools/studio/toy_orc_landscape_data.luau"
 PREFIX = "env-toyorc-"
@@ -188,6 +193,342 @@ def _tent_large_boxes():
     return out
 
 
+# colliders of single mesh parts that stand out of the main boxes, fitted to the exported meshes: (name, x, y, yaw, width, depth, z0, z1); --check-mesh compares them with the GLB
+PART_BOXES = {
+    "watchtower": [
+        ("footing 1", 6.9, 6.9, 0, 4, 4.1, 0, 6.7), ("footing 2", -6.9, -6.8, 0, 4, 4.2, 0, 6.7), ("footing 3", -6.9, 6.8, 0, 4, 4, 0, 6.6), ("footing 4", 6.9, -6.9, 0, 4, 4.1, 0, 6.6),
+        ("footing 5", 7.3, 4, 9, 2.8, 2.5, 0, 3.1), ("footing 6", -4, -7.5, -8, 2.5, 2.8, 0, 2.7), ("footing 7", -3.9, 7.4, 0, 2.4, 2.8, 0, 2.9), ("footing 8", -7.5, 4, 7, 2.6, 2.6, 0, 2.7),
+        ("footing 9", -7.5, -4, 0, 2.9, 2.5, 0, 3.1), ("footing 10", 7.4, -4, 0, 2.7, 2.5, 0, 2.7), ("footing 11", 4, 7.4, 0, 2.5, 2.8, 0, 2.7),
+        ("footing 12", -2.4, -7.3, 0, 1.1, 1.1, 0, 5.4), ("footing 13", 2.4, -7.3, 0, 1.1, 1.1, 0, 5.4), ("footing 14", -0.4, -7.5, 0, 2, 1, 5.2, 7.5),
+        ("footing 15", 0, -7, 0, 3.6, 0.6, 0, 5.2),
+        ("tower post 1", -6.9, -6.9, 0, 1.7, 1.7, 21.6, 27.4), ("tower post 2", 6.9, -6.9, 0, 1.7, 1.7, 21.6, 27.4), ("tower post 3", 6.9, 6.9, 0, 1.7, 1.7, 21.6, 27.4),
+        ("tower post 4", -6.9, 6.9, 0, 1.7, 1.7, 21.6, 27.4), ("tower post 5", -9.2, 9.4, 32, 1.3, 1.8, 21.5, 24.6), ("tower post 6", -9.4, -9.2, 32, 1.8, 1.3, 21.5, 24.6),
+        ("tower post 7", 9.3, -9.4, 33, 1.3, 1.8, 21.5, 24.6), ("tower post 8", 9.4, 9.3, 33, 1.8, 1.3, 21.5, 24.6),
+    ],
+    "watchtower-stone": [
+        ("footing 1", -5.1, 5.1, -42, 1.6, 4.9, 0, 4.2), ("footing 2", 7.2, -0.1, 0, 1.7, 4.5, 0, 4.3), ("footing 3", 5.1, -5.2, -42, 1.6, 4.7, 0, 3.7),
+        ("footing 4", -0.1, 7.2, 0, 4.6, 1.8, 0, 3.7), ("footing 5", -7.3, 0, 0, 1.7, 4.5, 0, 3.1), ("footing 6", 0, -7, 0, 6.4, 1, 5.5, 6.7), ("footing 7", -2.2, -6.9, 0, 1, 1, 0, 5.8),
+        ("footing 8", 2.2, -6.9, 0, 1, 1, 0, 5.8),
+        ("tower post 1", -6.9, -6.9, 0, 1.7, 1.7, 21.6, 27.4), ("tower post 2", 6.9, -6.9, 0, 1.7, 1.7, 21.6, 27.4), ("tower post 3", 6.9, 6.9, 0, 1.7, 1.7, 21.6, 27.4),
+        ("tower post 4", -6.9, 6.9, 0, 1.7, 1.7, 21.6, 27.4), ("tower post 5", -9.2, 9.4, 32, 1.3, 1.8, 21.5, 24.6), ("tower post 6", -9.4, -9.2, 32, 1.8, 1.3, 21.5, 24.6),
+        ("tower post 7", 9.3, -9.4, 33, 1.3, 1.8, 21.5, 24.6), ("tower post 8", 9.4, 9.3, 33, 1.8, 1.3, 21.5, 24.6),
+    ],
+    "watchtower-burnt": [
+        ("charred part 1", 7, 6.9, 0, 4.2, 4.2, 0, 6.6), ("charred part 2", -6.9, 6.9, -5, 4.1, 4, 0, 6.7), ("charred part 3", -6.9, -6.9, 0, 3.8, 4.1, 0, 6.7),
+        ("charred part 4", 6.9, -6.8, 0, 4, 3.9, 0, 6.7), ("charred part 5", -2.3, -6.6, 0, 10, 1, 5.7, 8.5), ("charred part 6", -4, 7.4, 0, 2.6, 2.8, 0, 3.2),
+        ("charred part 7", 7.4, 3.9, 0, 2.5, 2.5, 0, 3.1), ("charred part 8", -7.5, -4, 7, 2.8, 2.4, 0, 3.1), ("charred part 9", 3.9, -7.4, -5, 2.4, 2.9, 0, 3),
+        ("charred part 10", -4, -7.4, 0, 2.5, 3, 0, 2.5), ("charred part 11", -7.3, 4, 0, 2.9, 2.3, 0, 2.6), ("charred part 12", 7.3, -4, 7, 2.5, 2.3, 0, 2.8),
+        ("charred part 13", 4, 7.4, 7, 2.5, 2.8, 0, 2.7), ("charred part 14", 2.5, -0.6, 23, 5.7, 0.8, 0, 2.8), ("charred part 15", 8.5, 0.8, 30, 3.2, 0.8, 0, 3),
+        ("charred part 16", -5.5, -1.8, 0, 0.6, 1.5, 0, 7.5), ("charred part 17", -5.5, 0.9, 0, 0.6, 1.4, 0, 7.5), ("charred part 18", -0.6, -4.4, 13, 0.8, 5.2, 0, 2.3),
+        ("charred part 19", -5.5, 3.5, 0, 0.6, 1.2, 0, 6.2), ("charred part 20", 5.5, -2.5, 0, 0.6, 1.1, 0, 8.1), ("charred part 21", 0.5, -5.5, 0, 1.2, 0.6, 0, 5.7),
+        ("charred part 22", 5.5, 0.5, 0, 0.6, 1.1, 0, 7.4), ("charred part 23", 3, -5.5, 0, 1.1, 0.6, 0, 7.1), ("charred part 24", -1, -5.5, 0, 1.3, 0.6, 0, 4.7),
+        ("charred part 25", 0.9, 5.5, 0, 1.1, 0.6, 0, 2.8), ("charred part 26", -1.7, 5.5, 0, 1.2, 0.6, 0, 1.8),
+        ("upper part 1", -6, -0.4, -3, 1.4, 16.1, 15.9, 18.1), ("upper part 5", 5.5, -5.7, 45, 0.8, 0.8, 14.5, 17.6),
+    ],
+    "basalt-columns": [
+        ("column 1", -5.9, 6.8, 0, 3.8, 3.3, 0, 6.8), ("column 2", -11.9, 3.1, 0, 3.5, 3.2, 0, 6.7), ("column 3", -3, -5.2, 0, 3.7, 3.3, 0, 6.4),
+        ("column 4", -5.2, 11.3, 0, 3.7, 3.2, 0, 6.3), ("column 5", -3.1, 8.7, 0, 3.6, 3.1, 0, 6.8), ("column 6", 11.2, 1.5, 0, 3.4, 3, 0, 6.1), ("column 7", 2.9, 8.7, 0, 3.6, 3.2, 0, 5.7),
+        ("column 8", -2.5, -13.6, -8, 5.3, 3.5, 0, 3.2), ("column 9", 2.1, 11.8, 0, 3.7, 3.3, 0, 4.9), ("column 10", 3, -5.2, 0, 3.5, 3.3, 0, 5.1),
+        ("column 11", -8.9, 1.6, 0, 3.7, 3.4, 0, 4.7), ("column 12", -10.8, -3.9, 0, 3.6, 3.1, 0, 5.3), ("column 13", -0.1, -3.4, 0, 3.8, 3.3, 4.4, 8.8),
+        ("column 14", 8, -11.3, 24, 4.8, 3.5, 0, 3.2), ("column 15", -6, -3.5, 0, 3.7, 3.4, 3.1, 7.6), ("column 16", 3.9, -12.8, 24, 3.9, 3.4, 0, 3.2),
+        ("column 17", 6.1, -3.5, 0, 3.7, 3.3, 0, 3.9), ("column 18", 9.7, -5.7, 0, 3.5, 3.1, 0, 3.8), ("column 19", -4.5, -8.7, 0, 3.6, 3.2, 0, 3.5),
+        ("column 20", 0.1, -7, 0, 3.8, 3.4, 0, 3), ("column 21", 6.1, 7, 0, 3.8, 3.3, 0, 3.1), ("column 22", -8.9, 5.2, 0, 3.7, 3.4, 0, 3),
+    ],
+    "spire-base": [
+        ("crag part 1", -9.6, -5.5, 14, 7.4, 7.1, 0, 8.4), ("crag part 2", -11.3, 1.1, 14, 7.4, 6.5, 0, 8.5), ("crag part 3", 16.9, -9.8, -23, 1.9, 1.8, 0, 3.3),
+        ("crag part 4", 17.2, -8.8, -23, 1.8, 3.4, 3.3, 6.6), ("crag part 5", 19, -4.7, -22, 2, 1.8, 0, 3.3), ("crag part 6", 9.8, -16.2, 16, 3.6, 1.2, 0, 3.4),
+        ("crag part 7", 12.2, -13.6, 39, 3.2, 1.6, 0, 3.4), ("crag part 8", 12.3, -11.4, 38, 0.6, 1.8, 0, 3.3), ("crag part 9", 9.4, -15.5, 39, 3.1, 1.6, 3.4, 6.2),
+        ("crag part 10", 11.8, -13.6, 42, 3.1, 1.4, 3.4, 5), ("crag part 11", 5.6, 15.6, -22, 6.9, 7.6, 0, 5.6), ("crag part 12", -18.5, 2.8, -14, 1.8, 1.6, 0, 3),
+        ("crag part 13", -11.8, 11.5, -41, 6.9, 6.3, 0, 6.2), ("crag part 14", 10.7, 7.5, 0, 4.4, 4.1, 4.3, 8.3), ("crag part 15", -8, -15.1, -29, 6.6, 7.2, 0, 5.5),
+        ("crag part 16", -11.5, -10.5, 41, 6.5, 5.9, 0, 6.6), ("crag part 17", -16.6, -6.5, 18, 1.7, 3, 0, 2.2), ("crag part 18", -14.7, -6.8, 21, 1.6, 1.5, 0, 2.2),
+        ("crag part 19", -15.5, -5.8, 19, 2.8, 2.4, 3.4, 4.5), ("crag part 20", -17.5, -3.6, 17, 1.6, 3.1, 0, 2.2), ("crag part 21", -16.2, -2.3, 12, 1.7, 1.4, 0, 2.2),
+        ("crag part 22", -16.3, -3.6, 19, 2.8, 2.2, 3.4, 4.4), ("crag part 23", -13.3, -3.8, 0, 4.2, 3.9, 4.2, 8.4), ("crag part 24", 10.2, 13.3, -40, 5.8, 6.4, 0, 5.3),
+        ("crag part 25", -0.1, 17.3, 0, 5.2, 5.8, 0, 5.8), ("crag part 26", 15.7, 6.3, 19, 5.7, 5.1, 0, 4.1), ("crag part 27", -7.4, 15, 29, 4.7, 5.2, 0, 5.4),
+        ("crag part 28", 10.9, -9.9, 0, 3.4, 3.5, 3.4, 6.6), ("crag part 29", -11.4, -18.8, 0, 0.9, 0.9, 0, 9.4), ("crag part 30", 11.6, -18.2, 0, 0.9, 0.9, 0, 8.4),
+    ],
+    "giant-skull": [
+        ("skull part 1", -1.9, -7, 0, 2.7, 1.1, 4.3, 6.9), ("skull part 2", 1.7, -6.3, 43, 4.8, 1.6, 4.2, 6.9), ("skull part 3", -0.7, -3.3, 0, 13.4, 8, 0, 4),
+        ("skull part 4", 8.7, -1.9, 0, 5.6, 8.6, 3.2, 9.3), ("skull part 5", 13, -2.9, 12, 4.6, 5.5, 0, 3.4), ("skull part 6", 3, 13.7, -37, 5.4, 4.5, 0, 3),
+        ("skull part 7", 7.6, 11.8, -10, 4.1, 5, 0, 2.2), ("skull part 8", -2.4, -11.8, 26, 4.5, 3.7, 0, 2.7), ("skull part 9", -5.7, -10.8, -4, 4.8, 4, 0, 2.1),
+        ("skull part 10", 10.7, -7, -17, 3.7, 4.5, 0, 1.9), ("skull part 11", -8.6, 11.1, 44, 3.5, 4.2, 0, 2.4), ("skull part 12", -12.3, -4.6, -45, 4.2, 3.5, 0, 2.3),
+        ("skull part 13", 7.6, -9.8, -20, 3.8, 3.2, 0, 2.4), ("skull part 14", -13.5, 2.7, 31, 3.7, 3.1, 0, 1.8), ("skull part 15", 15.3, -6.2, -38, 3.5, 1.8, 0, 2.1),
+        ("skull part 16", 11.5, 8, 33, 3.8, 3.1, 0, 1.6), ("skull part 17", 4.3, -11.3, 34, 3.4, 2.8, 0, 2), ("skull part 18", -8.7, -9, 43, 3.3, 2.7, 0, 2.2),
+        ("skull part 19", -13.4, -1, -18, 2.8, 3.3, 0, 2.1), ("skull part 20", 13.6, 0.5, 26, 2.9, 2.4, 0, 1.6), ("skull part 21", -2.4, 13.8, 14, 2.1, 2.5, 0, 1.6),
+        ("skull part 22", 10.4, -10.4, -30, 0.9, 1, 0, 5), ("skull part 23", -10.1, -9.6, 31, 0.9, 1, 0, 5),
+    ],
+    "market-stall": [
+        ("goods 1", -4.2, 2, 6, 2.3, 2.3, 0, 2.5), ("goods 2", 3.4, 2.4, -10, 2, 2, 0, 2.1), ("goods 3", 0.6, 2.2, 23, 2.2, 2, 0, 2.1), ("goods 4", 0.6, -2.3, -15, 1.2, 1.2, 3.7, 5),
+        ("goods 5", -3.6, 3.6, 0, 0.9, 0.8, 4.2, 5.9), ("goods 6", 3.8, 3.6, 0, 0.9, 0.8, 4.2, 5.9), ("goods 7", -1.2, 3.6, 0, 0.9, 0.8, 4.2, 5.9),
+        ("goods 8", 1.4, 3.6, 0, 0.9, 0.8, 4.2, 5.9), ("goods 9", -4.3, -2.2, 0, 1.2, 1, 4.4, 5.2),
+    ],
+    "palisade-broken": [
+        ("stake 1", 2.5, 3.1, 28, 0.8, 0.6, 0, 3.8), ("stake 2", 4.7, -2, 22, 3.7, 1.6, 0, 3.8), ("stake 3", 5.7, 2.2, 42, 1.7, 2.7, 0, 3.8), ("stake 4", 2.4, 4.5, -12, 0.6, 0.6, 0, 3.8),
+        ("stake 5", -5.5, -2.6, 0, 0.6, 0.6, 0, 3.8),
+    ],
+    "forge-pit": [
+        ("forge part 1", -8.2, 6.4, 14, 2.3, 2.3, 0, 2.5), ("forge part 2", 2.2, -5.4, 14, 0.6, 3, 0, 2.2), ("forge part 3", -1.6, -5.7, -8, 0.6, 3, 0, 2.2),
+        ("forge part 4", 0.4, -5.9, 4, 0.6, 3, 0, 2.2), ("forge part 5", 9.2, 4.1, -29, 1.5, 0.6, 4.6, 5.1), ("forge part 6", -11.4, -0.2, 4, 0.9, 0.6, 2.9, 4.2),
+        ("forge part 7", 1.1, 0.5, 0, 1, 0.6, 4.4, 5.6),
+    ],
+    "ash-cave-mouth": [
+        ("rock 1", 12.6, 8.6, -8, 12.4, 11, 0, 17), ("rock 2", -12.8, 8.4, 5, 12, 11.2, 0, 17), ("rock 3", 17.8, 3.6, -6, 10.4, 13.4, 0, 11.6), ("rock 4", 0, 12.9, 0, 13, 4, 0, 17),
+        ("rock 5", -21.5, -6.4, 20, 1.6, 1.8, 0, 3.1), ("rock 6", -20.7, -6, 18, 3, 1.6, 3.1, 6), ("rock 7", -23.4, -1.2, 20, 1.6, 1.8, 0, 3), ("rock 8", -22.6, -1, 20, 3.2, 1.8, 3.1, 5.5),
+        ("rock 9", 20.4, -2.6, -20, 6, 7, 0, 5.5), ("rock 10", -8.8, -8.1, -30, 3.2, 3.8, 0, 2.7), ("rock 11", -9.5, -8.7, -30, 2.7, 3.5, 2.8, 5.7),
+        ("rock 12", 8.8, -8.1, 30, 3.2, 3.8, 0, 2.7), ("rock 13", 9.5, -8.7, 30, 2.7, 3.5, 2.8, 5.7), ("rock 14", 7.4, -5.9, -11, 3, 2.9, 0, 4.3),
+        ("rock 15", -7.1, -5.8, 0, 2.7, 2.8, 3.9, 8.2), ("rock 16", -17, -8.6, -19, 3, 3.6, 0, 2.2), ("rock 17", 7.2, -5.7, -7, 2.7, 2.5, 4, 8.2),
+        ("rock 18", -1.2, 10, -24, 2.6, 1.8, 0, 4.2), ("rock 19", 21, -8.4, 0, 2.9, 2.4, 0, 1.8), ("rock 20", 2.6, 9.8, -38, 1.8, 2.6, 0, 3.6), ("rock 21", -4.4, 9.6, 0, 1.9, 2.6, 0, 3.4),
+        ("rock 22", 4.6, 9.4, 0, 1.8, 2.6, 0, 2.4), ("rock 23", 6.7, -10.8, -20, 1.4, 1.2, 0, 1.6),
+    ],
+    "obsidian-shards": [
+        ("shard 1", 1.3, 1, 0, 4.8, 4.6, 4.4, 8.5), ("shard 2", -2, 1.5, 0, 4, 4, 3.6, 7.1), ("shard 3", 4.9, -1, 0, 4.1, 3.7, 3.1, 6.1), ("shard 4", -4.3, -1.3, 0, 4.4, 3.7, 2.8, 5.5),
+        ("shard 5", 3.5, 4.8, -30, 3.4, 2.6, 0, 5.1), ("shard 6", -0.1, -4.7, 25, 2.8, 3.3, 4.4, 8.6), ("shard 7", -2, 5.4, 22, 2.7, 2.2, 0, 3.7),
+        ("shard 8", -2.3, 6.1, 0, 2.4, 3.4, 3.9, 7.6), ("shard 9", -6.8, 3.6, 0, 1.6, 1.2, 4.5, 6), ("shard 10", -2.6, -6.8, 18, 3, 3.6, 0, 2.2),
+        ("shard 11", 4.7, -4.9, -31, 3.1, 1.9, 2.7, 5.4), ("shard 12", -4.2, 6.4, -20, 2.9, 3.5, 0, 2.1), ("shard 13", -5.9, 4.3, 38, 2.6, 3.2, 0, 1.9),
+        ("shard 14", 0.9, -8, 35, 2.6, 3.1, 0, 1.8), ("shard 15", 3.4, -6.5, -25, 2.8, 2.3, 0, 1.7), ("shard 16", 6.9, 3.1, 18, 2.3, 2.8, 0, 1.7),
+        ("shard 17", 5.9, -4.7, 16, 2.6, 2.2, 0, 1.6), ("shard 18", 1, 8.7, -40, 0.8, 0.9, 0, 1.9), ("shard 19", -7.1, -3.4, -19, 1, 0.9, 0, 1.9),
+    ],
+    "iron-gate": [
+        ("footing 1", 12.6, -8.2, 0, 2.9, 2.5, 0, 3.8), ("footing 2", -12.6, -8.2, 0, 2.9, 2.5, 0, 3.8), ("footing 3", -26, 3.4, -16, 2.4, 2.9, 0, 3.8),
+        ("footing 4", 13.4, 7.8, -33, 2.9, 2.4, 0, 3.8), ("footing 5", -12.7, 7.8, 39, 1.8, 1.6, 0, 3.8), ("footing 6", -20, -8.6, -38, 1.3, 1.1, 0, 3.8),
+        ("footing 7", 24.6, -4.5, 0, 1.4, 2.6, 0, 3.8), ("footing 8", 27.4, 3, 31, 1.4, 1.8, 0, 3.8), ("footing 9", -24.6, -4.5, 0, 1.4, 2.5, 0, 3.8),
+        ("footing 10", 27.4, -4.1, 0, 1.4, 2.6, 0, 3.8), ("footing 11", -27.4, -4.1, 0, 1.4, 2.6, 0, 3.8), ("footing 12", -29.6, -3.3, 0, 1.2, 1.7, 0, 3.8),
+        ("footing 13", 29.6, -3.3, 0, 1.2, 1.7, 0, 3.8),
+    ],
+    "ash-boulder": [
+        ("rock 1", -6.2, -1.3, -30, 2.7, 2.7, 0, 3.6), ("rock 2", -0.1, 4.3, -27, 2.6, 2.4, 3.7, 6.6), ("rock 3", 3.4, -1.6, -42, 6.4, 7.4, 0, 4.9),
+        ("rock 4", 7.6, -4.6, 30, 3.6, 3, 0, 2.2), ("rock 5", -7.6, 3.2, -20, 2.8, 3, 0, 1.9),
+    ],
+    "rampart-stairs": [
+        ("horn 1", 7.4, -2.7, 0, 1.1, 5.2, 0, 4), ("horn 2", -7.2, -8, 0, 1.4, 5.2, 4, 6.3), ("horn 3", 7.3, -8, 0, 1.3, 5.3, 4, 6.3), ("horn 4", -7.4, -2.7, 0, 1.1, 5.3, 0, 4),
+        ("horn 5", 7.3, -15.4, 0, 1.3, 2.1, 3.1, 7.5), ("horn 6", -7.3, -15.4, 0, 1.3, 2.1, 3.1, 7.5),
+        ("cheek 1", 7.3, 2.6, 0, 1.8, 5.3, 7.4, 11.7), ("cheek 2", -7.3, 13.3, 0, 1.8, 5.4, 14.8, 17), ("cheek 3", -7.3, -2.7, 0, 1.8, 5.4, 7.4, 9), ("cheek 4", 7.3, 13.4, 0, 1.7, 5.3, 14.8, 17),
+        ("cheek 5", 7.3, 8, 0, 1.8, 5.3, 11.4, 14.3), ("cheek 6", -7.3, 8, 0, 1.8, 5.3, 11.4, 14.3), ("cheek 7", 7.3, -2.6, 0, 1.8, 5.4, 7.4, 9), ("cheek 8", -7.3, 2.7, 0, 1.8, 5.4, 7.4, 11.7),
+        ("cheek 9", 7.9, 14.7, -29, 1.6, 1.1, 16.4, 19.2), ("cheek 10", -7.9, 14.8, 23, 1.7, 1.1, 16.4, 19.2),
+    ],
+    "bone-pit": [
+        ("bones 1", 10.2, 10.3, 0, 1.9, 2, 4.1, 7.9), ("bones 2", -10.2, -10.3, 0, 1.9, 2, 4.1, 7.9), ("bones 3", 14, -3.8, 0, 2, 2, 4.1, 7.9), ("bones 4", -14, 3.8, 0, 2, 2, 4.1, 7.9),
+        ("bones 5", 3.8, -14.3, 13, 1.9, 1.5, 0, 11.3), ("bones 6", -3.8, 14, 0, 1.8, 2.2, 4.1, 7.9), ("bones 7", 10.2, -10.3, 0, 1.9, 2, 3.6, 6.9),
+        ("bones 8", -10.2, 10.3, 0, 1.9, 2.1, 3.6, 6.9), ("bones 9", 14, 3.8, 0, 2, 2, 3.6, 6.9), ("bones 10", -14, -3.8, 0, 2, 2, 3.6, 6.9), ("bones 11", 3.8, 14, 0, 1.8, 2.2, 3.6, 6.9),
+        ("bones 12", -3.8, -14.3, -13, 1.9, 1.5, 0, 9.7), ("bones 13", 0.4, 9.2, 0, 3.4, 2.8, 0, 3.9), ("bones 14", -4.8, 3.6, 20, 2.9, 2.4, 0, 3.3),
+        ("bones 15", 4.4, 4.7, -25, 2.3, 1.9, 0, 2.7), ("bones 16", -7.6, -1.8, -45, 1.7, 2.1, 0, 2.5), ("bones 17", 7.2, -2.4, 40, 1.6, 2, 0, 2.4),
+        ("bones 18", -1.7, 9.2, 0, 1.7, 1.2, 0, 4.5), ("bones 19", 2.5, 9.2, 0, 1.7, 1.2, 0, 4.5), ("bones 20", -3.1, 4.3, 19, 1.4, 1, 0, 3.8),
+    ],
+    "lava-crust-rock": [
+        ("crust rock 1", -2.8, 6, 24, 6.4, 1, 0, 2), ("crust rock 2", 3.5, 6.5, -15, 6.4, 1.1, 0, 1.6), ("crust rock 3", -8.2, -4.4, 20, 5.3, 4.1, 0, 3.4),
+        ("crust rock 4", 7.8, 5, 10, 4.6, 3.6, 0, 2.8), ("crust rock 5", -9.2, 0.6, -30, 2.8, 3.5, 0, 2.2), ("crust rock 6", -3.4, 6.8, 5, 3.5, 2.8, 0, 1.9),
+        ("crust rock 7", 9.2, -3.2, 40, 3.3, 2.6, 0, 2), ("crust rock 8", 4.6, -6.8, -15, 2.4, 3.1, 0, 1.7), ("crust rock 9", 0, -5.7, 0, 3.2, 3.1, 0, 3),
+        ("crust rock 10", 1.2, -2.8, -38, 3, 3.2, 0, 3.4), ("crust rock 11", -1.3, 2.8, 0, 2.9, 3.2, 0, 3.4), ("crust rock 12", -2.7, -5.8, 32, 3, 3.1, 0, 2.6),
+        ("crust rock 13", 0.1, 0.3, 0, 2.9, 2.8, 0, 3.4), ("crust rock 14", 8.2, -0.1, 0, 3.2, 3, 0, 2.5), ("crust rock 15", -5.6, -5.6, -43, 3.2, 2.9, 0, 2.1),
+    ],
+    "spiked-tower": [
+        ("tower part 1", -10.6, 10.6, 8, 4.7, 4.6, 0, 2.9), ("tower part 2", -10.6, 10.6, 8, 3.9, 4, 2.9, 6), ("tower part 3", -10.6, -10.7, 0, 4.5, 4.5, 0, 5.9),
+        ("tower part 4", 10.6, -10.5, -8, 4.7, 4.5, 0, 5.7), ("tower part 5", 10.7, 10.7, 0, 4.5, 4.6, 0, 5.8), ("tower part 6", 4.5, 10.4, 0, 4.4, 3.1, 0, 4.8),
+        ("tower part 7", 10.4, 4.5, 0, 3.2, 4.2, 0, 4.7), ("tower part 8", -4.6, 10.5, 4, 4.2, 2.8, 0, 4.6), ("tower part 9", -10.4, 4.6, -9, 3, 3.8, 0, 4.2),
+        ("tower part 10", -13, 13.1, 0, 1.2, 1.1, 2.9, 6), ("tower part 11", 13, -13.1, 0, 1.2, 1.1, 2.9, 6),
+    ],
+    "siege-ram": [
+        ("ram part 1", 0, -15.2, 0, 3, 2.9, 4.5, 6.9), ("ram part 2", -3.9, -13.7, -26, 1, 2.2, 2.8, 5.1), ("ram part 3", 3.9, -13.7, 26, 1, 2.2, 2.8, 5.1),
+        ("ram part 4", -5.4, -9.4, 0, 0.6, 1.2, 0, 2.6), ("ram part 5", -5.4, 1, 0, 0.6, 1.2, 0, 2.6), ("ram part 6", -5.4, 11.4, 0, 0.6, 1.2, 0, 2.6),
+        ("ram part 7", 5.4, -9.4, 0, 0.6, 1.2, 0, 2.6), ("ram part 8", 5.4, 1, 0, 0.6, 1.2, 0, 2.6), ("ram part 9", 5.4, 11.4, 0, 0.6, 1.2, 0, 2.6),
+        ("ram part 10", 0, -17.8, 0, 1.4, 1.3, 4.5, 5.9),
+        ("ram post 1", -3.5, -10.6, 0, 1, 1, 3.4, 10), ("ram post 2", -3.5, -2.6, 0, 1, 1, 3.4, 10), ("ram post 3", -3.5, 13.4, 0, 1, 1, 3.4, 10),
+        ("ram post 4", 3.5, -10.6, 0, 1, 1, 3.4, 10), ("ram post 5", 3.5, -2.6, 0, 1, 1, 3.4, 10), ("ram post 6", 3.5, 13.4, 0, 1, 1, 3.4, 10),
+        ("ram brace 1", -3.6, -8.3, 0, 0.6, 3.3, 3.6, 7), ("ram brace 2", -3.6, 7.7, 0, 0.6, 3.4, 3.6, 7), ("ram brace 3", 3.6, -8.3, 0, 0.6, 3.3, 3.6, 7),
+        ("ram brace 4", 3.6, 7.7, 0, 0.6, 3.4, 3.6, 7), ("ram brace 5", 4.5, -4.2, -28, 0.6, 0.8, 5.9, 6.9), ("ram brace 6", -4.5, -0.8, 0, 0.6, 0.6, 4.9, 7.8),
+        ("ram brace 7", 4.5, 3.6, 0, 0.6, 0.6, 5, 7.8),
+    ],
+    "rock-spikes": [
+        ("spike 1", 1, 2.6, -14, 2.3, 3.3, 0, 6.4), ("spike 2", 3.8, 1.5, 18, 2.9, 1.9, 0, 4.2), ("spike 3", -3.4, 1.6, -17, 3.3, 2.1, 0, 5), ("spike 4", -2.3, -0.4, 20, 4, 2.5, 0, 7.8),
+        ("spike 5", 2.5, -0.1, 10, 3.8, 2.6, 0, 8.6), ("spike 6", 1.8, -2.3, -41, 3, 2.1, 0, 4), ("spike 7", -0.4, -2.2, 0, 2.2, 3.2, 0, 5.4),
+    ],
+    "log-fallen": [
+        ("branch 2", 2, 0.3, -24, 1.4, 2, 1.8, 6.5), ("branch 3", -7, 2.5, 21, 1.3, 3.5, 1.2, 3), ("branch 7", -6.9, -2, -26, 1.3, 3.3, 0.9, 2.2),
+    ],
+    "palisade-corner": [
+        ("footing 1", 1.5, -1.7, -44, 1.8, 2.3, 0, 3.8),
+    ],
+    "palisade-end": [
+        ("footing 1", 2.2, -1.7, 33, 2, 1.8, 0, 3.8),
+    ],
+    "palisade-gate": [
+        ("footing 1", -11.8, -3.3, -9, 3.9, 3.2, 0, 3.8), ("footing 2", -7.2, -4.8, 0, 1.6, 1.9, 0, 3.8), ("footing 3", 10.2, -3.2, 0, 7.9, 3.7, 0, 3.8), ("footing 4", 10, 3.3, -3, 7.6, 3.4, 0, 3.8),
+        ("footing 5", -10.1, 3.1, -5, 7.7, 3.2, 0, 3.8),
+    ],
+    "rampart-straight": [
+        ("tusk 1", 0, -5.3, 0, 1, 1.2, 18.9, 22.4),
+    ],
+    "rampart-broken": [
+        ("broken beam 2", -6.6, -5.3, 0, 2.8, 1.8, 19.2, 21.4), ("broken beam 5", -5.6, -6.4, 0, 4.8, 1.8, 0, 4.6),
+    ],
+    "rampart-tower": [
+        ("buttress 1", 7.8, -7.8, -2, 3.3, 3.1, 0, 6.4), ("buttress 2", 0, -9, 0, 5.6, 0.6, 2.3, 7.2), ("buttress 3", 9, 0, 0, 0.6, 5.6, 2, 7.2),
+    ],
+    "rampart-gatehouse": [
+        ("gate part 1", 7.2, -9, -18, 2.2, 4.2, 15.9, 19.9), ("gate part 2", 10.8, -10.3, -18, 2.4, 3.9, 16.2, 22), ("gate part 3", 12.5, -11.1, -18, 2.4, 3.5, 17.3, 22.6),
+        ("gate part 4", -12.6, -11.1, 17, 2.5, 3.5, 17.3, 22.7), ("gate part 5", -10.8, -10.3, 18, 2.4, 3.9, 16.2, 22), ("gate part 6", -7.2, -9, 17, 2.2, 4.2, 15.9, 19.9),
+        ("gate part 7", 0, -9.6, 0, 4.2, 3.8, 18, 21.3), ("gate part 8", -16.4, -9, 0, 6, 0.6, 2.4, 7.2), ("gate part 9", 16.4, -9, 1, 6, 0.6, 2.4, 7.2),
+        ("gate part 12", 9.3, -9.6, 0, 3.1, 3.1, 0, 3.9), ("gate part 13", -9.3, -9.6, 0, 3.1, 3.1, 0, 3.9),
+    ],
+    "platform": [
+        ("tusk 1", 7.45, -7.45, 0, 1.1, 1.1, 17.8, 21), ("tusk 2", 7.45, 7.45, 0, 1.1, 1.1, 17.8, 21), ("tusk 3", -7.45, 7.45, 0, 1.1, 1.1, 17.8, 21), ("tusk 4", -7.45, -7.45, 0, 1.1, 1.1, 17.8, 21),
+    ],
+    "rope-bridge": [
+        ("end post 1", -4.9, -15.2, 0, 0.9, 1, 19.8, 21.6), ("end post 2", 4.9, 15.2, 0, 0.9, 1, 19.8, 21.6), ("end post 3", -4.9, 15.2, 0, 0.9, 1, 19.8, 21.6),
+        ("end post 4", 4.9, -15.2, 0, 0.9, 1, 19.8, 21.6), ("end post 5", -4.9, -15.1, 0, 1.8, 1.7, 17.9, 19.3), ("end post 6", 4.9, 15.1, 0, 1.8, 1.7, 17.9, 19.3),
+        ("end post 7", -4.9, 15.1, 0, 1.8, 1.7, 17.9, 19.3), ("end post 8", 4.9, -15.1, 0, 1.8, 1.7, 17.9, 19.3),
+    ],
+    "tent-leanto": [
+        ("shelter part 1", -6.2, 0.9, 0, 0.6, 5, 0.1, 3.4), ("shelter part 2", -6.2, 0.1, 0, 0.6, 3.4, 3.4, 6.6), ("shelter part 3", 6.2, 0.9, 0, 0.6, 5, 0.1, 3.4),
+        ("shelter part 4", 6.2, 0.1, 0, 0.6, 3.4, 3.4, 6.6), ("shelter part 5", 2.2, 1.8, 0, 0.8, 0.7, 1.3, 1.9),
+    ],
+    "bone-pile": [
+        ("bones 1", -0.7, -0.7, -14, 2.2, 1.9, 1.7, 3.3),
+    ],
+    "ribcage": [
+        ("rib part 1", 0, 10.2, 0, 1.2, 1.3, 4.4, 5.6), ("rib part 2", 0, -7.4, 0, 4, 3.3, 4, 6.8), ("rib part 3", 0, 11, 0, 0.8, 0.9, 2.7, 3.5), ("rib part 4", -6.1, 0.3, 0, 2.7, 1.4, 0, 7.1),
+        ("rib part 5", 6, 0.3, 0, 2.7, 1.4, 0, 7.1), ("rib part 6", -3.2, -7.5, 0, 3.4, 1.4, 5, 7.2), ("rib part 7", 3.2, -7.5, 0, 3.4, 1.4, 5, 7.2),
+    ],
+    "clan-banner": [
+        ("cloth 1", 0, -0.9, 0, 6.4, 0.6, 2.5, 7.2),
+    ],
+    "wagon-burnt": [
+        ("wagon part 1", -7, -4.8, 24, 2, 2, 0.1, 2.1), ("wagon part 2", -4.4, 3.9, 0, 1, 1.1, 1.9, 3), ("wagon part 3", 4, 3.9, 0, 1, 1.1, 1.9, 3), ("wagon part 4", -4.4, -3.9, 0, 1, 1.1, 1.9, 3),
+        ("wagon part 5", 6, 3.9, 0, 0.8, 0.7, 2.4, 3.6), ("wagon part 9", 2.9, -5.8, -34, 1, 0.6, 0, 2.4), ("wagon part 10", -5.1, -5.4, 0, 0.6, 0.7, 4.5, 5.1),
+        ("wagon part 11", 6.4, -1.8, 0, 0.6, 0.7, 1.3, 2), ("wagon part 12", -6.4, 3.9, 0, 0.8, 0.7, 2.4, 3.6), ("wagon part 13", 6.4, 2.1, 0, 0.6, 0.7, 0.9, 1.5),
+        ("wagon part 14", -4.5, 3.4, 22, 0.8, 1, 3.4, 7.1),
+    ],
+    "catapult-broken": [
+        ("catapult part 2", -3.2, -8.5, -21, 1.1, 2.2, 2.3, 4.9), ("catapult part 3", 3.1, -8.6, 12, 1.1, 2.2, 2.3, 4.9), ("catapult part 4", -2.6, 10.1, 21, 3.2, 3, 0, 2.2),
+        ("catapult part 5", -5, -1.6, 30, 1.8, 1.7, 0, 1.6), ("catapult part 6", 5.3, -2.8, -17, 0.6, 0.6, 3.5, 4.1), ("catapult part 7", -4.9, -5.6, 0, 0.6, 0.9, 1.3, 2.2),
+        ("catapult part 8", -4.9, 5.2, 0, 0.6, 0.9, 1.3, 2.2), ("catapult part 9", 4.9, -5.6, 0, 0.6, 0.9, 1.3, 2.2),
+    ],
+    "debris-battle": [
+        ("debris 1", -0.9, 0.6, -8, 1.5, 0.6, 0, 3.4), ("debris 5", 1.8, 4.5, -30, 0.8, 0.6, 1.6, 2.5), ("debris 6", -0.5, 4.5, 22, 0.8, 0.6, 1.8, 2.6), ("debris 7", 1.6, 0.8, 0, 0.8, 0.6, 1.1, 2.6),
+        ("debris 8", 4.5, -2.2, 17, 2, 0.8, 0.2, 2.5), ("debris 9", -1.4, 0.6, 0, 0.7, 0.6, 3.5, 5), ("debris 12", -0.8, -3.7, -23, 0.6, 0.7, 0, 2.4),
+        ("debris 13", 1.4, -4.4, -27, 0.6, 0.6, 1.9, 2.7), ("debris 14", -2.5, 2.1, 7, 0.6, 0.6, 1.4, 2.2), ("debris 15", -4.7, -1.2, 26, 0.6, 0.6, 1.7, 2.4),
+        ("debris 16", 3.4, 1.3, -3, 0.6, 0.6, 1.9, 2.6), ("debris 17", 4.8, -0.5, 12, 0.6, 0.6, 1.4, 2.2), ("debris 18", 0.6, 3.6, -16, 0.6, 0.6, 1.2, 1.8),
+    ],
+    "lava-tee": [
+        ("crust 1", -1.3, 1.1, 34, 3.4, 2.9, 1.9, 2.7), ("crust 2", 1.7, 9.3, -22, 3, 2.9, 1.9, 2.7), ("crust 3", 9.2, -1.6, 0, 2.8, 2.3, 1.9, 2.7), ("crust 4", 12.6, 1.8, 27, 2.5, 2.3, 1.9, 2.7),
+        ("crust 5", -2.6, 12.7, 0, 2.3, 2.4, 1.9, 2.7), ("crust 6", -0.1, -9, -44, 3.4, 9.6, 1.9, 2.7),
+    ],
+    "lava-crust-end": [
+        ("crust plate 1", -10.6, 5, 0, 6.9, 5.9, 0, 6.4), ("crust plate 2", 8.3, 5.05, -10, 2.5, 5.2, 0, 6.3), ("crust plate 3", 12.6, 4.45, -10, 2.5, 5.9, 0, 6.3),
+        ("crust plate 4", 2.4, 2.5, -25, 3, 2.8, 1.9, 2.7), ("crust plate 5", 13, -4.2, -7, 4.2, 5.1, 0, 3.1), ("crust plate 6", -12.9, -4.1, 9, 4.3, 5.2, 0, 3.1),
+        ("crust plate 7", -1.8, -1.1, -31, 3.3, 2.7, 1.7, 3), ("crust plate 8", -5.7, -1, 0, 3.8, 2.2, 1.5, 2.9), ("crust plate 9", -1.2, 4.6, 32, 6.7, 3.4, 1.9, 2.7),
+        ("crust plate 10", 3.7, -0.9, 0, 7, 2.6, 1.4, 3.1),
+    ],
+    "spire-crown": [
+        ("claw foot 4", -7.9, -8.9, 0, 0.6, 0.6, 5.1, 5.9), ("claw foot 5", 8.9, -7.9, 0, 0.6, 0.6, 5.1, 5.9), ("claw foot 6", 7.9, 8.9, 0, 0.6, 0.6, 5.1, 5.9),
+        ("claw foot 7", -8.9, 7.9, 0, 0.6, 0.6, 5.1, 5.9),
+    ],
+    "pyre": [
+        ("pyre part 1", -0.5, -7, -4, 2.2, 2.6, 0, 1.7), ("pyre part 2", -1.6, 6.8, 13, 2.2, 2.5, 0, 1.7), ("pyre part 3", 5.7, -4, -35, 2.4, 2.1, 0, 1.6),
+        ("pyre part 4", -4.9, -5, 45, 2.7, 2.4, 0, 1.8),
+    ],
+    "war-table": [
+        ("goods 1", 0.5, -0.2, 0, 0.6, 0.6, 4, 4.6),
+    ],
+    "scaffold-lift": [
+        ("scaffold part 2", 0, 6, 0, 16.8, 0.9, 20.9, 22.1), ("scaffold part 4", 0, -6, 0, 16.8, 0.9, 20.9, 22.1), ("scaffold part 7", -3.3, 0, 0, 0.6, 0.6, 24.6, 25.3),
+        ("scaffold part 8", 3.3, 0, 0, 0.6, 0.6, 24.6, 25.3), ("scaffold part 11", -3.3, 0, 0, 0.9, 0.9, 20.9, 23.4), ("scaffold part 12", 3.3, 0, 0, 0.9, 0.9, 20.9, 23.4),
+    ],
+    "obsidian-ring": [
+        ("shard 1", 5.2, -14.2, 0, 4.3, 4.9, 0, 2.1), ("shard 2", 5.4, -14.8, 4, 3.7, 4.7, 4.2, 6.4), ("shard 3", 9.1, 10.9, -28, 4, 5, 0, 3), ("shard 4", 9.3, 11.2, 5, 4.6, 4.2, 3, 6),
+        ("shard 5", -14.3, 2.5, 13, 4.7, 4.1, 2.4, 4.8), ("shard 6", 15.2, 2.7, 0, 4.8, 4.1, 2.5, 5.1), ("shard 7", -9.8, 11.6, -22, 4.4, 4.5, 0, 3.1), ("shard 8", -10, 11.9, 8, 4.4, 4.1, 3.1, 6.2),
+        ("shard 9", -4.8, -13.2, 0, 4.2, 5, 0, 2.2), ("shard 10", -4.9, -13.8, 0, 3.9, 4.5, 4.4, 6.6), ("shard 11", 12.2, -10, 30, 2.5, 3, 0, 1.8), ("shard 12", -17.3, -2.8, -24, 1.3, 1.3, 0, 2.6),
+        ("shard 13", -15.7, -6, -30, 2.4, 2.9, 0, 1.6), ("shard 14", 2.5, 15.6, 0, 2.9, 2.4, 0, 1.7), ("shard 15", 8.2, -14.7, -30, 2.3, 2.8, 0, 1.6), ("shard 16", 12.2, -7, 11, 4.9, 1.9, 0, 7.2),
+        ("shard 17", -3, 0.1, 0, 2.7, 2.7, 0, 2), ("shard 18", 0, 3, 0, 2.6, 2.8, 0, 2.1), ("shard 19", 2.9, 0, 0, 2.7, 2.7, 0, 2), ("shard 20", -1.4, 13.8, 19, 1.7, 4.5, 0, 7.2),
+        ("shard 21", -14.9, 5.2, 40, 2.9, 2.4, 0, 1.7), ("shard 22", 0, -2.9, 0, 2.7, 2.8, 0, 2.1), ("shard 23", -2.3, -15.8, -21, 1.3, 1.2, 0, 2.6),
+    ],
+    "fire-altar": [
+        ("altar part 1", -3.4, 9.3, 20, 2, 2.2, 0, 1.8),
+    ],
+    "catapult": [
+        ("catapult part 1", -3.5, -10.7, -27, 1.2, 2.4, 2.9, 5.6), ("catapult part 3", 0, -10, 0, 1.4, 1.3, 2.7, 3.8),
+    ],
+    "crystal-red-a": [
+        ("crystal 1", 0.1, 0.4, 26, 1.8, 1.6, 0.4, 4.7),
+    ],
+    "crystal-red-b": [
+        ("crystal 1", -0.7, 0.4, -9, 2, 1.8, 0.2, 5),
+    ],
+    "drawbridge": [
+        ("bridge part 1", -5.2, 2.6, 39, 2.5, 2.3, 1.8, 2.6), ("bridge part 2", 2.6, -3, 35, 2.3, 2.2, 1.8, 2.6), ("bridge part 3", 5.6, 3.1, 36, 2, 1.8, 1.8, 2.6),
+    ],
+    "winch": [
+        ("crank 1", 3.9, -0.3, 0, 1.4, 0.6, 2.2, 2.9),
+    ],
+}
+
+
+# the same for leaning parts (beams, spikes, ribs): (name, x, y, z of the centre, yaw, pitch, roll, width, depth, height), the long side is the depth
+LEAN_BOXES = {
+    "tree-dead-a": [
+        ("branch 1", -3.7, -0.7, 6.8, 100, 31, 31, 1.4, 7.9, 2),
+    ],
+    "stump-axe": [
+        ("axe 1", -0.2, 0.1, 4.6, -90, 40, 0, 0.6, 4.3, 0.6),
+    ],
+    "log-fallen": [
+        ("branch 1", -1.4, -0.9, 4.4, -168, 69, -42, 1.4, 5.2, 1.3), ("branch 4", -7.2, -0.3, 4, 105, 58, 0, 1.3, 3.6, 1.3), ("branch 5", -7.2, -1.8, 3.2, 142, 32, 0, 1.3, 3.8, 1.3),
+        ("branch 6", -7.2, 1.2, 3.5, 56, 47, 0, 1.3, 3.2, 1.3), ("branch 8", 7.2, -0.6, 1.9, 98, 3, 45, 0.8, 2, 0.8), ("branch 9", 3.8, -1.3, 3.1, -172, 40, 0, 1.4, 3.4, 1.3),
+    ],
+    "rampart-straight": [
+        ("tusk 2", -5.4, -7.5, 22.3, -180, 48, 0, 1.2, 4.2, 1.4), ("tusk 3", 5.4, -7.5, 22.3, -180, 48, 0, 1.2, 4.2, 1.4),
+    ],
+    "rampart-broken": [
+        ("broken beam 1", -0.4, 6, 4.2, -66, 53, 0, 0.9, 8, 0.9), ("broken beam 3", 3.6, -7.2, 5.9, -105, 76, 14, 1, 10.5, 1), ("broken beam 4", -6.8, -7.3, 21.8, -180, 49, 32, 1.2, 3.9, 1.3),
+    ],
+    "rampart-gatehouse": [
+        ("gate part 10", -4.9, -8.8, 21.7, -11, 35, -40, 2.4, 2.3, 0.9), ("gate part 11", 4.9, -8.8, 21.7, 3, 30, 44, 2.3, 2.4, 0.9),
+    ],
+    "watchtower-burnt": [
+        ("upper part 2", -0.1, -6.4, 14.4, 87, 8, 0, 1.4, 17.2, 1.4), ("upper part 3", -1.8, 5.5, 15.4, 87, 21, 0, 1.2, 11.2, 1.2), ("upper part 4", -4.3, -4, 15.1, 180, 19, -6, 1.5, 4.9, 0.6),
+        ("upper part 6", -6.1, 6.1, 10.2, -135, 85, -45, 2, 14.6, 2), ("upper part 7", -2.6, -4.4, 14.4, 179, 26, -6, 1.6, 4.4, 0.6),
+    ],
+    "campfire": [
+        ("log 1", 0.3, 1.1, 1.7, 170, 40, 25, 0.8, 4.1, 0.7),
+    ],
+    "cauldron": [
+        ("tripod 1", 0, 1.8, 5.2, 180, 65, 0, 0.8, 11.6, 0.8), ("tripod 2", -1.6, -0.9, 5.2, -60, 64, 0, 0.8, 11.6, 0.8), ("tripod 3", 1.6, -0.9, 5.2, 60, 64, 0, 0.8, 11.6, 0.8),
+    ],
+    "wagon-burnt": [
+        ("wagon part 6", 7.6, 0.7, 1.1, 100, 23, 0, 0.7, 3.5, 0.7), ("wagon part 7", -0.1, -4.2, 4.4, 164, 30, -20, 0.6, 2.7, 0.6), ("wagon part 8", -2.4, -4.4, 4.7, -168, 27, -20, 0.6, 2.7, 0.6),
+    ],
+    "catapult-broken": [
+        ("catapult part 1", 5.8, 7.3, 1.1, -12, 6, 22, 3.5, 3.5, 1.1),
+    ],
+    "debris-battle": [
+        ("debris 2", 4.9, 2.2, 2.5, -56, 72, 21, 0.6, 5.2, 0.6), ("debris 3", -5, 2.8, 2.3, -59, 80, -38, 0.6, 4.7, 0.6), ("debris 4", 3, -2.6, 1.9, 91, 60, 19, 0.6, 4.4, 0.6),
+        ("debris 10", -4.9, 0.5, 1.2, 85, 68, -24, 0.6, 3.1, 0.6), ("debris 11", -4.3, -3.3, 1.1, 131, 61, -24, 0.6, 3, 0.6),
+    ],
+    "spire-crown": [
+        ("claw foot 1", -4.8, 4.4, 6.6, 47, 51, 0, 1, 10.3, 1.1), ("claw foot 2", 4.8, -4.4, 6.6, -132, 51, 0, 1, 10.3, 1.1), ("claw foot 3", 4.4, 4.8, 6.6, -42, 51, 0, 1, 10.3, 1.1),
+        ("claw foot 8", -4.4, -4.8, 6.6, 137, 51, 0, 1, 10.3, 1.1), ("claw foot 9", 2.5, -4.6, 5.7, -164, 53, 0, 0.6, 2.3, 0.6), ("claw foot 10", -5.3, -2.7, 7.4, 107, 53, 0, 0.8, 8, 0.9),
+        ("claw foot 11", 5.3, 2.7, 7.4, -73, 53, 0, 0.8, 8, 0.9), ("claw foot 12", -2.7, 5.3, 7.4, 17, 53, 0, 0.8, 8, 0.9),
+    ],
+    "scaffold-lift": [
+        ("scaffold part 1", 6.4, 0, 6.5, 180, 39, 0, 0.8, 12.9, 0.6), ("scaffold part 3", -6.4, 0, 6.5, 180, 39, 0, 0.8, 12.9, 0.6), ("scaffold part 5", 7, 0, 6.5, 0, 39, 0, 0.8, 12.9, 0.6),
+        ("scaffold part 6", -7, 0, 6.5, 0, 39, 0, 0.8, 12.9, 0.6), ("scaffold part 9", 6.4, 0, 27.3, -180, 39, 0, 0.8, 12.9, 0.6), ("scaffold part 10", -6.4, 0, 27.3, 180, 39, 0, 0.8, 12.9, 0.6),
+    ],
+    "fire-altar": [
+        ("altar part 2", 2.8, 0, 4.5, -89, 40, 0, 0.9, 3.4, 1), ("altar part 3", -2.8, 0, 4.5, 91, 40, 0, 0.9, 3.4, 1),
+    ],
+    "catapult": [
+        ("catapult part 2", 3.4, -11, 4.2, -162, 37, 33, 1.1, 3.3, 1.2),
+    ],
+    "drawbridge": [
+        ("bridge part 4", -5.7, -11.8, 11.7, -15, 71, -31, 0.6, 16.6, 0.6), ("bridge part 5", 5.7, -11.8, 11.7, 15, 71, 0, 0.6, 16.7, 0.6),
+    ],
+}
+
+
+def parts(key):
+    return [Box(n, (x, y, round((z0 + z1) / 2, 3)), (w, d, round(z1 - z0, 3)), yaw=yaw) for n, x, y, yaw, w, d, z0, z1 in PART_BOXES.get(key, ())] \
+        + [Box(n, (x, y, z), (w, d, h), yaw=yaw, pitch=pitch, roll=roll) for n, x, y, z, yaw, pitch, roll, w, d, h in LEAN_BOXES.get(key, ())]
+
+
 F2, F3 = [(0, 0), (1, 0)], [(0, 0), (1, 0), (2, 0)]
 _SHEET1, _SHEET2 = "robelior-design/buildings-orc.webp", "toyorc/orc-mountain-fortress.webp"
 _LAVA_RULE = f"lava ports: bed z = {LAVA_BED}, half width {LAVA_HALF}, middle of a footprint side (same as ENV-610 and ENV-672 to 675 of the mountain kit on main)"
@@ -199,7 +540,7 @@ def modules():
     m = {}
 
     def add(key, title, summary, cat, tags, size, boxes, cells=None, sockets=(), clear=(), barrier=False, walk=(), crop=None, place=None, sheet=1, stairs=False, stack=None, lane=None, draw=None, leaf=False):
-        m[key] = dict(title=title, summary=summary, cat=cat, tags=tags, size=size, boxes=boxes, cells=cells, sockets=list(sockets), clear=list(clear), barrier=barrier,
+        m[key] = dict(title=title, summary=summary, cat=cat, tags=tags, size=size, boxes=boxes + parts(key), cells=cells, sockets=list(sockets), clear=list(clear), barrier=barrier,
                       walk=[list(w) for w in walk], crop=crop, place=place or {}, sheet=sheet, stairs=stairs, stack=stack, lane=lane, draw=draw, leaf=leaf)
 
     one = [(0, 0)]
@@ -216,7 +557,7 @@ def modules():
     # ---------------------------------------------------------------- nature
     n = {"ground": "ash or rock ground", "maxSlopeDeg": 20}
     add("rock-small", "small basalt rocks", "Cluster of chunky faceted violet-grey rocks with pebbles", "rock", ["rock", "basalt"], (7.6, 6.2, 3.7), [A("rocks", -3.0, 3.0, -2.2, 2.2, 0, 2.9)], crop=(1315, 985, 1372, 1040), place={**n, "density": {"per100x100": 4}})
-    add("rock-spikes", "basalt spike cluster", "Fan of dark pointed basalt columns with lighter cut faces, a natural obstacle", "rock", ["rock", "basalt", "spikes"], (10.1, 8.2, 11), [A("spikes", -3.6, 3.6, -2.9, 2.9, 0, 7.0)], crop=(1448, 755, 1530, 795), sheet=2, place={**n, "density": {"per100x100": 2}})
+    add("rock-spikes", "basalt spike cluster", "Fan of dark pointed basalt columns with lighter cut faces, a natural obstacle", "rock", ["rock", "basalt", "spikes"], (10.1, 8.2, 11), [A("spikes", -3.2, 3.2, -2.5, 2.5, 0, 4.6)], crop=(1448, 755, 1530, 795), sheet=2, place={**n, "density": {"per100x100": 2}})
     add("tree-dead-a", "dead tree, broad", "Leafless dead tree with a twisted thick trunk, root flare and forked pointed branches", "vegetation", ["tree", "dead"], (14.4, 9.1, 19.4), [A("trunk", -1.9, 1.9, -1.9, 1.9, 0, 11)], crop=(166, 975, 224, 1040), place={**n, "density": {"per100x100": 2}})
     add("tree-dead-b", "dead tree, leaning", "Leaning dead tree with a broken crown, snapped branch stumps and roots", "vegetation", ["tree", "dead"], (9.3, 8.1, 15.2), [A("trunk", -1.8, 1.8, -1.7, 1.7, 0, 9)], crop=(166, 975, 224, 1040), place={**n, "density": {"per100x100": 2}})
     add("tree-burnt", "burnt tree", "Charred snapped trunk with a splintered top, glowing ember cracks (separate glow mesh) and burnt branch stubs", "vegetation", ["tree", "burnt", "embers"], (8.4, 8.2, 15.4), [A("trunk", -1.8, 1.8, -1.8, 1.8, 0, 11)], crop=(166, 975, 224, 1040), place={**n, "density": {"per100x100": 1}})
@@ -235,9 +576,9 @@ def modules():
         [A("gate pier left", -13.8, -6.4, -3.2, 3.2, 0, 21.5), A("gate pier right", 6.4, 13.8, -3.2, 3.2, 0, 21.5), A("palisade left", -16, -13.8, -PAL_T, PAL_T, 0, PAL_H), A("palisade right", 13.8, 16, -PAL_T, PAL_T, 0, PAL_H),
          A("arch", -6.4, 6.4, -1.8, 1.8, 14.0, 19.5)], F2, [("palisade", -16, 0, 0, 180), ("palisade", 16, 0, 0, 0)], [(-GATE["half"], GATE["half"], -14, 14, 0.7, GATE["clear"])], barrier=True, crop=(1088, 97, 1442, 283), place=p)
     add("palisade-broken", "broken palisade", "Battle-damaged palisade: stakes still standing on the left, snapped and leaning stakes, a passable breach and low stubs on the right", "structure", ["palisade", "fence", "ruin", "modular"], (16.4, 9.2, 17),
-        [A("palisade", -8, -1.6, -PAL_T, PAL_T, 0, PAL_H), A("palisade stubs", 3.6, 8, -PAL_T, PAL_T, 0, 3.6)], one, [pw, pe], [(-1.2, 3.2, -8, 8, 1.4, 12)], barrier=True, crop=(1010, 345, 1085, 420), place=p)
-    add("spike-row", "spike row", "Low row of outward leaning pale-tipped stakes tied to a ground log", "structure", ["spikes", "fence", "defence"], (16, 6.6, 5.4), [A("spikes", -8, 8, -1.8, 1.6, 0, 3.6)], one, barrier=True, crop=(1330, 350, 1440, 420), place=p)
-    add("cheval", "cheval de frise", "Cheval de frise: log axle with crossed pale-tipped spikes and rope bindings", "prop", ["spikes", "defence", "war"], (10.8, 5.8, 6), [A("cheval", -4.8, 4.8, -1.6, 1.6, 0, 3.7)], barrier=True, crop=(1330, 350, 1440, 420), place={**n, "goesWith": ["palisade-gate", "debris-battle"]})
+        [A("palisade", -8, -1.6, -PAL_T, PAL_T, 0, PAL_H), A("palisade stubs", 3.6, 8, -PAL_T, PAL_T, 0, 3.6)], one, [pw, pe], [(-1.4, 1.9, -8, 8, 1.4, 12)], barrier=True, crop=(1010, 345, 1085, 420), place=p)
+    add("spike-row", "spike row", "Low row of outward leaning pale-tipped stakes tied to a ground log", "structure", ["spikes", "fence", "defence"], (16, 6.6, 5.4), [A("spikes", -8, 8, -2.2, 1.6, 0, 3.7)], one, barrier=True, crop=(1330, 350, 1440, 420), place=p)
+    add("cheval", "cheval de frise", "Cheval de frise: log axle with crossed pale-tipped spikes and rope bindings", "prop", ["spikes", "defence", "war"], (10.8, 5.8, 6), [A("cheval", -4.8, 4.8, -1.9, 1.9, 0, 3.7)], barrier=True, crop=(1330, 350, 1440, 420), place={**n, "goesWith": ["palisade-gate", "debris-battle"]})
     # ---------------------------------------------------------------- stonework
     s = {"ground": "flat ground, fence line", "maxSlopeDeg": 5, "goesWith": ["stonework-high", "stonework-spiked", "stonework-low"]}
     sw, se = ("stonework", -8, 0, 0, 180), ("stonework", 8, 0, 0, 0)
@@ -255,7 +596,7 @@ def modules():
         [(-8, 8, PAR_Y + 0.1, RAMP_Y1, WALK + 0.1, WALK + HEADROOM)], walk=[(2, 3, 4)], crop=(268, 705, 332, 795), sheet=2, place=r)
     add("rampart-broken", "breached fortress rampart", "Breached fortress wall: both ends keep the walkway, the middle has collapsed into a rubble gap 6.5 wide, broken beams and scorch marks", "structure", ["rampart", "fortress", "basalt", "ruin", "modular"], (16, 21.6, 24),
         [A("body left", -8, -3.2, RAMP_Y0, RAMP_Y1, 0, WALK), A("body right", 3.4, 8, RAMP_Y0, RAMP_Y1, 0, WALK), A("rubble", -3.2, 3.4, RAMP_Y0 + 1, RAMP_Y1 - 1, 0, 1.4), A("parapet left", -8, -4.4, RAMP_Y0, PAR_Y, WALK, PAR_Z), A("parapet right", 4.6, 8, RAMP_Y0, PAR_Y, WALK, PAR_Z)], one,
-        [rw, re_, ("walk", -8, ye, WALK, 180, ww), ("walk", 8, ye, WALK, 0, ww)], [(-3.0, 3.2, -9, 10, 2.6, 24)], walk=[(2,), (3,)], crop=(330, 705, 445, 795), sheet=2, place=r)
+        [rw, re_, ("walk", -8, ye, WALK, 180, ww), ("walk", 8, ye, WALK, 0, ww)], [(-3.0, 1.8, -9, 3.6, 2.6, 24), (1.2, 3.2, 3.6, 10, 1.5, 5.2)], walk=[(2,), (3,)], crop=(330, 705, 445, 795), sheet=2, place=r)
     P = TOWER_POST
     posts = lambda x0, tag="": [A(f"post{tag} {i + 1}", x0 + sx * P - 0.9, x0 + sx * P + 0.9, sy * P - 0.9, sy * P + 0.9, WALK, TOWER_TOP0) for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1)))]  # noqa: E731
     add("rampart-tower", "fortress corner tower", "Basalt corner tower: battered block base, open timber watch storey over the walkway, crenellated timber crown with tusks, red banners on both outer sides; walkway turns from -X to +Y", "structure", ["rampart", "fortress", "tower", "corner", "banner", "modular"], (21.2, 21.2, 38),
@@ -263,7 +604,7 @@ def modules():
         [rw, ("rampart", 0, 8, 0, 90), ("walk", -8, 0.7, WALK, 180, 10.4), ("walk", -0.7, 8, WALK, 90, 10.4)], [(-5.9, 5.9, -5.9, 5.9, WALK + 0.1, TOWER_TOP0 - 0.1), (-8, 5.9, PAR_Y, 5.9, WALK + 0.1, WALK + HEADROOM), (-5.9, -PAR_Y, -5.9, 8, WALK + 0.1, WALK + HEADROOM)], walk=[(2, 3)],
         crop=(338, 705, 455, 795), sheet=2, place=r)
     add("rampart-gatehouse", "fortress gatehouse", "Fortress gatehouse, three cells wide: basalt gate towers with timber crowns, black arch 12 wide, two giant horns and a tusked skull over the gate, large red banners, fire bowls, raised portcullis; walkway runs through at 16", "structure", ["rampart", "fortress", "gate", "banner", "fire", "modular"], (53.2, 24.2, 35.6),
-        [A("gate block left", -24, -FORT["half"], -8, 8, 0, WALK), A("gate block right", FORT["half"], 24, -8, 8, 0, WALK), A("gate deck", -FORT["half"], FORT["half"], -8, 8, FORT["deck"], WALK), A("parapet", -24, 24, -8, -6.4, WALK, 21.6)]
+        [A("gate block left", -24, -FORT["half"], -8, 8, 0, WALK), A("gate block right", FORT["half"], 24, -8, 8, 0, WALK), A("gate deck", -FORT["half"], FORT["half"], -8, 8, FORT["deck"], WALK), A("parapet", -24, 24, -8, -6.4, WALK, 21.2)]
         + posts(-16.0, " left") + posts(16.0, " right") + [A("crown left", -24, -8, -8, 8, TOWER_TOP0, TOWER_TOP1), A("crown right", 8, 24, -8, 8, TOWER_TOP0, TOWER_TOP1)], F3,
         [("rampart", -24, 0, 0, 180), ("rampart", 24, 0, 0, 0), ("walk", -24, 0.7, WALK, 180, 10.4), ("walk", 24, 0.7, WALK, 0, 10.4), ("walk", 0, 8, WALK, 90, 14.0)],
         [(-FORT["half"], FORT["half"], -20, 20, 0.7, FORT["clear"]), (-24, 24, PAR_Y, 5.9, WALK + 0.1, WALK + HEADROOM)], walk=[(2, 3, 4)], crop=(540, 705, 705, 795), sheet=2, place=r)
@@ -278,17 +619,19 @@ def modules():
         place={"ground": "spans a gap or lava channel up to 32 wide between two walkway edges at 16", "maxSlopeDeg": 0, "goesWith": ["platform", "rampart-stairs"]})
     # ---------------------------------------------------------------- towers
     w = {"ground": "flat ground beside a palisade or camp", "maxSlopeDeg": 5, "clearanceStuds": 3, "goesWith": ["palisade-straight", "tent-large", "campfire"], "density": {"per100x100": 1}}
-    wt = [A("tower base", -5.8, 5.8, -5.8, 5.8, 0, 16.4), A("lookout", -8.0, 8.0, -8.0, 8.0, 16.4, 21.2), A("roof", -7.6, 7.6, -7.6, 7.6, 27.4, 33.0)]
+    wt = [A("tower base", -5.8, 5.8, -5.8, 5.8, 0, 16.4), A("lookout", -8.8, 8.8, -8.8, 8.8, 16.4, 21.6), A("roof eaves", -9.8, 9.8, -9.8, 9.8, 25.4, 27.4), A("roof", -7.6, 7.6, -7.6, 7.6, 27.4, 33.0)]
     add("watchtower", "timber watchtower", "Splayed timber watchtower on stone footings: cross braces with rope, small dark door, lookout with fire bowl, ragged dark red roof, horns and a clan banner; the lookout is scenery (closed collider, no ladder)", "structure", ["watchtower", "timber", "banner", "fire"], (22.6, 22.9, 39.1), wt, [(0, 0)], crop=(516, 97, 742, 283), place=w)
     add("watchtower-stone", "stone-based watchtower", "Watchtower with a round-cornered violet-grey stone base, arrow slit, timber lookout and ragged red roof with horns; the lookout is scenery", "structure", ["watchtower", "stone", "timber"], (22.5, 22.3, 39), wt, [(0, 0)], crop=(625, 620, 680, 680), place=w)
-    add("watchtower-burnt", "burnt watchtower ruin", "Burnt watchtower ruin: charred legs, collapsed lookout, hanging planks, torn cloth, glowing embers in the rubble", "structure", ["watchtower", "ruin", "burnt", "embers", "war"], (19, 18.5, 25), [A("ruin base", -5.8, 5.8, -5.8, 5.8, 0, 13.0)], [(0, 0)], crop=(338, 705, 455, 795), sheet=2, place=w)
+    add("watchtower-burnt", "burnt watchtower ruin", "Burnt watchtower ruin: charred legs, collapsed lookout, hanging planks, torn cloth, glowing embers in the rubble", "structure", ["watchtower", "ruin", "burnt", "embers", "war"], (19, 18.5, 25), [A("ruin top", -5.8, 5.8, -5.8, 5.8, 8.5, 13.0)], [(0, 0)], crop=(338, 705, 455, 795), sheet=2, place=w)
     # ---------------------------------------------------------------- tents
     t = {"ground": "flat ash or earth ground", "maxSlopeDeg": 5, "clearanceStuds": 2, "goesWith": ["campfire", "crate-stack", "weapon-rack"], "density": {"per100x100": 3}}
     ang = math.degrees(math.atan2(10.4, 6.4))
     ln = math.hypot(10.4, 6.4)
     add("tent-small", "small clan tent", "Small ridge tent of ragged dark red hides over crossed poles, bone tips, skull at the gable, open front with tied back flaps, bed roll inside", "structure", ["tent", "camp", "cloth"], (15.6, 15.9, 14.2),
-        [Box("cloth left", (-3.7, 0.4, 5.0), (0.6, 13.0, ln * 0.94), roll=90 - ang), Box("cloth right", (3.7, 0.4, 5.0), (0.6, 13.0, ln * 0.94), roll=-(90 - ang)), A("back cloth", -4.2, 4.2, 6.4, 7.0, 0, 7.6)], clear=[(-1.8, 1.8, -11, 5.5, 0.7, 6.0)], crop=(1008, 764, 1056, 797), sheet=2, place=t)
-    add("tent-large", "large war tent", "Large round war tent: hide screens between rope-bound posts, two-tier ragged dark red roof with bone tips and big horns, open front with skull, brazier light inside", "structure", ["tent", "camp", "cloth", "command"], (29.8, 28.7, 24.9), _tent_large_boxes(), clear=[(-3.2, 3.2, -16, 6.5, 0.7, 8.0)], crop=(187, 97, 505, 283), place=t)
+        [Box("cloth left", (-3.7, 0.4, 5.0), (0.6, 13.0, ln * 0.94), roll=90 - ang), Box("cloth right", (3.7, 0.4, 5.0), (0.6, 13.0, ln * 0.94), roll=-(90 - ang)), A("back cloth", -4.2, 4.2, 6.4, 7.0, 0, 7.6),
+         A("front cloth left 1", -6.2, -1.9, -6.4, -5.7, 0, 3.2), A("front cloth left 2", -4.8, -1.85, -6.4, -5.7, 3.2, 6), A("front cloth right 1", 1.9, 6.2, -6.4, -5.7, 0, 3.2), A("front cloth right 2", 1.85, 4.8, -6.4, -5.7, 3.2, 6),
+         A("sleeping roll", 1.9, 3.8, 2.7, 4.5, 0, 1.6)], clear=[(-1.8, 1.8, -11, 5.5, 0.7, 6.0)], crop=(1008, 764, 1056, 797), sheet=2, place=t)
+    add("tent-large", "large war tent", "Large round war tent: hide screens between rope-bound posts, two-tier ragged dark red roof with bone tips and big horns, open front with skull, brazier light inside", "structure", ["tent", "camp", "cloth", "command"], (29.8, 28.7, 24.9), _tent_large_boxes() + [A("seat", -2.5, 2.5, 4.9, 7.9, 0, 1.8), A("seat back", -2.5, 2.5, 6.9, 7.9, 1.8, 4.5)], clear=[(-3.2, 3.2, -16, 4.8, 0.7, 8.0)], crop=(187, 97, 505, 283), place=t)
     add("tent-leanto", "lean-to shelter", "Lean-to with two forked front posts, a patched ragged hide roof down to the ground at the back, bed roll and supplies", "structure", ["tent", "camp", "shelter"], (14.9, 12.4, 11.9),
         [slope("hide roof", -7, 7, 4.8, -4.4, 0.6, 9.4, 0.6), A("post left", -6.7, -5.5, -4.6, -3.4, 0, 9.4), A("post right", 5.5, 6.7, -4.6, -3.4, 0, 9.4), A("supplies", 3.0, 6.0, 0.2, 3.0, 0, 2.6)], clear=[(-5.3, 5.3, -10, -2.4, 0.7, 6.2)], crop=(195, 748, 283, 808), place=t)
     add("market-stall", "orc market stall", "Orc market stall: rope-bound posts, red and cream striped ragged awning with bone tips, heavy counter with meat, skulls and pots, crates behind", "structure", ["market", "stall", "camp"], (14.4, 10.6, 12.8),
@@ -317,7 +660,7 @@ def modules():
     prop("sacks", "sacks", "Three plump tied sacks, one open with red fruit", ["sack", "storage"], (6, 4.4, 4.2), [A("sacks", -2.5, 2.5, -1.7, 1.7, 0, 2.9)], (500, 752, 610, 808))
     prop("anvil", "anvil", "Iron anvil on a rope-bound stump with hammer", ["anvil", "smith", "iron"], (5.5, 4, 5.4), [A("anvil", -2.1, 2.1, -1.4, 1.4, 0, 4.4)], (1168, 870, 1216, 925))
     prop("cauldron", "cauldron on tripod", "Black cauldron with bubbling stew hanging on a rope-bound tripod over a small fire", ["cauldron", "fire", "camp"], (8.2, 7.9, 11.7), [A("cauldron", -2.3, 2.3, -2.3, 2.3, 0, 5.4)], (718, 750, 784, 808))
-    prop("wagon-burnt", "burnt wagon", "Burnt and broken supply wagon: charred bed, one wheel off, torn cloth, arrows and glowing embers", ["wagon", "burnt", "war", "embers"], (17.8, 11.9, 9.6), [A("wagon", -6.0, 5.6, -3.2, 3.2, 0, 5.2)], (190, 748, 283, 808), extra={"goesWith": ["debris-battle", "cheval"]})
+    prop("wagon-burnt", "burnt wagon", "Burnt and broken supply wagon: charred bed, one wheel off, torn cloth, arrows and glowing embers", ["wagon", "burnt", "war", "embers"], (17.8, 11.9, 9.6), [A("wagon", -6.0, 5.3, -3.2, 3.2, 0, 5.0)], (190, 748, 283, 808), extra={"goesWith": ["debris-battle", "cheval"]})
     prop("catapult-broken", "broken catapult", "Broken catapult: heavy frame on block wheels, snapped throwing arm with bowl, slack ropes, iron plates and stone shot", ["catapult", "siege", "war", "ruin"], (13.5, 21.7, 10.1), [A("frame", -3.8, 3.8, -7.0, 7.0, 0, 5.0)], (1305, 860, 1365, 925), extra={"goesWith": ["debris-battle", "rampart-broken"]})
     prop("debris-battle", "battlefield debris", "Battlefield debris: arrows and a spear stuck in the ground, broken shields, a cleaver, helmet, scorched planks and a torn banner", ["debris", "war", "weapons", "arrows"], (12.8, 11.1, 6.6), [], (1225, 865, 1290, 925), extra={"goesWith": ["wagon-burnt", "catapult-broken", "palisade-broken"]})
     # ---------------------------------------------------------------- lava
@@ -327,25 +670,25 @@ def modules():
          A("lava main", -7.4, 7.4, -16, 16, LAVA_BED, 2.6, hazard=True), A("lava branch", 7.4, 16, -7.4, 7.4, LAVA_BED, 2.6, hazard=True)], [(0, 0), (1, 0), (0, 1), (1, 1)],
         [("lava", 0, -16, LAVA_BED, 270), ("lava", 0, 16, LAVA_BED, 90), ("lava", 16, 0, LAVA_BED, 0)], crop=(1318, 755, 1448, 795), sheet=2, place=lv)
     add("lava-crust-end", "crusted lava end", "Dead end of a lava flow that has cooled to thick cracked crust plates with glowing seams, port at the back; " + _LAVA_RULE, "terrain", ["lava", "crust", "volcano", "modular"], (31, 16.6, 6.5),
-        [A("bed", -15, 15, -8, 8, 0, LAVA_BED), A("bank left", -15, -7.4, -2, 8, 0, 4.6), A("bank right", 7.4, 15, -2, 8, 0, 4.6), A("crust", -11.5, 11.5, -7.6, -2, 0, 3.4), A("lava inflow", -7.4, 7.4, -2, 8, LAVA_BED, 2.6, hazard=True)], F2,
+        [A("bed", -15, 15, -8, 8, 0, LAVA_BED), A("bank left", -15, -7.4, -1.6, 8, 0, 3.6), A("bank right", 7.4, 15, -1.6, 8, 0, 3.6), A("crust", -11.5, 11.5, -7.6, -2, 0, 3.4), A("lava inflow", -7.4, 7.4, -2, 8, LAVA_BED, 2.6, hazard=True)], F2,
         [("lava", 0, 8, LAVA_BED, 90)], crop=(1318, 755, 1448, 795), sheet=2, place=lv)
     # ---------------------------------------------------------------- toy versions of the old env-ashlands-* and env-surprise-orc-* models (see MAPPING)
     spk, big = (1448, 755, 1530, 795), {**n, "maxSlopeDeg": 8, "clearanceStuds": 6, "density": {"per100x100": 1}}
     st = {**big, "ground": "flat rock or ash ground; the three spire modules stand on one another", "goesWith": ["spire-base", "spire-shaft", "spire-crown"]}
     add("spire-base", "obsidian spire crag", "Bottom of the obsidian forge spire (32 high seat): faceted basalt crag with glowing lava seams, obsidian shards, skull posts and a barred forge hearth at the front", "structure", ["spire", "obsidian", "landmark", "forge", "modular"], (39.3, 42.2, 35.9),
-        [A("crag low", -14.5, 14.5, -14.5, 14.5, 0, 12), A("crag high", -8.5, 8.5, -8.5, 8.5, 12, 32), A("hearth", -5.4, 5.4, -20.5, -14.5, 0, 10)], crop=spk, sheet=2, place=st, stack=dict(seat=32.0, bottom=None, top=6.6))
+        [A("crag low", -9.5, 10, -7, 8.5, 0, 12), A("crag foot 1", -12, 11, -14.5, 14.5, 0, 6), A("crag foot 2", -12, 18.5, -9, 3, 0, 6), A("crag foot 3", -18, 14.5, 2, 7.5, 0, 6), A("crag high", -8.5, 8.5, -8.5, 8.5, 12, 32), A("hearth", -5.4, 5.4, -20.5, -14.5, 0, 10)], crop=spk, sheet=2, place=st, stack=dict(seat=32.0, bottom=None, top=6.6))
     add("spire-shaft", "obsidian spire shaft", "Middle of the obsidian forge spire (48 high seat): crooked faceted obsidian needle with side blades, glowing seams, iron bands and chains", "structure", ["spire", "obsidian", "landmark", "modular"], (16.9, 16.4, 48.1),
-        [A("shaft low", -6, 6, -6, 6, 0, 24), A("shaft high", -4.4, 4.4, -4.4, 4.4, 24, 48)], crop=spk, sheet=2, place=st, stack=dict(seat=48.0, bottom=6.4, top=3.6))
+        [A("shaft foot 1", -6, 6, -1.5, 3, 0, 8), A("shaft foot 2", -4.3, 4.8, -4, 5, 0, 8), A("shaft foot 3", -2.5, 3, -6, 6.2, 0, 8), A("shaft low", -6, 6, -6, 6, 8, 24), A("shaft high", -4.4, 4.4, -4.4, 4.4, 24, 48)], crop=spk, sheet=2, place=st, stack=dict(seat=48.0, bottom=6.4, top=3.6))
     add("spire-crown", "obsidian spire crown", "Top of the obsidian forge spire: braced orc forge platform of timber and iron with a burning crucible, chains and six obsidian claws closing above it (scenery, not walkable)", "structure", ["spire", "obsidian", "landmark", "forge", "fire", "modular"], (19.9, 22.6, 36.3),
         [A("neck", -3.6, 3.6, -3.6, 3.6, 0, 9), A("crown", -9.6, 9.6, -9.6, 9.6, 9, 14), A("claws", -8, 8, -8, 8, 14, 33)], crop=spk, sheet=2, place=st, stack=dict(seat=None, bottom=3.4, top=None))
-    add("obsidian-shards", "obsidian shards", "Crooked black-violet obsidian blades fanning out of a ring of basalt rubble", "rock", ["obsidian", "rock", "spikes"], (16.4, 19.2, 18.4), [A("shards", -5.0, 5.0, -5.0, 5.0, 0, 11)], crop=spk, sheet=2, place={**n, "density": {"per100x100": 1}})
+    add("obsidian-shards", "obsidian shards", "Crooked black-violet obsidian blades fanning out of a ring of basalt rubble", "rock", ["obsidian", "rock", "spikes"], (16.4, 19.2, 18.4), [A("shards 1", -5.5, 4.5, -3, 4.5, 0, 4), A("shards 2", -2, 5, -4.5, 1.5, 0, 4)], crop=spk, sheet=2, place={**n, "density": {"per100x100": 1}})
     add("basalt-columns", "basalt columns", "Cluster of hexagonal basalt columns in cracked drums with pale cut tops, stepping down from one tall group, and a fallen broken column", "rock", ["basalt", "rock", "columns", "landmark"], (27.7, 29.7, 21.1),
-        [A("columns core", -6.4, 6.4, -4.6, 7.8, 0, 17), A("columns left", -11.4, -6.4, -4.4, 7.4, 0, 9), A("columns right", 6.4, 11.4, -4.4, 7.4, 0, 9), A("columns front", -6.4, 6.4, -9.4, -4.6, 0, 6.5)], crop=(1315, 985, 1372, 1040), place={**n, "density": {"per100x100": 1}})
-    add("ash-boulder", "ash-covered boulder", "Large faceted boulder with pale ash lying on every upper face, two satellites and a low ash drift", "rock", ["boulder", "rock", "ash"], (19, 15.5, 7.4), [A("boulder", -5.4, 5.4, -4.2, 4.2, 0, 6.0)], crop=(1315, 985, 1372, 1040), place={**n, "density": {"per100x100": 2}})
+        [A("columns core", -4.5, 4, -1, 3.5, 0, 16), A("columns middle 1", -7, 7, -2, 5, 0, 9), A("columns middle 2", -4.5, 4.5, -3.5, 7, 0, 9), A("columns foot 1", -7, 4.5, -5.5, 8.5, 0, 4.5), A("columns foot 2", -7.5, 7.5, -3, 5, 0, 4.5)], crop=(1315, 985, 1372, 1040), place={**n, "density": {"per100x100": 1}})
+    add("ash-boulder", "ash-covered boulder", "Large faceted boulder with pale ash lying on every upper face, two satellites and a low ash drift", "rock", ["boulder", "rock", "ash"], (19, 15.5, 7.4), [A("boulder 1", -4.5, 3.5, -3.5, 4, 0, 5.6), A("boulder 2", -6, 4.5, -2.5, 2.5, 0, 5.6), A("boulder foot 1", -5.5, 6, -4.5, 3, 0, 3), A("boulder foot 2", -3, 4, -5, 5.5, 0, 3)], crop=(1315, 985, 1372, 1040), place={**n, "density": {"per100x100": 2}})
     add("lava-crust-rock", "lava crust rock", "Hump of cooled lava: thick broken crust plates over glowing seams (dark red rims, amber core), basalt boulders at the edge; seams are visual only", "rock", ["lava", "crust", "rock"], (22.8, 16.9, 3.8), [A("crust", -7.8, 7.8, -5.6, 5.6, 0, 2.2)], crop=(1262, 985, 1318, 1040), place={**n, "density": {"per100x100": 1}})
     prop("pyre", "pyre", "Unlit pyre: cross-stacked charred logs over a bed of embers, a rope-bound post with crossbar and tusked skull, stone ring", ["pyre", "fire", "camp", "skull", "embers"], (15.8, 16.6, 12.2), [A("logs", -5.0, 5.0, -5.0, 5.0, 0, 4.6), A("post", -0.8, 0.8, -0.8, 0.8, 4.6, 11.4)], (390, 865, 456, 925))
     prop("war-table", "war table", "Heavy trestle war table with a hide map, clan markers, two daggers, a skull cup and a candle stub, log benches at both ends", ["table", "war", "interior-prop"], (12.5, 4.9, 4.8), [A("table", -4.4, 4.4, -2.4, 2.4, 0, 3.2), A("bench left", -6.2, -4.8, -2.3, 2.3, 0, 1.7), A("bench right", 4.8, 6.2, -2.3, 2.3, 0, 1.7)], (1190, 750, 1305, 808), extra={"ground": "tent, longhouse or camp ground"})
-    prop("siege-ram", "siege ram", "Roofed siege ram on six block wheels: hanging trunk with a horned iron beast head, rope slings, ragged red hide roof with bone tips", ["siege", "ram", "war"], (11.5, 33.6, 14), [A("ram body", -4.8, 4.8, -11.6, 14.4, 0, 12.4), A("ram head", -1.9, 1.9, -17.4, -11.6, 0, 6.4)], (15, 490, 110, 545), extra={"goesWith": ["catapult", "cheval"], "density": {"per100x100": 1}})
+    prop("siege-ram", "siege ram", "Roofed siege ram on six block wheels: hanging trunk with a horned iron beast head, rope slings, ragged red hide roof with bone tips", ["siege", "ram", "war"], (11.5, 33.6, 14), [A("ram chassis", -4.4, 4.4, -11.6, 14.4, 0, 4), A("ram trunk", -2.2, 2.2, -11.6, 14.4, 4, 8.5), A("ram roof", -4.8, 4.8, -11.6, 14.4, 8.5, 12.4)], (15, 490, 110, 545), extra={"goesWith": ["catapult", "cheval"], "density": {"per100x100": 1}})
     prop("scaffold-lift", "scaffold lift", "Timber scaffold with braces on stone feet, great hoist wheel, chains and a hanging lift deck loaded with crates at 16, clan banner; free to walk through below, the deck is scenery", ["scaffold", "lift", "timber", "banner"], (17.5, 14.1, 39.2),
          [A(f"post {i + 1}", sx * 6.7 - 1.0, sx * 6.7 + 1.0, sy * 5.0 - 1.0, sy * 5.0 + 1.0, 0, 33) for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1)))] + [A("lift deck", -4.6, 4.6, -3.6, 3.6, 15.0, 19.4), A("head frame", -7.6, 7.6, -6.0, 6.0, 31.4, 33.4)],
          (478, 705, 532, 795), sheet=2, clear=[(-5.4, 5.4, -7, 7, 0.7, 14.0)], extra={"goesWith": ["platform", "rampart-straight"], "density": {"per100x100": 1}})
@@ -359,22 +702,23 @@ def modules():
         [A("gate tower left", -23.0, -gh, -6.8, 6.8, 0, 33.5), A("gate tower right", gh, 23.0, -6.8, 6.8, 0, 28.5), A("stakes left", -30.8, -23.0, -PAL_T, PAL_T, 0, PAL_H), A("stakes right", 23.0, 30.8, -PAL_T, PAL_T, 0, PAL_H), A("lintel", -gh, gh, -3.0, 3.0, gc + 0.4, 26.0)],
         clear=[(-gh, gh, -9.9, 9.9, 0.7, gc)], barrier=True, lane=IRON_GATE["lane"], crop=(540, 705, 705, 795), sheet=2, place={"ground": "flat ground or road", "maxSlopeDeg": 3, "clearanceStuds": 4, "goesWith": ["ground-path", "stonework-spiked", "clan-banner"], "density": {"per100x100": 1}})
     prop("loot-chest", "orc loot chest", "Crude timber chest with a rounded lid, studded iron straps, rope and a tusked bone latch at the front", ["chest", "loot", "storage", "interior-prop"], (4.8, 3.5, 3.2), [A("chest", -2.1, 2.1, -1.3, 1.3, 0, 3.1)], (280, 765, 330, 808), extra={"ground": "camp ground or interior", "clearanceStuds": 3})
-    prop("giant-skull", "giant skull", "Half buried giant tusked skull with one broken horn, embers glowing deep in the eye sockets, cracks, rubble and small bones round it", ["skull", "bones", "landmark", "embers"], (33.4, 31.3, 25.1), [A("skull", -11.6, 11.6, -7.5, 11.5, 0, 19), A("snout", -7.4, 7.4, -11.6, -7.5, 0, 9)], (718, 857, 765, 925), extra=big)
+    prop("giant-skull", "giant skull", "Half buried giant tusked skull with one broken horn, embers glowing deep in the eye sockets, cracks, rubble and small bones round it", ["skull", "bones", "landmark", "embers"], (33.4, 31.3, 25.1), [A("skull", -8.6, 8.6, -5, 9, 0, 17), A("cheekbones", -11.5, 11.5, -5, 1.5, 0, 6), A("skull rear", -7, 5, 9, 10.5, 0, 6)], (718, 857, 765, 925), extra=big)
     prop("fire-altar", "fire altar", "Fire altar on a two-step octagonal basalt dais: great iron fire bowl on a carved pedestal, four pillars with tusked skulls and a dark red blood channel; the dais is walkable in steps of 0.8", ["altar", "fire", "ritual", "skull"], (20.9, 20.6, 13.7),
          [A("dais 1", -8.4, 8.4, -8.4, 8.4, 0, 0.8), A("dais 2", -6.8, 6.8, -6.8, 6.8, 0.8, 1.6), A("pedestal", -2.3, 2.3, -2.3, 2.3, 1.6, 7.4)] + [A(f"pillar {i + 1}", sx * 5.9 - 1.0, sx * 5.9 + 1.0, sy * 5.9 - 1.0, sy * 5.9 + 1.0, 1.6, 9.0) for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1)))],
          (636, 752, 708, 808), clear=[(-4.6, 4.6, -10, -2.6, 1.7, 9)], extra={**big, "goesWith": ["obsidian-ring", "totem"]})
     prop("forge-pit", "forge pit", "Open orc forge: stone-ringed coal pit with layered fire, timber gantry with chain and hook, hide bellows, anvil on a stump, quench barrel and raw blades", ["forge", "fire", "smith", "camp"], (23, 17.3, 10.3),
          [A("pit rim", -5.4, 5.4, -4.6, 5.6, 0, 1.9), A("gantry left", -7.5, -6.1, -0.2, 1.2, 0, 8.6), A("gantry right", 6.1, 7.5, -0.2, 1.2, 0, 8.6), A("bellows", -11.4, -7.6, -2.6, 2.2, 0, 2.6), A("anvil", 7.7, 11.3, -5.6, -3.2, 0, 4.0), A("quench barrel", 8.0, 11.0, 3.4, 6.4, 0, 3.7)], (788, 752, 860, 808), extra={"goesWith": ["weapon-rack", "tent-leanto"], "density": {"per100x100": 1}})
     add("ash-cave-mouth", "ash cave mouth", "Basalt cliff with an open cave alcove 12 wide and 17 deep behind a gate of giant tusks and teeth, lava glow at the back (non-solid hazard) and a smoking ember vent beside it", "rock", ["cave", "basalt", "tusks", "lava", "landmark"], (48.6, 29.2, 25),
-        [A("cliff left", -22.4, -6.2, -6.0, 13.6, 0, 15.5), A("cliff right", 6.2, 22.4, -6.0, 13.6, 0, 15.5), A("cliff top", -14, 14, -6.0, 13.6, 12.4, 21.5), A("cliff back", -6.2, 6.2, 10.4, 13.6, 0, 12.4), A("vent", 12.2, 17.8, -12.6, -7.4, 0, 2.6), A("lava pool", -5.8, 5.8, 6.4, 10.4, 0, 1.2, hazard=True)],
+        [A("cliff left 1", -14.5, -6, -4, 13.5, 0, 15.5), A("cliff left 2", -17.5, -14.5, 6.5, 13, 0, 15.5), A("cliff left foot 1", -20.5, -6.5, -5.5, 12, 0, 6), A("cliff left foot 2", -22.5, -6, -4, 9, 0, 6),
+         A("cliff right 1", 6, 14.5, -4, 6.5, 0, 15.5), A("cliff right 2", 6, 16, 6.5, 13, 0, 15.5), A("cliff right foot", 6.5, 22, -4.5, 10.5, 0, 6), A("cliff top", -14, 14, -6.0, 13.6, 12.4, 21.5), A("cliff back", -6.2, 6.2, 10.4, 13.6, 0, 12.4), A("vent", 12.2, 17.8, -12.6, -7.4, 0, 2.6), A("lava pool", -5.8, 5.8, 6.4, 10.4, 0, 1.2, hazard=True)],
         clear=[(-5.4, 5.4, -14, 6.4, 0.7, 11.6)], crop=(1462, 705, 1525, 750), sheet=2, place={**big, "ground": "against a slope or cliff, front clear", "goesWith": ["basalt-columns", "rock-spikes", "ground-cracked"]})
     rim_ = [i for i in range(12) if i != 0]
     prop("bone-pit", "bone pit", "Sunken-looking bone pit: ring of basalt rubble and ash, trodden bed with bones, skulls and a dark blood stain, circle of giant rib arches, plank ramp through the gap at the front", ["bones", "pit", "skull", "landmark"], (31, 32.8, 15.7),
          [A("pit bed", -11.0, 11.0, -11.0, 11.0, 0, 0.6), slope("plank ramp", -2.7, 2.7, -16.6, -11.0, 0.0, 0.6, 0.3)] + [Box(f"rim {i}", (13.4 * math.sin(math.radians(30 * i)), -13.4 * math.cos(math.radians(30 * i)), 1.5), (6.4, 2.6, 3.0), yaw=30 * i) for i in rim_],
-         (782, 858, 840, 925), clear=[(-2.6, 2.6, -17, -11, 1.0, 9), (-8, 8, -8, 8, 0.8, 9)], extra={**big, "goesWith": ["ribcage", "bone-pile", "skull-post"]})
+         (782, 858, 840, 925), clear=[(-2.6, 2.6, -17, -11, 1.0, 9), (-5.6, 5.6, -8, 1.4, 0.8, 9), (-2.2, 2.4, 1.4, 6.6, 0.8, 9)], extra={**big, "goesWith": ["ribcage", "bone-pile", "skull-post"]})
     prop("catapult", "catapult", "Intact orc catapult throwing towards the front: heavy frame on four block wheels, rope torsion drum, drawn-back throwing arm with iron bowl and boulder, padded stop beam, winch, tusks and stone shot", ["catapult", "siege", "war"], (10.3, 23.5, 20.7), [A("frame", -4.6, 4.6, -9.4, 9.6, 0, 5.0), A("uprights", -3.9, 3.9, -3.4, 1.0, 5.0, 13.4)], (1305, 860, 1365, 925), extra={"goesWith": ["siege-ram", "cheval"], "density": {"per100x100": 1}})
     add("spiked-tower", "spiked tower", "Landmark tower: four stepped storeys of dark basalt with iron bands and radiating iron spikes, studded iron door, long clan banner, flared crown of tusks and a burning brazier; closed scenery", "structure", ["tower", "basalt", "iron", "spikes", "banner", "fire", "landmark"], (28.8, 28.8, 56.7),
-        [A("tower low", -11.4, 11.4, -11.4, 11.4, 0, 15.4), A("tower middle", -8.6, 8.6, -8.6, 8.6, 15.4, 39), A("tower crown", -9.4, 9.4, -9.4, 9.4, 39, 47)], crop=(625, 620, 680, 680), place={**big, "maxSlopeDeg": 5, "goesWith": ["rampart-straight", "palisade-tall", "clan-banner"]})
+        [A("tower low", -9.8, 9.8, -9.8, 9.8, 0, 15.4), A("tower porch", -5, 5, -11.8, -9.8, 0, 12), A("tower foot", -11, 11, -11.5, -2.5, 0, 6), A("tower middle", -8.6, 8.6, -8.6, 8.6, 15.4, 39), A("tower crown", -9.4, 9.4, -9.4, 9.4, 39, 47)], crop=(625, 620, 680, 680), place={**big, "maxSlopeDeg": 5, "goesWith": ["rampart-straight", "palisade-tall", "clan-banner"]})
     add("grass-scorched", "scorched grass patch", "Flat scorched earth patch with charred grass tufts, straw-coloured tips, burnt sticks and pebbles; walk over it, no collision", "vegetation", ["grass", "scorched", "burnt", "ground"], (16.9, 16, 1.8), [], crop=(668, 990, 712, 1040), place={**n, "maxSlopeDeg": 5, "density": {"per100x100": 4}})
     # ---------------------------------------------------------------- volcano gorge set (GORGE)
     def acc(key, title, summary, cat, tags, size, boxes, crop, extra, sheet=1, **kw):
@@ -784,6 +1128,18 @@ def check_draw(k, m, mods):
     return e
 
 
+def side_limits(m):
+    """x0, x1, y0, y1 the colliders may reach. A side with a join edge ends at the cell (0.05 across, 0.6 along Y). On a side without one the colliders follow the mesh, which may stand
+    out of the cell and up to 1.4 off centre; the compositions check the neighbours."""
+    nx, ny = cells_wh(m) if m["cells"] else (0, 0)
+    out = []
+    for i, sg, d in ((0, -1, 180), (0, 1, 0), (1, -1, 270), (1, 1, 90)):
+        edge = 8 * (nx, ny)[i] + (0.05, 0.6)[i]
+        joined = any(s[4] == d for s in m["sockets"])
+        out.append(sg * (edge if joined else max(edge, m["size"][i] / 2 + 1.75)))
+    return out
+
+
 def check_modules(mods):
     e = []
     if LOW + MAX_JUMP >= HIGH:
@@ -809,16 +1165,16 @@ def check_modules(mods):
             continue
         if m["draw"]:
             e += check_draw(k, m, mods)
+        hw = hd = 0.0
         if m["cells"]:
             nx, ny = cells_wh(m)
             hw, hd = 8 * nx, 8 * ny
-        else:
-            hw, hd = m["size"][0] / 2 + 0.3, m["size"][1] / 2 + 0.3
+        lim = side_limits(m)
         for b in m["boxes"]:
             if min(b.size) <= 0.05:
                 e.append(f"{k}: collider {b.name} has no volume")
             for c in b.corners():
-                if abs(c[0]) > hw + 0.05 or abs(c[1]) > hd + 0.6 or c[2] > m["size"][2] + 0.6:
+                if not (lim[0] <= c[0] <= lim[1] and lim[2] <= c[1] <= lim[3]) or c[2] > m["size"][2] + 0.6:
                     e.append(f"{k}: collider {b.name} leaves the footprint or the height ({c[0]:.1f}, {c[1]:.1f}, {c[2]:.1f})")
                     break
             if b.hazard != b.name.startswith("lava"):
@@ -1163,8 +1519,19 @@ def main(argv):
             for x in e[:2]:
                 print("   ", x)
             bad = bad or not e
+        for label, e in MESH.selftest_cases(A):
+            good = label.startswith("OK ")
+            print(f"mesh positive check ({label[3:]}): {len(e)} errors" if good else f"negative check ({label}): {len(e)} errors")
+            for x in e[:2]:
+                print("   ", x)
+            bad = bad or good == bool(e)
         print("selftest FAILED" if bad else "selftest OK")
         return 1 if bad else 0
+    if "--check-mesh" in argv:
+        e, lines = MESH.check(modules(), REPO / "assets/export", PREFIX, [a.removeprefix(PREFIX) for a in argv if not a.startswith("--")], "--require-glb" in argv)
+        print("\n".join(lines + e))
+        print(f"{len(e)} errors" if e else "mesh check OK" if any(x.startswith("ok") for x in lines) else "mesh check SKIPPED: nothing compared")
+        return 1 if e else 0
     if "--check" in argv:
         e, infos = check()
         if e:
