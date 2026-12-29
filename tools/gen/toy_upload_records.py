@@ -179,3 +179,32 @@ def replacement_studio_status(aid, kind):
 
 def replacement_approval(aid):
     return f"uploaded with the owner's approval and Approved by moderation ({UPLOAD_DATE}, asset {REPLACEMENTS[aid]}); owner review of the look pending; not loaded or checked in Studio"
+
+
+# ---------------------------------------------------------------- new tree set (tools/gen/toy_trees.py, 30 assets)
+# Uploaded 2026-12-29 with the owner's approval, moderation Approved. Not placed in a game place, not checked in Studio by this session.
+TREE_UPLOAD_DATE = "2026-12-29"
+_TREE_IDS = {
+    ("broadleaf", "small"): "117646703447961 118568242567718 114425171866629 118236776007518 128374277707741",
+    ("broadleaf", "medium"): "92840385172876 106163257698803 73657250449639 122096183260288 123458378188426",
+    ("broadleaf", "large"): "109101832934232 119843834202508 138744011810306 82497250608285 117205901877070",
+    ("conifer", "small"): "129378339947176 125127149288527 80530226189041 107197374636731 104527902152663",
+    ("conifer", "medium"): "139392688595491 84578152339192 129399075695046 78281215813676 72352015421035",
+    ("conifer", "large"): "121777590513324 83171990763864 119742932762735 123427803701903 94699245236990",
+}
+TREES = {f"env-toy-{k}-{z}-{s}": a for (k, z), ids in _TREE_IDS.items() for s, a in zip(("summer", "spring", "autumn", "snow", "burnt"), ids.split())}
+TREE_COLLIDER = "mesh CanCollide false; invisible anchored collider Part sized to the trunk proxy of the spec, standing on the ground (the visual mesh is NOT collidable)"
+
+
+def tree_status_note(aid):
+    return (f"Uploaded {TREE_UPLOAD_DATE} with the owner's approval: Roblox asset {TREES[aid]}, moderation Approved; not placed in a game place, not checked in Studio by this session "
+            f"(size, colours and collision unverified). {SETUP} Recommended collision: {TREE_COLLIDER}.")
+
+
+def tree_studio_status(aid):
+    return (f"uploaded {TREE_UPLOAD_DATE} (Roblox asset {TREES[aid]}, Approved); not placed in a game place, not checked in Studio. "
+            f"Needs MeshPart.Color = white and Anchored = true; collision: {TREE_COLLIDER}")
+
+
+def tree_approval(aid):
+    return f"uploaded with the owner's approval and Approved by moderation ({TREE_UPLOAD_DATE}, asset {TREES[aid]}); owner review of the look pending; not placed in a game place, not checked in Studio"

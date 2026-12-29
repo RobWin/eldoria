@@ -1,0 +1,39 @@
+{
+  "id": "env-toy-broadleaf-large-autumn",
+  "summary": "Toy autumn broadleaf tree (large): faceted forked trunk about 10.9 studs wide at the ground with four root blocks, 5 limbs and 21 hexagonal orange, red and gold leaf lumps, about 38.9 x 33.1 studs and 38.0 tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "broadleaf",
+    "large",
+    "autumn",
+    "forest",
+    "scatter"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "138744011810306",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "grass, forest floor",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 16.0,
+    "goesWith": [
+      "env-toy-broadleaf-large-summer",
+      "env-toy-broadleaf-large-spring",
+      "env-toy-conifer-large-autumn"
+    ],
+    "density": {
+      "per100x100": [
+        0,
+        2
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_trees.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Uploaded 2026-12-29 with the owner's approval: Roblox asset 138744011810306, moderation Approved; not placed in a game place, not checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision: mesh CanCollide false; invisible anchored collider Part sized to the trunk proxy of the spec, standing on the ground (the visual mesh is NOT collidable)."
+}
