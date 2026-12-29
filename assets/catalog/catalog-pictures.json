@@ -4382,5 +4382,213 @@
    ],
    "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Amboss auf Steinblock"
   }
+ },
+ "env-toyorc-hall-in-panel-stone": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    190,
+    95,
+    503,
+    282
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Hallenwand, dunkler Stein"
+  }
+ },
+ "env-toyorc-hall-in-panel-shields": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    190,
+    95,
+    503,
+    282
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Hallenwand mit Schilden"
+  }
+ },
+ "env-toyorc-hall-in-panel-banner": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    190,
+    95,
+    503,
+    282
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Hallenwand mit Banner"
+  }
+ },
+ "env-toyorc-hall-in-corner": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    190,
+    95,
+    503,
+    282
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Hallenecke"
+  }
+ },
+ "env-toyorc-hall-in-door-frame": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1088,
+    97,
+    1442,
+    283
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Halleneingang mit Hauerrahmen"
+  }
+ },
+ "env-toyorc-hall-in-hearth-forge": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    190,
+    95,
+    503,
+    282
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Schmiedeherd mit Rauchfang"
+  }
+ },
+ "env-toyorc-hall-in-table-feast": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1190,
+    750,
+    1305,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Lange Festtafel"
+  }
+ },
+ "env-toyorc-hall-in-bench-long": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1190,
+    750,
+    1305,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Lange Bank"
+  }
+ },
+ "env-toyorc-hall-in-table-small": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1190,
+    750,
+    1305,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Kleiner Werktisch"
+  }
+ },
+ "env-toyorc-hall-in-rug-red": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1190,
+    750,
+    1305,
+    808
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Roter Teppich"
+  }
+ },
+ "env-toyorc-hall-in-post-beam": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    190,
+    95,
+    503,
+    282
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Holzpfosten mit Konsolen"
+  }
+ },
+ "env-toyorc-hall-in-paving-a": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1085,
+    990,
+    1148,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Hallenboden, grosse Platten"
+  }
+ },
+ "env-toyorc-hall-in-paving-b": {
+  "design": {
+   "file": "robelior-design/buildings-orc.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1085,
+    990,
+    1148,
+    1040
+   ],
+   "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Hallenboden, lange Platten"
+  }
  }
 }

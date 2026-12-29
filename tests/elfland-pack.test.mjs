@@ -5,10 +5,11 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
+import {UPLOADED, NOT_UPLOADED} from './elfland-uploaded.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
-const ids = fs.readdirSync(path.join(root, 'assets/specs')).filter(f => /^env-elfland-.*\.json$/.test(f)).map(f => f.replace('.json', '')).sort();
+const ids = [...UPLOADED].sort();                 // the pack holds the uploaded modules only
 const specs = Object.fromEntries(ids.map(id => [id, read(`assets/specs/${id}.json`)]));
 const city = read('tools/gen/elfland_city_baum2.json');
 const near = (a, b, tol, what) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) <= tol, `${what}: ${a} / ${b}`));
@@ -80,6 +81,7 @@ test('elfland pack manifest: 55 modules, unique names, every proxy present, roun
   const manifest = JSON.parse(fs.readFileSync(path.join(data(), 'manifest.json'), 'utf8'));
   assert.deepEqual(manifest.modules.map(m => m.id), ids);
   assert.equal(ids.length, 55);
+  assert.ok(NOT_UPLOADED.every(id => !manifest.modules.some(m => m.id === id)), 'a module that is not uploaded is in the pack');
   assert.equal(new Set(manifest.meshes.map(m => m.name)).size, ids.reduce((n, id) => n + specs[id].modules.length, 0));
   for (const m of manifest.modules) {
     for (const p of specs[m.id].collision.proxies) {

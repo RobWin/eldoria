@@ -1,0 +1,34 @@
+{
+  "note": "Composed test of the scene modules: flagstone path, wooden bridge over a gorge, shrine plaza, waterfall rims. Rendered by elfland_glade.py, walked by elfland_walkcheck.py --layout.",
+  "groundZ": 0,
+  "items": [
+    {"name": "bridge", "id": "env-elfland-bridge-wood-arched-32", "pos": [0, 0, 0.0], "yaw": 0},
+    {"name": "path", "id": "env-elfland-path-straight-16", "pos": [0, -24, 0.0], "yaw": 0, "grounded": true},
+    {"name": "bend", "id": "env-elfland-path-curve-90", "pos": [0, -40, 0.0], "yaw": 180, "grounded": true},
+    {"name": "plaza", "id": "env-elfland-path-plaza-24", "pos": [0, 28, 0.0], "yaw": 0, "grounded": true},
+    {"name": "shrine", "id": "env-elfland-shrine-stone", "pos": [0, 43, 0.0], "yaw": 0, "grounded": true},
+    {"name": "lamp-sw", "id": "env-elfland-lantern-post-wood", "pos": [-8.4, -19, 0.0], "yaw": 0, "grounded": true},
+    {"name": "lamp-se", "id": "env-elfland-lantern-post-wood", "pos": [8.4, -19, 0.0], "yaw": 180, "grounded": true},
+    {"name": "lamp-nw", "id": "env-elfland-lantern-post-wood", "pos": [-8.4, 19, 0.0], "yaw": 0, "grounded": true},
+    {"name": "lamp-ne", "id": "env-elfland-lantern-post-wood", "pos": [8.4, 19, 0.0], "yaw": 180, "grounded": true},
+    {"name": "fence-w1", "id": "env-elfland-fence-rail-8", "pos": [-8.4, -23, 0.0], "yaw": 90, "grounded": true},
+    {"name": "fence-w2", "id": "env-elfland-fence-rail-8", "pos": [-8.4, -31, 0.0], "yaw": 90, "grounded": true},
+    {"name": "fence-e1", "id": "env-elfland-fence-rail-8", "pos": [8.4, -23, 0.0], "yaw": 90, "grounded": true},
+    {"name": "fence-e2", "id": "env-elfland-fence-rail-8", "pos": [8.4, -31, 0.0], "yaw": 90, "grounded": true},
+    {"name": "fence-nw1", "id": "env-elfland-fence-rail-8", "pos": [-13.0, 20, 0.0], "yaw": 90, "grounded": true},
+    {"name": "fence-nw2", "id": "env-elfland-fence-rail-8", "pos": [-13.0, 36, 0.0], "yaw": 90, "grounded": true},
+    {"name": "fence-ne1", "id": "env-elfland-fence-rail-8", "pos": [13.0, 20, 0.0], "yaw": 90, "grounded": true},
+    {"name": "fence-ne2", "id": "env-elfland-fence-rail-8", "pos": [13.0, 36, 0.0], "yaw": 90, "grounded": true},
+    {"name": "falls", "id": "env-elfland-waterfall-rim", "pos": [-20, 0, -10], "yaw": 90},
+    {"name": "falls-far", "id": "env-elfland-waterfall-rim", "pos": [34, 2, -10], "yaw": 270},
+    {"name": "tree-nw", "id": "env-elfland-tree-blossom-a", "pos": [-22, 32, 0.0], "yaw": 0, "grounded": true},
+    {"name": "tree-ne", "id": "env-elfland-tree-blossom-b", "pos": [21, 38, 0.0], "yaw": 150, "grounded": true},
+    {"name": "tree-se", "id": "env-elfland-tree-blossom-b", "pos": [17, -24, 0.0], "yaw": 0, "grounded": true},
+    {"name": "tree-sw", "id": "env-elfland-tree-blossom-a", "pos": [-24, -30, 0.0], "yaw": 200, "grounded": true}
+  ],
+  "joints": [
+    ["path", "n", "bridge", "s"],
+    ["bridge", "n", "plaza", "s"],
+    ["path", "s", "bend", "s"]
+  ]
+}
