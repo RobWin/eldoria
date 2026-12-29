@@ -92,13 +92,13 @@ def prism(z0, z1, cx, cy, hw, hd, r, col, **k):
     return blk([(z0, cx, cy, hw, hd, r), (z1, cx, cy, hw, hd, r)], col, **k)
 
 
-def stitch(p0, p1, n, col, out=(0, -1, 0), length=.07):
-    """A sewn scar: a line with n cross bars, lying flat on the surface."""
+def stitch(p0, p1, n, col, out=(0, -1, 0), length=.07, m=3):
+    """A sewn scar: a line with n cross bars, lying flat on the surface. m: samples along the line (more when it is laid on a curved surface)."""
     p0, p1, out = A(p0, float), A(p1, float), A(out, float)
     d = p1 - p0
     side = np.cross(d, out)
     side /= np.linalg.norm(side)
-    res = [sweep([p0, (p0 + p1) / 2, p1], .024, .009, out, col, 3, 3, 2.0)]
+    res = [sweep([p0, (p0 + p1) / 2, p1], .024, .009, out, col, 3, m, 2.0)]
     for i in range(n):
         c = p0 + d * ((i + .5) / n)
         res.append(sweep([c - side * length, c, c + side * length], .022, .009, out, col, 3, 3, 2.0))
@@ -255,7 +255,7 @@ def head_stitch(g, a, b, n, col, back=False, length=.07):
     """A stitched scar lying flush on the front or back of the head; a, b: (x, h) in form units."""
     hd = g.hd
     s = -1 if back else 1                                  # the back is the front turned by 180 degrees
-    comps = hd.on(stitch((s * a[0], 0, hd.z0 + a[1]), (s * b[0], 0, hd.z0 + b[1]), n, col, length=length))
+    comps = hd.on(stitch((s * a[0], 0, hd.z0 + a[1]), (s * b[0], 0, hd.z0 + b[1]), n, col, length=length, m=4 * n + 1))
     if back:
         for c in comps:
             c.v[:, :2] *= -1

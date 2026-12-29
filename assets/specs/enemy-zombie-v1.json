@@ -136,7 +136,7 @@
       "id": "zombie_common",
       "role": "shambler",
       "tier": "Common",
-      "triangles": 7902,
+      "triangles": 8094,
       "meshCount": 29,
       "maxTriangles": 10000,
       "parts": [
@@ -155,7 +155,7 @@
       "id": "zombie_uncommon",
       "role": "shambler",
       "tier": "Uncommon",
-      "triangles": 8794,
+      "triangles": 8986,
       "meshCount": 32,
       "maxTriangles": 10000,
       "parts": [
@@ -175,7 +175,7 @@
       "id": "zombie_rare",
       "role": "shambler",
       "tier": "Rare",
-      "triangles": 8794,
+      "triangles": 8986,
       "meshCount": 32,
       "maxTriangles": 10000,
       "parts": [
@@ -195,7 +195,7 @@
       "id": "zombie_legendary",
       "role": "shambler",
       "tier": "Legendary",
-      "triangles": 8794,
+      "triangles": 8986,
       "meshCount": 32,
       "maxTriangles": 10000,
       "parts": [
@@ -238,7 +238,7 @@
   },
   "maxTrianglesPerMesh": 2500,
   "maxTriangles": 10000,
-  "triangles": 8794,
+  "triangles": 8986,
   "meshCount": 32,
   "partScales": {
     "Head": [
@@ -830,7 +830,7 @@
       "slot": "face",
       "option": "zombie_scarred",
       "kind": "fixed",
-      "triangles": 734,
+      "triangles": 926,
       "sizeStuds": [
         1.0981,
         0.8258,
