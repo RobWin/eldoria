@@ -1,6 +1,6 @@
 {
   "id": "characters-robelior-orc-v1",
-  "summary": "Ready-made full-colour Orc man, spiked fur harness in the Robelior toy style as 17 R15-named MeshParts (one per R15 part, a part over the triangle budget continues as <Part>__2) without joints or Humanoid; account upload, worn by OrcRaider enemies and Orc players.",
+  "summary": "Ready-made full-colour Orc man, spiked fur harness in the Robelior toy style as 17 R15-named MeshParts (one per R15 part, a part over the triangle budget continues as <Part>__2) without joints or Humanoid; account upload, worn by OrcRaider enemies, and by Orc players only as the fallback when the modular kit (characters-robelior-orc-kit-v1) is not built.",
   "category": "character-body",
   "realms": [
     "orc"
@@ -23,7 +23,7 @@
   ],
   "usage": {
     "characters": [
-      "OrcRaider enemies and Orc players (src/server/FigureLibrary.luau, src/server/RobeliorRaceFigureManifest.luau) and the Orc preview on the race selection screen; wired in code, not walk-tested"
+      "OrcRaider enemies and, as the fallback for the modular kit, Orc players (src/server/FigureLibrary.luau, src/server/RobeliorRaceFigureManifest.luau) and the Orc preview on the race selection screen; wired in code, not walk-tested"
     ]
   },
   "specMissing": true,
