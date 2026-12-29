@@ -8,6 +8,9 @@ colour (material = palette cell, PaletteUV layer included). Nothing runs on impo
 
 Building blocks: half_loft (mirrored body/neck/head), loft (legs), blade (ear, fur tuft), plate (eye, nose),
 stick (antler, horn), run (flat-shaded wildlife_common.run).
+
+After every save of a .blend (this repository is public): `mise exec -- node tools/scrub-blend-paths.mjs FILE...`, then the
+same with `--check`. Blender stores personal absolute paths in later zstd frames, so a plain zstd decompress looks clean.
 """
 import math
 import sys
