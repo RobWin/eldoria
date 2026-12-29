@@ -3385,6 +3385,15 @@ for _, case in ipairs(require("./shared/JournalProfilePortCases")) do
 	table.insert(suites, { case = case, subject = journalProfilePortSubject })
 end
 
+-- #12: the mandatory pre-save guard of the store module (ADR 0019 patch 4), with the real envelope.
+local profileStoreSaveGuardSubject = {
+	loadStore = journalProfilePortSubject.loadStore,
+	envelope = profileEnvelopeSubject,
+}
+for _, case in ipairs(require("./shared/ProfileStoreSaveGuardCases")) do
+	table.insert(suites, { case = case, subject = profileStoreSaveGuardSubject })
+end
+
 -- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
 local telemetryAdapter = luau.load(fs.readFile("src/server/TelemetryAdapter.luau"), {
 	debugName = "TelemetryAdapter",

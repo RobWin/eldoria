@@ -1,16 +1,17 @@
 # Toy orc asset ids
 
-Uploaded 2026-12-28 by the owner account (12232298137) at the owner's request. Sources: tools/gen/toy_orc_landscape.py (95 modules) and tools/gen/toy_orc_buildings.py (20 models).
+Uploaded 2026-12-28 and 2026-12-29 by the owner account (12232298137) at the owner's request. Sources: tools/gen/toy_orc_landscape.py (95 modules) and tools/gen/toy_orc_buildings.py (20 models), tools/gen/toy_orc_gate.py (15 gate village modules) and tools/gen/toy_orc_plants.py (16 plant modules).
 
-State: all 115 models uploaded in two batches (59, then 56); moderation Approved for each.
+State: all 146 models uploaded in three batches (59, 56, then 31: gate village 15 and plants 16, 2026-12-29); moderation Approved for each.
 
 Studio check in a local test place (orc-testszene.rbxl, outside the repository, never published):
-- All 115 loaded. Bounding boxes match the GLB files within 0.06 studs, turned by 180 degrees about Y: place the visual model with an extra yaw of 180 degrees on top of the layout data. Pivot = module pivot.
+- The 115 models of the first two batches loaded here (the third batch was checked in a scratch test place, see below). Their bounding boxes match the GLB files within 0.06 studs, turned by 180 degrees about Y: place the visual model with an extra yaw of 180 degrees on top of the layout data. Pivot = module pivot.
 - MeshParts arrive unanchored, colliding and with a grey Color: set Anchored, CanCollide false and Color white; vertex colours then show.
 - Meshes named fire or lava were set to Material Neon and keep their vertex colours.
 - First batch: 218 placements of the sample scene and 473 invisible collision boxes.
 - Second batch: a village (8 houses with closed door leaves, 5 containers, the broken gatehouse), the gorge group with the lowered drawbridge, and the 24 replacements in rows, with 437 collision boxes. The lava channel is continued by plain placeholder parts that are not kit pieces.
-- Not walk-tested. Doors, containers, drawbridge movement and lava damage are not tried.
+- Third batch (31): all placed in a separate scratch test place; bounding boxes were not measured. Only the gate passage was walked. Hut doors, fire plinths, hedges and mushroom farms are not tried.
+- Apart from that gate passage, nothing is walk-tested. Doors, containers, drawbridge movement and lava damage are not tried.
 
 | Module | Asset id | Moderation | Studio |
 | --- | --- | --- | --- |
@@ -129,3 +130,34 @@ Studio check in a local test place (orc-testszene.rbxl, outside the repository, 
 | env-toyorc-watchtower-stone | 115569538265626 | Approved | placed in test place |
 | env-toyorc-weapon-rack | 91949824661162 | Approved | placed in test place |
 | env-toyorc-winch | 87968211127471 | Approved | placed in test place |
+| env-toyorc-gate-tusk | 93434678144253 | Approved | placed in test place |
+| env-toyorc-gate-ramp | 93359600576894 | Approved | placed in test place |
+| env-toyorc-gate-flank | 123008641364468 | Approved | placed in test place |
+| env-toyorc-lookout-horned | 132286543901805 | Approved | placed in test place |
+| env-toyorc-banner-tall | 105640519937692 | Approved | placed in test place |
+| env-toyorc-fire-plinth | 136822745128713 | Approved | placed in test place |
+| env-toyorc-fire-plinth-tall | 74088923064420 | Approved | placed in test place |
+| env-toyorc-hut-round-thatch | 133575316845100 | Approved | placed in test place |
+| env-toyorc-hut-round-hide | 74799387394221 | Approved | placed in test place |
+| env-toyorc-ground-dirt | 82623319543825 | Approved | placed in test place |
+| env-toyorc-ground-dirt-edge | 138708194250648 | Approved | placed in test place |
+| env-toyorc-ground-dirt-corner | 109417825507252 | Approved | placed in test place |
+| env-toyorc-ground-green | 75422619575355 | Approved | placed in test place |
+| env-toyorc-tuft-green-a | 131618620911226 | Approved | placed in test place |
+| env-toyorc-tuft-green-b | 126086218266196 | Approved | placed in test place |
+| env-toyorc-fungus-ember-a | 112164665052320 | Approved | placed in test place |
+| env-toyorc-fungus-ember-b | 88107157081981 | Approved | placed in test place |
+| env-toyorc-fungus-ash-cluster | 71393435467602 | Approved | placed in test place |
+| env-toyorc-fungus-giant | 134354314729967 | Approved | placed in test place |
+| env-toyorc-thorn-hedge-straight | 92380792173717 | Approved | placed in test place |
+| env-toyorc-thorn-hedge-corner | 87576693921828 | Approved | placed in test place |
+| env-toyorc-thorn-hedge-end | 112131780593150 | Approved | placed in test place |
+| env-toyorc-thorn-hedge-arch | 132408201732628 | Approved | placed in test place |
+| env-toyorc-root-arch | 92677940567000 | Approved | placed in test place |
+| env-toyorc-vine-wall-a | 132691770636998 | Approved | placed in test place |
+| env-toyorc-vine-wall-b | 134709654764446 | Approved | placed in test place |
+| env-toyorc-trophy-tree | 121148158534420 | Approved | placed in test place |
+| env-toyorc-pod-plant-a | 107295871036365 | Approved | placed in test place |
+| env-toyorc-pod-plant-b | 139706717161649 | Approved | placed in test place |
+| env-toyorc-mushroom-farm-a | 137173357263163 | Approved | placed in test place |
+| env-toyorc-mushroom-farm-b | 76248928190439 | Approved | placed in test place |
