@@ -1,4 +1,4 @@
-"""Crown castle wall kit (env-crownwall-*): crenellated wall, corner, double-cell gate, stair and a stackable square tower (base, mid, crown, roof) on
+"""Crown castle wall kit (env-crownwall-*): crenellated wall, corner, double-cell gate, stair and stackable towers, square and round (base, mid, crown, roof), on
 a 16 stud grid. Same flat-colour toy style as the Crown townhouse and watchtower. Plan, collision and composition rules: crown_wall_layout.py
 (single source) and docs/CROWN-KIT.md.
 
@@ -22,14 +22,18 @@ from mathutils import Matrix, Vector
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gv_lib as L  # noqa: E402
-from elf_kit_geo import occluder_of  # noqa: E402
+from elf_kit_geo import CELL, occluder_of  # noqa: E402
 
+import crown_kit_geo as KG  # noqa: E402
 import crown_wall_layout as LY  # noqa: E402
 from crown_kit import _arch_block  # noqa: E402
 from crown_kit_geo import CP, WHITE, S, Tr, V, X, Y, Z, Rz, cbeam, cbox, cbox_y, cpost, lion_banner, tile_slab  # noqa: E402
 from crown_tower import split, subtract  # noqa: E402
 
 GEN = "tools/gen/crown_wall.py"
+for _n, _h in {"glass light": "#CBD8DF", "glass shade": "#BCCBD4"}.items():          # clear panes: same two tones as the crown house kit
+    CELL.setdefault(_n, len(CELL))
+    KG.LIN[_n] = tuple(KG.s2l(c) for c in KG._rgb(_h))
 W, HC, LN, TOP = LY.WALL_H, LY.HC, LY.LANE, LY.WALK
 H, I = LY.HALF, LY.IN
 ROW = LY.SEG / 6
@@ -425,6 +429,16 @@ def make_crown():
     return [st, par, tim, pl, glow, slab], "floor slab with hatch, overhanging ring, parapet 3 high with merlons to 5.6, four posts and the frieze above z 11.6; corbels and braces never collide"
 
 
+def finial(gold, ban, zt, tt):
+    """Gold finial, pole and blue pennant on a roof tip at height zt."""
+    gold.lathe([(0, 0), (1.3, 0), (1.3, 0.5), (0.55, 0.9), (0.55, 1.1), (1.1, 1.5), (1.25, 2.0), (1.0, 2.5), (0.4, 2.9), (0.3, 3.0), (0, 3.1)], 10, "gold", WHITE, Tr(0, 0, zt + 0.4))
+    gold.lathe([(0, 0), (0.2, 0), (0.2, 5.6), (0, 5.6)], 6, "gold dark", WHITE, Tr(0, 0, zt + 3.3))
+    gold.lathe([(0, 0), (0.35, 0.15), (0.4, 0.45), (0, 1.1)], 8, "gold", WHITE, Tr(0, 0, zt + 8.8))
+    f0 = zt + 5.6
+    ban.extrude([(0.2, f0), (0.2, f0 + 3.0), (6.4, f0 + 1.9), (4.9, f0 + 1.4), (6.0, f0 + 0.7)], -0.12, 0.12, "gold")                       # pennant with a gold hem
+    ban.extrude([(0.25, f0 + 0.4), (0.25, f0 + 2.6), (5.0, f0 + 1.75), (4.2, f0 + 1.4), (4.8, f0 + 0.95)], -0.2, 0.2, "banner blue")
+
+
 def make_roof():
     rng = random.Random(51)
     tiles, trim, gold, ban = CP("tiles", seed=51), CP("trim", seed=52), CP("finial", seed=53), CP("banners", seed=54)
@@ -439,18 +453,320 @@ def make_roof():
             trim.poly([V((-E + 0.2, -E + 0.1, ze - 0.1)), V((E - 0.2, -E + 0.1, ze - 0.1)), V((tt, -tt, zt - 0.2)), V((-tt, -tt, zt - 0.2))], "plank", -n)
             cbeam(trim, V((-E - 0.1, -E - 0.1, ze + 0.2)), V((-tt, -tt, zt + 0.35)), 1.2, 1.0, "roof blue dark", 0.3, Z)
     trim.box(-tt - 0.3, tt + 0.3, -tt - 0.3, tt + 0.3, zt - 0.1, zt + 0.5, "roof blue dark")
-    gold.lathe([(0, 0), (1.3, 0), (1.3, 0.5), (0.55, 0.9), (0.55, 1.1), (1.1, 1.5), (1.25, 2.0), (1.0, 2.5), (0.4, 2.9), (0.3, 3.0), (0, 3.1)], 10, "gold", WHITE, Tr(0, 0, zt + 0.4))
-    gold.lathe([(0, 0), (0.2, 0), (0.2, 5.6), (0, 5.6)], 6, "gold dark", WHITE, Tr(0, 0, zt + 3.3))
-    gold.lathe([(0, 0), (0.35, 0.15), (0.4, 0.45), (0, 1.1)], 8, "gold", WHITE, Tr(0, 0, zt + 8.8))
-    f0 = zt + 5.6
-    ban.extrude([(0.2, f0), (0.2, f0 + 3.0), (6.4, f0 + 1.9), (4.9, f0 + 1.4), (6.0, f0 + 0.7)], -0.12, 0.12, "gold")                       # pennant with a gold hem
-    ban.extrude([(0.25, f0 + 0.4), (0.25, f0 + 2.6), (5.0, f0 + 1.75), (4.2, f0 + 1.4), (4.8, f0 + 0.95)], -0.2, 0.2, "banner blue")
+    finial(gold, ban, zt, tt)
     for side in ("front", "back"):
         with ban.at(FACE[side]):
             banner(ban, 0.0, -E + 1.1, 4.4, 7.0, 1.7, -0.5, 0.85, 3.0)
             for u in (-1.7, 1.7):
                 ban.box(u - 0.2, u + 0.2, -E + 0.9, -E + 1.3, -0.3, 1.6, "gold dark")                                      # straps up to the roof boards
     return [tiles, trim, gold, ban], "twelve tilted slabs (three per roof face) above the lantern storey; trim, finial, flag and banners never collide"
+
+
+# ================================================================ round tower (plan numbers: crown_wall_layout.py, "round tower")
+SIDE_FACE = {0: "right", 90: "back", 180: "left"}
+SLITS = (45.0, 135.0, 225.0, 315.0)                 # facets with a slit window (a real opening with a clear pane)
+SLIT = dict(hw=0.7, z0=2 * ROW, z1=4 * ROW)
+RIN, ROUT, RCORE = LY.RI, LY.RO, 10.45
+BRICKS = 16                                         # facing stones per course
+COURSES = [0.0, ROW, 2 * ROW, 3 * ROW, 4 * ROW, LY.ROUND_ARCH["h"], 5 * ROW, 6 * ROW]
+
+
+def around(a):
+    """Frame of a facet at `a` degrees: -y points outwards, x runs counter-clockwise."""
+    return Rz(a + 90)
+
+
+def wedge(a, half, r0, r1):
+    k = 1 / math.cos(math.radians(half))
+    return [LY.polar(r * k, a + t) for r, t in ((r0, -half), (r1, -half), (r1, half), (r0, half))]
+
+
+def keep(poly, f):
+    """Part of a convex outline where f(x, y) >= 0 (f linear)."""
+    out = []
+    for p, q in zip(poly, poly[1:] + poly[:1]):
+        a, b = f(*p), f(*q)
+        if a >= 0:
+            out.append(p)
+        if (a > 1e-9 and b < -1e-9) or (a < -1e-9 and b > 1e-9):
+            t = a / (a - b)
+            out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+    return out if len(out) > 2 else []
+
+
+def area(poly):
+    return abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(poly, poly[1:] + poly[:1]))) / 2
+
+
+def cut_strip(polys, a, u0, u1):
+    """Remove the strip u0..u1 (counter-clockwise coordinate across the direction a) from outlines that lie on that side."""
+    c, s_ = LY.polar(1.0, a)
+    out = []
+    for p in polys:
+        if sum(x * c + y * s_ for x, y in p) <= 0:
+            out.append(p)
+            continue
+        for q in (keep(p, lambda x, y: u0 - (y * c - x * s_)), keep(p, lambda x, y: (y * c - x * s_) - u1)):
+            if q and area(q) > 0.02:
+                out.append(q)
+    return out
+
+
+def ccw_span(side):
+    """Opening of a side in the counter-clockwise coordinate (= local x of its FACE frame)."""
+    u0, u1 = LY.ROUND_OPEN[side]
+    return (u0, u1) if side == 0 else (-u1, -u0)
+
+
+def openings_cut(polys, za, zb, border, slit_border=None):
+    for sd in LY.ROUND_OPEN:
+        if za < LY.ROUND_ARCH["h"] - 0.01:
+            a, b = ccw_span(sd)
+            polys = cut_strip(polys, sd, a - border, b + border)
+    if slit_border is not None and za < SLIT["z1"] - 0.01 and zb > SLIT["z0"] + 0.01:
+        for w in SLITS:
+            polys = cut_strip(polys, w, -SLIT["hw"] - slit_border, SLIT["hw"] + slit_border)
+    return polys
+
+
+def pane(p, u0, u1, z0, z1, y):
+    for sy in (-1, 1):
+        p.poly([V((u0, y, z0)), V((u0, y, z1)), V((u1, y, z1))], "glass light", Y * sy)
+        p.poly([V((u0, y, z0)), V((u1, y, z1)), V((u1, y, z0))], "glass shade", Y * sy)
+
+
+def round_blocks(p, rng, courses, r0, r1, border, slit_border, cells=STONES, c=0.25):
+    """Courses of facing stones, every other one turned by half a stone; stones at an opening are cut to its straight jamb."""
+    step = 360 / BRICKS
+    hw = r1 * math.tan(math.radians(step / 2))
+    for k, (za, zb) in enumerate(courses):
+        for i in range(BRICKS):
+            a = step * (i + (0.5 if round(za / ROW) % 2 else 0.0))
+            whole = wedge(a, step / 2, r0, r1)
+            polys = openings_cut([whole], za, zb, border, slit_border)
+            cell, tint = rng.choice(cells), gray(rng)
+            if len(polys) == 1 and abs(area(polys[0]) - area(whole)) < 1e-6:
+                with p.at(around(a)):
+                    cbox(p, -hw + 0.05, hw - 0.05, -r1, -r0, za + 0.04, zb - 0.04, cell, c, tint)
+                continue
+            for q in polys:
+                cx, cy = sum(x for x, _ in q) / len(q), sum(y for _, y in q) / len(q)
+                if area(q) > 0.15:
+                    p.prism([(cx + (x - cx) * 0.975, cy + (y - cy) * 0.975) for x, y in q], za + 0.04, zb - 0.04, cell, tint)
+
+
+def round_shell(core, st_low, st_high, panes, rng, z_sill):
+    n, half = LY.N_FACET, 180 / LY.N_FACET
+    for i in range(n):
+        a = 2 * half * i
+        for r, (za, zb) in enumerate(zip(COURSES, COURSES[1:])):
+            end = {"-z", "+z"} if a not in SLITS and za not in (LY.ROUND_ARCH["h"], 0.0) and zb < LY.SEG else set()
+            for q in openings_cut([wedge(a, half, RIN, RCORE)], za, zb, 0.0, 0.0):
+                core.prism(q, za, min(zb, LY.SEG - 0.32), "stone" if round(za / ROW) % 2 else "stone light", (0.95, 0.95, 0.95), skip=tuple(end))
+    cs = list(zip(COURSES, COURSES[1:]))
+    round_blocks(st_low, rng, cs[:3], 10.2, ROUT, 1.0, 0.55)
+    round_blocks(st_high, rng, cs[3:], 10.2, ROUT, 1.0, 0.55)
+    h, z0, z1 = SLIT["hw"], SLIT["z0"], SLIT["z1"]
+    for a in SLITS:
+        with st_high.at(around(a)), panes.at(around(a)):
+            for sx in (-1, 1):
+                lo, hi = sorted((sx * h, sx * (h + 0.62)))
+                for k in range(3):
+                    za, zb = z0 + (z1 - z0) * k / 3, z0 + (z1 - z0) * (k + 1) / 3
+                    cbox_y(st_high, lo, hi, -ROUT - 0.14, -10.0, za + 0.02, zb - 0.02, "stone light" if k % 2 else "stone", 0.14, gray(rng, 0.96, 1.06))
+            cbox(st_high, -h - 0.95, h + 0.95, -ROUT - 0.32, -10.0, z0 - 0.62, z0, "stone light", 0.18)
+            cbox(st_high, -h - 0.85, h + 0.85, -ROUT - 0.22, -10.0, z1, z1 + 0.75, "stone light", 0.18)
+            pane(panes, -h, h, z0, z1, -9.5)
+    ar = LY.ROUND_ARCH
+    for sd, fn in SIDE_FACE.items():
+        a, b = ccw_span(sd)
+        with core.at(FACE[fn]), st_low.at(FACE[fn]):
+            arch_fill(core, (a + b) / 2, b - a, ar["side"], ar["rise"], ar["h"] + 0.3, -10.9, -RIN - 0.02, "stone", border=0.95)
+            arch_ring(st_low, (a + b) / 2, b - a, ar["side"], ar["rise"], z_sill, -ROUT - 0.35, -9.1, rng)
+
+
+def round_band(p, rng, z0=LY.SEG - 0.85, z1=LY.SEG - 0.08, r=ROUT + 0.28):
+    hw = r * math.tan(math.pi / LY.N_FACET)
+    for i in range(LY.N_FACET):
+        with p.at(around(15 * i)):
+            cbox(p, -hw + 0.03, hw - 0.03, -r, -10.4, z0, z1, "stone light", 0.2, gray(rng, 0.96, 1.06))
+
+
+def round_plug(sd, seed, rng, foot=0.0):
+    """Walled-up opening with its own slit window (mesh parts plug-<angle> and plug-panes-<angle>)."""
+    p, g_ = CP(f"plug-{sd}", seed=seed), CP(f"plug-panes-{sd}", seed=seed + 1)
+    g_.ao = False
+    ar, (a, b) = LY.ROUND_ARCH, ccw_span(sd)
+    a, b, uc = a + 0.02, b - 0.02, (a + b) / 2
+    h, z0, z1, yo, yi = SLIT["hw"], 4.4, 8.8, -10.3, -RIN - 0.05
+    with p.at(FACE[SIDE_FACE[sd]]), g_.at(FACE[SIDE_FACE[sd]]):
+        for x0, x1, c, d in ((a, uc - h, 0.0, ar["side"]), (uc + h, b, 0.0, ar["side"]), (uc - h, uc + h, 0.0, z0), (uc - h, uc + h, z1, ar["side"])):
+            p.box(x0, x1, yo + 0.3, yi, c, d, "stone", (0.95, 0.95, 0.95))
+        if foot:                                                          # down to the shell top of the segment below
+            p.box(a, b, yo + 0.1, yi, -foot, 0.1, "stone dark")
+        ashlar(p, a, b, yo, yo + 0.4, rng, [(uc - h - 0.6, uc + h + 0.6, z0 - 0.5, z1 + 0.6)], rows=4, h=ar["side"] / 4)
+        p.extrude(arc_pts(uc, b - a, ar["side"], ar["rise"] - 0.03)[0], yo + 0.1, yi, "stone")
+        for sx in (-1, 1):
+            lo, hi = sorted((uc + sx * h, uc + sx * (h + 0.62)))
+            cbox_y(p, lo, hi, yo - 0.12, yo + 0.5, z0, z1, "stone light", 0.14)
+        cbox(p, uc - h - 0.9, uc + h + 0.9, yo - 0.25, yo + 0.5, z0 - 0.6, z0, "stone light", 0.16)
+        cbox(p, uc - h - 0.8, uc + h + 0.8, yo - 0.18, yo + 0.5, z1, z1 + 0.65, "stone light", 0.16)
+        pane(g_, uc - h, uc + h, z0, z1, -9.2)
+    return p, g_
+
+
+def round_door(sd, seed, rng):
+    """Sill and the oak leaf, standing open at a right angle (mesh part door-<angle>)."""
+    p, lf = CP(f"door-{sd}", seed=seed), LY.ROUND_LEAF
+    a, b = ccw_span(sd)
+    with p.at(FACE[SIDE_FACE[sd]]):
+        cbox(p, a, b, -ROUT - 0.5, -RIN + 0.1, 0.0, LY.FLOOR, "stone light", 0.1)
+        x0, x1 = (a - lf["t"], a) if sd == 0 else (b, b + lf["t"])
+        n, ar = 5, LY.ROUND_ARCH
+        arc = arc_pts(3.0, 6.0, ar["side"], ar["rise"], 2 * n)[0]
+        for k in range(n):                                                # planks follow the arch of the doorway
+            ya, yb = -lf["d1"] + (lf["d1"] - lf["d0"]) * k / n, -lf["d1"] + (lf["d1"] - lf["d0"]) * (k + 1) / n
+            t = rng.uniform(0.92, 1.08)
+            cbox_y(p, x0, x1, ya + 0.02, yb - 0.02, LY.FLOOR + 0.12, min(arc[2 * k][1], arc[2 * k + 2][1]) - 0.12 if k not in (0, n - 1) else arc[1][1] - 0.35, "door wood", 0.08, (t, t, t))
+        for z in (2.4, 8.9):
+            cbox_y(p, x0 - 0.1, x1 + 0.1, -lf["d1"] + 0.25, -lf["d0"] + 0.35, z, z + 0.55, "iron", 0.08)
+        for sx in (x0 - 0.22, x1 + 0.22):
+            p.box(sx - 0.14, sx + 0.14, -lf["d1"] + 0.6, -lf["d1"] + 1.0, 5.2, 6.4, "gold dark")
+    return p
+
+
+def polar_tiles(p, rng, rings, a0, a1, z0, z1, cells, skip=()):
+    for k, (r0, r1, n) in enumerate(rings):
+        st = (a1 - a0) / n
+        for i in range(n):
+            am = a0 + st * (i + 0.5)
+            g_ = math.degrees(0.03 / max(r1, 1.0))
+            pts = [LY.polar(r0 + 0.02, am - st / 2 + g_)] + [LY.polar(r1 - 0.02, am + st * t) for t in (-0.5 + g_ / st, 0.0, 0.5 - g_ / st)] + ([LY.polar(r0 + 0.02, am + st / 2 - g_)] if r0 > 0.05 else [])
+            p.prism(pts, z0, z1, cells[(i + k) % len(cells)], gray(rng, 0.92, 1.04), skip=skip)
+
+
+def round_deck(p, rng, cells, outer=()):
+    """Deck of an upper storey with the stairwell open."""
+    ho = LY.HOLE
+    full = [(0.0, 2.5, 8), (2.5, ho["r"], 12)]
+    ring = [(ho["r"], RIN + 0.06, 20)]
+    polar_tiles(p, rng, full, 0.0, 360.0, -0.6, 0.0, cells, skip=("-z",))
+    polar_tiles(p, rng, ring, ho["a1"], ho["a0"] + 360, -0.6, 0.0, cells, skip=("-z",))
+    if outer:
+        polar_tiles(p, rng, outer, 0.0, 360.0, -0.3, 0.0, cells, skip=("-z",))
+    p.prism([LY.polar(ho["r"], 15 * i) for i in range(24)], -LY.SLAB_T, -0.5, "oak dark")
+    half = 180 / LY.N_FACET
+    for sd in () if outer else LY.ROUND_OPEN:                             # thresholds: from the round deck to the wall end at d = 8
+        (c, s_), (a, b) = LY.polar(1.0, sd), ccw_span(sd)
+        for i in range(-3, 4):
+            q = wedge(sd + 2 * half * i, half, RIN - 0.02, RCORE)
+            for f in (lambda x, y: LY.HC - (x * c + y * s_), lambda x, y: (y * c - x * s_) - a, lambda x, y: b - (y * c - x * s_)):
+                q = q and keep(q, f)
+            if q and area(q) > 0.01:
+                p.prism(q, -0.33, 0.0, "stone light", skip=("-z",))
+    st = (ho["a0"] + 360 - ho["a1"]) / 20
+    for i in range(20):
+        p.prism([LY.polar(r, ho["a1"] + st * (i + t)) for r, t in ((ho["r"] - 0.1, 0), (RIN + 0.04, 0), (RIN + 0.04, 1), (ho["r"] - 0.1, 1))], -LY.SLAB_T, -0.5, "oak dark")
+
+
+def round_steps(rng, seed):
+    p, fl, n = CP("steps", seed=seed), LY.FLIGHT, 24
+    st = (fl["a1"] - fl["a0"]) / n
+    for k in range(n):
+        a, z = fl["a0"] + st * k, (k + 0.5) * LY.SEG / n
+        pts = [LY.polar(r, a + t) for r, t in ((4.95, -0.25), (RIN + 0.05, -0.25), (RIN + 0.05, st + 0.6), (4.95, st + 0.6))]
+        p.prism(pts, max(0.0, z - 1.35), z, "stone light" if k % 2 else "stone", gray(rng, 0.96, 1.07))
+    return p
+
+
+def round_rail(seed, a0, a1, end=False):
+    p, r = CP("rail", seed=seed), (LY.RAIL["r0"] + LY.RAIL["r1"]) / 2
+    n, h = round((a1 - a0) / 15), LY.RAIL["h"]
+    pts = [LY.polar(r, a0 + (a1 - a0) * i / n) for i in range(n + 1)]
+    if end:
+        c, s_ = LY.polar(1.0, 255.0)
+        pts = [(q * c - 0.8 * s_, q * s_ + 0.8 * c) for q in (RIN - 0.25, 6.4)] + pts
+    for x, y in pts:
+        cpost(p, x, y, 0.0, h + 0.3, 0.42, 0.42, "oak dark", 0.08)
+    for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+        for z, w in ((h - 0.12, 0.4), (h * 0.52, 0.24)):
+            cbeam(p, V((xa, ya, z)), V((xb, yb, z)), w, 0.24, "oak", 0.06)
+    return p
+
+
+def make_round_base():
+    rng = random.Random(61)
+    core, lo, hi, foot, inn, panes = CP("core", seed=61), CP("stones-low", seed=62), CP("stones-high", seed=63), CP("footing", seed=64), CP("floor", seed=65), CP("panes", seed=66)
+    panes.ao = False
+    round_shell(core, lo, hi, panes, rng, LY.FLOOR)
+    round_band(foot, rng)
+    round_blocks(foot, rng, [(0.0, 2.5)], 10.4, ROUT + 0.7, 1.1, None, ("stone dark", "stone dark", "stone"), 0.4)
+    polar_tiles(inn, rng, [(0.0, 2.6, 8), (2.6, 5.3, 14), (5.3, RIN + 0.06, 22)], 0.0, 360.0, 0.0, LY.FLOOR, ("stone", "stone light", "stone"), skip=("-z",))
+    out = [core, lo, hi, foot, inn, panes, round_steps(rng, 67)]
+    for k, sd in enumerate(LY.ROUND_OPEN):
+        out += [*round_plug(sd, 70 + 3 * k, rng), round_door(sd, 72 + 3 * k, rng)]
+    return out, "24 yawed shell facets with stepped jambs and lintels at the three openings, floor disc of crossed bars, twelve tilted flight boxes; the proxies leave all three openings free: plugBoxes / doorBoxes per side are in the data file"
+
+
+def make_round_mid():
+    rng = random.Random(81)
+    core, lo, hi, band_, slab, ban, panes = CP("core", seed=81), CP("stones-low", seed=82), CP("stones-high", seed=83), CP("band", seed=84), CP("slab", seed=85), CP("banners", seed=86), CP("panes", seed=87)
+    panes.ao = False
+    round_shell(core, lo, hi, panes, rng, 0.0)
+    round_band(band_, rng)
+    round_deck(slab, rng, ("plank", "floor", "plank"))
+    banner(ban, 0.0, -ROUT - 0.16, 5.6, 10.6, 2.5, 14.0, 1.05, 4.5)
+    out = [core, lo, hi, band_, slab, ban, panes, round_steps(rng, 88), round_rail(89, 232.5, 337.5)]
+    for k, sd in enumerate(LY.ROUND_OPEN):
+        out += round_plug(sd, 90 + 3 * k, rng, 0.35)
+    return out, "as round-base, plus the deck with the stairwell and its rail; a side of the first mid that meets a wall loses its plug, every other side adds plugBoxes (data file)"
+
+
+def make_round_crown():
+    rng = random.Random(101)
+    cor, par, mer, slab = CP("corbels", seed=101), CP("parapet", seed=102), CP("merlons", seed=103), CP("slab", seed=104)
+    c = LY.ROUND_CROWN
+    r0, r1, tn = c["r0"], c["r1"], math.tan(math.pi / LY.N_FACET)
+    for i in range(LY.N_FACET):
+        fr = around(15 * i)
+        hw = r1 * tn
+        with cor.at(fr), par.at(fr), mer.at(fr):
+            cbox_y(cor, -0.72, 0.72, -r1 + 0.12, -10.7, -1.95, -0.75, "stone", 0.22, gray(rng))
+            cbox_y(cor, -0.58, 0.58, -ROUT - 0.65, -10.7, -3.05, -1.95, "stone dark", 0.22, gray(rng))
+            cbox(cor, -hw + 0.03, hw - 0.03, -r1 - 0.08, -10.85, -0.78, 0.0, "stone light", 0.2, gray(rng, 0.95, 1.05))
+            par.box(-hw + 0.1, hw - 0.1, -r1 + 0.25, -r0 - 0.25, 0.0, c["rail"] - 0.3, "stone dark", skip=("-z",))
+            cbox(par, -hw + 0.04, hw - 0.04, -r1, -r0, 0.0, 1.5, rng.choice(STONES), 0.2, gray(rng))
+            cbox(par, -hw + 0.04, hw - 0.04, -r1, -r0, 1.5, c["rail"], rng.choice(STONES), 0.2, gray(rng))
+            if i % 2:
+                cbox(mer, -hw + 0.02, hw - 0.02, -r1 - 0.04, -r0 + 0.04, c["rail"], c["merlon"] - 0.5, rng.choice(STONES), 0.25, gray(rng))
+                cbox(mer, -hw - 0.1, hw + 0.1, -r1 - 0.16, -r0 + 0.14, c["merlon"] - 0.5, c["merlon"], "stone light", 0.18, gray(rng, 1.0, 1.08))
+    round_deck(slab, rng, ("stone", "stone light", "stone"), [(RIN + 0.02, r0 + 0.1, 28)])
+    return [cor, par, mer, slab, round_rail(105, 262.5, 337.5, end=True)], "deck with the stairwell, overhanging ring, parapet 3 high, twelve merlons to 5.6, rail around the stairwell; corbels never collide; works as an open lookout without round-roof"
+
+
+def make_round_roof():
+    rng = random.Random(111)
+    tiles, trim, gold, ban = CP("tiles", seed=111), CP("trim", seed=112), CP("finial", seed=113), CP("pennant", seed=114)
+    rr = LY.ROUND_ROOF
+    E, ze, zp, n = rr["eave"], rr["z0"], rr["z1"], rr["n"]
+    tn, tt = math.tan(math.pi / n), 0.7
+    zt = ze + (zp - ze) * (E - tt) / E
+    nrm = V((0, -(zp - ze), E)).normalized()
+    for k in range(n):
+        fr = around(360 / n * k)
+        with tiles.at(fr), trim.at(fr):
+            h, t = E * tn, tt * tn
+            tile_slab(tiles, V((-h, -E, ze)), V((h, -E, ze)), V((t, -tt, zt)), V((-t, -tt, zt)), 6, 2, nrm, rng, lip=0.7)
+            cbeam(trim, V((-h - 0.05, -E - 0.02, ze - 0.05)), V((h + 0.05, -E - 0.02, ze - 0.05)), 0.8, 0.8, "oak dark", 0.2, nrm)
+            trim.poly([V((-h, -E + 0.1, ze - 0.12)), V((h, -E + 0.1, ze - 0.12)), V((t, -tt, zt - 0.25)), V((-t, -tt, zt - 0.25))], "plank", -nrm)
+            cbeam(trim, V((h, -E - 0.05, ze + 0.12)), V((t, -tt, zt + 0.3)), 0.75, 0.75, "roof blue dark", 0.2, Z)
+            q = rr["post_r"]
+            cbeam(trim, V((-q * tn - 0.1, -q, LY.roof_post_top() - 0.45)), V((q * tn + 0.1, -q, LY.roof_post_top() - 0.45)), 0.9, 0.9, "oak", 0.18)
+    for a in LY.roof_posts():
+        with trim.at(around(a)):
+            cpost(trim, 0.0, -rr["post_r"], LY.ROUND_CROWN["merlon"] - LY.SEG, LY.roof_post_top(), rr["post_w"], rr["post_w"], "oak dark", 0.2)
+    finial(gold, ban, zt, tt)
+    return [tiles, trim, gold, ban], "twelve roof faces with three tilted slabs each and six posts standing on merlons; eave 9 above the deck; trim, finial and pennant never collide"
 
 
 # ================================================================ registry
@@ -462,15 +778,19 @@ KIT = {
     "tower-base": (make_base, "Crown castle tower base, one cell, 16 high: enterable 13 x 13 room, arched 9 x 12.2 doorway for the watchtower door, ladder to the walkway storey", ("tower", "enterable")),
     "tower-mid": (make_mid, "Crown castle tower middle, 16 high: floor with hatch, ladder, two large lion banners, side doorways for the walkway that are walled up with lit windows in upper storeys", ("tower", "window")),
     "tower-crown": (make_crown, "Crown castle tower crown, 16 high: overhanging crenellated lookout on corbels with a timber lantern storey, plaster frieze and lit windows", ("tower", "battlement")),
+    "round-base": (make_round_base, "Crown castle round tower base, 16 high, outer radius 11 on one cell: enterable round room (clear radius 8) with a stone stair along the wall, three possible openings (wall, ground door with an open oak leaf or walled up), clear slit windows", ("tower", "enterable", "round", "stairs", "window")),
+    "round-mid": (make_round_mid, "Crown castle round tower middle, 16 high: deck with stairwell and rail, stone stair along the wall, up to three walkway doorways, clear slit windows, lion banner", ("tower", "enterable", "round", "stairs", "window")),
+    "round-crown": (make_round_crown, "Crown castle round tower crown: overhanging lookout on corbels with a parapet and twelve merlons, open to the sky or under the cone roof", ("tower", "battlement", "round")),
+    "round-roof": (make_round_roof, "Crown castle round tower roof: blue twelve-sided cone roof on six oak posts, gold finial and blue pennant", ("tower", "roof", "round")),
     "tower-roof": (make_roof, "Crown castle tower roof: steep blue pyramid roof with chunky tiles, gold finial, blue pennant and two hanging lion banners", ("tower", "roof")),
 }
 
 
 def pivot_text(name):
-    if name in LY.TOWER and name != "tower-base":
-        return "centre of the 16 x 16 cell, z = 0 is the top of the own floor slab (tower-roof: the top of the crown); stack at multiples of 16 studs with the yaw of the base"
+    if name in LY.TOWERS and not name.endswith("base"):
+        return "centre of the 16 x 16 cell, z = 0 is the top of the own floor slab (" + ("round-roof: 16 above the deck of the crown" if name in LY.ROUND else "tower-roof: the top of the crown") + "); stack at multiples of 16 studs with the yaw of the base"
     return {"gate": "centre of the two occupied cells (between them), ground z = 0", "stair": "centre of the two occupied cells (wall cell in front, stair cell behind), ground z = 0"}.get(
-        name, "centre of the 16 x 16 cell, ground z = 0") + "; outside of the castle at -Y (glTF +Z)" + ("; the door is on this side" if name == "tower-base" else "")
+        name, "centre of the 16 x 16 cell, ground z = 0") + "; outside of the castle at -Y (glTF +Z)" + ("; the door is on this side" if name == "tower-base" else "; openings at +X, +Y and -X, stair at -Y" if name == "round-base" else "")
 
 
 def build(name, replace):
@@ -512,6 +832,11 @@ def build(name, replace):
     if name == "tower-base":
         d = LY.DOOR
         spec["doorway"] = {"widthStuds": d["w"], "clearHeightStuds": round(LY.DOOR_ZTOP - LY.FLOOR, 2), "doorAsset": LY.DOOR_ASSET, "mountAt": [d["hinge_x"], d["mount_y"], LY.FLOOR], "swing": "OUTWARD (hingeSign -1)"}
+    if name in LY.ROUND:
+        spec["round"] = {"clearRadiusStuds": LY.RI, "outerRadiusStuds": LY.RO, "note": "wider than the cell: the shell swallows the ends of the walls at the sides flagged wall"}
+        if name in LY.GLASS_PARTS:
+            spec["glassParts"] = LY.GLASS_PARTS[name]
+            spec["openingAnglesDeg"] = list(LY.ROUND_OPEN)
     sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return rep["dimensions_studs"], [(p.name, p.tris()) for p in parts]
 

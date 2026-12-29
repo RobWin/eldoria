@@ -108,7 +108,7 @@ local function shoot(s: any, target: any, options: any): any
 		table.insert(rays, { from = from, segment = segment })
 		return if options.raycast then options.raycast(from, segment) else nil
 	end
-	rec.module.start({ bow = true })
+	rec.start({ bow = true })
 	local archer = s.newArcher()
 	archer.hold("TestBow")
 	rec.handlers.BowDraw[1](archer.player)

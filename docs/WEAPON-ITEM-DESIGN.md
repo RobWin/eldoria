@@ -74,7 +74,7 @@ Nothing here is implemented or tested unless a `[V]` line says so, and even then
 - [V src/shared/Eldoria/SurvivorCoreAdapter.luau:115-129] `weaponFields(def)` gives **every** Tool `weaponDamage = def.Damage`, `weaponRange = 9`, `weaponCooldown = 0.6`; `toItemDefs` (426-458) attaches them (`weaponFields` call at 448).
 - [V src/shared/SurvivorCore/systems/Combat.luau:76-92] `equippedWeapon` reads the held Tool's `_ItemId` attribute (`tostring(tool:GetAttribute("_ItemId") or tool.Name)`) and looks up the **definition** in `Registries.Items`; there is no per-instance path.
 - [V src/shared/SurvivorCore/systems/Combat.luau:201-227] `onMeleeSwing`: cooldown = `def.weaponCooldown` (fallbacks config, 0.6), compared with `lastSwing[player]` (`:43`, set at `:216`); range = `def.weaponRange` (fallback 8, `:218`); damage = `def.weaponDamage` (fallback 10, `:219`). So the vendor already reads per-definition range, cooldown and damage; the field name is `weaponCooldown`.
-- [V src/shared/SurvivorCore/systems/Combat.luau:161-199] `findMeleeTarget` picks the nearest living mob (and players only if `FriendlyFire`, `:191`) within `range`, with optional line of sight. There is no minimum range.
+- [V src/shared/SurvivorCore/systems/Combat.luau:161-199] `findMeleeTarget` picks the nearest living mob (and players only if `FriendlyFire`, `:191`) within `range`, with optional line of sight. There is no minimum range. Since 2026-12-29 the target must also be in the 120 degree front arc (docs/DIRECTIONAL-MELEE.md, step 5).
 - [V src/shared/SurvivorCore/shared/CombatConfig.luau:22] `FriendlyFire = false` by default.
 - [V src/shared/SurvivorCore/systems/Combat.luau:134-149] `applyDamage`: mobs via `Mobs.damage`; a player victim gets `IncomingDamage.apply(victim, damage, source)` (`:148`).
 - [V src/server/EldoriaServer.server.luau:349-353] `makeToolInstance` sets attributes `ItemId`, `_ItemId`, `Damage`, `HarvestBonus`. [V grep src] No code reads the `Damage` attribute.
@@ -313,7 +313,7 @@ Why:
 | 7 | Client timing: replace the fixed 0.6 + 0.05 gate with the per-weapon cooldown delivered in the server-owned weapon snapshot (ADR-0011 owner-scoped snapshots, prediction presentation only [V docs/adr/0011-...md:15]); update `MeleeCombo`, tests and MELEE-ANIMATION.md:332-334. | [V docs/MELEE-ANIMATION.md:332-334] | Client spacing coupled to cooldown. |
 | 8 | Animation `hitDelay` per weapon stays <= 0.15 s (validated by `MeleePoseData.validate`). | [V docs/MELEE-ANIMATION.md:326-327] | Rule already enforced. |
 | 9 | Vendor fallbacks 0.6/8/10 differ from adapter range 9 ([V Combat.luau:211,218,219]); remove or document so a missing field cannot silently give range 8. | Combat.luau | Conflict 11. |
-| 10 | Thrust-only narrow arc for the spear: add a facing check (angle between wielder look vector and target direction within the arc) to targeting; none exists today. Drop the arc if not built. | [V Combat.luau:161-199] | Spear PvE compensation (7.3). |
+| 10 | Thrust-only narrow arc for the spear: add a facing check (angle between wielder look vector and target direction within the arc) to targeting. Since 2026-12-29 every melee weapon has the common 120 degree front arc; the narrower arc for the spear is not built. Drop it if not built. | [V Combat.luau:161-199] | Spear PvE compensation (7.3). |
 
 ### 7.5 Server tolerance for latency
 

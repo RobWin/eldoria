@@ -270,7 +270,7 @@ local function newArena(s: any): (any, any, (any?) -> ())
 		[BOW] = { id = BOW, weaponKind = "bow" },
 	}
 	local rec = s.newCombat(defs)
-	rec.module.start()
+	rec.start()
 	local archer = s.newArcher()
 	archer.hold(SWORD)
 	return rec, archer, function(extra: any?)

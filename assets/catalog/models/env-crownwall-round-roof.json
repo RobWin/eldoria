@@ -1,0 +1,25 @@
+{
+  "id": "env-crownwall-round-roof",
+  "summary": "Crown castle round tower roof: blue twelve-sided cone roof on six oak posts, gold finial and blue pennant.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "castle",
+    "crown",
+    "kit",
+    "modular",
+    "roof",
+    "round",
+    "tower"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "87459132726264",
+      "state": "current"
+    }
+  ],
+  "notes": "Pivot: centre of the 16 x 16 cell, z = 0 is the top of the own floor slab (round-roof: 16 above the deck of the crown); stack at multiples of 16 studs with the yaw of the base. Grid, collision data and composition rules: docs/CROWN-KIT.md (Castle walls), tools/studio/crown_wall_data.luau. Uploaded 2026-12-29 (moderation Approved); tried in a scratch Studio scene, walked with the generated collision boxes, not placed in a real map. Reviewed by Claude worker 2026-12-29 on renders (front, side, rear, three-quarter, composed castle); see docs/CROWN-KIT.md (Round towers)."
+}

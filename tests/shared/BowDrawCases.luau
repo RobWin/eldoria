@@ -34,7 +34,7 @@ end
 -- A started Combat plus an archer holding the bow, with shorthands for the remotes.
 local function setup(s: any, options: any?): any
 	local rec = s.newCombat({ [BOW] = bowDef(BOW), [OTHER_BOW] = bowDef(OTHER_BOW), [AMMO] = { id = AMMO } })
-	rec.module.start(options or { bow = true })
+	rec.start(options or { bow = true })
 	local archer = s.newArcher()
 	local t = { rec = rec, archer = archer, player = archer.player, tool = archer.hold(BOW) }
 	function t.draw()
@@ -151,9 +151,9 @@ local cases: { Case } = {
 		run = function(s)
 			local names = { "BowDraw", "BowRelease", "BowState", "BowShot" }
 			local live = s.newCombat({})
-			live.module.start({ bow = s.config.isEnabled(false) })
+			live.start({ bow = s.config.isEnabled(false) })
 			local studio = s.newCombat({})
-			studio.module.start({ bow = s.config.isEnabled(true) })
+			studio.start({ bow = s.config.isEnabled(true) })
 			for _, name in ipairs(names) do
 				expect(table.find(live.created, name) == nil, "live server: no " .. name)
 				expect(table.find(studio.created, name) ~= nil, "Studio: " .. name .. " exists")
@@ -382,7 +382,7 @@ local cases: { Case } = {
 			t.rec.notOwned[BOW] = true -- the default ledger is not consulted
 			expectShot(t, "owns")
 			local other = s.newCombat({})
-			expect(not pcall(other.module.start, { bow = true, owns = "yes" }), "owns must be a function")
+			expect(not pcall(other.start, { bow = true, owns = "yes" }), "owns must be a function")
 		end,
 	},
 	{
@@ -532,7 +532,7 @@ local cases: { Case } = {
 					Heavy = { id = "Heavy", ammoDamage = 2 },
 					Stone = { id = "Stone" },
 				})
-				rec.module.start({ bow = true })
+				rec.start({ bow = true })
 				rec.module.setAmmoResolver(resolver)
 				local archer = s.newArcher()
 				archer.hold(BOW)
