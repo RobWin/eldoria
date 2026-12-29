@@ -60,9 +60,9 @@ Kit-Eckdaten zum Pruefen: ENV-601 Block 16^3; 602 Klippe 32x16x32; 605 Hoehlenei
 | `env-dwarfkit-rock-flank-a` | 98x66x130 | ersetzt durch Montage (ENV-Liste im Hinweis) | Montage ENV-622 (Schneegipfel) + ENV-684/687 (grau) stapeln; ENV-664..667 sind Basalt, nicht fuer Zwerge (siehe Farbvariante unten). Nicht 1:1. | origin/main |
 | `env-dwarfkit-rock-flank-b` | 82x61x109 | ersetzt durch Montage (ENV-Liste im Hinweis) | Wie flank-a. | origin/main |
 | `env-toypeak-crag-flank-a / -b, env-toypeak-flank-a / -b` | wie dwarfkit / 48x48x48 | ersetzt durch Montage (ENV-Liste im Hinweis) | Gleiche Antwort; 48-Flanken: ENV-687 (56x56x39). | claude/hopeful-jennings-cb1670 (b98b68fd) |
-| `env-dwarfkit-rock-shoulder` | 73x49x76 | ersetzt durch ENV-687 | ENV-687 Passflanke (56x56x39) plus ENV-623; Stufen der Fassadenebenen nachmessen. | origin/main |
+| `env-dwarfkit-rock-shoulder` | 73x49x76 | ersetzt durch Montage (ENV-Liste im Hinweis) | ENV-687 Passflanke (56x56x39) plus ENV-623; Stufen der Fassadenebenen nachmessen. | origin/main |
 | `env-toypeak-crag-shoulder` | 73x49x76 | ersetzt durch Montage (ENV-Liste im Hinweis) | Wie oben. | claude/hopeful-jennings-cb1670 (b98b68fd) |
-| `env-dwarfkit-rock-talus` | 47x26x17 | ersetzt durch ENV-613 | ENV-613 Felsbrockengruppe (24x20x10) zweimal, mit ENV-601; Schneekappen siehe Farbvariante. | origin/main |
+| `env-dwarfkit-rock-talus` | 47x26x17 | ersetzt durch Montage (ENV-Liste im Hinweis) | ENV-613 Felsbrockengruppe (24x20x10) zweimal, mit ENV-601; Schneekappen siehe Farbvariante. | origin/main |
 | `env-toypeak-crag-talus` | 47x26x17 | ersetzt durch Montage (ENV-Liste im Hinweis) | Wie oben. | claude/hopeful-jennings-cb1670 (b98b68fd) |
 | `env-dwarfkit-rock-postern` | 48x27x62 | fehlt: neu zu bauen | Klippe um 10x12 Seitentuer, Durchgang frei, Mauerrahmen. Kit-Oeffnungen sind 13-15 Studs (605, 676, 681), Tuer 10x12 passt nicht. Neu: ENV-780. | origin/main |
 | `env-toypeak-crag-postern` | 48x27x62 | fehlt: neu zu bauen | Wie oben, ENV-780. | claude/hopeful-jennings-cb1670 (b98b68fd) |
@@ -103,8 +103,28 @@ Kit-Eckdaten zum Pruefen: ENV-601 Block 16^3; 602 Klippe 32x16x32; 605 Hoehlenei
 
 | alte ID | Studs (x y z) | Urteil | Hinweis | Quelle |
 | --- | --- | --- | --- | --- |
-| `env-toy-rock-standing-a` | 8x6x9 | fehlt: neu zu bauen | Standstein fehlt im Kit (ENV-667 ist Basaltpfeiler 16x16x48). Neu: ENV-775 (grau + Basalt). | origin/main |
+| `env-toy-rock-boulder-a` | 11,7x7,5x4,5 | fehlt: neu zu bauen | Rundfels mit Moosoberseite und zwei Begleitsteinen; unter Kit-Raster (ENV-613 ist 24x20x10). ENV-772. | origin/main |
+| `env-toy-rock-chunk-a` | 5,1x4x3 | fehlt: neu zu bauen | Flacher Felsklotz, ENV-772. | origin/main |
+| `env-toy-rock-group-a` | 4,3x2,9x1,3 | fehlt: neu zu bauen | Drei Kleinfelsen und zwei Kiesel, ENV-772. | origin/main |
+| `env-toy-rock-outcrop-a` | 10,8x6,8x3,2 | fehlt: neu zu bauen | Geschichteter Felsaufschluss aus zwei Platten, ENV-772. | origin/main |
+| `env-toy-rock-standing-a` | 7,7x5,8x9 | fehlt: neu zu bauen | Standstein fehlt im Kit (ENV-667 ist Basaltpfeiler 16x16x48). Neu: ENV-775 (grau + Basalt). | origin/main |
+| `env-toy-rock-stepping-a` | 13,2x3,8x0,7 | fehlt: neu zu bauen | Vier flache Trittsteine; ENV-772 (flache Variante). | origin/main |
+| `env-toy-pebbles-a` | 3,3x2,9x0,3 | fehlt: neu zu bauen | Sechs Kiesel, ENV-772. | origin/main |
 | `env-surprise-hum-standing-stones` | 38x38x12 | bleibt | Ring aus sieben Menhiren, Struktur (Mensch). | origin/main |
+
+## F. Kristalle, Krusten und Steinpilze
+
+Die env-veg-Sidecars haben leere `realms`; das Volk ergibt sich aus Name und Spec (Eis = Zwerge, Glut/Ember = Orks). Mass aus `assets/specs/<id>.json`.
+
+| alte ID | Studs (x y z) | Urteil | Hinweis | Quelle |
+| --- | --- | --- | --- | --- |
+| `env-veg-ice-crystal-a` | 7x6,4x4,1 | fehlt: neu zu bauen | Zwerge: Eiskristall-Haufen; ENV-612 (16x16x24) ist zu gross. ENV-777 (blau/Eis). | origin/main |
+| `env-veg-ice-crystal-b` | 6,8x6,3x4,3 | fehlt: neu zu bauen | Wie oben, ENV-777. | origin/main |
+| `env-veg-ember-crystal` | 6,6x6,5x4,7 | fehlt: neu zu bauen | Orks: Glutkristalle auf dunklem Felshuegel; ENV-777 (orange/Gold/Bernstein). | origin/main |
+| `env-veg-ember-crust` | 10,9x10,3x0,6 | fehlt: neu zu bauen | Orks: flache Glutkruste mit leuchtenden Rissen; ENV-772 (Krustenvariante). | origin/main |
+| `env-toy-orc-ember-crust-a` | 13,9x13,1x0,6 | fehlt: neu zu bauen | Orks: Zwilling von ember-crust, sechs Krustenplatten; ENV-772. | origin/main |
+| `env-veg-stone-cap` | 5x4,5x1,8 | bleibt | Zwerge: Steinhut-Pilze, Vegetation, kein Fels. | origin/main |
+| `env-veg-giant-mushroom-stone` | 19,8x12,6x11,2 | bleibt | Zwerge: Riesenpilze, Vegetation, kein Fels. | origin/main |
 
 ## Neu zu bauende Formen (Vorschlag ENV-770 aufwaerts)
 
@@ -112,12 +132,12 @@ Kit-Eckdaten zum Pruefen: ENV-601 Block 16^3; 602 Klippe 32x16x32; 605 Hoehlenei
 | --- | --- | --- | --- | --- |
 | ENV-770 | Basaltsaeulen-Buendel | ca. 28x30x22 | Basalt | ashlands/toyorc basalt-columns |
 | ENV-771 | Felsspitzen-Faecher (auch Obsidian-Klingen) | ca. 10x8x11 und 17x19x18 | Basalt, Obsidian | rock-spikes, obsidian-shards |
-| ENV-772 | Kleinfels-Set (Brocken, Krustenhuegel, Schwefel-Vent, Schnee-Kleinfels) | 6..23 x 4..17 x 3..5 | grau, Basalt, Schnee | rock-small, lava-crust-rock, sulfur-vent, rock-snow-small |
+| ENV-772 | Kleinfels-Set (Brocken, Aufschluss, Trittsteine, Kiesel, Krustenhuegel, Schwefel-Vent, Schnee-Kleinfels) | 3..23 x 3..17 x 0,3..5 | grau, Basalt, Schnee | rock-small, lava-crust-rock, sulfur-vent, rock-snow-small, toy-rock-boulder/chunk/group/outcrop/stepping, toy-pebbles, veg-ember-crust, toy-orc-ember-crust-a |
 | ENV-773 | Felsnadel hoch: Sockel (Sitz 32) + Schaft (Sitz 48) | 40x42x36 und 17x16x48 | Basalt (Obsidian-Spitze) | obsidian-spire, spire-base/-shaft |
 | ENV-774 | Lava-T-Stueck, Ports vorn/hinten/rechts | 32x32x10 | Basalt + Lava | lava-tee |
-| ENV-775 | Standstein/Menhir | ca. 8x6x9 | grau, Basalt | toy-rock-standing |
+| ENV-775 | Standstein/Menhir | ca. 8x6x9 | grau, Basalt | toy-rock-standing-a |
 | ENV-776 | Hoehlenwand-Platte (nur falls Ironpeak sie braucht) | 22x5x57 | grau | dwarfhouse-rockwall-* |
-| ENV-777 | Kleinkristalle (3 Formen) | ca. 6x6x5 | rot, blau/Bernstein | crystal-red-a/b/c |
+| ENV-777 | Kleinkristalle (3 Formen, plus Eis und Glut) | ca. 6x6x5 | rot, blau/Eis, orange/Bernstein | crystal-red-a/b/c, veg-ice-crystal-a/b, veg-ember-crystal |
 | ENV-778 | 16 hohe Klippe: Wand, Ende L/R, Ecke innen/aussen | 32x16x16 und 16x16x16 | grau mit Gras/Schnee | toydwarf cliff-wall/-end/-corner/rockwall |
 | ENV-779 | Felsueberhang (Reihung fuer Fassaden) | 48x32x32 | grau | dwarfkit/toypeak brow |
 | ENV-780 | Klippe mit Seitentuer-Durchgang 10x12 | 48x26x62 | grau | dwarfkit/toypeak postern |
@@ -131,7 +151,7 @@ Kit-Eckdaten zum Pruefen: ENV-601 Block 16^3; 602 Klippe 32x16x32; 605 Hoehlenei
 
 ## Zusammenfassung
 
-Zeilen je Urteil (Gruppenzeilen zaehlen einmal; Zeilen der Gruppe "Mensch/Elf" siehe unten): ersetzt durch ENV-nnn 21, fehlt: neu zu bauen 22, Farbvariante vom Kit noetig 5, bleibt 14, zurueckgestellt 3.
+Zeilen je Urteil (Gruppenzeilen zaehlen einmal, 78 Zeilen in den Tabellen A bis F): ersetzt durch ENV-nnn 9, ersetzt durch Montage 12, fehlt: neu zu bauen 33, Farbvariante vom Kit noetig 5, bleibt 16, zurueckgestellt 3. Neu zu bauende Formen: ENV-770..780 (11 Formen).
 
 Ersetzt: 1:1 in der Grundflaeche passt nur ENV-676 (Minenportal) zum toydwarf-Minentor; bei Hoehlen, Gipfeln und Kulissen weichen die Masse ab (Montage, nicht 1:1); die Spalte Hinweis nennt jeweils die Abweichung.
 
@@ -139,10 +159,12 @@ Bestaetigt/verworfen aus dem Vorab-Lauf: 613 fuer Aschefelsen nur als Basalt-Var
 
 ## Ausserhalb des Auftrags (Mensch/Elf)
 
-Nur Namen, nicht bewertet: env-greenvale-rock-a .. -g, env-toy-rock-boulder-a, -chunk-a, -group-a, -outcrop-a, -stepping-a (Mensch, kleine Props), env-veg-stone-cap, env-veg-giant-mushroom-stone, env-veg-moonstone-crystal, die Elfen-Kits (env-elfkit-*, env-elfland-*, env-surprise-elf-*, z. B. glow-cave-mouth, crystal-vault-door, ruined-moon-arch), env-townkit-*, env-crown* (Haus/Mauer/Zaun/Turm), env-surprise-hum-*.
+Nur Namen, nicht bewertet: env-greenvale-rock-a .. -g (Mensch, kleine Props), env-veg-moonstone-crystal, die Elfen-Kits (env-elfkit-*, env-elfland-*, env-surprise-elf-*, z. B. glow-cave-mouth, crystal-vault-door, ruined-moon-arch), env-townkit-*, env-crown* (Haus/Mauer/Zaun/Turm), env-surprise-hum-*.
 
 ## Unsicherheiten
 
+- Annahme: alle env-toy-rock-* und env-toy-pebbles-* sind neutrale Bodenfelsen ohne Volkszuordnung und liegen deshalb im Auftrag (Tabelle E); die Sidecar-`realms` sind dort leer oder fehlen. Auch bei env-veg-* ist `realms` leer, das Volk stammt aus Name und Spec.
+- Die kleinen toy-rock-Formen (boulder, outcrop) koennten alternativ ENV-613/601 nutzen; als ENV-772 gefuehrt, weil sie unter dem Kit-Raster liegen.
 - Kit-Masse stammen aus der Spec (Bounding Box, Studs); Oeffnungen und Ports wurden nicht in Studio gegen die alten Anschluesse gelegt.
 - Zeilen mit "Montage" (Kulissen, Flanken, Schulter, Talus) sind Naeherungen; sie brauchen einen Testaufbau.
 - toydwarf-Dimensionen stammen von den Specs auf dem Zweig dwarf-landscape-kit; toypeak von hopeful-jennings; die Zweige wurden nicht gemerged.
