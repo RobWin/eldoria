@@ -17,7 +17,14 @@
     "toy",
     "wood"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "74625659746409",
+      "state": "current",
+      "name": "visual"
+    }
+  ],
   "placement": {
     "ground": "flat floor in a dwarf dwelling or hall, at a table",
     "maxSlopeDeg": 3,
@@ -26,5 +33,5 @@
       "env-dwarf-prop-table"
     ]
   },
-  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-dwarf-prop-chair.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Decoration only (no container, no loot, stand-in collision only). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-dwarf-prop-chair.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Decoration only (no container, no loot, stand-in collision only). Uploaded 2026-12-29 (moderation Approved). Tested the same day in an unpublished local Studio test place: front faces -Z, size matches. Not placed in any live place; no walk test. No approval of the design is recorded. Nothing is removed or replaced."
 }
