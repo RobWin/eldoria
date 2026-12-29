@@ -30,7 +30,8 @@
 	answers "duplicate". `Items` and `Tx` are swapped together. In this mode every apply, confirm re-save
 	and bind rejects an absent `Tx`, any `Value`, a malformed record and pending reservations; applies and
 	confirm also reject stored data with only one of `Tx` and `Items`, and a stored record revision above
-	the live one is "live-behind-store". The adapter gets copies, must not yield and must be pure.
+	the live one is "live-behind-store". readForReconcile fails closed on the same stored defects when the
+	stored section is valid. The adapter gets copies, must not yield and must be pure.
 	Without `items`, a `batch` is rejected and nothing else differs.
 
 	journal.bind() -> { ok = true, created } | { ok = false, reason }
@@ -650,14 +651,25 @@ function TransactionJournal.new(deps: any): any
 	end
 
 	-- `fresh` is true only for a successful uncached read of the held session. A stored profile
-	-- without a section is passed on as section = nil (the reconciler treats it as undecided).
+	-- without a section is passed on as section = nil (the reconciler treats it as undecided). Items
+	-- mode: a valid section next to incoherent items data is a "non-retryable" failure without a
+	-- section. An invalid section is passed on unchanged for the reconciler to refuse; the clock
+	-- check is left to the reconciler too.
 	function journal.readForReconcile(): any
 		local status, detail = "fenced", nil :: any
 		if bound and not fenced then
 			status, detail = readStore()
 		end
 		if status == "held" and not fenced then
-			return { fresh = true, ok = true, section = detail[SECTION] }
+			local section = detail[SECTION]
+			-- storedItemsProblem indexes the section, so only a structurally valid one reaches it.
+			if
+				items == nil
+				or not core.checkSection(section, nil, config).ok
+				or not storedItemsProblem(detail)
+			then
+				return { fresh = true, ok = true, section = section }
+			end
 		end
 		local class = if status == "failed" then detail else "non-retryable"
 		return { fresh = false, ok = false, failure = { class = class } }

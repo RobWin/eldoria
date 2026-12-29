@@ -161,7 +161,8 @@ eachChild("Enemies", function(enemy)
 		task.delay(TAUNT_DELAY, function()
 			local now = os.clock()
 			if SoundDirector.mayTaunt(ownKill, now, lastThreat, #livingEnemies(THREAT_STUDS), lastTaunt) then
-				local cue = SoundDirector.tauntCue(player.LocaleId, random:NextNumber(), function(id)
+				local raceId = player.Character and player.Character:GetAttribute("RaceId")
+				local cue = SoundDirector.tauntCue(raceId, player.LocaleId, function(id)
 					return #cues[id].ids > 0
 				end)
 				if sounds:play(cue) then

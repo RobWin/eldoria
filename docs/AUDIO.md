@@ -79,7 +79,7 @@ What other games do, and what is used here:
 | `heroRoll` | the server accepted a dodge | always |
 | `heroBump` | runs into something, or lands from about 9 studs or more | 80 % |
 | `heroHurt` | the server reports a landed hit with damage (`IncomingHit`); silent for a block, a dodge, starvation and a lower maximum health | always |
-| `heroTaunt`, `heroTauntEnglish`, `heroTauntGerman` | own kill, 0.7 s later: a spoken line in the player's language, one time in four a laugh | 35 %, at most every 25 s |
+| `heroTaunt`, `heroTaunt<Race><Language>` | own kill, 0.7 s later: a spoken line in the voice of the race and the player's language; a laugh while there are no recordings | 35 %, at most every 25 s |
 
 Only the player hears the own character. All voices are male, whatever the avatar.
 
@@ -103,30 +103,43 @@ A killing hit has no grunt when the enemy has a death voice; wolf and rat have n
 
 ### Spoken taunts
 
-The two spoken cues have no ids yet, so the character laughs. `Player.LocaleId` starting with `de` picks German, everything
-else English, the same rule as the localization slice (#202). Eight lines per language, faster and darker on the owner's request
-(2026-12-23):
+Eight cues, `heroTaunt` + `Human`, `Elf`, `Dwarf` or `Orc` + `German` or `English`. They have no ids yet, so the character
+laughs. The race is the character attribute `RaceId` (none or unknown: Human). `Player.LocaleId` starting with `de` picks
+German, everything else English, the same rule as the localization slice (#202). The laugh is not mixed in once a race has
+recordings: it is another person's voice.
 
 | | English | German |
 |---|---|---|
-| 1 | Is that all you had? | War das schon alles? |
-| 2 | Next! | Der Nächste! |
-| 3 | Stay down. It suits you. | Bleib liegen. Das steht dir. |
-| 4 | My grandmother hits harder. | Meine Großmutter schlägt härter zu. |
-| 5 | Well. That was quick. | Na, das ging ja schnell. |
-| 6 | You should have run. | Du hättest rennen sollen. |
-| 7 | Another one for the crows. | Noch einer für die Krähen. |
-| 8 | Pathetic. | Erbärmlich. |
+| Human 1 | Is that all you had? | War das schon alles? |
+| Human 2 | Stay down. It suits you. | Bleib liegen. Das steht dir. |
+| Human 3 | My grandmother hits harder. | Meine Großmutter schlägt härter zu. |
+| Human 4 | Another one for the crows. | Noch einer für die Krähen. |
+| Elf 1 | So slow. How disappointing. | So langsam. Wie enttäuschend. |
+| Elf 2 | I have seen leaves fall harder. | Ich habe Blätter härter fallen sehen. |
+| Elf 3 | Centuries of practice. And you? One afternoon? | Jahrhunderte Übung. Und du? Ein Nachmittag? |
+| Elf 4 | Sleep. The forest will forget you. | Schlaf. Der Wald vergisst dich. |
+| Dwarf 1 | Ha! My anvil hits back harder than that! | Ha! Da schlägt ja mein Amboss härter zurück! |
+| Dwarf 2 | Down like a rotten tree! | Umgefallen wie ein fauler Baum! |
+| Dwarf 3 | Good. Now I am thirsty. | Gut. Jetzt hab ich Durst. |
+| Dwarf 4 | Thick skull. Nothing in it. | Dicker Schädel. Nichts drin. |
+| Orc 1 | Weak! All of you, weak! | Schwach! Alle schwach! |
+| Orc 2 | Too thin to eat. | Zu dünn zum Fressen. |
+| Orc 3 | More! I want more! | Mehr! Ich will mehr! |
+| Orc 4 | You squeal like a pig. | Du quiekst wie ein Schwein. |
 
-- Both languages: Supertonic 3 (sherpa-onnx release `sherpa-onnx-supertonic-3-tts-int8-2026-05-11`), speaker id 9, speed 1.05
-  to 1.3. The owner chose this voice on 2026-12-26. It is deep by itself: no pitch effect, only the loudness is matched.
-  Earlier versions (Piper in German, Kokoro in English) were pitched down; the owner rejected the German one as distorted
-  and too slow.
-- Licence of Supertonic 3: [OpenRAIL-M](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE). It claims no rights in
-  the output, but asks for a notice that the content is machine generated: add it to the game description before a release.
+- The owner asked for one voice per race with the same timbre in every line and accepted these for a first version
+  (2026-12-29). Known: some German lines sound like a non-native speaker, to be improved later.
+- Direction: human husky with dry mockery, elf light, breathy and cool, dwarf deep, gravelly and hearty, orc guttural and
+  chopped. No pitch effects and no imitated dialects.
+- Made in two steps. [Qwen3-TTS VoiceDesign 1.7B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) (Apache-2.0)
+  acts each line from a text description, and speaks one base recording per race. Then the voice conversion of
+  [Chatterbox](https://github.com/resemble-ai/chatterbox) (MIT) gives every line the timbre of that base recording. It adds
+  an inaudible watermark that marks the audio as generated; keep it.
+- No real person's voice was cloned. Earlier versions (Piper, Kokoro, Supertonic 3) were rejected as distorted or flat.
 
-Next: the owner uploads the files ([limits](https://create.roblox.com/docs/audio/assets): 100 free imports per 30 days, 2,000
-with a verified ID), then the ids go into the two cues and the catalog as licence `Own` with model, version and text.
+Next: the owner uploads the 32 files ([limits](https://create.roblox.com/docs/audio/assets): 100 free imports per 30 days,
+2,000 with a verified ID). The file name is the cue and the number of the line. Then the ids go into the cues and the catalog
+as licence `Own` with model, version and text.
 
 ## Adding a sound
 

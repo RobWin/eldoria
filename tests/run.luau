@@ -2847,6 +2847,17 @@ for _, case in ipairs(require("./shared/HitReactionCases")) do
 		},
 	})
 end
+-- Hit impulse: the visible flinch of an enemy, pure, with the Body motion that takes it.
+for _, case in ipairs(require("./shared/HitImpulseCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			impulse = loadPure("src/shared/Eldoria/HitImpulse.luau", "HitImpulse"),
+			motion = creatureMotion,
+			read = fs.readFile,
+		},
+	})
+end
 -- Knockback: the pure rules, and the real pieces of the server script and of vendor Mobs between a hit and the brain.
 local knockbackSubject = {
 	load = function(): any
@@ -3338,6 +3349,7 @@ end
 local transactionJournalItemsSubject = {
 	journal = transactionJournal,
 	core = transactionCore,
+	reconciler = transactionReconciler,
 	IL = ledgerStoreSubject.IL,
 	GridInventory = ledgerStoreSubject.GridInventory,
 	EquipmentCore = ledgerStoreSubject.EquipmentCore,
