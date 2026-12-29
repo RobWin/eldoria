@@ -943,6 +943,7 @@ for _, case in ipairs(require("./shared/PortMovementCases")) do
 		case = case,
 		subject = {
 			fakes = robloxFakes,
+			CFrame = roblox.CFrame,
 			Vector3 = roblox.Vector3,
 			Color3 = roblox.Color3,
 			weaponDefs = weaponDefs,
@@ -1737,6 +1738,14 @@ local function newSignal(): any
 		end,
 	}
 end
+-- A fake HumanoidRootPart. The CFrame gives only the turn (default: looks along -Z); tests move `Position` alone.
+local function newRoot(position: any, size: any?, turn: any?): any
+	return {
+		Position = position,
+		Size = size or roblox.Vector3.new(2, 2, 1),
+		CFrame = turn or roblox.CFrame.new(),
+	}
+end
 -- A living fake player for the bow tests. hold / respawn / die change the state and fire the engine
 -- signals; with `silent` they change the state only (proves a check does not depend on the signals).
 local function newArcher(): any
@@ -1753,8 +1762,7 @@ local function newArcher(): any
 	end
 	local function newCharacter(): any
 		local character = attributes({ humanoid = { Health = 100, Died = newSignal() }, tool = nil })
-		local root =
-			{ Position = roblox.Vector3.new(0, 3, 0), CFrame = { LookVector = roblox.Vector3.new(0, 0, -1) } }
+		local root = newRoot(roblox.Vector3.new(0, 3, 0))
 		character.PrimaryPart = root
 		function character.FindFirstChildOfClass(_, className)
 			return if className == "Humanoid"
@@ -1872,6 +1880,8 @@ local function newCombat(defs: { [string]: any })
 		} :: { [string]: any },
 		onHook = nil :: any,
 		module = nil :: any,
+		newRoot = newRoot,
+		start = nil :: any, -- module.start with the front arc rule the Port gives it (Combat requires one)
 		advance = nil :: any,
 	}
 	local remotes: { [string]: any } = {}
@@ -2071,6 +2081,11 @@ local function newCombat(defs: { [string]: any })
 			Enum = { RaycastFilterType = { Exclude = "Exclude" } },
 		},
 	})()
+	rec.start = function(options: any?)
+		local given: any = table.clone(options or {})
+		given.inFrontCone = given.inFrontCone or directionalMeleeRules.inFrontCone
+		return rec.module.start(given)
+	end
 	return rec
 end
 lateCombat.newCombat, lateCombat.newArcher = newCombat, newArcher

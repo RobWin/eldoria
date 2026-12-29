@@ -465,7 +465,7 @@ local cases: { Case } = {
 					origin = origin or from
 					return nil
 				end
-				rec.module.start({ bow = true })
+				rec.start({ bow = true })
 				local archer = s.newArcher()
 				archer.hold("TestBow")
 				rec.handlers.BowDraw[1](archer.player)
@@ -512,7 +512,7 @@ local cases: { Case } = {
 				rec.onRaycast = function(): any
 					return if rec.raycasts == 3 then { Position = impact, Instance = part } else nil
 				end
-				rec.module.start({ bow = true })
+				rec.start({ bow = true })
 				local archer = s.newArcher()
 				archer.hold("TestBow")
 				rec.handlers.BowDraw[1](archer.player)

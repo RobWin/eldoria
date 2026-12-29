@@ -99,13 +99,13 @@ local cases: { Case } = {
 		name = "Combat bow gate: start() and start({ bow = false }) register no bow handlers",
 		run = function(s)
 			local a = s.newCombat(defs())
-			a.module.start()
+			a.start()
 			expectBowClosed(a, "start()")
 			local b = s.newCombat(defs())
-			b.module.start({ bow = false })
+			b.start({ bow = false })
 			expectBowClosed(b, "start({ bow = false })")
 			local c = s.newCombat(defs())
-			c.module.start({})
+			c.start({})
 			expectBowClosed(c, "start({})")
 		end,
 	},
@@ -113,7 +113,7 @@ local cases: { Case } = {
 		name = "Combat bow gate: start({ bow = true }) registers BowDraw and BowRelease once",
 		run = function(s)
 			local rec = s.newCombat(defs())
-			rec.module.start({ bow = true })
+			rec.start({ bow = true })
 			expect(has(rec.created, "BowState"), "BowState is created")
 			expect(handlerCount(rec, "BowState") == 0, "BowState is server to client only")
 			expect(has(rec.created, "BowShot"), "BowShot is created at the start, before any shot")
@@ -132,7 +132,7 @@ local cases: { Case } = {
 				TestSword = { id = "TestSword", weaponKind = "melee", weaponCooldown = 5 },
 				[BOW] = defs()[BOW],
 			})
-			rec.module.start({ bow = true })
+			rec.start({ bow = true })
 			local player, hold = newPlayer(s)
 			hold("TestSword")
 			for _, answer in ipairs({ false, "yes", 1 } :: { any }) do
@@ -173,7 +173,7 @@ local cases: { Case } = {
 		run = function(s)
 			for _, value in ipairs({ "true", 1, "yes" } :: { any }) do
 				local rec = s.newCombat(defs())
-				rec.module.start({ bow = value })
+				rec.start({ bow = value })
 				expectBowClosed(rec, "bow = " .. tostring(value) .. " (" .. typeof(value) .. ")")
 			end
 		end,
@@ -182,15 +182,15 @@ local cases: { Case } = {
 		name = "Combat bow gate: first start wins; a later start({ bow = true }) stays closed and is idempotent",
 		run = function(s)
 			local rec = s.newCombat(defs())
-			rec.module.start()
-			rec.module.start({ bow = true })
+			rec.start()
+			rec.start({ bow = true })
 			expectBowClosed(rec, "start() then start({ bow = true })")
 			-- CombatResult, IncomingHit, CombatSwing
 			expect(#rec.created == 3, "no extra remote created by the second start")
 
 			local twice = s.newCombat(defs())
-			twice.module.start({ bow = true })
-			twice.module.start({ bow = true })
+			twice.start({ bow = true })
+			twice.start({ bow = true })
 			expect(handlerCount(twice, "BowDraw") == 1, "double start: one BowDraw handler")
 			expect(handlerCount(twice, "BowRelease") == 1, "double start: one BowRelease handler")
 			expect(handlerCount(twice, "CombatSwing") == 1, "double start: one CombatSwing handler")
@@ -201,7 +201,7 @@ local cases: { Case } = {
 		run = function(s)
 			local V3 = s.Vector3
 			local rec = s.newCombat(defs())
-			rec.module.start({ bow = true })
+			rec.start({ bow = true })
 			local player, hold = newPlayer(s)
 			local aim = V3.new(0, 3, -30)
 
@@ -284,7 +284,7 @@ local cases: { Case } = {
 			byId[MELEE] =
 				{ id = MELEE, weaponKind = "melee", weaponDamage = 5, weaponRange = 9, weaponCooldown = 60 }
 			local rec = s.newCombat(byId)
-			rec.module.start({ bow = false })
+			rec.start({ bow = false })
 			local player, hold = newPlayer(s)
 
 			hold("Shortbow")
@@ -304,7 +304,7 @@ local cases: { Case } = {
 		name = "Combat bow gate: the ItemData Shortbow spends one Arrow per shot once the gate is open",
 		run = function(s)
 			local rec = s.newCombat(registryDefs(s))
-			rec.module.start({ bow = true })
+			rec.start({ bow = true })
 			local player, hold = newPlayer(s)
 			hold("Shortbow")
 			fire(rec, "BowDraw", player)
@@ -373,7 +373,7 @@ local cases: { Case } = {
 		name = "Combat bow gate: the ItemData HuntingCrossbow fires as a bow and spends one CrossbowBolt",
 		run = function(s)
 			local rec = s.newCombat(registryDefs(s))
-			rec.module.start({ bow = true })
+			rec.start({ bow = true })
 			local player, hold = newPlayer(s)
 			hold("HuntingCrossbow")
 			fire(rec, "BowDraw", player)

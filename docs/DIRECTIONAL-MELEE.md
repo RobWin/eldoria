@@ -42,7 +42,10 @@ Below, `overhead` and `thrust` name poses, not directions.
 4. During the wind-up (0.6 s) the character attribute `EldoriaDirSwing` holds `sequence|direction|start|windup`
    (`DirectionalMeleeRules.unpack`, server time). `EldoriaSwingSeq` is not raised.
 5. At the end everything is checked again, then the nearest target in range inside the 120 degree front cone is hit. Damage
-   and weapon wear are resolved only here, also for a miss.
+   and weapon wear are resolved only here, also for a miss. A target counts as in front when the centre of its root or the
+   nearest horizontal point of its root box is in the cone, or when the attacker stands inside that box (an approximation,
+   not a full overlap). Since 2026-12-29 the legacy swing (`CombatSwing`) of every melee weapon uses the same check, also
+   in live servers and with the prototype off (`Combat.start`, option `inFrontCone`).
 
 A dodge, the start of a healing use, pressing the block button (with or without a shield), a guard that goes up, death,
 unequipping and leaving cancel the swing. The swing time stays spent.

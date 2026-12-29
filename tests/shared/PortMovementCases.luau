@@ -2275,7 +2275,7 @@ local cases: { Case } = {
 			end
 			-- The hook of the real Port, with the real Movement and block rules behind it.
 			rec.onIncoming = h.damage.apply
-			rec.module.start({ bow = true, throw = true })
+			rec.start({ bow = true, throw = true })
 			rec.module.setThrowProvider({
 				rules = s.load("src/shared/Eldoria/SpearThrow.luau"),
 				prepare = function(): any
@@ -2328,6 +2328,85 @@ local cases: { Case } = {
 				h.tick(5)
 				expect(shoot() == "blocked", name .. " is stopped by the shield")
 			end
+		end,
+	},
+	{
+		name = "Melee front arc: the legacy swing hits only in front, with the rule the live Port gives and the switch off",
+		run = function(s: any)
+			local V, CF = s.Vector3, s.CFrame
+			local options = started(s, { studio = false }).combatOptions
+			expect(options.directional == nil, "a live server: no directional melee")
+			local AXE = "TestAxe"
+			local weapons = { [AXE] = { id = AXE, weaponKind = "melee", weaponDamage = 10, weaponRange = 9 } }
+
+			-- Without the rule Combat does not start, and a refused start does not count as one.
+			local rec = s.lateCombat.newCombat(weapons)
+			expect(not pcall(rec.module.start), "no options")
+			expect(not pcall(rec.module.start, { bow = false }), "no rule")
+			expect(not pcall(rec.module.start, { inFrontCone = true }), "not a function")
+			expect(#rec.created == 0, "nothing created")
+			rec.module.start(options)
+
+			local archer = s.lateCombat.newArcher() -- at (0, 3, 0), looks along -Z
+			archer.hold(AXE)
+			local function mob(position: any, size: any?, turn: any?): any
+				local hum = { Health = 100 }
+				return {
+					PrimaryPart = rec.newRoot(position, size, turn),
+					FindFirstChildOfClass = function(_: any, class: string): any
+						return if class == "Humanoid" then hum else nil
+					end,
+				}
+			end
+			-- The model that one swing hits, or nil; every swing must be answered.
+			local function swing(...: any): any
+				rec.mobs = { ... }
+				rec.now += 5
+				local hits, answers = #rec.damaged, #rec.fired
+				rec.handlers.CombatSwing[1](archer.player)
+				expect(#rec.fired == answers + 1, "one answer")
+				local hit = #rec.damaged > hits
+				expect(rec.fired[#rec.fired].payload.hit == hit, "the answer says hit or miss")
+				return if hit then rec.damaged[#rec.damaged].model else nil
+			end
+			local function yaw(degrees: number): any
+				return CF.Angles(0, math.rad(degrees), 0)
+			end
+			local wide, long = V.new(5, 2, 1), V.new(6, 2, 1)
+			local lying = CF.Angles(math.rad(90), 0, 0)
+			local rows: { { any } } = {
+				{ "in front", true, V.new(0, 3, -5) },
+				{ "45 degrees", true, V.new(3, 3, -3) },
+				{ "right", false, V.new(4, 3, 0) },
+				{ "left", false, V.new(-4, 3, 0) },
+				{ "behind", false, V.new(0, 3, 4) },
+				{ "in front, out of range", false, V.new(0, 3, -9.5) },
+				-- Centre 51 degrees to the side; the nearest point of the box (1.4, 0) is at 90.
+				{ "only the centre", true, V.new(2.5, 3, -2), V.new(2.2, 2, 4.6) },
+				-- Centre 72 degrees to the side; the nearest point (0.5, -0.5) is at 45.
+				{ "only the nearest point", true, V.new(3, 3, -1), wide },
+				{ "the same centre, small box", false, V.new(3, 3, -1), V.new(1, 2, 1) },
+				{ "the same box turned away", false, V.new(3, 3, -1), wide, yaw(90) },
+				{ "a deep box turned into it", true, V.new(3, 3, -1), V.new(1, 2, 5), yaw(90) },
+				-- The turn has a sign: nearest point at 45 degrees or at 135.
+				{ "turned by 45", true, V.new(3, 3, -1), V.new(1, 2, 6), yaw(45) },
+				{ "turned by -45", false, V.new(3, 3, -1), V.new(1, 2, 6), yaw(-45) },
+				{ "inside, centre behind", true, V.new(0, 3, 2), V.new(2, 2, 6) },
+				{ "inside a turned box", true, V.new(0, 3, 2), long, yaw(90) },
+				{ "the same box not turned", false, V.new(0, 3, 2), long },
+				{ "inside a lying box", true, V.new(0, 3, 2.5), V.new(1, 6, 1), lying },
+				{ "the same box upright", false, V.new(0, 3, 2.5), V.new(1, 6, 1) },
+				{ "exactly above", true, V.new(0, 7, 0) },
+			}
+			for _, row in ipairs(rows) do
+				local label, want = row[1], row[2]
+				local target = mob(row[3], row[4], row[5])
+				expect(swing(target) == (if want then target else nil), label)
+			end
+			local behind, front = mob(V.new(0, 3, 2)), mob(V.new(0, 3, -6))
+			expect(swing(behind, front) == front, "one behind never hides one in front")
+			archer.player.Character.PrimaryPart.CFrame = yaw(180)
+			expect(swing(behind, front) == behind, "turned around")
 		end,
 	},
 	{
