@@ -344,7 +344,7 @@ def export(updir):
         # Roblox ids and the upload status are recorded by hand (assets/catalog/roblox-ridge-asset-ids.md): keep them, never reset to "not uploaded".
         old = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
         ids = old.get("ids", [])
-        tail = (" Uploaded 2026-12-29 as v3 (current, Approved, rock colour matched to ENV-706..709) and v2 (superseded; v1 was never uploaded). Visual placed only in a local test scene, colour seen there; collision not placed; not walk-tested. Set MeshPart.Color to white."
+        tail = (" Uploaded 2026-12-29 as v3 (current, Approved, rock colour matched to ENV-706..709) and v2 (superseded; v1 was never uploaded). Placed in a local test scene, not a published place; 2026-12-29 local, uncommitted scene screenshots tor-szene-v11 / tor-szene-v11-weit showed rock colour matching the neighbouring rock and the owner accepted the shown scene look (not an approval of single assets, collision or production); modules not checked one by one; collision not placed; not walk-tested. Set MeshPart.Color to white."
                 if ids else " Not imported into Studio, not uploaded, not placed, not walk-tested in Roblox.")
         sc = {"id": m.id, "summary": m.summary, "category": m.category, "realms": [], "tags": ["robelior"] + m.tags, "ids": ids, "placement": m.placement,
               "notes": m.built_note + " Collision: " + _proxy_summary(m) + " (boxes). Placements of the whole gate: assets/placements/robelior-gate-cliffs.json. "

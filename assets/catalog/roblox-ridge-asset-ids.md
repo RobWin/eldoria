@@ -2,7 +2,7 @@
 
 Uploaded 2026-12-29 with the owner's yes, creator account of the project owner (12232298137), moderation Approved for every id below. Every module has a visual and a collision Model asset. Set MeshPart.Color to white on every visual.
 
-Status, honestly: uploaded. The visuals of ENV-706..715 were placed only in a local test scene and their colour was seen there. Collisions were not placed anywhere. Nothing is placed in a live place or walk-tested. In Roblox itself only ENV-684 (c2) was colour-checked (mean vertex colour about twice as bright as rim1); rim1 visuals were LoadAsset-checked in a test place (one MeshPart, size and origin ok, nothing parented or saved).
+Status, honestly: uploaded. For ENV-706..715. Placed in a local test scene, not a published place; 2026-12-29 local, uncommitted scene screenshots tor-szene-v11 / tor-szene-v11-weit showed rock colour matching the neighbouring rock and the owner accepted the shown scene look (not an approval of single assets, collision or production); modules not checked one by one; collision not placed; not walk-tested. Nothing is placed in a live place. In Roblox itself only ENV-684 (c2) was colour-checked (mean vertex colour about twice as bright as rim1); rim1 visuals were LoadAsset-checked in a test place (one MeshPart, size and origin ok, nothing parented or saved).
 
 ## Ridge modules, current: c2 visuals (colour fix, source commit b37768a1)
 
