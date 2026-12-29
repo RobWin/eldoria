@@ -13,7 +13,14 @@
     "crystal",
     "accent"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "85859604959705",
+      "state": "current",
+      "name": "visual"
+    }
+  ],
   "placement": {
     "ground": "any ground, may be sunk by up to 0.4 studs",
     "maxSlopeDeg": 20,
@@ -24,5 +31,5 @@
       "ENV-807"
     ]
   },
-  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: foot x2 (Hull), crystal x5 (Hull). Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
+  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: foot x2 (Hull), crystal x5 (Hull). hochgeladen, nicht platziert: visual mesh uploaded to Roblox, collision GLB not uploaded, not placed, not walk-tested in Roblox."
 }

@@ -15,7 +15,14 @@
     "landmark",
     "modular"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "100849795584452",
+      "state": "current",
+      "name": "visual"
+    }
+  ],
   "placement": {
     "ground": "on the seat of ENV-801 (32 studs above its foot), same axis",
     "maxSlopeDeg": 0,
@@ -25,5 +32,5 @@
       "ENV-803"
     ]
   },
-  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: side-1a (Hull), side-1b (Hull), side-1c (Hull), side-2a (Hull), side-2b (Hull), side-3a (Hull), side-3b (Hull), side-4a (Hull), side-4b (Hull), side-5a (Hull), side-6a (Hull), side-6b (Hull), side-7a (Hull), side-7b (Hull), side (Hull), seat x6 (Hull). Stacked on the axis 0, 0, same yaw: seat 48 studs above its foot, carries ENV-803 or env-toyorc-spire-crown. The glowing cracks are a separate mesh, material Neon. Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
+  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: side-1a (Hull), side-1b (Hull), side-1c (Hull), side-2a (Hull), side-2b (Hull), side-3a (Hull), side-3b (Hull), side-4a (Hull), side-4b (Hull), side-5a (Hull), side-6a (Hull), side-6b (Hull), side-7a (Hull), side-7b (Hull), side (Hull), seat x6 (Hull). Stacked on the axis 0, 0, same yaw: seat 48 studs above its foot, carries ENV-803 or env-toyorc-spire-crown. The glowing cracks are a separate mesh, material Neon. hochgeladen, nicht platziert: visual mesh uploaded to Roblox, collision GLB not uploaded, not placed, not walk-tested in Roblox."
 }

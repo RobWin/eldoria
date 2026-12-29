@@ -14,7 +14,14 @@
     "passage",
     "modular"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "94317053748516",
+      "state": "current",
+      "name": "visual"
+    }
+  ],
   "placement": {
     "ground": "flat ground in front of a wall, the pivot on the door centre; not sunk (the floor of the door)",
     "maxSlopeDeg": 0,
@@ -25,5 +32,5 @@
       "ENV-811"
     ]
   },
-  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: left x6 (Hull), right x6 (Hull), above x5 (Hull). The pivot is also the centre of the side door on the wall face (x = 0, y = 0, floor): put it on the door, front half before the wall, rear half in it. Passable: 10 x 14 x 12 studs at (0, -7, 6), open through the whole depth. Rock only: the masonry frame with the gold band and diamond of env-dwarfkit-rock-postern is lost. Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
+  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: left x6 (Hull), right x6 (Hull), above x5 (Hull). The pivot is also the centre of the side door on the wall face (x = 0, y = 0, floor): put it on the door, front half before the wall, rear half in it. Passable: 10 x 14 x 12 studs at (0, -7, 6), open through the whole depth. Rock only: the masonry frame with the gold band and diamond of env-dwarfkit-rock-postern is lost. hochgeladen, nicht platziert: visual mesh uploaded to Roblox, collision GLB not uploaded, not placed, not walk-tested in Roblox."
 }

@@ -1430,7 +1430,26 @@ def _dump(path, data):
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
 
-STATUS = "Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
+# visual Model assets on Roblox (assets/catalog/roblox-rock-successor-asset-ids.md); the collision GLBs are not uploaded
+ASSET_IDS = {
+    "ENV-770": "98198404978229", "ENV-771": "95153374056913", "ENV-772": "106254009482030",
+    "ENV-773": "108403095488021", "ENV-774": "104885028824149", "ENV-775": "96456265088557",
+    "ENV-776": "139934690602028", "ENV-777": "126609824907807", "ENV-778": "117756317148146",
+    "ENV-779": "128316140472528", "ENV-780": "100646052333987", "ENV-781": "127270208444892",
+    "ENV-782": "136063349257190", "ENV-783": "97293400930914", "ENV-784": "119249568645987",
+    "ENV-785": "101034878380162", "ENV-786": "95190602157061", "ENV-787": "72486613239650",
+    "ENV-788": "86428034851881", "ENV-789": "114380313644760", "ENV-790": "126570575302122",
+    "ENV-791": "105676022400183", "ENV-792": "138953770791608", "ENV-793": "134448022185951",
+    "ENV-794": "84026043620461", "ENV-795": "97330553804094", "ENV-796": "134520946271502",
+    "ENV-797": "70404214605119", "ENV-798": "128682572923626", "ENV-799": "102961350880486",
+    "ENV-800": "110491010203274", "ENV-801": "109491047710172", "ENV-802": "100849795584452",
+    "ENV-803": "137124531737397", "ENV-804": "81388252592065", "ENV-805": "85859604959705",
+    "ENV-806": "132447526863990", "ENV-807": "99755657051688", "ENV-808": "72354705702954",
+    "ENV-809": "129166295447556", "ENV-810": "73676099521416", "ENV-811": "86678689721166",
+    "ENV-812": "109212707747795", "ENV-813": "94317053748516",
+}
+STATUS = "hochgeladen, nicht platziert: visual mesh uploaded to Roblox, collision GLB not uploaded, not placed, not walk-tested in Roblox."
+NOT_UPLOADED = "Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
 
 
 def bounds(m):
@@ -1481,7 +1500,8 @@ def write(mods, report, qa):
     for m in mods:
         realm, ground, _rep, slope, near = m.row[7:12]
         _dump(REPO / "assets/catalog/models" / f"{m.id}.json", {
-            "id": m.id, "summary": m.summary, "category": "rock", "realms": [realm], "tags": ["robelior", "rock-successor"] + m.tags, "ids": [],
+            "id": m.id, "summary": m.summary, "category": "rock", "realms": [realm], "tags": ["robelior", "rock-successor"] + m.tags,
+            "ids": [{"type": "Model", "id": ASSET_IDS[m.id], "state": "current", "name": "visual"}] if m.id in ASSET_IDS else [],
             "placement": {"ground": ground, "maxSlopeDeg": slope, "clearanceStuds": 0, "goesWith": [i for i in near if i != m.id]},
             "notes": f"Built {BUILT} (Claude). Front, side, rear and three-quarter renders reviewed {BUILT} by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the "
                      + ("cell" if hasattr(m, "seams") else "footprint") + " on the underside. Collision: " + (RR._proxy_summary(m) or "none (CanCollide off), as the old module") + ". "
@@ -1491,7 +1511,7 @@ def write(mods, report, qa):
                      + getattr(m, "place_note", "")
                      + (f"{'Snow' if m.snow else 'Grass'} lumps and front lip have no collision; the walkable top is flat at 16 studs, the visible {'snow' if m.snow else 'grass'} lies up to "
                         f"{m.top_gap} studs lower. Does not join the old env-toydwarf-cliff modules: replace whole runs only. "
-                        + ("Same mesh as its grass sibling " + f"ENV-{int(m.id[4:]) - 7}, only the cap colour differs. " if m.snow else "") if hasattr(m, "seams") else "") + STATUS})
+                        + ("Same mesh as its grass sibling " + f"ENV-{int(m.id[4:]) - 7}, only the cap colour differs. " if m.snow else "") if hasattr(m, "seams") else "") + (STATUS if m.id in ASSET_IDS else NOT_UPLOADED)})
     out = REPO / "assets/export" / KIT
     for m in mods:
         g = RR.export_glb(m, m._root, m._visual, out / f"{m.id}-{m.key}.glb")

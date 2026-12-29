@@ -51,14 +51,36 @@ test('the successors have their own ids, outside of the rock kit', () => {
   assert.ok(fs.existsSync(new URL(`../${spec.source}`, import.meta.url)));
 });
 
-test('sidecars are valid, name the people and claim no upload', () => {
+// visual Model assets on Roblox; no collision GLB is uploaded
+const ASSET_IDS = {
+  'ENV-770': '98198404978229', 'ENV-771': '95153374056913', 'ENV-772': '106254009482030',
+  'ENV-773': '108403095488021', 'ENV-774': '104885028824149', 'ENV-775': '96456265088557',
+  'ENV-776': '139934690602028', 'ENV-777': '126609824907807', 'ENV-778': '117756317148146',
+  'ENV-779': '128316140472528', 'ENV-780': '100646052333987', 'ENV-781': '127270208444892',
+  'ENV-782': '136063349257190', 'ENV-783': '97293400930914', 'ENV-784': '119249568645987',
+  'ENV-785': '101034878380162', 'ENV-786': '95190602157061', 'ENV-787': '72486613239650',
+  'ENV-788': '86428034851881', 'ENV-789': '114380313644760', 'ENV-790': '126570575302122',
+  'ENV-791': '105676022400183', 'ENV-792': '138953770791608', 'ENV-793': '134448022185951',
+  'ENV-794': '84026043620461', 'ENV-795': '97330553804094', 'ENV-796': '134520946271502',
+  'ENV-797': '70404214605119', 'ENV-798': '128682572923626', 'ENV-799': '102961350880486',
+  'ENV-800': '110491010203274', 'ENV-801': '109491047710172', 'ENV-802': '100849795584452',
+  'ENV-803': '137124531737397', 'ENV-804': '81388252592065', 'ENV-805': '85859604959705',
+  'ENV-806': '132447526863990', 'ENV-807': '99755657051688', 'ENV-808': '72354705702954',
+  'ENV-809': '129166295447556', 'ENV-810': '73676099521416', 'ENV-811': '86678689721166',
+  'ENV-812': '109212707747795', 'ENV-813': '94317053748516',
+};
+
+test('sidecars are valid, name the people and record exactly the uploaded visual mesh', () => {
+  assert.deepEqual(Object.keys(ASSET_IDS), IDS);
+  const table = text('assets/catalog/roblox-rock-successor-asset-ids.md');
   for (const id of IDS) {
     const s = JSON.parse(text(`assets/catalog/models/${id}.json`));
     assert.deepEqual(validateSidecar(s, `${id}.json`), []);
     assert.deepEqual(s.realms, [asset(id).realm]);
     assert.equal(s.realms[0], ORC.includes(id) ? 'orc' : 'dwarf');
-    assert.deepEqual(s.ids, []);
-    assert.match(s.notes, /not uploaded, not imported into Studio/);
+    assert.deepEqual(s.ids, [{type: 'Model', id: ASSET_IDS[id], state: 'current', name: 'visual'}]);
+    assert.match(s.notes, /hochgeladen, nicht platziert: .*collision GLB not uploaded, not placed/);
+    assert.ok(table.includes(`| ${ASSET_IDS[id]} | Approved | collision GLB not uploaded |`), `${id} is not in the id table`);
     assert.ok(s.summary && s.placement.ground && s.tags.length);
   }
 });

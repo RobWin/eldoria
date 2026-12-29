@@ -13,7 +13,14 @@
     "end",
     "modular"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "104885028824149",
+      "state": "current",
+      "name": "visual"
+    }
+  ],
   "placement": {
     "ground": "flat ground, on top of another module of the set, or sunk; 16 stud grid, back (y = +8) against the mountain, walkable top at 16 studs",
     "maxSlopeDeg": 0,
@@ -27,5 +34,5 @@
       "ENV-779"
     ]
   },
-  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the cell on the underside. Collision: cliff-end (Box). Grass lumps and front lip have no collision; the walkable top is flat at 16 studs, the visible grass lies up to 0.69 studs lower. Does not join the old env-toydwarf-cliff modules: replace whole runs only. Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
+  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the cell on the underside. Collision: cliff-end (Box). Grass lumps and front lip have no collision; the walkable top is flat at 16 studs, the visible grass lies up to 0.69 studs lower. Does not join the old env-toydwarf-cliff modules: replace whole runs only. hochgeladen, nicht platziert: visual mesh uploaded to Roblox, collision GLB not uploaded, not placed, not walk-tested in Roblox."
 }

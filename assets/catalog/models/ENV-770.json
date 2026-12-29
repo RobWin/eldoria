@@ -12,7 +12,14 @@
     "basalt",
     "columns"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "98198404978229",
+      "state": "current",
+      "name": "visual"
+    }
+  ],
   "placement": {
     "ground": "flat or ash ground, may be sunk by up to 2 studs",
     "maxSlopeDeg": 10,
@@ -23,5 +30,5 @@
       "ENV-772"
     ]
   },
-  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: columns x5 (Hull). Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
+  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: columns x5 (Hull). hochgeladen, nicht platziert: visual mesh uploaded to Roblox, collision GLB not uploaded, not placed, not walk-tested in Roblox."
 }

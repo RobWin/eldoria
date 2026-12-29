@@ -15,7 +15,14 @@
     "snow",
     "winter"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "101034878380162",
+      "state": "current",
+      "name": "visual"
+    }
+  ],
   "placement": {
     "ground": "flat ground, on top of another module of the set, or sunk; 16 stud grid, back (y = +8) against the mountain, walkable top at 16 studs",
     "maxSlopeDeg": 0,
@@ -29,5 +36,5 @@
       "ENV-786"
     ]
   },
-  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the cell on the underside. Collision: cliff (Box). Snow lumps and front lip have no collision; the walkable top is flat at 16 studs, the visible snow lies up to 0.69 studs lower. Does not join the old env-toydwarf-cliff modules: replace whole runs only. Same mesh as its grass sibling ENV-778, only the cap colour differs. Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
+  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the cell on the underside. Collision: cliff (Box). Snow lumps and front lip have no collision; the walkable top is flat at 16 studs, the visible snow lies up to 0.69 studs lower. Does not join the old env-toydwarf-cliff modules: replace whole runs only. Same mesh as its grass sibling ENV-778, only the cap colour differs. hochgeladen, nicht platziert: visual mesh uploaded to Roblox, collision GLB not uploaded, not placed, not walk-tested in Roblox."
 }

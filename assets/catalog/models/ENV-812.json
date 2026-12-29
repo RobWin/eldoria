@@ -14,7 +14,14 @@
     "snow",
     "modular"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "109212707747795",
+      "state": "current",
+      "name": "visual"
+    }
+  ],
   "placement": {
     "ground": "flat base sunk 2 studs into the ground or the piece below, on a facade edge or cliff top; the front leans out over it",
     "maxSlopeDeg": 0,
@@ -25,5 +32,5 @@
       "ENV-684"
     ]
   },
-  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: back x4 (Hull), belly x5 (Hull), crest x4 (Hull). Run: set the modules 48 studs apart (x), same height, same yaw; ENV-811 and ENV-812 in turn. The rocks reach 4 studs past the joint plane and stand in the neighbour, so three modules are 152 studs wide and a free end needs no end piece. Flat base: sink it 2 studs into the ground or the piece below. Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
+  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: back x4 (Hull), belly x5 (Hull), crest x4 (Hull). Run: set the modules 48 studs apart (x), same height, same yaw; ENV-811 and ENV-812 in turn. The rocks reach 4 studs past the joint plane and stand in the neighbour, so three modules are 152 studs wide and a free end needs no end piece. Flat base: sink it 2 studs into the ground or the piece below. hochgeladen, nicht platziert: visual mesh uploaded to Roblox, collision GLB not uploaded, not placed, not walk-tested in Roblox."
 }

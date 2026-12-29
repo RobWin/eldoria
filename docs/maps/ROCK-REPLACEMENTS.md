@@ -144,7 +144,7 @@ Die env-veg-Sidecars haben leere `realms`; das Volk ergibt sich aus Name und Spe
 
 ### Gebaute Teile (2026-12-29)
 
-Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..813 sind vergeben, weitere ab ENV-814. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: nur in Blender gebaut, nicht hochgeladen, nicht in Studio geprueft; die alten Module sind weiter im Einsatz.
+Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..813 sind vergeben, weitere ab ENV-814. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: hochgeladen, nicht platziert. Nur die sichtbaren Netze sind nach Roblox hochgeladen (Ids: `assets/catalog/roblox-rock-successor-asset-ids.md`), die Kollisions-GLB nicht; in Studio per LoadAsset nur ENV-789 geprueft; die alten Module sind weiter im Einsatz.
 
 | Form | gebaute ID | Teil | offen |
 | --- | --- | --- | --- |
@@ -159,7 +159,7 @@ Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV
 | Form I | ENV-781 / ENV-782 | Ende links / rechts mit Schnee (wie ENV-774 / ENV-775) | - |
 | Form I | ENV-783 / ENV-784 | Ecke innen / aussen mit Schnee (wie ENV-776 / ENV-777) | - |
 
-Einzelteile (alte ID -> neue ID). Masse und Funktion wie das alte Modul, Drehpunkt Mitte unten, Kollision als Huellen genau um die sichtbaren Felsen; Form nach dem Vorbild der Gebirgsketten ENV-684..691 (gruppierte, aufrechte Facettenfelsen):
+Einzelteile (alte ID -> neue ID). Masse und Funktion wie das alte Modul, ausser beim Felsueberhang (ein Zug ist 32 hoch statt 59), bei der Klippe mit Seitentuer (der gemauerte Rahmen ist verloren) und beim Lava-T (nicht mehr ueberquerbar). Drehpunkt Mitte unten, Kollision als Huellen genau um die sichtbaren Felsen; Form nach dem Vorbild der Gebirgsketten ENV-684..691 (gruppierte, aufrechte Facettenfelsen):
 
 | Form | alte ID | neue ID | Kollision / Funktion |
 | --- | --- | --- | --- |
@@ -230,12 +230,12 @@ Stand 2026-12-29, kurz fuer den Eigentuemer. Welche neue ID welches alte Modul e
 
 | Thema | Stand |
 | --- | --- |
-| Formen A, B, C, D, E, F, H, I, J, K | gebaut, nur in Blender; damit hat jede Zeile "fehlt: neu zu bauen" einen Nachfolger |
+| Formen A, B, C, D, E, F, H, I, J, K | gebaut; damit hat jede Zeile "fehlt: neu zu bauen" einen Nachfolger |
 | Form G (Hoehlenwand-Platte 22x57) | zurueckgestellt bis zum Ironpeak-Redesign, ebenso die drei Zeilen dwarfhouse-rock* |
 | Farbvarianten vom Kit | offen, Aufgabe der Kit-Sitzung: Aschefels (613 in Basalt), grosser Schneefels, graue Massivteile, Hoehle in Schnee/Eis; Liste im Abschnitt davor |
 | Montagen aus Kit-Teilen (Kulissen, Flanken, Schulter, Talus) | offen, kein Testaufbau gemacht |
 | Freigabe der neuen Teile durch den Eigentuemer | offen |
-| Hochladen nach Roblox | offen, nichts hochgeladen |
+| Hochladen nach Roblox | sichtbare Netze der neuen Teile hochgeladen, nicht platziert; Kollisions-GLB offen; in Studio nur eines per LoadAsset geprueft |
 | Tausch in den Places und in den Studio-Listen | offen, die alten Module sind weiter im Einsatz |
 | Schmuck an den alten Modulen (Mauerwerk, Runen, Laternen, Tuerrahmen, Schmiedeherd, Ketten) | faellt weg, noch kein Nachfolger als eigenes Prop |
 
