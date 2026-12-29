@@ -29,15 +29,15 @@ Palette: the side colours of `toy_dwarf_landscape.py` (branch claude/dwarf-lands
 | `env-dwarf-prop-cupboard` | 4.1 x 2.55 x 5.05 | `LeafDoorLeft`, `LeafDoorRight`, 100 degrees each, swing to the front | open the doors, then search |
 | `env-dwarf-prop-forged-shelf` | 4.7 x 2.2 x 4.8 | none | search only |
 | `env-dwarf-prop-ore-crate` | 3.27 x 2.77 x 1.75 | none | search only |
-| `env-dwarf-prop-bed` | 6.6 x 3.67 x 2.97 | none | search only (hiding place under the frame, kind `trunk`, "Bett") |
-| `env-dwarf-prop-bunk-bed` | 6.6 x 3.78 x 6.22 | none | search only (under the lower bed, kind `trunk`, "Etagenbett") |
+| `env-dwarf-prop-bed` | 6.6 x 3.57 x 2.97 | none | search only (hiding place under the frame, kind `trunk`, "Bett") |
+| `env-dwarf-prop-bunk-bed` | 6.6 x 3.66 x 6.22 | none | search only (under the lower bed, kind `trunk`, "Etagenbett") |
 | `env-dwarf-prop-storage-rack` | 5.04 x 2.34 x 5.31 | none | search only (kind `rack`, "Lagerregal") |
 | `env-dwarf-prop-table` | 4.6 x 2.78 x 3.25 | none | decoration (stand-in collision only) |
-| `env-dwarf-prop-chair` | 2.04 x 2.04 x 3.54 | none | decoration |
+| `env-dwarf-prop-chair` | 2.02 x 2.02 x 3.54 | none | decoration |
 | `env-dwarf-prop-oven` | 4.6 x 3.38 x 5.0 | none | decoration; embers and flames are the separate glow mesh `fire-glow` (Neon) |
 
 Furniture row (bed, bunk bed, table, chair, storage rack, oven) after the private sheet "zwerge-wohnungen-im-berg" (row "Wohn- & Innenraummodule"); the cloth is blue/navy, not the red of the sheet.
-Triangles: bed 1196, bunk bed 2120, table 1414, chair 924, storage rack 2196, oven 1540 (body 1188 + glow 352). On the bed and the bunk bed the long side (Blender -Y) is the front: the
+Triangles: bed 1196, bunk bed 2120, table 1414, chair 924, storage rack 2196, oven 1672. On the bed and the bunk bed the long side (Blender -Y) is the front: the
 search prompt only works from there. The Neon glow mesh has no light source; add a PointLight in Studio if wanted.
 
 ## Elf set (race_props_elf.py)
