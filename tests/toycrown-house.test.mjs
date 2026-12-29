@@ -107,3 +107,15 @@ test('GLBs: COLOR_0 on every primitive and at most 3000 triangles per mesh', t =
   }
   if (!checked) return t.skip('no exports of the house kit on disk');
 });
+
+test('the floor plans in docs/TOY-CROWN-HOUSE-KIT.md equal the layout --plans output', () => {
+  const trim = s => s.replace(/\r\n/g, '\n').replace(/^\n+|\n+$/g, '');
+  const doc = read('docs/TOY-CROWN-HOUSE-KIT.md');
+  const start = doc.indexOf('## Houses');
+  const open = doc.indexOf('```\n', start) + 4;
+  const close = doc.indexOf('\n```', open);
+  assert.ok(start >= 0 && open > 3 && close > open, 'plans code block not found under "## Houses"');
+  const r = runLayout('--plans');
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(trim(doc.slice(open, close)), trim(r.stdout));
+});

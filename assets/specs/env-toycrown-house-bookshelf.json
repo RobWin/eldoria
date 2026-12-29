@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "house-furniture",
   "realm": "human",
-  "description": "Crownguard bookshelf to search: carved oak frame with gold diamonds, shelves of coloured books, scrolls and a small skull",
+  "description": "Crownguard bookshelf to search: carved oak frame with gold diamonds, shelves of coloured books and scrolls",
   "maxTriangles": 3000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh; larger assets are split into meshes with one common origin",

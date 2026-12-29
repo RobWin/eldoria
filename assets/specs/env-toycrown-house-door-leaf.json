@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "house-structure",
   "realm": "human",
-  "description": "Crownguard door leaf 4.1 wide and 11.8 high: vertical planks, iron straps with studs, gold lion boss and ring handle; use two per door, the right one turned by 180 degrees",
+  "description": "Crownguard door leaf 4.1 wide and 11.8 high: vertical planks, iron straps with studs, gold plate boss and ring handle; use two per door, the right one turned by 180 degrees",
   "maxTriangles": 3000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh; larger assets are split into meshes with one common origin",

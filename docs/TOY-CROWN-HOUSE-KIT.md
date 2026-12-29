@@ -37,25 +37,25 @@ Openable pieces follow `docs/OPENABLES.md`: meshes named `Leaf*` with the origin
  +++RRRRRRRXXXXXXXXFFFFFFF+++
   ##RRRRRRRXXXXXXXXFFFFFFF##
   ##RRRRRRRXXXXXXXX.......##
-  ##CCCRRRRXXXXXXXX.......##
-  ##CCC...................##
-  ##CCC...................##
-  ##CCC................UUU##
-  ##CCC................UUU##
-  ##WWC................UUU##
-  ##WW.................UUU##
-  ##WW........RRRRRRRR.UUU##
+  ##RRRRRRRXXXXXXXX.......##
+  ##.......XXXXXXXX.......##
+  ##......................##
+  ##.CCCC..............UUU##
+  ##.CCCC..............UUU##
+  ##.CCCC..............UUU##
+  ##.CCCC..............UUU##
+  ##.CCCC.....RRRRRRRR.UUU##
   ##WW........RRRRRRRR.UUU##
   ##WW........RRRRRRRR.DDD##
   ##WW........RRRRRRRR.DDD##
   ##WW.................DDD##
-  ##...................DDD##
-  ##...................DDD##
-  ##...................DDD##
-  ##.................XXXX.##
-  ##.................XXXX.##
-  ##.................XXXX.##
- ++++................XXXX++++
+  ##WW.................DDD##
+  ##WW.................DDD##
+  ##WW.............XXXXXDD##
+  ##...............XXXXX..##
+  ##...............XXXXX..##
+  ##...............XXXXX..##
+ ++++....................++++
  +++d........d###########++++
  ++++........############++++
  ++++..........          ++++
@@ -68,14 +68,14 @@ Openable pieces follow `docs/OPENABLES.md`: meshes named `Leaf*` with the origin
  ++++...SSSSSSSSSSSSSSSSSSSS.........++++
   ##....SSSSSSSSSSSSSSSSSSSS..........##
   ##....SSSSSSSSSSSSSSSSSSSS..........##
-  ##....SSSSSSSSSSSSSSSSSSSS..........##
-  ##....SSSSSSSSSSSSSSSSSSSS..........##
+  ##....SSSSSSSSSSSSSSSSSSSS.......UUU##
+  ##....SSSSSSSSSSSSSSSSSSSS.......UUU##
   ##....||||||||||||||||SSSS.......UUU##
-  ##..........................XXXX.UUU##
-  ##..........................XXXX.UUU##
-  ##..........................XXXX.UUU##
-  ##..........................XXXX.UUU##
-  ##############d........d####XXXX######
+  ##...............................UUU##
+  ##...............................UUU##
+  ##...............................UUU##
+  ##..................................##
+  ##############d........d##############
   ###KKKKKKKK####........##WWWWWWWYYYY##
   ##.KKKKKKKK..............WWWWWWWYYYY##
   ##.KKKKKKKK..............WWWWWWWYYYY##
@@ -96,16 +96,16 @@ Openable pieces follow `docs/OPENABLES.md`: meshes named `Leaf*` with the origin
  ++++                                ++++
  ++++################################++++
  ++++################################++++
- ++++CCCCC..|           ...KKKKKKXXXXX+++
-  ##.CCCCC..|           ...KKKKKKXXXXX##
-  ##.CCCCC..|           .........XXXXX##
-  ##........|           .........XXXXX##
-  ##........|           ..............##
-  ##....||||||||||||||||..............##
-  ##........||||||||||||..............##
-  ##............................DDDDDD##
-  ##............................DDDDDD##
-  ##............................DDDDDD##
+ ++++.......|           ...KKKKKKK...++++
+  ##.CCCCC..|           ...KKKKKKK....##
+  ##.CCCCC..|           ...........DDD##
+  ##.CCCCC..|           ...........DDD##
+  ##.CCCCC..|           ...........DDD##
+  ##....||||||||||||||||...........DDD##
+  ##........||||||||||||...........DDD##
+  ##...............................DDD##
+  ##..................................##
+  ##..................................##
   ##d........d##############d........d##
   ###........###BBBBBBBBBBBB#........###
   ##..........##BBBBBBBBBBBB..........##
@@ -113,11 +113,11 @@ Openable pieces follow `docs/OPENABLES.md`: meshes named `Leaf*` with the origin
   ##..........##BBBBBBBBBBBB..........##
   ##..........##BBBBBBBBBBBB..........##
   ##BBBBBBBBBBB#BBBBBBBBBBBB..........##
-  ##BBBBBBBBBBB#BBBBBBBBBBBB..........##
-  ##BBBBBBBBBBB#BBBBBBBBBBBB..........##
-  ##BBBBBBBBBBB#BBBBBBBBBBBBUUUUCCCCCC##
-  ##BBBBBBBBBBB#BBBBBBBBBBBBUUUUCCCCCC##
- +++BBBBBBBBBBB#BBBBBBBBBBBBUUUUCCCCCC+++
+  ##BBBBBBBBBBB#BBBBBBBBBBBB.....CCCCC##
+  ##BBBBBBBBBBB#BBBBBBBBBBBB.....CCCCC##
+  ##BBBBBBBBBBB#BBBBBBBBBBBUUUUUUCCCCC##
+  ##BBBBBBBBBBB#BBBBBBBBBBBUUUUUUCCCCC##
+ +++BBBBBBBBBBB#BBBBBBBBBBBUUUUUU....++++
  ++++################################++++
  ++++################################++++
  ++++                                ++++
@@ -137,12 +137,12 @@ Openable pieces follow `docs/OPENABLES.md`: meshes named `Leaf*` with the origin
   ##DDD..........................QQQQQ##
   ##DDD.......#d...........AAAAA.QQQQQ##
   ##DDD.......##...........AAAAA.QQQQQ##
-  ##DDD....CCCCWWW.........AAAAA.QQQQQ##
-  ##.......CCCCWWW.........AAAAA.QQQQQ##
-  ##.......CCCCWWW...............QQQQQ##
-  ##.......CCCCWWW...............QQQFF##
-  ##.......CCCCWWW..................FF##
-  ##.......CCCCWWW..................FF##
+  ##DDD..CCCC.#WWW.........AAAAA.QQQQQ##
+  ##.....CCCC.#WWW.........AAAAA.QQQQQ##
+  ##.....CCCC.#WWW...............QQQQQ##
+  ##.....CCCC.#WWW...............QQQFF##
+  ##.....CCCC.#WWW..................FF##
+  ##.....CCCC.#WWW..................FF##
   ##..........#WWW..................FF##
   ##.RRRRRRR..##..........RRRRRRRR..FF##
   ##.RRRRRRR..##..........RRRRRRRR..FF##

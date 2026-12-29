@@ -3,7 +3,7 @@
   "category": "environment",
   "subcategory": "house-furniture",
   "realm": "human",
-  "description": "Crownguard bed: chunky carved posts with gold caps, plank frame, royal blue blanket with a gold lion, white pillow, gold-studded headboard",
+  "description": "Crownguard bed: chunky carved posts with gold caps, plank frame, plain royal blue blanket, white pillow, gold-studded headboard",
   "maxTriangles": 3000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh; larger assets are split into meshes with one common origin",

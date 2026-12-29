@@ -144,7 +144,7 @@ def house_views(key, h, kits):
     shoot(d / "cutaway.png", (10, -52, 52), (0, 0, 6), 34)
     setup()
     ground()
-    put(h, kits, lambda pl: pl.mod in ("roof-slope", "gable-end", "chimney", "porch") or pl.z > 0.1)
+    put(h, kits, lambda pl: pl.mod in ("roof-slope", "gable-end", "chimney", "porch") or pl.storey > 0)
     shoot(d / "cutaway-ground-top.png", (0, -30, 72), (0, 0, 2), 34)
 
 

@@ -261,9 +261,9 @@ def modules():
             [B("jamb left", "wall", -6, -DOOR_W / 2, -PART_T / 2, PART_T / 2, 0, STOREY), B("jamb right", "wall", DOOR_W / 2, 6, -PART_T / 2, PART_T / 2, 0, STOREY),
              B("lintel", "wall", -DOOR_W / 2, DOOR_W / 2, -PART_T / 2, PART_T / 2, FLOOR + DOOR_H, STOREY), B("threshold", "floor", -DOOR_W / 2, DOOR_W / 2, -PART_T / 2, PART_T / 2, 0, FLOOR), B("doors", "doorbody", -DOOR_W / 2, DOOR_W / 2, -0.25, 0.25, FLOOR, FLOOR + DOOR_H, removable=True)],
             (BAY, PART_T, STOREY), place={"ground": "on the 12 stud grid between rooms; leaves open towards +Y", "maxSlopeDeg": 2}))
-    add(Mod("door-leaf", "door leaf", "Crownguard door leaf 4.1 wide and 11.8 high: vertical planks, iron straps with studs, gold lion boss and ring handle; use two per door, the right one turned by 180 degrees", "prop",
+    add(Mod("door-leaf", "door leaf", "Crownguard door leaf 4.1 wide and 11.8 high: vertical planks, iron straps with studs, gold plate boss and ring handle; use two per door, the right one turned by 180 degrees", "prop",
             ["door", "openable", "wood", "iron"], [], (LEAF_W, LEAF_T, LEAF_H), leaves=[_leaf_meta("Leaf", (0, 0, 0), "z", 1, 90)], place={"ground": "only as leaf of wall-door and partition-door; hinge on the jamb", "maxSlopeDeg": 0}))
-    add(Mod("gable-end", "gable end", "Crownguard gable wall 24 wide under the roof: stone courses with a timber cross frame, a gold gold diamond and a round warm vent", "structure",
+    add(Mod("gable-end", "gable end", "Crownguard gable wall 24 wide under the roof: stone courses with a timber cross frame, a gold diamond and a round warm vent", "structure",
             ["building", "gable", "roof", "modular"], gable_solids(), (24.0, WALL_T, RISE), place={"ground": "on the top of the end walls, ridge along the long axis", "maxSlopeDeg": 2}))
     add(Mod("roof-slope", "roof slope", "Crownguard roof panel 12 long: slate tiles in staggered rows, gold ridge trim and eave edge, visible rafters below", "structure",
             ["building", "roof", "slate", "modular"], [roof_solid()], (BAY, EAVE, RISE + ROOF_T), place={"ground": "on the wall tops; yaw 0 is the front slope, yaw 180 the rear slope; ridge on y = 0", "maxSlopeDeg": 2}))
@@ -277,7 +277,7 @@ def modules():
             place={"ground": "in front of a wall-door, deck flush with the floor boards, step in front", "maxSlopeDeg": 2}, with_=["wall-door"]))
     # ---------------------------------------------------------------- furniture
     sx = lambda w: -w / 2  # noqa: E731
-    add(furn("bed", "bed", "Crownguard bed: chunky carved posts with gold caps, plank frame, royal blue blanket with a gold lion, white pillow, gold-studded headboard", 5.6, 9.6, 5.6,
+    add(furn("bed", "bed", "Crownguard bed: chunky carved posts with gold caps, plank frame, plain royal blue blanket, white pillow, gold-studded headboard", 5.6, 9.6, 5.6,
              [("mattress", -2.8, 2.8, -4.8, 4.8, 0, 3.2), ("headboard", -2.8, 2.8, 4.1, 4.8, 3.2, 5.6)], tags=["bed", "sleep"], place={"ground": "bedroom floor, head to a wall", "maxSlopeDeg": 2}))
     add(furn("chest", "chest", "Crownguard chest to search: planks with iron bands, gold corners and a lock plate, rounded lid on a hinge", 4.6, 2.8, 3.4, _fb(4.6, 2.8, 3.4),
              search=dict(kind="chest", label="Chest"), leaves=[_leaf_meta("LeafLid", (0, 1.4, 2.4), "x", -1, 90)], tags=["chest", "searchable", "loot"]))
@@ -285,7 +285,7 @@ def modules():
              search=dict(kind="barrel", label="Barrels"), leaves=[_leaf_meta("LeafLid", (-1.5, 0.72, 2.55), "x", -1, 95)], tags=["barrel", "rack", "searchable", "loot"]))
     add(furn("forged-shelf", "forged shelf", "Crownguard forged shelf to search: black iron frame with gold rivets and plank shelves holding ingots, jars and tools", 6.4, 1.8, 8.0, _fb(6.4, 1.8, 8.0),
              search=dict(kind="shelf", label="Shelf"), tags=["shelf", "iron", "searchable", "loot"]))
-    add(furn("bookshelf", "bookshelf", "Crownguard bookshelf to search: carved oak frame with gold diamonds, shelves of coloured books, scrolls and a small skull", 6.4, 1.8, 8.4, _fb(6.4, 1.8, 8.4),
+    add(furn("bookshelf", "bookshelf", "Crownguard bookshelf to search: carved oak frame with gold diamonds, shelves of coloured books and scrolls", 6.4, 1.8, 8.4, _fb(6.4, 1.8, 8.4),
              search=dict(kind="shelf", label="Bookshelf"), tags=["shelf", "books", "searchable", "loot"]))
     add(furn("weapon-rack", "weapon rack", "Crownguard weapon rack to search: timber frame with iron hooks holding axes, war hammers and a round shield", 6.4, 1.8, 6.6, _fb(6.4, 1.8, 6.6),
              search=dict(kind="rack", label="Weapon rack"), tags=["rack", "weapons", "searchable", "loot"]))
