@@ -1,0 +1,25 @@
+{
+  "id": "ENV-771",
+  "summary": "Grey standing stone with a leaning companion, foot stones and a little turf",
+  "category": "rock",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "robelior",
+    "rock-successor",
+    "mountain",
+    "standing-stone",
+    "menhir"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "any ground, may be sunk by up to 1 stud",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-613"
+    ]
+  },
+  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by agent only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: stone (Hull), foot (Box). Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
+}

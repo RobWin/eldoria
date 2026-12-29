@@ -1,0 +1,27 @@
+{
+  "id": "ENV-770",
+  "summary": "Bundle of six-sided basalt columns with obliquely cut tops, highest behind the middle, two fallen drums at the foot",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "robelior",
+    "rock-successor",
+    "volcano",
+    "basalt",
+    "columns"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat or ash ground, may be sunk by up to 2 studs",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-609",
+      "ENV-613",
+      "ENV-772"
+    ]
+  },
+  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by agent only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: columns x5 (Hull). Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
+}

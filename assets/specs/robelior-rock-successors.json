@@ -1,0 +1,630 @@
+{
+  "kit": "robelior-rock-successors",
+  "version": 1,
+  "source": "assets/source/eldoria-robelior-rock-successors.blend",
+  "generator": "tools/gen/kit_rock_successors.py",
+  "validator": "tools/gen/validate_kit.py",
+  "previews": "assets/previews/robelior-rock-successors/modules/<ID>/{front,side,rear,three-quarter}.png (ignored by Git, regenerate with --previews)",
+  "libraryCollection": "Eldoria | Umweltbibliothek",
+  "rootPrefix": "ROOT | ",
+  "units": "1 Blender unit = 1 m, Z up, front -Y; the saved .blend is in metres, GLB exports are scaled by 1/0.28 (1 GLB unit = 1 stud) and carry per-corner vertex colours (COLOR_0)",
+  "provenance": "procedural",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "extends the modular rock kit: crag() and palettes of robelior_ridge_kit.py, cap(), checks and exporters of robelior_rock.py; no external asset or dependency",
+  "approval": "candidate, built 2026-12-29, renders reviewed by agent only, no owner sign-off. Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox.",
+  "budgets": {
+    "module": [
+      100,
+      3000
+    ],
+    "perMeshMax": 3000
+  },
+  "assets": [
+    {
+      "id": "ENV-770",
+      "kind": "ENV",
+      "name": "Robelior basalt column bundle",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 28x30x22 studs (target size, not on a grid); measured 28.5, 31.8, 21.9 studs",
+      "maxTriangles": 3000,
+      "triangles": 1850,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1850
+      },
+      "collisionProxies": 5,
+      "lod1Triangles": 924,
+      "dimensions": [
+        7.973,
+        8.89,
+        6.133
+      ],
+      "dimensionsStuds": [
+        28.47,
+        31.75,
+        21.9
+      ],
+      "xyTol": 0.178,
+      "notes": "Bundle of six-sided basalt columns with obliquely cut tops, highest behind the middle, two fallen drums at the foot",
+      "realm": "orc",
+      "replaces": [
+        "env-ashlands-basalt-columns",
+        "env-toyorc-basalt-columns"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-770-successor_basalt_columns-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "columns-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -12.51,
+              -15.7,
+              0.0
+            ],
+            "maxStuds": [
+              11.89,
+              15.3,
+              3.08
+            ]
+          },
+          {
+            "name": "columns-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -10.06,
+              -11.46,
+              0.0
+            ],
+            "maxStuds": [
+              11.89,
+              15.3,
+              7.0
+            ]
+          },
+          {
+            "name": "columns-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -7.61,
+              -7.22,
+              0.0
+            ],
+            "maxStuds": [
+              9.44,
+              11.06,
+              13.0
+            ]
+          },
+          {
+            "name": "columns-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.16,
+              -2.97,
+              0.0
+            ],
+            "maxStuds": [
+              6.99,
+              11.06,
+              17.5
+            ]
+          },
+          {
+            "name": "columns-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.61,
+              -2.86,
+              0.0
+            ],
+            "maxStuds": [
+              6.89,
+              6.7,
+              20.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-771",
+      "kind": "ENV",
+      "name": "Robelior standing stone grey",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 8x6x9 studs (target size, not on a grid); measured 7.5, 5.0, 8.8 studs",
+      "maxTriangles": 3000,
+      "triangles": 604,
+      "materials": 1,
+      "meshes": {
+        "Rock": 604
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 302,
+      "dimensions": [
+        2.103,
+        1.401,
+        2.457
+      ],
+      "dimensionsStuds": [
+        7.51,
+        5.01,
+        8.77
+      ],
+      "xyTol": 0.042,
+      "notes": "Grey standing stone with a leaning companion, foot stones and a little turf",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toy-rock-standing-a"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-771-successor_standing_stone_grey-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "stone",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.58,
+              -0.52,
+              0.0
+            ],
+            "maxStuds": [
+              2.42,
+              2.38,
+              8.6
+            ]
+          },
+          {
+            "name": "foot",
+            "fidelity": "Box",
+            "minStuds": [
+              -3.48,
+              -1.07,
+              0.0
+            ],
+            "maxStuds": [
+              -0.68,
+              2.13,
+              4.2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-772",
+      "kind": "ENV",
+      "name": "Robelior standing stone basalt",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 8x6x9 studs (target size, not on a grid); measured 7.5, 5.0, 8.9 studs",
+      "maxTriangles": 3000,
+      "triangles": 466,
+      "materials": 1,
+      "meshes": {
+        "Rock": 466
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 232,
+      "dimensions": [
+        2.093,
+        1.396,
+        2.488
+      ],
+      "dimensionsStuds": [
+        7.48,
+        4.98,
+        8.88
+      ],
+      "xyTol": 0.042,
+      "notes": "Dark basalt standing stone with a leaning companion and foot stones, bare",
+      "realm": "orc",
+      "replaces": [
+        "env-toy-rock-standing-a"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-772-successor_standing_stone_basalt-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "stone",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.6,
+              -0.52,
+              0.0
+            ],
+            "maxStuds": [
+              2.4,
+              2.38,
+              8.6
+            ]
+          },
+          {
+            "name": "foot",
+            "fidelity": "Box",
+            "minStuds": [
+              -3.5,
+              -1.07,
+              0.0
+            ],
+            "maxStuds": [
+              -0.7,
+              2.13,
+              4.2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-773",
+      "kind": "ENV",
+      "name": "Robelior low cliff wall",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x16x16 studs (16 stud grid, joins the other modules of the set); measured 32.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 2966,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2792,
+        "Rock 2": 174
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 1482,
+      "dimensions": [
+        8.96,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        32.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.179,
+      "notes": "Low cliff wall, 16 studs high, upright grey rocks with grass ledges and a walkable grass top; joins on both sides",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-wall-a",
+        "env-toydwarf-cliff-wall-b",
+        "env-toydwarf-rockwall-a",
+        "env-toydwarf-rockwall-b"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-773-successor_cliff16_wall-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff",
+            "fidelity": "Box",
+            "minStuds": [
+              -16.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              16.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          32,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "x+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.37
+      }
+    },
+    {
+      "id": "ENV-774",
+      "kind": "ENV",
+      "name": "Robelior low cliff end left",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1680,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1680
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 840,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Left end of the low cliff, the rocks step down at the free side; joins on its right side",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-end-l"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-774-successor_cliff16_end_l-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff-end",
+            "fidelity": "Box",
+            "minStuds": [
+              -7.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.84
+      }
+    },
+    {
+      "id": "ENV-775",
+      "kind": "ENV",
+      "name": "Robelior low cliff end right",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1572,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1572
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 786,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Right end of the low cliff, the rocks step down at the free side; joins on its left side",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-end-r"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-775-successor_cliff16_end_r-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff-end",
+            "fidelity": "Box",
+            "minStuds": [
+              -8.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              7.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.34
+      }
+    },
+    {
+      "id": "ENV-776",
+      "kind": "ENV",
+      "name": "Robelior low cliff corner inner",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1886,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1886
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 942,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Inner corner of the low cliff; joins a wall on its left (x-) and a wall turned by -90 degrees in front of it (y-)",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-corner-in"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-776-successor_cliff16_corner_in-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff-rear",
+            "fidelity": "Box",
+            "minStuds": [
+              -8.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              8.0,
+              16.0
+            ]
+          },
+          {
+            "name": "cliff-side",
+            "fidelity": "Box",
+            "minStuds": [
+              -6.6,
+              -8.0,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              -6.6,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "y-"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.74
+      }
+    },
+    {
+      "id": "ENV-777",
+      "kind": "ENV",
+      "name": "Robelior low cliff corner outer",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 2058,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2058
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 1028,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Outer corner of the low cliff; joins a wall on its left (x-) and a wall turned by 90 degrees behind it (y+)",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-corner-out"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-777-successor_cliff16_corner_out-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff-corner",
+            "fidelity": "Box",
+            "minStuds": [
+              -8.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              6.6,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "y+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.93
+      }
+    }
+  ]
+}
