@@ -507,3 +507,17 @@ Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation 
 | skeleton_warrior_legendary | 94095695732453 | 3cb6f9e08e8697ed |
 | minotaur_brute_uncommon | 100216422187464 | f9d1c7042fb1dcb5 |
 | cave_troll_common | 72747322969387 | 39becd3e44affd30 |
+
+## Test assets: one-piece torso garment (spike, 2026-12-29)
+
+Own work, not loaded by the game; only for comparing a rigid one-piece torso garment. Source:
+`tools/gen/characters/spike_one_piece_torso.py` (generators of the race figures; file stems carry their
+date 20261228, built 2026-12-29). Creator 12232298137, moderation Approved. Studio: built temporarily in
+edit mode in the Orc realm place (waist turned 55 degrees, bent 30 degrees), nothing saved or published;
+walking, attacks and player avatars not tested.
+
+| Asset | Id | GLB SHA-256 |
+|---|---|---|
+| spike_onepiece_dwarf-20261228 | 87911089267847 | 9b0880ae883ab24debd0a74e03a0063f42d049072940b1dde97c7a9ba63da0cb |
+| spike_onepiece_orc-20261228 | 83638846928674 | 0da50910d089a0ffed10d7046dd45e7b8c09cb9d63e839604917ff874c456a50 |
+| spike_onepiece_elf-20261228 | 70556196268545 | e292598ea77d23b8b3e8036c668edaba00a3c8b3fb0202da4cfa76d58e68ae16 |
