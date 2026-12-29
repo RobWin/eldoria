@@ -30,6 +30,34 @@ local function raceNamed(s: any, raceId: string): any
 	error("unknown race " .. raceId)
 end
 
+-- The cloak asset of a race, as far as FigureLibrary looks at it. Its details are tested in ClothCases.
+local function fakeCloth(roblox: any, cloth: any): any
+	local asset = roblox.Instance.new("Model")
+	local mesh = roblox.Instance.new("MeshPart")
+	mesh.Name = cloth.mesh
+	mesh.Size = roblox.Vector3.new(cloth.size[1], cloth.size[2], cloth.size[3])
+	roblox.Instance.new("Bone").Parent = mesh
+	mesh.Parent = asset
+	return asset
+end
+
+-- [race id] = cloth entry of the race manifest; the releases of the race figures decide whether there is one.
+local function cloths(s: any): { [string]: any }
+	local found = {}
+	for _, race in s.raceFigures.races do
+		found[race.id] = race.presets[1].cloth
+	end
+	return found
+end
+
+local function clothCount(s: any): number
+	local count = 0
+	for _ in cloths(s) do
+		count += 1
+	end
+	return count
+end
+
 -- The races of the loaded assets that are no bandits.
 local function builtRaces(s: any): { any }
 	local races = table.clone(s.raceFigures.races)
@@ -69,6 +97,10 @@ end
 local function fakeAsset(s: any, _library: any, raceId: string, stale: string?): any
 	if string.match(raceId, "_kit$") then
 		return s.fakeKit(s, nil, raceId)
+	end
+	local wearer = string.match(raceId, "^cloth_(.+)$")
+	if wearer then
+		return fakeCloth(s.roblox, cloths(s)[wearer])
 	end
 	local Instance, Vector3, CFrame = s.roblox.Instance, s.roblox.Vector3, s.roblox.CFrame
 	local where: { [string]: any } = {
@@ -196,6 +228,11 @@ local function raceOf(library: any, assetId: number): string
 	for _, entry in library.RACES do
 		if entry.assetId == assetId then
 			return entry.race
+		end
+	end
+	for raceId, cloth in library.testCloths or {} do
+		if cloth.assetId == assetId then
+			return "cloth_" .. raceId
 		end
 	end
 	error("unknown asset " .. assetId)
@@ -559,7 +596,10 @@ local cases: { Case } = {
 						and asked[library.ROBELIOR_KNIGHT_ASSET_ID] == 2,
 					mode .. ": two attempts for both assets of the bandits"
 				)
-				check(#warnings == 8 + BANDITS, mode .. ": one warning per asset, got " .. #warnings)
+				check(
+					#warnings == 8 + BANDITS + clothCount(s),
+					mode .. ": one warning per asset, got " .. #warnings
+				)
 				check(not library.kitReady("Human") and library.librarySettled(), mode .. ": no kit")
 				check(asked[library.KITS.Human_f.assetId] == 2, mode .. ": two kit attempts")
 				for _, entry in library.RACES do
@@ -673,7 +713,9 @@ local cases: { Case } = {
 				loads += 1
 			end
 			check(
-				loads == 6 + BANDITS and #warnings == 0 and #creatures:GetChildren() == FIGURES + BANDITS,
+				loads == 6 + BANDITS + clothCount(s)
+					and #warnings == 0
+					and #creatures:GetChildren() == FIGURES + BANDITS,
 				"12 assets, 17 templates"
 			)
 			check(string.find(s.read(SERVER), "FigureLibrary.start()", 1, true), "no role: the hub loads too")
@@ -798,6 +840,9 @@ local cases: { Case } = {
 					end
 					for _ in preset.mesh do
 						meshes += 1
+					end
+					if preset.cloth then
+						meshes += 1 -- worn as one more layer
 					end
 					check(parts == 15 and #plan.layers == meshes, preset.id .. ": 15 parts, all meshes")
 					check(plan.hideBody and plan.hipHeight == preset.hipHeight, preset.id .. ": plan")
@@ -1284,7 +1329,7 @@ local cases: { Case } = {
 				return asset
 			end)
 			check(#warnings == 0, table.concat(warnings, "\n"))
-			check(#assets == 8 + BANDITS, "eight assets and the six bandit figures")
+			check(#assets == 8 + BANDITS + clothCount(s), "eight assets, the bandit figures and cloaks")
 			for _, asset in assets do
 				check(not pcall(asset.GetDescendants, asset), "loaded assets are destroyed")
 			end
@@ -1706,7 +1751,13 @@ for _, case in cases do
 	local run = case.run
 	case.run = function(s)
 		s.fakeKit = fakeKit
-		run(s)
+		local subject = table.clone(s)
+		subject.load = function(): any
+			local library = s.load()
+			library.testCloths = cloths(s) -- for raceOf
+			return library
+		end
+		run(subject)
 	end
 end
 
