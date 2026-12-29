@@ -6,6 +6,7 @@
 	          return M.dryRun()
 	          return M.apply({ sectors = { "humans/Sektor_03_07" } })      a trial
 	          return M.apply({ templates = true })                         every saved tree and the client forest
+	          return M.dryRun({ villages = true })                         the trees of the villages, then M.apply
 	        or mount it as ServerStorage._VR_Tools.ToyTrees and require it. LoadAsset needs the login of the asset owner.
 
 	  M.dryRun(opts?)  writes and loads nothing -> { ok, trees, marked, counts = { [name] = { [asset] = n } }, clamped,
@@ -18,6 +19,7 @@
 	          templates  true = also ReplicatedStorage.EldoriaForestScatter.Baum_*  (dryRun always reports them)
 	          maxTrunk   accepted collider width instead of 20. apply() refuses, and changes nothing, when one is wider.
 	          batch      trees between two task.wait(), default 50
+	          villages   true = only the trees below workspace.VierReiche, see VILLAGES; not together with sectors, templates
 	RESULT  { ok = true, .. } or { ok = false, error = text }. Plain tables, numbers and strings only.
 
 	TREE    Mesh, size, colour and texture change in place. The old height, the middle of the bottom and the yaw stay.
@@ -30,6 +32,20 @@
 	ToyVorTrunkSize = TrunkHeight, Trunk, Trunk), where needed ToyVorTexture, ToyVorPaint and ToyVorLook = name of the
 	SurfaceAppearance in ServerStorage.VR_ToyTreeBackup. There is no undo function yet.
 	vr_forestscatter (unify, restore) and vr_landscape (repair, grow) leave trees with Spielzeug = true alone.
+
+	VILLAGES  { villages = true } handles the MeshParts "<Name> | MOD mesh" below workspace.VierReiche and nothing else.
+	RESULT    also: remaining (villages only, with the skipped trees), untouched and unmappedNames = { [name] = n },
+	          extraParts = { [name] = n } (glow1 and the like of a swapped tree, they stay visible), collideMeshes,
+	          skippedCollide, blocked, scaled, tilted, keptForBuilding, each with a complete ..List; obstacles.
+	COLLIDER  Only the TrunkCollider in a model that holds no other tree. It keeps its old width when the new one would
+	          run into a part it did not touch before. A tree without one gets none. A mesh that collides itself loses
+	          that (ToyVorCollide) when it has a solid TrunkCollider, else the tree is left alone (skippedCollide).
+	BUILDING  If the visible trunk would run into a part that the old trunk did not touch, the tree shrinks to 0.75
+	          (ToyVorScale, always recorded); if that does not help the old tree stays (blocked). Parts are compared by
+	          their boxes. Plants, rocks, invisible parts without collision and everything that ends less than
+	          GROUND_STEP above the foot (paving, floors) do not count.
+	TILTED    More than 5 degrees: the full rotation stays, height and foot are measured along the tree.
+	SNOW      "(snow)" in the name, or a conifer on Snow or Glacier in any realm.
 	Lune test: tests/studio-tools/toytrees.test.luau
 ]]
 
@@ -77,6 +93,16 @@ local ASSETS = {
 	["env-toy-birch-b"] = { 138551681945130, 19.435, 14.033, 2, 12 },
 	["env-toy-elf-silverleaf-tree-a"] = { 98789990278053, 35.727, 29.797, 4.4, 21 },
 	["env-toy-elf-silverleaf-tree-b"] = { 107730962017952, 42.598, 17.56, 3.4, 28 },
+	-- villages only
+	["env-toy-oak-large-a"] = { 102541649472448, 37, 39.008, 10, 26 },
+	["env-toy-oak-small-a"] = { 92439538092860, 12.758, 13.542, 3.6, 7 },
+	["env-toy-birch-small-a"] = { 115010487769059, 11.131, 5.883, 1.4, 6 },
+	["env-toy-spruce-small-a"] = { 89526317735217, 14, 8.869, 2.2, 3 },
+	["env-toy-fruit-tree-a"] = { 116583098691263, 13.145, 14.313, 3, 6 },
+	["env-toy-willow-a"] = { 92670139865077, 18.527, 22.386, 4.6, 9 },
+	["env-toy-elf-moon-willow-a"] = { 85426799429873, 25.801, 32.958, 5.3, 17 },
+	["env-toy-elf-lumen-blossom-tree-a"] = { 72441098333671, 19.596, 26.63, 3.6, 12 },
+	["env-toy-elf-silver-sapling-a"] = { 115657264402724, 13.369, 9.09, 1.9, 6.4 },
 }
 local NOMINAL = {
 	broadleaf = { { "small", 13 }, { "medium", 27 }, { "large", 38 } },
@@ -119,6 +145,75 @@ local MESH_NAME = {
 	["116896149781494"] = { "Silverleaf Sapling", "Silverleaf Sapling" },
 	["124371315304496"] = { "Spruce small", "Spruce small" },
 }
+
+local VILLAGES = "VierReiche"
+local OUTSIDE = { [NATURE] = true, VR_Showcase = true, ElflandPack_City = true }
+local TILT = 5 -- degrees
+local SMALLER = 0.75
+local GROUND_STEP = 1.5
+local OLD_TRUNK = 0.09 -- trunk / crown width and
+local OLD_TRUNK_HEIGHT = 0.4 -- trunk / tree height of the old trees (addTrunk in vegetation.luau)
+-- Name without SUFFIX and "(snow)" -> asset, "broadleaf" | "conifer", or the season of a broadleaf tree.
+local VILLAGE = {
+	["Broadleaf Oak A"] = "broadleaf",
+	["Broadleaf Oak B"] = "broadleaf",
+	["Broadleaf Oak C"] = "env-toy-oak-large-a",
+	["Birch A"] = "env-toy-birch-a",
+	["Birch B"] = "env-toy-birch-b",
+	["Spruce small"] = "conifer",
+	["Spruce large"] = "conifer",
+	["Mountain Pine B"] = "conifer",
+	["Apple Tree"] = "env-toy-fruit-tree-a",
+	["Moon Willow"] = "env-toy-elf-moon-willow-a",
+	["Lumen Blossom Tree"] = "env-toy-elf-lumen-blossom-tree-a",
+	["Weeping Willow"] = "env-toy-willow-a",
+	["Autumn Maple A"] = "autumn",
+	["Autumn Maple B"] = "autumn",
+	["Blossom Tree"] = "spring",
+	["Frost Birch"] = "snow",
+	["Silverleaf Tree A"] = "env-toy-elf-silverleaf-tree-a",
+	["Silverleaf Tree B"] = "env-toy-elf-silverleaf-tree-b",
+	["Birch Sapling"] = "env-toy-birch-small-a",
+	["Oak Sapling"] = "env-toy-oak-small-a",
+	["Spruce Sapling"] = "env-toy-spruce-small-a",
+	["Mountain Pine Sapling"] = "env-toy-spruce-small-a",
+	["Silverleaf Sapling"] = "env-toy-elf-silver-sapling-a",
+	["Charred Tree A"] = "burnt",
+	["Charred Tree B"] = "burnt",
+	["Charred Dead Tree A"] = "burnt",
+	["Charred Dead Tree B"] = "burnt",
+	["Scorched Oak"] = "burnt",
+	["Gnarled Dead Tree A"] = "burnt",
+	["Gnarled Dead Tree B"] = "burnt",
+	["Thorn Tree"] = "burnt",
+}
+local UNTOUCHED = { ["Ancient Oak"] = true, ["Giant Lumen Tree"] = true }
+local function set(text)
+	local out = {}
+	for _, word in string.split(text, " ") do
+		out[word] = true
+	end
+	return out
+end
+local TREE_WORDS = set("tree trees oak birch spruce pine willow maple sapling fir larch conifer broadleaf")
+local NO_TREE_WORDS = set("bush bushes shrub stump stumps litter log logs root roots branch")
+-- Never an obstacle: by name of a part unless it also has a BUILT word, or by name of any folder or model above it.
+local PLANT_WORDS = set(
+	"tree trees sapling bush bushes shrub stump litter roots root branch hazel holly fern grass heather bramble ivy vine "
+		.. "moss lily reeds cattails flower daisy poppy bluebell buttercup foxglove lavender clover sunflower mushroom "
+		.. "mushrooms thorns thorn scrub edelweiss gentian lichen moonbell starflower crops rock rocks boulder pebbles"
+)
+local BUILT_WORDS = set(
+	"wall house hall hut roof tower gate fence door beam plank stair stairs bridge floor palisade platform deck"
+)
+local PLANT_FOLDERS = {
+	[NATURE] = true,
+	Dunkelwald_Pflanzen = true,
+	Ambiente_VierReiche = true,
+	EldoriaForestFloor = true,
+	EldoriaForestTrees = true,
+}
+local PLANT_PREFIX = { "env-veg-", "env-toy-", "env-peak-" }
 
 local function fail(message)
 	return { ok = false, error = message }
@@ -257,6 +352,170 @@ function M.proxyFor(asset, height)
 end
 
 M.ASSETS = ASSETS
+
+local function hasWord(name, words)
+	for word in string.gmatch(string.lower(name), "%a+") do
+		if words[word] then
+			return true
+		end
+	end
+	return false
+end
+
+-- "Spruce large (snow)" -> "Spruce large", true
+function M.villageName(name)
+	local plain, count = string.gsub(name, "%s*%(snow%)", "")
+	return plain, count > 0
+end
+
+-- tree = { name, height, color?, onSnow?, swapped? } -> asset name or nil
+function M.villageAssetFor(tree)
+	local name, snowed = M.villageName(tree.name or "")
+	local rule = VILLAGE[name]
+	if rule == nil or ASSETS[rule] ~= nil then
+		return rule
+	end
+	local kind, season = "broadleaf", rule
+	if rule == "conifer" or rule == "broadleaf" then
+		kind = rule
+		season = if snowed or (kind == "conifer" and tree.onSnow) then "snow" else M.seasonOf(tree.color)
+	end
+	return "env-toy-"
+		.. kind
+		.. "-"
+		.. M.sizeOf(kind, tree.height, if tree.swapped then nil else name)
+		.. "-"
+		.. season
+end
+
+-- "tree" = swapped in the villages, "untouched", "unmapped" = looks like a tree, nil = something else
+function M.villageKind(name)
+	local plain = M.villageName(name)
+	if VILLAGE[plain] ~= nil then
+		return "tree"
+	elseif UNTOUCHED[plain] then
+		return "untouched"
+	end
+	return if hasWord(plain, TREE_WORDS) and not hasWord(plain, NO_TREE_WORDS) then "unmapped" else nil
+end
+
+function M.isPlant(partName)
+	local name = M.villageName(string.match(partName, "^(.-) | MOD") or partName)
+	if VILLAGE[name] ~= nil or UNTOUCHED[name] then
+		return true
+	end
+	return hasWord(name, PLANT_WORDS) and not hasWord(name, BUILT_WORDS)
+end
+
+-- The box seen along its axis nearest to the vertical: that axis (1 X, 2 Y, 3 Z), up, height, width, tilt, foot.
+function M.upright(cf, size)
+	local axes = {
+		{ cf.RightVector, size.X, math.max(size.Y, size.Z) },
+		{ cf.UpVector, size.Y, math.max(size.X, size.Z) },
+		{ cf.LookVector, size.Z, math.max(size.X, size.Y) },
+	}
+	local best = 2
+	for i, axis in axes do
+		if math.abs(axis[1].Y) > math.abs(axes[best][1].Y) + 1e-4 then
+			best = i
+		end
+	end
+	local up, height = axes[best][1], axes[best][2]
+	if up.Y < 0 then
+		up = up * -1
+	end
+	return {
+		axis = best,
+		up = up,
+		height = height,
+		width = axes[best][3],
+		tilt = math.deg(math.acos(math.min(1, up.Y))),
+		foot = cf.Position - up * (height / 2),
+	}
+end
+
+-- Two turned boxes; touching is no overlap.
+function M.boxesOverlap(a, b)
+	local ax = { a.cf.RightVector, a.cf.UpVector, a.cf.LookVector }
+	local bx = { b.cf.RightVector, b.cf.UpVector, b.cf.LookVector }
+	local ah = { a.size.X / 2, a.size.Y / 2, a.size.Z / 2 }
+	local bh = { b.size.X / 2, b.size.Y / 2, b.size.Z / 2 }
+	local offset = b.cf.Position - a.cf.Position
+	local function apart(line)
+		local length = line.Magnitude
+		if length < 1e-3 then
+			return false
+		end
+		local reach = 0
+		for i = 1, 3 do
+			reach += ah[i] * math.abs(ax[i]:Dot(line)) + bh[i] * math.abs(bx[i]:Dot(line))
+		end
+		return math.abs(offset:Dot(line)) >= reach - 0.05 * length
+	end
+	for i = 1, 3 do
+		if apart(ax[i]) or apart(bx[i]) then
+			return false
+		end
+	end
+	for i = 1, 3 do
+		for j = 1, 3 do
+			if apart(ax[i]:Cross(bx[j])) then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+-- Areas are { x0, z0, x1, z1 }. want() opens cells, add() stores an item only in open cells -> stored?, near() finds the
+-- items around an area. An item lies in the level whose cells are at least its size, so in four cells at most.
+function M.newGrid()
+	local steps, levels = { 32, 128, 512, 2048 }, { {}, {}, {}, {} }
+	local function visit(level, area, call)
+		local step = steps[level]
+		for ix = math.floor(area[1] / step), math.floor(area[3] / step) do
+			for iz = math.floor(area[2] / step), math.floor(area[4] / step) do
+				call(ix * 1000000 + iz)
+			end
+		end
+	end
+	local grid = {}
+	function grid.want(area)
+		for level, cells in levels do
+			visit(level, area, function(key)
+				cells[key] = cells[key] or {}
+			end)
+		end
+	end
+	function grid.add(area, item)
+		local level, extent, stored = 1, math.max(area[3] - area[1], area[4] - area[2]), false
+		while level < #steps and steps[level] < extent do
+			level += 1
+		end
+		visit(level, area, function(key)
+			if levels[level][key] ~= nil then
+				table.insert(levels[level][key], item)
+				stored = true
+			end
+		end)
+		return stored
+	end
+	function grid.near(area)
+		local out, seen = {}, {}
+		for level, cells in levels do
+			visit(level, area, function(key)
+				for _, item in cells[key] or {} do
+					if not seen[item] then
+						seen[item] = true
+						table.insert(out, item)
+					end
+				end
+			end)
+		end
+		return out
+	end
+	return grid
+end
 
 -- ---------------------------------------------------------------------------------------------- the place
 
@@ -477,6 +736,395 @@ local function templateParts()
 	return out
 end
 
+local function noteCollider(report, colliders, tree, limit)
+	local plan = tree.plan
+	local entry = {
+		sector = tree.sector,
+		name = tree.name,
+		asset = plan.asset,
+		x = round(plan.x),
+		y = round(plan.bottom),
+		z = round(plan.z),
+		height = round(plan.height),
+		width = round(plan.width),
+		oldWidth = round(plan.oldWidth),
+		wantedWidth = round(plan.wanted),
+		pathDistance = round(plan.distance),
+	}
+	table.insert(colliders, entry)
+	report.tooWide += if plan.width > limit then 1 else 0
+	if plan.limit == "clamped" then
+		report.clamped += 1
+	elseif plan.limit == "old" then
+		report.keptOldWidth += 1
+	elseif plan.limit == "floor" then
+		report.floorCases += 1
+		if #report.floorList < LIST then
+			table.insert(report.floorList, entry)
+		end
+	end
+end
+
+local function listWidest(report, colliders)
+	table.sort(colliders, function(a, b)
+		if a.width ~= b.width then
+			return a.width > b.width
+		end
+		return if a.x ~= b.x then a.x < b.x else a.z < b.z
+	end)
+	for i = 1, math.min(LIST, #colliders) do
+		report.widest[i] = colliders[i]
+	end
+end
+
+-- ---------------------------------------------------------------------------------------------- the villages
+
+-- The trees below workspace.VierReiche { part, name, sector, marked, frame } and what else looks like one. A frame is a
+-- folder or model with the number of tree meshes and the trunk colliders anywhere below it.
+local function readVillages()
+	local trees, found = {}, { unmapped = {}, untouched = {}, extra = {} }
+	local function count(list, name)
+		list[name] = (list[name] or 0) + 1
+	end
+	local function visit(inst, frame, sector)
+		breathe()
+		if OUTSIDE[inst.Name] then
+			return
+		end
+		local inner = frame
+		if not inst:IsA("BasePart") then
+			inner = { above = frame, isModel = inst:IsA("Model"), trees = 0, trunks = {} }
+		elseif inst.Name == "TrunkCollider" then
+			local trunk, at = { part = inst, used = false }, frame
+			while at ~= nil do
+				table.insert(at.trunks, trunk)
+				at = at.above
+			end
+		elseif inst:IsA("MeshPart") then
+			local name = M.baseName(inst.Name)
+			local kind = M.villageKind(name or inst.Name)
+			if name ~= nil and kind ~= nil then
+				local at = frame
+				while at ~= nil do
+					at.trees += 1
+					at = at.above
+				end
+			end
+			if name ~= nil and kind == "tree" then
+				table.insert(trees, {
+					part = inst,
+					name = name,
+					sector = sector,
+					marked = inst:GetAttribute("Spielzeug") == true,
+					frame = frame,
+				})
+			elseif kind == "untouched" then
+				count(found.untouched, name or inst.Name)
+			else
+				local owner = string.match(inst.Name, "^(.-) | MOD")
+				if owner ~= nil and M.villageKind(owner) == "tree" then
+					count(found.extra, inst.Name)
+				elseif kind ~= nil and string.sub(inst.Name, 1, 8) ~= "env-toy-" then
+					count(found.unmapped, name or inst.Name)
+				end
+			end
+		end
+		for _, child in inst:GetChildren() do
+			visit(child, inner, sector)
+		end
+	end
+	local root = workspace:FindFirstChild(VILLAGES)
+	for _, child in if root then root:GetChildren() else {} do
+		visit(child, nil, child.Name)
+	end
+	return trees, found
+end
+
+-- The nearest collider in the innermost model that has one and holds no other tree; not farther off than the crown.
+local function ownTrunk(tree, foot, crown)
+	local frame, recorded = tree.frame, tree.part:GetAttribute("ToyVorTrunkCFrame") ~= nil
+	while frame ~= nil and frame.trees == 1 do
+		local best, bestOff = nil, if recorded then math.huge else math.max(2, crown / 2)
+		for _, trunk in if frame.isModel then frame.trunks else {} do
+			local at = trunk.part.CFrame.Position
+			local off = math.sqrt((at.X - foot.X) ^ 2 + (at.Z - foot.Z) ^ 2)
+			if not trunk.used and off <= bestOff then
+				best, bestOff = trunk, off
+			end
+		end
+		if best ~= nil then
+			best.used = true
+			return best.part
+		end
+		frame = frame.above
+	end
+	return nil
+end
+
+local function areaOf(box)
+	local hx, _, hz = halfExtents(box.cf, box.size)
+	local at = box.cf.Position
+	return { at.X - hx, at.Z - hz, at.X + hx, at.Z + hz }
+end
+
+-- The visible trunk of the new tree.
+local function trunkBox(plan, scale)
+	local width, height = M.proxyFor(plan.asset, plan.fullHeight * scale)
+	return { cf = plan.base * CFrame.new(0, height / 2, 0), size = Vector3.new(width, height, width) }
+end
+
+local function sizeCollider(plan, width, height)
+	local old = plan.oldTrunk
+	plan.width = width
+	plan.trunkSize = Vector3.new(
+		if old.axis == 1 then height else width,
+		if old.axis == 2 then height else width,
+		if old.axis == 3 then height else width
+	)
+	plan.trunkCf = plan.oldBox.cf.Rotation + (old.foot + old.up * (height / 2))
+end
+
+-- Everything that depends on the size of the tree.
+local function scalePlan(plan, scale)
+	plan.scale, plan.height = scale, plan.fullHeight * scale
+	plan.stand = plan.base * CFrame.new(0, plan.height / 2, 0)
+	if plan.oldTrunk ~= nil then
+		local wanted, height = M.proxyFor(plan.asset, plan.height)
+		plan.wanted = wanted
+		local width, limit = M.trunkWidth(wanted, plan.oldWidth, plan.distance)
+		plan.limit = limit
+		sizeCollider(plan, width, height)
+	end
+end
+
+-- From the record when an interrupted run left one. The buildings come later, in fitTree.
+local function planVillageTree(tree, segments)
+	local part = tree.part
+	local size = part:GetAttribute("ToyVorSize") or part.Size
+	local cf = part:GetAttribute("ToyVorCFrame") or part.CFrame
+	local box = M.upright(cf, size)
+	local height, foot, turn = box.height, box.foot, nil
+	if box.tilt > TILT then
+		local lean = CFrame.fromAxisAngle(Vector3.new(0, 1, 0):Cross(box.up).Unit, math.rad(box.tilt))
+		turn = lean * CFrame.Angles(0, yawOf(lean:Inverse() * cf.Rotation), 0)
+	else
+		local _, half = halfExtents(cf, size)
+		height, foot = 2 * half, cf.Position - Vector3.new(0, half, 0)
+		turn = CFrame.Angles(0, yawOf(cf), 0)
+	end
+	local plan = {
+		cf = cf,
+		x = foot.X,
+		z = foot.Z,
+		bottom = foot.Y,
+		tilt = box.tilt,
+		fullHeight = height,
+		base = turn + foot,
+	}
+	plan.asset = M.villageAssetFor({
+		name = tree.name,
+		height = height,
+		color = part:GetAttribute("VorFarbe") or part:GetAttribute("ToyVorColor") or part.Color,
+		onSnow = VILLAGE[(M.villageName(tree.name))] == "conifer" and standsOnSnow(foot.X, foot.Y, foot.Z),
+		swapped = part:GetAttribute("VorMesh") ~= nil,
+	})
+	tree.trunk = ownTrunk(tree, foot, box.width)
+	plan.collide = part.CanCollide or part:GetAttribute("ToyVorCollide") == true
+	if tree.trunk ~= nil then
+		plan.oldBox = {
+			cf = part:GetAttribute("ToyVorTrunkCFrame") or tree.trunk.CFrame,
+			size = part:GetAttribute("ToyVorTrunkSize") or tree.trunk.Size,
+		}
+		plan.oldTrunk = M.upright(plan.oldBox.cf, plan.oldBox.size)
+		plan.oldWidth = plan.oldTrunk.width
+		plan.distance = M.pathDistance(segments, plan.oldTrunk.foot.X, plan.oldTrunk.foot.Z)
+	else
+		local width, tall = OLD_TRUNK * box.width, OLD_TRUNK_HEIGHT * height
+		plan.oldBox = { cf = plan.base * CFrame.new(0, tall / 2, 0), size = Vector3.new(width, tall, width) }
+	end
+	scalePlan(plan, 1)
+	return plan
+end
+
+-- Puts every part that can be in the way into the open cells of the grid -> how many. No spatial query, because the
+-- kit buildings have CanQuery = false.
+local function collectObstacles(grid)
+	local stack, stored = workspace:GetChildren(), 0
+	while #stack > 0 do
+		breathe()
+		local inst = table.remove(stack)
+		local name = inst.Name
+		local plant = PLANT_FOLDERS[name] == true or inst:IsA("Terrain") or inst:IsA("Camera")
+		for _, prefix in PLANT_PREFIX do
+			plant = plant or string.sub(name, 1, #prefix) == prefix
+		end
+		if plant then
+			continue
+		end
+		if inst:IsA("BasePart") and name ~= "TrunkCollider" and not M.isPlant(name) then
+			if inst.Transparency < 1 or inst.CanCollide then
+				local cf, size = inst.CFrame, inst.Size
+				local _, half = halfExtents(cf, size)
+				local item = { cf = cf, size = size, top = cf.Position.Y + half, name = name }
+				stored += if grid.add(areaOf(item), item) then 1 else 0
+			end
+		end
+		for _, child in inst:GetChildren() do
+			table.insert(stack, child)
+		end
+	end
+	return stored
+end
+
+-- Name of a part that the box runs into and the old trunk did not, or nil.
+local function newlyHit(grid, plan, box)
+	for _, item in grid.near(areaOf(box)) do
+		if
+			item.top > plan.bottom + GROUND_STEP
+			and M.boxesOverlap(box, item)
+			and not M.boxesOverlap(plan.oldBox, item)
+		then
+			return item.name
+		end
+	end
+	return nil
+end
+
+-- Shrinks the tree and its collider until they fit -> true, or false and the part that is in the way.
+local function fitTree(tree, grid)
+	local plan = tree.plan
+	local recorded = tree.part:GetAttribute("ToyVorScale")
+	if recorded ~= nil then
+		scalePlan(plan, recorded)
+	else
+		plan.reason = newlyHit(grid, plan, trunkBox(plan, 1))
+		if plan.reason ~= nil then
+			local still = newlyHit(grid, plan, trunkBox(plan, SMALLER))
+			if still ~= nil then
+				return false, still
+			end
+			scalePlan(plan, SMALLER)
+		end
+	end
+	if plan.width ~= nil and plan.width > plan.oldWidth then
+		plan.keptFor = newlyHit(grid, plan, { cf = plan.trunkCf, size = plan.trunkSize })
+		if plan.keptFor ~= nil then
+			local _, height = M.proxyFor(plan.asset, plan.height)
+			sizeCollider(plan, plan.oldWidth, height)
+			plan.limit = "building"
+		end
+	end
+	return true, nil
+end
+
+local function surveyVillages(opts, segments, segmentCounts)
+	if opts.sectors ~= nil or opts.templates then
+		return fail("villages = true does not go together with sectors or templates")
+	elseif workspace:FindFirstChild(VILLAGES) == nil then
+		return fail("workspace." .. VILLAGES .. " is missing")
+	end
+	local trees, found = readVillages()
+	local report = {
+		ok = true,
+		trees = #trees,
+		marked = 0,
+		counts = {},
+		clamped = 0,
+		keptOldWidth = 0,
+		floorCases = 0,
+		floorList = {},
+		widest = {},
+		tooWide = 0,
+		withoutTrunk = 0,
+		unmapped = 0,
+		unmappedNames = found.unmapped,
+		untouched = found.untouched,
+		extraParts = found.extra,
+		segments = segmentCounts,
+		collideMeshes = 0,
+		skippedCollide = 0,
+		skippedCollideList = {},
+		blocked = 0,
+		blockedList = {},
+		scaled = 0,
+		scaledList = {},
+		tilted = 0,
+		tiltedList = {},
+		keptForBuilding = 0,
+		keptForBuildingList = {},
+	}
+	for _, count in found.unmapped do
+		report.unmapped += count
+	end
+	local function note(key, tree, extra)
+		local plan = tree.plan
+		report[key] += 1
+		table.insert(
+			report[key .. "List"],
+			string.format(
+				"%s: %s at %.1f, %.1f, %.1f%s",
+				tree.sector,
+				tree.name,
+				plan.x,
+				plan.bottom,
+				plan.z,
+				extra
+			)
+		)
+	end
+	local grid, open = M.newGrid(), {}
+	for _, tree in trees do
+		breathe()
+		if tree.marked then
+			report.marked += 1
+			continue
+		end
+		tree.plan = planVillageTree(tree, segments)
+		if tree.plan.collide then
+			report.collideMeshes += 1
+			if tree.trunk == nil or not tree.trunk.CanCollide then
+				note("skippedCollide", tree, "")
+				continue
+			end
+		end
+		grid.want(areaOf(trunkBox(tree.plan, 1)))
+		if tree.trunk ~= nil then
+			grid.want(areaOf({ cf = tree.plan.trunkCf, size = tree.plan.trunkSize }))
+		end
+		table.insert(open, tree)
+	end
+	report.obstacles = collectObstacles(grid)
+	local jobs, colliders, limit = {}, {}, opts.maxTrunk or MAX_TRUNK
+	for _, tree in open do
+		breathe()
+		local plan = tree.plan
+		local fits, part = fitTree(tree, grid)
+		if not fits then
+			note("blocked", tree, ", in the way: " .. tostring(part))
+			continue
+		end
+		if plan.scale ~= 1 then
+			note("scaled", tree, ", in the way: " .. (plan.reason or "recorded"))
+		end
+		if plan.tilt > TILT then
+			note("tilted", tree, string.format(", %.0f degrees", plan.tilt))
+		end
+		if plan.keptFor ~= nil then
+			note("keptForBuilding", tree, ", in the way: " .. plan.keptFor)
+		end
+		table.insert(jobs, tree)
+		report.counts[tree.name] = report.counts[tree.name] or {}
+		report.counts[tree.name][plan.asset] = (report.counts[tree.name][plan.asset] or 0) + 1
+		if plan.width == nil then
+			report.withoutTrunk += 1
+		else
+			noteCollider(report, colliders, tree, limit)
+		end
+	end
+	listWidest(report, colliders)
+	return report, jobs, {}
+end
+
 -- Reads everything and writes nothing -> report, jobs, template jobs; or a failure.
 local function survey(opts)
 	if game:GetService("RunService"):IsRunning() then
@@ -489,6 +1137,9 @@ local function survey(opts)
 	local segments, segmentCounts, problem = readPaths(nature)
 	if segments == nil then
 		return fail(problem)
+	end
+	if opts.villages then
+		return surveyVillages(opts, segments, segmentCounts)
 	end
 	local trees, unknown = readTrees(nature)
 	local wanted = nil
@@ -556,41 +1207,9 @@ local function survey(opts)
 			report.withoutTrunk += 1
 			continue
 		end
-		local entry = {
-			sector = tree.sector,
-			name = tree.name,
-			asset = plan.asset,
-			x = round(plan.x),
-			y = round(plan.bottom),
-			z = round(plan.z),
-			height = round(plan.height),
-			width = round(plan.width),
-			oldWidth = round(plan.oldWidth),
-			wantedWidth = round(plan.wanted),
-			pathDistance = round(plan.distance),
-		}
-		table.insert(colliders, entry)
-		report.tooWide += if plan.width > limit then 1 else 0
-		if plan.limit == "clamped" then
-			report.clamped += 1
-		elseif plan.limit == "old" then
-			report.keptOldWidth += 1
-		elseif plan.limit == "floor" then
-			report.floorCases += 1
-			if #report.floorList < LIST then
-				table.insert(report.floorList, entry)
-			end
-		end
+		noteCollider(report, colliders, tree, limit)
 	end
-	table.sort(colliders, function(a, b)
-		if a.width ~= b.width then
-			return a.width > b.width
-		end
-		return if a.x ~= b.x then a.x < b.x else a.z < b.z
-	end)
-	for i = 1, math.min(LIST, #colliders) do
-		report.widest[i] = colliders[i]
-	end
+	listWidest(report, colliders)
 	local learned = learnNames(trees)
 	for _, part in templateParts() do
 		local entry: any = { template = part.Name, realm = part:GetAttribute("Realm") }
@@ -703,9 +1322,9 @@ local function swapMesh(part, plan, mesh, backup)
 	end
 	part:ApplyMesh(mesh.part)
 	part.Size = mesh.part.Size * (plan.height / mesh.height)
-	part.CFrame = CFrame.new(plan.x, plan.bottom + plan.height / 2, plan.z)
-		* CFrame.Angles(0, yawOf(plan.cf), 0)
-		* mesh.part.CFrame.Rotation
+	local stand = plan.stand
+		or CFrame.new(plan.x, plan.bottom + plan.height / 2, plan.z) * CFrame.Angles(0, yawOf(plan.cf), 0)
+	part.CFrame = stand * mesh.part.CFrame.Rotation
 	part.Color = Color3.new(1, 1, 1)
 	part.TextureID = ""
 end
@@ -721,10 +1340,19 @@ local function changeTree(tree, mesh, backup)
 		part:SetAttribute("ToyVorTrunkSize", trunk.Size)
 		part:SetAttribute("ToyVorTrunkCFrame", trunk.CFrame)
 	end
+	if plan.scale ~= nil then
+		part:SetAttribute("ToyVorScale", plan.scale)
+	end
+	if plan.collide then
+		part:SetAttribute("ToyVorCollide", true)
+	end
 	swapMesh(part, plan, mesh, backup)
 	if trunk ~= nil then
 		trunk.Size = plan.trunkSize
 		trunk.CFrame = plan.trunkCf
+	end
+	if plan.collide then
+		part.CanCollide = false -- the trunk is solid
 	end
 	mark(part)
 end
@@ -790,6 +1418,13 @@ function M.apply(opts)
 	end)
 	if not ok then
 		report.ok, report.error = false, "stopped, run apply again: " .. tostring(problem)
+	end
+	if opts.villages then
+		report.remaining = 0
+		for _, tree in (readVillages()) do
+			report.remaining += if tree.marked then 0 else 1
+		end
+		return report
 	end
 	report.remaining, report.remainingTemplates = 0, 0
 	for _, tree in (readTrees(workspace:FindFirstChild(NATURE))) do

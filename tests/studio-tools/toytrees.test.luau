@@ -4,6 +4,7 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
 local Support = require("./support")
 local check, finish = Support.runner("toytrees")
 
@@ -142,7 +143,7 @@ local distinct = 0
 for _ in ids do
 	distinct += 1
 end
-check("31 assets, each with its own id", assets == 31 and distinct == 31, assets)
+check("40 assets, each with its own id", assets == 40 and distinct == 40, assets)
 
 local line = tool.segments("-10,0,10,0,10,30.5")
 check("path text", #line == 2 and line[2][4] == 30.5 and line[1][1] == -10)
@@ -273,7 +274,8 @@ local function snapshot(root: any): string
 			)
 		end
 	end
-	return table.concat(out, "\n")
+	-- Lune turns -0 into 0 when a CFrame is written back.
+	return (string.gsub(table.concat(out, "\n"), " %-0([, ])", " 0%1"))
 end
 local before, beforeTemplates = snapshot(nature), snapshot(scatter)
 local dry = tool.dryRun()
@@ -434,6 +436,373 @@ check(
 	grown.ok and grown.changed == 1 and giant.Size == giantSize and plain.Size.Y > 40,
 	grown.changed
 )
+
+-- ------------------------------------------------------------------------------------------ villages: rules
+for _, row in
+	{
+		{ "Broadleaf Oak A", 38, nil, "broadleaf-large-summer" },
+		{ "Broadleaf Oak B", 27, { color = ORANGE }, "broadleaf-medium-autumn" },
+		{ "Broadleaf Oak C", 20, nil, "oak-large-a" },
+		{ "Birch A", 30, nil, "birch-a" },
+		{ "Birch B", 30, nil, "birch-b" },
+		{ "Spruce large", 40, nil, "conifer-large-summer" },
+		{ "Spruce large (snow)", 40, nil, "conifer-large-snow" },
+		{ "Spruce small (snow)", 15, nil, "conifer-small-snow" },
+		{ "Spruce small", 15, { onSnow = true }, "conifer-small-snow" },
+		{ "Mountain Pine B", 26, nil, "conifer-medium-summer" },
+		{ "Mountain Pine B (snow)", 26, nil, "conifer-medium-snow" },
+		{ "Apple Tree", 14, nil, "fruit-tree-a" },
+		{ "Moon Willow", 24, nil, "elf-moon-willow-a" },
+		{ "Lumen Blossom Tree", 24, nil, "elf-lumen-blossom-tree-a" },
+		{ "Weeping Willow", 24, nil, "willow-a" },
+		{ "Autumn Maple A", 27, { color = GREEN }, "broadleaf-medium-autumn" },
+		{ "Autumn Maple B", 38, nil, "broadleaf-large-autumn" },
+		{ "Frost Birch", 27, nil, "broadleaf-medium-snow" },
+		{ "Frost Birch (snow)", 27, nil, "broadleaf-medium-snow" },
+		{ "Broadleaf Oak A", 27, { onSnow = true }, "broadleaf-medium-summer" },
+		{ "Silverleaf Tree A", 40, nil, "elf-silverleaf-tree-a" },
+		{ "Silverleaf Tree B", 40, nil, "elf-silverleaf-tree-b" },
+		{ "Birch Sapling", 9, nil, "birch-small-a" },
+		{ "Oak Sapling", 9, nil, "oak-small-a" },
+		{ "Spruce Sapling", 9, nil, "spruce-small-a" },
+		{ "Mountain Pine Sapling", 9, nil, "spruce-small-a" },
+		{ "Silverleaf Sapling", 9, nil, "elf-silver-sapling-a" },
+		{ "Charred Tree A", 13, nil, "broadleaf-small-burnt" },
+		{ "Charred Tree B", 27, nil, "broadleaf-medium-burnt" },
+		{ "Charred Dead Tree A", 38, nil, "broadleaf-large-burnt" },
+		{ "Charred Dead Tree B", 27, { color = ORANGE }, "broadleaf-medium-burnt" },
+		{ "Scorched Oak", 27, nil, "broadleaf-medium-burnt" },
+		{ "Gnarled Dead Tree A", 27, nil, "broadleaf-medium-burnt" },
+		{ "Gnarled Dead Tree B", 27, nil, "broadleaf-medium-burnt" },
+		{ "Thorn Tree", 27, nil, "broadleaf-medium-burnt" },
+	} :: { any }
+do
+	local tree = { name = row[1], height = row[2] }
+	for key, value in row[3] or {} do
+		tree[key] = value
+	end
+	local got = tool.villageAssetFor(tree)
+	check("village " .. row[1] .. " " .. row[2] .. " -> " .. row[4], got == "env-toy-" .. row[4], got)
+end
+for name, want in
+	{
+		["Ancient Oak"] = "untouched",
+		["Giant Lumen Tree"] = "untouched",
+		["Snapped Tree A"] = "unmapped",
+		["Mountain Pine A (snow)"] = "unmapped",
+		["Hazel Bush A"] = "none",
+		["Oak Stump A"] = "none",
+		["Pine Litter"] = "none",
+		["Charred Root Patch"] = "none",
+		["Fallen Log A"] = "none",
+		["Stone cloak"] = "none",
+	}
+do
+	check(name .. " is " .. want, (tool.villageKind(name) or "none") == want)
+	check(name .. " gets no asset", tool.villageAssetFor({ name = name, height = 20 }) == nil)
+end
+check(
+	"plants are no obstacles, buildings are",
+	tool.isPlant("Hazel A | MOD mesh")
+		and tool.isPlant("Moon Willow | MOD mesh | glow1")
+		and not tool.isPlant("Tree house wall")
+		and not tool.isPlant("Oak door | MOD mesh")
+)
+for name, spec in tool.ASSETS do
+	local file = fs.readFile("assets/specs/" .. name .. ".json")
+	local dims = serde.decode("json", file)
+	local proxy = dims.collision.proxies[1].sizeStuds
+	local size = dims.dimensions
+	check(
+		"spec of " .. name,
+		math.abs(size[3] - spec[2]) < 0.02
+			and math.abs(math.max(size[1], size[2]) - spec[3]) < 0.02
+			and math.abs(math.max(proxy[1], proxy[2]) - spec[4]) < 0.02
+			and math.abs(proxy[3] - spec[5]) < 0.02
+	)
+end
+local function box(x: number, size: number, turn: number): any
+	return { cf = CFrame.new(x, 0, 0) * CFrame.Angles(0, turn, 0), size = Vector3.new(size, size, size) }
+end
+check(
+	"turned boxes",
+	tool.boxesOverlap(box(0, 2, 0), box(1.9, 2, 0))
+		and not tool.boxesOverlap(box(0, 2, 0), box(2, 2, 0))
+		and tool.boxesOverlap(box(0, 2, 0), box(2.3, 2, math.pi / 4))
+		and not tool.boxesOverlap(box(0, 2, 0), box(2.5, 2, math.pi / 4))
+)
+local grid = tool.newGrid()
+grid.want({ -5, -5, 5, 5 })
+local inside, big = {}, {}
+check(
+	"grid",
+	grid.add({ -40, -1, 1, 1 }, inside)
+		and grid.add({ -900, -900, 900, 900 }, big)
+		and not grid.add({ 500, 500, 510, 510 }, {})
+		and #grid.near({ -5, -5, 5, 5 }) == 2
+		and #grid.near({ 5000, 0, 5010, 5 }) == 0
+)
+
+-- ------------------------------------------------------------------------------------------ villages: the place
+check("refused without the villages", tool.dryRun({ villages = true }).ok == false)
+local realms = make("Folder", "VierReiche", workspace)
+local village = make("Folder", "Dorf_A", realms)
+-- Upright, 27 high, 20 wide, foot on y = 0, path far away; collider 2 wide.
+local function villageTree(name: string, x: number, collider: boolean, turn: any?): (any, any, any)
+	local model = make("Model", "env-veg-tree", village)
+	local part = make("MeshPart", name .. " | MOD mesh", make("Model", name .. " | MOD mesh_Node", model))
+	part.MeshId = "rbxassetid://4711"
+	part.Size = Vector3.new(20, 27, 20)
+	part.CFrame = (turn or CFrame.new()) * CFrame.new(0, 13.5, 0) + Vector3.new(x, 0, 3000)
+	part.CanCollide = false
+	local trunkPart = nil
+	if collider then
+		trunkPart = make("Part", "TrunkCollider", model)
+		trunkPart.Size = Vector3.new(11, 2, 2)
+		trunkPart.CFrame = CFrame.new(x, 5.5, 3000) * CFrame.Angles(0, 0, math.pi / 2)
+		trunkPart.CanCollide = true
+	end
+	return part, trunkPart, model
+end
+-- A wall whose near face is `gap` studs beside the middle of the tree.
+local function wall(x: number, gap: number, height: number?): any
+	local part = make("Part", "Wall", village)
+	part.Size = Vector3.new(1, height or 20, 30)
+	part.CFrame = CFrame.new(x + gap + 0.5, (height or 20) / 2, 3000)
+	part.CanCollide, part.CanQuery = false, false -- like the kit buildings
+	return part
+end
+local free, freeTrunk = villageTree("Broadleaf Oak A", 0, true)
+local bare = villageTree("Broadleaf Oak A", 200, false)
+-- Two trees and one collider in one model: it belongs to neither.
+local pairA, _, pairModel = villageTree("Broadleaf Oak A", 400, false)
+local pairB = villageTree("Ancient Oak", 430, false)
+pairB.Parent = pairModel
+local shared = make("Part", "TrunkCollider", pairModel)
+shared.Size, shared.CFrame =
+	Vector3.new(11, 2, 2), CFrame.new(400, 5.5, 3000) * CFrame.Angles(0, 0, math.pi / 2)
+local solid, solidTrunk = villageTree("Broadleaf Oak A", 600, true)
+solid.CanCollide = true
+local solidBare = villageTree("Broadleaf Oak A", 800, false)
+solidBare.CanCollide = true
+-- Visible trunk 7.73 wide: half 3.87, at 0.75 half 2.9.
+local shrunk, shrunkTrunk = villageTree("Broadleaf Oak A", 1000, true)
+wall(1000, 3.3)
+local stuck, stuckTrunk = villageTree("Broadleaf Oak A", 1200, true)
+wall(1200, 2)
+local inWall = villageTree("Broadleaf Oak A", 1400, true)
+wall(1400, 0.5) -- the old trunk stands in it already
+local paved = villageTree("Broadleaf Oak A", 1600, true)
+wall(1600, 2, 1)
+-- The collider stands 2.5 beside the tree: the wall is clear of the visible trunk only.
+local beside, besideTrunk = villageTree("Broadleaf Oak A", 1800, true)
+besideTrunk.CFrame = besideTrunk.CFrame + Vector3.new(2.5, 0, 0)
+wall(1800, 4.5)
+local nearPath, nearPathTrunk = villageTree("Broadleaf Oak A", 2000, true)
+make("StringValue", "Pfad_2", nature.orcs_Pfade).Value = "2006,2900,2006,3100"
+local LEAN = CFrame.Angles(0, 0.7, 0) * CFrame.Angles(math.rad(20), 0, 0)
+local leaning = villageTree("Broadleaf Oak A", 2200, false, LEAN)
+local onSide = villageTree("Broadleaf Oak A", 2400, false)
+onSide.Size = Vector3.new(20, 20, 27) -- local Z points up
+onSide.CFrame = CFrame.new(2400, 13.5, 3000) * LEAN * CFrame.Angles(-math.pi / 2, 0, 0)
+local snowPine = villageTree("Mountain Pine B (snow)", 2600, false)
+local onSnow = villageTree("Spruce large", 5200, false)
+local willow = villageTree("Moon Willow", 2800, false)
+make("MeshPart", "Moon Willow | MOD mesh | glow1", willow.Parent)
+villageTree("Snapped Tree A", 3000, false)
+make("MeshPart", "Hazel A | MOD mesh", village)
+local showcase = make("Folder", "VR_Showcase", realms)
+make("MeshPart", "Birch A | MOD mesh", showcase)
+
+-- The nature run knows nothing of villages and buildings.
+local natureWall = make("Part", "Wall", workspace)
+natureWall.Size, natureWall.CFrame = Vector3.new(1, 60, 30), CFrame.new(903, 30, 100)
+plain.CanCollide = true
+local villagesBefore = snapshot(realms)
+local natureRun = tool.apply()
+check(
+	"nature mode does not change with villages and buildings around",
+	natureRun.ok
+		and natureRun.changed == 1
+		and natureRun.remaining == 0
+		and natureRun.remainingTemplates == 0
+		and natureRun.blocked == nil
+		and natureRun.obstacles == nil
+		and snapshot(realms) == villagesBefore
+		and plain:GetAttribute("Spielzeug") == true
+		and plain:GetAttribute("ToyVorScale") == nil
+		and plain:GetAttribute("ToyVorCollide") == nil
+		and plain.CanCollide
+		and near(plain.Size.Y, plain:GetAttribute("ToyVorSize").Y),
+	natureRun.error
+)
+
+local function has(list: any, name: string, x: number): boolean
+	for _, text in list do
+		if string.find(text, string.format("%s at %.1f,", name, x), 1, true) then
+			return true
+		end
+	end
+	return false
+end
+local natureBefore = snapshot(nature)
+local dryVillages = tool.dryRun({ villages = true })
+check("village dry run", dryVillages.ok and dryVillages.trees == 16, dryVillages.error or dryVillages.trees)
+check("village dry run writes nothing", snapshot(realms) == villagesBefore)
+check(
+	"not together with sectors or templates",
+	not tool.dryRun({ villages = true, templates = true }).ok
+		and not tool.dryRun({ villages = true, sectors = {} }).ok
+)
+check(
+	"unmapped, untouched and glow parts are named",
+	dryVillages.unmapped == 1
+		and dryVillages.unmappedNames["Snapped Tree A"] == 1
+		and dryVillages.untouched["Ancient Oak"] == 1
+		and dryVillages.extraParts["Moon Willow | MOD mesh | glow1"] == 1
+)
+check(
+	"skipped, scaled, tilted",
+	dryVillages.collideMeshes == 2
+		and dryVillages.skippedCollide == 1
+		and has(dryVillages.skippedCollideList, "Broadleaf Oak A", 800)
+		and dryVillages.blocked == 1
+		and has(dryVillages.blockedList, "Broadleaf Oak A", 1200)
+		and dryVillages.scaled == 1
+		and has(dryVillages.scaledList, "Broadleaf Oak A", 1000)
+		and dryVillages.tilted == 2
+		and dryVillages.keptForBuilding == 1
+		and has(dryVillages.keptForBuildingList, "Broadleaf Oak A", 1800),
+	table.concat(dryVillages.blockedList, "; ") .. " / " .. table.concat(dryVillages.scaledList, "; ")
+)
+local narrow = tool.apply({ villages = true, maxTrunk = 7 })
+check(
+	"too wide is refused in the villages",
+	not narrow.ok and narrow.tooWide > 0 and snapshot(realms) == villagesBefore
+)
+
+-- Interrupted at every tree: the result is the one of a single run.
+local originals = {}
+for _, inst in realms:GetDescendants() do
+	if inst:IsA("BasePart") then
+		table.insert(originals, {
+			inst,
+			inst.Size,
+			inst.CFrame,
+			inst.Color,
+			inst.CanCollide,
+			inst:IsA("MeshPart") and inst.MeshId,
+		})
+	end
+end
+local whole = tool.apply({ villages = true })
+check(
+	"village apply",
+	whole.ok and whole.changed == 14 and whole.remaining == 2,
+	whole.error or whole.changed
+)
+local wholeState = snapshot(realms)
+for _, entry in originals do
+	local part = entry[1]
+	if part.Name ~= "TrunkCollider" and part:GetAttribute("ToyVorMesh") == nil then
+		continue
+	end
+	part.Size, part.CFrame, part.Color, part.CanCollide = entry[2], entry[3], entry[4], entry[5]
+	if entry[6] then
+		part.MeshId = entry[6]
+	end
+	for key in part:GetAttributes() do
+		part:SetAttribute(key, nil)
+	end
+end
+check("the test starts over", snapshot(realms) == villagesBefore)
+local stops = 0
+for _ = 1, 40 do
+	applyLimit = 1
+	if tool.apply({ villages = true }).ok then
+		break
+	end
+	stops += 1
+end
+applyLimit = math.huge
+check(
+	"reruns after interruptions give the same result",
+	stops == 13 and snapshot(realms) == wholeState,
+	stops
+)
+local rerun = tool.apply({ villages = true })
+check(
+	"a second village run changes nothing",
+	rerun.ok
+		and rerun.changed == 0
+		and rerun.marked == 14
+		and rerun.remaining == 2
+		and snapshot(realms) == wholeState
+)
+check("village mode leaves the nature alone", snapshot(nature) == natureBefore)
+
+local function swapped(part: any): boolean
+	return part:GetAttribute("Spielzeug") == true and part:GetAttribute("ToyVorMesh") == "rbxassetid://4711"
+end
+check(
+	"collider from the own model",
+	swapped(free)
+		and near(freeTrunk.Size.Y, 7.73)
+		and near(freeTrunk.CFrame.Position.Y - freeTrunk.Size.X / 2, 0)
+)
+check("no collider is added", swapped(bare) and #bare.Parent.Parent:GetChildren() == 1)
+check(
+	"a collider between two trees belongs to none",
+	swapped(pairA) and pairB.MeshId == "rbxassetid://4711" and near(shared.Size.Y, 2)
+)
+check(
+	"solid mesh with a collider",
+	swapped(solid)
+		and not solid.CanCollide
+		and solid:GetAttribute("ToyVorCollide") == true
+		and solidTrunk.CanCollide
+)
+check(
+	"solid mesh without a collider is left alone",
+	not swapped(solidBare) and solidBare.CanCollide and next(solidBare:GetAttributes()) == nil
+)
+check(
+	"smaller beside a wall",
+	near(shrunk.Size.Y, 27 * 0.75)
+		and near(shrunk.CFrame.Position.Y, 27 * 0.75 / 2)
+		and shrunk:GetAttribute("ToyVorScale") == 0.75
+		and near(shrunkTrunk.Size.Y, 7.73 * 0.75)
+)
+check(
+	"the old tree stays when it cannot fit",
+	stuck.MeshId == "rbxassetid://4711" and near(stuckTrunk.Size.Y, 2) and next(stuck:GetAttributes()) == nil
+)
+check("a wall the old trunk touched does not count", swapped(inWall) and near(inWall.Size.Y, 27))
+check("paving does not count", swapped(paved) and near(paved.Size.Y, 27))
+check("the collider keeps its width at a wall", near(beside.Size.Y, 27) and near(besideTrunk.Size.Y, 2))
+check("the path clamps in the villages too", near(nearPath.Size.Y, 27) and near(nearPathTrunk.Size.Y, 5))
+for name, part in { leaning = leaning, ["on its side"] = onSide } do
+	local x = if part == leaning then 2200 else 2400
+	local up = (LEAN :: any).UpVector
+	local foot = if part == leaning then Vector3.new(x, 0, 3000) else Vector3.new(x, 13.5, 3000) - up * 13.5
+	check(
+		"tilted tree " .. name,
+		near(part.Size.Y, 27)
+			and part.CFrame.UpVector:Dot(up) > 0.99999
+			and part.CFrame.LookVector:Dot((LEAN :: any).LookVector) > 0.99999
+			and (part.CFrame.Position - up * 13.5 - foot).Magnitude < 0.01,
+		tostring(part.CFrame)
+	)
+end
+check(
+	"snow by name and by ground",
+	whole.counts["Mountain Pine B (snow)"]["env-toy-conifer-medium-snow"] == 1
+		and whole.counts["Spruce large"]["env-toy-conifer-large-snow"] == 1
+		and swapped(snowPine)
+		and swapped(onSnow)
+)
+check("the showcase is left alone", showcase:GetChildren()[1]:GetAttribute("Spielzeug") == nil)
+
 running = true
 check("refused in a playtest", tool.dryRun().ok == false and tool.apply().ok == false)
 finish()
