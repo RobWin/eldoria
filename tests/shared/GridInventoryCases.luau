@@ -708,6 +708,82 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "grid removeQuantity with an optional worse comparator: ranked first, then the old order; simulate agrees",
+		run = function(gi)
+			local ctx = makeCtx()
+			local function ranked(id: string, quantity: number, score: number?, secured: boolean?): any
+				local e = entry(id, "potion", quantity, secured)
+				e.score = score
+				return e
+			end
+			local g = gi.new(8, 1)
+			local layout = {
+				ranked("a1", 1, 5),
+				ranked("a2", 1, 1),
+				ranked("a3", 1, 9),
+				ranked("a4", 2, 1),
+				ranked("a5", 1, 1),
+				ranked("a6", 1, nil),
+				ranked("a7", 1, nil),
+				ranked("a8", 1, 0, true),
+			}
+			for i, e in layout do
+				g = okPlace(gi, g, e, i, 1, false, ctx)
+			end
+			local function worse(a: any, b: any): boolean
+				return (a.score or 0) < (b.score or 0)
+			end
+			local function taken(grid: any, count: number, cmp: any): { string }
+				local after = gi.removeQuantity(grid, "potion", count, cmp)
+				local gone = {}
+				for _, e in layout do
+					if after.items[e.instanceId] == nil then
+						table.insert(gone, e.instanceId)
+					end
+				end
+				return gone
+			end
+			-- No comparator: identical to the plain order (smallest stack, highest id; secured kept).
+			assert(
+				deepEq(gi.removeQuantity(g, "potion", 3), gi.removeQuantity(g, "potion", 3, nil)),
+				"nil is plain"
+			)
+			assert(table.concat(taken(g, 3, nil), ",") == "a5,a6,a7", "plain order a7, a6, a5")
+			-- Units without a score (a6, a7) rank like score 0: first, the higher id first among equals.
+			assert(table.concat(taken(g, 2, worse), ",") == "a6,a7", "worst first, ties highest id")
+			assert(table.concat(taken(g, 4, worse), ",") == "a2,a5,a6,a7", "then the score 1 units by id")
+			assert(
+				table.concat(taken(g, 6, worse), ",") == "a2,a4,a5,a6,a7",
+				"equal score: smaller stack first"
+			)
+			local after = gi.removeQuantity(g, "potion", 2, worse)
+			assert(after.items.a8 ~= nil, "secured never removed")
+			assert(
+				after.items.a3.entry.score == 9 and after.items.a1.entry.score == 5,
+				"survivors keep id and fields"
+			)
+			assert(g.items.a6 ~= nil, "input untouched")
+			-- A partial take reduces the ranked stack and keeps its id.
+			local part = gi.removeQuantity(g, "potion", 5, worse)
+			assert(part.items.a4 ~= nil and part.items.a4.entry.quantity == 1, "a4 is reduced by one")
+			-- simulate (empty basket) removes exactly the same units as removeQuantity.
+			for _, cmp in { false, true } do
+				local simCtx = makeCtx()
+				if cmp then
+					simCtx.worse = worse
+				end
+				local _, report = gi.simulate(g, {}, { potion = 4 }, simCtx)
+				local manual = gi.removeQuantity(g, "potion", 4, if cmp then worse else nil)
+				assert(
+					deepEq(report.grid.items, manual.items),
+					"simulate matches removal, ranked=" .. tostring(cmp)
+				)
+			end
+			local _, withReport = gi.simulate(g, {}, { potion = 1 }, { defs = ctx.defs, worse = worse })
+			assert(withReport.grid.items.a7 == nil and withReport.grid.items.a6 ~= nil, "simulate frees a7")
+		end,
+	},
+	{
 		name = "grid simulate removal can make room and reports overflow",
 		run = function(gi)
 			local ctx = makeCtx()

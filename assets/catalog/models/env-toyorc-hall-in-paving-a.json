@@ -1,0 +1,29 @@
+{
+  "id": "env-toyorc-hall-in-paving-a",
+  "summary": "16 stud tile of big irregular warm grey-brown flagstones with dark mortar joints; the toy flagstone tile env-toy-paving-flagstone is only 8 studs with small stones and is too fine for orc scale.",
+  "category": "terrain",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "flagstone",
+    "hall",
+    "interior",
+    "orc",
+    "outer-zone",
+    "paving",
+    "tile",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat; tile on the 16 stud grid",
+    "maxSlopeDeg": 2,
+    "goesWith": [
+      "env-toyorc-hall-in-paving-b",
+      "env-toyorc-hall-in-panel-stone",
+      "env-toyorc-hall-in-corner"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-hall-in-paving-a.json. Kit rules, composition and review record: docs/TOY-ORC-HALL.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Interior of the great hall, part of the outer orc zone set; replaces no old model."
+}

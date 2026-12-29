@@ -1,0 +1,34 @@
+{
+  "id": "env-elfland-waterfall-rim",
+  "summary": "Stepped grey rock frame for a two-step waterfall with mossy flanks and a low pool kerb; rim only, no water.",
+  "category": "rock",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "waterfall",
+    "rock",
+    "rim",
+    "water",
+    "moss",
+    "landscape"
+  ],
+  "ids": [
+    {
+      "type": "Mesh",
+      "id": "114486934471890",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "against a slope or cliff (back on +Y), foot at the pool floor",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 28,
+    "goesWith": []
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-29; owner review pending. Uploaded 2026-12-29 in the elf scene pack Model 95194269317258 (moderation Approved); MeshIds listed here; checked in a local Studio test place. Not placed in a game map. No water mesh: lips, feet and pool are described in the spec field water."
+}

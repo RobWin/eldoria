@@ -2163,8 +2163,10 @@ local cases: { Case } = {
 				-- Figure roster models (own work), only in src/server/FigureLibrary.luau; recorded in
 				-- assets/catalog/roblox-asset-ids.md, "Race roster".
 				["100093920669602"] = true, -- roster_elf_f
-				-- Race and bandit figures (own work), "Robelior ready-made figures" in the catalog.
-				["93100436695017"] = true, -- robelior_figure_elf
+				-- Race and bandit figures (own work), "Robelior ready-made figures" in the catalog; the race ones are
+				-- in src/server/RobeliorRaceFigureManifest.luau.
+				["129003685619999"] = true, -- robelior_figure_elf v2 (no rigid cape)
+				["132502298747002"] = true, -- robelior_cloak_elf (skinned)
 				["72825286555710"] = true, -- robelior_figure_dwarf v2
 				["109627192944807"] = true, -- robelior_mouths_human
 				["78595629256002"] = true, -- robelior_mouthpack_elf
@@ -2215,6 +2217,14 @@ local cases: { Case } = {
 				["88850982380041"] = true, -- skeleton_warrior_legendary
 				["118553456968865"] = true, -- minotaur_brute_uncommon
 				["86169978859342"] = true, -- cave_troll_common
+				["95744244694459"] = true, -- goblin_common
+				["130083377113143"] = true, -- goblin_uncommon
+				["131669437214177"] = true, -- goblin_rare
+				["74377981577928"] = true, -- goblin_legendary
+				["123646921859503"] = true, -- kobold_common
+				["133165049341989"] = true, -- kobold_uncommon
+				["78124868527148"] = true, -- kobold_rare
+				["114753523716323"] = true, -- kobold_legendary
 				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
 				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
 				["135629253292812"] = true, -- hideout-campfire

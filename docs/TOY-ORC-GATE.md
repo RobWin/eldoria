@@ -2,7 +2,7 @@
 
 Fifteen modules in the toy style of [TOY-ORC-LANDSCAPE.md](TOY-ORC-LANDSCAPE.md) for the outer orc zone, the part towards the humans: warm red-brown earth, olive green, red-brown timber, grey stone. The ash, basalt and lava pieces of the landscape kit stay the inner zone near the volcano.
 
-Status: built only. Not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded.
+Status: uploaded 2026-12-29 (all 15 models, moderation Approved; ids in assets/catalog/roblox-model-ids-toyorc.md) and placed in a local test place; only the gate passage was walked, in a scratch test place; the rest is not walk-tested. No owner approval of the design is recorded.
 
 ## Modules
 

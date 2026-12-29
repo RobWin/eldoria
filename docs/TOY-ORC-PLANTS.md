@@ -5,7 +5,7 @@ vines for palisades and ramparts, a trophy tree, ember pods and mushroom farms. 
 Small orc plants (ash grass, ferns, scrub, thorn bushes, thorn tree) are a different kit, `env-toy-orc-*`, and are not repeated here.
 The mood follows private images and design sheets of the owner; nothing of them is copied, traced or stored in the repository.
 
-**Status (2026-12-29): built only. Not uploaded, not imported into Studio, not placed, not walk-tested, no owner approval.**
+**Status (2026-12-29): uploaded 2026-12-29 (all 16 models, moderation Approved; ids in assets/catalog/roblox-model-ids-toyorc.md), placed in a local test place, not walk-tested, no owner approval.**
 
 ## Files and commands
 

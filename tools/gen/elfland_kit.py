@@ -21,6 +21,7 @@ import sys
 from pathlib import Path
 
 from mathutils import Matrix, Vector
+from mathutils.geometry import intersect_ray_tri
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import elfland_geo as G  # noqa: E402
@@ -2021,6 +2022,436 @@ def build_mound(rng):
     return b
 
 
+# ------------------------------------------------------------------ scene modules (2026-12-29): shrine stone, wooden bridge, fence, lantern post, flagstones, blossom trees, waterfall rim
+ROCKG = [("#8D8798", "#A9A3B2", "#67616F"), ("#7E798B", "#9993A4", "#5C5766"), ("#9B94A2", "#B8B1BD", "#746E7C")]
+FLAG = [("#9B95A3", "#BBB5C0", "#77717F"), ("#918B9B", "#AEA8B6", "#6F6977"), ("#A59EAA", "#C6BFC9", "#807A87"), ("#97909A", "#B5ADB6", "#736D76")]
+JOINT = ("#625D6C", "#736E7D", "#4C4855")
+PALE = ("#C3BCBC", "#DDD6D2", "#9B949A")
+TIMBER = ("#94603A", "#B2784A", "#70462A")
+TIMBER_L = ("#A66D42", "#C48854", "#7E5030")
+TIMBER_D = ("#865334", "#A26842", "#623B24")
+TEAL = ("#1F6A70", "#2A868C", "#154C51")
+GEM = ("#3E8FE8", "#8CCBFF", "#2560B0")
+PINK = [("#FF9ECF", "#FFBEE0", "#EC86BA"), ("#FFB4DA", "#FFD4EC", "#F096C6"), ("#FA8CC4", "#FFAAD6", "#E274AC")]
+PINK_B = [("#F49ADC", "#FFBCEA", "#DA80C2"), ("#E690DA", "#F8B2EA", "#CC76C0"), ("#FFAEDA", "#FFCEEC", "#EA92C2")]
+
+
+def pointed(cx, z0, w, shoulder, tip):
+    """Pointed slab outline in x/z: flat foot, straight sides, gable."""
+    return [(cx - w, z0), (cx + w, z0), (cx + w, shoulder), (cx, tip), (cx - w, shoulder)]
+
+
+def leaf_xz(part, cx, cz, length, width, lean, y0, y1, cols):
+    """Pointed leaf in the x/z plane; lean in degrees from straight up (positive = towards -x)."""
+    a = math.radians(lean)
+    ux, uz, vx, vz = -math.sin(a), math.cos(a), math.cos(a), math.sin(a)
+    pts = [(cx + ux * u + vx * v, cz + uz * u + vz * v) for u, v in ((-length / 2, 0), (-length * 0.05, width / 2), (length / 2, 0), (-length * 0.05, -width / 2))]
+    prism_xz(part, pts, y0, y1, cols)
+
+
+def line_xz(part, pts, y, hw, cols):
+    """Raised trim along a polyline in the x/z plane; every piece has its own half width so no two faces share a plane."""
+    for k, (a, b) in enumerate(zip(pts, pts[1:])):
+        beam(part, Vector((a[0], y, a[1])), Vector((b[0], y, b[1])), hw + 0.014 * (k % 3), cols, up=Vector((0, 1, 0)))
+
+
+def build_shrine_stone(rng):
+    b = Build()
+    p = b.body
+    box(p, -6.8, -2.7, 0.0, 6.8, 2.7, 1.2, PALE, taper=0.97)
+    prism_xz(p, pointed(0, 1.1, 3.8, 8.7, 12.4), -0.9, 1.1, PALE)
+    prism_xz(p, pointed(0, 1.15, 3.0, 8.3, 11.3), -1.05, -0.7, IVORY_D)                 # raised inner field
+    # coping stones on the gable
+    for s in (-1, 1):
+        beam(p, Vector((s * 4.15, 0.1, 8.6)), Vector((s * 0.15, 0.1, 12.55 + 0.02 * s)), 0.55 + 0.02 * s, PALE, up=Vector((0, 1, 0)))
+    box(p, -0.55, -0.55, 12.4, 0.55, 0.75, 13.3, GOLD, taper=0.35)
+    line_xz(p, [(-2.9, 4.6), (-2.9, 8.2), (0.0, 11.0), (2.9, 8.2), (2.9, 4.6), (0.0, 1.9), (-2.9, 4.6)], -1.1, 0.24, GOLD)
+    arc_band(p, 0.0, 4.7, 1.45, 1.95, 0.0, 2 * math.pi, 16, -1.3, -0.95, GOLD)
+    # faceted blue gem
+    ring_pts = lambda r, y: [Vector((r * math.cos(math.radians(45 * k + 22.5)), y, 4.7 + r * math.sin(math.radians(45 * k + 22.5)))) for k in range(8)]
+    b.neon.solid(ring_pts(1.38, -1.0), ring_pts(1.15, -1.55), GEM)
+    b.neon.solid(ring_pts(0.7, -1.47), Vector((0.0, -2.0, 4.7)), ("#7CC4FF", "#B8E2FF", "#4E9AE0"), apex=True, caps=False)
+    # gold leaf emblem
+    beam(p, Vector((0, -1.12, 6.5)), Vector((0, -1.12, 8.0)), 0.17, GOLD, up=Vector((0, 1, 0)))
+    leaf_xz(p, 0.0, 9.0, 2.8, 1.15, 0, -1.34, -0.95, GOLD)
+    leaf_xz(p, -1.1, 7.95, 2.3, 0.95, 40, -1.28, -0.9, GOLD)
+    leaf_xz(p, 1.1, 7.95, 2.3, 0.95, -40, -1.26, -0.88, GOLD)
+    for s in (-1, 1):
+        px = s * 5.15
+        box(p, px - 1.4, -1.5, 1.1, px + 1.4, 1.5, 6.2, PALE, taper=0.95)
+        box(p, px - 1.65, -1.75, 6.15, px + 1.65, 1.75, 6.9, PALE)
+        box(p, px - 1.5, -1.6, 5.75, px + 1.5, 1.6, 6.17, GOLD)
+        pyramid(p, px, 0.0, 6.85, 1.5, 8.3, 4, PALE, math.pi / 4)
+        prism_xz(p, [(px - 0.98, 5.45), (px + 0.98, 5.45), (px + 0.98, 3.0), (px, 1.75), (px - 0.98, 3.0)], -1.62, -1.3, GOLD)
+        prism_xz(p, [(px - 0.7, 5.2), (px + 0.7, 5.2), (px + 0.7, 3.1), (px, 2.2), (px - 0.7, 3.1)], -1.72, -1.45, TEAL)
+    line_xz(p, [(-2.6, 3.4), (-2.6, 8.0), (0.0, 10.6), (2.6, 8.0), (2.6, 3.4), (-2.6, 3.4)], 1.14, 0.2, GOLD)
+    leaf_xz(p, 0.0, 6.8, 3.4, 1.4, 0, 0.95, 1.3, GOLD)
+    b.light("gem", (0, -2.4, 4.7), (0.45, 0.7, 1.0), 14, 0.7)
+    b.proxy("Box", "step", [13.6, 5.4, 1.2], [0, 0, 0.6], walkable=True)
+    b.proxy("Box", "slab", [7.6, 2.2, 11.2], [0, 0.1, 6.8])
+    for s in (-1, 1):
+        b.proxy("Box", "pillar-" + ("l" if s < 0 else "r"), [3.0, 3.2, 5.8], [s * 5.15, 0, 4.1])
+    return b
+
+
+WB_L, WB_W, WB_H = 32.0, 10.0, 4.0
+
+
+def wb_z(y):
+    return WB_H * (1 - (y / (WB_L / 2)) ** 2)
+
+
+def build_bridge_wood(rng):
+    b = Build()
+    p = b.body
+    n = 16
+    for i in range(n):
+        y0, y1 = -WB_L / 2 + 2 * i, -WB_L / 2 + 2 * i + 2
+        z0, z1 = wb_z(y0), wb_z(y1)
+        hw = WB_W / 2 + 0.5 + 0.02 * (i % 2)
+        top = [Vector((-hw, y0, z0)), Vector((hw, y0, z0)), Vector((hw, y1, z1)), Vector((-hw, y1, z1))]
+        p.solid([v - Vector((0, 0, 1.0)) for v in top], top, (TIMBER_L, TIMBER)[i % 2], tint=rng.uniform(0.96, 1.05))
+    humps = ((-15.6, -0.15), (0.15, 15.6))
+    for s in (-1, 1):
+        x = s * 5.75
+        for h, (ya, yb) in enumerate(humps):
+            steps = 8
+            ys = [ya + (yb - ya) * k / steps for k in range(steps + 1)]
+            rail = [Vector((x, y, wb_z(y) + 1.25 + 1.75 * math.sin(math.pi * k / steps) ** 0.7)) for k, y in enumerate(ys)]
+            sweep(p, rail, [0.68 + 0.02 * h] * len(rail), TIMBER_D, sides=4, flat=(1.0, 1.0), tints=[1.0, 1.06, 0.97, 1.04, 0.98, 1.05, 0.96, 1.02])
+            for k in range(steps):
+                ym = (ys[k], ys[k + 1])
+                bot = [Vector((x - 0.42, ym[0], wb_z(ym[0]) - 0.7)), Vector((x + 0.42, ym[0], wb_z(ym[0]) - 0.7)),
+                       Vector((x + 0.42, ym[1], wb_z(ym[1]) - 0.7)), Vector((x - 0.42, ym[1], wb_z(ym[1]) - 0.7))]
+                top = [Vector((v.x, v.y, rail[k + j].z - 0.3)) for v, j in zip(bot, (0, 0, 1, 1))]
+                p.solid(bot, top, (TIMBER, TIMBER_L)[k % 2])
+        for y in (-15.3, 0.0, 15.3):                                   # knots where the humps meet
+            z = wb_z(y)
+            box(p, x - 0.92, y - 0.72, z - 1.3, x + 0.92, y + 0.72, z + 2.05, TIMBER_D, taper=0.9)
+            box(p, x - 0.72, y - 0.54, z + 2.0, x + 0.72, y + 0.54, z + 2.35, GOLD)
+        # arch under the deck: springs below the ends, meets the deck in the middle
+        arch = [Vector((s * 4.6, y, wb_z(y) * 1.35 - 4.2)) for y in [-15.0 + 3.75 * k for k in range(9)]]
+        sweep(p, arch, [0.62] * 9, TIMBER_D, sides=4)
+        for y in (-7.5, 7.5):
+            z = wb_z(y)
+            beam(p, Vector((s * 4.6, y, z * 1.35 - 4.2)), Vector((s * 4.6, y, z - 0.6)), 0.4, TIMBER)
+    for y in (-12.0, -4.0, 4.0, 12.0):
+        beam(p, Vector((-4.6, y, wb_z(y) - 1.25)), Vector((4.6, y, wb_z(y) - 1.25)), 0.35, TIMBER)
+    b.socket("s", "walk-end", (0, -WB_L / 2, 0), yaw=270)
+    b.socket("n", "walk-end", (0, WB_L / 2, 0), yaw=90)
+    b.walkpath("bridge", "ramp", [(0, y / 2) for y in range(-32, 33)], WB_W, maxSlopeDeg=30)
+    for k in range(4):
+        y0, y1 = -16.0 + 8 * k, -8.0 + 8 * k
+        z0, z1 = wb_z(y0), wb_z(y1)
+        ang = math.degrees(math.atan2(z1 - z0, 8.0))
+        length, zc, yc = math.hypot(8.0, z1 - z0), (z0 + z1) / 2, (y0 + y1) / 2
+        b.proxy("Box", f"span-{k}", [WB_W, length, 1.0], [0, yc, zc - 0.5 / math.cos(math.radians(ang))], rotX=ang, walkable=True)
+        for s in (-1, 1):
+            b.proxy("Box", f"parapet-{'l' if s < 0 else 'r'}-{k}", [1.4, length, 3.6], [s * 5.75, yc, zc + 1.4], rotX=ang)
+    b.extra["collisionNote"] = "walkable deck as four sloped boxes (rotX) and a parapet wall of four boxes on each side; arch and struts are NOT collidable"
+    return b
+
+
+def fence_post(p, x0, x1, cap=True):
+    box(p, x0, -0.7, 0.0, x1, 0.7, 4.6, TIMBER)
+    box(p, x0 - (0.0 if abs(x0) == 4.0 else 0.2), -0.9, 4.6, x1 + (0.0 if abs(x1) == 4.0 else 0.2), 0.9, 5.1, GOLD)
+
+
+def build_fence_rail(rng):
+    b = Build()
+    p = b.body
+    fence_post(p, -4.0, -3.3)                      # half posts: two neighbours make one whole post
+    fence_post(p, 3.3, 4.0)
+    for z0, z1 in ((1.35, 2.15), (3.1, 3.95)):
+        box(p, -3.4, -0.3, z0, 3.4, 0.3, z1, TIMBER_L)
+    b.socket("end-l", "fence-end", (-4, 0, 0), yaw=180)
+    b.socket("end-r", "fence-end", (4, 0, 0), yaw=0)
+    b.proxy("Box", "fence", [8.0, 0.8, 5.1], [0, 0, 2.55])
+    b.extra["collisionNote"] = "one box over the whole segment, 5.1 studs high"
+    return b
+
+
+def build_lantern_post_wood(rng):
+    b = Build()
+    p = b.body
+    box(p, -1.5, -1.5, 0.0, 1.5, 1.5, 3.3, PALE, taper=0.94)
+    box(p, -1.75, -1.75, 3.25, 1.75, 1.75, 3.9, PALE)
+    box(p, -1.05, -1.05, 3.85, 1.05, 1.05, 4.75, GOLD)
+    box(p, -0.7, -0.7, 4.7, 0.7, 0.7, 12.6, TIMBER)
+    box(p, -0.9, -0.9, 12.0, 0.9, 0.9, 12.55, GOLD)
+    pyramid(p, 0, 0, 12.55, 0.95, 14.1, 4, GOLD, math.pi / 4)
+    beam(p, Vector((0.3, 0, 11.4)), Vector((4.2, 0, 11.4)), 0.36, TIMBER_L)
+    beam(p, Vector((0.4, 0, 8.7)), Vector((2.6, 0, 11.3)), 0.26, TIMBER_D)
+    box(p, 4.1, -0.45, 10.95, 4.55, 0.45, 11.85, GOLD)
+    x = 3.6
+    beam(p, Vector((x, 0, 11.2)), Vector((x, 0, 9.9)), 0.11, TIMBER_D)
+    box(p, x - 0.55, -0.55, 9.85, x + 0.55, 0.55, 10.15, TIMBER_D)
+    pyramid(p, x, 0, 9.2, 1.55, 10.0, 4, TIMBER_D, math.pi / 4)
+    box(p, x - 0.95, -0.95, 8.9, x + 0.95, 0.95, 9.25, TIMBER_D)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(p, x + sx * 0.72 - 0.13, sy * 0.72 - 0.13, 7.0, x + sx * 0.72 + 0.13, sy * 0.72 + 0.13, 8.95, TIMBER_D)
+    box(p, x - 0.95, -0.95, 6.7, x + 0.95, 0.95, 7.05, TIMBER_D)
+    box(p, x - 0.4, -0.4, 6.4, x + 0.4, 0.4, 6.75, GOLD)
+    box(b.neon, x - 0.68, -0.68, 7.02, x + 0.68, 0.68, 8.93, ("#FFB347", "#FFD98A", "#E08A20"))
+    b.light("lamp", (x, 0, 8.0), LAMP_COLOR, 24, 1.0)
+    b.proxy("Box", "foot", [3.2, 3.2, 3.9], [0, 0, 1.95])
+    b.proxy("Box", "post", [1.4, 1.4, 8.7], [0, 0, 8.25])
+    b.extra["collisionNote"] = "boxes on the stone foot and the post; arm and hanging lantern are NOT collidable"
+    return b
+
+
+def flagstone(p, pts, rng):
+    """One flagstone: convex outline, top exactly on the walking surface z = 0, bottom sunk in the joint bed."""
+    c = sum((Vector((x, y, 0)) for x, y in pts), Vector()) / len(pts)
+    top = [Vector((x, y, 0.0)) for x, y in pts]
+    bot = [Vector((x + (x - c.x) * 0.03, y + (y - c.y) * 0.03, -0.35)) for x, y in pts]
+    p.solid(bot, top, rng.choice(FLAG), tint=rng.uniform(0.96, 1.05))
+
+
+def split(rng, a, b, lo, hi):
+    """Cut [a, b] into pieces of lo..hi."""
+    n = max(1, int(round((b - a) / ((lo + hi) / 2))))
+    w = [rng.uniform(lo, hi) for _ in range(n)]
+    k = (b - a) / sum(w)
+    out = [a]
+    for v in w:
+        out.append(out[-1] + v * k)
+    out[-1] = b
+    return out
+
+
+GAP = 0.13
+
+
+def build_path_straight(rng):
+    b = Build()
+    p = b.body
+    box(p, -6.0, -8.0, -0.6, 6.0, 8.0, -0.12, JOINT)
+    rows = split(rng, -8.0, 8.0, 2.8, 3.7)
+    for y0, y1 in zip(rows, rows[1:]):
+        xs = split(rng, -6.0, 6.0, 2.6, 5.0)
+        for i, (x0, x1) in enumerate(zip(xs, xs[1:])):
+            e0 = -rng.uniform(0.0, 0.4) if i == 0 else 0.0
+            e1 = rng.uniform(0.0, 0.4) if i == len(xs) - 2 else 0.0
+            flagstone(p, [(x0 + GAP + e0, y0 + GAP), (x1 - GAP + e1, y0 + GAP), (x1 - GAP + e1, y1 - GAP), (x0 + GAP + e0, y1 - GAP)], rng)
+    b.socket("s", "walk-end", (0, -8, 0), yaw=270)
+    b.socket("n", "walk-end", (0, 8, 0), yaw=90)
+    b.walkpath("path", "flat", [(0, y) for y in range(-8, 9)], 10.0)
+    b.proxy("Box", "path", [12.0, 16.0, 0.6], [0, 0, -0.3], walkable=True)
+    return b
+
+
+CURVE_R = 16.0
+
+
+def build_path_curve(rng):
+    """Quarter bend: enters at (0, -8) heading +Y, leaves at (16, 8) heading +X."""
+    b = Build()
+    p = b.body
+    pt = lambda r, a: (CURVE_R - r * math.cos(math.radians(a)), -8.0 + r * math.sin(math.radians(a)))
+    for k in range(9):
+        a0, a1 = k * 10.0, k * 10.0 + 10.0
+        quad = [pt(10.0, a0), pt(22.0, a0), pt(22.0, a1), pt(10.0, a1)]
+        p.solid([Vector((x, y, -0.6)) for x, y in quad], [Vector((x, y, -0.12)) for x, y in quad], JOINT)
+    for r0, r1, cuts in ((10.0, 13.8, 4), (13.8, 18.0, 6), (18.0, 22.0, 7)):
+        arcs = split(rng, 0.0, 90.0, 90.0 / cuts * 0.8, 90.0 / cuts * 1.2)
+        for a0, a1 in zip(arcs, arcs[1:]):
+            g0, g1 = math.degrees(GAP / r0), math.degrees(GAP / r1)
+            flagstone(p, [pt(r0 + GAP, a0 + g0), pt(r1 - GAP, a0 + g1), pt(r1 - GAP, a1 - g1), pt(r0 + GAP, a1 - g0)], rng)
+    b.socket("s", "walk-end", (0, -8, 0), yaw=270)
+    b.socket("e", "walk-end", (16, 8, 0), yaw=0)
+    b.walkpath("path", "flat", [pt(CURVE_R, a) for a in range(0, 91, 3)], 10.0)
+    half = math.radians(5)                                     # nine tangential boxes that cover the whole slab ring 10..22
+    inner, outer = 10.0 * math.cos(half), 22.0
+    for k in range(9):
+        a = 5.0 + 10 * k
+        c = pt((inner + outer) / 2, a)
+        b.proxy("Box", f"path-{k}", [outer - inner, 2 * outer * math.sin(half), 0.6], [c[0], c[1], -0.3], yaw=-a, walkable=True)
+    return b
+
+
+def build_path_plaza(rng):
+    b = Build()
+    p = b.body
+    box(p, -12.0, -12.0, -0.6, 12.0, 12.0, -0.12, JOINT)
+    cells = [-12.0, -8.6, -4.4, 4.4, 8.6, 12.0]
+    for j, (y0, y1) in enumerate(zip(cells, cells[1:])):
+        for i, (x0, x1) in enumerate(zip(cells, cells[1:])):
+            if i == 2 and j == 2:
+                continue
+            wide, deep = x1 - x0, y1 - y0
+            xs = split(rng, x0, x1, 2.9, 4.6) if wide > 5 else [x0, x1]
+            ys = split(rng, y0, y1, 2.9, 4.6) if deep > 5 else [y0, y1]
+            for a0, a1 in zip(xs, xs[1:]):
+                for c0, c1 in zip(ys, ys[1:]):
+                    flagstone(p, [(a0 + GAP, c0 + GAP), (a1 - GAP, c0 + GAP), (a1 - GAP, c1 - GAP), (a0 + GAP, c1 - GAP)], rng)
+    # medallion: ivory square turned by 45 degrees with a gold leaf sprig, four corner stones
+    r = 4.4 - GAP
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            flagstone(p, [(sx * GAP, sy * r), (sx * r, sy * r), (sx * r, sy * GAP)][::1], rng)
+    prism(p, [(0, -r + 0.1), (r - 0.1, 0), (0, r - 0.1), (-r + 0.1, 0)], -0.3, 0.0, IVORY)
+    for cx, cy, lean, size in ((0.0, 0.7, 0, 3.2), (-1.15, -0.25, 42, 2.4), (1.15, -0.25, -42, 2.4)):
+        a = math.radians(lean)
+        ux, uy, vx, vy = -math.sin(a), math.cos(a), math.cos(a), math.sin(a)
+        prism(p, [(cx + ux * u + vx * v, cy + uy * u + vy * v) for u, v in ((-size / 2, 0), (0, -size * 0.2), (size / 2, 0), (0, size * 0.2))], -0.2, 0.012 + 0.006 * (lean != 0) + 0.006 * (lean > 0), GOLD)
+    box(p, -0.16, -2.2, -0.2, 0.16, -0.2, 0.006, GOLD)
+    for name, pos, yaw in (("s", (0, -12, 0), 270), ("n", (0, 12, 0), 90), ("e", (12, 0, 0), 0), ("w", (-12, 0, 0), 180)):
+        b.socket(name, "walk-end", pos, yaw=yaw)
+    b.walkpath("ns", "flat", [(0, y) for y in range(-12, 13)], 10.0)
+    b.walkpath("ew", "flat", [(x, 0) for x in range(-12, 13)], 10.0)
+    b.proxy("Box", "plaza", [24.0, 24.0, 0.6], [0, 0, -0.3], walkable=True)
+    return b
+
+
+def flower(p, at, normal, size, rng, pal):
+    """Five petals (thin closed kites) around a pale heart, facing `normal`."""
+    n = Vector(normal).normalized()
+    u = n.orthogonal().normalized()
+    v = n.cross(u)
+    turn = rng.uniform(0, 2 * math.pi)
+    cols = rng.choice(pal)
+    for k in range(5):
+        a = turn + k * 2 * math.pi / 5
+        d = lambda ang, r, h: Vector(at) + (u * math.cos(ang) + v * math.sin(ang)) * r + n * h
+        outline = [(a, size * 0.08), (a - 0.55, size * 0.8), (a, size), (a + 0.55, size * 0.8)]
+        p.solid([d(x, r, -0.12) for x, r in outline], [d(x, r, 0.1 + 0.012 * k) for x, r in outline], cols, tint=rng.uniform(0.97, 1.05))
+    obox(p, Vector(at) + n * 0.15, (size * 0.17, size * 0.17, 0.16), Matrix((u, v, n)).transposed(), ("#FFE9A8", "#FFF3C8", "#E0C070"))
+
+
+def seat_on(faces, centre, at, lift):
+    """`at` pulled in along the ray from `centre` so that it sits at most `lift` above the convex surface `faces`."""
+    ray = (at - centre).normalized()
+    far = 0.0
+    for f in faces:
+        for a, b in zip(f[1:], f[2:]):
+            hit = intersect_ray_tri(f[0], a, b, ray, centre, True)
+            if hit is not None:
+                far = max(far, (hit - centre).length)
+    if far and (at - centre).length > far + lift:
+        return centre + ray * (far + lift)
+    return at
+
+
+def blossom_cloud(p, centre, radii, count, size, rng, pal):
+    """Leafy core of jittered blocks with flowers spread evenly over its upper surface."""
+    c = Vector(centre)
+    rx, ry, rz_ = radii
+    lump = []
+    for k in range(34):                                    # one rounded low-poly leaf mass
+        up = 1 - 2 * (k + 0.5) / 34
+        flat = math.sqrt(1 - up * up)
+        r = rng.uniform(0.8, 0.95)
+        lump.append(c + Vector((flat * math.cos(k * 2.39996) * rx * r, flat * math.sin(k * 2.39996) * ry * r, max(up, -0.7) * rz_ * r)))
+    first = len(p.faces)
+    hull_part(p, lump, pal[0], rng, noise=0.05)
+    mass = [f for f, _ in p.faces[first:]]
+    turn = rng.uniform(0, 6)
+    for k in range(count):
+        up = 0.98 - 1.3 * (k + 0.5) / count
+        flat = math.sqrt(max(0.0, 1 - up * up))
+        a = turn + k * 2.39996
+        d = Vector((flat * math.cos(a), flat * math.sin(a), up))
+        at = c + Vector((d.x * rx, d.y * ry, d.z * rz_)) * rng.uniform(0.97, 1.06)
+        at = seat_on(mass, c, at, 0.05)                    # the leaf mass is smaller than the ellipsoid: no floating flowers
+        flower(p, at, Vector((d.x / rx, d.y / ry, d.z / rz_ + 0.25 / rz_)), size * rng.uniform(0.85, 1.15), rng, pal)
+
+
+def limb(p, pts, radii, cols=TIMBER):
+    sweep(p, pts, radii, cols, sides=6, tints=[1.0, 0.95, 1.04, 0.97, 1.03, 0.96][:len(pts) - 1])
+
+
+def roots(p, n, r, length, rng, turn=0.3):
+    for k in range(n):
+        a = turn + 2 * math.pi * k / n
+        d = Vector((math.cos(a), math.sin(a), 0))
+        limb(p, [d * r * 0.4 + Vector((0, 0, 2.2)), d * r + Vector((0, 0, 0.8)), d * (r + length) + Vector((0, 0, 0.25 + 0.01 * k))], [r * 0.55, r * 0.42, 0.25], TIMBER_D)
+
+
+def build_blossom_a(rng):
+    """Broad leaning tree."""
+    b = Build()
+    p = b.body
+    limb(p, [(0, 0, 0.1), (0.5, 0.2, 4.0), (-0.6, 0.1, 8.0), (0.3, -0.2, 11.0), (0.8, 0, 14.0)], [2.3, 1.75, 1.55, 1.35, 1.0])
+    roots(p, 5, 1.7, 3.2, rng)
+    for pts, radii in (([(-0.4, 0.1, 8.0), (-4.0, 0.6, 11.0), (-6.5, 0.8, 14.0)], [1.1, 0.8, 0.5]),
+                       ([(0.3, -0.2, 9.8), (3.8, -1.0, 12.0), (6.8, -1.4, 14.2)], [1.05, 0.75, 0.45]),
+                       ([(0.2, 0, 10.5), (0.8, 3.0, 13.5), (0.6, 4.8, 15.8)], [0.9, 0.65, 0.4]),
+                       ([(0.1, -0.2, 11.0), (-1.2, -3.0, 13.8), (-1.6, -4.6, 15.6)], [0.85, 0.6, 0.4])):
+        limb(p, pts, radii)
+    for centre, radii, count in (((0.8, 0.0, 18.3), (5.4, 5.2, 4.1), 12), ((-7.0, 1.0, 15.8), (4.4, 4.2, 3.1), 10), ((7.4, -1.6, 15.8), (4.2, 4.0, 3.0), 10),
+                                 ((0.6, 5.6, 16.6), (3.8, 3.7, 2.8), 7), ((-2.0, -5.0, 16.4), (3.7, 3.5, 2.7), 7)):
+        blossom_cloud(p, centre, radii, count, 1.45, rng, PINK)
+    b.proxy("Hull", "trunk", [3.6, 3.6, 12.0], [0, 0, 6.0])
+    b.extra["collisionNote"] = "one round hull on the trunk; roots, branches and blossoms are NOT collidable"
+    return b
+
+
+def build_blossom_b(rng):
+    """Smaller tree with two twisting stems and a tall lilac-pink crown."""
+    b = Build()
+    p = b.body
+    limb(p, [(0.5, 0, 0.1), (-0.6, 0.3, 3.4), (-1.8, 0.2, 6.8), (-2.6, 0, 9.8)], [1.75, 1.25, 1.0, 0.65])
+    limb(p, [(-0.4, 0.1, 0.15), (0.8, -0.3, 3.8), (2.0, -0.2, 7.4), (1.9, 0.2, 12.0)], [1.45, 1.1, 0.9, 0.55])
+    roots(p, 4, 1.5, 2.4, rng, turn=0.9)
+    limb(p, [(1.6, -0.2, 6.4), (3.8, 1.4, 8.6), (4.6, 2.0, 10.4)], [0.6, 0.45, 0.3])
+    for centre, radii, count in (((1.6, 0.2, 14.4), (4.2, 4.1, 3.8), 13), ((-3.4, 0.0, 11.4), (3.8, 3.6, 3.0), 10), ((4.6, 2.0, 11.2), (2.9, 2.8, 2.4), 6),
+                                 ((-0.4, -2.6, 11.8), (2.8, 2.6, 2.2), 5)):
+        blossom_cloud(p, centre, radii, count, 1.25, rng, PINK_B)
+    b.proxy("Hull", "trunk", [3.4, 3.4, 9.0], [0, 0, 4.5])
+    b.extra["collisionNote"] = "one round hull on the trunk; roots, branches and blossoms are NOT collidable"
+    return b
+
+
+def rock(p, cx, cy, z0, w, d, h, rng, moss=False):
+    cols = rng.choice(ROCKG)
+    z0 -= 0.017 * (len(p.faces) % 11)                    # foot faces of neighbouring rocks never share a plane
+    h += 0.017 * (len(p.faces) % 11)
+    if h > 4.0:                                            # tall rocks are two shifted blocks, so no smooth columns
+        cut = h * rng.uniform(0.42, 0.62)
+        block(p, cx, cy, z0, w * 1.04, d * 1.04, cut, cols, rng, taper=0.9, yaw_deg=8, jit=0.22)
+        block(p, cx + rng.uniform(-0.2, 0.2), cy + rng.uniform(-0.1, 0.35), z0 + cut - 0.25, w * 0.9, d * 0.86, h - cut + 0.25, rng.choice(ROCKG), rng, taper=0.86, yaw_deg=12, jit=0.22)
+    else:
+        block(p, cx, cy, z0, w, d, h, cols, rng, taper=0.86, yaw_deg=10, jit=0.22)
+    if moss:
+        block(p, cx + rng.uniform(-0.3, 0.3), cy + rng.uniform(-0.2, 0.3), z0 + h - 0.35, w * 0.7, d * 0.68, rng.uniform(0.75, 1.0), rng.choice((MOSS, MOSS_D)), rng, taper=0.8, yaw_deg=16, jit=0.14)
+
+
+def build_waterfall_rim(rng):
+    """Stepped rock frame of a waterfall: two sills and flanks, a low pool kerb in front. No water geometry."""
+    b = Build()
+    p = b.body
+    # sills of the channel (x -4..4): upper lip at z 12, middle ledge at z 6
+    for k, x in enumerate((-2.7, 0.0, 2.7)):
+        rock(p, x, 7.2 + 0.25 * (k % 2), 0.0, 3.0, 5.4, 11.6 + 0.12 * k, rng)
+        rock(p, x, 2.0 + 0.3 * (k % 2), 0.0, 3.0, 5.6, 5.6 + 0.14 * k, rng)
+    for s in (-1, 1):
+        rock(p, s * 6.3, 7.4, 0.0, 4.6, 5.8, 13.6 + 0.3 * s, rng, moss=True)
+        rock(p, s * 10.2, 8.0, 0.0, 4.4, 5.0, 9.6 - 0.4 * s, rng, moss=True)
+        rock(p, s * 5.9, 2.2, 0.0, 4.0, 5.4, 7.7 + 0.2 * s, rng, moss=True)
+        rock(p, s * 9.6, 2.8, 0.0, 4.2, 5.0, 5.0 + 0.3 * s, rng, moss=True)
+        rock(p, s * 12.4, 5.6, 0.0, 3.0, 4.6, 4.2, rng)
+        rock(p, s * 8.9, -2.6, 0.0, 3.8, 4.6, 2.9 + 0.2 * s, rng, moss=s < 0)
+        rock(p, s * 7.4, -6.6, 0.0, 3.4, 3.8, 1.7 + 0.15 * s, rng)
+    for k, x in enumerate((-4.6, -1.5, 1.6, 4.7)):                    # kerb of the plunge pool
+        rock(p, x, -8.6 - 0.25 * (k % 2), 0.0, 3.0, 2.4, 1.0 + 0.11 * k, rng)
+    lip = lambda name, y, z: {"name": name, "lipStuds": [0.0, y, z], "widthStuds": 8.0}
+    b.extra["water"] = {"rule": "rim only: the water is real, enterable, animated water (terrain water, beams, particles) built in Studio; this module has no water mesh",
+                        "falls": [dict(lip("upper", 4.6, 12.1), footStuds=[0.0, 3.6, 6.2]), dict(lip("lower", -0.9, 6.2), footStuds=[0.0, -2.2, 0.4])],
+                        "pool": {"xStuds": [-5.5, 5.5], "yStuds": [-7.4, -0.8], "surfaceZ": 0.8}, "studioFit": "UNVERIFIED in Studio"}
+    for s in (-1, 1):
+        side = "l" if s < 0 else "r"
+        b.proxy("Box", f"back-{side}", [8.6, 5.6, 9.6], [s * 8.2, 7.6, 4.8])
+        b.proxy("Box", f"ledge-{side}", [7.6, 5.2, 5.2], [s * 7.6, 2.4, 2.6])
+        b.proxy("Box", f"front-{side}", [3.6, 7.8, 1.8], [s * 8.2, -4.4, 0.9])
+    b.proxy("Box", "sill-top", [8.4, 5.4, 11.4], [0, 7.3, 5.7])
+    b.proxy("Box", "sill-mid", [8.4, 5.6, 5.4], [0, 2.1, 2.7])
+    b.proxy("Box", "kerb", [12.4, 2.4, 1.0], [0, -8.7, 0.5])
+    b.extra["collisionNote"] = "boxes on flanks, sills and kerb; the channel and the pool stay open"
+    return b
+
+
 # ------------------------------------------------------------------ table
 def A(fn, seed, cat, tris, summary, tags, ground, pivot=None, **kw):
     d = dict(fn=fn, seed=seed, cat=cat, tris=tris, summary=summary, tags=["elfland", "toy", "elf", "blocky"] + tags, ground=ground,
@@ -2182,6 +2613,43 @@ add("mound", build_mound, 312, "rock", 2000, "Low grassy mound, 27 studs across 
     ["mound", "hill", "landscape", "walkable"], "flat ground, forest floor; sits on the ground and is walkable", "centre of the mound at the ground (x = 0, y = 0, z = 0); the base is 13.5 studs from the centre",
     spacing=20, slope=10, front="-Y in Blender; the mound is round and has no front",
     snap=B2 + "no sockets; place it with its base on the ground at the ground height (it sinks up to 0.35 stud into the ground).")
+
+
+
+# scene modules (2026-12-29), uploaded as the scene pack
+def scene(aid, *a, **kw):
+    add(aid, *a, reviewDate="2026-12-29", specNotes="Scene modules of 2026-12-29: uploaded as the scene pack; owner review pending.",
+        studioStatus="uploaded 2026-12-29; loaded and placed in a local Studio test place, vertex colours seen",
+        approval="preview candidate - uploaded and checked in a local test place; owner review pending", **kw)
+
+
+scene("shrine-stone", build_shrine_stone, 401, "prop", 1200, "Wayside shrine stone, 13 studs high: pale pointed slab with a gold outline, a gold three-leaf emblem over a faceted blue gem, two side pillars with teal banners on a low step.",
+      ["shrine", "stone", "gold", "gem", "leaf", "landmark"], "flat ground or on a plaza, beside or at the end of a path", "centre of the step at the ground (x = 0, y = 0, z = 0)", spacing=14,
+      front="-Y in Blender: emblem, gem and banners face -Y", with_=["env-elfland-path-plaza-24"])
+scene("bridge-wood-arched-32", build_bridge_wood, 402, "structure", 2000, "Arched bridge of brown timber, 32 studs long and 10 wide: plank deck, two thick curved parapet humps on each side with gold-capped knots, arch beams below.",
+      ["bridge", "arch", "wood", "walkable"], "over a stream or gorge between banks at the same height; joins flagstone paths", PIV_SURF, spacing=0,
+      front="-Y in Blender: walk-end sockets at -Y and +Y", with_=["env-elfland-path-straight-16", "env-elfland-lantern-post-wood"])
+scene("fence-rail-8", build_fence_rail, 403, "structure", 200, "Wooden rail fence segment, 8 studs long: two rails between a half post at each end, gold caps; two neighbours make one whole post.",
+      ["fence", "rail", "wood"], "flat ground, along paths and banks", "centre of the segment at the ground (x = 0, y = 0, z = 0); runs along X", spacing=0,
+      snap=SNAP_RULES + " Fence segments: fence-end/fence-end facing each other with coinciding positions; the two half posts make one whole post.",
+      with_=["env-elfland-lantern-post-wood"])
+scene("lantern-post-wood", build_lantern_post_wood, 404, "prop", 400, "Wooden post on a pale stone foot with a braced arm and a hanging warm lantern, 14 studs high.",
+      ["lantern", "light", "post", "wood", "glow", "hanging"], "beside paths, bridge heads and fences", "post axis at the ground (x = 0, y = 0, z = 0); the arm points to +X", spacing=10,
+      front="+X in Blender: the arm and the lantern point to +X", with_=["env-elfland-fence-rail-8"])
+PATH_WITH = ["env-elfland-bridge-wood-arched-32", "env-elfland-shrine-stone"]
+scene("path-straight-16", build_path_straight, 405, "structure", 500, "Straight flagstone path, 16 long and 12 wide: irregular pale grey slabs on a dark joint bed.",
+      ["path", "paving", "flagstone", "ground", "walkable"], "on flat ground; cut the ground out under the piece or lift it about 0.08 studs (ground coplanar with the surface hides the path)", "walking surface at z = 0 (bed down to z = -0.6), centre of the piece", spacing=0, slope=10, with_=PATH_WITH)
+scene("path-curve-90", build_path_curve, 406, "structure", 800, "Flagstone path bend of 90 degrees, 12 wide, centre line radius 16.",
+      ["path", "paving", "flagstone", "curve", "ground", "walkable"], "on flat ground; cut the ground out under the piece or lift it about 0.08 studs (ground coplanar with the surface hides the path)", "walking surface at z = 0; the entry end is centred at x = 0, y = -8, the exit at x = 16, y = 8", spacing=0, slope=10, with_=PATH_WITH)
+scene("path-plaza-24", build_path_plaza, 407, "structure", 900, "Square flagstone plaza, 24 x 24, with an ivory diamond and a gold leaf sprig in the middle; path ends on all four sides.",
+      ["path", "plaza", "paving", "flagstone", "gold", "ground", "walkable"], "on flat ground; cut the ground out under the piece or lift it about 0.08 studs (ground coplanar with the surface hides the path)", "walking surface at z = 0, centre of the square", spacing=0, slope=10, with_=PATH_WITH)
+scene("tree-blossom-a", build_blossom_a, 408, "vegetation", 4000, "Broad pink blossom tree, about 23 studs high: leaning gnarled trunk, four branches and clouds of five-petal flowers.",
+      ["tree", "blossom", "pink", "flowers"], "grass, banks and settlements, clear of paths", "trunk foot at the ground (x = 0, y = 0, z = 0)", spacing=20, slope=25, density=[0, 2], with_=["env-elfland-tree-blossom-b"])
+scene("tree-blossom-b", build_blossom_b, 409, "vegetation", 3200, "Smaller lilac-pink blossom tree, about 18 studs high: two twisting stems under a tall flower crown.",
+      ["tree", "blossom", "pink", "lilac", "flowers"], "grass, banks and settlements, clear of paths", "trunk foot at the ground (x = 0, y = 0, z = 0)", spacing=14, slope=25, density=[0, 3], with_=["env-elfland-tree-blossom-a"])
+scene("waterfall-rim", build_waterfall_rim, 410, "rock", 1200, "Stepped grey rock frame for a two-step waterfall with mossy flanks and a low pool kerb; rim only, no water.",
+      ["waterfall", "rock", "rim", "water", "moss", "landscape"], "against a slope or cliff (back on +Y), foot at the pool floor", "centre of the channel between the steps at the pool floor (x = 0, y = 0, z = 0)", spacing=28, slope=10,
+      front="-Y in Blender: the water falls towards -Y", sidecarNote="No water mesh: lips, feet and pool are described in the spec field water.")
 
 
 # ------------------------------------------------------------------ generation

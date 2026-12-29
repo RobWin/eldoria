@@ -1,0 +1,34 @@
+{
+  "id": "env-toyorc-hall-front-door",
+  "summary": "Walkable great hall entrance, two cells wide: stone piers on a 3.6 plinth, round stone arch with a timber arch frame and iron straps, passage 12.4 wide and 12 high with plank lining and hanging lanterns, three skull banners, two giant ivory horns and a timber crest.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "arch",
+    "banner",
+    "door",
+    "gate",
+    "hall",
+    "horn",
+    "market",
+    "modular",
+    "orc",
+    "outer-zone",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground, steps in front (-Y)",
+    "maxSlopeDeg": 2,
+    "goesWith": [
+      "env-toyorc-hall-steps",
+      "env-toyorc-hall-front-wing",
+      "env-toyorc-hall-front-end-left",
+      "env-toyorc-hall-front-end-right",
+      "env-toyorc-fire-plinth-tall"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-hall-front-door.json. Kit rules, composition and review record: docs/TOY-ORC-MARKET.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone market square; replaces no old model."
+}

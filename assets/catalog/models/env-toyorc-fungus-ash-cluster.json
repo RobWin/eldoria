@@ -13,7 +13,13 @@
     "plants",
     "toy"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "71393435467602",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "ash or rock ground, also in caves",
     "maxSlopeDeg": 15,
@@ -25,5 +31,5 @@
       "per100x100": 2
     }
   },
-  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-fungus-ash-cluster.json. Kit rules, sample scene and review record: docs/TOY-ORC-PLANTS.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. New piece; replaces no old model."
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-fungus-ash-cluster.json. Kit rules, sample scene and review record: docs/TOY-ORC-PLANTS.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. New piece; replaces no old model."
 }

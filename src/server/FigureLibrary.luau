@@ -31,6 +31,10 @@
 	  FigureLibrary.enemyModel(template, unit)       -- new unparented figure of ENEMY_KITS; nil: use the
 	                                                 -- CreatureFactory model
 
+	A preset with a `cloth` entry in its manifest also wears a skinned cloak from a second asset, loaded in parallel. It
+	keeps its bones and its imported size and carries the tag CLOTH_TAG; src/client/EldoriaCloth.client.luau swings it.
+	Without that asset the figure is built without a cloak.
+
 	A preset that is not loaded leaves the enemy with its CreatureFactory model. Studio behaviour is UNVERIFIED.
 ]]
 
@@ -44,14 +48,28 @@ FigureLibrary.SETTLE_TIMEOUT = FigureLibrary.LOAD_ATTEMPTS * FigureLibrary.LOAD_
 FigureLibrary.TOPPLE_SECONDS = 0.4
 local TOPPLE_LIFT = 0.5 -- studs, so the body does not lie half in the ground
 local POLL = 0.1
+FigureLibrary.CLOTH_TAG = "EldoriaCloth" -- CollectionService tag, read by EldoriaCloth.client.luau
+local CLOTH_KEY = "Skin_Cloak" -- name of the cloak in a template
+local CLOTH_SIZE_TOLERANCE = 0.02 -- studs; the bones only fit the size of the file, so another size is a wrong asset
+
+-- The Robelior races take their asset ids from their manifest, which names the figure and its cloak together.
+local raceFigures = require((script :: any).Parent.RobeliorRaceFigureManifest) :: any
+local function raceAssetId(raceId: string): number
+	for _, race in raceFigures.races do
+		if race.id == raceId then
+			return race.assetId
+		end
+	end
+	error(`{raceId}: not in RobeliorRaceFigureManifest`)
+end
 
 -- One entry per loaded race of the manifests: the enemy type it belongs to and its uploaded asset. playerOnly: no
 -- enemy wears it (variantFor), although it is settled with that enemy type.
 export type Race = { race: string, template: string, assetId: number, playerOnly: boolean? }
 FigureLibrary.RACES = {
-	{ race = "robelior_orc", template = "OrcRaider", assetId = 88132176182433 },
-	{ race = "robelior_dwarf", template = "DwarfOutlaw", assetId = 72825286555710 },
-	{ race = "robelior_elf_m", template = "ElfRogue", assetId = 93100436695017 },
+	{ race = "robelior_orc", template = "OrcRaider", assetId = raceAssetId("robelior_orc") },
+	{ race = "robelior_dwarf", template = "DwarfOutlaw", assetId = raceAssetId("robelior_dwarf") },
+	{ race = "robelior_elf_m", template = "ElfRogue", assetId = raceAssetId("robelior_elf_m") },
 	{ race = "elf_f", template = "ElfRogue", assetId = 100093920669602, playerOnly = true },
 	{ race = "bandit_a", template = "Bandit", assetId = 88602491481972 },
 	{ race = "bandit_b", template = "Bandit", assetId = 127684222239556 },
@@ -165,7 +183,7 @@ local function getManifest(): any
 		local races = table.clone((require((script :: any).Parent.RosterManifest) :: any).races)
 		for _, more in
 			{
-				require((script :: any).Parent.RobeliorRaceFigureManifest) :: any,
+				raceFigures,
 				require((script :: any).Parent.BanditFigureManifest) :: any,
 			}
 		do
@@ -185,6 +203,39 @@ local function meshKeys(preset: any, partName: string): { string }
 		table.insert(keys, `{partName}__{#keys + 1}`)
 	end
 	return keys
+end
+
+local function isTriple(value: any, positive: boolean): boolean
+	if type(value) ~= "table" or #value ~= 3 then
+		return false
+	end
+	for _, v in value do
+		if type(v) ~= "number" or v ~= v or math.abs(v) >= 100 or (positive and v <= 0) then
+			return false
+		end
+	end
+	return true
+end
+
+-- What is wrong with the cloth entry of a preset, nil when it is usable.
+local function clothProblem(cloth: any): string?
+	if type(cloth) ~= "table" or cloth.kind ~= "cloak" then
+		return "unknown kind"
+	end
+	local id = cloth.assetId
+	if type(id) ~= "number" or id ~= id or id <= 0 or id >= 2 ^ 53 or math.floor(id) ~= id then
+		return "bad assetId"
+	end
+	if type(cloth.mesh) ~= "string" or cloth.mesh == "" then
+		return "no mesh name"
+	end
+	if not table.find(FigureLibrary.PARTS, cloth.part) then
+		return "unknown part"
+	end
+	if not isTriple(cloth.offset, false) or not isTriple(cloth.size, true) then
+		return "bad offset or size"
+	end
+	return nil
 end
 
 -- Every problem of a manifest (empty when it is usable): duplicate or missing ids, missing parts, hip heights.
@@ -222,6 +273,10 @@ function FigureLibrary.manifestProblems(data: any): { string }
 				if type(preset.mesh) ~= "table" or preset.mesh[part] == nil then
 					table.insert(problems, `{id}: mesh {part} is missing`)
 				end
+			end
+			local cloth = if preset.cloth ~= nil then clothProblem(preset.cloth) else nil
+			if cloth then
+				table.insert(problems, `{id}: cloth: {cloth}`)
 			end
 		end
 	end
@@ -401,6 +456,16 @@ function FigureLibrary.wearPlan(id: any): (any, any)
 					})
 				end
 			end
+			local cloth = template:FindFirstChild(CLOTH_KEY)
+			if cloth then
+				local size = cloth.Size
+				table.insert(plan.layers, {
+					part = preset.cloth.part,
+					key = CLOTH_KEY,
+					size = { size.X, size.Y, size.Z }, -- the imported one, see prepareCloth
+					frame = cloth:FindFirstChild("SkinWeld").C0,
+				})
+			end
 			return plan, template
 		end
 	end
@@ -458,6 +523,17 @@ local function meshTurn(id: string, found: { [string]: any }): CFrame
 	return if across.X > 0 then CFrame.Angles(0, math.pi, 0) else CFrame.new()
 end
 
+local function setDisplayOnly(mesh: any)
+	mesh.Color = Color3.new(1, 1, 1) -- vertex colours are multiplied by it
+	mesh.Material = Enum.Material.SmoothPlastic
+	mesh.Transparency = 0
+	mesh.Anchored = false
+	mesh.Massless = true
+	mesh.CanCollide = false
+	mesh.CanTouch = false
+	mesh.CanQuery = false
+end
+
 -- A clean copy of an imported mesh at its manifest size; the caller places and welds it.
 local function prepareMesh(source: any, size: Vector3): any
 	local from = source.Size
@@ -469,28 +545,42 @@ local function prepareMesh(source: any, size: Vector3): any
 	local mesh = source:Clone()
 	mesh:ClearAllChildren()
 	mesh.Size = size
-	mesh.Color = Color3.new(1, 1, 1) -- vertex colours are multiplied by it
-	mesh.Material = Enum.Material.SmoothPlastic
-	mesh.Transparency = 0
-	mesh.Anchored = false
-	mesh.Massless = true
-	mesh.CanCollide = false
-	mesh.CanTouch = false
-	mesh.CanQuery = false
+	setDisplayOnly(mesh)
 	return mesh
 end
 
-local function addMesh(source: any, body: any, offset: Vector3, size: Vector3, turn: CFrame): any
-	local mesh = prepareMesh(source, size)
-	mesh.Name = "Skin_" .. body.Name -- must not be a limb name, the Animator finds limbs by name
-	mesh.CFrame = body.CFrame * CFrame.new(offset) * turn
+-- A clean copy of an imported skinned mesh: only its bones stay. Its size stays too: a resize would not move the bones.
+local function prepareCloth(source: any, size: Vector3): any
+	assert(
+		(source.Size - size).Magnitude < CLOTH_SIZE_TOLERANCE,
+		`{source.Name}: size differs from the manifest (stale asset or wrong scale?)`
+	)
+	local mesh = source:Clone()
+	for _, item in mesh:GetDescendants() do
+		if not item:IsA("Bone") then
+			item:Destroy()
+		end
+	end
+	assert(mesh:FindFirstChildWhichIsA("Bone", true), `{source.Name}: the mesh has no bones`)
+	setDisplayOnly(mesh)
+	return mesh
+end
+
+local function weldMesh(mesh: any, body: any, frame: CFrame)
+	mesh.CFrame = body.CFrame * frame
 	mesh.Parent = body.Parent
 	local weld = Instance.new("Weld")
 	weld.Name = "SkinWeld"
 	weld.Part0 = body
 	weld.Part1 = mesh
-	weld.C0 = CFrame.new(offset) * turn
+	weld.C0 = frame
 	weld.Parent = mesh
+end
+
+local function addMesh(source: any, body: any, offset: Vector3, size: Vector3, turn: CFrame): any
+	local mesh = prepareMesh(source, size)
+	mesh.Name = "Skin_" .. body.Name -- must not be a limb name, the Animator finds limbs by name
+	weldMesh(mesh, body, CFrame.new(offset) * turn)
 	return mesh
 end
 
@@ -593,8 +683,20 @@ local function meshesOf(asset: any): { [string]: any }
 	return meshes
 end
 
--- Builds and publishes every preset of one loaded asset; a broken preset is reported and skipped.
-local function publish(entry: any, asset: any, creatures: any, report: (string) -> ())
+-- The skinned cloak of a preset on its rig. The imported axes of a skinned mesh are the Roblox ones (tested with the
+-- asset spike_flexcloak_elf_v3), so it is not turned like the other meshes. Raises before the rig is changed.
+local function addCloth(model: any, cloth: any, asset: any)
+	local source = meshesOf(asset)[cloth.mesh]
+	assert(source, `{cloth.mesh}: mesh not found (or twice) in the asset`)
+	local mesh = prepareCloth(source, vec(cloth.size))
+	mesh.Name = CLOTH_KEY
+	mesh:AddTag(FigureLibrary.CLOTH_TAG)
+	weldMesh(mesh, model:FindFirstChild(cloth.part), CFrame.new(vec(cloth.offset)))
+end
+
+-- Builds and publishes every preset of one loaded asset; a broken preset is reported and skipped, a broken or missing
+-- cloak (cloths: [presetId] = loaded asset) only left out.
+local function publish(entry: any, asset: any, cloths: any, creatures: any, report: (string) -> ())
 	local meshes = meshesOf(asset)
 	local data = getManifest()
 	local race = manifestRace(data, entry.race)
@@ -611,6 +713,12 @@ local function publish(entry: any, asset: any, creatures: any, report: (string) 
 			end
 			local model = buildPreset(race, preset, meshes)
 			model.Name = name
+			if cloths[preset.id] then
+				local worn, problem = pcall(addCloth, model, preset.cloth, cloths[preset.id])
+				if not worn then
+					report(`{preset.id} has no cloak: {problem}`)
+				end
+			end
 			if existing then
 				existing:Destroy()
 			end
@@ -851,6 +959,7 @@ function FigureLibrary.previewModel(raceId: any, choice: any?): any
 	local model = Instance.new("Model")
 	local function add(part: any, frame: CFrame)
 		part:ClearAllChildren()
+		part:RemoveTag(FigureLibrary.CLOTH_TAG) -- its bones are gone: a cloak hangs still here
 		part.CFrame = frame
 		part.Anchored = true
 		part.CanCollide = false
@@ -997,6 +1106,39 @@ local function loadAsset(assetId: number, deps: any): any
 	return nil
 end
 
+-- Starts loading the cloaks of a race. Returns wait(): [presetId] = loaded asset as soon as all are there or have
+-- failed, bounded; it yields. The caller calls it once and destroys the assets; an asset that arrives later is destroyed here.
+local function startCloths(race: any, deps: any): () -> { [string]: any }
+	local loaded: { [string]: any } = {}
+	local open, abandoned = 0, false
+	for _, preset in if race then race.presets else {} do
+		if preset.cloth == nil or clothProblem(preset.cloth) then
+			continue -- a bad entry is reported with the manifest
+		end
+		open += 1
+		deps.spawn(function()
+			local asset = loadAsset(preset.cloth.assetId, deps)
+			if abandoned then
+				if asset then
+					asset:Destroy()
+				end
+				return
+			end
+			loaded[preset.id] = asset
+			open -= 1
+		end)
+	end
+	return function()
+		local waited = 0
+		while open > 0 and waited < FigureLibrary.LOAD_ATTEMPTS * FigureLibrary.LOAD_TIMEOUT do
+			deps.wait(POLL)
+			waited += POLL
+		end
+		abandoned = true
+		return loaded
+	end
+end
+
 -- Shared with HideoutModelLibrary: deps = { loadAsset, spawn, wait, warn }. Returns the loaded model or nil. Yields.
 FigureLibrary.loadAsset = loadAsset
 -- Shared with MouthLibrary, whose meshes come from the same importer.
@@ -1040,14 +1182,18 @@ function FigureLibrary.start(overrides: any?)
 				for _, problem in FigureLibrary.manifestProblems(getManifest()) do
 					deps.warn("[Eldoria] figure manifest: " .. problem)
 				end
+				local awaitCloths = startCloths(manifestRace(getManifest(), entry.race), deps) -- beside the figure
 				local asset = loadAsset(entry.assetId, deps)
-				if not asset then
-					return
+				local cloths = awaitCloths()
+				if asset then
+					publish(entry, asset, cloths, creatures, function(problem: string)
+						deps.warn("[Eldoria] figure not built: " .. problem)
+					end)
+					asset:Destroy()
 				end
-				publish(entry, asset, creatures, function(problem: string)
-					deps.warn("[Eldoria] figure not built: " .. problem)
-				end)
-				asset:Destroy()
+				for _, cloth in cloths do
+					cloth:Destroy()
+				end
 			end)
 			if not ok then
 				deps.warn(`[Eldoria] figures of {entry.race} failed: {err}`)
