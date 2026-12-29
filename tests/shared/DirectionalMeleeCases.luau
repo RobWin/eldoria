@@ -321,66 +321,51 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "directionintent: dominant axis, Roblox convention (positive Y is down)",
+		name = "directionintent: the whole key table for the attack, S is no input",
 		run = function(s)
 			local D = s.intent
-			local i = D.new()
-			eq(D.current(i, 0), "right", "initial")
-			eq(D.add(i, -20, 3, 1), "left", "left")
-			D.reset(i)
-			eq(D.add(i, 2, -30, 1), "middle", "up")
-			D.reset(i)
-			eq(D.add(i, 2, 30, 1), "middle", "down")
-			eq(D.add(i, 40, 0, 5), "right", "right")
+			-- { A, D, W, direction }
+			local table_: { { any } } = {
+				{ false, false, false, "right" },
+				{ true, false, false, "left" },
+				{ false, true, false, "right" },
+				{ false, false, true, "middle" },
+				{ true, false, true, "left" },
+				{ false, true, true, "right" },
+				{ true, true, false, "right" },
+				{ true, true, true, "middle" },
+			}
+			for _, row in ipairs(table_) do
+				local label =
+					string.format("A %s D %s W %s", tostring(row[1]), tostring(row[2]), tostring(row[3]))
+				eq(D.attackFromKeys(row[1], row[2], row[3]), row[4], label)
+			end
+			eq(D.attackFromKeys(nil :: any, nil :: any, nil :: any), "right", "nothing given")
+			eq(D.attackFromKeys(1 :: any, "yes" :: any, 0 :: any), "right", "no booleans: no key")
 		end,
 	},
 	{
-		name = "directionintent: window sums deltas, old samples drop, last direction is kept",
+		name = "directionintent: the whole key table for the guard, front (nil) without a direction",
 		run = function(s)
 			local D = s.intent
-			local i = D.new()
-			eq(D.add(i, -4, 0, 1), "right", "below dead zone")
-			eq(D.add(i, -4, 0, 1.1), "left", "summed inside the window")
-			eq(D.current(i, 1.2), "left", "window not over")
-			eq(D.current(i, 2), "left", "nothing recent keeps the last")
-			eq(#i.samples, 0, "samples dropped")
-			eq(D.add(i, 4, 0, 3), "left", "old part dropped, new below dead zone")
-			D.reset(i)
-			eq(D.current(i, 3), "right", "reset")
-		end,
-	},
-	{
-		name = "directionintent: recent is nil without fresh movement beyond the dead zone",
-		run = function(s)
-			local D = s.intent
-			local i = D.new()
-			eq(D.recent(i, 0), nil, "no movement")
-			D.add(i, 3, 0, 1)
-			eq(D.recent(i, 1), nil, "below the dead zone")
-			D.add(i, -30, 0, 1.05)
-			eq(D.recent(i, 1.1), "left", "moved")
-			eq(D.recent(i, 1.3), nil, "over")
-			eq(D.current(i, 1.3), "left", "the attack direction stays")
-			eq(D.recent(i, NAN), nil, "NaN")
-		end,
-	},
-	{
-		name = "directionintent: dead zone and hysteresis, bad input ignored",
-		run = function(s)
-			local D = s.intent
-			local i = D.new()
-			eq(D.add(i, 5, 0, 1), "right", "dead zone")
-			eq(D.add(i, -30, 0, 2), "left", "left")
-			-- vertical must beat horizontal by the hysteresis factor to leave the axis
-			eq(D.add(i, -20, 22, 3), "left", "22 vs 20 not enough")
-			eq(D.add(i, 0, 40, 4), "middle", "clearly vertical")
-			eq(D.add(i, 22, 20, 5), "middle", "slightly horizontal stays vertical")
-			eq(D.add(i, 40, 0, 6), "right", "clearly horizontal")
-			eq(D.add(i, NAN, 10, 7), "right", "NaN dx")
-			eq(D.add(i, 10, INF, 7), "right", "inf dy")
-			eq(D.add(i, 10, 10, NAN), "right", "NaN time")
-			eq(D.add(i, -50, 0, 5.5), "right", "time backwards ignored")
-			eq(D.current(i, NAN), "right", "NaN query")
+			local table_: { { any } } = {
+				{ false, false, false, "nil" },
+				{ true, false, false, "left" },
+				{ false, true, false, "right" },
+				{ false, false, true, "middle" },
+				{ true, false, true, "left" },
+				{ false, true, true, "right" },
+				{ true, true, false, "nil" },
+				{ true, true, true, "middle" },
+			}
+			for _, row in ipairs(table_) do
+				local label =
+					string.format("A %s D %s W %s", tostring(row[1]), tostring(row[2]), tostring(row[3]))
+				eq(tostring(D.guardFromKeys(row[1], row[2], row[3])), row[4], label)
+			end
+			for _, gone in ipairs({ "add", "current", "recent", "WINDOW", "DEAD_ZONE", "HYSTERESIS" }) do
+				eq(D[gone], nil, "the mouse sampler is gone: " .. gone)
+			end
 		end,
 	},
 	{
