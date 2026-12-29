@@ -1,0 +1,97 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_orc_shaman.py --write-data; presets of assets/characters/robelior-orc-shaman.parts.json",
+ "kit": "robelior-enemies",
+ "tiers": "names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without goggles and shoulder pads.",
+ "presets": [
+  {
+   "id": "orc_shaman_common",
+   "race": "orc_shaman",
+   "role": "caster",
+   "tier": "Common",
+   "maxTriangles": 15000,
+   "picks": {
+    "body": "body.shaman_body",
+    "head": "head.shaman_head",
+    "hair": "hair.shaman_bob",
+    "eyes": "eyes.shaman_ink",
+    "face": "face.shaman_tusks",
+    "torso": "torso.shaman_robe",
+    "mantle": "mantle.shaman_collar",
+    "cape": "cape.shaman_cape",
+    "bracers": "bracers.shaman_sleeves",
+    "belt": "belt.shaman_potions",
+    "tasset": "tasset.shaman_skirt",
+    "boots": "boots.shaman_boots"
+   }
+  },
+  {
+   "id": "orc_shaman_uncommon",
+   "race": "orc_shaman",
+   "role": "caster",
+   "tier": "Uncommon",
+   "maxTriangles": 15000,
+   "picks": {
+    "body": "body.shaman_body",
+    "head": "head.shaman_head",
+    "hair": "hair.shaman_bob",
+    "eyes": "eyes.shaman_ink",
+    "face": "face.shaman_tusks",
+    "goggles": "goggles.shaman_goggles",
+    "torso": "torso.shaman_robe",
+    "mantle": "mantle.shaman_collar",
+    "cape": "cape.shaman_cape",
+    "shoulders": "shoulders.shaman_pads",
+    "bracers": "bracers.shaman_sleeves",
+    "belt": "belt.shaman_potions",
+    "tasset": "tasset.shaman_skirt",
+    "boots": "boots.shaman_boots"
+   }
+  },
+  {
+   "id": "orc_shaman_rare",
+   "race": "orc_shaman",
+   "role": "caster",
+   "tier": "Rare",
+   "maxTriangles": 15000,
+   "picks": {
+    "body": "body.shaman_body",
+    "head": "head.shaman_head",
+    "hair": "hair.shaman_bob",
+    "eyes": "eyes.shaman_ink",
+    "face": "face.shaman_tusks",
+    "goggles": "goggles.shaman_goggles",
+    "torso": "torso.shaman_robe",
+    "mantle": "mantle.shaman_collar",
+    "cape": "cape.shaman_cape",
+    "shoulders": "shoulders.shaman_pads",
+    "bracers": "bracers.shaman_sleeves",
+    "belt": "belt.shaman_potions",
+    "tasset": "tasset.shaman_skirt",
+    "boots": "boots.shaman_boots"
+   }
+  },
+  {
+   "id": "orc_shaman_legendary",
+   "race": "orc_shaman",
+   "role": "caster",
+   "tier": "Legendary",
+   "maxTriangles": 15000,
+   "picks": {
+    "body": "body.shaman_body",
+    "head": "head.shaman_head",
+    "hair": "hair.shaman_bob",
+    "eyes": "eyes.shaman_ink",
+    "face": "face.shaman_tusks",
+    "goggles": "goggles.shaman_goggles",
+    "torso": "torso.shaman_robe",
+    "mantle": "mantle.shaman_collar",
+    "cape": "cape.shaman_cape",
+    "shoulders": "shoulders.shaman_pads",
+    "bracers": "bracers.shaman_sleeves",
+    "belt": "belt.shaman_potions",
+    "tasset": "tasset.shaman_skirt",
+    "boots": "boots.shaman_boots"
+   }
+  }
+ ]
+}

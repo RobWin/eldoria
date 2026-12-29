@@ -1,0 +1,90 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_necromancer.py --write-data; presets of assets/characters/robelior-necromancer.parts.json",
+ "kit": "robelior-enemies",
+ "tiers": "names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without shoulder pads.",
+ "presets": [
+  {
+   "id": "necromancer_common",
+   "race": "necromancer",
+   "role": "summoner",
+   "tier": "Common",
+   "maxTriangles": 15000,
+   "picks": {
+    "body": "body.necro_body",
+    "head": "head.necro_head",
+    "eyes": "eyes.necro_ink",
+    "face": "face.necro_smirk",
+    "hood": "hood.necro_hood",
+    "torso": "torso.necro_robe",
+    "mantle": "mantle.necro_capelet",
+    "bracers": "bracers.necro_sleeves",
+    "belt": "belt.necro_gem",
+    "tasset": "tasset.necro_skirt",
+    "boots": "boots.necro_boots"
+   }
+  },
+  {
+   "id": "necromancer_uncommon",
+   "race": "necromancer",
+   "role": "summoner",
+   "tier": "Uncommon",
+   "maxTriangles": 15000,
+   "picks": {
+    "body": "body.necro_body",
+    "head": "head.necro_head",
+    "eyes": "eyes.necro_ink",
+    "face": "face.necro_smirk",
+    "hood": "hood.necro_hood",
+    "torso": "torso.necro_robe",
+    "mantle": "mantle.necro_capelet",
+    "shoulders": "shoulders.necro_pads",
+    "bracers": "bracers.necro_sleeves",
+    "belt": "belt.necro_gem",
+    "tasset": "tasset.necro_skirt",
+    "boots": "boots.necro_boots"
+   }
+  },
+  {
+   "id": "necromancer_rare",
+   "race": "necromancer",
+   "role": "summoner",
+   "tier": "Rare",
+   "maxTriangles": 15000,
+   "picks": {
+    "body": "body.necro_body",
+    "head": "head.necro_head",
+    "eyes": "eyes.necro_ink",
+    "face": "face.necro_smirk",
+    "hood": "hood.necro_hood",
+    "torso": "torso.necro_robe",
+    "mantle": "mantle.necro_capelet",
+    "shoulders": "shoulders.necro_pads",
+    "bracers": "bracers.necro_sleeves",
+    "belt": "belt.necro_gem",
+    "tasset": "tasset.necro_skirt",
+    "boots": "boots.necro_boots"
+   }
+  },
+  {
+   "id": "necromancer_legendary",
+   "race": "necromancer",
+   "role": "summoner",
+   "tier": "Legendary",
+   "maxTriangles": 15000,
+   "picks": {
+    "body": "body.necro_body",
+    "head": "head.necro_head",
+    "eyes": "eyes.necro_ink",
+    "face": "face.necro_smirk",
+    "hood": "hood.necro_hood",
+    "torso": "torso.necro_robe",
+    "mantle": "mantle.necro_capelet",
+    "shoulders": "shoulders.necro_pads",
+    "bracers": "bracers.necro_sleeves",
+    "belt": "belt.necro_gem",
+    "tasset": "tasset.necro_skirt",
+    "boots": "boots.necro_boots"
+   }
+  }
+ ]
+}

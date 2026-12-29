@@ -1,0 +1,20 @@
+{
+  "id": "enemy-shadow-cultist-v1",
+  "summary": "Enemy Shadow cultist in the blocky toy style of the owner's enemy overview sheet: black face with glowing purple eyes under a purple hood with gold trim, pointed collar capelet with a gem, layered shoulder pads, wide sleeves, long purple robe with tabard and flame emblem, gold belt, dark gloved fists and dark boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",
+  "category": "character-body",
+  "realms": [],
+  "tags": [
+    "enemy",
+    "cultist",
+    "caster",
+    "r15"
+  ],
+  "ids": [],
+  "usage": {
+    "characters": [
+      "enemy-shadow-cultist"
+    ]
+  },
+  "notes": "Not uploaded, not imported or tested in Studio; not wired into the game, no rig or animation. PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-toy.test.mjs. Head part top 5.3 studs; figure top 5.584 studs. Triangles: common 10501, uncommon 11381, rare 11381, legendary 11381 against a cap of 15000. Head: the common head of the player races (robelior_head.Form of commit f27af97b, plain widths). Only the default preset is in the .blend. Hands stay empty, the flame of the sheet is not baked and nothing attaches one. Gaps against the sheet: no flame in the hand, hood rounded without a peak, simpler gold trim and emblem, the robe halves meet in a visible line at the middle; in the walking test pose a raised leg passes through the short tabard flap. Flat vertex colours, no wear texture. Walking was checked only with a static posed Blender render, not with a game animation. Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-29 (not reviewed by the owner).",
+  "parts": "assets/characters/robelior-shadow-cultist.parts.json"
+}

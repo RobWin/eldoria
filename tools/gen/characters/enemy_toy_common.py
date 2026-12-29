@@ -25,7 +25,7 @@ from toy_lib import A, Block, ball, box, plate, sweep
 import enemy_common as EC
 
 MAX_MESH_TRIANGLES, MAX_TOTAL_TRIANGLES = 2500, 10000
-SLOT_ORDER = ["body", "head", "ears", "eyes", "face", "hood", "goggles", "torso", "mantle", "shoulders", "bracers", "belt", "tasset", "accessory", "boots"]
+SLOT_ORDER = ["body", "head", "ears", "hair", "eyes", "face", "hood", "goggles", "torso", "mantle", "cape", "shoulders", "bracers", "belt", "tasset", "accessory", "boots"]
 MANDATORY = ("body", "head", "face")
 # Part scales (w, h, d) before the heights are fitted to the head-top target: big head, short legs, chunky limbs.
 BASE_SCALES = {"Head": (1.15, 1.15, 1.1), "UpperTorso": (.85, .95, .9), "LowerTorso": (.9, .9, .9), "UpperArm": (.85, .9, .85), "LowerArm": (.85, .85, .85),
@@ -381,12 +381,92 @@ def boots(kit, g, slot, opt, leather, cuff, sole, toe=None):
     kit.lr(slot, opt, "Foot", "fixed", foot)
 
 
+# ---------------------------------------------------------------- hood
+def arch(half, z_low, z_top, radius, n=7):
+    """Inverted U in the XZ plane from (-half, z_low) over the top to (half, z_low)."""
+    pts = [(-half, z_low), (-half, (z_low + z_top - radius) / 2), (-half, z_top - radius)]
+    for s, a0 in ((-1, 180), (1, 90)):
+        for i in range(1, n):
+            a = math.radians(a0 - 90 * i / (n - 1))
+            pts.append((s * (half - radius) + radius * math.cos(a), z_top - radius + radius * math.sin(a)))
+    pts += [(half, (z_low + z_top - radius) / 2), (half, z_low)]
+    return np.array(pts)
+
+
+HOOD_ROWS = ((-.70, .99), (-.45, 1.015), (.10, 1.02), (.42, .975), (.64, .89), (.80, .76), (.90, .59))   # (y, scale): a rounded back
+
+
+def pinch(z, z0):
+    """The hood draws in towards its hem (it is not a box)."""
+    return 1 - .10 * float(np.clip((z0 + .60 - z) / .62, 0, 1)) ** 2
+
+
+def hood_shell(g, col, col_in):
+    """Thick hood: arch cross sections swept from the face opening to a rounded, closed back. Returns (component, outer rim, inner rim at the front)."""
+    z0, top = g.z0, g.top
+    outer = arch(.94, z0 - .02, top + .23, .66, 8)
+    inner = arch(.79, z0 - .02, top + .065, .40, 8)
+    zc = z0 + .55
+    n = len(outer)
+    verts, cols = [], []
+    o_rows = HOOD_ROWS
+    i_rows = ((-.70, .99), (-.45, 1.0), (.20, 1.0), (.50, .89), (.69, .75))
+
+    def ring(pts, y, k, col):
+        start = len(verts)
+        for x, z in pts:
+            verts.append((x * k * pinch(z, z0), y, zc + (z - zc) * (k if z > zc else 1 - (1 - k) * .3)))   # the hem stays low at the back
+            cols.append(col)
+        return list(range(start, start + n))
+
+    o = [ring(outer, y, k, col) for y, k in o_rows]
+    i = [ring(inner, y, k, col_in) for y, k in i_rows]
+    faces = []
+    for a, b in zip(o, o[1:]):
+        faces += [[a[j], a[j + 1], b[j + 1], b[j]] for j in range(n - 1)]
+        faces.append([a[0], b[0], b[-1], a[-1]][::-1])
+    for a, b in zip(i, i[1:]):
+        faces += [[a[j + 1], a[j], b[j], b[j + 1]] for j in range(n - 1)]
+    front_o, front_i = o[0], i[0]
+    faces += [[front_o[j + 1], front_o[j], front_i[j], front_i[j + 1]] for j in range(n - 1)]
+    faces += [[front_o[0], o[1][0], i[1][0], front_i[0]], [front_o[-1], front_i[-1], i[1][-1], o[1][-1]]]
+    back = len(verts)
+    verts.append((0, .95, zc + .08))
+    cols.append(col)
+    faces += [[o[-1][j], o[-1][j + 1], back] for j in range(n - 1)] + [[o[-1][-1], o[-1][0], back]]
+    inback = len(verts)
+    verts.append((0, .74, zc + .1))
+    cols.append(col_in)
+    faces += [[i[-1][j + 1], i[-1][j], inback] for j in range(n - 1)]
+    c = T.Comp(np.array(verts), faces, "#000000")
+    c.c = np.array([[int(h[k:k + 2], 16) / 255 for k in (1, 3, 5)] for h in cols])
+    c.outward()
+    return c, outer, inner
+
+
+def hood(kit, g, slot, opt, col, col_in, trim, seam_col=None, collar=True):
+    """Hood shell with a trim round the face opening and a seam over the back (seam_col, default the trim), plus its collar on the chest (collar)."""
+    z0, top = g.z0, g.top
+    shell, outer, inner = hood_shell(g, col, col_in)
+    mid = (outer + inner) / 2
+    out = [shell, sweep([(x * pinch(z, z0), -.71, z) for x, z in mid], .040, .035, (0, -1, 0), trim, 6, 30, 2.4)]
+    zc = z0 + .55
+    seam = [(0, y, zc + (top + .23 - zc) * k + .008) for y, k in HOOD_ROWS] + [(0, .96, zc + .08), (0, .91, z0 + .28)]
+    out.append(sweep(seam, .028, .022, [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, .3, 1), (0, .6, 1), (0, 1, .8), (0, 1, .4), (0, 1, 0), (0, 1, -.2)], seam_col or trim, 5, 20, 2.4))
+    kit.put(slot, opt, "Head", "fixed", out)
+    if collar:
+        t = np.radians(np.linspace(0, 360, 20, endpoint=False))
+        ring = np.stack([.78 * np.sin(t), -.56 * np.cos(t), z0 - .04 - .14 * np.clip(np.cos(t), 0, 1) ** 2], 1)
+        kit.put(slot, opt, "UpperTorso", "fixed", [sweep(ring, .12, .11, (0, 0, 1), col, 8, 20, 2.4, True)])
+
+
 # ---------------------------------------------------------------- model (kit assembly, data files, spec, command line)
 class Model:
     """One enemy family. cfg: name, asset id, parts/presets paths, SCALES, TIERS, P (the live palette dict), BUILDERS, NOTES, PICKS (preset id -> (tier, part ids)),
     weapon_note, description, script (file name), target (head top), extra_tops (slot names whose tops are reported); optional maxTriangles (total cap of this model,
     default MAX_TOTAL_TRIANGLES), extra_check(rig, meshes), run on every checked preset, wired (in src/server/EnemyRigData.luau behind the switch
-    EldoriaEnemyRigs) and seen (default True: the uploaded static Models were loaded in a Studio edit view)."""
+    EldoriaEnemyRigs), seen (default True: the uploaded static Models were loaded in a Studio edit view), uploaded (default True; False: nothing was uploaded and
+    no Studio claim is made) and played (sentence about a Studio playtest of a wired model, replaces "rig and clips not Studio-tested")."""
 
     def __init__(self, D, cfg):
         self.D, self.c = D, cfg
@@ -458,7 +538,8 @@ class Model:
         head = {"generatedBy": f"tools/gen/characters/{c['script']} --write-data (tables NOTES / BUILDERS there)", "kit": "robelior-enemies", "maxTriangles": self.cap, "owners": ["enemies"],
                 "ownerSessions": {"enemies": f"enemy session (tools/gen/characters/{c['script']}, preset file {c['presets_rel']})"},
                 "states": {"blender": ["none", "in-progress", "done"], "uploaded": ["none", "done"], "usable": ["none", "done"]}}
-        uploaded = {"state": "done", "evidence": "Uploaded 2026-12-29 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."}
+        is_up = c.get("uploaded", True)
+        uploaded = {"state": "done", "evidence": "Uploaded 2026-12-29 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."} if is_up else {"state": "none"}
         parts = []
         for pid in c["builders"]:
             if pid in default:
@@ -483,8 +564,10 @@ class Model:
         (EC.REPO / rel).write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8", newline="\n")
 
     def status(self):
+        if not self.c.get("uploaded", True):
+            return "built in Blender, rendered and compared with the owner's sheet; not uploaded, not imported or tested in Studio; not wired into the game, no rig or animation"
         seen = "loaded in a Studio edit view (static)" if self.c.get("seen", True) else "not loaded or tested in Studio"
-        game = "wired behind switch EldoriaEnemyRigs (default off), rig and clips not Studio-tested" if self.c.get("wired") else "not wired into the game, no rig or animation"
+        game = f"wired behind switch EldoriaEnemyRigs (default off); {self.c.get('played', 'rig and clips not Studio-tested')}" if self.c.get("wired") else "not wired into the game, no rig or animation"
         return f"built in Blender, rendered and compared with the owner's sheet; uploaded 2026-12-29, {seen}; {game}"
 
     def write_spec(self, rig, meshes, preset, summaries):
@@ -496,7 +579,7 @@ class Model:
         spec = {
             "id": c["id"], "category": "character-body", "description": c["description"],
             "status": self.status(),
-            "source": c["blend_rel"], "generator": f"tools/gen/characters/{c['script']} (shared body: tools/gen/characters/enemy_toy_common.py; helpers: enemy_common.py)",
+            "source": c["blend_rel"], "generator": f"tools/gen/characters/{c['script']} (shared body: tools/gen/characters/enemy_toy_common.py; helpers: {c.get('helpers', 'enemy_common.py')})",
             "provenance": "procedural, own work: generated by the script above on top of the pinned generator of commit " + EC.DEPS_COMMIT + "; the owner's design sheet was looked at for shape, colours, face and clothing only. Nothing was traced, projected or copied from it, and the sheet is not part of the repository.",
             "license": "project licence (see LICENSE); no third-party content",
             "base": {"status": "PROVISIONAL", "sourceCommit": EC.DEPS_COMMIT, "sourceBranch": "feat/robelior-characters", "blobHashes": dict(sorted(EC.EXPECTED_BLOBS.items())),

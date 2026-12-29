@@ -4191,6 +4191,70 @@
    "caption": "Kobold, Uebersichtsblatt Gegner (Vorderansicht)"
   }
  },
+ "enemy-bandit-v1": {
+  "design": {
+   "file": "enemy-sheets/uebersicht-20261229/humanoide-vorne.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    310,
+    70,
+    612,
+    452
+   ],
+   "caption": "Bandit, Uebersichtsblatt Gegner (Vorderansicht)"
+  }
+ },
+ "enemy-orc-shaman-v1": {
+  "design": {
+   "file": "enemy-sheets/uebersicht-20261229/humanoide-vorne.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    948,
+    70,
+    1222,
+    452
+   ],
+   "caption": "Ork-Schamane, Uebersichtsblatt Gegner (Vorderansicht)"
+  }
+ },
+ "enemy-shadow-cultist-v1": {
+  "design": {
+   "file": "enemy-sheets/uebersicht-20261229/humanoide-vorne.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    950,
+    540,
+    1205,
+    950
+   ],
+   "caption": "Schattenkultist, Uebersichtsblatt Gegner (Vorderansicht)"
+  }
+ },
+ "enemy-necromancer-v1": {
+  "design": {
+   "file": "enemy-sheets/uebersicht-20261229/humanoide-vorne.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1210,
+    540,
+    1500,
+    950
+   ],
+   "caption": "Nekromant, Uebersichtsblatt Gegner (Vorderansicht)"
+  }
+ },
  "enemy-zombie-v1": {
   "design": {
    "file": "enemy-sheets/uebersicht-20261229/humanoide-vorne.webp",

@@ -1,0 +1,401 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_necromancer.py --write-data (tables NOTES / BUILDERS there)",
+ "kit": "robelior-enemies",
+ "maxTriangles": 15000,
+ "owners": [
+  "enemies"
+ ],
+ "ownerSessions": {
+  "enemies": "enemy session (tools/gen/characters/enemy_necromancer.py, preset file assets/characters/robelior-necromancer.presets.json)"
+ },
+ "states": {
+  "blender": [
+   "none",
+   "in-progress",
+   "done"
+  ],
+  "uploaded": [
+   "none",
+   "done"
+  ],
+  "usable": [
+   "none",
+   "done"
+  ]
+ },
+ "parts": [
+  {
+   "id": "body.necro_body",
+   "slot": "body",
+   "fits": [
+    "necromancer"
+   ],
+   "fitting": {
+    "necromancer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-necromancer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Blocky R15 body: dark purple arms and legs, dark gloved block fists.",
+   "owner": "enemies",
+   "meshes": [
+    "body__necro_body__LeftFoot__fixed",
+    "body__necro_body__LeftHand__fixed",
+    "body__necro_body__LeftLowerArm__fixed",
+    "body__necro_body__LeftLowerLeg__fixed",
+    "body__necro_body__LeftUpperArm__fixed",
+    "body__necro_body__LeftUpperLeg__fixed",
+    "body__necro_body__LowerTorso__fixed",
+    "body__necro_body__RightFoot__fixed",
+    "body__necro_body__RightHand__fixed",
+    "body__necro_body__RightLowerArm__fixed",
+    "body__necro_body__RightLowerLeg__fixed",
+    "body__necro_body__RightUpperArm__fixed",
+    "body__necro_body__RightUpperLeg__fixed",
+    "body__necro_body__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-necromancer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "head.necro_head",
+   "slot": "head",
+   "fits": [
+    "necromancer"
+   ],
+   "fitting": {
+    "necromancer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-necromancer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Pale head in the shape of the player head (shared Robelior form).",
+   "owner": "enemies",
+   "meshes": [
+    "head__necro_head__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-necromancer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "eyes.necro_ink",
+   "slot": "eyes",
+   "fits": [
+    "necromancer"
+   ],
+   "fitting": {
+    "necromancer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-necromancer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Black oval eyes.",
+   "owner": "enemies",
+   "meshes": [
+    "eyes__necro_ink__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-necromancer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "face.necro_smirk",
+   "slot": "face",
+   "fits": [
+    "necromancer"
+   ],
+   "fitting": {
+    "necromancer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-necromancer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Angry slanted brows and a smirk.",
+   "owner": "enemies",
+   "meshes": [
+    "face__necro_smirk__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-necromancer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "hood.necro_hood",
+   "slot": "hood",
+   "fits": [
+    "necromancer"
+   ],
+   "fitting": {
+    "necromancer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-necromancer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Dark purple hood with gold face trim, back seam and collar.",
+   "owner": "enemies",
+   "meshes": [
+    "hood__necro_hood__Head__fixed",
+    "hood__necro_hood__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-necromancer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "torso.necro_robe",
+   "slot": "torso",
+   "fits": [
+    "necromancer"
+   ],
+   "fitting": {
+    "necromancer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-necromancer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Robe top with two gold stripes.",
+   "owner": "enemies",
+   "meshes": [
+    "torso__necro_robe__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-necromancer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "mantle.necro_capelet",
+   "slot": "mantle",
+   "fits": [
+    "necromancer"
+   ],
+   "fitting": {
+    "necromancer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-necromancer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Pointed collar capelet front and back with a gem on chest and back.",
+   "owner": "enemies",
+   "meshes": [
+    "mantle__necro_capelet__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-necromancer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "shoulders.necro_pads",
+   "slot": "shoulders",
+   "fits": [
+    "necromancer"
+   ],
+   "fitting": {
+    "necromancer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-necromancer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Layered shoulder pads with gold rims.",
+   "owner": "enemies",
+   "meshes": [
+    "shoulders__necro_pads__LeftUpperArm__fixed",
+    "shoulders__necro_pads__RightUpperArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-necromancer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "bracers.necro_sleeves",
+   "slot": "bracers",
+   "fits": [
+    "necromancer"
+   ],
+   "fitting": {
+    "necromancer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-necromancer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Wide sleeves with gold cuffs.",
+   "owner": "enemies",
+   "meshes": [
+    "bracers__necro_sleeves__LeftLowerArm__fixed",
+    "bracers__necro_sleeves__LeftUpperArm__fixed",
+    "bracers__necro_sleeves__RightLowerArm__fixed",
+    "bracers__necro_sleeves__RightUpperArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-necromancer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "belt.necro_gem",
+   "slot": "belt",
+   "fits": [
+    "necromancer"
+   ],
+   "fitting": {
+    "necromancer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-necromancer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Broad belt with a gold buckle, a gem and a pouch.",
+   "owner": "enemies",
+   "meshes": [
+    "belt__necro_gem__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-necromancer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "tasset.necro_skirt",
+   "slot": "tasset",
+   "fits": [
+    "necromancer"
+   ],
+   "fitting": {
+    "necromancer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-necromancer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Long robe split per leg part so it moves with the legs, tabard with gold edge and skull emblem front and back.",
+   "owner": "enemies",
+   "meshes": [
+    "tasset__necro_skirt__LeftLowerLeg__fixed",
+    "tasset__necro_skirt__LeftUpperLeg__fixed",
+    "tasset__necro_skirt__LowerTorso__fixed",
+    "tasset__necro_skirt__RightLowerLeg__fixed",
+    "tasset__necro_skirt__RightUpperLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-necromancer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "boots.necro_boots",
+   "slot": "boots",
+   "fits": [
+    "necromancer"
+   ],
+   "fitting": {
+    "necromancer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-necromancer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Dark boots with cuffs.",
+   "owner": "enemies",
+   "meshes": [
+    "boots__necro_boots__LeftFoot__fixed",
+    "boots__necro_boots__LeftLowerLeg__fixed",
+    "boots__necro_boots__RightFoot__fixed",
+    "boots__necro_boots__RightLowerLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-necromancer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  }
+ ]
+}

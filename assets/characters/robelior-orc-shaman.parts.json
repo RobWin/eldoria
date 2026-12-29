@@ -1,0 +1,458 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_orc_shaman.py --write-data (tables NOTES / BUILDERS there)",
+ "kit": "robelior-enemies",
+ "maxTriangles": 15000,
+ "owners": [
+  "enemies"
+ ],
+ "ownerSessions": {
+  "enemies": "enemy session (tools/gen/characters/enemy_orc_shaman.py, preset file assets/characters/robelior-orc-shaman.presets.json)"
+ },
+ "states": {
+  "blender": [
+   "none",
+   "in-progress",
+   "done"
+  ],
+  "uploaded": [
+   "none",
+   "done"
+  ],
+  "usable": [
+   "none",
+   "done"
+  ]
+ },
+ "parts": [
+  {
+   "id": "body.shaman_body",
+   "slot": "body",
+   "fits": [
+    "orc_shaman"
+   ],
+   "fitting": {
+    "orc_shaman": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-orc-shaman-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Blocky R15 body: dark tunic, green lower arms and left fist, gloved right fist.",
+   "owner": "enemies",
+   "meshes": [
+    "body__shaman_body__LeftFoot__fixed",
+    "body__shaman_body__LeftHand__fixed",
+    "body__shaman_body__LeftLowerArm__fixed",
+    "body__shaman_body__LeftLowerLeg__fixed",
+    "body__shaman_body__LeftUpperArm__fixed",
+    "body__shaman_body__LeftUpperLeg__fixed",
+    "body__shaman_body__LowerTorso__fixed",
+    "body__shaman_body__RightFoot__fixed",
+    "body__shaman_body__RightHand__fixed",
+    "body__shaman_body__RightLowerArm__fixed",
+    "body__shaman_body__RightLowerLeg__fixed",
+    "body__shaman_body__RightUpperArm__fixed",
+    "body__shaman_body__RightUpperLeg__fixed",
+    "body__shaman_body__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-orc-shaman-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "head.shaman_head",
+   "slot": "head",
+   "fits": [
+    "orc_shaman"
+   ],
+   "fitting": {
+    "orc_shaman": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-orc-shaman-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Green head in the shape of the player head (shared Robelior form).",
+   "owner": "enemies",
+   "meshes": [
+    "head__shaman_head__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-orc-shaman-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "hair.shaman_bob",
+   "slot": "hair",
+   "fits": [
+    "orc_shaman"
+   ],
+   "fitting": {
+    "orc_shaman": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-orc-shaman-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Black hair to the neck with two locks in front.",
+   "owner": "enemies",
+   "meshes": [
+    "hair__shaman_bob__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-orc-shaman-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "eyes.shaman_ink",
+   "slot": "eyes",
+   "fits": [
+    "orc_shaman"
+   ],
+   "fitting": {
+    "orc_shaman": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-orc-shaman-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Black oval eyes.",
+   "owner": "enemies",
+   "meshes": [
+    "eyes__shaman_ink__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-orc-shaman-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "face.shaman_tusks",
+   "slot": "face",
+   "fits": [
+    "orc_shaman"
+   ],
+   "fitting": {
+    "orc_shaman": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-orc-shaman-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Angry brows, smirk and two tusks.",
+   "owner": "enemies",
+   "meshes": [
+    "face__shaman_tusks__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-orc-shaman-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "goggles.shaman_goggles",
+   "slot": "goggles",
+   "fits": [
+    "orc_shaman"
+   ],
+   "fitting": {
+    "orc_shaman": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-orc-shaman-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Brass goggles with blue lenses on the forehead, strap with a gold buckle at the back.",
+   "owner": "enemies",
+   "meshes": [
+    "goggles__shaman_goggles__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-orc-shaman-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "torso.shaman_robe",
+   "slot": "torso",
+   "fits": [
+    "orc_shaman"
+   ],
+   "fitting": {
+    "orc_shaman": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-orc-shaman-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Purple robe top with V opening and a diagonal strap with a buckle.",
+   "owner": "enemies",
+   "meshes": [
+    "torso__shaman_robe__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-orc-shaman-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "mantle.shaman_collar",
+   "slot": "mantle",
+   "fits": [
+    "orc_shaman"
+   ],
+   "fitting": {
+    "orc_shaman": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-orc-shaman-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Pointed gold edged lapels and collar.",
+   "owner": "enemies",
+   "meshes": [
+    "mantle__shaman_collar__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-orc-shaman-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "cape.shaman_cape",
+   "slot": "cape",
+   "fits": [
+    "orc_shaman"
+   ],
+   "fitting": {
+    "orc_shaman": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-orc-shaman-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Long cape with gold edge and emblem on the back.",
+   "owner": "enemies",
+   "meshes": [
+    "cape__shaman_cape__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-orc-shaman-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "shoulders.shaman_pads",
+   "slot": "shoulders",
+   "fits": [
+    "orc_shaman"
+   ],
+   "fitting": {
+    "orc_shaman": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-orc-shaman-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Layered shoulder pads with gold rims.",
+   "owner": "enemies",
+   "meshes": [
+    "shoulders__shaman_pads__LeftUpperArm__fixed",
+    "shoulders__shaman_pads__RightUpperArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-orc-shaman-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "bracers.shaman_sleeves",
+   "slot": "bracers",
+   "fits": [
+    "orc_shaman"
+   ],
+   "fitting": {
+    "orc_shaman": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-orc-shaman-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Upper sleeves and gold banded bracers.",
+   "owner": "enemies",
+   "meshes": [
+    "bracers__shaman_sleeves__LeftLowerArm__fixed",
+    "bracers__shaman_sleeves__LeftUpperArm__fixed",
+    "bracers__shaman_sleeves__RightLowerArm__fixed",
+    "bracers__shaman_sleeves__RightUpperArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-orc-shaman-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "belt.shaman_potions",
+   "slot": "belt",
+   "fits": [
+    "orc_shaman"
+   ],
+   "fitting": {
+    "orc_shaman": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-orc-shaman-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Broad belt with square gold buckle, a pouch and two vials.",
+   "owner": "enemies",
+   "meshes": [
+    "belt__shaman_potions__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-orc-shaman-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "tasset.shaman_skirt",
+   "slot": "tasset",
+   "fits": [
+    "orc_shaman"
+   ],
+   "fitting": {
+    "orc_shaman": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-orc-shaman-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Long robe split per leg part so it moves with the legs, front tabard with gold edge and emblem.",
+   "owner": "enemies",
+   "meshes": [
+    "tasset__shaman_skirt__LeftLowerLeg__fixed",
+    "tasset__shaman_skirt__LeftUpperLeg__fixed",
+    "tasset__shaman_skirt__LowerTorso__fixed",
+    "tasset__shaman_skirt__RightLowerLeg__fixed",
+    "tasset__shaman_skirt__RightUpperLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-orc-shaman-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "boots.shaman_boots",
+   "slot": "boots",
+   "fits": [
+    "orc_shaman"
+   ],
+   "fitting": {
+    "orc_shaman": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-orc-shaman-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Big dark boots with gold cuffs.",
+   "owner": "enemies",
+   "meshes": [
+    "boots__shaman_boots__LeftFoot__fixed",
+    "boots__shaman_boots__LeftLowerLeg__fixed",
+    "boots__shaman_boots__RightFoot__fixed",
+    "boots__shaman_boots__RightLowerLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-orc-shaman-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  }
+ ]
+}
