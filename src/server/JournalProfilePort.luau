@@ -26,6 +26,9 @@
 	that Roblox really raises has not been checked in Studio. A code in another place is classed as
 	retryable.
 
+	Mock mode (the store module keeps the records in server memory) requires canSave false: otherwise
+	confirm reports durability that does not exist. The port cannot detect this; the wiring must.
+
 	Open: nothing here checks the size or shape of the data before a save (checkSave).
 ]]
 

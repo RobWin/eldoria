@@ -62,7 +62,10 @@ local function newScheduler(): any
 		end
 		local item = table.remove(sched.waiting, first) :: any
 		sched.now = math.max(sched.now, item.due)
-		resume(item.thread)
+		-- A cancelled thread is never resumed again (as with task.cancel).
+		if coroutine.status(item.thread) ~= "dead" then
+			resume(item.thread)
+		end
 		return true
 	end
 	local function check()
@@ -118,7 +121,9 @@ local function newServer(
 			if server.onRead then
 				server.onRead()
 			end
-			sched.task.wait()
+			if not server.syncRead then
+				sched.task.wait()
+			end
 			if server.readError then
 				error(server.readError, 0)
 			end
@@ -747,6 +752,107 @@ add("mock mode with canSave false: the read works, bind is refused, no DataStore
 		assert(sched.run(port.readUncached).data.Items ~= nil, "a copy, not the mock entry")
 		expect(#server.reads + server.updates, 0, "no DataStore call")
 		expect(next(backend), nil, "nothing stored")
+	end
+end)
+
+-- The next write of the held session lands and nothing is left in the update queue.
+local function expectQueueFree(sched: any, backend: any, server: any, me: any)
+	expect(next(server.module.Test().UpdateQueue), nil, "queue released")
+	me.profile.Data.marker = "after"
+	me.profile:Save()
+	sched.drain()
+	expect(backend[KEY].Data.marker, "after", "the following write is stored")
+end
+
+add("a reader cancelled during GetAsync releases the queue", function(s)
+	local sched, backend, server, a = world(s)
+	local reader = coroutine.create(function()
+		a.port.readUncached()
+	end)
+	local reads = #server.reads
+	sched.resume(reader)
+	expect(#server.reads, reads + 1, "inside GetAsync")
+	coroutine.close(reader)
+	sched.drain()
+	expectQueueFree(sched, backend, server, a)
+end)
+
+add("a reader cancelled during the queue wait releases the queue", function(s)
+	local sched, backend, server, a = world(s)
+	server.holdWrites = true
+	a.profile:Save()
+	sched.drain()
+	local reader = coroutine.create(function()
+		a.port.readUncached()
+	end)
+	local reads = #server.reads
+	sched.resume(reader)
+	expect(#server.reads, reads, "waiting in the queue")
+	coroutine.close(reader)
+	server.releaseWrites()
+	expectQueueFree(sched, backend, server, a)
+end)
+
+add("a read that completes without yielding returns its result", function(s)
+	local sched, _, server = world(s)
+	server.syncRead = true
+	local function direct(): any
+		local results: any = nil
+		sched.resume(coroutine.create(function()
+			results = table.pack(server.store:ReadRecordAsync(KEY))
+		end))
+		sched.drain()
+		assert(results ~= nil, "the call never returned")
+		return results
+	end
+	local results = direct()
+	assert(type(results[1]) == "table", "record")
+	expect(results[2], nil, "no error")
+	server.readError = "502: x"
+	results = direct()
+	expect(results[1], nil, "no record")
+	expect(results[2], "502: x", "error text")
+end)
+
+add("a foreign resume while waiting does not end the read", function(s)
+	local sched, _, server = world(s)
+	local results: any = nil
+	local reader = coroutine.create(function()
+		results = table.pack(server.store:ReadRecordAsync(KEY))
+	end)
+	sched.resume(reader)
+	sched.resume(reader)
+	expect(results, nil, "still waiting")
+	expect(coroutine.status(reader), "suspended", "reader")
+	sched.drain()
+	assert(results ~= nil and type(results[1]) == "table", "record after the real completion")
+end)
+
+add("with API access a .Mock read does not wait for a held live write", function(s)
+	local sched, _, server, a = world(s)
+	server.holdWrites = true
+	a.profile:Save()
+	sched.drain()
+	expect(#server.held, 1, "live write held")
+	local record, message = sched.run(function(): (any, any)
+		return server.store.Mock:ReadRecordAsync(KEY)
+	end)
+	expect(record, nil, "empty mock key")
+	expect(message, nil, "no error")
+	server.releaseWrites()
+end)
+
+add("ownerMatches is false when only PlaceId or only JobId differs", function(s)
+	local sched, backend, _, a = world(s)
+	local own = read(sched, a)
+	expect(own.ownerMatches, true, "own record")
+	local meta = backend[KEY].MetaData
+	local placeId, jobId = meta.ActiveSession[1], meta.ActiveSession[2]
+	for label, session in pairs({ PlaceId = { placeId + 1, jobId }, JobId = { placeId, jobId .. "x" } }) do
+		meta.ActiveSession = session
+		local other = read(sched, a)
+		expect(other.ownerMatches, false, label)
+		expect(other.sessionLoadCount, own.sessionLoadCount, label .. " load count")
 	end
 end)
 

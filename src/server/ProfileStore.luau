@@ -1026,7 +1026,7 @@ type ProfileStoreStandard<T> = {
 	MessageAsync: (self: any, profile_key: string, message: JSONAcceptable) -> (boolean),
 	GetAsync: (self: any, profile_key: string, version: string?) -> (Profile<T>?),
 	ReadRecordAsync: (self: any, profile_key: string) -> (any, string?),
-	VersionQuery:(self: any, profile_key: string, sort_direction: Enum.SortDirection?, min_date: DateTime | number | nil, max_date: DateTime | number | nil) -> (VersionQuery<T>),
+	VersionQuery: (self: any, profile_key: string, sort_direction: Enum.SortDirection?, min_date: DateTime | number | nil, max_date: DateTime | number | nil) -> (VersionQuery<T>),
 	RemoveAsync: (self: any, profile_key: string) -> (boolean),
 }
 
@@ -1312,7 +1312,7 @@ function ProfileStore.New(store_name, template)
 				MockFlag = true
 				return self:ReadRecordAsync(profile_key)
 			end,
-			VersionQuery =function(_, profile_key, sort_direction, min_date, max_date)
+			VersionQuery = function(_, profile_key, sort_direction, min_date, max_date)
 				MockFlag = true
 				return self:VersionQuery(profile_key, sort_direction, min_date, max_date)
 			end,
@@ -1858,44 +1858,70 @@ function ProfileStore:ReadRecordAsync(profile_key)
 
 	WaitForStoreReady(self)
 
-	local next_in_queue = WaitInUpdateQueue(SessionToken(self.Name, profile_key, is_mock))
+	-- The queued part runs on its own thread: a caller that is cancelled while it waits (queue or
+	-- GetAsync) would otherwise never release its queue entry and block every later save of the key.
+	local caller = coroutine.running()
+	local done = false
+	local result, result_error
 
-	if ProfileStore.IsClosing == true then -- Shutdown may have begun while waiting in the queue
-		next_in_queue()
-		return nil, "ProfileStore is closing"
-	end
+	task.spawn(function()
 
-	local record
+		local next_in_queue = WaitInUpdateQueue(SessionToken(self.Name, profile_key, is_mock))
 
-	local success, error_message = pcall(function()
+		if ProfileStore.IsClosing == true then -- Shutdown may have begun while waiting in the queue
 
-		if is_mock == true or DataStoreState ~= "Access" then
-
-			local mock_data_store = if is_mock == true then UserMockStore else MockStore
-			local mock_entry = mock_data_store[self.Name] and mock_data_store[self.Name][profile_key]
-			local data = mock_entry and mock_entry.Data
-			record = if type(data) == "table" then DeepCopyTable(data) else data
-			task.wait() -- Simulate API call yield
+			next_in_queue()
+			result_error = "ProfileStore is closing"
 
 		else
 
-			local options = Instance.new("DataStoreGetOptions")
-			options.UseCache = false
-			record = self.data_store:GetAsync(profile_key, options)
+			local record
 
+			local success, error_message = pcall(function()
+
+				if is_mock == true or DataStoreState ~= "Access" then
+
+					local mock_data_store = if is_mock == true then UserMockStore else MockStore
+					local mock_entry = mock_data_store[self.Name] and mock_data_store[self.Name][profile_key]
+					local data = mock_entry and mock_entry.Data
+					record = if type(data) == "table" then DeepCopyTable(data) else data
+					task.wait() -- Simulate API call yield
+
+				else
+
+					local options = Instance.new("DataStoreGetOptions")
+					options.UseCache = false
+					record = self.data_store:GetAsync(profile_key, options)
+
+				end
+
+			end)
+
+			next_in_queue()
+
+			if success == true then
+				result = record
+			else
+				-- A failed API call counts towards the critical state like any other one:
+				RegisterError(error_message or "Undefined error", self.Name, profile_key)
+				result_error = tostring(error_message or "Undefined error")
+			end
+
+		end
+
+		done = true
+
+		if coroutine.status(caller) == "suspended" then -- Not when finished before the caller yielded
+			task.spawn(caller)
 		end
 
 	end)
 
-	next_in_queue()
-
-	if success == true then
-		return record, nil
+	while done == false do -- A resume from elsewhere must not look like an empty key (nil, nil)
+		coroutine.yield()
 	end
 
-	-- A failed API call counts towards the critical state like any other one:
-	RegisterError(error_message or "Undefined error", self.Name, profile_key)
-	return nil, tostring(error_message or "Undefined error")
+	return result, result_error
 
 end
 

@@ -19,11 +19,11 @@
 - Licence: Apache-2.0. Full text in `LICENSES/ProfileStore-Apache-2.0.txt`. The upstream repository has no NOTICE file.
 - Status: adopted as Eldoria code in `src/server/ProfileStore.luau` and not wired (ADR-0019). The file was
   first copied byte-identically (upstream blob `5b196af86a1eafa2ad5e94ef9398c483e87704ed`) and has since been modified by Eldoria: it no longer
-  equals upstream and its git blob SHA is `2bd889c00314855817cad7e71afbff8699c647ca`. Modifications: modification notice at the top of the file;
+  equals upstream and its git blob SHA is `7aace078c5facbc48baf281f421abb429169565c`. Modifications: modification notice at the top of the file;
   the import-time bootstrap (DataStore access check, Heartbeat update loop, BindToClose hook) moved unchanged
   into the idempotent `ProfileStore.Start()`; `ProfileStore.New` errors until `Start()` ran; `Start` added to the
   type and API comment; `ProfileStore:ReadRecordAsync` added (one uncached read of the raw stored record, no write,
-  session locking untouched). Any later modification must be a separate commit, keep the modification notice in the
+  session locking untouched; its queued part runs on its own thread, so a cancelled caller cannot leave a queue entry behind). Any later modification must be a separate commit, keep the modification notice in the
   file and record its diff. The Apache-2.0 licence text must stay with every copy or substantial portion.
 
 ## FX kit textures (own work)
