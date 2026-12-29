@@ -6,14 +6,14 @@
 -- Workspace.ToyDwarfLandscape (bundle 2, no manifest). Parapets, lamp posts, brazier, gate slot and castle come from
 -- ServerStorage.ZwergenBaukasten (vr_dwarf_kit_library.luau): without it they are left out and only recorded as fallbacks.
 -- The mountains are the RobelioR snow ridges ENV-706..709, loaded with InsertService and cached in ServerStorage.RidgeLib,
--- which remove() keeps. Their ids come from the rock session (robelior-ridge-c2-asset-ids.md in the shared upload folder,
--- branch fix/rock-colour-snow) and are recorded there, not in this branch. The meshes carry colour and snow themselves.
+-- which remove() keeps. Their ids (c2 visuals) are recorded in assets/catalog/roblox-volcano-asset-ids.md; their sidecars and
+-- sources are on the branch fix/rock-colour-snow, not in this one. The meshes carry colour and snow themselves.
 -- Water, fire and smoke are particle emitters. Layout, light and effects were checked by eye in a local scratch place
 -- with an earlier version of this script, not with this file. Other missing pieces fall back to Parts. Fallbacks and errors are
 -- listed in the build report. The new modules and ridges have no collision here, nothing was walk-tested. Terrain (snow
 -- ground, river) lives only in REGION (4 stud grid); remove() clears exactly that box, and only with proof of ownership:
--- the marker ServerStorage.DwarfGateTerrainMarker (set before the first fill) or the legacy model Workspace.DwarfGateScene.
--- build() refuses, without any fill, when the box holds terrain and neither exists.
+-- the marker ServerStorage.DwarfGateTerrainMarker, set before the first fill. A Workspace.DwarfGateScene without the marker is
+-- not ours: build() and remove() refuse and change nothing. build() also refuses when the box holds terrain without the marker.
 local M = {}
 
 local ServerStorage = game:GetService("ServerStorage")
@@ -1150,25 +1150,35 @@ end
 
 -- ---------------------------------------------------------------------------------------------- API
 
+-- A scene model without the terrain marker is not proven to be ours: error text, else nil.
+local function foreignScene(): string?
+	if workspace:FindFirstChild(SCENE) and not ServerStorage:FindFirstChild(MARKER) then
+		return `Workspace.{SCENE} exists without ServerStorage.{MARKER}, so it is not proven to be ours: nothing changed`
+	end
+	return nil
+end
+
 -- Clears the terrain first, then the model, the marker last: a failed clear keeps the proof of ownership.
+-- Without the marker it does nothing.
 local function cleanup(): boolean
 	local model, marker = workspace:FindFirstChild(SCENE), ServerStorage:FindFirstChild(MARKER)
-	if model == nil and marker == nil then
+	if marker == nil then
 		return false
 	end
 	clearTerrain()
 	if model then
 		model:Destroy()
 	end
-	if marker then
-		marker:Destroy()
-	end
+	marker:Destroy()
 	return model ~= nil
 end
 
 function M.remove()
-	local model, marker = workspace:FindFirstChild(SCENE), ServerStorage:FindFirstChild(MARKER)
-	if model == nil and marker == nil then
+	local foreign = foreignScene()
+	if foreign then
+		return { ok = false, removed = false, cleared = false, error = foreign }
+	end
+	if not ServerStorage:FindFirstChild(MARKER) then
 		return {
 			ok = true,
 			removed = false,
@@ -1180,8 +1190,11 @@ function M.remove()
 end
 
 function M.build()
-	local own = workspace:FindFirstChild(SCENE) ~= nil or ServerStorage:FindFirstChild(MARKER) ~= nil
-	if not own then
+	local foreign = foreignScene()
+	if foreign then
+		return { ok = false, error = foreign }
+	end
+	if not ServerStorage:FindFirstChild(MARKER) then
 		local busy = terrainBusy()
 		if busy then
 			return {
@@ -1196,7 +1209,7 @@ function M.build()
 					.. REGION.z1
 					.. " is not empty ("
 					.. busy
-					.. ") and there is no own scene: nothing changed",
+					.. ") and there is no terrain marker of ours: nothing changed",
 			}
 		end
 	end

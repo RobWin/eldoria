@@ -1,6 +1,6 @@
 # RobelioR volcano kit Roblox asset ids
 
-The 23 modules ENV-607, 610, 612 and 664..683 were uploaded 2026-12-28, the ridge visuals ENV-684..687 on 2026-12-29; moderation approved. Not placed in any live place, not walk-tested. Of the 23, only ENV-664 and ENV-607 were import-checked in Studio (see Evidence); the other 21 were not. The ridges were loaded and looked at in a local scratch place only. Each of the 23 modules has a visual and a collision Model asset; for the four ridges only the visual is recorded here, their collision is not ("-"). (GLB origin = module pivot, 1:1 studs; LoadAsset yaws the geometry 180 degrees against glTF: Blender (x,y,z) appears at Roblox (-x, z, y)).
+The 23 modules ENV-607, 610, 612 and 664..683 were uploaded 2026-12-28; moderation approved. The ridges ENV-684..691 and snow ridges ENV-706..709 (2026-12-29) have their own table below. Not placed in any live place, not walk-tested. Of the 23, only ENV-664 and ENV-607 were import-checked in Studio (see Evidence); the other 21 were not. Each of the 23 modules has a visual and a collision Model asset. (GLB origin = module pivot, 1:1 studs; LoadAsset yaws the geometry 180 degrees against glTF: Blender (x,y,z) appears at Roblox (-x, z, y)).
 
 | Model | Visual asset ID | Collision asset ID |
 |---|---|---|
@@ -27,16 +27,38 @@ The 23 modules ENV-607, 610, 612 and 664..683 were uploaded 2026-12-28, the ridg
 | ENV-607 | 119670025234967 | 103093152467821 |
 | ENV-610 | 91319969206158 | 135682041899199 |
 | ENV-612 | 79859196168983 | 123725747919488 |
-| ENV-684 | 97010028711680 | - |
-| ENV-685 | 75584223755877 | - |
-| ENV-686 | 106509123272247 | - |
-| ENV-687 | 103533751049292 | - |
 
-## Evidence (LoadAsset check, ENV-664 and ENV-607 only)
+## Mountain ridges, c2 (colour fix and snow)
 
-2026-12-28, place 139294693100935 (nothing saved there), `InsertService:LoadAsset` on ids 92921938740894, 77164228387566 (ENV-664 visual, collision), 119670025234967, 103093152467821 (ENV-607 visual, collision).
+Uploaded 2026-12-29, moderation approved. The c2 visuals replace the rim1 visuals, whose vertex colours were too dark; the rim1 visuals are superseded. The geometry is unchanged, so the collision models stay the rim1 ones and are current. The snow ridges ENV-706..709 use the collision of ENV-684..687. Not placed in any live place, not walk-tested.
+
+| Model | Visual asset ID (c2, current) | Collision asset ID (current) | Visual asset ID (rim1, superseded) |
+|---|---|---|---|
+| ENV-684 ridge_straight_a | 106488153800295 | 73188695254589 | 97010028711680 |
+| ENV-685 ridge_straight_b | 89932604387947 | 75380430074725 | 75584223755877 |
+| ENV-686 ridge_bend | 117583628819483 | 115655503618601 | 106509123272247 |
+| ENV-687 ridge_pass_flank | 132866822766767 | 137618181430942 | 103533751049292 |
+| ENV-688 basalt_ridge_straight_a | 99870895549679 | 98572188873533 | 101472040841846 |
+| ENV-689 basalt_ridge_straight_b | 82997722857949 | 138294122321158 | 80664462827038 |
+| ENV-690 basalt_ridge_bend | 72125837583688 | 104299052144644 | 80917643686908 |
+| ENV-691 basalt_ridge_pass_flank | 70702981139791 | 112676794632439 | 112592280335085 |
+| ENV-706 snow_ridge_straight_a | 72058334050157 | 73188695254589 | - |
+| ENV-707 snow_ridge_straight_b | 87289802036224 | 75380430074725 | - |
+| ENV-708 snow_ridge_bend | 91997393184823 | 115655503618601 | - |
+| ENV-709 snow_ridge_pass_flank | 139353437960604 | 137618181430942 | - |
+
+The sidecars of ENV-706..709 and the sources of the c2 modules are on the branch `fix/rock-colour-snow` (commit b37768a1), which is not pushed yet; this branch has no sidecars for them.
+
+## Evidence
+
+LoadAsset check of ENV-664 and ENV-607 only: 2026-12-28, place 139294693100935 (nothing saved there), `InsertService:LoadAsset` on ids 92921938740894, 77164228387566 (ENV-664 visual, collision), 119670025234967, 103093152467821 (ENV-607 visual, collision).
 
 - ENV-664: visual centre (0, 16.25, 0), size (32, 32.49, 32); collision centre (0, 16, 0), size 32 x 32 x 32; pivot (0, 0, 0); part rotation 0.
 - ENV-607: collision post named "-13,6.3" (Blender coordinates) appears at (13.1, 6.85, 5.37), i.e. the 180 degree yaw.
 
-The other 21 modules of 2026-12-28 were not loaded or measured. ENV-684..687 were loaded for the dwarf gate scene in a local scratch place; no measurements are recorded here.
+The other 21 modules of 2026-12-28 were not loaded or measured.
+
+Ridges:
+
+- c2: only the vertex colours of ENV-684 were checked in Roblox (mean about twice as bright as rim1). No c2 module was checked visually, the collision models were not loaded or checked.
+- rim1 (superseded): the visuals ENV-684..687 were loaded and looked at in a local scratch place; this says nothing about c2.

@@ -14,9 +14,21 @@
   "ids": [
     {
       "type": "Model",
-      "id": "103533751049292",
+      "id": "132866822766767",
       "state": "current",
-      "name": "visual"
+      "name": "visual (c2)"
+    },
+    {
+      "type": "Model",
+      "id": "137618181430942",
+      "state": "current",
+      "name": "collision"
+    },
+    {
+      "type": "Model",
+      "id": "103533751049292",
+      "state": "superseded",
+      "name": "visual (rim1)"
     }
   ],
   "placement": {
@@ -29,5 +41,5 @@
       "ENV-686"
     ]
   },
-  "notes": "Built 2026-12-28 by the robelior-mountains session (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-28 by agent only, no owner sign-off. Chain along X, sides -Y and +Y, pivot = middle of the footprint on the underside. Collision: wall (Box), wall-step (Hull), wall-mid (Box), wall-mid-step (Box), wall-crest (Box); lava-* are hazard volumes, in the .blend. Visual model uploaded 2026-12-29 and moderation-approved; no collision asset is recorded here. Loaded and looked at in a local scratch place only (repainted there), not placed in any live place, not walk-tested in Roblox."
+  "notes": "Built 2026-12-28 by the robelior-mountains session (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-28 by agent only, no owner sign-off. Chain along X, sides -Y and +Y, pivot = middle of the footprint on the underside. Collision: wall (Box), wall-step (Hull), wall-mid (Box), wall-mid-step (Box), wall-crest (Box); lava-* are hazard volumes, in the .blend. c2 visual (colour fix, geometry unchanged) and collision model uploaded 2026-12-29 and moderation-approved; the rim1 visual (too dark) is superseded. c2 was not checked in Roblox. Collision model not loaded or checked in Roblox. Not placed in any live place, not walk-tested in Roblox."
 }

@@ -441,19 +441,58 @@ check(
 )
 check("failed build: the clearing fill ran", fills[#fills].material == Enum.Material.Air)
 
--- legacy scene (model only, no marker): counts as own, builds over foreign-looking terrain and removes it
+-- scene without marker (legacy or someone else's): build and remove refuse, no fill, nothing deleted
 cells, fills = {}, {}
 put(3000, 0, 0)
-local legacy = Instance.new("Model")
-legacy.Name = "DwarfGateScene"
-legacy.Parent = world
-check("legacy scene: build is allowed", T.build().ok == true and #fills > 0 and marker() ~= nil)
-legacy = nil
-cells, fills = {}, {}
-put(3000, 0, 0)
-marker():Destroy()
-check("legacy scene, no marker: remove clears the terrain", T.remove().removed == true and cellCount() == 0)
-check("legacy scene gone", modelCount() == 0 and marker() == nil)
+local foreign = Instance.new("Model")
+foreign.Name = "DwarfGateScene"
+Instance.new("Part").Parent = foreign
+foreign.Parent = world
+for name, call in { build = T.build, remove = T.remove } do
+	local refused = call()
+	check(
+		name .. " refuses a scene without marker: error, zero fills, nothing deleted",
+		refused.ok == false
+			and string.find(refused.error, "DwarfGateTerrainMarker", 1, true) ~= nil
+			and #fills == 0
+			and cellCount() == 1
+			and modelCount() == 1
+			and foreign.Parent == world
+			and #foreign:GetChildren() == 1
+			and marker() == nil,
+		refused.error
+	)
+end
+cells = {}
+check(
+	"build refuses a scene without marker on empty terrain too",
+	T.build().ok == false and #fills == 0 and foreign.Parent == world and marker() == nil
+)
+foreign:Destroy()
+
+-- marker without scene (the cleanup failed before): remove and build still clear the terrain
+local function markerOnly()
+	cells, fills = {}, {}
+	put(3000, 0, 0)
+	local left = Instance.new("Folder")
+	left.Name = "DwarfGateTerrainMarker"
+	left.Parent = storage
+end
+markerOnly()
+local retried = T.remove()
+check(
+	"marker without scene: remove clears the terrain and the marker",
+	retried.ok and retried.cleared and #fills == 1 and cellCount() == 0 and marker() == nil
+)
+markerOnly()
+check(
+	"marker without scene: build clears first, then builds",
+	T.build().ok == true and fills[1].material == Enum.Material.Air and modelCount() == 1 and marker() ~= nil
+)
+check(
+	"own scene with marker: remove works",
+	T.remove().removed == true and cellCount() == 0 and modelCount() == 0 and marker() == nil
+)
 
 -- mood
 local oldSky = Instance.new("Sky")

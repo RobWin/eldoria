@@ -176,9 +176,9 @@ The generator uses fixed seeds and no clock. `--json-only` rewrites specs and si
 - `tools/studio/vr_dwarf_kit_library.luau` builds `ServerStorage.ZwergenBaukasten`: the modules of all three bundles, the castle modules `env-toypeak-*` (`assets/catalog/roblox-model-ids-toypeak-castle.md`) and four snow ridges, sorted into folders, each with its pivot at the floor centre and its front at +Z. It names missing sources, swaps the folder only when everything worked and replaces a folder it did not create only with `replace = true`.
 - `tools/studio/vr_dwarf_gate_scene.luau` builds the gate scene from that library. Without the library parapets, lamps, brazier, gate slot and castle are left out and only listed as fallbacks in the report.
 - Water, fire and smoke move: the falls, the beacon and the gate fires are particle emitters, the river is Terrain water. The still flame mesh of the brazier is invisible in the library, so add particle fire wherever a brazier is placed.
-- The ridges are the snow ridges ENV-706..709 of the rock session (branch `fix/rock-colour-snow`); their ids are in the script headers and are recorded there, not here.
+- The ridges are the snow ridges ENV-706..709 of the rock session (branch `fix/rock-colour-snow`); their ids are in `assets/catalog/roblox-volcano-asset-ids.md`, their sidecars and sources only on that branch, which is not pushed yet.
 - **What was checked:** the scene was looked at in a local scratch place, with an earlier version of the script and a kit library made by hand. The two script files as committed have not run in Studio. Bundle 3, the castle modules and the ridges have no collision here; nothing was walk-tested, nothing is in Vier Reiche.
-- **What the tests prove:** `tests/studio-tools/dwarf-kit-library.test.luau` and `dwarf-gate-scene.test.luau` use stubs. They check the offsets against the bundle manifest, the fallbacks and the clean-up. They cannot prove `LoadAsset`, its 180 degree turn, or the look.
+- **What the tests prove:** `tests/studio-tools/dwarf-kit-library.test.luau` and `dwarf-gate-scene.test.luau` use stubs. They check the offsets against the bundle manifest, the fallbacks, the clean-up and that a `DwarfGateScene` without the terrain marker is left alone. They cannot prove `LoadAsset`, its 180 degree turn, or the look.
 
 ## Limits
 

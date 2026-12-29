@@ -4,9 +4,9 @@
 --   local L = loadstring(<this file>)() ; print(L.build())      -- later: L.remove()
 -- Sources in the place: ServerStorage.VR_ToyDwarfLib (bundle 1, tools/studio/vr_toydwarf.luau) and
 -- Workspace.ToyDwarfLandscape.Wave3 (bundle 2, placed by hand; the first copy of each module is taken). Loaded by id: bundle 3,
--- the env-toypeak-* modules and the snow ridges ENV-706..709, which are cached in ServerStorage.RidgeLib. The ridge ids come
--- from the rock session (robelior-ridge-c2-asset-ids.md in the shared upload folder, branch fix/rock-colour-snow) and are
--- recorded there, not in this branch.
+-- the env-toypeak-* modules and the snow ridges ENV-706..709, which are cached in ServerStorage.RidgeLib. The ridge ids
+-- (c2 visuals) are recorded in assets/catalog/roblox-volcano-asset-ids.md; their sidecars and sources are on the branch
+-- fix/rock-colour-snow, not in this one.
 -- The new library is built aside and swapped in only when nothing failed. Options of build():
 --   partial = true   build although a source or a module is missing (listed in `missing`)
 --   replace = true   replace an existing ZwergenBaukasten that this tool did not create
