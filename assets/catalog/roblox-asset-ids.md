@@ -521,3 +521,17 @@ walking, attacks and player avatars not tested.
 | spike_onepiece_dwarf-20261228 | 87911089267847 | 9b0880ae883ab24debd0a74e03a0063f42d049072940b1dde97c7a9ba63da0cb |
 | spike_onepiece_orc-20261228 | 83638846928674 | 0da50910d089a0ffed10d7046dd45e7b8c09cb9d63e839604917ff874c456a50 |
 | spike_onepiece_elf-20261228 | 70556196268545 | e292598ea77d23b8b3e8036c668edaba00a3c8b3fb0202da4cfa76d58e68ae16 |
+
+## Test assets: flexible elf cloak (spike, 2026-12-29)
+
+Own work, not loaded by the game. Skinned one-mesh cloak (10 bones) from `tools/gen/characters/spike_flex_cloak.py`.
+Creator 12232298137, moderation Approved. Open Cloud kept bones and skin weights (GLB and FBX). Resizing the
+imported MeshPart does not move its bones, so export 1 unit = 1 stud. Tested in a Play session of the hub place
+(cloak attached at runtime, client-side spring drive, one client; walk, jump, dodge, wind), nothing saved.
+
+| Asset | Id | Note | SHA-256 |
+|---|---|---|---|
+| spike_flexcloak_elf glb | 98828734367975 | superseded (metre scale) | bb4ab4d685e9dbd40ee507d609f00291a423e7be1435c6b2288395be0de7bbb1 |
+| spike_flexcloak_elf fbx | 98993388416342 | superseded (cm scale) | 35b2d6e2be687a9ce9dda3b17087365235c0e7a7f86e7b1c2be9e621c8614c18 |
+| spike_flexcloak_elf_studs glb | 124875844856472 | superseded (still metre scale) | ede6b5432c4b93de9971b459dac278f522780a3f84ac9b3e030554eab9fb95ba |
+| spike_flexcloak_elf_v3 glb | 132502298747002 | stud scale, tested | 616ecd0eb147f8aeee70321526efd340a973a00598f6210c35c08f349183a254 |
