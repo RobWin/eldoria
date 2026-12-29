@@ -1,0 +1,28 @@
+{
+  "id": "ENV-806",
+  "summary": "One tall and one leaning red crystal with a splinter between low dark rocks; not glowing",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "robelior",
+    "rock-successor",
+    "volcano",
+    "red",
+    "crystal",
+    "accent"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "any ground, may be sunk by up to 0.4 studs",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-612",
+      "ENV-805",
+      "ENV-807"
+    ]
+  },
+  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: foot x2 (Hull), crystal x3 (Hull). Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
+}

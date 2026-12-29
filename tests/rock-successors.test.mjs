@@ -25,10 +25,18 @@ const PROPS = {
   'ENV-798': ['orc', [13.9, 13.1, 0.6], ['env-toy-orc-ember-crust-a'], 0, true],
   'ENV-799': ['orc', [10, 8.2, 11], ['env-toyorc-rock-spikes'], 8, false],
   'ENV-800': ['orc', [17, 19.2, 18.4], ['env-ashlands-obsidian-shards', 'env-toyorc-obsidian-shards'], 14, false],
+  'ENV-805': ['orc', [6.66, 5.86, 4.7], ['env-toyorc-crystal-red-a'], 7, false],
+  'ENV-806': ['orc', [5.96, 3.99, 5], ['env-toyorc-crystal-red-b'], 5, false],
+  'ENV-807': ['orc', [6.19, 4.17, 2.93], ['env-toyorc-crystal-red-c'], 9, false],
+  'ENV-808': ['dwarf', [7, 6.44, 4.09], ['env-veg-ice-crystal-a'], 0, false],
+  'ENV-809': ['dwarf', [6.79, 6.25, 4.35], ['env-veg-ice-crystal-b'], 0, false],
+  'ENV-810': ['orc', [6.6, 6.53, 4.74], ['env-veg-ember-crystal'], 0, false],
 };
+const CRYSTALS = ['ENV-805', 'ENV-806', 'ENV-807', 'ENV-808', 'ENV-809', 'ENV-810'];
 const NEEDLE = ['ENV-801', 'ENV-802', 'ENV-803'];
-const IDS = [...CLIFF_IDS, ...Object.keys(PROPS), ...NEEDLE];
-const ORC = ['ENV-770', 'ENV-772', ...NEEDLE, ...Object.keys(PROPS).filter(id => PROPS[id][0] === 'orc')];
+const TEE = 'ENV-804';
+const IDS = [...CLIFF_IDS, ...Object.keys(PROPS), ...NEEDLE, TEE].sort();
+const ORC = ['ENV-770', 'ENV-772', ...NEEDLE, TEE, ...Object.keys(PROPS).filter(id => PROPS[id][0] === 'orc')];
 const GRASS = CLIFF.slice(0, 7);
 const SNOW = CLIFF.slice(7);
 const LONG = ['ENV-773', 'ENV-778', 'ENV-780', 'ENV-785'];
@@ -101,6 +109,34 @@ test('the needle stacks on the seats of the old spire and still carries the forg
   for (const o of ['env-ashlands-obsidian-spire', 'env-toyorc-spire-base', 'env-toyorc-spire-shaft']) assert.ok(built.includes(`\`${o}\``), o);
 });
 
+test('small crystals do not glow, as their old specs say', () => {
+  for (const id of CRYSTALS) {
+    const a = asset(id);
+    assert.deepEqual(Object.keys(a.meshes).filter(k => k.includes('Neon')), [], id);
+    assert.match(a.notes, /not glowing/, id);
+    const old = JSON.parse(text(`assets/specs/${a.replaces[0]}.json`));
+    assert.equal(a.collision.proxies.length > 0, old.collision.proxies.length > 0, `${id}: collision differs from the old module`);
+  }
+});
+
+test('the lava junction has the ports of the old one and of the kit channel', () => {
+  const a = asset(TEE);
+  const old = JSON.parse(text('assets/specs/env-toyorc-lava-tee.json'));
+  assert.deepEqual(a.replaces, [old.id]);
+  const key = p => p.join(',');
+  assert.deepEqual(a.lavaPorts.map(p => key(p.positionStuds)).sort(), old.grid.sockets.map(p => key(p.position)).sort());
+  for (const p of a.lavaPorts) assert.equal(p.halfWidthStuds, 6.2);
+  assert.ok(a.portOutlineOffStuds < 0.12, `${a.portOutlineOffStuds} studs off the kit outline`);
+  a.dimensionsStuds.forEach((v, i) => assert.ok(Math.abs(v - [32.3, 32.6, 10][i]) <= 0.5, `${v}`));
+  for (const k of ['LavaEdge_Neon', 'Lava_Neon', 'LavaCore_Neon']) assert.ok(k in a.meshes, k);
+  const hazards = a.collision.proxies.filter(p => p.name.startsWith('lava-hazard-'));
+  assert.equal(hazards.length, 2);
+  // the solid banks leave the lava free
+  for (const b of a.collision.proxies.filter(p => p.name.startsWith('bank-')))
+    for (const h of hazards) assert.ok([0, 1].some(i => b.minStuds[i] >= h.maxStuds[i] || b.maxStuds[i] <= h.minStuds[i]), `${b.name} in ${h.name}`);
+  assert.ok(text('docs/maps/ROCK-REPLACEMENTS.md').includes(`\`${old.id}\` | ${TEE}`));
+});
+
 test('the vent has a smoke anchor over its hole, the stepping stones are flat and walkable', () => {
   const [smoke] = asset('ENV-788').anchors;
   assert.equal(smoke.name, 'smoke');
@@ -169,5 +205,5 @@ test('the replacement list uses form names and maps the built forms', () => {
   const built = doc.slice(doc.indexOf('### Gebaute Teile'), doc.indexOf('## Farbvarianten'));
   for (const id of IDS) assert.ok(built.includes(id), id);
   assert.match(built, /schliesst nicht an die alten Module `env-toydwarf-cliff-\*`.*nur ganze Klippenzuege ersetzen/);
-  assert.doesNotMatch(doc.replace(built, ''), /ENV-(7[789]\d|80\d)/);
+  assert.doesNotMatch(doc.replace(built, ''), /ENV-(7[789]\d|8[01]\d)/);
 });

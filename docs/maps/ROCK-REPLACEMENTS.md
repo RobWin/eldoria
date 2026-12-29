@@ -33,7 +33,7 @@ Kit-Eckdaten zum Pruefen: ENV-601 Block 16^3; 602 Klippe 32x16x32; 605 Hoehlenei
 | `env-toyorc-spire-crown` | 20x23x36 | bleibt | Holz-/Eisen-Schmiedeplattform, kein Fels. Sitzmass an Form D anpassen. | origin/main |
 | `env-toyorc-rock-small` | 8x6x4 | fehlt: neu zu bauen | Kleinfels-Cluster unter Kit-Raster. Neu: Form C (Set, grau + Basalt). | origin/main |
 | `env-toyorc-sulfur-vent` | 10x9x4 | fehlt: neu zu bauen | Basaltkegel mit Schwefelkruste; Form C Variante. Funktion: Schwefel-Rauch-Anker erhalten. | origin/main |
-| `env-toyorc-crystal-red-a / -b / -c` | 6x6x5 / 6x4x5 / 6x4x3 | fehlt: neu zu bauen | ENV-612 ist 16x16x24, zu gross fuer Akzente. Glas-/Glow-Kristalle erhalten. Neu: Form H (3 Formen). | origin/main |
+| `env-toyorc-crystal-red-a / -b / -c` | 6x6x5 / 6x4x5 / 6x4x3 | fehlt: neu zu bauen | ENV-612 ist 16x16x24, zu gross fuer Akzente. Laut Spec leuchten die alten roten Kristalle nicht und kollidieren. Neu: Form H (3 Formen). | origin/main |
 | `env-ashlands-lava-crust-rock` | 22x17x4 | fehlt: neu zu bauen | Flache Krustenhuegel; Form C Variante (Basalt, rote Naehte). | origin/main |
 | `env-toyorc-lava-crust-rock` | 23x17x4 | fehlt: neu zu bauen | Wie oben, Form C. | origin/main |
 | `env-toyorc-lava-crust-end` | 31x17x6 | ersetzt durch ENV-674 | ENV-674 Lavabecken (32x32x8): Kanalende. Abgekuehlte Kruste geht verloren; Anschluss-Port erhalten. | origin/main |
@@ -118,9 +118,9 @@ Die env-veg-Sidecars haben leere `realms`; das Volk ergibt sich aus Name und Spe
 
 | alte ID | Studs (x y z) | Urteil | Hinweis | Quelle |
 | --- | --- | --- | --- | --- |
-| `env-veg-ice-crystal-a` | 7x6,4x4,1 | fehlt: neu zu bauen | Zwerge: Eiskristall-Haufen; ENV-612 (16x16x24) ist zu gross. Form H (blau/Eis). | origin/main |
+| `env-veg-ice-crystal-a` | 7x6,4x4,1 | fehlt: neu zu bauen | Zwerge: Eiskristall-Haufen, ohne Leuchten und ohne Kollision; ENV-612 (16x16x24) ist zu gross. Form H (blau/Eis). | origin/main |
 | `env-veg-ice-crystal-b` | 6,8x6,3x4,3 | fehlt: neu zu bauen | Wie oben, Form H. | origin/main |
-| `env-veg-ember-crystal` | 6,6x6,5x4,7 | fehlt: neu zu bauen | Orks: Glutkristalle auf dunklem Felshuegel; Form H (orange/Gold/Bernstein). | origin/main |
+| `env-veg-ember-crystal` | 6,6x6,5x4,7 | fehlt: neu zu bauen | Orks: Glutkristalle auf dunklem Felshuegel, trotz des Namens nicht leuchtend, ohne Kollision; Form H (orange/Gold/Bernstein). | origin/main |
 | `env-veg-ember-crust` | 10,9x10,3x0,6 | fehlt: neu zu bauen | Orks: flache Glutkruste mit leuchtenden Rissen; Form C (Krustenvariante). | origin/main |
 | `env-toy-orc-ember-crust-a` | 13,9x13,1x0,6 | fehlt: neu zu bauen | Orks: Zwilling von ember-crust, sechs Krustenplatten; Form C. | origin/main |
 | `env-veg-stone-cap` | 5x4,5x1,8 | bleibt | Zwerge: Steinhut-Pilze, Vegetation, kein Fels. | origin/main |
@@ -144,7 +144,7 @@ Die env-veg-Sidecars haben leere `realms`; das Volk ergibt sich aus Name und Spe
 
 ### Gebaute Teile (2026-12-29)
 
-Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..803 sind vergeben, weitere ab ENV-804. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: nur in Blender gebaut, nicht hochgeladen, nicht in Studio geprueft; die alten Module sind weiter im Einsatz.
+Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..810 sind vergeben, weitere ab ENV-811. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: nur in Blender gebaut, nicht hochgeladen, nicht in Studio geprueft; die alten Module sind weiter im Einsatz.
 
 | Form | gebaute ID | Teil | offen |
 | --- | --- | --- | --- |
@@ -181,6 +181,15 @@ Einzelteile (alte ID -> neue ID). Masse und Funktion wie das alte Modul, Drehpun
 | Form D | `env-ashlands-obsidian-spire` | ENV-801 + ENV-802 + ENV-803 | fest; Sockel, Schaft und Spitze gestapelt, zusammen 116 hoch (alt 117,5) |
 | Form D | `env-toyorc-spire-base` | ENV-801 | fest; ebener Sitz auf 32, Lava-Adern als eigenes Neon-Netz |
 | Form D | `env-toyorc-spire-shaft` | ENV-802 | fest; ebener Sitz auf 48, traegt ENV-803 oder die alte Schmiedekrone `env-toyorc-spire-crown` (Hals 7,2) |
+| Form E | `env-toyorc-lava-tee` | ENV-804 | Ufer und Boden fest; zwei Lava-Gefahrenkoerper (lava-hazard-1/-2, CanCollide aus); Lava als drei Neon-Netze wie im Kit |
+| Form H | `env-toyorc-crystal-red-a` | ENV-805 | fest, nicht leuchtend, wie bisher |
+| Form H | `env-toyorc-crystal-red-b` | ENV-806 | fest, nicht leuchtend, wie bisher |
+| Form H | `env-toyorc-crystal-red-c` | ENV-807 | fest, nicht leuchtend, wie bisher |
+| Form H | `env-veg-ice-crystal-a` | ENV-808 | keine, nicht leuchtend, wie bisher |
+| Form H | `env-veg-ice-crystal-b` | ENV-809 | keine, nicht leuchtend, wie bisher |
+| Form H | `env-veg-ember-crystal` | ENV-810 | keine, nicht leuchtend, wie bisher |
+
+Lava-T: Anschluesse vorn (0, -16), hinten (0, 16) und rechts (16, 0), Bett auf 0,6, halbe Breite 6,2. Der Generator vergleicht den Lavaquerschnitt jedes Anschlusses mit dem Kit-Kanal ENV-673 und bricht bei Abweichung ab. Die alten Krustenplatten hatten eigene Kollisionskaesten (Trittsteine ueber die Lava); die neuen Platten sind nur Bild, das T-Stueck ist also nicht mehr ueberquerbar.
 
 Felsnadel: alle Teile auf derselben Achse (0, 0) mit gleicher Drehung setzen, Fusshoehen 0 / 32 / 80 wie bisher. Der Generator prueft Achse, Sitze, Standflaeche und dass kein Netz in das naechste ragt. Verloren gegenueber den alten Modulen: Schmiedeherd mit Feuer, Schaedelpfosten, Eisenbaender und Ketten; das sind Props, keine Felsformen, und es gibt dafuer noch keinen Nachfolger.
 

@@ -3728,6 +3728,701 @@
         "standsOn": "ENV-802",
         "carries": []
       }
+    },
+    {
+      "id": "ENV-804",
+      "kind": "ENV",
+      "name": "Robelior lava tee",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x32x10 studs (target size, not on a grid); measured 32.3, 32.6, 9.9 studs",
+      "maxTriangles": 3000,
+      "triangles": 2894,
+      "materials": 4,
+      "meshes": {
+        "LavaEdge_Neon": 262,
+        "Lava_Neon": 262,
+        "LavaCore_Neon": 262,
+        "Rock": 2108
+      },
+      "collisionProxies": 6,
+      "lod1Triangles": 1444,
+      "dimensions": [
+        9.044,
+        9.128,
+        2.768
+      ],
+      "dimensionsStuds": [
+        32.3,
+        32.6,
+        9.88
+      ],
+      "xyTol": 0.183,
+      "notes": "T junction of the lava channel: lava ports at the front, the back and the right side, banks of upright basalt rocks, a few floating crust plates",
+      "realm": "orc",
+      "replaces": [
+        "env-toyorc-lava-tee"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-804-successor_lava_tee-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "bed",
+            "fidelity": "Box",
+            "minStuds": [
+              -16.0,
+              -16.0,
+              0.0
+            ],
+            "maxStuds": [
+              16.0,
+              16.0,
+              0.6
+            ]
+          },
+          {
+            "name": "bank-l",
+            "fidelity": "Box",
+            "minStuds": [
+              -16.0,
+              -16.0,
+              0.0
+            ],
+            "maxStuds": [
+              -7.4,
+              16.0,
+              7.5
+            ]
+          },
+          {
+            "name": "bank-r-front",
+            "fidelity": "Box",
+            "minStuds": [
+              7.4,
+              -16.0,
+              0.0
+            ],
+            "maxStuds": [
+              16.0,
+              -7.4,
+              7.5
+            ]
+          },
+          {
+            "name": "bank-r-back",
+            "fidelity": "Box",
+            "minStuds": [
+              7.4,
+              7.4,
+              0.0
+            ],
+            "maxStuds": [
+              16.0,
+              16.0,
+              7.5
+            ]
+          },
+          {
+            "name": "lava-hazard-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -7.2,
+              -16.0,
+              0.6
+            ],
+            "maxStuds": [
+              7.2,
+              16.0,
+              2.6
+            ]
+          },
+          {
+            "name": "lava-hazard-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              7.2,
+              -7.2,
+              0.6
+            ],
+            "maxStuds": [
+              16.0,
+              7.2,
+              2.6
+            ]
+          }
+        ]
+      },
+      "lavaPorts": [
+        {
+          "name": "front",
+          "positionStuds": [
+            0,
+            -16,
+            0.6
+          ],
+          "halfWidthStuds": 6.2
+        },
+        {
+          "name": "back",
+          "positionStuds": [
+            0,
+            16,
+            0.6
+          ],
+          "halfWidthStuds": 6.2
+        },
+        {
+          "name": "right",
+          "positionStuds": [
+            16,
+            0,
+            0.6
+          ],
+          "halfWidthStuds": 6.2
+        }
+      ],
+      "portOutlineOffStuds": 0.0
+    },
+    {
+      "id": "ENV-805",
+      "kind": "ENV",
+      "name": "Robelior small crystals red a",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 6.66x5.86x4.7 studs (target size, not on a grid); measured 6.7, 5.9, 4.7 studs",
+      "maxTriangles": 3000,
+      "triangles": 594,
+      "materials": 1,
+      "meshes": {
+        "Rock": 594
+      },
+      "collisionProxies": 7,
+      "lod1Triangles": 296,
+      "dimensions": [
+        1.865,
+        1.641,
+        1.316
+      ],
+      "dimensionsStuds": [
+        6.66,
+        5.86,
+        4.7
+      ],
+      "xyTol": 0.037,
+      "notes": "Small cluster of five red crystals, one tall in the middle, on a dark rock foot; not glowing",
+      "realm": "orc",
+      "replaces": [
+        "env-toyorc-crystal-red-a"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-805-successor_crystal_red_a-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "foot-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.65,
+              -1.74,
+              0.0
+            ],
+            "maxStuds": [
+              1.73,
+              2.25,
+              1.48
+            ]
+          },
+          {
+            "name": "foot-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.41,
+              -2.02,
+              0.0
+            ],
+            "maxStuds": [
+              3.33,
+              1.0,
+              1.17
+            ]
+          },
+          {
+            "name": "crystal-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.7,
+              -0.69,
+              0.15
+            ],
+            "maxStuds": [
+              0.91,
+              1.12,
+              4.7
+            ]
+          },
+          {
+            "name": "crystal-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.8,
+              -0.34,
+              0.04
+            ],
+            "maxStuds": [
+              2.85,
+              1.0,
+              3.65
+            ]
+          },
+          {
+            "name": "crystal-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.72,
+              -0.53,
+              0.04
+            ],
+            "maxStuds": [
+              -0.85,
+              0.93,
+              3.4
+            ]
+          },
+          {
+            "name": "crystal-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.07,
+              -2.24,
+              0.05
+            ],
+            "maxStuds": [
+              1.27,
+              -0.61,
+              2.74
+            ]
+          },
+          {
+            "name": "crystal-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.26,
+              0.87,
+              0.07
+            ],
+            "maxStuds": [
+              -0.07,
+              2.44,
+              2.98
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-806",
+      "kind": "ENV",
+      "name": "Robelior small crystals red b",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 5.96x3.99x5.0 studs (target size, not on a grid); measured 6.0, 4.0, 5.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 478,
+      "materials": 1,
+      "meshes": {
+        "Rock": 478
+      },
+      "collisionProxies": 5,
+      "lod1Triangles": 238,
+      "dimensions": [
+        1.669,
+        1.117,
+        1.4
+      ],
+      "dimensionsStuds": [
+        5.96,
+        3.99,
+        5.0
+      ],
+      "xyTol": 0.033,
+      "notes": "One tall and one leaning red crystal with a splinter between low dark rocks; not glowing",
+      "realm": "orc",
+      "replaces": [
+        "env-toyorc-crystal-red-b"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-806-successor_crystal_red_b-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "foot-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.24,
+              -1.5,
+              0.0
+            ],
+            "maxStuds": [
+              0.83,
+              2.0,
+              1.28
+            ]
+          },
+          {
+            "name": "foot-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.31,
+              -1.62,
+              0.0
+            ],
+            "maxStuds": [
+              2.57,
+              1.09,
+              1.08
+            ]
+          },
+          {
+            "name": "crystal-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.62,
+              -0.49,
+              0.16
+            ],
+            "maxStuds": [
+              0.22,
+              1.24,
+              5.0
+            ]
+          },
+          {
+            "name": "crystal-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.29,
+              -0.86,
+              0.0
+            ],
+            "maxStuds": [
+              2.53,
+              0.72,
+              3.69
+            ]
+          },
+          {
+            "name": "crystal-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.28,
+              -2.0,
+              0.09
+            ],
+            "maxStuds": [
+              0.61,
+              -0.67,
+              2.5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-807",
+      "kind": "ENV",
+      "name": "Robelior small crystals red c",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 6.19x4.17x2.93 studs (target size, not on a grid); measured 6.2, 4.2, 2.9 studs",
+      "maxTriangles": 3000,
+      "triangles": 532,
+      "materials": 1,
+      "meshes": {
+        "Rock": 532
+      },
+      "collisionProxies": 9,
+      "lod1Triangles": 266,
+      "dimensions": [
+        1.733,
+        1.168,
+        0.82
+      ],
+      "dimensionsStuds": [
+        6.19,
+        4.17,
+        2.93
+      ],
+      "xyTol": 0.035,
+      "notes": "Low fan of seven short red crystals between dark stones; not glowing",
+      "realm": "orc",
+      "replaces": [
+        "env-toyorc-crystal-red-c"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-807-successor_crystal_red_c-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "foot-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.72,
+              -0.91,
+              0.0
+            ],
+            "maxStuds": [
+              -0.01,
+              2.01,
+              0.98
+            ]
+          },
+          {
+            "name": "foot-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.04,
+              -0.86,
+              0.0
+            ],
+            "maxStuds": [
+              3.1,
+              2.09,
+              0.87
+            ]
+          },
+          {
+            "name": "crystal-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.46,
+              -0.11,
+              0.18
+            ],
+            "maxStuds": [
+              0.54,
+              0.86,
+              2.93
+            ]
+          },
+          {
+            "name": "crystal-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.65,
+              -0.1,
+              0.08
+            ],
+            "maxStuds": [
+              -0.37,
+              0.81,
+              2.56
+            ]
+          },
+          {
+            "name": "crystal-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.38,
+              -0.15,
+              0.07
+            ],
+            "maxStuds": [
+              1.76,
+              0.76,
+              2.61
+            ]
+          },
+          {
+            "name": "crystal-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.64,
+              -0.47,
+              0.0
+            ],
+            "maxStuds": [
+              -1.06,
+              0.46,
+              2.0
+            ]
+          },
+          {
+            "name": "crystal-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.17,
+              -0.46,
+              0.0
+            ],
+            "maxStuds": [
+              2.83,
+              0.53,
+              2.03
+            ]
+          },
+          {
+            "name": "crystal-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.9,
+              -1.78,
+              0.05
+            ],
+            "maxStuds": [
+              -0.07,
+              -0.46,
+              1.98
+            ]
+          },
+          {
+            "name": "crystal-7",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.21,
+              -1.76,
+              0.04
+            ],
+            "maxStuds": [
+              1.1,
+              -0.47,
+              1.86
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-808",
+      "kind": "ENV",
+      "name": "Robelior small crystals ice a",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 7.0x6.44x4.09 studs (target size, not on a grid); measured 7.0, 6.4, 4.1 studs",
+      "maxTriangles": 3000,
+      "triangles": 584,
+      "materials": 1,
+      "meshes": {
+        "Rock": 584
+      },
+      "collisionProxies": 0,
+      "lod1Triangles": 292,
+      "dimensions": [
+        1.96,
+        1.803,
+        1.145
+      ],
+      "dimensionsStuds": [
+        7.0,
+        6.44,
+        4.09
+      ],
+      "xyTol": 0.039,
+      "notes": "Cluster of six pale ice blue and sky blue crystals on grey rocks; not glowing, without collision",
+      "realm": "dwarf",
+      "replaces": [
+        "env-veg-ice-crystal-a"
+      ],
+      "collision": {
+        "export": null,
+        "proxies": []
+      }
+    },
+    {
+      "id": "ENV-809",
+      "kind": "ENV",
+      "name": "Robelior small crystals ice b",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 6.79x6.25x4.35 studs (target size, not on a grid); measured 6.8, 6.2, 4.3 studs",
+      "maxTriangles": 3000,
+      "triangles": 600,
+      "materials": 1,
+      "meshes": {
+        "Rock": 600
+      },
+      "collisionProxies": 0,
+      "lod1Triangles": 300,
+      "dimensions": [
+        1.901,
+        1.75,
+        1.218
+      ],
+      "dimensionsStuds": [
+        6.79,
+        6.25,
+        4.35
+      ],
+      "xyTol": 0.038,
+      "notes": "Cluster of seven sky blue, deep blue and ice white crystals on grey rocks; not glowing, without collision",
+      "realm": "dwarf",
+      "replaces": [
+        "env-veg-ice-crystal-b"
+      ],
+      "collision": {
+        "export": null,
+        "proxies": []
+      }
+    },
+    {
+      "id": "ENV-810",
+      "kind": "ENV",
+      "name": "Robelior small crystals ember",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 6.6x6.53x4.74 studs (target size, not on a grid); measured 6.6, 6.5, 4.7 studs",
+      "maxTriangles": 3000,
+      "triangles": 544,
+      "materials": 1,
+      "meshes": {
+        "Rock": 544
+      },
+      "collisionProxies": 0,
+      "lod1Triangles": 272,
+      "dimensions": [
+        1.848,
+        1.828,
+        1.327
+      ],
+      "dimensionsStuds": [
+        6.6,
+        6.53,
+        4.74
+      ],
+      "xyTol": 0.037,
+      "notes": "Cluster of six orange, gold and amber crystals on dark rocks; not glowing, without collision",
+      "realm": "orc",
+      "replaces": [
+        "env-veg-ember-crystal"
+      ],
+      "collision": {
+        "export": null,
+        "proxies": []
+      }
     }
   ]
 }

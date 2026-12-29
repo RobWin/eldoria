@@ -1,7 +1,7 @@
-"""Successors of the old rock modules in the style of the modular rock kit, ENV-770..ENV-803 (Blender headless).
+"""Successors of the old rock modules in the style of the modular rock kit, ENV-770..ENV-810 (Blender headless).
 
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
-    --python tools/gen/kit_rock_successors.py -- [--dry] [--no-write] [--previews] [--sheets DIR [--sheet cliff,small,peaks,needle]] [--only KEY,KEY]
+    --python tools/gen/kit_rock_successors.py -- [--dry] [--no-write] [--previews] [--sheets DIR [--sheet cliff,small,peaks,needle,rest]] [--only KEY,KEY]
 
 --dry checks only; --no-write skips the source, spec, sidecars and exports but still renders; --previews writes the four views
 of each module (Git-ignored); --sheets DIR writes the comparison sheets (old beside new) and the assembled cliff row to DIR, --sheet picks some of them.
@@ -924,6 +924,110 @@ def m_needle_top(m):
     m.stack = {"seatStuds": None, "standsOn": "ENV-802", "carries": []}
 
 
+# ------------------------------------------------------------------ lava junction and small crystals
+PORT, PORT_Z = 6.2, 0.6                                                 # lava port of the kit (robelior_volcano_kit.LAVA_PORTS): half width, bed height; the lava overlaps the next piece by 0.3 studs
+
+
+def m_lava_tee(m):
+    """T piece for the lava channels ENV-610 / 672..675: ports at the front, the back and the right (+X). Lava ribbons and floor of the kit, banks of upright rocks."""
+    rng, LV = m.rng, RR.Lava(m)
+    m.tri_limit = RR.TRI_LIMIT_MESH
+    RK.VK._lava_floor(m)
+    LV.flow([(0, -16.3, PORT_Z, PORT), (0, -11.5, PORT_Z, PORT + 0.1), (0.6, -4.0, PORT_Z, PORT + 0.4), (-0.5, 5.0, PORT_Z, PORT + 0.4), (0, 11.5, PORT_Z, PORT + 0.1), (0, 16.3, PORT_Z, PORT)], fade=3.0, spacing=3.6)
+    LV.flow([(1.2, 0.2, PORT_Z - 0.25, PORT * 0.8), (11.0, 0, PORT_Z, PORT + 0.1), (16.3, 0, PORT_Z, PORT)], fade=3.0, spacing=3.6)
+    for x, y, w in ((-1.8, -9.5, 3.0), (2.0, -3.0, 2.6), (-2.2, 5.5, 3.2), (1.2, 11.5, 2.4), (10.5, 1.4, 2.8)):
+        LV.plate(x, y, 1.7, w, w * 0.8)
+    b = Scratch(m.id, rng, PAL["basalt"])
+    for x, y, rx, ry, h in ((-11.6, -12.6, 4.1, 4.2, 8.2), (-11.5, -4.6, 4.0, 4.6, 9.8), (-11.7, 4.2, 4.1, 4.4, 7.6), (-11.5, 12.4, 4.0, 4.3, 9.2), (-14.6, -8.6, 2.3, 3.2, 5.2), (-14.8, 0.2, 2.2, 3.0, 5.8), (-14.6, 8.6, 2.3, 3.0, 5.0),
+                            (11.6, -11.8, 4.2, 4.2, 9.4), (13.6, -9.0, 2.8, 1.7, 4.6), (9.0, -14.6, 1.7, 2.2, 4.8), (11.6, 11.8, 4.2, 4.2, 10.0), (14.2, 9.0, 2.4, 1.7, 5.2), (9.0, 14.6, 1.7, 2.2, 5.6)):
+        RK.crag(b, RK._line, x, y, rx, ry, h, top=0.7, tilt=0.16, bevel=0.35)
+    graft(m.part(), b.P, None, (Vector((-16, -16, 0)), Vector((16, 16, 99))))        # flush sides, so the next channel piece meets the bank
+    RK.VK.trim(m)
+    m.box("bank-l", (-16, -16, 0), (-7.4, 16, 7.5))
+    m.box("bank-r-front", (7.4, -16, 0), (16, -7.4, 7.5))
+    m.box("bank-r-back", (7.4, 7.4, 0), (16, 16, 7.5))
+    for nm, lo, hi in (("lava-hazard-1", (-7.2, -16, PORT_Z), (7.2, 16, 2.6)), ("lava-hazard-2", (7.2, -7.2, PORT_Z), (16, 7.2, 2.6))):
+        m.hull(nm, [(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
+    m.ports = [("front", (0, -1)), ("back", (0, 1)), ("right", (1, 0))]
+    m.glow_note = "The lava is three separate meshes (edge, body, core), material Neon. Lava ports (bed z = 0.6, half width 6.2, middle of the side) at (0, -16), (0, 16) and (16, 0); the lava overlaps the next channel piece by 0.3 studs. lava-hazard-1 and -2 are the damage volumes, CanCollide off, not solid ground. "
+
+
+def port_outline(m, d):
+    """Cut of the lava edge ribbon on a port side: (offset from the middle, height), sorted."""
+    ax = 0 if d[0] else 1
+    v = m.parts["LavaEdge_Neon"].V
+    end = max(q[ax] * d[ax] for q in v)
+    pts = [(q[1 - ax], q.z) for q in v if q[ax] * d[ax] > end - 1.0]          # the last ring of the ribbon; it may stand a little askew
+    mid = (min(p[0] for p in pts) + max(p[0] for p in pts)) / 2
+    return end, mid, sorted((abs(t - mid), z) for t, z in pts)
+
+
+def check_ports(mods):
+    """Every port has the lava cut of the kit channel (ENV-673, front): same width, same heights, in the middle of the side, 0.3 studs over it."""
+    for m in mods:
+        if not hasattr(m, "ports"):
+            continue
+        ref = port_outline(RR.build_module(next(e for e in RR.MODULES if e[0] == "ENV-673")), (0, -1))[2]
+        for name, d in m.ports:
+            end, mid, got = port_outline(m, d)
+            off = max(math.dist(a, b) for a, b in zip(got, ref)) if len(got) == len(ref) else 99.0
+            m.port_off = max(getattr(m, "port_off", 0.0), round(off, 3))
+            RR.req(off < 0.12 and abs(mid) < 0.05 and abs(end - 16.3) < 0.05, f"{m.id}: port {name} does not fit the kit channel (outline off {off:.3f}, middle {mid:.3f}, end {end:.3f})")
+
+
+GEMS = {"red": RR.CRYSTAL, "ice": {"dark": "#5FA6D6", "mid": "#A9DBF5", "light": "#F2FBFF"}, "sky": {"dark": "#2F78BE", "mid": "#62B0EA", "light": "#C4E8FF"}, "deep": {"dark": "#1D4F9A", "mid": "#3A80D2", "light": "#8CC4F7"},
+        "orange": {"dark": "#A8380A", "mid": "#F0711A", "light": "#FFB55A"}, "gold": {"dark": "#C07A08", "mid": "#F7BE2C", "light": "#FFEB9A"}, "amber": {"dark": "#A85408", "mid": "#EE9A1E", "light": "#FFD070"}}
+
+
+def gem(p, x, y, h, r, to_x=0.0, to_y=0.0, pal="red", name=None, z0=0.2):
+    """Six-sided pointed crystal as in ENV-612, leaning to_x / to_y degrees outwards. Not glowing, lit from above only."""
+    rng, turn = p.rng, p.rng.uniform(0, 1.0)
+    rot = Matrix.Rotation(math.radians(to_x), 3, "Y") @ Matrix.Rotation(math.radians(-to_y), 3, "X")
+    ring = [(math.cos(k * math.tau / 6 + turn), math.sin(k * math.tau / 6 + turn), rng.uniform(0.92, 1.08)) for k in range(6)]
+    pts = [Vector((r * c * q * f, r * d * q * f, z)) for c, d, q in ring for f, z in ((0.92, 0.0), (1.0, h * rng.uniform(0.66, 0.74)))] + [Vector((rng.uniform(-0.2, 0.2) * r, rng.uniform(-0.2, 0.2) * r, h))]
+    pts = [Vector((x, y, z0)) + rot @ q for q in pts]
+    p.solid([Vector((q.x, q.y, max(0.0, q.z))) for q in pts], lambda n, _c: RR.ramp(GEMS[pal], 0.40 + 0.5 * n.z + rng.uniform(-0.24, 0.24)), name=name)
+
+
+def crystals(m, stone, rocks_, gems, solid):
+    p = Prop(m, stone)
+    for i, (x, y, rx, ry, h) in enumerate(rocks_):
+        p.rock(x, y, rx, ry, h, f"foot-{i + 1}" if solid and i < 2 else None, top=0.7, tilt=0.25, bevel=0.14)
+    for i, (x, y, h, r, tx, ty, pal) in enumerate(gems):
+        gem(p, x, y, h + 0.5, r, tx, ty, pal, f"crystal-{i + 1}" if solid else None)
+    p.done()
+
+
+def m_crystal_red_a(m):
+    crystals(m, "basalt", ((-0.4, 0.2, 2.1, 1.9, 1.5), (1.7, -0.5, 1.4, 1.5, 1.2), (-2.2, -1.0, 1.0, 1.0, 0.9), (0.6, -2.0, 1.1, 0.8, 0.8), (1.5, 1.8, 1.1, 0.9, 0.8)),
+             ((0.0, 0.3, 4.0, 0.78, 2, -3, "red"), (1.3, 0.2, 3.1, 0.62, 17, 3, "red"), (-1.3, 0.1, 2.9, 0.62, -18, 2, "red"), (0.5, -1.0, 2.2, 0.52, 6, -20, "red"), (-0.5, 1.2, 2.4, 0.5, -6, 16, "red")), True)
+
+
+def m_crystal_red_b(m):
+    crystals(m, "basalt", ((-0.7, 0.1, 1.7, 1.6, 1.3), (1.2, -0.2, 1.5, 1.4, 1.1), (-2.3, -0.7, 0.8, 0.9, 0.8), (2.3, 0.6, 0.8, 0.8, 0.7)),
+             ((-0.6, 0.2, 4.3, 0.85, -3, 2, "red"), (0.8, 0.0, 3.4, 0.68, 26, -4, "red"), (0.1, -1.0, 1.9, 0.42, 4, -18, "red")), True)
+
+
+def m_crystal_red_c(m):
+    crystals(m, "basalt", ((-1.4, 0.55, 1.5, 1.4, 1.0), (1.5, 0.55, 1.6, 1.4, 0.9), (0.1, -1.1, 1.1, 0.8, 0.7), (-2.5, -0.7, 0.7, 0.7, 0.6)),
+             tuple((x, y, h, r, tx, ty, "red") for x, y, h, r, tx, ty in ((0.0, 0.3, 2.25, 0.5, 0, 2), (-0.75, 0.3, 2.0, 0.45, -18, 0), (0.75, 0.3, 2.05, 0.45, 18, 0), (-1.4, 0.1, 1.75, 0.4, -36, -4), (1.4, 0.1, 1.8, 0.4, 36, -4), (-0.4, -0.7, 1.5, 0.36, -9, -26), (0.5, -0.7, 1.4, 0.36, 12, -26))), True)
+
+
+def m_crystal_ice_a(m):
+    crystals(m, "grey", ((0.0, 0.0, 2.4, 2.2, 1.2), (-2.0, -1.2, 1.2, 1.1, 0.9), (2.1, 0.9, 1.2, 1.1, 0.8), (0.9, -2.2, 1.0, 0.8, 0.7), (-1.3, 2.2, 1.1, 0.8, 0.7)),
+             ((0.1, 0.3, 3.4, 0.85, 3, 3, "ice"), (1.4, 0.0, 2.7, 0.66, 22, -4, "sky"), (-1.2, 0.5, 2.8, 0.7, -20, 6, "ice"), (0.2, -1.2, 2.2, 0.58, 4, -24, "sky"), (-1.3, -1.0, 1.8, 0.48, -26, -20, "ice"), (0.9, 1.5, 2.0, 0.5, 14, 24, "ice")), False)
+
+
+def m_crystal_ice_b(m):
+    crystals(m, "grey", ((-0.3, 0.2, 2.2, 2.2, 1.2), (1.8, -0.9, 1.3, 1.2, 1.0), (-2.2, 0.8, 1.1, 1.2, 0.8), (-0.9, -2.2, 1.1, 0.8, 0.7), (1.2, 2.1, 1.1, 0.8, 0.7)),
+             ((-0.5, 0.1, 3.7, 0.8, -5, 2, "sky"), (0.7, 0.5, 3.2, 0.72, 12, 6, "deep"), (1.6, -0.6, 2.2, 0.55, 28, -8, "ice"), (-1.7, 0.4, 2.3, 0.58, -27, 5, "deep"), (-0.4, -1.2, 2.3, 0.58, -5, -22, "ice"), (0.8, -1.4, 1.6, 0.42, 14, -28, "sky"), (-0.5, 1.6, 1.9, 0.5, -6, 24, "sky")), False)
+
+
+def m_crystal_ember(m):
+    crystals(m, "basalt", ((0.0, 0.1, 2.3, 2.2, 1.4), (2.0, 0.7, 1.2, 1.2, 1.0), (-2.0, -0.6, 1.2, 1.2, 1.0), (0.7, -2.2, 1.1, 0.8, 0.8), (-0.8, 2.3, 1.1, 0.8, 0.7)),
+             ((0.0, 0.1, 4.0, 0.85, -2, 2, "orange"), (1.2, 0.3, 3.0, 0.68, 20, 4, "gold"), (-1.2, 0.0, 2.8, 0.66, -22, 0, "amber"), (0.4, -1.3, 2.2, 0.55, 8, -24, "gold"), (-0.3, 1.4, 2.3, 0.55, -5, 22, "orange"), (-1.3, -1.3, 1.7, 0.45, -22, -24, "orange")), False)
+
+
 # ------------------------------------------------------------------ table
 _CLIFF = "flat ground, on top of another module of the set, or sunk; 16 stud grid, back (y = +8) against the mountain, walkable top at 16 studs"
 _SET = [f"ENV-{i}" for i in range(773, 780)]
@@ -1004,9 +1108,21 @@ MODULES += [
     ("ENV-803", "successor_needle_top", "Robelior rock needle top", (10.4, 10.4, 36), "Pointed top of the tall rock needle: the columns of the shaft run on, step up and close in on an obsidian peak",
      ["volcano", "basalt", "obsidian", "needle", "landmark", "modular"], m_needle_top, "orc", "on the seat of ENV-802 (48 studs above its foot), same axis", _NEEDLE, 0, ["ENV-801", "ENV-802"]),
 ]
+MODULES += [
+    ("ENV-804", "successor_lava_tee", "Robelior lava tee", (32, 32, 10), "T junction of the lava channel: lava ports at the front, the back and the right side, banks of upright basalt rocks, a few floating crust plates",
+     ["volcano", "basalt", "lava", "junction", "modular"], m_lava_tee, "orc", "flat ash or rock ground, 16 stud grid, same foot height as the other channel pieces", ["env-toyorc-lava-tee"], 0, ["ENV-610", "ENV-672", "ENV-673", "ENV-674", "ENV-675"]),
+]
+_CRYSTAL = "any ground, may be sunk by up to 0.4 studs"
+MODULES += [(f"ENV-{805 + i}", f"successor_crystal_{k}", f"Robelior small crystals {k.replace('_', ' ')}", size, text, tags + ["crystal", "accent"], fn, realm, _CRYSTAL, [old], 20, near) for i, (k, size, text, tags, fn, realm, old, near) in enumerate((
+    ("red_a", (6.66, 5.86, 4.7), "Small cluster of five red crystals, one tall in the middle, on a dark rock foot; not glowing", ["volcano", "red"], m_crystal_red_a, "orc", "env-toyorc-crystal-red-a", ["ENV-612", "ENV-806", "ENV-807"]),
+    ("red_b", (5.96, 3.99, 5.0), "One tall and one leaning red crystal with a splinter between low dark rocks; not glowing", ["volcano", "red"], m_crystal_red_b, "orc", "env-toyorc-crystal-red-b", ["ENV-612", "ENV-805", "ENV-807"]),
+    ("red_c", (6.19, 4.17, 2.93), "Low fan of seven short red crystals between dark stones; not glowing", ["volcano", "red"], m_crystal_red_c, "orc", "env-toyorc-crystal-red-c", ["ENV-612", "ENV-805", "ENV-806"]),
+    ("ice_a", (7.0, 6.44, 4.09), "Cluster of six pale ice blue and sky blue crystals on grey rocks; not glowing, without collision", ["mountain", "ice", "winter"], m_crystal_ice_a, "dwarf", "env-veg-ice-crystal-a", ["ENV-790", "ENV-809"]),
+    ("ice_b", (6.79, 6.25, 4.35), "Cluster of seven sky blue, deep blue and ice white crystals on grey rocks; not glowing, without collision", ["mountain", "ice", "winter"], m_crystal_ice_b, "dwarf", "env-veg-ice-crystal-b", ["ENV-790", "ENV-808"]),
+    ("ember", (6.6, 6.53, 4.74), "Cluster of six orange, gold and amber crystals on dark rocks; not glowing, without collision", ["volcano", "ember"], m_crystal_ember, "orc", "env-veg-ember-crystal", ["ENV-797", "ENV-787"])))]
 KEYS = [t[1] for t in MODULES]
 RR.NO_FIT.update(KEYS)
-RR.FIXED_XY.update(k for k in KEYS if "cliff16" in k)                    # keep the cell pivot
+RR.FIXED_XY.update(k for k in KEYS if "cliff16" in k or "lava_tee" in k)                    # keep the cell pivot
 
 
 def build(row):
@@ -1174,6 +1290,7 @@ def run(rows):
         mods.append(m)
     check_seams(mods)
     check_stack(mods)
+    check_ports(mods)
     bpy.context.view_layer.update()
     qa = [C.check_asset(c) for c in lib.children]
     for q in qa:
@@ -1210,6 +1327,9 @@ def write(mods, report, qa):
                            "proxies": [{"name": n, "fidelity": k, "minStuds": [round(min(p[i] for p in pts), 2) for i in range(3)], "maxStuds": [round(max(p[i] for p in pts), 2) for i in range(3)]} for n, pts, k in m.proxies]}}
         if hasattr(m, "stack"):
             a["stack"] = m.stack
+        if hasattr(m, "ports"):
+            a["lavaPorts"] = [{"name": n, "positionStuds": [16 * d[0], 16 * d[1], PORT_Z], "halfWidthStuds": PORT} for n, d in m.ports]
+            a["portOutlineOffStuds"] = m.port_off
         if hasattr(m, "anchors"):
             a["anchors"] = m.anchors
         if hasattr(m, "seams"):
@@ -1237,7 +1357,8 @@ def write(mods, report, qa):
                      + ("cell" if hasattr(m, "seams") else "footprint") + " on the underside. Collision: " + (RR._proxy_summary(m) or "none (CanCollide off), as the old module") + ". "
                      + "".join(f"Anchor {k['name']} at {k['positionStuds']} studs (x, y, z up): {k['use']}. " for k in getattr(m, "anchors", ()))
                      + (("Stacked on the axis 0, 0, same yaw: " + (f"seat {m.stack['seatStuds']:g} studs above its foot, carries {' or '.join(m.stack['carries'])}. " if m.stack["carries"] else f"stands on {m.stack['standsOn']}. ")) if hasattr(m, "stack") else "")
-                     + ("The glowing cracks are a separate mesh, material Neon. " if "Lava_Neon" in m.parts else "")
+                     + (getattr(m, "glow_note", "The glowing cracks are a separate mesh, material Neon. ") if "Lava_Neon" in m.parts else "")
+                     + getattr(m, "place_note", "")
                      + (f"{'Snow' if m.snow else 'Grass'} lumps and front lip have no collision; the walkable top is flat at 16 studs, the visible {'snow' if m.snow else 'grass'} lies up to "
                         f"{m.top_gap} studs lower. Does not join the old env-toydwarf-cliff modules: replace whole runs only. "
                         + ("Same mesh as its grass sibling " + f"ENV-{int(m.id[4:]) - 7}, only the cap colour differs. " if m.snow else "") if hasattr(m, "seams") else "") + STATUS})
@@ -1389,6 +1510,29 @@ def sheet_peaks(outdir):
     pairs(Path(outdir) / "muster-spitzen.png", [("env-toyorc-rock-spikes", "ENV-799"), ("env-toyorc-obsidian-shards", "ENV-800")], (-0.15, -1, 0.7), 130, (2000, 1400), (-24, -18), 1.3, 6.0)
 
 
+CRYSTALS = [("env-toyorc-crystal-red-a", "ENV-805"), ("env-toyorc-crystal-red-b", "ENV-806"), ("env-toyorc-crystal-red-c", "ENV-807"), ("env-veg-ice-crystal-a", "ENV-808"), ("env-veg-ice-crystal-b", "ENV-809"), ("env-veg-ember-crystal", "ENV-810")]
+
+
+def sheet_rest(outdir):
+    """Lava junction in a channel run beside its kit neighbours, and the small crystals old beside new."""
+    import robelior_rock_preview as PV
+    pairs(Path(outdir) / "muster-rest-kristalle.png", CRYSTALS, (0, -1, 0.6), 84, (2400, 1000), (-29, -8), 0.9, 2.0)
+    kit = {i: RR.build_module(next(e for e in RR.MODULES if e[0] == i)) for i in ("ENV-610", "ENV-673", "ENV-674")}
+    tee = build(next(t for t in MODULES if t[0] == "ENV-804"))
+    for nm, d, dist in (("muster-rest-lava", (-0.35, -1, 0.75), 190), ("muster-rest-lava-nah", (0.6, -1, 0.5), 85)):
+        sc, co = PV.new_scene(2000, 1300)
+        PV.ground(sc, 900)
+        for m, x, y, yaw in ((tee, 0, 0, 0), (kit["ENV-610"], 0, -32, 0), (kit["ENV-673"], 0, 32, 0), (kit["ENV-674"], 32, 0, 90)):
+            PV.place(sc, m, (x, y, 0), yaw)
+        if "nah" not in nm:
+            old_model(sc, "env-toyorc-lava-tee", (-56, 0, 0))
+            for x, y, t in ((-56, -22, "ALT"), (38, -22, "NEU ENV-804 (Mitte)")):
+                label(sc, t, (x, y, 0.1), 3)
+        PV.figure(sc, (-24, -14, 0))
+        PV.frame(co, Vector((-10, 0, 2) if "nah" not in nm else (6, 0, 2)) * S, d, dist * S, 50)
+        PV.render(sc, Path(outdir) / f"{nm}.png")
+
+
 def sheet_needle(outdir):
     """The stack with the pointed top, with the kept forge crown, and the old spire; then the seat from close by."""
     import robelior_rock_preview as PV
@@ -1438,9 +1582,9 @@ def main():
     if "--previews" in argv:
         previews(mods)
     if "--sheets" in argv:
-        names = argv[argv.index("--sheet") + 1].split(",") if "--sheet" in argv else ["cliff", "small", "peaks", "needle"]
+        names = argv[argv.index("--sheet") + 1].split(",") if "--sheet" in argv else ["cliff", "small", "peaks", "needle", "rest"]
         for nm in names:
-            {"cliff": sheets, "small": sheet_small, "peaks": sheet_peaks, "needle": sheet_needle}[nm](argv[argv.index("--sheets") + 1])
+            {"cliff": sheets, "small": sheet_small, "peaks": sheet_peaks, "needle": sheet_needle, "rest": sheet_rest}[nm](argv[argv.index("--sheets") + 1])
 
 
 if __name__ == "__main__":
