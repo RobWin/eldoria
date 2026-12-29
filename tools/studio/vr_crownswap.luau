@@ -119,9 +119,11 @@ local ASSETS = {
 		},
 	},
 	["env-crownhouse-wall-window"] = {
-		id = 120449618281396,
+		id = 120449618281396, -- still the upload with the old panes, readModule refuses it: put the id of the new upload here
+		glass = 1, -- index of the panes in meshes
+		oldGlass = { 0, 7.4, 0, 4, 5.2, 0.24 }, -- the panes of the upload before 2026-12-29: opaque amber
 		meshes = {
-			{ 0, 7.4, 0, 4, 5.2, 0.24 },
+			{ 0, 7.4, 0, 4.4, 5.6, 0.24 },
 			{ 0, 7.6, 0, 8, 10.8, 0.84 },
 			{ 0, 0.85, 0, 7.94, 1.772, 1.35 },
 			{ -0.011, 7.855, 0, 8.066, 12.311, 2.066 },
@@ -133,6 +135,8 @@ local LIB = "VR_CrownLib" -- same name as in vr_villages.luau, which measures it
 local MARK = "CrownSwap" -- attribute of a new house: name of the house it replaces
 local TURN = CFrame.Angles(0, math.pi, 0) -- an imported module looks to -Z, the data to +Z
 local MESH_SLACK = 0.2 -- studs between an uploaded mesh and the table above
+local GLASS_COLOR = Color3.fromRGB(170, 205, 225) -- window panes: same look as the glass in HideoutModels.luau
+local GLASS_TRANSPARENCY = 0.6
 local PLINTH = 4 -- as in vr_woodhouses.luau: the ground under a house may fall by up to 3 studs
 local SWING = 9 -- studs in front of the house that the door leaf needs
 local IN_HOUSE = 0.5 -- a marker so close to the old footprint belongs to the house
@@ -502,8 +506,7 @@ local function readModule(asset, source)
 	end
 	-- Middle on middle and half a turn: the origin of an upload is not the origin of the module.
 	local shift = CFrame.new((from + to) / 2) * TURN * CFrame.new((low + high) / -2)
-	local out = {}
-	for index, mesh in spec.meshes do
+	local function find(mesh)
 		for _, entry in parts do
 			local offset = shift * entry.part.CFrame
 			if
@@ -511,12 +514,26 @@ local function readModule(asset, source)
 				and (offset.Position - vec(mesh)).Magnitude < MESH_SLACK
 				and (entry.size - Vector3.new(mesh[4], mesh[5], mesh[6])).Magnitude < MESH_SLACK
 			then
-				entry.used = true
-				out[index] = { part = entry.part, offset = offset }
-				break
+				return entry, offset
 			end
 		end
-		if out[index] == nil then
+		return nil
+	end
+	local out = {}
+	for index, mesh in spec.meshes do
+		local entry, offset = find(mesh)
+		if entry then
+			entry.used = true
+			out[index] = { part = entry.part, offset = offset }
+		elseif index == spec.glass and find(spec.oldGlass) then
+			error(
+				asset
+					.. " is the old upload with amber panes: set the new asset id in ASSETS of vr_crownswap.luau"
+					.. " and delete the old library ServerStorage."
+					.. LIB,
+				0
+			)
+		else
 			error(
 				string.format(
 					"%s: mesh %d is not where the kit has it (scale, turn or version?)",
@@ -596,7 +613,7 @@ local function solid(name, size, cframe, parent)
 	return part
 end
 
-local function visual(entry, frame, name)
+local function visual(entry, frame, name, glass)
 	local part = entry.part:Clone()
 	part:ClearAllChildren()
 	part.Name = name
@@ -608,6 +625,12 @@ local function visual(entry, frame, name)
 	part.Transparency = 0
 	part.Color = Color3.new(1, 1, 1) -- the colours are vertex colours
 	part.Material = Enum.Material.SmoothPlastic
+	if glass then
+		part.Color = GLASS_COLOR
+		part.Material = Enum.Material.Glass
+		part.Transparency = GLASS_TRANSPARENCY
+		part.CastShadow = false
+	end
 	return part
 end
 
@@ -642,7 +665,7 @@ local function assemble(L, modules, house)
 		local asset = L.data.modules[placement.module].asset
 		local frame = at * CFrame.new(vec(placement.position)) * CFrame.Angles(0, math.rad(placement.yaw), 0)
 		for index, entry in modules[asset] do
-			local part = visual(entry, frame, placement.module .. "_" .. index)
+			local part = visual(entry, frame, placement.module .. "_" .. index, index == ASSETS[asset].glass)
 			if index == ASSETS[asset].leaf then
 				table.insert(leaves, part)
 			else

@@ -5,6 +5,9 @@ colour = vertex attribute `Col` (COLOR_0). Fourteen modules on an 8 stud grid, w
 
 Status of the first eleven modules: uploaded 2026-12-28 (ids: assets/catalog/roblox-model-ids-crown.md) and placed as hut, smithy and barn in the Vier Reiche draft (not published). **Not walk-tested; door, collision and loot containers not checked in play.** The small barn (`barn_small`, same modules, no new upload) is **not placed anywhere and not run in Studio**. No approval of the design is recorded.
 
+**Window panes changed 2026-12-29** (clear glass instead of amber): the new `wall-window` is built but **not uploaded and not seen in Studio**; the recorded asset id is still the old amber version. `vr_crownswap.luau`
+refuses that old version until its table holds the id of the new upload. There is no migration code: the swap was never applied, and the old test hamlet (hut, smithy, barn) keeps its amber panes until it is placed again.
+
 Status of `roof-corner`, `dormer`, `podest` and the L-house (`lhouse`), built 2026-12-29: **not uploaded, no asset ids, not placed, not run in Studio.** `vr_crownswap.luau` does not know them.
 
 ```
@@ -27,14 +30,14 @@ node --test tests/crown-house.test.mjs
 | `wall-plaster` | 1 | cream plaster, one mid rail | 264 |
 | `wall-timber` | 1 | boarded lower half, studs above | 516 |
 | `wall-timber-brace` | 1 | crossed brace | 292 |
-| `wall-window` | 1 | 4 x 5.2 window, six panes, each split into light and deep amber, dark mullions and frame | 548 |
+| `wall-window` | 1 | 4 x 5.2 opening through the wall, six clear panes (two pale blue-grey tones), dark mullions and frame | 548 |
 | `wall-door` | 2 (16 wide) | clear opening 9 x 12, one leaf `Leaf1`, opens outwards by 100 degrees | 1360 |
 | `wall-open` | 1 | posts and beam, 6.4 wide and 12 high clear | 176 |
 | `corner-post` | grid corner | 1.6 square | 56 |
 | `roof-bay` | 1 x 2 (8 x 16) | both slopes, ridge along the length | 652 |
 | `gable-end` | 2 | triangle and roof overhang (1.6) | 496 |
 | `roof-corner` | 3 x 3 (L-shaped) | the 16 x 16 corner and the first bay of both wings in one mitred piece | 2898 in four meshes |
-| `dormer` | on one `roof-bay` | small gable with a four pane window, visual only | 614 |
+| `dormer` | on one `roof-bay` | small gable with a four pane window (opaque dark blue-grey, only the roof is behind it), visual only | 614 |
 | `podest` | 2, in front of `wall-door` | stone entrance step, 10.4 wide, top 0.6, 1.1 deep | 124 |
 
 - Walls stand centred ON the grid line (thickness 1), so the inner room is length - 1 by 15. Corner posts stand on the four grid corners and hide the wall ends.
@@ -44,7 +47,8 @@ node --test tests/crown-house.test.mjs
   reach past the half depth (8): plain bays next to the corner would cross. Its open ends are made of the `roof-bay` mesh itself, so `roof-bay` or `gable-end` follow directly.
 - `dormer`: same pivot and height as the `roof-bay` it sits on (yaw 180 for the back slope). No collider, and no `window` record: it is not a window of the room below.
 - `podest`: same pivot as `wall-door`. It stays under the roof overhang (1.6), and its top is below the door leaf (0.68). Its box is named `entry step`, never `floor`.
-- The panes are vertex colour in their own mesh `panes`, not Neon: one glowing face reads as a flat yellow sheet. They therefore do not glow at night.
+- The window panes are their own mesh `panes` (4.4 x 5.6; the outer 0.2 is hidden in frame and plaster), with nothing opaque behind them. The GLB is opaque: whoever places the module sets that mesh
+  to Glass, colour 170/205/225, transparency 0.6, no shadow, as `vr_crownswap.luau` does (`glass` in its table). No Neon and no light, so they do not glow at night. The glass is solid (collision box of the wall).
 - The door leaf is a mesh of the `wall-door` asset with its pivot at the hinge foot (docs/OPENABLES.md); its collider is removed while open.
 
 ## The four houses
@@ -149,7 +153,7 @@ C.restore("village_muehlfurt")   -- the old houses come back from ServerStorage.
 
 ## Checked automatically
 
-Module rules (door at least 9 x 12, walls reach 14, two pane tones, box names), every grid place filled once, no gap at six heights with the door shut (hut, both barns), chest reachable on foot
+Module rules (door at least 9 x 12, walls reach 14, two glass tones, box names), every grid place filled once, no gap at six heights with the door shut (hut, both barns), chest reachable on foot
 through the door, open bay leads inside (smithy), roof over the outer edge of the corner posts, nothing in the doorway. `--selftest` breaks each rule once.
 L-house: walls, floors, posts, roof modules and gables against the cells of the plan, no roof slab above the roof surface, no hole in the roof slabs, passage listed and free, podest at the door and inside the bounds.
 `tests/shared/CrownHouseCases.luau` runs the houses through the real `HouseLayout` (room size, containers for 12 seeds, nil for the smithy; L-house: no container in the passage for 48 seeds).
@@ -161,3 +165,5 @@ Renders reviewed by a Claude worker on 2026-12-27 (front, side, rear, three-quar
 Small barn, reviewed by Claude on 2026-12-28: front, rear and three-quarter renders show no visible fault. Its own right end wall was not rendered; it uses the same two modules (window, timber) as the right end of the barn, which the side view shows. No owner review.
 
 New modules and L-house, reviewed by a Claude worker on 2026-12-29 (front, side, rear and three-quarter of each, plus valley, hip, top and underside): no visible gap or mitre error. No owner review.
+
+Clear panes, reviewed by a Claude worker on 2026-12-29 (`wall-window` front, side, rear, three-quarter; hut; L-house front; dormer front), with the glass look imitated in Blender: a figure behind the window is visible, no gap at the pane edge. 1548 rays through the six panes hit no wall part. Not seen in Studio, no owner review.
