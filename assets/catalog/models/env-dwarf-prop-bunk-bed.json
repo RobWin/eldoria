@@ -1,0 +1,35 @@
+{
+  "id": "env-dwarf-prop-bunk-bed",
+  "summary": "Dwarf bunk bed: two stacked beds between four tall timber posts with gold caps, each with linen, a pillow and a blue blanket, a front ladder with gold rivets at the foot end, guard rails on the upper level; the open space under the lower bed is the hiding place.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "bed",
+    "blue",
+    "bunk bed",
+    "container",
+    "dwarf",
+    "furniture",
+    "gold",
+    "hiding place",
+    "interior",
+    "loot",
+    "prop",
+    "search-only",
+    "searchable",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor in a dwarf dwelling or barracks, headboards to a wall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 4,
+    "goesWith": [
+      "env-dwarf-prop-bed",
+      "env-dwarf-prop-storage-rack"
+    ]
+  },
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-dwarf-prop-bunk-bed.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Loot container, search-only (no moving part). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+}

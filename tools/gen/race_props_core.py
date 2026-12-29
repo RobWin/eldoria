@@ -69,8 +69,8 @@ class Box:
 class Item:
     name: str                      # short name: asset id = race prefix + name
     title: str
-    label: str                     # German label (ContainerLabel)
-    kind: str                      # ContainerKind: chest, barrel, shelf, rack, sacks, ...
+    label: str                     # German label (ContainerLabel; for decoration only the German name, not wired)
+    kind: str | None               # ContainerKind: chest, barrel, shelf, rack, sacks, ...; None = decoration only (no container tag, no attributes)
     size: tuple                    # target w x d x h in studs (Blender x, y, z)
     summary: str
     front: str                     # what the front shows
@@ -161,6 +161,8 @@ def check_leaves(item):
     """Rules of the wiring tool: one OpenAngle per model is taken from the first leaf, so a model never mixes modes and its turning leaves share one angle; a leaf
     name or mesh token must not contain another one (the tool finds a mesh part by substring)."""
     lv = item.leaves
+    if item.kind is None and lv:
+        raise SystemExit(f"{item.name}: a decoration (kind None) cannot have leaves (it gets stand-ins only)")
     if len({lf.mode for lf in lv}) > 1:
         raise SystemExit(f"{item.name}: leaves mix modes {sorted({lf.mode for lf in lv})}")
     if len({lf.open for lf in lv}) > 1:
@@ -188,7 +190,10 @@ def fmt(v):
 def piece_row(key, race, item, asset, bounds, leaf_rows, stands, back_swing):
     """Data text of one piece (a Lua table literal, tab indented once)."""
     o = [f"\t\t[{fmt(key)}] = {{"]
-    o.append(f"\t\t\tasset = {fmt(asset)}, race = {fmt(race)}, kind = {fmt(item.kind)}, label = {fmt(item.label)}, openable = {fmt(bool(leaf_rows))},")
+    if item.kind is None:                                                       # decoration: no kind, no label, no container wiring
+        o.append(f"\t\t\tasset = {fmt(asset)}, race = {fmt(race)}, container = false, openable = {fmt(bool(leaf_rows))},")
+    else:
+        o.append(f"\t\t\tasset = {fmt(asset)}, race = {fmt(race)}, container = true, kind = {fmt(item.kind)}, label = {fmt(item.label)}, openable = {fmt(bool(leaf_rows))},")
     o.append(f"\t\t\tbounds = {{ size = {fmt(bounds[0])}, center = {fmt(bounds[1])} }}, backSwing = {fmt(back_swing)},")
     o.append("\t\t\tleaves = {" + ("" if leaf_rows else " },"))
     for r in leaf_rows:
@@ -219,7 +224,7 @@ def data_text(rows, front=None):
         "-- Vector3.yAxis, Vector3.xAxis). sign = HingeSign, computed so a lid lifts its front edge and a door swings to the front. drawer: SlideDistance = slide",
         "-- (negative = towards a front at -Z). edge = the free edge of the leaf. mesh = the token in the node name of the leaf mesh (`Leaf Lid`).",
         "-- stand: invisible collision stand-in boxes inside the model (piece frame): size, center. backSwing: how far the open lid reaches behind the closed body.",
-        "-- A piece without leaves is search-only (no EldoriaOpenable).",
+        "-- A piece without leaves is search-only (no EldoriaOpenable). container = false: decoration only, the tool adds stand-ins and nothing else (no tag, no attribute).",
         "-- stylua: ignore",
         "return {",
         "\tversion = 1,",

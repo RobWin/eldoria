@@ -165,7 +165,7 @@ def build(mod, item, replace):
                                  "the Leaf* meshes never collide (the server forces CanCollide and CanQuery false on them); the invisible stand-ins are never named Collider")
     spec["front"] = ("-Y in Blender (+Z in glTF). Studio front after import: " + K.FRONT_STUDIO + " UNVERIFIED (recorded for the Crown props, not yet measured on a race prop). " + item.front)
     spec["colour"] = {"method": "flat palette colour per face x tint x ambient occlusion in the vertex colour attribute Col (sRGB), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
-                      "material": mod.MATERIAL_NOTE, "glowMeshes": [], "studioStatus": STATUS + "; the vertex colour imports grey in Studio, set MeshPart.Color white"}
+                      "material": mod.MATERIAL_NOTE, "glowMeshes": [q.name for q in body if q.glow], "studioStatus": STATUS + "; the vertex colour imports grey in Studio, set MeshPart.Color white"}
     spec["exportVertexColor"] = True
     spec["provenance"] = ("procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, "
                           "nothing copied, traced or embedded)")
@@ -173,7 +173,7 @@ def build(mod, item, replace):
     spec["reviewStatus"] = getattr(mod, "REVIEW", {}).get(item.name, "built; renders not reviewed yet")
     spec["wiring"] = {
         "key": key_of(mod, item), "dataFile": "tools/studio/race_props_data.luau", "frontStudio": K.FRONT_STUDIO, "frontStudioStatus": "UNVERIFIED",
-        "openable": bool(rows), "kind": item.kind, "label": item.label,
+        "openable": bool(rows), "container": item.kind is not None, "kind": item.kind, "label": item.label,
         "leaves": [{**r, "hinge": list(r["hinge"]), **({"edge": list(r["edge"])} if "edge" in r else {})} for r in rows], "backSwingStuds": swing,
         "stand": [{"name": s.name, "size": list(K.size_to_studio(s.size)), "center": list(K.to_studio(s.c))} for s in item.boxes],
         "leafMeshOrigin": "Blender origin of each Leaf mesh = its hinge (Leaf.hinge); the wiring tool recomputes the Hinge attachment from the placed part, so an importer pivot quirk does not move the hinge",
@@ -182,19 +182,29 @@ def build(mod, item, replace):
     return text, rep["dimensions_studs"], total, [(q.name, q.tris()) for q in allp]
 
 
-def sidecar(mod, item):
-    """Create the catalogue sidecar once; an existing one carries hand-written review notes and is never touched."""
+def sidecar_data(mod, item):
+    """The generated catalogue sidecar of an item (container or decoration)."""
     aid = asset_id(mod, item)
-    path = L.REPO / "assets/catalog/models" / f"{aid}.json"
-    if path.exists():
-        return
     modes = sorted({lf.mode for lf in item.leaves})
     openable = f"openable ({', '.join(modes)})" if item.leaves else "search-only (no moving part)"
-    data = {"id": aid, "summary": item.summary + ".", "category": "prop", "realms": [mod.REALM], "tags": sorted({mod.RACE, "toy", "prop", "interior", *item.tags}), "ids": [],
+    what = f"Loot container, {openable}." if item.kind is not None else "Decoration only (no container, no loot, stand-in collision only)."
+    return {"id": aid, "summary": item.summary + ".", "category": "prop", "realms": [mod.REALM], "tags": sorted({mod.RACE, "toy", "prop", "interior", *item.tags}), "ids": [],
             "placement": item.placement,
             "notes": (f"Pivot, front, collision stand-ins and Studio wiring: assets/specs/{aid}.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. "
-                      f"Notes: docs/RACE-PROPS.md. Loot container, {openable}. Built only: not uploaded, not imported into Studio, not placed, not walk-tested. "
+                      f"Notes: docs/RACE-PROPS.md. {what} Built only: not uploaded, not imported into Studio, not placed, not walk-tested. "
                       "The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced.")}
+
+
+def sidecar(mod, item):
+    """Write the catalogue sidecar. An existing one is overwritten only while it is still the generated one (ids empty, notes identical to the generated text);
+    once hand-written review notes or ids are in it, it is never touched."""
+    aid = asset_id(mod, item)
+    path = L.REPO / "assets/catalog/models" / f"{aid}.json"
+    data = sidecar_data(mod, item)
+    if path.exists():
+        old = json.loads(path.read_text(encoding="utf-8"))
+        if old.get("ids") or old.get("notes") != data["notes"]:
+            return
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

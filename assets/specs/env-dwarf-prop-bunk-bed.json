@@ -1,0 +1,116 @@
+{
+  "id": "env-dwarf-prop-bunk-bed",
+  "category": "environment",
+  "description": "Dwarf bunk bed: two stacked beds between four tall timber posts with gold caps, each with linen, a pillow and a blue blanket, a front ladder with gold rivets at the foot end, guard rails on the upper level; the open space under the lower bed is the hiding place.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (as the Crown props, docs/RACE-PROPS.md)",
+  "dimensions": [
+    6.6,
+    3.78,
+    6.22
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the footprint on the floor, x = y = 0, z = 0 is the lowest point; a Leaf* mesh has its own origin at its hinge (glTF node translation)",
+  "front": "-Y in Blender (+Z in glTF). Studio front after import: -Z UNVERIFIED (recorded for the Crown props, not yet measured on a race prop). the long side (-Y) with the ladder at the foot end (+X) and the iron band on the lower rail",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "bunk bed",
+      "role": "body",
+      "triangles": 2120,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy orc | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        6.6,
+        3.78,
+        6.22
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-dwarf-prop-bunk-bed-collision.glb",
+    "proxies": [
+      {
+        "name": "COL body",
+        "module": "bunk bed",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "Box stand-ins named in `wiring.stand` (single source tools/gen/race_props_dwarf.py, Studio data tools/studio/race_props_data.luau); the Leaf* meshes never collide (the server forces CanCollide and CanQuery false on them); the invisible stand-ins are never named Collider"
+  },
+  "materials": [
+    "Toy orc | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-dwarf-prop-bunk-bed.blend",
+  "generator": "tools/gen/race_props.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - built only: not uploaded, not imported into Studio, not placed, not walk-tested; no owner approval of the design is recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Material: material name 'Toy orc | flat colour': the shared white flat-colour toy material of the race kits (an exporter name only; no dwarf material exists, the colour is the vertex attribute Col). Notes and review record: docs/RACE-PROPS.md.",
+  "subcategory": "prop",
+  "realm": "dwarf",
+  "group": "race props",
+  "targetSizeStuds": [
+    6.6,
+    3.78,
+    6.22
+  ],
+  "colour": {
+    "method": "flat palette colour per face x tint x ambient occlusion in the vertex colour attribute Col (sRGB), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "material name 'Toy orc | flat colour': the shared white flat-colour toy material of the race kits (an exporter name only; no dwarf material exists, the colour is the vertex attribute Col)",
+    "glowMeshes": [],
+    "studioStatus": "built only: not uploaded, not imported into Studio, not placed, not walk-tested; the vertex colour imports grey in Studio, set MeshPart.Color white"
+  },
+  "exportVertexColor": true,
+  "reviewStatus": "built only; renders not reviewed by the owner: only the three-quarter views and the oven front were opened by agents 2026-12-29 and compared with the private sheet (row Wohn- & Innenraummodule); toy block shapes, cloth is blue instead of the red of the sheet",
+  "wiring": {
+    "key": "dwarf-bunk-bed",
+    "dataFile": "tools/studio/race_props_data.luau",
+    "frontStudio": "-Z",
+    "frontStudioStatus": "UNVERIFIED",
+    "openable": false,
+    "container": true,
+    "kind": "trunk",
+    "label": "Etagenbett",
+    "leaves": [],
+    "backSwingStuds": 0.0,
+    "stand": [
+      {
+        "name": "body",
+        "size": [
+          6.4,
+          6.2,
+          3.4
+        ],
+        "center": [
+          0,
+          3.1,
+          0
+        ]
+      }
+    ],
+    "leafMeshOrigin": "Blender origin of each Leaf mesh = its hinge (Leaf.hinge); the wiring tool recomputes the Hinge attachment from the placed part, so an importer pivot quirk does not move the hinge"
+  }
+}

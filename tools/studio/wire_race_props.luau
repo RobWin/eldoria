@@ -7,6 +7,7 @@
 
 	Sets: Leaf parts renamed to the row name (LeafLid, ...), anchored, an Attachment "Hinge" at the hinge point of the data, HingeSign, SlideDistance, OpenAngle on the model (taken from the first leaf: one model has one mode and one angle),
 	attributes ContainerKind, ContainerLabel (German), ContainerFront (front vector in the pivot frame), Doorway = false, tag EldoriaPlacedContainer, and only for pieces with leaves the tag EldoriaOpenable.
+A decoration piece (row.container == false) gets the stand-ins only: no attribute, no tag. Every (re-)wire first clears ContainerFront, ContainerKind, ContainerLabel, Doorway, OpenAngle and both tags.
 	Adds invisible collision stand-ins INSIDE the model (never named "Collider"). The piece frame is computed from the model's bounding box and the data bounds (so the
 	importer pivot does not matter); the model must be unrotated apart from yaw. UNVERIFIED in Studio: the front direction (data.front) and the import itself.
 ]]
@@ -18,6 +19,7 @@ local Wire = {}
 Wire.TAG_CONTAINER = "EldoriaPlacedContainer"
 Wire.TAG_OPENABLE = "EldoriaOpenable"
 Wire.STAND_PREFIX = "Stand "
+Wire.CLEARED_ATTRIBUTES = { "ContainerFront", "ContainerKind", "ContainerLabel", "Doorway", "OpenAngle" }
 Wire.SIZE_TOLERANCE = 0.03
 
 -- Attachment orientation of a leaf in the piece frame (see race_props_data.luau).
@@ -64,15 +66,18 @@ function Wire.plan(row: any, frame: CFrame, leafCFrames: { [string]: CFrame })
 		end
 		table.insert(plan.leaves, entry)
 	end
-	plan.attributes = {
-		ContainerKind = row.kind,
-		ContainerLabel = row.label,
-		Doorway = false,
-	}
-	table.insert(plan.tags, Wire.TAG_CONTAINER)
-	if #row.leaves > 0 then
-		table.insert(plan.tags, Wire.TAG_OPENABLE)
-		plan.attributes.OpenAngle = row.leaves[1].openAngle
+	-- decoration (container = false): stand-ins only, no attribute and no tag
+	if row.container ~= false then
+		plan.attributes = {
+			ContainerKind = row.kind,
+			ContainerLabel = row.label,
+			Doorway = false,
+		}
+		table.insert(plan.tags, Wire.TAG_CONTAINER)
+		if #row.leaves > 0 then
+			table.insert(plan.tags, Wire.TAG_OPENABLE)
+			plan.attributes.OpenAngle = row.leaves[1].openAngle
+		end
 	end
 	for _, stand in ipairs(row.stand) do
 		table.insert(plan.stands, {
@@ -129,9 +134,20 @@ function Wire.apply(model: Model, key: string, services: any?): (boolean, string
 		parts[leaf.name], cframes[leaf.name] = part, part.CFrame
 	end
 	local plan = Wire.plan(row, frame, cframes)
-	-- ContainerFront is read by src/server/PlacedContainers.luau in the frame of the model pivot
-	local fvec = v3(Data.frontVector)
-	model:SetAttribute("ContainerFront", model:GetPivot():VectorToObjectSpace(frame:VectorToWorldSpace(fvec)))
+	-- (re-)wire: clear what an earlier wiring of the same model may have left (a piece that was a container before and is decoration now)
+	for _, name in ipairs(Wire.CLEARED_ATTRIBUTES) do
+		model:SetAttribute(name, nil)
+	end
+	collection:RemoveTag(model, Wire.TAG_CONTAINER)
+	collection:RemoveTag(model, Wire.TAG_OPENABLE)
+	if row.container ~= false then
+		-- ContainerFront is read by src/server/PlacedContainers.luau in the frame of the model pivot
+		local fvec = v3(Data.frontVector)
+		model:SetAttribute(
+			"ContainerFront",
+			model:GetPivot():VectorToObjectSpace(frame:VectorToWorldSpace(fvec))
+		)
+	end
 	for _, entry in ipairs(plan.leaves) do
 		local part = parts[entry.name]
 		part.Name = entry.name
@@ -152,9 +168,6 @@ function Wire.apply(model: Model, key: string, services: any?): (boolean, string
 	end
 	for _, tag in ipairs(plan.tags) do
 		collection:AddTag(model, tag)
-	end
-	if #row.leaves == 0 then
-		collection:RemoveTag(model, Wire.TAG_OPENABLE)
 	end
 	for _, stand in ipairs(plan.stands) do
 		local p = Instance.new("Part")
