@@ -444,3 +444,22 @@ test('tree cities: the generator reproduces the committed files byte for byte', 
     }
   } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 });
+
+test('path-curve-90: the collision boxes cover every point of the slab ring, without wedge gaps', () => {
+  const boxes = specs['env-elfland-path-curve-90'].collision.proxies;
+  const covered = (x, y) => boxes.some(p => {
+    const a = p.yawDeg * Math.PI / 180, dx = x - p.centerStuds[0], dy = y - p.centerStuds[1];
+    return Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) <= p.sizeStuds[0] / 2 + 1e-3 && Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) <= p.sizeStuds[1] / 2 + 1e-3;
+  });
+  let missed = 0;
+  for (let r = 10; r <= 22.0001; r += 0.05) for (let deg = 0; deg <= 90.0001; deg += 0.25) {
+    const t = deg * Math.PI / 180;
+    if (!covered(16 - r * Math.cos(t), -8 + r * Math.sin(t))) missed++;
+  }
+  assert.equal(missed, 0);
+});
+
+test('fence-rail-8: the snap rules name its own socket type', () => {
+  const s = specs['env-elfland-fence-rail-8'];
+  for (const k of s.sockets) assert.ok(s.snapRules.includes(`${k.type}/${k.type}`), k.type);
+});

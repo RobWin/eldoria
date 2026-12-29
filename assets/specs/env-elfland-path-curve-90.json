@@ -213,16 +213,16 @@
         "module": "proxy",
         "fidelity": "Box",
         "sizeStuds": [
-          12.0,
-          9.835,
+          12.038,
+          3.835,
           0.6
         ],
         "centerStuds": [
-          0.879,
-          -3.948,
+          0.08,
+          -6.607,
           -0.3
         ],
-        "yawDeg": -15.0,
+        "yawDeg": -5.0,
         "rotXDeg": 0.0,
         "walkable": true
       },
@@ -231,16 +231,16 @@
         "module": "proxy",
         "fidelity": "Box",
         "sizeStuds": [
-          12.0,
-          9.835,
+          12.038,
+          3.835,
           0.6
         ],
         "centerStuds": [
-          4.93,
-          3.07,
+          0.564,
+          -3.864,
           -0.3
         ],
-        "yawDeg": -45.0,
+        "yawDeg": -15.0,
         "rotXDeg": 0.0,
         "walkable": true
       },
@@ -249,16 +249,124 @@
         "module": "proxy",
         "fidelity": "Box",
         "sizeStuds": [
-          12.0,
-          9.835,
+          12.038,
+          3.835,
           0.6
         ],
         "centerStuds": [
-          11.948,
-          7.121,
+          1.516,
+          -1.246,
+          -0.3
+        ],
+        "yawDeg": -25.0,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL path-3",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          12.038,
+          3.835,
+          0.6
+        ],
+        "centerStuds": [
+          2.909,
+          1.166,
+          -0.3
+        ],
+        "yawDeg": -35.0,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL path-4",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          12.038,
+          3.835,
+          0.6
+        ],
+        "centerStuds": [
+          4.7,
+          3.3,
+          -0.3
+        ],
+        "yawDeg": -45.0,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL path-5",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          12.038,
+          3.835,
+          0.6
+        ],
+        "centerStuds": [
+          6.834,
+          5.091,
+          -0.3
+        ],
+        "yawDeg": -55.0,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL path-6",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          12.038,
+          3.835,
+          0.6
+        ],
+        "centerStuds": [
+          9.246,
+          6.484,
+          -0.3
+        ],
+        "yawDeg": -65.0,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL path-7",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          12.038,
+          3.835,
+          0.6
+        ],
+        "centerStuds": [
+          11.864,
+          7.436,
           -0.3
         ],
         "yawDeg": -75.0,
+        "rotXDeg": 0.0,
+        "walkable": true
+      },
+      {
+        "name": "COL path-8",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          12.038,
+          3.835,
+          0.6
+        ],
+        "centerStuds": [
+          14.607,
+          7.92,
+          -0.3
+        ],
+        "yawDeg": -85.0,
         "rotXDeg": 0.0,
         "walkable": true
       }

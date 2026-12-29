@@ -31,6 +31,12 @@ let shared;
 const data = () => shared ??= build('--data-only');
 const files = dir => fs.readdirSync(dir, {recursive: true, withFileTypes: true}).filter(e => e.isFile()).map(e => path.join(e.parentPath, e.name)).sort();
 
+const scene = [...NOT_UPLOADED].sort();
+const sceneSpecs = Object.fromEntries(scene.map(id => [id, read(`assets/specs/${id}.json`)]));
+const noSceneGlb = noPy || (scene.every(id => fs.existsSync(path.join(root, `assets/export/${id}.glb`))) ? false : 'assets/export is not tracked: GLBs are missing');
+let sceneShared;
+const sceneData = () => sceneShared ??= build('--pack', 'scene', '--data-only');
+
 // Second decoder, written from the format description in elfland_pack.py encode().
 function decode(text) {
   const [magic, names, stream] = text.split('|').length === 3 ? text.split('|') : [text.split('|')[0], text.split('|')[1], text.split('|').slice(2).join('|')];
@@ -183,4 +189,40 @@ test('elfland place tool: prepare, test, place and remove against fake Studio se
 
   assert.match(out.remove, /ElflandPack_City, ElflandPack_Test, ElflandPack_Templates/);
   assert.equal(out.left, 2, 'terrain and the foreign folder with the same name stay');
+});
+
+test('elfland scene pack: exactly the ten scene modules in one row, no city, no pads', {skip: noPy}, () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(sceneData(), 'manifest.json'), 'utf8'));
+  const d = decode(fs.readFileSync(path.join(sceneData(), 'data.txt'), 'utf8'));
+  assert.equal(scene.length, 10);
+  assert.equal(manifest.pack, 'env-elfland-scene-pack.glb');
+  assert.deepEqual(manifest.modules.map(m => m.id), scene);
+  assert.deepEqual(d.modules, scene);
+  assert.equal(d.meshes.length, scene.reduce((n, id) => n + sceneSpecs[id].modules.length, 0));
+  assert.equal(d.shapes.length, scene.reduce((n, id) => n + sceneSpecs[id].collision.proxies.length, 0));
+  assert.deepEqual(d.pads, []);
+  assert.deepEqual(d.items.map(i => [i.id, i.flag, i.yaw]).sort(), scene.map(id => [id, 2, 0]));
+  assert.ok(d.rect.every(v => Math.abs(v) <= 300) && d.rect[2] < -201, `${d.rect}: inside the area, west of the kit row`);
+});
+
+test('elfland scene pack GLB: one node per mesh, the same bytes twice', {skip: noSceneGlb}, () => {
+  const [a, b] = [build('--pack', 'scene'), build('--pack', 'scene')];
+  const glb = fs.readFileSync(path.join(a, 'env-elfland-scene-pack.glb'));
+  assert.ok(glb.equals(fs.readFileSync(path.join(b, 'env-elfland-scene-pack.glb'))));
+  const doc = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8'));
+  const manifest = JSON.parse(fs.readFileSync(path.join(a, 'manifest.json'), 'utf8'));
+  assert.equal(glb.readUInt32LE(8), glb.length);
+  assert.deepEqual(doc.nodes.map(n => n.name), manifest.meshes.map(m => m.name));
+});
+
+test('elfland place tool with the scene pack: prepare, test, place and remove', {skip: noLune}, () => {
+  const r = spawnSync('lune', ['run', path.join(root, 'tests/elfland-place.luau'), sceneData()], {encoding: 'utf8', maxBuffer: 1 << 26});
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.match(out.prepare, /OK: templates ready/);
+  assert.match(out.test, /OK: the waterfall rim rises the right way/);
+  const colliders = scene.reduce((n, id) => n + sceneSpecs[id].collision.proxies.length, 0);
+  assert.equal(out.parts.filter(p => p.group === 'Colliders' || p.group === 'Plinths' || p.group === 'Visuals').length, 0);
+  assert.ok(out.parts.filter(p => p.group === 'UnusedModules' && p.hidden).length >= colliders);
+  assert.equal(out.left, 2);
 });

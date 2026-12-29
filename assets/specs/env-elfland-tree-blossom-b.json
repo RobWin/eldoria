@@ -8,9 +8,9 @@
   "maxTrianglesPerMesh": 3200,
   "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
   "dimensions": [
-    15.709,
-    10.777,
-    18.895
+    14.739,
+    10.111,
+    18.202
   ],
   "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
   "scale": {
@@ -29,20 +29,20 @@
         "Elf | flat colour"
       ],
       "extentStuds": [
-        15.709,
-        10.777,
-        18.895
+        14.739,
+        10.111,
+        18.202
       ],
       "boundsStuds": {
         "min": [
-          -7.772,
-          -5.46,
+          -6.991,
+          -5.187,
           -0.395
         ],
         "max": [
-          7.937,
-          5.317,
-          18.5
+          7.748,
+          4.924,
+          17.808
         ]
       }
     }
