@@ -1,0 +1,162 @@
+{
+  "world_json": "docs/maps/layout2x2/world.json",
+  "world_sha256": "9393cffe03804be4abad8f49a3a34fb0efdb64d40e0377fb6f503f04d16e5aa4",
+  "image": {
+    "width": 2048,
+    "height": 2048,
+    "file": "world_map.png"
+  },
+  "transform": {
+    "kind": "world (x east, z south, studs) to pixel (north up)",
+    "pad_px": 36,
+    "extent_studs": 6656.0,
+    "px_per_stud": 0.1484375,
+    "formula": "px = pad_px + (x + extent_studs) * px_per_stud ; py = pad_px + (z + extent_studs) * px_per_stud"
+  },
+  "starts": [
+    {
+      "id": "start_01",
+      "realm": "dwarf",
+      "name": "Start 1",
+      "x": -4474.5,
+      "z": -3005.1,
+      "px": 359.8,
+      "py": 577.9
+    },
+    {
+      "id": "start_02",
+      "realm": "dwarf",
+      "name": "Start 2",
+      "x": -3499.4,
+      "z": -3768.3,
+      "px": 504.6,
+      "py": 464.6
+    },
+    {
+      "id": "start_03",
+      "realm": "dwarf",
+      "name": "Start 3",
+      "x": -2215.8,
+      "z": -588.3,
+      "px": 695.1,
+      "py": 936.7
+    },
+    {
+      "id": "start_04",
+      "realm": "dwarf",
+      "name": "Start 4",
+      "x": -2240.8,
+      "z": -2196.5,
+      "px": 691.4,
+      "py": 698.0
+    },
+    {
+      "id": "start_05",
+      "realm": "orc",
+      "name": "Start 5",
+      "x": 3978.4,
+      "z": -4333.2,
+      "px": 1614.5,
+      "py": 380.8
+    },
+    {
+      "id": "start_06",
+      "realm": "orc",
+      "name": "Start 6",
+      "x": 1392.1,
+      "z": -1507.8,
+      "px": 1230.6,
+      "py": 800.2
+    },
+    {
+      "id": "start_07",
+      "realm": "human",
+      "name": "Start 7",
+      "x": -160.3,
+      "z": 4786.9,
+      "px": 1000.2,
+      "py": 1734.6
+    },
+    {
+      "id": "start_08",
+      "realm": "human",
+      "name": "Start 8",
+      "x": -1917.4,
+      "z": 3589.6,
+      "px": 739.4,
+      "py": 1556.8
+    },
+    {
+      "id": "start_09",
+      "realm": "elf",
+      "name": "Start 9",
+      "x": 2359.0,
+      "z": 3971.0,
+      "px": 1374.2,
+      "py": 1613.4
+    },
+    {
+      "id": "start_10",
+      "realm": "elf",
+      "name": "Start 10",
+      "x": 3040.3,
+      "z": 4946.4,
+      "px": 1475.3,
+      "py": 1758.2
+    },
+    {
+      "id": "start_11",
+      "realm": "elf",
+      "name": "Start 11",
+      "x": 4345.0,
+      "z": 2126.3,
+      "px": 1669.0,
+      "py": 1339.6
+    },
+    {
+      "id": "start_12",
+      "realm": "orc",
+      "name": "Start 12",
+      "x": 2072.7,
+      "z": -2440.8,
+      "px": 1331.7,
+      "py": 661.7
+    },
+    {
+      "id": "start_13",
+      "realm": "human",
+      "name": "Start 13",
+      "x": -3138.4,
+      "z": 3157.4,
+      "px": 558.1,
+      "py": 1492.7
+    },
+    {
+      "id": "start_14",
+      "realm": "human",
+      "name": "Start 14",
+      "x": -1412.4,
+      "z": 4657.0,
+      "px": 814.3,
+      "py": 1715.3
+    },
+    {
+      "id": "start_15",
+      "realm": "elf",
+      "name": "Start 15",
+      "x": 1855.4,
+      "z": 727.8,
+      "px": 1299.4,
+      "py": 1132.0
+    },
+    {
+      "id": "start_16",
+      "realm": "orc",
+      "name": "Start 16",
+      "x": 4187.9,
+      "z": -3131.7,
+      "px": 1645.6,
+      "py": 559.1
+    }
+  ]
+}
