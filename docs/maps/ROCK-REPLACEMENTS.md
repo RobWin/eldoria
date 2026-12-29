@@ -189,8 +189,7 @@ Die Saeulen des Schafts laufen ueber die Fuge auf 80 in die Spitze weiter: ENV-8
 Bekannte Schwaechen (Stand 2026-12-29, nur an Blender-Bildern beurteilt):
 
 - Die alte Schmiedekrone `env-toyorc-spire-crown` ist lila, mit hellem Holz; das beisst sich mit dem neuen dunklen Basalt. Unter ihr bleibt ausserdem der ebene Sitz von ENV-802 als Kante sichtbar (Sitz 10,4 breit, Hals 7,2). Sie braucht eine Umfaerbung oder einen Nachfolger im neuen Stil; bis dahin passt nur die Spitze ENV-803 sauber.
-- Der Sockel ENV-801 hat in der Mitte noch einen glatten achteckigen Kern mit ebenem Sitz auf 32; der Absatz unter dem Schaft ist zu sehen. Er ist nicht wie der Schaft in Saeulen aufgeloest.
-- An der Fuge auf 80 ist aus der Naehe eine feine Linie zu sehen, weil der Fuss der Spitze knapp 1 Prozent schmaler ist als der Sitz.
+- Der Sitz von ENV-801 besteht jetzt aus sieben Saeulen genau unter dem Fuss des Schafts (0,12 Studs Rand statt eines achteckigen Absatzes); an der Fuge auf 32 bleibt aus der Naehe eine feine waagrechte Linie. Aendert sich ENV-802, muss ENV-801 mit gebaut werden, sein Umriss kommt von dort.
 - Die Schwefelkruste von ENV-788 hat keine eigene Kollision; die Huelle umfasst nur den Felsring. Sie ist geschlossen, das Loch ist also optisch offen, aber nicht betretbar.
 
 Die Schneefassungen haben dasselbe Netz und dieselbe Kollision wie ihr Grasteil (ID + 7), nur die Kappenfarbe ist anders.

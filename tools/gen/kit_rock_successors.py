@@ -813,7 +813,6 @@ def cracked(p, pts, cuts, gap, name, bevel=0.4):
 
 def m_needle_base(m):
     p, g = Prop(m, "basalt", 1.0), m.rng
-    cracked(p, upright(g, 0, 0, 10.6, 10.6, SEAT_BASE - 8, 8.0, top=0.88, tilt=0.0, n=8), ((62, 0.6), (-28, 1.0)), 0.9, "seat")
     for i, (x, y, rx, ry, h, cut) in enumerate((                      # columns around it, high behind, stepping down to the front
             (-9.6, 5.2, 5.0, 5.2, 27.0, None), (0.6, 11.0, 5.6, 5.0, 24.5, 80), (10.2, 5.4, 4.8, 5.4, 28.5, None), (-10.6, -4.8, 4.8, 5.0, 23.5, 12), (10.8, -4.8, 4.9, 4.8, 21.0, -20),
             (-4.8, -10.2, 4.9, 4.6, 18.0, -70), (4.6, -9.6, 4.8, 4.6, 26.0, 100), (-7.6, 14.0, 4.4, 4.2, 14.0, None), (9.0, 14.0, 4.2, 4.2, 11.5, 40))):
@@ -825,8 +824,14 @@ def m_needle_base(m):
         p.rock(x, y, rx, ry, h, f"foot-{i + 1}", top=0.7, tilt=0.2, bevel=0.35)
     for i, (x, y, r, h) in enumerate(((-12.3, 1.2, 2.9, 35.6), (-6.4, 11.6, 3.0, 36.0), (12.2, 1.8, 2.8, 34.0))):       # shoulders that rise past the seat, behind and beside the shaft
         p.rock(x, y, r, r, h, f"shoulder-{i + 1}", top=0.6, tilt=0.14, bevel=0.35)
-    for x, y, r, h in ((-6.6, -17.2, 2.0, 2.8), (8.0, -17.0, 2.2, 3.4), (-17.6, -5.4, 2.0, 2.6), (17.4, -5.0, 1.9, 2.4), (-13.0, 12.6, 2.2, 3.6)):
+    for i, (x, y, rx, ry, h) in enumerate(((-6.2, -11.6, 3.0, 2.7, 31.0), (0.6, -11.2, 2.7, 2.4, 34.4), (11.4, -3.4, 2.7, 3.2, 31.5))):       # more of them in front, so the seat has no open edge all around
+        p.rock(x, y, rx, ry, h, f"collar-{i + 1}", top=0.62, tilt=0.2, bevel=0.3)
+    for x, y, r, h in ((-6.6, -17.2, 2.0, 2.8), (8.0, -17.0, 2.2, 3.4), (-13.0, 12.6, 2.2, 3.6)):
         p.rock(x, y, r, r * 0.9, h, top=0.64, tilt=0.3, bevel=0.0)
+    f = p.factors()                                                         # as in the shaft: the seat keeps its exact outline
+    for i, (mid, poly) in enumerate(base_columns()):
+        pts = seat_column(g, mid, poly, ((0.0, 1.16, 0.0, 0), (g.uniform(9, 17), 1.17, 0.05, 0), (g.uniform(21, 26), 1.08, 0.05, 0), (SEAT_BASE, 1.0, 0.0, 0)))
+        p.solid([(v.x / f[0, 1 if v.x > 0 else -1], v.y / f[1, 1 if v.y > 0 else -1], v.z) for v in pts], name=f"seat-{i + 1}")
     p.done(height=False)
     m.proxies = [(n, [Vector((v.x, v.y, min(v.z, SEAT_BASE))) for v in pts], k) for n, pts, k in m.proxies]             # no collider above the seat, as before
     m.stack = {"seatStuds": SEAT_BASE, "standsOn": None, "carries": ["ENV-802"]}
@@ -835,6 +840,7 @@ def m_needle_base(m):
 SEAT_SITES = ((0.3, 0.8), (-3.4, 2.9), (2.6, 4.0), (4.3, -0.9), (0.9, -4.0), (-3.3, -2.3))           # middle, then around it
 SEAT_EDGE = (9.0, 5.7, 5.8, 5.2, 5.05, 5.75)                             # own front face of each column, distance from the axis
 SEAT_HALF = 5.2
+BASE_SITES = ((0.4, 0.6), (-5.4, 2.6), (-1.6, 6.2), (4.6, 5.2), (6.0, -1.4), (1.8, -5.8), (-4.2, -4.2))       # columns under the shaft
 
 
 def seat_columns():
@@ -851,6 +857,24 @@ def seat_columns():
         poly = [a for a, c in zip(poly, poly[1:] + poly[:1]) if (a - c).length > 0.3]
         cut = [a + (c - a) * min(0.3, 0.42 / (c - a).length) for a0, a, c0 in zip(poly[-1:] + poly[:-1], poly, poly[1:] + poly[:1]) for c in (a0, c0)]
         out.append((sum(cut, Vector((0, 0))) / len(cut), cut))
+    return out
+
+
+def base_columns():
+    """Outlines of the columns that carry the shaft: its own foot, 0.12 studs wider, parted into seven columns. So the shaft grows out of the base without a ledge."""
+    foot = _flat(build(next(t for t in MODULES if t[1] == "successor_needle_shaft")), 0.0)
+    poly = [Vector(q) * 9 for q in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    for k in range(12):                                                     # twelve directions are enough for a faceted outline
+        n = Vector((math.cos(k * math.tau / 12), math.sin(k * math.tau / 12)))
+        poly = clip(poly, n, max(n.x * x + n.y * y for x, y in foot) + 0.12)
+    sites, out = [Vector(q) for q in BASE_SITES], []
+    for i, p in enumerate(sites):
+        cell = poly
+        for q in sites[:i] + sites[i + 1:]:
+            no = (q - p).normalized()
+            cell = clip(cell, no, no.dot((p + q) / 2) - 0.05)
+        cell = [a for a, c in zip(cell, cell[1:] + cell[:1]) if (a - c).length > 0.3]
+        out.append((sum(cell, Vector((0, 0))) / len(cell), [v for v in cell for _ in (0, 1)]))       # double corners: seat_column() moves them in pairs
     return out
 
 
@@ -889,8 +913,8 @@ def m_needle_top(m):
     p, g = Prop(m, "basalt", 1.0), m.rng
     half = SEAT_HALF
     for i, ((mid, poly), (h, top, glass)) in enumerate(zip(seat_columns(), ((36.0, 0.62, 1), (24.0, 0.62, 0), (29.0, 0.55, 1), (16.0, 0.7, 0), (11.0, 0.72, 0), (20.0, 0.66, 0)))):
-        pts = seat_column(g, mid, poly, ((0.0, 0.995, 0.0, 0), (h * g.uniform(0.3, 0.42), 1.1 if i else 1.3, 0.03, 0), (h * g.uniform(0.7, 0.8), 0.9 if i else 1.12, 0.05, 0), (h, top, 0.05, 0.12)), -0.3 * mid)
-        pts = [Vector((max(-half, min(half, v.x)), max(-half, min(half, v.y)), v.z)) if v.z > 0.01 else Vector((v.x * 0.998, v.y * 0.998, 0.0)) for v in pts]
+        pts = seat_column(g, mid, poly, ((0.0, 1.0, 0.0, 0), (h * g.uniform(0.3, 0.42), 1.1 if i else 1.3, 0.03, 0), (h * g.uniform(0.7, 0.8), 0.9 if i else 1.12, 0.05, 0), (h, top, 0.05, 0.12)), -0.3 * mid)
+        pts = [Vector((max(-half, min(half, v.x)), max(-half, min(half, v.y)), v.z)) if v.z > 0.01 else Vector((v.x * 0.9995, v.y * 0.9995, 0.0)) for v in pts]
 
         def fn(n, c, glass=glass):                                          # no darker foot: the colour runs on from the shaft, the glass begins gradually
             k, lum = glass * max(0.0, min(1.0, (c.z - 9.0) / 12.0)), RK._lum(n, g, 0.15)

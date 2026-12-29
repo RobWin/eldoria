@@ -90,6 +90,9 @@ test('the needle stacks on the seats of the old spire and still carries the forg
   assert.equal(columns(shaft, 'seat-').length, 6);
   assert.equal(columns(top, 'column-').length, 6);
   columns(shaft, 'seat-').forEach(p => assert.ok(Math.abs(p.maxStuds[2] - 48) <= 0.01, `${p.name}: ${p.maxStuds[2]}`));
+  // the base carries the shaft on seven columns under its own foot, not on one plain core
+  assert.equal(columns(base, 'seat-').length, 7);
+  columns(base, 'seat-').forEach(p => assert.ok(Math.abs(p.maxStuds[2] - 32) <= 0.01, `${p.name}: ${p.maxStuds[2]}`));
   const height = 32 + 48 + top.dimensionsStuds[2];
   assert.ok(Math.abs(height - 117.5) / 117.5 < 0.05, `stack ${height}`);
   for (const a of [base, shaft]) for (const p of a.collision.proxies) assert.ok(p.maxStuds[2] <= a.stack.seatStuds + 0.01, `${a.id}: ${p.name} above the seat`);
