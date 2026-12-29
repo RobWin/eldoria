@@ -1318,7 +1318,7 @@ end
 for _, case in ipairs(require("./shared/EnemyPlacementCases")) do
 	table.insert(suites, { case = case, subject = guardIo })
 end
-local arenaRules = luau.load(fs.readFile("src/arena/shared/ArenaRules.luau"), {
+local arenaRules = luau.load(fs.readFile("src/shared/Eldoria/ArenaRules.luau"), {
 	debugName = "ArenaRules",
 	injectGlobals = true,
 })()

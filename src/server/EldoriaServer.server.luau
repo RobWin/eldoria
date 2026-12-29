@@ -2245,7 +2245,7 @@ if game:GetService("RunService"):IsStudio() then
 				table.remove(testEnemies, i)
 			end
 		end
-		-- An archetype named by the combat arena (src/arena); the allowlist is this table, nothing else is spawned.
+		-- An archetype named by the combat test corner (EldoriaArenaServer); the allowlist is this table, nothing else is spawned.
 		local archetype = if type(action) == "string" then testArchetypes[action] else nil
 		if action ~= "dummy" and action ~= "attacker" and not archetype then
 			return "requested"
