@@ -1,0 +1,28 @@
+{
+  "id": "env-toyorc-hall-steps",
+  "summary": "Four broad steps of block stone with stone cheeks, rises 0.9 per step to the hall plinth at 3.6.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "hall",
+    "market",
+    "orc",
+    "outer-zone",
+    "stairs",
+    "steps",
+    "stone",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground in front of the hall door, back edge (+Y) against the plinth",
+    "maxSlopeDeg": 2,
+    "goesWith": [
+      "env-toyorc-hall-front-door",
+      "env-toyorc-fire-plinth-tall"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-hall-steps.json. Kit rules, composition and review record: docs/TOY-ORC-MARKET.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone market square; replaces no old model."
+}
