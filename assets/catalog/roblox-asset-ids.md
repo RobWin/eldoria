@@ -562,7 +562,6 @@ and triangle counts matched the files. Seen on a figure there: only the dwarf, a
 Own work (`tools/gen/characters/export_robelior_race_kit.py --race orc`, `export_robelior_mouths.py --race orc --tag v1-20261229`). Uploaded 2026-12-29, creator 12232298137.
 The ids are in `assets/characters/race-figures/kit-releases.json` (written by `export_race_kit_manifest.py`).
 Runtime test 2026-12-29 (Play session of Vier Reiche, one client, code loaded at runtime, nothing saved): default look worn and equal by eye to the figure, mouth meshes exchanged, a second face/hair/beard without shoulders worn (the fur cuffs then float). Walking, attacks, a synced boot and race selection not tested; owner acceptance pending.
-Never seen in Studio.
 
 | File | Content | Type | Asset id | Moderation | SHA-256 |
 |---|---|---|---|---|---|
