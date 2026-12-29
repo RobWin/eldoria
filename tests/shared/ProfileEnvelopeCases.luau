@@ -1,6 +1,6 @@
 --!strict
 -- Tests for src/server/ProfileEnvelope.luau (issue #12; pure, UNWIRED, nothing is saved). Subject:
--- { PE, CR, Settlement, Hideout, IL, items, core, journal, validateLegacy, encode, decode, read, listAll }.
+-- { PE, CR, Settlement, Hideout, IL, items, core, journal, LS, validateLegacy, encode, decode, read, listAll }.
 type Case = { name: string, run: (any) -> () }
 
 local cases: { Case } = {}
@@ -544,6 +544,37 @@ add("the journal uses the same keys and binds on a profile; item operations stay
 	local result = journal.applyReceipt({ purchaseKey = "p1", grant = { Gold = 1 } })
 	expect(result == "rejected" and saves == 0, "no item operation yet")
 	expect(deepEqual(profile, before), "profile unchanged")
+end)
+
+add("a worn item keeps slot, id and attributes through save, load and restore, counted once", function(s)
+	local envelope = envelopeOf(s)
+	local profile = imported(s)
+	local worn = {
+		instanceId = "worn-1",
+		itemId = "IronSword",
+		quantity = 1,
+		secured = true,
+		location = "equipped",
+		slot = "weapon",
+		attributes = { durability = 7, maxDurability = 10, enchant = { id = "keen", level = 2 } },
+	}
+	profile.Items.entries = { deepCopy(worn) }
+	expect(envelope.checkSave(profile).ok, "save check")
+	local loaded = s.decode(s.encode(profile))
+	expect(envelope.check(loaded).ok, "valid after the load")
+	local store = s.LS.new({
+		ledger = s.IL,
+		rules = {},
+		newId = function()
+			return "unused"
+		end,
+	})
+	local restored, code = store.restore("p", loaded.Items)
+	expect(restored, "restore: " .. tostring(code))
+	local record = store.record("p")
+	expect(#record.entries == 1 and deepEqual(record.entries[1], worn), "the same entry")
+	local counts = s.IL.counts(record)
+	expect(deepEqual(counts, { IronSword = 1 }), "counted once")
 end)
 
 -- Items (ADR 0027 slice 2) -----------------------------------------------------------------------

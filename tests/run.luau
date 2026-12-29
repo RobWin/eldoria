@@ -3214,6 +3214,7 @@ local profileEnvelopeSubject = {
 	items = catalog.Items,
 	core = transactionCore,
 	journal = transactionJournal,
+	LS = loadPure("src/server/LedgerStore.luau", "LedgerStore"),
 	validateLegacy = playerLoadGate.validateProfileShape,
 	encode = function(value: any): string
 		return serde.encode("json", value)
@@ -3287,6 +3288,20 @@ for _, case in ipairs(require("./shared/LedgerStoreCases")) do
 end
 for _, case in ipairs(require("./shared/LedgerGridOpsCases")) do
 	table.insert(suites, { case = case, subject = ledgerStoreSubject })
+end
+
+-- #12: optional items mode of the unwired journal on the real ledger and its real rules.
+local transactionJournalItemsSubject = {
+	journal = transactionJournal,
+	core = transactionCore,
+	IL = ledgerStoreSubject.IL,
+	GridInventory = ledgerStoreSubject.GridInventory,
+	EquipmentCore = ledgerStoreSubject.EquipmentCore,
+	ItemRules = itemRules,
+	getItem = catalog.Get,
+}
+for _, case in ipairs(require("./shared/TransactionJournalItemsCases")) do
+	table.insert(suites, { case = case, subject = transactionJournalItemsSubject })
 end
 
 -- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
