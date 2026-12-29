@@ -14,5 +14,5 @@
       "state": "current"
     }
   ],
-  "notes": "Own work (procedural, tools/gen/creatures/rooster.py). Farm rooster, 10-part bird rig (game clips idle, walk, peck, flap in WildlifeClips.luau). Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
+  "notes": "Current export source: the toy mesh assets/source/eldoria-creatures-rooster-toy-v1.blend (tools/gen/creatures/toy/rooster.py, own work), not yet uploaded. The listed asset id 71255485119926 still holds the earlier fur mesh. About that fur mesh: Own work (procedural, tools/gen/creatures/rooster.py). Farm rooster, 10-part bird rig (game clips idle, walk, peck, flap in WildlifeClips.luau). Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
 }
