@@ -51,16 +51,31 @@ The sidecars of ENV-706..709 and the sources of the c2 modules are on the branch
 
 ## Gate cliffs ENV-710..715
 
-Uploaded 2026-12-29, moderation Approved (creator 12232298137); ids and sizes from commit 659735a7 on the branch `feat/gate-cliffs`, which also holds the sidecars and sources (none on this branch). Pivot = middle of the footprint on the underside. Not placed in any live place, not walk-tested; the collision ids are not wired into `tools/studio/vr_dwarf_gate_scene.luau`. Size is width x depth x height in studs.
+Uploaded 2026-12-29, moderation Approved (creator 12232298137). The asset IDs come from the upload record `robelior-gate-cliffs-asset-ids.md` (section "Current: v3"), not from a commit: the commit f2b6036f (geometry, rock colour matched to ENV-706..709) is on the local, unpushed branch `feat/gate-cliffs-match` and holds geometry only, no IDs. Sidecars and sources are on that branch (none here). Pivot = middle of the footprint on the underside. Set MeshPart.Color to white. Not checked in Roblox, not placed in any live place, not walk-tested; the collision ids are not wired into `tools/studio/vr_dwarf_gate_scene.luau`. Size is width x depth x height in studs (712, 713, 715 measured from v3).
 
-| Model | Visual asset ID | Collision asset ID | Size |
+### Current: v3
+
+| Model | Visual asset ID (v3, current) | Collision asset ID (v3, current) | Size |
 |---|---|---|---|
-| ENV-710 left cliff | 108564073568343 | 107673974782580 | 20x28x60 |
-| ENV-711 right cliff | 119113314385764 | 93961745822622 | 40x26x60 |
-| ENV-712 crown | 95912898370090 | 83485818515862 | 60x28x40 |
-| ENV-713 summit | 88499950644487 | 89386943730600 | 28x18x36 |
-| ENV-714 backfill | 114362264943627 | 83514841002173 | 40x32x51 |
-| ENV-715 lintel | 80552546115796 | 110058920415509 | 24x32x35 |
+| ENV-710 left cliff | 101208276334443 | 94337464046665 | 20x28x60 |
+| ENV-711 right cliff | 93737300522578 | 139715761856790 | 40x26x60 |
+| ENV-712 crown | 82937033451029 | 108667552959176 | 63x28x30 |
+| ENV-713 summit | 133986453894361 | 114153190516811 | 24x20x12 |
+| ENV-714 backfill | 75672342232156 | 100246175744615 | 40x32x51 |
+| ENV-715 lintel | 136743908321484 | 80464705052982 | 30x32x35 |
+
+Placement in the dwarf gate scene (x, y, z; world X = 3000 + x): ENV-710 -33.5, 0, -76; ENV-711 54, 0, -75; ENV-714 at -21, 0, -94 and at 33, 0, -94 (yaw 180); ENV-715 6, 16, -90; ENV-712 5, 50, -76; ENV-713 15, 79, -79.
+
+### Superseded: v2 (commit 659735a7)
+
+| Model | Visual asset ID (v2, superseded) | Collision asset ID (v2, superseded) |
+|---|---|---|
+| ENV-710 | 108564073568343 | 107673974782580 |
+| ENV-711 | 119113314385764 | 93961745822622 |
+| ENV-712 | 95912898370090 | 83485818515862 |
+| ENV-713 | 88499950644487 | 89386943730600 |
+| ENV-714 | 114362264943627 | 83514841002173 |
+| ENV-715 | 80552546115796 | 110058920415509 |
 
 ## Evidence
 

@@ -8,12 +8,14 @@
 -- The mountains are the RobelioR snow ridges ENV-706..709 (19 placements) and the gate rock ENV-710..715 (7 placements),
 -- loaded with InsertService and cached in ServerStorage.RidgeLib, which remove() keeps. A module that does not load is a
 -- box (ridges) or a box of the listed size (gate rock) and a fallback entry. Ids (visual and collision) are recorded in
--- assets/catalog/roblox-volcano-asset-ids.md; sidecars and sources are on the branches fix/rock-colour-snow and
--- feat/gate-cliffs (ids and sizes from its commit 659735a7), not in this one. The meshes carry colour and snow themselves.
--- The collision ids of ENV-710..715 are NOT wired: the gate rock has CanCollide false, nothing was walk-tested.
--- Water, fire and smoke are particle emitters. Layout, light and effects were checked by eye in a local scratch place
--- with an earlier version of this script, not with this file. Other missing pieces fall back to Parts. Fallbacks and errors are
--- listed in the build report. The new modules and ridges have no collision here, nothing was walk-tested. Terrain (snow
+-- assets/catalog/roblox-volcano-asset-ids.md (gate rock: v3). The v3 ids come from the upload record, not from a commit; the
+-- commit f2b6036f on the local, unpushed branch feat/gate-cliffs-match holds geometry only. Sidecars and sources are on that
+-- branch and on fix/rock-colour-snow, not in this one. The meshes carry colour and snow themselves.
+-- The collision ids of ENV-710..715 are NOT wired: the gate rock has CanCollide false, so players would walk through the flanks.
+-- Water, fire and smoke are particle emitters. An earlier version of this tool (commit e1cc5d95) was built in a local scratch
+-- place; the v3 ids were only tried there through the previous script, not this edit. Not walk-tested. Other missing pieces
+-- fall back to Parts. Fallbacks and errors are listed in the build report. The new modules and ridges have no collision
+-- here. Terrain (snow
 -- ground, river) lives only in REGION (4 stud grid); remove() clears exactly that box, and only with proof of ownership:
 -- the marker ServerStorage.DwarfGateTerrainMarker, set before the first fill. A Workspace.DwarfGateScene without the marker is
 -- not ours: build() and remove() refuse and change nothing. build() also refuses when the box holds terrain without the marker.
@@ -684,9 +686,11 @@ local function failed(name: string, err: any)
 end
 
 -- Module `name` from ServerStorage.RidgeLib, loaded into it on first use; a failed load is tried once per build.
-local function cachedSource(name: string, id: number): any
+-- The cache entry is called `key` (default: name); errors are recorded under `name`.
+local function cachedSource(name: string, id: number, key: string?): any
+	local entry = key or name
 	local cache = ServerStorage:FindFirstChild("RidgeLib")
-	local found = cache and cache:FindFirstChild(name)
+	local found = cache and cache:FindFirstChild(entry)
 	if found or S.errors[name] then
 		return found
 	end
@@ -697,7 +701,7 @@ local function cachedSource(name: string, id: number): any
 		failed(name, if ok then "LoadAsset returned nothing" else result)
 		return nil
 	end
-	result.Name = name
+	result.Name = entry
 	result.Parent = cache or new("Folder", { Name = "RidgeLib" }, ServerStorage)
 	return result
 end
@@ -706,14 +710,15 @@ local function ridgeSource(n: number): any
 	return cachedSource("ENV" .. (705 + n), RIDGE_IDS[n])
 end
 
--- Gate rock modules ENV-710..715 (visual ids; their collision ids are in the catalog, not wired here)
+-- Gate rock modules ENV-710..715, v3 (visual ids; their collision ids are in the catalog, not wired here). Their cache key
+-- carries the id, so an older cached version (plain ENV710 etc.) is never reused; ridges keep ENV706..709.
 local GATE_IDS = {
-	ENV710 = 108564073568343,
-	ENV711 = 119113314385764,
-	ENV712 = 95912898370090,
-	ENV713 = 88499950644487,
-	ENV714 = 114362264943627,
-	ENV715 = 80552546115796,
+	ENV710 = 101208276334443,
+	ENV711 = 93737300522578,
+	ENV712 = 82937033451029,
+	ENV713 = 133986453894361,
+	ENV714 = 75672342232156,
+	ENV715 = 136743908321484,
 }
 
 -- Module `name` at (x, y, z) with its pivot (footprint centre, underside) there, turned by yaw degrees (plus the 180 degrees
@@ -729,12 +734,13 @@ local function gateRock(
 	d: number,
 	h: number
 )
-	local source = cachedSource(name, GATE_IDS[name])
+	local source = cachedSource(name, GATE_IDS[name], name .. "_" .. GATE_IDS[name])
 	if source then
 		local made
 		local ok, err = pcall(function()
 			local at = CFrame.new(OX + x, y, z) * CFrame.Angles(0, math.rad(yaw) + math.pi, 0)
 			made = source:Clone()
+			made.Name = name
 			for _, p in made:GetDescendants() do
 				if p:IsA("BasePart") then
 					p.CFrame = at * p.CFrame
@@ -991,9 +997,9 @@ local function gate(root)
 			{ "ENV711", 54, 0, -75, 0, 40, 26, 60 },
 			{ "ENV714", -21, 0, -94, 0, 40, 32, 51 },
 			{ "ENV714", 33, 0, -94, 180, 40, 32, 51 },
-			{ "ENV715", 6, 16, -90, 0, 24, 32, 35 },
-			{ "ENV712", 5, 50, -76, 0, 60, 28, 40 },
-			{ "ENV713", 5, 89, -79, 0, 28, 18, 36 },
+			{ "ENV715", 6, 16, -90, 0, 30, 32, 35 },
+			{ "ENV712", 5, 50, -76, 0, 63, 28, 30 },
+			{ "ENV713", 15, 79, -79, 0, 24, 20, 12 },
 		}
 	do
 		gateRock(root, c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9])

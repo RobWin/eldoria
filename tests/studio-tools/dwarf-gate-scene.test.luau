@@ -37,12 +37,12 @@ local RIDGES = {
 	[87289802036224] = "ENV707",
 	[91997393184823] = "ENV708",
 	[139353437960604] = "ENV709",
-	[108564073568343] = "ENV710",
-	[119113314385764] = "ENV711",
-	[95912898370090] = "ENV712",
-	[88499950644487] = "ENV713",
-	[114362264943627] = "ENV714",
-	[80552546115796] = "ENV715",
+	[101208276334443] = "ENV710",
+	[93737300522578] = "ENV711",
+	[82937033451029] = "ENV712",
+	[133986453894361] = "ENV713",
+	[75672342232156] = "ENV714",
+	[136743908321484] = "ENV715",
 }
 local ridgesOnline, ridgeLoads = false, {}
 roblox.implementMethod("InsertService", "LoadAsset", function(_, id)
@@ -229,7 +229,10 @@ check(
 		and world.DwarfGateScene.ENV710Box.Size == Vector3.new(20, 60, 28)
 		and world.DwarfGateScene.ENV710Box.CFrame.Position == Vector3.new(2966.5, 30, -76)
 		and world.DwarfGateScene.ENV715Box.CFrame.Position == Vector3.new(3006, 16 + 17.5, -90)
-		and world.DwarfGateScene.ENV713Box.Size == Vector3.new(28, 36, 18)
+		and world.DwarfGateScene.ENV713Box.Size == Vector3.new(24, 12, 20)
+		and world.DwarfGateScene.ENV713Box.CFrame.Position == Vector3.new(3015, 79 + 6, -79)
+		and world.DwarfGateScene.ENV712Box.Size == Vector3.new(63, 30, 28)
+		and world.DwarfGateScene.ENV715Box.Size == Vector3.new(30, 35, 32)
 		and not world.DwarfGateScene.ENV712Box.CanCollide
 )
 check(
@@ -419,7 +422,11 @@ check(
 		and lintel:FindFirstChildWhichIsA("MeshPart").Color == Color3.new(1, 1, 1)
 		and lintel:FindFirstChildWhichIsA("MeshPart").Anchored
 		and not lintel:FindFirstChildWhichIsA("MeshPart").CanCollide
-		and ridgeLib.ENV715:FindFirstChildWhichIsA("MeshPart").CFrame == CFrame.new(1, 2, 3)
+		and ridgeLib["ENV715_136743908321484"]:FindFirstChildWhichIsA("MeshPart").CFrame == CFrame.new(
+			1,
+			2,
+			3
+		)
 		and count("ENV710Box") == 0
 		and full.fallbacks["gate-rock:ENV710"] == nil
 )
@@ -436,6 +443,30 @@ for _, pivot in pivots do
 	gateSlot = if pivot.name == "env-toypeak-gate-slot-a" then pivot.cf.Position else gateSlot
 end
 check("gate slot stands on the platform in front of the hall gate", gateSlot == Vector3.new(3006, 3, -69.5))
+
+-- an old cache entry named plain ENV710 (earlier version) is not reused; v3 still loads under its own key
+local oldEntry = Instance.new("Model")
+oldEntry.Name = "ENV710"
+local oldPart = Instance.new("MeshPart")
+oldPart.Name = "OldVersion"
+oldPart.Parent = oldEntry
+oldEntry.Parent = ridgeLib
+ridgeLib["ENV710_101208276334443"]:Destroy()
+ridgeLoads.ENV710 = nil
+local stale = T.build()
+local placed = world.DwarfGateScene:FindFirstChild("ENV710")
+check(
+	"old cache entry ENV710 is not reused: v3 is loaded again under its id key, the clone is named ENV710",
+	stale.ok
+		and ridgeLoads.ENV710 == 1
+		and placed ~= nil
+		and placed:FindFirstChild("OldVersion", true) == nil
+		and placed:FindFirstChildWhichIsA("MeshPart") ~= nil
+		and ridgeLib:FindFirstChild("ENV710") == oldEntry
+		and ridgeLib:FindFirstChild("ENV710_101208276334443") ~= nil
+		and stale.fallbacks["gate-rock:ENV710"] == nil
+)
+oldEntry:Destroy()
 
 -- a module that breaks while it is placed is recorded, cleaned up and does not stop the build
 scaleFails = "ENV708"
