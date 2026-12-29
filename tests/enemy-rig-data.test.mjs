@@ -36,10 +36,10 @@ test('pivots, centres and mesh counts are the ones of the specs', () => {
   });
 });
 
-test('nine presets, no id of the FigureLibrary roster', () => {
+test('seventeen presets, no id of the FigureLibrary roster', () => {
   const ids = [...data.matchAll(/id = "(\w+)", assetId/g)].map((p) => p[1]);
-  assert.equal(new Set(ids).size, 9);
-  assert.equal(assetIds().size, 9);
+  assert.equal(new Set(ids).size, 17);
+  assert.equal(assetIds().size, 17);
   const roster = read('src/server/RosterManifest.luau');
   assert.ok(roster.includes('id = "orc_ironjaw_v1"'));
   for (const id of ids) assert.ok(!roster.includes(`"${id}"`), id);

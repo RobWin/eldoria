@@ -1,0 +1,30 @@
+{
+  "id": "env-toydwarf-statue-guardian",
+  "summary": "Toy dwarf guardian statue: colossal stocky dwarf in stone on a rune plinth, crested helmet, broad ringed beard, tall war hammer in the left hand and a standing rhomb shield under the right one.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "statue",
+    "guardian",
+    "hammer",
+    "shield",
+    "granite",
+    "landmark"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat court, on both sides of a gate or at the end of a hall",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-cliff-hall-gate",
+      "env-toydwarf-brazier",
+      "env-toydwarf-tile-paving"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded 2026-12-28 in bundle eldoria-kit-toydwarf2-1 (asset 80912143831897); placed by hand in a local test place only, not in Vier Reiche, collision only spot-checked."
+}

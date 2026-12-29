@@ -1,0 +1,27 @@
+{
+  "id": "env-toycrown-house-floor-stairwell",
+  "summary": "Crownguard floor of two cells with the opening for the stair: iron guard rails on the open sides, planks around.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy",
+    "crownguard",
+    "building",
+    "floor",
+    "stairwell",
+    "railing",
+    "modular"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "upper floor, over the stair module, same footprint",
+    "maxSlopeDeg": 2,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toycrown-house-stair"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_crown_house.py; sizes, colliders and house plans in tools/gen/toy_crown_house_layout.py, rules in docs/TOY-CROWN-HOUSE-KIT.md). Renders reviewed by the implementing agent (an AI coding agent, not the owner) on 2026-12-28; owner review pending. Not uploaded, not imported, not placed, not walk-tested in Studio."
+}

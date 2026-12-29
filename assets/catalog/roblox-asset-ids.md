@@ -621,3 +621,33 @@ Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation 
 | skeleton_warrior_legendary | 88850982380041 | 9b1e6714649049d7 |
 | minotaur_brute_uncommon | 118553456968865 | ebb32bdc0bfb5ddd |
 | cave_troll_common | 86169978859342 | 91911970c77163d5 |
+
+### Toy goblin and kobold (2026-12-29, GLB v2)
+
+Part of this section because `enemy_rig_data.mjs` reads it; the exporter commit above does not apply. Exported with `export_enemy_glb.py` from the branch state of commit 5b05aea0. All moderation Approved (creator 12232298137). Loaded in a Studio edit view (static). Wired behind switch `EldoriaEnemyRigs` (default off); not Studio-tested as rigs.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| goblin_common | 95744244694459 | c68c77c3d2122929 |
+| goblin_uncommon | 130083377113143 | 411e699c9319385e |
+| goblin_rare | 131669437214177 | 543ecfe814e135fb |
+| goblin_legendary | 74377981577928 | febb5a0d4ba8a0d2 |
+| kobold_common | 123646921859503 | 8c5cf8a1c005f1d3 |
+| kobold_uncommon | 133165049341989 | 8340c82bc73adac3 |
+| kobold_rare | 78124868527148 | 628c006ab0019188 |
+| kobold_legendary | 114753523716323 | eaf106f2a8cd33ab |
+
+## Toy zombie and skeleton archer (2026-12-29)
+
+Uploaded only, not wired into the game. Static Models, all moderation Approved (creator 12232298137). Exported with `export_enemy_glb.py`: skeleton archer (GLB v2) from the branch state of commit 5b05aea0, loaded in a Studio edit view (static); zombie (GLB v3) from the branch state of commit eb858129, not loaded or tested in Studio.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| skeleton_archer_common | 113753272991524 | 53c6d737650b6002 |
+| skeleton_archer_uncommon | 72113063888670 | c2fb0d674baa1cb1 |
+| skeleton_archer_rare | 74963091481333 | 7cf1c7bb41ccb8be |
+| skeleton_archer_legendary | 93374587583771 | 976096cffe76986f |
+| zombie_common | 81716981538091 | 6a17c9616978184c |
+| zombie_uncommon | 97816003284733 | b06b885b358f36a3 |
+| zombie_rare | 105811620024786 | 83f92fdd21bd9a44 |
+| zombie_legendary | 92004651791255 | 66dbeffb0879087d |

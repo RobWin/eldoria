@@ -1,0 +1,343 @@
+{
+  "id": "env-toydwarf-stairs-carved",
+  "category": "environment",
+  "subcategory": "stairs",
+  "realm": "dwarf",
+  "description": "Toy dwarf carved stairs: broad flight that climbs one cliff level, stepped cheek walls with gold rhombs, four lantern posts and a little snow.",
+  "maxTriangles": 9000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    16.24,
+    32.26,
+    22.265
+  ],
+  "boundsStuds": {
+    "min": [
+      -8.12,
+      -16.26,
+      0.0
+    ],
+    "max": [
+      8.12,
+      16.0,
+      22.265
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the footprint (x = 0, y = 0, z = 0)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "W": 16,
+    "rise": 16,
+    "run": 32,
+    "steps": 16,
+    "slopeDeg": 26.565,
+    "clearWidth": 12.8,
+    "topEdge": "y = +16, z = 16",
+    "grid": "16-stud grid"
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-stairs-carved",
+      "role": "visual",
+      "triangles": 1568,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        16.08,
+        32.04,
+        22.265
+      ]
+    },
+    {
+      "name": "env-toydwarf-stairs-carved_Trim",
+      "role": "visual",
+      "triangles": 2296,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        16.24,
+        32.26,
+        14.085
+      ]
+    },
+    {
+      "name": "env-toydwarf-stairs-carved_Neon",
+      "role": "neon",
+      "triangles": 48,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | neon colour"
+      ],
+      "note": "glowing parts; set the Neon material and add the lights below in Studio",
+      "extentStuds": [
+        15.29,
+        30.65,
+        17.075
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL ramp",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          12.8,
+          32.0,
+          16.0
+        ],
+        "centerStuds": [
+          0.0,
+          0.0,
+          8.0
+        ],
+        "verticesStuds": [
+          [
+            -6.4,
+            -16.0,
+            0.0
+          ],
+          [
+            -6.4,
+            16.0,
+            0.0
+          ],
+          [
+            -6.4,
+            16.0,
+            16.0
+          ],
+          [
+            6.4,
+            -16.0,
+            0.0
+          ],
+          [
+            6.4,
+            16.0,
+            0.0
+          ],
+          [
+            6.4,
+            16.0,
+            16.0
+          ]
+        ]
+      },
+      {
+        "name": "COL left cheek",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          1.6,
+          32.0,
+          19.0
+        ],
+        "centerStuds": [
+          -7.2,
+          0.0,
+          9.5
+        ],
+        "verticesStuds": [
+          [
+            -8.0,
+            -16.0,
+            0.0
+          ],
+          [
+            -8.0,
+            16.0,
+            0.0
+          ],
+          [
+            -8.0,
+            16.0,
+            19.0
+          ],
+          [
+            -8.0,
+            -16.0,
+            3.0
+          ],
+          [
+            -6.4,
+            -16.0,
+            0.0
+          ],
+          [
+            -6.4,
+            16.0,
+            0.0
+          ],
+          [
+            -6.4,
+            16.0,
+            19.0
+          ],
+          [
+            -6.4,
+            -16.0,
+            3.0
+          ]
+        ]
+      },
+      {
+        "name": "COL right cheek",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          1.6,
+          32.0,
+          19.0
+        ],
+        "centerStuds": [
+          7.2,
+          0.0,
+          9.5
+        ],
+        "verticesStuds": [
+          [
+            6.4,
+            -16.0,
+            0.0
+          ],
+          [
+            6.4,
+            16.0,
+            0.0
+          ],
+          [
+            6.4,
+            16.0,
+            19.0
+          ],
+          [
+            6.4,
+            -16.0,
+            3.0
+          ],
+          [
+            8.0,
+            -16.0,
+            0.0
+          ],
+          [
+            8.0,
+            16.0,
+            0.0
+          ],
+          [
+            8.0,
+            16.0,
+            19.0
+          ],
+          [
+            8.0,
+            -16.0,
+            3.0
+          ]
+        ]
+      }
+    ],
+    "note": "one wedge along the flight instead of stacked boxes, so walking up is smooth; cheek walls are raised wedges; lanterns are not collidable; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [
+    {
+      "positionStuds": [
+        -7.22,
+        -14.9,
+        5.0
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 15.0
+    },
+    {
+      "positionStuds": [
+        -7.22,
+        14.9,
+        21.0
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 15.0
+    },
+    {
+      "positionStuds": [
+        7.22,
+        -14.9,
+        5.0
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 15.0
+    },
+    {
+      "positionStuds": [
+        7.22,
+        14.9,
+        21.0
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 15.0
+    }
+  ],
+  "materials": [
+    "Toy | flat colour",
+    "Toy | neon colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "uploaded in bundle, not placed; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toydwarf-stairs-carved.blend",
+  "generator": "tools/gen/toy_dwarf_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
+  "approval": "uploaded in bundle, not placed - not checked in Roblox Studio",
+  "notes": "For the owner's design review."
+}

@@ -1,0 +1,29 @@
+{
+  "id": "env-toydwarf-viaduct-span",
+  "summary": "Toy dwarf viaduct span: stone arch with a broad paved deck level with one cliff level, stone parapets, gold string course and lantern posts.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "bridge",
+    "viaduct",
+    "arch",
+    "stone",
+    "modular",
+    "lantern"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "gorge floor or river bed; the deck is level with one cliff level",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-viaduct-pier",
+      "env-toydwarf-cliff-wall-a"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded in bundle 125069674205374 (2026-12-28, approved), not placed, not verified in Studio."
+}

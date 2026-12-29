@@ -1318,6 +1318,15 @@ end
 for _, case in ipairs(require("./shared/EnemyPlacementCases")) do
 	table.insert(suites, { case = case, subject = guardIo })
 end
+local arenaRules = luau.load(fs.readFile("src/shared/Eldoria/ArenaRules.luau"), {
+	debugName = "ArenaRules",
+	injectGlobals = true,
+})()
+local arenaSubject = table.clone(arenaRules)
+arenaSubject.io = guardIo
+for _, case in ipairs(require("./shared/ArenaCases")) do
+	table.insert(suites, { case = case, subject = arenaSubject })
+end
 local creaturePose = luau.load(fs.readFile("src/shared/Eldoria/CreaturePose.luau"), {
 	debugName = "CreaturePose",
 	injectGlobals = true,
