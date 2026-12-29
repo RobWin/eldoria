@@ -85,6 +85,11 @@ test('the needle stacks on the seats of the old spire and still carries the forg
   // old sizes: base 39 x 42 x 36, shaft 17 x 16 x 48, whole spire 117.5
   base.dimensionsStuds.forEach((v, i) => assert.ok(Math.abs(v - [40, 42, 36][i]) <= 1, `base ${v}`));
   shaft.dimensionsStuds.forEach((v, i) => assert.ok(Math.abs(v - [16, 16, 48][i]) <= 0.02, `shaft ${v}`));
+  // the same six columns go through the joint of shaft and top; every column has its own hull, on the shaft up to the seat
+  const columns = (a, name) => a.collision.proxies.filter(p => p.name.startsWith(name));
+  assert.equal(columns(shaft, 'seat-').length, 6);
+  assert.equal(columns(top, 'column-').length, 6);
+  columns(shaft, 'seat-').forEach(p => assert.ok(Math.abs(p.maxStuds[2] - 48) <= 0.01, `${p.name}: ${p.maxStuds[2]}`));
   const height = 32 + 48 + top.dimensionsStuds[2];
   assert.ok(Math.abs(height - 117.5) / 117.5 < 0.05, `stack ${height}`);
   for (const a of [base, shaft]) for (const p of a.collision.proxies) assert.ok(p.maxStuds[2] <= a.stack.seatStuds + 0.01, `${a.id}: ${p.name} above the seat`);
@@ -98,6 +103,10 @@ test('the vent has a smoke anchor over its hole, the stepping stones are flat an
   assert.equal(smoke.name, 'smoke');
   assert.deepEqual(smoke.positionStuds.slice(0, 2), [0, 0]);
   assert.match(JSON.parse(text('assets/catalog/models/ENV-788.json')).notes, /Anchor smoke at \[0\.0, 0\.0, 3\.0\]/);
+  const [vent] = asset('ENV-788').collision.proxies;
+  assert.equal(vent.name, 'vent');
+  for (let i = 0; i < 2; i++) assert.ok(vent.minStuds[i] <= -3 && vent.maxStuds[i] >= 3, 'the hull surrounds the vent');
+  assert.ok(vent.minStuds[2] <= 0.02 && vent.maxStuds[2] >= 2.9);
   const steps = asset('ENV-795').collision.proxies;
   assert.deepEqual(steps.map(p => p.name), ['step-1', 'step-2', 'step-3', 'step-4']);
   for (const p of steps) assert.ok(p.minStuds[2] < 0.01 && p.maxStuds[2] >= 0.55 && p.maxStuds[2] <= 0.71, p.name);

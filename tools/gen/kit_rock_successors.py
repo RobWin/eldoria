@@ -511,12 +511,17 @@ class Prop(Scratch):
             self.solids.append((name, [k]))
         return k
 
+    def factors(self):
+        """Stretch per axis and side that done() needs for the nominal half size."""
+        vs = [v for p in (self.P, self.glow) for v in p.V]
+        return {(ax, sg): self.m.nominal[ax] / 2 / max(sg * v[ax] for v in vs) for ax in (0, 1) for sg in (-1, 1)}
+
     def done(self, height=True):
         """Each side of the middle is stretched by a few percent onto the nominal half size, so the middle stays on the pivot."""
         m, parts = self.m, [p for p in (self.P, self.glow) if p.V]
         vs = [v for p in parts for v in p.V]
         n, up = m.nominal, self.up
-        f = {(ax, sg): n[ax] / 2 / max(sg * v[ax] for v in vs) for ax in (0, 1) for sg in (-1, 1)}
+        f = self.factors()
         lo, hi = min(v.z for v in vs), max(v.z for v in vs)
         fz = n[2] / (hi - lo) if height else 1 / up
         m.fit_xy = {f"{'xy'[ax]}{'-+'[sg > 0]}": round(v * up, 3) for (ax, sg), v in f.items()} | {"z": round(fz * up, 3)}
@@ -614,32 +619,59 @@ def m_rock_snow_small(m):
 SULFUR = {"dark": "#A87F0C", "mid": "#DDAE16", "light": "#F6D648"}                 # not in the kit: the yellow of env-toyorc-sulfur-vent
 
 
+def crust_mound(p, colfn, n=24):
+    """One closed sulfur shell around the hole: rounded lip, then down the cone; five tongues, two of them run out on the ground."""
+    rng, tongues = p.rng, ((0.65, 0.30, 1.8), (1.70, 0.42, 3.4), (3.10, 0.34, 2.3), (4.10, 0.30, 1.7), (5.10, 0.44, 3.4))        # angle, half width, drop
+    loops = []
+    for i in range(n):
+        a = math.tau * i / n
+        c, sn, wave = math.cos(a), math.sin(a) * 0.94, 0.12 * math.sin(3 * a + 0.7) + rng.uniform(-0.05, 0.05)
+        drop = 0.55 + max((d - 0.55) * math.exp(-((math.remainder(a - t, math.tau) / w) ** 2)) for t, w, d in tongues) + rng.uniform(-0.05, 0.05)
+
+        def skin(q):                                                        # radius of the cone face at q studs under the rim
+            z = max(0.0, 3.25 - q)
+            return (2.65 + (3.25 - z) * 0.5 if z > 1.4 else 3.58 + (1.4 - z) * 0.3), z
+        r1, z1 = skin(drop * 0.5)
+        r2, z2 = skin(drop)
+        low = z2 < 0.35
+        prof = [(1.16, 2.45), (1.24, 3.36 + wave), (1.75, 3.72 + wave), (2.45, 3.5 + wave), (r1 + 0.3, z1 + 0.2), (r2 + (0.42 if low else 0.22), max(z2, 0.16)), (r2 + (0.55 if low else 0.08), 0.0 if low else z2 - 0.22), (r2 - 0.6, max(0.0, z2 - 0.1)), (2.0, 2.3)]
+        loops.append([Vector((r * c, r * sn, z)) * p.up for r, z in prof])
+    bm = bmesh.new()
+    grid = [[bm.verts.new(v) for v in lp] for lp in loops]
+    for a, b in zip(grid, grid[1:] + grid[:1]):
+        for k in range(len(a)):
+            bm.faces.new((a[k], b[k], b[(k + 1) % len(a)], a[(k + 1) % len(a)]))
+    k = len(p.P.chunks)
+    p.P.add_bm(bm, colfn)
+    RR.req(len(p.P.chunks) == k + 1 and RK.VK._closed(p.P), f"{p.id}: the sulfur crust is not one closed shell")
+
+
 def m_sulfur_vent(m):
-    """Ring of basalt rocks around an open hole; the smoke effect is anchored over the hole."""
+    """Ring of basalt rocks around an open hole under one sulfur crust; the smoke effect is anchored over the hole."""
     p = Prop(m, "basalt")
-    rng, yellow = p.rng, dark(SULFUR)(p.rng)
+    rng = p.rng
     n, k0 = 8, len(p.P.chunks)
     for i in range(n):                                                      # wedge rocks: outer foot, shoulder, rim, hole side
-        a, h = math.tau * i / n + 0.2, 3.1 + 0.35 * (i % 2)
+        a, h = math.tau * i / n + 0.2, 3.1 + 0.15 * (i % 2)
         pts = []
         for r, z, w in ((3.9, 0.0, 0.46), (3.5, 1.4, 0.45), (2.6, h, 0.42), (1.35, h - 0.1, 0.44), (1.2, 0.0, 0.44)):
             pts += [(r * j * math.cos(a + s), r * j * 0.94 * math.sin(a + s), z * rng.uniform(0.93, 1.0)) for s in (-w, w) for j in (rng.uniform(0.94, 1.06),)]
         p.solid(pts, bevel=0.14)
-        crust = [(r * math.cos(a + s), r * 0.94 * math.sin(a + s), z) for s in (-0.42, 0.42) for r, z in ((1.3, h - 0.5), (1.45, h + 0.32), (2.5, h + 0.28), (2.95, h - 0.45))]
-        drop = rng.uniform(1.0, 2.2) if i % 3 else 0.7                      # the crust runs down the outside in a tongue
-        p.solid(crust + [((2.95 + 0.38 * drop) * math.cos(a + 0.1), (2.95 + 0.38 * drop) * 0.94 * math.sin(a + 0.1), h - 0.5 - drop * 0.8)], yellow, 0.08)
+    p.solids.append(("vent", list(range(k0, k0 + n))))                       # the rock ring only: neither crust nor floor
     p.solid([(1.5 * math.cos(k * math.tau / 8), 1.45 * math.sin(k * math.tau / 8), z) for k in range(8) for z in (0.0, 1.5)], dark(RR.CRUST, 0.6)(rng))
-    p.solids.append(("vent", list(range(k0, k0 + 2 * n, 2))))
+    crust_mound(p, dark(SULFUR)(rng))
     for x, y, r, h in ((4.0, -1.5, 0.95, 1.3), (-3.7, -2.0, 1.1, 1.6), (0.3, -3.7, 0.9, 0.9), (3.3, 2.6, 1.0, 1.2), (-3.4, 2.5, 0.8, 0.8)):
         p.rock(x, y, r, r * 0.9, h, top=0.66, tilt=0.35, bevel=0.1)
-    for x, y, r in ((2.3, -3.2, 1.0), (-1.7, -3.5, 0.9), (4.0, 0.7, 0.9), (-4.1, 0.5, 0.8)):              # crust on the ground
-        p.solid([(x + r * q * rng.uniform(0.85, 1.1) * math.cos(k * math.tau / 7), y + 0.8 * r * q * math.sin(k * math.tau / 7), z) for k in range(7) for q, z in ((1.0, 0.0), (0.8, 0.28))], yellow)
     p.done()
     m.anchors = [{"name": "smoke", "positionStuds": [0.0, 0.0, 3.0], "use": "sulfur smoke or steam emitter, upwards, over the open hole"}]
     bv, hole = BVHTree.FromPolygons(m.part().V, m.part().T), []
     for x, y in ((0, 0), (0.6, 0), (-0.6, 0), (0, 0.6), (0, -0.6)):
         hole.append(bv.ray_cast(Vector((x, y, 9.0)), Vector((0, 0, -1)))[0].z)
     RR.req(max(hole) < 2.0, f"{m.id}: the vent hole is closed at the smoke anchor ({hole})")
+    hull = next(pts for name, pts, _k in m.proxies if name == "vent")
+    for z, r in ((0.02, 3.0), (2.9, 1.2)):                                   # the hull surrounds the hole from the foot to the rim
+        ring = [(v[0], v[1]) for v in hull if (v[2] < z if z < 1 else v[2] > z)]
+        RR.req(all(_inside((r * math.cos(k * math.tau / 12), r * math.sin(k * math.tau / 12)), ring, 0.0) for k in range(12)), f"{m.id}: the hull does not surround the vent at {z}")
 
 
 def clip(poly, no, d):
@@ -759,11 +791,6 @@ def upright(rng, x, y, rx, ry, h, z0=0.0, top=0.8, tilt=0.12, foot=1.0, n=7):
     return pts
 
 
-def square_ring(a, b, z):
-    """Rounded square: eight corners, so that a square neck finds room on it."""
-    return [Vector((x, y, z)) for s in (-1, 1) for t in (-1, 1) for x, y in ((s * a, t * b), (s * b, t * a))]
-
-
 def cracked(p, pts, cuts, gap, name, bevel=0.4):
     """Rock split by upright planes (angle, offset from its middle) with a glowing core in the gap, as RS() of the kit does it for ENV-609."""
     mid = sum(pts, Vector()) / len(pts)
@@ -805,28 +832,70 @@ def m_needle_base(m):
     m.stack = {"seatStuds": SEAT_BASE, "standsOn": None, "carries": ["ENV-802"]}
 
 
+SEAT_SITES = ((0.3, 0.8), (-3.4, 2.9), (2.6, 4.0), (4.3, -0.9), (0.9, -4.0), (-3.3, -2.3))           # middle, then around it
+SEAT_EDGE = (9.0, 5.7, 5.8, 5.2, 5.05, 5.75)                             # own front face of each column, distance from the axis
+SEAT_HALF = 5.2
+
+
+def seat_columns():
+    """Outlines (middle, corners) of the columns that go through the joint of shaft and top. Both modules use the same ones, so the columns run on
+    over the joint. They lie side by side (no overlap, so nothing flickers on the seat), every corner is chamfered."""
+    b, out = SEAT_HALF, []
+    sites = [Vector(q) for q in SEAT_SITES]
+    for i, p in enumerate(sites):
+        poly = [Vector(q) for q in ((-b, -b), (b, -b), (b, b), (-b, b))]
+        for q in sites[:i] + sites[i + 1:]:
+            no = (q - p).normalized()
+            poly = clip(poly, no, no.dot((p + q) / 2) - 0.05)
+        poly = clip(poly, p.normalized(), SEAT_EDGE[i])
+        poly = [a for a, c in zip(poly, poly[1:] + poly[:1]) if (a - c).length > 0.3]
+        cut = [a + (c - a) * min(0.3, 0.42 / (c - a).length) for a0, a, c0 in zip(poly[-1:] + poly[:-1], poly, poly[1:] + poly[:1]) for c in (a0, c0)]
+        out.append((sum(cut, Vector((0, 0))) / len(cut), cut))
+    return out
+
+
+def seat_column(rng, mid, poly, rings, lean=None):
+    """Points of one column: rings of (height, scale, jitter, tilt); the two points of a chamfered corner move together."""
+    lean, pts, top = lean or Vector((0, 0)), [], rings[-1][0]
+    for z, k, jit, tilt in rings:
+        ta = rng.uniform(0, math.tau)
+        for i in range(0, len(poly), 2):
+            q = k * (1 + rng.uniform(-jit, jit))
+            for v in poly[i:i + 2]:
+                d = (v - mid) * q
+                xy = mid + d + lean * (z / top) ** 2
+                pts.append(Vector((xy.x, xy.y, z * (1 - tilt * (0.5 + 0.5 * math.cos(math.atan2(d.y, d.x) - ta))))))
+    return pts
+
+
 def m_needle_shaft(m):
     p, g = Prop(m, "basalt", 1.0), m.rng
-    p.solid(upright(g, 0, 0, 5.6, 5.6, 30.0, top=0.9, tilt=0.0, n=8), bevel=0.35, name="core-1")
-    p.solid(square_ring(5.0, 3.4, 26.0) + square_ring(4.75, 3.3, SEAT_SHAFT), bevel=0.25, name="core-2")
-    for i, (x, y, r, h, cut) in enumerate((                             # columns from the foot, high behind; they hide the core up to the seat
-            (0.5, 4.8, 2.6, 46.0, None), (-4.5, 2.3, 2.6, 41.5, None), (4.7, 1.9, 2.6, 37.0, 5), (-1.6, -4.5, 2.6, 43.5, 85), (-4.7, -2.4, 2.4, 29.5, None),
-            (2.6, -4.6, 2.5, 33.0, None), (5.2, -2.4, 2.1, 22.0, None), (0.5, -5.9, 1.7, 17.5, None), (-3.4, -5.2, 1.8, 11.0, None), (-5.7, 0.2, 1.8, 19.0, None), (3.8, 5.0, 2.0, 25.0, None))):
-        if cut is None:
-            p.rock(x, y, r, r, h, f"side-{i + 1}", top=0.6, tilt=0.1, bevel=0.28)
-        else:
-            cracked(p, upright(g, x, y, r, r, h, top=0.66, tilt=0.1), ((cut, 0.1),), 0.55, f"side-{i + 1}", 0.2)
+    for i, (deg, h1, h2, h3) in enumerate(((75, 20.0, 34.0, 45.5), (128, 14.0, 30.0, 0), (182, 23.0, 38.0, 0), (232, 11.0, 26.0, 0), (285, 17.0, 0, 0), (335, 24.0, 41.0, 0), (25, 13.0, 29.0, 0))):
+        a, z0 = math.radians(deg), 0.0                                      # like the ridge: broad rocks in steps, each higher one stands behind and in the lower one
+        for k, (h, d, r) in enumerate(((h1, 5.1, 3.0), (h2, 4.35, 2.75), (h3, 3.7, 2.5))):
+            if h:
+                p.rock(d * math.cos(a), d * math.sin(a), r, r, h - z0, f"side-{i + 1}{'abc'[k]}", z0=z0, top=0.74, tilt=0.14, bevel=0.3)
+                z0 = h - 6.0
+    cracked(p, upright(g, -0.6, -4.7, 2.7, 2.6, 36.0, top=0.72, tilt=0.1), ((12, 0.1),), 0.55, "side-8", 0.25)
+    f = p.factors()                                                         # done() stretches the module: taken out here, so the seat is exactly seat_columns()
+    for i, (mid, poly) in enumerate(seat_columns()):
+        pts = seat_column(g, mid, poly, ((0.0, 1.12, 0.0, 0), (g.uniform(12, 20), 1.14, 0.05, 0), (g.uniform(34, 41), 1.07, 0.06, 0), (SEAT_SHAFT, 1.0, 0.0, 0)))
+        p.solid([(v.x / f[0, 1 if v.x > 0 else -1], v.y / f[1, 1 if v.y > 0 else -1], v.z) for v in pts], name=f"seat-{i + 1}")
     p.done(height=False)
     m.stack = {"seatStuds": SEAT_SHAFT, "standsOn": "ENV-801", "carries": ["ENV-803", "env-toyorc-spire-crown"]}
 
 
 def m_needle_top(m):
     p, g = Prop(m, "basalt", 1.0), m.rng
-    p.solid(square_ring(4.2, 2.8, 0.0) + upright(g, 0, 0, 4.9, 4.9, 13.0, 1.5, top=0.86, n=7), bevel=0.3, name="core-1")
-    p.solid(upright(g, 0.2, 0.1, 4.0, 4.0, 15.0, 11.0, top=0.78, n=7), bevel=0.3, name="core-2")
-    p.solid(upright(g, 0.0, 0.0, 3.2, 3.2, 14.0, 22.0, top=0.26, n=6), RK._colour(g, PAL["obsidian"], None), 0.15, "tip")
-    for i, (x, y, r, h, glass) in enumerate(((0.4, 2.9, 2.2, 28.5, 1), (-2.9, 1.0, 2.2, 24.0, 0), (3.0, 0.4, 2.1, 20.0, 0), (-1.6, -2.7, 2.1, 17.0, 1), (1.5, -2.9, 2.0, 12.0, 0), (-3.1, -1.6, 1.7, 9.0, 0), (3.0, 2.6, 1.7, 14.0, 0))):
-        p.solid(upright(g, x, y, r, r, h, 0.4, top=0.46, foot=0.7), RK._colour(g, PAL["obsidian" if glass else "basalt"], None), 0.22, f"side-{i + 1}")
+    half = SEAT_HALF
+    for i, ((mid, poly), (h, top, glass)) in enumerate(zip(seat_columns(), ((36.0, 0.62, 1), (24.0, 0.62, 0), (29.0, 0.55, 1), (16.0, 0.7, 0), (11.0, 0.72, 0), (20.0, 0.66, 0)))):
+        pts = seat_column(g, mid, poly, ((0.0, 0.995, 0.0, 0), (h * g.uniform(0.3, 0.42), 1.1 if i else 1.3, 0.03, 0), (h * g.uniform(0.7, 0.8), 0.9 if i else 1.12, 0.05, 0), (h, top, 0.05, 0.12)), -0.3 * mid)
+        pts = [Vector((max(-half, min(half, v.x)), max(-half, min(half, v.y)), v.z)) if v.z > 0.01 else Vector((v.x * 0.998, v.y * 0.998, 0.0)) for v in pts]
+
+        def fn(n, c, glass=glass):                                          # no darker foot: the colour runs on from the shaft, the glass begins gradually
+            k, lum = glass * max(0.0, min(1.0, (c.z - 9.0) / 12.0)), RK._lum(n, g, 0.15)
+            return RR.mix(RR.ramp(PAL["basalt"], lum), RR.ramp(PAL["obsidian"], lum), k)
+        p.solid(pts, fn, name=f"column-{i + 1}")
     p.done(height=False)
     m.stack = {"seatStuds": None, "standsOn": "ENV-802", "carries": []}
 
@@ -873,7 +942,7 @@ _SMALL = "any ground, may be sunk by up to a quarter of its height"
 MODULES += [
     ("ENV-787", "successor_rock_small", "Robelior small basalt rocks", (7.9, 6.4, 3.6), "Small group of upright basalt rocks, three grown together and four stones at the foot",
      ["volcano", "basalt", "small-rock"], m_rock_small, "orc", _SMALL, ["env-toyorc-rock-small"], 20, ["ENV-609", "ENV-772"]),
-    ("ENV-788", "successor_sulfur_vent", "Robelior sulfur vent", (10.1, 8.7, 3.8), "Ring of basalt rocks around an open dark vent hole, thick yellow sulfur crust on the rim and on the ground; smoke anchor over the hole",
+    ("ENV-788", "successor_sulfur_vent", "Robelior sulfur vent", (10.1, 8.7, 3.8), "Ring of basalt rocks around an open dark vent hole, one thick yellow sulfur crust that runs from the rim down to the ground; smoke anchor over the hole",
      ["volcano", "basalt", "sulfur", "vent"], m_sulfur_vent, "orc", "flat ash or rock ground, not sunk (the hole must stay open)", ["env-toyorc-sulfur-vent"], 5, ["ENV-609", "ENV-787"]),
     ("ENV-789", "successor_lava_crust_hump", "Robelior lava crust hump", (22.5, 17, 4), "Low hump of broken basalt crust plates over glowing seams, upright basalt rocks at the edge; walkable",
      ["volcano", "basalt", "lava", "crust"], m_crust_hump, "orc", "flat ash or rock ground, may be sunk by up to 0.5 studs", ["env-ashlands-lava-crust-rock", "env-toyorc-lava-crust-rock"], 8, ["ENV-609", "ENV-798"]),
@@ -906,9 +975,9 @@ _NEEDLE = ["env-ashlands-obsidian-spire"]
 MODULES += [
     ("ENV-801", "successor_needle_base", "Robelior rock needle base", (40, 42, 36), "Foot of the tall rock needle: grouped basalt columns that step up to a flat seat at 32 studs, glowing lava veins in the cracks",
      ["volcano", "basalt", "lava", "needle", "landmark", "modular"], m_needle_base, "orc", "flat ash or rock ground, may be sunk by up to 2 studs (the seat sinks with it)", _NEEDLE + ["env-toyorc-spire-base"], 3, ["ENV-802", "ENV-803", "ENV-799", "ENV-800"]),
-    ("ENV-802", "successor_needle_shaft", "Robelior rock needle shaft", (16, 16, 48), "Middle of the tall rock needle: slender basalt columns around a cracked core, flat seat at 48 studs for the pointed top or the old forge crown",
+    ("ENV-802", "successor_needle_shaft", "Robelior rock needle shaft", (16, 16, 48), "Middle of the tall rock needle: grouped faceted basalt columns over the whole height, one with a glowing crack, flat seat at 48 studs for the pointed top or the old forge crown",
      ["volcano", "basalt", "lava", "needle", "landmark", "modular"], m_needle_shaft, "orc", "on the seat of ENV-801 (32 studs above its foot), same axis", _NEEDLE + ["env-toyorc-spire-shaft"], 0, ["ENV-801", "ENV-803"]),
-    ("ENV-803", "successor_needle_top", "Robelior rock needle top", (10.4, 10.4, 36), "Pointed top of the tall rock needle: basalt columns that close in on an obsidian peak",
+    ("ENV-803", "successor_needle_top", "Robelior rock needle top", (10.4, 10.4, 36), "Pointed top of the tall rock needle: the columns of the shaft run on, step up and close in on an obsidian peak",
      ["volcano", "basalt", "obsidian", "needle", "landmark", "modular"], m_needle_top, "orc", "on the seat of ENV-802 (48 studs above its foot), same axis", _NEEDLE, 0, ["ENV-801", "ENV-802"]),
 ]
 KEYS = [t[1] for t in MODULES]
@@ -1284,6 +1353,14 @@ def sheet_small(outdir):
     pairs(Path(outdir) / "muster-klein-krusten.png", [("env-toyorc-lava-crust-rock", "ENV-789"), ("env-veg-ember-crust", "ENV-797"), ("env-toy-orc-ember-crust-a", "ENV-798")], (0, -1, 0.85), 115, (2000, 1200), (-32, -14), 1.2)
 
 
+    PV = sys.modules["robelior_rock_preview"]
+    sc, co = PV.new_scene(1400, 1000)
+    PV.ground(sc, 900)
+    PV.place(sc, build(next(t for t in MODULES if t[0] == "ENV-788")), (0, 0, 0))
+    PV.frame(co, Vector((0, 0, 1.6)) * S, (-0.4, -1, 0.6), 27 * S, 50)
+    PV.render(sc, Path(outdir) / "muster-schwefel.png")
+
+
 def sheet_peaks(outdir):
     pairs(Path(outdir) / "muster-spitzen.png", [("env-toyorc-rock-spikes", "ENV-799"), ("env-toyorc-obsidian-shards", "ENV-800")], (-0.15, -1, 0.7), 130, (2000, 1400), (-24, -18), 1.3, 6.0)
 
@@ -1293,7 +1370,7 @@ def sheet_needle(outdir):
     import robelior_rock_preview as PV
     new = {t[0]: build(t) for t in MODULES if t[0] in ("ENV-801", "ENV-802", "ENV-803")}
     kit = RR.build_module(next(e for e in RR.MODULES if e[0] == "ENV-688"))
-    for nm, d, tgt, dist, size in (("muster-nadel", (-0.25, -1, 0.22), (0, 0, 50), 350, (2400, 1700)), ("muster-nadel-sitz-32", (-0.5, -1, 0.35), (-28, 0, 33), 85, (1400, 1100)), ("muster-nadel-sitz-80", (-0.5, -1, 0.35), (28, 0, 82), 65, (1400, 1100)),
+    for nm, d, tgt, dist, size in (("muster-nadel", (-0.25, -1, 0.22), (0, 0, 50), 350, (2400, 1700)), ("muster-nadel-sitz-32", (-0.5, -1, 0.35), (-28, 0, 33), 85, (1400, 1100)), ("muster-nadel-sitz-80", (-0.5, -1, 0.35), (28, 0, 82), 65, (1400, 1100)), ("muster-nadel-spitze", (-0.5, -1, 0.35), (-28, 0, 86), 85, (1400, 1100)),
                                    ("muster-nadel-hinten", (0.4, 1, 0.25), (0, 0, 50), 330, (2000, 1700))):
         sc, co = PV.new_scene(*size)
         PV.ground(sc, 900)

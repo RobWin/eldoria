@@ -1628,13 +1628,13 @@
       "origin": "ground",
       "grid": "nominal 10.1x8.7x3.8 studs (target size, not on a grid); measured 10.1, 8.7, 3.8 studs",
       "maxTriangles": 3000,
-      "triangles": 1440,
+      "triangles": 1330,
       "materials": 1,
       "meshes": {
-        "Rock": 1440
+        "Rock": 1330
       },
       "collisionProxies": 1,
-      "lod1Triangles": 720,
+      "lod1Triangles": 664,
       "dimensions": [
         2.828,
         2.436,
@@ -1646,7 +1646,7 @@
         3.8
       ],
       "xyTol": 0.057,
-      "notes": "Ring of basalt rocks around an open dark vent hole, thick yellow sulfur crust on the rim and on the ground; smoke anchor over the hole",
+      "notes": "Ring of basalt rocks around an open dark vent hole, one thick yellow sulfur crust that runs from the rim down to the ground; smoke anchor over the hole",
       "realm": "orc",
       "replaces": [
         "env-toyorc-sulfur-vent"
@@ -1658,14 +1658,14 @@
             "name": "vent",
             "fidelity": "Hull",
             "minStuds": [
-              -4.07,
-              -3.22,
+              -4.09,
+              -3.38,
               0.0
             ],
             "maxStuds": [
               3.92,
-              4.35,
-              3.46
+              3.74,
+              3.15
             ]
           }
         ]
@@ -3120,7 +3120,7 @@
           "ENV-802"
         ],
         "fits": {
-          "ENV-802": 0.6
+          "ENV-802": 0.29
         }
       }
     },
@@ -3136,14 +3136,14 @@
       "origin": "ground",
       "grid": "nominal 16x16x48 studs (target size, not on a grid); measured 16.0, 16.0, 48.0 studs",
       "maxTriangles": 3000,
-      "triangles": 1406,
+      "triangles": 1718,
       "materials": 2,
       "meshes": {
-        "Rock": 1356,
-        "Lava_Neon": 50
+        "Rock": 1698,
+        "Lava_Neon": 20
       },
-      "collisionProxies": 13,
-      "lod1Triangles": 702,
+      "collisionProxies": 21,
+      "lod1Triangles": 858,
       "dimensions": [
         4.48,
         4.48,
@@ -3155,7 +3155,7 @@
         48.0
       ],
       "xyTol": 0.09,
-      "notes": "Middle of the tall rock needle: slender basalt columns around a cracked core, flat seat at 48 studs for the pointed top or the old forge crown",
+      "notes": "Middle of the tall rock needle: grouped faceted basalt columns over the whole height, one with a glowing crack, flat seat at 48 studs for the pointed top or the old forge crown",
       "realm": "orc",
       "replaces": [
         "env-ashlands-obsidian-spire",
@@ -3165,185 +3165,297 @@
         "export": "assets/export/robelior-rock-successors/ENV-802-successor_needle_shaft-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
         "proxies": [
           {
-            "name": "core-1",
+            "name": "side-1a",
             "fidelity": "Hull",
             "minStuds": [
-              -5.85,
-              -5.67,
+              -1.6,
+              1.95,
               0.0
             ],
             "maxStuds": [
-              6.13,
-              6.13,
-              30.0
-            ]
-          },
-          {
-            "name": "core-2",
-            "fidelity": "Hull",
-            "minStuds": [
-              -5.41,
-              -5.3,
-              26.0
-            ],
-            "maxStuds": [
-              5.44,
-              5.57,
-              48.0
-            ]
-          },
-          {
-            "name": "side-1",
-            "fidelity": "Hull",
-            "minStuds": [
-              -2.16,
-              2.51,
-              0.0
-            ],
-            "maxStuds": [
-              3.25,
+              4.5,
               8.0,
-              45.63
+              19.81
             ]
           },
           {
-            "name": "side-2",
+            "name": "side-1b",
             "fidelity": "Hull",
             "minStuds": [
-              -7.52,
-              -0.35,
-              0.0
+              -1.48,
+              1.72,
+              14.0
             ],
             "maxStuds": [
-              -2.26,
-              5.44,
-              41.08
+              4.1,
+              7.07,
+              33.79
             ]
           },
           {
-            "name": "side-3",
+            "name": "side-1c",
             "fidelity": "Hull",
             "minStuds": [
-              2.3,
-              -0.66,
-              0.0
+              -1.49,
+              1.22,
+              28.0
             ],
             "maxStuds": [
-              8.0,
-              5.11,
-              36.65
+              3.48,
+              6.17,
+              45.3
             ]
           },
           {
-            "name": "side-4",
+            "name": "side-2a",
             "fidelity": "Hull",
             "minStuds": [
-              -4.6,
-              -7.55,
+              -6.07,
+              1.32,
               0.0
             ],
             "maxStuds": [
+              -0.1,
+              7.06,
+              13.73
+            ]
+          },
+          {
+            "name": "side-2b",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.33,
               1.05,
-              -2.1,
-              43.25
+              8.0
+            ],
+            "maxStuds": [
+              0.03,
+              6.28,
+              29.54
             ]
           },
           {
-            "name": "side-5",
+            "name": "side-3a",
             "fidelity": "Hull",
             "minStuds": [
-              -7.56,
-              -5.02,
+              -8.0,
+              -3.12,
               0.0
             ],
             "maxStuds": [
-              -2.42,
-              -0.13,
-              29.17
+              -2.28,
+              2.77,
+              22.8
             ]
           },
           {
-            "name": "side-6",
+            "name": "side-3b",
             "fidelity": "Hull",
             "minStuds": [
-              0.06,
-              -7.47,
-              0.0
+              -7.0,
+              -2.84,
+              17.0
             ],
             "maxStuds": [
-              5.58,
-              -2.32,
-              32.72
+              -1.54,
+              2.61,
+              37.82
             ]
           },
           {
-            "name": "side-7",
+            "name": "side-4a",
             "fidelity": "Hull",
             "minStuds": [
-              3.55,
-              -4.8,
+              -5.94,
+              -6.96,
               0.0
             ],
             "maxStuds": [
-              7.91,
-              -0.37,
-              21.87
+              -0.21,
+              -1.3,
+              10.78
+            ]
+          },
+          {
+            "name": "side-4b",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.34,
+              -6.27,
+              5.0
+            ],
+            "maxStuds": [
+              0.09,
+              -0.77,
+              25.79
+            ]
+          },
+          {
+            "name": "side-5a",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.6,
+              -8.0,
+              0.0
+            ],
+            "maxStuds": [
+              4.41,
+              -1.85,
+              16.79
+            ]
+          },
+          {
+            "name": "side-6a",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.81,
+              -5.12,
+              0.0
+            ],
+            "maxStuds": [
+              7.99,
+              0.89,
+              23.53
+            ]
+          },
+          {
+            "name": "side-6b",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.51,
+              -4.54,
+              18.0
+            ],
+            "maxStuds": [
+              6.95,
+              0.83,
+              40.78
+            ]
+          },
+          {
+            "name": "side-7a",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.83,
+              -0.86,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              5.22,
+              12.78
+            ]
+          },
+          {
+            "name": "side-7b",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.44,
+              -0.87,
+              7.0
+            ],
+            "maxStuds": [
+              6.92,
+              4.63,
+              28.75
             ]
           },
           {
             "name": "side-8",
             "fidelity": "Hull",
             "minStuds": [
-              -1.33,
-              -8.0,
+              -3.23,
+              -7.37,
               0.0
             ],
             "maxStuds": [
-              2.39,
-              -4.52,
-              17.24
+              2.11,
+              -2.11,
+              35.72
             ]
           },
           {
-            "name": "side-9",
+            "name": "seat-1",
             "fidelity": "Hull",
             "minStuds": [
-              -5.52,
-              -7.42,
+              -2.44,
+              -1.9,
               0.0
             ],
             "maxStuds": [
-              -1.77,
-              -3.67,
-              10.96
+              2.99,
+              3.81,
+              48.0
             ]
           },
           {
-            "name": "side-10",
+            "name": "seat-2",
             "fidelity": "Hull",
             "minStuds": [
-              -8.0,
-              -1.54,
+              -5.6,
+              -0.12,
               0.0
             ],
             "maxStuds": [
-              -4.25,
-              2.06,
-              18.78
+              -0.31,
+              5.47,
+              48.0
             ]
           },
           {
-            "name": "side-11",
+            "name": "seat-3",
             "fidelity": "Hull",
             "minStuds": [
-              2.0,
-              3.43,
+              -1.05,
+              1.3,
               0.0
             ],
             "maxStuds": [
-              6.26,
-              7.63,
-              24.61
+              5.68,
+              5.4,
+              48.0
+            ]
+          },
+          {
+            "name": "seat-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.69,
+              -4.46,
+              0.0
+            ],
+            "maxStuds": [
+              5.36,
+              2.36,
+              48.0
+            ]
+          },
+          {
+            "name": "seat-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.11,
+              -5.43,
+              0.0
+            ],
+            "maxStuds": [
+              4.27,
+              -1.32,
+              48.0
+            ]
+          },
+          {
+            "name": "seat-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.44,
+              -5.61,
+              0.0
+            ],
+            "maxStuds": [
+              -0.55,
+              0.71,
+              48.0
             ]
           }
         ]
@@ -3356,8 +3468,8 @@
           "env-toyorc-spire-crown"
         ],
         "fits": {
-          "ENV-803": 0.85,
-          "forge crown": 1.18
+          "ENV-803": 0.01,
+          "forge crown": 0.43
         }
       }
     },
@@ -3371,27 +3483,27 @@
       "provenance": "procedural",
       "budget": "hero (up to 3000 triangles for the whole module)",
       "origin": "ground",
-      "grid": "nominal 10.4x10.4x36 studs (target size, not on a grid); measured 10.4, 10.4, 35.9 studs",
+      "grid": "nominal 10.4x10.4x36 studs (target size, not on a grid); measured 10.4, 10.4, 36.0 studs",
       "maxTriangles": 3000,
-      "triangles": 1194,
+      "triangles": 456,
       "materials": 1,
       "meshes": {
-        "Rock": 1194
+        "Rock": 456
       },
-      "collisionProxies": 10,
-      "lod1Triangles": 596,
+      "collisionProxies": 6,
+      "lod1Triangles": 228,
       "dimensions": [
         2.912,
         2.912,
-        10.042
+        10.073
       ],
       "dimensionsStuds": [
         10.4,
         10.4,
-        35.87
+        35.98
       ],
       "xyTol": 0.058,
-      "notes": "Pointed top of the tall rock needle: basalt columns that close in on an obsidian peak",
+      "notes": "Pointed top of the tall rock needle: the columns of the shaft run on, step up and close in on an obsidian peak",
       "realm": "orc",
       "replaces": [
         "env-ashlands-obsidian-spire"
@@ -3400,143 +3512,87 @@
         "export": "assets/export/robelior-rock-successors/ENV-803-successor_needle_top-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
         "proxies": [
           {
-            "name": "core-1",
+            "name": "column-1",
             "fidelity": "Hull",
             "minStuds": [
-              -5.2,
-              -5.18,
+              -2.96,
+              -2.31,
               0.0
             ],
             "maxStuds": [
-              4.96,
-              5.15,
-              14.43
-            ]
-          },
-          {
-            "name": "core-2",
-            "fidelity": "Hull",
-            "minStuds": [
-              -3.92,
-              -4.29,
-              11.0
-            ],
-            "maxStuds": [
-              4.29,
-              4.35,
-              25.91
-            ]
-          },
-          {
-            "name": "tip",
-            "fidelity": "Hull",
-            "minStuds": [
-              -3.4,
-              -3.36,
-              22.0
-            ],
-            "maxStuds": [
-              3.17,
               3.39,
-              35.87
+              4.36,
+              35.98
             ]
           },
           {
-            "name": "side-1",
+            "name": "column-2",
             "fidelity": "Hull",
             "minStuds": [
-              -1.8,
-              0.87,
-              0.4
-            ],
-            "maxStuds": [
-              2.64,
-              5.2,
-              28.66
-            ]
-          },
-          {
-            "name": "side-2",
-            "fidelity": "Hull",
-            "minStuds": [
-              -5.17,
-              -1.15,
-              0.4
-            ],
-            "maxStuds": [
-              -0.83,
-              3.32,
-              24.16
-            ]
-          },
-          {
-            "name": "side-3",
-            "fidelity": "Hull",
-            "minStuds": [
-              0.98,
-              -1.73,
-              0.4
-            ],
-            "maxStuds": [
-              5.2,
-              2.46,
-              20.19
-            ]
-          },
-          {
-            "name": "side-4",
-            "fidelity": "Hull",
-            "minStuds": [
-              -3.81,
-              -5.01,
-              0.4
-            ],
-            "maxStuds": [
-              0.34,
-              -0.83,
-              17.21
-            ]
-          },
-          {
-            "name": "side-5",
-            "fidelity": "Hull",
-            "minStuds": [
-              -0.5,
               -5.2,
-              0.4
+              -0.14,
+              0.0
             ],
             "maxStuds": [
-              3.55,
-              -1.1,
-              12.21
+              -0.27,
+              5.2,
+              23.98
             ]
           },
           {
-            "name": "side-6",
+            "name": "column-3",
             "fidelity": "Hull",
             "minStuds": [
-              -4.98,
-              -3.39,
-              0.4
+              -1.07,
+              1.2,
+              0.0
             ],
             "maxStuds": [
-              -1.59,
-              -0.02,
-              9.25
+              5.2,
+              5.2,
+              29.0
             ]
           },
           {
-            "name": "side-7",
+            "name": "column-4",
             "fidelity": "Hull",
             "minStuds": [
-              1.57,
-              1.01,
-              0.4
+              1.28,
+              -4.47,
+              0.0
             ],
             "maxStuds": [
-              4.78,
-              4.49,
-              14.22
+              5.2,
+              2.27,
+              15.88
+            ]
+          },
+          {
+            "name": "column-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.06,
+              -5.2,
+              0.0
+            ],
+            "maxStuds": [
+              4.26,
+              -1.05,
+              10.96
+            ]
+          },
+          {
+            "name": "column-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.2,
+              -5.2,
+              0.0
+            ],
+            "maxStuds": [
+              -0.42,
+              0.66,
+              19.99
             ]
           }
         ]

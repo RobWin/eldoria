@@ -184,6 +184,15 @@ Einzelteile (alte ID -> neue ID). Masse und Funktion wie das alte Modul, Drehpun
 
 Felsnadel: alle Teile auf derselben Achse (0, 0) mit gleicher Drehung setzen, Fusshoehen 0 / 32 / 80 wie bisher. Der Generator prueft Achse, Sitze, Standflaeche und dass kein Netz in das naechste ragt. Verloren gegenueber den alten Modulen: Schmiedeherd mit Feuer, Schaedelpfosten, Eisenbaender und Ketten; das sind Props, keine Felsformen, und es gibt dafuer noch keinen Nachfolger.
 
+Die Saeulen des Schafts laufen ueber die Fuge auf 80 in die Spitze weiter: ENV-802 und ENV-803 benutzen dort dieselben sechs Umrisse (`seat_columns()` im Generator). Deshalb beide nur zusammen aendern und nie gegeneinander drehen.
+
+Bekannte Schwaechen (Stand 2026-12-29, nur an Blender-Bildern beurteilt):
+
+- Die alte Schmiedekrone `env-toyorc-spire-crown` ist lila, mit hellem Holz; das beisst sich mit dem neuen dunklen Basalt. Unter ihr bleibt ausserdem der ebene Sitz von ENV-802 als Kante sichtbar (Sitz 10,4 breit, Hals 7,2). Sie braucht eine Umfaerbung oder einen Nachfolger im neuen Stil; bis dahin passt nur die Spitze ENV-803 sauber.
+- Der Sockel ENV-801 hat in der Mitte noch einen glatten achteckigen Kern mit ebenem Sitz auf 32; der Absatz unter dem Schaft ist zu sehen. Er ist nicht wie der Schaft in Saeulen aufgeloest.
+- An der Fuge auf 80 ist aus der Naehe eine feine Linie zu sehen, weil der Fuss der Spitze knapp 1 Prozent schmaler ist als der Sitz.
+- Die Schwefelkruste von ENV-788 hat keine eigene Kollision; die Huelle umfasst nur den Felsring. Sie ist geschlossen, das Loch ist also optisch offen, aber nicht betretbar.
+
 Die Schneefassungen haben dasselbe Netz und dieselbe Kollision wie ihr Grasteil (ID + 7), nur die Kappenfarbe ist anders.
 
 Der neue Klippensatz ENV-773..786 schliesst nicht an die alten Module `env-toydwarf-cliff-*` und `env-toydwarf-rockwall-*` an: Raster, Zellmass und Kollisionskaesten sind gleich, aber Felsflucht, Graskante und Fugenbild passen nicht zusammen. Deshalb nur ganze Klippenzuege ersetzen, nie einzelne Module in einem alten Zug. Mit der kurzen Wand ENV-779 sind alle geraden Laengen im 16er-Raster und beide Ecken gedeckt.
