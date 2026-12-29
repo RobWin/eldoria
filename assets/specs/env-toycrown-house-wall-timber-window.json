@@ -46,7 +46,7 @@
     {
       "name": "env-toycrown-house-wall-timber-window",
       "role": "visual",
-      "triangles": 664,
+      "triangles": 720,
       "materials": [
         "Toy | flat colour"
       ],
@@ -58,18 +58,18 @@
       "note": "static mesh, origin of the asset"
     },
     {
-      "name": "env-toycrown-house-wall-timber-window_Neon",
-      "role": "neon",
-      "triangles": 20,
+      "name": "env-toycrown-house-wall-timber-window_Glass",
+      "role": "glass",
+      "triangles": 10,
       "materials": [
-        "Toy | neon colour"
+        "Toy | glass tint"
       ],
       "extentStuds": [
         5.2,
-        0.14,
+        0.06,
         5.8
       ],
-      "note": "glowing parts: set the Neon material in Studio"
+      "note": "see-through window pane: pale tint #AACDE1 in COLOR_0, intended alpha about 0.4 (Transparency 0.6); intended Roblox material SmoothPlastic, NOT Glass, so that things behind stay visible; CanCollide false; no light of its own (warm light inside comes from lamps or fire placed later); the wall collider is solid, so it also blocks shots through the window"
     }
   ],
   "collision": {
@@ -96,7 +96,7 @@
   "lights": [],
   "materials": [
     "Toy | flat colour",
-    "Toy | neon colour"
+    "Toy | glass tint"
   ],
   "textures": {
     "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",

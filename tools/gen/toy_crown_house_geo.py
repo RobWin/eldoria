@@ -80,11 +80,12 @@ def crown_band(p, x0, x1, z0, z1, y, rng, step=2.0):
     for i in range(n):
         L.diamond(p, x0 + w * (i + 0.5), zc, r, y + 0.12)
 STONE_DK = tri("#6E6B7E")
+GLASS = tri("#AACDE1", 1.0, 1.0)   # pale glass tint, documented alpha about 0.4 (Roblox Transparency 0.6)
 
 
 class HKit:
     def __init__(self):
-        self.body, self.neon, self.leaves = L.Mesh(), L.Mesh(neon=True), {}
+        self.body, self.neon, self.glass, self.leaves = L.Mesh(), L.Mesh(neon=True), L.Mesh(), {}
 
     def leaf(self, name, hinge=(0, 0, 0)):
         m = L.Mesh()
@@ -92,7 +93,7 @@ class HKit:
         return m
 
     def place(self, m):
-        self.body.M = self.neon.M = m
+        self.body.M = self.neon.M = self.glass.M = m
 
 
 def raw(p, x0, x1, y0, y1, z0, z1, cols, tint=1.0, bottom=True):
@@ -165,16 +166,15 @@ def inner_face(k, rng, hole=None):
 
 
 def window_unit(k, rng, x=0.0, z0=4.6, w=5.2, h=5.8, timber=False):
-    """Recessed lattice window: reveal lining, glowing pane in the middle of the wall, iron bars in front, gold sill, stone surround."""
-    p, n = k.body, k.neon
+    """Recessed lattice window: reveal lining, see-through glass pane (own mesh _Glass, pale tint, alpha about 0.4) in the middle of the wall, iron bars in front, gold sill, stone surround."""
+    p, g = k.body, k.glass
     a = w / 2
     for sgn in (-1, 1):
         raw(p, x + sgn * a - (0.0 if sgn > 0 else 0.0), x + sgn * a + sgn * 0.0, -1.0, 1.0, z0, z0 + h, STONES[3])
     raw(p, x - a, x + a, -1.0, 1.0, z0 - 0.15, z0, WOOD[0] if timber else STONES[3])
     raw(p, x - a, x + a, -1.0, 1.0, z0 + h, z0 + h + 0.15, STONES[3])
     pane = [(x - a, z0), (x + a, z0), (x + a, z0 + h), (x - a, z0 + h)]
-    L.plate(n, pane, 0.06, -0.06, (AMBER, FLAME, EMBER), 0.0)
-    L.plate(n, pane, 0.08, 0.06, (AMBER, FLAME, EMBER), 0.0)
+    L.plate(g, pane, 0.03, -0.03, GLASS, 0.0)
     for gx in (-a / 3, a / 3):                                 # bars, both sides of the pane
         raw(p, x + gx - 0.1, x + gx + 0.1, -0.35, -0.1, z0, z0 + h, IRON)
     raw(p, x - a, x + a, -0.35, -0.1, z0 + h * 0.5 - 0.1, z0 + h * 0.5 + 0.1, IRON)
@@ -235,10 +235,18 @@ def timber_face(k, rng, hole=None, inner=False):
             continue
         L.plate(p, rect_o(a, b, z0, z1), y, y - 0.12, PLASTER if not inner else PLASTER2, 0.05, rng.uniform(0.95, 1.05))
     f = 0.28 if not inner else 0.2
-    for a, b in ((-6, -5.2), (-0.4, 0.4), (5.2, 6)):                                   # posts
-        cb(p, a, b, y - f, y, 0.6, 13.4, DWOOD, 0.05)
+    for a, b in ((-6, -5.2), (-0.4, 0.4), (5.2, 6)):                                   # posts (the centre post stops short of a window hole)
+        segs = [(0.6, 13.4)]
+        if hole and b > hole[0] and a < hole[1]:
+            segs = [(0.6, hole[2]), (hole[3], 13.4)]
+        for za, zb in segs:
+            cb(p, a, b, y - f, y, za, zb, DWOOD, 0.05)
     cb(p, -6, 6, y - f, y, 0, 0.8, STONES[4], 0.08)                                    # sill
-    cb(p, -6, 6, y - f, y, 6.6, 7.2, DWOOD, 0.05)
+    if hole and hole[2] < 7.2 and hole[3] > 6.6:                                         # mid rail leaves the window open
+        cb(p, -6, hole[0], y - f, y, 6.6, 7.2, DWOOD, 0.05)
+        cb(p, hole[1], 6, y - f, y, 6.6, 7.2, DWOOD, 0.05)
+    else:
+        cb(p, -6, 6, y - f, y, 6.6, 7.2, DWOOD, 0.05)
     cb(p, -6, 6, y - f - 0.1, y, 13.2, 14.0, DWOOD, 0.06)
     if not hole:
         for sx in (-1, 1):                                                              # braces
@@ -246,6 +254,8 @@ def timber_face(k, rng, hole=None, inner=False):
             L.beam(p, (sx * 0.5, y - f * 0.5, 7.3), (sx * 5.2, y - f * 0.5, 13.1), 0.45, f, DWOOD, 1.0)
     for x in (-5.6, 0.0, 5.6):
         for z in (3.0, 10.0):
+            if hole and hole[0] - 0.2 < x < hole[1] + 0.2 and hole[2] - 0.2 < z < hole[3] + 0.2:
+                continue
             raw(p, x - 0.18, x + 0.18, y - f - 0.12, y - f, z - 0.18, z + 0.18, GOLD)
     p.M = old
 
@@ -429,10 +439,8 @@ def build_gable(rng):
     L.beam(p, (-11.0, -1.3, 0.6), (11.0, -1.3, 0.6), 0.5, 0.4, DWOOD)
     L.beam(p, (0, -1.3, 0.6), (0, -1.3, H - 0.9), 0.5, 0.4, DWOOD)
     L.diamond(p, 0, 2.9, 1.5, -1.2)
-    vent = [Vector((math.cos(a) * 1.1, -1.12, 5.2 + math.sin(a) * 1.1)) for a in [i * math.pi / 4 for i in range(8)]]
-    L.plate(k.neon, [(v.x, v.z) for v in vent], -1.0, -1.14, (AMBER, FLAME, EMBER), 0.0)
     L.plate(p, [(math.cos(a) * 1.55, 5.2 + math.sin(a) * 1.55) for a in [i * math.pi / 4 for i in range(8)]], -0.95, -1.3, GOLD, 0.1)
-    L.plate(k.neon, [(math.cos(a) * 1.0, 5.2 + math.sin(a) * 1.0) for a in [i * math.pi / 4 for i in range(8)]], -0.95, -1.36, (AMBER, FLAME, EMBER), 0.0)
+    L.plate(p, [(math.cos(a) * 1.0, 5.2 + math.sin(a) * 1.0) for a in [i * math.pi / 4 for i in range(8)]], -0.95, -1.36, DARK, 0.05)   # solid masonry behind: a dark ornament, not glass, not glowing
     return k
 
 

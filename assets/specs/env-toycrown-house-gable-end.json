@@ -4,7 +4,7 @@
   "subcategory": "house-structure",
   "realm": "human",
   "description": "Crownguard gable wall 24 wide under the roof: stone courses with a timber cross frame, a gold diamond and a round warm vent",
-  "maxTriangles": 6000,
+  "maxTriangles": 3000,
   "maxTrianglesPerMesh": 3000,
   "budgetBasis": "at most 3000 triangles per mesh; larger assets are split into meshes with one common origin",
   "dimensions": [
@@ -46,7 +46,7 @@
     {
       "name": "env-toycrown-house-gable-end",
       "role": "visual",
-      "triangles": 420,
+      "triangles": 458,
       "materials": [
         "Toy | flat colour"
       ],
@@ -56,20 +56,6 @@
         9.0
       ],
       "note": "static mesh, origin of the asset"
-    },
-    {
-      "name": "env-toycrown-house-gable-end_Neon",
-      "role": "neon",
-      "triangles": 44,
-      "materials": [
-        "Toy | neon colour"
-      ],
-      "extentStuds": [
-        2.2,
-        0.41,
-        2.2
-      ],
-      "note": "glowing parts: set the Neon material in Studio"
     }
   ],
   "collision": {
@@ -174,8 +160,7 @@
   },
   "lights": [],
   "materials": [
-    "Toy | flat colour",
-    "Toy | neon colour"
+    "Toy | flat colour"
   ],
   "textures": {
     "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",

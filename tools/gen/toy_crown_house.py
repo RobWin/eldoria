@@ -7,7 +7,7 @@
 
 Single source of sizes, colliders and house plans: tools/gen/toy_crown_house_layout.py (pure). This file builds the meshes, checks them against those colliders per house
 (every storey, every doorway, every leaf sweep, prisms included) and writes assets/source/<id>.blend, assets/specs/<id>.json and assets/catalog/models/<id>.json.
-Meshes: <id> (solid), <id>_Neon (glow), Leaf* (door leaves, lids, drawers; origin at the hinge, child empty "Hinge"; docs/OPENABLES.md). Units 1 = 1 stud, z up, front = -Y.
+Meshes: <id> (solid), <id>_Neon (glow), <id>_Glass (see-through window pane, pale tint, alpha about 0.4), Leaf* (door leaves, lids, drawers; origin at the hinge, child empty "Hinge"; docs/OPENABLES.md). Units 1 = 1 stud, z up, front = -Y.
 """
 from __future__ import annotations
 
@@ -30,6 +30,7 @@ import toy_crown_house_layout as LAY  # noqa: E402
 tn, L = G.tn, G.L
 REPO = tn.REPO
 NEON = "Toy | neon colour"
+GLASS = "Toy | glass tint"
 LICENCE = "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed"
 SHEETS = "buildings-human.webp"
 
@@ -52,6 +53,8 @@ def parts(k, aid):
         out.append((aid, k.body, None, "visual"))
     if k.neon.faces:
         out.append((aid + "_Neon", k.neon, None, "neon"))
+    if k.glass.faces:
+        out.append((aid + "_Glass", k.glass, None, "glass"))
     out += [(n, m, h, "leaf") for n, (m, h) in k.leaves.items()]
     return out
 
@@ -78,6 +81,10 @@ def emit(k, aid):
             m = mat.copy()
             m.name = NEON
             me.materials.append(m)
+        elif role == "glass":
+            m = mat.copy()
+            m.name = GLASS
+            me.materials.append(m)
         else:
             me.materials.append(mat)
         me.shade_flat()
@@ -95,7 +102,7 @@ def emit(k, aid):
 
 
 # ------------------------------------------------------------------ mesh versus collider checks (whole houses, every storey, every doorway)
-def world_faces(k, pl, which=("body", "neon")):
+def world_faces(k, pl, which=("body", "neon", "glass")):
     """Faces of a placed kit in the house frame: list of point lists."""
     c, s = round(math.cos(math.radians(pl.yaw))), round(math.sin(math.radians(pl.yaw)))
     M = Matrix(((c, -s, 0, pl.x), (s, c, 0, pl.y), (0, 0, 1, pl.z), (0, 0, 0, 1)))
@@ -300,9 +307,9 @@ def spec_for(key, mod, k, objs):
         n = part.tris()
         if n > LAY.MAX_TRIS:
             raise SystemExit(f"{name}: {n} triangles exceed {LAY.MAX_TRIS}")
-        modules.append({"name": name, "role": {"visual": "visual", "neon": "neon", "leaf": "leaf"}[role], "triangles": n, "materials": [NEON if role == "neon" else tn.MATERIAL],
+        modules.append({"name": name, "role": {"visual": "visual", "neon": "neon", "glass": "glass", "leaf": "leaf"}[role], "triangles": n, "materials": [{"neon": NEON, "glass": GLASS}.get(role, tn.MATERIAL)],
                         "extentStuds": [round(b[i] - a[i], 3) for i in range(3)],
-                        "note": {"visual": "static mesh, origin of the asset", "neon": "glowing parts: set the Neon material in Studio", "leaf": f"origin and child empty Hinge at {list(hinge or ())}; closed position"}[role]})
+                        "note": {"visual": "static mesh, origin of the asset", "neon": "glowing parts: set the Neon material in Studio", "glass": "see-through window pane: pale tint #AACDE1 in COLOR_0, intended alpha about 0.4 (Transparency 0.6); intended Roblox material SmoothPlastic, NOT Glass, so that things behind stay visible; CanCollide false; no light of its own (warm light inside comes from lamps or fire placed later); the wall collider is solid, so it also blocks shots through the window", "leaf": f"origin and child empty Hinge at {list(hinge or ())}; closed position"}[role]})
     dims = [round(hi[i] - lo[i], 3) for i in range(3)]
     if max(dims) >= LAY.MAX_DIM:
         raise SystemExit(f"{aid}: extent {dims}")

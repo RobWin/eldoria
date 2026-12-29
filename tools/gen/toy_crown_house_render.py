@@ -39,7 +39,14 @@ def mat(kind):
     nt = m.node_tree
     b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     b.inputs["Roughness"].default_value = 0.92
-    if kind in ("solid", "neon"):
+    if kind == "glass":
+        a, g = nt.nodes.new("ShaderNodeAttribute"), nt.nodes.new("ShaderNodeGamma")
+        a.attribute_name, g.inputs["Gamma"].default_value = "Col", 2.2
+        nt.links.new(a.outputs["Color"], g.inputs["Color"])
+        nt.links.new(g.outputs["Color"], b.inputs["Base Color"])
+        b.inputs["Alpha"].default_value = 0.4
+        b.inputs["Roughness"].default_value = 0.1
+    elif kind in ("solid", "neon"):
         a, g = nt.nodes.new("ShaderNodeAttribute"), nt.nodes.new("ShaderNodeGamma")
         a.attribute_name, g.inputs["Gamma"].default_value = "Col", 2.2
         nt.links.new(a.outputs["Color"], g.inputs["Color"])
@@ -124,6 +131,8 @@ def put(h, kits, skip=lambda pl: False):
         add(pl.mod, k.body, M)
         if k.neon.faces:
             add(pl.mod + "_n", k.neon, M, "neon")
+        if k.glass.faces:
+            add(pl.mod + "_g", k.glass, M, "glass")
         for _, (m, hinge) in k.leaves.items():
             add(pl.mod + "_l", m, M)
 
@@ -151,7 +160,7 @@ def house_views(key, h, kits):
 def module_views(kits, keys):
     for key in keys:
         k = kits[key]
-        pts = [q for part in [k.body, k.neon, *[m for m, _ in k.leaves.values()]] for f, _ in part.faces for q in f]
+        pts = [q for part in [k.body, k.neon, k.glass, *[m for m, _ in k.leaves.values()]] for f, _ in part.faces for q in f]
         lo = Vector(map(min, *[tuple(q) for q in pts]))
         hi = Vector(map(max, *[tuple(q) for q in pts]))
         c, r = (lo + hi) / 2, max((hi - lo).length / 2, 2.0)
@@ -163,6 +172,8 @@ def module_views(kits, keys):
         add(key, k.body, Matrix.Identity(4))
         if k.neon.faces:
             add(key + "_n", k.neon, Matrix.Identity(4), "neon")
+        if k.glass.faces:
+            add(key + "_g", k.glass, Matrix.Identity(4), "glass")
         for _, (m, hinge) in k.leaves.items():
             add(key + "_l", m, Matrix.Identity(4))
         dist = r * 3.0
@@ -181,6 +192,8 @@ def sheet(kits, keys, name, cols=6):
         add(key, k.body, M)
         if k.neon.faces:
             add(key + "_n", k.neon, M, "neon")
+        if k.glass.faces:
+            add(key + "_g", k.glass, M, "glass")
         for _, (m, hinge) in k.leaves.items():
             add(key + "_l", m, M)
     rows = (len(keys) + cols - 1) // cols
@@ -193,7 +206,7 @@ def main():
     kits = {k: H.build(k) for k in LAY.MODS}
     houses = LAY.houses()
     if "--modules" in argv:
-        module_views(kits, list(LAY.MODS))
+        module_views(kits, option("--keys", ",".join(LAY.MODS)).split(","))
         return
     for key in option("--only", ",".join(houses)).split(","):
         house_views(key, houses[key], kits)

@@ -176,7 +176,7 @@ Openable pieces follow `docs/OPENABLES.md`: meshes named `Leaf*` with the origin
 | `env-toycrown-house-floor` | structure | main:320 | 12x12x0.63 |
 | `env-toycrown-house-forge` | furniture | main:260, _Neon:32 | 7.4x5.15x12.8 |
 | `env-toycrown-house-forged-shelf` | furniture | main:576 | 6.56x1.9x8 |
-| `env-toycrown-house-gable-end` | structure | main:420, _Neon:44 | 24x2.69x9 |
+| `env-toycrown-house-gable-end` | structure | main:458 | 24x2.69x9 |
 | `env-toycrown-house-partition-door` | structure | main:592 | 12x1.956x14 |
 | `env-toycrown-house-partition` | structure | main:444 | 12x1.956x14 |
 | `env-toycrown-house-porch` | structure | main:772, _Neon:24 | 13.6x6.746x14.867 |
@@ -185,11 +185,18 @@ Openable pieces follow `docs/OPENABLES.md`: meshes named `Leaf*` with the origin
 | `env-toycrown-house-table` | furniture | main:448 | 8.2x4.34x3.8 |
 | `env-toycrown-house-wall-door` | structure | main:524 | 12x3.05x14 |
 | `env-toycrown-house-wall-stone` | structure | main:894 | 12x2.81x14 |
-| `env-toycrown-house-wall-timber-window` | structure | main:664, _Neon:20 | 12x3.25x14 |
+| `env-toycrown-house-wall-timber-window` | structure | main:720, _Glass:10 | 12x3.25x14 |
 | `env-toycrown-house-wall-timber` | structure | main:636 | 12x2.725x14 |
-| `env-toycrown-house-wall-window` | structure | main:522, _Neon:20 | 12x3.25x14 |
+| `env-toycrown-house-wall-window` | structure | main:522, _Glass:10 | 12x3.25x14 |
 | `env-toycrown-house-weapon-rack` | furniture | main:392 | 6.9x2x6.6 |
 | `env-toycrown-house-workbench` | furniture | main:232 | 7.5x3x3.9 |
+
+## Window glass
+
+The window walls (`wall-window`, `wall-timber-window`) have a thin see-through pane as its own mesh `<id>_Glass` (not Neon, no glow). The wall is cut open; lattice bars, sill and surround stay. Vertex colour (`COLOR_0`) is the pale tint `#AACDE1`; documented alpha about 0.4 (Roblox Transparency 0.6). Intended Roblox material: SmoothPlastic, not Glass, so that things behind the window stay visible; CanCollide false. The pane has no light of its own: warm light inside comes from lamps or fire placed later. In the timber wall the centre post, the mid rail and the gold studs no longer cross the opening on either face. The round gable ornament is solid masonry behind, so it is a dark non-glowing ornament, not glass.
+The wall collider of a window module is solid and not walkable, so it also blocks shots through the window (no arrow or spell passes a window).
+
+Follow-up (not done here, outside this change): `tools/studio/vr_toydwarf.luau` (lines 207-211) forces Transparency 0 on every part, and `tools/studio/bundle_kit.py` (line 134) does not list `_Glass`; the Studio placement must set Transparency 0.6, SmoothPlastic and CanCollide false for `_Glass` meshes.
 
 Limits: at most 3000 triangles per mesh, every axis below 64 studs (checked at generation and in the test).
 
@@ -202,6 +209,7 @@ Limits: at most 3000 triangles per mesh, every axis below 64 studs (checked at g
 
 ## Not verified
 
+- Window glass in Studio: not checked, and not wired yet (see "Window glass").
 - Nothing in Roblox Studio: scale (1 stud = 1 file unit assumed), vertex colours, Neon material, collision proxies, hinge behaviour, walking through the houses.
 - Renders were reviewed by the implementing agent only (front, side, rear, three-quarter, cutaway of each house and contact sheets); owner review pending. Several fine details (banners on side walls, roof edges) are plain; wall-top corner caps show dark squares in the cutaway.
 - Design crops in `catalog-pictures.json` use the whole sheet, not a per-piece crop.
