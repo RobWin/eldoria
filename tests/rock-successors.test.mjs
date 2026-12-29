@@ -51,7 +51,7 @@ test('the successors have their own ids, outside of the rock kit', () => {
   assert.ok(fs.existsSync(new URL(`../${spec.source}`, import.meta.url)));
 });
 
-// visual Model assets on Roblox; no collision GLB is uploaded
+// visual Model assets on Roblox
 const ASSET_IDS = {
   'ENV-770': '98198404978229', 'ENV-771': '95153374056913', 'ENV-772': '106254009482030',
   'ENV-773': '108403095488021', 'ENV-774': '104885028824149', 'ENV-775': '96456265088557',
@@ -70,17 +70,44 @@ const ASSET_IDS = {
   'ENV-812': '109212707747795', 'ENV-813': '94317053748516',
 };
 
-test('sidecars are valid, name the people and record exactly the uploaded visual mesh', () => {
+// collision Model assets on Roblox; modules without collision have none
+const COLLISION_IDS = {
+  'ENV-770': '83505565784661', 'ENV-771': '89621667249719', 'ENV-772': '94529845220072',
+  'ENV-773': '126916749540178', 'ENV-774': '104100686000709', 'ENV-775': '93279807603167',
+  'ENV-776': '135849465144373', 'ENV-777': '122821014415464', 'ENV-778': '103941770979645',
+  'ENV-779': '115759652120749', 'ENV-780': '135085896338361', 'ENV-781': '125698317731537',
+  'ENV-782': '112708641384194', 'ENV-783': '82724825783355', 'ENV-784': '98270367027473',
+  'ENV-785': '126623949701080', 'ENV-786': '138255313325016', 'ENV-787': '111323866130543',
+  'ENV-788': '81292832591595', 'ENV-789': '116394032065362', 'ENV-790': '116674063949863',
+  'ENV-791': '77243312194675', 'ENV-792': '118339052161289', 'ENV-794': '139014320232242',
+  'ENV-795': '138800761811191', 'ENV-799': '123063091341096', 'ENV-800': '99720248174487',
+  'ENV-801': '86696828737000', 'ENV-802': '84536555002482', 'ENV-803': '119361181200442',
+  'ENV-804': '112147741735344', 'ENV-805': '140148640913120', 'ENV-806': '101222346825844',
+  'ENV-807': '120164171729721', 'ENV-811': '121586004490841', 'ENV-812': '121749071083536',
+  'ENV-813': '95243014156091',
+};
+const NO_COLLISION = ['ENV-793', 'ENV-796', 'ENV-797', 'ENV-798', 'ENV-808', 'ENV-809', 'ENV-810'];
+
+test('sidecars are valid, name the people and record exactly the uploaded assets', () => {
   assert.deepEqual(Object.keys(ASSET_IDS), IDS);
-  const table = text('assets/catalog/roblox-rock-successor-asset-ids.md');
+  assert.deepEqual(Object.keys(COLLISION_IDS), IDS.filter(id => !NO_COLLISION.includes(id)));
+  const all = [...Object.values(ASSET_IDS), ...Object.values(COLLISION_IDS)];
+  assert.equal(new Set(all).size, all.length, 'an asset id is used twice');
+  const rows = text('assets/catalog/roblox-rock-successor-asset-ids.md').split(/\r?\n/).map(l => l.split('|').map(c => c.trim()));
   for (const id of IDS) {
     const s = JSON.parse(text(`assets/catalog/models/${id}.json`));
     assert.deepEqual(validateSidecar(s, `${id}.json`), []);
     assert.deepEqual(s.realms, [asset(id).realm]);
     assert.equal(s.realms[0], ORC.includes(id) ? 'orc' : 'dwarf');
-    assert.deepEqual(s.ids, [{type: 'Model', id: ASSET_IDS[id], state: 'current', name: 'visual'}]);
-    assert.match(s.notes, /hochgeladen, nicht platziert: .*collision GLB not uploaded, not placed/);
-    assert.ok(table.includes(`| ${ASSET_IDS[id]} | Approved | collision GLB not uploaded |`), `${id} is not in the id table`);
+    const collision = COLLISION_IDS[id];
+    assert.equal(asset(id).collision.proxies.length === 0, !collision, id);
+    assert.deepEqual(s.ids, [{type: 'Model', id: ASSET_IDS[id], state: 'current', name: 'visual'},
+      ...(collision ? [{type: 'Model', id: collision, state: 'current', name: 'collision'}] : [])]);
+    assert.match(s.notes, collision ? /hochgeladen, nicht platziert: visual mesh and collision GLB uploaded to Roblox, not placed/
+      : /hochgeladen, nicht platziert: visual mesh uploaded to Roblox, collision none, not placed/);
+    const own = rows.filter(r => r[1] === id && r.length === 9);
+    assert.equal(own.length, 1, `${id}: rows in the id table`);
+    assert.deepEqual(own[0].slice(3, 7), [ASSET_IDS[id], 'Approved', collision ?? 'none', collision ? 'Approved' : '-'], id);
     assert.ok(s.summary && s.placement.ground && s.tags.length);
   }
 });

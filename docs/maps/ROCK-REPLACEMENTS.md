@@ -144,7 +144,7 @@ Die env-veg-Sidecars haben leere `realms`; das Volk ergibt sich aus Name und Spe
 
 ### Gebaute Teile (2026-12-29)
 
-Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..813 sind vergeben, weitere ab ENV-814. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: hochgeladen, nicht platziert. Nur die sichtbaren Netze sind nach Roblox hochgeladen (Ids: `assets/catalog/roblox-rock-successor-asset-ids.md`), die Kollisions-GLB nicht; in Studio per LoadAsset nur ENV-789 geprueft; die alten Module sind weiter im Einsatz.
+Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..813 sind vergeben, weitere ab ENV-814. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: hochgeladen, nicht platziert. Sichtbare Netze und Kollisions-GLB sind nach Roblox hochgeladen (Ids: `assets/catalog/roblox-rock-successor-asset-ids.md`; ENV-793, 796-798 und 808-810 haben keine Kollision); in Studio per LoadAsset nur ENV-789 geprueft; die alten Module sind weiter im Einsatz.
 
 | Form | gebaute ID | Teil | offen |
 | --- | --- | --- | --- |
@@ -235,7 +235,7 @@ Stand 2026-12-29, kurz fuer den Eigentuemer. Welche neue ID welches alte Modul e
 | Farbvarianten vom Kit | offen, Aufgabe der Kit-Sitzung: Aschefels (613 in Basalt), grosser Schneefels, graue Massivteile, Hoehle in Schnee/Eis; Liste im Abschnitt davor |
 | Montagen aus Kit-Teilen (Kulissen, Flanken, Schulter, Talus) | offen, kein Testaufbau gemacht |
 | Freigabe der neuen Teile durch den Eigentuemer | offen |
-| Hochladen nach Roblox | sichtbare Netze der neuen Teile hochgeladen, nicht platziert; Kollisions-GLB offen; in Studio nur eines per LoadAsset geprueft |
+| Hochladen nach Roblox | sichtbare Netze und Kollisions-GLB der neuen Teile hochgeladen, nicht platziert; in Studio nur ein sichtbares Netz per LoadAsset geprueft |
 | Tausch in den Places und in den Studio-Listen | offen, die alten Module sind weiter im Einsatz |
 | Schmuck an den alten Modulen (Mauerwerk, Runen, Laternen, Tuerrahmen, Schmiedeherd, Ketten) | faellt weg, noch kein Nachfolger als eigenes Prop |
 

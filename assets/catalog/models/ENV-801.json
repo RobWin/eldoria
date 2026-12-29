@@ -21,6 +21,12 @@
       "id": "109491047710172",
       "state": "current",
       "name": "visual"
+    },
+    {
+      "type": "Model",
+      "id": "86696828737000",
+      "state": "current",
+      "name": "collision"
     }
   ],
   "placement": {
@@ -34,5 +40,5 @@
       "ENV-800"
     ]
   },
-  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: column x9 (Hull), foot x6 (Hull), shoulder x3 (Hull), collar x3 (Hull), seat x7 (Hull). Stacked on the axis 0, 0, same yaw: seat 32 studs above its foot, carries ENV-802. The glowing cracks are a separate mesh, material Neon. hochgeladen, nicht platziert: visual mesh uploaded to Roblox, collision GLB not uploaded, not placed, not walk-tested in Roblox."
+  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: column x9 (Hull), foot x6 (Hull), shoulder x3 (Hull), collar x3 (Hull), seat x7 (Hull). Stacked on the axis 0, 0, same yaw: seat 32 studs above its foot, carries ENV-802. The glowing cracks are a separate mesh, material Neon. hochgeladen, nicht platziert: visual mesh and collision GLB uploaded to Roblox, not placed, not walk-tested in Roblox."
 }

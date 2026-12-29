@@ -1430,7 +1430,7 @@ def _dump(path, data):
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
 
-# visual Model assets on Roblox (assets/catalog/roblox-rock-successor-asset-ids.md); the collision GLBs are not uploaded
+# visual and collision Model assets on Roblox (assets/catalog/roblox-rock-successor-asset-ids.md); modules without collision have no collision asset
 ASSET_IDS = {
     "ENV-770": "98198404978229", "ENV-771": "95153374056913", "ENV-772": "106254009482030",
     "ENV-773": "108403095488021", "ENV-774": "104885028824149", "ENV-775": "96456265088557",
@@ -1448,7 +1448,29 @@ ASSET_IDS = {
     "ENV-809": "129166295447556", "ENV-810": "73676099521416", "ENV-811": "86678689721166",
     "ENV-812": "109212707747795", "ENV-813": "94317053748516",
 }
-STATUS = "hochgeladen, nicht platziert: visual mesh uploaded to Roblox, collision GLB not uploaded, not placed, not walk-tested in Roblox."
+COLLISION_IDS = {
+    "ENV-770": "83505565784661", "ENV-771": "89621667249719", "ENV-772": "94529845220072",
+    "ENV-773": "126916749540178", "ENV-774": "104100686000709", "ENV-775": "93279807603167",
+    "ENV-776": "135849465144373", "ENV-777": "122821014415464", "ENV-778": "103941770979645",
+    "ENV-779": "115759652120749", "ENV-780": "135085896338361", "ENV-781": "125698317731537",
+    "ENV-782": "112708641384194", "ENV-783": "82724825783355", "ENV-784": "98270367027473",
+    "ENV-785": "126623949701080", "ENV-786": "138255313325016", "ENV-787": "111323866130543",
+    "ENV-788": "81292832591595", "ENV-789": "116394032065362", "ENV-790": "116674063949863",
+    "ENV-791": "77243312194675", "ENV-792": "118339052161289", "ENV-794": "139014320232242",
+    "ENV-795": "138800761811191", "ENV-799": "123063091341096", "ENV-800": "99720248174487",
+    "ENV-801": "86696828737000", "ENV-802": "84536555002482", "ENV-803": "119361181200442",
+    "ENV-804": "112147741735344", "ENV-805": "140148640913120", "ENV-806": "101222346825844",
+    "ENV-807": "120164171729721", "ENV-811": "121586004490841", "ENV-812": "121749071083536",
+    "ENV-813": "95243014156091",
+}
+STATUS = "hochgeladen, nicht platziert: visual mesh and, where the module has collision, collision GLB uploaded to Roblox, not placed, not walk-tested in Roblox."
+
+
+def status(mid):
+    what = "visual mesh and collision GLB uploaded to Roblox" if mid in COLLISION_IDS else "visual mesh uploaded to Roblox, collision none"
+    return f"hochgeladen, nicht platziert: {what}, not placed, not walk-tested in Roblox."
+
+
 NOT_UPLOADED = "Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
 
 
@@ -1501,7 +1523,7 @@ def write(mods, report, qa):
         realm, ground, _rep, slope, near = m.row[7:12]
         _dump(REPO / "assets/catalog/models" / f"{m.id}.json", {
             "id": m.id, "summary": m.summary, "category": "rock", "realms": [realm], "tags": ["robelior", "rock-successor"] + m.tags,
-            "ids": [{"type": "Model", "id": ASSET_IDS[m.id], "state": "current", "name": "visual"}] if m.id in ASSET_IDS else [],
+            "ids": [{"type": "Model", "id": d[m.id], "state": "current", "name": n} for n, d in (("visual", ASSET_IDS), ("collision", COLLISION_IDS)) if m.id in d],
             "placement": {"ground": ground, "maxSlopeDeg": slope, "clearanceStuds": 0, "goesWith": [i for i in near if i != m.id]},
             "notes": f"Built {BUILT} (Claude). Front, side, rear and three-quarter renders reviewed {BUILT} by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the "
                      + ("cell" if hasattr(m, "seams") else "footprint") + " on the underside. Collision: " + (RR._proxy_summary(m) or "none (CanCollide off), as the old module") + ". "
@@ -1511,7 +1533,7 @@ def write(mods, report, qa):
                      + getattr(m, "place_note", "")
                      + (f"{'Snow' if m.snow else 'Grass'} lumps and front lip have no collision; the walkable top is flat at 16 studs, the visible {'snow' if m.snow else 'grass'} lies up to "
                         f"{m.top_gap} studs lower. Does not join the old env-toydwarf-cliff modules: replace whole runs only. "
-                        + ("Same mesh as its grass sibling " + f"ENV-{int(m.id[4:]) - 7}, only the cap colour differs. " if m.snow else "") if hasattr(m, "seams") else "") + (STATUS if m.id in ASSET_IDS else NOT_UPLOADED)})
+                        + ("Same mesh as its grass sibling " + f"ENV-{int(m.id[4:]) - 7}, only the cap colour differs. " if m.snow else "") if hasattr(m, "seams") else "") + (status(m.id) if m.id in ASSET_IDS else NOT_UPLOADED)})
     out = REPO / "assets/export" / KIT
     for m in mods:
         g = RR.export_glb(m, m._root, m._visual, out / f"{m.id}-{m.key}.glb")

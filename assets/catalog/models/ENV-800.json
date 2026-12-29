@@ -19,6 +19,12 @@
       "id": "110491010203274",
       "state": "current",
       "name": "visual"
+    },
+    {
+      "type": "Model",
+      "id": "99720248174487",
+      "state": "current",
+      "name": "collision"
     }
   ],
   "placement": {
@@ -30,5 +36,5 @@
       "ENV-799"
     ]
   },
-  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: peak x8 (Hull), foot x6 (Hull). hochgeladen, nicht platziert: visual mesh uploaded to Roblox, collision GLB not uploaded, not placed, not walk-tested in Roblox."
+  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: peak x8 (Hull), foot x6 (Hull). hochgeladen, nicht platziert: visual mesh and collision GLB uploaded to Roblox, not placed, not walk-tested in Roblox."
 }

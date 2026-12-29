@@ -11,7 +11,7 @@
   "provenance": "procedural",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "extends the modular rock kit: crag() and palettes of robelior_ridge_kit.py, cap(), checks and exporters of robelior_rock.py; no external asset or dependency",
-  "approval": "candidate, built 2026-12-29, renders reviewed by agent only, no owner sign-off. hochgeladen, nicht platziert: visual mesh uploaded to Roblox, collision GLB not uploaded, not placed, not walk-tested in Roblox.",
+  "approval": "candidate, built 2026-12-29, renders reviewed by agent only, no owner sign-off. hochgeladen, nicht platziert: visual mesh and, where the module has collision, collision GLB uploaded to Roblox, not placed, not walk-tested in Roblox.",
   "budgets": {
     "module": [
       100,
