@@ -1,0 +1,27 @@
+{
+  "id": "env-toyorc-tuft-green-a",
+  "summary": "Spiky tuft of broad olive green blades with light tips, for path edges.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "grass",
+    "orc",
+    "outer-zone",
+    "toy",
+    "tuft"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "path edge, foot of rocks",
+    "maxSlopeDeg": 25,
+    "density": {
+      "per100x100": 12
+    },
+    "goesWith": [
+      "env-toyorc-ground-dirt-edge"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-tuft-green-a.json. Kit rules, compositions and review record: docs/TOY-ORC-GATE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone set; replaces no old model."
+}

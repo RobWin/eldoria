@@ -61,6 +61,11 @@ test('every id has a spec, a sidecar and a design entry within the limits', () =
     assert.ok(row, `${id}: no row in the asset id table`);
     assert.deepEqual(side.ids, [{type: 'Model', id: row[1], state: 'current'}], id);
     assert.ok(side.summary && side.tags.length && side.placement, id);
+    assert.match(s.approval, /not walk-tested; no owner approval recorded$/, id);
+    assert.ok(s.approval.includes(`uploaded (Model ${row[1]}`) && !s.approval.includes('not uploaded'), `${id}: spec approval`);
+    assert.ok(s.colour.studioStatus.startsWith(`uploaded (Model ${row[1]}`), `${id}: spec studioStatus`);
+    assert.ok(!/not uploaded/.test(side.notes), `${id}: sidecar notes`);
+    assert.ok(!/feat\/robelior-mountains|unmerged/.test(JSON.stringify([s, side])), `${id}: stale branch wording`);
     const d = pics[id]?.design;
     assert.ok(d, `${id}: no design entry in catalog-pictures.json`);
     const [x0, y0, x1, y1] = d.crop;

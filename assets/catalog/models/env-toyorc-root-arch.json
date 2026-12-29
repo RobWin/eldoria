@@ -1,0 +1,32 @@
+{
+  "id": "env-toyorc-root-arch",
+  "summary": "Huge charred root that leaves the ground and dives back into it, wound round by a second root, with ember cracks and claw-like rootlets; opening 10 wide and 8.6 high.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "arch",
+    "charred",
+    "embers",
+    "landmark",
+    "orc",
+    "plants",
+    "root",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash or rock ground, over a path or beside a slope",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 4,
+    "goesWith": [
+      "env-toyorc-ground-path",
+      "env-toyorc-fungus-ember-a"
+    ],
+    "density": {
+      "per100x100": 0.5
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-root-arch.json. Kit rules, sample scene and review record: docs/TOY-ORC-PLANTS.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-veg-charred-roots (needs re-layout; a 17 high arch as a landmark instead of a flat root patch: not for scattering, place single ones by hand)."
+}

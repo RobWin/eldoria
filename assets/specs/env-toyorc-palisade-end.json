@@ -54,6 +54,12 @@
         "module": "body",
         "fidelity": "Box",
         "triangles": 12
+      },
+      {
+        "name": "COL footing 1",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
       }
     ],
     "note": "boxes only, single source tools/gen/toy_orc_landscape_layout.py, Roblox data tools/studio/toy_orc_landscape_data.luau; barrier: tops <= 3.8 or >= 15 studs, one box per fence segment"
@@ -67,7 +73,7 @@
   "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheets were used as private style reference only, nothing copied, traced or embedded)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
-  "approval": "candidate - not uploaded, not imported, not placed, not walk-tested; no owner approval recorded",
+  "approval": "candidate - uploaded (Model 118525387323653, moderation Approved), placed in test place, not walk-tested; no owner approval recorded",
   "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Module list, rules and review record: docs/TOY-ORC-LANDSCAPE.md.",
   "subcategory": "structure",
   "realm": "orc",
@@ -98,6 +104,6 @@
     "material": "Toy orc | flat colour (white, no texture)",
     "glowMeshes": [],
     "glowNote": null,
-    "studioStatus": "not uploaded, not imported; vertex colour look in Studio not checked for this kit"
+    "studioStatus": "uploaded (Model 118525387323653, moderation Approved); placed in test place; vertex colour look in Studio not checked in detail"
   }
 }

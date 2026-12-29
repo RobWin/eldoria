@@ -1,0 +1,28 @@
+{
+  "id": "env-toyorc-hut-round-hide",
+  "summary": "Round orc hut, enterable: eight-sided timber drum on boulders, roof of red hide and straw panels between timber hips with eave horns, clay smoke stack, amber windows and an open doorway 4.6 wide.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "enterable",
+    "hide",
+    "house",
+    "hut",
+    "orc",
+    "outer-zone",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground, front (-Y) to the path",
+    "maxSlopeDeg": 3,
+    "goesWith": [
+      "env-toyorc-ground-dirt",
+      "env-toyorc-banner-tall",
+      "env-toyorc-fire-plinth"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-hut-round-hide.json. Kit rules, compositions and review record: docs/TOY-ORC-GATE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone set; replaces no old model."
+}

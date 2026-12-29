@@ -3,7 +3,8 @@
 -- plot, footprint, doorPoint, chestSpot, lootSpots, ladders, openables, floors and furniture boxes are unchanged; walls, gables, roofs, posts and tusks are new.
 -- Frame: x right, y up, front = +Z, studs, ground y = 0, pivot = middle of the plot. Boxes without xAxis/yAxis are axis-aligned.
 -- modules: the broken fortress gatehouse in the schema of toy_orc_landscape_data.luau; it replaces the old one only after a new layout (walkway 16, pivot in the middle).
--- Status: not uploaded, not imported, not placed.
+-- Status: all models are uploaded (assets/catalog/roblox-model-ids-toyorc.md), placed in a local test place, not walk-tested, no owner approval.
+-- Orientation: a visual model (the uploaded MeshParts) needs an extra yaw of 180 degrees on top of the placement yaw; the boxes and sockets below do not.
 -- stylua: ignore
 return {
 	version = 1,

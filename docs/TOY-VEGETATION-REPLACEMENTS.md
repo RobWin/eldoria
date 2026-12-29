@@ -34,7 +34,7 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-berry-bush-c | `env-toy-berry-bush-a` |
 | env-veg-birch-a | `env-toy-birch-a` |
 | env-veg-birch-b | `env-toy-birch-b` |
-| env-veg-bldg-ash-creeper-wall | owned elsewhere (session) |
+| env-veg-bldg-ash-creeper-wall | owned elsewhere (session): env-toyorc-vine-wall-a |
 | env-veg-bldg-ash-weeds-strip | `env-toy-bldg-ash-weeds-strip-a` |
 | env-veg-bldg-frost-creeper-wall | owned elsewhere (session) |
 | env-veg-bldg-frost-moss-strip | `env-toy-bldg-frost-moss-strip-a` |
@@ -59,7 +59,7 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-bramble-c | `env-toy-bramble-a` |
 | env-veg-buttercup | `env-toy-buttercup-a` |
 | env-veg-cattails | `env-toy-cattails-a` |
-| env-veg-charred-roots | owned elsewhere (session) |
+| env-veg-charred-roots | owned elsewhere (session): env-toyorc-root-arch, a tall landmark arch, not for scattering |
 | env-veg-charred-tree-a | owned elsewhere (session) |
 | env-veg-charred-tree-b | owned elsewhere (session) |
 | env-veg-cinder-litter | `env-toy-orc-cinder-litter-a` |
@@ -78,8 +78,8 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 | env-veg-fern-a | `env-toy-fern-a` |
 | env-veg-fern-b | `env-toy-fern-b` |
 | env-veg-fern-c | `env-toy-fern-a` |
-| env-veg-fire-cap-a | owned elsewhere (session) |
-| env-veg-fire-cap-b | owned elsewhere (session) |
+| env-veg-fire-cap-a | owned elsewhere (session): env-toyorc-fungus-ember-a |
+| env-veg-fire-cap-b | owned elsewhere (session): env-toyorc-fungus-ember-b |
 | env-veg-fire-poppy | `env-toy-orc-fire-poppy-a` |
 | env-veg-foxglove | `env-toy-foxglove-a` |
 | env-veg-frost-birch | `env-toy-dwarf-frost-birch-a` |

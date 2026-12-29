@@ -15,14 +15,31 @@ function findPython() {
   return null;
 }
 
-function runLayout(flag) {
+function runLayout(...flags) {
   const py = findPython();
   assert.ok(py, 'no Python interpreter (py -I / python3 -I / python -I) on PATH: the toy orc landscape check cannot run');
-  return spawnSync(py[0], [...py.slice(1), 'tools/gen/toy_orc_landscape_layout.py', flag], {encoding: 'utf8', cwd: root});
+  return spawnSync(py[0], [...py.slice(1), 'tools/gen/toy_orc_landscape_layout.py', ...flags], {encoding: 'utf8', cwd: root});
 }
 
 const ids = runLayout('--list').stdout.split(/\s+/).filter(s => s.startsWith('env-toyorc-'));
 const spec = id => JSON.parse(fs.readFileSync(path.join(root, 'assets/specs', `${id}.json`), 'utf8'));
+
+// status texts follow the asset id table: no row = not uploaded; always not walk-tested, never an owner approval
+function checkStatus(id, s, side) {
+  const table = fs.readFileSync(path.join(root, 'assets/catalog/roblox-model-ids-toyorc.md'), 'utf8');
+  const row = table.match(new RegExp(`^\\| ${id} \\| (\\d+) \\| (\\w+) \\|`, 'm'));
+  assert.match(s.approval, /not walk-tested; no owner approval recorded$/, id);
+  if (row) {
+    assert.deepEqual(side.ids, [{type: 'Model', id: row[1], state: 'current'}], id);
+    assert.ok(s.approval.includes(`uploaded (Model ${row[1]}`) && !s.approval.includes('not uploaded'), `${id}: spec approval`);
+    assert.ok(s.colour.studioStatus.startsWith(`uploaded (Model ${row[1]}`), `${id}: spec studioStatus`);
+    assert.ok(!/not uploaded/.test(side.notes), `${id}: sidecar notes`);
+  } else {
+    assert.deepEqual(side.ids, [], id);
+    assert.ok(s.approval.includes('not uploaded') && s.colour.studioStatus.startsWith('not uploaded'), `${id}: no row, must say not uploaded`);
+  }
+  assert.ok(!/feat\/robelior-mountains|unmerged/.test(JSON.stringify([s, side])), `${id}: stale branch wording`);
+}
 
 function readGlb(file) {
   const b = fs.readFileSync(file);
@@ -60,6 +77,7 @@ test('the kit covers the asked range and every module has a spec, a sidecar and 
     const side = JSON.parse(fs.readFileSync(path.join(root, 'assets/catalog/models', `${id}.json`), 'utf8'));
     assert.deepEqual(side.realms, ['orc'], id);
     assert.ok(side.summary && side.tags.length && side.placement, id);
+    checkStatus(id, s, side);
     const d = pics[id]?.design;
     assert.ok(d, `${id}: no design entry in catalog-pictures.json`);
     const [x0, y0, x1, y1] = d.crop;
@@ -92,10 +110,30 @@ test('toy orc landscape check reports every broken variant (negative test)', () 
   const r = runLayout('--selftest');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const n = [...r.stdout.matchAll(/negative check \(([^)]+)\): (\d+) errors/g)];
-  assert.ok(n.length >= 44, `${n.length} negative checks`);
+  assert.ok(n.length >= 65, `${n.length} negative checks`);
   for (const [, label, errors] of n) assert.ok(Number(errors) > 0, label);
-  for (const label of ['ring segment missing', 'stairs removed', 'lava tee turned', 'yaw 45 on the grid', 'outside the area', 'iron gate closed by a grille', 'iron gate lane narrowed', 'spire shaft floats', 'spire shaft missing', 'spire too low', 'altar step too high', 'mast in the drawbridge sweep', 'beam in the drawbridge sweep', 'drawbridge raised only 25 degrees', 'way round the raised drawbridge', 'drawbridge deck too short', 'drawbridge hinge axis vertical', 'railing segment missing']) assert.ok(n.some(m => m[1] === label), label);
+  for (const label of ['ring segment missing', 'stairs removed', 'lava tee turned', 'yaw 45 on the grid', 'outside the area', 'iron gate closed by a grille', 'iron gate lane narrowed', 'spire shaft floats', 'spire shaft missing', 'spire too low', 'altar step too high', 'mast in the drawbridge sweep', 'beam in the drawbridge sweep', 'drawbridge raised only 25 degrees', 'way round the raised drawbridge', 'drawbridge deck too short', 'drawbridge hinge axis vertical', 'railing segment missing', 'kerb beside a raised deck without a collider', 'deck left out of SURFACES', 'module without colliders but with mesh at body height', 'missing GLB with --require-glb', 'mesh in a free volume without an exemption', 'exemption without a reason']) assert.ok(n.some(m => m[1] === label), label);
   assert.match(r.stdout, /selftest OK/);
+});
+
+// exports are git-ignored: without them the script prints SKIP lines and this test skips; its negative cases run in --selftest on GLBs built in memory
+test('colliders match the exported meshes at body height above the ground and above every raised surface', t => {
+  const r = runLayout('--check-mesh');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  for (const id of ids) assert.match(r.stdout, new RegExp(`^(ok  |SKIP) ${id.replace('env-toyorc-', '')}: `, 'm'), `${id} has no line in the report`);
+  const [, checked, all] = r.stdout.match(/mesh check: (\d+) of (\d+) ids checked/);
+  assert.equal(Number(all), ids.length);
+  if (Number(checked) === 0) return t.skip('no env-toyorc exports on disk');
+  assert.match(r.stdout, /mesh check OK/);
+});
+
+test('the proxy list of every spec names the colliders of the layout', () => {
+  const text = fs.readFileSync(path.join(root, 'tools/studio/toy_orc_landscape_data.luau'), 'utf8').replace(/\r\n/g, '\n');
+  for (const id of ids) {
+    const block = text.match(new RegExp(`asset = "${id}",\n[\\s\\S]*?\\t\\t\\tboxes = \\{\n([\\s\\S]*?)\\t\\t\\t\\},`))[1];
+    const names = [...block.matchAll(/^\t{4}\{ name = "([^"]+)"/gm)].map(m => `COL ${m[1]}`);
+    assert.deepEqual(spec(id).collision.proxies.map(p => p.name), names, id);
+  }
 });
 
 test('the drawbridge deck is a separate leaf on a horizontal hinge with one collider set per state', () => {
@@ -119,7 +157,7 @@ test('every old ashlands, orc surprise and burnt vegetation model has one row in
   const old = fs.readdirSync(path.join(root, 'assets/catalog/models')).map(f => f.replace(/\.json$/, '')).filter(id => {
     if (/^env-(ashlands|surprise-orc)-/.test(id) || /^env-bldg-ash/.test(id)) return true;
     if (!id.startsWith('env-veg-')) return false;
-    return /charred|scorched|burnt|\bash\b|ashen|cinder|sooty|ember/i.test(`${id} ${spec(id).description ?? ''}`);
+    return /charred|scorched|burnt|\bash\b|ashen|cinder|sooty|ember|fire-cap/i.test(`${id} ${spec(id).description ?? ''}`);
   });
   assert.deepEqual([...rows].sort(), old.sort());
   for (const line of table.split('\n').slice(2)) assert.match(line, /\| (drop-in|needs re-layout|no replacement yet \(.+\)|excluded \(.+\)) \|/);

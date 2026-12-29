@@ -20,7 +20,14 @@
     "storage",
     "toy"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "102474064947313",
+      "state": "current",
+      "name": "visual"
+    }
+  ],
   "placement": {
     "ground": "flat floor indoors, back to a wall (lid opens up and a little backwards)",
     "maxSlopeDeg": 3,
@@ -30,5 +37,5 @@
       "env-dwarf-prop-cupboard"
     ]
   },
-  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-dwarf-prop-chest.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Loot container, openable (lid). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-dwarf-prop-chest.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Loot container, openable (lid). Uploaded 2026-12-29 (moderation Approved). Tested the same day in an unpublished local Studio test place: front faces -Z, size matches, opens and can be searched in play. Not placed in any live place; no walk test. No approval of the design is recorded. Nothing is removed or replaced."
 }

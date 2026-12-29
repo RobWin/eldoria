@@ -813,11 +813,13 @@ local cases: { Case } = {
 					"PoseSample",
 					"RaceMotion",
 					"RaceSwordPoses",
+					"SpellPoseData",
 				},
 				["src/shared/Eldoria/OrcSwordPoses.luau"] = { "PoseSample" },
 				["src/shared/Eldoria/HumanSwordPoses.luau"] = { "PoseSample" },
 				["src/shared/Eldoria/RaceSwordPoses.luau"] = { "HumanSwordPoses", "OrcSwordPoses" },
 				["src/shared/Eldoria/DirectionalPoseData.luau"] = { "DirectionalMeleeRules", "MeleePoseData" },
+				["src/shared/Eldoria/SpellPoseData.luau"] = { "MeleePoseData" },
 				["src/shared/Eldoria/RangedPoseData.luau"] = { "MeleePoseData", "PoseSample" },
 				["src/shared/Eldoria/RangedPose.luau"] = { "MeleePoseData", "PoseSample", "RangedPoseData" },
 			}

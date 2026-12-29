@@ -114,10 +114,10 @@ local SPORE: Rgb = { r = 0.84, g = 0.98, b = 0.6 }
 local DEW: Rgb = { r = 0.7, g = 1, b = 0.86 }
 local BLOSSOM: Rgb = { r = 1, g = 0.86, b = 0.92 }
 local GOLD: Rgb = { r = 1, g = 0.9, b = 0.52 }
+local GOLD_DEEP: Rgb = { r = 1, g = 0.72, b = 0.25 }
 local HAZE: Rgb = { r = 0.32, g = 0.56, b = 0.34 }
 
--- pal = the element palette { core, glow, accent, deep }; ember = SpellEmberDefs (helpers). Returns the whole spec.
-function HealDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
+local function buildBase(kind: string, pal: { [string]: Rgb }, ember: any): any
 	local h = ember.helpers
 	local e, seq, range, vec = h.e, h.seq, h.range, h.vec
 	local core, glow, accent, deep = pal.core, pal.glow, pal.accent, pal.deep
@@ -422,7 +422,7 @@ function HealDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 				},
 			}),
 			lights = { ally = { range = 22, brightness = 3.2, color = glow, flicker = 0.08 } },
-			colours = { halo = glow, strand = accent, core = core, mote = WHITE, ring = glow },
+			colours = { halo = GOLD_DEEP, strand = GOLD, core = WHITE, mote = GOLD, ring = GOLD },
 			cast = { flash = WHITE, swell = 1.1 },
 			layers = { motes = 9, pulsePeriod = 1.5 },
 		}
@@ -1132,6 +1132,186 @@ function HealDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
 	}
 end
 
+-- Restyle layer (own textures of SpellTextureDefs) -----------------------------------------------------------------------
+-- Replaces the engine sprite of named emitters by a shared own texture (tintable, so the colours stay). { key, brightness,
+-- sheet?, upright? }: a sheet gets the Grid4x4 OneShot flipbook, upright means no random start rotation. The cast build-up
+-- (CastSuck) stays an engine sprite and silver_pool's first emitter stays a plain sprite.
+local function skin(key: string, brightness: number, sheet: boolean?, upright: boolean?): any
+	return { key = key, brightness = brightness, sheet = sheet == true, upright = upright == true }
+end
+
+HealDefs.skins = {
+	thread = {
+		CastGlow = skin("spell_glow", 1.2),
+		ReleaseSparks = skin("spell_star", 1.5),
+		FormShock = skin("spell_ring", 1.3),
+		FormGlints = skin("spell_star", 1.6),
+		FormFountain = skin("spell_star", 1.6),
+		TipSparkles = skin("spell_star", 1.4),
+		BeamTwinkle = skin("spell_star", 1.4),
+		AllyGlow = skin("spell_glow", 1.2),
+		AllyMotes = skin("spell_star", 1.4),
+		LetGoSparks = skin("spell_star", 1.4),
+		LetGoMist = skin("spell_glow", 1),
+		ResidueMotes = skin("spell_star", 1.3),
+	},
+	dew = {
+		CastGlow = skin("spell_glow", 1.2),
+		ReleaseSparks = skin("spell_droplet", 1.4, false, true),
+		FormShock = skin("spell_ring", 1.3),
+		FormDew = skin("spell_droplet", 1.4, false, true),
+		FormFountain = skin("spell_droplet", 1.5, false, true),
+		DewMist = skin("spell_wisp_flipbook", 0.9, true),
+		DewGlints = skin("spell_star", 1.4),
+		DewLeaves = skin("spell_petal", 1.1),
+		DewFall = skin("spell_droplet", 1.5, false, true),
+		DewRisers = skin("spell_star", 1.4),
+		FadeSparkles = skin("spell_star", 1.3),
+		FadeMist = skin("spell_glow", 1),
+		ResidueDew = skin("spell_droplet", 1.3, false, true),
+	},
+	pool = {
+		CastGlow = skin("spell_glow", 1.2),
+		ReleaseSparks = skin("spell_star", 1.5),
+		FormShock = skin("spell_ring", 1.3),
+		FormMist = skin("spell_splash_flipbook", 1.1, true),
+		FormFountain = skin("spell_droplet", 1.5, false, true),
+		PoolMotes = skin("spell_star", 1.4),
+		PoolGlints = skin("spell_star", 1.4),
+		PoolShimmer = skin("spell_star", 1.5),
+		PoolMist = skin("spell_wisp_flipbook", 0.9, true),
+		PoolGlow = skin("spell_glow", 1.2),
+		HitDroplets = skin("spell_droplet", 1.5, false, true),
+		HitShock = skin("spell_ring", 1.3),
+		HitGlints = skin("spell_star", 1.4),
+		DrainGlints = skin("spell_star", 1.3),
+		DrainMist = skin("spell_wisp_flipbook", 0.9, true),
+		ResidueMotes = skin("spell_star", 1.3),
+	},
+	bloom = {
+		CastGlow = skin("spell_glow", 1.2),
+		ReleaseSparks = skin("spell_star", 1.5),
+		FormShock = skin("spell_ring", 1.3),
+		FormPetals = skin("spell_petal", 1.2),
+		FormLeaves = skin("spell_leaf", 1.1),
+		FormGlints = skin("spell_star", 1.5),
+		FormFountain = skin("spell_star", 1.5),
+		BloomGlints = skin("spell_star", 1.4),
+		BloomPollen = skin("spell_star", 1.3),
+		BloomLeaves = skin("spell_leaf", 1.1),
+		BloomGlow = skin("spell_glow", 1.1),
+		CloseSparks = skin("spell_star", 1.3),
+		CloseMist = skin("spell_glow", 1),
+	},
+}
+
+-- The ground rune circle (flat textured Beam discs, stays where the cast began), the small rune at the staff tip and the
+-- soft base disc under it. `scale` x radius is the circle diameter (`diameter` = fixed studs when no radius applies).
+HealDefs.runes = {
+	thread = { texture = "spell_rune_arcane", diameter = 6, tip = 2.2, spin = 0.5, c0 = GOLD, c1 = WHITE },
+	dew = { texture = "spell_rune_nature", scale = 2.6, tip = 2, spin = 0.4, c0 = DEW, c1 = LEAF },
+	pool = { texture = "spell_rune_moon", scale = 1.85, tip = 2.2, spin = 0.25, c0 = SILVER, c1 = MOON_DEEP },
+	bloom = { texture = "spell_rune_nature", scale = 2.4, tip = 2, spin = 0.45, c0 = BLOSSOM, c1 = LEAF },
+}
+HealDefs.RUNE_ALPHA = 0.25 -- transparency of a fully shown circle (only the glowing lines read)
+-- The released light flies from the tip to the target in this many seconds (only with a tip); the formation fires on arrival.
+HealDefs.travel = { thread = 0.18, dew = 0.16, pool = 0.16, bloom = 0.16 }
+-- Tapered, flickering light (SpellFxKit.addTaper / placeTaper shape): the thread and the released bolt.
+HealDefs.shape = { midFrac = 0.5, tipExtend = 0.3, flickerWidth = 0.14, flickerAlpha = 0.1 }
+HealDefs.BOLT_TAIL = 3.2 -- longest tail of the released bolt in studs
+
+-- Transparency of the ground circle: hidden before the charge, shown once the charge is full, gone with the close (0..1 each).
+function HealDefs.runeAlpha(build: number, close: number): number
+	local shown = math.clamp(build, 0, 1) * (1 - math.clamp(close, 0, 1))
+	return 1 + (HealDefs.RUNE_ALPHA - 1) * shown
+end
+
+-- Half size of the circle while it opens during the charge.
+function HealDefs.runeHalf(diameter: number, build: number): number
+	return math.max(0.05, diameter * 0.5 * (0.35 + 0.65 * math.clamp(build, 0, 1)))
+end
+
+function HealDefs.runeDiameter(kind: string, radius: number): number
+	local rune = HealDefs.runes[kind]
+	return rune.diameter or (rune.scale * radius)
+end
+
+-- The ground height of a circle at y: the caller's groundY when it is finite and within 4 studs of y, else y itself.
+function HealDefs.groundOf(groundY: number?, y: number): number
+	if
+		type(groundY) == "number"
+		and groundY == groundY
+		and math.abs(groundY :: number) < 1e9
+		and math.abs((groundY :: number) - y) <= 4
+	then
+		return groundY :: number
+	end
+	return y
+end
+
+-- 0..1 progress of the released light after `elapsed` seconds of a flight of `seconds` (1 at once when there is no flight).
+function HealDefs.flight(elapsed: number, seconds: number): number
+	if seconds <= 0 then
+		return 1
+	end
+	return math.clamp(elapsed / seconds, 0, 1)
+end
+
+-- Tail length of the released bolt: grows with the flight and never exceeds BOLT_TAIL.
+function HealDefs.boltTail(travelled: number): number
+	return math.clamp(travelled, 0, HealDefs.BOLT_TAIL)
+end
+
+-- pal = the element palette { core, glow, accent, deep }; ember = SpellEmberDefs (helpers). Returns the whole spec.
+function HealDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
+	local spec = buildBase(kind, pal, ember)
+	local skins = HealDefs.skins[kind]
+	for _, item in ipairs(spec.emitters) do
+		local s = skins[item.name]
+		if s ~= nil then
+			item.spec.texture = s.key
+			item.spec.brightness = s.brightness
+			item.spec.rotation = if s.upright then { min = 0, max = 0 } else { min = 0, max = 360 }
+			if s.sheet then
+				item.spec.flipbook =
+					{ layout = "Grid4x4", mode = "OneShot", framerate = { min = 1, max = 1 } }
+			end
+		end
+	end
+	if kind == "bloom" then
+		-- a second burst of leaves from the circle at every ally (per-ally emitters are counted by worstBudget)
+		local at = 1
+		for index, item in ipairs(spec.emitters) do
+			if item.name == "FormPetals" then
+				at = index + 1
+				item.spec.burst = 7
+			elseif item.name == "BloomLeaves" then
+				item.spec.rate = 2 -- the leaf burst below takes its share of the cap
+			end
+		end
+		local leaf = ember.helpers.e({
+			texture = "spell_leaf",
+			burst = 4,
+			lifetime = ember.helpers.range(0.7, 1.1),
+			speed = ember.helpers.range(2, 6),
+			spread = 80,
+			size0 = 0.5,
+			size1 = 0.12,
+			transparency0 = 0,
+			color0 = LEAF,
+			color1 = LEAF_DARK,
+			lightEmission = 0.3,
+			accel = ember.helpers.vec(0, -2.5, 0),
+			drag = 1,
+			rotSpeed = ember.helpers.range(-160, 160),
+			brightness = 1.1,
+			rotation = ember.helpers.range(0, 360),
+		})
+		table.insert(spec.emitters, at, { name = "FormLeaves", phase = "form", host = "ally", spec = leaf })
+	end
+	return spec
+end
+
 local function finite(value: any): boolean
 	return type(value) == "number" and value == value and value > -math.huge and value < math.huge
 end
@@ -1172,8 +1352,18 @@ function HealDefs.timelineEnd(kind: string): number
 end
 
 -- Returns a list of problems (empty when valid). `ember` = SpellEmberDefs; `allies` = the number of allies counted for.
-function HealDefs.validate(kind: string, spec: any, ember: any, allies: number): { string }
+function HealDefs.validate(
+	kind: string,
+	spec: any,
+	ember: any,
+	allies: number,
+	shared: { [string]: string }?,
+	sharedFlipbooks: { [string]: boolean }?
+): { string }
 	local problems: { string } = {}
+	if shared ~= nil then
+		ember.sharedProblems(shared, sharedFlipbooks or {}, problems)
+	end
 	local limits = HealDefs.limits[kind]
 	if limits == nil then
 		return { "unknown kind" }
@@ -1204,7 +1394,16 @@ function HealDefs.validate(kind: string, spec: any, ember: any, allies: number):
 		end
 	end
 	for _, item in ipairs(spec.emitters) do
-		ember.emitterProblems(item, HealDefs.PHASES[kind], HealDefs.HOSTS[kind], limits, problems)
+		ember.emitterProblems(
+			item,
+			HealDefs.PHASES[kind],
+			HealDefs.HOSTS[kind],
+			limits,
+			problems,
+			nil,
+			shared,
+			sharedFlipbooks
+		)
 		if item.phase == "hit" and hit == nil then
 			table.insert(problems, "emitters." .. item.name .. ": only silver_pool has hit emitters")
 		end
@@ -1213,6 +1412,7 @@ function HealDefs.validate(kind: string, spec: any, ember: any, allies: number):
 		end
 		if
 			item.spec.texture ~= nil
+			and not (shared ~= nil and shared[item.spec.texture] ~= nil)
 			and not table.find(ember.ENGINE_TEXTURES, ember.textures[item.spec.texture])
 			and ember.textures[item.spec.texture] ~= ember.LEGACY_TEXTURE
 		then

@@ -1,7 +1,7 @@
 """Race props (env-<race>-prop-*): loot containers for the race interiors (chest, barrel, shelf, rack, ...), built from code in the flat-colour toy style.
 Notes, commands and the review record: docs/RACE-PROPS.md.
 
-  blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/race_props.py -- [--race orc] [--only chest,barrel] [--replace] [--list]
+  blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/race_props.py -- [--race orc] [--only chest,barrel] [--replace] [--list] [--sync-specs]
   blender --background --factory-startup --python-exit-code 1 --python tools/gen/race_props.py -- --data        # only rewrite tools/studio/race_props_data.luau
   node tools/assets.mjs prepare env-orc-prop-<name>
 
@@ -32,7 +32,21 @@ REVIEW_DATE = "2026-12-28"
 PIVOT = "middle of the footprint on the floor, x = y = 0, z = 0 is the lowest point; a Leaf* mesh has its own origin at its hinge (glTF node translation)"
 STATUS = "built only: not uploaded, not imported into Studio, not placed, not walk-tested"
 BUDGET = "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (as the Crown props, docs/RACE-PROPS.md)"
+FRONT_NOTE_OLD = "UNVERIFIED (recorded for the Crown props, not yet measured on a race prop)"
 # the review text of an item is mod.REVIEW[<name>] in its race file (docs/RACE-PROPS.md); a missing key says no review
+# the upload record of an item is mod.UPLOADS[<name>] (assetId, date, moderation); without one the item is built only
+
+
+def upload_of(mod, item):
+    return getattr(mod, "UPLOADS", {}).get(item.name)
+
+
+def status_of(mod, item):
+    up = upload_of(mod, item)
+    if not up:
+        return STATUS
+    return (f"uploaded {up['date']} (Model {up['assetId']}, moderation: {up['moderation']}; upload approved by the owner); tested the same day in an unpublished local Studio "
+            "test place: front faces -Z (measured), size matches, opens and can be searched in play; not placed in any live place, not walk-tested")
 
 
 def races():
@@ -163,17 +177,22 @@ def build(mod, item, replace):
     spec["targetSizeStuds"] = list(item.size)
     spec["collision"]["note"] = ("Box stand-ins named in `wiring.stand` (single source tools/gen/race_props_" + mod.RACE + ".py, Studio data tools/studio/race_props_data.luau); "
                                  "the Leaf* meshes never collide (the server forces CanCollide and CanQuery false on them); the invisible stand-ins are never named Collider")
-    spec["front"] = ("-Y in Blender (+Z in glTF). Studio front after import: " + K.FRONT_STUDIO + " UNVERIFIED (recorded for the Crown props, not yet measured on a race prop). " + item.front)
+    up = upload_of(mod, item)
+    status = status_of(mod, item)
+    front_state = (f"measured {up['date']} in an unpublished local test place" if up else FRONT_NOTE_OLD)
+    spec["front"] = ("-Y in Blender (+Z in glTF). Studio front after import: " + K.FRONT_STUDIO + " " + front_state + ". " + item.front)
     spec["colour"] = {"method": "flat palette colour per face x tint x ambient occlusion in the vertex colour attribute Col (sRGB), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
-                      "material": mod.MATERIAL_NOTE, "glowMeshes": [], "studioStatus": STATUS + "; the vertex colour imports grey in Studio, set MeshPart.Color white"}
+                      "material": mod.MATERIAL_NOTE, "glowMeshes": [q.name for q in body if q.glow], "studioStatus": status + "; the vertex colour imports grey in Studio, set MeshPart.Color white"}
+    if up:
+        spec["upload"] = dict(up)
     spec["exportVertexColor"] = True
     spec["provenance"] = ("procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, "
                           "nothing copied, traced or embedded)")
-    spec["approval"] = "candidate - " + STATUS + "; no owner approval of the design is recorded"
+    spec["approval"] = "candidate - " + status + "; no owner approval of the design is recorded"
     spec["reviewStatus"] = getattr(mod, "REVIEW", {}).get(item.name, "built; renders not reviewed yet")
     spec["wiring"] = {
-        "key": key_of(mod, item), "dataFile": "tools/studio/race_props_data.luau", "frontStudio": K.FRONT_STUDIO, "frontStudioStatus": "UNVERIFIED",
-        "openable": bool(rows), "kind": item.kind, "label": item.label,
+        "key": key_of(mod, item), "dataFile": "tools/studio/race_props_data.luau", "frontStudio": K.FRONT_STUDIO, "frontStudioStatus": (f"measured {up['date']} (unpublished local test place)" if up else "UNVERIFIED"),
+        "openable": bool(rows), "container": item.kind is not None, "kind": item.kind, "label": item.label,
         "leaves": [{**r, "hinge": list(r["hinge"]), **({"edge": list(r["edge"])} if "edge" in r else {})} for r in rows], "backSwingStuds": swing,
         "stand": [{"name": s.name, "size": list(K.size_to_studio(s.size)), "center": list(K.to_studio(s.c))} for s in item.boxes],
         "leafMeshOrigin": "Blender origin of each Leaf mesh = its hinge (Leaf.hinge); the wiring tool recomputes the Hinge attachment from the placed part, so an importer pivot quirk does not move the hinge",
@@ -182,19 +201,51 @@ def build(mod, item, replace):
     return text, rep["dimensions_studs"], total, [(q.name, q.tris()) for q in allp]
 
 
-def sidecar(mod, item):
-    """Create the catalogue sidecar once; an existing one carries hand-written review notes and is never touched."""
+def sync_status(mod, item):
+    """Rewrite only the upload-dependent fields of an existing spec (no rebuild, no mesh change); the same texts build() writes."""
+    up = upload_of(mod, item)
+    sp = L.REPO / "assets/specs" / f"{asset_id(mod, item)}.json"
+    spec = json.loads(sp.read_text(encoding="utf-8"))
+    status = status_of(mod, item)
+    front_state = (f"measured {up['date']} in an unpublished local test place" if up else FRONT_NOTE_OLD)
+    spec["front"] = ("-Y in Blender (+Z in glTF). Studio front after import: " + K.FRONT_STUDIO + " " + front_state + ". " + item.front)
+    spec["colour"]["studioStatus"] = status + "; the vertex colour imports grey in Studio, set MeshPart.Color white"
+    spec["approval"] = "candidate - " + status + "; no owner approval of the design is recorded"
+    spec["wiring"]["frontStudioStatus"] = f"measured {up['date']} (unpublished local test place)" if up else "UNVERIFIED"
+    if up:
+        spec["upload"] = dict(up)
+    sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def sidecar_data(mod, item):
+    """The generated catalogue sidecar of an item (container or decoration)."""
     aid = asset_id(mod, item)
-    path = L.REPO / "assets/catalog/models" / f"{aid}.json"
-    if path.exists():
-        return
     modes = sorted({lf.mode for lf in item.leaves})
     openable = f"openable ({', '.join(modes)})" if item.leaves else "search-only (no moving part)"
-    data = {"id": aid, "summary": item.summary + ".", "category": "prop", "realms": [mod.REALM], "tags": sorted({mod.RACE, "toy", "prop", "interior", *item.tags}), "ids": [],
+    what = f"Loot container, {openable}." if item.kind is not None else "Decoration only (no container, no loot, stand-in collision only)."
+    up = upload_of(mod, item)
+    if up:
+        state = (f"Uploaded {up['date']} (moderation Approved). Tested the same day in an unpublished local Studio test place: front faces -Z, size matches, opens and can be searched "
+                 "in play. Not placed in any live place; no walk test. No approval of the design is recorded. Nothing is removed or replaced.")
+    else:
+        state = ("Built only: not uploaded, not imported into Studio, not placed, not walk-tested. "
+                 "The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced.")
+    return {"id": aid, "summary": item.summary + ".", "category": "prop", "realms": [mod.REALM], "tags": sorted({mod.RACE, "toy", "prop", "interior", *item.tags}), "ids": [],
             "placement": item.placement,
             "notes": (f"Pivot, front, collision stand-ins and Studio wiring: assets/specs/{aid}.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. "
-                      f"Notes: docs/RACE-PROPS.md. Loot container, {openable}. Built only: not uploaded, not imported into Studio, not placed, not walk-tested. "
-                      "The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced.")}
+                      f"Notes: docs/RACE-PROPS.md. {what} {state}")}
+
+
+def sidecar(mod, item):
+    """Write the catalogue sidecar. An existing one is overwritten only while it is still the generated one (ids empty, notes identical to the generated text);
+    once hand-written review notes or ids are in it, it is never touched."""
+    aid = asset_id(mod, item)
+    path = L.REPO / "assets/catalog/models" / f"{aid}.json"
+    data = sidecar_data(mod, item)
+    if path.exists():
+        old = json.loads(path.read_text(encoding="utf-8"))
+        if old.get("ids") or old.get("notes") != data["notes"]:
+            return
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
@@ -207,6 +258,13 @@ def main():
         for r, mod in rs.items():
             for it in mod.ITEMS.values():
                 print(asset_id(mod, it), "(reused)" if it.asset else "")
+        return
+    if "--sync-specs" in argv:                                                  # only the upload-dependent fields of the existing specs, no rebuild
+        for r, mod in rs.items():
+            for it in mod.ITEMS.values():
+                if not it.asset and upload_of(mod, it) and (not only or it.name in only):
+                    sync_status(mod, it)
+                    print("SYNCED", asset_id(mod, it))
         return
     # the data file always covers every race and every item
     rows_text = []

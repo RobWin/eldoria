@@ -170,7 +170,18 @@ not exist and nobody is staggered. All seconds are placeholders.
   must not stop its animation; only `AttackCancelStamp` ([Combo](#combo)) does. Spells do not go through this path and show no reaction.
 - A flinch never replaces a stronger reaction that still runs.
 
-Known: no client shows the attribute yet, the last blow of a combo is the only `heavy` player attack, and nothing of this ran in Studio.
+- **What an enemy shows:** `HitImpulse` (pure) turns kind and hit direction, seen from the facing of the enemy, into small
+  rotations of torso and head: it leans away from the blow, a side hit also twists it, `knockback` is the strongest and it stays
+  standing. 0.08 s in, 0.3 to 0.7 s in total, counted from the client's first sight of a new sequence; a reaction older than
+  1 s is ignored; a new one starts from what is shown. `EldoriaCreatureAnim` adds it on top of walk, wind-up and swing and stops
+  none of them: "Parts" rigs on `Waist` (Quad: `Root`, weaker) and `Neck`, "Body" rigs in their one `Root` write, faded out by
+  death. It replaces the health-drop flinch of a "Body" rig for that hit; a hit without a reaction (spells) keeps that flinch.
+  Strengths and times are placeholders.
+
+Known: no client shows the reaction of a player, and R15 clip rigs (`EldoriaEnemyClips`, shipped off) show none either. The
+last blow of a combo is the only `heavy` player attack, and nothing of this ran in Studio.
+
+On the goblin figure the torso does not lean: its `Waist` joint moves the rags, so only head and loincloth jolt.
 
 ## Client
 
@@ -325,12 +336,12 @@ swing that was already running when a character is first seen is not shown.
 
 ## Code
 
-`src/shared/Eldoria/DirectionalMeleeConfig.luau` (switch), `DirectionalMeleeRules.luau` (rules), `ComboRules.luau` and `src/client/EldoriaCombo.client.luau` (combo), `HitReaction.luau` (hit reactions), `DirectionIntent.luau`
+`src/shared/Eldoria/DirectionalMeleeConfig.luau` (switch), `DirectionalMeleeRules.luau` (rules), `ComboRules.luau` and `src/client/EldoriaCombo.client.luau` (combo), `HitReaction.luau` and `HitImpulse.luau` (hit reactions), `DirectionIntent.luau`
 (mouse direction), `DirectionalSwing.luau` (clip per direction, attribute), `OrcSwordPoses.luau` (the Orc's clips and shield blocks), `DirectionalPoseData.luau` (the clips and guards), `src/client/DirectionInput.luau` (sampler and marker),
 `EldoriaCombat`, `EldoriaBlock`, `EldoriaSwingObserver`, `EldoriaMovementPose` and `MeleeAnimator` in the same folder,
 `src/shared/SurvivorCore/systems/Combat.luau` (attack), `Movement.luau` and `BlockProvider.luau` in the same folder (guard), `src/server/EldoriaSurvivorCorePort.luau` (wiring),
 `src/server/EldoriaServer.server.luau` (a raised guard ends a healing use). Enemies: `EnemyMoves`, `EnemyTactics`, `EnemyBrain` and
-`EnemyHost` in `src/server`, `Mobs.luau` beside `Combat.luau`, `src/client/EldoriaAttackDirection.client.luau`. Tests: `DirectionalMeleeCases`, `ComboCases`, `HitReactionCases`, `DirectionalMobCases`,
+`EnemyHost` in `src/server`, `Mobs.luau` beside `Combat.luau`, `src/client/EldoriaAttackDirection.client.luau`. Tests: `DirectionalMeleeCases`, `ComboCases`, `HitReactionCases`, `HitImpulseCases`, `DirectionalMobCases`,
 `OrcSwordPoseCases`, `OrcBlockPoseCases`, `DirectionalClientCases`, `DirectionalPoseCases`, `ShieldStrikeCases`, `SwordGuardCases`, `SwingObserverCases`, `MovementPoseCases`, `DirectionalSwingCases`, `MovementBehaviourCases`,
 `PortMovementCases`, `BlockRulesCases` and `HealingCases` in `tests/shared`.
 

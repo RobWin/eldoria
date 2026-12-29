@@ -16,12 +16,23 @@
     "ivory",
     "gold"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Mesh",
+      "id": "73965868313511",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "84231075863720",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat ground; the basin lies on the -Y side",
     "maxSlopeDeg": 20,
     "clearanceStuds": 26,
     "goesWith": []
   },
-  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio. No water mesh: the basin volume and the fall are described in the spec field water."
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded 2026-12-29 in the elf pack Model 106184607872081 (moderation Approved); MeshIds listed here; loaded in the Vier Reiche draft test; owner review pending. No water mesh: the basin volume and the fall are described in the spec field water."
 }

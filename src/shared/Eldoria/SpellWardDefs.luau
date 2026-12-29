@@ -43,8 +43,20 @@ WardDefs.timeline = {
 	leaf = { hotFlash = 0.1, shellInner = 0.25, shellOuter = 0.35, ring = 0.6, light = 0.7 },
 }
 
--- The formation moment as a share (0..1) of the first phase: the build-up (cast sparks, swelling core, thread) runs before.
-WardDefs.formAt = { prism = 0.5, rime = 0.35, bark = 0.55, leaf = 0.4 }
+-- Phases of the look: CHARGE = the whole first catalogue phase (cast sparks, swelling core, thread, tip rune, ground rune
+-- growing); RELEASE = exactly at the end of that phase (the cast pose hits then): flash, formation burst, one colour pulse;
+-- HOLD/IMPACT = the sustained layers (and hit reactions); AFTERGLOW = the last phase (break or fade, rune fades, residue).
+-- Seconds after the release over which the ward itself builds up (panes open, spikes rise, the wall grows).
+WardDefs.grow = { prism = 0.55, rime = 0.8, bark = 0.55, leaf = 0.8 }
+
+-- The ground rune circle sits `drop` studs under the anchor when the caster gave no groundY (the followed shields only).
+WardDefs.groundDrop = { prism = 3, rime = 0, bark = 3, leaf = 0 }
+
+-- Tapered beam shapes (SpellFxKit.placeTaper): rime spike cores and leaf_wall vines (widest near the base).
+WardDefs.taper = {
+	core = { midFrac = 0.7, tipExtend = 0.15, flickerWidth = 0.08, flickerAlpha = 0.12 },
+	vine = { midFrac = 0.72, tipExtend = 0.1, flickerWidth = 0, flickerAlpha = 0 },
+}
 
 -- Only the two shields with a target react to hit(): a visible reaction at most once per minInterval seconds (bursts of the
 -- hit emitters are counted for as many copies as can be alive together, see worstBudget).
@@ -140,7 +152,7 @@ local SOIL: Rgb = { r = 0.34, g = 0.25, b = 0.16 }
 local HAZE: Rgb = { r = 0.3, g = 0.5, b = 0.26 }
 
 -- pal = the element palette { core, glow, accent, deep }; ember = SpellEmberDefs (helpers). Returns the whole spec.
-function WardDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
+local function buildBase(kind: string, pal: { [string]: Rgb }, ember: any): any
 	local h = ember.helpers
 	local e, seq, range, vec = h.e, h.seq, h.range, h.vec
 	local core, glow, accent, deep = pal.core, pal.glow, pal.accent, pal.deep
@@ -1326,6 +1338,264 @@ local function finite(value: any): boolean
 	return type(value) == "number" and value == value and value > -math.huge and value < math.huge
 end
 
+-- Own-texture layers that REPLACE engine sprite layers of the base spec (same name, host, phase, rate and burst; the shared
+-- textures of SpellTextureDefs are tintable white sprites). `clear` lists fields that are dropped (sizeKeys of the old size).
+local function spinning(range: any): any
+	return range(0, 360)
+end
+
+local function overrides(kind: string, range: any): any
+	local book = { layout = "Grid4x4", mode = "OneShot", framerate = range(1, 1) }
+	local function leaf(size0: number, size1: number): any
+		return {
+			texture = "spell_leaf",
+			brightness = 1,
+			rotation = spinning(range),
+			size0 = size0,
+			size1 = size1,
+			lightEmission = 0.35,
+			clear = { "sizeKeys" },
+		}
+	end
+	local function bark(size0: number, size1: number): any
+		return {
+			texture = "spell_bark",
+			brightness = 1,
+			rotation = spinning(range),
+			size0 = size0,
+			size1 = size1,
+			lightEmission = 0.2,
+			clear = { "sizeKeys" },
+		}
+	end
+	local function star(size0: number, size1: number): any
+		return {
+			texture = "spell_star",
+			brightness = 1.5,
+			rotation = spinning(range),
+			size0 = size0,
+			size1 = size1,
+			clear = { "sizeKeys" },
+		}
+	end
+	local function shard(size0: number, size1: number): any
+		return {
+			texture = "spell_shard",
+			brightness = 1.3,
+			rotation = spinning(range),
+			size0 = size0,
+			size1 = size1,
+			clear = { "sizeKeys" },
+		}
+	end
+	local function frost(size0: number, size1: number, burst: number?): any
+		return {
+			texture = "spell_frost_flipbook",
+			brightness = 1.2,
+			rotation = range(-20, 20),
+			flipbook = book,
+			size0 = size0,
+			size1 = size1,
+			burst = burst,
+			clear = { "sizeKeys" },
+		}
+	end
+	local function wisp(size0: number, size1: number): any
+		return {
+			texture = "spell_wisp_flipbook",
+			brightness = 1,
+			rotation = range(-25, 25),
+			flipbook = book,
+			size0 = size0,
+			size1 = size1,
+			clear = { "sizeKeys" },
+		}
+	end
+	if kind == "prism" then
+		return {
+			FormGlints = star(1, 0.2),
+			PrismShimmer = star(0.7, 0.1),
+			HitGlints = star(0.8, 0.1),
+			ShatterShards = shard(0.9, 0.2),
+		}
+	elseif kind == "rime" then
+		return {
+			FormFrost = frost(2, 3.6, 10),
+			SpikeFrost = frost(1.6, 2.4, nil),
+			SpikeChips = shard(0.55, 0.1),
+			FrostGlints = star(0.7, 0.1),
+			FrostMist = wisp(3.5, 7),
+			ShatterIce = shard(0.8, 0.15),
+			ShatterGlints = star(0.8, 0.1),
+		}
+	elseif kind == "bark" then
+		return {
+			FormLeaves = leaf(1, 0.55),
+			MantleLeaves = leaf(0.9, 0.5),
+			HitLeaves = leaf(0.9, 0.5),
+			ShatterLeaves = leaf(1, 0.55),
+			FallingLeaves = leaf(0.9, 0.5),
+			FormBark = bark(0.8, 0.35),
+			HitChips = bark(0.7, 0.3),
+			ShatterBark = bark(0.9, 0.35),
+		}
+	end
+	return {
+		FormLeaves = leaf(1.1, 0.6),
+		WallLeaves = leaf(1, 0.55),
+		FadeLeaves = leaf(1.1, 0.6),
+		DriftLeaves = leaf(0.9, 0.5),
+		WallHaze = wisp(3.5, 6.5),
+	}
+end
+
+-- The ground rune circle and the small tip rune per kind (flat textured Beam discs of the rig; `scale` = diameter per radius
+-- of the ward, `share` = how much of the circle exists at the release, the rest grows with the ward).
+local function runes(kind: string, pal: { [string]: Rgb }): any
+	local glow, accent = pal.glow, pal.accent
+	if kind == "prism" then
+		return {
+			ground = {
+				texture = "spell_rune_arcane",
+				scale = 2.9,
+				share = 0.85,
+				spin = 0.35,
+				color0 = WHITE,
+				color1 = accent,
+				transparency = 0.12,
+			},
+			tip = {
+				texture = "spell_rune_arcane",
+				diameter = 2.4,
+				offset = 0.9,
+				spin = 2,
+				color0 = WHITE,
+				color1 = glow,
+				transparency = 0.1,
+			},
+		}
+	elseif kind == "rime" then
+		return {
+			ground = {
+				texture = "spell_rune_frost",
+				scale = 2.1,
+				share = 0.3,
+				spin = -0.25,
+				color0 = ICE_PALE,
+				color1 = ICE,
+				transparency = 0.15,
+			},
+			tip = {
+				texture = "spell_rune_frost",
+				diameter = 2.4,
+				offset = 0.9,
+				spin = -2,
+				color0 = ICE_PALE,
+				color1 = glow,
+				transparency = 0.1,
+			},
+		}
+	elseif kind == "bark" then
+		return {
+			ground = {
+				texture = "spell_rune_nature",
+				scale = 3,
+				share = 0.85,
+				spin = 0.3,
+				color0 = SPORE,
+				color1 = LEAF,
+				transparency = 0.15,
+			},
+			tip = {
+				texture = "spell_rune_nature",
+				diameter = 2.4,
+				offset = 0.9,
+				spin = 2,
+				color0 = SPORE,
+				color1 = LEAF,
+				transparency = 0.1,
+			},
+		}
+	end
+	return {
+		ground = {
+			texture = "spell_rune_nature",
+			scale = 2.2,
+			share = 0.5,
+			spin = -0.3,
+			color0 = SPORE,
+			color1 = LEAF,
+			transparency = 0.15,
+		},
+		tip = {
+			texture = "spell_rune_nature",
+			diameter = 2.4,
+			offset = 0.9,
+			spin = 2,
+			color0 = SPORE,
+			color1 = LEAF,
+			transparency = 0.1,
+		},
+	}
+end
+
+-- The whole spec of a kind: the base emitters with the shared-texture layers replacing engine layers, plus the rune data.
+function WardDefs.build(kind: string, pal: { [string]: Rgb }, ember: any): any
+	local spec = buildBase(kind, pal, ember)
+	local table_ = overrides(kind, ember.helpers.range)
+	for _, item in ipairs(spec.emitters) do
+		local o = table_[item.name]
+		if o ~= nil then
+			for key, value in pairs(o) do
+				if key ~= "clear" then
+					item.spec[key] = value
+				end
+			end
+			for _, key in ipairs(o.clear or {}) do
+				item.spec[key] = nil
+			end
+		end
+	end
+	spec.runes = runes(kind, pal)
+	return spec
+end
+
+-- Pure rules of the rig ---------------------------------------------------------------------------------------------------
+
+-- The height of the ground rune: the caster's groundY when it is a finite number, else `drop` studs under the anchor.
+function WardDefs.groundLevel(groundY: number?, anchorY: number, drop: number): number
+	if groundY ~= nil and finite(groundY) then
+		return groundY
+	end
+	return anchorY - drop
+end
+
+-- Charge progress and ward growth: `build` runs 0..1 over the whole first phase (u), then stays 1; `q` runs 0..1 over `grow`
+-- seconds after the release (`since` = seconds since the release, nil before it).
+function WardDefs.progress(inFirst: boolean, u: number, since: number?, grow: number): (number, number)
+	if inFirst then
+		return math.clamp(u, 0, 1), 0
+	end
+	if since == nil then
+		return 1, 0
+	end
+	return 1, math.clamp(since / math.max(grow, 1e-3), 0, 1)
+end
+
+-- Share (0.08..1) of the full ground circle: `share` of it grows with the charge, the rest with the ward after the release.
+function WardDefs.runeScale(build: number, q: number, share: number): number
+	local charged = share * math.clamp(build, 0, 1) ^ 0.7
+	return math.max(0.08, charged + (1 - share) * math.clamp(q, 0, 1))
+end
+
+-- Transparency of the rune: invisible at the start, fades in over the first half of the charge, then `base`; `gone` (0..1)
+-- fades it out in the last phase.
+function WardDefs.runeAlpha(build: number, base: number, gone: number): number
+	local fadeIn = math.min(1, math.max(0, build) * 2)
+	local t = 1 + (base - 1) * fadeIn
+	return t * (1 - gone) + gone
+end
+
 -- The number of bursts of the same emitter that can be alive together when `count` events are spaced evenly over `window`
 -- seconds and the emitter lives `life` seconds (every event when they all fit; at least one).
 function WardDefs.overlapping(count: number, window: number, life: number): number
@@ -1372,8 +1642,19 @@ function WardDefs.timelineEnd(kind: string): number
 end
 
 -- Returns a list of problems (empty when valid). `ember` = SpellEmberDefs; `count`/`window` as in worstBudget.
-function WardDefs.validate(kind: string, spec: any, ember: any, count: number, window: number): { string }
+function WardDefs.validate(
+	kind: string,
+	spec: any,
+	ember: any,
+	count: number,
+	window: number,
+	shared: { [string]: string }?,
+	sharedFlipbooks: { [string]: boolean }?
+): { string }
 	local problems: { string } = {}
+	if shared ~= nil then
+		ember.sharedProblems(shared, sharedFlipbooks or {}, problems)
+	end
 	local limits = WardDefs.limits[kind]
 	if limits == nil then
 		return { "unknown kind" }
@@ -1404,12 +1685,22 @@ function WardDefs.validate(kind: string, spec: any, ember: any, count: number, w
 		end
 	end
 	for _, item in ipairs(spec.emitters) do
-		ember.emitterProblems(item, WardDefs.PHASES[kind], WardDefs.HOSTS[kind], limits, problems)
+		ember.emitterProblems(
+			item,
+			WardDefs.PHASES[kind],
+			WardDefs.HOSTS[kind],
+			limits,
+			problems,
+			nil,
+			shared,
+			sharedFlipbooks
+		)
 		if item.phase == "hit" and hit == nil then
 			table.insert(problems, "emitters." .. item.name .. ": only a ward with hit() has hit emitters")
 		end
 		if
 			item.spec.texture ~= nil
+			and not (shared ~= nil and shared[item.spec.texture] ~= nil)
 			and not table.find(ember.ENGINE_TEXTURES, ember.textures[item.spec.texture])
 		then
 			if ember.textures[item.spec.texture] ~= ember.LEGACY_TEXTURE then
@@ -1447,6 +1738,18 @@ function WardDefs.validate(kind: string, spec: any, ember: any, count: number, w
 		table.insert(problems, "no colour pulse")
 	elseif not finite(colour.peak) or colour.peak > 0.5 or colour.duration > 0.7 then
 		table.insert(problems, "colour pulse above the cap")
+	end
+	for name, rune in pairs(spec.runes or {}) do
+		if shared ~= nil and shared[rune.texture] == nil then
+			table.insert(problems, "runes." .. name .. ": unknown shared texture key")
+		end
+		if not finite(rune.transparency) or rune.transparency < 0 or rune.transparency > 1 then
+			table.insert(problems, "runes." .. name .. ".transparency is invalid")
+		end
+		local size = if name == "ground" then rune.scale else rune.diameter
+		if not finite(size) or size <= 0 or size > 12 then
+			table.insert(problems, "runes." .. name .. " size is invalid")
+		end
 	end
 	local layers = spec.layers
 	if layers.bubble ~= nil and (not finite(layers.bubble) or layers.bubble < 0.85 or layers.bubble > 1) then
