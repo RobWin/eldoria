@@ -5,13 +5,13 @@ Uploaded 2026-12-28 and 2026-12-29 by the owner account (12232298137) at the own
 State: all 146 models uploaded in three batches (59, 56, then 31: gate village 15 and plants 16, 2026-12-29); moderation Approved for each.
 
 Studio check in a local test place (orc-testszene.rbxl, outside the repository, never published):
-- All 146 loaded (the 115 of the first two batches and the 31 of the third). Bounding boxes match the GLB files within 0.06 studs, turned by 180 degrees about Y: place the visual model with an extra yaw of 180 degrees on top of the layout data. Pivot = module pivot.
+- The 115 models of the first two batches loaded here (the third batch was checked in a scratch test place, see below). Their bounding boxes match the GLB files within 0.06 studs, turned by 180 degrees about Y: place the visual model with an extra yaw of 180 degrees on top of the layout data. Pivot = module pivot.
 - MeshParts arrive unanchored, colliding and with a grey Color: set Anchored, CanCollide false and Color white; vertex colours then show.
 - Meshes named fire or lava were set to Material Neon and keep their vertex colours.
 - First batch: 218 placements of the sample scene and 473 invisible collision boxes.
 - Second batch: a village (8 houses with closed door leaves, 5 containers, the broken gatehouse), the gorge group with the lowered drawbridge, and the 24 replacements in rows, with 437 collision boxes. The lava channel is continued by plain placeholder parts that are not kit pieces.
-- Third batch (31): all placed in the test place; only the gate passage was walked in a scratch test place. Hut doors, fire plinths, hedges and mushroom farms are not tried.
-- Not walk-tested. Doors, containers, drawbridge movement and lava damage are not tried.
+- Third batch (31): all placed in a separate scratch test place; bounding boxes were not measured. Only the gate passage was walked. Hut doors, fire plinths, hedges and mushroom farms are not tried.
+- Apart from that gate passage, nothing is walk-tested. Doors, containers, drawbridge movement and lava damage are not tried.
 
 | Module | Asset id | Moderation | Studio |
 | --- | --- | --- | --- |
