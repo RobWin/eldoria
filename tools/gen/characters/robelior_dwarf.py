@@ -82,8 +82,9 @@ HELM = "band_helm_steel"
 HELM_LIFT = .07
 OUTFIT, LEGS, BELT, SHOULDERS, BRACERS, GLOVES, SHINS, FOOT = "leather_rune", "trousers_charcoal", "leather_rune", "plate_steel_gold", "steel_gold", "leather_black", "steel_gold", "boots_heavy"
 MAX_TRIANGLES, HAIR_LIMIT = 19000, 12000
-BEARD_HASH_HEAD = "f4179d269fc554e2"   # sha1 over vertices, colours and triangles of all beard meshes; they must not change
-# Reset on purpose with the shared head (before: dae19f56aaa8f25e, longer legs alone gave 156cafa9c5ee0bd7). The builders are unchanged: on BEARD_RIG, without beard_fit()
+BEARD_HASH_HEAD = "f021c14eb35c065d"   # sha1 over vertices, colours and triangles of all beard meshes; they must not change
+# Reset on purpose on 2026-12-29: the owner wants to see the mouth of a speaking dwarf (open_mouth(), mouth_beard(); before: f4179d269fc554e2).
+# Reset on purpose with the shared head (before: dae19f56aaa8f25e, longer legs alone gave 156cafa9c5ee0bd7). At that time the builders were unchanged: on BEARD_RIG, without beard_fit()
 # and carry(), the beards still hash to 5676839bd712f55e. beard_fit() scales them uniformly to the head width, robelior_head.carry() moves them onto the new head.
 
 
@@ -123,15 +124,21 @@ def head_scale():
 # the dwarf face names on the shared features: preset names or dicts with the same keys (robelior_head.EXPRESSIONS)
 EXPRESSION = {"dwarf_m_stern": "stern", "dwarf_m_grin": dict(brows=(.60, .045), open=(.225, .140)), "dwarf_m_smirk_scar": "scar"}
 BROW_COL = "#5a2a14"
-MOUTH_DROP = .12      # the mouths sit lower than on the other races: the moustache hangs lower under the eyes and covers them
+BEARD_RIM = -.490     # upper rim of the beard under the middle of the mouth, below the eye line (form units); the widest mouth ends at -.485
+MOUTH_DROP = .03      # the mouths sit a little lower than on the other races: room for the moustache under the eyes
 
 
-def drop_mouth(hd, comps, out=0.0):
-    """Lower a mouth that lies on the front by MOUTH_DROP and keep it on the surface; out: extra studs forward."""
+def talk_mouths(hd):
+    """The mouths of a speaking dwarf; the low shapes sit lower still, so the moustache does not hide them."""
+    return {name: drop_mouth(hd, comps, .015, {"small": .095, "round": .055, "mid": .055}.get(name, MOUTH_DROP)) for name, comps in HD.talk(hd).items()}
+
+
+def drop_mouth(hd, comps, out=0.0, drop=MOUTH_DROP):
+    """Lower a mouth that lies on the front and keep it on the surface; out: extra studs forward."""
     for c in comps:
         q = c.v * hd.scale
-        c.v[:, 1] += (hd.y(q[:, 0], q[:, 2] - MOUTH_DROP) - hd.y(q[:, 0], q[:, 2])) / hd.scale[1] - out
-        c.v[:, 2] -= MOUTH_DROP
+        c.v[:, 1] += (hd.y(q[:, 0], q[:, 2] - drop) - hd.y(q[:, 0], q[:, 2])) / hd.scale[1] - out
+        c.v[:, 2] -= drop
     return comps
 
 
@@ -490,6 +497,53 @@ def braid(M, pal, x, length, rb, t_ring, phase):
     return out, fixed
 
 
+def beard_rim(x):
+    """Height of the upper beard rim against the eye line (form units): under the lower lip in the middle, climbing to the cheeks."""
+    return np.minimum(BEARD_RIM + .33 * (np.abs(x) / .36) ** 3, -.10)
+
+
+def open_mouth(hd, comps):
+    """Press the beard down round the mouth, so every mouth of robelior_head.TALK lies free."""
+    soft = .03
+    for c in comps:
+        q = c.v * hd.scale
+        rim = hd.eye + beard_rim(q[:, 0]) - .06
+        c.v[:, 2] = np.where(q[:, 2] > rim - 8 * soft, rim - soft * np.log1p(np.exp(np.clip((rim - q[:, 2]) / soft, -40, 40))), q[:, 2]) / hd.scale[2]
+    return comps
+
+
+def mouth_beard(hd, pal, pressed):
+    """The hair round the free mouth: a roll along the rim that covers the pressed edge and the collar, locks hanging from it and the moustache above the mouth."""
+    surface = tri_bvh(pressed)
+
+    def at(x, z, ahead):
+        """Point in front of the pressed beard, or of the face where there is none (form units in, base frame out)."""
+        y, h = float(hd.y(x, hd.eye + max(z, -.60))), hd.eye + z
+        hit = surface.ray_cast(Vector((x / hd.scale[0], -5, h / hd.scale[2])), Vector((0, 1, 0)))[0]
+        return min(y, hit.y * hd.scale[1] if hit else y) - ahead, h
+
+    def hair(pts, w, th, side, n, m, tip=2.8):
+        c = lock([(x, *at(x, z, d)) for x, z, d in pts], w, th, pal, ((side * .4, -1, 0), (0, -1, 0)), n, m, tip)
+        c.v = c.v / hd.scale
+        return c
+    out = []
+    for x in np.linspace(-.25, .25, 5):
+        z, ln = float(beard_rim(x)) - .08, .36 - .40 * abs(x)
+        out.append(hair([(x * (1 - .25 * t), z - ln * t, .02) for t in (0, .35, .7, 1)], .085, .075, x, 6, 8))
+    xs = np.linspace(-.47, .47, 15)
+    face_y = [float(hd.y(x, hd.eye + max(float(beard_rim(x)), -.60))) for x in xs]
+    roll = A([(x, y - .13 + .05 * (abs(x) / .47) ** 2, hd.eye + float(beard_rim(x)) - .033) for x, y in zip(xs, face_y)])
+    c = sweep(roll, lambda k: .075 * np.sin(np.pi * np.clip(k, .04, .96)) ** .35, .12, (0, -1, 0), pal[1], 10, 22, 2.3, ends=.04)
+    c.v = c.v / hd.scale
+    out.append(c)
+    for sg in (-1, 1):
+        pts = A([(sg * x, float(hd.y(x, hd.eye + z)) - d, hd.eye + z) for x, z, d in ((.010, -.222, .07), (.130, -.202, .09), (.270, -.225, .09), (.370, -.310, .09), (.420, -.430, .11))])
+        c = lock(pts, .066, .085, (pal[1], pal[1], pal[2]), ((0, -1, 0), (sg * .4, -1, 0)), 8, 16, 3.2)
+        c.v = c.v / hd.scale
+        out.append(c)
+    return out
+
+
 def beard(kit, f, style):
     now, CTX["rig"] = CTX["rig"], CTX["beard_rig"]          # designed on the rig the owner approved it on
     M = Marks(f)
@@ -510,6 +564,8 @@ def beard(kit, f, style):
     # layered locks (three rows, each lower and narrower than the last), flowing down from the cheek line and curling in
     for j in range(3):
         for a_ in np.linspace(-80, 80, 10 + (j % 2)):
+            if braided and j and abs(a_) < 45:              # behind mouth_beard(), saves triangles
+                continue
             r_ = math.radians(a_)
             sd, cs = abs(math.sin(r_)), math.cos(r_)
             zs = M.zl - .02 + (M.ze - M.zl - .18) * sd - .16 * j * (1 - sd)
@@ -526,13 +582,6 @@ def beard(kit, f, style):
                 pts.append((x0 * (1 - .45 * t ** 1.3), min(y, M.yt(zq_, x0 * (1 - .45 * t ** 1.3)) - .10) if zq_ < M.zc + .1 else y, zq_))
             n0 = _unit((x0, y0 - float(M.b[1]), 0))
             out.append(lock(pts, .25 - .02 * j, .12, (pal[0], pal[1], pal[1]), (n0, (0, -1, 0)), 6, 10))
-    zq = M.zl - .10
-    for sg in (-1, 1):                                       # big moustache: out and down over the mouth in a wide swoop, blunt ends merging into the cheek beard
-        for lo, (wid, dz, dy) in enumerate(((.19, 0.0, 0.0), (.15, -.12, .03))):
-            yz = M.yh(0, zq)
-            pts = [(sg * .05, yz - .17 - dy, zq + .08 + dz), (sg * hw * .34, yz - .27 - dy, zq + .03 + dz), (sg * hw * .68, M.yh(sg * hw * .68, zq) - .20 - dy, zq - .08 + dz),
-                   (sg * hw * .92, M.yh(sg * hw * .9, zq) - .10 - dy, zq - .28 + dz), (sg * hw * .98, M.yh(sg * hw * .9, zq) - .08 - dy, zq - .50 + dz)]
-            out.append(lock(pts, wid, .17, pal, ((0, -1, 0), (sg, -.5, 0)), 8, 16, 2.8))
     if braided:
         rb = hw * .34
         L0 = M.zc + .12 - (M.zw + .10)
@@ -542,7 +591,10 @@ def beard(kit, f, style):
             fixed += fx
     CTX["rig"] = now
     beard_fit(out + fixed)
-    HD.carry(head_form(f), to_base(out + fixed), "B")
+    hd = head_form(f)
+    HD.carry(hd, to_base(out + fixed), "B")
+    out = open_mouth(hd, out)
+    out += mouth_beard(hd, pal, out)
     kit.put("beard", style, "Head", "hair", out)
     if fixed:
         kit.put("beard", style, "Head", "fixed", fixed)
@@ -1196,6 +1248,32 @@ def eye_beard_proof(kit):
     return res
 
 
+def mouth_beard_proof(f, kit):
+    """Per beard the share of the front area of every talk mouth (robelior_head.TALK) that a front ray reaches past the beard: a speaking dwarf must
+    show his mouth. The kit rows are already placed on the rig by the bake, so the mouths are placed as well."""
+    res, spots = {}, {}
+    grid = [((a + 1 / 3) / 6, (b + 1 / 3) / 6) for a in range(6) for b in range(6 - a)]
+    for name, comps in talk_mouths(head_form(f)).items():
+        spots[name] = []
+        for c in R.place(comps, "Head", CTX["base"], CTX["rig"]):
+            for q in c.f:
+                for k in range(1, len(q) - 1):
+                    a, b, d = c.v[q[0]], c.v[q[k]], c.v[q[k + 1]]
+                    n = np.cross(b - a, d - a)
+                    if n[1] < -.5 * np.linalg.norm(n):                       # looks to the front
+                        spots[name] += [(a + (b - a) * u + (d - a) * v, -n[1]) for u, v in grid]
+    for st in BEARDS:
+        bv = tri_bvh(kit.rows[("beard", st, "Head", "hair")])
+        res[st] = {}
+        for name, pts in spots.items():
+            free = 0.0
+            for p, area in pts:
+                hit = bv.ray_cast(Vector(p) + Vector((0, -5, 0)), Vector((0, 1, 0)))
+                free += area * (hit[0] is None or hit[3] >= 5 - .001)
+            res[st][name] = float(free / sum(area for _, area in pts))
+    return res
+
+
 def load_rgba(path):
     im = bpy.data.images.load(str(path))
     return np.array(im.pixels[:], np.float32).reshape(im.size[1], im.size[0], 4)[::-1].copy()
@@ -1322,6 +1400,10 @@ def run_proofs(f, kit, snap, meshes, strict=True, label=""):
         print("PROOF-EYES~BEARD share of eye vertices visible from the front above a beard:", {k: round(v, 3) for k, v in eb.items()})
         if strict:
             assert min(eb.values()) >= .98, eb
+        mb = mouth_beard_proof(f, kit)
+        print("PROOF-MOUTH~BEARD share of the talk mouths visible from the front past a beard:", {k: {n: round(x, 2) for n, x in v.items()} for k, v in mb.items()})
+        if strict:
+            assert min(min(v.values()) for v in mb.values()) >= .60, mb
     if strict:
         assert bad == 0, bad
     return bad

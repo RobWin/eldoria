@@ -20,7 +20,6 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from mathutils import Matrix
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -31,13 +30,10 @@ import robelior_head as HD  # noqa: E402
 import robelior_human as R  # noqa: E402
 
 ANGLES = {"front": 0, "34": -28, "side": 90}
-# Studs the whole beard sinks with a shape. The dwarf beards cover the mouth, so a bearded dwarf speaks with the beard and shows no mouth
-# (a mouth would appear above the moustache); his talk mouths are for a face without a beard.
-BEARD_DROP = {"dwarf": {"closed": 0.0, "small": .05, "mid": .09, "wide": .14, "round": .07}}
 HUMAN_LOOK = {"face": "human_m_smirk", "ears": "standard", "hairstyle": "human_m_tousled"}
 
 
-# ---------------------------------------------------------------- races: base rig, race rig, kit with the faces alone, head form, fit of a mouth
+# ---------------------------------------------------------------- races: base rig, race rig, kit with the faces alone, head form, own talk mouths
 def human():
     base, rig = R.base_rig(), R.Rig(R.fit_scales("human"))
     kit, f = R.Kit(), R.Frame(base, rig)
@@ -63,7 +59,7 @@ def dwarf():
     f = R.Frame(base)
     for o in D.FACES:
         D.face(kit, f, o)
-    return base, rig, kit, D.head_form(f), lambda hd, comps: D.drop_mouth(hd, comps, .015)
+    return base, rig, kit, D.head_form(f), D.talk_mouths
 
 
 def orc():
@@ -90,7 +86,7 @@ def sorted_rows(*meshes):
 
 def build(race):
     """(rig, new meshes) of a race."""
-    base, rig, kit, hd, fit = RACES[race]()
+    base, rig, kit, hd, talk = RACES[race]()
     parts = R.Kit()
     faces = [key for key in kit.rows if key[3] == "fixed"]
     for key in faces:
@@ -99,8 +95,8 @@ def build(race):
         # own copies: baking moves the components
         for slot, comps in (("features", rest), ("mouth", mouth)):
             parts.put(slot, key[1], "Head", "fixed", [copy_of(c) for c in comps])
-    for name, comps in HD.talk(hd).items():
-        parts.put("mouth", f"{race}_m_talk_{name}", "Head", "fixed", fit(hd, comps) if fit else comps)
+    for name, comps in (talk or HD.talk)(hd).items():
+        parts.put("mouth", f"{race}_m_talk_{name}", "Head", "fixed", comps)
     whole, new = K.bake_kit(kit, base, rig), K.bake_kit(parts, base, rig)
     for key in faces:
         old = whole[f"face__{key[1]}__Head__fixed"]
@@ -126,7 +122,7 @@ def write(race, rig, meshes, out):
     for o in objs.values():
         bpy.data.meshes.remove(o.data)
     rows = {n: K.part_info(rig, m, n) for n, m in sorted(meshes.items())}
-    js.write_text(json.dumps({"race": race, "glb": glb.name, "talk": list(HD.TALK), "beardDropStuds": BEARD_DROP.get(race, {}), "meshes": rows}, indent=1) + "\n", encoding="utf-8", newline="\n")
+    js.write_text(json.dumps({"race": race, "glb": glb.name, "talk": list(HD.TALK), "meshes": rows}, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"MOUTHS {race}: {len(rows)} meshes, {size} bytes, largest {tris} triangles ({worst})")
 
 
@@ -157,14 +153,11 @@ def render(race, mouths, out, views, res, samples, beard=None, shapes_wanted=Non
     cam, tt = lb.stage(1, samples)
     F = K.dress(q["rig"], chosen, list(chosen), None, None, mat)
     lb.pose_worn(F, dict(K.BASE_POSE))
-    beards = {n: o.matrix_world.copy() for n, o in F["objs"].items() if n.startswith("beard__")}
     for shape, name in shapes.items():
         if shapes_wanted and shape not in shapes_wanted:
             continue
-        for n, at in beards.items():
-            F["objs"][n].matrix_world = Matrix.Translation((0, 0, -BEARD_DROP.get(race, {}).get(shape, 0) * K.STUD)) @ at
         for n in shapes.values():
-            F["objs"][n].hide_render = n != name or bool(beards and race in BEARD_DROP and shape != "rest")
+            F["objs"][n].hide_render = n != name
         for view in views:
             K.shot_figure(F, cam, tt, out / f"{race}{'-' + beard if beard else ''}-{shape}-{view}.png", ANGLES[view], 3, res, q["rig"], True)
 
