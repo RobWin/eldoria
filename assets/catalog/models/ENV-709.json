@@ -11,7 +11,20 @@
     "chain",
     "pass"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "139353437960604",
+      "state": "current",
+      "name": "visual (c2)"
+    },
+    {
+      "type": "Model",
+      "id": "137618181430942",
+      "state": "current",
+      "name": "collision"
+    }
+  ],
   "placement": {
     "ground": "joint plane at x = -24, foot at x = +28: for a pass of width W put the two feet W studs apart; flat ground or sunk by up to 6 studs on uneven ground",
     "maxSlopeDeg": 10,
@@ -22,5 +35,5 @@
       "ENV-708"
     ]
   },
-  "notes": "Built 2026-12-29 by the robelior-mountains session (Claude). Snow-ledge variant of ENV-687 (same geometry and collision, white snow instead of grass on the ledges). Front, side, rear and three-quarter renders reviewed 2026-12-29 by agent only, no owner sign-off. Chain along X, sides -Y and +Y, pivot = middle of the footprint on the underside. Collision: wall (Box), wall-step (Hull), wall-mid (Box), wall-mid-step (Box), wall-crest (Box); lava-* are hazard volumes, in the .blend. Not imported into Studio, not uploaded, not walk-tested in Roblox."
+  "notes": "Built 2026-12-29 by the robelior-mountains session (Claude). Snow-ledge variant of ENV-687 (same geometry and collision, white snow instead of grass on the ledges). Front, side, rear and three-quarter renders reviewed 2026-12-29 by agent only, no owner sign-off. Chain along X, sides -Y and +Y, pivot = middle of the footprint on the underside. Collision: wall (Box), wall-step (Hull), wall-mid (Box), wall-mid-step (Box), wall-crest (Box); lava-* are hazard volumes, in the .blend. Uploaded 2026-12-29 (c2 visual, Approved; collision reuses the asset of ENV-687, same geometry). Visual placed only in a local test scene, colour seen there; collision not placed; not walk-tested. Set MeshPart.Color to white."
 }

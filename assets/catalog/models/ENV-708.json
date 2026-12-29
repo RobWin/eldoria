@@ -11,7 +11,20 @@
     "chain",
     "bend"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "91997393184823",
+      "state": "current",
+      "name": "visual (c2)"
+    },
+    {
+      "type": "Model",
+      "id": "115655503618601",
+      "state": "current",
+      "name": "collision"
+    }
+  ],
   "placement": {
     "ground": "joint middles at (-19.9, -0.9) heading +12 and (19.9, -0.9) heading -12 degrees; turns of 8 to 40 degrees use one bend, 40 to 72 two, the rest is spread over the joints (up to 8 degrees each); flat ground or sunk by up to 6 studs on uneven ground",
     "maxSlopeDeg": 10,
@@ -22,5 +35,5 @@
       "ENV-709"
     ]
   },
-  "notes": "Built 2026-12-29 by the robelior-mountains session (Claude). Snow-ledge variant of ENV-686 (same geometry and collision, white snow instead of grass on the ledges). Front, side, rear and three-quarter renders reviewed 2026-12-29 by agent only, no owner sign-off. Chain along X, sides -Y and +Y, pivot = middle of the footprint on the underside. Collision: wall x2 (Hull), wall-mid x2 (Hull), wall-crest x2 (Hull); lava-* are hazard volumes, in the .blend. Not imported into Studio, not uploaded, not walk-tested in Roblox."
+  "notes": "Built 2026-12-29 by the robelior-mountains session (Claude). Snow-ledge variant of ENV-686 (same geometry and collision, white snow instead of grass on the ledges). Front, side, rear and three-quarter renders reviewed 2026-12-29 by agent only, no owner sign-off. Chain along X, sides -Y and +Y, pivot = middle of the footprint on the underside. Collision: wall x2 (Hull), wall-mid x2 (Hull), wall-crest x2 (Hull); lava-* are hazard volumes, in the .blend. Uploaded 2026-12-29 (c2 visual, Approved; collision reuses the asset of ENV-686, same geometry). Visual placed only in a local test scene, colour seen there; collision not placed; not walk-tested. Set MeshPart.Color to white."
 }

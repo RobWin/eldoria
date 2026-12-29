@@ -328,7 +328,7 @@ def export(updir):
         "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
         "units": "1 Blender unit = 1 m, Z up, front -Y; the saved .blend is in metres, GLB exports are scaled by 1/0.28 (1 GLB unit = 1 stud)",
         "placements": "assets/placements/robelior-gate-cliffs.json",
-        "approval": "candidate: built 2026-12-29, renders reviewed by agent only; not uploaded, not imported into Studio, not placed, not walk-tested",
+        "approval": "candidate: built 2026-12-29, renders reviewed by agent only; uploaded 2026-12-29 (v3 current, v2 superseded; ids in assets/catalog/roblox-ridge-asset-ids.md); visuals placed only in a local test scene, collision not placed, not walk-tested",
         "assets": [{
             "id": m.id, "kind": "ENV", "name": m.name, "category": "environment", "status": "new-v1", "owner": "robelior (tools/gen/robelior_cliff_kit.py)", "provenance": "procedural",
             "budget": "module with up to 3000 triangles per mesh", "origin": "ground", "grid": f"nominal {m.nominal[0]}x{m.nominal[1]}x{m.nominal[2]} studs, exact; measured {', '.join(str(round(x, 2)) for x in m.size)} studs",
@@ -341,9 +341,14 @@ def export(updir):
     side = REPO / "assets/catalog/models"
     for m, _a, _v, _c in assets:
         f = side / f"{m.id}.json"
-        sc = {"id": m.id, "summary": m.summary, "category": m.category, "realms": [], "tags": ["robelior"] + m.tags, "ids": [], "placement": m.placement,
+        # Roblox ids and the upload status are recorded by hand (assets/catalog/roblox-ridge-asset-ids.md): keep them, never reset to "not uploaded".
+        old = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        ids = old.get("ids", [])
+        tail = (" Uploaded 2026-12-29 as v3 (current, Approved, rock colour matched to ENV-706..709) and v2 (superseded; v1 was never uploaded). Visual placed only in a local test scene, colour seen there; collision not placed; not walk-tested. Set MeshPart.Color to white."
+                if ids else " Not imported into Studio, not uploaded, not placed, not walk-tested in Roblox.")
+        sc = {"id": m.id, "summary": m.summary, "category": m.category, "realms": [], "tags": ["robelior"] + m.tags, "ids": ids, "placement": m.placement,
               "notes": m.built_note + " Collision: " + _proxy_summary(m) + " (boxes). Placements of the whole gate: assets/placements/robelior-gate-cliffs.json. "
-              "Colours match the snow ridge modules ENV-706..709 (v3). Not imported into Studio, not uploaded (v3 files only in the local upload folder), not placed, not walk-tested in Roblox."}
+              "Colours match the snow ridge modules ENV-706..709 (v3)." + tail}
         f.write_text(json.dumps(sc, indent=2) + "\n", encoding="utf-8")
 
 

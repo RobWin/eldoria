@@ -10,7 +10,7 @@
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "units": "1 Blender unit = 1 m, Z up, front -Y; the saved .blend is in metres, GLB exports are scaled by 1/0.28 (1 GLB unit = 1 stud)",
   "placements": "assets/placements/robelior-gate-cliffs.json",
-  "approval": "candidate: built 2026-12-29, renders reviewed by agent only; not uploaded, not imported into Studio, not placed, not walk-tested",
+  "approval": "candidate: built 2026-12-29, renders reviewed by agent only; uploaded 2026-12-29 (v3 current, v2 superseded; ids in assets/catalog/roblox-ridge-asset-ids.md); visuals placed only in a local test scene, collision not placed, not walk-tested",
   "assets": [
     {
       "id": "ENV-710",

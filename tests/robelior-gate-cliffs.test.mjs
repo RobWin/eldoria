@@ -52,14 +52,16 @@ test('the crown rests at the gate top and the summit stands on the crown inside 
   for (const i of [0, 2]) assert.ok(summit.lo[i] >= crown.lo[i] && summit.hi[i] <= crown.hi[i], 'summit overhangs the crown');
 });
 
-test('the gate cliffs have sidecars that do not claim an upload or placement', () => {
+test('the gate cliffs have sidecars with their v3 ids, no placement or walk-test claim', () => {
   for (const m of Object.values(pl.modules)) {
     const f = new URL(`../assets/catalog/models/${m.id}.json`, import.meta.url);
     assert.ok(fs.existsSync(f), m.id);
     const sc = JSON.parse(fs.readFileSync(f, 'utf8'));
-    assert.deepEqual(sc.ids, []);
-    assert.match(sc.notes, /not uploaded/i);
-    assert.match(sc.notes, /not placed|not walk-tested/i);
+    assert.deepEqual(sc.ids.map(i => i.state).sort(), ['current', 'current', 'superseded', 'superseded'], m.id);
+    assert.match(sc.notes, /uploaded 2026-12-29 as v3/i);
+    assert.match(sc.notes, /collision not placed/i);
+    assert.match(sc.notes, /not walk-tested/i);
+    assert.doesNotMatch(sc.notes, /not uploaded/i);
   }
 });
 

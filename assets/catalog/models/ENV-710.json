@@ -10,7 +10,32 @@
     "cliff",
     "gate"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "101208276334443",
+      "state": "current",
+      "name": "visual (v3)"
+    },
+    {
+      "type": "Model",
+      "id": "94337464046665",
+      "state": "current",
+      "name": "collision (v3)"
+    },
+    {
+      "type": "Model",
+      "id": "108564073568343",
+      "state": "superseded",
+      "name": "visual (v2)"
+    },
+    {
+      "type": "Model",
+      "id": "107673974782580",
+      "state": "superseded",
+      "name": "collision (v2)"
+    }
+  ],
   "placement": {
     "ground": "against the dwarf gate; positions in assets/placements/robelior-gate-cliffs.json (studs, Y up, front +Z)",
     "maxSlopeDeg": 10,
@@ -23,5 +48,5 @@
       "ENV-715"
     ]
   },
-  "notes": "Built 2026-12-29 by the robelior-mountains session (Claude). Front, side, rear and game-camera renders reviewed 2026-12-29 by agent only, no owner sign-off. Pivot = middle of the footprint on the underside, front = -Y (Roblox +Z). Collision: body-low (Box), step (Box), body-mid (Box), body-top (Box) (boxes). Placements of the whole gate: assets/placements/robelior-gate-cliffs.json. Colours match the snow ridge modules ENV-706..709 (v3). Not imported into Studio, not uploaded (v3 files only in the local upload folder), not placed, not walk-tested in Roblox."
+  "notes": "Built 2026-12-29 by the robelior-mountains session (Claude). Front, side, rear and game-camera renders reviewed 2026-12-29 by agent only, no owner sign-off. Pivot = middle of the footprint on the underside, front = -Y (Roblox +Z). Collision: body-low (Box), step (Box), body-mid (Box), body-top (Box) (boxes). Placements of the whole gate: assets/placements/robelior-gate-cliffs.json. Colours match the snow ridge modules ENV-706..709 (v3). Uploaded 2026-12-29 as v3 (current, Approved, rock colour matched to ENV-706..709) and v2 (superseded; v1 was never uploaded). Visual placed only in a local test scene, colour seen there; collision not placed; not walk-tested. Set MeshPart.Color to white."
 }
