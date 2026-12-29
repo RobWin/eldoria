@@ -1,6 +1,6 @@
 {
   "id": "ENV-712",
-  "summary": "Wide rock crown that rests on the dwarf gate: three tiers and a level plateau for the summit, snow lips on the ledges; impassable",
+  "summary": "Wide, low rock crown that rests on the dwarf gate: two broad tiers and a level plateau for the off-centre summit, snow lips on the ledges; impassable",
   "category": "rock",
   "realms": [],
   "tags": [
@@ -23,5 +23,5 @@
       "ENV-715"
     ]
   },
-  "notes": "Built 2026-12-29 by the robelior-mountains session (Claude). Front, side, rear and game-camera renders reviewed 2026-12-29 by agent only, no owner sign-off. Pivot = middle of the footprint on the underside, front = -Y (Roblox +Z). Collision: base (Box), mid (Box), plateau (Box) (boxes). Placements of the whole gate: assets/placements/robelior-gate-cliffs.json. Not imported into Studio, not uploaded, not placed, not walk-tested in Roblox."
+  "notes": "Built 2026-12-29 by the robelior-mountains session (Claude). Front, side, rear and game-camera renders reviewed 2026-12-29 by agent only, no owner sign-off. Pivot = middle of the footprint on the underside, front = -Y (Roblox +Z). Collision: base (Box), mid (Box), plateau (Box) (boxes). Placements of the whole gate: assets/placements/robelior-gate-cliffs.json. Colours match the snow ridge modules ENV-706..709 (v3). Not imported into Studio, not uploaded (v3 files only in the local upload folder), not placed, not walk-tested in Roblox."
 }

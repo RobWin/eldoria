@@ -62,3 +62,22 @@ test('the gate cliffs have sidecars that do not claim an upload or placement', (
     assert.match(sc.notes, /not placed|not walk-tested/i);
   }
 });
+
+test('the handed-over placement list is exactly these seven placements', () => {
+  const list = pl.placements.map(p => `${pl.modules[p.module].id} ${p.position.join(',')} ${p.yaw}`).sort();
+  assert.deepEqual(list, [
+    'ENV-710 -33.5,0,-76 0', 'ENV-711 54,0,-75 0', 'ENV-712 5,50,-76 0', 'ENV-713 15,79,-79 0',
+    'ENV-714 -21,0,-94 0', 'ENV-714 33,0,-94 180', 'ENV-715 6,16,-90 0',
+  ].sort().concat([]).slice(0, 7));
+  assert.equal(pl.placements.length, 7);
+});
+
+test('the middle is wide and low: rock above y 51 is at least 1.5 times as wide as high, the summit sits 8 studs off the gate centre', () => {
+  const above = boxes.filter(b => b.hi[1] > 51 && b.lo[1] >= 50 - EPS);
+  const w = Math.max(...above.map(b => b.hi[0])) - Math.min(...above.map(b => b.lo[0]));
+  const h = Math.max(...above.map(b => b.hi[1])) - 51;
+  assert.ok(w / h >= 1.5, `width ${w} height ${h}`);
+  const i = pl.placements.findIndex(p => p.module === 'gate_summit');
+  assert.ok(Math.abs(pl.placements[i].position[0] - 6) >= 8);
+  assert.equal(pl.placements[pl.placements.findIndex(p => p.module === 'gate_lintel')].position[2], -90);
+});

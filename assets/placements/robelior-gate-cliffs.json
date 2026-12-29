@@ -22,18 +22,18 @@
   "modules": {
     "gate_cliff_left": {"id": "ENV-710", "size": [20, 28, 60]},
     "gate_cliff_right": {"id": "ENV-711", "size": [40, 26, 60]},
-    "gate_crown": {"id": "ENV-712", "size": [60, 28, 40]},
-    "gate_summit": {"id": "ENV-713", "size": [28, 18, 36]},
+    "gate_crown": {"id": "ENV-712", "size": [63, 28, 30]},
+    "gate_summit": {"id": "ENV-713", "size": [24, 20, 12]},
     "gate_backfill": {"id": "ENV-714", "size": [40, 32, 51]},
-    "gate_lintel": {"id": "ENV-715", "size": [24, 32, 35]}
+    "gate_lintel": {"id": "ENV-715", "size": [30, 32, 35]}
   },
   "placements": [
     {"module": "gate_cliff_left", "position": [-33.5, 0, -76], "yaw": 0},
     {"module": "gate_cliff_right", "position": [54, 0, -75], "yaw": 0},
     {"module": "gate_backfill", "position": [-21, 0, -94], "yaw": 0},
     {"module": "gate_backfill", "position": [33, 0, -94], "yaw": 180},
-    {"module": "gate_lintel", "position": [6, 16, -78], "yaw": 0, "supportMin": 0.2, "note": "bridge over the tunnel: only its two ends rest on the backfills"},
+    {"module": "gate_lintel", "position": [6, 16, -90], "yaw": 0, "supportMin": 0.2, "note": "bridge over the tunnel: only its two ends rest on the backfills"},
     {"module": "gate_crown", "position": [5, 50, -76], "yaw": 0},
-    {"module": "gate_summit", "position": [5, 89, -79], "yaw": 0}
+    {"module": "gate_summit", "position": [15, 79, -79], "yaw": 0}
   ]
 }

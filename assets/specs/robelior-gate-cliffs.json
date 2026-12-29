@@ -92,26 +92,26 @@
       "provenance": "procedural",
       "budget": "module with up to 3000 triangles per mesh",
       "origin": "ground",
-      "grid": "nominal 60x28x40 studs, exact; measured 60.0, 28.0, 40.0 studs",
+      "grid": "nominal 63x28x30 studs, exact; measured 63.0, 28.0, 30.0 studs",
       "maxTriangles": 6000,
-      "triangles": 844,
+      "triangles": 892,
       "materials": 1,
       "meshes": {
-        "Rock": 844
+        "Rock": 892
       },
       "collisionProxies": 3,
       "dimensions": [
-        16.8,
+        17.64,
         7.84,
-        11.2
+        8.4
       ],
       "dimensionsStuds": [
-        60.0,
+        63.0,
         28.0,
-        40.0
+        30.0
       ],
-      "xyTol": 0.336,
-      "notes": "Wide rock crown that rests on the dwarf gate: three tiers and a level plateau for the summit, snow lips on the ledges; impassable",
+      "xyTol": 0.353,
+      "notes": "Wide, low rock crown that rests on the dwarf gate: two broad tiers and a level plateau for the off-centre summit, snow lips on the ledges; impassable",
       "collision": {
         "export": "visual and collision GLB (boxes), also proxy boxes in the .blend collection 'robelior-gate-cliffs | collision'",
         "note": "proxies: base (Box), mid (Box), plateau (Box)"
@@ -127,29 +127,29 @@
       "provenance": "procedural",
       "budget": "module with up to 3000 triangles per mesh",
       "origin": "ground",
-      "grid": "nominal 28x18x36 studs, exact; measured 28.0, 18.0, 36.0 studs",
+      "grid": "nominal 24x20x12 studs, exact; measured 24.0, 20.0, 12.0 studs",
       "maxTriangles": 6000,
-      "triangles": 402,
+      "triangles": 296,
       "materials": 1,
       "meshes": {
-        "Rock": 402
+        "Rock": 296
       },
-      "collisionProxies": 3,
+      "collisionProxies": 2,
       "dimensions": [
-        7.84,
-        5.04,
-        10.08
+        6.72,
+        5.6,
+        3.36
       ],
       "dimensionsStuds": [
-        28.0,
-        18.0,
-        36.0
+        24.0,
+        20.0,
+        12.0
       ],
-      "xyTol": 0.157,
-      "notes": "Smaller stepped summit that stands on the gate crown (set back, no overhang), snow lips on the ledges; impassable",
+      "xyTol": 0.134,
+      "notes": "Low broad summit on the gate crown (set off the gate centre, no overhang), snow lips on the ledges; impassable",
       "collision": {
         "export": "visual and collision GLB (boxes), also proxy boxes in the .blend collection 'robelior-gate-cliffs | collision'",
-        "note": "proxies: base (Box), mid (Box), top (Box)"
+        "note": "proxies: base (Box), top (Box)"
       }
     },
     {
@@ -197,7 +197,7 @@
       "provenance": "procedural",
       "budget": "module with up to 3000 triangles per mesh",
       "origin": "ground",
-      "grid": "nominal 24x32x35 studs, exact; measured 24.0, 32.0, 35.0 studs",
+      "grid": "nominal 30x32x35 studs, exact; measured 30.0, 32.0, 35.0 studs",
       "maxTriangles": 6000,
       "triangles": 368,
       "materials": 1,
@@ -206,12 +206,12 @@
       },
       "collisionProxies": 1,
       "dimensions": [
-        6.72,
+        8.4,
         8.96,
         9.8
       ],
       "dimensionsStuds": [
-        24.0,
+        30.0,
         32.0,
         35.0
       ],

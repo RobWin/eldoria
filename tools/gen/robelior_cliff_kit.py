@@ -8,7 +8,7 @@ with a snow lip on the exposed ledges and nowhere else.
 Frame (modules): studs, Z up, front = -Y, pivot = middle of the bounding box on the underside; bounding box = nominal size exactly.
 Scene frame (Roblox, Y up, front +Z): Roblox (x, y, z) = Blender (x, z, -y); the placements are in assets/placements/robelior-gate-cliffs.json.
 
-Palette (sRGB, the GLB export already converts): stone dark #3B4256, mid #59627A, light #7C859C, snow #E8EEF8.
+Palette: the ridge kit's (robelior_ridge_kit.STONE and colour function, robelior_rock.SNOW), so the gate rock matches ENV-706..709.
 Collision: simple boxes inside the visible outline (stacked per tier).
 """
 from __future__ import annotations
@@ -17,12 +17,12 @@ import math
 
 from mathutils import Vector
 
+import robelior_ridge_kit as RK
 import robelior_volcano_kit as VK
 
 RR = None
 FIRST_ID = 710
-STONE = {"dark": "#3B4256", "mid": "#59627A", "light": "#7C859C"}
-SNOW = {"dark": "#D3DCEC", "mid": "#E8EEF8", "light": "#F5F8FD"}
+STONE = RK.STONE                       # ridge kit palette, so the gate rock matches ENV-706..709 (snow: RR.SNOW)
 
 # key: (name, nominal w x d x h, summary, crags, cores, boxes)
 # crag = (x, y, half x, half y, height, base z, top ring factor, snow lip, tilt)
@@ -44,17 +44,17 @@ CLIFFS = {
         [(-8, 0, 9.0, 8.0, 40, 0), (2, 3, 7.0, 6.0, 22, 0), (-12, 2, 5.0, 6.0, 36, 20)],
         [("body-low", (-19, -12, 0), (19, 12, 21)), ("shoulder", (-3, -4, 21), (9, 10, 32)), ("body-mid", (-19, -9, 21), (2, 10, 42)), ("body-top", (-18, -6, 42), (-7, 9, 59))]),
     "gate_crown": (
-        "gate crown", (60, 28, 40), "Wide rock crown that rests on the dwarf gate: three tiers and a level plateau for the summit, snow lips on the ledges; impassable",
-        [(-19, -1, 11.5, 12.5, 24, 0, .76, S, .12), (0, 2, 13, 12, 20, 0, .76, S, .12), (19, -2, 11.5, 12, 26, 0, .76, S, .12),
-         (-11, 0, 10.5, 10.5, 22, 16, .78, S, .12), (11, 1, 10.5, 10, 18, 16, .78, S, .12),
-         (0, 3, 17, 10.5, 14, 26, .92, S, .02)],
-        [(-18, 0, 9.0, 9.0, 20, 0), (0, 1, 10.0, 8.0, 20, 0), (18, 0, 9.0, 9.0, 22, 0), (0, 1, 13.0, 8.0, 26, 10)],
-        [("base", (-29, -13, 0), (29, 13, 22)), ("mid", (-22, -11, 22), (22, 11, 34)), ("plateau", (-15, -7, 34), (15, 12.5, 39))]),
+        "gate crown", (63, 28, 30), "Wide, low rock crown that rests on the dwarf gate: two broad tiers and a level plateau for the off-centre summit, snow lips on the ledges; impassable",
+        [(-21, -1, 11, 12.5, 18, 0, .76, S, .12), (0, 2, 12.5, 12, 15, 0, .76, S, .12), (21, -1, 11, 12, 19, 0, .76, S, .12),
+         (-13, 0, 10, 10, 14, 12, .78, S, .12), (12, 1, 10, 10, 12, 12, .78, S, .12),
+         (4, 3, 20, 10.5, 6, 22, .92, S, .02)],
+        [(-21, 0, 9.0, 9.0, 16, 0), (0, 1, 10.0, 8.0, 14, 0), (21, 0, 9.0, 9.0, 17, 0), (0, 1, 13.0, 8.0, 20, 6)],
+        [("base", (-30, -13, 0), (30, 13, 17)), ("mid", (-23, -11, 17), (23, 11, 25)), ("plateau", (-12, -7, 25), (20, 12.5, 29))]),
     "gate_summit": (
-        "gate summit", (28, 18, 36), "Smaller stepped summit that stands on the gate crown (set back, no overhang), snow lips on the ledges; impassable",
-        [(0, 0, 13.5, 8.6, 20, 0, .76, S, .12), (-1, 0.6, 10.0, 6.5, 18, 13, .74, S, .12), (-1.5, 1, 6, 4.2, 11, 26, .70, S, .12)],
-        [(0, 0, 9.0, 5.5, 22, 0), (-1, 1, 6.0, 4.0, 24, 8)],
-        [("base", (-13, -8, 0), (13, 8, 18)), ("mid", (-9, -5.5, 18), (9.5, 6.5, 30)), ("top", (-5, -3, 30), (5, 4, 35))]),
+        "gate summit", (24, 20, 12), "Low broad summit on the gate crown (set off the gate centre, no overhang), snow lips on the ledges; impassable",
+        [(0, 0, 12.4, 10.3, 8, 0, .76, S, .12), (-1, 0.6, 9, 7.5, 7, 3, .74, S, .12)],
+        [(0, 0, 9.0, 7.0, 9, 0)],
+        [("base", (-10, -9, 0), (10, 9, 8)), ("top", (-7, -6, 8), (7, 6, 11.5))]),
     "gate_backfill": (
         "gate backfill", (40, 32, 51), "Rock mass behind the dwarf gate front that closes the mountain on both sides of the tunnel (use twice), snow lips on the ledges; impassable",
         [(-8, -3, 11.5, 12, 50, 0, .94, S, .03), (9, 2, 11.5, 13.5, 50, 0, .94, S, .03), (-9, 10, 10.5, 6, 30, 0, .75, S, .12), (10, -11, 9.5, 5, 24, 0, .75, S, .12),
@@ -62,28 +62,30 @@ CLIFFS = {
         [(-8, -2, 9.0, 9.0, 40, 0), (9, 2, 9.0, 10.0, 36, 0), (-6, 0, 5.0, 6.0, 26, 20)],
         [("body", (-19, -15, 0), (19, 15, 44)), ("top", (-17, -12, 44), (5, 8, 49.5))]),
     "gate_lintel": (
-        "gate lintel", (24, 32, 35), "Rock bridge over the tunnel mouth of the dwarf gate: flat underside, rugged top with a snow lip, sits on the two backfills; impassable",
-        [(0, 0, 11.5, 16.5, 33, 0, .84, S, .03), (-3, -7, 8, 9, 33, 0, .78, S, .03), (4, 7, 7.5, 9, 33, 0, .78, S, .03)],
-        [(0, 0, 9.0, 12.0, 30, 0)],
-        [("body", (-11.5, -15, 0), (11.5, 15, 32))]),
+        "gate lintel", (30, 32, 35), "Rock bridge over the tunnel mouth of the dwarf gate: flat underside, rugged top with a snow lip, sits on the two backfills; impassable",
+        [(0, 0, 14.5, 16.5, 33, 0, .84, S, .03), (-4, -7, 10, 9, 33, 0, .78, S, .03), (5, 7, 9.5, 9, 33, 0, .78, S, .03)],
+        [(0, 0, 12.0, 12.0, 30, 0)],
+        [("body", (-14.5, -15, 0), (14.5, 15, 32))]),
 }
 KEYS = list(CLIFFS)
 IDS = {k: f"ENV-{FIRST_ID + i}" for i, k in enumerate(KEYS)}
 
 
+TONE = {"gate_summit": 1.0}          # per-module stone factor (default 0.94), set by measurement against ENV-706..709
+CUR = [None]
+
+
 def _stone(rng):
-    def f(n, c):
-        lum = 0.46 + 0.30 * n.z + rng.uniform(-0.15, 0.15)
-        k = 0.78 + 0.22 * min(1.0, max(0.0, c.z) / 18.0)              # the foot is darker than the ledges
-        return tuple(v * k for v in RR.ramp(STONE, lum))
-    return f
+    """Same colour function as the ridge kit (stone palette, baked light from above, darker foot)."""
+    f = RK._colour(rng, RK.STONE, None)
+    return lambda n, c: tuple(v * TONE.get(CUR[0], 0.94) for v in f(n, c))          # the taller pieces average 6 percent lighter than the ridge modules: matched by measurement
 
 
 def _snow(rng):
     def f(n, _c):
         if n.z > 0.45:
-            return RR.ramp(SNOW, 0.5 + rng.uniform(-0.05, 0.08))
-        return RR.ramp(SNOW, (0.35 if n.z > -0.3 else 0.2) + rng.uniform(-0.05, 0.05))
+            return RR.ramp(RR.SNOW, 0.62 + 0.1 * rng.random())
+        return RR.ramp(RR.SNOW, RK._lum(n, rng, 0.12))
     return f
 
 
@@ -140,6 +142,7 @@ def fit(m):
 
 def build(m, key):
     _name, nominal, _summary, crags, cores, boxes = CLIFFS[key]
+    CUR[0] = key
     for c in cores:
         core(m, *c)
     for x, y, rs, rt, h, z0, top, snow, tilt in crags:

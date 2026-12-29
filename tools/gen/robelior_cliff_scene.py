@@ -45,7 +45,7 @@ def rb(p):
 
 def load():
     pl = json.loads(PLACEMENTS.read_text(encoding="utf-8"))
-    mods = {e[1]: RR.build_module(e) for e in RR.MODULES if e[1] in CK.KEYS}
+    mods = {e[1]: RR.build_module(e) for e in RR.MODULES if e[1] in CK.KEYS or e[1].startswith("snow_ridge_")}
     return pl, mods
 
 
@@ -227,6 +227,9 @@ def scene_for(pl, mods, size):
     gbox(sc, s["castleWall"]["lo"], s["castleWall"]["hi"], "#7C8394", "castle wall")
     for p in pl["placements"]:
         PV.place(sc, mods[p["module"]], rb(p["position"]), p["yaw"])
+    for key, pos, yaw, sc_f in COMPARE:                # snow ridge modules ENV-706..709 behind and beside the gate, for the colour comparison (renders only)
+        for ob in PV.place(sc, mods[key], rb(pos), yaw) or []:
+            ob.scale = (sc_f, sc_f, sc_f)
     return sc, co
 
 
@@ -242,10 +245,13 @@ def look(co, pos, target, fov=None, lens=None):
         co.data.lens = lens
 
 
+COMPARE = [("snow_ridge_straight_a", (-60, 3, -205), 0, 2.2), ("snow_ridge_straight_b", (55, 3, -205), 0, 1.8),
+           ("snow_ridge_bend", (140, 3, -110), 90, 1.6), ("snow_ridge_pass_flank", (-140, 3, -140), 90, 2.5)]
 VIEWS = {
     "game-camera": ((12, 15, 24), (-12, 14, -60), 60, (1600, 900)),
     "game-camera-high": ((12, 40, 60), (6, 45, -76), 60, (1600, 900)),
     "side": ((300, 60, -76), (0, 50, -76), 30, (1280, 800)),
+    "wide": ((90, 90, 110), (6, 45, -110), 55, (1600, 900)),
     "rear": ((6, 70, -330), (6, 58, -76), 36, (1280, 800)),
     "three-quarter": ((130, 80, 60), (6, 50, -76), 45, (1280, 800)),
 }
@@ -303,7 +309,7 @@ def export(updir):
     for m, a, visual, cobjs in assets:
         q = RR.C.check_asset(a.collection)
         qa.append(q)
-        vp, cp = up / f"{m.id}-{m.key}-gate-cliffs-v2.glb", up / f"{m.id}-{m.key}-gate-cliffs-v2-collision.glb"
+        vp, cp = up / f"{m.id}-{m.key}-gate-cliffs-v3.glb", up / f"{m.id}-{m.key}-gate-cliffs-v3-collision.glb"
         for f in (vp, cp):
             if f.exists():
                 raise SystemExit(f"refusing to overwrite {f}")
@@ -337,9 +343,8 @@ def export(updir):
         f = side / f"{m.id}.json"
         sc = {"id": m.id, "summary": m.summary, "category": m.category, "realms": [], "tags": ["robelior"] + m.tags, "ids": [], "placement": m.placement,
               "notes": m.built_note + " Collision: " + _proxy_summary(m) + " (boxes). Placements of the whole gate: assets/placements/robelior-gate-cliffs.json. "
-              "Not imported into Studio, not uploaded, not placed, not walk-tested in Roblox."}
-        if not f.exists():
-            f.write_text(json.dumps(sc, indent=2) + "\n", encoding="utf-8")
+              "Colours match the snow ridge modules ENV-706..709 (v3). Not imported into Studio, not uploaded (v3 files only in the local upload folder), not placed, not walk-tested in Roblox."}
+        f.write_text(json.dumps(sc, indent=2) + "\n", encoding="utf-8")
 
 
 def _proxy_summary(m):
