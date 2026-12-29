@@ -32,6 +32,7 @@ UPLOADS = {name: {"assetId": asset, "date": "2026-12-29", "moderation": "Approve
     "storage-rack": "100480086249156",
     "oven": "82837906250658",
 }.items()}
+UPLOADS["oven"]["note"] = "; the glow mesh needs Neon, an orange colour and a PointLight"
 REALM = "dwarf"
 MATERIAL_NOTE = ("material name 'Toy orc | flat colour': the shared white flat-colour toy material of the race kits (an exporter name only; no dwarf material exists, "
                  "the colour is the vertex attribute Col)")
