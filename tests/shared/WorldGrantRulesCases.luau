@@ -302,9 +302,10 @@ local cases: { Case } = {
 			-- EldoriaServer only sends display data to the owner. The two of EldoriaSpellCast exist only in Studio
 			-- and only show effects (SpellCastCases). The ninth is the look choice in EldoriaRaceSystem (#338, grants nothing). The tenth is the Studio-only test shop RemoteFunction (EldoriaDevShop). The eleventh is the Studio-only weapon picker (EldoriaTestPicker, TestPickerCases).
 			-- The twelfth is the tutorial switch (TutorialSetting: one boolean, grants nothing, TutorialCases).
+			-- The thirteenth is the Studio-only combat test corner (EldoriaArenaServer, ArenaCases).
 			check(
-				remotes == 12,
-				"remote creation count is 12 (4 + settlement helper + realm exit + 2 spell preview + look + Studio test shop + picker + tutorial switch), got "
+				remotes == 13,
+				"remote creation count is 13 (4 + settlement helper + realm exit + 2 spell preview + look + Studio test shop + picker + tutorial switch + Studio test corner), got "
 					.. remotes
 			)
 			for _, path in ipairs({ PICKUPS, SERVICE }) do

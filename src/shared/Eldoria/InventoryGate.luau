@@ -37,6 +37,11 @@
 --     "withdraw", itemId, quantity, chest }, chest = what happens to the stash entries (LedgerGridOps, StashChange).
 --     The caller (the settlement rules) decides how the stash looks afterwards; the gate decides the grid, and the
 --     ledger refuses the batch unless both differ by exactly `quantity`.
+--   * planAttributes(player, request): replaces all attributes of single units, wherever they are, one batch.
+--     request = { set = { { instanceId, attributes } }, remove = { itemId, n }? }. `remove` takes carried units (a
+--     repair kit) in the same batch. An empty `set` or an id named twice is "bad-op"; an id that is unknown, or
+--     that `remove` would use up, is "unknown-instance". What the attributes may hold is judged by the ledger rules.
+--     Unwired (ADR 0027 slice 4b-2).
 --   * layout(player, op) -> (ok, code): plans and commits at once, counts never change. op = { kind = "move" |
 --     "rotate" | "merge" | "split", id, x, y, rot, n } with PROTOCOL coordinates: x, y are 0-based (the grid is
 --     1-based), rot is 0 or 1. An accepted op always moves the revision, also a move to the same cell.
@@ -50,8 +55,12 @@
 --   * view(player) -> { width, height, stacks }: a FIELD WHITELIST of every stack (0-based x/y, w and h = the
 --     EFFECTIVE footprint), sorted by instanceId. Never extras.
 --   * stackOf(player, instanceId) -> { itemId, quantity, secured, extras }? (a copy)
---   * revision(player) -> the revision of the record: +1 per committed batch, 0 without a record. It only grows
---     while the player is there, so a client can tell an old answer.
+--   * revision(player) -> the revision the client sees: +1 per committed batch, 0 without a record. A batch that
+--     only sets attributes does not move it, because the grid and the counts stay as they were and the client's
+--     next command must not turn stale. So it is the revision of the record minus the attribute batches skipped so
+--     far. It only grows while the player is there, so a client can tell an old answer: a record that did not come
+--     from this gate (bulk, restore) starts with nothing skipped, which is a jump forward. Stale plans are found by
+--     the record itself, never by this number.
 --   * fitCount(player, itemId, wanted) -> 0..wanted; an add of fitCount units always plans.
 --   * canAcceptBasket(player, basket, alsoRemoving?) -> boolean, whole basket or false.
 --   * addOrder(basket) -> ids, larger footprint first, then itemId. loadSplit(counts) -> (fitting, overflow,
@@ -68,6 +77,10 @@ export type EquipmentChange = {
 	stash: { string }?,
 }
 export type StashRequest = { kind: string, itemId: string, quantity: number, chest: any }
+export type AttributeRequest = {
+	set: { { instanceId: string, attributes: any } },
+	remove: { itemId: string, n: number }?,
+}
 export type StackView = {
 	instanceId: string,
 	itemId: string,
@@ -106,6 +119,7 @@ export type Gate = {
 	planClear: (player: any) -> (Planned?, string?),
 	planEquipment: (player: any, change: EquipmentChange) -> (Planned?, string?),
 	planStash: (player: any, request: StashRequest) -> (Planned?, string?),
+	planAttributes: (player: any, request: AttributeRequest) -> (Planned?, string?),
 	commit: (player: any, planned: Planned) -> (boolean, string?),
 	fitCount: (player: any, itemId: string, wanted: number) -> number,
 	canAcceptBasket: (player: any, basket: Units, alsoRemoving: Units?) -> boolean,
@@ -199,6 +213,10 @@ function InventoryGate.new(ctx: Ctx): Gate
 	}
 	local width = ctx.width or owner.DEFAULT_WIDTH or InventoryGate.DEFAULT_WIDTH
 	local height = ctx.height or owner.DEFAULT_HEIGHT or InventoryGate.DEFAULT_HEIGHT
+
+	-- Attribute batches the client revision left out, per record (none = 0). Written when a batch is planned: its
+	-- next record is a new table that nobody reads before the commit.
+	local skipped: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 	-- What a record means, computed once per record. Records are frozen and replaced by every commit, so the
 	-- table itself is the key; the weak keys let old ones go.
@@ -312,6 +330,11 @@ function InventoryGate.new(ctx: Ctx): Gate
 			if token.base ~= base then
 				return nil, fault(where, "stale", nil, nil)
 			end
+			local onlySets = true
+			for _, op in translated.ops do
+				onlySets = onlySets and op.op == "set-attributes"
+			end
+			skipped[token.next] = (skipped[base] or 0) + (if onlySets then 1 else 0)
 		end
 		return table.freeze({
 			player = player,
@@ -511,6 +534,66 @@ function InventoryGate.new(ctx: Ctx): Gate
 		return planTranslated(request.kind, player, record, translated, { request.itemId }, nil)
 	end
 
+	function gate.planAttributes(player: any, request: AttributeRequest): (Planned?, string?)
+		if type(request) ~= "table" or type(request.set) ~= "table" or #request.set == 0 then
+			return nil, "bad-op"
+		end
+		local sets: { any } = {}
+		local wanted: { [string]: boolean } = {}
+		for _, change in ipairs(request.set) do
+			if
+				type(change) ~= "table"
+				or type(change.instanceId) ~= "string"
+				or type(change.attributes) ~= "table"
+				or wanted[change.instanceId]
+			then
+				return nil, "bad-op"
+			end
+			wanted[change.instanceId] = true
+			table.insert(
+				sets,
+				{ op = "set-attributes", instanceId = change.instanceId, attributes = change.attributes }
+			)
+		end
+		local remove = request.remove
+		if remove ~= nil then
+			if type(remove) ~= "table" then
+				return nil, "bad-op"
+			elseif type(remove.itemId) ~= "string" or not isInt(remove.n) or remove.n < 1 then
+				return nil, "bad-amount"
+			end
+		end
+		local record = store.record(player)
+		if record == nil then
+			return nil, "unavailable"
+		end
+		local state = read(record).state
+		local destroyed: Units = {}
+		local order: { string } = {}
+		if remove ~= nil then
+			local nextState, _, code = owner.remove(state, remove.itemId, remove.n)
+			if code ~= nil then
+				return nil, code
+			end
+			state = nextState
+			destroyed[remove.itemId] = remove.n
+			table.insert(order, remove.itemId)
+		end
+		-- Every target must still be there after the removal, which only touches carried entries.
+		for _, entry in ipairs(record.entries) do
+			if entry.location ~= "carried" or state.grid.items[entry.instanceId] ~= nil then
+				wanted[entry.instanceId] = nil
+			end
+		end
+		if next(wanted) ~= nil then
+			return nil, "unknown-instance"
+		end
+		local declaration = { created = {}, destroyed = destroyed, transfers = {} }
+		return planGrid("attributes", player, record, state, declaration, order, function(ops)
+			table.move(sets, 1, #sets, #ops + 1, ops)
+		end)
+	end
+
 	function gate.commit(player: any, planned: Planned): (boolean, string?)
 		if type(planned) ~= "table" or planned.base == nil or type(planned.changes) ~= "table" then
 			return false, "bad-op"
@@ -546,7 +629,7 @@ function InventoryGate.new(ctx: Ctx): Gate
 
 	function gate.revision(player: any): number
 		local record = store.record(player)
-		return if record == nil then 0 else record.revision
+		return if record == nil then 0 else record.revision - (skipped[record] or 0)
 	end
 
 	function gate.layout(player: any, op: LayoutOp): (boolean, string?)

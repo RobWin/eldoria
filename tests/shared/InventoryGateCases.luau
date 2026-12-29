@@ -24,7 +24,7 @@ local function expect(condition: any, message: string)
 	end
 end
 
-local function makeGate(subject: any, width: number?, height: number?): any
+local function makeGate(subject: any, width: number?, height: number?, warn: ((string) -> ())?): any
 	local counter = 0
 	return subject.gate.new({
 		gridOwner = subject.owner,
@@ -38,7 +38,55 @@ local function makeGate(subject: any, width: number?, height: number?): any
 		end,
 		width = width,
 		height = height,
+		warn = warn,
 	})
+end
+
+local function condition(durability: number): any
+	return { rarity = "Common", durability = durability, maxDurability = 100, rev = 0 }
+end
+
+-- A gate whose player carries one sword ("sword") and three herbs, plus the warnings it raised.
+local function attributeSetup(subject: any): (any, any, { string })
+	local warnings: { string } = {}
+	local gate = makeGate(subject, nil, nil, function(text)
+		table.insert(warnings, text)
+	end)
+	local p = {}
+	gate.seed(p, {
+		{
+			instanceId = "sword",
+			itemId = "OldSword",
+			quantity = 1,
+			secured = false,
+			x = 1,
+			y = 1,
+			rotated = false,
+			attributes = condition(10),
+		},
+		{
+			instanceId = "herbs",
+			itemId = "Herb",
+			quantity = 3,
+			secured = false,
+			x = 5,
+			y = 1,
+			rotated = false,
+		},
+	})
+	return gate, p, warnings
+end
+
+local function setTo(id: string, durability: number): { any }
+	return { { instanceId = id, attributes = condition(durability) } }
+end
+
+local function wear(gate: any, p: any, durability: number)
+	local planned, code = gate.planAttributes(p, { set = setTo("sword", durability) })
+	if planned == nil then
+		error("wear plan: " .. tostring(code), 2)
+	end
+	expect(gate.commit(p, planned) == true, "wear commit")
 end
 
 local function add(gate: any, player: any, itemId: string, n: number): (boolean, string?)
@@ -1023,6 +1071,195 @@ local cases: { Case } = {
 			end
 			expect(marked > 100, "marked stacks occur: " .. marked)
 			expect(yes > 30 and no > 30, "both outcomes occur: " .. yes .. "/" .. no)
+		end,
+	},
+	{
+		name = "planAttributes: attributes change, the client revision does not",
+		run = function(s)
+			local gate, p, warnings = attributeSetup(s)
+			local rev, before = gate.revision(p), gate.store.record(p)
+			local planned, code = gate.planAttributes(p, { set = setTo("sword", 9) })
+			expect(planned ~= nil and code == nil, "plan: " .. tostring(code))
+			expect(#planned.changes == 0, "no carried units change")
+			expect(gate.store.record(p) == before, "a plan changes nothing")
+			expect(gate.commit(p, planned) == true, "commit")
+			expect(gate.stackOf(p, "sword").extras.durability == 9, "new attributes")
+			expect(gate.store.record(p).revision == before.revision + 1, "the record itself moved")
+			expect(gate.revision(p) == rev, "client revision unchanged")
+			for durability = 8, 1, -1 do
+				wear(gate, p, durability)
+				expect(gate.revision(p) == rev, "still unchanged at " .. durability)
+			end
+			expect(gate.revision({}) == 0 and #warnings == 0, "other player untouched, no fault")
+		end,
+	},
+	{
+		name = "planAttributes: worn and stashed units are found too",
+		run = function(s)
+			local gate, p = attributeSetup(s)
+			local equip = gate.planEquipment(p, { equip = { instanceId = "sword", slot = "weapon1" } })
+			expect(equip ~= nil and gate.commit(p, equip), "equip")
+			local rev = gate.revision(p)
+			wear(gate, p, 4)
+			local _, worn = next(gate.worn(p))
+			expect(worn.instanceId == "sword" and worn.extras.durability == 4, "worn unit changed")
+			expect(gate.revision(p) == rev, "client revision unchanged")
+			local stash = gate.planEquipment(p, { stash = { "sword" } })
+			expect(stash ~= nil and gate.commit(p, stash), "stash")
+			wear(gate, p, 3)
+			local found = nil
+			for _, entry in gate.store.record(p).entries do
+				if entry.instanceId == "sword" then
+					found = entry
+				end
+			end
+			expect(found.location == "stash" and found.attributes.durability == 3, "stashed unit changed")
+		end,
+	},
+	{
+		name = "planAttributes with remove: one batch, all or nothing, and the revision moves",
+		run = function(s)
+			local gate, p, warnings = attributeSetup(s)
+			local rev, before = gate.revision(p), gate.store.record(p)
+			local request = { set = setTo("sword", 20), remove = { itemId = "Herb", n = 1 } }
+			local planned = gate.planAttributes(p, request)
+			expect(planned ~= nil, "plan")
+			expect(
+				deepEq(planned.changes, { { itemId = "Herb", delta = -1 } }),
+				"only the kit is a carried change"
+			)
+			expect(gate.commit(p, planned), "commit")
+			expect(gate.store.record(p).revision == before.revision + 1, "one batch")
+			expect(gate.totals(p).Herb == 2 and gate.stackOf(p, "sword").extras.durability == 20, "both")
+			expect(gate.revision(p) == rev + 1, "a mixed commit advances the client revision")
+
+			before, rev = gate.store.record(p), gate.revision(p)
+			local none, code =
+				gate.planAttributes(p, { set = setTo("sword", 30), remove = { itemId = "Herb", n = 3 } })
+			expect(none == nil and code == "insufficient", "too few kits: " .. tostring(code))
+			expect(#warnings == 0, "no fault so far")
+			-- The ledger refuses the attribute half: the kit stays as well.
+			local bad = { { instanceId = "sword", attributes = condition(0 / 0) } }
+			none, code = gate.planAttributes(p, { set = bad, remove = { itemId = "Herb", n = 1 } })
+			expect(none == nil and code == "unavailable" and #warnings == 1, "bad value is a fault")
+			expect(gate.store.record(p) == before and gate.revision(p) == rev, "nothing changed")
+		end,
+	},
+	{
+		name = "planAttributes: unknown, consumed, empty and malformed requests are refused without a fault",
+		run = function(s)
+			local gate, p, warnings = attributeSetup(s)
+			local before = gate.store.record(p)
+			local kit = { itemId = "Herb", n = 1 }
+			local sword = { itemId = "OldSword", n = 1 }
+			local twice = { setTo("sword", 1)[1], setTo("sword", 2)[1] }
+			local refusals: { { any } } = {
+				{ { set = setTo("nobody", 1) }, "unknown-instance" },
+				{ { set = setTo("nobody", 1), remove = kit }, "unknown-instance" },
+				{ { set = setTo("sword", 1), remove = sword }, "unknown-instance" },
+				{ { set = {} }, "bad-op" },
+				{ { set = {}, remove = kit }, "bad-op" },
+				{ { remove = kit }, "bad-op" },
+				{ {}, "bad-op" },
+				{ { set = { "sword" } }, "bad-op" },
+				{ { set = { { instanceId = "sword" } } }, "bad-op" },
+				{ { set = twice }, "bad-op" },
+				{ { set = setTo("sword", 1), remove = "Herb" }, "bad-op" },
+				{ { set = setTo("sword", 1), remove = { itemId = "Herb", n = 0 } }, "bad-amount" },
+			}
+			for _, case in refusals do
+				local planned, code = gate.planAttributes(p, case[1])
+				expect(planned == nil and code == case[2], "want " .. case[2] .. ", got " .. tostring(code))
+			end
+			local planned, code = gate.planAttributes(p, nil)
+			expect(planned == nil and code == "bad-op", "nil request")
+			expect(gate.store.record(p) == before and #warnings == 0, "nothing changed, no fault")
+			gate.leave(p)
+			planned, code = gate.planAttributes(p, { set = setTo("sword", 1) })
+			expect(planned == nil and code == "unavailable" and #warnings == 0, "no record")
+		end,
+	},
+	{
+		name = "planAttributes: a stale plan is refused although the client revision is the same",
+		run = function(s)
+			local gate, p = attributeSetup(s)
+			local rev = gate.revision(p)
+			local old = gate.planAttributes(p, { set = setTo("sword", 7) })
+			local add1 = gate.plan(p, { kind = "add", itemId = "Wood", n = 1 })
+			wear(gate, p, 9)
+			expect(gate.revision(p) == rev, "same client revision")
+			for _, plan in { old, add1 } do
+				local ok, code = gate.commit(p, plan)
+				expect(ok == false and code == "stale", "stale: " .. tostring(code))
+			end
+			expect(gate.stackOf(p, "sword").extras.durability == 9, "the first commit stands")
+			expect(gate.totals(p).Wood == nil and gate.revision(p) == rev, "nothing else happened")
+			local again = gate.planAttributes(p, { set = setTo("sword", 8) })
+			expect(gate.commit(p, again) == true, "fresh plan")
+			local ok, code = gate.commit(p, again)
+			expect(ok == false and code == "stale" and gate.revision(p) == rev, "a plan commits once")
+		end,
+	},
+	{
+		name = "client revision: every other commit advances by one, bulk and forget+restore never lower it",
+		run = function(s)
+			local gate, p = attributeSetup(s)
+			local rev = gate.revision(p)
+			for round = 1, 3 do
+				wear(gate, p, 10 - round)
+				expect(add(gate, p, "Wood", 1), "add")
+				expect(gate.revision(p) == rev + 1, "add: +1")
+				wear(gate, p, 20 - round)
+				expect(gate.layout(p, { kind = "move", id = "herbs", x = 4, y = 0, rot = 0 }), "layout")
+				expect(gate.revision(p) == rev + 2, "layout: +1")
+				rev += 2
+			end
+			local arrival = {
+				{
+					op = "grant",
+					instanceId = "chest",
+					itemId = "Wood",
+					quantity = 5,
+					secured = false,
+					location = "stash",
+				},
+			}
+			local ok, code = gate.bulk.apply(p, arrival)
+			expect(ok, "bulk: " .. tostring(code))
+			expect(gate.revision(p) > rev, "bulk only jumps forward")
+			rev = gate.revision(p)
+			wear(gate, p, 5)
+			expect(gate.revision(p) == rev, "attributes after the bulk")
+			expect(add(gate, p, "Wood", 1) and gate.revision(p) == rev + 1, "add after the bulk")
+			wear(gate, p, 4)
+			rev = gate.revision(p)
+			local saved = gate.store.snapshot(p)
+			gate.store.forget(p)
+			expect(gate.store.restore(p, saved), "restore")
+			expect(gate.revision(p) >= rev, "restore never lowers it")
+			rev = gate.revision(p)
+			wear(gate, p, 3)
+			expect(gate.revision(p) == rev, "attributes after the restore")
+			expect(add(gate, p, "Wood", 1) and gate.revision(p) == rev + 1, "add after the restore")
+		end,
+	},
+	{
+		name = "without planAttributes the client revision is the revision of the record",
+		run = function(s)
+			local gate, p = attributeSetup(s)
+			local rng = newRng(11)
+			local accepted = 0
+			for _ = 1, 200 do
+				local id = PLAYER_IDS[rng(#PLAYER_IDS)]
+				local kind = if rng(2) == 1 then "add" else "remove"
+				local planned = gate.plan(p, { kind = kind, itemId = id, n = rng(4) })
+				if planned ~= nil then
+					expect(gate.commit(p, planned), "commit")
+					accepted += 1
+				end
+				expect(gate.revision(p) == gate.store.record(p).revision, "same number")
+			end
+			expect(accepted > 50, "enough accepted changes: " .. accepted)
 		end,
 	},
 }
