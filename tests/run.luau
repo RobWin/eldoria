@@ -3360,6 +3360,31 @@ for _, case in ipairs(require("./shared/TransactionJournalItemsCases")) do
 	table.insert(suites, { case = case, subject = transactionJournalItemsSubject })
 end
 
+-- #12 T04: the unwired journal port on the real vendored store module under a fake store and scheduler.
+local journalProfilePortSubject = {
+	loadStore = function(environment: any): any
+		return luau.load(fs.readFile("src/server/ProfileStore.luau"), {
+			debugName = "ProfileStore",
+			environment = environment,
+			injectGlobals = true,
+		})()
+	end,
+	port = loadPure("src/server/JournalProfilePort.luau", "JournalProfilePort"),
+	journal = transactionJournal,
+	core = transactionCore,
+	reconciler = transactionReconciler,
+	IL = ledgerStoreSubject.IL,
+	GridInventory = ledgerStoreSubject.GridInventory,
+	EquipmentCore = ledgerStoreSubject.EquipmentCore,
+	ItemRules = itemRules,
+	getItem = catalog.Get,
+	read = fs.readFile,
+	listAll = listAll,
+}
+for _, case in ipairs(require("./shared/JournalProfilePortCases")) do
+	table.insert(suites, { case = case, subject = journalProfilePortSubject })
+end
+
 -- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
 local telemetryAdapter = luau.load(fs.readFile("src/server/TelemetryAdapter.luau"), {
 	debugName = "TelemetryAdapter",
