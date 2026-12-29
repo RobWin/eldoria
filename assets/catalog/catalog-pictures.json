@@ -255,6 +255,70 @@
    "caption": "Crownguard-Menschen, Tuerme & Burgmodule: Turmdach (mit Banner)"
   }
  },
+ "env-crownwall-round-base": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    630,
+    615,
+    718,
+    714
+   ],
+   "caption": "Crownguard-Menschen, Tuerme & Burgmodule: Turmbasis (rund)"
+  }
+ },
+ "env-crownwall-round-mid": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    800,
+    615,
+    885,
+    714
+   ],
+   "caption": "Crownguard-Menschen, Tuerme & Burgmodule: Turm-Mittelteil (Vorlage eckig)"
+  }
+ },
+ "env-crownwall-round-crown": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    885,
+    615,
+    978,
+    714
+   ],
+   "caption": "Crownguard-Menschen, Tuerme & Burgmodule: Turm-Aufsatz (mit Zinnen)"
+  }
+ },
+ "env-crownwall-round-roof": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    978,
+    592,
+    1078,
+    714
+   ],
+   "caption": "Crownguard-Menschen, Tuerme & Burgmodule: Turmdach (mit Banner)"
+  }
+ },
  "env-crownfence-wall-low": {
   "design": {
    "file": "robelior-design/buildings-human.webp",
