@@ -1,0 +1,19 @@
+{
+  "id": "env-crownhouse-podest",
+  "summary": "Crown house entrance step, 10.4 studs wide and 0.6 high: four chunky light stone blocks in front of a door wall.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "entrance",
+    "house",
+    "kit",
+    "modular",
+    "step",
+    "stone"
+  ],
+  "ids": [],
+  "notes": "Pivot: same as wall-door: middle of the 16 stud wall line, ground z = 0; the step lies at -Y (glTF +Z). Grid, collision data and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau. Not uploaded, not placed, not tested in Studio. Used by the L-house (lhouse). Reviewed by Claude worker 2026-12-29 on renders (front, side, rear, three-quarter); no owner review. Collision: one box named entry step."
+}

@@ -1,6 +1,6 @@
 """Grid, collision data and composition check of the Crown house kit (env-crownhouse-*). Pure Python, no bpy.
 
-  py -I tools/gen/crown_house_layout.py --check        module rules plus the four houses (hut, smithy, small barn, barn); exit 1 on error
+  py -I tools/gen/crown_house_layout.py --check        module rules plus the four rectangular houses and the L-house; exit 1 on error
   py -I tools/gen/crown_house_layout.py --selftest     every rule with a broken variant: each one must be reported (exit 1 if one passes)
   py -I tools/gen/crown_house_layout.py --write        write tools/studio/crown_house_data.luau (Roblox frame, "Do not edit by hand")
   py -I tools/gen/crown_house_layout.py --check-data   exit 1 when that file is stale (tests/crown-house.test.mjs)
@@ -11,6 +11,8 @@ wall (thickness 1, so +-0.5 about the line), corner posts on the grid corners; w
 spans two segments. floor: pivot = middle of its 8 x 8 segment. roof-bay and gable-end are placed at z = 14 (wall top): their local z = 0 is the wall top;
 the gable-end stands on the end line of the house and carries the roof overhang on its outside.
 Yaw: front 0, right (+X) 90, back 180, left (-X) 270.
+L-house: a main wing along x at the back and a second wing to the front at its left end, both 16 deep. roof-corner (pivot = middle of the 16 x 16 corner cell) covers
+the corner and the first bay of each wing (to +X and to -Y): the eaves (9.6) reach past the half depth (8), so plain bays next to the corner would cross.
 """
 from __future__ import annotations
 
@@ -46,10 +48,14 @@ EAVE_Z = 0.1 + SLOPE * (PLATE - EAVE)
 RIDGE_TOP = RIDGE_Z + 0.95                # upper edge of the ridge beam (visual)
 GABLE_STEPS = 4
 CHEST_HX, CHEST_HZ = 2.35, 1.6
+CORNER_ROWS = 4                           # collision strips per slope of the roof corner
+PODEST = dict(w=10.4, y0=-1.6, y1=-T2, top=FLOOR)                        # in front of the door wall line; the door leaf bottom is at FLOOR + 0.08
+DORMER = dict(x=2.1, face=-6.7, eave=5.0, over=0.65, front=0.75, wx=1.15, wz0=3.05, wz1=4.75)      # wall half width, front plane, wall top, roof overhangs, window
 WALLS = ("wall-stone", "wall-plaster", "wall-timber", "wall-timber-brace", "wall-window", "wall-door", "wall-open")
-NAMES = ("floor",) + WALLS + ("corner-post", "roof-bay", "gable-end")
+NAMES = ("floor",) + WALLS + ("corner-post", "roof-bay", "gable-end", "roof-corner", "dormer", "podest")
+ROOFS = ("roof-bay", "gable-end", "roof-corner", "dormer")               # placed at the wall top
 SPAN = {n: (1, 1) for n in NAMES}
-SPAN.update({"wall-door": (2, 1), "roof-bay": (1, 2), "gable-end": (2, 1)})
+SPAN.update({"wall-door": (2, 1), "roof-bay": (1, 2), "gable-end": (2, 1), "roof-corner": (3, 3), "dormer": (1, 2), "podest": (2, 1)})
 YAW = {"front": 0, "right": 90, "back": 180, "left": 270}
 
 
@@ -71,6 +77,39 @@ def slope_box(name, side, a, b, along):
     if along == "x":
         return Box(name, "", (m, u, z), (b - a, ln, ROOF_T), ex=(1, 0, 0), ez=(0, nu, nz))
     return Box(name, "", (u, m, z), (ln, b - a, ROOF_T), ex=(nz, 0, -nu), ez=(nu, 0, nz))
+
+
+def slope_strip(side, d0, d1, a, b, along):
+    """The part of a slope slab between the distances d0 and d1 from the ridge (same surface as slope_box)."""
+    full = slope_box("roof", side, a, b, along)
+    ln = math.hypot(EAVE, RIDGE_Z - EAVE_Z)
+    nu, nz = side * (RIDGE_Z - EAVE_Z) / ln, EAVE / ln
+    u, z = side * (d0 + d1) / 2 + nu * ROOF_T / 2, roof_z((d0 + d1) / 2) + nz * ROOF_T / 2
+    size, m = (d1 - d0) / nz, (a + b) / 2
+    if along == "x":
+        return Box("roof", "", (m, u, z), (b - a, size, ROOF_T), ex=full.ex, ez=full.ez)
+    return Box("roof", "", (u, m, z), (size, b - a, ROOF_T), ex=full.ex, ez=full.ez)
+
+
+def slab_top(d):
+    """Upper face of the roof slabs above the wall top at the distance d from the ridge."""
+    return roof_z(d) + ROOF_T * math.hypot(1.0, SLOPE)
+
+
+def corner_dist(x, y):
+    """Distance from the L-shaped ridge in the frame of the roof corner: both wings meet in the vertical mitre plane x + y = 0."""
+    return abs(y) if x + y >= 0 else abs(x)
+
+
+def corner_boxes():
+    """Stepped rows: rectangles that end before the hip or the valley, and one low flat box per row that closes the square on the mitre line."""
+    out, end = [], DEPTH
+    for k in range(CORNER_ROWS):
+        d0, d1 = EAVE * k / CORNER_ROWS, EAVE * (k + 1) / CORNER_ROWS
+        out += [slope_strip(1, d0, d1, -d0, end, "x"), slope_strip(-1, d0, d1, d1, end, "x"), slope_strip(-1, d0, d1, -end, d0, "y"), slope_strip(1, d0, d1, -end, -d1, "y")]
+        top = slab_top(d1)
+        out += [A("roof", -d1, -d0, d0, d1, top - ROOF_T, top), A("roof", d0, d1, -d1, -d0, top - ROOF_T, top)]
+    return out
 
 
 def door_openable():
@@ -103,6 +142,10 @@ def modules():
         half = (RIDGE_Z - z1) / SLOPE                                             # stays below the roof underside; the stair gap is under one stud of roof slab
         steps.append(A(f"gable {k + 1}", -half, half, -T2, T2, z0, z1))
     m["gable-end"] = mod(*steps, *[slope_box("roof", s, -VERGE, 0.0, "y") for s in (-1, 1)])
+    m["roof-corner"] = mod(*corner_boxes())
+    m["dormer"] = mod()                                                           # visual only: the roof-bay below it carries the collision
+    q = PODEST
+    m["podest"] = mod(A("entry step", -q["w"] / 2, q["w"] / 2, q["y0"], q["y1"], 0.0, q["top"]))
     return m
 
 
@@ -117,7 +160,7 @@ def check_modules(mods):
             bb = b.aabb()
             if b.name == "roof":
                 continue
-            lim_y = d * HALF if name == "floor" else POST / 2
+            lim_y = {"floor": d * HALF, "podest": VERGE}.get(name, POST / 2)
             if bb[0] < -w * HALF - TOL or bb[3] > w * HALF + TOL or bb[1] < -lim_y - TOL or bb[4] > lim_y + TOL or bb[2] < -TOL:
                 errs.append(f"{name}: collider '{b.name}' leaves its segment")
             if name != "gable-end" and bb[5] > STOREY + TOL:
@@ -138,6 +181,44 @@ def check_modules(mods):
     o = mods["wall-open"]["boxes"]
     if min(b.aabb()[2] for b in o if abs(b.c[0]) < 1) < FLOOR + NEED_H - TOL:
         errs.append("wall-open: the beam hangs too low")
+    errs += roof_errors("roof-corner", mods["roof-corner"]["boxes"], corner_dist, 0.0, (-EAVE, DEPTH, -DEPTH, EAVE), lambda x, y: x <= EAVE or y >= -EAVE)
+    if mods["dormer"]["boxes"]:
+        errs.append("dormer: visual only, it carries no collider")
+    q = DORMER
+    if q["x"] + q["over"] > HALF or q["face"] - q["front"] < -EAVE or q["eave"] + SLOPE * q["x"] > RIDGE_Z or q["wz0"] < slab_top(-q["face"]):
+        errs.append("dormer: leaves its roof bay, rises above the ridge or its window is under the shingles")
+    step = mods["podest"]["boxes"]
+    if len(step) != 1:
+        errs.append("podest: exactly one step, no lower one")
+    for b in step:
+        bb = b.aabb()
+        if min(-bb[0], bb[3]) < NEED_W / 2 or bb[5] > FLOOR + TOL or bb[4] > -T2 + TOL:
+            errs.append("podest: narrower than the doorway, higher than the floor or inside the wall")
+    return errs
+
+
+def roof_errors(name, boxes, dist, base, area, inside):
+    """No roof slab rises above the roof surface (the plane of the roof-bay slabs, below the shingle edges) and the slabs cover the whole roof plan."""
+    errs, slabs = [], [b for b in boxes if b.name == "roof"]
+    for b in slabs:
+        for i in range(5):
+            for k in range(5):
+                a = ((i / 4 - 0.5) * b.size[0], (k / 4 - 0.5) * b.size[1], b.size[2] / 2)
+                q = [b.c[j] + b.ex[j] * a[0] + b.ey[j] * a[1] + b.ez[j] * a[2] for j in range(3)]
+                if q[2] > base + slab_top(dist(q[0], q[1])) + 1e-4:
+                    errs.append(f"{name}: a roof slab rises above the roof at ({q[0]:.2f}, {q[1]:.2f})")
+                    break
+            else:
+                continue
+            break
+    bbs = [b.aabb() for b in slabs]
+    x0, x1, y0, y1 = area
+    n = 64
+    for i in range(n + 1):
+        for k in range(n + 1):
+            x, y = x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * k / n
+            if inside(x, y) and not any(s[0] - TOL <= x <= s[3] + TOL and s[1] - TOL <= y <= s[4] + TOL for s in bbs):
+                return errs + [f"{name}: the roof slabs leave a hole at ({x:g}, {y:g})"]
     return errs
 
 
@@ -301,9 +382,9 @@ def hit(a, b, eps=1e-4):
     return all(a[i] < b[i + 3] - eps and b[i] < a[i + 3] - eps for i in range(3))
 
 
-def flood(solids, w, start, step, body):
+def flood(solids, w, start, step, body, depth=DEPTH):
     """Cells reached on foot from `start`; solids = (x0, y0, x1, y1), grown by `body`. body 0: a point, finds every gap."""
-    nx, ny = int((w / 2 + 6) / step), int((DEPTH / 2 + 6) / step)
+    nx, ny = int((w / 2 + 6) / step), int((depth / 2 + 6) / step)
     blocked = set()
     for x0, y0, x1, y1 in solids:
         for i in range(max(-nx, math.ceil((x0 - body - TOL) / step)), min(nx, math.floor((x1 + body + TOL) / step)) + 1):
@@ -401,11 +482,157 @@ def check_house(h, mods, closed, extra=()):
     return errs
 
 
+# ------------------------------------------------------------------ L-shaped houses (cell based, own rules; the rectangle rules above stay untouched)
+def l_house(main, wing, walls, chest, dormers=()):
+    """main: segments (8) of the main wing along x, 3 or more; wing: segments the second wing reaches out to the front, 1 or more. Origin = middle of the bounding box.
+    walls: module names per wall run; back, front and front inner from -X to +X, left, right and right inner from the front to the back.
+    dormers: (segment of the main wing, "front" or "back"), only on a roof-bay (segment 3 or later)."""
+    w, d = main * SEG, DEPTH + wing * SEG
+    x0, x1, y0, y1 = -w / 2, w / 2, -d / 2, d / 2
+    xj, yj = x0 + DEPTH, y1 - DEPTH                                                 # inner corner: right line of the wing, front line of the main wing
+    runs = {"front": (x0, y0), "right inner": (xj, y0), "front inner": (xj, yj), "right": (x1, yj), "back": (x0, y1), "left": (x0, y0)}
+    ps = [P("floor", x0 + (i + 0.5) * SEG, y1 - (j + 0.5) * SEG) for j in range(2 + wing) for i in range(main if j < 2 else 2)]
+    for key, (sx, sy) in runs.items():
+        side = key.split()[0]
+        for i, name in enumerate(walls[key]):
+            if name is not None:
+                u = (i + SPAN[name][0] / 2) * SEG
+                ps.append(P(name, *((sx + u, sy) if side in ("front", "back") else (sx, sy + u)), 0.0, YAW[side], key))
+                if name == "wall-door":
+                    ps.append(P("podest", ps[-1].x, ps[-1].y, 0.0, YAW[side]))
+    ps += [P("corner-post", *c) for c in ((x0, y0), (xj, y0), (xj, yj), (x1, yj), (x1, y1), (x0, y1))]
+    ps.append(P("roof-corner", x0 + SEG, y1 - SEG, STOREY))
+    ps += [P("roof-bay", x0 + (i + 0.5) * SEG, y1 - SEG, STOREY) for i in range(3, main)]
+    ps += [P("roof-bay", x0 + SEG, yj - (j + 0.5) * SEG, STOREY, 90) for j in range(1, wing)]
+    ps += [P("gable-end", x1, y1 - SEG, STOREY, 90), P("gable-end", x0 + SEG, y0, STOREY, 0)]
+    ps += [P("dormer", x0 + (i + 0.5) * SEG, y1 - SEG, STOREY, YAW[side]) for i, side in dormers]
+    return dict(main=main, wing=wing, w=w, d=d, inner=(xj, yj), placements=ps, chest=chest, passage=A("passage", x0 + T2, xj - POST / 2, yj - T2, yj + T2, FLOOR, STOREY))
+
+
+L_HOUSES = {
+    "lhouse": dict(label="Crown L-house", make=lambda: l_house(4, 1, {
+        "front": ["wall-door", None], "right inner": ["wall-timber"], "front inner": ["wall-window", "wall-timber-brace"], "right": ["wall-window", "wall-timber"],
+        "back": ["wall-timber", "wall-window", "wall-timber-brace", "wall-timber"], "left": ["wall-window", "wall-timber-brace", "wall-window"]}, (12.4, 9.2), ((3, "front"),))),
+}
+
+
+def l_plain(main, wing):
+    """Other sizes with plain walls: the check runs over them too, so the builder is not tied to the one shipped house."""
+    p = "wall-plaster"
+    return l_house(main, wing, {"front": ["wall-door", None], "right inner": [p] * wing, "front inner": [p] * (main - 2), "right": [p] * 2, "back": [p] * main, "left": [p] * (2 + wing)},
+                   (main * HALF - 3.6, wing * HALF + 5.2))
+
+
+def merged_l(h, mods):
+    """One "floor" box (main wing, the room of HouseLayout), "boards wing" for the other wing, walls merged per wall run, everything else as placed."""
+    out, ps, yj = [], h["placements"], h["inner"][1]
+    fl = [world_box(p, b).aabb() for p in ps for b in mods[p.mod]["boxes"] if b.name == "floor"]
+    main, wing = [f for f in fl if f[1] > yj - 1], [f for f in fl if f[1] < yj - 1]
+    if main:
+        out.append(A("floor", min(f[0] for f in main) - T2, max(f[3] for f in main) + T2, yj - T2, max(f[4] for f in main) + T2, 0.0, FLOOR))
+    if wing:
+        out.append(A("boards wing", min(f[0] for f in wing) - T2, max(f[3] for f in wing) + T2, min(f[1] for f in wing) - T2, yj - T2, 0.0, FLOOR))
+    for key in dict.fromkeys(p.side for p in ps if p.side):
+        ax, rows, k = 0 if key.split()[0] in ("front", "back") else 1, {}, 0
+        for p in ps:
+            for b in mods[p.mod]["boxes"] if p.side == key else ():
+                if b.name.startswith("wall"):
+                    bb = world_box(p, b).aabb()
+                    rows.setdefault((round(bb[1 - ax], 4), round(bb[4 - ax], 4), round(bb[2], 4), round(bb[5], 4)), []).append((bb[ax], bb[ax + 3]))
+        for (c0, c1, z0, z1), iv in sorted(rows.items(), key=lambda q: q[0][2]):
+            for a, b in spans(iv):
+                k += 1
+                out.append(A(f"wall {key} {k}", *((a, b, c0, c1) if ax == 0 else (c0, c1, a, b)), z0, z1))
+    return out + [world_box(p, b) for p in ps for b in mods[p.mod]["boxes"] if b.name != "floor" and not b.name.startswith("wall")]
+
+
+def record_l(h, mods):
+    doors = [(p, mods[p.mod]["openable"]) for p in h["placements"] if mods[p.mod]["openable"]]
+    return dict(w=h["w"], d=h["d"], boxes=merged_l(h, mods), doors=[(p, op, world_box(p, op["collider"])) for p, op in doors], leaves=[open_leaf(p, op) for p, op in doors],
+                windows=[world_box(p, mods[p.mod]["window"]) for p in h["placements"] if mods[p.mod]["window"]], chest=h["chest"], placements=h["placements"], passage=h["passage"])
+
+
+def check_l(h, mods, extra=()):
+    ps, w, d, (xj, yj) = h["placements"], h["w"], h["d"], h["inner"]
+    bad = [p for p in ps if p.yaw % 90 or p.mod not in mods]
+    if bad:
+        return [f"{p}: yaw is not a multiple of 90 or the module is unknown" for p in bad]
+    errs = []
+
+    def key(p, x, y, yaw=None):
+        a, b = rot(x, y, p.yaw)
+        q = (round(p.x + a, 3) + 0.0, round(p.y + b, 3) + 0.0)
+        return q if yaw is None else (*q, (p.yaw + yaw) % 360)
+
+    def same(what, got, want):
+        if sorted(got) != sorted(want):
+            errs.append(f"{what}: placements do not match the L-shaped grid (missing {sorted(set(want) - set(got))[:2]}, extra or twice {[g_ for g_ in sorted(set(got)) if got.count(g_) > want.count(g_)][:2]})")
+    cells = [(-w / 2 + (i + 0.5) * SEG, d / 2 - (j + 0.5) * SEG) for j in range(2 + h["wing"]) for i in range(h["main"] if j < 2 else 2)]
+    inside = set(cells)
+    edges = [(x + dx * HALF, y + dy * HALF, yaw) for x, y in cells for dx, dy, yaw in ((0, -1, 0), (1, 0, 90), (0, 1, 180), (-1, 0, 270)) if (x + dx * SEG, y + dy * SEG) not in inside]
+    same("floor", [key(p, 0, 0) for p in ps if p.mod == "floor"], cells)
+    same("walls", [key(p, (i + 0.5 - SPAN[p.mod][0] / 2) * SEG, 0, 0) for p in ps if p.mod in WALLS for i in range(SPAN[p.mod][0])], edges)
+    near4 = {(x + a, y + b) for x, y in cells for a in (-HALF, HALF) for b in (-HALF, HALF)}
+    same("corner-post", [key(p, 0, 0) for p in ps if p.mod == "corner-post"],
+         [v for v in near4 if sum((v[0] + a, v[1] + b) in inside for a in (-HALF, HALF) for b in (-HALF, HALF)) in (1, 3)])
+    # roof: every cell under exactly one roof module, open profile ends meet each other or a gable
+    under = {"roof-bay": [(0, -HALF), (0, HALF)], "roof-corner": [(a, b) for a in (-HALF, HALF) for b in (-HALF, HALF)] + [(12, -HALF), (12, HALF), (-HALF, -12), (HALF, -12)]}
+    ends = {"roof-bay": [(HALF, 0, 90), (-HALF, 0, 270)], "roof-corner": [(DEPTH, 0, 90), (0, -DEPTH, 0)]}
+    same("roof", [key(p, *c) for p in ps for c in under.get(p.mod, ())], cells)
+    free = [key(p, *e) for p in ps for e in ends.get(p.mod, ())]
+    same("gable-end", [key(p, 0, 0, 0) for p in ps if p.mod == "gable-end"], [e for e in free if (e[0], e[1], (e[2] + 180) % 360) not in free])
+    errs += [f"{p}: wrong level" for p in ps if abs(p.z - (STOREY if p.mod in ROOFS else 0.0)) > TOL]
+    bays = [(p.x, p.y, p.yaw % 180) for p in ps if p.mod == "roof-bay"]
+    errs += [f"{p}: a dormer sits on a roof-bay with the same ridge" for p in ps if p.mod == "dormer" and (p.x, p.y, p.yaw % 180) not in bays]
+
+    r = record_l(h, mods)
+    boxes = r["boxes"] + list(extra)
+    if sum(b.name == "floor" for b in boxes) != 1:
+        errs.append("HouseLayout.room needs exactly ONE box named floor")
+    base = -w / 2 + SEG, d / 2 - SEG
+    errs += roof_errors("house", boxes, lambda x, y: corner_dist(x - base[0], y - base[1]), STOREY, (-w / 2 - VERGE, w / 2 + VERGE, -d / 2 - VERGE, d / 2 + VERGE),
+                        lambda x, y: x <= xj + VERGE or y >= yj - VERGE)
+    bx, by = w / 2 + VERGE, d / 2 + VERGE
+    for b in boxes:
+        bb = b.aabb()
+        if b.name != "roof" and (bb[0] < -bx - TOL or bb[3] > bx + TOL or bb[1] < -by - TOL or bb[4] > by + TOL):
+            errs.append(f"collider '{b.name}' leaves the bounds of the house")
+    # the junction between the wings has no wall: it must be listed as a passage and stay free
+    g_ = h["passage"]
+    if g_ is None or abs(g_.c[1] - yj) > TOL or g_.aabb()[0] > -w / 2 + T2 + TOL or g_.aabb()[3] < xj - POST / 2 - TOL:
+        errs.append("the open junction between the wings is not listed as a passage")
+    else:
+        q = g_.aabb()
+        way = (q[0], q[1] - 3, FLOOR + 0.01, q[3], q[4] + 3, FLOOR + NEED_H)
+        errs += [f"collider '{b.name}' stands in the passage" for b in boxes if hit(way, b.aabb())]
+    if len(r["doors"]) != 1:
+        return errs + [f"an L-house has exactly one openable door, got {len(r['doors'])}"]
+    (p, _op, col), (cx, cy) = r["doors"][0], h["chest"]
+    if [(s.x, s.y, s.yaw) for s in ps if s.mod == "podest"] != [(p.x, p.y, p.yaw)]:
+        errs.append("exactly one podest, in front of the door")
+    q = [world_point(p, (sx * (DOOR["w"] / 2 - 0.01), sy, 0)) for sx in (-1, 1) for sy in (-3.0, 3.0)]
+    way = (min(v[0] for v in q), min(v[1] for v in q), FLOOR + 0.01, max(v[0] for v in q), max(v[1] for v in q), FLOOR + NEED_H - 0.01)
+    errs += [f"collider '{b.name}' stands in the doorway" for b in boxes if hit(way, b.aabb())]
+    if abs(cx) + CHEST_HX > w / 2 - T2 or cy + CHEST_HZ > d / 2 - T2 or cy - CHEST_HZ < yj + T2 + 4:
+        errs.append("the chest does not stand in the main wing clear of the passage")
+    out, step, shut = (p.x, -d / 2 - 5), 0.25, boxes + [col]
+    leaks = [z for z in (0.9, 4.0, 8.0, 12.4, 13.0, 13.9) if (round(cx / step), round(cy / step)) in flood(flat(shut, z, z), w, out, step, 0.0, d)]
+    if leaks:
+        errs.append(f"not closed with the door shut (gap at height {leaks})")
+    if (round(cx / 0.5), round((cy - CHEST_HZ - 1.5) / 0.5)) not in flood(flat(boxes, FLOOR + 0.6, FLOOR + 6), w, out, 0.5, 1.0, d):
+        errs.append("the chest cannot be reached from outside with the door open")
+    return errs
+
+
 def check():
     mods = modules()
     errs = check_modules(mods)
     for name, spec in HOUSES.items():
         errs += [f"{name}: {e}" for e in check_house(spec["make"](), mods, spec["closed"])]
+    for name, spec in L_HOUSES.items():
+        errs += [f"{name}: {e}" for e in check_l(spec["make"](), mods)]
+    for size in ((3, 1), (3, 2), (6, 3)):
+        errs += [f"L {size[0]} x {size[1]}: {e}" for e in check_l(l_plain(*size), mods)]
     return errs
 
 
@@ -458,6 +685,46 @@ def selftest_cases():
 
     def small_roof(m):
         m["gable-end"]["boxes"] = [b for b in m["gable-end"]["boxes"] if b.name != "roof"]
+
+    def ell(fn=None, extra=(), mfn=None):
+        h, m = L_HOUSES["lhouse"]["make"](), modules()
+        if fn:
+            fn(h)
+        if mfn:
+            mfn(m)
+        return check_l(h, m, extra)
+
+    def put(mod, **kw):
+        return lambda h: [p for p in h["placements"] if p.mod == mod][0].__dict__.update(kw)
+
+    def crossing(h):
+        drop("roof-corner")(h)
+        h["placements"] += [P("roof-bay", x, 4.0, STOREY) for x in (-12.0, -4.0, 4.0)] + [P("roof-bay", -8.0, -8.0, STOREY, 90)]
+
+    def second_door(h):
+        drop("wall-window")(h)
+        drop("wall-timber-brace")(h)
+        h["placements"].append(P("wall-door", 8.0, -4.0, 0.0, 0, "front inner"))
+
+    def step(**kw):
+        def fn(m):
+            q = dict(PODEST, **kw)
+            m["podest"]["boxes"] = [A(q.get("name", "entry step"), -q["w"] / 2, q["w"] / 2, q["y0"], q["y1"], 0.0, q["top"])]
+        return fn
+
+    def corner(fn):
+        return lambda m: fn(m["roof-corner"]["boxes"])
+    high = A("roof", -9.6, -7.2, 7.2, 9.6, 2.0, 2.5)
+    l_cases = [("L: wall missing", ell(drop("wall-timber"))), ("L: wall across the junction", ell(lambda h: h["placements"].append(P("wall-plaster", -4.0, -4.0, 0.0, 0, "front inner")))),
+               ("L: inner corner post missing", ell(drop("corner-post", 2))), ("L: floor segment missing", ell(drop("floor", 9))), ("L: roof corner missing", ell(drop("roof-corner"))),
+               ("L: roof corner turned", ell(put("roof-corner", yaw=90))), ("L: plain bays cross in the corner", ell(crossing)), ("L: gable missing", ell(drop("gable-end", 1))),
+               ("L: roof bay missing", ell(drop("roof-bay"))), ("L: roof slab above the roof", mod_case(corner(lambda b: b.append(high)))), ("L: hole in the roof slabs", mod_case(corner(lambda b: b.pop(4)))),
+               ("L: two boxes named floor", ell(extra=[A("floor", -16, 0, -12, -4, 0, FLOOR)])), ("L: passage not listed", ell(lambda h: h.update(passage=None))),
+               ("L: crate in the passage", ell(extra=[A("crate", -8, -5, -5, -2, FLOOR, 4)])), ("L: two openable doors", ell(second_door)), ("L: no door", ell(drop("wall-door"))),
+               ("L: podest away from the door", ell(put("podest", x=-4.0))), ("L: podest beyond the roof edge", ell(mfn=step(y0=-3.0))), ("podest too high", mod_case(step(top=0.8))),
+               ("podest too narrow", mod_case(step(w=8.0))), ("podest named floor", mod_case(step(name="floor step"))), ("dormer with a collider", mod_case(lambda m: m["dormer"].update(boxes=[A("box", -1, 1, -5, -3, 3, 5)]))),
+               ("L: dormer off the roof bay", ell(put("dormer", x=4.0))), ("L: chest in the front wing", ell(chest((-8.0, -9.0)))), ("L: wall with a gap", ell(mfn=lambda m: m["wall-timber"].update(
+                   boxes=[A("wall body", -HALF, HALF - 1.5, -T2, T2, 0, STOREY)])))]
     solid = [A("crate", 4.0, 8.0, -7.5, 7.5, 0.6, 8.0)]
     return [("door too low", mod_case(door(h=11.0))), ("door too narrow", mod_case(door(w=8.0))), ("two openable records", mod_case(two)),
             ("leaf too short", mod_case(leaf(len=6.0))), ("leaf opens inwards", mod_case(leaf(sign=1))), ("closed leaf leaves a gap", mod_case(short_leaf_box)),
@@ -471,7 +738,7 @@ def selftest_cases():
             ("no door", comp("hut", drop("wall-door"))), ("collider in the doorway", comp("hut", extra=[A("post", -1, 1, -9, -7, 0, 14)])),
             ("chest in the doorway", comp("hut", chest((0.0, -5.6)))), ("chest in the wall", comp("hut", chest((-7.0, 5.2)))),
             ("chest walled in", comp("barn", extra=[A("shelf", -15.5, 15.5, 0.0, 1.0, 0, 8)])),
-            ("smithy taken as closed", comp("smithy", closed=True)), ("open bay blocked", comp("smithy", extra=[b for b in solid]))]
+            ("smithy taken as closed", comp("smithy", closed=True)), ("open bay blocked", comp("smithy", extra=[b for b in solid]))] + l_cases
 
 
 # ------------------------------------------------------------------ Roblox data
@@ -494,6 +761,22 @@ def openable_rows(op, p, ind):
             f"{ind}\t\tcollider = {lua(plain(col))},", f"{ind}\t\tleaves = {{ {lua(leaf)} }},", f"{ind}\t}},", f"{ind}}},"]
 
 
+def l_rows(name, label, r):
+    (p, op, col), (cx, cy), (w, d) = r["doors"][0], r["chest"], (r["w"], r["d"])
+    front = world_point(p, (0.0, -3.5, 0.0))
+    yj = d / 2 - DEPTH
+    o = [f"\t\t{name} = {{", f"\t\t\tlabel = {lua(label)}, kind = \"house\", closed = true, shape = \"L\",",
+         f"\t\t\toutline = {{ {lua((-w / 2, -d / 2, w / 2, -yj))}, {lua((-w / 2, -yj, -w / 2 + DEPTH, d / 2))} }},",
+         f"\t\t\tfootprint = {lua((w + POST, d + POST))}, bounds = {lua((w + 2 * VERGE, d + 2 * VERGE))}, height = {lua(STOREY + RIDGE_TOP)},",
+         f"\t\t\tdoorPoint = {lua(g(front))},", f"\t\t\tchestSpot = {lua(g((cx, cy, FLOOR)))},",
+         f"\t\t\treserved = {{ {lua(dict(x=cx, z=-cy, hx=CHEST_HX, hz=CHEST_HZ, turn=0))} }},",
+         f"\t\t\tdoors = {lua([plain(col), dict(plain(r['passage']), passage=True)])},", f"\t\t\twindows = {lua([plain(b) for b in r['windows']])},",
+         f"\t\t\tleaves = {lua([plain(b) for b in r['leaves']])},"]
+    o += openable_rows(op, p, "\t\t\t")
+    o += ["\t\t\tboxes = {"] + [f"\t\t\t\t{lua(box_row(b))}," for b in r["boxes"]] + ["\t\t\t},", "\t\t\tplacements = {"]
+    return o + ["\t\t\t\t" + lua(dict(module=q.mod, position=g((q.x, q.y, q.z)), yaw=q.yaw)) + "," for q in r["placements"]] + ["\t\t\t},", "\t\t},"]
+
+
 def data_text():
     mods = modules()
     o = ["-- Generated by tools/gen/crown_house_layout.py. Do not edit by hand.",
@@ -504,6 +787,10 @@ def data_text():
          "-- openables: one door record; the collider is the closed leaf and is removed while open. Leaf1 is a mesh inside the wall-door asset with its pivot at the hinge foot;",
          "-- hingeSign -1 opens outwards. houses follow HouseLayout.Input: doors, windows, leaves (door leaf in the open position) as position / size, reserved in its own shape.",
          "-- footprint: outer edge of the corner posts; bounds: roof overhang included, door leaf shut.",
+         "-- doors may also hold a passage (passage = true): the open, unwalled junction between the two wings of an L-house, listed so that HouseLayout keeps it free. It has no",
+         "-- leaf and no openables record: only openables say what can be opened. L-houses (shape = \"L\"): footprint and bounds are those of the bounding box, outline the two",
+         "-- rectangles of the plan on the grid lines (x0, z0, x1, z1); the box named floor is the main wing (the room), boards wing the floor of the other one; roof slabs as placed.",
+         "-- roof-corner: one piece for the 16 x 16 corner and the first bay of each wing (to +X and +Z), at y = storey. dormer: visual only, placed like the roof-bay below it.",
          "-- stylua: ignore", "return {", "\tversion = 1,", f"\tgrid = {{ segment = {lua(SEG)}, depth = {lua(DEPTH)}, storey = {lua(STOREY)}, floor = {lua(FLOOR)}, wall = {lua(2 * T2)} }},",
          f"\tdoorway = {{ width = {lua(DOOR['w'])}, height = {lua(DOOR['h'])} }},", "\tmodules = {"]
     for name, m in mods.items():
@@ -526,6 +813,8 @@ def data_text():
         o += openable_rows(op, p, "\t\t\t")
         o += ["\t\t\tboxes = {"] + [f"\t\t\t\t{lua(box_row(b))}," for b in r["boxes"]] + ["\t\t\t},", "\t\t\tplacements = {"]
         o += ["\t\t\t\t" + lua(dict(module=q.mod, position=g((q.x, q.y, q.z)), yaw=q.yaw)) + "," for q in r["placements"]] + ["\t\t\t},", "\t\t},"]
+    for name, spec in L_HOUSES.items():
+        o += l_rows(name, spec["label"], record_l(spec["make"](), mods))
     o += ["\t},", "}", ""]
     return "\n".join(o)
 
@@ -551,7 +840,10 @@ def main(argv):
             h = spec["make"]()
             r = record(h, modules())
             print(f"{name}: {h['w']:g} x {DEPTH:g}, {len(h['placements'])} modules, {len(r['boxes'])} colliders, {'closed' if spec['closed'] else 'open bay'}")
-        print("crown house plan OK: modules, hut, smithy, small barn and barn")
+        for name, spec in L_HOUSES.items():
+            h = spec["make"]()
+            print(f"{name}: {h['w']:g} x {h['d']:g}, {len(h['placements'])} modules, {len(record_l(h, modules())['boxes'])} colliders, closed, L-shaped")
+        print("crown house plan OK: modules, hut, smithy, small barn, barn and L-house")
         return 0
     if "--write" in argv:
         DATA.write_text(data_text(), encoding="ascii", newline="\n")
