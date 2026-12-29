@@ -302,8 +302,8 @@ and the modular Human parts ("Human player look").
   one of their ids, or with parts of the Dwarf kit, falls back to the default figure (`PlayerLooks.seed` drops them).
 - A preset may have a `cloth` entry: a skinned cloak (one mesh, ten bones) from its own asset, loaded beside the figure and
   worn as one more layer `Skin_Cloak`, never resized, because that would not move its bones. If it does not load, the figure
-  has no cloak. The tag `EldoriaCloth` tells `src/client/EldoriaCloth.client.luau` to swing it (`ClothSim`). The race selection
-  shows it without bones. The elf man has one, together with his figure without the rigid cape (v2,
+  has no cloak. The tag `EldoriaCloth` tells `src/client/EldoriaCloth.client.luau` to swing it (`ClothSim`). The race selection preview
+  removes its bones; how the boneless cloak renders there is untested. The elf man has one, together with his figure without the rigid cape (v2,
   129003685619999).
 - Enemies: `OrcRaider`, `DwarfOutlaw` and `ElfRogue` wear the same three figures. The elf women are loaded with
   `playerOnly`, so no enemy wears them, also not while the man is missing (then the `CreatureFactory` model is used).
