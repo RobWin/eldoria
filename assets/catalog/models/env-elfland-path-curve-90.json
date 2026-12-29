@@ -1,0 +1,31 @@
+{
+  "id": "env-elfland-path-curve-90",
+  "summary": "Flagstone path bend of 90 degrees, 12 wide, centre line radius 16.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "path",
+    "paving",
+    "flagstone",
+    "curve",
+    "ground",
+    "walkable"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "on flat ground, sunk so that the surface is flush",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-elfland-bridge-wood-arched-32",
+      "env-elfland-shrine-stone"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-29; owner review pending. Not uploaded, not imported, not verified in Studio."
+}

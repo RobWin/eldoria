@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
+import {UPLOADED, NOT_UPLOADED} from './elfland-uploaded.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
@@ -14,9 +15,12 @@ const layout = read('tools/gen/elfland_layout.json');
 const isTile = id => !!specs[id]?.tile;
 const WALKABLE = id => (specs[id].walkPaths ?? []).some(p => ['flat', 'ramp', 'stair'].includes(p.kind));
 
-test('elfland kit: exactly 55 modules, each with spec, sidecar and source', () => {
-  assert.equal(ids.length, 55, `${ids.length} ids`);
-  for (const id of ids) {
+test('elfland kit: the 55 uploaded modules keep their MeshIds, spec, sidecar and source', () => {
+  assert.equal(UPLOADED.length, 55);
+  assert.deepEqual(ids, [...UPLOADED, ...NOT_UPLOADED].sort(), 'every spec is either uploaded or listed as not uploaded');
+  const pack = fs.readFileSync(path.join(root, 'tools/gen/elfland_pack.py'), 'utf8').match(/UPLOADED = tuple\(P \+ n for n in """([\s\S]*?)"""/)[1];
+  assert.deepEqual(pack.trim().split(/\s+/).map(n => `env-elfland-${n}`), UPLOADED, 'elfland_pack.py and the tests freeze the same list');
+  for (const id of UPLOADED) {
     const s = specs[id], side = read(`assets/catalog/models/${id}.json`);
     assert.equal(s.id, id);
     assert.equal(side.id, id);
@@ -86,6 +90,36 @@ test('ground tiles are 8 x 8, closed and seamless', () => {
     assert.equal(s.tile.closed, true);
     assert.deepEqual([s.tile.topCoverage, s.tile.bottomCoverage, s.tile.sideCoverage], [1, 1, 1], id);
   }
+});
+
+test('elfland kit: the newer modules are built but not uploaded: no MeshId, no upload note, no row in the id table', () => {
+  const table = fs.readFileSync(path.join(root, 'assets/catalog/roblox-elfland-asset-ids.md'), 'utf8');
+  for (const id of NOT_UPLOADED) {
+    assert.ok(!UPLOADED.includes(id), id);
+    const s = specs[id], side = read(`assets/catalog/models/${id}.json`);
+    assert.deepEqual([s.id, side.id, side.realms], [id, id, ['elf']]);
+    assert.deepEqual(side.ids, [], id);
+    assert.ok(!/Uploaded/.test(side.notes) && /Not uploaded/.test(side.notes) && /owner review pending/.test(side.notes), id);
+    assert.ok(side.summary && side.tags.includes('elfland') && side.placement, id);
+    assert.ok(!table.includes(`| ${id} |`), id);
+    assert.ok(fs.existsSync(path.join(root, `assets/source/${id}.blend`)), id);
+  }
+});
+
+test('scene modules: the composed layout joins path, wooden bridge and plaza; the waterfall has no water mesh', () => {
+  const lay = read('tools/gen/elfland_layout_shrine.json'), by = Object.fromEntries(lay.items.map(i => [i.name, i]));
+  for (const i of lay.items) assert.ok(specs[i.id], i.id);
+  assert.ok(lay.joints.length >= 3);
+  for (const [a, sa, b, sb] of lay.joints) {
+    const A = specs[by[a].id].sockets.find(s => s.name === sa), B = specs[by[b].id].sockets.find(s => s.name === sb);
+    assert.ok(A.type === 'walk-end' && B.type === 'walk-end', `${a} ${b}`);
+    const pa = world(by[a], A), pb = world(by[b], B);
+    assert.ok(Math.hypot(...pa.map((v, k) => v - pb[k])) <= 0.01, `${a}.${sa} -> ${b}.${sb}`);
+    const diff = Math.abs(((((A.yawDeg + by[a].yaw) - (B.yawDeg + by[b].yaw) - 180) % 360) + 540) % 360 - 180);
+    assert.ok(diff <= 0.1, `${a}.${sa} facing`);
+  }
+  const rim = specs['env-elfland-waterfall-rim'];
+  assert.ok(/rim only/.test(rim.water.rule) && rim.water.falls.length === 2 && rim.modules.length === 1);
 });
 
 // ---- layout joints

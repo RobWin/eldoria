@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One upload pack of the 55 env-elfland-* modules plus the data that places the test city (plain Python, no Blender).
+"""One upload pack of the 55 uploaded env-elfland-* modules (the frozen list UPLOADED) plus the data that places the test city (plain Python, no Blender).
 
   py -I tools/gen/elfland_pack.py [--out DIR] [--data-only] [--chunk BYTES]      (CI: python3 -I; default builds/elfland-pack)
 
@@ -32,7 +32,16 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 P = "env-elfland-"
-COUNT = 55
+# Frozen: the modules of the uploaded pack (roblox-elfland-asset-ids.md). Newer modules stay out until a new upload is approved.
+UPLOADED = tuple(P + n for n in """
+    banner-leaf bridge-arched-32 bridge-portal bridge-rope-32 fairy-ring fern-giant garden-bed gate-arch ground-leaf-litter
+    ground-moss ground-paving-ivory ground-roots hanger hollow-door lantern-hanging lantern-post moon-pool moon-ruin-arch
+    moon-shrine mound mushroom-glow-a mushroom-glow-b platform-bracket platform-deck-16 platform-deck-32 platform-railing-16
+    platform-railing-8 platform-railing-gate platform-ring-quarter root-arch root-curtain root-ground-a root-ground-b
+    rune-stone signpost spirit-totem spring-spout stair-landing-end stair-spiral-quarter stair-straight statue-warden
+    tree-crown-blossom tree-crown-gold tree-crown-green tree-crown-lobe-blossom tree-crown-lobe-gold tree-crown-lobe-green
+    tree-fork-top tree-limb-a tree-limb-b tree-root-base tree-trunk-a tree-trunk-b vine-hanging walkway-straight-16
+""".split())
 CITY = REPO / "tools/gen/elfland_city_baum2.json"
 TOOL = REPO / "tools/studio/elfland_place.luau"
 SUFFIXES = ("", "_Neon", "_Water")
@@ -54,10 +63,11 @@ def r3(v):
 
 def load_specs():
     specs = {}
-    for f in sorted((REPO / "assets/specs").glob(P + "*.json")):
-        specs[f.stem] = json.loads(f.read_text(encoding="utf-8"))
-    if len(specs) != COUNT:
-        fail(f"{len(specs)} specs, expected {COUNT}")
+    for module in sorted(UPLOADED):
+        f = REPO / "assets/specs" / f"{module}.json"
+        if not f.exists():
+            fail(f"{module}: spec is missing")
+        specs[module] = json.loads(f.read_text(encoding="utf-8"))
     return specs
 
 

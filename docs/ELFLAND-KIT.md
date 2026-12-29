@@ -1,12 +1,12 @@
 # Elf realm landscape kit (`env-elfland-*`)
 
-Status 2026-12-28: **Uploaded and test-placed 2026-12-29 (see "Studio pack and test city"); nothing is swapped or published.** 55 modules: the 43 of batch 1 plus 12 of batch 2 (gate-arch, hollow-door, moon-ruin-arch, moon-shrine, spirit-totem, fairy-ring, statue-warden, garden-bed, bridge-portal, stair-landing-end, hanger, mound). The renders were reviewed by the implementing agent; owner review is pending.
+Status 2026-12-28: **Uploaded and test-placed 2026-12-29 (see "Studio pack and test city"); nothing is swapped or published.** 55 uploaded modules (the frozen list `UPLOADED`): the 43 of batch 1 plus 12 of batch 2 (gate-arch, hollow-door, moon-ruin-arch, moon-shrine, spirit-totem, fairy-ring, statue-warden, garden-bed, bridge-portal, stair-landing-end, hanger, mound). The renders were reviewed by the implementing agent; owner review is pending. Added 2026-12-29: 10 [scene modules](#scene-modules), built, **not uploaded**, not in the pack, not seen in Studio.
 
-Chunky blocky toy look (flat bright vertex colours, no texture), the elf counterpart of the human toy nature kit. Elves live only in giant trees: this kit has the trees, the platforms, walkways, stairs, roots, water and glow plants of an elf settlement, and no houses, walls, fences, furniture or normal trees (other teams). Mood: lively sunlit giant-tree forest; no film or book assets or names.
+Chunky blocky toy look (flat bright vertex colours, no texture), the elf counterpart of the human toy nature kit. Elves live only in giant trees: this kit has the trees, the platforms, walkways, stairs, roots, water and glow plants of an elf settlement, and since the scene modules also a ground path, a wooden bridge, a rail fence, a shrine stone, two blossom trees and a waterfall rim. It has no houses, walls, furniture or other normal trees (other teams). Mood: lively sunlit giant-tree forest; no film or book assets or names.
 
 ## Files
 
-- `tools/gen/elfland_geo.py` primitives and writers (adapted from `toy_nature.py` of `origin/claude/toy-nature-kit` ba51198c; replace with `toy_common` once merged), `tools/gen/elfland_kit.py` builders, constants and the `ASSETS` table, `tools/gen/elfland_walkcheck.py` (walking surfaces), `tools/gen/elfland_facecheck.py` (flipped and overlapping faces), `tools/gen/elfland_scene.py` (sample settlement), `tools/gen/elfland_render.py` and `elfland_preview.py` (coloured previews), `tools/gen/elfland_layout.json` (the sample layout as data), `tools/gen/elfland_city.py` with `elfland_city_baum1.json` and `elfland_city_baum2.json` (two tree cities, see [Tree cities](#tree-cities)), `tests/elfland.test.mjs`.
+- `tools/gen/elfland_geo.py` primitives and writers (adapted from `toy_nature.py` of `origin/claude/toy-nature-kit` ba51198c; replace with `toy_common` once merged), `tools/gen/elfland_kit.py` builders, constants and the `ASSETS` table, `tools/gen/elfland_walkcheck.py` (walking surfaces), `tools/gen/elfland_facecheck.py` (flipped and overlapping faces), `tools/gen/elfland_scene.py` (sample settlement), `tools/gen/elfland_glade.py` with `elfland_layout_shrine.json` (composed scene modules), `tools/gen/elfland_render.py` and `elfland_preview.py` (coloured previews), `tools/gen/elfland_layout.json` (the sample layout as data), `tools/gen/elfland_city.py` with `elfland_city_baum1.json` and `elfland_city_baum2.json` (two tree cities, see [Tree cities](#tree-cities)), `tests/elfland.test.mjs`.
 - Per id: `assets/source/<id>.blend`, `assets/specs/<id>.json` (sockets, light sockets, walk paths, collision proxies), `assets/catalog/models/<id>.json`; ignored by Git: `assets/export/<id>.glb`, `assets/previews/<id>/`.
 - Design picture crops: `assets/catalog/catalog-pictures.json` (`design` entries; the sheet itself stays private in `Documents\EldoriaBackup\robelior-design\kit-elf-silverwood.webp`).
 
@@ -116,6 +116,29 @@ Trunks, fork, limbs, root base and crowns got blocky bark and leaf detail withou
 Bark rule (polish 2): the bark of trunks, fork, limbs and root base must read as continuous vertical ridges in a calm brown, never as a diamond chequerboard. Groove side indices are the same on every ring (`groove_rings` with a constant shift; one groove set in `grooved_sweep`), ridge faces take one tone per column, no random pale patches; knots and a few moss patches stay. `grooved_sweep` still draws its random numbers by the OLD alternating groove mask, so plates, moss and vines keep their positions. In the root base only sides 10, 14 and 22 are grooved, outside the door sector and the stair quadrant.
 
 Triangle budgets are unchanged (trunks 836/900, fork 1024/1200, limbs 386 and 376, root 1322+24, crowns 1452/1500, blossom 1740/1800, lobes 864/900 and 960/1000). Weak points: bark grooves are shallow (<= 1.5 studs) and read mainly through colour; the crowns are still cube piles; owner review of the look against the design sheet is pending.
+
+## Scene modules
+
+Added 2026-12-29 for a path-bridge-shrine scene (look reference: private atmosphere mockups, nothing traced or committed; shapes follow the Part builders of a look-dev scene). **Built and checked in Blender only: not uploaded, no MeshId, not in `elfland_pack.py`, not imported or walk-tested in Studio.** Owner review is pending.
+
+| Id | Triangles | Size x, y, z | Sockets | What |
+| --- | --- | --- | ---: | --- |
+| `env-elfland-bridge-wood-arched-32` | 1224 | 13.3 x 32.1 x 11.2 | 2 | Arched bridge of brown timber, 32 studs long and 10 wide: plank deck, two thick curved parapet humps on each side with gold-capped knots, arch beams below. |
+| `env-elfland-fence-rail-8` | 72 | 8.0 x 1.8 x 5.1 | 2 | Wooden rail fence segment, 8 studs long: two rails between a half post at each end, gold caps; two neighbours make one whole post. |
+| `env-elfland-lantern-post-wood` | 216+12 | 6.4 x 3.5 x 14.1 | 0 | Wooden post on a pale stone foot with a braced arm and a hanging warm lantern, 14 studs high. |
+| `env-elfland-path-curve-90` | 312 | 22.0 x 22.0 x 0.6 | 2 | Flagstone path bend of 90 degrees, 12 wide, centre line radius 16. |
+| `env-elfland-path-plaza-24` | 488 | 24.0 x 24.0 x 0.6 | 4 | Square flagstone plaza, 24 x 24, with an ivory diamond and a gold leaf sprig in the middle; path ends on all four sides. |
+| `env-elfland-path-straight-16` | 192 | 12.5 x 16.0 x 0.6 | 2 | Straight flagstone path, 16 long and 12 wide: irregular pale grey slabs on a dark joint bed. |
+| `env-elfland-shrine-stone` | 612+36 | 13.6 x 5.4 x 13.3 | 0 | Wayside shrine stone, 13 studs high: pale pointed slab with a gold outline, a gold three-leaf emblem over a faceted blue gem, two side pillars with teal banners on a low step. |
+| `env-elfland-tree-blossom-a` | 3964 | 24.0 x 18.7 x 22.8 | 0 | Broad pink blossom tree, about 23 studs high: leaning gnarled trunk, four branches and clouds of five-petal flowers. |
+| `env-elfland-tree-blossom-b` | 2942 | 15.7 x 10.8 x 18.9 | 0 | Smaller lilac-pink blossom tree, about 18 studs high: two twisting stems under a tall flower crown. |
+| `env-elfland-waterfall-rim` | 588 | 28.4 x 21.3 x 14.7 | 0 | Stepped grey rock frame for a two-step waterfall with mossy flanks and a low pool kerb; rim only, no water. |
+
+- **Joining**: path pieces, plaza and wooden bridge use `walk-end` sockets, walking surface z = 0; path pieces are sunk flush into the ground. `fence-rail-8` has two `fence-end` sockets (new type, mates itself); its half posts make one whole post between neighbours, a run ends at a `lantern-post-wood`.
+- **Composed test**: `tools/gen/elfland_layout_shrine.json` (walk check with `--layout`), rendered by `tools/gen/elfland_glade.py` to `modules-*.png` in the preview folder. Grass, gorge, water and falls in those pictures are render stand-ins.
+- **Water**: `waterfall-rim` is rim only; lips, feet and pool are in the spec field `water`.
+- **Reuse check** (model catalogue, 2026-12-29): `env-elfland-bridge-arched-32` (ivory, not brown timber), `env-elfland-lantern-post` (ivory, lantern on top, not hanging), `env-toy-elf-blossom-tree-a` and `env-toy-elf-lumen-blossom-tree-a` (block crowns on straight trunks, no flowers), `env-toy-paving-flagstone` (8 x 8 tile, no sockets, no bend; it can still fill large areas), `ENV-608`/`ENV-625` (have their own water meshes) and the Greenvale and crown fences (picket fences and walls of other realms) did not fit. The shrine stone is a different piece from `env-elfland-moon-shrine`.
+- **Weak points**: parapet and rock collision is coarse boxes; the fence has no corner or slope piece; the path has one bend and no junction smaller than the plaza; blossom flowers are flat plates and use most of the triangle budget of the trees; the rim needs a slope or cliff behind it.
 
 ## Old models and their replacements
 

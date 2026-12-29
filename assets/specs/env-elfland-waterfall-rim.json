@@ -1,0 +1,285 @@
+{
+  "id": "env-elfland-waterfall-rim",
+  "category": "environment",
+  "subcategory": "rock",
+  "realm": "elf",
+  "description": "Stepped grey rock frame for a two-step waterfall with mossy flanks and a low pool kerb; rim only, no water.",
+  "maxTriangles": 1200,
+  "maxTrianglesPerMesh": 1200,
+  "budgetBasis": "per-asset cap set by the owner brief before measuring (<= 4000 per mesh, tiles <= 500); chunky toy look, flat vertex colours, no texture",
+  "dimensions": [
+    28.354,
+    21.292,
+    14.739
+  ],
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "centre of the channel between the steps at the pool floor (x = 0, y = 0, z = 0)",
+  "front": "-Y in Blender: the water falls towards -Y; static geometry, anchored",
+  "streaming": "every mesh object extent <= 64 studs per axis (checked at generation)",
+  "modules": [
+    {
+      "name": "body",
+      "object": "env-elfland-waterfall-rim",
+      "triangles": 588,
+      "materials": [
+        "Elf | flat colour"
+      ],
+      "extentStuds": [
+        28.354,
+        21.292,
+        14.739
+      ],
+      "boundsStuds": {
+        "min": [
+          -14.187,
+          -10.439,
+          -0.235
+        ],
+        "max": [
+          14.167,
+          10.853,
+          14.504
+        ]
+      }
+    }
+  ],
+  "sockets": [],
+  "lights": [],
+  "walkPaths": [],
+  "water": {
+    "rule": "rim only: the water is real, enterable, animated water (terrain water, beams, particles) built in Studio; this module has no water mesh",
+    "falls": [
+      {
+        "name": "upper",
+        "lipStuds": [
+          0.0,
+          4.6,
+          12.1
+        ],
+        "widthStuds": 8.0,
+        "footStuds": [
+          0.0,
+          3.6,
+          6.2
+        ]
+      },
+      {
+        "name": "lower",
+        "lipStuds": [
+          0.0,
+          -0.9,
+          6.2
+        ],
+        "widthStuds": 8.0,
+        "footStuds": [
+          0.0,
+          -2.2,
+          0.4
+        ]
+      }
+    ],
+    "pool": {
+      "xStuds": [
+        -5.5,
+        5.5
+      ],
+      "yStuds": [
+        -7.4,
+        -0.8
+      ],
+      "surfaceZ": 0.8
+    },
+    "studioFit": "UNVERIFIED in Studio"
+  },
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL back-l",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          8.6,
+          5.6,
+          9.6
+        ],
+        "centerStuds": [
+          -8.2,
+          7.6,
+          4.8
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL ledge-l",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          7.6,
+          5.2,
+          5.2
+        ],
+        "centerStuds": [
+          -7.6,
+          2.4,
+          2.6
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL front-l",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          3.6,
+          7.8,
+          1.8
+        ],
+        "centerStuds": [
+          -8.2,
+          -4.4,
+          0.9
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL back-r",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          8.6,
+          5.6,
+          9.6
+        ],
+        "centerStuds": [
+          8.2,
+          7.6,
+          4.8
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL ledge-r",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          7.6,
+          5.2,
+          5.2
+        ],
+        "centerStuds": [
+          7.6,
+          2.4,
+          2.6
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL front-r",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          3.6,
+          7.8,
+          1.8
+        ],
+        "centerStuds": [
+          8.2,
+          -4.4,
+          0.9
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL sill-top",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          8.4,
+          5.4,
+          11.4
+        ],
+        "centerStuds": [
+          0,
+          7.3,
+          5.7
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL sill-mid",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          8.4,
+          5.6,
+          5.4
+        ],
+        "centerStuds": [
+          0,
+          2.1,
+          2.7
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": false
+      },
+      {
+        "name": "COL kerb",
+        "module": "proxy",
+        "fidelity": "Box",
+        "sizeStuds": [
+          12.4,
+          2.4,
+          1.0
+        ],
+        "centerStuds": [
+          0,
+          -8.7,
+          0.5
+        ],
+        "yawDeg": 0.0,
+        "rotXDeg": 0.0,
+        "walkable": false
+      }
+    ],
+    "note": "boxes on flanks, sills and kerb; the channel and the pool stay open"
+  },
+  "materials": [
+    "Elf | flat colour"
+  ],
+  "textures": {
+    "convention": "none: one white material per mesh, colour as the vertex attribute Col (sRGB, written as COLOR_0); _Neon material gets the same colour as emission, _Water is meant to be set to a transparent material in Studio",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint x AO",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/elfland_kit.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "snapRules": "Sockets carry name, type, position (studs, module space) and yawDeg (direction of the neighbour for horizontal sockets, 0 = +X, CCW). Two modules join when their socket types are mates (trunk-top/trunk-bottom, trunk-deck/trunk-mount, ring-end/ring-start, walk-end/walk-end facing each other, rail-mount-8/-16 with the same type, support-tip/deck-support, crown-mount/crown-base) and the world positions coincide. Vertical stacking is on an 8 stud grid. A module is placed with translate(position) x Rz(yaw).",
+  "source": "assets/source/env-elfland-waterfall-rim.blend",
+  "generator": "tools/gen/elfland_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "own generator on bmesh with the flat-vertex-colour technique of toy_nature.py (elfland_geo.py, replace with toy_common once merged); no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Scene modules of 2026-12-29: not uploaded; owner review pending."
+}

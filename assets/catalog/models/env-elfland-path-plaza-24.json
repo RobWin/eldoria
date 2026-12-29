@@ -1,0 +1,32 @@
+{
+  "id": "env-elfland-path-plaza-24",
+  "summary": "Square flagstone plaza, 24 x 24, with an ivory diamond and a gold leaf sprig in the middle; path ends on all four sides.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfland",
+    "toy",
+    "elf",
+    "blocky",
+    "path",
+    "plaza",
+    "paving",
+    "flagstone",
+    "gold",
+    "ground",
+    "walkable"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "on flat ground, sunk so that the surface is flush",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-elfland-bridge-wood-arched-32",
+      "env-elfland-shrine-stone"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-29; owner review pending. Not uploaded, not imported, not verified in Studio."
+}
