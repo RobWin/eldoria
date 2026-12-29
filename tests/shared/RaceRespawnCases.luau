@@ -577,6 +577,12 @@ local function newWorld(s: any, options: any?): any
 					PlayerLooks = s.playerLooks,
 					FigureLibrary = library,
 					CharacterKitWear = wear,
+					-- MouthCases covers it.
+					MouthLibrary = {
+						dress = function(): boolean
+							return false
+						end,
+					},
 					PreviewFigurePublisher = {
 						start = function()
 							world.previewStarts += 1
