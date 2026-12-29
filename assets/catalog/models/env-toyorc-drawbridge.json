@@ -1,0 +1,36 @@
+{
+  "id": "env-toyorc-drawbridge",
+  "summary": "Drawbridge frame, one path cell wide and two deep, with its own piece of lava channel below: stone abutments with steps, two timber masts with iron bands and pulleys, stay ropes; the deck is the separate leaf drawbridge-deck on a horizontal hinge; lava ports: bed z = 0.6, half width 6.2, middle of a footprint side (same as ENV-610 and ENV-672 to 675 of the mountain kit on main).",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "bridge",
+    "drawbridge",
+    "gate",
+    "landscape",
+    "lava",
+    "modular",
+    "orc",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "136450304568528",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "path crossing a lava channel; the channel runs along X, the path along Y, hinge and masts on the front side",
+    "maxSlopeDeg": 0,
+    "goesWith": [
+      "env-toyorc-winch",
+      "env-toyorc-ground-path",
+      "env-toyorc-lantern-post",
+      "env-toyorc-drawbridge-deck"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-drawbridge.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Part of the volcano gorge set; replaces no old model. Old files and uploads stay untouched."
+}

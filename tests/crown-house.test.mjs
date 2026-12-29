@@ -6,7 +6,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const names = ['floor', 'wall-stone', 'wall-plaster', 'wall-timber', 'wall-timber-brace', 'wall-window', 'wall-door', 'wall-open', 'corner-post', 'roof-bay', 'gable-end'];
+const names = ['floor', 'wall-stone', 'wall-plaster', 'wall-timber', 'wall-timber-brace', 'wall-window', 'wall-door', 'wall-open', 'corner-post', 'roof-bay', 'gable-end', 'roof-corner', 'dormer', 'podest'];
 const ids = names.map(k => `env-crownhouse-${k}`);
 const json = (...p) => JSON.parse(fs.readFileSync(path.join(root, ...p), 'utf8'));
 
@@ -49,6 +49,8 @@ test('env-crownhouse specs: mesh budget, 8 stud grid, two amber pane tones, one 
   assert.deepEqual(door.grid.segments, [2, 1]);
   assert.ok(door.openable.clearWidthStuds >= 9 && door.openable.clearHeightStuds >= 12);
   assert.equal(door.openable.leaves.length, 1);
+  assert.deepEqual(json('assets/specs/env-crownhouse-roof-corner.json').grid.segments, [3, 3]);
+  assert.match(json('assets/specs/env-crownhouse-dormer.json').collision.note, /visual only/);
 });
 
 function runLayout(flag) {
@@ -57,12 +59,14 @@ function runLayout(flag) {
   return spawnSync(py[0], [...py.slice(1), 'tools/gen/crown_house_layout.py', flag], {encoding: 'utf8', cwd: root});
 }
 
-test('house kit check passes for the modules, hut, smithy and barn', () => {
+test('house kit check passes for the modules, hut, smithy, small barn, barn and L-house', () => {
   const r = runLayout('--check');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /hut: 16 x 16, .* closed/);
   assert.match(r.stdout, /smithy: 24 x 16, .* open bay/);
+  assert.match(r.stdout, /barn_small: 24 x 16, .* closed/);
   assert.match(r.stdout, /barn: 32 x 16, .* closed/);
+  assert.match(r.stdout, /lhouse: 32 x 24, .* closed, L-shaped/);
 });
 
 test('house kit check reports every broken variant (negative test)', () => {
@@ -72,7 +76,11 @@ test('house kit check reports every broken variant (negative test)', () => {
   for (const label of ['door too low', 'door too narrow', 'two openable records', 'leaf too short', 'leaf opens inwards', 'closed leaf leaves a gap', 'wall too low',
     'collider leaves its segment', 'open bay beam named wall', 'window in one tone', 'yaw 45', 'wall segment missing', 'wall segment twice', 'corner post missing',
     'roof bay missing', 'gable missing', 'floor segment missing', 'gap in a wall', 'roof without overhang', 'no door', 'collider in the doorway', 'chest in the doorway',
-    'chest in the wall', 'chest walled in', 'smithy taken as closed', 'open bay blocked']) {
+    'chest in the wall', 'chest walled in', 'smithy taken as closed', 'open bay blocked',
+    'L: wall missing', 'L: wall across the junction', 'L: inner corner post missing', 'L: floor segment missing', 'L: roof corner missing', 'L: roof corner turned',
+    'L: plain bays cross in the corner', 'L: gable missing', 'L: roof bay missing', 'L: roof slab above the roof', 'L: hole in the roof slabs', 'L: two boxes named floor',
+    'L: passage not listed', 'L: crate in the passage', 'L: two openable doors', 'L: no door', 'L: podest away from the door', 'L: podest beyond the roof edge',
+    'podest too high', 'podest too narrow', 'podest named floor', 'dormer with a collider', 'L: dormer off the roof bay', 'L: chest in the front wing', 'L: wall with a gap']) {
     assert.match(r.stdout, new RegExp(`negative check \\(${label}\\): [1-9]\\d* errors`));
   }
   assert.match(r.stdout, /selftest OK/);

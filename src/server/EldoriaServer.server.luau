@@ -28,6 +28,8 @@ local testSaveActive = StudioTestSave.isActive(game:GetService("RunService"):IsS
 -- Figure enemies and people: creates the Creatures folder now, loads the assets in the background.
 local FigureLibrary = require(script.Parent.FigureLibrary)
 FigureLibrary.start()
+-- Exchangeable mouths of the player figures, loaded in the background.
+require(script.Parent.MouthLibrary).start()
 local EnemyRigBuilder = require(script.Parent.EnemyRigBuilder)
 -- Switch of the jointed enemy models and the camps that use them (default off), read once at boot.
 local enemyRigs = ServerStorage:GetAttribute("EldoriaEnemyRigs") == true
@@ -493,10 +495,15 @@ then
 end
 
 -- Knockback: a melee hit or a thrown spear pushes a surviving enemy away from the attacker. Its own hook, so it does not
--- depend on the weapon records. No yield. Players are never pushed (Mobs.push knows only enemies).
+-- depend on the weapon records. No yield. Players are never pushed (Mobs.push knows only enemies). ctx.shoved tells
+-- vendor Combat whether the enemy really was pushed (hit reaction of the directional melee prototype). Of a combo
+-- (ctx.comboStep, the same prototype) only the last blow pushes, also shortly after another push.
 if
 	not SurvivorCorePort.onCombatHit(function(ctx)
 		if not (type(ctx.victimHpLeft) == "number" and ctx.victimHpLeft > 0) then
+			return
+		end
+		if ctx.comboStep ~= nil and ctx.comboLast ~= true then
 			return
 		end
 		local item = ItemData.Get(ctx.weapon)
@@ -504,7 +511,7 @@ if
 		local character = ctx.attacker and ctx.attacker.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if studs > 0 and root then
-			SurvivorCorePort.pushEnemy(ctx.victim, root.Position, studs)
+			ctx.shoved = SurvivorCorePort.pushEnemy(ctx.victim, root.Position, studs, ctx.comboLast == true)
 		end
 	end)
 then
@@ -1494,6 +1501,8 @@ local function attachFigureWeapon(model, config, position)
 	holder.Parent = model
 end
 
+local campGroupOf: { [Model]: number } = {} -- the camp enemies in the world; entries end with the model
+
 -- post: the camp post of a realm enemy (RealmEnemies.roster); nil = it guards its own spawn point.
 local function makeEnemy(config, position, post)
 	-- No Terrain under the spawn: skip this round (third result) instead of dropping the enemy
@@ -1801,6 +1810,16 @@ local function makeEnemy(config, position, post)
 			end
 			TelemetryHub.enemyKilled(killer, config.Template or config.Name)
 		end
+		-- Before Dead: the client reads both together (taunt of the own character, presentation only).
+		local livingGroups = {}
+		for other, group in campGroupOf do
+			local otherHumanoid = other ~= model and other.Parent and other:FindFirstChildOfClass("Humanoid")
+			if otherHumanoid and otherHumanoid.Health > 0 then
+				table.insert(livingGroups, group)
+			end
+		end
+		local RealmEnemies = require(script.Parent.RealmEnemies)
+		model:SetAttribute("CampCleared", RealmEnemies.campCleared(post, livingGroups))
 		model:SetAttribute("Dead", true)
 		task.delay(3, function()
 			model:Destroy()
@@ -1815,6 +1834,12 @@ local function makeEnemy(config, position, post)
 	if not SurvivorCorePort.adoptEnemy(model, config, post) then
 		model:Destroy()
 		return nil, true
+	end
+	if post then
+		campGroupOf[model] = post.group
+		model.Destroying:Once(function()
+			campGroupOf[model] = nil
+		end)
 	end
 	return model
 end

@@ -23,6 +23,7 @@ local GridInventory = require(Eldoria:WaitForChild("GridInventory"))
 local Hideout = require(Eldoria:WaitForChild("Hideout"))
 local HideoutPlots = require(Eldoria:WaitForChild("HideoutPlots"))
 local Loc = require(Eldoria:WaitForChild("Loc"))
+local FallDamage = require(script.Parent.FallDamage)
 local HideoutRules = require(script.Parent.HideoutRules)
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local WeaponDefs = require(Eldoria:WaitForChild("WeaponDefs"))
@@ -535,6 +536,7 @@ local gotoRules = HideoutRules.newGoto({
 	teleport = function(player, landing)
 		local character = player.Character
 		if character ~= nil then
+			FallDamage.moved(character)
 			character:PivotTo(landing)
 		end
 	end,

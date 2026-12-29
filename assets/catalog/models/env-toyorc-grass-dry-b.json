@@ -1,0 +1,37 @@
+{
+  "id": "env-toyorc-grass-dry-b",
+  "summary": "Three yellow dry grass tufts of different height on a thin patch of ochre turf; no collision.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "dry",
+    "grass",
+    "ground",
+    "landscape",
+    "orc",
+    "toy",
+    "yellow"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "76537382976874",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "ash or rock ground",
+    "maxSlopeDeg": 25,
+    "goesWith": [
+      "env-toyorc-rock-small",
+      "env-toyorc-crystal-red-a",
+      "env-toyorc-ground-path"
+    ],
+    "density": {
+      "per100x100": 8
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-grass-dry-b.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Part of the volcano gorge set; replaces no old model. Old files and uploads stay untouched."
+}

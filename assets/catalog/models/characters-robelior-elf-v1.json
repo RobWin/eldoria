@@ -23,7 +23,7 @@
   ],
   "usage": {
     "characters": [
-      "ElfRogue enemies (always this man) and the default figure of Elf players (src/server/FigureLibrary.luau, src/server/RobeliorRaceFigureManifest.luau); wired in code, not walk-tested"
+      "ElfRogue enemies (always this man) and the default figure of Elf players (src/server/FigureLibrary.luau, src/server/RobeliorRaceFigureManifest.luau) and the Elf preview on the race selection screen; wired in code, not walk-tested"
     ]
   },
   "specMissing": true,

@@ -62,19 +62,21 @@ local cases: { Case } = {
 			expect(seen[6] == nil, "no mob")
 			local mob = {}
 			m.apply(player, 10, "mob", position, nil, mob)
-			expect(seen[5] == nil and seen[6] == mob, "the mob as the 6th argument")
+			expect(seen[5] == nil and seen[6] == mob and seen[7] == nil, "the mob as the 6th argument")
+			m.apply(player, 10, "mob", position, nil, mob, "heavy")
+			expect(seen[7] == "heavy", "the tier as the 7th argument")
 			-- Both callers pass the ATTACKER's position, never the victim's.
 			expect(
 				count(
 					s.read(MOBS),
-					'local root = mobRoot(s.model)\n\tlocal dealt =\n\t\tIncomingDamage.apply(target, attackDamage, "mob", root and root.Position, direction, s.model)'
+					'local root = mobRoot(s.model)\n\tlocal dealt =\n\t\tIncomingDamage.apply(target, attackDamage, "mob", root and root.Position, direction, s.model, tier)'
 				) == 1,
 				"Mobs"
 			)
 			local combat = s.read(COMBAT)
 			expect(count(combat, "local attackerRoot = playerRoot(attacker)") == 1, "Combat attacker root")
 			expect(
-				count(combat, "IncomingDamage.apply(victim, damage, source, from, direction)") == 1,
+				count(combat, "IncomingDamage.apply(victim, damage, source, from, direction, nil, tier)") == 1,
 				"Combat"
 			)
 		end,
@@ -228,7 +230,7 @@ local cases: { Case } = {
 			expect(
 				count(
 					movement,
-					"require(root.systems.IncomingDamage).set(function(player, raw, src, attackerPosition, direction, mob)"
+					"require(root.systems.IncomingDamage).set(function(player, raw, src, attackerPosition, direction, ...)"
 				) == 1,
 				"set inside startMovement"
 			)

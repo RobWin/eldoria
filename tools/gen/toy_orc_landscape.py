@@ -1879,7 +1879,7 @@ def _(p, g, r):
     bone(p, (4.6, -2.6, 0.3), (5.8, -2.2, 0.3), 0.22)
 
 
-# ================================================================ lava (port profile of feat/robelior-mountains: bed z 0.6, half width 6.2)
+# ================================================================ lava (port profile of the mountain kit on main: bed z 0.6, half width 6.2)
 LAVA_LAYERS = ((("#A8200A", "#D93C0E", "#F25A14"), 1.00, 1.10, 1.0), (("#F2651A", "#FF8618", "#FFA826"), 0.70, 1.45, 0.9), (("#FFBE2C", "#FFE156", "#FFF0A8"), 0.38, 1.80, 0.8))
 LAVA_T = (-1.0, -0.8, -0.45, 0.0, 0.45, 0.8, 1.0)
 
@@ -3201,6 +3201,333 @@ def _(p, g, r):
     bowl(p, g, (0, 0, 45.8), 3.2, 2.4, 8.6, 6)
 
 
+# ================================================================ volcano gorge set
+CRYS = [hx(c) for c in ("#D2202A", "#C41A26", "#DE2C30")]
+DRY = [hx(c) for c in ("#D9AE22", "#E6BE2E", "#CDA01C")]
+DRYD, DRYL = hx("#9C7413"), hx("#F6DB5C")
+SULF = [hx(c) for c in ("#E8BC1C", "#F2CB2C", "#DDAE16")]
+PALE = [hx(c) for c in ("#8E8B98", "#9895A1", "#858290")]
+BRONZE, BRONZED, BRONZEL = hx("#5E4130"), hx("#3F2B21"), hx("#80593F")
+
+
+def twist(p, pts, r, turns, col=ROPE, n=5):
+    """Rope of two strands wound round each other along pts; whole turns, so the ends of two pieces meet strand on strand."""
+    pts = [V(q) for q in pts]
+    N = len(pts) - 1
+    for h in (0, 1):
+        row = []
+        for i, q in enumerate(pts):
+            d = (pts[min(N, i + 1)] - pts[max(0, i - 1)]).normalized()
+            s_ = d.cross(V((0, 0, 1)) if abs(d.z) < 0.95 else V((0, 1, 0))).normalized()
+            a = TAU * turns * i / N + math.pi * h
+            row.append(q + (s_ * math.cos(a) + d.cross(s_) * math.sin(a)) * r * 0.52)
+        p.tube(row, [r * 0.62] * len(row), [mul(col, (1.02, 0.80)[h] * (1.0 if i % 2 else 0.93)) for i in range(len(row))], n)
+
+
+def gem(p, x, y, r, h, lean, seed, z=0.0, pal=CRYS):
+    """Six-sided crystal: narrow foot, widest below the shoulder, faceted point with bright cut faces."""
+    rng = random.Random(seed)
+    st, n = rng.uniform(0, TAU), 6
+    base = p.pick(pal, 0.04)
+    ring = lambda f, q: [V((x + lean[0] * f + math.cos(st + TAU * i / n) * r * q, y + lean[1] * f + math.sin(st + TAU * i / n) * r * q, z + h * f)) for i in range(n)]  # noqa: E731
+    a, b = ring(-0.06, 0.70), ring(0.64, 1.0)
+    tip = V((x + lean[0], y + lean[1], z + h))
+    tone = [(0.72, 0.92, 1.14, 1.28, 1.02, 0.84)[(i + seed) % 6] for i in range(n)]
+    for i in range(n):
+        j = (i + 1) % n
+        o = (a[i] + a[j] + b[i] + b[j]) / 4 - V((x + lean[0] * 0.3, y + lean[1] * 0.3, z + h * 0.3))
+        o.z = 0
+        lite = mix(mul(base, tone[i]), hx("#FF8A78"), 0.30 if tone[i] > 1 else 0.10)
+        p.poly([a[i], a[j], b[j], b[i]], [mul(base, tone[i] * 0.78)] * 2 + [mul(base, tone[i])] * 2, o)
+        p.poly([b[i], b[j], tip], lite, o + V((0, 0, 0.4)))
+
+
+def tuft(p, x, y, r, h, n, seed, z=0.0):
+    """Dry grass: broad pointed folded blades spreading from one point, ochre foot, bright yellow tips."""
+    rng = random.Random(seed)
+    for k in range(n):
+        inner = k >= n * 0.62
+        a = TAU * k / max(1, round(n * 0.62)) + rng.uniform(-0.25, 0.25)
+        o, s_ = V((math.cos(a), math.sin(a), 0)), V((-math.sin(a), math.cos(a), 0))
+        hh = h * (rng.uniform(0.86, 1.0) if inner else rng.uniform(0.45, 0.72))
+        out = r * (rng.uniform(0.10, 0.34) if inner else rng.uniform(0.72, 1.0))
+        w = r * rng.uniform(0.15, 0.20)
+        c = V((x, y, z - 0.05)) + o * r * 0.10
+        m = c + o * out * 0.42 + V((0, 0, hh * 0.46))
+        t = c + o * out + V((0, 0, hh))
+        up = (V((0, 0, 1)) * out + o * -hh).normalized()                     # upper side of the blade
+        col = p.pick(DRY, 0.06)
+        c0, c1, c2 = mix(DRYD, col, 0.25), col, mix(col, DRYL, 0.65)
+        rid = m + up * w * 0.55
+        for sg in (-1, 1):
+            k_ = 1.08 if sg > 0 else 0.84
+            e0, e1 = c + s_ * sg * w * 0.55, m + s_ * sg * w
+            p.poly([c, e0, e1], [mul(c0, k_), mul(c0, k_), mul(c1, k_)], up + s_ * sg * 0.5)
+            p.poly([c, e1, rid], [mul(c0, k_), mul(c1, k_), mul(c1, k_)], up + s_ * sg * 0.5)
+            p.poly([rid, e1, t], [mul(c1, k_), mul(c1, k_), mul(c2, k_)], up + s_ * sg * 0.5)
+        l_, q_ = c - s_ * w * 0.55, c + s_ * w * 0.55
+        p.poly([l_, q_, m + s_ * w, m - s_ * w], [mul(c0, 0.8)] * 2 + [mul(c1, 0.8)] * 2, -up)
+        p.poly([m - s_ * w, m + s_ * w, t], [mul(c1, 0.8), mul(c1, 0.8), mul(c2, 0.85)], -up)
+
+
+@builder("lantern-post")
+def _(p, g, r):
+    p.cb((0, 0, 0.45), (3.3, 3.3, 0.9), PALE, b=0.18, jit=0.04)
+    p.cb((0, 0, 2.55), (2.6, 2.6, 3.5), PALE, b=0.18, taper=0.84, jit=0.03)
+    p.cb((0, 0, 4.75), (3.0, 3.0, 1.0), PALE, b=0.2, jit=0.04)
+    for q, a in (((-1.29, 0.3, 3.0), -90), ((0.5, -1.29, 2.1), 0), ((1.26, -0.2, 3.3), 90)):          # chipped lines in the stone
+        with p.at(T(*q) @ Rz(a)):
+            p.slit((0, 0, 0), (0.5, 0, 1), (1, 0, -0.5), (0, -1, 0), 0.9, 0.12, mul(PALE[0], 0.55))
+    p.cb((0, 0, 5.42), (2.3, 2.3, 0.34), [BRONZED], b=0.08)
+    p.cb((0, 0, 5.68), (2.0, 2.0, 0.24), [BRONZE], b=0.06)
+    h, z0, z1 = 0.84, 5.78, 7.50
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p.cb((sx * h, sy * h, (z0 + z1) / 2), (0.30, 0.30, z1 - z0), [BRONZE], b=0.06)
+    p.cb((0, 0, (z0 + z1) / 2), (1.30, 1.30, z1 - z0), [BRONZED], b=0.02)                             # dark core behind the panes: no view through
+    for k in range(4):
+        with p.at(Rz(90 * k)), g.at(Rz(90 * k)):
+            for z in (z0 + 0.12, z1 - 0.12):
+                p.cb((0, -h, z), (1.5, 0.24, 0.26), [BRONZE], b=0.04)
+            y, zc = -h + 0.12, (z0 + z1) / 2
+            O = [(-0.70, z0 + 0.22), (0.70, z0 + 0.22), (0.70, z1 - 0.22), (-0.70, z1 - 0.22)]
+            I = [(-0.36, zc - 0.40), (0.36, zc - 0.40), (0.36, zc + 0.40), (-0.36, zc + 0.40)]
+            for i in range(4):
+                j = (i + 1) % 4
+                g.poly([(O[i][0], y, O[i][1]), (O[j][0], y, O[j][1]), (I[j][0], y, I[j][1]), (I[i][0], y, I[i][1])], hx("#F08A18") if i % 2 else hx("#F79A20"), (0, -1, 0))
+            g.poly([(x, y, z) for x, z in I], hx("#FFC23A"), (0, -1, 0))
+            p.cb((0, y - 0.05, zc), (0.12, 0.10, z1 - z0 - 0.4), [BRONZE], b=0.02)                    # glazing bar
+    p.cb((0, 0, 7.62), (2.7, 2.7, 0.28), [BRONZED], b=0.08)
+    p.cb((0, 0, 8.08), (2.5, 2.5, 0.70), [BRONZE], b=0.06, taper=0.40)
+    p.cb((0, 0, 8.55), (0.86, 0.86, 0.30), [BRONZEL], b=0.06)
+    p.cb((0, 0, 8.94), (0.52, 0.52, 0.62), [BRONZE], b=0.10, taper=0.55)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p.cb((sx * 1.24, sy * 1.24, 7.62), (0.34, 0.34, 0.40), [BRONZEL], b=0.06)
+
+
+def crystal_foot(p, rocks):
+    for x, y, w, d, h, a in rocks:
+        p.rock((x, y, 0), (w, d, h), STONED, m=Rz(a), var=0.12)
+
+
+@builder("crystal-red-a")
+def _(p, g, r):
+    crystal_foot(p, [(-0.2, 0.4, 4.6, 3.8, 1.2, 10), (2.0, -1.4, 2.2, 1.8, 0.9, 40), (-2.0, -1.5, 2.0, 2.2, 0.8, 70), (0.4, 2.3, 2.4, 1.6, 0.8, 0)])
+    for i, (x, y, q, h, l_) in enumerate(((0.0, 0.3, 0.92, 4.1, (0.15, 0.1)), (-1.2, -0.2, 0.62, 2.6, (-1.0, -0.3)), (1.2, -0.3, 0.66, 2.7, (1.1, -0.5)), (0.3, 1.4, 0.55, 2.1, (0.3, 1.1)), (-0.3, -1.3, 0.42, 1.4, (-0.2, -0.9)))):
+        gem(p, x, y, q, h, l_, 3 + i, z=0.6)
+
+
+@builder("crystal-red-b")
+def _(p, g, r):
+    crystal_foot(p, [(-0.2, 0.3, 4.0, 3.0, 1.0, 5), (1.7, -0.9, 1.9, 1.7, 1.1, 30), (-1.9, -0.6, 1.6, 1.8, 0.7, 60)])
+    gem(p, -0.5, 0.3, 1.02, 4.5, (-0.25, 0.1), 12, z=0.5)
+    gem(p, 0.9, 0.1, 0.70, 2.9, (1.5, -0.2), 7, z=0.5)
+    gem(p, -0.6, -1.1, 0.36, 1.3, (-0.5, -0.5), 9, z=0.3)
+
+
+@builder("crystal-red-c")
+def _(p, g, r):
+    crystal_foot(p, [(-1.7, 0.3, 2.4, 2.8, 1.0, 12), (1.7, 0.2, 2.4, 2.6, 1.1, -15), (0.0, 1.4, 2.6, 1.6, 0.8, 0)])
+    for i in range(7):
+        f = (i - 3) / 3
+        gem(p, f * 0.9, -0.1 + 0.25 * (i % 2), 0.50 - 0.12 * abs(f) + 0.05 * (i % 2), 2.8 - 1.0 * abs(f) - 0.4 * (i % 2), (f * 1.5, -0.6 if i % 2 else 0.2), 20 + i, z=0.3)
+    gem(p, 0.5, -1.3, 0.32, 1.1, (0.4, -0.6), 31, z=-0.1)
+
+
+@builder("grass-dry-a")
+def _(p, g, r):
+    tuft(p, 0, 0, 1.95, 2.7, 13, 4)
+
+
+@builder("grass-dry-b")
+def _(p, g, r):
+    rng = random.Random(8)
+    n = 11
+    turf = [mix(DRYD, PATH[0], 0.45), mix(DRYD, PATH[2], 0.55)]
+    prism(p, [(math.cos(TAU * i / n) * 3.7 * rng.uniform(0.82, 1.03), math.sin(TAU * i / n) * 2.9 * rng.uniform(0.82, 1.03)) for i in range(n)], 0.0, 0.16, turf, bev=0.07)
+    prism(p, [(0.4 + math.cos(TAU * i / 8) * 2.1 * rng.uniform(0.8, 1.05), 0.1 + math.sin(TAU * i / 8) * 1.6 * rng.uniform(0.8, 1.05)) for i in range(8)], 0.1, 0.28, [mul(turf[0], 1.14)], bev=0.07)
+    tuft(p, -1.0, 0.5, 1.7, 2.25, 11, 5, 0.18)
+    tuft(p, 1.7, -0.5, 1.35, 1.6, 10, 6, 0.18)
+    tuft(p, 0.5, 1.5, 0.9, 1.1, 7, 7, 0.12)
+    pebbles(p, 4, (-2.8, 2.6, -2.0, -1.0), STONE, 3, (0.3, 0.55), 0.1)
+
+
+@builder("drawbridge")
+def _(p, g, r):
+    D = LAY.DRAW
+    z = D["z"]
+    p.cb((0, 0, 0.3), (16, 14.2, 0.6), [BASALT[2]], b=0.05)
+    lava_flow(g, [(-8.3, 0, 6.2), (8.3, 0, 6.2)], 8)
+    for x, y, w, d, s_ in ((-5.2, 2.6, 3.0, 2.4, 1), (2.6, -3.0, 2.8, 2.2, 2), (5.6, 3.2, 2.2, 2.0, 3)):
+        crust(p, x, y, 2.5, w, d, s_)
+    masonry(p, -8, 8, 0, z, -10.4, -7.14, [1.5, 1.45, 1.45], (3.0, 5.0), STONE, seed=5, jit=0.03, proud=0.0)
+    masonry(p, -8, 8, 0, z, 8.24, 10.4, [1.5, 1.45, 1.45], (3.0, 5.0), STONE, seed=9, jit=0.03, proud=0.0)
+    for y, d in ((-8.77, 3.0), (9.32, 1.9)):                                                          # dark core: no view through the joints
+        p.cb((0, y, z / 2 - 0.1), (15.6, d, z - 0.3), [MORTAR], b=0.02)
+    masonry(p, -8, 8, 0, 3.42, 7.0, 8.3, [1.7, 1.72], (3.4, 5.4), STONED, seed=3, jit=0.02, proud=0.0)
+    for sg in (-1, 1):
+        for i in range(5):                                                                            # steps 0.88 high
+            y0 = -16 + 1.12 * i
+            y1 = y0 + 1.14
+            masonry(p, -5, 5, 0, 0.88 * (i + 0.62), *((y0, y1) if sg < 0 else (-y1, -y0)), [1], (2.6, 4.2), PALE, seed=20 + i + 7 * sg, jit=0.03, proud=0.0, b=0.13)
+        for sx in (-1, 1):
+            p.cb((sx * 6.5, sg * 11.72, 2.7), (2.96, 2.58, 5.4), STONE, b=0.34, jit=0.10, taper=0.93)
+            p.cb((sx * 6.5, sg * 14.5, 1.8), (2.96, 2.94, 3.6), STONE, b=0.34, jit=0.08, taper=0.92)
+    for sx in (-1, 1):
+        x, y = sx * 6.15, -8.6
+        p.cb((sx * 6.45, y, z + 0.55), (2.85, 2.7, 1.1), WOODD, b=0.16, grain=True)
+        p.beam((x, y, z), (x, y, 20.7), 1.9, 1.9, WOOD, up=V((0, 1, 0)), bev=0.2, end=CUT)
+        p.beam((sx * 7.55, y, z + 0.9), (sx * 6.75, y, 11.6), 0.75, 0.9, WOODD, up=V((0, 1, 0)))
+        for zz, hh in ((19.2, 1.5), (7.0, 0.7)):
+            p.cb((x, y, zz), (2.26, 2.26, hh), [IRON], b=0.10)
+            for a in range(4):
+                with p.at(T(x, y, zz) @ Rz(90 * a)):
+                    for u in (-0.7, 0.7):
+                        p.cb((u, -1.16, 0), (0.30, 0.20, 0.30), [IRONL], b=0.07)
+        p.cb((x, y, 20.75), (2.2, 2.2, 0.5), WOODL, b=0.14, taper=0.8)
+        q = D["ropes"][0 if sx < 0 else 1][0]                                                         # pulley: axle along x, rope end point on its front
+        p.log((sx * 5.3, y + 0.0, 19.3), (sx * 4.62, y + 0.0, 19.3), 0.72, n=8, pal=[IRONL], cap=IRON, rings=False)
+        p.rope_round((sx * 4.94, y, 19.3), (1, 0, 0), 0.72, turns=1, th=0.16, h=0.36)
+        assert (V(q) - V((sx * 4.94, y, 19.3))).length < 0.9
+        a, b = V((sx * 5.0, y - 0.6, 19.5)), V((sx * 6.4, -14.3, 3.8))
+        twist(p, [a.lerp(b, i / 26) for i in range(27)], 0.24, 9)
+        p.cb((sx * 6.4, -14.35, 3.72), (0.8, 0.8, 0.4), [IRON], b=0.1)
+        p.tube([(sx * 6.4 + 0.42 * math.cos(TAU * i / 8), -14.3, 3.95 + 0.42 * math.sin(TAU * i / 8)) for i in range(9)], [0.12] * 9, [IRONL] * 9, 4)
+        p.cb((sx * 4.76, D["y"] - 0.35, z + 0.12), (0.34, 1.2, 0.34), [IRON], b=0.08)                 # hinge bracket beside the deck root
+
+
+@builder("drawbridge-deck")
+def _(p, g, r):
+    D = LAY.DRAW
+    L_, H, t = D["length"], D["half"], D["t"]
+    n = 11
+    for i in range(n):
+        y0 = 0.12 + (L_ - 0.24) * i / n
+        w = (L_ - 0.24) / n
+        p.cb((0, y0 + w / 2, -0.26), (2 * H - 1.5, w - 0.07, 0.42), WOOD if i % 3 else WOODL, b=0.09, var=0.12, grain=True)
+    for sx in (-1, 1):
+        p.cb((sx * (H - 0.45), L_ / 2, -t / 2 + 0.02), (0.88, L_ - 0.06, t - 0.08), WOODD, b=0.12, grain=True)
+        for y in (0.72, L_ - 0.72):
+            p.cb((sx * (H - 0.48), y, -t / 2 + 0.03), (0.96, 1.40, t - 0.02), [IRON], b=0.08)
+            for d in (-0.4, 0.4):
+                p.cb((sx * (H - 0.48), y + d, 0.03), (0.26, 0.26, 0.12), [IRONL], b=0.03)
+        q = V(D["ropes"][0 if sx < 0 else 1][1])
+        p.tube([(q.x, q.y + 0.3 * math.cos(math.pi * i / 6), 0.0 + 0.07 * math.sin(math.pi * i / 6)) for i in range(7)], [0.07] * 7, [IRONL] * 7, 4)
+    for y in (2.6, 7.5, 12.4):
+        p.cb((0, y, -0.66), (2 * H - 1.6, 0.9, 0.42), WOODD, b=0.08, grain=True)
+
+
+@builder("winch")
+def _(p, g, r):
+    masonry(p, -3.6, 2.8, 0, 1.4, -1.9, 1.9, [1], (1.9, 2.5), PALE, seed=4, jit=0.05, b=0.2, proud=0.1)
+    zc = 4.15
+    for x in (-2.75, 1.95):
+        p.cb((x, 0, 1.68), (1.55, 2.0, 0.56), [IRONL], b=0.10)
+        p.beam((x, 0, 1.6), (x, 0, 6.05), 1.12, 1.6, WOOD, up=V((0, 1, 0)), bev=0.14)
+        p.cb((x, 0, 6.02), (1.36, 1.84, 0.62), [IRONL], b=0.12)
+        for u in (-0.55, 0.55):
+            p.cb((x, u, 6.36), (0.28, 0.28, 0.12), [IRON], b=0.04)
+            p.cb((x, -0.98, 6.02 + u * 0.25), (0.24, 0.16, 0.24), [IRON], b=0.04) if u > 0 else None
+    p.cb((-0.4, 0, 1.75), (3.7, 1.0, 0.62), WOODD, b=0.1, grain=True)
+    p.log((-2.4, 0, zc), (1.6, 0, zc), 0.55, n=8, pal=WOODD, cap=None)
+    for x in (-1.95, 1.05):
+        p.log((x - 0.02, 0, zc), (x + 0.20, 0, zc), 1.62, n=12, pal=[IROND], cap=IRON, rings=False)
+    p.log((-1.75, 0, zc), (1.05, 0, zc), 1.12, n=12, pal=[ROPE], cap=None)
+    for i in range(6):
+        p.rope_round((-1.50 + 0.46 * i, 0, zc), (1, 0, 0), 1.10 + 0.05 * (i % 2), turns=1, n=12, th=0.20, h=0.46)
+    twist(p, [V((0.1, 1.28, zc - 0.1)).lerp(V((0.1, 1.9, 1.5)), i / 8) for i in range(9)], 0.2, 2)
+    p.log((2.4, 0, zc), (3.0, 0, zc), 0.62, n=8, pal=[IRON], cap=IRONL, rings=False)
+    p.beam((2.98, 0, zc + 0.3), (2.98, -0.35, zc - 1.75), 0.34, 0.62, [IRONL], up=V((1, 0, 0)), bev=0.08)
+    p.log((3.0, -0.33, zc - 1.6), (3.3, -0.33, zc - 1.6), 0.36, n=8, pal=[IRON], cap=IRONL, rings=False)
+    p.log((3.25, -0.33, zc - 1.6), (4.6, -0.33, zc - 1.6), 0.30, 0.34, n=8, pal=WOODL, cap=CUT, rings=False)
+
+
+def railing(p, sides, seed):
+    rng = random.Random(seed)
+    p.cb((0, 0, 0.42), (2.4, 2.4, 0.84), PALE, b=0.16, jit=0.03)
+    p.cb((0, 0, 2.35), (1.75, 1.75, 3.1), PALE, b=0.16, taper=0.92, jit=0.03)
+    p.cb((0, 0, 4.18), (2.15, 2.15, 0.62), PALE, b=0.18, jit=0.03)
+    zr = lambda x: 2.35 + 1.05 * ((8 - abs(x)) / 7.1) ** 2  # noqa: E731
+    for sg in sides:
+        twist(p, [(sg * (8 - 7.2 * i / 24), 0, zr(8 - 7.2 * i / 24)) for i in range(25)], 0.34, 4, col=hx("#B9793C"), n=6)
+        p.cb((sg * 0.92, 0, zr(0.9)), (0.30, 0.95, 0.95), [IRON], b=0.12)
+        xs = [1.15, 3.3, 5.6, 8.0]
+        for a, b in zip(xs, xs[1:]):
+            p.cb((sg * (a + b) / 2, rng.uniform(-0.08, 0.08), 0.42), (b - a - (0.0 if b == 8.0 else 0.08), 1.5, rng.uniform(0.74, 0.92)), STONE, b=0.16, jit=0.0 if b == 8.0 else 0.04)
+
+
+@builder("rope-railing")
+def _(p, g, r):
+    railing(p, (-1, 1), 3)
+
+
+@builder("rope-railing-end")
+def _(p, g, r):
+    railing(p, (-1,), 5)
+
+
+@builder("sulfur-vent")
+def _(p, g, r):
+    rng = random.Random(12)
+    n = 11
+    ring = lambda q, z, j=0.07: [V((math.cos(TAU * i / n) * q * rng.uniform(1 - j, 1 + j), math.sin(TAU * i / n) * q * 0.94 * rng.uniform(1 - j, 1 + j), z)) for i in range(n)]  # noqa: E731
+    R0, R1, R2 = ring(4.0, 0.0), ring(3.2, 1.7), ring(2.2, 3.45, 0.04)
+    tone = [rng.choice((0.84, 0.98, 1.12, 1.24)) for _ in range(n)]
+    base = STONED[1]
+    for A_, B_ in ((R0, R1), (R1, R2)):
+        for i in range(n):
+            j = (i + 1) % n
+            o = (A_[i] + B_[j]) / 2
+            for tr in ((A_[i], A_[j], B_[j]), (A_[i], B_[j], B_[i])):
+                p.poly(tr, mul(base, tone[i] * rng.uniform(0.93, 1.07)), V((o.x, o.y, 1.5)))
+    top = [v * 1.0 + V((0, 0, 0.33)) for v in R2]
+    out = [V((v.x * 1.09, v.y * 1.09, 3.42)) for v in R2]
+    inn = [V((v.x * 0.62, v.y * 0.62, 3.62)) for v in R2]
+    low = [V((v.x * 0.50, v.y * 0.50, 1.9)) for v in R2]
+    for i in range(n):
+        j = (i + 1) % n
+        o = V((top[i].x + top[j].x, top[i].y + top[j].y, 0)).normalized()
+        c = p.pick(SULF, 0.06)
+        p.poly([top[i], top[j], inn[j], inn[i]], mul(c, 1.10), (0, 0, 1))
+        p.poly([out[i], out[j], top[j], top[i]], c, o + V((0, 0, 0.5)))
+        p.poly([inn[i], inn[j], low[j], low[i]], [mul(SULF[2], 0.55)] * 2 + [CHAR[2]] * 2, -o)
+        ln = (0.45, 0.95, 0.30, 0.80, 0.60, 0.25, 0.90, 0.40, 0.70, 0.35, 0.85)[i] * 1.7               # crust running down the facet, pointed
+        f0 = lambda q, w: R2[i].lerp(R2[j], q).lerp(R1[i].lerp(R1[j], q), w) + o * 0.13 + V((0, 0, 0.06))  # noqa: E731, B023
+        pts = [out[i], out[j], f0(0.84, ln * 0.28), f0(0.58, min(0.98, ln * 0.62)), f0(0.34, ln * 0.36), f0(0.10, ln * 0.18)]
+        p.poly([pts[0], pts[1], pts[2], pts[5]], mul(c, 0.96), o + V((0, 0, 0.4)))
+        p.poly([pts[5], pts[2], pts[3], pts[4]], mul(c, 0.88), o + V((0, 0, 0.4)))
+        p.poly([pts[3], pts[2], f0(0.84, ln * 0.28) - o * 0.2, f0(0.58, min(0.98, ln * 0.62)) - o * 0.2], mul(c, 0.7), -V((0, 0, 1)) + o * 0.2)
+        p.poly([pts[4], pts[3], f0(0.58, min(0.98, ln * 0.62)) - o * 0.2, f0(0.34, ln * 0.36) - o * 0.2], mul(c, 0.7), -V((0, 0, 1)) + o * 0.2)
+    p.poly(low, CHAR[2], (0, 0, 1))
+    for k, (x, y, q) in enumerate(((3.4, -2.5, 1.8), (-3.7, -1.7, 1.45), (-1.2, -3.6, 1.4), (2.6, 3.0, 1.5), (-3.0, 2.9, 1.2))):
+        m_ = 7
+        prism(p, [(x + math.cos(TAU * i / m_ + k) * q * rng.uniform(0.75, 1.05), y + math.sin(TAU * i / m_ + k) * q * 0.8 * rng.uniform(0.75, 1.05)) for i in range(m_)], 0.0, 0.24 + 0.05 * (k % 2), SULF, bev=0.09)
+    for x, y, w, a in ((3.9, 0.9, 1.5, 20), (-2.3, -3.1, 1.1, 50), (1.2, -4.0, 0.9, 10), (-4.2, 0.9, 1.0, 80)):
+        p.rock((x, y, 0), (w * 1.2, w, w * 0.8), STONED, m=Rz(a))
+
+
+def sweep_check(frame_part, deck):
+    """Mesh test of the drawbridge: the deck turned from 0 to the raised angle never cuts the frame."""
+    from mathutils.bvhtree import BVHTree
+
+    def tree(part, m):
+        vs, fs = [], []
+        for pts, _c in part.faces:
+            fs.append(tuple(range(len(vs), len(vs) + len(pts))))
+            vs += [m @ q for q in pts]
+        return BVHTree.FromPolygons(vs, fs), vs, fs
+    D = LAY.DRAW
+    fixed = tree(frame_part, Matrix.Identity(4))[0]
+    for i in range(int(D["up"] / 3) + 1):
+        t, vs, fs = tree(deck, T(0, D["y"], D["z"]) @ Rx(3 * i))
+        hit = fixed.overlap(t)
+        if hit:
+            q = vs[fs[hit[0][1]][0]]
+            return f"deck mesh cuts the frame at {3 * i} degrees ({len(hit)} pairs near {tuple(round(v, 2) for v in q)})"
+    return None
+
+
 # ================================================================ output
 def boxes_to_collision(b, mod, first):
     for bx in mod["boxes"]:
@@ -3213,19 +3540,24 @@ def build(key, replace, sizes):
     aid = LAY.PREFIX + key
     seed = sum(ord(c) * (i + 3) for i, c in enumerate(key)) % 9973
     p, g = Part("body", seed), Part("glow", seed + 1, glow=True, ao=False)
-    g.name = "lava" if key.startswith("lava") or key == "ground-cracked" else "fire"
+    g.name = "lava" if key.startswith("lava") or key in ("ground-cracked", "drawbridge") else "fire"
     BUILD[key](p, g, mod)
     parts = [q for a in (p, g) if a.faces for q in a.split()]
     lo = [min(v[i] for q in parts for f in q.faces for v in f[0]) for i in range(3)]
     hi = [max(v[i] for q in parts for f in q.faces for v in f[0]) for i in range(3)]
     want = mod["size"]
-    dims = (hi[0] - lo[0], hi[1] - lo[1], hi[2])
+    dims = (hi[0] - lo[0], hi[1] - lo[1], hi[2] - (lo[2] if mod["leaf"] else 0))
     bad = [f"{'xyz'[i]} {dims[i]:.1f} (layout {want[i]})" for i in range(3) if abs(dims[i] - want[i]) > max(0.7, want[i] * 0.06)]
     sizes[key] = (tuple(round(d, 1) for d in dims), tuple(round(v, 2) for v in lo), bad)
+    if mod["leaf"]:
+        fr = next(k for k, q in LAY.modules().items() if q["draw"] and q["draw"]["leaf"] == key)
+        q = Part("frame", 1)
+        BUILD[fr](q, Part("lava", 1, glow=True, ao=False), LAY.modules()[fr])
+        bad += [x for x in [sweep_check(q, p)] if x]
     if mod["cells"] and mod["sockets"]:                       # join faces: the mesh must reach the join edge, and only a hair beyond it is allowed on joined axes
         nx, ny = LAY.cells_wh(mod)
         for s in mod["sockets"]:
-            if s[0] in ("palisade", "stonework", "rampart"):
+            if s[0] in ("palisade", "stonework", "rampart", "railing"):
                 ax, sg = (0, 1 if s[4] == 0 else -1) if s[4] % 180 == 0 else (1, 1 if s[4] == 90 else -1)
                 reach = hi[ax] if sg > 0 else -lo[ax]
                 if reach < 8 * (nx, ny)[ax] - 0.35:
@@ -3233,15 +3565,15 @@ def build(key, replace, sizes):
     if bad and "--draft" not in sys.argv:
         raise SystemExit(f"{aid}: " + "; ".join(bad))
     tris = sum(q.tris() for q in parts)
-    b = L.Build(aid, "Toy Orc " + mod["title"].title(), max_tris=LAY.MAX_TRIS * len(parts), xy_tol=3.0 * S,
-                props={**({"eldoria_waive": "min Z"} if key == "rope-bridge" else {}), "eldoria_world": "orc", "eldoria_solid": False, "eldoria_ground_embed": 0.6 * S, "eldoria_kit": "toy orc landscape"})
+    b = L.Build(aid, "Toy Orc " + mod["title"].title(), max_tris=LAY.MAX_TRIS * len(parts), xy_tol=(30.0 if mod["leaf"] else 4.0 if key == "rope-railing-end" else 3.0) * S,
+                props={**({"eldoria_waive": "min Z"} if key == "rope-bridge" or mod["leaf"] else {}), "eldoria_world": "orc", "eldoria_solid": False, "eldoria_ground_embed": 0.6 * S, "eldoria_kit": "toy orc landscape"})
     bvh = bvh_of(parts)
     for q in parts:
         if q.tris() > LAY.MAX_TRIS:
             raise SystemExit(f"{aid}: mesh {q.name} has {q.tris()} triangles")
         b.module(q.name, [q.emit(b.a, bvh)], (0, 0, 0), (1, 1, 1), "glow" if q.glow else "body")
     boxes_to_collision(b, mod, parts[0].name)
-    extra = dict(description=mod["summary"] + ".", generator=LAY.GEN, pivot=LAY.PIVOT, max_triangles=LAY.MAX_TRIS,
+    extra = dict(description=mod["summary"] + ".", generator=LAY.GEN, pivot=LAY.PIVOT if not mod["leaf"] else "hinge line (X axis) at the top edge of the deck root; the deck lies along +Y (towards the rear)", max_triangles=LAY.MAX_TRIS,
                  notes="Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Module list, rules and review record: docs/TOY-ORC-LANDSCAPE.md.")
     rep = L.finalize(b, extra, previews=False, replace=replace, trim=False)
     sp = L.REPO / "assets/specs" / f"{aid}.json"
@@ -3258,13 +3590,16 @@ def build(key, replace, sizes):
                                  + (f"; non-solid hazard volumes: {', '.join(hz)}" if hz else "") + ("; barrier: tops <= 3.8 or >= 15 studs, one box per fence segment" if mod["barrier"] else ""))
     if mod["cells"]:
         spec["grid"] = {"cellStuds": LAY.CELL, "cells": [list(c) for c in mod["cells"]], "sockets": [dict(type=s[0], position=list(s[1:4]), directionDeg=s[4]) for s in mod["sockets"]]}
+    if mod["draw"]:
+        d = mod["draw"]
+        spec["leaves"] = [dict(name="deck", asset=LAY.PREFIX + d["leaf"], hinge=[0, d["y"], d["z"]], axis=d["axis"], loweredDeg=0, raisedDeg=d["up"], note="Blender frame; +angle about +X lifts the deck; colliders per state in tools/studio/toy_orc_landscape_data.luau")]
     spec["colour"] = {"method": "flat palette colour per face x tint x ambient occlusion in the vertex colour attribute Col (sRGB), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
                       "material": f"{FLAT} (white, no texture)", "glowMeshes": [q.name for q in parts if q.glow],
                       "glowNote": f"{GLOW}: white material, amber tones in the vertex colour; set the MeshPart material to Neon in Studio" if any(q.glow for q in parts) else None,
-                      "studioStatus": "not uploaded, not imported; vertex colour look in Studio not checked for this kit"}
+                      "studioStatus": LAY.status_texts(aid)[0]}
     spec["provenance"] = ("procedural (generated from code; no third-party meshes or textures; the owner's design sheets were used as private style reference only, "
                           "nothing copied, traced or embedded)")
-    spec["approval"] = "candidate - not uploaded, not imported, not placed, not walk-tested; no owner approval recorded"
+    spec["approval"] = LAY.status_texts(aid)[1]
     sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     objs = [o for o in b.a.collection.objects if o.type == "MESH"]
     L.export_glb(L.REPO / "assets/export" / f"{aid}.glb", objs)
@@ -3282,9 +3617,9 @@ def sidecar(key):
     if "goesWith" in place:
         place["goesWith"] = [LAY.PREFIX + k for k in place["goesWith"] if k != key]
     olds = [f"Replaces the look of {o} ({st}); pivot = old position + ({off[0]:g}, {off[1]:g}) in the Blender frame of the old model." for o, new, off, st, _n in LAY.MAPPING if key in new]
-    data = {"id": aid, "summary": mod["summary"] + ".", "category": mod["cat"], "realms": ["orc"], "tags": sorted({"orc", "toy", "landscape", *mod["tags"]}), "ids": [], "placement": place,
-            "notes": f"Pivot, front, sockets and collision: assets/specs/{aid}.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. "
-                     "No owner approval of the design is recorded. " + (" ".join(olds) or "Meant to replace the look of the trim-textured env-ashlands-* pieces.") + " Old files and uploads stay untouched."}
+    data = {"id": aid, "summary": mod["summary"] + ".", "category": mod["cat"], "realms": ["orc"], "tags": sorted({"orc", "toy", "landscape", *mod["tags"]}), "ids": ([{"type": "Model", "id": LAY.status_texts(aid)[3], "state": "current"}] if LAY.status_texts(aid)[3] else []), "placement": place,
+            "notes": f"Pivot, front, sockets and collision: assets/specs/{aid}.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. " + LAY.status_texts(aid)[2] + " "
+                     "No owner approval of the design is recorded. " + (" ".join(olds) or ("Part of the volcano gorge set; replaces no old model." if key in LAY.GORGE else "") or "Meant to replace the look of the trim-textured env-ashlands-* pieces.") + " Old files and uploads stay untouched."}
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

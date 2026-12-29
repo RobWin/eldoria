@@ -1,0 +1,33 @@
+{
+  "id": "env-toyorc-trophy-tree",
+  "summary": "Bare tree with wide crooked arms used by the clan as a trophy gallows: horned skull and round shield on the trunk, skulls on ropes, two ragged red banners, spears rammed in at the foot.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "banner",
+    "landmark",
+    "orc",
+    "plants",
+    "skull",
+    "toy",
+    "tree",
+    "trophy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "ash ground at a camp or a crossroads",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 5,
+    "goesWith": [
+      "env-toyorc-clan-banner",
+      "env-toyorc-war-drum",
+      "env-toyorc-campfire"
+    ],
+    "density": {
+      "per100x100": 0.3
+    }
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-trophy-tree.json. Kit rules, sample scene and review record: docs/TOY-ORC-PLANTS.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. New piece; replaces no old model."
+}

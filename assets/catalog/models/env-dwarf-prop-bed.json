@@ -1,0 +1,34 @@
+{
+  "id": "env-dwarf-prop-bed",
+  "summary": "Dwarf bed: warm brown timber frame on stone feet with a tall headboard and a low footboard with gold finials, a linen mattress and pillow and a blue blanket with a gold-edged turn-down; the open space under the frame is the hiding place.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "bed",
+    "blue",
+    "container",
+    "dwarf",
+    "furniture",
+    "gold",
+    "hiding place",
+    "interior",
+    "loot",
+    "prop",
+    "search-only",
+    "searchable",
+    "toy"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor in a dwarf dwelling, headboard to a wall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2.5,
+    "goesWith": [
+      "env-dwarf-prop-chest",
+      "env-dwarf-prop-table"
+    ]
+  },
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-dwarf-prop-bed.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Loot container, search-only (no moving part). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+}

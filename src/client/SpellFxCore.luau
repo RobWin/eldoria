@@ -979,4 +979,78 @@ function Core.newTrail(
 	return trail
 end
 
+-- Flat textured Beam disc (two attachments on one part, FaceCamera off, TextureSpeed 0: the default 1 scrolls the texture
+-- and cuts the circle). SpellFxKit.poseFlat / poseFacing lay it out, SpellFxKit.discAlpha gates it on the preload.
+export type Disc = { beam: Beam, a: Attachment, c: Attachment, texture: string }
+
+local function newAttachment(parent: Instance, name: string): Attachment
+	local at = Instance.new("Attachment")
+	at.Name = name
+	at.Parent = parent
+	return at
+end
+
+function Core.addDisc(entry: Entry, parent: BasePart, name: string, textureId: string, spec: any): Disc
+	local a = newAttachment(parent, name .. "A")
+	local c = newAttachment(parent, name .. "B")
+	local beam = Instance.new("Beam")
+	beam.Name = name
+	beam.Attachment0 = a
+	beam.Attachment1 = c
+	beam.FaceCamera = false
+	beam.Segments = 1
+	beam.Texture = textureId
+	beam.TextureMode = Enum.TextureMode.Stretch
+	beam.TextureSpeed = 0
+	beam.LightEmission = 1
+	beam.LightInfluence = 0
+	beam.Width0 = 0.1
+	beam.Width1 = 0.1
+	beam.Color = ColorSequence.new(FxCommon.color(spec.color0), FxCommon.color(spec.color1))
+	beam.Transparency = NumberSequence.new(1)
+	beam.Parent = parent
+	table.insert(entry.toggles, beam)
+	return { beam = beam, a = a, c = c, texture = textureId }
+end
+
+-- Tapered beam body on three attachments of one part (tail, widest point, point). Beam width is linear Width0 -> Width1,
+-- so every layer is two camera-facing beams meeting at the widest point. layers = { { name, mult, texture, color, alpha } }.
+export type TaperBeam = { beam: Beam, mult: number, fromTail: boolean, alpha: number, texture: string }
+export type Taper = { tail: Attachment, mid: Attachment, tip: Attachment, beams: { TaperBeam } }
+
+function Core.addTaper(entry: Entry, parent: BasePart, namePrefix: string, layers: { any }): Taper
+	local tail = newAttachment(parent, namePrefix .. "Tail")
+	local mid = newAttachment(parent, namePrefix .. "Mid")
+	local tip = newAttachment(parent, namePrefix .. "Tip")
+	local beams: { TaperBeam } = {}
+	for _, layer in ipairs(layers) do
+		for half = 1, 2 do
+			local beam = Instance.new("Beam")
+			beam.Name = layer.name .. (if half == 1 then "Back" else "Front")
+			beam.Attachment0 = if half == 1 then tail else mid
+			beam.Attachment1 = if half == 1 then mid else tip
+			beam.FaceCamera = true
+			beam.Segments = 1
+			beam.Texture = layer.texture
+			beam.TextureMode = Enum.TextureMode.Stretch
+			beam.TextureSpeed = 0
+			beam.LightEmission = 1
+			beam.LightInfluence = 0
+			beam.Color = ColorSequence.new(FxCommon.color(layer.color), FxCommon.color(layer.color))
+			beam.Width0, beam.Width1 = 0, 0
+			beam.Transparency = NumberSequence.new(1)
+			beam.Parent = parent
+			table.insert(entry.toggles, beam)
+			table.insert(beams, {
+				beam = beam,
+				mult = layer.mult,
+				fromTail = half == 1,
+				alpha = layer.alpha,
+				texture = layer.texture,
+			})
+		end
+	end
+	return { tail = tail, mid = mid, tip = tip, beams = beams }
+end
+
 return Core

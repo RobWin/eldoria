@@ -54,6 +54,48 @@
         "module": "body",
         "fidelity": "Box",
         "triangles": 12
+      },
+      {
+        "name": "COL spike 1",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL spike 2",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL spike 3",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL spike 4",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL spike 5",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL spike 6",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL spike 7",
+        "module": "body",
+        "fidelity": "Box",
+        "triangles": 12
       }
     ],
     "note": "boxes only, single source tools/gen/toy_orc_landscape_layout.py, Roblox data tools/studio/toy_orc_landscape_data.luau"
@@ -67,7 +109,7 @@
   "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheets were used as private style reference only, nothing copied, traced or embedded)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
-  "approval": "candidate - not uploaded, not imported, not placed, not walk-tested; no owner approval recorded",
+  "approval": "candidate - uploaded (Model 98321235636276, moderation Approved), placed in test place, not walk-tested; no owner approval recorded",
   "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Module list, rules and review record: docs/TOY-ORC-LANDSCAPE.md.",
   "subcategory": "rock",
   "realm": "orc",
@@ -78,6 +120,6 @@
     "material": "Toy orc | flat colour (white, no texture)",
     "glowMeshes": [],
     "glowNote": null,
-    "studioStatus": "not uploaded, not imported; vertex colour look in Studio not checked for this kit"
+    "studioStatus": "uploaded (Model 98321235636276, moderation Approved); placed in test place; vertex colour look in Studio not checked in detail"
   }
 }

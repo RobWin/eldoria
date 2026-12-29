@@ -5,6 +5,7 @@
 -- See docs/FX-KIT.md ("Spell set", "Cast preview").
 
 local SpellCatalog = require(script.Parent.SpellCatalog)
+local SpellFxLogic = require(script.Parent.SpellFxLogic)
 
 export type Facts = {
 	owner: number, -- UserId of the caster (effect budget)
@@ -26,7 +27,7 @@ SpellCastContexts.MIN_SHOT = 3 -- studs from the tip; a nearer target has no vis
 SpellCastContexts.MARGIN = 1 -- studs inside the validator's limits (float noise, a tip that moves on)
 SpellCastContexts.STORM_LEG = 24 -- studs per bolt leg
 SpellCastContexts.STORM_SWAY = 3 -- studs an inner bolt point stands beside the line
-SpellCastContexts.GROUND_STEP = 6 -- ember_lance: greatest height between the caster's ground and the target's
+SpellCastContexts.GROUND_STEP = 6 -- greatest height between the caster's ground and the target's
 
 -- The aim point moved along the line from the tip into MIN_SHOT .. maxRange - MARGIN.
 local function reach(tip: Vector3, aim: Vector3, maxRange: number): Vector3
@@ -39,19 +40,42 @@ local function reach(tip: Vector3, aim: Vector3, maxRange: number): Vector3
 	return if wanted == distance then aim else tip + offset * (wanted / distance)
 end
 
+-- The optional context.groundY of EVERY spell, one rule (SpellFxLogic.groundHeight: at most 2 studs over the target's own
+-- height and at most GROUND_STEP from the caster's ground). When the two grounds differ too much it is left out: the rig
+-- plays without a ground (rings at the staff tip, no scorch). The ground under the aim point serves spells that act at
+-- the aim; spells that act on the caster's own feet use feetY.
+local function withGround(context: any, ground: number?, targetY: number?, casterY: number?): any
+	if context ~= nil and targetY ~= nil then
+		context.groundY = SpellFxLogic.groundHeight(ground, targetY, casterY, SpellCastContexts.GROUND_STEP)
+	end
+	return context
+end
+
+local function atAim(context: any, facts: Facts, targetY: number?): any
+	return withGround(context, facts.groundY, targetY, facts.feetY)
+end
+
+local function atFeet(context: any, facts: Facts): any
+	local tip = facts.tip
+	return withGround(context, facts.feetY, if tip ~= nil then tip.Y else facts.feetY, nil)
+end
+
 local function shot(facts: Facts, maxRange: number): any
 	if facts.tip == nil then
 		return nil
 	end
-	return { from = facts.tool or facts.tip, to = reach(facts.tip, facts.aim, maxRange) }
+	local to = reach(facts.tip, facts.aim, maxRange)
+	return atAim({ from = facts.tool or facts.tip, to = to }, facts, to.Y)
 end
 
 local function onGround(facts: Facts): any
-	return { center = facts.aim, from = facts.tool or facts.tip }
+	return atAim({ center = facts.aim, from = facts.tool or facts.tip }, facts, facts.aim.Y)
 end
 
 local function onBody(facts: Facts): any
-	return if facts.body ~= nil then { target = facts.body, from = facts.tool or facts.tip } else nil
+	return if facts.body ~= nil
+		then atFeet({ target = facts.body, from = facts.tool or facts.tip }, facts)
+		else nil
 end
 
 -- Up to maxPoints hops from the tip to the target; inner hops sway left and right (same for every client: seed).
@@ -77,20 +101,9 @@ local function stormPoints(facts: Facts, tip: Vector3, maxRange: number): { Vect
 end
 
 SpellCastContexts.BUILD = table.freeze({
+	-- One height serves the rune rings at the caster and the scorch at the target (ember_lance and moon_crescent).
 	ember_lance = function(facts: Facts, params: any): any
-		local context = shot(facts, params.maxRange)
-		local ground, feetY = facts.groundY, facts.feetY
-		-- One height serves the rune rings at the caster and the scorch at the target. When the two grounds differ too
-		-- much it is left out: rings at the staff tip, no scorch.
-		if
-			context
-			and ground ~= nil
-			and ground <= context.to.Y + 2
-			and (feetY == nil or math.abs(ground - feetY) <= SpellCastContexts.GROUND_STEP)
-		then
-			context.groundY = ground
-		end
-		return context
+		return shot(facts, params.maxRange)
 	end,
 	moon_crescent = function(facts: Facts, params: any): any
 		return shot(facts, params.maxRange)
@@ -99,7 +112,8 @@ SpellCastContexts.BUILD = table.freeze({
 		if facts.tip == nil then
 			return nil
 		end
-		return { from = facts.tool or facts.tip, points = stormPoints(facts, facts.tip, params.reach) }
+		local points = stormPoints(facts, facts.tip, params.reach)
+		return atAim({ from = facts.tool or facts.tip, points = points }, facts, points[#points].Y)
 	end,
 	light_thread = function(facts: Facts, params: any): any
 		local tip = facts.tip
@@ -108,6 +122,7 @@ SpellCastContexts.BUILD = table.freeze({
 		end
 		local ally = facts.ally
 		local target: any = nil
+		local targetY: number? = nil
 		if ally ~= nil then
 			local distance = (ally.position - tip).Magnitude
 			if
@@ -115,9 +130,15 @@ SpellCastContexts.BUILD = table.freeze({
 				and distance <= params.maxRange - SpellCastContexts.MARGIN
 			then
 				target = ally.part
+				targetY = ally.position.Y
 			end
 		end
-		return { from = facts.tool or tip, target = target or reach(tip, facts.aim, params.maxRange) }
+		local to: any = if target ~= nil then nil else reach(tip, facts.aim, params.maxRange)
+		return atAim(
+			{ from = facts.tool or tip, target = target or to },
+			facts,
+			if target ~= nil then targetY else to.Y
+		)
 	end,
 	shard_rain = onGround,
 	thorn_grasp = onGround,
@@ -127,7 +148,9 @@ SpellCastContexts.BUILD = table.freeze({
 	prism_ward = onBody,
 	bark_mantle = onBody,
 	dew_blessing = function(facts: Facts): any
-		return if facts.feet ~= nil then { target = facts.feet, from = facts.tool or facts.tip } else nil
+		return if facts.feet ~= nil
+			then atFeet({ target = facts.feet, from = facts.tool or facts.tip }, facts)
+			else nil
 	end,
 	grove_bloom = function(facts: Facts): any
 		if facts.feet == nil then
@@ -139,7 +162,7 @@ SpellCastContexts.BUILD = table.freeze({
 				table.insert(targets, ally)
 			end
 		end
-		return { targets = targets, from = facts.tool or facts.tip }
+		return atFeet({ targets = targets, from = facts.tool or facts.tip }, facts)
 	end,
 }) :: { [string]: (Facts, any) -> any }
 

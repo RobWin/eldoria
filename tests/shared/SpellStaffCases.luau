@@ -28,7 +28,11 @@ end
 local KINDS = { "charge", "projectile", "impact", "aura" }
 
 local function specOf(s: any, element: string, kind: string): any
-	return s.staff.build(kind, s.defs.elements[element], s.ember)
+	return s.staff.build(kind, s.defs.elements[element], s.ember, element)
+end
+
+local function validateAll(s: any): { string }
+	return s.staff.validate(s.defs.elements, s.ember, s.textures.textures, s.textures.FLIPBOOK_KEYS)
 end
 
 local function clean(w: any, label: string)
@@ -56,7 +60,7 @@ end
 -- Data ---------------------------------------------------------------------------------------------------------------
 
 add("data: validates clean for six elements x four kinds, every kind is layered", function(s)
-	local problems = s.staff.validate(s.defs.elements, s.ember)
+	local problems = validateAll(s)
 	expect(#problems == 0, "validate: " .. tostring(problems[1]))
 	for _, element in ipairs(s.defs.ELEMENTS) do
 		for _, kind in ipairs(KINDS) do
@@ -64,7 +68,13 @@ add("data: validates clean for six elements x four kinds, every kind is layered"
 			local textures: { [string]: boolean } = {}
 			for _, item in ipairs(spec.emitters) do
 				textures[item.spec.texture] = true
-				expect(s.ember.textures[item.spec.texture] ~= nil, "known sprite key " .. item.spec.texture)
+				local key = item.spec.texture
+				expect(
+					s.ember.textures[key] ~= nil
+						or s.textures.textures[key] ~= nil
+						or s.ember.ownTextures[key] ~= nil,
+					"known sprite key " .. key
+				)
 			end
 			local n = 0
 			for _ in pairs(textures) do
@@ -107,6 +117,68 @@ add("data: validates clean for six elements x four kinds, every kind is layered"
 end)
 
 add(
+	"data: every element has its own textured layers, flipbooks, a rune circle and a tapered bolt body",
+	function(s)
+		local runes: { [string]: string } = {}
+		local books: { [string]: boolean } = {}
+		for _, element in ipairs(s.defs.ELEMENTS) do
+			local sharedOrOwn = function(key: string): boolean
+				return s.textures.textures[key] ~= nil or s.ember.ownTextures[key] ~= nil
+			end
+			for _, kind in ipairs(KINDS) do
+				local spec = specOf(s, element, kind)
+				local textured = 0
+				for _, item in ipairs(spec.emitters) do
+					local key = item.spec.texture
+					if sharedOrOwn(key) then
+						textured += 1
+						expect(
+							item.spec.brightness ~= nil and item.spec.rotation ~= nil,
+							item.name .. " is explicit"
+						)
+						if s.textures.FLIPBOOK_KEYS[key] or s.ember.FLIPBOOK_KEYS[key] then
+							expect(item.spec.flipbook ~= nil, item.name .. " has its flipbook")
+							books[key] = true
+						end
+					end
+				end
+				expect(textured >= 3, element .. "." .. kind .. " has own-textured layers")
+			end
+			local impact = specOf(s, element, "impact")
+			local hasBook = false
+			for _, item in ipairs(impact.emitters) do
+				hasBook = hasBook or item.spec.flipbook ~= nil
+			end
+			expect(hasBook, element .. " impact has a flipbook")
+			local rune = specOf(s, element, "charge").rune.key
+			expect(sharedOrOwn(rune), element .. " rune texture exists")
+			expect(specOf(s, element, "impact").rune.key == rune, "one rune per element")
+			expect(specOf(s, element, "aura").runes.outer.key == rune, "the aura uses the element rune")
+			runes[element] = rune
+			local taper = specOf(s, element, "projectile").taper
+			expect(taper ~= nil and #taper.layers >= 3 and taper.length > 0, element .. " has a tapered body")
+			local glowLayers = 0
+			for _, layer in ipairs(taper.layers) do
+				if layer.texture ~= "" then
+					glowLayers += 1
+				end
+			end
+			expect(glowLayers == 1, "exactly one textured (gated) taper layer")
+		end
+		-- The element sets differ: frost, nature and moon runes are three different circles, fire has its own.
+		expect(
+			runes.frost ~= runes.nature and runes.nature ~= runes.moon and runes.fire ~= runes.frost,
+			"distinct rune circles"
+		)
+		local n = 0
+		for _ in pairs(books) do
+			n += 1
+		end
+		expect(n >= 4, "several flipbook sheets are in use (" .. n .. ")")
+	end
+)
+
+add(
 	"data: every kind fits its particle cap and a normal sequence fits the legacy account unscaled",
 	function(s)
 		for _, element in ipairs(s.defs.ELEMENTS) do
@@ -140,7 +212,7 @@ add(
 add("data: validate catches broken data", function(s)
 	local saved = s.staff.limits.charge.maxParticles
 	s.staff.limits.charge.maxParticles = 10
-	local problems = s.staff.validate(s.defs.elements, s.ember)
+	local problems = validateAll(s)
 	s.staff.limits.charge.maxParticles = saved
 	local found = false
 	for _, text in ipairs(problems) do
@@ -149,15 +221,15 @@ add("data: validate catches broken data", function(s)
 	expect(found, "a cap below the budget is reported")
 	local life = s.staff.limits.aura.maxParticleLife
 	s.staff.limits.aura.maxParticleLife = 0.5
-	local lifeProblems = s.staff.validate(s.defs.elements, s.ember)
+	local lifeProblems = validateAll(s)
 	s.staff.limits.aura.maxParticleLife = life
 	expect(#lifeProblems > 0, "a particle outliving the cap is reported")
 	local shake = s.staff.shake.peak
 	s.staff.shake.peak = 5
-	local gentle = s.staff.validate(s.defs.elements, s.ember)
+	local gentle = validateAll(s)
 	s.staff.shake.peak = shake
 	expect(#gentle > 0, "a violent shake is reported")
-	expect(#s.staff.validate(s.defs.elements, s.ember) == 0, "restored data is clean")
+	expect(#validateAll(s) == 0, "restored data is clean")
 end)
 
 add("data: particle lifetimes end inside the fade of their kind", function(s)
@@ -242,6 +314,42 @@ add(
 				w.run(8)
 				clean(w, element .. (if reduced then " reduced" else ""))
 			end
+		end
+	end
+)
+
+add(
+	"world: rune discs and the tapered bolt body are built, flat, unscrolled and hidden until the texture loads",
+	function(s)
+		for _, element in ipairs({ "fire", "frost" }) do
+			local w = s.makeWorld()
+			local V = w.Vector3
+			w.SpellFx.playCharge(V.new(0, 5, -20), element)
+			w.SpellFx.playProjectile(V.new(0, 5, -20), V.new(0, 5, -50), element, nil)
+			w.SpellFx.playAura(V.new(-6, 0, -30), 8, element)
+			w.SpellFx.playImpact(V.new(3, 1, -30), element)
+			w.step(1 / 30)
+			for _, name in ipairs({
+				"RuneFlat",
+				"RuneStand",
+				"RuneImpact",
+				"Rune_outer",
+				"Rune_inner",
+				"BoltBeamGlowBack",
+				"BoltBeamGlowFront",
+			}) do
+				local found = partsNamed(w, name)
+				expect(#found >= 1, element .. " builds " .. name)
+				for _, beam in ipairs(found) do
+					expect(beam.TextureSpeed == 0, name .. " does not scroll")
+					if string.find(name, "Rune", 1, true) ~= nil then
+						expect(beam.FaceCamera == false, name .. " lies flat")
+					end
+				end
+			end
+			expect(#partsNamed(w, "SpellImpact") == 1, "exactly one SpellImpact")
+			w.SpellFx.stopAll()
+			clean(w, "discs " .. element)
 		end
 	end
 )

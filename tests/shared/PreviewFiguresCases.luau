@@ -1,8 +1,10 @@
 --!strict
--- Tests for the uploaded race-selection figure: the pure rules and the source pins of the server hook and the client
--- swap. No Studio run: replication, ContentProvider preload, the look in the ViewportFrame are NOT covered.
+-- Tests for the race-selection figures: the pure rules and the source pins of the server hook and the client swap.
+-- No Studio run: replication, ContentProvider preload and the look in the ViewportFrame are NOT covered.
 -- Subject: { rules, read(path) -> string }.
 type Case = { name: string, run: (any) -> () }
+
+local UI = "src/client/EldoriaRaceUI.client.luau"
 
 local cases: { Case } = {}
 local function add(name: string, run: (any) -> ())
@@ -13,136 +15,62 @@ local function has(text: string, needle: string): boolean
 	return string.find(text, needle, 1, true) ~= nil
 end
 
-local function entries(rules: any): { any }
-	local list = {}
-	for _, name in rules.PART_NAMES do
-		table.insert(list, { name = name, isMeshPart = true })
-	end
-	return list
-end
-
-add("Human has the uploaded asset and no per-version height", function(ctx)
-	local row = ctx.rules.get("Human")
-	assert(row.assetId == 74985343308308, "asset id")
-	assert(row.heightStuds == nil, "no stored height")
-	assert(
-		ctx.rules.get("Elf") == nil and ctx.rules.get("Dwarf") == nil and ctx.rules.get("Orc") == nil,
-		"only Human"
-	)
-	assert(ctx.rules.get(5) == nil and ctx.rules.get(nil) == nil, "bad race ids")
-	assert(#ctx.rules.PART_NAMES == 15, "15 R15 parts")
-end)
-
-add("validateParts accepts exactly the 15 MeshParts", function(ctx)
-	local ok = ctx.rules.validateParts(entries(ctx.rules))
-	assert(ok, "complete set")
-end)
-
-add("validateParts rejects missing, duplicate, extra and non-mesh parts", function(ctx)
+add("exactly the four races have a preview", function(ctx)
 	local rules = ctx.rules
-	local missing = entries(rules)
-	table.remove(missing)
-	assert(not rules.validateParts(missing), "missing")
-	local duplicate = entries(rules)
-	duplicate[15] = { name = "Head", isMeshPart = true }
-	assert(not rules.validateParts(duplicate), "duplicate")
-	local extra = entries(rules)
-	table.insert(extra, { name = "Hat", isMeshPart = true })
-	assert(not rules.validateParts(extra), "extra")
-	local plain = entries(rules)
-	plain[3].isMeshPart = false
-	assert(not rules.validateParts(plain), "not a MeshPart")
-	assert(not rules.validateParts(nil) and not rules.validateParts({}), "empty")
+	assert(#rules.RACES == 4, "four races")
+	for _, raceId in { "Human", "Elf", "Dwarf", "Orc" } do
+		assert(rules.isRace(raceId), raceId)
+	end
+	for _, bad in { "human", "Troll", "", 5 } :: { any } do
+		assert(not rules.isRace(bad), "not a race: " .. tostring(bad))
+	end
+	assert(not rules.isRace(nil), "nil")
+	assert(rules.FOLDER_NAME ~= "EldoriaPreview", "apart from the outfit sets")
 end)
 
-add("validateParts accepts splits <base>__N (N 2 to 4), each once, and rejects bad ones", function(ctx)
-	local rules = ctx.rules
-	local function with(...: string)
-		local list = entries(rules)
-		for _, name in { ... } do
-			table.insert(list, { name = name, isMeshPart = true })
-		end
-		return list
+add("expectedCount takes integers from 2 to MAX_PARTS only", function(ctx)
+	local count = ctx.rules.expectedCount
+	assert(count(2) == 2 and count(16) == 16 and count(ctx.rules.MAX_PARTS) == ctx.rules.MAX_PARTS, "valid")
+	for _, bad in { 0, 1, -3, 2.5, ctx.rules.MAX_PARTS + 1, 0 / 0, math.huge, "16", true } :: { any } do
+		assert(count(bad) == nil, "invalid: " .. tostring(bad))
 	end
-	assert(rules.validateParts(with("Head__2")), "Head__2")
-	assert(rules.validateParts(with("Head__2", "Head__3", "Head__4", "LeftHand__2")), "several")
-	for _, bad in
-		{ "Head__1", "Head__5", "Head__02", "Head__", "Head__x", "Hat__2", "Head_2", "__2", "Head__2__2" }
-	do
-		assert(not rules.validateParts(with(bad)), "rejected " .. bad)
-	end
-	assert(not rules.validateParts(with("Head__2", "Head__2")), "duplicate split")
-	local noBase = with("Head__2")
-	table.remove(noBase, 1) -- Head itself
-	assert(not rules.validateParts(noBase), "split without base")
-	local plain = with("Head__2")
-	plain[16].isMeshPart = false
-	assert(not rules.validateParts(plain), "split not a MeshPart")
+	assert(count(nil) == nil, "missing")
 end)
 
-add("expectedCount accepts only integers from 15 to 60", function(ctx)
-	local rules = ctx.rules
-	assert(
-		rules.expectedCount(15) == 15 and rules.expectedCount(16) == 16 and rules.expectedCount(60) == 60,
-		"ok"
-	)
-	local badValues: { any } = { 14, 61, 15.5, 0 / 0, math.huge, "16", true }
-	for _, bad in badValues do
-		assert(rules.expectedCount(bad) == nil, "bad " .. tostring(bad))
-	end
-	assert(rules.expectedCount(nil) == nil, "missing")
-end)
-
-local function measure(height: number, left: number, right: number, headY: number?): any
-	return {
-		height = height,
-		headY = headY or height * 0.8,
-		footY = height * 0.05,
-		leftFootX = left,
-		rightFootX = right,
+add("check: a half-replicated model is never complete", function(ctx)
+	local check = ctx.rules.check
+	local entries = {
+		{ name = "Head", isMeshPart = false },
+		{ name = "Skin_Head", isMeshPart = true },
+		{ name = "Skin_UpperTorso", isMeshPart = true },
 	}
-end
-
-add("fit picks the import factor that gives 4 to 9 studs", function(ctx)
-	local rules = ctx.rules
-	local v2 = rules.fit(measure(6.3262 * 0.28, -0.163, 0.163))
-	assert(v2 and math.abs(v2.scale - 1 / 0.28) < 1e-9 and v2.rotate == false, "v2 at 0.28")
-	local v3 = rules.fit(measure(6.3797 * 0.28, -0.163, 0.163))
-	assert(v3 and math.abs(v3.scale * 6.3797 * 0.28 - 6.3797) < 1e-9, "v3 at 0.28")
-	local unit = rules.fit(measure(6.3262, -0.5, 0.5))
-	assert(unit and unit.scale == 1, "import at scale 1")
-	for _, bad in { 0, -1, 0 / 0, math.huge, 3.9, 9.1, 1.0, 20, 1e-9 } do
-		assert(rules.fit(measure(bad, -0.2, 0.2)) == nil, "height " .. tostring(bad))
-	end
-	assert(rules.fit(nil) == nil and rules.fit({}) == nil, "no measurement")
+	assert(check(entries, 3), "complete")
+	assert(not check(entries, 4) and not check(entries, 2), "another number of parts")
+	assert(not check(entries, nil), "the attribute has not arrived")
+	assert(not check(nil, 3), "no parts")
+	assert(not check({ entries[2], entries[3] }, 2), "no head")
+	assert(not check({ entries[1], entries[1], entries[2] }, 3), "two heads")
+	assert(not check({ entries[1], { name = "Script", isMeshPart = false } }, 2), "something else")
 end)
 
-add("fit: foot order decides the turn, sideways and lying figures are rejected", function(ctx)
-	local rules = ctx.rules
-	local turned = rules.fit(measure(6, 0.163, -0.163))
-	assert(turned and turned.rotate == true, "left foot at +x: turn")
-	assert(rules.fit(measure(6, 0.005, -0.005)) == nil, "sideways")
-	assert(rules.fit(measure(6, 0.01, 0)) == nil, "exactly the epsilon is sideways")
-	assert(rules.fit(measure(6, -0.011, 0)) ~= nil, "just beyond the epsilon")
-	assert(rules.fit(measure(6, -0.2, 0.2, 6 * 0.05 + 2.99)) == nil, "head below half the height")
-	assert(rules.fit(measure(6, -0.2, 0.2, 6 * 0.05 + 3)) ~= nil, "head at half the height")
-end)
-
-add("server hook: publisher is started in a pcall, the script keeps running", function(ctx)
+add("server hook: publisher is started in a pcall and loads no asset itself", function(ctx)
 	local server = ctx.read("src/server/EldoriaRaceSystem.server.luau")
 	assert(has(server, "require(script.Parent.PreviewFigurePublisher).start()"), "publisher started")
 	local at = string.find(server, "PreviewFigurePublisher", 1, true) :: number
 	assert(has(string.sub(server, math.max(1, at - 80), at), "pcall"), "inside a pcall")
+	local publisher = ctx.read("src/server/PreviewFigurePublisher.luau")
+	assert(not has(publisher, "InsertService") and not has(publisher, "loadAsset"), "no second load")
 end)
 
 add("client swap: watches the folder, validates, preloads, replaces portrait and figure", function(ctx)
-	local ui = ctx.read("src/client/EldoriaRaceUI.client.luau")
+	local ui = ctx.read(UI)
 	for _, needle in
 		{
 			"PreviewFigures.FOLDER_NAME",
+			"PreviewFigures.isRace(raceId)",
 			"folder.ChildAdded:Connect(consider)",
 			"model.ChildAdded:Connect(",
-			"PreviewFigures.validateParts(",
+			"PreviewFigures.check(",
 			"PreviewFigures.CLIENT_WAIT_SECONDS",
 			"ContentProvider:PreloadAsync(",
 			"PreviewFigures.PRELOAD_SECONDS",
@@ -161,10 +89,9 @@ add("client swap: watches the folder, validates, preloads, replaces portrait and
 end)
 
 add("client ordering: model first or rig first, the model always wins", function(ctx)
-	local ui = ctx.read("src/client/EldoriaRaceUI.client.luau")
-	assert(has(ui, "humanModelApplied = true"), "flag set on swap")
+	local ui = ctx.read(UI)
 	-- Rig result after the model: the guard sits before both the success and the failure branch.
-	local guard = string.find(ui, 'if raceId == "Human" and humanModelApplied then', 1, true)
+	local guard = string.find(ui, "\t\tif modelApplied[raceId] then", 1, true)
 	local success = string.find(ui, "templates[raceId] = rig", 1, true)
 	local failure = string.find(ui, "failed[raceId] = true", 1, true)
 	assert(guard and success and failure, "markers found")
@@ -172,14 +99,21 @@ add("client ordering: model first or rig first, the model always wins", function
 	-- Rig failed before the model: all three failure marks are cleared.
 	local apply = string.match(ui, "local function applyPreviewModel(.-)\nend\n")
 	assert(apply, "applyPreviewModel found")
-	for _, needle in { "failed[raceId] = nil", 'FindFirstChild("RaceIcon")', "card.placeholder:Destroy()" } do
-		assert(has(apply, needle), "cleared on swap: " .. needle)
+	for _, needle in
+		{
+			"modelApplied[raceId] = true",
+			"failed[raceId] = nil",
+			'FindFirstChild("RaceIcon")',
+			"card.placeholder:Destroy()",
+		}
+	do
+		assert(has(apply, needle), "on swap: " .. needle)
 	end
 end)
 
-add("client: no appearance, dressing, toy face or clothing hiding for the uploaded model", function(ctx)
-	local ui = ctx.read("src/client/EldoriaRaceUI.client.luau")
-	local from = string.find(ui, "-- Uploaded Human figure:", 1, true) :: number
+add("client: no appearance, dressing, toy face or clothing hiding for the published models", function(ctx)
+	local ui = ctx.read(UI)
+	local from = string.find(ui, "-- Published figures:", 1, true) :: number
 	local to = string.find(ui, "-- Connections and clean-up", 1, true) :: number
 	assert(from and to and from < to, "section found")
 	local section = string.sub(ui, from, to)
@@ -190,23 +124,23 @@ add("client: no appearance, dressing, toy face or clothing hiding for the upload
 	end
 end)
 
-add("client: warm-clone refresh resolves state at fire time and cleans up", function(ctx)
-	local ui = ctx.read("src/client/EldoriaRaceUI.client.luau")
-	local run = string.match(ui, "local function startHumanRefresh%(%)(.-)\nend\n")
-	assert(run, "startHumanRefresh found")
-	assert(not has(run, "startHumanRefresh()"), "never called from inside the run")
+add("client: the warm-clone refresh runs per race, resolves state at fire time and cleans up", function(ctx)
+	local ui = ctx.read(UI)
+	local run = string.match(ui, "local function startRefresh%(raceId: string%)(.-)\nend\n")
+	assert(run, "startRefresh found")
+	assert(not has(run, "startRefresh("), "never called from inside the run")
 	for _, needle in
 		{
-			"stopHumanRefresh()",
+			"stopRefresh(raceId)",
+			"templates[raceId]",
 			"warm.Parent = workspace",
-			"CFrame.new(0, HUMAN_WARM_HEIGHT, 0)",
 			"part.CanCollide = false",
 			"part.CanTouch = false",
 			"part.CanQuery = false",
 			"part.CastShadow = false",
 			"part.Anchored = true",
 			"if shown and gui.Parent then",
-			"local figure = figures.Human",
+			"local figure = figures[raceId]",
 			"if figure and figureShown == figure.model then",
 			"portrait.Parent == card.portrait",
 			"done:Destroy()",
@@ -214,19 +148,26 @@ add("client: warm-clone refresh resolves state at fire time and cleans up", func
 	do
 		assert(has(run, needle), "refresh pin: " .. needle)
 	end
-	assert(has(ui, "local HUMAN_REFRESH_AT = { 2, 6, 15 }"), "refresh times")
+	assert(has(ui, "local REFRESH_AT = { 2, 6, 15 }"), "refresh times")
 	assert(
 		has(ui, "task.cancel(thread)") and has(ui, "warm:Destroy() -- a cancelled thread"),
 		"cancel and destroy"
 	)
+	assert(not has(ui, "templates.Human"), "no race is special")
 	local setShownBody = string.match(ui, "local function setShown%(.-\nend\n")
 	assert(setShownBody, "setShown found")
-	assert(has(setShownBody, "if humanModelApplied then\n\t\t\tstartHumanRefresh()"), "started on show")
-	assert(has(setShownBody, "stopHumanRefresh()"), "stopped on hide")
+	assert(
+		has(setShownBody, "for raceId in modelApplied do\n\t\t\tstartRefresh(raceId)"),
+		"every published race is refreshed on show"
+	)
+	assert(has(setShownBody, "stopAllRefreshes()"), "stopped on hide")
 	local apply = string.match(ui, "local function applyPreviewModel(.-)\nend\n")
-	assert(apply and has(apply, "if shown then\n\t\tstartHumanRefresh()"), "started when applied while shown")
+	assert(
+		apply and has(apply, "if shown then\n\t\tstartRefresh(raceId)"),
+		"started when applied while shown"
+	)
 	local destroying = string.match(ui, "gui%.Destroying:Connect%(function%(%)(.-)\nend%)")
-	assert(destroying and has(destroying, "stopHumanRefresh()"), "stopped on destroy")
+	assert(destroying and has(destroying, "stopAllRefreshes()"), "stopped on destroy")
 end)
 
 return cases

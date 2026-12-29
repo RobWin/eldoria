@@ -15,6 +15,8 @@
 
 	WHICH   KITS below. A house of vr_woodswap counts as the house it replaced (attribute WoodSwap). Houses in <village>.Buildings
 	        and in the output folder of vr_villages. All others stay.
+	        A house mapped to barn that is too small for it becomes a barn_small, else a hut (SMALLER). Rows of report.buildings
+	        and report.skipped: mapped = kind from KITS, kind = the chosen one (nil when none fits or none was tried).
 	FIT     Front on the old front, door as near to the old door as the old footprint allows. The new house never leaves the
 	        old footprint. Otherwise, or with a loot, camp or start marker in the house, the old one stays (report.skipped).
 	        report.warnings: things that stand where the new door swings; they are not moved.
@@ -44,6 +46,11 @@ local KITS = {
 	["env-hum-village-storehouse"] = "barn",
 	["env-hum-village-farmhouse"] = "barn",
 	["placeholder-hum-smithy"] = "smithy",
+}
+
+-- Tried in this order when the old footprint is too small; no other reason leads to a smaller house.
+local SMALLER = {
+	barn = { "barn_small", "hut" },
 }
 
 -- Asset ids: assets/catalog/roblox-model-ids-crown.md. meshes: centre and size of every mesh in the frame of the module (front
@@ -195,13 +202,14 @@ local function readHouse(V, model)
 	return building
 end
 
--- The place of the new house, or nil and the reason why the old one stays.
+-- The place of the new house, or nil, the reason why the old one stays and whether the size is the reason.
 local function seat(V, house, data)
 	local old = house.rect
 	local w, d = data.footprint[1], data.footprint[2]
 	if w > old.w + 0.05 or d > old.d + 0.05 then
 		return nil,
-			string.format("the new house (%.1f x %.1f) does not fit into %.1f x %.1f", w, d, old.w, old.d)
+			string.format("the new house (%.1f x %.1f) does not fit into %.1f x %.1f", w, d, old.w, old.d),
+			true
 	elseif house.doorFrom == "assumed" then
 		return nil, "the front of the old house is unknown"
 	end
@@ -223,6 +231,21 @@ local function seat(V, house, data)
 	house.target = rect
 	house.frame = CFrame.new(rect.x, high, rect.z) * CFrame.Angles(0, math.rad(yaw), 0)
 	return rect, nil
+end
+
+-- Seats the first house of the row that fits and notes it as house.kind. Returns the reason why the old one stays, or nil.
+local function choose(V, house, houses)
+	local row = { house.mapped, table.unpack(SMALLER[house.mapped] or {}) }
+	local reasons = {}
+	for _, kind in row do
+		local _, why, tooBig = seat(V, house, houses[kind])
+		if not tooBig then
+			house.kind = kind
+			return why
+		end
+		table.insert(reasons, why)
+	end
+	return table.concat(reasons, "; ")
 end
 
 -- Parts of the props and effects that belong to a swapped house, and what is in the way of the new doors.
@@ -308,11 +331,11 @@ local function prepare(V, name)
 		if model:GetAttribute(MARK) ~= nil then
 			return nil, fail(name .. " has houses of this tool but no record: nothing was changed")
 		end
-		local kind, building = kindOf(V, model), readHouse(V, model)
+		local mapped, building = kindOf(V, model), readHouse(V, model)
 		if building then
 			table.insert(L.buildings, building)
 		end
-		if kind then
+		if mapped then
 			local why = if building then nil else "it has no foundation"
 			if building then
 				local marker = markerIn(V, model)
@@ -327,12 +350,17 @@ local function prepare(V, name)
 					end
 				end
 				if why == nil then
-					building.kind = kind
-					why = select(2, seat(V, building, L.data.houses[kind]))
+					building.mapped = mapped
+					why = choose(V, building, L.data.houses)
 				end
 			end
 			if why then
-				table.insert(skipped, { model = model.Name, kind = kind, why = why })
+				table.insert(skipped, {
+					model = model.Name,
+					mapped = mapped,
+					kind = building and building.kind,
+					why = why,
+				})
 			else
 				table.insert(L.swaps, building)
 			end
@@ -351,6 +379,7 @@ local function prepare(V, name)
 				if at then
 					table.insert(skipped, {
 						model = entry.host.model.Name,
+						mapped = entry.host.mapped,
 						kind = entry.host.kind,
 						why = "the marker " .. at.Name .. " is in " .. entry.inst.Name,
 					})
@@ -431,6 +460,7 @@ local function prepare(V, name)
 		end
 		table.insert(report.buildings, {
 			model = house.model.Name,
+			mapped = house.mapped,
 			kind = house.kind,
 			doorFrom = house.doorFrom,
 			x = rect.x,

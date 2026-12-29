@@ -7,7 +7,7 @@
   "budgetBasis": "hard limit 3000 triangles per mesh x 4 meshes (docs/TOY-ORC-BUILDINGS.md)",
   "dimensions": [
     2.79,
-    1.667,
+    1.666,
     2.585
   ],
   "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
@@ -23,7 +23,7 @@
     {
       "name": "Body",
       "role": "body",
-      "triangles": 1232,
+      "triangles": 1364,
       "cell_origin_m": [
         0.0,
         0.0,
@@ -157,7 +157,7 @@
   "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheets were used as private style reference only, nothing copied, traced or embedded)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
-  "approval": "candidate - not uploaded, not imported, not placed, not walk-tested; no owner approval recorded",
+  "approval": "candidate - uploaded (Model 100577593299552, moderation Approved), placed in test place, not walk-tested; no owner approval recorded",
   "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Contracts, mapping and review record: docs/TOY-ORC-BUILDINGS.md.",
   "subcategory": "prop",
   "realm": "orc",
@@ -197,6 +197,6 @@
     "material": "Toy orc | flat colour (white, no texture)",
     "glowMeshes": [],
     "glowNote": null,
-    "studioStatus": "not uploaded, not imported; vertex colour look in Studio not checked for this kit"
+    "studioStatus": "uploaded (Model 100577593299552, moderation Approved); placed in test place; vertex colour look in Studio not checked in detail"
   }
 }

@@ -120,7 +120,7 @@ end
 local function client(s: any): any
 	local h: any = { now = 100, mirrored = 0, delays = {} }
 	local boards: { any } = {}
-	local changed: any = nil
+	local changed: any, cancelled: any = nil, nil
 	local attributes: any = {}
 	local root = { Size = { Y = 2 } }
 	function root.FindFirstChild(_: any, name: string): any
@@ -139,12 +139,23 @@ local function client(s: any): any
 		return attributes[name]
 	end
 	function model.GetAttributeChangedSignal(_: any, name: string): any
-		expect(name == "AttackDirectionStamp", "listens to its own stamp: " .. name)
+		expect(
+			name == "AttackDirectionStamp" or name == "AttackCancelStamp",
+			"listens to its own stamp and the cancel: " .. name
+		)
 		return {
 			Connect = function(_: any, fn: any)
-				changed = fn
+				if name == "AttackCancelStamp" then
+					cancelled = fn
+				else
+					changed = fn
+				end
 			end,
 		}
+	end
+	function h.cancel(stamp: number)
+		attributes.AttackCancelStamp = stamp
+		cancelled()
 	end
 	local rules = table.clone(s.rules)
 	rules.mirror = function(direction: any): any
@@ -336,7 +347,12 @@ local cases: { Case } = {
 						return got[2]
 					end)
 					expect(
-						h.Mobs.strike(h.model, h.player, { id = "quick", sweep = sweep }, wanted),
+						h.Mobs.strike(
+							h.model,
+							h.player,
+							{ id = "quick", sweep = sweep, tier = if sweep then "heavy" else nil },
+							wanted
+						),
 						"begins"
 					)
 					local shown = table.find(h.log, "AttackDirection=" .. direction)
@@ -362,6 +378,7 @@ local cases: { Case } = {
 					end
 					h.land()
 					expect(got and got[3] == "mob" and got[5] == wanted and got[6] == h.model, "the hook")
+					expect(got[7] == (if sweep then "heavy" else nil), "the tier of the move")
 					expect(#h.dealt == 1 and h.dealt[1] == 10, "damage")
 				end
 			end
@@ -407,6 +424,14 @@ local cases: { Case } = {
 			h.set("left", nil, 0.6)
 			h.set("left", h.now, nil)
 			expect(#h.shown() == 0, "without a time")
+			h.set("left", h.now, 0.6)
+			expect(#h.shown() == 1, "shown")
+			h.cancel(h.now + 0.1)
+			expect(#h.shown() == 0, "interrupted")
+			h.set("left", h.now + 0.1, 0.6)
+			expect(#h.shown() == 0, "a blow up to the cancel")
+			h.set("left", h.now + 0.2, 0.6)
+			expect(#h.shown() == 1, "the next blow")
 		end,
 	},
 	{

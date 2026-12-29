@@ -77,6 +77,29 @@ function SpellFxLogic.clampTarget(from: any, to: any, maxRange: number): (Vec?, 
 	return { x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, z = a.z + (b.z - a.z) * k }, maxRange, true
 end
 
+-- The ONE rule for the optional ground height of a spell context (rune circles, scorch, debris floor, ground rings): a
+-- finite height below 1e5 that is at most `above` (default 2 studs) over the target's own height, and, when the caster's
+-- ground is known (`casterY` and `step` given), at most `step` studs away from it. Anything else returns nil: the rig then
+-- plays without a ground (muzzle sigils, no scorch). SpellFxSpells (any rig) and SpellCastContexts both use it.
+function SpellFxLogic.groundHeight(
+	ground: any,
+	targetY: any,
+	casterY: any?,
+	step: number?,
+	above: number?
+): number?
+	if not isFinite(ground) or not isFinite(targetY) or math.abs(ground) >= 1e5 then
+		return nil
+	end
+	if ground > targetY + (above or 2) then
+		return nil
+	end
+	if casterY ~= nil and step ~= nil and isFinite(casterY) and math.abs(ground - casterY) > step then
+		return nil
+	end
+	return ground
+end
+
 -- Seconds a projectile needs for `distance` studs: distance / speed, bounded to minTime..maxTime.
 function SpellFxLogic.flightTime(distance: any, speed: number, minTime: number, maxTime: number): number
 	if not isFinite(speed) or speed <= 0 then

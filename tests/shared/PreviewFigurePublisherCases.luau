@@ -1,7 +1,8 @@
 --!strict
--- Tests for the server publisher of the uploaded race-selection figure, on Lune's Roblox Instances with a fake
--- asset loader. No Studio run: InsertService, replication to clients and the look are NOT covered.
--- Subject: { rules, roblox, loadPublisher() -> module }.
+-- Tests for the publisher of the race-selection figures and FigureLibrary.previewModel: the real FigureLibrary with its
+-- real manifests on Lune's Roblox Instances, and fake uploaded assets. No Studio run: InsertService, replication to
+-- clients and the look are NOT covered.
+-- Subject: { rules, roblox, loadPublisher() -> module, figures = subject of FigureLibraryCases }.
 type Case = { name: string, run: (any) -> () }
 
 local cases: { Case } = {}
@@ -9,343 +10,300 @@ local function add(name: string, run: (any) -> ())
 	table.insert(cases, { name = name, run = run })
 end
 
--- Unscaled (0.28 import) v2 layout, feet/head values measured from the live asset: feet on y = 0, head top at
--- 6.3262 * 0.28. Everything else sits between them. Values: { x, y, z, sizeX, sizeY, sizeZ }.
-local V2_HEIGHT = 6.3262 * 0.28
-local function layout(name: string, index: number): { number }
-	if name == "LeftFoot" then
-		return { -0.163, 0.083, -0.056, 0.2, 0.166, 0.2 }
-	elseif name == "RightFoot" then
-		return { 0.163, 0.083, -0.056, 0.2, 0.166, 0.2 }
-	elseif name == "Head" then
-		return { 0, 1.468, 0.013, 0.4, V2_HEIGHT - (1.468 - (V2_HEIGHT - 1.468)), 0.4 }
-	end
-	return { 0, 0.2 + index * 0.05, -0.056, 0.2, 0.2, 0.2 }
-end
-
-type RawOptions = { factor: number?, rotate: boolean?, split: boolean?, mutate: ((any, { any }) -> ())? }
-
--- Raw asset as LoadAsset returns it: Model > Model > "<part>_Node" Models, each with one MeshPart (plus junk).
--- factor scales the whole figure (1 / 0.28 imitates an import at scale 1), rotate turns it 180 degrees about Y,
--- split adds "Head__2" on top of the head (the figure then is 6.3797 studs high after the import factor).
-local function rawAsset(ctx: any, mutate: ((any, { any }) -> ())?, options: RawOptions?): any
-	local roblox = ctx.roblox
-	local opts: RawOptions = options or {}
-	local factor = opts.factor or 1
-	local turn = if opts.rotate then roblox.CFrame.Angles(0, math.pi, 0) else roblox.CFrame.new()
+-- An uploaded asset: every mesh of the manifests that belong to this id, half as big, and a script. nil: other asset.
+local function fakeAsset(ctx: any, library: any, assetId: number): any
+	local roblox, figures = ctx.roblox, ctx.figures
 	local asset = roblox.Instance.new("Model")
-	local inner = roblox.Instance.new("Model")
-	inner.Name = "robelior test"
-	inner.Parent = asset
-	local parts = {}
-	local function addPart(name: string, row: { number })
-		local node = roblox.Instance.new("Model")
-		node.Name = name .. "_Node"
-		node.Parent = inner
-		local part = roblox.Instance.new("MeshPart")
-		part.Name = name
-		part.Size = roblox.Vector3.new(row[4], row[5], row[6]) * factor
-		part.CFrame = turn * roblox.CFrame.new(row[1] * factor, row[2] * factor, row[3] * factor)
-		part.Color = roblox.Color3.new(0.5, 0.5, 0.5)
-		part.Anchored = false
-		part.CanCollide = true
-		part.Parent = node
-		table.insert(parts, part)
+	roblox.Instance.new("Script").Parent = asset
+	local function addMesh(name: string, size: { number })
+		-- Only these four decide which way the import faces.
+		local at = if string.find(name, "LeftUpperArm")
+			then { -1, 3 }
+			elseif string.find(name, "RightUpperArm") then { 1, 3 }
+			elseif string.find(name, "Head") then { 0, 5 }
+			elseif string.find(name, "LeftFoot") then { -0.5, 0 }
+			else { 0, 2 }
+		local mesh = roblox.Instance.new("MeshPart")
+		mesh.Name = name
+		mesh.Size = roblox.Vector3.new(size[1], size[2], size[3]) * 0.5
+		mesh.CFrame = roblox.CFrame.new(at[1], at[2], 0)
+		mesh.Color = roblox.Color3.new(0.5, 0.5, 0.5)
+		roblox.Instance.new("Decal").Parent = mesh
+		mesh.Parent = asset
 	end
-	for i, name in ctx.rules.PART_NAMES do
-		addPart(name, layout(name, i))
+	local kits = {
+		[library.KITS.Human_m.assetId] = figures.humans.human_m.manifest,
+		[library.ROBELIOR_BASE_ASSET_ID] = figures.robeliorBase,
+		[library.ROBELIOR_KNIGHT_ASSET_ID] = figures.robeliorKnight,
+	}
+	if kits[assetId] then
+		for name, spec in kits[assetId].meshes do
+			addMesh(name, spec.size)
+		end
+		return asset
 	end
-	if opts.split then
-		local top = V2_HEIGHT * 6.3797 / 6.3262
-		addPart("Head__2", { 0, top - 0.05, 0.013, 0.2, 0.1, 0.2 })
-	end
-	if opts.mutate then
-		opts.mutate(asset, parts)
-	end
-	if mutate then
-		mutate(asset, parts)
-	end
-	return asset
-end
-
-local function run(ctx: any, asset: any?, loader: ((number) -> any)?): (any, { string }, { number })
-	local roblox = ctx.roblox
-	local parent = roblox.Instance.new("Folder")
-	local warnings: { string } = {}
-	local requested: { number } = {}
-	local publisher = ctx.loadPublisher()
-	publisher.start({
-		rules = ctx.rules,
-		parent = parent,
-		spawn = function(f: () -> ())
-			f()
-		end,
-		warn = function(message: string)
-			table.insert(warnings, message)
-		end,
-		loadAsset = function(id: number): any
-			table.insert(requested, id)
-			if loader then
-				return loader(id)
+	for _, entry in library.RACES do
+		if entry.assetId == assetId then
+			for _, data in { figures.raceFigures, figures.manifest } do
+				for _, race in data.races do
+					for _, preset in if race.id == entry.race then race.presets else {} do
+						for key, spec in preset.mesh do
+							addMesh(if #race.presets == 1 then key else `{preset.id}__{key}`, spec[2])
+						end
+					end
+				end
 			end
 			return asset
-		end,
-	})
-	return parent, warnings, requested
+		end
+	end
+	return nil
 end
 
-local function height(model: any): number
-	local lo, hi = math.huge, -math.huge
-	for _, part in model:GetChildren() do
-		lo = math.min(lo, part.CFrame.Position.Y - part.Size.Y / 2)
-		hi = math.max(hi, part.CFrame.Position.Y + part.Size.Y / 2)
+-- A stage with a scheduler: threads run until they wait; step() resumes them all once. blocked[id]: that asset hangs
+-- ("hang") or fails ("fail").
+local function stage(ctx: any): any
+	local library = ctx.figures.load()
+	local self: any =
+		{ library = library, blocked = {}, warnings = {}, parent = ctx.roblox.Instance.new("Folder") }
+	local threads: { thread } = {}
+	local function resume(thread: thread)
+		local ok, err = coroutine.resume(thread)
+		assert(ok, err)
+		if coroutine.status(thread) ~= "dead" then
+			table.insert(threads, thread)
+		end
 	end
-	return hi - lo
-end
-
-local function published(parent: any): any
-	local folder = parent:FindFirstChild("EldoriaPreviewFigures")
-	assert(folder, "folder exists at once")
-	return folder:FindFirstChild("Human")
-end
-
-add("success: a clean Model of 15 white anchored MeshParts at the target height", function(ctx)
-	local asset = rawAsset(ctx, function(root, parts)
-		local script = ctx.roblox.Instance.new("Script")
-		script.Parent = root
-		local inner = ctx.roblox.Instance.new("Script")
-		inner.Parent = parts[1]
-		ctx.roblox.Instance.new("Decal").Parent = parts[2]
-	end)
-	local parent, warnings, requested = run(ctx, asset)
-	assert(#warnings == 0, "no warning: " .. table.concat(warnings, "; "))
-	assert(requested[1] == 74985343308308, "asset id requested")
-	local model = published(parent)
-	assert(model and model:IsA("Model"), "Human model published")
-	assert(model:GetAttribute("Race") == "Human", "Race attribute")
-	local children = model:GetChildren()
-	assert(#children == 15, "15 children: " .. #children)
-	assert(model:GetAttribute("PartCount") == 15, "PartCount attribute")
-	for _, child in children do
-		assert(child:IsA("MeshPart"), child.Name .. " is a MeshPart")
-		assert(#child:GetChildren() == 0, child.Name .. " has no children (scripts, decals)")
-		assert(child.Color == ctx.roblox.Color3.new(1, 1, 1), child.Name .. " white")
-		assert(
-			child.Anchored and not child.CanCollide and not child.CanTouch and not child.CanQuery,
-			child.Name .. " flags"
-		)
-	end
-	assert(model:FindFirstChildWhichIsA("LuaSourceContainer", true) == nil, "no scripts anywhere")
-	assert(math.abs(height(model) - 6.3262) < 1e-3, "height " .. height(model))
-	local lowest = math.huge
-	for _, child in children do
-		lowest = math.min(lowest, child.CFrame.Position.Y - child.Size.Y / 2)
-	end
-	assert(math.abs(lowest) < 1e-4, "feet on y = 0")
-	assert(not pcall(function()
-		return asset.Name
-	end), "raw asset destroyed")
-end)
-
-add("the folder exists before the load finishes and the model is parented only when complete", function(ctx)
-	local roblox = ctx.roblox
-	local parent = roblox.Instance.new("Folder")
-	local pending: any = nil
-	local publisher = ctx.loadPublisher()
-	publisher.start({
-		rules = ctx.rules,
-		parent = parent,
-		spawn = function(f: () -> ())
-			pending = f -- the background thread has not run yet
+	local deps: any = {
+		spawn = function(fn: () -> ())
+			resume(coroutine.create(fn))
 		end,
-		warn = function() end,
-		loadAsset = function()
-			return rawAsset(ctx)
+		wait = function(_seconds: number)
+			coroutine.yield()
 		end,
-	})
-	local folder = parent:FindFirstChild("EldoriaPreviewFigures")
-	assert(folder and #folder:GetChildren() == 0, "empty folder at once")
-	pending()
-	assert(#folder:GetChildren() == 1, "model after the load")
-end)
-
-add("load failure only warns and publishes nothing", function(ctx)
-	local parent, warnings = run(ctx, nil, function()
-		return nil
-	end)
-	assert(published(parent) == nil, "nothing published")
-	assert(#warnings == 1, "one warning")
-	local erroring, errWarnings = run(ctx, nil, function()
-		error("boom")
-	end)
-	assert(published(erroring) == nil and #errWarnings == 1, "an error is caught")
-end)
-
-add("a missing part, a duplicate, a non-mesh part or an extra mesh publishes nothing", function(ctx)
-	local variants: { [string]: (any, { any }) -> () } = {
-		missing = function(_, parts)
-			parts[4]:Destroy()
-		end,
-		duplicate = function(_, parts)
-			local copy = parts[1]:Clone()
-			copy.Parent = parts[2].Parent
-		end,
-		notMesh = function(_, parts)
-			local plain = ctx.roblox.Instance.new("Part")
-			plain.Name = parts[5].Name
-			parts[5]:Destroy()
-			plain.Parent = ctx.roblox.Instance.new("Model")
-			plain.Parent.Parent = parts[6].Parent.Parent
-		end,
-		extra = function(_, parts)
-			local extra = ctx.roblox.Instance.new("MeshPart")
-			extra.Name = "Sword"
-			extra.Parent = parts[1].Parent
+		warn = function(message: string)
+			table.insert(self.warnings, message)
 		end,
 	}
-	for name, mutate in variants do
-		local parent, warnings = run(ctx, rawAsset(ctx, mutate))
-		assert(published(parent) == nil, name .. ": nothing published")
-		assert(#warnings == 1, name .. ": one warning")
+	function self.step()
+		local now = threads
+		threads = {}
+		for _, thread in now do
+			resume(thread)
+		end
 	end
-end)
-
-add("a bad size (flat figure, huge figure) publishes nothing", function(ctx)
-	local function sized(factor: number)
-		return rawAsset(ctx, function(_, parts)
-			for _, part in parts do
-				part.Size = part.Size * factor
-				part.CFrame = ctx.roblox.CFrame.new(part.CFrame.Position * factor)
-			end
-		end)
+	function self.idle(): boolean
+		return #threads == 0
 	end
-	for _, factor in { 1e-6, 1e6 } do
-		local parent, warnings = run(ctx, sized(factor))
-		assert(published(parent) == nil, "factor " .. factor .. ": nothing published")
-		assert(#warnings == 1, "factor " .. factor .. ": one warning")
-	end
-end)
-
-add("a second start reuses the folder and replaces the old model", function(ctx)
-	local parent = ctx.roblox.Instance.new("Folder")
-	for _ = 1, 2 do
-		ctx.loadPublisher().start({
-			rules = ctx.rules,
-			parent = parent,
-			spawn = function(f: () -> ())
-				f()
-			end,
+	function self.load()
+		library.start({
+			assets = ctx.roblox.Instance.new("Folder"),
+			spawn = deps.spawn,
+			wait = deps.wait,
 			warn = function() end,
-			loadAsset = function()
-				return rawAsset(ctx)
+			loadAsset = function(id: number): any
+				while self.blocked[id] == "hang" do
+					coroutine.yield()
+				end
+				return if self.blocked[id] == "fail" then nil else fakeAsset(ctx, library, id)
 			end,
 		})
 	end
-	local folders = 0
-	for _, child in parent:GetChildren() do
-		if child.Name == "EldoriaPreviewFigures" then
-			folders += 1
-			assert(#child:GetChildren() == 1, "one Human model")
-		end
+	function self.publish(): any
+		return ctx.loadPublisher().start({
+			rules = ctx.rules,
+			library = library,
+			lookData = ctx.figures.lookData,
+			parent = self.parent,
+			spawn = deps.spawn,
+			wait = deps.wait,
+			warn = deps.warn,
+		})
 	end
-	assert(folders == 1, "one folder")
-end)
-
-local function partNamed(model: any, name: string): any
-	local part = model:FindFirstChild(name)
-	assert(part, name .. " published")
-	return part
+	return self
 end
 
-add("v2 fake is not rotated and ends at 6.3262, pivot at half the measured height", function(ctx)
-	local parent, warnings = run(ctx, rawAsset(ctx))
-	assert(#warnings == 0, table.concat(warnings, "; "))
-	local model = published(parent)
-	assert(math.abs(height(model) - 6.3262) < 1e-3, "height " .. height(model))
-	assert(
-		partNamed(model, "LeftFoot").CFrame.Position.X < partNamed(model, "RightFoot").CFrame.Position.X,
-		"not rotated"
-	)
-	assert(math.abs(model.WorldPivot.Position.Y - height(model) / 2) < 1e-6, "pivot from measured height")
+-- Bounds of the visible meshes: low, high and width, from the rotated extents of each part.
+local function extents(model: any): (number, number, number)
+	local low, high, left, right = math.huge, -math.huge, math.huge, -math.huge
+	for _, part in model:GetChildren() do
+		if part.Name ~= "Head" then
+			local cf, size = part.CFrame, part.Size
+			local function half(axis: string): number
+				return (
+					math.abs((cf.RightVector :: any)[axis]) * size.X
+					+ math.abs((cf.UpVector :: any)[axis]) * size.Y
+					+ math.abs((cf.LookVector :: any)[axis]) * size.Z
+				) / 2
+			end
+			low, high = math.min(low, cf.Position.Y - half("Y")), math.max(high, cf.Position.Y + half("Y"))
+			left, right =
+				math.min(left, cf.Position.X - half("X")), math.max(right, cf.Position.X + half("X"))
+		end
+	end
+	return low, high, right - left
+end
+
+add("every race gets one flat, anchored, inert model that passes the client check", function(ctx)
+	local s = stage(ctx)
+	s.load()
+	local folder = s.publish()
+	assert(folder.Name == "EldoriaPreviewFigures" and folder.Parent == s.parent, "folder")
+	assert(#s.warnings == 0, table.concat(s.warnings, "\n"))
+	assert(#folder:GetChildren() == 4, "four models, got " .. #folder:GetChildren())
+	for _, raceId in ctx.rules.RACES do
+		local model = folder:FindFirstChild(raceId)
+		assert(model and model:IsA("Model") and model:GetAttribute("Race") == raceId, raceId .. ": model")
+		local children = model:GetChildren()
+		assert(#model:GetDescendants() == #children, raceId .. ": no joints, scripts, decals or attachments")
+		local entries = {}
+		for _, part in children do
+			table.insert(entries, { name = part.Name, isMeshPart = part:IsA("MeshPart") })
+			assert(
+				part.Anchored and not part.CanCollide and not part.CanTouch and not part.CanQuery,
+				`{raceId}: {part.Name} flags`
+			)
+			assert(part.Transparency == (if part.Name == "Head" then 1 else 0), `{raceId}: {part.Name} shown`)
+		end
+		local ok, problem = ctx.rules.check(entries, model:GetAttribute("PartCount"))
+		assert(ok, `{raceId}: {problem}`)
+	end
 end)
 
-add("v3-shaped fake with Head__2 publishes 16 parts, PartCount 16, height 6.3797", function(ctx)
-	local parent, warnings = run(ctx, rawAsset(ctx, nil, { split = true }))
-	assert(#warnings == 0, table.concat(warnings, "; "))
-	local model = published(parent)
-	assert(#model:GetChildren() == 16, "16 children")
-	assert(model:GetAttribute("PartCount") == 16, "PartCount")
-	assert(model:FindFirstChild("Head__2"), "split kept")
-	assert(math.abs(height(model) - 6.3797) < 1e-3, "height " .. height(model))
-end)
-
-add("import factor 1 (scale 1 import) lands on the same height", function(ctx)
-	local parent, warnings = run(ctx, rawAsset(ctx, nil, { factor = 1 / 0.28 }))
-	assert(#warnings == 0, table.concat(warnings, "; "))
-	assert(math.abs(height(published(parent)) - 6.3262) < 1e-3, "height")
-end)
-
-add("a figure facing away is turned 180 degrees about Y", function(ctx)
-	local parent, warnings = run(ctx, rawAsset(ctx, nil, { rotate = true }))
-	assert(#warnings == 0, table.concat(warnings, "; "))
-	local model = published(parent)
-	local left, right = partNamed(model, "LeftFoot"), partNamed(model, "RightFoot")
-	assert(left.CFrame.Position.X < right.CFrame.Position.X, "feet in the front order")
-	local reference = published((run(ctx, rawAsset(ctx))))
-	for _, name in ctx.rules.PART_NAMES do
-		local a, b = partNamed(model, name), partNamed(reference, name)
+add("the models stand on y = 0 facing -Z, at the size of the figure", function(ctx)
+	local s = stage(ctx)
+	s.load()
+	local folder = s.publish()
+	-- Heights of the exported figure files; human: the kit in its default look.
+	local heights: { [string]: { number } } =
+		{ Orc = { 7.3, 7.5 }, Dwarf = { 5.2, 5.4 }, Elf = { 5.9, 6.1 }, Human = { 6, 7 } }
+	for raceId, range in heights do
+		local model = folder:FindFirstChild(raceId)
+		local low, high, width = extents(model)
+		assert(math.abs(low) < 0.02, `{raceId}: feet at {low}`)
+		assert(high > range[1] and high < range[2], `{raceId}: {high} studs high`)
+		assert(width > 0.4 * high and width < high, `{raceId}: {width} studs wide`)
+		local head = model:FindFirstChild("Head")
+		assert(head.CFrame.LookVector.Z < -0.999, raceId .. ": faces -Z")
 		assert(
-			(a.CFrame.Position - b.CFrame.Position).Magnitude < 1e-3,
-			name .. " position matches the unrotated import"
+			head.CFrame.Position.Y + head.Size.Y / 2 < high,
+			raceId .. ": the hidden head does not add height"
 		)
-		assert(a.CFrame.LookVector:Dot(b.CFrame.LookVector) > 0.999, name .. " orientation turned back")
+		assert(model.WorldPivot.Position.Magnitude < 1e-6, raceId .. ": pivot between the feet")
 	end
 end)
 
 add(
-	"bad split names, duplicate split, split without base, lying and sideways figures publish nothing",
+	"the preview is what a player with that race wears by default: same meshes, places and colours",
 	function(ctx)
-		local function withExtra(name: string)
-			return rawAsset(ctx, function(_, parts)
-				local extra = ctx.roblox.Instance.new("MeshPart")
-				extra.Name = name
-				extra.Parent = parts[1].Parent
-			end)
-		end
-		local variants: { [string]: any } = {
-			splitOne = withExtra("Head__1"),
-			splitFive = withExtra("Head__5"),
-			splitWord = withExtra("Head__x"),
-			splitOnUnknown = withExtra("Hat__2"),
-			duplicateSplit = rawAsset(ctx, function(_, parts)
-				local one = ctx.roblox.Instance.new("MeshPart")
-				one.Name = "Head__2"
-				one.Parent = parts[1].Parent
-				local two = one:Clone()
-				two.Parent = parts[1].Parent
-			end, { split = false }),
-			splitWithoutBase = rawAsset(ctx, function(_, parts)
-				parts[1].Name = "Head__2"
-			end),
-			lying = rawAsset(ctx, function(_, parts)
-				-- Head level with the feet: the figure lies down.
-				parts[1].CFrame =
-					ctx.roblox.CFrame.new(parts[1].CFrame.Position.X, 0.083, parts[1].CFrame.Position.Z)
-			end),
-			sideways = rawAsset(ctx, function(_, parts)
-				for _, part in parts do
-					if part.Name == "LeftFoot" or part.Name == "RightFoot" then
-						part.CFrame = ctx.roblox.CFrame.new(0, part.CFrame.Position.Y, part.CFrame.Position.Z)
-					end
+		local s = stage(ctx)
+		s.load()
+		local folder = s.publish()
+		local library, lookData = s.library, ctx.figures.lookData
+		for _, raceId in ctx.rules.RACES do
+			local choice = lookData.kitChoice(raceId)
+			assert((choice ~= nil) == (raceId == "Human"), raceId .. ": only humans wear a kit")
+			local plan, source
+			if choice then
+				assert(library.kitId(raceId, choice.body) == "Human_m_robelior", "the Robelior kit")
+				plan, source = library.kitPlan(raceId, choice)
+			else
+				plan, source = library.wearPlan(library.playerPreset(raceId))
+			end
+			local model = folder:FindFirstChild(raceId)
+			assert(#model:GetChildren() == #plan.layers + 1, raceId .. ": every layer and the head")
+			local tinted = 0
+			for _, layer in plan.layers do
+				local key = string.gsub(layer.key, "^Skin_", "")
+				local mesh = model:FindFirstChild("Skin_" .. key)
+				assert(mesh, `{raceId}: {layer.key} is missing`)
+				local original = source:FindFirstChild(layer.key)
+				assert((mesh.Size - original.Size).Magnitude < 1e-4, `{raceId}: {key} size`)
+				local wanted = layer.color or original.Color
+				assert(mesh.Color == wanted, `{raceId}: {key} colour`)
+				tinted += if wanted ~= ctx.roblox.Color3.new(1, 1, 1) then 1 else 0
+				if layer.part == "Head" then
+					local at = model:FindFirstChild("Head").CFrame * layer.frame
+					assert((mesh.CFrame.Position - at.Position).Magnitude < 1e-4, `{raceId}: {key} place`)
+					assert(mesh.CFrame.LookVector:Dot(at.LookVector) > 0.999, `{raceId}: {key} turn`)
 				end
-			end),
-		}
-		for name, asset in variants do
-			local parent, warnings = run(ctx, asset)
-			assert(published(parent) == nil, name .. ": nothing published")
-			assert(#warnings == 1, name .. ": one warning")
+			end
+			assert((tinted > 0) == (raceId == "Human"), raceId .. ": skin and hair tints of the kit")
+			assert(
+				source.Parent == nil or source.Parent.Name == "Creatures",
+				raceId .. ": the library is untouched"
+			)
+			assert(source:FindFirstChild("Head"), raceId .. ": the library keeps its parts")
 		end
+		assert(
+			string.match(library.playerPreset("Elf"), "^robelior_elf_m") ~= nil,
+			"the elf is the Robelior man, got " .. tostring(library.playerPreset("Elf"))
+		)
 	end
 )
+
+add("start returns at once; each race follows when its own figure is built", function(ctx)
+	local s = stage(ctx)
+	local folder = s.publish() -- before FigureLibrary.start
+	assert(folder and #folder:GetChildren() == 0, "empty folder at once")
+	local orc: any = nil
+	for _, entry in s.library.RACES do
+		if entry.race == "robelior_orc" then
+			orc = entry.assetId
+		end
+	end
+	s.blocked[orc] = "hang"
+	s.blocked[s.library.ROBELIOR_KNIGHT_ASSET_ID] = "hang"
+	s.load()
+	s.step()
+	assert(folder:FindFirstChild("Elf") and folder:FindFirstChild("Dwarf"), "loaded races are there")
+	assert(not folder:FindFirstChild("Orc"), "orc still loads")
+	assert(not folder:FindFirstChild("Human"), "no fallback kit while the Robelior kit loads")
+	s.blocked = {}
+	for _ = 1, 4 do
+		s.step()
+	end
+	assert(folder:FindFirstChild("Orc") and folder:FindFirstChild("Human"), "the others follow")
+	assert(#s.warnings == 0 and s.idle(), "no thread is left")
+end)
+
+add("a failed race warns once and leaves the others; a human falls back like in the game", function(ctx)
+	local s = stage(ctx)
+	for _, entry in s.library.RACES do
+		if entry.race == "robelior_dwarf" then
+			s.blocked[entry.assetId] = "fail"
+		end
+	end
+	s.blocked[s.library.ROBELIOR_BASE_ASSET_ID] = "fail"
+	s.load()
+	local folder = s.publish()
+	for _ = 1, 5 do
+		s.step()
+	end
+	assert(folder:FindFirstChild("Dwarf") == nil, "no dwarf")
+	assert(#s.warnings == 1 and string.find(s.warnings[1], "Dwarf", 1, true), table.concat(s.warnings, "\n"))
+	assert(folder:FindFirstChild("Elf") and folder:FindFirstChild("Orc"), "others published")
+	assert(s.library.kitId("Human", "m") == "Human_m", "fallback kit")
+	assert(folder:FindFirstChild("Human"), "human in the fallback kit")
+	assert(s.idle(), "no thread is left")
+end)
+
+add("the wait is bounded when nothing ever settles", function(ctx)
+	local s = stage(ctx)
+	local folder = s.publish() -- FigureLibrary never starts
+	for _ = 1, math.ceil(s.library.SETTLE_TIMEOUT / 0.25) + 1 do
+		s.step()
+	end
+	assert(s.idle(), "all threads ended")
+	assert(#s.warnings == 4 and #folder:GetChildren() == 0, "four warnings, nothing published")
+end)
+
+add("a second start reuses the folder and replaces the old models", function(ctx)
+	local s = stage(ctx)
+	s.load()
+	local first = s.publish()
+	local old = first:FindFirstChild("Orc")
+	assert(s.publish() == first, "same folder")
+	assert(#first:GetChildren() == 4 and first:FindFirstChild("Orc") ~= old, "replaced")
+end)
 
 return cases

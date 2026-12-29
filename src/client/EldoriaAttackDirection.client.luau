@@ -2,7 +2,8 @@
 	Eldoria - arrow over an enemy that begins a blow, in the directional melee PROTOTYPE (docs/DIRECTIONAL-MELEE.md):
 	the side the player must GUARD, not the side the enemy strikes from. Client presentation only, read-only, no remotes.
 	Mobs sets the model attributes AttackDirection and then AttackDirectionStamp (server time) only while the prototype
-	is on; without them this script shows nothing. A feint looks like a strike. Not yet seen in Studio.
+	is on; without them this script shows nothing. A feint looks like a strike. AttackCancelStamp (Mobs.interrupt) takes
+	the arrow of an interrupted blow away. Not yet seen in Studio.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -49,6 +50,10 @@ local function show(model)
 	if not side or type(stamp) ~= "number" or type(windup) ~= "number" then
 		return
 	end
+	local cancelled = model:GetAttribute("AttackCancelStamp")
+	if type(cancelled) == "number" and cancelled >= stamp then
+		return
+	end
 	local left = math.min(stamp + windup - workspace:GetServerTimeNow(), windup)
 	if left <= 0 then
 		return -- the blow is already decided
@@ -84,10 +89,12 @@ if not enemies then
 end
 
 local function watch(model)
-	-- The connection ends with the model.
-	model:GetAttributeChangedSignal("AttackDirectionStamp"):Connect(function()
-		show(model)
-	end)
+	-- The connections end with the model.
+	for _, name in ipairs({ "AttackDirectionStamp", "AttackCancelStamp" }) do
+		model:GetAttributeChangedSignal(name):Connect(function()
+			show(model)
+		end)
+	end
 end
 enemies.ChildAdded:Connect(watch)
 for _, model in enemies:GetChildren() do

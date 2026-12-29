@@ -574,6 +574,9 @@ def _(K, h):
         p.cb((-0.76 + i * 0.76, 0.70, 1.32), (0.75, 0.10, 2.16), WOODD, b=0.03, var=0.1)
     for z in (0.22, 0.945, 1.63):
         p.cb((0, 0.02, z), (2.28, 1.25, 0.09), WOODL, b=0.02)
+    p.cb((0, 0.645, 1.32), (2.28, 0.05, 2.12), WOODD, b=0.01)                     # backing: no light through the joints of the rear boards
+    p.cb((0, 0.02, 2.345), (2.28, 1.25, 0.07), WOODD, b=0.015)                    # closed deck and front rail: no gap between the top drawer and the top
+    p.cb((0, -0.655, 2.345), (2.2, 0.13, 0.07), WOODD, b=0.015)
     for i in range(3):
         p.cb((0, -0.51 + i * 0.52, 2.46), (2.76, 0.51, 0.17), WOOD, b=0.04, jit=0.01, var=0.1, grain=True)
     p.cb((0.1, 0.0, 2.55), (1.7, 1.2, 0.07), [RED], m=Rz(5), b=0.02)
@@ -888,9 +891,9 @@ def build(aid, replace):
         spec["leaves"] = piece["leaves"]
     glow = [q.name for q in parts if q.glow]
     spec["colour"] = {"method": "flat palette colour per face x tint x ambient occlusion in the vertex colour attribute Col (sRGB), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)", "material": f"{FLAT} (white, no texture)", "glowMeshes": glow,
-                      "glowNote": f"{GLOW}: white material, amber tones in the vertex colour; set the MeshPart material to Neon in Studio" if glow else None, "studioStatus": "not uploaded, not imported; vertex colour look in Studio not checked for this kit"}
+                      "glowNote": f"{GLOW}: white material, amber tones in the vertex colour; set the MeshPart material to Neon in Studio" if glow else None, "studioStatus": LAY.status_texts(aid)[0]}
     spec["provenance"] = "procedural (generated from code; no third-party meshes or textures; the owner's design sheets were used as private style reference only, nothing copied, traced or embedded)"
-    spec["approval"] = "candidate - not uploaded, not imported, not placed, not walk-tested; no owner approval recorded"
+    spec["approval"] = LAY.status_texts(aid)[1]
     sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     L.export_glb(L.REPO / "assets/export" / f"{aid}.glb", [o for o in b.a.collection.objects if o.type == "MESH"])
     if not DRAFT:
@@ -904,9 +907,9 @@ def sidecar(aid, i):
         return
     old = next(o for o, n, _t in LAY.mapping() if n == aid)
     how = "same pivot and gameplay contract, meant as a data-only swap" if "gate" not in i else "NOT a swap: other pivot, cells and walkway height, the place needs a new layout"
-    data = {"id": aid, "summary": i["summary"] + ".", "category": i["cat"], "realms": ["orc"], "tags": sorted({"orc", "toy", *i["tags"]}), "ids": [], "placement": i["place"],
-            "notes": f"Meant to replace {old} ({how}); the old files and uploads stay untouched. Pivot, front and collision: assets/specs/{aid}.json; doors, loot spots and boxes: tools/studio/toy_orc_buildings_data.luau; rules and review record: docs/TOY-ORC-BUILDINGS.md. "
-                     "Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded."}
+    data = {"id": aid, "summary": i["summary"] + ".", "category": i["cat"], "realms": ["orc"], "tags": sorted({"orc", "toy", *i["tags"]}), "ids": ([{"type": "Model", "id": LAY.status_texts(aid)[3], "state": "current"}] if LAY.status_texts(aid)[3] else []), "placement": i["place"],
+            "notes": f"Meant to replace {old} ({how}); the old files and uploads stay untouched. Pivot, front and collision: assets/specs/{aid}.json; doors, loot spots and boxes: tools/studio/toy_orc_buildings_data.luau; rules and review record: docs/TOY-ORC-BUILDINGS.md. " +
+                     LAY.status_texts(aid)[2] + " No owner approval of the design is recorded."}
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

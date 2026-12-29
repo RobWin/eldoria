@@ -15,7 +15,13 @@
     "toy",
     "tusks"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "89964865245686",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "against a slope or cliff, front clear",
     "maxSlopeDeg": 8,
@@ -29,5 +35,5 @@
       "env-toyorc-ground-cracked"
     ]
   },
-  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-ash-cave-mouth.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-surprise-orc-ash-cave-mouth (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-ash-cave-mouth.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Replaces the look of env-surprise-orc-ash-cave-mouth (drop-in); pivot = old position + (0, 0) in the Blender frame of the old model. Old files and uploads stay untouched."
 }

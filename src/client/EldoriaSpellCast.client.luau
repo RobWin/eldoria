@@ -8,7 +8,8 @@
 	INERT without the remote folder EldoriaSpellCast: the server creates it only in Studio. Until then this script only
 	listens for the folder and creates nothing.
 
-	Pose: one MeleeAnimator per caster character plays the generic staff cast through the shared CharacterJointWriter.
+	Pose: one MeleeAnimator per caster character plays the generic staff cast through the shared CharacterJointWriter;
+	every catalogue spell has its own cast pose (SpellPoseData); the generic staff cast is only the fallback for an unknown id.
 	A melee swing always wins: a cast shown during a swing gets no pose (the effect still plays), and a swing that starts
 	during a cast pose ends the pose. The cast pose does not use the weapon trail, so ending it cannot cut the swing's.
 	Runtime behaviour is UNVERIFIED in Studio.
@@ -35,6 +36,7 @@ local function start(folder, Eldoria, SpellCastRules)
 	local MovementPose = require(Eldoria:WaitForChild("MovementPose"))
 	local SpellCastContexts = require(Eldoria:WaitForChild("SpellCastContexts"))
 	local SpellCatalog = require(Eldoria:WaitForChild("SpellCatalog"))
+	local SpellPoseData = require(Eldoria:WaitForChild("SpellPoseData"))
 	local SwingObserver = require(Eldoria:WaitForChild("SwingObserver"))
 	local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 	local UiLayout = require(Eldoria:WaitForChild("UiLayout"))
@@ -42,6 +44,19 @@ local function start(folder, Eldoria, SpellCastRules)
 	local MeleeAnimator = require(script.Parent:WaitForChild("MeleeAnimator"))
 	local SpellFxCore = require(script.Parent:WaitForChild("SpellFxCore"))
 	local SpellFxSpells = require(script.Parent:WaitForChild("SpellFxSpells"))
+	local SpellFxTextures = require(script.Parent:WaitForChild("SpellFxTextures"))
+	local SpellEmberDefs = require(Eldoria:WaitForChild("SpellEmberDefs"))
+	local SpellTextureDefs = require(Eldoria:WaitForChild("SpellTextureDefs"))
+
+	-- Start loading the ember_lance images and the shared spell images now, so the first cast does not show solid squares.
+	local ownIds = {}
+	for _, id in pairs(SpellEmberDefs.ownTextures) do
+		table.insert(ownIds, id)
+	end
+	for _, id in ipairs(SpellTextureDefs.ids()) do
+		table.insert(ownIds, id)
+	end
+	SpellFxTextures.preload(ownIds)
 
 	local castRemote = folder:WaitForChild(SpellCastRules.CAST_REMOTE)
 	local shownRemote = folder:WaitForChild(SpellCastRules.SHOWN_REMOTE)
@@ -158,7 +173,7 @@ local function start(folder, Eldoria, SpellCastRules)
 	end
 
 	-- Death is checked every frame by MeleeAnimator.
-	local function playPose(caster, character, root, tool)
+	local function playPose(caster, character, root, tool, spellId)
 		local camera = Workspace.CurrentCamera
 		if
 			locked(character)
@@ -173,7 +188,13 @@ local function start(folder, Eldoria, SpellCastRules)
 		if writer:swing() ~= nil then
 			return
 		end
-		animator:playRemote(tool, POSE_TYPE, POSE_STEP, writer)
+		-- A spell with a clip of its own (SpellPoseData) plays it; every other spell keeps the generic staff cast.
+		local spellStep = SpellPoseData.stepFor(spellId)
+		if spellStep then
+			animator:playRemote(tool, SpellPoseData.WEAPON_TYPE, spellStep, writer)
+		else
+			animator:playRemote(tool, POSE_TYPE, POSE_STEP, writer)
+		end
 		animator.trail = nil -- the trail belongs to melee swings
 	end
 
@@ -221,7 +242,7 @@ local function start(folder, Eldoria, SpellCastRules)
 				table.insert(facts.allies, feetOf(near.character, near.root))
 			end
 			if tool then
-				playPose(caster, character, root, tool)
+				playPose(caster, character, root, tool, message.spellId)
 			end
 		end
 		local context = SpellCastContexts.build(message.spellId, facts)
