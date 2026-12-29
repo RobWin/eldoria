@@ -1626,8 +1626,8 @@ local cases: { Case } = {
 			assert(not string.find(dodge, 'Energy", %+', 1, false), "dodge never refunds Energy")
 			local _, adjusts = string.gsub(vendor, "SurvivalStats%.adjust%(", "")
 			assert(
-				adjusts == 5,
-				"Energy writes: jump, sprint drain, regen, dodge, blocked hit; got " .. adjusts
+				adjusts == 6,
+				"Energy writes: jump, sprint drain, regen, dodge, blocked hit, combo spend; got " .. adjusts
 			)
 			local setupDodge = section("local function setupCharacter(", "\nend\n")
 			assert(
@@ -1794,7 +1794,7 @@ local cases: { Case } = {
 			assert(idNames == 1, "startMovement names the IncomingDamage module once")
 			local hookAt = within(
 				body,
-				"require(root.systems.IncomingDamage).set(function(player, raw, src, attackerPosition, direction, mob)"
+				"require(root.systems.IncomingDamage).set(function(player, raw, src, attackerPosition, direction, ...)"
 			)
 			local blockSet = within(body, "require(root.systems.BlockProvider).set(BlockRules, blockCfg,")
 			assert(blockSet < start, "BlockProvider.set before Movement.start")
@@ -2121,6 +2121,36 @@ local cases: { Case } = {
 				-- recorded in assets/catalog/roblox-asset-ids.md and THIRD-PARTY-NOTICES.md.
 				["130784236609312"] = true, -- water_streaks
 				["124667894175275"] = true, -- lava_flow
+				-- ember_lance spell textures (own procedural work, tools/gen/fx_spell_textures.py), only in
+				-- SpellEmberDefs.luau; recorded in assets/catalog/roblox-asset-ids.md and THIRD-PARTY-NOTICES.md.
+				["90638186830010"] = true, -- ember_flame_flipbook
+				["97887309341318"] = true, -- ember_fireball_flipbook
+				["128878440204294"] = true, -- ember_smoke_flipbook
+				["108504562238966"] = true, -- ember_glow
+				["103036689939279"] = true, -- ember_spark
+				["81489707657787"] = true, -- ember_ring
+				["104382067859695"] = true, -- ember_rune (superseded)
+				["89916287911667"] = true, -- ember_rune_v2
+				-- shared spell textures (same generator), only in SpellTextureDefs.luau; same catalog and notices.
+				["104261109070072"] = true, -- spell_glow
+				["117663143517098"] = true, -- spell_arc_flipbook
+				["98250511985517"] = true, -- spell_frost_flipbook
+				["130439470089137"] = true, -- spell_wisp_flipbook
+				["70382506966022"] = true, -- spell_splash_flipbook
+				["92551373401512"] = true, -- spell_shard
+				["72023924449861"] = true, -- spell_leaf
+				["107704404242979"] = true, -- spell_petal
+				["139341518724764"] = true, -- spell_droplet
+				["88475850071797"] = true, -- spell_crescent
+				["89663575461649"] = true, -- spell_star
+				["88619817988073"] = true, -- spell_spark
+				["119412576234431"] = true, -- spell_ring
+				["101498965267773"] = true, -- spell_vine
+				["74984069640230"] = true, -- spell_bark
+				["135935489300307"] = true, -- spell_rune_frost
+				["97279089847276"] = true, -- spell_rune_nature
+				["102087744933743"] = true, -- spell_rune_moon
+				["133528178697349"] = true, -- spell_rune_arcane
 				-- Store fire textures (Creator Store model 12136850996), only in FxDefs.luau. Origin unverifiable;
 				-- release-blocking exceptions in assets/catalog/license-exceptions.json (checked below).
 				["11414939890"] = true,
@@ -2169,7 +2199,6 @@ local cases: { Case } = {
 				["92413348831447"] = true, -- kit_human_m (own work), "Human modular parts" in the catalog
 				["71970169358468"] = true, -- kit_human_f (own work), "Human modular parts" in the catalog
 				["121604607545293"] = true, -- kit_bandit (own work), "Bandit modular parts" in the catalog
-				["74985343308308"] = true, -- Human male comic figure v4 (own work), assets/catalog/models/characters-figure-human-m-v4.json
 				-- Enemy models (own work), only in src/server/EnemyRigData.luau; recorded in
 				-- assets/catalog/roblox-asset-ids.md, "Enemy models v1".
 				["101740304507239"] = true, -- orc_warrior_common
@@ -2180,8 +2209,7 @@ local cases: { Case } = {
 				["130906289356708"] = true, -- skeleton_warrior_rare
 				["94095695732453"] = true, -- skeleton_warrior_legendary
 				["100216422187464"] = true, -- minotaur_brute_uncommon
-				["72747322969387"] = true, -- cave_troll_common
-				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
+				["72747322969387"] = true, -- cave_troll_common				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
 				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
 				["135629253292812"] = true, -- hideout-campfire
 				["88964058392033"] = true, -- hideout-tent

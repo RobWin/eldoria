@@ -204,7 +204,32 @@ function SpellFxWorld.new(s: any): any
 		end,
 	}
 	local replicated: any = newToken("", world.modules)
+	-- Fake ContentProvider: world.contentMode "Success" (default) / "Failure" report at once; "Pending" keeps the callbacks
+	-- in world.pendingLoads until world.finishLoads(statusName).
+	world.contentMode = "Success"
+	world.pendingLoads = {} :: { { id: string, cb: (string, any) -> () } }
+	local contentProvider: any = {
+		PreloadAsync = function(_self: any, list: { any }, cb: ((string, any) -> ())?)
+			for _, inst in ipairs(list) do
+				if cb ~= nil then
+					if world.contentMode == "Pending" then
+						table.insert(world.pendingLoads, { id = inst.Texture, cb = cb })
+					else
+						cb(inst.Texture, { Name = world.contentMode })
+					end
+				end
+			end
+		end,
+	}
+	function world.finishLoads(status: string)
+		local list = world.pendingLoads
+		world.pendingLoads = {}
+		for _, load in ipairs(list) do
+			load.cb(load.id, { Name = status })
+		end
+	end
 	local services: any = {
+		ContentProvider = contentProvider,
 		GuiService = guiService,
 		Lighting = lighting,
 		Players = players,
@@ -246,6 +271,11 @@ function SpellFxWorld.new(s: any): any
 		ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
 		NumberRange = roblox.NumberRange,
 		os = { clock = clock.read, time = os.time },
+		task = {
+			spawn = function(fn: any, ...: any)
+				fn(...)
+			end,
+		},
 		typeof = function(value: any): string
 			if isInstance(value) then
 				return "Instance"
@@ -270,10 +300,12 @@ function SpellFxWorld.new(s: any): any
 	for _, name in ipairs({
 		"SpellFxDefs",
 		"SpellFxLogic",
+		"FxLogic",
 		"SpellCatalog",
 		"SpellLayout",
 		"SpellBudget",
 		"SpellEmberDefs",
+		"SpellTextureDefs",
 		"SpellBoltDefs",
 		"SpellGroundDefs",
 		"SpellWardDefs",
@@ -287,6 +319,7 @@ function SpellFxWorld.new(s: any): any
 	load("src/client/SpellFxCore.luau", "SpellFxCore")
 	load("src/client/UnderwaterState.luau", "UnderwaterState")
 	load("src/client/ScreenFx.luau", "ScreenFx")
+	load("src/client/SpellFxTextures.luau", "SpellFxTextures") -- before the Kit: it requires the textures module
 	load("src/client/SpellFxKit.luau", "SpellFxKit")
 	load("src/client/SpellFxStaff.luau", "SpellFxStaff")
 	load("src/client/SpellFx.luau", "SpellFx")
@@ -303,7 +336,10 @@ function SpellFxWorld.new(s: any): any
 	world.Defs = world.modules["Eldoria/SpellFxDefs"]
 	world.Enum = enum
 	world.ScreenFx = world.modules.ScreenFx
+	world.Textures = world.modules.SpellFxTextures
 	world.Ember = world.modules["Eldoria/SpellEmberDefs"]
+	world.TextureDefs = world.modules["Eldoria/SpellTextureDefs"]
+	world.Kit = world.modules.SpellFxKit
 	world.Bolts = world.modules["Eldoria/SpellBoltDefs"]
 	world.Ground = world.modules["Eldoria/SpellGroundDefs"]
 	world.Wards = world.modules["Eldoria/SpellWardDefs"]

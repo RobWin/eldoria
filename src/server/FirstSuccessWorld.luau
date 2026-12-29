@@ -41,6 +41,7 @@ local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
 local Loc = require(Eldoria:WaitForChild("Loc"))
 local CampGuards = require(script.Parent.CampGuards)
 local ContainerAccess = require(script.Parent.ContainerAccess)
+local FallDamage = require(script.Parent.FallDamage)
 local FirstSuccessGuardWatch = require(script.Parent.FirstSuccessGuardWatch)
 local FirstSuccessPlacement = require(script.Parent.FirstSuccessPlacement)
 local GroundProbe = require(script.Parent.GroundProbe)
@@ -783,6 +784,7 @@ function FirstSuccessWorld.start(deps: any): Handle
 			local flat = Vector3.new(look.X, 0, look.Z)
 			if flat.Magnitude > 0.1 and character.Parent then
 				local position = character:GetPivot().Position
+				FallDamage.moved(character)
 				character:PivotTo(CFrame.lookAt(position, position + flat))
 			end
 			local box, boxSize = sample.chest:GetBoundingBox()

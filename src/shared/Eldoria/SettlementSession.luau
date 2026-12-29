@@ -43,7 +43,14 @@
 	    values: a call may commit and then report failure or raise.
 	  * upgrade and purchase: the next section is complete before the price is taken, so nothing can fail after it.
 	  * If the state cannot be read after a call, the outcome is unknown: the answer is "unverified", the level or
-	    stage does not rise and nothing is credited.
+	    stage does not rise and nothing is credited. The matching revision rises too (section revision for deposit,
+	    withdraw, upgrade and packing; hideout revision for a purchase), so a request made against the old view is
+	    "stale-revision" and no stale grid is served.
+	  * A client request (deposit, withdraw, upgrade, purchase) that ends "unverified" is remembered with its opId and
+	    parameters (kind, itemId, quantity, toStage, expectedRevision; the last MAX_UNVERIFIED per player). It is never
+	    executed again: the exact resend answers "unverified" without a port call, the same opId with any other
+	    parameter "op-id-reused". A new opId must carry the new revision. Session only: lost on rejoin (nothing is
+	    saved, #12). Internal arrival-loot ids are not remembered.
 
 	DEVIATION from "only secured loot may be deposited" (#1/#3): there is no extraction loop yet, so
 	STUDIO_TEST_SECURED_ITEMS counts as secured, and ONLY while isStudio() is true. Everywhere else
@@ -104,6 +111,7 @@ local SettlementSession = {}
 SettlementSession.MIN_INTERVAL = 0.25 -- seconds between accepted requests per player
 SettlementSession.MAX_QUANTITY = 99 -- limit of one world grant call
 SettlementSession.PACK_STACKS = 128 -- more than a full backpack and every worn piece
+SettlementSession.MAX_UNVERIFIED = 32 -- remembered requests with an unverified outcome per player
 SettlementSession.MAX_STACK_IDS = 64 -- per item, and characters per id: the limits of the WeaponCondition message
 
 SettlementSession.STUDIO_TEST_SECURED_ITEMS = {
@@ -279,12 +287,19 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		local change = settlement.changeOf(before.stash.instances, after.stash.instances)
 		local callOk, _, code = pcall(port.stash[name], player, itemId, n, change)
 		local now = readChest(player)
-		if now == nil then
-			return "unknown", nil
+		local outcome = "unknown"
+		if now ~= nil then
+			local delta = ((totalsOf(now)[itemId] or 0) - (totalsOf(held)[itemId] or 0)) * sign
+			outcome = if delta == n then "done" elseif delta == 0 then "none" else "unknown"
 		end
-		local delta = ((totalsOf(now)[itemId] or 0) - (totalsOf(held)[itemId] or 0)) * sign
-		return if delta == n then "done" elseif delta == 0 then "none" else "unknown",
-			if callOk then code else nil
+		if outcome == "unknown" then
+			-- The chest may have changed: every request made against the old revision is stale from now on.
+			local record = records[player]
+			if record ~= nil then
+				record.section.revision += 1
+			end
+		end
+		return outcome, if callOk and now ~= nil then code else nil
 	end
 
 	local function depositsEnabled(): boolean
@@ -421,6 +436,9 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		local paid, refusal =
 			pay(player, settlement.UPGRADE_COSTS[record.section.workbenchLevel], "upgrade-failed")
 		if not paid then
+			if refusal == "unverified" then
+				record.section.revision += 1 -- the price may be gone: the old revision is stale
+			end
 			return false, refusal
 		end
 		keepSection(record, plan.section)
@@ -534,6 +552,9 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 				pcall(port.plots.release, plotKey(player))
 				record.plot = nil
 			end
+			if refusal == "unverified" then
+				record.hideout.revision += 1 -- the price may be gone: the old hideout revision is stale
+			end
 			return false, refusal
 		end
 		keepSection(record, section)
@@ -573,12 +594,12 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 
 	-- The stash as a grid for the panel: { width, height, cells = { { itemId, quantity, x, y, w, h } }, unplaced = {
 	-- { itemId, quantity } } }, or nil without a stage or grid. Cached per section revision and stage.
-	local function gridView(player: any, record: any, entries: { any }): any?
+	local function gridView(player: any, record: any, entries: { any }, readable: boolean): any?
 		local stage = stageOf(record)
 		if stage == "none" or port.grid == nil then
 			return nil
 		end
-		local cache = record.gridCache
+		local cache = if readable then record.gridCache else nil -- never trust a cache while the chest is unreadable
 		if cache ~= nil and cache.revision == record.section.revision and cache.stage == stage then
 			return cache.view
 		end
@@ -609,7 +630,11 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 				view = { width = grid.width, height = grid.height, cells = cells, unplaced = rest }
 			end
 		end
-		record.gridCache = { revision = record.section.revision, stage = stage, view = view }
+		if readable then
+			record.gridCache = { revision = record.section.revision, stage = stage, view = view }
+		else
+			record.gridCache = nil
+		end
 		return view
 	end
 
@@ -621,7 +646,8 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			return nil
 		end
 		local section = record.section
-		local entries = readChest(player) or {} -- empty while the player has no item record yet
+		local read = readChest(player)
+		local entries = read or {} -- empty while the player has no item record yet
 		local function sorted(counts: { [string]: number }): { any }
 			local list = {}
 			for itemId, count in pairs(counts) do
@@ -665,7 +691,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			capacity = section.stash.capacity,
 			depositable = depositList,
 			depositEnabled = depositsEnabled(),
-			stashGrid = gridView(player, record, entries),
+			stashGrid = gridView(player, record, entries, read ~= nil),
 			hideout = if record.hideout
 				then {
 					stage = record.hideout.stage,
@@ -734,7 +760,32 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return clean, nil
 	end
 
-	local function run(player: any, record: any, request: any): (boolean, string)
+	-- Same request as the one remembered: every parameter the ledgers compare.
+	local function sameRequest(entry: any, request: any): boolean
+		return entry.kind == request.kind
+			and entry.expectedRevision == request.expectedRevision
+			and entry.itemId == request.itemId
+			and entry.quantity == request.quantity
+			and entry.toStage == request.toStage
+	end
+
+	-- Client request ids whose outcome was "unverified" (session only), see the header.
+	local function rememberUnverified(record: any, request: any)
+		local list = record.unverified
+		table.insert(list, {
+			opId = request.opId,
+			kind = request.kind,
+			itemId = request.itemId,
+			quantity = request.quantity,
+			toStage = request.toStage,
+			expectedRevision = request.expectedRevision,
+		})
+		while #list > SettlementSession.MAX_UNVERIFIED do
+			table.remove(list, 1)
+		end
+	end
+
+	local function execute(player: any, record: any, request: any): (boolean, string)
 		if not is("isLoaded", player) then
 			return false, "not-loaded"
 		elseif not is("alive", player) then
@@ -747,6 +798,20 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			return false, "not-loaded"
 		end
 		return operations[request.kind](player, record, request, inventory)
+	end
+
+	local function run(player: any, record: any, request: any): (boolean, string)
+		for _, entry in ipairs(record.unverified) do
+			if entry.opId == request.opId then
+				-- Never executed again, whatever the chest looks like now.
+				return false, if sameRequest(entry, request) then "unverified" else "op-id-reused"
+			end
+		end
+		local ok, code = execute(player, record, request)
+		if not ok and code == "unverified" then
+			rememberUnverified(record, request)
+		end
+		return ok, code
 	end
 
 	local function maxStack(itemId: string): number
@@ -1098,6 +1163,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 				lootOps = 0,
 				hideout = if port.hideout ~= nil then port.hideout.new() else nil,
 				plot = nil,
+				unverified = {}, -- the last client requests that ended "unverified", never executed again
 			}
 			announceLevel(player, records[player])
 		end

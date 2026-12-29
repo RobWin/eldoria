@@ -14,7 +14,13 @@
     "toy",
     "yellow"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "76537382976874",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "ash or rock ground",
     "maxSlopeDeg": 25,
@@ -27,5 +33,5 @@
       "per100x100": 8
     }
   },
-  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-grass-dry-b.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Part of the volcano gorge set; replaces no old model. Old files and uploads stay untouched."
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-grass-dry-b.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Part of the volcano gorge set; replaces no old model. Old files and uploads stay untouched."
 }

@@ -12,7 +12,13 @@
     "storage",
     "toy"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "131412808113295",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "camp ground",
     "maxSlopeDeg": 8,
@@ -23,5 +29,5 @@
       "env-toyorc-clan-banner"
     ]
   },
-  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-barrel.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed."
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-barrel.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. No owner approval of the design is recorded. Meant to replace the look of the trim-textured env-ashlands-* pieces; nothing removed. Uploaded 2026-12-28 (moderation Approved); placed in a local test place, not walk-tested."
 }

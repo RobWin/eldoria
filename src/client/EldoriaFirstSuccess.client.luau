@@ -211,7 +211,7 @@ local function mapKey(name: string, gamepad: boolean): string
 end
 
 -- Not in InputMap: walking (Roblox's PlayerModule), the attack (Tool.Activated: the left mouse button, R2 on a gamepad, a
--- tap on touch; the starter weapon is a Tool) and both prompts of the mission (ProximityPrompt defaults: E, ButtonX).
+-- tap on touch; the starter weapon is a Tool) and both prompts of the mission (E; on a gamepad ButtonY, set by EldoriaInput).
 -- Everything else comes from InputMap: the weapon is hotbar slot 1 (gamepad: hotbarNext cycles to it), healing is the
 -- action quickHeal, the inventory the action inventory. The D-pad shortcuts do nothing while a button is selected.
 local function hintArgs(where: string): { [string]: string }
@@ -224,7 +224,7 @@ local function hintArgs(where: string): { [string]: string }
 		attack = keyLabel(Enum.KeyCode.ButtonR2),
 		heal = mapKey("quickHeal", gamepad),
 		slot = tostring(HealingUse.HOTBAR_SLOT),
-		use = keyLabel(if gamepad then Enum.KeyCode.ButtonX else Enum.KeyCode.E),
+		use = keyLabel(if gamepad then Enum.KeyCode.ButtonY else Enum.KeyCode.E),
 		inventory = mapKey("inventory", gamepad),
 		select = keyLabel(Enum.KeyCode.ButtonSelect),
 	}

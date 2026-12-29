@@ -77,6 +77,7 @@ local CREAM = Color3.fromRGB(255, 244, 214)
 local GOLD_FRAME = Color3.fromRGB(206, 160, 76)
 local GOLD_DARK = Color3.fromRGB(120, 76, 20)
 local CAMERA_FOV = 40
+local FIGURE_TURN = math.rad(18) -- of the large figure
 
 -- Procedural clothing parts of CreatureFactory: hidden in the game until armor is equipped.
 local PREVIEW_CLOTHING = {
@@ -724,18 +725,13 @@ local fadeThread: thread? = nil
 
 local templates: { [string]: Model } = {} -- dressed rigs, never parented: portraits and the figure are clones
 local failed: { [string]: boolean } = {}
-local figures: { [string]: { model: Model, height: number } } = {}
+local figures: { [string]: { model: Model, height: number, width: number } } = {}
 local figureShown: Model? = nil
 local portraitModels: { [string]: Model } = {} -- the clone shown in each card's portrait
-local humanModelApplied = false -- the uploaded Human model replaced the rig; a later rig result must not overwrite it
+local modelApplied: { [string]: boolean } = {} -- the published figure replaced the rig; a later rig result must not overwrite it
 
 local function currentRace(): any
 	return player:GetAttribute(LoadReadiness.RACE_ATTRIBUTE)
-end
-
-local function figureHeightOf(raceId: string): number
-	local figure = figures[raceId]
-	return if figure then figure.height else 5.6
 end
 
 -- The hall camera follows the figure region (screen coordinates of the full-bleed backdrop).
@@ -756,7 +752,14 @@ local function aimHall()
 		w = layout.figure.w,
 		h = layout.figure.h,
 	}
-	Hall.aim(hallCamera, full, region, figureHeightOf(pick))
+	local figure = figures[pick]
+	Hall.aim(
+		hallCamera,
+		full,
+		region,
+		if figure then figure.height else 5.6,
+		if figure then figure.width else nil
+	)
 end
 
 -- The decoration of the hall (window, banner, shield, armour, rack, barrel, lanterns) follows the layout, so that
@@ -798,11 +801,15 @@ local function showFigure()
 		-- A slight turn towards the right-hand side, so the figure is not flat on.
 		model:PivotTo(
 			CFrame.new(0, size.Y / 2, 0)
-				* CFrame.Angles(0, math.rad(-18), 0)
+				* CFrame.Angles(0, -FIGURE_TURN, 0)
 				* CFrame.new(0, -size.Y / 2, 0)
 				* model:GetPivot()
 		)
-		figure = { model = model, height = size.Y }
+		figure = {
+			model = model,
+			height = size.Y,
+			width = size.X * math.cos(FIGURE_TURN) + size.Z * math.sin(FIGURE_TURN), -- as turned
+		}
 		figures[pick] = figure
 	end
 	local model = if figure then figure.model else nil
@@ -957,24 +964,30 @@ end
 -- Visibility
 ---------------------------------------------------------------------------------------------------
 
--- Mitigation (cause unproven): on a cold first run the uploaded Human model could stay invisible in the ViewportFrames.
--- One client-local warm clone sits in workspace for a few seconds and the viewport children are re-parented at fixed
--- times. Every refresh resolves its state at fire time; nothing is captured earlier.
-local HUMAN_REFRESH_AT = { 2, 6, 15 } -- seconds after the start
-local HUMAN_WARM_HEIGHT = 500
-local humanRefreshThread: thread? = nil
-local humanWarmClone: Model? = nil
+-- Mitigation (cause unproven): on a cold first run an uploaded model could stay invisible in the ViewportFrames.
+-- One client-local warm clone per published figure sits in workspace for a few seconds, and the viewport children are
+-- re-parented at fixed times. Every refresh resolves its state at fire time; nothing is captured earlier.
+local REFRESH_AT = { 2, 6, 15 } -- seconds after the start
+local WARM_HEIGHT = 500
+local refreshThreads: { [string]: thread } = {}
+local warmClones: { [string]: Model } = {}
 
-local function stopHumanRefresh()
-	local thread = humanRefreshThread
-	humanRefreshThread = nil
+local function stopRefresh(raceId: string)
+	local thread = refreshThreads[raceId]
+	refreshThreads[raceId] = nil
 	if thread then
 		task.cancel(thread)
 	end
-	local warm = humanWarmClone
-	humanWarmClone = nil
+	local warm = warmClones[raceId]
+	warmClones[raceId] = nil
 	if warm then
 		warm:Destroy() -- a cancelled thread runs no cleanup
+	end
+end
+
+local function stopAllRefreshes()
+	for raceId in cards do
+		stopRefresh(raceId)
 	end
 end
 
@@ -986,9 +999,9 @@ local function reparentInPlace(item: Instance)
 	end
 end
 
-local function startHumanRefresh()
-	stopHumanRefresh()
-	local template = templates.Human
+local function startRefresh(raceId: string)
+	stopRefresh(raceId)
+	local template = templates[raceId]
 	if not template or not gui.Parent then
 		return
 	end
@@ -1002,29 +1015,29 @@ local function startHumanRefresh()
 			part.CastShadow = false
 		end
 	end
-	warm:PivotTo(CFrame.new(0, HUMAN_WARM_HEIGHT, 0))
+	warm:PivotTo(CFrame.new(cards[raceId].index * 12, WARM_HEIGHT, 0)) -- side by side
 	warm.Parent = workspace
-	humanWarmClone = warm
-	humanRefreshThread = task.spawn(function()
+	warmClones[raceId] = warm
+	refreshThreads[raceId] = task.spawn(function()
 		local last = 0
-		for _, at in HUMAN_REFRESH_AT do
+		for _, at in REFRESH_AT do
 			task.wait(at - last)
 			last = at
 			if shown and gui.Parent then
-				local figure = figures.Human
+				local figure = figures[raceId]
 				if figure and figureShown == figure.model then
 					reparentInPlace(figure.model)
 				end
-				local portrait = portraitModels.Human
-				local card = cards.Human
+				local portrait = portraitModels[raceId]
+				local card = cards[raceId]
 				if portrait and card and portrait.Parent == card.portrait then
 					reparentInPlace(portrait)
 				end
 			end
 		end
-		humanRefreshThread = nil
-		local done = humanWarmClone
-		humanWarmClone = nil
+		refreshThreads[raceId] = nil
+		local done = warmClones[raceId]
+		warmClones[raceId] = nil
 		if done then
 			done:Destroy()
 		end
@@ -1037,7 +1050,7 @@ local function setShown(visible: boolean, keepBackdrop: boolean?)
 	end
 	shown = visible
 	if not visible then
-		stopHumanRefresh()
+		stopAllRefreshes()
 	end
 	if visible then
 		confirming = false
@@ -1059,8 +1072,8 @@ local function setShown(visible: boolean, keepBackdrop: boolean?)
 		applyNavigation()
 		setPick(pick)
 		focusForGamepad()
-		if humanModelApplied then
-			startHumanRefresh()
+		for raceId in modelApplied do
+			startRefresh(raceId)
 		end
 	else
 		overlay.Visible = false
@@ -1149,39 +1162,14 @@ closeButton.Activated:Connect(closeScreen)
 
 -- Head and shoulders of a rig standing at the origin, framed from the head's own size so that every race fills its
 -- card the same way, however tall the rig is (a short dwarf, a big orc): from just above the head down to the upper
--- chest. Hair, horns or hats above the head are cut off at 1.1 head heights above its centre.
+-- chest. Hair, horns or hats above the head are cut off at 1.1 head heights above its centre. A published figure has an
+-- invisible Head of the size of its skull for this, so ears, beards and helmets do not change the framing.
 local function framePortrait(card, rig: Model)
 	rig:PivotTo(CFrame.new(0, 0, 0))
 	local head = rig:FindFirstChild("Head")
 	local bounds, size = rig:GetBoundingBox()
 	local headY, headH, headX
-	-- An uploaded figure may split the head into "Head" and "Head__N": frame the union of all of them.
-	local splits: { BasePart } = {}
-	for _, child in rig:GetChildren() do
-		if child:IsA("BasePart") and PreviewFigures.splitBase(child.Name) == "Head" then
-			table.insert(splits, child)
-		end
-	end
-	if head and head:IsA("BasePart") and #splits > 0 then
-		table.insert(splits, head)
-		local lo, hi, left, right = math.huge, -math.huge, math.huge, -math.huge
-		for _, part in splits do
-			local cf, s = part.CFrame, part.Size
-			local hy = (
-				math.abs(cf.RightVector.Y) * s.X
-				+ math.abs(cf.UpVector.Y) * s.Y
-				+ math.abs(cf.LookVector.Y) * s.Z
-			) / 2
-			local hx = (
-				math.abs(cf.RightVector.X) * s.X
-				+ math.abs(cf.UpVector.X) * s.Y
-				+ math.abs(cf.LookVector.X) * s.Z
-			) / 2
-			lo, hi = math.min(lo, cf.Position.Y - hy), math.max(hi, cf.Position.Y + hy)
-			left, right = math.min(left, cf.Position.X - hx), math.max(right, cf.Position.X + hx)
-		end
-		headY, headH, headX = (lo + hi) / 2, math.max(hi - lo, 0.2), (left + right) / 2
-	elseif head and head:IsA("BasePart") then
+	if head and head:IsA("BasePart") then
 		headY, headH, headX = head.Position.Y, math.max(head.Size.Y, 0.2), head.Position.X
 	else
 		headY, headH, headX = bounds.Position.Y + size.Y * 0.4, size.Y * 0.18, bounds.Position.X
@@ -1286,8 +1274,8 @@ for raceId, card in cards do
 		if not gui.Parent then
 			return
 		end
-		if raceId == "Human" and humanModelApplied then
-			-- The uploaded model arrived first: it stays, whatever the rig build did.
+		if modelApplied[raceId] then
+			-- The published figure arrived first: it stays, whatever the rig build did.
 			if ok and rig then
 				rig:Destroy()
 			end
@@ -1329,8 +1317,9 @@ for raceId, card in cards do
 end
 
 ---------------------------------------------------------------------------------------------------
--- Uploaded Human figure: replaces the generated rig once it has replicated and preloaded. The rig above is the
--- immediate fallback; no appearance, dressing, toy face or clothing hiding is applied to this model.
+-- Published figures: the figure each race wears in the game replaces the generated rig once it has replicated and
+-- preloaded. The rig above is the immediate fallback; no appearance, dressing, toy face or clothing hiding is applied
+-- to these models.
 ---------------------------------------------------------------------------------------------------
 
 local function previewEntries(model: Instance): { any }
@@ -1346,7 +1335,7 @@ local function applyPreviewModel(raceId: string, model: Model)
 	if not card or not gui.Parent then
 		return
 	end
-	humanModelApplied = true
+	modelApplied[raceId] = true
 	failed[raceId] = nil
 	local oldPortrait = portraitModels[raceId]
 	if oldPortrait then
@@ -1379,21 +1368,13 @@ local function applyPreviewModel(raceId: string, model: Model)
 		oldTemplate:Destroy()
 	end
 	if shown then
-		startHumanRefresh()
+		startRefresh(raceId)
 	end
 end
 
--- Complete = the server's PartCount attribute is valid, the model holds exactly that many children and they validate.
+-- Complete = the model holds exactly the number of children of the server's PartCount attribute, and they validate.
 local function previewComplete(model: Instance): (boolean, string?)
-	local expected = PreviewFigures.expectedCount(model:GetAttribute(PreviewFigures.COUNT_ATTRIBUTE))
-	if not expected then
-		return false, "missing or invalid " .. PreviewFigures.COUNT_ATTRIBUTE
-	end
-	local entries = previewEntries(model)
-	if #entries ~= expected then
-		return false, "parts " .. #entries .. " of " .. expected
-	end
-	return PreviewFigures.validateParts(entries)
+	return PreviewFigures.check(previewEntries(model), model:GetAttribute(PreviewFigures.COUNT_ATTRIBUTE))
 end
 
 -- Waits event-driven (and bounded) until the model holds exactly its PartCount parts, then calls onReady(model).
@@ -1420,7 +1401,7 @@ local function whenPreviewComplete(model: Model, onReady: (Model) -> ())
 		if good then
 			onReady(model)
 		else
-			warn("[RaceUI] uploaded figure kept out: " .. tostring(problem))
+			warn(`[RaceUI] figure of {model.Name} kept out: {problem}`)
 		end
 	end
 	timer = task.delay(PreviewFigures.CLIENT_WAIT_SECONDS, function()
@@ -1444,7 +1425,7 @@ end
 local function adoptPreviewModel(raceId: string, source: Model)
 	local complete, problem = previewComplete(source)
 	if not complete then
-		warn("[RaceUI] uploaded figure invalid: " .. tostring(problem))
+		warn(`[RaceUI] figure of {raceId} invalid: {problem}`)
 		return
 	end
 	local template = source:Clone()
@@ -1464,7 +1445,7 @@ local function adoptPreviewModel(raceId: string, source: Model)
 		else
 			template:Destroy()
 			if gui.Parent then
-				warn("[RaceUI] uploaded figure did not preload, the generated rig stays")
+				warn(`[RaceUI] figure of {raceId} did not preload, the generated rig stays`)
 			end
 		end
 	end
@@ -1489,14 +1470,14 @@ do
 	local handled: { [string]: boolean } = {}
 	local function watchFolder(folder: Instance)
 		local function consider(child: Instance)
-			local row = PreviewFigures.get(child.Name)
-			if not row or handled[child.Name] or not child:IsA("Model") then
+			local raceId = child.Name
+			if not PreviewFigures.isRace(raceId) or handled[raceId] or not child:IsA("Model") then
 				return
 			end
-			handled[child.Name] = true
+			handled[raceId] = true
 			whenPreviewComplete(child, function(model)
 				if gui.Parent then
-					adoptPreviewModel(child.Name, model)
+					adoptPreviewModel(raceId, model)
 				end
 			end)
 		end
@@ -1537,7 +1518,7 @@ gui.Destroying:Connect(function()
 		task.cancel(fadeThread)
 		fadeThread = nil
 	end
-	stopHumanRefresh()
+	stopAllRefreshes()
 	if actionBound then
 		actionBound = false
 		ContextActionService:UnbindAction(CLOSE_ACTION)

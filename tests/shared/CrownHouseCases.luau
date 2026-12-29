@@ -1,11 +1,11 @@
 --!strict
--- Tests for the generated Crown house kit data (tools/studio/crown_house_data.luau) against the pure HouseLayout: the room of the hut and the barn spans
+-- Tests for the generated Crown house kit data (tools/studio/crown_house_data.luau) against the pure HouseLayout: the room of the hut and both barns spans
 -- the whole interior and gets containers for every seed, the smithy with its open bay is no closed room. No Studio execution.
 type Case = { name: string, run: (any) -> () }
 
 local SEEDS = 12
-local SEGMENTS: { [string]: number } = { hut = 2, smithy = 3, barn = 4 }
-local CLOSED = { "hut", "barn" }
+local SEGMENTS: { [string]: number } = { hut = 2, smithy = 3, barn_small = 3, barn = 4 }
+local CLOSED = { "hut", "barn_small", "barn" }
 local MODULES = {
 	"floor",
 	"wall-stone",
@@ -78,7 +78,7 @@ end
 
 local cases: { Case } = {
 	{
-		name = "crown house: eleven modules with their own asset ids, three houses built from known modules on the grid",
+		name = "crown house: eleven modules with their own asset ids, four houses built from known modules on the grid",
 		run = function(s)
 			local kit = s.houseKit
 			local count = 0
@@ -108,6 +108,9 @@ local cases: { Case } = {
 					end
 				end
 				check(bays == segments, id .. ": one roof bay per segment")
+			end
+			for id in pairs(kit.houses) do
+				check(SEGMENTS[id], "house " .. id .. " is not covered by these tests")
 			end
 		end,
 	},
@@ -140,7 +143,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "crown house: one merged floor box, and the room of hut and barn spans the whole interior",
+		name = "crown house: one merged floor box, and the room of hut and both barns spans the whole interior",
 		run = function(s)
 			for id, segments in pairs(SEGMENTS) do
 				local floors = 0
@@ -160,7 +163,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "crown house: hut and barn get containers inside the room and clear of the chest for every seed",
+		name = "crown house: hut and both barns get containers inside the room and clear of the chest for every seed",
 		run = function(s)
 			for _, id in ipairs(CLOSED) do
 				local input = inputOf(s.houseKit.houses[id])

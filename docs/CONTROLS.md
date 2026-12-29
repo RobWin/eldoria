@@ -21,11 +21,13 @@ Source: `src/shared/Eldoria/InputMap.luau`. Mouse buttons are not in it: they ne
 | `nextSpell` | Gameplay | T | D-pad right |
 | `hotbar1` to `hotbar9` | Gameplay | 1 to 9 | - |
 | `hotbarPrevious`, `hotbarNext` | Gameplay | R, F | L1, R1 |
-| `inventory` | Menus | B | D-pad down |
+| `inventory` | Menus | B | D-pad down (also Y without a prompt, see `useOrInventory`) |
 | `quickHeal` | Menus | G | D-pad left |
 | `crafting`, `quests`, `character` | Menus | C, L, K | - |
 | `tutorial`: switch of the mission tutorial (only acts while the starter mission runs) | Menus | Y | - (the selectable card button: Select, then A) |
-| world prompts (not in `InputMap`) | - | E (ProximityPrompt default) | X (default) |
+| world prompts (not in `InputMap`) | - | E (ProximityPrompt default) | Y (set on the client by `EldoriaInput`) |
+| `useOrInventory`: inventory, only when no prompt is shown | Gameplay | - | Y |
+| `combo`: three-hit sword combo, only with the Studio-only [directional melee](DIRECTIONAL-MELEE.md#combo); does nothing without it | Gameplay | Z | X |
 | `achievements`, `realmExit` | Menus | J, H | - |
 | `back`: close the panel opened last | Back | - | B |
 | `itemsUse`: use or equip the selected stack; loot window: take one of the selected entry | Items | - | X |
@@ -33,8 +35,8 @@ Source: `src/shared/Eldoria/InputMap.luau`. Mouse buttons are not in it: they ne
 | `itemsPrevious`, `itemsNext`: selection to the previous or next open items window | Items | - | L1, R1 |
 | `map` | own context of `EldoriaNavigation` | M, Tab | - |
 
-Never bound: A (jump), X and Y (prompts), Start and Select (Roblox). The one exception is the context Items for X and Y, because the
-prompts are off while it is on. `InputMapCases` fails on those, on a key used twice in contexts
+Never bound: A (jump), X and Y (reserved), Start and Select (Roblox). The exceptions are the context Items for X and Y, because the
+prompts are off while it is on, and in Gameplay `useOrInventory` on Y and `combo` on X. `InputMapCases` fails on every other use, on a key used twice in contexts
 that can be on together, and on a changed keyboard key.
 
 ## Touch
@@ -56,6 +58,7 @@ buttons; places and sizes are in [HUD-DESIGN](HUD-DESIGN.md#7-touch-hud). Thumbs
 
 - **A tap on the world still swings a melee weapon.** The engine activates the held Tool for it (`Tool.Activated`), and this is kept on
   purpose: tools for harvesting work like that too. It never draws a bow. Both ways share the cooldown and the locks of `EldoriaCombat`.
+- **Gap:** there is no touch button for `combo` yet.
 - With a gamepad the button Menü is reached through the UI selection of Roblox (View/Select button).
 
 ## Contexts
@@ -89,6 +92,12 @@ On a PlayStation pad A, B, X, Y are cross, circle, square, triangle.
 - With the loot window beside the open grid, X and Y act on the grid while the selection is in it, otherwise on the loot window.
 - Opening a window does not take the selection out of another items window. The redraws of the equipment and loot windows build their
   buttons anew and select the same slot or place again.
+- Triangle (Y): a shown prompt is used, otherwise the inventory opens. One press has one owner (prompt, items window or
+  inventory), decided when the button goes down; other Y actions are ignored until it is let go, so opening the inventory
+  or a search with Y held neither rotates nor takes all.
+- With a gamepad the Open/Close prompt of an open container that can be searched is off (client only), so Y searches; it
+  comes back when the container closes or is no longer searchable, and with keyboard or touch. Such a lid cannot be closed
+  with a gamepad while the search is there.
 - Prompts: `EldoriaInput` is the only writer of `ProximityPromptService.Enabled`. It is false while the input is a gamepad and an
   items window is open; the old value comes back when the last one closes or is destroyed and when the player takes another device.
 - On a small screen the grid moves off the view while the loot window is open; nothing in it can be selected meanwhile.

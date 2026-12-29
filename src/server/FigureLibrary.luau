@@ -25,6 +25,8 @@
 	  FigureLibrary.kitPlan(raceId, choice)          -- plan, library for CharacterKitWear.wear; nil while not built.
 	                                                 -- choice: LookData.kitChoice,
 	                                                 -- its body picks the kit
+	  FigureLibrary.previewModel(raceId, choice?)    -- new unparented, anchored copy of what a player of that race wears;
+	                                                 -- choice: LookData.kitChoice for a kit race; nil while not built
 	  FigureLibrary.mix(kitManifest, unit)           -- random allowed kit choice; unit(n) in [0, 1) per slot (pure)
 	  FigureLibrary.enemyModel(template, unit)       -- new unparented figure of ENEMY_KITS; nil: use the
 	                                                 -- CreatureFactory model
@@ -830,6 +832,44 @@ function FigureLibrary.kitPlan(raceId: any, choice: any): (any, any)
 		layer.color = Color3.fromRGB(layer.rgb[1], layer.rgb[2], layer.rgb[3])
 	end
 	return plan, kit.library
+end
+
+-- What a player of that race wears by default (the plan of wearFigure in EldoriaRaceSystem), as a flat, inert model for
+-- the race selection screen: every worn mesh, placed on the standing rig (feet at y = 0, front -Z) and in its colour,
+-- plus the invisible body part Head, which the portrait is framed from. No joints, Humanoid or scripts.
+function FigureLibrary.previewModel(raceId: any, choice: any?): any
+	local plan, source
+	if FigureLibrary.RACE_KITS[raceId] and choice then
+		plan, source = FigureLibrary.kitPlan(raceId, choice)
+	else
+		plan, source = FigureLibrary.wearPlan(FigureLibrary.playerPreset(raceId))
+	end
+	if not plan then
+		return nil
+	end
+	local rig, parts = buildRig(tostring(raceId), "", plan.parts, plan.hipHeight)
+	local model = Instance.new("Model")
+	local function add(part: any, frame: CFrame)
+		part:ClearAllChildren()
+		part.CFrame = frame
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanTouch = false
+		part.CanQuery = false
+		part.Parent = model
+	end
+	for _, layer in plan.layers do
+		local mesh = source:FindFirstChild(layer.key):Clone()
+		mesh.Name = "Skin_" .. string.gsub(layer.key, "^Skin_", "")
+		if layer.color then
+			mesh.Color = layer.color
+		end
+		add(mesh, parts[layer.part].CFrame * layer.frame)
+	end
+	add(parts.Head, parts.Head.CFrame)
+	rig:Destroy()
+	model.WorldPivot = CFrame.new()
+	return model
 end
 
 -- Slots of a mix; the position is the number given to unit(). Append only: another order changes every enemy.

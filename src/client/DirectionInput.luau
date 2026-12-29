@@ -6,8 +6,10 @@
 	  start()             idempotent; one frame listener for the rest of the session
 	  direction()         "left" | "right" | "middle", or nil while the mouse does not aim (free cursor,
 	                      gamepad, touch, window without focus, dead)
-	  attackDirection()   the same, but with gamepad and touch DirectionIntent.INITIAL while no panel is open and no button is
-	                      selected (EldoriaInput.gameplayAllowed)
+	  attackDirection()   the same; with gamepad and touch the direction chosen by the left stick or a swipe (set) while it
+	                      is kept, else "middle", while no panel is open and no button is selected
+	                      (EldoriaInput.gameplayAllowed). The stick is read from the gamepad state in every frame.
+	  set(direction, keep?), clear()   choose a direction without the mouse (touch swipes); no cursor lock needed
 	  setGuarding(on)     EldoriaBlock: the block button is held
 	  guardDirection()    while it is held and the mouse aims: the last direction moved since shortly before the press,
 	                      "front" without any movement; else nil
@@ -51,6 +53,7 @@ local DirectionInput = {}
 
 local player = Players.LocalPlayer
 local sampler = DirectionIntent.new()
+local pad = DirectionIntent.new() -- gamepad stick and touch swipe: explicit directions, independent of the cursor lock
 local started = false
 local focused = true
 local aiming = false -- the mouse was locked in the last frame
@@ -110,14 +113,39 @@ local function showRing(chosen)
 	end
 end
 
+-- Left stick of the gamepad: a deflection chooses the direction, which stays shortly after the stick returned. Read
+-- every frame, because a stick that is held still sends no InputChanged.
+local function sampleStick()
+	if EldoriaInput.mode() ~= "gamepad" then
+		return
+	end
+	for _, gamepad in ipairs(UserInputService:GetConnectedGamepads()) do
+		for _, input in ipairs(UserInputService:GetGamepadState(gamepad)) do
+			if input.KeyCode == Enum.KeyCode.Thumbstick1 then
+				local direction = DirectionIntent.stick(input.Position.X, input.Position.Y)
+				if direction then
+					DirectionIntent.set(pad, direction, os.clock())
+				end
+			end
+		end
+	end
+end
+
 local function step()
 	local character = player.Character
 	if character ~= lastCharacter then
 		lastCharacter = character
 		release()
+		DirectionIntent.reset(pad)
+	end
+	if focused and living(character) then
+		sampleStick()
 	end
 	if not (focused and living(character) and EldoriaInput.cursorLocked()) then
-		release()
+		release() -- the mouse sampler only: a chosen gamepad or touch direction does not need the lock
+		if not (focused and living(character)) then
+			DirectionIntent.reset(pad)
+		end
 		gui.Enabled = false
 		return
 	end
@@ -200,12 +228,22 @@ function DirectionInput.direction()
 	return if aiming then DirectionIntent.current(sampler, os.clock()) else nil
 end
 
--- Gamepad and touch have no mouse movement to read a direction from, so their attacks all have the same one.
+-- Chooses a direction without the mouse (touch swipe; the stick sets it itself). `keep` in seconds, default
+-- DirectionIntent.KEEP, math.huge = until clear() or the end of the guard. Invalid directions are ignored.
+function DirectionInput.set(direction, keep)
+	DirectionIntent.set(pad, direction, os.clock(), keep)
+end
+
+function DirectionInput.clear()
+	DirectionIntent.clearExplicit(pad)
+end
+
+-- Gamepad and touch have no mouse movement: the chosen direction (stick, swipe) while it is kept, else the middle.
 function DirectionInput.attackDirection()
 	if EldoriaInput.mode() ~= "mouse" then
 		-- Not while a button is selected with the gamepad: the engine still activates the Tool then.
 		return if EldoriaInput.aimReady() and EldoriaInput.gameplayAllowed()
-			then DirectionIntent.INITIAL
+			then DirectionIntent.explicit(pad, os.clock()) or DirectionIntent.PAD_DEFAULT
 			else nil
 	end
 	return DirectionInput.direction()
@@ -214,12 +252,20 @@ end
 function DirectionInput.setGuarding(on)
 	if on and not guarding then
 		guarded = DirectionIntent.recent(sampler, os.clock()) or DirectionalMeleeRules.FRONT
+	elseif not on and guarding then
+		DirectionIntent.clearExplicit(pad)
 	end
 	guarding = on
 end
 
 function DirectionInput.guardDirection()
-	return if aiming and guarding then guarded else nil
+	if not guarding then
+		return nil
+	end
+	if EldoriaInput.mode() ~= "mouse" then
+		return DirectionIntent.explicit(pad, os.clock()) or DirectionalMeleeRules.FRONT
+	end
+	return if aiming then guarded else nil
 end
 
 return DirectionInput

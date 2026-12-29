@@ -1,7 +1,7 @@
-"""Coloured renders of the Crown house kit (reads assets/source/env-crownhouse-*.blend, writes only images): the three houses from their placements, the modules.
+"""Coloured renders of the Crown house kit (reads assets/source/env-crownhouse-*.blend, writes only images): the four houses from their placements, the modules.
 
   blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_house_preview.py -- \
-      [--views houses,rear,side,hut,inside,modules] [--out DIR] [--samples 24] [--res 1400x800] [--open-door]
+      [--views houses,rear,side,hut,barn_small,inside,modules] [--out DIR] [--samples 24] [--res 1400x800] [--open-door]
 """
 import sys
 from pathlib import Path
@@ -15,12 +15,13 @@ import crown_kit_preview as KP  # noqa: E402
 import town_kit_preview as P  # noqa: E402
 
 OUT = P.REPO / "assets/previews/crownhouse-assembly"
-AT = {"hut": -34.0, "smithy": 0.0, "barn": 42.0}
+AT = {"barn_small": -72.0, "hut": -34.0, "smithy": 0.0, "barn": 42.0}
 VIEWS = {
-    "houses": dict(az=18, el=14, dist=125, target=(4, 0, 9), lens=38), "front": dict(az=0, el=5, dist=135, target=(4, 0, 9), lens=38),
-    "rear": dict(az=200, el=14, dist=125, target=(4, 0, 9), lens=38), "side": dict(az=90, el=5, dist=60, target=(58, 0, 10), lens=36),
+    "houses": dict(az=18, el=14, dist=180, target=(-13, 0, 9), lens=38), "front": dict(az=0, el=5, dist=190, target=(-13, 0, 9), lens=38),
+    "rear": dict(az=200, el=14, dist=180, target=(-13, 0, 9), lens=38), "side": dict(az=90, el=5, dist=60, target=(58, 0, 10), lens=36),
     "hut": dict(az=-32, el=10, dist=48, target=(-34, 0, 10), lens=36), "smithy": dict(az=38, el=9, dist=52, target=(0, 0, 9), lens=34),
-    "inside": dict(az=0, el=52, dist=78, target=(4, 0, 0), lens=30), "modules": dict(az=-20, el=18, dist=120, target=(0, 0, 6), lens=38),
+    "barn_small": dict(az=-32, el=10, dist=56, target=(-72, 0, 10), lens=36),
+    "inside": dict(az=0, el=52, dist=125, target=(-13, 0, 0), lens=30), "modules": dict(az=-20, el=18, dist=120, target=(0, 0, 6), lens=38),
 }
 
 

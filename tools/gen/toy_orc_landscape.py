@@ -1879,7 +1879,7 @@ def _(p, g, r):
     bone(p, (4.6, -2.6, 0.3), (5.8, -2.2, 0.3), 0.22)
 
 
-# ================================================================ lava (port profile of feat/robelior-mountains: bed z 0.6, half width 6.2)
+# ================================================================ lava (port profile of the mountain kit on main: bed z 0.6, half width 6.2)
 LAVA_LAYERS = ((("#A8200A", "#D93C0E", "#F25A14"), 1.00, 1.10, 1.0), (("#F2651A", "#FF8618", "#FFA826"), 0.70, 1.45, 0.9), (("#FFBE2C", "#FFE156", "#FFF0A8"), 0.38, 1.80, 0.8))
 LAVA_T = (-1.0, -0.8, -0.45, 0.0, 0.45, 0.8, 1.0)
 
@@ -3596,10 +3596,10 @@ def build(key, replace, sizes):
     spec["colour"] = {"method": "flat palette colour per face x tint x ambient occlusion in the vertex colour attribute Col (sRGB), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
                       "material": f"{FLAT} (white, no texture)", "glowMeshes": [q.name for q in parts if q.glow],
                       "glowNote": f"{GLOW}: white material, amber tones in the vertex colour; set the MeshPart material to Neon in Studio" if any(q.glow for q in parts) else None,
-                      "studioStatus": "not uploaded, not imported; vertex colour look in Studio not checked for this kit"}
+                      "studioStatus": LAY.status_texts(aid)[0]}
     spec["provenance"] = ("procedural (generated from code; no third-party meshes or textures; the owner's design sheets were used as private style reference only, "
                           "nothing copied, traced or embedded)")
-    spec["approval"] = "candidate - not uploaded, not imported, not placed, not walk-tested; no owner approval recorded"
+    spec["approval"] = LAY.status_texts(aid)[1]
     sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     objs = [o for o in b.a.collection.objects if o.type == "MESH"]
     L.export_glb(L.REPO / "assets/export" / f"{aid}.glb", objs)
@@ -3617,8 +3617,8 @@ def sidecar(key):
     if "goesWith" in place:
         place["goesWith"] = [LAY.PREFIX + k for k in place["goesWith"] if k != key]
     olds = [f"Replaces the look of {o} ({st}); pivot = old position + ({off[0]:g}, {off[1]:g}) in the Blender frame of the old model." for o, new, off, st, _n in LAY.MAPPING if key in new]
-    data = {"id": aid, "summary": mod["summary"] + ".", "category": mod["cat"], "realms": ["orc"], "tags": sorted({"orc", "toy", "landscape", *mod["tags"]}), "ids": [], "placement": place,
-            "notes": f"Pivot, front, sockets and collision: assets/specs/{aid}.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. Built only: not uploaded, not imported, not placed, not walk-tested. "
+    data = {"id": aid, "summary": mod["summary"] + ".", "category": mod["cat"], "realms": ["orc"], "tags": sorted({"orc", "toy", "landscape", *mod["tags"]}), "ids": ([{"type": "Model", "id": LAY.status_texts(aid)[3], "state": "current"}] if LAY.status_texts(aid)[3] else []), "placement": place,
+            "notes": f"Pivot, front, sockets and collision: assets/specs/{aid}.json. Kit rules, sample scene and review record: docs/TOY-ORC-LANDSCAPE.md. " + LAY.status_texts(aid)[2] + " "
                      "No owner approval of the design is recorded. " + (" ".join(olds) or ("Part of the volcano gorge set; replaces no old model." if key in LAY.GORGE else "") or "Meant to replace the look of the trim-textured env-ashlands-* pieces.") + " Old files and uploads stay untouched."}
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 

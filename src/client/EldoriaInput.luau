@@ -14,6 +14,12 @@
 	                   between the open items panels. With a gamepad the proximity prompts are off meanwhile, because
 	                   they use the same buttons: this module is the only writer of ProximityPromptService.Enabled.
 
+	Gamepad ButtonY (triangle): every ProximityPrompt in workspace gets it as GamepadKeyCode (client-local). One physical
+	press has one owner, decided on InputBegan or the first action, whichever comes first: a shown prompt, the items
+	window (itemsRotate) or the inventory (useOrInventory triggers "inventory"). Everything else on ButtonY is ignored
+	until the button is let go. With a gamepad the lid prompt of an open container with an enabled SearchPrompt is off
+	(client-local), so the search is the prompt left.
+
 	  on(name, pressed, released?)   several listeners per action; returns { Disconnect }. released(interrupted) follows
 	                                 every press once: interrupted = true when the context went off or the window lost the
 	                                 focus while the key was held. The key has to be pressed again then.
@@ -51,6 +57,11 @@ local InputRules = require(Eldoria:WaitForChild("InputRules"))
 local MouseAim = require(Eldoria:WaitForChild("MouseAim"))
 
 local CURSOR_TAG = "EldoriaCursorPanel"
+local OPENABLE_TAG = "EldoriaOpenable"
+local LID_PROMPT = "EldoriaOpenablePrompt" -- EldoriaDoors
+local SEARCH_PROMPT = "SearchPrompt" -- ContainerUse
+-- The actions on ButtonY and the owner of a press they need.
+local Y_OWNER = { useOrInventory = "inventory", itemsRotate = "items" }
 -- Above the default scripts. Gameplay is handled before Back: the ButtonB that closes a panel must not also dodge.
 local PRIORITY = {
 	[InputMap.GAMEPLAY] = 2002,
@@ -75,6 +86,11 @@ local robloxMenu = false -- the Roblox menu is open
 local leftBox = nil -- the text box that is just losing the focus: GetFocusedTextBox may still name it
 local selected = nil -- GuiService.SelectedObject as last seen
 local promptsBefore = nil -- ProximityPromptService.Enabled before it was switched off here; nil = not switched off
+local shownPrompts = {} -- [ProximityPrompt] = true from PromptShown to PromptHidden
+local openables = {} -- [model] = { lids = {[prompt] = disabled here}, searches = {[prompt] = true}, connection }
+local tracked = {} -- [ProximityPrompt] = { model?, connection? }
+local yOwner = nil -- owner of the held ButtonY: "prompt" | "items" | "inventory" | "none"; nil = not held
+local yActed = false -- the owner's action has run for this press
 
 -- ========================= State =========================
 
@@ -118,6 +134,7 @@ local function updatePrompts()
 	if block and promptsBefore == nil then
 		promptsBefore = ProximityPromptService.Enabled
 		ProximityPromptService.Enabled = false
+		table.clear(shownPrompts)
 	elseif not block and promptsBefore ~= nil then
 		ProximityPromptService.Enabled = promptsBefore
 		promptsBefore = nil
@@ -159,6 +176,158 @@ local function tellChanges()
 	end
 end
 
+-- ========================= Prompts and ButtonY =========================
+
+-- The lid prompt of an open container gives way to its search, only for a gamepad.
+local function updateOpenable(model)
+	local openable = openables[model]
+	if not openable then
+		return
+	end
+	local searchable = false
+	for prompt in pairs(openable.searches) do
+		searchable = searchable or prompt.Enabled
+	end
+	local off = searchable and model:GetAttribute("Open") == true and EldoriaInput.mode() == "gamepad"
+	for lid, disabled in pairs(table.clone(openable.lids)) do
+		if off and lid.Enabled then
+			openable.lids[lid] = true
+			lid.Enabled = false
+		elseif not off and disabled then
+			openable.lids[lid] = false
+			lid.Enabled = true
+		end
+	end
+end
+
+local function updateOpenables()
+	for model in pairs(openables) do
+		updateOpenable(model)
+	end
+end
+
+-- Lid leaves may be nested: the openable is not simply the nearest Model.
+local function openableOf(prompt)
+	local object = prompt.Parent
+	while object and object ~= workspace do
+		if CollectionService:HasTag(object, OPENABLE_TAG) or object:GetAttribute("Open") ~= nil then
+			return object
+		end
+		object = object.Parent
+	end
+	return nil
+end
+
+local function watchPrompt(prompt)
+	if not prompt:IsA("ProximityPrompt") or tracked[prompt] then
+		return
+	end
+	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+	local entry = {}
+	tracked[prompt] = entry
+	local lid = prompt.Name == LID_PROMPT
+	local model = (lid or prompt.Name == SEARCH_PROMPT) and openableOf(prompt)
+	if not model then
+		return
+	end
+	local openable = openables[model]
+	if not openable then
+		openable = { lids = {}, searches = {} }
+		openable.connection = model:GetAttributeChangedSignal("Open"):Connect(function()
+			updateOpenable(model)
+		end)
+		openables[model] = openable
+	end
+	entry.model = model
+	if lid then
+		openable.lids[prompt] = false
+	else
+		openable.searches[prompt] = true
+		entry.connection = prompt:GetPropertyChangedSignal("Enabled"):Connect(function()
+			updateOpenable(model)
+		end)
+	end
+	updateOpenable(model)
+end
+
+local function forgetPrompt(prompt)
+	local entry = tracked[prompt]
+	if not entry then
+		return
+	end
+	tracked[prompt] = nil
+	shownPrompts[prompt] = nil
+	if entry.connection then
+		entry.connection:Disconnect()
+	end
+	local openable = entry.model and openables[entry.model]
+	if not openable then
+		return
+	end
+	if openable.lids[prompt] then
+		prompt.Enabled = true
+	end
+	openable.lids[prompt] = nil
+	openable.searches[prompt] = nil
+	if next(openable.lids) == nil and next(openable.searches) == nil then
+		openable.connection:Disconnect()
+		openables[entry.model] = nil
+	else
+		updateOpenable(entry.model)
+	end
+end
+
+local function promptShown()
+	for prompt in pairs(shownPrompts) do
+		if ProximityPromptService.Enabled and prompt.Enabled and prompt:IsDescendantOf(workspace) then
+			return true
+		end
+	end
+	return false
+end
+
+local function decideY()
+	if not yOwner then
+		if promptShown() then
+			yOwner = "prompt"
+		elseif itemsOpen() then
+			yOwner = "items"
+		else
+			yOwner = if EldoriaInput.gameplayAllowed() then "inventory" else "none"
+		end
+	end
+	return yOwner
+end
+
+local function releaseY()
+	yOwner, yActed = nil, false
+end
+
+local function watchPrompts()
+	ProximityPromptService.PromptShown:Connect(function(prompt)
+		shownPrompts[prompt] = true
+	end)
+	ProximityPromptService.PromptHidden:Connect(function(prompt)
+		shownPrompts[prompt] = nil
+	end)
+	UserInputService.InputBegan:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.ButtonY then
+			decideY() -- also when the engine has processed it for a prompt
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.ButtonY then
+			releaseY()
+		end
+	end)
+	UserInputService.GamepadDisconnected:Connect(releaseY)
+	workspace.DescendantAdded:Connect(watchPrompt)
+	workspace.DescendantRemoving:Connect(forgetPrompt)
+	for _, instance in ipairs(workspace:GetDescendants()) do
+		watchPrompt(instance)
+	end
+end
+
 -- ========================= Actions =========================
 
 local function tell(name, event, argument)
@@ -179,9 +348,16 @@ end
 
 -- The state is asked again here: a signal that turns the context off may come later than the key.
 local function press(name, context, isShortcut)
+	local owner = Y_OWNER[name]
+	if owner and (decideY() ~= owner or yActed) then
+		return
+	end
 	local state = currentState()
 	if held[name] or not InputRules.allowed(InputMap, context, state) or (isShortcut and state.selection) then
 		return
+	end
+	if owner then
+		yActed = true -- before the listeners: they may open a window while the button is still down
 	end
 	held[name] = context
 	touched[name] = EldoriaInput.mode() == "touch" or nil
@@ -392,6 +568,7 @@ end
 
 local function onPreferredInput()
 	updatePrompts()
+	updateOpenables()
 	if EldoriaInput.mode() ~= "touch" then
 		for name in pairs(table.clone(touched)) do
 			release(name, true)
@@ -435,6 +612,10 @@ local function start()
 	EldoriaInput.on("itemsNext", function()
 		switchItemsPanel(1)
 	end)
+	EldoriaInput.on("useOrInventory", function()
+		EldoriaInput.trigger("inventory")
+	end)
+	watchPrompts()
 	CollectionService:GetInstanceAddedSignal(CURSOR_TAG):Connect(watchTagged)
 	CollectionService:GetInstanceRemovedSignal(CURSOR_TAG):Connect(refresh)
 	for _, instance in ipairs(CollectionService:GetTagged(CURSOR_TAG)) do
@@ -449,11 +630,13 @@ local function start()
 		refresh()
 	end)
 	UserInputService.WindowFocusReleased:Connect(function()
+		releaseY() -- InputEnded may never come
 		for name in pairs(table.clone(held)) do
 			release(name, true)
 		end
 	end)
 	GuiService.MenuOpened:Connect(function()
+		releaseY()
 		robloxMenu = true
 		refresh()
 	end)
