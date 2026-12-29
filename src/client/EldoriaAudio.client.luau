@@ -8,6 +8,7 @@
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
@@ -16,7 +17,10 @@ local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
 local SoundDefs = require(Eldoria:WaitForChild("SoundDefs"))
 local SoundDirector = require(Eldoria:WaitForChild("SoundDirector"))
 local WeatherDefs = require(Eldoria:WaitForChild("WeatherDefs"))
+local MouthMotion = require(Eldoria:WaitForChild("MouthMotion"))
+local MouthTracks = require(Eldoria:WaitForChild("MouthTracks"))
 local HitFeedback = require(Eldoria:WaitForChild("HitFeedback"))
+local MouthView = require(script.Parent:WaitForChild("MouthView"))
 local ShotLead = require(script.Parent:WaitForChild("ShotLead"))
 local SoundBackend = require(script.Parent:WaitForChild("SoundBackend"))
 local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
@@ -38,7 +42,11 @@ end
 local player = Players.LocalPlayer
 local role = PlaceConfig.role(game.PlaceId, game.GameId)
 local random = Random.new()
-local backend = SoundBackend.start(cues)
+-- The own character moves its mouth with its voice (docs/MOUTH-MOVEMENT.md).
+local mouth = MouthMotion.driver(MouthTracks.of, function(shape)
+	MouthView.show(player.Character, shape)
+end)
+local backend = SoundBackend.start(cues, mouth.listen)
 local sounds = SoundPlayer.new({
 	cues = cues,
 	buses = SoundDefs.BUSES,
@@ -60,6 +68,8 @@ local function rootPosition(model)
 	local root = model and model:FindFirstChild("HumanoidRootPart")
 	return root and root.Position
 end
+
+connect(RunService.PreRender, mouth.step)
 
 -- ---------- extraction run ----------
 local function runView()

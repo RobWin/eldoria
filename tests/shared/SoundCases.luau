@@ -545,7 +545,7 @@ end)
 
 -- SoundBackend with the cues on fake Instances. b.made = all Instances; an Instance is gone when it or a parent is
 -- destroyed. b.timers = task.delay calls, run by hand.
-local function newBackend(s: any, cues: any): any
+local function newBackend(s: any, cues: any, onVoice: any?): any
 	local b: any = { made = {}, timers = {}, tweens = {}, preloaded = {} }
 	local function instance(className: string): any
 		local inst: any = { ClassName = className, handlers = {}, plays = 0, playing = false }
@@ -670,9 +670,39 @@ local function newBackend(s: any, cues: any): any
 		end
 		return b.backend.spawn(request)
 	end
-	b.backend = module.start(cues)
+	b.backend = module.start(cues, onVoice)
 	return b
 end
+
+add(
+	"backend tells a listener about every one-shot voice; the analyzer exists only on demand and goes with it",
+	function(s)
+		local heardIds, meter, stops = {}, nil :: any, 0
+		local b = newBackend(s, {}, function(request: any, given: any): any
+			table.insert(heardIds, request.assetId)
+			meter = given
+			return function()
+				stops += 1
+			end
+		end)
+		b.voice({ assetId = "wind", loop = true })
+		assert(#heardIds == 0, "no loops")
+		b.voice({ assetId = "line" })
+		assert(#heardIds == 1 and heardIds[1] == "line", "one-shot")
+		local source = b.playing()[2]
+		source.TimePosition = 0.4
+		assert(meter.time() == 0.4 and #b.alive("AudioAnalyzer") == 0, "time only")
+		local wires = #b.alive("Wire")
+		meter.level()
+		local analyzer = b.alive("AudioAnalyzer")[1]
+		analyzer.RmsLevel = 0.2
+		local rms, volume = meter.level()
+		assert(rms == 0.2 and volume == 0.5 and #b.alive("AudioAnalyzer") == 1, "one analyzer")
+		assert(#b.alive("Wire") == wires + 1, "wired")
+		b.finish(source)
+		assert(stops == 1 and #b.alive("AudioAnalyzer") == 0 and #b.alive("Wire") == wires - 1, "all gone")
+	end
+)
 
 add("backend loads one player per effect clip at the start and grows to the voices that overlap", function(s)
 	local cues = s.SD.build(s.DR)

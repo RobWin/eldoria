@@ -20,6 +20,8 @@ Native Roblox audio objects (`AudioPlayer`, `Wire`, `AudioEmitter`, `AudioListen
 | `src/client/SoundHub.luau` | `SoundHub.play("cue", position?, range?)` for other client scripts; silent until audio runs |
 | `src/client/EldoriaAudio.client.luau` | Composition root, observes published state |
 
+The voice of the own character (cues `hero...`) also moves its mouth: [MOUTH-MOVEMENT](MOUTH-MOVEMENT.md).
+
 ## Cues
 
 | Cue | Trigger |

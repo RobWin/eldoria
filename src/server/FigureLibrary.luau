@@ -999,6 +999,9 @@ end
 
 -- Shared with HideoutModelLibrary: deps = { loadAsset, spawn, wait, warn }. Returns the loaded model or nil. Yields.
 FigureLibrary.loadAsset = loadAsset
+-- Shared with MouthLibrary, whose meshes come from the same importer.
+FigureLibrary.meshesOf = meshesOf
+FigureLibrary.prepareMesh = prepareMesh
 
 local function defaultDeps(): any
 	return {
