@@ -4158,5 +4158,69 @@
    ],
    "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Kleine Grasbueschel"
   }
+ },
+ "enemy-goblin-v1": {
+  "design": {
+   "file": "enemy-sheets/uebersicht-20261229/humanoide-vorne.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    32,
+    70,
+    282,
+    452
+   ],
+   "caption": "Goblin, Uebersichtsblatt Gegner (Vorderansicht)"
+  }
+ },
+ "enemy-kobold-v1": {
+  "design": {
+   "file": "enemy-sheets/uebersicht-20261229/humanoide-vorne.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1240,
+    70,
+    1512,
+    452
+   ],
+   "caption": "Kobold, Uebersichtsblatt Gegner (Vorderansicht)"
+  }
+ },
+ "enemy-zombie-v1": {
+  "design": {
+   "file": "enemy-sheets/uebersicht-20261229/humanoide-vorne.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    625,
+    565,
+    850,
+    950
+   ],
+   "caption": "Zombie, Uebersichtsblatt Gegner (Vorderansicht)"
+  }
+ },
+ "enemy-skeleton-archer-v1": {
+  "design": {
+   "file": "enemy-sheets/uebersicht-20261229/humanoide-vorne.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    332,
+    540,
+    615,
+    950
+   ],
+   "caption": "Skelettbogenschütze, Uebersichtsblatt Gegner (Vorderansicht)"
+  }
  }
 }

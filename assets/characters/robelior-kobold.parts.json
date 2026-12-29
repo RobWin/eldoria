@@ -1,0 +1,423 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_kobold.py --write-data (tables NOTES / BUILDERS there)",
+ "kit": "robelior-enemies",
+ "maxTriangles": 10000,
+ "owners": [
+  "enemies"
+ ],
+ "ownerSessions": {
+  "enemies": "enemy session (tools/gen/characters/enemy_kobold.py, preset file assets/characters/robelior-kobold.presets.json)"
+ },
+ "states": {
+  "blender": [
+   "none",
+   "in-progress",
+   "done"
+  ],
+  "uploaded": [
+   "none",
+   "done"
+  ],
+  "usable": [
+   "none",
+   "done"
+  ]
+ },
+ "parts": [
+  {
+   "id": "body.kobold_body",
+   "slot": "body",
+   "fits": [
+    "kobold"
+   ],
+   "fitting": {
+    "kobold": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-kobold-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Blocky R15 body: dark shirt, orange arms and block fists, dark trousers.",
+   "owner": "enemies",
+   "meshes": [
+    "body__kobold_body__LeftFoot__fixed",
+    "body__kobold_body__LeftHand__fixed",
+    "body__kobold_body__LeftLowerArm__fixed",
+    "body__kobold_body__LeftLowerLeg__fixed",
+    "body__kobold_body__LeftUpperArm__fixed",
+    "body__kobold_body__LeftUpperLeg__fixed",
+    "body__kobold_body__LowerTorso__fixed",
+    "body__kobold_body__RightFoot__fixed",
+    "body__kobold_body__RightHand__fixed",
+    "body__kobold_body__RightLowerArm__fixed",
+    "body__kobold_body__RightLowerLeg__fixed",
+    "body__kobold_body__RightUpperArm__fixed",
+    "body__kobold_body__RightUpperLeg__fixed",
+    "body__kobold_body__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-kobold-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. Not exported for upload, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "head.kobold_head",
+   "slot": "head",
+   "fits": [
+    "kobold"
+   ],
+   "fitting": {
+    "kobold": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-kobold-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Soft rounded orange block head.",
+   "owner": "enemies",
+   "meshes": [
+    "head__kobold_head__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-kobold-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. Not exported for upload, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "ears.kobold_tall",
+   "slot": "ears",
+   "fits": [
+    "kobold"
+   ],
+   "fitting": {
+    "kobold": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-kobold-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Tall pointed ears, up and outward.",
+   "owner": "enemies",
+   "meshes": [
+    "ears__kobold_tall__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-kobold-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. Not exported for upload, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "eyes.kobold_ink",
+   "slot": "eyes",
+   "fits": [
+    "kobold"
+   ],
+   "fitting": {
+    "kobold": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-kobold-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Black oval eyes.",
+   "owner": "enemies",
+   "meshes": [
+    "eyes__kobold_ink__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-kobold-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. Not exported for upload, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "face.kobold_smirk",
+   "slot": "face",
+   "fits": [
+    "kobold"
+   ],
+   "fitting": {
+    "kobold": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-kobold-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Angry slanted brows and a smirk.",
+   "owner": "enemies",
+   "meshes": [
+    "face__kobold_smirk__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-kobold-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. Not exported for upload, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "goggles.kobold_goggles",
+   "slot": "goggles",
+   "fits": [
+    "kobold"
+   ],
+   "fitting": {
+    "kobold": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-kobold-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Goggles on the forehead: leather head strap, brass rims, blue lenses.",
+   "owner": "enemies",
+   "meshes": [
+    "goggles__kobold_goggles__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-kobold-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. Not exported for upload, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "torso.kobold_vest",
+   "slot": "torso",
+   "fits": [
+    "kobold"
+   ],
+   "fitting": {
+    "kobold": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-kobold-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Brown leather vest with a diagonal strap and square gold buckle.",
+   "owner": "enemies",
+   "meshes": [
+    "torso__kobold_vest__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-kobold-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. Not exported for upload, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "bracers.kobold_leather",
+   "slot": "bracers",
+   "fits": [
+    "kobold"
+   ],
+   "fitting": {
+    "kobold": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-kobold-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Leather bracers with two dark bands.",
+   "owner": "enemies",
+   "meshes": [
+    "bracers__kobold_leather__LeftLowerArm__fixed",
+    "bracers__kobold_leather__RightLowerArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-kobold-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. Not exported for upload, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "belt.kobold_wrench",
+   "slot": "belt",
+   "fits": [
+    "kobold"
+   ],
+   "fitting": {
+    "kobold": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-kobold-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Broad belt with square gold buckle, a pouch and a hanging wrench.",
+   "owner": "enemies",
+   "meshes": [
+    "belt__kobold_wrench__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-kobold-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. Not exported for upload, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "tasset.kobold_leather",
+   "slot": "tasset",
+   "fits": [
+    "kobold"
+   ],
+   "fitting": {
+    "kobold": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-kobold-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Split leather skirt with a dark hem over the thighs.",
+   "owner": "enemies",
+   "meshes": [
+    "tasset__kobold_leather__LeftUpperLeg__fixed",
+    "tasset__kobold_leather__RightUpperLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-kobold-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. Not exported for upload, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "shoulders.kobold_pads",
+   "slot": "shoulders",
+   "fits": [
+    "kobold"
+   ],
+   "fitting": {
+    "kobold": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-kobold-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Leather shoulder pads with a gold rim (Rare, Legendary).",
+   "owner": "enemies",
+   "meshes": [
+    "shoulders__kobold_pads__LeftUpperArm__fixed",
+    "shoulders__kobold_pads__RightUpperArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "in-progress",
+     "evidence": "Built by the Claude worker on 2026-12-29 for another tier; its meshes are not in the default .blend and it was not render-reviewed on its own."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "accessory.kobold_backpack",
+   "slot": "accessory",
+   "fits": [
+    "kobold"
+   ],
+   "fitting": {
+    "kobold": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-kobold-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Backpack with bedroll, buckled flap, side pockets, shoulder straps and a wrench.",
+   "owner": "enemies",
+   "meshes": [
+    "accessory__kobold_backpack__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-kobold-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. Not exported for upload, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "boots.kobold_boots",
+   "slot": "boots",
+   "fits": [
+    "kobold"
+   ],
+   "fitting": {
+    "kobold": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-kobold-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Big brown boots with cuffs and dark soles.",
+   "owner": "enemies",
+   "meshes": [
+    "boots__kobold_boots__LeftFoot__fixed",
+    "boots__kobold_boots__LeftLowerLeg__fixed",
+    "boots__kobold_boots__RightFoot__fixed",
+    "boots__kobold_boots__RightLowerLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-kobold-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. Not exported for upload, not uploaded, not imported into Studio."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  }
+ ]
+}
