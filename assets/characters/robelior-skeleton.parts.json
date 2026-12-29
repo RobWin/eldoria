@@ -34,7 +34,7 @@
     "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
    },
    "sheet": "enemy-skelettkrieger-a",
-   "note": "Bare skeleton bones, rigid per R15 part: pelvis, lumbar and thoracic spine, five rib pairs with sternum and collar bones (spine and lower ribs bare between belt and breastplate), thin bare upper arms, thigh bones, knees and shin bones, bony hands.",
+   "note": "Bare skeleton bones, rigid per R15 part: pelvis, lumbar and thoracic spine, five rib pairs with sternum and collar bones (spine and lower ribs bare between belt and breastplate), thin bare upper arms, thigh bones, knees and shin bones, bony block fists.",
    "owner": "enemies",
    "meshes": [
     "body__skel_bones__LeftFoot__fixed",
@@ -367,7 +367,7 @@
     "skeleton": "Own proportions: R15 rig R.Rig(SCALES) of the generator (long thin legs, slim arms, narrow torso, small head, helmet top about 5.7 studs), built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-warrior-v1.json."
    },
    "sheet": "enemy-skelettkrieger-a",
-   "note": "Steel gauntlet cuffs and back-of-hand plates; the bony fingers stay free.",
+   "note": "Steel block gauntlets: cuff and block glove with thumb.",
    "owner": "enemies",
    "meshes": [
     "gloves__skel_gauntlet__LeftHand__fixed",
