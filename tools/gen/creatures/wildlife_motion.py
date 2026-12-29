@@ -443,11 +443,13 @@ def lie_clip(dur, fold_f, fold_b, necks, pitches, tail=(6, 5, 3), breath=(0.8, 0
 
 
 DEER_FOLD = ((68, -175), (82, 0))
-DEER_LIE_PITCH = {"m0": -1.3, "k1": -8.0, "m1": -18.0, "k2": -18.3, "m2": -21.4, "front": -26.1, "m3": -32.0, "half": -34.8, "m4": -28.7, "m5": -31.3, "rise": -34.3, "m6": -31.0}  # solved by solve_lie_pitch.py
+DEER_LIE_PITCH = {"m0": 1.1, "k1": -1.9, "m1": -14.8, "k2": -15.2, "m2": -18.5, "front": -22.4, "m3": -28.1, "half": -32.6, "m4": -31.4, "m5": -32.5, "rise": -31.3, "m6": -26.9}  # solve_lie_pitch.py, then refined over every sample of the clip
+ROEDEER_FOLD = ((68, -175), (82, 0))
+ROEDEER_LIE_PITCH = {"m0": 0.2, "k1": -3.6, "m1": -18.6, "k2": -19.7, "m2": -21.9, "front": -25.6, "m3": -31.5, "half": -36.2, "m4": -36.9, "m5": -37.1, "rise": -34.9, "m6": -30.4}  # solve_lie_pitch.py, then refined over every sample of the clip
 
 
-def _deer_lie():  # 14 s: kneel, lie, rest and look, rise (hind legs first)
-    return lie_clip(14.0, *DEER_FOLD, ((8, 0, 0), (4, 38, 3), (-12, 46, 6)), DEER_LIE_PITCH, tail=(6, 5, 3))
+def _deer_lie(fold=DEER_FOLD, pitches=DEER_LIE_PITCH):  # 14 s: kneel, lie, rest and look, rise (hind legs first)
+    return lie_clip(14.0, *fold, ((8, 0, 0), (4, 38, 3), (-12, 46, 6)), pitches, tail=(6, 5, 3))
 
 
 # ============================================================================================== rabbit
@@ -658,4 +660,7 @@ def build_clips():
 
 
 CLIPS = build_clips()
-CLIPS["roedeer"] = CLIPS["deer"]  # the roe deer shares the deer set (lift and travel are scaled by the renderer)
+# the roe deer shares the deer set (lift and travel are scaled by the renderer) except for its own lie, solved against its mesh
+CLIPS["roedeer"] = {**CLIPS["deer"], "lie": Clip(
+    "lie", "roedeer", "Idle", 14.0, "kneel, lie down, rest and look, rise", _deer_lie(ROEDEER_FOLD, ROEDEER_LIE_PITCH), True,
+    0.0, "three-quarter", 0.6)}

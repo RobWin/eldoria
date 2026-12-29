@@ -976,9 +976,18 @@ local function row(
 	quantity: number,
 	location: string,
 	x: number?,
-	extras: any?
+	extras: any?,
+	secured: boolean?
 ): any
-	return { id = id, itemId = itemId, quantity = quantity, location = location, x = x, extras = extras }
+	return {
+		id = id,
+		itemId = itemId,
+		quantity = quantity,
+		location = location,
+		x = x,
+		extras = extras,
+		secured = secured == true,
+	}
 end
 
 local function stashWorld(s: any, list: any): (any, any, any)
@@ -1004,7 +1013,7 @@ local function stashWorld(s: any, list: any): (any, any, any)
 			instanceId = line.id,
 			itemId = line.itemId,
 			quantity = line.quantity,
-			secured = false,
+			secured = line.secured == true,
 			location = line.location,
 			x = line.x,
 			y = if line.x then 1 else nil,
@@ -1320,6 +1329,185 @@ add("stash: the gate takes 256 operations and refuses 257, and cannot reach the 
 		string.find(s.read("src/server/EldoriaSurvivorCorePort.luau"), "bulk = newBulk", 1, true) ~= nil,
 		"Port only"
 	)
+end)
+
+-- A stash import folds whole entries into the grown lines of their item, as Settlement.foldStacks does.
+local function foldChange(grow: { any }, take: { any }): any
+	return { grow = grow, take = take }
+end
+
+local function foldTargets(ops: { any }): string
+	local out = {}
+	for _, op in ipairs(ops) do
+		if op.op == "merge" and op.intoInstanceId ~= nil and string.match(op.instanceId, "^t%d") == nil then
+			table.insert(out, op.instanceId .. ">" .. op.intoInstanceId)
+		end
+	end
+	return table.concat(out, " ")
+end
+
+add("stash import: a take folds into the first grown line of its item that is large enough", function(s)
+	local record, translator, rules = stashWorld(
+		s,
+		{
+			row("c1", "BanditCoin", 10, "stash"),
+			row("c2", "BanditCoin", 10, "stash"),
+			row("c3", "BanditCoin", 99, "stash"),
+			row("c4", "BanditCoin", 99, "stash"),
+			row("c5", "BanditCoin", 99, "stash"),
+		} :: { any }
+	)
+	local bulk = s.IL.makeStashRules(rules, s.getItem)
+	local function grow(a: number, b: number): { any }
+		return { { instanceId = "c1", quantity = a }, { instanceId = "c2", quantity = b } }
+	end
+	local function take(...: string): { any }
+		local list = {}
+		for _, id in ipairs({ ... }) do
+			table.insert(list, { instanceId = id, quantity = 99 })
+		end
+		return list
+	end
+	-- the last grown line is too small, the first one is not (and the other way round)
+	for label, change in
+		pairs({
+			first = foldChange(grow(150, 20), take("c3")),
+			last = foldChange(grow(20, 150), take("c3")),
+		} :: { [string]: any })
+	do
+		local answer = translator.stashImport(record, change)
+		expect(answer.ok, label .. " " .. tostring(answer.code))
+		local into = if label == "first" then "c1" else "c2"
+		expect(foldTargets(answer.ops) == "c3>" .. into, label .. " " .. foldTargets(answer.ops))
+		local result = s.IL.apply(record, answer.ops, bulk, 2048)
+		expect(result.ok, label .. " " .. tostring(result.code) .. " " .. tostring(result.reason))
+	end
+	-- two takes go into two different lines
+	local answer = translator.stashImport(record, foldChange(grow(150, 150), take("c3", "c4")))
+	expect(answer.ok, tostring(answer.code))
+	expect(foldTargets(answer.ops) == "c3>c1 c4>c2", foldTargets(answer.ops))
+	local result = s.IL.apply(record, answer.ops, bulk, 2048)
+	expect(result.ok, tostring(result.code) .. " " .. tostring(result.reason))
+	expect(
+		string.match(stashText(result.record, "stash"), "^c1=160 c2=160 c5=99") ~= nil,
+		stashText(result.record, "stash")
+	)
+	-- the second take no longer fits the rest of the first line, but the third does not fit anywhere
+	local three = translator.stashImport(record, foldChange(grow(150, 150), take("c3", "c4", "c5")))
+	expect(
+		three.ok == false and three.code == "unaccounted-units",
+		"three takes, room for two: " .. tostring(three.code)
+	)
+	-- a take larger than every single need
+	local big = translator.stashImport(record, foldChange(grow(50, 60), take("c3")))
+	expect(
+		big.ok == false and big.code == "unaccounted-units",
+		"larger than every need: " .. tostring(big.code)
+	)
+end)
+
+add("stash import: a take folds only into a grown line with the same secured flag", function(s)
+	local record, translator, rules = stashWorld(
+		s,
+		{
+			row("c1", "BanditCoin", 10, "stash", nil, nil, true),
+			row("c2", "BanditCoin", 10, "stash"),
+			row("c3", "BanditCoin", 99, "stash"),
+			row("c4", "BanditCoin", 99, "stash", nil, nil, true),
+		} :: { any }
+	)
+	local bulk = s.IL.makeStashRules(rules, s.getItem)
+	local function change(a: number, b: number, id: string): any
+		return foldChange(
+			{ { instanceId = "c1", quantity = a }, { instanceId = "c2", quantity = b } },
+			{ { instanceId = id, quantity = 99 } }
+		)
+	end
+	local plain = translator.stashImport(record, change(150, 150, "c3"))
+	expect(
+		plain.ok and foldTargets(plain.ops) == "c3>c2",
+		"plain take into the plain line: " .. foldTargets(plain.ops or {})
+	)
+	local secured = translator.stashImport(record, change(150, 150, "c4"))
+	expect(secured.ok and foldTargets(secured.ops) == "c4>c1", "secured take into the secured line")
+	for _, run in ipairs({ plain, secured }) do
+		local result = s.IL.apply(record, run.ops, bulk, 2048)
+		expect(result.ok, tostring(result.code) .. " " .. tostring(result.reason))
+	end
+	local none = translator.stashImport(record, change(150, 20, "c3"))
+	expect(
+		none.ok == false and none.code == "unaccounted-units",
+		"no plain line is large enough: " .. tostring(none.code)
+	)
+	local other = translator.stashImport(record, change(20, 150, "c4"))
+	expect(other.ok == false and other.code == "unaccounted-units", "no secured line is large enough")
+end)
+
+add("stash import: Settlement.import on a nearly full chest is accepted by the ledger", function(s)
+	local MAX = s.Settlement.MAX_STACKS
+	for label, firstQuantity in pairs({ topUpFirst = 50, topUpBoth = 98 } :: { [string]: number }) do
+		local instances, grants = {}, {}
+		for i = 1, MAX do
+			local quantity = if i == 1 then firstQuantity elseif i == 2 then 98 - (firstQuantity - 50) else 99
+			table.insert(
+				instances,
+				{ instanceId = "c" .. i, itemId = "BanditCoin", quantity = quantity, secured = true }
+			)
+			if i > 1 then
+				table.insert(grants, {
+					op = "grant",
+					instanceId = "c" .. i,
+					itemId = "BanditCoin",
+					quantity = quantity,
+					secured = true,
+					location = "stash",
+				})
+			end
+		end
+		local record, translator, rules =
+			stashWorld(s, { row("c1", "BanditCoin", firstQuantity, "stash", nil, nil, true) } :: { any })
+		local bulk = s.IL.makeStashRules(rules, s.getItem)
+		local made = s.IL.apply(record, grants, bulk, 2048)
+		expect(made.ok, label .. " setup: " .. tostring(made.code) .. " " .. tostring(made.reason))
+		local section = {
+			SchemaVersion = 1,
+			revision = 0,
+			workbenchLevel = 1,
+			stash = { capacity = 20, overflow = true, instances = instances },
+			ledger = {},
+		}
+		-- one arriving weapon pushes the chest over its limit; the coins that come with it top up the partial
+		-- stacks, and the surplus stack is folded into the first one
+		local arrived = s.Settlement.import(
+			section,
+			{ BanditCoin = 50, IronSword = 1 },
+			"op-" .. label,
+			s.getItem,
+			{ IronSword = { { roll = 3 } } }
+		)
+		expect(arrived.ok, label .. " import: " .. tostring(arrived.reason))
+		local after = arrived.section.stash.instances
+		expect(#after == MAX, label .. " stacks: " .. #after)
+		local change = s.Settlement.changeOf(section.stash.instances, after)
+		expect(#change.take == 1 and #change.grow == 2, label .. " shape")
+		local answer = translator.stashImport(made.record, change)
+		expect(answer.ok, label .. " translator: " .. tostring(answer.code))
+		local result = s.IL.apply(made.record, answer.ops, bulk, 2048)
+		expect(result.ok, label .. " apply: " .. tostring(result.code) .. " " .. tostring(result.reason))
+		local units = 0
+		for _, entry in ipairs(result.record.entries) do
+			if entry.itemId == "BanditCoin" then
+				units += entry.quantity
+			end
+		end
+		local expected = 0
+		for _, inst in ipairs(after) do
+			if inst.itemId == "BanditCoin" then
+				expected += inst.quantity
+			end
+		end
+		expect(units == expected and #result.record.entries == MAX, label .. " the chest matches the section")
+	end
 end)
 
 return cases

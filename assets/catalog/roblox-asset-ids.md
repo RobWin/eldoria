@@ -624,7 +624,7 @@ Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation 
 
 ### Toy goblin and kobold (2026-12-29, GLB v2)
 
-Part of this section because `enemy_rig_data.mjs` reads it; the exporter commit above does not apply. Exported with `export_enemy_glb.py` from the branch state of commit 5b05aea0. All moderation Approved (creator 12232298137). Loaded in a Studio edit view (static). Wired behind switch `EldoriaEnemyRigs` (default off); not Studio-tested as rigs.
+Part of this section because `enemy_rig_data.mjs` reads it; the exporter commit above does not apply. Exported with `export_enemy_glb.py` from the branch state of commit 5b05aea0. All moderation Approved (creator 12232298137). Loaded in a Studio edit view (static). Wired behind switch `EldoriaEnemyRigs` (default off). Studio playtest in a throwaway place 2026-12-29: 4 goblins and 2 kobolds spawned rigged with weapons, walked and attacked (not all presets, not the Warlord).
 
 | Preset | Model id | GLB sha256 (first 16) |
 | --- | --- | --- |

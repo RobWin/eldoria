@@ -13,5 +13,5 @@
       "state": "current"
     }
   ],
-  "notes": "Own work (procedural, tools/gen/creatures/roedeer.py). Doe without antlers; reference photos were viewed for proportions only and are not stored. Renders reviewed by the implementing agent; owner review pending. Not verified in Studio. Upload-ready GLB: tools/gen/creatures/export_wildlife.py writes assets/export/creatures-roedeer-v1.glb (git-ignored) and src/shared/Eldoria/WildlifeManifest.luau. Fur-textured upload 2026-12-26, seen in a local Studio play test, see assets/catalog/roblox-asset-ids.md."
+  "notes": "Current export source: the toy mesh assets/source/eldoria-creatures-roedeer-toy-v1.blend (tools/gen/creatures/toy/roedeer.py, own work), not yet uploaded. The listed asset id 80060817170620 still holds the earlier fur mesh. About that fur mesh: Own work (procedural, tools/gen/creatures/roedeer.py). Doe without antlers; reference photos were viewed for proportions only and are not stored. Renders reviewed by the implementing agent; owner review pending. Not verified in Studio. Upload-ready GLB: tools/gen/creatures/export_wildlife.py (now from the toy mesh) writes assets/export/creatures-roedeer-v1.glb (git-ignored) and src/shared/Eldoria/WildlifeManifest.luau. Fur-textured upload 2026-12-26, seen in a local Studio play test, see assets/catalog/roblox-asset-ids.md."
 }

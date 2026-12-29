@@ -189,7 +189,7 @@ local cases: { Case } = {
 				end
 				seen += 1
 			end
-			check(seen == 376, "47 clips x 8 samples")
+			check(seen == 448, "56 clips x 8 samples")
 		end,
 	},
 	{

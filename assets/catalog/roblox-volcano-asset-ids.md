@@ -47,11 +47,11 @@ Uploaded 2026-12-29, moderation approved. The c2 visuals replace the rim1 visual
 | ENV-708 snow_ridge_bend | 91997393184823 | 115655503618601 | - |
 | ENV-709 snow_ridge_pass_flank | 139353437960604 | 137618181430942 | - |
 
-The sidecars of ENV-706..709 and the sources of the c2 modules are on the branch `fix/rock-colour-snow` (commit b37768a1), which is not pushed yet; this branch has no sidecars for them.
+The sidecars of ENV-706..709 are in this repo (`assets/catalog/models/ENV-706.json` to `ENV-709.json`); the generator is `tools/gen/robelior_rock.py`. `assets/catalog/roblox-ridge-asset-ids.md` is authoritative for the ids of ENV-684..691 and ENV-706..715; the rows here are kept for the volcano table and match it and the sidecars.
 
 ## Gate cliffs ENV-710..715
 
-Uploaded 2026-12-29, moderation Approved (creator 12232298137). The asset IDs come from the upload record `robelior-gate-cliffs-asset-ids.md` (section "Current: v3"), not from a commit: the commit f2b6036f (geometry, rock colour matched to ENV-706..709) is on the local, unpushed branch `feat/gate-cliffs-match` and holds geometry only, no IDs. Sidecars and sources are on that branch (none here). Pivot = middle of the footprint on the underside. Set MeshPart.Color to white. Not checked in Roblox, not placed in any live place, not walk-tested; the collision ids are not wired into `tools/studio/vr_dwarf_gate_scene.luau`. Size is width x depth x height in studs (712, 713, 715 measured from v3).
+Uploaded 2026-12-29, moderation Approved (creator 12232298137). The ids are the v3 ids of `assets/catalog/roblox-ridge-asset-ids.md` (authoritative) and of the sidecars `assets/catalog/models/ENV-710.json` to `ENV-715.json`; the source is `assets/source/eldoria-robelior-gate-cliffs.blend` and the placements are `assets/placements/robelior-gate-cliffs.json`. Pivot = middle of the footprint on the underside. Set MeshPart.Color to white. Status as in the sidecars: placed in a local test scene (not a published place, not a live place); the scene-level look was accepted by the owner on 2026-12-29, which is not an approval of single assets, collision or production; modules not checked one by one; collision not placed; not walk-tested. The collision ids are not wired into `tools/studio/vr_dwarf_gate_scene.luau`. Size is width x depth x height in studs (712, 713, 715 measured from v3).
 
 ### Current: v3
 

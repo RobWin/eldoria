@@ -1525,6 +1525,8 @@ import robelior_volcano_kit  # noqa: E402  (sibling file; volcano adventure modu
 MODULES += robelior_volcano_kit.entries(sys.modules[__name__])
 import robelior_ridge_kit  # noqa: E402  (sibling file; mountain chain modules, ids from ENV-684)
 MODULES += robelior_ridge_kit.entries(sys.modules[__name__])
+import robelior_cliff_kit  # noqa: E402  (sibling file; gate cliff modules, ids from ENV-710)
+MODULES += robelior_cliff_kit.entries(sys.modules[__name__])
 
 
 def build_module(entry, **kw):
@@ -1744,6 +1746,27 @@ def check_module(m, root_obj, visual_objs, col_objs, report):
 
 
 # ------------------------------------------------------------------ GLB export at stud scale
+def _linear_to_srgb(v):
+    return 12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055
+
+
+def _colour_to_srgb(me):
+    """Export copies only: the scene stores linear vertex colours (for Blender shading), but Roblox reads COLOR_0 as sRGB, so the
+    copy gets the sRGB values (as the other generators write them). A FLOAT_COLOR attribute is written as it is, no second conversion.
+    Meshes without 'Col' (collision) are left alone; the scene meshes are never touched."""
+    ca = me.color_attributes.get("Col")
+    if ca is None:
+        return
+    assert ca.data_type == "FLOAT_COLOR" and ca.domain == "CORNER", f"{me.name}: Col is {ca.data_type}/{ca.domain}"
+    n = len(ca.data)
+    buf = [0.0] * (4 * n)
+    ca.data.foreach_get("color", buf)
+    for i in range(0, 4 * n, 4):
+        for k in range(3):
+            buf[i + k] = _linear_to_srgb(buf[i + k])
+    ca.data.foreach_set("color", buf)
+
+
 def _export_copies(objs, xform, path):
     """Export transformed copies of objs as one GLB with exact node names (the originals are renamed during the export
     and restored afterwards, so Blender does not add .001 to the copies)."""
@@ -1759,6 +1782,7 @@ def _export_copies(objs, xform, path):
         for ob, nm in orig_names:
             me = ob.data.copy()
             me.transform(xform)
+            _colour_to_srgb(me)
             n = bpy.data.objects.new(nm, me)
             assert n.name == nm, f"node name not exact: {n.name} != {nm}"
             coll.objects.link(n)
@@ -1927,6 +1951,7 @@ def run(args):
         specs.append((m, res))
         m._root = a.root
         m._visual = visual
+        m._col = cobjs
     for c in (col_coll, lod_coll):
         c.hide_render = True
     bpy.context.view_layer.update()
@@ -1987,7 +2012,7 @@ def write_outputs(lib, specs, report, qa, args):
         "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
         "reuseDecision": "built on tools/gen/common.py (colour, begin_asset, check_asset) and the ironpeak pine_tier for the stand-in pines; no external asset or dependency",
         "approval": "ENV-601..ENV-683: candidate - sample for owner review by renders; uploaded 2026-12-28 and moderation-approved (ids in assets/catalog/roblox-volcano-asset-ids.md); import checked in Studio only for ENV-664 and ENV-607, not placed, not walk-tested. "
-                    "ENV-684..ENV-691 (mountain chain): candidate, built 2026-12-28, renders reviewed by agent only; c2 visual models (colour fix, rim1 visuals superseded) and collision models uploaded 2026-12-29 and moderation-approved (same id table); in Roblox only the vertex colours of ENV-684 c2 were checked, no c2 model visually; none placed in a live place, none walk-tested",
+                    "ENV-684..ENV-691 (mountain chain): candidate, built 2026-12-28, renders reviewed by agent only; c2 visual models (colour fix, rim1 visuals superseded) and collision models uploaded 2026-12-29 and moderation-approved (ids in assets/catalog/roblox-ridge-asset-ids.md); in Roblox only the vertex colours of ENV-684 c2 were checked, no c2 model visually; not placed in a live place, not walk-tested. ENV-706..ENV-709 (snow-ledge variants of ENV-684..687): candidate, built 2026-12-29, renders reviewed by agent only, c2 visuals uploaded 2026-12-29 (collision reuses ENV-684..687); visuals placed only in a local test scene, collision not placed, not walk-tested",
         "meshRoles": {"Rock": "material 'Robelior | stylized' (vertex colours: rock, grass, timber, basalt)", "Water": "material 'Robelior | water'",
                       "Lava_Neon": "material 'Robelior | lava glow_Neon' (orange body)", "LavaCore_Neon": "material 'Robelior | lava core glow_Neon' (yellow-white core)", "LavaEdge_Neon": "material 'Robelior | lava edge glow_Neon' (red-orange rim)", "Crystal_Neon": "material 'Robelior | crystal glow_Neon'",
                       "Lantern_Neon": "material 'Robelior | lantern glow_Neon'"},
@@ -2053,6 +2078,7 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     args = {"replace": "--replace" in argv, "no_glb": "--no-glb" in argv, "dry": "--dry" in argv}
     lib, specs, report, qa = run(args)
+    robelior_ridge_kit.check_snow(specs)
     C.print_qa_table(qa)
     print("QA failed:", [q["collection"] for q in qa if not q["ok"]])
     for m, _res in specs:
