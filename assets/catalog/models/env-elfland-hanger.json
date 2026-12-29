@@ -16,12 +16,18 @@
     "hanging",
     "decor"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Mesh",
+      "id": "120527333440806",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "mounts on a trunk at a mount socket (8 stud grid); keep 6 studs of clear height above walkways below",
     "maxSlopeDeg": 20,
     "clearanceStuds": 10,
     "goesWith": []
   },
-  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Not uploaded, not imported, not verified in Studio."
+  "notes": "Own work (procedural, tools/gen/elfland_kit.py; look, sockets and limits in the spec). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded 2026-12-29 in the elf pack Model 106184607872081 (moderation Approved); MeshIds listed here; loaded in the Vier Reiche draft test; owner review pending."
 }
