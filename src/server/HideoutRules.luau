@@ -131,14 +131,19 @@ end
 
 -- The one-time "go home" after a transit arrival. Armed by an import (never by a fresh join); fires once, when the
 -- character is ready AND the hideout has a plot; no polling: the callers poke it on every event that can change the
--- answer (arm, character ready, plot announced). The time window starts at character-ready and is enforced on every
--- poke, after streaming and by one expiry timer.
+-- answer (arm, character ready, plot announced). The window starts at the player's FIRST character-ready (a lasting
+-- record, kept while unarmed, erased only by forget) and is enforced on arm, on every poke, after streaming and by
+-- one expiry timer. A late arm past the window or after a walk of more than the limit stays disarmed.
 --   deps.clock(), deps.window (seconds), deps.alive(player), deps.travelling(player),
 --   deps.position(player) -> any? (nil without a root part), deps.walked(player, origin) -> boolean,
 --   deps.stage(player) -> string?, deps.hasPlot(player), deps.go(player, guard) -> string (may yield),
 --   deps.noHideout(player) (notice), deps.spawn(fn) (starts fn without blocking the caller),
 --   deps.delay(seconds, fn) -> cancel function (optional)
 function HideoutRules.newArrival(deps: any)
+	-- records: lasting per player, written also while unarmed; only `forget` erases it.
+	--   { since = clock of the first character-ready, origin = where the current character spawned, character }
+	-- states: the armed token (ready/busy/timer); cancel, expiry, walking away and use only disarm.
+	local records: { [any]: any } = {}
 	local states: { [any]: any } = {}
 	local self = {}
 
@@ -147,23 +152,25 @@ function HideoutRules.newArrival(deps: any)
 			states[player] = nil
 			if state.cancelTimer ~= nil then
 				pcall(state.cancelTimer)
+				state.cancelTimer = nil
 			end
 		end
 	end
 
-	local function inWindow(state: any): boolean
-		return deps.clock() - state.since <= deps.window
+	local function inWindow(record: any): boolean
+		return deps.clock() - record.since <= deps.window
 	end
 
 	function self.poke(player: any): string
 		local state = states[player]
+		local record = records[player]
 		if state == nil then
 			return "idle"
 		elseif state.busy then
 			return "busy"
-		elseif not state.ready then
+		elseif record == nil then
 			return "waiting"
-		elseif not inWindow(state) then
+		elseif not inWindow(record) then
 			drop(player, state)
 			return "expired"
 		elseif deps.travelling(player) == true then
@@ -182,16 +189,18 @@ function HideoutRules.newArrival(deps: any)
 			return "no-hideout"
 		elseif not deps.hasPlot(player) then
 			return "waiting"
-		elseif deps.walked(player, state.origin) == true then
+		elseif deps.walked(player, record.origin) == true then
 			drop(player, state)
 			return "walked"
 		end
 		state.busy = true
 		deps.spawn(function()
 			deps.go(player, function()
+				local now = records[player]
 				return states[player] == state
-					and inWindow(state)
-					and not deps.walked(player, state.origin)
+					and now ~= nil
+					and inWindow(now)
+					and not deps.walked(player, now.origin)
 					and deps.travelling(player) ~= true
 			end)
 			drop(player, state) -- once only, whatever the result
@@ -199,52 +208,81 @@ function HideoutRules.newArrival(deps: any)
 		return "going"
 	end
 
-	-- An import happened: one go home is wanted. A state already armed is kept (once only).
+	local function startTimer(player: any, state: any, record: any)
+		if state.cancelTimer ~= nil then
+			pcall(state.cancelTimer)
+			state.cancelTimer = nil
+		end
+		if deps.delay == nil then
+			return
+		end
+		local remaining = math.max(0, deps.window - (deps.clock() - record.since))
+		state.cancelTimer = deps.delay(remaining + 1, function()
+			state.cancelTimer = nil
+			if states[player] == state and not state.busy then
+				self.poke(player)
+			end
+		end)
+	end
+
+	-- An import happened: one go home is wanted. A state already armed is kept (once only). A late arm is judged
+	-- against the lasting record: past the window or walked away, it silently stays disarmed.
 	function self.arm(player: any)
-		if states[player] == nil then
-			states[player] = { ready = false, busy = false, since = 0, origin = nil }
+		if states[player] ~= nil then
+			return
+		end
+		local record = records[player]
+		if record ~= nil then
+			if not inWindow(record) then
+				return
+			end
+			if deps.position(player) ~= nil and deps.walked(player, record.origin) == true then
+				return
+			end
+		end
+		local state = { busy = false }
+		states[player] = state
+		if record ~= nil then
+			startTimer(player, state, record)
 		end
 	end
 
-	-- The character exists, lives and has a root part: the window starts now.
+	-- The character exists, lives and has a root part. The first one starts the window; a respawn replaces origin
+	-- and character but keeps the window. A new character during streaming drops the armed move.
 	function self.characterReady(player: any)
-		local state = states[player]
-		if state == nil or state.busy then
-			return
-		end
 		local origin = deps.position(player)
 		if origin == nil or not deps.alive(player) then
 			return
 		end
-		state.ready = true
-		state.origin = origin
-		state.since = deps.clock()
-		if state.cancelTimer ~= nil then
-			pcall(state.cancelTimer)
+		local record = records[player]
+		if record == nil then
+			record = { since = deps.clock() }
+			records[player] = record
 		end
-		if deps.delay ~= nil then
-			state.cancelTimer = deps.delay(deps.window + 1, function()
-				state.cancelTimer = nil
-				if states[player] == state and not state.busy then
-					self.poke(player)
-				end
-			end)
+		record.origin = origin
+		record.character = if deps.character ~= nil then deps.character(player) else nil
+		local state = states[player]
+		if state == nil then
+			return
+		elseif state.busy then
+			state.busy = false
+			drop(player, state)
+			return
 		end
+		startTimer(player, state, record)
 	end
 
 	function self.cancel(player: any)
-		local state = states[player]
-		if state ~= nil and not state.busy then
-			drop(player, state)
-		end
-	end
-
-	function self.forget(player: any)
 		local state = states[player]
 		if state ~= nil then
 			state.busy = false
 			drop(player, state)
 		end
+	end
+
+	function self.forget(player: any)
+		self.cancel(player)
+		records[player] = nil
 	end
 
 	function self.armed(player: any): boolean

@@ -237,8 +237,8 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = "Verloren: Alles, was du trägst oder angelegt hast, außer der Startausrüstung, auch mitgebrachte Ausrüstung und die Beute dieser Expedition.",
 	},
 	["exit.kept"] = {
-		en = "Kept: the loot you extracted comes back in your backpack at your hideout. Only what does not fit stays in the settlement chest. Nothing is saved: leaving the game loses it.",
-		de = "Behalten: Die extrahierte Beute kommt in deinem Rucksack zurück zu deinem Versteck. Nur was nicht passt, bleibt in der Siedlungstruhe. Nichts wird gespeichert: Wenn du das Spiel verlässt, ist es verloren.",
+		en = "Kept: extracted loot returns to your backpack (at your hideout, if any). Chest content and overflow stay in the chest. Nothing is saved.",
+		de = "Behalten: Extrahierte Beute im Rucksack (am Versteck, falls da). Truhe und Überlauf bleiben in der Truhe. Nichts wird gespeichert.",
 	},
 	["exit.abort"] = { en = "Abort run", de = "Expedition abbrechen" },
 	["exit.return"] = { en = "Return to hub", de = "Zurück ins Zentrum" },

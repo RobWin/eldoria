@@ -152,6 +152,9 @@ local arrival = HideoutRules.newArrival({
 	alive = isAlive,
 	travelling = travelling,
 	position = rootPosition,
+	character = function(player)
+		return player.Character
+	end,
 	walked = function(player, origin)
 		local now = rootPosition(player)
 		return now == nil or origin == nil or (now - origin).Magnitude > ARRIVAL_MAX_WALK
@@ -378,7 +381,12 @@ local function queueView(player)
 end
 
 -- Character-ready starts the arrival window; a death cancels it. Both are no-ops for a player who is not armed.
+local hooked = {} -- [player] = the character already hooked (repeats are ignored)
 local function hookCharacter(player, character)
+	if hooked[player] == character then
+		return
+	end
+	hooked[player] = character
 	task.spawn(function()
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		local root = character:WaitForChild("HumanoidRootPart", 10)
@@ -398,6 +406,9 @@ local function watch(player)
 	player.CharacterAdded:Connect(function(character)
 		hookCharacter(player, character)
 	end)
+	if player.Character ~= nil then
+		hookCharacter(player, player.Character)
+	end
 	for _, attribute in ipairs({ "EldoriaStarterKit", "EldoriaLoadState" }) do
 		player:GetAttributeChangedSignal(attribute):Connect(function()
 			session.deliverLoot(player)
@@ -410,6 +421,9 @@ Players.PlayerRemoving:Connect(function(player)
 	watched[player] = nil
 end)
 Players.PlayerRemoving:Connect(arrival.forget)
+Players.PlayerRemoving:Connect(function(player)
+	hooked[player] = nil
+end)
 Players.PlayerAdded:Connect(watch)
 for _, player in ipairs(Players:GetPlayers()) do
 	watch(player)
@@ -433,9 +447,7 @@ if placeBoot.transit then
 			if stored then
 				-- Only a transit arrival arms the one-time go home; a fresh join never does.
 				arrival.arm(player)
-				if player.Character ~= nil then
-					hookCharacter(player, player.Character)
-				end
+				arrival.poke(player)
 			end
 			return stored
 		end,

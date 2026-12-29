@@ -439,6 +439,99 @@ add("arrival: a player who walked away is not moved, also while streaming", func
 	eq(w3.moved, 0, "window ran out during streaming: not moved")
 end)
 
+add(
+	"arrival: a late arm after a long walk is not moved (the record outlives the unarmed state)",
+	function(ctx)
+		local w, p = arrivalWorld(ctx.rules), {}
+		w.plot = true
+		w.arrival.characterReady(p) -- unarmed: only the record is written
+		w.pos = 500
+		advance(w, 300)
+		w.arrival.arm(p)
+		eq(w.arrival.armed(p), false, "silently disarmed")
+		eq(w.arrival.poke(p), "idle", "idle")
+		eq(w.moved, 0, "not moved")
+		eq(w.notices, 0, "no notice")
+	end
+)
+
+add("arrival: a late arm inside the window near the origin moves without a new characterReady", function(ctx)
+	local w, p = arrivalWorld(ctx.rules), {}
+	w.plot = true
+	w.arrival.characterReady(p)
+	advance(w, 20)
+	w.pos = 10
+	w.arrival.arm(p)
+	eq(w.arrival.poke(p), "going", "armed late")
+	eq(w.moved, 1, "moved")
+end)
+
+add("arrival: ready, death, ready again, late arm after the window is not moved", function(ctx)
+	local w, p = arrivalWorld(ctx.rules), {}
+	w.plot = true
+	w.arrival.characterReady(p)
+	w.arrival.cancel(p)
+	advance(w, 50)
+	w.arrival.characterReady(p) -- respawn: the window still runs from the first one
+	advance(w, 61)
+	w.arrival.arm(p)
+	eq(w.arrival.armed(p), false, "past the window")
+	eq(w.arrival.poke(p), "idle", "idle")
+	eq(w.moved, 0, "not moved")
+end)
+
+add("arrival: a respawn replaces the origin but not the window", function(ctx)
+	local w, p = arrivalWorld(ctx.rules), {}
+	w.plot = true
+	w.arrival.characterReady(p)
+	advance(w, 10)
+	w.pos = 400
+	w.arrival.characterReady(p) -- new character far away
+	w.arrival.arm(p)
+	eq(w.arrival.poke(p), "going", "the new origin counts")
+	eq(w.moved, 1, "moved")
+	local w2, p2 = arrivalWorld(ctx.rules), {}
+	w2.plot = true
+	w2.arrival.characterReady(p2)
+	advance(w2, 59)
+	w2.arrival.characterReady(p2)
+	advance(w2, 62)
+	w2.arrival.arm(p2)
+	eq(w2.arrival.armed(p2), false, "window did not restart")
+end)
+
+add("arrival: death or a new character during streaming means no move", function(ctx)
+	for _, how in ipairs({ "cancel", "characterReady" }) do
+		local w, p = arrivalWorld(ctx.rules), {}
+		w.plot = true
+		w.arrival.arm(p)
+		w.arrival.characterReady(p)
+		w.onStream = function()
+			w.arrival[how](p)
+		end
+		w.arrival.poke(p)
+		eq(w.streamed, 1, how .. ": streamed")
+		eq(w.moved, 0, how .. ": not moved")
+		eq(w.arrival.armed(p), false, how .. ": disarmed")
+	end
+end)
+
+add("source pins: watch hooks the existing character and holder.import only arms and pokes", function(ctx)
+	local wiring = ctx.read("src/server/EldoriaSettlement.server.luau")
+	local watchAt = string.find(wiring, "local function watch(player)", 1, true) :: number
+	local holderAt = string.find(wiring, ".setHolder({", 1, true) :: number
+	local watchBody = string.sub(wiring, watchAt, holderAt)
+	assert(string.find(watchBody, "player.CharacterAdded:Connect", 1, true), "CharacterAdded hooked")
+	assert(
+		string.find(watchBody, "hookCharacter(player, player.Character)", 1, true),
+		"existing character hooked"
+	)
+	assert(string.find(wiring, "if hooked[player] == character then", 1, true), "repeats ignored")
+	local _, hooks = string.gsub(string.sub(wiring, holderAt), "hookCharacter%(", "")
+	eq(hooks, 0, "holder.import does not re-hook")
+	assert(string.find(wiring, "arrival.arm(player)\n\t\t\t\tarrival.poke(player)", 1, true), "arm then poke")
+end)
+
 add("goto.silent: no notice, no rate limit, same checks as the button", function(ctx)
 	local w = world(ctx.rules)
 	eq(w.go.silent({}), "moved", "moves")
