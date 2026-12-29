@@ -1,0 +1,25 @@
+{
+  "id": "characters-robelior-orc-kit-v1",
+  "summary": "Robelior orc man as a modular kit: body, three faces with ears, three hairstyles, three beards and one garment each for outfit, legs, footwear, shoulders, belt and bracers. The first preset is the ready-made orc figure. Exported, not uploaded.",
+  "category": "character-body",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "robelior",
+    "r15",
+    "toy-style",
+    "male",
+    "modular",
+    "player-kit",
+    "orc"
+  ],
+  "ids": [],
+  "usage": {
+    "characters": [
+      "Orc players (KITS.robelior_orc in src/server/FigureLibrary.luau) as soon as the asset ids are set; until then they keep the ready-made figure (characters-robelior-orc-v1). OrcRaider enemies keep that figure"
+    ]
+  },
+  "specMissing": true,
+  "notes": "Source GLBs kit_robelior_orc-v1-20261229.glb (SHA-256 df0d5f95b9477b74289ec0db551f63be89bdb32a24bb3015232a75b9ead13337, 5753500 bytes, 53 meshes, 198034 triangles, largest 17568) and robelior_mouths_orc-v1-20261229.glb (SHA-256 c29b26ace634fea8c43b43a24436af45203a15d0352122d3290acf2424615411, 291616 bytes, 11 meshes, 9134 triangles), exported 2026-12-29 by tools/gen/characters/export_robelior_race_kit.py and export_robelior_mouths.py. Validation at export: preset 1 has the 135392 triangles and the bounds per body part of robelior_figure_orc-v1-20261228, and every triangle corner has the same position and the same colour (stored colour x tint) as in that GLB. Review: the building agent (Claude) viewed Blender renders of the default, the bare body and every option from front, side, rear and three-quarter on 2026-12-29; owner acceptance is pending. Known weak spots: without the outfit the arms stand visibly apart from the torso, without bracers the wrists show a step above the fist, and the boots alone are wide open at the top. Collision: none, visual parts only (CharacterKitWear makes them non-colliding). Front/pivot: GLB front +Z, nodes at identity, X=0 and Z=0 on the body axis, Y=0 on the floor; offsets in src/server/KitManifestRobeliorOrc.luau. Studio status: not imported, not uploaded, not placed, not walk-tested."
+}

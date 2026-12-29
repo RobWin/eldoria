@@ -369,6 +369,15 @@ function LookData.current(raceId: string, slot: string, chosen: { [string]: any 
 	return options[1]
 end
 
+-- True for the figure option that a character with this EldoriaFigure attribute shows. A race kit ("kit_...") is the
+-- modular form of the race's figure, so the option in force stands for it.
+function LookData.showsFigure(raceId: string, shown: Option, worn: any, chosen: { [string]: any }?): boolean
+	if type(worn) == "string" and string.sub(worn, 1, 4) == "kit_" then
+		return shown == LookData.current(raceId, "figure", chosen)
+	end
+	return worn == shown.id
+end
+
 -- What the kit of a race wears for these chosen slots (unchosen: the first option), as KitRules.plan takes it, with
 -- `body` for FigureLibrary.kitId. nil for a race without kit slots. Every id belongs to the manifest of that body.
 -- A human gets only the underwear of the base body: EldoriaRaceSystem adds the clothes of worn items (HumanKitClothes).

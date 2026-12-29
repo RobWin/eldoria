@@ -99,8 +99,9 @@ One file that every race and every garment is built against (it is not under `as
 - **Names.** `<slot>__<option>__<Part>__<skin|hair|fixed>`, Part = R15 part name. The Blender objects have their origin at
   the R15 part centre; the GLB holds rest-pose figure coordinates like the other kits and the manifest offset is the
   bounding-box centre relative to the part centre. The parts files name the item slot (torso, boots, helmet, hood, hair),
-  the runtime kit the wear slot (outfit, footwear, headgear, hairstyle). `KitRules` currently wears only face, beard,
-  headgear, outfit, hairstyle, legs, shins and footwear; shoulders, bracers, gloves, belt and cape are manifest data.
+  the runtime kit the wear slot (outfit, footwear, headgear, hairstyle). `KitRules` wears face, beard,
+  headgear, outfit, hairstyle, legs, shins, footwear, shoulders, belt and bracers; gloves and cape are manifest data (the knight pieces of the human are
+  folded into his outfit). The orc man exists as such a kit since 2026-12-29, see "Orc as a modular kit" in [CHARACTER-VARIANTS.md](CHARACTER-VARIANTS.md).
 - **Clothing ownership.** The knight pieces exported in `kit_robelior_human_m_knight.glb` are *fit references*. The clothing
   slots belong to the clothing session; this session does not change any state in
   `assets/characters/robelior-clothing.parts.json` (`tests/robelior-kit.test.mjs` enforces the owner per slot).

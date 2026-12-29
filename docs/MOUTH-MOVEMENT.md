@@ -43,11 +43,13 @@ mesh with the manifest; a figure of another version keeps its fixed mouth.
 | `kit_human_m_robelior` | `robelior_mouths_human.glb` | by the offsets and sizes of the kit manifest |
 | `robelior_elf_m_v1` | `robelior_mouthpack_elf.glb` | yes, same size and place |
 | `robelior_orc_v1` | `robelior_mouthpack_orc.glb` | yes, same size and place |
+| `kit_robelior_orc` | `robelior_mouths_orc-v1-20261229.glb`, three faces | by the offsets and sizes of the kit manifest; not uploaded yet |
 | `robelior_dwarf_v1` | `robelior_mouthpack_dwarf.glb` | yes, with the reshaped beard (figure v2) |
 
 ## A new pack or voice (upload needs the owner's yes)
 
-1. Catalog rows in `assets/catalog/roblox-asset-ids.md`, ids into `MouthLibrary.ASSETS`. An id of 0 loads nothing.
+1. Catalog rows in `assets/catalog/roblox-asset-ids.md`, ids into `MouthLibrary.ASSETS`; for a race kit into
+   `assets/characters/race-figures/kit-releases.json` with `export_race_kit_manifest.py` (`FigureLibrary.KIT_MOUTHS`). An id of 0 loads nothing.
 2. A changed head needs a new figure and a new pack together: id in `FigureLibrary.RACES`, sizes in `RobeliorRaceFigureManifest`.
 3. Voices: ids into `MouthTracks.CLIPS`, for example `["rbxassetid://123"] = "elf_de_1"`.
 4. Studio: check the fit from the front and three-quarter. `TimePosition` moves in steps of about 21 ms and stays 0 while the clip loads.

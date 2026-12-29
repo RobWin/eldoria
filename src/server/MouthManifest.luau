@@ -231,4 +231,74 @@ return {
 			},
 		},
 	},
+	kit_robelior_orc = {
+		faces = {
+			face__orc_m_angry__Head__fixed = {
+				size = { 0.9867, 0.8487, 0.2485 },
+				features = {
+					key = "features__orc_m_angry__Head__fixed",
+					offset = { 0.0, -0.0547, -0.6112 },
+					size = { 0.9867, 0.8487, 0.2485 },
+				},
+				rest = {
+					key = "mouth__orc_m_angry__Head__fixed",
+					offset = { 0.0, -0.3756, -0.6479 },
+					size = { 0.4794, 0.0696, 0.0273 },
+				},
+			},
+			face__orc_m_tusk_grin__Head__fixed = {
+				size = { 0.9867, 0.8059, 0.2191 },
+				features = {
+					key = "features__orc_m_tusk_grin__Head__fixed",
+					offset = { 0.0, -0.0855, -0.6244 },
+					size = { 0.9867, 0.8059, 0.2191 },
+				},
+				rest = {
+					key = "mouth__orc_m_tusk_grin__Head__fixed",
+					offset = { 0.0, -0.3669, -0.6491 },
+					size = { 0.5391, 0.1373, 0.094 },
+				},
+			},
+			face__orc_m_warpaint__Head__fixed = {
+				size = { 1.1123, 0.9082, 0.2896 },
+				features = {
+					key = "features__orc_m_warpaint__Head__fixed",
+					offset = { 0.0628, -0.025, -0.5906 },
+					size = { 1.1123, 0.9082, 0.2896 },
+				},
+				rest = {
+					key = "mouth__orc_m_warpaint__Head__fixed",
+					offset = { 0.0, -0.3731, -0.6479 },
+					size = { 0.4786, 0.057, 0.027 },
+				},
+			},
+		},
+		shapes = {
+			closed = {
+				key = "mouth__orc_m_talk_closed__Head__fixed",
+				offset = { 0.0, -0.358, -0.6483 },
+				size = { 0.3052, 0.0375, 0.0266 },
+			},
+			small = {
+				key = "mouth__orc_m_talk_small__Head__fixed",
+				offset = { 0.0, -0.3313, -0.6493 },
+				size = { 0.2645, 0.0661, 0.0936 },
+			},
+			mid = {
+				key = "mouth__orc_m_talk_mid__Head__fixed",
+				offset = { 0.0, -0.3643, -0.6491 },
+				size = { 0.356, 0.1322, 0.0939 },
+			},
+			wide = {
+				key = "mouth__orc_m_talk_wide__Head__fixed",
+				offset = { 0.0, -0.405, -0.6488 },
+				size = { 0.4374, 0.2136, 0.0944 },
+			},
+			round = {
+				key = "mouth__orc_m_talk_round__Head__fixed",
+				offset = { 0.0, -0.3694, -0.6476 },
+				size = { 0.1729, 0.1526, 0.0644 },
+			},
+		},
+	},
 }

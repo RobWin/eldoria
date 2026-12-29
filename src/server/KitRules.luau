@@ -13,7 +13,7 @@
 	  - option.colourway: canonical colourway of any option, used when it has no byOutfit.
 	  - manifest.bodyVariants { base, shirt, trousers, shirt_trousers }: body mesh lists replacing slots.body, picked by
 	    whether choice.outfit and choice.legs are not "none" (nil counts as "none"); replacesBody filters them too.
-	  - slots beard, legs, shins, footwear, hairstyle: nil choice key or "none" wears nothing. hairstyle is dropped while
+	  - slots beard, legs, shins, footwear, shoulders, belt, bracers, hairstyle: nil choice key or "none" wears nothing. hairstyle is dropped while
 	    choice.headgear is not "none"; slots.hair (headgear extra) and choice.hair (rgb) are unrelated to it.
 	  - footwear option.hipHeight overrides the outfit's.
 	Human choices add hairstyle, legs, shins and footwear; with bodyVariants the outfit slot needs a "none" option.
@@ -23,8 +23,9 @@ local KitRules = {}
 
 KitRules.TINTS = { skin = true, skinShade = true, hair = true, hairSide = true }
 -- Slots whose chosen option brings meshes; "hair" of the manifest is part of headgear.
-local CHOSEN = { "face", "beard", "headgear", "outfit", "hairstyle", "legs", "shins", "footwear" }
-local OPTIONAL = { beard = true, hairstyle = true, legs = true, shins = true, footwear = true }
+local GARMENTS = { "legs", "shins", "footwear", "shoulders", "belt", "bracers" } -- worn beside the outfit, all optional
+local CHOSEN = { "face", "beard", "headgear", "outfit", "hairstyle", table.unpack(GARMENTS) }
+local OPTIONAL = { beard = true, hairstyle = true }
 local VARIANTS = { "base", "shirt", "trousers", "shirt_trousers" }
 
 -- The fixed colourway of an option under this outfit, else the one of its default outfit; options without byOutfit
@@ -191,7 +192,7 @@ function KitRules.plan(manifest: any, choice: any): any
 		end
 	end
 	add(outfit.meshes, "outfit")
-	for _, name in { "legs", "shins", "footwear" } do
+	for _, name in GARMENTS do
 		local option = chosen(name)
 		if option then
 			add(option.meshes, name)

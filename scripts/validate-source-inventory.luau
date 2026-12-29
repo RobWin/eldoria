@@ -160,6 +160,8 @@ local expected = {
 	"src/server/KitManifestRobeliorHumanM.luau",
 	"src/server/KitManifestRobeliorHumanMKnight.luau",
 	"tests/shared/KitManifestRobeliorCases.luau",
+	"src/server/KitManifestRobeliorOrc.luau",
+	"tests/shared/KitManifestRobeliorOrcCases.luau",
 	"src/server/KitRules.luau",
 	"tests/shared/KitRulesCases.luau",
 	"src/server/KitManifestBandit.luau",
