@@ -3,31 +3,38 @@
 -- loudness of the clip. Pure: no engine globals, so Lune tests it. See docs/MOUTH-MOVEMENT.md.
 local MouthMotion = {}
 
-MouthMotion.FLOOR_DB = -30 -- quieter counts as silence
-MouthMotion.CEILING_DB = -10 -- as loud as the loudest syllables of the spoken taunts
+-- The loudest moment of a clip so far opens the mouth fully, so quiet recordings move it as far as loud ones: the laughs of
+-- heroTaunt peak between -25 and -16 dB (measured in Studio, 2026-12-29).
+MouthMotion.CEILING_DB = -24 -- a clip that never gets this loud opens the mouth less
+MouthMotion.CEILING_MAX_DB = -10
+MouthMotion.RANGE_DB = 16 -- so much below the loudest moment counts as silence
 MouthMotion.CURVE = 1.6 -- above 1: only stressed syllables open the mouth wide
 MouthMotion.ATTACK = 0.025 -- seconds; opens fast
-MouthMotion.RELEASE = 0.06 -- seconds; closes slower
+MouthMotion.RELEASE = 0.04 -- seconds; closes slower, but between two syllables of a laugh
 MouthMotion.STAGES = { 0.12, 0.38, 0.68 } -- lower bounds of the stages 1, 2, 3; below the first one: 0, closed
 MouthMotion.HYSTERESIS = 0.05 -- a stage is left only this far below its bound, so the plate does not flicker
 
 -- rms: AudioAnalyzer.RmsLevel; volume: AudioPlayer.Volume of the same clip, so a quiet cue still moves the mouth.
-function MouthMotion.target(rms: number, volume: number): number
+-- ceiling: loudest moment so far in dB. Returns the target 0..1 and the new ceiling.
+function MouthMotion.target(rms: number, volume: number, ceiling: number?): (number, number)
+	local top = ceiling or MouthMotion.CEILING_DB
 	if not (rms > 0 and volume > 0) then
-		return 0
+		return 0, top
 	end
 	local db = 20 * math.log10(rms / volume)
-	local span = (db - MouthMotion.FLOOR_DB) / (MouthMotion.CEILING_DB - MouthMotion.FLOOR_DB)
-	return math.clamp(span, 0, 1) ^ MouthMotion.CURVE
+	top = math.clamp(db, top, math.max(top, MouthMotion.CEILING_MAX_DB))
+	local span = (db - top) / MouthMotion.RANGE_DB + 1
+	return math.clamp(span, 0, 1) ^ MouthMotion.CURVE, top
 end
 
 function MouthMotion.new()
-	local open, stage = 0, 0
+	local open, stage, ceiling = 0, 0, MouthMotion.CEILING_DB
 	local self = {}
 
 	-- One frame. Returns openness 0..1 and the stage 0..#STAGES.
 	function self.step(rms: number, volume: number, dt: number): (number, number)
-		local target = MouthMotion.target(rms, volume)
+		local target
+		target, ceiling = MouthMotion.target(rms, volume, ceiling)
 		local time = if target > open then MouthMotion.ATTACK else MouthMotion.RELEASE
 		open += (target - open) * (1 - math.exp(-math.max(dt, 0) / time))
 		if target == 0 and open < 0.01 then

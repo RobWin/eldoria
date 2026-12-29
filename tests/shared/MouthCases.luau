@@ -15,7 +15,7 @@ local HUMAN = "kit_human_m_robelior"
 
 add("loudness: silence, noise and bad numbers keep it shut; the cue volume is divided out", function(s)
 	local M = s.motion
-	assert(M.target(0, 1) == 0 and M.target(0.01, 1) == 0, "silence")
+	assert(M.target(0, 1) == 0 and M.target(0.009, 1) == 0, "silence")
 	assert(M.target(0 / 0, 1) == 0 and M.target(0.5, 0) == 0, "no number")
 	assert(M.target(1, 1) == 1, "never above 1")
 	assert(math.abs(M.target(0.1, 0.5) - M.target(0.2, 1)) < 1e-9, "quiet cue")
@@ -35,6 +35,23 @@ add("loudness: silence, noise and bad numbers keep it shut; the cue volume is di
 	end
 	assert(stage == 0, "closes")
 end)
+
+add(
+	"loudness: a laugh opens the mouth wide and closes it between the syllables, however quiet the clip is",
+	function(s)
+		for _, peak in { -25, -22, -16, -8 } do
+			local mouth, widest, closed = s.motion.new(), 0, 0
+			for frame = 0, 59 do -- one second: 0.12 s of voice, 0.13 s of near silence
+				local db = if frame / 60 % 0.25 < 0.12 then peak else peak - 22
+				local _, stage = mouth.step(10 ^ (db / 20) * 0.6, 0.6, 1 / 60)
+				widest = math.max(widest, stage)
+				closed += if stage == 0 and frame > 10 then 1 else 0
+			end
+			assert(widest == 3, `{peak} dB: wide`)
+			assert(closed >= 3, `{peak} dB: closes in between`)
+		end
+	end
+)
 
 add("tracks: every line starts in time order, uses known shapes and ends at rest", function(s)
 	local T = s.tracks
