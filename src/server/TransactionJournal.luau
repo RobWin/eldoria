@@ -5,8 +5,8 @@
 	Source of truth: docs/evaluation/TRANSACTION-SPEC.md (cited as "spec <section>"; status and gaps
 	in spec 7.3). The session-bound part of the durable adapter of spec 6.1 for ONE held profile
 	session. The pure transaction core, its config, the clock and the profile port are injected; this
-	file requires nothing and uses no engine service. No server code calls it, no real port exists and
-	saves stay OFF.
+	file requires nothing and uses no engine service. No server code calls it; the one port written for a
+	real profile session is unwired too, and saves stay OFF.
 
 	new({ core, port, clock, config? }) -> journal
 	  core    the pure core module; config = nil or a config made by core.makeConfig
