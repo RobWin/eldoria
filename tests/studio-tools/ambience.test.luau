@@ -417,8 +417,8 @@ for _, inst in out:GetDescendants() do
 		if inst.Rate > 6 or string.find(inst.Texture, "^rbxasset://textures/particles/") == nil then
 			badEffect = inst.Name
 		end
-		if inst.Name ~= "embers" and inst.Name ~= "smoke" then
-			badEffect = "ambient mote " .. inst.Name -- no fireflies, dust, leaves or mist any more
+		if inst.Name ~= "embers" and inst.Name ~= "smoke" and inst.Name ~= "mist" then
+			badEffect = "ambient mote " .. inst.Name -- only mist, embers and smoke; no fireflies, dust or leaves
 		end
 		fires += 1
 	elseif inst:IsA("Light") and (inst.Shadows or inst.Range > 16) then
@@ -429,7 +429,7 @@ check("anchored, without collision, touch, query and shadow", loose == nil, loos
 check("scripts of the uploads are dropped", scripted == nil, scripted)
 check("few particles, built-in textures, small lights", badEffect == nil, badEffect)
 check("all plants are there", #plants == result.plants, #plants)
-check("only the smoke and embers of the fires remain", fires > 0 and fires == result.emitters, fires)
+check("only mist, smoke and embers remain", fires > 0 and fires == result.emitters, fires)
 
 local document = fs.readFile("assets/catalog/roblox-vegetation-asset-ids.md")
 local unknown = nil

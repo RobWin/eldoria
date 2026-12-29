@@ -1,8 +1,9 @@
 --!strict
 -- Region atmosphere controller (combined place "four" only, FR-002): particle layers around the player, a small pool of
 -- falling leaves, bloom, sun rays and the global wind, all blended by the region weights of the local position.
--- When defs.PARTICLES_ENABLED is false the particle layers and the leaf pool are not created at all (createLayer and
--- createLeaves are never called); bloom, sun rays, wind and night lift run as before.
+-- Only the layers named in defs.ACTIVE_LAYERS get a slot (createLayer is not called for the others) and the leaf pool
+-- exists only when defs.LEAVES_ENABLED is not false; bloom, sun rays, wind and night lift run as before. A slot keeps
+-- the index of its layer in defs.layers, because mix.rates is positional by that index.
 -- Never writes Atmosphere, Clouds, Brightness, Sky or ClockTime (WeatherApplier, SkyApplier and the server own them).
 -- It is the writer of the client Lighting ExposureCompensation, OutdoorAmbient and Ambient (apart from the temporary
 -- SampleMood, which starts only after the run has begun and this controller captured its base (client attribute
@@ -61,6 +62,7 @@ function RegionAtmosphere.start(deps: any): Controller
 	type Slot = {
 		handle: any,
 		layer: any,
+		index: number, -- position of the layer in defs.layers (and in mix.rates)
 		life: number,
 		rate: number,
 		expires: { number },
@@ -69,20 +71,23 @@ function RegionAtmosphere.start(deps: any): Controller
 		alive: number,
 	}
 	local slots: { Slot } = {}
-	local particlesOn = defs.PARTICLES_ENABLED ~= false
-	for index, layer in ipairs(if particlesOn then defs.layers else {}) do
-		local life = layer.emitter.lifetime.max
-		local size = math.ceil(life / interval) + 2
-		slots[index] = {
-			handle = deps.createLayer(layer),
-			layer = layer,
-			life = life,
-			rate = 0,
-			expires = table.create(size, 0),
-			counts = table.create(size, 0),
-			head = 0,
-			alive = 0,
-		}
+	local active = defs.ACTIVE_LAYERS or {}
+	for index, layer in ipairs(defs.layers) do
+		if active[layer.key] == true then
+			local life = layer.emitter.lifetime.max
+			local size = math.ceil(life / interval) + 2
+			table.insert(slots, {
+				handle = deps.createLayer(layer),
+				layer = layer,
+				index = index,
+				life = life,
+				rate = 0,
+				expires = table.create(size, 0),
+				counts = table.create(size, 0),
+				head = 0,
+				alive = 0,
+			})
+		end
 	end
 
 	local function account(slot: Slot, elapsed: number)
@@ -111,10 +116,11 @@ function RegionAtmosphere.start(deps: any): Controller
 	end
 
 	-- Leaves: plain number arrays, index = pool slot.
-	-- With PARTICLES_ENABLED false there is no pool at all (maxLeaves 0, inert handle).
-	local maxLeaves: number = if particlesOn then defs.LEAVES_MAX else 0
+	-- With LEAVES_ENABLED false there is no pool at all (maxLeaves 0, inert handle).
+	local leavesOn = defs.LEAVES_ENABLED ~= false
+	local maxLeaves: number = if leavesOn then defs.LEAVES_MAX else 0
 	local function noop() end
-	local leaves = if particlesOn
+	local leaves = if leavesOn
 		then deps.createLeaves(maxLeaves)
 		else { show = noop, hide = noop, move = noop, flush = noop, destroy = noop }
 	local shown = table.create(maxLeaves, false)
@@ -314,15 +320,15 @@ function RegionAtmosphere.start(deps: any): Controller
 		end
 		local share = math.clamp(deps.scale(), 0, 1)
 		local alive, planned = 0, 0
-		for index, slot in ipairs(slots) do
+		for _, slot in ipairs(slots) do
 			alive += slot.alive
-			planned += mix.rates[index] * share * defs.RESERVE
+			planned += mix.rates[slot.index] * share * defs.RESERVE
 		end
 		local room = math.max(0, defs.PARTICLES_MAX - alive)
 		if planned > room then
 			share *= room / planned
 		end
-		for index, slot in ipairs(slots) do
+		for _, slot in ipairs(slots) do
 			local layer = slot.layer
 			local ground = layer.follow == "ground"
 			slot.handle.place(
@@ -330,7 +336,7 @@ function RegionAtmosphere.start(deps: any): Controller
 				(if ground then fy else cy) + layer.offsetY,
 				(if ground then fz else cz) - mix.wind.z * layer.lead
 			)
-			setRate(slot, mix.rates[index] * share)
+			setRate(slot, mix.rates[slot.index] * share)
 		end
 		wantedLeaves = math.min(maxLeaves, math.floor(mix.leaves * math.clamp(deps.scale(), 0, 1) + 0.5))
 		local i = 1

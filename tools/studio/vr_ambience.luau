@@ -345,6 +345,18 @@ local SPARKLE, SMOKE =
 	"rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/smoke_main.dds"
 -- rate is per second and emitter; size and transparency are { time, value } lists.
 local EFFECTS = {
+	mist = {
+		texture = SMOKE,
+		colour = { 206, 218, 226 },
+		glow = 0,
+		rate = 0.6,
+		life = { 14, 20 },
+		speed = { 0.4, 1 },
+		spread = 180,
+		spin = 4,
+		size = { { 0, 18 }, { 1, 34 } },
+		fade = { { 0, 1 }, { 0.3, 0.9 }, { 0.7, 0.9 }, { 1, 1 } },
+	},
 	embers = {
 		texture = SPARKLE,
 		colour = { 255, 138, 52 },
@@ -819,7 +831,7 @@ function BUILD.lake(area)
 	local at, reach = slab.CFrame.Position, 420
 	area.zones = { { x = at.X, z = at.Z, r = reach + 20 } }
 	-- Where rays from the town leave the land: points { x, z } of the shore, exact to half a stud.
-	local shore = {}
+	local shore, water = {}, {}
 	for index = 0, 359 do
 		local a = math.rad(index)
 		local dx, dz, before = math.cos(a), math.sin(a), nil
@@ -861,6 +873,17 @@ function BUILD.lake(area)
 	function area.pick(rng)
 		local spot = shore[rng.int(1, #shore)]
 		return spot[1] + rng.range(-3, 3), spot[2] + rng.range(-3, 3)
+	end
+	for gx = -4, 4 do
+		for gz = -4, 4 do
+			local x, z = at.X + gx * 100, at.Z + gz * 100
+			local hit = terrainHit(x, z, true)
+			if isWater(hit) and #water < 14 then
+				table.insert(water, hit)
+				area.effect("mist", x, hit.Position.Y + 3, z, 90, 2, 90)
+			end
+		end
+		breathe()
 	end
 	return area
 end

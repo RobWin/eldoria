@@ -1,6 +1,6 @@
 --[[
 	Eldoria - turns an elven village of "Vier Reiche" into a village in a tall, dense forest: giant trees with houses,
-	winding paths, forest floor, undergrowth, lanterns, campfires, falling leaves (Studio tool, NOT shipped, not mapped in any
+	winding paths, forest floor, undergrowth, lanterns, campfires (Studio tool, NOT shipped, not mapped in any
 	project file).
 
 	  local S = require(game.ServerStorage._VR_Tools.Showcase)
