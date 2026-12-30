@@ -1,0 +1,28 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_axe_knight.py --write-data; presets of assets/characters/robelior-axe-knight.parts.json",
+ "kit": "robelior-enemies",
+ "tiers": "names follow the item rarities (src/shared/Eldoria/UiTheme.luau); only the default Uncommon preset is built.",
+ "presets": [
+  {
+   "id": "axe_knight_uncommon",
+   "race": "axe_knight",
+   "role": "knight",
+   "tier": "Uncommon",
+   "maxTriangles": 19000,
+   "picks": {
+    "body": "body.axe_knight_body",
+    "head": "head.axe_knight_head",
+    "face": "face.axe_knight_visor",
+    "torso": "torso.axe_knight_cuirass",
+    "shoulders": "shoulders.axe_knight_caps",
+    "bracers": "bracers.axe_knight_bare",
+    "belt": "belt.axe_knight_belt",
+    "tasset": "tasset.axe_knight_cloth",
+    "boots": "boots.axe_knight_shoes",
+    "helmet": "helmet.axe_knight_barrel",
+    "legs": "legs.axe_knight_plates",
+    "weapon": "weapon.axe_knight_axe"
+   }
+  }
+ ]
+}

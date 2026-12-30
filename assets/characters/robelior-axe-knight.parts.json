@@ -1,0 +1,395 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_axe_knight.py --write-data (tables NOTES / BUILDERS there)",
+ "kit": "robelior-enemies",
+ "maxTriangles": 19000,
+ "owners": [
+  "enemies"
+ ],
+ "ownerSessions": {
+  "enemies": "enemy session (tools/gen/characters/enemy_axe_knight.py, preset file assets/characters/robelior-axe-knight.presets.json)"
+ },
+ "states": {
+  "blender": [
+   "none",
+   "in-progress",
+   "done"
+  ],
+  "uploaded": [
+   "none",
+   "done"
+  ],
+  "usable": [
+   "none",
+   "done"
+  ]
+ },
+ "parts": [
+  {
+   "id": "body.axe_knight_body",
+   "slot": "body",
+   "fits": [
+    "axe_knight"
+   ],
+   "fitting": {
+    "axe_knight": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-axe-knight-v1.json."
+   },
+   "sheet": "owner-cardboard-axe-knight-20261230",
+   "note": "Blocky R15 body: padded sleeves, bare forearms and block fists.",
+   "owner": "enemies",
+   "meshes": [
+    "body__axe_knight_body__LeftFoot__fixed",
+    "body__axe_knight_body__LeftHand__fixed",
+    "body__axe_knight_body__LeftLowerArm__fixed",
+    "body__axe_knight_body__LeftLowerLeg__fixed",
+    "body__axe_knight_body__LeftUpperArm__fixed",
+    "body__axe_knight_body__LeftUpperLeg__fixed",
+    "body__axe_knight_body__LowerTorso__fixed",
+    "body__axe_knight_body__RightFoot__fixed",
+    "body__axe_knight_body__RightHand__fixed",
+    "body__axe_knight_body__RightLowerArm__fixed",
+    "body__axe_knight_body__RightLowerLeg__fixed",
+    "body__axe_knight_body__RightUpperArm__fixed",
+    "body__axe_knight_body__RightUpperLeg__fixed",
+    "body__axe_knight_body__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-axe-knight-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the photos of the owner's cardboard figure by the Claude worker on 2026-12-30 (not by the owner)."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "head.axe_knight_head",
+   "slot": "head",
+   "fits": [
+    "axe_knight"
+   ],
+   "fitting": {
+    "axe_knight": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-axe-knight-v1.json."
+   },
+   "sheet": "owner-cardboard-axe-knight-20261230",
+   "note": "Plain player-shaped head without a face, fully inside the helm.",
+   "owner": "enemies",
+   "meshes": [
+    "head__axe_knight_head__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-axe-knight-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the photos of the owner's cardboard figure by the Claude worker on 2026-12-30 (not by the owner)."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "helmet.axe_knight_barrel",
+   "slot": "helmet",
+   "fits": [
+    "axe_knight"
+   ],
+   "fitting": {
+    "axe_knight": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-axe-knight-v1.json."
+   },
+   "sheet": "owner-cardboard-axe-knight-20261230",
+   "note": "Flat-topped barrel helm with dark bands and a brass line.",
+   "owner": "enemies",
+   "meshes": [
+    "helmet__axe_knight_barrel__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-axe-knight-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the photos of the owner's cardboard figure by the Claude worker on 2026-12-30 (not by the owner)."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "face.axe_knight_visor",
+   "slot": "face",
+   "fits": [
+    "axe_knight"
+   ],
+   "fitting": {
+    "axe_knight": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-axe-knight-v1.json."
+   },
+   "sheet": "owner-cardboard-axe-knight-20261230",
+   "note": "Angry V-shaped eye slit joined to a nose slit in a raised frame, two breathing slits per cheek, a small brass wing on each side of the helm.",
+   "owner": "enemies",
+   "meshes": [
+    "face__axe_knight_visor__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-axe-knight-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the photos of the owner's cardboard figure by the Claude worker on 2026-12-30 (not by the owner)."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "torso.axe_knight_cuirass",
+   "slot": "torso",
+   "fits": [
+    "axe_knight"
+   ],
+   "fitting": {
+    "axe_knight": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-axe-knight-v1.json."
+   },
+   "sheet": "owner-cardboard-axe-knight-20261230",
+   "note": "V-shaped cuirass of three overlapping curved plates with a round neck plate, front and back.",
+   "owner": "enemies",
+   "meshes": [
+    "torso__axe_knight_cuirass__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-axe-knight-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the photos of the owner's cardboard figure by the Claude worker on 2026-12-30 (not by the owner)."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "shoulders.axe_knight_caps",
+   "slot": "shoulders",
+   "fits": [
+    "axe_knight"
+   ],
+   "fitting": {
+    "axe_knight": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-axe-knight-v1.json."
+   },
+   "sheet": "owner-cardboard-axe-knight-20261230",
+   "note": "Boxy two-plate shoulder caps with a brass chevron.",
+   "owner": "enemies",
+   "meshes": [
+    "shoulders__axe_knight_caps__LeftUpperArm__fixed",
+    "shoulders__axe_knight_caps__RightUpperArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-axe-knight-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the photos of the owner's cardboard figure by the Claude worker on 2026-12-30 (not by the owner)."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "bracers.axe_knight_bare",
+   "slot": "bracers",
+   "fits": [
+    "axe_knight"
+   ],
+   "fitting": {
+    "axe_knight": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-axe-knight-v1.json."
+   },
+   "sheet": "owner-cardboard-axe-knight-20261230",
+   "note": "Curly hairs on the bare forearms and a leather wrist strap.",
+   "owner": "enemies",
+   "meshes": [
+    "bracers__axe_knight_bare__LeftLowerArm__fixed",
+    "bracers__axe_knight_bare__RightLowerArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-axe-knight-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the photos of the owner's cardboard figure by the Claude worker on 2026-12-30 (not by the owner)."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "belt.axe_knight_belt",
+   "slot": "belt",
+   "fits": [
+    "axe_knight"
+   ],
+   "fitting": {
+    "axe_knight": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-axe-knight-v1.json."
+   },
+   "sheet": "owner-cardboard-axe-knight-20261230",
+   "note": "Leather belt with a square brass buckle.",
+   "owner": "enemies",
+   "meshes": [
+    "belt__axe_knight_belt__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-axe-knight-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the photos of the owner's cardboard figure by the Claude worker on 2026-12-30 (not by the owner)."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "tasset.axe_knight_cloth",
+   "slot": "tasset",
+   "fits": [
+    "axe_knight"
+   ],
+   "fitting": {
+    "axe_knight": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-axe-knight-v1.json."
+   },
+   "sheet": "owner-cardboard-axe-knight-20261230",
+   "note": "Narrow pointed red cloth, front and back.",
+   "owner": "enemies",
+   "meshes": [
+    "tasset__axe_knight_cloth__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-axe-knight-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the photos of the owner's cardboard figure by the Claude worker on 2026-12-30 (not by the owner)."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "legs.axe_knight_plates",
+   "slot": "legs",
+   "fits": [
+    "axe_knight"
+   ],
+   "fitting": {
+    "axe_knight": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-axe-knight-v1.json."
+   },
+   "sheet": "owner-cardboard-axe-knight-20261230",
+   "note": "Curved overlapping plates on thighs and shins.",
+   "owner": "enemies",
+   "meshes": [
+    "legs__axe_knight_plates__LeftLowerLeg__fixed",
+    "legs__axe_knight_plates__LeftUpperLeg__fixed",
+    "legs__axe_knight_plates__RightLowerLeg__fixed",
+    "legs__axe_knight_plates__RightUpperLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-axe-knight-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the photos of the owner's cardboard figure by the Claude worker on 2026-12-30 (not by the owner)."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "boots.axe_knight_shoes",
+   "slot": "boots",
+   "fits": [
+    "axe_knight"
+   ],
+   "fitting": {
+    "axe_knight": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-axe-knight-v1.json."
+   },
+   "sheet": "owner-cardboard-axe-knight-20261230",
+   "note": "Steel shoes with dark soles.",
+   "owner": "enemies",
+   "meshes": [
+    "boots__axe_knight_shoes__LeftFoot__fixed",
+    "boots__axe_knight_shoes__RightFoot__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-axe-knight-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the photos of the owner's cardboard figure by the Claude worker on 2026-12-30 (not by the owner)."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "weapon.axe_knight_axe",
+   "slot": "weapon",
+   "fits": [
+    "axe_knight"
+   ],
+   "fitting": {
+    "axe_knight": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-axe-knight-v1.json."
+   },
+   "sheet": "owner-cardboard-axe-knight-20261230",
+   "note": "Long one-sided axe with a horned crescent blade; own mesh on the RightHand part.",
+   "owner": "enemies",
+   "meshes": [
+    "weapon__axe_knight_axe__RightHand__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-axe-knight-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the photos of the owner's cardboard figure by the Claude worker on 2026-12-30 (not by the owner)."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  }
+ ]
+}
