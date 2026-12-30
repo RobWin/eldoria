@@ -1,8 +1,8 @@
 --[[
 	Eldoria - air and drowning (server). Ten times per second every living player character is looked at: is the head
 	under terrain water, does it swim? BreathRules decides, this script spends the Energy (vendor Movement through the
-	Port), hurts, and publishes character attributes: air bar and sinking for the client, footing for the vendor Movement,
-	which gives Energy back in the water only there. No remotes.
+	Port), hurts, and publishes character attributes: air bar and sinking for the client, footing and tiredness for the vendor
+	Movement, which gives Energy back in the water only with footing and allows no sprint to the tired. No remotes.
 
 	PlaceConfig drowning has the places: off in the hub, like fall damage. Water comes from the voxels (WaterProbe) and
 	ground from a ray, not from the Humanoid state of a client-owned character. Damage goes to Humanoid:TakeDamage, so
@@ -72,6 +72,7 @@ local function check(player, dt)
 	local sinking = Rules.exhausted(state, inWater, energy)
 	publish(character, Rules.AIR_ATTRIBUTE, Rules.shown(state))
 	publish(character, Rules.SINK_ATTRIBUTE, if sinking then true else nil)
+	publish(character, Rules.TIRED_ATTRIBUTE, if state.tired then true else nil)
 	publish(character, Rules.FOOTING_ATTRIBUTE, if inWater and not swimming then true else nil)
 	if out.damage > 0 then
 		humanoid:TakeDamage(humanoid.MaxHealth * out.damage)

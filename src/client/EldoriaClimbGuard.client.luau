@@ -21,6 +21,7 @@ local BreathRules = require(Eldoria:WaitForChild("BreathRules"))
 local Rules = require(Eldoria:WaitForChild("ClimbRules"))
 
 local State = Enum.HumanoidStateType
+local SETTLE_SECONDS = 0.1 -- after the take-off; the engine writes its own speed once more when Freefall starts
 local LOOK_SECONDS = 0.1 -- ladder and water; the ground is probed before every physics step
 local LADDER_BOX = Vector3.new(8, 10, 8) -- wide enough to notice a ladder before the character touches it
 -- On a steep face the ground under the middle of the body is this much lower than the feet.
@@ -136,7 +137,10 @@ local function inFallingWater(position)
 end
 
 local function limitRise(state, doing, dt)
-	if doing ~= State.Jumping then
+	local settling = doing == State.Freefall
+		and state.takeoff > 0
+		and state.rising <= Rules.TAKEOFF_SECONDS + SETTLE_SECONDS
+	if doing ~= State.Jumping and not settling then
 		state.rising, state.takeoff = 0, 0
 		return
 	end
@@ -152,7 +156,9 @@ local function limitRise(state, doing, dt)
 	if velocity.Y > limit then
 		state.root.AssemblyLinearVelocity = Vector3.new(velocity.X, limit, velocity.Z)
 	end
-	state.humanoid:ChangeState(State.Freefall) -- otherwise the engine pushes on
+	if doing == State.Jumping then
+		state.humanoid:ChangeState(State.Freefall) -- otherwise the engine pushes on
+	end
 end
 
 local connection = RunService.PreSimulation:Connect(function(dt)

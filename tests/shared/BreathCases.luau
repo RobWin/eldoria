@@ -69,6 +69,20 @@ add("without Energy the swimmer sinks and loses air, also with the head up", fun
 	expect(not s.rules.exhausted(state, true, nil), "no Energy system")
 end)
 
+add("who sank stays tired in the water until rested", function(s)
+	local state = s.rules.new()
+	s.rules.exhausted(state, true, 5)
+	expect(not state.tired, "low, but never sank")
+	s.rules.exhausted(state, true, 0)
+	s.rules.exhausted(state, true, s.rules.RECOVERED)
+	expect(state.tired and not state.sinking, "swims again, no sprint yet")
+	s.rules.exhausted(state, true, s.rules.RESTED)
+	expect(not state.tired, "rested")
+	s.rules.exhausted(state, true, 0)
+	s.rules.exhausted(state, false, 5)
+	expect(not state.tired, "on land")
+end)
+
 add("one long step costs at most half a second", function(s)
 	local state = s.rules.new()
 	s.rules.step(state, { dt = 30, head = true, swimming = true })
@@ -278,9 +292,10 @@ add("server: a tired swimmer over the bed pays nothing and may recover", functio
 	w.energy[player] = s.rules.RECOVERED -- what the vendor Movement gives back there
 	w.run(0.2)
 	expect(w.energy[player] == s.rules.RECOVERED and body.attributes.EldoriaSinking == nil, "swims again")
+	expect(body.attributes.EldoriaTired == true, "still tired")
 	body.at(40)
 	w.run(0.2)
-	expect(body.attributes.EldoriaWaterFooting == nil, "on land")
+	expect(body.attributes.EldoriaWaterFooting == nil and body.attributes.EldoriaTired == nil, "on land")
 end)
 
 add("server: a tired swimmer who loses the ground for a moment is not charged", function(s)

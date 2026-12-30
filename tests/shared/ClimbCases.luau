@@ -418,10 +418,11 @@ add("guard ends the push of a jump along a wall", function(s)
 	local humanoid, root = w.spawn()
 	w.step()
 	humanoid.state = "Jumping"
-	local step, height = 1 / 60, 0
+	local step, height, fresh = 1 / 60, 0, true
 	for _ = 1, 60 do
-		if humanoid.state == "Jumping" then
-			root.AssemblyLinearVelocity.Y = 53 -- the engine, as long as it touches the wall
+		if humanoid.state == "Jumping" or fresh then
+			root.AssemblyLinearVelocity.Y = 53 -- the engine, as long as it touches the wall and one step longer
+			fresh = humanoid.state == "Jumping"
 		else
 			root.AssemblyLinearVelocity.Y -= 196.2 * step
 		end

@@ -794,10 +794,10 @@ local cases: { Case } = {
 			h.remotes:FindFirstChild("SprintIntent"):Fire(player, true)
 			humanoid.MoveDirection = { Magnitude = 1 }
 			local held = h.energy[player]
-			character:SetAttribute("EldoriaSinking", true)
+			character:SetAttribute("EldoriaTired", true)
 			h.tick()
-			expect(h.energy[player] > held, "a held sprint key uses nothing up while sinking")
-			character:SetAttribute("EldoriaSinking", nil)
+			expect(h.energy[player] > held, "a held sprint key uses nothing up while tired")
+			character:SetAttribute("EldoriaTired", nil)
 			held = h.energy[player]
 			h.tick()
 			expect(h.energy[player] < held, "and works again afterwards")
