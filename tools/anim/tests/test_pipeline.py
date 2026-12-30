@@ -237,13 +237,33 @@ class Jobs(unittest.TestCase):
             "enemy.zombieAttack": ("EnemyZombieAttack", "quaternius-ual2", "Zombie_Scratch", False),
             "enemy.attack": ("EnemyAttack", "quaternius-ual2", "Sword_Regular_A", False),
             "enemy.hit": ("EnemyHit", "quaternius-ual1", "Hit_Chest", False),
+            "enemy.jabAttack": ("EnemyJabAttack", "quaternius-ual1", "Punch_Jab", False),
+            "enemy.crossAttack": ("EnemyCrossAttack", "quaternius-ual1", "Punch_Cross", False),
+            "enemy.slashAttack": ("EnemySlashAttack", "quaternius-ual1", "Sword_Attack", False),
+            "enemy.hookAttack": ("EnemyHookAttack", "quaternius-ual2", "Melee_Hook", False),
+            "enemy.backhandAttack": ("EnemyBackhandAttack", "quaternius-ual2", "Sword_Regular_B", False),
+            "enemy.overheadAttack": ("EnemyOverheadAttack", "quaternius-ual2", "Sword_Regular_C", False),
+            "enemy.smashAttack": ("EnemySmashAttack", "quaternius-ual2", "Sword_Heavy_Combo", False),
+            "enemy.sweepAttack": ("EnemySweepAttack", "quaternius-ual2", "Sword_Heavy_Combo", False),
         }
         self.assertEqual({k: (j["module"], j["source"], j["clip"], j["loop"]) for k, j in by_id.items()}, want)
         for id_, job in by_id.items():
             self.assertNotIn("_RM", job["file"], "in place")
             self.assertNotIn("grip", job)
-            self.assertEqual("Impact" in job["markers"], id_ in ("enemy.zombieAttack", "enemy.attack"), id_)
-        self.assertEqual(by_id["enemy.attack"]["recovery"]["clip"], "Sword_Regular_A_Rec")
+            self.assertEqual("Impact" in job["markers"], id_.lower().endswith("attack"), id_)
+        self.assertEqual({k: j["recovery"]["clip"] for k, j in by_id.items() if "recovery" in j}, {
+            "enemy.attack": "Sword_Regular_A_Rec", "enemy.backhandAttack": "Sword_Regular_B_Rec",
+            # the rest of the same action: the strike is searched in frameRange only
+            "enemy.crossAttack": "Punch_Cross", "enemy.slashAttack": "Sword_Attack",
+            "enemy.overheadAttack": "Sword_Regular_C", "enemy.smashAttack": "Sword_Heavy_Combo"})
+        self.assertEqual({k: j["strikingHand"] for k, j in by_id.items() if "strikingHand" in j},
+                         {"enemy.jabAttack": "LeftHand"})
+
+    def test_client_loads_every_enemy_clip(self):
+        text = read("src", "shared", "Eldoria", "EnemyClipSelector.luau")
+        names = re.findall(r'"(\w+)"', re.search(r"EnemyClipSelector\.NAMES = \{(.*?)\n\}", text, re.S).group(1))
+        self.assertEqual(sorted(n for n in names if n.startswith("Enemy")),
+                         sorted(j["module"] for j in JOBS["clips"] if j["category"] == "enemy"))
 
     def test_reaction_and_attack_jobs(self):
         want = {
@@ -296,6 +316,14 @@ class Jobs(unittest.TestCase):
         cv.validate_job(attack, None)
         cv.validate_job(dict(attack, recovery={"clip": "r", "frameRange": [0, 5]}), None)
         cv.validate_job(dict(attack, id="enemy.hit", markers={"End": 10}), None)  # a reaction needs no impact
+        cv.validate_job(dict(attack, strikingHand="LeftHand"), None)
+        self.assertEqual(cv.striking_hand(attack), "RightHand")
+        self.assertEqual(cv.striking_hand(dict(attack, strikingHand="LeftHand")), "LeftHand")
+        for bad in (dict(attack, strikingHand="LeftFoot"), dict(attack, strikingHand=""),
+                    dict(attack, id="enemy.hit", markers={"End": 10}, strikingHand="LeftHand"),
+                    dict(attack, id="attack.x", category="attack", strikingHand="LeftHand")):
+            with self.assertRaises(ValueError):
+                cv.validate_job(bad, None)
         for change in ({"markers": {"End": 10}}, {"markers": {"Impact": 0, "End": 10}}, {"grip": "sword"},
                        {"markers": {"Impact": 10, "End": 10}}, {"markers": {"Hit": 4, "Impact": 4, "End": 10}},
                        {"rmFile": "a_RM.glb"}, {"recovery": {"clip": "", "frameRange": [0, 5]}},
@@ -613,7 +641,7 @@ class CommittedClips(unittest.TestCase):
             self.assertLessEqual(report["edgeMaxErrorDeg"], 1.5, entry["id"])
         self.assertEqual(seen, 7)
 
-    def test_enemy_impact_is_the_most_forward_right_hand(self):
+    def test_enemy_impact_is_the_most_forward_striking_hand(self):
         seen = 0
         for entry in MANIFEST["clips"]:
             if entry["category"] not in ("enemy", "attack") or "Impact" not in entry["markers"]:
@@ -623,11 +651,13 @@ class CommittedClips(unittest.TestCase):
             profile = load("tools", "anim", "profiles", job["profile"])
             parents = {k: s["parent"] for k, s in profile["parts"].items()}
             clip = parse_clip(read(entry["module"]))
-            times = am.sample_times(clip["duration"], 30)
-            hands = [am.r15_forward(profile["r15Rig"], parents, loc)["RightHand"][1][2]
+            strike = (job["frameRange"][1] - job["frameRange"][0]) / 24.0  # without the recovery; 24 source frames per second
+            times = [t for t in am.sample_times(clip["duration"], 30) if t <= strike + 1e-4]
+            hands = [am.r15_forward(profile["r15Rig"], parents, loc)[cv.striking_hand(job)][1][2]
                      for loc in cv.reconstruct(clip["keyframes"], list(profile["parts"]), times)]
             self.assertAlmostEqual(times[hands.index(min(hands))], clip["markers"]["Impact"], delta=1e-3, msg=entry["id"])
-        self.assertEqual(seen, 5)
+            self.assertEqual(entry.get("strikingHand"), job.get("strikingHand"))
+        self.assertEqual(seen, 13)
 
     def test_manifest_matches_jobs_and_sources_table(self):
         by_id = {j["id"]: j for j in JOBS["clips"]}
@@ -682,7 +712,8 @@ class CommittedClips(unittest.TestCase):
         q = text[text.index("## Quaternius Universal Animation Library 2"):].split("\n## ")[0]
         spec = fetch.SOURCES["quaternius-ual2"]
         for needle in (spec["page"], spec["sha256"], "License.txt", "CC0", "quaternius.com/license.html", "HarvestChop",
-                       "HarvestGather", "EnemyZombieIdle", "EnemyZombieWalk", "EnemyZombieAttack", "EnemyAttack"):
+                       "HarvestGather", "EnemyZombieIdle", "EnemyZombieWalk", "EnemyZombieAttack", "EnemyAttack",
+                       "EnemyHookAttack", "EnemyBackhandAttack", "EnemyOverheadAttack", "EnemySmashAttack", "EnemySweepAttack"):
             self.assertIn(needle, q)
         for name in ("ReactionKnockback", "ReactionGetUp", "ReactionShieldBreak", "ReactionSwordBlock", "AttackSwordA",
                      "AttackSwordARec", "AttackSwordB", "AttackSwordBRec", "AttackSwordC", "CombatSwordRight",
@@ -690,7 +721,8 @@ class CommittedClips(unittest.TestCase):
             self.assertIn(name, q)
         self.assertNotIn("HarvestMine", q)
         self.assertNotIn("Movement", q)
-        self.assertNotIn("EnemyHit", q)
+        for name in ("EnemyHit", "EnemyJabAttack", "EnemyCrossAttack", "EnemySlashAttack"):
+            self.assertNotIn(name, q)
 
     def test_ual1_notice_names_exactly_the_seven_movement_modules(self):
         text = read("THIRD-PARTY-NOTICES.md")
@@ -704,7 +736,8 @@ class CommittedClips(unittest.TestCase):
         for name in modules:
             self.assertIn(name, q)
         self.assertEqual(sorted(set(re.findall(r"Movement[A-Z]\w+", q))), sorted(modules))
-        self.assertEqual(sorted(set(re.findall(r"Enemy[A-Z]\w+", q))), ["EnemyHit"])
+        self.assertEqual(sorted(set(re.findall(r"Enemy[A-Z]\w+", q))),
+                         ["EnemyCrossAttack", "EnemyHit", "EnemyJabAttack", "EnemySlashAttack"])
         for name in ("ReactionHitChest", "ReactionHitHead"):
             self.assertIn(name, q)
         self.assertNotIn("Harvest", q)

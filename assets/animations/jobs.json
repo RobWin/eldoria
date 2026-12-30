@@ -630,6 +630,242 @@
       }
     },
     {
+      "id": "enemy.jabAttack",
+      "module": "EnemyJabAttack",
+      "displayName": "Enemy: left jab",
+      "weaponType": "none",
+      "clip": "Punch_Jab",
+      "description": "quick punch with the left fist",
+      "frameRange": [
+        0,
+        20.8
+      ],
+      "markers": {
+        "Impact": 4.8,
+        "End": 20.8
+      },
+      "source": "quaternius-ual1",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL1_Standard.glb",
+      "category": "enemy",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ],
+      "strikingHand": "LeftHand"
+    },
+    {
+      "id": "enemy.crossAttack",
+      "module": "EnemyCrossAttack",
+      "displayName": "Enemy: right cross",
+      "weaponType": "none",
+      "clip": "Punch_Cross",
+      "description": "straight punch with the right fist",
+      "frameRange": [
+        0,
+        12
+      ],
+      "markers": {
+        "Impact": 6.4,
+        "End": 12
+      },
+      "source": "quaternius-ual1",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL1_Standard.glb",
+      "category": "enemy",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ],
+      "recovery": {
+        "clip": "Punch_Cross",
+        "frameRange": [
+          12,
+          24
+        ]
+      }
+    },
+    {
+      "id": "enemy.slashAttack",
+      "module": "EnemySlashAttack",
+      "displayName": "Enemy: diagonal slash",
+      "weaponType": "none",
+      "clip": "Sword_Attack",
+      "description": "swing from the upper right to the lower left, back to the guard",
+      "frameRange": [
+        0,
+        16
+      ],
+      "markers": {
+        "Impact": 10.4,
+        "End": 16
+      },
+      "source": "quaternius-ual1",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL1_Standard.glb",
+      "category": "enemy",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ],
+      "recovery": {
+        "clip": "Sword_Attack",
+        "frameRange": [
+          16,
+          36.8
+        ]
+      }
+    },
+    {
+      "id": "enemy.hookAttack",
+      "module": "EnemyHookAttack",
+      "displayName": "Enemy: wide hook",
+      "weaponType": "none",
+      "clip": "Melee_Hook",
+      "description": "wide lunging hook with the right fist; ends in the follow-through",
+      "frameRange": [
+        0,
+        11.2
+      ],
+      "markers": {
+        "Impact": 6.4,
+        "End": 11.2
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "enemy",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "enemy.backhandAttack",
+      "module": "EnemyBackhandAttack",
+      "displayName": "Enemy: backhand cut",
+      "weaponType": "none",
+      "clip": "Sword_Regular_B",
+      "description": "quick cut from the left to the right",
+      "frameRange": [
+        0,
+        12.8
+      ],
+      "markers": {
+        "Impact": 5.6,
+        "End": 12.8
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "enemy",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ],
+      "recovery": {
+        "clip": "Sword_Regular_B_Rec",
+        "frameRange": [
+          0,
+          24.8
+        ]
+      }
+    },
+    {
+      "id": "enemy.overheadAttack",
+      "module": "EnemyOverheadAttack",
+      "displayName": "Enemy: overhead cut",
+      "weaponType": "none",
+      "clip": "Sword_Regular_C",
+      "description": "finishing cut from above, without the wind-up swing before it",
+      "frameRange": [
+        8,
+        20
+      ],
+      "markers": {
+        "Impact": 16,
+        "End": 20
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "enemy",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ],
+      "recovery": {
+        "clip": "Sword_Regular_C",
+        "frameRange": [
+          20,
+          37.6
+        ]
+      }
+    },
+    {
+      "id": "enemy.smashAttack",
+      "module": "EnemySmashAttack",
+      "displayName": "Enemy: overhead smash",
+      "weaponType": "none",
+      "clip": "Sword_Heavy_Combo",
+      "description": "smash to the ground, the last strike of the heavy combo",
+      "frameRange": [
+        52,
+        64.8
+      ],
+      "markers": {
+        "Impact": 62.4,
+        "End": 64.8
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "enemy",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ],
+      "recovery": {
+        "clip": "Sword_Heavy_Combo",
+        "frameRange": [
+          64.8,
+          92.8
+        ]
+      }
+    },
+    {
+      "id": "enemy.sweepAttack",
+      "module": "EnemySweepAttack",
+      "displayName": "Enemy: wide sweep",
+      "weaponType": "none",
+      "clip": "Sword_Heavy_Combo",
+      "description": "wide level swing, the first strike of the heavy combo; ends in the follow-through",
+      "frameRange": [
+        0,
+        16
+      ],
+      "markers": {
+        "Impact": 11.2,
+        "End": 16
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "enemy",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
       "id": "enemy.hit",
       "module": "EnemyHit",
       "displayName": "Enemy: hit reaction",

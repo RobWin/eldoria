@@ -86,6 +86,14 @@ def combo_markers(count):
     return tuple(name + str(i + 1) for i in range(count) for name in STRIKE_MARKERS) + ("End",)
 
 
+STRIKING_HANDS = ("RightHand", "LeftHand")
+
+
+def striking_hand(job):
+    """R15 part whose most forward sample inside the job's frameRange is Impact; the right hand unless the job names one."""
+    return job.get("strikingHand", STRIKING_HANDS[0])
+
+
 def validate_job(job, tolerance):
     """Pure job rules. Harvest: one-shot with an impact marker. Movement: End marker at the range end; a loop needs
     the jobs.json loopTolerance and a rmFile (speed). Combat: one-shot with a grip and the four trail markers of
@@ -94,7 +102,8 @@ def validate_job(job, tolerance):
     Reaction and attack: see validate_reaction_job / validate_attack_job.
     Enemy: no grip; a loop follows the movement loop rules (rmFile, loopTolerance, markers exactly {End}); a one-shot has
     {End} or {Impact, End}, an attack (id ends in "attack") must have Impact inside the range. Only an enemy one-shot may
-    carry a `recovery` {clip, frameRange}: a second action of the same file appended after the range (see sample_job).
+    carry a `recovery` {clip, frameRange}: a second action of the same file, or the rest of the same action, appended after
+    the range (see sample_job). An enemy attack may name its `strikingHand` (see striking_hand).
     Raises ValueError."""
     lo, hi = job["frameRange"]
     if not lo < hi:
@@ -103,6 +112,10 @@ def validate_job(job, tolerance):
         raise ValueError("%s: End marker must be the range end" % job["id"])
     if job.get("recovery") and job["category"] != "enemy":
         raise ValueError("%s: only enemy clips may carry a recovery" % job["id"])
+    if job.get("strikingHand") is not None and not (
+        job["category"] == "enemy" and "Impact" in job["markers"] and job["strikingHand"] in STRIKING_HANDS
+    ):
+        raise ValueError("%s: strikingHand is LeftHand or RightHand of an enemy clip with Impact" % job["id"])
     if job["category"] == "harvest":
         if job["loop"]:
             raise ValueError("job %s: harvest clips are one-shots (loop=false)" % job["id"])
@@ -743,6 +756,8 @@ def main():
             for key in ("trailOnShare", "strikes"):
                 if key in job:
                     entry[key] = job[key]
+        if job.get("strikingHand"):
+            entry["strikingHand"] = job["strikingHand"]
         if recovery:
             entry["recovery"] = recovery
             entry["validation"]["recoveryJoinDegrees"] = round(join[0], 3)

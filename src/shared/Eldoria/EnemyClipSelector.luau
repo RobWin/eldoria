@@ -7,6 +7,10 @@
 	its state. The attack is time-scaled so the clip's "Impact" marker is reached at AttackStamp + AttackWindup;
 	`now` must be on the clock of AttackStamp (workspace:GetServerTimeNow()). A blow stamped at or before attackCancel
 	(AttackCancelStamp of an interrupted enemy) is not shown any more.
+
+	Which attack: the enemy type and the move (AttackMove, src/server/EnemyMoves.luau) name a list of equivalent clips and
+	the stamp picks one of them, the same on every client. The move is latched when a stamp is first seen. An unknown or
+	missing move, or a clip that is not loaded, gives the plain attack of the set.
 ]]
 
 local EnemyClipSelector = {}
@@ -21,6 +25,9 @@ export type State = {
 	clip: string?,
 	key: any,
 	blend: number,
+	blendSeconds: number,
+	stamp: number?, -- the blow whose move is latched
+	move: string?,
 }
 export type Input = {
 	now: number,
@@ -31,6 +38,7 @@ export type Input = {
 	enemyType: string?,
 	attackStamp: number?,
 	attackWindup: number?,
+	attackMove: string?,
 	attackCancel: number?,
 }
 export type Choice = {
@@ -41,9 +49,13 @@ export type Choice = {
 	dead: boolean, -- write nothing
 }
 
+-- `attack` is the plain attack, the fallback of every move
 local HUMAN = { idle = "MovementIdle", walk = "MovementWalk", attack = "EnemyAttack", hit = "EnemyHit" }
 local ZOMBIE =
 	{ idle = "EnemyZombieIdle", walk = "EnemyZombieWalk", attack = "EnemyZombieAttack", hit = "EnemyHit" }
+-- holds a weapon, but stands and walks like the undead
+local SKELETON =
+	{ idle = "EnemyZombieIdle", walk = "EnemyZombieWalk", attack = "EnemyAttack", hit = "EnemyHit" }
 EnemyClipSelector.NAMES = {
 	"MovementIdle",
 	"MovementWalk",
@@ -52,6 +64,56 @@ EnemyClipSelector.NAMES = {
 	"EnemyZombieIdle",
 	"EnemyZombieWalk",
 	"EnemyZombieAttack",
+	"EnemyJabAttack",
+	"EnemyCrossAttack",
+	"EnemySlashAttack",
+	"EnemyHookAttack",
+	"EnemyBackhandAttack",
+	"EnemyOverheadAttack",
+	"EnemySmashAttack",
+	"EnemySweepAttack",
+}
+
+-- Move -> equivalent clips. A move that is not listed plays the plain attack of the set.
+type Attacks = { [string]: { string } }
+local ARMED: Attacks = {
+	strike = { "EnemyAttack", "EnemySlashAttack" },
+	quick = { "EnemyBackhandAttack" },
+	heavy = { "EnemyOverheadAttack", "EnemySmashAttack" },
+	sweep = { "EnemySweepAttack" },
+	charge = { "EnemySlashAttack" },
+}
+local SMALL: Attacks = { -- short cuts; heavy, sweep and charge come from the Goblin Warlord
+	strike = { "EnemyAttack", "EnemyBackhandAttack" },
+	quick = { "EnemyAttack", "EnemyBackhandAttack" },
+	heavy = { "EnemyOverheadAttack" },
+	sweep = { "EnemySweepAttack" },
+	charge = { "EnemySlashAttack" },
+}
+local GIANT: Attacks = { -- empty-handed
+	strike = { "EnemyHookAttack", "EnemySlashAttack" },
+	quick = { "EnemyHookAttack" },
+	heavy = { "EnemySmashAttack", "EnemyOverheadAttack" },
+	sweep = { "EnemySweepAttack" },
+	charge = { "EnemyHookAttack" },
+}
+local UNARMED: Attacks = {
+	strike = { "EnemyZombieAttack", "EnemyHookAttack" },
+	quick = { "EnemyJabAttack", "EnemyCrossAttack" },
+	heavy = { "EnemyHookAttack" },
+	sweep = { "EnemyZombieAttack" },
+	charge = { "EnemyZombieAttack" },
+}
+local CASTER: Attacks = {} -- always the plain swing: no spells yet
+local ATTACKS: { [string]: Attacks } = {
+	Goblin = SMALL,
+	Kobold = SMALL,
+	Minotaur = GIANT,
+	CaveTroll = GIANT,
+	Zombie = UNARMED,
+	OrcShaman = CASTER,
+	ShadowCultist = CASTER,
+	Necromancer = CASTER,
 }
 
 -- Ground speed (studs/s, reference body) a walk clip was made for, when the clip carries none.
@@ -59,7 +121,9 @@ EnemyClipSelector.NAMES = {
 local WALK_SPEED: { [string]: number } = { MovementWalk = 2.055, EnemyZombieWalk = 2.213 }
 local WALK_START, WALK_STOP = 0.8, 0.4
 local MIN_RATE, MAX_RATE = 0.5, 2.5
+local FOLLOW_MIN_RATE = 1 -- the way back never runs slower than the source, or a long wind-up freezes the enemy
 local BLEND_SECONDS = 0.15
+local ATTACK_EXIT_SECONDS = 0.3 -- some attack clips end in the follow-through, far from idle and walk
 local STAMP_EARLY = 0.25 -- seconds a stamp may lie ahead of the client's server-time estimate
 
 local function finite(value: any): boolean
@@ -67,7 +131,17 @@ local function finite(value: any): boolean
 end
 
 function EnemyClipSelector.set(enemyType: string?): typeof(HUMAN)
-	return if enemyType == "Skeleton" or enemyType == "Zombie" then ZOMBIE else HUMAN
+	return if enemyType == "Zombie" then ZOMBIE elseif enemyType == "Skeleton" then SKELETON else HUMAN
+end
+
+-- Clip of one blow; always the same for the same arguments. May name a clip that is not loaded.
+function EnemyClipSelector.attackClip(enemyType: string?, move: any, stamp: number): string
+	local attacks = enemyType and ATTACKS[enemyType] or ARMED
+	local list = if type(move) == "string" then attacks[move] else nil
+	if not list then
+		return EnemyClipSelector.set(enemyType).attack
+	end
+	return list[math.floor(stamp * 100) % #list + 1]
 end
 
 function EnemyClipSelector.newState(idleOffset: number?): State
@@ -80,6 +154,9 @@ function EnemyClipSelector.newState(idleOffset: number?): State
 		clip = nil,
 		key = nil,
 		blend = 1,
+		blendSeconds = BLEND_SECONDS,
+		stamp = nil,
+		move = nil,
 	}
 end
 
@@ -102,7 +179,7 @@ function EnemyClipSelector.attackTime(info: Info, now: number, stamp: any, windu
 			time = elapsed * impact / windup
 		else
 			-- the follow-through keeps the pace of the wind-up, within limits
-			time = impact + (elapsed - windup) * math.clamp(impact / windup, MIN_RATE, MAX_RATE)
+			time = impact + (elapsed - windup) * math.clamp(impact / windup, FOLLOW_MIN_RATE, MAX_RATE)
 		end
 	end
 	return if time < ending then time else nil
@@ -135,12 +212,19 @@ function EnemyClipSelector.step(state: State, clips: { [string]: Info }, input: 
 	local time = 0
 	local key: any = nil -- a new key restarts the crossfade
 
-	local attack = clips[set.attack]
 	local cancel, stamp = input.attackCancel :: any, input.attackStamp :: any
-	if attack and not (finite(cancel) and finite(stamp) and cancel >= stamp) then
-		local at = EnemyClipSelector.attackTime(attack, now, input.attackStamp, input.attackWindup)
+	if finite(stamp) and stamp ~= state.stamp then
+		state.stamp, state.move = stamp, input.attackMove
+	end
+	if finite(stamp) and not (finite(cancel) and cancel >= stamp) then
+		local attackName = EnemyClipSelector.attackClip(input.enemyType, state.move, stamp)
+		if not clips[attackName] then
+			attackName = set.attack
+		end
+		local attack = clips[attackName]
+		local at = attack and EnemyClipSelector.attackTime(attack, now, stamp, input.attackWindup)
 		if at then
-			name, time, key = set.attack, at, input.attackStamp
+			name, time, key = attackName, at, stamp
 			state.hitAt = nil -- the attack has priority; the hit is not replayed afterwards
 		end
 	end
@@ -164,9 +248,11 @@ function EnemyClipSelector.step(state: State, clips: { [string]: Info }, input: 
 	local changed = key ~= state.key or name ~= state.clip
 	if changed then
 		state.blend = 0
+		local fromAttack = state.stamp ~= nil and state.key == state.stamp
+		state.blendSeconds = if fromAttack and key ~= stamp then ATTACK_EXIT_SECONDS else BLEND_SECONDS
 		state.clip, state.key = name, key
 	end
-	state.blend = math.min(1, state.blend + dt / BLEND_SECONDS)
+	state.blend = math.min(1, state.blend + dt / state.blendSeconds)
 	return { clip = name, time = time, blend = state.blend, changed = changed, dead = false }
 end
 

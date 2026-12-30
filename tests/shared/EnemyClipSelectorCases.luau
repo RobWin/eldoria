@@ -17,7 +17,16 @@ local CLIPS = {
 	EnemyZombieIdle = { duration = 2 },
 	EnemyZombieWalk = { duration = 2 },
 	EnemyZombieAttack = { duration = 1, markers = { Impact = 0.5 } },
+	EnemyJabAttack = { duration = 1, markers = { Impact = 0.2 } },
+	EnemyCrossAttack = { duration = 1, markers = { Impact = 0.25 } },
+	EnemySlashAttack = { duration = 1.5, markers = { Impact = 0.45 } },
+	EnemyHookAttack = { duration = 0.5, markers = { Impact = 0.3 } },
+	EnemyBackhandAttack = { duration = 1.5, markers = { Impact = 0.2 } },
+	EnemyOverheadAttack = { duration = 1.2, markers = { Impact = 0.35 } },
+	EnemySmashAttack = { duration = 1.7, markers = { Impact = 0.45 } },
+	EnemySweepAttack = { duration = 0.7, markers = { Impact = 0.5 } },
 }
+local MOVES = { "strike", "quick", "heavy", "sweep", "charge" }
 
 local function input(now: number, extra: any?): any
 	local value: any = { now = now, dt = 0.1, speed = 0, scale = 1, health = 100, enemyType = "OrcRaider" }
@@ -104,6 +113,145 @@ case("a clip change crossfades", function(selector)
 	assert(choice.changed and choice.blend < 1, "unexpected choice")
 	choice = selector.step(state, CLIPS, input(1.3, { speed = 5 }))
 	assert(not choice.changed and choice.blend == 1, "unexpected choice")
+end)
+
+local ARMED = {
+	strike = "EnemyAttack EnemySlashAttack",
+	quick = "EnemyBackhandAttack",
+	heavy = "EnemyOverheadAttack EnemySmashAttack",
+	sweep = "EnemySweepAttack",
+	charge = "EnemySlashAttack",
+}
+local SMALL = {
+	strike = "EnemyAttack EnemyBackhandAttack",
+	quick = "EnemyAttack EnemyBackhandAttack",
+	heavy = "EnemyOverheadAttack",
+	sweep = "EnemySweepAttack",
+	charge = "EnemySlashAttack",
+}
+local GIANT = {
+	strike = "EnemyHookAttack EnemySlashAttack",
+	quick = "EnemyHookAttack",
+	heavy = "EnemyOverheadAttack EnemySmashAttack",
+	sweep = "EnemySweepAttack",
+	charge = "EnemyHookAttack",
+}
+local PLAIN = {
+	strike = "EnemyAttack",
+	quick = "EnemyAttack",
+	heavy = "EnemyAttack",
+	sweep = "EnemyAttack",
+	charge = "EnemyAttack",
+}
+local WANT: { [string]: { [string]: string } } = {
+	OrcRaider = ARMED,
+	Bandit = ARMED,
+	Skeleton = ARMED,
+	SkeletonArcher = ARMED,
+	Goblin = SMALL,
+	Kobold = SMALL,
+	Minotaur = GIANT,
+	CaveTroll = GIANT,
+	Zombie = {
+		strike = "EnemyHookAttack EnemyZombieAttack",
+		quick = "EnemyCrossAttack EnemyJabAttack",
+		heavy = "EnemyHookAttack",
+		sweep = "EnemyZombieAttack",
+		charge = "EnemyZombieAttack",
+	},
+	OrcShaman = PLAIN,
+	ShadowCultist = PLAIN,
+	Necromancer = PLAIN,
+}
+
+case("every move of every type plays exactly its clips, over the stamps", function(selector)
+	local known = {}
+	for _, name in selector.NAMES do
+		known[name] = true
+	end
+	for enemyType, moves in WANT do
+		for _, move in MOVES do
+			local seen, names = {}, {}
+			for index = 0, 39 do
+				local stamp = 1000 + index * 0.137
+				local name = selector.attackClip(enemyType, move, stamp)
+				assert(name == selector.attackClip(enemyType, move, stamp), "the choice must be stable")
+				assert(known[name] and CLIPS[name], name .. " is not loaded by the client")
+				if not seen[name] then
+					seen[name] = true
+					table.insert(names, name)
+				end
+			end
+			table.sort(names)
+			assert(table.concat(names, " ") == moves[move], `{enemyType} {move}: {table.concat(names, " ")}`)
+		end
+	end
+end)
+
+case("the impact lands at stamp plus windup in every attack clip", function(selector)
+	for enemyType in WANT do
+		for _, move in MOVES do
+			for index = 0, 7 do
+				local stamp = 50 + index * 0.13
+				local extra =
+					{ enemyType = enemyType, attackStamp = stamp, attackWindup = 0.8, attackMove = move }
+				local choice = selector.step(selector.newState(), CLIPS, input(stamp + 0.8, extra))
+				assert(choice.clip == selector.attackClip(enemyType, move, stamp), "unexpected choice")
+				close(choice.time, CLIPS[choice.clip].markers.Impact)
+			end
+		end
+	end
+end)
+
+case("the move is latched per stamp", function(selector)
+	local state = selector.newState()
+	local function at(now: number, stamp: number, move: string?): string
+		local extra = { enemyType = "Minotaur", attackStamp = stamp, attackWindup = 0.5, attackMove = move }
+		return selector.step(state, CLIPS, input(now, extra)).clip
+	end
+	assert(at(10, 10, "sweep") == "EnemySweepAttack", "unexpected choice")
+	-- the server writes the next move before the next stamp
+	assert(at(10.1, 10, "quick") == "EnemySweepAttack", "the running blow changed its clip")
+	assert(at(10.2, 10, nil) == "EnemySweepAttack", "the running blow changed its clip")
+	assert(at(10.3, 10.3, "quick") == "EnemyHookAttack", "the next blow has its own move")
+end)
+
+case("unknown move or missing clip falls back to the plain attack", function(selector)
+	local plain = {
+		MovementIdle = CLIPS.MovementIdle,
+		EnemyZombieIdle = CLIPS.EnemyZombieIdle,
+		EnemyAttack = CLIPS.EnemyAttack,
+		EnemyZombieAttack = CLIPS.EnemyZombieAttack,
+	}
+	for enemyType in WANT do
+		local want = if enemyType == "Zombie" then "EnemyZombieAttack" else "EnemyAttack"
+		local function clip(clips: any, move: any, stamp: number): string
+			local extra =
+				{ enemyType = enemyType, attackStamp = stamp, attackWindup = 0.5, attackMove = move }
+			local choice = selector.step(selector.newState(), clips, input(stamp + 0.5, extra))
+			close(choice.time, clips[choice.clip].markers.Impact) -- the marker of the clip that plays
+			return choice.clip
+		end
+		assert(clip(CLIPS, "bite", 5) == want, "unknown move")
+		assert(clip(CLIPS, nil, 5) == want, "no move")
+		assert(clip(CLIPS, 7, 5) == want, "no text")
+		for _, move in MOVES do
+			for index = 0, 3 do
+				assert(clip(plain, move, 5 + index * 0.13) == want, "missing clip")
+			end
+		end
+	end
+end)
+
+case("after the impact the clip runs at least at source speed; leaving it blends longer", function(selector)
+	close(selector.attackTime(CLIPS.EnemySmashAttack, 51, 50, 0.8), 0.45 + 0.2)
+	close(selector.attackTime(CLIPS.EnemySmashAttack, 50.4, 50, 0.225), 0.45 + 0.175 * 2)
+	local state = selector.newState()
+	local extra = { enemyType = "CaveTroll", attackStamp = 50, attackWindup = 0.5, attackMove = "sweep" }
+	assert(selector.step(state, CLIPS, input(50.5, extra)).clip == "EnemySweepAttack", "unexpected choice")
+	local choice = selector.step(state, CLIPS, input(51, extra))
+	assert(choice.clip == "MovementIdle" and choice.changed, "unexpected choice")
+	close(choice.blend, 0.1 / 0.3)
 end)
 
 return cases
