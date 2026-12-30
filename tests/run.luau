@@ -4809,6 +4809,27 @@ for _, case in ipairs(require("./shared/HealingCases")) do
 	table.insert(suites, { case = case, subject = healingSubject })
 end
 
+-- Weapon condition on the owned entries (ADR 0027 slice 4b-2, step 5a, unwired) through the real gate.
+for _, case in ipairs(require("./shared/WeaponLedgerCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			module = loadPure("src/server/WeaponLedger.luau", "WeaponLedger"),
+			instances = weaponInstances,
+			rules = itemRules,
+			weaponDefs = weaponDefs,
+			shieldDefs = shieldDefs,
+			catalog = catalog,
+			gate = inventoryGate,
+			owner = gridOwner,
+			grid = gridInventoryForOwner,
+			equipment = itemLedgerSubject.EquipmentCore,
+			read = fs.readFile,
+			list = listLuau,
+		},
+	})
+end
+
 -- Repair kits: the store rule, the service and the server wiring.
 for _, case in ipairs(require("./shared/RepairCases")) do
 	table.insert(suites, {

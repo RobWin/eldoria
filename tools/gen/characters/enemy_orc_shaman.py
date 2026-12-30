@@ -253,7 +253,7 @@ PRESETS = {"orc_shaman_common": ("Common", [p for p in _all if not p.startswith(
 MODEL = TC.Model(D, dict(
     name="ORC SHAMAN", id=ID, script="enemy_orc_shaman.py", race="orc_shaman", role="caster", target=TARGET_TOP, scales=SCALES, tiers=TIERS, palette=P, builders=BUILDERS, notes=NOTES,
     presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=24000, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hair", "goggles"),
-    uploaded=False, helpers="enemy_toy_robe.py, enemy_common.py",
+    current_ids=True, helpers="enemy_toy_robe.py, enemy_common.py",
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without goggles and shoulder pads.",
     description="Enemy Orc shaman in the blocky toy style of the owner's enemy overview sheet: green head shaped like the player head with brows, smirk and tusks, black hair, goggles on the forehead, purple robe with gold trim and pointed collar, layered pads, belt with pouch and vials, long skirt with tabard, cape with emblem, dark boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, hair and goggles reach higher; hands empty.",
     weapon_note="hands stay empty, the skull staff of the sheet is not baked and nothing attaches one. This model is not wired into the game.",
