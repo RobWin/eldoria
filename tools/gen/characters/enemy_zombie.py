@@ -141,7 +141,7 @@ MODEL = TC.Model(D, dict(
     presets=PRESETS, default=DEFAULT_PRESET, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=(),
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without the mantle.",
     description="Enemy Zombie in the blocky toy style of the owner's enemy overview sheet: pale green head shaped like the player head with stitched scars, torn hide shoulder mantle, brown vest with diagonal strap, belt with square gold buckle, ragged tunic skirt with red stains, bare stitched arms with block fists, bare green legs, brown boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs; hands empty.",
-    weapon_note="hands stay empty, no weapon is baked; there is no weapon entry for this enemy in the game. This model is not wired into the game.", seen=False,
+    weapon_note="hands stay empty, no weapon is baked; there is no weapon entry for this enemy in the game. This model is not wired into the game.", seen=True, current_ids=True, upload_date="2026-12-30",
 ))
 build_meshes, check = MODEL.build_meshes, MODEL.check
 
