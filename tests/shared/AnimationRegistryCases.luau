@@ -29,8 +29,8 @@ local cases: { Case } = {
 			local r = s.registry
 			eq(
 				#r.ids(),
-				35,
-				"id count (3 harvest + 7 movement + 6 combat + 1 combo + 2 shield + 5 enemy + 6 reaction + 5 attack)"
+				43,
+				"id count (3 harvest + 7 movement + 6 combat + 1 combo + 2 shield + 13 enemy + 6 reaction + 5 attack)"
 			)
 			for id, clip in pairs({
 				["harvest.chop"] = "HarvestChop",
@@ -212,6 +212,14 @@ local cases: { Case } = {
 				zombieWalk = { clip = "EnemyZombieWalk", loop = true, markers = "End" },
 				zombieAttack = { clip = "EnemyZombieAttack", loop = false, markers = "Impact,End" },
 				attack = { clip = "EnemyAttack", loop = false, markers = "Impact,End" },
+				jabAttack = { clip = "EnemyJabAttack", loop = false, markers = "Impact,End" },
+				crossAttack = { clip = "EnemyCrossAttack", loop = false, markers = "Impact,End" },
+				slashAttack = { clip = "EnemySlashAttack", loop = false, markers = "Impact,End" },
+				hookAttack = { clip = "EnemyHookAttack", loop = false, markers = "Impact,End" },
+				backhandAttack = { clip = "EnemyBackhandAttack", loop = false, markers = "Impact,End" },
+				overheadAttack = { clip = "EnemyOverheadAttack", loop = false, markers = "Impact,End" },
+				smashAttack = { clip = "EnemySmashAttack", loop = false, markers = "Impact,End" },
+				sweepAttack = { clip = "EnemySweepAttack", loop = false, markers = "Impact,End" },
 				hit = { clip = "EnemyHit", loop = false, markers = "End" },
 			}) do
 				local id = "enemy." .. name

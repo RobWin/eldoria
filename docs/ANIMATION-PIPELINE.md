@@ -148,10 +148,11 @@ on the enemy rigs (`EldoriaEnemyClips`), which exist only with the switch `Eldor
 it **ships off**, and visibility in a published place is **not yet verified**. Non-undead enemies reuse
 `movement.idle` and `movement.walk`. Rules (`validate_enemy_job`): no `grip`; loops follow the movement loop rules (`rmFile`,
 `loopTolerance`, `End` only); one-shots carry `End`, and an id ending in "attack" must also have `Impact` inside the range.
-`Impact` is the sample in which the striking right hand is furthest forward (a test recomputes it). It is a visual cue: damage and its time stay with the server.
+`Impact` is the sample inside `frameRange` (without the recovery) in which the striking hand is furthest forward (a test recomputes
+it): the right hand, unless the job names `strikingHand` (the jab: `LeftHand`). It is a visual cue: damage and its time stay with the server.
 
 UAL2 keeps a swing and its return in two actions, so an enemy one-shot may name a `recovery` (`clip`, `frameRange`) of the same
-file. It is appended after `frameRange`; the run fails when the two poses do not meet within `loopTolerance`. `End` in
+file. It may also be the rest of the same action, where the hand comes forward again on the way back. It is appended after `frameRange`; the run fails when the two poses do not meet within `loopTolerance`. `End` in
 `jobs.json` stays the end of `frameRange`; in the module it is the end of the recovery.
 
 | id | source clip | loop | Impact (s) | End (s) | speed (studs/s) |
@@ -161,8 +162,36 @@ file. It is appended after `frameRange`; the run fails when the two poses do not
 | enemy.zombieAttack | UAL2 Zombie_Scratch | no | 0.6 | 1.8 | - |
 | enemy.attack | UAL2 Sword_Regular_A + Sword_Regular_A_Rec | no | 0.2333 | 1.4 | - |
 | enemy.hit | UAL1 Hit_Chest | no | - | 0.3333 | - |
+| enemy.jabAttack | UAL1 Punch_Jab (left hand) | no | 0.2 | 0.8667 | - |
+| enemy.crossAttack | UAL1 Punch_Cross | no | 0.2667 | 1 | - |
+| enemy.slashAttack | UAL1 Sword_Attack | no | 0.4333 | 1.5333 | - |
+| enemy.hookAttack | UAL2 Melee_Hook | no | 0.2667 | 0.4667 | - |
+| enemy.backhandAttack | UAL2 Sword_Regular_B + Sword_Regular_B_Rec | no | 0.2333 | 1.5667 | - |
+| enemy.overheadAttack | UAL2 Sword_Regular_C (8-37.6) | no | 0.3333 | 1.2333 | - |
+| enemy.smashAttack | UAL2 Sword_Heavy_Combo (52-92.8) | no | 0.4333 | 1.7 | - |
+| enemy.sweepAttack | UAL2 Sword_Heavy_Combo (0-16) | no | 0.4667 | 0.6667 | - |
 
 The attack starts and ends in its own guard pose and `enemy.hit` does not return to its start pose, so playback must blend in and out.
+The hook and the sweep have no recovery: `Melee_Hook_Rec` starts 7.1 degrees away from the end of `Melee_Hook` (tolerance 1), and the
+sweep runs on into the next strike of its source combo. The backhand and the overhead start in the pose of the cut before them.
+
+### Which attack an enemy plays
+
+`EnemyClipSelector.attackClip` maps the enemy type and the replicated `AttackMove` to equivalent clips; `AttackStamp` picks one, the
+same on every client. The move is latched when a stamp is first seen. An unknown or missing move and a clip that is not loaded give the
+plain attack: `EnemyZombieAttack` for the zombie, `EnemyAttack` for all others. A feint arrives as `strike`. The wind-up is
+stretched to `AttackWindup`; after the impact the clip runs at 1 to 2.5 times the source speed and blends out over 0.3 s. Damage, range and timing are the server's and unchanged.
+
+| Enemy type | strike | quick | heavy | sweep | charge |
+| --- | --- | --- | --- | --- | --- |
+| Orc Raider, Bandit, Skeleton, Skeleton Archer and all types not listed | attack, slash | backhand | overhead, smash | sweep | slash |
+| Goblin (also the Warlord), Kobold | attack, backhand | attack, backhand | overhead | sweep | slash |
+| Minotaur, Cave Troll | hook, slash | hook | smash, overhead | sweep | hook |
+| Zombie | zombieAttack, hook | jab, cross | hook | zombieAttack | zombieAttack |
+| Orc Shaman, Shadow Cultist, Necromancer | attack | attack | attack | attack | attack |
+
+The skeleton keeps the undead idle and walk. The table is complete on purpose; which moves a type really uses is in
+`EnemyPersonalities.luau`. The weapon in the hand is not considered: a spear is slashed, not thrust, and a two-handed weapon is swung with one hand.
 
 ## Reaction and sword clips
 
@@ -290,8 +319,10 @@ the same id is ignored until the run reached 90% of its duration (`AnimationRegi
 
 Only sources whose own licence file inside the archive says CC0 produce committed files. Every source has a section in
 `THIRD-PARTY-NOTICES.md` naming exactly the modules derived from it (KayKit: HarvestMine, CombatChop, CombatSliceDiagonal and CombatSliceHorizontal; Quaternius UAL2: HarvestChop,
-HarvestGather, the two Shield* modules, EnemyZombieIdle, EnemyZombieWalk, EnemyZombieAttack, EnemyAttack, ReactionKnockback, ReactionGetUp,
+HarvestGather, the two Shield* modules, EnemyZombieIdle, EnemyZombieWalk, EnemyZombieAttack, EnemyAttack, EnemyHookAttack,
+EnemyBackhandAttack, EnemyOverheadAttack, EnemySmashAttack, EnemySweepAttack, ReactionKnockback, ReactionGetUp,
 ReactionShieldBreak, ReactionSwordBlock the five AttackSword* modules, the three CombatSword* modules and ComboSword; Quaternius UAL1: the seven Movement* modules, EnemyHit,
+EnemyJabAttack, EnemyCrossAttack, EnemySlashAttack,
 ReactionHitChest and ReactionHitHead). The web page of a store is not the licence. Quaternius also publishes a general text at
 quaternius.com/license.html; the file in the archive is what is checked and cited.
 
@@ -324,6 +355,8 @@ cache-free tests ran.
 
 - Gripped UAL2 cuts and the combo: looked at as block-rig sheets only, not on real avatars or in motion. A strike is 3 to 6 samples
   long; the feet drift up to 2.6 studs because the root motion is not in the clip; the overhead cut holds the blade low at its end.
+- Enemy attack clips: looked at as block-rig sheets only, not in motion, not on the enemy models and not in Studio. Converted without
+  a grip, so no weapon was checked against body or floor. Lunges and steps keep the body in place, so feet slide.
 - Reaction and sword clips (`reaction.*`, `attack.*`): not played in Studio and not previewed; no grip check (converted without a grip);
   knockback travel and foot drift see Reaction and sword clips.
 
@@ -336,7 +369,7 @@ cache-free tests ran.
 | Ranged | procedural bow and throw poses | spell casts, crossbow, reload |
 | Movement | procedural `MovementPose` (crouch, stance, block, roll); converted idle, walk, jog, sprint, jump start, fall, land (UAL1, played with the switch `EldoriaLibraryMovement`, default off) | crouch, swim, climb, roll, strafe/backward variants |
 | Reactions | converted but not played: hit chest/head, knockback, get up, shield break, sword block (UAL1/2) | wiring, death, stagger |
-| Enemies (humanoid) | converted undead idle, walk and claw attack, weapon attack (UAL2), hit reaction (UAL1); idle and walk of the Movement row for the others | death, stagger, run, ranged and heavy attacks |
+| Enemies (humanoid) | converted undead idle, walk and claw attack; plain, backhand, overhead, smash, sweep and hook attacks (UAL2); slash, jab, cross and hit reaction (UAL1); idle and walk of the Movement row for the others | death, stagger, run, ranged attacks, spells, spear thrust |
 | Interaction | none | open door/chest, loot, pick up item, use lever, craft at bench |
 | Social | none | emotes, wave, sit, greet |
 | NPC/creature | none | animals, goblin, mount |
