@@ -1,4 +1,4 @@
-// Big toy enemies (demon, treant): built in Blender only, NOT uploaded and not wired. Data files, specs, sidecars; plain Node, no Blender.
+// Big toy enemies (demon, treant): uploaded as static Models, not wired. Data files, specs, sidecars; plain Node, no Blender.
 // When a family is uploaded or wired, change its states together with the sidecar and move the checks to that state; never fake one of them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,8 +12,8 @@ const json = rel => JSON.parse(read(rel));
 const CHARS = 'assets/characters';
 const R15 = ['Head', 'UpperTorso', 'LowerTorso', ...['Left', 'Right'].flatMap(s => ['UpperArm', 'LowerArm', 'Hand', 'UpperLeg', 'LowerLeg', 'Foot'].map(p => s + p))];
 const FAMILIES = [
-  {slug: 'demon', cap: 28000, over: 'horns', noWeapon: /glowing orange sword of the sheet is a weapon and is not built/},
-  {slug: 'treant', cap: 34000, over: 'crown', noWeapon: /the sheet shows no weapon/},
+  {slug: 'demon', ids: ['76578074467724', '77594136653214', '92641184215855', '75584797726843'], cap: 28000, over: 'horns', noWeapon: /glowing orange sword of the sheet is a weapon and is not built/},
+  {slug: 'treant', ids: ['70660110269512', '77996458096496', '108802631489857', '72882144495741'], cap: 34000, over: 'crown', noWeapon: /the sheet shows no weapon/},
 ];
 
 test('mesh, part and preset ids are unique across all enemy kits', () => {
@@ -24,7 +24,7 @@ test('mesh, part and preset ids are unique across all enemy kits', () => {
   for (const list of [parts.map(p => p.id), parts.flatMap(p => p.meshes), kits('.presets.json').flatMap(d => d.presets.map(p => p.id))]) assert.equal(new Set(list).size, list.length);
 });
 
-for (const {slug, cap, over, noWeapon} of FAMILIES) {
+for (const {slug, ids, cap, over, noWeapon} of FAMILIES) {
   const id = `enemy-${slug}-v1`;
   const spec = json(`assets/specs/${id}.json`);
   const script = read(`tools/gen/characters/enemy_${slug}.py`);
@@ -82,21 +82,24 @@ for (const {slug, cap, over, noWeapon} of FAMILIES) {
     assert.match(spec.weaponNote, noWeapon);
   });
 
-  test(`${slug}: nothing claims an upload, a Studio test or a place in the game`, () => {
-    assert.match(spec.status, /not uploaded, not imported or tested in Studio; not wired into the game/);
+  test(`${slug}: uploaded ids match the table and sidecar, nothing claims a place in the game`, () => {
+    assert.match(spec.status, /uploaded 2026-12-30, loaded in a Studio edit view \(static\); not wired into the game/);
     for (const p of parts.parts) {
-      assert.deepEqual([p.states.uploaded, p.states.usable], [{state: 'none'}, {state: 'none'}], p.id);
+      assert.equal(p.states.uploaded.state, 'done', p.id);
+      assert.match(p.states.uploaded.evidence, /Uploaded 2026-12-30/);
+      assert.deepEqual(p.states.usable, {state: 'none'}, p.id);
       assert.match(p.states.blender.evidence, /2026-12-30/);
       assert.equal(p.sheet, 'enemy-large-20261229');
     }
-    assert.deepEqual(side.ids, []);
+    assert.deepEqual(side.ids, presets.map((p, i) => ({type: 'Model', id: ids[i], state: 'current', name: p.id})));
     assert.equal(side.placed, undefined);
-    assert.match(side.notes, /^Not uploaded, not imported or tested in Studio, not wired into the game/);
+    assert.match(side.notes, /^Uploaded 2026-12-30 .*not wired into the game/);
     assert.match(side.notes, /Claude worker, 2026-12-30 \(not reviewed by the owner\)/);
-    assert.match(script, /uploaded=False/);
+    assert.match(script, /uploaded=True, current_ids=True, upload_date="2026-12-30"/);
     for (const {id: preset} of presets) {
       assert.ok(!read('src/server/EnemyRigData.luau').includes(`"${preset}"`), preset);
-      assert.ok(!read('assets/catalog/roblox-asset-ids.md').includes(`| ${preset} |`), preset);
+      const rows = [...read('assets/catalog/roblox-asset-ids.md').matchAll(new RegExp(`^\\| ${preset} \\| (\\d+) \\| [0-9a-f]{64} \\|`, 'gm'))];
+      assert.deepEqual(rows.map(r => r[1]), [side.ids.find(e => e.name === preset).id], preset);
     }
     const {design} = json('assets/catalog/catalog-pictures.json')[id];
     assert.match(design.file, /uebersicht-20261229\/grosse-vorne\.webp$/);
