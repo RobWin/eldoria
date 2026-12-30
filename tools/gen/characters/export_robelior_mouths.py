@@ -12,7 +12,8 @@ features + rest mouth are compared with the mesh of the kit, so the resting face
 manifests: mesh centre relative to the Head part centre, Roblox axes, studs. Nothing is uploaded here.
 The elf, dwarf and orc wear ready-made figures whose head is merged into Head, Head__2, ... (export_robelior_race_figure.py). --pack writes
 robelior_mouthpack_<race>.glb/.json for them: the merged piece that holds the mouth, without it (figure__Head__N), the mouth cut out of it
-(figure__mouth) and the talk mouths. For the human the pack is the file above. export_mouth_manifest.py turns the four JSONs into
+(figure__mouth) and the talk mouths. For the human and for a race kit (export_robelior_race_kit.py) the pack is the file above;
+--tag vN-YYYYMMDD names it robelior_mouths_<race>-<tag> for the upload and never overwrites. export_mouth_manifest.py turns the JSONs into
 src/server/MouthManifest.luau.
 One race per Blender process: importing a draft changes shared module globals.
 """
@@ -117,9 +118,11 @@ def copy_of(c):
     return q
 
 
-def write(race, rig, meshes, out):
+def write(race, rig, meshes, out, tag=None):
     out.mkdir(parents=True, exist_ok=True)
-    glb, js = out / f"robelior_mouths_{race}.glb", out / f"robelior_mouths_{race}.json"
+    stem = f"robelior_mouths_{race}{'-' + tag if tag else ''}"
+    glb, js = out / f"{stem}.glb", out / f"{stem}.json"
+    assert not tag or not (glb.exists() or js.exists()), f"{glb} exists already; an upload copy is never overwritten"
     objs = {n: K.export_object(n, m) for n, m in meshes.items()}
     eh.write_glb(glb, list(objs.values()))
     size, worst, tris = eh.check_glb(glb, {n: len(m["f"]) for n, m in meshes.items()})
@@ -215,6 +218,7 @@ def main():
     ap = argparse.ArgumentParser(prog="export_robelior_mouths.py")
     ap.add_argument("--race", choices=sorted(RACES), required=True)
     ap.add_argument("--out", default=str(eh.REPO / "assets/export/robelior-mouths"))
+    ap.add_argument("--tag", help="version of an upload copy, for example v1-20261229")
     ap.add_argument("--render")
     ap.add_argument("--pack", action="store_true", help="also the pack for the ready-made figure (elf, dwarf, orc)")
     ap.add_argument("--views", default="front,34,side")
@@ -225,7 +229,7 @@ def main():
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rig, meshes = build(a.race)
-    write(a.race, rig, meshes, Path(a.out).resolve())
+    write(a.race, rig, meshes, Path(a.out).resolve(), a.tag)
     if a.pack and a.race != "human":
         figure_pack(a.race, meshes, Path(a.out).resolve())
     if a.render:

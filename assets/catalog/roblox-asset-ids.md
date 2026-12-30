@@ -585,6 +585,17 @@ and triangle counts matched the files. Seen on a figure there: only the dwarf, a
 | `robelior_mouthpack_dwarf.glb` | Dwarf man v2, 7 meshes | Model | 117780680219008 | Approved | `6b8216b1e3a5cc026f07167091380f5f9d556e90f9f424ad5bfc129335c8fc0c` |
 | `robelior_mouthpack_orc.glb` | Orc man, 7 meshes | Model | 99368682887136 | Approved | `db82383e705fac31f6aea78346fbf167c05c30047e20590e3cf67123a62546e6` |
 
+### Orc as a modular kit (2026-12-29)
+
+Own work (`tools/gen/characters/export_robelior_race_kit.py --race orc`, `export_robelior_mouths.py --race orc --tag v1-20261229`). Uploaded 2026-12-29, creator 12232298137.
+The ids are in `assets/characters/race-figures/kit-releases.json` (written by `export_race_kit_manifest.py`).
+Runtime test 2026-12-29 (Play session of Vier Reiche, one client, code loaded at runtime, nothing saved): default look worn and equal by eye to the figure, mouth meshes exchanged, a second face/hair/beard without shoulders worn (the fur cuffs then float). Walking, attacks, a synced boot and race selection not tested; owner acceptance pending.
+
+| File | Content | Type | Asset id | Moderation | SHA-256 |
+|---|---|---|---|---|---|
+| `kit_robelior_orc-v1-20261229.glb` | Orc man in parts: body, 3 faces, 3 hairstyles, 3 beards, 6 garments; 53 meshes, 198,034 triangles, largest 17,568 | Model | 105746221831927 | Approved | `df0d5f95b9477b74289ec0db551f63be89bdb32a24bb3015232a75b9ead13337` |
+| `robelior_mouths_orc-v1-20261229.glb` | Mouths for its 3 faces; 11 meshes, 9,134 triangles, largest 3,442 | Model | 71893974077487 | Approved | `c29b26ace634fea8c43b43a24436af45203a15d0352122d3290acf2424615411` |
+
 ## Enemy models v1 (2026-12-28)
 
 Superseded by "Enemy models v3 (2026-12-29)" below; kept for provenance.

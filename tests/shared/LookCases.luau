@@ -255,11 +255,32 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "look catalogue: the worn figure is marked, also while its modular kit is worn",
+		run = function(s)
+			local data = s.data
+			local orc, elves = data.RACES.Orc.figure.options[1], data.RACES.Elf.figure.options
+			assert(data.showsFigure("Orc", orc, "robelior_orc_v1", nil), "figure")
+			assert(data.showsFigure("Orc", orc, "kit_robelior_orc", nil), "kit")
+			assert(not data.showsFigure("Orc", orc, nil, nil), "nothing worn")
+			assert(data.showsFigure("Elf", elves[2], elves[2].id, nil), "the worn one, not the default")
+			assert(not data.showsFigure("Elf", elves[1], elves[2].id, nil), "only that one")
+			local marked = 0
+			for _, option in elves do
+				marked += if data.showsFigure("Elf", option, "kit_robelior_elf_m", nil) then 1 else 0
+			end
+			assert(marked == 1, "one option per kit")
+		end,
+	},
+	{
 		name = "look client: figure slot only on a figure, wrapped rows, redrawn when the figure changes",
 		run = function(s)
 			local panel = s.read("src/client/EldoriaLookPanel.luau")
 			assert(has(panel, "(LookData.ON_FIGURE[slot] == true) ~= figure"), "one kind of slot")
-			assert(has(panel, 'GetAttribute("EldoriaFigure") == option.id'), "marks the worn figure")
+			assert(
+				has(panel, "return LookData.showsFigure(")
+					and has(panel, 'player.Character:GetAttribute("EldoriaFigure"),'),
+				"marks the worn figure"
+			)
 			assert(has(panel, "(index - 1) // COLUMNS"), "wraps")
 			assert(has(panel, '{ "RaceId", "EldoriaFigure" }'), "redraws")
 			assert(
