@@ -12,26 +12,50 @@
   "ids": [
     {
       "type": "Model",
-      "id": "113753272991524",
+      "id": "99190519061652",
       "state": "current",
       "name": "skeleton_archer_common"
     },
     {
       "type": "Model",
-      "id": "72113063888670",
+      "id": "70541677870307",
       "state": "current",
       "name": "skeleton_archer_uncommon"
     },
     {
       "type": "Model",
-      "id": "74963091481333",
+      "id": "132817438054678",
       "state": "current",
       "name": "skeleton_archer_rare"
     },
     {
       "type": "Model",
-      "id": "93374587583771",
+      "id": "72250951096988",
       "state": "current",
+      "name": "skeleton_archer_legendary"
+    },
+    {
+      "type": "Model",
+      "id": "113753272991524",
+      "state": "superseded",
+      "name": "skeleton_archer_common"
+    },
+    {
+      "type": "Model",
+      "id": "72113063888670",
+      "state": "superseded",
+      "name": "skeleton_archer_uncommon"
+    },
+    {
+      "type": "Model",
+      "id": "74963091481333",
+      "state": "superseded",
+      "name": "skeleton_archer_rare"
+    },
+    {
+      "type": "Model",
+      "id": "93374587583771",
+      "state": "superseded",
       "name": "skeleton_archer_legendary"
     }
   ],
@@ -40,6 +64,6 @@
       "enemy-skeleton-archer"
     ]
   },
-  "notes": "Uploaded 2026-12-29 (moderation Approved) as static v2 Models, loaded in a Studio edit view (static). The uploaded ids are the previous head version (coarser head mesh, older hood and quiver position); the current meshes are built and rendered only, not uploaded. Uploaded only: not wired into the game, no rig or animation. PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-toy.test.mjs. Head part top 5.3 studs; figure top 5.744 studs. Triangles: common 16480, uncommon 16912, rare 16912, legendary 16912 against a cap of 19000. Head: the common head of the player races (robelior_head.Form of commit f27af97b, plain widths) with the player brows and smirk, in the smooth head mesh of the player; lighter eyes and neck than the player head.  Only the default preset is in the .blend. Hands empty: no bow is baked and nothing attaches one (the game has no bows); the quiver is worn gear. The quiver and arrows are checked to stay outside the hood (its convex hull, 0.02 studs clearance) for head yaw from -45 to 45 degrees in 5 degree steps, for all presets; head pitch is not checked. Gaps against the sheet: the quiver mouth sits further out over the right shoulder than painted (to clear the turning hood); no buckles on the rear strap or the quiver band; the hood has a pointed peak and a pointed drape but no cloth folds; arrows are partly hidden by the shoulder from the front; skirt has a torn hem instead of separate panels; no bow. Flat vertex colours, no wear texture. Body, hands and gear stay as before (rounded blocks, block fists, as on the player figures). Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-29 (not reviewed by the owner).",
+  "notes": "Uploaded 2026-12-30 (moderation Approved) as static v4 Models, loaded in a Studio edit view (static). The superseded ids are the 2026-12-29 upload (previous head meshes). Uploaded only: not wired into the game, no rig or animation. PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-toy.test.mjs. Head part top 5.3 studs; figure top 5.744 studs. Triangles: common 16480, uncommon 16912, rare 16912, legendary 16912 against a cap of 19000. Head: the common head of the player races (robelior_head.Form of commit f27af97b, plain widths) with the player brows and smirk, in the smooth head mesh of the player; lighter eyes and neck than the player head.  Only the default preset is in the .blend. Hands empty: no bow is baked and nothing attaches one (the game has no bows); the quiver is worn gear. The quiver and arrows are checked to stay outside the hood (its convex hull, 0.02 studs clearance) for head yaw from -45 to 45 degrees in 5 degree steps, for all presets; head pitch is not checked. Gaps against the sheet: the quiver mouth sits further out over the right shoulder than painted (to clear the turning hood); no buckles on the rear strap or the quiver band; the hood has a pointed peak and a pointed drape but no cloth folds; arrows are partly hidden by the shoulder from the front; skirt has a torn hem instead of separate panels; no bow. Flat vertex colours, no wear texture. Body, hands and gear stay as before (rounded blocks, block fists, as on the player figures). Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-29 (not reviewed by the owner).",
   "parts": "assets/characters/robelior-skeleton-archer.parts.json"
 }
