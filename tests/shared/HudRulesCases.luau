@@ -48,13 +48,14 @@ local cases: { Case } = {
 							air.bottom >= stack.blocks.health.top,
 							"the air bar does not cover the health bar"
 						)
-						local right = air
-						if stack.transients.spell.bottom == air.bottom then
-							right = stack.transients.spell
-							assert(air.right <= right.left, "air left of the spell")
+						local spell = stack.transients.spell
+						if spell.bottom == air.bottom then
+							assert(air.right <= healing.left, "air left of the healing bar")
+							assert(healing.right <= spell.left, "spell right of the healing bar")
+						else
+							assert(healing.right <= air.left, "air right of the healing bar")
 						end
-						assert(healing.right <= air.left, "healing left of the air")
-						assert(math.abs((healing.left + right.right) / 2 - 640) < 1e-9, "row centred")
+						assert(math.abs((healing.left + healing.right) / 2 - 640) < 1e-9, "healing centred")
 					end
 					assert(
 						b.health.left == b.stamina.left and b.health.right == b.stamina.right,

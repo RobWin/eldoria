@@ -641,15 +641,14 @@ local cases: { Case } = {
 					assert(rect.x >= 0 and rect.y >= 0, at .. name .. " left or top")
 					assert(rect.x + rect.w <= w and rect.y + rect.h <= h, at .. name .. " right or bottom")
 				end
-				-- The row of healing and air bar (short screens: and spell label) is centred as a group.
-				local last = if rects.spellName.y == rects.air.y then rects.spellName else rects.air
+				-- The healing bar is centred; the air bar (and on short screens the spell label) shares its row.
 				assert(
 					rects.air.y == rects.healingUse.y and rects.air.h == rects.healingUse.h,
 					at .. "one row"
 				)
 				assert(
-					math.abs((rects.healingUse.x + last.x + last.w) / 2 - w / 2) <= 0.5,
-					at .. "row centred"
+					math.abs(rects.healingUse.x + rects.healingUse.w / 2 - w / 2) <= 0.5,
+					at .. "healing centred"
 				)
 				table.sort(names)
 				for i, a in ipairs(names) do

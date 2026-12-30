@@ -259,7 +259,8 @@ function UiLayout.bottomStack(
 	local function centred(width: number, bottom: number, height: number): Block
 		return edges(centre - width / 2, width, bottom, height)
 	end
-	-- One row, centred as a group: healing and air (the air bar shows only while diving), on short views also the spell.
+	-- One row with the healing bar on the view centre: tall views air (shown only while diving) to its right; short
+	-- views three equal cells, air left, healing in the middle, spell right.
 	local rowBottom = top + gap
 	local function inRow(x: number, width: number): Block
 		return edges(x, width, rowBottom, UiLayout.HEALING_HEIGHT)
@@ -267,15 +268,15 @@ function UiLayout.bottomStack(
 	if short then
 		local cell = math.max(0, math.min(UiLayout.HEALING_WIDTH, (maxW - 8) / 3))
 		local x = centre - (3 * cell + 8) / 2
-		transients.healing = inRow(x, cell)
-		transients.air = inRow(x + cell + 4, cell)
+		transients.air = inRow(x, cell)
+		transients.healing = inRow(x + cell + 4, cell)
 		transients.spell = inRow(x + 2 * (cell + 4), cell)
 	else
 		local air = math.max(0, math.min(UiLayout.AIR_WIDTH, (maxW - 4) / 3))
-		local healing = math.max(0, math.min(UiLayout.HEALING_WIDTH, maxW - 4 - air))
-		local x = centre - (healing + 4 + air) / 2
-		transients.healing = inRow(x, healing)
-		transients.air = inRow(x + healing + 4, air)
+		-- The air bar's room is reserved on both sides so that the healing bar stays centred.
+		local healing = math.max(0, math.min(UiLayout.HEALING_WIDTH, maxW - 2 * (air + 4)))
+		transients.healing = centred(healing, rowBottom, UiLayout.HEALING_HEIGHT)
+		transients.air = inRow(transients.healing.right + 4, air)
 		transients.spell =
 			centred(math.min(UiLayout.SPELL_WIDTH, maxW), transients.healing.top + gap, UiLayout.SPELL_HEIGHT)
 	end
