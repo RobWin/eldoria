@@ -30,6 +30,8 @@ export type Species = {
 	triangles: number,
 	lie: string, -- "stand" = upright, "flat" = turned to the ground normal, "log" = laid over four ground points
 	sink: number, -- part of the height below the ground
+	scale: number?, -- toy uploads: uniform factor from the upload to size
+	color: { number }?, -- part colour (0..255) of a toy species that is not white
 }
 export type Item = {
 	id: string,
@@ -261,37 +263,159 @@ local function species(
 	}
 end
 
+-- A toy upload (env-toy-*): x, y, z as uploaded, then a uniform scale.
+local function toy(
+	assetId: number,
+	source: string,
+	x: number,
+	y: number,
+	z: number,
+	triangles: number,
+	lie: string,
+	sink: number,
+	scale: number,
+	color: { number }?
+): Species
+	local out = species(assetId, source, x * scale, y * scale, z * scale, triangles, lie, sink)
+	out.scale, out.color = scale, color
+	return out
+end
+
 -- Current uploads of the catalog. No tree or sapling: trees come from the saved ones (field.trees).
+-- Toy species have the footprint of the plant they replaced, so the spacing stays; the bluebell would get twice as tall
+-- by that and is smaller. No approved toy upload yet: root, charredRoot, mushroom, stoneCap, ashFern, cinderLitter, logs.
 Rules.SPECIES = {
-	litter = species(98929012624070, "env-veg-leaf-litter-a", 9.13, 0.21, 8.81, 112, "flat", 0),
-	moss = species(112150641702501, "env-veg-moss-patch", 10.93, 0.62, 10.29, 80, "flat", 0.15),
+	litter = toy(113065586888588, "env-toy-leaf-litter-a", 8.829, 0.202, 6.836, 264, "flat", 0, 1.03),
+	moss = toy(91367354310692, "env-toy-moss-patch-a", 10.641, 0.842, 9.191, 154, "flat", 0.15, 1.03),
 	root = species(118950044912968, "env-veg-root-patch", 10.89, 1.51, 12.32, 557, "flat", 0.15),
-	fernA = species(107779797942188, "env-veg-fern-a", 5.98, 1.63, 7.1, 594, "stand", 0.06),
-	fernB = species(119889635506776, "env-veg-fern-b", 8.2, 3.28, 7.67, 888, "stand", 0.06),
-	berry = species(134184671208510, "env-veg-berry-bush-b", 9.62, 6.83, 9.58, 1838, "stand", 0.05),
-	holly = species(80745584390458, "env-veg-holly-a", 9.56, 7.58, 8.58, 2312, "stand", 0.05),
+	fernA = toy(108099477484943, "env-toy-fern-a", 7.624, 2.464, 7.995, 624, "stand", 0.06, 0.89),
+	fernB = toy(104422984735163, "env-toy-fern-b", 6.757, 1.285, 7.288, 490, "stand", 0.06, 1.13),
+	berry = toy(103906662077666, "env-toy-berry-bush-b", 5.697, 3.663, 5.675, 336, "stand", 0.05, 1.69),
+	holly = toy(71258404560303, "env-toy-holly-a", 7.782, 7.067, 7.028, 498, "stand", 0.05, 1.23),
 	mushroom = species(109298413761237, "env-veg-mushroom-cluster", 4.3, 1.09, 5.64, 1248, "stand", 0.08),
 	log = species(121662082124646, "env-greenvale-log", 14.61, 3.86, 5.17, 216, "log", 0.12),
-	bluebell = species(100818645552220, "env-veg-bluebell", 7.76, 2.12, 6.89, 1644, "stand", 0.06),
-	petals = species(89890818743236, "env-veg-petal-litter", 8.65, 0.23, 8.27, 112, "flat", 0),
-	moonbell = species(101662922082118, "env-veg-moonbell", 5.98, 2.19, 6.63, 1476, "stand", 0.06),
-	starberry = species(86380342453646, "env-veg-starberry-bush-a", 9.24, 5.72, 7.03, 1834, "stand", 0.05),
-	lumenHazel = species(89865408396064, "env-veg-lumen-hazel", 14.02, 12.25, 15.42, 1072, "stand", 0.03),
+	bluebell = toy(114079701935761, "env-toy-bluebell-a", 3.576, 2.094, 3.24, 288, "stand", 0.06, 1.5),
+	petals = toy(80463843792668, "env-toy-elf-petal-litter-a", 9.16, 0.282, 9.37, 576, "flat", 0, 0.92),
+	moonbell = toy(125671025172348, "env-toy-elf-moonbell-a", 5.531, 2.305, 5.82, 440, "stand", 0.06, 1.14),
+	starberry = toy(
+		126450030871312,
+		"env-toy-elf-starberry-bush-a",
+		8.769,
+		5.989,
+		8.923,
+		348,
+		"stand",
+		0.05,
+		1.04
+	),
+	lumenHazel = toy(
+		133025473013378,
+		"env-toy-elf-lumen-hazel-a",
+		14.314,
+		11.645,
+		13.852,
+		644,
+		"stand",
+		0.03,
+		1.08
+	),
 	silverLog = species(81005046341528, "env-veg-war-fallen-log-elf", 15.53, 3.07, 10.22, 281, "log", 0.12),
-	frostFern = species(117979780542377, "env-veg-frost-fern", 5.33, 1.27, 5.71, 496, "stand", 0.06),
-	frostHeather = species(103907740600161, "env-veg-frost-heather-a", 5.37, 1.56, 5.29, 1624, "stand", 0.06),
-	alpineWillow = species(86804204832894, "env-veg-alpine-willow-b", 9.27, 5.42, 8.75, 928, "stand", 0.05),
-	pineLitter = species(107653080484297, "env-veg-pine-litter", 9.16, 0.23, 8.13, 112, "flat", 0),
-	lichen = species(130012718860362, "env-veg-lichen-patch", 10.93, 0.62, 10.29, 80, "flat", 0.15),
+	frostFern = toy(
+		136114330957894,
+		"env-toy-dwarf-frost-fern-a",
+		8.598,
+		2.101,
+		9.158,
+		546,
+		"stand",
+		0.06,
+		0.62
+	),
+	frostHeather = toy(
+		101944185228524,
+		"env-toy-dwarf-frost-heather-a",
+		4.716,
+		2.346,
+		4.762,
+		732,
+		"stand",
+		0.06,
+		1.13
+	),
+	alpineWillow = toy(
+		78080749263203,
+		"env-toy-dwarf-alpine-willow-b",
+		12.454,
+		6.183,
+		12.209,
+		620,
+		"stand",
+		0.05,
+		0.74
+	),
+	pineLitter = toy(
+		88584771905234,
+		"env-toy-dwarf-pine-litter-a",
+		8.477,
+		1.014,
+		7.303,
+		772,
+		"flat",
+		0,
+		1.08
+	),
+	lichen = toy(
+		112131531990064,
+		"env-toy-dwarf-lichen-patch-a",
+		12.506,
+		0.58,
+		10.791,
+		416,
+		"flat",
+		0.15,
+		0.87
+	),
 	stoneCap = species(115648804205821, "env-veg-stone-cap", 4.98, 1.83, 4.55, 588, "stand", 0.08),
 	frostLog = species(105442902145925, "env-veg-war-fallen-log-dwarf", 18.37, 2.23, 12.2, 311, "log", 0.12),
 	ashFern = species(139338249539331, "env-veg-ash-fern", 5.88, 1.14, 5.91, 464, "stand", 0.06),
-	ashScrub = species(76115835060914, "env-veg-ash-scrub-b", 11.49, 7.95, 12.03, 710, "stand", 0.05),
-	emberThorn = species(103704149694523, "env-veg-ember-thorn-a", 7.89, 4.13, 7.73, 1735, "stand", 0.05),
+	ashScrub = toy(
+		75586948956763,
+		"env-toy-bush-a",
+		5.469,
+		3.447,
+		5.527,
+		276,
+		"stand",
+		0.05,
+		2.18,
+		{ 150, 130, 140 }
+	),
+	emberThorn = toy(
+		105049002691466,
+		"env-toy-orc-thorn-bush-a",
+		6.466,
+		3.647,
+		6.908,
+		189,
+		"stand",
+		0.05,
+		1.14
+	),
 	charredRoot = species(109276936776361, "env-veg-charred-roots", 10.89, 1.51, 12.32, 557, "flat", 0.15),
 	cinderLitter = species(94728821658590, "env-veg-cinder-litter", 8.79, 0.22, 7.83, 112, "flat", 0),
 	ashLog = species(123963808483452, "env-veg-war-fallen-log-a", 17.03, 3.3, 11.08, 281, "log", 0.12),
 } :: { [string]: Species }
+
+-- Part colour of a floor template: white for every toy species (its colours are vertex colours, an upload imports grey)
+-- unless the species names another one; nil = keep the colour of the upload.
+function Rules.colorOf(id: string): (number?, number?, number?)
+	local spec = Rules.SPECIES[id]
+	if string.sub(spec.source, 1, 8) ~= "env-toy-" then
+		return nil, nil, nil
+	end
+	local color = spec.color or { 255, 255, 255 }
+	return color[1], color[2], color[3]
+end
 
 -- Mix rows: { species, plants per full cell, smallest scale, largest scale }. Order = who gets the space first.
 Rules.REALMS = {

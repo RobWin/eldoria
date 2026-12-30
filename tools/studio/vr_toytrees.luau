@@ -7,6 +7,9 @@
 	          return M.apply({ sectors = { "humans/Sektor_03_07" } })      a trial
 	          return M.apply({ templates = true })                         every saved tree and the client forest
 	          return M.dryRun({ villages = true })                         the trees of the villages, then M.apply
+	          return M.dryRun({ shrubs = true })                           the bushes, then M.apply; back with M.restore
+	          return M.dryRun({ showcase = true })                         the forest of the showcase, likewise
+	          return M.dryRun({ floor = true })                            the floor templates of the client forest, likewise
 	        or mount it as ServerStorage._VR_Tools.ToyTrees and require it. LoadAsset needs the login of the asset owner.
 
 	  M.dryRun(opts?)  writes and loads nothing -> { ok, trees, marked, counts = { [name] = { [asset] = n } }, clamped,
@@ -20,6 +23,9 @@
 	          maxTrunk   accepted collider width instead of 20. apply() refuses, and changes nothing, when one is wider.
 	          batch      trees between two task.wait(), default 50
 	          villages   true = only the trees below workspace.VierReiche, see VILLAGES; not together with sectors, templates
+	          shrubs, showcase, floor   true = a run of its own, see below; only batch goes with them
+	  M.restore(opts)  { shrubs = true } | { showcase = true } | { floor = true } -> { ok, restored, crowns, crownsLeft }
+	                   Takes that pass back; can be run again after an interruption. The tree runs have no restore.
 	RESULT  { ok = true, .. } or { ok = false, error = text }. Plain tables, numbers and strings only.
 
 	TREE    Mesh, size, colour and texture change in place. The old height, the middle of the bottom and the yaw stay.
@@ -30,7 +36,8 @@
 	No footpaths in one of the realms = error, because then nothing could be kept free.
 	RECORD  At each part: ToyVorMesh, ToyVorSize, ToyVorColor, ToyVorCFrame, ToyVorTrunkSize, ToyVorTrunkCFrame (template:
 	ToyVorTrunkSize = TrunkHeight, Trunk, Trunk), where needed ToyVorTexture, ToyVorPaint and ToyVorLook = name of the
-	SurfaceAppearance in ServerStorage.VR_ToyTreeBackup. There is no undo function yet.
+	SurfaceAppearance in ServerStorage.VR_ToyTreeBackup. The passes with a restore() also keep one part per old mesh in
+	ServerStorage.VR_ToyMeshBackup.
 	vr_forestscatter (unify, restore) and vr_landscape (repair, grow) leave trees with Spielzeug = true alone.
 
 	VILLAGES  { villages = true } handles the MeshParts "<Name> | MOD mesh" below workspace.VierReiche and nothing else.
@@ -46,6 +53,22 @@
 	          GROUND_STEP above the foot (paving, floors) do not count.
 	TILTED    More than 5 degrees: the full rotation stays, height and foot are measured along the tree.
 	SNOW      "(snow)" in the name, or a conifer on Snow or Glacier in any realm.
+
+	SHRUBS    MeshParts below VierReiche_Natur, below VierReiche and in VR_Showcase.village_silberwurzel.Boden, by name:
+	          "Holly A | MOD mesh" or the item id "env-veg-holly-a". Old height, foot and yaw stay, collision and query flags
+	          are not touched, colour white (ash scrub: grey). One that would grow into a part the old one did not touch gets
+	          as narrow as the old one (scaled); below 0.6 the old one stays (blocked). treePass = silver saplings of nature
+	          and villages, the tree runs swap them. Dunkelwald_Pflanzen and Ambiente_VierReiche are only counted.
+	RESULT    { shrubs, marked, mapped, counts, places, unmapped, unmappedNames, extraParts, onlyCounted, treePass, blocked,
+	          scaled, tilted, .. }, apply also changed and remaining.
+	SHOWCASE  VR_Showcase.village_silberwurzel.Wald: one slim silverleaf per "Stamm", from its bottom to the top of its
+	          highest "Krone". The tallest crown is changed in place, the others go to ServerStorage.VR_ToyCrownBackup. The
+	          invisible trunk stays as it is. The visible trunk (8.8 studs at a height of 110) is checked against every built
+	          part and against painted paths: smaller, down to 0.6 (scaled), else the old tree stays (blocked).
+	          restore() comes before vr_showcase.clear(); a new forest does not know the stored crowns (crownsLeft).
+	RESULT    { trees, marked, mapped, surplusCrowns, loneCrowns, withoutCrown, widestTrunk, blocked, scaled, .. }
+	FLOOR     The floor plants in ReplicatedStorage.EldoriaForestScatter, sizes and colours as ForestScatterRules.SPECIES.
+	          keptOld = templates without a toy asset. vr_forestscatter.bake() makes the same ones.
 	Lune test: tests/studio-tools/toytrees.test.luau
 ]]
 
@@ -107,6 +130,109 @@ local ASSETS = {
 local NOMINAL = {
 	broadleaf = { { "small", 13 }, { "medium", 27 }, { "large", 38 } },
 	conifer = { { "small", 14 }, { "medium", 26 }, { "large", 45 } },
+}
+
+-- Shrubs and floor plants: id, height, width as in ASSETS.
+local PLANTS = {
+	["env-toy-berry-bush-a"] = { 80123631796007, 3.664, 5.852 },
+	["env-toy-berry-bush-b"] = { 103906662077666, 3.663, 5.697 },
+	["env-toy-holly-a"] = { 71258404560303, 7.067, 7.782 },
+	["env-toy-holly-b"] = { 115352364684263, 5.417, 6.873 },
+	["env-toy-hazel-a"] = { 133026740159167, 8.404, 9.34 },
+	["env-toy-hazel-b"] = { 74937690252450, 8.629, 9.029 },
+	["env-toy-elf-starberry-bush-a"] = { 126450030871312, 5.989, 8.923 },
+	["env-toy-elf-starberry-bush-b"] = { 111978574541171, 7.599, 12.055 },
+	["env-toy-elf-lumen-hazel-a"] = { 133025473013378, 11.645, 14.314 },
+	["env-toy-dwarf-alpine-willow-a"] = { 96387672199073, 5.162, 10.043 },
+	["env-toy-dwarf-alpine-willow-a-snow"] = { 119002781496748, 5.162, 10.043 },
+	["env-toy-dwarf-alpine-willow-b"] = { 78080749263203, 6.183, 12.454 },
+	["env-toy-dwarf-alpine-willow-b-snow"] = { 138952669165463, 6.183, 12.501 },
+	["env-toy-bush-a"] = { 75586948956763, 3.447, 5.527 },
+	["env-toy-orc-thorn-bush-a"] = { 105049002691466, 3.647, 6.908 },
+	["env-toy-leaf-litter-a"] = { 113065586888588, 0.202, 8.829 },
+	["env-toy-moss-patch-a"] = { 91367354310692, 0.842, 10.641 },
+	["env-toy-fern-a"] = { 108099477484943, 2.464, 7.995 },
+	["env-toy-fern-b"] = { 104422984735163, 1.285, 7.288 },
+	["env-toy-bluebell-a"] = { 114079701935761, 2.094, 3.576 },
+	["env-toy-elf-petal-litter-a"] = { 80463843792668, 0.282, 9.37 },
+	["env-toy-elf-moonbell-a"] = { 125671025172348, 2.305, 5.82 },
+	["env-toy-dwarf-frost-fern-a"] = { 136114330957894, 2.101, 9.158 },
+	["env-toy-dwarf-frost-heather-a"] = { 101944185228524, 2.346, 4.762 },
+	["env-toy-dwarf-pine-litter-a"] = { 88584771905234, 1.014, 8.477 },
+	["env-toy-dwarf-lichen-patch-a"] = { 112131531990064, 0.58, 12.506 },
+}
+local SILVERLEAF, SAPLING = "env-toy-elf-silverleaf-tree-b", "env-toy-elf-silver-sapling-a"
+local WHITE = Color3.new(1, 1, 1)
+local SCRUB_TINT = Color3.fromRGB(150, 130, 140) -- grey over the green blocks of the bush
+-- Floor template -> asset, scale, colour; the same as ForestScatterRules.SPECIES (tested).
+local FLOOR = {
+	litter = { "env-toy-leaf-litter-a", 1.03 },
+	moss = { "env-toy-moss-patch-a", 1.03 },
+	fernA = { "env-toy-fern-a", 0.89 },
+	fernB = { "env-toy-fern-b", 1.13 },
+	berry = { "env-toy-berry-bush-b", 1.69 },
+	holly = { "env-toy-holly-a", 1.23 },
+	bluebell = { "env-toy-bluebell-a", 1.5 },
+	petals = { "env-toy-elf-petal-litter-a", 0.92 },
+	moonbell = { "env-toy-elf-moonbell-a", 1.14 },
+	starberry = { "env-toy-elf-starberry-bush-a", 1.04 },
+	lumenHazel = { "env-toy-elf-lumen-hazel-a", 1.08 },
+	frostFern = { "env-toy-dwarf-frost-fern-a", 0.62 },
+	frostHeather = { "env-toy-dwarf-frost-heather-a", 1.13 },
+	alpineWillow = { "env-toy-dwarf-alpine-willow-b", 0.74 },
+	pineLitter = { "env-toy-dwarf-pine-litter-a", 1.08 },
+	lichen = { "env-toy-dwarf-lichen-patch-a", 0.87 },
+	ashScrub = { "env-toy-bush-a", 2.18, SCRUB_TINT },
+	emberThorn = { "env-toy-orc-thorn-bush-a", 1.14 },
+}
+-- Plain name of a shrub (M.shrubName) -> asset, colour. A snowy one gets asset .. "-snow" where that exists.
+local SHRUBS = {
+	["berry bush a"] = { "env-toy-berry-bush-a" },
+	["berry bush b"] = { "env-toy-berry-bush-b" },
+	["berry bush c"] = { "env-toy-berry-bush-a" },
+	["holly a"] = { "env-toy-holly-a" },
+	["holly b"] = { "env-toy-holly-b" },
+	["holly c"] = { "env-toy-holly-b" },
+	["hazel a"] = { "env-toy-hazel-a" },
+	["hazel b"] = { "env-toy-hazel-b" },
+	["hazel c"] = { "env-toy-hazel-b" },
+	["starberry bush a"] = { "env-toy-elf-starberry-bush-a" },
+	["starberry bush b"] = { "env-toy-elf-starberry-bush-b" },
+	["lumen hazel"] = { "env-toy-elf-lumen-hazel-a" },
+	["alpine willow a"] = { "env-toy-dwarf-alpine-willow-a" },
+	["alpine willow b"] = { "env-toy-dwarf-alpine-willow-b" },
+	["ash scrub a"] = { "env-toy-bush-a", SCRUB_TINT },
+	["ash scrub b"] = { "env-toy-bush-a", SCRUB_TINT },
+	["ember thorn a"] = { "env-toy-orc-thorn-bush-a" },
+	["ember thorn b"] = { "env-toy-orc-thorn-bush-a" },
+	["ember thorn c"] = { "env-toy-orc-thorn-bush-a" },
+	["sapling silver"] = { SAPLING },
+	["silverleaf sapling"] = { SAPLING },
+}
+local SHRUB_SMALLEST = 0.6 -- a shrub that would have to get smaller than this stays old
+local COUNT_ONLY = { Dunkelwald_Pflanzen = true, Ambiente_VierReiche = true }
+local SHOWCASE, SHOWCASE_VILLAGE = "VR_Showcase", "village_silberwurzel"
+local CROWNS = "VR_ToyCrownBackup" -- ServerStorage: surplus crowns of the showcase
+local SAMPLES = "VR_ToyMeshBackup" -- ServerStorage: one part per old mesh, for restore()
+local FOREST_STEPS = { 1, 0.9, 0.8, 0.7, 0.6 }
+local PATH_ROOM = 2.5 -- vr_showcase.planTrees: trunk + 2.5 to the edge of a path
+local PATH_MATERIALS = {
+	Ground = true,
+	Cobblestone = true,
+	Pavement = true,
+	Brick = true,
+	Concrete = true,
+	Limestone = true,
+}
+local RECORD = {
+	"ToyVorSize",
+	"ToyVorCFrame",
+	"ToyVorColor",
+	"ToyVorTexture",
+	"ToyVorLook",
+	"ToyVorLookColor",
+	"ToyVorScale",
+	"ToyVorMesh",
 }
 
 local SUFFIX = " | MOD mesh"
@@ -195,6 +321,10 @@ local function set(text)
 	end
 	return out
 end
+local SHRUB_WORDS = set("bush bushes shrub shrubs scrub hazel holly berry thorn thorns bramble willow hedge")
+-- Leaves of the kit trees, no obstacle while they do not collide (as in vr_showcase).
+local LEAFY = { "leaves", "foliage", "strands", "climbers", "limb" }
+local TREE_ONLY = set("tree trees sapling")
 local TREE_WORDS = set("tree trees oak birch spruce pine willow maple sapling fir larch conifer broadleaf")
 local NO_TREE_WORDS = set("bush bushes shrub stump stumps litter log logs root roots branch")
 -- Never an obstacle: by name of a part unless it also has a BUILT word, or by name of any folder or model above it.
@@ -352,7 +482,7 @@ function M.proxyFor(asset, height)
 	return spec[4] / spec[2] * height, spec[5] / spec[2] * height
 end
 
-M.ASSETS = ASSETS
+M.ASSETS, M.PLANTS, M.FLOOR = ASSETS, PLANTS, FLOOR
 
 local function hasWord(name, words)
 	for word in string.gmatch(string.lower(name), "%a+") do
@@ -406,6 +536,56 @@ function M.isPlant(partName)
 		return true
 	end
 	return hasWord(name, PLANT_WORDS) and not hasWord(name, BUILT_WORDS)
+end
+
+-- "Berry Bush B (blue-black berries) | MOD mesh" and "env-veg-berry-bush-b-v2" -> "berry bush b"; then: with snow?
+-- nil for any other form of a name.
+function M.shrubName(partName)
+	local plain = string.gsub(partName, "%.%d+$", "")
+	local name = M.baseName(plain)
+	if name == nil then
+		if string.match(plain, "^[%l%d%-]+$") == nil then
+			return nil, false
+		end
+		name = string.gsub(plain, "^env%-veg%-", "")
+		name = string.gsub(name, "%-v%d+$", "")
+		name = string.gsub(name, "%-", " ")
+	end
+	name = string.lower(name)
+	local snowed = string.find(name, "(snow)", 1, true) ~= nil or string.sub(name, -5) == " snow"
+	name = string.gsub(name, "%s*%b()", "")
+	name = string.gsub(name, " snow$", "")
+	name = string.gsub(name, " shrub", "")
+	return name, snowed
+end
+
+-- -> asset, colour; nil when it is no known shrub
+function M.shrubAssetFor(partName)
+	local name, snowed = M.shrubName(partName)
+	local rule = if name then SHRUBS[name] else nil
+	if rule == nil then
+		return nil, nil
+	end
+	local snowy = rule[1] .. "-snow"
+	return if snowed and PLANTS[snowy] then snowy else rule[1], rule[2]
+end
+
+-- "shrub" = has an asset, "extra" = glow part and the like of one, "unmapped" = looks like a shrub, nil = something else
+function M.shrubKind(partName)
+	if M.shrubAssetFor(partName) ~= nil then
+		return "shrub"
+	elseif string.sub(partName, 1, 8) == "env-toy-" then
+		return nil
+	end
+	local owner = string.match(partName, "^(.-) | MOD")
+	if owner ~= nil and M.baseName(partName) == nil and M.shrubAssetFor(owner .. SUFFIX) ~= nil then
+		return "extra"
+	end
+	local name = M.villageName(owner or partName)
+	if VILLAGE[name] ~= nil or UNTOUCHED[name] or hasWord(name, TREE_ONLY) or hasWord(name, BUILT_WORDS) then
+		return nil
+	end
+	return if hasWord(name, SHRUB_WORDS) then "unmapped" else nil
 end
 
 -- The box seen along its axis nearest to the vertical: that axis (1 X, 2 Y, 3 Z), up, height, width, tilt, foot.
@@ -549,7 +729,7 @@ local function meshNumber(id)
 end
 
 local terrainParams = nil
-local function standsOnSnow(x, bottom, z)
+local function groundMaterial(x, bottom, z)
 	if terrainParams == nil then
 		terrainParams = RaycastParams.new()
 		terrainParams.FilterType = Enum.RaycastFilterType.Include
@@ -559,7 +739,12 @@ local function standsOnSnow(x, bottom, z)
 	-- First from just above the foot, because rock may hang over the tree.
 	local hit = workspace:Raycast(Vector3.new(x, bottom + 20, z), Vector3.new(0, -60, 0), terrainParams)
 		or workspace:Raycast(Vector3.new(x, 2000, z), Vector3.new(0, -4000, 0), terrainParams)
-	return hit ~= nil and (hit.Material == Enum.Material.Snow or hit.Material == Enum.Material.Glacier)
+	return if hit then hit.Material else nil
+end
+
+local function standsOnSnow(x, bottom, z)
+	local material = groundMaterial(x, bottom, z)
+	return material == Enum.Material.Snow or material == Enum.Material.Glacier
 end
 
 local function readPaths(nature)
@@ -898,27 +1083,30 @@ local function scalePlan(plan, scale)
 	end
 end
 
+-- height, foot, rotation, tilt and box of a plant; an upright one keeps only its yaw.
+local function standing(cf, size)
+	local box = M.upright(cf, size)
+	if box.tilt > TILT then
+		local lean = CFrame.fromAxisAngle(Vector3.new(0, 1, 0):Cross(box.up).Unit, math.rad(box.tilt))
+		local turn = lean * CFrame.Angles(0, yawOf(lean:Inverse() * cf.Rotation), 0)
+		return box.height, box.foot, turn, box.tilt, box
+	end
+	local _, half = halfExtents(cf, size)
+	return 2 * half, cf.Position - Vector3.new(0, half, 0), CFrame.Angles(0, yawOf(cf), 0), box.tilt, box
+end
+
 -- From the record when an interrupted run left one. The buildings come later, in fitTree.
 local function planVillageTree(tree, segments)
 	local part = tree.part
 	local size = part:GetAttribute("ToyVorSize") or part.Size
 	local cf = part:GetAttribute("ToyVorCFrame") or part.CFrame
-	local box = M.upright(cf, size)
-	local height, foot, turn = box.height, box.foot, nil
-	if box.tilt > TILT then
-		local lean = CFrame.fromAxisAngle(Vector3.new(0, 1, 0):Cross(box.up).Unit, math.rad(box.tilt))
-		turn = lean * CFrame.Angles(0, yawOf(lean:Inverse() * cf.Rotation), 0)
-	else
-		local _, half = halfExtents(cf, size)
-		height, foot = 2 * half, cf.Position - Vector3.new(0, half, 0)
-		turn = CFrame.Angles(0, yawOf(cf), 0)
-	end
+	local height, foot, turn, tilt, box = standing(cf, size)
 	local plan = {
 		cf = cf,
 		x = foot.X,
 		z = foot.Z,
 		bottom = foot.Y,
-		tilt = box.tilt,
+		tilt = tilt,
 		fullHeight = height,
 		base = turn + foot,
 	}
@@ -948,8 +1136,9 @@ local function planVillageTree(tree, segments)
 end
 
 -- Puts every part that can be in the way into the open cells of the grid -> how many. No spatial query, because the
--- kit buildings have CanQuery = false.
-local function collectObstacles(grid)
+-- kit buildings have CanQuery = false. skip = set of folders that are left out; with it also the loose leaves of kit
+-- trees.
+local function collectObstacles(grid, skip)
 	local stack, stored = workspace:GetChildren(), 0
 	while #stack > 0 do
 		breathe()
@@ -959,11 +1148,15 @@ local function collectObstacles(grid)
 		for _, prefix in PLANT_PREFIX do
 			plant = plant or string.sub(name, 1, #prefix) == prefix
 		end
-		if plant then
+		if plant or (skip ~= nil and skip[inst]) then
 			continue
 		end
 		if inst:IsA("BasePart") and name ~= "TrunkCollider" and not M.isPlant(name) then
-			if inst.Transparency < 1 or inst.CanCollide then
+			local loose = false
+			for _, word in if skip ~= nil and not inst.CanCollide then LEAFY else {} do
+				loose = loose or string.find(string.lower(name), word, 1, true) ~= nil
+			end
+			if not loose and (inst.Transparency < 1 or inst.CanCollide) then
 				local cf, size = inst.CFrame, inst.Size
 				local _, half = halfExtents(cf, size)
 				local item = { cf = cf, size = size, top = cf.Position.Y + half, name = name }
@@ -1237,15 +1430,10 @@ local function survey(opts)
 	return report, jobs, templateJobs
 end
 
-function M.dryRun(opts)
-	local report = survey(opts or {})
-	return report
-end
-
 -- ---------------------------------------------------------------------------------------------- change
 
 local function loadMesh(asset)
-	local spec = ASSETS[asset]
+	local spec = ASSETS[asset] or PLANTS[asset]
 	local ok, model = pcall(function()
 		return game:GetService("InsertService"):LoadAsset(spec[1])
 	end)
@@ -1268,6 +1456,61 @@ local function loadMesh(asset)
 		return nil, "the proportions differ from the spec: other upload or not upright"
 	end
 	return { part = part, height = 2 * hy, crown = 2 * math.max(hx, hz) }, nil
+end
+
+-- Every mesh of the jobs -> { [asset] = mesh }, or nil and the problem.
+local function loadMeshes(lists)
+	local meshes = {}
+	for _, list in lists do
+		for _, job in list do
+			local asset = job.plan.asset
+			if meshes[asset] == nil then
+				local mesh, reason = loadMesh(asset)
+				if mesh == nil then
+					local id = (ASSETS[asset] or PLANTS[asset])[1]
+					return nil, string.format("%s (%d): %s", asset, id, tostring(reason))
+				end
+				meshes[asset] = mesh
+			end
+		end
+	end
+	return meshes, nil
+end
+
+local function childFolder(parent, name)
+	local folder = parent:FindFirstChild(name)
+	if folder == nil then
+		folder = Instance.new("Folder")
+		folder.Name = name
+		folder.Parent = parent
+	end
+	return folder
+end
+
+-- sample(part) keeps one bare copy of the old mesh, restore() needs it for ApplyMesh.
+local function newSamples()
+	return function(part)
+		if part:GetAttribute("ToyVorMesh") ~= nil then
+			return
+		end
+		local folder = childFolder(game:GetService("ServerStorage"), SAMPLES)
+		local name = "Mesh_" .. meshNumber(part.MeshId)
+		if folder:FindFirstChild(name) ~= nil then
+			return
+		end
+		local copy = part:Clone()
+		for _, child in copy:GetChildren() do
+			child:Destroy()
+		end
+		for _, tag in copy:GetTags() do
+			copy:RemoveTag(tag)
+		end
+		for key in copy:GetAttributes() do
+			copy:SetAttribute(key, nil)
+		end
+		copy.Name = name
+		copy.Parent = folder
+	end
 end
 
 -- backup(look, mesh number) -> name of its only copy in ServerStorage
@@ -1297,6 +1540,7 @@ local function newBackup()
 			local copy = look:Clone()
 			copy.Name = "Look_" .. count
 			copy:SetAttribute("Key", key)
+			copy:SetAttribute("OldName", look.Name)
 			copy.Parent = folder
 			known[key] = copy.Name
 		end
@@ -1317,6 +1561,12 @@ local function swapMesh(part, plan, mesh, backup)
 	local number = meshNumber(part:GetAttribute("ToyVorMesh"))
 	for _, look in part:GetChildren() do
 		if look:IsA("SurfaceAppearance") then
+			local ok, tint = pcall(function()
+				return look.Color
+			end)
+			if ok and tint ~= nil and tint ~= WHITE then
+				part:SetAttribute("ToyVorLookColor", tint)
+			end
 			part:SetAttribute("ToyVorLook", backup(look, number))
 			look:Destroy()
 		end
@@ -1326,7 +1576,7 @@ local function swapMesh(part, plan, mesh, backup)
 	local stand = plan.stand
 		or CFrame.new(plan.x, plan.bottom + plan.height / 2, plan.z) * CFrame.Angles(0, yawOf(plan.cf), 0)
 	part.CFrame = stand * mesh.part.CFrame.Rotation
-	part.Color = Color3.new(1, 1, 1)
+	part.Color = plan.color or WHITE
 	part.TextureID = ""
 end
 
@@ -1372,8 +1622,705 @@ local function changeTemplate(part, plan, mesh, backup)
 	mark(part)
 end
 
+-- ---------------------------------------------------------------------------------------------- shrubs, showcase, floor
+
+-- A mode is { survey -> report, jobs { part, plan, .. }; change, remaining, recorded, finish? }.
+local MODES = {}
+
+local function add(list, name)
+	list[name] = (list[name] or 0) + 1
+end
+
+local function noteAt(report, key, where, name, at, extra)
+	report[key] += 1
+	table.insert(
+		report[key .. "List"],
+		string.format("%s: %s at %.1f, %.1f, %.1f%s", where, name, at.X, at.Y, at.Z, extra)
+	)
+end
+
+local function showcaseFolder(name)
+	local showcase = workspace:FindFirstChild(SHOWCASE)
+	local village = showcase and showcase:FindFirstChild(SHOWCASE_VILLAGE)
+	return village and village:FindFirstChild(name)
+end
+
+-- The planted trees and plants of the showcase are no obstacles, the rest of it is.
+local function plantedShowcase()
+	local out = {}
+	for _, name in { "Wald", "Boden" } do
+		local folder = showcaseFolder(name)
+		if folder ~= nil then
+			out[folder] = true
+		end
+	end
+	return out
+end
+
+-- Every shrub of the three places { part, name, sector, asset, tint, marked }, and what else looks like one.
+local function readShrubs()
+	local shrubs, found = {}, { unmapped = {}, extra = {}, onlyCounted = {}, treePass = 0 }
+	local function visit(inst, sector, place)
+		breathe()
+		if COUNT_ONLY[inst.Name] then
+			sector, place = inst.Name, "count"
+			found.onlyCounted[sector] = found.onlyCounted[sector] or {}
+		elseif place ~= "showcase" and OUTSIDE[inst.Name] then
+			return
+		end
+		local kind = if inst:IsA("MeshPart") then M.shrubKind(inst.Name) else nil
+		if place == "count" then
+			if (kind == "shrub" or kind == "unmapped") and not inst:GetAttribute("Spielzeug") then
+				add(found.onlyCounted[sector], inst.Name)
+			end
+		elseif kind == "shrub" then
+			local asset, tint = M.shrubAssetFor(inst.Name)
+			local marked = inst:GetAttribute("Spielzeug") == true
+			if asset == SAPLING and place ~= "showcase" then
+				found.treePass += if marked then 0 else 1 -- a tree there, see FAMILY and VILLAGE
+			else
+				table.insert(shrubs, {
+					part = inst,
+					name = inst.Name,
+					sector = sector,
+					asset = asset,
+					tint = tint,
+					marked = marked,
+				})
+			end
+		elseif kind == "extra" then
+			add(found.extra, inst.Name)
+		elseif kind == "unmapped" then
+			add(found.unmapped, inst.Name)
+		end
+		for _, child in inst:GetChildren() do
+			visit(child, sector, place)
+		end
+	end
+	for _, name in { NATURE, VILLAGES } do
+		local root = workspace:FindFirstChild(name)
+		for _, child in if root then root:GetChildren() else {} do
+			visit(child, name .. "." .. child.Name, "place")
+		end
+	end
+	local boden = showcaseFolder("Boden")
+	if boden ~= nil then
+		visit(boden, SHOWCASE .. "." .. SHOWCASE_VILLAGE, "showcase")
+	end
+	for name in COUNT_ONLY do
+		local folder = workspace:FindFirstChild(name)
+		if folder ~= nil then
+			visit(folder, name, "count")
+		end
+	end
+	return shrubs, found
+end
+
+-- Old height, foot and yaw. contained = the scale at which the new shrub is nowhere wider than the old one.
+local function planShrub(shrub)
+	local part, spec = shrub.part, PLANTS[shrub.asset] or ASSETS[shrub.asset]
+	local size = part:GetAttribute("ToyVorSize") or part.Size
+	local cf = part:GetAttribute("ToyVorCFrame") or part.CFrame
+	local height, foot, turn, tilt = standing(cf, size)
+	local plan = {
+		asset = shrub.asset,
+		color = shrub.tint,
+		cf = cf,
+		bottom = foot.Y,
+		foot = foot,
+		tilt = tilt,
+		fullHeight = height,
+		fullWidth = spec[3] / spec[2] * height,
+		base = turn + foot,
+		oldBox = { cf = cf, size = size },
+	}
+	local hx, _, hz = halfExtents(plan.base:Inverse() * cf, size)
+	plan.contained = 2 * math.min(hx, hz) / plan.fullWidth
+	return plan
+end
+
+local function shrubBox(plan)
+	local width, height = plan.fullWidth, plan.fullHeight
+	return { cf = plan.base * CFrame.new(0, height / 2, 0), size = Vector3.new(width, height, width) }
+end
+
+MODES.shrubs = {
+	survey = function()
+		if workspace:FindFirstChild(NATURE) == nil and workspace:FindFirstChild(VILLAGES) == nil then
+			return fail("workspace." .. NATURE .. " and workspace." .. VILLAGES .. " are missing")
+		end
+		local shrubs, found = readShrubs()
+		local report = {
+			ok = true,
+			shrubs = #shrubs,
+			marked = 0,
+			mapped = 0,
+			counts = {},
+			places = {},
+			unmapped = 0,
+			unmappedNames = found.unmapped,
+			extraParts = found.extra,
+			onlyCounted = found.onlyCounted,
+			treePass = found.treePass,
+			blocked = 0,
+			blockedList = {},
+			scaled = 0,
+			scaledList = {},
+			tilted = 0,
+		}
+		for _, count in found.unmapped do
+			report.unmapped += count
+		end
+		local grid, open = M.newGrid(), {}
+		for _, shrub in shrubs do
+			breathe()
+			if shrub.marked then
+				report.marked += 1
+				continue
+			end
+			shrub.plan = planShrub(shrub)
+			if shrub.plan.contained < 1 then
+				grid.want(areaOf(shrubBox(shrub.plan)))
+			end
+			table.insert(open, shrub)
+		end
+		report.obstacles = collectObstacles(grid, plantedShowcase())
+		local jobs = {}
+		for _, shrub in open do
+			breathe()
+			local plan, reason = shrub.plan, nil
+			plan.scale = shrub.part:GetAttribute("ToyVorScale")
+			if plan.scale == nil then
+				reason = if plan.contained < 1 then newlyHit(grid, plan, shrubBox(plan)) else nil
+				plan.scale = if reason then plan.contained else 1
+			end
+			if plan.scale < SHRUB_SMALLEST then
+				local extra = ", in the way: " .. tostring(reason)
+				noteAt(report, "blocked", shrub.sector, shrub.name, plan.foot, extra)
+				continue
+			elseif plan.scale ~= 1 then
+				local extra = string.format(", %.2f, in the way: %s", plan.scale, reason or "recorded")
+				noteAt(report, "scaled", shrub.sector, shrub.name, plan.foot, extra)
+			end
+			report.tilted += if plan.tilt > TILT then 1 else 0
+			plan.height = plan.fullHeight * plan.scale
+			plan.stand = plan.base * CFrame.new(0, plan.height / 2, 0)
+			report.mapped += 1
+			report.counts[shrub.name] = report.counts[shrub.name] or {}
+			add(report.counts[shrub.name], plan.asset)
+			add(report.places, shrub.sector)
+			table.insert(jobs, shrub)
+		end
+		return report, jobs
+	end,
+	change = function(shrub, mesh, backup, sample)
+		sample(shrub.part)
+		shrub.part:SetAttribute("ToyVorScale", shrub.plan.scale)
+		swapMesh(shrub.part, shrub.plan, mesh, backup)
+		shrub.part:SetAttribute("Spielzeug", true)
+	end,
+	remaining = function()
+		local count = 0
+		for _, shrub in (readShrubs()) do
+			count += if shrub.marked then 0 else 1
+		end
+		return count
+	end,
+	recorded = function()
+		local parts = {}
+		for _, shrub in (readShrubs()) do
+			if shrub.part:GetAttribute("ToyVorMesh") ~= nil then
+				table.insert(parts, shrub.part)
+			end
+		end
+		return parts
+	end,
+}
+
+-- Which crown belongs to which trunk. Both are lists of { x, z, bottom, height }, crowns also with reach. vr_showcase
+-- gives a trunk the bottom of its crown and 0.4 of its height; that decides between trunks that stand close together,
+-- the distance decides the rest. -> { [index of the crown] = index of the trunk }
+function M.groupCrowns(stems, crowns)
+	local out = {}
+	for i, crown in crowns do
+		local best, bestCost = nil, math.huge
+		for k, stem in stems do
+			local away = math.sqrt((stem.x - crown.x) ^ 2 + (stem.z - crown.z) ^ 2)
+			if away <= math.max(8, crown.reach) then
+				local cost = away
+					+ (if math.abs(stem.bottom - crown.bottom) > 0.1 then 50 else 0)
+					+ (if math.abs(stem.height - 0.4 * crown.height) > 0.1 then 50 else 0)
+				if cost < bestCost then
+					best, bestCost = k, cost
+				end
+			end
+		end
+		out[i] = best
+	end
+	return out
+end
+
+local function crownStore()
+	local folder = game:GetService("ServerStorage"):FindFirstChild(CROWNS)
+	return folder and folder:FindFirstChild(SHOWCASE_VILLAGE)
+end
+
+-- Trunks { part, crowns, group, marked }, crowns without a trunk, other names, the highest group number. A tree that a
+-- run has begun is put together from its group number; its surplus crowns may already be in the store.
+local function readForest(wald)
+	local stems, crowns, others, highest = {}, {}, {}, 0
+	local function read(part, stored)
+		local size = part:GetAttribute("ToyVorSize") or part.Size
+		local cf = part:GetAttribute("ToyVorCFrame") or part.CFrame
+		local hx, hy, hz = halfExtents(cf, size)
+		local at, group = cf.Position, part:GetAttribute("ToyVorGruppe")
+		highest = math.max(highest, group or 0)
+		return {
+			part = part,
+			cf = cf,
+			x = at.X,
+			z = at.Z,
+			bottom = at.Y - hy,
+			height = 2 * hy,
+			reach = math.max(hx, hz),
+			group = group,
+			stored = stored,
+			marked = part:GetAttribute("Spielzeug") == true,
+			crowns = {},
+		}
+	end
+	for _, part in wald:GetChildren() do
+		breathe()
+		if part.Name == "Stamm" and part:IsA("BasePart") then
+			table.insert(stems, read(part, false))
+		elseif part.Name == "Krone" and part:IsA("MeshPart") then
+			table.insert(crowns, read(part, false))
+		else
+			add(others, part.Name)
+		end
+	end
+	local store = crownStore()
+	for _, part in if store then store:GetChildren() else {} do
+		table.insert(crowns, read(part, true))
+	end
+	local byGroup, freeStems, freeCrowns, lone = {}, {}, {}, 0
+	for _, stem in stems do
+		if stem.group ~= nil then
+			byGroup[stem.group] = stem
+		else
+			table.insert(freeStems, stem)
+		end
+	end
+	for _, crown in crowns do
+		local stem = byGroup[crown.group or 0]
+		if stem ~= nil then
+			table.insert(stem.crowns, crown)
+		elseif crown.stored or crown.marked then
+			lone += 1
+		else
+			table.insert(freeCrowns, crown)
+		end
+	end
+	local owner = M.groupCrowns(freeStems, freeCrowns)
+	for i, crown in freeCrowns do
+		if owner[i] ~= nil then
+			table.insert(freeStems[owner[i]].crowns, crown)
+		else
+			lone += 1
+		end
+	end
+	return stems, lone, others, highest
+end
+
+-- Does the edge of a trunk with this radius stand on a path? The paths of the showcase are painted ground.
+local function onPath(foot, radius)
+	for i = 0, 7 do
+		local a = i * math.pi / 4
+		local x, z = foot.X + math.cos(a) * radius, foot.Z + math.sin(a) * radius
+		local material = groundMaterial(x, foot.Y, z)
+		if material ~= nil and PATH_MATERIALS[material.Name] then
+			return true
+		end
+	end
+	return false
+end
+
+local function planForestTree(stem)
+	local keeper, begun, top = nil, false, -math.huge
+	for _, crown in stem.crowns do
+		top = math.max(top, crown.bottom + crown.height)
+		if crown.part:GetAttribute("ToyVorMesh") ~= nil then
+			keeper, begun = crown, true
+		elseif keeper == nil or (not begun and crown.height > keeper.height) then
+			keeper = crown
+		end
+	end
+	stem.keeper = keeper
+	local foot = Vector3.new(stem.x, stem.bottom, stem.z)
+	local plan = {
+		asset = SILVERLEAF,
+		cf = keeper.cf,
+		bottom = stem.bottom,
+		foot = foot,
+		fullHeight = top - stem.bottom,
+		base = CFrame.new(foot) * CFrame.Angles(0, yawOf(keeper.cf), 0),
+		oldBox = { cf = stem.part.CFrame, size = stem.part.Size },
+	}
+	-- vr_showcase keeps the invisible trunk PATH_ROOM away from the edge of every path.
+	local half = (M.proxyFor(SILVERLEAF, plan.fullHeight)) / 2
+	local room = M.upright(stem.part.CFrame, stem.part.Size).width / 2 + PATH_ROOM
+	plan.pathScale = if half > room and onPath(foot, half) then room / half else 1
+	return plan
+end
+
+-- The largest of FOREST_STEPS at which the visible trunk fits -> scale, reason; or nil, reason.
+local function fitForestTree(plan, grid)
+	local reason = if plan.pathScale < 1 then "path" else nil
+	if plan.pathScale < FOREST_STEPS[#FOREST_STEPS] then
+		return nil, reason
+	end
+	for _, step in FOREST_STEPS do
+		local scale = math.min(step, plan.pathScale)
+		local hit = newlyHit(grid, plan, trunkBox(plan, scale))
+		if hit == nil then
+			return scale, reason
+		end
+		reason = hit
+	end
+	return nil, reason
+end
+
+MODES.showcase = {
+	survey = function()
+		local wald = showcaseFolder("Wald")
+		if wald == nil then
+			return fail("workspace." .. SHOWCASE .. "." .. SHOWCASE_VILLAGE .. ".Wald is missing")
+		end
+		local stems, lone, others, highest = readForest(wald)
+		local report = {
+			ok = true,
+			trees = #stems,
+			marked = 0,
+			mapped = 0,
+			asset = SILVERLEAF,
+			surplusCrowns = 0,
+			loneCrowns = lone,
+			withoutCrown = 0,
+			withoutCrownList = {},
+			unmappedNames = others,
+			blocked = 0,
+			blockedList = {},
+			scaled = 0,
+			scaledList = {},
+			widestTrunk = 0,
+		}
+		local grid, open = M.newGrid(), {}
+		for _, stem in stems do
+			breathe()
+			if stem.marked then
+				report.marked += 1
+			elseif #stem.crowns == 0 then
+				local at = Vector3.new(stem.x, stem.bottom, stem.z)
+				noteAt(report, "withoutCrown", "Wald", "Stamm", at, "")
+			else
+				stem.plan = planForestTree(stem)
+				grid.want(areaOf(trunkBox(stem.plan, 1)))
+				table.insert(open, stem)
+			end
+		end
+		report.obstacles = collectObstacles(grid, plantedShowcase())
+		local jobs = {}
+		for _, stem in open do
+			breathe()
+			local plan, reason = stem.plan, "recorded"
+			plan.scale = stem.keeper.part:GetAttribute("ToyVorScale")
+			if plan.scale == nil then
+				plan.scale, reason = fitForestTree(plan, grid)
+			end
+			if plan.scale == nil then
+				noteAt(report, "blocked", "Wald", "Stamm", plan.foot, ", in the way: " .. tostring(reason))
+				continue
+			elseif plan.scale ~= 1 then
+				local extra = string.format(", %.2f, in the way: %s", plan.scale, tostring(reason))
+				noteAt(report, "scaled", "Wald", "Stamm", plan.foot, extra)
+			end
+			plan.height = plan.fullHeight * plan.scale
+			plan.stand = plan.base * CFrame.new(0, plan.height / 2, 0)
+			local width = M.proxyFor(plan.asset, plan.height)
+			report.widestTrunk = math.max(report.widestTrunk, round(width))
+			report.mapped += 1
+			report.surplusCrowns += #stem.crowns - 1
+			if stem.group == nil then
+				highest += 1
+			end
+			stem.number = stem.group or highest
+			table.insert(jobs, stem)
+		end
+		return report, jobs
+	end,
+	change = function(stem, mesh, backup, sample)
+		-- The trunk after its crowns: a number without a trunk means that the crown is still free.
+		for _, crown in stem.crowns do
+			crown.part:SetAttribute("ToyVorGruppe", stem.number)
+		end
+		stem.part:SetAttribute("ToyVorGruppe", stem.number)
+		local keeper = stem.keeper.part
+		sample(keeper)
+		keeper:SetAttribute("ToyVorScale", stem.plan.scale)
+		swapMesh(keeper, stem.plan, mesh, backup)
+		keeper:SetAttribute("Spielzeug", true)
+		for _, crown in stem.crowns do
+			if crown ~= stem.keeper and not crown.stored then
+				local storage = game:GetService("ServerStorage")
+				crown.part.Parent = childFolder(childFolder(storage, CROWNS), SHOWCASE_VILLAGE)
+			end
+		end
+		stem.part:SetAttribute("Spielzeug", true)
+	end,
+	remaining = function()
+		local count = 0
+		for _, stem in (readForest(showcaseFolder("Wald"))) do
+			count += if stem.marked then 0 else 1
+		end
+		return count
+	end,
+	recorded = function()
+		local wald, parts = showcaseFolder("Wald"), {}
+		if wald == nil then
+			return nil, "workspace." .. SHOWCASE .. "." .. SHOWCASE_VILLAGE .. ".Wald is missing"
+		end
+		for _, part in wald:GetChildren() do
+			if part.Name == "Krone" and part:GetAttribute("ToyVorMesh") ~= nil then
+				table.insert(parts, part)
+			end
+		end
+		return parts
+	end,
+	-- The surplus crowns come back to their trunks. Those of a forest that was built anew since then stay in the store.
+	finish = function(result)
+		local wald, store, groups = showcaseFolder("Wald"), crownStore(), {}
+		for _, part in wald:GetChildren() do
+			if part.Name == "Stamm" and part:GetAttribute("ToyVorGruppe") ~= nil then
+				groups[part:GetAttribute("ToyVorGruppe")] = true
+			end
+		end
+		result.crowns, result.crownsLeft = 0, 0
+		for _, part in if store then store:GetChildren() else {} do
+			if groups[part:GetAttribute("ToyVorGruppe")] then
+				part.Parent = wald
+				result.crowns += 1
+			else
+				result.crownsLeft += 1
+			end
+		end
+		for _, name in { "Stamm", "Krone" } do -- the trunks first, see change
+			for _, part in wald:GetChildren() do
+				if part.Name == name then
+					part:SetAttribute("Spielzeug", nil)
+					part:SetAttribute("ToyVorGruppe", nil)
+				end
+			end
+		end
+		if store ~= nil and result.crownsLeft == 0 then
+			local parent = store.Parent
+			store:Destroy()
+			if #parent:GetChildren() == 0 then
+				parent:Destroy()
+			end
+		end
+	end,
+}
+
+local function floorTemplates()
+	local folder = game:GetService("ReplicatedStorage"):FindFirstChild(TEMPLATES)
+	local list, others = {}, {}
+	for _, part in if folder then folder:GetChildren() else {} do
+		if part:IsA("MeshPart") and FLOOR[part.Name] ~= nil then
+			table.insert(list, part)
+		elseif part:IsA("MeshPart") and string.match(part.Name, "^Baum_%d+$") == nil then
+			table.insert(others, part.Name)
+		end
+	end
+	table.sort(others)
+	return list, others, folder
+end
+
+MODES.floor = {
+	survey = function()
+		local list, others, folder = floorTemplates()
+		if folder == nil then
+			return fail("ReplicatedStorage." .. TEMPLATES .. " is missing: vr_forestscatter.bake() makes it")
+		end
+		local report = { ok = true, templates = #list, marked = 0, mapped = 0, counts = {}, keptOld = others }
+		local jobs = {}
+		for _, part in list do
+			if part:GetAttribute("Spielzeug") == true then
+				report.marked += 1
+				continue
+			end
+			local row = FLOOR[part.Name]
+			local height = PLANTS[row[1]][2] * row[2]
+			report.mapped += 1
+			report.counts[part.Name] = row[1]
+			-- A template stands with the middle of its bottom on the origin.
+			local stand = CFrame.new(0, height / 2, 0)
+			local plan = { asset = row[1], color = row[3], height = height, stand = stand }
+			table.insert(jobs, { part = part, plan = plan })
+		end
+		return report, jobs
+	end,
+	change = function(job, mesh, backup, sample)
+		sample(job.part)
+		swapMesh(job.part, job.plan, mesh, backup)
+		job.part:SetAttribute("Spielzeug", true)
+	end,
+	remaining = function()
+		local count = 0
+		for _, part in (floorTemplates()) do
+			count += if part:GetAttribute("Spielzeug") == true then 0 else 1
+		end
+		return count
+	end,
+	recorded = function()
+		local parts = {}
+		for _, part in (floorTemplates()) do
+			if part:GetAttribute("ToyVorMesh") ~= nil then
+				table.insert(parts, part)
+			end
+		end
+		return parts
+	end,
+}
+
+-- opts -> mode or nil, problem or nil
+local function modeOf(opts)
+	local found, count = nil, 0
+	for name, mode in MODES do
+		if opts[name] then
+			found = mode
+			count += 1
+		end
+	end
+	if found == nil then
+		return nil, nil
+	elseif count > 1 or opts.villages or opts.templates or opts.sectors ~= nil then
+		return nil, "shrubs, showcase and floor each need a run of their own"
+	elseif game:GetService("RunService"):IsRunning() then
+		return nil, "run this in Edit mode, not during a playtest"
+	end
+	return found, nil
+end
+
+function M.dryRun(opts)
+	opts = opts or {}
+	local mode, problem = modeOf(opts)
+	if problem ~= nil then
+		return fail(problem)
+	end
+	local report = if mode then mode.survey() else survey(opts)
+	return report
+end
+
+local function applyMode(mode, opts)
+	local report, jobs = mode.survey()
+	if not report.ok then
+		return report
+	end
+	local meshes, problem = loadMeshes({ jobs })
+	if meshes == nil then
+		return fail(problem)
+	end
+	local backup, sample = newBackup(), newSamples()
+	report.changed = 0
+	local ok, reason = pcall(function()
+		for _, job in jobs do
+			mode.change(job, meshes[job.plan.asset], backup, sample)
+			report.changed += 1
+			if report.changed % (opts.batch or 50) == 0 then
+				task.wait()
+			end
+		end
+	end)
+	if not ok then
+		report.ok, report.error = false, "stopped, run apply again: " .. tostring(reason)
+	end
+	report.remaining = mode.remaining()
+	return report
+end
+
+-- ToyVorMesh goes last: while it is there a second restore starts this part again.
+local function restorePart(part, samples, looks)
+	part:SetAttribute("Spielzeug", nil)
+	part:ApplyMesh(samples[meshNumber(part:GetAttribute("ToyVorMesh"))])
+	part.Size = part:GetAttribute("ToyVorSize")
+	part.CFrame = part:GetAttribute("ToyVorCFrame")
+	part.Color = part:GetAttribute("ToyVorColor")
+	part.TextureID = part:GetAttribute("ToyVorTexture") or ""
+	local look = part:GetAttribute("ToyVorLook")
+	if look ~= nil and part:FindFirstChildOfClass("SurfaceAppearance") == nil then
+		local copy = looks[look]:Clone()
+		copy.Name = copy:GetAttribute("OldName") or "SurfaceAppearance"
+		copy:SetAttribute("Key", nil)
+		copy:SetAttribute("OldName", nil)
+		pcall(function()
+			copy.Color = part:GetAttribute("ToyVorLookColor") or WHITE
+		end)
+		copy.Parent = part
+	end
+	for _, key in RECORD do
+		part:SetAttribute(key, nil)
+	end
+end
+
+function M.restore(opts)
+	local mode, problem = modeOf(opts or {})
+	if mode == nil then
+		return fail(problem or "restore needs { shrubs = true }, { showcase = true } or { floor = true }")
+	end
+	local parts, missing = mode.recorded()
+	if parts == nil then
+		return fail(missing)
+	end
+	-- Everything that is needed is there before the first change.
+	local storage, samples, looks = game:GetService("ServerStorage"), {}, {}
+	local meshFolder, lookFolder = storage:FindFirstChild(SAMPLES), storage:FindFirstChild(BACKUP)
+	for _, part in parts do
+		local number, look = meshNumber(part:GetAttribute("ToyVorMesh")), part:GetAttribute("ToyVorLook")
+		samples[number] = meshFolder and meshFolder:FindFirstChild("Mesh_" .. number)
+		if samples[number] == nil then
+			return fail("ServerStorage." .. SAMPLES .. " has no sample of mesh " .. number)
+		elseif look ~= nil then
+			looks[look] = lookFolder and lookFolder:FindFirstChild(look)
+			if looks[look] == nil then
+				return fail("ServerStorage." .. BACKUP .. "." .. look .. " is missing")
+			end
+		end
+	end
+	local result = { ok = true, restored = 0 }
+	local ok, reason = pcall(function()
+		for _, part in parts do
+			restorePart(part, samples, looks)
+			result.restored += 1
+			breathe()
+		end
+		if mode.finish ~= nil then
+			mode.finish(result)
+		end
+	end)
+	if not ok then
+		result.ok, result.error = false, "stopped, run restore again: " .. tostring(reason)
+	end
+	return result
+end
+
 function M.apply(opts)
 	opts = opts or {}
+	local mode, refused = modeOf(opts)
+	if refused ~= nil then
+		return fail(refused)
+	elseif mode ~= nil then
+		return applyMode(mode, opts)
+	end
 	local report, jobs, templateJobs = survey(opts)
 	if not report.ok then
 		return report
@@ -1389,18 +2336,9 @@ function M.apply(opts)
 		return report
 	end
 	-- Every mesh is there before the first tree changes.
-	local meshes = {}
-	for _, list in { jobs, templateJobs } do
-		for _, job in list do
-			local asset = job.plan.asset
-			if meshes[asset] == nil then
-				local mesh, reason = loadMesh(asset)
-				if mesh == nil then
-					return fail(string.format("%s (%d): %s", asset, ASSETS[asset][1], tostring(reason)))
-				end
-				meshes[asset] = mesh
-			end
-		end
+	local meshes, missing = loadMeshes({ jobs, templateJobs })
+	if meshes == nil then
+		return fail(missing)
 	end
 	local backup, batch = newBackup(), opts.batch or 50
 	report.changed, report.changedTemplates = 0, 0
