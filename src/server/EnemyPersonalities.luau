@@ -315,6 +315,23 @@ EnemyPersonalities.byTemplate = {
 		voice = "undead",
 		duties = { "sentry", "sentry", "wander" },
 	}),
+	-- Armoured veteran: holds the post, calls its camp and closes in with slow, heavy axe blows. Never runs.
+	AxeKnight = personality({
+		senses = { fov = 130, near = 9, hearing = 24, memory = 18, reaction = 0.8 },
+		drives = { aggression = 0.6, patience = 0.65, caution = 0.2, courage = 0.95, teamwork = 0.7 },
+		keep = 9,
+		pace = { patrol = 0.4, chase = 1.15 },
+		moves = { heavy = 3, strike = 3, sweep = 1 },
+		combo = 0.15,
+		combos = {
+			{ weight = 2, moves = { "strike" } },
+			{ weight = 1, moves = { "heavy" } },
+		},
+		formation = "line",
+		calls = true,
+		voice = "human",
+		duties = { "sentry", "patrol", "sentry" },
+	}),
 	GiantRat = personality({
 		senses = { fov = 220, near = 12, hearing = 35, memory = 4, reaction = 0.4 },
 		drives = { aggression = 0.45, patience = 0.1, caution = 0.5, courage = 0.1, teamwork = 0.3 },

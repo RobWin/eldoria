@@ -22,6 +22,13 @@ Wired behind the same switch `EldoriaEnemyRigs` (ships off), four uploaded model
 - The five new types have no `CreatureFactory` model. While none of its presets is built, a spawn shows a stand-in (`EnemyRigBuilder.STAND_IN`: the Orc Raider for the shaman, the Skeleton for the others) with its own stats, loot and `EnemyType`, so the camp and its guarded loot keep working.
 - Known gap: the robes of the shaman, cultist and necromancer and the necromancer's cape are rigid pieces on the R15 parts. In a stride the leg shells swing out of the hip piece and cut the belt flap or cape; a moving (skinned) robe is a later slice.
 
+## Axe Knight
+
+`AxeKnight` ("Axe Knight") is the owner's cardboard figure as an enemy, wired behind the same switch `EldoriaEnemyRigs` (ships off). One model with one body mesh per R15 part plus the axe (`tools/gen/characters/robelior_axe_knight.py`); the armour is closed, so the skin under it is left out. The axe is its own mesh in the model, welded to the right hand; `EnemyWeapons` attaches none. Placeholder numbers: slow, tough, heavy blows.
+
+- It stands in **no camp yet**: only the Studio test picker (or an authored spawn) creates it. While its model is not built it shows the Bandit model (`EnemyRigBuilder.STAND_IN`).
+- It drops bandit weapons and the usual armor, **not** its own helmet, armour or axe. Those pieces exist as separate meshes that fit the male human player, but have no item definitions yet.
+
 ## Figure enemies (orc, dwarf, elf, bandit)
 
 `OrcRaider`, `DwarfOutlaw` and `ElfRogue` wear the uploaded Robelior figure of their race (`RobeliorRaceFigureManifest`, one preset each; the elf is always the man, the female elves are for players only). `src/server/FigureLibrary.luau` loads them at server start and publishes one rigid R15 template per preset as `ServerStorage.EldoriaAssets.Creatures.<Type>_<presetId>` with `RigStyle = "Parts"`, `RigKind = "Biped"` and `Source = "FigureLibrary"`; templates without that `Source` are never overwritten. The Motor6Ds carry the `CreaturePose.Joints` names (`Forearm_L` does not exist on R15). The preset of a spawn comes from the spawn seed, among the loaded ones. The held weapon is welded at `RightGripAttachment`. At death the server turns the anchored root over, because clients reset `Parts` rigs to the rest pose. While a figure is not loaded, the enemy shows a `CreatureFactory` model. `FigureLibrary.spawnModel(race, presetIdOrSeed)` gives an unanimated copy for other uses.

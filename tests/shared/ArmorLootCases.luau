@@ -44,7 +44,7 @@ local cases: { Case } = {
 				check(chance == 0.05, "same chance")
 				droppers += 1
 			end
-			check(droppers == 12, "twelve humanoid enemies, got " .. droppers)
+			check(droppers == 13, "thirteen humanoid enemies, got " .. droppers)
 			check(s.loot.rollChest(1) ~= nil, "upper edge")
 		end,
 	},

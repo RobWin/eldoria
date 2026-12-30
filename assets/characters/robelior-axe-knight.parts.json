@@ -35,6 +35,7 @@
     "human": "Built on the fit spec of the human man; other races and the human woman need their own fit."
    },
    "note": "Close-fitting steel helm with an angry V-shaped eye and nose slit, breathing slits and free-standing brass wings. Hides hair, beard and ears.",
+   "replacesBody": [],
    "owner": "enemies",
    "meshes": [
     "headgear__axe_knight__Head__fixed",
@@ -48,7 +49,9 @@
      "evidence": "Built in Blender and reviewed on renders by the Claude worker on 2026-12-30 (not by the owner)."
     },
     "uploaded": {
-     "state": "none"
+     "state": "done",
+     "assetId": "120995112256925",
+     "evidence": "Model upload 2026-12-30, moderation Approved."
     },
     "usable": {
      "state": "none"
@@ -69,6 +72,7 @@
     "human": "Built on the fit spec of the human man; other races and the human woman need their own fit."
    },
    "note": "V-shaped cuirass of three curved overlapping plates with a round neck plate, over padded sleeves.",
+   "replacesBody": [],
    "owner": "enemies",
    "meshes": [
     "outfit__axe_knight__LeftUpperArm__fixed",
@@ -82,7 +86,9 @@
      "evidence": "Built in Blender and reviewed on renders by the Claude worker on 2026-12-30 (not by the owner)."
     },
     "uploaded": {
-     "state": "none"
+     "state": "done",
+     "assetId": "120995112256925",
+     "evidence": "Model upload 2026-12-30, moderation Approved."
     },
     "usable": {
      "state": "none"
@@ -103,6 +109,7 @@
     "human": "Built on the fit spec of the human man; other races and the human woman need their own fit."
    },
    "note": "Boxy two-plate shoulder caps with a brass chevron.",
+   "replacesBody": [],
    "owner": "enemies",
    "meshes": [
     "shoulders__axe_knight__LeftUpperArm__fixed",
@@ -115,7 +122,9 @@
      "evidence": "Built in Blender and reviewed on renders by the Claude worker on 2026-12-30 (not by the owner)."
     },
     "uploaded": {
-     "state": "none"
+     "state": "done",
+     "assetId": "120995112256925",
+     "evidence": "Model upload 2026-12-30, moderation Approved."
     },
     "usable": {
      "state": "none"
@@ -136,6 +145,7 @@
     "human": "Built on the fit spec of the human man; other races and the human woman need their own fit."
    },
    "note": "Leather straps on the wrists; the forearms stay bare.",
+   "replacesBody": [],
    "owner": "enemies",
    "meshes": [
     "bracers__axe_knight__LeftLowerArm__fixed",
@@ -148,7 +158,9 @@
      "evidence": "Built in Blender and reviewed on renders by the Claude worker on 2026-12-30 (not by the owner)."
     },
     "uploaded": {
-     "state": "none"
+     "state": "done",
+     "assetId": "120995112256925",
+     "evidence": "Model upload 2026-12-30, moderation Approved."
     },
     "usable": {
      "state": "none"
@@ -169,6 +181,7 @@
     "human": "Built on the fit spec of the human man; other races and the human woman need their own fit."
    },
    "note": "Leather belt with a square brass buckle and a split red cloth in front and behind.",
+   "replacesBody": [],
    "owner": "enemies",
    "meshes": [
     "belt__axe_knight__LeftUpperLeg__fixed",
@@ -182,7 +195,9 @@
      "evidence": "Built in Blender and reviewed on renders by the Claude worker on 2026-12-30 (not by the owner)."
     },
     "uploaded": {
-     "state": "none"
+     "state": "done",
+     "assetId": "120995112256925",
+     "evidence": "Model upload 2026-12-30, moderation Approved."
     },
     "usable": {
      "state": "none"
@@ -204,6 +219,12 @@
     "human": "Built on the fit spec of the human man; other races and the human woman need their own fit."
    },
    "note": "Dark trousers with curved overlapping plates on thighs and shins.",
+   "replacesBody": [
+    "LeftUpperLeg",
+    "LeftLowerLeg",
+    "RightUpperLeg",
+    "RightLowerLeg"
+   ],
    "owner": "enemies",
    "meshes": [
     "legs__axe_knight__LeftLowerLeg__fixed",
@@ -221,7 +242,9 @@
      "evidence": "Built in Blender and reviewed on renders by the Claude worker on 2026-12-30 (not by the owner)."
     },
     "uploaded": {
-     "state": "none"
+     "state": "done",
+     "assetId": "120995112256925",
+     "evidence": "Model upload 2026-12-30, moderation Approved."
     },
     "usable": {
      "state": "none"
@@ -242,6 +265,7 @@
     "human": "Built on the fit spec of the human man; other races and the human woman need their own fit."
    },
    "note": "Steel shoes with toe caps and dark soles.",
+   "replacesBody": [],
    "owner": "enemies",
    "meshes": [
     "footwear__axe_knight__LeftFoot__fixed",
@@ -256,7 +280,9 @@
      "evidence": "Built in Blender and reviewed on renders by the Claude worker on 2026-12-30 (not by the owner)."
     },
     "uploaded": {
-     "state": "none"
+     "state": "done",
+     "assetId": "120995112256925",
+     "evidence": "Model upload 2026-12-30, moderation Approved."
     },
     "usable": {
      "state": "none"
@@ -277,6 +303,7 @@
     "human": "Built on the fit spec of the human man; other races and the human woman need their own fit."
    },
    "note": "Long axe with one horned crescent blade, for the right hand.",
+   "replacesBody": [],
    "owner": "enemies",
    "meshes": [
     "weapon__axe_knight__RightHand__fixed"
@@ -288,7 +315,9 @@
      "evidence": "Built in Blender and reviewed on renders by the Claude worker on 2026-12-30 (not by the owner)."
     },
     "uploaded": {
-     "state": "none"
+     "state": "done",
+     "assetId": "85942232282503",
+     "evidence": "Model upload 2026-12-30, moderation Approved."
     },
     "usable": {
      "state": "none"

@@ -45,10 +45,18 @@ test('triangle totals add up and stay under the cap; the source exists; no absol
   assert.doesNotMatch(JSON.stringify(spec), /[A-Za-z]:[\\/]|\/home\//);
 });
 
-test('nothing claims an upload, loot or wiring that did not happen', () => {
+test('upload and wiring are stated as they are: enemy behind the switch, pieces uploaded only', () => {
   const side = json(`assets/catalog/models/${id}.json`);
-  assert.deepEqual(side.ids, []);
-  assert.match(spec.status, /not uploaded.*not wired into the game.*no loot entries/);
-  assert.match(side.notes, /Not uploaded/);
-  for (const p of parts) assert.deepEqual([p.states.uploaded.state, p.states.usable.state], ['none', 'none']);
+  const current = side.ids.filter(i => i.state === 'current').map(i => i.id);
+  assert.equal(current.length, 3);
+  const catalog = fs.readFileSync(path.join(root, 'assets/catalog/roblox-asset-ids.md'), 'utf8');
+  for (const {id: asset} of side.ids) assert.ok(catalog.includes(asset), asset);
+  const wired = fs.readFileSync(path.join(root, 'src/server/EnemyRigData.luau'), 'utf8').match(/id = "axe_knight_common", assetId = (\d+)/)[1];
+  assert.equal(wired, current[0]);
+  assert.match(spec.status, /EldoriaEnemyRigs \(default off\).*not playtested.*no item definitions and no loot entries/);
+  assert.match(side.notes, /not playtested.*no item definitions and no loot entries/);
+  for (const p of parts) {
+    assert.ok(current.slice(1).includes(p.states.uploaded.assetId), p.id);
+    assert.equal(p.states.usable.state, 'none');
+  }
 });

@@ -476,7 +476,7 @@ def write_data(rig, base, own, items):
         "id": ID, "category": "character-body",
         "description": "Enemy knight with an axe after the owner's cardboard figure, built from pieces of the modular Robelior human kit: base body of the human man plus helmet, cuirass, shoulders, wrist straps, "
                        "belt with red cloth, leg armour, shoes and axe as separate items that fit the male human player.",
-        "status": "built in Blender, rendered; not uploaded, not imported or tested in Studio; not wired into the game: no item definitions, no loot entries, no animation",
+        "status": "uploaded 2026-12-30 (enemy model, armour kit, axe; ids in assets/catalog/roblox-asset-ids.md); the enemy is wired behind EldoriaEnemyRigs (default off), its rig and clips were viewed in a throwaway Studio place, not playtested; the pieces have no item definitions and no loot entries",
         "source": BLEND, "generator": "tools/gen/characters/robelior_axe_knight.py (+ robelior_human.py, robelior_head.py, export_robelior_kit.py, toy_lib.py; fit spec assets/characters/robelior-fit.json)",
         "provenance": "procedural, own work; the design is the owner's own hand-made cardboard figure, looked at on four photos. Nothing was traced or projected, and the photos are not part of the repository.",
         "license": "project licence (see LICENSE); no third-party content",
@@ -493,11 +493,12 @@ def write_data(rig, base, own, items):
     dump = lambda rel, d, ind: (REPO / rel).write_text(json.dumps(d, indent=ind) + "\n", encoding="utf-8", newline="\n")  # noqa: E731
     dump(SPEC, spec, 2)
     none = {"state": "none"}
+    KIT_ID, AXE_ID = "120995112256925", "85942232282503"                       # one Model with all armour meshes, one with the axe
     ev = "Built in Blender and reviewed on renders by the Claude worker on 2026-12-30 (not by the owner)."
     dump(PARTS_FILE, {"generatedBy": "tools/gen/characters/robelior_axe_knight.py --save", "kit": "robelior-kit", "maxTriangles": MAX_ENEMY, "owners": ["enemies"],
                       "states": {"blender": ["none", "in-progress", "done"], "uploaded": ["none", "done"], "usable": ["none", "done"]},
                       "parts": [{"id": f"{slot}.{OPT}", "item": i, "slot": slot, "wearSlots": list(wear), "fits": ["human"], "fitting": {"human": "Built on the fit spec of the human man; other races and the human woman need their own fit."},
-                                 "note": note, "replacesBody": REPLACES.get(i, []), "owner": "enemies", "meshes": items[i], "states": {"blender": {"state": "done", "blend": BLEND, "evidence": ev}, "uploaded": none, "usable": none}} for i, (slot, wear, note) in ITEMS.items()]}, 1)
+                                 "note": note, "replacesBody": REPLACES.get(i, []), "owner": "enemies", "meshes": items[i], "states": {"blender": {"state": "done", "blend": BLEND, "evidence": ev}, "uploaded": {"state": "done", "assetId": AXE_ID if i == "axe" else KIT_ID, "evidence": "Model upload 2026-12-30, moderation Approved."}, "usable": none}} for i, (slot, wear, note) in ITEMS.items()]}, 1)
 
 
 def write_glbs(rig, base, own, out):

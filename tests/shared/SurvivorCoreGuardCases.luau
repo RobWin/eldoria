@@ -569,7 +569,7 @@ local cases: { Case } = {
 				assert(listed[name], "template not in ENEMY_TEMPLATES: " .. name)
 			end
 			assert(
-				nServer == 24 and nListed == nServer,
+				nServer == 25 and nListed == nServer,
 				string.format("server %d, listed %d", nServer, nListed)
 			)
 		end,
@@ -666,7 +666,7 @@ local cases: { Case } = {
 			)
 			assert(string.find(server, "not disabledSpawns[i]", 1, true), "disabled spawn must not retry")
 			local _, templates = string.gsub(server, '\tTemplate = "', "")
-			assert(templates == 24, "expected 24 enemy archetypes, found " .. templates)
+			assert(templates == 25, "expected 25 enemy archetypes, found " .. templates)
 			local _, spawns = string.gsub(server, "makeEnemy%(", "")
 			-- Definition, Greenvale spawner and realm camp director, Studio-only test enemies (TestPickerCases).
 			assert(spawns == 4, "every enemy must be created through makeEnemy")
@@ -2258,6 +2258,7 @@ local cases: { Case } = {
 				["101770844984882"] = true, -- necromancer_uncommon
 				["83205744211544"] = true, -- necromancer_rare
 				["96190024148661"] = true, -- necromancer_legendary
+				["122709265305489"] = true, -- axe_knight_common
 				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
 				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
 				["135629253292812"] = true, -- hideout-campfire
