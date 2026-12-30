@@ -9,7 +9,7 @@
 	right edge. Texts come from the Loc catalog. Without the attribute nothing is shown and nothing runs.
 
 	Mini tutorial: while the server-owned attribute EldoriaTutorial is true, TutorialRules picks a hint (with the real
-	keys of the device in use) and TutorialGuide points at the guard or the chest (a small ground arrow, highlight, edge arrow). The button
+	keys of the device in use) and TutorialGuide points at the guard or the chest (three ground chevrons, highlight, edge arrow). The button
 	on the card (on a gamepad: Select, then A) and the key of the InputMap action "tutorial" (Y) ask the server for the other setting (one boolean, the only thing sent); the attribute
 	alone decides what is shown. Off, the end of the mission or a lost character removes every aid.
 

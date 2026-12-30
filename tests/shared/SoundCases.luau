@@ -151,7 +151,35 @@ add("ambience follows weather, then time of day, then place", function(s)
 	assert(ambience(scene({ weather = "Rain" })) == "ambienceRain", "rain")
 	assert(ambience(scene({ weather = "Storm", clock = 2 })) == "ambienceStorm", "storm at night")
 	assert(s.Director.wind(scene({ weather = "Storm" })) == "windStrong", "storm wind")
-	assert(s.Director.wind(scene({})) == "windLight", "wind")
+	assert(s.Director.wind(scene({ weather = "Rain" })) == "windLight", "rain keeps the light wind")
+end)
+
+add("no wind loop in nice weather (the leaf rustle sounds like rain)", function(s)
+	for _, weather in ipairs({ "Clear", "Cloudy", "Fog" }) do
+		for _, clock in ipairs({ 2, 12 }) do
+			assert(s.Director.wind(scene({ weather = weather, clock = clock })) == nil, weather)
+		end
+	end
+	assert(s.Director.wind(scene({ weather = nil })) == nil, "no weather state")
+	assert(s.Director.wind(scene({ weather = "Storm" })) == "windStrong", "storm unchanged")
+end)
+
+add("the sunny sample mood treats rain and storm as dry, nothing else changes", function(s)
+	local perceived = s.Director.perceivedWeather
+	assert(perceived("Rain", true) == "Clear" and perceived("Storm", true) == "Clear", "dry in the mood")
+	assert(perceived("Rain", false) == "Rain" and perceived("Storm", false) == "Storm", "unchanged outside")
+	assert(perceived("Fog", true) == "Fog" and perceived("Cloudy", true) == "Cloudy", "other states stay")
+	assert(perceived(nil, true) == nil, "no state")
+	local at = scene({ weather = perceived("Storm", true), clock = 2 })
+	assert(s.Director.ambience(at) == "ambienceNight", "no storm loop")
+	assert(s.Director.wind(at) == nil, "no storm wind")
+	local due = s.Director.newSpots(function()
+		return 0.5
+	end)
+	due(0, at)
+	for _, spot in ipairs(due(1000, at)) do
+		assert(spot.id ~= "thunderFar" and spot.id ~= "thunderNear", "no thunder")
+	end
 end)
 
 add("director only names loop cues that exist", function(s)
@@ -163,7 +191,8 @@ add("director only names loop cues that exist", function(s)
 				local music = s.Director.music(at)
 				assert(music == nil or cues[music].loop, "music")
 				assert(cues[s.Director.ambience(at)].loop, "ambience")
-				assert(cues[s.Director.wind(at)].loop, "wind")
+				local wind = s.Director.wind(at)
+				assert(wind == nil or cues[wind].loop, "wind")
 			end
 		end
 	end

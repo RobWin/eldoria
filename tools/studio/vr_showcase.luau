@@ -1,6 +1,6 @@
 --[[
 	Eldoria - turns an elven village of "Vier Reiche" into a village in a tall, dense forest: giant trees with houses,
-	winding paths, forest floor, undergrowth, lanterns, campfires, falling leaves (Studio tool, NOT shipped, not mapped in any
+	winding paths, forest floor, undergrowth, lanterns, campfires (Studio tool, NOT shipped, not mapped in any
 	project file).
 
 	  local S = require(game.ServerStorage._VR_Tools.Showcase)
@@ -1745,9 +1745,6 @@ end
 
 -- ---------------------------------------------------------------------------------------------- effects
 
-local SPARKLE, SMOKE =
-	"rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/smoke_main.dds"
-
 local function newPart(name, size, frame, parent)
 	local part = Instance.new("Part")
 	part.Name = name
@@ -1759,64 +1756,10 @@ local function newPart(name, size, frame, parent)
 	return part
 end
 
-local function numbers(list)
-	local out = {}
-	for index, point in list do
-		out[index] = NumberSequenceKeypoint.new(point[1], point[2])
-	end
-	return NumberSequence.new(out)
-end
-
-local function particles(kind, at, size, parent)
-	local box = newPart(kind, size, CFrame.new(at), parent)
-	box.Transparency = 1
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Name = kind
-	emitter.Shape = Enum.ParticleEmitterShape.Box
-	emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
-	if kind == "Laub" then
-		emitter.Texture = SMOKE -- small flat specks, as in vr_ambience
-		emitter.Color = ColorSequence.new(rgb(214, 178, 84))
-		emitter.LightEmission, emitter.LightInfluence = 0.1, 0.9
-		emitter.Rate = 3
-		emitter.Lifetime = NumberRange.new(12, 16)
-		emitter.Speed = NumberRange.new(2.5, 4)
-		emitter.SpreadAngle = Vector2.new(25, 25)
-		emitter.EmissionDirection = Enum.NormalId.Bottom
-		emitter.Size = numbers({ { 0, 0.5 }, { 1, 0.5 } })
-		emitter.Squash = NumberSequence.new(-1.2)
-		emitter.Transparency = numbers({ { 0, 1 }, { 0.08, 0 }, { 0.9, 0 }, { 1, 1 } })
-		emitter.Rotation = NumberRange.new(0, 360)
-		emitter.RotSpeed = NumberRange.new(-90, 90)
-	else
-		emitter.Texture = SPARKLE
-		emitter.Color = ColorSequence.new(rgb(236, 240, 140))
-		emitter.LightEmission, emitter.LightInfluence = 1, 0
-		emitter.Rate = 3
-		emitter.Lifetime = NumberRange.new(5, 8)
-		emitter.Speed = NumberRange.new(0.4, 1.2)
-		emitter.SpreadAngle = Vector2.new(180, 180)
-		emitter.Size = numbers({ { 0, 0 }, { 0.2, 0.3 }, { 0.5, 0.12 }, { 0.75, 0.32 }, { 1, 0 } })
-		emitter.Transparency = numbers({ { 0, 1 }, { 0.2, 0.1 }, { 0.5, 0.7 }, { 0.75, 0.1 }, { 1, 1 } })
-	end
-	emitter.Parent = box
-end
-
-local function planEffects(V, L)
+-- No flying ambient particles (owner decision): the showcase plans and builds no "Laub" or "Gluehwuermchen"
+-- emitters; its camp fires are built by buildFire.
+local function planEffects(_V, L)
 	L.effects = {}
-	local function add(kind, x, z, above, size)
-		local ground = groundAt(V, L, x, z)
-		if ground then
-			table.insert(L.effects, { kind = kind, at = Vector3.new(x, ground[1] + above, z), size = size })
-		end
-	end
-	add("Laub", L.hub.x, L.hub.z, 42, Vector3.new(130, 2, 130))
-	for index = 0, 6 do
-		local a = index * 2 * math.pi / 7
-		local dx, dz = math.cos(a), math.sin(a)
-		add("Laub", L.hub.x + dx * 160, L.hub.z + dz * 160, 42, Vector3.new(130, 2, 130))
-		add("Gluehwuermchen", L.hub.x + dx * 95, L.hub.z + dz * 95, 5, Vector3.new(80, 7, 80))
-	end
 end
 
 local function buildFire(C, L, fire, folder)
@@ -2186,12 +2129,9 @@ end
 local function construction(V, C, L, out)
 	construct(C, L.plans, newFolder("Baumhaeuser", out))
 	putLamps(C, L, newFolder("Laternen", out))
-	local fires, effects = newFolder("Feuer", out), newFolder("Stimmung", out)
+	local fires = newFolder("Feuer", out)
 	for _, fire in L.fires do
 		buildFire(C, L, fire, fires)
-	end
-	for _, effect in L.effects do
-		particles(effect.kind, effect.at, effect.size, effects)
 	end
 	local forest, floor = newFolder("Wald", out), newFolder("Boden", out)
 	for _, tree in L.trees do

@@ -323,7 +323,11 @@ task.spawn(function()
 		local weatherState = Eldoria:FindFirstChild(WeatherDefs.STATE_INSTANCE)
 		local scene = {
 			role = role,
-			weather = weatherState and weatherState:GetAttribute(WeatherDefs.ATTR.state),
+			-- The sunny sample mood (player attribute) is dry: no rain or storm loop, no thunder.
+			weather = SoundDirector.perceivedWeather(
+				weatherState and weatherState:GetAttribute(WeatherDefs.ATTR.state),
+				player:GetAttribute("EldoriaSampleMood") == true
+			),
 			clock = Lighting.ClockTime,
 		}
 		sounds:loop("music", SoundDirector.music(scene))

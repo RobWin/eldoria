@@ -33,8 +33,25 @@ function SoundDirector.ambience(scene: Scene): string
 	return if scene.role == "hub" then "ambienceDay" else "ambienceForest"
 end
 
-function SoundDirector.wind(scene: Scene): string
-	return if scene.weather == "Storm" then "windStrong" else "windLight"
+-- The wind loop is a leaf rustle that sounds like rain, so it plays only with bad weather: strong in a storm, light in
+-- rain. In Clear, Cloudy, Fog (and without weather state) there is no wind loop.
+function SoundDirector.wind(scene: Scene): string?
+	if scene.weather == "Storm" then
+		return "windStrong"
+	elseif scene.weather == "Rain" then
+		return "windLight"
+	end
+	return nil
+end
+
+-- What the client treats as the weather. While the sunny sample mood (player attribute EldoriaSampleMood, set by
+-- EldoriaFirstSuccess near the start area) is active, rain and storm are dry for this client: no rain or storm loop,
+-- no thunder, no rain particles. The server weather is not changed.
+function SoundDirector.perceivedWeather(weather: string?, sampleMood: boolean): string?
+	if sampleMood and (weather == "Rain" or weather == "Storm") then
+		return "Clear"
+	end
+	return weather
 end
 
 -- Single sounds around the player. gap = seconds between two of them, distance = studs from the player.

@@ -11,7 +11,7 @@
 --   AtmosphereDefs.leafColour(weights, roll)   palette entry of a region that has leaves, picked by weight
 --   AtmosphereDefs.validate()                  list of problems, empty when the content is usable
 --
--- Budget: PARTICLES_MAX (emitters, enforced at run time by RegionAtmosphere) + LEAVES_MAX (parts) = ALIVE_MAX.
+-- ACTIVE_LAYERS / LEAVES_ENABLED choose what is created. Budget: PARTICLES_MAX (emitters, enforced at run time by RegionAtmosphere) + LEAVES_MAX (parts) = ALIVE_MAX.
 export type Rgb = { r: number, g: number, b: number }
 export type Layer = {
 	key: string,
@@ -42,6 +42,16 @@ export type Mix = {
 local AtmosphereDefs = {}
 
 AtmosphereDefs.PLACE = "four"
+-- Owner decision: only drifting fog (ElvesMist, DwarvesMist, OrcsHaze) and the falling leaves are on. Fireflies, dust,
+-- pollen, snow, ash, embers and the other dot particles stay off. RegionAtmosphere creates only the layers listed here
+-- and the leaf pool only when LEAVES_ENABLED; the other layer data is kept so a look can be switched on by adding its
+-- key. Bloom, sun rays, wind and the night lift always run.
+AtmosphereDefs.ACTIVE_LAYERS = table.freeze({
+	ElvesMist = true,
+	DwarvesMist = true,
+	OrcsHaze = true,
+} :: { [string]: boolean })
+AtmosphereDefs.LEAVES_ENABLED = true
 AtmosphereDefs.ALIVE_MAX = 400
 AtmosphereDefs.LEAVES_MAX = 30
 AtmosphereDefs.PARTICLES_MAX = AtmosphereDefs.ALIVE_MAX - AtmosphereDefs.LEAVES_MAX
@@ -571,6 +581,13 @@ function AtmosphereDefs.validate(): { string }
 		end
 	end
 	local seen: { [string]: boolean } = {}
+	for _, layer in ipairs(AtmosphereDefs.layers) do
+		seen[layer.key] = false
+	end
+	for key in AtmosphereDefs.ACTIVE_LAYERS do
+		check(seen[key] ~= nil, tostring(key) .. ": unknown active layer")
+	end
+	seen = {}
 	for _, layer in ipairs(AtmosphereDefs.layers) do
 		local emitter = layer.emitter
 		check(not seen[layer.key], layer.key .. ": duplicate key")

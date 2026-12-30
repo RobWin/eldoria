@@ -288,20 +288,20 @@ local CATALOG: { [string]: { [string]: string } } = {
 	},
 	-- Mini tutorial (TutorialRules.locKey; the {names} are filled with the real keys of the device).
 	["mission.tutorial.move_mouse"] = {
-		en = "{keys}: walk, mouse: look around. Follow the small orange arrow.",
-		de = "{keys}: laufen, Maus: umsehen. Folge dem kleinen orangen Pfeil.",
+		en = "{keys}: walk, mouse: look around. Follow the orange arrows on the ground.",
+		de = "{keys}: laufen, Maus: umsehen. Folge den orangen Pfeilen am Boden.",
 	},
 	["mission.tutorial.move_touch"] = {
-		en = "Left thumb: walk, right thumb: look around. Follow the small orange arrow.",
-		de = "Linker Daumen: laufen, rechter Daumen: umsehen. Folge dem kleinen orangen Pfeil.",
+		en = "Left thumb: walk, right thumb: look around. Follow the orange arrows on the ground.",
+		de = "Linker Daumen: laufen, rechter Daumen: umsehen. Folge den orangen Pfeilen am Boden.",
 	},
 	["mission.tutorial.move_gamepad"] = {
-		en = "Left stick: walk, right stick: look around. Follow the small orange arrow.",
-		de = "Linker Stick: laufen, rechter Stick: umsehen. Folge dem kleinen orangen Pfeil.",
+		en = "Left stick: walk, right stick: look around. Follow the orange arrows on the ground.",
+		de = "Linker Stick: laufen, rechter Stick: umsehen. Folge den orangen Pfeilen am Boden.",
 	},
 	["mission.tutorial.follow"] = {
-		en = "Follow the small orange arrow.",
-		de = "Folge dem kleinen orangen Pfeil.",
+		en = "Follow the orange arrows on the ground.",
+		de = "Folge den orangen Pfeilen am Boden.",
 	},
 	["mission.tutorial.attack_mouse"] = {
 		en = "Press {weapon} for your weapon, left-click to attack.",

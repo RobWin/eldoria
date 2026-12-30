@@ -192,6 +192,15 @@ local function newWorld(s: any): any
 		return V.new(0, 0, 0), world.onScreen
 	end
 	world.workspace.CurrentCamera = world.camera
+	-- Ground: world.ground(x, z) -> { Position, Normal, Material }? (nil = a miss); every ray is recorded.
+	world.rays = {}
+	world.ground = function(x: number, z: number): any
+		return { Position = V.new(x, 0, z), Normal = V.new(0, 1, 0), Material = Enum.Material.Rock }
+	end
+	world.workspace.Raycast = function(_self: any, origin: any, direction: any, params: any): any
+		table.insert(world.rays, { origin = origin, direction = direction, params = params })
+		return world.ground(origin.X, origin.Z)
+	end
 	world.enemies = world.new("Folder", { Name = "Enemies", Parent = world.workspace })
 
 	local storage = world.new("ReplicatedStorage")
@@ -325,11 +334,11 @@ local function newWorld(s: any): any
 		Color3 = R.Color3,
 		ColorSequence = R.ColorSequence,
 		NumberSequence = R.NumberSequence,
-		-- Only what TutorialGuide calls: the fake keeps the two points. It proves WHAT is passed, not how the engine turns the
-		-- Part or where the Top-face canvas points on screen (not verified in Studio).
-		CFrame = {
-			lookAt = function(at: any, towards: any): any
-				return { Position = at, Target = towards }
+		-- REAL Lune CFrames: the tests measure what is assigned to the Parts. How the engine renders them is not verified.
+		CFrame = R.CFrame,
+		RaycastParams = {
+			new = function(): any
+				return {}
 			end,
 		},
 	}
@@ -387,8 +396,8 @@ local function newWorld(s: any): any
 		eq(world.playerGui:FindFirstChild("EldoriaTutorial"), nil, message .. ": arrow")
 		eq(run.RenderStepped:connectionCount(), 0, message .. ": frames")
 		for _, inst in ipairs(world.made) do
-			if inst.Name == "GroundArrow" then
-				check(inst.Destroyed, message .. ": ground arrow")
+			if inst.Name == "GuideChevron" or inst.Name == "GuideChevronShadow" then
+				check(inst.Destroyed, message .. ": chevron")
 			end
 		end
 	end
@@ -402,36 +411,81 @@ local function newWorld(s: any): any
 	return world
 end
 
+-- The chevron bars (GuideChevron) of the guide in creation order: chevron c owns bars 2c - 1 and 2c.
+local function bars(w: any): { any }
+	local list = {}
+	local folder = w.aids()
+	for _, part in ipairs(if folder then folder:GetChildren() else {}) do
+		if part.Name == "GuideChevron" then
+			table.insert(list, part)
+		end
+	end
+	return list
+end
+
+-- How many bars are visible; each tip (+X end of the real CFrame) must be nearer the target than its back end (-X end).
+local function visibleTipsPoint(w: any, V: any, target: any, message: string): number
+	local count, list = 0, bars(w)
+	for index, part in ipairs(list) do
+		if part.Transparency == 0 then
+			count += 1
+			local half = part.Size.X / 2
+			local tip, back = part.CFrame * V.new(half, 0, 0), part.CFrame * V.new(-half, 0, 0)
+			check(
+				(tip - target).Magnitude < (back - target).Magnitude - 1,
+				message .. ": tip nearer, bar " .. index
+			)
+			if index % 2 == 0 and list[index - 1].Transparency == 0 then
+				local other = list[index - 1]
+				local otherTip = other.CFrame * V.new(other.Size.X / 2, 0, 0)
+				check(
+					(tip - otherTip).Magnitude < 0.35, -- on a slope the bar is turned into the plane, so the tips differ a little
+					message .. ": the two bars meet at one tip, chevron " .. index // 2
+				)
+			end
+		end
+	end
+	return count
+end
+
 local cases: { Case } = {
 	{
-		name = "tutorial rules: ground arrow only beyond the hint range, on the same ground distance; zero length shows nothing",
+		name = "tutorial rules: chevrons only beyond the hint range and before the target, on the same ground distance",
 		run = function(s)
 			local r = rulesOf(s)
 			eq(r.hideRange("guard"), r.ATTACK_RANGE, "guard")
 			eq(r.hideRange("chest"), r.CHEST_RANGE, "chest")
 			eq(r.hideRange("exit"), nil, "no pointer")
-			local shown, x, z = r.arrowOffset(30, 0, 16)
-			check(shown and x == r.ARROW_AHEAD and z == 0, "towards +X")
-			shown, x, z = r.arrowOffset(0, -40, 16)
-			check(shown and x == 0 and z == -r.ARROW_AHEAD, "towards -Z")
-			shown, x, z = r.arrowOffset(3, 4, 4)
-			check(
-				shown
-					and math.abs(x - 0.6 * r.ARROW_AHEAD) < 1e-9
-					and math.abs(z - 0.8 * r.ARROW_AHEAD) < 1e-9,
-				"unit"
-			)
-			for _, row in
-				ipairs({ { 16, 0 }, { 0, 10 }, { 0, 0 }, { 0 / 0, 1 }, { math.huge, 0 } } :: { { number } })
-			do
-				local range = if row[1] == 0 and row[2] == 10 then r.CHEST_RANGE else r.ATTACK_RANGE
-				shown, x, z = r.arrowOffset(row[1], row[2], range)
-				check(
-					not shown and x == 0 and z == 0,
-					"hidden at " .. tostring(row[1]) .. "," .. tostring(row[2])
-				)
+			for index, centre in ipairs({ 6, 9, 12 }) do
+				eq(r.CHEVRON_CENTRES[index], centre, "centre " .. index)
 			end
-			-- Same boundary as the hints: follow exactly while the arrow shows.
+			local function shownCount(distance: number, range: number, scale: number): number
+				local count = 0
+				for index = 1, 3 do
+					if r.chevronShown(index, distance, range, scale) then
+						count += 1
+					end
+				end
+				return count
+			end
+			eq(shownCount(30, 16, 1), 3, "far: all three")
+			eq(shownCount(16, 16, 1), 0, "at the guard's range: none")
+			eq(shownCount(10, 10, 1), 0, "at the chest's range: none")
+			eq(shownCount(12, 10, 1), 2, "chest at 12: the third would pass the target (12 + 1.5 + 1 > 12)")
+			eq(shownCount(14.4, 10, 1), 2, "just below the margin")
+			eq(shownCount(14.5, 10, 1), 3, "exactly tip + margin")
+			check(
+				r.chevronShown(3, 14.5, 10, 1) and not r.chevronShown(3, 14.5, 10, r.EMPHASIS_SCALE),
+				"larger: later gone"
+			)
+			for _, bad in ipairs({ 0, 0 / 0, math.huge, -5 }) do
+				eq(shownCount(bad, 0, 1), 0, "bad distance " .. tostring(bad))
+			end
+			check(
+				not r.chevronShown(4, 99, 16, 1) and not r.chevronShown(0, 99, 16, 1),
+				"only three chevrons"
+			)
+			-- Same boundary as the hints: follow exactly while the first chevron shows.
 			for _, row in
 				ipairs({
 					{ "guard", 15.9 },
@@ -443,9 +497,89 @@ local cases: { Case } = {
 			do
 				local kind, distance = row[1], row[2]
 				local advice = decide(r, { step = kind, distance = distance })
-				local visible = r.arrowOffset(distance, 0, r.hideRange(kind))
-				eq(advice.hint == "follow", visible, kind .. " " .. tostring(distance))
+				eq(
+					advice.hint == "follow",
+					r.chevronShown(1, distance, r.hideRange(kind), 1),
+					kind .. " " .. tostring(distance)
+				)
 			end
+			local x, z = r.chevronCentre(0, -40, 2)
+			check(x == 0 and z == -9, "centre 9 studs towards -Z")
+			x, z = r.chevronCentre(0, 0, 2)
+			check(x == 0 and z == 0, "no direction, no offset")
+		end,
+	},
+	{
+		name = "tutorial rules: a bar's tip is nearer the target than its back end, both bars meet at one tip, for many bearings",
+		run = function(s)
+			local r = rulesOf(s)
+			local V = s.roblox.Vector3
+			for _, scale in ipairs({ 1, r.EMPHASIS_SCALE }) do
+				for degrees = 0, 345, 15 do
+					local a = math.rad(degrees)
+					local dx, dz = math.cos(a) * 40, math.sin(a) * 40
+					local target = V.new(dx, 0, dz)
+					local length = r.barLength(scale)
+					local tips = {}
+					for _, side in ipairs({ 1, -1 }) do
+						local ox, oz, ax, az = r.chevronBar(dx, dz, side, scale)
+						check(math.abs(ax * ax + az * az - 1) < 1e-4, "unit axis")
+						local centre = V.new(ox, 0, oz)
+						local tip, back =
+							centre + V.new(ax, 0, az) * (length / 2), centre - V.new(ax, 0, az) * (length / 2)
+						check(
+							(tip - target).Magnitude < (back - target).Magnitude - 2,
+							"tip nearer at " .. degrees
+						)
+						table.insert(tips, tip)
+						-- the tip lies on the way, the back end beside it by half the width
+						local forward = V.new(dx, 0, dz).Unit
+						check(
+							math.abs(tip:Dot(forward) - r.CHEVRON_LENGTH * scale / 2) < 1e-4,
+							"tip ahead of the centre"
+						)
+						check(
+							math.abs((back - tip):Cross(forward).Magnitude - r.CHEVRON_WIDTH * scale / 2)
+								< 1e-4,
+							"width"
+						)
+					end
+					check((tips[1] - tips[2]).Magnitude < 1e-4, "one tip at " .. degrees)
+				end
+			end
+			local ox, oz, ax, az = r.chevronBar(0, 0, 1, 1)
+			check(ox == 0 and oz == 0 and ax == 0 and az == 0, "no direction")
+		end,
+	},
+	{
+		name = "tutorial rules: pulse runs outward, stays in 0..1; the ground window rejects roofs",
+		run = function(s)
+			local r = rulesOf(s)
+			for index = 1, 3 do
+				for step = 0, 60 do
+					local level = r.pulse(step * 0.05, index)
+					check(level >= 0 and level <= 1, "level range")
+				end
+				check(
+					math.abs(r.pulse((index - 1) / 3 * r.PULSE_SECONDS, index) - 1) < 1e-9,
+					"chevron " .. index .. " peaks in its turn"
+				)
+			end
+			check(math.abs(r.pulse(0, 1) - r.pulse(r.PULSE_SECONDS, 1)) < 1e-9, "cycle of 1.2 s")
+			check(r.pulse(0, 1) > r.pulse(0, 2) and r.pulse(0, 1) > r.pulse(0, 3), "the nearest first")
+			check(
+				r.groundAccepted(0, 0, r.GROUND_ABOVE) and r.groundAccepted(-7, 0, r.GROUND_ABOVE),
+				"ground at the feet and below"
+			)
+			check(not r.groundAccepted(-9, 0, r.GROUND_ABOVE), "a pit")
+			check(
+				not r.groundAccepted(5, 0, r.GROUND_ABOVE) and r.groundAccepted(5, 0, r.GROUND_ABOVE_RETRY),
+				"uphill only on retry"
+			)
+			check(
+				not r.groundAccepted(12, 0, r.GROUND_ABOVE_RETRY) and not r.groundAccepted(0 / 0, 0, 99),
+				"a roof, NaN"
+			)
 		end,
 	},
 	{
@@ -794,7 +928,7 @@ local cases: { Case } = {
 			w.start()
 			w.clean("no mission")
 			w.step("guard", V.new(30, 3, 0))
-			eq(w.hint(), "WASD: walk, mouse: look around. Follow the small orange arrow.", "move")
+			eq(w.hint(), "WASD: walk, mouse: look around. Follow the orange arrows on the ground.", "move")
 			eq(w.card():FindFirstChild("TutorialSwitch").Text, "Tutorial: On\n[Z]", "key of the layout")
 			check(w.aids() and w.highlighted() == nil, "not streamed in: the position alone")
 			local arrow = w.playerGui:FindFirstChild("EldoriaTutorial")
@@ -814,25 +948,62 @@ local cases: { Case } = {
 			w.advance(0.3)
 			eq(w.highlighted(), guard, "streamed in")
 			eq(#guard:GetChildren(), 1, "the model is not touched")
-			local ground = w.aids():FindFirstChild("GroundArrow")
-			local gui = ground:FindFirstChildOfClass("SurfaceGui")
-			check(gui.Enabled, "far away: the arrow")
-			eq(ground.CFrame.Position.X, 3.5, "a few studs ahead, towards the guard")
-			eq(ground.CFrame.Position.Y, 1.5, "knee height: root 3 - 1.5")
-			eq(ground.CFrame.Position.Z, 0, "on the line to him")
-			eq(ground.CFrame.Target.X, 28, "looks at him")
-			eq(ground.CFrame.Target.Y, 1.5, "at the same height")
-			eq(gui.Face.Name, "Top", "Top face")
 			check(
-				gui.AlwaysOnTop and not ground.CanCollide and not ground.CanQuery and not ground.CanTouch,
-				"inert"
+				visibleTipsPoint(w, V, V.new(28, 3, 0), "far") == 6,
+				"far away: three chevrons, two bars each"
 			)
-			eq(ground.Anchored, true, "anchored")
+			local list = bars(w)
+			eq(#w.aids():GetChildren(), 13, "12 parts and the highlight")
+			for _, part in ipairs(list) do
+				check(
+					not part.CanCollide
+						and not part.CanQuery
+						and not part.CanTouch
+						and not part.CastShadow
+						and part.Anchored,
+					"inert"
+				)
+				eq(part.Material.Name, "Neon", "neon")
+			end
+			check(
+				math.abs(list[1].CFrame.Position.X - 6) < 0.3
+					and math.abs(list[3].CFrame.Position.X - 9) < 0.3
+					and math.abs(list[5].CFrame.Position.X - 12) < 0.3,
+				"centres 6, 9 and 12 studs ahead"
+			)
+			check(
+				math.abs(list[1].CFrame.Position.Y - 0.22) < 1e-6,
+				"on the ground (feet at 0) plus lift and thickness"
+			)
+			check(math.abs(list[1].CFrame.UpVector.Y - 1) < 1e-9, "flat ground: upright")
+			for _, part in ipairs(w.aids():GetChildren()) do
+				check(part.ClassName ~= "SurfaceGui" and part.AlwaysOnTop == nil, "no AlwaysOnTop gui")
+			end
+			local shadows = 0
+			for _, part in ipairs(w.aids():GetChildren()) do
+				if part.Name == "GuideChevronShadow" then
+					shadows += 1
+					check(
+						part.Size.X > list[1].Size.X and part.Size.Z > list[1].Size.Z,
+						"underlay slightly larger"
+					)
+				end
+			end
+			eq(shadows, 6, "six underlay parts")
 			eq(w.aids():FindFirstChild("Beam"), nil, "no beam")
 			eq(w.aids():FindFirstChildOfClass("Attachment"), nil, "no attachment")
+			local made = #w.made
+			for _ = 1, 5 do
+				w.advance(0.01)
+			end
+			eq(#w.made, made, "created once, only moved per frame")
 			guard:FindFirstChild("HumanoidRootPart").Position = V.new(15, 3, 0)
 			w.advance(0.01)
-			check(not gui.Enabled, "within 16 studs of him: no arrow, the attack hint")
+			eq(
+				visibleTipsPoint(w, V, V.new(15, 3, 0), "near"),
+				0,
+				"within 16 studs of him: no chevron, the attack hint"
+			)
 
 			w.advance(0.3)
 			eq(w.hint(), "Press 1 for your weapon, left-click to attack.", "in range")
@@ -846,12 +1017,171 @@ local cases: { Case } = {
 			guard:FindFirstChild("HumanoidRootPart").Position = V.new(40, 3, 0)
 			character:FindFirstChild("HumanoidRootPart").Position = V.new(5, 3, 0)
 			w.advance(0.3)
-			eq(w.hint(), "Follow the small orange arrow.", "walked")
-			check(gui.Enabled, "far again: the arrow is back with the follow hint")
+			eq(w.hint(), "Follow the orange arrows on the ground.", "walked")
+			check(
+				visibleTipsPoint(w, V, V.new(40, 3, 0), "again") == 6,
+				"far again: the chevrons are back with the follow hint"
+			)
 			guard:Destroy()
 			w.advance(0.3)
 			eq(w.highlighted(), nil, "streamed out")
-			eq(ground.CFrame.Target.X, 30, "back to the post")
+			check(visibleTipsPoint(w, V, V.new(30, 3, 0), "post") == 6, "back to the post")
+		end,
+	},
+	{
+		name = "tutorial client: chevrons on real CFrames point at the target for many bearings and on a slope; ground fallbacks",
+		run = function(s)
+			local w = newWorld(s)
+			local V = s.roblox.Vector3
+			w.player:SetAttribute("EldoriaTutorial", true)
+			w.spawn(0, 0)
+			w.start()
+			for degrees = 0, 330, 30 do
+				local a = math.rad(degrees)
+				local target = V.new(math.cos(a) * 40, 0, math.sin(a) * 40)
+				w.step("guard", target)
+				w.advance(0.01)
+				eq(
+					visibleTipsPoint(w, V, target, "bearing " .. degrees),
+					6,
+					"all bars at bearing " .. degrees
+				)
+			end
+
+			-- A slope: y = 0.4 x. The ground is hit in the window or on the retry; the bars lie in the plane.
+			local normal = V.new(-0.4, 1, 0).Unit
+			w.ground = function(x: number, z: number): any
+				return { Position = V.new(x, 0.4 * x, z), Normal = normal, Material = w.Enum.Material.Rock }
+			end
+			local target = V.new(40, 16, 0)
+			w.rays = {}
+			w.step("guard", target)
+			w.advance(0.01)
+			eq(visibleTipsPoint(w, V, target, "slope"), 6, "slope: all bars")
+			check(#w.rays > 3, "uphill: the retry from a higher origin ran")
+			for _, part in ipairs(bars(w)) do
+				check(part.CFrame.UpVector:Dot(normal) > 0.9999, "tilted to the hit normal")
+				local expected = 0.4 * part.CFrame.Position.X + (0.12 + 0.1) / normal.Y
+				check(math.abs(part.CFrame.Position.Y - expected) < 0.35, "on the slope")
+			end
+
+			-- A diagonal cross slope: y = 0.4 x - 0.3 z. Each bar keeps the horizontal heading of TutorialRules.chevronBar.
+			local crossNormal = V.new(-0.4, 1, 0.3).Unit
+			w.ground = function(x: number, z: number): any
+				return {
+					Position = V.new(x, 0.4 * x - 0.3 * z, z),
+					Normal = crossNormal,
+					Material = w.Enum.Material.Rock,
+				}
+			end
+			local crossTarget = V.new(40, 10, 25)
+			w.rays = {}
+			w.step("guard", crossTarget)
+			w.advance(0.01)
+			eq(visibleTipsPoint(w, V, crossTarget, "cross slope"), 6, "cross slope: all bars")
+			for index, part in ipairs(bars(w)) do
+				check(part.CFrame.UpVector:Dot(crossNormal) > 0.9999, "cross slope: tilted to the hit normal")
+				local _, _, ax, az = rulesOf(s).chevronBar(40, 25, if index % 2 == 1 then 1 else -1, 1)
+				local right = part.CFrame.RightVector
+				local flat = math.sqrt(right.X * right.X + right.Z * right.Z)
+				check(
+					(right.X * ax + right.Z * az) / flat > 0.9999,
+					"cross slope: horizontal heading of bar " .. index
+				)
+			end
+
+			-- Rays: head height going down 12, one RaycastParams for the character, excluding it and the guide.
+			local first = w.rays[1]
+			check(
+				first.origin.Y == 4.5 and first.direction.Y == -12 and first.direction.X == 0,
+				"from head height, down 12"
+			)
+			local params = first.params
+			check(
+				params.FilterType.Name == "Exclude"
+					and params.RespectCanCollide == true
+					and params.IgnoreWater == false,
+				"params"
+			)
+			check(
+				table.find(params.FilterDescendantsInstances, w.player.Character) ~= nil,
+				"character excluded"
+			)
+			check(table.find(params.FilterDescendantsInstances, w.aids()) ~= nil, "guide excluded")
+			for _, ray in ipairs(w.rays) do
+				check(ray.params == params, "one RaycastParams for the character")
+			end
+
+			-- A roof above the feet window (twice a miss) and a miss: flat at the feet, nothing vanishes.
+			for _, answer in ipairs({ "roof", "miss" }) do
+				w.ground = function(x: number, z: number): any
+					if answer == "roof" then
+						return {
+							Position = V.new(x, 12, z),
+							Normal = V.new(0, -1, 0),
+							Material = w.Enum.Material.Slate,
+						}
+					end
+					return nil
+				end
+				local flat = V.new(40, 0, 0)
+				w.step("guard", flat)
+				w.advance(0.01)
+				eq(visibleTipsPoint(w, V, flat, answer), 6, answer .. ": the chevrons stay")
+				for _, part in ipairs(bars(w)) do
+					check(
+						math.abs(part.CFrame.Position.Y - 0.22) < 1e-6 and part.CFrame.UpVector.Y > 0.9999,
+						answer .. ": flat at the feet"
+					)
+				end
+			end
+
+			-- Grass lifts the chevrons by 0.5.
+			w.ground = function(x: number, z: number): any
+				return { Position = V.new(x, 0, z), Normal = V.new(0, 1, 0), Material = w.Enum.Material.Grass }
+			end
+			w.advance(0.01)
+			check(math.abs(bars(w)[1].CFrame.Position.Y - 0.72) < 1e-6, "grass: +0.5")
+			w.ground = function(x: number, z: number): any
+				return {
+					Position = V.new(x, 0, z),
+					Normal = V.new(0, 1, 0),
+					Material = w.Enum.Material.LeafyGrass,
+				}
+			end
+			w.advance(0.01)
+			check(math.abs(bars(w)[1].CFrame.Position.Y - 0.72) < 1e-6, "leafy grass: +0.5")
+
+			-- Pulse by Color, steady with reduced motion; the target close behind the last chevron hides it.
+			w.ground = function(x: number, z: number): any
+				return { Position = V.new(x, 0, z), Normal = V.new(0, 1, 0), Material = w.Enum.Material.Rock }
+			end
+			w.step("guard", V.new(40, 0, 0))
+			w.advance(0.01)
+			local before = bars(w)[1].Color
+			w.advance(0.3)
+			check(
+				bars(w)[1].Color ~= before and bars(w)[1].Transparency == 0,
+				"the pulse changes the Color, not the Transparency"
+			)
+			w.guiService.ReducedMotionEnabled = true
+			w.advance(0.01)
+			local steady = bars(w)[1].Color
+			w.advance(0.3)
+			check(bars(w)[1].Color == steady, "reduced motion: steady")
+			w.guiService.ReducedMotionEnabled = false
+			w.step("guard", V.new(17, 0, 0))
+			w.advance(0.01)
+			eq(
+				visibleTipsPoint(w, V, V.new(17, 0, 0), "close"),
+				6,
+				"17 studs: tip 12 + 1.5 + 1 = 14.5 still before it"
+			)
+			w.step("guard", V.new(14, 0, 0))
+			w.advance(0.01)
+			eq(visibleTipsPoint(w, V, V.new(14, 0, 0), "inside"), 0, "within 16: none")
+			w.step(nil, nil)
+			w.clean("end")
 		end,
 	},
 	{
@@ -878,11 +1208,12 @@ local cases: { Case } = {
 			w.advance(0.3)
 			eq(w.hint(), "Hold E at the chest.", "open")
 			w.advance(20)
-			local chestGround = w.aids():FindFirstChild("GroundArrow")
-			check(chestGround.Size.X > 3, "emphasised after 20 s: larger")
-			check(
-				not chestGround:FindFirstChildOfClass("SurfaceGui").Enabled,
-				"within 10 studs of the chest: no arrow"
+			local rules = rulesOf(s)
+			check(bars(w)[1].Size.X > rules.barLength(1) + 0.1, "emphasised after 20 s: larger")
+			eq(
+				visibleTipsPoint(w, V, V.new(20, 0, 0), "chest"),
+				0,
+				"within 10 studs of the chest: no chevron"
 			)
 
 			w.player:SetAttribute("ExpeditionExtractPoints", "[[15,0,90]]")
@@ -950,7 +1281,7 @@ local cases: { Case } = {
 			eq(w.aids(), nil, "nobody to guide")
 			w.spawn(0, 0)
 			w.advance(0.3)
-			eq(w.aids():FindFirstChild("GroundArrow").CFrame.Position.X, 3.5, "the new character")
+			check(math.abs(bars(w)[1].CFrame.Position.X - 6) < 0.3, "the new character")
 
 			w.preferred = "Gamepad"
 			w.input:GetPropertyChangedSignal("PreferredInput"):Fire()

@@ -93,7 +93,7 @@ end)
 
 -- Controller rig ------------------------------------------------------------------------------------------------------
 
-local function newRig(s: any): any
+local function newRig(s: any, shipped: boolean?): any
 	local rig: any = {
 		x = 0,
 		z = 2000,
@@ -118,8 +118,15 @@ local function newRig(s: any): any
 	}
 	local shown: { [number]: boolean } = {}
 	local seed = 0
+	-- The shipped defs create only the fog layers; the controller maths is tested with every layer switched on.
+	local defs = table.clone(s.AD)
+	local all: { [string]: boolean } = {}
+	for _, layer in ipairs(s.AD.layers) do
+		all[layer.key] = true
+	end
+	defs.ACTIVE_LAYERS = all
 	rig.deps = {
-		defs = s.AD,
+		defs = if shipped then s.AD else defs,
 		weights = function()
 			return rig.weights
 		end,
@@ -509,6 +516,76 @@ add("night lift: a day-only session never writes or restores", function(s)
 	rig.run(2, 0.1)
 	controller:stop()
 	expect(rig.lightSets == 0 and rig.lightRestores == 0, "untouched")
+end)
+
+add("the shipped defs allow only the three fog layers and the leaves, keep the other layer data", function(s)
+	local keys = {}
+	for key in s.AD.ACTIVE_LAYERS do
+		table.insert(keys, key)
+	end
+	table.sort(keys)
+	expect(
+		table.concat(keys, ",") == "DwarvesMist,ElvesMist,OrcsHaze",
+		"allow-list: " .. table.concat(keys, ",")
+	)
+	expect(s.AD.LEAVES_ENABLED == true, "leaves on")
+	expect(#s.AD.layers > 3 and #s.AD.validate() == 0, "data kept and valid")
+end)
+
+add("shipped layers: each fog key emits its own rate, not another layer's", function(s)
+	local expectedKey: { [string]: string } =
+		{ elves = "ElvesMist", dwarves = "DwarvesMist", orcs = "OrcsHaze" }
+	for region, key in pairs(expectedKey) do
+		local rig = newRig(s, true)
+		rig.weights = { [region] = 1 }
+		local controller = s.RA.start(rig.deps)
+		rig.run(3, 0.1)
+		expect(#rig.layers == 3, "three fog layers")
+		for _, record in ipairs(rig.layers) do
+			if record.layer.key == key then
+				expect(
+					record.rate > 0 and record.rate <= record.layer.emitter.rate,
+					key .. " emits in " .. region
+				)
+			else
+				expect(record.rate == 0, record.layer.key .. " silent in " .. region)
+			end
+		end
+		controller:stop()
+	end
+	local rig = newRig(s, true)
+	rig.weights = { elves = 1 }
+	local controller = s.RA.start(rig.deps)
+	rig.run(3, 0.1)
+	expect(
+		rig.leavesCreated == s.AD.LEAVES_MAX and rig.leavesShown == s.AD.regions.elves.leaves,
+		"leaf pool runs"
+	)
+	controller:stop()
+end)
+
+add("leaves off and no layers: nothing created, post effects, wind and night lift still work", function(s)
+	local rig = newRig(s, true)
+	rig.deps.defs = table.clone(s.AD)
+	rig.deps.defs.ACTIVE_LAYERS = {}
+	rig.deps.defs.LEAVES_ENABLED = false
+	local controller = s.RA.start(rig.deps)
+	rig.clockTime = 22
+	rig.run(5, 0.1)
+	expect(#rig.layers == 0 and rig.leavesCreated == 0 and rig.leavesShown == 0, "nothing created")
+	expect(rig.totalRate() == 0 and controller:alive() == 0, "nothing alive")
+	expect(rig.post.applied > 0, "bloom and rays still applied")
+	expect(rig.wind ~= "authored" and rig.windSets == 1, "wind still written")
+	expect(rig.lightSets == 1 and near(rig.lit.exposure, 0.6), "night lift still applied")
+	rig.submerged = true
+	rig.run(1, 0.1)
+	rig.submerged = false
+	rig.weights = {}
+	rig.run(1, 0.1)
+	controller:reset()
+	expect(#rig.warns == 0, "no warning: " .. tostring(rig.warns[1]))
+	controller:stop()
+	expect(rig.wind == "authored" and rig.lightRestores == 1, "restored")
 end)
 
 add("source: gated on four, one wind writer, foreign lighting owners untouched", function(s)

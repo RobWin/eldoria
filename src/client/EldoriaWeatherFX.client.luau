@@ -4,15 +4,18 @@
 	Rates come from WeatherDefs; the per-frame hook is connected only while it is raining.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local camera = workspace.CurrentCamera
+local player = Players.LocalPlayer
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local DefinitionRegistry = require(Eldoria:WaitForChild("DefinitionRegistry"))
 local WeatherDefs = require(Eldoria:WaitForChild("WeatherDefs"))
 local MoodBlend = require(Eldoria:WaitForChild("MoodBlend"))
+local SoundDirector = require(Eldoria:WaitForChild("SoundDirector"))
 local UnderwaterState = require(script.Parent:WaitForChild("UnderwaterState"))
 
 local weather = WeatherDefs.build(DefinitionRegistry)
@@ -81,18 +84,26 @@ end
 
 local function refresh()
 	local resolved = MoodBlend.resolveState({
-		state = stateInstance:GetAttribute(ATTR.state),
+		-- The sunny sample mood (EldoriaSampleMood on the local player) counts as dry: no rain particles.
+		state = SoundDirector.perceivedWeather(
+			stateInstance:GetAttribute(ATTR.state),
+			player:GetAttribute("EldoriaSampleMood") == true
+		),
 	}, weather.byId, WeatherDefs.DEFAULT_ID, WeatherDefs.TRANSITION_SECONDS, 0)
 	-- No rain under water (UnderwaterState is only above 0 while the optional underwater FX is on).
 	local rate = if UnderwaterState.isSubmerged() then 0 else weather.byId[resolved.state].precipitationRate
 	setRate(rate)
 end
 
-stateInstance:GetAttributeChangedSignal(ATTR.state):Connect(refresh)
+local stateConnection = stateInstance:GetAttributeChangedSignal(ATTR.state):Connect(refresh)
+-- Event driven: the sample mood switches on and off by itself, so the rain must follow that attribute too.
+local moodConnection = player:GetAttributeChangedSignal("EldoriaSampleMood"):Connect(refresh)
 local disconnectSubmerged = UnderwaterState.onSubmergedChanged(refresh)
 refresh()
 
 script.Destroying:Once(function()
+	stateConnection:Disconnect()
+	moodConnection:Disconnect()
 	disconnectSubmerged()
 	if stepConnection then
 		stepConnection:Disconnect()

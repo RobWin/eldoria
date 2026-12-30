@@ -69,10 +69,23 @@ function TutorialRules.decide(input: Input): Advice
 	return { hint = hint, target = target, emphasised = input.seconds >= TutorialRules.STUCK_SECONDS }
 end
 
-TutorialRules.ARROW_AHEAD = 3.5 -- studs from the character to the small ground arrow
+-- The guide on the ground: three flat ">" chevrons (two bars each) ahead of the character, pointing at the target. All
+-- numbers are our own starting values, not verified in Studio (docs/FIRST-SUCCESS-MISSION.md).
+TutorialRules.CHEVRON_CENTRES = table.freeze({ 6, 9, 12 }) -- studs ahead of the root towards the target
+TutorialRules.CHEVRON_LENGTH = 3 -- studs from the back ends of the bars to the tip, along the way
+TutorialRules.CHEVRON_WIDTH = 2.2 -- studs across, between the two back ends
+TutorialRules.BAR_THICKNESS = 0.4
+TutorialRules.UNDERLAY_GROW = 0.3 -- the dark underlay is this much longer and thicker than its bar
+TutorialRules.TIP_MARGIN = 1 -- a chevron whose tip plus this margin would pass the target is hidden
+TutorialRules.EMPHASIS_SCALE = 1.25 -- chevrons are larger while the player seems stuck
+TutorialRules.PULSE_SECONDS = 1.2
+TutorialRules.STEADY_LEVEL = 0.6 -- brightness level without motion (reduced motion)
+TutorialRules.GROUND_BELOW = 8 -- studs below the feet a ground hit may be
+TutorialRules.GROUND_ABOVE = 3.5 -- studs above the feet a hit of the first ray may be (roofs and canopies are higher)
+TutorialRules.GROUND_ABOVE_RETRY = 9 -- the same for the second ray from a higher origin (uphill slopes)
 
 -- Studs of ground distance within which the pointer gives way to the attack / open hint; the same constants decide()
--- uses, so "follow" is shown exactly while the arrow is (distance > range). nil for a target kind without a pointer.
+-- uses, so "follow" is shown exactly while the chevrons are (distance > range). nil for a target kind without a pointer.
 function TutorialRules.hideRange(kind: any): number?
 	if kind == "guard" then
 		return TutorialRules.ATTACK_RANGE
@@ -82,15 +95,76 @@ function TutorialRules.hideRange(kind: any): number?
 	return nil
 end
 
--- The small ground arrow for a target at the ground offset (dx, dz): shown only beyond `hideRange`, and then placed
--- ARROW_AHEAD studs from the character towards the target. A zero, infinite or NaN offset shows nothing. No table.
-function TutorialRules.arrowOffset(dx: number, dz: number, hideRange: number): (boolean, number, number)
-	local length = math.sqrt(dx * dx + dz * dz)
-	if length ~= length or length == math.huge or length < 1e-6 or length <= hideRange then
-		return false, 0, 0
+-- Is chevron `index` shown for a target at ground distance `distance`? Not within `hideRange`, and not when its tip plus
+-- TIP_MARGIN would pass the target. `scale` is 1, or EMPHASIS_SCALE. A zero, infinite or NaN distance shows nothing.
+function TutorialRules.chevronShown(
+	index: number,
+	distance: number,
+	hideRange: number,
+	scale: number
+): boolean
+	local centre = TutorialRules.CHEVRON_CENTRES[index]
+	if
+		centre == nil
+		or distance ~= distance
+		or distance == math.huge
+		or distance < 1e-6
+		or distance <= hideRange
+	then
+		return false
 	end
-	local scale = TutorialRules.ARROW_AHEAD / length
-	return true, dx * scale, dz * scale
+	return centre + TutorialRules.CHEVRON_LENGTH * scale / 2 + TutorialRules.TIP_MARGIN <= distance
+end
+
+-- Centre of chevron `index` as ground offset from the root part, on the line to the target at offset (dx, dz).
+function TutorialRules.chevronCentre(dx: number, dz: number, index: number): (number, number)
+	local length = math.sqrt(dx * dx + dz * dz)
+	local centre = TutorialRules.CHEVRON_CENTRES[index]
+	if centre == nil or length ~= length or length == math.huge or length < 1e-6 then
+		return 0, 0
+	end
+	return dx / length * centre, dz / length * centre
+end
+
+-- Length of one bar of a chevron (the two bars meet at the tip).
+function TutorialRules.barLength(scale: number): number
+	local half = TutorialRules.CHEVRON_WIDTH * scale / 2
+	return math.sqrt((TutorialRules.CHEVRON_LENGTH * scale) ^ 2 + half * half)
+end
+
+-- One bar of a chevron for the target at ground offset (dx, dz). `side` is 1 or -1 (the two bars). Returns the ground
+-- offset of the bar's centre from the chevron centre and the horizontal unit vector (ax, az) along the bar that points
+-- from its back end to the tip, i.e. towards the target. Tip and back end are +-barLength / 2 along that vector.
+function TutorialRules.chevronBar(
+	dx: number,
+	dz: number,
+	side: number,
+	scale: number
+): (number, number, number, number)
+	local length = math.sqrt(dx * dx + dz * dz)
+	if length ~= length or length == math.huge or length < 1e-6 then
+		return 0, 0, 0, 0
+	end
+	local fx, fz = dx / length, dz / length -- forward, along the way
+	local lx, lz = -fz, fx -- lateral, across the way
+	local long, half = TutorialRules.CHEVRON_LENGTH * scale, TutorialRules.CHEVRON_WIDTH * scale / 2
+	-- Tip at (long / 2, 0), back end at (-long / 2, side * half), both in (forward, lateral): centre and direction.
+	local across = side * half / 2
+	local axisForward, axisLateral = long, -side * half
+	local size = math.sqrt(axisForward * axisForward + axisLateral * axisLateral)
+	axisForward, axisLateral = axisForward / size, axisLateral / size
+	return lx * across, lz * across, fx * axisForward + lx * axisLateral, fz * axisForward + lz * axisLateral
+end
+
+-- Brightness 0..1 of chevron `index` at `clock` seconds: a bright wave that runs outward (nearest chevron first).
+function TutorialRules.pulse(clock: number, index: number): number
+	local phase = (clock / TutorialRules.PULSE_SECONDS - (index - 1) / #TutorialRules.CHEVRON_CENTRES) % 1
+	return (1 - phase) ^ 2
+end
+
+-- A ground hit counts only within a height window around the feet, so a roof or a canopy above is never taken.
+function TutorialRules.groundAccepted(hitY: number, feetY: number, above: number): boolean
+	return hitY == hitY and hitY >= feetY - TutorialRules.GROUND_BELOW and hitY <= feetY + above
 end
 
 -- Hints that name a control differ per device; the others are one text.
