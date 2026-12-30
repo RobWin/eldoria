@@ -444,12 +444,25 @@ local cases: { Case } = {
 			expect(at ~= nil, "registered")
 			local body = string.sub(server, at, (string.find(server, "\nend)\n", at, true)))
 			expect(has(body, "syncInventory(p, true)"), "forced: the projection is unchanged")
-			-- Only the stash grantor and the hub departure take pieces off. A death reaches it through RealmReturn,
-			-- with the run id; an abort and "Return to hub" pass none.
+			-- Only the stash grantor and the hub departure take pieces off. Timeout and abort reach it through
+			-- RealmReturn with the run id, "Return to hub" with a fresh id. A death alone returns nobody.
 			expect(count(world, "deps.detachWorn") == 1, "one user in a realm")
-			expect(has(world, 'returns.runEnded(player, if kind == "dead" then data.runId else nil)'))
+			expect(
+				has(world, 'local timedOut = kind == "dead" and data.timedOut\n'),
+				"only the run clock returns"
+			)
+			expect(has(world, 'if returns and (kind == "extracted" or kind == "aborted" or timedOut) then'))
+			expect(has(world, 'returns.runEnded(player, if kind == "extracted" then nil else data.runId)'))
+			expect(
+				has(world, "returns.runEnded(player, if stash then HttpService:GenerateGUID(false) else nil)"),
+				"without markers there is no stash and nothing to pack"
+			)
 			expect(has(world, 'return if stash then stash.grantor(key, payload) else "rejected"'))
-			expect(has(world, 'ending = "run.dead_lost_worn_kept"'), "the player is told")
+			for _, key in ipairs({ "dead_lost", "timeout_lost" }) do
+				local pick = 'if wornStays() then "run.' .. key .. '_worn_kept" else "run.' .. key .. '"'
+				expect(has(world, pick), "the player is told: " .. key)
+			end
+			expect(has(world, 'if wornStays() then "run.aborted" else "run.aborted_lost"'), "abort text")
 			expect(has(world, "pcall(deps.mode)"), "the text cannot stop the return")
 			expect(has(world, "mode = deps.mode,"), "the mode decides")
 			expect(
@@ -458,10 +471,10 @@ local cases: { Case } = {
 			)
 			expect(has(server, "local function currentMode()\n\treturn GameMode.CURRENT\nend"))
 			local exit = s.read("src/server/RealmExit.luau")
-			expect(has(exit, "ports.goHome(player)\n"), "a request to go home names no run")
+			expect(has(exit, "ports.goHome(player)\n"), "a request to go home names no run or id")
 			local home = s.read("src/server/RealmReturn.luau")
 			local travelAt = string.find(home, "if not ports.canTravel(player) then", 1, true)
-			local packAt = string.find(home, "packWorn(player, deadRunId)", 1, true)
+			local packAt = string.find(home, "packWorn(player, packId)", 1, true)
 			local closedAt = string.find(home, "returning[player] = entry\n", 1, true)
 			expect(travelAt ~= nil and packAt ~= nil and closedAt ~= nil)
 			expect(travelAt < packAt and packAt < closedAt, "after the guards, while grants are still open")
@@ -495,10 +508,13 @@ local cases: { Case } = {
 			expect(gateAt ~= nil and remoteAt ~= nil and inertAt ~= nil)
 			expect(gateAt < remoteAt and remoteAt < inertAt, "also in a realm without markers")
 			expect(has(world, "local exit: any = nil\n\tif returns then"), "never in the sandbox")
-			expect(has(world, 'kind == "dead" or kind == "aborted") then'), "an abort returns home")
-			local homeAt = string.find(world, 'or kind == "aborted") then', 1, true)
+			expect(has(world, 'kind == "aborted" or timedOut) then'), "an abort returns home")
+			local homeAt = string.find(world, 'kind == "aborted" or timedOut) then', 1, true)
 			local discardAt = string.find(world, "deps.discardCarried(player)", 1, true)
-			expect(discardAt ~= nil and homeAt < discardAt, "a failing discard cannot stop the return")
+			expect(
+				discardAt ~= nil and homeAt < discardAt,
+				"packed first; a failing discard cannot stop the return"
+			)
 
 			local server = s.read("src/server/EldoriaServer.server.luau")
 			local leavingAt = string.find(server, "expeditionWorld.isLeaving(player)", 1, true)
