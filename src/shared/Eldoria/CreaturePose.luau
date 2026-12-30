@@ -42,6 +42,7 @@ CreaturePose.QuadJoints = {
 	"Knee_FR",
 	"Knee_BL",
 	"Knee_BR",
+	"Jaw", -- wolf only; rigs without the motor ignore it
 }
 
 -- Joint lists per RigKind. A missing or unknown kind means Biped (the original Goblin template).
@@ -221,7 +222,7 @@ function CreaturePose.JointsFor(kind: any): { string }
 	return CreaturePose.Joints
 end
 
--- Quadruped gait: diagonal pairs (FL with BR, FR with BL), half a cycle apart. Fills exactly the 12
+-- Quadruped gait: diagonal pairs (FL with BR, FR with BL), half a cycle apart. Fills exactly the 13
 -- QuadJoints and returns the root body-bob offset in studs. All inputs are sanitised.
 function CreaturePose.SampleQuad(
 	walkPhase: number,
@@ -279,6 +280,7 @@ function CreaturePose.SampleQuad(
 	slotXYZ(out, "Knee_FR", kneeFR, 0, 0)
 	slotXYZ(out, "Knee_BL", kneeBL, 0, 0)
 	slotXYZ(out, "Knee_BR", kneeBR, 0, 0)
+	slotXYZ(out, "Jaw", 0, 0, 0)
 	return bob
 end
 

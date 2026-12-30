@@ -22,6 +22,7 @@ EnemyWeapons.BY_TEMPLATE = {
 	DwarfOutlaw = { "SwordDwarfShort", "SwordDwarfBroad", "SpearDwarf", "DaggerDwarfMining" },
 	ElfRogue = { "SwordElfShort", "DaggerElfThorn", "SpearElf", "SwordElfLeafBlade" },
 	-- What they hold without EldoriaEnemyRanged, or while the mesh of their bow or staff is missing. The Zombie is absent, it fights with empty hands.
+	-- The AxeKnight is absent too: its axe is part of its model.
 	SkeletonArcher = { "DaggerUndead" },
 	OrcShaman = { "DaggerOrcBone" },
 	ShadowCultist = { "DaggerUndead" },

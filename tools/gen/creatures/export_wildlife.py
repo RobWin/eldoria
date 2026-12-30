@@ -72,6 +72,12 @@ SPECIES = [("Deer", "creatures-deer-v1", "deer", 1.0), ("RoeDeer", "creatures-ro
            ("Rooster", "creatures-rooster-v1", "rooster", 1.0), ("Goose", "creatures-goose-v1", "goose", 1.0)]
 
 
+def rig_of(spec):
+    """The RIGS entry of a spec; the wolf has a 13th part, the movable lower jaw."""
+    parts, ends, sides = RIGS[spec["rigKind"]]
+    return (wc.WOLF_PARTS if spec["creature"] == "Wolf" else parts), ends, sides
+
+
 def srgb(c):
     """sRGB transfer function: a linear channel (Blender's colour inputs) as stored in a colour image."""
     c = min(max(c, 0.0), 1.0)
@@ -382,7 +388,7 @@ def ground_offsets(joints, verts, root_part, pivot, duration, fn, lift_scale, ta
     if tag:
         for i, (low, part, _lift) in enumerate(finer):
             if lying:
-                assert not part.startswith(("Head", "Tail")), f"{tag}: lying, but the {part} is the lowest point at {i}/{n}"
+                assert not part.startswith(("Head", "Tail", "Jaw")), f"{tag}: lying, but the {part} is the lowest point at {i}/{n}"
             else:
                 assert part.startswith("LowerLeg"), f"{tag}: standing, but the {part} is the lowest point at {i}/{n}"
             sunk = low + offset_at(out, i / n)
@@ -393,7 +399,7 @@ def ground_offsets(joints, verts, root_part, pivot, duration, fn, lift_scale, ta
 def export_species(asset_id, clip_set, lift_scale, out_dir, check_only=False):
     spec = json.loads((REPO / "assets/specs" / f"{asset_id}.json").read_text(encoding="utf-8"))
     bpy.ops.wm.open_mainfile(filepath=str(REPO / spec["source"]))
-    parts, (front, rear), (left, right) = RIGS[spec["rigKind"]]
+    parts, (front, rear), (left, right) = rig_of(spec)
     root_part = parts[0]
     prefix = spec["creature"] + "_"
 

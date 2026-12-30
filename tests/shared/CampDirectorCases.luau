@@ -688,6 +688,7 @@ local cases: { Case } = {
 				"OrcShaman",
 				"ShadowCultist",
 				"Necromancer",
+				"AxeKnight",
 			}) do
 				expect(has(block, kind .. " = " .. string.upper(kind) .. ","), kind .. " archetype")
 			end

@@ -22,6 +22,7 @@ SupplyLoot.DROP_CHANCE = {
 	OrcShaman = 0.1,
 	ShadowCultist = 0.1,
 	Necromancer = 0.1,
+	AxeKnight = 0.1,
 } :: { [string]: number }
 
 local function isFinite(n: any): boolean

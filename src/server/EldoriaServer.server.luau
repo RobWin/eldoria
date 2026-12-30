@@ -2221,6 +2221,23 @@ local NECROMANCER = {
 	LootMax = 3,
 }
 
+-- Owner design (cardboard figure, 2026-12-30). In no camp yet: only the Studio test picker and an authored camp spawn it.
+-- The axe is part of its model (EnemyWeapons has no entry). PLACEHOLDER numbers: slower and tougher than a bandit.
+local AXEKNIGHT = {
+	Template = "AxeKnight",
+	Name = "Axe Knight",
+	Health = 90,
+	Damage = 14,
+	WalkSpeed = 11,
+	AggroRange = 40,
+	HipHeight = 2.4,
+	RootSize = Vector3.new(2.1, 2.5, 1.3),
+	HeadSize = Vector3.new(1.3, 1.3, 1.3),
+	Loot = "BanditCoin",
+	LootMin = 1,
+	LootMax = 3,
+}
+
 -- Spawn definitions: {config, position}. The authored list is plain data (SandboxSpawns, shared with WorldCamps);
 -- the spawn index is the position in the list.
 local spawnDefs = {}
@@ -2342,6 +2359,7 @@ if game:GetService("RunService"):IsStudio() then
 		OrcShaman = ORCSHAMAN,
 		ShadowCultist = SHADOWCULTIST,
 		Necromancer = NECROMANCER,
+		AxeKnight = AXEKNIGHT,
 	}
 	-- A function, not an event: the picker tells the player the answer (a code of TestPicker.CODES).
 	local spawnFunction = Instance.new("BindableFunction")
@@ -2434,6 +2452,7 @@ if placeBoot.role == "realm" then
 		OrcShaman = ORCSHAMAN,
 		ShadowCultist = SHADOWCULTIST,
 		Necromancer = NECROMANCER,
+		AxeKnight = AXEKNIGHT,
 	}
 	local realm = require(ReplicatedStorage.Eldoria.PlaceConfig).realmOf(game.PlaceId)
 	-- Only the combined place has regions; there a bandit camp holds the people of its region.

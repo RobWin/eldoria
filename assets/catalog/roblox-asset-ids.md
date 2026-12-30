@@ -443,7 +443,7 @@ Source: `tools/gen/ui` (Blender), output `assets/ui/frames/<name>.png`, slice ma
 Uploaded as Model assets through Open Cloud under user 12232298137 with the owner's approval. Own work, generated from
 the project's Blender sources by `tools/gen/creatures/export_wildlife.py`. Only referenced by
 `src/shared/Eldoria/WildlifeManifest.luau`. These uploads carry vertex colours and are superseded
-(see the next tables; the current meshes are in "Wildlife models v1, toy style" below).
+(see the next tables; the current meshes are in "Wildlife models v1, toy style" below, the wolf's in "Toy-style wolf").
 
 | Species | File | Asset ID | Moderation | SHA-256 |
 |---|---|---|---|---|
@@ -475,7 +475,7 @@ uploads above in `WildlifeManifest.luau`. Seen in a local Studio play test (2026
 
 ## Wildlife models v1, reshaped (2026-12-26, version 1 of these ids)
 
-Same pipeline and approval, new shapes for seven species. These replace their textured ids above. Since 2026-12-29 the ids of these seven (and the other five of the textured table) hold the toy meshes as version 2; the SHA-256 values here are those of the fur files.
+Same pipeline and approval, new shapes for seven species. These replace their textured ids above. Since 2026-12-29 the ids of these seven (and the other five of the textured table) hold toy meshes as version 2 (the wolf id 133244102577103 is superseded, see the next section); the SHA-256 values here are those of the fur files.
 
 | Species | File | Asset ID | Moderation | SHA-256 |
 |---|---|---|---|---|
@@ -487,25 +487,39 @@ Same pipeline and approval, new shapes for seven species. These replace their te
 | Cow | `creatures-cow-v1-fur2.glb` | 136164507191009 | Approved | `d672c4e18e1ceb957e8d9d0747e39c3e7221f170e26f85e587f7855e255075c9` |
 | Horse | `creatures-horse-v1-fur2.glb` | 95734697232570 | Approved | `74c36b670b5d67671c4fd85ad5f02333140487e97874db3b3065f5d93b9c113a` |
 
-## Wildlife models v1, toy style (2026-12-29, current)
+## Toy-style wolf (2026-12-27, current)
+
+Uploaded as a Model asset through Open Cloud under user 12232298137 with the owner's approval. Own work, exported by
+`tools/gen/creatures/export_wildlife.py` from `assets/source/creatures-wolf-v1-fur.blend`, before the palette export of
+2026-12-29. The current exporter reads `assets/source/eldoria-creatures-wolf-v1.blend` and embeds palette maps, so it does not
+reproduce this GLB byte for byte. This id replaces 133244102577103 in `WildlifeManifest.luau`; no playtest with a spawned enemy.
+
+| Species | File | Asset ID | Moderation | SHA-256 |
+|---|---|---|---|---|
+| Wolf | `creatures-wolf-v1-toy1.glb` | 114032406348678 | Approved | `6abeb234bb92298cdcc55abae679acec56451cde6c73696d942483daec3a3832` |
+
+## Wildlife models v1, toy style (2026-12-29, current except the wolf)
 
 The faceted toy meshes were uploaded on 2026-12-29 **over the 12 existing asset ids** (same ids as the rows
 above that name them as current; the asset now has version/revision 2, moderation Approved). Version 1 of each id is the
-fur mesh of the tables above. Source: the toy blends `assets/source/eldoria-creatures-<species>-toy-v1.blend`, exported
+fur mesh of the tables above. **The wolf row is superseded**: the owner chose the toy wolf 114032406348678 (section above), and
+the source of the wolf uploaded here was removed. Source of the other eleven: the toy blends
+`assets/source/eldoria-creatures-<species>-toy-v1.blend`, exported
 by `tools/gen/creatures/export_wildlife.py` (PR 572, merge commit 530401ce); upload files
 `%USERPROFILE%\Documents\EldoriaUpload\creatures-<species>-v1-toy2.glb`. Checked: all 12 built from main code in a
 throwaway local Studio place and animate; lie/rest poses seen for deer, roe deer, goat and wolf. No real place (hub,
 Vier Reiche) is synced yet.
 
-**Rollback needs both**: asset version 1 of the ids and the `WildlifeManifest.luau` from before commit c996a68e
-(manifest and mesh must come from the same mesh; otherwise the animal is missing or misplaced).
+**Rollback needs both** (the eleven species, not the wolf): asset version 1 of the ids and their `WildlifeManifest.luau`
+entries from before commit c996a68e (manifest and mesh must come from the same mesh; otherwise the animal is missing or
+misplaced). For the wolf see docs/WILDLIFE-DESIGN.md.
 
 | Species | File | Asset ID | Version | Moderation | SHA-256 |
 |---|---|---|---|---|---|
 | Deer | `creatures-deer-v1-toy2.glb` | 131860023049659 | 2 | Approved | `9f91e6e1697595958ce2e1029c911779a3693309ae2b37b4d7cba5025d4671b3` |
 | RoeDeer | `creatures-roedeer-v1-toy2.glb` | 80060817170620 | 2 | Approved | `b60f091ab8b8c46adbd7ff65e7fcc5ed8c27dd22b543eb291f0bac211b46ca2b` |
 | Rabbit | `creatures-rabbit-v1-toy2.glb` | 118744979473358 | 2 | Approved | `e145feaff2b4242273caa4aa8532e9f695d950920cff42d526337b2913e16f27` |
-| Wolf | `creatures-wolf-v1-toy2.glb` | 133244102577103 | 2 | Approved | `f1bd28b2b2761ebf96dfd95b40051f54a83617e5bd7ed4b3280e9b246ce293eb` |
+| Wolf (superseded) | `creatures-wolf-v1-toy2.glb` | 133244102577103 | 2 | Approved | `f1bd28b2b2761ebf96dfd95b40051f54a83617e5bd7ed4b3280e9b246ce293eb` |
 | Pig | `creatures-pig-v1-toy2.glb` | 89776767392487 | 2 | Approved | `ade9ecb921e8128032faff08f99b509b8f6f0a3eda2257390aa9197498a8fb1a` |
 | Sheep | `creatures-sheep-v1-toy2.glb` | 128274815488680 | 2 | Approved | `8e7e89c56294317b07ee692c1a40b237e4416fd6d6ae23649d6f1e7808062f93` |
 | Goat | `creatures-goat-v1-toy2.glb` | 103401732480307 | 2 | Approved | `35598cb2b68a805f44ca861bb66c06af54e7500f26393b649282ce41afe35592` |
@@ -645,6 +659,16 @@ imported MeshPart does not move its bones, so export 1 unit = 1 stud. Tested in 
 | spike_flexcloak_elf_studs glb | 124875844856472 | superseded (still metre scale) | ede6b5432c4b93de9971b459dac278f522780a3f84ac9b3e030554eab9fb95ba |
 | spike_flexcloak_elf_v3 glb | 132502298747002 | stud scale, tested | 616ecd0eb147f8aeee70321526efd340a973a00598f6210c35c08f349183a254 |
 
+## Flexible cape of the Robelior human knight (2026-12-30)
+
+Own work, `tools/gen/characters/export_robelior_cloak.py --figure human_m_knight`, named by `CAPE_CLOTH_ASSET_ID` in
+`tools/gen/characters/export_robelior_kit.py`; the two rigid cape meshes stay as the fallback. Creator 12232298137, moderation Approved.
+Play session of the Hub on 2026-12-30 with the code loaded at runtime (nothing saved, one client): worn by the player, one piece under a 55 degree waist twist with bend, while running, turning, jumping and dodging; the belt strap shows through at times while running; synced boot, enemies and many capes at once not tested.
+
+| Asset | Id | GLB SHA-256 |
+|---|---|---|
+| robelior_cloak_human_m_knight-v1-20261230 | 114153927399013 | c4a5786ca5360102b68e57ca0e0bd81e748f115cc02f6056028b247d5ad5b543 |
+
 ## Enemy models v3 (2026-12-29)
 
 Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation Approved). Exporter: `tools/gen/characters/export_enemy_glb.py` at commit 5810872c. No joints or animation in the assets; not inserted or tested in Studio.
@@ -713,6 +737,16 @@ Part of this section because `enemy_rig_data.mjs` reads it; the exporter commit 
 | necromancer_uncommon | 101770844984882 | 716984d870500d21 |
 | necromancer_rare | 83205744211544 | 85eb84432a95e73f |
 | necromancer_legendary | 96190024148661 | 42b94154b925d70b |
+
+### Axe knight (2026-12-30)
+
+Part of this section because `enemy_rig_data.mjs` reads it; the exporter commit above does not apply. Owner design (cardboard figure), uploaded on the owner's request. Exported with `robelior_axe_knight.py --out` (GLB v4, commit c43d802f). Static Model of 16 meshes in studs, moderation Approved (creator 12232298137). Rig built with `EnemyRigBuilder.build` in a throwaway Studio place on 2026-12-30: stands upright, idle, walk, attack and hit clips play, the axe stays in the hand. Spawning, AI, damage and loot not playtested. Superseded, do not use: v1 88575880000513 (exported in metres, too small), v2 136896636988517 and v3 134899594669870 (cloth cut through the armour at bent joints). Wired behind switch `EldoriaEnemyRigs` (default off).
+
+Loot pieces, uploaded only, not wired and without item definitions; exported in metres like the Robelior human kit: armour kit v3 120995112256925 (v1 110053764868463 and v2 78756778472176 superseded), axe v1 85942232282503.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| axe_knight_common | 122709265305489 | dc4c53d95921a092 |
 
 ## Toy goblin and kobold v2 (2026-12-29, superseded)
 

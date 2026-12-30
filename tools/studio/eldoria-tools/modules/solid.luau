@@ -31,6 +31,7 @@ local LARGE = 24 -- studs; a hull around something larger closes too much
 local LOW = 1.2 -- studs; lower than this is a step, not an obstacle
 local LOW_ROCK = 0.8 -- a low rock is no obstacle either, but nobody should wade through it
 local MIN_ROCK = 1.5 -- studs; rocks and trees are searched from this size, everything else from minSize
+local FLAT_ROOT = 0.25 -- height to the longer side: flatter roots are ground cover
 local MAX_NOTES = 200
 local YIELD_EVERY = 200
 -- Trunk like vegetation.luau: share of the crown width and of the tree height.
@@ -118,6 +119,8 @@ local PLANT = set({
 	"scrub",
 	"creeper",
 	"starvine",
+	"wild",
+	"bloom",
 })
 local TREE = set({
 	"tree",
@@ -191,6 +194,16 @@ local function anyIn(words, wanted)
 	return false
 end
 
+-- "stone-cap" and "spore-cap" are mushrooms, not rock. A cap on a wall keeps its structure rule.
+local function isCapMushroom(words)
+	return words.cap and (words.stone or words.spore) and not anyIn(words, STRUCTURE)
+end
+
+-- A root patch lies flat on the ground; a thick root of a tree stays solid.
+local function isFlatRoot(words, f)
+	return (words.root or words.roots) and f.height < FLAT_ROOT * math.max(f.width, f.depth)
+end
+
 -- Pure decision for a part that check.collisionCandidate calls a candidate.
 -- f = { partName, modelName, width, height, depth } (world box) -> "soft" | "tree" | "structure" | "rock" | "prop"
 function M.classify(f)
@@ -202,6 +215,8 @@ function M.classify(f)
 	elseif part.tree and part.crown or model.tree and model.crown then
 		return "soft" -- the crown of a tree that is built from modules
 	elseif not tree and (anyIn(part, PLANT) or anyIn(model, PLANT)) then
+		return "soft"
+	elseif isCapMushroom(part) or isCapMushroom(model) or isFlatRoot(part, f) or isFlatRoot(model, f) then
 		return "soft"
 	end
 	-- Before the trees: a tree house or a stair around a trunk is a building.

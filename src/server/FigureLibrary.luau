@@ -36,6 +36,8 @@
 	A preset with a `cloth` entry in its manifest also wears a skinned cloak from a second asset, loaded in parallel. It
 	keeps its bones and its imported size and carries the tag CLOTH_TAG; src/client/EldoriaCloth.client.luau swings it.
 	Without that asset the figure is built without a cloak.
+	The same entry on an option of the Robelior knight kit (the cape) replaces the rigid meshes of that option for players and
+	enemies; without the asset (id 0: not uploaded yet) they keep the rigid ones. previewModel always shows the rigid ones.
 
 	A preset that is not loaded leaves the enemy with its CreatureFactory model. Studio behaviour is UNVERIFIED.
 ]]
@@ -51,7 +53,7 @@ FigureLibrary.TOPPLE_SECONDS = 0.4
 local TOPPLE_LIFT = 0.5 -- studs, so the body does not lie half in the ground
 local POLL = 0.1
 FigureLibrary.CLOTH_TAG = "EldoriaCloth" -- CollectionService tag, read by EldoriaCloth.client.luau
-local CLOTH_KEY = "Skin_Cloak" -- name of the cloak in a template
+local CLOTH_KEY = "Skin_Cloak" -- name of the cloak in a template or in the mesh library of a kit
 local CLOTH_SIZE_TOLERANCE = 0.02 -- studs; the bones only fit the size of the file, so another size is a wrong asset
 
 -- The Robelior races take their asset ids from their manifest, which names the figure and its cloak together.
@@ -699,14 +701,20 @@ local function meshesOf(asset: any): { [string]: any }
 	return meshes
 end
 
--- The skinned cloak of a preset on its rig. The imported axes of a skinned mesh are the Roblox ones (tested with the
--- asset spike_flexcloak_elf_v3), so it is not turned like the other meshes. Raises before the rig is changed.
-local function addCloth(model: any, cloth: any, asset: any)
+-- The skinned mesh of a cloth entry, named and tagged, without a parent.
+local function clothFrom(cloth: any, asset: any): any
 	local source = meshesOf(asset)[cloth.mesh]
 	assert(source, `{cloth.mesh}: mesh not found (or twice) in the asset`)
 	local mesh = prepareCloth(source, vec(cloth.size))
 	mesh.Name = CLOTH_KEY
 	mesh:AddTag(FigureLibrary.CLOTH_TAG)
+	return mesh
+end
+
+-- The skinned cloak of a preset on its rig. The imported axes of a skinned mesh are the Roblox ones (tested with the
+-- asset spike_flexcloak_elf_v3), so it is not turned like the other meshes. Raises before the rig is changed.
+local function addCloth(model: any, cloth: any, asset: any)
+	local mesh = clothFrom(cloth, asset)
 	weldMesh(mesh, model:FindFirstChild(cloth.part), CFrame.new(vec(cloth.offset)))
 end
 
@@ -802,7 +810,8 @@ end
 
 -- The Robelior kit as one manifest: the base with the knight pieces folded into outfit option knight_lion, because
 -- KitRules.plan draws only the chosen face, hairstyle, beard, headgear, outfit, legs, shins and footwear and ignores
--- the colourway of an outfit. Copies only: the required fragments stay as they are.
+-- the colourway of an outfit. A cloth entry goes along as option.cloth; its `replaces` lists the rigid meshes of the same
+-- piece, which stay in `meshes` as the fallback. Copies only: the required fragments stay as they are.
 local function mergeRobelior(base: any, knight: any): any
 	local meshes: { [string]: any } = table.clone(base.meshes)
 	for key, mesh in knight.meshes do
@@ -821,12 +830,17 @@ local function mergeRobelior(base: any, knight: any): any
 		end
 	end
 	add(option.meshes)
+	local cloth: any = nil
 	for _, slot in sortedKeys(knight.slots) do
 		for _, id in sortedKeys(knight.slots[slot].options) do
 			local piece = knight.slots[slot].options[id]
 			if slot ~= "outfit" then
 				add(piece.meshes)
 				add(piece.colourway)
+				if piece.cloth then
+					cloth = table.clone(piece.cloth)
+					cloth.replaces = piece.colourway
+				end
 			end
 		end
 	end
@@ -836,6 +850,7 @@ local function mergeRobelior(base: any, knight: any): any
 		meshes = list,
 		hipHeight = option.hipHeight,
 		replacesBody = option.replacesBody,
+		cloth = cloth,
 	}
 	local slots: { [string]: any } = table.clone(base.slots)
 	local outfit: { [string]: any } = table.clone(base.slots.outfit)
@@ -953,28 +968,63 @@ function FigureLibrary.kitReady(raceId: any, body: any?): boolean
 	return false
 end
 
-function FigureLibrary.kitPlan(raceId: any, choice: any?): (any, any)
+-- The KitRules plan of a choice, each layer with its `frame` on the body part. When the skinned cloth of the outfit is in
+-- the library, it takes the place of the rigid meshes it replaces: not turned, and at its imported size (prepareCloth).
+-- rigid: never the cloth.
+local function kitLayers(kit: any, choice: any, rigid: boolean?): any
+	local plan = kitRules().plan(kit.manifest, choice)
+	for _, layer in plan.layers do
+		layer.frame = CFrame.new(vec(layer.offset)) * kit.turn
+	end
+	local mesh = if rigid then nil else kit.library:FindFirstChild(CLOTH_KEY)
+	local cloth = mesh and kit.manifest.slots.outfit.options[choice.outfit or "none"].cloth
+	if not cloth then
+		return plan
+	end
+	local layers = {}
+	for _, layer in plan.layers do
+		if not table.find(cloth.replaces, layer.key) then
+			table.insert(layers, layer)
+		end
+	end
+	table.insert(layers, {
+		part = cloth.part,
+		key = CLOTH_KEY,
+		offset = cloth.offset,
+		size = { mesh.Size.X, mesh.Size.Y, mesh.Size.Z },
+		frame = CFrame.new(vec(cloth.offset)),
+		rgb = { 255, 255, 255 },
+		slot = "outfit",
+	})
+	plan.layers = layers
+	return plan
+end
+
+local function kitPlan(raceId: any, choice: any?, rigid: boolean?): (any, any)
 	local kit, id = wearableKit(raceId, choice and choice.body)
 	if not kit then
 		return nil, nil
 	end
 	local worn = choice or kit.manifest.presets[1]
-	local plan =
-		kitRules().plan(kit.manifest, if id == ROBELIOR then robeliorChoice(kit.manifest, worn) else worn)
+	local plan = kitLayers(kit, if id == ROBELIOR then robeliorChoice(kit.manifest, worn) else worn, rigid)
 	for _, layer in plan.layers do
-		layer.frame = CFrame.new(vec(layer.offset)) * kit.turn
 		layer.color = Color3.fromRGB(layer.rgb[1], layer.rgb[2], layer.rgb[3])
 	end
 	return plan, kit.library
 end
 
+function FigureLibrary.kitPlan(raceId: any, choice: any?): (any, any)
+	return kitPlan(raceId, choice)
+end
+
 -- What a player of that race wears by default (the plan of wearFigure in EldoriaRaceSystem), as a flat, inert model for
 -- the race selection screen: every worn mesh, placed on the standing rig (feet at y = 0, front -Z) and in its colour,
--- plus the invisible body part Head, which the portrait is framed from. No joints, Humanoid or scripts.
+-- plus the invisible body part Head, which the portrait is framed from. No joints, Humanoid or scripts. A kit shows its
+-- rigid cape: nothing swings here.
 function FigureLibrary.previewModel(raceId: any, choice: any?): any
 	local plan, source
 	if FigureLibrary.kitId(raceId, choice and choice.body) then
-		plan, source = FigureLibrary.kitPlan(raceId, choice)
+		plan, source = kitPlan(raceId, choice, true)
 	else
 		plan, source = FigureLibrary.wearPlan(FigureLibrary.playerPreset(raceId))
 	end
@@ -1075,12 +1125,18 @@ function FigureLibrary.enemyModel(template: any, unit: (number) -> number): any
 		return nil
 	end
 	local ok, result = pcall(function()
-		local plan = kitRules().plan(kit.manifest, enemyChoice(kit.manifest, entry.outfit, unit))
+		local plan = kitLayers(kit, enemyChoice(kit.manifest, entry.outfit, unit))
 		local model, parts = buildRig(template, entry.label, kit.manifest.body, plan.hipHeight)
 		for _, layer in plan.layers do
 			local source = kit.library:FindFirstChild(layer.key)
-			local mesh = addMesh(source, parts[layer.part], vec(layer.offset), vec(layer.size), kit.turn)
-			mesh.Name = "Skin_" .. layer.key
+			local mesh
+			if layer.key == CLOTH_KEY then
+				mesh = source:Clone() -- keeps its bones, size and tag
+				weldMesh(mesh, parts[layer.part], layer.frame)
+			else
+				mesh = addMesh(source, parts[layer.part], vec(layer.offset), vec(layer.size), kit.turn)
+				mesh.Name = "Skin_" .. layer.key
+			end
 			local rgb = layer.rgb
 			if layer.slot == "outfit" then
 				local tint = entry.outfitTint
@@ -1132,9 +1188,10 @@ local function loadAsset(assetId: number, deps: any): any
 	return nil
 end
 
--- Starts loading the cloaks of a race. Returns wait(): [presetId] = loaded asset as soon as all are there or have
--- failed, bounded; it yields. The caller calls it once and destroys the assets; an asset that arrives later is destroyed here.
-local function startCloths(race: any, deps: any): () -> { [string]: any }
+-- Starts loading the cloaks of a race. Returns wait(giveUp): [presetId] = loaded asset as soon as all are there or have
+-- failed, bounded; it yields. giveUp: what is there now. The caller calls it once and destroys the assets; an asset that
+-- arrives later is destroyed here.
+local function startCloths(race: any, deps: any): (giveUp: boolean?) -> { [string]: any }
 	local loaded: { [string]: any } = {}
 	local open, abandoned = 0, false
 	for _, preset in if race then race.presets else {} do
@@ -1154,9 +1211,9 @@ local function startCloths(race: any, deps: any): () -> { [string]: any }
 			open -= 1
 		end)
 	end
-	return function()
+	return function(giveUp: boolean?)
 		local waited = 0
-		while open > 0 and waited < FigureLibrary.LOAD_ATTEMPTS * FigureLibrary.LOAD_TIMEOUT do
+		while not giveUp and open > 0 and waited < FigureLibrary.LOAD_ATTEMPTS * FigureLibrary.LOAD_TIMEOUT do
 			deps.wait(POLL)
 			waited += POLL
 		end
@@ -1257,7 +1314,8 @@ function FigureLibrary.start(overrides: any?)
 		end)
 	end
 	-- Two assets, loaded in parallel; built only when both loaded. Id 0: not uploaded, settled at once. However it ends,
-	-- the enemy types that wear this kit are settled with it.
+	-- the enemy types that wear this kit are settled with it. The skinned cape loads beside them but is no condition:
+	-- without it the kit keeps its rigid cape.
 	local function startRobelior(id: string, entry: Kit)
 		deps.spawn(function()
 			local ok, err = pcall(function()
@@ -1275,6 +1333,19 @@ function FigureLibrary.start(overrides: any?)
 				if #problems > 0 then
 					return
 				end
+				-- One entry of the kind startCloths takes; id 0 (not uploaded) is no problem to report.
+				local cloths: { any } = {}
+				for outfit, option in merged.slots.outfit.options do
+					local cloth = option.cloth
+					if cloth and cloth.assetId ~= 0 then
+						local problem = clothProblem(cloth)
+						if problem then
+							deps.warn(`[Eldoria] kit manifest: {outfit}: cloth: {problem}`)
+						end
+						table.insert(cloths, { id = outfit, cloth = cloth })
+					end
+				end
+				local awaitCloths = startCloths({ presets = cloths }, deps)
 				local assets: { any } = { false, false }
 				local finished, abandoned = 0, false
 				for index, assetId in { baseId, knightId } do
@@ -1296,10 +1367,14 @@ function FigureLibrary.start(overrides: any?)
 					waited += POLL
 				end
 				abandoned = true
-				if finished < 2 or not assets[1] or not assets[2] then
-					for _, asset in assets do
-						if asset then
-							asset:Destroy()
+				local loaded = finished == 2 and assets[1] and assets[2]
+				local capes = awaitCloths(not loaded)
+				if not loaded then
+					for _, list in { assets, capes } :: { any } do
+						for _, asset in list do
+							if asset then
+								asset:Destroy()
+							end
 						end
 					end
 					return
@@ -1314,6 +1389,17 @@ function FigureLibrary.start(overrides: any?)
 				end)
 				assets[1]:Destroy()
 				assets[2]:Destroy()
+				for outfit, asset in capes do
+					if complete then
+						local worn, problem = pcall(function()
+							clothFrom(merged.slots.outfit.options[outfit].cloth, asset).Parent = kit.library
+						end)
+						if not worn then
+							deps.warn(`[Eldoria] kit of {id} keeps its rigid cape: {problem}`)
+						end
+					end
+					asset:Destroy()
+				end
 				assert(complete, kit)
 				kits[id] = kit
 			end)

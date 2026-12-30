@@ -42,7 +42,7 @@ def main():
         asset = f"creatures-{sp}-v1"
         spec = json.loads((ew.REPO / "assets/specs" / f"{asset}.json").read_text(encoding="utf-8"))
         bpy.ops.wm.open_mainfile(filepath=str(Path(a.blend).resolve() if a.blend else ew.REPO / "assets/source" / f"{asset}-fur.blend"))
-        parts = ew.RIGS[spec["rigKind"]][0]
+        parts = ew.rig_of(spec)[0]
         prefix = spec["creature"] + "_"
 
         def short(n):
@@ -54,7 +54,8 @@ def main():
         pivot = Vector(by_child[parts[0]]["positionStuds"])
         fold = {"deer": wm.DEER_FOLD, "roedeer": wm.ROEDEER_FOLD}.get(sp) or qm.LIES[sp]["fold"]
         out = {}
-        stages = wm.lie_stages(*fold)
+        kneel = {k: v for k, v in qm.LIES.get(sp, {}).items() if k == "kneel"}  # the wolf kneels less
+        stages = wm.lie_stages(*fold, **kneel)
         for stage in wm.LIE_PITCHED:
             joints_deg = stages[stage]
             pose = {j: (0.0, 0.0, 0.0) for j in wm.JOINTS}

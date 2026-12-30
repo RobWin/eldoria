@@ -30,6 +30,7 @@ EnemyRigBuilder.STAND_IN = {
 	ShadowCultist = "Skeleton",
 	Necromancer = "Skeleton",
 	OrcShaman = "OrcRaider",
+	AxeKnight = "Bandit",
 } :: { [string]: string }
 local POLL = 0.1
 local ROOT_SIZE = Vector3.new(2, 2, 1)

@@ -23,7 +23,8 @@ import math
 from dataclasses import dataclass, field
 
 JOINTS = ["Neck", "Tail1", "Tail2", "Shoulder_FL", "Shoulder_FR", "Hip_BL", "Hip_BR", "Knee_FL", "Knee_FR",
-          "Knee_BL", "Knee_BR"]  # CreaturePose.QuadJoints without Root
+          "Knee_BL", "Knee_BR",
+          "Jaw"]  # CreaturePose.QuadJoints without Root; Jaw moves the wolf only and stays last
 GROUPS = {"Shoulder_F": ("Shoulder_FL", "Shoulder_FR"), "Hip_B": ("Hip_BL", "Hip_BR"),
           "Knee_F": ("Knee_FL", "Knee_FR"), "Knee_B": ("Knee_BL", "Knee_BR")}
 ROOT_KEYS = ("pitch", "yaw", "roll", "lift")
@@ -41,7 +42,7 @@ def _vec(v):
 
 
 def expand_pose(joints):
-    """{group_or_joint: scalar|tuple} -> {joint: (x, y, z)} for all 11 non-root joints."""
+    """{group_or_joint: scalar|tuple} -> {joint: (x, y, z)} for all non-root joints."""
     out = {j: (0.0, 0.0, 0.0) for j in JOINTS}
     for name in [n for n in joints if n in GROUPS] + [n for n in joints if n not in GROUPS]:
         for j in GROUPS.get(name, (name,)):
@@ -147,7 +148,7 @@ def keyed(duration, keys, layers=(), dist_keys=None, travel=0.0):
         u = (t / duration) % 1.0 if t < duration else 1.0
         v = cur.at(u)
         pose = {j: tuple(v[3 * i:3 * i + 3]) for i, j in enumerate(JOINTS)}
-        root = dict(zip(ROOT_KEYS, v[33:37]))
+        root = dict(zip(ROOT_KEYS, v[3 * len(JOINTS):]))
         for layer in layers:
             layer(u, pose, root)
         frac = dcur.at(t / duration)[0] if dcur else t / duration
@@ -390,13 +391,13 @@ def _deer_shake():  # 3 s: body and head shake, fades in and out
     return fn
 
 
-def lie_stages(fold_f, fold_b):
+def lie_stages(fold_f, fold_b, kneel=(-60.0, -130.0)):
     """Joint poses (no pitch, no neck) of the stages of a lie-down: the front kneels first, then the hind legs follow.
     fold_f = (Shoulder_F, Knee_F), fold_b = (Hip_B, Knee_B) of the finished lie. m0..m6 are the mean of two neighbours,
     so the root pitch can follow the legs closely (see lie_clip)."""
     (sf, kf), (hb, kb) = fold_f, fold_b
     front = {"Shoulder_F": sf, "Knee_F": kf}
-    st = {"stand": {}, "k1": {"Shoulder_F": 0.25 * sf, "Knee_F": -60.0}, "k2": {"Shoulder_F": 0.4 * sf, "Knee_F": -130.0},
+    st = {"stand": {}, "k1": {"Shoulder_F": 0.25 * sf, "Knee_F": kneel[0]}, "k2": {"Shoulder_F": 0.4 * sf, "Knee_F": kneel[1]},
           "front": front, "half": {**front, "Hip_B": 0.5 * hb, "Knee_B": 0.5 * kb},
           "down": {**front, "Hip_B": hb, "Knee_B": kb}, "rise": {**front, "Hip_B": 0.4 * hb, "Knee_B": 0.47 * kb}}
 
@@ -416,13 +417,14 @@ LIE_UP = (("m5", 0.815), ("rise", 0.84), ("m6", 0.86), ("front", 0.88), ("m2", 0
           ("k1", 0.96), ("m0", 0.98))
 
 
-def lie_clip(dur, fold_f, fold_b, necks, pitches, tail=(6, 5, 3), breath=(0.8, 0.015, 5), tail_pose=None):
+def lie_clip(dur, fold_f, fold_b, necks, pitches, tail=(6, 5, 3), breath=(0.8, 0.015, 5), tail_pose=None,
+             kneel=(-60.0, -130.0)):
     """Kneel (front first), lie, rest and look (necks a, b, c), rise (hind legs first).
 
     `pitches` = {stage: root pitch} for LIE_PITCHED: with the hind legs still standing the body is tipped nose down so
     that the front legs (or knees) stay on the ground while the hind hooves do too. The numbers come from the real
     meshes (solve_lie_pitch.py); export_wildlife.py fails if an end of the animal hangs in the air in any sample."""
-    st = lie_stages(fold_f, fold_b)
+    st = lie_stages(fold_f, fold_b, kneel)
     tl = dict(tail_pose or {})
     a, b, c = necks
     neck_at = {"k1": (-6, 0, 0), "k2": (-4, 0, 0), "front": (-2, 0, 0), "rise": (8, 0, 0)}

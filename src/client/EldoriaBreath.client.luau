@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
+local ManaHud = require(script.Parent:WaitForChild("ManaHud"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 local BreathRules = require(Eldoria:WaitForChild("BreathRules"))
 local GameMode = require(Eldoria:WaitForChild("GameMode"))
@@ -43,7 +44,8 @@ local survival = GameMode.rules(GameMode.CURRENT).survival
 local function place()
 	local viewW = gui.AbsoluteSize.X
 	local touch = EldoriaInput.mode() == "touch"
-	local air = UiLayout.bottomStack(viewW, gui.AbsoluteSize.Y, touch, survival).transients.air
+	local air =
+		UiLayout.bottomStack(viewW, gui.AbsoluteSize.Y, touch, survival, nil, ManaHud.visible()).transients.air
 	local width = air.right - air.left
 	bar.frame.Position = UDim2.new(0.5, air.left - viewW / 2, 1, -air.top)
 	bar.frame.Size = UDim2.fromOffset(width, air.top - air.bottom)
@@ -77,6 +79,7 @@ player.CharacterRemoving:Connect(function()
 end)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 EldoriaInput.onChanged(place)
+ManaHud.onChanged(place)
 place()
 if player.Character then
 	bind(player.Character)

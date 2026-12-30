@@ -37,6 +37,7 @@ local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
 local GameMode = require(Eldoria:WaitForChild("GameMode"))
 local SURVIVAL = GameMode.rules(GameMode.CURRENT).survival
 local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
+local ManaHud = require(script.Parent:WaitForChild("ManaHud"))
 local HudIcons = require(script.Parent:WaitForChild("HudIcons"))
 local QuickHeal = require(script.Parent:WaitForChild("QuickHeal"))
 
@@ -458,7 +459,7 @@ EldoriaInput.registerPanel({ frame = list, close = closeMenu })
 -- ========================= Visibility and layout =========================
 
 local function layout()
-	local view = UiLayout.touchHud(hud.AbsoluteSize.X, hud.AbsoluteSize.Y, SURVIVAL)
+	local view = UiLayout.touchHud(hud.AbsoluteSize.X, hud.AbsoluteSize.Y, SURVIVAL, ManaHud.visible())
 	for name, button in pairs(buttons) do
 		setRect(button, view[name])
 	end
@@ -491,6 +492,7 @@ for _, gui in ipairs({ hud, menuGui }) do
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 end
 EldoriaInput.onChanged(show)
+ManaHud.onChanged(layout)
 player.CharacterAdded:Connect(onCharacter)
 if player.Character then
 	task.spawn(onCharacter, player.Character)
