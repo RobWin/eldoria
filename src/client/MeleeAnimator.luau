@@ -751,6 +751,22 @@ function MeleeAnimator:playDirectional(tool, direction, elapsed, windup, jointWr
 	return started
 end
 
+-- The server counted another direction than the running directional swing shows: its clip takes over, `elapsed` seconds
+-- into the swing. The strike sound is not repeated when it was already heard. Nothing happens when the direction is
+-- the shown one or no directional swing runs (never started, over, fading). Returns whether the clip changed.
+function MeleeAnimator:correctDirectional(tool, direction, elapsed)
+	local run = self.procedural
+	if
+		not (run and run.windup)
+		or run.fading
+		or run.stepIndex == DirectionalSwing.stepFor(direction, "sword")
+	then
+		return false
+	end
+	local onStrike = if run.fired.TrailOn then nil else run.onStrike
+	return self:playDirectional(tool, direction, elapsed, run.windup, self.jointWriter, onStrike)
+end
+
 -- The server ended the wind-up: fades a running directional swing out (CANCEL_FADE) and touches nothing else. Returns
 -- whether one was running.
 function MeleeAnimator:cancelDirectional()

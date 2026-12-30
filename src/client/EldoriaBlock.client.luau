@@ -9,8 +9,7 @@
 	(tag EldoriaCursorPanel, see EldoriaMovement) opens, or the character dies or respawns; the button has to
 	be pressed again then. Runtime behaviour is UNVERIFIED in Studio.
 
-	Blocking has no direction. With the directional melee prototype (docs/DIRECTIONAL-MELEE.md; the server created the
-	MeleeIntent remote) DirectionInput only hears that the button is held, to hide the direction ring meanwhile.
+	Blocking has no direction, with and without the directional melee prototype (docs/DIRECTIONAL-MELEE.md).
 ]]
 
 local Players = game:GetService("Players")
@@ -33,17 +32,6 @@ local held = {} -- ["mouse" | "gamepad"] = true while pressed
 local sent = false -- the last value sent
 local panelWatch = nil -- connected only while a button is held
 
--- The running DirectionInput module, or nil: the prototype is off.
-local function directionInput()
-	local module = remotes:FindFirstChild("MeleeIntent") and script.Parent:FindFirstChild("DirectionInput")
-	if not module then
-		return nil
-	end
-	local input = require(module)
-	input.start()
-	return input
-end
-
 local releaseAll
 
 local function update()
@@ -60,10 +48,6 @@ local function update()
 	end
 	if wants ~= sent then
 		sent = wants
-		local input = directionInput()
-		if input then
-			input.setGuarding(wants)
-		end
 		blockRemote:FireServer(wants)
 	end
 end

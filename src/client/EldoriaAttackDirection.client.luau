@@ -17,7 +17,7 @@ local NAME = "EldoriaAttackArrow"
 local MAX_STUDS = 70
 local SIZE = 34 -- pixels of the arrow
 local OUTLINE = 4 -- pixels the dark bar is longer and thicker than the bright one
--- Place in the billboard and rotation of the arrow, by the side of the SCREEN it stands for (DirectionInput's marker).
+-- Place in the billboard and rotation of the arrow, by the side of the SCREEN it stands for.
 local PLACES = {
 	left = { 0.2, 270 },
 	right = { 0.8, 90 },

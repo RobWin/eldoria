@@ -4,7 +4,7 @@
 	sword, optional shield). No Instances, no services, no clock of its own: every time is injected (`now`, seconds).
 	Only require: BlockRules (inArc is reused, not copied). BlockRules.DEFAULTS is not changed.
 
-	DIRECTIONS "left" | "right" | "middle"   the attacks; all that is ever sent.
+	DIRECTIONS "left" | "right" | "middle"   the attacks. Nobody chooses one: the server counts (nextAttack).
 	  An ATTACK direction is the side the weapon comes from AS THE ATTACKER SEES IT ("right" = the swing starts at
 	  the attacker's right). The defender looks at the attacker, so on his SCREEN the sides are mirrored (mirror).
 	FRONT "front"   what every guard is: blocking has no direction. The guard POSE may show a side (EldoriaGuardDir,
@@ -12,7 +12,7 @@
 
 	CONSTANTS
 	  WINDUP 0.6, GUARD_RAISE 0.05, SWING_RECOVERY 0.35 (swing interval is at least WINDUP + SWING_RECOVERY),
-	  FRONT_ARC_DEGREES 120, FRONT_THROUGH 0.5 (share of a melee hit that passes the sword guard)
+	  CYCLE_PAUSE 1.2, FRONT_ARC_DEGREES 120, FRONT_THROUGH 0.5 (share of a melee hit that passes the sword guard)
 
 	isDirection(value) -> boolean            an attack direction
 	clipFor(direction, weaponType) -> pose key?   the pose data keeps its keys "overhead" and "thrust": "middle" is the
@@ -21,6 +21,12 @@
 	guardClipFor(guard, weaponType) -> pose key?   the same for a shown guard; "front" shows the pose of "middle"
 	mirror(direction) -> direction?          the side of the defender an attack direction arrives at
 	isOneHandedSword(item) -> boolean        the ItemData row swings and guards in this mode (server and client ask this)
+
+	ATTACK CYCLE  CYCLE = right, left, middle, and again.
+	  nextAttack(last, readyAt, now) -> direction   the successor of `last`, the direction of the last accepted swing;
+	                                         readyAt = nextSwingTime of that swing. "right" when now is more than
+	                                         CYCLE_PAUSE later than readyAt, without a last swing and for junk. The
+	                                         server decides with it and the client predicts with it (one clock each).
 
 	GUARD STATE (pure, mutated in place)
 	  newState() -> state                      lowered
@@ -42,12 +48,14 @@ local BlockRules = require(script.Parent.BlockRules)
 local DirectionalMeleeRules = {}
 
 DirectionalMeleeRules.DIRECTIONS = { "left", "right", "middle" }
+DirectionalMeleeRules.CYCLE = { "right", "left", "middle" } -- order of the attacks
 DirectionalMeleeRules.FRONT = "front" -- a guard, never an attack
 DirectionalMeleeRules.FRONT_THROUGH = 0.5
 DirectionalMeleeRules.POSES = { "left", "right", "overhead", "thrust" } -- keys of the pose data, see clipFor
 DirectionalMeleeRules.WINDUP = 0.6
 DirectionalMeleeRules.GUARD_RAISE = 0.05
 DirectionalMeleeRules.SWING_RECOVERY = 0.35
+DirectionalMeleeRules.CYCLE_PAUSE = 1.2 -- seconds after the earliest next swing until the cycle starts again
 DirectionalMeleeRules.FRONT_ARC_DEGREES = 120
 DirectionalMeleeRules.MAX_PACKED_LENGTH = 64
 DirectionalMeleeRules.MAX_SEQUENCE = 2 ^ 53 -- largest exactly representable integer; shared by pack and unpack
@@ -107,6 +115,20 @@ function DirectionalMeleeRules.nextSwingTime(now: number, weaponCooldown: number
 		return nil
 	end
 	return now + math.max(weaponCooldown, DirectionalMeleeRules.WINDUP + DirectionalMeleeRules.SWING_RECOVERY)
+end
+
+function DirectionalMeleeRules.nextAttack(last: any, readyAt: any, now: any): string
+	local cycle = DirectionalMeleeRules.CYCLE
+	local index = table.find(cycle, last)
+	if
+		index == nil
+		or not isFinite(readyAt)
+		or not isFinite(now)
+		or now - readyAt > DirectionalMeleeRules.CYCLE_PAUSE
+	then
+		return cycle[1]
+	end
+	return cycle[index % #cycle + 1]
 end
 
 function DirectionalMeleeRules.inFrontCone(lookX: number, lookZ: number, toX: number, toZ: number): boolean

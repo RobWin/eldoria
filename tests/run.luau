@@ -751,7 +751,7 @@ local function loadSpellCast(name: string): any
 end
 local spellCastRules = loadSpellCast("SpellCastRules")
 local spellCastContexts = loadSpellCast("SpellCastContexts")
--- Directional melee prototype, slice 1 (pure): config switch, rules with the real BlockRules, direction rules (WASD keys, stick, swipe).
+-- Directional melee prototype, slice 1 (pure): config switch, rules with the real BlockRules, attack cycle.
 local directionalSwing = jointWriterSubject.load("src/shared/Eldoria/DirectionalSwing.luau", {
 	script = { Parent = { DirectionalMeleeRules = directionalMeleeRules } },
 	require = function(module: any): any
@@ -760,14 +760,12 @@ local directionalSwing = jointWriterSubject.load("src/shared/Eldoria/Directional
 	end,
 })
 local comboRules = loadPure("src/shared/Eldoria/ComboRules.luau", "ComboRules")
-local directionIntent = loadPure("src/shared/Eldoria/DirectionIntent.luau", "DirectionIntent")
 for _, case in ipairs(require("./shared/DirectionalMeleeCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = {
 			config = loadPure("src/shared/Eldoria/DirectionalMeleeConfig.luau", "DirectionalMeleeConfig"),
 			rules = directionalMeleeRules,
-			intent = directionIntent,
 			block = blockRulesPure,
 			read = fs.readFile,
 		},
@@ -789,7 +787,6 @@ local clientWorldSubject = {
 		BowIK = bowIK,
 		BowIntent = bowIntent,
 		ComboRules = comboRules,
-		DirectionIntent = directionIntent,
 		DirectionalMeleeRules = directionalMeleeRules,
 		DirectionalSwing = directionalSwing,
 		HitFeedback = hitFeedback,
