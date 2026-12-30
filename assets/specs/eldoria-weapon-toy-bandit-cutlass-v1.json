@@ -1,0 +1,136 @@
+{
+  "id": "eldoria-weapon-toy-bandit-cutlass-v1",
+  "kind": "WEAPON",
+  "name": "Bandit toy cutlass v1 (traced style, original design)",
+  "category": "weapon",
+  "weaponType": "sword",
+  "race": "bandit",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "source": "assets/source/eldoria-weapon-toy-bandit-cutlass-v1.blend",
+  "generator": "tools/gen/build_traced_sword.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "original design in the owner-accepted traced toy style (chunky, painted vertex-colour gradients); not redrawn after any design sheet, no sheet was consulted for its shape",
+  "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
+  "blenderVersion": "5.2.5 LTS",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin)",
+  "frame": "blade along Blender +Y (tip up), width along Z, thickness along X; length 3.5 studs of arsenal row B01 (pommel end -0.10 m, tip 0.88 m); broad gently curved single-edged blade, cutting edge on build -Z, tip swept toward +Z (spine side); shell guard centred on the grip axis",
+  "triangles": 906,
+  "maxTriangles": 2999,
+  "meshSha256": "41440525915e9afe4977bf1bc93763079d5343b4ed216ebab60e32e5793497e7",
+  "materials": 1,
+  "materialNames": [
+    "Toy | painted"
+  ],
+  "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
+  "bbox": {
+    "min": [
+      -0.1077,
+      -0.1,
+      -0.1077
+    ],
+    "max": [
+      0.1077,
+      0.88,
+      0.1077
+    ],
+    "sizeM": [
+      0.2154,
+      0.98,
+      0.2154
+    ]
+  },
+  "dimensionsStuds": [
+    0.769,
+    3.5,
+    0.769
+  ],
+  "widthCapM": 0.448,
+  "meshSizeStudsAtWiring": {
+    "x": 0.769,
+    "y": 0.769,
+    "z": 3.5
+  },
+  "wiringNote": "no WeaponDefs row yet; meshSizeStuds must be set from these values at wiring",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "orientation": {
+    "status": "same export recipe as the toy longsword v1, Studio-unverified",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-bandit-cutlass-v1/eldoria-weapon-toy-bandit-cutlass-v1.fbx",
+      "rawBboxMinCm": [
+        -10.769,
+        -10.769,
+        -10.0
+      ],
+      "rawBboxMaxCm": [
+        10.769,
+        10.769,
+        88.0
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 0.0,
+      "errors": []
+    }
+  },
+  "colourGate": {
+    "stopsCompared": 461,
+    "cornersCompared": 2718,
+    "worstSrgbDeviation": 0.00204,
+    "tolerance": 0.00588,
+    "errors": []
+  },
+  "dimensionGates": {
+    "axes": "blade Y, width Z, thickness X, metres",
+    "fistBoxHalfY": 0.077,
+    "handHalfZ": 0.087,
+    "gripHalfWidthLimit": 0.06,
+    "gripHalfWidth": 0.022,
+    "widthM": 0.2154,
+    "zCentred": false,
+    "twoHanded": false,
+    "pommelIntrusion": {
+      "fist": {
+        "vertices": 36,
+        "highestY": -0.048,
+        "maxHalfWidth": 0.032
+      }
+    },
+    "partVertices": {
+      "blade": 169,
+      "guard": 112,
+      "grip": 108,
+      "pommel": 72
+    },
+    "gripPosY": {
+      "studs": 0.0,
+      "predicted": true,
+      "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
+    },
+    "errors": []
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "owner approval of the look"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "Grip data",
+    "src/ changes",
+    "WeaponDefs.luau wiring",
+    "glow around the blade (runtime effect, not in the mesh)"
+  ],
+  "arsenalId": "B01",
+  "arsenalLengthStuds": 3.5
+}

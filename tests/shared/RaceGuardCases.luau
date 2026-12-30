@@ -6,6 +6,8 @@
 -- roblox, modules }.
 type Case = { name: string, run: (any) -> () }
 
+local GuardRigs = require("./GuardRigs") :: any
+
 local RACES = { "Human", "Elf", "Dwarf", "Orc" }
 local TYPES = { "sword", "axe", "spear", "hammer", "dagger", "sword2h", "axe2h", "spear2h", "hammer2h" }
 local TWO_BASE: { [string]: string } =
@@ -596,27 +598,58 @@ local HANDOVER = { body = 0.2, head = 0.05, gap = 0.3, orcGap = 0.5, orcScaledGa
 -- ground (axe_1 with the longest axe: 0.057 and 0.186) and left hand off the haft (0.058 and 0.491). Body and head
 -- clearance of the strike are NOT checked here.
 local STRIKE = { ground = 0.05, gap = 0.1, scaledGround = 0.15, scaledGap = 0.5 }
+-- In the game the left arm of axe2h, hammer2h and sword2h is corrected by HaftHand (the layer above the swing, weight 1 while
+-- the weapon is held), so the hand-over is measured on the corrected arm, at the grip point the solve chose. When the body
+-- cannot be measured the raw row is shown (haftPose returns nil); the raw gaps are guarded too. A number here is a
+-- documented exception of the RAW hand-over gap (largest of both spans) above the limit, never a loosened threshold: the
+-- case fails when the raw gap differs from it by more than 0.02 or does not exceed the limit.
+local RAW_GAP_EXCEPTIONS: { [string]: number } = {
+	["Dwarf axe2h_1"] = 0.38,
+	["Dwarf axe2h_2"] = 0.302,
+}
 case(
 	"model: guard to wind-up and back clears body, head and ground; the strike clears the ground and keeps the haft",
 	function(s)
 		local failures = {}
+		local rawWorst: { [string]: { gap: number, limit: number } } = {}
 		eachStep(s, function(race, weaponType, step, markers, duration)
 			for _, scale in ipairs(scalesOf(race)) do
-				local function measure(from: number, to: number): (number, number, number, number)
+				local scaled = scale == ORC_SCALE
+				local haftOn = s.modules.HaftHand.applies(weaponType)
+				local rig = GuardRigs.default(s.roblox, scale, "default")
+				local base = s.grips.get(TWO_BASE[weaponType] or weaponType)
+				local hand = haftOn and s.modules.HaftHand.rig(GuardRigs.measured(s.roblox, rig, base)) or nil
+				-- haft: the left arm through HaftHand (the fingers measured at solved.at); else the raw blended pose.
+				local function measure(
+					from: number,
+					to: number,
+					haft: boolean
+				): (number, number, number, number)
 					local ground, body, head, gap = math.huge, math.huge, math.huge, 0
 					for i = 0, 16 do
 						local pose = swingFrames(s, race, weaponType, step, from + (to - from) * i / 16)
+						local solved = nil
+						if haft and hand then
+							solved = s.modules.HaftHand.solve(hand, weaponType, pose)
+							if solved then
+								pose = table.clone(pose)
+								pose.LeftUpperArm, pose.LeftLowerArm, pose.LeftHand =
+									solved.LeftUpperArm, solved.LeftLowerArm, solved.LeftHand
+							end
+						end
 						local f = bodyFrames(s, pose, weaponType, scale)
 						local g, b, h = clearance(s, f, weaponType, scale)
 						ground, body, head = math.min(ground, g), math.min(body, b), math.min(head, h)
-						if TWO_BASE[weaponType] then
+						if solved then
+							local frames = GuardRigs.frames(s.roblox, rig, pose, base)
+							gap = math.max(gap, GuardRigs.gap(s.roblox, rig, frames, solved.at))
+						elseif TWO_BASE[weaponType] then
 							gap = math.max(gap, leftGap(s, f, weaponType, scale))
 						end
 					end
 					return ground, body, head, gap
 				end
-				local scaled = scale == ORC_SCALE
-				local strikeGround, _, _, strikeGap = measure(markers.TrailOn, markers.TrailOff)
+				local strikeGround, _, _, strikeGap = measure(markers.TrailOn, markers.TrailOff, false)
 				if
 					strikeGround < (if scaled then STRIKE.scaledGround else STRIKE.ground)
 					or strikeGap > (if scaled then STRIKE.scaledGap else STRIKE.gap)
@@ -638,7 +671,16 @@ case(
 					elseif race == "Orc" then HANDOVER.orcGap
 					else HANDOVER.gap
 				for _, span in ipairs({ { 0, markers.TrailOn }, { markers.TrailOff, duration } }) do
-					local ground, body, head, gap = measure(span[1], span[2])
+					local ground, body, head, gap = measure(span[1], span[2], true)
+					if haftOn then
+						local _, _, _, raw = measure(span[1], span[2], false)
+						local key =
+							string.format("%s %s_%d%s", race, weaponType, step, if scaled then " orc" else "")
+						local seen: { gap: number, limit: number } = rawWorst[key]
+							or { gap = 0, limit = limit }
+						seen.gap = math.max(seen.gap, raw)
+						rawWorst[key] = seen
+					end
 					-- The longest axe skims the ground in the tuned strike already; the race lean may not lower it.
 					local floor = math.min(0.6, strikeGround - 0.05)
 					if ground < floor or body < HANDOVER.body or head < HANDOVER.head or gap > limit then
@@ -659,6 +701,26 @@ case(
 				end
 			end
 		end)
+		local seenKeys: { [string]: boolean } = {}
+		for key, seen in pairs(rawWorst) do
+			local known = RAW_GAP_EXCEPTIONS[key]
+			if known then
+				seenKeys[key] = true
+				if math.abs(seen.gap - known) > 0.02 or known <= seen.limit then
+					table.insert(
+						failures,
+						string.format("%s raw gap documented %.3f, measured %.3f", key, known, seen.gap)
+					)
+				end
+			elseif seen.gap > seen.limit then
+				table.insert(failures, string.format("%s raw gap %.3f over %.2f", key, seen.gap, seen.limit))
+			end
+		end
+		for key in pairs(RAW_GAP_EXCEPTIONS) do
+			if not seenKeys[key] then
+				table.insert(failures, key .. " documented raw gap not measured")
+			end
+		end
 		eq(table.concat(failures, "; "), "", "failures")
 	end
 )
@@ -828,6 +890,7 @@ local function newWorld(s: any): any
 			end,
 		},
 		CFrame = s.roblox.CFrame,
+		Vector3 = s.roblox.Vector3,
 		print = print,
 		warn = function(text: string)
 			error(text)
@@ -1150,5 +1213,199 @@ exported.kit = {
 	clearance = clearance,
 	angleBetween = angleBetween,
 }
+
+-- ===== haft hand (HaftHand.solve on the CharacterJointWriter above the swing) =====
+
+-- A character with the joint frames and hands of a measured body (KitManifest dwarf), holding the axe of the Dwarf.
+local function fittedCharacter(s: any, character: any, rig: any): any
+	for _, joint in pairs(character.joints) do
+		local frames = rig.joints[joint.Name]
+		if frames then
+			joint.C0, joint.C1 = frames.c0, frames.c1
+		end
+	end
+	local turn = s.roblox.CFrame.Angles(math.rad(-90), 0, 0)
+	local right =
+		attach(newInstance(s, "Attachment", "RightGripAttachment"), character:FindFirstChild("RightHand"))
+	right.CFrame = rig.rightGrip
+	local left =
+		attach(newInstance(s, "Attachment", "LeftGripAttachment"), character:FindFirstChild("LeftHand"))
+	left.CFrame = s.roblox.CFrame.new(rig.fingers) * turn
+	character:FindFirstChild("Head").Size = s.roblox.Vector3.new(1.2, 1.2, 1.2)
+	character:FindFirstChild("RightHand").Size = s.roblox.Vector3.new(0.6, 0.8, 0.7)
+	character:FindFirstChild("LeftHand").Size = s.roblox.Vector3.new(0.6, 0.8, 0.7)
+	return character
+end
+
+-- Distance of the left fingers from the haft axis, and where along it (studs from the right fist toward the blade).
+local function fingersOnHaft(s: any, rig: any, character: any): (number, number)
+	local pose = {}
+	for part, joint in pairs(character.joints) do
+		pose[part] = joint.Transform
+	end
+	local f = GuardRigs.frames(s.roblox, rig, pose, s.grips.get("axe"))
+	local at = f.handle:PointToObjectSpace(f.LeftHand * rig.fingers)
+	return math.sqrt(at.X ^ 2 + at.Y ^ 2), f.gripZ - at.Z
+end
+
+case(
+	"client: haft hand puts the left fingers on the haft, yields to harvest, and lets go on unequip",
+	function(s)
+		local rig =
+			GuardRigs.fromBody(s.roblox, s.load("src/server/KitManifest.luau", {}).body, "dwarf", { "Dwarf" })
+		local world, other = watching(s, nil, "Dwarf")
+		fittedCharacter(s, other, rig)
+		other.hold("AxeDwarfBearded").Grip = s.roblox.CFrame.new(0, 0, 0.55)
+			* s.roblox.CFrame.Angles(math.rad(-70), 0, 0)
+		world.frames(60)
+		local off, at = fingersOnHaft(s, rig, other)
+		assert(off < 0.25, string.format("fingers %.3f off the haft axis", off))
+		local range = s.modules.HaftHand.HAFTS.axe2h
+		assert(at >= range.min - 0.05 and at <= range.max + 0.05, string.format("grip at %.2f", at))
+		-- The row alone (the layer is skipped) is what the left arm does when a harvest clip runs.
+		local writer = world.CharacterJointWriter.forCharacter(other)
+		local harvest = writer:addLayer({
+			order = 80,
+			tag = "harvest",
+			joints = {},
+			apply = function(_: any, below: any): any
+				return below
+			end,
+		})
+		world.frames(45)
+		for _, part in ipairs({ "LeftUpperArm", "LeftLowerArm", "LeftHand" }) do
+			local frame = toCFrame(s, s.guard.get("Dwarf", "axe2h")[part])
+			assert(angleBetween(frame, other.joints[part].Transform) < 0.2, "yielded to harvest: " .. part)
+		end
+		writer:removeLayer(harvest)
+		world.frames(30)
+		off = fingersOnHaft(s, rig, other)
+		assert(off < 0.25, "back on the haft after the harvest")
+		other.hold(nil)
+		world.frames(60)
+		expectRest(s, other, "unequipped")
+		eq(world.signal:connectionCount(), 0, "the layers are gone")
+	end
+)
+
+-- Frames `count` frames and returns the largest turn of one left arm joint between two frames, in degrees.
+local LEFT_ARM = { "LeftUpperArm", "LeftLowerArm", "LeftHand" }
+-- The fades (0.09 s, 0.1 s on a yield) turn a joint by 17 % of the way per 60 fps frame: 18.6 degrees of the 117 degrees of
+-- the hand on this body (measured). The old layer dropped the whole way (117 degrees) in one frame.
+local LEFT_STEP_MAX = 30
+local function leftSteps(world: any, character: any, count: number): number
+	local last = {}
+	for _, part in ipairs(LEFT_ARM) do
+		last[part] = character.joints[part].Transform
+	end
+	local worst = 0
+	for _ = 1, count do
+		world.frames(1)
+		for _, part in ipairs(LEFT_ARM) do
+			local now = character.joints[part].Transform
+			worst = math.max(worst, angleBetween(last[part], now))
+			last[part] = now
+		end
+	end
+	return worst
+end
+
+-- A dwarf kit body holding the two-handed axe, settled in the guard; `grip` sets the grip of any Tool held later.
+local function haftWorld(s: any): (any, any, any, (string?) -> any)
+	local rig =
+		GuardRigs.fromBody(s.roblox, s.load("src/server/KitManifest.luau", {}).body, "dwarf", { "Dwarf" })
+	local world, other = watching(s, nil, "Dwarf")
+	fittedCharacter(s, other, rig)
+	local function hold(itemId: string?): any
+		local tool = other.hold(itemId)
+		if tool then
+			tool.Grip = s.roblox.CFrame.new(0, 0, 0.55) * s.roblox.CFrame.Angles(math.rad(-70), 0, 0)
+		end
+		return tool
+	end
+	hold("AxeDwarfBearded")
+	world.frames(60)
+	return world, other, rig, hold
+end
+
+local function expectSmooth(world: any, other: any, count: number, label: string)
+	local worst = leftSteps(world, other, count)
+	assert(
+		worst <= LEFT_STEP_MAX,
+		string.format("%s: the left arm turned %.1f degrees in one frame", label, worst)
+	)
+end
+
+case(
+	"client: haft hand fades out on unequip, a swap to a one-handed weapon and a yield without a jump",
+	function(s)
+		local world, other, rig, hold = haftWorld(s)
+		-- unequip: the arm must not drop to the baked row in one frame
+		hold(nil)
+		expectSmooth(world, other, 60, "unequip")
+		expectRest(s, other, "unequipped")
+		-- 2h -> 1h and back
+		hold("AxeDwarfBearded")
+		world.frames(60)
+		hold("IronSword")
+		expectSmooth(world, other, 60, "2h to 1h")
+		hold("AxeDwarfBearded")
+		expectSmooth(world, other, 60, "1h to 2h")
+		assert((fingersOnHaft(s, rig, other)) < 0.25, "on the haft again")
+		-- yield to a harvest clip and release
+		local writer = world.CharacterJointWriter.forCharacter(other)
+		local harvest = writer:addLayer({
+			order = 80,
+			tag = "harvest",
+			joints = {},
+			apply = function(_: any, below: any): any
+				return below
+			end,
+		})
+		expectSmooth(world, other, 45, "yield")
+		for _, part in ipairs(LEFT_ARM) do
+			local frame = toCFrame(s, s.guard.get("Dwarf", "axe2h")[part])
+			assert(angleBetween(frame, other.joints[part].Transform) < 0.2, "faded to the row: " .. part)
+		end
+		writer:removeLayer(harvest)
+		expectSmooth(world, other, 30, "release")
+		assert((fingersOnHaft(s, rig, other)) < 0.25, "on the haft after the release")
+	end
+)
+
+case(
+	"client: haft hand crossfades 2h/2h swaps, a re-measure, a re-equip mid-fade and replaced joints",
+	function(s)
+		local world, other, rig, hold = haftWorld(s)
+		hold("SwordOrcSlab")
+		expectSmooth(world, other, 60, "axe to sword2h")
+		hold("HammerOrcMaul")
+		expectSmooth(world, other, 60, "sword2h to hammer2h")
+		hold("AxeDwarfBearded")
+		world.frames(60)
+		-- the fade of an unequip is still running when the next weapon is drawn
+		hold(nil)
+		world.frames(4)
+		hold("AxeDwarfBearded")
+		expectSmooth(world, other, 60, "re-equip mid-fade")
+		assert((fingersOnHaft(s, rig, other)) < 0.25, "on the haft after the re-equip")
+		-- a changed grip is measured again
+		local tool = other:FindFirstChildOfClass("Tool")
+		tool.Grip = s.roblox.CFrame.new(0, 0, 0.9) * s.roblox.CFrame.Angles(math.rad(-55), 0, 0)
+		expectSmooth(world, other, 60, "re-measure")
+		-- a replaced joint restarts the guard; the haft hand carries its weight and its last arm over
+		local part = other:FindFirstChild("RightUpperArm")
+		local old = other.joints.RightUpperArm
+		local joint = addJoint(s, part, "RightShoulder")
+		joint.C0, joint.C1 = old.C0, old.C1
+		detach(old)
+		other.joints.RightUpperArm = joint
+		expectSmooth(world, other, 60, "replaced joint")
+		eq(world.signal:connectionCount(), 1, "one connection, no second guard")
+		hold(nil)
+		expectSmooth(world, other, 60, "unequip after the replacement")
+		expectRest(s, other, "unequipped")
+	end
+)
 
 return exported

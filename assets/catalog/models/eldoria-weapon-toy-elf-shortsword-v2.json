@@ -1,0 +1,27 @@
+{
+  "id": "eldoria-weapon-toy-elf-shortsword-v2",
+  "summary": "Elf shortsword rebuilt after the owner rejected the curved blade as banana-like: now a broad leaf blade (0.20 m wide) with an essentially straight axis (sweep 9 mm), pinched waist and small barbs near the guard, widest in the upper third, straight sharp angled taper to the tip, raised midrib with painted lime ribs and dark green fullers; chunky sheet-like gold guard with a teal gem on each face, thin green wrapped grip, round gold pommel with a gem on each face. Differs from the elf leaf blade (long blade widest low, diamond plate guard) in the upper-third swelling, waist with barbs and the plain slab guard. Painted vertex-colour gradients, no textures. Built in Blender, uploaded to Roblox 2026-12-27 and viewed in Studio, wired in code, not walk-tested.",
+  "category": "weapon",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "sword",
+    "toy-style",
+    "vertex-colour",
+    "shortsword"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "77519634456869",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "98271213582761",
+      "state": "current"
+    }
+  ],
+  "notes": "Local candidate (tools/gen/build_traced_sword.py) replacing Studio row SwordElfShort. meshSizeStuds was changed at wiring (see spec). Uploaded 2026-12-27 (moderation Approved) and viewed in Studio; not placed, wired in code, not walk-tested. Third build: the curved version was rejected by the owner (banana look). Front (+X broad face), rear, side and three-quarter renders (Claude, 2026-12-27; local renders before upload.) show: a broad straight leaf blade (0.196 m wide, waist and small barbs above the guard, widest at about 575 mm of the 753 mm tip height), raised midrib, lime ribs, a 0.36 m wide slab guard (bbox centred in Z), teal gems on guard and pommel, grip bands. Comparisons: assets/previews/eldoria-weapon-toy-elf-shortsword-v2/vergleich.png and neben-blattklinge.png (this sword left, elf leaf blade v2 right; local only). Remaining mismatches: barbs and waist are small and softly shaded, blade edges are not as crisply bevelled as on the leaf blade; blade length fixed by the v3 Y extents; thickness estimated. Collision: none authored, not verified (the spec lists collision under notVerified). Owner has not judged the look."
+}

@@ -1,0 +1,27 @@
+{
+  "id": "eldoria-weapon-toy-human-hatchet-v1",
+  "summary": "Human hatchet, chunky one-handed hatchet: flat-backed steel head with a broad rounded bit, beard and toe, iron collar, oval wooden haft with leather-wrapped grip, wooden butt knob; edge on build -Z. Traced toy style (painted vertex colours, no textures), original design. Built in Blender, uploaded to Roblox 2026-12-27 and viewed in Studio, wired in code, not walk-tested.",
+  "category": "weapon",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "axe",
+    "hatchet"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "120487439219707",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "82283571916480",
+      "state": "current"
+    }
+  ],
+  "notes": "Local candidate (tools/gen/build_traced_sword.py, module tools/gen/traced/human_hatchet_v1.py) replacing Studio row AxeHumanHatchet; the old mesh is superseded. meshSizeStuds was changed at wiring (see spec). Original design in the traced toy style (no design sheet consulted). Uploaded 2026-12-27 (moderation Approved) and viewed in Studio; not placed, wired in code, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-27; assets/previews/eldoria-weapon-toy-human-hatchet-v1/four-view.png, local only; overview assets/previews/bandit-weapons-overview.png) reviewed: size 49 x 784 x 156 mm (X thickness, Y length, Z width), 850 triangles; front is +X, pivot is the grip at the origin, blade/shaft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+}

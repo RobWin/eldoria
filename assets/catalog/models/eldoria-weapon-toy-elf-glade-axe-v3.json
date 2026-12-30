@@ -1,0 +1,18 @@
+{
+  "id": "eldoria-weapon-toy-elf-glade-axe-v3",
+  "summary": "Elf glade axe, two-handed elf axe: double-bit head in lime green with gold rim (larger left bit with swept horns, smaller right bit), gold centre post with a green gem, brown haft with green cord wraps at the two grip zones, gold butt. Traced toy style (painted vertex colours, no textures), redrawn after the elf axe of the weapons-race-kit sheet (a very small drawing, outline approximate). Third draft after the owner found the toy axes too long with small heads and thin hafts: head scaled up, haft 1.4x thicker (figures: the spec JSON). Built in Blender, not uploaded, not in Studio, not wired, not walk-tested.",
+  "category": "weapon",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "axe",
+    "elf",
+    "toy-style",
+    "two-handed",
+    "v3-proportions",
+    "vertex-colour"
+  ],
+  "ids": [],
+  "notes": "Replaces elf-glade-axe-v2 (stays as is, its Roblox ids untouched; superseded for the look, not for the game until wired). Module tools/gen/traced/elf_glade_axe_v3.py built with tools/gen/build_traced_sword.py; big-head rework 2026-12-28: head NOT fitted to clearance spans any more (reported in the spec as headFit). Arsenal row E10 gives 3.80 studs; built 2.80, shortened on the owner's wish \"Die Äxte sehen noch zu lang aus\". width_cap raised from 0.448 m to 1.0 m on the owner's chat wish \"da muss die Schneideklinge deutlich größer werden\" (this head is wider than the old cap). The old name envelopes must be widened at wiring (RaceGuardCases, WeaponGripCases); sizes, head start and Handle-Y span are in the spec (headFit, dimensionsStuds). Cutting edge on build -Z (Handle -Y) for every axe, no gripRollDeg 180 for the cleaver. Collision: none authored, not verified. Front is +X, pivot is the grip at the origin, haft along +Y. Front, side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/<id>/four-view.png, local only; re-rendered after the head rework) and the in-hand sheet waffen-test/1-aexte-gross.png (EldoriaBackup) looked at. Studio status: not imported, not uploaded, not placed, not walk-tested. Owner has not judged the look. Arsenal row E10 stays on the v2 entry."
+}

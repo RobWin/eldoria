@@ -1,0 +1,25 @@
+{
+  "id": "eldoria-weapon-toy-bandit-dagger-v1",
+  "summary": "Bandit-style clip-point working knife: broad blade with straight spine swept to a sharp clip point, brass bolster, fat oval wooden slab handle with three brass rivets, brass butt cap. Traced toy style (painted vertex colours, no textures), original design. Built in Blender, uploaded to Roblox 2026-12-27 and viewed in Studio, wired in code, not walk-tested.",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "bandit",
+    "dagger"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "96664692876975",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "87320044679011",
+      "state": "current"
+    }
+  ],
+  "notes": "Local candidate (tools/gen/build_traced_sword.py, module tools/gen/traced/bandit_dagger_v1.py) replacing Studio row DaggerBandit; the old mesh is superseded. meshSizeStuds was changed at wiring (see spec). Original design in the traced toy style (no design sheet consulted). Uploaded 2026-12-27 (moderation Approved) and viewed in Studio; not placed, wired in code, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-27; assets/previews/eldoria-weapon-toy-bandit-dagger-v1/four-view.png, local only; overview assets/previews/bandit-weapons-overview.png) reviewed: size 41 x 616 x 90 mm (X thickness, Y length, Z width), 558 triangles; front is +X, pivot is the grip at the origin, blade/shaft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+}

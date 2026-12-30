@@ -8,12 +8,13 @@
     {
       "type": "Model",
       "id": "115863808941351",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "73966172129741",
-      "state": "current"
+      "state": "superseded"
     }
-  ]
+  ],
+  "supersededBy": "eldoria-weapon-toy-goblin-scrap-v2"
 }

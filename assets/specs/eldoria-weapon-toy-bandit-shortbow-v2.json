@@ -1,0 +1,239 @@
+{
+  "id": "eldoria-weapon-toy-bandit-shortbow-v2",
+  "kind": "WEAPON",
+  "name": "Bandit toy shortbow v2 (traced style, after the weapons-race-kit sheet)",
+  "category": "weapon",
+  "weaponType": "bow",
+  "race": "bandit",
+  "replacesRow": "Shortbow",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "source": "assets/source/eldoria-weapon-toy-bandit-shortbow-v2.blend",
+  "generator": "tools/gen/traced_ranged/build_traced_ranged.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "redrawn after the owner's weapons-race-kit sheet, row Menschen (the human bow: short thick C-shaped bow, orange-brown wood, silver clamp, gold tip knobs); the sheet has no bandit row, so the bandit shortbow takes the human bow's shape with hemp wraps. Looked at as a crop, no pixel is used and the build never reads it",
+  "blenderVersion": "5.2.5 LTS",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin = raw FBX origin; the Handle centre once wired)",
+  "look": "short thick C-shaped brown stave, gold tip knobs, silver clamp and hemp wraps, leather grip with silver rings",
+  "frame": "limbs along Blender +Y (upper tip +Y = raw FBX +Z), string and belly on Blender -Z (raw -Y), arrow shelf on Blender +X (raw -X), grip at the origin; no string in the mesh",
+  "triangles": 1984,
+  "maxTriangles": 2999,
+  "meshSha256": "6e9b3eb62566e831aae6f2fe475c765000de6002d6eadc891cf061c623998834",
+  "materials": 1,
+  "materialNames": [
+    "Toy | painted"
+  ],
+  "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake",
+  "bbox": {
+    "min": [
+      -0.0335,
+      -0.4721,
+      -0.2002
+    ],
+    "max": [
+      0.044,
+      0.4721,
+      0.0319
+    ],
+    "sizeM": [
+      0.0775,
+      0.9443,
+      0.2321
+    ]
+  },
+  "dimensionsStuds": [
+    0.277,
+    3.372,
+    0.829
+  ],
+  "wiring": {
+    "entry": "Shortbow",
+    "size": {
+      "x": 0.2768,
+      "y": 0.8288,
+      "z": 3.3724
+    },
+    "expectedMeshSize": {
+      "x": 7.75,
+      "y": 23.2065,
+      "z": 94.4268
+    },
+    "position": {
+      "x": -0.0188,
+      "y": 0.0,
+      "z": 0.3006
+    },
+    "stringZ": 0.715,
+    "stringLength": 3.1276,
+    "note": "replaces the CodeWeaponMeshes.luau entry at wiring: size, expectedMeshSize / expectedMeshSizeAlt, bow.position, bow.stringZ, bow.stringLength; gripPosZ stays 0.2 (not read for bows)",
+    "formula": "bows: position = (cx, cz, -cy) of the raw bbox centre in studs, because buildMeshBow sets the mesh CFrame to Handle * fromMatrix(position, (-1,0,0), (0,0,-1), (0,-1,0)) and a MeshPart pivots on its bbox centre; stringZ = -y of the string points, stringLength = 2 * z. crossbows: gripPosY = -cy, gripPosZ = +cz (raw bbox centre, studs)",
+    "status": "computed, not Studio-verified; the v1 control reproduces the shipped numbers"
+  },
+  "orientationAsserted": {
+    "checkedOn": "the written FBX, raw vertices (mm)",
+    "rawBboxMm": {
+      "min": [
+        -44.0,
+        -200.205,
+        -472.134
+      ],
+      "max": [
+        33.5,
+        31.86,
+        472.134
+      ]
+    },
+    "stringPoints": {
+      "unit": "mm in the raw FBX frame",
+      "upper": [
+        0.0,
+        -200.205,
+        437.866
+      ],
+      "lower": [
+        0.0,
+        -200.205,
+        -437.866
+      ],
+      "nearestFbxVertexMm": [
+        0.0,
+        0.0
+      ],
+      "rule": "x = 0, y = -stringZ, z = +/-stringLength/2; belly pole of the limb ring at the nock groove / lift-off"
+    },
+    "stringClear": {
+      "vertexCutsBelowStringLine": 0,
+      "worstMm": 2.136
+    },
+    "orientation": {
+      "restSide": "-X",
+      "shelfVertices": 16,
+      "shelfZRangeMm": [
+        56.0,
+        71.0
+      ],
+      "xMinMm": -44.0,
+      "xMaxMm": 33.5,
+      "upperTip": "+Z",
+      "stringSide": "-Y"
+    },
+    "lengthMm": 944.268
+  },
+  "orientation": {
+    "status": "asserted on the raw FBX file; the Roblox-rendered axes are PREDICTED from the other weapon sets, not measured",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True (same recipe as the toy swords)"
+  },
+  "control": {
+    "bow": {
+      "mesh": "eldoria-weapon-bow-bandit-shortbow-v1",
+      "formulaResult": {
+        "size": {
+          "x": 0.2201,
+          "y": 0.7169,
+          "z": 4.0
+        },
+        "expectedMeshSize": {
+          "x": 6.1631,
+          "y": 20.074,
+          "z": 112.0
+        },
+        "position": {
+          "x": -0.0079,
+          "y": 0.0,
+          "z": 0.2683
+        },
+        "stringZ": 0.6011,
+        "stringLength": 3.72
+      },
+      "codeWeaponMeshesShortbow": {
+        "position": {
+          "x": -0.008,
+          "y": 0,
+          "z": 0.2683
+        },
+        "stringZ": 0.6012,
+        "stringLength": 3.72
+      },
+      "reproduced": true,
+      "tolerance": "0.0006 studs (the v1 bbox is read from the .blend, the table holds 3-4 decimals)"
+    },
+    "crossbow": {
+      "mesh": "eldoria-weapon-crossbow-human-hunting-v1",
+      "formulaResult": {
+        "size": {
+          "x": 2.0714,
+          "y": 0.482,
+          "z": 3.0
+        },
+        "expectedMeshSize": {
+          "x": 58.0,
+          "y": 13.4954,
+          "z": 84.0
+        },
+        "gripPosY": 0.068,
+        "gripPosZ": 0.41
+      },
+      "codeWeaponMeshesHuntingCrossbow": {
+        "gripPosY": 0.068,
+        "gripPosZ": 0.41
+      },
+      "reproduced": true,
+      "tolerance": "0.0006 studs"
+    }
+  },
+  "partVertices": {
+    "blade": 516,
+    "guard": 368,
+    "grip": 132,
+    "pommel": 0
+  },
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-bandit-shortbow-v2/eldoria-weapon-toy-bandit-shortbow-v2.fbx",
+      "rawBboxMinCm": [
+        -4.4,
+        -20.021,
+        -47.213
+      ],
+      "rawBboxMaxCm": [
+        3.35,
+        3.186,
+        47.213
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 0.0,
+      "errors": []
+    }
+  },
+  "colourGate": {
+    "stopsCompared": 1016,
+    "cornersCompared": 5952,
+    "worstSrgbDeviation": 0.00199,
+    "tolerance": 0.00588,
+    "errors": []
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "grip fit with a hand",
+    "owner approval of the look",
+    "that the wired numbers place the mesh correctly on the Handle"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "src/ changes",
+    "CodeWeaponMeshes.luau wiring",
+    "arsenalId (none assigned)"
+  ],
+  "errors": [],
+  "stringNote": "no string in the mesh: BowStringView / RangedWeaponParts.forMeshBow draw the String part at stringZ"
+}

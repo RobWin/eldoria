@@ -159,7 +159,7 @@ end
 -- spec: { order: number, joints: { [key] = joint }, apply: (key, below: CFrame) -> CFrame,
 -- skip: ((key) -> boolean)?, watch: ((key, below: CFrame) -> ())?, step: ((writing: boolean) -> ())?, swing: any? (what swing() returns),
 -- guard: (() -> { [key]: true }?)? (what guard() returns), stance: (() -> any?)? (what stance() returns),
--- legs: (() -> number)? (what legs() returns) }. Returns the layer handle, or nil after destroy.
+-- legs: (() -> number)? (what legs() returns), tag: string? (see tagged) }. Returns the layer handle, or nil after destroy.
 function CharacterJointWriter:addLayer(spec)
 	if self.destroyed then
 		return nil
@@ -176,6 +176,7 @@ function CharacterJointWriter:addLayer(spec)
 		guard = spec.guard,
 		stance = spec.stance,
 		legs = spec.legs,
+		tag = spec.tag,
 		keyOf = {}, -- [joint] = key
 		jointList = {},
 		active = true,
@@ -244,6 +245,16 @@ function CharacterJointWriter:stance()
 		end
 	end
 	return false, nil
+end
+
+-- Whether a layer with this tag is active (harvest, throw): a layer above it may yield to it.
+function CharacterJointWriter:tagged(tag)
+	for _, layer in ipairs(self.layers) do
+		if layer.tag == tag then
+			return true
+		end
+	end
+	return false
 end
 
 -- How far layers take the legs from the walk cycle now (crouch, combat stance, roll): 0 = not at all, 1 = fully.

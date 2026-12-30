@@ -11,14 +11,15 @@
     {
       "type": "Model",
       "id": "122962721141812",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "130059234091322",
-      "state": "current"
+      "state": "superseded"
     }
   ],
+  "supersededBy": "eldoria-weapon-toy-bandit-spear-v1",
   "specMissing": true,
   "arsenalId": "B10"
 }

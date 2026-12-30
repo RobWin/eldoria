@@ -8,12 +8,13 @@
     {
       "type": "Model",
       "id": "85439719682911",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "91762939093934",
-      "state": "current"
+      "state": "superseded"
     }
-  ]
+  ],
+  "supersededBy": "eldoria-weapon-toy-human-hunting-crossbow-v2"
 }

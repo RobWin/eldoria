@@ -1,0 +1,25 @@
+{
+  "id": "eldoria-weapon-toy-goblin-rusty-v2",
+  "summary": "Goblin rusty shortsword: short broad single-edged blade pitted with orange rust, nicked cutting edge, tip bent to the spine, hammered iron crossguard with a stud, olive rag-wrapped grip with knots and a stub pommel. Painted vertex-colour gradients, no textures. Built in Blender, uploaded to Roblox 2026-12-27 and viewed in Studio, wired in code, not walk-tested.",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "sword",
+    "toy-style",
+    "vertex-colour",
+    "rusty"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "113945233293743",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "115373134828941",
+      "state": "current"
+    }
+  ],
+  "notes": "Local candidate (tools/gen/build_traced_sword.py) replacing Studio row SwordGoblinRusty. ORIGINAL design in the traced style: the RobelioR sheets show no goblin sword at a usable size, nothing was traced. meshSizeStuds was changed at wiring (see spec). Collision: none authored, not verified (spec lists it under notVerified); front (+X) and pivot (grip at origin) stated in the spec. Uploaded 2026-12-27 (moderation Approved) and viewed in Studio; not placed, wired in code, not walk-tested. Front, side, rear and three-quarter renders reviewed by Claude on 2026-12-26 (comparison strip: assets/previews/eldoria-weapon-toy-goblin-rusty-v2/vergleich.png, gitignored). Owner acceptance of the look pending."
+}

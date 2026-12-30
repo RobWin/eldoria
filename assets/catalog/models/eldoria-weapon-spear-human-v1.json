@@ -13,14 +13,15 @@
     {
       "type": "Model",
       "id": "123000804627195",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "84420358714065",
-      "state": "current"
+      "state": "superseded"
     }
   ],
+  "supersededBy": "eldoria-weapon-toy-human-spear-v2",
   "specMissing": true,
   "arsenalId": "H13",
   "unmergedBranch": "claude/model-spear-68757f"

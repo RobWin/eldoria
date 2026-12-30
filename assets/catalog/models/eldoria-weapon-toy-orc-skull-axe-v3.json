@@ -1,0 +1,19 @@
+{
+  "id": "eldoria-weapon-toy-orc-skull-axe-v3",
+  "summary": "Orc skull axe (arsenal name), one-handed orc axe redrawn after the right axe of the sheet-16 Ausruestung panel: double-bit head with two broad crescent bits (dark dished faces, bronze rim, small gold dashes), dark centre block in a gold frame with a round gold emblem, short gold spike on top, plain brown haft with a wrapped grip, round dark-bronze pommel. The drawing carries no skull, so none is modelled. Traced toy style (painted vertex colours, no textures). Third draft after the owner found the toy axes too long with small heads and thin hafts: head scaled up, haft 1.4x thicker (figures: the spec JSON). Built in Blender, not uploaded, not in Studio, not wired, not walk-tested.",
+  "category": "weapon",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "axe",
+    "double-bit",
+    "one-handed",
+    "orc",
+    "toy-style",
+    "v3-proportions",
+    "vertex-colour"
+  ],
+  "ids": [],
+  "notes": "Replaces orc-skull-axe-v2 (stays as is, its Roblox ids untouched; superseded for the look, not for the game until wired). Module tools/gen/traced/orc_skull_axe_v3.py built with tools/gen/build_traced_sword.py; big-head rework 2026-12-28: head NOT fitted to clearance spans any more (reported in the spec as headFit). Arsenal row O10 gives 3.70 studs; built 3.20, shortened on the owner's wish \"Die Äxte sehen noch zu lang aus\". width_cap raised from 0.448 m to 1.0 m on the owner's chat wish \"da muss die Schneideklinge deutlich größer werden\" (this head is wider than the old cap). The old name envelopes must be widened at wiring (RaceGuardCases, WeaponGripCases); sizes, head start and Handle-Y span are in the spec (headFit, dimensionsStuds). Cutting edge on build -Z (Handle -Y) for every axe, no gripRollDeg 180 for the cleaver. Collision: none authored, not verified. Front is +X, pivot is the grip at the origin, haft along +Y. Front, side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/<id>/four-view.png, local only; re-rendered after the head rework) and the in-hand sheet waffen-test/1-aexte-gross.png (EldoriaBackup) looked at. Studio status: not imported, not uploaded, not placed, not walk-tested. Owner has not judged the look. Arsenal row O10 stays on the v2 entry."
+}

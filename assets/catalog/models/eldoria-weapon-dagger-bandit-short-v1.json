@@ -11,14 +11,15 @@
     {
       "type": "Model",
       "id": "130849030552994",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "70617290009443",
-      "state": "current"
+      "state": "superseded"
     }
   ],
+  "supersededBy": "eldoria-weapon-toy-bandit-dagger-short-v1",
   "specMissing": true,
   "arsenalId": "B12",
   "unmergedBranch": "claude/model-dagger-8f252a"

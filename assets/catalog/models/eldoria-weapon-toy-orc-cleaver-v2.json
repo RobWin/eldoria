@@ -1,0 +1,28 @@
+{
+  "id": "eldoria-weapon-toy-orc-cleaver-v2",
+  "summary": "Orc iron cleaver, one-handed orc hacking cleaver: huge dark-iron slab, thick toothed spine, long straight sharp edge on build +Z, hide lashing, bone butt knob. Traced toy style (painted vertex colours, no textures), original design: no drawing of a cleaver on the owner's design sheets was followed. Built in Blender, uploaded to Roblox 2026-12-28 and viewed in Studio, not wired into the game, not walk-tested.",
+  "category": "weapon",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "axe",
+    "orc",
+    "one-handed"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "123597728671055",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "104501273540087",
+      "state": "current"
+    }
+  ],
+  "notes": "Drawing: Original design, no sheet drawing of a cleaver followed (provenance in the module and spec says so). Local candidate replacing Studio row AxeOrcCleaver (v3 spec eldoria-weapon-cleaver-v3: Y extents -0.212 / 1.04 m, envelope u -218.5..121.2 mm, asserted within +/-10 percent). CUTTING EDGE ON BUILD +Z (left in the front view) exactly as in the v3 spec; WeaponGrips AxeOrcCleaver gripRollDeg = 180 depends on it. The render script view \"side\" (from build -Z) shows the BACK of this cleaver; edge.png (render_traced_views.py edge, from build +Z) shows the edge. No arsenalId (replacement). Module tools/gen/traced/orc_cleaver_v2.py built with tools/gen/build_traced_sword.py; the old mesh and its sidecar stay as they are. meshSizeStuds must change at wiring (see spec). Uploaded 2026-12-28 (moderation Approved, owner approved the upload in chat) and viewed in Studio; not placed, not wired into the game (AxeOrcCleaver keeps the old mesh: the new size fails an offline clearance test, see roblox-weapon-toy-ids.md), not walk-tested; orientation, scale and vertex colours in-game not verified beyond that view. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/eldoria-weapon-toy-orc-cleaver-v2/four-view.png, local only; four-view image Read, no separate edge view) reviewed: size 72 x 1252 x 358 mm (X thickness, Y length, Z width), 1002 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+}

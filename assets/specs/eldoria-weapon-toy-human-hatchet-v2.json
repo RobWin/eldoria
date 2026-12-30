@@ -1,0 +1,171 @@
+{
+  "id": "eldoria-weapon-toy-human-hatchet-v2",
+  "kind": "WEAPON",
+  "name": "Human toy hatchet v2 (traced style, original design)",
+  "category": "weapon",
+  "weaponType": "axe",
+  "race": "human",
+  "replacesRow": "AxeHumanHatchet",
+  "assetKey": "eldoria-weapon-hatchet-v3",
+  "supersedes": "eldoria-weapon-toy-human-hatchet-v1",
+  "supersedesNote": "v1 head started at 452 mm and was 154 mm wide, 220 mm long, haft radius 17-19 mm; v2 big-head rework: head starts at 232 mm, 388 mm wide, haft radius x1.4; outline redrawn as a bearded axe with a small poll and a bright flat edge; length 2.8 studs",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "source": "assets/source/eldoria-weapon-toy-human-hatchet-v2.blend",
+  "generator": "tools/gen/build_traced_sword.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "original design in the owner-accepted traced toy style (chunky, painted vertex-colour gradients); not redrawn after any design sheet, no sheet was consulted for its shape",
+  "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
+  "blenderVersion": "5.2.5 LTS",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin)",
+  "frame": "haft along Blender +Y (head up), width along Z, thickness along X; cutting edge (bit) on build -Z (right in the front view), flat poll on +Z; one-handed",
+  "triangles": 1470,
+  "maxTriangles": 2999,
+  "meshSha256": "824479a39625db7c7baff34cab04e42eb46fe97c3a9aa57e2f2ec30bb26b1fe2",
+  "materials": 1,
+  "materialNames": [
+    "Toy | painted"
+  ],
+  "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
+  "bbox": {
+    "min": [
+      -0.0357,
+      -0.112,
+      -0.368
+    ],
+    "max": [
+      0.0357,
+      0.6735,
+      0.064
+    ],
+    "sizeM": [
+      0.0714,
+      0.7855,
+      0.432
+    ]
+  },
+  "dimensionsStuds": [
+    0.255,
+    2.805,
+    1.543
+  ],
+  "widthCapM": 1.0,
+  "meshSizeStudsAtWiring": {
+    "x": 0.255,
+    "y": 1.543,
+    "z": 2.805
+  },
+  "wiringNote": "width and thickness differ from v1: meshSizeStuds in WeaponDefs.luau must change at wiring",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "orientation": {
+    "status": "same export recipe as the toy longsword v1, Studio-unverified",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-human-hatchet-v2/eldoria-weapon-toy-human-hatchet-v2.fbx",
+      "rawBboxMinCm": [
+        -3.57,
+        -36.8,
+        -11.2
+      ],
+      "rawBboxMaxCm": [
+        3.57,
+        6.4,
+        67.35
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 0.0,
+      "errors": []
+    }
+  },
+  "colourGate": {
+    "stopsCompared": 745,
+    "cornersCompared": 4410,
+    "worstSrgbDeviation": 0.00199,
+    "tolerance": 0.00588,
+    "errors": []
+  },
+  "dimensionGates": {
+    "axes": "blade Y, width Z, thickness X, metres",
+    "fistBoxHalfY": 0.077,
+    "handHalfZ": 0.087,
+    "gripHalfWidthLimit": 0.06,
+    "gripHalfWidth": 0.0308,
+    "widthM": 0.432,
+    "zCentred": false,
+    "twoHanded": false,
+    "pommelIntrusion": {
+      "fist": {
+        "vertices": 24,
+        "highestY": -0.06,
+        "maxHalfWidth": 0.0375
+      }
+    },
+    "partVertices": {
+      "blade": 341,
+      "guard": 80,
+      "grip": 264,
+      "pommel": 60
+    },
+    "gripPosY": {
+      "studs": 0.543,
+      "predicted": true,
+      "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
+    },
+    "errors": [
+      "y extent -0.1120000034570694 / 0.6735000014305115 not exactly -0.112 / 0.672"
+    ]
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "owner approval of the look"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "Grip data",
+    "src/ changes",
+    "WeaponDefs.luau wiring",
+    "glow around the blade (runtime effect, not in the mesh)"
+  ],
+  "hands": 1,
+  "handsStatus": "as the row AxeHumanHatchet",
+  "widthCapNote": "width_cap raised from 0.448 m to 1.0 m on the owner's chat wish \"da muss die Schneideklinge deutlich gr\u00f6\u00dfer werden\"; this head is 388 mm wide, below the old cap, so the raise was not needed here",
+  "headFit": {
+    "headStartMm": 322.0,
+    "headLowestBladeMm": 322.0,
+    "headLengthMm": 351.5,
+    "headLengthPct": 44.8,
+    "headWidthMm": 432.0,
+    "headThicknessMm": 66.0,
+    "handleYSpanMm": [
+      -368.0,
+      64.0
+    ],
+    "handleYSpanStuds": [
+      -1.314,
+      0.229
+    ],
+    "oldSpansMm": {
+      "oneHanded": [
+        -126.0,
+        221.20000000000002
+      ],
+      "twoHanded": [
+        -221.20000000000002,
+        156.8
+      ]
+    },
+    "note": "reported values, no longer fitted to clearance spans; the wiring must widen the envelope tests"
+  },
+  "edgeNote": "cutting edge on build -Z (Handle -Y) for every axe including the cleaver; the cleaver no longer needs gripRollDeg 180"
+}

@@ -1,0 +1,326 @@
+{
+  "asset": "eldoria-weapon-toy-elf-shortsword-v2",
+  "generator": "tools/gen/build_traced_modular.py",
+  "partNames": [
+    "Blade",
+    "Guard",
+    "Grip",
+    "Pommel",
+    "Glow"
+  ],
+  "specMeshSha256": "52e2f1d8161d6fb80aba83cc3ff7f5888796c5dd53bb92f4851cdfb7415faa10",
+  "glowRule": "Glow = triangles whose three vertices all carry a stop with prefix 'glow.', per connected component (shared edges); a component moves to Glow only if none of its edges is shared with a non-glow triangle. Gem stops stay in their tag part. Required: Glow triangles == glow.runeTriangles of the variant manifest for Rare, Epic, Legendary and 0 everywhere else.",
+  "frames": {
+    "whole": "the .blend frame: grip origin at (0,0,0), blade along +Y, width Z, thickness X, metres",
+    "raw": "raw FBX export frame in centimetres = (-x, z, y) of the whole frame; verified against the re-imported FBX by the reassembly gate",
+    "offsets": "offsetFromWholeCentre = part bbox centre minus whole bbox centre in the raw FBX frame (a Roblox MeshPart is recentred on its bbox centre); a Roblox axis sign mapping is predicted, not verified in Studio",
+    "studs": "metres / 0.28, the same unverified conversion as the specs"
+  },
+  "exports": "assets/export/modular/eldoria-weapon-toy-elf-shortsword-v2/<build>/<Part>.fbx and whole.fbx (gitignored; object name Handle)",
+  "base": {
+    "build": "base",
+    "meshSha256": "52e2f1d8161d6fb80aba83cc3ff7f5888796c5dd53bb92f4851cdfb7415faa10",
+    "triangles": 1902,
+    "vertices": 967,
+    "whole": {
+      "rawBboxMinCm": [
+        -3.8,
+        -18.000001,
+        -11.5
+      ],
+      "rawBboxMaxCm": [
+        3.8,
+        18.000001,
+        75.300002
+      ],
+      "centreCm": [
+        0.0,
+        0.0,
+        31.900001
+      ],
+      "sizeM": [
+        0.076,
+        0.36,
+        0.868
+      ],
+      "sizeStuds": [
+        0.271,
+        1.286,
+        3.1
+      ]
+    },
+    "splitInfo": {
+      "glowFaceComponents": 0,
+      "glowComponentsKeptInTagPart": 0,
+      "glowFaceTriangles": 0
+    },
+    "parts": {
+      "Blade": {
+        "triangles": 1010,
+        "vertices": 507,
+        "meshSha256": "b7f4361e3d2e8e4cac60293a03449828ded96e29e190ff63d2a27f9721a7a097",
+        "geometrySha256": "4c3cb03d520e5920eff612b0d090833e19284fe304518820c0ba410983048248",
+        "openBoundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "rawBboxMinCm": [
+          -2.5,
+          -10.49403,
+          11.8
+        ],
+        "rawBboxMaxCm": [
+          2.5,
+          9.105971,
+          75.300002
+        ],
+        "offsetFromWholeCentreCm": [
+          0.0,
+          -0.694,
+          11.65
+        ],
+        "offsetFromWholeCentreM": [
+          0.0,
+          -0.00694,
+          0.1165
+        ],
+        "offsetFromWholeCentreStuds": [
+          0.0,
+          -0.025,
+          0.416
+        ],
+        "sizeM": [
+          0.05,
+          0.196,
+          0.635
+        ],
+        "sizeStuds": [
+          0.179,
+          0.7,
+          2.268
+        ]
+      },
+      "Guard": {
+        "triangles": 352,
+        "vertices": 182,
+        "meshSha256": "e19bc9ac490b1c37d778e8b4946d0d39e6e74f1063de4cf53721bc5867967e04",
+        "geometrySha256": "50c8f2b15f675438727cac88a4ac42ce369a3f6b608091e749421669ece18354",
+        "openBoundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "rawBboxMinCm": [
+          -3.8,
+          -18.000001,
+          8.1
+        ],
+        "rawBboxMaxCm": [
+          3.8,
+          18.000001,
+          17.8
+        ],
+        "offsetFromWholeCentreCm": [
+          0.0,
+          0.0,
+          -18.95
+        ],
+        "offsetFromWholeCentreM": [
+          0.0,
+          0.0,
+          -0.1895
+        ],
+        "offsetFromWholeCentreStuds": [
+          0.0,
+          0.0,
+          -0.677
+        ],
+        "sizeM": [
+          0.076,
+          0.36,
+          0.097
+        ],
+        "sizeStuds": [
+          0.271,
+          1.286,
+          0.346
+        ]
+      },
+      "Grip": {
+        "triangles": 284,
+        "vertices": 144,
+        "meshSha256": "840803d668aa8e70f5f0e5a3007b20632a54ffbde94a047f74fdc4a5eb5bbe5d",
+        "geometrySha256": "123dcfcfc717091586eca93c1399c1dd1b2e99f2880a9c6cc445c09d2dcba5fe",
+        "openBoundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "rawBboxMinCm": [
+          -1.7,
+          -1.7,
+          -6.0
+        ],
+        "rawBboxMaxCm": [
+          1.7,
+          1.7,
+          8.4
+        ],
+        "offsetFromWholeCentreCm": [
+          0.0,
+          0.0,
+          -30.7
+        ],
+        "offsetFromWholeCentreM": [
+          0.0,
+          0.0,
+          -0.307
+        ],
+        "offsetFromWholeCentreStuds": [
+          0.0,
+          0.0,
+          -1.096
+        ],
+        "sizeM": [
+          0.034,
+          0.034,
+          0.144
+        ],
+        "sizeStuds": [
+          0.121,
+          0.121,
+          0.514
+        ]
+      },
+      "Pommel": {
+        "triangles": 256,
+        "vertices": 134,
+        "meshSha256": "e81266d0f318bf6cf430a69496b917aa449fd4a271f2ed0f387186f7eba6734c",
+        "geometrySha256": "367a94e4356d7137c77edcf5a09baed1d026dbd49021a1bdc78226333337e11c",
+        "openBoundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "rawBboxMinCm": [
+          -3.6,
+          -2.9,
+          -11.5
+        ],
+        "rawBboxMaxCm": [
+          3.6,
+          2.9,
+          -5.8
+        ],
+        "offsetFromWholeCentreCm": [
+          0.0,
+          0.0,
+          -40.55
+        ],
+        "offsetFromWholeCentreM": [
+          0.0,
+          0.0,
+          -0.4055
+        ],
+        "offsetFromWholeCentreStuds": [
+          0.0,
+          0.0,
+          -1.448
+        ],
+        "sizeM": [
+          0.072,
+          0.058,
+          0.057
+        ],
+        "sizeStuds": [
+          0.257,
+          0.207,
+          0.204
+        ]
+      }
+    },
+    "anchors": {
+      "bladeMinY": {
+        "blenderM": [
+          0.0,
+          0.118,
+          0.0
+        ],
+        "offsetFromWholeCentreCm": [
+          0.0,
+          0.0,
+          -20.1
+        ]
+      },
+      "gripMaxY": {
+        "blenderM": [
+          0.0,
+          0.084,
+          0.0
+        ],
+        "offsetFromWholeCentreCm": [
+          0.0,
+          0.0,
+          -23.5
+        ]
+      },
+      "gripMinY": {
+        "blenderM": [
+          0.0,
+          -0.06,
+          0.0
+        ],
+        "offsetFromWholeCentreCm": [
+          0.0,
+          0.0,
+          -37.9
+        ]
+      }
+    },
+    "reassemblyGate": {
+      "ok": true,
+      "trianglesCompared": 1902,
+      "worstPositionCm": 3e-05,
+      "positionToleranceCm": 0.001,
+      "worstColourDeviation": 0.0,
+      "colourTolerance": 0.003922,
+      "errors": [],
+      "rawFrameWorstDeviationCm": 1e-06
+    }
+  },
+  "anchors": {
+    "bladeMinY": {
+      "blenderM": [
+        0.0,
+        0.118,
+        0.0
+      ],
+      "offsetFromWholeCentreCm": [
+        0.0,
+        0.0,
+        -20.1
+      ]
+    },
+    "gripMaxY": {
+      "blenderM": [
+        0.0,
+        0.084,
+        0.0
+      ],
+      "offsetFromWholeCentreCm": [
+        0.0,
+        0.0,
+        -23.5
+      ]
+    },
+    "gripMinY": {
+      "blenderM": [
+        0.0,
+        -0.06,
+        0.0
+      ],
+      "offsetFromWholeCentreCm": [
+        0.0,
+        0.0,
+        -37.9
+      ]
+    }
+  },
+  "anchorsIdenticalAcrossBuilds": true,
+  "reassemblyGateOk": true,
+  "buildsChecked": 1,
+  "notVerified": [
+    "Studio import, MeshPart recentring and axis signs",
+    "owner approval of the part split",
+    "upload"
+  ]
+}

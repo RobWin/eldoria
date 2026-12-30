@@ -1,6 +1,6 @@
 # Bow set (2 bows, 1 crossbow, 3 arrows, 1 bolt, 12 quivers, local only)
 
-Status: candidate models built locally. Nothing is uploaded, imported in Studio or wired into `src/`. Generator:
+Status: candidate models built locally. The v1 models are partly uploaded (see Upload state); nothing is wired into `src/` by this document except where stated. The toy-style v2 replacements were uploaded 2026-12-28 (see that section). Generator:
 `tools/gen/build_bow_set.py` (one parameter table per asset id, one set of hooks per family: builder, file checks,
 render shots, spec texts); the quivers have their own, see [human](#quiver-human--bandit-3-fill-levels) and
 [elf](#elf-quiver-3-fill-levels), [dwarf](#dwarf-quiver-3-fill-levels) and
@@ -287,6 +287,66 @@ carry it. The arrows have ragged vanes and a dark red cock vane. Without the str
 Lineups: `--people dwarf --lineup` and `--people orc --lineup`, written to `assets/previews/eldoria-accessory-quiver-dwarf/`
 and `assets/previews/eldoria-accessory-quiver-orc/`.
 
+## Toy-style v2 replacements (3 bows, 2 crossbows)
+
+Status: candidates built locally; the five FBX were uploaded 2026-12-28 (moderation Approved, ids in `assets/catalog/roblox-weapon-toy-ids.md`) and viewed in Studio, **not wired, not walk-tested**. Own driver
+`tools/gen/traced_ranged/build_traced_ranged.py` (geometry kit `rlib.py`, tables `bows.py`, `crossbows.py`, renders
+`render_ranged.py`); it reuses Painter, lathe, build_blend, export_fbx and colour_gate of `tools/gen/traced_lib.py` and
+changes nothing there. Reworked on 2026-12-28 after a review found the first version far from the drawings: now redrawn
+after the owner's private weapons-race-kit sheet (short, thick C-shaped bows with gold fittings, compact crossbows with
+thick dark prods, gold end caps and short thick stocks; painted orange-brown gradients) in the traced toy style. The
+sheet was cropped and compared by eye (side by side, kept outside the repo); no pixel is used and the build never reads it.
+No arsenalId. The v1 meshes and sidecars above stay unchanged.
+
+Provenance per weapon (constant in the weapon's table, written to the spec key `provenance`):
+
+| id | drawing followed |
+|---|---|
+| bandit shortbow | sheet row Menschen, the human bow (the sheet has no bandit row): same C shape and silver clamp, hemp wraps added; the nearest drawing, not a bandit drawing |
+| elf yew bow | row Elfen, the elf bow (all-gold amber C bow, small gold knobs at the tips and joints) |
+| orc horn bow | row Orks, the orc bow (thick C bow, wide gold wrap, round knob tips); the sheet shows no skull, so none is built (the bone toggle at the grip end is kept) |
+| human hunting crossbow | row Menschen, the human crossbow (short thick stock, thick straight dark prod, gold end caps, silver butt cap and lock plate) |
+| dwarf heavy crossbow | row Zwerge, the dwarf crossbow (heavier dark prod, gold end blocks, bronze butt cap); the rune plates with amber inlay are not on the sheet and are kept from the first design |
+
+| id | replaces | triangles | size x, y, z (studs, raw FBX axes) | wiring numbers |
+|---|---|---|---|---|
+| `eldoria-weapon-toy-bandit-shortbow-v2` | `Shortbow` | 1984 | 0.2768, 0.8288, 3.3724 | position (-0.0188, 0, 0.3006), stringZ 0.715, stringLength 3.1276 |
+| `eldoria-weapon-toy-elf-yew-bow-v2` | `BowElfYew` | 1904 | 0.2554, 0.8637, 3.8767 | position (-0.0188, 0, 0.3283), stringZ 0.7601, stringLength 3.6948 |
+| `eldoria-weapon-toy-orc-horn-bow-v2` | `BowOrcHorn` | 2140 | 0.3018, 0.8976, 3.4908 | position (-0.0205, 0, 0.3248), stringZ 0.7736, stringLength 3.2234 |
+| `eldoria-weapon-toy-human-hunting-crossbow-v2` | `HuntingCrossbow` | 1800 | 2.6762, 0.5265, 2.2782 | gripPosY 0.038, gripPosZ 0.411 |
+| `eldoria-weapon-toy-dwarf-heavy-crossbow-v2` | `CrossbowDwarfHeavy` | 2076 | 3.014, 0.5947, 2.5496 | gripPosY 0.04, gripPosZ 0.453 |
+
+Shape changes against the first v2: the bows are now circular-arc C shapes (depth of the limb centre line to the string
+line about 0.2 of the length, limbs 15-25 % thicker, no S-curve or recurve), 3.4-3.9 studs long instead of 4.0-5.0, with the
+string points on the gold tip knobs (the last ring of the limb, a 12-sided tube so that the ring has a belly pole). The
+crossbows have stocks of 0.64-0.71 m (before 0.80-0.87 m) and prods 0.75-0.84 m wide, so the prod is about 1.2 times the
+stock length, as on the sheet; the grip origin and the gated orientation are unchanged. Because the stock is shorter, the
+flight-groove check is made at z = 130 mm (human) and 145 mm (dwarf), where a stock section exists. Known deviations from the
+drawings: the drawings are 3/4 views with a slightly asymmetric C (the gate demands symmetric limbs), the crossbow prods are
+only slightly curved with a straight string above the rails (the gates demand a straight uncocked string), and the sheet's
+silver lock plates and gold frame lines are simplified to plates and bands.
+
+Each spec (`assets/specs/<id>.json`, key `wiring`) holds the full replacement of the `CodeWeaponMeshes.luau` entry
+(size, expectedMeshSize in raw cm). Formula, from the raw FBX bbox centre (c, studs): bows `position = (cx, cz, -cy)`
+because `buildMeshBow` sets the mesh CFrame to `Handle * fromMatrix(position, (-1,0,0), (0,0,-1), (0,-1,0))` and a
+MeshPart pivots on its bbox centre; `stringZ = -y` and `stringLength = 2 z` of the string points; crossbows
+`gripPosY = -cy`, `gripPosZ = +cz`. Control (run before every build, stored in the spec): applied to the v1 meshes it gives
+position (-0.0079, 0, 0.2683) against the table's (-0.008, 0, 0.2683), stringZ 0.6011 (0.6012), stringLength 3.72, and
+gripPosY/Z 0.068 / 0.41 for the v1 hunting crossbow, within 0.0006 studs. The v1 elf yew entry in the table
+(position z 0.2721, size y 0.7318) differs from its spec (0.281, 0.749); it was not used as control.
+
+Asserted on the written FBX (raw axes, mm): bows - upper tip +Z, the arrow shelf is the only geometry on -X (above the
+grip), string and belly on -Y; the string points (x = 0, y = -stringZ, z = +/-stringLength/2) are real vertices (within
+0.001 mm) at the tip knobs, and no vertex lies more than 1 mm behind the string line between them (0 cuts; the lowest vertex between
+the points lies 0.0 mm (yew, horn) and 2.1 mm (shortbow) above the string line, as recorded in each spec). There is no string in the bow meshes. Crossbows - muzzle +Z (prod and
+stirrup at the front), flight groove open on +Y between two rails, prod along X; the modelled uncocked string is straight,
+spans the prod nocks and clears the rails by 2.4-3.2 mm. All renders and the 1 mm checks are of the Blender/FBX files;
+Roblox-rendered axes stay PREDICTED. Not measured: how the shorter bows and crossbows sit in a hand or on a character in
+Studio. Regenerate: `blender --background --factory-startup --disable-autoexec
+--python-exit-code 1 --python tools/gen/traced_ranged/build_traced_ranged.py -- --only <id> [--force]`; `--hash-only`
+compares the mesh hash, `--control` prints the formula control. Overview: `assets/previews/ranged-overview.png`
+(local, git-ignored; render with an absolute output path).
+
 ## Axes of the bows
 
 | Frame | Limbs | String / arrow | Arrow rest | Status |
@@ -330,12 +390,12 @@ range of every material, the open nock slot and the fit on the weapons. FBX and 
 - The string is part of the single mesh, so it cannot be drawn or animated. The arrows and the bolt are
   separate meshes.
 - The crossbow is one rigid mesh in the uncocked state: nut, trigger and prod do not move.
-- Nothing is verified in Studio: scale, orientation, pivot, attachments, vertex colours and grip fit.
+- Uploaded 2026-12-28 and only viewed in Studio; scale, orientation, pivot, attachments, vertex colours and grip fit are not verified.
 
 ## Next steps (owner)
 
-1. Review the previews. Upload only with the owner's approval, and only into a disposable test place.
-2. For that test, copy the FBX to the owner upload folder `Documents\EldoriaUpload\weapons\bows\` (not done yet).
+1. Review the previews. (The five v2 FBX were uploaded 2026-12-28 with the owner's approval; any other bow-set file still needs it, only into a disposable test place.)
+2. Upload files only from the owner upload folder `Documents\EldoriaUpload\`.
 3. Check in Studio that the size matches the table, for the bows the upper tip points to -Z and the string to -Y,
    for the crossbow the muzzle points to -Z and the groove to +Y, and for arrows and the bolt the tip points to -Z.
    Report a mismatch instead of rotating the part.

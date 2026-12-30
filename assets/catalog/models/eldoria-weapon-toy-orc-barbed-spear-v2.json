@@ -1,0 +1,28 @@
+{
+  "id": "eldoria-weapon-toy-orc-barbed-spear-v2",
+  "summary": "Orc barbed spear traced after the orc-sheet spear (sheet-16): steel arrow head with a left hook barb (left face light, right face darker), gold collar, steel sleeve, plain haft with two bands, gold cone butt. Traced toy style (painted vertex colours, no textures). Built in Blender, uploaded to Roblox 2026-12-28 and viewed in Studio, wired in code, not walk-tested.",
+  "category": "weapon",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "spear",
+    "orc",
+    "one-handed"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "116055091475193",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "103472668227896",
+      "state": "current"
+    }
+  ],
+  "notes": "Local candidate replacing Studio row SpearOrc (tools/gen/build_traced_sword.py, module tools/gen/traced/orc_barbed_spear_v2.py with the shared helper _spear.py); the old mesh is superseded. Y extents -0.112 / 1.232 m from the row (length 4.8 studs, grip offset 2.0). No arsenalId (the arsenal spear rows are claimed elsewhere). Traced by eye after a drawing on the owner's private design sheets (sheet-16 orc character sheet, panel Ausruestung); the module reads no pixel of the sheet, only numeric tables; sheet and crops stay outside the repository. meshSizeStuds was changed at wiring (see spec). Spear points have no single cutting side: every head is double-edged, symmetric in X and Z (edge_build_axis not used). Uploaded 2026-12-28 (moderation Approved, owner approved the upload in chat) and viewed in Studio; not placed, wired in code, not walk-tested; orientation, scale and vertex colours in-game not verified beyond that view. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/eldoria-weapon-toy-orc-barbed-spear-v2/four-view.png, local only; overview assets/previews/spears-overview.png) reviewed: size 129 x 1344 x 176 mm (X thickness, Y length, Z width), 866 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Compared with the drawing side by side (Claude, 2026-12-28); owner has not judged the look."
+}

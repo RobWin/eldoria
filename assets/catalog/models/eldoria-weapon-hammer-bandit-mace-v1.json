@@ -11,14 +11,15 @@
     {
       "type": "Model",
       "id": "119668406863516",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "76557391247461",
-      "state": "current"
+      "state": "superseded"
     }
   ],
+  "supersededBy": "eldoria-weapon-toy-bandit-mace-v1",
   "specMissing": true,
   "arsenalId": "B08"
 }

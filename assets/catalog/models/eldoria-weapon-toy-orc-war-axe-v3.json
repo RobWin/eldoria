@@ -1,0 +1,18 @@
+{
+  "id": "eldoria-weapon-toy-orc-war-axe-v3",
+  "summary": "Orc war axe, two-handed orc axe: double-bit dark-iron head (left bit with two long swept horns, right bit squarer) with bright rim, dark centre block with gold emblem and studs, round gold knob and flare on top, brown haft with leather ties, gold pommel. Traced toy style (painted vertex colours, no textures), redrawn after the left axe of the Ausruestung panel of the owner's private sheet-16. Third draft after the owner found the toy axes too long with small heads and thin hafts: head scaled up, haft 1.4x thicker (figures: the spec JSON). Built in Blender, not uploaded, not in Studio, not wired, not walk-tested.",
+  "category": "weapon",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "axe",
+    "orc",
+    "toy-style",
+    "two-handed",
+    "v3-proportions",
+    "vertex-colour"
+  ],
+  "ids": [],
+  "notes": "Replaces orc-war-axe-v2 (stays as is, its Roblox ids untouched; superseded for the look, not for the game until wired). Module tools/gen/traced/orc_war_axe_v3.py built with tools/gen/build_traced_sword.py; big-head rework 2026-12-28: head NOT fitted to clearance spans any more (reported in the spec as headFit). width_cap raised from 0.448 m to 1.0 m on the owner's chat wish \"da muss die Schneideklinge deutlich größer werden\" (this head is wider than the old cap). The old name envelopes must be widened at wiring (RaceGuardCases, WeaponGripCases); sizes, head start and Handle-Y span are in the spec (headFit, dimensionsStuds). Cutting edge on build -Z (Handle -Y) for every axe, no gripRollDeg 180 for the cleaver. Collision: none authored, not verified. Front is +X, pivot is the grip at the origin, haft along +Y. Front, side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/<id>/four-view.png, local only; re-rendered after the head rework) and the in-hand sheet waffen-test/1-aexte-gross.png (EldoriaBackup) looked at. Studio status: not imported, not uploaded, not placed, not walk-tested. Owner has not judged the look."
+}

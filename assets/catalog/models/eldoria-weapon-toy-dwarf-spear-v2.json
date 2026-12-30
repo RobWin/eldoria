@@ -1,0 +1,28 @@
+{
+  "id": "eldoria-weapon-toy-dwarf-spear-v2",
+  "summary": "Dwarf spear traced after the dwarf spear on the weapons-race-kit sheet: half-kite steel head (straight right edge, curved left edge), flat gold flange, gold socket, plain brown haft, gold ball butt. Traced toy style (painted vertex colours, no textures). Built in Blender, uploaded to Roblox 2026-12-28 and viewed in Studio, wired in code, not walk-tested.",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "spear",
+    "dwarf",
+    "one-handed"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "118009318115935",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "85551577056076",
+      "state": "current"
+    }
+  ],
+  "notes": "Local candidate replacing Studio row SpearDwarf (tools/gen/build_traced_sword.py, module tools/gen/traced/dwarf_spear_v2.py with the shared helper _spear.py); the old mesh is superseded. Y extents -0.112 / 1.232 m from the row (length 4.8 studs, grip offset 2.0). No arsenalId (the arsenal spear rows are claimed elsewhere). Traced by eye after a drawing on the owner's private design sheets (weapons-race-kit sheet, dwarf column); the module reads no pixel of the sheet, only numeric tables; sheet and crops stay outside the repository. meshSizeStuds was changed at wiring (see spec). Spear points have no single cutting side: every head is double-edged, symmetric in X and Z (edge_build_axis not used). Uploaded 2026-12-28 (moderation Approved, owner approved the upload in chat) and viewed in Studio; not placed, wired in code, not walk-tested; orientation, scale and vertex colours in-game not verified beyond that view. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/eldoria-weapon-toy-dwarf-spear-v2/four-view.png, local only; overview assets/previews/spears-overview.png) reviewed: size 192 x 1344 x 187 mm (X thickness, Y length, Z width), 606 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Compared with the drawing side by side (Claude, 2026-12-28); owner has not judged the look."
+}

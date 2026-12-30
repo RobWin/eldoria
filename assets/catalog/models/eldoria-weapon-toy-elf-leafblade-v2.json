@@ -1,0 +1,27 @@
+{
+  "id": "eldoria-weapon-toy-elf-leafblade-v2",
+  "summary": "Elf leaf blade redrawn closely after the owner's RobelioR design sheet: barbed two-tone green blade with teal and olive fullers, pale ridge, lime rim, winged gold guard with inlay, oval teal gem, round green grip with gold side rails, gold pommel with green gem. Painted vertex-colour gradients, no textures. Built in Blender, uploaded to Roblox 2026-12-27 and viewed in Studio, not wired into the game, not walk-tested.",
+  "category": "weapon",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "sword",
+    "toy-style",
+    "vertex-colour",
+    "leaf-blade"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "129303971742029",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "102387510343328",
+      "state": "current"
+    }
+  ],
+  "notes": "Local candidate (tools/gen/build_traced_sword.py) replacing Studio row SwordElfLeafBlade. meshSizeStuds must change at wiring (see spec). Uploaded 2026-12-27 (moderation Approved) and viewed in Studio; not placed, not wired into the game (SwordElfLeafBlade keeps the old mesh: the new size fails an offline clearance test, see roblox-weapon-toy-ids.md), not walk-tested. Front, side, rear and three-quarter renders reviewed by Claude on 2026-12-26: silhouette and gem details read in front, rear and three-quarter; in the lit side view the painted light washes the colours out to near white (check in Studio). Owner accepted the look on 2026-12-26. Collision: none authored, not verified (the spec lists collision under notVerified)."
+}

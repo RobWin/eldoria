@@ -1,0 +1,28 @@
+{
+  "id": "eldoria-weapon-toy-orc-horn-bow-v2",
+  "summary": "Orc horn bow: thick red-brown C-shaped bow with wide gold wraps, round bone knobs at the tips, rawhide grip with gold rings and a bone toggle; arrow shelf on the rest side. Traced toy style (painted vertex colours), redrawn after the weapons-race-kit sheet. Built in Blender, uploaded to Roblox 2026-12-28 and viewed in Studio, wired in code, not walk-tested.",
+  "category": "weapon",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "bow",
+    "orc",
+    "ranged"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "118615900234206",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "76009897685836",
+      "state": "current"
+    }
+  ],
+  "notes": "Local candidate replacing the Studio row BowOrcHorn (tools/gen/traced_ranged/build_traced_ranged.py; the v1 mesh is superseded). No arsenalId. Redrawn after the owner's weapons-race-kit sheet, row Orks: chunky, painted gradients, gold fittings; proportions only, the build never reads the sheet. Wired in the CodeWeaponMeshes entry with size {'x': 0.3018, 'y': 0.8976, 'z': 3.4908}, expectedMeshSize {'x': 8.45, 'y': 25.1331, 'z': 97.7434}, position {'x': -0.0205, 'y': 0.0, 'z': 0.3248}, stringZ 0.7736, stringLength 3.2234 (formula checked against the v1 numbers, spec 'control'). Raw FBX axes asserted on the written file. Front (profile), side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/eldoria-weapon-toy-orc-horn-bow-v2/four-view.png, local only; overview assets/previews/ranged-overview.png) reviewed: size 84 x 977 x 251 mm (X, Y, Z of the Blender frame), 2140 triangles; pivot is the grip at the origin. Collision: none authored, not verified. Uploaded 2026-12-28 (moderation Approved, owner approved the upload in chat) and viewed in Studio; not placed, wired in code, not walk-tested; orientation, scale and vertex colours in-game not verified beyond that view. Owner has not judged the look."
+}

@@ -1,0 +1,180 @@
+{
+  "id": "eldoria-weapon-toy-human-battle-axe-v3",
+  "kind": "WEAPON",
+  "name": "Human toy battle axe v3 (traced style)",
+  "category": "weapon",
+  "weaponType": "axe",
+  "race": "human",
+  "supersedes": "eldoria-weapon-toy-human-battle-axe-v2",
+  "supersedesNote": "v3: 3.2 studs (arsenal row H10: 3.8, shortened on the owner's wish \"Die \u00c4xte sehen noch zu lang aus\"), big-head rework: head from 322 mm, 560 mm wide, haft x1.4; no clearance span applies",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "source": "assets/source/eldoria-weapon-toy-human-battle-axe-v3.blend",
+  "generator": "tools/gen/build_traced_sword.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "redrawn in the owner-accepted traced toy style after the axe of the 'Waffen' panel of the private sheet sheet-14 (human character kit): the double-bit head outline (two crescents with swept horns), the gold strap, the ferrule and the colour regions were traced by eye from a zoomed crop into polygon tables (source pixels, rotated 10 degrees to straighten the drawing, converted at a fixed mm per pixel); the private sheet is never read by the build and no pixel of it is in the repo; the head is scaled up from the drawing (see supersedesNote and headFit); the long haft with its hand bands and the butt cap are not drawn at that length; the Y extents are our own, the arsenal row H10's 3.80 studs were shortened on the owner's wish",
+  "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
+  "blenderVersion": "5.2.5 LTS",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin)",
+  "frame": "haft along Blender +Y (top of the head up), width along Z, thickness along X; length 3.20 studs (arsenal row H10 says 3.80; shortened on the owner's wish \"Die \u00c4xte sehen noch zu lang aus\"; butt end -0.112 m); double-bit head, the left drawn bit on build +Z, the right drawn bit on build -Z; second hand on the plain haft band at y = 0.228 m",
+  "triangles": 1888,
+  "maxTriangles": 2999,
+  "meshSha256": "ded5e8b36917faca779685015dd9caf816ca27f414cdf3b117460a8f698283ce",
+  "materials": 1,
+  "materialNames": [
+    "Toy | painted"
+  ],
+  "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
+  "bbox": {
+    "min": [
+      -0.042,
+      -0.112,
+      -0.28
+    ],
+    "max": [
+      0.042,
+      0.784,
+      0.28
+    ],
+    "sizeM": [
+      0.084,
+      0.896,
+      0.56
+    ]
+  },
+  "dimensionsStuds": [
+    0.3,
+    3.2,
+    2.0
+  ],
+  "widthCapM": 1.0,
+  "meshSizeStudsAtWiring": {
+    "x": 0.3,
+    "y": 2.0,
+    "z": 3.2
+  },
+  "wiringNote": "no WeaponDefs row yet; meshSizeStuds must be set from these values at wiring",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "orientation": {
+    "status": "same export recipe as the toy longsword v1, Studio-unverified",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-human-battle-axe-v3/eldoria-weapon-toy-human-battle-axe-v3.fbx",
+      "rawBboxMinCm": [
+        -4.2,
+        -28.0,
+        -11.2
+      ],
+      "rawBboxMaxCm": [
+        4.2,
+        28.0,
+        78.4
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 1e-05,
+      "errors": []
+    }
+  },
+  "colourGate": {
+    "stopsCompared": 980,
+    "cornersCompared": 5664,
+    "worstSrgbDeviation": 0.002,
+    "tolerance": 0.00588,
+    "errors": []
+  },
+  "dimensionGates": {
+    "axes": "blade Y, width Z, thickness X, metres",
+    "fistBoxHalfY": 0.077,
+    "handHalfZ": 0.087,
+    "gripHalfWidthLimit": 0.06,
+    "gripHalfWidth": 0.0308,
+    "widthM": 0.56,
+    "zCentred": false,
+    "twoHanded": false,
+    "pommelIntrusion": {
+      "fist": {
+        "vertices": 10,
+        "highestY": -0.066,
+        "maxHalfWidth": 0.0272
+      }
+    },
+    "partVertices": {
+      "blade": 554,
+      "guard": 40,
+      "grip": 336,
+      "pommel": 50
+    },
+    "gripPosY": {
+      "studs": 0.0,
+      "predicted": true,
+      "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
+    },
+    "errors": []
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "owner approval of the look"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "Grip data",
+    "src/ changes",
+    "WeaponDefs.luau wiring",
+    "glow around the blade (runtime effect, not in the mesh)"
+  ],
+  "arsenalLengthStuds": 3.2,
+  "hands": 2,
+  "handsStatus": "predicted",
+  "secondHandBand": {
+    "centreYM": 0.228,
+    "halfYM": 0.077,
+    "source": "v3 spec buildPoints.gripBandHigh (m 0.228)",
+    "content": "haft only (no head, langet, collar or pommel inside, asserted in the module at build time)"
+  },
+  "drawing": {
+    "sheet": "sheet-14",
+    "item": "axe of the Waffen panel",
+    "followed": true
+  },
+  "arsenalNote": "arsenal row H10 gives 3.80 studs; built 3.20, shortened on the owner's wish \"Die \u00c4xte sehen noch zu lang aus\"",
+  "widthCapNote": "width_cap raised from 0.448 m to 1.0 m on the owner's chat wish \"da muss die Schneideklinge deutlich gr\u00f6\u00dfer werden\"; this head is 560 mm wide and needed the raise",
+  "headFit": {
+    "headStartMm": 322.0,
+    "headLowestBladeMm": 322.0,
+    "headLengthMm": 462.0,
+    "headLengthPct": 51.6,
+    "headWidthMm": 560.0,
+    "headThicknessMm": 84.0,
+    "handleYSpanMm": [
+      -280.0,
+      280.0
+    ],
+    "handleYSpanStuds": [
+      -1.0,
+      1.0
+    ],
+    "oldSpansMm": {
+      "oneHanded": [
+        -126.0,
+        221.20000000000002
+      ],
+      "twoHanded": [
+        -221.20000000000002,
+        156.8
+      ]
+    },
+    "note": "reported values, no longer fitted to clearance spans; the wiring must widen the envelope tests"
+  },
+  "edgeNote": "cutting edge on build -Z (Handle -Y) for every axe including the cleaver; the cleaver no longer needs gripRollDeg 180"
+}

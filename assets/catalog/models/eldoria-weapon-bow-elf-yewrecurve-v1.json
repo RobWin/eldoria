@@ -8,12 +8,13 @@
     {
       "type": "Model",
       "id": "132430305361208",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "79387176799266",
-      "state": "current"
+      "state": "superseded"
     }
-  ]
+  ],
+  "supersededBy": "eldoria-weapon-toy-elf-yew-bow-v2"
 }

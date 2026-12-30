@@ -1,0 +1,149 @@
+{
+  "id": "eldoria-weapon-toy-dwarf-great-bearded-axe-v2",
+  "kind": "WEAPON",
+  "name": "Dwarf toy great bearded axe v2 (traced style)",
+  "category": "weapon",
+  "weaponType": "axe",
+  "race": "dwarf",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "source": "assets/source/eldoria-weapon-toy-dwarf-great-bearded-axe-v2.blend",
+  "generator": "tools/gen/build_traced_sword.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "redrawn in the owner-accepted traced toy style after the second axe of the Zwerge row of the 'Waffen pro Rasse - Detailansicht' panel of the owner's private sheet weapons-race-kit; the bit outline, the poll slab and the centre block were traced by eye from a zoomed, straightened crop into numeric tables (source pixels, converted at a fixed mm per pixel), the private sheet is never read by the build and no pixel of it is in the repo; the long haft with its hand bands, the pommel cap and the Y extents follow the arsenal row, they are not drawn on the sheet at that length",
+  "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
+  "blenderVersion": "5.2.5 LTS",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin)",
+  "frame": "haft along Blender +Y (block up), width along Z, thickness along X; length 4.30 studs of arsenal row D10 (butt end -0.112 m like the two-handed v3 axes); single bit: cutting edge on build -Z (right in the front view), poll slab on +Z; second hand on the plain haft band at y = 0.228 m",
+  "triangles": 1186,
+  "maxTriangles": 2999,
+  "meshSha256": "0f46574a2cbf1ba8288b469649f51e2148c64d50ed9d4215857430644d517fe4",
+  "materials": 1,
+  "materialNames": [
+    "Toy | painted"
+  ],
+  "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
+  "bbox": {
+    "min": [
+      -0.031,
+      -0.112,
+      -0.1463
+    ],
+    "max": [
+      0.031,
+      1.092,
+      0.0987
+    ],
+    "sizeM": [
+      0.062,
+      1.204,
+      0.245
+    ]
+  },
+  "dimensionsStuds": [
+    0.221,
+    4.3,
+    0.875
+  ],
+  "widthCapM": 0.448,
+  "meshSizeStudsAtWiring": {
+    "x": 0.221,
+    "y": 0.875,
+    "z": 4.3
+  },
+  "wiringNote": "no WeaponDefs row yet; meshSizeStuds must be set from these values at wiring",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "orientation": {
+    "status": "same export recipe as the toy longsword v1, Studio-unverified",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-dwarf-great-bearded-axe-v2/eldoria-weapon-toy-dwarf-great-bearded-axe-v2.fbx",
+      "rawBboxMinCm": [
+        -3.1,
+        -14.63,
+        -11.2
+      ],
+      "rawBboxMaxCm": [
+        3.1,
+        9.87,
+        109.2
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 1e-05,
+      "errors": []
+    }
+  },
+  "colourGate": {
+    "stopsCompared": 607,
+    "cornersCompared": 3558,
+    "worstSrgbDeviation": 0.00199,
+    "tolerance": 0.00588,
+    "errors": []
+  },
+  "dimensionGates": {
+    "axes": "blade Y, width Z, thickness X, metres",
+    "fistBoxHalfY": 0.077,
+    "handHalfZ": 0.087,
+    "gripHalfWidthLimit": 0.06,
+    "gripHalfWidth": 0.024,
+    "widthM": 0.245,
+    "zCentred": false,
+    "twoHanded": false,
+    "pommelIntrusion": {
+      "fist": {
+        "vertices": 20,
+        "highestY": -0.06,
+        "maxHalfWidth": 0.0285
+      }
+    },
+    "partVertices": {
+      "blade": 169,
+      "guard": 40,
+      "grip": 348,
+      "pommel": 50
+    },
+    "gripPosY": {
+      "studs": 0.085,
+      "predicted": true,
+      "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
+    },
+    "errors": []
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "owner approval of the look"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "Grip data",
+    "src/ changes",
+    "WeaponDefs.luau wiring",
+    "glow around the blade (runtime effect, not in the mesh)"
+  ],
+  "arsenalId": "D10",
+  "arsenalLengthStuds": 4.3,
+  "hands": 2,
+  "handsStatus": "predicted",
+  "secondHandBand": {
+    "centreYM": 0.228,
+    "halfYM": 0.077,
+    "source": "v3 spec buildPoints.gripBandHigh (m 0.228)",
+    "content": "haft only (no head, langet, collar or pommel inside, asserted in the module at build time)"
+  },
+  "drawing": {
+    "sheet": "weapons-race-kit",
+    "item": "second axe of the Zwerge row, Detailansicht panel",
+    "followed": true
+  }
+}

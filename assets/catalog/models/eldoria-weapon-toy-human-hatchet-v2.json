@@ -1,0 +1,17 @@
+{
+  "id": "eldoria-weapon-toy-human-hatchet-v2",
+  "summary": "Human hatchet, chunky one-handed bearded hatchet: steel head with a long hanging beard, a pointed toe, a curved bright cutting edge on build -Z, a narrow neck into the eye and a small flat poll, iron collar, oval wooden haft with leather-wrapped grip, wooden butt knob. Traced toy style (painted vertex colours, no textures), original design. Big head, haft 1.4x thicker (figures: the spec JSON). Built in Blender, not uploaded, not in Studio, not wired, not walk-tested.",
+  "category": "weapon",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "axe",
+    "hatchet",
+    "toy-style",
+    "v3-proportions",
+    "vertex-colour"
+  ],
+  "ids": [],
+  "notes": "Replaces human-hatchet-v1 (stays as is, its Roblox ids untouched; superseded for the look, not for the game until wired). Module tools/gen/traced/human_hatchet_v2.py built with tools/gen/build_traced_sword.py. Eye-and-head redraw 2026-12-28 (head read as a big trapezoid on a haft sticking far out above it): the eye now sits at v 508-608 mm with the haft ending just above it (v 648), toe at v 672 mm slightly above the eye, concave top edge sweeping up to the toe, hanging beard down to v 322 mm with a concave underside, narrow neck into the eye, small flat poll (u -64), brass collar under the head, stepped raised panel on the face; head 432 mm wide, 350 mm tall, 1470 triangles. Outline redrawn earlier 2026-12-28 (it still read as a spade): (superseded by the redraw above) flared head 438 mm wide from v 214 mm; earlier redraw after the big head read as a grey round lump: bearded-axe silhouette with concave underside, flat edge, toe and small poll. Head NOT fitted to clearance spans (reported in the spec as headFit). width_cap raised from 0.448 m to 1.0 m on the owner's chat wish \"da muss die Schneideklinge deutlich größer werden\" (this head is below the old cap, so the raise was not needed here). The old name envelopes must be widened at wiring (RaceGuardCases, WeaponGripCases); sizes, head start and Handle-Y span are in the spec (headFit, dimensionsStuds). Cutting edge on build -Z (Handle -Y). Collision: none authored, not verified. Front is +X, pivot is the grip at the origin, haft along +Y. Front, side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/<id>/four-view.png, local only) were looked at by the earlier reviewer; they were re-rendered after the second redraw; the face now has a stepped panel and a brass collar but no engraving, rivets or langets. The in-hand sheet waffen-test/1-aexte-gross.png predates this outline (it shows the old grey lump) and is not cited. Studio status: not imported, not uploaded, not placed, not walk-tested. Owner has not judged the look."
+}

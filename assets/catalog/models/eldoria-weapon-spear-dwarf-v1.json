@@ -13,14 +13,15 @@
     {
       "type": "Model",
       "id": "123456628039742",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "94575508320927",
-      "state": "current"
+      "state": "superseded"
     }
   ],
+  "supersededBy": "eldoria-weapon-toy-dwarf-spear-v2",
   "specMissing": true,
   "unmergedBranch": "claude/model-spear-68757f"
 }

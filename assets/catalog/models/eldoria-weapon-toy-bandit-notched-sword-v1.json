@@ -1,0 +1,27 @@
+{
+  "id": "eldoria-weapon-toy-bandit-notched-sword-v1",
+  "summary": "Bandit-style notched shortsword: straight cheap double-edged blade with four chips and rust blotches, bent iron crossguard, cord-wrapped grip, iron peen-nut pommel. Traced toy style (painted vertex colours, no textures), original design. Built in Blender, uploaded to Roblox 2026-12-27 and viewed in Studio, not wired into the game, not walk-tested.",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "bandit",
+    "sword",
+    "sword"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "113572634658394",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "135430598091254",
+      "state": "current"
+    }
+  ],
+  "arsenalId": "B02",
+  "notes": "Local candidate (tools/gen/build_traced_sword.py), no WeaponDefs row yet; arsenal row B02 (docs/WEAPON-ARSENAL.md, target length 3.2 studs). Original design in the traced toy style (no design sheet consulted). Uploaded 2026-12-27 (moderation Approved) and viewed in Studio; not placed, not wired into the game, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-27; assets/previews/eldoria-weapon-toy-bandit-notched-sword-v1/four-view.png, local only; overview assets/previews/bandit-weapons-overview.png) reviewed: size 66 x 896 x 208 mm (X thickness, Y length, Z width), 1074 triangles; front is +X, pivot is the grip at the origin, blade/shaft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+}

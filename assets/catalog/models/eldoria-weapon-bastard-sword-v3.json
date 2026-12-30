@@ -8,12 +8,13 @@
     {
       "type": "Model",
       "id": "77665839445222",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "111340888728017",
-      "state": "current"
+      "state": "superseded"
     }
-  ]
+  ],
+  "supersededBy": "eldoria-weapon-toy-human-bastard-v2"
 }

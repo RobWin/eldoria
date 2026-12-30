@@ -11,14 +11,15 @@
     {
       "type": "Model",
       "id": "128588013119381",
-      "state": "current"
+      "state": "superseded"
     },
     {
       "type": "Mesh",
       "id": "113444349209013",
-      "state": "current"
+      "state": "superseded"
     }
   ],
+  "supersededBy": "eldoria-weapon-toy-bandit-dagger-v1",
   "specMissing": true,
   "arsenalId": "B11"
 }

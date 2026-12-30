@@ -1,0 +1,25 @@
+{
+  "id": "eldoria-weapon-toy-bandit-spear-v1",
+  "summary": "Bandit-style hunting spear: leaf-shaped steel head with raised ridge on an iron socket, short crossbar lugs, two red cloth streamers, wooden shaft with leather-wrapped grip, iron butt ferrule. Traced toy style (painted vertex colours, no textures), original design. Built in Blender, uploaded to Roblox 2026-12-27 and viewed in Studio, wired in code, not walk-tested.",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "bandit",
+    "spear"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "97423753266354",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "75115300339500",
+      "state": "current"
+    }
+  ],
+  "notes": "Local candidate (tools/gen/build_traced_sword.py, module tools/gen/traced/bandit_spear_v1.py) replacing Studio row SpearBandit; the old mesh is superseded. meshSizeStuds was changed at wiring (see spec). Original design in the traced toy style (no design sheet consulted). Uploaded 2026-12-27 (moderation Approved) and viewed in Studio; not placed, wired in code, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-27; assets/previews/eldoria-weapon-toy-bandit-spear-v1/four-view.png, local only; overview assets/previews/bandit-weapons-overview.png) reviewed: size 90 x 1344 x 144 mm (X thickness, Y length, Z width), 990 triangles; front is +X, pivot is the grip at the origin, blade/shaft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+}

@@ -1,0 +1,138 @@
+{
+  "id": "eldoria-weapon-toy-elf-leafblade-v2",
+  "kind": "WEAPON",
+  "name": "Elf toy leaf blade v2 (traced)",
+  "category": "weapon",
+  "weaponType": "leaf blade",
+  "race": "elf",
+  "replacesRow": "SwordElfLeafBlade",
+  "assetKey": "eldoria-weapon-leaf-blade-sword-v3",
+  "supersedes": "eldoria-weapon-toy-elf-leafblade-v1",
+  "supersedesNote": "candidate replacing row SwordElfLeafBlade; the local v1 candidate is superseded by this one",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "source": "assets/source/eldoria-weapon-toy-elf-leafblade-v2.blend",
+  "generator": "tools/gen/build_traced_sword.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "redrawn after the owner's RobelioR design sheet",
+  "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
+  "blenderVersion": "5.2.5 LTS",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin)",
+  "frame": "blade along Blender +Y (tip up), width along Z, thickness along X; Y extents identical to the replaced v3 spec; bbox centred in X and Z; double-edged, blade outline deliberately asymmetric as drawn",
+  "triangles": 2886,
+  "maxTriangles": 2999,
+  "meshSha256": "e2594696fc55e0e0c260296ac49c9392a176530984eee82fa8255967bc3d1d6e",
+  "materials": 1,
+  "materialNames": [
+    "Toy | painted"
+  ],
+  "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
+  "bbox": {
+    "min": [
+      -0.0685,
+      -0.205,
+      -0.2219
+    ],
+    "max": [
+      0.0685,
+      0.999,
+      0.2219
+    ],
+    "sizeM": [
+      0.137,
+      1.204,
+      0.4438
+    ]
+  },
+  "dimensionsStuds": [
+    0.489,
+    4.3,
+    1.585
+  ],
+  "widthCapM": 0.448,
+  "meshSizeStudsAtWiring": {
+    "x": 0.489,
+    "y": 1.585,
+    "z": 4.3
+  },
+  "wiringNote": "width and thickness differ from v3: meshSizeStuds in WeaponDefs.luau must change at wiring",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "orientation": {
+    "status": "same export recipe as the toy longsword v1, Studio-unverified",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-elf-leafblade-v2/eldoria-weapon-toy-elf-leafblade-v2.fbx",
+      "rawBboxMinCm": [
+        -6.852,
+        -22.188,
+        -20.5
+      ],
+      "rawBboxMaxCm": [
+        6.852,
+        22.188,
+        99.9
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 0.0,
+      "errors": []
+    }
+  },
+  "colourGate": {
+    "stopsCompared": 1261,
+    "cornersCompared": 8658,
+    "worstSrgbDeviation": 0.00201,
+    "tolerance": 0.00588,
+    "errors": []
+  },
+  "dimensionGates": {
+    "axes": "blade Y, width Z, thickness X, metres",
+    "fistBoxHalfY": 0.077,
+    "handHalfZ": 0.087,
+    "gripHalfWidthLimit": 0.06,
+    "gripHalfWidth": 0.0402,
+    "widthM": 0.4438,
+    "zCentred": true,
+    "twoHanded": false,
+    "pommelIntrusion": {
+      "fist": {
+        "vertices": 16,
+        "highestY": -0.0647,
+        "maxHalfWidth": 0.0381
+      }
+    },
+    "partVertices": {
+      "blade": 577,
+      "guard": 514,
+      "grip": 160,
+      "pommel": 210
+    },
+    "gripPosY": {
+      "studs": 0.0,
+      "predicted": true,
+      "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
+    },
+    "errors": []
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "owner approval of the look"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "Grip data",
+    "src/ changes",
+    "WeaponDefs.luau wiring",
+    "glow around the blade (runtime effect, not in the mesh)"
+  ]
+}

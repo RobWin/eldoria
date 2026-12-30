@@ -1,0 +1,27 @@
+{
+  "id": "eldoria-weapon-toy-wraith-spear-v2",
+  "summary": "Wraith spear: tall ragged cold grey-green blade with torn notched edges, two curved horn prongs, cyan gem on a bone-grey socket, shroud rags, bleached haft with rag grip, pointed grey butt. Traced toy style (painted vertex colours, no textures), original design. Built in Blender, uploaded to Roblox 2026-12-28 and viewed in Studio, wired in code, not walk-tested.",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "spear",
+    "undead",
+    "wraith",
+    "one-handed"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "73637113546071",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "126305319718890",
+      "state": "current"
+    }
+  ],
+  "notes": "Local candidate replacing Studio row SpearWraith (tools/gen/build_traced_sword.py, module tools/gen/traced/wraith_spear_v2.py with the shared helper _spear.py); the old mesh is superseded. Y extents -0.112 / 1.232 m from the row (length 4.8 studs, grip offset 2.0). No arsenalId (the arsenal spear rows are claimed elsewhere). Original design in the traced toy style; the owner's weapons-race-kit sheet was looked at only for the general race-spear idea, no pixel used. meshSizeStuds was changed at wiring (see spec). Spear points have no single cutting side: every head is double-edged, symmetric in X and Z (edge_build_axis not used). Uploaded 2026-12-28 (moderation Approved, owner approved the upload in chat) and viewed in Studio; not placed, wired in code, not walk-tested; orientation, scale and vertex colours in-game not verified beyond that view. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/eldoria-weapon-toy-wraith-spear-v2/four-view.png, local only; overview assets/previews/spears-overview.png) reviewed: size 81 x 1344 x 192 mm (X thickness, Y length, Z width), 1090 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+}

@@ -1,0 +1,136 @@
+{
+  "id": "eldoria-weapon-toy-dwarf-shortsword-v2",
+  "kind": "WEAPON",
+  "name": "Dwarf toy shortsword v2 (traced)",
+  "category": "weapon",
+  "weaponType": "shortsword",
+  "race": "dwarf",
+  "replacesRow": "SwordDwarfShort",
+  "assetKey": "eldoria-weapon-dwarf-shortsword-v3",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "source": "assets/source/eldoria-weapon-toy-dwarf-shortsword-v2.blend",
+  "generator": "tools/gen/build_traced_sword.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "redrawn after the owner's RobelioR design sheet",
+  "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
+  "blenderVersion": "5.2.5 LTS",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin)",
+  "frame": "blade along Blender +Y (tip up), width along Z, thickness along X; Y extents identical to the replaced v3 spec; bbox centred in X and Z; double-edged, symmetric in X and Z, one-handed",
+  "triangles": 1526,
+  "maxTriangles": 2999,
+  "meshSha256": "fcd246abd63e7074b95b7d9cd2cb8e46b1073b6921ca2fce174ddc44bbf80fc1",
+  "materials": 1,
+  "materialNames": [
+    "Toy | painted"
+  ],
+  "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
+  "bbox": {
+    "min": [
+      -0.0414,
+      -0.065,
+      -0.14
+    ],
+    "max": [
+      0.0414,
+      0.747,
+      0.14
+    ],
+    "sizeM": [
+      0.0828,
+      0.812,
+      0.28
+    ]
+  },
+  "dimensionsStuds": [
+    0.296,
+    2.9,
+    1.0
+  ],
+  "widthCapM": 0.448,
+  "meshSizeStudsAtWiring": {
+    "x": 0.296,
+    "y": 1.0,
+    "z": 2.9
+  },
+  "wiringNote": "width and thickness differ from v3: meshSizeStuds in WeaponDefs.luau must change at wiring",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "orientation": {
+    "status": "same export recipe as the toy longsword v1, Studio-unverified",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-dwarf-shortsword-v2/eldoria-weapon-toy-dwarf-shortsword-v2.fbx",
+      "rawBboxMinCm": [
+        -4.14,
+        -14.0,
+        -6.5
+      ],
+      "rawBboxMaxCm": [
+        4.14,
+        14.0,
+        74.7
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 0.0,
+      "errors": []
+    }
+  },
+  "colourGate": {
+    "stopsCompared": 891,
+    "cornersCompared": 4578,
+    "worstSrgbDeviation": 0.00199,
+    "tolerance": 0.00588,
+    "errors": []
+  },
+  "dimensionGates": {
+    "axes": "blade Y, width Z, thickness X, metres",
+    "fistBoxHalfY": 0.077,
+    "handHalfZ": 0.087,
+    "gripHalfWidthLimit": 0.06,
+    "gripHalfWidth": 0.029,
+    "widthM": 0.28,
+    "zCentred": true,
+    "twoHanded": false,
+    "pommelIntrusion": {
+      "fist": {
+        "vertices": 72,
+        "highestY": -0.022,
+        "maxHalfWidth": 0.045
+      }
+    },
+    "partVertices": {
+      "blade": 577,
+      "guard": 122,
+      "grip": 120,
+      "pommel": 72
+    },
+    "gripPosY": {
+      "studs": 0.0,
+      "predicted": true,
+      "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
+    },
+    "errors": []
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "owner approval of the look"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "Grip data",
+    "src/ changes",
+    "WeaponDefs.luau wiring",
+    "glow around the blade (runtime effect, not in the mesh)"
+  ]
+}

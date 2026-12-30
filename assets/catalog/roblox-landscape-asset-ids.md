@@ -161,15 +161,18 @@ Uploaded on 2026-12-23 with the owner's approval to the owner's own account (use
 Each is the vertex-colour FBX `<source folder>.fbx`. The mesh ids are set in `src/shared/Eldoria/WeaponDefs.luau`.
 Raw MeshPart sizes were read in Studio; colour, grip, scale in hand and edge direction are UNVERIFIED in Studio.
 
+Rows marked "superseded 2026-12-28" are no longer referenced by the code: the item uses the redrawn mesh listed in
+`assets/catalog/roblox-weapon-toy-ids.md`.
+
 | Item | Model asset ID | MeshPart mesh ID | Source | Moderation | Date |
 |---|---|---|---|---|---|
 | DaggerGoblin | `125642417276998` | `96535246178157` | `eldoria-weapon-dagger-goblin-v1` | Approved | 2026-12-23 |
 | HammerGoblinClubhammer | `113009747709249` | `84173325393176` | `eldoria-weapon-hammer-goblin-clubhammer-v1` | Approved | 2026-12-23 |
-| DaggerBandit | `128588013119381` | `113444349209013` | `eldoria-weapon-dagger-bandit-v1` | Approved | 2026-12-23 |
-| SpearBandit | `122962721141812` | `130059234091322` | `eldoria-weapon-spear-bandit-v1` | Approved | 2026-12-23 |
-| SwordUndeadGrave | `129300572612611` | `128180145116130` | `eldoria-weapon-undead-grave-sword-v3` | Approved | 2026-12-23 |
-| HammerBanditMace | `119668406863516` | `76557391247461` | `eldoria-weapon-hammer-bandit-mace-v1` | Approved | 2026-12-23 |
-| SpearGoblin | `114692217313751` | `109352758757285` | `eldoria-weapon-spear-goblin-v1` | Approved | 2026-12-23 |
+| DaggerBandit | `128588013119381` | `113444349209013` | `eldoria-weapon-dagger-bandit-v1` | Approved | 2026-12-23 (superseded 2026-12-28) |
+| SpearBandit | `122962721141812` | `130059234091322` | `eldoria-weapon-spear-bandit-v1` | Approved | 2026-12-23 (superseded 2026-12-28) |
+| SwordUndeadGrave | `129300572612611` | `128180145116130` | `eldoria-weapon-undead-grave-sword-v3` | Approved | 2026-12-23 (superseded 2026-12-28) |
+| HammerBanditMace | `119668406863516` | `76557391247461` | `eldoria-weapon-hammer-bandit-mace-v1` | Approved | 2026-12-23 (superseded 2026-12-28) |
+| SpearGoblin | `114692217313751` | `109352758757285` | `eldoria-weapon-spear-goblin-v1` | Approved | 2026-12-23 (superseded 2026-12-28) |
 | HammerUndeadGravemaul | `77816149344940` | `117655431926824` | `eldoria-weapon-hammer-undead-gravemaul-v1` | Approved | 2026-12-23 |
 
 ## Weapon model uploads (2026-12-25)
@@ -178,11 +181,14 @@ Vertex-colour FBX uploads, all moderation Approved. Item meshes are set in `src/
 Raw MeshPart sizes are pinned in `tests/shared/WeaponDefsCases.luau`; colour, grip, scale in hand and edge direction
 are UNVERIFIED in Studio.
 
+Rows marked "superseded 2026-12-28" are no longer referenced by the code: the item uses the redrawn mesh listed in
+`assets/catalog/roblox-weapon-toy-ids.md`.
+
 | Item | Model asset ID | MeshPart mesh ID | Source | Moderation | Date |
 |---|---|---|---|---|---|
-| Shortbow | `78728751057302` | `81862012182523` | `eldoria-weapon-bow-bandit-shortbow-v1` | Approved | 2026-12-25 |
-| BowElfYew | `132430305361208` | `79387176799266` | `eldoria-weapon-bow-elf-yewrecurve-v1` | Approved | 2026-12-25 |
-| HuntingCrossbow | `85439719682911` | `91762939093934` | `eldoria-weapon-crossbow-human-hunting-v1` | Approved | 2026-12-25 |
+| Shortbow | `78728751057302` | `81862012182523` | `eldoria-weapon-bow-bandit-shortbow-v1` | Approved | 2026-12-25 (superseded 2026-12-28) |
+| BowElfYew | `132430305361208` | `79387176799266` | `eldoria-weapon-bow-elf-yewrecurve-v1` | Approved | 2026-12-25 (superseded 2026-12-28) |
+| HuntingCrossbow | `85439719682911` | `91762939093934` | `eldoria-weapon-crossbow-human-hunting-v1` | Approved | 2026-12-25 (superseded 2026-12-28) |
 | FireArrow | `97148988188529` | `97355501430310` | `eldoria-weapon-arrow-fire-v1` | Approved | 2026-12-25 |
 | Arrow | `121833990677322` | `114388364841356` | `eldoria-weapon-arrow-plain-v1` | Approved | 2026-12-25 |
 | WarArrow | `110225511997039` | `94655217487646` | `eldoria-weapon-arrow-war-v1` | Approved | 2026-12-25 |
@@ -191,27 +197,27 @@ are UNVERIFIED in Studio.
 | - | `110748064612037` | `94355843891145` | `eldoria-accessory-quiver-human-few-v1` | Approved | 2026-12-25 |
 | - | `90422254655156` | `139192126407252` | `eldoria-accessory-quiver-human-full-v1` | Approved | 2026-12-25 |
 | AxeOrcCleaver | `107332693524813` | `125281566682909` | `eldoria-weapon-cleaver-v3` | Approved | 2026-12-25 |
-| AxeDwarfBearded | `114147920461634` | `72749763678584` | `eldoria-weapon-dwarf-bearded-axe-v3` | Approved | 2026-12-25 |
-| AxeHumanHatchet | `95385594255434` | `97240490765732` | `eldoria-weapon-hatchet-v3` | Approved | 2026-12-25 |
+| AxeDwarfBearded | `114147920461634` | `72749763678584` | `eldoria-weapon-dwarf-bearded-axe-v3` | Approved | 2026-12-25 (superseded 2026-12-28) |
+| AxeHumanHatchet | `95385594255434` | `97240490765732` | `eldoria-weapon-hatchet-v3` | Approved | 2026-12-25 (superseded 2026-12-28) |
 | AxeOrcWar | `108878918278316` | `121498115759447` | `eldoria-weapon-orc-war-axe-v3` | Approved | 2026-12-25 |
-| SwordHumanArming | `80536858123251` | `107001409419394` | `eldoria-weapon-arming-sword-v3` | Approved | 2026-12-25 |
-| SwordHumanBastard | `77665839445222` | `111340888728017` | `eldoria-weapon-bastard-sword-v3` | Approved | 2026-12-25 |
-| SwordDwarfBroad | `128310541932506` | `73404849386313` | `eldoria-weapon-dwarf-broadsword-v3` | Approved | 2026-12-25 |
-| SwordDwarfShort | `118144803316148` | `82570600738878` | `eldoria-weapon-dwarf-shortsword-v3` | Approved | 2026-12-25 |
-| SwordElfShort | `100797936030895` | `108426108888962` | `eldoria-weapon-elven-shortsword-v3` | Approved | 2026-12-25 |
-| SwordGoblinRusty | `133863352118414` | `120059692235832` | `eldoria-weapon-goblin-rusty-shortsword-v3` | Approved | 2026-12-25 |
-| SwordGoblinScrap | `115863808941351` | `73966172129741` | `eldoria-weapon-goblin-scrap-sword-v3` | Approved | 2026-12-25 |
+| SwordHumanArming | `80536858123251` | `107001409419394` | `eldoria-weapon-arming-sword-v3` | Approved | 2026-12-25 (superseded 2026-12-28) |
+| SwordHumanBastard | `77665839445222` | `111340888728017` | `eldoria-weapon-bastard-sword-v3` | Approved | 2026-12-25 (superseded 2026-12-28) |
+| SwordDwarfBroad | `128310541932506` | `73404849386313` | `eldoria-weapon-dwarf-broadsword-v3` | Approved | 2026-12-25 (superseded 2026-12-28) |
+| SwordDwarfShort | `118144803316148` | `82570600738878` | `eldoria-weapon-dwarf-shortsword-v3` | Approved | 2026-12-25 (superseded 2026-12-28) |
+| SwordElfShort | `100797936030895` | `108426108888962` | `eldoria-weapon-elven-shortsword-v3` | Approved | 2026-12-25 (superseded 2026-12-28) |
+| SwordGoblinRusty | `133863352118414` | `120059692235832` | `eldoria-weapon-goblin-rusty-shortsword-v3` | Approved | 2026-12-25 (superseded 2026-12-28) |
+| SwordGoblinScrap | `115863808941351` | `73966172129741` | `eldoria-weapon-goblin-scrap-sword-v3` | Approved | 2026-12-25 (superseded 2026-12-28) |
 | SwordElfLeafBlade | `80647344902830` | `102548132259423` | `eldoria-weapon-leaf-blade-sword-v3` | Approved | 2026-12-25 |
-| SwordOrcSlab | `127294468009341` | `93098504223213` | `eldoria-weapon-orc-slab-sword-v3` | Approved | 2026-12-25 |
-| SpearDwarf | `123456628039742` | `94575508320927` | `eldoria-weapon-spear-dwarf-v1` | Approved | 2026-12-25 |
-| SpearElf | `93233011257284` | `74567974019764` | `eldoria-weapon-spear-elf-v1` | Approved | 2026-12-25 |
+| SwordOrcSlab | `127294468009341` | `93098504223213` | `eldoria-weapon-orc-slab-sword-v3` | Approved | 2026-12-25 (superseded 2026-12-28) |
+| SpearDwarf | `123456628039742` | `94575508320927` | `eldoria-weapon-spear-dwarf-v1` | Approved | 2026-12-25 (superseded 2026-12-28) |
+| SpearElf | `93233011257284` | `74567974019764` | `eldoria-weapon-spear-elf-v1` | Approved | 2026-12-25 (superseded 2026-12-28) |
 | SpearHalberd | `138249608023886` | `135799784894921` | `eldoria-weapon-spear-halberd-v1` | Approved | 2026-12-25 |
-| SpearHuman | `123000804627195` | `84420358714065` | `eldoria-weapon-spear-human-v1` | Approved | 2026-12-25 |
-| SpearOrc | `122481039746837` | `103411409927536` | `eldoria-weapon-spear-orc-v1` | Approved | 2026-12-25 |
-| SpearWraith | `110779450214295` | `131782269465217` | `eldoria-weapon-spear-wraith-v1` | Approved | 2026-12-25 |
-| DaggerBanditBoot | `103441498479782` | `138454455223057` | `eldoria-weapon-dagger-bandit-boot-v1` | Approved | 2026-12-25 |
-| DaggerBanditShort | `130849030552994` | `70617290009443` | `eldoria-weapon-dagger-bandit-short-v1` | Approved | 2026-12-25 |
-| DaggerBanditStiletto | `81777843669566` | `78858571105033` | `eldoria-weapon-dagger-bandit-stiletto-v1` | Approved | 2026-12-25 |
+| SpearHuman | `123000804627195` | `84420358714065` | `eldoria-weapon-spear-human-v1` | Approved | 2026-12-25 (superseded 2026-12-28) |
+| SpearOrc | `122481039746837` | `103411409927536` | `eldoria-weapon-spear-orc-v1` | Approved | 2026-12-25 (superseded 2026-12-28) |
+| SpearWraith | `110779450214295` | `131782269465217` | `eldoria-weapon-spear-wraith-v1` | Approved | 2026-12-25 (superseded 2026-12-28) |
+| DaggerBanditBoot | `103441498479782` | `138454455223057` | `eldoria-weapon-dagger-bandit-boot-v1` | Approved | 2026-12-25 (superseded 2026-12-28) |
+| DaggerBanditShort | `130849030552994` | `70617290009443` | `eldoria-weapon-dagger-bandit-short-v1` | Approved | 2026-12-25 (superseded 2026-12-28) |
+| DaggerBanditStiletto | `81777843669566` | `78858571105033` | `eldoria-weapon-dagger-bandit-stiletto-v1` | Approved | 2026-12-25 (superseded 2026-12-28) |
 | DaggerDwarfChisel | `120182859561274` | `140685607858176` | `eldoria-weapon-dagger-dwarf-chisel-v1` | Approved | 2026-12-25 |
 | DaggerDwarfMining | `93224388616401` | `102948741323038` | `eldoria-weapon-dagger-dwarf-mining-v1` | Approved | 2026-12-25 |
 | DaggerDwarf | `75192179444665` | `80198156726567` | `eldoria-weapon-dagger-dwarf-v1` | Approved | 2026-12-25 |
@@ -240,8 +246,8 @@ are UNVERIFIED in Studio.
 | ShieldElfLeaf | `126577497533563` | `87291644006150` | `eldoria-weapon-shield-elf-leaf-v1` | Approved | 2026-12-25 |
 | ShieldDwarfIronbound | `80964342659642` | `94363567886959` | `eldoria-weapon-shield-dwarf-ironbound-v1` | Approved | 2026-12-25 |
 | ShieldOrcScrapwood | `92532635493721` | `126032445661332` | `eldoria-weapon-shield-orc-scrapwood-v1` | Approved | 2026-12-25 |
-| BowOrcHorn | `131663803093201` | `72098035248399` | `eldoria-weapon-bow-orc-hornbow-v1` | Approved | 2026-12-25 |
-| CrossbowDwarfHeavy | `124062969224953` | `86473700567982` | `eldoria-weapon-crossbow-dwarf-heavy-v1` | Approved | 2026-12-25 |
+| BowOrcHorn | `131663803093201` | `72098035248399` | `eldoria-weapon-bow-orc-hornbow-v1` | Approved | 2026-12-25 (superseded 2026-12-28) |
+| CrossbowDwarfHeavy | `124062969224953` | `86473700567982` | `eldoria-weapon-crossbow-dwarf-heavy-v1` | Approved | 2026-12-25 (superseded 2026-12-28) |
 
 The orc hornbow and the dwarf heavy crossbow are uploaded, but their model files are not yet in this branch: source, spec and
 sidecar are on branch `claude/weapon-orcbow-dwarfcrossbow` (commits `8f0735f1` and `d83a9e51`; the latter also holds the export

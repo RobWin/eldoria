@@ -1,0 +1,471 @@
+{
+  "asset": "eldoria-weapon-toy-elf-leafblade-v2",
+  "generator": "tools/gen/build_traced_variants.py",
+  "base": {
+    "meshSha256": "e2594696fc55e0e0c260296ac49c9392a176530984eee82fa8255967bc3d1d6e",
+    "triangles": 2886
+  },
+  "variantMaxTriangles": 3999,
+  "glowGroup": "vertex-colour stops named glow.* (rune prisms, polished blade edges) plus the gem vertices; later a separate Neon part",
+  "rarities": [
+    "Common",
+    "Uncommon",
+    "Rare",
+    "Epic",
+    "Legendary"
+  ],
+  "wears": [
+    "good",
+    "used",
+    "broken"
+  ],
+  "variants": [
+    {
+      "rarity": "Common",
+      "wear": "good",
+      "meshSha256": "8b137fa5096f8f0c0cda8078e42981ae7da8bc0191a2fee953b07d23ab00ba90",
+      "triangles": 3126,
+      "gate": {
+        "ok": true,
+        "errors": [],
+        "widthM": 0.4438,
+        "gripHalfWidth": 0.0402,
+        "colourWorstSrgbDeviation": 0.00201,
+        "qaOk": true
+      },
+      "blade": {
+        "bodyVertices": 589,
+        "satP10": 0.191,
+        "satP50": 0.5875,
+        "satP90": 0.9114,
+        "valP10": 0.5257,
+        "valP50": 0.8695,
+        "valP90": 0.9725
+      },
+      "glow": null
+    },
+    {
+      "rarity": "Common",
+      "wear": "used",
+      "meshSha256": "c52246f43a5ecd6979fab0824e90b586e953166d72188e047473bf5ac4b41293",
+      "triangles": 3126,
+      "gate": {
+        "ok": true,
+        "errors": [],
+        "widthM": 0.4438,
+        "gripHalfWidth": 0.0402,
+        "colourWorstSrgbDeviation": 0.00206,
+        "qaOk": true
+      },
+      "blade": {
+        "bodyVertices": 589,
+        "satP10": 0.145,
+        "satP50": 0.4049,
+        "satP90": 0.7724,
+        "valP10": 0.4561,
+        "valP50": 0.7708,
+        "valP90": 0.9072
+      },
+      "glow": null
+    },
+    {
+      "rarity": "Common",
+      "wear": "broken",
+      "meshSha256": "5b64957778dcf0e2f12b6212c0dcfb7e971ec8bee73ae68fdd3068e1dd722ce4",
+      "triangles": 3126,
+      "gate": {
+        "ok": true,
+        "errors": [],
+        "widthM": 0.4438,
+        "gripHalfWidth": 0.0427,
+        "colourWorstSrgbDeviation": 0.00203,
+        "qaOk": true
+      },
+      "blade": {
+        "bodyVertices": 589,
+        "satP10": 0.0953,
+        "satP50": 0.373,
+        "satP90": 0.7466,
+        "valP10": 0.3893,
+        "valP50": 0.611,
+        "valP90": 0.8111
+      },
+      "glow": null
+    },
+    {
+      "rarity": "Uncommon",
+      "wear": "good",
+      "meshSha256": "0010ff382d2aca3eb4511f0540a0907027c8ef88fbd938738dcb4f15d4921fc4",
+      "triangles": 3126,
+      "gate": {
+        "ok": true,
+        "errors": [],
+        "widthM": 0.4438,
+        "gripHalfWidth": 0.0402,
+        "colourWorstSrgbDeviation": 0.00205,
+        "qaOk": true
+      },
+      "blade": {
+        "bodyVertices": 589,
+        "satP10": 0.201,
+        "satP50": 0.5852,
+        "satP90": 0.897,
+        "valP10": 0.5269,
+        "valP50": 0.8695,
+        "valP90": 0.9771
+      },
+      "glow": null
+    },
+    {
+      "rarity": "Uncommon",
+      "wear": "used",
+      "meshSha256": "f27edfc1be2d021653b6f59455367dc6a1648e907a1d18446228406310edd0c1",
+      "triangles": 3126,
+      "gate": {
+        "ok": true,
+        "errors": [],
+        "widthM": 0.4438,
+        "gripHalfWidth": 0.0402,
+        "colourWorstSrgbDeviation": 0.00199,
+        "qaOk": true
+      },
+      "blade": {
+        "bodyVertices": 589,
+        "satP10": 0.1544,
+        "satP50": 0.3997,
+        "satP90": 0.7376,
+        "valP10": 0.4635,
+        "valP50": 0.7706,
+        "valP90": 0.908
+      },
+      "glow": null
+    },
+    {
+      "rarity": "Uncommon",
+      "wear": "broken",
+      "meshSha256": "9e028909d633be7a538ce07118355b70cbcb7fb1419043d9628c688d1cd19eff",
+      "triangles": 3126,
+      "gate": {
+        "ok": true,
+        "errors": [],
+        "widthM": 0.4438,
+        "gripHalfWidth": 0.0427,
+        "colourWorstSrgbDeviation": 0.00204,
+        "qaOk": true
+      },
+      "blade": {
+        "bodyVertices": 589,
+        "satP10": 0.1006,
+        "satP50": 0.3599,
+        "satP90": 0.7426,
+        "valP10": 0.3904,
+        "valP50": 0.6074,
+        "valP90": 0.8076
+      },
+      "glow": null
+    },
+    {
+      "rarity": "Rare",
+      "wear": "good",
+      "meshSha256": "361c1242b000ee9d7b26e32584b11ffbe17738fbcccdcf7d3ac0425bbc70e0c1",
+      "triangles": 3582,
+      "gate": {
+        "ok": true,
+        "errors": [],
+        "widthM": 0.4438,
+        "gripHalfWidth": 0.0402,
+        "colourWorstSrgbDeviation": 0.00202,
+        "qaOk": true
+      },
+      "blade": {
+        "bodyVertices": 589,
+        "satP10": 0.1656,
+        "satP50": 0.4609,
+        "satP90": 0.7162,
+        "valP10": 0.5146,
+        "valP50": 0.8603,
+        "valP90": 0.9617,
+        "runeTopSat": 0.6633,
+        "runeTopVal": 1.0
+      },
+      "glow": {
+        "stopPrefix": "glow.",
+        "runeTriangles": 456,
+        "runeVertices": 304,
+        "runeGlyphs": 6
+      }
+    },
+    {
+      "rarity": "Rare",
+      "wear": "used",
+      "meshSha256": "0d52129cd344e1fd1c35e8835a2451c4c059b333d1f80d3598a3b328b1d3704b",
+      "triangles": 3582,
+      "gate": {
+        "ok": true,
+        "errors": [],
+        "widthM": 0.4438,
+        "gripHalfWidth": 0.0402,
+        "colourWorstSrgbDeviation": 0.00199,
+        "qaOk": true
+      },
+      "blade": {
+        "bodyVertices": 589,
+        "satP10": 0.1249,
+        "satP50": 0.3266,
+        "satP90": 0.6006,
+        "valP10": 0.4522,
+        "valP50": 0.7617,
+        "valP90": 0.8947,
+        "runeTopSat": 0.6633,
+        "runeTopVal": 0.9
+      },
+      "glow": {
+        "stopPrefix": "glow.",
+        "runeTriangles": 456,
+        "runeVertices": 304,
+        "runeGlyphs": 6
+      }
+    },
+    {
+      "rarity": "Rare",
+      "wear": "broken",
+      "meshSha256": "c04ca40c434d9d05fdae71922222b1569b5b7863d1fc106bed4bd2e4d2d6d124",
+      "triangles": 3582,
+      "gate": {
+        "ok": true,
+        "errors": [],
+        "widthM": 0.4438,
+        "gripHalfWidth": 0.0427,
+        "colourWorstSrgbDeviation": 0.00201,
+        "qaOk": true
+      },
+      "blade": {
+        "bodyVertices": 589,
+        "satP10": 0.082,
+        "satP50": 0.3128,
+        "satP90": 0.734,
+        "valP10": 0.3902,
+        "valP50": 0.6032,
+        "valP90": 0.7968,
+        "runeTopSat": 0.6633,
+        "runeTopVal": 0.7
+      },
+      "glow": {
+        "stopPrefix": "glow.",
+        "runeTriangles": 456,
+        "runeVertices": 304,
+        "runeGlyphs": 6
+      }
+    },
+    {
+      "rarity": "Epic",
+      "wear": "good",
+      "meshSha256": "7e0440b5b42bce7c27c893ba97cc3caa88fbfc6b0240153682caabd367e86fcd",
+      "triangles": 3782,
+      "gate": {
+        "ok": true,
+        "errors": [],
+        "widthM": 0.4438,
+        "gripHalfWidth": 0.0402,
+        "colourWorstSrgbDeviation": 0.00203,
+        "qaOk": true
+      },
+      "blade": {
+        "bodyVertices": 545,
+        "satP10": 0.4773,
+        "satP50": 0.6103,
+        "satP90": 0.8156,
+        "valP10": 0.8657,
+        "valP50": 1.0,
+        "valP90": 1.0,
+        "runeTopSat": 0.0925,
+        "runeTopVal": 1.0,
+        "channelValP50": 0.4,
+        "runeChannelContrast": 0.6
+      },
+      "glow": {
+        "stopPrefix": "glow.",
+        "wingVertices": 80,
+        "runeTriangles": 456,
+        "runeVertices": 304,
+        "runeGlyphs": 6,
+        "edgeVertices": 104
+      }
+    },
+    {
+      "rarity": "Epic",
+      "wear": "used",
+      "meshSha256": "305d394bbb976e534f40209ba9fe6b965a46a8980660e4e13b8d5a232b308686",
+      "triangles": 3782,
+      "gate": {
+        "ok": true,
+        "errors": [],
+        "widthM": 0.4438,
+        "gripHalfWidth": 0.0402,
+        "colourWorstSrgbDeviation": 0.00207,
+        "qaOk": true
+      },
+      "blade": {
+        "bodyVertices": 545,
+        "satP10": 0.2653,
+        "satP50": 0.5073,
+        "satP90": 0.7387,
+        "valP10": 0.6288,
+        "valP50": 0.855,
+        "valP90": 0.8973,
+        "runeTopSat": 0.0925,
+        "runeTopVal": 0.9,
+        "channelValP50": 0.3288,
+        "runeChannelContrast": 0.5712
+      },
+      "glow": {
+        "stopPrefix": "glow.",
+        "wingVertices": 80,
+        "runeTriangles": 456,
+        "runeVertices": 304,
+        "runeGlyphs": 6,
+        "edgeVertices": 104
+      }
+    },
+    {
+      "rarity": "Epic",
+      "wear": "broken",
+      "meshSha256": "c87ff83926d5b7001b6fd84672add300098fd7de5366e45d6aa5a9b82f47e462",
+      "triangles": 3782,
+      "gate": {
+        "ok": true,
+        "errors": [],
+        "widthM": 0.4438,
+        "gripHalfWidth": 0.0427,
+        "colourWorstSrgbDeviation": 0.00204,
+        "qaOk": true
+      },
+      "blade": {
+        "bodyVertices": 545,
+        "satP10": 0.1592,
+        "satP50": 0.4341,
+        "satP90": 0.7108,
+        "valP10": 0.4013,
+        "valP50": 0.6019,
+        "valP90": 0.7564,
+        "runeTopSat": 0.0925,
+        "runeTopVal": 0.7,
+        "channelValP50": 0.316,
+        "runeChannelContrast": 0.384
+      },
+      "glow": {
+        "stopPrefix": "glow.",
+        "wingVertices": 80,
+        "runeTriangles": 456,
+        "runeVertices": 304,
+        "runeGlyphs": 6,
+        "edgeVertices": 104
+      }
+    },
+    {
+      "rarity": "Legendary",
+      "wear": "good",
+      "meshSha256": "d2bf982a8e20deeea88f5e70e168e39391343bb7e816c04a7cc56d7d82245fec",
+      "triangles": 3782,
+      "gate": {
+        "ok": true,
+        "errors": [],
+        "widthM": 0.4438,
+        "gripHalfWidth": 0.0402,
+        "colourWorstSrgbDeviation": 0.00206,
+        "qaOk": true
+      },
+      "blade": {
+        "bodyVertices": 545,
+        "satP10": 0.6715,
+        "satP50": 0.8522,
+        "satP90": 0.9413,
+        "valP10": 0.8809,
+        "valP50": 1.0,
+        "valP90": 1.0,
+        "runeTopSat": 0.1504,
+        "runeTopVal": 1.0,
+        "channelValP50": 0.2902,
+        "runeChannelContrast": 0.7098
+      },
+      "glow": {
+        "stopPrefix": "glow.",
+        "wingVertices": 80,
+        "runeTriangles": 456,
+        "runeVertices": 304,
+        "runeGlyphs": 6,
+        "edgeVertices": 104
+      }
+    },
+    {
+      "rarity": "Legendary",
+      "wear": "used",
+      "meshSha256": "5e619014b32fbc8637ec1b3d89a93074e49f1d936a858b2327ab414199d100a2",
+      "triangles": 3782,
+      "gate": {
+        "ok": true,
+        "errors": [],
+        "widthM": 0.4438,
+        "gripHalfWidth": 0.0402,
+        "colourWorstSrgbDeviation": 0.00205,
+        "qaOk": true
+      },
+      "blade": {
+        "bodyVertices": 545,
+        "satP10": 0.3583,
+        "satP50": 0.6763,
+        "satP90": 0.8477,
+        "valP10": 0.68,
+        "valP50": 0.8866,
+        "valP90": 0.9142,
+        "runeTopSat": 0.1504,
+        "runeTopVal": 0.9,
+        "channelValP50": 0.2451,
+        "runeChannelContrast": 0.6549
+      },
+      "glow": {
+        "stopPrefix": "glow.",
+        "wingVertices": 80,
+        "runeTriangles": 456,
+        "runeVertices": 304,
+        "runeGlyphs": 6,
+        "edgeVertices": 104
+      }
+    },
+    {
+      "rarity": "Legendary",
+      "wear": "broken",
+      "meshSha256": "cb7233b89ba9be4235549d312301d263878e13b8c307c3e98bb9ff98b1fce0ef",
+      "triangles": 3782,
+      "gate": {
+        "ok": true,
+        "errors": [],
+        "widthM": 0.4438,
+        "gripHalfWidth": 0.0427,
+        "colourWorstSrgbDeviation": 0.00205,
+        "qaOk": true
+      },
+      "blade": {
+        "bodyVertices": 545,
+        "satP10": 0.2161,
+        "satP50": 0.5517,
+        "satP90": 0.7958,
+        "valP10": 0.4424,
+        "valP50": 0.6682,
+        "valP90": 0.7975,
+        "runeTopSat": 0.1504,
+        "runeTopVal": 0.7,
+        "channelValP50": 0.3401,
+        "runeChannelContrast": 0.3599
+      },
+      "glow": {
+        "stopPrefix": "glow.",
+        "wingVertices": 80,
+        "runeTriangles": 456,
+        "runeVertices": 304,
+        "runeGlyphs": 6,
+        "edgeVertices": 104
+      }
+    }
+  ]
+}

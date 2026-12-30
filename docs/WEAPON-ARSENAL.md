@@ -1,6 +1,6 @@
 # Weapon arsenal plan (draft)
 
-Status: **plan; first daggers built locally (see state), of these only the longsword (H01) was uploaded (see "Studio import and upload record" in docs/WEAPON-ASSETS.md).** Owner request: a list of **100 weapons**
+Status: **plan; first daggers built locally (see state), of these the old longsword (H01) and, on 2026-12-27, 22 traced toy-style weapons (11 swords, 11 bandit weapons) plus 30 rarity/wear variants were uploaded and viewed in Studio, and on 2026-12-28 19 more (7 axes, 7 spears, 3 bows, 2 crossbows); 28 of them are wired in code, not walk-tested (ids and wired status in assets/catalog/roblox-weapon-toy-ids.md; see "Studio import and upload record" in docs/WEAPON-ASSETS.md).** Owner request: a list of **100 weapons**
 spread over categories, for the playable peoples and for enemies, then Blender models for all of
 them. This file is that list. The owner strikes, renames or swaps rows before any model is built.
 Gameplay numbers (damage, rarity rolls, drops) do not live here: they belong in the item system
@@ -9,7 +9,8 @@ Gameplay numbers (damage, rarity rolls, drops) do not live here: they belong in 
 ## How this fits the item system
 
 - **Rarity** (ITEM-SYSTEM): Common, Uncommon, Rare, Epic, Legendary. Rarity is rolled per item
-  instance; a model has no fixed rarity. The "Look" column below is the design intent: which
+  instance and so is durability: both are item state, not a property of the mesh. Traced swords
+  additionally get visual variants per rarity and wear (see "Rarity and wear variants" below). The "Look" column below is the design intent: which
   weapon models are plain (Common look), finer (Uncommon), distinctive (Rare), or special
   (Epic/Legendary, carrying their own elemental look).
 - **Elements** (ITEM-SYSTEM enchantments): Fire, Frost, Storm, Venom, Holy, Shadow, as charges on
@@ -19,11 +20,96 @@ Gameplay numbers (damage, rarity rolls, drops) do not live here: they belong in 
   weapons to look magical in their own right.
 - Item IDs are not chosen here (registry decision pending); the names are working titles.
 
+### Rarity and wear variants (traced swords)
+
+Each traced sword (`tools/gen/traced/*.py`) can be turned into 15 visual variants: rarity Common, Uncommon, Rare, Epic,
+Legendary (names as in `src/server/ItemRules.luau`) times wear `good`, `used`, `broken`. Rarity and wear are independent.
+A variant is the unchanged base `build(p)` plus a seeded, deterministic transform (`tools/gen/traced_variants.py`);
+The base mesh hashes are unchanged; `traced_lib.py` differs only in the triangle cap check (`> cfg.max_tris`). The look is a visual proposal drawn from the owner's private
+rarity sheet; which variant an item instance shows is decided by the item system, never by the mesh.
+
+- Common: plain steel fittings, a plain grey stone, natural leather grip. Uncommon: bronze fittings, green gem, faint
+  teal line along the blade, darker grip. Rare: blue-silver fittings, blue gem, blue glyph runes on the blade, blue-grey
+  grip. Epic: violet fittings, larger violet gem, bright saturated violet blade (no shading: light mapped through a
+  violet ramp to near-white core flanks and light edges) with a jagged flame-like contour, near-white-hot runes inside a
+  colour-only dark violet rune channel, light violet blade edges, smaller wings out of the crossguard. Legendary:
+  orange-gold fittings, larger red-orange gem, bright gold-orange blade gradient with near-white flanks and edges, the same
+  hot runes in a dark red-brown channel, full wings, red grip (the elf blade also gets lifted guard horns).
+- Wings (Epic/Legendary): five pointed feather prisms per side (own role, not guard metal), each with a root-to-tip colour
+  gradient (violet or orange-to-gold); roots inside the guard arm, the inner feathers overlap the blade base; tip halves are
+  `glow.wing`. Painted before the wear passes and rusted/dulled like metal. Width cap 0.448 m holds.
+- Runes (Rare+) are real geometry: crisp angular glyphs as closed prisms standing slightly proud of the blade flats on
+  both faces. Every prism corner samples the local blade surface X (ridge, fullers), so none floats or sinks. The glyph
+  pattern is seeded from the asset id only (same in every wear row). On the longsword the variant-only table override adds
+  the channel columns (ridge and +-0.26) and flank columns (+-0.44) so the channel has vertices; the elf uses its fuller
+  columns F1/F2 as channel and L1/RL as flanks. Base module output is unchanged (base hash gate).
+- Glow group: rune prisms and polished blade edges carry the vertex stop prefix `glow.`; the manifest records rune
+  triangles/vertices and edge vertices per Epic/Legendary variant. Wing tip vertices are `glow.wing`. Gems are separate
+  (large, brightened). The later Glow (Neon) part is NOT "everything glow-coloured": see "Modular parts" below, which
+  holds only the closed rune prisms; polished edges, wing roots and gems stay in their Blade/Guard/Pommel part.
+  `varianten.png` shows the honest vertex colours
+  (Workbench, no emission). `varianten-neon.png` is an older simulation that masks faces whose vertices are all `glow.*` or
+  gem vertices (blurred in numpy, added over a dark render); it is a stand-in for the in-game bloom, not a Studio result and
+  not the part split.
+- Colour gate (manifest `blade` per variant, test thresholds fixed before building; HSV of blade body vertices, good row,
+  polished edge and channel vertices excluded): Epic/Legendary median saturation >= 0.35, median value >= 0.85, 10th
+  percentile value >= 0.6, saturation >= Rare + 0.08, dark end not below Rare; rune tops value >= 0.95 and saturation <= 0.4,
+  channel median value <= 0.45, rune-vs-channel contrast >= 0.5.
+- Wear `used`: dulled metal, a few scratches (light/dark streaks), rust specks near the guard, 2 small notches in the
+  edges, one shallow dent, worn grip. `broken`: strong dulling, wide rust patches, 4 deep edge notches, 2 dents, a chipped
+  tip flank (tip Y unchanged), tarnished fittings including wings, bandaged grip. Patterns are seeded from (asset, wear)
+  only, so a wear row is the same in every rarity column.
+- Variants use `max_tris = 3999` (under the 4000 accessory limit; written to the manifest as `variantMaxTriangles` and
+  asserted by the test); the base builds keep 2999. Rare+ variants have more triangles than Common (runes, wings). Beyond
+  vertex colours and displacement the variants add rune and wing geometry; tip and pommel Y and the 0.448 m width cap
+  hold, fist gates are unchanged. The elf variants use extra blade rows (table override) for the jagged contour.
+- Build: `PYTHONDONTWRITEBYTECODE=1 mise exec -- blender --background --factory-startup --disable-autoexec
+  --python-exit-code 1 --python tools/gen/build_traced_variants.py -- --only <base asset id> [--variant Rare-used]
+  [--grid]`. All 15 are built, gated (dimension gates, FBX and vertex-colour round trip) and written to the tracked
+  manifest `assets/variants/<asset id>.json` (base and variant `meshSha256`, triangles, gate result;
+  `tests/variant-manifest.test.mjs` checks it against the spec). `.blend`/FBX go to `assets/export/variants/<asset id>/`
+  and the grid image (columns rarity, rows wear, broad face) to `assets/previews/<asset id>/varianten.png` plus `varianten-neon.png` and `varianten-ansichten.png` (Common-good, Rare-used, Legendary-good, Legendary-broken in three-quarter, side, rear), both
+  gitignored. A new sword needs a PROFILE entry in `traced_variants.py`.
+- State: proof for `eldoria-weapon-toy-longsword-v2` and `eldoria-weapon-toy-elf-leafblade-v2` only. The two swords and their 15 variants each (30 in all) were uploaded 2026-12-27 and viewed in Studio (ids in
+  assets/catalog/roblox-weapon-toy-ids.md), not wired into the game, not owner-approved; the other swords are not yet covered. The blade is shaded by vertex colour only, so
+  scratches are streaks along the vertex columns, not fine lines. Known fault: on the longsword, used and broken rows show blocky rectangular light and rust patches that read as texture errors rather than wear.
+
+### Modular parts (traced swords)
+
+`tools/gen/build_traced_modular.py` (helper `traced_modular.py`) splits every whole traced toy sword (all 11 `traced/*_v2.py`
+swords, plus the 15 rarity x wear variants of the longsword and the elf leaf blade) into Blade, Guard, Grip, Pommel and Glow.
+Run it in Blender headless (`--python tools/gen/build_traced_modular.py -- [--only <asset id>] [--no-images]`); it writes no
+tracked blend or spec.
+
+- Split: Blade/Guard/Grip/Pommel from the existing per-vertex part tags; a triangle with mixed tags fails the run (none occur).
+  Glow = triangles whose three vertices all use a `glow.` stop, per connected component over shared edges; a component moves
+  to Glow only if none of its edges touches a non-glow triangle. That keeps the closed rune prisms (Rare, Epic, Legendary)
+  and leaves edge glow, wing roots and all gems in their tag part. The Glow triangle count must equal `glow.runeTriangles`
+  of `assets/variants/<id>.json` for Rare/Epic/Legendary and be 0 elsewhere.
+- Rebuilt whole meshes must hash to the spec (base) or the variant manifest; the base hash is taken before the variant table
+  overrides (`build_traced_variants.prepare_sword`, which `main()` shares).
+- Tracked manifest `assets/modular/<id>.json`: whole bbox centre/size; per part triangles, open boundary edges, hash, size
+  (m and studs, m/0.28 unverified) and the offset of the part bbox centre from the whole bbox centre in the raw FBX export
+  frame (centimetres, (-x, z, y) of the .blend frame, checked against the re-imported FBX); Roblox axis signs are predicted,
+  not verified in Studio. Anchors are three points on the grip-origin axis (blade min Y, grip max Y, grip min Y), identical in
+  every build of a sword; a part from another sword is placed by moving its anchor onto the target's.
+- Reassembly gate: each part FBX is re-imported, recentred on its own bbox centre (as Roblox does), shifted by the manifest
+  offset and compared per triangle corner with the re-imported whole FBX (positions <= 0.001 cm, vertex colours <= 1/255);
+  the result is stored in the manifest and tested by `tests/modular-manifest.test.mjs`.
+- Unique parts over the 15 variants of longsword and elf leaf blade: colour+geometry Blade 15, Guard 15, Grip 15, Pommel 15,
+  Glow 9 = 69 part meshes per sword (more than its 15 whole meshes); geometry only Blade 9, Guard 3, Grip 2, Pommel 3, Glow 4 = 21.
+  Parts only pay off if colour can be applied separately at runtime; with baked vertex colours they do not reduce uploads.
+- Part FBX files are under gitignored `assets/export/modular/<id>/<build>/` (object name `Handle`); previews (exploded view per
+  sword, overview of all 11, swap demo of the elf leaf blade on the longsword hilt) under gitignored `assets/previews/modular/`.
+- State: not uploaded, not in Studio, not owner-approved; the numeric gate is Blender re-import, not Roblox.
+
 ## Rules for every weapon (see `docs/WEAPON-ASSETS.md`)
 
 - Own, generic fantasy designs. No copyrighted named items or recognisable single pieces from
   films or books; epic fantasy is expressed through general shapes. Procedural textures only;
-  concept boards are style reference, never source (LS-5).
+  concept boards are style reference, never source (LS-5). The owner's RobelioR design sheets are a separate source:
+  shapes and colours may be redrawn from them (hand-set numeric tables). The sheets stay private: no sheet, crop or
+  pixel goes into the repo, and no build reads them.
 - Export convention (shared with the pose sessions): working end/tip at RENDERED part-local
   **-Z**, flats on +/-X, edge/guard axis on +/-Y, grip point as an offset from the part centre in
   the rendered frame, weapon length in studs in the spec. Predicted until a Studio import test.
@@ -37,6 +123,20 @@ Gameplay numbers (damage, rarity rolls, drops) do not live here: they belong in 
 - Triangle budget up to 3000 per weapon (owner to confirm; accessory limit is 4000).
 - Models are built in batches from shared families (below), one batch per worker with plan
   check and acceptance. Uploads and Studio wiring: only with the owner's explicit yes per batch.
+
+**Redesign of 2026-12-26.** The owner's RobelioR redesign replaces the older art direction (procedural
+textures, baked PBR maps) for restyled weapons. A restyled weapon is derived from the owner's design sheets in a
+chunky toy style, carries its colour as flat vertex colours (no textures, no metal gloss, no bake stack) and
+keeps all detail (bevels, ridge, wraps, gems) as geometry. First piece: `eldoria-weapon-toy-longsword-v1`
+(`tools/gen/build_toy_sword.py`, reusable parts in `tools/gen/toy_weapon_lib.py`); local candidate only, not
+uploaded, not in Studio.
+
+Traced style (accepted by the owner on 2026-12-26 on the elf sword, the style for all further weapons): `eldoria-weapon-toy-elf-leafblade-v2` (`tools/gen/build_traced_sword.py`) is the candidate for row SwordElfLeafBlade. Outline, facets and colour gradients are redrawn from the design sheet;
+the vertex colours are painted gradients (light and shade included), not flat material colours. Uploaded 2026-12-27 and viewed in Studio (ids in assets/catalog/roblox-weapon-toy-ids.md); not wired into the game, not walk-tested.
+
+Layout of the traced swords: `tools/gen/traced_lib.py` holds only reusable primitives (ramps and colour, `Painter` with part tags, `lathe`, FBX export, colour gate, dimension gates, spec writer, `Config`). Each sword is its own module `tools/gen/traced/<name>.py` with `CONFIG` and `build(p)` and its own tables; `tools/gen/build_traced_sword.py -- --only <asset id> [--force]` runs one (`--list` shows all). Every vertex must be tagged blade, guard, grip or pommel. Gates (metres, blade Y, width Z): guard and blade at y >= +0.077 within |z| < 0.087, grip half-width <= 0.06, pommel intrusion into the fist box recorded in the spec (`dimensionGates`), optional two-handed zone at y = -0.14, width <= 0.448 m, < 3000 triangles, predicted `gripPosY` recorded for uncentred single-edged blades. Second piece: `eldoria-weapon-toy-longsword-v2` (module `longsword_v2.py`, Y -0.240/+1.075 m) supersedes toy longsword v1; uploaded 2026-12-27 and viewed in Studio (ids in assets/catalog/roblox-weapon-toy-ids.md), not wired into the game, not walk-tested.
+
+Traced sword set, one candidate per sword row of `WeaponDefs.luau` (ids `eldoria-weapon-toy-<name>-v2`): `human-arming`, `human-bastard`, `dwarf-broadsword`, `dwarf-shortsword`, `elf-leafblade`, `elf-shortsword`, `goblin-rusty`, `goblin-scrap`, `orc-slab`, `undead-grave`. Pommel end and tip equal the replaced v3 spec; width and thickness are new, so `meshSizeStuds` must change at wiring. Goblin and undead swords have no design sheet and are original designs in the same style. Known mismatches to the sheets are recorded in each sidecar. Only the elf leaf blade is accepted by the owner. All eleven swords were uploaded 2026-12-27 (moderation Approved) and viewed in Studio; none is wired into the game or walk-tested (ids: assets/catalog/roblox-weapon-toy-ids.md). Seven traced spear candidates (2026-12-28, `dwarf-spear`, `elf-spear`, `goblin-bone-spear`, `dwarf-halberd`, `human-spear`, `orc-barbed-spear`, `wraith-spear`, ids `eldoria-weapon-toy-<name>-v2`) exist locally for the spear rows: original designs, uploaded 2026-12-28 and viewed in Studio (ids: assets/catalog/roblox-weapon-toy-ids.md, wired status in its last column), not walk-tested. Traced axes (2026-12-28, ids `eldoria-weapon-toy-<name>-v3`, hatchet `-v2`; eight local candidates, not uploaded): big-head redraws. They are no longer fitted to the old Handle clearance spans (the spec reports `headFit`; the wiring must widen the name envelopes), and their `width_cap` is raised from 0.448 m to 1.0 m (cleaver 0.9 m) on the owner's chat wish "da muss die Schneideklinge deutlich größer werden"; only battle axe, bearded axe, glade axe, war axe and skull axe are wider than 0.448 m, hatchet, great bearded axe and cleaver are below it. The arsenal lengths of four rows are not built: skull axe O10 3.70 (built 3.20), great bearded axe D10 4.30 (3.00), glade axe E10 3.80 (2.80) and battle axe H10 3.80 (3.20) were shortened on the owner's wish "Die Äxte sehen noch zu lang aus". Files starting with `_` in `tools/gen/traced/` are shared helpers. Previews (`assets/previews/<id>/`, gitignored): `front` is the broad face, `side` is edge-on.
 
 ## Families (shared parametric base shapes)
 

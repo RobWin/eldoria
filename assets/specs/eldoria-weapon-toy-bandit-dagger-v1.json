@@ -1,0 +1,135 @@
+{
+  "id": "eldoria-weapon-toy-bandit-dagger-v1",
+  "kind": "WEAPON",
+  "name": "Bandit toy working knife v1 (traced style, original design)",
+  "category": "weapon",
+  "weaponType": "dagger",
+  "race": "bandit",
+  "replacesRow": "DaggerBandit",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "source": "assets/source/eldoria-weapon-toy-bandit-dagger-v1.blend",
+  "generator": "tools/gen/build_traced_sword.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "original design in the owner-accepted traced toy style (chunky, painted vertex-colour gradients); not redrawn after any design sheet, no sheet was consulted for its shape",
+  "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
+  "blenderVersion": "5.2.5 LTS",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin)",
+  "frame": "blade along Blender +Y (tip up), width along Z, thickness along X; Y extents from the WeaponDefs row (lengthStuds 2.2, gripOffsetStuds 0.841); single-edged clip-point knife, cutting edge on build -Z, spine on +Z",
+  "triangles": 558,
+  "maxTriangles": 2999,
+  "meshSha256": "7c619202532d9cdd5defd8ff27896b170af0bfdf209649a6c25c60f54b71ab80",
+  "materials": 1,
+  "materialNames": [
+    "Toy | painted"
+  ],
+  "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
+  "bbox": {
+    "min": [
+      -0.0203,
+      -0.0725,
+      -0.056
+    ],
+    "max": [
+      0.0203,
+      0.5435,
+      0.034
+    ],
+    "sizeM": [
+      0.0406,
+      0.616,
+      0.09
+    ]
+  },
+  "dimensionsStuds": [
+    0.145,
+    2.2,
+    0.321
+  ],
+  "widthCapM": 0.448,
+  "meshSizeStudsAtWiring": {
+    "x": 0.145,
+    "y": 0.321,
+    "z": 2.2
+  },
+  "wiringNote": "width and thickness differ from the old mesh: meshSizeStuds in WeaponDefs.luau must change at wiring",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "orientation": {
+    "status": "same export recipe as the toy longsword v1, Studio-unverified",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-bandit-dagger-v1/eldoria-weapon-toy-bandit-dagger-v1.fbx",
+      "rawBboxMinCm": [
+        -2.03,
+        -5.6,
+        -7.252
+      ],
+      "rawBboxMaxCm": [
+        2.03,
+        3.4,
+        54.348
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 0.0,
+      "errors": []
+    }
+  },
+  "colourGate": {
+    "stopsCompared": 299,
+    "cornersCompared": 1674,
+    "worstSrgbDeviation": 0.00202,
+    "tolerance": 0.00588,
+    "errors": []
+  },
+  "dimensionGates": {
+    "axes": "blade Y, width Z, thickness X, metres",
+    "fistBoxHalfY": 0.077,
+    "handHalfZ": 0.087,
+    "gripHalfWidthLimit": 0.06,
+    "gripHalfWidth": 0.026,
+    "widthM": 0.09,
+    "zCentred": false,
+    "twoHanded": false,
+    "pommelIntrusion": {
+      "fist": {
+        "vertices": 60,
+        "highestY": -0.05,
+        "maxHalfWidth": 0.024
+      }
+    },
+    "partVertices": {
+      "blade": 121,
+      "guard": 16,
+      "grip": 102,
+      "pommel": 60
+    },
+    "gripPosY": {
+      "studs": 0.039,
+      "predicted": true,
+      "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
+    },
+    "errors": []
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "owner approval of the look"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "Grip data",
+    "src/ changes",
+    "WeaponDefs.luau wiring",
+    "glow around the blade (runtime effect, not in the mesh)"
+  ]
+}

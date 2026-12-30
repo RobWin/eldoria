@@ -203,6 +203,7 @@ function ThrowPoseView.new()
 		}
 		run.layer = writer:addLayer({
 			order = LAYER_ORDER,
+			tag = "throw",
 			joints = joints,
 			step = function()
 				step(character, run)

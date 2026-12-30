@@ -1,0 +1,29 @@
+{
+  "id": "eldoria-weapon-toy-elf-glade-axe-v2",
+  "summary": "Elf glade axe, two-handed elf axe: double-bit head in lime green with gold rim (larger left bit with swept horns, smaller right bit), gold centre post with a green gem, brown haft with green cord wraps at the two grip zones, gold butt. Traced toy style (painted vertex colours, no textures), redrawn after the elf axe of the weapons-race-kit sheet (a very small drawing, outline approximate). Built in Blender, uploaded to Roblox 2026-12-28 and viewed in Studio, not wired into the game, not walk-tested.",
+  "category": "weapon",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "axe",
+    "elf",
+    "two-handed"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "111729443008225",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "132302587826544",
+      "state": "current"
+    }
+  ],
+  "arsenalId": "E10",
+  "notes": "Drawing: Head outline traced by eye from the elf axe of the Waffen pro Rasse panel of weapons-race-kit (only about 33 x 27 source pixels, so approximate) and rotated 22 degrees upright; the green cord wrap is an addition (the drawn haft is plain brown); the long haft, hand bands and extents follow arsenal row E10. Local candidate for arsenal row E10 (docs/WEAPON-ARSENAL.md: glade axe, leaf-shaped head, long haft, 3.80 studs). Hands = 2 is PREDICTED (the arsenal table gives no hand count); haft only at the second-hand band y = 0.228 m (v3 gripBandHigh), asserted in the module. No WeaponDefs row yet; this sidecar replaces planned-weapon-e10. Module tools/gen/traced/elf_glade_axe_v2.py built with tools/gen/build_traced_sword.py; the old mesh and its sidecar stay as they are. meshSizeStuds must change at wiring (see spec). Uploaded 2026-12-28 (moderation Approved, owner approved the upload in chat) and viewed in Studio; not placed, not wired into the game, not walk-tested; orientation, scale and vertex colours in-game not verified beyond that view. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/eldoria-weapon-toy-elf-glade-axe-v2/four-view.png, local only; four-view image Read, no separate edge view) reviewed: size 62 x 1064 x 319 mm (X thickness, Y length, Z width), 1656 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+}

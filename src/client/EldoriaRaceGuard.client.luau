@@ -15,6 +15,11 @@
 	EldoriaMovementPose takes the combat legs of the race from here (writer:stance()) and solves them with the crouch.
 	The guard fades out while EldoriaSneaking is set and on unequip; death drops it (the writer keeps the last pose). While
 	running, a free left arm mostly follows the run cycle. Beyond SwingObserver.MAX_DISTANCE nothing is written.
+	- haft hand (HaftHand.ORDER 125): with a two-handed axe, hammer or sword the left arm is solved to the haft from the
+	  finished right arm of this frame (writer:composed), in the guard and in every swing. It has its own eased weight
+	  (haftStep, once per frame) and crossfades from the arm it showed last when the solution changes; on unequip, a swap
+	  to a one-handed weapon or a harvest or spear throw clip (writer tags) it fades out holding that arm. Lies under the
+	  block (150).
 	Events choose the stance (Tool, RaceId, EldoriaSneaking); the layer step only blends and removes itself when faded.
 	Non-R15 bodies are skipped. Lune-tested with fakes, not run in Studio. See docs/MELEE-ANIMATION.md (Race guard).
 ]]
@@ -26,6 +31,7 @@ local Workspace = game:GetService("Workspace")
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local MeleePoseDriver = require(Eldoria:WaitForChild("MeleePoseDriver"))
+local HaftHand = require(Eldoria:WaitForChild("HaftHand"))
 local MovementPose = require(Eldoria:WaitForChild("MovementPose"))
 local RaceGuard = require(Eldoria:WaitForChild("RaceGuard"))
 local RaceMotion = require(Eldoria:WaitForChild("RaceMotion"))
@@ -46,6 +52,7 @@ local GRIP_TURN_ATTRIBUTE = "EldoriaGripTurn" -- of the Tool: extra grip pitch o
 local WEIGHT_TIME = 0.09 -- smoothing time constants, seconds
 local MOVE_TIME = 0.12
 local FOLD_TIME = 0.15 -- the whole way of the left arm from the shield pose to the next weapon, seconds (a fixed duration)
+local HAFT_YIELD_TIME = 0.1 -- the haft hand fades out and back in this fast around a harvest or spear throw clip
 local RETRY_DELAY = 0.25
 local SHIELD_ARM = { "LeftUpperArm", "LeftLowerArm", "LeftHand" }
 
@@ -113,6 +120,7 @@ local function stanceOf(character, shielded)
 		targets.RightHand *= CFrame.Angles(math.rad(gripTurn), 0, 0) -- the blade stays where the guard was made for
 	end
 	return {
+		haft = if HaftHand.applies(weaponType) then weaponType else nil, -- two-handed: the left hand follows the haft
 		targets = targets,
 		shield = if arm then jointTargets(arm) else nil,
 		race = race,
@@ -137,6 +145,7 @@ local function stopGuard(session)
 	local guard = session.guard
 	session.guard = nil
 	if guard then
+		guard.writer:removeLayer(guard.haftLayer)
 		guard.writer:removeLayer(guard.shieldLayer)
 		guard.writer:removeLayer(guard.character)
 		guard.writer:removeLayer(guard.layer)
@@ -228,14 +237,14 @@ local function guardFrame(session, guard)
 	end
 	if not intact(character, guard.joints) then
 		stopGuard(session)
-		refresh(session, guard.weight)
+		refresh(session, guard.weight, { weight = guard.haftWeight, shown = guard.haftShown }) -- the haft hand fades on
 		return
 	end
 	local now = os.clock()
 	local dt = now - guard.clock
 	guard.clock = now
 	guard.weight = MovementPose.approach(guard.weight, if session.stance then 1 else 0, dt, WEIGHT_TIME)
-	if not session.stance and guard.weight <= 0 then
+	if not session.stance and guard.weight <= 0 and guard.haftWeight <= 0 then
 		stopGuard(session)
 		return
 	end
@@ -281,7 +290,160 @@ local function characterFrame(guard)
 	end
 end
 
-local function startGuard(session, weight)
+-- Joint frames in the parent and in the driven part.
+local function jointFrames(joint)
+	if joint:IsA("Motor6D") then
+		return joint.C0, joint.C1
+	elseif joint.Attachment0 and joint.Attachment1 then
+		return joint.Attachment0.CFrame, joint.Attachment1.CFrame
+	end
+	return nil, nil
+end
+
+-- HaftHand.rig of this body and Tool (re-measured when the Tool or its grip changes), or nil: the left arm keeps the guard.
+local function measureHaft(guard)
+	local character, tool = guard.character_, guard.tool
+	local rightHand, leftHand = character:FindFirstChild("RightHand"), character:FindFirstChild("LeftHand")
+	local leftGrip = leftHand and leftHand:FindFirstChild("LeftGripAttachment")
+	if not (tool and rightHand and leftGrip) then
+		return nil
+	end
+	local weld = rightHand:FindFirstChild("RightGrip")
+	local rightGrip, toolGrip
+	if weld and weld:IsA("Weld") then
+		rightGrip, toolGrip = weld.C0, weld.C1
+	else
+		local attachment = rightHand:FindFirstChild("RightGripAttachment")
+		rightGrip, toolGrip = attachment and attachment.CFrame, tool.Grip
+	end
+	if not (rightGrip and toolGrip) then
+		return nil
+	end
+	local key = { tool, rightGrip, toolGrip, leftGrip.CFrame }
+	-- (the key holds the Tool only while it is held: refresh clears it on unequip)
+	local known = guard.haftKey
+	if known and known[1] == key[1] and known[2] == key[2] and known[3] == key[3] and known[4] == key[4] then
+		return guard.haftRig or nil
+	end
+	local bones = {}
+	for part, joint in pairs(guard.joints) do
+		local c0, c1 = jointFrames(joint)
+		if c0 and c1 then
+			bones[part] = { c0 = c0, c1 = c1 }
+		end
+	end
+	local head = character:FindFirstChild("Head")
+	guard.haftKey = key
+	guard.haftRig = HaftHand.rig({
+		joints = bones,
+		headSize = if head then head.Size else Vector3.one,
+		leftGrip = leftGrip.CFrame,
+		rightGrip = rightGrip,
+		toolGrip = toolGrip,
+		stringZ = 0,
+		leftHand = leftHand.Size,
+		rightHand = rightHand.Size,
+	}) or false
+	return guard.haftRig or nil
+end
+
+-- Forgets what the haft hand showed (only CFrames and numbers are kept in the guard, never a Tool).
+local function resetHaft(guard)
+	guard.haftShown, guard.haftFrom, guard.haftMix = nil, nil, 1
+	guard.haftRigNow, guard.haftTypeNow, guard.haftLiveRig, guard.haftLiveType, guard.haftAt =
+		nil, nil, nil, nil, nil
+end
+
+-- Once per frame, before the joints: the weight of the haft hand layer (own, eased) and whether the live solution exists.
+-- It exists while a two-handed weapon is held, its body is measured and no harvest or throw clip runs.
+local function haftStep(session, guard)
+	guard.haft = nil
+	local now = os.clock()
+	local dt = math.max(now - guard.haftClock, 0)
+	guard.haftClock = now
+	if not guard.visible then
+		guard.haftAt = nil -- the grip starts again where the nominal one is when it is seen again
+		guard.haftRigNow, guard.haftTypeNow = nil, nil
+		if not session.stance then
+			guard.haftWeight = 0
+			resetHaft(guard)
+		end
+		return
+	end
+	local writer = guard.writer
+	local yielding = writer:tagged("harvest") or writer:tagged("throw")
+	local weaponType = if session.stance and not yielding then guard.stance.haft else nil
+	local rig = weaponType and measureHaft(guard) or nil
+	guard.haftRigNow, guard.haftTypeNow = rig, if rig then weaponType else nil
+	if yielding then
+		guard.haftQuick = true
+	end
+	guard.haftWeight = MovementPose.approach(
+		guard.haftWeight,
+		if rig then 1 else 0,
+		dt,
+		if guard.haftQuick then HAFT_YIELD_TIME else WEIGHT_TIME
+	)
+	if not yielding and (guard.haftWeight >= 1 or guard.haftWeight <= 0) then
+		guard.haftQuick = false
+	end
+	guard.haftDt = dt
+	if guard.haftWeight <= 0 then
+		resetHaft(guard)
+		return
+	end
+	if guard.haftFrom then
+		guard.haftMix = MovementPose.approach(guard.haftMix, 1, dt, WEIGHT_TIME)
+		if guard.haftMix >= 1 then
+			guard.haftFrom = nil
+		end
+	end
+end
+
+-- The left arm the haft hand shows this frame ({ [part] = CFrame }) or nil; once per frame (the step clears it). The live
+-- solution when there is one; where it changes (other weapon, re-measured body, a new guard after replaced joints, back after
+-- a harvest) it crossfades from the arm shown the frame before; with none it holds that arm while the weight fades out.
+local function haftPose(guard)
+	if guard.haft ~= nil then
+		return guard.haft or nil
+	end
+	guard.haft = false
+	local rig, weaponType = guard.haftRigNow, guard.haftTypeNow
+	local live = nil
+	if rig and weaponType then
+		if guard.haftLiveRig ~= rig or guard.haftLiveType ~= weaponType then
+			guard.haftLiveRig, guard.haftLiveType, guard.haftAt = rig, weaponType, nil
+			if guard.haftShown then
+				guard.haftFrom, guard.haftMix = guard.haftShown, 0
+			end
+		end
+		local joints, writer = guard.joints, guard.writer
+		live = HaftHand.solve(rig, weaponType, {
+			RightUpperArm = writer:composed(joints.RightUpperArm),
+			RightLowerArm = writer:composed(joints.RightLowerArm),
+			RightHand = writer:composed(joints.RightHand),
+		}, guard.haftAt, guard.haftDt)
+		guard.haftAt = if live then live.at else nil
+	else
+		guard.haftLiveRig, guard.haftLiveType, guard.haftAt = nil, nil, nil
+	end
+	local shown = guard.haftShown
+	if live then
+		shown = {}
+		for _, key in ipairs(SHIELD_ARM) do
+			local value = live[key]
+			if guard.haftFrom then
+				value = guard.haftFrom[key]:Lerp(value, guard.haftMix)
+			end
+			shown[key] = value
+		end
+		guard.haftShown = shown
+	end
+	guard.haft = shown or false
+	return shown
+end
+
+local function startGuard(session, weight, carry)
 	local character = session.character
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid and humanoid.Health <= 0 then
@@ -301,6 +463,12 @@ local function startGuard(session, weight)
 		joints = joints,
 		stance = session.stance,
 		tool = character:FindFirstChildOfClass("Tool"),
+		character_ = character,
+		haft = nil, -- this frame's shown haft arm (haftPose)
+		haftWeight = if carry and carry.weight then carry.weight else 0, -- own eased weight of the haft hand layer
+		haftShown = if carry then carry.shown else nil, -- last shown { LeftUpperArm, LeftLowerArm, LeftHand } (CFrames only)
+		haftMix = 1,
+		haftClock = os.clock(),
 		former = nil,
 		mix = 1,
 		weight = weight,
@@ -352,6 +520,27 @@ local function startGuard(session, weight)
 			return below * guard.lean
 		end,
 	})
+	guard.haftLayer = writer:addLayer({
+		order = HaftHand.ORDER,
+		joints = {
+			LeftUpperArm = joints.LeftUpperArm,
+			LeftLowerArm = joints.LeftLowerArm,
+			LeftHand = joints.LeftHand,
+		},
+		step = function()
+			haftStep(session, guard)
+		end,
+		skip = function()
+			return not guard.visible or guard.haftWeight <= 0
+		end,
+		apply = function(key, below)
+			local shown = haftPose(guard)
+			if not shown then
+				return below
+			end
+			return below:Lerp(shown[key], guard.haftWeight)
+		end,
+	})
 	guard.shieldLayer = writer:addLayer({
 		order = RaceGuard.SHIELD_ORDER,
 		joints = {
@@ -374,7 +563,7 @@ local function startGuard(session, weight)
 end
 
 -- Chooses the stance again after an event. A running guard blends to the new stance or fades out by itself.
-function refresh(session, weight)
+function refresh(session, weight, carry)
 	local character = session.character
 	session.stance = if character.Parent then stanceOf(character, session.shield.equipped) else nil
 	local guard, stance = session.guard, session.stance
@@ -383,7 +572,7 @@ function refresh(session, weight)
 	end
 	if not guard then
 		if stance then
-			startGuard(session, weight or 0)
+			startGuard(session, weight or 0, carry)
 		end
 		return
 	end
@@ -391,6 +580,9 @@ function refresh(session, weight)
 	-- Over a running swing of the same weapon the shield arm fades in its own layer (sneaking, shield taken off).
 	local swinging = tool ~= nil and tool == guard.tool and guard.writer:swing() ~= nil
 	guard.tool = tool
+	if tool == nil then
+		guard.haftKey, guard.haftRig = nil, nil -- no Tool reference is kept after unequip
+	end
 	local shielded = guard.shield ~= nil and guard.shieldWeight > 0
 	if not stance and (swinging or not shielded) then
 		return
