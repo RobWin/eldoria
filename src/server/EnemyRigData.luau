@@ -439,10 +439,10 @@ return {
 			},
 		},
 		presets = {
-			{ id = "goblin_common", assetId = 95744244694459, meshCount = 28 },
-			{ id = "goblin_uncommon", assetId = 130083377113143, meshCount = 28 },
-			{ id = "goblin_rare", assetId = 131669437214177, meshCount = 30 },
-			{ id = "goblin_legendary", assetId = 74377981577928, meshCount = 30 },
+			{ id = "goblin_common", assetId = 131999231066908, meshCount = 28 },
+			{ id = "goblin_uncommon", assetId = 77454392780989, meshCount = 28 },
+			{ id = "goblin_rare", assetId = 138751681852752, meshCount = 30 },
+			{ id = "goblin_legendary", assetId = 71887532369764, meshCount = 30 },
 		},
 	},
 	{
@@ -529,10 +529,550 @@ return {
 			},
 		},
 		presets = {
-			{ id = "kobold_common", assetId = 123646921859503, meshCount = 30 },
-			{ id = "kobold_uncommon", assetId = 133165049341989, meshCount = 30 },
-			{ id = "kobold_rare", assetId = 78124868527148, meshCount = 32 },
-			{ id = "kobold_legendary", assetId = 114753523716323, meshCount = 32 },
+			{ id = "kobold_common", assetId = 131752748331372, meshCount = 30 },
+			{ id = "kobold_uncommon", assetId = 87492535106177, meshCount = 30 },
+			{ id = "kobold_rare", assetId = 138932260110483, meshCount = 32 },
+			{ id = "kobold_legendary", assetId = 127945927297841, meshCount = 32 },
+		},
+	},
+	{
+		template = "Zombie",
+		label = "Zombie",
+		hipHeight = 1.7749,
+		parts = {
+			Head = {
+				centre = { 0, 4.5773, 0 },
+				pivot = { 0, 3.8729, 0 },
+				size = { 1.3328, 1.4454, 1.2771 },
+			},
+			UpperTorso = {
+				centre = { 0, 3.0153, 0 },
+				pivot = { 0, 2.1577, 0 },
+				size = { 1.6516, 1.7153, 0.9036 },
+			},
+			LowerTorso = {
+				centre = { 0, 1.9663, 0 },
+				pivot = { 0, 1.7749, 0 },
+				size = { 1.7919, 0.3838, 0.9036 },
+			},
+			LeftUpperArm = {
+				centre = { -1.2521, 3.2184, 0 },
+				pivot = { -0.8262, 3.6194, 0 },
+				size = { 0.8508, 1.1886, 0.8517 },
+			},
+			LeftLowerArm = {
+				centre = { -1.2521, 2.6301, 0 },
+				pivot = { -1.2521, 2.8787, 0 },
+				size = { 0.8508, 1.0105, 0.8517 },
+			},
+			LeftHand = {
+				centre = { -1.2521, 1.9247, 0 },
+				pivot = { -1.2521, 2.1493, 0 },
+				size = { 0.8364, 0.5376, 0.8738 },
+				grip = { 0, -0.2688, 0 },
+			},
+			LeftUpperLeg = {
+				centre = { -0.4482, 1.4493, 0 },
+				pivot = { -0.4482, 1.7749, 0 },
+				size = { 0.8937, 0.9421, 0.8757 },
+			},
+			LeftLowerLeg = {
+				centre = { -0.4482, 0.8096, 0 },
+				pivot = { -0.4482, 1.139, 0 },
+				size = { 0.8937, 1.0376, 0.8757 },
+			},
+			LeftFoot = {
+				centre = { -0.4482, 0.1991, 0 },
+				pivot = { -0.4482, 0.3343, 0 },
+				size = { 0.9585, 0.3981, 1.001 },
+			},
+			RightUpperArm = {
+				centre = { 1.2521, 3.2184, 0 },
+				pivot = { 0.8262, 3.6194, 0 },
+				size = { 0.8508, 1.1886, 0.8517 },
+			},
+			RightLowerArm = {
+				centre = { 1.2521, 2.6301, 0 },
+				pivot = { 1.2521, 2.8787, 0 },
+				size = { 0.8508, 1.0105, 0.8517 },
+			},
+			RightHand = {
+				centre = { 1.2521, 1.9247, 0 },
+				pivot = { 1.2521, 2.1493, 0 },
+				size = { 0.8364, 0.5376, 0.8738 },
+				grip = { 0, -0.2688, 0 },
+			},
+			RightUpperLeg = {
+				centre = { 0.4482, 1.4493, 0 },
+				pivot = { 0.4482, 1.7749, 0 },
+				size = { 0.8937, 0.9421, 0.8757 },
+			},
+			RightLowerLeg = {
+				centre = { 0.4482, 0.8096, 0 },
+				pivot = { 0.4482, 1.139, 0 },
+				size = { 0.8937, 1.0376, 0.8757 },
+			},
+			RightFoot = {
+				centre = { 0.4482, 0.1991, 0 },
+				pivot = { 0.4482, 0.3343, 0 },
+				size = { 0.9585, 0.3981, 1.001 },
+			},
+		},
+		presets = {
+			{ id = "zombie_common", assetId = 98645334993940, meshCount = 29 },
+			{ id = "zombie_uncommon", assetId = 135058180360782, meshCount = 32 },
+			{ id = "zombie_rare", assetId = 120588061927013, meshCount = 32 },
+			{ id = "zombie_legendary", assetId = 95079413943927, meshCount = 32 },
+		},
+	},
+	{
+		template = "SkeletonArcher",
+		label = "Skeleton Archer",
+		hipHeight = 1.7749,
+		parts = {
+			Head = {
+				centre = { 0, 4.5773, 0 },
+				pivot = { 0, 3.8729, 0 },
+				size = { 1.3328, 1.4454, 1.2771 },
+			},
+			UpperTorso = {
+				centre = { 0, 3.0153, 0 },
+				pivot = { 0, 2.1577, 0 },
+				size = { 1.6516, 1.7153, 0.9036 },
+			},
+			LowerTorso = {
+				centre = { 0, 1.9663, 0 },
+				pivot = { 0, 1.7749, 0 },
+				size = { 1.7919, 0.3838, 0.9036 },
+			},
+			LeftUpperArm = {
+				centre = { -1.2521, 3.2184, 0 },
+				pivot = { -0.8262, 3.6194, 0 },
+				size = { 0.8508, 1.1886, 0.8517 },
+			},
+			LeftLowerArm = {
+				centre = { -1.2521, 2.6301, 0 },
+				pivot = { -1.2521, 2.8787, 0 },
+				size = { 0.8508, 1.0105, 0.8517 },
+			},
+			LeftHand = {
+				centre = { -1.2521, 1.9247, 0 },
+				pivot = { -1.2521, 2.1493, 0 },
+				size = { 0.8364, 0.5376, 0.8738 },
+				grip = { 0, -0.2688, 0 },
+			},
+			LeftUpperLeg = {
+				centre = { -0.4482, 1.4493, 0 },
+				pivot = { -0.4482, 1.7749, 0 },
+				size = { 0.8937, 0.9421, 0.8757 },
+			},
+			LeftLowerLeg = {
+				centre = { -0.4482, 0.8096, 0 },
+				pivot = { -0.4482, 1.139, 0 },
+				size = { 0.8937, 1.0376, 0.8757 },
+			},
+			LeftFoot = {
+				centre = { -0.4482, 0.1991, 0 },
+				pivot = { -0.4482, 0.3343, 0 },
+				size = { 0.9585, 0.3981, 1.001 },
+			},
+			RightUpperArm = {
+				centre = { 1.2521, 3.2184, 0 },
+				pivot = { 0.8262, 3.6194, 0 },
+				size = { 0.8508, 1.1886, 0.8517 },
+			},
+			RightLowerArm = {
+				centre = { 1.2521, 2.6301, 0 },
+				pivot = { 1.2521, 2.8787, 0 },
+				size = { 0.8508, 1.0105, 0.8517 },
+			},
+			RightHand = {
+				centre = { 1.2521, 1.9247, 0 },
+				pivot = { 1.2521, 2.1493, 0 },
+				size = { 0.8364, 0.5376, 0.8738 },
+				grip = { 0, -0.2688, 0 },
+			},
+			RightUpperLeg = {
+				centre = { 0.4482, 1.4493, 0 },
+				pivot = { 0.4482, 1.7749, 0 },
+				size = { 0.8937, 0.9421, 0.8757 },
+			},
+			RightLowerLeg = {
+				centre = { 0.4482, 0.8096, 0 },
+				pivot = { 0.4482, 1.139, 0 },
+				size = { 0.8937, 1.0376, 0.8757 },
+			},
+			RightFoot = {
+				centre = { 0.4482, 0.1991, 0 },
+				pivot = { 0.4482, 0.3343, 0 },
+				size = { 0.9585, 0.3981, 1.001 },
+			},
+		},
+		presets = {
+			{ id = "skeleton_archer_common", assetId = 99190519061652, meshCount = 30 },
+			{ id = "skeleton_archer_uncommon", assetId = 70541677870307, meshCount = 32 },
+			{ id = "skeleton_archer_rare", assetId = 132817438054678, meshCount = 32 },
+			{ id = "skeleton_archer_legendary", assetId = 72250951096988, meshCount = 32 },
+		},
+	},
+	{
+		template = "Bandit",
+		label = "Bandit",
+		hipHeight = 1.7749,
+		parts = {
+			Head = {
+				centre = { 0, 4.5773, 0 },
+				pivot = { 0, 3.8729, 0 },
+				size = { 1.3328, 1.4454, 1.2771 },
+			},
+			UpperTorso = {
+				centre = { 0, 3.0153, 0 },
+				pivot = { 0, 2.1577, 0 },
+				size = { 1.6516, 1.7153, 0.9036 },
+			},
+			LowerTorso = {
+				centre = { 0, 1.9663, 0 },
+				pivot = { 0, 1.7749, 0 },
+				size = { 1.7919, 0.3838, 0.9036 },
+			},
+			LeftUpperArm = {
+				centre = { -1.2521, 3.2184, 0 },
+				pivot = { -0.8262, 3.6194, 0 },
+				size = { 0.8508, 1.1886, 0.8517 },
+			},
+			LeftLowerArm = {
+				centre = { -1.2521, 2.6301, 0 },
+				pivot = { -1.2521, 2.8787, 0 },
+				size = { 0.8508, 1.0105, 0.8517 },
+			},
+			LeftHand = {
+				centre = { -1.2521, 1.9247, 0 },
+				pivot = { -1.2521, 2.1493, 0 },
+				size = { 0.8364, 0.5376, 0.8738 },
+				grip = { 0, -0.2688, 0 },
+			},
+			LeftUpperLeg = {
+				centre = { -0.4482, 1.4493, 0 },
+				pivot = { -0.4482, 1.7749, 0 },
+				size = { 0.8937, 0.9421, 0.8757 },
+			},
+			LeftLowerLeg = {
+				centre = { -0.4482, 0.8096, 0 },
+				pivot = { -0.4482, 1.139, 0 },
+				size = { 0.8937, 1.0376, 0.8757 },
+			},
+			LeftFoot = {
+				centre = { -0.4482, 0.1991, 0 },
+				pivot = { -0.4482, 0.3343, 0 },
+				size = { 0.9585, 0.3981, 1.001 },
+			},
+			RightUpperArm = {
+				centre = { 1.2521, 3.2184, 0 },
+				pivot = { 0.8262, 3.6194, 0 },
+				size = { 0.8508, 1.1886, 0.8517 },
+			},
+			RightLowerArm = {
+				centre = { 1.2521, 2.6301, 0 },
+				pivot = { 1.2521, 2.8787, 0 },
+				size = { 0.8508, 1.0105, 0.8517 },
+			},
+			RightHand = {
+				centre = { 1.2521, 1.9247, 0 },
+				pivot = { 1.2521, 2.1493, 0 },
+				size = { 0.8364, 0.5376, 0.8738 },
+				grip = { 0, -0.2688, 0 },
+			},
+			RightUpperLeg = {
+				centre = { 0.4482, 1.4493, 0 },
+				pivot = { 0.4482, 1.7749, 0 },
+				size = { 0.8937, 0.9421, 0.8757 },
+			},
+			RightLowerLeg = {
+				centre = { 0.4482, 0.8096, 0 },
+				pivot = { 0.4482, 1.139, 0 },
+				size = { 0.8937, 1.0376, 0.8757 },
+			},
+			RightFoot = {
+				centre = { 0.4482, 0.1991, 0 },
+				pivot = { 0.4482, 0.3343, 0 },
+				size = { 0.9585, 0.3981, 1.001 },
+			},
+		},
+		presets = {
+			{ id = "bandit_common", assetId = 79430215977619, meshCount = 31 },
+			{ id = "bandit_uncommon", assetId = 131212014907459, meshCount = 33 },
+			{ id = "bandit_rare", assetId = 84646406025020, meshCount = 33 },
+			{ id = "bandit_legendary", assetId = 99274227483977, meshCount = 33 },
+		},
+	},
+	{
+		template = "OrcShaman",
+		label = "Orc Shaman",
+		hipHeight = 1.7749,
+		parts = {
+			Head = {
+				centre = { 0, 4.5773, 0 },
+				pivot = { 0, 3.8729, 0 },
+				size = { 1.3328, 1.4454, 1.2771 },
+			},
+			UpperTorso = {
+				centre = { 0, 3.0153, 0 },
+				pivot = { 0, 2.1577, 0 },
+				size = { 1.6516, 1.7153, 0.9036 },
+			},
+			LowerTorso = {
+				centre = { 0, 1.9663, 0 },
+				pivot = { 0, 1.7749, 0 },
+				size = { 1.7919, 0.3838, 0.9036 },
+			},
+			LeftUpperArm = {
+				centre = { -1.2521, 3.2184, 0 },
+				pivot = { -0.8262, 3.6194, 0 },
+				size = { 0.8508, 1.1886, 0.8517 },
+			},
+			LeftLowerArm = {
+				centre = { -1.2521, 2.6301, 0 },
+				pivot = { -1.2521, 2.8787, 0 },
+				size = { 0.8508, 1.0105, 0.8517 },
+			},
+			LeftHand = {
+				centre = { -1.2521, 1.9247, 0 },
+				pivot = { -1.2521, 2.1493, 0 },
+				size = { 0.8364, 0.5376, 0.8738 },
+				grip = { 0, -0.2688, 0 },
+			},
+			LeftUpperLeg = {
+				centre = { -0.4482, 1.4493, 0 },
+				pivot = { -0.4482, 1.7749, 0 },
+				size = { 0.8937, 0.9421, 0.8757 },
+			},
+			LeftLowerLeg = {
+				centre = { -0.4482, 0.8096, 0 },
+				pivot = { -0.4482, 1.139, 0 },
+				size = { 0.8937, 1.0376, 0.8757 },
+			},
+			LeftFoot = {
+				centre = { -0.4482, 0.1991, 0 },
+				pivot = { -0.4482, 0.3343, 0 },
+				size = { 0.9585, 0.3981, 1.001 },
+			},
+			RightUpperArm = {
+				centre = { 1.2521, 3.2184, 0 },
+				pivot = { 0.8262, 3.6194, 0 },
+				size = { 0.8508, 1.1886, 0.8517 },
+			},
+			RightLowerArm = {
+				centre = { 1.2521, 2.6301, 0 },
+				pivot = { 1.2521, 2.8787, 0 },
+				size = { 0.8508, 1.0105, 0.8517 },
+			},
+			RightHand = {
+				centre = { 1.2521, 1.9247, 0 },
+				pivot = { 1.2521, 2.1493, 0 },
+				size = { 0.8364, 0.5376, 0.8738 },
+				grip = { 0, -0.2688, 0 },
+			},
+			RightUpperLeg = {
+				centre = { 0.4482, 1.4493, 0 },
+				pivot = { 0.4482, 1.7749, 0 },
+				size = { 0.8937, 0.9421, 0.8757 },
+			},
+			RightLowerLeg = {
+				centre = { 0.4482, 0.8096, 0 },
+				pivot = { 0.4482, 1.139, 0 },
+				size = { 0.8937, 1.0376, 0.8757 },
+			},
+			RightFoot = {
+				centre = { 0.4482, 0.1991, 0 },
+				pivot = { 0.4482, 0.3343, 0 },
+				size = { 0.9585, 0.3981, 1.001 },
+			},
+		},
+		presets = {
+			{ id = "orc_shaman_common", assetId = 133341892865873, meshCount = 35 },
+			{ id = "orc_shaman_uncommon", assetId = 90597327001099, meshCount = 38 },
+			{ id = "orc_shaman_rare", assetId = 108784591223706, meshCount = 38 },
+			{ id = "orc_shaman_legendary", assetId = 91463099352888, meshCount = 38 },
+		},
+	},
+	{
+		template = "ShadowCultist",
+		label = "Shadow Cultist",
+		hipHeight = 1.7749,
+		parts = {
+			Head = {
+				centre = { 0, 4.5773, 0 },
+				pivot = { 0, 3.8729, 0 },
+				size = { 1.3328, 1.4454, 1.2771 },
+			},
+			UpperTorso = {
+				centre = { 0, 3.0153, 0 },
+				pivot = { 0, 2.1577, 0 },
+				size = { 1.6516, 1.7153, 0.9036 },
+			},
+			LowerTorso = {
+				centre = { 0, 1.9663, 0 },
+				pivot = { 0, 1.7749, 0 },
+				size = { 1.7919, 0.3838, 0.9036 },
+			},
+			LeftUpperArm = {
+				centre = { -1.2521, 3.2184, 0 },
+				pivot = { -0.8262, 3.6194, 0 },
+				size = { 0.8508, 1.1886, 0.8517 },
+			},
+			LeftLowerArm = {
+				centre = { -1.2521, 2.6301, 0 },
+				pivot = { -1.2521, 2.8787, 0 },
+				size = { 0.8508, 1.0105, 0.8517 },
+			},
+			LeftHand = {
+				centre = { -1.2521, 1.9247, 0 },
+				pivot = { -1.2521, 2.1493, 0 },
+				size = { 0.8364, 0.5376, 0.8738 },
+				grip = { 0, -0.2688, 0 },
+			},
+			LeftUpperLeg = {
+				centre = { -0.4482, 1.4493, 0 },
+				pivot = { -0.4482, 1.7749, 0 },
+				size = { 0.8937, 0.9421, 0.8757 },
+			},
+			LeftLowerLeg = {
+				centre = { -0.4482, 0.8096, 0 },
+				pivot = { -0.4482, 1.139, 0 },
+				size = { 0.8937, 1.0376, 0.8757 },
+			},
+			LeftFoot = {
+				centre = { -0.4482, 0.1991, 0 },
+				pivot = { -0.4482, 0.3343, 0 },
+				size = { 0.9585, 0.3981, 1.001 },
+			},
+			RightUpperArm = {
+				centre = { 1.2521, 3.2184, 0 },
+				pivot = { 0.8262, 3.6194, 0 },
+				size = { 0.8508, 1.1886, 0.8517 },
+			},
+			RightLowerArm = {
+				centre = { 1.2521, 2.6301, 0 },
+				pivot = { 1.2521, 2.8787, 0 },
+				size = { 0.8508, 1.0105, 0.8517 },
+			},
+			RightHand = {
+				centre = { 1.2521, 1.9247, 0 },
+				pivot = { 1.2521, 2.1493, 0 },
+				size = { 0.8364, 0.5376, 0.8738 },
+				grip = { 0, -0.2688, 0 },
+			},
+			RightUpperLeg = {
+				centre = { 0.4482, 1.4493, 0 },
+				pivot = { 0.4482, 1.7749, 0 },
+				size = { 0.8937, 0.9421, 0.8757 },
+			},
+			RightLowerLeg = {
+				centre = { 0.4482, 0.8096, 0 },
+				pivot = { 0.4482, 1.139, 0 },
+				size = { 0.8937, 1.0376, 0.8757 },
+			},
+			RightFoot = {
+				centre = { 0.4482, 0.1991, 0 },
+				pivot = { 0.4482, 0.3343, 0 },
+				size = { 0.9585, 0.3981, 1.001 },
+			},
+		},
+		presets = {
+			{ id = "shadow_cultist_common", assetId = 131622287473923, meshCount = 35 },
+			{ id = "shadow_cultist_uncommon", assetId = 122755892021538, meshCount = 37 },
+			{ id = "shadow_cultist_rare", assetId = 119295462064384, meshCount = 37 },
+			{ id = "shadow_cultist_legendary", assetId = 112781661470317, meshCount = 37 },
+		},
+	},
+	{
+		template = "Necromancer",
+		label = "Necromancer",
+		hipHeight = 1.7749,
+		parts = {
+			Head = {
+				centre = { 0, 4.5773, 0 },
+				pivot = { 0, 3.8729, 0 },
+				size = { 1.3328, 1.4454, 1.2771 },
+			},
+			UpperTorso = {
+				centre = { 0, 3.0153, 0 },
+				pivot = { 0, 2.1577, 0 },
+				size = { 1.6516, 1.7153, 0.9036 },
+			},
+			LowerTorso = {
+				centre = { 0, 1.9663, 0 },
+				pivot = { 0, 1.7749, 0 },
+				size = { 1.7919, 0.3838, 0.9036 },
+			},
+			LeftUpperArm = {
+				centre = { -1.2521, 3.2184, 0 },
+				pivot = { -0.8262, 3.6194, 0 },
+				size = { 0.8508, 1.1886, 0.8517 },
+			},
+			LeftLowerArm = {
+				centre = { -1.2521, 2.6301, 0 },
+				pivot = { -1.2521, 2.8787, 0 },
+				size = { 0.8508, 1.0105, 0.8517 },
+			},
+			LeftHand = {
+				centre = { -1.2521, 1.9247, 0 },
+				pivot = { -1.2521, 2.1493, 0 },
+				size = { 0.8364, 0.5376, 0.8738 },
+				grip = { 0, -0.2688, 0 },
+			},
+			LeftUpperLeg = {
+				centre = { -0.4482, 1.4493, 0 },
+				pivot = { -0.4482, 1.7749, 0 },
+				size = { 0.8937, 0.9421, 0.8757 },
+			},
+			LeftLowerLeg = {
+				centre = { -0.4482, 0.8096, 0 },
+				pivot = { -0.4482, 1.139, 0 },
+				size = { 0.8937, 1.0376, 0.8757 },
+			},
+			LeftFoot = {
+				centre = { -0.4482, 0.1991, 0 },
+				pivot = { -0.4482, 0.3343, 0 },
+				size = { 0.9585, 0.3981, 1.001 },
+			},
+			RightUpperArm = {
+				centre = { 1.2521, 3.2184, 0 },
+				pivot = { 0.8262, 3.6194, 0 },
+				size = { 0.8508, 1.1886, 0.8517 },
+			},
+			RightLowerArm = {
+				centre = { 1.2521, 2.6301, 0 },
+				pivot = { 1.2521, 2.8787, 0 },
+				size = { 0.8508, 1.0105, 0.8517 },
+			},
+			RightHand = {
+				centre = { 1.2521, 1.9247, 0 },
+				pivot = { 1.2521, 2.1493, 0 },
+				size = { 0.8364, 0.5376, 0.8738 },
+				grip = { 0, -0.2688, 0 },
+			},
+			RightUpperLeg = {
+				centre = { 0.4482, 1.4493, 0 },
+				pivot = { 0.4482, 1.7749, 0 },
+				size = { 0.8937, 0.9421, 0.8757 },
+			},
+			RightLowerLeg = {
+				centre = { 0.4482, 0.8096, 0 },
+				pivot = { 0.4482, 1.139, 0 },
+				size = { 0.8937, 1.0376, 0.8757 },
+			},
+			RightFoot = {
+				centre = { 0.4482, 0.1991, 0 },
+				pivot = { 0.4482, 0.3343, 0 },
+				size = { 0.9585, 0.3981, 1.001 },
+			},
+		},
+		presets = {
+			{ id = "necromancer_common", assetId = 134590592423220, meshCount = 36 },
+			{ id = "necromancer_uncommon", assetId = 101770844984882, meshCount = 38 },
+			{ id = "necromancer_rare", assetId = 83205744211544, meshCount = 38 },
+			{ id = "necromancer_legendary", assetId = 96190024148661, meshCount = 38 },
 		},
 	},
 }

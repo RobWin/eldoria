@@ -28,6 +28,11 @@
 	purpose, because every repair fills it and the journal owns replay protection. Anything else that the attributes
 	cannot hold is refused, never dropped. attributeRules gives the owner of the entries one rule per row; it knows no
 	catalog numbers, so a changed definition makes no owned item illegal. The converters check the exact ranges.
+
+	normalize (ADR 0027 slice 4b-2 step 4, NOT wired) brings attributes of an older catalog into the ranges of the
+	current one, so that fromAttributes takes them: the durability keeps its share of the maximum, the damage roll is
+	clamped into the current range. The clamp keeps no share: after a large buff every old weapon has the lowest roll,
+	after a large nerf the highest one.
 ]]
 
 export type Record = {
@@ -61,6 +66,7 @@ WeaponInstances.SCHEMA_VERSION = 1
 WeaponInstances.MAX_RECORDS_PER_PLAYER = 64 -- held plus stashed; beyond it no NEW record is rolled
 WeaponInstances.MAX_LOOSE_PER_PLAYER = 64 -- oldest out first
 WeaponInstances.MAX_IMPORT_PER_PLAYER = 128 -- records that already exist elsewhere may exceed the cap
+-- Note: Settlement.MAX_IMPORT_UNITS (shared) mirrors this value as the same cap on marked units entering the chest.
 -- Shields have their own budget for each of the three limits above, so weapons can never use it up: 7 in the grid, 1
 -- worn, 20 in the settlement chest (Settlement.STASH_CAPACITY), plus a margin.
 WeaponInstances.MAX_SHIELD_RECORDS = 32
@@ -403,6 +409,54 @@ function WeaponInstances.new(deps: any): (any, { string })
 			return nil, "invalid-record", table.concat(errors, "; ")
 		end
 		return record, nil, nil
+	end
+
+	-- Attributes in the ranges of the current definition, as a new table, or nil plus a code: unknown-definition,
+	-- no-attributes, invalid-attributes (damaged, whatever the catalog says), invalid-damage (the definition gives no
+	-- usable result). Pure; normalizing twice changes nothing more.
+	function api.normalize(itemId: any, attributes: any, def: any): ({ [string]: any }?, string?)
+		local row = if type(itemId) == "string" then rowById[itemId] else nil
+		if row == nil or type(def) ~= "table" then
+			return nil, "unknown-definition"
+		end
+		if attributes == nil then
+			return nil, "no-attributes"
+		end
+		-- Not the rule of the row: only its roll limit of 1 (a shield) may judge the result; the global bounds hold for
+		-- input. conditionOf clones the enchantment, so that has to be a table by then.
+		if
+			not hasOnly(attributes, ATTRIBUTE_KEYS)
+			or (attributes.enchant ~= nil and not hasOnly(attributes.enchant, ENCHANT_KEYS))
+			or not isInt(attributes.damageRoll)
+			or attributes.damageRoll < 1
+			or attributes.damageRoll > WeaponInstances.MAX_DAMAGE_ROLL
+			or not itemRules.validate(conditionOf(attributes))
+			or attributes.maxDurability > WeaponInstances.MAX_DURABILITY
+		then
+			return nil, "invalid-attributes"
+		end
+		local low, high = rangeOf(row, def.Damage)
+		if low == nil or high == nil then
+			return nil, "invalid-damage"
+		end
+		local newMax = itemRules.maxDurability(row.baseDurability, attributes.rarity)
+		local durability = attributes.durability
+		if durability > 0 then
+			-- Multiplied first: an unchanged maximum gives the same number. Only a broken weapon is broken.
+			durability = math.max(1, math.floor(durability * newMax / attributes.maxDurability))
+		end
+		local out = {
+			rarity = attributes.rarity,
+			damageRoll = math.clamp(attributes.damageRoll, low, high),
+			durability = durability,
+			maxDurability = newMax,
+			rev = attributes.rev,
+			enchant = if attributes.enchant ~= nil then table.clone(attributes.enchant) else nil,
+		}
+		if not ruleById[itemId](out) then
+			return nil, "invalid-damage"
+		end
+		return out, nil
 	end
 
 	-- The record of unit k; nil plus a reason when the inputs or the definition are unusable.

@@ -117,7 +117,7 @@ local cases: { Case } = {
 					local sheet = { left = r.x, right = r.x + r.w, bottom = vh - r.y - r.h, top = vh - r.y }
 					for _, touch in ipairs({ false, true }) do
 						for _, n in ipairs({ 1, 6, 9 }) do
-							for name, block in pairs(l.hud(vw, n, touch, survival).blocks) do
+							for name, block in pairs(l.hud(vw, n, touch, survival, vh).blocks) do
 								assert(
 									not overlap(sheet, block),
 									"sheet overlaps " .. name .. " at " .. vw .. "x" .. vh
@@ -131,9 +131,28 @@ local cases: { Case } = {
 			assert(full.w == l.SHEET_WIDTH and full.h == l.SHEET_HEIGHT, "full size on a large view")
 			local fullNormal = l.sheetRect(1920, 1080, false)
 			assert(
-				fullNormal.y + fullNormal.h <= 1080 - l.hud(1920, 6, false, false).blocks.stamina.top,
-				"normal sheet clears stamina"
+				fullNormal.y + fullNormal.h <= 1080 - l.hud(1920, 6, false, false, 1080).blocks.vitals.top,
+				"normal sheet clears the vitals"
 			)
+		end,
+	},
+	{
+		name = "charsheet sheetRect: the HUD stack of the full screen height, not of the shorter window view",
+		run = function(s)
+			local l = s.layout
+			for _, survival in ipairs({ true, false }) do
+				for screenH = 440, 520 do
+					local viewH = screenH - l.TOP_BAR -- the sheet GUI starts below the top bar; the bottoms are equal
+					local r = l.sheetRect(1280, viewH, survival, screenH)
+					local sheet =
+						{ left = r.x, right = r.x + r.w, bottom = viewH - r.y - r.h, top = viewH - r.y }
+					for name, b in pairs(l.hud(1280, 6, false, survival, screenH).blocks) do
+						local apart = sheet.right <= b.left or b.right <= sheet.left or sheet.bottom >= b.top
+						assert(apart, name .. " at " .. screenH)
+					end
+					assert(r.y >= 0 and r.y + r.h <= viewH, "inside the view at " .. screenH)
+				end
+			end
 		end,
 	},
 	{

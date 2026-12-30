@@ -1,0 +1,303 @@
+{
+  "id": "env-toydwarf-statue-guardian",
+  "category": "environment",
+  "subcategory": "statue",
+  "realm": "dwarf",
+  "description": "Toy dwarf guardian statue: colossal stocky dwarf in stone on a rune plinth, crested helmet, broad ringed beard, tall war hammer in the left hand and a standing rhomb shield under the right one.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    26.09,
+    16.165,
+    48.0
+  ],
+  "boundsStuds": {
+    "min": [
+      -12.4,
+      -8.165,
+      0.0
+    ],
+    "max": [
+      13.69,
+      8.0,
+      48.0
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the footprint (x = 0, y = 0, z = 0)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "W": 16,
+    "depth": 16,
+    "H": 48,
+    "levels": 3,
+    "plinth": {
+      "W": 16,
+      "depth": 16,
+      "H": 8
+    },
+    "overhang": "shoulders, arms and hammer reach beyond the plinth at x- and x+ (see boundsStuds), from z 20 upwards; the shield stays above the plinth edge",
+    "scaleNote": "authored for scale 1; the older statue stood at 0.8 to 0.9 of 53.2",
+    "grid": "16-stud grid"
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-statue-guardian",
+      "role": "visual",
+      "triangles": 2638,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        24.8,
+        16.0,
+        34.4
+      ]
+    },
+    {
+      "name": "env-toydwarf-statue-guardian_Trim",
+      "role": "visual",
+      "triangles": 2738,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        26.054,
+        15.415,
+        40.304
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL plinth",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          16.0,
+          16.0,
+          8.0
+        ],
+        "centerStuds": [
+          0,
+          0,
+          4.0
+        ]
+      },
+      {
+        "name": "COL legs",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          14.4,
+          12.8,
+          14
+        ],
+        "centerStuds": [
+          0.0,
+          0.0,
+          15.0
+        ],
+        "verticesStuds": [
+          [
+            -7.2,
+            -6.4,
+            8
+          ],
+          [
+            -7.2,
+            6.4,
+            8
+          ],
+          [
+            7.2,
+            -6.4,
+            8
+          ],
+          [
+            7.2,
+            6.4,
+            8
+          ],
+          [
+            -6.4,
+            -6.4,
+            22
+          ],
+          [
+            -6.4,
+            6.4,
+            22
+          ],
+          [
+            6.4,
+            -6.4,
+            22
+          ],
+          [
+            6.4,
+            6.4,
+            22
+          ]
+        ]
+      },
+      {
+        "name": "COL chest and arms",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          23.0,
+          11.5,
+          13.0
+        ],
+        "centerStuds": [
+          0,
+          0,
+          28.0
+        ]
+      },
+      {
+        "name": "COL head",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          10.0,
+          10.5,
+          13.0
+        ],
+        "centerStuds": [
+          0,
+          -1.0,
+          41.0
+        ]
+      },
+      {
+        "name": "COL hammer",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          8.3,
+          5.0,
+          31.6
+        ],
+        "centerStuds": [
+          9.45,
+          -6.1,
+          23.8
+        ],
+        "verticesStuds": [
+          [
+            6.0,
+            -8.6,
+            8
+          ],
+          [
+            6.0,
+            -3.6,
+            8
+          ],
+          [
+            7.8,
+            -8.6,
+            8
+          ],
+          [
+            7.8,
+            -3.6,
+            8
+          ],
+          [
+            5.3,
+            -8.6,
+            33
+          ],
+          [
+            5.3,
+            -3.6,
+            33
+          ],
+          [
+            13.6,
+            -8.6,
+            33
+          ],
+          [
+            13.6,
+            -3.6,
+            33
+          ],
+          [
+            5.6,
+            -8.6,
+            39.6
+          ],
+          [
+            5.6,
+            -3.6,
+            39.6
+          ],
+          [
+            13.4,
+            -8.6,
+            38.6
+          ],
+          [
+            13.4,
+            -3.6,
+            38.6
+          ]
+        ]
+      }
+    ],
+    "note": "plinth, body, head and hammer are separate; the shield in front of the legs is not collidable, it stands on the plinth; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [],
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "uploaded in bundle 2, placed in a local test place only; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toydwarf-statue-guardian.blend",
+  "generator": "tools/gen/toy_dwarf_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
+  "approval": "uploaded in bundle 2, placed by hand in a local test place only - collision only spot-checked",
+  "notes": "For the owner's design review."
+}

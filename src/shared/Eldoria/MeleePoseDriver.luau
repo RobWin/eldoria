@@ -49,6 +49,9 @@ MeleePoseDriver.ORC_SHIELD = "orcShield"
 -- The converted library cuts of the sword combo (CombatClips), only while the Workspace attribute LIBRARY_SWITCH is true.
 MeleePoseDriver.LIBRARY = "library"
 MeleePoseDriver.LIBRARY_SWITCH = CombatClips.SWITCH_ATTRIBUTE
+-- The gripped library cuts of the directional sword (CombatClips.DIRECTIONAL). MeleeAnimator plays them for an upright body
+-- without a shield; LIBRARY_SWITCH does not belong to them.
+MeleePoseDriver.DIRECTIONAL_LIBRARY = "directionalLibrary"
 MeleePoseDriver.OWN_FROM = 0.15 -- such a clip takes over the left arm and the legs between these times ...
 MeleePoseDriver.OWN_FULL = 0.3 -- ... and gives them back between its TrailOff and End markers
 
@@ -69,6 +72,8 @@ local function animation(weaponType: string?, stepIndex: number?, variant: strin
 		data = shieldAnimation(weaponType, stepIndex)
 	elseif variant == MeleePoseDriver.LIBRARY then
 		data = CombatClips.get(weaponType, stepIndex)
+	elseif variant == MeleePoseDriver.DIRECTIONAL_LIBRARY then
+		data = CombatClips.getDirectional(weaponType, stepIndex)
 	elseif weaponType == DirectionalPoseData.WEAPON_TYPE then
 		local entry = RaceSwordPoses.byVariant(variant)
 		data = entry and entry.shieldClips and entry.shieldClips[stepIndex]
@@ -113,6 +118,14 @@ function MeleePoseDriver.libraryVariant(weaponType: string?, stepIndex: number?)
 	return if CombatClips.get(weaponType, stepIndex) then MeleePoseDriver.LIBRARY else nil
 end
 
+-- DIRECTIONAL_LIBRARY when the directional step has a library clip, else nil (the thrust, every other weapon type). Kept apart
+-- from libraryVariant, which MeleeAnimator asks for every weapon type.
+function MeleePoseDriver.directionalLibraryVariant(weaponType: string?, stepIndex: number?): string?
+	return if CombatClips.getDirectional(weaponType, stepIndex)
+		then MeleePoseDriver.DIRECTIONAL_LIBRARY
+		else nil
+end
+
 -- Whether the clip also owns the left arm, the legs and the pelvis, over the stance and the shield arm.
 function MeleePoseDriver.ownsBody(weaponType: string?, stepIndex: number?, variant: string?): boolean
 	local data = animation(weaponType, stepIndex, variant)
@@ -130,7 +143,8 @@ function MeleePoseDriver.ownShare(elapsed: number, markers: Markers): number
 end
 
 -- Revision of the pose data a weapon type plays, shown in the swing path log (MeleePathReport).
-function MeleePoseDriver.poseRev(weaponType: string?, variant: string?): number
+-- stepIndex: only DIRECTIONAL_LIBRARY needs it, because a step without a library clip plays, and reports, the normal one.
+function MeleePoseDriver.poseRev(weaponType: string?, variant: string?, stepIndex: number?): number
 	local directional = weaponType == DirectionalPoseData.WEAPON_TYPE
 	local entry = if directional then RaceSwordPoses.byVariant(variant) else nil
 	if entry then
@@ -144,6 +158,11 @@ function MeleePoseDriver.poseRev(weaponType: string?, variant: string?): number
 	end
 	if variant == MeleePoseDriver.LIBRARY and weaponType == CombatClips.WEAPON_TYPE then
 		return CombatClips.REV
+	end
+	if
+		variant == MeleePoseDriver.DIRECTIONAL_LIBRARY and CombatClips.getDirectional(weaponType, stepIndex)
+	then
+		return CombatClips.DIRECTIONAL_REV
 	end
 	return if directional then DirectionalPoseData.POSE_REV else MeleePoseDriver.POSE_REV
 end

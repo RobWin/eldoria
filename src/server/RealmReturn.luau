@@ -1,8 +1,8 @@
 --!strict
 -- Pure owner of a player's secured stash inside a realm, and of the way back to the hub. The stash is
 -- what arrived from the hub plus what was extracted here; nobody can use it in a realm. When a run ends
--- (extraction, death, timeout or abort), or when a player without a run asks for it, the player returns
--- to the hub with it, and no new run starts meanwhile.
+-- by extraction, timeout or abort, or when a player without a run asks for it, the player returns to the
+-- hub with it, and no new run starts meanwhile. A death alone returns nobody: the next run starts here.
 --
 -- Loadout: the part of the arrived stash that the player carried at the gate. It goes into the backpack
 -- once, as soon as lootReady says so (the kit is there and a run exists) and before any return; only what
@@ -34,7 +34,8 @@ RealmReturn.RESULT_SECONDS = 4 -- time to read the result of the run
 RealmReturn.RETRY_SECONDS = 3
 RealmReturn.STAGES = { "campfire", "tent", "house" } -- hideout stages in order; pinned to Hideout.STAGES by a test
 RealmReturn.MAX_WORKBENCH = 3 -- highest workbench level; pinned to Settlement.MAX_LEVEL by a test
--- Grant key of the gear a fallen player wore: this and the run id. No run id (a GUID) starts like that.
+-- Grant key of the gear worn on the way home: this and the run id, or a fresh GUID without a run. No run id
+-- (a GUID) starts like that.
 RealmReturn.WORN_KEY_PREFIX = "worn:"
 
 function RealmReturn.new(ports: any): any
@@ -223,8 +224,8 @@ function RealmReturn.new(ports: any): any
 		return returning[player] ~= nil
 	end
 
-	-- Normal death: what is still worn goes into the stash, once per run. Never raises.
-	local function packWorn(player: any, runId: string)
+	-- Normal mode: what is still worn goes into the stash, once per id. Never raises.
+	local function packWorn(player: any, packId: string)
 		if ports.packWorn == nil then
 			return
 		end
@@ -247,7 +248,7 @@ function RealmReturn.new(ports: any): any
 			for itemId, count in pairs(counts) do
 				table.insert(lots, { lotId = itemId, qty = count })
 			end
-			local key = RealmReturn.WORN_KEY_PREFIX .. runId
+			local key = RealmReturn.WORN_KEY_PREFIX .. packId
 			local answer = ports.packWorn(key, { runId = key, ownerId = player, lots = lots })
 			return answer == "committed" or answer == "duplicate"
 		end)
@@ -260,9 +261,11 @@ function RealmReturn.new(ports: any): any
 			)
 		end
 	end
+	self.packWorn = packWorn -- also for a player who leaves (RealmLeave), only while not returning
 
-	-- deadRunId: only when the run ended by death or timeout.
-	function self.runEnded(player: any, deadRunId: string?)
+	-- packId: names the packing of the worn gear (timeout, abort, a request without a run). nil packs nothing: an
+	-- extraction has taken it already, and a realm without markers has no stash.
+	function self.runEnded(player: any, packId: string?)
 		if returning[player] ~= nil then
 			return
 		end
@@ -271,8 +274,8 @@ function RealmReturn.new(ports: any): any
 			return
 		end
 		-- Only on a way home that exists, and before `returning` closes the grant gate a rollback needs.
-		if deadRunId ~= nil then
-			packWorn(player, deadRunId)
+		if packId ~= nil then
+			packWorn(player, packId)
 		end
 		local entry: { cancel: (() -> ())?, told: boolean? } = { cancel = nil }
 		returning[player] = entry

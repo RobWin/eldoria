@@ -1,0 +1,496 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_demon.py --write-data (tables NOTES / BUILDERS there)",
+ "kit": "robelior-enemies",
+ "maxTriangles": 28000,
+ "owners": [
+  "enemies"
+ ],
+ "ownerSessions": {
+  "enemies": "enemy session (tools/gen/characters/enemy_demon.py, preset file assets/characters/robelior-demon.presets.json)"
+ },
+ "states": {
+  "blender": [
+   "none",
+   "in-progress",
+   "done"
+  ],
+  "uploaded": [
+   "none",
+   "done"
+  ],
+  "usable": [
+   "none",
+   "done"
+  ]
+ },
+ "parts": [
+  {
+   "id": "body.demon_body",
+   "slot": "body",
+   "fits": [
+    "demon"
+   ],
+   "fitting": {
+    "demon": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-demon-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Bulky blocky R15 body (broad torso, thick arms, short heavy legs) in near-black cloth with big dark block fists.",
+   "owner": "enemies",
+   "meshes": [
+    "body__demon_body__LeftFoot__fixed",
+    "body__demon_body__LeftHand__fixed",
+    "body__demon_body__LeftLowerArm__fixed",
+    "body__demon_body__LeftLowerLeg__fixed",
+    "body__demon_body__LeftUpperArm__fixed",
+    "body__demon_body__LeftUpperLeg__fixed",
+    "body__demon_body__LowerTorso__fixed",
+    "body__demon_body__RightFoot__fixed",
+    "body__demon_body__RightHand__fixed",
+    "body__demon_body__RightLowerArm__fixed",
+    "body__demon_body__RightLowerLeg__fixed",
+    "body__demon_body__RightUpperArm__fixed",
+    "body__demon_body__RightUpperLeg__fixed",
+    "body__demon_body__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-demon-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "head.demon_head",
+   "slot": "head",
+   "fits": [
+    "demon"
+   ],
+   "fitting": {
+    "demon": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-demon-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Red head in the shape of the player head (shared Robelior form).",
+   "owner": "enemies",
+   "meshes": [
+    "head__demon_head__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-demon-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "hair.demon_swept",
+   "slot": "hair",
+   "fits": [
+    "demon"
+   ],
+   "fitting": {
+    "demon": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-demon-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Dark hair swept back between the horns, point on the forehead, three locks at the back.",
+   "owner": "enemies",
+   "meshes": [
+    "hair__demon_swept__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-demon-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "eyes.demon_ink",
+   "slot": "eyes",
+   "fits": [
+    "demon"
+   ],
+   "fitting": {
+    "demon": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-demon-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Black oval eyes.",
+   "owner": "enemies",
+   "meshes": [
+    "eyes__demon_ink__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-demon-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "face.demon_smirk",
+   "slot": "face",
+   "fits": [
+    "demon"
+   ],
+   "fitting": {
+    "demon": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-demon-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Angry brows and smirk.",
+   "owner": "enemies",
+   "meshes": [
+    "face__demon_smirk__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-demon-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "horns.demon_curved",
+   "slot": "horns",
+   "fits": [
+    "demon"
+   ],
+   "fitting": {
+    "demon": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-demon-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Two big faceted dark horns curving out, up and back in.",
+   "owner": "enemies",
+   "meshes": [
+    "horns__demon_curved__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-demon-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "torso.demon_cuirass",
+   "slot": "torso",
+   "fits": [
+    "demon"
+   ],
+   "fitting": {
+    "demon": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-demon-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Dark breast armour with ember red trim.",
+   "owner": "enemies",
+   "meshes": [
+    "torso__demon_cuirass__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-demon-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "mantle.demon_collar",
+   "slot": "mantle",
+   "fits": [
+    "demon"
+   ],
+   "fitting": {
+    "demon": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-demon-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "High stand-up collar with a gold rim.",
+   "owner": "enemies",
+   "meshes": [
+    "mantle__demon_collar__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-demon-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "accessory.demon_fire_gem",
+   "slot": "accessory",
+   "fits": [
+    "demon"
+   ],
+   "fitting": {
+    "demon": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-demon-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Fire gem in a pointed setting on the chest.",
+   "owner": "enemies",
+   "meshes": [
+    "accessory__demon_fire_gem__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-demon-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "cape.demon_cape",
+   "slot": "cape",
+   "fits": [
+    "demon"
+   ],
+   "fitting": {
+    "demon": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-demon-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Long flared cape with folds, scalloped hem, ember red borders, spear emblem and gold clasp (rigid on the upper torso).",
+   "owner": "enemies",
+   "meshes": [
+    "cape__demon_cape__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-demon-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "shoulders.demon_pauldrons",
+   "slot": "shoulders",
+   "fits": [
+    "demon"
+   ],
+   "fitting": {
+    "demon": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-demon-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Big pauldrons with a broad gold border and two red spikes each.",
+   "owner": "enemies",
+   "meshes": [
+    "shoulders__demon_pauldrons__LeftUpperArm__fixed",
+    "shoulders__demon_pauldrons__RightUpperArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-demon-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "bracers.demon_bracers",
+   "slot": "bracers",
+   "fits": [
+    "demon"
+   ],
+   "fitting": {
+    "demon": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-demon-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Dark forearm guards with a gold and an ember band and an elbow spike.",
+   "owner": "enemies",
+   "meshes": [
+    "bracers__demon_bracers__LeftLowerArm__fixed",
+    "bracers__demon_bracers__RightLowerArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-demon-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "belt.demon_diamond",
+   "slot": "belt",
+   "fits": [
+    "demon"
+   ],
+   "fitting": {
+    "demon": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-demon-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Leather belt with a gold diamond buckle and red gem.",
+   "owner": "enemies",
+   "meshes": [
+    "belt__demon_diamond__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-demon-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "tasset.demon_tabard",
+   "slot": "tasset",
+   "fits": [
+    "demon"
+   ],
+   "fitting": {
+    "demon": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-demon-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Notched front tabard and two side plates with ember borders.",
+   "owner": "enemies",
+   "meshes": [
+    "tasset__demon_tabard__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-demon-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "boots.demon_boots",
+   "slot": "boots",
+   "fits": [
+    "demon"
+   ],
+   "fitting": {
+    "demon": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-demon-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Dark boots with armoured shins and a gold band.",
+   "owner": "enemies",
+   "meshes": [
+    "boots__demon_boots__LeftFoot__fixed",
+    "boots__demon_boots__LeftLowerLeg__fixed",
+    "boots__demon_boots__RightFoot__fixed",
+    "boots__demon_boots__RightLowerLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-demon-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  }
+ ]
+}

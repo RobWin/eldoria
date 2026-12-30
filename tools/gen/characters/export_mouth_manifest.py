@@ -2,6 +2,7 @@
 
     python -I tools/gen/characters/export_mouth_manifest.py <folder with robelior_mouths_human.json and robelior_mouthpack_<elf|dwarf|orc>.json>
 
+The mouths of the race kits come from their tracked JSONs, which assets/characters/race-figures/kit-releases.json names.
 Plain Python, no Blender. Prints for every figure whether its pack fits the figure manifest the game has now; a pack that does not fit is
 written all the same, and MouthLibrary skips it until the new figure is uploaded and its manifest is in the game.
 """
@@ -13,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "src/server/MouthManifest.luau"
 HUMAN = ROOT / "src/server/KitManifestRobeliorHumanM.luau"
+RACE_FIGURES = ROOT / "assets/characters/race-figures"
 FIGURES = ROOT / "src/server/RobeliorRaceFigureManifest.luau"
 PRESETS = {"elf": "robelior_elf_m_v1", "dwarf": "robelior_dwarf_v1", "orc": "robelior_orc_v1"}
 
@@ -37,6 +39,23 @@ def lines_of(figure, faces, shapes):
     return out
 
 
+def talk(race, shapes, rows):
+    return [(s, spec(n, rows[n])) for s in shapes for n in [f"mouth__{race}_m_talk_{s}__Head__fixed"]]
+
+
+def kit_lines(figure, race, data, source):
+    """A modular kit, whose faces are meshes of their own. source: its manifest module."""
+    faces = {}
+    for name in data["meshes"]:
+        if name.startswith("features__"):
+            face = name.replace("features__", "face__", 1)
+            block = re.search(rf"\b{face} = \{{(.*?)\n\t\t\}}", source, re.S)[1]
+            size = numbers(re.search(r"size = (\{.*?\})", block)[1])
+            mouth = name.replace("features__", "mouth__", 1)
+            faces[face] = (size, spec(name, data["meshes"][name]), spec(mouth, data["meshes"][mouth]))
+    return lines_of(figure, faces, talk(race, data["talk"], data["meshes"]))
+
+
 def main(folder):
     lines = [
         "--!strict",
@@ -46,16 +65,7 @@ def main(folder):
         "return {",
     ]
     data = json.loads((folder / "robelior_mouths_human.json").read_text(encoding="utf-8"))
-    source, faces = HUMAN.read_text(encoding="utf-8"), {}
-    talk = lambda race, rows: [(s, spec(n, rows[n])) for s in data["talk"] for n in [f"mouth__{race}_m_talk_{s}__Head__fixed"]]  # noqa: E731
-    for name in data["meshes"]:
-        if name.startswith("features__"):
-            face = name.replace("features__", "face__", 1)
-            block = re.search(rf"\b{face} = \{{(.*?)\n\t\t\}}", source, re.S)[1]
-            size = numbers(re.search(r"size = (\{.*?\})", block)[1])
-            mouth = name.replace("features__", "mouth__", 1)
-            faces[face] = (size, spec(name, data["meshes"][name]), spec(mouth, data["meshes"][mouth]))
-    lines += lines_of("kit_human_m_robelior", faces, talk("human", data["meshes"]))
+    lines += kit_lines("kit_human_m_robelior", "human", data, HUMAN.read_text(encoding="utf-8"))
     figures = FIGURES.read_text(encoding="utf-8")
     for race, preset in PRESETS.items():
         pack = json.loads((folder / f"robelior_mouthpack_{race}.json").read_text(encoding="utf-8"))
@@ -64,7 +74,11 @@ def main(folder):
         gap = max(abs(a - b) for a, b in zip(numbers(row), original["offset"] + original["size"], strict=True))
         print(f"{preset}: {cut}", "fits the figure in the game" if gap < 2e-4 else f"needs a new figure upload (differs by {gap:.4f} studs)")
         faces = {f"Skin_{cut}": (original["size"], spec(f"figure__{cut}", rows[f"figure__{cut}"]), spec("figure__mouth", rows["figure__mouth"]))}
-        lines += lines_of(preset, faces, talk(race, rows))
+        lines += lines_of(preset, faces, talk(race, pack["talk"], rows))
+    for race, entry in json.loads((RACE_FIGURES / "kit-releases.json").read_text(encoding="utf-8")).items():
+        data = json.loads((RACE_FIGURES / f"{entry['mouths']}.json").read_text(encoding="utf-8"))
+        kit = (ROOT / f"src/server/KitManifestRobelior{race.capitalize()}.luau").read_text(encoding="utf-8")
+        lines += kit_lines("kit_" + re.search(r'\trace = "(\w+)"', kit)[1], race, data, kit)
     OUT.write_text("\n".join([*lines, "}", ""]), encoding="utf-8", newline="\n")
 
 

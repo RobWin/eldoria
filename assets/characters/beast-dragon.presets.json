@@ -1,0 +1,104 @@
+{
+ "generatedBy": "tools/gen/creatures/toy/enemy_dragon.py --write",
+ "kit": "enemy-beasts",
+ "tiers": "names follow the item rarities; Uncommon is the default and has the colours of the owner's sheet",
+ "presets": [
+  {
+   "id": "dragon_common",
+   "creature": "dragon",
+   "tier": "Common",
+   "maxTriangles": 12000,
+   "palette": {
+    "red": "#83503c",
+    "light": "#9b6549",
+    "dark": "#63392c",
+    "brown": "#553428",
+    "wing": "#7a4a3a",
+    "plate": "#cbb084",
+    "plate2": "#b0956a",
+    "gold": "#b4935e",
+    "horn": "#5a4f48",
+    "claw": "#56525a",
+    "ink": "#17141a",
+    "gem": "#c98a22",
+    "eye": "#ffd24a"
+   },
+   "options": [
+    "plain"
+   ]
+  },
+  {
+   "id": "dragon_uncommon",
+   "creature": "dragon",
+   "tier": "Uncommon",
+   "maxTriangles": 12000,
+   "palette": {
+    "red": "#923032",
+    "light": "#b4443a",
+    "dark": "#6c2227",
+    "brown": "#66332c",
+    "wing": "#8a2e2c",
+    "plate": "#e2a94c",
+    "plate2": "#c98f38",
+    "gold": "#e6a22c",
+    "horn": "#453f44",
+    "claw": "#56525a",
+    "ink": "#17141a",
+    "gem": "#c98a22",
+    "eye": "#ffd24a"
+   },
+   "options": []
+  },
+  {
+   "id": "dragon_rare",
+   "creature": "dragon",
+   "tier": "Rare",
+   "maxTriangles": 12000,
+   "palette": {
+    "red": "#2f5688",
+    "light": "#4777ac",
+    "dark": "#20406a",
+    "brown": "#253a58",
+    "wing": "#2b6a94",
+    "plate": "#dfcf9e",
+    "plate2": "#c2ae78",
+    "gold": "#ecb23a",
+    "horn": "#453f44",
+    "claw": "#56525a",
+    "ink": "#17141a",
+    "gem": "#5fdcff",
+    "eye": "#8af0ff"
+   },
+   "options": [
+    "glow",
+    "armour"
+   ]
+  },
+  {
+   "id": "dragon_legendary",
+   "creature": "dragon",
+   "tier": "Legendary",
+   "maxTriangles": 12000,
+   "palette": {
+    "red": "#352f38",
+    "light": "#4b4450",
+    "dark": "#242027",
+    "brown": "#1d1a20",
+    "wing": "#a5331f",
+    "plate": "#e8a23a",
+    "plate2": "#c67a26",
+    "gold": "#f6ba3a",
+    "horn": "#8f1f1c",
+    "claw": "#c9b48a",
+    "ink": "#17141a",
+    "gem": "#ff5a2a",
+    "eye": "#ff6a30"
+   },
+   "options": [
+    "glow",
+    "armour",
+    "royal"
+   ]
+  }
+ ]
+}

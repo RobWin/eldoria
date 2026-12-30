@@ -1,0 +1,30 @@
+{
+  "id": "env-toydwarf-rail-curve",
+  "summary": "Toy dwarf mine track, curve: 90 degree turn in one cell, iron rails on wooden sleepers and granite ballast.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "rail",
+    "track",
+    "mine",
+    "curve",
+    "wood",
+    "iron",
+    "modular"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor or paving",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-rail-straight",
+      "env-toydwarf-ore-cart"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded in bundle 125069674205374 (2026-12-28, approved), not placed, not verified in Studio."
+}

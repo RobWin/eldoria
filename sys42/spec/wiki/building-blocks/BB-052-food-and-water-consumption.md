@@ -4,7 +4,7 @@ type: "building-block"
 title: "Food and water consumption"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-23"
+updated: "2026-12-30"
 sources: ["[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: []
 tags: ["building-block","crafting","current-architecture"]
@@ -25,7 +25,7 @@ WaterFlask, Bread and Wildberries definitions; remove accepted item before apply
 
 Healing items (Bandage 25 % in 2 s, HealingSalve 50 % in 3 s, MoonSalve 100 % in 5 s of MaxHealth) take a separate branch of UseItemRequest: HealingService runs one server-owned channel per player, consumes the item and applies the health only when the channel completes, and repeats every check then. Damage, death, respawn, leaving, an accepted attack or dodge and a raised shield end the use and keep the item. Meanwhile the walk speed is halved and sprinting refused (MovementModifiers). A completed use starts a shared 10 s cooldown. The client sends the existing intent (key G, HealingUse.pick) and shows server-set attributes.
 
-In a realm RealmRation tops the carried bandages up to three once per run, and the extraction never exports the first three (HealingUse.keepRation). Evidence: Lune cases HealingCases, PortMovementCases and MovementModifiersCases; Studio behaviour is UNVERIFIED.
+In a realm RealmRation tops the carried bandages up to three once per realm visit (owner decision 2026-12-30; before that once per run, so a death with a new run would have refilled them), and the extraction never exports the first three (HealingUse.keepRation). Evidence: Lune cases HealingCases, PortMovementCases and MovementModifiersCases; Studio behaviour is UNVERIFIED.
 
 ## Evidence and location
 

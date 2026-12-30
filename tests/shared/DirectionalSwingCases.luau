@@ -24,14 +24,14 @@ local function eq(actual: any, expected: any, message: string)
 	end
 end
 
-local function newVictim(position: any): any
+local function newVictim(rec: any, position: any, size: any?): any
 	local hum: any = { Health = 100 }
 	function hum.TakeDamage(self: any, damage: number)
 		self.Health -= damage
 	end
 	return {
 		hum = hum,
-		PrimaryPart = { Position = position },
+		PrimaryPart = rec.newRoot(position, size),
 		FindFirstChildOfClass = function(_: any, class: string): any
 			return if class == "Humanoid" then hum else nil
 		end,
@@ -63,10 +63,10 @@ local function setup(s: any, options: any?): any
 		allow = true,
 		identity = "weapon1:a",
 		damage = 20,
-		mob = newVictim(s.Vector3.new(0, 3, -5)),
+		mob = newVictim(rec, s.Vector3.new(0, 3, -5)),
 	}
 	rec.mobs = { t.mob }
-	rec.module.start(options or {
+	rec.start(options or {
 		bow = true,
 		directional = {
 			rules = s.rules,
@@ -98,8 +98,15 @@ local function setup(s: any, options: any?): any
 			handler(t.player, ...)
 		end
 	end
-	function t.intent(direction: any)
-		t.fire("MeleeIntent", direction)
+	function t.intent(...: any)
+		t.fire("MeleeIntent", ...)
+	end
+	-- One intent and the direction the server published for it, or nil when it was refused.
+	function t.swing(...: any): string?
+		local before = t.attribute()
+		t.intent(...)
+		local packed = s.rules.unpack(t.attribute())
+		return if packed and t.attribute() ~= before then packed.direction else nil
 	end
 	function t.attribute(): any
 		return t.player.Character:GetAttribute(ATTRIBUTE)
@@ -132,7 +139,7 @@ local cases: { Case } = {
 			eq(t.take(), "gate:swing resolve", "legacy order, no identity question")
 			t.rec.module.cancelSwing(t.player)
 			for _, bad in ipairs({ true, {}, { rules = s.rules } } :: { any }) do
-				expect(not pcall(s.newCombat({}).module.start, { directional = bad }), "malformed option")
+				expect(not pcall(s.newCombat({}).start, { directional = bad }), "malformed option")
 			end
 		end,
 	},
@@ -140,10 +147,10 @@ local cases: { Case } = {
 		name = "Directional swing: accepted, published, lands once after the wind-up with the damage of the landing",
 		run = function(s)
 			local t = setup(s)
-			t.intent("left")
+			t.intent()
 			eq(t.take(), "identity gate:swing", "the gate is last, nothing is resolved yet")
 			local packed = s.rules.unpack(t.attribute())
-			expect(packed.sequence == 1 and packed.direction == "left", "attribute")
+			expect(packed.sequence == 1 and packed.direction == "right", "attribute")
 			expect(packed.startTime == t.rec.now + 5000 and packed.windup == s.rules.WINDUP, "server time")
 			t.rec.advance(0.5)
 			eq(#t.rec.damaged, 0, "still winding up")
@@ -159,7 +166,7 @@ local cases: { Case } = {
 			t.rec.advance(5)
 			eq(#t.rec.damaged, 1, "never twice")
 			eq(t.tool.Unequipped.count(), 0, "listeners gone")
-			t.intent("middle")
+			t.intent()
 			eq(s.rules.unpack(t.attribute()).sequence, 2, "next sequence")
 		end,
 	},
@@ -193,7 +200,7 @@ local cases: { Case } = {
 			end
 			local function swing()
 				table.clear(heard)
-				t.intent("left")
+				t.intent()
 				t.rec.advance(3)
 			end
 			swing()
@@ -213,42 +220,37 @@ local cases: { Case } = {
 			swing()
 			eq(#heard, 0, "killed")
 			given.mobHit = true
-			expect(not pcall(s.newCombat({}).module.start, { directional = given }), "malformed")
+			expect(not pcall(s.newCombat({}).start, { directional = given }), "malformed")
 		end,
 	},
 	{
 		name = "Directional swing: every refusal comes before the gate and costs nothing",
 		run = function(s)
 			local t = setup(s)
-			for _, bad in ipairs({ "front", "overhead", "thrust", "up", "", "LEFT", 1, true, {} } :: { any }) do
-				t.intent(bad)
-			end
-			t.intent(nil)
-			eq(t.take(), "", "invalid direction")
 			t.archer.hold(AXE)
-			t.intent("left")
+			t.intent()
 			t.archer.hold(BOW)
-			t.intent("left")
+			t.intent()
 			t.archer.hold(nil)
-			t.intent("left")
+			t.intent()
 			eq(t.take(), "", "not a directional weapon")
 			t.archer.holdTool(t.tool)
 			for _, identity in ipairs({ "none", "raise" }) do
 				t.identity = if identity == "none" then nil else identity
-				t.intent("left")
+				t.intent()
 				eq(t.take(), "identity", "not worn: " .. identity)
 			end
 			t.identity = "weapon1:a"
 			t.player.Character.humanoid.Health = 0
-			t.intent("left")
+			t.intent()
 			eq(t.take(), "", "dead")
 			t.player.Character.humanoid.Health = 100
 			t.allow = false
-			t.intent("left")
+			t.intent()
 			eq(t.take(), "identity gate:swing", "refused by the gate")
 			expectNoSwing(t, "refused")
 			t.allow = true
-			t.intent("left")
+			t.intent()
 			expect(t.attribute() ~= nil, "no refusal started the swing time")
 		end,
 	},
@@ -256,28 +258,28 @@ local cases: { Case } = {
 		name = "Directional swing: one pending swing; the swing time is at least wind-up plus recovery",
 		run = function(s)
 			local t = setup(s)
-			t.intent("left")
+			t.intent()
 			t.take()
 			local before = t.attribute()
-			t.intent("right")
+			t.intent()
 			expect(t.take() == "" and t.attribute() == before, "a second intent changes nothing")
 			t.rec.advance(0.61)
 			t.take()
 			t.rec.advance(0.33) -- 0.94 s: over the weapon's 0.5 s, below 0.95 s
-			t.intent("right")
+			t.intent()
 			eq(t.take(), "", "still recovering")
 			t.rec.advance(0.02)
-			t.intent("right")
+			t.intent()
 			expect(t.attribute() ~= nil, "ready again")
 			local slow = setup(s)
 			slow.archer.hold(SLOW)
-			slow.intent("left")
+			slow.intent()
 			slow.rec.advance(1.9)
 			slow.take()
-			slow.intent("left")
+			slow.intent()
 			eq(slow.take(), "", "a longer weapon cooldown counts")
 			slow.rec.advance(0.2)
-			slow.intent("left")
+			slow.intent()
 			expect(slow.attribute() ~= nil, "after 2 s")
 		end,
 	},
@@ -285,7 +287,7 @@ local cases: { Case } = {
 		name = "Directional swing: the swing time is shared with legacy melee and throws, both ways",
 		run = function(s)
 			local t = setup(s)
-			t.intent("left")
+			t.intent()
 			t.rec.module.cancelSwing(t.player)
 			t.archer.hold(AXE)
 			t.fire("CombatSwing")
@@ -295,7 +297,7 @@ local cases: { Case } = {
 			eq(#t.rec.damaged, 1, "legacy swing")
 			t.archer.holdTool(t.tool)
 			t.take()
-			t.intent("left")
+			t.intent()
 			eq(t.take(), "", "directional waits for the axe")
 		end,
 	},
@@ -337,7 +339,7 @@ local cases: { Case } = {
 			for label, act in pairs(ways) do
 				local t = setup(s)
 				local character = t.player.Character
-				t.intent("middle")
+				t.intent()
 				t.rec.advance(0.3)
 				t.take()
 				act(t)
@@ -348,14 +350,14 @@ local cases: { Case } = {
 				t.rec.module.cancelDraw(t.player, "again")
 			end
 			local t = setup(s)
-			t.intent("left")
+			t.intent()
 			t.rec.module.cancelSwing(t.player)
 			t.take()
 			t.rec.advance(0.9)
-			t.intent("left")
+			t.intent()
 			eq(t.take(), "", "no refund")
 			t.rec.advance(0.06)
-			t.intent("left")
+			t.intent()
 			expect(t.attribute() ~= nil, "swing time over")
 		end,
 	},
@@ -405,7 +407,7 @@ local cases: { Case } = {
 			for label, change in pairs(changes) do
 				local t = setup(s)
 				local character = t.player.Character
-				t.intent("left")
+				t.intent()
 				t.take()
 				change(t)
 				t.rec.advance(0.61)
@@ -422,25 +424,31 @@ local cases: { Case } = {
 		run = function(s)
 			local V = s.Vector3
 			local t = setup(s)
-			local behind, side = newVictim(V.new(0, 3, 2)), newVictim(V.new(3, 3, 0))
+			local behind, side = newVictim(t.rec, V.new(0, 3, 2)), newVictim(t.rec, V.new(3, 3, 0))
 			t.rec.mobs = { behind, side, t.mob }
-			t.intent("right")
+			t.intent()
 			t.rec.advance(0.61)
 			expect(#t.rec.damaged == 1 and t.rec.damaged[1].model == t.mob, "the farther one in front")
 			t.rec.mobs = { behind, side }
 			t.rec.advance(1)
 			t.take()
-			t.intent("right")
+			t.intent()
 			t.rec.advance(0.61)
 			eq(#t.rec.damaged, 1, "nobody in front")
 			eq(t.rec.fired[#t.rec.fired].payload.hit, false, "miss reported")
 			eq(t.take(), "identity gate:swing identity gate:swing resolve", "a miss resolves once too")
 			-- The facing of the landing counts, not that of the start.
 			t.rec.advance(1)
-			t.intent("right")
+			t.intent()
 			t.player.Character.PrimaryPart.CFrame = { LookVector = V.new(0, 0, 1) }
 			t.rec.advance(0.61)
 			expect(#t.rec.damaged == 2 and t.rec.damaged[2].model == behind, "turned around")
+			-- The nearest point of the box counts here too: the centre is 72 degrees to the side.
+			local wide = setup(s)
+			wide.rec.mobs = { newVictim(wide.rec, V.new(3, 3, -1), V.new(5, 2, 1)) }
+			wide.intent()
+			wide.rec.advance(0.61)
+			eq(#wide.rec.damaged, 1, "a wide body reaches into the arc")
 		end,
 	},
 	{
@@ -448,7 +456,7 @@ local cases: { Case } = {
 		run = function(s)
 			local t = setup(s)
 			t.rec.raiseOn = "CombatResult"
-			t.intent("left")
+			t.intent()
 			t.rec.advance(0.61)
 			eq(#t.rec.damaged, 1, "the blow still hurts")
 			eq(t.attribute(), nil, "and the swing is over")
@@ -462,21 +470,86 @@ local cases: { Case } = {
 			t.rec.mobs = {}
 			t.rec.players = { t.player, other }
 			t.rec.playerOf[t.mob] = other
-			t.intent("middle")
+			t.intent()
 			t.rec.advance(0.61)
 			eq(#t.rec.incoming, 0, "no friendly fire")
 			t.rec.friendlyFire = true
 			t.rec.advance(1)
-			t.intent("middle")
+			t.intent()
 			t.rec.advance(0.61)
 			local hit = t.rec.incoming[1]
 			expect(hit.victim == other and hit.damage == 20 and hit.source == "melee", "hook")
-			expect(hit.direction == "middle" and hit.from ~= nil, "direction")
+			expect(hit.direction == "left" and hit.from ~= nil, "direction")
 			eq(t.mob.hum.Health, 80, "damage")
 			t.rec.advance(1)
 			t.archer.hold(AXE)
 			t.fire("CombatSwing")
 			expect(#t.rec.incoming == 2 and t.rec.incoming[2].direction == nil, "axe: no direction")
+		end,
+	},
+	{
+		name = "Attack cycle: right, left, middle and again, counted by the server; whatever the client sends is ignored",
+		run = function(s)
+			local t = setup(s)
+			local sent: { any } = { "middle", "right", "left", 0 / 0, { direction = "left" }, true, "" }
+			for index, want in ipairs({ "right", "left", "middle", "right", "left", "middle", "right" }) do
+				eq(t.swing(sent[index], "left", 7), want, "swing " .. index)
+				eq(t.swing("left"), nil, "refused while it is pending")
+				t.rec.advance(0.61)
+				eq(t.swing("left"), nil, "refused while it recovers")
+				t.rec.advance(0.35)
+			end
+		end,
+	},
+	{
+		name = "Attack cycle: a refused intent does not count, a cancelled swing does",
+		run = function(s)
+			local t = setup(s)
+			eq(t.swing(), "right", "first")
+			t.rec.advance(0.96)
+			t.allow = false
+			eq(t.swing(), nil, "gate")
+			t.allow = true
+			t.identity = nil
+			eq(t.swing(), nil, "not worn")
+			t.identity = "weapon1:a"
+			t.archer.hold(AXE)
+			eq(t.swing(), nil, "axe")
+			t.archer.holdTool(t.tool)
+			eq(t.swing(), "left", "the refusals did not count")
+			t.rec.advance(0.2)
+			t.rec.module.cancelSwing(t.player)
+			t.rec.advance(0.76)
+			eq(t.swing(), "middle", "the cancelled one did")
+		end,
+	},
+	{
+		name = "Attack cycle: starts again 1.2 s after the earliest next swing, for a slow weapon later",
+		run = function(s)
+			for weapon, ready in pairs({ [SWORD] = s.rules.nextSwingTime(0, 0.5), [SLOW] = 2 }) do
+				for _, row in ipairs({ { -0.01, "left" }, { 0.01, "right" } } :: { { any } }) do
+					local t = setup(s)
+					t.archer.hold(weapon)
+					eq(t.swing(), "right", weapon .. " first")
+					t.rec.advance(ready + s.rules.CYCLE_PAUSE + row[1])
+					eq(t.swing(), row[2], string.format("%s %+.2f s", weapon, row[1]))
+				end
+			end
+		end,
+	},
+	{
+		name = "Attack cycle: a new character starts at right, and so does a player who left",
+		run = function(s)
+			local t = setup(s)
+			eq(t.swing(), "right", "first")
+			t.rec.advance(0.96)
+			t.archer.respawn()
+			t.archer.holdTool(t.tool)
+			eq(t.swing(), "right", "new character inside the pause")
+			t.rec.advance(0.96)
+			eq(t.swing(), "left", "and on from there")
+			t.rec.playerRemoving:Fire(t.player)
+			eq(t.swing(), "right", "nothing is kept after leaving")
 		end,
 	},
 }

@@ -13,9 +13,19 @@ local TABLETS = { { 1024, 768 }, { 1180, 820 } }
 local TOP_BAR = 58 -- GuiService inset of the current Roblox top bar: default-inset GUIs start there
 local COMPASS_WIDTH, COMPASS_BOTTOM = 520, 68 -- NavigationCompass
 
--- Only shown, never touched: may lie on the thumbstick zone (all but the mission card only below TOUCH_NARROW).
-local DISPLAY: { [string]: boolean } =
-	{ mission = true, vitals = true, health = true, stamina = true, healingUse = true, spellName = true }
+-- Only shown, never touched: may lie on the thumbstick zone.
+local DISPLAY: { [string]: boolean } = {
+	mission = true,
+	vitals = true,
+	health = true,
+	stamina = true,
+	hunger = true,
+	thirst = true,
+	healingUse = true,
+	spellName = true,
+	bossBar = true,
+	air = true,
+}
 
 local function has(text: string, needle: string): boolean
 	return string.find(text, needle, 1, true) ~= nil
@@ -67,7 +77,6 @@ local function newHud(s: any, melee: boolean?): (any, any)
 	if melee then
 		world.addRemotes({ "MeleeIntent" })
 		world.loadScript("ShieldWatch", "src/client/ShieldWatch.luau")
-		world.directionInput = world.loadScript("DirectionInput", "src/client/DirectionInput.luau")
 	end
 	world.spawn(world.player)
 	world.controls.prefer("Touch")
@@ -351,19 +360,20 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "touch hud atlas: heart, bolt and weapon ring only with touch; the item name stays",
+		name = "hud atlas: heart and bolt on every device, the weapon ring only with touch; the item name stays",
 		run = function(s)
 			local world, gui = newRow(s, "EldoriaHealth", "EldoriaHealth", true)
 			local heart = gui:FindFirstChild("HealthRow"):FindFirstChild("HeartIcon")
 			local function solid(icon: any): boolean
 				return icon:FindFirstChild("Frame").BackgroundTransparency ~= 1
 			end
+			assert(solid(heart), "not loaded: drawn heart")
 			loadAtlas(gui, true)
-			assert(solid(heart) and not heart:FindFirstChild("AtlasIcon").Visible, "mouse: drawn heart")
+			assert(not solid(heart) and heart:FindFirstChild("AtlasIcon").Visible, "mouse: atlas heart")
 			world.controls.prefer("Touch")
 			assert(not solid(heart) and heart:FindFirstChild("AtlasIcon").Visible, "touch: atlas heart")
 			world.controls.prefer("KeyboardAndMouse")
-			assert(solid(heart) and not heart:FindFirstChild("AtlasIcon").Visible, "mouse again")
+			assert(not solid(heart) and heart:FindFirstChild("AtlasIcon").Visible, "mouse again")
 
 			local sprintWorld = newSprint(s)
 			local sprintGui = sprintWorld.player:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaSprint")
@@ -372,7 +382,7 @@ local cases: { Case } = {
 			sprintWorld.controls.prefer("Touch")
 			assert(bolt.Visible and not solid(bolt), "touch: atlas bolt")
 			sprintWorld.controls.prefer("Gamepad")
-			assert(not bolt.Visible and solid(bolt), "gamepad")
+			assert(bolt.Visible ~= false and not solid(bolt), "gamepad: the same")
 
 			local barWorld, barGui = newRow(s, "EldoriaHotbar", "EldoriaHotbar", true)
 			local button = barGui:FindFirstChild("WeaponButton")
@@ -394,60 +404,81 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "stamina bar: a mode or window change re-places, re-colours and keeps a full hidden bar hidden",
+		name = "stamina bar: always shown, the same colour and text on every device, re-placed on a mode change",
 		run = function(s)
 			local world, bar, wait = newSprint(s)
-			assert(bar.Visible, "shown for a while after the first value")
+			local function place(touch: boolean)
+				local stack = s.layout.bottomStack(844, 390, touch, false)
+				local block = stack.blocks.stamina
+				assert(
+					bar.Position.X.Offset == block.left + stack.iconCol - 844 / 2
+						and bar.Position.Y.Offset == -block.top,
+					"place"
+				)
+			end
 			wait(30)
-			assert(not bar.Visible, "full: hidden")
+			assert(bar.Visible ~= false, "full: still shown")
+			place(false)
 			local energy = fillColor(bar)
+			assert(bar:FindFirstChild("Value").Text == "100/100", "amount")
+			assert(not bar:FindFirstChild("Label").Visible, "no word")
 			world.controls.prefer("Touch")
-			assert(bar.Visible, "touch: always shown")
-			local rect = s.layout.touchHud(844, 390).stamina
-			assert(
-				bar.Position.X.Offset == rect.x + s.layout.TOUCH_ICON_COL and bar.Position.Y.Offset == rect.y,
-				"touch place"
-			)
-			assert(fillColor(bar) ~= energy, "touch: blue")
+			place(true)
+			assert(fillColor(bar) == energy, "the same colour")
 			assert(bar:FindFirstChild("Value").Text == "100/100", "touch: amount")
-			assert(not bar:FindFirstChild("Label").Visible, "touch: no word")
-			world.controls.prefer("KeyboardAndMouse")
-			assert(not bar.Visible, "back to the mouse: still hidden, not re-shown by the mode change")
-			assert(fillColor(bar) == energy, "mouse colour again")
-			assert(
-				bar:FindFirstChild("Value").Text == "100%" and bar:FindFirstChild("Label").Visible,
-				"mouse text"
-			)
-			assert(bar.Position.X.Offset == s.layout.HUD_LEFT + s.layout.ICON_COL, "mouse place")
 			world.player:SetAttribute("Energy", 10)
-			assert(bar.Visible, "an energy change shows it")
 			local low = fillColor(bar)
-			world.controls.prefer("Touch")
-			assert(fillColor(bar) == low, "low stays red on touch")
+			assert(low ~= energy, "low is red")
 			world.controls.prefer("KeyboardAndMouse")
 			assert(fillColor(bar) == low, "and on the mouse")
+			place(false)
 		end,
 	},
 	{
-		name = "touch vitals: the health bar moves into the slim panel with its maximum and back",
+		name = "air bar: the real script stands beside the healing bar, only while diving, value only in a narrow cell",
+		run = function(s)
+			local world, gui = newRow(s, "EldoriaBreath", "EldoriaBreath", true)
+			local bar = gui:FindFirstChild("Air")
+			assert(not gui.Enabled, "full air: hidden")
+			world.player.Character:SetAttribute(s.world.modules.BreathRules.AIR_ATTRIBUTE, 0.5)
+			assert(gui.Enabled and bar:FindFirstChild("Value").Text == "50%", "diving")
+			local function placed(w: number, h: number, touch: boolean, at: string)
+				local air = s.layout.bottomStack(w, h, touch, false).transients.air
+				assert(
+					bar.Position.X.Scale == 0.5 and math.abs(bar.Position.X.Offset - (air.left - w / 2)) < 1,
+					at .. " x"
+				) -- whole pixels
+				assert(bar.Position.Y.Offset == -air.top, at .. " y")
+				assert(math.abs(bar.Size.X.Offset - (air.right - air.left)) < 1, at .. " width")
+				assert(bar.Size.Y.Offset == air.top - air.bottom, at .. " height")
+			end
+			placed(844, 390, false, "mouse")
+			assert(bar:FindFirstChild("Label").Visible, "wide: word and value")
+			world.controls.prefer("Touch")
+			placed(844, 390, true, "touch")
+			gui.AbsoluteSize = { X = 568, Y = 320 }
+			gui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
+			placed(568, 320, true, "small phone")
+			assert(not bar:FindFirstChild("Label").Visible, "narrow: value only")
+		end,
+	},
+	{
+		name = "vitals: one centred panel with the health bar and its maximum on every device",
 		run = function(s)
 			local world, gui = newRow(s, "EldoriaHealth", "EldoriaHealth", true)
 			local panel, row = gui:FindFirstChild("VitalsPanel"), gui:FindFirstChild("HealthRow")
 			local bar = row:FindFirstChild("Health")
-			local function text(): string
-				return bar:FindFirstChild("Value").Text
+			for _, mode in ipairs({ "KeyboardAndMouse", "Touch", "Gamepad" }) do
+				world.controls.prefer(mode)
+				local stack = s.layout.bottomStack(844, 390, mode == "Touch", false)
+				local v = stack.blocks.vitals
+				assert(panel.Visible ~= false and gui.DisplayOrder < 0, mode .. ": panel behind")
+				assert(panel.Position.X.Scale == 0.5, mode .. ": from the centre")
+				assert(panel.Position.X.Offset == -panel.Size.X.Offset / 2, mode .. ": centred")
+				assert(panel.Position.Y.Offset == -v.top, mode .. ": place")
+				assert(bar:FindFirstChild("Value").Text == "100/120", mode .. ": maximum")
+				assert(bar.Position.X.Offset == stack.iconCol, mode .. ": column")
 			end
-			assert(not panel.Visible and text() == "100", "mouse: as before " .. text())
-			local width = bar.Size.X.Offset
-			world.controls.prefer("Touch")
-			local v = s.layout.touchHud(844, 390)
-			assert(panel.Visible and panel.Size.Y.Offset == 34 and gui.DisplayOrder < 0, "panel behind")
-			assert(panel.Position.Y.Offset + 34 == 390, "flush with the bottom")
-			assert(row.Position.X.Offset == v.health.x and text() == "100/120", text())
-			world.controls.prefer("Gamepad")
-			assert(not panel.Visible and gui.DisplayOrder == 0, "gamepad")
-			assert(text() == "100" and bar.Size.X.Offset == width, "as before")
-			assert(bar.Position.X.Offset == s.layout.ICON_COL, "column")
 		end,
 	},
 	{
@@ -592,10 +623,13 @@ local cases: { Case } = {
 			local L = s.layout
 			local sizes = table.clone(PHONES)
 			table.move(TABLETS, 1, #TABLETS, #sizes + 1, sizes)
+			for index = 1, #sizes do
+				table.insert(sizes, { sizes[index][1], sizes[index][2], 1 }) -- hardcore
+			end
 			for _, size in ipairs(sizes) do
 				local w, h = size[1], size[2]
 				local at = w .. "x" .. h .. " "
-				local rects: any = L.touchHud(w, h)
+				local rects: any = L.touchHud(w, h, size[3] == 1)
 				rects.compass =
 					{ x = (w - COMPASS_WIDTH) / 2, y = 14, w = COMPASS_WIDTH, h = COMPASS_BOTTOM - 14 }
 				local mission = L.missionLayout(w, true, 0).banner
@@ -606,6 +640,15 @@ local cases: { Case } = {
 					assert(rect.x >= 0 and rect.y >= 0, at .. name .. " left or top")
 					assert(rect.x + rect.w <= w and rect.y + rect.h <= h, at .. name .. " right or bottom")
 				end
+				-- The healing bar is centred; the air bar (and on short screens the spell label) shares its row.
+				assert(
+					rects.air.y == rects.healingUse.y and rects.air.h == rects.healingUse.h,
+					at .. "one row"
+				)
+				assert(
+					math.abs(rects.healingUse.x + rects.healingUse.w / 2 - w / 2) <= 0.5,
+					at .. "healing centred"
+				)
 				table.sort(names)
 				for i, a in ipairs(names) do
 					for j = i + 1, #names do
@@ -613,8 +656,14 @@ local cases: { Case } = {
 						-- Touches pass through what is only shown.
 						local shown = if a == "thumbstick" then b elseif b == "thumbstick" then a else ""
 						local allowed = shown == "mission"
-							or DISPLAY[shown] and w < L.TOUCH_NARROW
-							or b == "vitals" and (a == "health" or a == "stamina") -- its bars
+							or DISPLAY[shown]
+							or b == "vitals"
+								and (
+									a == "health"
+									or a == "stamina"
+									or a == "hunger"
+									or a == "thirst"
+								) -- its bars
 							-- The compass is 520 wide: at 568 px the Menu button lies on its end.
 							or w < 2 * (44 + 8) + COMPASS_WIDTH and a == "compass" and b == "menu"
 						assert(allowed or not overlap(rects[a], rects[b]), at .. a .. " and " .. b)
@@ -686,26 +735,25 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "touch hud: the bottom centre is one low row: slim vitals, heal and weapon buttons",
+		name = "touch hud: centred vitals panel at the bottom edge, heal and weapon button right of it or above",
 		run = function(s)
 			local L = s.layout
 			for _, size in ipairs(PHONES) do
 				local w, h = size[1], size[2]
-				local v = L.touchHud(w, h)
-				local at = w .. "x" .. h .. " "
-				assert(v.vitals.h == 34 and v.vitals.y + v.vitals.h == h, at .. "flush")
-				assert(v.vitals.w >= 70 and v.vitals.w <= 200, at .. "width " .. v.vitals.w)
-				for _, name in ipairs({ "health", "stamina" }) do
-					local r, p = v[name], v.vitals
-					assert(r.x >= p.x and r.x + r.w <= p.x + p.w, at .. name .. " inside")
-					assert(r.y >= p.y and r.y + r.h <= p.y + p.h, at .. name .. " inside")
+				for _, survival in ipairs({ false, true }) do
+					local v = L.touchHud(w, h, survival)
+					local at = w .. "x" .. h .. " "
+					assert(v.vitals.y + v.vitals.h == h, at .. "flush")
+					assert(math.abs(v.vitals.x + v.vitals.w / 2 - w / 2) <= 0.5, at .. "centred")
+					assert(v.vitals.w >= 140 and v.vitals.w <= 200, at .. "width " .. v.vitals.w)
+					for _, name in ipairs({ "heal", "weapon" }) do
+						assert(v[name].w == 44 and v[name].h == 44, at .. name)
+						assert(not overlap(v[name], v.thumbstick), at .. name .. " off the thumbstick")
+					end
+					local beside = v.heal.x >= v.vitals.x + v.vitals.w
+					local above = v.heal.y + v.heal.h <= v.vitals.y
+					assert(beside or above, at .. "beside or above")
 				end
-				for _, name in ipairs({ "heal", "weapon" }) do
-					assert(v[name].w == 44 and v[name].h == 44 and v[name].y >= h - 48, at .. name)
-					assert(not overlap(v[name], v.thumbstick), at .. name .. " off the thumbstick")
-				end
-				local between = v.heal.x < v.vitals.x and v.vitals.x < v.weapon.x
-				assert(between == (w >= L.TOUCH_NARROW), at .. "order")
 			end
 		end,
 	},
@@ -795,9 +843,9 @@ local cases: { Case } = {
 				assert(not has(source, banned), banned)
 			end
 			for name: string, needle: string in pairs({
-				Health = "touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).health",
-				Sprint = "touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).stamina",
-				Healing = "touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).healingUse",
+				Health = "UiLayout.bottomStack(",
+				Sprint = "UiLayout.bottomStack(",
+				Healing = "UiLayout.bottomStack(",
 				Hotbar = 'EldoriaInput.bindButton("hotbarNext", weaponButton)',
 				Client = "EldoriaInput.onChanged(showToggleButtons)",
 			}) do
@@ -807,148 +855,33 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "touch hud directional melee: swipe attack fires on release or after 120 ms, interrupted never swings, block swipe guards",
+		name = "touch hud directional melee: the attack fires once on press, with and without the prototype; a slide changes nothing",
 		run = function(s)
-			local hud, world = newHud(s, true)
-			local Enum = world.environment.Enum
-			local input = world.controls.module
-			local attack, block = hud.button("attack"), hud.button("block")
-			local sword = hud.equip("IronSword")
-			local function finger(x: number, y: number): any
-				local changed = s.world.fakes.newSignal()
-				local touch: any = { UserInputType = Enum.UserInputType.Touch, Position = { X = x, Y = y } }
-				function touch.GetPropertyChangedSignal(_: any, _key: string): any
-					return changed
-				end
-				function touch.move(nx: number, ny: number)
-					touch.Position = { X = nx, Y = ny }
+			for _, melee in ipairs({ true, false }) do
+				local hud, world = newHud(s, melee)
+				local attack = hud.button("attack")
+				local sword = hud.equip("IronSword")
+				for press = 1, 2 do
+					local touch: any = {
+						UserInputType = world.environment.Enum.UserInputType.Touch,
+						Position = { X = 100, Y = 100 },
+					}
+					local changed = s.world.fakes.newSignal()
+					function touch.GetPropertyChangedSignal(_: any, _key: string): any
+						return changed
+					end
+					attack.InputBegan:Fire(touch)
+					world.controls.finger(attack, true)
+					assert(sword.activations == press, "on press")
+					touch.Position = { X = 40, Y = 100 }
 					changed:Fire()
+					world.frame(0.5)
+					world.controls.finger(attack, false)
+					world.frame(0.5)
+					assert(sword.activations == press, "not on hold or release")
 				end
-				return touch
+				assert(#world.sent == 0, "the button itself sends nothing")
 			end
-			local function down(button: any, touch: any)
-				button.InputBegan:Fire(touch)
-				world.controls.finger(button, true)
-			end
-			local function up(button: any)
-				world.controls.finger(button, false)
-			end
-			local function counted(): number
-				return sword.activations
-			end
-			-- No swipe: middle, on release, not on press.
-			local touch = finger(100, 100)
-			down(attack, touch)
-			assert(counted() == 0, "not on press")
-			up(attack)
-			assert(counted() == 1, "on release")
-			assert(world.directionInput.attackDirection() == "middle", "no swipe is middle")
-			world.frame(1)
-			-- Swipe left beyond 20 px.
-			touch = finger(100, 100)
-			down(attack, touch)
-			touch.move(70, 105)
-			up(attack)
-			assert(counted() == 2, "swipe release")
-			assert(world.directionInput.attackDirection() == "left", "swipe left")
-			world.frame(1)
-			-- Inside the threshold stays middle.
-			touch = finger(100, 100)
-			down(attack, touch)
-			touch.move(112, 100)
-			up(attack)
-			assert(world.directionInput.attackDirection() == "middle", "12 px is no swipe")
-			world.frame(1)
-			-- Held for 120 ms fires without release, once.
-			touch = finger(100, 100)
-			down(attack, touch)
-			touch.move(140, 100)
-			world.frame(0.05)
-			assert(counted() == 3, "not yet")
-			world.frame(0.1)
-			assert(counted() == 4, "after the hold")
-			assert(world.directionInput.attackDirection() == "right", "direction at the hold")
-			up(attack)
-			assert(counted() == 4, "release after the hold does not fire again")
-			world.frame(1)
-			-- Interrupted release never swings.
-			touch = finger(100, 100)
-			down(attack, touch)
-			input.interrupt("attack")
-			up(attack) -- the finger lifts after the interruption
-			world.frame(0.5)
-			assert(counted() == 4, "interrupted")
-			world.frame(1)
-			-- Block swipe chooses the guard side, back inside the threshold is front.
-			touch = finger(200, 200)
-			down(block, touch)
-			world.directionInput.setGuarding(true)
-			assert(world.directionInput.guardDirection() == "front", "front without a swipe")
-			touch.move(200, 160)
-			assert(world.directionInput.guardDirection() == "middle", "swipe up guards middle")
-			touch.move(230, 200)
-			assert(world.directionInput.guardDirection() == "right", "swipe right")
-			world.frame(2)
-			assert(world.directionInput.guardDirection() == "right", "kept while held")
-			touch.move(205, 202)
-			assert(world.directionInput.guardDirection() == "front", "back to front")
-			up(block)
-			world.directionInput.setGuarding(false)
-			-- Another weapon and the gamepad keep fire-on-press.
-			sword.Parent = nil
-			local axe = hud.equip("StoneAxe")
-			down(attack, finger(100, 100))
-			assert(axe.activations == 1, "axe fires on press")
-			up(attack)
-			assert(axe.activations == 1, "and not again")
-			axe.Parent = nil
-			sword.Parent = world.player.Character
-			world.controls.prefer("Gamepad")
-			world.controls.finger(attack, true)
-			assert(counted() == 5, "gamepad fires on press")
-			world.controls.finger(attack, false)
-		end,
-	},
-	{
-		name = "touch hud directional melee: a tool swap cancels a pending swipe attack, another child does not",
-		run = function(s)
-			local hud, world = newHud(s, true)
-			local Enum = world.environment.Enum
-			local attack = hud.button("attack")
-			local function down()
-				local changed = s.world.fakes.newSignal()
-				local touch: any =
-					{ UserInputType = Enum.UserInputType.Touch, Position = { X = 100, Y = 100 } }
-				function touch.GetPropertyChangedSignal(_: any, _key: string): any
-					return changed
-				end
-				attack.InputBegan:Fire(touch)
-				world.controls.finger(attack, true)
-			end
-			local first = hud.equip("IronSword")
-			down()
-			local folder = world.environment.Instance.new("Folder")
-			folder.Parent = world.player.Character
-			world.controls.finger(attack, false)
-			assert(first.activations == 1, "a Folder does not cancel")
-			world.frame(1)
-			down()
-			first.Parent = nil
-			local second = hud.equip("IronSword")
-			world.frame(0.5)
-			world.controls.finger(attack, false)
-			assert(first.activations == 1 and second.activations == 0, "the swap cancels")
-		end,
-	},
-	{
-		name = "touch hud directional melee: without the MeleeIntent remote the sword attack fires on press as before",
-		run = function(s)
-			local hud, world = newHud(s)
-			local sword = hud.equip("IronSword")
-			world.controls.finger(hud.button("attack"), true)
-			assert(sword.activations == 1, "on press")
-			world.controls.finger(hud.button("attack"), false)
-			assert(sword.activations == 1, "once")
 		end,
 	},
 }

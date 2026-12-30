@@ -1,0 +1,45 @@
+{
+  "id": "enemy-treant-v1",
+  "summary": "Enemy Treant in the blocky toy style of the owner's overview sheet of the big enemies: grooved wooden block body, wooden head shaped like the player head with brows and smirk, two small trees on the head, leaf clumps on shoulders, forearms and shins, belt with a hexagonal leaf emblem, leaf skirt with a pointed wooden tabard, gold bands on arms and feet. 15 rigid R15 parts plus separate gear meshes; head part top 9.5 studs, the tree crowns reach higher; hands empty.",
+  "category": "character-body",
+  "realms": [],
+  "tags": [
+    "enemy",
+    "treant",
+    "brute",
+    "r15"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "70660110269512",
+      "state": "current",
+      "name": "treant_common"
+    },
+    {
+      "type": "Model",
+      "id": "77996458096496",
+      "state": "current",
+      "name": "treant_uncommon"
+    },
+    {
+      "type": "Model",
+      "id": "108802631489857",
+      "state": "current",
+      "name": "treant_rare"
+    },
+    {
+      "type": "Model",
+      "id": "72882144495741",
+      "state": "current",
+      "name": "treant_legendary"
+    }
+  ],
+  "usage": {
+    "characters": [
+      "enemy-treant"
+    ]
+  },
+  "notes": "Uploaded 2026-12-30 (moderation Approved), see assets/catalog/roblox-asset-ids.md. All four preset Models were loaded through InsertService in a disposable Studio edit view (mesh counts and sizes matched, coloured); not wired into the game (no enemy template, no rig data, no animation), no collision or walk test; static model only. PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-big-toy.test.mjs. Head part top 9.5 studs, tree crowns 11.108 studs (minotaur 9.79 and 11.414). Triangles: common 29048, uncommon 31860, rare 31860, legendary 31860 against a cap of 34000, at most 8000 per mesh. Head: the common head form of the player races (robelior_head.Form of commit f27af97b, plain widths). Only the default preset (Uncommon, the colours of the sheet) is in the .blend; Common, Rare and Legendary were reviewed on front renders only and their colours are own choices, the sheet shows one version. A test GLB export of all four presets passed on 2026-12-30 (kept out of the repository). Gaps against the sheet: wood grain is carved grooves and plank tones in vertex colours (no texture), the head is the rounder player head and has no carved bark edge, the tree crowns are more regular domes, no broken plank edges on arms and legs, the gold band over the foot is a ring with an arch. The leaf skirt and the tabard are stiff pieces on the lower torso: swinging thighs will cut into them; the shoulder leaves turn with the arm. Flat vertex colours. Not checked in any walking or attack pose. Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-30 (not reviewed by the owner).",
+  "parts": "assets/characters/robelior-treant.parts.json"
+}

@@ -9,6 +9,7 @@ type Case = { name: string, run: (any) -> () }
 local clientKit = (require("./BowClientCases") :: any).kit
 
 local SWORD, AXE = "TestSword", "TestAxe"
+local COST = 15 -- what the faked canPay/pay hooks take, so that asking and paying are seen
 local ATTRIBUTE = "EldoriaCombo"
 local MOBS = "src/shared/SurvivorCore/systems/Mobs.luau"
 local CREATURES = "src/client/EldoriaCreatureAnim.client.luau"
@@ -40,14 +41,14 @@ local function slice(text: string, from: string, to: string): string
 	return string.sub(text, first, last)
 end
 
-local function newVictim(position: any): any
+local function newVictim(rec: any, position: any, size: any?): any
 	local hum: any = { Health = 1000 }
 	function hum.TakeDamage(self: any, damage: number)
 		self.Health -= damage
 	end
 	return {
 		hum = hum,
-		PrimaryPart = { Position = position },
+		PrimaryPart = rec.newRoot(position, size),
 		FindFirstChildOfClass = function(_: any, class: string): any
 			return if class == "Humanoid" then hum else nil
 		end,
@@ -76,10 +77,10 @@ local function setup(s: any, withoutCombo: boolean?): any
 		allow = true,
 		identity = "weapon1:a",
 		log = {},
-		mob = newVictim(s.Vector3.new(0, 3, -5)),
+		mob = newVictim(rec, s.Vector3.new(0, 3, -5)),
 	}
 	rec.mobs = { t.mob }
-	rec.module.start({
+	rec.start({
 		directional = {
 			rules = s.rules,
 			isDirectional = function(itemId: any): boolean
@@ -95,11 +96,11 @@ local function setup(s: any, withoutCombo: boolean?): any
 					canPay = function(player: any): boolean
 						expect(player == t.player, "the own Energy")
 						table.insert(t.log, "ask")
-						return t.energy >= s.combo.ENERGY
+						return t.energy >= COST
 					end,
 					pay = function(): boolean
 						table.insert(t.log, "pay")
-						t.energy -= s.combo.ENERGY
+						t.energy -= COST
 						return true
 					end,
 				},
@@ -157,7 +158,6 @@ local function client(s: any, itemId: string, off: boolean?): (any, any, any)
 		world.addRemotes({ "MeleeIntent", "ComboIntent" })
 	end
 	world.loadScript("ShieldWatch", "src/client/ShieldWatch.luau")
-	world.loadScript("DirectionInput", "src/client/DirectionInput.luau")
 	world.loadScript("MeleeAnimator", "src/client/MeleeAnimator.luau")
 	-- What only the lunge needs of the engine.
 	world.environment.Enum = {
@@ -179,7 +179,7 @@ local function client(s: any, itemId: string, off: boolean?): (any, any, any)
 		local names = {}
 		for _, call in ipairs(world.sent) do
 			table.insert(names, call.name)
-			eq(call.args.n, if call.name == "MeleeIntent" then 1 else 0, call.name .. " arguments")
+			eq(call.args.n, 0, call.name .. " arguments")
 		end
 		world.sent = {}
 		return table.concat(names, " ")
@@ -268,18 +268,18 @@ local cases: { Case } = {
 			local t = setup(s, true)
 			eq(table.find(t.rec.created, "ComboIntent"), nil, "no remote")
 			expect(table.find(t.rec.created, "MeleeIntent"), "the swing stays")
-			t.fire("MeleeIntent", "left")
+			t.fire("MeleeIntent")
 			t.run(0.62)
 			eq(#t.rec.damaged, 1, "swing")
 			eq(t.rec.damaged[1].damage, 100, "full damage")
 			eq(#t.rec.interrupts, 0, "an ordinary swing interrupts nobody")
 			eq(t.rec.hooks[1].ctx.comboStep, nil, "no step")
 			local off = s.newCombat({})
-			off.module.start({})
+			off.start({})
 			eq(table.find(off.created, "ComboIntent"), nil, "prototype off")
 			for _, bad in ipairs({ true, {}, { rules = s.combo } } :: { any }) do
 				local given = { rules = s.rules, isDirectional = print, identity = print, combo = bad }
-				expect(not pcall(s.newCombat({}).module.start, { directional = given }), "malformed")
+				expect(not pcall(s.newCombat({}).start, { directional = given }), "malformed")
 			end
 		end,
 	},
@@ -290,7 +290,8 @@ local cases: { Case } = {
 			local t = setup(s)
 			t.press("left", 5) -- whatever is sent along is ignored
 			eq(t.take(), "ask gate pay", "Energy is checked before the gate and spent after it")
-			eq(t.energy, 100 - C.ENERGY, "Energy")
+			eq(C.ENERGY, 0, "free in the prototype; the hook still asks and pays once")
+			eq(t.energy, 100 - COST, "Energy")
 			eq(t.step(), 1, "first step at once")
 			near(t.shown().stamp, t.rec.now + 5000, "server time")
 			local started = t.rec.now
@@ -312,7 +313,7 @@ local cases: { Case } = {
 			end
 			eq(t.step(), 0, "ended")
 			eq(t.shown().sequence, 1, "sequence")
-			eq(t.energy, 100 - C.ENERGY, "Energy once")
+			eq(t.energy, 100 - COST, "Energy once")
 			eq(t.tool.Unequipped.count(), 0, "listeners gone")
 			eq(#t.rec.timers, 0, "timers gone")
 			t.run(3)
@@ -330,9 +331,9 @@ local cases: { Case } = {
 				t.press()
 				eq(t.take(), log, label)
 				eq(t.shown(), nil, label .. ": nothing published")
-				eq(t.energy >= 100 or t.energy == C.ENERGY - 1, true, label .. ": Energy")
+				eq(t.energy >= 100 or t.energy == COST - 1, true, label .. ": Energy")
 			end
-			t.energy = C.ENERGY - 1
+			t.energy = COST - 1
 			refused("Energy", "ask")
 			t.energy = 100
 			t.allow = false
@@ -349,7 +350,7 @@ local cases: { Case } = {
 			t.player.Character.humanoid.Health = 0
 			refused("dead", "")
 			t.player.Character.humanoid.Health = 100
-			t.fire("MeleeIntent", "left")
+			t.fire("MeleeIntent")
 			refused("swing on its way", "")
 			t.rec.module.cancelSwing(t.player)
 			refused("swing time", "")
@@ -399,12 +400,34 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Combo: it does not count in the attack cycle; after a full one the pause is over, after a short one it goes on",
+		run = function(s)
+			local ready = s.rules.nextSwingTime(0, 0.5)
+			for _, row in ipairs({ { 1.62, "right" }, { 0.1, "left" } } :: { { any } }) do
+				local t = setup(s)
+				local function swing(): string?
+					t.fire("MeleeIntent")
+					local packed = s.rules.unpack(t.player.Character:GetAttribute("EldoriaDirSwing"))
+					return packed and packed.direction
+				end
+				eq(swing(), "right", "first")
+				t.run(ready + 0.01)
+				t.press()
+				expect(t.step() == 1, "combo runs")
+				t.run(row[1])
+				t.rec.module.cancelSwing(t.player)
+				t.run(ready + 0.01)
+				eq(swing(), row[2], "after " .. row[1] .. " s of combo")
+			end
+		end,
+	},
+	{
 		name = "Combo: no other attack while it runs; the normal swing time counts from its end, however it ends",
 		run = function(s)
 			local t = setup(s)
 			local swing = s.rules.nextSwingTime(0, 0.5)
 			local function swings(): boolean
-				t.fire("MeleeIntent", "left")
+				t.fire("MeleeIntent")
 				local begun = t.player.Character:GetAttribute("EldoriaDirSwing") ~= nil
 				t.rec.module.cancelSwing(t.player)
 				return begun
@@ -412,7 +435,7 @@ local cases: { Case } = {
 			t.press()
 			for _ = 1, 15 do
 				t.run(0.1)
-				t.fire("MeleeIntent", "left")
+				t.fire("MeleeIntent")
 				eq(t.player.Character:GetAttribute("EldoriaDirSwing"), nil, "no swing meanwhile")
 			end
 			t.run(0.12)
@@ -517,7 +540,7 @@ local cases: { Case } = {
 		run = function(s)
 			local V = s.Vector3
 			local t = setup(s)
-			local other = newVictim(V.new(0, 3, -7))
+			local other = newVictim(t.rec, V.new(0, 3, -7))
 			t.rec.mobs = { t.mob, other }
 			t.press()
 			t.run(0.4)
@@ -542,6 +565,13 @@ local cases: { Case } = {
 			turned.run(0.8)
 			eq(#turned.rec.damaged, 2, "the last blow")
 
+			-- The nearest point of the box counts here too: the centre is 72 degrees to the side.
+			local wide = setup(s)
+			wide.rec.mobs = { newVictim(wide.rec, V.new(3, 3, -1), V.new(5, 2, 1)) }
+			wide.press()
+			wide.run(0.4)
+			eq(#wide.rec.damaged, 1, "a wide body reaches into the arc")
+
 			local late = setup(s)
 			late.mob.PrimaryPart.Position = V.new(0, 3, -9)
 			late.press()
@@ -556,7 +586,7 @@ local cases: { Case } = {
 		name = "Combo: it ends when its target dies, by the blow itself or by somebody else",
 		run = function(s)
 			local t = setup(s)
-			t.rec.mobs = { t.mob, newVictim(s.Vector3.new(0, 3, -6)) }
+			t.rec.mobs = { t.mob, newVictim(t.rec, s.Vector3.new(0, 3, -6)) }
 			t.rec.onHook = function(name: string)
 				if name == "combat:hit" then
 					t.mob.hum.Health = 0

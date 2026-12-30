@@ -1,7 +1,7 @@
-"""Static GLB per enemy preset (orc and skeleton warriors, minotaur, cave troll, goblin, kobold, zombie, skeleton archer) for a Roblox upload. Builds every preset of the presets files through the
+"""Static GLB per enemy preset (orc and skeleton warriors, minotaur, cave troll, goblin, kobold, zombie, skeleton archer, bandit, orc shaman, shadow cultist, necromancer, demon, treant) for a Roblox upload. Builds every preset of the presets files through the
 generators' own build_meshes / check; never opens or saves a .blend of the repository for writing and never overwrites a file.
 
-  blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python <this> -- [--family orc|skeleton|minotaur|cave-troll|goblin|kobold|zombie|skeleton-archer] [--preset ID] [--version N] [--out DIR]
+  blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python <this> -- [--family orc|skeleton|minotaur|cave-troll|goblin|kobold|zombie|skeleton-archer|bandit|orc-shaman|shadow-cultist|necromancer|demon|treant] [--preset ID] [--version N] [--out DIR]
 
 Output: DIR/enemy-<preset id>-v<N>.glb, DIR defaults to %USERPROFILE%/Documents/EldoriaUpload.
 
@@ -10,7 +10,7 @@ SCALE: 1 stud = 1 unit in the file (the numbers in the GLB are studs). The .blen
 height printed here. AXES: glTF +Y up, feet at y = 0, the character faces +Z; how Studio orients it has to be checked there.
 COLOUR: COLOR_0 holds the final on-screen colour as sRGB numbers (Roblox reads it that way, see srgb() in export_human_glb.py): the baked
 ratio colour with the skin / hair tint multiplied in, so MeshPart.Color stays white. No materials, no textures, no rig.
-GLOW: parts for the Neon material are separate meshes with "glow" in the mesh name (eyes__skel_glow / eyes__mino_glow / eyes__troll_glow __Head__fixed).
+GLOW: parts for the Neon material are separate meshes with "glow" in the mesh name (eyes__skel_glow / eyes__mino_glow / eyes__troll_glow / eyes__cultist_glow __Head__fixed).
 
 Every GLB is written to a temporary folder, read back and checked, and only then copied to DIR.
 """
@@ -27,7 +27,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 FAMILIES = {"orc": "enemy_orc_warrior", "skeleton": "enemy_skeleton_warrior", "minotaur": "enemy_minotaur", "cave-troll": "enemy_cave_troll",
-            "goblin": "enemy_goblin", "kobold": "enemy_kobold", "zombie": "enemy_zombie", "skeleton-archer": "enemy_skeleton_archer"}
+            "goblin": "enemy_goblin", "kobold": "enemy_kobold", "zombie": "enemy_zombie", "skeleton-archer": "enemy_skeleton_archer",
+            "bandit": "enemy_bandit", "orc-shaman": "enemy_orc_shaman", "shadow-cultist": "enemy_shadow_cultist", "necromancer": "enemy_necromancer",
+            "demon": "enemy_demon", "treant": "enemy_treant"}
 ARGV = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 TOL = 1.5 / 255
 # palette entries that must show up unshaded or nearly so: (slot, kind, palette key); only the eyes slot may be absent (Common skeleton)
@@ -40,6 +42,12 @@ SAMPLES = {
     "kobold": [("body", "fixed", "skin"), ("torso", "fixed", "leather"), ("belt", "fixed", "gold"), ("boots", "fixed", "boot")],
     "zombie": [("body", "fixed", "skin"), ("torso", "fixed", "leather"), ("belt", "fixed", "gold"), ("boots", "fixed", "boot")],
     "skeleton-archer": [("body", "fixed", "bone"), ("torso", "fixed", "cloth"), ("accessory", "fixed", "leather"), ("belt", "fixed", "gold")],
+    "bandit": [("body", "fixed", "skin"), ("mantle", "fixed", "scarf"), ("torso", "fixed", "cloth"), ("belt", "fixed", "gold"), ("boots", "fixed", "boot")],
+    "orc-shaman": [("body", "fixed", "skin"), ("cape", "fixed", "robe"), ("belt", "fixed", "gold"), ("boots", "fixed", "boot")],
+    "shadow-cultist": [("torso", "fixed", "robe"), ("tasset", "fixed", "robe"), ("eyes", "fixed", "glow"), ("belt", "fixed", "gold"), ("boots", "fixed", "boot")],
+    "necromancer": [("body", "fixed", "glove"), ("torso", "fixed", "robe"), ("tasset", "fixed", "robe"), ("belt", "fixed", "gold"), ("boots", "fixed", "boot")],
+    "demon": [("body", "fixed", "glove"), ("cape", "fixed", "trim"), ("horns", "fixed", "horn_dk"), ("belt", "fixed", "gold"), ("boots", "fixed", "boot")],
+    "treant": [("tasset", "fixed", "wood"), ("belt", "fixed", "leather"), ("belt", "fixed", "emblem"), ("boots", "fixed", "gold")],
 }
 
 

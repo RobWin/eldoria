@@ -242,7 +242,7 @@ Each loads in Studio as one mesh at the expected size (scale 1). Imports grey un
 | env-toy-orc-crooked-tree-a | 86637716469699 | Approved | uploaded, not placed |
 | env-toy-orc-flower-robust-a | 102852877078383 | Approved | uploaded, not placed |
 | env-toy-orc-rough-tuft-a | 91238657362438 | Approved | uploaded, not placed |
-| env-toy-orc-thorn-bush-a | 105049002691466 | Approved | uploaded, not placed |
+| env-toy-orc-thorn-bush-a | 105049002691466 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
 | env-toy-paving-cobble | 100409584249037 | Approved | uploaded, not placed |
 | env-toy-paving-flagstone | 91767946541070 | Approved | uploaded, not placed |
 | env-toy-paving-stone-slab | 71236873467347 | Approved | uploaded, not placed |
@@ -259,69 +259,69 @@ Each loads in Studio as one mesh at the expected size (scale 1). Imports grey un
 
 | name | assetId | moderation | status |
 |---|---|---|---|
-| env-toy-berry-bush-a | 80123631796007 | Approved | uploaded, not placed |
-| env-toy-berry-bush-b | 103906662077666 | Approved | uploaded, not placed |
+| env-toy-berry-bush-a | 80123631796007 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
+| env-toy-berry-bush-b | 103906662077666 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
 | env-toy-birch-a | 84451487130879 | Approved | uploaded, not placed |
 | env-toy-birch-b | 138551681945130 | Approved | uploaded, not placed |
 | env-toy-birch-small-a | 115010487769059 | Approved | uploaded, not placed |
-| env-toy-bluebell-a | 114079701935761 | Approved | uploaded, not placed |
-| env-toy-bramble-a | 139479816855171 | Approved | uploaded, not placed |
-| env-toy-bramble-b | 79221904586351 | Approved | uploaded, not placed |
+| env-toy-bluebell-a | 114079701935761 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
+| env-toy-bramble-a | 139479816855171 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
+| env-toy-bramble-b | 79221904586351 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
 | env-toy-buttercup-a | 79591786967025 | Approved | uploaded, not placed |
 | env-toy-cattails-a | 109063612109653 | Approved | uploaded, not placed |
 | env-toy-clover-a | 110766635425825 | Approved | uploaded, not placed |
 | env-toy-daisy-a | 84155504849219 | Approved | uploaded, not placed |
 | env-toy-dwarf-alpine-cushion-a | 70419161443818 | Approved | uploaded, not placed |
-| env-toy-dwarf-alpine-willow-a | 96387672199073 | Approved | uploaded, not placed |
+| env-toy-dwarf-alpine-willow-a | 96387672199073 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
 | env-toy-dwarf-alpine-willow-a-snow | 119002781496748 | Approved | uploaded, not placed |
-| env-toy-dwarf-alpine-willow-b | 78080749263203 | Approved | uploaded, not placed |
+| env-toy-dwarf-alpine-willow-b | 78080749263203 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
 | env-toy-dwarf-alpine-willow-b-snow | 138952669165463 | Approved | uploaded, not placed |
 | env-toy-dwarf-edelweiss-a | 117646258982687 | Approved | uploaded, not placed |
 | env-toy-dwarf-frost-birch-a | 79539403897316 | Approved | uploaded, not placed |
 | env-toy-dwarf-frost-birch-a-snow | 136678102237424 | Approved | uploaded, not placed |
-| env-toy-dwarf-frost-fern-a | 136114330957894 | Approved | uploaded, not placed |
-| env-toy-dwarf-frost-heather-a | 101944185228524 | Approved | uploaded, not placed |
+| env-toy-dwarf-frost-fern-a | 136114330957894 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
+| env-toy-dwarf-frost-heather-a | 101944185228524 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
 | env-toy-dwarf-frost-heather-b | 125023490349535 | Approved | uploaded, not placed |
 | env-toy-dwarf-gentian-a | 128525425140313 | Approved | uploaded, not placed |
-| env-toy-dwarf-lichen-patch-a | 112131531990064 | Approved | uploaded, not placed |
+| env-toy-dwarf-lichen-patch-a | 112131531990064 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
 | env-toy-dwarf-mountain-pine-a | 81623544254250 | Approved | uploaded, not placed |
 | env-toy-dwarf-mountain-pine-a-snow | 93009795501826 | Approved | uploaded, not placed |
 | env-toy-dwarf-mountain-pine-b | 110546519086846 | Approved | uploaded, not placed |
 | env-toy-dwarf-mountain-pine-b-snow | 110407609743758 | Approved | uploaded, not placed |
-| env-toy-dwarf-pine-litter-a | 88584771905234 | Approved | uploaded, not placed |
+| env-toy-dwarf-pine-litter-a | 88584771905234 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
 | env-toy-dwarf-snow-grass-a | 70369773636855 | Approved | uploaded, not placed |
 | env-toy-dwarf-snow-grass-b | 118930746418940 | Approved | uploaded, not placed |
 | env-toy-elf-glow-fern-a | 105130925263459 | Approved | uploaded, not placed |
 | env-toy-elf-glow-moss-a | 75925140392281 | Approved | uploaded, not placed |
 | env-toy-elf-lumen-blossom-tree-a | 72441098333671 | Approved | uploaded, not placed |
-| env-toy-elf-lumen-hazel-a | 133025473013378 | Approved | uploaded, not placed |
+| env-toy-elf-lumen-hazel-a | 133025473013378 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
 | env-toy-elf-moon-lily-pads-a | 134446683553881 | Approved | uploaded, not placed |
 | env-toy-elf-moon-willow-a | 85426799429873 | Approved | uploaded, not placed |
-| env-toy-elf-moonbell-a | 125671025172348 | Approved | uploaded, not placed |
-| env-toy-elf-petal-litter-a | 80463843792668 | Approved | uploaded, not placed |
+| env-toy-elf-moonbell-a | 125671025172348 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
+| env-toy-elf-petal-litter-a | 80463843792668 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
 | env-toy-elf-silver-grass-a | 93531981673986 | Approved | uploaded, not placed |
 | env-toy-elf-silver-grass-b | 132643968132868 | Approved | uploaded, not placed |
 | env-toy-elf-silver-reeds-a | 140423135066804 | Approved | uploaded, not placed |
 | env-toy-elf-silver-sapling-a | 115657264402724 | Approved | uploaded, not placed |
 | env-toy-elf-silverleaf-tree-a | 98789990278053 | Approved | uploaded, not placed |
-| env-toy-elf-silverleaf-tree-b | 107730962017952 | Approved | uploaded, not placed |
+| env-toy-elf-silverleaf-tree-b | 107730962017952 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
 | env-toy-elf-spirit-lily-a | 82620522859743 | Approved | uploaded, not placed |
-| env-toy-elf-starberry-bush-a | 126450030871312 | Approved | uploaded, not placed |
-| env-toy-elf-starberry-bush-b | 111978574541171 | Approved | uploaded, not placed |
+| env-toy-elf-starberry-bush-a | 126450030871312 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
+| env-toy-elf-starberry-bush-b | 111978574541171 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
 | env-toy-elf-starflower-a | 75111508065997 | Approved | uploaded, not placed |
-| env-toy-fern-a | 108099477484943 | Approved | uploaded, not placed |
-| env-toy-fern-b | 104422984735163 | Approved | uploaded, not placed |
+| env-toy-fern-a | 108099477484943 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
+| env-toy-fern-b | 104422984735163 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
 | env-toy-foxglove-a | 93390789037988 | Approved | uploaded, not placed |
 | env-toy-fruit-tree-a | 116583098691263 | Approved | uploaded, not placed |
-| env-toy-hazel-a | 133026740159167 | Approved | uploaded, not placed |
-| env-toy-hazel-b | 74937690252450 | Approved | uploaded, not placed |
-| env-toy-holly-a | 71258404560303 | Approved | uploaded, not placed |
-| env-toy-holly-b | 115352364684263 | Approved | uploaded, not placed |
+| env-toy-hazel-a | 133026740159167 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
+| env-toy-hazel-b | 74937690252450 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
+| env-toy-holly-a | 71258404560303 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
+| env-toy-holly-b | 115352364684263 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
 | env-toy-lavender-a | 124265620634362 | Approved | uploaded, not placed |
-| env-toy-leaf-litter-a | 113065586888588 | Approved | uploaded, not placed |
+| env-toy-leaf-litter-a | 113065586888588 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
 | env-toy-leaf-litter-b | 125050742075266 | Approved | uploaded, not placed |
 | env-toy-lily-pads-a | 76481261323476 | Approved | uploaded, not placed |
-| env-toy-moss-patch-a | 91367354310692 | Approved | uploaded, not placed |
+| env-toy-moss-patch-a | 91367354310692 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
 | env-toy-poppy-a | 133943948800769 | Approved | uploaded, not placed |
 | env-toy-reeds-a | 135073839870093 | Approved | uploaded, not placed |
 | env-toy-rock-boulder-a | 81686797221258 | Approved | uploaded, not placed |
@@ -333,3 +333,40 @@ Each loads in Studio as one mesh at the expected size (scale 1). Imports grey un
 | env-toy-wildmix-a | 91637030121706 | Approved | uploaded, not placed |
 | env-toy-wildmix-b | 92435161424957 | Approved | uploaded, not placed |
 | env-toy-willow-a | 92670139865077 | Approved | uploaded, not placed |
+
+## New tree set (env-toy-*, uploaded 2026-12-29)
+
+30 toy trees (broadleaf and conifer, small, medium, large, five seasons; see `docs/TOY-VEGETATION-REPLACEMENTS.md`, section "New tree set") uploaded with the owner's approval, moderation `Approved`, test place only. Not placed in a game place and not checked in Studio by this session: size, colours and collision are unverified; owner review of the look pending. Imports grey until `MeshPart.Color` = white; set `Anchored` = true. The source of the ids is `tools/gen/toy_upload_records.py` (TREES).
+
+| name | assetId | moderation | status |
+|---|---|---|---|
+| env-toy-broadleaf-small-summer | 117646703447961 | Approved | uploaded, not placed |
+| env-toy-broadleaf-small-spring | 118568242567718 | Approved | uploaded, not placed |
+| env-toy-broadleaf-small-autumn | 114425171866629 | Approved | uploaded, not placed |
+| env-toy-broadleaf-small-snow | 118236776007518 | Approved | uploaded, not placed |
+| env-toy-broadleaf-small-burnt | 128374277707741 | Approved | uploaded, not placed |
+| env-toy-broadleaf-medium-summer | 92840385172876 | Approved | uploaded, not placed |
+| env-toy-broadleaf-medium-spring | 106163257698803 | Approved | uploaded, not placed |
+| env-toy-broadleaf-medium-autumn | 73657250449639 | Approved | uploaded, not placed |
+| env-toy-broadleaf-medium-snow | 122096183260288 | Approved | uploaded, not placed |
+| env-toy-broadleaf-medium-burnt | 123458378188426 | Approved | uploaded, not placed |
+| env-toy-broadleaf-large-summer | 109101832934232 | Approved | uploaded, not placed |
+| env-toy-broadleaf-large-spring | 119843834202508 | Approved | uploaded, not placed |
+| env-toy-broadleaf-large-autumn | 138744011810306 | Approved | uploaded, not placed |
+| env-toy-broadleaf-large-snow | 82497250608285 | Approved | uploaded, not placed |
+| env-toy-broadleaf-large-burnt | 117205901877070 | Approved | uploaded, not placed |
+| env-toy-conifer-small-summer | 129378339947176 | Approved | uploaded, not placed |
+| env-toy-conifer-small-spring | 125127149288527 | Approved | uploaded, not placed |
+| env-toy-conifer-small-autumn | 80530226189041 | Approved | uploaded, not placed |
+| env-toy-conifer-small-snow | 107197374636731 | Approved | uploaded, not placed |
+| env-toy-conifer-small-burnt | 104527902152663 | Approved | uploaded, not placed |
+| env-toy-conifer-medium-summer | 139392688595491 | Approved | uploaded, not placed |
+| env-toy-conifer-medium-spring | 84578152339192 | Approved | uploaded, not placed |
+| env-toy-conifer-medium-autumn | 129399075695046 | Approved | uploaded, not placed |
+| env-toy-conifer-medium-snow | 78281215813676 | Approved | uploaded, not placed |
+| env-toy-conifer-medium-burnt | 72352015421035 | Approved | uploaded, not placed |
+| env-toy-conifer-large-summer | 121777590513324 | Approved | uploaded, not placed |
+| env-toy-conifer-large-spring | 83171990763864 | Approved | uploaded, not placed |
+| env-toy-conifer-large-autumn | 119742932762735 | Approved | uploaded, not placed |
+| env-toy-conifer-large-snow | 123427803701903 | Approved | uploaded, not placed |
+| env-toy-conifer-large-burnt | 94699245236990 | Approved | uploaded, not placed |

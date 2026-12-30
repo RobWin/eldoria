@@ -449,7 +449,9 @@ function CharacterSheet.init(options)
 			local camera = Workspace.CurrentCamera
 			size = camera and camera.ViewportSize or Vector2.new(1280, 720)
 		end
-		local rect = UiLayout.sheetRect(size.X, size.Y, SURVIVAL)
+		local camera = Workspace.CurrentCamera
+		local screenH = camera and camera.ViewportSize.Y -- the HUD covers the top bar too
+		local rect = UiLayout.sheetRect(size.X, size.Y, SURVIVAL, screenH)
 		sheet.Position = UDim2.fromOffset(rect.x, rect.y)
 		sheet.Size = UDim2.fromOffset(rect.w, rect.h)
 		sheet.Visible = true

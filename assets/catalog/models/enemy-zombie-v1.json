@@ -12,26 +12,50 @@
   "ids": [
     {
       "type": "Model",
-      "id": "81716981538091",
+      "id": "98645334993940",
       "state": "current",
       "name": "zombie_common"
     },
     {
       "type": "Model",
-      "id": "97816003284733",
+      "id": "135058180360782",
       "state": "current",
       "name": "zombie_uncommon"
     },
     {
       "type": "Model",
-      "id": "105811620024786",
+      "id": "120588061927013",
       "state": "current",
       "name": "zombie_rare"
     },
     {
       "type": "Model",
-      "id": "92004651791255",
+      "id": "95079413943927",
       "state": "current",
+      "name": "zombie_legendary"
+    },
+    {
+      "type": "Model",
+      "id": "81716981538091",
+      "state": "superseded",
+      "name": "zombie_common"
+    },
+    {
+      "type": "Model",
+      "id": "97816003284733",
+      "state": "superseded",
+      "name": "zombie_uncommon"
+    },
+    {
+      "type": "Model",
+      "id": "105811620024786",
+      "state": "superseded",
+      "name": "zombie_rare"
+    },
+    {
+      "type": "Model",
+      "id": "92004651791255",
+      "state": "superseded",
       "name": "zombie_legendary"
     }
   ],
@@ -40,6 +64,6 @@
       "enemy-zombie"
     ]
   },
-  "notes": "Uploaded 2026-12-29 (moderation Approved) as static v3 Models, not loaded or tested in Studio. Uploaded only: not wired into the game, no rig or animation. PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-toy.test.mjs. Head part top 5.3 studs; figure top 5.3 studs. Triangles: common 7902, uncommon 8794, rare 8794, legendary 8794 against a cap of 10000. Head: the common head of the player races (robelior_head.Form of commit f27af97b, plain widths) with the player brows and smirk; lighter eyes and neck than the player head.  Only the default preset is in the .blend. Hands empty: there is no weapon entry for this enemy in the game. Gaps against the sheet: the stitched scars lie flush on the head (not cut into it, a groove needs a mesh over the cap); the red stains and torn hem are flat shapes, the mantle is simpler than painted; the cross stitch on the back of the skirt sits just beside the centre (on the right flap, so it moves with that leg) instead of on a centre seam, and no centre seams or belt rivets are modelled; the bare legs are one flat green without the darker shading. Flat vertex colours, no wear texture. Body, hands and gear stay as before (rounded blocks, block fists, as on the player figures). Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-29 (not reviewed by the owner).",
+  "notes": "Uploaded 2026-12-30 (moderation Approved) as static v4 Models, loaded in a Studio edit view (static). The superseded ids are the 2026-12-29 upload (previous head meshes). Wired behind the switch EldoriaEnemyRigs (default off) as enemy template Zombie: src/server/EnemyRigBuilder.luau builds the rigid R15 rig at runtime; melee only. Not playtested (rig, clips and held weapon not tested in Studio). PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-toy.test.mjs. Head part top 5.3 studs; figure top 5.3 studs. Triangles: common 13198, uncommon 14090, rare 14090, legendary 14090 against a cap of 16000. Head: the common head of the player races (robelior_head.Form of commit f27af97b, plain widths) with the player brows and smirk, in the smooth head mesh of the player; lighter eyes and neck than the player head.  Only the default preset is in the .blend. Hands empty: the zombie has no weapon entry in src/server/EnemyWeapons.luau and fights unarmed. Gaps against the sheet: the stitched scars lie flush on the head (not cut into it, a groove needs a mesh over the cap); the red stains and torn hem are flat shapes, the mantle is simpler than painted; the cross stitch on the back of the skirt sits just beside the centre (on the right flap, so it moves with that leg) instead of on a centre seam, and no centre seams or belt rivets are modelled; the bare legs are one flat green without the darker shading. Flat vertex colours, no wear texture. Body, hands and gear stay as before (rounded blocks, block fists, as on the player figures). Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-29 (not reviewed by the owner).",
   "parts": "assets/characters/robelior-zombie.parts.json"
 }

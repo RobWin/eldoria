@@ -476,7 +476,8 @@ local function wornClothes(player, raceId, body)
 	return HumanKitClothes.choice(raceId, body, if type(worn) == "table" then worn else {})
 end
 
--- Wears the player's figure (Elf, Dwarf, Orc) or modular kit (Human) from FigureLibrary on the own R15 character.
+-- Wears the player's figure (Elf, Dwarf, Orc) or modular kit (Human, and Orc once its kit is built) from FigureLibrary
+-- on the own R15 character.
 -- false: none, or it could not be worn (CharacterKitWear has then put the character back).
 local function wearFigure(character, player, raceId)
 	local life = lives[player]
@@ -484,12 +485,13 @@ local function wearFigure(character, player, raceId)
 	local ok, worn, reason = pcall(function()
 		local chosen = looks.get(player, raceId)
 		local id, plan, template
-		local choice = LookData.kitChoice(raceId, chosen)
-		local kitId = choice and FigureLibrary.kitId(raceId, choice.body)
+		local choice = LookData.kitChoice(raceId, chosen) -- nil for the Orc: kitPlan then takes the kit's first preset
+		local body = choice and choice.body
+		local kitId = FigureLibrary.kitId(raceId, body)
 		if kitId then
 			id = "kit_" .. string.lower(kitId)
 			-- Read on every wear, so a respawn and a new look keep the clothes.
-			local clothes = wornClothes(player, raceId, choice.body)
+			local clothes = wornClothes(player, raceId, body)
 			for slot, option in clothes or {} do
 				choice[slot] = option
 			end

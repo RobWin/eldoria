@@ -20,7 +20,7 @@ D = EC.load_deps(ARGV)
 import enemy_toy_common as TC  # noqa: E402
 
 np = D.np
-from toy_lib import Comp, sweep  # noqa: E402
+from toy_lib import sweep  # noqa: E402
 
 X, REPO = D.X, EC.REPO
 ID = "enemy-skeleton-archer-v1"
@@ -56,80 +56,8 @@ def face(kit, g, slot, opt):
     kit.put(slot, opt, "Head", "fixed", TC.brows_mouth(g, P["ink"]))
 
 
-def arch(half, z_low, z_top, radius, n=7):
-    """Inverted U in the XZ plane from (-half, z_low) over the top to (half, z_low)."""
-    pts = [(-half, z_low), (-half, (z_low + z_top - radius) / 2), (-half, z_top - radius)]
-    for s, a0 in ((-1, 180), (1, 90)):
-        for i in range(1, n):
-            a = math.radians(a0 - 90 * i / (n - 1))
-            pts.append((s * (half - radius) + radius * math.cos(a), z_top - radius + radius * math.sin(a)))
-    pts += [(half, (z_low + z_top - radius) / 2), (half, z_low)]
-    return np.array(pts)
-
-
-HOOD_ROWS = ((-.70, .99), (-.45, 1.015), (.10, 1.02), (.42, .975), (.64, .89), (.80, .76), (.90, .59))   # (y, scale): a rounded back
-
-
-def pinch(z, z0):
-    """The hood draws in towards its hem (it is not a box)."""
-    return 1 - .10 * float(np.clip((z0 + .60 - z) / .62, 0, 1)) ** 2
-
-
-def hood_shell(g):
-    """Thick hood: arch cross sections swept from the face opening to a rounded, closed back. Returns (component, outer rim, inner rim at the front)."""
-    z0, top = g.z0, g.top
-    outer = arch(.94, z0 - .02, top + .23, .66, 8)
-    inner = arch(.79, z0 - .02, top + .065, .40, 8)
-    zc = z0 + .55
-    n = len(outer)
-    verts, cols = [], []
-    o_rows = HOOD_ROWS
-    i_rows = ((-.70, .99), (-.45, 1.0), (.20, 1.0), (.50, .89), (.69, .75))
-
-    def ring(pts, y, k, col):
-        start = len(verts)
-        for x, z in pts:
-            verts.append((x * k * pinch(z, z0), y, zc + (z - zc) * (k if z > zc else 1 - (1 - k) * .3)))   # the hem stays low at the back
-            cols.append(col)
-        return list(range(start, start + n))
-
-    o = [ring(outer, y, k, P["hood"]) for y, k in o_rows]
-    i = [ring(inner, y, k, P["hood_in"]) for y, k in i_rows]
-    faces = []
-    for a, b in zip(o, o[1:]):
-        faces += [[a[j], a[j + 1], b[j + 1], b[j]] for j in range(n - 1)]
-        faces.append([a[0], b[0], b[-1], a[-1]][::-1])
-    for a, b in zip(i, i[1:]):
-        faces += [[a[j + 1], a[j], b[j], b[j + 1]] for j in range(n - 1)]
-    front_o, front_i = o[0], i[0]
-    faces += [[front_o[j + 1], front_o[j], front_i[j], front_i[j + 1]] for j in range(n - 1)]
-    faces += [[front_o[0], o[1][0], i[1][0], front_i[0]], [front_o[-1], front_i[-1], i[1][-1], o[1][-1]]]
-    back = len(verts)
-    verts.append((0, .95, zc + .08))
-    cols.append(P["hood"])
-    faces += [[o[-1][j], o[-1][j + 1], back] for j in range(n - 1)] + [[o[-1][-1], o[-1][0], back]]
-    inback = len(verts)
-    verts.append((0, .74, zc + .1))
-    cols.append(P["hood_in"])
-    faces += [[i[-1][j + 1], i[-1][j], inback] for j in range(n - 1)]
-    c = Comp(np.array(verts), faces, "#000000")
-    c.c = np.array([[int(h[k:k + 2], 16) / 255 for k in (1, 3, 5)] for h in cols])
-    c.outward()
-    return c, outer, inner
-
-
 def hood(kit, g, slot, opt):
-    z0, top = g.z0, g.top
-    shell, outer, inner = hood_shell(g)
-    mid = (outer + inner) / 2
-    out = [shell, sweep([(x * pinch(z, z0), -.71, z) for x, z in mid], .040, .035, (0, -1, 0), P["gold"], 6, 30, 2.4)]
-    zc = z0 + .55
-    seam = [(0, y, zc + (top + .23 - zc) * k + .008) for y, k in HOOD_ROWS] + [(0, .96, zc + .08), (0, .91, z0 + .28)]
-    out.append(sweep(seam, .028, .022, [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, .3, 1), (0, .6, 1), (0, 1, .8), (0, 1, .4), (0, 1, 0), (0, 1, -.2)], P["gold"], 5, 20, 2.4))
-    kit.put(slot, opt, "Head", "fixed", out)
-    t = np.radians(np.linspace(0, 360, 20, endpoint=False))
-    ring = np.stack([.78 * np.sin(t), -.56 * np.cos(t), z0 - .04 - .14 * np.clip(np.cos(t), 0, 1) ** 2], 1)
-    kit.put(slot, opt, "UpperTorso", "fixed", [sweep(ring, .12, .11, (0, 0, 1), P["hood"], 8, 20, 2.4, True)])
+    TC.hood(kit, g, slot, opt, P["hood"], P["hood_in"], P["gold"])
 
 
 def jacket(kit, g, slot, opt):
@@ -167,7 +95,7 @@ def tasset(kit, g, slot, opt):
 def quiver(kit, g, slot, opt):
     """Leather quiver slung diagonally on the back, mouth over his right shoulder, with arrows sticking out."""
     w, z0 = g.w, g.z0
-    a, b = np.array((.34, .73, w - .02)), np.array((-1.16, .82, z0 - .16))      # the mouth sits outside the sweep of the turning hood
+    a, b = np.array((.34, .75, w - .02)), np.array((-1.24, .86, z0 - .19))      # the mouth sits outside the sweep of the turning hood
     d = (b - a) / np.linalg.norm(b - a)
     side = np.cross(d, (0, 1, 0))
     out = [sweep([a, (a + b) / 2, b], lambda t: .20 + .05 * t, .19, (0, 1, 0), P["leather"], 12, 8, 3.0, ends=.04)]
@@ -249,10 +177,10 @@ PRESETS = {"skeleton_archer_common": ("Common", [p for p in _all if not p.starts
 
 MODEL = TC.Model(D, dict(
     name="SKELETON ARCHER", id=ID, script="enemy_skeleton_archer.py", race="skeleton_archer", role="archer", target=TARGET_TOP, scales=SCALES, tiers=TIERS, palette=P, builders=BUILDERS, notes=NOTES,
-    presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=12000, extra_check=quiver_clear, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hood",),
+    presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=19000, extra_check=quiver_clear, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hood",),
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without shoulder pads.",
     description="Enemy Skeleton archer in the blocky toy style of the owner's enemy overview sheet: ivory head shaped like the player head with a drawn face under a dark hood with gold trim, dark jacket with diagonal strap, shoulder pads and bracers with gold bands, ivory forearms, ragged skirt, belt with pouch, brown boots and a quiver with arrows. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",
-    weapon_note="hands stay empty, no bow is baked. The game has no bows and no weapon entry for an archer; nothing is attached. The quiver is worn gear. This model is not wired into the game.",
+    weapon_note="hands stay empty, no bow is baked; the game attaches a dagger at runtime (src/server/EnemyWeapons.luau, template SkeletonArcher); enemies have no bow and no ranged attack, so it fights in melee. The quiver is worn gear. This model is wired behind the switch EldoriaEnemyRigs (default off), melee only; not playtested.", wired=True, current_ids=True, upload_date="2026-12-30",
 ))
 build_meshes, check = MODEL.build_meshes, MODEL.check
 

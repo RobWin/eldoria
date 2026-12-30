@@ -8,7 +8,7 @@
    "race": "goblin",
    "role": "raider",
    "tier": "Common",
-   "maxTriangles": 10000,
+   "maxTriangles": 16000,
    "picks": {
     "body": "body.goblin_body",
     "head": "head.goblin_head",
@@ -27,7 +27,7 @@
    "race": "goblin",
    "role": "raider",
    "tier": "Uncommon",
-   "maxTriangles": 10000,
+   "maxTriangles": 16000,
    "picks": {
     "body": "body.goblin_body",
     "head": "head.goblin_head",
@@ -46,7 +46,7 @@
    "race": "goblin",
    "role": "raider",
    "tier": "Rare",
-   "maxTriangles": 10000,
+   "maxTriangles": 16000,
    "picks": {
     "body": "body.goblin_body",
     "head": "head.goblin_head",
@@ -66,7 +66,7 @@
    "race": "goblin",
    "role": "raider",
    "tier": "Legendary",
-   "maxTriangles": 10000,
+   "maxTriangles": 16000,
    "picks": {
     "body": "body.goblin_body",
     "head": "head.goblin_head",

@@ -250,7 +250,7 @@ roblox.implementMethod("AssetService", "LoadAssetAsync", function(_, id)
 	local entry = byId[id]
 	local model = make("Model", entry.spec.source, nil)
 	local mesh = make("MeshPart", "mesh", make("Model", "inner", model))
-	mesh.Size = Vector3.new(table.unpack(entry.spec.size))
+	mesh.Size = Vector3.new(table.unpack(entry.spec.size)) * (1 / (entry.spec.scale or 1)) -- as uploaded
 	mesh.CFrame = CFrame.new(30, 40, 50)
 	mesh.CanCollide = true
 	make("SurfaceAppearance", "Look", mesh)
@@ -280,6 +280,14 @@ for name in needed do
 		and #mesh:GetChildren() == 1
 		and (mesh.CFrame.Position - Vector3.new(0, spec.size[2] / 2, 0)).Magnitude < 0.001
 	check("template " .. name, ok)
+	local toy = string.sub(spec.source, 1, 8) == "env-toy-"
+	check(
+		"size and colour of " .. name,
+		math.abs(mesh.Size.X - spec.size[1]) < 0.01
+			and math.abs(mesh.Size.Y - spec.size[2]) < 0.01
+			and (mesh.Color == roblox.Color3.new(1, 1, 1)) == toy
+			and (mesh:GetAttribute("Spielzeug") == true) == toy
+	)
 end
 
 check("species of other realms are left out", folder:FindFirstChild("ashFern") == nil)
@@ -505,6 +513,39 @@ check("the samples are in ServerStorage", kept ~= nil and #kept:GetChildren() >=
 check("one tree changed", snapshot() ~= before)
 check("restore returns the state before", tool.restore().ok and snapshot() == before)
 check("no samples left after the restore", #storage:GetChildren() == 0)
+
+-- Toy trees (vr_toytrees) are left alone, also with a unify record whose sample is gone, and are no source for a swap.
+local toys = 0
+for _, mesh in nature:GetDescendants() do
+	if mesh:IsA("MeshPart") and mesh.MeshId == "rbxassetid://11" and mesh:IsDescendantOf(planted) then
+		mesh:SetAttribute("Spielzeug", true)
+		mesh:SetAttribute("VorMesh", "gone")
+		toys += 1
+	end
+end
+local function toyState(): string
+	local list = {}
+	for _, mesh in nature:GetDescendants() do
+		if mesh:IsA("MeshPart") and mesh:GetAttribute("Spielzeug") then
+			local size, color = tostring(mesh.Size), tostring(mesh.Color)
+			table.insert(list, mesh.MeshId .. size .. color .. tostring(mesh:GetAttribute("VorMesh")))
+		end
+	end
+	return table.concat(list, "\n")
+end
+local toyBefore = toyState()
+check("unify skips toy trees", toys == 12 and tool.unify().ok and toyState() == toyBefore)
+local toyRestore = tool.restore()
+check("restore skips toy trees", toyRestore.ok and toyState() == toyBefore, toyRestore.error)
+check("bake with toy trees", tool.bake().ok)
+local toyTemplates, painted = 0, 0
+for _, child in replicated:FindFirstChild(rules.FOLDER):GetChildren() do
+	if child:GetAttribute("Spielzeug") == true then
+		toyTemplates += 1
+		painted += if child:GetAttribute("Paint") == true then 1 else 0
+	end
+end
+check("toy templates are marked and not painted", toyTemplates >= 1 and painted == 0, toyTemplates)
 
 running = true
 check("unify is refused in a playtest", tool.unify().ok == false and tool.restore().ok == false)

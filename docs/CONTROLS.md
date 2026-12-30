@@ -9,9 +9,9 @@ Source: `src/shared/Eldoria/InputMap.luau`. Mouse buttons are not in it: they ne
 
 | Action | Context | Keyboard and mouse | Gamepad |
 |---|---|---|---|
-| attack, use | - | left mouse button (`Tool.Activated`) | R2 (the engine activates the Tool) |
+| attack, use | - | left mouse button (`Tool.Activated`); with the directional sword prototype the strikes cycle right, left, overhead by themselves; no key chooses one | R2 (the engine activates the Tool) |
 | `bowDraw` | Gameplay | left mouse button (in `EldoriaBow`) | R2, hold and let go |
-| `block` | Gameplay | right mouse button (in `EldoriaBlock`) | L2 |
+| `block` | Gameplay | right mouse button (in `EldoriaBlock`); no direction, also not with the directional sword prototype | L2 |
 | `sprint` | Gameplay | LeftShift | L3 |
 | `stance` (crouch) | Gameplay | LeftControl | R3 |
 | `dodge` | Gameplay | V | B |
@@ -46,7 +46,7 @@ buttons; places and sizes are in [HUD-DESIGN](HUD-DESIGN.md#7-touch-hud). Thumbs
 
 | Button | Action | How |
 |---|---|---|
-| Angriff | `attack` (touch-only, no key) | `Tool:Activate()`, so the same listeners as for a click; with directional combat always the first direction |
+| Angriff | `attack` (touch-only, no key) | `Tool:Activate()`, so the same listeners as for a click; fires on press; with directional combat the same cycle as a click |
 | Spannen / Schuss, in place of Angriff with a bow or crossbow | `bowDraw` | tap draws, the next tap shoots |
 | Block | `block` | as long as the finger is on it |
 | Sprint | `sprint` | tap on, tap off; gold while on. Ducken switches it off |

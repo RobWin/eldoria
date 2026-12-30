@@ -242,6 +242,26 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "hitfeedback cueLayout with a boss bar: both rows lift, up to centre + 18, never down",
+		run = function(m)
+			for _, view in ipairs({
+				{ w = 1280, h = 720, boss = 444, ownY = 411, attackY = 483 }, -- own top at 378: attack row covers
+				{ w = 1600, h = 900, boss = 624, ownY = 501, attackY = 591 }, -- both clear
+				{ w = 1920, h = 1080, boss = 804, ownY = 663, attackY = 771 },
+				{ w = 1280, h = 720, boss = 720, ownY = 446.4, attackY = 518.4 }, -- room enough: as without
+				{ w = 844, h = 390, boss = 100, ownY = 240, attackY = 295 }, -- 47 px, stops at the limit
+				{ w = 568, h = 300, boss = 100, ownY = 186, attackY = 225 }, -- already above the limit: stays
+			}) do
+				local name = view.w .. "x" .. view.h .. " boss " .. view.boss
+				local plain = m.cueLayout(17, view.w, view.h)
+				local layout = m.cueLayout(17, view.w, view.h, view.boss)
+				assert(layout.textSize == plain.textSize and layout.width == plain.width, name .. ": size")
+				assert(math.abs(layout.ownY - view.ownY) < 1e-6, name .. ": own " .. layout.ownY)
+				assert(math.abs(layout.attackY - view.attackY) < 1e-6, name .. ": attack " .. layout.attackY)
+			end
+		end,
+	},
+	{
 		name = "hitfeedback markSize: full size near, shrinks with the distance, never below 28 px or above the layout",
 		run = function(m)
 			local layout = m.cueLayout(17, 1280, 720)

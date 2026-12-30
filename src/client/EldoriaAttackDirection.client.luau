@@ -1,11 +1,13 @@
 --[[
 	Eldoria - arrow over an enemy that begins a blow, in the directional melee PROTOTYPE (docs/DIRECTIONAL-MELEE.md):
-	the side the player must GUARD, not the side the enemy strikes from. Client presentation only, read-only, no remotes.
+	the side of the player the blow arrives at, not the side the enemy strikes from. Client presentation only, read-only, no remotes.
 	Mobs sets the model attributes AttackDirection and then AttackDirectionStamp (server time) only while the prototype
 	is on; without them this script shows nothing. A feint looks like a strike. AttackCancelStamp (Mobs.interrupt) takes
-	the arrow of an interrupted blow away. Not yet seen in Studio.
+	the arrow of an interrupted blow away. Blocking has no direction, so the arrows are hidden while the own guard is up
+	(EldoriaGuardDir or EldoriaBlocking) and come back for the rest of a wind-up. Not yet seen in Studio.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
@@ -15,7 +17,7 @@ local NAME = "EldoriaAttackArrow"
 local MAX_STUDS = 70
 local SIZE = 34 -- pixels of the arrow
 local OUTLINE = 4 -- pixels the dark bar is longer and thicker than the bright one
--- Place in the billboard and rotation of the arrow, by the side of the SCREEN it stands for (DirectionInput's marker).
+-- Place in the billboard and rotation of the arrow, by the side of the SCREEN it stands for.
 local PLACES = {
 	left = { 0.2, 270 },
 	right = { 0.8, 90 },
@@ -23,6 +25,17 @@ local PLACES = {
 }
 local COLOR = Color3.fromRGB(255, 96, 64)
 local OUTLINE_COLOR = Color3.fromRGB(20, 16, 12)
+
+local player = Players.LocalPlayer
+
+local function guarding()
+	local character = player.Character
+	return character ~= nil
+		and (
+			character:GetAttribute("EldoriaGuardDir") ~= nil
+			or character:GetAttribute("EldoriaBlocking") == true
+		)
+end
 
 local function newBar(parent, x, rotation, grow, color, zIndex)
 	local bar = Instance.new("Frame")
@@ -64,6 +77,7 @@ local function show(model)
 	board.StudsOffset = Vector3.new(0, root.Size.Y + 5, 0) -- as EldoriaEnemyBarks
 	board.MaxDistance = MAX_STUDS
 	board.AlwaysOnTop = true
+	board.Enabled = not guarding()
 	local place = PLACES[side]
 	local arrow = Instance.new("Frame")
 	arrow.Name = side
@@ -99,4 +113,26 @@ end
 enemies.ChildAdded:Connect(watch)
 for _, model in enemies:GetChildren() do
 	watch(model)
+end
+
+local function refresh()
+	local visible = not guarding()
+	for _, model in enemies:GetChildren() do
+		local root = model:FindFirstChild("HumanoidRootPart")
+		local board = root and root:FindFirstChild(NAME)
+		if board then
+			board.Enabled = visible
+		end
+	end
+end
+local function onCharacter(character)
+	-- The connections end with the character.
+	for _, name in ipairs({ "EldoriaGuardDir", "EldoriaBlocking" }) do
+		character:GetAttributeChangedSignal(name):Connect(refresh)
+	end
+	refresh()
+end
+player.CharacterAdded:Connect(onCharacter)
+if player.Character then
+	onCharacter(player.Character)
 end

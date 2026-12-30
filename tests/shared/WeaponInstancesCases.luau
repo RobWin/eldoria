@@ -44,7 +44,7 @@ end
 
 local function deepEqual(a: any, b: any): boolean
 	if type(a) ~= "table" or type(b) ~= "table" then
-		return a == b
+		return a == b or (a ~= a and b ~= b) -- NaN equals NaN here
 	end
 	for key, value in pairs(a) do
 		if not deepEqual(value, b[key]) then
@@ -213,6 +213,38 @@ local function roundTrip(s: any, api: any, rules: any, record: any): any
 	return attributes
 end
 
+-- An api whose catalog has another base durability for one row.
+local function rebasedApi(s: any, itemId: string, baseDurability: number): any
+	local rows = {}
+	for _, list in ipairs({ s.defs.rows, s.shields.rows }) do
+		for _, row in ipairs(list) do
+			local copy = table.clone(row)
+			if row.id == itemId then
+				copy.baseDurability = baseDurability
+			end
+			table.insert(rows, copy)
+		end
+	end
+	local api, problems = s.instances.new({ itemRules = s.rules, rows = rows })
+	check(api, "api: " .. table.concat(problems, "; "))
+	return api
+end
+
+-- normalize with its promises: the input is unchanged and not shared, the output is a record and stays as it is.
+local function normalized(api: any, itemId: string, attributes: any, def: any): any
+	local before = copyOf(attributes)
+	local out, code = api.normalize(itemId, attributes, def)
+	check(out, itemId .. " normalize: " .. tostring(code))
+	eq(code, nil, "no code")
+	check(deepEqual(attributes, before), "input changed")
+	check(out ~= attributes, "a fresh table")
+	check(out.enchant == nil or out.enchant ~= attributes.enchant, "a fresh enchantment")
+	local record, recordCode, detail = api.fromAttributes(itemId, out, def, newUid(itemId))
+	check(record, itemId .. " output: " .. tostring(recordCode) .. "/" .. tostring(detail))
+	check(deepEqual(api.normalize(itemId, out, def), out), "idempotent")
+	return out
+end
+
 local function ledgerRules(s: any, api: any): any
 	return s.ledger.IL.makeRules({
 		gridInventory = s.ledger.GridInventory,
@@ -230,13 +262,13 @@ local function swing(s: any, resolver: any, seen: { any }?): any
 	local def =
 		{ id = DAGGER, weaponKind = "melee", weaponDamage = 13, weaponRange = 9, weaponCooldown = 0.6 }
 	local rec = s.newCombat({ [DAGGER] = def })
-	rec.module.start({ bow = false })
+	rec.start({ bow = false })
 	if resolver ~= nil then
 		rec.module.setWeaponResolver(resolver)
 	end
 	local function model(position: any, tool: any): any
 		local hum = { Health = 100 }
-		local root = { Position = position }
+		local root = rec.newRoot(position)
 		return {
 			PrimaryPart = root,
 			GetAttribute = function(): any
@@ -455,6 +487,159 @@ local cases: { Case } = {
 				"invalid-attributes",
 				"a shield has the fixed roll 1"
 			)
+		end,
+	},
+	{
+		name = "weapon normalize: an unchanged catalog gives equal values for every row and rarity",
+		run = function(s)
+			local api, rows = fullApi(s)
+			for _, row in ipairs(rows) do
+				local def = s.items.Get(row.id)
+				local low, high = 1, 1
+				if row.damage ~= nil then
+					low, high = s.instances.rollRange(def.Damage)
+				end
+				for _, rarity in ipairs(s.rules.Rarities) do
+					for _, roll in ipairs({ low, high }) do
+						local attributes = api.toAttributes(recordOf(s, row, rarity.name, roll), def)
+						for _, left in ipairs({ attributes.maxDurability, attributes.maxDurability - 1, 1, 0 }) do
+							attributes.durability = left
+							check(deepEqual(normalized(api, row.id, attributes, def), attributes), row.id)
+						end
+					end
+				end
+			end
+		end,
+	},
+	{
+		name = "weapon normalize: a changed catalog scales the wear, clamps the roll and keeps the rest",
+		run = function(s)
+			local def = s.items.Get(DAGGER)
+			local base = s.defs.byId[DAGGER].baseDurability
+			local low, high = s.instances.rollRange(def.Damage)
+			local plain = fullApi(s)
+			local good = plain.toAttributes(recordOf(s, s.defs.byId[DAGGER], "Rare", low), def)
+			good.rev = 7
+			good.enchant = { element = "Frost", charges = 4, maxCharges = 10 }
+			local oldMax = good.maxDurability
+			for _, newBase in ipairs({ base * 2, base + 1, math.floor(base / 2), 1 }) do
+				local api = rebasedApi(s, DAGGER, newBase)
+				local newMax = s.rules.maxDurability(newBase, "Rare")
+				check(newMax ~= oldMax, "the maximum changes")
+				for left = 0, oldMax do
+					local worn = copyOf(good)
+					worn.durability = left
+					local out = normalized(api, DAGGER, worn, def)
+					local want = if left == 0 then 0 else math.max(1, math.floor(left * newMax / oldMax))
+					eq(out.durability, want, "durability " .. left)
+					eq(out.maxDurability, newMax, "new maximum")
+					check(left ~= oldMax or out.durability == newMax, "full stays full")
+					check((left == 0) == (out.durability == 0), "only broken is broken")
+					eq(out.rarity, "Rare", "rarity")
+					eq(out.rev, 7, "rev")
+					check(deepEqual(out.enchant, good.enchant), "enchantment")
+				end
+			end
+			-- Damage: up puts the old roll at the new lowest one, down at the new highest one, inside it stays.
+			local top = copyOf(good)
+			top.damageRoll = high
+			local buffed, nerfed = { Damage = def.Damage * 3 }, { Damage = 2 }
+			local buffedLow = s.instances.rollRange(buffed.Damage)
+			local _, nerfedHigh = s.instances.rollRange(nerfed.Damage)
+			check(buffedLow > high and nerfedHigh < low, "the ranges do not touch")
+			eq(normalized(plain, DAGGER, good, buffed).damageRoll, buffedLow, "large buff, low roll")
+			eq(normalized(plain, DAGGER, top, buffed).damageRoll, buffedLow, "large buff, top roll")
+			eq(normalized(plain, DAGGER, good, nerfed).damageRoll, nerfedHigh, "nerf")
+			eq(normalized(plain, DAGGER, top, def).damageRoll, high, "inside the range")
+		end,
+	},
+	{
+		name = "weapon normalize: a shield scales its wear and keeps the fixed roll 1",
+		run = function(s)
+			local row = s.shields.byId.WoodenShield
+			local def = s.items.Get(row.id)
+			local worn = fullApi(s).toAttributes(recordOf(s, row, "Epic", 1), def)
+			local api = rebasedApi(s, row.id, row.baseDurability * 2)
+			local newMax = s.rules.maxDurability(row.baseDurability * 2, "Epic")
+			eq(normalized(api, row.id, worn, def).durability, newMax, "full")
+			worn.durability = 10
+			worn.damageRoll = 5
+			local out = normalized(api, row.id, worn, def)
+			eq(out.durability, math.floor(10 * newMax / worn.maxDurability), "scaled")
+			eq(out.damageRoll, 1, "fixed roll")
+		end,
+	},
+	{
+		name = "weapon normalize: every refusal has its code and changes nothing",
+		run = function(s)
+			local api = fullApi(s)
+			local def = s.items.Get(DAGGER)
+			local low = s.instances.rollRange(def.Damage)
+			local good = api.toAttributes(recordOf(s, s.defs.byId[DAGGER], "Rare", low), def)
+			good.enchant = { element = "Fire", charges = 1, maxCharges = 5 }
+			normalized(api, DAGGER, good, def)
+			local function refused(want: string, itemId: any, attributes: any, definition: any, label: string)
+				local before = copyOf(attributes)
+				local ok, out, code = pcall(api.normalize, itemId, attributes, definition)
+				check(ok, label .. " raised: " .. tostring(out))
+				eq(out, nil, label)
+				eq(code, want, label)
+				check(deepEqual(attributes, before), label .. ": input changed")
+			end
+			refused("unknown-definition", "IronSword", good, s.items.Get("IronSword"), "no row")
+			refused("unknown-definition", nil, good, def, "no item")
+			refused("unknown-definition", 5, good, def, "item is a number")
+			refused("unknown-definition", DAGGER, good, nil, "no definition")
+			refused("no-attributes", DAGGER, nil, def, "no attributes")
+			for _, value in ipairs({ "text", 5, true, false } :: { any }) do
+				refused("invalid-attributes", DAGGER, value, def, "attributes " .. tostring(value))
+				local off = copyOf(good)
+				off.enchant = value
+				refused("invalid-attributes", DAGGER, off, def, "enchant " .. tostring(value))
+			end
+			refused("invalid-attributes", DAGGER, {}, def, "empty")
+			refused("invalid-attributes", DAGGER, setmetatable(copyOf(good), {}), def, "metatable")
+			local bad: { [string]: { any } } = {
+				durability = { -1, "3", 1.5, good.maxDurability + 1, 0 / 0, math.huge, {} },
+				maxDurability = { 0, -5, "9", 0 / 0, math.huge },
+				damageRoll = { -3, 0, 1.5, "4", 0 / 0, math.huge },
+				rarity = { "Mythic", 3 },
+				rev = { -1, "1", 0.5 },
+				ops = { {} },
+				extra = { 1 },
+			}
+			for key, values in pairs(bad) do
+				for _, value in ipairs(values) do
+					local off = copyOf(good)
+					off[key] = value
+					refused("invalid-attributes", DAGGER, off, def, key .. " " .. tostring(value))
+				end
+			end
+			for _, key in ipairs({ "durability", "maxDurability", "damageRoll", "rarity", "rev" }) do
+				local off = copyOf(good)
+				off[key] = nil
+				refused("invalid-attributes", DAGGER, off, def, "missing " .. key)
+			end
+			for key, value in pairs({ level = 2, charges = 6, element = "Mud", maxCharges = 0 } :: any) do
+				local off = copyOf(good)
+				off.enchant[key] = value
+				refused("invalid-attributes", DAGGER, off, def, "enchant " .. key)
+			end
+			-- The last one is a legal range above the highest roll the row rule stores.
+			for _, damage in ipairs({ 0, -4, 2.5, "13", 0 / 0, 5000000 } :: { any }) do
+				refused("invalid-damage", DAGGER, good, { Damage = damage }, "damage " .. tostring(damage))
+			end
+			refused("invalid-damage", DAGGER, good, {}, "definition without damage")
+			-- The global bounds hold for input too.
+			local maxRoll = copyOf(good)
+			maxRoll.damageRoll = s.instances.MAX_DAMAGE_ROLL
+			check(api.normalize(DAGGER, maxRoll, def) ~= nil, "the highest roll is accepted")
+			maxRoll.damageRoll += 1
+			refused("invalid-attributes", DAGGER, maxRoll, def, "roll above the bound")
+			local huge = copyOf(good)
+			huge.maxDurability = s.instances.MAX_DURABILITY + 1
+			huge.durability = huge.maxDurability
+			refused("invalid-attributes", DAGGER, huge, def, "durability above the bound")
 		end,
 	},
 	{

@@ -9,6 +9,9 @@ local BUILDER = "src/server/EnemyRigBuilder.luau"
 local SERVER = "src/server/EldoriaServer.server.luau"
 local AT = { 40, 7, -9 } -- where the fake asset stands
 
+-- The six toy enemies wired with four presets each.
+local TOYS = { "Zombie", "SkeletonArcher", "Bandit", "OrcShaman", "ShadowCultist", "Necromancer" }
+
 local function check(condition: any, message: string)
 	assert(condition, message)
 end
@@ -99,7 +102,7 @@ local cases: { Case } = {
 		run = function(s)
 			local _, creatures, warnings = start(s, loadAll(s))
 			check(#warnings == 0, tostring(warnings[1]))
-			check(#creatures:GetChildren() == 17, "seventeen templates")
+			check(#creatures:GetChildren() == 41, "forty-one templates")
 			local parents = { Root = "HumanoidRootPart", Waist = "LowerTorso", Neck = "UpperTorso" }
 			local children = { Root = "LowerTorso", Waist = "UpperTorso", Neck = "Head" }
 			for _, side in { "Left", "Right" } do
@@ -235,9 +238,12 @@ local cases: { Case } = {
 				end
 				return fakeAsset(s, rig, preset)
 			end)
-			for template, want in
+			local wanted =
 				{ OrcRaider = 3, Skeleton = 3, Minotaur = 1, CaveTroll = 1, Goblin = 4, Kobold = 4 }
-			do
+			for _, template in TOYS do
+				(wanted :: any)[template] = 4
+			end
+			for template, want in wanted do
 				local seen, count = {}, 0
 				for step = 0, 99 do
 					local id = builder.variantFor(template, step / 100)
@@ -249,12 +255,50 @@ local cases: { Case } = {
 				end
 				check(count == want, `{template}: {count} presets`)
 			end
-			check(builder.variantFor("Bandit", 0.5) == nil, "other types keep their figure")
+			check(builder.variantFor("DwarfOutlaw", 0.5) == nil, "other types keep their figure")
 			for _, race in s.roster.races do
 				for _, preset in race.presets do
 					check(not builder.isBuilt(preset.id), preset.id .. ": id of a player figure")
 				end
 			end
+		end,
+	},
+	{
+		name = "enemy rigs: a type without a factory model shows its stand-in while none of its presets is built",
+		run = function(s)
+			local expected: { [string]: string } = {
+				Zombie = "Skeleton",
+				SkeletonArcher = "Skeleton",
+				ShadowCultist = "Skeleton",
+				Necromancer = "Skeleton",
+				OrcShaman = "OrcRaider",
+			}
+			local fresh = s.load(BUILDER, { Parent = { EnemyRigData = s.data } })
+			local whole = start(s, loadAll(s))
+			local broken = start(s, function(id)
+				local rig, preset = presetOf(s, id)
+				-- One preset of the shaman loads, nothing of the others.
+				if expected[rig.template] and preset.id ~= "orc_shaman_rare" then
+					error("no access")
+				end
+				return fakeAsset(s, rig, preset)
+			end)
+			for template, standIn in expected do
+				check(fresh.lookOf(template) == standIn, template .. ": switch off")
+				check(whole.lookOf(template) == template, template .. ": its own model")
+				local want = if template == "OrcShaman" then template else standIn
+				check(broken.lookOf(template) == want, template .. ": failed load")
+				check(broken.settled(template) and broken.variantFor(standIn, 0.5), "ready to spawn")
+			end
+			for _, template in { "Bandit", "Goblin", "Skeleton", "OrcRaider", "Wolf" } do
+				check(fresh.lookOf(template) == template, template .. ": has a model of its own")
+			end
+			local count = 0
+			for template in fresh.STAND_IN do
+				check(expected[template], template)
+				count += 1
+			end
+			check(count == 5, "five stand-ins")
 		end,
 	},
 	{
@@ -273,7 +317,7 @@ local cases: { Case } = {
 					return fakeAsset(s, rig, preset, mode)
 				end)
 				check(builder.variantFor("OrcRaider", 0) == nil, mode .. ": no orc")
-				check(#creatures:GetChildren() == 14, mode .. ": the others are built")
+				check(#creatures:GetChildren() == 38, mode .. ": the others are built")
 				check(#warnings == 3, `{mode}: one warning per preset, got {#warnings}`)
 				check(
 					builder.settled("OrcRaider") and builder.awaitSettled(function() end),
@@ -302,8 +346,8 @@ local cases: { Case } = {
 				end,
 				warn = error,
 			})
-			check(#threads == 17 and not builder.settled("Skeleton"), "loading in the background")
-			check(builder.settled("Bandit"), "other types do not wait")
+			check(#threads == 41 and not builder.settled("Skeleton"), "loading in the background")
+			check(builder.settled("DwarfOutlaw"), "other types do not wait")
 			local waited = 0
 			check(not builder.awaitSettled(function(seconds)
 				waited += seconds
@@ -334,17 +378,14 @@ local cases: { Case } = {
 			at("if enemyRigs then\n\tEnemyRigBuilder.start()")
 			at("RealmEnemies.roster(camps, realm, regionOf, enemyRigs)")
 			check(
-				at("EnemyRigBuilder.variantFor(config.Template, roll)")
-					< at("or FigureLibrary.variantFor(config.Template, roll)"),
+				at("EnemyRigBuilder.variantFor(look, roll)") < at("or FigureLibrary.variantFor(look, roll)"),
 				"rig before figure"
 			)
 			at("and EnemyRigBuilder.settled(def[1].Template)")
 			check(at("\t\tEnemyRigBuilder.awaitSettled()") < at("pcall(director.step)"), "camps wait")
 			at("source == FigureLibrary.SOURCE or source == EnemyRigBuilder.SOURCE")
 			for _, rig in s.data do
-				if rig.template == "OrcRaider" or rig.template == "Skeleton" then
-					at(`\tTemplate = "{rig.template}",`)
-				end
+				at(`\tTemplate = "{rig.template}",`)
 			end
 			local port = s.read("src/server/EldoriaSurvivorCorePort.luau")
 			check(string.find(port, 'GetAttribute("RigStyle") == "Clips"', 1, true), "attack stamp")

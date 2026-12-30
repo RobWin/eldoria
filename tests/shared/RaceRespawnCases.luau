@@ -141,13 +141,17 @@ local function figureFakes(s: any, world: any, config: any): (any, any)
 			Orc = { "robelior_orc" },
 			Dwarf = { "robelior_dwarf" },
 		},
-		RACE_KITS = { Human = { m = "Human_m", f = "Human_f" } },
+		RACE_KITS = { Human = { m = "Human_m", f = "Human_f" }, Orc = { default = "robelior_orc" } },
 	}
-	-- A kit is "built" once world.settle names it: kit_human_m, kit_human_f.
+	-- A kit is "built" once world.settle names it: kit_human_m, kit_human_f, kit_robelior_orc.
 	world.kitChoices = {}
 	function library.kitId(raceId: string, body: string?): string?
 		local bodies = library.RACE_KITS[raceId]
-		return bodies and bodies[body or "default"]
+		local id = bodies and bodies[body or "default"]
+		if id and library.PLAYER_RACES[raceId] and settled and not built["kit_" .. id] then
+			return nil -- the ready-made figure is worn then
+		end
+		return id
 	end
 	function library.kitReady(raceId: string, body: string?): boolean
 		if body == nil and raceId == "Human" then
@@ -157,11 +161,12 @@ local function figureFakes(s: any, world: any, config: any): (any, any)
 		return id ~= nil and built["kit_" .. string.lower(id)] == true
 	end
 	function library.kitPlan(raceId: string, choice: any): (any, any)
-		local id = library.kitId(raceId, choice.body)
-		if not (id and library.kitReady(raceId, choice.body)) then
+		local body = choice and choice.body
+		local id = library.kitId(raceId, body)
+		if not (id and library.kitReady(raceId, body)) then
 			return nil, nil
 		end
-		table.insert(world.kitChoices, choice)
+		table.insert(world.kitChoices, choice or "first preset")
 		return { id = "kit_" .. string.lower(id) }, "kit library"
 	end
 	function library.librarySettled(): boolean
@@ -1301,6 +1306,34 @@ local cases: { Case } = {
 			world.finish(player, second)
 			expect(second:GetAttribute("EldoriaFigure") == "robelior_dwarf_v1", "respawn")
 			checkIdle(world, second)
+		end,
+	},
+	{
+		name = "orc kit: worn once it is built, also by an early joiner; without it the orc keeps the ready-made figure",
+		run = function(s)
+			for _, mode in { "built", "failed" } do
+				local world = newWorld(s, { figures = true, outfit = true })
+				world.load({ "robelior_orc_v1" }) -- the figure is there first, the kit still loads
+				local player = world.join()
+				local character = world.spawn(player)
+				world.setRace(player, "Orc")
+				world.finish(player, character)
+				expect(#world.wears == 0, mode .. ": waits for the kit")
+				world.settle(if mode == "built" then { "kit_robelior_orc" } else {})
+				local expected = if mode == "built" then "kit_robelior_orc" else "robelior_orc_v1"
+				expect(character:GetAttribute("EldoriaFigure") == expected, mode .. ": worn")
+				expect(#world.wears == 1 and world.wears[1] == expected, mode .. ": once")
+				if mode == "built" then
+					expect(world.kitChoices[1] == "first preset", "no choice: the default of the kit")
+				end
+				world.select(player, "Orc", "figure", "robelior_orc_v1")
+				world.advance(0)
+				expect(character:GetAttribute("EldoriaFigure") == expected, mode .. ": the option keeps it")
+				local second = world.spawn(player)
+				world.finish(player, second)
+				expect(second:GetAttribute("EldoriaFigure") == expected, mode .. ": respawn")
+				checkIdle(world, second)
+			end
 		end,
 	},
 	{

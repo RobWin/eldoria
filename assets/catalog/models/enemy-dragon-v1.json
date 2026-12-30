@@ -1,0 +1,43 @@
+{
+  "id": "enemy-dragon-v1",
+  "summary": null,
+  "category": "creature",
+  "realms": [],
+  "tags": [
+    "enemy",
+    "toy-style",
+    "static"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "117169183426499",
+      "state": "current",
+      "name": "dragon_common"
+    },
+    {
+      "type": "Model",
+      "id": "77569432044009",
+      "state": "current",
+      "name": "dragon_uncommon"
+    },
+    {
+      "type": "Model",
+      "id": "115166751526623",
+      "state": "current",
+      "name": "dragon_rare"
+    },
+    {
+      "type": "Model",
+      "id": "106428391939275",
+      "state": "current",
+      "name": "dragon_legendary"
+    }
+  ],
+  "notes": "Uploaded 2026-12-30 (moderation Approved), see assets/catalog/roblox-asset-ids.md. All four preset Models were loaded through InsertService in a disposable Studio edit view (mesh counts and sizes matched, coloured); not wired into the game, no rig, no clips, no collision defined, no walk test; *_glow meshes get no Neon material automatically. Static multi-mesh model with flat vertex colours, front -Y in Blender, mesh pivot at the ground centre. Torso, neck, head, two tail parts, four legs and two wings are separate meshes; each leg and each wing is one mesh. The spec lists provisional joint pivots, untested in motion. Triangles: common 8928, uncommon 9336, rare 9468, legendary 10004; cap 12000 in total and 8000 per mesh. Four presets in assets/characters/beast-dragon.presets.json, only the default (uncommon, colours of the sheet) is in the .blend. `assets prepare` was NOT run; replaced by the generator's mesh checks, the read-back in tools/gen/creatures/toy/export_enemy_beasts.py and node --test tests/enemy-beasts.test.mjs. Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-30 (not reviewed by the owner).",
+  "usage": {
+    "characters": [
+      "enemy-dragon"
+    ]
+  }
+}

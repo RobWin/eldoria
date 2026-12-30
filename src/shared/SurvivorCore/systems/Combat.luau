@@ -83,6 +83,10 @@ local serverNow: () -> number = function()
 	return Workspace:GetServerTimeNow()
 end
 
+-- The front arc of every melee blow: (lookX, lookZ, toX, toZ) -> boolean. options.inFrontCone, always required, because
+-- it also holds in live servers, where `directional` below is nil.
+local inFrontCone: (lookX: number, lookZ: number, toX: number, toZ: number) -> boolean
+
 --[[
 	Directional melee (Studio-only prototype, docs/DIRECTIONAL-MELEE.md). nil = off: no remote, legacy melee only. The
 	Port injects it through Combat.start, because Combat knows neither the item data nor the equipment:
@@ -110,6 +114,8 @@ local DIR_SWING_ATTRIBUTE = "EldoriaDirSwing" -- on the character: DirectionalMe
 local directional: any = nil
 local swings: { [Player]: Swing } = {}
 local swingSequence: { [Player]: number } = {} -- kept across respawns
+-- The last ACCEPTED swing, also a cancelled one: rules.nextAttack counts from it. Another character starts again.
+local lastSwings: { [Player]: { character: any, direction: string, readyAt: number } } = {}
 
 type Combo = {
 	character: any,
@@ -410,15 +416,45 @@ end
 
 -- ===== Melee =================================================================
 
--- Find the nearest valid melee target (mob, or another player if FriendlyFire) within range + LoS. `accepts` (optional)
--- gets the offset from the attacker; a refused candidate never hides an accepted one behind it. `only` (optional): nobody
--- but this model is considered.
-local function findMeleeTarget(
-	attacker: Player,
-	range: number,
-	accepts: ((offset: Vector3) -> boolean)?,
-	only: any?
-): (Humanoid?, Model?)
+-- The horizontal offset from `origin` to the nearest point of the footprint of `root`'s box (its shadow on the ground).
+-- Each pass moves along one box axis at a time: exact after the first pass for an upright box, turned or not; the other
+-- passes are for a tilted one.
+local FOOTPRINT_PASSES = 8
+local function nearestOffset(origin: Vector3, root: BasePart): (number, number)
+	local x, z = root.Position.X - origin.X, root.Position.Z - origin.Z
+	local frame, size = root.CFrame, root.Size
+	local axes = { frame.RightVector * (size.X / 2), frame.UpVector * (size.Y / 2), frame.LookVector * (size.Z / 2) }
+	local along = { 0, 0, 0 } -- -1 to 1 on each axis
+	for _ = 1, FOOTPRINT_PASSES do
+		for i, axis in axes do
+			local lengthSquared = axis.X * axis.X + axis.Z * axis.Z
+			if lengthSquared > 1e-9 then
+				local wanted = math.clamp(along[i] - (x * axis.X + z * axis.Z) / lengthSquared, -1, 1)
+				x += (wanted - along[i]) * axis.X
+				z += (wanted - along[i]) * axis.Z
+				along[i] = wanted
+			end
+		end
+	end
+	return x, z
+end
+
+-- Whether a melee blow of the attacker reaches `root` in front of him: legacy swing, directional swing and combo alike.
+-- The centre OR the nearest point of its box must be in the arc; standing inside or exactly above or below it counts as
+-- front. This is a deliberate approximation, not a full overlap of box and arc: a box that only reaches into the arc with
+-- some other part is not hit.
+local ON_TOP_SQUARED = 1e-4 -- (0.01 studs)^2
+local function isInFront(aroot: BasePart, root: BasePart): boolean
+	local origin, look = aroot.Position, aroot.CFrame.LookVector
+	local function accepts(x: number, z: number): boolean
+		return x * x + z * z < ON_TOP_SQUARED or inFrontCone(look.X, look.Z, x, z)
+	end
+	return accepts(root.Position.X - origin.X, root.Position.Z - origin.Z) or accepts(nearestOffset(origin, root))
+end
+
+-- Find the nearest valid melee target (mob, or another player if FriendlyFire) within range, in front and in LoS. A
+-- refused candidate never hides an accepted one behind it. `only` (optional): nobody but this model is considered.
+local function findMeleeTarget(attacker: Player, range: number, only: any?): (Humanoid?, Model?)
 	local aroot = playerRoot(attacker)
 	if not aroot then
 		return nil, nil
@@ -442,7 +478,7 @@ local function findMeleeTarget(
 		if d > bestDist then
 			return
 		end
-		if accepts and not accepts(root.Position - origin) then
+		if not isInFront(aroot, root) then
 			return
 		end
 		if cfg.RequireLineOfSight and not clearShot(origin, root.Position, { achar, model }) then
@@ -602,10 +638,7 @@ local function landSwing(player: Player, swing: Swing)
 
 	local range = tonumber(def.weaponRange) or tonumber(CombatConfig.get().MeleeRange) or 8
 	local damage = resolveMeleeDamage(player, tool, def, swing.itemId)
-	local look = aroot.CFrame.LookVector
-	local hum, model = findMeleeTarget(player, range, function(offset)
-		return directional.rules.inFrontCone(look.X, look.Z, offset.X, offset.Z)
-	end)
+	local hum, model = findMeleeTarget(player, range)
 	local hit = if hum and model then decideHit(player, model, hum, damage, "melee", swing.direction) else nil
 	tryFeedback(fireResult, player, attackResult("melee", hit))
 	if hit then
@@ -613,10 +646,11 @@ local function landSwing(player: Player, swing: Swing)
 	end
 end
 
--- The client sends only the direction. Every refusal is silent and changes nothing, like a refused CombatSwing.
-local function onMeleeIntent(player: Player, direction: any)
+-- The client sends only that it attacks; the direction is counted here (rules.nextAttack). Every refusal is silent and
+-- changes nothing, the cycle included, like a refused CombatSwing.
+local function onMeleeIntent(player: Player)
 	local rules = directional.rules
-	if not rules.isDirection(direction) or swings[player] ~= nil or not isAlive(player) then
+	if swings[player] ~= nil or not isAlive(player) then
 		return
 	end
 	local def, itemId, tool = equippedWeapon(player, "melee")
@@ -638,6 +672,11 @@ local function onMeleeIntent(player: Player, direction: any)
 	-- Accepted: the same swing time as legacy melee and throws. A cancelled swing does not give it back.
 	nextSwingAt[player] = nextSwing
 	local character = player.Character :: any
+	local last = lastSwings[player]
+	local direction = if last and last.character == character
+		then rules.nextAttack(last.direction, last.readyAt, now)
+		else rules.nextAttack(nil, nil, now)
+	lastSwings[player] = { character = character, direction = direction, readyAt = nextSwing }
 	local swing: Swing = {
 		character = character,
 		tool = tool,
@@ -690,10 +729,7 @@ local function landComboBlow(player: Player, combo: Combo): boolean
 		range += rules.REACH_GRACE
 	end
 	local damage = rules.damageOf(step, resolveMeleeDamage(player, combo.tool, def, combo.itemId))
-	local look = aroot.CFrame.LookVector
-	local hum, model = findMeleeTarget(player, range, function(offset)
-		return directional.rules.inFrontCone(look.X, look.Z, offset.X, offset.Z)
-	end, combo.target)
+	local hum, model = findMeleeTarget(player, range, combo.target)
 	local hit = nil
 	if hum and model then
 		combo.target = model
@@ -1312,11 +1348,17 @@ end
 -- clock of the replicated draw attribute (bow only).
 -- `options.directional = { rules, isDirectional, identity, mobHit?, combo? }` (see the top of the file) is the only way to
 -- create the MeleeIntent remote and, with `combo`, ComboIntent; absent = off.
+-- options.inFrontCone is required (see the top of this file); everything else is optional.
 function Combat.start(options: { [string]: any }?)
 	if started then
 		return
 	end
+	assert(
+		options ~= nil and type(options.inFrontCone) == "function",
+		"Combat.start: options.inFrontCone must be a function"
+	)
 	started = true
+	inFrontCone = options.inFrontCone
 
 	-- Eager so clients can connect at startup (server→client feedback).
 	Remotes.event("CombatResult")
@@ -1374,8 +1416,8 @@ function Combat.start(options: { [string]: any }?)
 			"Combat.start: options.directional.combo must be { rules, canPay, pay } or nil"
 		)
 		directional = given
-		Remotes.event("MeleeIntent").OnServerEvent:Connect(function(player, direction)
-			onMeleeIntent(player, direction)
+		Remotes.event("MeleeIntent").OnServerEvent:Connect(function(player) -- whatever is sent along is ignored
+			onMeleeIntent(player)
 		end)
 		if combo ~= nil then
 			Remotes.event("ComboIntent").OnServerEvent:Connect(function(player)
@@ -1387,6 +1429,7 @@ function Combat.start(options: { [string]: any }?)
 	Players.PlayerRemoving:Connect(function(player)
 		Combat.cancelDraw(player, "left")
 		swingSequence[player] = nil
+		lastSwings[player] = nil
 		comboSequence[player] = nil
 		nextComboAt[player] = nil
 		lastComboAttempt[player] = nil

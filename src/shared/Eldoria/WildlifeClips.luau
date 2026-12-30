@@ -499,18 +499,32 @@ end
 
 local LIE_PITCH = {
 	Deer = {
-		m0 = -1.3,
-		k1 = -8.0,
-		m1 = -18.0,
-		k2 = -18.3,
-		m2 = -21.4,
-		front = -26.1,
-		m3 = -32.0,
-		half = -34.8,
-		m4 = -28.7,
-		m5 = -31.3,
-		rise = -34.3,
-		m6 = -31.0,
+		m0 = 1.1,
+		k1 = -1.9,
+		m1 = -14.8,
+		k2 = -15.2,
+		m2 = -18.5,
+		front = -22.4,
+		m3 = -28.1,
+		half = -32.6,
+		m4 = -31.4,
+		m5 = -32.5,
+		rise = -31.3,
+		m6 = -26.9,
+	},
+	RoeDeer = {
+		m0 = 0.2,
+		k1 = -3.6,
+		m1 = -18.6,
+		k2 = -19.7,
+		m2 = -21.9,
+		front = -25.6,
+		m3 = -31.5,
+		half = -36.2,
+		m4 = -36.9,
+		m5 = -37.1,
+		rise = -34.9,
+		m6 = -30.4,
 	},
 	Wolf = {
 		m0 = 0.5,
@@ -555,18 +569,18 @@ local LIE_PITCH = {
 		m6 = -17.8,
 	},
 	Goat = {
-		m0 = -1.3,
-		k1 = -5.5,
-		m1 = -14.6,
-		k2 = -15.0,
-		m2 = -18.1,
-		front = -22.4,
-		m3 = -26.3,
-		half = -26.5,
-		m4 = -19.5,
-		m5 = -21.9,
-		rise = -27.0,
-		m6 = -25.7,
+		m0 = 0.4,
+		k1 = -3.6,
+		m1 = -16.6,
+		k2 = -17.8,
+		m2 = -21.0,
+		front = -25.9,
+		m3 = -29.2,
+		half = -29.7,
+		m4 = -23.0,
+		m5 = -25.5,
+		rise = -29.6,
+		m6 = -28.8,
 	},
 	Cow = {
 		m0 = -0.2,
@@ -584,16 +598,8 @@ local LIE_PITCH = {
 	},
 }
 
-local function deerLie(): Clip
-	return lieClip(
-		14,
-		{ 68, -175 },
-		{ 82, 0 },
-		{ { 8, 0, 0 }, { 4, 38, 3 }, { -12, 46, 6 } },
-		LIE_PITCH.Deer,
-		{ 6, 5, 3 },
-		{}
-	)
+local function deerLie(foldF: { number }, foldB: { number }, pitches: { [string]: number }): Clip
+	return lieClip(14, foldF, foldB, { { 8, 0, 0 }, { 4, 38, 3 }, { -12, 46, 6 } }, pitches, { 6, 5, 3 }, {})
 end
 
 local function rabbitIdle(): Clip
@@ -1330,8 +1336,8 @@ local function quadClips(species: string): { [string]: Clip }
 		)
 		out.rest = lieClip(
 			12,
-			{ 65, -155 },
-			{ 80, 0 },
+			{ 74, -176 },
+			{ 84, 0 },
 			{ { 6, 0, 0 }, { 4, 30, 3 }, { 4, -34, -3 } },
 			LIE_PITCH.Goat,
 			{ 6, 5, 3 },
@@ -1488,8 +1494,11 @@ local DEER: { [string]: Clip } = {
 	drink = deerDrink(),
 	lookback = deerLookback(),
 	shake = deerShake(),
-	lie = deerLie(),
+	lie = deerLie({ 68, -175 }, { 82, 0 }, LIE_PITCH.Deer),
 }
+-- The roe deer plays the deer set with its own lie, solved against its mesh.
+local ROE_DEER: { [string]: Clip } = table.clone(DEER)
+ROE_DEER.lie = deerLie({ 68, -175 }, { 82, 0 }, LIE_PITCH.RoeDeer)
 local RABBIT: { [string]: Clip } = {
 	idle = rabbitIdle(),
 	nibble = rabbitNibble(),
@@ -1503,7 +1512,7 @@ local RABBIT: { [string]: Clip } = {
 -- Leg lengths: Shoulder_FL and Hip_L heights of assets/specs/creatures-<id>-v1.json.
 WildlifeClips.CLIPS = {
 	Deer = DEER,
-	RoeDeer = DEER,
+	RoeDeer = ROE_DEER,
 	Rabbit = RABBIT,
 	Wolf = quadSet(2.62, "Wolf"),
 	Pig = quadSet(1.75, "Pig"),

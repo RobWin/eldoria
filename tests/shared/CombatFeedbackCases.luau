@@ -29,7 +29,7 @@ local function duel(s: any): any
 		[BOW] = { id = BOW, weaponKind = "bow", weaponDamage = 10, weaponDrawTime = 0.1, weaponAmmo = "" },
 	}
 	local rec = s.newCombat(defs)
-	rec.module.start({ bow = true })
+	rec.start({ bow = true })
 	rec.friendlyFire = true
 	local attacker, victim = s.newArcher(), s.newArcher()
 	local body = victim.player.Character
@@ -167,9 +167,16 @@ local function feedback(s: any): any
 	world.mob = living(world.newCharacter(roblox.Vector3.new(0, 3, -30)))
 	world.mob:SetAttribute("EnemyType", "Goblin")
 	world.mob.Parent = enemies
+	for _, name in ipairs({ "UiLayout", "GameMode" }) do
+		local node = world.instance("ModuleScript", name)
+		local module = s.client.load("src/shared/Eldoria/" .. name .. ".luau", env)
+		world.moduleOf[node], world.storage.Eldoria[name], world[name] = module, node, module
+	end
 	world.run("src/client/EldoriaHitFeedback.client.luau")
-	world.player:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaHitVignette").AbsoluteSize =
-		roblox.Vector2.new(1280, 720)
+	for _, name in ipairs({ "EldoriaHitVignette", "EldoriaSafeArea" }) do
+		world.player:FindFirstChild("PlayerGui"):FindFirstChild(name).AbsoluteSize =
+			roblox.Vector2.new(1280, 720)
+	end
 	local _, other = world.join("Other", roblox.Vector3.new(0, 3, -6))
 	world.other = living(other)
 
@@ -746,6 +753,95 @@ local cases: { Case } = {
 					"text, reduced = " .. tostring(reduced)
 				)
 			end
+		end,
+	},
+	{
+		name = "Combat feedback client: the cue rows move up above the boss bar, never past centre + 18 px, never smaller",
+		run = function(s)
+			local world = feedback(s)
+			local playerGui = world.player:FindFirstChild("PlayerGui")
+			local screen = playerGui:FindFirstChild("EldoriaHitVignette")
+			local safe = playerGui:FindFirstChild("EldoriaSafeArea")
+			local own, attack = screen:FindFirstChild("Blocked"), screen:FindFirstChild("AttackBlocked")
+			local V2 = s.client.roblox.Vector2
+			world.player.LocaleId = "de-de"
+			local perPixel = 0.6 * #"Deine Deckung ist gebrochen!" -- the longest cue
+			local views = {
+				{ 1920, 1080 },
+				{ 1600, 900 },
+				{ 1366, 768 },
+				{ 1280, 720 },
+				{ 1024, 768 },
+				{ 1180, 820 },
+				{ 932, 430 },
+				{ 844, 390 },
+				{ 750, 369 },
+				{ 667, 375 },
+				{ 640, 360 },
+				{ 568, 320 },
+				{ 600, 900 },
+			}
+			for _, view in ipairs(views) do
+				local w, h = view[1], view[2]
+				for _, mode in ipairs({ "mouse", "touch" }) do
+					for _, survival in ipairs({ false, true }) do
+						-- inset: a safe area 20 px below the screen top and 10 px above its bottom
+						for _, inset in ipairs({ false, true }) do
+							local at = `{w}x{h} {mode} survival={survival} inset={inset}: `
+							world.controls.module.mode = function()
+								return mode
+							end
+							world.GameMode.CURRENT = if survival then "hardcore" else "normal"
+							local top, safeH = 0, h
+							if inset then
+								top, safeH = 20, h - 30
+							end
+							screen.AbsoluteSize, safe.AbsoluteSize = V2.new(w, h), V2.new(w, safeH)
+							screen.AbsolutePosition, safe.AbsolutePosition =
+								V2.new(0, -58), V2.new(0, top - 58)
+							world.send("IncomingHit", { outcome = "blocked", damage = 0 })
+							local size = math.min(60, math.floor((w - 38) / perPixel))
+							eq(own.TextSize, size, at .. "own text size as before")
+							eq(attack.TextSize, size, at .. "attack text size as before")
+							local half = size / 2 + 3
+							local headOwn = 0.62 * h
+							local headAttack = math.max(0.72 * h, headOwn + size + 8)
+							local ownY, attackY = own.Position.Y.Offset, attack.Position.Y.Offset
+							local stack = world.UiLayout.bottomStack(w, safeH, mode == "touch", survival)
+							local bossTop = top + safeH - stack.transients.boss.top
+							-- UDim offsets truncate, so the labels sit on whole pixels
+							local shift = math.floor(headOwn) - ownY
+							assert(shift >= -1e-6, at .. "never down")
+							assert(
+								math.abs(math.floor(headAttack) - attackY - shift) <= 1,
+								at .. "rows move together"
+							)
+							assert(
+								ownY - half >= math.min(math.floor(headOwn) - half, h / 2 + 18) - 1e-6,
+								at .. "not past centre + 18"
+							)
+							local needed = math.max(0, headAttack + half - bossTop)
+							assert(shift <= math.ceil(needed), at .. "only as far as needed")
+							if attackY + half > bossTop + 1e-6 then
+								assert(ownY - half <= h / 2 + 19, at .. "stops only at the limit")
+							end
+							if mode == "mouse" and not inset then
+								if w == 1280 and h == 720 then
+									assert(ownY + half <= bossTop, at .. "own row clears the boss bar")
+									if survival then
+										eq(ownY - half, 378, at .. "own row top")
+										eq(ownY + half, 444, at .. "own row bottom")
+									end
+								elseif w == 1600 or w == 1920 then
+									assert(ownY + half <= bossTop, at .. "own row clears the boss bar")
+									assert(attackY + half <= bossTop, at .. "attack row clears the boss bar")
+								end
+							end
+						end
+					end
+				end
+			end
+			assert(screen.DisplayOrder == 50, "above the HUD GUIs")
 		end,
 	},
 	{

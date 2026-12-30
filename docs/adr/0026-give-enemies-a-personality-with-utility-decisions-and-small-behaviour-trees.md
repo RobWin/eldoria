@@ -19,7 +19,7 @@ These two bind every later change to enemies.
 1. **Personality.** Enemies in the same situation do not all act alike. The character of a type is data (`EnemyPersonalities`), never a branch in the code. A new type needs a personality, not a new mind.
 2. **Fairness.** An enemy wins through behaviour, not through knowledge or numbers the player cannot see:
    - It acts only on what it has seen, heard, been told or been hit by. It never reads health, inventory or input of a player.
-   - It needs time to react. Seen from afar, from the side or while sneaking, a player has longer.
+   - It needs time to react. Seen from afar, from the side or while sneaking, a player has longer. A crouched player the enemy does not know yet is seen only within a fraction of its sight and near ranges (docs/ENEMY-AI.md, Sneaking).
    - Every blow is announced at least 0.3 s ahead and leaves the enemy open afterwards. This holds for bosses too.
    - Of ordinary enemies at most two attack the same player at a time, three while a boss rallies them. A boss may always attack.
    - A blow hits only what is in front of the enemy: 60 degrees to each side, a sweep the half circle. It turns with its target during the wind-up, so getting behind it takes speed.

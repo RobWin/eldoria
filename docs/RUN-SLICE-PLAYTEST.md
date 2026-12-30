@@ -43,7 +43,7 @@ Needed for any claim about concurrency; a single client cannot close #3.
 | 11 | Both players start runs at the same time. | Two independent runs, two run ids |
 | 12 | Both extract in the zone at once. | Each stash holds only that player's loot; no item appears twice |
 | 13 | Player A dies while B extracts. | A's death does not affect B |
-| 14 | A disconnects during the channel. | B unaffected; A's run and stash entry are gone |
+| 14 | A disconnects during the channel. | B unaffected; A's run and stash entry are gone (this sandbox slice only; in a realm a disconnect counts like a death, ADR 0024) |
 
 ## What a result may and may not claim
 
@@ -73,7 +73,7 @@ In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, 
 
 - The kit goes through the gate as carried gear. An arrival by teleport grants no second one: count one bow after steps 1 and 13.
 - With the kit you always have something to extract. For the "nothing to extract yet" part of step 12, drop it first.
-- Death and "Abort run" lose the kit. Stop and play again for a new one.
+- "Abort run" loses the carried part of the kit, a death puts it into your bag; what you wear stays. Stop and play again for a new one.
 - **Testing the spear throw in the Humans realm (Studio only, UNVERIFIED):** go through the Humans gate (step 1), or open the realm place directly if the Studio teleport does not work (kit is granted there too; caveats in "Only the realm place, opened directly" below). Press `B` to open the backpack, right-click the `SpearHuman` and choose "Equip", close the backpack (the cursor must be locked: `X` is ignored while it is free), draw the spear with `1` or `2` (the hotbar slot of the worn piece), aim at an enemy within about 60 studs and press `X`. Expected: the arm goes up beside the head, 0.2 s later it comes forward and the spear leaves the hand (the aim counts at that moment), then the empty hand swings down and returns to rest; the spear flies visibly on a short arc (plain prototype parts, also for other players nearby; damage and bag come at the throw, before it lands) and ends with a hit sound; it damages the target through the normal damage rules and lies as a bag on the ground; take it back from the bag (it lands in the backpack, equip and draw it again). The bag, and the spear in it, disappears after 120 s. A second throw within 1.5 s does nothing, a mouse click during the throw or in those 1.5 s shows no swing, and a spear that is only in the backpack (not equipped and drawn) cannot be thrown. A refused throw shows no message and flies nothing: the arm goes up, waits and returns (also for `X` right after a melee swing). Raising the shield, dodging, putting the spear away or freeing the cursor in the first 0.2 s stops the throw and the spear stays. Another player nearby sees the arm come forward when the spear flies, without the wind-up before it. In the Roblox client (not Studio) the throw does not exist.
 
 ### Steps
@@ -99,13 +99,15 @@ In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, 
 | 12 | With at least one looted item, follow the arrow to an extraction point. Use "Extract" (hold 0.5 s) and stay within 12 studs for 5 s. | "Extracting: stay inside the zone". After 5 s "Extracted: your loot and gear come with you to the hub (not saved)". Leaving the zone cancels it. With nothing looted you get "Extraction cancelled: you have nothing to extract yet" after the 5 s; use "Abort run" to leave. |
 | 12a | Keep the equipment on for the extraction of step 12. In another run extract with nothing but worn equipment. | The extraction is accepted. Back in the hub the same pieces are worn, none of them is also in the backpack or the chest. |
 | 12b | Note the notice of a looted weapon ("Rare Dagger, damage 21, 78/102"). Right after "Extracted", open a chest, walk into a bag and take from it, and harvest. | Nothing is taken: the chest stays closed with its content, bags and nodes keep theirs. |
-| 13 | Wait. | About 4 s later you travel back to the hub. You have your race. The extracted loot is in your backpack ("Your items are in your backpack."), what does not fit is in the settlement chest with what it held before. A looted weapon is announced with the same rarity, damage and durability. |
+| 13 | Wait. | About 4 s later you travel back to the hub. You have your race. With a hideout (campfire or higher) you arrive directly at it, once; without one you stay at the plaza and read a notice that a campfire gives you a hideout. Not moved if you already walked away. The extracted loot is in your backpack ("Your items are in your backpack."), what does not fit is in the settlement chest with what it held before. A looted weapon is announced with the same rarity, damage and durability. |
 | 13a | Store the loot and a surplus starter tool, if you have one, in the chest. Try to store your last one. | The surplus is accepted, the last one is not offered. |
-| 14 | Go through the gate again. Collect something, press "Abort run" (key H), confirm, do not take damage. | A 10 s countdown. It cannot start within 10 s after damage, and damage cancels it. Then you return to the hub; the run loot, the worn equipment and everything carried beyond the starter kit are gone, the chest content is unchanged. |
-| 15 | Start another run, collect something, die. | A ground bag drops in the realm, the run ends, and you return to the hub with the chest content from before. The dropped items and the worn equipment do not come with you. |
+| 14 | Go through the gate again. Collect something, press "Abort run" (key H), confirm, do not take damage. | A 10 s countdown. It cannot start within 10 s after damage, and damage cancels it. Then you return to the hub and arrive at your hideout when you have one; the run loot and everything carried beyond the starter kit are gone, the equipment you wore is worn again, the chest content is unchanged. |
+| 15 | Start another run, wear something, collect something, die. | A ground bag drops where you fell and a message says so. You do NOT return to the hub: you respawn in the same realm at a start point, still wear your equipment, and a new run starts. No new bandages. |
+| 15a | Go back to the bag (within 5 minutes only you can open it, after 10 it is gone), take everything and extract. | The items are back in your backpack and come home once; nothing exists twice, three bandages at most stay behind. |
+| 15b | Die again and press `H` before the respawn; in another try press `H` during the new run. | Before the respawn: "Return to hub", at once. During the new run: "Abort run" with the 10 s countdown. Both times the worn equipment is worn again in the hub, the content of the bag is lost. Open: log the arrival origin against the SpawnLocation to confirm the engine spawn order. |
 | 16 | **Second run with a looted weapon.** After 13, keep the weapon in the backpack and go through the gate again. | It is in your backpack in the realm, announced with the same rarity and damage. A run starts although you carry it. |
 | 17 | Hit enemies with it, many times, then extract. | Its durability sinks by one per landed hit (seen in the notice on return); at 25 % "badly worn", at 0 "broken" and half damage. It is never destroyed. |
-| 18 | Take a looted weapon into a run and die. | It is lost; the chest content from before the departure is unchanged. |
+| 18 | Take a looted weapon into a run in the backpack, die and return to the hub without fetching the bag. | It is lost; the chest content from before the departure is unchanged. |
 | 19 | Drop a weapon in the hub and take it again. Then go through the gate and find a new one of the same kind in a chest in the realm (the hub has no loot chests). | The retaken one has its old values; the new find has its own. |
 
 ### Guarded sites of the Humans realm
@@ -133,7 +135,7 @@ Health does not refill by itself in a realm or in the sandbox (the scratch place
 
 | # | Step | Expected |
 |---|------|----------|
-| H1 | Enter a realm without bandages. | Three bandages in the backpack once the run has started, and a notice that names `G`. With two you get one, with three or more none. |
+| H1 | Enter a realm without bandages. | Three bandages in the backpack once the first run of the visit has started (none again after a death), and a notice that names `G`. With two you get one, with three or more none. |
 | H2 | Lose some health, wait 30 s without healing. | Health stays where it is. Stamina refills while you stand (14/s) and more slowly while you walk (6/s). |
 | H3 | Press `G`, keep walking, hold Shift. | A bar with the item name and the time left; half walk speed, no sprint. After the time the health rises, one item is gone, "Used Bandage.". Sprint works again with Shift still held. |
 | H4 | Press `G` again at once. | "You can heal again in N s." (10 s after a completed use). |

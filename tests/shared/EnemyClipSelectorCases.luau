@@ -27,18 +27,15 @@ local function input(now: number, extra: any?): any
 	return value
 end
 
-case("skeleton uses the zombie set, others the movement set", function(selector)
-	for _, enemyType in { "Skeleton", "OrcRaider", "Minotaur", "CaveTroll" } do
+case("skeleton and zombie use the zombie set, others the movement set", function(selector)
+	for _, enemyType in
+		{ "Skeleton", "Zombie", "SkeletonArcher", "ShadowCultist", "OrcRaider", "Minotaur", "CaveTroll" }
+	do
+		local undead = enemyType == "Skeleton" or enemyType == "Zombie"
 		local choice = selector.step(selector.newState(), CLIPS, input(10, { enemyType = enemyType }))
-		assert(
-			choice.clip == (if enemyType == "Skeleton" then "EnemyZombieIdle" else "MovementIdle"),
-			"unexpected choice"
-		)
+		assert(choice.clip == (if undead then "EnemyZombieIdle" else "MovementIdle"), "unexpected choice")
 		choice = selector.step(selector.newState(), CLIPS, input(10, { enemyType = enemyType, speed = 5 }))
-		assert(
-			choice.clip == (if enemyType == "Skeleton" then "EnemyZombieWalk" else "MovementWalk"),
-			"unexpected choice"
-		)
+		assert(choice.clip == (if undead then "EnemyZombieWalk" else "MovementWalk"), "unexpected choice")
 	end
 end)
 

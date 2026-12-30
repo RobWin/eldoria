@@ -1,0 +1,376 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_treant.py --write-data (tables NOTES / BUILDERS there)",
+ "kit": "robelior-enemies",
+ "maxTriangles": 34000,
+ "owners": [
+  "enemies"
+ ],
+ "ownerSessions": {
+  "enemies": "enemy session (tools/gen/characters/enemy_treant.py, preset file assets/characters/robelior-treant.presets.json)"
+ },
+ "states": {
+  "blender": [
+   "none",
+   "in-progress",
+   "done"
+  ],
+  "uploaded": [
+   "none",
+   "done"
+  ],
+  "usable": [
+   "none",
+   "done"
+  ]
+ },
+ "parts": [
+  {
+   "id": "body.treant_bark",
+   "slot": "body",
+   "fits": [
+    "treant"
+   ],
+   "fitting": {
+    "treant": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-treant-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Bulky blocky R15 body of grooved wood with big block fists.",
+   "owner": "enemies",
+   "meshes": [
+    "body__treant_bark__LeftFoot__fixed",
+    "body__treant_bark__LeftHand__fixed",
+    "body__treant_bark__LeftLowerArm__fixed",
+    "body__treant_bark__LeftLowerLeg__fixed",
+    "body__treant_bark__LeftUpperArm__fixed",
+    "body__treant_bark__LeftUpperLeg__fixed",
+    "body__treant_bark__LowerTorso__fixed",
+    "body__treant_bark__RightFoot__fixed",
+    "body__treant_bark__RightHand__fixed",
+    "body__treant_bark__RightLowerArm__fixed",
+    "body__treant_bark__RightLowerLeg__fixed",
+    "body__treant_bark__RightUpperArm__fixed",
+    "body__treant_bark__RightUpperLeg__fixed",
+    "body__treant_bark__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-treant-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "head.treant_block",
+   "slot": "head",
+   "fits": [
+    "treant"
+   ],
+   "fitting": {
+    "treant": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-treant-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Wooden head in the shape of the player head (shared Robelior form) with fine grooves.",
+   "owner": "enemies",
+   "meshes": [
+    "head__treant_block__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-treant-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "eyes.treant_ink",
+   "slot": "eyes",
+   "fits": [
+    "treant"
+   ],
+   "fitting": {
+    "treant": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-treant-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Black oval eyes.",
+   "owner": "enemies",
+   "meshes": [
+    "eyes__treant_ink__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-treant-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "face.treant_smirk",
+   "slot": "face",
+   "fits": [
+    "treant"
+   ],
+   "fitting": {
+    "treant": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-treant-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Angry brows and smirk.",
+   "owner": "enemies",
+   "meshes": [
+    "face__treant_smirk__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-treant-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "crown.treant_trees",
+   "slot": "crown",
+   "fits": [
+    "treant"
+   ],
+   "fitting": {
+    "treant": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-treant-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Two small trees with forked trunks and flat leaf crowns out of the upper corners of the head.",
+   "owner": "enemies",
+   "meshes": [
+    "crown__treant_trees__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-treant-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "torso.treant_planks",
+   "slot": "torso",
+   "fits": [
+    "treant"
+   ],
+   "fitting": {
+    "treant": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-treant-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Raised bark planks and cracks on chest and back.",
+   "owner": "enemies",
+   "meshes": [
+    "torso__treant_planks__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-treant-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "shoulders.treant_leaves",
+   "slot": "shoulders",
+   "fits": [
+    "treant"
+   ],
+   "fitting": {
+    "treant": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-treant-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Thick leaf clumps over the shoulders.",
+   "owner": "enemies",
+   "meshes": [
+    "shoulders__treant_leaves__LeftUpperArm__fixed",
+    "shoulders__treant_leaves__RightUpperArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-treant-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "bracers.treant_leafy",
+   "slot": "bracers",
+   "fits": [
+    "treant"
+   ],
+   "fitting": {
+    "treant": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-treant-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Wooden forearm guards with two gold bands and a leaf clump.",
+   "owner": "enemies",
+   "meshes": [
+    "bracers__treant_leafy__LeftLowerArm__fixed",
+    "bracers__treant_leafy__RightLowerArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-treant-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "belt.treant_emblem",
+   "slot": "belt",
+   "fits": [
+    "treant"
+   ],
+   "fitting": {
+    "treant": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-treant-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Dark belt with gold edge and a hexagonal leaf emblem, front and back.",
+   "owner": "enemies",
+   "meshes": [
+    "belt__treant_emblem__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-treant-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "tasset.treant_skirt",
+   "slot": "tasset",
+   "fits": [
+    "treant"
+   ],
+   "fitting": {
+    "treant": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-treant-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Pointed wooden tabard front and back and hanging leaves over the thighs.",
+   "owner": "enemies",
+   "meshes": [
+    "tasset__treant_skirt__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-treant-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "boots.treant_bands",
+   "slot": "boots",
+   "fits": [
+    "treant"
+   ],
+   "fitting": {
+    "treant": "Own R15 rig R.Rig(SCALES) with the head part top at 9.5 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-treant-v1.json."
+   },
+   "sheet": "enemy-large-20261229",
+   "note": "Gold bands over the insteps, small leaf clumps on the shins, toe grooves.",
+   "owner": "enemies",
+   "meshes": [
+    "boots__treant_bands__LeftFoot__fixed",
+    "boots__treant_bands__LeftLowerLeg__fixed",
+    "boots__treant_bands__RightFoot__fixed",
+    "boots__treant_bands__RightLowerLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-treant-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-30 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  }
+ ]
+}

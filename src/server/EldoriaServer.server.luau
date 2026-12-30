@@ -1531,18 +1531,18 @@ local function makeEnemy(config, position, post)
 	-- Figure enemies: the preset of this spawn, on the copy (never on the shared archetype).
 	-- A jointed enemy model (EnemyRigBuilder) goes first.
 	local roll = EnemyStats.unit(seed, EnemyStats.PRESET_STREAM)
-	local preset = EnemyRigBuilder.variantFor(config.Template, roll)
-		or FigureLibrary.variantFor(config.Template, roll)
+	local look = EnemyRigBuilder.lookOf(config.Template) -- another type only while its own model is missing
+	local preset = EnemyRigBuilder.variantFor(look, roll) or FigureLibrary.variantFor(look, roll)
 	if preset then
 		config.Variant = preset
 	end
 	-- Visuals come from the CreatureFactory (Art Direction compliant);
 	-- stats and behavior stay here, fully separate from appearance.
-	local template = VisualAssets.GetCreature(config.Template, config.Variant)
+	local template = VisualAssets.GetCreature(look, config.Variant)
 	local model
 	if not template then
 		-- A figure mixed for this spawn point (bandits): the same point always gives the same look.
-		model = FigureLibrary.enemyModel(config.Template, function(slot)
+		model = FigureLibrary.enemyModel(look, function(slot)
 			return EnemyStats.unit(seed, EnemyStats.KIT_STREAM + slot)
 		end)
 		template = model
@@ -1559,7 +1559,10 @@ local function makeEnemy(config, position, post)
 		model:SetAttribute("EnemyType", config.Template)
 		model:SetAttribute("Variant", config.Variant)
 	else
-		model = CreatureFactory.BuildEnemy(config.Template, config.Variant, position)
+		model = CreatureFactory.BuildEnemy(look, config.Variant, position)
+		if model and look ~= config.Template then
+			model:SetAttribute("EnemyType", config.Template)
+		end
 	end
 	if model then
 		model:SetAttribute("EldoriaVisualStatus", template and "Approved" or "Prototype")
@@ -2116,6 +2119,79 @@ local ELFROGUE = {
 	LootMax = 2,
 }
 
+-- Toy enemies that exist only as jointed models (EnemyRigBuilder; its STAND_IN model while none is built). They stand in the
+-- camps only with EldoriaEnemyRigs (RealmEnemies). Melee only: no bow, no staff, no spells. PLACEHOLDER numbers.
+local ZOMBIE = {
+	Template = "Zombie",
+	Name = "Zombie",
+	Health = 60,
+	Damage = 10,
+	WalkSpeed = 10,
+	AggroRange = 40,
+	HipHeight = 1.8,
+	RootSize = Vector3.new(2.1, 2.5, 1.3),
+	HeadSize = Vector3.new(1.3, 1.3, 1.3),
+	Loot = "BoneShard",
+	LootMin = 1,
+	LootMax = 2,
+}
+local SKELETONARCHER = {
+	Template = "SkeletonArcher",
+	Name = "Skeleton Archer",
+	Health = 50,
+	Damage = 11,
+	WalkSpeed = 12,
+	AggroRange = 45,
+	HipHeight = 1.8,
+	RootSize = Vector3.new(2.1, 2.5, 1.3),
+	HeadSize = Vector3.new(1.3, 1.3, 1.3),
+	Loot = "BoneShard",
+	LootMin = 1,
+	LootMax = 2,
+}
+local ORCSHAMAN = {
+	Template = "OrcShaman",
+	Name = "Orc Shaman",
+	Health = 50,
+	Damage = 10,
+	WalkSpeed = 12,
+	AggroRange = 45,
+	HipHeight = 1.8,
+	RootSize = Vector3.new(2.1, 2.5, 1.3),
+	HeadSize = Vector3.new(1.3, 1.3, 1.3),
+	Loot = "BanditCoin",
+	LootMin = 1,
+	LootMax = 2,
+}
+local SHADOWCULTIST = {
+	Template = "ShadowCultist",
+	Name = "Shadow Cultist",
+	Health = 55,
+	Damage = 11,
+	WalkSpeed = 13,
+	AggroRange = 45,
+	HipHeight = 1.8,
+	RootSize = Vector3.new(2.1, 2.5, 1.3),
+	HeadSize = Vector3.new(1.3, 1.3, 1.3),
+	Loot = "BanditCoin",
+	LootMin = 1,
+	LootMax = 2,
+}
+local NECROMANCER = {
+	Template = "Necromancer",
+	Name = "Necromancer",
+	Health = 60,
+	Damage = 12,
+	WalkSpeed = 12,
+	AggroRange = 45,
+	HipHeight = 1.8,
+	RootSize = Vector3.new(2.1, 2.5, 1.3),
+	HeadSize = Vector3.new(1.3, 1.3, 1.3),
+	Loot = "BoneShard",
+	LootMin = 1,
+	LootMax = 3,
+}
+
 -- Spawn definitions: {config, position}. The authored list is plain data (SandboxSpawns, shared with WorldCamps);
 -- the spawn index is the position in the list.
 local spawnDefs = {}
@@ -2219,6 +2295,25 @@ if game:GetService("RunService"):IsStudio() then
 	dummyConfig.Damage = 0
 	dummyConfig.AggroRange = 0
 	local testEnemies = {}
+	local testArchetypes = {
+		Goblin = GOBLIN,
+		Kobold = KOBOLD,
+		Bandit = BANDIT,
+		Wolf = WOLF,
+		WildBoar = WILDBOAR,
+		Skeleton = SKELETON,
+		GiantRat = GIANTRAT,
+		OrcRaider = ORCRAIDER,
+		DwarfOutlaw = DWARFOUTLAW,
+		ElfRogue = ELFROGUE,
+		CaveTroll = CAVETROLL,
+		Minotaur = MINOTAUR,
+		Zombie = ZOMBIE,
+		SkeletonArcher = SKELETONARCHER,
+		OrcShaman = ORCSHAMAN,
+		ShadowCultist = SHADOWCULTIST,
+		Necromancer = NECROMANCER,
+	}
 	-- A function, not an event: the picker tells the player the answer (a code of TestPicker.CODES).
 	local spawnFunction = Instance.new("BindableFunction")
 	spawnFunction.Name = "EldoriaTestSpawnEnemy"
@@ -2231,7 +2326,9 @@ if game:GetService("RunService"):IsStudio() then
 				table.remove(testEnemies, i)
 			end
 		end
-		if action ~= "dummy" and action ~= "attacker" then
+		-- An archetype named by the combat test corner (EldoriaArenaServer); the allowlist is this table, nothing else is spawned.
+		local archetype = if type(action) == "string" then testArchetypes[action] else nil
+		if action ~= "dummy" and action ~= "attacker" and not archetype then
 			return "requested"
 		end
 		local character = player.Character
@@ -2255,7 +2352,16 @@ if game:GetService("RunService"):IsStudio() then
 		end
 		params.FilterDescendantsInstances = ignored
 		local hit = workspace:Raycast(position + Vector3.new(0, 6, 0), Vector3.new(0, -60, 0), params)
-		local config = table.clone(if action == "dummy" then dummyConfig else BANDIT)
+		local config = table.clone(if action == "dummy" then dummyConfig else (archetype or BANDIT))
+		if not enemyRigs and EnemyRigBuilder.STAND_IN[config.Template] then
+			notify(player, "This enemy needs the ServerStorage switch EldoriaEnemyRigs", "yellow")
+			return "refused"
+		end
+		-- Figures and rigs that are still loading would spawn a fallback look (as in the normal spawn loop).
+		if not (FigureLibrary.settled(config.Template) and EnemyRigBuilder.settled(config.Template)) then
+			notify(player, "Enemy models are still loading, try again in a moment", "yellow")
+			return "refused"
+		end
 		config.FloorY = hit and hit.Position.Y -- nil = the Terrain below
 		local model = makeEnemy(config, position)
 		if not model then
@@ -2294,6 +2400,11 @@ if placeBoot.role == "realm" then
 		ElfRogue = ELFROGUE,
 		CaveTroll = CAVETROLL,
 		Minotaur = MINOTAUR,
+		Zombie = ZOMBIE,
+		SkeletonArcher = SKELETONARCHER,
+		OrcShaman = ORCSHAMAN,
+		ShadowCultist = SHADOWCULTIST,
+		Necromancer = NECROMANCER,
 	}
 	local realm = require(ReplicatedStorage.Eldoria.PlaceConfig).realmOf(game.PlaceId)
 	-- Only the combined place has regions; there a bandit camp holds the people of its region.
@@ -3455,6 +3566,9 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	inventories[player] = nil
+	if expeditionWorld ~= nil then
+		expeditionWorld.captureLeave(player) -- still needs the ledger and the worn pieces
+	end
 	SurvivorCorePort.forget(player)
 	healing.leave(player)
 	if weaponStore then

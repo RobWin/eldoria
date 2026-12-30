@@ -141,17 +141,29 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = "Extraktion fehlgeschlagen: Deine Gegenstände bleiben bei dir",
 	},
 	["run.dead_lost"] = {
-		en = "Your run has ended: everything you carried beyond the starter kit is lost",
-		de = "Deine Expedition ist vorbei: Alles außer der Startausrüstung ist verloren",
+		en = "You died. Your bag lies where you fell: fetch it in the new run. [H] aborts that run and loses collected loot.",
+		de = "Du bist gestorben. Dein Beutel liegt, wo du gefallen bist: Hol ihn in der neuen Expedition. [H] bricht sie ab, gesammelte Beute geht verloren.",
 	},
 	["run.dead_lost_worn_kept"] = {
-		en = "Your run has ended: everything you carried beyond the starter kit is lost, the gear you wear comes home with you",
-		de = "Deine Expedition ist vorbei: Alles außer der Startausrüstung ist verloren, angelegte Ausrüstung kommt mit nach Hause",
+		en = "You died. Your bag lies where you fell: fetch it in the new run. [H] aborts that run: collected loot is lost, worn gear stays yours.",
+		de = "Du bist gestorben. Dein Beutel liegt, wo du gefallen bist: Hol ihn in der neuen Expedition. [H] bricht sie ab: Gesammeltes ist verloren, Angelegtes bleibt dir.",
+	},
+	["run.timeout_lost"] = {
+		en = "Time is up: everything you carried beyond the starter kit is lost",
+		de = "Die Zeit ist um: Alles außer der Startausrüstung ist verloren",
+	},
+	["run.timeout_lost_worn_kept"] = {
+		en = "Time is up: everything you carried beyond the starter kit is lost, the gear you wear comes home with you",
+		de = "Die Zeit ist um: Alles außer der Startausrüstung ist verloren, angelegte Ausrüstung kommt mit nach Hause",
 	},
 	["run.dead"] = { en = "Your run has ended", de = "Deine Expedition ist vorbei" },
 	["run.leaving"] = { en = "Leaving the run: stay unharmed", de = "Du brichst ab: Lass dich nicht treffen" },
 	["run.abort_cancelled"] = { en = "Abort cancelled: {reason}", de = "Abbruch gestoppt: {reason}" },
 	["run.aborted"] = {
+		en = "Run aborted: what you carried is lost, the gear you wear stays yours",
+		de = "Expedition abgebrochen: Getragenes ist verloren, angelegte Ausrüstung bleibt dir",
+	},
+	["run.aborted_lost"] = {
 		en = "Run aborted: your loot and the gear you carried are lost",
 		de = "Expedition abgebrochen: Beute und mitgeführte Ausrüstung sind verloren",
 	},
@@ -223,6 +235,7 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = "{arrow} Ausgang {distance} Studs",
 	},
 	["hud.reach_zone"] = { en = "Reach an exit", de = "Erreiche einen Ausgang" },
+	["hud.air"] = { en = "Air", de = "Luft" },
 	["hud.time_left"] = { en = "{time} left", de = "noch {time}" },
 	["hud.objective"] = {
 		en = "Loot, then extract at a marked exit",
@@ -233,12 +246,16 @@ local CATALOG: { [string]: { [string]: string } } = {
 	-- Leaving a realm (EldoriaRealmExit dialog).
 	["exit.title"] = { en = "Leave the realm", de = "Das Reich verlassen" },
 	["exit.lost"] = {
-		en = "Lost: all you carry or wear beyond the starter kit, also gear you brought, and this run's loot.",
-		de = "Verloren: Alles, was du trägst oder angelegt hast, außer der Startausrüstung, auch mitgebrachte Ausrüstung und die Beute dieser Expedition.",
+		en = "Lost: all you carry beyond the starter kit, also what you brought, and this run's loot.",
+		de = "Verloren: Getragenes außer der Startausrüstung, auch Mitgebrachtes, und die Beute dieser Expedition.",
 	},
 	["exit.kept"] = {
-		en = "Kept: your settlement chest, with the loot you extracted. It is not saved: leaving the game loses it.",
-		de = "Behalten: Deine Siedlungstruhe samt der extrahierten Beute. Sie wird nicht gespeichert: Wenn du das Spiel verlässt, ist sie verloren.",
+		en = "Kept: the gear you wear. Extracted loot returns to your backpack (at your hideout, if any). Chest and overflow stay. Nothing is saved.",
+		de = "Behalten: Angelegte Ausrüstung. Extrahierte Beute im Rucksack (am Versteck, falls da). Truhe und Überlauf bleiben. Nichts wird gespeichert.",
+	},
+	["exit.disconnect"] = {
+		en = "Disconnected? Rejoin within 30 minutes to keep this (about 5 if it dropped on the way back).",
+		de = "Verbindung weg? Komm binnen 30 Minuten wieder, um das zu behalten (rund 5, wenn sie auf dem Rückweg abbrach).",
 	},
 	["exit.abort"] = { en = "Abort run", de = "Expedition abbrechen" },
 	["exit.return"] = { en = "Return to hub", de = "Zurück ins Zentrum" },
@@ -478,6 +495,10 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["hideout.go_refused"] = {
 		en = "You cannot go to your hideout right now.",
 		de = "Du kannst gerade nicht zu deinem Versteck.",
+	},
+	["hideout.arrive_none"] = {
+		en = "You have no hideout yet. Build a campfire to get one: from then on you arrive there.",
+		de = "Du hast noch kein Versteck. Baue ein Lagerfeuer, dann kommst du künftig dort an.",
 	},
 	["hideout.stash_weapon_cap"] = {
 		en = "The chest holds at most {count} weapons.",

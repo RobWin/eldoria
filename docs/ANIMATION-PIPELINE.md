@@ -39,8 +39,8 @@ frame red) from the module as PoseSample reads it; look at them (arms and wrists
 
 1. Make sure the source is in `fetch.SOURCES` and fetched (or add a row after reviewing licence and bytes).
 2. Add a job to `assets/animations/jobs.json`: `source`, `profile`, `file` (relative to the archive root), `clip`,
-   `frameRange` (source frames), `category` (`harvest`, `movement`, `combat`, `shield`, `enemy`, `reaction` or `attack`), `loop`, `markers` (harvest: `GatheringImpact` and `End`; movement:
-   `End` only; combat: `TrailOn`, `Hit`, `TrailOff`, `End` plus a `grip`, see Combat clips; shield: `End` only, mandatory `weaponType`, no `grip`, no `rmFile`, see Shield clips; enemy: `End`, attacks also `Impact`, see Enemy clips; reaction: `End`, optional `Impact`, no grip; attack: `Impact` + `End` (a recovery `...Rec`: `End` only), no grip, see Reaction and sword clips; source frames, `End` = range end). A loop job (`loop: true`) also needs `rmFile`, see Loop clips.
+   `frameRange` (source frames), `category` (`harvest`, `movement`, `combat`, `combo`, `shield`, `enemy`, `reaction` or `attack`), `loop`, `markers` (harvest: `GatheringImpact` and `End`; movement:
+   `End` only; combat: `TrailOn`, `Hit`, `TrailOff`, `End` plus a `grip`, see Combat clips; combo: numbered markers, see Gripped UAL2 sword cuts; shield: `End` only, mandatory `weaponType`, no `grip`, no `rmFile`, see Shield clips; enemy: `End`, attacks also `Impact`, see Enemy clips; reaction: `End`, optional `Impact`, no grip; attack: `Impact` + `End` (a recovery `...Rec`: `End` only), no grip, see Reaction and sword clips; source frames, `End` = range end). A loop job (`loop: true`) also needs `rmFile`, see Loop clips.
 3. `--suggest` for the range/impact, convert, preview, then add the id to `AnimationRegistry` (clip module, markers) and
    `harvestIds` if it is a harvest kind, update the notices, and raise `EXPECTED_CACHE_FREE` in `tests/run.py` only if you
    added cache-free tests.
@@ -100,6 +100,36 @@ forward. `preview.py` draws the blade on both figures (red = forward edge) and a
 | combat.sliceDiagonal | Melee_1H_Attack_Slice_Diagonal | 0.3333 | 0.4 | 0.4667 | 1 |
 | combat.sliceHorizontal | Melee_1H_Attack_Slice_Horizontal | 0.2 | 0.2667 | 0.3667 | 1.3667 |
 
+## Gripped UAL2 sword cuts
+
+`combat.swordRight`, `combat.swordLeft`, `combat.swordOverhead` and `combo.sword` (`UAL2_Standard.glb`) are converted with
+`grips.sword` of `quaternius_ual_to_r15.json`. Nothing plays them yet; the three single cuts are prepared for the directional
+sword, see Directional library cuts. "Right" and "left" name the side
+the cut starts from.
+
+Grip: the UAL2 rig has no weapon bone, so the hand bone `hand_r` itself drives `RightHand`: blade along Blender -Y, leading edge
+along -X (the fingers) in the rest pose, with the same constant correction Rx(+20) as KayKit. The manifest records the worst error of
+blade and edge against that source direction; the test also checks that the forward edge leads the cut at every hit.
+
+Markers are recomputed from the committed blade motion like those of the other combat clips, with two differences for a job that
+has `trailOnShare`: TrailOn is the start of the run above that share of the peak tip speed (TrailOff keeps 15%), because these clips
+wind up fast and a share of 15% would start the trail with the wind-up; and the end sample of the strike may be the Hit (the overhead cut stops dead
+at contact), TrailOff is then one sample later. TrailOn is never 0 (`validate_job`). The overhead cut uses 0.3, not 0.5: its tip
+slows to 31% of the peak in the middle of the swing.
+
+A combo (category `combo`, `validate_combo_job`) names one source frame window per damaging strike in `strikes`. Its markers are flat
+and numbered (`TrailOn1`, `Hit1`, `TrailOff1`, `TrailOn2`, ... `End`). The third motion of `Sword_Regular_Combo` (about 1.0 to 1.4 s) is
+a spin without damage and has no window and no markers; `Hit3` is the fourth motion, from above.
+
+| id | source clip (source frames) | share | TrailOn | Hit | TrailOff | End (s) |
+| --- | --- | --- | --- | --- | --- | --- |
+| combat.swordRight | Sword_Regular_A (0-8) | 0.5 | 0.2 | 0.2667 | 0.3 | 0.3333 |
+| combat.swordLeft | Sword_Regular_B (0-12.8) | 0.5 | 0.2 | 0.2667 | 0.3 | 0.5333 |
+| combat.swordOverhead | Sword_Heavy_Combo (54.4-69.6) | 0.3 | 0.2667 | 0.3667 | 0.4 | 0.6333 |
+| combo.sword | Sword_Regular_Combo (0-60.8) | 0.5 | 0.2 / 0.6667 / 1.5 | 0.2667 / 0.7333 / 1.6 | 0.3 / 0.7667 / 1.7 | 2.5333 |
+
+The single cuts end after the strike, without a way back to a guard, so playback must blend out.
+
 ## Shield clips
 
 `shield.*` (source `quaternius-ual2`, `UAL2_Standard.glb`, profile `quaternius_ual_to_r15.json`, in place, no `rmFile`): `shield.idle`
@@ -154,8 +184,9 @@ The registry layer `REACTION_PRIORITY` (110) is PROVISIONAL (above the melee lay
 | attack.swordB / swordBRec | UAL2 Sword_Regular_B / _B_Rec | 0.2333 / - | 0.5333 / 1.0333 |
 | attack.swordC | UAL2 Sword_Regular_C (no Rec in the pack) | 0.6667 | 2.0 |
 
-The UAL skeleton has no weapon bone, so there is no blade or grip check for the sword clips (block and cuts): a sword in the
-hand was NOT verified against them; the R15 right-hand pose is retargeted from the hand bone alone. Knockback: the in-place clip
+The `attack.*` cuts and `reaction.swordBlock` are converted without a grip, so there is no blade or grip check for them: a sword in
+the hand was NOT verified against them. The gripped and checked versions of cuts A and B are `combat.swordRight` and
+`combat.swordLeft`, see Gripped UAL2 sword cuts. Knockback: the in-place clip
 keeps the body at the origin; the root-motion twin travels 3.0 m (about 6.3 studs) backward in 0.83 s, which the game would have to
 add itself. Feet drift 2 to 2.9 studs from the pelvis in the knockback, get-up and the cuts (steps and lunges that the stripped root
 motion no longer carries), so playback must move the character or accept foot slide. `getUp` and `knockback` raise the pelvis by
@@ -177,6 +208,56 @@ for the own character and for other players. `MeleeAnimator` chooses the clip wh
 after the swing and ends 0.08 s before its End, with blends from and to the pose below. So the source wind-up of 0.2 to 0.53 s
 passes in 0.03 to 0.06 s. The swing path log shows these cuts as `poseRev=101`. In the combat stance the legs stay those of the
 stance; while walking they stay with the walk cycle.
+
+## Directional library cuts
+
+Played by the directional melee prototype (Studio only, behind `EldoriaDirectionalMelee`), for the own character and for other
+players. `CombatClips.getDirectional` retimes the gripped UAL2 cuts for the directional one-handed sword (weapon type
+`swordDirectional`): step 1 CombatSwordRight, 2 CombatSwordLeft, 3 CombatSwordOverhead. The thrust (step 4) has no clip; lookup,
+markers and revision fall back to `DirectionalPoseData`. `MeleePoseDriver` knows them as the variant `directionalLibrary`
+(`directionalLibraryVariant`, `poseRev(weaponType, variant, stepIndex)` = 103). `MeleeAnimator` selects it when a swing starts,
+for a character that does not sneak and wears no shield; without the `ShieldWatch` module the clips of `DirectionalPoseData`
+stay. The attribute `EldoriaLibraryCombat` has nothing to do with it. The clips do not own the body (`ownsBody` is off): in the
+stance the legs stay those of the stance. While walking, legs and pelvis stay with the walk cycle and nothing carries the waist
+turn of the clip yet.
+
+Hit lies exactly on `DirectionalMeleeRules.WINDUP`. TrailOn and TrailOff keep their distance to Hit from the clip, so the strike
+runs at source speed. Before it the wind-up of right and left is stretched, after it the follow-through of left and overhead is shortened. The clips
+start and end turned (pelvis up to 117 degrees), so each has a long blend from and to the pose below. Times in seconds after the
+start of the swing:
+
+| step | clip | first pose | TrailOn | Hit | TrailOff | last pose | End |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 right | CombatSwordRight | 0.2 | 0.5333 | 0.6 | 0.6333 | 0.67 | 0.87 |
+| 2 left | CombatSwordLeft | 0.2 | 0.5333 | 0.6 | 0.6333 | 0.71 | 0.87 |
+| 3 overhead | CombatSwordOverhead | 0.32 | 0.5 | 0.6 | 0.6333 | 0.71 | 0.87 |
+
+The overhead clip starts later because its first pose is furthest from the guard: with 0.2 s the tip moved at up to 201
+(Human), 192 (Elf), 245 (Dwarf) and 132 studs/s (Orc) on the way there, now 119, 107, 145 and 79. Its wind-up up to TrailOn runs at 1.5 times the source speed instead.
+
+Corrections: `CombatClips.correct` turns single joints on top of the retimed poses (`DIRECTIONAL[step].corrections`: per time and
+part `{ rx, ry, rz }`, joint-local degrees, linear in between, held outside). It writes a key of every corrected part at every
+key time. `CombatClips.retime` alone still equals the source, and the KayKit cuts are not corrected. The clips needed it because
+standing in the stance the sword went through the ground (right, overhead) and through head, torso and left arm (left).
+Smallest distance of the sword in studs from 0.2 to 0.71 s, over all races and 22 block and measured bodies, before and after:
+
+| step | ground | trunk and legs | head | left arm | largest joint turn | blade at Hit moved |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 right | -0.07 / 0.47 | -0.15 / 0.36 | -0.24 / 0.39 | 0.56 / 0.70 | 17 deg | 1 deg |
+| 2 left | 1.11 / 1.70 | -0.29 / 0.79 | -0.48 / 0.34 | -0.53 / 0.36 | 41 deg | 1 deg |
+| 3 overhead | -1.65 / 0.40 | 0.76 / 0.38 | 0.11 / 0.38 | 1.61 / 1.23 | 31 deg | 8 deg |
+
+The left cut needs more than 30 degrees in shoulder, elbow and wrist between 0.42 and 0.57 s, because its source lays the blade
+over the shoulder. The tests hold 0.3 studs on a block and a measured body per race, the blade direction at Hit, the pop limits of
+the swings (joint 60, roll 45, total 90 degrees per frame) and the wrist bend, standing, with the clip `MeleeAnimator` chooses
+itself, for the Orc also with his turned `Tool.Grip` and `EldoriaGripTurn`. The clearance is proven standing only, not walking,
+and offline only, not in Studio.
+
+Pinned known gap (to be fixed later): a sword guard raised into one of the cuts right, left or overhead breaks the limits of
+`SwordGuardCases` in the first two frames of the 0.1 s fade (roll up to 68.9 of 45 degrees per frame, sword down to -0.14 of 0.6
+studs above the ground, head -0.02 of 0). The sword visibly jumps when the guard is raised in the middle of a cut; not seen in
+Studio. The case pins the measured worst values per cut for those frames, so they cannot get worse; thrust, later frames and the
+joint and total-turn limits stay strict.
 
 ## Library movement
 
@@ -208,9 +289,9 @@ the same id is ignored until the run reached 90% of its duration (`AnimationRegi
 ## Licence rule
 
 Only sources whose own licence file inside the archive says CC0 produce committed files. Every source has a section in
-`THIRD-PARTY-NOTICES.md` naming exactly the modules derived from it (KayKit: HarvestMine and the three Combat* modules; Quaternius UAL2: HarvestChop,
+`THIRD-PARTY-NOTICES.md` naming exactly the modules derived from it (KayKit: HarvestMine, CombatChop, CombatSliceDiagonal and CombatSliceHorizontal; Quaternius UAL2: HarvestChop,
 HarvestGather, the two Shield* modules, EnemyZombieIdle, EnemyZombieWalk, EnemyZombieAttack, EnemyAttack, ReactionKnockback, ReactionGetUp,
-ReactionShieldBreak, ReactionSwordBlock and the five AttackSword* modules; Quaternius UAL1: the seven Movement* modules, EnemyHit,
+ReactionShieldBreak, ReactionSwordBlock the five AttackSword* modules, the three CombatSword* modules and ComboSword; Quaternius UAL1: the seven Movement* modules, EnemyHit,
 ReactionHitChest and ReactionHitHead). The web page of a store is not the licence. Quaternius also publishes a general text at
 quaternius.com/license.html; the file in the archive is what is checked and cited.
 
@@ -234,12 +315,16 @@ cache-free tests ran.
   name was not tried (verified bytes came from a local archive).
 - Library sword cuts were played in Lune with fake characters only (`tests/shared/CombatClipsCases.luau`): the look, the very short
   wind-up, blade against floor and body, and the race grips were not seen in Studio.
+- Directional library cuts: played in the directional prototype (not sneaking, no shield), checked as numbers only (`tests/shared/CombatClipsCases.luau`), and the corrected
+  poses were not looked at. Not checked: the sword against floor and body while walking, sneaking or with a shield, reach, the race grips other than the turned Orc grip, and the turned pelvis when the legs stay with the stance or the walk cycle.
 - Combat clips: wrist bend reaches 62 to 71 degrees (hand against lower arm); not judged on real avatars. The cuts are 2 to 5
   samples long, so trails and hit timing were not seen in motion. sliceHorizontal does not end in its start pose.
 - Foot slide/centre drift (0.1-0.2 studs) is measured, not corrected. The mine clip keeps the source hold after the hit.
 - A native AnimationTrack would replicate; these procedural clips are played per client from the counter attribute.
 
-- Reaction and sword clips (`reaction.*`, `attack.*`): not played in Studio and not previewed; no grip check (no weapon bone in the UAL);
+- Gripped UAL2 cuts and the combo: looked at as block-rig sheets only, not on real avatars or in motion. A strike is 3 to 6 samples
+  long; the feet drift up to 2.6 studs because the root motion is not in the clip; the overhead cut holds the blade low at its end.
+- Reaction and sword clips (`reaction.*`, `attack.*`): not played in Studio and not previewed; no grip check (converted without a grip);
   knockback travel and foot drift see Reaction and sword clips.
 
 ## Coverage
@@ -247,7 +332,7 @@ cache-free tests ran.
 | Category | Have | Missing |
 | --- | --- | --- |
 | Harvest | chop wood (UAL2), mine (KayKit), gather from ground (UAL2) | fishing, skinning, digging, drinking |
-| Melee | procedural poses in `MeleePoseData` (not from this pipeline); converted sword chop, diagonal and horizontal slice (KayKit, played with the switch `EldoriaLibraryCombat`, default off) | converted axe/heavy attacks, stab, blocks, parries |
+| Melee | procedural poses in `MeleePoseData` (not from this pipeline); converted sword chop, diagonal and horizontal slice (KayKit, played with the switch `EldoriaLibraryCombat`, default off); gripped cuts right, left, overhead (UAL2, retimed; played by the directional sword without shield, not sneaking; clearance proven standing only); converted but not played yet: a three-strike combo (UAL2) | converted axe/heavy attacks, stab, blocks, parries |
 | Ranged | procedural bow and throw poses | spell casts, crossbow, reload |
 | Movement | procedural `MovementPose` (crouch, stance, block, roll); converted idle, walk, jog, sprint, jump start, fall, land (UAL1, played with the switch `EldoriaLibraryMovement`, default off) | crouch, swim, climb, roll, strafe/backward variants |
 | Reactions | converted but not played: hit chest/head, knockback, get up, shield break, sword block (UAL1/2) | wiring, death, stagger |

@@ -1,13 +1,16 @@
 """Root pitch of each lie-down stage, solved against the real meshes (Blender, read-only: no .blend is saved).
 
-  blender --background --factory-startup --python-exit-code 1 --python tools/gen/creatures/solve_lie_pitch.py -- [Deer,Wolf,...]
+  blender --background --factory-startup --python-exit-code 1 --python tools/gen/creatures/solve_lie_pitch.py -- [Deer,Wolf,...] [--blend FILE]
+
+--blend solves one species against another blend with the same part names (a toy blend); the default is the fur blend.
 
 While a deer (or any quadruped) kneels with its hind legs still standing, the body must be tipped nose down so that the
 front legs (or knees) touch the ground at the same height as the hind hooves; otherwise the tucked front hangs in the air.
 For every stage of wildlife_motion.lie_stages this scans the root pitch and prints the one that puts the front and the hind
-legs closest to the lowest point. Paste the printed dicts into wildlife_motion.DEER_LIE_PITCH and quad_motion.LIE_PITCH.
+legs closest to the lowest point. Paste the printed dicts into wildlife_motion.DEER_LIE_PITCH / ROEDEER_LIE_PITCH and quad_motion.LIE_PITCH.
 export_wildlife.py then proves the result for every sample of the clip.
 """
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -22,18 +25,24 @@ import export_wildlife as ew  # noqa: E402
 import quad_motion as qm  # noqa: E402
 import wildlife_motion as wm  # noqa: E402
 
-ASSETS = {"Deer": "deer", "Wolf": "wolf", "Pig": "pig", "Sheep": "sheep", "Goat": "goat", "Cow": "cow"}
+ASSETS = {"Deer": "deer", "RoeDeer": "roedeer", "Wolf": "wolf", "Pig": "pig", "Sheep": "sheep", "Goat": "goat", "Cow": "cow"}
 
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    names = argv[0].split(",") if argv else list(ASSETS)
+    ap = argparse.ArgumentParser(prog="solve_lie_pitch.py")
+    ap.add_argument("species", nargs="?", default=None, help="comma separated; default all")
+    ap.add_argument("--blend", default=None, help="blend to solve against (one species only)")
+    a = ap.parse_args(argv)
+    names = a.species.split(",") if a.species else list(ASSETS)
+    if a.blend and len(names) != 1:
+        raise SystemExit("--blend needs exactly one species")
     for key in names:
         sp = ASSETS[key]
         asset = f"creatures-{sp}-v1"
         spec = json.loads((ew.REPO / "assets/specs" / f"{asset}.json").read_text(encoding="utf-8"))
-        bpy.ops.wm.open_mainfile(filepath=str(ew.REPO / "assets/source" / f"{asset}-fur.blend"))
-        parts = ew.wc.WOLF_PARTS if spec["creature"] == "Wolf" else ew.RIGS[spec["rigKind"]][0]
+        bpy.ops.wm.open_mainfile(filepath=str(Path(a.blend).resolve() if a.blend else ew.REPO / "assets/source" / f"{asset}-fur.blend"))
+        parts = ew.rig_of(spec)[0]
         prefix = spec["creature"] + "_"
 
         def short(n):
@@ -43,9 +52,9 @@ def main():
         joints = [(j["name"], short(j["parentPart"]), short(j["childPart"]), tuple(j["positionStuds"]))
                   for j in spec["joints"] if j["parentPart"] != "HumanoidRootPart"]
         pivot = Vector(by_child[parts[0]]["positionStuds"])
-        fold = wm.DEER_FOLD if sp == "deer" else qm.LIES[sp]["fold"]
+        fold = {"deer": wm.DEER_FOLD, "roedeer": wm.ROEDEER_FOLD}.get(sp) or qm.LIES[sp]["fold"]
         out = {}
-        kneel = {} if sp == "deer" or "kneel" not in qm.LIES[sp] else {"kneel": qm.LIES[sp]["kneel"]}
+        kneel = {k: v for k, v in qm.LIES.get(sp, {}).items() if k == "kneel"}  # the wolf kneels less
         stages = wm.lie_stages(*fold, **kneel)
         for stage in wm.LIE_PITCHED:
             joints_deg = stages[stage]

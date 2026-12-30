@@ -23,14 +23,14 @@ Without any marker the realm computes its camps as before. Their enemies now gua
 | `GuardKind` | Enemies | Boss with `Boss = true` |
 | --- | --- | --- |
 | `bandit` | Bandits and a wolf. In the combined place all of the people of the region: elf rogues, dwarf outlaws or orc raiders; bandits in the human region | Bandit Captain |
-| `orc` | Orc raiders | Goblin Warlord |
+| `orc` | Orc raiders; with `EldoriaEnemyRigs` on in turn with orc shamans | Goblin Warlord |
 | `troll` | Orc raiders; Cave Trolls with `EldoriaEnemyRigs` on (see below) | Goblin Warlord |
 | `goblin` | Goblins and a kobold | Goblin Warlord |
-| `undead` | Skeletons and a giant rat | Grave Knight |
+| `undead` | Skeletons and a giant rat; with `EldoriaEnemyRigs` on skeletons, a zombie and a skeleton archer | Grave Knight |
 | `beast` | Wolves and a wild boar | in turn |
-| `orc_raiders`, `dwarf_outlaws`, `elf_rogues`, `raiders` | That people, or all three mixed | in turn |
+| `orc_raiders`, `dwarf_outlaws`, `elf_rogues`, `raiders` | That people, or all three mixed; `orc_raiders` like `orc` with `EldoriaEnemyRigs` on | in turn |
 
-**Switch `EldoriaEnemyRigs`** (boolean attribute on `ServerStorage`, **ships off**, read once at server start): on, the jointed enemy models (Orc Raider, Skeleton, Minotaur, Cave Troll, Goblin, Kobold) and their clips are used, `troll` camps hold Cave Trolls and the `GuardSite` overrides of the combined place apply ([CREATURE-DESIGN.md](CREATURE-DESIGN.md)). Visibility in a published place is **not yet verified**.
+**Switch `EldoriaEnemyRigs`** (boolean attribute on `ServerStorage`, **ships off**, read once at server start): on, the jointed enemy models (Orc Raider, Skeleton, Minotaur, Cave Troll, Goblin, Kobold, Zombie, Skeleton Archer, Bandit, Orc Shaman, Shadow Cultist, Necromancer) and their clips are used, `troll` camps hold Cave Trolls, undead and orc camps get the new types and the `GuardSite` overrides of the combined place apply ([CREATURE-DESIGN.md](CREATURE-DESIGN.md)). Visibility in a published place is **not yet verified**.
 
 One `EnemyCamp` without `GuardSite` replaces **all** computed camps. Whoever sets one sets all of them.
 
@@ -87,13 +87,22 @@ After a start, read the `[RealmLayout]` lines in the server log: they name every
 - A charge or a feint never follows a blow. A mistake in the data stops the server at the start and fails the tests.
 - The combo ends when the target is gone, out of reach, on another level or more than 60 degrees to the side, or when a push interrupts it.
 
-**Directions (Studio-only prototype).** With the switch `EldoriaDirectionalMelee` every blow, also each one of a combo, comes from `left`, `right` or `middle`: one of the `directions` of its move in `EnemyMoves.luau`. An arrow over the enemy shows the side to guard. A feint shows one too, and the real blow may come from another side. Without the switch nothing changes. See [DIRECTIONAL-MELEE.md](DIRECTIONAL-MELEE.md#attacks-of-enemies).
+**Directions (Studio-only prototype).** With the switch `EldoriaDirectionalMelee` every blow, also each one of a combo, comes from `left`, `right` or `middle`: one of the `directions` of its move in `EnemyMoves.luau`. An arrow over the enemy shows the side of the player the blow arrives at; it hides while the player blocks, because blocking has no direction. A feint shows one too, and the real blow may come from another side. Without the switch nothing changes. The player's own strikes cycle right, left, overhead by themselves; nobody chooses a direction. See [DIRECTIONAL-MELEE.md](DIRECTIONAL-MELEE.md#attacks-of-enemies).
 
 How the moves look: [CREATURE-DESIGN.md](CREATURE-DESIGN.md#looks-of-the-moves).
 
 **Cover.** Shot from a place it cannot fight at (a rock without a way up, or beyond its area), an enemy takes cover: it looks for a place the shooter cannot see, in its area, goes there and waits 2.5 to 5 s. It remembers the shooter for 12 s after the last hit, however short its memory. All enemy types do this, also those that never retreat or step back (stone creature, forest guardian, Grave Knight); otherwise they could be shot for free. Somebody beside it on its own level is still fought. With nothing to hide behind it backs off, never beyond 1.3 times the area. The group remembers an unreachable place for 25 s plus 0 to 6 s for each enemy, so they do not all leave cover in the same moment.
 
 To change a character, change its numbers. The tests check that every type keeps the fairness rules; they do not check whether it is fun.
+
+## Sneaking
+
+Crouched walking is the sneaking (the server attribute `EldoriaSneaking`); there is no extra button. The host reads it per player and the mind (`EnemySenses`) treats a crouched player it does not know yet differently: it sees him only within 0.6 of its sight range, notices him all round only within 0.4 of its near range, and takes 1.5 times as long to be sure. This holds for every belief that is not known yet, also a suspicious one and also while the enemy is alert. Speed still decides the noise: a crouched player is silent, one who falls or is pushed fast is heard.
+
+- **Known stays known.** A player the enemy already knows is seen as before when he crouches; only cover helps then. Crouching is no vanishing trick in a fight.
+- **Reach from behind.** Getting into striking reach from behind while sneaking is intended: it is the reward for sneaking. Measured in the tests (bandit, placeholder numbers): from behind crouched about 3 studs, walking about 10, sprinting about 22; from the front crouched about 24, walking about 42.
+- **Cover.** The server ray for a crouched player ends 1 stud below his root (`SNEAK_LOWER` in `EnemyHost`), because the model is only posed crouched on the client. It then ends about 2 studs above the floor. The enemy looks from about 4 studs, so a wall of 2.5 studs hides him only when he crouches close behind it (the last quarter of the way), a higher one from farther away. This also holds for an enemy that already knows him. Calculated; Studio confirmed only one spot, the player 1.5 studs behind a wall and 8 studs from the enemy (see the results below). Farther behind a wall, and an enemy that already knows him: NOT RUN.
+- **Not covered:** peaceful animals (they do not use the enemy mind), and any hostile enemy without the mind installed (it stands still).
 
 ## Knockback
 
@@ -123,7 +132,7 @@ In a scratch copy, with the rules of [RUN-SLICE-PLAYTEST.md](RUN-SLICE-PLAYTEST.
 | # | Step | Expected |
 | --- | --- | --- |
 | 1 | Set an `EnemyCamp` and a way of three `EnemyPatrol` points, start, watch from afar | Sentries look around, the patrol walks its way in a column |
-| 2 | Approach a bandit from behind sneaking, walking, then sprinting | Noticed at about 9, 11 and 26 studs |
+| 2 | Approach a bandit from behind crouched, walking, then sprinting; then from the front crouched and walking | From behind noticed at about 3, 10 and 22 studs; from the front at about 24 (crouched) and 42 (walking). Values of the test model with the placeholder numbers (steps of 0.2 s), to be read as rough; a crouched approach clearly later than a walking one |
 | 3 | Kill a lone scout within a second of its shout | The camp stays calm |
 | 4 | Let the shout finish | The others come, from different sides; at most two hit at a time |
 | 5 | Stand behind a wall, a fence or a house | They walk around it and do not get stuck |
@@ -170,6 +179,13 @@ In a scratch copy, with the rules of [RUN-SLICE-PLAYTEST.md](RUN-SLICE-PLAYTEST.
 | House with three floors, two stairs | A skeleton followed over both stairs and fought on each floor |
 | Steep hill of 40 studs | A bandit and a wolf climbed it and fought at the top; the second bandit gave up at its border |
 | Village: once round two houses | Two bandits and a wolf kept up, longest standstill 0.6 s |
+
+**2026-12-30, state of PR 606, in the place "Vier Reiche" (draft v220, Studio Play, one player with 1000000 health moved by a test script):**
+
+- **Step 2, passed.** One bandit, its body held in place and its facing pinned, sight 20 studs (not the 45 of the test model). Distance at which it called out its suspicion: from behind crouched 2 to 3, walking 8, sprinting 10 to 24; from the front crouched 8 to 10, walking 16, sprinting 22. Two or three runs each, walking from behind and sprinting from the front one. Sprinting is heard (up to 26 studs), so it carries farther than the sight. The wide spread was not examined. In a separate check LeftControl set `EldoriaSneaking` and WalkSpeed 8.
+- **Low wall, passed.** Player at 8 studs, 1.5 studs behind a wall: crouched not noticed in 6 s (walls of 2.5 and 3.5 studs); standing behind 2.5 studs, or crouched without a wall, noticed within 0.6 s. One run each.
+- **Step 5, passed.** 17 runs at 7 places (houses, ruins, tents, a pen, palisades, a high fence, a stall; bandits and orcs): the player ran from the middle of the camp to a hidden point 14 to 30 studs away. 119 of 124 enemies came within 9 studs in 13 to 14 s; at the end of a run nobody had been standing still for more than 4 s farther than 12 studs away. The other five did not arrive in that time. Standstills over 4 s were tracked for the whole run only at the first place (none). castle_crownkeep and aschenraun_3 had no fitting hidden point: NOT RUN there.
+- Step 10 was not repeated.
 
 Large bodies (forest guardian): NOT RUN.
 

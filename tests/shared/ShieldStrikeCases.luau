@@ -556,6 +556,13 @@ case(
 		local rules, driver = s.rules, s.driver
 		for _, itemId in ipairs({ "WoodenShield", "LeatherCap", "none" }) do
 			local variant = if itemId == "WoodenShield" then driver.SHIELD else nil
+			-- Without a shield the directional sword plays the library cuts, the thrust has none.
+			local function directionalVariant(step: number): string?
+				if itemId == "WoodenShield" then
+					return if step == STEP then variant else nil
+				end
+				return driver.directionalLibraryVariant("swordDirectional", step)
+			end
 			local client, character = fighter(s, "Human", nil, itemId)
 			local tool = character:FindFirstChildOfClass("Tool")
 			tool.Grip = nil
@@ -589,9 +596,9 @@ case(
 			shows("sword", STEP, variant, "remote")
 			for direction, step in pairs(s.race.modules.DirectionalSwing.STEPS) do
 				expect(animator:playDirectional(tool, direction, 0, rules.WINDUP, writer) == true, direction)
-				local wanted = if direction == "overhead" then variant else nil
+				local wanted = directionalVariant(step)
 				expect(
-					reports[#reports].poseRev == driver.poseRev("swordDirectional", wanted),
+					reports[#reports].poseRev == driver.poseRev("swordDirectional", wanted, step),
 					itemId .. " reported " .. direction
 				)
 				shows("swordDirectional", step, wanted, direction)
@@ -599,7 +606,8 @@ case(
 			-- A failed start names the clip it tried.
 			animator:playDirectional(tool, "overhead", 0, rules.WINDUP, nil)
 			expect(
-				reports[#reports].poseRev == driver.poseRev("swordDirectional", variant)
+				reports[#reports].poseRev
+						== driver.poseRev("swordDirectional", directionalVariant(STEP), STEP)
 					and string.find(reports[#reports].category, "no-writer", 1, true),
 				"failure report"
 			)
@@ -626,7 +634,8 @@ case(
 				end
 				start()
 				local latched = animator.procedural.variant
-				expect(latched == (if first == "none" then nil else s.driver.SHIELD), "at the start")
+				local bare = if weaponType == "sword" then nil else s.driver.DIRECTIONAL_LIBRARY
+				expect(latched == (if first == "none" then bare else s.driver.SHIELD), "at the start")
 				local before = kit.transformsOf(character)
 				for frame = 1, 40 do
 					if frame == 5 then

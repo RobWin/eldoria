@@ -527,63 +527,143 @@ local cases: { Case } = {
 				hud.hotbarBottom == 12 and hud.nameBottom == 12 + 54 + 6,
 				"name label sits above the hotbar"
 			)
-			assert(
-				hud.needsBottom == 58 and hud.staminaBottom == 58 + 36 + 4,
-				"hardcore: survival and stamina offsets"
-			)
-			assert(hud.needsHeight == 36, "hardcore: needs block is two bars")
 			local normal = l.hud(1280, 6, false, false)
-			assert(normal.needsHeight == 0, "normal: no needs block")
-			assert(normal.staminaBottom == 58, "normal: stamina sits at NEEDS_BOTTOM")
-			assert(normal.blocks.needs.top == normal.blocks.needs.bottom, "normal: needs block is empty")
 			assert(
 				normal.hotbarWidth == hud.hotbarWidth and normal.nameBottom == hud.nameBottom,
 				"hotbar is mode independent"
 			)
+			assert(hud.blocks.vitals.bottom >= hud.blocks.nameLabel.top, "vitals above the item name")
 		end,
 	},
 	{
-		name = "uikit hud layout: no HUD block overlaps another at 1280 px (PC and touch heights)",
+		name = "uikit hud layout: every element is centred or clear, nothing overlaps across viewports",
 		run = function(s)
 			local l = s.layout
 			local function overlap(a: any, b: any): boolean
 				return a.left < b.right and b.left < a.right and a.bottom < b.top and b.bottom < a.top
 			end
-			local b = l.hud(1280, 6, false, true).blocks
-			local bNormal = l.hud(1280, 6, false, false).blocks
+			local TOP_BAR = 58 -- device pixels of the top bar; the mission banner lies below it
+			local b = l.hud(1280, 6, false, true, 720).blocks
 			assert(b.buttons.left == 14 and b.buttons.right == 262, "button row x 14-262 (EldoriaClient)")
 			assert(b.buttons.bottom == 14 and b.buttons.top == 50, "button row 14-50 px (EldoriaClient)")
-			for _, survival in ipairs({ true, false }) do
-				for _, viewW in ipairs({ 1280, 1920 }) do
+			local views = {
+				{ 1920, 1080 },
+				{ 1280, 720 },
+				{ 1024, 768 },
+				{ 1180, 820 },
+				{ 932, 430 },
+				{ 844, 390 },
+				{ 750, 369 },
+				{ 667, 375 },
+				{ 640, 360 },
+				{ 568, 320 },
+			}
+			for _, view in ipairs(views) do
+				local w, h = view[1], view[2]
+				for _, survival in ipairs({ false, true }) do
 					for _, touch in ipairs({ false, true }) do
-						for _, n in ipairs({ 1, 6 }) do
-							local blocks = l.hud(viewW, n, touch, survival).blocks
-							local names = { "buttons", "needs", "stamina", "health", "hotbar", "nameLabel" }
-							for i = 1, #names do
-								for j = i + 1, #names do
-									local x, y = blocks[names[i]], blocks[names[j]]
-									if
-										viewW == 1280 or not (names[i] == "buttons" or names[j] == "buttons")
-									then
-										assert(
-											not overlap(x, y),
-											names[i] .. " overlaps " .. names[j] .. " at " .. viewW
-										)
-									end
+						local at = `{w}x{h} touch={touch} survival={survival}: `
+						local all: { [string]: any } = {}
+						if touch then
+							local rects = l.touchHud(w, h, survival)
+							for _, name in
+								{
+									"vitals",
+									"health",
+									"stamina",
+									"hunger",
+									"thirst",
+									"heal",
+									"weapon",
+									"healingUse",
+									"air",
+									"spellName",
+									"bossBar",
+									"attack",
+									"block",
+									"sprint",
+									"dodge",
+									"sneak",
+									"special",
+									"nextSpell",
+									"jump",
+								}
+							do
+								local r = rects[name]
+								if r then
+									all[name] = {
+										left = r.x,
+										right = r.x + r.w,
+										bottom = h - r.y - r.h,
+										top = h - r.y,
+									}
+								end
+							end
+						else
+							local hud = l.hud(w, 9, false, survival, h)
+							for name, block in hud.blocks do
+								all[name] = block
+							end
+							for name, block in hud.transients do
+								all[name] = block
+							end
+						end
+						local mission = l.missionLayout(w, touch, 0).banner
+						local bottom = h - (mission.y + TOP_BAR + mission.h)
+						-- A mouse window below 375 px height has no room for the stack under the mission banner.
+						if touch or h >= 375 then
+							all.mission = {
+								left = mission.x,
+								right = mission.x + mission.w,
+								bottom = bottom,
+								top = bottom + mission.h,
+							}
+						end
+						assert(
+							math.abs((all.vitals.left + all.vitals.right) / 2 - w / 2) <= 0.5,
+							at .. "vitals centred"
+						)
+						local bars = { health = true, stamina = true, hunger = true, thirst = true }
+						local names = {}
+						for name, block in all do
+							table.insert(names, name)
+							assert(block.left >= 0 and block.right <= w, at .. name .. " inside x")
+							assert(block.bottom >= 0 and block.top <= h, at .. name .. " inside y")
+							if bars[name] then
+								local v = all.vitals
+								assert(
+									block.left >= v.left
+										and block.right <= v.right
+										and block.bottom >= v.bottom
+										and block.top <= v.top,
+									at .. name .. " inside the panel"
+								)
+							end
+						end
+						table.sort(names)
+						for i, first in names do
+							for j = i + 1, #names do
+								local second = names[j]
+								local inPanel = first == "vitals" and bars[second]
+									or second == "vitals" and bars[first]
+								-- Below 1060 px nine hotbar slots reach over the button row (as before this change).
+								local row = w < 1060
+									and (
+										first == "buttons" and second == "hotbar"
+										or first == "hotbar" and second == "buttons"
+									)
+								if not inPanel and not row then
+									assert(
+										not overlap(all[first], all[second]),
+										at .. first .. " and " .. second
+									)
 								end
 							end
 						end
+						assert((all.stamina.top - all.stamina.bottom) >= 10, at .. "stamina shown")
 					end
 				end
 			end
-			-- Survival block sits directly above the button row, stamina directly above survival.
-			assert(b.needs.bottom >= b.buttons.top, "needs above the button row")
-			assert(b.stamina.bottom >= b.needs.top, "stamina above the needs block")
-			assert(bNormal.stamina.bottom >= bNormal.buttons.top, "normal: stamina above the button row")
-			assert(
-				bNormal.stamina.bottom == 58 and bNormal.stamina.bottom < b.stamina.bottom,
-				"normal: stamina is lower"
-			)
 		end,
 	},
 	{

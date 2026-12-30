@@ -182,12 +182,12 @@ end
 local function layoutBar()
 	showSlots()
 	if isTouch() then
-		local rect = UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).weapon
+		local rect = UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y, SURVIVAL).weapon
 		weaponButton.Position = UDim2.fromOffset(rect.x, rect.y)
 		weaponButton.Size = UDim2.fromOffset(rect.w, rect.h)
 		return
 	end
-	local hud = UiLayout.hud(viewportSize().X, math.max(current.size, 1), false, SURVIVAL)
+	local hud = UiLayout.hud(viewportSize().X, math.max(current.size, 1), false, SURVIVAL, viewportSize().Y)
 	bar.Size = UDim2.fromOffset(hud.hotbarWidth, hud.slotSize)
 	bar.Position = UDim2.new(0.5, 0, 1, -hud.hotbarBottom)
 	nameLabel.Size = UDim2.fromOffset(UiLayout.NAME_LABEL_WIDTH, UiLayout.NAME_LABEL_HEIGHT)

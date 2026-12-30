@@ -1,0 +1,39 @@
+{
+  "id": "env-toy-conifer-small-autumn",
+  "summary": "Toy autumn conifer (small): 5 stacked seven-sided tiers (gold, orange and olive tiers) and a seven-sided apex cone on a trunk about 2.0 studs wide at the ground, about 8.6 x 8.1 studs and 14.0 tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "conifer",
+    "small",
+    "autumn",
+    "forest",
+    "scatter"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "80530226189041",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "grass, forest floor",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 4.2,
+    "goesWith": [
+      "env-toy-conifer-small-summer",
+      "env-toy-conifer-small-spring",
+      "env-toy-broadleaf-small-autumn"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_trees.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Uploaded 2026-12-29 with the owner's approval: Roblox asset 80530226189041, moderation Approved; not placed in a game place, not checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision: mesh CanCollide false; invisible anchored collider Part sized to the trunk proxy of the spec, standing on the ground (the visual mesh is NOT collidable)."
+}

@@ -53,7 +53,7 @@ local function setup(s: any, options: any?, ammoSpeed: number?): any
 		[AMMO] = { id = AMMO, ammoSpeed = ammoSpeed },
 	}
 	local rec = s.newCombat(defs)
-	rec.module.start(options or { bow = true })
+	rec.start(options or { bow = true })
 	local archer = s.newArcher()
 	archer.hold(BOW)
 	rec.players = { archer.player }

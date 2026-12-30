@@ -455,6 +455,70 @@ local function directionalGuard(player)
 	return "sword", identity
 end
 
+-- Where the blow comes from that is on its way to the player (BlockProvider.setDirectional): the attack direction of the
+-- nearest enemy or player in front of him whose wind-up still runs, or nil. For the pose of the guard only. Attributes
+-- outlive their blow, so only the time since the stamp counts.
+local GUARD_SCAN_STUDS = 20
+local function incomingAttack(player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return nil
+	end
+	local origin, look = root.Position, root.CFrame.LookVector
+	local now = workspace:GetServerTimeNow()
+	local nearest, found = GUARD_SCAN_STUDS, nil
+	local function consider(model, direction, stamp, windup)
+		if
+			not DirectionalMeleeRules.isDirection(direction)
+			or type(stamp) ~= "number"
+			or type(windup) ~= "number"
+			or not (now >= stamp and now < stamp + windup)
+		then
+			return
+		end
+		local from = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+		local hum = model:FindFirstChildOfClass("Humanoid")
+		if not from or not hum or hum.Health <= 0 then
+			return
+		end
+		local offset = from.Position - origin
+		if
+			offset.Magnitude <= nearest
+			and DirectionalMeleeRules.inFrontCone(look.X, look.Z, offset.X, offset.Z)
+		then
+			nearest, found = offset.Magnitude, direction
+		end
+	end
+	for _, model in ipairs(Mobs.getActive()) do
+		consider(
+			model,
+			model:GetAttribute("AttackDirection"),
+			model:GetAttribute("AttackDirectionStamp"),
+			model:GetAttribute("AttackWindup")
+		)
+	end
+	for _, other in ipairs(Players:GetPlayers()) do
+		local attacker = other ~= player and other.Character
+		if attacker then
+			local swing = DirectionalMeleeRules.unpack(attacker:GetAttribute("EldoriaDirSwing"))
+			if swing then
+				consider(attacker, swing.direction, swing.startTime, swing.windup)
+			end
+			local combo = ComboRules.unpack(attacker:GetAttribute(ComboRules.ATTRIBUTE))
+			if combo and combo.step > 0 then
+				consider(
+					attacker,
+					ComboRules.DIRECTIONS[combo.step],
+					combo.stamp,
+					ComboRules.windupOf(combo.step)
+				)
+			end
+		end
+	end
+	return found
+end
+
 -- The only writer of EldoriaReaction (HitReaction), prototype only. `from` = the place of the attacker, may be nil.
 local function publishReaction(model, kind, seconds, from)
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
@@ -513,7 +577,7 @@ end
 	  require(shared.MobsConfig / shared.CombatConfig)   -- define the "Mobs" / "Combat" sections
 	  Mobs.damage wrapped (see below)                    -- Combat applyDamage resolves it per call
 	  Mobs.start()                                       -- systems/Mobs.luau Mobs.start (scheduler)
-	  Combat.start({ bow = ..., owns = ..., throw = ... })  -- systems/Combat.luau Combat.start: CombatSwing and
+	  Combat.start({ bow = ..., owns = ..., throw = ..., inFrontCone = ... })  -- systems/Combat.luau: CombatSwing and
 	                                                        CombatResult; the bow and throw remotes only in Studio
 	                                                        (BowConfig, SC-03), never in a live server; MeleeIntent
 	                                                        and ComboIntent only with the prototype switch (directionalCombat)
@@ -573,6 +637,8 @@ function Port.startCombat()
 			end,
 			throw = bowEnabled, -- thrown spears share the release gate of the bow
 			directional = directionalDeps,
+			-- Every melee weapon hits only in front, also in live servers and with the prototype off.
+			inFrontCone = DirectionalMeleeRules.inFrontCone,
 		})
 		if bowEnabled and RunService:IsStudio() then
 			-- The ammunition last taken from the Studio-only weapon picker, the only writer of the attribute.
@@ -1698,6 +1764,11 @@ function Port.canAct(player)
 	return movementSystem ~= nil and movementSystem.canAttack(player)
 end
 
+-- Energy that swimming costs (EldoriaBreath). Returns what is left, nil before startMovement.
+function Port.drainEnergy(player, amount)
+	return if movementSystem ~= nil then movementSystem.drain(player, amount) else nil
+end
+
 function Port.cancelDraw(player, reason)
 	if Combat ~= nil then
 		Combat.cancelDraw(player, reason)
@@ -1729,12 +1800,12 @@ end
 	     triggered by Hooks listeners on "mob:attack" (ctx.player) and "combat:hit" (player victim)
 	     with damage > 0 and a live target; hit-slow does NOT use IncomingDamage (that hook runs before
 	     TakeDamage; it carries i-frames and armor, step 7). The hit-slow state is dropped on respawn and PlayerRemoving.
-	  7. Movement 2b (dodge): DodgeRules.validate(DEFAULTS) is part of step 1; DodgeProvider.set
+	  7. Movement 2b (dodge): DodgeRules.validate(config) is part of step 1; DodgeProvider.set
 	     installs the rules BEFORE movement.start() (DodgeIntent, payload-free, is the third
 	     allowlisted remote). This function is the ONLY IncomingDamage.set caller: the hook returns 0
 	     while movement.isDodging(player) (i-frames) or when movement.tryBlock stops the hit with the
 	     raised shield (Combat 3: BlockRules via BlockProvider, wearsShield from Port.startEquipment) or,
-	     in the directional prototype, the raised sword (directionalGuard; its guard "front" lets half of a melee
+	     in the directional prototype, the raised sword (directionalGuard; it lets half of a melee
 	     hit through, after armor),
 	     otherwise armorMitigation(player, raw),
 	     which Port.startEquipment fills in (identity until then). A dodged hit deals 0 damage, so
@@ -1764,12 +1835,16 @@ function Port.startMovement()
 		if #modifierProblems > 0 then
 			error("movement modifier config rejected: " .. table.concat(modifierProblems, ", "))
 		end
-		local dodgeCfg = DodgeRules.DEFAULTS
+		local dodgeCfg, blockCfg = DodgeRules.DEFAULTS, BlockRules.DEFAULTS
+		if directionalMelee then -- fighting costs no Energy in the prototype
+			dodgeCfg, blockCfg = table.clone(dodgeCfg), table.clone(blockCfg)
+			dodgeCfg.energyCost = 0
+			blockCfg.energyPerDamage, blockCfg.minRaiseEnergy = 0, 0
+		end
 		local dodgeProblems = DodgeRules.validate(dodgeCfg)
 		if #dodgeProblems > 0 then
 			error("dodge config rejected: " .. table.concat(dodgeProblems, ", "))
 		end
-		local blockCfg = BlockRules.DEFAULTS
 		local blockProblems = BlockRules.validate(blockCfg)
 		if #blockProblems > 0 then
 			error("block config rejected: " .. table.concat(blockProblems, ", "))
@@ -1850,7 +1925,11 @@ function Port.startMovement()
 			return wearsShield(player)
 		end)
 		if directionalMelee then
-			require(root.systems.BlockProvider).setDirectional(DirectionalMeleeRules, directionalGuard)
+			require(root.systems.BlockProvider).setDirectional(
+				DirectionalMeleeRules,
+				directionalGuard,
+				incomingAttack
+			)
 		end
 		-- Client feedback only (Combat.tellVictim). Never raises: a raise in the hook below would deal the raw damage.
 		local function tellVictim(player, raw, dealt, outcome, attackerPosition)
@@ -1862,7 +1941,7 @@ function Port.startMovement()
 				warn("[Eldoria] incoming hit feedback failed: " .. tostring(tellErr))
 			end
 		end
-		-- What a guard that stops only a part lets through (the sword guard "front"): the share of the damage after armor and
+		-- What a guard that stops only a part lets through (the sword guard): the share of the damage after armor and
 		-- tutorial. Never raises, for the same reason.
 		local function passedDamage(player, raw, mob, through)
 			local okArmor, reduced = pcall(function()
@@ -2718,7 +2797,8 @@ end
 	The settlement chest (ADR 0027 slice 4a): its content are the ledger entries with the location "stash". Only
 	SettlementSession decides what may move; `chest` is what happens to the stash entries (LedgerGridOps, StashChange).
 	Every function is one ledger batch without a yield: all or nothing.
-	  stashEntries(player) -> { { instanceId, itemId, quantity } } in the order of the ledger, nil without a record
+	  stashEntries(player) -> { { instanceId, itemId, quantity, attributes? } } in the order of the ledger, as copies;
+	      nil without a record
 	  stashDeposit(player, itemId, count, chest) -> (ok, code)    grid -> chest, with the weapon records
 	  stashWithdraw(player, itemId, count, chest) -> (ok, code)   chest -> grid. Refuses like a grant (also while the
 	      grants are closed). The weapon records are the caller's part (Port.stashGrant around it).
@@ -2735,10 +2815,19 @@ function Port.stashEntries(player)
 	local list = {}
 	for _, entry in ipairs(record.entries) do
 		if entry.location == "stash" then
-			table.insert(
-				list,
-				{ instanceId = entry.instanceId, itemId = entry.itemId, quantity = entry.quantity }
-			)
+			local attributes = nil
+			if entry.attributes ~= nil then
+				attributes = {}
+				for key, value in pairs(entry.attributes) do -- scalars, or one more map of scalars (ItemLedger)
+					attributes[key] = if type(value) == "table" then table.clone(value) else value
+				end
+			end
+			table.insert(list, {
+				instanceId = entry.instanceId,
+				itemId = entry.itemId,
+				quantity = entry.quantity,
+				attributes = attributes,
+			})
 		end
 	end
 	return list

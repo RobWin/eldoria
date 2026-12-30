@@ -1,4 +1,4 @@
-// Toy enemies (goblin, kobold, zombie, skeleton archer): data files, specs, sidecars. Runs plain Node, no Blender.
+// Toy enemies (goblin, kobold, zombie, skeleton archer, bandit, orc shaman, shadow cultist, necromancer): data files, specs, sidecars. Runs plain Node, no Blender.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,10 +16,14 @@ const picked = pre => Object.values(pre.picks);
 const otherParts = ['enemies', 'skeleton', 'minotaur', 'cave-troll'].flatMap(k => json(`assets/characters/robelior-${k}.parts.json`).parts);
 
 const FAMILIES = [
-  {slug: 'goblin', script: 'enemy_goblin', top: 5.0},
-  {slug: 'kobold', script: 'enemy_kobold', top: 5.0, cap: 13000},
-  {slug: 'zombie', script: 'enemy_zombie', top: 5.3},
-  {slug: 'skeleton-archer', script: 'enemy_skeleton_archer', top: 5.3, cap: 12000},
+  {slug: 'goblin', script: 'enemy_goblin', top: 5.0, cap: 16000, uploaded: '2026-12-30'},
+  {slug: 'kobold', script: 'enemy_kobold', top: 5.0, cap: 19000, uploaded: '2026-12-30'},
+  {slug: 'zombie', script: 'enemy_zombie', top: 5.3, cap: 16000, uploaded: '2026-12-30'},
+  {slug: 'skeleton-archer', script: 'enemy_skeleton_archer', top: 5.3, cap: 19000, uploaded: '2026-12-30'},
+  {slug: 'bandit', script: 'enemy_bandit', top: 5.3, cap: 19000},
+  {slug: 'orc-shaman', script: 'enemy_orc_shaman', top: 5.3, cap: 24000},
+  {slug: 'shadow-cultist', script: 'enemy_shadow_cultist', top: 5.3, cap: 21000},
+  {slug: 'necromancer', script: 'enemy_necromancer', top: 5.3, cap: 22000},
 ];
 
 test('shared toy module: rig fitted to the target, asserted on rig and head mesh, no tinted mesh kinds', () => {
@@ -34,7 +38,7 @@ test('mesh and part ids are unique across all enemy kits', () => {
   for (const list of [all.map(p => p.id), all.flatMap(p => p.meshes)]) assert.equal(new Set(list).size, list.length);
 });
 
-for (const {slug, script: name, top, cap = 10000} of FAMILIES) {
+for (const {slug, script: name, top, cap = 16000, uploaded = '2026-12-29'} of FAMILIES) {
   const id = `enemy-${slug}-v1`;
   const race = slug.replace('-', '_');
   const spec = json(`assets/specs/${id}.json`);
@@ -72,14 +76,15 @@ for (const {slug, script: name, top, cap = 10000} of FAMILIES) {
     for (const row of spec.presets) assert.ok(row.triangles <= cap && row.maxTriangles === cap, row.id);
     assert.equal(parts.maxTriangles, cap);
     for (const pre of presets.presets) assert.equal(pre.maxTriangles, cap, pre.id);
-    for (const m of spec.meshes) assert.ok(m.triangles <= 2500, m.name);
+    for (const m of spec.meshes) assert.ok(m.triangles <= 8000, m.name);
   });
 
   test(`${slug}: hands empty and the weapon note is honest`, () => {
     assert.deepEqual(spec.weapons, []);
     assert.ok(!spec.meshes.some(m => m.r15Part.endsWith('Hand') && m.slot !== 'body'), 'only body meshes on the hands');
-    if (slug === 'goblin' || slug === 'kobold') assert.match(spec.weaponNote, /at runtime \(src\/server\/EnemyWeapons\.luau/);
-    else assert.doesNotMatch(spec.weaponNote, /runtime|EnemyWeapons/);
+    if (slug === 'zombie') assert.match(spec.weaponNote, /the game attaches none \(no entry for template Zombie in src\/server\/EnemyWeapons\.luau\)/);
+    else assert.match(spec.weaponNote, /at runtime \(src\/server\/EnemyWeapons\.luau/);
+    assert.ok(script.includes(`weapon_note="${spec.weaponNote}"`), 'spec and generator agree');
   });
 
   test(`${slug}: parts file header, real meshes, honest states`, () => {
@@ -117,22 +122,38 @@ for (const {slug, script: name, top, cap = 10000} of FAMILIES) {
     assert.match(script, new RegExp(`DEFAULT_PRESET = "${race}_uncommon"`));
   });
 
-  const wired = slug === 'goblin' || slug === 'kobold';
+  // All eight are wired behind the switch; only goblin and kobold had a Studio playtest (with the previous meshes).
+  const playtested = slug === 'goblin' || slug === 'kobold';
   test(`${slug}: sidecar, spec and catalog state the upload and the wiring honestly`, () => {
     const side = json(`assets/catalog/models/${id}.json`);
-    assert.deepEqual(side.ids.map(i => [i.name, i.type, i.state]), presets.presets.map(p => [p.id, 'Model', 'current']));
+    const current = side.ids.filter(i => i.state === 'current');
+    assert.ok(side.ids.every(i => ['current', 'superseded'].includes(i.state)));
+    assert.deepEqual(current.map(i => [i.name, i.type, i.state]), presets.presets.map(p => [p.id, 'Model', 'current']));
     const catalog = read('assets/catalog/roblox-asset-ids.md');
     const wiredData = read('src/server/EnemyRigData.luau');
-    for (const {name, id: assetId} of side.ids) {
+    for (const {name, id: assetId} of current) {
       assert.match(catalog, new RegExp(`\\| ${name} \\| ${assetId} \\| [0-9a-f]{16} \\|`));
-      assert.equal(wiredData.includes(`assetId = ${assetId},`), wired, name);
+      assert.ok(wiredData.includes(`id = "${name}", assetId = ${assetId},`), name);
     }
+    for (const {id: assetId} of side.ids.filter(i => i.state === 'superseded')) assert.ok(!wiredData.includes(`assetId = ${assetId},`), assetId);
     assert.deepEqual(side.realms, []);
     assert.equal(side.category, 'character-body');
     assert.equal(side.parts, `assets/characters/robelior-${slug}.parts.json`);
-    assert.match(side.notes, /Uploaded 2026-12-29/);
-    assert.match(side.notes, wired ? /EldoriaEnemyRigs \(default off\).*not Studio-tested/ : /Uploaded only: not wired into the game/);
-    assert.match(spec.status, wired ? /EldoriaEnemyRigs \(default off\)/ : /not wired into the game/);
+    assert.match(side.notes, new RegExp(`Uploaded ${uploaded}`));
+    for (const text of [spec.status, spec.weaponNote, side.notes]) {
+      assert.match(text, /EldoriaEnemyRigs \(default off\)/);
+      assert.doesNotMatch(text, /not wired|Uploaded only/);
+    }
+    assert.match(spec.status, new RegExp(`uploaded ${uploaded}, loaded in a Studio edit view \\(static\\)`));
+    assert.doesNotMatch(spec.status + side.notes, /previous head version/);
+    if (playtested) {
+      assert.match(side.notes, /Studio playtest in a throwaway place 2026-12-29/);
+      for (const text of [spec.status, spec.weaponNote, side.notes]) assert.match(text, /with the previous v2 meshes.*current uploaded meshes were not playtested/);
+    } else {
+      assert.match(spec.status, /rig and clips not Studio-tested/);
+      for (const text of [spec.weaponNote, side.notes]) assert.match(text, /not playtested/i);
+      for (const text of [spec.status, spec.weaponNote, side.notes]) assert.doesNotMatch(text, /Studio playtest/);
+    }
     assert.match(side.notes, /Claude worker, 2026-12-29/);
     assert.ok(json('assets/catalog/catalog-pictures.json')[id].design.crop.length === 4);
   });

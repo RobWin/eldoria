@@ -1,0 +1,45 @@
+{
+  "id": "enemy-demon-v1",
+  "summary": "Enemy Demon in the blocky toy style of the owner's overview sheet of the big enemies: red head shaped like the player head with brows and smirk, two big dark curved horns, swept hair, near-black armour with ember red trim, gold rimmed pauldrons with red spikes, high gold edged collar, fire gem on the chest, diamond buckle, notched tabard, long flared cape with a spear emblem. 15 rigid R15 parts plus separate gear meshes; head part top 9.5 studs, the horns reach higher; hands empty.",
+  "category": "character-body",
+  "realms": [],
+  "tags": [
+    "enemy",
+    "demon",
+    "brute",
+    "r15"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "76578074467724",
+      "state": "current",
+      "name": "demon_common"
+    },
+    {
+      "type": "Model",
+      "id": "77594136653214",
+      "state": "current",
+      "name": "demon_uncommon"
+    },
+    {
+      "type": "Model",
+      "id": "92641184215855",
+      "state": "current",
+      "name": "demon_rare"
+    },
+    {
+      "type": "Model",
+      "id": "75584797726843",
+      "state": "current",
+      "name": "demon_legendary"
+    }
+  ],
+  "usage": {
+    "characters": [
+      "enemy-demon"
+    ]
+  },
+  "notes": "Uploaded 2026-12-30 (moderation Approved), see assets/catalog/roblox-asset-ids.md. All four preset Models were loaded through InsertService in a disposable Studio edit view (mesh counts and sizes matched, coloured); not wired into the game (no enemy template, no rig data, no animation), no collision or walk test; static model only. PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-big-toy.test.mjs. Head part top 9.5 studs, horns 10.905 studs (minotaur 9.79 and 11.414). Triangles: common 20984, uncommon 25068, rare 25068, legendary 25068 against a cap of 28000, at most 8000 per mesh. Head: the common head form of the player races (robelior_head.Form of commit f27af97b, plain widths). Only the default preset (Uncommon, the colours of the sheet) is in the .blend; Common, Rare and Legendary were reviewed on front renders only and their colours are own choices, the sheet shows one version. A test GLB export of all four presets passed on 2026-12-30 (kept out of the repository). Gaps against the sheet: no glowing orange sword (a weapon, not built, hands empty), the armour has flat colours without worn edges or engraved lines, trims are raised bands, the head is the rounder player head instead of the squarer head of the sheet, the hair is a few flat locks, two shoulder spikes and one elbow spike per side, the front of the hair stands slightly clear of the forehead from the side. The cape is one stiff piece on the upper torso (no skinned cloth): swinging legs and arms will cut into it. The fire gem has no light and no Neon mesh. Flat vertex colours. Not checked in any walking or attack pose. Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-30 (not reviewed by the owner).",
+  "parts": "assets/characters/robelior-demon.parts.json"
+}

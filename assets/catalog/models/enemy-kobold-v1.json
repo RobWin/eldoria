@@ -11,26 +11,50 @@
   "ids": [
     {
       "type": "Model",
-      "id": "123646921859503",
+      "id": "131752748331372",
       "state": "current",
       "name": "kobold_common"
     },
     {
       "type": "Model",
-      "id": "133165049341989",
+      "id": "87492535106177",
       "state": "current",
       "name": "kobold_uncommon"
     },
     {
       "type": "Model",
-      "id": "78124868527148",
+      "id": "138932260110483",
       "state": "current",
       "name": "kobold_rare"
     },
     {
       "type": "Model",
-      "id": "114753523716323",
+      "id": "127945927297841",
       "state": "current",
+      "name": "kobold_legendary"
+    },
+    {
+      "type": "Model",
+      "id": "123646921859503",
+      "state": "superseded",
+      "name": "kobold_common"
+    },
+    {
+      "type": "Model",
+      "id": "133165049341989",
+      "state": "superseded",
+      "name": "kobold_uncommon"
+    },
+    {
+      "type": "Model",
+      "id": "78124868527148",
+      "state": "superseded",
+      "name": "kobold_rare"
+    },
+    {
+      "type": "Model",
+      "id": "114753523716323",
+      "state": "superseded",
       "name": "kobold_legendary"
     }
   ],
@@ -39,6 +63,6 @@
       "enemy-kobold"
     ]
   },
-  "notes": "Uploaded 2026-12-29 (moderation Approved) as static v2 Models, loaded in a Studio edit view (static). Wired behind switch EldoriaEnemyRigs (default off) through src/server/EnemyRigData.luau; rig, clips and weapon grip not Studio-tested. PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-toy.test.mjs. Head part top 5.0 studs; figure top 5.058 studs. Triangles: common 12044, uncommon 12044, rare 12476, legendary 12476 against a cap of 13000. Head: the common head of the player races (robelior_head.Form of commit f27af97b, plain widths) with the player brows and smirk; lighter eyes and neck than the player head.  Only the default preset is in the .blend. Hands empty: the game attaches weapons at runtime (src/server/EnemyWeapons.luau, template Kobold); attached to the rig at runtime (not Studio-tested). The cap is 13000 for this model (10000 for goblin and zombie, 12000 for the skeleton archer). Gaps against the sheet: simpler backpack, bedroll ends and wrench, no buckles on the shoulder straps; goggles smaller than painted; the face sits slightly lower than on the player head so the goggles clear the brows; the headband side flaps are plain strips; the pouch at his left sits on the front of the hip, not on its side. Flat vertex colours, no wear texture. Body, hands and gear stay as before (rounded blocks, block fists, as on the player figures). Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-29 (not reviewed by the owner).",
+  "notes": "Uploaded 2026-12-30 (moderation Approved) as static v4 Models, loaded in a Studio edit view (static). The superseded ids are the 2026-12-29 upload (previous head meshes). Wired behind switch EldoriaEnemyRigs (default off) through src/server/EnemyRigData.luau; Studio playtest in a throwaway place 2026-12-29 with the previous v2 meshes: 4 goblins and 2 kobolds spawned rigged with weapons, walked and attacked (not all presets, not the Warlord); the current uploaded meshes were not playtested. PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-toy.test.mjs. Head part top 5.0 studs; figure top 5.058 studs. Triangles: common 17372, uncommon 17372, rare 17804, legendary 17804 against a cap of 19000. Head: the common head of the player races (robelior_head.Form of commit f27af97b, plain widths) with the player brows and smirk, in the smooth head mesh of the player; lighter eyes and neck than the player head.  Only the default preset is in the .blend. Hands empty: the game attaches weapons at runtime (src/server/EnemyWeapons.luau, template Kobold); attached to the rig at runtime (seen in that playtest with the previous v2 meshes). Gaps against the sheet: simpler backpack, bedroll ends and wrench, no buckles on the shoulder straps; goggles smaller than painted; the face sits slightly lower than on the player head so the goggles clear the brows; the headband side flaps are plain strips; the pouch at his left sits on the front of the hip, not on its side. Flat vertex colours, no wear texture. Body, hands and gear stay as before (rounded blocks, block fists, as on the player figures). Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-29 (not reviewed by the owner).",
   "parts": "assets/characters/robelior-kobold.parts.json"
 }

@@ -27,7 +27,8 @@
 	VierReiche_Natur.<realm> (median size, measured trunk), so vr_landscape scatter/repair/grow come first. At most
 	MAX_KINDS species per realm and family; a realm without trees of a family it needs borrows them from another realm
 	(human conifers from the dwarves). Colours are not copied: crowns without a texture get ForestScatterRules.leafColor.
-	Giants use the same templates.
+	Giants use the same templates. Toy species (env-toy-*) are scaled uniformly by scale and painted white or in their colour
+	(ForestScatterRules.colorOf); vr_toytrees { floor = true } swaps the templates of an earlier bake without a new one.
 
 	MASK  8 x 8 studs per field. Blocked: buildings and everything else that is built (all parts below workspace that are
 	near the ground, but not the planted nature), doors, starts, extraction points, camps, loot, footpaths. Saved trunks
@@ -48,6 +49,7 @@
 	was changed is kept at the MeshPart as VorMesh, VorSize, VorCFrame, VorFarbe; ServerStorage.EldoriaForestScatter_Muster
 	holds one sample per mesh for the way back. Trunk colliders stay. Trees that carry a record are skipped, so after a
 	change of the family rules: restore() first. It adds roughly 100 bytes per changed tree to the map file.
+	Toy trees (vr_toytrees, Spielzeug = true) are left alone by both and are no source for a swap.
 
 	SIZES  refused above MAX_BYTES. trees and plants are counted from one cell in SAMPLE and scaled up; slopes, rock and
 	roads painted wider than planned take some of them away on the client.
@@ -560,7 +562,8 @@ local function savedTrees(rules, realm)
 		if kind == nil then
 			-- Without a texture the part colour is the look (vr_landscape.repair).
 			local paint = part:FindFirstChildOfClass("SurfaceAppearance") == nil
-			kind = { name = key, family = family, paint = paint, trees = {} }
+			local toy = part:GetAttribute("Spielzeug") == true -- vr_toytrees: keeps its colours
+			kind = { name = key, family = family, paint = paint, toy = toy, trees = {} }
 			byMesh[key] = kind
 			families[family] = families[family] or {}
 			table.insert(families[family], kind)
@@ -683,6 +686,9 @@ function M.unify(realm, dry)
 		for _, family in rules.REALMS[name].families do
 			local list, sum = {}, 0
 			for _, kind in lend(name, family) do
+				if kind.toy then
+					continue
+				end
 				sum += kind.count
 				local _, half = halfExtents(kind.part)
 				table.insert(
@@ -699,6 +705,9 @@ function M.unify(realm, dry)
 		out.realms[name] = counts
 		eachSaved(name, function(part, trunk, modelName)
 			counts.trees += 1
+			if part:GetAttribute("Spielzeug") == true then
+				return
+			end
 			if part:GetAttribute("VorMesh") ~= nil or part:GetAttribute("VorFarbe") ~= nil then
 				return
 			end
@@ -771,7 +780,8 @@ function M.restore(realm)
 	for _, name in realms do
 		eachSaved(name, function(part)
 			local key = part:GetAttribute("VorMesh")
-			if key ~= nil and (samples == nil or samples:FindFirstChild(key) == nil) then
+			local toy = part:GetAttribute("Spielzeug") == true
+			if not toy and key ~= nil and (samples == nil or samples:FindFirstChild(key) == nil) then
 				missing[key] = true
 			end
 		end)
@@ -781,6 +791,9 @@ function M.restore(realm)
 	end
 	for _, name in realms do
 		eachSaved(name, function(part)
+			if part:GetAttribute("Spielzeug") == true then
+				return
+			end
 			local key, color = part:GetAttribute("VorMesh"), part:GetAttribute("VorFarbe")
 			if key ~= nil then
 				local sample = samples:FindFirstChild(key)
@@ -935,7 +948,8 @@ local function cleanTemplate(source, name)
 end
 
 -- The template of an upload, or nil and a reason.
-local function makeTemplate(name, spec)
+local function makeTemplate(rules, name)
+	local spec = rules.SPECIES[name]
 	local source, reason = loadAsset(spec.assetId)
 	if source == nil then
 		return nil, reason
@@ -950,7 +964,15 @@ local function makeTemplate(name, spec)
 		source:Destroy()
 		return nil, string.format("the upload has %d parts, exactly one MeshPart is needed", #found)
 	end
+	if spec.scale ~= nil then
+		found[1].Size *= spec.scale
+	end
 	local part = cleanTemplate(found[1], name)
+	local r, g, b = rules.colorOf(name)
+	if r ~= nil then
+		part.Color = Color3.fromRGB(r, g, b)
+		part:SetAttribute("Spielzeug", true) -- vr_toytrees { floor = true } has nothing to do here
+	end
 	source:Destroy()
 	return part, nil
 end
@@ -974,7 +996,9 @@ local function treeTemplate(kind, realm, name)
 	part:SetAttribute("TrunkHeight", kind.trunk.Size.X)
 	part:SetAttribute("ScaleMin", kind.scaleMin)
 	part:SetAttribute("ScaleMax", kind.scaleMax)
-	if kind.paint and kind.family == "broadleaf" then
+	if kind.toy then
+		part:SetAttribute("Spielzeug", true)
+	elseif kind.paint and kind.family == "broadleaf" then
 		part:SetAttribute("Paint", true) -- the client colours it with leafColor
 	end
 	return part
@@ -1137,7 +1161,7 @@ function M.bake(what)
 	end
 	for name in rules.speciesOf(rects) do
 		local spec = rules.SPECIES[name]
-		local part, reason = makeTemplate(name, spec)
+		local part, reason = makeTemplate(rules, name)
 		if part == nil then
 			folder:Destroy()
 			return fail(string.format("%s (%s, %d): %s", name, spec.source, spec.assetId, tostring(reason)))
