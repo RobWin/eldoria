@@ -29,9 +29,9 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 | ammunition | 0 | 0 | 4 | 0 | 4 |
 | accessory | 0 | 9 | 3 | 0 | 12 |
 | character-kit | 2 | 2 | 11 | 0 | 15 |
-| character-body | 3 | 8 | 27 | 0 | 38 |
+| character-body | 3 | 8 | 28 | 0 | 39 |
 | creature | 0 | 12 | 15 | 0 | 27 |
-| **all** | 52 | 543 | 810 | 114 | 1519 |
+| **all** | 52 | 543 | 811 | 114 | 1520 |
 
 ## Gaps
 
@@ -46,6 +46,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `characters-orc-variants-v1`: parts in `assets/characters/orc-variants.parts.json`
 - `characters-robelior-clothing-v1`: parts in `assets/characters/robelior-clothing.parts.json`
 - `characters-robelior-kit-v1`: parts in `assets/characters/robelior-kit.parts.json`
+- `enemy-axe-knight-v1`: parts in `assets/characters/robelior-axe-knight.parts.json`
 - `enemy-bandit-v1`: parts in `assets/characters/robelior-bandit.parts.json`
 - `enemy-cave-troll-v1`: parts in `assets/characters/robelior-cave-troll.parts.json`
 - `enemy-demon-v1`: parts in `assets/characters/robelior-demon.parts.json`
@@ -1562,6 +1563,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `characters-robelior-human-knight-cape-v1` | ?x?x? | planned (no spec) | human | cape,characters,cloak,human | Flexible blue lion cape with gold border, hem ornaments and rolled collar of...
 - `characters-robelior-orc-kit-v1` | ?x?x? | uploaded (no spec) | orc | characters,kit,male,modular | Robelior orc man as a modular kit: body, three faces with ears, three hairsty...
 - `characters-robelior-orc-v1` | ?x?x? | uploaded (no spec) | orc | characters,figure,male,orc | Ready-made full-colour Orc man, spiked fur harness in the Robelior toy style...
+- `enemy-axe-knight-v1` | ?x?x? | uploaded | human | axe,enemy,knight,modular | Enemy knight with an axe after the owner's cardboard figure, built from piece...
 - `enemy-bandit-v1` | ?x?x? | uploaded | - | bandit,enemy,r15,r15-body | Enemy Bandit in the blocky toy style of the owner's enemy overview sheet: tan...
 - `enemy-cave-troll-v1` | ?x?x? | uploaded | - | cave,cave-troll,enemy,monster | Enemy Cave troll (monster, small troll), default tier Common 'Gewoehnlich' (h...
 - `enemy-demon-v1` | ?x?x? | uploaded | - | brute,demon,enemy,r15 | Enemy Demon in the blocky toy style of the owner's overview sheet of the big...

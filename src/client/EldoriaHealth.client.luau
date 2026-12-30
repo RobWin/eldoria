@@ -14,6 +14,7 @@ local StarterGui = game:GetService("StarterGui")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
+local ManaHud = require(script.Parent:WaitForChild("ManaHud"))
 local player = Players.LocalPlayer
 
 -- Engine health bar off (Eldoria owns the vitals HUD). Retried a few times in the background.
@@ -92,7 +93,7 @@ local function build()
 	local function place()
 		local viewW = gui.AbsoluteSize.X
 		local touch = EldoriaInput.mode() == "touch"
-		local stack = UiLayout.bottomStack(viewW, gui.AbsoluteSize.Y, touch, survival)
+		local stack = UiLayout.bottomStack(viewW, gui.AbsoluteSize.Y, touch, survival, nil, ManaHud.visible())
 		local function set(frame, block)
 			frame.Position = UDim2.new(0.5, block.left - viewW / 2, 1, -block.top)
 			frame.Size = UDim2.fromOffset(block.right - block.left, block.top - block.bottom)
@@ -131,6 +132,7 @@ local function build()
 		bar.setFraction(fraction, text)
 	end
 	EldoriaInput.onChanged(place)
+	ManaHud.onChanged(place)
 
 	local function unbind()
 		for _, c in ipairs(humanoidConnections) do

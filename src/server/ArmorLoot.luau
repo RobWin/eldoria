@@ -35,6 +35,7 @@ ArmorLoot.DROP_CHANCE = {
 	OrcShaman = 0.05,
 	ShadowCultist = 0.05,
 	Necromancer = 0.05,
+	AxeKnight = 0.05,
 } :: { [string]: number }
 
 local function isFinite(n: any): boolean

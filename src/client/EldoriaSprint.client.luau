@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
 local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
+local ManaHud = require(script.Parent:WaitForChild("ManaHud"))
 
 local player = Players.LocalPlayer
 
@@ -91,7 +92,7 @@ local function buildStaminaBar()
 	local function place()
 		local viewW = gui.AbsoluteSize.X
 		local touch = EldoriaInput.mode() == "touch"
-		local stack = UiLayout.bottomStack(viewW, gui.AbsoluteSize.Y, touch, survival)
+		local stack = UiLayout.bottomStack(viewW, gui.AbsoluteSize.Y, touch, survival, nil, ManaHud.visible())
 		local block = stack.blocks.stamina
 		local height = block.top - block.bottom
 		bolt.Position = UDim2.new(0.5, block.left - viewW / 2, 1, -block.top)
@@ -120,6 +121,7 @@ local function buildStaminaBar()
 	player:GetAttributeChangedSignal("Energy"):Connect(render)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 	EldoriaInput.onChanged(place)
+	ManaHud.onChanged(place)
 	place()
 	render()
 end

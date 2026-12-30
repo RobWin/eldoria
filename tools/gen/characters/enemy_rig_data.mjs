@@ -23,6 +23,7 @@ export const FAMILIES = [
   { spec: 'enemy-orc-shaman-v1', template: 'OrcShaman', label: 'Orc Shaman' },
   { spec: 'enemy-shadow-cultist-v1', template: 'ShadowCultist', label: 'Shadow Cultist' },
   { spec: 'enemy-necromancer-v1', template: 'Necromancer', label: 'Necromancer' },
+  { spec: 'enemy-axe-knight-v1', template: 'AxeKnight', label: 'Axe Knight' },
 ];
 
 export function assetIds() {

@@ -32,6 +32,7 @@ local Loc = require(ReplicatedStorage.Eldoria.Loc)
 local SoundDefs = require(ReplicatedStorage.Eldoria.SoundDefs)
 local UiLayout = require(ReplicatedStorage.Eldoria.UiLayout)
 local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
+local ManaHud = require(script.Parent:WaitForChild("ManaHud"))
 local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 local ScreenFx = require(script.Parent:WaitForChild("ScreenFx"))
 local ShotLead = require(script.Parent:WaitForChild("ShotLead"))
@@ -388,7 +389,9 @@ local function bossTop(): number
 		safe.X,
 		safe.Y,
 		EldoriaInput.mode() == "touch",
-		GameMode.rules(GameMode.CURRENT).survival
+		GameMode.rules(GameMode.CURRENT).survival,
+		nil,
+		ManaHud.visible()
 	)
 	local from, to = hitGui.AbsolutePosition, safeGui.AbsolutePosition
 	local inset = if from and to then to.Y - from.Y else 0

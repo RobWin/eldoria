@@ -19,6 +19,7 @@ local DISPLAY: { [string]: boolean } = {
 	vitals = true,
 	health = true,
 	stamina = true,
+	mana = true,
 	hunger = true,
 	thirst = true,
 	healingUse = true,
@@ -482,6 +483,88 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "mana bar: only with a staff in the hand, full and without a number, gone on put-away and respawn",
+		run = function(s)
+			local world, gui = newRow(s, "EldoriaMana", "EldoriaMana", true)
+			local bar = gui:FindFirstChild("Mana")
+			assert(not gui.Enabled and not world.mana.visible(), "empty hand")
+			local sword = world.newTool("IronSword")
+			sword.Parent = world.player.Character
+			assert(not gui.Enabled, "a sword is no staff")
+			sword.Parent = nil
+			local staff = world.newTool("ElderStaff")
+			staff.Parent = world.player.Character
+			assert(gui.Enabled and world.mana.visible(), "staff")
+			for _, mode in ipairs({ "KeyboardAndMouse", "Touch" }) do
+				world.controls.prefer(mode)
+				local stack = s.layout.bottomStack(844, 390, mode == "Touch", false, nil, true)
+				local block = stack.blocks.mana
+				assert(bar.Position.X.Offset == block.left + stack.iconCol - 844 / 2, mode .. ": x")
+				assert(bar.Position.Y.Offset == -block.top, mode .. ": y")
+				assert(bar:FindFirstChild("Value").Text == "", mode .. ": placeholder, no number")
+			end
+			staff.Parent = nil
+			assert(not gui.Enabled, "put away")
+			staff.Parent = world.player.Character
+			world.spawn(world.player)
+			assert(not gui.Enabled and not world.mana.visible(), "the new character holds nothing")
+		end,
+	},
+	{
+		name = "mana signal: the real HUD scripts re-place when the staff is drawn and put away",
+		run = function(s)
+			local function follows(world: any, object: any, mouse: (boolean) -> number, label: string)
+				-- A tall view: in a short one the Normal stack gets no extra row.
+				local gui = object.Parent
+				gui.AbsoluteSize = { X = 844, Y = 720 }
+				gui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
+				local staff = world.newTool("ElderStaff")
+				assert(mouse(true) ~= mouse(false), label .. ": the case can tell")
+				assert(object.Position.Y.Offset == mouse(false), label .. ": before")
+				staff.Parent = world.player.Character
+				assert(object.Position.Y.Offset == mouse(true), label .. ": drawn")
+				staff.Parent = nil
+				assert(object.Position.Y.Offset == mouse(false), label .. ": put away")
+			end
+			local function stack(mana: boolean): any
+				return s.layout.bottomStack(844, 720, false, false, nil, mana)
+			end
+			local healthWorld, healthGui = newRow(s, "EldoriaHealth", "EldoriaHealth", true)
+			follows(healthWorld, healthGui:FindFirstChild("VitalsPanel"), function(mana)
+				return -stack(mana).blocks.vitals.top
+			end, "health")
+			local airWorld, airGui = newRow(s, "EldoriaBreath", "EldoriaBreath", true)
+			follows(airWorld, airGui:FindFirstChild("Air"), function(mana)
+				return -stack(mana).transients.air.top
+			end, "breath")
+			local sprintWorld, bolt = newSprint(s)
+			follows(sprintWorld, bolt, function(mana)
+				return -stack(mana).blocks.stamina.top
+			end, "sprint")
+
+			-- Touch, a view where the heal button stands above the vitals: it moves with them.
+			local hud, world = newHud(s)
+			local w, h = 560, 700
+			assert(
+				s.layout.touchHud(w, h, false, true).heal.y ~= s.layout.touchHud(w, h, false, false).heal.y,
+				"the case can tell"
+			)
+			hud.gui.AbsoluteSize = { X = w, Y = h }
+			hud.gui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
+			local staff = hud.equip("ElderStaff")
+			assert(
+				hud.button("heal").Position.Y.Offset == s.layout.touchHud(w, h, false, true).heal.y,
+				"drawn"
+			)
+			staff.Parent = nil
+			assert(
+				hud.button("heal").Position.Y.Offset == s.layout.touchHud(w, h, false, false).heal.y,
+				"away"
+			)
+			assert(world.mana.visible() == false, "signal off")
+		end,
+	},
+	{
 		name = "touch weapon button: one button with the held item, a tap only cycles, no slots; gone with the mouse",
 		run = function(s)
 			local world, gui = newRow(s, "EldoriaHotbar", "EldoriaHotbar", false)
@@ -626,10 +709,13 @@ local cases: { Case } = {
 			for index = 1, #sizes do
 				table.insert(sizes, { sizes[index][1], sizes[index][2], 1 }) -- hardcore
 			end
+			for index = 1, #sizes do
+				table.insert(sizes, { sizes[index][1], sizes[index][2], sizes[index][3] or 0, 1 }) -- with mana
+			end
 			for _, size in ipairs(sizes) do
 				local w, h = size[1], size[2]
-				local at = w .. "x" .. h .. " "
-				local rects: any = L.touchHud(w, h, size[3] == 1)
+				local at = w .. "x" .. h .. (if size[4] == 1 then " mana " else " ")
+				local rects: any = L.touchHud(w, h, size[3] == 1, size[4] == 1)
 				rects.compass =
 					{ x = (w - COMPASS_WIDTH) / 2, y = 14, w = COMPASS_WIDTH, h = COMPASS_BOTTOM - 14 }
 				local mission = L.missionLayout(w, true, 0).banner
@@ -661,6 +747,7 @@ local cases: { Case } = {
 								and (
 									a == "health"
 									or a == "stamina"
+									or a == "mana"
 									or a == "hunger"
 									or a == "thirst"
 								) -- its bars
@@ -740,8 +827,8 @@ local cases: { Case } = {
 			local L = s.layout
 			for _, size in ipairs(PHONES) do
 				local w, h = size[1], size[2]
-				for _, survival in ipairs({ false, true }) do
-					local v = L.touchHud(w, h, survival)
+				for _, case in ipairs({ { false, false }, { true, false }, { false, true }, { true, true } }) do
+					local v = L.touchHud(w, h, case[1], case[2])
 					local at = w .. "x" .. h .. " "
 					assert(v.vitals.y + v.vitals.h == h, at .. "flush")
 					assert(math.abs(v.vitals.x + v.vitals.w / 2 - w / 2) <= 0.5, at .. "centred")

@@ -78,15 +78,17 @@ local cases: { Case } = {
 			for _, view in { { 1280, 720 }, { 1920, 1080 } } do
 				local width, height = view[1], view[2]
 				for _, survival in { false, true } do
-					local hud = s.layout.hud(width, 9, false, survival, height)
-					local rect = hud.transients.boss
-					check(rect.right - rect.left <= 600, "at most 600 wide")
-					check(math.abs((rect.left + rect.right) / 2 - width / 2) < 1e-9, "centred")
-					check(rect.top < height / 2, "stays in the lower half")
-					check(not overlaps(rect, hud.transients.healing), "healing bar " .. width)
-					check(not overlaps(rect, hud.transients.spell), "spell label " .. width)
-					for name, block in hud.blocks do
-						check(not overlaps(rect, block), `{name} at {width}`)
+					for _, mana in { false, true } do
+						local hud = s.layout.hud(width, 9, false, survival, height, mana)
+						local rect = hud.transients.boss
+						check(rect.right - rect.left <= 600, "at most 600 wide")
+						check(math.abs((rect.left + rect.right) / 2 - width / 2) < 1e-9, "centred")
+						check(rect.top < height / 2, "stays in the lower half")
+						check(not overlaps(rect, hud.transients.healing), "healing bar " .. width)
+						check(not overlaps(rect, hud.transients.spell), "spell label " .. width)
+						for name, block in hud.blocks do
+							check(not overlaps(rect, block), `{name} at {width}`)
+						end
 					end
 				end
 			end

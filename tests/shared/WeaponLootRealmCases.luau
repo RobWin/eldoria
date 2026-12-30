@@ -19,6 +19,7 @@ local TEMPLATES = {
 	"OrcShaman",
 	"ShadowCultist",
 	"Necromancer",
+	"AxeKnight",
 }
 local REALM_PEOPLES = { "human", "elf", "dwarf", "orc" }
 local N = 4000
@@ -197,6 +198,7 @@ local cases: { Case } = {
 				OrcShaman = "orc",
 				ShadowCultist = "undead",
 				Necromancer = "undead",
+				AxeKnight = "bandit",
 			}
 			for _, template in ipairs(TEMPLATES) do
 				local people = (own :: any)[template]

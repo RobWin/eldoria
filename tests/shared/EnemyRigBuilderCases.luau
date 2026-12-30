@@ -102,7 +102,7 @@ local cases: { Case } = {
 		run = function(s)
 			local _, creatures, warnings = start(s, loadAll(s))
 			check(#warnings == 0, tostring(warnings[1]))
-			check(#creatures:GetChildren() == 41, "forty-one templates")
+			check(#creatures:GetChildren() == 42, "forty-two templates")
 			local parents = { Root = "HumanoidRootPart", Waist = "LowerTorso", Neck = "UpperTorso" }
 			local children = { Root = "LowerTorso", Waist = "UpperTorso", Neck = "Head" }
 			for _, side in { "Left", "Right" } do
@@ -272,6 +272,7 @@ local cases: { Case } = {
 				ShadowCultist = "Skeleton",
 				Necromancer = "Skeleton",
 				OrcShaman = "OrcRaider",
+				AxeKnight = "Bandit",
 			}
 			local fresh = s.load(BUILDER, { Parent = { EnemyRigData = s.data } })
 			local whole = start(s, loadAll(s))
@@ -298,7 +299,7 @@ local cases: { Case } = {
 				check(expected[template], template)
 				count += 1
 			end
-			check(count == 5, "five stand-ins")
+			check(count == 6, "six stand-ins")
 		end,
 	},
 	{
@@ -317,7 +318,7 @@ local cases: { Case } = {
 					return fakeAsset(s, rig, preset, mode)
 				end)
 				check(builder.variantFor("OrcRaider", 0) == nil, mode .. ": no orc")
-				check(#creatures:GetChildren() == 38, mode .. ": the others are built")
+				check(#creatures:GetChildren() == 39, mode .. ": the others are built")
 				check(#warnings == 3, `{mode}: one warning per preset, got {#warnings}`)
 				check(
 					builder.settled("OrcRaider") and builder.awaitSettled(function() end),
@@ -346,7 +347,7 @@ local cases: { Case } = {
 				end,
 				warn = error,
 			})
-			check(#threads == 41 and not builder.settled("Skeleton"), "loading in the background")
+			check(#threads == 42 and not builder.settled("Skeleton"), "loading in the background")
 			check(builder.settled("DwarfOutlaw"), "other types do not wait")
 			local waited = 0
 			check(not builder.awaitSettled(function(seconds)
