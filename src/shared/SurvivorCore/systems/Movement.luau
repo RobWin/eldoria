@@ -796,7 +796,8 @@ function Movement.start(_options: { [string]: any }?)
 				SurvivalStats.adjust(player, "Energy", -c.Energy.SprintDrainPerSecond * step)
 				state.lastEnergyUseTime = os.clock()
 			elseif
-				not swimming
+				-- Eldoria change (issue #590): with the bed under the feet (attribute set by EldoriaBreath) a swimmer recovers.
+				(not swimming or (player.Character and player.Character:GetAttribute("EldoriaWaterFooting") == true))
 				and mayRegen
 				-- Eldoria change: walking regenerates slowly, but not while sprint or block is requested
 				-- (a guard-broken held shield therefore does not recover while walking either). Prototype: block never counts.

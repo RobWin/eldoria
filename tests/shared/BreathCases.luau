@@ -265,6 +265,24 @@ add("server: standing in shallow water costs nothing", function(s)
 	expect(w.energy[player] == 100 and body.attributes.EldoriaAir == nil)
 end)
 
+add("server: a tired swimmer over the bed pays nothing and may recover", function(s)
+	expect(s.rules.REST_HEIGHT < s.rules.FOOTING_HEIGHT, "where the client rests, the server sees footing")
+	local w = server(s, FOUR)
+	local body, player = w.join(10)
+	w.energy[player] = 0
+	w.run(0.2)
+	expect(body.attributes.EldoriaSinking == true and body.attributes.EldoriaWaterFooting == nil, "deep")
+	body.at(3 + s.rules.REST_HEIGHT) -- feet this far above the bed
+	w.run(0.2)
+	expect(body.attributes.EldoriaWaterFooting == true, "footing")
+	w.energy[player] = s.rules.RECOVERED -- what the vendor Movement gives back there
+	w.run(0.2)
+	expect(w.energy[player] == s.rules.RECOVERED and body.attributes.EldoriaSinking == nil, "swims again")
+	body.at(40)
+	w.run(0.2)
+	expect(body.attributes.EldoriaWaterFooting == nil, "on land")
+end)
+
 add("server: without the Energy system nobody sinks", function(s)
 	local w = server(s, FOUR)
 	local body, player = w.join(21)

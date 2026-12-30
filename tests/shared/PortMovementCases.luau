@@ -768,7 +768,7 @@ local cases: { Case } = {
 			h.startChain()
 			expect(h.port.drainEnergy({}, 1) == nil, "nil before the movement boot")
 			h.startMovement()
-			local player = h.join("Swimmer")
+			local player, humanoid, character = h.join("Swimmer")
 			expect(h.port.drainEnergy(player, 30) == 70 and h.energy[player] == 70, "taken once")
 			expect(h.port.drainEnergy(player, 0) == 70, "0 only reads")
 			for _, bad in { -5, 0 / 0, math.huge } do
@@ -784,6 +784,13 @@ local cases: { Case } = {
 			h.clock.now += 2
 			h.tick()
 			expect(h.energy[player] > 0, "recovers afterwards")
+			local rested = h.energy[player]
+			humanoid.state = s.fakes.Enum.HumanoidStateType.Swimming
+			h.tick()
+			expect(h.energy[player] == rested, "not while swimming in open water")
+			character:SetAttribute("EldoriaWaterFooting", true) -- set by EldoriaBreath over the bed
+			h.tick()
+			expect(h.energy[player] > rested, "but with the bed under the feet")
 		end,
 	},
 	{

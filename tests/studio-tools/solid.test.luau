@@ -92,6 +92,50 @@ check(
 	solid.classify({ partName = "slab", modelName = "", width = 20, height = 0.8, depth = 20 }) == "soft"
 )
 
+for _, name in
+	{
+		"elf-petal-litter-a",
+		"BlossomCore",
+		"clover-a",
+		"daisy-a",
+		"foxglove-a",
+		"hazel-a",
+		"cattails-a",
+		"WildFlowers",
+	}
+do
+	check("names: plant " .. name, kind(name, "") == "soft" and kind("Mesh", "env-toy-" .. name) == "soft")
+end
+check("names: a blossom tree has a trunk", kind("Mesh", "env-elfland-tree-blossom-a") == "tree")
+check("names: a crown module has none", kind("elfland_tree_crown_green", "") == "soft")
+local function flatRock(height: number): string
+	return solid.classify({ partName = "rock-group-a", modelName = "", width = 4, height = height, depth = 3 })
+end
+check("names: a low rock counts, a pebble does not", flatRock(1) == "rock" and flatRock(0.5) == "soft")
+
+-- A scene is one model with loose meshes; the neighbour's trunk must not hide a small spruce.
+do
+	local world, services = newWorld()
+	local scene = model(world, "ElfGlade")
+	local spruce = put(scene, "spruce-small-a", 9, 14, 9)
+	local x = spruce.CFrame.Position.X
+	local neighbour = put(scene, "COL trunk", 2.8, 14, 2.8, "Part")
+	neighbour.CanCollide, neighbour.CFrame = true, CFrame.new(x + 3, 7, 3)
+	local small = put(scene, "rock-group-a", 3, 1.1, 2)
+	function services.setFidelity(): string
+		return "Default"
+	end
+	local record = run(services, { preview = false })
+	check("scene: spruce and small rock", record.counts.tree == 1 and record.counts.rock == 1, record.summary)
+	local trunk = scene:FindFirstChild("TrunkCollider")
+	check(
+		"scene: the spruce has its own trunk",
+		trunk ~= nil and math.abs(trunk.CFrame.Position.X - x) < 1e-3
+	)
+	check("scene: the small rock is solid", small.CanCollide)
+	check("scene: a second run changes nothing", run(services, { preview = false }).changed == 0)
+end
+
 local world, services = newWorld()
 local oak = model(world, "env-toy-oak-a")
 local crown = put(oak, "Mesh", 20, 30, 20)

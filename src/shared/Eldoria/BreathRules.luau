@@ -16,6 +16,9 @@ local BreathRules = {}
 BreathRules.AIR_ATTRIBUTE = "EldoriaAir" -- character: share of the air left, nil = full
 BreathRules.SINK_ATTRIBUTE = "EldoriaSinking" -- character: true while it has no strength to swim
 
+-- character, set by the server: true while it is in the water with the bed under its feet; there Energy comes back
+BreathRules.FOOTING_ATTRIBUTE = "EldoriaWaterFooting"
+
 BreathRules.AIR_SECONDS = 15
 BreathRules.REFILL_SECONDS = 4
 BreathRules.DAMAGE_SECONDS = 1 -- one hit per second without air ...
@@ -23,6 +26,10 @@ BreathRules.DAMAGE = 0.1 -- ... of this share of MaxHealth
 BreathRules.SWIM_COST = 2 -- Energy per second: 50 seconds from full
 BreathRules.RECOVERED = 15 -- Energy from which a sinking character swims again
 BreathRules.SINK_SPEED = 4 -- studs per second
+-- Studs between feet and ground. A swimmer floats a little above the bed, so the server counts more as footing than the
+-- distance at which the client stops sinking.
+BreathRules.FOOTING_HEIGHT = 3
+BreathRules.REST_HEIGHT = 2
 
 local MAX_STEP = 0.5 -- a server hitch must not cost more than this
 local STEPS = 20 -- the published share moves in these steps, to keep replication low

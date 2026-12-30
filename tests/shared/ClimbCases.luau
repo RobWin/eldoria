@@ -32,18 +32,110 @@ local function around(first: { any }, others: { any }): { { any } }
 	return list
 end
 
+-- What the guard's rays find around (x, 0) on a profile: at(x) returns height and slope in degrees, nil = nothing.
+type Profile = (number) -> (number?, number?)
+local function probes(at: Profile, x: number): (any, { any })
+	local function probe(px: number): any
+		local height, degrees = at(px)
+		return if height then { up = up(degrees or 0), height = height } else false
+	end
+	local ring = {}
+	for index = 0, 7 do
+		ring[index + 1] = probe(x + 0.9 * math.cos(index * math.pi / 4))
+	end
+	return probe(x), ring
+end
+local function slope(degrees: number): Profile
+	return function(x: number): (number?, number?)
+		return x * math.tan(math.rad(degrees)), degrees
+	end
+end
+
 add("jump on stairs and paths, not on a steep face", function(s)
 	for _, degrees in { 0, 33.8, 43.5, 44.3, 49 } do
-		expect(s.rules.mayJump({ up(degrees) }), degrees .. " must stay walkable")
+		local footing = s.rules.newFooting()
+		for x = 0, 60 do -- all the way up
+			local centre, ring = probes(slope(degrees), x)
+			expect(
+				s.rules.mayJump(footing, (centre :: any).height, centre, ring),
+				degrees .. " must stay walkable"
+			)
+		end
 	end
 	for _, degrees in { 51, 60, 75, 89 } do
-		expect(not s.rules.mayJump({ up(degrees), up(degrees) }), degrees .. " is too steep")
+		local centre, ring = probes(slope(degrees), 0)
+		expect(not s.rules.mayJump(s.rules.newFooting(), 0, centre, ring), degrees .. " is too steep")
+	end
+	for _, tread in { 1, 1.5, 2.5 } do
+		local footing = s.rules.newFooting()
+		for x = 0, 60, 0.25 do
+			-- a stair of 44 degrees, with a wall on one side when the rays miss there
+			local centre, ring = probes(function(px: number): (number?, number?)
+				return math.floor(px / tread) * tread * 0.966, 0
+			end, x)
+			ring[2], ring[3], ring[4] = false, false, false
+			expect(s.rules.mayJump(footing, (centre :: any).height, centre, ring), "stair " .. tread)
+		end
 	end
 end)
 
-add("one flat spot under the feet is enough, air forbids nothing", function(s)
-	expect(s.rules.mayJump({ up(70), up(5), up(70) }), "edge of a flat place")
-	expect(s.rules.mayJump({}), "air")
+add("the edge of a platform is enough, air forbids nothing", function(s)
+	local footing = s.rules.newFooting()
+	s.rules.stand(footing, 0)
+	local edge = probes(function(x: number): (number?, number?)
+		return if x <= 0.1 then 30 else nil, 0
+	end, 0)
+	local _, ring = probes(function(x: number): (number?, number?)
+		return if x <= 0.1 then 30 else nil, 0
+	end, 0)
+	expect(s.rules.mayJump(footing, 30, edge, ring) and footing.base == 30, "edge")
+	expect(s.rules.mayJump(footing, 20, false, {}), "air on the way down")
+end)
+
+-- Jump, land on the wall one jump higher, jump again: how high does a character get?
+local function hopped(rules: any, at: Profile): number
+	local footing, feet = rules.newFooting(), 0
+	local flat, flatRing = probes(slope(0), 0)
+	expect(rules.mayJump(footing, 0, flat, flatRing), "start on the ground")
+	for _ = 1, 20 do
+		local centre, ring = probes(function(x: number): (number?, number?)
+			local height, degrees = at(x)
+			return if height then feet + height else nil, degrees
+		end, 0)
+		if not rules.mayJump(footing, feet, centre, ring) then
+			break
+		end
+		feet += 7
+	end
+	return feet
+end
+
+add("no hop from ledge to ledge up a wall", function(s)
+	for _, width in { 0.6, 1, 1.2 } do
+		local high = hopped(s.rules, function(x: number): (number?, number?)
+			return if math.abs(x) <= width / 2 then 0 else nil, 0
+		end)
+		expect(high == 7, width .. " wide ledge: " .. high)
+	end
+	local rough = hopped(s.rules, function(): (number?, number?)
+		return nil, nil
+	end)
+	expect(rough == 7, "a contact beside the body that no ray finds: " .. rough)
+	local shelf = hopped(s.rules, function(x: number): (number?, number?)
+		return if x > -0.8 then 0 else nil, 0
+	end)
+	expect(shelf > 100, "a ledge wide enough to stand on is a new start")
+end)
+
+add("poor footing at the same height still allows a jump", function(s)
+	local footing = s.rules.newFooting()
+	s.rules.stand(footing, 10)
+	for _ = 1, 5 do -- from post to post
+		expect(s.rules.mayJump(footing, 12, { up = 1, height = 12 }, {}))
+	end
+	expect(not s.rules.mayJump(footing, 14, { up = 1, height = 14 }, {}), "higher")
+	expect(s.rules.mayJump(footing, 4, false, {}) and footing.base == 4, "slid down: starts there")
+	expect(not s.rules.mayJump(footing, 8, false, {}), "and not from further up")
 end)
 
 add("calm water does not fall", function(s)
@@ -72,7 +164,7 @@ add("water that drops to its neighbour falls", function(s)
 	)
 end)
 
--- The client script on a fake world. world.normal = ground, world.truss, world.columns(ix, iz) = terrain water.
+-- The client script on a fake world. world.normal = ground at height world.ground, world.truss, world.columns(ix, iz) = terrain water.
 local function guard(s: any): any
 	local vector = {}
 	local function vec(x: number, y: number, z: number): any
@@ -82,7 +174,7 @@ local function guard(s: any): any
 		return vec(a.X + b.X, a.Y + b.Y, a.Z + b.Z)
 	end
 	local flat = column(8, nil)
-	local world: any = { clock = 0, normal = up(0), truss = false }
+	local world: any = { clock = 0, normal = up(0), ground = 11, truss = false }
 	function world.columns(_ix: number, _iz: number): { any }
 		return flat
 	end
@@ -158,7 +250,9 @@ local function guard(s: any): any
 		},
 		workspace = {
 			Raycast = function(_: any, _origin: any, _down: any): any
-				return if world.normal then { Normal = { Y = world.normal } } else nil
+				return if world.normal
+					then { Normal = { Y = world.normal }, Position = { Y = world.ground } }
+					else nil
 			end,
 			GetPartBoundsInBox = function(): { any }
 				return if world.truss
@@ -261,6 +355,20 @@ add("guard stops jumps on a steep face and gives them back", function(s)
 	expect(humanoid.enabled.Jumping == true, "walkable again")
 end)
 
+add("guard stops a jump high up a wall without ground, and starts anew in the water", function(s)
+	local w = guard(s)
+	local humanoid, root = w.spawn()
+	w.step()
+	w.normal, root.Position.Y = nil, 20
+	w.step(0.01)
+	expect(humanoid.enabled.Jumping == false, "6 studs above the ground")
+	humanoid.state = "Swimming"
+	w.step(0.01)
+	humanoid.state = "Running"
+	w.step(0.01)
+	expect(humanoid.enabled.Jumping == true, "out of the water")
+end)
+
 add("guard allows climbing only at a truss", function(s)
 	local w = guard(s)
 	local humanoid = w.spawn()
@@ -305,7 +413,11 @@ add("guard lets a swimmer without Energy sink until ground is close", function(s
 	w.step()
 	expect(root.AssemblyLinearVelocity.Y == -s.breath.SINK_SPEED, "sinks")
 	root.AssemblyLinearVelocity.Y = 3
-	w.normal = up(20)
+	w.normal, w.ground = up(20), 11 - s.breath.REST_HEIGHT - 0.4
+	w.step()
+	expect(root.AssemblyLinearVelocity.Y == -s.breath.SINK_SPEED, "the bed is still too far away to rest")
+	root.AssemblyLinearVelocity.Y = 3
+	w.ground = 11 - s.breath.REST_HEIGHT + 0.1
 	w.step()
 	expect(root.AssemblyLinearVelocity.Y == 3, "walks out over the bed")
 	w.normal = nil

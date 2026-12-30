@@ -104,7 +104,10 @@ nach denselben Regeln wie *Prüfung*, und macht sie fest. Zuerst in einer Kopie 
 4. *Letzten entfernen* setzt alles zurück, was dieses Modul im Platz je geändert hat (Attribut `EldoriaSolid`).
 
 Ohne Fenster, in der Befehlszeile: `solid.apply(solid.plan({ preview = true }), { Workspace = workspace, Terrain = workspace.Terrain })`.
-Grenzen: Teile, in deren Kern schon etwas Festes liegt, gelten als versorgt. Nur in Lune geprüft, noch nicht in Studio.
+Bäume gelten nur dann als versorgt, wenn in ihrer Mitte schon etwas Festes steht; der Stamm des Nachbarbaums zählt nicht. Steine zählen ab 0,8 Studs Höhe.
+Grenzen: Andere Teile, in deren Kern schon etwas Festes liegt, gelten als versorgt. Studio-Test am 30.12.2026 in einer Kopie der
+Elfen-Lichtung: Zurücknehmen stellte alle Teile wieder her, aber Pflanzen galten als hart und 68 kleine Fichten fehlten. Beides ist
+seitdem geändert, bisher nur in Lune geprüft.
 
 ## Stand der Prüfung
 

@@ -1,14 +1,14 @@
 --[[
 	Eldoria - steep ground, false ladders and falling water (this player's own character). The rules are ClimbRules.
 
-	  slope   MaxSlopeAngle, and no jump while only steep ground is under the feet: a sliding character could
-	          otherwise hop up any mountain side
+	  slope   MaxSlopeAngle, no jump while only steep ground is under the feet, and no jump higher and higher from
+	          ledges or rough rock: a sliding character could otherwise hop up any mountain side
 	  climb   the Climbing state only near a TrussPart; Roblox also climbs stacks of thin parts that look like a ladder
 	  water   a swimmer in falling terrain water is carried down; one without Energy sinks (the server decides, see
-	          BreathRules) until ground is close, so that it can still walk out of the water
+	          BreathRules) until the bed is close, where it rests until it can swim again
 
 	This client simulates its own character, so the rules act here and a cheating client can switch them off.
-	Runtime behaviour is UNVERIFIED in Studio.
+	Studio test 2026-12-30 (docs/GAME-DESIGN.md): the ledge rule and the rest on the bed are newer and UNVERIFIED there.
 ]]
 
 local Players = game:GetService("Players")
@@ -26,13 +26,11 @@ local LADDER_BOX = Vector3.new(8, 10, 8) -- wide enough to notice a ladder befor
 local REACH = 2.5
 local CELL = 4 -- studs, terrain voxel
 local CELLS_BELOW, CELLS_ABOVE = 4, 3
-local PROBES = {
-	Vector3.zero,
-	Vector3.new(0.9, 0, 0),
-	Vector3.new(-0.9, 0, 0),
-	Vector3.new(0, 0, 0.9),
-	Vector3.new(0, 0, -0.9),
-}
+local RING = {}
+for index = 0, 7 do
+	local angle = index * math.pi / 4
+	RING[index + 1] = Vector3.new(0.9 * math.cos(angle), 0, 0.9 * math.sin(angle))
+end
 -- In these states a jump is no jump off the ground: out of the water, off a ladder, out of a seat.
 local FREE = { [State.Swimming] = true, [State.Climbing] = true, [State.Seated] = true }
 
@@ -44,7 +42,7 @@ groundParams.IgnoreWater = true
 local ladderParams = OverlapParams.new()
 ladderParams.FilterType = Enum.RaycastFilterType.Exclude
 
-local body = nil -- { humanoid, root, jump, climb, falling, lookAt }
+local body = nil -- { humanoid, root, footing, jump, climb, falling, lookAt }
 
 local function bodyOf(character)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -55,7 +53,15 @@ local function bodyOf(character)
 		groundParams.FilterDescendantsInstances = { character }
 		ladderParams.FilterDescendantsInstances = { character }
 		humanoid.MaxSlopeAngle = Rules.MAX_SLOPE
-		body = { humanoid = humanoid, root = root, jump = true, climb = true, falling = false, lookAt = 0 }
+		body = {
+			humanoid = humanoid,
+			root = root,
+			footing = Rules.newFooting(),
+			jump = true,
+			climb = true,
+			falling = false,
+			lookAt = 0,
+		}
 	end
 	return body
 end
@@ -67,16 +73,25 @@ local function allow(state, key, humanoidState, allowed)
 	end
 end
 
-local function normalsUnder(state)
-	local down = Vector3.new(0, -(state.root.Size.Y / 2 + state.humanoid.HipHeight + REACH), 0)
-	local normals = {}
-	for _, offset in ipairs(PROBES) do
-		local hit = workspace:Raycast(state.root.Position + offset, down, groundParams)
-		if hit then
-			table.insert(normals, hit.Normal.Y)
+-- Returns the height of the feet, the ground under the middle, the ground around it, and the highest ground found.
+local function groundUnder(state)
+	local position = state.root.Position
+	local legs = state.root.Size.Y / 2 + state.humanoid.HipHeight
+	local down = Vector3.new(0, -(legs + REACH), 0)
+	local highest = -math.huge
+	local function probe(origin)
+		local hit = workspace:Raycast(origin, down, groundParams)
+		if hit == nil then
+			return false
 		end
+		highest = math.max(highest, hit.Position.Y)
+		return { up = hit.Normal.Y, height = hit.Position.Y }
 	end
-	return normals
+	local centre, ring = probe(position), {}
+	for index, offset in ipairs(RING) do
+		ring[index] = probe(position + offset)
+	end
+	return position.Y - legs, centre, ring, highest
 end
 
 local function ladderNear(root)
@@ -126,15 +141,23 @@ local connection = RunService.PreSimulation:Connect(function()
 		allow(state, "climb", State.Climbing, ladderNear(state.root))
 		state.falling = doing == State.Swimming and inFallingWater(state.root.Position)
 	end
-	local normals = normalsUnder(state)
-	allow(state, "jump", State.Jumping, FREE[doing] == true or Rules.mayJump(normals))
+	local feet, centre, ring, ground = groundUnder(state)
+	if FREE[doing] then
+		Rules.stand(state.footing, feet)
+		allow(state, "jump", State.Jumping, true)
+	else
+		allow(state, "jump", State.Jumping, Rules.mayJump(state.footing, feet, centre, ring))
+	end
 	if doing ~= State.Swimming then
 		return
 	end
 	local speed = nil
 	if state.falling then
 		speed = Rules.CARRY_SPEED
-	elseif #normals == 0 and player.Character:GetAttribute(BreathRules.SINK_ATTRIBUTE) == true then
+	elseif
+		feet - ground > BreathRules.REST_HEIGHT
+		and player.Character:GetAttribute(BreathRules.SINK_ATTRIBUTE) == true
+	then
 		speed = BreathRules.SINK_SPEED
 	end
 	local velocity = state.root.AssemblyLinearVelocity
