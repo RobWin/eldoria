@@ -442,8 +442,8 @@ Source: `tools/gen/ui` (Blender), output `assets/ui/frames/<name>.png`, slice ma
 
 Uploaded as Model assets through Open Cloud under user 12232298137 with the owner's approval. Own work, generated from
 the project's Blender sources by `tools/gen/creatures/export_wildlife.py`. Only referenced by
-`src/shared/Eldoria/WildlifeManifest.luau`. These uploads carry vertex colours; the script now
-writes fur-textured GLBs under the same names, whose upload will replace these ids.
+`src/shared/Eldoria/WildlifeManifest.luau`. These uploads carry vertex colours and are superseded
+(see the next tables; the current meshes are in "Wildlife models v1, toy style" below).
 
 | Species | File | Asset ID | Moderation | SHA-256 |
 |---|---|---|---|---|
@@ -452,7 +452,7 @@ writes fur-textured GLBs under the same names, whose upload will replace these i
 | Rabbit | `creatures-rabbit-v1.glb` | 103674516194980 | Approved | `2a67511d0c31215e7841ed0c151aebea48ffcc73d5ebd322b86bbfbae40669b0` |
 | Wolf | `creatures-wolf-v1.glb` | 81354793632023 | Approved | `739d3ee76d9adc247c6f4384a47f71d0aa34ee36e5bd0b7085a34c54a03da550` |
 
-## Wildlife models v1, textured (2026-12-26)
+## Wildlife models v1, textured (2026-12-26, superseded: version 1 of the ids)
 
 Uploaded as Model assets through Open Cloud under user 12232298137 with the owner's approval. Own work (project Blender
 sources with fur and feather maps), exported by `tools/gen/creatures/export_wildlife.py`. These replace the vertex-colour
@@ -473,9 +473,9 @@ uploads above in `WildlifeManifest.luau`. Seen in a local Studio play test (2026
 | Rooster | `creatures-rooster-v1-fur.glb` | 71255485119926 | Approved | `9306c35d933fccf9502392c0f385bfdb44872bd1009c370410eeb5404a43e631` |
 | Goose | `creatures-goose-v1-fur.glb` | 123707382048571 | Approved | `38186d4bce4c7152d53ef66ef68ec55b953d7442fc7e8fdc4134ac7964a5c524` |
 
-## Wildlife models v1, reshaped (2026-12-26)
+## Wildlife models v1, reshaped (2026-12-26, version 1 of these ids)
 
-Same pipeline and approval, new shapes for seven species. These replace their textured ids above.
+Same pipeline and approval, new shapes for seven species. These replace their textured ids above. Since 2026-12-29 the ids of these seven (and the other five of the textured table) hold the toy meshes as version 2; the SHA-256 values here are those of the fur files.
 
 | Species | File | Asset ID | Moderation | SHA-256 |
 |---|---|---|---|---|
@@ -486,6 +486,34 @@ Same pipeline and approval, new shapes for seven species. These replace their te
 | Pig | `creatures-pig-v1-fur2.glb` | 89776767392487 | Approved | `444423c6ee60941d86e71d1e70e972a117402fcd1f88d06e93c02b7c3e79381f` |
 | Cow | `creatures-cow-v1-fur2.glb` | 136164507191009 | Approved | `d672c4e18e1ceb957e8d9d0747e39c3e7221f170e26f85e587f7855e255075c9` |
 | Horse | `creatures-horse-v1-fur2.glb` | 95734697232570 | Approved | `74c36b670b5d67671c4fd85ad5f02333140487e97874db3b3065f5d93b9c113a` |
+
+## Wildlife models v1, toy style (2026-12-29, current)
+
+The faceted toy meshes were uploaded on 2026-12-29 **over the 12 existing asset ids** (same ids as the rows
+above that name them as current; the asset now has version/revision 2, moderation Approved). Version 1 of each id is the
+fur mesh of the tables above. Source: the toy blends `assets/source/eldoria-creatures-<species>-toy-v1.blend`, exported
+by `tools/gen/creatures/export_wildlife.py` (PR 572, merge commit 530401ce); upload files
+`%USERPROFILE%\Documents\EldoriaUpload\creatures-<species>-v1-toy2.glb`. Checked: all 12 built from main code in a
+throwaway local Studio place and animate; lie/rest poses seen for deer, roe deer, goat and wolf. No real place (hub,
+Vier Reiche) is synced yet.
+
+**Rollback needs both**: asset version 1 of the ids and the `WildlifeManifest.luau` from before commit c996a68e
+(manifest and mesh must come from the same mesh; otherwise the animal is missing or misplaced).
+
+| Species | File | Asset ID | Version | Moderation | SHA-256 |
+|---|---|---|---|---|---|
+| Deer | `creatures-deer-v1-toy2.glb` | 131860023049659 | 2 | Approved | `9f91e6e1697595958ce2e1029c911779a3693309ae2b37b4d7cba5025d4671b3` |
+| RoeDeer | `creatures-roedeer-v1-toy2.glb` | 80060817170620 | 2 | Approved | `b60f091ab8b8c46adbd7ff65e7fcc5ed8c27dd22b543eb291f0bac211b46ca2b` |
+| Rabbit | `creatures-rabbit-v1-toy2.glb` | 118744979473358 | 2 | Approved | `e145feaff2b4242273caa4aa8532e9f695d950920cff42d526337b2913e16f27` |
+| Wolf | `creatures-wolf-v1-toy2.glb` | 133244102577103 | 2 | Approved | `f1bd28b2b2761ebf96dfd95b40051f54a83617e5bd7ed4b3280e9b246ce293eb` |
+| Pig | `creatures-pig-v1-toy2.glb` | 89776767392487 | 2 | Approved | `ade9ecb921e8128032faff08f99b509b8f6f0a3eda2257390aa9197498a8fb1a` |
+| Sheep | `creatures-sheep-v1-toy2.glb` | 128274815488680 | 2 | Approved | `8e7e89c56294317b07ee692c1a40b237e4416fd6d6ae23649d6f1e7808062f93` |
+| Goat | `creatures-goat-v1-toy2.glb` | 103401732480307 | 2 | Approved | `35598cb2b68a805f44ca861bb66c06af54e7500f26393b649282ce41afe35592` |
+| Cow | `creatures-cow-v1-toy2.glb` | 136164507191009 | 2 | Approved | `7bec95fd1406033055e757a76b93a7787c773ba623f0125c43c4484956a122b7` |
+| Horse | `creatures-horse-v1-toy2.glb` | 95734697232570 | 2 | Approved | `eb8af835b152dc98cf0b0629b5d019bdf3a752bc86b1333247db4cff7e380f18` |
+| Hen | `creatures-hen-v1-toy2.glb` | 87614297042913 | 2 | Approved | `0ef6e5bd30da02fafbfeb917cec07ac7c0e6fa013a406fe867db9175764b780f` |
+| Rooster | `creatures-rooster-v1-toy2.glb` | 71255485119926 | 2 | Approved | `42ee840f3e4ac2dcd3dcef7a413dfb26f5dafab9ae122ff6362ed3294cabf2ea` |
+| Goose | `creatures-goose-v1-toy2.glb` | 123707382048571 | 2 | Approved | `bacd9ca1e42b504bddd301169fa9291a2cc93a31019d32fe2d058125a806a16c` |
 
 ## Low-poly race concept figures (2026-12-26)
 

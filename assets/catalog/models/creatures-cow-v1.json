@@ -14,5 +14,5 @@
       "state": "current"
     }
   ],
-  "notes": "Current export source: the toy mesh assets/source/eldoria-creatures-cow-toy-v1.blend (tools/gen/creatures/toy/cow.py, own work), not yet uploaded. The listed asset id 136164507191009 still holds the earlier fur mesh. About that fur mesh: Own work (procedural, tools/gen/creatures/cow.py). Highland cow, quad rig. Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
+  "notes": "Current export source: the toy mesh assets/source/eldoria-creatures-cow-toy-v1.blend (tools/gen/creatures/toy/cow.py, own work). Uploaded 2026-12-29 over the listed asset id 136164507191009 (asset version 2, moderation Approved, GLB creatures-cow-v1-toy2.glb, SHA-256 7bec95fd1406033055e757a76b93a7787c773ba623f0125c43c4484956a122b7); version 1 is the earlier fur mesh, kept for rollback. Built from main code in a throwaway local Studio place and animates; no real place (hub, Vier Reiche) synced yet. About that fur mesh: Own work (procedural, tools/gen/creatures/cow.py). Highland cow, quad rig. Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
 }

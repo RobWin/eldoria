@@ -4,7 +4,7 @@
   "category": "creature",
   "creature": "RoeDeer",
   "rigKind": "Quad",
-  "status": "draft; toy mesh is the export source, not yet uploaded, not verified in Studio",
+  "status": "draft; toy mesh is the export source, uploaded 2026-12-29 over the existing asset id (version 2); built and animated in a throwaway local Studio place, not synced to a real place (hub, Vier Reiche)",
   "description": "Roe deer doe in the faceted low-poly toy style: flat shaded, one flat colour per material, base animal without accessories",
   "source": "assets/source/eldoria-creatures-roedeer-toy-v1.blend",
   "generator": "tools/gen/creatures/toy/roedeer.py",
