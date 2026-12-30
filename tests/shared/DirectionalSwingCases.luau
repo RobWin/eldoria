@@ -24,14 +24,14 @@ local function eq(actual: any, expected: any, message: string)
 	end
 end
 
-local function newVictim(position: any): any
+local function newVictim(rec: any, position: any, size: any?): any
 	local hum: any = { Health = 100 }
 	function hum.TakeDamage(self: any, damage: number)
 		self.Health -= damage
 	end
 	return {
 		hum = hum,
-		PrimaryPart = { Position = position },
+		PrimaryPart = rec.newRoot(position, size),
 		FindFirstChildOfClass = function(_: any, class: string): any
 			return if class == "Humanoid" then hum else nil
 		end,
@@ -63,10 +63,10 @@ local function setup(s: any, options: any?): any
 		allow = true,
 		identity = "weapon1:a",
 		damage = 20,
-		mob = newVictim(s.Vector3.new(0, 3, -5)),
+		mob = newVictim(rec, s.Vector3.new(0, 3, -5)),
 	}
 	rec.mobs = { t.mob }
-	rec.module.start(options or {
+	rec.start(options or {
 		bow = true,
 		directional = {
 			rules = s.rules,
@@ -132,7 +132,7 @@ local cases: { Case } = {
 			eq(t.take(), "gate:swing resolve", "legacy order, no identity question")
 			t.rec.module.cancelSwing(t.player)
 			for _, bad in ipairs({ true, {}, { rules = s.rules } } :: { any }) do
-				expect(not pcall(s.newCombat({}).module.start, { directional = bad }), "malformed option")
+				expect(not pcall(s.newCombat({}).start, { directional = bad }), "malformed option")
 			end
 		end,
 	},
@@ -213,7 +213,7 @@ local cases: { Case } = {
 			swing()
 			eq(#heard, 0, "killed")
 			given.mobHit = true
-			expect(not pcall(s.newCombat({}).module.start, { directional = given }), "malformed")
+			expect(not pcall(s.newCombat({}).start, { directional = given }), "malformed")
 		end,
 	},
 	{
@@ -422,7 +422,7 @@ local cases: { Case } = {
 		run = function(s)
 			local V = s.Vector3
 			local t = setup(s)
-			local behind, side = newVictim(V.new(0, 3, 2)), newVictim(V.new(3, 3, 0))
+			local behind, side = newVictim(t.rec, V.new(0, 3, 2)), newVictim(t.rec, V.new(3, 3, 0))
 			t.rec.mobs = { behind, side, t.mob }
 			t.intent("right")
 			t.rec.advance(0.61)
@@ -441,6 +441,12 @@ local cases: { Case } = {
 			t.player.Character.PrimaryPart.CFrame = { LookVector = V.new(0, 0, 1) }
 			t.rec.advance(0.61)
 			expect(#t.rec.damaged == 2 and t.rec.damaged[2].model == behind, "turned around")
+			-- The nearest point of the box counts here too: the centre is 72 degrees to the side.
+			local wide = setup(s)
+			wide.rec.mobs = { newVictim(wide.rec, V.new(3, 3, -1), V.new(5, 2, 1)) }
+			wide.intent("right")
+			wide.rec.advance(0.61)
+			eq(#wide.rec.damaged, 1, "a wide body reaches into the arc")
 		end,
 	},
 	{

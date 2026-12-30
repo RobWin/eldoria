@@ -29,19 +29,20 @@ local function ctxFor(s: any, gridInventory: any?, width: number?, height: numbe
 end
 
 -- Real vendor Inventory with a gate installed plus grants (starter = OldSword).
-local function env(s: any, width: number?, height: number?): any
+local function env(s: any, width: number?, height: number?, mayLeave: any?, wrapGate: any?): any
 	local inv, newPlayer = s.newVendor()
 	local gate = s.gate.new(ctxFor(s, nil, width, height))
 	inv.setCapacityGate(gate)
 	local grants = s.grants.new({
 		inventory = inv,
-		gate = gate,
+		gate = if wrapGate then wrapGate(gate) else gate,
 		itemKnown = function(itemId: string): boolean
 			return s.items[itemId] ~= nil
 		end,
 		isStarter = function(itemId: string): boolean
 			return itemId == "OldSword" or itemId == "StoneAxe" or itemId == "StonePickaxe"
 		end,
+		mayLeave = mayLeave,
 	})
 	local p = newPlayer(64)
 	return {
@@ -431,6 +432,108 @@ local cases: { Case } = {
 				sameTotals(totals, gate.totals(p)) and inv.getQty(p, "Wood") == 15 and e.consistent(),
 				"round-trip totals equal"
 			)
+		end,
+	},
+	{
+		name = "ADR 0027 mayLeave dropStack: only true lets a whole stack with extras go",
+		run = function(s)
+			local calls: { any } = {}
+			local answer: any = nil
+			local function mayLeave(piece: any): any
+				table.insert(calls, piece)
+				if answer == "raise" then
+					error("mayLeave boom")
+				end
+				return answer
+			end
+			-- The ledger holds extras on single units only; the stack of five shows that the rule does not rely on it.
+			local function wrapGate(gate: any): any
+				local out = table.clone(gate)
+				out.stackOf = function(player: any, id: string): any
+					local stack = gate.stackOf(player, id)
+					if stack ~= nil and id == "w5" then
+						stack.extras.wear = 5
+					end
+					return stack
+				end
+				return out
+			end
+			local function seeded(hook: any?): any
+				local e = env(s, nil, nil, hook, wrapGate)
+				local function stack(id: string, itemId: string, n: number, x: number, attributes: any): any
+					return {
+						instanceId = id,
+						itemId = itemId,
+						quantity = n,
+						secured = false,
+						x = x,
+						y = 1,
+						attributes = attributes,
+					}
+				end
+				e.gate.seed(e.p, {
+					stack("w1", "LeatherCap", 1, 1, { wear = 7 }),
+					stack("w5", "Wood", 5, 9, nil),
+					stack("s1", "OldSword", 1, 4, { wear = 1 }),
+					stack("b1", "Bread", 2, 7, nil),
+				})
+				expect(e.inv.reproject(e.p), "projection")
+				return e
+			end
+			local function refused(e: any, id: string, n: number?, label: string)
+				local rev, totals = e.gate.revision(e.p), e.gate.totals(e.p)
+				local ok, code, basket = e.grants.dropStack(e.p, id, n)
+				expect(
+					ok == false and code == "not_allowed" and basket == nil,
+					label .. ": got " .. tostring(code)
+				)
+				expect(
+					e.gate.revision(e.p) == rev and sameTotals(totals, e.gate.totals(e.p)) and e.consistent(),
+					label .. ": nothing changed"
+				)
+			end
+			refused(seeded(nil), "w1", nil, "absent")
+			local e = seeded(mayLeave)
+			local answers: { any } = { false, 1, "yes", {}, "raise" }
+			for index, value in answers do
+				answer = value
+				refused(e, "w1", nil, "answer " .. tostring(value))
+				expect(#calls == index, "asked once per call")
+			end
+			answer = nil
+			refused(e, "w1", nil, "no answer")
+			calls = {}
+			answer = true
+			refused(e, "s1", nil, "starter")
+			refused(e, "w5", 2, "partial")
+			refused(e, "w5", 6, "over the quantity")
+			refused(e, "w1", 2, "over one")
+			expect(#calls == 0, "starter, partial and over never ask")
+			answer = false
+			expect(e.grants.dropStack(e.p, "b1") and #calls == 0, "without extras nobody asks")
+			answer = true
+			local ok, code, basket = e.grants.dropStack(e.p, "w1")
+			expect(ok and code == nil and basket, "dropped, got " .. tostring(code))
+			expect(basket.count == 1 and basket.extras.wear == 7, "the basket shows the extras")
+			expect(e.gate.stackOf(e.p, "w1") == nil and e.consistent(), "gone")
+			local piece = calls[1]
+			expect(
+				#calls == 1
+					and piece.instanceId == "w1"
+					and piece.itemId == "LeatherCap"
+					and piece.quantity == 1
+					and piece.extras.wear == 7,
+				"what was asked"
+			)
+			expect(
+				e.grants.dropStack(e.p, "w5", 5) == true and calls[2].quantity == 5,
+				"a whole stack by number"
+			)
+			expect(#calls == 2 and e.gate.stackOf(e.p, "w5") == nil and e.consistent(), "gone too")
+			local bads: { any } = { true, "x", 5, {} }
+			for _, bad in bads do
+				expect(not pcall(env, s, nil, nil, bad), "asserts on " .. type(bad))
+			end
 		end,
 	},
 	{

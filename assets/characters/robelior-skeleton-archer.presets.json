@@ -1,0 +1,90 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_skeleton_archer.py --write-data; presets of assets/characters/robelior-skeleton-archer.parts.json",
+ "kit": "robelior-enemies",
+ "tiers": "names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without shoulder pads.",
+ "presets": [
+  {
+   "id": "skeleton_archer_common",
+   "race": "skeleton_archer",
+   "role": "archer",
+   "tier": "Common",
+   "maxTriangles": 19000,
+   "picks": {
+    "body": "body.archer_body",
+    "head": "head.archer_head",
+    "eyes": "eyes.archer_ink",
+    "face": "face.archer_smirk",
+    "hood": "hood.archer_hood",
+    "torso": "torso.archer_jacket",
+    "bracers": "bracers.archer_bands",
+    "belt": "belt.archer_pouch",
+    "tasset": "tasset.archer_torn",
+    "accessory": "accessory.archer_quiver",
+    "boots": "boots.archer_boots"
+   }
+  },
+  {
+   "id": "skeleton_archer_uncommon",
+   "race": "skeleton_archer",
+   "role": "archer",
+   "tier": "Uncommon",
+   "maxTriangles": 19000,
+   "picks": {
+    "body": "body.archer_body",
+    "head": "head.archer_head",
+    "eyes": "eyes.archer_ink",
+    "face": "face.archer_smirk",
+    "hood": "hood.archer_hood",
+    "torso": "torso.archer_jacket",
+    "shoulders": "shoulders.archer_pads",
+    "bracers": "bracers.archer_bands",
+    "belt": "belt.archer_pouch",
+    "tasset": "tasset.archer_torn",
+    "accessory": "accessory.archer_quiver",
+    "boots": "boots.archer_boots"
+   }
+  },
+  {
+   "id": "skeleton_archer_rare",
+   "race": "skeleton_archer",
+   "role": "archer",
+   "tier": "Rare",
+   "maxTriangles": 19000,
+   "picks": {
+    "body": "body.archer_body",
+    "head": "head.archer_head",
+    "eyes": "eyes.archer_ink",
+    "face": "face.archer_smirk",
+    "hood": "hood.archer_hood",
+    "torso": "torso.archer_jacket",
+    "shoulders": "shoulders.archer_pads",
+    "bracers": "bracers.archer_bands",
+    "belt": "belt.archer_pouch",
+    "tasset": "tasset.archer_torn",
+    "accessory": "accessory.archer_quiver",
+    "boots": "boots.archer_boots"
+   }
+  },
+  {
+   "id": "skeleton_archer_legendary",
+   "race": "skeleton_archer",
+   "role": "archer",
+   "tier": "Legendary",
+   "maxTriangles": 19000,
+   "picks": {
+    "body": "body.archer_body",
+    "head": "head.archer_head",
+    "eyes": "eyes.archer_ink",
+    "face": "face.archer_smirk",
+    "hood": "hood.archer_hood",
+    "torso": "torso.archer_jacket",
+    "shoulders": "shoulders.archer_pads",
+    "bracers": "bracers.archer_bands",
+    "belt": "belt.archer_pouch",
+    "tasset": "tasset.archer_torn",
+    "accessory": "accessory.archer_quiver",
+    "boots": "boots.archer_boots"
+   }
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+  "id": "env-toy-broadleaf-small-snow",
+  "summary": "Toy snow broadleaf tree (small): faceted forked trunk about 3.7 studs wide at the ground with four root blocks, 5 limbs and 21 hexagonal dull green leaf lumps with white snow caps, about 12.6 x 10.7 studs and 13.0 tall.",
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "toy",
+    "tree",
+    "broadleaf",
+    "small",
+    "snow",
+    "forest",
+    "scatter",
+    "winter"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "118236776007518",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "snow, ice",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 6.0,
+    "goesWith": [
+      "env-toy-broadleaf-small-summer",
+      "env-toy-broadleaf-small-spring",
+      "env-toy-conifer-small-snow"
+    ],
+    "density": {
+      "per100x100": [
+        2,
+        6
+      ]
+    }
+  },
+  "notes": "Own work (procedural, tools/gen/toy_trees.py; look and layout in the spec). Four-view renders (coloured with the vertex colours) not reviewed yet; owner review pending. Uploaded 2026-12-29 with the owner's approval: Roblox asset 118236776007518, moderation Approved; not placed in a game place, not checked in Studio by this session (size, colours and collision unverified). Studio set-up: MeshPart.Color = white (the import is grey otherwise, the vertex colours tint it) and Anchored = true. Recommended collision: mesh CanCollide false; invisible anchored collider Part sized to the trunk proxy of the spec, standing on the ground (the visual mesh is NOT collidable)."
+}

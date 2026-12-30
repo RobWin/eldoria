@@ -9,6 +9,8 @@ for pair in harvest.chop:HarvestChop harvest.mine:HarvestMine harvest.gather:Har
   movement.jumpStart:MovementJumpStart movement.fall:MovementFall movement.land:MovementLand \
   combat.chop:CombatChop combat.sliceDiagonal:CombatSliceDiagonal \
   combat.sliceHorizontal:CombatSliceHorizontal \
+  combat.swordRight:CombatSwordRight combat.swordLeft:CombatSwordLeft \
+  combat.swordOverhead:CombatSwordOverhead combo.sword:ComboSword \
   enemy.zombieIdle:EnemyZombieIdle enemy.zombieWalk:EnemyZombieWalk enemy.zombieAttack:EnemyZombieAttack \
   enemy.attack:EnemyAttack enemy.hit:EnemyHit; do
   id="${pair%%:*}"; mod="${pair##*:}"

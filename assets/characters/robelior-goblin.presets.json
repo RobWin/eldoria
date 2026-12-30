@@ -1,0 +1,85 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_goblin.py --write-data; presets of assets/characters/robelior-goblin.parts.json",
+ "kit": "robelior-enemies",
+ "tiers": "names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without pouches; Rare and Legendary add shoulder pads.",
+ "presets": [
+  {
+   "id": "goblin_common",
+   "race": "goblin",
+   "role": "raider",
+   "tier": "Common",
+   "maxTriangles": 16000,
+   "picks": {
+    "body": "body.goblin_body",
+    "head": "head.goblin_head",
+    "ears": "ears.goblin_long",
+    "eyes": "eyes.goblin_ink",
+    "face": "face.goblin_smirk",
+    "torso": "torso.goblin_jerkin",
+    "bracers": "bracers.goblin_leather",
+    "belt": "belt.goblin_plain",
+    "tasset": "tasset.goblin_leather",
+    "boots": "boots.goblin_boots"
+   }
+  },
+  {
+   "id": "goblin_uncommon",
+   "race": "goblin",
+   "role": "raider",
+   "tier": "Uncommon",
+   "maxTriangles": 16000,
+   "picks": {
+    "body": "body.goblin_body",
+    "head": "head.goblin_head",
+    "ears": "ears.goblin_long",
+    "eyes": "eyes.goblin_ink",
+    "face": "face.goblin_smirk",
+    "torso": "torso.goblin_jerkin",
+    "bracers": "bracers.goblin_leather",
+    "belt": "belt.goblin_pouches",
+    "tasset": "tasset.goblin_leather",
+    "boots": "boots.goblin_boots"
+   }
+  },
+  {
+   "id": "goblin_rare",
+   "race": "goblin",
+   "role": "raider",
+   "tier": "Rare",
+   "maxTriangles": 16000,
+   "picks": {
+    "body": "body.goblin_body",
+    "head": "head.goblin_head",
+    "ears": "ears.goblin_long",
+    "eyes": "eyes.goblin_ink",
+    "face": "face.goblin_smirk",
+    "torso": "torso.goblin_jerkin",
+    "shoulders": "shoulders.goblin_pads",
+    "bracers": "bracers.goblin_leather",
+    "belt": "belt.goblin_pouches",
+    "tasset": "tasset.goblin_leather",
+    "boots": "boots.goblin_boots"
+   }
+  },
+  {
+   "id": "goblin_legendary",
+   "race": "goblin",
+   "role": "raider",
+   "tier": "Legendary",
+   "maxTriangles": 16000,
+   "picks": {
+    "body": "body.goblin_body",
+    "head": "head.goblin_head",
+    "ears": "ears.goblin_long",
+    "eyes": "eyes.goblin_ink",
+    "face": "face.goblin_smirk",
+    "torso": "torso.goblin_jerkin",
+    "shoulders": "shoulders.goblin_pads",
+    "bracers": "bracers.goblin_leather",
+    "belt": "belt.goblin_pouches",
+    "tasset": "tasset.goblin_leather",
+    "boots": "boots.goblin_boots"
+   }
+  }
+ ]
+}

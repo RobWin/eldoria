@@ -48,6 +48,7 @@
 	was changed is kept at the MeshPart as VorMesh, VorSize, VorCFrame, VorFarbe; ServerStorage.EldoriaForestScatter_Muster
 	holds one sample per mesh for the way back. Trunk colliders stay. Trees that carry a record are skipped, so after a
 	change of the family rules: restore() first. It adds roughly 100 bytes per changed tree to the map file.
+	Toy trees (vr_toytrees, Spielzeug = true) are left alone by both and are no source for a swap.
 
 	SIZES  refused above MAX_BYTES. trees and plants are counted from one cell in SAMPLE and scaled up; slopes, rock and
 	roads painted wider than planned take some of them away on the client.
@@ -560,7 +561,8 @@ local function savedTrees(rules, realm)
 		if kind == nil then
 			-- Without a texture the part colour is the look (vr_landscape.repair).
 			local paint = part:FindFirstChildOfClass("SurfaceAppearance") == nil
-			kind = { name = key, family = family, paint = paint, trees = {} }
+			local toy = part:GetAttribute("Spielzeug") == true -- vr_toytrees: keeps its colours
+			kind = { name = key, family = family, paint = paint, toy = toy, trees = {} }
 			byMesh[key] = kind
 			families[family] = families[family] or {}
 			table.insert(families[family], kind)
@@ -683,6 +685,9 @@ function M.unify(realm, dry)
 		for _, family in rules.REALMS[name].families do
 			local list, sum = {}, 0
 			for _, kind in lend(name, family) do
+				if kind.toy then
+					continue
+				end
 				sum += kind.count
 				local _, half = halfExtents(kind.part)
 				table.insert(
@@ -699,6 +704,9 @@ function M.unify(realm, dry)
 		out.realms[name] = counts
 		eachSaved(name, function(part, trunk, modelName)
 			counts.trees += 1
+			if part:GetAttribute("Spielzeug") == true then
+				return
+			end
 			if part:GetAttribute("VorMesh") ~= nil or part:GetAttribute("VorFarbe") ~= nil then
 				return
 			end
@@ -771,7 +779,8 @@ function M.restore(realm)
 	for _, name in realms do
 		eachSaved(name, function(part)
 			local key = part:GetAttribute("VorMesh")
-			if key ~= nil and (samples == nil or samples:FindFirstChild(key) == nil) then
+			local toy = part:GetAttribute("Spielzeug") == true
+			if not toy and key ~= nil and (samples == nil or samples:FindFirstChild(key) == nil) then
 				missing[key] = true
 			end
 		end)
@@ -781,6 +790,9 @@ function M.restore(realm)
 	end
 	for _, name in realms do
 		eachSaved(name, function(part)
+			if part:GetAttribute("Spielzeug") == true then
+				return
+			end
 			local key, color = part:GetAttribute("VorMesh"), part:GetAttribute("VorFarbe")
 			if key ~= nil then
 				local sample = samples:FindFirstChild(key)
@@ -974,7 +986,9 @@ local function treeTemplate(kind, realm, name)
 	part:SetAttribute("TrunkHeight", kind.trunk.Size.X)
 	part:SetAttribute("ScaleMin", kind.scaleMin)
 	part:SetAttribute("ScaleMax", kind.scaleMax)
-	if kind.paint and kind.family == "broadleaf" then
+	if kind.toy then
+		part:SetAttribute("Spielzeug", true)
+	elseif kind.paint and kind.family == "broadleaf" then
 		part:SetAttribute("Paint", true) -- the client colours it with leafColor
 	end
 	return part

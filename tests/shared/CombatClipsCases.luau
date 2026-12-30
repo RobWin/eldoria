@@ -8,10 +8,16 @@ local kit = (require("./MovementPoseCases") :: any).kit
 local angleBetween = (require("./RaceGuardCases") :: any).kit.angleBetween
 local stance = (require("./LegStanceCases") :: any).kit
 local shield = (require("./ShieldPoseCases") :: any).kit
+local checksum = (require("./MeleePathReportCases") :: any).checksum
 
 local SERVER = "src/server/EldoriaLibraryCombat.server.luau"
 local SWITCH = "EldoriaLibraryCombat"
 local CLIPS = { "CombatSliceDiagonal", "CombatSliceHorizontal", "CombatChop" }
+local DIRECTIONAL = "swordDirectional"
+local DIRECTIONAL_CLIPS = { "CombatSwordRight", "CombatSwordLeft", "CombatSwordOverhead" }
+-- Pinned pairs: when the retimed clips change, bump CombatClips.REV / DIRECTIONAL_REV and update both.
+local PINNED = { rev = 101, checksum = "4b4d0007" }
+local PINNED_DIRECTIONAL = { rev = 102, checksum = "89068a36" }
 
 local function expect(condition: any, message: string)
 	if not condition then
@@ -68,12 +74,23 @@ case("markers and duration are exactly those of the replaced clip, and Hit shows
 end)
 
 case("retimed(warp(t)) equals source(t) for every part, also between sparse keys", function(s)
+	local subjects: { any } = {}
 	for step, name in ipairs(CLIPS) do
-		local source = s.combat.SOURCES[step]
-		local clip = s.combat.get("sword", step)
+		table.insert(
+			subjects,
+			{ name = name, source = s.combat.SOURCES[step], clip = s.combat.get("sword", step) }
+		)
+	end
+	for step, name in ipairs(DIRECTIONAL_CLIPS) do
+		local cut = s.combat.DIRECTIONAL[step]
+		local clip = s.combat.getDirectional(DIRECTIONAL, step)
+		table.insert(subjects, { name = name, source = cut.source, clip = clip, timing = cut.timing })
+	end
+	for _, subject in ipairs(subjects) do
+		local name, source, clip = subject.name, subject.source, subject.clip
 		local parts = s.melee.partsUsed(source)
 		expect(#parts == 15, name .. " keys " .. #parts .. " parts")
-		local anchors = s.combat.anchors(source, clip.markers)
+		local anchors = s.combat.anchors(source, clip.markers, subject.timing)
 		local previous = -1
 		for index = 0, 700 do
 			local t = source.duration * index / 700
@@ -112,6 +129,16 @@ case("a sparse part is split at the anchors; the inputs stay as they were", func
 	end
 	expect(#source.keyframes == 2 and source.keyframes[1].poses.Head.ry == 0, "source unchanged")
 	expect(clip.markers ~= markers, "markers copied")
+	local late = s.combat.retime(source, markers, { lead = 0.05, tail = 0.15 })
+	expect(late.keyframes[2].time == 0.05 and late.keyframes[6].time == 0.35, "lead and tail are data")
+	local anchors = {
+		{ source = 0.2, target = 0.05 },
+		{ source = 0.4, target = 0.1 },
+		{ source = 0.5, target = 0.12 },
+		{ source = 0.6, target = 0.3 },
+		{ source = 1, target = 0.4 },
+	}
+	expect(s.combat.anchors(source, markers, { anchors = anchors }) == anchors, "the anchor list is data")
 	expect(
 		not pcall(s.combat.retime, source, { TrailOn = 0.02, Hit = 0.1, TrailOff = 0.2, End = 0.5 }),
 		"order"
@@ -132,6 +159,106 @@ case("driver: the variant exists for the sword only and leaves every other looku
 	expect(driver.poseRev("sword", driver.LIBRARY) == s.combat.REV, "revision")
 	expect(driver.poseRev("sword") == s.melee.POSE_REV, "normal revision")
 	expect(driver.variant("sword", 1, false, "Human") == nil, "the shield rule does not know it")
+end)
+
+case("the retimed clips are pinned to their revisions by checksums", function(s)
+	local combo, directional = {}, {}
+	for step = 1, 3 do
+		combo[step] = s.combat.get("sword", step)
+		directional[step] = s.combat.getDirectional(DIRECTIONAL, step)
+	end
+	local a, b = checksum(combo), checksum(directional)
+	expect(s.combat.REV == PINNED.rev and a == PINNED.checksum, "combo clips changed, checksum=" .. a)
+	expect(
+		s.combat.DIRECTIONAL_REV == PINNED_DIRECTIONAL.rev and b == PINNED_DIRECTIONAL.checksum,
+		"directional clips changed, checksum=" .. b
+	)
+end)
+
+-- ===== the directional cuts (not played yet) =====
+
+case("directional: right, left and overhead are valid clips with Hit at the end of the wind-up", function(s)
+	local steps = s.race.modules.DirectionalSwing.STEPS
+	expect(steps.right == 1 and steps.left == 2 and steps.overhead == 3 and steps.thrust == 4, "steps")
+	for step, name in ipairs(DIRECTIONAL_CLIPS) do
+		local source = s.combat.DIRECTIONAL[step].source
+		local clip = s.combat.getDirectional(DIRECTIONAL, step)
+		expect(clip.name == name and source.name == name, "step " .. step .. " is " .. tostring(clip.name))
+		expect(s.combat.getDirectional(DIRECTIONAL, step) == clip, "built once")
+		local errors = s.directional.validate(clip)
+		expect(#errors == 0, name .. ": " .. table.concat(errors, "; "))
+
+		local got, from = s.driver.markers(DIRECTIONAL, step, s.driver.DIRECTIONAL_LIBRARY), source.markers
+		expect(got.Hit == s.rules.WINDUP, name .. " Hit")
+		expect(got.End <= 0.87, name .. " End")
+		expect(math.abs((got.Hit - got.TrailOn) - (from.Hit - from.TrailOn)) < 1e-9, name .. " TrailOn")
+		expect(math.abs((got.TrailOff - got.Hit) - (from.TrailOff - from.Hit)) < 1e-9, name .. " TrailOff")
+		expect(
+			s.driver.stepDuration(DIRECTIONAL, step, s.driver.DIRECTIONAL_LIBRARY) == got.End,
+			name .. " duration"
+		)
+		local keys = clip.keyframes
+		expect(math.abs(keys[2].time - 0.2) < 1e-9, name .. " lead")
+		expect(got.End - keys[#keys - 1].time > 0.15, name .. " has a blend back to the guard")
+	end
+end)
+
+case(
+	"directional: no part turns more than 15 degrees per frame in the blends from and to the guard",
+	function(s)
+		local variant = s.driver.DIRECTIONAL_LIBRARY
+		for step, name in ipairs(DIRECTIONAL_CLIPS) do
+			local keys = s.combat.getDirectional(DIRECTIONAL, step).keyframes
+			for _, span in ipairs({ { 0, keys[2].time }, { keys[#keys - 1].time, keys[#keys].time } }) do
+				local previous = nil
+				for index = 0, 40 do
+					local time = span[1] + (span[2] - span[1]) * index / 40
+					local now = s.driver.evaluate(DIRECTIONAL, step, time, variant)
+					for i, sample in ipairs(previous or {}) do
+						local turn = angleBetween(shown(s, sample), shown(s, now[i]))
+						local perFrame = turn / ((span[2] - span[1]) / 40) / 60
+						expect(
+							perFrame < 15,
+							string.format("%s %s %.1f at %.3f", name, sample.part, perFrame, time)
+						)
+					end
+					previous = now
+				end
+			end
+		end
+	end
+)
+
+case("directional: the thrust falls back to the normal clip, and nothing selects the variant yet", function(s)
+	local driver = s.driver
+	local variant = driver.DIRECTIONAL_LIBRARY
+	for step = 1, 3 do
+		expect(driver.directionalLibraryVariant(DIRECTIONAL, step) == variant, "step " .. step)
+		expect(driver.poseRev(DIRECTIONAL, variant, step) == s.combat.DIRECTIONAL_REV, "revision " .. step)
+		expect(driver.libraryVariant(DIRECTIONAL, step) == nil, "not through the switch of the combo")
+		expect(not driver.ownsBody(DIRECTIONAL, step, variant), "owns no body yet")
+	end
+	expect(driver.directionalLibraryVariant(DIRECTIONAL, 4) == nil, "no thrust")
+	expect(driver.directionalLibraryVariant("sword", 1) == nil, "no combo sword")
+	expect(driver.directionalLibraryVariant(nil, nil) == nil, "no step")
+	expect(driver.poseRev(DIRECTIONAL, variant, 4) == s.directional.POSE_REV, "thrust revision")
+	expect(driver.poseRev(DIRECTIONAL, variant) == s.directional.POSE_REV, "without a step")
+	expect(driver.poseRev("sword", variant, 1) == s.melee.POSE_REV, "combo revision")
+	for weaponType, step in pairs({ [DIRECTIONAL] = 4, sword = 1 }) do
+		local got, normal = driver.markers(weaponType, step, variant), driver.markers(weaponType, step)
+		for _, name in ipairs(s.melee.MARKER_ORDER) do
+			expect(got[name] == normal[name], weaponType .. " " .. name)
+		end
+		expect(
+			checksum(driver.evaluate(weaponType, step, 0.3, variant))
+				== checksum(driver.evaluate(weaponType, step, 0.3)),
+			weaponType .. " pose"
+		)
+	end
+	local animator = s.read("src/client/MeleeAnimator.luau")
+	for _, name in ipairs({ "DIRECTIONAL_LIBRARY", "directionalLibraryVariant" }) do
+		expect(not string.find(animator, name, 1, true), "MeleeAnimator does not use " .. name)
+	end
 end)
 
 -- ===== the real MeleeAnimator =====

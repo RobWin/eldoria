@@ -1,0 +1,405 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_goblin.py --write-data (tables NOTES / BUILDERS there)",
+ "kit": "robelior-enemies",
+ "maxTriangles": 16000,
+ "owners": [
+  "enemies"
+ ],
+ "ownerSessions": {
+  "enemies": "enemy session (tools/gen/characters/enemy_goblin.py, preset file assets/characters/robelior-goblin.presets.json)"
+ },
+ "states": {
+  "blender": [
+   "none",
+   "in-progress",
+   "done"
+  ],
+  "uploaded": [
+   "none",
+   "done"
+  ],
+  "usable": [
+   "none",
+   "done"
+  ]
+ },
+ "parts": [
+  {
+   "id": "body.goblin_body",
+   "slot": "body",
+   "fits": [
+    "goblin"
+   ],
+   "fitting": {
+    "goblin": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-goblin-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Blocky R15 body: dark shirt, green arms and block fists, dark trousers.",
+   "owner": "enemies",
+   "meshes": [
+    "body__goblin_body__LeftFoot__fixed",
+    "body__goblin_body__LeftHand__fixed",
+    "body__goblin_body__LeftLowerArm__fixed",
+    "body__goblin_body__LeftLowerLeg__fixed",
+    "body__goblin_body__LeftUpperArm__fixed",
+    "body__goblin_body__LeftUpperLeg__fixed",
+    "body__goblin_body__LowerTorso__fixed",
+    "body__goblin_body__RightFoot__fixed",
+    "body__goblin_body__RightHand__fixed",
+    "body__goblin_body__RightLowerArm__fixed",
+    "body__goblin_body__RightLowerLeg__fixed",
+    "body__goblin_body__RightUpperArm__fixed",
+    "body__goblin_body__RightUpperLeg__fixed",
+    "body__goblin_body__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-goblin-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "head.goblin_head",
+   "slot": "head",
+   "fits": [
+    "goblin"
+   ],
+   "fitting": {
+    "goblin": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-goblin-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Green head in the shape of the player head (shared Robelior form).",
+   "owner": "enemies",
+   "meshes": [
+    "head__goblin_head__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-goblin-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "ears.goblin_long",
+   "slot": "ears",
+   "fits": [
+    "goblin"
+   ],
+   "fitting": {
+    "goblin": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-goblin-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Long pointed side ears with a darker inner leaf.",
+   "owner": "enemies",
+   "meshes": [
+    "ears__goblin_long__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-goblin-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "eyes.goblin_ink",
+   "slot": "eyes",
+   "fits": [
+    "goblin"
+   ],
+   "fitting": {
+    "goblin": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-goblin-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Black oval eyes.",
+   "owner": "enemies",
+   "meshes": [
+    "eyes__goblin_ink__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-goblin-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "face.goblin_smirk",
+   "slot": "face",
+   "fits": [
+    "goblin"
+   ],
+   "fitting": {
+    "goblin": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-goblin-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Angry slanted brows and a smirk.",
+   "owner": "enemies",
+   "meshes": [
+    "face__goblin_smirk__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-goblin-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "torso.goblin_jerkin",
+   "slot": "torso",
+   "fits": [
+    "goblin"
+   ],
+   "fitting": {
+    "goblin": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-goblin-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Brown leather jerkin with a V neckline, one front strap from the left shoulder over to the right hip and crossed straps on the back, square gold buckles.",
+   "owner": "enemies",
+   "meshes": [
+    "torso__goblin_jerkin__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-goblin-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "bracers.goblin_leather",
+   "slot": "bracers",
+   "fits": [
+    "goblin"
+   ],
+   "fitting": {
+    "goblin": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-goblin-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Leather bracers with two dark bands.",
+   "owner": "enemies",
+   "meshes": [
+    "bracers__goblin_leather__LeftLowerArm__fixed",
+    "bracers__goblin_leather__RightLowerArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-goblin-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "belt.goblin_pouches",
+   "slot": "belt",
+   "fits": [
+    "goblin"
+   ],
+   "fitting": {
+    "goblin": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-goblin-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Broad belt with square gold buckle, front and back pouch.",
+   "owner": "enemies",
+   "meshes": [
+    "belt__goblin_pouches__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-goblin-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "belt.goblin_plain",
+   "slot": "belt",
+   "fits": [
+    "goblin"
+   ],
+   "fitting": {
+    "goblin": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-goblin-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Broad belt with square gold buckle, no pouches (Common).",
+   "owner": "enemies",
+   "meshes": [
+    "belt__goblin_plain__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "in-progress",
+     "evidence": "Built by the Claude worker on 2026-12-29 for another tier; its meshes are not in the default .blend and it was not render-reviewed on its own."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "tasset.goblin_leather",
+   "slot": "tasset",
+   "fits": [
+    "goblin"
+   ],
+   "fitting": {
+    "goblin": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-goblin-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Split leather skirt with a dark hem over the thighs.",
+   "owner": "enemies",
+   "meshes": [
+    "tasset__goblin_leather__LeftUpperLeg__fixed",
+    "tasset__goblin_leather__RightUpperLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-goblin-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "shoulders.goblin_pads",
+   "slot": "shoulders",
+   "fits": [
+    "goblin"
+   ],
+   "fitting": {
+    "goblin": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-goblin-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Leather shoulder pads with a gold rim (Rare, Legendary).",
+   "owner": "enemies",
+   "meshes": [
+    "shoulders__goblin_pads__LeftUpperArm__fixed",
+    "shoulders__goblin_pads__RightUpperArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "in-progress",
+     "evidence": "Built by the Claude worker on 2026-12-29 for another tier; its meshes are not in the default .blend and it was not render-reviewed on its own."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "boots.goblin_boots",
+   "slot": "boots",
+   "fits": [
+    "goblin"
+   ],
+   "fitting": {
+    "goblin": "Own R15 rig R.Rig(SCALES) with the head part top at 5.0 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-goblin-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Big brown boots with cuffs and dark soles.",
+   "owner": "enemies",
+   "meshes": [
+    "boots__goblin_boots__LeftFoot__fixed",
+    "boots__goblin_boots__LeftLowerLeg__fixed",
+    "boots__goblin_boots__RightFoot__fixed",
+    "boots__goblin_boots__RightLowerLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-goblin-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  }
+ ]
+}

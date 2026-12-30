@@ -498,7 +498,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "repair wiring: one call site of the rule, the branch before healing and food, the leaving check, no gold",
+		name = "repair wiring: one call site of the rule per store, the branch before healing and food, the leaving check, no gold",
 		run = function(s)
 			local sites = {}
 			for _, path in ipairs(s.list("src")) do
@@ -509,7 +509,13 @@ local cases: { Case } = {
 					end
 				end
 			end
-			eq(table.concat(sites, " "), "src/server/WeaponInstances.luau", "single call site")
+			-- WeaponLedger is the unwired successor (ADR 0027 slice 4b-2, step 5a); the cutover removes the first one.
+			table.sort(sites)
+			eq(
+				table.concat(sites, " "),
+				"src/server/WeaponInstances.luau src/server/WeaponLedger.luau",
+				"one call site per store"
+			)
 			local instances = s.read("src/server/WeaponInstances.luau")
 			local quotes = select(2, string.gsub(instances, "%.repairQuote%(", ""))
 			eq(quotes, 1, "one quote")

@@ -56,6 +56,7 @@ local cases: { Case } = {
 					hud.healthBottom == hud.staminaBottom + l.STAMINA_BAR_HEIGHT + l.HEALTH_GAP,
 					"health offset"
 				)
+				assert(hud.airBottom >= hud.blocks.health.top, "the air bar does not cover the health bar")
 				local h, st = hud.blocks.health, hud.blocks.stamina
 				assert(h.bottom >= st.top, "health above stamina")
 				assert(

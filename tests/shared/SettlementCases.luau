@@ -51,7 +51,164 @@ local function expectFail(result: any, reason: string)
 	assert(result.reason == reason, "expected reason " .. reason .. ", got " .. tostring(result.reason))
 end
 
+-- `marked` IronSword units with attributes, then `count` plain entries of `quantity` itemId.
+local function content(ctx: any, marked: number, itemId: string, quantity: number, count: number): any
+	local entries: { any } = {}
+	for i = 1, marked do
+		entries[i] = {
+			instanceId = "m" .. i,
+			itemId = "IronSword",
+			quantity = 1,
+			attributes = { roll = i, x = { a = 1 } },
+		}
+	end
+	for _ = 1, count do
+		table.insert(entries, { instanceId = "p" .. #entries, itemId = itemId, quantity = quantity })
+	end
+	return ctx.settlement.withContent(fresh(ctx), entries)
+end
+
+-- marked entries, all entries, units per item
+local function tally(section: any): (number, number, { [string]: number })
+	local marked, units = 0, {}
+	for _, inst in ipairs(section.stash.instances) do
+		units[inst.itemId] = (units[inst.itemId] or 0) + inst.quantity
+		if inst.unique then
+			marked += 1
+			assert(inst.quantity == 1, "a marked stack stays one unit")
+		end
+	end
+	return marked, #section.stash.instances, units
+end
+
 local cases: { Case } = {
+	{
+		name = "Settlement marked stacks: content keeps the mark, change.new carries the attributes",
+		run = function(ctx)
+			local s = ctx.settlement
+			local base = content(ctx, 1, "Wood", 5, 1)
+			assert(
+				base.stash.instances[1].unique == true and base.stash.instances[1].attributes == nil,
+				"mark"
+			)
+			assert(base.stash.instances[2].unique == nil, "no mark")
+			local units = { IronSword = { { roll = 7 } } }
+			local before = snapshot(units)
+			local r = s.import(base, { IronSword = 2, Wood = 1 }, "a", ctx.getItem, units)
+			assert(r.ok, tostring(r.reason))
+			same(s.changeOf(base.stash.instances, r.section.stash.instances), {
+				grow = { { instanceId = base.stash.instances[2].instanceId, quantity = 1 } },
+				new = {
+					{ itemId = "IronSword", quantity = 1, attributes = { roll = 7 } },
+					{ itemId = "IronSword", quantity = 1 },
+				} :: { any },
+				take = {},
+			}, "change")
+			assert(snapshot(units) == before, "input untouched")
+			expectFail(
+				s.import(base, { IronSword = 1 }, "b", ctx.getItem, { Wood = { {} } }),
+				"malformed-units"
+			)
+			expectFail(
+				s.import(base, { Wood = 1 }, "b", ctx.getItem, { Wood = { { roll = 1 } } }),
+				"malformed-units"
+			)
+			expectFail(
+				s.import(
+					base,
+					{ IronSword = 1 },
+					"b",
+					ctx.getItem,
+					{ IronSword = { { roll = 1 }, { roll = 2 } } }
+				),
+				"malformed-units"
+			)
+		end,
+	},
+	{
+		name = "Settlement.import: marked units stay single above 500 stacks, the rest goes on unmarked stacks",
+		run = function(ctx)
+			local s = ctx.settlement
+			local base = content(ctx, 10, "Wood", 99, 495)
+			local list = {}
+			for i = 1, 5 do
+				list[i] = { roll = i }
+			end
+			local r = s.import(base, { IronSword = 9, Wood = 7 }, "a", ctx.getItem, { IronSword = list })
+			assert(r.ok, tostring(r.reason))
+			local marked, all, units = tally(r.section)
+			assert(marked == 15, "marked " .. marked)
+			assert(all == 511, "one oversized plain stack for the other swords: " .. all)
+			assert(units.IronSword == 19 and units.Wood == 495 * 99 + 7, "every unit")
+		end,
+	},
+	{
+		name = "Settlement.import and makeRoom: marked stacks are never folded, not even when nothing else is left",
+		run = function(ctx)
+			local s = ctx.settlement
+			for _, plain in ipairs({ 795, 796 }) do
+				local base = content(ctx, 100, "IronSword", 1, plain)
+				local r = s.import(
+					base,
+					{ IronSword = 1 },
+					"a",
+					ctx.getItem,
+					{ IronSword = { { roll = 1 } } }
+				)
+				assert(r.ok, tostring(r.reason))
+				local marked, all, units = tally(r.section)
+				assert(marked == 101 and all == 896, marked .. " of " .. all)
+				assert(units.IronSword == 101 + plain, "every unit")
+			end
+			local made = s.makeRoom(content(ctx, 200, "IronSword", 1, 690), 128)
+			local marked, all, units = tally(made)
+			assert(marked == 200 and all == 768 and units.IronSword == 890, marked .. " of " .. all)
+			marked, all = tally(s.makeRoom(content(ctx, 800, "Wood", 1, 0), 128))
+			assert(marked == 800 and all == 800, "only marked stacks: it returns")
+			marked, all, units = tally(s.makeRoom(content(ctx, 800, "Wood", 2, 3), 128))
+			assert(marked == 800 and all == 801 and units.Wood == 6, "one plain stack is left")
+		end,
+	},
+	{
+		name = "Settlement.withdraw: marked units leave first, newest first; plain stacks only after them",
+		run = function(ctx)
+			local s = ctx.settlement
+			local function ids(section: any): string
+				local out = {}
+				for _, inst in ipairs(section.stash.instances) do
+					table.insert(
+						out,
+						inst.instanceId .. (if inst.unique then "!" else "") .. "*" .. inst.quantity
+					)
+				end
+				return table.concat(out, " ")
+			end
+			local function take(section: any, quantity: number): any
+				local r =
+					s.withdraw({}, section, req("w", section.revision, "IronSword", quantity), ctx.getItem)
+				assert(r.ok, tostring(r.reason))
+				assert(r.inventory.IronSword == quantity, "inventory")
+				return r.section
+			end
+			-- m1 m2 (marked), then two plain swords behind them: the plain ones used to leave first.
+			local base = content(ctx, 2, "IronSword", 1, 2)
+			same(ids(base), "m1!*1 m2!*1 p2*1 p3*1", "layout")
+			same(ids(take(base, 1)), "m1!*1 p2*1 p3*1", "the newest marked unit leaves")
+			same(ids(take(base, 2)), "p2*1 p3*1", "both marked units, newest first")
+			same(ids(take(base, 3)), "p2*1", "then the newest plain one")
+			same(ids(take(base, 4)), "", "all of it")
+			-- A plain stack of 3 behind a marked unit: marked first, then 2 from the stack.
+			local mixed = content(ctx, 1, "IronSword", 3, 1)
+			same(ids(take(mixed, 3)), "p1*1", "marked, then two of the stack")
+			-- Without marked units: unchanged, newest stack first.
+			local plain = content(ctx, 0, "IronSword", 2, 2)
+			same(ids(take(plain, 3)), "p0*1", "single backward pass")
+			-- Marked units of another item do not count.
+			local other = content(ctx, 1, "Wood", 4, 1)
+			local r = s.withdraw({}, other, req("w", other.revision, "Wood", 3), ctx.getItem)
+			assert(r.ok and ids(r.section) == "m1!*1 p1*1", "other item")
+		end,
+	},
 	{
 		name = "Settlement.normalize fills defaults and keeps unknown fields without mutating",
 		run = function(ctx)

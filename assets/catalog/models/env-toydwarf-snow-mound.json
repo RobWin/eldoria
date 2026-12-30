@@ -1,0 +1,27 @@
+{
+  "id": "env-toydwarf-snow-mound",
+  "summary": "Toy snow mound: heap of faceted snow lumps with two granite tips.",
+  "category": "terrain",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "snow",
+    "mound",
+    "winter",
+    "scatter"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "snow, rock, along walls and paths",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-cliff-wall-a",
+      "env-toy-spruce-a"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded in bundle 125069674205374 (2026-12-28, approved), not placed, not verified in Studio."
+}

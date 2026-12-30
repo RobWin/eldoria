@@ -1626,8 +1626,9 @@ local cases: { Case } = {
 			assert(not string.find(dodge, 'Energy", %+', 1, false), "dodge never refunds Energy")
 			local _, adjusts = string.gsub(vendor, "SurvivalStats%.adjust%(", "")
 			assert(
-				adjusts == 6,
-				"Energy writes: jump, sprint drain, regen, dodge, blocked hit, combo spend; got " .. adjusts
+				adjusts == 7,
+				"Energy writes: jump, sprint drain, regen, dodge, blocked hit, combo spend, swimming; got "
+					.. adjusts
 			)
 			local setupDodge = section("local function setupCharacter(", "\nend\n")
 			assert(
@@ -2218,6 +2219,14 @@ local cases: { Case } = {
 				["88850982380041"] = true, -- skeleton_warrior_legendary
 				["118553456968865"] = true, -- minotaur_brute_uncommon
 				["86169978859342"] = true, -- cave_troll_common
+				["131999231066908"] = true, -- goblin_common
+				["77454392780989"] = true, -- goblin_uncommon
+				["138751681852752"] = true, -- goblin_rare
+				["71887532369764"] = true, -- goblin_legendary
+				["131752748331372"] = true, -- kobold_common
+				["87492535106177"] = true, -- kobold_uncommon
+				["138932260110483"] = true, -- kobold_rare
+				["127945927297841"] = true, -- kobold_legendary
 				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
 				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
 				["135629253292812"] = true, -- hideout-campfire

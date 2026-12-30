@@ -40,14 +40,14 @@ local function slice(text: string, from: string, to: string): string
 	return string.sub(text, first, last)
 end
 
-local function newVictim(position: any): any
+local function newVictim(rec: any, position: any, size: any?): any
 	local hum: any = { Health = 1000 }
 	function hum.TakeDamage(self: any, damage: number)
 		self.Health -= damage
 	end
 	return {
 		hum = hum,
-		PrimaryPart = { Position = position },
+		PrimaryPart = rec.newRoot(position, size),
 		FindFirstChildOfClass = function(_: any, class: string): any
 			return if class == "Humanoid" then hum else nil
 		end,
@@ -76,10 +76,10 @@ local function setup(s: any, withoutCombo: boolean?): any
 		allow = true,
 		identity = "weapon1:a",
 		log = {},
-		mob = newVictim(s.Vector3.new(0, 3, -5)),
+		mob = newVictim(rec, s.Vector3.new(0, 3, -5)),
 	}
 	rec.mobs = { t.mob }
-	rec.module.start({
+	rec.start({
 		directional = {
 			rules = s.rules,
 			isDirectional = function(itemId: any): boolean
@@ -275,11 +275,11 @@ local cases: { Case } = {
 			eq(#t.rec.interrupts, 0, "an ordinary swing interrupts nobody")
 			eq(t.rec.hooks[1].ctx.comboStep, nil, "no step")
 			local off = s.newCombat({})
-			off.module.start({})
+			off.start({})
 			eq(table.find(off.created, "ComboIntent"), nil, "prototype off")
 			for _, bad in ipairs({ true, {}, { rules = s.combo } } :: { any }) do
 				local given = { rules = s.rules, isDirectional = print, identity = print, combo = bad }
-				expect(not pcall(s.newCombat({}).module.start, { directional = given }), "malformed")
+				expect(not pcall(s.newCombat({}).start, { directional = given }), "malformed")
 			end
 		end,
 	},
@@ -517,7 +517,7 @@ local cases: { Case } = {
 		run = function(s)
 			local V = s.Vector3
 			local t = setup(s)
-			local other = newVictim(V.new(0, 3, -7))
+			local other = newVictim(t.rec, V.new(0, 3, -7))
 			t.rec.mobs = { t.mob, other }
 			t.press()
 			t.run(0.4)
@@ -542,6 +542,13 @@ local cases: { Case } = {
 			turned.run(0.8)
 			eq(#turned.rec.damaged, 2, "the last blow")
 
+			-- The nearest point of the box counts here too: the centre is 72 degrees to the side.
+			local wide = setup(s)
+			wide.rec.mobs = { newVictim(wide.rec, V.new(3, 3, -1), V.new(5, 2, 1)) }
+			wide.press()
+			wide.run(0.4)
+			eq(#wide.rec.damaged, 1, "a wide body reaches into the arc")
+
 			local late = setup(s)
 			late.mob.PrimaryPart.Position = V.new(0, 3, -9)
 			late.press()
@@ -556,7 +563,7 @@ local cases: { Case } = {
 		name = "Combo: it ends when its target dies, by the blow itself or by somebody else",
 		run = function(s)
 			local t = setup(s)
-			t.rec.mobs = { t.mob, newVictim(s.Vector3.new(0, 3, -6)) }
+			t.rec.mobs = { t.mob, newVictim(t.rec, s.Vector3.new(0, 3, -6)) }
 			t.rec.onHook = function(name: string)
 				if name == "combat:hit" then
 					t.mob.hum.Health = 0

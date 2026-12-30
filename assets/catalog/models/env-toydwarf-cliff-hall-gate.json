@@ -1,0 +1,32 @@
+{
+  "id": "env-toydwarf-cliff-hall-gate",
+  "summary": "Toy dwarf hall gate: two-level fortress front with a tall portal arch, large closed double doors, pillars with navy hammer banners and braziers, a glowing rune lintel, a shield and a lit gallery.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "gate",
+    "portal",
+    "fortress",
+    "hall",
+    "landmark",
+    "banner",
+    "rune",
+    "modular"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat, in a two-level cliff row",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-cliff-wall-a",
+      "env-toydwarf-tile-paving",
+      "env-toydwarf-stairs-carved"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded in bundle 125069674205374 (2026-12-28, approved), not placed, not verified in Studio."
+}

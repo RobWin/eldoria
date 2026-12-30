@@ -29,8 +29,8 @@ local cases: { Case } = {
 			local r = s.registry
 			eq(
 				#r.ids(),
-				31,
-				"id count (3 harvest + 7 movement + 3 combat + 2 shield + 5 enemy + 6 reaction + 5 attack)"
+				35,
+				"id count (3 harvest + 7 movement + 6 combat + 1 combo + 2 shield + 5 enemy + 6 reaction + 5 attack)"
 			)
 			for id, clip in pairs({
 				["harvest.chop"] = "HarvestChop",
@@ -128,6 +128,9 @@ local cases: { Case } = {
 				chop = "CombatChop",
 				sliceDiagonal = "CombatSliceDiagonal",
 				sliceHorizontal = "CombatSliceHorizontal",
+				swordRight = "CombatSwordRight",
+				swordLeft = "CombatSwordLeft",
+				swordOverhead = "CombatSwordOverhead",
 			}) do
 				local id = "combat." .. name
 				local entry = r.get(id)
@@ -159,6 +162,43 @@ local cases: { Case } = {
 					eq((time :: number) > previous, true, id .. " marker order at " .. marker)
 					previous = time :: number
 				end
+			end
+		end,
+	},
+	{
+		name = "Registry: the sword combo carries numbered markers per strike in order, equal to module and manifest",
+		run = function(s: any)
+			local r = s.registry
+			local entry = r.get("combo.sword")
+			eq(entry ~= nil, true, "registered")
+			eq(entry.clip, "ComboSword", "clip")
+			eq(entry.loop, false, "loop")
+			eq(entry.speed, nil, "speed")
+			eq(entry.category, "combo", "category")
+			eq(entry.weaponType, "sword", "weapon")
+			eq(entry.priority, r.COMBAT_PRIORITY, "priority")
+			eq(entry.robloxAssetId, nil, "asset id")
+			eq(
+				table.concat(entry.markers, ","),
+				"TrailOn1,Hit1,TrailOff1,TrailOn2,Hit2,TrailOff2,TrailOn3,Hit3,TrailOff3,End",
+				"markers"
+			)
+			local module: string = s.read("src/shared/Eldoria/AnimationClips/ComboSword.luau")
+			local manifest: string = s.read("assets/animations/manifest.json")
+			local at = string.find(manifest, '"id": "combo.sword"', 1, true)
+			eq(at ~= nil, true, "in manifest")
+			local block = string.match(manifest, '"markers": (%b{})', at :: number) :: string
+			local previous = 0
+			for _, marker in ipairs(entry.markers) do
+				local time = tonumber((string.match(module, "\t\t" .. marker .. " = ([%d%.]+),")))
+				eq(time ~= nil, true, "module marker " .. marker)
+				eq(
+					tonumber((string.match(block, '"' .. marker .. '": ([%d%.]+)'))),
+					time,
+					"manifest marker " .. marker
+				)
+				eq((time :: number) > previous, true, "marker order at " .. marker)
+				previous = time :: number
 			end
 		end,
 	},

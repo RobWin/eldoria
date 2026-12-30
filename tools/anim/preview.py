@@ -193,7 +193,11 @@ def main():
 
     marker_i = index_of(marks.get("Hit", marks.get("GatheringImpact", marks.get("Impact", marks["End"]))))
     picks = [round(k * (count - 1) / 7) for k in range(8)] + [marker_i]
-    if grip:
+    if job.get("strikes"):  # combo: TrailOn and Hit of the strikes, the last Hit is the marker tile
+        hits = [index_of(marks[name + str(n + 1)]) for n in range(len(job["strikes"])) for name in ("TrailOn", "Hit")]
+        marker_i = hits.pop()
+        picks = sorted(([0, count - 1] + hits + [round(k * (count - 1) / 4) for k in (1, 2, 3)])[:8]) + [marker_i]
+    elif grip:
         on, off = index_of(marks["TrailOn"]), index_of(marks["TrailOff"])
         picks = [0, on // 2, on, marker_i - 1, marker_i + 1, off, (off + count - 1) // 2, count - 1, marker_i]
     tmp = os.path.join(outdir, "tmp_" + job_id.replace(".", "_"))

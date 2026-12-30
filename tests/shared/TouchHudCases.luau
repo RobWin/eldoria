@@ -14,8 +14,15 @@ local TOP_BAR = 58 -- GuiService inset of the current Roblox top bar: default-in
 local COMPASS_WIDTH, COMPASS_BOTTOM = 520, 68 -- NavigationCompass
 
 -- Only shown, never touched: may lie on the thumbstick zone (all but the mission card only below TOUCH_NARROW).
-local DISPLAY: { [string]: boolean } =
-	{ mission = true, vitals = true, health = true, stamina = true, healingUse = true, spellName = true }
+local DISPLAY: { [string]: boolean } = {
+	mission = true,
+	vitals = true,
+	health = true,
+	stamina = true,
+	healingUse = true,
+	spellName = true,
+	air = true,
+}
 
 local function has(text: string, needle: string): boolean
 	return string.find(text, needle, 1, true) ~= nil

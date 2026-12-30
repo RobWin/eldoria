@@ -1,0 +1,408 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_skeleton_archer.py --write-data (tables NOTES / BUILDERS there)",
+ "kit": "robelior-enemies",
+ "maxTriangles": 19000,
+ "owners": [
+  "enemies"
+ ],
+ "ownerSessions": {
+  "enemies": "enemy session (tools/gen/characters/enemy_skeleton_archer.py, preset file assets/characters/robelior-skeleton-archer.presets.json)"
+ },
+ "states": {
+  "blender": [
+   "none",
+   "in-progress",
+   "done"
+  ],
+  "uploaded": [
+   "none",
+   "done"
+  ],
+  "usable": [
+   "none",
+   "done"
+  ]
+ },
+ "parts": [
+  {
+   "id": "body.archer_body",
+   "slot": "body",
+   "fits": [
+    "skeleton_archer"
+   ],
+   "fitting": {
+    "skeleton_archer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-archer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Blocky R15 body: dark sleeves, ivory forearms, ivory left and dark gloved right block fist, dark trousers.",
+   "owner": "enemies",
+   "meshes": [
+    "body__archer_body__LeftFoot__fixed",
+    "body__archer_body__LeftHand__fixed",
+    "body__archer_body__LeftLowerArm__fixed",
+    "body__archer_body__LeftLowerLeg__fixed",
+    "body__archer_body__LeftUpperArm__fixed",
+    "body__archer_body__LeftUpperLeg__fixed",
+    "body__archer_body__LowerTorso__fixed",
+    "body__archer_body__RightFoot__fixed",
+    "body__archer_body__RightHand__fixed",
+    "body__archer_body__RightLowerArm__fixed",
+    "body__archer_body__RightLowerLeg__fixed",
+    "body__archer_body__RightUpperArm__fixed",
+    "body__archer_body__RightUpperLeg__fixed",
+    "body__archer_body__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-archer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "head.archer_head",
+   "slot": "head",
+   "fits": [
+    "skeleton_archer"
+   ],
+   "fitting": {
+    "skeleton_archer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-archer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Smooth ivory head in the shape of the player head (shared Robelior form).",
+   "owner": "enemies",
+   "meshes": [
+    "head__archer_head__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-archer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "eyes.archer_ink",
+   "slot": "eyes",
+   "fits": [
+    "skeleton_archer"
+   ],
+   "fitting": {
+    "skeleton_archer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-archer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Black oval eyes.",
+   "owner": "enemies",
+   "meshes": [
+    "eyes__archer_ink__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-archer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "face.archer_smirk",
+   "slot": "face",
+   "fits": [
+    "skeleton_archer"
+   ],
+   "fitting": {
+    "skeleton_archer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-archer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Angry slanted brows and a smirk.",
+   "owner": "enemies",
+   "meshes": [
+    "face__archer_smirk__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-archer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "hood.archer_hood",
+   "slot": "hood",
+   "fits": [
+    "skeleton_archer"
+   ],
+   "fitting": {
+    "skeleton_archer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-archer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Dark hood with gold face trim and back seam, and its collar.",
+   "owner": "enemies",
+   "meshes": [
+    "hood__archer_hood__Head__fixed",
+    "hood__archer_hood__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-archer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "torso.archer_jacket",
+   "slot": "torso",
+   "fits": [
+    "skeleton_archer"
+   ],
+   "fitting": {
+    "skeleton_archer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-archer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Dark jacket with gold V trim, diagonal strap from the left shoulder with a gold buckle, back strap.",
+   "owner": "enemies",
+   "meshes": [
+    "torso__archer_jacket__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-archer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "shoulders.archer_pads",
+   "slot": "shoulders",
+   "fits": [
+    "skeleton_archer"
+   ],
+   "fitting": {
+    "skeleton_archer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-archer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Dark shoulder pads with gold rims.",
+   "owner": "enemies",
+   "meshes": [
+    "shoulders__archer_pads__LeftUpperArm__fixed",
+    "shoulders__archer_pads__RightUpperArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-archer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "bracers.archer_bands",
+   "slot": "bracers",
+   "fits": [
+    "skeleton_archer"
+   ],
+   "fitting": {
+    "skeleton_archer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-archer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Short dark bracers with gold bands.",
+   "owner": "enemies",
+   "meshes": [
+    "bracers__archer_bands__LeftLowerArm__fixed",
+    "bracers__archer_bands__RightLowerArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-archer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "belt.archer_pouch",
+   "slot": "belt",
+   "fits": [
+    "skeleton_archer"
+   ],
+   "fitting": {
+    "skeleton_archer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-archer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Broad belt with square gold buckle and a pouch.",
+   "owner": "enemies",
+   "meshes": [
+    "belt__archer_pouch__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-archer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "tasset.archer_torn",
+   "slot": "tasset",
+   "fits": [
+    "skeleton_archer"
+   ],
+   "fitting": {
+    "skeleton_archer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-archer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Ragged dark skirt over the thighs.",
+   "owner": "enemies",
+   "meshes": [
+    "tasset__archer_torn__LeftUpperLeg__fixed",
+    "tasset__archer_torn__RightUpperLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-archer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "accessory.archer_quiver",
+   "slot": "accessory",
+   "fits": [
+    "skeleton_archer"
+   ],
+   "fitting": {
+    "skeleton_archer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-archer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Leather quiver with arrows on the back (worn gear, no bow).",
+   "owner": "enemies",
+   "meshes": [
+    "accessory__archer_quiver__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-archer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "boots.archer_boots",
+   "slot": "boots",
+   "fits": [
+    "skeleton_archer"
+   ],
+   "fitting": {
+    "skeleton_archer": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-skeleton-archer-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Big brown boots with cuffs and dark soles.",
+   "owner": "enemies",
+   "meshes": [
+    "boots__archer_boots__LeftFoot__fixed",
+    "boots__archer_boots__LeftLowerLeg__fixed",
+    "boots__archer_boots__RightFoot__fixed",
+    "boots__archer_boots__RightLowerLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-skeleton-archer-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-30 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  }
+ ]
+}

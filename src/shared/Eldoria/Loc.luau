@@ -223,6 +223,7 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = "{arrow} Ausgang {distance} Studs",
 	},
 	["hud.reach_zone"] = { en = "Reach an exit", de = "Erreiche einen Ausgang" },
+	["hud.air"] = { en = "Air", de = "Luft" },
 	["hud.time_left"] = { en = "{time} left", de = "noch {time}" },
 	["hud.objective"] = {
 		en = "Loot, then extract at a marked exit",
@@ -237,8 +238,8 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = "Verloren: Alles, was du trägst oder angelegt hast, außer der Startausrüstung, auch mitgebrachte Ausrüstung und die Beute dieser Expedition.",
 	},
 	["exit.kept"] = {
-		en = "Kept: your settlement chest, with the loot you extracted. It is not saved: leaving the game loses it.",
-		de = "Behalten: Deine Siedlungstruhe samt der extrahierten Beute. Sie wird nicht gespeichert: Wenn du das Spiel verlässt, ist sie verloren.",
+		en = "Kept: extracted loot returns to your backpack (at your hideout, if any). Chest content and overflow stay in the chest. Nothing is saved.",
+		de = "Behalten: Extrahierte Beute im Rucksack (am Versteck, falls da). Truhe und Überlauf bleiben in der Truhe. Nichts wird gespeichert.",
 	},
 	["exit.abort"] = { en = "Abort run", de = "Expedition abbrechen" },
 	["exit.return"] = { en = "Return to hub", de = "Zurück ins Zentrum" },
@@ -478,6 +479,10 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["hideout.go_refused"] = {
 		en = "You cannot go to your hideout right now.",
 		de = "Du kannst gerade nicht zu deinem Versteck.",
+	},
+	["hideout.arrive_none"] = {
+		en = "You have no hideout yet. Build a campfire to get one: from then on you arrive there.",
+		de = "Du hast noch kein Versteck. Baue ein Lagerfeuer, dann kommst du künftig dort an.",
 	},
 	["hideout.stash_weapon_cap"] = {
 		en = "The chest holds at most {count} weapons.",

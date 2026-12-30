@@ -78,12 +78,18 @@ def source_path(rec, job, key="file"):
 
 
 COMBAT_MARKERS = ("TrailOn", "Hit", "TrailOff", "End")  # TrailMarkers.MARKERS
+STRIKE_MARKERS = COMBAT_MARKERS[:3]
+
+
+def combo_markers(count):
+    """Flat marker names of a combo in time order: TrailOn1, Hit1, TrailOff1, TrailOn2, ... End."""
+    return tuple(name + str(i + 1) for i in range(count) for name in STRIKE_MARKERS) + ("End",)
 
 
 def validate_job(job, tolerance):
     """Pure job rules. Harvest: one-shot with an impact marker. Movement: End marker at the range end; a loop needs
     the jobs.json loopTolerance and a rmFile (speed). Combat: one-shot with a grip and the four trail markers of
-    src/shared/Eldoria/TrailMarkers.luau, TrailOn < Hit < TrailOff <= End. Shield: loop or one-shot, no grip, no rmFile,
+    src/shared/Eldoria/TrailMarkers.luau, TrailOn < Hit < TrailOff <= End, TrailOn never at the range start. Combo: see validate_combo_job. Shield: loop or one-shot, no grip, no rmFile,
     markers exactly {End}, a weaponType (the shield kind) is mandatory, a loop needs the jobs.json loopTolerance.
     Reaction and attack: see validate_reaction_job / validate_attack_job.
     Enemy: no grip; a loop follows the movement loop rules (rmFile, loopTolerance, markers exactly {End}); a one-shot has
@@ -120,8 +126,11 @@ def validate_job(job, tolerance):
         marks = job["markers"]
         if set(marks) != set(COMBAT_MARKERS):
             raise ValueError("%s: combat markers must be exactly %s" % (job["id"], ", ".join(COMBAT_MARKERS)))
-        if not lo <= marks["TrailOn"] < marks["Hit"] < marks["TrailOff"] <= marks["End"]:
-            raise ValueError("%s: markers must keep TrailOn < Hit < TrailOff <= End" % job["id"])
+        check_trail_on_share(job)
+        if not lo < marks["TrailOn"] < marks["Hit"] < marks["TrailOff"] <= marks["End"]:
+            raise ValueError("%s: markers must keep start < TrailOn < Hit < TrailOff <= End" % job["id"])
+    elif job["category"] == "combo":
+        validate_combo_job(job)
     elif job["category"] == "shield":
         if not job.get("weaponType"):
             raise ValueError("%s: a shield clip needs a weaponType" % job["id"])
@@ -143,9 +152,41 @@ def validate_job(job, tolerance):
         raise ValueError("%s: unknown category %r" % (job["id"], job["category"]))
 
 
+def check_trail_on_share(job):
+    share = job.get("trailOnShare")
+    if share is not None and not 0 < share < 1:
+        raise ValueError("%s: trailOnShare must lie between 0 and 1" % job["id"])
+
+
+def validate_combo_job(job):
+    """Several sword strikes in one clip: a one-shot with a grip, a trailOnShare and `strikes`, one source frame window
+    [from, to] per DAMAGING strike (ascending, no overlap; a motion without damage has no window). Markers are flat and
+    numbered (combo_markers), those of strike i inside window i. Raises ValueError."""
+    lo, hi = job["frameRange"]
+    marks = job["markers"]
+    if job["loop"] or job.get("rmFile"):
+        raise ValueError("%s: combo clips are one-shots without rmFile" % job["id"])
+    if not job.get("grip") or job.get("trailOnShare") is None:
+        raise ValueError("%s: a combo needs a grip and a trailOnShare" % job["id"])
+    check_trail_on_share(job)
+    strikes = job.get("strikes") or []
+    if len(strikes) < 2:
+        raise ValueError("%s: a combo needs at least two strikes" % job["id"])
+    if set(marks) != set(combo_markers(len(strikes))):
+        raise ValueError("%s: combo markers must be exactly %s" % (job["id"], ", ".join(combo_markers(len(strikes)))))
+    previous = lo
+    for i, (start, stop) in enumerate(strikes):
+        if not previous <= start < stop <= hi:
+            raise ValueError("%s: strike windows must ascend inside the frame range" % job["id"])
+        on, hit, off = (marks[name + str(i + 1)] for name in STRIKE_MARKERS)
+        if not (lo < on and start <= on < hit < off <= stop):
+            raise ValueError("%s: strike %d must keep TrailOn < Hit < TrailOff inside its window" % (job["id"], i + 1))
+        previous = stop
+
+
 def validate_reaction_job(job):
-    """Player reactions and guards (hit, knockback, get up, shield break, sword block): one-shot, in place, no grip (the
-    UAL rig has no weapon bone, so a blade/grip check is impossible; a sword block is not verified against a blade),
+    """Player reactions and guards (hit, knockback, get up, shield break, sword block): one-shot, in place, no grip (a
+    sword block is not verified against a blade),
     no rmFile, markers {End} or {Impact, End} with Impact inside the range. Raises ValueError."""
     lo, hi = job["frameRange"]
     marks = job["markers"]
@@ -164,7 +205,7 @@ def validate_reaction_job(job):
 
 
 def validate_attack_job(job):
-    """Player sword swings of the UAL (no weapon bone, so no grip and no blade markers): like a reaction, but a swing needs
+    """Player sword swings of the UAL without a grip and blade markers (the gripped ones are combat/combo jobs): like a reaction, but a swing needs
     Impact (the right hand furthest forward, a visual cue; damage time stays with the server). A recovery clip (id ends in
     "Rec") has End only. Raises ValueError."""
     marks = job["markers"]
@@ -459,21 +500,39 @@ def tip_speeds(times, track):
 STRIKE_SHARE = 0.15  # of the peak tip speed
 
 
-def blade_markers(times, track):
+def blade_markers(times, track, on_share=None):
     """Marker times from the retargeted blade: the strike is the run of samples around the fastest one in which the tip
     keeps STRIKE_SHARE of the peak speed (TrailOn = its start, TrailOff = its end); Hit = the sample strictly inside
-    where the blade points most forward (Roblox -Z), i.e. passes the target in front."""
+    where the blade points most forward (Roblox -Z), i.e. passes the target in front.
+    on_share (trailOnShare of a job) replaces STRIKE_SHARE for the START only, so a fast wind-up is not part of the trail.
+    Such a strike may also stop dead at contact: its end sample may be the Hit, TrailOff is then one sample later."""
     speeds = tip_speeds(times, track)
     first = last = max(range(len(speeds)), key=lambda i: speeds[i])
     floor = speeds[first] * STRIKE_SHARE
-    while first > 0 and speeds[first - 1] >= floor:
+    on_floor = speeds[first] * (STRIKE_SHARE if on_share is None else on_share)
+    while first > 0 and speeds[first - 1] >= on_floor:
         first -= 1
     while last < len(speeds) - 1 and speeds[last + 1] >= floor:
         last += 1
     if last == first:
         raise ValueError("strike shorter than two samples")
-    hit = min(range(first + 1, last + 1), key=lambda i: track[i]["blade"][2])
-    return {"TrailOn": times[first], "Hit": times[hit], "TrailOff": times[last + 1]}
+    stop = last + 1 if on_share is None else min(last + 2, len(times) - 1)
+    hit = min(range(first + 1, stop), key=lambda i: track[i]["blade"][2])
+    return {"TrailOn": times[first], "Hit": times[hit], "TrailOff": times[max(last, hit) + 1]}
+
+
+def job_blade_markers(job, src_fps, times, track):
+    """Blade markers (seconds in the clip) of a gripped job: one strike, or one per window of a combo with numbered names."""
+    share = job.get("trailOnShare")
+    if not job.get("strikes"):
+        return blade_markers(times, track, share)
+    lo = job["frameRange"][0]
+    out = {}
+    for n, (start, stop) in enumerate(job["strikes"], 1):
+        inside = [i for i, t in enumerate(times) if (start - lo) / src_fps - 1e-4 <= t <= (stop - lo) / src_fps + 1e-4]
+        found = blade_markers([times[i] for i in inside], [track[i] for i in inside], share)
+        out.update({name + str(n): value for name, value in found.items()})
+    return out
 
 
 def grip_report(profile, grip, keyframes, times, samples, rest):
@@ -597,7 +656,7 @@ def main():
                 series, _scale = retarget(profile, times, samples, rest, tol, grip)
                 keys, _report = build_keys(times, series, tol, {"End": duration}, fps)
                 track = blade_track(profile, grip, keys, times)
-                marks = blade_markers(times, track)
+                marks = job_blade_markers(job, src_fps, times, track)
                 suggestions[job["id"]]["bladeMarkerSeconds"] = {k: round(v, 4) for k, v in marks.items()}
                 suggestions[job["id"]]["bladeMarkerFrames"] = {k: round(lo + v * src_fps, 3) for k, v in marks.items()}
                 suggestions[job["id"]]["bladeTipSpeed"] = [round(v, 1) for v in tip_speeds(times, track)]
@@ -681,6 +740,9 @@ def main():
             entry["grip"] = job["grip"]
             entry["validation"]["grip"] = dict(correctionDeg=grip["correctionDeg"],
                                                **grip_report(profile, grip, keyframes, times, samples, rest))
+            for key in ("trailOnShare", "strikes"):
+                if key in job:
+                    entry[key] = job[key]
         if recovery:
             entry["recovery"] = recovery
             entry["validation"]["recoveryJoinDegrees"] = round(join[0], 3)

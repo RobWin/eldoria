@@ -442,8 +442,8 @@ Source: `tools/gen/ui` (Blender), output `assets/ui/frames/<name>.png`, slice ma
 
 Uploaded as Model assets through Open Cloud under user 12232298137 with the owner's approval. Own work, generated from
 the project's Blender sources by `tools/gen/creatures/export_wildlife.py`. Only referenced by
-`src/shared/Eldoria/WildlifeManifest.luau`. These uploads carry vertex colours; the script now
-writes fur-textured GLBs under the same names, whose upload will replace these ids.
+`src/shared/Eldoria/WildlifeManifest.luau`. These uploads carry vertex colours and are superseded
+(see the next tables; the current meshes are in "Wildlife models v1, toy style" below).
 
 | Species | File | Asset ID | Moderation | SHA-256 |
 |---|---|---|---|---|
@@ -452,7 +452,7 @@ writes fur-textured GLBs under the same names, whose upload will replace these i
 | Rabbit | `creatures-rabbit-v1.glb` | 103674516194980 | Approved | `2a67511d0c31215e7841ed0c151aebea48ffcc73d5ebd322b86bbfbae40669b0` |
 | Wolf | `creatures-wolf-v1.glb` | 81354793632023 | Approved | `739d3ee76d9adc247c6f4384a47f71d0aa34ee36e5bd0b7085a34c54a03da550` |
 
-## Wildlife models v1, textured (2026-12-26)
+## Wildlife models v1, textured (2026-12-26, superseded: version 1 of the ids)
 
 Uploaded as Model assets through Open Cloud under user 12232298137 with the owner's approval. Own work (project Blender
 sources with fur and feather maps), exported by `tools/gen/creatures/export_wildlife.py`. These replace the vertex-colour
@@ -473,9 +473,9 @@ uploads above in `WildlifeManifest.luau`. Seen in a local Studio play test (2026
 | Rooster | `creatures-rooster-v1-fur.glb` | 71255485119926 | Approved | `9306c35d933fccf9502392c0f385bfdb44872bd1009c370410eeb5404a43e631` |
 | Goose | `creatures-goose-v1-fur.glb` | 123707382048571 | Approved | `38186d4bce4c7152d53ef66ef68ec55b953d7442fc7e8fdc4134ac7964a5c524` |
 
-## Wildlife models v1, reshaped (2026-12-26)
+## Wildlife models v1, reshaped (2026-12-26, version 1 of these ids)
 
-Same pipeline and approval, new shapes for seven species. These replace their textured ids above.
+Same pipeline and approval, new shapes for seven species. These replace their textured ids above. Since 2026-12-29 the ids of these seven (and the other five of the textured table) hold the toy meshes as version 2; the SHA-256 values here are those of the fur files.
 
 | Species | File | Asset ID | Moderation | SHA-256 |
 |---|---|---|---|---|
@@ -486,6 +486,34 @@ Same pipeline and approval, new shapes for seven species. These replace their te
 | Pig | `creatures-pig-v1-fur2.glb` | 89776767392487 | Approved | `444423c6ee60941d86e71d1e70e972a117402fcd1f88d06e93c02b7c3e79381f` |
 | Cow | `creatures-cow-v1-fur2.glb` | 136164507191009 | Approved | `d672c4e18e1ceb957e8d9d0747e39c3e7221f170e26f85e587f7855e255075c9` |
 | Horse | `creatures-horse-v1-fur2.glb` | 95734697232570 | Approved | `74c36b670b5d67671c4fd85ad5f02333140487e97874db3b3065f5d93b9c113a` |
+
+## Wildlife models v1, toy style (2026-12-29, current)
+
+The faceted toy meshes were uploaded on 2026-12-29 **over the 12 existing asset ids** (same ids as the rows
+above that name them as current; the asset now has version/revision 2, moderation Approved). Version 1 of each id is the
+fur mesh of the tables above. Source: the toy blends `assets/source/eldoria-creatures-<species>-toy-v1.blend`, exported
+by `tools/gen/creatures/export_wildlife.py` (PR 572, merge commit 530401ce); upload files
+`%USERPROFILE%\Documents\EldoriaUpload\creatures-<species>-v1-toy2.glb`. Checked: all 12 built from main code in a
+throwaway local Studio place and animate; lie/rest poses seen for deer, roe deer, goat and wolf. No real place (hub,
+Vier Reiche) is synced yet.
+
+**Rollback needs both**: asset version 1 of the ids and the `WildlifeManifest.luau` from before commit c996a68e
+(manifest and mesh must come from the same mesh; otherwise the animal is missing or misplaced).
+
+| Species | File | Asset ID | Version | Moderation | SHA-256 |
+|---|---|---|---|---|---|
+| Deer | `creatures-deer-v1-toy2.glb` | 131860023049659 | 2 | Approved | `9f91e6e1697595958ce2e1029c911779a3693309ae2b37b4d7cba5025d4671b3` |
+| RoeDeer | `creatures-roedeer-v1-toy2.glb` | 80060817170620 | 2 | Approved | `b60f091ab8b8c46adbd7ff65e7fcc5ed8c27dd22b543eb291f0bac211b46ca2b` |
+| Rabbit | `creatures-rabbit-v1-toy2.glb` | 118744979473358 | 2 | Approved | `e145feaff2b4242273caa4aa8532e9f695d950920cff42d526337b2913e16f27` |
+| Wolf | `creatures-wolf-v1-toy2.glb` | 133244102577103 | 2 | Approved | `f1bd28b2b2761ebf96dfd95b40051f54a83617e5bd7ed4b3280e9b246ce293eb` |
+| Pig | `creatures-pig-v1-toy2.glb` | 89776767392487 | 2 | Approved | `ade9ecb921e8128032faff08f99b509b8f6f0a3eda2257390aa9197498a8fb1a` |
+| Sheep | `creatures-sheep-v1-toy2.glb` | 128274815488680 | 2 | Approved | `8e7e89c56294317b07ee692c1a40b237e4416fd6d6ae23649d6f1e7808062f93` |
+| Goat | `creatures-goat-v1-toy2.glb` | 103401732480307 | 2 | Approved | `35598cb2b68a805f44ca861bb66c06af54e7500f26393b649282ce41afe35592` |
+| Cow | `creatures-cow-v1-toy2.glb` | 136164507191009 | 2 | Approved | `7bec95fd1406033055e757a76b93a7787c773ba623f0125c43c4484956a122b7` |
+| Horse | `creatures-horse-v1-toy2.glb` | 95734697232570 | 2 | Approved | `eb8af835b152dc98cf0b0629b5d019bdf3a752bc86b1333247db4cff7e380f18` |
+| Hen | `creatures-hen-v1-toy2.glb` | 87614297042913 | 2 | Approved | `0ef6e5bd30da02fafbfeb917cec07ac7c0e6fa013a406fe867db9175764b780f` |
+| Rooster | `creatures-rooster-v1-toy2.glb` | 71255485119926 | 2 | Approved | `42ee840f3e4ac2dcd3dcef7a413dfb26f5dafab9ae122ff6362ed3294cabf2ea` |
+| Goose | `creatures-goose-v1-toy2.glb` | 123707382048571 | 2 | Approved | `bacd9ca1e42b504bddd301169fa9291a2cc93a31019d32fe2d058125a806a16c` |
 
 ## Low-poly race concept figures (2026-12-26)
 
@@ -632,3 +660,88 @@ Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation 
 | skeleton_warrior_legendary | 88850982380041 | 9b1e6714649049d7 |
 | minotaur_brute_uncommon | 118553456968865 | ebb32bdc0bfb5ddd |
 | cave_troll_common | 86169978859342 | 91911970c77163d5 |
+
+### Toy goblin and kobold (2026-12-30, GLB v4)
+
+Part of this section because `enemy_rig_data.mjs` reads it; the exporter commit above does not apply. Exported with `export_enemy_glb.py --version 4` at commit 0d686934. All moderation Approved (creator 12232298137). Loaded in a Studio edit view (static, throwaway place; all meshes present, heights: goblin 5.00, kobold 5.06). Wired behind switch `EldoriaEnemyRigs` (default off). Not playtested; the playtest of 2026-12-29 was with the superseded v2 meshes (see below).
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| goblin_common | 131999231066908 | d0c0ce520dfcaed4 |
+| goblin_uncommon | 77454392780989 | e565f2c5446c3717 |
+| goblin_rare | 138751681852752 | ac4cda8a854672ea |
+| goblin_legendary | 71887532369764 | ca48962714eb9be2 |
+| kobold_common | 131752748331372 | d17952ad615579fc |
+| kobold_uncommon | 87492535106177 | 2751d2edea2fbb6c |
+| kobold_rare | 138932260110483 | 4cc3d152abda7f16 |
+| kobold_legendary | 127945927297841 | 7dba9ac1e7531ac1 |
+
+## Toy goblin and kobold v2 (2026-12-29, superseded)
+
+Superseded by "Toy goblin and kobold (2026-12-30, GLB v4)" above; kept for provenance. Exported with `export_enemy_glb.py` from the branch state of commit 5b05aea0. All moderation Approved (creator 12232298137). Loaded in a Studio edit view (static). Studio playtest of these meshes in a throwaway place 2026-12-29: 4 goblins and 2 kobolds spawned rigged with weapons, walked and attacked (not all presets, not the Warlord).
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| goblin_common | 95744244694459 | c68c77c3d2122929 |
+| goblin_uncommon | 130083377113143 | 411e699c9319385e |
+| goblin_rare | 131669437214177 | 543ecfe814e135fb |
+| goblin_legendary | 74377981577928 | febb5a0d4ba8a0d2 |
+| kobold_common | 123646921859503 | 8c5cf8a1c005f1d3 |
+| kobold_uncommon | 133165049341989 | 8340c82bc73adac3 |
+| kobold_rare | 78124868527148 | 628c006ab0019188 |
+| kobold_legendary | 114753523716323 | eaf106f2a8cd33ab |
+
+## Toy zombie and skeleton archer (2026-12-30, GLB v4)
+
+Uploaded only, not wired into the game. Static Models, all moderation Approved (creator 12232298137). Exported with `export_enemy_glb.py --version 4` at commit 0d686934. Loaded in a Studio edit view (static, throwaway place; all meshes present, heights: zombie 5.30, skeleton archer 5.74); not playtested.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| skeleton_archer_common | 99190519061652 | 234cc61db85e023c |
+| skeleton_archer_uncommon | 70541677870307 | 2ca52ef1a2c98a0d |
+| skeleton_archer_rare | 132817438054678 | 06d645569f3ca51e |
+| skeleton_archer_legendary | 72250951096988 | 45d0892304248875 |
+| zombie_common | 98645334993940 | c5d1474072a4b12f |
+| zombie_uncommon | 135058180360782 | c072daeeb96647d8 |
+| zombie_rare | 120588061927013 | 69f84abedcb405ad |
+| zombie_legendary | 95079413943927 | 6d6632fa0f1e4f89 |
+
+## Toy zombie and skeleton archer (2026-12-29, superseded)
+
+Superseded by "Toy zombie and skeleton archer (2026-12-30, GLB v4)" above; kept for provenance.
+
+Uploaded only, not wired into the game. Static Models, all moderation Approved (creator 12232298137). Exported with `export_enemy_glb.py`: skeleton archer (GLB v2) from the branch state of commit 5b05aea0, loaded in a Studio edit view (static); zombie (GLB v3) from the branch state of commit eb858129, not loaded or tested in Studio.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| skeleton_archer_common | 113753272991524 | 53c6d737650b6002 |
+| skeleton_archer_uncommon | 72113063888670 | c2fb0d674baa1cb1 |
+| skeleton_archer_rare | 74963091481333 | 7cf1c7bb41ccb8be |
+| skeleton_archer_legendary | 93374587583771 | 976096cffe76986f |
+| zombie_common | 81716981538091 | 6a17c9616978184c |
+| zombie_uncommon | 97816003284733 | b06b885b358f36a3 |
+| zombie_rare | 105811620024786 | 83f92fdd21bd9a44 |
+| zombie_legendary | 92004651791255 | 66dbeffb0879087d |
+
+## Toy bandit, orc shaman, shadow cultist and necromancer (2026-12-29)
+
+Uploaded only, not wired into the game. Static Models, all moderation Approved (creator 12232298137). Exported with `export_enemy_glb.py --version 1` (GLB v1) at commit 57c08a42. All 16 loaded and viewed in a Studio edit view (static, throwaway local place; front and back; all meshes present, heights 5.40-5.74); not playtested.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| bandit_common | 79430215977619 | 9906c334968c2ab7 |
+| bandit_uncommon | 131212014907459 | b6c478fd4c976d10 |
+| bandit_rare | 84646406025020 | 4b13e1db294e6648 |
+| bandit_legendary | 99274227483977 | 4f2edfdb31fa8729 |
+| orc_shaman_common | 133341892865873 | e5ef096aba10d44b |
+| orc_shaman_uncommon | 90597327001099 | f8fb0a5d692ae58f |
+| orc_shaman_rare | 108784591223706 | 53813dc8770d9b26 |
+| orc_shaman_legendary | 91463099352888 | 7f06996478e7a5c3 |
+| shadow_cultist_common | 131622287473923 | c0fd4d120a846f6b |
+| shadow_cultist_uncommon | 122755892021538 | cf6e9577517f21f8 |
+| shadow_cultist_rare | 119295462064384 | ce8e595fc4a230de |
+| shadow_cultist_legendary | 112781661470317 | 7ca428aad7d428d8 |
+| necromancer_common | 134590592423220 | 36098b3f6f7e7abe |
+| necromancer_uncommon | 101770844984882 | 716984d870500d21 |
+| necromancer_rare | 83205744211544 | 85eb84432a95e73f |
+| necromancer_legendary | 96190024148661 | 42b94154b925d70b |

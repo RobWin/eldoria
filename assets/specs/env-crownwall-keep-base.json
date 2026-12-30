@@ -1,0 +1,581 @@
+{
+  "id": "env-crownwall-keep-base",
+  "category": "environment",
+  "description": "Crown castle keep hall, 2 x 2 cells (32 x 32), 16 high: enterable 28 x 28 hall with a large arched double portal (two opening oak leaves), stone stair along the side wall, arched windows with clear panes, lion banners.",
+  "maxTriangles": 45000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 15 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    33.332,
+    33.805,
+    19.055
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "centre of the 2 x 2 occupied cells, ground z = 0; portal and outside at -Y (glTF +Z); the meshes Leaf1 and Leaf2 pivot at their hinge foot",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "core",
+      "role": "wall",
+      "triangles": 1500,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        31.84,
+        31.84,
+        15.58
+      ]
+    },
+    {
+      "name": "stones-front",
+      "role": "wall",
+      "triangles": 672,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        31.9,
+        0.83,
+        16.02
+      ]
+    },
+    {
+      "name": "stones-back",
+      "role": "wall",
+      "triangles": 896,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        31.9,
+        0.83,
+        16.04
+      ]
+    },
+    {
+      "name": "stones-left",
+      "role": "wall",
+      "triangles": 840,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        0.83,
+        31.9,
+        16.05
+      ]
+    },
+    {
+      "name": "stones-right",
+      "role": "wall",
+      "triangles": 980,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        0.83,
+        31.9,
+        16.03
+      ]
+    },
+    {
+      "name": "openings",
+      "role": "wall",
+      "triangles": 2304,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        33.06,
+        33.3,
+        14.39
+      ]
+    },
+    {
+      "name": "panes",
+      "role": "wall",
+      "triangles": 132,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        29.5,
+        25.14,
+        3.57
+      ]
+    },
+    {
+      "name": "trim",
+      "role": "wall",
+      "triangles": 1096,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        32.71,
+        32.71,
+        15.91
+      ]
+    },
+    {
+      "name": "footing",
+      "role": "wall",
+      "triangles": 672,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        33.33,
+        33.3,
+        2.63
+      ]
+    },
+    {
+      "name": "floor",
+      "role": "wall",
+      "triangles": 660,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        27.94,
+        27.94,
+        0.7
+      ]
+    },
+    {
+      "name": "banners",
+      "role": "wall",
+      "triangles": 1170,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        29.2,
+        31.36,
+        11.92
+      ]
+    },
+    {
+      "name": "steps",
+      "role": "wall",
+      "triangles": 560,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        4.44,
+        16.62,
+        15.75
+      ]
+    },
+    {
+      "name": "banister",
+      "role": "wall",
+      "triangles": 252,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        0.53,
+        16.5,
+        18.05
+      ]
+    },
+    {
+      "name": "Leaf1",
+      "role": "wall",
+      "triangles": 1156,
+      "cell_origin_m": [
+        -1.288,
+        -4.452,
+        0.168
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        4.92,
+        1.21,
+        12.43
+      ]
+    },
+    {
+      "name": "Leaf2",
+      "role": "wall",
+      "triangles": 1156,
+      "cell_origin_m": [
+        1.288,
+        -4.452,
+        0.168
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        4.92,
+        1.21,
+        12.43
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crownwall-keep-base-collision.glb",
+    "proxies": [
+      {
+        "name": "COL floor",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall left",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall right",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front left",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front right",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL lintel front",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL nocontainer_stair",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL nocontainer_banner",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL nocontainer_window back 1",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL nocontainer_window back 2",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL nocontainer_window left 1",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL nocontainer_window left 2",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL nocontainer_window right 1",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL nocontainer_window right 2",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL banister",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      }
+    ],
+    "note": "House boxes: one 'floor', the four sides named wall* (front in two pieces), lintel, 'nocontainer_stair' marker without collision; one thin tilted flight with banister; ONE openable record: closed-leaf collider in the doorway, meshes Leaf1 / Leaf2 with their pivot at the hinge foot"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crownwall-keep-base.blend",
+  "generator": "tools/gen/crown_wall.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Grid, collision and composition rules: docs/CROWN-KIT.md (Castle walls), tools/studio/crown_wall_data.luau.",
+  "colour": {
+    "method": "flat palette colour per face cell name in tools/gen/crown_kit_geo.py (PAL); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "banner blue",
+      "door wood",
+      "glass light",
+      "glass shade",
+      "gold",
+      "gold dark",
+      "iron",
+      "oak",
+      "oak dark",
+      "stone",
+      "stone dark",
+      "stone light"
+    ],
+    "studioStatus": "not uploaded; vertex colours were confirmed in Studio for the sibling townhouse kit only (MeshPart.Color must be white)"
+  },
+  "exportVertexColor": true,
+  "group": "castle",
+  "collisionData": "tools/studio/crown_wall_data.luau (generated by tools/gen/crown_wall_layout.py)",
+  "grid": {
+    "cellStuds": 16.0,
+    "storeyStuds": 16.0,
+    "walkwayStuds": 16.0,
+    "cells": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "yaw": "multiples of 90 degrees"
+  },
+  "glassParts": [
+    "panes"
+  ],
+  "openable": {
+    "record": "exactly one",
+    "id": "door-1",
+    "clearWidthStuds": 10.0,
+    "clearHeightStuds": 12.6,
+    "leaves": [
+      {
+        "name": "Leaf1",
+        "hingeX": -4.6,
+        "runsX": 1,
+        "hingeSign": -1,
+        "length": 4.57,
+        "back": 0.35
+      },
+      {
+        "name": "Leaf2",
+        "hingeX": 4.6,
+        "runsX": -1,
+        "hingeSign": 1,
+        "length": 4.57,
+        "back": 0.35
+      }
+    ],
+    "pivot": "each Leaf module pivots at the hinge foot",
+    "swing": "outward",
+    "doc": "docs/OPENABLES.md"
+  }
+}
