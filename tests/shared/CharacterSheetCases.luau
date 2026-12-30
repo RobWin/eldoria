@@ -117,11 +117,13 @@ local cases: { Case } = {
 					local sheet = { left = r.x, right = r.x + r.w, bottom = vh - r.y - r.h, top = vh - r.y }
 					for _, touch in ipairs({ false, true }) do
 						for _, n in ipairs({ 1, 6, 9 }) do
-							for name, block in pairs(l.hud(vw, n, touch, survival, vh).blocks) do
-								assert(
-									not overlap(sheet, block),
-									"sheet overlaps " .. name .. " at " .. vw .. "x" .. vh
-								)
+							for _, mana in ipairs({ false, true }) do
+								for name, block in pairs(l.hud(vw, n, touch, survival, vh, mana).blocks) do
+									assert(
+										not overlap(sheet, block),
+										"sheet overlaps " .. name .. " at " .. vw .. "x" .. vh
+									)
+								end
 							end
 						end
 					end
@@ -146,9 +148,13 @@ local cases: { Case } = {
 					local r = l.sheetRect(1280, viewH, survival, screenH)
 					local sheet =
 						{ left = r.x, right = r.x + r.w, bottom = viewH - r.y - r.h, top = viewH - r.y }
-					for name, b in pairs(l.hud(1280, 6, false, survival, screenH).blocks) do
-						local apart = sheet.right <= b.left or b.right <= sheet.left or sheet.bottom >= b.top
-						assert(apart, name .. " at " .. screenH)
+					for _, mana in ipairs({ false, true }) do
+						for name, b in pairs(l.hud(1280, 6, false, survival, screenH, mana).blocks) do
+							local apart = sheet.right <= b.left
+								or b.right <= sheet.left
+								or sheet.bottom >= b.top
+							assert(apart, name .. " at " .. screenH)
+						end
 					end
 					assert(r.y >= 0 and r.y + r.h <= viewH, "inside the view at " .. screenH)
 				end

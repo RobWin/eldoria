@@ -168,13 +168,15 @@ export type BottomStack = {
 -- Everything at the bottom centre, in pixels from the left and bottom edge of the view. From the bottom: (mouse and
 -- gamepad: hotbar and item name), vitals panel, (touch without room beside it: heal and weapon button), healing and air
 -- bar, spell label, boss bar. Short views share one row for healing, air and spell and set health beside stamina and
--- hunger beside thirst. Anchored on the base slot size: the vitals scripts do not know the slot count.
+-- hunger beside thirst. With `mana` (a staff in the hand, client ManaHud) the mana bar stands under stamina; short views
+-- and Hardcore give it no extra row. Anchored on the base slot size: the vitals scripts do not know the slot count.
 function UiLayout.bottomStack(
 	viewW: any,
 	viewH: any,
 	touch: boolean,
 	survival: boolean,
-	hotbarBase: number?
+	hotbarBase: number?,
+	mana: boolean?
 ): BottomStack
 	local w = if finite(viewW) then math.max(0, viewW :: number) else 0
 	local h = if finite(viewH) then math.max(0, viewH :: number) else 0
@@ -208,10 +210,18 @@ function UiLayout.bottomStack(
 	local stamina = { name = "stamina", height = staminaH }
 	local hunger = { name = "hunger", height = needsH }
 	local thirst = { name = "thirst", height = needsH }
+	-- Rows from the bottom.
+	local manaBar = { name = "mana", height = if survival and short then needsH else staminaH }
 	if survival and short then
-		rows = { { hunger, thirst }, { health, stamina } }
+		rows = { if mana then { hunger, thirst, manaBar } else { hunger, thirst }, { health, stamina } }
+	elseif survival and mana then
+		rows = { { hunger, thirst }, { manaBar }, { stamina }, { health } }
 	elseif survival then
 		rows = { { thirst }, { hunger }, { stamina }, { health } }
+	elseif mana and short then
+		rows = { { stamina, manaBar }, { health } }
+	elseif mana then
+		rows = { { manaBar }, { stamina }, { health } }
 	else
 		rows = { { stamina }, { health } }
 	end
@@ -292,7 +302,8 @@ function UiLayout.hud(
 	count: number,
 	touch: boolean,
 	survival: boolean,
-	viewH: number?
+	viewH: number?,
+	mana: boolean?
 ): {
 	slotSize: number,
 	hotbarBottom: number,
@@ -307,7 +318,7 @@ function UiLayout.hud(
 	local hotbarW = n * slot + (n - 1) * UiLayout.HOTBAR_GAP
 	local base = if touch then UiLayout.HOTBAR_BASE_TOUCH else UiLayout.HOTBAR_BASE
 	local nameBottom = UiLayout.HOTBAR_BOTTOM + base + UiLayout.NAME_LABEL_GAP
-	local stack = UiLayout.bottomStack(w, viewH or 720, false, survival, base)
+	local stack = UiLayout.bottomStack(w, viewH or 720, false, survival, base, mana)
 	local blocks = stack.blocks
 	blocks.buttons = edges(
 		UiLayout.BUTTON_ROW_LEFT,
@@ -419,17 +430,18 @@ end
 export type Rect = { x: number, y: number, w: number, h: number }
 
 -- Centred character-sheet rectangle (top-left pixels) that keeps clear of every HUD block: its bottom
--- stays above the highest block of UiLayout.hud (+ gap). Clamped on small views, never negative.
+-- stays above the highest block of UiLayout.hud, with or without the mana bar (+ gap). Clamped on small views, never negative.
 -- screenH: height of the whole screen, which the HUD picks its stack mode from (the sheet's GUI starts below the top
 -- bar, so its viewH is smaller). Without it: viewH.
 function UiLayout.sheetRect(viewW: any, viewH: any, survival: boolean, screenH: any?): Rect
 	local w = if finite(viewW) then math.max(0, viewW :: number) else 0
 	local h = if finite(viewH) then math.max(0, viewH :: number) else 0
 	local full = if finite(screenH) then math.max(h, screenH :: number) else h
-	local blocks = UiLayout.hud(w, 6, false, survival, full).blocks
 	local highest = 0
-	for _, block in pairs(blocks) do
-		highest = math.max(highest, block.top)
+	for _, mana in ipairs({ false, true }) do -- the mana row is always reserved
+		for _, block in pairs(UiLayout.hud(w, 6, false, survival, full, mana).blocks) do
+			highest = math.max(highest, block.top)
+		end
 	end
 	local margin = UiLayout.SHEET_MARGIN
 	local availH = math.max(0, h - highest - UiLayout.SHEET_HUD_GAP - margin)
@@ -1741,7 +1753,7 @@ UiLayout.TOP_BAR = 58 -- Roblox top bar: default-inset GUIs (mission banner, not
 
 export type TouchHud = { [string]: Rect }
 
-function UiLayout.touchHud(viewW: any, viewH: any, survival: boolean?): TouchHud
+function UiLayout.touchHud(viewW: any, viewH: any, survival: boolean?, mana: boolean?): TouchHud
 	local w = if finite(viewW) then math.max(0, viewW :: number) else 0
 	local h = if finite(viewH) then math.max(0, viewH :: number) else 0
 	local m = touchMetrics(w, h)
@@ -1789,7 +1801,7 @@ function UiLayout.touchHud(viewW: any, viewH: any, survival: boolean?): TouchHud
 	local function rect(b: Block): Rect
 		return { x = b.left, y = h - b.top, w = b.right - b.left, h = b.top - b.bottom }
 	end
-	local stack = UiLayout.bottomStack(w, h, true, survival == true)
+	local stack = UiLayout.bottomStack(w, h, true, survival == true, nil, mana == true)
 	for name, b in pairs(stack.blocks) do
 		rects[name] = rect(b)
 	end
