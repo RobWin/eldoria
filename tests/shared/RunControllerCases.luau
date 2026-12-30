@@ -518,6 +518,7 @@ local cases: { Case } = {
 			expect(w.controller:markDead(P1).ok)
 			expect(w.count("dead") == 1 and w.controller:runCount() == 0 and w.pendingTimers() == 0)
 			expect(w.notes[#w.notes].data.runId ~= nil, "names the run")
+			expect(w.notes[#w.notes].data.timedOut == false, "not the run clock")
 			expect(w.inv[P1].Wood == 3, "the death hook, not the run, drains the inventory")
 			expect(w.realStash:count() == 0)
 			expect(w.controller:requestExtract(P1).code == "no_run")
@@ -750,6 +751,7 @@ local cases: { Case } = {
 			expect(subject.ExpeditionConfig.ABORT_DAMAGE_LOCK_SECONDS == 10)
 			local w = newWorld(subject)
 			startRun(w, P1)
+			local runId = w.controller:info(P1).runId
 			w.give(P1, "Wood", 5)
 			expect(w.controller:requestAbort(P1).ok)
 			expect(w.controller:info(P1).abortEndsAt == w.now + 10)
@@ -760,6 +762,7 @@ local cases: { Case } = {
 			expect(w.count("aborted") == 0 and w.controller:info(P1) ~= nil, "not early")
 			w.advance(0.1)
 			expect(w.count("aborted") == 1 and w.controller:info(P1) == nil, "on time")
+			expect(w.notes[#w.notes].data.runId == runId, "the notice names the run: its worn gear is packed")
 			expect(w.realStash:count() == 0, "the ledger never reaches the stash")
 			expect(w.pendingTimers() == 0, "no timer left")
 			expect(w.controller:requestExtract(P1).code == "no_run", "no extraction after the commit")
