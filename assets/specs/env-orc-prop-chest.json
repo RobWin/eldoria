@@ -108,7 +108,7 @@
     "studioStatus": "uploaded 2026-12-29 (Model 83893316704635, moderation: Approved by Roblox 2026-12-29; upload approved by the owner); tested the same day in an unpublished local Studio test place: front faces -Z (measured), size matches, opens and can be searched in play; not placed in any live place, not walk-tested; the vertex colour imports grey in Studio, set MeshPart.Color white"
   },
   "exportVertexColor": true,
-  "reviewStatus": "built only; renders reviewed 2026-12-28 by the building agent: front, side, rear and three-quarter views (closed and open) opened, no defect found that was left unfixed; the shelf and the rack are flat-shaded toy shapes without the painted softness of the sheet",
+  "reviewStatus": "renders reviewed 2026-12-28 by the building agent: front, side, rear and three-quarter views (closed and open) opened, no defect found that was left unfixed; the shelf and the rack are flat-shaded toy shapes without the painted softness of the sheet",
   "wiring": {
     "key": "orc-chest",
     "dataFile": "tools/studio/race_props_data.luau",

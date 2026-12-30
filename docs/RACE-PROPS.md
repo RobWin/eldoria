@@ -1,6 +1,6 @@
 # Race props (env-<race>-prop-*)
 
-Loot containers and interior furniture for the race interiors, built from code in the flat-colour toy style of the race kits. Status: the orc, dwarf and elf **chests** are uploaded and tested in an unpublished local test place (ids in `assets/catalog/roblox-model-ids-race-props.md`);
+Loot containers and interior furniture for the race interiors, built from code in the flat-colour toy style of the race kits. Status: the orc, dwarf and elf **chests** and the six dwarf furniture props (bed, bunk bed, table, chair, storage rack, oven) are uploaded and tested in an unpublished local test place (ids in `assets/catalog/roblox-model-ids-race-props.md`);
 every other prop is **built only**: not uploaded, not imported into Studio. Nothing is placed in a live place or walk-tested; no owner approval of any design is recorded.
 Style reference is the owner's private design sheet of each race (orc: rows "Handel & Vorräte", "Dekoration & Innenausstattung"; dwarf: "Dekoration & Innenausstattung", "Handwerk & Lager"); nothing of it is stored here.
 
@@ -94,13 +94,13 @@ blender --background --factory-startup --python-exit-code 1 --python tools/gen/r
 The piece frame comes from the model's bounding box and the data bounds, so an importer pivot offset does not move the hinge. The server picks up the tagged model and registers it itself
 (`src/server/PlacedContainers.luau`, docs/OPENABLES.md); this has not been run in Studio with these props.
 
-## Front direction: -Z, measured on the three chests
+## Front direction: -Z, measured on the imported props
 
 The meshes are authored with the front at Blender -Y. Measured 2026-12-29 on the imported orc, dwarf and elf chests in an unpublished test place: the front faces Studio -Z,
-the size in studs matches without rescaling, the lid opens backwards and search works in play. The other props have not been imported; the code and specs still mark
+the size in studs matches without rescaling, the lid opens backwards and search works in play. The six dwarf furniture props were measured the same way later that day (bed, bunk bed and storage rack searchable in play). The other props have not been imported; the code and specs still mark
 `FRONT_STUDIO` as UNVERIFIED for them.
 
 ## Known limits
 
-Not checked for the props other than the three chests: upload, Studio import (vertex colour imports grey: set MeshPart.Color white), the stand-in collision, any walk test. Known limit: wire before turning the model, and the orientation of `GetBoundingBox` is unverified. The
+Not checked for the props that are not uploaded (see Status above): upload, Studio import (vertex colour imports grey: set MeshPart.Color white), the stand-in collision, any walk test. Known limit: wire before turning the model, and the orientation of `GetBoundingBox` is unverified. The
 shelf and the rack are flat-shaded toy shapes; the black corner patches on chamfered blocks are shading of the kit's `cb` corners (not fixed; the dwarf props use lighter iron so they show less). The sacks keep their own collision from the kit layout.

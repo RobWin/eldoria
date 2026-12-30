@@ -41,12 +41,24 @@ def upload_of(mod, item):
     return getattr(mod, "UPLOADS", {}).get(item.name)
 
 
+def tested_of(item):
+    """What the Studio test showed, by the kind of item."""
+    if item.leaves:
+        return "opens and can be searched in play"
+    return "can be searched in play" if item.kind is not None else "no loot prompt, as intended (decoration)"
+
+
+def review_of(mod, item):
+    text = getattr(mod, "REVIEW", {}).get(item.name, "built; renders not reviewed yet")
+    return text.removeprefix("built only; ") if upload_of(mod, item) else text
+
+
 def status_of(mod, item):
     up = upload_of(mod, item)
     if not up:
         return STATUS
     return (f"uploaded {up['date']} (Model {up['assetId']}, moderation: {up['moderation']}; upload approved by the owner); tested the same day in an unpublished local Studio "
-            "test place: front faces -Z (measured), size matches, opens and can be searched in play; not placed in any live place, not walk-tested")
+            f"test place: front faces -Z (measured), size matches, {tested_of(item)}; not placed in any live place, not walk-tested")
 
 
 def races():
@@ -189,7 +201,7 @@ def build(mod, item, replace):
     spec["provenance"] = ("procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, "
                           "nothing copied, traced or embedded)")
     spec["approval"] = "candidate - " + status + "; no owner approval of the design is recorded"
-    spec["reviewStatus"] = getattr(mod, "REVIEW", {}).get(item.name, "built; renders not reviewed yet")
+    spec["reviewStatus"] = review_of(mod, item)
     spec["wiring"] = {
         "key": key_of(mod, item), "dataFile": "tools/studio/race_props_data.luau", "frontStudio": K.FRONT_STUDIO, "frontStudioStatus": (f"measured {up['date']} (unpublished local test place)" if up else "UNVERIFIED"),
         "openable": bool(rows), "container": item.kind is not None, "kind": item.kind, "label": item.label,
@@ -211,6 +223,7 @@ def sync_status(mod, item):
     spec["front"] = ("-Y in Blender (+Z in glTF). Studio front after import: " + K.FRONT_STUDIO + " " + front_state + ". " + item.front)
     spec["colour"]["studioStatus"] = status + "; the vertex colour imports grey in Studio, set MeshPart.Color white"
     spec["approval"] = "candidate - " + status + "; no owner approval of the design is recorded"
+    spec["reviewStatus"] = review_of(mod, item)
     spec["wiring"]["frontStudioStatus"] = f"measured {up['date']} (unpublished local test place)" if up else "UNVERIFIED"
     if up:
         spec["upload"] = dict(up)
@@ -225,8 +238,8 @@ def sidecar_data(mod, item):
     what = f"Loot container, {openable}." if item.kind is not None else "Decoration only (no container, no loot, stand-in collision only)."
     up = upload_of(mod, item)
     if up:
-        state = (f"Uploaded {up['date']} (moderation Approved). Tested the same day in an unpublished local Studio test place: front faces -Z, size matches, opens and can be searched "
-                 "in play. Not placed in any live place; no walk test. No approval of the design is recorded. Nothing is removed or replaced.")
+        state = (f"Uploaded {up['date']} (moderation Approved). Tested the same day in an unpublished local Studio test place: front faces -Z, size matches, "
+                 f"{tested_of(item)}{up.get('note', '')}. Not placed in any live place; no walk test. No approval of the design is recorded. Nothing is removed or replaced.")
     else:
         state = ("Built only: not uploaded, not imported into Studio, not placed, not walk-tested. "
                  "The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced.")

@@ -17,7 +17,7 @@
     "sceneUnitScale": 0.28
   },
   "pivot": "middle of the footprint on the floor, x = y = 0, z = 0 is the lowest point; a Leaf* mesh has its own origin at its hinge (glTF node translation)",
-  "front": "-Y in Blender (+Z in glTF). Studio front after import: -Z UNVERIFIED (recorded for the Crown props, not yet measured on a race prop). the long side (-Y) with the ladder at the foot end (+X) and the iron band on the lower rail",
+  "front": "-Y in Blender (+Z in glTF). Studio front after import: -Z measured 2026-12-29 in an unpublished local test place. the long side (-Y) with the ladder at the foot end (+X) and the iron band on the lower rail",
   "streaming": "every module extent < 64 studs (checked at generation)",
   "modules": [
     {
@@ -67,7 +67,7 @@
   "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
-  "approval": "candidate - built only: not uploaded, not imported into Studio, not placed, not walk-tested; no owner approval of the design is recorded",
+  "approval": "candidate - uploaded 2026-12-29 (Model 120091039794322, moderation: Approved by Roblox 2026-12-29; upload approved by the owner); tested the same day in an unpublished local Studio test place: front faces -Z (measured), size matches, can be searched in play; not placed in any live place, not walk-tested; no owner approval of the design is recorded",
   "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Material: material name 'Toy orc | flat colour': the shared white flat-colour toy material of the race kits (an exporter name only; no dwarf material exists, the colour is the vertex attribute Col). Notes and review record: docs/RACE-PROPS.md.",
   "subcategory": "prop",
   "realm": "dwarf",
@@ -81,15 +81,15 @@
     "method": "flat palette colour per face x tint x ambient occlusion in the vertex colour attribute Col (sRGB), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
     "material": "material name 'Toy orc | flat colour': the shared white flat-colour toy material of the race kits (an exporter name only; no dwarf material exists, the colour is the vertex attribute Col)",
     "glowMeshes": [],
-    "studioStatus": "built only: not uploaded, not imported into Studio, not placed, not walk-tested; the vertex colour imports grey in Studio, set MeshPart.Color white"
+    "studioStatus": "uploaded 2026-12-29 (Model 120091039794322, moderation: Approved by Roblox 2026-12-29; upload approved by the owner); tested the same day in an unpublished local Studio test place: front faces -Z (measured), size matches, can be searched in play; not placed in any live place, not walk-tested; the vertex colour imports grey in Studio, set MeshPart.Color white"
   },
   "exportVertexColor": true,
-  "reviewStatus": "built only; renders not reviewed by the owner: front, side, rear and three-quarter views of all six were opened and reviewed by the building agent on 2026-12-29 and compared with the private sheet (row Wohn- & Innenraummodule); toy block shapes, cloth is blue instead of the red of the sheet",
+  "reviewStatus": "renders not reviewed by the owner: front, side, rear and three-quarter views of all six were opened and reviewed by the building agent on 2026-12-29 and compared with the private sheet (row Wohn- & Innenraummodule); toy block shapes, cloth is blue instead of the red of the sheet",
   "wiring": {
     "key": "dwarf-bunk-bed",
     "dataFile": "tools/studio/race_props_data.luau",
     "frontStudio": "-Z",
-    "frontStudioStatus": "UNVERIFIED",
+    "frontStudioStatus": "measured 2026-12-29 (unpublished local test place)",
     "openable": false,
     "container": true,
     "kind": "trunk",
@@ -112,5 +112,10 @@
       }
     ],
     "leafMeshOrigin": "Blender origin of each Leaf mesh = its hinge (Leaf.hinge); the wiring tool recomputes the Hinge attachment from the placed part, so an importer pivot quirk does not move the hinge"
+  },
+  "upload": {
+    "assetId": "120091039794322",
+    "date": "2026-12-29",
+    "moderation": "Approved by Roblox 2026-12-29"
   }
 }

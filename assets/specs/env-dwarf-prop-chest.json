@@ -108,7 +108,7 @@
     "studioStatus": "uploaded 2026-12-29 (Model 102474064947313, moderation: Approved by Roblox 2026-12-29; upload approved by the owner); tested the same day in an unpublished local Studio test place: front faces -Z (measured), size matches, opens and can be searched in play; not placed in any live place, not walk-tested; the vertex colour imports grey in Studio, set MeshPart.Color white"
   },
   "exportVertexColor": true,
-  "reviewStatus": "built only; renders reviewed 2026-12-28 by the building agent: front, side, rear and three-quarter views (closed and open) opened and compared with the private sheet (rows Dekoration & Innenausstattung, Handwerk & Lager); toy block shapes, simpler than the painted sheet, no defect found that was left unfixed",
+  "reviewStatus": "renders reviewed 2026-12-28 by the building agent: front, side, rear and three-quarter views (closed and open) opened and compared with the private sheet (rows Dekoration & Innenausstattung, Handwerk & Lager); toy block shapes, simpler than the painted sheet, no defect found that was left unfixed",
   "wiring": {
     "key": "dwarf-chest",
     "dataFile": "tools/studio/race_props_data.luau",

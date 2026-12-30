@@ -23,7 +23,16 @@ from race_props_core import Box, Built, Item, Leaf  # noqa: E402
 RACE = "dwarf"
 PREFIX = "env-dwarf-prop-"
 # upload record per item (read by race_props.py, so a rebuild keeps it; docs/RACE-PROPS.md): asset id, upload and test date, what was tested
-UPLOADS = {"chest": {"assetId": "102474064947313", "date": "2026-12-29", "moderation": "Approved by Roblox 2026-12-29"}}
+UPLOADS = {name: {"assetId": asset, "date": "2026-12-29", "moderation": "Approved by Roblox 2026-12-29"} for name, asset in {
+    "chest": "102474064947313",
+    "bed": "107977079516879",
+    "bunk-bed": "120091039794322",
+    "table": "77613410190508",
+    "chair": "74625659746409",
+    "storage-rack": "100480086249156",
+    "oven": "82837906250658",
+}.items()}
+UPLOADS["oven"]["note"] = "; the glow mesh needs Neon, an orange colour and a PointLight"
 REALM = "dwarf"
 MATERIAL_NOTE = ("material name 'Toy orc | flat colour': the shared white flat-colour toy material of the race kits (an exporter name only; no dwarf material exists, "
                  "the colour is the vertex attribute Col)")

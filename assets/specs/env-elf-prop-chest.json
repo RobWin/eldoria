@@ -108,7 +108,7 @@
     "studioStatus": "uploaded 2026-12-29 (Model 73616364889652, moderation: Approved by Roblox 2026-12-29; upload approved by the owner); tested the same day in an unpublished local Studio test place: front faces -Z (measured), size matches, opens and can be searched in play; not placed in any live place, not walk-tested; the vertex colour imports grey in Studio, set MeshPart.Color white"
   },
   "exportVertexColor": true,
-  "reviewStatus": "built only; renders reviewed 2026-12-28 by the building agent: front, side, rear and three-quarter views (closed and open) compared with the private sheet (row Dekoration & Innenausstattung); toy block shapes, simpler than the painted sheet",
+  "reviewStatus": "renders re-reviewed 2026-12-28 by the building agent after the palette, AO and chest-wall fix (honey wood, sage green, gold trim; finial is thin): front, side, rear and three-quarter views (closed and open) compared with the private sheet (row Dekoration & Innenausstattung); toy block shapes, simpler than the painted sheet",
   "wiring": {
     "key": "elf-chest",
     "dataFile": "tools/studio/race_props_data.luau",
