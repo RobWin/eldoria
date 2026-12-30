@@ -75,6 +75,7 @@ local function env(s: any, opts: any?): any
 	end
 	local eq = s.equip.new({
 		onChanged = hook,
+		mayLeave = o.mayLeave,
 		gate = ownerGate,
 		commit = function(player: any, planned: any): (boolean, string?)
 			if e.fault == "raise" then
@@ -419,6 +420,123 @@ local cases: { Case } = {
 			expect(ok == false and code == "not_allowed" and e.slot("weapon2") == plain, "fail closed")
 			e.world.starters = {}
 			expect(eq.takeWorn(p, plain) == true, "control")
+		end,
+	},
+	{
+		name = "ADR 0027 mayLeave takeWorn: only true lets a piece with extras go, a starter never asks",
+		run = function(s)
+			local calls: { any } = {}
+			local answer: any = nil
+			local e = env(s, {
+				mayLeave = function(piece: any): any
+					table.insert(calls, piece)
+					if answer == "raise" then
+						error("mayLeave boom")
+					end
+					return answer
+				end,
+			})
+			local p, eq, world = e.p, e.eq, e.world
+			e.seed("x1", "SpearHuman", { wear = 3 })
+			expect(eq.equip(p, "x1", "weapon1"), "worn")
+			local rev, changes = e.gate.revision(p), e.changes.n
+			local function refused(label: string)
+				local ok, code, basket = eq.takeWorn(p, "x1")
+				expect(ok == false and code == "not_allowed" and basket == nil, label)
+				expect(
+					e.slot("weapon1") == "x1" and e.gate.worn(p).weapon1.extras.wear == 3,
+					label .. ": worn"
+				)
+				expect(e.gate.revision(p) == rev and e.changes.n == changes, label .. ": no state write")
+				e.check(label)
+			end
+			local answers: { any } = { false, 1, "yes", {}, "raise" }
+			for index, value in answers do
+				answer = value
+				refused("answer " .. tostring(value))
+				expect(#calls == index, "asked once per call")
+			end
+			answer = nil
+			refused("no answer")
+			calls = {}
+			answer = true
+			world.starters.SpearHuman = true
+			refused("starter")
+			expect(#calls == 0, "a starter piece never asks")
+			world.starters.SpearHuman = nil
+			local ok, code, basket = eq.takeWorn(p, "x1")
+			expect(ok == true and code == nil and e.slot("weapon1") == nil, "gone, got " .. tostring(code))
+			expect(basket.count == 1 and next(basket.extras) == nil, "the basket carries no record")
+			local piece = calls[1]
+			expect(
+				#calls == 1
+					and piece.instanceId == "x1"
+					and piece.itemId == "SpearHuman"
+					and piece.quantity == 1
+					and piece.extras.wear == 3,
+				"what was asked"
+			)
+			local plain = e.add("SpearHuman")
+			expect(eq.equip(p, plain, "weapon1"), "plain worn")
+			answer = false
+			expect(eq.takeWorn(p, plain) == true and #calls == 1, "without extras nobody asks")
+			e.check("end")
+		end,
+	},
+	{
+		name = "ADR 0027 mayLeave deathDrop: every answer drops, only true drops without the warning",
+		run = function(s)
+			local answers: { any } = { "absent", false, "none", 1, "yes", "raise", true }
+			for _, answer in answers do
+				local label = "death with " .. tostring(answer)
+				local calls: { any } = {}
+				local function mayLeave(piece: any): any
+					table.insert(calls, piece)
+					if answer == "raise" then
+						error("mayLeave boom")
+					end
+					return if answer == "none" then nil else answer
+				end
+				local e = env(s, { mayLeave = if answer == "absent" then nil else mayLeave })
+				local p, eq = e.p, e.eq
+				e.seed("glv", "LeatherGloves", { wear = 2 })
+				expect(eq.equip(p, "glv"), "gloves on")
+				-- A starter piece with extras stays and is not asked about; a plain piece goes without a question.
+				e.seed("cap", "LeatherCap", { wear = 1 })
+				expect(eq.equip(p, "cap") and eq.equip(p, e.add("LeatherJerkin")), "cap and jerkin on")
+				e.world.starters.LeatherCap = true
+				e.world.mode = "hardcore"
+				e.world.alive = false
+				local basket = eq.deathDrop(p)
+				expect(
+					basket.LeatherGloves == 1 and basket.LeatherJerkin == 1 and basket.LeatherCap == nil,
+					label .. ": basket"
+				)
+				expect(#eq.view(p) == 1 and e.slot("head") == "cap", label .. ": the starter stays")
+				expect(e.warned("strips the extras") == (answer ~= true), label .. ": warning")
+				expect(#calls == (if answer == "absent" then 0 else 1), label .. ": questions")
+				if calls[1] ~= nil then
+					local piece = calls[1]
+					expect(
+						piece.instanceId == "glv"
+							and piece.itemId == "LeatherGloves"
+							and piece.quantity == 1
+							and piece.extras.wear == 2,
+						label .. ": what was asked"
+					)
+				end
+				e.check(label)
+			end
+		end,
+	},
+	{
+		name = "ADR 0027 mayLeave must be a function or absent",
+		run = function(s)
+			local bads: { any } = { true, "x", 5, {} }
+			for _, bad in bads do
+				expect(not pcall(env, s, { mayLeave = bad }), "asserts on " .. type(bad))
+			end
+			expect(pcall(env, s, {}), "absent accepted")
 		end,
 	},
 	{
