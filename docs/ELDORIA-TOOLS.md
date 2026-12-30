@@ -99,7 +99,8 @@ nach denselben Regeln wie *Prüfung*, und macht sie fest. Zuerst in einer Kopie 
 
 1. Mit *Nur anzeigen* laufen lassen (Voreinstellung) und die Liste lesen. Die Art wird aus den Namen geraten.
 2. *Nur anzeigen* ausschalten und erneut erzeugen. Bäume bekommen einen unsichtbaren `TrunkCollider`, Felsen und Gegenstände
-   werden selbst fest. Pflanzen, Stoff, Licht, Wasser, Türen und flache Bodenteile bleiben unberührt.
+   werden selbst fest. Pflanzen, Stoff, Licht, Wasser, Türen und flache Bodenteile bleiben unberührt. Auch flache Wurzelflächen und Pilzkappen bleiben durchlässig
+   (Befund aus dem alten „Vier Reiche“ am 30.12.2026: gut die Hälfte der Treffer waren solche Bodenpflanzen). Dornenbüsche werden fest.
 3. *Auch Gebäude und Mauern* nur dazuschalten, wenn danach jede Tür und jeder Raum abgelaufen wird: Die Form berechnet Roblox.
 4. *Letzten entfernen* setzt alles zurück, was dieses Modul im Platz je geändert hat (Attribut `EldoriaSolid`).
 
