@@ -29,9 +29,7 @@ local cases: { Case } = {
 				local id = s.loot.rollChest(i / 300)
 				check(id, "chest roll")
 				seen[id :: string] = (seen[id :: string] or 0) + 1
-				for _, template in
-					{ "Goblin", "Bandit", "Skeleton", "Kobold", "OrcRaider", "DwarfOutlaw", "ElfRogue" }
-				do
+				for template in s.loot.DROP_CHANCE do
 					check(s.loot.rollEnemyDrop(template, 0, i / 300) == id, "same pick for " .. template)
 				end
 			end
@@ -41,6 +39,12 @@ local cases: { Case } = {
 			for _, rare in { "IronHelm", "CopperRing", "WardAmulet" } do
 				check(seen[rare] < seen.LeatherCap, rare .. " is rarer")
 			end
+			local droppers = 0
+			for _, chance in s.loot.DROP_CHANCE do
+				check(chance == 0.05, "same chance")
+				droppers += 1
+			end
+			check(droppers == 12, "twelve humanoid enemies, got " .. droppers)
 			check(s.loot.rollChest(1) ~= nil, "upper edge")
 		end,
 	},

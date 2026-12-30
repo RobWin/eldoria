@@ -13,11 +13,13 @@ RealmEnemies.FLOOR_DEPTH = 14
 local BANDIT_KIND = "bandit" -- attribute GuardKind of a camp marker
 local BANDIT_PACK = { "Bandit", "Bandit", "Wolf", "Bandit" }
 
+local UNDEAD_PACK = { "Skeleton", "Skeleton", "GiantRat", "Skeleton" }
+
 local PACKS = {
 	{ "Goblin", "Goblin", "Kobold", "Goblin" },
 	BANDIT_PACK,
 	{ "Wolf", "Wolf", "Wolf", "WildBoar" },
-	{ "Skeleton", "Skeleton", "GiantRat", "Skeleton" },
+	UNDEAD_PACK,
 	{ "Kobold", "GiantRat", "Kobold", "GiantRat" },
 }
 
@@ -26,7 +28,7 @@ local KIND_PACKS: { [string]: { string } } = {
 	[BANDIT_KIND] = BANDIT_PACK,
 	goblin = PACKS[1],
 	beast = PACKS[3],
-	undead = PACKS[4],
+	undead = UNDEAD_PACK,
 }
 
 -- Camps marked with one of these GuardKind values hold figure peoples, in every realm.
@@ -37,6 +39,14 @@ local PEOPLE_PACKS: { [string]: { string } } = {
 	dwarf_outlaws = { "DwarfOutlaw" },
 	elf_rogues = { "ElfRogue" },
 	raiders = { "OrcRaider", "DwarfOutlaw", "ElfRogue" },
+}
+
+-- With enemyRigs only. The archer is in slot 3: a REALM_PEOPLE figure takes slot 2 of the default camps.
+local RIG_UNDEAD_PACK = { "Skeleton", "Zombie", "SkeletonArcher", "Skeleton" }
+local RIG_ORC_PACK = { "OrcRaider", "OrcShaman" }
+local RIG_PEOPLE_PACKS: { [string]: { string } } = {
+	orc = RIG_ORC_PACK,
+	orc_raiders = RIG_ORC_PACK,
 }
 
 -- The people that mix into the default camps of a realm (no GuardKind, no GuardSite), by PlaceConfig realm name.
@@ -60,7 +70,7 @@ local REGION_PEOPLE: { [string]: { string } } = {
 local SITE_OVERRIDES: { [string]: { slot: number?, pack: { string } } } = {
 	Kriegsfestung_Vorfeld = { slot = 1, pack = { "Minotaur" } },
 	Kriegsfestung_Tor = { slot = 1, pack = { "CaveTroll" } },
-	Nachtstollen_Vorplatz = { pack = { "Skeleton" } },
+	Nachtstollen_Vorplatz = { pack = { "ShadowCultist", "Necromancer", "Skeleton" } },
 }
 
 local BANDIT_BOSS = { kind = "Bandit", Name = "Bandit Captain", Health = 270, Damage = 18 }
@@ -85,8 +95,9 @@ local KIND_BOSSES: { [string]: any } = {
 -- the second enemy of every camp without guardKind and guard is one of its REALM_PEOPLE; a boss never. Only that
 -- slot, so every species of the packs still appears in the default camps.
 -- regionOf (combined place only): a bandit camp holds the people of the region it lies in; its captain stays.
--- enemyRigs (default off; switch EldoriaEnemyRigs): without it `troll` camps hold orc raiders and SITE_OVERRIDES is
--- inactive.
+-- enemyRigs (default off; switch EldoriaEnemyRigs): without it `troll` camps hold orc raiders, SITE_OVERRIDES is
+-- inactive and the undead and orc camps keep their old packs (no Zombie, SkeletonArcher, OrcShaman, ShadowCultist or
+-- Necromancer anywhere).
 -- Second result: the sorted GuardSite names of SITE_OVERRIDES that no camp has (switch on and realm "four" only, else
 -- empty).
 function RealmEnemies.roster(
@@ -102,7 +113,10 @@ function RealmEnemies.roster(
 		local guardKind = camp.guardKind or ""
 		local pack = KIND_PACKS[guardKind] or PACKS[(index - 1) % #PACKS + 1]
 		local people: { string }? = PEOPLE_PACKS[guardKind]
-		if guardKind == "troll" and not enemyRigs then
+		if enemyRigs then
+			pack = if pack == UNDEAD_PACK then RIG_UNDEAD_PACK else pack
+			people = RIG_PEOPLE_PACKS[guardKind] or people
+		elseif guardKind == "troll" then
 			people = PEOPLE_PACKS.orc
 		end
 		if guardKind == BANDIT_KIND and regionOf then

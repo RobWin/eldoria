@@ -7,6 +7,7 @@
 
 	  EnemyRigBuilder.start()                 -- once, right after FigureLibrary.start(); returns at once
 	  EnemyRigBuilder.variantFor(template, u) -- built preset id of one spawn, u in [0, 1); nil: none is built
+	  EnemyRigBuilder.lookOf(template)        -- the type whose model a spawn shows: itself, or its stand-in
 	  EnemyRigBuilder.settled(template)       -- false while a preset of that enemy type is still loading
 	  EnemyRigBuilder.awaitSettled()          -- yields until all are settled, bounded
 	  EnemyRigBuilder.isBuilt(presetId)
@@ -21,6 +22,15 @@ local EnemyRigBuilder = {}
 
 EnemyRigBuilder.SOURCE = "EnemyRig" -- attribute "Source" of a published template
 EnemyRigBuilder.SETTLE_TIMEOUT = 50 -- seconds; longer than both attempts of FigureLibrary.loadAsset
+-- Enemy types without a CreatureFactory model -> the type whose model they show while none of their presets is built.
+-- They keep their own stats, loot and EnemyType. Without it a camp could not spawn them and its loot would lose its guard.
+EnemyRigBuilder.STAND_IN = {
+	Zombie = "Skeleton",
+	SkeletonArcher = "Skeleton",
+	ShadowCultist = "Skeleton",
+	Necromancer = "Skeleton",
+	OrcShaman = "OrcRaider",
+} :: { [string]: string }
 local POLL = 0.1
 local ROOT_SIZE = Vector3.new(2, 2, 1)
 -- How far a body mesh may lie from the centre of its part, relative to the hip height. The uploaded files reach 0.3.
@@ -234,6 +244,12 @@ function EnemyRigBuilder.variantFor(template: any, u: number): string?
 		end
 	end
 	return pool[math.min(#pool, math.floor(u * #pool) + 1)]
+end
+
+-- The type whose model a spawn of `template` shows.
+function EnemyRigBuilder.lookOf(template: any): any
+	local standIn = EnemyRigBuilder.STAND_IN[template]
+	return if standIn and EnemyRigBuilder.variantFor(template, 0) == nil then standIn else template
 end
 
 -- True when nothing more will be loaded for this enemy type, whether it worked or not. Also for other types.

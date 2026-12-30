@@ -12,13 +12,16 @@ local SupplyLoot = {}
 -- The item that drops (a stable definition id, ItemData.Items).
 SupplyLoot.ITEM = "Bandage"
 
--- Enemy config.Template -> chance per kill (Normal rank) to drop one bandage. Absent templates never drop.
+-- Enemy config.Template -> chance per kill (Normal rank) to drop one bandage. Absent templates (the undead too) never drop.
 SupplyLoot.DROP_CHANCE = {
 	Bandit = 0.2,
 	Goblin = 0.1,
 	OrcRaider = 0.1,
 	DwarfOutlaw = 0.1,
 	ElfRogue = 0.1,
+	OrcShaman = 0.1,
+	ShadowCultist = 0.1,
+	Necromancer = 0.1,
 } :: { [string]: number }
 
 local function isFinite(n: any): boolean
