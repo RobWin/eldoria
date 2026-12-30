@@ -171,6 +171,8 @@ local expected = {
 	"tests/shared/EnemyArmSwingCases.luau",
 	"src/server/WeaponInstances.luau",
 	"tests/shared/WeaponInstancesCases.luau",
+	"src/server/WeaponLedger.luau",
+	"tests/shared/WeaponLedgerCases.luau",
 	"src/shared/Eldoria/WeaponConditionProtocol.luau",
 	"src/shared/Eldoria/WeaponConditionOutbox.luau",
 	"src/shared/Eldoria/WeaponConditionState.luau",

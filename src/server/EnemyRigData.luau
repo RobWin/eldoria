@@ -439,10 +439,10 @@ return {
 			},
 		},
 		presets = {
-			{ id = "goblin_common", assetId = 95744244694459, meshCount = 28 },
-			{ id = "goblin_uncommon", assetId = 130083377113143, meshCount = 28 },
-			{ id = "goblin_rare", assetId = 131669437214177, meshCount = 30 },
-			{ id = "goblin_legendary", assetId = 74377981577928, meshCount = 30 },
+			{ id = "goblin_common", assetId = 131999231066908, meshCount = 28 },
+			{ id = "goblin_uncommon", assetId = 77454392780989, meshCount = 28 },
+			{ id = "goblin_rare", assetId = 138751681852752, meshCount = 30 },
+			{ id = "goblin_legendary", assetId = 71887532369764, meshCount = 30 },
 		},
 	},
 	{
@@ -529,10 +529,10 @@ return {
 			},
 		},
 		presets = {
-			{ id = "kobold_common", assetId = 123646921859503, meshCount = 30 },
-			{ id = "kobold_uncommon", assetId = 133165049341989, meshCount = 30 },
-			{ id = "kobold_rare", assetId = 78124868527148, meshCount = 32 },
-			{ id = "kobold_legendary", assetId = 114753523716323, meshCount = 32 },
+			{ id = "kobold_common", assetId = 131752748331372, meshCount = 30 },
+			{ id = "kobold_uncommon", assetId = 87492535106177, meshCount = 30 },
+			{ id = "kobold_rare", assetId = 138932260110483, meshCount = 32 },
+			{ id = "kobold_legendary", assetId = 127945927297841, meshCount = 32 },
 		},
 	},
 }

@@ -11,7 +11,7 @@
 --   seed(player, entries)    grants carried entries as given ({ instanceId, itemId, quantity, secured, x, y,
 --                            rotated?, attributes? }), also ones the grid code never makes (secured stacks)
 --   refuse                   set to { [rule name] = function } to replace ledger rules from now on
--- ctx.equipmentCore replaces the default slot rules, ctx.rawOps the translator.
+-- ctx.equipmentCore replaces the default slot rules, ctx.rawOps the translator; ctx.attributeRules adds item rules.
 local Fixture = {}
 
 local NOBODY = {}
@@ -26,6 +26,7 @@ local function wrapNew(mods: any, ctx: any): any
 		equipmentCore = ctx.equipmentCore or mods.EquipmentCore,
 		itemRules = mods.ItemRules,
 		defs = ctx.defs,
+		attributeRules = ctx.attributeRules,
 		containers = {
 			carried = {
 				width = ctx.width or mods.gate.DEFAULT_WIDTH,
