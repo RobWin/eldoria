@@ -101,7 +101,7 @@ Crouched walking is the sneaking (the server attribute `EldoriaSneaking`); there
 
 - **Known stays known.** A player the enemy already knows is seen as before when he crouches; only cover helps then. Crouching is no vanishing trick in a fight.
 - **Reach from behind.** Getting into striking reach from behind while sneaking is intended: it is the reward for sneaking. Measured in the tests (bandit, placeholder numbers): from behind crouched about 3 studs, walking about 10, sprinting about 22; from the front crouched about 24, walking about 42.
-- **Cover.** The server ray for a crouched player ends 1 stud below his root (`SNEAK_LOWER` in `EnemyHost`), because the model is only posed crouched on the client. It then ends about 2 studs above the floor. The enemy looks from about 4 studs, so a wall of 2.5 studs hides him only when he crouches close behind it (the last quarter of the way), a higher one from farther away. This also holds for an enemy that already knows him. Calculated, NOT RUN in Studio.
+- **Cover.** The server ray for a crouched player ends 1 stud below his root (`SNEAK_LOWER` in `EnemyHost`), because the model is only posed crouched on the client. It then ends about 2 studs above the floor. The enemy looks from about 4 studs, so a wall of 2.5 studs hides him only when he crouches close behind it (the last quarter of the way), a higher one from farther away. This also holds for an enemy that already knows him. Calculated; Studio confirmed only one spot, the player 1.5 studs behind a wall and 8 studs from the enemy (see the results below). Farther behind a wall, and an enemy that already knows him: NOT RUN.
 - **Not covered:** peaceful animals (they do not use the enemy mind), and any hostile enemy without the mind installed (it stands still).
 
 ## Knockback
@@ -179,6 +179,13 @@ In a scratch copy, with the rules of [RUN-SLICE-PLAYTEST.md](RUN-SLICE-PLAYTEST.
 | House with three floors, two stairs | A skeleton followed over both stairs and fought on each floor |
 | Steep hill of 40 studs | A bandit and a wolf climbed it and fought at the top; the second bandit gave up at its border |
 | Village: once round two houses | Two bandits and a wolf kept up, longest standstill 0.6 s |
+
+**2026-12-30, state of PR 606, in the place "Vier Reiche" (draft v220, Studio Play, one player with 1000000 health moved by a test script):**
+
+- **Step 2, passed.** One bandit, its body held in place and its facing pinned, sight 20 studs (not the 45 of the test model). Distance at which it called out its suspicion: from behind crouched 2 to 3, walking 8, sprinting 10 to 24; from the front crouched 8 to 10, walking 16, sprinting 22. Two or three runs each, walking from behind and sprinting from the front one. Sprinting is heard (up to 26 studs), so it carries farther than the sight. The wide spread was not examined. In a separate check LeftControl set `EldoriaSneaking` and WalkSpeed 8.
+- **Low wall, passed.** Player at 8 studs, 1.5 studs behind a wall: crouched not noticed in 6 s (walls of 2.5 and 3.5 studs); standing behind 2.5 studs, or crouched without a wall, noticed within 0.6 s. One run each.
+- **Step 5, passed.** 17 runs at 7 places (houses, ruins, tents, a pen, palisades, a high fence, a stall; bandits and orcs): the player ran from the middle of the camp to a hidden point 14 to 30 studs away. 119 of 124 enemies came within 9 studs in 13 to 14 s; at the end of a run nobody had been standing still for more than 4 s farther than 12 studs away. The other five did not arrive in that time. Standstills over 4 s were tracked for the whole run only at the first place (none). castle_crownkeep and aschenraun_3 had no fitting hidden point: NOT RUN there.
+- Step 10 was not repeated.
 
 Large bodies (forest guardian): NOT RUN.
 

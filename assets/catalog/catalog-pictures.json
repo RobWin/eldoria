@@ -6063,6 +6063,54 @@
    "caption": "Dämon, Uebersichtsblatt grosse Gegner (Vorderansicht)"
   }
  },
+ "enemy-giant-spider-v1": {
+  "design": {
+   "file": "enemy-sheets/uebersicht-20261229/tiere-vorne.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    10,
+    640,
+    335,
+    930
+   ],
+   "caption": "Riesenspinne, Uebersichtsblatt Tiere (Vorderansicht)"
+  }
+ },
+ "enemy-basilisk-v1": {
+  "design": {
+   "file": "enemy-sheets/uebersicht-20261229/tiere-vorne.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    612,
+    562,
+    870,
+    920
+   ],
+   "caption": "Basilisk, Uebersichtsblatt Tiere (Vorderansicht)"
+  }
+ },
+ "enemy-dragon-v1": {
+  "design": {
+   "file": "enemy-sheets/uebersicht-20261229/tiere-vorne.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1148,
+    545,
+    1530,
+    925
+   ],
+   "caption": "Drache, Uebersichtsblatt Tiere (Vorderansicht)"
+  }
+ },
  "enemy-treant-v1": {
   "design": {
    "file": "enemy-sheets/uebersicht-20261229/grosse-vorne.webp",

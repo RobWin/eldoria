@@ -3,7 +3,7 @@
  "category": "creature",
  "creature": "Basilisk",
  "description": "Basilisk enemy in the chunky toy style of the owner's overview sheet: green segmented serpent coiled on the ground, raised neck with cream belly plates, block head with angry brows, webbed fins and crest with gold spines, gold band with diamond emblems. Static meshes, 6.9 studs high.",
- "status": "built in Blender and rendered; not uploaded, not wired into the game, no rig, no collision, no clips, never opened in Studio",
+ "status": "built in Blender and rendered; uploaded 2026-12-30, loaded in a Studio edit view (static); not wired into the game, no rig, no collision, no clips",
  "source": "assets/source/enemy-basilisk-v1.blend",
  "generator": "tools/gen/creatures/toy/enemy_basilisk.py",
  "sharedModules": [

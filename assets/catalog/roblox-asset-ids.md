@@ -755,3 +755,33 @@ Uploaded only, not wired into the game. Static Models, all moderation Approved (
 | zombie_uncommon | 97816003284733 | b06b885b358f36a3 |
 | zombie_rare | 105811620024786 | 83f92fdd21bd9a44 |
 | zombie_legendary | 92004651791255 | 66dbeffb0879087d |
+
+## Toy demon, treant, giant spider, basilisk and dragon (2026-12-30)
+
+Own work, static multi-mesh Models with vertex colours, uploaded 2026-12-30 with the owner's approval, all moderation Approved. Exporters:
+`tools/gen/characters/export_enemy_glb.py` (demon, treant) and `tools/gen/creatures/toy/export_enemy_beasts.py` (the three beasts) at commit 0f0bcaeb
+(merged to main in a5d4417f). All 20 loaded through InsertService in a disposable Studio edit view (mesh counts and sizes matched, coloured).
+No rig, animation, collision or walk test; nothing is wired into the game. `*_glow` meshes get no Neon material automatically: whoever wires a model has to set it.
+
+| Preset | Model id | GLB SHA-256 |
+| --- | --- | --- |
+| demon_common | 76578074467724 | 54d7c03451c3cc0fe7c888df93581484c0743ee2e7dc745666e4e94e045d7d8a |
+| demon_uncommon | 77594136653214 | 357605ea4e17168c5546a295f9a13fc40938bd495ddc361a76b82e8680800059 |
+| demon_rare | 92641184215855 | 9f96dbf3eeebc527f4453328cc3c3b8d735f86492a77cfd65aa46aafa8bc3648 |
+| demon_legendary | 75584797726843 | 494908cd8747d89960da803d162b89f178fc5c3594f945262cc0f00431eed366 |
+| treant_common | 70660110269512 | 80472221cad6fd9a84a98dcf98fc28f49f4b907b648a03ef59bd25c719bc52ca |
+| treant_uncommon | 77996458096496 | 1f273027c010d6e6f9b1e975e9ffd52fe828cead072c729ef0c77618f47364c6 |
+| treant_rare | 108802631489857 | a6bfae44dbfdbc3b7a6fc1ba31d4d420531123ba7fd167b74d5a5c1eb1238eb4 |
+| treant_legendary | 72882144495741 | 8c9b88478d2977d4dbc95caf114f8a95ba48273871e8f13983606e615422b6c7 |
+| giant_spider_common | 112550743942074 | 867e6c23b87f2c4e66f2a2b9b715c9d000fa52faea5fb4e1ca743477975471c0 |
+| giant_spider_uncommon | 70887303293481 | 653a6f851b56b6a468d6c3fa9bd144fbd5a7bd259183bd9c37d5b951df7a09b0 |
+| giant_spider_rare | 91847307076316 | 7603d0d2bd11ba171fe6a21b78ea501f37ca27c330a3c6936bcabbabc9b1ea32 |
+| giant_spider_legendary | 87208225993169 | 1ece61d6f579224944288271be996976466d0230f786f31cdc6172f59fba75f4 |
+| basilisk_common | 134373281930380 | 903eb940c5f576125ecb219bb85aff31631e256e11270343c6e0c30b2729bc47 |
+| basilisk_uncommon | 112293470758257 | 9b82c2de9b518b182498f63cb298f8eca250654a38f78b61b7ec55123c55d230 |
+| basilisk_rare | 112787949039449 | a6ee1ff65fd63b561b065e324433bac9e056753fbfdff353d0e45c801d9c5872 |
+| basilisk_legendary | 91249350689394 | b155c210253bced7fe942e2997f97367e6ddef721047e900ff1ff8ebad629c58 |
+| dragon_common | 117169183426499 | 2c1c00a27586fabab2f17d0484d59fc31e34a8c69b662084cab0f39386ceff67 |
+| dragon_uncommon | 77569432044009 | 8d0a5b7e4a506c37ed3bc770e6653447101b2a2e996a680162d5967d3eacc19d |
+| dragon_rare | 115166751526623 | 349a4210ac3157798f14272508cba312dbafd4555e4e3d09ce77bdf6fa3c6e0f |
+| dragon_legendary | 106428391939275 | 7ee329e2606730a658c9857efc910032d24e3dbbfe826df1e9ad5db5bf2f0034 |

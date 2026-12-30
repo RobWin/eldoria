@@ -533,7 +533,7 @@ def write(gen):
         parts.append({"name": o.name, "tris": qa["triangles"], "centreStuds": [round(x, 3) for x in c], "sizeStuds": [round(x, 3) for x in s],
                       "glow": o.name.endswith("_glow")})
     assert {p["name"]: p["tris"] for p in parts} == {n: len(m["faces"]) for n, m in meshes.items()}
-    status = "built in Blender and rendered; not uploaded, not wired into the game, no rig, no collision, no clips, never opened in Studio"
+    status = "built in Blender and rendered; uploaded 2026-12-30, loaded in a Studio edit view (static); not wired into the game, no rig, no collision, no clips"
     write_json(f"assets/specs/{gen.ID}.json", {
         "id": gen.ID, "category": "creature", "creature": gen.TITLE, "description": gen.DESCRIPTION, "status": status,
         "source": f"assets/source/{gen.ID}.blend", "generator": f"tools/gen/creatures/toy/{Path(gen.__file__).name}",

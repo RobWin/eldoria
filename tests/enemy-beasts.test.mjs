@@ -12,10 +12,10 @@ const json = rel => JSON.parse(read(rel));
 const PLAYER = 5.3;
 const sides = names => names.flatMap(n => [`${n}_l`, `${n}_r`]);
 const BEASTS = [
-  {slug: 'giant_spider', height: 3.6, cap: 6000, glow: ['Common', 'Uncommon', 'Rare', 'Legendary'],
+  {slug: 'giant_spider', ids: ['112550743942074', '70887303293481', '91847307076316', '87208225993169'], height: 3.6, cap: 6000, glow: ['Common', 'Uncommon', 'Rare', 'Legendary'],
     moving: ['head', 'abdomen', ...sides([1, 2, 3, 4].flatMap(i => [`leg${i}_upper`, `leg${i}_lower`]))]},
-  {slug: 'basilisk', height: 6.9, cap: 10000, glow: ['Rare', 'Legendary'], moving: ['head', 'neck_lower', 'neck_upper', 'tail', 'crest', ...sides(['frill'])]},
-  {slug: 'dragon', height: 10.6, cap: 12000, glow: ['Rare', 'Legendary'], moving: ['head', 'neck', 'tail_base', 'tail_tip', ...sides(['wing', 'leg_front', 'leg_hind'])]},
+  {slug: 'basilisk', ids: ['134373281930380', '112293470758257', '112787949039449', '91249350689394'], height: 6.9, cap: 10000, glow: ['Rare', 'Legendary'], moving: ['head', 'neck_lower', 'neck_upper', 'tail', 'crest', ...sides(['frill'])]},
+  {slug: 'dragon', ids: ['117169183426499', '77569432044009', '115166751526623', '106428391939275'], height: 10.6, cap: 12000, glow: ['Rare', 'Legendary'], moving: ['head', 'neck', 'tail_base', 'tail_tip', ...sides(['wing', 'leg_front', 'leg_hind'])]},
 ];
 
 test('sizes against the player: spider hip to chest, basilisk about 1.3x, dragon about 2x', () => {
@@ -33,7 +33,7 @@ test('the exporter needs --out, never overwrites and knows all three creatures',
   for (const {slug} of BEASTS) assert.ok(script.includes(`"${slug}": "enemy_${slug}"`), slug);
 });
 
-for (const {slug, height, cap, glow, moving} of BEASTS) {
+for (const {slug, ids, height, cap, glow, moving} of BEASTS) {
   const id = `enemy-${slug.replace('_', '-')}-v1`;
   const spec = json(`assets/specs/${id}.json`);
   const kit = json(`assets/characters/beast-${slug}.presets.json`);
@@ -88,13 +88,20 @@ for (const {slug, height, cap, glow, moving} of BEASTS) {
     for (const p of spec.parts) assert.equal(p.glow, p.name.endsWith('_glow'));
   });
 
-  test(`${slug}: sidecar and spec say what was not done`, () => {
+  test(`${slug}: uploaded ids match the table, sidecar and spec say what was not done`, () => {
     assert.deepEqual(validateSidecar(side, `${id}.json`), []);
-    assert.deepEqual(side.ids, []);
+    assert.deepEqual(side.ids, kit.presets.map((p, i) => ({type: 'Model', id: ids[i], state: 'current', name: p.id})));
+    for (const e of side.ids) {
+      const rows = [...read('assets/catalog/roblox-asset-ids.md').matchAll(new RegExp(`^\\| ${e.name} \\| (\\d+) \\| [0-9a-f]{64} \\|`, 'gm'))];
+      assert.deepEqual(rows.map(r => r[1]), [e.id], e.name);
+      assert.ok(!read('src/server/EnemyRigData.luau').includes(`"${e.name}"`), e.name);
+    }
+    assert.deepEqual(side.usage, {characters: [id.replace(/-v1$/, '')]});
     assert.equal(side.category, 'creature');
     for (const text of [spec.status, side.notes]) {
-      assert.match(text, /not uploaded, not wired into the game, no rig/);
-      assert.match(text, /never opened in Studio/);
+      assert.match(text, /uploaded 2026-12-30/i);
+      assert.match(text, /not wired into the game, no rig/);
+      assert.match(text, /Studio edit view/);
     }
     for (const r of spec.presets) assert.ok(side.notes.includes(`${r.tier.toLowerCase()} ${r.triangles}`), r.id);
   });

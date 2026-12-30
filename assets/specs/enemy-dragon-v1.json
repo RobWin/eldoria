@@ -3,7 +3,7 @@
  "category": "creature",
  "creature": "Dragon",
  "description": "Dragon enemy in the chunky toy style of the owner's overview sheet: red, four thick clawed legs, big wings with gold bones, dark horns, block head with angry brows and gold jaw, cream-gold belly plates, scale mane, scaled back and tail. Static meshes, 10.6 studs high.",
- "status": "built in Blender and rendered; not uploaded, not wired into the game, no rig, no collision, no clips, never opened in Studio",
+ "status": "built in Blender and rendered; uploaded 2026-12-30, loaded in a Studio edit view (static); not wired into the game, no rig, no collision, no clips",
  "source": "assets/source/enemy-dragon-v1.blend",
  "generator": "tools/gen/creatures/toy/enemy_dragon.py",
  "sharedModules": [

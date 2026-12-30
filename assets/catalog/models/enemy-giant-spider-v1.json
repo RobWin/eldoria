@@ -8,6 +8,36 @@
     "toy-style",
     "static"
   ],
-  "ids": [],
-  "notes": "Built in Blender only (2026-12-30): not uploaded, not wired into the game, no rig, no clips, no collision defined, never opened in Studio. Static multi-mesh model with flat vertex colours, front -Y in Blender, mesh pivot at the ground centre. Eight legs in two segments each, abdomen, head and eyes are separate meshes. The spec lists provisional joint pivots, untested in motion. Triangles: common 3428, uncommon 4016, rare 4082, legendary 4982; cap 6000 in total and 8000 per mesh. Four presets in assets/characters/beast-giant_spider.presets.json, only the default (uncommon, colours of the sheet) is in the .blend. `assets prepare` was NOT run; replaced by the generator's mesh checks, the read-back in tools/gen/creatures/toy/export_enemy_beasts.py and node --test tests/enemy-beasts.test.mjs. Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-30 (not reviewed by the owner)."
+  "ids": [
+    {
+      "type": "Model",
+      "id": "112550743942074",
+      "state": "current",
+      "name": "giant_spider_common"
+    },
+    {
+      "type": "Model",
+      "id": "70887303293481",
+      "state": "current",
+      "name": "giant_spider_uncommon"
+    },
+    {
+      "type": "Model",
+      "id": "91847307076316",
+      "state": "current",
+      "name": "giant_spider_rare"
+    },
+    {
+      "type": "Model",
+      "id": "87208225993169",
+      "state": "current",
+      "name": "giant_spider_legendary"
+    }
+  ],
+  "notes": "Uploaded 2026-12-30 (moderation Approved), see assets/catalog/roblox-asset-ids.md. All four preset Models were loaded through InsertService in a disposable Studio edit view (mesh counts and sizes matched, coloured); not wired into the game, no rig, no clips, no collision defined, no walk test; *_glow meshes get no Neon material automatically. Static multi-mesh model with flat vertex colours, front -Y in Blender, mesh pivot at the ground centre. Eight legs in two segments each, abdomen, head and eyes are separate meshes. The spec lists provisional joint pivots, untested in motion. Triangles: common 3428, uncommon 4016, rare 4082, legendary 4982; cap 6000 in total and 8000 per mesh. Four presets in assets/characters/beast-giant_spider.presets.json, only the default (uncommon, colours of the sheet) is in the .blend. `assets prepare` was NOT run; replaced by the generator's mesh checks, the read-back in tools/gen/creatures/toy/export_enemy_beasts.py and node --test tests/enemy-beasts.test.mjs. Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-30 (not reviewed by the owner).",
+  "usage": {
+    "characters": [
+      "enemy-giant-spider"
+    ]
+  }
 }

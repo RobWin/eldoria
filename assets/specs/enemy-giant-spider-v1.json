@@ -3,7 +3,7 @@
  "category": "creature",
  "creature": "Giant Spider",
  "description": "Giant spider enemy in the chunky toy style of the owner's overview sheet: dark grey block head with angry brows, glowing orange eyes and cream fangs, purple faceted abdomen with a raised gold line pattern, eight thick legs with gold bands. Static meshes, 3.6 studs high.",
- "status": "built in Blender and rendered; not uploaded, not wired into the game, no rig, no collision, no clips, never opened in Studio",
+ "status": "built in Blender and rendered; uploaded 2026-12-30, loaded in a Studio edit view (static); not wired into the game, no rig, no collision, no clips",
  "source": "assets/source/enemy-giant-spider-v1.blend",
  "generator": "tools/gen/creatures/toy/enemy_giant_spider.py",
  "sharedModules": [
