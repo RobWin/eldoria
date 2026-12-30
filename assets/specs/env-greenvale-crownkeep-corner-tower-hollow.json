@@ -1,0 +1,1834 @@
+{
+  "id": "env-greenvale-crownkeep-corner-tower-hollow",
+  "category": "environment",
+  "description": "Crownkeep corner tower, enterable: supply room, guard room and watch post, spiral stairs, doors to the courtyard and to both wall walks.",
+  "maxTriangles": 15000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "module cap 3000 (hero budget, enforced at generation) x 5 module(s), declared in tools/gen/greenvale_crownkeep_interior.py before measuring",
+  "dimensions": [
+    32.476,
+    32.454,
+    63.279
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). 1 unit = 1 stud confirmed once for default GLB import (one test, one asset family; see docs/GREENVALE-STUDIO-IMPORT-TEST.md); not tested for this kit's own GLBs.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ROOT = 2x2 block corner (SW corner of the castle); every MOD pivot = cell min corner (place all five at ROOT); tower centre at (16, 16) studs; stubs toward +X and +Y; rotate 90 deg steps about Z (never mirror)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "storey-0",
+      "role": "structure",
+      "triangles": 1232,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        2,
+        2,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "supply room: floor at 0.5, door to the courtyard diagonal, spiral flight 1",
+      "extentStuds": [
+        30.49,
+        30.99,
+        12.5
+      ]
+    },
+    {
+      "name": "storey-1",
+      "role": "structure",
+      "triangles": 1112,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        2,
+        2,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "guard room: floor at 12.5, plastered, stair hole of flight 1, spiral flight 2",
+      "extentStuds": [
+        28.91,
+        28.91,
+        14.15
+      ]
+    },
+    {
+      "name": "storey-2",
+      "role": "structure",
+      "triangles": 1372,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        2,
+        2,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "watch post: floor at 25 (wall-walk height), two doors onto the +X and +Y wall walks, corbelled head",
+      "extentStuds": [
+        30.26,
+        30.13,
+        10.25
+      ]
+    },
+    {
+      "name": "stubs",
+      "role": "structure",
+      "triangles": 468,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        2,
+        2,
+        2
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "wall stubs toward +X and +Y, cut at the drum so that nothing reaches into the rooms; walk at 25",
+      "extentStuds": [
+        30.53,
+        30.95,
+        31.25
+      ]
+    },
+    {
+      "name": "roof",
+      "role": "structure",
+      "triangles": 242,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        2,
+        2,
+        2
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "leaning conical roof and banner pole of the uploaded tower, eaves widened; its flat underside is the ceiling of the watch post",
+      "extentStuds": [
+        32.47,
+        31.9,
+        29.68
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-greenvale-crownkeep-corner-tower-hollow-collision.glb",
+    "proxies": [
+      {
+        "name": "COL wall 0 0 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 1 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 2 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 3 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 4 z9.7",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 5 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 6 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 7 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 8 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 9 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 10 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 11 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 12 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 13 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 14 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 48
+      },
+      {
+        "name": "COL floor threshold",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 01",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 02",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 03",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 04",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 05",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 06",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 07",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 08",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 09",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 10",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 11",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 12",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 13",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 1 0 z12.5",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 1 1 z12.5",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 1 2 z12.5",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 1 3 z12.5",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 1 4 z12.5",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 1 5 z12.5",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 1 6 z12.5",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 1 7 z12.5",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 1 8 z12.5",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 1 9 z12.5",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 1 10 z12.5",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 1 11 z12.5",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 1 12 z12.5",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor 1 0",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL floor 1 1",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL floor 1 2",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL floor 1 middle",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 24
+      },
+      {
+        "name": "COL rail 1 arc 0",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL rail 1 arc 1",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL rail 1 arc 2",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL rail 1 arc 3",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL rail 1 end",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 01",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 02",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 03",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 04",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 05",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 06",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 07",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 08",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 09",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 10",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 11",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 12",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 13",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 0 z25",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 1 z33.3",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 2 z25",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 3 z25",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 4 z25",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 5 z25",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 6 z25",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 7 z25",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 8 z25",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 9 z33.3",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 10 z25",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 11 z25",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 12 z25",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 13 z25",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 14 z25",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 15 z25",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 16 z25",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor 2 0",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL floor 2 1",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL floor 2 2",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 16
+      },
+      {
+        "name": "COL floor 2 3",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 8
+      },
+      {
+        "name": "COL floor 2 middle",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 24
+      },
+      {
+        "name": "COL rail 2 arc 0",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL rail 2 arc 1",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL rail 2 arc 2",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL rail 2 arc 3",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL rail 2 end",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL stub x",
+        "module": "stubs",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL stub x batter",
+        "module": "stubs",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL stub x outer parapet",
+        "module": "stubs",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL stub y",
+        "module": "stubs",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL stub y batter",
+        "module": "stubs",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL stub y outer parapet",
+        "module": "stubs",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof",
+        "module": "roof",
+        "fidelity": "Hull",
+        "triangles": 20
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Greenvale | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "greenvale-trim (1024x1024, 4x4 cells of 256 px, 240 px periodic core + 8 px wrapped gutter)",
+    "files": [
+      "assets/textures/greenvale/greenvale-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-trim-normal.png",
+      "assets/textures/greenvale/greenvale-trim-roughness.png"
+    ],
+    "stoneSheetFaces": {
+      "lod0": 0
+    },
+    "splitObjects": {
+      "lod0": 0
+    },
+    "uvPeriodStuds": 16.0,
+    "texelsPerStud": 15.0,
+    "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
+    "mossSwitchedFaces": {
+      "lod0": 80
+    },
+    "provenance": "procedural: generated by tools/gen/gv_trim.py from fixed seeds (numpy FFT noise, Voronoi, analytic patterns); no photo, scan, external image, generative service, concept board or Eldoria Design Pack content was read or derived",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; SurfaceAppearance not created; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-greenvale-crownkeep-corner-tower-hollow.blend",
+  "generator": "tools/gen/greenvale_crownkeep_interior.py (build_tower_hollow)",
+  "provenance": "procedural (generated from code in tools/gen/greenvale_crownkeep_interior.py with helpers from tools/gen/greenvale_crownkeep.py, on tools/gen/common.py and gv_lib.py); no external assets, images or dependencies (textures only from the generated Greenvale trim sheet, tools/gen/gv_trim.py); nothing derived from .local/concept boards or the Eldoria Design Pack",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - textured with the Greenvale trim sheet; not uploaded, not checked in Roblox Studio",
+  "notes": "Drum is wider than env-greenvale-crownkeep-corner-tower (outer radius 14.0 instead of about 12.3 studs, head 15.0 instead of 14.1). Loopholes are real holes but closed for collision. The wall-walk curb and coping have no proxy (as on wall-straight). Door leaves are separate ids (see interior.storeys[].doors).",
+  "interior": {
+    "frame": "studs, asset-local Blender axes: +X right, +Y back (front -Y), +Z up. In Roblox (glTF axes) x = x, height = z, z = -y.",
+    "yaw": "degrees counter-clockwise about +Z seen from above; 0 = front toward -Y (doors: the leaf as authored, outside toward -Y). x, y = centre of the piece; size = width, depth, height.",
+    "walkCheck": "tools/gen/crownkeep_walk_check.py",
+    "storeys": [
+      {
+        "name": "supplies",
+        "module": "storey-0",
+        "floorZ": 0.5,
+        "clearHeight": 11,
+        "floorRect": {
+          "x0": 11.8,
+          "y0": 11.8,
+          "x1": 20.2,
+          "y1": 20.2
+        },
+        "floorPolygon": [
+          [
+            26.199,
+            11.879
+          ],
+          [
+            26.99,
+            16.48
+          ],
+          [
+            25.801,
+            20.994
+          ],
+          [
+            20.994,
+            25.801
+          ],
+          [
+            16.48,
+            26.99
+          ],
+          [
+            11.879,
+            26.199
+          ],
+          [
+            6.671,
+            21.829
+          ],
+          [
+            5.067,
+            17.213
+          ],
+          [
+            5.62,
+            12.358
+          ],
+          [
+            8.222,
+            8.222
+          ],
+          [
+            12.358,
+            5.62
+          ],
+          [
+            17.213,
+            5.067
+          ],
+          [
+            21.829,
+            6.671
+          ]
+        ],
+        "note": "floorRect is the free middle inside the stair radius; floorPolygon is the room at the wall face",
+        "walls": [
+          {
+            "name": "wall 0",
+            "p0": [
+              21.829,
+              6.671
+            ],
+            "p1": [
+              26.199,
+              11.879
+            ],
+            "thickness": 3,
+            "z0": 0.5,
+            "z1": 11.5
+          },
+          {
+            "name": "wall 1",
+            "p0": [
+              26.199,
+              11.879
+            ],
+            "p1": [
+              26.99,
+              16.48
+            ],
+            "thickness": 3,
+            "z0": 0.5,
+            "z1": 11.5
+          },
+          {
+            "name": "wall 2",
+            "p0": [
+              26.99,
+              16.48
+            ],
+            "p1": [
+              25.801,
+              20.994
+            ],
+            "thickness": 3,
+            "z0": 0.5,
+            "z1": 11.5
+          },
+          {
+            "name": "wall 3a",
+            "p0": [
+              25.801,
+              20.994
+            ],
+            "p1": [
+              25.66,
+              21.135
+            ],
+            "thickness": 3,
+            "z0": 0.5,
+            "z1": 11.5
+          },
+          {
+            "name": "wall 3b",
+            "p0": [
+              21.135,
+              25.66
+            ],
+            "p1": [
+              20.994,
+              25.801
+            ],
+            "thickness": 3,
+            "z0": 0.5,
+            "z1": 11.5
+          },
+          {
+            "name": "wall 4",
+            "p0": [
+              20.994,
+              25.801
+            ],
+            "p1": [
+              16.48,
+              26.99
+            ],
+            "thickness": 3,
+            "z0": 0.5,
+            "z1": 11.5
+          },
+          {
+            "name": "wall 5",
+            "p0": [
+              16.48,
+              26.99
+            ],
+            "p1": [
+              11.879,
+              26.199
+            ],
+            "thickness": 3,
+            "z0": 0.5,
+            "z1": 11.5
+          },
+          {
+            "name": "wall 6",
+            "p0": [
+              11.879,
+              26.199
+            ],
+            "p1": [
+              6.671,
+              21.829
+            ],
+            "thickness": 3,
+            "z0": 0.5,
+            "z1": 11.5
+          },
+          {
+            "name": "wall 7",
+            "p0": [
+              6.671,
+              21.829
+            ],
+            "p1": [
+              5.067,
+              17.213
+            ],
+            "thickness": 3,
+            "z0": 0.5,
+            "z1": 11.5
+          },
+          {
+            "name": "wall 8",
+            "p0": [
+              5.067,
+              17.213
+            ],
+            "p1": [
+              5.62,
+              12.358
+            ],
+            "thickness": 3,
+            "z0": 0.5,
+            "z1": 11.5
+          },
+          {
+            "name": "wall 9",
+            "p0": [
+              5.62,
+              12.358
+            ],
+            "p1": [
+              8.222,
+              8.222
+            ],
+            "thickness": 3,
+            "z0": 0.5,
+            "z1": 11.5
+          },
+          {
+            "name": "wall 10",
+            "p0": [
+              8.222,
+              8.222
+            ],
+            "p1": [
+              12.358,
+              5.62
+            ],
+            "thickness": 3,
+            "z0": 0.5,
+            "z1": 11.5
+          },
+          {
+            "name": "wall 11",
+            "p0": [
+              12.358,
+              5.62
+            ],
+            "p1": [
+              17.213,
+              5.067
+            ],
+            "thickness": 3,
+            "z0": 0.5,
+            "z1": 11.5
+          },
+          {
+            "name": "wall 12",
+            "p0": [
+              17.213,
+              5.067
+            ],
+            "p1": [
+              21.829,
+              6.671
+            ],
+            "thickness": 3,
+            "z0": 0.5,
+            "z1": 11.5
+          }
+        ],
+        "floorHoles": [],
+        "stairsUp": {
+          "name": "flight 1",
+          "angleStart": 151.0,
+          "angleEnd": 281.0,
+          "r0": 6.0,
+          "r1": 11.0,
+          "z0": 0.5,
+          "z1": 12.5,
+          "steps": 13,
+          "rise": 0.923,
+          "treadAtR8.5": 1.48
+        },
+        "doors": [
+          {
+            "name": "courtyard door",
+            "asset": "env-greenvale-crownkeep-door-tower",
+            "hinge": [
+              27.208,
+              22.753,
+              0.55
+            ],
+            "yawClosed": 135.0,
+            "yawOpen": 225.0,
+            "center": [
+              25.122,
+              25.122
+            ],
+            "clearWidth": 6,
+            "clearHeight": 9
+          }
+        ],
+        "propSlots": [
+          {
+            "kind": "barrel",
+            "x": 16.46,
+            "y": 24.79,
+            "yaw": 357,
+            "size": [
+              2.8,
+              2.8,
+              3.6
+            ]
+          },
+          {
+            "kind": "barrel",
+            "x": 12.85,
+            "y": 24.22,
+            "yaw": 21,
+            "size": [
+              2.8,
+              2.8,
+              3.6
+            ]
+          },
+          {
+            "kind": "crate",
+            "x": 23.89,
+            "y": 13.13,
+            "yaw": 250,
+            "size": [
+              3,
+              3,
+              3
+            ]
+          }
+        ],
+        "lootSpots": [
+          {
+            "kind": "crate",
+            "x": 21.75,
+            "y": 9.61,
+            "yaw": 222,
+            "size": [
+              3,
+              2.6,
+              2.6
+            ],
+            "z": 0.5,
+            "tier": "common"
+          },
+          {
+            "kind": "chest",
+            "x": 15.69,
+            "y": 7.21,
+            "yaw": 178,
+            "size": [
+              3.4,
+              2.2,
+              2.2
+            ],
+            "z": 0.5,
+            "tier": "common",
+            "note": "below the head of flight 1"
+          }
+        ]
+      },
+      {
+        "name": "guard room",
+        "module": "storey-1",
+        "floorZ": 12.5,
+        "clearHeight": 11,
+        "floorRect": {
+          "x0": 11.8,
+          "y0": 11.8,
+          "x1": 20.2,
+          "y1": 20.2
+        },
+        "floorPolygon": [
+          [
+            26.199,
+            11.879
+          ],
+          [
+            26.99,
+            16.48
+          ],
+          [
+            25.801,
+            20.994
+          ],
+          [
+            20.994,
+            25.801
+          ],
+          [
+            16.48,
+            26.99
+          ],
+          [
+            11.879,
+            26.199
+          ],
+          [
+            6.671,
+            21.829
+          ],
+          [
+            5.067,
+            17.213
+          ],
+          [
+            5.62,
+            12.358
+          ],
+          [
+            8.222,
+            8.222
+          ],
+          [
+            12.358,
+            5.62
+          ],
+          [
+            17.213,
+            5.067
+          ],
+          [
+            21.829,
+            6.671
+          ]
+        ],
+        "note": "floorRect is the free middle inside the stair radius; floorPolygon is the room at the wall face",
+        "walls": [
+          {
+            "name": "wall 0",
+            "p0": [
+              21.829,
+              6.671
+            ],
+            "p1": [
+              26.199,
+              11.879
+            ],
+            "thickness": 3,
+            "z0": 12.5,
+            "z1": 24
+          },
+          {
+            "name": "wall 1",
+            "p0": [
+              26.199,
+              11.879
+            ],
+            "p1": [
+              26.99,
+              16.48
+            ],
+            "thickness": 3,
+            "z0": 12.5,
+            "z1": 24
+          },
+          {
+            "name": "wall 2",
+            "p0": [
+              26.99,
+              16.48
+            ],
+            "p1": [
+              25.801,
+              20.994
+            ],
+            "thickness": 3,
+            "z0": 12.5,
+            "z1": 24
+          },
+          {
+            "name": "wall 3",
+            "p0": [
+              25.801,
+              20.994
+            ],
+            "p1": [
+              20.994,
+              25.801
+            ],
+            "thickness": 3,
+            "z0": 12.5,
+            "z1": 24
+          },
+          {
+            "name": "wall 4",
+            "p0": [
+              20.994,
+              25.801
+            ],
+            "p1": [
+              16.48,
+              26.99
+            ],
+            "thickness": 3,
+            "z0": 12.5,
+            "z1": 24
+          },
+          {
+            "name": "wall 5",
+            "p0": [
+              16.48,
+              26.99
+            ],
+            "p1": [
+              11.879,
+              26.199
+            ],
+            "thickness": 3,
+            "z0": 12.5,
+            "z1": 24
+          },
+          {
+            "name": "wall 6",
+            "p0": [
+              11.879,
+              26.199
+            ],
+            "p1": [
+              6.671,
+              21.829
+            ],
+            "thickness": 3,
+            "z0": 12.5,
+            "z1": 24
+          },
+          {
+            "name": "wall 7",
+            "p0": [
+              6.671,
+              21.829
+            ],
+            "p1": [
+              5.067,
+              17.213
+            ],
+            "thickness": 3,
+            "z0": 12.5,
+            "z1": 24
+          },
+          {
+            "name": "wall 8",
+            "p0": [
+              5.067,
+              17.213
+            ],
+            "p1": [
+              5.62,
+              12.358
+            ],
+            "thickness": 3,
+            "z0": 12.5,
+            "z1": 24
+          },
+          {
+            "name": "wall 9",
+            "p0": [
+              5.62,
+              12.358
+            ],
+            "p1": [
+              8.222,
+              8.222
+            ],
+            "thickness": 3,
+            "z0": 12.5,
+            "z1": 24
+          },
+          {
+            "name": "wall 10",
+            "p0": [
+              8.222,
+              8.222
+            ],
+            "p1": [
+              12.358,
+              5.62
+            ],
+            "thickness": 3,
+            "z0": 12.5,
+            "z1": 24
+          },
+          {
+            "name": "wall 11",
+            "p0": [
+              12.358,
+              5.62
+            ],
+            "p1": [
+              17.213,
+              5.067
+            ],
+            "thickness": 3,
+            "z0": 12.5,
+            "z1": 24
+          },
+          {
+            "name": "wall 12",
+            "p0": [
+              17.213,
+              5.067
+            ],
+            "p1": [
+              21.829,
+              6.671
+            ],
+            "thickness": 3,
+            "z0": 12.5,
+            "z1": 24
+          }
+        ],
+        "floorHoles": [
+          {
+            "r0": 6,
+            "r1": 11,
+            "angleStart": 171,
+            "angleEnd": 281
+          }
+        ],
+        "stairsUp": {
+          "name": "flight 2",
+          "angleStart": 306.0,
+          "angleEnd": 436.0,
+          "r0": 6.0,
+          "r1": 11.0,
+          "z0": 12.5,
+          "z1": 25.0,
+          "steps": 13,
+          "rise": 0.962,
+          "treadAtR8.5": 1.48
+        },
+        "doors": [],
+        "propSlots": [
+          {
+            "kind": "bunk",
+            "x": 12.1,
+            "y": 23.66,
+            "yaw": 27,
+            "size": [
+              6,
+              3,
+              3
+            ]
+          },
+          {
+            "kind": "weapon rack",
+            "x": 23.25,
+            "y": 21.66,
+            "yaw": 308,
+            "size": [
+              4,
+              1.6,
+              5
+            ]
+          }
+        ],
+        "lootSpots": [
+          {
+            "kind": "chest",
+            "x": 8.0,
+            "y": 19.9,
+            "yaw": 64,
+            "size": [
+              3.4,
+              2.2,
+              2.2
+            ],
+            "z": 12.5,
+            "tier": "uncommon"
+          },
+          {
+            "kind": "crate",
+            "x": 20.04,
+            "y": 23.59,
+            "yaw": 332,
+            "size": [
+              2.6,
+              2.6,
+              2.6
+            ],
+            "z": 12.5,
+            "tier": "common",
+            "note": "below the head of flight 2"
+          }
+        ]
+      },
+      {
+        "name": "watch post",
+        "module": "storey-2",
+        "floorZ": 25,
+        "clearHeight": 8.6,
+        "floorRect": {
+          "x0": 11.8,
+          "y0": 11.8,
+          "x1": 20.2,
+          "y1": 20.2
+        },
+        "floorPolygon": [
+          [
+            26.199,
+            11.879
+          ],
+          [
+            26.99,
+            16.48
+          ],
+          [
+            25.801,
+            20.994
+          ],
+          [
+            20.994,
+            25.801
+          ],
+          [
+            16.48,
+            26.99
+          ],
+          [
+            11.879,
+            26.199
+          ],
+          [
+            6.671,
+            21.829
+          ],
+          [
+            5.067,
+            17.213
+          ],
+          [
+            5.62,
+            12.358
+          ],
+          [
+            8.222,
+            8.222
+          ],
+          [
+            12.358,
+            5.62
+          ],
+          [
+            17.213,
+            5.067
+          ],
+          [
+            21.829,
+            6.671
+          ]
+        ],
+        "note": "floorRect is the free middle inside the stair radius; floorPolygon is the room at the wall face",
+        "walls": [
+          {
+            "name": "wall 0a",
+            "p0": [
+              21.829,
+              6.671
+            ],
+            "p1": [
+              21.957,
+              6.824
+            ],
+            "thickness": 3,
+            "z0": 25,
+            "z1": 33.6
+          },
+          {
+            "name": "wall 0b",
+            "p0": [
+              26.071,
+              11.727
+            ],
+            "p1": [
+              26.199,
+              11.879
+            ],
+            "thickness": 3,
+            "z0": 25,
+            "z1": 33.6
+          },
+          {
+            "name": "wall 1",
+            "p0": [
+              26.199,
+              11.879
+            ],
+            "p1": [
+              26.99,
+              16.48
+            ],
+            "thickness": 3,
+            "z0": 25,
+            "z1": 33.6
+          },
+          {
+            "name": "wall 2",
+            "p0": [
+              26.99,
+              16.48
+            ],
+            "p1": [
+              25.801,
+              20.994
+            ],
+            "thickness": 3,
+            "z0": 25,
+            "z1": 33.6
+          },
+          {
+            "name": "wall 3",
+            "p0": [
+              25.801,
+              20.994
+            ],
+            "p1": [
+              20.994,
+              25.801
+            ],
+            "thickness": 3,
+            "z0": 25,
+            "z1": 33.6
+          },
+          {
+            "name": "wall 4",
+            "p0": [
+              20.994,
+              25.801
+            ],
+            "p1": [
+              16.48,
+              26.99
+            ],
+            "thickness": 3,
+            "z0": 25,
+            "z1": 33.6
+          },
+          {
+            "name": "wall 5",
+            "p0": [
+              16.48,
+              26.99
+            ],
+            "p1": [
+              11.879,
+              26.199
+            ],
+            "thickness": 3,
+            "z0": 25,
+            "z1": 33.6
+          },
+          {
+            "name": "wall 6a",
+            "p0": [
+              11.879,
+              26.199
+            ],
+            "p1": [
+              11.727,
+              26.071
+            ],
+            "thickness": 3,
+            "z0": 25,
+            "z1": 33.6
+          },
+          {
+            "name": "wall 6b",
+            "p0": [
+              6.824,
+              21.957
+            ],
+            "p1": [
+              6.671,
+              21.829
+            ],
+            "thickness": 3,
+            "z0": 25,
+            "z1": 33.6
+          },
+          {
+            "name": "wall 7",
+            "p0": [
+              6.671,
+              21.829
+            ],
+            "p1": [
+              5.067,
+              17.213
+            ],
+            "thickness": 3,
+            "z0": 25,
+            "z1": 33.6
+          },
+          {
+            "name": "wall 8",
+            "p0": [
+              5.067,
+              17.213
+            ],
+            "p1": [
+              5.62,
+              12.358
+            ],
+            "thickness": 3,
+            "z0": 25,
+            "z1": 33.6
+          },
+          {
+            "name": "wall 9",
+            "p0": [
+              5.62,
+              12.358
+            ],
+            "p1": [
+              8.222,
+              8.222
+            ],
+            "thickness": 3,
+            "z0": 25,
+            "z1": 33.6
+          },
+          {
+            "name": "wall 10",
+            "p0": [
+              8.222,
+              8.222
+            ],
+            "p1": [
+              12.358,
+              5.62
+            ],
+            "thickness": 3,
+            "z0": 25,
+            "z1": 33.6
+          },
+          {
+            "name": "wall 11",
+            "p0": [
+              12.358,
+              5.62
+            ],
+            "p1": [
+              17.213,
+              5.067
+            ],
+            "thickness": 3,
+            "z0": 25,
+            "z1": 33.6
+          },
+          {
+            "name": "wall 12",
+            "p0": [
+              17.213,
+              5.067
+            ],
+            "p1": [
+              21.829,
+              6.671
+            ],
+            "thickness": 3,
+            "z0": 25,
+            "z1": 33.6
+          }
+        ],
+        "floorHoles": [
+          {
+            "r0": 6,
+            "r1": 11,
+            "angleStart": 336,
+            "angleEnd": 436
+          }
+        ],
+        "doors": [
+          {
+            "name": "wall walk +X",
+            "asset": "env-greenvale-crownkeep-door-tower-upper",
+            "hinge": [
+              23.704,
+              5.424,
+              25.13
+            ],
+            "yawClosed": 50.0,
+            "yawOpen": 140.0,
+            "center": [
+              25.882,
+              7.708
+            ],
+            "clearWidth": 6,
+            "clearHeight": 8
+          },
+          {
+            "name": "wall walk +Y",
+            "asset": "env-greenvale-crownkeep-door-tower-upper",
+            "hinge": [
+              10.25,
+              27.754,
+              25.13
+            ],
+            "yawClosed": 220.0,
+            "yawOpen": 310.0,
+            "center": [
+              7.708,
+              25.882
+            ],
+            "clearWidth": 6,
+            "clearHeight": 8
+          }
+        ],
+        "propSlots": [
+          {
+            "kind": "table",
+            "x": 7.92,
+            "y": 14.58,
+            "yaw": 100,
+            "size": [
+              4,
+              3,
+              3
+            ]
+          },
+          {
+            "kind": "weapon rack",
+            "x": 14.71,
+            "y": 6.79,
+            "yaw": 172,
+            "size": [
+              4,
+              1.6,
+              5
+            ]
+          }
+        ],
+        "lootSpots": [
+          {
+            "kind": "chest",
+            "x": 9.96,
+            "y": 9.74,
+            "yaw": 136,
+            "size": [
+              3.6,
+              2.2,
+              2.2
+            ],
+            "z": 25,
+            "tier": "best"
+          }
+        ]
+      }
+    ]
+  }
+}
