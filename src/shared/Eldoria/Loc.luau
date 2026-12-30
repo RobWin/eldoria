@@ -253,6 +253,10 @@ local CATALOG: { [string]: { [string]: string } } = {
 		en = "Kept: the gear you wear. Extracted loot returns to your backpack (at your hideout, if any). Chest and overflow stay. Nothing is saved.",
 		de = "Behalten: Angelegte Ausrüstung. Extrahierte Beute im Rucksack (am Versteck, falls da). Truhe und Überlauf bleiben. Nichts wird gespeichert.",
 	},
+	["exit.disconnect"] = {
+		en = "Disconnected? Rejoin within 30 minutes to keep this (about 5 if it dropped on the way back).",
+		de = "Verbindung weg? Komm binnen 30 Minuten wieder, um das zu behalten (rund 5, wenn sie auf dem Rückweg abbrach).",
+	},
 	["exit.abort"] = { en = "Abort run", de = "Expedition abbrechen" },
 	["exit.return"] = { en = "Return to hub", de = "Zurück ins Zentrum" },
 	["exit.stay"] = { en = "Stay", de = "Bleiben" },

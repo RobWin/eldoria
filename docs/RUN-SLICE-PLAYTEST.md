@@ -43,7 +43,7 @@ Needed for any claim about concurrency; a single client cannot close #3.
 | 11 | Both players start runs at the same time. | Two independent runs, two run ids |
 | 12 | Both extract in the zone at once. | Each stash holds only that player's loot; no item appears twice |
 | 13 | Player A dies while B extracts. | A's death does not affect B |
-| 14 | A disconnects during the channel. | B unaffected; A's run and stash entry are gone |
+| 14 | A disconnects during the channel. | B unaffected; A's run and stash entry are gone (this sandbox slice only; in a realm a disconnect counts like a death, ADR 0024) |
 
 ## What a result may and may not claim
 

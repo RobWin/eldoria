@@ -838,6 +838,77 @@ local function inbound(w: any): string
 	return "inbound"
 end
 
+-- RealmLeave of a realm as ExpeditionWorld wires it. realm.recovers counts the recover calls.
+local function leaving(ctx: any, w: any, realm: any, run: any?): any
+	realm.recovers = 0
+	local transit = realm.transit
+	local packs = 0
+	return ctx.RealmLeave.new({
+		arrivalUnresolved = transit.arrivalUnresolved,
+		isTravelling = transit.isTravelling,
+		leave = transit.leave,
+		recoveriesPending = transit.recoveriesPending,
+		recover = function(player: any, stash: any, extras: any)
+			realm.recovers += 1
+			transit.recover(player, stash, extras, HUB)
+		end,
+		canTravel = transit.canTeleport,
+		isReturning = realm.returns.isReturning,
+		packWorn = function(player: any)
+			if realm.packRaise then
+				error("no pack")
+			end
+			local info = run and run.controller:info(player)
+			packs += 1
+			realm.returns.packWorn(player, if info then info.runId else "leave-" .. packs)
+		end,
+		freeze = function(player: any): (any, any, any)
+			if realm.freezeRaise then
+				error("no freeze")
+			end
+			return realm.returns.freeze(player)
+		end,
+		spawn = w.spawn,
+		now = function()
+			return w.t
+		end,
+		sleep = w.sleep,
+		warn = function(text: string)
+			table.insert(realm.warnings, text)
+		end,
+	})
+end
+
+-- A realm in a run: 30 Wood in the chest, a dagger worn, one more dagger and 5 Stone carried.
+local function inRun(ctx: any): (any, any, any, any, any)
+	local w, hub, player = gearHub(ctx)
+	hub.slots = { weapon1 = BLADE }
+	hub.inv[BLADE] = 1
+	local realm, traveller = go(ctx, w, hub, player)
+	local run = expeditionRun(ctx, w, realm, traveller)
+	assert(run.controller:start(traveller).ok, "start")
+	eq(realm.slots.weapon1, BLADE, "worn in the realm")
+	realm.inv.Stone = 5
+	-- As Port.detachWorn: the record of the worn dagger goes to the stash with it.
+	realm.detach = function()
+		realm.slots = {}
+		realm.inv[BLADE] = (realm.inv[BLADE] or 0) + 1
+		realm.store.stashRemoval(traveller, BLADE, function()
+			realm.inv[BLADE] = if realm.inv[BLADE] > 1 then realm.inv[BLADE] - 1 else nil
+		end)
+	end
+	return w, realm, traveller, run, leaving(ctx, w, realm, run)
+end
+
+-- The next join of a hub: the chest and the gear that came through the recovery key.
+local function rejoin(ctx: any, w: any): (any, any)
+	local hub, back = adoptingHub(ctx, w)
+	hub.lootReady = true
+	w.advance(100)
+	hub.session.deliverLoot(back)
+	return hub, back
+end
+
 local cases: { Case } = {
 	{
 		name = "transit record: build copies and bounds the stash and refuses unknown items",
@@ -4129,6 +4200,257 @@ local cases: { Case } = {
 				w.advance(100)
 				eq(other.usable(back), 12, name .. ": once")
 			end
+		end,
+	},
+	{
+		name = "leave like death: chest, worn gear and its record survive, carried is lost; any order, hardcore",
+		run = function(ctx)
+			for _, mode in ipairs({ "normal", "hardcore" }) do
+				for _, order in ipairs({ "capture first", "transit first" }) do
+					local name = mode .. ", " .. order
+					local w, realm, player, _, leave = inRun(ctx)
+					realm.mode = mode
+					if order == "transit first" then
+						realm.transit.leave(player)
+					end
+					leave.capture(player)
+					realm.leave(player)
+					w.advance(5)
+					eq(realm.recovers, 1, name .. ": one call")
+					local record = w.store[RECOVERY_KEY]
+					eq(record.stash.Wood, 30, name .. ": the chest")
+					eq(record.stash.Stone, nil, name .. ": run loot is lost")
+					local kept = mode == "normal"
+					eq(record.stash[BLADE], if kept then 1 else nil, name .. ": only the worn dagger")
+					local hub, back = adoptingHub(ctx, w)
+					hub.lootReady = true
+					if order == "transit first" then
+						hub.slots.weapon1 = "OldSword" -- taken: the dagger lands in the backpack, with its record
+					end
+					w.advance(100)
+					hub.session.deliverLoot(back)
+					eq(hub.wood(back), 30, name .. ": chest at home")
+					if order == "capture first" then
+						eq(hub.slots.weapon1, if kept then BLADE else nil, name .. ": worn at home")
+						eq(hub.inv[BLADE], nil, name .. ": no second dagger")
+					else
+						eq(hub.inv[BLADE], if kept then 1 else nil, name .. ": in the backpack")
+					end
+					if kept then
+						local sent = record.weapons[BLADE]
+						eq(#sent, 1, name .. ": one record")
+						if order == "transit first" then
+							local look = sent[1].rarity
+								.. "/"
+								.. sent[1].damageRoll
+								.. "/"
+								.. sent[1].durability
+							eq(looksOf(hub.store.recordsFor(back, BLADE)), look, name .. ": same weapon")
+						end
+					end
+				end
+			end
+		end,
+	},
+	{
+		name = "leave like death: during the 4 s delay and after a death before the respawn",
+		run = function(ctx)
+			for _, moment in ipairs({ "extracted", "dead" }) do
+				local w, realm, player, run, leave = inRun(ctx)
+				if moment == "extracted" then
+					w.advance(2)
+					assert(run.controller:requestExtract(player).ok, "extract")
+					for _ = 1, 100 do
+						if realm.returns.isReturning(player) then
+							break
+						end
+						w.advance(0.5)
+					end
+					assert(realm.returns.isReturning(player), "returning")
+					assert(not realm.transit.isTravelling(player), "no trip yet")
+				else
+					run.die()
+				end
+				leave.capture(player)
+				realm.leave(player)
+				w.advance(30)
+				eq(#realm.packs, if moment == "dead" then 1 else 0, moment .. ": packed only when needed")
+				eq(#realm.sent, 0, moment .. ": no departure")
+				local record = w.store[RECOVERY_KEY]
+				eq(record.stash.Stone, if moment == "extracted" then 5 else nil, moment .. ": loot")
+				local hub, back = rejoin(ctx, w)
+				eq(hub.wood(back), 30, moment .. ": chest")
+				eq(hub.slots.weapon1, BLADE, moment .. ": worn")
+			end
+		end,
+	},
+	{
+		name = "leave like death: an open inbound claim and a trip are left to the transit, once",
+		run = function(ctx)
+			local w = newWorld()
+			watchCopies(w)
+			local nonce = inbound(w)
+			local realm = newRealm(ctx, w)
+			local player = newPlayer()
+			realm.join(player)
+			w.faults = { "hang" }
+			arrive(w, realm, player, nonce)
+			local leave = leaving(ctx, w, realm)
+			leave.capture(player)
+			w.unhang()
+			w.advance(5)
+			eq(realm.transit.arrivalUnresolved(player), false, "settled meanwhile")
+			leave.capture(player) -- the second report must not store it again
+			realm.leave(player)
+			eq(realm.recovers, 0, "never captured")
+			eq(rejoin(ctx, w).inv.Wood, nil, "not carried")
+			assert(not claimable(w, TRIP_KEY) and not claimable(w, RECOVERY_KEY), "delivered once")
+
+			for name, faults in
+				pairs(
+					{ stored = {}, unstored = { "error" }, applied = { "applied" } } :: { [string]: { any } }
+				)
+			do
+				for _, first in ipairs({ "capture", "transit" }) do
+					local w2, realm2, player2 = returning(ctx, table.clone(faults))
+					local leave2 = leaving(ctx, w2, realm2)
+					if first == "transit" then
+						realm2.transit.leave(player2)
+					end
+					leave2.capture(player2)
+					realm2.leave(player2)
+					w2.advance(60)
+					eq(#realm2.packs, 0, name .. ": nothing packed")
+					eq(claimable(w2, TRIP_KEY), name == "stored", name .. ", " .. first .. ": trip")
+					eq(claimable(w2, RECOVERY_KEY), name ~= "stored", name .. ", " .. first .. ": recovery")
+					local hub, back = adoptingHub(ctx, w2)
+					w2.advance(100)
+					eq(hub.usable(back), 12, name .. ", " .. first .. ": once at home")
+				end
+			end
+		end,
+	},
+	{
+		name = "leave like death: a raising pack keeps the chest, a raising freeze still leaves the transit",
+		run = function(ctx)
+			local w, realm, player, _, leave = inRun(ctx)
+			realm.packRaise = true
+			leave.capture(player)
+			w.advance(5)
+			eq(w.store[RECOVERY_KEY].stash.Wood, 30, "the chest is stored")
+			eq(w.store[RECOVERY_KEY].stash[BLADE], nil, "the gear was not packed")
+
+			local w2, realm2, player2, _, leave2 = inRun(ctx)
+			realm2.freezeRaise = true
+			local warned = #realm2.warnings
+			leave2.capture(player2)
+			w2.advance(5)
+			eq(w2.store[RECOVERY_KEY], nil, "nothing to store")
+			eq(#realm2.warnings, warned + 1, "warned")
+			local _, code = realm2.transit.depart(player2, HUB, { persistent = true })
+			eq(code, "left", "the transit was told")
+		end,
+	},
+	{
+		name = "leave like death: a closing server captures once and waits at most 25 s for the writes",
+		run = function(ctx)
+			for _, removedFirst in ipairs({ true, false }) do
+				local w, realm, player, _, leave = inRun(ctx)
+				local closed = nil
+				w.allFail = "error"
+				if removedFirst then
+					leave.capture(player)
+				end
+				local began = w.t
+				w.spawn(function()
+					leave.close({ player })
+					closed = w.t - began
+				end)
+				leave.capture(player)
+				eq(realm.recovers, 1, "one capture for both reports")
+				eq(#realm.packs, 1, "packed once")
+				w.advance(6)
+				eq(closed, nil, "waits")
+				w.allFail = nil
+				w.advance(20)
+				assert(closed ~= nil and closed < 25, "ends with the write")
+				eq(w.store[RECOVERY_KEY].stash.Wood, 30, "stored")
+			end
+
+			local w, _, player, _, leave = inRun(ctx)
+			w.allFail = "error"
+			local closed = false
+			w.spawn(function()
+				leave.close({ player })
+				closed = true
+			end)
+			w.advance(24)
+			eq(closed, false, "still waiting")
+			w.advance(2)
+			eq(closed, true, "cut off before Roblox does it")
+
+			local w2, realm2, player2 = returning(ctx, { "error" })
+			local leave2 = leaving(ctx, w2, realm2)
+			w2.spawn(function()
+				leave2.close({ player2 })
+			end)
+			w2.advance(26)
+			assert(claimable(w2, RECOVERY_KEY), "an unconfirmed trip is moved while it waits")
+		end,
+	},
+	{
+		name = "leave like death: nothing to keep or no way to travel writes nothing; a stage alone is kept",
+		run = function(ctx)
+			for _, case in ipairs({ "empty", "studio", "stage" }) do
+				local w = newWorld()
+				local realm = newRealm(ctx, w)
+				local player = newPlayer()
+				realm.join(player)
+				arrive(w, realm, player, nil)
+				if case ~= "empty" then
+					local extras = if case == "stage" then { stage = "tent" } else nil
+					realm.returns.import(player, if extras then {} else { Wood = 3 }, "x", extras)
+				end
+				realm.studio = case == "studio"
+				leaving(ctx, w, realm).capture(player)
+				w.advance(5)
+				eq(#realm.packs, 0, case .. ": nothing worn")
+				local record = w.store[RECOVERY_KEY]
+				eq(if record then record.stage else nil, if case == "stage" then "tent" else nil, case)
+				eq(realm.recovers, if case == "stage" then 1 else 0, case .. ": calls")
+			end
+		end,
+	},
+	{
+		name = "leave wiring: captured before the ledger forgets the player, on every handle and at the close",
+		run = function(ctx)
+			local server = ctx.read("src/server/EldoriaServer.server.luau")
+			assert(
+				has(
+					server,
+					"inventories[player] = nil\n\tif expeditionWorld ~= nil then\n\t\texpeditionWorld.captureLeave(player)"
+				),
+				"first step of PlayerRemoving"
+			)
+			local captureAt = string.find(server, "expeditionWorld.captureLeave(player)", 1, true) :: number
+			local forgetAt = string.find(server, "SurvivorCorePort.forget(player)", 1, true) :: number
+			local leaveAt = string.find(server, "expeditionWorld.onLeave(player)", 1, true) :: number
+			assert(captureAt < forgetAt and captureAt < leaveAt, "before the forget and the leave")
+			local world = ctx.read("src/server/ExpeditionWorld.luau")
+			assert(has(world, "inert.captureLeave = leaving.capture"), "also without markers")
+			assert(
+				has(world, "game:BindToClose(function()\n\t\t\tleaving.close(Players:GetPlayers())"),
+				"close"
+			)
+			assert(
+				has(world, "freeze = returns.freeze,\n\t\t\tspawn = task.spawn"),
+				"the content of the holder"
+			)
+			local transit = ctx.read("src/server/TransitWorld.luau")
+			assert(has(transit, "player:GetAttribute(LoadReadiness.RACE_ATTRIBUTE)"), "last known race")
+			assert(has(transit, "in pairs(LookData.ATTRIBUTES) do"), "last known look")
+			local client = ctx.read("src/client/EldoriaRealmExit.client.luau")
+			assert(has(client, 't("exit.disconnect")'), "the dialog names the rule")
 		end,
 	},
 }

@@ -778,8 +778,15 @@ local cases: { Case } = {
 				string.find(syncFn, "SurvivorCorePort.notePushed(player, inv)", 1, true),
 				"syncInventory must record the pushed projection"
 			)
-			local leave =
-				string.find(server, "\tinventories[player] = nil\n\tSurvivorCorePort.forget(player)", 1, true)
+			-- Only the capture of a leaving realm player comes between: it still reads the port (ADR 0024).
+			local leave = string.find(
+				server,
+				"\tinventories[player] = nil\n\tif expeditionWorld ~= nil then\n"
+					.. "\t\texpeditionWorld.captureLeave(player) -- still needs the ledger and the worn pieces\n\tend\n"
+					.. "\tSurvivorCorePort.forget(player)",
+				1,
+				true
+			)
 			assert(leave, "PlayerRemoving must forget the player in the port")
 		end,
 	},

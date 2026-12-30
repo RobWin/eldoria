@@ -477,6 +477,7 @@ local expected = {
 	"src/server/TransitWorld.luau",
 	"src/server/TravelRules.luau",
 	"src/server/HubGates.luau",
+	"src/server/RealmLeave.luau",
 	"src/server/RealmReturn.luau",
 	"src/server/RealmRation.luau",
 	"src/server/HandTools.luau",

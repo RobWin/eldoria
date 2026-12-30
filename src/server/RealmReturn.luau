@@ -261,6 +261,7 @@ function RealmReturn.new(ports: any): any
 			)
 		end
 	end
+	self.packWorn = packWorn -- also for a player who leaves (RealmLeave), only while not returning
 
 	-- packId: names the packing of the worn gear (timeout, abort, a request without a run). nil packs nothing: an
 	-- extraction has taken it already, and a realm without markers has no stash.

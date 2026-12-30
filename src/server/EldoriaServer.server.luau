@@ -3476,6 +3476,9 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	inventories[player] = nil
+	if expeditionWorld ~= nil then
+		expeditionWorld.captureLeave(player) -- still needs the ledger and the worn pieces
+	end
 	SurvivorCorePort.forget(player)
 	healing.leave(player)
 	if weaponStore then

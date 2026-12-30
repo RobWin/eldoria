@@ -18,8 +18,9 @@
 -- Leaving a realm: the client may send one intent, "start" or "cancel" (RealmExit). With an active run it
 -- drives the abort channel of RunController; without one the player goes straight back to the hub.
 --
--- Nothing is saved: the stash is server memory and is lost when the player leaves. In a realm it goes
--- back to the hub with the player once the run has ended (RealmReturn, Transit, ADR 0024). The death path
+-- Nothing is saved: the stash is server memory. In a realm it goes back to the hub with the player once the
+-- run has ended (RealmReturn, Transit, ADR 0024). A player who disconnects there is treated like a dead one:
+-- captureLeave stores the stash and the worn gear for the next join of a hub (RealmLeave). The death path
 -- is unchanged: the existing death hook drains the inventory into a ground bag and only then calls
 -- handle.markDead. In the normal mode the drain leaves worn gear on. After a death
 -- in a realm the player respawns there with it and RealmEntry starts the next run, so the bag can be fetched. The
@@ -68,6 +69,7 @@ local MissionPoint = require(script.Parent.MissionPoint)
 local RealmEntry = require(script.Parent.RealmEntry)
 local RealmExit = require(script.Parent.RealmExit)
 local RealmLayout = require(script.Parent.RealmLayout)
+local RealmLeave = require(script.Parent.RealmLeave)
 local RealmRation = require(script.Parent.RealmRation)
 local RealmReturn = require(script.Parent.RealmReturn)
 local RealmRules = require(script.Parent.RealmRules)
@@ -96,6 +98,7 @@ end
 
 export type Handle = {
 	markDead: (player: any) -> (),
+	captureLeave: (player: any) -> (), -- before the inventory of a leaving player is forgotten; onLeave comes later
 	onLeave: (player: any) -> (),
 	shutdown: () -> (),
 	isLeaving: (player: any) -> boolean, -- on the way back to the hub: no ground bag any more
@@ -105,6 +108,7 @@ export type Handle = {
 local function inertHandle(): Handle
 	return {
 		markDead = function(_player: any) end,
+		captureLeave = function(_player: any) end,
 		onLeave = function(_player: any) end,
 		shutdown = function() end,
 		isLeaving = function(_player: any): boolean
@@ -276,6 +280,37 @@ function ExpeditionWorld.start(deps: any): Handle
 			delay = cancellableDelay,
 			tell = deps.notify,
 		})
+	end
+	local leaving: any = nil
+	if returns then
+		leaving = RealmLeave.new({
+			arrivalUnresolved = deps.transit.arrivalUnresolved,
+			isTravelling = deps.transit.isTravelling,
+			leave = deps.transit.leave,
+			recoveriesPending = deps.transit.recoveriesPending,
+			recover = function(player: any, items: any, extras: any)
+				deps.transit.recover(player, items, extras, PlaceConfig.HUB_PLACE_ID)
+			end,
+			canTravel = deps.transit.canTeleport,
+			isReturning = returns.isReturning,
+			packWorn = function(player: any)
+				if stash == nil then
+					return -- a realm without markers handed nothing out
+				end
+				local info = controller and controller:info(player)
+				returns.packWorn(player, if info then info.runId else HttpService:GenerateGUID(false))
+			end,
+			freeze = returns.freeze,
+			spawn = task.spawn,
+			now = os.clock,
+			sleep = task.wait,
+			warn = function(message: string)
+				warn("[Expedition] " .. message)
+			end,
+		})
+		game:BindToClose(function()
+			leaving.close(Players:GetPlayers())
+		end)
 	end
 	-- Bandages of a visit, after the carried gear so that it counts.
 	local ration: any = if returns
@@ -485,6 +520,7 @@ function ExpeditionWorld.start(deps: any): Handle
 				return { ok = false, code = "no_markers" }
 			end)
 			inert.isLeaving = returns.isReturning
+			inert.captureLeave = leaving.capture
 			inert.onLeave = function(player: any)
 				returns.leave(player)
 				ration.leave(player)
@@ -764,6 +800,11 @@ function ExpeditionWorld.start(deps: any): Handle
 		isLeaving = function(player: any): boolean
 			return returns ~= nil and returns.isReturning(player)
 		end,
+		captureLeave = function(player: any)
+			if leaving then
+				leaving.capture(player)
+			end
+		end,
 		markDead = function(player: any)
 			controller:markDead(player)
 			publish(player)
@@ -786,6 +827,9 @@ function ExpeditionWorld.start(deps: any): Handle
 				instance:Destroy()
 			end
 			for _, player in ipairs(Players:GetPlayers()) do
+				if leaving then
+					leaving.capture(player) -- before the controller drops the stash
+				end
 				unwatch(player)
 				controller:onLeave(player)
 				mission(deps, "onLeave", player)

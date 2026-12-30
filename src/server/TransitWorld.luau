@@ -16,6 +16,7 @@ local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local EquipmentCore = require(Eldoria:WaitForChild("EquipmentCore"))
 local ItemData = require(Eldoria:WaitForChild("ItemData")) :: any
 local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
+local LookData = require(Eldoria:WaitForChild("LookData")) :: any
 local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
 local RaceData = require(Eldoria:WaitForChild("RaceData")) :: any
 local ShieldDefs = require(Eldoria:WaitForChild("ShieldDefs"))
@@ -138,24 +139,37 @@ function TransitWorld.get(): any
 	return instance
 end
 
--- Race chosen in this session (EldoriaRaceSystem), or nil.
+-- Race chosen in this session (EldoriaRaceSystem), or nil. That script may forget a leaving player before the
+-- transit reads the race; the attribute it published stays on the player.
 function TransitWorld.raceOf(player: Player): string?
 	local bridge = ServerStorage:FindFirstChild("EldoriaGetRace")
-	if bridge == nil or not bridge:IsA("BindableFunction") then
-		return nil
+	if bridge and bridge:IsA("BindableFunction") then
+		local ok, race = pcall(bridge.Invoke, bridge, player)
+		if ok and type(race) == "string" then
+			return race
+		end
 	end
-	local ok, race = pcall(bridge.Invoke, bridge, player)
-	return if ok and type(race) == "string" then race else nil
+	local published = player:GetAttribute(LoadReadiness.RACE_ATTRIBUTE)
+	return if type(published) == "string" then published else nil
 end
 
--- The look chosen for that race in this session (EldoriaRaceSystem), or nil.
+-- The look chosen for that race in this session (EldoriaRaceSystem), or nil; the same fallback as raceOf.
 function TransitWorld.lookOf(player: Player): { [string]: string }?
 	local bridge = ServerStorage:FindFirstChild("EldoriaGetLook")
-	if bridge == nil or not bridge:IsA("BindableFunction") then
-		return nil
+	if bridge and bridge:IsA("BindableFunction") then
+		local ok, look = pcall(bridge.Invoke, bridge, player)
+		if ok and type(look) == "table" then
+			return look
+		end
 	end
-	local ok, look = pcall(bridge.Invoke, bridge, player)
-	return if ok and type(look) == "table" then look else nil
+	local published: { [string]: string } = {}
+	for slot, attribute in pairs(LookData.ATTRIBUTES) do
+		local id = player:GetAttribute(attribute)
+		if type(id) == "string" then
+			published[slot] = id
+		end
+	end
+	return if next(published) then published else nil
 end
 
 -- A look that travelled with the player; EldoriaRaceSystem checks it and only fills unchosen slots.
