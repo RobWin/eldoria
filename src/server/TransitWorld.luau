@@ -19,6 +19,7 @@ local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
 local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
 local RaceData = require(Eldoria:WaitForChild("RaceData")) :: any
 local ShieldDefs = require(Eldoria:WaitForChild("ShieldDefs"))
+local StudioTestSave = require(script.Parent.StudioTestSave)
 local Transit = require(script.Parent.Transit)
 local TransitRecord = require(script.Parent.TransitRecord)
 local TravelRules = require(script.Parent.TravelRules)
@@ -47,9 +48,9 @@ function TransitWorld.get(): any
 	end
 	instance = Transit.new({
 		store = {
-			update = function(key: string, transform: (any) -> any): any
+			update = function(key: string, transform: (any) -> any, ttlSeconds: number): any
 				local map = MemoryStoreService:GetHashMap(MAP_NAME)
-				return map:UpdateAsync(key, transform, TransitRecord.TTL_SECONDS)
+				return map:UpdateAsync(key, transform, ttlSeconds)
 			end,
 		},
 		teleport = {
@@ -60,6 +61,11 @@ function TransitWorld.get(): any
 				TeleportService:TeleportAsync(placeId, { player }, options)
 			end,
 		},
+		-- The Studio test save restores the hub itself; a second source would double the content.
+		adopts = function(): boolean
+			local role = PlaceConfig.role(game.PlaceId, game.GameId)
+			return role == "hub" and not StudioTestSave.isActive(RunService:IsStudio(), role)
+		end,
 		clock = function(): number
 			return DateTime.now().UnixTimestampMillis / 1000
 		end,

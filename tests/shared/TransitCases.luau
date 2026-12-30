@@ -33,7 +33,7 @@ end
 
 -- Virtual time with threads: sleep yields until advance() reaches the wake-up time.
 local function newWorld(): any
-	local w: any = { t = 1000, timers = {}, store = {}, faults = {}, updates = 0, hung = {} }
+	local w: any = { t = 1000, timers = {}, store = {}, faults = {}, updates = 0, hung = {}, ttls = {} }
 	function w.at(seconds: number, fn: () -> ()): () -> ()
 		local timer = { at = w.t + seconds, fn = fn, live = true }
 		table.insert(w.timers, timer)
@@ -75,7 +75,7 @@ local function newWorld(): any
 	end
 	-- One fault per call from w.faults (a list, or w.allFail): "error" nothing written, "applied" written
 	-- and then raised, "hang" waits for w.unhang(), false = works. The transform runs twice, as allowed.
-	function w.update(key: string, transform: (any) -> any): any
+	function w.update(key: string, transform: (any) -> any, ttlSeconds: number): any
 		w.updates += 1
 		local fault = w.allFail or table.remove(w.faults, 1)
 		if fault == "hang" then
@@ -88,6 +88,7 @@ local function newWorld(): any
 		local value = transform(deepCopy(w.store[key]))
 		if value ~= nil then
 			w.store[key] = deepCopy(value)
+			w.ttls[key] = ttlSeconds
 		end
 		if fault == "applied" then
 			error("timeout after the write")
@@ -116,6 +117,9 @@ local function newServer(ctx: any, w: any, placeId: number, serverId: string): a
 	local ids = 0
 	s.transit = ctx.Transit.new({
 		store = { update = w.update },
+		adopts = function()
+			return s.adopts == true
+		end,
 		teleport = {
 			send = function(player: any, destination: number, reserve: boolean, nonce: string)
 				if s.teleportMode == "throw" then
@@ -133,7 +137,12 @@ local function newServer(ctx: any, w: any, placeId: number, serverId: string): a
 		clock = function()
 			return w.t
 		end,
-		delay = w.at,
+		-- Like task.delay: the callback runs in its own thread and may yield.
+		delay = function(seconds: number, fn: () -> ())
+			return w.at(seconds, function()
+				w.spawn(fn)
+			end)
+		end,
 		spawn = w.spawn,
 		sleep = w.sleep,
 		newId = function()
@@ -742,6 +751,26 @@ local function expeditionRun(ctx: any, w: any, realm: any, player: any): any
 		},
 	})
 	return run
+end
+
+-- A hub that claims by the user id, with one player who joined without a nonce.
+local function adoptingHub(ctx: any, w: any, serverId: string?, adopts: boolean?): (any, any)
+	local hub = newHub(ctx, w, serverId or "hub9")
+	hub.adopts = adopts ~= false
+	hub.transit.setHolder(hub.holder)
+	local player = newPlayer()
+	hub.join(player)
+	arrive(w, hub, player, nil)
+	return hub, player
+end
+
+-- transit.recover in its own thread; ok and code are nil while it runs.
+local function recover(w: any, realm: any, stash: any, player: any?): any
+	local answer: any = {}
+	w.spawn(function()
+		answer.ok, answer.code = realm.transit.recover(player or newPlayer(), stash, nil, HUB)
+	end)
+	return answer
 end
 
 local cases: { Case } = {
@@ -3418,6 +3447,366 @@ local cases: { Case } = {
 					"order"
 				)
 			end
+		end,
+	},
+	{
+		name = "recovery rules: a write is refused by a newer nonce, a tombstone and, with keep, a valid record",
+		run = function(ctx)
+			local R = ctx.Record
+			local function rec(nonce: string, issuedAt: number, claimedBy: string?): any
+				return {
+					v = R.VERSION,
+					userId = USER,
+					nonce = nonce,
+					destinationPlaceId = HUB,
+					issuedAt = issuedAt,
+					stash = {},
+					claimedBy = claimedBy,
+				}
+			end
+			local keep = { now = 200, ttl = 50 }
+			eq(R.writeRefusal(nil, "a", 100), nil, "empty key")
+			eq(R.writeRefusal(rec("a", 150), "a", 100), nil, "a trip re-stamps its own record")
+			eq(R.writeRefusal(rec("a", 150), "a", 100, keep), "same", "a recovery record is written once")
+			eq(R.writeRefusal(rec("a", 150, "hub"), "a", 100, keep), "taken", "own tombstone")
+			eq(R.writeRefusal(rec("b", 101), "a", 100), "superseded", "newer record")
+			eq(R.writeRefusal(rec("b", 101, "hub"), "a", 100), "superseded", "newer tombstone")
+			eq(R.writeRefusal(rec("b", 100), "a", 100), nil, "a trip replaces what is not newer")
+			eq(R.writeRefusal(rec("b", 150), "a", 160, keep), "occupied", "valid and unclaimed")
+			eq(R.writeRefusal(rec("b", 149), "a", 160, keep), nil, "expired")
+			eq(R.writeRefusal(rec("b", 150, "hub"), "a", 160, keep), nil, "claimed")
+			local want = { userId = USER, placeId = HUB, now = 1000 }
+			eq(R.refusal(rec("b", 100), want), "expired", "trip life")
+			eq(R.refusal(rec("b", 100), want, R.RECOVERY_TTL_SECONDS), nil, "recovery life, any nonce")
+		end,
+	},
+	{
+		name = "recovery: a stale retry of a return never revives or replaces a newer departure",
+		run = function(ctx)
+			local w = newWorld()
+			local realm = newRealm(ctx, w)
+			local ghost = newPlayer()
+			realm.join(ghost)
+			arrive(w, realm, ghost, nil)
+			realm.extracted[ghost] = { Wood = 12 }
+			realm.returns.runEnded(ghost)
+			w.advance(5) -- stored and sent; the realm still sees the player
+			local hub, player = adoptingHub(ctx, w)
+			eq(hub.usable(player), 12, "adopted without a nonce")
+			assert(hub.depart(player), "departs again")
+			local newer = deepCopy(w.store[tostring(USER)])
+			local releases = {}
+			local release = realm.holder.release
+			realm.holder.release = function(p: any, travelled: boolean)
+				table.insert(releases, tostring(travelled))
+				release(p, travelled)
+			end
+			hub.leave(player)
+			w.advance(160) -- the watchdog of the realm retries with a fresh issuedAt
+			local kept = w.store[tostring(USER)]
+			assert(kept.nonce == newer.nonce and kept.claimedBy == nil, "the newer departure stays")
+			eq(table.concat(releases, ","), "false", "one release, not travelled")
+			eq(realm.transit.isTravelling(ghost), false, "the trip is over")
+			local updates, sent = w.updates, #realm.sent
+			w.advance(100)
+			eq(w.updates, updates, "no retry")
+			eq(#realm.sent, sent, "no teleport")
+			-- Its content already travelled, so neither a new nonce nor a recovery record may carry it.
+			local ok, code = realm.transit.depart(ghost, HUB, { persistent = true })
+			assert(not ok and code == "travelled", "no new nonce")
+			local stored
+			stored, code = realm.transit.recover(ghost, { Wood = 12 }, nil, HUB)
+			assert(not stored and code == "travelled", "no recovery record")
+		end,
+	},
+	{
+		name = "recovery: a late trip write and its reclaim leave a newer departure alone",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			local key = tostring(USER)
+			w.faults = { "hang" }
+			hub.depart(player)
+			w.advance(1)
+			local newer = {
+				v = 1,
+				userId = USER,
+				nonce = "newer",
+				destinationPlaceId = ELVES,
+				issuedAt = w.t,
+				stash = { Stone = 1 },
+			}
+			w.store[key] = deepCopy(newer)
+			w.advance(40) -- the watchdog reclaims
+			eq(hub.usable(player), 30, "the own copy is free")
+			w.unhang()
+			assert(w.store[key].nonce == "newer" and w.store[key].claimedBy == nil, "untouched")
+
+			-- The first write of a trip is refused: nothing was sent, the chest opens, no retry.
+			local w2, hub2, player2 = hubWithWood(ctx)
+			newer.issuedAt = w2.t + 5
+			w2.store[key] = deepCopy(newer)
+			hub2.depart(player2)
+			eq(hub2.transit.isTravelling(player2), false, "over at once")
+			eq(#hub2.sent, 0, "no teleport")
+			local updates = w2.updates
+			w2.advance(300)
+			eq(w2.updates, updates, "final")
+			eq(w2.store[key].nonce, "newer", "kept")
+			eq(hub2.usable(player2), 30, "one copy")
+
+			-- Every tombstone tells its age.
+			local w3, hub3, player3 = hubWithWood(ctx)
+			w3.faults = { "error" }
+			hub3.depart(player3)
+			w3.advance(1)
+			local tombstone = w3.store[key]
+			assert(tombstone.claimedBy ~= nil and type(tombstone.issuedAt) == "number", "reclaim tombstone")
+		end,
+	},
+	{
+		name = "recovery: applied but raised writes and claims deliver once, also without a nonce",
+		run = function(ctx)
+			local key = "recovery:" .. USER
+			local w = newWorld()
+			local realm = newRealm(ctx, w)
+			w.faults = { "applied" }
+			local answer = recover(w, realm, { Wood = 7 })
+			eq(answer.code, nil, "not confirmed yet")
+			eq(realm.transit.recoveriesPending(), 1, "pending")
+			eq(w.ttls[key], ctx.Record.RECOVERY_TTL_SECONDS, "life of the record")
+			local hub, player = adoptingHub(ctx, w)
+			eq(hub.usable(player), 7, "claimed before the retry")
+			eq(w.ttls[key], ctx.Record.TTL_SECONDS, "life of the tombstone")
+			w.advance(100)
+			assert(answer.ok and answer.code == "claimed", "the retry sees its tombstone")
+			eq(realm.transit.recoveriesPending(), 0, "done")
+			eq(hub.usable(player), 7, "once")
+
+			-- The retry finds its own unclaimed record.
+			local w2 = newWorld()
+			local realm2 = newRealm(ctx, w2)
+			w2.faults = { "applied" }
+			local answer2 = recover(w2, realm2, { Wood = 7 })
+			w2.advance(6)
+			assert(answer2.ok and answer2.code == "stored", "same nonce is a success")
+
+			-- The claims raise after they were applied: first the trip key, then the recovery key.
+			w2.store[tostring(USER)] = {
+				v = 1,
+				userId = USER,
+				nonce = "trip",
+				destinationPlaceId = HUB,
+				issuedAt = w2.t,
+				stash = { Wood = 5 },
+			}
+			w2.faults = { "applied", false, "applied" } :: { any }
+			local hub2, player2 = adoptingHub(ctx, w2)
+			w2.advance(2)
+			eq(hub2.wood(player2), 5, "the trip is recognised by its claimant alone")
+			w2.advance(100)
+			eq(hub2.usable(player2), 12, "both, once each")
+		end,
+	},
+	{
+		name = "recovery: two hubs claim one record; it is added to a chest that is not empty",
+		run = function(ctx)
+			local w = newWorld()
+			local realm = newRealm(ctx, w)
+			assert(recover(w, realm, { Wood = 7 }).ok, "stored")
+			local one, first = adoptingHub(ctx, w, "hubA")
+			local two, second = adoptingHub(ctx, w, "hubB")
+			w.advance(100)
+			eq(one.wood(first) + two.wood(second), 7, "one copy")
+			eq(#one.notes + #two.notes, 0, "silent")
+
+			local w2 = newWorld()
+			local hub, player = adoptingHub(ctx, w2)
+			assert(hub.session.import(player, { Wood = 30 }, "seed"), "seed")
+			local realm2 = newRealm(ctx, w2)
+			assert(recover(w2, realm2, { Wood = 7, Stone = 2 }).ok, "stored after the join")
+			w2.advance(6)
+			eq(hub.usable(player), 37, "merged")
+		end,
+	},
+	{
+		name = "recovery: absent, tombstone, expired and error are silent and polled; travelling pauses it",
+		run = function(ctx)
+			local key = "recovery:" .. USER
+			local function old(issuedAt: number, claimedBy: string?): any
+				return {
+					v = 1,
+					userId = USER,
+					nonce = "old",
+					destinationPlaceId = HUB,
+					issuedAt = issuedAt,
+					stash = { Stone = 9 },
+					claimedBy = claimedBy,
+				}
+			end
+			local starts: { [string]: (any) -> () } = {
+				absent = function() end,
+				tombstone = function(w)
+					w.store[key] = old(w.t, "another hub")
+					w.store[tostring(USER)] = old(w.t, "another hub")
+				end,
+				expired = function(w)
+					w.store[key] = old(w.t - 1801)
+					w.store[tostring(USER)] = old(w.t - 301)
+				end,
+				error = function(w)
+					w.faults = { false, "error", "error" } :: { any }
+				end,
+			}
+			for name, start in pairs(starts) do
+				local w = newWorld()
+				start(w)
+				local hub, player = adoptingHub(ctx, w)
+				w.advance(40)
+				eq(hub.wood(player), 0, name .. ": nothing yet")
+				local realm = newRealm(ctx, w)
+				assert(recover(w, realm, { Wood = 7 }).ok, name .. ": written late")
+				w.advance(26) -- the last poll is 65 s after the join
+				eq(hub.usable(player), 7, name .. ": found by a poll")
+				eq(#hub.notes, 0, name .. ": silent")
+				local updates = w.updates
+				w.advance(500)
+				eq(w.updates, updates, name .. ": the polls end")
+			end
+
+			local w, hub = newWorld(), nil
+			local player
+			hub, player = adoptingHub(ctx, w)
+			assert(hub.depart(player), "departs between two polls")
+			local updates = w.updates
+			w.advance(100)
+			eq(w.updates, updates, "no claim while travelling")
+			hub.transit.teleportFailed(player, hub.lastNonce(), "failed")
+			local realm = newRealm(ctx, w)
+			assert(recover(w, realm, { Wood = 7 }).ok, "stored")
+			w.advance(6)
+			eq(hub.usable(player), 7, "the polls go on after a failed departure")
+
+			hub.leave(player)
+			updates = w.updates
+			w.advance(100)
+			eq(w.updates, updates, "none after a leave")
+		end,
+	},
+	{
+		name = "recovery: a departure waits only for a running claim or after an error",
+		run = function(ctx)
+			local w = newWorld()
+			local hub, player = adoptingHub(ctx, w)
+			w.faults = { "hang" }
+			w.advance(5) -- the first poll hangs
+			local ok, code = hub.depart(player)
+			assert(not ok and code == "arriving", "held")
+			w.unhang()
+			assert(hub.depart(player), "free again, although nothing was found")
+
+			local w2 = newWorld()
+			w2.faults = { false, "error" } :: { any }
+			local hub2, player2 = adoptingHub(ctx, w2)
+			ok, code = hub2.depart(player2)
+			assert(not ok and code == "arriving", "an unknown answer is asked again first")
+			assert(hub2.depart(player2), "then departs")
+
+			-- A trip record behind a store error must not be replaced by a departure.
+			local w3 = newWorld()
+			local realm = newRealm(ctx, w3)
+			local traveller = newPlayer()
+			realm.join(traveller)
+			arrive(w3, realm, traveller, nil)
+			realm.extracted[traveller] = { Wood = 12 }
+			realm.returns.runEnded(traveller)
+			w3.advance(5)
+			realm.leave(traveller)
+			w3.allFail = "error"
+			local hub3, player3 = adoptingHub(ctx, w3)
+			w3.advance(10)
+			w3.allFail = nil
+			ok, code = hub3.depart(player3)
+			assert(not ok and code == "arriving", "claims the trip first")
+			eq(hub3.wood(player3), 12, "delivered")
+
+			-- A poll that begins during the Studio probe.
+			local w4 = newWorld()
+			local hub4, player4 = adoptingHub(ctx, w4)
+			hub4.inStudio = true
+			w4.advance(4)
+			w4.faults = { "hang", "hang" }
+			local late
+			w4.spawn(function()
+				local _
+				_, late = hub4.transit.depart(player4, ELVES, { reserve = true })
+			end)
+			w4.advance(2)
+			local probe = table.remove(w4.hung, 1) :: any
+			assert(coroutine.resume(probe))
+			eq(late, "arriving", "checked again after the probe")
+			w4.unhang()
+		end,
+	},
+	{
+		name = "recovery: write retries end after 60 s, a valid record is kept, and a content is written once",
+		run = function(ctx)
+			local key = "recovery:" .. USER
+			local w = newWorld()
+			local realm = newRealm(ctx, w)
+			w.allFail = "error"
+			local answer = recover(w, realm, { Wood = 7 })
+			w.advance(59)
+			eq(answer.code, nil, "still trying")
+			w.advance(1)
+			assert(answer.ok == false and answer.code == "error", "given up")
+			w.allFail = nil
+			w.advance(500)
+			eq(w.store[key], nil, "no late write")
+
+			assert(recover(w, realm, { Wood = 1 }).ok, "an earlier disconnect")
+			w.advance(1)
+			local second = recover(w, realm, { Wood = 2 })
+			w.advance(20)
+			eq(w.store[key].stash.Wood, 1, "not replaced")
+			local hub, player = adoptingHub(ctx, w)
+			w.advance(100)
+			assert(second.ok, "stored once the first was claimed")
+			eq(hub.usable(player), 3, "both arrive")
+
+			local leaver = newPlayer()
+			realm.join(leaver)
+			arrive(w, realm, leaver, nil)
+			realm.returns.runEnded(leaver)
+			w.advance(5)
+			realm.leave(leaver)
+			local _, code = realm.transit.recover(leaver, { Wood = 1 }, nil, HUB)
+			eq(code, "travelling", "the trip record has the content, also after leave")
+			local twice = newPlayer()
+			eq(recover(w, realm, {}, twice).ok, true, "first")
+			eq(recover(w, realm, {}, twice).code, "repeated", "second")
+			eq(recover(w, realm, { NoSuchItem = 1 }).code, "invalid", "bad content")
+		end,
+	},
+	{
+		name = "recovery: without adoption (realm, Studio test save) no join claims by the user id",
+		run = function(ctx)
+			local w = newWorld()
+			local realm = newRealm(ctx, w)
+			assert(recover(w, realm, { Wood = 7 }).ok, "stored")
+			local updates = w.updates
+			local hub, player = adoptingHub(ctx, w, "hub1", false)
+			w.advance(100)
+			eq(w.updates, updates, "the store is not asked")
+			eq(hub.wood(player), 0, "nothing imported")
+			local world = ctx.read("src/server/TransitWorld.luau")
+			assert(
+				has(
+					world,
+					'return role == "hub" and not StudioTestSave.isActive(RunService:IsStudio(), role)'
+				),
+				"adoption only in the hub, never beside the Studio test save"
+			)
+			assert(has(world, "map:UpdateAsync(key, transform, ttlSeconds)"), "the caller sets the life")
 		end,
 	},
 }

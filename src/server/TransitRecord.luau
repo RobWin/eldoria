@@ -26,12 +26,13 @@ export type Record = {
 	look: Look?, -- chosen character look; absent = none
 	claimedBy: string?, -- set = tombstone, never claimable again
 }
-export type Expected = { userId: number, placeId: number, nonce: string, now: number }
+export type Expected = { userId: number, placeId: number, nonce: string?, now: number }
 
 local TransitRecord = {}
 
 TransitRecord.VERSION = 1
-TransitRecord.TTL_SECONDS = 300
+TransitRecord.TTL_SECONDS = 300 -- a trip record and every tombstone
+TransitRecord.RECOVERY_TTL_SECONDS = 1800 -- an unclaimed recovery record
 TransitRecord.MAX_ENTRIES = 256
 TransitRecord.MAX_COUNT = 1000000000
 TransitRecord.MAX_NONCE_LENGTH = 50
@@ -274,15 +275,56 @@ function TransitRecord.build(
 	return record, nil
 end
 
--- nil when an arriving player may claim the record, else the refusal code.
-function TransitRecord.refusal(record: any, expected: Expected): string?
+local function expired(record: any, now: number, ttl: number): boolean
+	return now - record.issuedAt > ttl
+end
+
+-- What the value under a key means for a write of `nonce`, which was created at `createdAt` (not the time of a retry):
+--   "taken"      this nonce was claimed already, its tombstone stays
+--   "superseded" a record or tombstone of another nonce is newer than this nonce: final, never retry
+--   nil          the write may replace the value
+-- With `keep` ({ now, ttl }, the recovery key) also:
+--   "same"       this nonce is stored already
+--   "occupied"   an unclaimed record of another nonce that is still valid; it is never replaced
+function TransitRecord.writeRefusal(
+	current: any,
+	nonce: string,
+	createdAt: number,
+	keep: { now: number, ttl: number }?
+): string?
+	if type(current) ~= "table" then
+		return nil
+	end
+	if current.nonce == nonce then
+		if current.claimedBy ~= nil then
+			return "taken"
+		end
+		return if keep then "same" else nil
+	end
+	if type(current.issuedAt) == "number" and current.issuedAt > createdAt then
+		return "superseded"
+	end
+	if
+		keep
+		and current.claimedBy == nil
+		and checkShape(current) == nil
+		and not expired(current, keep.now, keep.ttl)
+	then
+		return "occupied"
+	end
+	return nil
+end
+
+-- nil when an arriving player may claim the record, else the refusal code. Without expected.nonce any nonce is
+-- accepted (the record is then selected by its key and the user id alone).
+function TransitRecord.refusal(record: any, expected: Expected, ttl: number?): string?
 	if record == nil then
 		return "absent"
 	end
 	if type(record) ~= "table" then
 		return "malformed"
 	end
-	if record.nonce ~= expected.nonce then
+	if expected.nonce ~= nil and record.nonce ~= expected.nonce then
 		return "wrong_nonce"
 	end
 	if record.claimedBy ~= nil then
@@ -297,7 +339,7 @@ function TransitRecord.refusal(record: any, expected: Expected): string?
 	if record.destinationPlaceId ~= expected.placeId then
 		return "wrong_place"
 	end
-	if expected.now - record.issuedAt > TransitRecord.TTL_SECONDS then
+	if expired(record, expected.now, ttl or TransitRecord.TTL_SECONDS) then
 		return "expired"
 	end
 	return nil
