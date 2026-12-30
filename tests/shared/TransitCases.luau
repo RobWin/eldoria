@@ -673,6 +673,28 @@ local function expeditionRun(ctx: any, w: any, realm: any, player: any): any
 		lose()
 		run.controller:markDead(player)
 	end
+	-- The next character: no way home has begun, so RealmEntry starts a run.
+	function run.respawn()
+		assert(not realm.returns.isReturning(player), "a death alone returns nobody")
+		run.alive = true
+		w.advance(2) -- the request cooldown of the controller
+		assert(run.controller:start(player).ok, "the next run")
+	end
+	-- Takes the whole bag; the grant gate is closed on the way home.
+	function run.collect()
+		assert(not realm.returns.isReturning(player), "grants are open")
+		for id, n in pairs(run.bag) do
+			realm.inv[id] = (realm.inv[id] or 0) + n
+		end
+		run.bag = {}
+	end
+	-- "Return to hub" without a run, as ExpeditionWorld.goHome.
+	local trips = 0
+	function run.goHome()
+		assert(run.controller:info(player) == nil, "no run")
+		trips += 1
+		realm.returns.runEnded(player, "idle-" .. trips)
+	end
 	run.controller = ctx.RunController.new({
 		ExpeditionRun = ctx.ExpeditionRun,
 		stash = realm.expedition,
@@ -709,8 +731,9 @@ local function expeditionRun(ctx: any, w: any, realm: any, player: any): any
 				run.die()
 			end,
 			notify = function(who: any, kind: string, data: any)
-				if kind == "extracted" or kind == "dead" or kind == "aborted" then
-					realm.returns.runEnded(who, if kind == "dead" then data.runId else nil)
+				local timedOut = kind == "dead" and data.timedOut
+				if kind == "extracted" or kind == "aborted" or timedOut then
+					realm.returns.runEnded(who, if kind == "extracted" then nil else data.runId)
 				end
 				if kind == "aborted" then
 					lose()
@@ -1928,6 +1951,7 @@ local cases: { Case } = {
 					w.advance(10)
 				elseif outcome == "death" then
 					run.die()
+					run.goHome()
 				elseif outcome == "abort" then
 					w.advance(2)
 					assert(run.controller:requestAbort(traveller).ok, "abort")
@@ -2382,6 +2406,7 @@ local cases: { Case } = {
 							end
 							if ending == 2 then
 								run.die()
+								run.goHome()
 							else
 								assert(run.controller:requestAbort(traveller).ok, step .. ": abort")
 								w.advance(12)
@@ -2427,7 +2452,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "worn: equipment travels hub to realm to hub and is worn on each arrival, also after a death; abort loses it",
+		name = "worn: equipment travels hub to realm to hub and is worn on each arrival, whatever ended the run",
 		run = function(ctx)
 			local outfit =
 				{ head = "LeatherCap", offhand = "WoodenShield", ring1 = "CopperRing", ring2 = "CopperRing" }
@@ -2458,6 +2483,7 @@ local cases: { Case } = {
 						assert(run.controller:requestExtract(traveller).ok, name)
 					elseif outcome == "death" then
 						run.die()
+						run.goHome()
 					elseif outcome == "timeout" then
 						w.advance(ctx.ExpeditionConfig.RUN_TIMEOUT_SECONDS)
 						assert(run.alive == false, name .. ": killed by the run clock")
@@ -2468,13 +2494,9 @@ local cases: { Case } = {
 					local hub2, back = home(ctx, w, realm, traveller)
 					local kept = outcome == "extract" -- the backpack
 					for slot, id in pairs(outfit) do
-						eq(
-							hub2.slots[slot],
-							if outcome ~= "abort" then id else nil,
-							name .. ": back home: " .. slot
-						)
+						eq(hub2.slots[slot], id, name .. ": back home: " .. slot)
 					end
-					eq(#realm.packs, if outcome == "death" or outcome == "timeout" then 1 else 0, name)
+					eq(#realm.packs, if outcome == "extract" then 0 else 1, name)
 					eq(hub2.inv.CopperRing or 0, if kept then extra else 0, name .. ": backpack")
 					eq(hub2.inv.LeatherCap, nil, name .. ": no second cap")
 					eq(#hub2.session.view(back).stash, 1, name .. ": only the wood is in the chest")
@@ -2497,6 +2519,9 @@ local cases: { Case } = {
 			run.die()
 			eq(run.bag.LeatherCap, 1, "the carried cap is in the bag")
 			eq(run.bag[BLADE], nil, "the weapon in hand is not")
+			eq(#realm.packs, 0, "a death packs nothing")
+			assert(realm.slots.head == "LeatherCap" and realm.slots.weapon1 == BLADE, "still worn")
+			run.goHome()
 			assert(next(realm.slots) == nil and next(realm.inv) == nil, "packed at once")
 			assert(not ctx.ExpeditionRun.isValidRunId(realm.packs[1]), "the key is no run id")
 			run.controller:markDead(traveller) -- a second death report
@@ -2524,6 +2549,7 @@ local cases: { Case } = {
 			local run = expeditionRun(ctx, w, realm, traveller)
 			assert(run.controller:start(traveller).ok, "start")
 			run.die()
+			run.goHome()
 			w.advance(20)
 			local hub2 = newHub(ctx, w, "hub2")
 			hub2.lootReady = true
@@ -2538,9 +2564,9 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "worn death: hardcore, abort, no run and a realm without a way back pack nothing",
+		name = "worn: hardcore, a realm without markers or without a way back and a naked player pack nothing",
 		run = function(ctx)
-			for _, case in ipairs({ "hardcore", "abort", "request", "studio", "naked" }) do
+			for _, case in ipairs({ "hardcore", "hardcore abort", "no markers", "studio", "naked" }) do
 				local w, hub, player = hubWithWood(ctx)
 				local realm, traveller = go(ctx, w, hub, player)
 				local run = expeditionRun(ctx, w, realm, traveller)
@@ -2548,18 +2574,19 @@ local cases: { Case } = {
 				realm.slots = if case == "naked" then {} else { weapon1 = "OldSword" }
 				assert(run.controller:start(traveller).ok, case .. ": start")
 				w.advance(2)
-				if case == "hardcore" then
+				if case == "hardcore" or case == "hardcore abort" then
 					realm.mode = "hardcore"
 				elseif case == "studio" then
 					realm.studio = true
 				end
-				if case == "abort" then
+				if case == "hardcore abort" then
 					assert(run.controller:requestAbort(traveller).ok, case)
 					w.advance(12)
-				elseif case == "request" then
-					realm.returns.runEnded(traveller) -- "Return to hub"
+				elseif case == "no markers" then
+					realm.returns.runEnded(traveller) -- no stash there, so ExpeditionWorld passes no id
 				else
 					run.die()
+					run.goHome()
 				end
 				eq(#realm.packs, 0, case .. ": not packed")
 				eq(realm.slots.weapon1, if case == "naked" then nil else "OldSword", case .. ": still on")
@@ -2572,47 +2599,123 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "worn death: a rejected or raising pack tells the player, moves nothing and still returns",
+		name = "worn: a rejected or raising pack tells the player, moves nothing and still returns (no run, timeout, abort)",
 		run = function(ctx)
-			for _, fault in ipairs({ "raise", "stuck", "partial", "unknown", "mode" }) do
-				local w, hub, player = hubWithWood(ctx)
-				hub.slots = { head = "LeatherCap", feet = "TravelBoots" }
-				local realm, traveller = go(ctx, w, hub, player)
-				local run = expeditionRun(ctx, w, realm, traveller)
-				assert(run.controller:start(traveller).ok, fault .. ": start")
-				local slots = realm.slots
-				if fault == "raise" then
-					realm.packFault = true
-				elseif fault == "stuck" then
-					realm.detach = function() end
-				elseif fault == "partial" then
-					realm.detach = function()
-						realm.slots.head = nil
+			for _, name in ipairs({ "raise", "stuck", "partial", "unknown", "mode" }) do
+				for _, ending in ipairs({ "home", "timeout", "abort" }) do
+					local fault = name
+					local label = fault .. " " .. ending
+					local w, hub, player = hubWithWood(ctx)
+					hub.slots = { head = "LeatherCap", feet = "TravelBoots" }
+					local realm, traveller = go(ctx, w, hub, player)
+					local run = expeditionRun(ctx, w, realm, traveller)
+					assert(run.controller:start(traveller).ok, label .. ": start")
+					local slots = realm.slots
+					if fault == "raise" then
+						realm.packFault = true
+					elseif fault == "stuck" then
+						realm.detach = function() end
+					elseif fault == "partial" then
+						realm.detach = function()
+							realm.slots.head = nil
+						end
+					elseif fault == "mode" then
+						realm.mode = "typo"
 					end
-				elseif fault == "mode" then
-					realm.mode = "typo"
+					if fault == "unknown" then
+						realm.slots = nil
+					end
+					if ending == "home" then
+						run.die()
+						run.goHome()
+					elseif ending == "timeout" then
+						w.advance(ctx.ExpeditionConfig.RUN_TIMEOUT_SECONDS)
+					else
+						w.advance(2)
+						assert(run.controller:requestAbort(traveller).ok, label)
+						w.advance(ctx.ExpeditionConfig.ABORT_CHANNEL_SECONDS)
+					end
+					if fault == "unknown" then
+						realm.slots = slots
+					end
+					assert(
+						realm.slots.head == "LeatherCap" and realm.slots.feet == "TravelBoots",
+						label .. ": on"
+					)
+					eq(realm.inv.LeatherCap, nil, label .. ": no second unit")
+					eq(realm.expedition:count(), 0, label .. ": nothing in the stash")
+					local told = 0
+					for _, note in ipairs(realm.notes) do
+						told += if has(note, "could not be packed") then 1 else 0
+					end
+					eq(told, if fault == "mode" then 0 else 1, label .. ": told")
+					w.advance(10)
+					eq(#realm.sent, 1, label .. ": on the way home")
 				end
-				if fault == "unknown" then
-					run.alive = false
-					realm.slots = nil
-					run.controller:markDead(traveller)
-					realm.slots = slots
-				else
+			end
+		end,
+	},
+	{
+		name = "death: the player stays, fetches the bag in the next run, and worn gear comes home exactly once",
+		run = function(ctx)
+			local outfit = { head = "LeatherCap", weapon1 = BLADE }
+			for _, outcome in ipairs({ "extract", "abort", "home", "second death", "timeout" }) do
+				for _, fetched in ipairs({ true, false }) do
+					local name = outcome .. (if fetched then " with the bag" else " without the bag")
+					local w, hub, player = hubWithWood(ctx)
+					hub.slots = table.clone(outfit)
+					hub.inv.Herb = 2
+					local realm, traveller = go(ctx, w, hub, player)
+					local run = expeditionRun(ctx, w, realm, traveller)
+					assert(run.controller:start(traveller).ok, name .. ": start")
+					local first = run.controller:info(traveller).runId
+					w.advance(2)
 					run.die()
+					w.advance(30)
+					eq(#realm.sent, 0, name .. ": nobody travels")
+					eq(#realm.packs, 0, name .. ": nothing is packed")
+					eq(run.bag.Herb, 2, name .. ": the carried items are in the bag")
+					for slot, id in pairs(outfit) do
+						eq(realm.slots[slot], id, name .. ": still worn: " .. slot)
+					end
+
+					if outcome ~= "home" then
+						run.respawn()
+						assert(run.controller:info(traveller).runId ~= first, name .. ": another run")
+					end
+					realm.returns.deliver(traveller) -- as the wiring does after the start
+					eq(realm.inv.Herb, nil, name .. ": the loadout is not handed out twice")
+					if fetched then
+						run.collect()
+						eq(realm.inv.Herb, 2, name .. ": fetched")
+					end
+					w.advance(2)
+					if outcome == "extract" then
+						assert(run.controller:requestExtract(traveller).ok, name)
+					elseif outcome == "abort" then
+						assert(run.controller:requestAbort(traveller).ok, name)
+					elseif outcome == "timeout" then
+						w.advance(ctx.ExpeditionConfig.RUN_TIMEOUT_SECONDS)
+					else
+						if outcome == "second death" then
+							run.die()
+							eq(run.bag.Herb, if fetched then 2 else nil, name .. ": in the second bag")
+						end
+						run.goHome()
+					end
+					w.advance(20)
+					eq(#realm.sent, 1, name .. ": one way home")
+					eq(#realm.packs, if outcome == "extract" then 0 else 1, name .. ": packed")
+					local hub2, back = home(ctx, w, realm, traveller)
+					for slot, id in pairs(outfit) do
+						eq(hub2.slots[slot], id, name .. ": worn at home: " .. slot)
+						eq(hub2.inv[id], nil, name .. ": no second unit: " .. id)
+					end
+					local herbs = if outcome == "extract" and fetched then 2 else nil
+					eq(hub2.inv.Herb, herbs, name .. ": only an extraction brings the bag home")
+					eq(#hub2.session.view(back).stash, 1, name .. ": only the wood is in the chest")
+					eq(hub2.wood(back), 30, name .. ": the chest is unchanged")
 				end
-				assert(
-					realm.slots.head == "LeatherCap" and realm.slots.feet == "TravelBoots",
-					fault .. ": on"
-				)
-				eq(realm.inv.LeatherCap, nil, fault .. ": no second unit")
-				eq(realm.expedition:count(), 0, fault .. ": nothing in the stash")
-				local told = 0
-				for _, note in ipairs(realm.notes) do
-					told += if has(note, "could not be packed") then 1 else 0
-				end
-				eq(told, if fault == "mode" then 0 else 1, fault .. ": told")
-				w.advance(10)
-				eq(#realm.sent, 1, fault .. ": on the way home")
 			end
 		end,
 	},
