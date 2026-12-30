@@ -12,18 +12,14 @@
 	  attackDirection()   the same; with gamepad and touch the direction chosen by the left stick or a swipe (set) while it
 	                      is kept, else "middle", while no panel is open and no button is selected
 	                      (EldoriaInput.gameplayAllowed). The stick is read from the gamepad state in every frame.
-	  set(direction, keep?), clear()   choose a direction without the keyboard (touch swipes); no cursor lock needed
-	  setGuarding(on)     EldoriaBlock: the block button is held
-	  guardDirection()    while it is held: with the mouse, the keys held now (DirectionIntent.guardFromKeys), "front"
-	                      without a direction key, for A+D without W, with a free cursor (Alt) or a focused TextBox;
-	                      gamepad and touch: the chosen direction or "front"; nil only while it is not held
+	  set(direction, keep?)   choose a direction without the keyboard (touch swipes); no cursor lock needed
+	  setGuarding(on)     EldoriaBlock: the block button is held. Blocking has no direction, so the marker hides
 
 	The keys still move the character; the cursor-lock rule of EldoriaMovement (MouseAim.shouldLockCursor) stays the
 	only owner of MouseBehavior and gates the keyboard direction too. Every loss of the lock ends the aim.
 	The marker is a ring of three chevrons (left, right, top) around the screen centre, wide enough to stay clear of
 	the own character; its radius follows the height of the window. It shows while a one-handed sword is held and
-	follows the keys. A worn shield stops every direction, so it hides while
-	blocking then, except for a standing Orc: his shield block shows the direction (EldoriaMovementPose).
+	follows the keys. It hides while the block button is held.
 ]]
 
 local Players = game:GetService("Players")
@@ -37,7 +33,6 @@ local DirectionIntent = require(Eldoria:WaitForChild("DirectionIntent"))
 local DirectionalMeleeRules = require(Eldoria:WaitForChild("DirectionalMeleeRules"))
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
-local ShieldWatch = require(script.Parent:WaitForChild("ShieldWatch"))
 
 local RING_SHARE, RING_MIN, RING_MAX = 0.11, 70, 130 -- ring radius: share of the window height, limits in pixels
 local IDLE_SIZE, CHOSEN_SIZE = 18, 26 -- pixels
@@ -71,17 +66,10 @@ local function living(character)
 	return humanoid ~= nil and humanoid.Health > 0
 end
 
--- The shield block of an Orc has a pose per direction, but not while he sneaks.
-local function showsBlockDirection(character)
-	return character:GetAttribute("RaceId") == "Orc" and character:GetAttribute("EldoriaSneaking") ~= true
-end
-
 local function markerWanted(character)
 	local tool = character:FindFirstChildOfClass("Tool")
 	local itemId = tool and tool:GetAttribute("_ItemId")
-	return itemId ~= nil
-		and DirectionalMeleeRules.isOneHandedSword(ItemData.Get(itemId))
-		and not (guarding and ShieldWatch.wears(character) and not showsBlockDirection(character))
+	return not guarding and itemId ~= nil and DirectionalMeleeRules.isOneHandedSword(ItemData.Get(itemId))
 end
 
 local function release()
@@ -100,10 +88,6 @@ end
 
 local function keyAttack(): string
 	return DirectionIntent.attackFromKeys(keysHeld())
-end
-
-local function keyGuard(): string
-	return DirectionIntent.guardFromKeys(keysHeld()) or DirectionalMeleeRules.FRONT
 end
 
 -- Lays the ring out for the window height and the chosen direction; nothing to do while both stay the same.
@@ -171,8 +155,7 @@ local function step()
 	aiming = true
 	gui.Enabled = markerWanted(character)
 	if gui.Enabled then
-		-- The guard "front" has no mark: none is highlighted.
-		showRing(if guarding then keyGuard() else keyAttack())
+		showRing(keyAttack())
 	end
 end
 
@@ -241,13 +224,9 @@ function DirectionInput.direction()
 end
 
 -- Chooses a direction without the keyboard (touch swipe; the stick sets it itself). `keep` in seconds, default
--- DirectionIntent.KEEP, math.huge = until clear() or the end of the guard. Invalid directions are ignored.
+-- DirectionIntent.KEEP. Invalid directions are ignored.
 function DirectionInput.set(direction, keep)
 	DirectionIntent.set(pad, direction, os.clock(), keep)
-end
-
-function DirectionInput.clear()
-	DirectionIntent.clearExplicit(pad)
 end
 
 -- Gamepad and touch have no direction keys: the chosen direction (stick, swipe) while it is kept, else the middle.
@@ -262,21 +241,7 @@ function DirectionInput.attackDirection()
 end
 
 function DirectionInput.setGuarding(on)
-	if not on and guarding then
-		DirectionIntent.clearExplicit(pad)
-	end
 	guarding = on
-end
-
-function DirectionInput.guardDirection()
-	if not guarding then
-		return nil
-	end
-	if EldoriaInput.mode() ~= "mouse" then
-		return DirectionIntent.explicit(pad, os.clock()) or DirectionalMeleeRules.FRONT
-	end
-	-- A free cursor (Alt) guards "front": the server must not keep the side of the last key.
-	return if aiming then keyGuard() else DirectionalMeleeRules.FRONT
 end
 
 return DirectionInput

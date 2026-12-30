@@ -44,6 +44,11 @@ local ENEMY_LABELS: { [string]: string } = {
 	ElfRogue = "Elfen-Schurke",
 	CaveTroll = "Höhlentroll",
 	Minotaur = "Minotaurus",
+	Zombie = "Zombie",
+	SkeletonArcher = "Skelett-Schütze",
+	OrcShaman = "Ork-Schamane",
+	ShadowCultist = "Schatten-Kultist",
+	Necromancer = "Nekromant",
 	dummy = "Trainingspuppe",
 	clear = "Alle entfernen",
 }

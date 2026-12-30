@@ -23,14 +23,14 @@ Without any marker the realm computes its camps as before. Their enemies now gua
 | `GuardKind` | Enemies | Boss with `Boss = true` |
 | --- | --- | --- |
 | `bandit` | Bandits and a wolf. In the combined place all of the people of the region: elf rogues, dwarf outlaws or orc raiders; bandits in the human region | Bandit Captain |
-| `orc` | Orc raiders | Goblin Warlord |
+| `orc` | Orc raiders; with `EldoriaEnemyRigs` on in turn with orc shamans | Goblin Warlord |
 | `troll` | Orc raiders; Cave Trolls with `EldoriaEnemyRigs` on (see below) | Goblin Warlord |
 | `goblin` | Goblins and a kobold | Goblin Warlord |
-| `undead` | Skeletons and a giant rat | Grave Knight |
+| `undead` | Skeletons and a giant rat; with `EldoriaEnemyRigs` on skeletons, a zombie and a skeleton archer | Grave Knight |
 | `beast` | Wolves and a wild boar | in turn |
-| `orc_raiders`, `dwarf_outlaws`, `elf_rogues`, `raiders` | That people, or all three mixed | in turn |
+| `orc_raiders`, `dwarf_outlaws`, `elf_rogues`, `raiders` | That people, or all three mixed; `orc_raiders` like `orc` with `EldoriaEnemyRigs` on | in turn |
 
-**Switch `EldoriaEnemyRigs`** (boolean attribute on `ServerStorage`, **ships off**, read once at server start): on, the jointed enemy models (Orc Raider, Skeleton, Minotaur, Cave Troll, Goblin, Kobold) and their clips are used, `troll` camps hold Cave Trolls and the `GuardSite` overrides of the combined place apply ([CREATURE-DESIGN.md](CREATURE-DESIGN.md)). Visibility in a published place is **not yet verified**.
+**Switch `EldoriaEnemyRigs`** (boolean attribute on `ServerStorage`, **ships off**, read once at server start): on, the jointed enemy models (Orc Raider, Skeleton, Minotaur, Cave Troll, Goblin, Kobold, Zombie, Skeleton Archer, Bandit, Orc Shaman, Shadow Cultist, Necromancer) and their clips are used, `troll` camps hold Cave Trolls, undead and orc camps get the new types and the `GuardSite` overrides of the combined place apply ([CREATURE-DESIGN.md](CREATURE-DESIGN.md)). Visibility in a published place is **not yet verified**.
 
 One `EnemyCamp` without `GuardSite` replaces **all** computed camps. Whoever sets one sets all of them.
 
@@ -87,7 +87,7 @@ After a start, read the `[RealmLayout]` lines in the server log: they name every
 - A charge or a feint never follows a blow. A mistake in the data stops the server at the start and fails the tests.
 - The combo ends when the target is gone, out of reach, on another level or more than 60 degrees to the side, or when a push interrupts it.
 
-**Directions (Studio-only prototype).** With the switch `EldoriaDirectionalMelee` every blow, also each one of a combo, comes from `left`, `right` or `middle`: one of the `directions` of its move in `EnemyMoves.luau`. An arrow over the enemy shows the side to guard. A feint shows one too, and the real blow may come from another side. Without the switch nothing changes. See [DIRECTIONAL-MELEE.md](DIRECTIONAL-MELEE.md#attacks-of-enemies).
+**Directions (Studio-only prototype).** With the switch `EldoriaDirectionalMelee` every blow, also each one of a combo, comes from `left`, `right` or `middle`: one of the `directions` of its move in `EnemyMoves.luau`. An arrow over the enemy shows the side of the player the blow arrives at; it hides while the player blocks, because blocking has no direction. A feint shows one too, and the real blow may come from another side. Without the switch nothing changes. See [DIRECTIONAL-MELEE.md](DIRECTIONAL-MELEE.md#attacks-of-enemies).
 
 How the moves look: [CREATURE-DESIGN.md](CREATURE-DESIGN.md#looks-of-the-moves).
 

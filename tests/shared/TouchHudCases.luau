@@ -814,7 +814,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "touch hud directional melee: swipe attack fires on release or after 120 ms, interrupted never swings, block swipe guards",
+		name = "touch hud directional melee: swipe attack fires on release or after 120 ms, interrupted never swings, a block swipe does nothing",
 		run = function(s)
 			local hud, world = newHud(s, true)
 			local Enum = world.environment.Enum
@@ -886,21 +886,15 @@ local cases: { Case } = {
 			world.frame(0.5)
 			assert(counted() == 4, "interrupted")
 			world.frame(1)
-			-- Block swipe chooses the guard side, back inside the threshold is front.
+			-- The block button is one button without a direction: a swipe on it leaves the attack direction alone.
 			touch = finger(200, 200)
 			down(block, touch)
-			world.directionInput.setGuarding(true)
-			assert(world.directionInput.guardDirection() == "front", "front without a swipe")
-			touch.move(200, 160)
-			assert(world.directionInput.guardDirection() == "middle", "swipe up guards middle")
-			touch.move(230, 200)
-			assert(world.directionInput.guardDirection() == "right", "swipe right")
-			world.frame(2)
-			assert(world.directionInput.guardDirection() == "right", "kept while held")
-			touch.move(205, 202)
-			assert(world.directionInput.guardDirection() == "front", "back to front")
+			assert(input.isHeld("block"), "block is held")
+			touch.move(160, 200)
+			world.frame(0.1)
 			up(block)
-			world.directionInput.setGuarding(false)
+			assert(not input.isHeld("block"), "and released")
+			assert(world.directionInput.attackDirection() == "middle", "no direction from the block button")
 			-- Another weapon and the gamepad keep fire-on-press.
 			sword.Parent = nil
 			local axe = hud.equip("StoneAxe")
