@@ -95,6 +95,15 @@ How the moves look: [CREATURE-DESIGN.md](CREATURE-DESIGN.md#looks-of-the-moves).
 
 To change a character, change its numbers. The tests check that every type keeps the fairness rules; they do not check whether it is fun.
 
+## Sneaking
+
+Crouched walking is the sneaking (the server attribute `EldoriaSneaking`); there is no extra button. The host reads it per player and the mind (`EnemySenses`) treats a crouched player it does not know yet differently: it sees him only within 0.6 of its sight range, notices him all round only within 0.4 of its near range, and takes 1.5 times as long to be sure. This holds for every belief that is not known yet, also a suspicious one and also while the enemy is alert. Speed still decides the noise: a crouched player is silent, one who falls or is pushed fast is heard.
+
+- **Known stays known.** A player the enemy already knows is seen as before when he crouches; only cover helps then. Crouching is no vanishing trick in a fight.
+- **Reach from behind.** Getting into striking reach from behind while sneaking is intended: it is the reward for sneaking. Measured in the tests (bandit, placeholder numbers): from behind crouched about 3 studs, walking about 10, sprinting about 22; from the front crouched about 24, walking about 42.
+- **Cover.** The server ray for a crouched player ends 1 stud below his root (`SNEAK_LOWER` in `EnemyHost`), because the model is only posed crouched on the client. It then ends about 2 studs above the floor. The enemy looks from about 4 studs, so a wall of 2.5 studs hides him only when he crouches close behind it (the last quarter of the way), a higher one from farther away. This also holds for an enemy that already knows him. Calculated, NOT RUN in Studio.
+- **Not covered:** peaceful animals (they do not use the enemy mind), and any hostile enemy without the mind installed (it stands still).
+
 ## Knockback
 
 A melee hit or a thrown spear pushes a surviving enemy a short way back from the attacker. Only enemies: players are never pushed, and peaceful animals neither. Server only; tested with Lune, **never run in Studio**. All numbers are placeholders in `src/server/KnockbackRules.luau`; `ENABLED = false` there switches it off.
@@ -123,7 +132,7 @@ In a scratch copy, with the rules of [RUN-SLICE-PLAYTEST.md](RUN-SLICE-PLAYTEST.
 | # | Step | Expected |
 | --- | --- | --- |
 | 1 | Set an `EnemyCamp` and a way of three `EnemyPatrol` points, start, watch from afar | Sentries look around, the patrol walks its way in a column |
-| 2 | Approach a bandit from behind sneaking, walking, then sprinting | Noticed at about 9, 11 and 26 studs |
+| 2 | Approach a bandit from behind crouched, walking, then sprinting; then from the front crouched and walking | From behind noticed at about 3, 10 and 22 studs; from the front at about 24 (crouched) and 42 (walking). Values of the test model with the placeholder numbers (steps of 0.2 s), to be read as rough; a crouched approach clearly later than a walking one |
 | 3 | Kill a lone scout within a second of its shout | The camp stays calm |
 | 4 | Let the shout finish | The others come, from different sides; at most two hit at a time |
 | 5 | Stand behind a wall, a fence or a house | They walk around it and do not get stuck |

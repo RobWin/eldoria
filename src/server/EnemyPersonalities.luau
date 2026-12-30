@@ -4,7 +4,7 @@
 	a personality per enemy type and per boss. ALL NUMBERS ARE PLACEHOLDERS until playtests.
 
 	senses  fov      degrees in front in which it sees (its range is the AggroRange of the enemy type)
-	        near     studs in which it notices somebody in any direction
+	        near     studs in which it notices somebody in any direction (a crouched one it does not know: 0.4 of it)
 	        hearing  studs at which it hears a sprinting player (walking: 0.4 of it)
 	        memory   seconds it remembers where it last saw somebody
 	        reaction seconds of looking until it is sure, at half of its sight range
