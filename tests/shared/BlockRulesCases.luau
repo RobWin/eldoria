@@ -209,7 +209,7 @@ local cases: { Case } = {
 				"lower",
 				"protects",
 				"mirror",
-				"guardThrough",
+				"guardStops",
 			}) do
 				rules[name] = noop
 			end

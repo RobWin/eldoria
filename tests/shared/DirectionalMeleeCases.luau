@@ -72,17 +72,17 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "directionalmelee rules: the guard lets half of every melee hit through, never stops a shot",
+		name = "directionalmelee rules: the guard stops every melee hit completely, never stops a shot",
 		run = function(s)
 			local R = s.rules
-			eq(R.FRONT_THROUGH, 0.5, "share")
+			eq(R.FRONT_THROUGH, nil, "no share any more")
 			for _, source in ipairs({ "melee", "mob" }) do
-				eq(R.guardThrough(source), 0.5, source)
+				eq(R.guardStops(source), true, source)
 			end
 			for _, source in ipairs({ "bow", "throw", "other", "", 1, {}, false } :: { any }) do
-				eq(R.guardThrough(source), 1, "passes: " .. tostring(source))
+				eq(R.guardStops(source), false, "passes: " .. tostring(source))
 			end
-			eq(R.guardThrough(nil), 1, "no source")
+			eq(R.guardStops(nil), false, "no source")
 			eq(R.mirror("left"), "right", "left")
 			eq(R.mirror("right"), "left", "right")
 			eq(R.mirror("middle"), "middle", "middle")

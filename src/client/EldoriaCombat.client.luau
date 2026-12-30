@@ -373,7 +373,7 @@ local function onCharacter(character)
 	character.ChildAdded:Connect(wireTool)
 end
 
--- A blocked melee hit throws the own weapon back, a partly blocked one ("partialBlock") cuts through and swings on; sparks, sound and numbers are EldoriaHitFeedback's.
+-- A blocked melee hit throws the own weapon back; sparks, sound and numbers are EldoriaHitFeedback's.
 resultRemote.OnClientEvent:Connect(function(payload)
 	local view = HitFeedback.attackerView(payload)
 	local animator = animators[player.Character]

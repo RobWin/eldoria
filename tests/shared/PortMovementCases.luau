@@ -1748,7 +1748,7 @@ local cases: { Case } = {
 					nil,
 					if tier == "none" then nil else tier
 				)
-				expect(dealt == 15 and outcome == "blocked", tier .. ": blocked, " .. tostring(outcome))
+				expect(dealt == 0 and outcome == "blocked", tier .. ": blocked, " .. tostring(outcome))
 			end
 			expect(character:GetAttribute("EldoriaReaction") == nil, "no reaction")
 			expect(character:GetAttribute("EldoriaActionLockUntil") == nil, "no lock")
@@ -1799,7 +1799,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Sword guard: half of every melee and mob hit from the front after 0.05 s, whatever its direction; costs nothing",
+		name = "Sword guard: every melee and mob hit from the front is stopped completely after 0.05 s, whatever its direction; costs nothing",
 		run = function(s: any)
 			local h, player, humanoid, character = duelist(s)
 			h.guard(true)
@@ -1816,8 +1816,8 @@ local cases: { Case } = {
 					local sent: any = if direction == "none" then nil else direction
 					local dealt, outcome = h.damage.apply(player, 8, source, from, sent)
 					expect(
-						dealt == 4 and outcome == "blocked",
-						source .. " " .. tostring(direction) .. ": half"
+						dealt == 0 and outcome == "blocked",
+						source .. " " .. tostring(direction) .. ": stopped"
 					)
 					blocked += 1
 				end
@@ -1827,7 +1827,7 @@ local cases: { Case } = {
 				local dealt, outcome = h.damage.apply(player, 8, source, from, "right")
 				expect(dealt == 8 and outcome == "hit", source .. " passes")
 			end
-			expect(h.strike(8, "right", 59) == 4, "the edge of the front")
+			expect(h.strike(8, "right", 59) == 0, "the edge of the front")
 			expect(h.strike(8, "right", 61) == 8 and h.hit(s, player, 8, 180) == 8, "outside the front")
 			expect(h.damage.apply(player, 8, "melee", nil, "right") == 8, "unknown attacker position")
 			expect(h.energy[player] == 100, "no Energy")
@@ -1840,7 +1840,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Sword guard: armor first, then half; the victim hears the dealt amount; nothing wears",
+		name = "Sword guard: a blocked hit deals 0 whatever the armor; the victim hears 0; nothing wears",
 		run = function(s: any)
 			local h, player = duelist(s)
 			withRecords(s, h)
@@ -1861,7 +1861,7 @@ local cases: { Case } = {
 			h.clock:advance(0.1)
 			local told = #h.told
 			local dealt = h.hit(s, player, RAW, 0)
-			expect(near(dealt, MITIGATED / 2), "armor, then half: " .. dealt)
+			expect(dealt == 0, "stopped completely: " .. dealt)
 			local message = h.told[told + 1]
 			expect(#h.told == told + 1 and near(message.dealt, dealt), "the victim hears the dealt amount")
 			expect(message.raw == RAW and message.outcome == "blocked", "raw and outcome")
@@ -1880,9 +1880,8 @@ local cases: { Case } = {
 				h.energy[player] = 0
 				h.guard(true)
 				h.clock:advance(0.2)
-				local through = if kind == "sword" then 500 else 0
 				for index = 1, 5 do
-					expect(h.strike(1000, "left") == through, kind .. " blocks " .. index)
+					expect(h.strike(1000, "left") == 0, kind .. " blocks " .. index)
 				end
 				expect(h.port.canAct(player) == false, kind .. ": still up")
 				expect(h.energy[player] == 0, kind .. ": no Energy")
@@ -1989,7 +1988,7 @@ local cases: { Case } = {
 			end
 			expect(character.attributeWrites == writes, "a repeated intent writes nothing")
 			expect(
-				h.strike(8, "right") == 4 and h.strike(8, "left") == 4,
+				h.strike(8, "right") == 0 and h.strike(8, "left") == 0,
 				"and guards on, without a new raise"
 			)
 			expect(#h.cancelledSwings == 2, "a repeat cancels no swing")
@@ -2019,7 +2018,7 @@ local cases: { Case } = {
 			expect(h.shown() == "front" and h.strike(8, "left") == 8, "0.3 s: up, with its raise time")
 			expect(#h.cancelledSwings == 4, "the raise from the tick cancels too")
 			h.clock:advance(0.06)
-			expect(h.strike(8, "left") == 4, "guards")
+			expect(h.strike(8, "left") == 0, "guards")
 		end,
 	},
 	{
@@ -2029,7 +2028,7 @@ local cases: { Case } = {
 				local h, player, humanoid, character = duelist(s)
 				h.guard(true)
 				h.clock:advance(0.1)
-				expect(h.strike(8, "right") == 4, "control")
+				expect(h.strike(8, "right") == 0, "control")
 				return h, player, humanoid, character
 			end
 			local ways: { [string]: (any, any, any) -> () } = {
@@ -2069,7 +2068,7 @@ local cases: { Case } = {
 			h.tick(3)
 			expect(h.shown() == "front", "raised with the new piece")
 			h.tick()
-			expect(h.strike(8, "right") == 4, "guards")
+			expect(h.strike(8, "right") == 0, "guards")
 
 			h, player = up()
 			h.dodge(player)
@@ -2103,7 +2102,7 @@ local cases: { Case } = {
 			local shield = h.port.stackIds(player).WoodenShield[1]
 			h.guard(true)
 			h.clock:advance(0.3)
-			expect(h.strike(8, "right") == 4 and worn == 0, "sword")
+			expect(h.strike(8, "right") == 0 and worn == 0, "sword")
 			expect(h.port.equip(player, shield, nil) == true, "shield on")
 			h.tick()
 			expect(
@@ -2206,7 +2205,7 @@ local cases: { Case } = {
 			end
 			raised("error", "front")
 			h.clock:advance(0.1)
-			expect(h.strike(8, "left") == 4 and h.energy[player] == 100, "guards")
+			expect(h.strike(8, "left") == 0 and h.energy[player] == 100, "guards")
 		end,
 	},
 	{
@@ -2221,20 +2220,20 @@ local cases: { Case } = {
 				table.insert(log, name .. "=" .. tostring(value))
 				write(self, name, value)
 			end
-			expect(h.strike(8, "right") == 4, "blocked")
+			expect(h.strike(8, "right") == 0, "blocked")
 			expect(table.concat(log, " ") == "EldoriaGuardDir=left EldoriaBlockSeq=1", table.concat(log, " "))
 			h.tick(3)
 			expect(h.shown() == "left", "the tick does not reset it")
 			h.guard(true, "middle")
 			expect(h.shown() == "left", "nor does a repeated intent")
-			expect(h.hit(s, player, 8, 0) == 4 and h.shown() == "left", "a hit without a direction keeps it")
+			expect(h.hit(s, player, 8, 0) == 0 and h.shown() == "left", "a hit without a direction keeps it")
 			expect(h.strike(8, "left", 180) == 8 and h.shown() == "left", "an unblocked one too")
-			-- Every shown side against every attack: the same half.
+			-- Every shown side against every attack: always stopped.
 			for _, before in ipairs({ "left", "right", "middle" }) do
 				for _, attack in ipairs({ "left", "right", "middle", "none" }) do
 					h.strike(8, before)
 					local sent: any = if attack == "none" then nil else attack
-					expect(h.strike(8, sent) == 4, before .. ", then " .. attack)
+					expect(h.strike(8, sent) == 0, before .. ", then " .. attack)
 				end
 			end
 			h.guard(false)
@@ -2371,7 +2370,7 @@ local cases: { Case } = {
 			h.guard(true)
 			h.tick(5)
 			for _, attack in ipairs({ "left", "right", "middle" }) do
-				expect(h.strike(8, attack) == 4, "control: the guard stops half of a sword blow")
+				expect(h.strike(8, attack) == 0, "control: the guard stops a sword blow completely")
 				local side = h.shown()
 				for name, shoot in pairs(shots) do
 					expect(shoot() == "hit", name .. " passes the sword guard shown " .. side)

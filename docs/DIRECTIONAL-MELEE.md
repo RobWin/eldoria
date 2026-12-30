@@ -4,7 +4,7 @@ Studio-only trial of a three-direction sword attack (`left`, `right`, `middle`) 
 choose the direction: the server counts it ([Attack cycle](#attack-cycle)). Blocking is one
 button without a direction, and fighting costs no Energy. Off by default; it cannot be turned on in a live server.
 Status: rules, server attack, server guard, client input,
-swing animation and guard poses exist and pass Lune tests with fakes. Nothing here has run in Studio.
+swing animation and guard poses exist and pass Lune tests with fakes. Studio evidence: one Play test on 2026-12-30 (another session, Vier Reiche draft v221/v224, a human with a sword against a dummy and a bandit): the attack cycle right/left/overhead ran, Energy stayed 100, the block raised and no ring showed; fight videos were recorded. Gamepad, touch and the shield block are unverified.
 
 ## Turn it on
 
@@ -117,7 +117,7 @@ records the swing time at its end.
 ## Attacks of enemies
 
 While the switch is on, every blow of an enemy has a direction too, `left`, `right` or `middle` as the enemy sees it. The
-rules of the guard below apply whatever the direction is: the sword guard lets half through, a shield stops everything.
+rules of the guard below apply whatever the direction is: the sword guard and a shield both stop a melee hit from the front completely.
 
 - `EnemyMoves` lists the `directions` of each move: a charge comes from the `middle`, a sweep from `left` or `right`, all
   others from anywhere. `EnemyTactics` draws one for every blow, also for each blow of a combo.
@@ -138,9 +138,8 @@ rules of the guard below apply whatever the direction is: the sword guard lets h
 - **Worn shield:** the shield block as without the prototype. It stops everything from the front (120 degrees). A broken
   shield does not block, and the sword does not guard in its place.
 - **No shield, one-handed sword in the hand (a worn piece):** the sword guard. A melee hit from the front of a player or a mob
-  does half its damage after armor and the tutorial factor (`FRONT_THROUGH` 0.5), whatever its direction. Arrows and thrown
-  spears pass. The outcome is `blocked` with damage above 0, and the dealt damage slows the victim like any hit. It protects
-  0.05 s after it goes up.
+  is stopped completely, whatever its direction: like a shield block it deals 0 damage (outcome `blocked`, no hit-slow).
+  Arrows, thrown spears and magic pass. It protects 0.05 s after it goes up.
 
 The rest is shared with the shield: one attempt to raise per 0.25 s, half walk speed, no sprint, no attack and no healing. It
 costs no Energy ([Energy](#energy)). A sword block wears nothing.
@@ -167,10 +166,6 @@ cleared together with `EldoriaBlocking`. The server chooses the side; no rule re
 `EldoriaHitFeedback`, so a sword block shows the shield's sparks for now, but both sides hear its own cue `swordBlock`. The
 attacker's swing bounces back ([COMBAT-FEEDBACK](COMBAT-FEEDBACK.md#outcome-of-a-hit-attacker-and-victim)).
 
-**Partial block on the screen.** `HitFeedback` reads `blocked` with damage as `partialBlock`: spark and sound of the block,
-"Partly blocked" for the victim (with kick and direction indicator; the number comes from the health drop) and "Enemy partly
-blocked" with the damage number for the attacker, whose swing cuts through instead of bouncing back.
-
 ## Hit reactions
 
 While the switch is on, the server writes the attribute `EldoriaReaction` on the model that was hit:
@@ -189,7 +184,7 @@ not exist and nobody is staggered. All seconds are placeholders.
   and `EldoriaActionLockUntil`, which spells and clients read) and end a bow draw or a pending swing. Guarding and dodging stay
   allowed. A flinch takes nothing.
 - **Immunity:** 2 s from the start of a stagger a strong blow is only a flinch. A new life starts without it.
-- A dodged or blocked hit (also the half that the sword guard lets through), a killing hit and a ForceField show nothing.
+- A dodged or blocked hit, a killing hit and a ForceField show nothing.
 - **Enemies:** `EnemyBrain.push` stays the only owner of holding and moving them, with its immunity and its rules for bosses
   and begun blows. Its answer comes back through `EnemyHost`, `Mobs.push` and `Port.pushEnemy` into `ctx.shoved` of the hook
   `combat:hit`; only `true` shows `knockback`. A flinch may appear while an enemy winds up: the blow goes on, so the client
@@ -345,7 +340,7 @@ swing that was already running when a character is first seen is not shown.
 - The combo has no animation of its own yet (next slice), no touch button, and was not seen in Studio. A click between the key press and
   the answer of the server still plays a swing that the server refuses. Spells are not gated during a combo.
 
-- The sword guard, the partial block, the choice of the guard pose and the three directions were not seen in Studio either.
+- The Play test of 2026-12-30 (see Status) is the only Studio evidence; gamepad, touch and the shield block were not seen, and a sword block of a hit is not recorded there.
 - The four clips, the overhead clip with a shield and the four guard poses were checked in Lune only (offline body model), not seen in
   Studio.
 - The library cuts were not seen in the game in Studio. Cancelling a cut without a guard (action lock) is not tested; a measurement put the sword of a Dwarf 0.51 studs into the ground on a cancelled left cut. Pinned known gap (to be fixed later): a sword guard raised in the middle of
@@ -358,7 +353,7 @@ swing that was already running when a character is first seen is not shown.
 - Attacking with gamepad and touch is unverified on real devices.
 - The click shows the predicted direction. When the server counted another one (the pause ended on the way, an answer was
   lost), the clip changes once in the middle of the wind-up: it fades in anew, which can be seen as a small jump.
-- The attack cycle and the correction ran in Lune with fakes only, not in Studio, not with real latency.
+- The attack cycle ran in one Studio Play test (2026-12-30); the correction ran in Lune with fakes only, and neither was tried with real latency.
 - The animation starts before the server answers. If the server refuses the swing, it still plays to the end.
 - The mode turns `FriendlyFire` on for everything, so bows, spears, axes and hammers hit players too.
 - Spell casts during the wind-up or behind the sword guard are not gated.

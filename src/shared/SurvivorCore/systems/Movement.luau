@@ -53,8 +53,8 @@
 
 	Eldoria change (directional melee prototype, docs/DIRECTIONAL-MELEE.md): when the Port installed
 	BlockProvider.setDirectional, a player without a shield can guard with a worn one-handed sword. The same request and
-	rate limit apply; blocking has no direction. A sword guard lets half of a melee hit from the front through, a shield
-	stops all of it. A guard belongs to one worn piece: any other piece lowers it. The sword guard publishes the CHARACTER
+	rate limit apply; blocking has no direction. A sword guard stops a melee hit from the front completely, like a
+	shield (bow, throw and magic pass it). A guard belongs to one worn piece: any other piece lowers it. The sword guard publishes the CHARACTER
 	attribute EldoriaGuardDir instead of EldoriaBlocking; a shield also publishes EldoriaBlockDir. Both hold the side the
 	POSE shows (State.guardShown) while the guard is up, else nil. Nothing installed = shield block only.
 	Fighting costs no Energy then (fightsForFree): the Port installs block and dodge rules without a cost, and neither a
@@ -553,18 +553,17 @@ end
 
 -- Eldoria change (Combat 3): the kind of guard ("shield" or "sword") that stops this hit, else false. Spends the
 -- Energy; a hit that uses it up is still blocked but breaks the guard. An unknown attacker position, a hit from outside the arc or a guard that is not up yet is not blocked and changes nothing. A sword guard (prototype)
--- stops only a share of a hit whose `source` (IncomingDamage: "melee", "mob", "bow", "throw") is melee; a shield ignores
--- it. `direction` never decides anything: with the prototype it only turns the pose of the guard. One blocked hit raises
+-- stops only a hit whose `source` (IncomingDamage: "melee", "mob", "bow", "throw") is melee, then completely; a shield ignores
+-- the source. `direction` never decides anything: with the prototype it only turns the pose of the guard. One blocked hit raises
 -- exactly one of the character attributes EldoriaBlockSeq / EldoriaGuardBreakSeq (client feedback only). Second result:
--- true when this blocked hit broke the guard (nil when nothing was blocked). Third result: the share of the damage that
--- still comes through (0 = fully blocked), also for the hit that breaks the guard. Energy pays only for the stopped share.
+-- true when this blocked hit broke the guard (nil when nothing was blocked).
 function Movement.tryBlock(
 	player: Player,
 	raw: number,
 	attackerPosition: any,
 	direction: any,
 	source: any
-): (string | boolean, boolean?, number?)
+): (string | boolean, boolean?)
 	local state = states[player]
 	local rules, blockCfg = BlockProvider.get()
 	local now = os.clock()
@@ -591,12 +590,8 @@ function Movement.tryBlock(
 		lowerBlock(state) -- another piece took over: the held request raises it anew
 		return false
 	end
-	local through = 0
-	if kind == "sword" then
-		through = directional.guardThrough(source)
-		if through >= 1 then
-			return false
-		end
+	if kind == "sword" and not directional.guardStops(source) then
+		return false
 	end
 	local root: any = character:FindFirstChild("HumanoidRootPart")
 	if not root or typeof(attackerPosition) ~= "Vector3" then
@@ -606,7 +601,7 @@ function Movement.tryBlock(
 	if not rules.inArc(look.X, look.Z, attackerPosition.X - from.X, attackerPosition.Z - from.Z, blockCfg) then
 		return false
 	end
-	local cost, broke = rules.absorb(state.block, now, energyOf(player), raw * (1 - through), blockCfg)
+	local cost, broke = rules.absorb(state.block, now, energyOf(player), raw, blockCfg)
 	if not fightsForFree() then
 		SurvivalStats.adjust(player, "Energy", -cost)
 		state.lastEnergyUseTime = now
@@ -625,7 +620,7 @@ function Movement.tryBlock(
 		state.blockSeq += 1
 		character:SetAttribute(BLOCK_SEQ_ATTRIBUTE, state.blockSeq)
 	end
-	return kind or false, broke == true, through
+	return kind or false, broke == true
 end
 
 -- Eldoria change: one optional listener, called after every ACCEPTED dodge (the Port ends an open bow draw).

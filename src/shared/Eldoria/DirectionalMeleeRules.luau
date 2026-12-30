@@ -12,7 +12,7 @@
 
 	CONSTANTS
 	  WINDUP 0.6, GUARD_RAISE 0.05, SWING_RECOVERY 0.35 (swing interval is at least WINDUP + SWING_RECOVERY),
-	  CYCLE_PAUSE 1.2, FRONT_ARC_DEGREES 120, FRONT_THROUGH 0.5 (share of a melee hit that passes the sword guard)
+	  CYCLE_PAUSE 1.2, FRONT_ARC_DEGREES 120
 
 	isDirection(value) -> boolean            an attack direction
 	clipFor(direction, weaponType) -> pose key?   the pose data keeps its keys "overhead" and "thrust": "middle" is the
@@ -33,8 +33,8 @@
 	  raise(state, now)                        protects GUARD_RAISE later; no restart if already raised; invalid now: nothing
 	  lower(state)
 	  protects(state, now) -> boolean          raised for >= GUARD_RAISE
-	  guardThrough(source) -> number           share of a hit from the front that passes a raised sword guard:
-	                                           FRONT_THROUGH for the sources "melee" and "mob", 1 = not blocked
+	  guardStops(source) -> boolean            true when a raised sword guard stops a hit from the front completely (like a
+	                                           shield): the sources "melee" and "mob"; bow, throw, magic and junk pass it
 	  nextSwingTime(now, weaponCooldown) -> number?   now + max(cooldown, WINDUP + SWING_RECOVERY)
 	  inFrontCone(lookX, lookZ, toX, toZ) -> boolean  120 degree cone, BlockRules.inArc (finite-checked)
 	  pack(sequence, direction, startTime, windup) -> string?   "seq|direction|start|windup" for a character attribute;
@@ -50,7 +50,6 @@ local DirectionalMeleeRules = {}
 DirectionalMeleeRules.DIRECTIONS = { "left", "right", "middle" }
 DirectionalMeleeRules.CYCLE = { "right", "left", "middle" } -- order of the attacks
 DirectionalMeleeRules.FRONT = "front" -- a guard, never an attack
-DirectionalMeleeRules.FRONT_THROUGH = 0.5
 DirectionalMeleeRules.POSES = { "left", "right", "overhead", "thrust" } -- keys of the pose data, see clipFor
 DirectionalMeleeRules.WINDUP = 0.6
 DirectionalMeleeRules.GUARD_RAISE = 0.05
@@ -104,10 +103,8 @@ function DirectionalMeleeRules.mirror(direction: any): string?
 	return MIRROR[direction]
 end
 
-function DirectionalMeleeRules.guardThrough(source: any): number
-	return if type(source) == "string" and MELEE_SOURCES[source]
-		then DirectionalMeleeRules.FRONT_THROUGH
-		else 1
+function DirectionalMeleeRules.guardStops(source: any): boolean
+	return type(source) == "string" and MELEE_SOURCES[source] == true
 end
 
 function DirectionalMeleeRules.nextSwingTime(now: number, weaponCooldown: number): number?

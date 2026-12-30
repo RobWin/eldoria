@@ -546,7 +546,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Combat feedback client: a partly blocked hit shows block, own text and the damage number on both sides",
+		name = "Combat feedback client: a blocked hit shows block and text without a number, a guard break its own text, on both sides",
 		run = function(s)
 			local world = feedback(s)
 			local function result(outcome: string, damage: number)
@@ -563,11 +563,8 @@ local cases: { Case } = {
 					return string.find(shown, " " .. word .. " ", 1, true) ~= nil
 				end
 			end
-			local shows = result("blocked", 4)
-			assert(shows("4") and shows("shieldBlock") and shows("hitEnemy"), "number, block and hit")
-			eq(world.blockText("AttackBlocked"), "Gegner blockt teils", "attacker")
-			shows = result("guardBreak", 6)
-			assert(shows("6") and shows("shieldBreak"), "break with its number")
+			local shows = result("guardBreak", 0)
+			assert(shows("shieldBreak") and not shows("hitEnemy"), "break, no number")
 			eq(world.blockText("AttackBlocked"), "Deckung durchbrochen!", "break text")
 			shows = result("blocked", 0)
 			assert(
@@ -577,16 +574,13 @@ local cases: { Case } = {
 			eq(world.blockText("AttackBlocked"), "Gegner blockt", "full block")
 
 			local from = s.client.roblox.Vector3.new(9, 3, 0)
-			world.send("IncomingHit", { outcome = "blocked", damage = 4, from = from })
-			world.hurt(world.me, 4)
-			world.frame()
-			eq(world.blockText("Blocked"), "Teils geblockt", "victim")
-			assert(string.find(world.shown(), "4", 1, true), "the own number comes from the health drop")
+			world.send("IncomingHit", { outcome = "blocked", damage = 0, from = from })
+			eq(world.blockText("Blocked"), "Geblockt", "victim")
 			world.player.LocaleId = "en-us"
-			world.send("IncomingHit", { outcome = "blocked", damage = 4, from = from })
-			eq(world.blockText("Blocked"), "Partly blocked", "English")
-			result("blocked", 4)
-			eq(world.blockText("AttackBlocked"), "Enemy partly blocked", "English attacker")
+			world.send("IncomingHit", { outcome = "blocked", damage = 0, from = from })
+			eq(world.blockText("Blocked"), "Blocked", "English")
+			result("blocked", 0)
+			eq(world.blockText("AttackBlocked"), "Enemy blocked", "English attacker")
 		end,
 	},
 	{
@@ -1233,14 +1227,11 @@ local cases: { Case } = {
 			local world, character = swing(true, 14) -- 0.23 s: past the Hit marker
 			local plain, same = swing(false, 14)
 			eq(arm(character), arm(same), "the same swing until the answer")
-			local through, partly = swing(true, 14, 4)
 			for _ = 1, 4 do
 				world.frame()
 				plain.frame()
-				through.frame()
 			end
 			assert(arm(character) ~= arm(same), "thrown back")
-			eq(arm(partly), arm(same), "a partly blocked swing cuts through")
 			for _ = 1, 20 do
 				world.frame()
 			end
