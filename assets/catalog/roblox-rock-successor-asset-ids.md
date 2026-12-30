@@ -2,58 +2,73 @@
 
 Uploaded 2026-12-29 from `assets/export/robelior-rock-successors/` (visual and collision GLBs), assetType Model, creator user id 12232298137. Status: hochgeladen, nicht platziert. Not placed in any place, not walk-tested. The collision asset is a separate Model per module (several mesh nodes); ENV-793, 796, 797, 798, 808, 809 and 810 have no collision. In ENV-804 the nodes `lava-hazard-1` and `lava-hazard-2` are damage volumes and need CanCollide off. Moderation states as returned by Open Cloud on the day of the upload.
 
-Only the visual asset of ENV-789 was load-checked in Studio; the other 43 visual assets and all 37 collision assets were not loaded or measured.
+Load check of the uploaded versions in Studio (2026-12-29, unpublished scratch place): all 44 visual and all 37 collision assets load, the visual sizes match the spec of that version and the collision bounds match. Not walk-tested, not placed in a game place.
+
+**The uploaded assets are older than the local source.** The look fixes built 2026-12-30 (sRGB vertex colours for all 44 modules, new geometry for some) are not uploaded. The ids below stay the current ones until then. New versions: Studio recheck pending.
+
+Collision of the local source that differs from the uploaded collision asset (upload both together with the new visual mesh):
+
+| Model | Change |
+|---|---|
+| ENV-770 | same five hulls, moved by up to 0.3 studs (the loose drum now leans on the columns, so the middle moved) |
+| ENV-788 | same hull of the rock ring, up to 0.3 studs different |
+| ENV-789 | one edge rock, 0.01 studs |
+| ENV-801 | same hull names; the seven seat hulls follow the side rocks of the shaft, the cracked columns have wider gaps |
+| ENV-802 | same hull names, up to 0.6 studs different (rocks cut level at the foot) |
+| ENV-811, ENV-812 | new: hulls per bed of rock (foot, belly, crest), spurs behind and props in front |
+
+The collision geometry of all other modules is unchanged.
 
 | Model | Name | Visual asset ID | Moderation | Collision asset ID | Collision moderation | Load check |
 |---|---|---|---|---|---|---|
-| ENV-770 | Robelior basalt column bundle | 98198404978229 | Approved | 83505565784661 | Approved | no |
-| ENV-771 | Robelior standing stone grey | 95153374056913 | Approved | 89621667249719 | Approved | no |
-| ENV-772 | Robelior standing stone basalt | 106254009482030 | Approved | 94529845220072 | Approved | no |
-| ENV-773 | Robelior low cliff wall | 108403095488021 | Approved | 126916749540178 | Approved | no |
-| ENV-774 | Robelior low cliff end left | 104885028824149 | Approved | 104100686000709 | Approved | no |
-| ENV-775 | Robelior low cliff end right | 96456265088557 | Approved | 93279807603167 | Approved | no |
-| ENV-776 | Robelior low cliff corner inner | 139934690602028 | Approved | 135849465144373 | Approved | no |
-| ENV-777 | Robelior low cliff corner outer | 126609824907807 | Approved | 122821014415464 | Approved | no |
-| ENV-778 | Robelior low cliff wall B | 117756317148146 | Approved | 103941770979645 | Approved | no |
-| ENV-779 | Robelior low cliff wall short | 128316140472528 | Approved | 115759652120749 | Approved | no |
-| ENV-780 | Robelior low cliff wall snow | 100646052333987 | Approved | 135085896338361 | Approved | no |
-| ENV-781 | Robelior low cliff end left snow | 127270208444892 | Approved | 125698317731537 | Approved | no |
-| ENV-782 | Robelior low cliff end right snow | 136063349257190 | Approved | 112708641384194 | Approved | no |
-| ENV-783 | Robelior low cliff corner inner snow | 97293400930914 | Approved | 82724825783355 | Approved | no |
-| ENV-784 | Robelior low cliff corner outer snow | 119249568645987 | Approved | 98270367027473 | Approved | no |
-| ENV-785 | Robelior low cliff wall B snow | 101034878380162 | Approved | 126623949701080 | Approved | no |
-| ENV-786 | Robelior low cliff wall short snow | 95190602157061 | Approved | 138255313325016 | Approved | no |
-| ENV-787 | Robelior small basalt rocks | 72486613239650 | Approved | 111323866130543 | Approved | no |
-| ENV-788 | Robelior sulfur vent | 86428034851881 | Approved | 81292832591595 | Approved | no |
-| ENV-789 | Robelior lava crust hump | 114380313644760 | Approved | 116394032065362 | Approved | yes (see Evidence) |
-| ENV-790 | Robelior small snow rock | 126570575302122 | Approved | 116674063949863 | Approved | no |
-| ENV-791 | Robelior boulder | 105676022400183 | Approved | 77243312194675 | Approved | no |
-| ENV-792 | Robelior rock chunk | 138953770791608 | Approved | 118339052161289 | Approved | no |
-| ENV-793 | Robelior small rock group | 134448022185951 | Approved | none | - | no |
-| ENV-794 | Robelior rock outcrop | 84026043620461 | Approved | 139014320232242 | Approved | no |
-| ENV-795 | Robelior stepping stones | 97330553804094 | Approved | 138800761811191 | Approved | no |
-| ENV-796 | Robelior pebbles | 134520946271502 | Approved | none | - | no |
-| ENV-797 | Robelior ember crust small | 70404214605119 | Approved | none | - | no |
-| ENV-798 | Robelior ember crust large | 128682572923626 | Approved | none | - | no |
-| ENV-799 | Robelior basalt peaks | 102961350880486 | Approved | 123063091341096 | Approved | no |
-| ENV-800 | Robelior obsidian peaks | 110491010203274 | Approved | 99720248174487 | Approved | no |
-| ENV-801 | Robelior rock needle base | 109491047710172 | Approved | 86696828737000 | Approved | no |
-| ENV-802 | Robelior rock needle shaft | 100849795584452 | Approved | 84536555002482 | Approved | no |
-| ENV-803 | Robelior rock needle top | 137124531737397 | Approved | 119361181200442 | Approved | no |
-| ENV-804 | Robelior lava tee | 81388252592065 | Approved | 112147741735344 | Approved | no |
-| ENV-805 | Robelior small crystals red a | 85859604959705 | Approved | 140148640913120 | Approved | no |
-| ENV-806 | Robelior small crystals red b | 132447526863990 | Approved | 101222346825844 | Approved | no |
-| ENV-807 | Robelior small crystals red c | 99755657051688 | Approved | 120164171729721 | Approved | no |
-| ENV-808 | Robelior small crystals ice a | 72354705702954 | Approved | none | - | no |
-| ENV-809 | Robelior small crystals ice b | 129166295447556 | Approved | none | - | no |
-| ENV-810 | Robelior small crystals ember | 73676099521416 | Approved | none | - | no |
-| ENV-811 | Robelior rock brow a | 86678689721166 | Approved | 121586004490841 | Approved | no |
-| ENV-812 | Robelior rock brow b | 109212707747795 | Approved | 121749071083536 | Approved | no |
-| ENV-813 | Robelior postern cliff | 94317053748516 | Approved | 95243014156091 | Approved | no |
+| ENV-770 | Robelior basalt column bundle | 98198404978229 | Approved | 83505565784661 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-771 | Robelior standing stone grey | 95153374056913 | Approved | 89621667249719 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-772 | Robelior standing stone basalt | 106254009482030 | Approved | 94529845220072 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-773 | Robelior low cliff wall | 108403095488021 | Approved | 126916749540178 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-774 | Robelior low cliff end left | 104885028824149 | Approved | 104100686000709 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-775 | Robelior low cliff end right | 96456265088557 | Approved | 93279807603167 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-776 | Robelior low cliff corner inner | 139934690602028 | Approved | 135849465144373 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-777 | Robelior low cliff corner outer | 126609824907807 | Approved | 122821014415464 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-778 | Robelior low cliff wall B | 117756317148146 | Approved | 103941770979645 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-779 | Robelior low cliff wall short | 128316140472528 | Approved | 115759652120749 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-780 | Robelior low cliff wall snow | 100646052333987 | Approved | 135085896338361 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-781 | Robelior low cliff end left snow | 127270208444892 | Approved | 125698317731537 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-782 | Robelior low cliff end right snow | 136063349257190 | Approved | 112708641384194 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-783 | Robelior low cliff corner inner snow | 97293400930914 | Approved | 82724825783355 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-784 | Robelior low cliff corner outer snow | 119249568645987 | Approved | 98270367027473 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-785 | Robelior low cliff wall B snow | 101034878380162 | Approved | 126623949701080 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-786 | Robelior low cliff wall short snow | 95190602157061 | Approved | 138255313325016 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-787 | Robelior small basalt rocks | 72486613239650 | Approved | 111323866130543 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-788 | Robelior sulfur vent | 86428034851881 | Approved | 81292832591595 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-789 | Robelior lava crust hump | 114380313644760 | Approved | 116394032065362 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-790 | Robelior small snow rock | 126570575302122 | Approved | 116674063949863 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-791 | Robelior boulder | 105676022400183 | Approved | 77243312194675 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-792 | Robelior rock chunk | 138953770791608 | Approved | 118339052161289 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-793 | Robelior small rock group | 134448022185951 | Approved | none | - | yes (uploaded version); new version: Studio recheck pending |
+| ENV-794 | Robelior rock outcrop | 84026043620461 | Approved | 139014320232242 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-795 | Robelior stepping stones | 97330553804094 | Approved | 138800761811191 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-796 | Robelior pebbles | 134520946271502 | Approved | none | - | yes (uploaded version); new version: Studio recheck pending |
+| ENV-797 | Robelior ember crust small | 70404214605119 | Approved | none | - | yes (uploaded version); new version: Studio recheck pending |
+| ENV-798 | Robelior ember crust large | 128682572923626 | Approved | none | - | yes (uploaded version); new version: Studio recheck pending |
+| ENV-799 | Robelior basalt peaks | 102961350880486 | Approved | 123063091341096 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-800 | Robelior obsidian peaks | 110491010203274 | Approved | 99720248174487 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-801 | Robelior rock needle base | 109491047710172 | Approved | 86696828737000 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-802 | Robelior rock needle shaft | 100849795584452 | Approved | 84536555002482 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-803 | Robelior rock needle top | 137124531737397 | Approved | 119361181200442 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-804 | Robelior lava tee | 81388252592065 | Approved | 112147741735344 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-805 | Robelior small crystals red a | 85859604959705 | Approved | 140148640913120 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-806 | Robelior small crystals red b | 132447526863990 | Approved | 101222346825844 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-807 | Robelior small crystals red c | 99755657051688 | Approved | 120164171729721 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-808 | Robelior small crystals ice a | 72354705702954 | Approved | none | - | yes (uploaded version); new version: Studio recheck pending |
+| ENV-809 | Robelior small crystals ice b | 129166295447556 | Approved | none | - | yes (uploaded version); new version: Studio recheck pending |
+| ENV-810 | Robelior small crystals ember | 73676099521416 | Approved | none | - | yes (uploaded version); new version: Studio recheck pending |
+| ENV-811 | Robelior rock brow a | 86678689721166 | Approved | 121586004490841 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-812 | Robelior rock brow b | 109212707747795 | Approved | 121749071083536 | Approved | yes (uploaded version); new version: Studio recheck pending |
+| ENV-813 | Robelior postern cliff | 94317053748516 | Approved | 95243014156091 | Approved | yes (uploaded version); new version: Studio recheck pending |
 
 ## Uploaded collision files
 
-SHA256 of each collision GLB as uploaded (2026-12-29).
+SHA256 of each collision GLB as uploaded (2026-12-29). A local rebuild gives other files.
 
 | File | SHA256 |
 |---|---|
@@ -95,7 +110,7 @@ SHA256 of each collision GLB as uploaded (2026-12-29).
 | ENV-812-successor_brow_b-collision.glb | cedf6ae88f4fcb4865984a75d183e1c77ad50a3bf42fcbd2f9f56b164dfc5104 |
 | ENV-813-successor_postern-collision.glb | 0cc1a4978751589f43a6860d76375d7e2f7e1245bc248c9bcd0b1a236a395c9b |
 
-## Evidence (ENV-789 only)
+## Evidence (first load, ENV-789)
 
 2026-12-29, unpublished Baseplate template (nothing saved), `InsertService:LoadAsset(114380313644760)`, screenshot reviewed by the uploading agent:
 

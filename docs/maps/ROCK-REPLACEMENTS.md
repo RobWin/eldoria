@@ -142,9 +142,11 @@ Die env-veg-Sidecars haben leere `realms`; das Volk ergibt sich aus Name und Spe
 | Form J | Felsueberhang (Reihung fuer Fassaden) | 48x32x32 | grau | dwarfkit/toypeak brow |
 | Form K | Klippe mit Seitentuer-Durchgang 10x12 | 48x26x62 | grau | dwarfkit/toypeak postern |
 
-### Gebaute Teile (2026-12-29)
+### Gebaute Teile (2026-12-29, Aussehen ueberarbeitet 2026-12-30)
 
-Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..813 sind vergeben, weitere ab ENV-814. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: hochgeladen, nicht platziert. Sichtbare Netze und Kollisions-GLB sind nach Roblox hochgeladen (Ids: `assets/catalog/roblox-rock-successor-asset-ids.md`; ENV-793, 796-798 und 808-810 haben keine Kollision); in Studio per LoadAsset nur ENV-789 geprueft; die alten Module sind weiter im Einsatz.
+Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..813 sind vergeben, weitere ab ENV-814. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: hochgeladen, nicht platziert. Sichtbare Netze und Kollisions-GLB sind nach Roblox hochgeladen (Ids: `assets/catalog/roblox-rock-successor-asset-ids.md`; ENV-793, 796-798 und 808-810 haben keine Kollision); Ladeprobe der hochgeladenen Fassungen in Studio (2026-12-29): alle 44 sichtbaren Netze und alle 37 Kollisionen laden, sichtbare Masse wie in der damaligen Spec, Kollisionsgrenzen passen; nicht begangen. Die alten Module sind weiter im Einsatz.
+
+Achtung: Der Quellstand vom 2026-12-30 ist neuer als die hochgeladenen Dateien. Er behebt die in Studio gesehenen Schwaechen (Liste unten) und ist noch nicht hochgeladen; Studio-Nachpruefung steht aus.
 
 | Form | gebaute ID | Teil | offen |
 | --- | --- | --- | --- |
@@ -189,22 +191,35 @@ Einzelteile (alte ID -> neue ID). Masse und Funktion wie das alte Modul, ausser 
 | Form H | `env-veg-ice-crystal-b` | ENV-809 | keine, nicht leuchtend, wie bisher |
 | Form H | `env-veg-ember-crystal` | ENV-810 | keine, nicht leuchtend, wie bisher |
 | Form J | `env-toypeak-brow-a`, `env-toypeak-crag-brow`, `env-dwarfkit-rock-brow` | ENV-811 (Variante A) + ENV-812 (Variante B) | fest; Reihe im 48er-Schritt |
-| Form K | `env-dwarfkit-rock-postern`, `env-toypeak-crag-postern` | ENV-813 | fest links, rechts und darueber; Durchgang 10x14x12 frei |
+| Form K | `env-dwarfkit-rock-postern`, `env-toypeak-crag-postern` | ENV-813 | fest links, rechts und darueber; Durchgang 10x14x12 frei; nur Schneekappen, kein Gras |
 
-Felsueberhang (Form J): Teile im Abstand 48 nebeneinander setzen, gleiche Hoehe und Drehung, ENV-811 und ENV-812 im Wechsel. Die Felsen reichen auf jeder Seite 4 Studs ueber die Fugenebene in den Nachbarn (Teilbreite 56 statt 48), wie bei der Gebirgskette ENV-684..691. Drei Teile sind damit 152 breit (alt etwa 150 ohne Auslaeufer), freie Enden brauchen kein Endstueck. Ebener Fuss, 2 Studs einsenken. Der Generator prueft jede Reihenfolge beider Varianten auf Loecher an der Fuge. Abweichung: ein Zug ist 32 hoch, `env-dwarfkit-rock-brow` war 59 hoch und 70 tief; wer die alte Hoehe braucht, setzt eine zweite Reihe dahinter und darueber (nicht erprobt).
+Felsueberhang (Form J): Teile im Abstand 48 nebeneinander setzen, gleiche Hoehe und Drehung, ENV-811 und ENV-812 im Wechsel. Ein Teil ist eine durchgehende Felsbank aus drei gebrochenen Lagen, jede ragt ueber die darunter hinaus. Auf jeder Fugenebene liegt in beiden Varianten derselbe Riss; dahinter laeuft eine schmalere Zunge 4 Studs in den Nachbarn (Teilbreite 56 statt 48). Drei Teile sind damit 152 breit (alt etwa 150 ohne Auslaeufer), freie Enden brauchen kein Endstueck. Ebener Fuss, 2 Studs einsenken. Der Generator prueft jede Reihenfolge beider Varianten auf Loecher an der Fuge. Abweichung: ein Zug ist 32 hoch, `env-dwarfkit-rock-brow` war 59 hoch und 70 tief; wer die alte Hoehe braucht, setzt eine zweite Reihe dahinter und darueber (nicht erprobt).
 
 Klippe mit Seitentuer (Form K): Der Drehpunkt ist die Tuermitte auf der Wandflaeche (x = 0, y = 0, Boden) und zugleich die Mitte der Grundflaeche. Frei ist 10x14x12 bei (0, -7, 6); die Oeffnung geht durch die ganze Tiefe. Ragt ein Fels oder eine Kollisionshuelle hinein, bricht der Generator ab. Der gemauerte Tuerrahmen mit Goldband und Raute ist verloren; ENV-813 ist reiner Fels. Wer den Rahmen braucht, stellt ihn als eigenes Prop in die Oeffnung, einen Nachfolger dafuer gibt es noch nicht.
 
-Lava-T: Anschluesse vorn (0, -16), hinten (0, 16) und rechts (16, 0), Bett auf 0,6, halbe Breite 6,2. Der Generator vergleicht den Lavaquerschnitt jedes Anschlusses mit dem Kit-Kanal ENV-673 und bricht bei Abweichung ab. Die alten Krustenplatten hatten eigene Kollisionskaesten (Trittsteine ueber die Lava); die neuen Platten sind nur Bild, das T-Stueck ist also nicht mehr ueberquerbar.
+Lava-T: Anschluesse vorn (0, -16), hinten (0, 16) und rechts (16, 0), Bett auf 0,6, halbe Breite 6,2. Der Generator vergleicht den Lavaquerschnitt jedes Anschlusses mit dem Kit-Kanal ENV-673 und bricht bei Abweichung ab. Zwei Marken fuer die Lava-Effekte (`LavaAnchor_main`, `LavaAnchor_arm`) stehen in Spec und Sidecar mit Lage, Groesse und Fliessrichtung nach `docs/FX-KIT.md`; ihre Oberseite liegt ueber dem Relief der Lava. Im Place noch nicht gesetzt, die Wirkung ist nicht geprueft. Die alten Krustenplatten hatten eigene Kollisionskaesten (Trittsteine ueber die Lava); die neuen Platten sind nur Bild, das T-Stueck ist also nicht mehr ueberquerbar.
 
 Felsnadel: alle Teile auf derselben Achse (0, 0) mit gleicher Drehung setzen, Fusshoehen 0 / 32 / 80 wie bisher. Der Generator prueft Achse, Sitze, Standflaeche und dass kein Netz in das naechste ragt. Verloren gegenueber den alten Modulen: Schmiedeherd mit Feuer, Schaedelpfosten, Eisenbaender und Ketten; das sind Props, keine Felsformen, und es gibt dafuer noch keinen Nachfolger.
 
 Die Saeulen des Schafts laufen ueber die Fuge auf 80 in die Spitze weiter: ENV-802 und ENV-803 benutzen dort dieselben sechs Umrisse (`seat_columns()` im Generator). Deshalb beide nur zusammen aendern und nie gegeneinander drehen.
 
-Bekannte Schwaechen (Stand 2026-12-29, nur an Blender-Bildern beurteilt):
+Aenderungen vom 2026-12-30 (nur Quelle und lokale GLB, nicht hochgeladen):
+
+- Alle Teile: Die Eckenfarben werden als sRGB geschrieben. Die hochgeladenen Fassungen enthalten lineare Werte, die Roblox viel zu dunkel zeigt; das war die Hauptursache fuer den fast schwarzen Basalt.
+- Basalt und Obsidian: eine Farbe je Facette, deutlichere Unterschiede, helle Fasen. Lava-Risse breiter und heller (ENV-789, 797, 798, 801, 802).
+- ENV-770: Die lose Saeulentrommel liegt jetzt an den Saeulen an.
+- ENV-773..786: Die Kappenstuecke sind entlang gemeinsamer Linien geteilt, statt ineinander zu stecken; an den Ecken treffen sie sich auf Gehrung.
+- ENV-788: einzelne gebrochene Schwefelplatten statt einer geschlossenen Haube.
+- ENV-801 / ENV-802: Der Fuss des Schafts ist eben geschnitten (keine Fase), die sieben Seitenfelsen laufen mit gleichem Umriss und gleicher Farbe im Sockel weiter.
+- ENV-804: drei klare Farbtoene je Lavaschicht, Wellen im Relief, drei Krustenfloesse statt fuenf Platten, Ufersteine.
+- ENV-811 / ENV-812: neu als durchgehende Felsbank mit gegliederter Rueckseite. ENV-813: Schnee statt Gras.
+
+Bekannte Schwaechen (Stand 2026-12-30, neue Fassungen nur an Blender-Bildern beurteilt):
 
 - Die alte Schmiedekrone `env-toyorc-spire-crown` ist lila, mit hellem Holz; das beisst sich mit dem neuen dunklen Basalt. Unter ihr bleibt ausserdem der ebene Sitz von ENV-802 als Kante sichtbar (Sitz 10,4 breit, Hals 7,2). Sie braucht eine Umfaerbung oder einen Nachfolger im neuen Stil; bis dahin passt nur die Spitze ENV-803 sauber.
-- Der Sitz von ENV-801 besteht jetzt aus sieben Saeulen genau unter dem Fuss des Schafts (0,12 Studs Rand statt eines achteckigen Absatzes); an der Fuge auf 32 bleibt aus der Naehe eine feine waagrechte Linie. Aendert sich ENV-802, muss ENV-801 mit gebaut werden, sein Umriss kommt von dort.
+- Der Sitz von ENV-801 besteht aus sieben Saeulen, den Verlaengerungen der sieben Seitenfelsen des Schafts; an der Fuge auf 32 bleibt aus der Naehe eine haarfeine waagrechte Linie. Aendert sich ENV-802, muss ENV-801 mit gebaut werden, sein Umriss kommt von dort.
+- Die Risse zwischen den Lagen von ENV-811/812 wiederholen sich alle 96 Studs; an einem freien Ende ist die schmalere Zunge zu sehen.
+- Die Lava von ENV-804 ist im Modell unbewegt; Bewegung kommt nur ueber die Effektmarken.
 - Die Schwefelkruste von ENV-788 hat keine eigene Kollision; die Huelle umfasst nur den Felsring. Sie ist geschlossen, das Loch ist also optisch offen, aber nicht betretbar.
 
 Die Schneefassungen haben dasselbe Netz und dieselbe Kollision wie ihr Grasteil (ID + 7), nur die Kappenfarbe ist anders.
@@ -226,7 +241,7 @@ Verloren gegenueber den alten Modulen: Mauerwerk mit goldenem Runenband (cliff-w
 
 ## Zusammenfassung
 
-Stand 2026-12-29, kurz fuer den Eigentuemer. Welche neue ID welches alte Modul ersetzt, steht oben unter "Gebaute Teile".
+Stand 2026-12-30, kurz fuer den Eigentuemer. Welche neue ID welches alte Modul ersetzt, steht oben unter "Gebaute Teile".
 
 | Thema | Stand |
 | --- | --- |
@@ -235,7 +250,7 @@ Stand 2026-12-29, kurz fuer den Eigentuemer. Welche neue ID welches alte Modul e
 | Farbvarianten vom Kit | offen, Aufgabe der Kit-Sitzung: Aschefels (613 in Basalt), grosser Schneefels, graue Massivteile, Hoehle in Schnee/Eis; Liste im Abschnitt davor |
 | Montagen aus Kit-Teilen (Kulissen, Flanken, Schulter, Talus) | offen, kein Testaufbau gemacht |
 | Freigabe der neuen Teile durch den Eigentuemer | offen |
-| Hochladen nach Roblox | sichtbare Netze und Kollisions-GLB der neuen Teile hochgeladen, nicht platziert; in Studio nur ein sichtbares Netz per LoadAsset geprueft |
+| Hochladen nach Roblox | sichtbare Netze und Kollisions-GLB der neuen Teile hochgeladen (Stand 2026-12-29), nicht platziert; Ladeprobe in Studio fuer alle 44 Netze und 37 Kollisionen bestanden, nicht begangen. Ueberarbeitete Fassung vom 2026-12-30 noch nicht hochgeladen, Studio-Nachpruefung steht aus |
 | Tausch in den Places und in den Studio-Listen | offen, die alten Module sind weiter im Einsatz |
 | Schmuck an den alten Modulen (Mauerwerk, Runen, Laternen, Tuerrahmen, Schmiedeherd, Ketten) | faellt weg, noch kein Nachfolger als eigenes Prop |
 

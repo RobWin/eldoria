@@ -105,6 +105,7 @@ test('sidecars are valid, name the people and record exactly the uploaded assets
       ...(collision ? [{type: 'Model', id: collision, state: 'current', name: 'collision'}] : [])]);
     assert.match(s.notes, collision ? /hochgeladen, nicht platziert: visual mesh and collision GLB uploaded to Roblox, not placed/
       : /hochgeladen, nicht platziert: visual mesh uploaded to Roblox, collision none, not placed/);
+    assert.match(s.notes, /uploaded assets are older than the local source: .* Studio recheck pending/, id);
     const own = rows.filter(r => r[1] === id && r.length === 9);
     assert.equal(own.length, 1, `${id}: rows in the id table`);
     assert.deepEqual(own[0].slice(3, 7), [ASSET_IDS[id], 'Approved', collision ?? 'none', collision ? 'Approved' : '-'], id);
@@ -186,6 +187,27 @@ test('the lava junction has the ports of the old one and of the kit channel', ()
   for (const b of a.collision.proxies.filter(p => p.name.startsWith('bank-')))
     for (const h of hazards) assert.ok([0, 1].some(i => b.minStuds[i] >= h.maxStuds[i] || b.maxStuds[i] <= h.minStuds[i]), `${b.name} in ${h.name}`);
   assert.ok(text('docs/maps/ROCK-REPLACEMENTS.md').includes(`\`${old.id}\` | ${TEE}`));
+});
+
+test('the lava junction names two effect markers above its lava, inside the lava volumes', () => {
+  const a = asset(TEE);
+  assert.deepEqual(a.anchors.map(k => k.name), ['LavaAnchor_main', 'LavaAnchor_arm']);
+  const notes = JSON.parse(text(`assets/catalog/models/${TEE}.json`)).notes;
+  a.anchors.forEach(k => {
+    const [width, thick, length] = k.sizeStuds, along = k.direction[0] ? 0 : 1;
+    assert.equal(Math.hypot(...k.direction), 1);
+    const half = [0, 0];
+    half[along] = length / 2;
+    half[1 - along] = width / 2;
+    assert.ok(k.positionStuds[2] + thick / 2 > 2.6, 'above the hazard volume, so above the lava');
+    for (const ax of [0, 1]) assert.ok(Math.abs(k.positionStuds[ax]) + half[ax] <= 16.01, `${k.name} leaves the cell`);
+    assert.ok(width <= 2 * 6.2, `${k.name} is wider than the port`);
+    assert.ok(notes.includes(`Anchor ${k.name} at`) && notes.includes(`${width} wide (Size.X)`) && notes.includes(`${length} long (Size.Z)`), k.name);
+  });
+});
+
+test('no grass on the postern, only snow', () => {
+  assert.doesNotMatch(JSON.stringify([asset(POSTERN).notes, JSON.parse(text(`assets/catalog/models/${POSTERN}.json`)).summary]), /grass/);
 });
 
 test('the brow run covers the old width without an end piece', () => {

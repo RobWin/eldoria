@@ -36,5 +36,5 @@
       "ENV-770"
     ]
   },
-  "notes": "Built 2026-12-29 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-29 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: stone (Hull), foot (Box). hochgeladen, nicht platziert: visual mesh and collision GLB uploaded to Roblox, not placed, not walk-tested in Roblox."
+  "notes": "Built 2026-12-30 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-30 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: stone (Hull), foot (Box). hochgeladen, nicht platziert: visual mesh and collision GLB uploaded to Roblox, not placed, not walk-tested in Roblox. The uploaded version was load-checked in Studio on 2026-12-29 (loads, size as in the spec of that version). The uploaded assets are older than the local source: look fixes built 2026-12-30 are not uploaded, Studio recheck pending."
 }
