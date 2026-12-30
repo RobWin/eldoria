@@ -1,6 +1,6 @@
 """Grid, collision data and composition check of the Crown castle wall kit (env-crownwall-*). Pure Python, no bpy.
 
-  py -I tools/gen/crown_wall_layout.py --check        module rules plus the two example compositions (gate line, closed ring); exit 1 on error
+  py -I tools/gen/crown_wall_layout.py --check        module rules plus the example compositions (gate line, closed ring, ring with round towers, castle with keep); exit 1 on error
   py -I tools/gen/crown_wall_layout.py --selftest     every rule with a broken variant: each one must be reported (exit 1 if one passes)
   py -I tools/gen/crown_wall_layout.py --write        write tools/studio/crown_wall_data.luau (Roblox frame, "Do not edit by hand")
   py -I tools/gen/crown_wall_layout.py --check-data   exit 1 when that file is stale (tests/crown-wall.test.mjs)
@@ -60,6 +60,46 @@ EAVE_HALF, EAVE_Z, PEAK_Z = 9.4, 0.6, 12.6
 CHEST_SPOT = (-4.1, 4.2)
 MARK_X = 1.7
 TOWER = ("tower-base", "tower-mid", "tower-crown", "tower-roof")
+
+# ------------------------------------------------------------------ round tower (body wider than its cell: it swallows the ends of the walls)
+ROUND = ("round-base", "round-mid", "round-crown", "round-roof")
+STACKS = (TOWER, ROUND)
+TOWERS = TOWER + ROUND
+MIDS = ("tower-mid", "round-mid")
+N_FACET = 24                              # facets of 15 degrees, one centred on every opening axis
+RI, RO = 8.0, 11.0                        # clear inner radius and outer radius (apothems of the 24-gon)
+ROUND_OPEN = {0: (-1.5, 4.5), 90: (-3.0, 3.0), 180: (-1.5, 4.5)}      # side angle -> opening along the module's y (0, 180) or x (90) axis
+ROUND_ARCH = dict(side=10.4, rise=1.6, h=12.0)
+FLIGHT = dict(a0=197.5, a1=342.5, r=6.464, half=1.48, n=12, t=0.5, trim=0.56)       # degrees, counter-clockwise up; r = apothem of the chords; trim: end cut so that the box stays out of the deck
+HOLE = dict(a0=262.5, a1=342.5, r=4.9)    # opening of every deck above a flight
+RAIL = dict(r0=4.5, r1=4.85, h=3.0)
+FLIGHT_HEAD, MAX_SLOPE = 7.0, 45.0
+ROUND_CROWN = dict(r0=10.9, r1=12.2, rail=3.0, merlon=5.6)
+ROUND_ROOF = dict(eave=13.6, z0=9.0 - SEG, z1=24.0 - SEG, n=12, posts=6, post_r=11.55, post_w=1.1)       # heights from the roof pivot (16 above the crown deck)
+ROUND_LEAF = dict(d0=11.25, d1=17.05, t=0.45, z1=11.4)             # in-asset door leaf, standing open at a right angle to the opening
+USES = ("wall", "door", "closed")
+
+# ------------------------------------------------------------------ keep (2 x 2 cells, free-standing; one stair flight per storey, always along the +X wall)
+KEEP = ("keep-base", "keep-mid", "keep-crown", "keep-turret")
+SOLO = TOWERS + KEEP                      # modules that are no wall pieces
+KH, KI = CELL, 14.0                       # outer half 16 (32 x 32), clear inner half 14 (28 x 28), walls 2 thick
+KFLIGHT = dict(x0=10.0, x1=KI, y0=-9.5, y1=7.5, t=0.5)               # foot y0, top y1: 16 up over 17
+KHOLE = dict(x0=9.6, y0=-1.5)             # stairwell of the deck above: x0..KI, y0..top of the flight
+KBAN = 2.2                                # banister above the flight (measured square to it), between the stairwell edge and the flight
+KRAIL = dict(x0=9.2, y0=-6.0, h=3.0, t=0.4)      # rail on the deck beside the stairwell
+KDOOR = dict(w=10.0, side=9.6, rise=3.6, mount_y=-15.9, t=0.7, hinge=4.6, back=0.35, len=4.57, angle=90)
+KDOOR_ZTOP = KDOOR["side"] + KDOOR["rise"]
+KDOOR_LEAVES = [dict(name="Leaf1", hinge_x=-KDOOR["hinge"], run=1, sign=-1), dict(name="Leaf2", hinge_x=KDOOR["hinge"], run=-1, sign=1)]       # both open outward
+KDOOR_CLEAR = 8.0                         # narrowest accepted way between the open leaves
+KCHEST = (-8.0, 11.0)
+KWIN = dict(w=2.8, z0=2 * SEG / 6, side=8.9, rise=1.4, ztop=4 * SEG / 6)       # arched window
+KWINDOWS = {"front": {"keep-mid": (-9.0, 9.0)}, "back": {"keep-base": (-7.0, 7.0), "keep-mid": (-9.0, 9.0)}, "left": {"keep-base": (-7.0, 7.0), "keep-mid": (-7.0, 7.0)},
+            "right": {"keep-base": (-9.0, 5.0), "keep-mid": (-9.0, 5.0)}}         # along x (front, back seen from outside) or y (right; left is mirrored); right: clear of the flight
+KCROWN = dict(half=17.5, t=1.2, rail=3.0, merlon=5.6, par=12.2, pitch=4.8, mw=2.8)      # par: the parapet ends where the turret starts
+KTURRET = dict(c=-6.6, a=2.9, h=9.0, eave=4.1, z1=17.5)              # axis at (c, c) from the cell centre = 14.6 from the axis of the keep; a: apothem of the octagon collider
+KCORNERS = {(0, 0): 0, (1, 0): 90, (1, 1): 180, (0, 1): 270}         # corner cell -> yaw of its turret
+HOUSES = {"tower-base": "nocontainer_ladder", "keep-base": "nocontainer_stair"}
+N_CELLS = {"gate": 2, "stair": 2, "keep-base": 4, "keep-mid": 4, "keep-crown": 4}
 
 
 def A(name, x0, x1, y0, y1, z0, z1, **kw):
@@ -130,6 +170,275 @@ def truss(z0, z1):
     return (TRUSS["x"], TRUSS["y"], TRUSS["size"], z0, z1)
 
 
+def polar(r, deg):
+    return r * math.cos(math.radians(deg)), r * math.sin(math.radians(deg))
+
+
+def spoke(name, deg, r0, r1, v0, v1, z0, z1):
+    """Yawed box in the direction `deg`: r0..r1 along it, v0..v1 to its left (counter-clockwise)."""
+    c, s = polar(1.0, deg)
+    r, v = (r0 + r1) / 2, (v0 + v1) / 2
+    return Box(name, "", (r * c - v * s, r * s + v * c, (z0 + z1) / 2), (r1 - r0, v1 - v0, z1 - z0), ex=(c, s, 0.0))
+
+
+def facet(name, deg, r0, r1, z0, z1):
+    hw = r1 * math.tan(math.pi / N_FACET)
+    return spoke(f"{name} {deg:g}", deg, r0, r1, -hw, hw, z0, z1)
+
+
+def side_box(name, side, d0, d1, u0, u1, z0, z1):
+    """Box at an opening side: d outwards, u along the opening (module y for 0 / 180, module x for 90)."""
+    if side == 90:
+        return A(name, u0, u1, d0, d1, z0, z1)
+    return A(name, *((d0, d1) if side == 0 else (-d1, -d0)), u0, u1, z0, z1)
+
+
+def touched(side):
+    """Facet angles that reach into the opening of `side`, and the facet edge angle (from the axis) where the full shell starts again on both u ends."""
+    lo, hi = ROUND_OPEN[side]
+    out, step = [], 360 / N_FACET
+    ends = []
+    for u, sg in ((lo, -1), (hi, 1)):
+        k = 0
+        while RI * math.sin(math.radians((k + 0.5) * step)) < abs(u) - 1e-9:
+            k += 1
+        ends.append((k + 0.5) * step)
+        for i in range(k + 1):
+            out.append(sg * i * step)
+    ups = sorted(set(out))                 # angles measured towards +u
+    ang = {0: lambda a: a, 90: lambda a: 90 - a, 180: lambda a: 180 - a}[side]
+    return [ang(a) % 360 for a in ups], ends
+
+
+def round_shell(openings=True, ri=RI, ro=RO):
+    """24 yawed facets; around the openings the facets keep only their lintel and stepped jamb blocks close the shell up to the doorway."""
+    cut = {a for sd in ROUND_OPEN for a in touched(sd)[0]} if openings else set()
+    out = [facet("shell", a, ri, ro, ROUND_ARCH["h"] if a in cut else 0.0, SEG) for a in (360 / N_FACET * i for i in range(N_FACET))]
+    if openings:
+        for sd in ROUND_OPEN:
+            for (u, sg), end in zip(((ROUND_OPEN[sd][0], -1), (ROUND_OPEN[sd][1], 1)), touched(sd)[1]):
+                a0, a1 = abs(u), ro / math.cos(math.pi / N_FACET) * math.sin(math.radians(end))
+                for k in range(3):
+                    p, q = a0 + (a1 - a0) * k / 3, a0 + (a1 - a0) * (k + 1) / 3
+                    lo, hi = sorted((sg * p, sg * q))
+                    out.append(side_box(f"shell jamb {sd} {'+' if sg > 0 else '-'}{k + 1}", sd, math.sqrt(ri * ri - p * p), math.sqrt(ro * ro - q * q) - 0.02, lo, hi, 0.0, ROUND_ARCH["h"]))
+    return out
+
+
+def round_deck(z0=-SLAB_T, z1=0.0, hole=None):
+    """Disc of radius RI as crossed bars (one bar per facet pair); with a hole the bars over it stop at the inner radius of the flight."""
+    step, r = 360 / N_FACET, RI - 0.01
+    hw = r * math.tan(math.pi / N_FACET)
+    out = []
+    if not hole:
+        return [spoke(f"deck {step * i:g}", step * i, -r, r, -hw, hw, z0, z1) for i in range(N_FACET // 2)]
+    inside = [step * i for i in range(N_FACET) if step * (i + 0.5) > hole["a0"] + 1e-6 and step * (i - 0.5) < hole["a1"] - 1e-6]
+    for i in range(N_FACET // 2):
+        a, b = step * i, step * i + 180
+        if a not in inside and b not in inside:
+            out.append(spoke(f"deck {a:g}", a, -r, r, -hw, hw, z0, z1))
+    for a in (step * i for i in range(N_FACET)):
+        if a in inside:
+            hr = hole["r"]
+            out.append(spoke(f"deck {a:g}", a, 0.0, hr, -hr * math.tan(math.pi / N_FACET), hr * math.tan(math.pi / N_FACET), z0, z1))
+        elif (a + 180) % 360 in inside:
+            out.append(spoke(f"deck {a:g}", a, 0.0, r, -hw, hw, z0, z1))
+    out.append(spoke("deck landing", hole["a1"], 0.0, r - 0.09, 0.0, 1.4, z0, z1))
+    return out
+
+
+def flight_boxes(fl):
+    """The stair as tilted boxes, one per chord: every joint ray is met at the same height on the centre line; the boxes overlap inside and close the outer wedge."""
+    step = (fl["a1"] - fl["a0"]) / fl["n"]
+    hs = math.radians(step) / 2
+    run, rise = 2 * fl["r"] * math.tan(hs), SEG / fl["n"]
+    ln = math.hypot(run, rise)
+    ext = fl["half"] * math.sin(hs) * ln / run         # both boxes reach the joint ray at the outer edge
+    out = []
+    for i in range(fl["n"]):
+        am = fl["a0"] + step * (i + 0.5)
+        rad, tan = polar(1.0, am), polar(1.0, am + 90)
+        d = (tan[0] * run / ln, tan[1] * run / ln, rise / ln)
+        n = (-tan[0] * rise / ln, -tan[1] * rise / ln, run / ln)
+        s0, s1 = -ln / 2 - (ext if i else 0.0), ln / 2 + (ext if i < fl["n"] - 1 else -fl["trim"] * ln / run)
+        m = (rad[0] * fl["r"], rad[1] * fl["r"], SEG * (i + 0.5) / fl["n"])
+        c = tuple(m[k] + d[k] * (s0 + s1) / 2 - n[k] * fl["t"] / 2 for k in range(3))
+        # ez x ex = the way up
+        out.append(Box(f"flight {i + 1}", "", c, (2 * fl["half"], s1 - s0, fl["t"]), ex=(rad[0], rad[1], 0.0), ez=n))
+    return out
+
+
+def rail_boxes(first, last):
+    step = 360 / N_FACET
+    return [facet("rail", step * i, RAIL["r0"], RAIL["r1"], 0.0, RAIL["h"]) for i in range(N_FACET) if first - 1e-6 <= step * i <= last + 1e-6]
+
+
+def round_sides(name):
+    """Side angle -> the boxes of a closed side (plug) and of a side with the ground door (door)."""
+    out = {}
+    for sd, (u0, u1) in ROUND_OPEN.items():
+        v = dict(plug=[side_box(f"shell plug {sd}", sd, RI, RO - 1.0, u0, u1, 0.0, ROUND_ARCH["h"])], door=[])
+        if name == "round-base":
+            lf = ROUND_LEAF
+            v["door"] = [side_box(f"sill {sd}", sd, RI - 0.1, RO, u0, u1, 0.0, FLOOR), side_box(f"leaf {sd}", sd, lf["d0"], lf["d1"], u0 - lf["t"], u0, FLOOR, lf["z1"])]
+        out[sd] = v
+    return out
+
+
+def round_roof_boxes():
+    rr = ROUND_ROOF
+    e, rise, half = rr["eave"], rr["z1"] - rr["z0"], math.pi / rr["n"]
+    ln, t, out = math.hypot(e, rise), 0.6, []
+    sl, nz = rise / ln, e / ln
+    for i in range(rr["n"]):
+        a = 360 / rr["n"] * i
+        c, s = polar(1.0, a)
+        for k in range(3):
+            w0, w1 = k * ln / 3, ((k + 1) * ln / 3 if k < 2 else 0.9 * ln)
+            um = (w0 + w1) / 2
+            r = e * (1 - um / ln) - sl * t / 2
+            out.append(Box(f"roof {a:g} {k + 1}", "", (c * r, s * r, rr["z0"] + sl * um - nz * t / 2), (2 * e * math.tan(half) * (1 - w1 / ln), w1 - w0, t), ex=(-s, c, 0.0), ez=(c * sl, s * sl, nz)))
+    w = rr["post_w"] / 2
+    for a in roof_posts():
+        out.append(spoke(f"post {a:g}", a, rr["post_r"] - w, rr["post_r"] + w, -w, w, ROUND_CROWN["merlon"] - SEG, roof_post_top()))
+    return out
+
+
+def roof_posts():
+    return [15 + 360 / ROUND_ROOF["posts"] * i for i in range(ROUND_ROOF["posts"])]
+
+
+def roof_post_top():
+    rr = ROUND_ROOF
+    return rr["z0"] + (rr["z1"] - rr["z0"]) * (rr["eave"] - rr["post_r"] - rr["post_w"]) / rr["eave"] - 0.6
+
+
+def round_modules(flight=None, hole=None, ri=RI, ro=RO):
+    fl, ho = flight or FLIGHT, hole or HOLE
+    lanes = {0: (-3.0, -1.5, HC, 4.5), 90: (-3.0, -1.5, 3.0, HC), 180: (-HC, -1.5, 3.0, 4.5)}
+    edges = {0: ("E", *ROUND_OPEN[0], HC, 0.0), 90: ("N", *ROUND_OPEN[90], 0.0, HC), 180: ("W", *ROUND_OPEN[180], -HC, 0.0)}
+    shell = lambda: round_shell(ri=ri, ro=ro)                                                                                                # noqa: E731
+    m = {"round-base": dict(boxes=round_deck(0.0, FLOOR) + shell() + flight_boxes(fl), sides=round_sides("round-base"), over=3.2),
+         "round-mid": dict(boxes=round_deck(hole=ho) + shell() + rail_boxes(240, 330) + flight_boxes(fl), sides=round_sides("round-mid"), over=3.2, side_edges=edges, side_lanes=lanes)}
+    c, step = ROUND_CROWN, 360 / N_FACET
+    cb = round_deck(hole=ho) + rail_boxes(270, 330) + [spoke("rail end", 255, 4.95, RI - 0.1, 0.65, 0.95, 0.0, RAIL["h"])]
+    for i in range(N_FACET):
+        cb += [facet("crown ring", step * i, RO, c["r1"], -1.0, 0.0), facet("parapet", step * i, c["r0"], c["r1"], 0.0, c["rail"])]
+        if i % 2:
+            cb.append(facet("merlon", step * i, c["r0"], c["r1"], c["rail"], c["merlon"]))
+    m["round-crown"] = dict(boxes=cb, over=4.5)
+    m["round-roof"] = dict(boxes=round_roof_boxes(), over=6.3)
+    for v in m.values():
+        v.update(cells=[(0, 0)], edges=[], lanes=[], aprons=[])
+    return m
+
+
+# ------------------------------------------------------------------ keep
+def keep_flight(fl):
+    """Thin ramp flight and its banister; nothing below it, so the stairwell of the flight underneath stays open."""
+    run = fl["y1"] - fl["y0"]
+    ln = math.hypot(run, SEG)
+    d, n = (0.0, run / ln, SEG / ln), (0.0, -SEG / ln, run / ln)
+
+    def slab(name, x0, x1, s0, s1, u0, u1):
+        s, u = (s0 + s1) / 2, (u0 + u1) / 2
+        return Box(name, "", ((x0 + x1) / 2, (fl["y0"] + fl["y1"]) / 2 + d[1] * s + n[1] * u, SEG / 2 + d[2] * s + n[2] * u), (x1 - x0, s1 - s0, u1 - u0), ez=n)
+    end = ln / 2 - fl["t"] * SEG / run                                  # end cut so that the box stays out of the deck
+    return [slab("flight", fl["x0"], fl["x1"], -ln / 2, end, -fl["t"], 0.0), slab("banister", KHOLE["x0"], fl["x0"], -ln / 2 + KBAN * SEG / run + 0.3, end, -fl["t"], KBAN)]
+
+
+def keep_deck(fl, ho):
+    z0 = -SLAB_T
+    return [A("deck main", -KI, ho["x0"], -KI, KI, z0, 0.0), A("deck front", ho["x0"], KI, -KI, ho["y0"], z0, 0.0), A("deck back", ho["x0"], KI, fl["y1"], KI, z0, 0.0)]
+
+
+def keep_marks():
+    """Markers without collision in front of the hall windows and the hall banner: HouseLayout hangs no shelf and puts no cupboard there."""
+    w, t = KWIN["w"] / 2 + 0.2, 1.2
+    z = dict(z0=KWIN["z0"], z1=KWIN["ztop"], collide=False, query=False)
+    out = [A("nocontainer_banner", -3.4, 3.4, KI - t, KI, FLOOR, 14.0, collide=False, query=False)]
+    for side in ("back", "left", "right"):
+        for i, u in enumerate(KWINDOWS[side]["keep-base"]):
+            rect = {"back": (u - w, u + w, KI - t, KI), "left": (-KI, -KI + t, u - w, u + w), "right": (KI - t, KI, u - w, u + w)}[side]
+            out.append(A(f"nocontainer_window {side} {i + 1}", *rect, **z))
+    return out
+
+
+def keep_merlons():
+    return [KCROWN["pitch"] * i for i in range(-2, 3)]
+
+
+def octagon(name, cx, cy, a, z0, z1):
+    hw = a * math.tan(math.pi / 8)
+    out = [spoke(f"{name} {k + 1}", 45 * k, -a, a, -hw, hw, z0, z1) for k in range(4)]
+    for b in out:
+        b.c = (b.c[0] + cx, b.c[1] + cy, b.c[2])
+    return out
+
+
+def keep_modules(flight=None, hole=None):
+    fl, ho = flight or KFLIGHT, hole or KHOLE
+    o, i, dw, rl = KH, KI, KDOOR["w"] / 2, KRAIL
+    four = [(0, 0), (1, 0), (0, 1), (1, 1)]
+    col = A("closed leaves", -dw, dw, KDOOR["mount_y"] - 0.4, KDOOR["mount_y"] + 0.4, FLOOR, KDOOR_ZTOP)
+    m = {"keep-base": dict(cells=four, aprons=[(0, -1), (1, -1)], openable=dict(id="door-1", collider=col, leaves=[dict(v) for v in KDOOR_LEAVES]), boxes=[
+        A("floor", -o, o, -o, o, 0.0, FLOOR), A("wall back", -o, o, i, o, 0.0, SEG), A("wall left", -o, -i, -i, i, 0.0, SEG), A("wall right", i, o, -i, i, 0.0, SEG),
+        A("wall front left", -o, -dw, -o, -i, 0.0, SEG), A("wall front right", dw, o, -o, -i, 0.0, SEG), A("lintel front", -dw, dw, -o, -i, KDOOR_ZTOP, SEG),
+        A("nocontainer_stair", 7.0, i, -i, fl["y0"] + 1.0, FLOOR, FLOOR + 6.0, collide=False, query=False)] + keep_marks() + keep_flight(fl))}
+    rail = lambda y0: A("rail side", rl["x0"], rl["x0"] + rl["t"], y0, fl["y1"], 0.0, rl["h"])                                                # noqa: E731
+    m["keep-mid"] = dict(cells=four, aprons=[], boxes=keep_deck(fl, ho) + [
+        A("ring back", -o, o, i, o, 0.0, SEG), A("ring front", -o, o, -o, -i, 0.0, SEG), A("ring left", -o, -i, -i, i, 0.0, SEG), A("ring right", i, o, -i, i, 0.0, SEG), rail(rl["y0"])] + keep_flight(fl))
+    c, k = KCROWN["half"], KCROWN
+    cb = keep_deck(fl, ho) + [rail(ho["y0"] - rl["t"]), A("rail end", rl["x0"] + rl["t"], i, ho["y0"] - rl["t"], ho["y0"], 0.0, rl["h"])]
+    for nm, x0, x1, y0, y1 in (("front", -c, c, -c, -o), ("back", -c, c, o, c), ("left", -c, -o, -o, o), ("right", o, c, -o, o)):
+        cb.append(A(f"corbel {nm}", x0, x1, y0, y1, -1.0, 0.0))
+    for nm, fn in (("front", lambda a, b: (a, b, -c, -c + k["t"])), ("back", lambda a, b: (a, b, c - k["t"], c)), ("left", lambda a, b: (-c, -c + k["t"], a, b)), ("right", lambda a, b: (c - k["t"], c, a, b))):
+        cb.append(A(f"parapet {nm}", *fn(-k["par"], k["par"]), 0.0, k["rail"]))
+        cb += [A(f"merlon {nm} {j + 1}", *fn(u - k["mw"] / 2, u + k["mw"] / 2), k["rail"], k["merlon"]) for j, u in enumerate(keep_merlons())]
+    m["keep-crown"] = dict(cells=four, aprons=[], over=1.5 + 1e-6, boxes=cb)
+    q = KTURRET
+    mid = (q["h"] + q["z1"]) / 2
+    m["keep-turret"] = dict(cells=[(0, 0)], aprons=[], over=1.5 + 1e-6, boxes=octagon("turret", q["c"], q["c"], q["a"], 0.0, q["h"]) + octagon("cone low", q["c"], q["c"], 2.6, q["h"], mid)
+                            + octagon("cone high", q["c"], q["c"], 1.2, mid, q["z1"] - 1.0))
+    for v in m.values():
+        v.update(edges=[], lanes=[])
+    return m
+
+
+# ------------------------------------------------------------------ oriented boxes
+def dot(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def obb_overlap(a, b, eps=1e-3):
+    """Separating axis test of two oriented boxes; touching faces (up to eps) do not overlap."""
+    aa, ba = (a.ex, a.ey, a.ez), (b.ex, b.ey, b.ez)
+    d = tuple(b.c[i] - a.c[i] for i in range(3))
+    cross = [(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) for u in aa for v in ba]
+    for ax in (*aa, *ba, *cross):
+        ln = math.sqrt(dot(ax, ax))
+        if ln < 1e-6:
+            continue
+        if abs(dot(d, ax)) / ln >= sum(abs(dot(e, ax)) * h / 2 for e, h in zip(aa, a.size)) / ln + sum(abs(dot(e, ax)) * h / 2 for e, h in zip(ba, b.size)) / ln - eps:
+            return False
+    return True
+
+
+def column(b, x, y):
+    """(z low, z high) of the vertical line through (x, y) inside an oriented box, or None."""
+    lo, hi = -1e9, 1e9
+    dx, dy = x - b.c[0], y - b.c[1]
+    for ax, size in zip((b.ex, b.ey, b.ez), b.size):
+        k, h = dx * ax[0] + dy * ax[1], size / 2
+        if abs(ax[2]) < 1e-9:
+            if abs(k) > h + 1e-9:
+                return None
+            continue
+        t0, t1 = sorted(((-h - k) / ax[2], (h - k) / ax[2]))
+        lo, hi = max(lo, t0), min(hi, t1)
+    return (b.c[2] + lo, b.c[2] + hi) if lo <= hi else None
+
+
 def modules():
     """name -> dict(cells, boxes, plug (boxes of a mid that is not the first one), trusses, edges, lanes, aprons, height).
     edges: walkway edges at z = WALK of the composition: (side W/E/N/S, along0, along1, x, y of the edge line centre).
@@ -186,6 +495,8 @@ def modules():
            A("frieze left", -q - pw, -q + pw, -q + pw, q - pw, fz, SEG), A("frieze right", q - pw, q + pw, -q + pw, q - pw, fz, SEG)]
     m["tower-crown"] = dict(cells=[(0, 0)], edges=[], lanes=[], aprons=[], boxes=cb)
     m["tower-roof"] = dict(cells=[(0, 0)], edges=[], lanes=[], aprons=[], boxes=roof_boxes())
+    m.update(round_modules())
+    m.update(keep_modules())
     for v in m.values():
         v.setdefault("trusses", [])
         v.setdefault("plug", [])
@@ -199,8 +510,13 @@ def crown_merlons():
 
 # ------------------------------------------------------------------ placements
 class P:
-    def __init__(self, mod, cell, yaw=0, level=0):
-        self.mod, self.cell, self.yaw, self.level = mod, cell, yaw, level
+    """sides (round-base and round-mid only): side angle 0 / 90 / 180 in the module -> wall, door or closed."""
+
+    def __init__(self, mod, cell, yaw=0, level=0, sides=None):
+        self.mod, self.cell, self.yaw, self.level, self.sides = mod, cell, yaw, level, sides or {}
+
+    def use(self, side):
+        return self.sides.get(side, "closed")
 
     def __repr__(self):
         return f"{self.mod}@{self.cell[0]},{self.cell[1]}/{self.level}"
@@ -208,6 +524,19 @@ class P:
 
 def tower(cell, yaw=0, mids=1):
     return [P("tower-base", cell, yaw, 0)] + [P("tower-mid", cell, yaw, k + 1) for k in range(mids)] + [P("tower-crown", cell, yaw, mids + 1), P("tower-roof", cell, yaw, mids + 2)]
+
+
+def round_tower(cell, yaw=0, walls=(0, 180), door=None, mids=1, roof=True):
+    """walls / door: side angles in the module frame (before the yaw). Straight: walls 0 and 180, door 90. Corner: walls 90 and 180 (or 0 and 90)."""
+    sd = {a: "wall" if a in walls else "door" if a == door else "closed" for a in ROUND_OPEN}
+    out = [P("round-base", cell, yaw, 0, sd)] + [P("round-mid", cell, yaw, k + 1, sd) for k in range(mids)] + [P("round-crown", cell, yaw, mids + 1)]
+    return out + ([P("round-roof", cell, yaw, mids + 2)] if roof else [])
+
+
+def keep(cell, yaw=0, mids=1):
+    """cell: lowest cell of the 2 x 2 footprint. The four turrets turn with their corner, not with the keep."""
+    body = [P("keep-base", cell, yaw, 0)] + [P("keep-mid", cell, yaw, k + 1) for k in range(mids)] + [P("keep-crown", cell, yaw, mids + 1)]
+    return body + [P("keep-turret", (cell[0] + i, cell[1] + j), a, mids + 1) for (i, j), a in KCORNERS.items()]
 
 
 def rot(x, y, yaw):
@@ -232,14 +561,37 @@ def world_cells(p, mods, which="cells"):
     w, d = size_cells(mod)
     px, py, _ = pivot(p, mods)
     out = []
-    for i, j in mod[which]:
+    cells = mod[which]
+    if which == "aprons" and p.mod == "round-base":
+        cells = [{0: (1, 0), 90: (0, 1), 180: (-1, 0)}[a] for a in ROUND_OPEN if p.use(a) == "door"]
+    for i, j in cells:
         x, y = rot((i + 0.5 - w / 2) * CELL, (j + 0.5 - d / 2) * CELL, p.yaw)
         out.append((math.floor((px + x) / CELL), math.floor((py + y) / CELL)))
     return out
 
 
 def module_boxes(p, mods):
-    return mods[p.mod]["boxes"] + (mods[p.mod]["plug"] if p.level != 1 else [])
+    mod = mods[p.mod]
+    if "sides" in mod:
+        out = list(mod["boxes"])
+        for a, v in mod["sides"].items():
+            if p.mod == "round-base":
+                out += v["door"] if p.use(a) == "door" else v["plug"]
+            elif p.level != 1 or p.use(a) != "wall":
+                out += v["plug"]
+        return out
+    return mod["boxes"] + (mod["plug"] if p.level != 1 else [])
+
+
+def side_rows(p, mod, key):
+    return [(a, mod[key][a]) for a in ROUND_OPEN if p.use(a) == "wall"]
+
+
+def walk_lanes(p, mods):
+    mod = mods[p.mod]
+    if p.mod in MIDS and p.level != 1:
+        return []
+    return [r for _a, r in side_rows(p, mod, "side_lanes")] if "side_lanes" in mod else mod["lanes"]
 
 
 def to_world(p, mods, box, pv=None):
@@ -268,9 +620,10 @@ def world_edge(p, mods, e):
 
 
 def walk_edges(p, mods):
-    if p.mod == "tower-mid" and p.level != 1:
+    mod = mods[p.mod]
+    if p.mod in MIDS and p.level != 1:
         return []
-    return [world_edge(p, mods, e) for e in mods[p.mod]["edges"]]
+    return [world_edge(p, mods, e) for e in ([r for _a, r in side_rows(p, mod, "side_edges")] if "side_edges" in mod else mod["edges"])]
 
 
 def edge_neighbour(e):
@@ -290,19 +643,22 @@ def check_modules(mods):
     errs = []
     for name, mod in mods.items():
         bx = mod["boxes"] + mod["plug"]
-        if name != "tower-base":
-            errs += [f"{name}: box '{b.name}' starts with wall or floor (only tower-base is a House)" for b in bx if b.name.startswith(("wall", "floor"))]
+        if name not in HOUSES:
+            errs += [f"{name}: box '{b.name}' starts with wall or floor (only {' and '.join(HOUSES)} are Houses)" for b in bx if b.name.startswith(("wall", "floor"))]
         else:
             if sum(b.name == "floor" for b in bx) != 1:
-                errs.append("tower-base: exactly one box named floor")
-            if sorted(b.name for b in bx if b.name.startswith("wall")) != ["wall back", "wall front left", "wall front right", "wall left", "wall right"]:
-                errs.append("tower-base: the wall* boxes must be exactly the four sides (front in two pieces)")
-            mk = [b for b in bx if b.name == "nocontainer_ladder"]
+                errs.append(f"{name}: exactly one box named floor")
+            walls = [b for b in bx if b.name.startswith("wall")]
+            if sorted(b.name for b in walls) != ["wall back", "wall front left", "wall front right", "wall left", "wall right"] or any(b.tilted for b in walls):
+                errs.append(f"{name}: the wall* boxes must be exactly the four sides (front in two pieces), parallel to the axes")
+            mk = [b for b in bx if b.name == HOUSES[name]]
             if len(mk) != 1 or mk[0].collide or mk[0].query:
-                errs.append("tower-base: nocontainer_ladder missing or collidable")
-        want = 2 if name in ("gate", "stair") else 1
+                errs.append(f"{name}: {HOUSES[name]} missing or collidable")
+        want = N_CELLS.get(name, 1)
         if len(mod["cells"]) != want:
             errs.append(f"{name}: {len(mod['cells'])} cells, expected {want}")
+        if name in KEEP and mod["trusses"]:
+            errs.append(f"{name}: the keep has a stair, no ladder")
         for tr in mod["trusses"]:
             if (tr[0], tr[1], tr[2]) != (TRUSS["x"], TRUSS["y"], TRUSS["size"]):
                 errs.append(f"{name}: truss is not at the common climb column position")
@@ -324,6 +680,249 @@ def check_modules(mods):
     cx, cy = CHEST_SPOT
     if cx - 2.35 < -IN or cx + 2.35 > -MARK_X or cy + 1.6 > IN:
         errs.append("tower-base: chest spot leaves the room or touches the ladder marker")
+    return errs + keep_door_errors(mods["keep-base"])
+
+
+# ------------------------------------------------------------------ rules of the keep
+def keep_door_errors(mod):
+    """The portal is one real openable: HouseContainers finds a House only through a tagged openable named door*, and HouseLayout gives nothing without a door."""
+    errs, op, k, n = [], mod.get("openable"), KDOOR, "keep-base"
+    errs += [f"{n}: '{b.name}' is a fixed leaf (the leaves belong to the openable)" for b in mod["boxes"] if b.name.lower().startswith("leaf")]
+    if not op:
+        return errs + [f"{n}: no openable door record (a House without a door gets no containers)"]
+    if not op["id"].startswith("door"):
+        errs.append(f"{n}: the openable must be named door*")
+    if [lf["name"] for lf in op["leaves"]] != ["Leaf1", "Leaf2"]:
+        errs.append(f"{n}: the double door needs Leaf1 and Leaf2")
+    if any(lf["run"] * lf["sign"] != -1 for lf in op["leaves"]):
+        errs.append(f"{n}: a leaf opens inward")
+    span = sorted(tuple(sorted((lf["hinge_x"] - lf["run"] * k["back"], lf["hinge_x"] + lf["run"] * k["len"]))) for lf in op["leaves"])
+    ends = [-k["w"] / 2] + [v for s in span for v in s] + [k["w"] / 2]
+    if any(not -1e-6 <= ends[i + 1] - ends[i] <= 0.1 for i in range(0, len(ends), 2)):
+        errs.append(f"{n}: the closed leaves do not fill the opening")
+    if k["w"] - 2 * (k["w"] / 2 - k["hinge"] + k["t"] / 2) < KDOOR_CLEAR:
+        errs.append(f"{n}: less than {KDOOR_CLEAR:g} between the open leaves")
+    bb = op["collider"].aabb()
+    if abs(bb[0] + k["w"] / 2) > 1e-6 or abs(bb[3] - k["w"] / 2) > 1e-6 or abs(bb[2] - FLOOR) > 1e-6 or abs(bb[5] - KDOOR_ZTOP) > 1e-6:
+        errs.append(f"{n}: the door collider does not fill the doorway")
+    cx, cy = KCHEST
+    chest = (cx - 2.35, cy - 1.6, FLOOR, cx + 2.35, cy + 1.6, FLOOR + 4)
+    errs += [f"{n}: chest spot touches '{b.name}'" for b in mod["boxes"] if b.name != "floor" and aabb_overlap(chest, b.aabb())]
+    return errs
+
+
+def keep_walk_errors(tw, mods):
+    """Slope, headroom, steps and the way up through a whole keep, in the frame of the keep. tw: base, mids, crown (the turrets come with the crown)."""
+    errs, top = [], tw[-1].level
+    boxes = [(p, w, w.aabb()) for p in tw for b in module_boxes(p, mods) if b.collide for w in (Box(b.name, "", (b.c[0], b.c[1], b.c[2] + p.level * SEG), b.size, b.ex, b.ez),)]
+    for (i, j), a in KCORNERS.items():
+        pv = ((i - 0.5) * CELL, (j - 0.5) * CELL, top * SEG)
+        boxes += [(None, w, w.aabb()) for b in mods["keep-turret"]["boxes"] for w in (to_world(P("keep-turret", (i, j), a), mods, b, pv),)]
+
+    def cols(x, y):
+        return [(p, w, z) for p, w, bb in boxes if bb[0] <= x <= bb[3] and bb[1] <= y <= bb[4] for z in (column(w, x, y),) if z]
+
+    def free(rows, z):
+        return not any(c[1] > z + 0.05 and c[0] < z + FLIGHT_HEAD for _p, _w, c in rows)
+
+    def bad(rect, z):
+        """Sample points of a floor rectangle (x0, x1, y0, y1) that are not solid at z or not free above it."""
+        x0, x1, y0, y1 = rect
+        nx, ny = int((x1 - x0) * 2), int((y1 - y0) * 2)
+        n = 0
+        for i in range(nx + 1):
+            for j in range(ny + 1):
+                rows = cols(x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny)
+                n += not any(abs(c[1] - z) < 1e-3 for _p, _w, c in rows) or not free(rows, z)
+        return n
+    lane = (5.2, KRAIL["x0"] - 0.2)
+    for p in tw[:-1]:
+        z0, up = p.level * SEG + (FLOOR if p.mod == "keep-base" else 0.0), (p.level + 1) * SEG
+        fl = [w for q, w, _bb in boxes if q is p and w.name == "flight"]
+        if len(fl) != 1:
+            errs.append(f"{p}: exactly one stair flight per storey")
+            continue
+        bb = fl[0].aabb()
+        slope = math.degrees(math.acos(fl[0].ez[2]))
+        if slope > MAX_SLOPE:
+            errs.append(f"{p}: flight slope {slope:.1f} is steeper than {MAX_SLOPE:g}")
+        ya, yb = KFLIGHT["y0"], KFLIGHT["y1"]
+        gap = low = step = 0
+        for x in (KFLIGHT["x0"] + 0.4, (KFLIGHT["x0"] + KFLIGHT["x1"]) / 2, KFLIGHT["x1"] - 0.4):
+            prev = z0
+            for i in range(int((yb - ya) / 0.5)):
+                rows = cols(x, ya + 0.1 + 0.5 * i)
+                zs = [c[1] for _q, w, c in rows if w is fl[0]]
+                if not zs:
+                    gap += 1
+                    continue
+                z = max(zs[0], z0)
+                low += not free([r_ for r_ in rows if r_[1] is not fl[0]], z)
+                step += abs(z - prev) > 0.75
+                prev = z
+            step += abs(up - prev) > 1.2
+        if gap:
+            errs.append(f"{p}: flight has a gap at {gap} sample points")
+        if low:
+            errs.append(f"{p}: flight headroom is below {FLIGHT_HEAD:g} at {low} sample points")
+        if step:
+            errs.append(f"{p}: flight steps or does not reach the deck at {step} sample points")
+        ways = [("arrival", (lane[0], 13.0, yb + 0.1, yb + 3.4), up), ("lane beside the stairwell", (*lane, -12.0, yb + 3.4), up), ("way to the foot", (lane[0], KI - 0.3, -KI + 0.3, ya - 0.1), z0)]
+        if p.mod == "keep-base":
+            ways.append(("doorway", (-KDOOR_CLEAR / 2, KDOOR_CLEAR / 2, -KH + 0.1, -9.0), z0))
+            ways.append(("way from the door to the stair", (0.0, lane[1], -KI + 0.3, ya - 0.1), z0))
+        for what, rect, z in ways:
+            n = bad(rect, z)
+            if n:
+                errs.append(f"{p}: {what} is not solid or not free at {n} sample points")
+        if bb[0] < -KI or bb[3] > KI + 1e-6 or fl[0].ex != (1, 0, 0):
+            errs.append(f"{p}: the flight must run parallel to the side wall inside the room")
+    return errs
+
+
+def keep_stack_errors(ps, mods):
+    errs, stacks = [], {}
+    for p in ps:
+        if p.mod in KEEP and p.mod != "keep-turret":
+            stacks.setdefault(p.cell, []).append(p)
+    turrets = [p for p in ps if p.mod == "keep-turret"]
+    used = set()
+    for cell, tw in stacks.items():
+        tw.sort(key=lambda p: p.level)
+        n, names = len(tw), [p.mod for p in tw]
+        if n < 3 or [p.level for p in tw] != list(range(n)) or names != ["keep-base"] + ["keep-mid"] * (n - 2) + ["keep-crown"]:
+            errs.append(f"cell {cell}: keep must be base + 1 or more mids + crown, found {names} at levels {[p.level for p in tw]}")
+            continue
+        if len({p.yaw % 360 for p in tw}) != 1:
+            errs.append(f"cell {cell}: all storeys of a keep must share one yaw (the stair flights would not meet)")
+        for (i, j), a in KCORNERS.items():
+            mine = [t for t in turrets if t.cell == (cell[0] + i, cell[1] + j)]
+            used |= {id(t) for t in mine}
+            if len(mine) != 1 or mine[0].yaw % 360 != a or mine[0].level != n - 1:
+                errs.append(f"cell {cell}: the crown needs one keep-turret on corner {(i, j)} with yaw {a} at level {n - 1}")
+        errs += keep_walk_errors(tw, mods)
+    return errs + [f"{t}: turret without a keep crown" for t in turrets if id(t) not in used]
+
+
+# ------------------------------------------------------------------ rules of round towers
+def swallows(p, q, mods):
+    """True when q is the wall piece at a side of the round segment p that is flagged `wall`: only then may shell boxes and q overlap."""
+    if "sides" not in mods[p.mod] or p.mod not in ROUND or q.mod in SOLO:
+        return False
+    cells = world_cells(q, mods)
+    for a in ROUND_OPEN:
+        if p.use(a) == "wall":
+            dx, dy = rot(*polar_cell(a), p.yaw)
+            if (p.cell[0] + dx, p.cell[1] + dy) in cells:
+                return True
+    return False
+
+
+def polar_cell(side):
+    return {0: (1, 0), 90: (0, 1), 180: (-1, 0)}[side]
+
+
+def side_point(side, d, u):
+    return {0: (d, u), 90: (u, d), 180: (-d, u)}[side]
+
+
+def round_stack_errors(tw, mods):
+    """Flags, slope, headroom and the walk up through a whole round tower, in the tower frame (all segments share one yaw)."""
+    errs, name = [], repr(tw[0])
+    segs = [p for p in tw if "sides" in mods[p.mod]]
+    if any(set(p.sides) - set(ROUND_OPEN) or set(p.sides.values()) - set(USES) for p in segs):
+        errs.append(f"{name}: side flags must be wall, door or closed at the angles 0, 90 and 180")
+        return errs
+    if any(p.sides != segs[0].sides for p in segs):
+        errs.append(f"{name}: all segments of a round tower must share the side flags")
+    if sum(u == "door" for u in segs[0].sides.values()) > 1 or not {"door", "wall"} & set(segs[0].sides.values()):
+        errs.append(f"{name}: a round tower needs an entrance (a wall or a door side) and at most one ground door")
+    up = [(p, b, Box(b.name, "", (b.c[0], b.c[1], b.c[2] + p.level * SEG), b.size, b.ex, b.ez)) for p in tw for b in module_boxes(p, mods) if b.collide]
+    boxes = [(p, w, w.aabb()) for p, _b, w in up]
+
+    def cols(x, y):
+        return [(p, w, z) for p, w, bb in boxes if bb[0] <= x <= bb[3] and bb[1] <= y <= bb[4] for z in (column(w, x, y),) if z]
+
+    def free(rows, z, head):
+        return not any(c[1] > z + 0.05 and c[0] < z + head for _p, _w, c in rows)
+    for p in segs:
+        z0 = p.level * SEG + (FLOOR if p.mod == "round-base" else 0.0)
+        fl = [w for q, w, _bb in boxes if q is p and w.name.startswith("flight")]
+        slope = max((math.degrees(math.acos(w.ez[2])) for w in fl), default=90.0)
+        if slope > MAX_SLOPE:
+            errs.append(f"{p}: flight slope {slope:.1f} is steeper than {MAX_SLOPE:g}")
+        fa, fb = FLIGHT["a0"] + 1.0, FLIGHT["a1"] - 6.0
+        gap = low = step = lost = 0
+        for r in (5.6, 6.5, 7.4):
+            prev = None
+            for i in range(int((fb - fa) / 1.5) + 1):
+                rows = cols(*polar(r, fa + 1.5 * i))
+                zs = [c[1] for q, w, c in rows if q is p and w.name.startswith("flight")]
+                if not zs:
+                    gap += 1
+                    prev = None
+                    continue
+                z = max(zs + [z0])
+                rest = [row for row in rows if not (row[0] is p and row[1].name.startswith("flight"))]
+                low += not free(rest, z, FLIGHT_HEAD)
+                step += prev is not None and abs(z - prev) > 0.75
+                prev = z
+            if prev is not None and (p.level + 1) * SEG - prev > 1.2:
+                step += 1
+            for i in range(int((FLIGHT["a0"] + 360 - FLIGHT["a1"] - 5) / 3) + 1):       # the deck above: from the arrival past the three sides to the next flight
+                z = (p.level + 1) * SEG
+                rows = cols(*polar(r, FLIGHT["a1"] + 2.5 + 3 * i))
+                lost += not any(abs(c[1] - z) < 1e-3 for _q, _w, c in rows) or not free(rows, z, FLIGHT_HEAD)
+        if gap:
+            errs.append(f"{p}: flight has a gap at {gap} sample points")
+        if low:
+            errs.append(f"{p}: flight headroom is below {FLIGHT_HEAD:g} at {low} sample points")
+        if step:
+            errs.append(f"{p}: flight steps or does not reach the deck at {step} sample points")
+        if lost:
+            errs.append(f"{p}: the way from this flight to the next one is not solid or not free at {lost} sample points")
+        for a, (u0, u1) in ROUND_OPEN.items():
+            if p.use(a) == ("door" if p.mod == "round-base" else "wall") and p.level < 2:
+                shut = sum(not free(cols(*side_point(a, 4.25 + 0.5 * i, u0 + 0.25 + 0.5 * j)), z0, FLIGHT_HEAD) for i in range(15) for j in range(int((u1 - u0) * 2)))
+                if shut:
+                    errs.append(f"{p}: doorway {a} is blocked below {FLIGHT_HEAD:g} at {shut} sample points")
+    return errs
+
+
+def round_side_errors(world, mods, at):
+    """Free space in front of a ground door, and no gap between a wall end and the shell that swallows it."""
+    errs = []
+    for p, own in world:
+        if p.mod not in ("round-base", "round-mid") or p.level > 1:
+            continue
+        px, py, pz = pivot(p, mods)
+        for a, (u0, u1) in ROUND_OPEN.items():
+            if p.use(a) == "door" and p.mod == "round-base":
+                loc = side_box("door zone", a, RO + 0.1, ROUND_LEAF["d1"] + 1.0, u0 - ROUND_LEAF["t"], u1, FLOOR, ROUND_ARCH["h"])
+                zone = to_world(p, mods, loc)
+                zb = zone.aabb()
+                for q, lst in world:
+                    hit = [b.name for b, bb, wb in lst if aabb_overlap(zb, bb, 1e-4) and not (q is p and b.name.startswith("leaf")) and obb_overlap(zone, wb)]
+                    if hit:
+                        errs.append(f"{p}: door zone {a} is blocked by {q} '{hit[0]}'")
+            if p.use(a) == "wall":
+                dx, dy = rot(*polar_cell(a), p.yaw)
+                near = [q for q in at.get((p.cell[0] + dx, p.cell[1] + dy), []) if q.mod not in SOLO]
+                if not near:
+                    errs.append(f"{p}: side {a} is flagged wall but no wall stands there")
+                    continue
+                theirs = [w for q, lst in world if q in near for _b, _bb, w in lst]
+                shell = [w for b, _bb, w in own if b.name.startswith("shell")]
+                z, miss = (8.0 if p.mod == "round-base" else 1.0), 0
+                for i in range(24):
+                    u = -WALL_H + 0.25 + 0.5 * i
+                    if p.mod == "round-mid" and -LANE < u * 1.0 < LANE:
+                        continue                                    # only the parapets rise above the walkway
+                    x, y = rot(*side_point(a, HC + 0.05, u), p.yaw)
+                    has = [any(c and c[0] <= pz + z <= c[1] for c in (column(w, px + x, py + y) for w in lst)) for lst in (shell, theirs)]
+                    miss += not all(has)
+                if miss:
+                    errs.append(f"{p}: gap between the wall end and the shell at side {a} ({miss} sample points)")
     return errs
 
 
@@ -340,18 +939,26 @@ def check_composition(ps, mods, allow_ends=0, ring=False, need_access=None, pivo
         for c in world_cells(p, mods):
             at.setdefault(c, []).append(p)
     for c, lst in at.items():
-        tw = sorted((p for p in lst if p.mod in TOWER), key=lambda p: p.level)
-        rest = [p for p in lst if p.mod not in TOWER]
-        if len(rest) + (1 if tw else 0) > 1:
+        tw = sorted((p for p in lst if p.mod in TOWERS), key=lambda p: p.level)
+        rest = [p for p in lst if p.mod not in SOLO]
+        bodies = {p.cell for p in lst if p.mod in KEEP and p.mod != "keep-turret"}
+        if len(rest) + (1 if tw else 0) + len(bodies) > 1:
             errs.append(f"cell {c}: footprints overlap ({', '.join(map(str, lst))})")
         errs += [f"{p}: wall pieces stand on the ground (level 0)" for p in rest if p.level]
         if tw:
             names = [p.mod for p in tw]
             n = len(names)
-            if [p.level for p in tw] != list(range(n)) or n < 4 or names != ["tower-base"] + ["tower-mid"] * (n - 3) + ["tower-crown", "tower-roof"]:
+            isround = names[0] in ROUND
+            base_, mid_, crown_, roof_ = ROUND if isround else TOWER
+            bare = isround and names[-1] == crown_                 # the round crown also ends a tower without a roof
+            tail = [crown_] if bare else [crown_, roof_]
+            if [p.level for p in tw] != list(range(n)) or n < 2 + len(tail) or names != [base_] + [mid_] * (n - 1 - len(tail)) + tail:
                 errs.append(f"cell {c}: tower must be base + 1 or more mids + crown + roof, found {names} at levels {[p.level for p in tw]}")
+            elif isround:
+                errs += round_stack_errors(tw, mods)
             if len({p.yaw % 360 for p in tw}) != 1:
                 errs.append(f"cell {c}: all segments of a tower must share one yaw")
+    errs += keep_stack_errors(ps, mods)
     for p in ps:
         for c in world_cells(p, mods, "aprons"):
             if c in at:
@@ -368,17 +975,27 @@ def check_composition(ps, mods, allow_ends=0, ring=False, need_access=None, pivo
                 continue
             wb = to_world(p, mods, b, pivot_fn(p, mods))
             bb = wb.aabb()
-            tol = 2.0 if bb[2] >= WALK + MERLON_H else 1.2 if b.tilted else 1e-6
+            tol = mods[p.mod].get("over") or (2.0 if bb[2] >= WALK + MERLON_H else 1.2 if b.tilted else 1e-6)
+            if b.name.startswith("leaf"):
+                tol = CELL                                          # the open leaf stands in the empty apron cell
             if bb[0] < x0 - tol or bb[1] < y0 - tol or bb[3] > x1 + tol or bb[4] > y1 + tol:
                 errs.append(f"{p}: collider '{b.name}' leaves the occupied cells (pivot or size wrong)")
-            out.append((b, bb))
+            out.append((b, bb, wb))
         world.append((p, out))
+    hull = [tuple(min(r[1][k] for r in lst) for k in range(3)) + tuple(max(r[1][k] for r in lst) for k in range(3, 6)) for _p, lst in world]
     for i, (p, a) in enumerate(world):
-        for q, b in world[i + 1:]:
-            for ba, aa in a:
-                for bb_, ab in b:
-                    if aabb_overlap(aa, ab, 1e-4):
+        for j in range(i + 1, len(world)):
+            if not aabb_overlap(hull[i], hull[j], 1e-4):
+                continue
+            q, b = world[j]
+            sa, sb = swallows(p, q, mods), swallows(q, p, mods)
+            for ba, aa, wa in a:
+                if not aabb_overlap(aa, hull[j], 1e-4) or (sa and ba.name.startswith("shell")):
+                    continue
+                for bb_, ab, wb in b:
+                    if aabb_overlap(aa, ab, 1e-4) and not (sb and bb_.name.startswith("shell")) and obb_overlap(wa, wb):
                         errs.append(f"{p} '{ba.name}' overlaps {q} '{bb_.name}'")
+    errs += round_side_errors(world, mods, at)
     # --- walkway edges
     edges = [e for p in ps for e in walk_edges(p, mods)]
     links, ends = [], []
@@ -396,22 +1013,21 @@ def check_composition(ps, mods, allow_ends=0, ring=False, need_access=None, pivo
     if len(ends) > allow_ends:
         errs.append(f"{len(ends)} open walkway ends, {allow_ends} allowed: " + ", ".join(repr(e["p"]) for e in ends))
     # --- lanes: solid deck at the walkway height, free headroom, over the real world boxes
-    flat = [(p, b, bb) for p, lst in world for b, bb in lst if not b.tilted]
+    flat = [(q, wb, bb) for q, lst in world for _b, bb, wb in lst]
     for p in ps:
-        if p.mod == "tower-mid" and p.level != 1:
-            continue
         px, py, _ = pivot(p, mods)
-        for lx0, ly0, lx1, ly1 in mods[p.mod]["lanes"]:
+        for lx0, ly0, lx1, ly1 in walk_lanes(p, mods):
             (ax, ay), (bx, by) = rot(lx0, ly0, p.yaw), rot(lx1, ly1, p.yaw)
             x0, x1, y0, y1 = px + min(ax, bx), px + max(ax, bx), py + min(ay, by), py + max(ay, by)
-            near = [bb for _q, _b, bb in flat if bb[0] < x1 and bb[3] > x0 and bb[1] < y1 and bb[4] > y0]
+            eats = {id(q) for q in ps if swallows(q, p, mods)}      # the shell stands on the wall end: its doorway is checked by round_stack_errors
+            near = [(wb, bb) for q, wb, bb in flat if not (id(q) in eats and wb.name.startswith("shell")) and bb[0] < x1 and bb[3] > x0 and bb[1] < y1 and bb[4] > y0 and bb[5] > WALK - 0.1 and bb[2] < WALK + HEADROOM]
             hole = block = 0
             for i in range(int((x1 - x0) * 2)):
                 for j in range(int((y1 - y0) * 2)):
                     x, y = x0 + 0.25 + i / 2, y0 + 0.25 + j / 2
-                    over = [bb for bb in near if bb[0] <= x <= bb[3] and bb[1] <= y <= bb[4]]
-                    hole += not any(abs(bb[5] - WALK) < 1e-3 for bb in over)
-                    block += any(bb[5] > WALK + 1e-3 and bb[2] < WALK + HEADROOM for bb in over)
+                    over = [z for z in (column(wb, x, y) for wb, bb in near if bb[0] <= x <= bb[3] and bb[1] <= y <= bb[4]) if z]      # yawed and tilted boxes too
+                    hole += not any(abs(z[1] - WALK) < 1e-3 for z in over)
+                    block += any(z[1] > WALK + 1e-3 and z[0] < WALK + HEADROOM for z in over)
             if hole:
                 errs.append(f"{p}: walk lane has no solid deck at {hole} of its sample points (hatch or gap)")
             if block:
@@ -430,6 +1046,7 @@ def check_composition(ps, mods, allow_ends=0, ring=False, need_access=None, pivo
     if len(seen) != len(nodes):
         errs.append(f"walkway falls into pieces ({len(seen)} of {len(nodes)} modules connected)")
     access = {"stair" for p in nodes if p.mod == "stair"} | {"ladder" for p in nodes if p.mod == "tower-mid" and mods["tower-base"]["trusses"]}
+    access |= {"round stair" for p in nodes if p.mod == "round-mid" and any(q.mod == "round-base" and q.cell == p.cell and "door" in q.sides.values() for q in ps)}
     if not access:
         errs.append("walkway cannot be reached from the ground (no stair, no tower)")
     if need_access and need_access not in access:
@@ -461,7 +1078,22 @@ def ring():
             P("wall", (0, 3), 270), P("wall", (0, 2), 270), P("wall", (0, 1), 270)]
 
 
-EXAMPLES = {"gate_line": (gate_line, dict(allow_ends=2, need_access="ladder")), "ring": (ring, dict(ring=True, need_access="stair"))}
+def round_ring(depth=5, stair=3):
+    """Closed ring of 8 x depth cells with round towers only: four corners (one without a roof) and two straight ones beside the gate, stair in the north side."""
+    n = depth - 1
+    w = [P("wall", c, y) for c, y in [((1, 0), 0), ((6, 0), 0), *(((7, k), 90) for k in range(1, n)), *(((0, k), 270) for k in range(1, n)), *(((k, n), 180) for k in range(1, 7) if k != stair)]]
+    c = (90, 180)                                                 # corner use: walls towards -X and +Y of the module; no ground door (it would open to the outside)
+    return [*round_tower((0, 0), 270, c), *round_tower((7, 0), 0, c), *round_tower((7, n), 90, c), *round_tower((0, n), 180, c, roof=False),
+            *round_tower((2, 0), 0, (0, 180), 90), *round_tower((5, 0), 0, (0, 180), 90, mids=2), P("gate", (3, 0)), P("stair", (stair, n - 1), 180), *w]
+
+
+def castle():
+    """The ring with round towers, 8 cells deep, and the free-standing keep (two mids) on the axis of the gate, its portal facing the gate."""
+    return round_ring(8, 2) + keep((3, 4), 0, 2)
+
+
+EXAMPLES = {"gate_line": (gate_line, dict(allow_ends=2, need_access="ladder")), "ring": (ring, dict(ring=True, need_access="stair")),
+            "round_ring": (round_ring, dict(ring=True, need_access="round stair")), "castle": (castle, dict(ring=True, need_access="round stair"))}
 
 
 def swap(ps, old, new):
@@ -521,6 +1153,90 @@ def selftest_cases():
 
     def first_cell_pivot(p, mods):
         return ((p.cell[0] + 0.5) * CELL, (p.cell[1] + 0.5) * CELL, p.level * SEG)
+
+    def rounds(expect, ps=None, fn=None, build=None):
+        """Errors of the round example that name the expected rule."""
+        m = modules()
+        if build:
+            m.update({k: dict(v, trusses=[], plug=[]) for k, v in round_modules(**build).items()})
+        if fn:
+            fn(m)
+        return [e for e in check_composition(ps or round_ring(), m, **EXAMPLES["round_ring"][1])[0] if expect in e]
+
+    def no_lane_bar(m):
+        m["round-mid"]["boxes"] = [b for b in m["round-mid"]["boxes"] if b.name not in ("deck 15", "deck 0")]
+
+    def tilted_in_lane(m):
+        m["round-mid"]["boxes"].append(Box("beam", "", (0.0, 1.5, 4.0), (6.0, 1.0, 1.0), ez=(0.0, 0.6, 0.8)))
+
+    def low_beam(m):
+        m["round-base"]["boxes"].append(spoke("beam", 300, 5.0, 8.0, -0.5, 0.5, 16.5, 17.0))
+
+    def door_beam(m):
+        m["round-base"]["boxes"].append(A("beam", -3.0, 3.0, 6.0, 7.0, 6.0, 7.0))
+
+    def sunk_flight(m):
+        b = next(b for b in m["round-mid"]["boxes"] if b.name == "flight 7")
+        b.c = (b.c[0], b.c[1], b.c[2] - 1.5)
+
+    def crate_outside(m):
+        m["round-base"]["boxes"].append(A("crate", -1.0, 1.0, 13.0, 15.0, 0.0, 3.0))
+
+    def yawed_post(m):                                              # crosses the wall next door, but not the shell allowance
+        m["round-base"]["boxes"].append(spoke("buttress", 20, 9.0, 13.0, -1.0, 1.0, 0.0, 6.0))
+
+    def reflag(cell, **kw):
+        return [p for p in round_ring() if p.cell != cell] + round_tower(cell, **kw)
+
+    def obb_cases():
+        """The oriented test itself: two diagonal bars whose bounding boxes cross without contact must pass, the same bars moved together must not."""
+        a, far, near_ = spoke("a", 45, 0, 10, -0.5, 0.5, 0, 1), spoke("b", 45, 0, 10, 2.0, 3.0, 0, 1), spoke("b", 45, 0, 10, 0.2, 1.2, 0, 1)
+        ok = aabb_overlap(a.aabb(), far.aabb()) and not obb_overlap(a, far)
+        return ["yawed bars overlap"] if ok and obb_overlap(a, near_) else []
+
+    def keeps(expect, ps=None, fn=None, build=None):
+        """Errors of a lone keep (two mids) or of a composition that name the expected rule."""
+        m = modules()
+        if build:
+            m.update({k: dict(v, trusses=[], plug=[]) for k, v in keep_modules(**build).items()})
+        if fn:
+            fn(m)
+        return [e for e in check_modules(m) + check_composition(ps or keep((0, 0), 0, 2), m)[0] if expect in e]
+
+    def edit(name, f):
+        return lambda m: f(m[name])
+
+    def drop(name, box):
+        def f(m):
+            m[name]["boxes"] = [b for b in m[name]["boxes"] if b.name != box]
+        return f
+
+    def put(name, *a):
+        return lambda m: m[name]["boxes"].append(A(*a))
+
+    def door(**kw):
+        return lambda m: m["keep-base"]["openable"]["leaves"][0].update(kw)
+    k2 = keep((0, 0), 0, 2)
+    keep_cases = [
+        ("keep flight too steep", keeps("slope", build=dict(flight=dict(KFLIGHT, y1=5.0)))), ("keep flight without headroom", keeps("headroom", build=dict(hole=dict(KHOLE, y0=2.0)))),
+        ("beam over the keep flight", keeps("headroom", fn=put("keep-mid", "beam", 10.0, 14.0, -5.0, -4.0, 8.0, 9.0))), ("keep flight ends too early", keeps("flight has a gap", build=dict(flight=dict(KFLIGHT, y0=-12.0, y1=5.0)))),
+        ("keep flight without arrival", keeps("arrival is not solid", fn=drop("keep-mid", "deck back"))), ("keep crown without arrival", keeps("arrival is not solid", fn=drop("keep-crown", "deck back"))),
+        ("keep stairwell lane blocked", keeps("lane beside the stairwell", fn=put("keep-mid", "crate", 6.0, 9.0, 0.0, 3.0, 0.0, 3.0))), ("keep stair foot blocked", keeps("way to the foot", fn=put("keep-mid", "crate", 10.0, 13.0, -13.0, -11.0, 0.0, 3.0))),
+        ("keep doorway blocked", keeps("doorway is not solid", fn=put("keep-base", "bar", -5.0, 5.0, -15.0, -14.5, 5.0, 6.0))),
+        ("keep with solid stair supports", keeps("headroom", fn=put("keep-mid", "support", 10.0, 14.0, 2.0, 7.0, -1.0, 9.0))),
+        ("keep without an openable door", keeps("no openable door", fn=edit("keep-base", lambda b: b.pop("openable")))), ("keep door with a fixed leaf", keeps("fixed leaf", fn=put("keep-base", "leaf", -5.0, -4.5, -20.0, -16.0, 0.6, 9.0))),
+        ("keep door opens inward", keeps("opens inward", fn=door(sign=1))), ("keep door does not close", keeps("do not fill", fn=door(hinge_x=-5.2))),
+        ("keep door with another name", keeps("named door", fn=edit("keep-base", lambda b: b["openable"].update(id="gate-1")))),
+        ("keep hall without the stair marker", keeps("nocontainer_stair missing", fn=drop("keep-base", "nocontainer_stair"))), ("keep hall with a wall missing", keeps("four sides", fn=drop("keep-base", "wall left"))),
+        ("keep mid with a wall box", keeps("starts with wall", fn=put("keep-mid", "wall x", -1, 1, -1, 1, 0, 1))), ("keep with a ladder", keeps("no ladder", fn=edit("keep-mid", lambda b: b.update(trusses=[truss(TRUSS["over"], SEG + TRUSS["over"])])))),
+        ("keep storey turned", keeps("share one yaw", [P(p.mod, p.cell, 180, p.level) if p.mod == "keep-mid" and p.level == 1 else p for p in k2])),
+        ("keep without crown", keeps("keep must be", [p for p in k2 if p.mod != "keep-crown"])), ("keep turret missing", keeps("one keep-turret", k2[:-1])),
+        ("keep turret turned", keeps("one keep-turret", k2[:-1] + [P("keep-turret", (0, 1), 0, 3)])), ("keep turret alone", keeps("turret without", k2 + [P("keep-turret", (3, 3), 0, 0)])),
+        ("keep on an occupied cell", keeps("footprints overlap", k2 + [P("wall", (1, 1))])), ("two keeps overlap", keeps("footprints overlap", k2 + keep((1, 0), 0, 2))),
+        ("walkway meets the keep", keeps("without an opening", k2 + [P("wall", (2, 0))])), ("keep door cell occupied", keeps("opens into the occupied cell", k2 + [P("wall", (0, -1))])),
+        ("round tower side flagged towards the keep", keeps("no wall stands there", k2 + round_tower((2, 0), 0, (180,)))),
+        ("keep turret inside the parapet", keeps("overlaps", fn=edit("keep-turret", lambda b: b.update(boxes=octagon("turret", -5.0, -6.6, 2.9, 0.0, 9.0))))),
+    ]
     r, ln = ring, gate_line
     t0 = [p for p in r() if p.cell != (2, 0)]
     base, mid, crown, roof = tower((2, 0), 180)
@@ -535,7 +1251,23 @@ def selftest_cases():
             ("corner turned the wrong way", comp(swap(r(), (0, 0), [P("corner", (0, 0), 90)]))), ("hatch in the walk lane", comp(r(), fn=hatch_in_lane)),
             ("post in the walk lane", comp(r(), fn=lane_post)), ("opening too narrow", comp(r(), fn=narrow)), ("slab overlaps the walls below", comp(r(), fn=fat_slab)),
             ("door cell occupied", comp(r() + [P("wall", (2, 1), 0)])),
-            ("no way up", comp([p for p in swap(r(), (2, 0), [P("wall", (2, 0))]) if p.mod != "stair"] + [P("wall", (2, 4), 180)], need_access=None))]
+            ("oriented boxes", obb_cases()),
+            ("round flight too steep", rounds("slope", build=dict(flight=dict(FLIGHT, a0=215.0)))),
+            ("round flight without headroom", rounds("headroom", build=dict(hole=dict(HOLE, a0=292.5)))),
+            ("beam over the round flight", rounds("headroom", fn=low_beam)),
+            ("round flight ends too early", rounds("flight has a gap", build=dict(flight=dict(FLIGHT, a1=330.0)))),
+            ("round flight with a high step", rounds("flight steps", fn=sunk_flight)),
+            ("round flight runs into the doorway", rounds("walk lane is blocked", build=dict(flight=dict(FLIGHT, a0=177.5, a1=322.5)))),
+            ("beam in the round doorway", rounds("doorway 90 is blocked", fn=door_beam)),
+            ("round deck without lane bars", rounds("no solid deck", fn=no_lane_bar)), ("tilted beam in the round lane", rounds("walk lane is blocked", fn=tilted_in_lane)),
+            ("round door zone blocked", rounds("door zone", fn=crate_outside)), ("round shell too small", rounds("gap between the wall end", build=dict(ri=6.5, ro=8.6))),
+            ("yawed buttress in the wall", rounds("'buttress' overlaps", fn=yawed_post)),
+            ("shell meets a wall without the flag", rounds("'shell", reflag((2, 0), walls=(180,), door=90))),
+            ("wall flag without a wall", rounds("no wall stands there", reflag((2, 0), walls=(0, 90, 180)))),
+            ("round door opens into a wall", rounds("opens into the occupied cell", reflag((7, 0), walls=(180,), door=90))),
+            ("round flags differ", rounds("share the side flags", [P(p.mod, p.cell, p.yaw, p.level, {0: "wall"}) if p.mod == "round-mid" else p for p in round_ring()])),
+            ("round tower without crown", rounds("tower must be base", [p for p in round_ring() if p.mod != "round-crown"])),
+            ("no way up", comp([p for p in swap(r(), (2, 0), [P("wall", (2, 0))]) if p.mod != "stair"] + [P("wall", (2, 4), 180)], need_access=None)), *keep_cases]
 
 
 def check():
@@ -548,12 +1280,38 @@ def check():
     for mids in (2, 3):                                        # the generic grammar: taller towers
         e, _ = check_composition(swap(ring(), (2, 0), tower((2, 0), 180, mids)), mods, **EXAMPLES["ring"][1])
         errs += [f"ring with {mids} mids: {x}" for x in e]
+    for mids in (2, 3):
+        e, _ = check_composition([p for p in round_ring() if p.cell != (2, 0)] + round_tower((2, 0), 0, (0, 180), 90, mids), mods, **EXAMPLES["round_ring"][1])
+        errs += [f"round ring with {mids} mids: {x}" for x in e]
+    for yaw in (0, 90, 180, 270):
+        for mids in (1, 2, 3):
+            e, _ = check_composition(keep((0, 0), yaw, mids), mods)
+            errs += [f"keep with {mids} mids, yaw {yaw}: {x}" for x in e if not x.startswith("walkway cannot be reached")]        # a lone keep has no walkway
     return errs, info
+
+
+def keep_numbers():
+    fl = KFLIGHT
+    run = fl["y1"] - fl["y0"]
+    z = SEG * (KHOLE["y0"] - fl["y0"]) / run
+    return (f"keep: slope {math.degrees(math.atan2(SEG, run)):.1f} degrees, flight {fl['x1'] - fl['x0']:g} wide, headroom {SEG - SLAB_T - z:.2f} at the edge of the stairwell, "
+            f"landings {fl['y0'] + KI:g} and {KI - fl['y1']:g} deep, {KDOOR['w'] - 2 * (KDOOR['w'] / 2 - KDOOR['hinge'] + KDOOR['t'] / 2):.2f} between the open leaves")
+
+
+def round_numbers():
+    fl = flight_boxes(FLIGHT)
+    run = 2 * FLIGHT["r"] * math.tan(math.radians((FLIGHT["a1"] - FLIGHT["a0"]) / FLIGHT["n"]) / 2) * FLIGHT["n"]
+    return (f"round tower: slope {math.degrees(math.acos(fl[0].ez[2])):.1f} degrees on the centre line (radius {FLIGHT['r']:g}, run {run:.2f}), "
+            f"{math.degrees(math.atan2(SEG, run * (FLIGHT['r'] - FLIGHT['half']) / FLIGHT['r'])):.1f} along the inner edge; {len(fl)} flight boxes")
 
 
 # ------------------------------------------------------------------ Roblox data
 def gsize(s):
     return (s[0], s[2], s[1])
+
+
+GLASS_PARTS = {n: ["panes", *[f"plug-panes-{a}" for a in ROUND_OPEN]] for n in ("round-base", "round-mid")}
+GLASS_PARTS.update({n: ["panes"] for n in ("keep-base", "keep-mid")})
 
 
 def data_text():
@@ -565,7 +1323,11 @@ def data_text():
          "-- (A GLB import may carry its own part yaw of 180 degrees: see assets/catalog/roblox-model-ids-crown.md. This yaw is only the module yaw.)",
          "-- boxes: collision parts as in crown_tower_data.luau (visual meshes never collide). ladders = climbable TrussPart volumes.",
          "-- tower-mid: the first mid (placement first = true) is open to the walkway: remove the mesh parts named in plugParts; every other mid keeps them and adds plugBoxes.",
-         "-- Only tower-base is a House (one box 'floor', walls 'wall*'). endcaps: plain visible stone Parts that close an open walkway end (world frame of the example).",
+         "-- Only tower-base and keep-base are Houses (one box 'floor', walls 'wall*'). endcaps: plain visible stone Parts that close an open walkway end (world frame of the example).",
+         "-- round-base / round-mid: `sides` lists the three possible openings (angle in the module, 0 = +X, 90 = -Z, 180 = -X); a placement names the use of each side.",
+         "--   round-base: use door = remove plugParts, keep doorParts, add doorBoxes; any other use = remove doorParts, keep plugParts, add plugBoxes.",
+         "--   round-mid: use wall and first = true = remove plugParts; every other side or mid keeps them and adds plugBoxes. glassParts: Glass material, clear, no light.",
+         "-- keep-base: the leaves are the meshes Leaf1 / Leaf2 of the asset (field mesh), pivot at the hinge foot; position = hinge, both open outward. keep-turret: one per corner of the crown.",
          "-- stylua: ignore", "return {", "\tversion = 1,", f"\tgrid = {{ cell = {lua(CELL)}, storey = {lua(SEG)}, walkway = {lua(WALK)} }},",
          f"\tdoorway = {{ width = {lua(d['w'])}, height = {lua(DOOR_ZTOP - FLOOR)} }},", "\tmodules = {"]
     for name, m in mods.items():
@@ -574,6 +1336,18 @@ def data_text():
             o += [f"\t\t\tassets = {lua(dict(shell=PREFIX + name, door=DOOR_ASSET))},", '\t\t\tlabel = "Crownguard wall tower",', '\t\t\tkind = "tower",', "\t\t\thouse = true,",
                   f"\t\t\tplot = {lua((CELL, CELL))},", f"\t\t\tfootprint = {lua((CELL, CELL))},", f"\t\t\theight = {lua(SEG)},",
                   f"\t\t\tdoorPoint = {lua(g((0.0, -HALF - 3.5, 0.0)))},", f"\t\t\tchestSpot = {lua(g((*CHEST_SPOT, FLOOR)))},", "\t\t\tlootSpots = {},"]
+        if name == "keep-base":
+            o += [f"\t\t\tassets = {lua(dict(shell=PREFIX + name))},", '\t\t\tlabel = "Crownguard keep",', '\t\t\tkind = "keep",', "\t\t\thouse = true,",
+                  f"\t\t\tplot = {lua((2 * CELL, 2 * CELL))},", f"\t\t\tfootprint = {lua((2 * KH, 2 * KH))},", f"\t\t\theight = {lua(SEG)},",
+                  f"\t\t\tdoorPoint = {lua(g((0.0, -KH - 3.5, 0.0)))},", f"\t\t\tchestSpot = {lua(g((*KCHEST, FLOOR)))},", "\t\t\tlootSpots = {},"]
+            op, k = m["openable"], KDOOR
+            cb = op["collider"]
+            o += ["\t\t\topenables = {", "\t\t\t\t{", f"\t\t\t\t\tid = {lua(op['id'])}, label = \"Portal\", openAngle = {lua(k['angle'])}, openSeconds = 1, clearWidth = {lua(k['w'])},",
+                  f"\t\t\t\t\tcollider = {lua(dict(position=g(cb.c), size=gsize(cb.size)))},", "\t\t\t\t\tleaves = {"]
+            for lf in op["leaves"]:
+                o.append("\t\t\t\t\t\t" + lua(dict(name=lf["name"], asset=PREFIX + name, mesh=lf["name"], position=g((lf["hinge_x"], k["mount_y"], FLOOR)), yaw=0.0, hingeX=(1, 0, 0), hingeY=(0, 1, 0),
+                                                 hingeSign=lf["sign"], runsX=lf["run"], leafLength=k["len"], leafBack=k["back"], leafThickness=k["t"])) + ",")
+            o += ["\t\t\t\t\t},", "\t\t\t\t},", "\t\t\t},"]
         if m["trusses"]:
             o.append("\t\t\tladders = { " + ", ".join(lua(dict(position=g((t[0], t[1], (t[3] + t[4]) / 2)), size=(t[2], t[4] - t[3], t[2]))) for t in m["trusses"]) + " },")
         if name == "tower-base":
@@ -584,6 +1358,16 @@ def data_text():
                   f"\t\t\t\t\tcollider = {lua(col)},", "\t\t\t\t\tleaves = {", "\t\t\t\t\t\t" + lua(leaf) + ",", "\t\t\t\t\t},", "\t\t\t\t},", "\t\t\t},"]
         if m["plug"]:
             o += ['\t\t\tplugParts = { "doorway-plugs", "doorway-plug-windows" },', "\t\t\tplugBoxes = {"] + [f"\t\t\t\t{lua(box_row(b))}," for b in m["plug"]] + ["\t\t\t},"]
+        if name in ROUND + KEEP:
+            o.append(f"\t\t\tglassParts = {lua(GLASS_PARTS.get(name, []))},")
+        if "sides" in m:
+            o.append("\t\t\tsides = {")
+            for a, v in m["sides"].items():
+                o += ["\t\t\t\t{", f"\t\t\t\t\tangle = {a}, plugParts = {lua([f'plug-{a}', f'plug-panes-{a}'])},", "\t\t\t\t\tplugBoxes = { " + ", ".join(lua(box_row(b)) for b in v["plug"]) + " },"]
+                if v["door"]:
+                    o += [f"\t\t\t\t\tdoorParts = {lua([f'door-{a}'])},", "\t\t\t\t\tdoorBoxes = { " + ", ".join(lua(box_row(b)) for b in v["door"]) + " },"]
+                o.append("\t\t\t\t},")
+            o.append("\t\t\t},")
         o += ["\t\t\tboxes = {"] + [f"\t\t\t\t{lua(box_row(b))}," for b in m["boxes"]] + ["\t\t\t},", "\t\t},"]
     o += ["\t},", "\tcompositions = {"]
     for name, (fn, kw) in EXAMPLES.items():
@@ -592,8 +1376,10 @@ def data_text():
         o += [f"\t\t{name} = {{", "\t\t\tplacements = {"]
         for p in ps:
             row = dict(module=p.mod, position=g(pivot(p, mods)), yaw=p.yaw, cell=[p.cell[0], -p.cell[1]], level=p.level)
-            if p.mod == "tower-mid":
+            if p.mod in MIDS:
                 row["first"] = p.level == 1
+            if p.mod in ("round-base", "round-mid"):
+                row["sides"] = [dict(angle=a, use=p.use(a)) for a in ROUND_OPEN]
             o.append(f"\t\t\t\t{lua(row)},")
         o += ["\t\t\t},", "\t\t\tendcaps = {"]
         for e in info["ends"]:
@@ -624,7 +1410,9 @@ def main(argv):
             return 1
         for n, i in info.items():
             print(f"{n}: {i['nodes']} walkway modules, {i['links']} links, {len(i['ends'])} open ends, access {'+'.join(i['access'])}")
-        print("crown wall plan OK: modules, gate line and closed ring")
+        print(round_numbers())
+        print(keep_numbers())
+        print("crown wall plan OK: modules, gate line, closed ring, round ring and castle with keep")
         return 0
     if "--write" in argv:
         DATA.write_text(data_text(), encoding="ascii", newline="\n")

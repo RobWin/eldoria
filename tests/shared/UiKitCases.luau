@@ -576,6 +576,7 @@ local cases: { Case } = {
 									"heal",
 									"weapon",
 									"healingUse",
+									"air",
 									"spellName",
 									"bossBar",
 									"attack",

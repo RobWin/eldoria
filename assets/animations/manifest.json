@@ -1921,6 +1921,660 @@
       "grip": "sword"
     },
     {
+      "id": "combat.swordRight",
+      "displayName": "Combat: sword cut from the right",
+      "category": "combat",
+      "weaponType": "sword",
+      "source": "quaternius-ual2",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library-2",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68",
+      "sourceClip": "Sword_Regular_A",
+      "sourceFile": "Unreal-Godot/UAL2_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        8
+      ],
+      "sourceFrames": {
+        "TrailOn": 4.8,
+        "Hit": 6.4,
+        "TrailOff": 7.2,
+        "End": 8
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 0.3333,
+      "frameRate": 30,
+      "loop": false,
+      "rootMotion": "none",
+      "priority": "Action",
+      "markers": {
+        "TrailOn": 0.2,
+        "Hit": 0.2667,
+        "TrailOff": 0.3,
+        "End": 0.3333
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 11,
+        "moduleChars": 10907,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 162.79,
+        "rootRaisedStuds": 0.124,
+        "parts": {
+          "LowerTorso": {
+            "keys": 11,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "UpperTorso": {
+            "keys": 10,
+            "maxErrorDeg": 0.435,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 10,
+            "maxErrorDeg": 0.318,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 11,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 11,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 11,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 11,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 11,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 6,
+            "maxErrorDeg": 0.467,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 11,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 11,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 11,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 11,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 11,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 11,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": 0.088,
+            "soleMaxAboveGround": 0.201,
+            "centreDriftXZ": 2.07
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.05,
+            "soleMaxAboveGround": 0.106,
+            "centreDriftXZ": 1.414
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)",
+        "grip": {
+          "correctionDeg": [
+            20,
+            0,
+            0
+          ],
+          "bladeMaxErrorDeg": 0.32,
+          "edgeMaxErrorDeg": 0.43,
+          "wristBendMaxDeg": 34.8,
+          "tipSpeedMaxStudsPerSecond": 221.3
+        }
+      },
+      "module": "src/shared/Eldoria/AnimationClips/CombatSwordRight.luau",
+      "grip": "sword",
+      "trailOnShare": 0.5
+    },
+    {
+      "id": "combat.swordLeft",
+      "displayName": "Combat: sword cut from the left",
+      "category": "combat",
+      "weaponType": "sword",
+      "source": "quaternius-ual2",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library-2",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68",
+      "sourceClip": "Sword_Regular_B",
+      "sourceFile": "Unreal-Godot/UAL2_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        12.8
+      ],
+      "sourceFrames": {
+        "TrailOn": 4.8,
+        "Hit": 6.4,
+        "TrailOff": 7.2,
+        "End": 12.8
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 0.5333,
+      "frameRate": 30,
+      "loop": false,
+      "rootMotion": "none",
+      "priority": "Action",
+      "markers": {
+        "TrailOn": 0.2,
+        "Hit": 0.2667,
+        "TrailOff": 0.3,
+        "End": 0.5333
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 17,
+        "moduleChars": 13393,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 148.69,
+        "rootRaisedStuds": 0.241,
+        "parts": {
+          "LowerTorso": {
+            "keys": 14,
+            "maxErrorDeg": 0.466,
+            "maxErrorStuds": 0.0025
+          },
+          "UpperTorso": {
+            "keys": 12,
+            "maxErrorDeg": 0.302,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 13,
+            "maxErrorDeg": 0.351,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 14,
+            "maxErrorDeg": 0.374,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 13,
+            "maxErrorDeg": 0.289,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 11,
+            "maxErrorDeg": 0.5,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 14,
+            "maxErrorDeg": 0.429,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 11,
+            "maxErrorDeg": 0.212,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 12,
+            "maxErrorDeg": 0.1,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 13,
+            "maxErrorDeg": 0.386,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 10,
+            "maxErrorDeg": 0.392,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 13,
+            "maxErrorDeg": 0.496,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 15,
+            "maxErrorDeg": 0.109,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 14,
+            "maxErrorDeg": 0.461,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 16,
+            "maxErrorDeg": 0.279,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": -0.05,
+            "soleMaxAboveGround": 0.293,
+            "centreDriftXZ": 0.539
+          },
+          "RightFoot": {
+            "soleMinAboveGround": 0.101,
+            "soleMaxAboveGround": 0.352,
+            "centreDriftXZ": 0.527
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)",
+        "grip": {
+          "correctionDeg": [
+            20,
+            0,
+            0
+          ],
+          "bladeMaxErrorDeg": 0.78,
+          "edgeMaxErrorDeg": 0.72,
+          "wristBendMaxDeg": 30.1,
+          "tipSpeedMaxStudsPerSecond": 299.3
+        }
+      },
+      "module": "src/shared/Eldoria/AnimationClips/CombatSwordLeft.luau",
+      "grip": "sword",
+      "trailOnShare": 0.5
+    },
+    {
+      "id": "combat.swordOverhead",
+      "displayName": "Combat: overhead sword cut",
+      "category": "combat",
+      "weaponType": "sword",
+      "source": "quaternius-ual2",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library-2",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68",
+      "sourceClip": "Sword_Heavy_Combo",
+      "sourceFile": "Unreal-Godot/UAL2_Standard.glb",
+      "sourceFrameRange": [
+        54.4,
+        69.6
+      ],
+      "sourceFrames": {
+        "TrailOn": 60.8,
+        "Hit": 63.2,
+        "TrailOff": 64,
+        "End": 69.6
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 0.6333,
+      "frameRate": 30,
+      "loop": false,
+      "rootMotion": "none",
+      "priority": "Action",
+      "markers": {
+        "TrailOn": 0.2667,
+        "Hit": 0.3667,
+        "TrailOff": 0.4,
+        "End": 0.6333
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 20,
+        "moduleChars": 15584,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 152.19,
+        "rootRaisedStuds": 0.158,
+        "parts": {
+          "LowerTorso": {
+            "keys": 17,
+            "maxErrorDeg": 0.313,
+            "maxErrorStuds": 0.005
+          },
+          "UpperTorso": {
+            "keys": 10,
+            "maxErrorDeg": 0.495,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 15,
+            "maxErrorDeg": 0.408,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 16,
+            "maxErrorDeg": 0.338,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 15,
+            "maxErrorDeg": 0.245,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 15,
+            "maxErrorDeg": 0.246,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 18,
+            "maxErrorDeg": 0.204,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 14,
+            "maxErrorDeg": 0.349,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 8,
+            "maxErrorDeg": 0.492,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 16,
+            "maxErrorDeg": 0.458,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 14,
+            "maxErrorDeg": 0.489,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 16,
+            "maxErrorDeg": 0.495,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 19,
+            "maxErrorDeg": 0.024,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 16,
+            "maxErrorDeg": 0.419,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 17,
+            "maxErrorDeg": 0.421,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": -0.05,
+            "soleMaxAboveGround": 0.348,
+            "centreDriftXZ": 2.646
+          },
+          "RightFoot": {
+            "soleMinAboveGround": 0.153,
+            "soleMaxAboveGround": 0.901,
+            "centreDriftXZ": 2.193
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)",
+        "grip": {
+          "correctionDeg": [
+            20,
+            0,
+            0
+          ],
+          "bladeMaxErrorDeg": 0.45,
+          "edgeMaxErrorDeg": 0.39,
+          "wristBendMaxDeg": 52.3,
+          "tipSpeedMaxStudsPerSecond": 231.9
+        }
+      },
+      "module": "src/shared/Eldoria/AnimationClips/CombatSwordOverhead.luau",
+      "grip": "sword",
+      "trailOnShare": 0.3
+    },
+    {
+      "id": "combo.sword",
+      "displayName": "Combo: three sword cuts",
+      "category": "combo",
+      "weaponType": "sword",
+      "source": "quaternius-ual2",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library-2",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68",
+      "sourceClip": "Sword_Regular_Combo",
+      "sourceFile": "Unreal-Godot/UAL2_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        60.8
+      ],
+      "sourceFrames": {
+        "TrailOn1": 4.8,
+        "Hit1": 6.4,
+        "TrailOff1": 7.2,
+        "TrailOn2": 16,
+        "Hit2": 17.6,
+        "TrailOff2": 18.4,
+        "TrailOn3": 36,
+        "Hit3": 38.4,
+        "TrailOff3": 40.8,
+        "End": 60.8
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 2.5333,
+      "frameRate": 30,
+      "loop": false,
+      "rootMotion": "none",
+      "priority": "Action",
+      "markers": {
+        "TrailOn1": 0.2,
+        "Hit1": 0.2667,
+        "TrailOff1": 0.3,
+        "TrailOn2": 0.6667,
+        "Hit2": 0.7333,
+        "TrailOff2": 0.7667,
+        "TrailOn3": 1.5,
+        "Hit3": 1.6,
+        "TrailOff3": 1.7,
+        "End": 2.5333
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 77,
+        "moduleChars": 57669,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 21.82,
+        "rootRaisedStuds": 0.242,
+        "parts": {
+          "LowerTorso": {
+            "keys": 59,
+            "maxErrorDeg": 0.453,
+            "maxErrorStuds": 0.0079
+          },
+          "UpperTorso": {
+            "keys": 48,
+            "maxErrorDeg": 0.435,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 54,
+            "maxErrorDeg": 0.492,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 67,
+            "maxErrorDeg": 0.479,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 56,
+            "maxErrorDeg": 0.45,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 63,
+            "maxErrorDeg": 0.47,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 61,
+            "maxErrorDeg": 0.447,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 49,
+            "maxErrorDeg": 0.371,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 30,
+            "maxErrorDeg": 0.467,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 63,
+            "maxErrorDeg": 0.497,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 60,
+            "maxErrorDeg": 0.471,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 60,
+            "maxErrorDeg": 0.483,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 66,
+            "maxErrorDeg": 0.432,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 61,
+            "maxErrorDeg": 0.496,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 66,
+            "maxErrorDeg": 0.472,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": -0.049,
+            "soleMaxAboveGround": 0.918,
+            "centreDriftXZ": 2.094
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.05,
+            "soleMaxAboveGround": 0.353,
+            "centreDriftXZ": 1.414
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)",
+        "grip": {
+          "correctionDeg": [
+            20,
+            0,
+            0
+          ],
+          "bladeMaxErrorDeg": 0.77,
+          "edgeMaxErrorDeg": 0.76,
+          "wristBendMaxDeg": 49.3,
+          "tipSpeedMaxStudsPerSecond": 299.7
+        }
+      },
+      "module": "src/shared/Eldoria/AnimationClips/ComboSword.luau",
+      "grip": "sword",
+      "trailOnShare": 0.5,
+      "strikes": [
+        [
+          0,
+          9.6
+        ],
+        [
+          10.4,
+          23.2
+        ],
+        [
+          33.6,
+          44.8
+        ]
+      ]
+    },
+    {
       "id": "shield.idle",
       "displayName": "Shield: idle",
       "category": "shield",

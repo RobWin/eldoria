@@ -24,8 +24,8 @@ from toy_lib import A, Block, ball, box, plate, sweep
 
 import enemy_common as EC
 
-MAX_MESH_TRIANGLES, MAX_TOTAL_TRIANGLES = 2500, 10000
-SLOT_ORDER = ["body", "head", "ears", "eyes", "face", "hood", "goggles", "torso", "mantle", "shoulders", "bracers", "belt", "tasset", "accessory", "boots"]
+MAX_MESH_TRIANGLES, MAX_TOTAL_TRIANGLES = 8000, 16000
+SLOT_ORDER = ["body", "head", "ears", "hair", "eyes", "face", "hood", "goggles", "torso", "mantle", "cape", "shoulders", "bracers", "belt", "tasset", "accessory", "boots"]
 MANDATORY = ("body", "head", "face")
 # Part scales (w, h, d) before the heights are fitted to the head-top target: big head, short legs, chunky limbs.
 BASE_SCALES = {"Head": (1.15, 1.15, 1.1), "UpperTorso": (.85, .95, .9), "LowerTorso": (.9, .9, .9), "UpperArm": (.85, .9, .85), "LowerArm": (.85, .85, .85),
@@ -41,7 +41,7 @@ HEAD_BLOBS = {
     "tools/gen/characters/robelior_head.py": "70230c478613080a56de514e848886a0f65c57ab",
     "assets/characters/robelior-fit.json": "d1d98821b98e0b912869b9314e6b5d77c86024a9",
 }
-HEAD_MESH = dict(m=6, arc=5, flat=3, seg=5)      # coarser than the human default (mesh cap)
+HEAD_MESH = dict(m=16, arc=10, flat=12, seg=9)   # the smooth head of the player races (the defaults of robelior_head.Form.solid)
 
 
 def import_shared_head(root):
@@ -174,10 +174,10 @@ class Figure:
         return (hd.w - hd.r + math.sqrt(r * r - q * q)) * float(hd.widen(h)) * self.k + off
 
     def ring(self, h, off=0.0):
-        """Outline of the head at form height h: the same 40 points (by index) at every height."""
+        """Outline of the head at form height h: the same 68 points (by index) at every height."""
         hd = self.hd
         i = float(hd.inset(h - hd.mid))
-        p = Block([(0, 0, 0, hd.w, hd.d, hd.r)]).section(0, off=-i, arc=6, flat=3)
+        p = Block([(0, 0, 0, hd.w, hd.d, hd.r)]).section(0, off=-i, arc=10, flat=6)
         out = np.hypot(p[:, 0], p[:, 1])[:, None]
         p = p * self.k * [float(hd.widen(h)), 1, 1]
         p[:, :2] += p[:, :2] / (out * self.k) * off
@@ -275,10 +275,49 @@ def ears(kit, g, slot, opt, col, inner, tip_x, tip_h, root_h=.62, width=.27):
     kit.put(slot, opt, "Head", "fixed", out)
 
 
+# ---------------------------------------------------------------- the meshed chest (for straps and trims that must not stand clear of it)
+def chest(g, off=.045, z0=None, z1=None):
+    """Surface of the meshed torso and the jacket over it (jacket(g, col, z0, z1, off)) as surf(x, z, add, side) -> y, add studs outside it. Figure.fy follows all rows
+    of the torso block, but the meshes have only two straight rows and rounded rims: what is placed with fy stands clear of them."""
+    meshes = ((g.w - .05, g.z0 + .02, 0.0), (g.w - .04 if z0 is None else z0, g.z0 - .05 if z1 is None else z1, off))
+    k = 1 - math.cos(math.pi / 4)
+
+    def depth(x, z, o):
+        _cx, _cy, hx, hy, r = g.torso.at(z)
+        hx, hy = hx + o, hy + o
+        r = min(max(r + o, .02), hx, hy)
+        q = min(max(abs(x) - (hx - r), 0.0), r)
+        return hy - r + math.sqrt(r * r - q * q)
+
+    def surf(x, z, add=0.0, side=-1):
+        best = []
+        for a, b, o in meshes:
+            rows = ((a, o - .08), (a + .08 * k, o - .08 * k), (a + .08, o), (b - .14, o), (b - .14 * k, o - .14 * k), (b, o - .14))
+            if a <= z <= b:
+                best.append(float(np.interp(z, [r[0] for r in rows], [depth(x, zr, orr) for zr, orr in rows])))
+        return side * ((max(best) if best else depth(x, float(np.clip(z, g.w - .05, g.z0 + .02)), -.14)) + add)
+
+    return surf
+
+
+def lay(surf, path, add, side=-1, step=.08):
+    """The polyline path of (x, z) points, sampled every step studs and laid add studs outside surf."""
+    out = []
+    for (x0, z0), (x1, z1) in zip(path, path[1:]):
+        for t in np.linspace(0, 1, max(2, int(math.hypot(x1 - x0, z1 - z0) / step) + 1))[:-1]:
+            out.append((x0 + (x1 - x0) * t, z0 + (z1 - z0) * t))
+    out.append(tuple(path[-1]))
+    return [(x, surf(x, z, add, side), z) for x, z in out]
+
+
 # ---------------------------------------------------------------- gear
-def strap(g, p0, p1, col, side=-1, width=.085, off=.07, n=7, over=False, over_z=.045, over_off=None, back_z=None):
+def strap(g, p0, p1, col, side=-1, width=.085, off=.07, n=7, over=False, over_z=.045, over_off=None, back_z=None, surf=None):
     """Flat strap on the torso surface from (x, z) p0 to p1. over (front straps, p0 at the shoulder): the strap runs on over the top of the shoulder to the back
-    of the torso top, at height z0 + over_z and (just below the top) over_off instead of off from the surface, and with back_z further down the back to that height (to meet a rear strap)."""
+    of the torso top, at height z0 + over_z and (just below the top) over_off instead of off from the surface, and with back_z further down the back to that height (to meet a rear strap).
+    surf (chest(g, ...)): lie on the meshed chest, off studs outside it, instead of on the torso block (not with over)."""
+    if surf is not None:
+        pts = lay(surf, (p0, p1), off, side)
+        return sweep(pts, width, .035, (0, side, 0), col, 4, len(pts) + 3, 4.0)
     pts, normals = [], []
     if over:
         x, top = math.copysign(min(abs(p0[0]), .63), p0[0]), g.z0 + over_z
@@ -381,12 +420,105 @@ def boots(kit, g, slot, opt, leather, cuff, sole, toe=None):
     kit.lr(slot, opt, "Foot", "fixed", foot)
 
 
+# ---------------------------------------------------------------- hood
+# rows from the face opening to the back: (y, half width, apex over the head top, spring line over the head top, pointed ridge, hem over z0)
+HOOD_OUTER = ((-.74, .93, .22, -.50, .17, -.02), (-.55, .99, .27, -.48, .16, -.02), (-.15, 1.01, .29, -.48, .14, -.04), (.30, .99, .25, -.52, .12, -.09),
+              (.62, .92, .12, -.62, .09, -.12), (.85, .78, -.10, -.75, .05, -.12), (.98, .57, -.42, -.92, .02, -.09))
+HOOD_INNER = ((-.74, .81, .07, -.48, .12, -.02), (-.58, .815, .09, -.46, .11, -.02), (-.20, .815, .10, -.46, .10, -.03), (.20, .81, .09, -.48, .08, -.06),
+              (.50, .78, .05, -.54, .06, -.09), (.68, .68, -.07, -.66, .04, -.09), (.80, .48, -.34, -.86, .02, -.06))
+HOOD_BACK = ((1.04, .62), (.86, .62))     # (y, height over z0) of the middle of the outer and inner back
+HOOD_TIP = ((.95, -.34), (.84, -.29))     # the point of the drape below the back, outer and inner
+
+
+def ridge(x, half):
+    """1 on the middle line, 0 from .55 half widths: the weight of the pointed peak."""
+    return np.clip(1 - np.abs(x) / (.55 * half), 0, 1) ** 1.5
+
+
+def arch(g, row, flare):
+    """Cross section of one hood row, from the left hem over the pointed top to the right hem (29 points, the middle one is the apex): soft sides that
+    draw in a little over the hem, a round top (superellipse) and a pointed ridge."""
+    _y, half, apex, spring, peak, hem = row
+    z_low, z_s, z_a = g.z0 + hem, g.top + spring, g.top + apex
+    t = np.linspace(0, 1, 5)[:-1]
+    side = np.stack([-half * (1 - .04 * np.sin(np.pi * t) + flare * (1 - t) ** 3), z_low + (z_s - z_low) * t], 1)
+    a = np.linspace(0, math.pi / 2, 11)
+    top = np.stack([-half * np.clip(np.cos(a), 0, 1) ** (2 / 2.3), z_s + (z_a - z_s) * np.sin(a) ** (2 / 2.3)], 1)
+    top[:, 1] += peak * ridge(top[:, 0], half)
+    left = np.vstack([side, top])
+    return np.vstack([left, left[:-1][::-1] * [-1, 1]])
+
+
+def hood_shell(g, col, col_in):
+    """Thick closed hood: pointed arch sections swept from the face opening to a rounded back that ends in a soft point between the shoulders; the tip of
+    the peak leans forward. Returns
+    (component, outer rows as (rows x points x 3), inner rows)."""
+    def rows(table, flare):
+        out = []
+        for k, row in enumerate(table):
+            a = arch(g, row, flare)
+            y = row[0] - (.11, .04)[k] * ridge(a[:, 0], row[1]) if k < 2 else np.full(len(a), row[0])
+            if k < 3:                                            # the face opening falls back towards the chin, so the side view is not a straight wall
+                z_s = g.top + row[3]
+                y = y + (.17, .10, .03)[k] * np.clip((z_s - a[:, 1]) / (z_s - g.z0), 0, 1) ** 1.3
+            out.append(np.stack([a[:, 0], y, a[:, 1]], 1))
+        return np.array(out)
+
+    o, i = rows(HOOD_OUTER, .09), rows(HOOD_INNER, .03)
+    m, n = o.shape[:2]
+    verts = np.vstack([o.reshape(-1, 3), i.reshape(-1, 3), [(0, y, g.z0 + z) for y, z in HOOD_BACK], [(0, y, g.z0 + z) for y, z in HOOD_TIP]])
+    out_id = lambda a, b: a * n + b  # noqa: E731
+    in_id = lambda a, b: m * n + a * n + b  # noqa: E731
+    back, inback, tip, intip = range(2 * m * n, 2 * m * n + 4)
+    faces = []
+    for a in range(m - 1):
+        faces += [[out_id(a, j), out_id(a, j + 1), out_id(a + 1, j + 1), out_id(a + 1, j)] for j in range(n - 1)]
+        faces += [[in_id(a, j + 1), in_id(a, j), in_id(a + 1, j), in_id(a + 1, j + 1)] for j in range(n - 1)]
+        faces += [[out_id(a, 0), out_id(a + 1, 0), in_id(a + 1, 0), in_id(a, 0)], [out_id(a, n - 1), in_id(a, n - 1), in_id(a + 1, n - 1), out_id(a + 1, n - 1)]]
+    faces += [[out_id(0, j + 1), out_id(0, j), in_id(0, j), in_id(0, j + 1)] for j in range(n - 1)]
+    faces += [[out_id(m - 1, j), out_id(m - 1, j + 1), back] for j in range(n - 1)] + [[out_id(m - 1, n - 1), tip, back], [tip, out_id(m - 1, 0), back]]
+    faces += [[in_id(m - 1, j + 1), in_id(m - 1, j), inback] for j in range(n - 1)] + [[in_id(m - 1, 0), intip, inback], [intip, in_id(m - 1, n - 1), inback]]
+    faces += [q[::-1] for q in ([out_id(m - 1, 0), tip, intip, in_id(m - 1, 0)], [tip, out_id(m - 1, n - 1), in_id(m - 1, n - 1), intip])]
+    c = T.Comp(verts, faces, "#000000")
+    c.c = np.array([T.rgb(col)] * (m * n) + [T.rgb(col_in)] * (m * n) + [T.rgb(col), T.rgb(col_in), T.rgb(col), T.rgb(col_in)])
+    c.outward()
+    c.sharp = 50
+    return c, o, i
+
+
+def flush_seam(g, outer, col):
+    """Seam lying on the hood shell at x = 0, from the tip of the face opening over the top and down the back to the hem (it stands .012 out, no fin)."""
+    mid = outer.shape[1] // 2
+    line = np.array([(p[mid, 1], p[mid, 2]) for p in outer] + [(HOOD_BACK[0][0], g.z0 + HOOD_BACK[0][1]), (HOOD_TIP[0][0] + .004, g.z0 + HOOD_TIP[0][1] + .09)])
+    run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+    s = np.linspace(0, run[-1], 48)
+    y, z = np.interp(s, run, line[:, 0]), np.interp(s, run, line[:, 1])
+    t = np.stack([np.gradient(y), np.gradient(z)], 1)
+    t /= np.linalg.norm(t, axis=1)[:, None]
+    normals = np.stack([0 * s, -t[:, 1], t[:, 0]], 1)
+    return sweep(np.stack([0 * s, y, z], 1) - normals * .008, .028, .022, normals, col, 4, len(s), 2.4)
+
+
+def hood(kit, g, slot, opt, col, col_in, trim, seam_col=None, collar=True):
+    """Hood shell with a trim round the face opening and a seam over the back (seam_col, default the trim), plus its collar on the chest (collar)."""
+    z0 = g.z0
+    shell, outer, inner = hood_shell(g, col, col_in)
+    rim = (outer[0] + inner[0]) / 2 + [0, -.015, 0]
+    out = [shell, sweep(rim, .042, .036, (0, -1, 0), trim, 6, 48, 2.4), flush_seam(g, outer, seam_col or trim)]
+    kit.put(slot, opt, "Head", "fixed", out)
+    if collar:
+        t = np.radians(np.linspace(0, 360, 28, endpoint=False))
+        ring = np.stack([.80 * np.sin(t), -.58 * np.cos(t), z0 - .05 - .14 * np.clip(np.cos(t), 0, 1) ** 2], 1)
+        kit.put(slot, opt, "UpperTorso", "fixed", [sweep(ring, .12, .11, (0, 0, 1), col, 8, 28, 2.4, True)])
+
+
 # ---------------------------------------------------------------- model (kit assembly, data files, spec, command line)
 class Model:
     """One enemy family. cfg: name, asset id, parts/presets paths, SCALES, TIERS, P (the live palette dict), BUILDERS, NOTES, PICKS (preset id -> (tier, part ids)),
     weapon_note, description, script (file name), target (head top), extra_tops (slot names whose tops are reported); optional maxTriangles (total cap of this model,
     default MAX_TOTAL_TRIANGLES), extra_check(rig, meshes), run on every checked preset, wired (in src/server/EnemyRigData.luau behind the switch
-    EldoriaEnemyRigs) and seen (default True: the uploaded static Models were loaded in a Studio edit view)."""
+    EldoriaEnemyRigs), seen (default True: the uploaded static Models were loaded in a Studio edit view), current_ids (default False: the status says that the uploaded ids are the previous head version; True: they are the current meshes), uploaded (default True; False: nothing was uploaded and
+    no Studio claim is made) and played (sentence about a Studio playtest of a wired model, replaces "rig and clips not Studio-tested")."""
 
     def __init__(self, D, cfg):
         self.D, self.c = D, cfg
@@ -458,7 +590,8 @@ class Model:
         head = {"generatedBy": f"tools/gen/characters/{c['script']} --write-data (tables NOTES / BUILDERS there)", "kit": "robelior-enemies", "maxTriangles": self.cap, "owners": ["enemies"],
                 "ownerSessions": {"enemies": f"enemy session (tools/gen/characters/{c['script']}, preset file {c['presets_rel']})"},
                 "states": {"blender": ["none", "in-progress", "done"], "uploaded": ["none", "done"], "usable": ["none", "done"]}}
-        uploaded = {"state": "done", "evidence": "Uploaded 2026-12-29 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."}
+        is_up = c.get("uploaded", True)
+        uploaded = {"state": "done", "evidence": "Uploaded 2026-12-29 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."} if is_up else {"state": "none"}
         parts = []
         for pid in c["builders"]:
             if pid in default:
@@ -483,9 +616,12 @@ class Model:
         (EC.REPO / rel).write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8", newline="\n")
 
     def status(self):
+        if not self.c.get("uploaded", True):
+            return "built in Blender, rendered and compared with the owner's sheet; not uploaded, not imported or tested in Studio; not wired into the game, no rig or animation"
         seen = "loaded in a Studio edit view (static)" if self.c.get("seen", True) else "not loaded or tested in Studio"
-        game = "wired behind switch EldoriaEnemyRigs (default off), rig and clips not Studio-tested" if self.c.get("wired") else "not wired into the game, no rig or animation"
-        return f"built in Blender, rendered and compared with the owner's sheet; uploaded 2026-12-29, {seen}; {game}"
+        game = f"wired behind switch EldoriaEnemyRigs (default off); {self.c.get('played', 'rig and clips not Studio-tested')}" if self.c.get("wired") else "not wired into the game, no rig or animation"
+        old = "" if self.c.get("current_ids") else "; the uploaded ids are the previous head version (not re-uploaded)"
+        return f"built in Blender, rendered and compared with the owner's sheet; uploaded 2026-12-29, {seen}; {game}{old}"
 
     def write_spec(self, rig, meshes, preset, summaries):
         c, D = self.c, self.D
@@ -496,7 +632,7 @@ class Model:
         spec = {
             "id": c["id"], "category": "character-body", "description": c["description"],
             "status": self.status(),
-            "source": c["blend_rel"], "generator": f"tools/gen/characters/{c['script']} (shared body: tools/gen/characters/enemy_toy_common.py; helpers: enemy_common.py)",
+            "source": c["blend_rel"], "generator": f"tools/gen/characters/{c['script']} (shared body: tools/gen/characters/enemy_toy_common.py; helpers: {c.get('helpers', 'enemy_common.py')})",
             "provenance": "procedural, own work: generated by the script above on top of the pinned generator of commit " + EC.DEPS_COMMIT + "; the owner's design sheet was looked at for shape, colours, face and clothing only. Nothing was traced, projected or copied from it, and the sheet is not part of the repository.",
             "license": "project licence (see LICENSE); no third-party content",
             "base": {"status": "PROVISIONAL", "sourceCommit": EC.DEPS_COMMIT, "sourceBranch": "feat/robelior-characters", "blobHashes": dict(sorted(EC.EXPECTED_BLOBS.items())),

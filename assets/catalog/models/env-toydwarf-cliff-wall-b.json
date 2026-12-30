@@ -1,0 +1,30 @@
+{
+  "id": "env-toydwarf-cliff-wall-b",
+  "summary": "Toy dwarf cliff wall B: long straight cliff module of mostly living rock, a high mass on the left and a lower one on the right, between them a small carved facade with two pilasters and a gold rhomb panel; thick snow, no lantern.",
+  "category": "terrain",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "cliff",
+    "wall",
+    "granite",
+    "rock",
+    "snow",
+    "modular"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground or on top of another cliff level; back against the mountain",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-cliff-wall-a",
+      "env-toydwarf-cliff-wall-c",
+      "env-toydwarf-cliff-cap-snow"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded in bundle 125069674205374 (2026-12-28, approved), not placed, not verified in Studio."
+}

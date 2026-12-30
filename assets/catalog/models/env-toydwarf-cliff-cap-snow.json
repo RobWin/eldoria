@@ -1,0 +1,29 @@
+{
+  "id": "env-toydwarf-cliff-cap-snow",
+  "summary": "Toy snow cap for one cliff cell: thick faceted snow with overhanging lips at the front and the free ends, icicles and granite tips.",
+  "category": "terrain",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "snow",
+    "cap",
+    "cliff",
+    "winter",
+    "modular",
+    "icicle"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat top of a cliff module; two caps per 32 studs, on an outer corner two crossed caps",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-cliff-wall-a",
+      "env-toydwarf-cliff-corner-out"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded in bundle 125069674205374 (2026-12-28, approved), not placed, not verified in Studio."
+}

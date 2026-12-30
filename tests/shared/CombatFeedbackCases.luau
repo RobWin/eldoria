@@ -29,7 +29,7 @@ local function duel(s: any): any
 		[BOW] = { id = BOW, weaponKind = "bow", weaponDamage = 10, weaponDrawTime = 0.1, weaponAmmo = "" },
 	}
 	local rec = s.newCombat(defs)
-	rec.module.start({ bow = true })
+	rec.start({ bow = true })
 	rec.friendlyFire = true
 	local attacker, victim = s.newArcher(), s.newArcher()
 	local body = victim.player.Character

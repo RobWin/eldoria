@@ -1,0 +1,143 @@
+{
+  "id": "env-toycrown-house-crate",
+  "category": "environment",
+  "subcategory": "house-furniture",
+  "realm": "human",
+  "description": "Crownguard crate to search: framed planks with iron corners and a gold stripe, hinged plank lid",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh; larger assets are split into meshes with one common origin",
+  "dimensions": [
+    3.7,
+    5.54,
+    3.2
+  ],
+  "boundsStuds": {
+    "min": [
+      -1.85,
+      -3.65,
+      0.0
+    ],
+    "max": [
+      1.85,
+      1.89,
+      3.2
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "floor point under the middle of the piece (x = 0, y = 0, z = 0); front = -Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "grid": "12 stud bays between wall centre lines, storey height 14, floor boards 0.6 above the storey origin; plan and rules: docs/TOY-CROWN-HOUSE-KIT.md",
+    "kind": "furniture",
+    "doorClear": {
+      "width": 9.0,
+      "height": 12.0,
+      "fromZ": 0.6
+    },
+    "layout": "tools/gen/toy_crown_house_layout.py",
+    "leaves": [
+      {
+        "name": "LeafLid",
+        "hinge": [
+          0,
+          1.8,
+          3.2
+        ],
+        "axis": "x",
+        "sign": -1,
+        "openAngle": 90,
+        "mesh": "LeafLid",
+        "hingeStuds": [
+          0,
+          1.8,
+          3.2
+        ]
+      }
+    ],
+    "search": {
+      "kind": "crate",
+      "label": "Crate",
+      "standCellFront": [
+        0.0,
+        -3.2
+      ],
+      "note": "a free standing cell lies in front of it in every house (layout check)"
+    }
+  },
+  "modules": [
+    {
+      "name": "env-toycrown-house-crate",
+      "role": "visual",
+      "triangles": 170,
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "extentStuds": [
+        3.7,
+        3.84,
+        3.2
+      ],
+      "note": "static mesh, origin of the asset"
+    },
+    {
+      "name": "LeafLid",
+      "role": "leaf",
+      "triangles": 56,
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "extentStuds": [
+        3.7,
+        3.7,
+        0.5
+      ],
+      "note": "origin and child empty Hinge at [0, 1.8, 3.2]; closed position"
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL body",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          3.6,
+          3.6,
+          3.6
+        ],
+        "centerStuds": [
+          0.0,
+          0.0,
+          1.8
+        ]
+      }
+    ],
+    "note": "boxes and convex prisms from tools/gen/toy_crown_house_layout.py (single source); proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [],
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x block tint",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_crown_house.py; the private design sheets (buildings-human.webp) were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toycrown-house-crate.blend",
+  "generator": "tools/gen/toy_crown_house.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of toy_dwarf_landscape.py and toy_common.py are imported; no external asset or dependency",
+  "approval": "preview candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Own 12-stud grid; coexists with the uploaded 8-stud env-crownhouse-* kit, which stays untouched."
+}

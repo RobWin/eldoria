@@ -18,6 +18,13 @@
 	              addOrder, loadSplit, stackOf)
 	  itemKnown(itemId) -> boolean   ids registered with the vendor (valid id, known definition)
 	  warn(text)  optional diagnostics sink
+	  isStarter(itemId) -> boolean   optional: starter tools, never droppable
+	  mayLeave({ instanceId, itemId, quantity, extras }) -> boolean   optional: may this stack with extras
+	              leave the player? Asked by dropStack before the removal, only for a whole non-starter stack
+	              with non-empty extras. Only true allows; any other answer, a raise or no hook refuses. It must
+	              not yield and must not change anything. The instance hook of the gate (ctx.instances,
+	              depart) takes the record, not the basket. So pass mayLeave only together with that hook, or
+	              the record is lost. Nothing passes it yet.
 
 	API (player is opaque; every function is bounded and never yields):
 	  add(player, itemId, n) -> (true) | (false, "full" | "invalid" | "unavailable")
@@ -41,11 +48,15 @@
       Codes (protocol): bad_request (malformed id/n), not_found (no such stack, n > stack),
       not_allowed (deps.isStarter(itemId): starter tools are never droppable, equipped or not;
       G3b-1: a stack with non-empty extras, refused before any removal because a ground bag
-      stores only { [itemId] = count }), unavailable (vendor refused/raised). Synchronous, no yields.
+      stores only { [itemId] = count }, unless mayLeave allows it; a part of such a stack, or more
+      than it holds, is always refused), unavailable (vendor refused/raised). basket.extras shows
+      what the stack had; it does not carry the record (see mayLeave; EquipmentOwner.takeWorn
+      returns none at all). Synchronous, no yields.
   restoreDropped(player, basket) -> (true) | (false, "full" | "invalid" | "unavailable")   [G3a]
       Puts a dropped basket back through addBasket (all or nothing). The units come back as a
-      normal add (they may merge into other stacks, the instance id is new); extras are NOT
-      restored, which is safe because dropStack refuses extras-bearing stacks (G3b-1).
+      normal add (they may merge into other stacks, the instance id is new); basket.extras
+      are ignored. Without mayLeave no stack with extras was dropped, so nothing is lost. With it
+      the instance hook that took the record on the way out has to give one to the new unit.
 ]]
 
 export type LoadEntry = { itemId: string, qty: number, reason: string }
@@ -56,7 +67,10 @@ export type Deps = {
 	warn: ((text: string) -> ())?,
 	-- G3a: starter tools (Adapter.STARTER_TOOLS) are not droppable. Optional; nil = none.
 	isStarter: ((itemId: string) -> boolean)?,
+	-- ADR 0027: may a whole stack with extras leave? Optional; nil = never. Only with ctx.instances.
+	mayLeave: ((piece: Leaving) -> boolean)?,
 }
+export type Leaving = { instanceId: string, itemId: string, quantity: number, extras: { [string]: any } }
 export type DropBasket = { itemId: string, count: number, extras: { [string]: any } }
 export type Grants = {
 	add: (player: any, itemId: any, n: any) -> (boolean, string?),
@@ -105,6 +119,8 @@ function InventoryGrants.new(deps: Deps): Grants
 	end
 	assert(type(deps.itemKnown) == "function", "deps.itemKnown required")
 	local warnSink = deps.warn
+	local mayLeave = deps.mayLeave
+	assert(mayLeave == nil or type(mayLeave) == "function", "deps.mayLeave must be a function or nil")
 
 	local function report(text: string)
 		if warnSink ~= nil then
@@ -316,6 +332,20 @@ function InventoryGrants.new(deps: Deps): Grants
 		return not ok or result == true
 	end
 
+	-- Whether a whole stack with extras may go. Fails closed.
+	local function leaves(instanceId: string, stack: any): boolean
+		if mayLeave == nil then
+			return false
+		end
+		local ok, allowed = pcall(mayLeave, {
+			instanceId = instanceId,
+			itemId = stack.itemId,
+			quantity = stack.quantity,
+			extras = stack.extras,
+		})
+		return ok and allowed == true
+	end
+
 	-- G3a drop core (no spawn, no world objects, no yields between validation and commit).
 	function grants.dropStack(player: any, instanceId: any, n: any): (boolean, string?, DropBasket?)
 		if type(instanceId) ~= "string" or instanceId == "" or #instanceId > 64 then
@@ -337,11 +367,14 @@ function InventoryGrants.new(deps: Deps): Grants
 			return false, "not_allowed", nil
 		end
 		-- G3b-1: ground bags hold only { [itemId] = count }, so extras (wear, charges) could not
-		-- survive a drop. A stack with non-empty extras is refused BEFORE anything is removed.
-		if type(stack.extras) == "table" and next(stack.extras) ~= nil then
-			return false, "not_allowed", nil
-		end
+		-- survive a drop. A stack with non-empty extras is refused BEFORE anything is removed, unless it
+		-- goes as a whole and mayLeave allows it.
 		local amount = if n == nil then stack.quantity else n
+		if type(stack.extras) == "table" and next(stack.extras) ~= nil then
+			if amount ~= stack.quantity or not leaves(instanceId, stack) then
+				return false, "not_allowed", nil
+			end
+		end
 		if amount > stack.quantity then
 			return false, "not_found", nil
 		end

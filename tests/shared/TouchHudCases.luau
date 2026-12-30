@@ -24,6 +24,7 @@ local DISPLAY: { [string]: boolean } = {
 	healingUse = true,
 	spellName = true,
 	bossBar = true,
+	air = true,
 }
 
 local function has(text: string, needle: string): boolean
@@ -435,6 +436,34 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "air bar: the real script stands beside the healing bar, only while diving, value only in a narrow cell",
+		run = function(s)
+			local world, gui = newRow(s, "EldoriaBreath", "EldoriaBreath", true)
+			local bar = gui:FindFirstChild("Air")
+			assert(not gui.Enabled, "full air: hidden")
+			world.player.Character:SetAttribute(s.world.modules.BreathRules.AIR_ATTRIBUTE, 0.5)
+			assert(gui.Enabled and bar:FindFirstChild("Value").Text == "50%", "diving")
+			local function placed(w: number, h: number, touch: boolean, at: string)
+				local air = s.layout.bottomStack(w, h, touch, false).transients.air
+				assert(
+					bar.Position.X.Scale == 0.5 and math.abs(bar.Position.X.Offset - (air.left - w / 2)) < 1,
+					at .. " x"
+				) -- whole pixels
+				assert(bar.Position.Y.Offset == -air.top, at .. " y")
+				assert(math.abs(bar.Size.X.Offset - (air.right - air.left)) < 1, at .. " width")
+				assert(bar.Size.Y.Offset == air.top - air.bottom, at .. " height")
+			end
+			placed(844, 390, false, "mouse")
+			assert(bar:FindFirstChild("Label").Visible, "wide: word and value")
+			world.controls.prefer("Touch")
+			placed(844, 390, true, "touch")
+			gui.AbsoluteSize = { X = 568, Y = 320 }
+			gui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
+			placed(568, 320, true, "small phone")
+			assert(not bar:FindFirstChild("Label").Visible, "narrow: value only")
+		end,
+	},
+	{
 		name = "vitals: one centred panel with the health bar and its maximum on every device",
 		run = function(s)
 			local world, gui = newRow(s, "EldoriaHealth", "EldoriaHealth", true)
@@ -612,6 +641,16 @@ local cases: { Case } = {
 					assert(rect.x >= 0 and rect.y >= 0, at .. name .. " left or top")
 					assert(rect.x + rect.w <= w and rect.y + rect.h <= h, at .. name .. " right or bottom")
 				end
+				-- The row of healing and air bar (short screens: and spell label) is centred as a group.
+				local last = if rects.spellName.y == rects.air.y then rects.spellName else rects.air
+				assert(
+					rects.air.y == rects.healingUse.y and rects.air.h == rects.healingUse.h,
+					at .. "one row"
+				)
+				assert(
+					math.abs((rects.healingUse.x + last.x + last.w) / 2 - w / 2) <= 0.5,
+					at .. "row centred"
+				)
 				table.sort(names)
 				for i, a in ipairs(names) do
 					for j = i + 1, #names do

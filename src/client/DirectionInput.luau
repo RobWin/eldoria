@@ -1,24 +1,28 @@
 --[[
-	Eldoria - mouse direction of the directional melee PROTOTYPE (docs/DIRECTIONAL-MELEE.md): the sampler and its small
-	three-way marker. Client intent and presentation only, ModuleScript used by EldoriaCombat and EldoriaBlock, which
-	start it only when the server created the MeleeIntent remote. Requiring it does nothing.
+	Eldoria - direction of the directional melee PROTOTYPE (docs/DIRECTIONAL-MELEE.md): WASD on keyboard and mouse,
+	stick or swipe on gamepad and touch, and its small three-way marker. Client intent and presentation only,
+	ModuleScript used by EldoriaCombat and EldoriaBlock, which start it only when the server created the MeleeIntent
+	remote. Requiring it does nothing.
 
 	  start()             idempotent; one frame listener for the rest of the session
-	  direction()         "left" | "right" | "middle", or nil while the mouse does not aim (free cursor,
-	                      gamepad, touch, window without focus, dead)
+	  direction()         "left" | "right" | "middle" from the keys held NOW (DirectionIntent.attackFromKeys: A left,
+	                      D right, W overhead, no key right), or nil while the cursor is free (Alt, panel, gamepad,
+	                      touch, window without focus, dead). The keys are read when it is called, not in the last
+	                      frame, so A plus a click in the same frame sends left. With a focused TextBox no key counts.
 	  attackDirection()   the same; with gamepad and touch the direction chosen by the left stick or a swipe (set) while it
 	                      is kept, else "middle", while no panel is open and no button is selected
 	                      (EldoriaInput.gameplayAllowed). The stick is read from the gamepad state in every frame.
-	  set(direction, keep?), clear()   choose a direction without the mouse (touch swipes); no cursor lock needed
+	  set(direction, keep?), clear()   choose a direction without the keyboard (touch swipes); no cursor lock needed
 	  setGuarding(on)     EldoriaBlock: the block button is held
-	  guardDirection()    while it is held and the mouse aims: the last direction moved since shortly before the press,
-	                      "front" without any movement; else nil
+	  guardDirection()    while it is held: with the mouse, the keys held now (DirectionIntent.guardFromKeys), "front"
+	                      without a direction key, for A+D without W, with a free cursor (Alt) or a focused TextBox;
+	                      gamepad and touch: the chosen direction or "front"; nil only while it is not held
 
-	GetMouseDelta only reports a locked mouse, so the sampler runs only under the cursor-lock rule of EldoriaMovement
-	(MouseAim.shouldLockCursor), which stays the only owner of MouseBehavior. The first frame after a relock is skipped:
-	its delta still belongs to the free cursor. Every loss of the lock and every new character forgets the direction.
+	The keys still move the character; the cursor-lock rule of EldoriaMovement (MouseAim.shouldLockCursor) stays the
+	only owner of MouseBehavior and gates the keyboard direction too. Every loss of the lock ends the aim.
 	The marker is a ring of three chevrons (left, right, top) around the screen centre, wide enough to stay clear of
-	the own character; its radius follows the height of the window. It shows while a one-handed sword is held. A worn shield stops every direction, so it hides while
+	the own character; its radius follows the height of the window. It shows while a one-handed sword is held and
+	follows the keys. A worn shield stops every direction, so it hides while
 	blocking then, except for a standing Orc: his shield block shows the direction (EldoriaMovementPose).
 ]]
 
@@ -52,13 +56,11 @@ local OUTLINE_COLOR = Color3.fromRGB(20, 16, 12)
 local DirectionInput = {}
 
 local player = Players.LocalPlayer
-local sampler = DirectionIntent.new()
 local pad = DirectionIntent.new() -- gamepad stick and touch swipe: explicit directions, independent of the cursor lock
 local started = false
 local focused = true
-local aiming = false -- the mouse was locked in the last frame
+local aiming = false -- the cursor was locked in the last frame
 local guarding = false
-local guarded = DirectionalMeleeRules.FRONT -- the guard while the button is held
 local lastCharacter = nil
 local gui = nil
 local marks = {} -- [direction] = { frame, bars = { bright }, outlines = { dark } }
@@ -84,7 +86,24 @@ end
 
 local function release()
 	aiming = false
-	DirectionIntent.reset(sampler)
+end
+
+-- The direction keys held now. A focused TextBox swallows the keys, so none counts then (as in EldoriaBlock).
+local function keysHeld()
+	if UserInputService:GetFocusedTextBox() ~= nil then
+		return false, false, false
+	end
+	return UserInputService:IsKeyDown(Enum.KeyCode.A),
+		UserInputService:IsKeyDown(Enum.KeyCode.D),
+		UserInputService:IsKeyDown(Enum.KeyCode.W)
+end
+
+local function keyAttack(): string
+	return DirectionIntent.attackFromKeys(keysHeld())
+end
+
+local function keyGuard(): string
+	return DirectionIntent.guardFromKeys(keysHeld()) or DirectionalMeleeRules.FRONT
 end
 
 -- Lays the ring out for the window height and the chosen direction; nothing to do while both stay the same.
@@ -142,25 +161,18 @@ local function step()
 		sampleStick()
 	end
 	if not (focused and living(character) and EldoriaInput.cursorLocked()) then
-		release() -- the mouse sampler only: a chosen gamepad or touch direction does not need the lock
+		release() -- the keyboard aim only: a chosen gamepad or touch direction does not need the lock
 		if not (focused and living(character)) then
 			DirectionIntent.reset(pad)
 		end
 		gui.Enabled = false
 		return
 	end
-	if aiming then
-		local delta = UserInputService:GetMouseDelta()
-		DirectionIntent.add(sampler, delta.X, delta.Y, os.clock())
-		if guarding then
-			guarded = DirectionIntent.recent(sampler, os.clock()) or guarded
-		end
-	end
 	aiming = true
 	gui.Enabled = markerWanted(character)
 	if gui.Enabled then
 		-- The guard "front" has no mark: none is highlighted.
-		showRing(if guarding then guarded else DirectionIntent.current(sampler, os.clock()))
+		showRing(if guarding then keyGuard() else keyAttack())
 	end
 end
 
@@ -225,10 +237,10 @@ function DirectionInput.start()
 end
 
 function DirectionInput.direction()
-	return if aiming then DirectionIntent.current(sampler, os.clock()) else nil
+	return if aiming then keyAttack() else nil
 end
 
--- Chooses a direction without the mouse (touch swipe; the stick sets it itself). `keep` in seconds, default
+-- Chooses a direction without the keyboard (touch swipe; the stick sets it itself). `keep` in seconds, default
 -- DirectionIntent.KEEP, math.huge = until clear() or the end of the guard. Invalid directions are ignored.
 function DirectionInput.set(direction, keep)
 	DirectionIntent.set(pad, direction, os.clock(), keep)
@@ -238,7 +250,7 @@ function DirectionInput.clear()
 	DirectionIntent.clearExplicit(pad)
 end
 
--- Gamepad and touch have no mouse movement: the chosen direction (stick, swipe) while it is kept, else the middle.
+-- Gamepad and touch have no direction keys: the chosen direction (stick, swipe) while it is kept, else the middle.
 function DirectionInput.attackDirection()
 	if EldoriaInput.mode() ~= "mouse" then
 		-- Not while a button is selected with the gamepad: the engine still activates the Tool then.
@@ -250,9 +262,7 @@ function DirectionInput.attackDirection()
 end
 
 function DirectionInput.setGuarding(on)
-	if on and not guarding then
-		guarded = DirectionIntent.recent(sampler, os.clock()) or DirectionalMeleeRules.FRONT
-	elseif not on and guarding then
+	if not on and guarding then
 		DirectionIntent.clearExplicit(pad)
 	end
 	guarding = on
@@ -265,7 +275,8 @@ function DirectionInput.guardDirection()
 	if EldoriaInput.mode() ~= "mouse" then
 		return DirectionIntent.explicit(pad, os.clock()) or DirectionalMeleeRules.FRONT
 	end
-	return if aiming then guarded else nil
+	-- A free cursor (Alt) guards "front": the server must not keep the side of the last key.
+	return if aiming then keyGuard() else DirectionalMeleeRules.FRONT
 end
 
 return DirectionInput

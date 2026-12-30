@@ -109,7 +109,7 @@ end
 -- Combat with a recording provider: t.prepared and t.commits; t.plan and t.commitResult are the answers.
 local function setup(s: any, options: any?): any
 	local rec = s.newCombat(registryDefs(s))
-	rec.module.start(options or { throw = true })
+	rec.start(options or { throw = true })
 	local archer = s.newArcher()
 	local t: any = {
 		rec = rec,
@@ -588,7 +588,7 @@ local function newWorld(s: any, stock: { [string]: number }, overrides: any?): a
 	)
 	eq(installed, 1, "the provider is installed once")
 
-	rec.module.start({
+	rec.start({
 		throw = true,
 		owns = function(p: any, itemId: string): boolean -- as Port.isWorn
 			for _, piece in ipairs(equip.view(p)) do
@@ -688,18 +688,18 @@ local cases: { Case } = {
 				)
 			do
 				local rec = s.newCombat({})
-				rec.module.start(options)
+				rec.start(options)
 				expect(not table.find(rec.created, "SpearThrow"), "closed")
 				expect(rec.handlers.SpearThrow == nil, "no handler")
 				expect(not table.find(rec.created, "SpearShot"), "no flight remote either")
 			end
 			local bare = s.newCombat({})
-			bare.module.start()
-			bare.module.start({ throw = true })
+			bare.start()
+			bare.start({ throw = true })
 			expect(not table.find(bare.created, "SpearThrow"), "the first start wins")
 			local open = s.newCombat({})
-			open.module.start({ throw = true })
-			open.module.start({ throw = true })
+			open.start({ throw = true })
+			open.start({ throw = true })
 			eq(#open.handlers.SpearThrow, 1, "one handler")
 			expect(table.find(open.created, "SpearShot"), "the flight remote exists before any throw")
 			eq(open.handlers.SpearShot, nil, "server to client only")

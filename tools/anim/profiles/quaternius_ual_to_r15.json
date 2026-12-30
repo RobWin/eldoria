@@ -97,6 +97,30 @@
       ]
     }
   },
+  "grips": {
+    "sword": {
+      "note": "Measured: the UAL2 rig has no weapon bone; the source sword is held in hand_r with the blade along Blender -Y and the leading edge along the fingers (-X) in the T-pose rest, the same axes as grips.sword of kaykit_medium_to_r15.json. The hand is turned by Rx(+20) in its own frame because our Handle rule tilts the blade gripPitchDeg + 90 = 20 degrees towards the fingers.",
+      "part": "RightHand",
+      "bone": "hand_r",
+      "restBladeDirBlender": [
+        0,
+        -1,
+        0
+      ],
+      "restEdgeDirBlender": [
+        -1,
+        0,
+        0
+      ],
+      "gripPitchDeg": -70,
+      "correctionDeg": [
+        20,
+        0,
+        0
+      ],
+      "bladeReachStuds": 4.4
+    }
+  },
   "pelvis": {
     "part": "LowerTorso",
     "bone": "pelvis",

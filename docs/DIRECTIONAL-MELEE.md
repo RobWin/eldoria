@@ -42,7 +42,10 @@ Below, `overhead` and `thrust` name poses, not directions.
 4. During the wind-up (0.6 s) the character attribute `EldoriaDirSwing` holds `sequence|direction|start|windup`
    (`DirectionalMeleeRules.unpack`, server time). `EldoriaSwingSeq` is not raised.
 5. At the end everything is checked again, then the nearest target in range inside the 120 degree front cone is hit. Damage
-   and weapon wear are resolved only here, also for a miss.
+   and weapon wear are resolved only here, also for a miss. A target counts as in front when the centre of its root or the
+   nearest horizontal point of its root box is in the cone, or when the attacker stands inside that box (an approximation,
+   not a full overlap). Since 2026-12-29 the legacy swing (`CombatSwing`) of every melee weapon uses the same check, also
+   in live servers and with the prototype off (`Combat.start`, option `inFrontCone`).
 
 A dodge, the start of a healing use, pressing the block button (with or without a shield), a guard that goes up, death,
 unequipping and leaving cancel the swing. The swing time stays spent.
@@ -188,9 +191,11 @@ On the goblin figure the torso does not lean: its `Waist` joint moves the rags, 
 The client looks for the `MeleeIntent` remote at every use and never waits for it. Without it, attack and block work as
 before and `BlockIntent` carries one argument.
 
-**Direction.** `DirectionInput` sums the mouse movement of the last 0.15 s (`DirectionIntent`): left, right, up or
-down = `middle`. Without new movement the last direction stays; it starts with `right`. It works only while the
-mouse is locked for aiming, and forgets the direction on a free cursor, an open panel, focus loss, death and respawn. Three
+**Direction.** With keyboard and mouse the direction comes from the keys held when it is asked for (`DirectionInput`, rule in
+`DirectionIntent.attackFromKeys`), not from mouse movement and not from the last frame: A = left, D = right, W = overhead
+(`middle`), no key = `right`. W+A = left, W+D = right, A+D together = `middle` with W, else `right`. S is ignored. The keys
+still move the character. It works only while the mouse is locked for aiming, gives no direction on a free cursor (Alt), an open
+panel, focus loss, death and respawn, and no key counts while a TextBox has focus (attack `right`, guard `front`). Gamepad (stick) and touch (swipe) are unchanged. Three
 outlined chevrons (left, right, top) around the screen centre show the direction while a one-handed sword is held: the chosen one gold and
 larger, the others 65 % transparent. The ring radius is 11 % of the window height, between 70 and 130 pixels, so that it
 stays clear of the own character. It hides while the block button is held with a worn shield, because a shield stops every
@@ -199,8 +204,10 @@ direction, except for an Orc who does not sneak: his shield block shows the dire
 **Attack.** A click with a one-handed sword sends `MeleeIntent(direction)` and never `CombatSwing`. With a free cursor or
 inside the swing time the click does nothing and is not buffered.
 
-**Guard.** A press sends the direction of a mouse movement in the last 0.15 s, else `front`; the last attack direction does
-not carry over. While `front` is held no chevron is highlighted. The direction goes out again when a movement changes it,
+**Guard.** With keyboard and mouse a press sends the direction of the keys held now (same keys, `DirectionIntent.guardFromKeys`),
+else `front`: no direction key, A+D without W, a free cursor (Alt) or a focused TextBox, exactly as on the gamepad; releasing the
+keys while blocking sends `front` again. The last attack direction does not carry over. While `front` is held no chevron is
+highlighted; the ring follows the keys. The direction goes out again when the keys change it,
 at most every 0.1 s. The last
 change is always sent; releasing the button drops a waiting one.
 
@@ -337,7 +344,7 @@ swing that was already running when a character is first seen is not shown.
 ## Code
 
 `src/shared/Eldoria/DirectionalMeleeConfig.luau` (switch), `DirectionalMeleeRules.luau` (rules), `ComboRules.luau` and `src/client/EldoriaCombo.client.luau` (combo), `HitReaction.luau` and `HitImpulse.luau` (hit reactions), `DirectionIntent.luau`
-(mouse direction), `DirectionalSwing.luau` (clip per direction, attribute), `OrcSwordPoses.luau` (the Orc's clips and shield blocks), `DirectionalPoseData.luau` (the clips and guards), `src/client/DirectionInput.luau` (sampler and marker),
+(WASD, stick and swipe rules), `DirectionalSwing.luau` (clip per direction, attribute), `OrcSwordPoses.luau` (the Orc's clips and shield blocks), `DirectionalPoseData.luau` (the clips and guards), `src/client/DirectionInput.luau` (keys, stick, swipe and marker),
 `EldoriaCombat`, `EldoriaBlock`, `EldoriaSwingObserver`, `EldoriaMovementPose` and `MeleeAnimator` in the same folder,
 `src/shared/SurvivorCore/systems/Combat.luau` (attack), `Movement.luau` and `BlockProvider.luau` in the same folder (guard), `src/server/EldoriaSurvivorCorePort.luau` (wiring),
 `src/server/EldoriaServer.server.luau` (a raised guard ends a healing use). Enemies: `EnemyMoves`, `EnemyTactics`, `EnemyBrain` and

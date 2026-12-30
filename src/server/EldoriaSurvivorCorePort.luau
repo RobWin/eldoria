@@ -513,7 +513,7 @@ end
 	  require(shared.MobsConfig / shared.CombatConfig)   -- define the "Mobs" / "Combat" sections
 	  Mobs.damage wrapped (see below)                    -- Combat applyDamage resolves it per call
 	  Mobs.start()                                       -- systems/Mobs.luau Mobs.start (scheduler)
-	  Combat.start({ bow = ..., owns = ..., throw = ... })  -- systems/Combat.luau Combat.start: CombatSwing and
+	  Combat.start({ bow = ..., owns = ..., throw = ..., inFrontCone = ... })  -- systems/Combat.luau: CombatSwing and
 	                                                        CombatResult; the bow and throw remotes only in Studio
 	                                                        (BowConfig, SC-03), never in a live server; MeleeIntent
 	                                                        and ComboIntent only with the prototype switch (directionalCombat)
@@ -573,6 +573,8 @@ function Port.startCombat()
 			end,
 			throw = bowEnabled, -- thrown spears share the release gate of the bow
 			directional = directionalDeps,
+			-- Every melee weapon hits only in front, also in live servers and with the prototype off.
+			inFrontCone = DirectionalMeleeRules.inFrontCone,
 		})
 		if bowEnabled and RunService:IsStudio() then
 			-- The ammunition last taken from the Studio-only weapon picker, the only writer of the attribute.
@@ -1698,6 +1700,11 @@ function Port.canAct(player)
 	return movementSystem ~= nil and movementSystem.canAttack(player)
 end
 
+-- Energy that swimming costs (EldoriaBreath). Returns what is left, nil before startMovement.
+function Port.drainEnergy(player, amount)
+	return if movementSystem ~= nil then movementSystem.drain(player, amount) else nil
+end
+
 function Port.cancelDraw(player, reason)
 	if Combat ~= nil then
 		Combat.cancelDraw(player, reason)
@@ -2718,7 +2725,8 @@ end
 	The settlement chest (ADR 0027 slice 4a): its content are the ledger entries with the location "stash". Only
 	SettlementSession decides what may move; `chest` is what happens to the stash entries (LedgerGridOps, StashChange).
 	Every function is one ledger batch without a yield: all or nothing.
-	  stashEntries(player) -> { { instanceId, itemId, quantity } } in the order of the ledger, nil without a record
+	  stashEntries(player) -> { { instanceId, itemId, quantity, attributes? } } in the order of the ledger, as copies;
+	      nil without a record
 	  stashDeposit(player, itemId, count, chest) -> (ok, code)    grid -> chest, with the weapon records
 	  stashWithdraw(player, itemId, count, chest) -> (ok, code)   chest -> grid. Refuses like a grant (also while the
 	      grants are closed). The weapon records are the caller's part (Port.stashGrant around it).
@@ -2735,10 +2743,19 @@ function Port.stashEntries(player)
 	local list = {}
 	for _, entry in ipairs(record.entries) do
 		if entry.location == "stash" then
-			table.insert(
-				list,
-				{ instanceId = entry.instanceId, itemId = entry.itemId, quantity = entry.quantity }
-			)
+			local attributes = nil
+			if entry.attributes ~= nil then
+				attributes = {}
+				for key, value in pairs(entry.attributes) do -- scalars, or one more map of scalars (ItemLedger)
+					attributes[key] = if type(value) == "table" then table.clone(value) else value
+				end
+			end
+			table.insert(list, {
+				instanceId = entry.instanceId,
+				itemId = entry.itemId,
+				quantity = entry.quantity,
+				attributes = attributes,
+			})
 		end
 	end
 	return list

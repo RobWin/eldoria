@@ -19,13 +19,13 @@ end
 local RaceData = require(Eldoria:WaitForChild("RaceData"))
 local Rules = require(Eldoria:WaitForChild("FallDamageRules"))
 local FallDamage = require(script.Parent.FallDamage)
+local WaterProbe = require(script.Parent.WaterProbe)
 
 local SAMPLE_SECONDS = 0.05
 local PROBE_DEPTH = 10 -- studs below the feet
 local FOOT_BOX = Vector3.new(1.4, 0.2, 1.4) -- narrower than the body, so that a wall beside it is no ground
 local REACH_BOX = Vector3.new(4, 6, 4)
 local STEEP_NORMAL_Y = 0.5
-local CELL = 4 -- studs, terrain voxel
 
 local watched = {} -- [player] = { character?, connections, position?, changedAt }
 local castParams = RaycastParams.new()
@@ -45,14 +45,6 @@ local function refreshFilter()
 	end
 	castParams.FilterDescendantsInstances = characters
 	reachParams.FilterDescendantsInstances = characters
-end
-
-local function submerged(position)
-	local low = Vector3.new(position.X // CELL * CELL, position.Y // CELL * CELL, position.Z // CELL * CELL)
-	local region = Region3.new(low, low + Vector3.new(CELL, CELL, CELL))
-	local liquid = workspace.Terrain:ReadVoxelChannels(region, CELL, { "LiquidOccupancy" }).LiquidOccupancy
-	local filled = liquid[1][1][1]
-	return filled > 0 and position.Y <= low.Y + filled * CELL
 end
 
 local function climbable(root)
@@ -90,7 +82,7 @@ local function sampleOf(entry, humanoid, root, now)
 		sample.water = hit.Position.Y >= lowest
 		hit = nil
 	end
-	sample.water = sample.water or submerged(position)
+	sample.water = sample.water or WaterProbe.submerged(position)
 	if sample.water then
 		return sample
 	end

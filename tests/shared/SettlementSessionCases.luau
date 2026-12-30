@@ -13,7 +13,8 @@ end
 -- Fake world. hooks.remove / hooks.grant replace the default behaviour of one port call.
 local capacityAnswer: any = nil -- what the fake port.stashCapacity returns; nil = no such port
 
-local function world(ctx: any, inventory: { [string]: number }?, settlement: any?): any
+-- extra: further port members, for example unitAttributes.
+local function world(ctx: any, inventory: { [string]: number }?, settlement: any?, extra: any?): any
 	local w: any = {
 		inv = inventory or {},
 		loaded = true,
@@ -120,6 +121,9 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 			table.insert(w.warnings, text)
 		end,
 	}
+	for name, member in pairs(extra or {}) do
+		(port :: any)[name] = member
+	end
 	if capacityAnswer ~= nil then
 		local answer = capacityAnswer
 		port.stashCapacity = function()
@@ -168,7 +172,222 @@ local function expect(w: any, result: any, ok: boolean, code: string, wood: numb
 	eq(w.stash("Wood"), stash, "wood in stash")
 end
 
+-- A world whose port converts weapon records. A record is { roll }; "bad" is refused, "raise" raises. w.imported
+-- counts the importWeapons calls.
+local function unitWorld(ctx: any, options: any?): any
+	local calls = { imported = 0, converted = 0 }
+	local extra: any = {
+		importWeapons = function()
+			calls.imported += 1
+		end,
+	}
+	if not (options and options.absent) then
+		extra.unitAttributes = function(_: string, raw: any): any
+			calls.converted += 1
+			if raw == "raise" then
+				error("converter down")
+			end
+			return if type(raw) == "table" then { roll = raw[1] } else nil
+		end
+	end
+	local w = world(ctx, {}, nil, extra)
+	w.calls = calls
+	return w
+end
+
+-- "IronSword:1 IronSword:2 Wood*5": entries with attributes by roll, the others by count, in chest order.
+local function unitText(w: any): string
+	local out = {}
+	for _, entry in ipairs(w.chest.port.entries(PLAYER)) do
+		table.insert(
+			out,
+			if entry.attributes
+				then entry.itemId .. ":" .. entry.attributes.roll
+				else entry.itemId .. "*" .. entry.quantity
+		)
+	end
+	return table.concat(out, " ")
+end
+
+local function rolls(from: number, to: number): { any }
+	local list = {}
+	for i = from, to do
+		table.insert(list, { i })
+	end
+	return list
+end
+
+local function markedCount(w: any): number
+	local n = 0
+	for _, entry in ipairs(w.chest.port.entries(PLAYER)) do
+		n += if entry.attributes then 1 else 0
+	end
+	return n
+end
+
 local cases: { Case } = {
+	{
+		name = "settlement session: without unitAttributes weapon records go to importWeapons and no entry gets any",
+		run = function(ctx)
+			local w = unitWorld(ctx, { absent = true })
+			w.session.import(
+				PLAYER,
+				{ IronSword = 2, Wood = 5 },
+				"a",
+				{ weapons = { IronSword = rolls(1, 2) } }
+			)
+			eq(unitText(w), "IronSword*1 IronSword*1 Wood*5", "plain entries")
+			eq(w.calls.imported, 1, "importWeapons")
+			eq(#w.warnings, 0, "warnings")
+		end,
+	},
+	{
+		name = "settlement session: weapon records arrive as attributes in one import, once per id",
+		run = function(ctx)
+			local w = unitWorld(ctx)
+			local extras = { weapons = { IronSword = rolls(1, 2), Wood = rolls(8, 9), Stone = rolls(7, 7) } }
+			for _ = 1, 2 do
+				w.session.import(PLAYER, { IronSword = 3, Wood = 5 }, "a", extras)
+			end
+			eq(unitText(w), "IronSword:1 IronSword:2 IronSword*1 Wood*5", "only single units are marked")
+			eq(w.chest.imports, 1, "one commit")
+			eq(w.calls.imported, 0, "importWeapons is not called")
+			eq(#w.warnings, 0, "warnings")
+			eq(w.session.view(PLAYER).stacks, 4, "view")
+		end,
+	},
+	{
+		name = "settlement session: with more records than units the newest stay in order; bad ones do not count",
+		run = function(ctx)
+			local w = unitWorld(ctx)
+			local list: { any } = rolls(1, 4)
+			table.insert(list, "bad")
+			table.insert(list, 2, "raise")
+			w.session.import(PLAYER, { IronSword = 2 }, "a", { weapons = { IronSword = list } })
+			eq(unitText(w), "IronSword:3 IronSword:4", "newest")
+			eq(#w.warnings, 1, "one warning")
+			assert(string.find(w.warnings[1], "2x IronSword", 1, true) ~= nil, w.warnings[1])
+			-- A list of only bad records: the units arrive all the same.
+			w = unitWorld(ctx)
+			w.session.import(PLAYER, { IronSword = 1 }, "a", { weapons = { IronSword = { "bad" } } })
+			w.session.import(PLAYER, { IronSword = 1 }, "b", { weapons = { IronSword = "bad" } })
+			w.session.import(PLAYER, { IronSword = 1 }, "c", { weapons = "bad" })
+			eq(unitText(w), "IronSword*1 IronSword*1 IronSword*1", "plain units")
+			eq(#w.warnings, 1, "one warning")
+		end,
+	},
+	{
+		name = "settlement session: a refused import keeps items and raw records waiting, warns once and can travel on",
+		run = function(ctx)
+			local w = unitWorld(ctx)
+			local weapons = { IronSword = { { 1 }, "bad", { 2 } } :: { any } }
+			w.chest.refuse.import = true
+			w.session.import(PLAYER, { IronSword = 2, Wood = 5 }, "a", { weapons = weapons })
+			w.session.deliverLoot(PLAYER)
+			w.session.deliverLoot(PLAYER)
+			eq(unitText(w), "", "nothing stored")
+			assert(w.chest.imports >= 3, "tried again")
+			eq(#w.warnings, 2, "one for the record, one for the wait")
+			local items, _, extras = w.session.freeze(PLAYER)
+			eq(items.IronSword, 2, "the items travel")
+			eq(items.Wood, 5, "all of them")
+			eq(#extras.weapons.IronSword, 3, "the records travel as they came")
+			eq(extras.weapons.IronSword[2], "bad", "raw")
+			w.session.release(PLAYER, false)
+			w.chest.refuse.import = nil
+			w.session.deliverLoot(PLAYER)
+			eq(unitText(w), "IronSword:1 IronSword:2 Wood*5", "stored in the end")
+			eq(#w.warnings, 2, "no further warning")
+			eq(w.calls.imported, 0, "importWeapons is not called")
+		end,
+	},
+	{
+		name = "settlement session: repeated arrivals mark at most MAX_IMPORT_UNITS entries",
+		run = function(ctx)
+			local cap = ctx.settlement.MAX_IMPORT_UNITS
+			local source = ctx.read("src/server/WeaponInstances.luau")
+			assert(
+				string.find(source, "MAX_IMPORT_PER_PLAYER = " .. cap .. " ", 1, true) ~= nil,
+				"mirrors WeaponInstances"
+			)
+			local w = unitWorld(ctx)
+			local function arrive(id: string, count: number)
+				w.session.import(
+					PLAYER,
+					{ IronSword = count },
+					id,
+					{ weapons = { IronSword = rolls(1, count) } }
+				)
+			end
+			arrive("a", cap - 1)
+			eq(markedCount(w), cap - 1, "below")
+			arrive("b", 3)
+			eq(markedCount(w), cap, "exactly the cap")
+			local entries = w.chest.port.entries(PLAYER)
+			eq(entries[cap].attributes.roll, 3, "the newest of the arrival")
+			arrive("c", 2)
+			eq(markedCount(w), cap, "still the cap")
+			eq(w.stash("IronSword"), cap + 4, "every unit arrived")
+		end,
+	},
+	{
+		name = "settlement session: delivery hands out the recorded unit first, also a worn one",
+		run = function(ctx)
+			-- 3 swords, only the newest record is valid: one marked unit, two plain ones.
+			local function arrive(worn: boolean): any
+				local w = unitWorld(ctx)
+				w.lootReady = true
+				w.alive = false
+				local extras: any = {
+					weapons = { IronSword = { "bad", "bad", { 3 } :: any } },
+					loot = { IronSword = 1 },
+				}
+				if worn then
+					extras.equipped = { mainhand = "IronSword" }
+				end
+				w.session.import(PLAYER, { IronSword = 3 }, "a", extras)
+				return w
+			end
+			local w = arrive(false)
+			eq(w.inv.IronSword, 1, "one sword handed out")
+			eq(
+				unitText(w),
+				"IronSword*1 IronSword*1",
+				"the recorded unit left the chest, the plain ones stay"
+			)
+			eq(markedCount(w), 0, "no marked unit is left")
+			w = arrive(true)
+			eq(w.slots.mainhand, "IronSword", "worn")
+			eq(w.inv.IronSword, nil, "not in the backpack")
+			eq(unitText(w), "IronSword*1 IronSword*1", "the worn one was the recorded unit")
+			-- Several records: the newest leaves first, then the next one.
+			w = unitWorld(ctx)
+			w.session.import(PLAYER, { IronSword = 3 }, "a", { weapons = { IronSword = rolls(1, 3) } })
+			eq(unitText(w), "IronSword:1 IronSword:2 IronSword:3", "newest last")
+			w.send("withdraw", "IronSword", 1)
+			eq(unitText(w), "IronSword:1 IronSword:2", "newest first")
+			w.send("withdraw", "IronSword", 1)
+			eq(unitText(w), "IronSword:1", "then the next")
+		end,
+	},
+	{
+		name = "settlement session: above the cap the plain units stay and the marked ones leave first",
+		run = function(ctx)
+			local cap = ctx.settlement.MAX_IMPORT_UNITS
+			local w = unitWorld(ctx)
+			w.session.import(
+				PLAYER,
+				{ IronSword = cap + 2 },
+				"a",
+				{ weapons = { IronSword = rolls(1, cap + 2) } }
+			)
+			eq(markedCount(w), cap, "capped")
+			eq(w.stash("IronSword"), cap + 2, "every unit arrived")
+			w.send("withdraw", "IronSword", 3)
+			eq(markedCount(w), cap - 3, "marked units left first")
+			eq(w.stash("IronSword"), cap - 1, "the plain ones stayed")
+		end,
+	},
 	{
 		name = "settlement session: deposit and withdraw move items and return the new state",
 		run = function(ctx)

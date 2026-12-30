@@ -41,6 +41,21 @@ local cases: { Case } = {
 				for _, touch in ipairs({ false, true }) do
 					local b = l.bottomStack(1280, 720, touch, survival).blocks
 					assert(b.health.bottom >= b.stamina.top, "health above stamina")
+					for _, height in ipairs({ 720, 400, 320 }) do
+						local stack = l.bottomStack(1280, height, touch, survival)
+						local air, healing = stack.transients.air, stack.transients.healing
+						assert(
+							air.bottom >= stack.blocks.health.top,
+							"the air bar does not cover the health bar"
+						)
+						local right = air
+						if stack.transients.spell.bottom == air.bottom then
+							right = stack.transients.spell
+							assert(air.right <= right.left, "air left of the spell")
+						end
+						assert(healing.right <= air.left, "healing left of the air")
+						assert(math.abs((healing.left + right.right) / 2 - 640) < 1e-9, "row centred")
+					end
 					assert(
 						b.health.left == b.stamina.left and b.health.right == b.stamina.right,
 						"one column"

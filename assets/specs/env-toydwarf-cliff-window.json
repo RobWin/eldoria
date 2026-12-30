@@ -1,0 +1,272 @@
+{
+  "id": "env-toydwarf-cliff-window",
+  "category": "environment",
+  "subcategory": "cliff",
+  "realm": "dwarf",
+  "description": "Toy dwarf cliff window: short cliff module with a lit amber double window on a common sill between two pilasters, gold rune band and snow.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    16.0,
+    15.918,
+    16.0
+  ],
+  "boundsStuds": {
+    "min": [
+      -8.0,
+      -7.918,
+      0.0
+    ],
+    "max": [
+      8.0,
+      8.0,
+      16.0
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the footprint (x = 0, y = 0, z = 0)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "W": 16,
+    "H": 16,
+    "depth": 16,
+    "levels": 1,
+    "seamFaces": [
+      "x-",
+      "x+"
+    ],
+    "grid": "16-stud grid",
+    "joiningFaceVertices": {
+      "x-": [
+        [
+          -8.0,
+          -6.4,
+          0.0
+        ],
+        [
+          -8.0,
+          8.0,
+          0.0
+        ],
+        [
+          -8.0,
+          -6.4,
+          2.2
+        ],
+        [
+          -8.0,
+          -5.9,
+          2.6
+        ],
+        [
+          -8.0,
+          -5.5,
+          6.5
+        ],
+        [
+          -8.0,
+          -5.7,
+          11.6
+        ],
+        [
+          -8.0,
+          -6.4,
+          12.1
+        ],
+        [
+          -8.0,
+          -6.4,
+          14.2
+        ],
+        [
+          -8.0,
+          -6.0,
+          14.6
+        ],
+        [
+          -8.0,
+          -6.0,
+          16.0
+        ],
+        [
+          -8.0,
+          8.0,
+          16.0
+        ]
+      ],
+      "x+": [
+        [
+          8.0,
+          -6.4,
+          0.0
+        ],
+        [
+          8.0,
+          8.0,
+          0.0
+        ],
+        [
+          8.0,
+          -6.4,
+          2.2
+        ],
+        [
+          8.0,
+          -5.9,
+          2.6
+        ],
+        [
+          8.0,
+          -5.5,
+          6.5
+        ],
+        [
+          8.0,
+          -5.7,
+          11.6
+        ],
+        [
+          8.0,
+          -6.4,
+          12.1
+        ],
+        [
+          8.0,
+          -6.4,
+          14.2
+        ],
+        [
+          8.0,
+          -6.0,
+          14.6
+        ],
+        [
+          8.0,
+          -6.0,
+          16.0
+        ],
+        [
+          8.0,
+          8.0,
+          16.0
+        ]
+      ]
+    }
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-cliff-window",
+      "role": "visual",
+      "triangles": 2432,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        16.0,
+        15.918,
+        16.0
+      ]
+    },
+    {
+      "name": "env-toydwarf-cliff-window_Neon",
+      "role": "neon",
+      "triangles": 32,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | neon colour"
+      ],
+      "note": "glowing parts; set the Neon material and add the lights below in Studio",
+      "extentStuds": [
+        6.15,
+        0.16,
+        5.8
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL cliff",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          16.0,
+          14.6,
+          16.0
+        ],
+        "centerStuds": [
+          0,
+          0.7,
+          8.0
+        ]
+      }
+    ],
+    "note": "one box to y = -6.6; the windows are closed, sill and pilasters further out are not collidable; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [
+    {
+      "positionStuds": [
+        -1.9,
+        -7.4,
+        6.4
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 13.0
+    },
+    {
+      "positionStuds": [
+        1.9,
+        -7.4,
+        6.4
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 13.0
+    }
+  ],
+  "materials": [
+    "Toy | flat colour",
+    "Toy | neon colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "uploaded in bundle, not placed; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toydwarf-cliff-window.blend",
+  "generator": "tools/gen/toy_dwarf_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
+  "approval": "uploaded in bundle, not placed - not checked in Roblox Studio",
+  "notes": "For the owner's design review."
+}

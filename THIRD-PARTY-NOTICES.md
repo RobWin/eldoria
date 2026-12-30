@@ -85,6 +85,9 @@ Deer, roe deer, rabbit and wolf models (Roblox assets 102685037446303, 111552405
   `Sword_Regular_A`), `AttackSwordARec` (attack.swordARec, `Sword_Regular_A_Rec`), `AttackSwordB` (attack.swordB,
   `Sword_Regular_B`), `AttackSwordBRec` (attack.swordBRec, `Sword_Regular_B_Rec`) and `AttackSwordC` (attack.swordC,
   `Sword_Regular_C`).
+- Also used for the sword cuts converted with the sword grip, all from `UAL2_Standard.glb`: `CombatSwordRight` (combat.swordRight,
+  `Sword_Regular_A`), `CombatSwordLeft` (combat.swordLeft, `Sword_Regular_B`), `CombatSwordOverhead` (combat.swordOverhead, the
+  last strike of `Sword_Heavy_Combo`) and `ComboSword` (combo.sword, `Sword_Regular_Combo`).
 - Source: https://quaternius.itch.io/universal-animation-library-2 (free "Standard" pack), author Quaternius. Archive checked by
   `tools/anim/fetch.py`: 18735003 bytes, sha256 `4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68`.
 - Licence: `Universal Animation Library 2[Standard]/License.txt` inside the archive states "CC0 1.0 Universal (CC0 1.0) Public

@@ -1,0 +1,869 @@
+{
+  "id": "env-crownwall-round-base",
+  "category": "environment",
+  "description": "Crown castle round tower base, 16 high, outer radius 11 on one cell: enterable round room (clear radius 8) with a stone stair along the wall, three possible openings (wall, ground door with an open oak leaf or walled up), clear slit windows.",
+  "maxTriangles": 48000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 16 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    34.06,
+    28.785,
+    16.059
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "centre of the 16 x 16 cell, ground z = 0; outside of the castle at -Y (glTF +Z); openings at +X, +Y and -X, stair at -Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "core",
+      "role": "wall",
+      "triangles": 2004,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        21.8,
+        21.35,
+        15.68
+      ]
+    },
+    {
+      "name": "stones-low",
+      "role": "wall",
+      "triangles": 1932,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        22.81,
+        22.65,
+        13.0
+      ]
+    },
+    {
+      "name": "stones-high",
+      "role": "wall",
+      "triangles": 2244,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        22.41,
+        22.43,
+        11.28
+      ]
+    },
+    {
+      "name": "footing",
+      "role": "wall",
+      "triangles": 940,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        23.1,
+        23.04,
+        15.98
+      ]
+    },
+    {
+      "name": "floor",
+      "role": "wall",
+      "triangles": 548,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        16.08,
+        16.08,
+        0.6
+      ]
+    },
+    {
+      "name": "panes",
+      "role": "wall",
+      "triangles": 16,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        14.42,
+        14.42,
+        5.33
+      ]
+    },
+    {
+      "name": "steps",
+      "role": "wall",
+      "triangles": 288,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        15.39,
+        6.61,
+        15.67
+      ]
+    },
+    {
+      "name": "plug-0",
+      "role": "wall",
+      "triangles": 396,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        2.5,
+        5.96,
+        11.97
+      ]
+    },
+    {
+      "name": "plug-panes-0",
+      "role": "wall",
+      "triangles": 4,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        0.0,
+        1.4,
+        4.4
+      ]
+    },
+    {
+      "name": "door-0",
+      "role": "wall",
+      "triangles": 248,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        9.17,
+        6.81,
+        11.89
+      ]
+    },
+    {
+      "name": "plug-90",
+      "role": "wall",
+      "triangles": 396,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        5.96,
+        2.51,
+        11.97
+      ]
+    },
+    {
+      "name": "plug-panes-90",
+      "role": "wall",
+      "triangles": 4,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        1.4,
+        0.0,
+        4.4
+      ]
+    },
+    {
+      "name": "door-90",
+      "role": "wall",
+      "triangles": 248,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        6.81,
+        9.2,
+        11.89
+      ]
+    },
+    {
+      "name": "plug-180",
+      "role": "wall",
+      "triangles": 396,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        2.53,
+        5.96,
+        11.97
+      ]
+    },
+    {
+      "name": "plug-panes-180",
+      "role": "wall",
+      "triangles": 4,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        0.0,
+        1.4,
+        4.4
+      ]
+    },
+    {
+      "name": "door-180",
+      "role": "wall",
+      "triangles": 248,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        9.14,
+        6.81,
+        11.9
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crownwall-round-base-collision.glb",
+    "proxies": [
+      {
+        "name": "COL deck 0",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck 15",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck 30",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck 45",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck 60",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck 75",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck 90",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck 105",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck 120",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck 135",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck 150",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL deck 165",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 0",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 15",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 30",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 45",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 60",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 75",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 90",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 105",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 120",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 135",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 150",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 165",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 180",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 195",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 210",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 225",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 240",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 255",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 270",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 285",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 300",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 315",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 330",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell 345",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 0 -1",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 0 -2",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 0 -3",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 0 +1",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 0 +2",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 0 +3",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 90 -1",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 90 -2",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 90 -3",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 90 +1",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 90 +2",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 90 +3",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 180 -1",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 180 -2",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 180 -3",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 180 +1",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 180 +2",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shell jamb 180 +3",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 3",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 4",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 5",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 6",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 7",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 8",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 9",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 10",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 11",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 12",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      }
+    ],
+    "note": "24 yawed shell facets with stepped jambs and lintels at the three openings, floor disc of crossed bars, twelve tilted flight boxes; the proxies leave all three openings free: plugBoxes / doorBoxes per side are in the data file"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crownwall-round-base.blend",
+  "generator": "tools/gen/crown_wall.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Grid, collision and composition rules: docs/CROWN-KIT.md (Castle walls), tools/studio/crown_wall_data.luau.",
+  "colour": {
+    "method": "flat palette colour per face cell name in tools/gen/crown_kit_geo.py (PAL); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "door wood",
+      "glass light",
+      "glass shade",
+      "gold dark",
+      "iron",
+      "stone",
+      "stone dark",
+      "stone light"
+    ],
+    "studioStatus": "not uploaded; vertex colours were confirmed in Studio for the sibling townhouse kit only (MeshPart.Color must be white)"
+  },
+  "exportVertexColor": true,
+  "group": "castle",
+  "collisionData": "tools/studio/crown_wall_data.luau (generated by tools/gen/crown_wall_layout.py)",
+  "grid": {
+    "cellStuds": 16.0,
+    "storeyStuds": 16.0,
+    "walkwayStuds": 16.0,
+    "cells": [
+      [
+        0,
+        0
+      ]
+    ],
+    "yaw": "multiples of 90 degrees"
+  },
+  "round": {
+    "clearRadiusStuds": 8.0,
+    "outerRadiusStuds": 11.0,
+    "note": "wider than the cell: the shell swallows the ends of the walls at the sides flagged wall"
+  },
+  "glassParts": [
+    "panes",
+    "plug-panes-0",
+    "plug-panes-90",
+    "plug-panes-180"
+  ],
+  "openingAnglesDeg": [
+    0,
+    90,
+    180
+  ]
+}

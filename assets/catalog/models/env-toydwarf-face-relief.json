@@ -1,0 +1,31 @@
+{
+  "id": "env-toydwarf-face-relief",
+  "summary": "Toy dwarf face relief: cliff front over two levels with the carved head of a forefather in a deep recess, helmet with gold signs, long braided beard and one small glowing stone.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "cliff",
+    "face",
+    "relief",
+    "granite",
+    "landmark",
+    "rune",
+    "modular"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat, in a two-level cliff row or as the end wall of a hall",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-cliff-wall-a",
+      "env-toydwarf-brazier",
+      "env-toydwarf-statue-guardian"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded 2026-12-29 in bundle eldoria-kit-toydwarf3-1 (asset 93305345857058); loaded and looked at in a local scratch place only, not in Vier Reiche, no collision in Roblox, not walk-tested."
+}

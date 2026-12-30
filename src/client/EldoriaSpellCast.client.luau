@@ -294,6 +294,7 @@ local function start(folder, Eldoria, SpellCastRules)
 		label.Position = UDim2.new(0.5, rect.left - viewW / 2, 1, -rect.top)
 		label.Size = UDim2.fromOffset(rect.right - rect.left, rect.top - rect.bottom)
 	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeName) -- 0 on the first frame
 
 	local function showName()
 		placeName()

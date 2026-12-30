@@ -1,7 +1,7 @@
 {
  "generatedBy": "tools/gen/characters/enemy_zombie.py --write-data (tables NOTES / BUILDERS there)",
  "kit": "robelior-enemies",
- "maxTriangles": 10000,
+ "maxTriangles": 16000,
  "owners": [
   "enemies"
  ],

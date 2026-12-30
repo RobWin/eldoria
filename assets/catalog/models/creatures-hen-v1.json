@@ -14,5 +14,5 @@
       "state": "current"
     }
   ],
-  "notes": "Own work (procedural, tools/gen/creatures/hen.py). Farm hen, 10-part bird rig (game clips idle, walk, peck, flap in WildlifeClips.luau). Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
+  "notes": "Current export source: the toy mesh assets/source/eldoria-creatures-hen-toy-v1.blend (tools/gen/creatures/toy/hen.py, own work). Uploaded 2026-12-29 over the listed asset id 87614297042913 (asset version 2, moderation Approved, GLB creatures-hen-v1-toy2.glb, SHA-256 0ef6e5bd30da02fafbfeb917cec07ac7c0e6fa013a406fe867db9175764b780f); version 1 is the earlier fur mesh, kept for rollback. Built from main code in a throwaway local Studio place and animates; no real place (hub, Vier Reiche) synced yet. About that fur mesh: Own work (procedural, tools/gen/creatures/hen.py). Farm hen, 10-part bird rig (game clips idle, walk, peck, flap in WildlifeClips.luau). Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
 }

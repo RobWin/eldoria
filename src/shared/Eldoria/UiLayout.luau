@@ -81,7 +81,7 @@ function UiLayout.tooltipPosition(
 	return { x = x, y = y }
 end
 
--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+---------------------------------------------------------------------------------------------------
 -- HUD layout (pixels). One pure bottom stack (bottomStack) places everything at the bottom centre, for mouse and
 -- gamepad (hud) and for touch (touchHud), so the HUD scripts cannot drift into each other. docs/HUD-DESIGN.md.
 ---------------------------------------------------------------------------------------------------
@@ -112,6 +112,7 @@ UiLayout.SHORT_HEIGHT = 450 -- below: compact stack, healing bar and spell label
 UiLayout.TOUCH_SHORT_HEIGHT = 390 -- the same for touch
 UiLayout.HEALING_WIDTH = 240
 UiLayout.HEALING_HEIGHT = 18
+UiLayout.AIR_WIDTH = 120 -- the air bar shares the row (and height) of the healing bar
 UiLayout.SPELL_WIDTH = 320
 UiLayout.SPELL_HEIGHT = 24
 UiLayout.BOSS_MAX_WIDTH = 600
@@ -160,13 +161,13 @@ end
 
 export type BottomStack = {
 	blocks: { [string]: Block }, -- always shown: vitals, health, stamina, hunger, thirst; hint or heal and weapon
-	transients: { [string]: Block }, -- shown now and then: healing, spell, boss
+	transients: { [string]: Block }, -- shown now and then: healing, air, spell, boss
 	iconCol: number,
 }
 
 -- Everything at the bottom centre, in pixels from the left and bottom edge of the view. From the bottom: (mouse and
--- gamepad: hotbar and item name), vitals panel, (touch without room beside it: heal and weapon button), healing bar,
--- spell label, boss bar. Short views share one row for healing bar and spell label and set health beside stamina and
+-- gamepad: hotbar and item name), vitals panel, (touch without room beside it: heal and weapon button), healing and air
+-- bar, spell label, boss bar. Short views share one row for healing, air and spell and set health beside stamina and
 -- hunger beside thirst. Anchored on the base slot size: the vitals scripts do not know the slot count.
 function UiLayout.bottomStack(
 	viewW: any,
@@ -258,14 +259,23 @@ function UiLayout.bottomStack(
 	local function centred(width: number, bottom: number, height: number): Block
 		return edges(centre - width / 2, width, bottom, height)
 	end
+	-- One row, centred as a group: healing and air (the air bar shows only while diving), on short views also the spell.
+	local rowBottom = top + gap
+	local function inRow(x: number, width: number): Block
+		return edges(x, width, rowBottom, UiLayout.HEALING_HEIGHT)
+	end
 	if short then
-		local rowW = math.min(2 * UiLayout.HEALING_WIDTH, maxW)
-		local half = math.max(0, (rowW - 4) / 2)
-		transients.healing = edges(centre - rowW / 2, half, top + gap, UiLayout.HEALING_HEIGHT)
-		transients.spell = edges(centre + rowW / 2 - half, half, top + gap, UiLayout.HEALING_HEIGHT)
+		local cell = math.max(0, math.min(UiLayout.HEALING_WIDTH, (maxW - 8) / 3))
+		local x = centre - (3 * cell + 8) / 2
+		transients.healing = inRow(x, cell)
+		transients.air = inRow(x + cell + 4, cell)
+		transients.spell = inRow(x + 2 * (cell + 4), cell)
 	else
-		transients.healing =
-			centred(math.min(UiLayout.HEALING_WIDTH, maxW), top + gap, UiLayout.HEALING_HEIGHT)
+		local air = math.max(0, math.min(UiLayout.AIR_WIDTH, (maxW - 4) / 3))
+		local healing = math.max(0, math.min(UiLayout.HEALING_WIDTH, maxW - 4 - air))
+		local x = centre - (healing + 4 + air) / 2
+		transients.healing = inRow(x, healing)
+		transients.air = inRow(x + healing + 4, air)
 		transients.spell =
 			centred(math.min(UiLayout.SPELL_WIDTH, maxW), transients.healing.top + gap, UiLayout.SPELL_HEIGHT)
 	end
@@ -1717,13 +1727,13 @@ function UiLayout.missionCard(width: any): MissionCard
 	return { title = { y = 1, h = 25 }, sub = nil, last = { y = 26, h = 25 } }
 end
 
--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+---------------------------------------------------------------------------------------------------
 -- Touch HUD (docs/HUD-DESIGN.md section 7): rectangles in pixels from the top left corner of a DeviceSafeInsets GUI of
 -- this size, landscape. `thumbstick` and `jump` are the zones of the default Roblox controls, taken from the
 -- PlayerModule (dynamic thumbstick: left 40 %, lower two thirds; jump button: 70 px up to 500 px height, else 120) and
 -- not measured on a device. The action buttons stand around the jump button. The bottom centre is bottomStack: the
 -- centred vitals panel (display only, touches pass through it, so it may lie on the thumbstick zone), heal and weapon
--- button right of it or above it, and the transient healing bar, spell label and boss bar.
+-- button right of it or above it, and the transient healing and air bar, spell label and boss bar.
 ---------------------------------------------------------------------------------------------------
 UiLayout.TOUCH_TOP = 70 -- below the Roblox top bar and the compass
 UiLayout.TOP_BAR = 58 -- Roblox top bar: default-inset GUIs (mission banner, notifications) start below it
@@ -1783,6 +1793,7 @@ function UiLayout.touchHud(viewW: any, viewH: any, survival: boolean?): TouchHud
 		rects[name] = rect(b)
 	end
 	rects.healingUse = rect(stack.transients.healing)
+	rects.air = rect(stack.transients.air)
 	rects.spellName = rect(stack.transients.spell)
 	rects.bossBar = rect(stack.transients.boss)
 	return rects

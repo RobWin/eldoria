@@ -31,11 +31,18 @@ local function newWorld(s: any, off: boolean?): any
 	world.loadScript("ShieldWatch", "src/client/ShieldWatch.luau")
 	world.directionInput = world.loadScript("DirectionInput", INPUT)
 	world.loadScript("MeleeAnimator", "src/client/MeleeAnimator.luau")
-	-- One frame with this mouse movement.
-	function world.move(x: number, y: number, seconds: number?)
-		world.mouse = { X = x, Y = y }
+	-- Hold exactly these keys (names of Enum.KeyCode) from now on; no frame runs.
+	function world.hold(names: { string })
+		world.input.keys = {}
+		for _, name in ipairs(names) do
+			world.input.keys[s.roblox.Enum.KeyCode[name]] = true
+		end
+	end
+	-- Hold the key of this direction (A left, D right, W middle, nil none) and run one frame.
+	function world.aim(direction: string?, seconds: number?)
+		local keys = { left = { "A" }, right = { "D" }, middle = { "W" } }
+		world.hold(if direction then keys[direction] else {})
 		world.frame(seconds)
-		world.mouse = { X = 0, Y = 0 }
 	end
 	function world.frames(count: number)
 		for _ = 1, count do
@@ -117,7 +124,7 @@ local cases: { Case } = {
 			eq(D.stepFor("middle", "spear"), D.STEPS.thrust, "middle of a spear")
 			eq(D.stepFor("front", "sword"), nil, "front is no attack")
 			local world, character, tool = fighting(s, "IronSword")
-			world.move(0, 60)
+			world.aim("middle")
 			tool.Activated:Fire()
 			local previous =
 				character:FindFirstChild("RightUpperArm"):FindFirstChild("RightShoulder").Transform
@@ -140,7 +147,7 @@ local cases: { Case } = {
 				if shielded then
 					world.wearShield(character)
 				end
-				world.move(0, -60)
+				world.aim("middle")
 				tool.Activated:Fire()
 				eq(world.log(), "MeleeIntent middle", "sent")
 				world.frames(24)
@@ -202,7 +209,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "direction input: nothing before start; a locked mouse gives the direction; the first frame after a relock is skipped",
+		name = "direction input: nothing before start; WASD gives the direction while the cursor is locked, nothing otherwise",
 		run = function(s)
 			local world = newWorld(s)
 			local input = world.directionInput
@@ -213,24 +220,16 @@ local cases: { Case } = {
 			input.start()
 			eq(world.runService.RenderStepped:connectionCount(), 1, "one listener")
 			eq(input.direction(), "right", "a direction at once")
-			local moves: { { x: number, y: number, want: string } } = {
-				{ x = -30, y = 0, want = "left" },
-				{ x = 0, y = -60, want = "middle" },
-				{ x = 60, y = 0, want = "right" },
-				{ x = 0, y = 60, want = "middle" },
-			}
-			for _, move in ipairs(moves) do
-				world.move(move.x, move.y, 0.2)
-				eq(input.direction(), move.want, "mouse " .. move.want)
+			for _, want in ipairs({ "left", "middle", "right", "middle" }) do
+				world.aim(want, 0.2)
+				eq(input.direction(), want, "keys " .. want)
 			end
 			local function lost(label: string, lose: () -> (), regain: () -> ())
 				lose()
-				world.move(-90, 0)
+				world.aim("left")
 				eq(input.direction(), nil, label .. ": no direction")
 				regain()
-				world.move(-90, 0)
-				eq(input.direction(), "right", label .. ": forgotten, first frame skipped")
-				world.move(-90, 0)
+				world.aim("left")
 				eq(input.direction(), "left", label .. ": back")
 			end
 			lost("alt", function()
@@ -262,8 +261,8 @@ local cases: { Case } = {
 				world.spawn(world.player)
 			end)
 			world.spawn(world.player)
-			world.frame()
-			eq(input.direction(), "right", "a new character forgets it without a death")
+			world.aim(nil)
+			eq(input.direction(), "right", "a new character: no key, right")
 			eq(world.input.MouseBehavior, nil, "MouseBehavior is left alone")
 		end,
 	},
@@ -300,7 +299,7 @@ local cases: { Case } = {
 			eq(gui.Enabled, false, "empty hand")
 			local tool = world.newTool("IronSword")
 			tool.Parent = character
-			world.move(-60, 0)
+			world.aim("left")
 			eq(gui.Enabled, true, "sword")
 			-- 600 pixels high: 0.11 of it is below the smallest radius.
 			local function ring(radius: number, chosen: string)
@@ -332,15 +331,24 @@ local cases: { Case } = {
 			world.frame()
 			ring(118.8, "left")
 			world.workspace.CurrentCamera.ViewportSize = { X = 3840, Y = 2160 }
-			world.move(60, 0, 0.2)
+			world.aim("right", 0.2)
 			ring(130, "right")
-			world.frame(0.2)
+			world.aim(nil, 0.2)
 			input.setGuarding(true)
 			world.frame()
 			eq(gui.Enabled, true, "the sword guard has a direction")
 			ring(130, "front") -- no mark is chosen
-			world.move(-60, 0)
+			world.aim("left")
 			ring(130, "left")
+			world.aim("middle")
+			ring(130, "middle")
+			world.hold({ "A", "D" })
+			world.frame()
+			ring(130, "front") -- A+D without W has no direction
+			world.hold({ "A", "D", "W" })
+			world.frame()
+			ring(130, "middle")
+			world.aim("left")
 			world.wearShield(character)
 			world.frame()
 			eq(gui.Enabled, false, "the shield has none")
@@ -382,7 +390,7 @@ local cases: { Case } = {
 		name = "directional combat: a sword click sends only the direction, never CombatSwing, and respects the swing time",
 		run = function(s)
 			local world, _, tool = fighting(s, "IronSword")
-			world.move(-60, 0)
+			world.aim("left")
 			tool.Activated:Fire()
 			eq(world.log(), "MeleeIntent left", "one argument")
 			tool.Activated:Fire()
@@ -390,7 +398,7 @@ local cases: { Case } = {
 			tool.Activated:Fire()
 			eq(world.log(), "", "inside the swing time plus jitter: nothing, not even the legacy swing")
 			world.frames(4)
-			world.move(0, 60, 0.2)
+			world.aim("middle", 0.2)
 			tool.Activated:Fire()
 			eq(world.log(), "MeleeIntent middle", "ready again")
 			world.frames(70)
@@ -518,8 +526,8 @@ local cases: { Case } = {
 		run = function(s)
 			local world, _, press = blocking(s, true)
 			press(true)
-			world.move(-60, 0, 0.2)
-			world.move(0, 60, 0.2)
+			world.aim("left", 0.2)
+			world.aim("middle", 0.2)
 			press(false)
 			eq(world.log(), "BlockIntent true, BlockIntent false", "as before")
 			eq(world.marker(), nil, "no marker")
@@ -530,24 +538,24 @@ local cases: { Case } = {
 		run = function(s)
 			local world, _, press = blocking(s)
 			press(true)
-			eq(world.log(), "BlockIntent true front", "press without a movement")
-			world.move(-60, 0, 0.03)
-			world.move(0, -200, 0.03)
+			eq(world.log(), "BlockIntent true front", "press without a key")
+			world.aim("left", 0.03)
+			world.aim("middle", 0.03)
 			eq(world.log(), "", "too early")
 			world.frame(0.05)
 			eq(world.log(), "BlockIntent true middle", "only the last one")
 			world.frame(0.2)
 			eq(world.log(), "", "no repeat without a change")
-			world.move(200, 0, 0.2)
+			world.aim("right", 0.2)
 			eq(world.log(), "BlockIntent true right", "later change at once")
-			world.move(-500, 0, 0.02)
-			world.move(900, 0, 0.02)
+			world.aim("left", 0.02)
+			world.aim("right", 0.02)
 			world.frame(0.2)
 			eq(world.log(), "", "there and back inside the interval")
 			press(false)
 			eq(world.log(), "BlockIntent false", "release carries nothing")
 			eq(world.runService.Heartbeat:connectionCount(), 0, "no watch while released")
-			world.frame(0.2)
+			world.aim(nil, 0.2)
 			press(true)
 			eq(
 				world.log(),
@@ -555,16 +563,16 @@ local cases: { Case } = {
 				"the last direction does not carry over to the next press"
 			)
 			press(false)
-			world.move(-60, 0, 0.02)
+			world.aim("left", 0.02)
 			world.log()
 			press(true)
-			eq(world.log(), "BlockIntent true left", "a movement just before the press counts")
+			eq(world.log(), "BlockIntent true left", "a key held at the press counts")
 			press(false)
 			world.log()
 			world.input.alt = true
 			world.frame()
 			press(true)
-			eq(world.log(), "BlockIntent true", "free cursor or gamepad: the server takes front")
+			eq(world.log(), "BlockIntent true front", "free cursor: front, not the side of the key")
 			eq(s.modules.DirectionalMeleeRules.MIN_GUARD_CHANGE_INTERVAL, 0.1, "same interval as the server")
 		end,
 	},
@@ -577,8 +585,8 @@ local cases: { Case } = {
 			local function check(label: string, drop: () -> ())
 				world.frame(0.3)
 				press(true)
-				world.move(-60, 0, 0.02) -- the frame after the press may be the skipped one
-				world.move(-60, 0, 0.02)
+				world.aim("left", 0.02)
+				world.aim("left", 0.02)
 				eq(world.directionInput.direction(), "left", label .. ": changed")
 				eq(world.log(), "BlockIntent true front", label .. ": waiting")
 				drop()
@@ -590,9 +598,7 @@ local cases: { Case } = {
 				press(false)
 				panel.Visible = false
 				world.input.WindowFocused:Fire()
-				world.input.alt = true -- forget the direction for the next round
-				world.frame()
-				world.input.alt = false
+				world.aim(nil)
 				world.frame()
 			end
 			check("release", function()
@@ -612,6 +618,120 @@ local cases: { Case } = {
 				humanoid.Health = 0
 				humanoid.Died:Fire()
 			end)
+		end,
+	},
+	{
+		name = "direction input: the whole key table for attack and guard, read at the call without a frame in between",
+		run = function(s)
+			local world = newWorld(s)
+			local input = world.directionInput
+			world.spawn(world.player)
+			input.start()
+			world.frame()
+			-- { keys, attack, guard }
+			local rows: { { any } } = {
+				{ {}, "right", "front" },
+				{ { "A" }, "left", "left" },
+				{ { "D" }, "right", "right" },
+				{ { "W" }, "middle", "middle" },
+				{ { "W", "A" }, "left", "left" },
+				{ { "W", "D" }, "right", "right" },
+				{ { "A", "D" }, "right", "front" },
+				{ { "A", "D", "W" }, "middle", "middle" },
+				{ { "S" }, "right", "front" },
+				{ { "S", "A" }, "left", "left" },
+				{ { "S", "D" }, "right", "right" },
+				{ { "S", "W" }, "middle", "middle" },
+				{ { "S", "A", "D" }, "right", "front" },
+			}
+			input.setGuarding(true)
+			for _, row in ipairs(rows) do
+				local label = table.concat(row[1], "+")
+				world.hold(row[1]) -- no frame: the keys count at once
+				eq(input.attackDirection(), row[2], "attack " .. label)
+				eq(input.direction(), row[2], "direction " .. label)
+				eq(input.guardDirection(), row[3], "guard " .. label)
+			end
+			world.hold({ "A" })
+			world.input.alt = true
+			world.frame()
+			eq(input.attackDirection(), nil, "free cursor: no attack")
+			eq(input.guardDirection(), "front", "free cursor: the guard is front")
+			world.input.alt = false
+			input.setGuarding(false)
+			eq(input.guardDirection(), nil, "not guarding")
+		end,
+	},
+	{
+		name = "direction input: a focused TextBox swallows the keys, attack right and guard front",
+		run = function(s)
+			local world = newWorld(s)
+			local input = world.directionInput
+			world.spawn(world.player)
+			input.start()
+			world.frame()
+			input.setGuarding(true)
+			world.hold({ "W", "A" })
+			eq(input.attackDirection(), "left", "keys count without a text box")
+			world.input.textBox = world.instance("TextBox", "Chat")
+			eq(input.attackDirection(), "right", "attack with a text box")
+			eq(input.direction(), "right", "direction with a text box")
+			eq(input.guardDirection(), "front", "guard with a text box")
+			world.input.textBox = nil
+			eq(input.guardDirection(), "left", "keys count again")
+		end,
+	},
+	{
+		name = "directional combat: A and the click in the same frame send left; W overhead; no key right; S ignored",
+		run = function(s)
+			local rows: { { any } } = {
+				{ { "A" }, "left" },
+				{ { "D" }, "right" },
+				{ { "W" }, "middle" },
+				{ { "W", "A" }, "left" },
+				{ { "A", "D" }, "right" },
+				{ { "A", "D", "W" }, "middle" },
+				{ { "S" }, "right" },
+				{ {}, "right" },
+			}
+			for _, row in ipairs(rows) do
+				local world, _, tool = fighting(s, "IronSword")
+				world.hold(row[1]) -- after the last frame, before the click
+				tool.Activated:Fire()
+				eq(world.log(), "MeleeIntent " .. row[2], table.concat(row[1], "+"))
+			end
+			local world, _, tool = fighting(s, "IronSword")
+			world.hold({ "A" })
+			world.input.textBox = world.instance("TextBox", "Chat")
+			tool.Activated:Fire()
+			eq(world.log(), "MeleeIntent right", "text box: right")
+		end,
+	},
+	{
+		name = "directional block: a key at the press counts without a frame; releasing it guards front; Alt guards front",
+		run = function(s)
+			local world, _, press = blocking(s)
+			world.hold({ "A" })
+			press(true)
+			eq(world.log(), "BlockIntent true left", "A at the press")
+			world.hold({ "A", "D" })
+			world.frame(0.2)
+			eq(world.log(), "BlockIntent true front", "A+D without W: front")
+			world.hold({ "A", "D", "W" })
+			world.frame(0.2)
+			eq(world.log(), "BlockIntent true middle", "A+D+W")
+			world.hold({})
+			world.frame(0.2)
+			eq(world.log(), "BlockIntent true front", "key released: front")
+			world.hold({ "D" })
+			world.frame(0.2)
+			eq(world.log(), "BlockIntent true right", "D")
+			world.input.alt = true
+			world.frame(0.2)
+			eq(world.log(), "BlockIntent true front", "Alt frees the cursor: front, not the old side")
+			world.input.alt = false
+			press(false)
+			eq(world.log(), "BlockIntent false", "release")
 		end,
 	},
 	{
@@ -701,9 +821,9 @@ local cases: { Case } = {
 			world.frame()
 			world.frame()
 			stick(-0.9, 0)
-			eq(input.direction(), "right", "mouse sampler untouched")
-			world.move(-60, 0, 0.2)
-			eq(input.attackDirection(), "left", "mouse")
+			eq(input.direction(), "right", "the stick does not move the keyboard aim")
+			world.aim("left", 0.2)
+			eq(input.attackDirection(), "left", "keys")
 		end,
 	},
 	{
